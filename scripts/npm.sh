@@ -37,7 +37,7 @@ for platform in $platforms; do
   echo "@$name/sdk-$platform $version -> $folder"
 done
 
-[ "$packaged" -gt 0 ] || fail "no engine in $engines/<platform>/$name-engine; build one with make engine"
+[ "$packaged" -gt 0 ] || fail "no engine in $engines/<platform>/$name-engine; build one with cargo build --release -p stdio --bin engine and copy it there"
 
 mkdir -p "$out/sdk/dist"
 cp -R "$sdk/dist/src" "$out/sdk/dist/src"

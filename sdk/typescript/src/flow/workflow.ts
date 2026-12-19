@@ -7,7 +7,10 @@ class Builder extends FlowBuilder implements WorkflowBuilder {
   readonly version: number;
   private readonly maxTransitions: number | undefined;
 
-  constructor(readonly name: string, options: WorkflowOptions) {
+  constructor(
+    readonly name: string,
+    options: WorkflowOptions,
+  ) {
     super(new Graph(name));
     this.version = options.version ?? 1;
     this.maxTransitions = options.maxTransitions;

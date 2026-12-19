@@ -28,10 +28,12 @@ test("a cancel while a step runs aborts that step, ignores its answer and compen
     .step("hold", (_input, ctx) => {
       ran.push("hold");
       started.open();
-      return new Promise<Json>((_, reject) => ctx.signal.addEventListener("abort", () => {
-        ran.push(`aborted: ${String((ctx.signal.reason as Error).message)}`);
-        reject(ctx.signal.reason);
-      }));
+      return new Promise<Json>((_, reject) =>
+        ctx.signal.addEventListener("abort", () => {
+          ran.push(`aborted: ${String((ctx.signal.reason as Error).message)}`);
+          reject(ctx.signal.reason);
+        }),
+      );
     })
     .step("after", () => void ran.push("after"));
   await working(t, { workflows: [flow], journal: memoryJournal() }, async (worker) => {
@@ -129,8 +131,12 @@ test("a step that answers after the grace is reported through onLate with its ke
 });
 
 test("a child signalled by its own id carries its parent on once it ends, and the parent's result settles", async (t) => {
-  const child = workflow("approval").waitForSignal("wait", "approved").step("record", (_input, ctx) => ctx.state.signals.approved);
-  const parent = workflow("order").sub("approve", child).step("ship", (input) => ({ shipped: input }));
+  const child = workflow("approval")
+    .waitForSignal("wait", "approved")
+    .step("record", (_input, ctx) => ctx.state.signals.approved);
+  const parent = workflow("order")
+    .sub("approve", child)
+    .step("ship", (input) => ({ shipped: input }));
   await working(t, { workflows: [parent], journal: memoryJournal() }, async (worker) => {
     const parked = await worker.start("order", null, { id: "o-1" });
     assert.equal(parked.outcome.status, "parked");
@@ -143,8 +149,13 @@ test("a child signalled by its own id carries its parent on once it ends, and th
 });
 
 test("a parent carried on by its child's signal that parks on a timer is woken by the worker at its wake", async (t) => {
-  const child = workflow("approval").waitForSignal("wait", "approved").step("record", (_input, ctx) => ctx.state.signals.approved);
-  const parent = workflow("order").sub("approve", child).sleep("cool", 30).step("ship", (input) => ({ shipped: input }));
+  const child = workflow("approval")
+    .waitForSignal("wait", "approved")
+    .step("record", (_input, ctx) => ctx.state.signals.approved);
+  const parent = workflow("order")
+    .sub("approve", child)
+    .sleep("cool", 30)
+    .step("ship", (input) => ({ shipped: input }));
   await working(t, { workflows: [parent], journal: memoryJournal() }, async (worker) => {
     await worker.start("order", null, { id: "o-2" });
     const result = worker.result("o-2");

@@ -23,9 +23,14 @@ export type JournalEvent =
       /** The input as the start gave it, present only when a `RunStart` hook changed it; a repeated start is compared with it. */
       given?: { /** The input given. */ input: Json } | null;
     }
-  | (At & { /** An attempt was scheduled. */ type: "StepScheduled"; /** Counted from 1. */ attempt: number; /** Its idempotency key. */ key: string; /** The step's input. */ input: Json })
-  | (At & { /** An attempt gave an output. */ type: "StepCompleted"; /** The attempt. */ attempt: number; /** What it gave. */ output: Json })
-  | (At & { /** An attempt failed. */ type: "StepFailed"; /** The attempt. */ attempt: number; /** Why. */ failure: Failure })
+  | (At & {
+      /** An attempt was scheduled. */ type: "StepScheduled" /** Counted from 1. */;
+      attempt: number /** Its idempotency key. */;
+      key: string /** The step's input. */;
+      input: Json;
+    })
+  | (At & { /** An attempt gave an output. */ type: "StepCompleted" /** The attempt. */; attempt: number /** What it gave. */; output: Json })
+  | (At & { /** An attempt failed. */ type: "StepFailed" /** The attempt. */; attempt: number /** Why. */; failure: Failure })
   | (At & {
       /** A durable timer was set. */
       type: "TimerScheduled";
@@ -36,12 +41,12 @@ export type JournalEvent =
       /** When it is due, in ms since 1970. */
       at: number;
     })
-  | { /** A timer was due. */ type: "TimerFired"; /** The timer's id. */ timer: string }
-  | { /** A signal arrived. */ type: "SignalReceived"; /** Its name. */ name: string; /** What it carried. */ payload: Json }
-  | (At & { /** A waiting node took a signal. */ type: "SignalTaken"; /** Its name. */ name: string })
-  | { /** The flow moved. */ type: "Transitioned"; /** From this node. */ from: string; /** To this one. */ to: string }
-  | (At & { /** A parallel branch started. */ type: "BranchStarted"; /** Its first node. */ branch: string })
-  | (At & { /** A parallel branch ended. */ type: "BranchJoined"; /** Its first node. */ branch: string })
+  | { /** A timer was due. */ type: "TimerFired" /** The timer's id. */; timer: string }
+  | { /** A signal arrived. */ type: "SignalReceived" /** Its name. */; name: string /** What it carried. */; payload: Json }
+  | (At & { /** A waiting node took a signal. */ type: "SignalTaken" /** Its name. */; name: string })
+  | { /** The flow moved. */ type: "Transitioned" /** From this node. */; from: string /** To this one. */; to: string }
+  | (At & { /** A parallel branch started. */ type: "BranchStarted" /** Its first node. */; branch: string })
+  | (At & { /** A parallel branch ended. */ type: "BranchJoined" /** Its first node. */; branch: string })
   | (At & {
       /** A child run started. */
       type: "ChildStarted";
@@ -54,13 +59,28 @@ export type JournalEvent =
       /** Its input. */
       input: Json;
     })
-  | (At & { /** A child run ended. */ type: "ChildFinished"; /** The child's run id. */ run: string; /** What it gave. */ output?: Json; /** Why it failed. */ failure?: Failure })
-  | (At & { /** A compensation was scheduled. */ type: "CompensationScheduled"; /** The undo node. */ undo: string; /** The attempt. */ attempt: number; /** Its idempotency key. */ key: string })
-  | (At & { /** A compensation ran. */ type: "CompensationCompleted"; /** The undo node. */ undo: string; /** The attempt. */ attempt: number })
-  | (At & { /** A compensation failed. */ type: "CompensationFailed"; /** The undo node. */ undo: string; /** The attempt. */ attempt: number; /** Why. */ failure: Failure })
-  | { /** Someone asked to cancel the run. */ type: "CancelRequested"; /** Why. */ reason?: string | null }
-  | { /** The run ended well. */ type: "WorkflowCompleted"; /** Its output. */ output: Json }
-  | { /** The run failed. */ type: "WorkflowFailed"; /** Why. */ failure: Failure }
+  | (At & {
+      /** A child run ended. */ type: "ChildFinished" /** The child's run id. */;
+      run: string /** What it gave. */;
+      output?: Json /** Why it failed. */;
+      failure?: Failure;
+    })
+  | (At & {
+      /** A compensation was scheduled. */ type: "CompensationScheduled" /** The undo node. */;
+      undo: string /** The attempt. */;
+      attempt: number /** Its idempotency key. */;
+      key: string;
+    })
+  | (At & { /** A compensation ran. */ type: "CompensationCompleted" /** The undo node. */; undo: string /** The attempt. */; attempt: number })
+  | (At & {
+      /** A compensation failed. */ type: "CompensationFailed" /** The undo node. */;
+      undo: string /** The attempt. */;
+      attempt: number /** Why. */;
+      failure: Failure;
+    })
+  | { /** Someone asked to cancel the run. */ type: "CancelRequested" /** Why. */; reason?: string | null }
+  | { /** The run ended well. */ type: "WorkflowCompleted" /** Its output. */; output: Json }
+  | { /** The run failed. */ type: "WorkflowFailed" /** Why. */; failure: Failure }
   | { /** The run was cancelled. */ type: "WorkflowCancelled" };
 
 /** One numbered fact of a run's journal. */

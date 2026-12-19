@@ -6,7 +6,10 @@ export class Turn implements TurnApi {
   private finished = false;
   private outcome: Promise<Outcome>;
 
-  constructor(answer: Promise<Json>, private stop: () => void) {
+  constructor(
+    answer: Promise<Json>,
+    private stop: () => void,
+  ) {
     this.outcome = answer.then(
       (value) => {
         this.finish();

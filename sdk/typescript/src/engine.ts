@@ -25,7 +25,11 @@ class Engine implements EngineApi {
   private providers: Providers;
   private runs: Runs[] = [];
 
-  constructor(private child: ChildProcess, private ports: Ports, private options: EngineOptions) {
+  constructor(
+    private child: ChildProcess,
+    private ports: Ports,
+    private options: EngineOptions,
+  ) {
     this.providers = new Providers(ports);
     this.peer = new Peer({
       write: (line) => void child.stdin.write(line),

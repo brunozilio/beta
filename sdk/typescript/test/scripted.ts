@@ -59,7 +59,10 @@ export function script(url: string): ProviderDefinition {
     encode: async (_ctx, config, turn) => ({
       call: {
         url: `${url}/turn`,
-        headers: [["authorization", config.api_key], ["content-type", "application/json"]],
+        headers: [
+          ["authorization", config.api_key],
+          ["content-type", "application/json"],
+        ],
         body: JSON.stringify({
           model: turn.model,
           messages: turn.messages.length,

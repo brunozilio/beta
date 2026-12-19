@@ -15,7 +15,6 @@ export interface Capabilities {
   reasoning_levels: string[];
 }
 
-
 /** A model a provider lists. */
 export interface Model {
   /** `<provider>:<id>`. */
@@ -30,10 +29,8 @@ export interface Model {
   capabilities: Capabilities | null;
 }
 
-
 /** How hard a model works on a turn. */
 export type Effort = "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
-
 
 /** A model of a provider instance with its effort, what an agent runs on. */
 export interface LanguageModel {

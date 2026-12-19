@@ -12,8 +12,8 @@ export interface Failure {
 
 /** How a call left a run. */
 export type Outcome =
-  | { /** The run ended well. */ status: "completed"; /** What the last node gave. */ output: Json }
-  | { /** The run failed, after compensating. */ status: "failed"; /** Why. */ failure: Failure }
+  | { /** The run ended well. */ status: "completed" /** What the last node gave. */; output: Json }
+  | { /** The run failed, after compensating. */ status: "failed" /** Why. */; failure: Failure }
   | { /** The run was cancelled, after compensating. */ status: "cancelled" }
   | {
       /** The run waits for a timer or a signal. */
@@ -43,9 +43,9 @@ export interface Carried {
 /** What a token waits for. */
 export type Waiting =
   | { /** Ready to move, or running a step, or waiting at a join. */ type: "ready" | "step" | "join" }
-  | { /** Waiting for a timer. */ type: "timer"; /** When it is due, in ms since 1970. */ at: number }
-  | { /** Waiting for a signal. */ type: "signal"; /** Its name. */ name: string }
-  | { /** Waiting for a child run. */ type: "child"; /** The child's run id. */ run: string };
+  | { /** Waiting for a timer. */ type: "timer" /** When it is due, in ms since 1970. */; at: number }
+  | { /** Waiting for a signal. */ type: "signal" /** Its name. */; name: string }
+  | { /** Waiting for a child run. */ type: "child" /** The child's run id. */; run: string };
 
 /** Where a run's flow stands at one node. */
 export interface Token {

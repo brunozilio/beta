@@ -51,6 +51,9 @@ test("the example order that is never approved fails after its reminders and com
     const ended = await worker.result("order-8");
     assert.equal(ended.status, "failed");
     assert.ok(ended.status === "failed" && ended.failure.message.includes("not approved"), JSON.stringify(ended));
-    assert.deepEqual(log.filter((line) => /^(remind|refund|release)/.test(line)), ["remind 1", "remind 2", "refund ch-1", "release res-1"]);
+    assert.deepEqual(
+      log.filter((line) => /^(remind|refund|release)/.test(line)),
+      ["remind 1", "remind 2", "refund ch-1", "release res-1"],
+    );
   });
 });

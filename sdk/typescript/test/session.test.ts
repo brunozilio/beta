@@ -124,7 +124,10 @@ test("spans a hook and the engine open are exported with the engine's own", asyn
   }
   await until(() => traces.bodies.some((body) => body.includes("channel.startup")));
   traces.close();
-  assert.ok(traces.bodies.some((body) => body.includes("channel.startup")), traces.bodies.join("\n"));
+  assert.ok(
+    traces.bodies.some((body) => body.includes("channel.startup")),
+    traces.bodies.join("\n"),
+  );
 });
 
 test("a tool is told the turn it runs in and who started it", async (t) => {

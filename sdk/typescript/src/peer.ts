@@ -30,9 +30,15 @@ export class Peer {
   private decoder = new TextDecoder();
   private closed: string | null = null;
 
-  private failure: new (message: string, data?: Json) => EngineError;
+  private failure: new (
+    message: string,
+    data?: Json,
+  ) => EngineError;
 
-  constructor(private side: Side, private limit = LINE_LIMIT) {
+  constructor(
+    private side: Side,
+    private limit = LINE_LIMIT,
+  ) {
     this.failure = side.failure ?? EngineError;
   }
 

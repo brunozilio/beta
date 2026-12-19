@@ -35,7 +35,7 @@ test("a turn runs the tool through the hook, streams its events, saves its messa
     assert.equal(session.metadata.allowed, "note");
     assert.equal(world.saved.length, 4);
     assert.deepEqual(session.messages(), world.saved);
-    assert.ok(server.bodies[0].includes("\"tools\":[\"note\""), server.bodies[0]);
+    assert.ok(server.bodies[0].includes('"tools":["note"'), server.bodies[0]);
     assert.ok(session.spend().total.calls >= 2);
     await session.close();
 
@@ -52,7 +52,7 @@ test("a turn runs the tool through the hook, streams its events, saves its messa
     assert.equal(resumed.metadata.allowed, "note");
     const again = await resumed.send("and again");
     assert.equal(again.text, "again");
-    assert.ok(server.bodies[2].includes("\"messages\":5"), server.bodies[2]);
+    assert.ok(server.bodies[2].includes('"messages":5'), server.bodies[2]);
     assert.equal(resumed.messages().length, 6);
     await resumed.close();
   } finally {

@@ -27,15 +27,8 @@ make check
 
 | Comando | O que faz |
 |---|---|
-| `make check` | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` e `cargo test`, do repositório inteiro |
-| `make sdk-check` | compila o `<nome>-engine` e roda o build e os testes do SDK em `sdk/typescript/` |
-| `make compile` | instala o `<nome>`, os plugins de `cli/plugins/` e o `<nome>-engine` em `~/.local/bin` |
-| `make run` | abre o terminal |
-| `make sdk` | instala o `<nome>-engine` e registra o SDK com `npm link` |
-| `make engine` | compila o `<nome>-engine` desta máquina em `dist/engine/<plataforma>/`; `make engine-linux` e `make engine-<plataforma>` para as outras |
-| `make linux` | compila o `<nome>` estático para Linux em `dist/linux/` |
-| `make npm` | compila o engine e o SDK e monta os pacotes do npm em `dist/npm/` |
-| `make hooks` | liga os hooks do git |
+| `make check` | linter, formatação e testes do repositório inteiro: núcleo, engine, flow, terminal, board (com o [Bun](https://bun.sh)) e SDK (com o Node) |
+| `make compile` | compila e instala o `<nome>`, o `<nome>-engine` e o board em `~/.local/bin`, os plugins de `cli/plugins/` em `~/.<nome>/plugins` e o SDK no npm local, com `npm link` |
 | `make deliver` | entrega a mudança por pull request, a partir de um worktree |
 
 ---

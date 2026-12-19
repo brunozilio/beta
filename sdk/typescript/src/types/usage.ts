@@ -24,7 +24,6 @@ export interface ModelCall {
   cost?: number;
 }
 
-
 /** Calls added up. */
 export interface Spent {
   /** The part or the model they are added up by. */
@@ -47,7 +46,6 @@ export interface Spent {
   cost: number | null;
 }
 
-
 /** What a session spent: in all, by part and by model. */
 export interface Spend {
   /** Every call. */
@@ -57,7 +55,6 @@ export interface Spend {
   /** By model. */
   byModel: Spent[];
 }
-
 
 /** The main agent's context after its last model call. */
 export interface ContextUsage {

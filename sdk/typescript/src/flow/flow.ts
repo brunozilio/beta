@@ -1,11 +1,27 @@
 import { statePath } from "./conditions";
 import { duration } from "./duration";
 import { FlowError } from "./errors";
-import { Graph } from "./graph";
+import type { Graph } from "./graph";
 import { policy } from "./policy";
 import type {
-  BranchCase, BranchFlow, BranchNode, BranchOptions, Duration, Flow, Node, ParallelOptions, SignalNode, SignalOptions, StepFunction,
-  StepNode, StepOptions, SubNode, SubOptions, SubTarget, UndoOptions, Workflow,
+  BranchCase,
+  BranchFlow,
+  BranchNode,
+  BranchOptions,
+  Duration,
+  Flow,
+  Node,
+  ParallelOptions,
+  SignalNode,
+  SignalOptions,
+  StepFunction,
+  StepNode,
+  StepOptions,
+  SubNode,
+  SubOptions,
+  SubTarget,
+  UndoOptions,
+  Workflow,
 } from "./types";
 
 interface Open {

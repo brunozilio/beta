@@ -98,7 +98,7 @@ Digite `/web` dentro do `<name>`: ele sobe o quadro em segundo plano, na pasta d
 Para desenvolver o quadro, com o [Bun](https://bun.sh) e o `<name>` no PATH:
 
 ```sh
-make board          # ou: cd web && bun server/main.ts
+cd web && bun server/main.ts
 ```
 
 ### Projetos

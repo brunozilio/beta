@@ -14,7 +14,7 @@ A step is a channel's function, so it may do anything a program can: call an API
 
 ## Commands
 
-The repository's: `make check` covers these crates, `make sdk-check` runs the SDK's workflow tests (`sdk/typescript/test/flow/`) against `target/debug/engine` with `--runs`, and `make deliver` delivers them with everything else (the root `CLAUDE.md`).
+The repository's: `make check` covers these crates and runs the SDK's workflow tests (`sdk/typescript/test/flow/`) against `target/debug/engine` with `--runs`, and `make deliver` delivers them with everything else (the root `CLAUDE.md`).
 
 ## Brand
 

@@ -9,7 +9,6 @@ import type { Span, Telemetry } from "./telemetry";
 import type { ContextUsage, ModelCall, Spend } from "./usage";
 import type { Worker, WorkerOptions } from "../flow/types";
 
-
 /** The engine's answer to `hello`. */
 export interface Welcome {
   /** The session protocol it speaks. */
@@ -19,7 +18,6 @@ export interface Welcome {
   /** Its home folder, where its log goes. */
   home: string;
 }
-
 
 /** How `createEngine` starts the engine. */
 export interface EngineOptions {
@@ -36,7 +34,6 @@ export interface EngineOptions {
   /** The channel's name and version, told to the engine. */
   client?: { name: string; version: string };
 }
-
 
 /** The `Agent` tool as the channel writes it. */
 export interface AgentTool {
@@ -66,13 +63,11 @@ export interface SessionOptions {
   handlers?: Handlers;
 }
 
-
 /** One message of the person and the turn it starts: the stream of its events, and the promise of its outcome. */
 export interface Turn extends AsyncIterable<SessionEvent>, PromiseLike<Outcome> {
   /** Stops the turn at its next check; its outcome says `cancelled`. */
   cancel(): void;
 }
-
 
 /** A subagent run apart from code, as `session.assign` runs it. */
 export interface Assignment {
@@ -94,7 +89,6 @@ export interface Assignment {
   effort?: string;
 }
 
-
 /** The session's agent threads, reached from code. */
 export interface Agents {
   /** Runs a subagent in a thread of its own, kept to carry on; answers the thread and its report. */
@@ -110,7 +104,6 @@ export interface Agents {
   /** Loads a skill for the next message, as if the person had loaded it. */
   skill(skill: Skill): Promise<void>;
 }
-
 
 /** A session open in the engine, the only thing a channel talks to. */
 export interface Session {
@@ -157,7 +150,6 @@ export interface Session {
   /** Closes the session, firing `SessionEnd` and exporting its spans. */
   close(): Promise<void>;
 }
-
 
 /** The engine, running. */
 export interface Engine {

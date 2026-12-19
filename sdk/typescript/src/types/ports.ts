@@ -1,7 +1,6 @@
 /** Header names and values, in order. */
 export type Headers = [string, string][];
 
-
 /** A whole HTTP answer. */
 export interface Reply {
   /** The HTTP status. */
@@ -10,7 +9,6 @@ export interface Reply {
   body: string;
 }
 
-
 /** The head of a streamed HTTP answer. */
 export interface Head {
   /** The HTTP status. */
@@ -18,7 +16,6 @@ export interface Head {
   /** The headers. */
   headers: Headers;
 }
-
 
 /** The HTTP a provider definition uses for its own work, such as `catalog`; the engine does the HTTP of every turn itself. */
 export interface Http {
@@ -30,7 +27,6 @@ export interface Http {
   stream(url: string, headers: Headers, body: string, chunk: (head: Head, bytes: Uint8Array) => boolean, seconds?: number): Promise<Head>;
 }
 
-
 /** The time. */
 export interface Clock {
   /** Milliseconds since the epoch. */
@@ -39,7 +35,6 @@ export interface Clock {
   sleep(seconds: number): Promise<void>;
 }
 
-
 /** Random values. */
 export interface Random {
   /** A random text of `length` letters and digits. */
@@ -47,7 +42,6 @@ export interface Random {
   /** A random UUID. */
   uuid(): string;
 }
-
 
 /** The ports the SDK lends provider definitions; Node's `fetch`, clock and random by default. */
 export interface Ports {

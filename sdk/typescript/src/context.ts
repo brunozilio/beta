@@ -1,10 +1,7 @@
 import { EngineError } from "./errors";
 import type { Peer } from "./peer";
 import { beneath } from "./span";
-import type {
-  Agent, AnyHook, By, Context, HookContext, HookResult, Json, Message, Metadata, Signal,
-  SessionEvent, Tool, ToolContext,
-} from "./types";
+import type { Agent, AnyHook, By, Context, HookContext, HookResult, Json, Message, Metadata, Signal, SessionEvent, Tool, ToolContext } from "./types";
 import * as wire from "./wire";
 
 type Fields = { [key: string]: Json };

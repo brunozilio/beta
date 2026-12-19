@@ -26,16 +26,28 @@ test("processes appending to one run through stale locks, some dying while they 
     writeFileSync(join(lock, "dead"), JSON.stringify({ host: hostname(), pid: 999999999, token: "dead" }));
     const appenders = Array.from({ length: APPENDERS }, (_, at) => child(dir, `appender${at}`, EACH));
     const crashers = Array.from({ length: CRASHERS }, (_, at) => child(dir, `crasher${at}`, 0));
-    assert.deepEqual(await Promise.all(appenders), Array.from({ length: APPENDERS }, () => 0));
-    assert.deepEqual(await Promise.all(crashers), Array.from({ length: CRASHERS }, () => null));
+    assert.deepEqual(
+      await Promise.all(appenders),
+      Array.from({ length: APPENDERS }, () => 0),
+    );
+    assert.deepEqual(
+      await Promise.all(crashers),
+      Array.from({ length: CRASHERS }, () => null),
+    );
     const entries = await fileJournal(dir).read("order/7");
-    assert.deepEqual(entries.map((entry) => entry.seq), Array.from({ length: APPENDERS * EACH }, (_, at) => at + 1));
+    assert.deepEqual(
+      entries.map((entry) => entry.seq),
+      Array.from({ length: APPENDERS * EACH }, (_, at) => at + 1),
+    );
     const timers = entries.map((entry) => (entry.event as { timer: string }).timer);
     const expected = Array.from({ length: APPENDERS }, (_, who) => Array.from({ length: EACH }, (_, at) => `appender${who}-${at}`)).flat();
     assert.deepEqual([...timers].sort(), expected.sort());
     for (let who = 0; who < APPENDERS; who += 1) {
       const own = timers.filter((timer) => timer.startsWith(`appender${who}-`));
-      assert.deepEqual(own, Array.from({ length: EACH }, (_, at) => `appender${who}-${at}`));
+      assert.deepEqual(
+        own,
+        Array.from({ length: EACH }, (_, at) => `appender${who}-${at}`),
+      );
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });

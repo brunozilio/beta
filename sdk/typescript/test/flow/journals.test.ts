@@ -16,7 +16,10 @@ function entry(seq: number, type = "TimerFired"): Entry {
 
 async function conflicts(journal: Journal): Promise<void> {
   await journal.append("r1", 0, [entry(1, "WorkflowStarted"), entry(2)]);
-  await assert.rejects(Promise.resolve().then(() => journal.append("r1", 1, [entry(2)])), /r1 ends at 2, not 1/);
+  await assert.rejects(
+    Promise.resolve().then(() => journal.append("r1", 1, [entry(2)])),
+    /r1 ends at 2, not 1/,
+  );
   try {
     await journal.append("r1", 0, [entry(1)]);
     assert.fail("an append at a stale end went through");
@@ -24,7 +27,10 @@ async function conflicts(journal: Journal): Promise<void> {
     assert.ok(error instanceof ConflictError);
     assert.deepEqual((error as ConflictError).data, { kind: "conflict" });
   }
-  await assert.rejects(Promise.resolve().then(() => journal.append("r1", 2, [entry(5)])), /sequence 5 where 3 belongs/);
+  await assert.rejects(
+    Promise.resolve().then(() => journal.append("r1", 2, [entry(5)])),
+    /sequence 5 where 3 belongs/,
+  );
   assert.deepEqual(await journal.read("r1"), [entry(1, "WorkflowStarted"), entry(2)]);
   assert.deepEqual(await journal.read("never"), []);
   await journal.append("r2", 0, [entry(1, "WorkflowStarted"), entry(2, "WorkflowCompleted")]);
@@ -82,8 +88,14 @@ test("hostile run ids never leave the journal's folder, and its files are privat
     }
     assert.equal(statSync(inside).mode & 0o777, 0o700);
     assert.deepEqual((await journal.open()).sort(), [...hostile].sort());
-    await assert.rejects(Promise.resolve().then(() => journal.read("")), /1 to 256 printable characters/);
-    await assert.rejects(Promise.resolve().then(() => journal.read("a\nb")), /printable/);
+    await assert.rejects(
+      Promise.resolve().then(() => journal.read("")),
+      /1 to 256 printable characters/,
+    );
+    await assert.rejects(
+      Promise.resolve().then(() => journal.read("a\nb")),
+      /printable/,
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -110,11 +122,20 @@ test("a damaged journal file, or one of another run, is refused with what to do"
     const journal = fileJournal(dir);
     await journal.append("a", 0, [entry(1, "WorkflowStarted")]);
     writeFileSync(join(dir, "b.jsonl"), `{"${NAME}-journal":1,"run":"a"}\n`);
-    await assert.rejects(Promise.resolve().then(() => journal.read("b")), /holds another run/);
+    await assert.rejects(
+      Promise.resolve().then(() => journal.read("b")),
+      /holds another run/,
+    );
     writeFileSync(join(dir, "c.jsonl"), `{"${NAME}-journal":1,"run":"c"}\nnot json\n`);
-    await assert.rejects(Promise.resolve().then(() => journal.read("c")), /damaged at line 2/);
+    await assert.rejects(
+      Promise.resolve().then(() => journal.read("c")),
+      /damaged at line 2/,
+    );
     writeFileSync(join(dir, "d.jsonl"), "{}\n");
-    await assert.rejects(Promise.resolve().then(() => journal.read("d")), new RegExp(`is not a ${NAME} journal`));
+    await assert.rejects(
+      Promise.resolve().then(() => journal.read("d")),
+      new RegExp(`is not a ${NAME} journal`),
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -134,7 +155,10 @@ test("an append another live process holds is a conflict, and a lock left by a d
     const [name] = readdirSync(dir);
     const lock = join(dir, `${name}.lock`);
     stale(lock, hostname(), 1);
-    await assert.rejects(Promise.resolve().then(() => journal.append("held", 1, [entry(2)])), /being appended by process 1/);
+    await assert.rejects(
+      Promise.resolve().then(() => journal.append("held", 1, [entry(2)])),
+      /being appended by process 1/,
+    );
     stale(lock, hostname(), 999999999);
     await journal.append("held", 1, [entry(2)]);
     assert.equal((await journal.read("held")).length, 2);
@@ -155,7 +179,10 @@ test("a lock held from another host is never taken over, and the error says what
     const [name] = readdirSync(dir);
     const lock = join(dir, `${name}.lock`);
     stale(lock, `not-${hostname()}`, 999999999);
-    await assert.rejects(Promise.resolve().then(() => journal.append("far", 1, [entry(2)])), /on the host not-.*delete .*\.lock/);
+    await assert.rejects(
+      Promise.resolve().then(() => journal.append("far", 1, [entry(2)])),
+      /on the host not-.*delete .*\.lock/,
+    );
     assert.equal((await journal.read("far")).length, 1);
     assert.deepEqual(readdirSync(lock), ["owner"]);
   } finally {
@@ -170,7 +197,10 @@ test("a lock left as a plain file is refused with what to do, and the append lea
     await journal.append("plain", 0, [entry(1, "WorkflowStarted")]);
     const [name] = readdirSync(dir);
     writeFileSync(join(dir, `${name}.lock`), JSON.stringify({ host: hostname(), pid: 999999999 }));
-    await assert.rejects(Promise.resolve().then(() => journal.append("plain", 1, [entry(2)])), /is a file, not the lock folder.*delete it/);
+    await assert.rejects(
+      Promise.resolve().then(() => journal.append("plain", 1, [entry(2)])),
+      /is a file, not the lock folder.*delete it/,
+    );
     assert.deepEqual(readdirSync(dir).sort(), [name, `${name}.lock`]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -181,7 +211,9 @@ test("the lock folder holds one owner naming the host, the process and a token, 
   const dir = folder();
   try {
     const path = join(dir, "run.jsonl.lock");
-    const held = locked(path, "run", () => readdirSync(path).map((name) => ({ name, owner: JSON.parse(readFileSync(join(path, name), "utf8")) as { token: string } })));
+    const held = locked(path, "run", () =>
+      readdirSync(path).map((name) => ({ name, owner: JSON.parse(readFileSync(join(path, name), "utf8")) as { token: string } })),
+    );
     assert.equal(held.length, 1);
     assert.deepEqual(held[0].owner, { host: hostname(), pid: process.pid, token: held[0].name });
     assert.match(held[0].name, /^[0-9a-f]{32}$/);

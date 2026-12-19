@@ -1,7 +1,5 @@
 import { EngineError } from "./errors";
-import type {
-  Block, Capabilities, Config, Frame, Json, Message, Model, ProviderDefinition, Refusal, StreamEvent, TokenUsage,
-} from "./types";
+import type { Block, Capabilities, Config, Frame, Json, Message, Model, ProviderDefinition, Refusal, StreamEvent, TokenUsage } from "./types";
 
 type Fields = { [key: string]: Json };
 
@@ -98,15 +96,18 @@ export function config(given: Config | null): Json {
     api_key: given.api_key ?? "",
     base_url: given.base_url ?? "",
     method: given.method ?? "",
-    auth: auth === null || auth === undefined ? null : {
-      access_token: auth.access_token ?? "",
-      refresh_token: auth.refresh_token ?? "",
-      account_id: auth.account_id ?? "",
-      expires_at: auth.expires_at ?? null,
-      email: auth.email ?? null,
-      subject: auth.subject ?? null,
-      client: auth.client ?? null,
-    },
+    auth:
+      auth === null || auth === undefined
+        ? null
+        : {
+            access_token: auth.access_token ?? "",
+            refresh_token: auth.refresh_token ?? "",
+            account_id: auth.account_id ?? "",
+            expires_at: auth.expires_at ?? null,
+            email: auth.email ?? null,
+            subject: auth.subject ?? null,
+            client: auth.client ?? null,
+          },
   };
 }
 

@@ -78,14 +78,26 @@ test("a duplicate id, a goto to an unknown node and a step without a function ar
 });
 
 test("a branch takes the next node as its otherwise, and one with nothing after it asks for otherwise", () => {
-  const ended = workflow("w").step("a", nothing).branch("b", [{ when: eq("steps.a", 1), to: "a" }]);
+  const ended = workflow("w")
+    .step("a", nothing)
+    .branch("b", [{ when: eq("steps.a", 1), to: "a" }]);
   assert.throws(() => ended.definition(), /the branch "b" in the workflow has no otherwise/);
-  const kept = workflow("w").step("a", nothing).branch("b", [{ when: eq("steps.a", 1), to: "a" }], { otherwise: "a" }).step("late", nothing);
+  const kept = workflow("w")
+    .step("a", nothing)
+    .branch("b", [{ when: eq("steps.a", 1), to: "a" }], { otherwise: "a" })
+    .step("late", nothing);
   const nodes = kept.definition().nodes;
   assert.deepEqual(nodes[1], { id: "b", kind: "branch", cases: [{ when: { path: "steps.a", op: "eq", value: 1 }, to: "a" }], otherwise: "a" });
   assert.equal("next" in nodes[1], false);
   assert.throws(() => workflow("w").step("a", nothing).branch("b", []), /at least one case/);
-  assert.throws(() => workflow("w").step("a", nothing).branch("b", [{ when: eq("steps.a", 1), to: "zzz" }], { otherwise: "a" }).definition(), /"zzz" as its case 1/);
+  assert.throws(
+    () =>
+      workflow("w")
+        .step("a", nothing)
+        .branch("b", [{ when: eq("steps.a", 1), to: "zzz" }], { otherwise: "a" })
+        .definition(),
+    /"zzz" as its case 1/,
+  );
 });
 
 test("a parallel needs branches that each add a node, and bad durations and paths are refused early", () => {

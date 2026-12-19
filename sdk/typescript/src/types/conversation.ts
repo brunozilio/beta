@@ -3,7 +3,6 @@ import type { Json } from "./json";
 /** Who wrote a message. */
 export type Role = "user" | "assistant";
 
-
 /** An image, base64 encoded. */
 export interface Image {
   /** Its MIME type, such as `image/png`. */
@@ -11,7 +10,6 @@ export interface Image {
   /** Its bytes in base64. */
   data: string;
 }
-
 
 /** One piece of a message. */
 export type Block =
@@ -30,7 +28,6 @@ export type Block =
   /** A block only the provider named by `origin` understands, kept as it came. */
   | { type: "native"; origin: string; item: Json };
 
-
 /** A message of the conversation. */
 export interface Message {
   /** Who wrote it. */
@@ -38,7 +35,6 @@ export interface Message {
   /** Its pieces, in order. */
   blocks: Block[];
 }
-
 
 /** What the person sends. */
 export interface Prompt {
@@ -49,7 +45,6 @@ export interface Prompt {
   /** Text the model reads after the words, as a `reminder` block. */
   extra?: string;
 }
-
 
 /** How a turn ended. */
 export interface Outcome {

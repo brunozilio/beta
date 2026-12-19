@@ -95,7 +95,10 @@ test("a sub node runs the child workflow with its own run id and goes on with it
     runs.push(ctx.runId);
     return (input as number) * 2;
   });
-  const parent = workflow("parent").step("one", () => 21).sub("kid", child).step("last", (input) => ({ got: input }));
+  const parent = workflow("parent")
+    .step("one", () => 21)
+    .sub("kid", child)
+    .step("last", (input) => ({ got: input }));
   await working(t, { workflows: [parent], journal: memoryJournal() }, async (worker) => {
     const done = await worker.start("parent", null, { id: "p-1" });
     assert.deepEqual(done.outcome, { status: "completed", output: { got: 42 } });
@@ -115,7 +118,10 @@ test("a failed run compensates its completed steps in the reverse order, each un
   await working(t, { workflows: [flow], journal: memoryJournal() }, async (worker) => {
     const done = await worker.start("saga", null, { id: "s-1" });
     assert.equal(done.outcome.status, "failed");
-    assert.deepEqual(undone, [["refund", "money"], ["unreserve", "room"]]);
+    assert.deepEqual(undone, [
+      ["refund", "money"],
+      ["unreserve", "room"],
+    ]);
   });
 });
 
@@ -129,7 +135,10 @@ test("cancel compensates a parked run and ends it cancelled, and query says wher
     assert.deepEqual(parked.outcome, { status: "parked", wake: null, signals: ["approved"] });
     const status = await worker.query("w-1");
     assert.equal(status.phase, "parked");
-    assert.deepEqual(status.tokens.map((token) => token.waiting), [{ type: "signal", name: "approved" }]);
+    assert.deepEqual(
+      status.tokens.map((token) => token.waiting),
+      [{ type: "signal", name: "approved" }],
+    );
     const ending = worker.result("w-1");
     const cancelled = await worker.cancel("w-1", "no longer needed");
     assert.deepEqual(cancelled.outcome, { status: "cancelled" });

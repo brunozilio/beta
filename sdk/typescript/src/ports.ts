@@ -44,7 +44,10 @@ export const clock: Clock = {
 };
 
 export const random: Random = {
-  token: (length) => randomBytes(Math.ceil(length / 2)).toString("hex").slice(0, length),
+  token: (length) =>
+    randomBytes(Math.ceil(length / 2))
+      .toString("hex")
+      .slice(0, length),
   uuid: () => randomUUID(),
 };
 

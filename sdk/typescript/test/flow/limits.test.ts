@@ -37,10 +37,14 @@ test("hooks replace the input, mask an output, block a step, mark a failure fata
   let tries = 0;
   const flow = workflow("hooked")
     .step("card", (input) => ({ card: "4242424242424242", amount: (input as { amount: number }).amount }))
-    .step("risky", () => {
-      tries += 1;
-      throw new Error("flaky");
-    }, { retry: { maxAttempts: 5, initial: 1, max: 1 } });
+    .step(
+      "risky",
+      () => {
+        tries += 1;
+        throw new Error("flaky");
+      },
+      { retry: { maxAttempts: 5, initial: 1, max: 1 } },
+    );
   const blocked = workflow("blocked").step("forbidden", () => "ran");
   await working(
     t,
@@ -54,7 +58,12 @@ test("hooks replace the input, mask an output, block a step, mark a failure fata
         { event: "PostStep", steps: ["card"], run: (event) => void seen.push(JSON.stringify(event)) },
         { event: "StepError", run: (event) => (event.type === "StepError" ? { update: { failure: { ...event.failure, fatal: true } } } : undefined) },
         { event: "PreStep", steps: ["forbidden"], run: () => ({ block: "not today" }) },
-        { event: "RunEnd", run: () => { throw new Error("the log is down"); } },
+        {
+          event: "RunEnd",
+          run: () => {
+            throw new Error("the log is down");
+          },
+        },
       ],
     },
     async (worker) => {
@@ -69,7 +78,10 @@ test("hooks replace the input, mask an output, block a step, mark a failure fata
       assert.equal(refused.outcome.status, "failed");
       assert.ok(refused.outcome.status === "failed" && refused.outcome.failure.message.includes("not today"), JSON.stringify(refused));
       assert.ok(notes.includes("masked the card"), JSON.stringify(notes));
-      assert.ok(notes.some((note) => note.includes("the log is down")), JSON.stringify(notes));
+      assert.ok(
+        notes.some((note) => note.includes("the log is down")),
+        JSON.stringify(notes),
+      );
     },
   );
 });

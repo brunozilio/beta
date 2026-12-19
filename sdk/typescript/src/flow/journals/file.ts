@@ -84,7 +84,9 @@ export function fileJournal(folder: string): Journal {
       });
     },
     open: () => {
-      const files = readdirSync(folder).filter((name) => name.endsWith(".jsonl")).sort();
+      const files = readdirSync(folder)
+        .filter((name) => name.endsWith(".jsonl"))
+        .sort();
       const kept = files.map((name) => held(join(folder, name))).filter((found): found is Held => found !== null);
       return kept.filter((found) => !ended(found.entries)).map((found) => found.run);
     },
