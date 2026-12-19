@@ -52,20 +52,44 @@ mod tests {
             assert!(clean("git", &self.0).args(args).status().unwrap().success());
         }
 
-        fn stop(&self) -> Option<i32> {
-            let script = concat!(
-                env!("CARGO_MANIFEST_DIR"),
-                "/../../../.claude/hooks/check.sh"
+        fn hook(&self, name: &str, input: &str) -> Option<i32> {
+            let script = format!(
+                "{}/../../../.claude/hooks/{name}",
+                env!("CARGO_MANIFEST_DIR")
             );
-            let mut child = clean("sh", &self.0)
+            let mut child = clean("sh", &std::env::temp_dir())
                 .arg(script)
                 .env("CLAUDE_PROJECT_DIR", &self.0)
                 .stdin(Stdio::piped())
                 .stderr(Stdio::null())
                 .spawn()
                 .unwrap();
-            child.stdin.take().unwrap().write_all(b"{}").unwrap();
+            child
+                .stdin
+                .take()
+                .unwrap()
+                .write_all(input.as_bytes())
+                .unwrap();
             child.wait().unwrap().code()
+        }
+
+        fn edit(&self, session: &str, name: &str, text: &str) {
+            self.write(name, text);
+            let file = self.0.join(name);
+            let input = format!(
+                r#"{{"session_id":"{session}","tool_input":{{"file_path":"{}"}}}}"#,
+                file.display()
+            );
+            assert_eq!(self.hook("format.sh", &input), Some(0));
+        }
+
+        fn stop(&self, session: &str) -> Option<i32> {
+            self.stop_in(session, &std::env::temp_dir())
+        }
+
+        fn stop_in(&self, session: &str, cwd: &Path) -> Option<i32> {
+            let input = format!(r#"{{"session_id":"{session}","cwd":"{}"}}"#, cwd.display());
+            self.hook("check.sh", &input)
         }
 
         fn runs(&self) -> usize {
@@ -85,31 +109,51 @@ mod tests {
     #[test]
     fn a_checkout_without_changes_is_not_checked() {
         let checkout = Checkout::new("clean");
-        assert_eq!(checkout.stop(), Some(0));
+        assert_eq!(checkout.stop_in("a", &checkout.0), Some(0));
         assert_eq!(checkout.runs(), 0);
     }
 
     #[test]
     fn a_change_that_passed_is_not_checked_again_until_the_files_change() {
         let checkout = Checkout::new("once");
-        checkout.write("code", "two");
-        assert_eq!(checkout.stop(), Some(0));
-        assert_eq!(checkout.stop(), Some(0));
+        checkout.edit("a", "code", "two");
+        assert_eq!(checkout.stop("a"), Some(0));
+        assert_eq!(checkout.stop("a"), Some(0));
         assert_eq!(checkout.runs(), 1);
-        checkout.write("code", "three");
-        assert_eq!(checkout.stop(), Some(0));
+        checkout.edit("a", "code", "three");
+        assert_eq!(checkout.stop("a"), Some(0));
         assert_eq!(checkout.runs(), 2);
-        checkout.write("untracked", "new");
-        assert_eq!(checkout.stop(), Some(0));
+        checkout.edit("a", "untracked", "new");
+        assert_eq!(checkout.stop("a"), Some(0));
         assert_eq!(checkout.runs(), 3);
     }
 
     #[test]
     fn a_change_that_failed_is_checked_again() {
         let checkout = Checkout::new("failed");
-        checkout.write("broken", "");
-        assert_eq!(checkout.stop(), Some(2));
-        assert_eq!(checkout.stop(), Some(2));
+        checkout.edit("a", "broken", "");
+        assert_eq!(checkout.stop("a"), Some(2));
+        assert_eq!(checkout.stop("a"), Some(2));
         assert_eq!(checkout.runs(), 2);
+    }
+
+    #[test]
+    fn a_change_another_session_made_is_left_to_that_session() {
+        let checkout = Checkout::new("other");
+        checkout.edit("a", "broken", "");
+        assert_eq!(checkout.stop("b"), Some(0));
+        assert_eq!(checkout.runs(), 0);
+        assert_eq!(checkout.stop("a"), Some(2));
+        assert_eq!(checkout.runs(), 1);
+    }
+
+    #[test]
+    fn a_change_made_by_a_command_is_checked_by_a_session_working_in_that_checkout() {
+        let checkout = Checkout::new("inside");
+        checkout.write("code", "two");
+        assert_eq!(checkout.stop("a"), Some(0));
+        assert_eq!(checkout.runs(), 0);
+        assert_eq!(checkout.stop_in("a", &checkout.0), Some(0));
+        assert_eq!(checkout.runs(), 1);
     }
 }
