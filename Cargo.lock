@@ -20,7 +20,7 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "browser"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "encoding",
  "httpd",
@@ -33,7 +33,7 @@ dependencies = [
 
 [[package]]
 name = "builtin"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "encoding",
  "json",
@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "cli"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "browser",
  "builtin",
@@ -79,7 +79,7 @@ dependencies = [
 
 [[package]]
 name = "commands"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "builtin",
  "encoding",
@@ -94,7 +94,7 @@ dependencies = [
 
 [[package]]
 name = "development-workflow"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "builtin",
  "commands",
@@ -111,7 +111,7 @@ dependencies = [
 
 [[package]]
 name = "encoding"
-version = "0.160.1"
+version = "0.161.0"
 
 [[package]]
 name = "errno"
@@ -125,7 +125,7 @@ dependencies = [
 
 [[package]]
 name = "flow-harness"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "flow-runtime",
  "flow-sdk",
@@ -135,7 +135,7 @@ dependencies = [
 
 [[package]]
 name = "flow-runtime"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "flow-sdk",
  "flow-testkit",
@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "flow-sdk"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "json",
  "sdk",
@@ -152,7 +152,7 @@ dependencies = [
 
 [[package]]
 name = "flow-serve"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "flow-harness",
  "flow-sdk",
@@ -164,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "flow-telemetry"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "flow-sdk",
  "flow-testkit",
@@ -175,7 +175,7 @@ dependencies = [
 
 [[package]]
 name = "flow-testkit"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "flow-sdk",
  "json",
@@ -183,7 +183,7 @@ dependencies = [
 
 [[package]]
 name = "flow-wire"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "flow-sdk",
  "flow-testkit",
@@ -193,7 +193,7 @@ dependencies = [
 
 [[package]]
 name = "harness"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "json",
  "runtime",
@@ -204,11 +204,11 @@ dependencies = [
 
 [[package]]
 name = "httpd"
-version = "0.160.1"
+version = "0.161.0"
 
 [[package]]
 name = "json"
-version = "0.160.1"
+version = "0.161.0"
 
 [[package]]
 name = "libc"
@@ -224,7 +224,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "local"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "machine",
  "rustix",
@@ -235,7 +235,7 @@ dependencies = [
 
 [[package]]
 name = "machine"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "sdk",
  "sys",
@@ -243,7 +243,7 @@ dependencies = [
 
 [[package]]
 name = "plugin"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "encoding",
  "json",
@@ -256,12 +256,102 @@ dependencies = [
 ]
 
 [[package]]
+name = "provider-antigravity"
+version = "0.1.7"
+dependencies = [
+ "builtin",
+ "commands",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-chatgpt"
+version = "0.1.12"
+dependencies = [
+ "builtin",
+ "commands",
+ "encoding",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-claude"
+version = "0.1.12"
+dependencies = [
+ "builtin",
+ "commands",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-github-copilot"
+version = "0.1.12"
+dependencies = [
+ "builtin",
+ "commands",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-grok"
+version = "0.1.12"
+dependencies = [
+ "builtin",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-kiro"
+version = "0.2.9"
+dependencies = [
+ "builtin",
+ "commands",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-openai-compatible"
+version = "0.1.1"
+dependencies = [
+ "builtin",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
 name = "regex"
-version = "0.160.1"
+version = "0.161.0"
 
 [[package]]
 name = "remote"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "encoding",
  "json",
@@ -271,11 +361,11 @@ dependencies = [
 
 [[package]]
 name = "rules"
-version = "0.160.1"
+version = "0.161.0"
 
 [[package]]
 name = "runtime"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "json",
  "sdk",
@@ -297,14 +387,14 @@ dependencies = [
 
 [[package]]
 name = "sdk"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "serve"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "harness",
  "json",
@@ -317,11 +407,11 @@ dependencies = [
 
 [[package]]
 name = "signing"
-version = "0.160.1"
+version = "0.161.0"
 
 [[package]]
 name = "stdio"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "flow-serve",
  "json",
@@ -333,11 +423,11 @@ dependencies = [
 
 [[package]]
 name = "sys"
-version = "0.160.1"
+version = "0.161.0"
 
 [[package]]
 name = "telemetry"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "json",
  "sdk",
@@ -347,7 +437,7 @@ dependencies = [
 
 [[package]]
 name = "testkit"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "json",
  "sdk",
@@ -355,21 +445,21 @@ dependencies = [
 
 [[package]]
 name = "toml"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "json",
 ]
 
 [[package]]
 name = "toolbox"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "sys",
 ]
 
 [[package]]
 name = "ui"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "encoding",
  "json",
@@ -395,7 +485,7 @@ dependencies = [
 
 [[package]]
 name = "wire"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "json",
  "sdk",
@@ -404,11 +494,11 @@ dependencies = [
 
 [[package]]
 name = "words"
-version = "0.160.1"
+version = "0.161.0"
 
 [[package]]
 name = "ws"
-version = "0.160.1"
+version = "0.161.0"
 dependencies = [
  "encoding",
 ]

@@ -1,0 +1,4 @@
+name = "provider-chatgpt"
+version = "0.1.12"
+description = "ChatGPT: the AI provider, signed in with a ChatGPT plan or connected with an OpenAI API key"
+command = "provider-chatgpt"

@@ -54,6 +54,7 @@ fn prebuilt(
             &fs::read_to_string(into.join(FILE))
                 .map_err(|_| format!("the archive holds no {FILE}"))?,
         )?;
+        source.offers(&manifest.name)?;
         let program = into.join(&manifest.command);
         if !program.is_file() {
             return Err(format!(
@@ -72,9 +73,15 @@ fn prebuilt(
 
 fn tagged(source: &Source, tag: &str) -> Source {
     match source {
-        Source::Github { owner, repo, .. } => Source::Github {
+        Source::Github {
+            owner,
+            repo,
+            plugin,
+            ..
+        } => Source::Github {
             owner: owner.clone(),
             repo: repo.clone(),
+            plugin: plugin.clone(),
             tag: Some(tag.to_string()),
         },
         other => other.clone(),
@@ -88,7 +95,7 @@ fn fetched(reach: &Reach, home: &str, source: &Source) -> Result<Manifest, Strin
     {
         let pinned = tagged(source, &found.tag);
         let platform = release::platform().unwrap_or_default();
-        if let Some(assets) = release::chosen(&found, platform) {
+        if let Some(assets) = release::chosen(&found, source.plugin(), platform) {
             return prebuilt(reach, home, assets, &pinned);
         }
         tag = Some(found.tag.clone());

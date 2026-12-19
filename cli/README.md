@@ -41,47 +41,47 @@ O programa é um agente que trabalha no seu terminal: lê o código, conversa co
 
    O repositório traz tudo junto: o núcleo (contratos, engine e SDK), o motor de workflows e este terminal, que fica na pasta `cli/`. Os comandos `make` rodam na raiz.
 
-   O `make compile` instala o programa, o board do fluxo de desenvolvimento (`<name>-board`, quando o [Bun](https://bun.sh) está no PATH) e os plugins da pasta `cli/plugins/`: o time `agency`. Para instalar só alguns, use `make compile CHOSEN="agency"`; para nenhum, `make compile CHOSEN=`. Eles vão para `~/.<name>/plugins`: neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a pasta dele e `<NAME>_*` as variáveis dele.
+   O `make compile` instala o programa, o board do fluxo de desenvolvimento (`<name>-board`, quando o [Bun](https://bun.sh) está no PATH) e os plugins da pasta `cli/plugins/`: o time `agency` e os provedores de IA. Para instalar só alguns, use `make compile CHOSEN="provider-claude agency"`; para nenhum, `make compile CHOSEN=`. Eles vão para `~/.<name>/plugins`: neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a pasta dele e `<NAME>_*` as variáveis dele.
 
 3. Pronto: o comando `<name>` fica em `~/.local/bin` (ponha essa pasta no seu `PATH` se ainda não estiver).
 
-4. Instale o plugin de pelo menos um provedor, sem ele o programa não tem com quem falar (veja [Provedores](#provedores)).
+4. Os plugins dos provedores já vêm com o `make compile`; se você escolheu outros com `CHOSEN`, instale pelo menos um, sem ele o programa não tem com quem falar (veja [Provedores](#provedores)).
 
 ## Provedores
 
-O programa não traz nenhum provedor embutido: cada provedor de IA é um plugin num repositório próprio, e é preciso instalar pelo menos um:
+O programa não traz nenhum provedor embutido: cada provedor de IA é um plugin da pasta `cli/plugins/`, e é preciso ter pelo menos um instalado. O `make compile` já instala todos:
 
-| Provedor | Repositório |
+| Provedor | Plugin |
 |---|---|
-| Qualquer API compatível com a da OpenAI (OpenRouter, Ollama, LM Studio…) | https://github.com/brunozilio/beta-provider-openai-compatible |
-| Claude | https://github.com/brunozilio/beta-provider-claude |
-| Kiro | https://github.com/brunozilio/beta-provider-kiro |
-| ChatGPT | https://github.com/brunozilio/beta-provider-chatgpt |
-| Grok | https://github.com/brunozilio/beta-provider-grok |
-| GitHub Copilot | https://github.com/brunozilio/beta-provider-github-copilot |
-| Antigravity | https://github.com/brunozilio/beta-provider-antigravity |
+| Qualquer API compatível com a da OpenAI (OpenRouter, Ollama, LM Studio…) | [`provider-openai-compatible`](plugins/provider-openai-compatible) |
+| Claude | [`provider-claude`](plugins/provider-claude) |
+| Kiro | [`provider-kiro`](plugins/provider-kiro) |
+| ChatGPT | [`provider-chatgpt`](plugins/provider-chatgpt) |
+| Grok | [`provider-grok`](plugins/provider-grok) |
+| GitHub Copilot | [`provider-github-copilot`](plugins/provider-github-copilot) |
+| Antigravity | [`provider-antigravity`](plugins/provider-antigravity) |
 
-Para instalar um, basta um comando; o plugin vai para `~/.<name>/plugins/provider-<nome>/` e entra na próxima vez que o programa abrir:
+Para instalar só um, sem compilar o repositório, basta um comando; o plugin vai para `~/.<name>/plugins/provider-<nome>/` e entra na próxima vez que o programa abrir:
 
 ```sh
-<name> plugins install brunozilio/beta-provider-claude
+<name> plugins install brunozilio/beta/provider-claude
 ```
 
 ## Plugins com um comando
 
-`<name> plugins install <dono/repositório>` (ou `/plugins install` dentro do programa) baixa do release no GitHub o binário pronto para a sua máquina (Linux ou macOS, x64 ou arm64), confere o `checksums.txt` do mesmo release e instala o plugin. Sem binário para a sua máquina, ele clona o repositório na tag e compila com `make compile` (precisa do Rust). Um endereço `https://` de outro servidor git também serve.
+`<name> plugins install <dono/repositório>`, ou `<dono/repositório>/<plugin>` quando o repositório tem vários (ou `/plugins install` dentro do programa) baixa do release no GitHub o binário pronto para a sua máquina (Linux ou macOS, x64 ou arm64), confere o `checksums.txt` do mesmo release e instala o plugin. Sem binário para a sua máquina, ele clona o repositório na tag e compila (precisa do Rust). Um endereço `https://` de outro servidor git também serve.
 
-Os provedores e o fluxo de desenvolvimento de uma vez:
+Todos os provedores de uma vez:
 
 ```sh
-for repo in brunozilio/beta-provider-openai-compatible brunozilio/beta-provider-claude brunozilio/beta-provider-chatgpt brunozilio/beta-provider-grok brunozilio/beta-provider-github-copilot brunozilio/beta-provider-kiro brunozilio/beta-provider-antigravity brunozilio/beta-development-workflow; do
-  <name> plugins install "$repo"
+for plugin in openai-compatible claude chatgpt grok github-copilot kiro antigravity; do
+  <name> plugins install "brunozilio/beta/provider-$plugin"
 done
 ```
 
 `<name> plugins list` mostra os instalados, `<name> plugins update <nome>` leva um plugin ao último release e `<name> plugins remove <nome>` o remove. O que muda vale a partir do próximo início do programa.
 
-Depois, `/connect` conecta o provedor e `/plugins` lista os plugins instalados. Se você tinha o plugin `kiro` desta pasta `plugins/` instalado, apague `~/.<name>/plugins/kiro`: o `provider-kiro` o substitui. Se você tinha o plugin `development-workflow` instalado, remova com `<name> plugins remove development-workflow`: o fluxo agora vem dentro do programa, e as skills, agentes e ferramentas do plugin antigo ficariam de fora por já existirem.
+Depois, `/connect` conecta o provedor e `/plugins` lista os plugins instalados. Se você instalou um provedor de um repositório `beta-provider-*`, instale de novo com o comando acima: o `update` ainda olharia para o repositório antigo. Se você tinha o plugin `kiro` desta pasta `plugins/` instalado, apague `~/.<name>/plugins/kiro`: o `provider-kiro` o substitui. Se você tinha o plugin `development-workflow` instalado, remova com `<name> plugins remove development-workflow`: o fluxo agora vem dentro do programa, e as skills, agentes e ferramentas do plugin antigo ficariam de fora por já existirem.
 
 ---
 

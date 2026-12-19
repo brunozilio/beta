@@ -50,10 +50,10 @@ fn the_archive_of_this_platform_comes_with_the_checksums_or_not_at_all() {
     let http = ScriptedHttp::default();
     http.says(200, RELEASE, &[]);
     let listed = release(&http, None).unwrap();
-    let (archive, sums) = chosen(&listed, "darwin-arm64").unwrap();
+    let (archive, sums) = chosen(&listed, None, "darwin-arm64").unwrap();
     assert_eq!(archive.name, "flow-darwin-arm64.tar.gz");
     assert_eq!(sums.name, "checksums.txt");
-    assert!(chosen(&listed, "linux-arm64").is_none());
+    assert!(chosen(&listed, None, "linux-arm64").is_none());
     let unsummed = Release {
         assets: listed
             .assets
@@ -63,5 +63,25 @@ fn the_archive_of_this_platform_comes_with_the_checksums_or_not_at_all() {
             .collect(),
         ..listed.clone()
     };
-    assert!(chosen(&unsummed, "linux-x64").is_none());
+    assert!(chosen(&unsummed, None, "linux-x64").is_none());
+}
+
+#[test]
+fn a_release_of_several_plugins_gives_only_the_one_that_was_named() {
+    let asset = |name: &str| super::Asset {
+        name: name.to_string(),
+        url: format!("https://github.com/o/r/releases/download/v1/{name}"),
+    };
+    let several = Release {
+        tag: "v1".to_string(),
+        assets: vec![
+            asset("flow-linux-x64.tar.gz"),
+            asset("other-flow-linux-x64.tar.gz"),
+            asset("checksums.txt"),
+        ],
+    };
+    let (archive, _) = chosen(&several, Some("flow"), "linux-x64").unwrap();
+    assert_eq!(archive.name, "flow-linux-x64.tar.gz");
+    assert!(chosen(&several, None, "linux-x64").is_none());
+    assert!(chosen(&several, Some("absent"), "linux-x64").is_none());
 }

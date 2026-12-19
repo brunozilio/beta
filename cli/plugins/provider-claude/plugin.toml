@@ -1,0 +1,4 @@
+name = "provider-claude"
+version = "0.1.12"
+description = "Claude: the AI provider, signed in with a Claude account, a lent token or an API key"
+command = "provider-claude"

@@ -15,7 +15,7 @@ pub enum Asked {
 
 pub fn help() -> String {
     tr!(
-        "{0} plugins list shows the installed plugins; {0} plugins install <owner/repo>[@tag] installs one from its GitHub release (or builds it from the repository), an https:// git address or a folder; {0} plugins update <name> brings one to its latest release; {0} plugins remove <name> removes one.",
+        "{0} plugins list shows the installed plugins; {0} plugins install <owner/repo>[/plugin][@tag] installs one from its GitHub release (or builds it from the repository), an https:// git address or a folder; {0} plugins update <name> brings one to its latest release; {0} plugins remove <name> removes one.",
         sys::brand::name()
     )
 }

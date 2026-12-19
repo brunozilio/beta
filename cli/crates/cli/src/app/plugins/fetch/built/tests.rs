@@ -78,3 +78,32 @@ fn without_cargo_it_says_what_to_install_and_clones_nothing() {
         "{refused}"
     );
 }
+
+#[test]
+fn a_plugin_named_among_several_is_built_by_its_own_goal_at_the_root() {
+    let home = scratch("several");
+    let ran = Mutex::new(Vec::new());
+    let run = |program: &str, args: &[&str], _folder: &Path| -> Result<String, String> {
+        if program == "make" {
+            ran.lock().unwrap().push(args[0].to_string());
+            let plugins = Path::new(args[1].trim_start_matches("PLUGINS="));
+            fs::create_dir_all(plugins.join("flow")).unwrap();
+            fs::write(plugins.join("flow/plugin.toml"), MANIFEST).unwrap();
+        }
+        Ok(String::new())
+    };
+    let http = ScriptedHttp::default();
+    let reach = Reach {
+        http: &http,
+        run: &run,
+    };
+    let named = parse("o/agent/flow").unwrap();
+    assert_eq!(built(&reach, &named, None, &home).unwrap().name, "flow");
+    assert_eq!(*ran.lock().unwrap(), vec!["plugin-flow".to_string()]);
+    let whole = parse("o/agent").unwrap();
+    let refused = built(&reach, &whole, None, &home).unwrap_err();
+    assert!(
+        refused.contains("name one as o/agent/<plugin>"),
+        "{refused}"
+    );
+}

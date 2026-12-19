@@ -24,7 +24,7 @@ inputs:
     required: false
     default: brunozilio/beta
   plugins:
-    description: Other plugins to install first, one owner/repo per line, such as brunozilio/beta-provider-claude for the Claude provider.
+    description: Other plugins to install first, one owner/repo or owner/repo/plugin per line, such as brunozilio/beta/provider-claude for the Claude provider.
     required: false
     default: ""
   trust-workspace:

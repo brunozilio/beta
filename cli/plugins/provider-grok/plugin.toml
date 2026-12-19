@@ -1,0 +1,4 @@
+name = "provider-grok"
+version = "0.1.12"
+description = "Grok: the xAI AI provider, signed in with your Grok subscription or an xAI API key"
+command = "provider-grok"

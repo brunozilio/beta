@@ -1,0 +1,30 @@
+Kiro profile ARN is missing; sign in again	falta el ARN del perfil de Kiro; inicia sesión de nuevo
+Kiro returned no access token	Kiro no devolvió token de acceso
+Kiro returned no profile ARN; sign in again	Kiro no devolvió ARN de perfil; inicia sesión de nuevo
+Kiro returned no refresh token; sign in again	Kiro no devolvió refresh token; inicia sesión de nuevo
+Kiro usage has no usageBreakdownList; check the provider's answer	el uso de Kiro no tiene usageBreakdownList; revisa la respuesta del proveedor
+Kiro's auth service returned HTTP {}; sign in again	el servicio de autenticación de Kiro devolvió HTTP {}; inicia sesión de nuevo
+Kiro's portal did not say the organization's AWS region (no idc_region); try again	el portal de Kiro no indicó la región de AWS de la organización (sin idc_region); inténtalo de nuevo
+Kiro's portal did not say which organization to sign in to (no issuer_url); check the start URL on the "Your organization" option and try again	el portal de Kiro no indicó en qué organización iniciar sesión (sin issuer_url); revisa la start URL en la opción "Your organization" e inténtalo de nuevo
+Kiro's sign-in did not say how you signed in; try again	el inicio de sesión de Kiro no indicó cómo iniciaste sesión; inténtalo de nuevo
+`{}` is not an AWS region	`{}` no es una región de AWS
+invalid Kiro token response; sign in again	respuesta de token de Kiro no válida; inicia sesión de nuevo
+model catalog has no model array	el catálogo de modelos no tiene lista de modelos
+signed in, but this account has no Kiro profile; ask your organization's administrator to add you to one	sesión iniciada, pero esta cuenta no tiene perfil de Kiro; pide al administrador de tu organización que te añada a uno
+signing in to Kiro with {} is not supported yet	iniciar sesión en Kiro con {} aún no está soportado
+signing in to Kiro with {} is not supported yet; sign in with Google or GitHub	iniciar sesión en Kiro con {} aún no está soportado; inicia sesión con Google o GitHub
+the organization's sign-in service registered no client; try again	el servicio de inicio de sesión de la organización no registró ningún cliente; inténtalo de nuevo
+the organization's sign-in service returned HTTP {}; sign in again	el servicio de inicio de sesión de la organización devolvió HTTP {}; inicia sesión de nuevo
+the organization's sign-in service returned HTTP {}; try again	el servicio de inicio de sesión de la organización devolvió HTTP {}; inténtalo de nuevo
+the organization's start URL is not https: {}	la start URL de la organización no es https: {}
+the sign-in returned no access token	el inicio de sesión no devolvió token de acceso
+the sign-in returned no refresh token; sign in again	el inicio de sesión no devolvió refresh token; inicia sesión de nuevo
+the organization's sign-in service answered with something that is not JSON ({}); check the network or a proxy in between and try again	el servicio de inicio de sesión de la organización respondió algo que no es JSON ({}); revisa la red o un proxy intermedio e inténtalo de nuevo
+an empty answer	una respuesta vacía
+the settings idc_start_url and idc_region go together; set both or neither and sign in again	los ajustes idc_start_url e idc_region van juntos; define los dos o ninguno e inicia sesión de nuevo
+the start URL {} belongs to the AWS region {}, not {}, so the sign-in stopped before reaching it; check the region and try again	la URL de inicio {} pertenece a la región de AWS {}, no a {}, así que el inicio de sesión se detuvo antes de llegar a ella; revisa la región e inténtalo de nuevo
+{} in the setting idc_start_url is not an AWS IAM Identity Center start URL such as https://<name>.awsapps.com/start; fix the setting and sign in again	{} en el ajuste idc_start_url no es una URL de inicio de AWS IAM Identity Center como https://<name>.awsapps.com/start; corrige el ajuste e inicia sesión de nuevo
+{} is not an AWS IAM Identity Center start URL such as https://<name>.awsapps.com/start, so the sign-in stopped before reaching it; check the start URL on the "Your organization" option and try again	{} no es una URL de inicio de AWS IAM Identity Center como https://<name>.awsapps.com/start, así que el inicio de sesión se detuvo antes de llegar a ella; revisa la URL de inicio en la opción "Your organization" e inténtalo de nuevo
+Kiro's sign-in page asks to sign in through the organization {} in the AWS region {}. Continue only if that is your organization.	La página de inicio de sesión de Kiro pide entrar por la organización {} en la región de AWS {}. Continúa solo si esa es tu organización.
+the sign-in stopped because the organization {} in the AWS region {} was not confirmed in the browser; start it again, or set idc_start_url and idc_region to your organization	el inicio de sesión se detuvo porque la organización {} en la región de AWS {} no se confirmó en el navegador; empieza de nuevo, o define idc_start_url e idc_region con tu organización
+the organization {} could not be confirmed in the browser ({}); update the program, or set idc_start_url and idc_region to your organization, and sign in again	no se pudo confirmar la organización {} en el navegador ({}); actualiza el programa, o define idc_start_url e idc_region con tu organización, e inicia sesión de nuevo

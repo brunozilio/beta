@@ -1,5 +1,5 @@
 use rules::comments::{hash_comment, rust_comment};
-use rules::files::{entries, packages_in, read, relative, sources};
+use rules::files::{entries, packages_in, read, relative, sources, with_extension};
 use rules::machine::machine_uses;
 use rules::manifests::{LINTS_OPT_IN, dependency_lines, dependency_name, shared_dependency_lines};
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
@@ -104,8 +104,10 @@ const EXTERNAL: [(&str, &str); 7] = [
 const EXTERNAL_SOURCE: &str = "source = \"registry+https://github.com/rust-lang/crates.io-index\"";
 const EXTERNAL_NAMED: &str = "rustix";
 const EXTERNAL_USER: &str = "crates/local/Cargo.toml";
-const DOMAIN_RULES: [&str; 11] = [
+const PLUGIN_START: &str = "src/main.rs";
+const DOMAIN_RULES: [&str; 12] = [
     "native",
+    "plugins",
     "src/ai_providers",
     "src/prompts",
     "src/store",
@@ -352,12 +354,16 @@ fn every_crate_follows_the_workspace_lints() {
     );
 }
 
+fn starts_a_plugin(path: &Path) -> bool {
+    path.starts_with(root().join(PLUGINS)) && path.ends_with(PLUGIN_START)
+}
+
 #[test]
 fn the_domain_reaches_the_machine_only_through_ports() {
     let mut broken = Vec::new();
     for folder in DOMAIN_RULES {
         for file in sources(&root().join(folder)) {
-            if test_only(&file) {
+            if test_only(&file) || starts_a_plugin(&file) {
                 continue;
             }
             for used in machine_uses(&read(&file)) {
@@ -411,11 +417,10 @@ fn no_lint_is_silenced_in_the_code() {
 
 fn plain_files() -> Vec<PathBuf> {
     let mut found = manifests();
-    let plugins = packages_in(&root().join(PLUGINS)).into_iter();
-    found.extend(plugins.map(|name| root().join(PLUGINS).join(name).join(PLUGIN_MANIFEST)));
     let providers = entries(&root().join(PROVIDERS)).into_iter();
     let defaults = providers.map(|folder| folder.join(PROVIDER_DEFAULTS));
     found.extend(defaults.filter(|path| path.is_file()));
+    found.extend(with_extension(&root().join(PLUGINS), "toml"));
     found
 }
 
