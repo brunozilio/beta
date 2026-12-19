@@ -4,8 +4,8 @@ use super::connecting;
 use super::signin::parts;
 use crate::Host;
 use crate::app::App;
-use builtin::ai_providers::support::oauth::form;
 use json::Value;
+use providers::support::oauth::form;
 use sdk::ports::Handoff;
 use words::tr;
 

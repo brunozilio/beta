@@ -200,7 +200,7 @@ You can watch but not send messages.	Você pode assistir, mas não enviar mensag
 Permission mode	Modo de permissão
 Queued	Na fila
 End this session? The agent stops working.	Encerrar esta sessão? O agente para de trabalhar.
-{0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves.	{0} web abre as sessões deste computador no navegador, e {0} web stop fecha essa página; {0} server roda o mesmo em primeiro plano, para uma máquina que só serve.
+{0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves, and {0} server url https://<domain> sets the address people open.	{0} web abre as sessões deste computador no navegador, e {0} web stop fecha essa página; {0} server roda o mesmo em primeiro plano, para uma máquina que só serve, e {0} server url https://<domain> define o endereço que as pessoas abrem.
 Open this once, within two minutes: {}	Abra uma única vez, em até dois minutos: {}
 The sessions are no longer on the web.	As sessões não estão mais na web.
 Sessions on the web: {}	Sessões na web: {}
@@ -210,3 +210,5 @@ This sign-in began in another browser; start again.	Este login começou em outro
 The sign-in was not finished: {}	O login não foi concluído: {}
 Back to the start	Voltar ao início
 Your account is not active on this server; ask who runs it.	Sua conta não está ativa neste servidor; fale com quem cuida dele.
+{} already comes with the program; there is nothing to install.	{} já vem com o programa; não há nada a instalar.
+People open this server at {}; restart it to use the address.	As pessoas abrem este servidor em {}; reinicie-o para usar o endereço.

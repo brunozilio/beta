@@ -1,6 +1,6 @@
-use builtin::ai_providers::support::{bearer, get, items, root, with_accept_json};
-use builtin::ai_providers::wires::{Hooks, Wire, chat, classify_with, encode_with, frame_with};
 use json::Value;
+use providers::support::{bearer, get, items, root, with_accept_json};
+use providers::wires::{Hooks, Wire, chat, classify_with, encode_with, frame_with};
 use sdk::{
     Access, Call, Config, Ctx, EncodeInput, Event, Frame, Framing, Info, Model, Page, Provider,
     Refusal, Refused, Request, Setting, State,

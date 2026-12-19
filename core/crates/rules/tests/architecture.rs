@@ -6,11 +6,17 @@ use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use rules::root;
 use std::path::PathBuf;
 
-const LAYERS: [(&str, &[&str]); 12] = [
+const LAYERS: [(&str, &[&str]); 15] = [
+    ("encoding", &[]),
     ("json", &[]),
     ("sys", &[]),
     ("rules", &[]),
     ("sdk", &["json"]),
+    ("toml", &["json"]),
+    (
+        "providers",
+        &["encoding", "json", "sdk", "sys", "testkit", "toml"],
+    ),
     ("testkit", &["json", "sdk"]),
     ("runtime", &["json", "sdk", "testkit"]),
     ("harness", &["json", "runtime", "sdk", "sys", "testkit"]),
@@ -31,7 +37,8 @@ const LAYERS: [(&str, &[&str]); 12] = [
     ("machine", &["sdk", "sys"]),
     ("stdio", &["json", "machine", "sdk", "serve", "sys"]),
 ];
-const CORE: [&str; 6] = [
+const CORE: [&str; 7] = [
+    "core/crates/providers",
     "core/crates/sdk",
     "core/crates/runtime",
     "core/crates/harness",

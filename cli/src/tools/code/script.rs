@@ -1,7 +1,7 @@
 use super::node::{Node, SLICE_MS};
 use super::runner::Runner;
-use crate::obj;
 use json::Value;
+use providers::obj;
 use sdk::{Calls, Front};
 
 pub(super) enum Stop {

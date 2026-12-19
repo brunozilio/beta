@@ -1,9 +1,9 @@
 use crate::Host;
-use builtin::ai_providers::support::oauth::{challenge, form};
 use builtin::tools::connector::grant::{self, Grant};
 use builtin::tools::connector::mcp_union as union;
 use builtin::tools::connector::oauth::{self, Server, safe};
 use json::Value;
+use providers::support::oauth::{challenge, form};
 use sdk::ports::Http;
 use words::tr;
 

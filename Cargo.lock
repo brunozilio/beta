@@ -8,11 +8,10 @@ version = "0.172.0"
 
 [[package]]
 name = "agency"
-version = "1.0.0"
+version = "0.172.0"
 dependencies = [
  "builtin",
  "json",
- "local",
  "plugin",
 ]
 
@@ -41,6 +40,7 @@ version = "0.172.0"
 dependencies = [
  "encoding",
  "json",
+ "providers",
  "regex",
  "rules",
  "sdk",
@@ -58,6 +58,7 @@ name = "cli"
 version = "0.172.0"
 dependencies = [
  "access",
+ "agency",
  "browser",
  "builtin",
  "commands",
@@ -69,6 +70,7 @@ dependencies = [
  "local",
  "machine",
  "plugin",
+ "providers",
  "remote",
  "runtime",
  "scim",
@@ -94,6 +96,7 @@ dependencies = [
  "encoding",
  "harness",
  "json",
+ "providers",
  "sdk",
  "sys",
  "testkit",
@@ -197,93 +200,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "provider-antigravity"
-version = "0.1.7"
+name = "providers"
+version = "0.172.0"
 dependencies = [
- "builtin",
- "commands",
- "json",
- "local",
- "plugin",
- "sdk",
- "testkit",
-]
-
-[[package]]
-name = "provider-chatgpt"
-version = "0.1.12"
-dependencies = [
- "builtin",
- "commands",
  "encoding",
  "json",
- "local",
- "plugin",
  "sdk",
+ "sys",
  "testkit",
-]
-
-[[package]]
-name = "provider-claude"
-version = "0.1.12"
-dependencies = [
- "builtin",
- "commands",
- "json",
- "local",
- "plugin",
- "sdk",
- "testkit",
-]
-
-[[package]]
-name = "provider-github-copilot"
-version = "0.1.12"
-dependencies = [
- "builtin",
- "commands",
- "json",
- "local",
- "plugin",
- "sdk",
- "testkit",
-]
-
-[[package]]
-name = "provider-grok"
-version = "0.1.12"
-dependencies = [
- "builtin",
- "json",
- "local",
- "plugin",
- "sdk",
- "testkit",
-]
-
-[[package]]
-name = "provider-kiro"
-version = "0.2.9"
-dependencies = [
- "builtin",
- "commands",
- "json",
- "local",
- "plugin",
- "sdk",
- "testkit",
-]
-
-[[package]]
-name = "provider-openai-compatible"
-version = "0.1.1"
-dependencies = [
- "builtin",
- "json",
- "local",
- "plugin",
- "sdk",
- "testkit",
+ "toml",
 ]
 
 [[package]]

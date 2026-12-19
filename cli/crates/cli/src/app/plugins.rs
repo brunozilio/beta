@@ -65,6 +65,7 @@ pub fn installed(home: &str) -> Vec<PathBuf> {
         .flatten()
         .map(|entry| entry.path())
         .filter(|path| path.join(FILE).is_file())
+        .filter(|path| !described(path).is_ok_and(|manifest| native::within(&manifest.name)))
         .collect();
     found.sort();
     found

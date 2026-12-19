@@ -1,18 +1,16 @@
 use rules::comments::{hash_comment, rust_comment};
-use rules::files::{entries, packages_in, read, relative, sources, with_extension};
+use rules::files::{packages_in, read, relative, sources};
 use rules::machine::machine_uses;
 use rules::manifests::{LINTS_OPT_IN, dependency_lines, dependency_name, shared_dependency_lines};
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 21] = [
+const LAYERS: [(&str, &[&str]); 20] = [
     ("access", &[]),
-    ("encoding", &[]),
     ("regex", &[]),
     ("signing", &[]),
     ("words", &[]),
     ("httpd", &[]),
-    ("toml", &["json"]),
     ("toolbox", &["sys"]),
     ("ws", &["encoding"]),
     ("local", &["machine", "rustix", "sdk", "sys", "words"]),
@@ -45,16 +43,37 @@ const LAYERS: [(&str, &[&str]); 21] = [
     (
         "builtin",
         &[
-            "encoding", "json", "regex", "rules", "sdk", "signing", "sys", "testkit", "toml",
-            "toolbox", "ui", "words",
+            "encoding",
+            "json",
+            "providers",
+            "regex",
+            "rules",
+            "sdk",
+            "signing",
+            "sys",
+            "testkit",
+            "toml",
+            "toolbox",
+            "ui",
+            "words",
         ],
     ),
     (
         "commands",
         &[
-            "builtin", "encoding", "harness", "json", "sdk", "sys", "testkit", "toolbox", "words",
+            "builtin",
+            "encoding",
+            "harness",
+            "json",
+            "providers",
+            "sdk",
+            "sys",
+            "testkit",
+            "toolbox",
+            "words",
         ],
     ),
+    ("agency", &["builtin", "json", "plugin"]),
     (
         "development-workflow",
         &[
@@ -66,6 +85,7 @@ const LAYERS: [(&str, &[&str]); 21] = [
         "cli",
         &[
             "access",
+            "agency",
             "browser",
             "builtin",
             "commands",
@@ -77,6 +97,7 @@ const LAYERS: [(&str, &[&str]); 21] = [
             "local",
             "machine",
             "plugin",
+            "providers",
             "remote",
             "runtime",
             "scim",
@@ -95,10 +116,12 @@ const LAYERS: [(&str, &[&str]); 21] = [
         ],
     ),
 ];
-const CORE_CRATES: [&str; 12] = [
+const CORE_CRATES: [&str; 15] = [
+    "encoding",
     "harness",
     "json",
     "machine",
+    "providers",
     "rules",
     "runtime",
     "sdk",
@@ -107,6 +130,7 @@ const CORE_CRATES: [&str; 12] = [
     "sys",
     "telemetry",
     "testkit",
+    "toml",
     "wire",
 ];
 const EXTERNAL: [(&str, &str); 7] = [
@@ -121,11 +145,8 @@ const EXTERNAL: [(&str, &str); 7] = [
 const EXTERNAL_SOURCE: &str = "source = \"registry+https://github.com/rust-lang/crates.io-index\"";
 const EXTERNAL_NAMED: &str = "rustix";
 const EXTERNAL_USER: &str = "crates/local/Cargo.toml";
-const PLUGIN_START: &str = "src/main.rs";
-const DOMAIN_RULES: [&str; 12] = [
+const DOMAIN_RULES: [&str; 10] = [
     "native",
-    "plugins",
-    "src/ai_providers",
     "src/prompts",
     "src/store",
     "src/watches",
@@ -140,13 +161,9 @@ const UNSAFE_FILES: [&str; 1] = ["crates/ui/src/tty.rs"];
 const UNSAFE_MARKS: [&str; 4] = ["unsafe {", "unsafe fn", "unsafe extern", "unsafe impl"];
 const UNSAFE_ESCAPE: &str = "#![allow(unsafe_code)]";
 const ESCAPES: [&str; 4] = ["#[allow(", "#![allow(", "#[expect(", "#![expect("];
-const PROVIDERS: &str = "src/ai_providers";
 const CRATES: &str = "crates";
-const PLUGINS: &str = "plugins";
 const NATIVE: &str = "native";
 const DOMAIN: &str = "builtin";
-const PLUGIN_MANIFEST: &str = "plugin.toml";
-const PROVIDER_DEFAULTS: &str = "config.toml";
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -184,8 +201,6 @@ fn manifests() -> Vec<PathBuf> {
             found.push(folder.join("Cargo.toml"));
         }
     }
-    let plugins = packages_in(&root().join(PLUGINS)).into_iter();
-    found.extend(plugins.map(|name| root().join(PLUGINS).join(name).join("Cargo.toml")));
     found
 }
 
@@ -193,7 +208,6 @@ fn all_sources() -> Vec<PathBuf> {
     let mut found = sources(&root().join(CRATES));
     found.extend(sources(&root().join("src")));
     found.extend(sources(&root().join(NATIVE)));
-    found.extend(sources(&root().join(PLUGINS)));
     found
 }
 
@@ -215,48 +229,6 @@ fn every_crate_has_a_layer_and_depends_only_on_what_the_layer_allows() {
                     "{name} depends on {dependency}; its layer allows {allowed:?}."
                 ));
             }
-        }
-    }
-    assert!(broken.is_empty(), "{}", broken.join("\n"));
-}
-
-#[test]
-fn a_plugin_uses_only_the_crates_and_nothing_else_uses_a_plugin() {
-    let plugins = packages_in(&root().join(PLUGINS));
-    let mut crates = crate_names();
-    crates.extend(CORE_CRATES.iter().map(|name| name.to_string()));
-    let mut broken = Vec::new();
-    for name in &plugins {
-        let described = read(&root().join(PLUGINS).join(name).join(PLUGIN_MANIFEST));
-        for key in ["name", "command"] {
-            if !described
-                .lines()
-                .any(|line| line == format!("{key} = \"{name}\""))
-            {
-                broken.push(format!(
-                    "plugins/{name}/{PLUGIN_MANIFEST}: its {key} must be {name}"
-                ));
-            }
-        }
-        let manifest = read(&root().join(PLUGINS).join(name).join("Cargo.toml"));
-        let used = dependency_lines(&manifest).into_iter().map(dependency_name);
-        for dependency in used.filter(|each| !crates.iter().any(|known| known == each)) {
-            broken.push(format!(
-                "the plugin {name} depends on {dependency}, not a crate of crates/, of the core or {DOMAIN}"
-            ));
-        }
-    }
-    let others = manifests()
-        .into_iter()
-        .filter(|path| !path.starts_with(root().join(PLUGINS)));
-    for manifest in others {
-        let text = read(&manifest);
-        let used = dependency_lines(&text).into_iter().map(dependency_name);
-        for dependency in used.filter(|each| plugins.iter().any(|plugin| plugin == each)) {
-            broken.push(format!(
-                "{} depends on the plugin {dependency}",
-                named(&manifest)
-            ));
         }
     }
     assert!(broken.is_empty(), "{}", broken.join("\n"));
@@ -371,16 +343,12 @@ fn every_crate_follows_the_workspace_lints() {
     );
 }
 
-fn starts_a_plugin(path: &Path) -> bool {
-    path.starts_with(root().join(PLUGINS)) && path.ends_with(PLUGIN_START)
-}
-
 #[test]
 fn the_domain_reaches_the_machine_only_through_ports() {
     let mut broken = Vec::new();
     for folder in DOMAIN_RULES {
         for file in sources(&root().join(folder)) {
-            if test_only(&file) || starts_a_plugin(&file) {
+            if test_only(&file) {
                 continue;
             }
             for used in machine_uses(&read(&file)) {
@@ -433,12 +401,7 @@ fn no_lint_is_silenced_in_the_code() {
 }
 
 fn plain_files() -> Vec<PathBuf> {
-    let mut found = manifests();
-    let providers = entries(&root().join(PROVIDERS)).into_iter();
-    let defaults = providers.map(|folder| folder.join(PROVIDER_DEFAULTS));
-    found.extend(defaults.filter(|path| path.is_file()));
-    found.extend(with_extension(&root().join(PLUGINS), "toml"));
-    found
+    manifests()
 }
 
 #[test]
@@ -489,7 +452,6 @@ fn no_production_file_grows_past_the_line_limit() {
 #[test]
 fn the_rules_see_the_code_they_guard() {
     assert!(crate_names().contains(&"ui".to_string()));
-    assert!(!packages_in(&root().join(PLUGINS)).is_empty());
     assert!(all_sources().len() > 10);
     assert!(UNSAFE_FILES.iter().all(|file| root().join(file).is_file()));
     assert!(

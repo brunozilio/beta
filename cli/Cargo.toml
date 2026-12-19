@@ -12,14 +12,15 @@ name = "builtin"
 path = "src/lib.rs"
 
 [dependencies]
-encoding = { path = "crates/encoding" }
+providers = { workspace = true }
+encoding = { workspace = true }
 json = { workspace = true }
 regex = { path = "crates/regex" }
 sdk = { workspace = true }
 signing = { path = "crates/signing" }
 sys = { workspace = true }
 toolbox = { path = "crates/toolbox" }
-toml = { path = "crates/toml" }
+toml = { workspace = true }
 words = { path = "crates/words" }
 
 [dev-dependencies]

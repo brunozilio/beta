@@ -10,6 +10,7 @@ use sdk::{Config, Ctx};
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
+use words::tr;
 
 pub struct Shelf {
     home: String,
@@ -47,6 +48,14 @@ impl Plugins for Shelf {
     }
 
     fn install(&self, from: &str) -> Result<Plugged, String> {
+        let named = from.rsplit('/').next().unwrap_or(from);
+        let named = named.split('@').next().unwrap_or(named);
+        if super::native::within(named) && !Path::new(from).is_dir() {
+            return Err(tr!(
+                "{} already comes with the program; there is nothing to install.",
+                named
+            ));
+        }
         let source = Path::new(from);
         if !source.is_dir() {
             let http = local::http::Http;

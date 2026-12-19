@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-encoding = { path = "../encoding" }
+encoding = { workspace = true }
 
 [lints]
 workspace = true

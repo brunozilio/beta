@@ -83,6 +83,18 @@ fn sign_on(user: &Value, url: Option<&str>) -> Result<Option<Arc<dyn SignOn>>, S
     Ok(Some(Arc::new(oidc)))
 }
 
+pub fn published(user: Value, url: &str) -> Value {
+    let without = |value: &Value, name: &str| -> Vec<(String, Value)> {
+        let fields = value.as_object().unwrap_or_default().iter();
+        fields.filter(|(each, _)| each != name).cloned().collect()
+    };
+    let mut server = without(user.get("server").unwrap_or(&Value::Null), "url");
+    server.push(("url".to_string(), Value::String(url.to_string())));
+    let mut fields = without(&user, "server");
+    fields.push(("server".to_string(), Value::Object(server)));
+    Value::Object(fields)
+}
+
 pub fn remember(home: &Path, on: bool) -> Result<(), String> {
     let value = Value::Object(vec![("on".to_string(), Value::Bool(on))]);
     files::store(home, KEPT, &value)

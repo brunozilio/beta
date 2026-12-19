@@ -1,0 +1,14 @@
+[package]
+name = "agency"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+plugin = { path = "../../crates/plugin" }
+
+[dev-dependencies]
+builtin = { path = "../.." }
+json = { workspace = true }
+
+[lints]
+workspace = true

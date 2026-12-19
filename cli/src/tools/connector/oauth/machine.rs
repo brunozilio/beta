@@ -1,8 +1,8 @@
 use super::{discovered, safe};
-use crate::ai_providers::support::oauth::{component, form};
 use crate::tools::connector::grant::{self, Grant};
 use crate::tools::connector::mcp::union;
 use json::Value;
+use providers::support::oauth::{component, form};
 use sdk::ports::Http;
 
 const CLIENT_ASSERTION: &str = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
