@@ -638,7 +638,7 @@ export function mountSession(root, id) {
     menu: (itemId) => ((view.menuFor = itemId), paintAgent(current())),
     get rewindTo() {
       const card = current();
-      return card?.worktree && card.state !== "running" ? rewindTo : null;
+      return state.may.drive && card?.worktree && card.state !== "running" ? rewindTo : null;
     },
     get root() {
       return current()?.worktree || current()?.repo || "";

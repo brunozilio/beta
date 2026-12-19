@@ -29,6 +29,7 @@ export const state = {
   console: null,
   consoleOpen: false,
   person: "",
+  may: { approve: true, drive: true, manage: true },
 };
 
 export function isSkill(name) {
@@ -163,9 +164,9 @@ function sidebar() {
       {},
       h("button.side-title", { onclick: () => open({ name: "board" }), style: { textAlign: "left" } }, `${brand.name.toUpperCase()}: TASKS`),
       h("button.icon-btn", { title: "Board", "aria-label": "Board", onclick: () => open({ name: "board" }) }, icon("board", "icon-l")),
-      h("button.icon-btn", { title: "New task", "aria-label": "New task", onclick: () => newTask() }, icon("plus", "icon-l")),
-      h("button.icon-btn", { title: "Sync Jira", "aria-label": "Sync Jira", onclick: sync }, icon("refresh", "icon-l")),
-      h(`button.icon-btn${state.view.name === "projects" ? ".on" : ""}`, { title: "Projects", "aria-label": "Projects", onclick: () => open({ name: "projects" }) }, icon("repo", "icon-l")),
+      h("button.icon-btn.drives", { title: "New task", "aria-label": "New task", onclick: () => newTask() }, icon("plus", "icon-l")),
+      h("button.icon-btn.drives", { title: "Sync Jira", "aria-label": "Sync Jira", onclick: sync }, icon("refresh", "icon-l")),
+      h(`button.icon-btn.manages${state.view.name === "projects" ? ".on" : ""}`, { title: "Projects", "aria-label": "Projects", onclick: () => open({ name: "projects" }) }, icon("repo", "icon-l")),
     ),
     h(
       "div.side-tabs",
@@ -218,8 +219,10 @@ async function leave() {
 
 async function entered() {
   const me = await api("GET", "/api/me").catch(() => null);
-  state.person = me?.name || "";
-  if (state.person) render();
+  if (!me?.name) return;
+  state.person = me.name;
+  state.may = me.may;
+  for (const [name, allowed] of Object.entries(me.may)) document.documentElement.classList.toggle(`cannot-${name}`, !allowed);
 }
 
 export function toggleTheme() {
@@ -362,6 +365,6 @@ setTimeout(async () => {
   if (data) state.connections = data.connections;
   render();
 }, 3000);
+await entered();
 await load();
 listen();
-entered();

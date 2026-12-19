@@ -170,37 +170,8 @@ Username	Benutzername
 Password	Passwort
 Wrong username or password.	Benutzername oder Passwort ist falsch.
 Too many people are entering. Try again in a minute.	Zu viele Personen melden sich gleichzeitig an. Versuche es in einer Minute erneut.
-Sessions	Sessions
-New session	Neue Session
-Folder on the server	Ordner auf dem Server
-What should the agent do?	Was soll der Agent tun?
-Start	Starten
 Sign out	Abmelden
-No session is open.	Keine Session ist offen.
-Choose a session or start a new one.	Wähle eine Session oder starte eine neue.
-Message the agent	Nachricht an den Agenten
-Send	Senden
-Stop	Stopp
-End session	Session beenden
-Ended	Beendet
-Waiting for you	Wartet auf dich
-Idle	Untätig
-Allow	Erlauben
-Allow for this session	In dieser Session erlauben
-Deny	Ablehnen
-Allow this tool call?	Diesen Werkzeugaufruf erlauben?
-Answer	Antworten
-Other answer	Andere Antwort
-Review the plan	Plan prüfen
-Approve, ask before edits	Genehmigen, vor Änderungen fragen
-Approve and stop asking	Genehmigen und nicht mehr fragen
-Ask for changes	Änderungen verlangen
 Connection lost. Trying again…	Verbindung verloren. Neuer Versuch…
-This session has ended.	Diese Session ist beendet.
-You can watch but not send messages.	Du kannst zusehen, aber keine Nachrichten senden.
-Permission mode	Berechtigungsmodus
-Queued	In der Warteschlange
-End this session? The agent stops working.	Diese Session beenden? Der Agent hört auf zu arbeiten.
 {0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves, and {0} server url https://<domain> sets the address people open.	{0} web öffnet die Sessions dieses Computers im Browser, und {0} web stop schließt diese Seite; {0} server führt dasselbe im Vordergrund aus, für eine Maschine, die nur bedient, und {0} server url https://<domain> setzt die Adresse, die man öffnet.
 Open this once, within two minutes: {}	Einmal öffnen, innerhalb von zwei Minuten: {}
 The sessions are no longer on the web.	Die Sessions sind nicht mehr im Web.
@@ -216,3 +187,5 @@ People open this server at {}; restart it to use the address.	Dieser Server wird
 {} signs in with the new password.	{} meldet sich mit dem neuen Passwort an.
 {0} cloud install sets up a server step by step, on this machine or on another one over SSH; {0} cloud update, start, stop and status look after it; {0} cloud password changes who signs in; {0} cloud uninstall removes it and keeps the data.	{0} cloud install richtet Schritt für Schritt einen Server ein, auf dieser Maschine oder per SSH auf einer anderen; {0} cloud update, start, stop und status kümmern sich um ihn; {0} cloud password ändert, wer sich anmeldet; {0} cloud uninstall entfernt ihn und behält die Daten.
 The step above did not finish; fix it and run the command again.	Der Schritt oben wurde nicht abgeschlossen; behebe ihn und führe den Befehl erneut aus.
+Opening the board…	Das Board wird geöffnet…
+The board did not open. Whoever runs this server can install it again.	Das Board wurde nicht geöffnet. Wer diesen Server betreibt, kann es neu installieren.

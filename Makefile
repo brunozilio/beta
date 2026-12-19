@@ -15,7 +15,6 @@ check checks:
 	cargo clippy --all-targets -- -D warnings
 	cargo test
 	$(if $(BUN),cd $(BOARD) && bun test,@echo "bun is not installed; the board's tests were skipped")
-	$(if $(BUN),cd cli/crates/web/page && bun test,@echo "bun is not installed; the web page's tests were skipped")
 	$(if $(NPM),cargo build -p stdio --bin engine,@echo "npm is not installed; the SDK's checks were skipped")
 	$(if $(NPM),cd $(SDK) && $(PACKAGES) && npm run lint && $(VARIABLE)_BINARY="$(abspath $(TARGET_DIR))/debug/engine" npm test)
 

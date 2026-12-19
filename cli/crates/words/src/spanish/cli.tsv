@@ -170,37 +170,8 @@ Username	Usuario
 Password	Contraseña
 Wrong username or password.	Usuario o contraseña incorrectos.
 Too many people are entering. Try again in a minute.	Demasiadas personas están entrando. Inténtalo de nuevo en un minuto.
-Sessions	Sesiones
-New session	Nueva sesión
-Folder on the server	Carpeta en el servidor
-What should the agent do?	¿Qué debe hacer el agente?
-Start	Iniciar
 Sign out	Salir
-No session is open.	No hay ninguna sesión abierta.
-Choose a session or start a new one.	Elige una sesión o inicia otra.
-Message the agent	Mensaje para el agente
-Send	Enviar
-Stop	Parar
-End session	Terminar sesión
-Ended	Terminada
-Waiting for you	Esperándote
-Idle	Inactiva
-Allow	Permitir
-Allow for this session	Permitir en esta sesión
-Deny	Denegar
-Allow this tool call?	¿Permitir esta llamada de herramienta?
-Answer	Responder
-Other answer	Otra respuesta
-Review the plan	Revisar el plan
-Approve, ask before edits	Aprobar y preguntar antes de editar
-Approve and stop asking	Aprobar y dejar de preguntar
-Ask for changes	Pedir cambios
 Connection lost. Trying again…	Conexión perdida. Intentando de nuevo…
-This session has ended.	Esta sesión ha terminado.
-You can watch but not send messages.	Puedes mirar, pero no enviar mensajes.
-Permission mode	Modo de permiso
-Queued	En cola
-End this session? The agent stops working.	¿Terminar esta sesión? El agente deja de trabajar.
 {0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves, and {0} server url https://<domain> sets the address people open.	{0} web abre las sesiones de este ordenador en el navegador, y {0} web stop cierra esa página; {0} server ejecuta lo mismo en primer plano, para una máquina que solo sirve, y {0} server url https://<domain> define la dirección que la gente abre.
 Open this once, within two minutes: {}	Ábrelo una sola vez, en dos minutos: {}
 The sessions are no longer on the web.	Las sesiones ya no están en la web.
@@ -216,3 +187,5 @@ People open this server at {}; restart it to use the address.	La gente abre este
 {} signs in with the new password.	{} entra con la nueva contraseña.
 {0} cloud install sets up a server step by step, on this machine or on another one over SSH; {0} cloud update, start, stop and status look after it; {0} cloud password changes who signs in; {0} cloud uninstall removes it and keeps the data.	{0} cloud install prepara un servidor paso a paso, en esta máquina o en otra por SSH; {0} cloud update, start, stop y status lo mantienen; {0} cloud password cambia quién entra; {0} cloud uninstall lo elimina y conserva los datos.
 The step above did not finish; fix it and run the command again.	El paso anterior no terminó; corrígelo y ejecuta el comando de nuevo.
+Opening the board…	Abriendo el tablero…
+The board did not open. Whoever runs this server can install it again.	El tablero no se abrió. Quien lleva este servidor puede instalarlo de nuevo.

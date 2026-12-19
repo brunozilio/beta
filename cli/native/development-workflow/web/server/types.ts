@@ -36,6 +36,7 @@ export type Tree = { name: string; repo: string; path: string; branch: string; b
 
 export type Card = {
   id: string;
+  owner?: { id: string; name: string };
   project: string;
   trees?: Tree[];
   key: string;

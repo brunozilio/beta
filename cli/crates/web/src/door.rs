@@ -9,7 +9,6 @@ use std::time::{Duration, Instant};
 const BYTES: usize = 32;
 const CODE_LASTS: Duration = Duration::from_secs(120);
 const ENTRY_LASTS: Duration = Duration::from_secs(12 * 3600);
-const PASS_LASTS: Duration = Duration::from_secs(30);
 const MOST: usize = 1_000;
 const SIGNING: usize = 4;
 
@@ -24,7 +23,6 @@ pub struct Entered {
 struct Held {
     codes: HashMap<String, Entered>,
     entries: HashMap<String, Entered>,
-    passes: HashMap<String, Entered>,
 }
 
 pub type Standing = Arc<dyn Fn(&Principal) -> bool + Send + Sync>;
@@ -145,25 +143,6 @@ impl Door {
 
     pub fn leave(&self, entry: &str) {
         self.held().entries.remove(entry);
-    }
-
-    pub fn pass(&self, principal: Principal) -> Result<String, String> {
-        let entered = Entered {
-            principal,
-            key: None,
-            until: Instant::now() + PASS_LASTS,
-        };
-        put(&mut self.held().passes, entered)
-    }
-}
-
-impl Identity for Door {
-    fn identify(&self, credential: &str) -> Option<Principal> {
-        let passed = self.held().passes.remove(credential);
-        match passed.filter(|each| each.until > Instant::now()) {
-            Some(entered) => Some(entered.principal),
-            None => self.identity.identify(credential),
-        }
     }
 }
 

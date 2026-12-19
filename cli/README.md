@@ -169,8 +169,8 @@ Mande uma conversa para o fundo com `/background` e continue trabalhando em outr
 ## Controle remoto
 Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
 
-## Sessões no navegador
-`<name> web` abre o quadro de tarefas no navegador: descreva uma tarefa, aprove o plano e acompanhe o que o agente faz. No servidor, entra-se com usuário e senha, e o quadro é de quem administra; as outras pessoas veem as sessões, que também ficam em `/sessions`. Para dar acesso a alguém, use `<name> access add <nome> viewer|approver|operator|admin`, que mostra uma senha pronta, ou `<name> access password <nome> <papel>` para escolher a senha.
+## No navegador
+`<name> web` abre o quadro de tarefas no navegador: descreva uma tarefa, aprove o plano e acompanhe o que o agente faz. No servidor, entra-se com usuário e senha, e cada um faz o que o papel permite: `viewer` acompanha, `approver` também aprova planos e responde perguntas, `operator` cria e conduz tarefas, e `admin` também cuida dos projetos, dos conectores e do console. Com `"sessions": "own"` em `server` (o padrão com login da empresa), cada pessoa vê só as próprias tarefas e as que ainda não têm dono. Para dar acesso a alguém, use `<name> access add <nome> viewer|approver|operator|admin`, que mostra uma senha pronta, ou `<name> access password <nome> <papel>` para escolher a senha.
 
 Para ter isso em um servidor, veja [Em um servidor](#em-um-servidor-vps-amazon-lightsail-ec2).
 
