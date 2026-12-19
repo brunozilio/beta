@@ -67,7 +67,7 @@ Com domínio, aponte-o para a máquina e abra as portas 80 e 443: o certificado 
 
 ## Do código
 
-Com o [Rust](https://rustup.rs) e o `git`, rode `git clone https://github.com/brunozilio/beta.git`, entre na pasta e rode `make compile`. Ele instala o programa e, quando o [Bun](https://bun.sh) está no PATH, o board do fluxo de desenvolvimento em `~/.local/bin`.
+Com o [Rust](https://rustup.rs) e o `git`, rode `git clone https://github.com/brunozilio/beta.git`, entre na pasta e rode `make compile`. Ele instala o programa em `~/.local/bin`.
 
 ## Provedores
 

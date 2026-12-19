@@ -1,4 +1,4 @@
-use crate::card::Card;
+use crate::card::{Card, LEFT, spoken};
 use crate::events::expire;
 use crate::machine::now;
 use crate::value::{figure, object, string};
@@ -102,13 +102,17 @@ fn read(file: &Path) -> Result<Vec<Card>, String> {
 }
 
 fn woken(mut card: Card) -> Card {
-    if card.is("state", "running") {
+    let working = card.is("state", "running");
+    if working {
         card.say("state", "failed");
     }
     if card.is("state", "waiting") && !card.is("planState", "pending") {
         card.say("state", "idle");
     }
     card.items_with(|items| expire(items));
+    if working {
+        card.push(spoken("error", LEFT));
+    }
     if card
         .0
         .get("session")

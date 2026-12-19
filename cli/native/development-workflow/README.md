@@ -91,15 +91,11 @@ O CLI nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essa
 
 ## Quadro web
 
-`web/` é um quadro kanban que entrega tarefas ao agente, do Jira ao pull request, sem abrir o terminal. Tudo parte de um projeto; cada tarefa ganha uma pasta em `~/.<name>/board/tasks/<chave>/` com um worktree de cada repositório do projeto, na própria branch, e o agente roda ali num processo `<name> -p --input-format jsonl --output-format jsonl` que fica vivo enquanto o cartão trabalha (fecha depois de 30 minutos parado). Mensagens, aprovações e respostas voltam a esse mesmo processo; depois de fechado, a próxima mensagem retoma a conversa com `--resume`, sem recontar o histórico.
+O quadro kanban entrega tarefas ao agente, do Jira ao pull request, sem abrir o terminal. Tudo parte de um projeto; cada tarefa ganha uma pasta em `~/.<name>/board/tasks/<chave>/` com um worktree de cada repositório do projeto, na própria branch, e o agente roda ali num processo `<name> -p --input-format jsonl --output-format jsonl` que fica vivo enquanto o cartão trabalha (fecha depois de 30 minutos parado). Mensagens, aprovações e respostas voltam a esse mesmo processo; depois de fechado, a próxima mensagem retoma a conversa com `--resume`, sem recontar o histórico.
 
-Digite `/web` dentro do `<name>`: ele sobe o quadro em segundo plano, na pasta da sessão, e abre http://127.0.0.1:4747 no navegador (ou outra porta livre, quando essa está ocupada e `BOARD_PORT` não foi definida). O daemon do `<name>` cuida dele: reinicia o quadro se ele cair, e `/web stop` o encerra. O quadro vem pronto no release do `<name>` (o programa `<name>-board`, ao lado do `<name>`; deixe os dois na mesma pasta), então não precisa do Bun; precisa só do `gh` autenticado (`gh auth login`). Compilando do código, o `make compile` instala o quadro quando o Bun está no PATH.
+Digite `/web` dentro do `<name>`, ou rode `<name> web` no terminal: ele abre o quadro em http://127.0.0.1:4749 no navegador, já como você. O quadro faz parte do próprio `<name>` e roda no daemon dele; `/web stop` o encerra. Para abrir pull requests, precisa do `gh` autenticado (`gh auth login`). Em um servidor, é a mesma página, com usuário e senha.
 
-Para desenvolver o quadro, com o [Bun](https://bun.sh) e o `<name>` no PATH:
-
-```sh
-cd web && bun server/main.ts
-```
+Se o daemon reiniciar no meio de uma tarefa (uma atualização, por exemplo), ela avisa na conversa, e a próxima mensagem continua de onde parou.
 
 ### Projetos
 
@@ -123,7 +119,7 @@ Os comandos de barra do terminal (`/tools`, `/usage`, `/model`, `/compact`, `/me
 
 Arrastar um cartão do Backlog para Planning começa o plano. No painel do agente, `@` menciona um arquivo do worktree, `/` abre as skills do fluxo e as ações do cartão, e a aba Changes mostra o diff de cada repositório contra a base. O modo não se escolhe: vem da coluna do cartão. As bordas entre a lista de tarefas, o documento e o agente se arrastam como no VS Code (duplo clique volta ao tamanho padrão).
 
-O Jira e o Confluence vêm do conector que o `<name>` já guarda (`/tools add atlassian`, em `~/.<name>/config.json` e `grants.json`; um conector `jira` antigo também serve). O Confluence usa a rota `/wiki` do conector quando ela existe. `JIRA_URL`, `JIRA_USER` e `JIRA_TOKEN` substituem. Variáveis: `BOARD_PORT` (4747), `BOARD_HOST` (127.0.0.1), `BOARD_JQL` (por padrão, o que está aberto e é seu ou sem responsável), `BOARD_DATA` (`~/.<name>/board`, onde ficam os cartões) e `BOARD_PROGRAM` (`<name>`). O `/web` passa ao quadro `PAGE_NAME`, `PAGE_PROGRAM`, `PAGE_HOME` e `PAGE_WORKSPACE` (o nome do programa, o caminho dele, a pasta de configuração e a pasta da sessão); fora dele, o nome vem do `brand.toml`.
+O Jira e o Confluence vêm do conector que o `<name>` já guarda (`/tools add atlassian`, em `~/.<name>/config.json` e `grants.json`; um conector `jira` antigo também serve). O Confluence usa a rota `/wiki` do conector quando ela existe. `JIRA_URL`, `JIRA_USER` e `JIRA_TOKEN` substituem. `BOARD_JQL` troca a busca que traz as issues (por padrão, o que está aberto e é seu ou sem responsável). Os cartões ficam em `~/.<name>/board`.
 
 No modo Manual, cada edição e cada comando que não só lê abre um cartão de aprovação: Sim; Sim, e permitir todas as edições nesta sessão; Não; ou dizer ao agente o que fazer em vez disso. Perguntas do agente aparecem como opções, com um campo para outra resposta. Em telas estreitas os documentos abrem por cima do agente (botão de expandir) e, abaixo de 700px, a lista de tarefas começa fechada.
 

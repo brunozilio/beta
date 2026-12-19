@@ -1,4 +1,4 @@
-use crate::card::{Card, spoken};
+use crate::card::{Card, LEFT, spoken};
 use crate::dialogs::{message, said_back};
 use crate::events::{expire, pending_dialog};
 use crate::runner::{Ended, Runner, commanded};
@@ -11,7 +11,6 @@ use std::time::{Duration, Instant};
 const IDLE: Duration = Duration::from_secs(30 * 60);
 const CLOSING: Duration = Duration::from_secs(5);
 const INTERRUPTING: Duration = Duration::from_secs(8);
-const LEFT: &str = "The server stopped while the agent was working; send a message to carry on";
 const STOPPING: Duration = Duration::from_secs(3);
 
 fn replied(card: &mut Card, asked: i64, (value, closed): (Option<&Value>, bool)) -> bool {

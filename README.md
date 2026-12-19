@@ -28,8 +28,8 @@ make check
 
 | Comando | O que faz |
 |---|---|
-| `make check` | linter, formatação e testes do repositório inteiro: núcleo, engine, terminal, board (com o [Bun](https://bun.sh)) e SDK (com o Node) |
-| `make compile` | compila e instala o `<nome>`, o `<nome>-engine` e o board em `~/.local/bin` e o SDK no npm local, com `npm link` |
+| `make check` | linter, formatação e testes do repositório inteiro: núcleo, engine, terminal, e, com o Node, a página do quadro e o SDK |
+| `make compile` | compila e instala o `<nome>` e o `<nome>-engine` em `~/.local/bin` e o SDK no npm local, com `npm link` |
 | `make deliver` | entrega a mudança por pull request, a partir de um worktree |
 
 ---

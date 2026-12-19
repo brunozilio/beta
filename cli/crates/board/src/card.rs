@@ -6,6 +6,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 pub const COLUMNS: [&str; 5] = ["backlog", "planning", "working", "review", "done"];
 pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
+pub const LEFT: &str = "The server stopped while the agent was working; send a message to carry on";
+
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone, PartialEq)]

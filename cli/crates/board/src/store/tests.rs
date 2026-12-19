@@ -24,6 +24,8 @@ fn what_an_older_board_kept_is_read_settled_and_never_loses_a_field() {
     assert!(a.is("state", "failed") && a.0.get("session").is_some());
     assert_eq!(text(&a.items()[0], "status"), "failed");
     assert_eq!(text(&a.items()[1], "status"), "closed");
+    let last = text(a.items().last().unwrap(), "text");
+    assert!(last.starts_with("The server stopped"));
     store.change("a", |card| card.say("title", "A2"));
     store.close();
     writer.join().unwrap();

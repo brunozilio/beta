@@ -153,6 +153,7 @@ jobs:
           stage="$name-$TAG-${{ matrix.target }}"
           mkdir -p "$stage" out
           cp "target/${{ matrix.target }}/release/program" "$stage/$name"
+          printf '#!/bin/sh\necho "the board is part of %s: run %s web"\n' "$name" "$name" > "$stage/$name-board"
           cp cli/README.md "$stage/README.md"
           tar -czf "out/$stage.tar.gz" "$stage"
           (cd out && shasum -a 256 "$stage.tar.gz" > "$stage.tar.gz.sha256")
