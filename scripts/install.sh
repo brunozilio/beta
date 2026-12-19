@@ -108,7 +108,10 @@ program() {
   download "$releases/download/$version/$built.tar.gz.sha256" "$work/program.sha256"
   checked "$work/program.tar.gz" "$work/program.sha256"
   tar -xzf "$work/program.tar.gz" -C "$work"
-  if [ -n "$role" ] || [ "$(id -u)" = 0 ]; then
+  if [ -z "$role" ] && [ -n "${INSTALL_INTO:-}" ]; then
+    folder="$INSTALL_INTO"
+    put=""
+  elif [ -n "$role" ] || [ "$(id -u)" = 0 ]; then
     folder=/usr/local/bin
     put="root"
   else
@@ -123,7 +126,26 @@ program() {
   done
 }
 
+refresh() {
+  if [ -f "$unit" ] && grep -q "^ExecStart=$INSTALL_INTO/$name " "$unit"; then
+    fail "the server on this machine runs this program; update both with: $name cloud update"
+  fi
+  version=$(newest)
+  if [ "$version" = "${INSTALL_HAS:-}" ]; then
+    say "$name $version is already the latest."
+    return
+  fi
+  [ -w "$INSTALL_INTO" ] || fail "you cannot write in $INSTALL_INTO; run: sudo $INSTALL_INTO/$name update"
+  VERSION="$version"
+  program
+  say "$name $version is in $folder. Sessions already open keep the version they started with."
+}
+
 personal() {
+  if [ -n "${INSTALL_INTO:-}" ]; then
+    refresh
+    return
+  fi
   program
   say "$name $version is in $folder."
   case ":$PATH:" in

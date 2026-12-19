@@ -201,4 +201,6 @@ Paste the address	Colar o endereço
 Address the browser ended on	Endereço em que o navegador parou
 If the browser ends on a page that does not load, copy its address and paste it here.	Se o navegador parar em uma página que não carrega, copie o endereço dela e cole aqui.
 Finishing the sign-in…	Concluindo a entrada…
+{0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update traz este programa para a versão mais nova; para o servidor, use {0} cloud update.
+Cannot find this program to update it: {}	Não foi possível encontrar este programa para atualizá-lo: {}
 Use another account	Usar outra conta

@@ -201,4 +201,6 @@ Paste the address	Pegar la dirección
 Address the browser ended on	Dirección en la que terminó el navegador
 If the browser ends on a page that does not load, copy its address and paste it here.	Si el navegador termina en una página que no carga, copia su dirección y pégala aquí.
 Finishing the sign-in…	Terminando el inicio de sesión…
+{0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update lleva este programa a la última versión; para el servidor, usa {0} cloud update.
+Cannot find this program to update it: {}	No se pudo encontrar este programa para actualizarlo: {}
 Use another account	Usar otra cuenta

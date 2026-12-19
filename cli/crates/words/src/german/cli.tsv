@@ -201,4 +201,6 @@ Paste the address	Adresse einfügen
 Address the browser ended on	Adresse, auf der der Browser gelandet ist
 If the browser ends on a page that does not load, copy its address and paste it here.	Wenn der Browser auf einer Seite landet, die nicht lädt, kopiere ihre Adresse und füge sie hier ein.
 Finishing the sign-in…	Anmeldung wird abgeschlossen…
+{0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update bringt dieses Programm auf die neueste Version; für den Server nutze {0} cloud update.
+Cannot find this program to update it: {}	Dieses Programm wurde nicht gefunden, um es zu aktualisieren: {}
 Use another account	Anderes Konto verwenden
