@@ -1,21 +1,24 @@
 # Workflow engine
 
-A durable workflow engine in Rust with a TypeScript SDK. Mechanism only: the engine interprets a workflow graph and keeps an event log; it never runs a step, reads a file or knows a database. Every step, journal and middleware is a channel's, reached over the wire.
+The durable workflow engine, a part of this repository beside the agents' core and the terminal: mechanism only. The engine interprets a workflow graph and keeps an event log; it never runs a step, reads a file or knows a database. Every step, journal and middleware is a channel's, reached over the wire.
 
-This repository holds the contracts (`crates/sdk`), the mechanism (`crates/runtime`, the pure decider; `crates/harness`, the run), telemetry (`crates/telemetry`), the envelope (`crates/wire`), the run protocol the engine speaks (`crates/serve`), the small crates they share (`json`, `sys`, `testkit`) and the rule helpers (`crates/rules`); the engine program `<name>-engine` (`engine/stdio`) with its machine adapters (`engine/machine`); and the TypeScript SDK (`sdk/typescript/`) a channel builds workflows and runs the engine with. It is independent of https://github.com/brunozilio/beta: the same structure and rules, its own copies of every crate, no dependency on it.
+This folder holds its crates, `flow/crates/`, each a package named `flow-<crate>` (`flow-sdk`, `flow-runtime`, `flow-harness`, `flow-telemetry`, `flow-wire`, `flow-serve`, `flow-testkit`) and imported under its short name (a crate of this folder names a sibling `sdk = { package = "flow-sdk", path = "../sdk" }`); in this file `crates/<crate>` means `flow/crates/<crate>`. They share the rest with the agents' core at the repository's root instead of keeping copies: the leaves `json` and `sys`, the rule helpers `rules`, the machine adapters `engine/machine`, and the engine program `engine/stdio`. They take from the core:
 
-A step is a channel's function, so it may do anything a program can: call an API, or start an agent through the engine core's SDK (https://github.com/brunozilio/beta) and return its answer. The engine only records what the step returned.
+- `flow-sdk` the core's `sdk` as `base`: its `Http`, `Clock` and `Random` ports (`Random::fraction`, a draw in `[0, 1)` for jitter, has a default the real `machine::random::Random` replaces with `/dev/urandom`) and `sdk::hash::fnv1a`, re-exported from `flow-sdk`'s `ports` and `idempotency`.
+- `flow-wire` the core's `wire` as `envelope`: `wire::peer` is the core's (`Peer::call_until`, `Late`, a `Handler` given `&Arc<Peer>` and its `in_order` methods all live there), re-exported as `flow_wire::peer`; `flow-wire` keeps only the codec of the run protocol's types.
+- `flow-telemetry` the core's `telemetry` as `export`: `Telemetry`, with its endpoint and header checks, is the core's.
+
+`<name>-engine --runs` (`engine/stdio`) speaks the run protocol over its standard input and output, `<name>-engine --stdio` the agents' session protocol; the terminal runs `flow-serve` inside its own process. The TypeScript SDK is `sdk/typescript/src/flow/`, the second half of `@<name>/sdk` (`sdk/typescript/WORKFLOWS.md`); its types in `src/flow/types/` may carry JSDoc like the agents' in `src/types/`.
+
+A step is a channel's function, so it may do anything a program can: call an API, or start an agent through the same engine's sessions and return its answer. The engine only records what the step returned.
 
 ## Commands
 
-- `make check` runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`. All of them must pass before a change is done.
-- `make sdk-check` builds the engine program and runs the TypeScript SDK's checks in `sdk/typescript/` (`npm ci`, a strict `tsc` build and `node --test`, the end-to-end tests starting that program through `<NAME>_BINARY`). Node 22 or later.
-- `make engine`, `make engine-linux`, `make engine-<platform>`, `make npm`, `make compile`, `make hooks` and `make deliver` work as in the engine core (`Makefile`, `scripts/`).
-- `<NAME>_LOG_LEVEL` (`off` by default, `error`, `info` or `debug`) logs every HTTP exchange the engine makes to `<home>/logs/<name>.log` (`engine/machine/src/log/`), secrets written `[hidden]`.
+The repository's: `make check` covers these crates, `make sdk-check` runs the SDK's workflow tests (`sdk/typescript/test/flow/`) against `target/debug/engine` with `--runs`, and `make deliver` delivers them with everything else (the root `CLAUDE.md`).
 
 ## Brand
 
-The name comes from `brand.toml` at the root (`name = "<name>"`, `coauthor = "<Name> <<name>@agent.invalid>"`), read at compile time by `sys::brand` through `BRAND_TOML` (`.cargo/config.toml`). It gives the engine program (`<name>-engine`), the npm packages (`@<name>/sdk`, `@<name>/sdk-<platform>`), the telemetry service and scope, `home()` (`~/.<name>`) and `variable(suffix)` (`<NAME>_HOME`, `_LOG_LEVEL`). In this file `<name>`, `~/.<name>` and `<NAME>_*` stand for that name, and `<Name>` for it capitalized.
+The repository's `brand.toml`, read by `sys::brand`: the engine program is `<name>-engine`, the npm packages `@<name>/sdk` and `@<name>/sdk-<platform>`. In this file `<name>`, `~/.<name>` and `<NAME>_*` stand for that name.
 
 ## Principles
 
@@ -28,7 +31,7 @@ The name comes from `brand.toml` at the root (`name = "<name>"`, `coauthor = "<N
 
 ## Code rules
 
-Enforced by the tools (`Cargo.toml` lints, `clippy.toml`, `crates/rules/tests/architecture.rs`, `.githooks/`):
+The repository's, enforced by the same tools (`Cargo.toml` lints, `clippy.toml`, the root `crates/rules/tests/architecture.rs`, whose `LAYERS` and `CORE` list these crates as `flow-*` and `flow/crates/*`, `.githooks/`):
 
 - No `unwrap`, `expect`, `panic!`, `todo!`, `dbg!`, `println!`, `eprintln!`, `process::exit` outside tests.
 - Functions up to 60 lines, 7 arguments, 5 levels of nesting, cognitive complexity 15.
@@ -55,15 +58,17 @@ Dependencies point inward.
 
 | Layer | Crates | May depend on |
 |---|---|---|
-| Leaves | `json`, `sys`, `rules` | nothing |
-| Contracts | `sdk` | `json` |
-| Test support | `testkit` | `json`, `sdk`; only as a dev-dependency of the others |
-| Mechanism | `runtime`, `harness` | `json`, `sdk`, and `harness` on `runtime` and `sys` |
-| Telemetry | `telemetry` | `json`, `sdk`, `sys` |
-| Wire | `wire` | `json`, `sdk` |
-| Run protocol | `serve` | `harness`, `runtime`, `telemetry`, `wire`, `sdk`, `json` |
-| Machine | `machine` (`engine/machine`) | `sdk`, `sys` |
-| Engine program | `stdio` (`engine/stdio`, the binary `engine`, installed as `<name>-engine`) | `serve`, `machine`, `sdk`, `sys`, `json` |
+| Leaves (the core's) | `json`, `sys`, `rules` | nothing |
+| Contracts | `flow-sdk` | `json`, the core's `sdk` (`base`) |
+| Test support | `flow-testkit` | `json`, `flow-sdk`; only as a dev-dependency of the others |
+| Mechanism | `flow-runtime`, `flow-harness` | `json`, `flow-sdk`, and `flow-harness` on `flow-runtime` |
+| Telemetry | `flow-telemetry` | `json`, `flow-sdk`, `sys`, the core's `telemetry` (`export`) |
+| Wire | `flow-wire` | `json`, `flow-sdk`, the core's `wire` (`envelope`) |
+| Run protocol | `flow-serve` | `flow-harness`, `flow-telemetry`, `flow-wire`, `flow-sdk`, `json` |
+| Machine (the core's) | `machine` (`engine/machine`) | `sdk`, `sys` |
+| Engine program (the core's) | `stdio` (`engine/stdio`, the binary `engine`, installed as `<name>-engine`) | `serve`, `flow-serve` (`runs`), `machine`, `sdk`, `sys`, `json` |
+
+Adding a crate means adding it to `LAYERS` in the root `crates/rules/tests/architecture.rs` first.
 
 ### The definition (`sdk::definition`)
 
@@ -113,14 +118,11 @@ On when the channel hands the core a `telemetry::Telemetry` (`endpoint`, `header
 
 ### Wire, run protocol and engine
 
-- `crates/wire` is the envelope (`crates/wire/PROTOCOL.md`): one JSON object per line, requests in both directions, a request made while answering another carrying `within` (`wire::peer`; a `Handler` gets the `&Arc<Peer>` it is called with and may take some methods in order on the reading thread; `Peer::call_until` stops waiting when its `Until` says so, and a late answer is dropped, told back with the `Until`'s `Late` notification when it names one), and the codec of every `sdk` type that crosses.
+- The envelope is the core's `wire` (`crates/wire/PROTOCOL.md` at the repository's root): one JSON object per line, requests in both directions, a request made while answering another carrying `within` (`wire::peer`; a `Handler` gets the `&Arc<Peer>` it is called with and may take some methods in order on the reading thread; `Peer::call_until` stops waiting when its `Until` says so, and a late answer is dropped, told back with the `Until`'s `Late` notification when it names one), and `flow-wire` holds the codec of every `flow-sdk` type that crosses.
 - `crates/serve` is the engine's side of the run protocol (`crates/serve/PROTOCOL.md`), protocol 1. A channel says `hello` once (the protocol, the hook events it listens to, each optionally kept to some steps, optional telemetry, `breakers` when it keeps the breakers' tallies itself, and `grace`, how long to wait for a cancelled step), registers definitions (`hello` and `workflow.register` are answered in order, before the next line is read) (`workflow.register`, checked, kept by name and version for the connection), and calls `run.start`, `run.resume`, `run.signal`, `run.cancel` and `run.query`, each on a thread of its own with a `harness::Host` whose ports forward over the wire within that call. While answering one, the engine asks the channel `journal.read`, `journal.append` (a refusal whose `data.kind` is `conflict` when the journal moved), `step.run` (with the node, visit, attempt, idempotency key, input and state), `hook.run`, `breaker.get` and `breaker.put` (only with `breakers`; otherwise in memory per connection), and tells it `step.cancel` when an attempt passes its timeout or its run is cancelled while it runs (it stops waiting `grace`, 10 seconds of `Clock` by default, later), `step.late` when an answer comes after that, `run.note` for a note, and `run.carried` for each parent a call on a child run carried on. `run.resume`, `run.signal` and `run.cancel` of a run another call carries answer `outcome: null` at once. Within `hook.run` or `step.run` the channel may file its own span with `telemetry.span`. Run ids are 1 to 256 bytes of letters, digits and `-_.:@/`, no `.` or `..` part. An answer the engine cannot read is a failure of that step or hook, never a crash. `serve::serve(machine, reader, writer)` speaks until the other side closes.
-- `<name>-engine` (`engine/stdio/`) speaks that protocol over its standard input and output; `--version` prints its version. `engine/machine/` holds HTTP through curl with the log, the clock and the random source.
-- The TypeScript SDK (`sdk/typescript/src/`, `@<name>/sdk`, no runtime dependency, Node 22 or later): `workflow(name, { version })` is the fluent builder (`.step`, `.parallel`, `.branch`, `.sleep`, `.until`, `.waitForSignal`, `.sub`, `.goto`), which gives the definition as JSON (`.definition()`) and its step functions; `defineWorkflow(json, steps)` takes one written as data. `createEngine` starts `<name>-engine --stdio`; `engine.worker({ workflows, journal, hooks })` answers the engine's calls, calls `resume` when a parked run's `wake` comes and gives `start`, `signal`, `query`, `cancel` and `recover` (resume what the journal says is still open). `memoryJournal()` and `fileJournal(dir)` (one host per folder: its lock is a folder taken by renaming a prepared one onto it, holding one owner file named by a random token with the host and pid; a stale owner is removed by its exact name, so of any number of contenders one takes the lock and the rest start over or get a conflict, and a lock held from another host is never taken over) come with it. `start` calls on one id go one at a time; `resume`, `signal` and `cancel` go at once and answer a `Carried` whose outcome is `null` when another call carries the run; `result` rejects for a run never started; a late step answer reaches `onLate` (else `onNote`); the worker settles `result` and arms the wake of each parent the engine tells it carried on (`run.carried`). A step gets `(input, ctx)`, `ctx` with `runId`, `node`, `visit`, `attempt`, `idempotencyKey`, `state` and an `AbortSignal`. `npm run build` empties `dist/` first.
+- `<name>-engine --runs` (`engine/stdio/` at the root) speaks that protocol over its standard input and output; `--stdio` speaks the agents' session protocol instead and `--version` prints its version. `engine/machine/` holds HTTP through curl with the log, the clock and the random source.
+- The TypeScript SDK (`sdk/typescript/src/flow/`, the workflow half of `@<name>/sdk`, no runtime dependency, Node 22 or later): `workflow(name, { version })` is the fluent builder (`.step`, `.parallel`, `.branch`, `.sleep`, `.until`, `.waitForSignal`, `.sub`, `.goto`), which gives the definition as JSON (`.definition()`) and its step functions; `defineWorkflow(json, steps)` takes one written as data. `createEngine` starts `<name>-engine --stdio` for sessions; `engine.worker({ workflows, journal, hooks })` starts `<name>-engine --runs` for the worker, answers the engine's calls, calls `resume` when a parked run's `wake` comes and gives `start`, `signal`, `query`, `cancel` and `recover` (resume what the journal says is still open). `memoryJournal()` and `fileJournal(dir)` (one host per folder: its lock is a folder taken by renaming a prepared one onto it, holding one owner file named by a random token with the host and pid; a stale owner is removed by its exact name, so of any number of contenders one takes the lock and the rest start over or get a conflict, and a lock held from another host is never taken over) come with it. `start` calls on one id go one at a time; `resume`, `signal` and `cancel` go at once and answer a `Carried` whose outcome is `null` when another call carries the run; `result` rejects for a run never started; a late step answer reaches `onLate` (else `onNote`); the worker settles `result` and arms the wake of each parent the engine tells it carried on (`run.carried`). A step gets `(input, ctx)`, `ctx` with `runId`, `node`, `visit`, `attempt`, `idempotencyKey`, `state` and an `AbortSignal`. `npm run build` empties `dist/` first.
 
 ## Git
 
-- Small commits, Conventional Commits, one branch per change, in a worktree: `git worktree add .claude/worktrees/<name> -b <branch> origin/main`.
-- Deliver with `make deliver` once the repository has a remote (`scripts/deliver.sh`, as in the engine core): it bumps the version by the commits, opens a pull request that merges itself after `check` and `version`, tags `v<version>` and cleans up.
-- A change to a contract (`sdk`, the hook events, the wire or the run protocol) that a channel cannot build or speak against unchanged is a breaking change: mark it with `!`.
-- Never overwrite someone else's work. No destructive operation without authorization.
+The repository's (the root `CLAUDE.md`). A change to a contract here (`flow-sdk`, the hook events, the codec or the run protocol) that a channel cannot build or speak against unchanged is a breaking change: mark it with `!`, and raise the run protocol's `protocol` when an older side could no longer read it.

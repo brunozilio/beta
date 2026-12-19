@@ -1,9 +1,7 @@
 use rules::comments::{hash_comment, rust_comment};
 use rules::files::{entries, packages_in, read, relative, sources};
 use rules::machine::machine_uses;
-use rules::manifests::{
-    LINTS_OPT_IN, dependency_lines, dependency_name, locked_sources, shared_dependency_lines,
-};
+use rules::manifests::{LINTS_OPT_IN, dependency_lines, dependency_name, shared_dependency_lines};
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
@@ -55,8 +53,10 @@ const LAYERS: [(&str, &[&str]); 16] = [
             "harness",
             "json",
             "local",
+            "machine",
             "plugin",
             "remote",
+            "runs",
             "runtime",
             "sdk",
             "signing",
@@ -84,10 +84,6 @@ const CORE_CRATES: [&str; 12] = [
     "testkit",
     "wire",
 ];
-const CORE_REPOSITORY: &str = "git = \"https://github.com/brunozilio/beta\"";
-const CORE_TAG: &str = "tag = \"v";
-const CORE_SOURCE: &str = "source = \"git+https://github.com/brunozilio/beta?";
-const LOCKED_TAG: &str = "tag=v";
 const EXTERNAL: [(&str, &str); 7] = [
     ("bitflags", "2.13.2"),
     ("errno", "0.3.15"),
@@ -116,16 +112,6 @@ const UNSAFE_FILES: [&str; 1] = ["crates/ui/src/tty.rs"];
 const UNSAFE_MARKS: [&str; 4] = ["unsafe {", "unsafe fn", "unsafe extern", "unsafe impl"];
 const UNSAFE_ESCAPE: &str = "#![allow(unsafe_code)]";
 const ESCAPES: [&str; 4] = ["#[allow(", "#![allow(", "#[expect(", "#![expect("];
-const PLAIN_FILES: [&str; 7] = [
-    "Cargo.toml",
-    "clippy.toml",
-    "rustfmt.toml",
-    "rust-toolchain.toml",
-    "Makefile",
-    ".gitignore",
-    ".cargo/config.toml",
-];
-const PLAIN_FOLDERS: [&str; 4] = [".githooks", ".claude/hooks", ".github/workflows", "scripts"];
 const PROVIDERS: &str = "src/ai_providers";
 const CRATES: &str = "crates";
 const PLUGINS: &str = "plugins";
@@ -243,9 +229,7 @@ fn a_plugin_uses_only_the_crates_and_nothing_else_uses_a_plugin() {
 
 fn from_here_or_the_core(line: &str) -> bool {
     let core = CORE_CRATES.contains(&dependency_name(line));
-    let shared = line.contains("workspace = true");
-    let pinned = line.contains(CORE_REPOSITORY) && line.contains(CORE_TAG);
-    line.contains("path =") || core && (pinned || shared)
+    line.contains("path =") || core && line.contains("workspace = true")
 }
 
 fn listed(manifest: &str, line: &str) -> bool {
@@ -267,7 +251,7 @@ fn locked_outside(lock: &str) -> Vec<String> {
     let mut seen = Vec::new();
     for block in lock.split("[[package]]").skip(1) {
         let source = block.lines().find(|line| line.starts_with("source ="));
-        let Some(source) = source.filter(|line| !line.starts_with(CORE_SOURCE)) else {
+        let Some(source) = source else {
             continue;
         };
         let package = (locked_field(block, "name"), locked_field(block, "version"));
@@ -290,16 +274,18 @@ fn every_dependency_is_a_crate_of_this_workspace_or_of_the_core_or_a_listed_exte
     for manifest in manifests() {
         let text = read(&manifest);
         let name = named(&manifest);
-        let mut lines = dependency_lines(&text);
-        lines.extend(shared_dependency_lines(&text));
-        let lines = lines.into_iter();
+        let lines = dependency_lines(&text).into_iter();
         let outside = lines.filter(|line| !from_here_or_the_core(line) && !listed(&name, line));
         broken.extend(outside.map(|line| format!("{name}: {line}")));
     }
-    broken.extend(locked_outside(&read(&root().join("Cargo.lock"))));
+    let shared = read(&rules::root().join("Cargo.toml"));
+    let loose = shared_dependency_lines(&shared).into_iter();
+    let loose = loose.filter(|line| !line.contains("path ="));
+    broken.extend(loose.map(|line| format!("Cargo.toml: {line}")));
+    broken.extend(locked_outside(&read(&rules::root().join("Cargo.lock"))));
     assert!(
         broken.is_empty(),
-        "external crates are not allowed, except the packages of EXTERNAL in tests/architecture.rs at exactly those versions, which only {EXTERNAL_USER} may name ({EXTERNAL_NAMED}, pinned with `=`); write the code in crates/ or take it from the core ({CORE_REPOSITORY} with a tag), or put back the listed version with cargo update --precise; a new package or version needs the owner's decision, then EXTERNAL, the pin and CLAUDE.md change together:\n{}",
+        "external crates are not allowed, except the packages of EXTERNAL in tests/architecture.rs at exactly those versions, which only {EXTERNAL_USER} may name ({EXTERNAL_NAMED}, pinned with `=`); write the code in a crate of this workspace, or put back the listed version with cargo update --precise; a new package or version needs the owner's decision, then EXTERNAL, the pin and CLAUDE.md change together:\n{}",
         broken.join("\n")
     );
 }
@@ -309,9 +295,7 @@ fn a_locked_package_from_outside_passes_only_as_listed() {
     let package = |name: &str, version: &str, source: &str| {
         format!("[[package]]\nname = \"{name}\"\nversion = \"{version}\"\n{source}\n\n")
     };
-    let core = format!("{CORE_SOURCE}tag=v1.2.3#0\"");
-    let mut lock = package("sdk", "1.2.3", &core);
-    lock.push_str("[[package]]\nname = \"local\"\nversion = \"0.1.0\"\n\n");
+    let mut lock = "[[package]]\nname = \"local\"\nversion = \"0.1.0\"\n\n".to_string();
     for (name, version) in EXTERNAL {
         lock.push_str(&package(name, version, EXTERNAL_SOURCE));
     }
@@ -334,69 +318,6 @@ fn a_locked_package_from_outside_passes_only_as_listed() {
         "crates/ui/Cargo.toml",
         "rustix = { version = \"=1.1.6\" }"
     ));
-}
-
-fn pinned_tag(line: &str) -> Option<&str> {
-    let (_, rest) = line.split_once(CORE_TAG)?;
-    rest.split('"').next()
-}
-
-fn locked_tag(line: &str) -> Option<&str> {
-    let rest = line.strip_prefix(CORE_SOURCE)?.strip_prefix(LOCKED_TAG)?;
-    rest.split(['#', '&', '"']).next()
-}
-
-fn core_tags() -> Vec<String> {
-    let mut tags = Vec::new();
-    for manifest in manifests() {
-        let text = read(&manifest);
-        let mut lines = dependency_lines(&text);
-        lines.extend(shared_dependency_lines(&text));
-        let core = lines
-            .into_iter()
-            .filter(|line| line.contains(CORE_REPOSITORY));
-        let found = core.map(|line| pinned_tag(line).unwrap_or("none").to_string());
-        tags.extend(found);
-    }
-    tags.sort();
-    tags.dedup();
-    tags
-}
-
-#[test]
-fn every_core_crate_comes_from_one_tag_and_the_lock_holds_the_same() {
-    let tags = core_tags();
-    assert!(
-        tags.len() == 1,
-        "every core dependency must carry the same tag; bump them together: {tags:?}"
-    );
-    let lock = read(&root().join("Cargo.lock"));
-    let locked = locked_sources(&lock).into_iter();
-    let locked = locked.filter(|line| line.starts_with(CORE_SOURCE));
-    let stray: Vec<&str> = locked
-        .filter(|line| locked_tag(line) != Some(tags[0].as_str()))
-        .collect();
-    assert!(
-        stray.is_empty(),
-        "Cargo.lock takes the core from another tag than v{}; run cargo update:\n{}",
-        tags[0],
-        stray.join("\n")
-    );
-}
-
-#[test]
-fn a_tag_is_read_from_a_dependency_line_and_from_a_locked_source() {
-    let line = "sdk = { git = \"https://github.com/brunozilio/beta\", tag = \"v1.2.3\" }";
-    assert_eq!(pinned_tag(line), Some("1.2.3"));
-    assert_eq!(pinned_tag("sdk = { workspace = true }"), None);
-    let source = "source = \"git+https://github.com/brunozilio/beta?tag=v1.2.3#624ea53d\"";
-    assert_eq!(locked_tag(source), Some("1.2.3"));
-    let branch = "source = \"git+https://github.com/brunozilio/beta?branch=main#624ea53d\"";
-    assert_eq!(locked_tag(branch), None);
-    assert_ne!(
-        locked_tag("source = \"git+https://github.com/brunozilio/beta?tag=v1.2.4#0\""),
-        Some("1.2.3")
-    );
 }
 
 #[test]
@@ -473,13 +394,9 @@ fn no_lint_is_silenced_in_the_code() {
 }
 
 fn plain_files() -> Vec<PathBuf> {
-    let mut found: Vec<PathBuf> = PLAIN_FILES.iter().map(|name| root().join(name)).collect();
-    found.extend(manifests().into_iter().skip(1));
+    let mut found = manifests();
     let plugins = packages_in(&root().join(PLUGINS)).into_iter();
     found.extend(plugins.map(|name| root().join(PLUGINS).join(name).join(PLUGIN_MANIFEST)));
-    for folder in PLAIN_FOLDERS {
-        found.extend(entries(&root().join(folder)));
-    }
     let providers = entries(&root().join(PROVIDERS)).into_iter();
     let defaults = providers.map(|folder| folder.join(PROVIDER_DEFAULTS));
     found.extend(defaults.filter(|path| path.is_file()));
@@ -545,17 +462,12 @@ fn the_rules_see_the_code_they_guard() {
 }
 
 #[test]
-fn a_dependency_counts_as_the_core_only_when_it_names_the_core_repository() {
-    assert!(from_here_or_the_core(
-        "sdk = { git = \"https://github.com/brunozilio/beta\", tag = \"v1.0.0\" }"
-    ));
+fn a_dependency_counts_as_the_core_only_when_the_workspace_shares_it() {
     assert!(from_here_or_the_core("ui = { path = \"crates/ui\" }"));
-    assert!(!from_here_or_the_core(
-        "serde = { git = \"https://github.com/brunozilio/beta\", tag = \"v1.0.0\" }"
-    ));
     assert!(from_here_or_the_core("sdk = { workspace = true }"));
+    assert!(!from_here_or_the_core("serde = { workspace = true }"));
     assert!(!from_here_or_the_core(
-        "sdk = { git = \"https://github.com/brunozilio/beta\", branch = \"main\" }"
+        "sdk = { git = \"https://example.com/sdk\", tag = \"v1.0.0\" }"
     ));
     assert!(!from_here_or_the_core("sdk = \"1\""));
 }

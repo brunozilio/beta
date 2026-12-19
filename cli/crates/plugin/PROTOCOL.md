@@ -25,7 +25,7 @@ A plugin may also serve a web page: `page = "<file>"` in `plugin.toml` names, li
 
 ## Messages
 
-The envelope is the core's wire protocol (`crates/wire/PROTOCOL.md` of the core repository, https://github.com/brunozilio/beta), implemented by its `wire` crate: one JSON object per line on the plugin's standard input and output, in both directions, requests, answers, notifications and `within` for a request made while answering one. Nothing else may be written to standard output: a line that is not JSON stops the plugin.
+The envelope is the core's wire protocol (`crates/wire/PROTOCOL.md` at the root of this repository), implemented by its `wire` crate: one JSON object per line on the plugin's standard input and output, in both directions, requests, answers, notifications and `within` for a request made while answering one. Nothing else may be written to standard output: a line that is not JSON stops the plugin.
 
 ## Starting
 

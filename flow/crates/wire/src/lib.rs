@@ -1,2 +1,3 @@
 pub mod codec;
-pub mod peer;
+
+pub use envelope::peer;

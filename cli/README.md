@@ -34,14 +34,14 @@ O programa é um agente que trabalha no seu terminal: lê o código, conversa co
 2. Baixe o projeto e compile:
 
    ```sh
-   git clone https://github.com/brunozilio/beta-cli.git
-   cd beta-cli
+   git clone https://github.com/brunozilio/beta.git
+   cd beta
    make compile
    ```
 
-   O núcleo (contratos, engine e SDK) fica em https://github.com/brunozilio/beta e entra como dependência por tag do git, baixada pelo `cargo` na primeira compilação.
+   O repositório traz tudo junto: o núcleo (contratos, engine e SDK), o motor de workflows e este terminal, que fica na pasta `cli/`. Os comandos `make` rodam na raiz.
 
-   O `make compile` instala o programa e os plugins da pasta `plugins/`: o time `agency`. Para instalar só alguns, use `make compile CHOSEN="agency"`; para nenhum, `make compile CHOSEN=`. Eles vão para `~/.<name>/plugins`: neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a pasta dele e `<NAME>_*` as variáveis dele.
+   O `make compile` instala o programa e os plugins da pasta `cli/plugins/`: o time `agency`. Para instalar só alguns, use `make compile CHOSEN="agency"`; para nenhum, `make compile CHOSEN=`. Eles vão para `~/.<name>/plugins`: neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a pasta dele e `<NAME>_*` as variáveis dele.
 
 3. Pronto: o comando `<name>` fica em `~/.local/bin` (ponha essa pasta no seu `PATH` se ainda não estiver).
 

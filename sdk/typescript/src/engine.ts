@@ -1,9 +1,10 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { accessSync, constants } from "node:fs";
-import { delimiter, join } from "node:path";
 import { NAME, VARIABLE, VERSION } from "./brand";
+import { binary } from "./binary";
 import { declare } from "./declare";
 import { EngineError, PROTOCOL } from "./errors";
+import { createEngine as createRuns } from "./flow/engine";
+import type { Engine as Runs, Worker, WorkerOptions } from "./flow/types";
 import { Peer, type Asked } from "./peer";
 import { ports as standard } from "./ports";
 import { Providers } from "./providers";
@@ -17,43 +18,14 @@ function fields(value: Json): Fields {
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 
-function runnable(path: string): boolean {
-  try {
-    accessSync(path, constants.X_OK);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function onPath(program: string, path: string | undefined, found = runnable): string | undefined {
-  const folders = (path ?? "").split(delimiter).filter((folder) => folder.length > 0);
-  return folders.map((folder) => join(folder, program)).find((candidate) => found(candidate));
-}
-
-export function binary(options: Pick<EngineOptions, "binary">, env = process.env, platform = `${process.platform}-${process.arch}`): string {
-  if (options.binary !== undefined) return options.binary;
-  const chosen = env[`${VARIABLE}_BINARY`];
-  if (chosen !== undefined && chosen.length > 0) return chosen;
-  const name = `@${NAME}/sdk-${platform}`;
-  try {
-    return require.resolve(`${name}/bin/${NAME}-engine`);
-  } catch {
-    const installed = onPath(`${NAME}-engine`, env.PATH);
-    if (installed !== undefined) return installed;
-    throw new EngineError(
-      `no engine for ${platform}: install ${name}, run make compile in the engine's repository to put ${NAME}-engine on the PATH, set ${VARIABLE}_BINARY to a ${NAME}-engine program, or pass binary`,
-    );
-  }
-}
-
 class Engine implements EngineApi {
   welcome!: Welcome;
   readonly peer: Peer;
   private sessions = new Map<string, Session>();
   private providers: Providers;
+  private runs: Runs[] = [];
 
-  constructor(private child: ChildProcess, private ports: Ports, private traced: boolean) {
+  constructor(private child: ChildProcess, private ports: Ports, private options: EngineOptions) {
     this.providers = new Providers(ports);
     this.peer = new Peer({
       write: (line) => void child.stdin.write(line),
@@ -67,7 +39,7 @@ class Engine implements EngineApi {
   }
 
   span(name: string, attributes?: Record<string, string | number | boolean>): Span {
-    if (!this.traced) return quiet();
+    if (this.options.telemetry === undefined) return quiet();
     return root((span) => this.peer.notify("telemetry.span", { span }), name, attributes);
   }
 
@@ -93,7 +65,21 @@ class Engine implements EngineApi {
     return session;
   }
 
+  async worker(options: WorkerOptions): Promise<Worker> {
+    const { binary, home, env } = this.options;
+    const runs = await createRuns({ binary, home, env });
+    this.runs.push(runs);
+    try {
+      return await runs.worker(options);
+    } catch (error) {
+      this.runs = this.runs.filter((each) => each !== runs);
+      await runs.close();
+      throw error;
+    }
+  }
+
   async close(): Promise<void> {
+    for (const runs of this.runs.splice(0)) await runs.close().catch(() => undefined);
     const open = [...this.sessions.values()];
     for (const session of open) session.cancel();
     for (const session of open) await session.close().catch(() => undefined);
@@ -120,7 +106,7 @@ export async function createEngine(options: EngineOptions = {}): Promise<EngineA
   const env: Record<string, string | undefined> = { ...process.env, ...(options.env ?? {}) };
   if (options.home !== undefined) env[`${VARIABLE}_HOME`] = options.home;
   const child = spawn(binary(options), ["--stdio"], { env, stdio: ["pipe", "pipe", "inherit"] });
-  const engine = new Engine(child, options.ports ?? standard, options.telemetry !== undefined);
+  const engine = new Engine(child, options.ports ?? standard, options);
   const hello: Json = {
     protocol: PROTOCOL,
     client: options.client ?? { name: `@${NAME}/sdk`, version: VERSION },

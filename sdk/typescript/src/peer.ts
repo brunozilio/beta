@@ -11,6 +11,7 @@ export interface Side {
   write(line: string): void;
   handle(asked: Asked): Promise<Json>;
   notified(method: string, params: Json): void;
+  failure?: new (message: string, data?: Json) => EngineError;
 }
 
 interface Waiting {
@@ -29,10 +30,14 @@ export class Peer {
   private decoder = new TextDecoder();
   private closed: string | null = null;
 
-  constructor(private side: Side, private limit = LINE_LIMIT) {}
+  private failure: new (message: string, data?: Json) => EngineError;
+
+  constructor(private side: Side, private limit = LINE_LIMIT) {
+    this.failure = side.failure ?? EngineError;
+  }
 
   request(method: string, params: Json, within?: number): Promise<Json> {
-    if (this.closed !== null) return Promise.reject(new EngineError(this.closed));
+    if (this.closed !== null) return Promise.reject(new this.failure(this.closed));
     this.next += 1;
     const id = this.next;
     const line: Record<string, Json> = { id, method, params };
@@ -69,7 +74,7 @@ export class Peer {
   close(reason: string): void {
     if (this.closed !== null) return;
     this.closed = reason;
-    for (const waiting of this.waiting.values()) waiting.reject(new EngineError(reason));
+    for (const waiting of this.waiting.values()) waiting.reject(new this.failure(reason));
     this.waiting.clear();
   }
 
@@ -87,8 +92,9 @@ export class Peer {
     }
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return;
     const line = parsed as Line;
-    if (line.id !== undefined && line.method === undefined) return this.answered(line.id, line);
-    if (line.method === undefined) return;
+    if (typeof line.id === "number" && line.method === undefined) return this.answered(line.id, line);
+    if (typeof line.method !== "string") return;
+    if (line.id !== undefined && typeof line.id !== "number") return;
     if (line.id === undefined) return this.side.notified(line.method, line.params ?? null);
     void this.asked({ id: line.id, method: line.method, params: line.params ?? null });
   }
@@ -97,8 +103,9 @@ export class Peer {
     const waiting = this.waiting.get(id);
     if (waiting === undefined) return;
     this.waiting.delete(id);
-    if (line.error !== undefined) {
-      waiting.reject(new EngineError(line.error.message ?? "the engine failed without saying why", line.error.data));
+    if (line.error !== undefined && line.error !== null) {
+      const message = typeof line.error.message === "string" ? line.error.message : "the engine failed without saying why";
+      waiting.reject(new this.failure(message, line.error.data));
     } else {
       waiting.resolve(line.result ?? null);
     }

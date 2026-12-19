@@ -38,7 +38,7 @@ pub struct Opened {
 struct Closed;
 
 impl Handler for Closed {
-    fn handle(&self, peer: &Peer, asked: Asked<'_>) -> Answer {
+    fn handle(&self, peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
         Err(Fault::from(format!(
             "the program takes no {} from the plugin {}",
             asked.method,

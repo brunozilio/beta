@@ -5,6 +5,7 @@ pub mod estimate;
 pub mod event;
 pub mod extend;
 pub mod front;
+pub mod hash;
 pub mod hook;
 pub mod model;
 pub mod ports;

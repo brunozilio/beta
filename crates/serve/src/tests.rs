@@ -118,7 +118,7 @@ impl Channel {
 }
 
 impl Handler for Channel {
-    fn handle(&self, peer: &Peer, asked: Asked<'_>) -> Answer {
+    fn handle(&self, peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
         let params = asked.params;
         match asked.method {
             "hook.run" => self.hook(params),

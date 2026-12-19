@@ -41,7 +41,7 @@ runs {}	exécute {}
 skipped {}: {}	{} ignoré : {}
 Telemetry was not sent: {}	La télémétrie n'a pas été envoyée : {}
 Telemetry was not sent: {} answered {}; check the collector and the telemetry setting	La télémétrie n'a pas été envoyée : {} a répondu {} ; vérifiez le collecteur et le réglage telemetry
-telemetry.endpoint is `{}`; use https:// or a local address such as http://localhost:4318	telemetry.endpoint vaut `{}` ; utilisez https:// ou une adresse locale comme http://localhost:4318
+telemetry.endpoint was refused; use https:// with a host and no user, query or fragment, or a local address such as http://localhost:4318	telemetry.endpoint a été refusé ; utilisez https:// avec un hôte et sans utilisateur, requête ni fragment, ou une adresse locale comme http://localhost:4318
 telemetry.{} in the settings must be an object of texts; fix it	telemetry.{} dans les réglages doit être un objet de textes ; corrigez-le
 telemetry.{}.{} in the settings must be a text; fix it	telemetry.{}.{} dans les réglages doit être un texte ; corrigez-le
 Terse answers that lead with the result, without preamble or narration	Réponses brèves qui commencent par le résultat, sans préambule ni narration

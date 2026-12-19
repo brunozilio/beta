@@ -7,6 +7,7 @@ import type { Model } from "./models";
 import type { Ports } from "./ports";
 import type { Span, Telemetry } from "./telemetry";
 import type { ContextUsage, ModelCall, Spend } from "./usage";
+import type { Worker, WorkerOptions } from "../flow/types";
 
 
 /** The engine's answer to `hello`. */
@@ -166,6 +167,8 @@ export interface Engine {
   span(name: string, attributes?: Record<string, string | number | boolean>): Span;
   /** Opens a session. */
   session(options: SessionOptions): Promise<Session>;
-  /** Closes every session and stops the engine. */
+  /** Starts a worker that runs durable workflows, on an engine process of its own speaking the run protocol (`<name>-engine --runs`). */
+  worker(options: WorkerOptions): Promise<Worker>;
+  /** Closes every session and every worker and stops the engine. */
   close(): Promise<void>;
 }

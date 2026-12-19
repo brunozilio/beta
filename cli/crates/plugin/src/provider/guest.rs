@@ -59,7 +59,7 @@ fn context(params: &Value) -> Result<(Settings, Platform), Fault> {
 }
 
 impl Handler for Served {
-    fn handle(&self, peer: &Peer, asked: Asked<'_>) -> Answer {
+    fn handle(&self, peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
         let provider = self.provider(asked.params)?;
         let (settings, platform) = context(asked.params)?;
         let lent = Lent::new(peer, asked.id);

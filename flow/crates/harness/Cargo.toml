@@ -1,15 +1,15 @@
 [package]
-name = "harness"
+name = "flow-harness"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-json = { path = "../json" }
-runtime = { path = "../runtime" }
-sdk = { path = "../sdk" }
+json = { path = "../../../crates/json" }
+runtime = { package = "flow-runtime", path = "../runtime" }
+sdk = { package = "flow-sdk", path = "../sdk" }
 
 [dev-dependencies]
-testkit = { path = "../testkit" }
+testkit = { package = "flow-testkit", path = "../testkit" }
 
 [lints]
 workspace = true

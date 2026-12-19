@@ -1,10 +1,11 @@
 [package]
-name = "sdk"
+name = "flow-sdk"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-json = { path = "../json" }
+base = { package = "sdk", path = "../../../crates/sdk" }
+json = { path = "../../../crates/json" }
 
 [lints]
 workspace = true

@@ -115,7 +115,7 @@ impl Guest {
 }
 
 impl Handler for Guest {
-    fn handle(&self, peer: &Peer, asked: Asked<'_>) -> Answer {
+    fn handle(&self, peer: &Arc<Peer>, asked: Asked<'_>) -> Answer {
         match asked.method {
             DESCRIBE => Ok(self.description()),
             SIGN => signed(&self.offer.signers, asked.params),

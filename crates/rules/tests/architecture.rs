@@ -1,12 +1,12 @@
 use rules::comments::{hash_comment, rust_comment, script_comment};
 use rules::files::{entries, packages_in, read, relative, sources, with_extension};
 use rules::machine::{machine_uses, port_calls};
-use rules::manifests::{LINTS_OPT_IN, dependency_lines, dependency_name, locked_sources};
+use rules::manifests::{LINTS_OPT_IN, dependency_lines, dependency_name};
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use rules::root;
 use std::path::PathBuf;
 
-const LAYERS: [(&str, &[&str]); 12] = [
+const LAYERS: [(&str, &[&str]); 19] = [
     ("json", &[]),
     ("sys", &[]),
     ("rules", &[]),
@@ -29,18 +29,37 @@ const LAYERS: [(&str, &[&str]); 12] = [
         ],
     ),
     ("machine", &["sdk", "sys"]),
-    ("stdio", &["json", "machine", "sdk", "serve", "sys"]),
+    ("stdio", &["json", "machine", "runs", "sdk", "serve", "sys"]),
+    ("flow-sdk", &["base", "json"]),
+    ("flow-testkit", &["json", "sdk"]),
+    ("flow-runtime", &["json", "sdk", "testkit"]),
+    ("flow-harness", &["json", "runtime", "sdk", "testkit"]),
+    (
+        "flow-telemetry",
+        &["export", "json", "sdk", "sys", "testkit"],
+    ),
+    ("flow-wire", &["envelope", "json", "sdk", "testkit"]),
+    (
+        "flow-serve",
+        &["harness", "json", "sdk", "telemetry", "testkit", "wire"],
+    ),
 ];
-const CORE: [&str; 6] = [
+const CORE: [&str; 12] = [
     "crates/sdk",
     "crates/runtime",
     "crates/harness",
     "crates/telemetry",
     "crates/wire",
     "crates/serve",
+    "flow/crates/sdk",
+    "flow/crates/runtime",
+    "flow/crates/harness",
+    "flow/crates/telemetry",
+    "flow/crates/wire",
+    "flow/crates/serve",
 ];
 const MECHANISM: [&str; 2] = ["crates/harness", "crates/runtime"];
-const FOLDERS: [&str; 2] = ["crates", "engine"];
+const FOLDERS: [(&str, &str); 3] = [("crates", ""), ("engine", ""), ("flow/crates", "flow-")];
 const RULES: &str = "crates/rules/tests";
 const UNSAFE_MARKS: [&str; 4] = ["unsafe {", "unsafe fn", "unsafe extern", "unsafe impl"];
 const ESCAPES: [&str; 4] = ["#[allow(", "#![allow(", "#[expect(", "#![expect("];
@@ -60,15 +79,15 @@ const SCRIPT_FOLDERS: [&str; 4] = [
     "sdk/typescript/example",
     "sdk/typescript/scripts",
 ];
-const DOCUMENTED: &str = "sdk/typescript/src/types";
+const DOCUMENTED: [&str; 2] = ["sdk/typescript/src/types", "sdk/typescript/src/flow/types"];
 
 fn crate_folders() -> Vec<(String, PathBuf)> {
     let mut found = Vec::new();
-    for folder in FOLDERS {
+    for (folder, prefix) in FOLDERS {
         let names = packages_in(&root().join(folder));
         found.extend(names.into_iter().map(|name| {
             let path = root().join(folder).join(&name);
-            (name, path)
+            (format!("{prefix}{name}"), path)
         }));
     }
     found
@@ -85,7 +104,9 @@ fn manifests() -> Vec<PathBuf> {
 }
 
 fn all_sources() -> Vec<PathBuf> {
-    let found = FOLDERS.iter().map(|folder| sources(&root().join(folder)));
+    let found = FOLDERS
+        .iter()
+        .map(|(folder, _)| sources(&root().join(folder)));
     found.flatten().collect()
 }
 
@@ -131,15 +152,9 @@ fn every_dependency_is_a_crate_of_this_workspace() {
             }
         }
     }
-    let lock = read(&root().join("Cargo.lock"));
-    broken.extend(
-        locked_sources(&lock)
-            .into_iter()
-            .map(|line| format!("Cargo.lock: {line}")),
-    );
     assert!(
         broken.is_empty(),
-        "external crates are not allowed; write it in crates/:\n{}",
+        "external crates are not allowed in the core; write it in crates/ (cli/tests/architecture.rs guards Cargo.lock):\n{}",
         broken.join("\n")
     );
 }
@@ -251,7 +266,9 @@ fn scripts() -> Vec<PathBuf> {
 }
 
 fn documented(path: &std::path::Path) -> bool {
-    path.starts_with(root().join(DOCUMENTED))
+    DOCUMENTED
+        .iter()
+        .any(|folder| path.starts_with(root().join(folder)))
 }
 
 #[test]
@@ -271,15 +288,16 @@ fn no_file_has_a_comment() {
     }
     assert!(
         broken.is_empty(),
-        "remove the comment; explain in README.md or CLAUDE.md instead, or in a /** */ block of {DOCUMENTED}: {broken:?}"
+        "remove the comment; explain in README.md or CLAUDE.md instead, or in a /** */ block of {DOCUMENTED:?}: {broken:?}"
     );
 }
 
 #[test]
 fn only_the_typescript_types_may_carry_doc_blocks() {
-    let types = root().join(DOCUMENTED).join("hooks.ts");
+    let types = root().join(DOCUMENTED[0]).join("hooks.ts");
+    let flows = root().join(DOCUMENTED[1]).join("hooks.ts");
     let elsewhere = root().join("sdk/typescript/src/session.ts");
-    assert!(documented(&types));
+    assert!(documented(&types) && documented(&flows));
     assert!(!documented(&elsewhere));
     assert!(scripts().contains(&types) && scripts().contains(&elsewhere));
     assert_eq!(
@@ -327,6 +345,7 @@ fn the_rules_see_the_code_they_guard() {
     let names: Vec<String> = crate_folders().into_iter().map(|(name, _)| name).collect();
     assert!(names.contains(&"harness".to_string()));
     assert!(names.contains(&"stdio".to_string()));
+    assert!(names.contains(&"flow-harness".to_string()));
     assert!(all_sources().len() > 10);
     assert!(CORE.iter().all(|folder| root().join(folder).is_dir()));
 }

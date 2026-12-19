@@ -1,9 +1,8 @@
-mod config;
 mod metrics;
 mod otlp;
 mod spans;
 
-pub use config::Telemetry;
+pub use export::Telemetry;
 
 use json::Value;
 use sdk::ports::Http;

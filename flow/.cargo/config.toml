@@ -1,2 +1,0 @@
-[env]
-BRAND_TOML = { value = "brand.toml", relative = true, force = true }

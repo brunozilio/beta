@@ -1,14 +1,14 @@
 [package]
-name = "runtime"
+name = "flow-runtime"
 version.workspace = true
 edition.workspace = true
 
 [dependencies]
-json = { path = "../json" }
-sdk = { path = "../sdk" }
+json = { path = "../../../crates/json" }
+sdk = { package = "flow-sdk", path = "../sdk" }
 
 [dev-dependencies]
-testkit = { path = "../testkit" }
+testkit = { package = "flow-testkit", path = "../testkit" }
 
 [lints]
 workspace = true

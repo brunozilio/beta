@@ -1,7 +1,7 @@
 {
   "name": "sdk",
   "version": "0.1.0",
-  "description": "Build a channel on the engine: providers, agents, tools and hooks in TypeScript, the loop in the engine.",
+  "description": "Build a channel on the engine: providers, agents, tools, hooks and durable workflows in TypeScript, the loop and the decider in the engine.",
   "license": "UNLICENSED",
   "type": "commonjs",
   "main": "dist/src/index.js",
@@ -14,8 +14,9 @@
   },
   "scripts": {
     "brand": "node scripts/brand.js",
-    "build": "npm run brand && tsc -p .",
-    "test": "npm run build && node --test \"dist/test/*.test.js\""
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && npm run brand && tsc -p .",
+    "test": "npm run build && node --test \"dist/test/*.test.js\" \"dist/test/flow/*.test.js\""
   },
   "devDependencies": {
     "typescript": "5.9.3"
