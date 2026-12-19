@@ -1,4 +1,4 @@
-.PHONY: check board run engine engine-linux npm compile compile-engine sdk plugins linux linux-x86_64 linux-aarch64 sdk-check hooks deliver
+.PHONY: check plugins-linux-x64 plugins-linux-arm64 plugins-darwin-x64 plugins-darwin-arm64 board run engine engine-linux npm compile compile-engine sdk plugins linux linux-x86_64 linux-aarch64 sdk-check hooks deliver
 
 BINDIR ?= $(HOME)/.local/bin
 NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
@@ -72,6 +72,20 @@ plugins:
 	$(if $(strip $(CHOSEN)),cargo build --release $(addprefix -p ,$(CHOSEN)))
 	for plugin in $(CHOSEN); do $(MAKE) --no-print-directory installed-$$plugin; done
 
+plugins-linux-x64 plugins-linux-arm64 plugins-darwin-x64 plugins-darwin-arm64: plugins-%:
+	$(eval TRIPLE := $(patsubst $*:%,%,$(filter $*:%,$(ENGINE_TARGETS))))
+	cargo build --release --target $(TRIPLE) $(if $(findstring linux,$*),--config 'target.$(TRIPLE).linker="rust-lld"') $(addprefix -p ,$(CHOSEN))
+	mkdir -p dist/plugins
+	for plugin in $(CHOSEN); do \
+		stage="dist/plugins/.$$plugin-$*"; \
+		rm -rf "$$stage" && mkdir -p "$$stage" && \
+		install -m 644 "cli/plugins/$$plugin/plugin.toml" "$$stage/plugin.toml" && \
+		install -m 755 "$(TARGET_DIR)/$(TRIPLE)/release/$$plugin" "$$stage/$$plugin" && \
+		COPYFILE_DISABLE=1 tar -czf "dist/plugins/$$plugin-$*.tar.gz" -C "$$stage" plugin.toml "$$plugin" && \
+		rm -rf "$$stage" || exit 1; \
+	done
+	@echo "$(CHOSEN) -> dist/plugins/"
+
 plugin-%:
 	cargo build --release -p $*
 	$(MAKE) --no-print-directory installed-$*
@@ -81,6 +95,7 @@ installed-%:
 	cp "cli/plugins/$*/plugin.toml" "$(PLUGINS)/$*/plugin.toml"
 	cp "$(TARGET_DIR)/release/$*" "$(PLUGINS)/$*/.$*.new"
 	mv -f "$(PLUGINS)/$*/.$*.new" "$(PLUGINS)/$*/$*"
+	rm -f "$(PLUGINS)/$*/source"
 	@echo "$* -> $(PLUGINS)/$* (restart $(NAME) to use it)"
 
 linux: linux-x86_64 linux-aarch64

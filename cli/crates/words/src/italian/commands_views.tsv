@@ -253,13 +253,13 @@ add a folder outside the workspace to it for this session: /add-dir <folder>	agg
 The {} model is now {}	Il modello {} ora è {}
 Installing the plugin	Installazione del plugin
 Name the plugin to update: /plugins update <name>	Indica il plugin da aggiornare: /plugins update <nome>
-Name where the plugin comes from: /plugins install <owner/repo>[@tag], an https:// git address or a folder	Indica da dove viene il plugin: /plugins install <proprietario/repo>[@tag], un indirizzo git https:// o una cartella
+Name where the plugin comes from: /plugins install <owner/repo>[/plugin][@tag], an https:// git address or a folder	Indica da dove viene il plugin: /plugins install <proprietario/repo>[/plugin][@tag], un indirizzo git https:// o una cartella
 No plugin is installed; /plugins install <owner/repo> installs one	Nessun plugin è installato; /plugins install <proprietario/repo> ne installa uno
 The plugin was not installed.	Il plugin non è stato installato.
 The plugin was not updated.	Il plugin non è stato aggiornato.
 Updated the plugin {} to {}; restart the program to use it.	Plugin {} aggiornato a {}; riavvia il programma per usarlo.
 Updating the plugin	Aggiornamento del plugin
-Use /plugins to see the installed plugins, /plugins install <owner/repo>[@tag] to install one, /plugins update <name> to bring one to its latest release, or /plugins remove <name> to remove one.	Usa /plugins per vedere i plugin installati, /plugins install <proprietario/repo>[@tag] per installarne uno, /plugins update <nome> per portarlo all'ultimo release o /plugins remove <nome> per rimuoverlo.
+Use /plugins to see the installed plugins, /plugins install <owner/repo>[/plugin][@tag] to install one, /plugins update <name> to bring one to its latest release, or /plugins remove <name> to remove one.	Usa /plugins per vedere i plugin installati, /plugins install <proprietario/repo>[/plugin][@tag] per installarne uno, /plugins update <nome> per portarlo all'ultimo release o /plugins remove <nome> per rimuoverlo.
 install a plugin from GitHub, a git address or a folder	installare un plugin da GitHub, da un indirizzo git o da una cartella
 update a plugin to its latest release	aggiornare un plugin all'ultimo release
 Workflows	Workflow

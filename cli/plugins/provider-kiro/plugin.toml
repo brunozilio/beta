@@ -1,4 +1,4 @@
 name = "provider-kiro"
-version = "0.1.0"
+version = "0.2.9"
 description = "Kiro: the AI provider, signed in with Google, GitHub or your organization"
 command = "provider-kiro"

@@ -256,6 +256,96 @@ dependencies = [
 ]
 
 [[package]]
+name = "provider-antigravity"
+version = "0.1.7"
+dependencies = [
+ "builtin",
+ "commands",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-chatgpt"
+version = "0.1.12"
+dependencies = [
+ "builtin",
+ "commands",
+ "encoding",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-claude"
+version = "0.1.12"
+dependencies = [
+ "builtin",
+ "commands",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-github-copilot"
+version = "0.1.12"
+dependencies = [
+ "builtin",
+ "commands",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-grok"
+version = "0.1.12"
+dependencies = [
+ "builtin",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-kiro"
+version = "0.2.9"
+dependencies = [
+ "builtin",
+ "commands",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
+name = "provider-openai-compatible"
+version = "0.1.1"
+dependencies = [
+ "builtin",
+ "json",
+ "local",
+ "plugin",
+ "sdk",
+ "testkit",
+]
+
+[[package]]
 name = "regex"
 version = "0.160.1"
 

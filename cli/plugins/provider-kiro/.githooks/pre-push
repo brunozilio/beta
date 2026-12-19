@@ -1,8 +1,0 @@
-#!/bin/sh
-while read -r _local_ref _local_sha remote_ref _remote_sha; do
-  if [ "$remote_ref" = refs/heads/main ]; then
-    echo "main takes changes only through a pull request: run make deliver from the worktree of the change" >&2
-    exit 1
-  fi
-done
-exit 0

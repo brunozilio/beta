@@ -11,6 +11,7 @@ Tudo compila junto, num único workspace do cargo, com uma versão, um `make che
 - **Protocolos** (`core/crates/wire`, `core/crates/serve`, `flow/crates/serve`): o envelope em linhas JSON ([`core/crates/wire/PROTOCOL.md`](core/crates/wire/PROTOCOL.md)), o protocolo de sessão ([`core/crates/serve/PROTOCOL.md`](core/crates/serve/PROTOCOL.md)) e o protocolo de execução de workflows ([`flow/crates/serve/PROTOCOL.md`](flow/crates/serve/PROTOCOL.md)).
 - **Engine** (`engine/stdio`, `engine/machine`): o programa `<nome>-engine`, um só para os dois protocolos: `<nome>-engine --stdio` fala o de sessão (agentes) e `<nome>-engine --runs` o de execução (workflows).
 - **SDK em TypeScript** (`sdk/typescript/`): `@<nome>/sdk`, um pacote só, com `engine.session(...)` para agentes ([`sdk/typescript/README.md`](sdk/typescript/README.md)) e `engine.worker(...)` para workflows ([`sdk/typescript/WORKFLOWS.md`](sdk/typescript/WORKFLOWS.md)).
+- **Plugins** (`cli/plugins/`): os provedores de IA (`provider-*`) e o time `agency`, cada um um programa à parte que o terminal carrega.
 - **Terminal** (`cli/`): o programa `<nome>`, com as instruções para instalar e usar em [`cli/README.md`](cli/README.md). Ele liga as crates do núcleo direto e roda os workflows dentro do próprio processo.
 
 ---
@@ -49,7 +50,7 @@ sdk = { git = "https://github.com/brunozilio/beta", tag = "v<versão>" }
 harness = { git = "https://github.com/brunozilio/beta", tag = "v<versão>" }
 ```
 
-Um plugin do terminal pega do mesmo repositório, com a mesma tag, também as crates de `cli/` (`plugin`, `builtin`, `commands`...). Para passar a uma versão mais nova, troque a tag de todas de uma vez e rode `cargo update`. Cada canal tem o seu próprio `brand.toml`, lido em tempo de compilação pela variável `BRAND_TOML` do seu `.cargo/config.toml`.
+Um plugin do terminal feito em outro repositório pega do mesmo repositório, com a mesma tag, também as crates de `cli/` (`plugin`, `builtin`, `commands`...). Para passar a uma versão mais nova, troque a tag de todas de uma vez e rode `cargo update`. Cada canal tem o seu próprio `brand.toml`, lido em tempo de compilação pela variável `BRAND_TOML` do seu `.cargo/config.toml`.
 
 Um canal em TypeScript instala o `@<nome>/sdk` e o pacote do engine da sua plataforma, que o release de cada tag anexa como `.tgz`, e roda o engine como processo filho:
 

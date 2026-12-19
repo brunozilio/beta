@@ -81,12 +81,16 @@ pub fn found(
     }
 }
 
-pub fn chosen<'a>(release: &'a Release, platform: &str) -> Option<(&'a Asset, &'a Asset)> {
+pub fn chosen<'a>(
+    release: &'a Release,
+    plugin: Option<&str>,
+    platform: &str,
+) -> Option<(&'a Asset, &'a Asset)> {
     let ending = format!("-{platform}.tar.gz");
-    let mut archives = release
-        .assets
-        .iter()
-        .filter(|each| each.name.ends_with(&ending));
+    let mut archives = release.assets.iter().filter(|each| match plugin {
+        Some(plugin) => each.name == format!("{plugin}{ending}"),
+        None => each.name.ends_with(&ending),
+    });
     let archive = archives.next()?;
     let checksums = release.assets.iter().find(|each| each.name == CHECKSUMS)?;
     archives.next().is_none().then_some((archive, checksums))

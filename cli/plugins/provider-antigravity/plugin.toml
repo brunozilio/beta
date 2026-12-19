@@ -1,4 +1,4 @@
 name = "provider-antigravity"
-version = "0.1.0"
+version = "0.1.7"
 description = "Antigravity: the AI provider, signed in with Google or connected with a Gemini API key"
 command = "provider-antigravity"
