@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Read};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -18,6 +18,7 @@ use super::router::Router;
 use super::watched::watch;
 use super::web::{self, Web};
 use crate::files;
+use crate::line;
 use crate::link::CLOSE;
 use crate::roles::{Keys, WRONG_KEY};
 use crate::value::{kind, number, object, string, text};
@@ -94,14 +95,14 @@ pub fn listen(listener: TcpListener, agents: Arc<Agents>) {
         let Ok(socket) = socket else {
             continue;
         };
+        line::prompt(&socket);
         let agents = Arc::clone(&agents);
         thread::spawn(move || serve(&agents, socket));
     }
 }
 
 fn reply(socket: &TcpStream, value: &Value) -> bool {
-    let mut writer = socket;
-    writeln!(writer, "{}", value.to_json()).is_ok()
+    line::send(socket, &value.to_json()).is_ok()
 }
 
 fn entering(agents: &Agents, hello: &Value) -> Option<Principal> {
@@ -272,9 +273,9 @@ fn watching(
     let _ = socket.shutdown(Shutdown::Both);
 }
 
-fn write(mut socket: TcpStream, inbox: &Receiver<String>) {
+fn write(socket: TcpStream, inbox: &Receiver<String>) {
     for line in inbox {
-        if line == CLOSE || writeln!(socket, "{line}").is_err() {
+        if line == CLOSE || line::send(&socket, &line).is_err() {
             break;
         }
     }

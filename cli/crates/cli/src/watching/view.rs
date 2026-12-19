@@ -6,7 +6,7 @@ use std::time::Duration;
 use ui::keys::{Key, encode};
 use ui::terminal::Lent;
 
-const KEY_WAIT: Duration = Duration::from_millis(15);
+const KEY_WAIT: Duration = Duration::from_millis(4);
 pub const CLEAR: &str = "\x1b[2J";
 
 pub struct Driving<'a> {

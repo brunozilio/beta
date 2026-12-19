@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader};
 use std::net::{Shutdown, TcpStream};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use json::Value;
 
 use super::client::dial;
+use crate::line;
 use crate::roles::Role;
 use crate::seat::Seat;
 use crate::value::{kind, number, object, string, text, whole};
@@ -129,8 +130,7 @@ impl Viewer {
     }
 
     fn send(&self, value: &Value) -> Result<(), String> {
-        let mut writer = &self.socket;
-        writeln!(writer, "{}", value.to_json())
+        line::send(&self.socket, &value.to_json())
             .map_err(|e| format!("the daemon closed the connection: {e}"))
     }
 

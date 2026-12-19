@@ -1,5 +1,6 @@
 use super::*;
 use std::io::Cursor;
+use std::io::Write;
 
 fn lines(bytes: &[u8], largest: u64) -> Lines<Cursor<Vec<u8>>> {
     Lines {
