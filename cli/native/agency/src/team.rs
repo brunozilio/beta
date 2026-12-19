@@ -1,0 +1,42 @@
+use plugin::{agents, skills};
+
+pub const SKILLS: &[(&str, &str)] = skills![
+    "agency",
+    "client-onboarding",
+    "content-flow",
+    "content-calendar",
+    "captions-and-scripts",
+    "humanize-copy",
+    "social-publishing",
+    "seo-audit",
+    "trend-research",
+    "art-direction",
+    "video-direction",
+    "video-delivery",
+    "agency-setup",
+    "agency-retro",
+    "paid-media",
+    "ad-testing",
+    "ad-creative",
+    "ad-policy",
+    "ad-orders",
+    "ad-results",
+    "ad-economics",
+];
+
+pub const AGENTS: &[(&str, &str)] = agents![
+    "content_strategist",
+    "social_media",
+    "copy_editor",
+    "seo_analyst",
+    "researcher",
+    "art_director",
+    "video_editor",
+    "media_strategist",
+    "ad_copywriter",
+    "creative_director",
+    "policy_reviewer",
+    "results_analyst",
+    "media_finance",
+    "ad_operator",
+];

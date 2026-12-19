@@ -5,6 +5,7 @@ edition.workspace = true
 
 [dependencies]
 plugin = { path = "../../crates/plugin" }
+toolbox = { path = "../../crates/toolbox" }
 
 [dev-dependencies]
 builtin = { path = "../.." }

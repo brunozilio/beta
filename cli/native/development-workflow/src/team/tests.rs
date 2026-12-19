@@ -1,9 +1,11 @@
-use super::{AGENTS, SKILLS, written};
+use super::{AGENTS, SKILLS};
 use builtin::project::{Found, found};
+use plugin::written;
 use sdk::ports::Files;
 use sdk::{Agent, Skill};
 use std::fs;
 use std::path::Path;
+use toolbox::brand::fill;
 
 mod agents;
 mod init;
@@ -43,11 +45,11 @@ const ELSEWHERE: [&str; 13] = [
 fn read() -> Found {
     let files = testkit::Memory::default();
     let folder = toolbox::brand::folder();
-    for each in written(SKILLS) {
+    for each in written::all(SKILLS, fill) {
         let path = format!("/w/{folder}/skills/{}/SKILL.md", each.name);
         files.write(&path, &each.document).unwrap();
     }
-    for each in written(AGENTS) {
+    for each in written::all(AGENTS, fill) {
         let path = format!("/w/{folder}/agents/{}.md", each.name);
         files.write(&path, &each.document).unwrap();
     }
