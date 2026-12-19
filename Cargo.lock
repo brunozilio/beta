@@ -352,7 +352,7 @@ version = "0.170.0"
 
 [[package]]
 name = "sso"
-version = "0.169.0"
+version = "0.170.0"
 dependencies = [
  "access",
  "encoding",
