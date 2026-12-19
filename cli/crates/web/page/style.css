@@ -29,6 +29,9 @@ label { font-size: 0.8rem; font-weight: 500; color: var(--dim); }
 input { width: 100%; height: 42px; font-size: 16px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
 input::placeholder { color: var(--dim); opacity: 0.8; }
 input:focus-visible { border-color: var(--accent); outline-offset: 0; outline-width: 1px; }
+.who { display: flex; align-items: center; gap: 8px; }
+.who .known { flex: 1; min-width: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; font-weight: 500; text-overflow: ellipsis; }
+.who .link { align-self: auto; padding: 4px 0; font-size: 0.87rem; white-space: nowrap; }
 small { color: var(--dim); font-size: 0.8rem; margin-top: -8px; }
 .reason { color: var(--bad); font-size: 0.87rem; }
 .reason:empty, .said:empty { display: none; }

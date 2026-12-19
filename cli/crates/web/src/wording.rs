@@ -1,11 +1,12 @@
 use json::Value;
 use words::drawn;
 
-const TEXTS: [(&str, &str); 19] = [
+const TEXTS: [(&str, &str); 20] = [
     ("headline", drawn!("Your AI workspace.")),
     ("account", drawn!("Log in to your {} account")),
     ("name", drawn!("Username")),
     ("namehint", drawn!("Enter your username…")),
+    ("other", drawn!("Use another account")),
     ("password", drawn!("Password")),
     ("passwordhint", drawn!("Enter your password…")),
     (
