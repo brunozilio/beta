@@ -3,6 +3,7 @@ use std::ops::RangeInclusive;
 use json::Value;
 
 use super::{Link, Phone};
+use crate::seat::Seat;
 use crate::value::{kind, text, whole};
 
 const LONGEST_KEYS: usize = 100_000;
@@ -35,6 +36,10 @@ impl Link {
                     text: said.to_string(),
                 })
             }
+            ("replaced", _) => {
+                self.state().replaced = true;
+                None
+            }
             ("end", _) => {
                 self.state().ended = true;
                 None
@@ -49,16 +54,18 @@ impl Link {
     fn joined(&self, phone: u64, message: &Value) -> Option<Phone> {
         let (columns, rows) = size(message).unwrap_or(FIRST_SIZE);
         let mut state = self.state();
-        if state.phones.contains(&phone) {
+        if state.follows(phone) {
             return Some(Phone::Resized {
                 phone,
                 columns,
                 rows,
             });
         }
-        state.phones.push(phone);
+        let seat = message.get("seat").and_then(Seat::read);
+        state.phones.push((phone, seat.is_some()));
         Some(Phone::Joined {
             phone,
+            seat,
             columns,
             rows,
         })
@@ -67,12 +74,12 @@ impl Link {
     fn left(&self, phone: u64) -> Option<Phone> {
         let mut state = self.state();
         let before = state.phones.len();
-        state.phones.retain(|each| *each != phone);
+        state.phones.retain(|(each, _)| *each != phone);
         (state.phones.len() != before).then_some(Phone::Left { phone })
     }
 
     fn said(&self, phone: u64, body: &Value) -> Option<Phone> {
-        if !self.state().phones.contains(&phone) {
+        if !self.state().follows(phone) {
             return None;
         }
         match kind(body) {

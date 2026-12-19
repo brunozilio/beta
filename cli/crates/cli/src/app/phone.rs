@@ -108,6 +108,10 @@ impl<'a, W: Write + Send + 'static> Phone<'a, W> {
             Started::Phone => Origin::Phone,
             _ => Origin::Terminal,
         };
+        let home_path = PathBuf::from(home);
+        screen
+            .remote
+            .revived_by(Arc::new(move || process::revive(&home_path)));
         Phone {
             screen,
             home: PathBuf::from(home),
@@ -155,7 +159,7 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
     }
 
     fn watchers(&self) -> usize {
-        self.screen.remote.watchers()
+        self.screen.remote.followers()
     }
 
     fn leave(&self) {
@@ -188,6 +192,9 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
         let same = self.screen.remote.session().as_deref() == Some(status.session.as_str());
         if same {
             self.screen.remote.status(linked(status));
+        } else if self.screen.remote.linked() {
+            let session = status.session.clone();
+            self.screen.remote.rename(&session, linked(status));
         } else if self.screen.remote.ended() {
             self.kept.store(false, Ordering::SeqCst);
         } else if self.kept.load(Ordering::SeqCst) {
@@ -210,7 +217,21 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
         process::ensure(&self.home)
     }
 
+    fn retreat(&self) -> Result<(), String> {
+        match self.screen.commander() {
+            Some(phone) => {
+                self.screen.remote.back(phone);
+                Ok(())
+            }
+            None => Err(tr!("This session already runs in the background.").to_string()),
+        }
+    }
+
     fn view(&self, workspace: &str, session: &str) -> Result<(), String> {
+        if let Some(phone) = self.screen.commander() {
+            self.screen.remote.visit(phone, workspace, session);
+            return Ok(());
+        }
         process::ensure(&self.home)?;
         crate::watching::view(self.screen, &self.home, (workspace, session))
     }

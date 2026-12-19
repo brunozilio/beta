@@ -195,7 +195,7 @@ fn session(agents: &Agents, socket: &TcpStream, hello: &Value, lines: Lines<Hurr
     if !reply(socket, &object(vec![("type", string("registered"))])) {
         return;
     }
-    let (id, serial) = match agents.router.agent_register(hello, outbox) {
+    let serial = match agents.router.agent_register(hello, outbox) {
         Ok(registered) => registered,
         Err(problem) => {
             reply(
@@ -208,10 +208,10 @@ fn session(agents: &Agents, socket: &TcpStream, hello: &Value, lines: Lines<Hurr
     thread::spawn(move || write(writer, &inbox));
     for line in lines {
         if let Ok(message) = json::parse(&line) {
-            agents.router.agent_said(&id, &message);
+            agents.router.agent_said(serial, &message);
         }
     }
-    agents.router.agent_unlink(&id, serial);
+    agents.router.agent_unlink(serial);
     let _ = socket.shutdown(Shutdown::Both);
 }
 

@@ -1,7 +1,6 @@
 use super::{Screen, lock};
 use commands::{Filled, Step};
 use std::io::Write;
-use std::sync::Arc;
 use ui::terminal::{self, Field};
 
 impl<W: Write + Send + 'static> Screen<W> {
@@ -12,7 +11,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         back: bool,
     ) -> Result<Filled, String> {
         let view = match steps.iter().any(|step| step.secret) {
-            true => Arc::clone(&self.ui),
+            true => self.private(),
             false => self.commanding(),
         };
         let steps = steps.iter().map(step).collect();

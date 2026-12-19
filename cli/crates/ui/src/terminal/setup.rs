@@ -30,9 +30,7 @@ impl Terminal<Out> {
         let out: Out = Box::new(io::stdout());
         let mut term = Terminal::new(out, menu, tty::interactive());
         if env_text(&sys::brand::variable("CONSOLE")).is_empty() {
-            term.copy = clipboard::system;
-            term.osc52 = clipboard::terminal_copies();
-            term.clipboard_image = clipboard::image;
+            term.reach_clipboard();
         }
         term
     }
@@ -122,7 +120,7 @@ impl<W: Write> Terminal<W> {
             mirror: false,
             held: false,
             farewell: String::new(),
-            named: String::new(),
+            titled: Default::default(),
         }
     }
 
@@ -236,18 +234,18 @@ impl<W: Write> Terminal<W> {
     }
 
     pub fn name(&mut self, title: &str) {
-        if !self.interactive || self.mirror {
+        if !self.interactive || (self.mirror && !self.titled.seated) {
             return;
         }
         let clean: String = title
             .chars()
             .filter(|letter| !letter.is_control())
             .collect();
-        if clean == self.named {
+        if clean == self.titled.named {
             return;
         }
         self.outbox.push_str(&format!("\x1b]0;{clean}\x07"));
-        self.named = clean;
+        self.titled.named = clean;
     }
 }
 

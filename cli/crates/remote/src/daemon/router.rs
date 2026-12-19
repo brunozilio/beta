@@ -9,6 +9,7 @@ use crate::link::CLOSE;
 use crate::value::{kind, number, object, string, text, whole};
 
 mod ended;
+mod renamed;
 mod start;
 mod state;
 
@@ -132,18 +133,16 @@ impl Router {
         self.tell_phone_locked(&state, phone, value);
     }
 
-    pub fn agent_register(
-        &self,
-        hello: &Value,
-        outbox: Sender<String>,
-    ) -> Result<(String, u64), String> {
+    pub fn agent_register(&self, hello: &Value, outbox: Sender<String>) -> Result<u64, String> {
         let id = text(hello, "id").trim().to_string();
         if id.is_empty() || id.len() > 200 {
             return Err("register with a session id".to_string());
         }
         let mut state = self.state();
         if let Some(old) = state.agents.iter().position(|agent| agent.id == id) {
-            let _ = state.agents.remove(old).outbox.send(CLOSE.to_string());
+            let old = state.agents.remove(old).outbox;
+            send(&old, &object(vec![("type", string("replaced"))]));
+            let _ = old.send(CLOSE.to_string());
         }
         let origin = if text(hello, "origin") == "phone" {
             "phone"
@@ -178,11 +177,18 @@ impl Router {
             self.tell_phone_locked(&state, phone, &started);
         }
         state.announce();
-        Ok((id, serial))
+        Ok(serial)
     }
 
-    pub fn agent_said(&self, id: &str, message: &Value) {
+    pub fn agent_said(&self, serial: u64, message: &Value) {
+        if kind(message) == "renamed" {
+            return self.renamed(serial, message);
+        }
         let mut state = self.state();
+        let Some(id) = state.named(serial) else {
+            return;
+        };
+        let id = id.as_str();
         match kind(message) {
             "meta" => {
                 if let Some(agent) = state.agents.iter_mut().find(|agent| agent.id == id) {
@@ -210,17 +216,14 @@ impl Router {
         }
     }
 
-    pub fn agent_unlink(&self, id: &str, serial: u64) {
+    pub fn agent_unlink(&self, serial: u64) {
         let mut state = self.state();
-        let gone = state
-            .agents
-            .iter()
-            .position(|agent| agent.id == id && agent.serial == serial);
-        if gone.is_none() {
+        let Some(at) = state.agents.iter().position(|each| each.serial == serial) else {
             return;
-        }
-        let gone = gone.map(|at| state.agents.remove(at));
-        let record = gone.as_ref().and_then(Ended::of);
+        };
+        let gone = state.agents.remove(at);
+        let id = gone.id.as_str();
+        let record = Ended::of(&gone);
         if let Some(record) = record.filter(|_| !state.stopping) {
             let home = state.home.clone();
             ended::add(&home, &mut state.ended, record);

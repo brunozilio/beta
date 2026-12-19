@@ -93,6 +93,14 @@ mod tests {
         }
     }
 
+    fn seated() -> remote::Seat {
+        remote::Seat {
+            holds: true,
+            level: "ansi256".to_string(),
+            shade: "dark".to_string(),
+        }
+    }
+
     const PHONE_PORT: u16 = 47_999;
 
     struct Phone {
@@ -179,6 +187,7 @@ mod tests {
             phone: id,
             columns,
             rows,
+            ..
         } = joined
         else {
             panic!("expected a join, got {joined:?}");
@@ -295,10 +304,11 @@ mod tests {
         });
         assert_eq!(listed[0].title, "API errors");
         assert!(!files::paired(&home));
-        viewer.open("s1", (80, 24)).unwrap();
+        viewer.open("s1", (80, 24), &seated()).unwrap();
         let joined = until(|| seen.lock().unwrap().first().cloned());
         let remote::Phone::Joined {
             phone,
+            seat,
             columns,
             rows,
         } = joined
@@ -306,6 +316,7 @@ mod tests {
             panic!("expected a join, got {joined:?}");
         };
         assert_eq!((columns, rows), (80, 24));
+        assert_eq!(seat, Some(seated()));
         remote::phones(&home, true).unwrap();
         remote::phones(&home, false).unwrap();
         viewer.keys("hi").unwrap();
@@ -490,5 +501,58 @@ mod tests {
         assert_eq!(pages, ["http://127.0.0.1:1"]);
         remote::stop(&home).unwrap();
         running.join().unwrap();
+    }
+
+    #[test]
+    fn a_session_links_again_by_itself_to_the_daemon_that_takes_over() {
+        let home = scratch("relink");
+        let first = lasting(&home, Duration::from_secs(60));
+        until(|| files::read_ports(&home));
+        let link = linked(&home, "s1", Origin::Phone);
+        remote::stop(&home).unwrap();
+        first.join().unwrap();
+        let second = lasting(&home, Duration::from_secs(60));
+        let listed = until(|| {
+            let viewer = remote::Viewer::connect(&home).ok()?;
+            viewer.sessions().ok().filter(|all| !all.is_empty())
+        });
+        assert_eq!(listed[0].id, "s1");
+        remote::stop_all(&home).unwrap();
+        second.join().unwrap();
+        until(|| link.ended().then_some(()));
+    }
+
+    #[test]
+    fn a_session_asks_for_a_daemon_when_none_comes_back() {
+        let home = scratch("revive");
+        let first = lasting(&home, Duration::from_secs(60));
+        until(|| files::read_ports(&home));
+        let link = Link::default();
+        let (kept, started) = (home.clone(), Arc::new(Mutex::new(Vec::new())));
+        let revived = Arc::clone(&started);
+        link.revived_by(Arc::new(move || {
+            let running = lasting(&kept, Duration::from_secs(60));
+            revived.lock().unwrap().push(running);
+            Ok(())
+        }));
+        let joining = Joining {
+            home: &home,
+            session: "s1",
+            origin: Origin::Phone,
+            ticket: None,
+        };
+        link.connect(&joining, Status::default()).unwrap();
+        remote::stop(&home).unwrap();
+        first.join().unwrap();
+        let start = Instant::now();
+        let back = || !started.lock().unwrap().is_empty() && link.linked();
+        while !back() && start.elapsed() < Duration::from_secs(15) {
+            thread::sleep(Duration::from_millis(50));
+        }
+        assert!(back());
+        remote::stop_all(&home).unwrap();
+        for running in started.lock().unwrap().drain(..) {
+            running.join().unwrap();
+        }
     }
 }

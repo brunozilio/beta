@@ -23,7 +23,8 @@ pub(super) fn front(
     root: &str,
 ) -> Screen<Out> {
     let ui = Arc::clone(ui);
-    lock(&ui).set_history(History::open(PathBuf::from(format!("{home}/{HISTORY}"))));
+    let history = PathBuf::from(format!("{home}/{HISTORY}"));
+    lock(&ui).set_history(History::open(history.clone()));
     let screen = Screen::new(Arc::clone(&ui));
     let _ = screen.symbols(symbols(machine, root));
     let (machine, halted, told) = (Arc::clone(machine), screen.halted(), screen.told());
@@ -41,5 +42,6 @@ pub(super) fn front(
     let link = screen.remote.clone();
     let outlet: Outlet<Out> = Box::new(move |phone| Box::new(PhoneOut::new(link.clone(), phone)));
     screen.mirror(outlet, board);
+    screen.history(history);
     screen
 }

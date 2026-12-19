@@ -8,7 +8,7 @@ use std::time::Duration;
 use json::Value;
 
 use super::viewer::carried;
-use super::{CLOSE, Link, Status, meta};
+use super::{CLOSE, Joined, Link, Status, meta};
 use crate::daemon::pages::Page;
 use crate::files::{self, read_ports};
 use crate::roles::{Role, WRONG_KEY};
@@ -86,9 +86,20 @@ pub struct Joining<'a> {
 
 impl Link {
     pub fn connect(&self, joining: &Joining, status: Status) -> Result<(), String> {
+        let generation = self.state().generation;
+        self.rejoin(joining, status, generation)
+    }
+
+    pub(super) fn rejoin(
+        &self,
+        joining: &Joining,
+        status: Status,
+        expected: u64,
+    ) -> Result<(), String> {
         let socket = dial(joining.home)?;
         let key = Role::Session.held(joining.home)?;
-        let mut register = meta(&status, "idle");
+        let shown = self.state().shown();
+        let mut register = meta(&status, shown);
         if let Value::Object(fields) = &mut register {
             fields[0].1 = string("register");
             fields.push(("key".to_string(), string(key)));
@@ -98,17 +109,29 @@ impl Link {
         }
         let (_, reader) = exchange(&socket, &register)?;
         let (outbox, inbox) = channel();
-        {
+        let generation = {
             let mut state = self.state();
+            if state.generation != expected {
+                let _ = socket.shutdown(Shutdown::Both);
+                return Ok(());
+            }
+            state.generation += 1;
             state.outbox = Some(outbox);
             state.session = joining.session.to_string();
             state.headless = joining.origin == Origin::Phone;
             state.ended = false;
+            state.replaced = false;
             state.status = status;
-        }
+            state.joined = Some(Joined {
+                home: joining.home.to_path_buf(),
+                origin: joining.origin,
+            });
+            state.meta();
+            state.generation
+        };
         thread::spawn(move || write(socket, &inbox));
         let link = self.clone();
-        thread::spawn(move || read(&link, reader));
+        thread::spawn(move || read(&link, reader, generation));
         Ok(())
     }
 }
@@ -122,14 +145,14 @@ fn write(mut socket: TcpStream, inbox: &Receiver<String>) {
     let _ = socket.shutdown(Shutdown::Both);
 }
 
-fn read(link: &Link, reader: BufReader<TcpStream>) {
+fn read(link: &Link, reader: BufReader<TcpStream>, generation: u64) {
     for line in reader.lines() {
         let Ok(line) = line else {
             break;
         };
         link.receive(&line);
     }
-    link.unlink();
+    link.lost(generation);
 }
 
 fn asked(

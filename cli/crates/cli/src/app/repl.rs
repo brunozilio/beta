@@ -107,7 +107,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                 Event::Ask(request) => self.ask(who, &request)?,
                 Event::Draft(request) => self.draft(who, &request),
                 Event::Sessions => self.sessions(who)?,
-                Event::Eof | Event::Interrupt if who.is_none() => return Ok(None),
+                Event::Eof | Event::Interrupt if self.screen.holds(who) => return Ok(None),
                 Event::CycleMode(mode) => self.screen.moved(mode)?,
                 Event::Eof | Event::Interrupt | Event::Unqueue | Event::Tick => {}
             }
@@ -150,7 +150,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         self.app
             .remote
             .status(commands::views::remote::status(&self.app));
-        if headless {
+        if headless && !self.screen.held() {
             return Ok(());
         }
         for note in crate::watching::needing(&self.app, &mut self.told) {

@@ -55,6 +55,10 @@ pub trait Remote {
         Ok(())
     }
 
+    fn retreat(&self) -> Result<(), String> {
+        Err(elsewhere())
+    }
+
     fn view(&self, _workspace: &str, _session: &str) -> Result<(), String> {
         Err(elsewhere())
     }

@@ -38,6 +38,7 @@ fn a_joining_phone_brings_its_size_and_a_second_join_only_resizes() {
         [
             Phone::Joined {
                 phone: 7,
+                seat: None,
                 columns: 56,
                 rows: 41
             },
@@ -48,6 +49,7 @@ fn a_joining_phone_brings_its_size_and_a_second_join_only_resizes() {
             },
             Phone::Joined {
                 phone: 8,
+                seat: None,
                 columns: 60,
                 rows: 30
             },
@@ -64,6 +66,7 @@ fn sizes_are_kept_within_what_a_screen_can_show() {
         taken(&seen),
         [Phone::Joined {
             phone: 1,
+            seat: None,
             columns: 20,
             rows: 200
         }]

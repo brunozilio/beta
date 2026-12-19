@@ -26,8 +26,11 @@ fn register(router: &Router, id: &str, origin: &str, ticket: &str) -> Receiver<S
 }
 
 fn unlink(router: &Router, id: &str) {
-    let serial = router.state().agent(id).map(|agent| agent.serial).unwrap();
-    router.agent_unlink(id, serial);
+    router.agent_unlink(serial(router, id));
+}
+
+fn serial(router: &Router, id: &str) -> u64 {
+    router.state().agent(id).map(|agent| agent.serial).unwrap()
 }
 
 fn scratch() -> Router {
@@ -123,7 +126,7 @@ fn session_output_reaches_only_the_phones_watching_it_and_names_the_session() {
     drain(&watching_inbox);
     drain(&idle_inbox);
     router.agent_said(
-        "s1",
+        serial(&router, "s1"),
         &json::parse(r#"{"type":"out","to":null,"body":{"type":"screen","data":"x"}}"#).unwrap(),
     );
     let got = drain(&watching_inbox);
@@ -233,7 +236,7 @@ fn a_session_says_its_last_words_and_when_it_last_changed() {
     let (outbox, inbox) = channel();
     router.viewer_link(outbox);
     router.agent_said(
-        "s1",
+        serial(&router, "s1"),
         &json::parse(r#"{"type":"meta","title":"T","said":"All green","outcome":"completed","state":"idle"}"#)
             .unwrap(),
     );
@@ -320,7 +323,10 @@ fn a_released_session_closes_on_the_phones_and_keeps_the_terminals_viewing() {
     drain(&phone_in);
     drain(&viewer_in);
     drain(&agent);
-    router.agent_said("s1", &json::parse(r#"{"type":"release"}"#).unwrap());
+    router.agent_said(
+        serial(&router, "s1"),
+        &json::parse(r#"{"type":"release"}"#).unwrap(),
+    );
     assert_eq!(kinds(&drain(&phone_in)), ["closed"]);
     assert!(drain(&viewer_in).is_empty());
     assert_eq!(kinds(&drain(&agent)), ["leave"]);
@@ -332,7 +338,7 @@ fn a_connection_replaced_by_the_same_session_does_not_remove_the_new_one() {
     let _old = register(&router, "s1", "terminal", "");
     let first = router.state().agent("s1").unwrap().serial;
     let _new = register(&router, "s1", "phone", "");
-    router.agent_unlink("s1", first);
+    router.agent_unlink(first);
     assert_eq!(router.state().agent("s1").unwrap().origin, "phone");
     assert!(router.state().ended.is_empty());
 }
@@ -392,4 +398,53 @@ fn only_a_terminal_carries_its_environment_into_a_start_and_an_odd_one_is_refuse
     assert!(asked(viewer, string("A=B")).is_none());
     assert!(asked(viewer, pairs("A", string("x".repeat(1 << 20)))).is_none());
     assert_eq!(kinds(&drain(&viewer_in)), ["error"; 5]);
+}
+
+#[test]
+fn a_session_that_changes_its_id_keeps_its_terminals_and_leaves_the_old_one_as_ended() {
+    let router = scratch();
+    let agent = register(&router, "s1", "phone", "");
+    let other = register(&router, "s2", "phone", "");
+    let (phone_out, phone_in) = channel();
+    let (viewer_out, viewer_in) = channel();
+    let phone = router.phone_link(phone_out);
+    let viewer = router.viewer_link(viewer_out);
+    let open = json::parse(r#"{"type":"open","session":"s1"}"#).unwrap();
+    router.phone_said(phone, &open);
+    router.phone_said(viewer, &open);
+    drain(&phone_in);
+    drain(&viewer_in);
+    drain(&agent);
+    let renamed = json::parse(r#"{"type":"renamed","id":"s2","title":"Next"}"#).unwrap();
+    router.agent_said(serial(&router, "s1"), &renamed);
+    let told = drain(&viewer_in);
+    assert_eq!(kinds(&told), ["moved", "sessions"]);
+    assert_eq!(text(&told[0], "to"), "s2");
+    assert_eq!(ids(&told[1], "sessions"), ["s2"]);
+    assert_eq!(ids(&told[1], "ended"), ["s1"]);
+    assert_eq!(kinds(&drain(&phone_in)), ["closed", "sessions"]);
+    assert_eq!(kinds(&drain(&other)), ["replaced"]);
+    assert_eq!(kinds(&drain(&agent)), ["leave"]);
+    let keys = json::parse(r#"{"type":"keys","data":"x"}"#).unwrap();
+    router.phone_said(viewer, &keys);
+    assert_eq!(kinds(&drain(&agent)), ["in"]);
+}
+
+#[test]
+fn only_a_terminal_takes_a_seat_whatever_a_phone_says() {
+    let router = scratch();
+    let agent = register(&router, "s1", "phone", "");
+    let (phone_out, _phone_in) = channel();
+    let (viewer_out, _viewer_in) = channel();
+    let phone = router.phone_link(phone_out);
+    let viewer = router.viewer_link(viewer_out);
+    let seat = r#"{"holds":true,"level":"ansi256","shade":"light"}"#;
+    let open = format!(r#"{{"type":"open","session":"s1","seat":{seat}}}"#);
+    let open = json::parse(&open).unwrap();
+    router.phone_said(phone, &open);
+    router.phone_said(viewer, &open);
+    let joins = drain(&agent);
+    assert_eq!(kinds(&joins), ["join", "join"]);
+    assert!(joins[0].get("seat").is_none());
+    assert_eq!(joins[1].get("seat").unwrap().to_json(), seat);
 }

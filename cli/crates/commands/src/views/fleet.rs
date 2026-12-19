@@ -91,6 +91,13 @@ pub fn background(app: &mut App, task: &str) -> Result<(), String> {
         )
         .to_string());
     }
+    if app.remote.headless() {
+        app.remote.retreat()?;
+        return match task.is_empty() {
+            true => Ok(()),
+            false => crate::handle(app, task),
+        };
+    }
     let moved = away(app, task)?;
     app.remote.fleet(crate::views::remote::status(app), &moved)
 }

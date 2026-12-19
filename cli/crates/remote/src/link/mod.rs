@@ -1,12 +1,15 @@
 pub mod client;
 mod inbound;
+mod relink;
 pub mod viewer;
 
+use std::path::PathBuf;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use json::Value;
 
+use crate::seat::Seat;
 use crate::value::{number, object, string};
 
 pub use client::Origin;
@@ -26,6 +29,7 @@ pub struct Status {
 pub enum Phone {
     Joined {
         phone: u64,
+        seat: Option<Seat>,
         columns: usize,
         rows: usize,
     },
@@ -46,13 +50,25 @@ pub enum Phone {
     },
 }
 
+pub type Reviver = Arc<dyn Fn() -> Result<(), String> + Send + Sync>;
+
+#[derive(Clone)]
+struct Joined {
+    home: PathBuf,
+    origin: Origin,
+}
+
 pub type Watcher = Arc<dyn Fn(Phone) + Send + Sync>;
 
 #[derive(Default)]
 struct State {
     outbox: Option<Sender<String>>,
     session: String,
-    phones: Vec<u64>,
+    phones: Vec<(u64, bool)>,
+    joined: Option<Joined>,
+    generation: u64,
+    replaced: bool,
+    reviver: Option<Reviver>,
     headless: bool,
     status: Status,
     busy: bool,
@@ -62,6 +78,10 @@ struct State {
 }
 
 impl State {
+    fn follows(&self, phone: u64) -> bool {
+        self.phones.iter().any(|(each, _)| *each == phone)
+    }
+
     fn shown(&self) -> &'static str {
         if self.waiting {
             "waiting"
@@ -126,6 +146,40 @@ impl Link {
         self.state().phones.len()
     }
 
+    pub fn followers(&self) -> usize {
+        let state = self.state();
+        state.phones.iter().filter(|(_, seated)| !seated).count()
+    }
+
+    pub fn revived_by(&self, reviver: Reviver) {
+        self.state().reviver = Some(reviver);
+    }
+
+    pub fn rename(&self, session: &str, status: Status) -> bool {
+        let mut state = self.state();
+        let shown = state.shown();
+        let Some(outbox) = state.outbox.clone() else {
+            return false;
+        };
+        let mut line = meta(&status, shown);
+        if let Value::Object(fields) = &mut line {
+            fields[0].1 = string("renamed");
+            fields.push(("id".to_string(), string(session)));
+        }
+        state.session = session.to_string();
+        state.status = status;
+        outbox.send(line.to_json()).is_ok()
+    }
+
+    pub fn visit(&self, phone: u64, workspace: &str, session: &str) {
+        let body = vec![
+            ("type", string("visit")),
+            ("workspace", string(workspace)),
+            ("wanted", string(session)),
+        ];
+        self.out(phone, object(body));
+    }
+
     pub fn headless(&self) -> bool {
         self.state().headless
     }
@@ -181,14 +235,20 @@ impl Link {
     }
 
     pub fn unlink(&self) {
+        self.state().joined = None;
+        self.dropped();
+    }
+
+    fn dropped(&self) {
         let phones = {
             let mut state = self.state();
+            state.generation += 1;
             if let Some(outbox) = state.outbox.take() {
                 let _ = outbox.send(CLOSE.to_string());
             }
             std::mem::take(&mut state.phones)
         };
-        for phone in phones {
+        for (phone, _) in phones {
             self.tell(Phone::Left { phone });
         }
     }

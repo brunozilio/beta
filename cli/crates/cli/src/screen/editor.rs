@@ -1,4 +1,4 @@
-use super::{Screen, lock};
+use super::Screen;
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -71,7 +71,7 @@ fn opener() -> &'static str {
 
 impl<W: Write + Send + 'static> Screen<W> {
     pub(super) fn edit_file(&self, path: &str) -> Result<String, String> {
-        if lock(&self.commanding).is_some() {
+        if !self.commanded_here() {
             return Err(tr!(
                 "a phone cannot open an editor; open {} on the computer",
                 path
@@ -100,7 +100,7 @@ impl<W: Write + Send + 'static> Screen<W> {
     }
 
     pub(super) fn open_folder(&self, folder: &str) -> Result<(), String> {
-        if lock(&self.commanding).is_some() {
+        if !self.commanded_here() {
             return Err(tr!(
                 "a phone cannot open a folder; open {} on the computer",
                 folder

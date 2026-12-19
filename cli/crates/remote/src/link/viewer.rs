@@ -9,6 +9,7 @@ use json::Value;
 
 use super::client::dial;
 use crate::roles::Role;
+use crate::seat::Seat;
 use crate::value::{kind, number, object, string, text, whole};
 
 const START_WAIT: Duration = Duration::from_secs(20);
@@ -32,7 +33,10 @@ pub enum Seen {
     Screen(String),
     Sessions(Vec<Listed>),
     Back,
+    Visit { workspace: String, session: String },
+    Moved(String),
     Closed,
+    Lost,
     Problem(String),
     Quiet,
 }
@@ -209,11 +213,21 @@ impl Viewer {
         self.send(&object(vec![("type", string("close"))]))
     }
 
-    pub fn open(&mut self, session: &str, (columns, rows): (usize, usize)) -> Result<(), String> {
+    pub fn session(&self) -> &str {
+        &self.open
+    }
+
+    pub fn open(
+        &mut self,
+        session: &str,
+        (columns, rows): (usize, usize),
+        seat: &Seat,
+    ) -> Result<(), String> {
         self.open = session.to_string();
         self.send(&object(vec![
             ("type", string("open")),
             ("session", string(session)),
+            ("seat", seat.value()),
             ("columns", number(columns as u64)),
             ("rows", number(rows as u64)),
         ]))
@@ -234,16 +248,24 @@ impl Viewer {
         ]))
     }
 
-    pub fn next(&self, within: Duration) -> Seen {
+    pub fn next(&mut self, within: Duration) -> Seen {
         let value = match self.inbox.recv_timeout(within) {
             Ok(value) => value,
             Err(RecvTimeoutError::Timeout) => return Seen::Quiet,
-            Err(RecvTimeoutError::Disconnected) => return Seen::Closed,
+            Err(RecvTimeoutError::Disconnected) => return Seen::Lost,
         };
         let ours = text(&value, "session") == self.open;
         match kind(&value) {
             "screen" if ours => Seen::Screen(text(&value, "data").to_string()),
             "back" if ours => Seen::Back,
+            "visit" if ours => Seen::Visit {
+                workspace: text(&value, "workspace").to_string(),
+                session: text(&value, "wanted").to_string(),
+            },
+            "moved" if ours => {
+                self.open = text(&value, "to").to_string();
+                Seen::Moved(self.open.clone())
+            }
             "sessions" => Seen::Sessions(listed(&value)),
             "closed" if ours => Seen::Closed,
             "error" => Seen::Problem(text(&value, "text").to_string()),
