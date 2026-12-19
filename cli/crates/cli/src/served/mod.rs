@@ -2,6 +2,9 @@ mod site;
 
 pub use site::Served;
 
+use crate::app::sandbox;
+use builtin::store::Store;
+use json::Value;
 use remote::process;
 use sdk::ports::Browser;
 use std::io::Write;
@@ -40,6 +43,18 @@ fn say(text: &str) {
     let _ = writeln!(std::io::stdout(), "{text}");
 }
 
+fn confine(home: &str) -> Result<(), String> {
+    let (store, _) = crate::app::machine::stores(home);
+    let user = store.config()?.unwrap_or(Value::Null);
+    if let Some(confined) = sandbox::served(&user) {
+        store.save_config(&confined)?;
+        say(tr!(
+            "The agent's commands now run in Docker; \"sandbox\": \"off\" in config.json turns that off."
+        ));
+    }
+    Ok(())
+}
+
 pub fn run(asked: Asked) -> Result<(), String> {
     let home = crate::app::startup::home()?;
     let path = Path::new(&home);
@@ -60,6 +75,7 @@ pub fn run(asked: Asked) -> Result<(), String> {
         Asked::Server => {
             local::private_folder(path)?;
             site::remember(path, true)?;
+            confine(&home)?;
             if remote::running(path) {
                 remote::stop(path)?;
             }

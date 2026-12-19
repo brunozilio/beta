@@ -1,7 +1,7 @@
-use crate::shell::{stop_group, stop_orphans};
+use crate::started::{Started, stop_group, stop_orphans};
 use sdk::ports::{Job, Progress};
 use std::io::Read;
-use std::process::{Child, ChildStdout};
+use std::process::ChildStdout;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
@@ -12,7 +12,7 @@ const STOPPED: i32 = -1;
 struct Running {
     id: String,
     command: String,
-    child: Option<Child>,
+    child: Option<Started>,
     unread: Arc<Mutex<Vec<u8>>>,
     log: Arc<Mutex<Vec<u8>>>,
     exit: Option<i32>,
@@ -87,7 +87,7 @@ fn find<'a>(list: &'a mut [Running], id: &str) -> Result<&'a mut Running, String
 }
 
 impl Jobs {
-    pub fn add(&self, command: &str, mut child: Child) -> Result<String, String> {
+    pub fn add(&self, command: &str, mut child: Started) -> Result<String, String> {
         let Some(pipe) = child.stdout.take() else {
             stop_group(&mut child);
             return Err("the command output could not be read; try again".to_string());

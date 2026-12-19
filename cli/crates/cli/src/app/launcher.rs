@@ -1,4 +1,5 @@
 use builtin::background::Launcher;
+use local::shell::Grant;
 use sdk::ports::Shell;
 use std::env;
 use words::tr;
@@ -10,6 +11,7 @@ pub struct Detacher {
     pub home: String,
     pub root: String,
     pub environment: Vec<(String, String)>,
+    pub grant: Grant,
 }
 
 pub fn inherited() -> Vec<(String, String)> {
@@ -55,7 +57,9 @@ impl Launcher for Detacher {
             .iter()
             .map(|(name, value)| (name.as_str(), value.as_str()))
             .collect();
-        shell.start_with(&self.command(task)?, &self.root, &pairs)
+        let command = self.command(task)?;
+        self.grant.allow(&command);
+        shell.start_with(&command, &self.root, &pairs)
     }
 }
 

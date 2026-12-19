@@ -103,7 +103,8 @@ pub fn run(
     let opened = (opening.root, opening.trusted);
     let prepared = prepare(&store, &home, (&loaded.providers, &secrets), opened)?;
     let Prepared { root, passed, .. } = &prepared;
-    let machine = Arc::new(local::Machine::new(passed.variables.clone()));
+    let machine =
+        Arc::new(local::Machine::new(passed.variables.clone()).confined(prepared.sandbox.clone()));
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
     let host = Host {
         core: harness::Host {

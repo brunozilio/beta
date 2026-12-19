@@ -6,6 +6,7 @@ use testkit::Memory;
 fn the_task_runs_this_program_on_the_same_home_quoted_and_only_with_a_plain_name() {
     let shell = Memory::default();
     let detacher = Detacher {
+        grant: Default::default(),
         program: "/Apps/My Demo/demo".to_string(),
         home: format!("/Users/o'neil/{}", sys::brand::home()),
         root: "/work".to_string(),

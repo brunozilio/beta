@@ -1,10 +1,13 @@
 use crate::jobs::Jobs;
 use crate::process::Opened;
+use crate::sandbox::{Beyond, Sandbox};
+pub use crate::started::Grant;
+use crate::started::{Started, stop_group};
 use sdk::ports::{self, Job, Output, Progress, Watch};
 use std::io::Read;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -13,7 +16,6 @@ const LIMIT: usize = 1_000_000;
 const CHUNK: usize = 4096;
 const REPORT: Duration = Duration::from_millis(100);
 const POLL: Duration = Duration::from_millis(10);
-const SWEEPS: usize = 100;
 const MERGE: &str = "exec 2>&1; eval \"$1\"";
 const KEEP: &str = "eval \"$1\"";
 const STOPPED: i32 = 130;
@@ -34,14 +36,47 @@ enum Streams {
 pub struct Shell {
     jobs: Jobs,
     environment: Vec<(String, String)>,
+    sandbox: Option<Sandbox>,
+    grant: Grant,
 }
 
 impl Shell {
     pub fn new(environment: Vec<(String, String)>) -> Shell {
         Shell {
-            jobs: Jobs::default(),
             environment,
+            ..Shell::default()
         }
+    }
+
+    pub fn confined(self, sandbox: Sandbox) -> Shell {
+        Shell {
+            sandbox: Some(sandbox),
+            ..self
+        }
+    }
+
+    pub fn grant(&self) -> Grant {
+        self.grant.clone()
+    }
+
+    fn line(
+        &self,
+        (script, command): (&str, &str),
+        folder: &str,
+        env: &[(&str, &str)],
+    ) -> Result<(Command, Option<Beyond>), String> {
+        let ours = self.grant.taken(command);
+        if let Some(sandbox) = self.sandbox.as_ref().filter(|_| !ours) {
+            let (line, beyond) = sandbox.command((script, command), folder, env)?;
+            return Ok((line, Some(beyond)));
+        }
+        let mut line = Command::new("/bin/sh");
+        line.args(["-c", script, "sh", command])
+            .current_dir(folder)
+            .env_clear()
+            .envs(self.environment.iter().cloned())
+            .envs(env.iter().copied());
+        Ok((line, None))
     }
 
     fn spawn(
@@ -50,7 +85,7 @@ impl Shell {
         folder: &str,
         env: &[(&str, &str)],
         streams: Streams,
-    ) -> Result<Child, String> {
+    ) -> Result<Started, String> {
         if command.trim().is_empty() || command.contains('\0') {
             return Err("the command is empty or has a NUL byte; give a command line".to_string());
         }
@@ -63,48 +98,14 @@ impl Shell {
             Streams::Merged => (MERGE, Stdio::null()),
             Streams::Talking => (KEEP, Stdio::piped()),
         };
-        Command::new("/bin/sh")
-            .args(["-c", script, "sh", command])
-            .current_dir(folder)
-            .env_clear()
-            .envs(self.environment.iter().cloned())
-            .envs(env.iter().copied())
-            .stdin(stdin)
+        let (mut line, beyond) = self.line((script, command), folder, env)?;
+        line.stdin(stdin)
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .process_group(0)
             .spawn()
+            .map(|child| Started::new(child, beyond))
             .map_err(|error| format!("could not start sh: {error}; check that sh is installed"))
-    }
-}
-
-fn kill(group: &str) -> bool {
-    Command::new("kill")
-        .args(["-KILL", "--", group])
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
-}
-
-pub(crate) fn stop_group(child: &mut Child) -> Option<ExitStatus> {
-    let group = format!("-{}", child.id());
-    kill(&group);
-    let _ = child.kill();
-    let status = child.wait().ok();
-    sweep(&group);
-    status
-}
-
-pub(crate) fn stop_orphans(child: &Child) {
-    sweep(&format!("-{}", child.id()));
-}
-
-fn sweep(group: &str) {
-    for _ in 0..SWEEPS {
-        if !kill(group) {
-            break;
-        }
-        thread::sleep(POLL);
     }
 }
 
@@ -114,7 +115,7 @@ fn held(heard: &Heard) -> MutexGuard<'_, Vec<u8>> {
     heard.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn collect(child: &mut Child) -> Result<(Heard, thread::JoinHandle<()>), String> {
+fn collect(child: &mut Started) -> Result<(Heard, thread::JoinHandle<()>), String> {
     let mut pipe = child
         .stdout
         .take()
@@ -155,7 +156,7 @@ impl Teller<'_> {
     }
 }
 
-fn wait(child: &mut Child, timeout_ms: u64, watch: &Watch, heard: &Heard) -> Ended {
+fn wait(child: &mut Started, timeout_ms: u64, watch: &Watch, heard: &Heard) -> Ended {
     let deadline = Instant::now() + Duration::from_millis(timeout_ms);
     let mut teller = Teller {
         watch,

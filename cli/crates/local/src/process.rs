@@ -1,7 +1,7 @@
-use crate::shell::stop_group;
+use crate::started::{Started, stop_group};
 use sdk::ports::Process;
 use std::io::{Read, Write};
-use std::process::{Child, ChildStdin, ChildStdout};
+use std::process::{ChildStdin, ChildStdout};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -12,7 +12,7 @@ const SETTLE: Duration = Duration::from_millis(10);
 const SETTLE_STEPS: usize = 50;
 
 pub struct Opened {
-    child: Mutex<Child>,
+    child: Mutex<Started>,
     input: Mutex<ChildStdin>,
     output: Mutex<Receiver<Vec<u8>>>,
 }
@@ -32,7 +32,7 @@ fn pump(mut pipe: ChildStdout, sink: Sender<Vec<u8>>) {
 }
 
 impl Opened {
-    pub fn new(mut child: Child) -> Result<Opened, String> {
+    pub fn new(mut child: Started) -> Result<Opened, String> {
         let (Some(input), Some(pipe)) = (child.stdin.take(), child.stdout.take()) else {
             stop_group(&mut child);
             return Err("the process streams could not be opened; try again".to_string());

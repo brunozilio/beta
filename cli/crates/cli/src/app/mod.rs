@@ -1,5 +1,6 @@
 mod begin;
 pub mod detached;
+mod dispatch;
 mod extension;
 pub(crate) mod farewell;
 pub(crate) mod front;
@@ -12,6 +13,7 @@ pub(crate) mod phone;
 pub mod plugins;
 mod relayed;
 mod repl;
+pub mod sandbox;
 pub mod startup;
 mod telemetry;
 pub(crate) mod trust;
@@ -34,7 +36,7 @@ pub fn run() -> Result<(), String> {
     if let Ok(asked) = std::env::var(local::log::variable()) {
         local::log::start(&startup::home()?, &asked)?;
     }
-    startup::run()
+    dispatch::run()
 }
 
 pub struct Repl<'a, W: Write + Send + 'static> {

@@ -25,6 +25,7 @@ use builtin::store::{Overlaid, Store};
 use builtin::tools::connector;
 use commands::Host;
 use harness::Session;
+use local::shell::Grant;
 use sdk::Tracer;
 use std::io::Write;
 
@@ -38,10 +39,15 @@ pub(crate) fn warn(problems: &[String]) {
 pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
     let printer = printer(asked);
     match asked.input {
-        Format::Jsonl => hosted(loaded, asked, &printer, |loaded, host, prepared| {
-            assembly::served(loaded, (host, prepared), &printer, asked)
-        }),
-        Format::Text => hosted(loaded, asked, &printer, |loaded, host, prepared| {
+        Format::Jsonl => hosted(
+            loaded,
+            asked,
+            &printer,
+            |loaded, host, (prepared, grant)| {
+                assembly::served(loaded, (host, prepared, grant), &printer, asked)
+            },
+        ),
+        Format::Text => hosted(loaded, asked, &printer, |loaded, host, (prepared, _)| {
             let laid = (
                 prepared.config.clone(),
                 prepared.folders.clone(),
@@ -65,7 +71,7 @@ fn hosted(
     loaded: Loaded,
     asked: &Asked,
     printer: &Printer<std::io::Stdout>,
-    act: impl FnOnce(Loaded, &Host, &Prepared) -> Result<(), String>,
+    act: impl FnOnce(Loaded, &Host, (&Prepared, Grant)) -> Result<(), String>,
 ) -> Result<(), String> {
     let home = startup::home()?;
     let (files, vault) = startup::stores(&home);
@@ -81,7 +87,7 @@ fn hosted(
         asked.trusting,
     )?;
     prepared.given = asked.settings.clone();
-    let machine = local::Machine::new(prepared.passed.variables.clone());
+    let machine = prepared.machine();
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
     let host = Host {
         core: harness::Host {
@@ -104,7 +110,7 @@ fn hosted(
         env: &machine.env,
         home,
     };
-    act(loaded, &host, &prepared)
+    act(loaded, &host, (&prepared, machine.shell.grant()))
 }
 
 fn printer(asked: &Asked) -> Printer<std::io::Stdout> {

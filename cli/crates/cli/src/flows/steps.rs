@@ -1,5 +1,6 @@
 use builtin::workflows::{Action, Kind, filled};
 use json::Value;
+use local::sandbox::{Sandbox, Single};
 use std::io::Read;
 use std::process::{Command, Stdio};
 use std::thread;
@@ -12,6 +13,7 @@ pub struct Place<'a> {
     pub program: &'a str,
     pub folder: &'a str,
     pub trusted: bool,
+    pub sandbox: Option<Sandbox>,
 }
 
 pub struct Call<'a> {
@@ -49,7 +51,10 @@ fn drained(stream: Option<impl Read + Send + 'static>) -> thread::JoinHandle<Str
     })
 }
 
-fn ran(mut command: Command, timeout_ms: Option<u64>) -> Result<(i32, String, String), String> {
+fn ran(
+    (mut command, single): (Command, Option<Single>),
+    timeout_ms: Option<u64>,
+) -> Result<(i32, String, String), String> {
     let mut child = command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -63,6 +68,9 @@ fn ran(mut command: Command, timeout_ms: Option<u64>) -> Result<(i32, String, St
             break status;
         }
         if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+            if let Some(single) = &single {
+                single.end();
+            }
             let _ = child.kill();
             let _ = child.wait();
             return Err(format!(
@@ -94,18 +102,26 @@ pub fn failure(message: &str, fatal: bool) -> Value {
     )])
 }
 
-fn command(action: &Action, place: &Place, call: &Call) -> Command {
+fn command(
+    action: &Action,
+    place: &Place,
+    call: &Call,
+) -> Result<(Command, Option<Single>), String> {
     if let Kind::Run(line) = &action.kind {
+        let given = [
+            (variable("INPUT"), call.input.to_json()),
+            (variable("STATE"), call.state.to_json()),
+            (variable("RUN"), call.run.to_string()),
+            (variable("STEP"), call.node.to_string()),
+        ];
+        if let Some(sandbox) = &place.sandbox {
+            let (command, single) = sandbox.once(line, place.folder, &given)?;
+            return Ok((command, Some(single)));
+        }
         let mut command = Command::new("sh");
-        command
-            .arg("-c")
-            .arg(line)
-            .env(variable("INPUT"), call.input.to_json())
-            .env(variable("STATE"), call.state.to_json())
-            .env(variable("RUN"), call.run)
-            .env(variable("STEP"), call.node);
+        command.arg("-c").arg(line).envs(given);
         command.current_dir(place.folder);
-        return command;
+        return Ok((command, None));
     }
     let prompt = filled(&action.prompt, call.state);
     let mut command = Command::new(place.program);
@@ -125,7 +141,7 @@ fn command(action: &Action, place: &Place, call: &Call) -> Command {
         command.arg("--trust-workspace");
     }
     command.current_dir(place.folder);
-    command
+    Ok((command, None))
 }
 
 fn answered(action: &Action, (status, out, err): (i32, String, String)) -> Value {
@@ -154,7 +170,8 @@ fn answered(action: &Action, (status, out, err): (i32, String, String)) -> Value
 }
 
 pub fn run(action: &Action, place: &Place, call: &Call) -> Value {
-    match ran(command(action, place, call), call.timeout_ms) {
+    let started = command(action, place, call);
+    match started.and_then(|command| ran(command, call.timeout_ms)) {
         Ok(done) => answered(action, done),
         Err(problem) => failure(&problem, false),
     }
