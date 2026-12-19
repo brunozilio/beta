@@ -87,6 +87,7 @@ class Engine implements EngineApi {
     const open = [...this.sessions.values()];
     for (const session of open) session.cancel();
     for (const session of open) await session.close().catch(() => undefined);
+    await this.peer.answeredAll();
     this.child.stdin.end();
   }
 
