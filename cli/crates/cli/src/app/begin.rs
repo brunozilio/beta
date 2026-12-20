@@ -84,7 +84,9 @@ pub(super) fn begin(
         crate::client::begun(&mut repl)?;
     } else if started == Started::Phone {
         crate::watching::opened(&mut repl)?;
-        crate::fleet::tasked(&mut repl)?;
+        if crate::watching::named().is_none() {
+            crate::fleet::tasked(&mut repl)?;
+        }
     }
     if let Some(id) = farewell::asked().filter(|_| started == Started::Terminal) {
         repl.line(format!("/resume {id}").trim_end())?;

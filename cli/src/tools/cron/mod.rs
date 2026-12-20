@@ -150,6 +150,10 @@ impl Tool for CronCreate {
         true
     }
 
+    fn read_only_for(&self, input: &Value) -> bool {
+        !args::flag(input, "durable")
+    }
+
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
         let cron = args::filled(input, "cron")?.trim();
         let text = |key: &str| input.get(key).and_then(Value::as_str).unwrap_or("");

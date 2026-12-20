@@ -102,6 +102,13 @@ pub fn handle(app: &mut App, input: &str) -> Result<(), String> {
     }
 }
 
+pub fn said(app: &mut App, input: &str) -> Result<(), String> {
+    match input.is_empty() {
+        true => Ok(()),
+        false => app.turn(input, None),
+    }
+}
+
 pub fn by_agent(app: &mut App, input: &str) -> Result<(), String> {
     let command = builtin::tools::run_command::allowed(input)?;
     let command = command.strip_prefix('/').unwrap_or(&command);

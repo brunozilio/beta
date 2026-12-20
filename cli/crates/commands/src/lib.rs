@@ -29,6 +29,6 @@ pub use host::Host;
 pub use plugins::{Plugged, Plugins};
 pub use remote::{Handoff, Remote, Running, Status, unseated};
 pub use slash::resume::resumed;
-pub use slash::{CONNECTED, Command, back, failed, handle, menus, quiet};
+pub use slash::{CONNECTED, Command, back, failed, handle, menus, quiet, said};
 pub use tally::replay;
 pub use views::models::EFFORTS;
