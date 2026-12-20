@@ -14,5 +14,6 @@ pub mod screen;
 pub mod served;
 pub mod service;
 pub mod signin;
+mod trail;
 pub mod updating;
 pub mod watching;

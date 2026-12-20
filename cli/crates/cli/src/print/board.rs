@@ -91,6 +91,9 @@ fn handled_by_commands<W: Write + Send>(
     let begun = app.host.clock.now_ms();
     let before = (app.session.id().to_string(), app.session.messages().len());
     printer.begin();
+    if let Some(trail) = printer.trail() {
+        trail.line(app.session.id(), line);
+    }
     commands::handle(app, line)?;
     if turned(app, &before) {
         let took = app.host.clock.now_ms().saturating_sub(begun).max(0);

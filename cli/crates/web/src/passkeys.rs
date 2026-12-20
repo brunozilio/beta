@@ -145,11 +145,10 @@ impl Site {
         let entry = entry.and_then(|entry| entry.ok_or_else(|| UNKNOWN.to_string()));
         let entry = entry.map_err(|why| {
             thread::sleep(SLOW);
-            (self.noted)("", "enter refused");
+            (self.noted)(None, "enter refused");
             no(401, &why)
         })?;
-        let who = self.door.inside(&entry).map(|person| person.name);
-        (self.noted)(&who.unwrap_or_default(), "enter with a passkey");
+        (self.noted)(self.door.inside(&entry).as_ref(), "enter with a passkey");
         let cookies = vec![self.cookie(&entry, DAY), self.asking("", 0)];
         Ok((cookies, object(Vec::new())))
     }
@@ -160,7 +159,7 @@ impl Site {
             return Ok(());
         }
         thread::sleep(SLOW);
-        (self.noted)(&person.name, "password refused");
+        (self.noted)(Some(person), "password refused");
         Err(no(403, WRONG))
     }
 
@@ -206,7 +205,7 @@ impl Site {
             },
         );
         kept.map_err(|why| no(409, &why))?;
-        (self.noted)(&person.name, "passkey added");
+        (self.noted)(Some(&person), "passkey added");
         Ok((vec![self.asking("", 0)], object(Vec::new())))
     }
 
@@ -215,7 +214,7 @@ impl Site {
         self.confirmed(&person, body)?;
         let gone = passkeys.forget(&person.name, body.text("id"));
         gone.map_err(|why| no(404, &why))?;
-        (self.noted)(&person.name, "passkey removed");
+        (self.noted)(Some(&person), "passkey removed");
         Ok((Vec::new(), object(Vec::new())))
     }
 }

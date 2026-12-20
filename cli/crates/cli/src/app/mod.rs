@@ -74,6 +74,9 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
 
     fn prompt(&self) -> Result<(), String> {
         let session = &self.app.session;
+        if let Some(trail) = self.screen.trail() {
+            trail.opened(session.id());
+        }
         let model = format!("{} · {}", session.model(), session.effort());
         self.screen.measure(session.window());
         let title = self.app.kept().heading(session.id(), session.messages());

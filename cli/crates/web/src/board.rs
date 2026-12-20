@@ -98,6 +98,7 @@ impl Site {
 
     pub(crate) fn relay(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
         if request.method != "GET" && !self.ours(request) {
+            (self.noted)(self.inside(request).as_ref(), "change refused");
             return refuse(responder, 403, "ask from the server's own page");
         }
         let (Some(who), Some(board)) = (self.inside(request), self.board.clone()) else {
@@ -106,10 +107,6 @@ impl Site {
         let alone = self.private && !who.may(Permission::Manage);
         let person = responder.take()?;
         let _ = person.set_write_timeout(Some(STUCK));
-        if request.method != "GET" {
-            let did = format!("board {} {}", request.method, request.path);
-            (self.noted)(&who.name, &did);
-        }
         if request.method == "GET" && request.path == EVENTS {
             let (door, entry) = (self.door.clone(), entry(request).map(str::to_string));
             let events = board.listen(&who, alone);

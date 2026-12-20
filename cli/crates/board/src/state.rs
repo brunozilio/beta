@@ -106,6 +106,7 @@ impl Board {
         let mut card = Card::blank(&self.flow.random.uuid(), fields);
         call.person.takes(&mut card);
         let card = self.flow.store.add(card, true);
+        self.flow.runner.acting(card.id(), call.person);
         if holds(body.get("start")) {
             self.flow.start(card.id(), (String::new(), true));
         }

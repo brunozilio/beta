@@ -1,4 +1,5 @@
 use json::Value;
+use remote::audit::By;
 use words::tr;
 
 const PRINT: [&str; 2] = ["-p", "--print"];
@@ -11,7 +12,10 @@ const TRUST: &str = "--trust-workspace";
 const AGENT: &str = "--agent";
 const INPUT: &str = "--input-format";
 const RESUME: &str = "--resume";
-const ONLY_WITH_PRINT: [&str; 8] = [MODEL, EFFORT, MODE, FORMAT, SETTING, TRUST, AGENT, INPUT];
+const BY: &str = "--by";
+const ONLY_WITH_PRINT: [&str; 9] = [
+    MODEL, EFFORT, MODE, FORMAT, SETTING, TRUST, AGENT, INPUT, BY,
+];
 const DEFAULT_MODE: &str = "default";
 const OWN: [&str; 3] = [
     builtin::hooks::language::LANGUAGE_KEY,
@@ -38,6 +42,7 @@ pub struct Asked {
     pub agent: Option<String>,
     pub input: Format,
     pub resume: Option<String>,
+    pub by: Option<By>,
 }
 
 fn split(arg: &str) -> (&str, Option<&str>) {
@@ -115,6 +120,7 @@ fn finished(
     let format = format(take(FORMAT).as_deref())?;
     let input = input(take(INPUT).as_deref(), format)?;
     let prompt = take(PRINT[0]).filter(|prompt| !prompt.is_empty() || input == Format::Jsonl);
+    let by = take(BY).map(|given| by(&given)).transpose()?;
     build(prompt, take(MODEL), take(EFFORT), take(MODE), format).map(|asked| {
         Some(Asked {
             settings,
@@ -122,9 +128,15 @@ fn finished(
             agent: take(AGENT).filter(|agent| !agent.is_empty()),
             input,
             resume: take(RESUME).filter(|id| !id.is_empty()),
+            by,
             ..asked
         })
     })
+}
+
+fn by(given: &str) -> Result<By, String> {
+    let read = json::parse(given).ok().and_then(|value| By::read(&value));
+    read.ok_or_else(|| "--by takes who is asking, as JSON with id, name, role and via".to_string())
 }
 
 fn input(given: Option<&str>, output: Format) -> Result<Format, String> {
@@ -209,6 +221,7 @@ fn build(
         agent: None,
         input: Format::Text,
         resume: None,
+        by: None,
     })
 }
 

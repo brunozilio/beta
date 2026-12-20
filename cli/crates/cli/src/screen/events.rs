@@ -20,7 +20,7 @@ pub struct Followers {
     tell: OnceLock<Tell>,
     shown: Mutex<String>,
     asks: Mutex<Vec<(u64, Value)>>,
-    replies: Mutex<VecDeque<(u64, Value)>>,
+    replies: Mutex<VecDeque<(u64, (u64, Value))>>,
     next: AtomicU64,
 }
 
@@ -247,7 +247,7 @@ impl Followers {
         id
     }
 
-    pub fn replied(&self, id: u64, reply: Value) {
+    pub fn replied(&self, id: u64, reply: (u64, Value)) {
         let known = lock(&self.asks).iter().any(|(each, _)| *each == id);
         let mut replies = lock(&self.replies);
         if known && replies.len() < MOST_REPLIES {
@@ -255,7 +255,7 @@ impl Followers {
         }
     }
 
-    pub fn reply(&self, id: u64) -> Option<Value> {
+    pub fn reply(&self, id: u64) -> Option<(u64, Value)> {
         let mut replies = lock(&self.replies);
         let at = replies.iter().position(|(each, _)| *each == id)?;
         replies.remove(at).map(|(_, reply)| reply)

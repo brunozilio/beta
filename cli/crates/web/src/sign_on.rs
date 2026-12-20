@@ -144,13 +144,13 @@ impl Site {
     ) -> Result<(), String> {
         match admitted {
             Ok(admitted) => {
-                let name = admitted.principal.name.clone();
+                let who = admitted.principal.clone();
                 let entry = self.door.admit(admitted)?;
                 if self.door.inside(&entry).is_none() {
                     let told = tr!("Your account is not active on this server; ask who runs it.");
                     return self.failed(responder, told);
                 }
-                (self.noted)(&name, "enter");
+                (self.noted)(Some(&who), "enter");
                 let cookies = [self.cookie(&entry, DAY), self.state("", 0)];
                 page(responder, 200, &[&cookies[0], &cookies[1]], HOME)
             }
@@ -159,7 +159,7 @@ impl Site {
     }
 
     fn failed(&self, responder: &mut Responder, problem: &str) -> Result<(), String> {
-        (self.noted)("", "enter refused");
+        (self.noted)(None, "enter refused");
         let told = escaped(&words::translate(problem));
         let again = tr!("Back to the start");
         let html = format!(

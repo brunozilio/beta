@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use access::Principal;
 use json::Value;
 
+use crate::audit::By;
 use crate::files;
 use crate::link::CLOSE;
 use crate::value::{kind, number, object, string, text, whole};
@@ -33,6 +34,7 @@ pub struct Start {
     pub prompt: String,
     pub held: bool,
     pub environment: Vec<(String, String)>,
+    pub by: By,
 }
 
 impl Router {

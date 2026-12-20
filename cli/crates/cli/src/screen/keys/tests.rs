@@ -1,4 +1,5 @@
 use super::*;
+use remote::audit::By;
 use std::sync::Mutex;
 use ui::terminal::Terminal;
 
@@ -47,7 +48,10 @@ fn a_status_panel_waits_in_the_queue_where_no_panel_can_open() {
 #[test]
 fn lines_typed_during_a_turn_come_back_in_order() {
     let screen = screen();
-    lock(&screen.queue).extend([(None, "first".to_string()), (Some(7), "second".to_string())]);
+    lock(&screen.queue).extend([
+        (None, "first".to_string(), By::owner("terminal")),
+        (Some(7), "second".to_string(), By::owner("phone")),
+    ]);
     assert_eq!(screen.queued(), Ok(Some((None, "first".to_string()))));
     assert_eq!(screen.queued(), Ok(Some((Some(7), "second".to_string()))));
     assert_eq!(screen.queued(), Ok(None));
@@ -60,7 +64,11 @@ fn left_during_a_turn_stops_it_once_to_move_it_and_hands_over_the_typed_lines() 
     assert_eq!(screen.move_away(), Ok(()));
     assert_eq!(screen.move_away(), Ok(()));
     assert!(screen.cancel.load(Ordering::SeqCst));
-    lock(&screen.queue).extend([(None, "also check the docs".to_string())]);
+    lock(&screen.queue).extend([(
+        None,
+        "also check the docs".to_string(),
+        By::owner("terminal"),
+    )]);
     assert!(screen.take_moving());
     assert!(!screen.take_moving());
     assert_eq!(

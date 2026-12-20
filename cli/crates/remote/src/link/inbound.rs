@@ -3,6 +3,7 @@ use std::ops::RangeInclusive;
 use json::Value;
 
 use super::{Link, Phone};
+use crate::audit::By;
 use crate::seat::Seat;
 use crate::value::{kind, text, whole};
 
@@ -34,6 +35,7 @@ impl Link {
                 let said = text(&message, "text");
                 (!said.is_empty() && said.len() <= LONGEST_KEYS).then(|| Phone::Said {
                     text: said.to_string(),
+                    by: message.get("by").and_then(By::read),
                 })
             }
             ("replaced", _) => {
@@ -54,6 +56,10 @@ impl Link {
     fn joined(&self, phone: u64, message: &Value) -> Option<Phone> {
         let (columns, rows) = size(message).unwrap_or(FIRST_SIZE);
         let mut state = self.state();
+        state.people.retain(|(each, _)| *each != phone);
+        if let Some(by) = message.get("by").and_then(By::read) {
+            state.people.push((phone, by));
+        }
         if text(message, "form") == "events" {
             if !state.follows(phone) {
                 state.phones.push((phone, false));
@@ -81,6 +87,7 @@ impl Link {
         let mut state = self.state();
         let before = state.phones.len();
         state.phones.retain(|(each, _)| *each != phone);
+        state.people.retain(|(each, _)| *each != phone);
         (state.phones.len() != before).then_some(Phone::Left { phone })
     }
 
@@ -102,6 +109,7 @@ impl Link {
                 rows,
             }),
             "reply" => Some(Phone::Replied {
+                phone,
                 id: whole(body, "id")?,
                 reply: body.get("reply")?.clone(),
             }),

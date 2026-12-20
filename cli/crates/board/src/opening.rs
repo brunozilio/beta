@@ -1,3 +1,4 @@
+use crate::acts::Noted;
 use crate::board::Board;
 use crate::console::Console;
 use crate::delivery::Delivery;
@@ -26,6 +27,7 @@ pub struct Opening {
     pub environment: Vec<(String, String)>,
     pub http: Arc<dyn Http>,
     pub random: Arc<dyn Random>,
+    pub noted: Noted,
 }
 
 struct Tasks(Arc<Flow>, Arc<Console>);
@@ -65,6 +67,7 @@ impl Board {
             environment,
             http,
             random,
+            noted,
         } = opening;
         let data = home.join("board");
         let programs = Programs::new(environment);
@@ -95,6 +98,7 @@ impl Board {
             console,
             workspace,
             listeners,
+            noted,
         });
         board.begin(stopped)?;
         Ok(board)

@@ -1,5 +1,5 @@
 use super::mirrors::Order;
-use super::{Screen, lock};
+use super::{Queued, Screen, lock};
 use commands::Aside;
 use sdk::front::Request;
 use std::collections::VecDeque;
@@ -61,7 +61,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         self.hear()?;
         let taken = std::mem::take(&mut *lock(&self.queue));
         self.queue_shown(Vec::new())?;
-        Ok(taken.into_iter().map(|(_, text)| text).collect())
+        Ok(taken.into_iter().map(|(_, text, _)| text).collect())
     }
 
     pub fn ordered(&self) -> Result<bool, String> {
@@ -83,7 +83,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         }
         let shown = {
             let mut queue = lock(&self.queue);
-            queue.extend(said.into_iter().map(|text| (None, text)));
+            queue.extend(said.into_iter().map(|(text, by)| (None, text, by)));
             texts(&queue)
         };
         self.queue_shown(shown)
@@ -99,7 +99,9 @@ impl<W: Write + Send + 'static> Screen<W> {
             (next, texts(&queue))
         };
         self.queue_shown(rest)?;
-        Ok(Some(next))
+        let (who, text, by) = next;
+        self.by(by);
+        Ok(Some((who, text)))
     }
 
     pub(super) fn pumped(
@@ -156,8 +158,8 @@ impl<W: Write + Send + 'static> Screen<W> {
                     };
                     self.queue_shown(shown)?;
                 }
-                Event::Interrupt => self.cancel(true),
-                Event::CycleMode(chosen) => self.moved(chosen)?,
+                Event::Interrupt => self.interrupted(who),
+                Event::CycleMode(chosen) => self.cycled(who, chosen)?,
                 Event::Sessions => match who {
                     Some(phone) => self.remote.back(phone),
                     None => self.move_away()?,
@@ -177,7 +179,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         }
         let shown = {
             let mut queue = lock(&self.queue);
-            queue.push_back((who, text));
+            queue.push_back((who, text, self.person(who)));
             texts(&queue)
         };
         self.queue_shown(shown)
@@ -194,8 +196,8 @@ impl Drop for CancelOnPanic<'_> {
     }
 }
 
-fn texts(queue: &VecDeque<(Option<u64>, String)>) -> Vec<String> {
-    queue.iter().map(|(_, text)| text.clone()).collect()
+fn texts(queue: &VecDeque<Queued>) -> Vec<String> {
+    queue.iter().map(|(_, text, _)| text.clone()).collect()
 }
 
 #[cfg(test)]

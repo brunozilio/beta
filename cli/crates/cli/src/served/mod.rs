@@ -8,6 +8,7 @@ pub use pages::Paged;
 pub use site::{Served, remember, team};
 
 use crate::app::sandbox;
+use crate::trail::by_hand;
 use builtin::store::Store;
 use json::Value;
 use remote::process;
@@ -71,6 +72,7 @@ pub fn run(asked: Asked) -> Result<(), String> {
         Asked::Open => {
             process::ensure(path)?;
             let address = remote::web(path, true)?;
+            by_hand(path, "web open", &[]);
             say(&tr!("Open this once, within two minutes: {}", address));
             let _ = local::browser::Browser.open(&address, None);
         }
@@ -79,6 +81,7 @@ pub fn run(asked: Asked) -> Result<(), String> {
             if remote::running(path) {
                 remote::web(path, false)?;
             }
+            by_hand(path, "web stop", &[]);
             say(tr!("The sessions are no longer on the web."));
         }
         Asked::Url(url) => {
@@ -86,6 +89,7 @@ pub fn run(asked: Asked) -> Result<(), String> {
             let (store, _) = crate::app::machine::stores(&home);
             let user = store.config()?.unwrap_or(Value::Null);
             store.save_config(&site::published(user, &url))?;
+            by_hand(path, "server url", &[("value", &url)]);
             say(&tr!(
                 "People open this server at {}; restart it to use the address.",
                 url
@@ -95,6 +99,7 @@ pub fn run(asked: Asked) -> Result<(), String> {
             local::private_folder(path)?;
             site::remember(path, true)?;
             confine(&home)?;
+            by_hand(path, "server start", &[]);
             if remote::running(path) {
                 remote::stop(path)?;
             }

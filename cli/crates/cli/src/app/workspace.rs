@@ -1,4 +1,5 @@
 use super::startup::everything;
+use crate::trail::Trail;
 use builtin::hooks::guardrails::checkouts;
 use builtin::hooks::shelled::Shelled;
 use builtin::project::settings::{self, Layers};
@@ -27,6 +28,7 @@ pub struct Prepared {
     pub passed: Passed,
     pub sandbox: Option<Sandbox>,
     pub given: Vec<(String, Value)>,
+    pub trail: Arc<Trail>,
 }
 
 impl Prepared {
@@ -133,6 +135,7 @@ pub fn prepare(
     }
     let sandbox = super::sandbox::of(&user, &root, &passed.variables)?;
     Ok(Prepared {
+        trail: Trail::attached(home, &root),
         sandbox,
         root,
         folders,
@@ -208,6 +211,7 @@ pub(crate) fn session<'a>(
         &host.home,
         prepared.given.clone(),
     ));
+    parts.hooks.push(crate::trail::hook(&prepared.trail));
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &prepared.hooks)?;
     builtin::hooks::commands::insert(&mut parts.hooks, hooked);

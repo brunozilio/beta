@@ -6,6 +6,7 @@ use crate::{Board, Heard, Opening};
 use access::Role;
 use json::Value;
 use std::fs;
+use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -69,6 +70,22 @@ impl sdk::ports::Random for Ids {
     }
 }
 
+fn noted(folder: &Scratch) -> crate::Noted {
+    let path = folder.0.join("acts");
+    Arc::new(move |person, did, fields| {
+        let mut file = fs::OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(&path)
+            .unwrap();
+        let fields: Vec<String> = fields
+            .iter()
+            .map(|(name, value)| format!(" {name}={value}"))
+            .collect();
+        writeln!(file, "{} {did}{}", person.id, fields.concat()).unwrap();
+    })
+}
+
 fn opened(folder: &Scratch) -> Arc<Board> {
     for (name, script) in [("bin/agent", AGENT), ("bin/gh", GH)] {
         folder.write(name, script);
@@ -88,6 +105,7 @@ fn opened(folder: &Scratch) -> Arc<Board> {
         environment,
         http: Arc::new(ScriptedHttp::default()),
         random: Arc::new(Ids),
+        noted: noted(folder),
     })
     .unwrap()
 }
@@ -323,6 +341,44 @@ fn a_plan_waiting_for_its_approval_still_waits_after_the_server_starts_again() {
     assert_eq!(call(&board, &admin(), accept).0, 200);
     let card = until(&board, &id, |card| kinds(card).contains(&"verdict"));
     assert_eq!(text(&card, "column"), "working");
+}
+
+#[test]
+fn every_change_is_noted_with_who_made_it_and_how_it_ended_but_never_its_words() {
+    let bench = bench("acts");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = started(folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let route = |action: &str| format!("POST /api/cards/{id}/{action}");
+    let viewer = person("bia", Role::Viewer, false);
+    let accept = r#"{"choice":"accept"}"#;
+    assert_eq!(call(board, &viewer, (&route("plan"), accept)).0, 403);
+    let rui = person("rui", Role::Admin, false);
+    assert_eq!(call(board, &rui, (&route("plan"), accept)).0, 200);
+    assert_eq!(call(board, &rui, (&route("plan"), accept)).0, 500);
+    until(board, &id, |card| text(card, "column") == "review");
+    let said = r#"{"text":"secret words go on"}"#;
+    assert_eq!(call(board, &rui, (&route("message"), said)).0, 200);
+    let command = r#"{"text":"/tools add jira TOKEN"}"#;
+    call(board, &rui, ("POST /api/console", command));
+    let acts = folder.read("acts");
+    let found = |start: &str| acts.lines().any(|line| line.starts_with(start));
+    for wanted in [
+        "ana project create project=",
+        &format!("ana task create task={id}"),
+        "bia plan accept refused",
+        "rui plan accept",
+        "rui plan accept failed",
+        "rui prompt",
+        "rui command",
+    ] {
+        assert!(found(wanted), "{wanted}: {acts}");
+    }
+    assert!(acts.contains(" command=tools"), "{acts}");
+    assert!(!acts.contains("secret words") && !acts.contains("TOKEN"));
+    let log = folder.read("log");
+    assert!(log.contains(r#"--by {"id":"ana","name":"ana","role":"admin","via":"web"}"#));
+    assert!(log.contains(r#"{"type":"by","id":"rui","name":"rui","role":"admin","via":"web"}"#));
 }
 
 fn waited(ready: impl Fn() -> bool) {

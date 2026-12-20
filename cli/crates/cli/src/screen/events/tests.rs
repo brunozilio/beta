@@ -102,11 +102,16 @@ fn a_follower_answers_an_approval_once_and_a_late_one_still_sees_it_asked() {
             let id = asked(&heard);
             let reply = object(vec![("allow", Value::Bool(allow))]);
             let stray = Phone::Replied {
+                phone: WEB,
                 id: id + 50,
                 reply: object(vec![("allow", Value::Bool(!allow))]),
             };
             screen.mirrors.heard(stray);
-            screen.mirrors.heard(Phone::Replied { id, reply });
+            screen.mirrors.heard(Phone::Replied {
+                phone: WEB,
+                id,
+                reply,
+            });
             asking.join().unwrap()
         });
         assert_eq!(answer, wanted);

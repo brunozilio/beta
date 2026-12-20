@@ -1,6 +1,7 @@
 use super::events::Followers;
 use super::ops::{self, Op};
 use super::{Ui, lock};
+use remote::audit::By;
 use remote::{Phone, Seat};
 use std::io::Write;
 use std::path::PathBuf;
@@ -95,7 +96,7 @@ pub enum Order {
 
 pub struct Mirrors<W: Write> {
     pub stage: Mutex<Stage>,
-    pub said: Mutex<Vec<String>>,
+    pub said: Mutex<Vec<(String, By)>>,
     list: Mutex<Vec<Mirror<W>>>,
     wiring: OnceLock<(Outlet<W>, Board)>,
     history: OnceLock<PathBuf>,
@@ -167,7 +168,7 @@ impl<W: Write + Send + 'static> Mirrors<W> {
                 let stage = lock(&self.stage);
                 self.followers.join(phone, &stage.ops, &stage.settings);
             }
-            Phone::Replied { id, reply } => self.followers.replied(id, reply),
+            Phone::Replied { phone, id, reply } => self.followers.replied(id, (phone, reply)),
             Phone::Moded { mode } => lock(&self.orders).push(Order::Mode(mode)),
             Phone::Cancelled => lock(&self.orders).push(Order::Cancel),
             Phone::Left { phone } => {
@@ -179,7 +180,10 @@ impl<W: Write + Send + 'static> Mirrors<W> {
                 }
                 list.retain(|each| each.phone != phone);
             }
-            Phone::Said { text } => lock(&self.said).push(text),
+            Phone::Said { text, by } => {
+                let by = by.unwrap_or_else(|| By::owner("terminal"));
+                lock(&self.said).push((text, by));
+            }
         }
     }
 

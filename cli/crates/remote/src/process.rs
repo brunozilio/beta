@@ -32,6 +32,10 @@ pub fn prompt() -> String {
     sys::brand::variable("REMOTE_PROMPT")
 }
 
+pub fn by() -> String {
+    sys::brand::variable("REMOTE_BY")
+}
+
 pub fn held() -> String {
     sys::brand::variable("REMOTE_HELD")
 }
@@ -152,7 +156,9 @@ fn session_with(
 fn launcher(home: &Path) -> Launch {
     let home = home.to_path_buf();
     Arc::new(move |start: &Start| {
+        let who = start.by.value().to_json();
         let given = [
+            (by(), who.as_str()),
             (ticket(), start.ticket.as_str()),
             (resume(), start.resume.as_str()),
             (prompt(), start.prompt.as_str()),
