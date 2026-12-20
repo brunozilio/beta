@@ -2,8 +2,8 @@ use super::Command;
 use super::{
     add_dir, advisor, background, browser, btw, clear, compact, config, connect, context,
     disconnect, exit, insights, learn, lsp, memory, metrics, model, plan, plugins, provider, recap,
-    remote_control, rename, resume, skills, status, style, suggest, tools, usage, watch, web,
-    workflows,
+    remote_control, rename, resume, skills, status, style, suggest, tools, usage, voice, watch,
+    web, workflows,
 };
 
 pub fn all() -> Vec<Box<dyn Command>> {
@@ -40,6 +40,7 @@ pub fn all() -> Vec<Box<dyn Command>> {
         Box::new(plugins::Plugins),
         Box::new(remote_control::RemoteControl),
         Box::new(web::Web),
+        Box::new(voice::Voice),
         Box::new(btw::Btw),
         Box::new(exit::Exit),
     ]

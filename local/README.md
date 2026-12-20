@@ -4,8 +4,8 @@ Modelos que rodam no próprio Mac, em Rust e na GPU, sem internet e sem crate ex
 
 | Crate | O que faz |
 |---|---|
-| `apple` | a única que chama o sistema: a GPU (Metal) e o alto-falante (AudioToolbox). Todo `unsafe` fica em `objc.rs`, `gpu/metal.rs` e `audio/queue.rs` |
-| `speech` | a voz: a pronúncia do português do Brasil e a rede que vira som |
+| `apple` | a única que chama o sistema: a GPU (Metal), o alto-falante e o microfone com cancelamento de eco (AudioToolbox). Todo `unsafe` fica em `objc.rs`, `gpu/metal.rs`, `audio/queue.rs` e `audio/unit.rs` |
+| `speech` | a voz e a audição: a pronúncia do português do Brasil, a rede que vira som e a rede que transcreve o que se diz |
 
 `core/crates/rules/tests/local.rs` guarda as regras desta pasta: as camadas, onde pode haver `unsafe`, nenhum comentário (nem nos `.metal`) e arquivos de até 300 linhas.
 
@@ -18,8 +18,20 @@ Modelos que rodam no próprio Mac, em Rust e na GPU, sem internet e sem crate ex
 3. `portuguese/lexicon/` guarda o que a regra não alcança: palavras inteiras (`whole.tsv`) e quais `e` e `o` são abertos ou fechados. Uma pronúncia errada se corrige ali.
 4. `kokoro/` roda a rede: lê os sons, decide a duração de cada um, o tom e a força, e gera a onda. Os cálculos estão em `kernels/*.metal`.
 
+## A audição
+
+`Ear::hear` transcreve amostras a 16 kHz; `Turns` acha onde cada fala começa e termina, e `Shrink` leva o som do microfone de 24 kHz para 16 kHz.
+
+1. `hearing/mel.rs` calcula o espectro em escala mel, na CPU.
+2. `hearing/encoder.rs` e `block.rs` rodam o codificador Conformer na GPU (`kernels/hear.metal`): a redução por convoluções, 24 blocos com atenção de posição relativa e a convolução de cada canal.
+3. `hearing/predictor.rs` decide as palavras na CPU, pela busca gulosa do TDT: a rede de predição (duas LSTM) e a junta, que dá a palavra e quantos quadros pular.
+4. `hearing/turns.rs` mede a força do som contra o ruído de fundo: começa uma fala depois de 80 ms acima dele e termina depois de 700 ms de silêncio; enquanto a voz fala, pede mais força, para o eco que sobrar não contar como fala.
+
+O microfone e o alto-falante passam pela mesma unidade de processamento de voz do macOS (`apple::audio::Duplex`), que tira do microfone o som que sai do alto-falante. Falar por cima da resposta a interrompe.
+
 ## Créditos
 
 - A rede segue a arquitetura do Kokoro-82M, de hexgrad, e usa os pesos dele convertidos pela comunidade MLX, ambos sob a Apache License 2.0: <https://huggingface.co/hexgrad/Kokoro-82M>. Os pesos não ficam no repositório; `<nome> voice download` os baixa e confere a soma de cada arquivo.
 - O Kokoro deriva do StyleTTS 2, de Yinghao Aaron Li e outros, sob a licença MIT: <https://github.com/yl4579/StyleTTS2>.
+- A audição segue a arquitetura do Parakeet TDT 0.6B v3, da NVIDIA, sob a licença CC-BY-4.0: <https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3>, com os pesos convertidos pela comunidade MLX. Como os da voz, `<nome> voice download` os baixa e confere.
 - As regras de pronúncia foram escritas aqui.

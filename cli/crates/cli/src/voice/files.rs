@@ -1,11 +1,12 @@
-use encoding::sha256::sha256_hex;
-use std::fs;
+use encoding::sha256::Sha256;
+use std::fs::{self, File};
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use words::tr;
 
 pub const LEAD: &str = "pm_santa";
 pub const NAMES: [&str; 3] = [LEAD, "pm_alex", "pf_dora"];
-const PLACE: &str = "https://huggingface.co/mlx-community/Kokoro-82M-bf16/resolve/a71e4d38b236d968966a2002c4c895dbd12b1c3c";
+const PIECE: usize = 8 << 20;
 
 pub struct Wanted {
     pub path: &'static str,
@@ -13,7 +14,36 @@ pub struct Wanted {
     pub sum: &'static str,
 }
 
-pub const WANTED: [Wanted; 5] = [
+pub struct Model {
+    pub folder: &'static str,
+    pub place: &'static str,
+    pub files: &'static [Wanted],
+}
+
+pub const SPEAKING: Model = Model {
+    folder: "kokoro",
+    place: "https://huggingface.co/mlx-community/Kokoro-82M-bf16/resolve/a71e4d38b236d968966a2002c4c895dbd12b1c3c",
+    files: &SPEAKING_FILES,
+};
+
+pub const HEARING: Model = Model {
+    folder: "parakeet",
+    place: "https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3/resolve/ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15",
+    files: &[
+        Wanted {
+            path: "config.json",
+            bytes: 244_093,
+            sum: "f320f1292511f34ec47f513755fe20fd01dbfc09a925d42730e66059a6e1ef4c",
+        },
+        Wanted {
+            path: "model.safetensors",
+            bytes: 2_508_288_736,
+            sum: "05e01c7f396c298cf7d23f61da7b504adeab698f0aaeafd9c82d198625464592",
+        },
+    ],
+};
+
+const SPEAKING_FILES: [Wanted; 5] = [
     Wanted {
         path: "config.json",
         bytes: 2_351,
@@ -43,8 +73,8 @@ pub const WANTED: [Wanted; 5] = [
 
 pub type Fetch<'a> = &'a dyn Fn(&str, &Path, u64) -> Result<(), String>;
 
-pub fn folder(home: &Path) -> PathBuf {
-    home.join("voices").join("kokoro")
+pub fn folder(home: &Path, model: &Model) -> PathBuf {
+    home.join("voices").join(model.folder)
 }
 
 fn held(folder: &Path, wanted: &Wanted) -> bool {
@@ -55,15 +85,28 @@ pub fn ready(folder: &Path, all: &[Wanted]) -> bool {
     all.iter().all(|wanted| held(folder, wanted))
 }
 
-fn brought(folder: &Path, wanted: &Wanted, fetch: Fetch) -> Result<(), String> {
+fn summed(path: &Path) -> Result<String, std::io::Error> {
+    let mut file = File::open(path)?;
+    let mut hasher = Sha256::default();
+    let mut piece = vec![0; PIECE];
+    loop {
+        let read = file.read(&mut piece)?;
+        if read == 0 {
+            return Ok(hasher.hex());
+        }
+        hasher.update(&piece[..read]);
+    }
+}
+
+fn brought(folder: &Path, place: &str, wanted: &Wanted, fetch: Fetch) -> Result<(), String> {
     let to = folder.join(wanted.path);
     let part = to.with_extension("part");
     let failed = |error: std::io::Error| tr!("cannot keep {0}: {1}", to.display(), error);
     if let Some(parent) = to.parent() {
         fs::create_dir_all(parent).map_err(failed)?;
     }
-    fetch(&format!("{PLACE}/{}", wanted.path), &part, wanted.bytes)?;
-    if sha256_hex(&fs::read(&part).map_err(failed)?) != wanted.sum {
+    fetch(&format!("{place}/{}", wanted.path), &part, wanted.bytes)?;
+    if summed(&part).map_err(failed)? != wanted.sum {
         let _ = fs::remove_file(&part);
         return Err(tr!(
             "{} arrived different from what was expected and was thrown away; try again",
@@ -73,10 +116,10 @@ fn brought(folder: &Path, wanted: &Wanted, fetch: Fetch) -> Result<(), String> {
     fs::rename(&part, &to).map_err(failed)
 }
 
-pub fn download(folder: &Path, all: &[Wanted], fetch: Fetch) -> Result<(), String> {
-    let missing = all.iter().filter(|wanted| !held(folder, wanted));
+pub fn download(folder: &Path, model: &Model, fetch: Fetch) -> Result<(), String> {
+    let missing = model.files.iter().filter(|wanted| !held(folder, wanted));
     for wanted in missing {
-        brought(folder, wanted, fetch)?;
+        brought(folder, model.place, wanted, fetch)?;
     }
     Ok(())
 }

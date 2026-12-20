@@ -12,7 +12,7 @@ Tudo compila junto, num único workspace do cargo, com uma versão, um `make che
 - **Engine** (`engine/stdio`, `engine/machine`): o programa `<nome>-engine`, um só para os dois protocolos: `<nome>-engine --stdio` fala o de sessão (agentes) e `<nome>-engine --runs` o de execução (workflows).
 - **SDK em TypeScript** (`sdk/typescript/`): `@<nome>/sdk`, um pacote só, com `engine.session(...)` para agentes ([`sdk/typescript/README.md`](sdk/typescript/README.md)) e `engine.worker(...)` para workflows ([`sdk/typescript/WORKFLOWS.md`](sdk/typescript/WORKFLOWS.md)).
 - **Provedores de IA** (`core/crates/providers/`): Claude, ChatGPT, GitHub Copilot, Antigravity, Grok, Kiro e as APIs compatíveis com a da OpenAI, dentro do núcleo para qualquer canal em Rust usar.
-- **Modelos locais** (`local/`): modelos que rodam na GPU do próprio Mac, sem internet; hoje, a voz em português ([`local/README.md`](local/README.md)).
+- **Modelos locais** (`local/`): modelos que rodam na GPU do próprio Mac, sem internet; hoje, a voz e a audição em português, com `/voice` para conversar falando ([`local/README.md`](local/README.md)).
 - **Terminal** (`cli/`): o programa `<nome>`, com as instruções para instalar e usar em [`cli/README.md`](cli/README.md). Ele liga as crates do núcleo direto e roda os workflows dentro do próprio processo.
 
 ---

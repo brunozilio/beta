@@ -13,30 +13,80 @@ pub(crate) const START: [u32; 8] = [
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
 ];
 
+#[derive(Clone)]
+pub struct Sha256 {
+    state: [u32; 8],
+    pending: Vec<u8>,
+    length: u64,
+}
+
+impl Default for Sha256 {
+    fn default() -> Self {
+        Sha256 {
+            state: START,
+            pending: Vec::with_capacity(64),
+            length: 0,
+        }
+    }
+}
+
+impl Sha256 {
+    pub fn update(&mut self, data: &[u8]) {
+        self.length = self.length.wrapping_add(data.len() as u64);
+        let mut data = data;
+        if !self.pending.is_empty() {
+            let taken = data.len().min(64 - self.pending.len());
+            self.pending.extend_from_slice(&data[..taken]);
+            data = &data[taken..];
+            if self.pending.len() < 64 {
+                return;
+            }
+            let block = std::mem::take(&mut self.pending);
+            compress(&mut self.state, &block);
+        }
+        let (blocks, rest) = data.as_chunks::<64>();
+        for block in blocks {
+            compress(&mut self.state, block);
+        }
+        self.pending.extend_from_slice(rest);
+    }
+
+    pub fn finish(mut self) -> [u8; 32] {
+        let bit_len = self.length.wrapping_mul(8);
+        let mut tail = std::mem::take(&mut self.pending);
+        tail.push(0x80);
+        while tail.len() % 64 != 56 {
+            tail.push(0);
+        }
+        tail.extend_from_slice(&bit_len.to_be_bytes());
+        for block in tail.as_chunks::<64>().0 {
+            compress(&mut self.state, block);
+        }
+        let mut out = [0u8; 32];
+        for (slot, word) in out.as_chunks_mut::<4>().0.iter_mut().zip(self.state) {
+            *slot = word.to_be_bytes();
+        }
+        out
+    }
+
+    pub fn hex(self) -> String {
+        self.finish()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect()
+    }
+}
+
 pub fn sha256_hex(data: &[u8]) -> String {
-    sha256(data)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    let mut hasher = Sha256::default();
+    hasher.update(data);
+    hasher.hex()
 }
 
 pub fn sha256(data: &[u8]) -> [u8; 32] {
-    let mut message = data.to_vec();
-    let bit_len = (data.len() as u64).wrapping_mul(8);
-    message.push(0x80);
-    while message.len() % 64 != 56 {
-        message.push(0);
-    }
-    message.extend_from_slice(&bit_len.to_be_bytes());
-    let mut state = START;
-    for block in message.as_chunks::<64>().0 {
-        compress(&mut state, block);
-    }
-    let mut out = [0u8; 32];
-    for (slot, word) in out.as_chunks_mut::<4>().0.iter_mut().zip(state) {
-        *slot = word.to_be_bytes();
-    }
-    out
+    let mut hasher = Sha256::default();
+    hasher.update(data);
+    hasher.finish()
 }
 
 pub(crate) fn compress(state: &mut [u32; 8], block: &[u8]) {

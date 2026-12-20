@@ -18,6 +18,7 @@ mod replay;
 mod seats;
 mod signin;
 mod views;
+mod voiced;
 pub(crate) mod zone;
 
 pub use background::{Halted, Told, Work};
@@ -75,6 +76,7 @@ pub struct Screen<W: Write> {
     halted: Halted,
     told: Told,
     window: AtomicU64,
+    pub voiced: voiced::Voiced,
 }
 
 impl<W: Write + Send + 'static> Screen<W> {
@@ -94,6 +96,7 @@ impl<W: Write + Send + 'static> Screen<W> {
             halted: Halted::default(),
             told: Told::default(),
             window: AtomicU64::new(0),
+            voiced: voiced::Voiced::default(),
         }
     }
 
@@ -198,6 +201,7 @@ fn todo((content, task): &(String, Task)) -> TodoLine {
 
 impl<W: Write + Send + 'static> Front for Screen<W> {
     fn show(&self, event: &Show) {
+        self.voiced.show(event);
         if let Show::Note(text) = event {
             let flashed = self.brief(&words::translate(text));
             return self.settle(flashed, ());

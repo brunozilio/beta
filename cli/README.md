@@ -112,18 +112,20 @@ Um agente de outro programa, ou você num terminal, fala com as sessões do prog
 
 `<name> mail --help` explica cada comando. Quem chega de fora não precisa conhecer o programa: cada pasta `.agents/worktrees/` ganha um `README.md` dizendo de quem são os worktrees e como falar com a sessão, e o `AGENTS.md` que o `/init` escreve traz os mesmos comandos. `--to <id>` manda para uma sessão pelo id; `--json` em `list` e `read` dá uma linha JSON por item. O agente da sessão lê a carta como vinda de outro agente, nunca como aprovação sua, e responde com `send_message` para o nome de quem mandou.
 
-## Ouvir um texto
+## Falar e ouvir
 
-Num Mac com Apple silicon, o programa lê textos em voz alta em português do Brasil, na própria máquina e sem internet:
+Num Mac com Apple silicon, o programa lê textos em voz alta em português do Brasil e ouve o que você diz, na própria máquina e sem internet:
 
 ```sh
-<name> voice download                             # baixa as vozes uma vez, cerca de 330 MB
+<name> voice download                             # baixa as vozes e a audição uma vez, cerca de 2,9 GB
 <name> voice say "Os testes passaram."            # fala o texto
 git log -1 --format=%s | <name> voice say -       # fala o que vem de outro comando
 <name> voice say --voice pf_dora --to aviso.wav "Bom dia"
 ```
 
 As vozes são `pm_santa` (a usada quando nenhuma é indicada), `pm_alex` e `pf_dora`.
+
+Numa conversa, `/voice` liga a conversa por voz: fale e faça uma pausa para enviar, e o agente responde em voz alta enquanto escreve. Falar por cima da resposta a interrompe; `/voice` de novo desliga. Na primeira vez, o macOS pede para o terminal usar o microfone. Em `/config`, **Voz** escolhe a voz e **A voz roda** escolhe onde ouvir e falar.
 
 ## Conectar um provedor
 

@@ -11,6 +11,7 @@ const SOURCE: &str = concat!(
     include_str!("kernels/norm.metal"),
     include_str!("kernels/sequence.metal"),
     include_str!("kernels/wave.metal"),
+    include_str!("kernels/hear.metal"),
 );
 
 type Shelf = Rc<RefCell<HashMap<usize, Vec<Buffer>>>>;

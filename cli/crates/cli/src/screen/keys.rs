@@ -1,6 +1,7 @@
 use super::mirrors::Order;
 use super::{Queued, Screen, lock};
 use commands::Aside;
+use remote::audit::By;
 use sdk::front::Request;
 use std::collections::VecDeque;
 use std::io::Write;
@@ -74,6 +75,11 @@ impl<W: Write + Send + 'static> Screen<W> {
             }
         }
         Ok(cancelled)
+    }
+
+    pub fn ears(&self) -> crate::voice::live::Heard {
+        let mirrors = Arc::clone(&self.mirrors);
+        Arc::new(move |text| lock(&mirrors.said).push((text, By::owner("terminal"))))
     }
 
     fn hear(&self) -> Result<(), String> {

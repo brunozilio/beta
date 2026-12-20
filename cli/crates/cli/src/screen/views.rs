@@ -112,6 +112,7 @@ impl<W: Write + Send + 'static> Screen<W> {
     }
 
     pub fn echo(&self, text: &str) -> Result<(), String> {
+        self.voiced.begin();
         self.play(Op::Echo(text.to_string()))
     }
 
