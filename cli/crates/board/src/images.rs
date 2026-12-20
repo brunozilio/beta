@@ -1,0 +1,137 @@
+use crate::board::{Asked, Board, Reply};
+use crate::card::Card;
+use crate::people::Person;
+use crate::store::private_folder;
+use crate::value::{list, object, string, text};
+use crate::web::asked;
+use encoding::base64::{decode, encode};
+use json::Value;
+use sdk::ports::Random;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
+
+const FOLDER: &str = "images";
+const MOST: usize = 5;
+const LARGEST: usize = 5 * 1024 * 1024;
+const ROUTE: &str = "/image";
+const KINDS: [(&str, &str); 4] = [
+    ("png", "image/png"),
+    ("jpg", "image/jpeg"),
+    ("gif", "image/gif"),
+    ("webp", "image/webp"),
+];
+
+fn kind(bytes: &[u8]) -> Option<&'static str> {
+    let webp = bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP");
+    match bytes {
+        _ if bytes.starts_with(b"\x89PNG\r\n\x1a\n") => Some("png"),
+        _ if bytes.starts_with(&[0xff, 0xd8, 0xff]) => Some("jpg"),
+        _ if bytes.starts_with(b"GIF8") => Some("gif"),
+        _ if webp => Some("webp"),
+        _ => None,
+    }
+}
+
+fn media(name: &str) -> &'static str {
+    let ending = name.rsplit('.').next().unwrap_or("");
+    let found = KINDS.iter().find(|(each, _)| *each == ending);
+    found.map_or("application/octet-stream", |(_, media)| *media)
+}
+
+fn shelf(data: &Path, id: &str) -> PathBuf {
+    data.join(FOLDER).join(id)
+}
+
+pub fn read(body: &Value) -> Result<Vec<Vec<u8>>, String> {
+    let given = list(body, "images");
+    if given.len() > MOST {
+        return Err(format!("send {MOST} images at most"));
+    }
+    let each = |image: &Value| {
+        let data = image.as_str().unwrap_or("");
+        let bytes = decode(data).unwrap_or_default();
+        if bytes.len() > LARGEST {
+            return Err("that image is over 5 MB; send a smaller one".to_string());
+        }
+        match kind(&bytes) {
+            Some(_) => Ok(bytes),
+            None => Err("send a PNG, JPEG, GIF or WebP image".to_string()),
+        }
+    };
+    given.iter().map(each).collect()
+}
+
+pub fn keep(
+    (data, id): (&Path, &str),
+    random: &dyn Random,
+    images: &[Vec<u8>],
+) -> Result<Vec<String>, String> {
+    let folder = shelf(data, id);
+    if !images.is_empty() {
+        private_folder(&folder)?;
+    }
+    let each = |bytes: &Vec<u8>| {
+        let name = format!("{}.{}", random.uuid(), kind(bytes).unwrap_or("bin"));
+        let file = folder.join(&name);
+        let mut options = OpenOptions::new();
+        let opened = options.write(true).create_new(true).mode(0o600).open(&file);
+        let written = opened.and_then(|mut opened| opened.write_all(bytes));
+        written.map_err(|error| format!("cannot write {}: {error}", file.display()))?;
+        Ok(name)
+    };
+    images.iter().map(each).collect()
+}
+
+pub fn names(value: &Value) -> Vec<String> {
+    let each = list(value, "images").iter().filter_map(Value::as_str);
+    each.map(str::to_string).collect()
+}
+
+pub fn named(images: &[String]) -> Value {
+    Value::Array(images.iter().map(string).collect())
+}
+
+pub fn sent((data, id): (&Path, &str), images: &[String]) -> Result<Vec<Value>, String> {
+    let each = |name: &String| {
+        let file = shelf(data, id).join(name);
+        let bytes = fs::read(&file)
+            .map_err(|error| format!("cannot read the image {}: {error}", file.display()))?;
+        Ok(object(vec![
+            ("type", string(media(name))),
+            ("data", string(encode(&bytes))),
+        ]))
+    };
+    images.iter().map(each).collect()
+}
+
+pub fn forget(data: &Path, id: &str) {
+    let _ = fs::remove_dir_all(shelf(data, id));
+}
+
+fn holds(card: &Card, name: &str) -> bool {
+    let within = |value: &Value| names(value).iter().any(|each| each == name);
+    within(&card.0) || card.items().iter().any(within)
+}
+
+impl Board {
+    pub(crate) fn pictured(&self, wanted: &Asked, person: &Person) -> Option<Reply> {
+        let inside = wanted.path.strip_prefix("/api/cards/")?;
+        let id = inside.strip_suffix(ROUTE)?;
+        if wanted.method != "GET" || !person.may("GET /api/cards/:id/image") {
+            return None;
+        }
+        let card = self.flow.store.get(id).filter(|card| person.sees(card))?;
+        let name = asked(wanted.query, "name").filter(|name| holds(&card, name))?;
+        let bytes = fs::read(shelf(&self.flow.data, text(&card.0, "id")).join(&name)).ok()?;
+        Some(Reply {
+            status: 200,
+            kind: media(&name),
+            body: bytes,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

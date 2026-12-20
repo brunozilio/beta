@@ -4,7 +4,7 @@ use crate::flow::Flow;
 use crate::github;
 use crate::hub;
 use crate::machine::Programs;
-use crate::owners::{Allowed, Owner};
+use crate::owners::Owner;
 use crate::routes::{Call, Told, refuse};
 use crate::tasks::{path_of, trees_of};
 use crate::value::{object, set, string, text};
@@ -12,17 +12,8 @@ use json::Value;
 
 impl Flow {
     fn github_of(&self, owner: &Owner) -> Result<Option<Programs>, String> {
-        let home = &self.delivery.home;
-        if owner.runs_it {
-            return Ok(None);
-        }
-        let sandboxed = self.delivery.settings(self).sandboxed;
-        let allowed = Allowed::load(&self.data)?.to(owner, sandboxed);
-        let own = allowed.tools && hub::who(home, owner).is_some();
-        Ok((own || !allowed.shared).then(|| {
-            let lent = hub::environment(&self.programs, Some((home, owner)));
-            self.programs.with(lent)
-        }))
+        let lent = self.lender().github(owner)?;
+        Ok(lent.map(|lent| self.programs.with(lent)))
     }
 
     pub fn programs_of(&self, owner: &Owner) -> Result<Programs, String> {

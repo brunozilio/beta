@@ -6,6 +6,7 @@ import { consoleOutput } from "./dialogs.js";
 import { diffBlock } from "./diffblock.js";
 import { commentList } from "./comments.js";
 import { repeated, tallyOf } from "./folding.js";
+import { shownImages } from "./pictures.js";
 import { many, money, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
@@ -231,7 +232,7 @@ export function timeline(card, ctx) {
   const chips = [card.key ? h("span.ref-chip", {}, icon(card.source === "local" ? "lines" : "issue"), card.key) : null, ctx.projectName?.() ? h("span.ref-chip", {}, icon("repo"), ctx.projectName()) : null].filter(Boolean);
   const refs = chips.length ? h("div.refs", {}, chips) : null;
   const opener = items.find((item) => item.kind !== "note");
-  if (opener?.kind !== "user" && !ctx.plain) nodes.push(h("div.bubble", {}, refs, card.title));
+  if (opener?.kind !== "user" && !ctx.plain) nodes.push(h("div.bubble", {}, refs, card.title, shownImages(card, card.images)));
   let previousStep = false;
   items.forEach((item, index) => {
     const from = nodes.length;
@@ -242,7 +243,7 @@ export function timeline(card, ctx) {
     let node = null;
     switch (item.kind) {
       case "user":
-        node = h("div.bubble", {}, item === opener && !ctx.plain ? refs : null, item.text, item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
+        node = h("div.bubble", {}, item === opener && !ctx.plain ? refs : null, item.text, shownImages(card, item.images, !item.text), item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
         previousStep = false;
         nodes.push(node);
         return;

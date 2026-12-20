@@ -2,6 +2,8 @@ use crate::audit;
 use crate::board::Board;
 use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::git::counted;
+use crate::images;
+use crate::owners::Owner;
 use crate::people::Person;
 use crate::review::{ONLY_OPERATORS, ONLY_OPERATORS_LIFT};
 use crate::settings::keep_query;
@@ -90,7 +92,7 @@ impl Board {
     fn jira_call(&self, call: &Call) -> Told {
         let flow = &self.flow;
         if call.route == "POST /api/jira/sync" {
-            let added = flow.delivery.sync(flow)?;
+            let added = flow.delivery.sync(flow, call.person)?;
             return Ok(object(vec![("added", figure(added))]));
         }
         let query = call.body.get("jql").and_then(Value::as_str);
@@ -98,13 +100,13 @@ impl Board {
         let why = "write the JQL that lists the tasks to import";
         let query = query.ok_or_else(|| refuse(400, why))?;
         keep_query(&flow.data, query)?;
-        let settings = self.settings();
-        let added = match settings.jira.is_some() {
-            true => flow.delivery.sync(flow)?,
+        let (jira, _) = flow.issues_of(&Owner::from(call.person))?;
+        let added = match jira.is_some() {
+            true => flow.delivery.sync(flow, call.person)?,
             false => 0,
         };
         Ok(object(vec![
-            ("jql", string(settings.jql)),
+            ("jql", string(self.settings().jql)),
             ("added", figure(added)),
         ]))
     }
@@ -170,7 +172,8 @@ impl Board {
 
     pub(crate) fn messaged(&self, call: &Call, card: &Card) -> Told {
         let words = said(call.body.get("text")).trim().to_string();
-        if words.is_empty() {
+        let images = images::read(&call.body).map_err(|why| refuse(400, &why))?;
+        if words.is_empty() && images.is_empty() {
             return Err(refuse(400, "write a message first"));
         }
         let runner = &self.flow.runner;
@@ -183,7 +186,10 @@ impl Board {
             let work = |card: &mut Card| card.say("planState", "none");
             self.flow.store.edit(call.id, work);
         }
-        self.flow.say(call.id, &cut(&words, LONGEST), effort);
+        let shelf = (self.flow.data.as_path(), call.id);
+        let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
+        self.flow
+            .say(call.id, (&cut(&words, LONGEST), images), effort);
         self.shown(call.id)
     }
 

@@ -106,3 +106,7 @@ this account belongs to the server; only an administrator disconnects it	questo 
 connecting your own AI accounts is off on this server; ask an administrator	collegare i propri account di IA è disattivato su questo server; chiedi a un amministratore
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	solo un operatore può dire all'agente cosa fare: consenti, rifiuta o scegli una delle risposte offerte, oppure chiedi a un operatore di scriverla
 only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator	solo un operatore può approvare un piano in modalità automatica: approvalo senza modalità automatica, oppure chiedi a un operatore
+send {} images at most	invia al massimo {} immagini
+that image is over 5 MB; send a smaller one	questa immagine supera i 5 MB; inviane una più piccola
+send a PNG, JPEG, GIF or WebP image	invia un'immagine PNG, JPEG, GIF o WebP
+cannot read the image {}: {}	impossibile leggere l'immagine {}: {}

@@ -31,6 +31,7 @@ const NO_TOOLS: &str = "connecting your own tools is off on this server; ask an 
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Personal {
+    pub id: String,
     pub folder: String,
     pub providers: bool,
     pub tools: bool,
@@ -52,7 +53,9 @@ impl Personal {
         if !folder.starts_with('/') {
             return Err("the folder of a person's accounts must be an absolute path".to_string());
         }
+        let id = value.get("id").and_then(Value::as_str).unwrap_or("");
         Ok(Personal {
+            id: id.to_string(),
             folder: folder.to_string(),
             providers: allowed("providers"),
             tools: allowed("tools"),

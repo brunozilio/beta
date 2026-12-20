@@ -18,7 +18,8 @@ fn messages_come_in_order_and_the_end_of_input_ends_the_talk() {
         Some(Message {
             text: "First".to_string(),
             mode: None,
-            by: None
+            by: None,
+            pictures: Vec::new()
         })
     );
     assert_eq!(
@@ -94,4 +95,14 @@ fn a_message_carries_whoever_was_acting_when_it_was_read() {
         |message: Option<Message>| message.and_then(|message| message.by).map(|by| by.who.role);
     assert_eq!(role(inbox.next()), Some(access::Role::Approver));
     assert_eq!(role(inbox.next()), Some(access::Role::Operator));
+}
+
+#[test]
+fn a_message_may_be_only_the_images_it_brings() {
+    let inbox = fed(&[
+        r#"{"type":"message","text":"","images":[{"type":"image/png","data":"b25l"},{"type":"image/png"}]}"#,
+    ]);
+    let message = inbox.next().unwrap();
+    assert_eq!(message.pictures.len(), 1);
+    assert_eq!(message.pictures[0].bytes, b"one");
 }

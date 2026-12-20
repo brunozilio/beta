@@ -5,6 +5,7 @@ use crate::value::{list, text};
 use crate::{Board, Heard, Opening};
 use access::Role;
 use json::Value;
+use sdk::ports::Http;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
@@ -25,6 +26,7 @@ said '{"type":"model","model":"a:one","effort":"medium"}'
 said '{"type":"menu","entries":[{"name":"model","description":"d"}],"arguments":{"model":[{"name":"a:one"},{"name":"b:two"}]}}'
 case "$prompt" in
   "") ;;
+  *"The plan is approved"*) said '{"type":"text","text":"working"}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
@@ -94,6 +96,10 @@ fn noted(folder: &Scratch) -> crate::Noted {
 }
 
 fn opened(folder: &Scratch) -> Arc<Board> {
+    opened_with(folder, Arc::default())
+}
+
+fn opened_with(folder: &Scratch, http: Arc<ScriptedHttp>) -> Arc<Board> {
     for (name, script) in [("bin/agent", AGENT), ("bin/gh", GH)] {
         folder.write(name, script);
         let mode = fs::Permissions::from_mode(0o755);
@@ -110,7 +116,7 @@ fn opened(folder: &Scratch) -> Arc<Board> {
         program,
         workspace: folder.0.clone(),
         environment,
-        http: Arc::new(ScriptedHttp::default()),
+        http,
         random: Arc::new(Ids),
         noted: noted(folder),
     })
@@ -686,5 +692,89 @@ fn a_person_adds_projects_only_when_allowed_and_only_from_what_is_theirs() {
     assert_eq!(call(&board, &ana, (&address, "")).0, 200);
     let clone = ("POST /api/github/clone", r#"{"repo":"acme/shop"}"#);
     assert_eq!(call(&board, &ana, clone).0, 400);
+    board.stop();
+}
+
+#[test]
+fn each_person_imports_issues_with_their_own_account_into_tasks_of_their_own() {
+    let folder = Scratch::new("issues");
+    let http = Arc::new(ScriptedHttp::default());
+    let board = opened_with(&folder, http.clone());
+    folder.write("home/config.json", r#"{"sandbox":"docker"}"#);
+    let people = ["ana", "bia"].map(|name| person(name, Role::Operator, true));
+    let sync = ("POST /api/jira/sync", "");
+    assert_eq!(call(&board, &people[0], sync).0, 500);
+    for who in &people {
+        let home = folder.0.join("home");
+        let at = crate::owners::Owner::from(who).folder(&home);
+        let at = at.strip_prefix(&folder.0).unwrap().to_string_lossy();
+        let entry = r#"{"connectors":[{"name":"jira","url":"https://jira.test","user":"U","token":"T","auth":"kept"}]}"#;
+        folder.write(&format!("{at}/config.json"), entry);
+        let grants = format!(r#"{{"jira":{{"U":"{0}@test","T":"{0}"}}}}"#, who.id);
+        folder.write(&format!("{at}/grants.json"), &grants);
+    }
+    let found =
+        r#"{"issues":[{"key":"A-1","self":"https://jira.test/x","fields":{"summary":"Ship"}}]}"#;
+    for (who, added) in [(0, 1.0), (1, 1.0), (0, 0.0)] {
+        if http.calls.lock().unwrap().len() < 4 {
+            http.says(200, "{}", &[]);
+        }
+        http.says(200, found, &[]);
+        http.says(200, found, &[]);
+        let (status, told) = call(&board, &people[who], sync);
+        assert_eq!(status, 200, "{}", told.to_json());
+        assert_eq!(told.get("added"), Some(&Value::Number(added)));
+        while http.get("https://drained", &[]).is_ok() {}
+    }
+    for who in &people {
+        let (_, state) = call(&board, who, ("GET /api/state", ""));
+        let cards = list(&state, "cards");
+        assert_eq!(cards.len(), 1);
+        assert_eq!(text(cards[0].get("owner").unwrap(), "id"), who.id);
+    }
+    let sent = http.calls.lock().unwrap();
+    let used = |user: &str| {
+        let key = format!("Basic {}", encoding::base64::encode(user.as_bytes()));
+        let held = |sent: &&testkit::Sent| sent.1.iter().any(|(_, value)| *value == key);
+        sent.iter().filter(held).count()
+    };
+    assert!(used("ana@test:ana") >= 2 && used("bia@test:bia") >= 2);
+    drop(sent);
+    board.stop();
+}
+
+#[test]
+fn an_image_reaches_the_agent_and_only_who_sees_the_task_sees_it() {
+    let Bench { folder, board } = bench("pictures");
+    let ana = person("ana", Role::Operator, true);
+    let png = encoding::base64::encode(b"\x89PNG\r\n\x1a\nrest");
+    let body = format!(r#"{{"title":"go on","images":["{png}"],"start":true}}"#);
+    let (status, made) = call(&board, &ana, ("POST /api/cards", &body));
+    assert_eq!(status, 200, "{}", made.to_json());
+    let id = text(&made, "id");
+    until(&board, id, |card| kinds(card).contains(&"result"));
+    let sent = format!(r#""images":[{{"type":"image/png","data":"{png}"}}]"#);
+    assert_eq!(folder.read("log").matches(&sent).count(), 1);
+    let say = format!("POST /api/cards/{id}/message");
+    let wrong = r#"{"text":"see","images":["PHN2Zz4="]}"#;
+    assert_eq!(call(&board, &ana, (&say, wrong)).0, 400);
+    let alone = format!(r#"{{"text":"","images":["{png}"]}}"#);
+    assert_eq!(call(&board, &ana, (&say, &alone)).0, 200);
+    waited(|| folder.read("log").matches(&sent).count() == 2);
+    assert!(folder.read("log").contains("Look at the attached image."));
+    let name = list(&made, "images")[0].as_str().unwrap().to_string();
+    let look = |who: &Person, name: &str| {
+        let asked = Asked {
+            method: "GET",
+            path: &format!("/api/cards/{id}/image"),
+            query: &format!("name={name}"),
+            body: b"",
+        };
+        let reply = board.answer(&asked, who);
+        (reply.status, reply.kind)
+    };
+    assert_eq!(look(&ana, &name), (200, "image/png"));
+    assert_eq!(look(&person("bia", Role::Operator, true), &name).0, 404);
+    assert_eq!(look(&ana, "..%2F..%2Fcards.json").0, 404);
     board.stop();
 }

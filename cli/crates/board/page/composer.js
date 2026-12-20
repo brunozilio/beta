@@ -1,7 +1,8 @@
 import { h, icon, replace, split } from "./dom.js";
-import { api, attempt, isSkill, state } from "./app.js";
+import { api, attempt, isSkill, state, toast } from "./app.js";
 import { brand } from "./brand.js";
 import { modelChoices, modelLabel } from "./models.js";
+import { MOST, chooseImages, dataOf, imagesIn, pictureOf } from "./pictures.js";
 import { t } from "./words.js";
 
 const EFFORTS = [
@@ -38,6 +39,7 @@ export function createComposer(options) {
     filter: "",
     files: [],
     refs: [],
+    images: [],
   };
   let past = null;
   const mention = options.files ? { sign: "#", title: t("Mention a file") } : { sign: "@", title: t("Mention an agent") };
@@ -76,15 +78,32 @@ export function createComposer(options) {
 
   function send() {
     const text = textarea.value.trim();
-    if (!text) return;
+    if (!sendable(text)) return;
     const refs = [...local.refs];
-    remember(text);
+    const images = local.images.map(dataOf);
+    if (text) remember(text);
     past = null;
-    options.onSend({ text, refs, mode: local.mode, effort: local.effort, model: local.model });
+    options.onSend({ text, refs, images, mode: local.mode, effort: local.effort, model: local.model });
     textarea.value = "";
     local.refs = [];
+    local.images = [];
     grow();
     paintBar();
+  }
+
+  const sendable = (text) => Boolean(text || (local.images.length && !options.titled));
+
+  async function attach(files) {
+    for (const file of files) {
+      if (local.images.length >= MOST) return toast(t("{} images at most", MOST), true);
+      try {
+        local.images.push(await pictureOf(file));
+      } catch {
+        toast(t("Unable to read {}", file.name), true);
+      }
+      paintBar();
+    }
+    textarea.focus();
   }
 
   function recall(step) {
@@ -125,7 +144,8 @@ export function createComposer(options) {
         description: entry.description,
         run: () => runNow(`/${entry.name}`),
       }));
-    const actions = (options.actions?.() || []).map((action) => ({ group: "Actions", ...action }));
+    const attaching = options.images ? [{ name: t("Attach an image"), description: t("Or paste it"), run: () => chooseImages(attach) }] : [];
+    const actions = [...attaching, ...(options.actions?.() || [])].map((action) => ({ group: "Actions", ...action }));
     const model = [
       { group: "Model", name: t("Switch model"), description: modelLabel(local.model || state.model), run: () => setTimeout(openModels) },
       { group: "Model", name: t("Effort"), slider: true, run: () => {} },
@@ -439,7 +459,7 @@ export function createComposer(options) {
     const busy = running();
     const placeholder = busy ? t("Queue a message") : options.placeholder || t("Ask {}", brand.title);
     if (textarea.placeholder !== placeholder) textarea.placeholder = placeholder;
-    box.classList.toggle("idle", !busy && !text && !local.pop && !options.alwaysActive?.());
+    box.classList.toggle("idle", !busy && !text && !local.images.length && !local.pop && !options.alwaysActive?.());
     box.classList.toggle("plan", local.mode === "plan");
     const chips = [
       ...(options.chips?.() || []),
@@ -450,6 +470,14 @@ export function createComposer(options) {
           icon("file"),
           h("span", {}, split(path).base),
           h("button", { "aria-label": t("Remove {}", path), onclick: () => ((local.refs = local.refs.filter((each) => each !== path)), paintBar()) }, icon("x")),
+        ),
+      ),
+      ...local.images.map((url) =>
+        h(
+          "span.chip.shot",
+          {},
+          h("img", { src: url, alt: t("Attached image") }),
+          h("button", { "aria-label": t("Remove the image"), onclick: () => ((local.images = local.images.filter((each) => each !== url)), paintBar()) }, icon("x")),
         ),
       ),
     ];
@@ -491,9 +519,9 @@ export function createComposer(options) {
       ),
       h("div.chip-row", {}, chips),
       h("span.grow"),
-      busy && !text
+      busy && !sendable(text)
         ? h("button.send.stop", { title: t("Stop the agent"), "aria-label": t("Stop the agent"), onclick: () => options.onStop?.() }, h("span.square"))
-        : h("button.send", { title: t("Send"), "aria-label": t("Send"), disabled: !text, onclick: send }, icon("arrowUp", "icon-l")),
+        : h("button.send", { title: t("Send"), "aria-label": t("Send"), disabled: !sendable(text), onclick: send }, icon("arrowUp", "icon-l")),
     );
   }
 
@@ -544,6 +572,15 @@ export function createComposer(options) {
       send();
     }
   });
+  const received = (event, transfer) => {
+    const files = options.images ? imagesIn(transfer) : [];
+    if (!files.length) return;
+    event.preventDefault();
+    attach(files);
+  };
+  textarea.addEventListener("paste", (event) => received(event, event.clipboardData));
+  box.addEventListener("dragover", (event) => options.images && event.dataTransfer.types.includes("Files") && event.preventDefault());
+  box.addEventListener("drop", (event) => received(event, event.dataTransfer));
   textarea.addEventListener("focus", paintBar);
   textarea.addEventListener("blur", () => setTimeout(paintBar, 120));
   document.addEventListener("mousedown", (event) => {
@@ -560,10 +597,11 @@ export function createComposer(options) {
       local.mode = mode;
       paintBar();
     },
-    keep: () => ({ text: textarea.value, refs: local.refs, start: textarea.selectionStart, end: textarea.selectionEnd }),
+    keep: () => ({ text: textarea.value, refs: local.refs, images: local.images, start: textarea.selectionStart, end: textarea.selectionEnd }),
     take: (held) => {
-      if (!held?.text) return;
+      if (!held?.text && !held?.images?.length) return;
       textarea.value = held.text;
+      local.images = held.images || [];
       local.refs = held.refs;
       textarea.setSelectionRange(held.start, held.end);
       grow();

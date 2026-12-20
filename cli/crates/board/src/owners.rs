@@ -129,6 +129,7 @@ impl Owner {
         let folder = self.folder(home);
         private_folder(&folder)?;
         let told = object(vec![
+            ("id", string(&self.id)),
             ("folder", string(folder.to_string_lossy())),
             ("providers", Value::Bool(allowed.providers)),
             ("tools", Value::Bool(allowed.tools)),

@@ -67,9 +67,10 @@ export function mountSession(root, id) {
     onEffort: (effort) => ((current().effort = effort), attempt(() => api("PATCH", `/api/cards/${id}`, { effort }))),
     onModel: (model) => ((current().model = model), attempt(() => api("PATCH", `/api/cards/${id}`, { model }))),
     onStop: () => attempt(() => api("POST", `/api/cards/${id}/stop`)),
-    onSend: ({ text, effort }) => {
+    images: true,
+    onSend: ({ text, images, effort }) => {
       stick = true;
-      attempt(() => api("POST", `/api/cards/${id}/message`, { text, effort }));
+      attempt(() => api("POST", `/api/cards/${id}/message`, { text, images, effort }));
     },
     actions: () => actions(),
   });

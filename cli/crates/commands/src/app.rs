@@ -46,6 +46,7 @@ pub struct App<'a> {
     pub interactive: bool,
     pub leaving: bool,
     pub limited: bool,
+    pub visiting: bool,
     pub desk: std::sync::Arc<builtin::tools::workflow::Desk>,
     pub workflows: builtin::workflows::Found,
 }
@@ -76,6 +77,7 @@ impl<'a> App<'a> {
             interactive,
             leaving: false,
             limited: false,
+            visiting: false,
             desk: Default::default(),
             workflows: Default::default(),
         };

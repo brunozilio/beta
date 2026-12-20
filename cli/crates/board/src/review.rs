@@ -85,7 +85,7 @@ impl Flow {
             card.say("state", if waits { "waiting" } else { "running" });
         });
         if let Some(instead) = given.instead {
-            self.say(id, &instead, card.text("effort"));
+            self.say(id, (&instead, Vec::new()), card.text("effort"));
         }
         Ok(())
     }
@@ -120,7 +120,7 @@ impl Flow {
                 "" => format!("{}\n\n{work}", planning(&card, project.as_ref())),
                 _ => work,
             };
-            flow.turn(id, prompt)
+            flow.turn(id, prompt, &[])
         });
         Ok(())
     }

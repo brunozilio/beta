@@ -1,10 +1,15 @@
 use super::workspace::Prepared;
+use access::Permission;
 use builtin::store::{JsonFiles, JsonVault, Personal, PersonalStore, Store, Unlent};
 use builtin::tools::connector::variables;
+use commands::App;
 use json::Value;
+use remote::audit::By;
 use sdk::Platform;
 use sdk::ports::{Environment, Vault};
 use std::env;
+
+const UNATTENDED: [&str; 3] = ["agent", "daemon", "watch"];
 
 pub(crate) fn home() -> Result<String, String> {
     let variable = remote::process::home_variable();
@@ -28,8 +33,18 @@ pub(crate) fn personal() -> Option<Personal> {
     Some(read.unwrap_or_default())
 }
 
-pub(crate) fn limited() -> bool {
-    personal().is_some_and(|person| !person.manages)
+pub(crate) fn reached(person: Option<&Personal>, by: &By) -> (bool, bool) {
+    let limited = person.is_some_and(|person| !person.manages);
+    if UNATTENDED.contains(&by.via) {
+        return (limited, false);
+    }
+    let manages = by.who.may(Permission::Manage);
+    let own = person.map_or(manages, |person| person.id == by.who.id);
+    (limited || !manages, !own)
+}
+
+pub(crate) fn seat(app: &mut App, by: &By) {
+    (app.limited, app.visiting) = reached(personal().as_ref(), by);
 }
 
 pub(crate) enum Settings {
@@ -105,3 +120,6 @@ pub(crate) fn platform() -> Platform {
         arch: env::consts::ARCH.to_string(),
     }
 }
+
+#[cfg(test)]
+mod tests;

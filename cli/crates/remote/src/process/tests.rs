@@ -38,3 +38,12 @@ fn a_session_started_with_no_carried_environment_holds_only_what_its_own_start_g
         assert_eq!(value_of(&command, &name), Some(None), "{name}");
     }
 }
+
+#[test]
+fn a_daemon_started_from_a_person_s_session_is_nobody_s() {
+    let mut command = detached(Path::new("/h"), &[DAEMON, RUN]).unwrap();
+    impersonal(&mut command);
+    for name in [person(), "GH_CONFIG_DIR".to_string()] {
+        assert_eq!(value_of(&command, &name), Some(None), "{name}");
+    }
+}

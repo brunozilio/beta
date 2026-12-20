@@ -21,6 +21,7 @@ pub struct Jira {
     pub user: String,
     pub token: String,
     pub wiki: Option<String>,
+    pub site: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -74,12 +75,14 @@ pub fn jira_from(programs: &Programs, settings: &Value, grants: &Value) -> Optio
         variable("JIRA_USER"),
         variable("JIRA_TOKEN"),
     );
+    let site = trimmed(programs.variable("JIRA_SITE").unwrap_or(""));
     if let (Some(url), Some(user), Some(token)) = given {
         return Some(Jira {
             url: trimmed(&url),
             user,
             token,
             wiki: None,
+            site,
         });
     }
     let entry = connector(settings, "atlassian").or_else(|| connector(settings, "jira"))?;
@@ -93,6 +96,7 @@ pub fn jira_from(programs: &Programs, settings: &Value, grants: &Value) -> Optio
         user,
         token,
         wiki: (!wiki.is_empty()).then(|| trimmed(wiki)),
+        site,
     })
 }
 
@@ -118,6 +122,14 @@ pub fn zephyr_from(programs: &Programs, settings: &Value, grants: &Value) -> Opt
 fn sandboxed(kept: &Value) -> bool {
     let given = kept.get("sandbox").filter(|given| **given != Value::Null);
     given.is_some_and(|given| given.as_str() != Some("off"))
+}
+
+pub fn own_jira(folder: &Path) -> Option<Jira> {
+    let (kept, grants) = (
+        read(folder.join("config.json")),
+        read(folder.join("grants.json")),
+    );
+    jira_from(&Programs::default(), &kept, &grants).filter(|jira| jira.url.starts_with("https://"))
 }
 
 pub fn own_choice(folder: &Path) -> (String, String) {

@@ -16,6 +16,7 @@ fn files() -> Memory {
 
 fn ana() -> Personal {
     Personal {
+        id: "ana".to_string(),
         folder: "/home/accounts/ana".to_string(),
         providers: true,
         tools: true,

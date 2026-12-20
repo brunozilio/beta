@@ -667,6 +667,11 @@ a { color: var(--link); text-decoration: none; }
 .chip .icon { color: var(--text); width: 12px; height: 12px; }
 .chip button { display: grid; place-items: center; width: 16px; height: 16px; color: var(--text); border-radius: 4px; }
 .chip button:hover { background: var(--bg-hover); }
+.chip.shot { padding-left: 2px; }
+.chip.shot img { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
+.shots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.shots.alone { margin-top: 0; }
+.shots img { display: block; max-width: 220px; max-height: 160px; border-radius: 6px; }
 .chip-row { display: flex; align-items: center; flex-wrap: nowrap; min-width: 0; overflow: hidden; }
 .composer-bar .grow { flex: 1; }
 .send {

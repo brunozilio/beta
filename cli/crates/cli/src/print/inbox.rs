@@ -1,4 +1,5 @@
 use crate::trail::Trail;
+use commands::Picture;
 use json::Value;
 use remote::audit::By;
 use std::collections::VecDeque;
@@ -11,6 +12,7 @@ pub struct Message {
     pub text: String,
     pub mode: Option<String>,
     pub by: Option<By>,
+    pub pictures: Vec<Picture>,
 }
 
 #[derive(Default)]
@@ -32,6 +34,18 @@ pub enum Waited {
     Reply(Value),
     Ended,
     Pending,
+}
+
+fn pictured(said: &Value) -> Vec<Picture> {
+    let given = said.get("images").and_then(Value::as_array);
+    let each = |image: &Value| {
+        let part = |name: &str| image.get(name).and_then(Value::as_str);
+        Some(Picture {
+            media_type: part("type")?.to_string(),
+            bytes: encoding::base64::decode(part("data")?).ok()?,
+        })
+    };
+    given.unwrap_or_default().iter().filter_map(each).collect()
 }
 
 impl Inbox {
@@ -65,13 +79,15 @@ impl Inbox {
         match kind {
             "message" => {
                 let text = said.get("text").and_then(Value::as_str).unwrap_or("");
-                if !text.trim().is_empty() {
+                let pictures = pictured(&said);
+                if !text.trim().is_empty() || !pictures.is_empty() {
                     let mode = said.get("mode").and_then(Value::as_str);
                     let by = held.trail.as_ref().map(|trail| trail.by());
                     held.messages.push_back(Message {
                         text: text.to_string(),
                         mode: mode.map(str::to_string),
                         by,
+                        pictures,
                     });
                 }
             }

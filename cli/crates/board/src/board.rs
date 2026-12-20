@@ -163,6 +163,9 @@ impl Board {
                 body: text.as_bytes().to_vec(),
             };
         }
+        if let Some(reply) = self.pictured(asked, person) {
+            return reply;
+        }
         let (status, told) = match self.told(asked, person) {
             Ok(told) => (200, told),
             Err(Refused(status, why)) => (status, failed(&why)),

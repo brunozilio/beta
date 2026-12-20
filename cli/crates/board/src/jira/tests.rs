@@ -10,6 +10,7 @@ fn jira() -> Jira {
         user: "me".to_string(),
         token: "t".to_string(),
         wiki: None,
+        site: String::new(),
     }
 }
 
@@ -41,7 +42,7 @@ fn a_search_falls_back_to_the_older_address_and_links_to_the_site() {
         r#"{"issues":[{"key":"A-1","self":"https://api.atlassian.com/x","fields":{"summary":"Ship","status":{"name":"To Do"}}}]}"#,
         &[],
     );
-    let found = Tracker::new(http.clone(), "")
+    let found = Tracker::new(http.clone())
         .search(&jira(), "project = A")
         .unwrap();
     assert_eq!(found[0].link, "https://acme.atlassian.net/browse/A-1");
@@ -66,7 +67,7 @@ fn a_transition_is_found_by_the_status_it_leads_to_and_a_refusal_says_where() {
     http.says(204, "", &[]);
     http.says(200, listed, &[]);
     http.says(403, "no", &[]);
-    let tracker = Tracker::new(http.clone(), "https://site");
+    let tracker = Tracker::new(http.clone());
     let moved = tracker.transition(&jira(), "A-1", &["in progress"]);
     assert_eq!(moved, Ok(Some("In Progress".to_string())));
     assert_eq!(

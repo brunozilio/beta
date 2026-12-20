@@ -167,7 +167,9 @@ export function mountBoard(root) {
       { name: t("Toggle theme"), description: t("Dark or light"), run: toggleTheme },
       ...(state.may.manage ? [{ name: t("Open console"), description: t("Command output"), run: openConsole }] : []),
     ],
-    onSend: async ({ text, model, effort }) => {
+    images: true,
+    titled: true,
+    onSend: async ({ text, images, model, effort }) => {
       if (isCommand(text)) {
         if (!state.may.manage) return toast(t("Only admins can run commands"), true);
         openConsole();
@@ -176,7 +178,7 @@ export function mountBoard(root) {
       }
       if (!state.projects.some((each) => each.id === project)) project = "";
       const [title, ...rest] = text.split("\n");
-      const made = await attempt(() => api("POST", "/api/cards", { title, description: rest.join("\n").trim(), project, model, effort, start: true }));
+      const made = await attempt(() => api("POST", "/api/cards", { title, description: rest.join("\n").trim(), project, images, model, effort, start: true }));
       if (made) open({ name: "card", id: made.id });
     },
   });

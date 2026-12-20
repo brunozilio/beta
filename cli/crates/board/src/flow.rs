@@ -2,11 +2,12 @@ use crate::acts::Noted;
 use crate::card::{Card, item, mode_for, spoken};
 use crate::delivery::Delivery;
 use crate::events::PLANS;
+use crate::images;
 use crate::machine::{Programs, now};
 use crate::people::Person;
 use crate::projects::{Projects, kept, remembered};
-use crate::prompts::{following, planning};
-use crate::runner::{Ended, Runner, Turn, commanded};
+use crate::prompts::{LOOK, following, planning};
+use crate::runner::{Ended, Runner, commanded};
 use crate::store::Store;
 use crate::tasks;
 use crate::undo::checkpointed;
@@ -147,22 +148,6 @@ impl Flow {
         Ok(())
     }
 
-    pub(crate) fn turn(&self, id: &str, prompt: String) -> Result<(), String> {
-        let card = self.card(id)?;
-        let mode = mode_for(card.text("column"));
-        let model = match card.text("model") {
-            "" => self.default_model(&card),
-            model => model.to_string(),
-        };
-        let turn = Turn {
-            prompt,
-            mode: mode.to_string(),
-            effort: card.text("effort").to_string(),
-            model,
-        };
-        self.runner.send(id, &turn)
-    }
-
     pub fn start(&self, id: &str, (feedback, said): (String, bool)) {
         self.background(id, move |flow, id| {
             flow.prepare(id)?;
@@ -187,7 +172,7 @@ impl Flow {
                     plan()
                 ),
             };
-            flow.turn(id, prompt)
+            flow.turn(id, prompt, &[])
         });
     }
 
@@ -198,14 +183,20 @@ impl Flow {
         });
     }
 
-    pub fn say(&self, id: &str, words: &str, effort: &str) {
-        let said = spoken("user", words);
+    pub fn say(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
+        let mut said = spoken("user", words);
+        if !images.is_empty() {
+            set(&mut said, "images", images::named(&images));
+        }
         let item = text(&said, "id").to_string();
         self.store.change(id, |card| {
             card.push(said);
             card.say("effort", effort);
         });
-        let words = words.to_string();
+        let words = match words {
+            "" => LOOK.to_string(),
+            words => words.to_string(),
+        };
         self.background(id, move |flow, id| {
             flow.prepare(id)?;
             let card = flow.card(id)?;
@@ -220,11 +211,11 @@ impl Flow {
                 }
             });
             if commands {
-                return flow.turn(id, words);
+                return flow.turn(id, words, &images);
             }
             let card = flow.card(id)?;
             let project = flow.projects.of(&card);
-            flow.turn(id, following(&card, &words, project.as_ref()))
+            flow.turn(id, following(&card, &words, project.as_ref()), &images)
         });
     }
 

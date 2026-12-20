@@ -36,7 +36,9 @@ pub fn serve<W: Write + Send>(
         match message.mode.as_deref().map(chosen).transpose() {
             Ok(at) => {
                 at.into_iter().for_each(|at| app.mode.set(at));
+                printer.shown(message.pictures);
                 handled(app, printer, asked, (&message.text, message.by.as_ref()));
+                printer.shown(Vec::new());
                 told_model(app, printer, &mut running);
             }
             Err(error) => {
@@ -114,6 +116,7 @@ fn handled_by_commands<W: Write + Send>(
     printer.begin();
     if let Some(trail) = printer.trail() {
         trail.line(app.session.id(), line);
+        crate::app::machine::seat(app, &trail.by());
     }
     commands::handle(app, line)?;
     if turned(app, &before) {

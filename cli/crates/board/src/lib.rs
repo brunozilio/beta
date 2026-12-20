@@ -15,6 +15,7 @@ mod git;
 mod github;
 mod hub;
 mod hubbing;
+mod images;
 mod jira;
 mod lending;
 mod machine;
@@ -51,6 +52,7 @@ mod web;
 
 pub use acts::Noted;
 pub use board::{Asked, Board, Reply};
+pub use lending::lends;
 pub use opening::Opening;
 pub use people::Person;
 pub use stream::{Heard, Stream};

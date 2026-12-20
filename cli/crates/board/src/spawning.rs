@@ -1,5 +1,8 @@
 use crate::accounts::variable;
+use crate::card::mode_for;
 use crate::events::Folded;
+use crate::flow::Flow;
+use crate::images;
 use crate::reading;
 use crate::runner::{Live, Runner, Turn};
 use crate::value::object;
@@ -72,5 +75,29 @@ impl Runner {
         let (runner, id) = (Arc::clone(self), id.to_string());
         thread::spawn(move || reading::read(&runner, (&id, number), started));
         Ok(())
+    }
+}
+
+impl Flow {
+    pub(crate) fn turn(&self, id: &str, prompt: String, images: &[String]) -> Result<(), String> {
+        let card = self.card(id)?;
+        let opening = match card.text("session").is_empty() {
+            true => images::names(&card.0),
+            false => Vec::new(),
+        };
+        let images = images::sent((&self.data, id), &[&opening, images].concat())?;
+        let mode = mode_for(card.text("column"));
+        let model = match card.text("model") {
+            "" => self.default_model(&card),
+            model => model.to_string(),
+        };
+        let turn = Turn {
+            prompt,
+            mode: mode.to_string(),
+            effort: card.text("effort").to_string(),
+            model,
+            images,
+        };
+        self.runner.send(id, &turn)
     }
 }

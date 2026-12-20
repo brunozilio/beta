@@ -1,5 +1,6 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::images;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
 use crate::projects::Project;
@@ -126,7 +127,14 @@ impl Board {
             ("model", string(model)),
         ];
         fields.extend(effort(body).map(|effort| ("effort", string(effort))));
-        let mut card = Card::blank(&self.flow.random.uuid(), fields);
+        let id = self.flow.random.uuid();
+        let given = images::read(body).map_err(|why| refuse(400, &why))?;
+        if !given.is_empty() {
+            let shelf = (self.flow.data.as_path(), id.as_str());
+            let names = images::keep(shelf, self.flow.random.as_ref(), &given)?;
+            fields.push(("images", images::named(&names)));
+        }
+        let mut card = Card::blank(&id, fields);
         call.person.takes(&mut card);
         let card = self.flow.store.add(card, true);
         self.flow.runner.acting(card.id(), call.person);
