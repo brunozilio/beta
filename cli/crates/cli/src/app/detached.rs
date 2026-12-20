@@ -85,6 +85,7 @@ pub fn run(
             home: &host.home,
         },
         clock: host.clock,
+        random: host.random,
         parent: &parent,
         task: name,
         asker: Asker {

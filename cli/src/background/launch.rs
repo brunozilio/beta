@@ -67,10 +67,13 @@ fn metadata(ctx: &HookCtx) -> Value {
         .clone()
 }
 
+const UNIQUE: usize = 8;
+
 fn launch(ctx: &HookCtx, (launcher, home): (&Launch, &str), task: Task) -> Result<String, String> {
     let launcher = launcher.as_ref().ok_or(NO_LAUNCHER)?;
     let files = ctx.tools.files;
-    let name = format!("{}-{}", task.id, task.parent);
+    let unique = ctx.tools.random.token(UNIQUE);
+    let name = format!("{}-{}-{unique}", task.id, task.parent);
     let path = task_path(home, &name)?;
     files.write(&path, &task.value().to_json())?;
     let job = launcher.agent(ctx.tools.shell, &name).inspect_err(|_| {

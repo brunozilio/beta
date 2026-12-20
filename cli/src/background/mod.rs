@@ -5,7 +5,7 @@ mod task;
 
 pub use feed::{Fed, Feed};
 pub use launch::{CHORE, chore, hooks, option};
-pub use relay::{Asker, Relay, answer_from, approval, picked_from, questions};
+pub use relay::{Asker, Relay, answer_from, approval, picked_from, questions, sealed};
 pub use task::{Task, task_path};
 
 use sdk::ports::Shell;

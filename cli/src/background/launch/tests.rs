@@ -59,8 +59,8 @@ fn a_background_agent_is_launched_with_its_task_and_the_call_reports_at_once() {
     let answer = fired_in(&hooks, &bed.ctx(), &start(&args, &history), (true, &still));
     let report = format!("Started scout-1 in the background as bg_1. {DETACHED}");
     assert_eq!(answer.update, Some(Update::Report(report)));
-    assert_eq!(bed.disk.commands(), ["agent-run scout-1-session"]);
-    let kept = task(&bed, "scout-1-session");
+    assert_eq!(bed.disk.commands(), ["agent-run scout-1-session-tttttttt"]);
+    let kept = task(&bed, "scout-1-session-tttttttt");
     let field = |key: &str| kept.get(key).and_then(Value::as_str).map(str::to_string);
     assert_eq!(field("prompt").as_deref(), Some("look"));
     assert_eq!(field("label").as_deref(), Some("Look around"));
@@ -103,7 +103,7 @@ fn a_chore_runs_a_helper_apart_quietly_with_the_metadata_it_names() {
     let started = fired(&hooks, &bed.ctx(), &event, true).context;
     let expected = "general_purpose-chore in the background as bg_1";
     assert_eq!(started.as_deref(), Some(expected));
-    let name = "general_purpose-chore-session";
+    let name = "general_purpose-chore-session-tttttttt";
     assert_eq!(bed.disk.commands(), [format!("agent-run {name}")]);
     let kept = task(&bed, name);
     assert_eq!(kept.get("quiet"), Some(&Value::Bool(true)));
