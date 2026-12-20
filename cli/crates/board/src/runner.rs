@@ -3,17 +3,15 @@ use crate::dialogs::message;
 use crate::events::{Folded, fold};
 use crate::machine::{Programs, now};
 use crate::people::Person;
-use crate::reading;
 use crate::snippet::place;
 use crate::store::Store;
-use crate::value::{figure, object, string, text};
+use crate::value::{figure, string, text};
 use json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::AtomicU64;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
-use std::thread;
 use std::time::Instant;
 
 const PLACED: usize = 6;
@@ -42,6 +40,10 @@ pub trait Heed: Send + Sync {
 
     fn offered(&self, _event: &Value) {}
 
+    fn person(&self, _id: &str) -> Result<Option<String>, String> {
+        Ok(None)
+    }
+
     fn chose(&self, _id: &str, _chosen: (&str, &str)) -> bool {
         false
     }
@@ -58,6 +60,7 @@ pub(crate) struct Live {
     pub(crate) effort: String,
     pub(crate) chosen: Option<(String, String)>,
     pub(crate) console: bool,
+    pub(crate) outdated: bool,
     pub(crate) lines: VecDeque<String>,
 }
 
@@ -70,11 +73,11 @@ impl Live {
 
 pub struct Runner {
     pub(crate) store: Store,
-    program: PathBuf,
+    pub(crate) program: PathBuf,
     pub(crate) programs: Programs,
     live: Mutex<HashMap<String, Live>>,
     heed: OnceLock<Weak<dyn Heed>>,
-    counter: AtomicU64,
+    pub(crate) counter: AtomicU64,
     people: Mutex<HashMap<String, Person>>,
 }
 
@@ -114,7 +117,7 @@ impl Runner {
         self.live.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn person(&self, id: &str) -> Person {
+    pub(crate) fn person(&self, id: &str) -> Person {
         let people = self.people.lock().unwrap_or_else(PoisonError::into_inner);
         people.get(id).cloned().unwrap_or_else(Person::server)
     }
@@ -128,7 +131,7 @@ impl Runner {
         }
     }
 
-    fn introduced(&self, id: &str, person: &Person) {
+    pub(crate) fn introduced(&self, id: &str, person: &Person) {
         let mut line = vec![("type", string("by"))];
         line.extend(person.by());
         if let Some(live) = self.live().get(id) {
@@ -155,7 +158,7 @@ impl Runner {
         let mut live = self.live();
         let stale = live.get(id).is_some_and(|live| {
             let other = live.model != turn.model || live.effort != turn.effort;
-            live.input.is_none() || (!running && other)
+            live.input.is_none() || (!running && (other || live.outdated))
         });
         let former = if stale { live.remove(id) } else { None };
         self.store.change(id, |card| {
@@ -189,53 +192,6 @@ impl Runner {
             return Ok(());
         }
         self.spawn(id, turn, false)
-    }
-
-    fn spawn(self: &Arc<Self>, id: &str, turn: &Turn, waits: bool) -> Result<(), String> {
-        let card = self.store.get(id).ok_or("no such task")?;
-        let by = self.person(id);
-        let mut command = self.programs.command(&self.program.to_string_lossy());
-        command
-            .args(["-p", &turn.prompt])
-            .args(["--output-format", "jsonl", "--input-format", "jsonl"])
-            .args(["--permission-mode", &turn.mode])
-            .current_dir(card.text("worktree"));
-        let session = card.text("session");
-        if !session.is_empty() {
-            command.args(["--resume", session]);
-        }
-        if !turn.effort.is_empty() {
-            command.args(["--effort", &turn.effort]);
-        }
-        command.arg("--trust-workspace");
-        command.args(["--by", &object(by.by()).to_json()]);
-        if !turn.model.is_empty() {
-            command.args(["--model", &turn.model]);
-        }
-        let started = reading::started(command)?;
-        let number = self.counter.fetch_add(1, Ordering::SeqCst);
-        let lines = waits.then(|| turn.prompt.clone());
-        let live = Live {
-            number,
-            input: Some(started.input.clone()),
-            pid: started.child.id(),
-            folded: Folded::default(),
-            waiting: usize::from(waits),
-            idle: None,
-            model: turn.model.clone(),
-            effort: turn.effort.clone(),
-            chosen: None,
-            console: false,
-            lines: lines.into_iter().collect(),
-        };
-        self.live().insert(id.to_string(), live);
-        let now = self.person(id);
-        if now != by {
-            self.introduced(id, &now);
-        }
-        let (runner, id) = (Arc::clone(self), id.to_string());
-        thread::spawn(move || reading::read(&runner, (&id, number), started));
-        Ok(())
     }
 
     pub(crate) fn chose(&self, live: (&str, u64), event: &Value) {

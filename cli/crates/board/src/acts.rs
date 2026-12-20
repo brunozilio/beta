@@ -9,7 +9,13 @@ pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
-const PLAIN: [(&str, &str); 15] = [
+const PLAIN: [(&str, &str); 21] = [
+    ("POST /api/github", "github connect"),
+    ("POST /api/github/cancel", "cancel"),
+    ("DELETE /api/github", "github disconnect"),
+    ("POST /api/github/clone", "github clone"),
+    ("POST /api/mine/stop", "cancel"),
+    ("PUT /api/permissions", "permissions change"),
     ("POST /api/cards", "task create"),
     ("POST /api/folders/look", "folder look"),
     ("POST /api/folders/pick", "folder pick"),
@@ -86,13 +92,13 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         return Some(act(did, Vec::new()));
     }
     Some(match call.route {
-        "POST /api/console" | "POST /api/cards/:id/message" => {
+        "POST /api/console" | "POST /api/mine" | "POST /api/cards/:id/message" => {
             let words = said(call.body.get("text"));
             let (did, command) = toolbox::line::kind(&words);
             act(did, vec![("command", command.to_string())])
         }
         "POST /api/cards/:id/answer" => answer(call, card),
-        "POST /api/console/dialog" | "POST /api/cards/:id/dialog" => {
+        "POST /api/console/dialog" | "POST /api/mine/dialog" | "POST /api/cards/:id/dialog" => {
             act("dialog", vec![("title", dialog(call, card))])
         }
         "POST /api/cards/:id/plan" => act(review(text(&call.body, "choice")), Vec::new()),

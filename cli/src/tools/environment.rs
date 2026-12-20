@@ -81,6 +81,11 @@ pub fn passed(
     Ok(passed)
 }
 
+pub fn harmless(name: &str) -> bool {
+    let mut all = PASSED.iter().chain(PROXIES.iter());
+    all.any(|pattern| matches(pattern, name))
+}
+
 fn signed_in(address: &str) -> bool {
     let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
     let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();

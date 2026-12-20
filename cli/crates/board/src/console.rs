@@ -1,7 +1,7 @@
 use crate::card::{Card, spoken};
 use crate::machine::Programs;
 use crate::runner::{Heed, Runner, Turn};
-use crate::store::{Listeners, Store, Writer};
+use crate::store::{Listeners, Store, Wrapped, Writer};
 use crate::value::{list, object, set, string, text};
 use json::Value;
 use std::path::{Path, PathBuf};
@@ -23,6 +23,13 @@ pub struct Console {
     offers: Mutex<Offers>,
 }
 
+pub struct Place<'a> {
+    pub folder: &'a Path,
+    pub workspace: &'a Path,
+    pub program: &'a Path,
+    pub wrapped: Wrapped,
+}
+
 fn part(event: &Value, name: &str, otherwise: Value) -> Value {
     let fits =
         |found: &&Value| std::mem::discriminant(*found) == std::mem::discriminant(&otherwise);
@@ -40,25 +47,27 @@ fn models(arguments: &Value) -> Vec<Value> {
 
 impl Console {
     pub fn open(
-        (data, workspace, program): (&Path, &Path, &Path),
+        place: &Place,
         programs: Programs,
         listeners: Listeners,
     ) -> Result<(Arc<Console>, Writer), String> {
-        let folder = data.join("console");
-        let (store, writer) = Store::open(&folder, Some("console"), listeners.clone())?;
+        let wrapped = Some(place.wrapped.clone());
+        let (store, writer) = Store::open(place.folder, wrapped, listeners.clone())?;
         let offers = Offers {
             menu: object(vec![("entries", none()), ("arguments", object(Vec::new()))]),
             mentions: object(vec![("agents", none()), ("skills", none())]),
         };
         let console = Arc::new(Console {
-            runner: Runner::new(store.clone(), program, programs),
+            runner: Runner::new(store.clone(), place.program, programs),
             store,
-            workspace: workspace.to_path_buf(),
+            workspace: place.workspace.to_path_buf(),
             listeners,
             offers: Mutex::new(offers),
         });
-        let heed: Arc<dyn Heed> = console.clone();
-        console.runner.heeded_by(Arc::downgrade(&heed));
+        if place.wrapped.1.is_none() {
+            let heed: Arc<dyn Heed> = console.clone();
+            console.runner.heeded_by(Arc::downgrade(&heed));
+        }
         Ok((console, writer))
     }
 
@@ -138,6 +147,10 @@ impl Console {
         self.card(effort);
         self.store.edit(ID, |card| card.say("session", ""));
         self.runner.open(ID, &self.turn(""))
+    }
+
+    pub fn alive(&self) -> bool {
+        self.runner.alive(ID)
     }
 
     pub fn starting(&self) -> bool {

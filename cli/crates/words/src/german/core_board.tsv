@@ -85,4 +85,23 @@ your role on this server does not allow that; ask whoever manages it	deine Rolle
 {} is not installed on this machine	{} ist auf diesem Rechner nicht installiert
 {} must be a key like SHOP	{} muss ein Schlüssel wie SHOP sein
 {} open tasks belong to this project; finish or delete them first	{} offene Aufgaben gehören zu diesem Projekt; schließ sie ab oder lösche sie zuerst
+GitHub did not list the repositories: {}	GitHub hat die Repositorys nicht aufgelistet: {}
+GitHub did not say who signed in: {}	GitHub hat nicht gesagt, wer sich angemeldet hat: {}
+adding projects is off on this server; ask an administrator	Projekte hinzufügen ist auf diesem Server aus; frag einen Administrator
+cannot clone {}: {}	{} lässt sich nicht klonen: {}
+cannot keep the sign-in: {}	die Anmeldung lässt sich nicht speichern: {}
+cannot keep {}: {}	{} lässt sich nicht speichern: {}
+cannot remove {}: {}	{} lässt sich nicht entfernen: {}
+cannot run gh: {}	gh lässt sich nicht starten: {}
+choose a repository from your GitHub; only an administrator adds folders	wähle ein Repository aus deinem GitHub; nur ein Administrator fügt Ordner hinzu
+connect your GitHub first	verbinde zuerst dein GitHub
+connecting your own tools is off on this server; ask an administrator	eigene Werkzeuge zu verbinden ist auf diesem Server aus; frag einen Administrator
+install gh on the server to connect GitHub	installiere gh auf dem Server, um GitHub zu verbinden
+name the repository as owner/name	gib das Repository als Besitzer/Name an
+only an administrator changes this project	nur ein Administrator ändert dieses Projekt
+only an administrator sees the server's accounts	nur ein Administrator sieht die Konten des Servers
+sign in on the server with gh auth login	melde dich auf dem Server mit gh auth login an
+your accounts are the server's; use the console	deine Konten sind die des Servers; nutze die Konsole
+this account belongs to the server; only an administrator disconnects it	dieses Konto gehört dem Server; nur ein Administrator trennt es
+connecting your own AI accounts is off on this server; ask an administrator	eigene KI-Konten zu verbinden ist auf diesem Server aus; frag einen Administrator
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	nur ein Operator kann dem Agenten sagen, was er tun soll: erlauben, ablehnen oder eine der angebotenen Antworten wählen, oder einen Operator bitten, sie zu schreiben

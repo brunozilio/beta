@@ -1,4 +1,5 @@
 use super::front::{Printer, object, text};
+use super::inbox::Waited;
 use commands::{Filled, Step};
 use json::Value;
 use sdk::ports::Callback;
@@ -58,22 +59,38 @@ impl<W: Write + Send> Printer<W> {
             .map_or(Filled::Left, |value| answers(&value, steps.len(), back))
     }
 
+    fn pasted(&self, (id, title): (u64, &str), address: &Value, callback: &dyn Callback) -> u64 {
+        let address = address.as_str().unwrap_or_default();
+        let Err(problem) = callback.pasted(address) else {
+            return id;
+        };
+        let problem = words::translate(&problem);
+        let fields = vec![("title", text(title)), ("problem", text(&problem))];
+        self.opened("signing", fields)
+    }
+
     pub(super) fn signed(
         &self,
         title: &str,
         callback: &dyn Callback,
         work: &mut (dyn FnMut() + Send),
     ) -> Result<bool, String> {
-        let id = self.opened("signing", vec![("title", text(title))]);
+        let mut id = self.opened("signing", vec![("title", text(title))]);
         callback.cancel(false);
         let cancelled = std::thread::scope(|scope| {
             let job = scope.spawn(work);
             let mut cancelled = false;
             while !job.is_finished() && !cancelled {
-                if !self.held_open(id) {
-                    cancelled = true;
-                    callback.cancel(true);
+                match self.sign_in_said(id) {
+                    Waited::Pending => {}
+                    Waited::Ended => cancelled = true,
+                    Waited::Reply(address) => {
+                        id = self.pasted((id, title), &address, callback);
+                    }
                 }
+            }
+            if cancelled {
+                callback.cancel(true);
             }
             job.join().map(|_| cancelled)
         });

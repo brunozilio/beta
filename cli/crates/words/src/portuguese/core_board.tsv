@@ -85,4 +85,23 @@ your role on this server does not allow that; ask whoever manages it	seu papel n
 {} is not installed on this machine	{} não está instalado nesta máquina
 {} must be a key like SHOP	{} precisa ser uma chave como SHOP
 {} open tasks belong to this project; finish or delete them first	{} tarefas abertas são deste projeto; conclua ou exclua-as primeiro
+GitHub did not list the repositories: {}	o GitHub não listou os repositórios: {}
+GitHub did not say who signed in: {}	o GitHub não disse quem entrou: {}
+adding projects is off on this server; ask an administrator	adicionar projetos está desligado neste servidor; peça a um administrador
+cannot clone {}: {}	não foi possível clonar {}: {}
+cannot keep the sign-in: {}	não foi possível guardar o login: {}
+cannot keep {}: {}	não foi possível guardar {}: {}
+cannot remove {}: {}	não foi possível remover {}: {}
+cannot run gh: {}	não foi possível rodar o gh: {}
+choose a repository from your GitHub; only an administrator adds folders	escolha um repositório do seu GitHub; só um administrador adiciona pastas
+connect your GitHub first	conecte seu GitHub primeiro
+connecting your own tools is off on this server; ask an administrator	conectar ferramentas próprias está desligado neste servidor; peça a um administrador
+install gh on the server to connect GitHub	instale o gh no servidor para conectar o GitHub
+name the repository as owner/name	informe o repositório como dono/nome
+only an administrator changes this project	só um administrador altera este projeto
+only an administrator sees the server's accounts	só um administrador vê as contas do servidor
+sign in on the server with gh auth login	entre no servidor com gh auth login
+your accounts are the server's; use the console	suas contas são as do servidor; use o console
+this account belongs to the server; only an administrator disconnects it	esta conta é do servidor; só um administrador desconecta
+connecting your own AI accounts is off on this server; ask an administrator	conectar contas de IA próprias está desligado neste servidor; peça a um administrador
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	só um operador pode dizer ao agente o que fazer: permita, recuse ou escolha uma das respostas oferecidas, ou peça a um operador que a escreva

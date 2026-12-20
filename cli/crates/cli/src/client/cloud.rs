@@ -71,7 +71,7 @@ pub fn reach<W: Write + Send + 'static>(
     address: &str,
 ) -> Result<Option<Reached>, String> {
     let (_, vault) = machine::stores(home);
-    let old = kept(&vault);
+    let old = kept(vault.as_ref());
     if let Some(cloud) = old.clone().filter(|old| old.address == address) {
         match cloud.connect("") {
             Ok(linked) => return Ok(Some(Reached { cloud, linked })),
@@ -83,19 +83,19 @@ pub fn reach<W: Write + Send + 'static>(
         return Ok(None);
     };
     if let Some(old) = old {
-        old.forget(&vault)?;
+        old.forget(vault.as_ref())?;
     }
-    keep(&vault, &cloud)?;
+    keep(vault.as_ref(), &cloud)?;
     let linked = cloud.connect("")?;
     Ok(Some(Reached { cloud, linked }))
 }
 
 pub fn forgotten(home: &str) -> Result<Option<String>, String> {
     let (_, vault) = machine::stores(home);
-    let Some(cloud) = kept(&vault) else {
+    let Some(cloud) = kept(vault.as_ref()) else {
         return Ok(None);
     };
-    cloud.forget(&vault)?;
+    cloud.forget(vault.as_ref())?;
     Ok(Some(cloud.address))
 }
 
@@ -122,7 +122,7 @@ pub fn run(home: &str, to: Option<&str>, wanted: &Wanted) -> Result<(), String> 
     let (store, vault) = machine::stores(home);
     machine::speak(&store);
     local::private_folder(Path::new(home))?;
-    let last = || kept(&vault).map(|cloud| cloud.address);
+    let last = || kept(vault.as_ref()).map(|cloud| cloud.address);
     let address = to.map(str::to_string).or_else(last).ok_or_else(|| {
         tr!(
             "this terminal is not connected to a server yet; run {} connect <address>",

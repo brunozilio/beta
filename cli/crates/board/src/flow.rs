@@ -94,13 +94,14 @@ impl Flow {
             ));
         }
         let repos = repos.unwrap_or_default();
-        let opened = tasks::open(&self.programs, &card, (&repos, &self.data))?;
+        let opened = tasks::open(&self.programs_for(&card)?, &card, (&repos, &self.data))?;
         self.store.edit(id, |card| {
             for (name, value) in opened {
                 card.set(name, value);
             }
         });
         let card = self.card(id)?;
+        self.signed(&card);
         let names: Vec<&str> = repos.iter().map(|repo| repo.name.as_str()).collect();
         let told = match names.is_empty() {
             true => "Working in a folder of its own, with no repository".to_string(),
@@ -140,7 +141,7 @@ impl Flow {
         let card = self.card(id)?;
         let mode = mode_for(card.text("column"));
         let model = match card.text("model") {
-            "" => self.delivery.settings(self).model,
+            "" => self.default_model(&card),
             model => model.to_string(),
         };
         let turn = Turn {

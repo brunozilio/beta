@@ -38,6 +38,7 @@ fn a_list_that_fails_is_named_and_the_others_are_kept_for_a_while() {
             token: "t".to_string(),
         }),
         jql: JQL.to_string(),
+        sandboxed: false,
     };
     let spaces = Spaces::new(http.clone());
     let found = spaces.all(&settings, false).to_json();

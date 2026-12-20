@@ -13,6 +13,7 @@ mod exit;
 mod insights;
 mod labels;
 mod learn;
+mod limits;
 mod lsp;
 mod memory;
 mod menu;
@@ -94,6 +95,7 @@ pub fn handle(app: &mut App, input: &str) -> Result<(), String> {
     let (name, args) = command.split_once(' ').unwrap_or((command, ""));
     let args = args.trim();
     let commands = registry::all();
+    limits::fits(app, name)?;
     match commands.iter().find(|command| command.name() == name) {
         Some(command) => command
             .run(app, args)
@@ -113,6 +115,7 @@ pub fn by_agent(app: &mut App, input: &str) -> Result<(), String> {
     let command = builtin::tools::run_command::allowed(input)?;
     let command = command.strip_prefix('/').unwrap_or(&command);
     let (name, args) = command.split_once(' ').unwrap_or((command, ""));
+    limits::fits(app, name)?;
     let found = registry::all().into_iter().find(|each| each.name() == name);
     let unknown = || tr!("unknown command /{}. Type / to see the commands.", name);
     found.ok_or_else(unknown)?.run(app, args.trim())

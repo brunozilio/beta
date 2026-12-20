@@ -2,11 +2,11 @@ use super::front::{object, text};
 use super::{Asked, Format, hosted, printer};
 use crate::app::plugins::Loaded;
 use builtin::signin::Signins;
-use builtin::store::JsonFiles;
+use builtin::store::{JsonFiles, Source};
 use harness::{Parts, Session, Spent};
 use json::Value;
-use sdk::Plan;
 use sdk::spend::{Call, Spend};
+use sdk::{Access, Info, Plan};
 use std::io::Write;
 use words::tr;
 
@@ -46,16 +46,37 @@ fn windows(plan: &Plan) -> Value {
     Value::Array(each.collect())
 }
 
-fn account((id, label): (&str, &str), read: &Result<Plan, String>, spent: &Spent) -> Value {
+struct Named<'a> {
+    info: &'a Info,
+    connected: bool,
+    from: Source,
+}
+
+fn from(source: Source) -> Value {
+    text(match source {
+        Source::Own => "own",
+        Source::Server => "server",
+    })
+}
+
+fn account(named: &Named, read: &Result<Plan, String>, spent: &Spent) -> Value {
     let mut fields = vec![
-        ("id", text(id)),
-        ("label", text(label)),
+        ("id", text(named.info.id)),
+        ("label", text(named.info.label)),
+        ("keyed", Value::Bool(named.info.access == Access::Key)),
+        ("connected", Value::Bool(named.connected)),
+    ];
+    if !named.connected {
+        return object(fields);
+    }
+    fields.extend([
+        ("from", from(named.from)),
         ("calls", number(spent.calls as f64)),
         ("input", number(spent.prompt() as f64)),
         ("output", number(spent.output as f64)),
         ("cost", spent.cost.map_or(Value::Null, number)),
         ("credits", spent.credits.map_or(Value::Null, number)),
-    ];
+    ]);
     match read {
         Ok(plan) => fields.extend([
             ("plan", optional(plan.plan.as_deref())),
@@ -64,6 +85,22 @@ fn account((id, label): (&str, &str), read: &Result<Plan, String>, spent: &Spent
         Err(problem) => fields.push(("error", text(problem))),
     }
     object(fields)
+}
+
+fn tools(config: Option<&Value>, source: &dyn Fn(&str, &str) -> Source) -> Value {
+    let listed = config.and_then(|config| config.get("connectors"));
+    let listed = listed.and_then(Value::as_array).unwrap_or_default();
+    let each = listed.iter().filter_map(|each| {
+        let name = each.get("name")?.as_str()?;
+        let kind = each.get("kind").and_then(Value::as_str).unwrap_or("rest");
+        let source = from(source("connectors", name));
+        Some(object(vec![
+            ("name", text(name)),
+            ("kind", text(kind)),
+            ("from", source),
+        ]))
+    });
+    Value::Array(each.collect())
 }
 
 fn calls(kept: &JsonFiles, since: i64) -> Vec<Call> {
@@ -108,18 +145,31 @@ pub fn run(loaded: Loaded, language: &str) -> Result<(), String> {
         let mut session = Session::open(parts, &host.core)?;
         let kept = builtin::store::kept(host.lent.files, &host.home);
         let calls = calls(&kept, host.clock.now_ms() - DAYS * DAY);
-        let connected = signins.listed().into_iter().filter(|each| each.connected);
-        let each = connected.map(|each| {
-            let provider = signins.provider(each.info.id);
+        let person = crate::app::machine::personal();
+        let store = person.map(|person| person.store(host.lent.files, &host.home));
+        let source = |kind: &str, name: &str| {
+            let found = store.as_ref().map(|store| store.source(kind, name));
+            found.and_then(Result::ok).unwrap_or(Source::Server)
+        };
+        let each = signins.listed().into_iter().map(|each| {
+            let id = each.info.id;
+            let provider = signins.provider(id);
             let silent = provider.is_ok_and(|each| each.plan_limits().is_none());
-            let read = match silent {
+            let read = match silent || !each.connected {
                 true => Ok(Plan::default()),
-                false => limits(&mut session, each.info.id, language),
+                false => limits(&mut session, id, language),
             };
-            let named = (each.info.id, each.info.label);
-            account(named, &read, &spent(&calls, each.info.id))
+            let named = Named {
+                info: &each.info,
+                connected: each.connected,
+                from: source("providers", id),
+            };
+            account(&named, &read, &spent(&calls, id))
         });
-        let all = object(vec![(ACCOUNTS, Value::Array(each.collect()))]);
+        let all = object(vec![
+            (ACCOUNTS, Value::Array(each.collect())),
+            ("tools", tools(host.config.as_ref(), &source)),
+        ]);
         writeln!(std::io::stdout(), "{}", all.to_json()).map_err(|error| error.to_string())
     })
 }

@@ -1,46 +1,19 @@
 import { h, icon, replace } from "./dom.js";
-import { api, attempt, open } from "./app.js";
-import { detailsOf, figure, whenOf } from "./figures.js";
-import { money, t } from "./words.js";
+import { mountAccounts } from "./accounts.js";
+import { api, attempt, open, state } from "./app.js";
+import { detailsOf, whenOf } from "./figures.js";
+import { mountPermissions } from "./permissions.js";
+import { t } from "./words.js";
 
-const TABS = [
-  { id: "usage", name: () => t("Usage"), icon: "sparkle" },
-  { id: "audit", name: () => t("Audit"), icon: "history" },
-];
-
-function windowRow(each) {
-  const used = Math.round(Math.max(0, Math.min(100, each.used)));
-  return h(
-    "div.use-window",
-    {},
-    h("span.use-label", {}, each.label),
-    h("div.use-bar", { role: "meter", "aria-label": each.label, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": used }, h(`span${used >= 90 ? ".high" : ""}`, { style: { width: `${used}%` } })),
-    h("span.use-figure", {}, `${used}%`),
-    h("span.use-reset", {}, each.resets ? t("Resets {}", whenOf(each.resets)) : ""),
-  );
-}
-
-function accountCard(account) {
-  const spent = [
-    account.cost === null ? "" : money(account.cost),
-    account.credits === null ? "" : t("{} credits", figure(account.credits)),
-    t("{} tokens", figure(account.input + account.output)),
+function tabsOf() {
+  const { own } = state.allowed;
+  const manages = state.may.manage;
+  return [
+    own ? { id: "accounts", name: t("Accounts"), icon: "sparkle", mount: (body) => mountAccounts(body, false) } : null,
+    manages ? { id: "server", name: own ? t("Server") : t("Accounts"), icon: "globe", mount: (body) => mountAccounts(body, true) } : null,
+    manages ? { id: "permissions", name: t("Permissions"), icon: "hand", mount: mountPermissions } : null,
+    manages ? { id: "audit", name: t("Audit"), icon: "history", mount: mountAudit } : null,
   ].filter(Boolean);
-  return h(
-    "section.use-card",
-    { "aria-label": account.label },
-    h("div.use-head", {}, h("h2", {}, account.label), account.plan ? h("span.status-pill", {}, account.plan) : null, h("span.grow"), h("span.use-spent", { title: t("Last 30 days") }, account.calls ? t("30 days: {}", spent.join(" · ")) : t("Not used in 30 days"))),
-    (account.windows || []).map(windowRow),
-    account.error ? h("p.use-note", {}, account.error) : null,
-  );
-}
-
-function mountUsage(body) {
-  replace(body, h("div.set-empty", {}, t("Loading…")));
-  attempt(() => api("GET", "/api/accounts")).then((found) => {
-    const accounts = found?.accounts || [];
-    replace(body, accounts.length ? h("div.use-list", {}, accounts.map(accountCard)) : h("div.set-empty", {}, found ? t("No accounts connected") : ""));
-  });
 }
 
 function auditRow(line) {
@@ -102,12 +75,12 @@ function mountAudit(body) {
 }
 
 export function mountSettings(root, chosen) {
-  const shown = TABS.find((each) => each.id === chosen) || TABS[0];
+  const all = tabsOf();
+  const shown = all.find((each) => each.id === chosen) || all[0];
   const body = h("div.set-body");
-  const tabs = TABS.map((each) =>
-    h(`div.tab${each === shown ? ".on" : ""}`, { role: "tab", tabindex: "0", "aria-selected": String(each === shown), onclick: () => open({ name: "settings", id: each.id }), onkeydown: (event) => event.key === "Enter" && open({ name: "settings", id: each.id }) }, icon(each.icon), h("span", {}, each.name())),
+  const tabs = all.map((each) =>
+    h(`div.tab${each === shown ? ".on" : ""}`, { role: "tab", tabindex: "0", "aria-selected": String(each === shown), onclick: () => open({ name: "settings", id: each.id }), onkeydown: (event) => event.key === "Enter" && open({ name: "settings", id: each.id }) }, icon(each.icon), h("span", {}, each.name)),
   );
   root.append(h("section.pane.proj-pane", {}, h("div.tabbar", {}, h("div.tabs", { role: "tablist" }, tabs), h("div.tools")), body));
-  const kept = (shown.id === "audit" ? mountAudit : mountUsage)(body);
-  return { update: () => {}, ...kept };
+  return { update: () => {}, ...shown?.mount(body) };
 }

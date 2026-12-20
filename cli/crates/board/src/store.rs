@@ -41,6 +41,8 @@ impl Listeners {
     }
 }
 
+pub type Wrapped = (&'static str, Option<String>);
+
 #[derive(Default)]
 struct Held {
     cards: Vec<Card>,
@@ -51,7 +53,7 @@ struct Held {
 
 struct Shelf {
     file: PathBuf,
-    wrapped: Option<&'static str>,
+    wrapped: Option<Wrapped>,
     listeners: Listeners,
     held: Mutex<Held>,
     woken: Condvar,
@@ -138,8 +140,11 @@ impl Shelf {
     }
 
     fn event(&self, card: &Card) -> Value {
-        match self.wrapped {
-            Some(name) => object(vec![(name, card.0.clone())]),
+        match &self.wrapped {
+            Some((name, None)) => object(vec![(name, card.0.clone())]),
+            Some((name, Some(only))) => {
+                object(vec![("only", string(only)), (name, card.0.clone())])
+            }
             None => card.0.clone(),
         }
     }
@@ -194,7 +199,7 @@ pub type Writer = thread::JoinHandle<()>;
 impl Store {
     pub fn open(
         folder: &Path,
-        wrapped: Option<&'static str>,
+        wrapped: Option<Wrapped>,
         listeners: Listeners,
     ) -> Result<(Store, Writer), String> {
         private_folder(folder)?;

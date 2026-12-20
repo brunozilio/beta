@@ -1,5 +1,6 @@
 import { h, icon, replace, split } from "./dom.js";
-import { api, attempt } from "./app.js";
+import { api, attempt, state } from "./app.js";
+import { repositories } from "./hub.js";
 import { crumbs, toggled } from "./paths.js";
 import { many, t } from "./words.js";
 
@@ -7,7 +8,7 @@ export function chosenFolders({ folders, near, change }) {
   const looks = {};
   const rows = h("div.proj-folders");
   const panel = h("div.browse", { hidden: true });
-  const add = h("button.link.proj-add", { onclick: () => (panel.hidden ? open() : close()) }, icon("plus"), t("Add"));
+  const add = h("button.link.proj-add", { onclick: () => (panel.hidden ? open(source) : close()) }, icon("plus"), t("Add"));
   const element = h("div.proj-picked", {}, rows, add, panel);
   let here = null;
   let hot = 0;
@@ -28,7 +29,20 @@ export function chosenFolders({ folders, near, change }) {
   const trail = h("nav.browse-trail", { "aria-label": t("Current folder") });
   const listing = h("div.browse-list", { role: "listbox", "aria-label": t("Folders") });
   const whole = h("button.btn", { onclick: () => toggle(here.path) });
-  replace(panel, trail, filterField, listing, h("div.browse-foot", {}, whole, h("span.grow"), h("button.btn.blue", { onclick: close }, t("Done|button"))));
+  const hub = repositories({ chosen: folders, toggle });
+  const disk = h("div.browse-pane", {}, trail, filterField, listing);
+  const sources = h("div.browse-sources", { role: "tablist" });
+  let source = "github";
+  replace(panel, sources, disk, hub.element, h("div.browse-foot", {}, whole, h("span.grow"), h("button.btn.blue", { onclick: close }, t("Done|button"))));
+
+  function paintSources() {
+    const manages = state.may.manage;
+    const tab = (id, label) => h(`button.side-tab${source === id ? ".on" : ""}`, { role: "tab", "aria-selected": String(source === id), onclick: () => open(id) }, label);
+    replace(sources, tab("github", "GitHub"), manages ? tab("folders", t("Folders")) : null);
+    sources.hidden = !manages;
+    disk.hidden = whole.hidden = source !== "folders";
+    hub.element.hidden = source !== "github";
+  }
 
   function toggle(path) {
     change(toggled(folders(), path));
@@ -46,7 +60,7 @@ export function chosenFolders({ folders, near, change }) {
   function aboutOf(seen) {
     if (!seen) return { name: "folder" };
     if (!seen.exists) return { name: "folder", kind: "missing", note: t("Not found") };
-    if (seen.git) return { name: seen.host.includes("github") ? "github" : "git", kind: "git" };
+    if (seen.git) return { name: seen.host.includes("github") ? "github" : "git", kind: "git", full: seen.path.endsWith(`/${seen.name}`) && seen.path.includes("/repos/") ? seen.name : "" };
     return { name: "folder", kind: seen.repos ? "" : "missing", note: seen.repos ? many("{} repository", "{} repositories", seen.repos) : t("No repositories") };
   }
 
@@ -58,10 +72,10 @@ export function chosenFolders({ folders, near, change }) {
         const { base, dir } = split(path);
         return h(
           "div.proj-folder",
-          { title: path },
+          { title: about.full || path },
           h(`span.proj-kind${about.kind ? `.${about.kind}` : ""}`, {}, icon(about.name)),
-          h("span.f-name", {}, base),
-          h("span.f-dir", {}, dir),
+          h("span.f-name", {}, about.full || base),
+          h("span.f-dir", {}, about.full ? "" : dir),
           about.note ? h(`span.f-note${about.kind === "missing" ? ".warn" : ""}`, {}, about.note) : null,
           h("button.icon-btn", { title: t("Remove"), "aria-label": t("Remove {}", base), onclick: () => toggle(path) }, icon("x")),
         );
@@ -129,8 +143,11 @@ export function chosenFolders({ folders, near, change }) {
     event.preventDefault();
   }
 
-  async function open() {
+  async function open(from) {
+    source = from;
     panel.hidden = false;
+    paintSources();
+    if (source === "github") return hub.open();
     const last = near();
     const start = last ? split(last).dir : "";
     const found = start && (await api("GET", `/api/folders?path=${encodeURIComponent(start)}`).catch(() => null));

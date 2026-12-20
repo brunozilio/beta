@@ -45,6 +45,7 @@ pub struct App<'a> {
     pub insights: crate::side::Insights,
     pub interactive: bool,
     pub leaving: bool,
+    pub limited: bool,
     pub desk: std::sync::Arc<builtin::tools::workflow::Desk>,
     pub workflows: builtin::workflows::Found,
 }
@@ -74,6 +75,7 @@ impl<'a> App<'a> {
             insights: crate::side::Insights::default(),
             interactive,
             leaving: false,
+            limited: false,
             desk: Default::default(),
             workflows: Default::default(),
         };

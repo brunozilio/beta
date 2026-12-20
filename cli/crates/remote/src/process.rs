@@ -36,6 +36,10 @@ pub fn by() -> String {
     sys::brand::variable("REMOTE_BY")
 }
 
+pub fn person() -> String {
+    sys::brand::variable("PERSON")
+}
+
 pub fn within() -> String {
     sys::brand::variable("WITHIN")
 }

@@ -126,13 +126,13 @@ impl<W: Write + Send> Printer<W> {
         }
     }
 
-    pub(super) fn held_open(&self, id: u64) -> bool {
+    pub(super) fn sign_in_said(&self, id: u64) -> Waited {
         let Some(inbox) = self.inbox() else {
-            return false;
+            return Waited::Ended;
         };
         match inbox.waited(id, POLL) {
-            Waited::Pending => true,
-            Waited::Reply(_) | Waited::Ended => false,
+            Waited::Reply(reply) => given(reply).map_or(Waited::Ended, Waited::Reply),
+            other => other,
         }
     }
 }

@@ -154,7 +154,7 @@ export function mountBoard(root) {
         icon: "repo",
         value: state.projects.some((each) => each.id === project) ? project : "",
         choices: [{ value: "", label: t("No project") }, ...state.projects.map((each) => ({ value: each.id, label: each.name, description: (each.repos || []).map((repo) => repo.name).join(", ") }))],
-        footer: state.may.manage && { label: state.projects.length ? t("Manage projects") : t("New project"), run: () => open({ name: "projects" }) },
+        footer: state.allowed.projects && { label: state.projects.length ? t("Manage projects") : t("New project"), run: () => open({ name: "projects" }) },
         choose: (value) => {
           project = value;
           state.lastProject = value;

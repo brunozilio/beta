@@ -1,11 +1,13 @@
 use crate::accounts::Accounts;
 use crate::acts::Noted;
 use crate::board::Board;
-use crate::console::Console;
+use crate::console::{Console, Place};
 use crate::delivery::Delivery;
 use crate::flow::Flow;
+use crate::hub::Hub;
 use crate::jira::Tracker;
 use crate::machine::Programs;
+use crate::mine::Mine;
 use crate::projects::{Project, Projects, checked};
 use crate::runner::{Ended, Heed, Runner};
 use crate::spaces::Spaces;
@@ -46,8 +48,14 @@ impl Heed for Tasks {
         self.1.learn(event);
     }
 
+    fn person(&self, id: &str) -> Result<Option<String>, String> {
+        self.0.lent_for(id)
+    }
+
     fn chose(&self, id: &str, (model, effort): (&str, &str)) -> bool {
-        let model = match self.0.delivery.settings(&self.0).model == model {
+        let card = self.0.store.get(id);
+        let usual = card.map(|card| self.0.default_model(&card));
+        let model = match usual.as_deref() == Some(model) {
             true => "",
             false => model,
         };
@@ -74,8 +82,13 @@ impl Board {
         let programs = Programs::new(environment);
         let listeners = Listeners::default();
         let (store, saving) = Store::open(&data, None, listeners.clone())?;
-        let places = (data.as_path(), workspace.as_path(), program.as_path());
-        let (console, spoken) = Console::open(places, programs.clone(), listeners.clone())?;
+        let place = Place {
+            folder: &data.join("console"),
+            workspace: &workspace,
+            program: &program,
+            wrapped: ("console", None),
+        };
+        let (console, spoken) = Console::open(&place, programs.clone(), listeners.clone())?;
         let site = programs.variable("JIRA_SITE").unwrap_or("").to_string();
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
@@ -91,8 +104,12 @@ impl Board {
             noted: Arc::clone(&noted),
         });
         let (stopping, stopped) = channel();
+        let accounts = Arc::new(Accounts::new(&program, flow.programs.clone()));
+        let mine = Mine::new(flow.clone(), Arc::clone(&accounts), listeners.clone());
         let board = Arc::new(Board {
-            accounts: Accounts::new(&program, flow.programs.clone()),
+            accounts,
+            mine: Arc::new(mine),
+            hub: Arc::new(Hub::new(listeners.clone())),
             spaces: Spaces::new(http),
             connected: Arc::default(),
             writers: Mutex::new(vec![saving, spoken]),
@@ -115,11 +132,13 @@ impl Board {
         self.connect(settings.jira.clone());
         self.console.start(&settings.effort)?;
         let (flow, console) = (self.flow.clone(), self.console.clone());
+        let mine = Arc::clone(&self.mine);
         thread::spawn(move || {
             let _held = heed;
             while stopped.recv_timeout(REFRESH) == Err(RecvTimeoutError::Timeout) {
                 flow.runner.rest();
                 console.runner.rest();
+                mine.rest();
                 flow.delivery.refresh(&flow);
             }
         });

@@ -6,7 +6,7 @@ import { around, language, many, speak, spoke, t } from "../page/words.js";
 const PAGE = new URL("../page/", import.meta.url);
 const ATTRIBUTES = /"?(?:title|placeholder|aria-label|aria-description|alt|note|label)"?:\s*"([^"]*)"/g;
 const ASIDE = /toast\(\s*"|confirm\(\s*"|textContent\s*=\s*"[^"]/g;
-const DRAWN = new Set(["Aa"]);
+const DRAWN = new Set(["Aa", "GitHub"]);
 const CHILD = /h\("[^"]+",\s*\{[^{}]*\},\s*(?:[^()"]*[?:]\s*)?"([^"]*[A-Za-z]{2}[^"]*)"/g;
 
 function spoken(words, work, code = "pt") {

@@ -205,11 +205,34 @@ function fields(dialog, send, kept) {
   ];
 }
 
+function signing(dialog, send, kept) {
+  if (!dialog.url) return [h("div.dialog-wait", {}, h("span.working-mark", {}, h("i"), h("i"), h("i")), t("Getting the link…"))];
+  const safe = /^https?:\/\//.test(dialog.url) ? dialog.url : null;
+  const deliver = () => kept.text.trim() && send({ value: kept.text.trim() });
+  const field = h("input.dialog-input", {
+    value: kept.text,
+    autocomplete: "off",
+    spellcheck: "false",
+    "aria-label": t("Address the page ended on"),
+    oninput: (event) => (kept.text = event.target.value),
+    onkeydown: (event) => event.key === "Enter" && deliver(),
+  });
+  return [
+    h("a.btn.primary.sign-link", { href: safe, target: "_blank", rel: "noreferrer" }, t("Open the sign-in page"), icon("external")),
+    dialog.code ? h("p.sign-code", {}, t("Code"), h("code", {}, dialog.code)) : null,
+    dialog.code
+      ? null
+      : h("details.sign-paste", { open: Boolean(dialog.problem) }, h("summary", {}, t("The page did not load at the end?")), h("p", {}, t("Copy its address and paste it here.")), h("div.row", {}, field, h("button.btn", { onclick: deliver }, t("Send")))),
+    dialog.problem ? h("p.sign-problem", { role: "alert" }, dialog.problem) : null,
+  ].filter(Boolean);
+}
+
 export function dialogCard(item, send) {
   const dialog = item.dialog || {};
-  if (built.has(item.id)) return built.get(item.id);
+  const drawn = built.get(item.id);
+  if (drawn && drawn.dataset.url === String(dialog.url ?? "")) return drawn;
   const kept = keep(item);
-  const node = h("div.ask.dialog", { "data-dialog": String(item.asked) });
+  const node = h("div.ask.dialog", { "data-dialog": String(item.asked), "data-url": String(dialog.url ?? "") });
   built.set(item.id, node);
   const done = (reply) => {
     held.delete(item.id);
@@ -251,7 +274,7 @@ export function dialogCard(item, send) {
         parts.push(head(dialog.title), ...fields(dialog, done, kept));
         break;
       case "signing":
-        parts.push(head(dialog.title || t("Signing in")), h("div.dialog-wait", {}, h("span.working-mark", {}, h("i"), h("i"), h("i")), t("Finish in the browser that opened")), actions(done));
+        parts.push(head(dialog.title || t("Signing in")), ...signing(dialog, done, kept), actions(done));
         break;
       default:
         parts.push(head(dialog.title || t("The agent asks")), body(dialog.body), actions(done));

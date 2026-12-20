@@ -135,7 +135,7 @@ pub fn run(
             lent: harness::Lent {
                 files: &machine.files,
                 shell: &machine.shell,
-                vault: &vault,
+                vault: vault.as_ref(),
                 browser: &browser,
                 callback: &machine.callback,
             },

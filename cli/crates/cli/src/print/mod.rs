@@ -7,6 +7,7 @@ mod dialog;
 mod filling;
 pub(crate) mod front;
 mod inbox;
+mod linked;
 pub(crate) mod talk;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -28,8 +29,10 @@ use builtin::store::{Overlaid, Store};
 use builtin::tools::connector;
 use commands::Host;
 use harness::Session;
+use linked::Linked;
 use local::shell::Grant;
 use sdk::Tracer;
+use sdk::ports::Browser;
 use std::io::Write;
 use std::sync::Arc;
 
@@ -96,9 +99,15 @@ fn hosted(
     printer.trailed(&prepared.trail);
     let machine = prepared.machine();
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
-    let browser = ByHand {
+    let env = crate::app::machine::unlent(&machine.env, &prepared);
+    let by_hand = ByHand {
         real: &machine.browser,
         console: printer,
+    };
+    let linked = Linked(printer);
+    let browser: &dyn Browser = match asked.input {
+        Format::Jsonl => &linked,
+        Format::Text => &by_hand,
     };
     let host = Host {
         core: harness::Host {
@@ -113,12 +122,12 @@ fn hosted(
             lent: harness::Lent {
                 files: &machine.files,
                 shell: &machine.shell,
-                vault: &vault,
-                browser: &browser,
+                vault: vault.as_ref(),
+                browser,
                 callback: &machine.callback,
             },
         },
-        env: &machine.env,
+        env: &env,
         home,
     };
     act(loaded, &host, (&prepared, machine.shell.grant()))
@@ -174,7 +183,8 @@ fn opened<'a>(
         .hooks
         .extend(builtin::background::hooks(None, &host.home));
     parts.agent_options.push(builtin::background::option());
-    let configured = builtin::store::configured(&host.home, given.to_vec());
+    let configured =
+        builtin::store::configured_for(crate::app::machine::personal(), &host.home, given.to_vec());
     parts.hooks.push(configured);
     parts.hooks.extend(crate::trail::hooks(trail));
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));

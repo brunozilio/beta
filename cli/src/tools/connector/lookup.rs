@@ -38,7 +38,7 @@ fn kept(
     service: &mut Service,
     fresh: Grant,
 ) -> Result<(), String> {
-    grant::keep(ctx.vault, &service.name, Some(&fresh))?;
+    grant::renew(ctx.vault, &service.name, &fresh)?;
     service.grant = Some(fresh);
     let mut all = services.held();
     if let Some(found) = all.iter_mut().find(|each| each.name == service.name) {

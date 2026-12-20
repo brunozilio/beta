@@ -40,6 +40,13 @@ impl Programs {
         found.filter(|value| !value.is_empty())
     }
 
+    pub fn with(&self, more: Vec<(String, String)>) -> Programs {
+        let mut environment = self.environment.clone();
+        environment.retain(|(name, _)| !more.iter().any(|(each, _)| each == name));
+        environment.extend(more);
+        Programs { environment }
+    }
+
     pub fn finds(&self, program: &str) -> bool {
         if program.contains('/') {
             return Path::new(program).is_file();

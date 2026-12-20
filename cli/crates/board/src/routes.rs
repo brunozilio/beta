@@ -1,15 +1,13 @@
 use crate::audit;
 use crate::board::Board;
 use crate::card::{COLUMNS, Card, EFFORTS};
-use crate::folders;
 use crate::git::counted;
 use crate::people::Person;
-use crate::projects::checked;
 use crate::review::ONLY_OPERATORS;
 use crate::settings::keep_query;
 use crate::showing::Showing;
 use crate::tasks;
-use crate::value::{cut, figure, holds, list, object, said, string, text, whole};
+use crate::value::{cut, figure, holds, object, said, string, text, whole};
 use crate::web::asked;
 use access::Role;
 use json::Value;
@@ -89,35 +87,6 @@ impl Board {
         Ok(self.console.card(&effort).0)
     }
 
-    fn project_call(&self, call: &Call) -> Told {
-        let (flow, gone) = (&self.flow, || refuse(404, "no such project"));
-        let before = flow.projects.get(call.id);
-        if call.route == "DELETE /api/projects/:id" {
-            before.ok_or_else(gone)?;
-            let cards = flow.store.all();
-            let open = |card: &&Card| card.is("project", call.id) && !card.is("column", "done");
-            let used = cards.iter().filter(open).count();
-            if used > 0 {
-                let why = match used {
-                    1 => "1 open task belongs to this project; finish or delete them first"
-                        .to_string(),
-                    _ => format!(
-                        "{used} open tasks belong to this project; finish or delete them first"
-                    ),
-                };
-                return Err(Refused(400, why));
-            }
-            flow.projects.remove(call.id)?;
-            return Ok(object(vec![("ok", Value::Bool(true))]));
-        }
-        if call.route == "PUT /api/projects/:id" && before.is_none() {
-            return Err(gone());
-        }
-        let id = flow.random.uuid();
-        let made = checked(&flow.programs, &call.body, (&id, before.as_ref()))?;
-        Ok(flow.projects.put(made)?.0)
-    }
-
     fn jira_call(&self, call: &Call) -> Told {
         let flow = &self.flow;
         if call.route == "POST /api/jira/sync" {
@@ -140,30 +109,11 @@ impl Board {
         ]))
     }
 
-    fn folder_call(&self, call: &Call) -> Told {
-        let programs = &self.flow.programs;
-        if call.route == "GET /api/folders" {
-            let path = asked(call.query, "path").unwrap_or_default();
-            return Ok(folders::within(programs, &path)?);
-        }
-        let paths = list(&call.body, "paths").iter().take(30);
-        let looked = paths.map(|path| folders::looked(programs, &said(Some(path))));
-        let looked = Value::Array(looked.collect());
-        Ok(object(vec![("folders", looked)]))
-    }
-
     pub(crate) fn call(&self, call: &Call) -> Told {
         match call.route {
             "GET /api/words" => Ok(Showing::asked(call.query).words()),
-            "GET /api/state" => Ok(self.state(call.person)),
+            "GET /api/state" => Ok(self.state(call.person)?),
             "POST /api/cards" => self.made(call),
-            "GET /api/accounts" => {
-                let language = asked(call.query, "language");
-                let language = language.filter(|given| given.chars().all(char::is_alphabetic));
-                let language = language.filter(|given| !given.is_empty());
-                let language = language.as_deref().unwrap_or("en");
-                Ok(self.accounts.read(&self.flow.delivery.home, language)?)
-            }
             "GET /api/audit" => {
                 let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
                 let before = asked(call.query, "before").and_then(|at| at.parse().ok());
@@ -174,6 +124,11 @@ impl Board {
                 let fresh = asked(call.query, "fresh").is_some();
                 Ok(self.spaces.all(&self.settings(), fresh))
             }
+            "GET /api/accounts" | "GET /api/permissions" | "PUT /api/permissions" => {
+                self.own_call(call)
+            }
+            route if route.contains("/api/github") => self.github_call(call),
+            route if route.contains("/api/mine") => self.own_call(call),
             route if route.contains("/api/console") => self.console_call(call),
             route if route.contains("/api/projects") => self.project_call(call),
             route if route.contains("/api/jira/") => self.jira_call(call),
@@ -196,9 +151,9 @@ impl Board {
     }
 
     pub(crate) fn patched(&self, call: &Call) -> Told {
-        let settings = self.settings();
         let title = text(&call.body, "title").trim();
         let model = call.body.get("model").and_then(Value::as_str);
+        let model = model.map(|model| self.chosen_model(call.person, model));
         self.flow.store.change(call.id, |card| {
             if !title.is_empty() {
                 card.say("title", title);
@@ -206,8 +161,8 @@ impl Board {
             if let Some(effort) = effort(&call.body) {
                 card.say("effort", effort);
             }
-            if let Some(model) = model {
-                card.say("model", &self.chosen_model(&settings, model));
+            if let Some(model) = &model {
+                card.say("model", model);
             }
         });
         self.shown(call.id)

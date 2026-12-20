@@ -33,6 +33,9 @@ export const state = {
   mentions: { agents: [], skills: [] },
   console: null,
   consoleOpen: false,
+  mine: null,
+  mineAt: 0,
+  allowed: { providers: false, tools: false, shared: true, projects: false, sandboxed: true, own: true },
   person: "",
   may: { approve: true, drive: true, manage: true },
 };
@@ -119,7 +122,7 @@ function fromHash() {
   const found = location.hash.match(/^#\/task\/([0-9a-f-]{36})/);
   const project = location.hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/);
   const settings = location.hash.match(/^#\/settings\/([a-z]+)/);
-  if (settings && state.may.manage) return (state.view = { name: "settings", id: settings[1] });
+  if (settings && state.may.drive) return (state.view = { name: "settings", id: settings[1] });
   state.view = found ? { name: "card", id: found[1] } : project ? { name: "projects", id: project[1] || "" } : { name: "board" };
 }
 
@@ -170,8 +173,8 @@ function sidebar() {
       h("button.icon-btn", { title: t("Board"), "aria-label": t("Board"), onclick: () => open({ name: "board" }) }, icon("board", "icon-l")),
       h("button.icon-btn.drives", { title: t("New task"), "aria-label": t("New task"), onclick: () => newTask() }, icon("plus", "icon-l")),
       h("button.icon-btn.drives", { title: t("Sync issues"), "aria-label": t("Sync issues"), onclick: sync }, icon("refresh", "icon-l")),
-      h(`button.icon-btn.manages${state.view.name === "projects" ? ".on" : ""}`, { title: t("Projects"), "aria-label": t("Projects"), onclick: () => open({ name: "projects" }) }, icon("repo", "icon-l")),
-      h(`button.icon-btn.manages${state.view.name === "settings" ? ".on" : ""}`, { title: t("Settings"), "aria-label": t("Settings"), onclick: () => open({ name: "settings", id: "usage" }) }, icon("sliders", "icon-l")),
+      state.allowed.projects ? h(`button.icon-btn.drives${state.view.name === "projects" ? ".on" : ""}`, { title: t("Projects"), "aria-label": t("Projects"), onclick: () => open({ name: "projects" }) }, icon("repo", "icon-l")) : null,
+      h(`button.icon-btn.drives${state.view.name === "settings" ? ".on" : ""}`, { title: t("Settings"), "aria-label": t("Settings"), onclick: () => open({ name: "settings", id: state.allowed.own ? "accounts" : "server" }) }, icon("sliders", "icon-l")),
     ),
     h(
       "div.side-tabs",
@@ -319,6 +322,14 @@ function listen() {
   const opened = source;
   source.onmessage = (event) => {
     const changed = JSON.parse(event.data);
+    if (changed.permissions) return load();
+    if (changed.github) return;
+    if (changed.mine || changed.accounts || changed.models) {
+      if (changed.mine) state.mine = changed.mine;
+      if (changed.accounts) state.mineAt++;
+      if (changed.models) state.models = [...new Set([...changed.models, ...state.models])];
+      return render();
+    }
     if (changed.menu || changed.mentions || changed.console || changed.chosen) {
       if (changed.menu) {
         state.menu = changed.menu;
@@ -368,6 +379,7 @@ async function load() {
     menu: data.menu || { entries: [], arguments: {} },
     mentions: data.mentions || { agents: [], skills: [] },
     console: data.console || null,
+    allowed: data.allowed || state.allowed,
   });
   if (!state.projects.some((project) => project.id === state.lastProject)) state.lastProject = "";
   render();

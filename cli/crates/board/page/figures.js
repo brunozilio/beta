@@ -13,6 +13,11 @@ export function whenOf(at, now = new Date()) {
   return new Intl.DateTimeFormat(language(), today ? { timeStyle: "short" } : { dateStyle: "medium", timeStyle: "short" }).format(when);
 }
 
+export function outcomeOf(card) {
+  const last = [...(card?.items || [])].reverse().find((item) => item.kind === "error" || item.kind === "console");
+  return last ? { text: last.text, error: last.kind === "error" } : null;
+}
+
 export function detailsOf(line) {
   return Object.entries(line)
     .filter(([name]) => !OWN.has(name))

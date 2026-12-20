@@ -22,5 +22,14 @@ pub fn write(vault: &dyn Vault, id: &str, config: Option<&Config>) -> Result<(),
     vault.put(&key(id), secret.as_ref())
 }
 
+pub fn renew(vault: &dyn Vault, id: &str, config: &Config) -> Result<(), String> {
+    match secret_json(config) {
+        Some(secret) if vault.get(&key(id))?.as_ref() != Some(&secret) => {
+            vault.renew(&key(id), &secret)
+        }
+        _ => Ok(()),
+    }
+}
+
 #[cfg(test)]
 mod tests;

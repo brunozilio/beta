@@ -349,7 +349,7 @@ const NOT_A_SENTENCE: [&str; 16] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 20] = [
+const FOR_OTHERS: [&str; 21] = [
     "issue move",
     "project memory",
     "pull request merged",
@@ -364,6 +364,7 @@ const FOR_OTHERS: [&str; 20] = [
     "Telemetry was not sent",
     "already exists",
     "accept edits",
+    "!gh auth git-credential",
     ": no answer",
     "data: {}\n\n",
     ": open\n\n",

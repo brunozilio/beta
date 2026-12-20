@@ -85,4 +85,23 @@ your role on this server does not allow that; ask whoever manages it	tu rol en e
 {} is not installed on this machine	{} no está instalado en esta máquina
 {} must be a key like SHOP	{} debe ser una clave como SHOP
 {} open tasks belong to this project; finish or delete them first	{} tareas abiertas son de este proyecto; termínalas o elimínalas primero
+GitHub did not list the repositories: {}	GitHub no listó los repositorios: {}
+GitHub did not say who signed in: {}	GitHub no dijo quién inició sesión: {}
+adding projects is off on this server; ask an administrator	añadir proyectos está desactivado en este servidor; pídeselo a un administrador
+cannot clone {}: {}	no se puede clonar {}: {}
+cannot keep the sign-in: {}	no se puede guardar el acceso: {}
+cannot keep {}: {}	no se puede guardar {}: {}
+cannot remove {}: {}	no se puede quitar {}: {}
+cannot run gh: {}	no se puede ejecutar gh: {}
+choose a repository from your GitHub; only an administrator adds folders	elige un repositorio de tu GitHub; solo un administrador añade carpetas
+connect your GitHub first	conecta tu GitHub primero
+connecting your own tools is off on this server; ask an administrator	conectar herramientas propias está desactivado en este servidor; pídeselo a un administrador
+install gh on the server to connect GitHub	instala gh en el servidor para conectar GitHub
+name the repository as owner/name	indica el repositorio como dueño/nombre
+only an administrator changes this project	solo un administrador cambia este proyecto
+only an administrator sees the server's accounts	solo un administrador ve las cuentas del servidor
+sign in on the server with gh auth login	inicia sesión en el servidor con gh auth login
+your accounts are the server's; use the console	tus cuentas son las del servidor; usa la consola
+this account belongs to the server; only an administrator disconnects it	esta cuenta es del servidor; solo un administrador la desconecta
+connecting your own AI accounts is off on this server; ask an administrator	conectar cuentas de IA propias está desactivado en este servidor; pídeselo a un administrador
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	solo un operador puede decirle al agente qué hacer: permite, rechaza o elige una de las respuestas ofrecidas, o pide a un operador que la escriba
