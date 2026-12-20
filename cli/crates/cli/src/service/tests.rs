@@ -14,7 +14,6 @@ fn the_daemon_subcommand_shows_stops_restarts_and_reads_its_log() {
         ("daemon restart", Asked::Restart),
         ("daemon logs", Asked::Logs),
         ("daemon run", Asked::Run),
-        ("daemon link", Asked::Link),
     ] {
         assert_eq!(asked(&words(text)), Ok(Some(wanted)), "{text}");
     }

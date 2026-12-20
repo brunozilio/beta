@@ -43,7 +43,7 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
                 Driven::Connect(address) => self.connect(&address)?,
                 Driven::Disconnect => {
                     let left = self.disconnect()?;
-                    if self.place.clouded() {
+                    if self.place.far() {
                         return Ok(Ended::Disconnected(left));
                     }
                 }
@@ -98,7 +98,7 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
 
     fn disconnect(&mut self) -> Result<String, String> {
         let said = cloud::said(cloud::forgotten(self.home)?);
-        if !self.place.clouded() {
+        if !self.place.far() {
             self.viewer.close()?;
             self.screen.take_back()?;
             self.told(tr!("Server"), &said)?;

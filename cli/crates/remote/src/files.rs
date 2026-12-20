@@ -38,10 +38,6 @@ fn ensure(home: &Path) -> Result<PathBuf, String> {
     Ok(folder)
 }
 
-pub fn prepare(home: &Path) -> Result<(), String> {
-    ensure(home).map(|_| ())
-}
-
 fn random(bytes: usize) -> Result<String, String> {
     let mut read = vec![0u8; bytes];
     fs::File::open("/dev/urandom")
