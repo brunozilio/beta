@@ -1,4 +1,4 @@
-use super::{Asked, route};
+use super::{Asked, ROUTES, route};
 use crate::people::Person;
 use crate::testing::{Scratch, environment, parsed, repository};
 use crate::value::{list, text};
@@ -423,4 +423,20 @@ fn the_console_starts_with_no_effort_of_its_own_so_a_chosen_model_is_kept_as_the
         ("b:two".to_string(), String::new())
     );
     board.stop();
+}
+
+#[test]
+fn every_route_that_is_not_a_look_is_noted() {
+    let person = admin();
+    for route in ROUTES {
+        let call = crate::routes::Call {
+            route,
+            id: "c1",
+            query: "",
+            body: Value::Null,
+            person: &person,
+        };
+        let named = crate::acts::of(&call, None).is_some();
+        assert_eq!(named, !route.starts_with("GET "), "name {route} in acts.rs");
+    }
 }

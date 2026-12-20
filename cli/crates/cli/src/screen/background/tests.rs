@@ -7,6 +7,7 @@ fn work() -> Work {
         halted: Halted::default(),
         told: Told::default(),
         followed: Followed::default(),
+        noted: Box::new(|_, _| {}),
     }
 }
 

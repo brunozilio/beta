@@ -1,8 +1,9 @@
-use super::Screen;
+use super::{Screen, Ui};
 use crate::trail::Trail;
 use remote::audit::By;
 use std::io::Write;
 use std::sync::Arc;
+use ui::terminal::Event;
 
 impl<W: Write + Send + 'static> Screen<W> {
     pub fn trailed(&self, trail: Arc<Trail>) {
@@ -34,17 +35,36 @@ impl<W: Write + Send + 'static> Screen<W> {
         }
     }
 
-    pub fn cycled(&self, who: Option<u64>, mode: usize) -> Result<(), String> {
+    pub(super) fn heard(&self, who: Option<u64>, event: &Event) {
         let modes = builtin::modes::listed();
-        let name = modes.get(mode).map_or("", |(name, _)| *name);
+        let (did, mode) = match event {
+            Event::Line(_) | Event::Draft(_) | Event::Eof | Event::Tick => return,
+            Event::Ask(_) => ("shell ask", ""),
+            Event::CycleMode(at) => ("mode", modes.get(*at).map_or("", |(name, _)| *name)),
+            Event::Rewind => ("rewind", ""),
+            Event::Sessions => ("sessions", ""),
+            Event::Unqueue => ("unqueue", ""),
+            Event::Interrupt => ("cancel", ""),
+        };
         self.acting(who);
-        self.note("mode", &[("mode", name)]);
-        self.moved(mode)
+        self.note(did, &[("mode", mode)]);
     }
 
-    pub(super) fn interrupted(&self, who: Option<u64>) {
-        self.cancel(true);
+    pub(super) fn glanced(&self, who: Option<u64>, line: &str) {
         self.acting(who);
-        self.note("cancel", &[]);
+        if let Some(trail) = self.trail() {
+            trail.beside(line);
+        }
+    }
+
+    pub(super) fn dialogued(&self, title: &str) {
+        if let Some(trail) = self.trail() {
+            trail.dialog(title);
+        }
+    }
+
+    pub(super) fn asking(&self, title: &str) -> Ui<W> {
+        self.dialogued(title);
+        self.commanding()
     }
 }

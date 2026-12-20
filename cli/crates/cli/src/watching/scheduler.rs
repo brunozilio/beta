@@ -34,7 +34,12 @@ pub(super) fn launcher(home: &str) -> impl Fn(&Watch, &str) -> Result<(), String
     let (home, variable) = (home.to_string(), run());
     move |watch: &Watch, run: &str| {
         let pair = format!("{}/{run}", watch.name);
-        remote::process::session(Path::new(&home), &watch.folder, &[(&variable, &pair)])
+        let (named, by) = (
+            remote::process::by(),
+            super::by(&watch.name).value().to_json(),
+        );
+        let given = [(variable.as_str(), pair.as_str()), (&named, &by)];
+        remote::process::session(Path::new(&home), &watch.folder, &given)
     }
 }
 
@@ -187,6 +192,7 @@ pub(super) fn begin(
     if shelf.keep_run(&watch.name, &run).is_err() {
         return;
     }
+    super::by(&watch.name).note(Path::new(shelf.home), "watch start", &[("run", &run.id)]);
     let started = match watch.workflow.is_empty() {
         true => launch(watch, &run.id),
         false => crate::flows::triggered(

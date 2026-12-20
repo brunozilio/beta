@@ -185,6 +185,8 @@ pub trait Console {
         Err(tr!("this screen cannot copy; select the text instead").to_string())
     }
 
+    fn note(&self, _did: &str, _fields: &[(&str, &str)]) {}
+
     fn reveal(&self, folder: &str) -> Result<(), String> {
         Err(tr!(
             "this screen cannot open a folder; open {} by hand",

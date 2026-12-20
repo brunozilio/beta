@@ -1,5 +1,11 @@
 const LONGEST: usize = 40;
 
+pub fn plain(word: &str) -> bool {
+    let fits =
+        |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"-_:".contains(&byte);
+    !word.is_empty() && word.len() <= LONGEST && word.bytes().all(fits)
+}
+
 pub fn kind(line: &str) -> (&'static str, &str) {
     let line = line.trim();
     if line.starts_with('!') {
@@ -9,9 +15,7 @@ pub fn kind(line: &str) -> (&'static str, &str) {
         return ("prompt", "");
     };
     let name = rest.split_whitespace().next().unwrap_or("");
-    let plain =
-        |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"-_:".contains(&byte);
-    match !name.is_empty() && name.len() <= LONGEST && name.bytes().all(plain) {
+    match plain(name) {
         true => ("command", name),
         false => ("command", ""),
     }

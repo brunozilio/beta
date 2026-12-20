@@ -1,9 +1,11 @@
 use super::Trail;
+use super::acts::act as act_of;
 use super::settled::Settled;
 use builtin::tools::review::{BYPASS, PLAN};
 use json::Value;
 use remote::audit::{self, By};
 use sdk::front::Request;
+use sdk::hook::Event;
 use sdk::{Answer, Question};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -27,6 +29,10 @@ impl Home {
             let line = json::parse(line).unwrap();
             let field = |name: &str| line.get(name).and_then(Value::as_str).map(str::to_string);
             let what = [
+                "title",
+                "agent",
+                "folder",
+                "cause",
                 "tool",
                 "command",
                 "connector",
@@ -165,4 +171,44 @@ fn connections_and_settings_are_noted_by_name_when_they_change() {
     );
     let kept = std::fs::read_to_string(audit::path(&home.0)).unwrap();
     assert!(!kept.contains("T0K"));
+}
+
+#[test]
+fn a_dialog_drawn_again_is_one_line_until_another_line_is_run() {
+    let home = Home::new("dialog");
+    let trail = Trail::new(&home.text(), "/w", By::owner("terminal"));
+    for title in ["Connect", "Connect", "Token"] {
+        trail.dialog(title);
+    }
+    trail.line("s1", "/tools");
+    trail.dialog("Token");
+    assert_eq!(
+        home.did(),
+        [
+            "owner dialog Connect",
+            "owner dialog Token",
+            "owner command tools",
+            "owner dialog Token",
+        ]
+    );
+}
+
+#[test]
+fn what_the_agent_runs_is_an_act_and_its_arguments_are_not_told() {
+    let past = sdk::Past {
+        tool: "Bash".to_string(),
+        args: "rm secret".to_string(),
+        ok: false,
+    };
+    let event = Event::PostToolUse {
+        past: &past,
+        text: "secret",
+    };
+    assert_eq!(
+        act_of(&event),
+        Some(("tool failed", vec![("tool", "Bash")]))
+    );
+    let added = Event::FolderAdded { folder: "/x" };
+    assert_eq!(act_of(&added), Some(("folder add", vec![("folder", "/x")])));
+    assert_eq!(act_of(&Event::Idle), None);
 }

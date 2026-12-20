@@ -1,5 +1,6 @@
 use super::*;
 use builtin::background::Launcher;
+use remote::audit::By;
 use testkit::Memory;
 
 #[test]
@@ -7,6 +8,7 @@ fn the_task_runs_this_program_on_the_same_home_quoted_and_only_with_a_plain_name
     let shell = Memory::default();
     let detacher = Detacher {
         grant: Default::default(),
+        trail: Arc::new(Trail::new("/nowhere", "/work", By::owner("web"))),
         program: "/Apps/My Demo/demo".to_string(),
         home: format!("/Users/o'neil/{}", sys::brand::home()),
         root: "/work".to_string(),
@@ -26,7 +28,10 @@ fn the_task_runs_this_program_on_the_same_home_quoted_and_only_with_a_plain_name
     );
     assert_eq!(
         shell.environments(),
-        [vec![("JIRA_TOKEN".to_string(), "secret".to_string())]]
+        [vec![
+            ("JIRA_TOKEN".to_string(), "secret".to_string()),
+            (remote::process::by(), By::owner("web").value().to_json()),
+        ]]
     );
     assert!(!shell.commands()[0].contains("secret"));
     assert!(detacher.agent(&shell, "x; rm -rf /").is_err());

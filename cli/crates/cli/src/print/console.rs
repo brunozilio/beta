@@ -1,4 +1,4 @@
-use super::dialog::{index, texts};
+use super::dialog::{texts, turned};
 use super::front::{Printer, object, text};
 use commands::{Aside, Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
 use json::Value;
@@ -276,24 +276,15 @@ impl<W: Write + Send> Console for Printer<W> {
         self.edited(path)
     }
 
+    fn note(&self, did: &str, fields: &[(&str, &str)]) {
+        if let Some(trail) = self.trail() {
+            trail.note(did, fields);
+        }
+    }
+
     fn reveal(&self, folder: &str) -> Result<(), String> {
         self.event("reveal", vec![("folder", text(folder))])
     }
-}
-
-fn turned(value: &Value, count: usize, turns: &[bool]) -> Option<(usize, isize)> {
-    if let Some(at) = index(value, count) {
-        return Some((at, 0));
-    }
-    let at = index(value.get("index")?, count)?;
-    let delta = value.get("delta").and_then(Value::as_f64).unwrap_or(0.0);
-    if delta.abs() < 0.5 {
-        return Some((at, 0));
-    }
-    if !turns.get(at).copied().unwrap_or(false) {
-        return None;
-    }
-    Some((at, if delta < 0.0 { -1 } else { 1 }))
 }
 
 #[cfg(test)]

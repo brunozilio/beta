@@ -52,6 +52,7 @@ impl Delivery {
         let moved = said.and_then(|()| self.tracker.transition(&jira, key, names));
         match moved {
             Ok(Some(status)) => {
+                flow.did(id, "issue move", &[("issue", key), ("status", &status)]);
                 flow.store
                     .change(id, |card| card.say("jiraStatus", &status));
             }
@@ -115,6 +116,7 @@ impl Delivery {
             };
             opened.push(text(&made, "url").to_string());
             let number = said(made.get("number"));
+            flow.did(id, "pull request open", &[("pull", text(&made, "url"))]);
             let told = format!("Pull request #{number} opened{}", place(&trees[at]));
             set(&mut trees[at], "pull", made.clone());
             flow.store.edit(id, |card| {
@@ -147,7 +149,9 @@ impl Delivery {
                 let subject = "fix: address review feedback";
                 git::commit_all(&flow.programs, &path, subject)?;
             }
-            git::push(&flow.programs, &path, text(tree, "branch"))?;
+            let branch = text(tree, "branch").to_string();
+            git::push(&flow.programs, &path, &branch)?;
+            flow.did(id, "pull request push", &[("branch", &branch)]);
             if let Some(seen) = github::view(&flow.programs, &path, None) {
                 set(tree, "pull", seen);
             }
@@ -185,6 +189,7 @@ impl Delivery {
             };
             changed = changed || seen != known;
             if text(&seen, "state") == "MERGED" && text(&known, "state") != "MERGED" {
+                flow.did(id, "pull request merged", &[("pull", text(&seen, "url"))]);
                 let place = place(tree);
                 flow.note(id, &format!("Pull request #{number} merged{place}"));
             }

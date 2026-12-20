@@ -133,6 +133,7 @@ pub(super) fn basics(
 
 pub(super) fn saved(app: &mut App, watch: &Watch) -> Result<String, String> {
     shelf(app).save(watch)?;
+    app.console.note("watch create", &[("watch", &watch.name)]);
     app.remote.wake()?;
     Ok(format!("{} {}.", watch.name, super::said(watch)))
 }

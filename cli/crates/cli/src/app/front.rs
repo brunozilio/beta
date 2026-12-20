@@ -1,5 +1,6 @@
 use super::workspace::Prepared;
 use crate::screen::{Board, Outlet, PhoneOut, Screen, Ui, Work, lock};
+use remote::audit::By;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use ui::editor::History;
@@ -31,16 +32,23 @@ pub(super) fn front(
     let _ = screen.symbols(symbols(machine, &prepared.root));
     let (machine, halted, told) = (Arc::clone(machine), screen.halted(), screen.told());
     let home = home.to_string();
-    let board: Board = Box::new(move || {
+    let (trail, people) = (Arc::clone(&prepared.trail), screen.remote.clone());
+    let board: Board = Box::new(move |who| {
+        let (trail, people) = (Arc::clone(&trail), people.clone());
         Box::new(Work {
             machine: Arc::clone(&machine),
             home: home.clone(),
             halted: Arc::clone(&halted),
             told: Arc::clone(&told),
             followed: Default::default(),
+            noted: Box::new(move |did, fields| {
+                let by = who.and_then(|phone| people.person(phone));
+                let by = by.unwrap_or_else(|| By::owner("terminal"));
+                trail.note_by(&by, did, fields);
+            }),
         })
     });
-    lock(&ui).set_background(board());
+    lock(&ui).set_background(board(None));
     let link = screen.remote.clone();
     let outlet: Outlet<Out> = Box::new(move |phone| Box::new(PhoneOut::new(link.clone(), phone)));
     screen.mirror(outlet, board);
