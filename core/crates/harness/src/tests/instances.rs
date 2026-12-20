@@ -199,3 +199,30 @@ fn an_assignment_finds_the_agents_own_hooks_by_its_name_whatever_the_thread_is_c
     session.assign(&world.screen, other).unwrap();
     assert_eq!(log.seen(), vec!["mine:PreToolUselook"]);
 }
+
+#[test]
+fn a_skill_another_agent_loaded_lifts_no_ask_for_an_agent_not_offered_it() {
+    let world = World::default();
+    let host = world.host();
+    let carrier = Carrier {
+        skills: Some(Vec::new()),
+        ..Carrier::default()
+    };
+    let mut session = opened(&host, helping(carrier));
+    super::moded(&session, "careful");
+    world.call("Skill", r#"{"skill":"tidy"}"#);
+    world.call("note", r#"{"path":"a.md"}"#);
+    world.call("Agent", HANDED);
+    world.call("note", r#"{"path":"b.md"}"#);
+    world.done();
+    world.done();
+    session.send("tidy up", None).unwrap();
+    assert_eq!(result(&session, 4), ("noted".to_string(), false));
+    assert_eq!(
+        world.screen.approvals().len(),
+        1,
+        "{:?}",
+        world.screen.approvals()
+    );
+    assert!(world.screen.approvals()[0].starts_with("note"));
+}
