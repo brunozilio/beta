@@ -8,6 +8,7 @@ mod serve;
 mod spawn;
 mod steps;
 
+pub use approved::{current as approving, watched};
 pub use args::{Asked, asked};
 pub use spawn::{due, offset, triggered, waiting};
 

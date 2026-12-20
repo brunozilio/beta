@@ -57,6 +57,7 @@ fn from_preset(app: &mut App, preset: &Watching) -> Result<String, String> {
         paused: false,
         workflow: String::new(),
         cron: String::new(),
+        digest: String::new(),
         trigger: Trigger::Poll(Poll {
             service: preset.service.to_string(),
             path: preset.path.to_string(),
@@ -103,6 +104,7 @@ fn on_a_clock(app: &mut App) -> Result<String, String> {
         paused: false,
         workflow: String::new(),
         cron: String::new(),
+        digest: String::new(),
         trigger: Trigger::Clock,
     };
     saved(app, &watch)

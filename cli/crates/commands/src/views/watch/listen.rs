@@ -125,6 +125,7 @@ pub fn on_an_event(app: &mut App) -> Result<String, String> {
         paused: false,
         workflow: String::new(),
         cron: String::new(),
+        digest: String::new(),
         trigger: Trigger::Event(Listen {
             service: service.name.clone(),
             event: event.name.clone(),

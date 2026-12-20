@@ -69,6 +69,7 @@ fn watch(app: &App, answers: &[String]) -> Result<Watch, String> {
         paused: false,
         workflow: String::new(),
         cron: String::new(),
+        digest: String::new(),
         trigger: Trigger::Webhook(Hook {
             token: app.host.random.token(TOKEN_CHARS),
             signature,

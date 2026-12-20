@@ -1,3 +1,5 @@
+use super::loaded::loaded;
+use builtin::watches::{Shelf, Watch};
 use builtin::workflows::{Kind, Ledger, Record, Workflow};
 use encoding::sha256::sha256_hex;
 use json::Value;
@@ -84,6 +86,35 @@ pub fn held(record: &mut Record, workflows: &[&Workflow], approve: Approve) -> R
     }
     record.digest = now;
     Ok(())
+}
+
+pub fn current(home: &str, (workflow, folder): (&str, &str)) -> Result<String, String> {
+    let loaded = loaded(home, Some(folder))?;
+    let mut all = vec![loaded.named(workflow)?];
+    all.extend(loaded.others(workflow));
+    Ok(digest(&all))
+}
+
+pub fn admitted(watch: &mut Watch, now: String) -> Result<(), String> {
+    if watch.digest.is_empty() || watch.digest == now {
+        watch.digest = now;
+        return Ok(());
+    }
+    watch.paused = true;
+    Err(format!(
+        "the workflow {} changed since the watch {} was set up or last approved, so the watch did not start it and is paused; check the change in its flow.json, then resume the watch in /watch {} to approve the definition as it is then, or put the files back as they were",
+        watch.workflow, watch.name, watch.name
+    ))
+}
+
+pub fn watched(shelf: &Shelf, watch: &Watch) -> Result<(), String> {
+    let now = current(shelf.home, (&watch.workflow, &watch.folder))?;
+    let mut kept = watch.clone();
+    let admitted = admitted(&mut kept, now);
+    if kept != *watch {
+        shelf.save(&kept)?;
+    }
+    admitted
 }
 
 pub fn stopped(home: &str, record: &mut Record, problem: String) -> String {

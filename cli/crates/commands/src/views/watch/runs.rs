@@ -127,7 +127,7 @@ fn soon(app: &App, watch: &Watch) -> Result<String, String> {
 }
 
 fn paused(app: &App, mut watch: Watch) -> Result<String, String> {
-    watch.paused = !watch.paused;
+    watch.toggle();
     shelf(app).save(&watch)?;
     let did = match watch.paused {
         true => "watch pause",
