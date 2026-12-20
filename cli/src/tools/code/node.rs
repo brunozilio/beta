@@ -4,9 +4,10 @@ use sdk::ports::{Process, Shell};
 const PRELUDE: &str = include_str!("prelude.js");
 const HELPERS: &str = include_str!("helpers.js");
 const SHAPE: &str = include_str!("shape.js");
+const CONTEXT: &str = include_str!("context.js");
 pub(super) const SLICE_MS: u64 = 100;
 const READY_MS: u64 = 10_000;
-const ABSENT: &str = "scripts need node 22 or later on the PATH commands get; install it, or turn code mode off in /config";
+const ABSENT: &str = "scripts need node 22.13 or later on the PATH commands get; install it, or turn code mode off in /config";
 
 pub(super) struct Node {
     process: Box<dyn Process>,
@@ -15,13 +16,20 @@ pub(super) struct Node {
 
 pub(super) fn program() -> String {
     let helpers = Value::String(HELPERS.to_string()).to_json();
-    format!("const HELPERS = {helpers};\n{SHAPE}\n{PRELUDE}")
+    let context = Value::String(CONTEXT.to_string()).to_json();
+    format!(
+        "(function (require) {{\n\"use strict\";\nconst HELPERS = {helpers};\nconst CONTEXT = {context};\n{SHAPE}\n{PRELUDE}\n}})"
+    )
 }
 
 pub(super) fn command() -> String {
-    let packed = encoding::base64::encode(program().as_bytes());
+    launch(&program())
+}
+
+pub(super) fn launch(program: &str) -> String {
+    let packed = encoding::base64::encode(program.as_bytes());
     format!(
-        "exec node --permission --disallow-code-generation-from-strings -e 'globalThis.require = require; require(\"node:vm\").runInThisContext(Buffer.from(\"{packed}\", \"base64\").toString(), {{filename: \"prelude.js\"}})'"
+        "node=$(command -v node) && exec env -i \"$node\" --permission --disallow-code-generation-from-strings -e 'require(\"node:vm\").runInThisContext(Buffer.from(\"{packed}\", \"base64\").toString(), {{filename: \"prelude.js\"}})(require)'"
     )
 }
 

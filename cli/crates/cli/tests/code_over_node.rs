@@ -281,6 +281,23 @@ mod tests {
     }
 
     #[test]
+    fn a_script_holds_no_object_of_the_runners_own_realm_and_no_machine_global() {
+        if !recent_node() {
+            return;
+        }
+        let folder = folder("realm");
+        let root = folder.to_string_lossy().into_owned();
+        let script = "const foreign = (value) => value !== null && (typeof value === 'object' || typeof value === 'function') && !(value instanceof Object);\nconst caught = (act) => { try { return act(); } catch (error) { return error; } };\nconst timer = setTimeout(() => {}, 0);\nconst ticking = setInterval(() => {}, 1000);\nclearInterval(ticking);\nconst held = { host: typeof __host === 'undefined' ? null : __host, settle: __host.settle, log: __host.log, search: __host.search, found: __host.search('read', 1), timer, setTimeout, atob, btoa, searched: caught(() => __host.search(1)), described: caught(() => __host.describe({})), decoded: caught(() => atob('%')), encoded: caught(() => btoa('\\u0100')), settling: __host.settle('Nothing', {}) };\nError.prepareStackTrace = (error, sites) => sites;\nconst sites = new Error().stack;\nError.prepareStackTrace = undefined;\nsites.forEach((site, at) => { held['frame ' + at + ' function'] = site.getFunction(); held['frame ' + at + ' this'] = site.getThis(); });\nconst leaked = Object.keys(held).filter((name) => foreign(held[name]));\nconst machine = ['process', 'require', 'module', 'exports', 'fetch', 'Buffer', 'WebSocket', 'XMLHttpRequest', 'navigator', 'global'].filter((name) => typeof globalThis[name] !== 'undefined');\n({leaked, machine, timer: typeof timer, decoded: String(held.decoded), atob: atob(btoa('ok'))})";
+        let (results, _) = played(&root, &[script]);
+        let (text, failed) = &results[0];
+        assert!(!failed, "{text}");
+        assert!(text.contains("\"leaked\": []"), "{text}");
+        assert!(text.contains("\"machine\": []"), "{text}");
+        assert!(text.contains("\"atob\": \"ok\""), "{text}");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
     fn a_slow_script_moves_to_the_background_and_ends_while_the_next_one_runs() {
         if !recent_node() {
             return;

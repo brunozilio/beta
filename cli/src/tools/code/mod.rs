@@ -16,7 +16,7 @@ use sdk::{Calls, Output, Tool, ToolCtx};
 use std::sync::{Arc, Mutex, PoisonError};
 
 pub const SWITCH: &str = "code_mode";
-const RECENT: &str = "node -p \"+process.versions.node.split('.')[0] >= 22\"";
+const RECENT: &str = "node --permission -p \"+process.versions.node.split('.')[0] >= 22\"";
 const CHECK_MS: u64 = 5_000;
 const DEFAULT_MS: usize = 30_000;
 const MAX_MS: usize = 600_000;

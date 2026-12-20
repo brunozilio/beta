@@ -5,23 +5,31 @@ const scripts = new AsyncLocalStorage();
 
 const LOGGED = 2000;
 const QUIET = 5000;
-const send = (message) => process.stdout.write(JSON.stringify(message) + "\n");
+const output = process.stdout;
+const send = (message) => output.write(JSON.stringify(message) + "\n");
 let tools = [];
 let stray = [];
 let quiet = [];
 let dropped = 0;
 let queue = [];
 let flushing = false;
+let ticket = 0;
 const waiting = [];
+const timers = new Map();
+const running = new Map();
 
-const settle = (name, input) =>
-  new Promise((resolve) => {
-    queue.push({ name, input, resolve });
-    if (!flushing) {
-      flushing = true;
-      setImmediate(flush);
-    }
-  });
+const settle = (name, input, answer) => {
+  if (typeof answer !== "function") return;
+  let parsed = {};
+  try {
+    parsed = JSON.parse(input);
+  } catch {}
+  queue.push({ name, input: parsed, answer });
+  if (!flushing) {
+    flushing = true;
+    setImmediate(flush);
+  }
+};
 
 function flush() {
   flushing = false;
@@ -31,15 +39,6 @@ function flush() {
   waiting.push(batch);
   send({ calls: batch.map(({ name, input }) => ({ name, input })) });
 }
-
-const written = (value) => {
-  if (typeof value === "string") return value;
-  try {
-    return JSON.stringify(value, null, 2) ?? String(value);
-  } catch {
-    return String(value);
-  }
-};
 
 const typed = (schema) => {
   if (!schema || typeof schema !== "object") return "unknown";
@@ -58,15 +57,60 @@ const typed = (schema) => {
 };
 const about = (text) => String(text ?? "").split(/(?<=\.)\s/)[0];
 
-const host = {
-  root: process.cwd(),
-  settle,
-  log: (...values) => {
+const search = (query, max) => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const scored = tools
+    .map((tool) => {
+      const text = (tool.name + " " + tool.about).toLowerCase();
+      return [words.filter((word) => text.includes(word)).length, tool];
+    })
+    .filter(([score]) => score > 0)
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, max);
+  return JSON.stringify(scored.map(([, tool]) => ({ name: tool.name, about: about(tool.about), input: typed(tool.input) })));
+};
+
+const describe = (name) => {
+  const tool = tools.find((each) => each.name === name);
+  return JSON.stringify(tool ? { name: tool.name, description: tool.about, inputSchema: tool.input } : null);
+};
+
+const timed = (fire, ms, again) => {
+  if (typeof fire !== "function") return null;
+  ticket += 1;
+  const id = ticket;
+  const once = () => {
+    timers.delete(id);
+    fire();
+  };
+  timers.set(id, again ? setInterval(() => fire(), ms) : setTimeout(once, ms));
+  return id;
+};
+
+const failure = (name, message, stack, code) => {
+  if (name === null) return message;
+  const where = /script\.js:(\d+)/.exec(stack);
+  const line = where ? ` (line ${where[1]})` : "";
+  const written = where && /^script\.js:\d+\n/.test(stack) ? String(code ?? "").split("\n")[where[1] - 1] : undefined;
+  const pointed = written === undefined ? "" : `\n${written.slice(0, 300)}`;
+  return `${name}: ${message}${line}${pointed}`;
+};
+
+const ended = (id, result, error) => {
+  const script = running.get(id);
+  if (script === undefined) return;
+  running.delete(id);
+  send({ done: { id, logs: script.logs, result, error } });
+};
+
+const ops = {
+  settle: (name, input, answer) => settle(String(name), String(input), answer),
+  log: (text) => {
     const logs = scripts.getStore() ?? stray;
-    if (logs.length < LOGGED) logs.push(values.map(written).join(" "));
+    if (logs.length < LOGGED) logs.push(String(text));
   },
-  quiet: (...values) => {
-    quiet.push(values.map(written).join(" "));
+  quiet: (text) => {
+    quiet.push(String(text));
     if (quiet.length > QUIET) {
       quiet.shift();
       dropped += 1;
@@ -74,30 +118,37 @@ const host = {
   },
   tail: (n) => quiet.slice(-n).join("\n"),
   dropped: () => dropped,
-  search: (query, max) => {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    const scored = tools
-      .map((tool) => {
-        const text = (tool.name + " " + tool.about).toLowerCase();
-        return [words.filter((word) => text.includes(word)).length, tool];
-      })
-      .filter(([score]) => score > 0)
-      .sort((a, b) => b[0] - a[0])
-      .slice(0, max);
-    return scored.map(([, tool]) => ({ name: tool.name, about: about(tool.about), input: typed(tool.input) }));
+  search: (query, max) => search(String(query), max),
+  describe: (name) => describe(String(name)),
+  timeout: (ms, fire) => timed(fire, Number(ms), false),
+  interval: (ms, fire) => timed(fire, Number(ms), true),
+  clear: (id) => {
+    clearTimeout(timers.get(id));
+    timers.delete(id);
   },
-  describe: (name) => {
-    const tool = tools.find((each) => each.name === name);
-    return tool ? { name: tool.name, description: tool.about, inputSchema: tool.input } : null;
+  atob: (data) => atob(String(data)),
+  btoa: (data) => btoa(String(data)),
+  done: (id, result) => ended(id, result === null ? null : String(result), null),
+  failed: (id, name, message, stack) => {
+    const script = running.get(id);
+    const code = script === undefined ? "" : script.code;
+    ended(id, null, failure(name === null ? null : String(name), String(message), String(stack), code));
   },
 };
 
-const context = vm.createContext(
-  { __host: host, setTimeout, clearTimeout, setInterval, clearInterval, atob, btoa },
-  { codeGeneration: { strings: false, wasm: false } },
-);
+const call = (op, ...args) => {
+  try {
+    const each = Object.hasOwn(ops, op) ? ops[op] : null;
+    const answer = each === null ? null : each(...args);
+    return answer === undefined || answer === null || typeof answer !== "object" ? answer : null;
+  } catch {
+    return null;
+  }
+};
+
+const context = vm.createContext({}, { codeGeneration: { strings: false, wasm: false } });
+const finish = vm.runInContext(CONTEXT, context, { filename: "context.js" })(call, process.cwd());
 vm.runInContext(HELPERS, context, { filename: "helpers.js" });
-const PLAIN = vm.runInContext("Object.prototype", context);
 const GLOBALS = ["$", "edit", "write", "file", "sleep", "preview", "log", "self", "console", "searchTools", "describeTool", "ShellError", "ShellPromise"];
 
 const named = (list) => {
@@ -107,44 +158,30 @@ const named = (list) => {
   vm.runInContext(lines.join("\n"), context, { filename: "tools.js" });
 };
 
-const failure = (error, code) => {
-  if (error === null || typeof error !== "object") return String(error);
-  const name = typeof error.name === "string" ? error.name : "Error";
-  const stack = String(error.stack ?? "");
-  const where = /script\.js:(\d+)/.exec(stack);
-  const line = where ? ` (line ${where[1]})` : "";
-  const written = where && /^script\.js:\d+\n/.test(stack) ? String(code ?? "").split("\n")[where[1] - 1] : undefined;
-  const pointed = written === undefined ? "" : `\n${written.slice(0, 300)}`;
-  return `${name}: ${error.message}${line}${pointed}`;
-};
-
-const settled = async (value) => {
-  const resolved = await value;
-  if (Array.isArray(resolved)) return Promise.all(resolved.map((each) => Promise.resolve(each)));
-  if (resolved && typeof resolved === "object" && Object.getPrototypeOf(resolved) === PLAIN) {
-    const entries = await Promise.all(Object.entries(resolved).map(async ([key, each]) => [key, await each]));
-    return Object.fromEntries(entries);
-  }
-  return resolved;
-};
-
-async function start(message) {
+function start(message) {
   tools = message.tools ?? [];
-  const logs = [];
+  const id = message.id;
+  running.set(id, { logs: [], code: message.run });
   named(tools);
-  let result = null;
-  let error = null;
+  let source;
   try {
     const reserved = GLOBALS.concat(tools.map(({ name }) => name));
-    const source = "(async () => {\n" + SHAPE(message.run, reserved) + "\n})()";
-    const value = await scripts.run(logs, () =>
-      settled(vm.runInContext(source, context, { filename: "script.js", lineOffset: -1 })),
-    );
-    result = value === undefined ? null : written(value);
+    source = "(async () => {\n" + SHAPE(message.run, reserved) + "\n})()";
   } catch (thrown) {
-    error = failure(thrown, message.run);
+    ended(id, null, `${thrown.name}: ${thrown.message}`);
+    return;
   }
-  send({ done: { id: message.id, logs, result, error } });
+  scripts.run(running.get(id).logs, () => {
+    let value;
+    try {
+      value = vm.runInContext(source, context, { filename: "script.js", lineOffset: -1 });
+    } catch (thrown) {
+      if (thrown instanceof Object) ended(id, null, failure(thrown.name, thrown.message, String(thrown.stack ?? ""), message.run));
+      else finish(id, thrown, true);
+      return;
+    }
+    finish(id, value, false);
+  });
 }
 
 process.on("unhandledRejection", () => {});
@@ -155,9 +192,9 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
     return;
   }
   const batch = waiting.shift() ?? [];
-  batch.forEach(({ resolve }, at) => {
-    const answer = message.results?.[at] ?? { ok: false, text: "the call got no answer" };
-    resolve([answer.ok, answer.text]);
+  batch.forEach(({ answer }, at) => {
+    const given = message.results?.[at] ?? { ok: false, text: "the call got no answer" };
+    answer(given.ok === true, String(given.text));
   });
 });
 send({ ready: true });
