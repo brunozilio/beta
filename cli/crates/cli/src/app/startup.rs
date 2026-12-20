@@ -159,7 +159,7 @@ pub(crate) fn everything<'a>(
     let mut problems = std::mem::take(&mut own.problems);
     let mut parts = parts(providers, services, host, (own, brought), config, mode);
     super::trust::forgetful(&mut parts.hooks, folders);
-    let servers = lsp::Servers::new(lsp::load(config)?);
+    let servers = lsp::Servers::new(lsp::load(config)?).trusting(!folders.is_empty());
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
     use builtin::hooks::reminders::{NAMES, REMINDERS, reminder_problems};
     problems.extend(reminder_problems(config.get(REMINDERS), &NAMES));
