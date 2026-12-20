@@ -98,11 +98,12 @@ pub fn sandboxed() -> Box<dyn Hook> {
     Guard::checking("sandbox", Arc::new(Scratch), Scratch::check)
 }
 
-pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {
+pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str, store: &str) -> Guards {
     let workspace = Arc::new(Workspace::new(home));
     let worktrees = Arc::new(Worktrees::new(checkouts, config, home));
     let secrets = Arc::new(Secrets {
         home: home.to_string(),
+        store: store.to_string(),
     });
     let links = Linked {
         home: home.trim_end_matches('/').to_string(),

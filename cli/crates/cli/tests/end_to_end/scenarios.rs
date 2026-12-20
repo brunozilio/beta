@@ -167,6 +167,7 @@ fn every_checkout_under_the_workspace_is_protected_and_a_worktree_is_not_one() {
         checkouts(&world.disk, "/work"),
         &json::Value::Null,
         "/home/me",
+        "/home/me/.store",
     );
     let names: Vec<&str> = guards.hooks.iter().map(|each| each.name()).collect();
     assert_eq!(names.last(), Some(&"worktree"));
