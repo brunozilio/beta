@@ -160,7 +160,6 @@ Port for phones: {}	Puerto para móviles: {}
 Web page: {}	Página web: {}
 This session already runs in the background.	Esta sesión ya se ejecuta en segundo plano.
 this session runs in this terminal alone: {}	esta sesión se ejecuta solo en esta terminal: {}
-lost the session; {} --resume {} continues it	se perdió la sesión; {} --resume {} la continúa
 {0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.	{0} access list muestra quién puede llegar a las sesiones de este ordenador; {0} access add <name> viewer|approver|operator|admin da a alguien una clave propia, para mirar, también aprobar o hacerlo todo; {0} access remove <name> la retira y desconecta a la persona; {0} access password <name> [role] lee de la entrada estándar una contraseña para esa persona; {0} access passkeys <name> lista sus passkeys, y remove <passkey> o remove all a continuación las quita.
 Only you have access.	Solo tú tienes acceso.
 {} signs in with this password, shown only now: {}	{} entra con esta contraseña, que solo se muestra ahora: {}
@@ -225,3 +224,7 @@ Your account	Tu cuenta
 passkeys: {}	passkeys: {}
 {} has no passkeys.	{} no tiene passkeys.
 That no longer opens this server for {}.	Eso ya no abre este servidor para {}.
+{0} on <user@server> [folder] opens a session of the {0} on that server from this terminal, over SSH, with what you type drawn at once; -i <key> picks the SSH key and --resume <id> continues a session.	{0} on <usuario@servidor> [carpeta] abre en esta terminal una sesión del {0} de ese servidor, por SSH, y muestra al instante lo que escribes; -i <clave> elige la clave SSH y --resume <id> continúa una sesión.
+Connection lost; trying again. ctrl+c leaves the session working.	Conexión perdida; intentando de nuevo. ctrl+c sale y deja la sesión trabajando.
+this needs a terminal; run it in one	esto necesita una terminal; ejecútalo en una
+lost the session; {} continues it	se perdió la sesión; {} la continúa

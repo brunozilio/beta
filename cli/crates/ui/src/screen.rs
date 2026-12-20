@@ -6,8 +6,8 @@ pub const LEAVE: &str = "\x1b[<u\x1b[?1006l\x1b[?1002l\x1b[?1000l\x1b[?25h\x1b[?
 const RESET: &str = "\x1b[0m";
 const HIDE_CURSOR: &str = "\x1b[?25l";
 const SHOW_CURSOR: &str = "\x1b[?25h";
-const SYNC_ON: &str = "\x1b[?2026h";
-const SYNC_OFF: &str = "\x1b[?2026l";
+pub(crate) const SYNC_ON: &str = "\x1b[?2026h";
+pub(crate) const SYNC_OFF: &str = "\x1b[?2026l";
 
 #[derive(Debug)]
 pub struct Screen {
@@ -48,6 +48,12 @@ impl Screen {
         self.rows = rows;
         self.shown.clear();
         self.cursor = None;
+    }
+
+    pub fn forget(&mut self, row: usize) {
+        if let Some(shown) = self.shown.get_mut(row) {
+            *shown = "\n".to_string();
+        }
     }
 
     pub fn render(&mut self, frame: &[String], cursor: Option<(usize, usize)>) -> String {

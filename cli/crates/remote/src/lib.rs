@@ -7,6 +7,7 @@ mod line;
 mod link;
 pub mod people;
 pub mod process;
+pub mod relay;
 pub mod roles;
 mod seat;
 mod value;
@@ -16,6 +17,7 @@ pub use link::client::{
     Joining, Overview, built, close_page, dismiss, open_page, overview, phones, running, stop,
     stop_all, web,
 };
+pub use link::far::{Arrived, Far, LINK, folder_variable};
 pub use link::viewer::{Listed, Seen, Task, Viewer};
 pub use link::{Link, Origin, Phone, Status, Watcher};
 pub use seat::Seat;

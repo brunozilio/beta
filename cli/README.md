@@ -164,6 +164,8 @@ Com `/watch`, o agente acompanha alertas e eventos mesmo com o terminal fechado,
 ## Sessões em segundo plano
 As sessões rodam no daemon do `<name>`, e o terminal é só a janela delas: feche a janela e o agente continua; `<name> --resume <id>` volta para ela. `/exit` ou `ctrl+c` no campo vazio encerram a sessão.
 
+Para usar o `<name>` de um servidor sem sentir a distância, rode no seu computador `<name> on usuario@servidor [pasta]`. A sessão, os arquivos e os comandos ficam no servidor; o seu terminal se liga a ela por SSH, mostra na hora o que você digita e, se a conexão cair, volta sozinho de onde estava. `-i <chave>` escolhe a chave SSH e `--resume <id>` continua uma sessão. Os dois lados precisam do `<name>` atualizado.
+
 Mande uma conversa para o fundo com `/background` e continue trabalhando em outra. A lista de sessões mostra o que está rodando, o que terminou e o que precisa de você.
 
 ## Controle remoto

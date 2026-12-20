@@ -101,6 +101,7 @@ pub struct Mirrors<W: Write> {
     history: OnceLock<PathBuf>,
     pub followers: Followers,
     pub orders: Mutex<Vec<Order>>,
+    draft: Mutex<String>,
 }
 
 impl<W: Write> Default for Mirrors<W> {
@@ -113,6 +114,7 @@ impl<W: Write> Default for Mirrors<W> {
             history: OnceLock::new(),
             followers: Followers::default(),
             orders: Mutex::new(Vec::new()),
+            draft: Mutex::default(),
         }
     }
 }
@@ -173,6 +175,7 @@ impl<W: Write + Send + 'static> Mirrors<W> {
                 let mut list = lock(&self.list);
                 for each in list.iter().filter(|each| each.phone == phone) {
                     each.gone.store(true, Ordering::SeqCst);
+                    self.keep_draft(each);
                 }
                 list.retain(|each| each.phone != phone);
             }
@@ -201,6 +204,9 @@ impl<W: Write + Send + 'static> Mirrors<W> {
         if let Some(seat) = &seat {
             let history = self.history.get().cloned().map(History::open);
             term.seat(Theme::named(&seat.level, &seat.shade), history);
+            if seat.echoes {
+                term.echoed();
+            }
         }
         let mirror = Mirror {
             phone,
@@ -214,6 +220,12 @@ impl<W: Write + Send + 'static> Mirrors<W> {
         lock(&self.list).push(mirror.clone());
         let mirrors = Arc::clone(self);
         thread::spawn(move || mirrors.show(&mirror));
+    }
+
+    fn keep_draft(&self, mirror: &Mirror<W>) {
+        if let (true, Ok(term)) = (holds(mirror), mirror.ui.try_lock()) {
+            *lock(&self.draft) = term.line().to_string();
+        }
     }
 
     fn show(&self, mirror: &Mirror<W>) {
@@ -235,9 +247,16 @@ impl<W: Write + Send + 'static> Mirrors<W> {
             let _ = ops::apply(&mut term, op);
         }
         settle(&mut term, &stage.settings);
+        if holds(mirror) {
+            term.set_line(&std::mem::take(&mut *lock(&self.draft)));
+        }
         let _ = term.release();
         mirror.ready.store(true, Ordering::SeqCst);
     }
+}
+
+fn holds<W: Write>(mirror: &Mirror<W>) -> bool {
+    mirror.seat.as_ref().is_some_and(|seat| seat.holds)
 }
 
 fn settle<W: Write>(term: &mut Terminal<W>, settings: &Settings) {

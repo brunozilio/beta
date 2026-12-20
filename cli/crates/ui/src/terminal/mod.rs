@@ -49,6 +49,7 @@ pub use lend::Lent;
 pub use setup::Out;
 mod status;
 mod tasks;
+mod telling;
 use tasks::Tracker;
 mod transcript;
 mod turn;
