@@ -50,6 +50,7 @@ pub fn daemon(home: &str, stays: bool) -> Result<(), String> {
         web: site,
         begin,
         busy,
+        lends: crate::served::lends(home),
     };
     process::serve(Path::new(home), served)
 }

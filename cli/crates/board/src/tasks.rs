@@ -51,9 +51,11 @@ pub fn open(
     card: &Card,
     (repos, data): (&[Repository], &Path),
 ) -> Result<Vec<(&'static str, Value)>, String> {
-    let key = match card.text("key") {
-        "" => format!("task-{}", cut(card.id(), 6)),
-        key => key.to_string(),
+    let short = cut(card.id(), 6);
+    let key = match (card.text("key"), card.text("account")) {
+        ("", _) => format!("task-{short}"),
+        (key, "") => key.to_string(),
+        (key, _) => format!("{key}-{short}"),
     };
     let folder = data.join("tasks").join(git::branch_for(&key, "").0);
     private_folder(&folder)?;

@@ -1,5 +1,6 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::images;
 use crate::routes::{Call, Told, dialog, refuse};
 use crate::tasks;
 use crate::value::{object, said, string, text, whole};
@@ -39,6 +40,7 @@ impl Board {
             tasks::drop_trees(&self.flow.programs, card);
         }
         self.flow.store.remove(call.id);
+        images::forget(&self.flow.data, call.id);
         Ok(object(vec![("ok", Value::Bool(true))]))
     }
 

@@ -1,16 +1,112 @@
+use crate::accounts::variable;
 use crate::card::Card;
 use crate::flow::Flow;
+use crate::hub;
+use crate::machine::Programs;
 use crate::owners::{Allowed, Owner};
-use crate::settings::own_choice;
+use crate::people::Person;
+use crate::settings::{Jira, load, own_choice, own_jira};
+use std::path::Path;
 
-impl Flow {
-    pub fn lent(&self, owner: &Owner) -> Result<Option<String>, String> {
+pub const BOARD: &str = "board";
+
+pub struct Lender<'a> {
+    pub programs: &'a Programs,
+    pub home: &'a Path,
+    pub data: &'a Path,
+}
+
+impl Lender<'_> {
+    pub fn allowed(&self, owner: &Owner) -> Result<Allowed, String> {
+        let sandboxed = load(self.programs, self.home, self.data).sandboxed;
+        Ok(Allowed::load(self.data)?.to(owner, sandboxed))
+    }
+
+    pub fn accounts(&self, owner: &Owner) -> Result<Option<String>, String> {
         if owner.runs_it {
             return Ok(None);
         }
-        let sandboxed = self.delivery.settings(self).sandboxed;
-        let allowed = Allowed::load(&self.data)?.to(owner, sandboxed);
-        owner.lent(&self.delivery.home, allowed).map(Some)
+        let allowed = self.allowed(owner)?;
+        owner.lent(self.home, allowed).map(Some)
+    }
+
+    pub fn github(&self, owner: &Owner) -> Result<Option<Vec<(String, String)>>, String> {
+        if owner.runs_it {
+            return Ok(None);
+        }
+        let allowed = self.allowed(owner)?;
+        let own = allowed.tools && hub::who(self.home, owner).is_some();
+        let whose = Some((self.home, owner));
+        Ok((own || !allowed.shared).then(|| hub::environment(self.programs, whose)))
+    }
+}
+
+impl Flow {
+    pub fn issues_of(&self, owner: &Owner) -> Result<(Option<Jira>, bool), String> {
+        let server = || self.delivery.settings(self).jira;
+        if owner.runs_it {
+            return Ok((server(), false));
+        }
+        let lender = self.lender();
+        let allowed = lender.allowed(owner)?;
+        let own = allowed.tools.then(|| own_jira(&owner.folder(lender.home)));
+        Ok(match own.flatten() {
+            Some(own) => (Some(own), true),
+            None => (allowed.shared.then(server).flatten(), false),
+        })
+    }
+
+    pub fn issues_for(&self, card: &Card) -> Result<Option<Jira>, String> {
+        let server = self.delivery.settings(self).jira;
+        let owner = Owner::of(card);
+        let account = card.text("account");
+        if account.is_empty() && owner.is_none() {
+            return Ok(server);
+        }
+        let Some(owner) = owner.filter(|owner| account.is_empty() || owner.id == account) else {
+            return Ok(None);
+        };
+        let (found, own) = self.issues_of(&owner)?;
+        let found = found.filter(|_| own);
+        if !account.is_empty() {
+            return Ok(found);
+        }
+        let same = |own: &Jira| server.as_ref().is_some_and(|server| server.url == own.url);
+        Ok(found.filter(same).or(server))
+    }
+}
+
+pub fn lends(
+    home: &Path,
+    environment: Vec<(String, String)>,
+    person: &Person,
+) -> Result<Vec<(String, String)>, String> {
+    let owner = Owner::from(person);
+    let lender = Lender {
+        programs: &Programs::new(environment),
+        home,
+        data: &home.join(BOARD),
+    };
+    let mut all = lender.github(&owner)?.unwrap_or_default();
+    all.extend(
+        lender
+            .accounts(&owner)?
+            .map(|accounts| (variable(), accounts)),
+    );
+    Ok(all)
+}
+
+impl Flow {
+    pub(crate) fn lender(&self) -> Lender<'_> {
+        Lender {
+            programs: &self.programs,
+            home: &self.delivery.home,
+            data: &self.data,
+        }
+    }
+
+    pub fn lent(&self, owner: &Owner) -> Result<Option<String>, String> {
+        self.lender().accounts(owner)
     }
 
     pub fn lent_for(&self, id: &str) -> Result<Option<String>, String> {
@@ -36,3 +132,6 @@ impl Flow {
         });
     }
 }
+
+#[cfg(test)]
+mod tests;

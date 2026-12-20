@@ -4,6 +4,7 @@ use crate::value::text;
 use json::Value;
 
 pub const NOTED: &str = "- Noted by an earlier agent: ";
+pub const LOOK: &str = "Look at the attached image.";
 const REMEMBER: &str = "When you learn a lasting fact about the project that the next task will need (an AWS account or profile, an environment, a service address, a convention), write it on its own line as `remember: <fact>` in your final answer; the board saves it to the project. Never write a secret there.";
 const ASK: &str = "The person follows this session on a board and answers your approvals and questions there: when the task leaves open a decision only they can make, ask with AskUserQuestion instead of guessing.";
 const WHERE: &str = "You work in a folder made for this task that holds one git worktree per repository of the project, each on the task's own branch. Stay inside it and change only the repositories the task needs.";

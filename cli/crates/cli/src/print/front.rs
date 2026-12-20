@@ -3,6 +3,7 @@ use super::inbox::Inbox;
 use super::talk::{self, Said};
 use crate::trail::Trail;
 use builtin::modes::Always;
+use commands::Picture;
 use json::Value;
 use sdk::front::Request;
 use sdk::{Answer, Front, Question, Show};
@@ -42,6 +43,7 @@ pub struct Printer<W: Write + Send> {
     mode: OnceLock<Arc<AtomicUsize>>,
     trail: OnceLock<Arc<Trail>>,
     always: OnceLock<Always>,
+    pictures: Mutex<Vec<Picture>>,
 }
 
 impl<W: Write + Send> Printer<W> {
@@ -59,6 +61,7 @@ impl<W: Write + Send> Printer<W> {
             mode: OnceLock::new(),
             trail: OnceLock::new(),
             always: OnceLock::new(),
+            pictures: Mutex::default(),
         }
     }
 
@@ -67,6 +70,14 @@ impl<W: Write + Send> Printer<W> {
             inbox: Some(inbox),
             ..self
         }
+    }
+
+    pub fn shown(&self, pictures: Vec<Picture>) {
+        *self.held_pictures() = pictures;
+    }
+
+    pub(super) fn held_pictures(&self) -> MutexGuard<'_, Vec<Picture>> {
+        self.pictures.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     pub fn inbox(&self) -> Option<&Inbox> {

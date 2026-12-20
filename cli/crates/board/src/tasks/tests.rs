@@ -67,3 +67,17 @@ fn a_task_from_before_projects_still_has_its_one_worktree() {
     card.say("worktree", "");
     assert!(trees_of(&card).is_empty());
 }
+
+#[test]
+fn an_issue_imported_with_an_own_account_never_shares_a_folder() {
+    let root = Scratch::new("own-issue");
+    let folder = |id: &str, account: &str| {
+        let fields = vec![("key", string("A-1")), ("account", string(account))];
+        let made = open(&programs(), &Card::blank(id, fields), (&[], &root.0)).unwrap();
+        let at = made.into_iter().find(|(name, _)| *name == "worktree");
+        at.unwrap().1.as_str().unwrap().to_string()
+    };
+    assert!(folder("aaaaaa-1", "").ends_with("/tasks/A-1"));
+    assert!(folder("aaaaaa-1", "ana").ends_with("/tasks/A-1-aaaaaa"));
+    assert!(folder("bbbbbb-1", "bia").ends_with("/tasks/A-1-bbbbbb"));
+}

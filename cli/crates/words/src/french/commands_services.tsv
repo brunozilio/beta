@@ -224,3 +224,4 @@ this screen cannot copy; select the text instead	cet écran ne peut pas copier ;
 a server is connected from a terminal; run {} connect in one	un serveur se connecte depuis un terminal ; lancez {} connect dans un terminal
 open a session on a server, signing in through the browser: /connect <address>	ouvrir une session sur un serveur, en se connectant par le navigateur : /connect <adresse>
 leave the server this terminal is connected to and forget it	quitter le serveur auquel ce terminal est connecté et l'oublier
+/{} changes the accounts of whoever opened this session; open one of your own	/{} modifie les comptes de la personne qui a ouvert cette session ; ouvrez la vôtre

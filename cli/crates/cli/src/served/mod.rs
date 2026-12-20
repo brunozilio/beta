@@ -5,6 +5,7 @@ mod ledger;
 mod pages;
 mod site;
 
+pub use board::lends;
 pub use pages::Paged;
 pub use site::{Served, remember, team};
 

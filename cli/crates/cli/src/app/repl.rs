@@ -33,6 +33,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
     fn dispatched(&mut self, text: &str, dispatch: Dispatch) -> Result<(), String> {
         if let Some(trail) = self.screen.trail() {
             trail.line(self.app.session.id(), text);
+            super::machine::seat(&mut self.app, &trail.by());
         }
         let done = dispatch(&mut self.app, text);
         if let Err(message) =

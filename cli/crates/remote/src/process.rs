@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-use access::Identity;
+use access::{Identity, Principal};
 
 use crate::daemon::{self, Begin, Busy, Daemon, Events, Gateway, Launch, Pages, Start, Team, Web};
 use crate::journal;
@@ -67,6 +67,8 @@ fn own() -> [String; 7] {
 pub fn home_variable() -> String {
     sys::brand::variable("HOME")
 }
+
+pub type Lends = Arc<dyn Fn(&Principal) -> Result<Vec<(String, String)>, String> + Send + Sync>;
 
 fn program() -> Result<PathBuf, String> {
     std::env::current_exe().map_err(|e| format!("cannot find the running program: {e}"))
@@ -131,6 +133,7 @@ pub fn revive(home: &Path) -> Result<(), String> {
 
 fn launch(home: &Path) -> Result<(), String> {
     let mut child = detached(home, &[DAEMON, RUN])?
+        .env_remove(person())
         .stderr(journal::open(home)?)
         .spawn()
         .map_err(|e| format!("cannot start the daemon: {e}"))?;
@@ -181,7 +184,7 @@ fn session_with(
     Ok(command)
 }
 
-fn launcher(home: &Path) -> Launch {
+fn launcher(home: &Path, lends: Lends) -> Launch {
     let home = home.to_path_buf();
     Arc::new(move |start: &Start| {
         let who = start.by.value().to_json();
@@ -198,7 +201,7 @@ fn launcher(home: &Path) -> Launch {
             .map(|(name, value)| (name.as_str(), *value))
             .collect();
         let mut command = session_with(&home, &start.workspace, &start.environment, &given)?;
-        command.stderr(Stdio::piped());
+        command.envs(lends(&start.by.who)?).stderr(Stdio::piped());
         started(command, &start.workspace).map(Some)
     })
 }
@@ -212,6 +215,7 @@ pub struct Served {
     pub web: Arc<dyn Web>,
     pub begin: Begin,
     pub busy: Busy,
+    pub lends: Lends,
 }
 
 pub fn serve(home: &Path, served: Served) -> Result<(), String> {
@@ -221,7 +225,7 @@ pub fn serve(home: &Path, served: Served) -> Result<(), String> {
         computer: &crate::address::computer(),
         identity: served.identity,
         team: served.team,
-        launch: launcher(home),
+        launch: launcher(home, served.lends),
         built: build(),
         gateway: served.gateway,
         events: served.events,

@@ -22,6 +22,21 @@ pub struct Turn {
     pub mode: String,
     pub effort: String,
     pub model: String,
+    pub images: Vec<Value>,
+}
+
+impl Turn {
+    fn line(&self) -> String {
+        let mut fields = vec![
+            ("type", string("message")),
+            ("text", string(&self.prompt)),
+            ("mode", string(&self.mode)),
+        ];
+        if !self.images.is_empty() {
+            fields.push(("images", Value::Array(self.images.clone())));
+        }
+        message(fields)
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -173,18 +188,27 @@ impl Runner {
             live.folded = Folded::default();
             live.lines.push_back(turn.prompt.clone());
             live.waiting += 1;
-            live.write(message(vec![
-                ("type", string("message")),
-                ("text", string(&turn.prompt)),
-                ("mode", string(&turn.mode)),
-            ]));
+            live.write(turn.line());
             return Ok(());
         }
         drop(live);
         if let Some(former) = former {
             self.signal(former.pid);
         }
-        self.spawn(id, turn, true)
+        if turn.images.is_empty() {
+            return self.spawn(id, turn, true);
+        }
+        let quiet = Turn {
+            prompt: String::new(),
+            images: Vec::new(),
+            ..turn.clone()
+        };
+        self.spawn(id, &quiet, true)?;
+        if let Some(live) = self.live().get_mut(id) {
+            live.lines = VecDeque::from([turn.prompt.clone()]);
+            live.write(turn.line());
+        }
+        Ok(())
     }
 
     pub fn open(self: &Arc<Self>, id: &str, turn: &Turn) -> Result<(), String> {

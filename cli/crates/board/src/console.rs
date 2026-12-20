@@ -140,6 +140,7 @@ impl Console {
             mode: "default".to_string(),
             effort: String::new(),
             model: String::new(),
+            images: Vec::new(),
         }
     }
 

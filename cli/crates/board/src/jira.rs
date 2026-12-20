@@ -1,12 +1,14 @@
 use crate::card::Card;
 use crate::machine::now;
+use crate::people::Person;
 use crate::settings::Jira;
 use crate::value::{cut, figure, list, object, said, string, text};
 use crate::web::{encoded, origin};
 use encoding::base64::encode;
 use json::Value;
 use sdk::ports::{Http, Reply};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const FIELDS: &str = "summary,description,issuetype,status,updated";
 const GATEWAY: &str = "api.atlassian.com";
@@ -24,7 +26,7 @@ pub struct Issue {
 
 pub struct Tracker {
     http: Arc<dyn Http>,
-    site: Mutex<String>,
+    sites: Mutex<HashMap<String, String>>,
 }
 
 pub fn basic(jira: &Jira) -> String {
@@ -77,12 +79,22 @@ fn instant(stamp: &str) -> Option<u64> {
     u64::try_from((seconds - ahead) * 1000).ok()
 }
 
+fn browse(key: &str, own: &str, site: &str) -> String {
+    let origin = origin(own);
+    if !origin.is_empty() && !origin.contains(GATEWAY) {
+        return format!("{origin}/browse/{key}");
+    }
+    match site {
+        "" => String::new(),
+        site => format!("{site}/browse/{key}"),
+    }
+}
+
 impl Tracker {
-    pub fn new(http: Arc<dyn Http>, site: &str) -> Tracker {
-        let site = site.strip_suffix('/').unwrap_or(site).to_string();
+    pub fn new(http: Arc<dyn Http>) -> Tracker {
         Tracker {
             http,
-            site: Mutex::new(site),
+            sites: Mutex::default(),
         }
     }
 
@@ -110,34 +122,28 @@ impl Tracker {
         }
     }
 
-    fn site(&self) -> String {
-        let held = self.site.lock().unwrap_or_else(PoisonError::into_inner);
-        held.clone()
+    fn sites(&self) -> MutexGuard<'_, HashMap<String, String>> {
+        self.sites.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn learn(&self, jira: &Jira) {
-        if !self.site().is_empty() {
-            return;
+    fn site(&self, jira: &Jira) -> String {
+        if !jira.site.is_empty() {
+            return jira.site.clone();
+        }
+        if let Some(site) = self.sites().get(&jira.url) {
+            return site.clone();
         }
         let info = self.call(jira, "/rest/api/2/serverInfo", None);
         let info = info.unwrap_or(Value::Null);
         let url = text(&info, "baseUrl");
         let url = url.strip_suffix('/').unwrap_or(url).to_string();
-        *self.site.lock().unwrap_or_else(PoisonError::into_inner) = url;
+        if !url.is_empty() {
+            self.sites().insert(jira.url.clone(), url.clone());
+        }
+        url
     }
 
-    fn browse(&self, key: &str, own: &str) -> String {
-        let origin = origin(own);
-        if !origin.is_empty() && !origin.contains(GATEWAY) {
-            return format!("{origin}/browse/{key}");
-        }
-        match self.site().as_str() {
-            "" => String::new(),
-            site => format!("{site}/browse/{key}"),
-        }
-    }
-
-    fn issue(&self, raw: &Value) -> Issue {
+    fn issue(raw: &Value, site: &str) -> Issue {
         let null = Value::Null;
         let fields = raw.get("fields").unwrap_or(&null);
         let named = |name: &str| {
@@ -152,7 +158,7 @@ impl Tracker {
         Issue {
             title,
             description: plain(fields.get("description")),
-            link: self.browse(&key, text(raw, "self")),
+            link: browse(&key, text(raw, "self"), site),
             kind: named("issuetype"),
             status: named("status"),
             updated: instant(text(fields, "updated")).unwrap_or_else(now),
@@ -161,13 +167,13 @@ impl Tracker {
     }
 
     pub fn search(&self, jira: &Jira, jql: &str) -> Result<Vec<Issue>, String> {
-        self.learn(jira);
+        let site = self.site(jira);
         let query = format!("jql={}&maxResults=50&fields={FIELDS}", encoded(jql));
         let found = self
             .call(jira, &format!("/rest/api/3/search/jql?{query}"), None)
             .or_else(|_| self.call(jira, &format!("/rest/api/2/search?{query}"), None))?;
         let issues = list(&found, "issues").iter();
-        Ok(issues.map(|raw| self.issue(raw)).collect())
+        Ok(issues.map(|raw| Tracker::issue(raw, &site)).collect())
     }
 
     pub fn comment(&self, jira: &Jira, key: &str, words: &str) -> Result<(), String> {
@@ -214,6 +220,15 @@ impl Tracker {
 }
 
 impl Issue {
+    pub fn known(&self, card: &Card, (person, own): (&Person, bool)) -> bool {
+        let kept = !card.text("account").is_empty();
+        let private = own || kept;
+        let (there, here) = (origin(card.text("link")), origin(&self.link));
+        let told = !there.is_empty() && !here.is_empty();
+        let elsewhere = private && told && there != here;
+        card.is("key", &self.key) && !elsewhere && (!private || person.sees(card))
+    }
+
     pub fn refresh(&self, card: &mut Card, project: &str) {
         card.say("title", &self.title);
         card.say("description", &self.description);

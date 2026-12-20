@@ -7,6 +7,7 @@ import { repeated, tallyOf } from "../page/folding.js";
 import { markdown } from "../page/md.js";
 import { modelChoices, modelLabel } from "../page/models.js";
 import { crumbs, toggled } from "../page/paths.js";
+import { dataOf, fitted } from "../page/pictures.js";
 
 test("a unified diff gives each line its old and new number", () => {
   const [file] = parse("diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -2,2 +2,2 @@ fn\n keep\n-old\n+new\n");
@@ -85,4 +86,11 @@ test("an audited act shows what it was about and leaves out what has a column of
   const line = { at: "2026-12-20T00:00:00Z", id: "a", name: "Ana", did: "run", role: "admin", via: "web", session: "s", command: "/model", task: "t1" };
   assert.equal(detailsOf(line), "/model · task: t1");
   assert.equal(whenOf("not a date"), "not a date");
+});
+
+test("a large image is made smaller in its own shape, and a small one stays", () => {
+  assert.deepEqual(fitted(4000, 1000), [2000, 500]);
+  assert.deepEqual(fitted(640, 480), [640, 480]);
+  assert.deepEqual(fitted(1, 9000), [1, 2000]);
+  assert.equal(dataOf("data:image/png;base64,b25l"), "b25l");
 });

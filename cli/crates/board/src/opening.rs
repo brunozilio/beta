@@ -6,6 +6,7 @@ use crate::delivery::Delivery;
 use crate::flow::Flow;
 use crate::hub::Hub;
 use crate::jira::Tracker;
+use crate::lending::BOARD;
 use crate::machine::Programs;
 use crate::mine::Mine;
 use crate::projects::{Project, Projects, checked};
@@ -78,7 +79,7 @@ impl Board {
             random,
             noted,
         } = opening;
-        let data = home.join("board");
+        let data = home.join(BOARD);
         let programs = Programs::new(environment);
         let listeners = Listeners::default();
         let (store, saving) = Store::open(&data, None, listeners.clone())?;
@@ -89,12 +90,11 @@ impl Board {
             wrapped: ("console", None),
         };
         let (console, spoken) = Console::open(&place, programs.clone(), listeners.clone())?;
-        let site = programs.variable("JIRA_SITE").unwrap_or("").to_string();
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
             projects: Arc::new(Projects::open(&data)?),
             delivery: Arc::new(Delivery {
-                tracker: Tracker::new(Arc::clone(&http), &site),
+                tracker: Tracker::new(Arc::clone(&http)),
                 home,
             }),
             store,

@@ -9,6 +9,7 @@ fn jira(url: &str) -> Jira {
         user: "me".to_string(),
         token: "t".to_string(),
         wiki: None,
+        site: String::new(),
     }
 }
 

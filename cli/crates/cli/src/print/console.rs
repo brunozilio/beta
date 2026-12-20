@@ -221,7 +221,7 @@ impl<W: Write + Send> Console for Printer<W> {
     }
 
     fn pictures(&self) -> Vec<Picture> {
-        Vec::new()
+        std::mem::take(&mut *self.held_pictures())
     }
 
     fn menu(&self, menu: Vec<Entry>, arguments: Vec<(String, Vec<Entry>)>) {
