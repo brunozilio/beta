@@ -7,10 +7,12 @@ use testkit::Memory;
 
 const ROOT: &str = "/work/app";
 const HOME: &str = "/home/me";
+const STORE: &str = "/srv/state";
 
 fn allowed(path: &str) -> bool {
     let secrets = Secrets {
         home: HOME.to_string(),
+        store: STORE.to_string(),
     };
     secrets
         .check(&attempt("read", "{}", &[path]).get(), &[])
@@ -56,10 +58,21 @@ fn fixture() -> Memory {
         ".aws/credentials",
         "app/.env.local",
         "aws_credentials_helper.py",
+        "docs/grants.json",
     ] {
         disk.write(&format!("{ROOT}/{path}"), "x").unwrap();
     }
     disk.write(&format!("{HOME}/.ssh/id_rsa"), "x").unwrap();
+    for path in [
+        "grants.json",
+        "config.json",
+        "history.jsonl",
+        "remote/secret",
+        "remote/key",
+        "browser/key",
+    ] {
+        disk.write(&format!("{STORE}/{path}"), "x").unwrap();
+    }
     disk
 }
 
@@ -81,6 +94,7 @@ fn run_in(disk: &Memory, tool: &str, folder: Option<&str>, command: &str) -> Res
     };
     let secrets = Secrets {
         home: HOME.to_string(),
+        store: STORE.to_string(),
     };
     secrets.check(&attempt, &[])
 }
@@ -222,4 +236,88 @@ fn a_word_counts_from_the_folder_the_command_runs_in() {
     let refused = run_in(&disk, "Bash", Some("config"), "cat prod.pem").unwrap_err();
     assert!(refused.contains("config/prod.pem"));
     assert!(run_in(&disk, "Bash", Some("src"), "cat .env").is_ok());
+}
+
+#[test]
+fn a_leading_change_of_folder_already_declared_is_not_followed_twice() {
+    let disk = fixture();
+    for (folder, command) in [
+        ("/work/app/config", "cd config && cat prod.pem"),
+        ("config", "cd config; cat prod.pem"),
+        ("/work/app/app", "cd app && grep KEY .env.local"),
+    ] {
+        let refused = run_in(&disk, "Bash", Some(folder), command);
+        assert!(refused.is_err(), "{folder}: {command}");
+    }
+}
+
+#[test]
+fn a_pattern_given_inside_its_flag_leaves_the_files_after_it_read() {
+    let disk = fixture();
+    for command in [
+        "grep --regexp=KEY .env",
+        "grep -eKEY .env",
+        "egrep -e=KEY .env",
+        "rg --regexp=KEY .env",
+        "grep --file=patterns .env",
+        "grep -fpatterns .env",
+        "grep -f.env README.md",
+    ] {
+        assert!(run_in(&disk, "Bash", None, command).is_err(), "{command}");
+    }
+    assert!(run_in(&disk, "Bash", None, "grep --regexp=KEY README.md").is_ok());
+}
+
+#[test]
+fn a_recursive_read_of_a_folder_that_holds_a_protected_file_is_refused() {
+    let disk = fixture();
+    for command in [
+        "grep -r KEY config",
+        "grep -rn KEY .",
+        "grep -R KEY app",
+        "grep --recursive KEY app",
+        "rg KEY config",
+        "rg --hidden KEY app",
+        "diff -r app /tmp/empty",
+        "find config -type f | xargs cat",
+        "find . | xargs grep KEY",
+    ] {
+        assert!(run_in(&disk, "Bash", None, command).is_err(), "{command}");
+    }
+    for command in [
+        "grep -r API_KEY src",
+        "rg KEY app",
+        "rg TODO src",
+        "find . -type f",
+        "find src -type f | xargs cat",
+        "cat config",
+    ] {
+        let outcome = run_in(&disk, "Bash", None, command);
+        assert!(outcome.is_ok(), "{command}: {outcome:?}");
+    }
+}
+
+#[test]
+fn the_stores_the_program_keeps_its_credentials_in_are_protected() {
+    let disk = fixture();
+    for command in [
+        "cat /srv/state/grants.json",
+        "jq . /srv/state/config.json",
+        "cat /srv/state/remote/secret",
+        "head /srv/state/remote/key",
+        "strings /srv/state/browser/key",
+        "cd /srv/state && cat config.json",
+        "grep -r token /srv/state",
+        "cat docs/grants.json",
+    ] {
+        let refused = run_in(&disk, "Bash", None, command);
+        let reason = refused.err().unwrap_or_default();
+        assert!(reason.contains("secrets must not enter"), "{command}");
+    }
+    assert!(run_in(&disk, "Bash", None, "cat /srv/state/history.jsonl").is_ok());
+    assert!(!allowed("/srv/state/config.json"));
+    assert!(!allowed("/srv/state/remote/secret"));
+    assert!(!allowed("docs/grants.json"));
+    assert!(allowed("/srv/state/history.jsonl"));
+    assert!(allowed("config.json"));
 }

@@ -7,7 +7,7 @@ use json::Value;
 use sdk::Attempt;
 
 const WORKFLOWS: &str = "workflows";
-const OWN: [&str; 3] = ["config.json", "plugins", "watches"];
+pub(in crate::hooks::guardrails) const OWN: [&str; 3] = ["config.json", "plugins", "watches"];
 const SCHEDULE: &str = "CronCreate";
 
 struct Kept {
@@ -25,7 +25,7 @@ impl Kept {
     }
 }
 
-fn mentioned(command: &str) -> Vec<String> {
+pub(in crate::hooks::guardrails) fn mentioned(command: &str) -> Vec<String> {
     let home = command.replace("${HOME}", "~").replace("$HOME", "~");
     let folder = toolbox::brand::folder();
     let mut found: Vec<String> = Vec::new();

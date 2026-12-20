@@ -41,6 +41,15 @@ pub(super) fn bound(folder: &str, only_read: bool) -> Result<String, String> {
     Ok(format!("type=bind,source={folder},target={folder}{end}"))
 }
 
+pub(super) fn hidden(folder: &str) -> Result<String, String> {
+    if folder.contains(',') || !folder.starts_with('/') {
+        return Err(format!(
+            "{folder} cannot be hidden from the sandbox: give an absolute path with no comma"
+        ));
+    }
+    Ok(format!("type=tmpfs,target={folder}"))
+}
+
 pub(super) fn complained(child: Child) -> String {
     let said = child.wait_with_output().map(|output| output.stderr);
     cause(&String::from_utf8_lossy(&said.unwrap_or_default()))

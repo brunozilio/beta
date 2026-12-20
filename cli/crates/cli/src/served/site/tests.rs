@@ -1,4 +1,5 @@
-use super::{ADDRESS, published, settings};
+use super::{ADDRESS, projects, published, settings};
+use std::path::Path;
 
 fn read(text: &str) -> (String, Option<String>) {
     let found = settings(&json::parse(text).unwrap());
@@ -34,4 +35,20 @@ fn the_address_people_open_is_set_without_losing_the_rest() {
     assert_eq!(set.to_json(), wanted);
     let fresh = published(json::Value::Null, "https://a.b");
     assert_eq!(fresh.to_json(), r#"{"server":{"url":"https://a.b"}}"#);
+}
+
+#[test]
+fn the_server_s_default_folder_never_holds_the_program_s_own_one() {
+    let base = std::env::temp_dir().join(format!("served-projects-{}", std::process::id()));
+    let home = base.join(sys::brand::home());
+    let made = projects(&home, Some(base.to_string_lossy().into_owned())).unwrap();
+    assert_eq!(Path::new(&made), base.join("projects"));
+    assert!(Path::new(&made).is_dir());
+    assert!(!home.starts_with(&made));
+    let alone = projects(&home, None).unwrap();
+    assert_eq!(Path::new(&alone), base.join("projects"));
+    let inside = base.join("projects").join(sys::brand::home());
+    let refused = projects(&inside, Some(base.to_string_lossy().into_owned()));
+    assert!(refused.is_err_and(|reason| reason.contains("server.folders")));
+    std::fs::remove_dir_all(&base).unwrap();
 }

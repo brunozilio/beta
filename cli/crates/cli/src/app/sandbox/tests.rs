@@ -9,7 +9,11 @@ fn read(text: &str) -> Value {
 fn it_is_off_until_the_person_s_own_settings_turn_it_on() {
     for off in ["{}", r#"{"sandbox":"off"}"#, r#"{"sandbox":null}"#] {
         assert!(!on(&read(off)), "{off}");
-        assert!(of(&read(off), "/work", &[]).unwrap().is_none());
+        assert!(
+            of(&read(off), ("/work", "/home/me/.kept"), &[])
+                .unwrap()
+                .is_none()
+        );
     }
     assert!(on(&read(r#"{"sandbox":"docker"}"#)));
     assert!(on(&read(r#"{"sandbox":{"network":"off"}}"#)));
@@ -58,6 +62,9 @@ fn a_setting_that_makes_no_sense_stops_the_session_instead_of_running_without_it
         r#"{"sandbox":{"mounts":"/a"}}"#,
         r#"{"sandbox":{"runtime":"sh"}}"#,
     ] {
-        assert!(of(&read(wrong), "/work", &[]).is_err(), "{wrong}");
+        assert!(
+            of(&read(wrong), ("/work", "/home/me/.kept"), &[]).is_err(),
+            "{wrong}"
+        );
     }
 }

@@ -99,7 +99,7 @@ fn settled(
 fn confined(home: &str, folder: &str) -> Result<Option<local::sandbox::Sandbox>, String> {
     let (store, _) = crate::app::machine::stores(home);
     let user = builtin::store::Store::config(&store)?.unwrap_or(Value::Null);
-    crate::app::sandbox::of(&user, folder, &crate::app::launcher::inherited())
+    crate::app::sandbox::of(&user, (folder, home), &crate::app::launcher::inherited())
 }
 
 fn carried(

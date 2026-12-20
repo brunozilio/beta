@@ -3,6 +3,7 @@ pub(crate) mod commands;
 mod exceptions;
 mod failures;
 mod foreground;
+mod gitdir;
 mod guard;
 mod hooks;
 mod linked;
@@ -13,6 +14,7 @@ mod repeat;
 mod scratch;
 pub(crate) mod secrets;
 pub(crate) mod sensitive;
+mod store;
 #[cfg(test)]
 mod testing;
 pub mod touched;
@@ -22,6 +24,7 @@ mod writes;
 
 use failures::Failures;
 use foreground::Foreground;
+use gitdir::GitFolders;
 use guard::Guard;
 use hooks::Hooks;
 use linked::Linked;
@@ -31,6 +34,7 @@ use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use secrets::Secrets;
 use sensitive::Sensitive;
 use std::sync::Arc;
+use store::Store;
 use workspace::Workspace;
 use worktrees::Worktrees;
 
@@ -98,11 +102,16 @@ pub fn sandboxed() -> Box<dyn Hook> {
     Guard::checking("sandbox", Arc::new(Scratch), Scratch::check)
 }
 
-pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {
+pub fn store(home: &str, user: &str) -> Box<dyn Hook> {
+    Guard::checking("store", Arc::new(Store::new(home, user)), Store::check)
+}
+
+pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str, store: &str) -> Guards {
     let workspace = Arc::new(Workspace::new(home));
     let worktrees = Arc::new(Worktrees::new(checkouts, config, home));
     let secrets = Arc::new(Secrets {
         home: home.to_string(),
+        store: store.to_string(),
     });
     let links = Linked {
         home: home.trim_end_matches('/').to_string(),
@@ -123,6 +132,7 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {
         Guard::checking("retry", Arc::new(Retry), Retry::check),
         Guard::checking("loop", Arc::new(Loop { limit: 3 }), Loop::check),
         Guard::checking("cycle", Arc::new(Cycle), Cycle::check),
+        Guard::asking("git", Arc::new(GitFolders::new(home)), GitFolders::confirm),
         Guard::asking("configuration", Arc::clone(&worktrees), Worktrees::confirm),
         Guard::checking("worktree", worktrees, Worktrees::check),
     ];

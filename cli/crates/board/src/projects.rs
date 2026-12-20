@@ -1,6 +1,7 @@
 use crate::card::Card;
 use crate::git::{Repository, by_name, repositories};
 use crate::machine::{Programs, now};
+use crate::prompts::NOTED;
 use crate::store::write_whole;
 use crate::value::{cut, figure, list, object, said, set, string, text};
 use json::Value;
@@ -199,21 +200,26 @@ pub fn remembered(words: &str) -> Vec<String> {
 
 pub fn kept(context: &str, facts: &[String]) -> (String, Vec<String>) {
     let known = context.to_lowercase();
+    let mut whole = context.trim_end().to_string();
     let mut added: Vec<String> = Vec::new();
     for fact in facts {
-        if !known.contains(&fact.to_lowercase()) && !added.contains(fact) {
-            added.push(fact.clone());
+        if known.contains(&fact.to_lowercase()) || added.contains(fact) {
+            continue;
         }
+        let line = format!("{NOTED}{fact}");
+        let longer = match whole.trim().is_empty() {
+            true => line,
+            false => format!("{whole}\n{line}"),
+        };
+        if longer.chars().count() > CONTEXT {
+            break;
+        }
+        whole = longer;
+        added.push(fact.clone());
     }
     if added.is_empty() {
         return (context.to_string(), added);
     }
-    let lines: Vec<String> = added.iter().map(|fact| format!("- {fact}")).collect();
-    let lines = lines.join("\n");
-    let whole = match context.trim() {
-        "" => lines,
-        _ => format!("{}\n{lines}", context.trim_end()),
-    };
     (whole, added)
 }
 

@@ -1,4 +1,5 @@
 use super::hooked::{Group, PROMPT, Reminded, context, first};
+use crate::tools::bash::READ_GIT;
 use sdk::ToolCtx;
 use sdk::ports::Shell;
 use sdk::price::day;
@@ -12,7 +13,7 @@ pub struct Context {
 }
 
 fn git(shell: &dyn Shell, root: &str, command: &str) -> Option<String> {
-    let output = shell.run(command, root, GIT_WAIT_MS).ok()?;
+    let output = shell.run_with(command, root, GIT_WAIT_MS, &READ_GIT).ok()?;
     let lines: Vec<&str> = output.text.lines().take(GIT_LINES).collect();
     (output.status == 0).then(|| lines.join("\n"))
 }

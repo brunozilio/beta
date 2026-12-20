@@ -4,7 +4,12 @@ use sdk::hook::Event;
 
 #[test]
 fn every_guardrail_has_its_own_name() {
-    let guards = all(Vec::new(), &json::Value::Null, "/home/me");
+    let guards = all(
+        Vec::new(),
+        &json::Value::Null,
+        "/home/me",
+        "/home/me/.store",
+    );
     let mut names: Vec<&str> = guards.hooks.iter().map(|each| each.name()).collect();
     let count = names.len();
     names.sort_unstable();
@@ -14,7 +19,12 @@ fn every_guardrail_has_its_own_name() {
 
 #[test]
 fn a_folder_added_to_the_session_widens_the_workspace_the_hooks_hold() {
-    let guards = all(Vec::new(), &json::Value::Null, "/home/me");
+    let guards = all(
+        Vec::new(),
+        &json::Value::Null,
+        "/home/me",
+        "/home/me/.store",
+    );
     let bed = Bed::default();
     let paths = ["/elsewhere/notes.md".to_string()];
     let args = json::Value::Null;
@@ -65,7 +75,12 @@ fn written(guards: &super::Guards, root: &str, path: &str) -> sdk::hook::HookRes
 #[test]
 fn the_harness_configuration_of_a_root_that_is_no_checkout_is_written_only_once_the_person_confirms()
  {
-    let guards = all(Vec::new(), &json::Value::Null, "/home/me");
+    let guards = all(
+        Vec::new(),
+        &json::Value::Null,
+        "/home/me",
+        "/home/me/.store",
+    );
     let root = "/data/tasks/T-1";
     for kept in [
         "settings.json",
@@ -86,4 +101,13 @@ fn the_harness_configuration_of_a_root_that_is_no_checkout_is_written_only_once_
     }
     let notes = written(&guards, root, "/data/tasks/T-1/repo/notes.md");
     assert_eq!((notes.block, notes.confirm), (None, None));
+}
+
+#[test]
+fn a_write_into_a_git_folder_is_made_only_once_the_person_confirms() {
+    let guards = all(Vec::new(), &json::Value::Null, "/home/me", "/home/me/.beta");
+    let answered = written(&guards, "/data/app", "/data/app/.git/hooks/pre-commit");
+    assert_eq!(answered.block, None);
+    let asked = answered.confirm.unwrap_or_default();
+    assert!(asked.starts_with("the git guardrail asks"));
 }

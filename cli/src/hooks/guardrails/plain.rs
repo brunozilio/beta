@@ -1,9 +1,12 @@
 pub(crate) mod flags;
 mod git;
+mod named;
 mod programs;
 mod split;
 
 use crate::tools::reading::reads_words;
+
+pub use named::named;
 
 pub fn refusal(command: &str) -> Option<String> {
     let Some(segments) = split::segments(command) else {

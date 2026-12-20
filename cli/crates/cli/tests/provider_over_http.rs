@@ -99,7 +99,8 @@ mod tests {
     fn parts<'a>(host: &'a Host<'a>) -> Parts<'a> {
         let reminded = builtin::hooks::reminders::all(&host.platform, Vec::new());
         let heard = builtin::hooks::reminders::split(reminded);
-        let guards = builtin::hooks::guardrails::all(Vec::new(), &json::Value::Null, &host.home);
+        let guards =
+            builtin::hooks::guardrails::all(Vec::new(), &json::Value::Null, &host.home, "");
         let mut hooks = guards.hooks;
         hooks.push(builtin::modes::judge(&builtin::modes::Current::default()));
         hooks.extend(heard);

@@ -1,5 +1,8 @@
 use super::lexer::{ANY, BRACE, LOOSE, Token, tokens};
 use crate::hooks::guardrails::workspace::resolve;
+use program::Program;
+
+mod program;
 
 const PREFIXES: [&str; 18] = [
     "{", "sudo", "env", "time", "nohup", "exec", "command", "builtin", "nice", "xargs", "then",
@@ -55,10 +58,16 @@ enum Next {
     Command,
 }
 
+pub struct Beneath {
+    pub folder: String,
+    pub hidden: bool,
+}
+
 #[derive(Default)]
 pub struct Read {
     pub paths: Vec<String>,
     pub patterns: Vec<String>,
+    pub folders: Vec<Beneath>,
 }
 
 struct Walk<'a> {
@@ -66,19 +75,34 @@ struct Walk<'a> {
     home: &'a str,
     read: Read,
     piped: Vec<String>,
+    listed: Vec<String>,
     fed: bool,
+    entered: bool,
+    program: Program,
 }
 
 pub fn reads(command: &str, folder: &str, home: &str) -> Read {
+    walked(command, folder, home, false)
+}
+
+pub fn entered(command: &str, folder: &str, home: &str) -> Read {
+    walked(command, folder, home, true)
+}
+
+fn walked(command: &str, folder: &str, home: &str, entered: bool) -> Read {
     let mut walk = Walk {
         folder: folder.to_string(),
         home,
         read: Read::default(),
         piped: Vec::new(),
+        listed: Vec::new(),
         fed: false,
+        entered,
+        program: Program::default(),
     };
     for simple in tokens(command).split(|token| *token == Token::Break) {
         walk.simple(simple);
+        walk.entered = false;
     }
     walk.read
 }
@@ -127,6 +151,7 @@ impl<'t> Walk<'_> {
                     let nested = reads(word, &self.folder, self.home);
                     self.read.paths.extend(nested.paths);
                     self.read.patterns.extend(nested.patterns);
+                    self.read.folders.extend(nested.folders);
                 }
                 (Next::Operand, None) => kind = self.name(word),
                 (Next::Operand, Some(current)) => {
@@ -139,6 +164,7 @@ impl<'t> Walk<'_> {
         if kind == Some(Kind::Copy) {
             operands.pop();
         }
+        self.descend(&operands);
         for operand in operands {
             self.add(operand);
         }
@@ -155,11 +181,18 @@ impl<'t> Walk<'_> {
         }
         let name = word.rsplit('/').next().unwrap_or(word);
         let kind = kind_of(name);
+        self.program = Program::of(name);
         let piped = std::mem::take(&mut self.piped);
+        let listed = std::mem::take(&mut self.listed);
         if std::mem::take(&mut self.fed) && kind != Kind::Quiet {
             for named in piped {
                 self.add(&named);
             }
+            let whole = listed.into_iter().map(|folder| Beneath {
+                folder,
+                hidden: true,
+            });
+            self.read.folders.extend(whole);
         }
         Some(kind)
     }
@@ -183,6 +216,7 @@ impl<'t> Walk<'_> {
             return self.flag(kind, word);
         }
         match kind {
+            Kind::Folder if std::mem::take(&mut self.entered) => (kind, Next::Operand),
             Kind::Folder => {
                 if let Some(place) = self.locate(word) {
                     self.folder = place;
@@ -196,26 +230,6 @@ impl<'t> Walk<'_> {
                 operands.push(word);
                 (kind, Next::Operand)
             }
-        }
-    }
-
-    fn flag(&mut self, kind: Kind, word: &str) -> (Kind, Next) {
-        if let Some((flag, value)) = word.split_once('=') {
-            if !DATA_FLAGS.contains(&flag) {
-                self.add(value);
-            }
-            return (kind, Next::Operand);
-        }
-        if kind == Kind::Shell && !word.starts_with("--") && word.ends_with('c') {
-            return (kind, Next::Command);
-        }
-        let kind = match kind == Kind::Pattern && PATTERN_GIVEN.contains(&word) {
-            true => Kind::Plain,
-            false => kind,
-        };
-        match DATA_FLAGS.contains(&word) {
-            true => (kind, Next::Skip),
-            false => (kind, Next::Operand),
         }
     }
 

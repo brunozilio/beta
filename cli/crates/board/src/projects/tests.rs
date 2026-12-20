@@ -78,7 +78,20 @@ fn the_agent_s_remember_lines_are_added_to_the_project_context_once() {
     let (context, _) = kept("Prod is in eu-west-1", &facts);
     assert_eq!(
         context,
-        "Prod is in eu-west-1\n- Staging runs in account 1234\n- Deploys go through ArgoCD"
+        "Prod is in eu-west-1\n- Noted by an earlier agent: Staging runs in account 1234\n- Noted by an earlier agent: Deploys go through ArgoCD"
     );
     assert!(kept(&context, &facts).1.is_empty());
+}
+
+#[test]
+fn remembered_lines_never_grow_the_context_past_its_limit() {
+    let context = "x".repeat(19_900);
+    let facts: Vec<String> = (0..5)
+        .map(|n| format!("fact {n} {}", "y".repeat(40)))
+        .collect();
+    let (whole, added) = kept(&context, &facts);
+    assert!(whole.chars().count() <= 20_000, "{}", whole.chars().count());
+    assert_eq!(added.len(), 1);
+    let full = "x".repeat(20_000);
+    assert_eq!(kept(&full, &facts), (full.clone(), Vec::new()));
 }

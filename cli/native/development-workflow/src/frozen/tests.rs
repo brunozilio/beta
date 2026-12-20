@@ -481,8 +481,12 @@ fn a_file_removed_from_a_frozen_folder_is_restored_and_a_rewritten_list_is_left_
 fn judged_by_the_program(command: &str, folder: &str) -> Option<String> {
     let bench = bench();
     let config = Value::Object(Vec::new());
-    let guards =
-        builtin::hooks::guardrails::all(vec!["/work/app".to_string()], &config, "/home/dev");
+    let guards = builtin::hooks::guardrails::all(
+        vec!["/work/app".to_string()],
+        &config,
+        "/home/dev",
+        "/home/dev/.store",
+    );
     let args = Value::Object(vec![(
         "command".to_string(),
         Value::String(command.to_string()),

@@ -273,7 +273,10 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
     let card = until(board, &id, |card| text(card, "column") == "done");
     assert!(!std::path::Path::new(text(&card, "worktree")).exists());
     let (_, state) = call(board, &admin(), ("GET /api/state", ""));
-    assert_eq!(text(&list(&state, "projects")[0], "context"), "- uses sh");
+    assert_eq!(
+        text(&list(&state, "projects")[0], "context"),
+        "- Noted by an earlier agent: uses sh"
+    );
     let mut said = Vec::new();
     while let Heard::Said(text) = stream.next(Duration::ZERO) {
         said.push(text);
@@ -550,6 +553,29 @@ fn an_approver_accepts_or_dismisses_a_plan_but_only_an_operator_keeps_it_plannin
     let dismiss = r#"{"choice":"dismiss"}"#;
     let route = format!("POST /api/cards/{last}/plan");
     assert_eq!(call(&board, &approver(), (&route, dismiss)).0, 200);
+    board.stop();
+}
+
+#[test]
+fn an_approver_approves_a_plan_but_only_an_operator_turns_on_auto_mode() {
+    let Bench { folder, board } = bench("bypass");
+    let id = asking(&board, "Ship it");
+    let answer = format!("POST /api/cards/{id}/answer");
+    let bypass = r#"{"asked":1,"verdict":"bypass"}"#;
+    let (status, told) = call(&board, &approver(), (&answer, bypass));
+    assert_eq!(status, 403);
+    assert!(
+        text(&told, "error").contains("operator"),
+        "{}",
+        told.to_json()
+    );
+    assert!(!folder.read("log").contains(r#""verdict":"bypass""#));
+    let manual = r#"{"asked":1,"verdict":"manual"}"#;
+    assert_eq!(call(&board, &approver(), (&answer, manual)).0, 200);
+    let other = asking(&board, "Ship that");
+    let answer = format!("POST /api/cards/{other}/answer");
+    assert_eq!(call(&board, &operator(), (&answer, bypass)).0, 200);
+    waited(|| folder.read("log").contains(r#""verdict":"bypass""#));
     board.stop();
 }
 

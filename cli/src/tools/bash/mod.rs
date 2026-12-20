@@ -3,6 +3,8 @@ mod place;
 
 use super::args;
 use super::reading::reads_only;
+use crate::hooks::guardrails::plain::named;
+use crate::hooks::guardrails::resolve;
 use json::Value;
 use json::schema::{Schema, optional, required};
 use sdk::front::Show;
@@ -16,10 +18,13 @@ const MAX_CHARS: usize = 8_000;
 const WHOLE_CHARS: usize = 16_000_000;
 const MAIN: &str = "main";
 const FOLDER: &str = "folder";
-const READ_GIT: (&str, &str) = (
-    "GIT_CONFIG_PARAMETERS",
-    "'safe.bareRepository=explicit' 'core.fsmonitor=false'",
-);
+pub const READ_GIT: [(&str, &str); 2] = [
+    (
+        "GIT_CONFIG_PARAMETERS",
+        "'safe.bareRepository=explicit' 'core.fsmonitor=false' 'core.pager=cat' 'log.showSignature=false' 'gpg.program=gpg' 'gpg.ssh.program=ssh-keygen' 'gpg.x509.program=gpgsm'",
+    ),
+    ("GIT_OPTIONAL_LOCKS", "0"),
+];
 const CUT_HINT: &str = "to see the rest, run it again filtered with grep, head or tail, or send the output to a file and grep it";
 
 #[derive(Default)]
@@ -76,11 +81,25 @@ impl Tool for Bash {
     fn paths_in(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
         let command = input.get("command").and_then(Value::as_str).unwrap_or("");
         let current = given(ctx, input).or_else(|| self.kept(ctx));
-        match (current, place::target(command)) {
-            (Some(current), _) => vec![place::entered(&current, command)],
+        let mut paths = match (&current, place::target(command)) {
+            (Some(current), _) => vec![place::entered(current, command)],
             (None, Some(target)) => vec![target.to_string()],
             (None, None) => Vec::new(),
+        };
+        if !self.read_only_for(input) {
+            return paths;
         }
+        let start = current.unwrap_or_else(|| ctx.root.to_string());
+        let place = paths.first().map(|place| resolve(&start, place));
+        let named: Vec<String> = named(command, &start)
+            .into_iter()
+            .filter(|path| Some(path) != place.as_ref())
+            .collect();
+        if paths.is_empty() && !named.is_empty() {
+            paths.push(start);
+        }
+        paths.extend(named);
+        paths
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
@@ -181,10 +200,11 @@ impl Bash {
 }
 
 fn variables<'a>(command: &str, mark: &'a str) -> Vec<(&'a str, &'a str)> {
-    match reads_only(command) {
-        true => vec![(mark, "1"), READ_GIT],
-        false => vec![(mark, "1")],
+    let mut variables = vec![(mark, "1")];
+    if reads_only(command) {
+        variables.extend(READ_GIT);
     }
+    variables
 }
 
 fn interrupted(text: &str) -> String {

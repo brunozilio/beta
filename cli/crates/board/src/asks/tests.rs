@@ -116,3 +116,25 @@ fn only_an_answer_that_carries_words_of_its_own_tells_the_agent_something() {
     let change = r#"{"verdict":"change","text":"!ls"}"#;
     assert!(given(PLAN, change).unwrap().tells);
 }
+
+#[test]
+fn only_the_auto_mode_verdict_lifts_the_approval_gate() {
+    for verdict in ["accept", "dismiss", "manual"] {
+        let body = format!(r#"{{"verdict":"{verdict}"}}"#);
+        assert!(!given(PLAN, &body).unwrap().lifts);
+    }
+    assert!(given(PLAN, r#"{"verdict":"bypass"}"#).unwrap().lifts);
+    assert!(!given(EDIT, r#"{"choice":"always"}"#).unwrap().lifts);
+}
+
+#[test]
+fn a_hook_s_confirmation_on_an_edit_always_reaches_a_person() {
+    let confirm = r#"{"ask":"permission","tool":"Write","reason":"the sensitive guardrail asks: a card number"}"#;
+    let allowing = Card::blank("c", vec![("allowEdits", Value::Bool(true))]);
+    assert!(!allowed_already(&allowing, &parsed(confirm)));
+    let working = Card::blank("c", vec![("column", Value::String("working".to_string()))]);
+    assert!(allowed_already(&working, &parsed(EDIT)));
+    assert!(!allowed_already(&working, &parsed(confirm)));
+    let plain = r#"{"ask":"permission","tool":"Write","reason":null}"#;
+    assert!(allowed_already(&working, &parsed(plain)));
+}
