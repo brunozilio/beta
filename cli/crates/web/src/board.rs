@@ -93,12 +93,13 @@ impl Site {
     }
 
     pub(crate) fn boards(&self, path: &str, request: &Request) -> bool {
-        !path.starts_with(OWN) && self.ready() && self.inside(request).is_some()
+        let read_elsewhere = request.method == "GET" && self.foreign(request);
+        !path.starts_with(OWN) && self.ready() && !read_elsewhere && self.entered(request).is_some()
     }
 
     pub(crate) fn relay(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
-        if request.method != "GET" && !self.ours(request) {
-            (self.noted)(self.inside(request).as_ref(), "change refused");
+        if self.foreign(request) || (request.method != "GET" && !self.ours(request)) {
+            (self.noted)(self.entered(request).as_ref(), "change refused");
             return refuse(responder, 403, "ask from the server's own page");
         }
         let (Some(who), Some(board)) = (self.inside(request), self.board.clone()) else {

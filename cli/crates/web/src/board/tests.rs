@@ -228,3 +228,36 @@ fn boards_that_take_long_to_answer_do_not_hold_up_everyone_else() {
     drop((streams, waiting));
     server.stop();
 }
+
+#[test]
+fn a_page_on_another_port_of_the_same_host_reads_nothing_with_the_cookie() {
+    let board = board();
+    let server = site(Some(board.clone() as Boarded));
+    let admin = entered(&server, "ana");
+    let get = |path: &str, sent: &str| {
+        let head = format!("GET {path} HTTP/1.1\r\nCookie: {admin}{sent}");
+        asked(&server, &head, "")
+    };
+    let other = "\r\nOrigin: http://localhost:9999\r\nSec-Fetch-Site: same-site";
+    let fetched = "\r\nSec-Fetch-Site: same-site\r\nSec-Fetch-Mode: no-cors";
+    let opened = "\r\nSec-Fetch-Site: same-site\r\nSec-Fetch-Mode: navigate";
+    assert!(get("/api/state", other).starts_with("HTTP/1.1 401"));
+    assert!(get("/api/events", other).starts_with("HTTP/1.1 401"));
+    assert!(get("/api/state", fetched).starts_with("HTTP/1.1 401"));
+    assert!(get("/api/me", other).contains(r#""name":null"#));
+    let page = get("/", opened);
+    assert!(page.starts_with("HTTP/1.1 200") && !page.contains("the board"));
+    let posted = format!("POST /api/cards HTTP/1.1\r\nCookie: {admin}{other}");
+    assert!(asked(&server, &posted, "{}").starts_with("HTTP/1.1 403"));
+    let forged = format!(
+        "POST /api/cards HTTP/1.1\r\nCookie: {admin}\r\nOrigin: http://localhost\r\nSec-Fetch-Site: same-site"
+    );
+    assert!(asked(&server, &forged, "{}").starts_with("HTTP/1.1 403"));
+    assert!(board.heard.lock().unwrap().is_empty());
+    let own = "\r\nSec-Fetch-Site: same-origin";
+    assert!(get("/api/state", own).ends_with("the board"));
+    assert!(get("/", "\r\nSec-Fetch-Site: none").ends_with("the board"));
+    assert!(get("/api/state", "").ends_with("the board"));
+    assert!(get("/api/me", own).contains(r#""name":"ana""#));
+    server.stop();
+}

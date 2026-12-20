@@ -130,8 +130,23 @@ impl Site {
         !host.is_empty() && origin.is_some_and(|origin| origin.eq_ignore_ascii_case(&own))
     }
 
-    pub(crate) fn inside(&self, request: &Request) -> Option<Principal> {
+    pub(crate) fn foreign(&self, request: &Request) -> bool {
+        let sent = request
+            .header("sec-fetch-site")
+            .map(str::to_ascii_lowercase);
+        let elsewhere = sent.is_some_and(|site| !matches!(site.as_str(), "same-origin" | "none"));
+        elsewhere || (request.header("origin").is_some() && !self.ours(request))
+    }
+
+    pub(crate) fn entered(&self, request: &Request) -> Option<Principal> {
         self.door.inside(entry(request)?)
+    }
+
+    pub(crate) fn inside(&self, request: &Request) -> Option<Principal> {
+        if self.foreign(request) {
+            return None;
+        }
+        self.entered(request)
     }
 
     pub(crate) fn cookie(&self, value: &str, lasts: u32) -> String {
