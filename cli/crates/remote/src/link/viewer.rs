@@ -49,7 +49,7 @@ pub struct Viewer {
     environment: Vec<(String, String)>,
 }
 
-pub(crate) fn carried(environment: &[(String, String)]) -> Value {
+pub(super) fn carried(environment: &[(String, String)]) -> Value {
     let pairs = environment
         .iter()
         .map(|(name, value)| (name.clone(), string(value.as_str())));
@@ -152,10 +152,6 @@ impl Viewer {
     pub fn started(&self) -> Result<String, String> {
         let started = self.wait("started", START_WAIT)?;
         Ok(text(&started, "session").to_string())
-    }
-
-    pub fn trust(&self) -> Result<(), String> {
-        self.send(&object(vec![("type", string("trust"))]))
     }
 
     pub fn say(&self, session: &str, said: &str) -> Result<(), String> {

@@ -11,7 +11,6 @@ const MINUTE: u64 = 60_000;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Asked {
     Run,
-    Link,
     Status,
     Stop,
     Restart,
@@ -35,7 +34,6 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
     let words: Vec<&str> = rest.iter().map(String::as_str).collect();
     match words.as_slice() {
         [each] if *each == RUN => Ok(Some(Asked::Run)),
-        [each] if *each == remote::LINK => Ok(Some(Asked::Link)),
         [] | ["status"] => Ok(Some(Asked::Status)),
         ["stop"] => Ok(Some(Asked::Stop)),
         ["restart"] => Ok(Some(Asked::Restart)),
@@ -49,9 +47,6 @@ pub fn run(asked: &Asked) -> Result<(), String> {
     if *asked == Asked::Run {
         return crate::app::phone::daemon(&home, false);
     }
-    if *asked == Asked::Link {
-        return crate::client::far::link(&home);
-    }
     let said = told(*asked, Path::new(&home))?;
     let _ = writeln!(std::io::stdout(), "{said}");
     Ok(())
@@ -59,7 +54,7 @@ pub fn run(asked: &Asked) -> Result<(), String> {
 
 fn told(asked: Asked, home: &Path) -> Result<String, String> {
     match asked {
-        Asked::Run | Asked::Link => Ok(String::new()),
+        Asked::Run => Ok(String::new()),
         Asked::Status if !remote::running(home) => Ok(stopped()),
         Asked::Status => Ok(shown(&remote::overview(home)?, now())),
         Asked::Stop if !remote::running(home) => Ok(stopped()),
