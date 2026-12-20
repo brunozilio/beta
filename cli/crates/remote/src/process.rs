@@ -9,7 +9,7 @@ use access::Identity;
 
 use crate::daemon::{self, Begin, Busy, Daemon, Events, Gateway, Launch, Pages, Start, Team, Web};
 use crate::journal;
-use crate::link::client::{built, running, stop};
+use crate::link::client::{probe, running, stop};
 
 pub const DAEMON: &str = "daemon";
 pub const RUN: &str = "run";
@@ -89,12 +89,13 @@ fn reaped(mut child: Child) {
 }
 
 pub fn restart(home: &Path) -> Result<(), String> {
+    probe(home)?;
     retire(home);
     launch(home)
 }
 
 pub fn ensure(home: &Path) -> Result<(), String> {
-    match built(home) {
+    match probe(home)? {
         Some(theirs) if theirs == build() => return Ok(()),
         Some(_) => retire(home),
         None => {}
@@ -103,7 +104,7 @@ pub fn ensure(home: &Path) -> Result<(), String> {
 }
 
 pub fn revive(home: &Path) -> Result<(), String> {
-    if running(home) {
+    if probe(home)?.is_some() {
         return Ok(());
     }
     launch(home)

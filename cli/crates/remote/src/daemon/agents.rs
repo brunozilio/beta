@@ -25,8 +25,10 @@ use crate::roles::{Keys, WRONG_KEY};
 use crate::value::{kind, object, string, text};
 
 mod asked;
+mod proved;
 
 use asked::told;
+use proved::greeted;
 
 const FIRST_LINE_WAIT: Duration = Duration::from_secs(5);
 const LARGEST_LINE: u64 = 8 * 1024 * 1024;
@@ -138,38 +140,42 @@ fn serve(agents: &Agents, socket: TcpStream) {
     let Some(first) = lines.next() else {
         return;
     };
-    let hello = json::parse(&first).unwrap_or(Value::Null);
-    if kind(&hello) == "event" {
-        let told = delivered(&agents.events, &hello);
-        noted::delivered(&agents.home, &hello, &told);
+    let first = json::parse(&first).unwrap_or(Value::Null);
+    let Some(proved) = greeted(agents, &socket, first, &mut lines) else {
+        return;
+    };
+    let hello = &proved.hello;
+    if kind(hello) == "event" {
+        let told = delivered(&agents.events, hello);
+        noted::delivered(&agents.home, hello, &told);
         reply(&socket, &told);
         return;
     }
-    let person = entering(agents, &hello);
-    if person.is_none() && !agents.keys.admits(kind(&hello), text(&hello, "key")) {
+    let person = entering(agents, hello);
+    if person.is_none() && !proved.admitted(agents) {
         let refused = object(vec![("type", string("error")), ("text", string(WRONG_KEY))]);
-        noted::refused(&agents.home, &hello);
+        noted::refused(&agents.home, hello);
         reply(&socket, &refused);
         return;
     }
     agents.quiet.touch();
-    if !["register", "view", "phone"].contains(&kind(&hello)) {
-        noted::asked(&agents.home, &hello);
+    if !["register", "view", "phone"].contains(&kind(hello)) {
+        noted::asked(&agents.home, hello);
     }
-    if let Some(told) = told(agents, &hello) {
+    if let Some(told) = told(agents, hello) {
         reply(&socket, &told);
         return;
     }
-    if kind(&hello) == "stop" {
-        return stop(agents, &socket, &hello);
+    if kind(hello) == "stop" {
+        return stop(agents, &socket, hello);
     }
     let Some(lines) = lines.unhurried() else {
         return;
     };
-    match kind(&hello) {
-        "register" => session(agents, &socket, &hello, lines),
+    match kind(hello) {
+        "register" => session(agents, &socket, hello, lines),
         _ => {
-            let pairs = agents.keys.pairs(text(&hello, "key"));
+            let pairs = agents.keys.pairs(text(hello, "key"));
             let afar = hello.get("person").map(named);
             watching(agents, &socket, lines, (person, afar, pairs));
         }

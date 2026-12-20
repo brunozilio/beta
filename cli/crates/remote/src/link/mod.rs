@@ -1,5 +1,6 @@
 pub mod client;
 mod inbound;
+mod proved;
 mod relink;
 pub mod route;
 pub mod viewer;
