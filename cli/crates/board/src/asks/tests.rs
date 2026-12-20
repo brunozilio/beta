@@ -96,3 +96,23 @@ fn edits_pass_without_asking_once_allowed_and_the_newest_open_ask_is_the_pending
     assert_eq!(pending(&card, None).map(|ask| text(ask, "id")), Some("i2"));
     assert_eq!(pending(&card, Some(1)), None);
 }
+
+#[test]
+fn only_an_answer_that_carries_words_of_its_own_tells_the_agent_something() {
+    let picked = r#"{"ask":"question","questions":[{"header":"A","text":"a?","choices":[{"label":"red"}]}]}"#;
+    assert!(!given(picked, r#"{"answers":[["red"]]}"#).unwrap().tells);
+    assert!(given(picked, r#"{"answers":[["!ls"]]}"#).unwrap().tells);
+    assert!(!given(picked, r#"{"dismiss":true}"#).unwrap().tells);
+    for plain in ["yes", "no"] {
+        let body = format!(r#"{{"choice":"{plain}"}}"#);
+        assert!(!given(BASH, &body).unwrap().tells);
+    }
+    let instead = r#"{"choice":"instead","text":"!ls"}"#;
+    assert!(given(BASH, instead).unwrap().tells);
+    for verdict in ["accept", "dismiss", "manual", "bypass"] {
+        let body = format!(r#"{{"verdict":"{verdict}"}}"#);
+        assert!(!given(PLAN, &body).unwrap().tells);
+    }
+    let change = r#"{"verdict":"change","text":"!ls"}"#;
+    assert!(given(PLAN, change).unwrap().tells);
+}

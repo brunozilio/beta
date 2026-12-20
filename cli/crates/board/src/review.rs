@@ -2,12 +2,24 @@ use crate::asks::{allowance, allowed_already, answered, comments_of, listed, pen
 use crate::card::{Card, item, mode_for, spoken};
 use crate::events::PAGES;
 use crate::flow::Flow;
+use crate::people::Person;
 use crate::prompts::{implementing, planning};
 use crate::runner::{Ended, Heed};
 use crate::value::{list, object, string, text, whole};
+use access::Role;
 use json::Value;
 
+type Told = Result<(), String>;
+
 const NO_PLAN: &str = "there is no plan waiting for approval";
+pub const ONLY_OPERATORS: &str = "only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it";
+
+fn may_tell(person: &Person) -> Result<(), String> {
+    match person.is_at_least(Role::Operator) {
+        true => Ok(()),
+        false => Err(ONLY_OPERATORS.to_string()),
+    }
+}
 
 fn verdict(approved: bool, said: &str, comments: Value) -> Value {
     item(
@@ -36,11 +48,14 @@ fn reviewed(card: &mut Card, (approved, said): (bool, &str), comments: Value) {
 }
 
 impl Flow {
-    pub fn answer(&self, id: &str, asked: i64, body: &Value) -> Result<(), String> {
+    pub fn answer(&self, by: &Person, id: &str, asked: i64, body: &Value) -> Result<(), String> {
         let card = self.card(id)?;
         let gone = "that question was already answered or the agent stopped waiting for it";
         let ask = pending(&card, Some(asked)).cloned().ok_or(gone)?;
         let given = answered(&ask, body)?;
+        if given.tells {
+            may_tell(by)?;
+        }
         let item = text(&ask, "id");
         let marked = |status: &str, said: Option<&str>| {
             self.store.edit(id, |card| card.mark(item, status, said))
@@ -76,14 +91,14 @@ impl Flow {
         ask.and_then(|ask| whole(ask, "asked"))
     }
 
-    fn judged(&self, id: &str, asked: i64, body: Vec<(&str, Value)>) -> Result<(), String> {
-        self.answer(id, asked, &object(body))
+    fn judged(&self, by: &Person, (id, asked): (&str, i64), body: Vec<(&str, Value)>) -> Told {
+        self.answer(by, id, asked, &object(body))
     }
 
-    pub fn accept(&self, id: &str) -> Result<(), String> {
+    pub fn accept(&self, by: &Person, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         if let Some(asked) = self.review(&card) {
-            return self.judged(id, asked, vec![("verdict", string("accept"))]);
+            return self.judged(by, (id, asked), vec![("verdict", string("accept"))]);
         }
         if !card.is("planState", "pending") {
             return Err(NO_PLAN.to_string());
@@ -106,10 +121,10 @@ impl Flow {
         Ok(())
     }
 
-    pub fn dismiss(&self, id: &str) -> Result<(), String> {
+    pub fn dismiss(&self, by: &Person, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         if let Some(asked) = self.review(&card) {
-            return self.judged(id, asked, vec![("verdict", string("dismiss"))]);
+            return self.judged(by, (id, asked), vec![("verdict", string("dismiss"))]);
         }
         if !card.is("planState", "pending") {
             return Err(NO_PLAN.to_string());
@@ -121,7 +136,8 @@ impl Flow {
         Ok(())
     }
 
-    pub fn reconsider(&self, id: &str, words: &str, given: &Value) -> Result<(), String> {
+    pub fn reconsider(&self, by: &Person, id: &str, (words, given): (&str, &Value)) -> Told {
+        may_tell(by)?;
         let card = self.card(id)?;
         if let Some(asked) = self.review(&card) {
             let body = vec![
@@ -129,7 +145,10 @@ impl Flow {
                 ("text", string(words)),
                 ("comments", given.clone()),
             ];
-            return self.judged(id, asked, body);
+            return self.judged(by, (id, asked), body);
+        }
+        if !card.is("planState", "pending") {
+            return Err(NO_PLAN.to_string());
         }
         let comments = comments_of(Some(given));
         if comments.is_empty() {

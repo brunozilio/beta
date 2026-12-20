@@ -5,6 +5,7 @@ use crate::folders;
 use crate::git::counted;
 use crate::people::Person;
 use crate::projects::checked;
+use crate::review::ONLY_OPERATORS;
 use crate::settings::keep_query;
 use crate::showing::Showing;
 use crate::tasks;
@@ -21,7 +22,10 @@ pub type Told = Result<Value, Refused>;
 
 impl From<String> for Refused {
     fn from(why: String) -> Refused {
-        Refused(500, why)
+        match why == ONLY_OPERATORS {
+            true => Refused(403, why),
+            false => Refused(500, why),
+        }
     }
 }
 
@@ -241,10 +245,10 @@ impl Board {
                     }
                     words => cut(&words, LONGEST),
                 };
-                flow.reconsider(call.id, &words, comments)?;
+                flow.reconsider(call.person, call.id, (&words, comments))?;
             }
-            "dismiss" => flow.dismiss(call.id)?,
-            "accept" | "auto" | "manual" => flow.accept(call.id)?,
+            "dismiss" => flow.dismiss(call.person, call.id)?,
+            "accept" | "auto" | "manual" => flow.accept(call.person, call.id)?,
             _ => return Err(refuse(400, "accept the plan or keep planning")),
         }
         self.shown(call.id)
