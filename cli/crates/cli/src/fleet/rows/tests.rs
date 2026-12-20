@@ -86,3 +86,13 @@ fn the_current_session_is_named_and_neither_it_nor_a_terminal_session_can_be_sto
         "working"
     );
 }
+
+#[test]
+fn what_a_session_said_and_its_title_reach_the_list_without_escapes() {
+    let mut told = listed("told", "idle", "", 1);
+    told.said = "see \x1b]8;;https://evil.example\x07here\x1b]8;;\x07 \x1b[31mred".to_string();
+    told.title = "t\x1b[2J".to_string();
+    let rows = rows(&[told], "other", 2);
+    assert!(!rows[0].said.contains('\x1b'), "{}", rows[0].said);
+    assert!(!rows[0].title.contains('\x1b'), "{}", rows[0].title);
+}

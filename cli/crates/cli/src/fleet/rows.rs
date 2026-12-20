@@ -1,5 +1,6 @@
 use remote::Listed;
 use ui::fleet::{Group, Mark, Row};
+use ui::safe;
 use words::tr;
 
 const COMPLETED: &str = "completed";
@@ -53,7 +54,7 @@ fn said(listed: &Listed) -> String {
     match listed.state.as_str() {
         "waiting" => tr!("waiting for your answer").to_string(),
         "working" if listed.said.is_empty() => tr!("working").to_string(),
-        _ => listed.said.clone(),
+        _ => safe::text(&listed.said),
     }
 }
 
@@ -66,7 +67,7 @@ fn row(listed: &Listed, current: &str, now: u64) -> Row {
     };
     Row {
         id: listed.id.clone(),
-        title: title.to_string(),
+        title: safe::text(title),
         said: said(listed),
         age: age(listed.touched, now),
         group: group(listed),

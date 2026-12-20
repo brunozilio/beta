@@ -49,7 +49,7 @@ impl<W: Write> Terminal<W> {
         if self.keys.is_none() {
             return self.attach(text);
         }
-        self.flash = Some((safe::styled(text), Instant::now()));
+        self.flash = Some((safe::text(text), Instant::now()));
         self.refresh()
     }
 
