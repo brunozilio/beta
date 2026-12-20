@@ -62,6 +62,7 @@ fn join(screen: &Screen<Vec<u8>>, phone: u64, seat: Option<Seat>) {
 fn seat(holds: bool) -> Option<Seat> {
     Some(Seat {
         holds,
+        echoes: false,
         level: "ansi256".to_string(),
         shade: "dark".to_string(),
     })
@@ -107,4 +108,18 @@ fn a_terminal_that_joins_late_gets_the_title_of_the_session() {
     let desk = screen.mirrors.find(DESK).unwrap().ui;
     assert_eq!(lock(&desk).theme().names(), ("ansi256", "dark"));
     assert_eq!(lock(&screen.mirrors.stage).settings.title, "fix the login");
+}
+
+#[test]
+fn what_was_being_typed_is_still_there_when_the_terminal_links_again() {
+    let screen = screen();
+    join(&screen, DESK, seat(true));
+    screen.set_line(Some(DESK), "half a tho");
+    screen.mirrors.heard(Phone::Left { phone: DESK });
+    join(&screen, PHONE, None);
+    assert_eq!(lock(&screen.view(Some(PHONE))).line(), "");
+    join(&screen, DESK + 1, seat(true));
+    assert_eq!(lock(&screen.view(Some(DESK + 1))).line(), "half a tho");
+    join(&screen, DESK + 2, seat(true));
+    assert_eq!(lock(&screen.view(Some(DESK + 2))).line(), "");
 }

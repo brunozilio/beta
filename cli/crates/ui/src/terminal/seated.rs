@@ -8,6 +8,7 @@ use std::io::Write;
 pub(super) struct Titled {
     pub(super) named: String,
     pub(super) seated: bool,
+    pub(super) telling: super::telling::Telling,
 }
 
 impl<W: Write> Terminal<W> {

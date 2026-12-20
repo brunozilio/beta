@@ -24,7 +24,7 @@ Daemon to phone:
 Phone to daemon:
 
 - `open` with `session`, `columns` and `rows`, sent on opening a session, on `started` and after every reconnect;
-- `seat` in `open`, from a terminal's viewer only (a phone's is dropped): `holds` (whether that terminal is the session's own window, so ctrl+c on its empty prompt ends the session), `level` (`plain`, `ansi16`, `ansi256` or `truecolor`) and `shade` (`unknown`, `light` or `dark`), the colours to draw it in;
+- `seat` in `open`, from a terminal's viewer only (a phone's is dropped): `holds` (whether that terminal is the session's own window, so ctrl+c on its empty prompt ends the session), `echoes` (the viewer draws what is typed ahead, so each `screen` ends with the mark `ESC ]5379;<keys taken>[;<row>;<column>;<free cells>;<plain cells before>] ESC \`, which the viewer takes out), `level` (`plain`, `ansi16`, `ansi256` or `truecolor`) and `shade` (`unknown`, `light` or `dark`), the colours to draw it in;
 - `size` with `columns` and `rows`, sent whenever the grid changes (keyboard shown or hidden, rotation, font size) while a session is open;
 - `keys` with `data`, the bytes of whatever was typed, tapped or scrolled;
 - `close`, sent on going back to the list, so the session stops drawing for this phone;

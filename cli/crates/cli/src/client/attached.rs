@@ -1,18 +1,16 @@
-use crate::app::launcher;
+use super::place::Place;
 use crate::screen::Screen;
-use crate::watching::{CLEAR, Driven, Driving, drive, seat};
+use crate::watching::{CLEAR, Driven, Driving, drive};
 use commands::Status;
-use remote::process;
 use remote::{Task, Viewer};
 use std::io::Write;
-use std::path::Path;
-use std::thread;
 use std::time::{Duration, Instant};
+use ui::keys::Key;
+use ui::terminal::Lent;
 use words::tr;
 
 const PAUSE: Duration = Duration::from_millis(200);
 const REVIVE_AFTER: Duration = Duration::from_secs(4);
-const GIVE_UP: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ended {
@@ -22,7 +20,7 @@ pub enum Ended {
 
 pub struct Attached<'a, W: Write + Send + 'static> {
     pub screen: &'a Screen<W>,
-    pub home: &'a Path,
+    pub place: Place<'a>,
     pub viewer: Viewer,
     pub session: String,
     pub root: String,
@@ -35,7 +33,8 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
                 Driven::Closed => return Ok(Ended::Over),
                 Driven::Left => return Ok(Ended::Left),
                 Driven::Back => self.listed()?,
-                Driven::Lost => self.found_again()?,
+                Driven::Lost if !self.found_again()? => return Ok(Ended::Left),
+                Driven::Lost => {}
                 Driven::Visit { workspace, session } => self.visit(&workspace, &session)?,
             }
         }
@@ -44,13 +43,14 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
     fn held(&mut self) -> Result<Driven, String> {
         let mut size = self.screen.lend()?;
         self.screen.lent_write(CLEAR)?;
-        let seat = seat(self.screen, true);
+        let seat = self.place.seat(self.screen);
         let opened = self.viewer.open(&self.session, size, &seat);
         let driven = opened.and_then(|()| {
             let mut driving = Driving {
                 escape_leaves: false,
                 eof_leaves: false,
                 listed: &mut |_| {},
+                echo: self.place.echo(),
             };
             drive(self.screen, &mut self.viewer, &mut size, &mut driving)
         });
@@ -65,14 +65,14 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
             workspace: self.root.clone(),
             ..Status::default()
         };
-        if let Some(picked) = crate::fleet::pick(self.screen, self.home, &status)? {
+        if let Some(picked) = crate::fleet::pick(self.screen, self.place.connect()?, &status)? {
             self.session = picked;
         }
         Ok(())
     }
 
     fn visit(&mut self, workspace: &str, session: &str) -> Result<(), String> {
-        let live = Viewer::connect(self.home)?.sessions()?;
+        let live = self.place.connect()?.sessions()?;
         if live.iter().any(|each| each.id == session) {
             self.session = session.to_string();
             return Ok(());
@@ -87,25 +87,30 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
         Ok(())
     }
 
-    fn found_again(&mut self) -> Result<(), String> {
+    fn found_again(&mut self) -> Result<bool, String> {
+        let (_, rows) = self.screen.lent_size();
+        let told = tr!("Connection lost; trying again. ctrl+c leaves the session working.");
+        self.screen
+            .lent_write(&format!("\x1b[{rows};1H\x1b[0m\x1b[2K  {told}"))?;
         let start = Instant::now();
-        while start.elapsed() < GIVE_UP {
-            let viewer = Viewer::connect(self.home);
+        while start.elapsed() < self.place.patience() {
+            let viewer = self.place.connect();
             let live = viewer.as_ref().map_or(Ok(Vec::new()), Viewer::sessions);
             let back = live.is_ok_and(|all| all.iter().any(|each| each.id == self.session));
             if let (Ok(viewer), true) = (viewer, back) {
-                self.viewer = viewer.carrying(launcher::inherited());
-                return Ok(());
+                self.viewer = viewer;
+                return Ok(true);
             }
             if start.elapsed() > REVIVE_AFTER {
-                let _ = process::revive(self.home);
+                self.place.revive();
             }
-            thread::sleep(PAUSE);
+            if let Lent::Closed | Lent::Key(Key::Interrupt) = self.screen.lent_input(PAUSE) {
+                return Ok(false);
+            }
         }
         Err(tr!(
-            "lost the session; {} --resume {} continues it",
-            sys::brand::name(),
-            self.session
+            "lost the session; {} continues it",
+            self.place.continued(&self.session)
         ))
     }
 }

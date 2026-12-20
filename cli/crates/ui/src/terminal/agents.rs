@@ -50,6 +50,10 @@ impl<W: Write> Terminal<W> {
         true
     }
 
+    pub(super) fn writes(&self) -> bool {
+        self.tracker.focus == Focus::Input
+    }
+
     pub(super) fn focus_key(&mut self, key: &Key) -> Option<Option<Event>> {
         match (self.tracker.focus, key) {
             (Focus::Input, _) | (_, Key::Interrupt) => return None,

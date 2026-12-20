@@ -75,6 +75,7 @@ impl<W: Write> Terminal<W> {
         loop {
             match self.keys.as_ref().map(Receiver::try_recv) {
                 Some(Ok(key)) => {
+                    self.titled.telling.took(&key);
                     let event = self.on_key(key);
                     self.refresh()?;
                     if let Some(event) = event {
@@ -94,7 +95,10 @@ impl<W: Write> Terminal<W> {
 
     pub(super) fn receive(&self, wait: Duration) -> Input {
         match self.keys.as_ref().map(|keys| keys.recv_timeout(wait)) {
-            Some(Ok(key)) => Input::Key(key),
+            Some(Ok(key)) => {
+                self.titled.telling.took(&key);
+                Input::Key(key)
+            }
             Some(Err(RecvTimeoutError::Timeout)) => Input::Idle,
             _ => Input::Closed,
         }

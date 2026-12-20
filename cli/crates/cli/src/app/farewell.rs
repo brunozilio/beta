@@ -35,6 +35,15 @@ pub(crate) fn ended(theme: &Theme) -> String {
     framed(&[format!("{MARGIN}{}", theme.dim(tr!("Session ended.")))])
 }
 
+pub(crate) fn left(theme: &Theme, continued: &str) -> String {
+    framed(&[labelled(theme, tr!("Continue"), continued)])
+}
+
+fn labelled(theme: &Theme, label: &str, value: &str) -> String {
+    let label = theme.dim(&format!("{label:<LABEL_WIDTH$}"));
+    format!("{MARGIN}{label}{}", theme.bold(value))
+}
+
 fn framed(rows: &[String]) -> String {
     rows.iter()
         .map(|row| format!("{row}\n"))
@@ -44,10 +53,7 @@ fn framed(rows: &[String]) -> String {
 
 pub(crate) fn card(theme: &Theme, title: &str, id: &str) -> String {
     let name = sys::brand::name();
-    let row = |label: &str, value: &str| {
-        let label = theme.dim(&format!("{label:<LABEL_WIDTH$}"));
-        format!("{MARGIN}{label}{}", theme.bold(value))
-    };
+    let row = |label: &str, value: &str| labelled(theme, label, value);
     let title = toolbox::ansi::strip(title);
     let rows = [
         row(tr!("Session"), title.trim()),

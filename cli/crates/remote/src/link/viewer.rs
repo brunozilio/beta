@@ -1,5 +1,4 @@
-use std::io::{BufRead, BufReader};
-use std::net::{Shutdown, TcpStream};
+use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::thread;
@@ -8,7 +7,7 @@ use std::time::{Duration, Instant};
 use json::Value;
 
 use super::client::dial;
-use crate::line;
+use super::route::Route;
 use crate::roles::Role;
 use crate::seat::Seat;
 use crate::value::{kind, number, object, string, text, whole};
@@ -51,7 +50,7 @@ pub struct Task<'a> {
 }
 
 pub struct Viewer {
-    socket: TcpStream,
+    route: Box<dyn Route>,
     inbox: Receiver<Value>,
     open: String,
     environment: Vec<(String, String)>,
@@ -90,7 +89,7 @@ fn listed(value: &Value) -> Vec<Listed> {
     all
 }
 
-pub(super) fn carried(environment: &[(String, String)]) -> Value {
+pub(crate) fn carried(environment: &[(String, String)]) -> Value {
     let pairs = environment
         .iter()
         .map(|(name, value)| (name.clone(), string(value.as_str())));
@@ -105,23 +104,30 @@ impl Viewer {
         let reading = socket
             .try_clone()
             .map_err(|e| format!("cannot keep the daemon link: {e}"))?;
+        let viewer = Viewer::over(Box::new(socket), BufReader::new(reading));
+        viewer.send(&hello)?;
+        Ok(viewer)
+    }
+
+    pub(super) fn over(
+        route: Box<dyn Route>,
+        reading: BufReader<impl Read + Send + 'static>,
+    ) -> Viewer {
         let (outbox, inbox) = channel();
         thread::spawn(move || {
-            for line in BufReader::new(reading).lines().map_while(Result::ok) {
+            for line in reading.lines().map_while(Result::ok) {
                 let parsed = json::parse(&line).unwrap_or(Value::Null);
                 if outbox.send(parsed).is_err() {
                     return;
                 }
             }
         });
-        let viewer = Viewer {
-            socket,
+        Viewer {
+            route,
             inbox,
             open: String::new(),
             environment: Vec::new(),
-        };
-        viewer.send(&hello)?;
-        Ok(viewer)
+        }
     }
 
     pub fn carrying(mut self, environment: Vec<(String, String)>) -> Viewer {
@@ -130,7 +136,8 @@ impl Viewer {
     }
 
     fn send(&self, value: &Value) -> Result<(), String> {
-        line::send(&self.socket, &value.to_json())
+        self.route
+            .send(&value.to_json())
             .map_err(|e| format!("the daemon closed the connection: {e}"))
     }
 
@@ -188,6 +195,10 @@ impl Viewer {
     pub fn started(&self) -> Result<String, String> {
         let started = self.wait("started", START_WAIT)?;
         Ok(text(&started, "session").to_string())
+    }
+
+    pub fn trust(&self) -> Result<(), String> {
+        self.send(&object(vec![("type", string("trust"))]))
     }
 
     pub fn say(&self, session: &str, said: &str) -> Result<(), String> {
@@ -281,7 +292,7 @@ impl Viewer {
 
 impl Drop for Viewer {
     fn drop(&mut self) {
-        let _ = self.socket.shutdown(Shutdown::Both);
+        self.route.close();
     }
 }
 

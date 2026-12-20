@@ -2,6 +2,7 @@ use super::phone::{self, Started};
 use super::startup::{home, interactive, loaded, open};
 use crate::client::Ran;
 use std::env;
+use words::tr;
 
 pub fn run() -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
@@ -22,6 +23,12 @@ pub fn run() -> Result<(), String> {
     }
     if let Some(verb) = crate::cloud::asked(&args)? {
         return crate::cloud::run(&verb);
+    }
+    if let Some(asked) = crate::client::far::asked(&args)? {
+        if !interactive() {
+            return Err(tr!("this needs a terminal; run it in one").to_string());
+        }
+        return crate::client::far::run(&home()?, asked);
     }
     if crate::updating::asked(&args)? {
         return crate::updating::run();
