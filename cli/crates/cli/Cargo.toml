@@ -31,6 +31,7 @@ local = { path = "../local" }
 machine = { workspace = true }
 plugin = { path = "../plugin" }
 remote = { path = "../remote" }
+saml = { path = "../saml" }
 scim = { path = "../scim" }
 serve = { workspace = true }
 sdk = { workspace = true }

@@ -1,0 +1,18 @@
+[package]
+name = "saml"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+access = { path = "../access" }
+encoding = { workspace = true }
+json = { workspace = true }
+sdk = { workspace = true }
+sso = { path = "../sso" }
+sys = { workspace = true }
+
+[dev-dependencies]
+testkit = { workspace = true }
+
+[lints]
+workspace = true

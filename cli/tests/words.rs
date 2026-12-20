@@ -106,7 +106,9 @@ const CORE: [&str; 7] = [
     "core/crates/telemetry/src",
     "engine/machine/src",
 ];
-const CHANNEL: [&str; 7] = [
+const CHANNEL: [&str; 9] = [
+    "crates/saml/src",
+    "crates/sso/src",
     "crates/browser/src",
     "crates/remote/src",
     "crates/local/src",

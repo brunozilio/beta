@@ -129,6 +129,8 @@ impl Site {
             ("GET", "/api/me") => self.me(request, responder),
             ("GET", "/api/sso") => self.sso(responder),
             ("GET", "/api/sso/back") => self.back(request, responder),
+            ("GET", "/api/sso/metadata") => self.described(responder),
+            ("POST", "/api/sso/saml") => self.posted(request, responder),
             ("POST", "/api/enter") => self.enter(request, responder),
             ("POST", "/api/leave") => self.leave(request, responder),
             (_, path) if passkeys::takes(path) => self.passkey(request, responder),

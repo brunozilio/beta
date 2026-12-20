@@ -94,3 +94,8 @@ wrong remote key	falscher Fernschlüssel
 the session ended before it started	die Session endete, bevor sie begann
 that address is not from this sign-in; copy the whole address the browser ended on, the one that starts with http://localhost	diese Adresse gehört nicht zu dieser Anmeldung; kopiere die ganze Adresse, auf der der Browser gelandet ist, die mit http://localhost beginnt
 could not hand over the address: {}; start the sign-in again	die Adresse konnte nicht übergeben werden: {}; starte die Anmeldung erneut
+this sign-in took too long or was already used; start again	diese Anmeldung hat zu lange gedauert oder wurde schon benutzt; beginne von vorn
+too many people are signing in at once; try again in a minute	zu viele Personen melden sich gleichzeitig an; versuche es in einer Minute erneut
+{} signed in, but no group of theirs has access; ask who runs this server	{} hat sich angemeldet, aber keine Gruppe der Person hat Zugriff; frage, wer diesen Server betreibt
+the company's answer was refused; whoever runs this server finds the reason in its log	die Antwort des Unternehmens wurde abgelehnt; wer diesen Server betreibt, findet den Grund in seinem Protokoll
+the company's sign-in cannot be reached now; whoever runs this server finds the reason in its log	die Anmeldung des Unternehmens ist gerade nicht erreichbar; wer diesen Server betreibt, findet den Grund in seinem Protokoll

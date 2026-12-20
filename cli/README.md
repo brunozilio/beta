@@ -186,7 +186,33 @@ O servidor aceita a conta da empresa por OpenID Connect: Entra ID (Azure AD), AD
   "roles": {"<grupo dos devs>": "operator", "<grupo dos líderes>": "admin"}}}}
 ```
 
-`secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para SAML ou LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações (no web, no terminal, no celular e com `-p`) ficam em `~/.<name>/logs/audit.jsonl`: quem, quando, por onde e o quê, nunca o texto escrito.
+`secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações (no web, no terminal, no celular e com `-p`) ficam em `~/.<name>/logs/audit.jsonl`: quem, quando, por onde e o quê, nunca o texto escrito.
+
+#### Por SAML
+Se a empresa usa SAML 2.0, aponte os metadados do provedor, por endereço `https://` ou pelo caminho completo de um arquivo no servidor:
+
+```json
+{"server": {"url": "https://agentes.empresa.com", "sso": {
+  "saml": {"metadata": "https://login.empresa.com/metadata.xml"},
+  "roles": {"<grupo dos devs>": "operator", "<grupo dos líderes>": "admin"}}}}
+```
+
+No provedor, cadastre estes dois endereços, ou importe o primeiro, que descreve o servidor em XML:
+
+- **Entity ID (Audience):** `https://agentes.empresa.com/api/sso/metadata`
+- **ACS (Reply URL):** `https://agentes.empresa.com/api/sso/saml`
+
+Deixe a asserção assinada com RSA e SHA-256 e sem criptografia, e mande os grupos:
+
+| Provedor | O que ajustar |
+|---|---|
+| **Entra ID** | Aplicativo empresarial sem galeria › Logon único › SAML. Em Atributos e Declarações, adicione a declaração de grupo com os grupos atribuídos ao aplicativo. `metadata` é a "URL de Metadados de Federação do Aplicativo", e os grupos de `roles` são os IDs dos objetos |
+| **Google Workspace** | Apps › Apps da Web e para dispositivos móveis › Adicionar app SAML personalizado. Baixe os metadados para um arquivo no servidor. ID do nome: e-mail principal. Em associação a grupos, escolha os grupos e use `groups` como atributo do app; em `roles` vai o nome do grupo |
+| **Okta** | Create App Integration › SAML 2.0. Em Group Attribute Statements, crie `groups`. `metadata` é a Metadata URL da aba Sign On |
+| **ADFS** | Adicione um Relying Party Trust importando o primeiro endereço. Regras: e-mail como Name ID e Token-Groups (nomes sem domínio) como Group. `metadata` é `https://<adfs>/FederationMetadata/2007-06/FederationMetadata.xml` |
+| **Keycloak** | Crie o client importando o primeiro endereço, desligue "Client signature required" e adicione o mapper Group list com o nome `groups`, sem o caminho completo. `metadata` é `https://<keycloak>/realms/<realm>/protocol/saml/descriptor` |
+
+Se os grupos chegam em um atributo com outro nome, diga qual em `"saml": {"metadata": "…", "groups": "<atributo>"}`. Quando o provedor troca o certificado, o servidor lê os metadados de novo sozinho; com arquivo, troque o arquivo. A entrada começa sempre pelo botão SSO do `<name>`, não pelo painel do provedor. Se ela for recusada, o motivo está em `<name> daemon logs`.
 
 ### Servidor para um time
 Instale o servidor com o domínio, como acima, e complete o `~/.<name>/config.json` da conta dele:
