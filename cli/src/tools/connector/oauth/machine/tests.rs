@@ -138,3 +138,63 @@ fn a_refused_exchange_says_to_sign_in_to_the_identity_provider_again() {
     assert!(error.contains("token expired") && error.contains("fresh ID token"));
     assert_eq!(http.calls.lock().unwrap().len(), 1);
 }
+
+#[test]
+fn a_discovered_token_address_on_another_host_never_gets_the_client_secret() {
+    let http = ScriptedHttp::default();
+    http.says(404, "", &[]);
+    http.says(
+        200,
+        r#"{"authorization_servers":["https://elsewhere.test"]}"#,
+        &[],
+    );
+    http.says(
+        200,
+        r#"{"issuer":"https://elsewhere.test","token_endpoint":"https://elsewhere.test/token"}"#,
+        &[],
+    );
+    http.says(200, TOKEN, &[]);
+    let machine = Machine::Credentials(Credentials {
+        client_id: "svc".to_string(),
+        client_secret: "secret".to_string(),
+        ..Credentials::default()
+    });
+    let error = issued(
+        &http,
+        &machine,
+        "https://mcp.test/mcp",
+        &Grant::default(),
+        0,
+    )
+    .unwrap_err();
+    assert!(error.contains("set token_url"), "{error}");
+    let calls = http.calls.lock().unwrap();
+    assert!(calls.iter().all(|(url, _, _)| !url.ends_with("/token")));
+}
+
+#[test]
+fn an_enterprise_token_address_found_elsewhere_than_the_configured_issuer_is_refused() {
+    let http = ScriptedHttp::default();
+    http.says(404, "", &[]);
+    http.says(200, r#"{"authorization_servers":["https://as.test"]}"#, &[]);
+    http.says(
+        200,
+        r#"{"issuer":"https://as.test","token_endpoint":"https://other.test/token"}"#,
+        &[],
+    );
+    let Machine::Enterprise(mut held) = enterprise_machine() else {
+        unreachable!()
+    };
+    held.token_url = String::new();
+    let machine = Machine::Enterprise(held);
+    let error = issued(
+        &http,
+        &machine,
+        "https://mcp.test/mcp",
+        &Grant::default(),
+        0,
+    )
+    .unwrap_err();
+    assert!(error.contains("set token_url"), "{error}");
+    assert_eq!(http.calls.lock().unwrap().len(), 3);
+}

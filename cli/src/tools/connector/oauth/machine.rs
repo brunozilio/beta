@@ -1,4 +1,4 @@
-use super::{discovered, safe};
+use super::{discovered, safe, same_origin};
 use crate::tools::connector::grant::{self, Grant};
 use crate::tools::connector::mcp::union;
 use json::Value;
@@ -91,10 +91,20 @@ fn located(
     (token, issuer): (&str, &str),
 ) -> Result<(String, String), String> {
     let mut found = (token.to_string(), issuer.to_string());
+    let pinned = match issuer {
+        "" | "-" => resource,
+        named => named,
+    };
     if found.0.is_empty() || found.1.is_empty() {
         let server = discovered(http, resource).ok_or_else(|| {
             format!("{resource} does not describe its OAuth server; set token_url in the connector")
         })?;
+        if found.0.is_empty() && !same_origin(&server.token, pinned) {
+            return Err(format!(
+                "{resource} names its token address at {}, not at {pinned}; set token_url in the connector if that server is the one to trust with its credentials",
+                server.token
+            ));
+        }
         if found.0.is_empty() {
             found.0 = server.token;
         }

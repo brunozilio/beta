@@ -51,7 +51,22 @@ pub fn parts(url: &str) -> (&str, &str) {
 }
 
 pub fn safe(url: &str) -> bool {
-    url.starts_with("https://") || url.starts_with("http://localhost")
+    if url.starts_with("https://") {
+        return true;
+    }
+    let Some(rest) = url.strip_prefix("http://") else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let host = match authority.strip_prefix("[::1]") {
+        Some(port) => (port.is_empty() || port.starts_with(':')).then_some("[::1]"),
+        None => authority.split(':').next(),
+    };
+    matches!(host, Some("localhost" | "127.0.0.1" | "[::1]"))
+}
+
+pub fn same_origin(one: &str, other: &str) -> bool {
+    parts(one).0.eq_ignore_ascii_case(parts(other).0)
 }
 
 fn same_issuer(found: &Value, issuer: &str) -> bool {
