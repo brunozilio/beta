@@ -1,3 +1,4 @@
+use crate::machine::spawned;
 use crate::runner::Runner;
 use crate::value::{said, string, text};
 use json::Value;
@@ -25,12 +26,12 @@ fn written(mut stdin: impl Write, lines: &Receiver<String>) {
 }
 
 pub fn started(mut command: Command) -> Result<Started, String> {
-    let mut child = command
+    command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|error| format!("cannot start the agent: {error}"))?;
+        .stderr(Stdio::piped());
+    let child = spawned(&mut command);
+    let mut child = child.map_err(|error| format!("cannot start the agent: {error}"))?;
     let (input, lines) = channel();
     if let Some(stdin) = child.stdin.take() {
         thread::spawn(move || written(stdin, &lines));

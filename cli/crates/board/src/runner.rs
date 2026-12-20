@@ -9,7 +9,7 @@ use crate::value::{figure, string, text};
 use json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicU64;
+use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::Instant;
@@ -93,6 +93,7 @@ pub struct Runner {
     live: Mutex<HashMap<String, Live>>,
     heed: OnceLock<Weak<dyn Heed>>,
     pub(crate) counter: AtomicU64,
+    pub(crate) stopping: AtomicBool,
     people: Mutex<HashMap<String, Person>>,
 }
 
@@ -116,6 +117,7 @@ impl Runner {
             live: Mutex::new(HashMap::new()),
             heed: OnceLock::new(),
             counter: AtomicU64::new(0),
+            stopping: AtomicBool::new(false),
             people: Mutex::new(HashMap::new()),
         })
     }

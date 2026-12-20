@@ -1,8 +1,11 @@
-use std::io::{Read, Write};
+use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
+use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+static SPAWNING: Mutex<()> = Mutex::new(());
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Ran {
@@ -19,6 +22,11 @@ pub struct Programs {
 pub fn now() -> u64 {
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
     since.map_or(0, |since| since.as_millis() as u64)
+}
+
+pub fn spawned(command: &mut Command) -> io::Result<Child> {
+    let _alone = SPAWNING.lock().unwrap_or_else(PoisonError::into_inner);
+    command.spawn()
 }
 
 fn drained(mut source: impl Read + Send + 'static) -> thread::JoinHandle<String> {
@@ -92,7 +100,7 @@ impl Programs {
             .stdin(input.map_or_else(Stdio::null, |_| Stdio::piped()))
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        let mut child = match command.spawn() {
+        let mut child = match spawned(&mut command) {
             Ok(child) => child,
             Err(error) => return failed(format!("cannot run {program}: {error}")),
         };

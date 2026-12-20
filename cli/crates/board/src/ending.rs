@@ -5,6 +5,7 @@ use crate::runner::{Ended, Runner, commanded};
 use crate::value::{set, string, text, whole};
 use json::Value;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -115,6 +116,7 @@ impl Runner {
     }
 
     pub fn stop(&self) {
+        self.stopping.store(true, Ordering::SeqCst);
         let held: Vec<(String, u32)> = {
             let mut live = self.live();
             let each = live.iter_mut().map(|(id, live)| {
@@ -199,6 +201,9 @@ impl Runner {
         let Some(live) = self.forget((id, number)) else {
             return;
         };
+        if self.stopping.load(Ordering::SeqCst) {
+            return;
+        }
         let state = self.store.edit(id, |card| card.text("state").to_string());
         let state = state.unwrap_or_default();
         if !matches!(state.as_str(), "running" | "waiting") && live.waiting == 0 {

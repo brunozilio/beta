@@ -1,4 +1,4 @@
-use crate::machine::Programs;
+use crate::machine::{Programs, spawned};
 use crate::owners::Owner;
 use crate::store::{Listeners, private_folder, write_whole};
 use crate::value::{figure, object, string, text};
@@ -159,15 +159,15 @@ impl Hub {
         let draft = folder(home, owner).with_extension("new");
         let _ = fs::remove_dir_all(&draft);
         private_folder(&draft)?;
-        let mut child = programs
-            .command(SIGN_IN[0])
+        let mut command = programs.command(SIGN_IN[0]);
+        command
             .args(&SIGN_IN[1..])
             .envs(lent::signing(&draft))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|error| format!("cannot run gh: {error}"))?;
+            .stderr(Stdio::piped());
+        let child = spawned(&mut command);
+        let mut child = child.map_err(|error| format!("cannot run gh: {error}"))?;
         let number = {
             let mut asked = self.asked();
             asked.0 += 1;
