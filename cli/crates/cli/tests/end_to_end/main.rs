@@ -18,6 +18,7 @@ mod resuming;
 mod scenarios;
 mod telemetry;
 mod veil;
+mod watches;
 
 use ::commands::Host;
 use ::commands::views::connectors::catalog::{self, Catalog};
