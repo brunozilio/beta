@@ -97,6 +97,7 @@ const LAYERS: [(&str, &[&str]); 23] = [
         &[
             "access",
             "agency",
+            "apple",
             "board",
             "browser",
             "builtin",
@@ -117,6 +118,7 @@ const LAYERS: [(&str, &[&str]); 23] = [
             "sdk",
             "serve",
             "signing",
+            "speech",
             "sso",
             "sys",
             "telemetry",
@@ -146,6 +148,7 @@ const CORE_CRATES: [&str; 15] = [
     "toml",
     "wire",
 ];
+const LOCAL_CRATES: [&str; 2] = ["apple", "speech"];
 const EXTERNAL: [(&str, &str); 7] = [
     ("bitflags", "2.13.2"),
     ("errno", "0.3.15"),
@@ -248,7 +251,8 @@ fn every_crate_has_a_layer_and_depends_only_on_what_the_layer_allows() {
 }
 
 fn from_here_or_the_core(line: &str) -> bool {
-    let core = CORE_CRATES.contains(&dependency_name(line));
+    let name = dependency_name(line);
+    let core = CORE_CRATES.contains(&name) || LOCAL_CRATES.contains(&name);
     line.contains("path =") || core && line.contains("workspace = true")
 }
 

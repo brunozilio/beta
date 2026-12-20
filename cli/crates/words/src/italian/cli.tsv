@@ -236,3 +236,12 @@ Connect this terminal?	Collegare questo terminale?
 Connect	Connetti
 This link is not valid. Run /connect in the terminal again.	Questo link non è valido. Esegui di nuovo /connect nel terminale.
 The workflow {} changed since run {} was started or last approved. Carry it on with the new definition? [y/N] 	Il workflow {} è cambiato da quando l'esecuzione {} è iniziata o è stata approvata l'ultima volta. Continuarla con la nuova definizione? [y/N] 
+cannot download {}; check the connection and try again	impossibile scaricare {}; controlla la connessione e riprova
+cannot keep {0}: {1}	impossibile salvare {0}: {1}
+cannot read the text: {}	impossibile leggere il testo: {}
+no voice is called {0}; the voices are {1}	nessuna voce si chiama {0}; le voci sono {1}
+the voices are not on this Mac yet; run {} voice download	le voci non sono ancora su questo Mac; esegui {} voice download
+the voices are ready; try {} voice say	le voci sono pronte; prova {} voice say
+usage: {0} voice download | {0} voice say [--voice <name>] [--to <file.wav>] <text>; {0} voice --help explains each one	uso: {0} voice download | {0} voice say [--voice <nome>] [--to <file.wav>] <testo>; {0} voice --help spiega ogni comando
+{0} voice reads text aloud in Brazilian Portuguese, on this Mac and without the internet.\n\n{0} voice download\n  Downloads the voices once, about 330 MB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice legge testi ad alta voce in portoghese brasiliano, su questo Mac e senza internet.\n\n{0} voice download\n  Scarica le voci una volta sola, circa 330 MB.\n\n{0} voice say [--voice <nome>] [--to <file.wav>] <testo>\n  Dice il testo. Con - al posto del testo, legge ciò che arriva da un altro comando. --to salva il suono in un file invece di riprodurlo. Le voci sono {1}; se non ne indichi una si usa la prima.
+{} arrived different from what was expected and was thrown away; try again	{} è arrivato diverso dal previsto ed è stato scartato; riprova

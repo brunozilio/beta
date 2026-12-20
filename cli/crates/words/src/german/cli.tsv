@@ -236,3 +236,12 @@ Connect this terminal?	Dieses Terminal verbinden?
 Connect	Verbinden
 This link is not valid. Run /connect in the terminal again.	Dieser Link ist ungültig. Führe /connect im Terminal erneut aus.
 The workflow {} changed since run {} was started or last approved. Carry it on with the new definition? [y/N] 	Der Workflow {} hat sich geändert, seit der Lauf {} begann oder zuletzt bestätigt wurde. Mit der neuen Definition fortsetzen? [y/N] 
+cannot download {}; check the connection and try again	{} kann nicht heruntergeladen werden; prüfe die Verbindung und versuche es erneut
+cannot keep {0}: {1}	{0} kann nicht gespeichert werden: {1}
+cannot read the text: {}	der Text kann nicht gelesen werden: {}
+no voice is called {0}; the voices are {1}	keine Stimme heißt {0}; die Stimmen sind {1}
+the voices are not on this Mac yet; run {} voice download	die Stimmen sind noch nicht auf diesem Mac; führe {} voice download aus
+the voices are ready; try {} voice say	die Stimmen sind bereit; probiere {} voice say
+usage: {0} voice download | {0} voice say [--voice <name>] [--to <file.wav>] <text>; {0} voice --help explains each one	Verwendung: {0} voice download | {0} voice say [--voice <Name>] [--to <Datei.wav>] <Text>; {0} voice --help erklärt jeden Befehl
+{0} voice reads text aloud in Brazilian Portuguese, on this Mac and without the internet.\n\n{0} voice download\n  Downloads the voices once, about 330 MB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice liest Texte auf brasilianischem Portugiesisch vor, auf diesem Mac und ohne Internet.\n\n{0} voice download\n  Lädt die Stimmen einmal herunter, etwa 330 MB.\n\n{0} voice say [--voice <Name>] [--to <Datei.wav>] <Text>\n  Spricht den Text. Mit - anstelle des Textes liest es, was ein anderer Befehl liefert. --to speichert den Ton in einer Datei, statt ihn abzuspielen. Die Stimmen sind {1}; ohne Angabe wird die erste verwendet.
+{} arrived different from what was expected and was thrown away; try again	{} kam anders an als erwartet und wurde verworfen; versuche es erneut

@@ -112,6 +112,19 @@ Um agente de outro programa, ou você num terminal, fala com as sessões do prog
 
 `<name> mail --help` explica cada comando. Quem chega de fora não precisa conhecer o programa: cada pasta `.agents/worktrees/` ganha um `README.md` dizendo de quem são os worktrees e como falar com a sessão, e o `AGENTS.md` que o `/init` escreve traz os mesmos comandos. `--to <id>` manda para uma sessão pelo id; `--json` em `list` e `read` dá uma linha JSON por item. O agente da sessão lê a carta como vinda de outro agente, nunca como aprovação sua, e responde com `send_message` para o nome de quem mandou.
 
+## Ouvir um texto
+
+Num Mac com Apple silicon, o programa lê textos em voz alta em português do Brasil, na própria máquina e sem internet:
+
+```sh
+<name> voice download                             # baixa as vozes uma vez, cerca de 330 MB
+<name> voice say "Os testes passaram."            # fala o texto
+git log -1 --format=%s | <name> voice say -       # fala o que vem de outro comando
+<name> voice say --voice pf_dora --to aviso.wav "Bom dia"
+```
+
+As vozes são `pm_santa` (a usada quando nenhuma é indicada), `pm_alex` e `pf_dora`.
+
 ## Conectar um provedor
 
 Na primeira vez, escolha qual IA o agente vai usar:
