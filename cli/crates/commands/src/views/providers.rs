@@ -27,7 +27,7 @@ fn listed(providers: &[builtin::signin::Listed]) -> String {
     format!(
         "{}\n{}",
         lines.join("\n"),
-        tr!("Connect one with /connect <provider>.")
+        tr!("Connect one with /provider <provider>.")
     )
 }
 
@@ -135,7 +135,7 @@ pub(super) fn announce(app: &mut App, id: &str) -> Result<(), String> {
 
 pub(super) fn typed_refusal(id: &str, variable: &str) -> String {
     tr!(
-        "a key typed here stays on the screen; use /connect {} key and type it in the hidden field, or set {}",
+        "a key typed here stays on the screen; use /provider {} key and type it in the hidden field, or set {}",
         id,
         variable
     )
@@ -147,7 +147,10 @@ fn turn_off(app: &mut App, id: &str) -> Result<(), String> {
         .iter()
         .any(|each| each.connected && each.info.id == id);
     if !connected {
-        return Err(tr!("{} is not connected; /connect lists the providers", id));
+        return Err(tr!(
+            "{} is not connected; /provider lists the providers",
+            id
+        ));
     }
     disconnect(app, id)
 }

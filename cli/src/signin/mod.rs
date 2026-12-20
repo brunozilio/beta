@@ -40,7 +40,7 @@ pub fn export(config: Option<&Value>, vault: &dyn Vault, provider: &str) -> Resu
     let found = all.iter().find(|(id, _)| id == provider);
     let (_, config) = found.ok_or_else(|| {
         format!(
-            "{provider} is not connected on this machine; connect it with /connect {provider} first"
+            "{provider} is not connected on this machine; connect it with /provider {provider} first"
         )
     })?;
     Ok(whole_json(config).to_json())

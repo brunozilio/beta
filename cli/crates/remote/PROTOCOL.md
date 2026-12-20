@@ -19,6 +19,7 @@ Daemon to phone:
 - `screen` with `session` and `data`: terminal output for the open session, applied in order. Output for any other session is ignored;
 - `moved` with `session` and `to`, to a terminal viewer only: the open session changed its id (`/clear` or a resume) and the viewer follows it; a phone gets `closed` instead;
 - `visit` with `workspace` and `wanted`, to the terminal viewer whose person asked the open session for another one (`/watch`): the viewer opens the session `wanted`, started again from `workspace` when it has ended;
+- `connect` with `session` and `address`, and `disconnect` with `session`, to the terminal viewer whose person typed `/connect` or `/disconnect`: the viewer signs in to that server and opens a session there, or forgets the one it has;
 - `back` with `session`: the person pressed ← on the empty prompt of the open session, so a viewer returns to its list (a phone may ignore it).
 
 Phone to daemon:

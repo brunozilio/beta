@@ -34,7 +34,7 @@ fn a_command_outside_the_settings_or_without_a_slash_is_refused_and_never_kept()
     ] {
         let input = args(&format!(r#"{{"command":"{command}"}}"#));
         let refused = tool(&queue).run(&rig.ctx(), &input).unwrap_err();
-        assert!(refused.contains("/tools, /connect"), "{refused}");
+        assert!(refused.contains("/tools, /provider"), "{refused}");
     }
     assert!(queue.take().is_empty());
 }

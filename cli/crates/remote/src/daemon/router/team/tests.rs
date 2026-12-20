@@ -104,7 +104,7 @@ fn an_operator_of_a_shared_server_cannot_leave_its_folders_or_change_it() {
     for text in [
         r#"{"type":"open","session":"s1"}"#,
         r#"{"type":"keys","data":"/plugins"}"#,
-        r#"{"type":"say","session":"s1","text":"/connect"}"#,
+        r#"{"type":"say","session":"s1","text":"/provider"}"#,
     ] {
         inbox.try_iter().count();
         say(&router, ana, text);

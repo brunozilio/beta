@@ -42,6 +42,7 @@ impl Identity for Two {
 
 fn site(board: Option<Boarded>) -> Server {
     serve(Site {
+        terminals: None,
         address: "127.0.0.1:0".to_string(),
         url: None,
         door: Door::new(Arc::new(Two)),

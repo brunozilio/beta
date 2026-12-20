@@ -50,7 +50,9 @@ pub(super) fn start(state: &mut State, phone: u64, body: &Value) -> Option<Start
     let (workspace, resume) = (text(body, "workspace"), text(body, "resume"));
     let prompt = text(body, "prompt").trim();
     let folder = Path::new(workspace);
-    let local = state.phones.get(&phone).is_some_and(|entry| entry.local);
+    let entry = state.phones.get(&phone);
+    let local = entry.is_some_and(|entry| entry.local());
+    let seated = entry.is_some_and(|entry| entry.seated());
     let carried = if local {
         environment(body)
     } else {
@@ -85,7 +87,7 @@ pub(super) fn start(state: &mut State, phone: u64, body: &Value) -> Option<Start
         ticket,
         resume: resume.to_string(),
         prompt: prompt.to_string(),
-        held: local && body.get("held") == Some(&Value::Bool(true)),
+        held: seated && body.get("held") == Some(&Value::Bool(true)),
         environment: carried.unwrap_or_default(),
         by,
     })

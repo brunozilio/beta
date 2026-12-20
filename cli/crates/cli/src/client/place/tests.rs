@@ -17,6 +17,6 @@ fn only_a_far_place_draws_ahead_and_each_says_how_to_come_back() {
     assert!(there.echo().is_some());
     assert_eq!(
         there.continued("s1"),
-        format!("{name} on -i /k me@there --resume s1")
+        format!("{name} connect -i /k me@there --resume s1")
     );
 }

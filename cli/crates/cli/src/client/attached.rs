@@ -1,7 +1,10 @@
-use super::place::Place;
+use super::cloud::{self, ENDED, Reached};
+use super::place::{Place, begun};
+use crate::app::farewell;
 use crate::screen::Screen;
 use crate::watching::{CLEAR, Driven, Driving, drive};
-use commands::Status;
+use commands::views::cloud::address as checked;
+use commands::{Console as _, Status};
 use remote::{Task, Viewer};
 use std::io::Write;
 use std::time::{Duration, Instant};
@@ -12,14 +15,16 @@ use words::tr;
 const PAUSE: Duration = Duration::from_millis(200);
 const REVIVE_AFTER: Duration = Duration::from_secs(4);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ended {
     Over,
     Left,
+    Disconnected(String),
 }
 
 pub struct Attached<'a, W: Write + Send + 'static> {
     pub screen: &'a Screen<W>,
+    pub home: &'a str,
     pub place: Place<'a>,
     pub viewer: Viewer,
     pub session: String,
@@ -35,6 +40,13 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
                 Driven::Back => self.listed()?,
                 Driven::Lost if !self.found_again()? => return Ok(Ended::Left),
                 Driven::Lost => {}
+                Driven::Connect(address) => self.connect(&address)?,
+                Driven::Disconnect => {
+                    let left = self.disconnect()?;
+                    if self.place.clouded() {
+                        return Ok(Ended::Disconnected(left));
+                    }
+                }
                 Driven::Visit { workspace, session } => self.visit(&workspace, &session)?,
             }
         }
@@ -56,6 +68,42 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
         });
         self.session = self.viewer.session().to_string();
         driven
+    }
+
+    fn told(&self, title: &str, text: &str) -> Result<(), String> {
+        let back = tr!("Back");
+        self.screen.choose(title, &[text], &[back]).map(|_| ())
+    }
+
+    fn connect(&mut self, address: &str) -> Result<(), String> {
+        self.viewer.close()?;
+        self.screen.take_back()?;
+        let title = tr!("Connect to {}", address);
+        match checked(address).and_then(|address| self.moved(&address)) {
+            Ok(()) => Ok(()),
+            Err(problem) => self.told(&title, &words::translate(&problem)),
+        }
+    }
+
+    fn moved(&mut self, address: &str) -> Result<(), String> {
+        let Some(Reached { cloud, linked }) = cloud::reach(self.screen, self.home, address)? else {
+            return Ok(());
+        };
+        self.session = begun(&linked.viewer, &linked.root, "")?;
+        self.viewer = linked.viewer;
+        self.root = linked.root;
+        self.place = Place::Cloud(cloud, linked.link);
+        Ok(())
+    }
+
+    fn disconnect(&mut self) -> Result<String, String> {
+        let said = cloud::said(cloud::forgotten(self.home)?);
+        if !self.place.clouded() {
+            self.viewer.close()?;
+            self.screen.take_back()?;
+            self.told(tr!("Server"), &said)?;
+        }
+        Ok(said)
     }
 
     fn listed(&mut self) -> Result<(), String> {
@@ -94,7 +142,10 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
             .lent_write(&format!("\x1b[{rows};1H\x1b[0m\x1b[2K  {told}"))?;
         let start = Instant::now();
         while start.elapsed() < self.place.patience() {
-            let viewer = self.place.connect();
+            let viewer = self.place.again();
+            if let Some(ended) = viewer.as_ref().err().filter(|each| *each == ENDED) {
+                return Err(ended.clone());
+            }
             let live = viewer.as_ref().map_or(Ok(Vec::new()), Viewer::sessions);
             let back = live.is_ok_and(|all| all.iter().any(|each| each.id == self.session));
             if let (Ok(viewer), true) = (viewer, back) {
@@ -113,4 +164,14 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
             self.place.continued(&self.session)
         ))
     }
+}
+
+pub fn finished<W: Write + Send + 'static>(attached: &Attached<W>, ended: Ended) {
+    let theme = attached.screen.lent_theme();
+    let shown = match ended {
+        Ended::Over => farewell::left(&theme, &attached.place.continued(&attached.session)),
+        Ended::Disconnected(said) => farewell::said(&theme, &said),
+        Ended::Left => return,
+    };
+    attached.screen.farewell(shown);
 }

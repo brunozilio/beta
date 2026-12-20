@@ -2,7 +2,6 @@ use std::path::Path;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use access::Principal;
 use json::Value;
 
 use crate::audit::By;
@@ -13,6 +12,7 @@ use crate::value::{kind, number, object, string, text, whole};
 mod allowed;
 mod ended;
 mod ending;
+mod linking;
 mod renamed;
 mod start;
 mod state;
@@ -54,30 +54,6 @@ impl Router {
         self.0
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-
-    pub fn phone_link(&self, outbox: Sender<String>, principal: Principal) -> u64 {
-        self.link(outbox, principal, false)
-    }
-
-    pub fn viewer_link(&self, outbox: Sender<String>) -> u64 {
-        self.link(outbox, Principal::owner(), true)
-    }
-
-    fn link(&self, outbox: Sender<String>, principal: Principal, local: bool) -> u64 {
-        let mut state = self.state();
-        state.next += 1;
-        let id = state.next;
-        send(&outbox, &state.listing(&principal));
-        let phone = Phone {
-            outbox,
-            open: None,
-            holds: false,
-            principal,
-            local,
-        };
-        state.phones.insert(id, phone);
-        id
     }
 
     pub fn phone_unlink(&self, phone: u64) {
@@ -251,19 +227,6 @@ impl Router {
 
     pub fn sessions(&self) -> usize {
         self.state().agents.len()
-    }
-
-    pub fn drop_phones(&self) {
-        let mut state = self.state();
-        let remote = state.phones.iter().filter(|(_, entry)| !entry.local);
-        let phones: Vec<u64> = remote.map(|(phone, _)| *phone).collect();
-        for phone in phones.iter().copied() {
-            state.leave(phone);
-            if let Some(entry) = state.phones.remove(&phone) {
-                let _ = entry.outbox.send(CLOSE.to_string());
-            }
-        }
-        state.tickets.retain(|_, waiting| !phones.contains(waiting));
     }
 
     pub fn stop(&self) {

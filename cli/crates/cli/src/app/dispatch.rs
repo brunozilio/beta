@@ -51,11 +51,11 @@ fn chosen(args: &[String]) -> Result<(), String> {
     if let Some(verb) = crate::cloud::asked(args)? {
         return crate::cloud::run(&verb);
     }
-    if let Some(asked) = crate::client::far::asked(args)? {
-        if !interactive() {
+    if let Some(asked) = crate::client::asked::asked(args)? {
+        if asked != crate::client::asked::Asked::Disconnect && !interactive() {
             return Err(tr!("this needs a terminal; run it in one").to_string());
         }
-        return crate::client::far::run(&home()?, asked);
+        return crate::client::asked::run(&home()?, asked);
     }
     if crate::updating::asked(args)? {
         return crate::updating::run();

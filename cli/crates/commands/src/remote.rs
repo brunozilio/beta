@@ -28,6 +28,13 @@ fn elsewhere() -> String {
     tr!("this screen cannot reach the sessions the background service runs").to_string()
 }
 
+pub fn unseated() -> String {
+    tr!(
+        "a server is connected from a terminal; run {} connect in one",
+        sys::brand::name()
+    )
+}
+
 pub trait Remote {
     fn start(&self, session: &str, status: Status) -> Result<String, String>;
 
@@ -57,6 +64,14 @@ pub trait Remote {
 
     fn retreat(&self) -> Result<(), String> {
         Err(elsewhere())
+    }
+
+    fn connect(&self, _address: &str) -> Result<(), String> {
+        Err(unseated())
+    }
+
+    fn disconnect(&self) -> Result<(), String> {
+        Err(unseated())
     }
 
     fn view(&self, _workspace: &str, _session: &str) -> Result<(), String> {

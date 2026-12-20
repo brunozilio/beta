@@ -38,7 +38,7 @@ You should know	Você deveria saber
 {} is not connected yet; connect it first	{} ainda não está conectado; conecte primeiro
 {} is not connected yet; connect it first or set {}	{} ainda não está conectado; conecte primeiro ou defina {}
 {} is not connected; connect it first	{} não está conectado; conecte primeiro
-{} refused the plan limits (HTTP {}); try again, or sign in again with /connect {}	{0} recusou os limites do plano (HTTP {1}); tente de novo, ou faça login de novo com /connect {2}
+{} refused the plan limits (HTTP {}); try again, or sign in again with /provider {}	{0} recusou os limites do plano (HTTP {1}); tente de novo, ou faça login de novo com /provider {2}
 {} reports plan limits only for a subscription sign-in	{} só informa limites do plano para login com assinatura
 {}. Trying again in {}s ({} of {}).	{}. Tentando de novo em {}s ({} de {}).
 The provider refused the answer and nothing of it was kept; send the request again in other words, or say what it is for.	O provedor recusou a resposta e nada dela foi mantido; envie o pedido de novo com outras palavras, ou diga para que ele serve.

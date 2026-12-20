@@ -46,7 +46,7 @@ impl Provider for Compatible {
             Ok(())
         } else {
             Err(format!(
-                "this provider needs an API key; use /connect {ID} key"
+                "this provider needs an API key; use /provider {ID} key"
             ))
         }
     }

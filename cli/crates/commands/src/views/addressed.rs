@@ -59,7 +59,7 @@ pub fn connect(
     let (mut address, mut key) = (given.to_string(), key.trim().to_string());
     if !app.interactive && address.is_empty() {
         return Err(tr!(
-            "use /connect {} <address> with the key in {}",
+            "use /provider {} <address> with the key in {}",
             asked.id,
             asked.variable
         ));

@@ -24,7 +24,7 @@ Connect a phone	Connecter un téléphone
 Connect a provider	Connecter un fournisseur
 Connect an MCP server	Connecter un serveur MCP
 Connect an MCP server with {}.	Connectez un serveur MCP avec {}.
-Connect one with /connect <provider>.	Connectez-en un avec /connect <provider>.
+Connect one with /provider <provider>.	Connectez-en un avec /provider <provider>.
 Connect {}	Connecter {}
 Connected {} as {}, with your own session.	{} connecté en tant que {}, avec votre propre session.
 Connected {} at {}: the credentials belong there, not to {}.	{} connecté à {} : les identifiants appartiennent à cet endroit, pas à {}.
@@ -128,7 +128,7 @@ Where	Où
 Where your {} runs	Où tourne votre {}
 Which browser should load the extension?	Quel navigateur doit charger l'extension ?
 With a token: the REST API	Avec un token : l'API REST
-a key typed here stays on the screen; use /connect {} key and type it in the hidden field, or set {}	une clé tapée ici reste à l'écran ; utilisez /connect {} key et tapez-la dans le champ masqué, ou définissez {}
+a key typed here stays on the screen; use /provider {} key and type it in the hidden field, or set {}	une clé tapée ici reste à l'écran ; utilisez /provider {} key et tapez-la dans le champ masqué, ou définissez {}
 a token typed here stays on the screen; give the name of the environment variable that holds it, such as JIRA_TOKEN	un token tapé ici reste à l'écran ; indiquez le nom de la variable d'environnement qui le contient, par exemple JIRA_TOKEN
 available ({})	disponible ({})
 connected	connecté
@@ -179,7 +179,7 @@ working	en cours
 {} has no sign-in on the browser	{} n'a pas de connexion via le navigateur
 {} installed {}	{} installé {}
 {} installed {}, {} bundled: update it	{} installé {}, {} intégré : mettez-le à jour
-{} is not connected; /connect lists the providers	{} n'est pas connecté ; /connect liste les fournisseurs
+{} is not connected; /provider lists the providers	{} n'est pas connecté ; /provider liste les fournisseurs
 {} is open on chrome://extensions.	{} est ouvert sur chrome://extensions.
 {} is paused.	{} est en pause.
 {} phones following it.	{} téléphones la suivent.
@@ -220,3 +220,6 @@ no public address yet; the daemon opens one within 20 seconds	pas encore d'adres
 the form came back incomplete; try again	le formulaire est revenu incomplet ; réessayez
 {} has a new address; the old one no longer works.	{} a une nouvelle adresse ; l'ancienne ne fonctionne plus.
 this screen cannot copy; select the text instead	cet écran ne peut pas copier ; sélectionnez le texte
+a server is connected from a terminal; run {} connect in one	un serveur se connecte depuis un terminal ; lancez {} connect dans un terminal
+open a session on a server, signing in through the browser: /connect <address>	ouvrir une session sur un serveur, en se connectant par le navigateur : /connect <adresse>
+leave the server this terminal is connected to and forget it	quitter le serveur auquel ce terminal est connecté et l'oublier

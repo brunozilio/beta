@@ -1,6 +1,7 @@
 import { drawing, el, field, logo, post } from "./dom.js";
 import { KEPT, speaking } from "./language.js";
 import { recognized } from "./passkey.js";
+import { approving, asked, remember } from "./connect.js";
 
 const root = document.getElementById("app");
 
@@ -9,7 +10,7 @@ let tries = 0;
 async function begin(step = entering) {
   const code = new URLSearchParams(location.hash.slice(1)).get("code");
   if (code) {
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", location.pathname + location.search);
     await post("/api/enter", { key: code });
   }
   const language = localStorage.getItem(KEPT) || navigator.language || "";
@@ -17,7 +18,9 @@ async function begin(step = entering) {
   const brand = me.brand.charAt(0).toUpperCase() + me.brand.slice(1);
   document.documentElement.lang = me.language;
   document.title = brand;
+  remember();
   if (me.name === null) step({ ...me, brand });
+  else if (asked()) approving({ ...me, brand }, () => begin());
   else if (me.board) location.replace("/");
   else opening(me);
 }

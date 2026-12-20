@@ -27,7 +27,7 @@ pub use consolidate::consolidate;
 pub use extension::{Catch, Chromium, Extension, Overview};
 pub use host::Host;
 pub use plugins::{Plugged, Plugins};
-pub use remote::{Handoff, Remote, Running, Status};
+pub use remote::{Handoff, Remote, Running, Status, unseated};
 pub use slash::resume::resumed;
 pub use slash::{CONNECTED, Command, back, failed, handle, menus, quiet};
 pub use tally::replay;

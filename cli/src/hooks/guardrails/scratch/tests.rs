@@ -33,7 +33,7 @@ fn the_agent_cannot_ask_for_a_command_that_changes_the_computer() {
         "/add-dir /",
         "/plugins install a/b",
         "/config",
-        "/connect",
+        "/provider",
         "/",
     ] {
         assert!(!allowed(command), "{command}");

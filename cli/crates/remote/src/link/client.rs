@@ -5,6 +5,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::thread;
 use std::time::Duration;
 
+use access::Principal;
 use json::Value;
 
 use super::viewer::carried;
@@ -40,6 +41,24 @@ pub fn dial(home: &Path) -> Result<TcpStream, String> {
     let socket = TcpStream::connect_timeout(&address, CONNECT_WAIT)
         .map_err(|_| "the daemon is not running".to_string())?;
     line::prompt(&socket);
+    Ok(socket)
+}
+
+pub fn seated(home: &Path, person: &Principal) -> Result<TcpStream, String> {
+    let socket = dial(home)?;
+    let key = Role::Viewer.held(home)?;
+    let person = object(vec![
+        ("id", string(person.id.as_str())),
+        ("name", string(person.name.as_str())),
+        ("role", string(person.role.name())),
+    ]);
+    let hello = object(vec![
+        ("type", string("view")),
+        ("key", string(key)),
+        ("person", person),
+    ]);
+    line::send(&socket, &hello.to_json())
+        .map_err(|e| format!("the daemon closed the connection: {e}"))?;
     Ok(socket)
 }
 

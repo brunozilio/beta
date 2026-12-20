@@ -14,15 +14,19 @@ use super::events::{Events, delivered};
 use super::gate::Gate;
 use super::idle::{Cause, Quiet};
 use super::noted;
-use super::pages::{Pages, answered};
+use super::pages::Pages;
 use super::router::Router;
 use super::watched::watch;
-use super::web::{self, Web};
+use super::web::Web;
 use crate::files;
 use crate::line;
 use crate::link::CLOSE;
 use crate::roles::{Keys, WRONG_KEY};
-use crate::value::{kind, number, object, string, text};
+use crate::value::{kind, object, string, text};
+
+mod asked;
+
+use asked::told;
 
 const FIRST_LINE_WAIT: Duration = Duration::from_secs(5);
 const LARGEST_LINE: u64 = 8 * 1024 * 1024;
@@ -111,6 +115,14 @@ fn entering(agents: &Agents, hello: &Value) -> Option<Principal> {
     (kind(hello) == "phone").then(person).flatten()
 }
 
+fn named(person: &Value) -> Principal {
+    Principal {
+        id: text(person, "id").to_string(),
+        name: text(person, "name").to_string(),
+        role: access::Role::named(text(person, "role")).unwrap_or(access::Role::Viewer),
+    }
+}
+
 fn serve(agents: &Agents, socket: TcpStream) {
     let Ok(reading) = socket.try_clone() else {
         return;
@@ -158,27 +170,10 @@ fn serve(agents: &Agents, socket: TcpStream) {
         "register" => session(agents, &socket, &hello, lines),
         _ => {
             let pairs = agents.keys.pairs(text(&hello, "key"));
-            watching(agents, &socket, lines, (person, pairs));
+            let afar = hello.get("person").map(named);
+            watching(agents, &socket, lines, (person, afar, pairs));
         }
     }
-}
-
-fn told(agents: &Agents, hello: &Value) -> Option<Value> {
-    Some(match kind(hello) {
-        "ping" => object(vec![
-            ("type", string("pong")),
-            ("built", number(agents.built)),
-        ]),
-        "status" => status(agents),
-        "dismiss" => {
-            agents.router.dismiss(text(hello, "person"));
-            object(vec![("type", string("dismissed"))])
-        }
-        "web" => web::answered(agents.web.as_ref(), hello),
-        "page" => answered(agents.pages.as_ref(), hello),
-        "phones" => phones(&agents.gate, hello),
-        _ => return None,
-    })
 }
 
 fn stop(agents: &Agents, socket: &TcpStream, hello: &Value) {
@@ -188,33 +183,6 @@ fn stop(agents: &Agents, socket: &TcpStream, hello: &Value) {
     }
     reply(socket, &object(vec![("type", string("stopping"))]));
     let _ = agents.stop.send(Cause::Asked);
-}
-
-fn status(agents: &Agents) -> Value {
-    let pages = agents.pages.running().into_iter().map(string).collect();
-    let web = agents.web.running().unwrap_or_default();
-    object(vec![
-        ("type", string("status")),
-        ("version", string(env!("CARGO_PKG_VERSION"))),
-        ("pid", number(u64::from(std::process::id()))),
-        ("started", number(agents.started)),
-        ("sessions", number(agents.router.sessions() as u64)),
-        ("phone", number(u64::from(agents.gate.opened()))),
-        ("pages", Value::Array(pages)),
-        ("web", string(web)),
-    ])
-}
-
-fn phones(gate: &Gate, hello: &Value) -> Value {
-    let opened = if hello.get("on") == Some(&Value::Bool(true)) {
-        gate.open().map(u64::from)
-    } else {
-        gate.close().map(|()| 0)
-    };
-    match opened {
-        Ok(port) => object(vec![("type", string("phones")), ("port", number(port))]),
-        Err(problem) => object(vec![("type", string("error")), ("text", string(problem))]),
-    }
 }
 
 fn session(agents: &Agents, socket: &TcpStream, hello: &Value, lines: Lines<Hurried>) {
@@ -249,7 +217,7 @@ fn watching(
     agents: &Agents,
     socket: &TcpStream,
     lines: Lines<Hurried>,
-    (person, pairs): (Option<Principal>, bool),
+    (person, afar, pairs): (Option<Principal>, Option<Principal>, bool),
 ) {
     let Ok(writer) = socket.try_clone() else {
         return;
@@ -258,8 +226,13 @@ fn watching(
     if pairs {
         files::pair(&agents.home);
     }
-    let gone = person.clone();
+    let gone = person.clone().or_else(|| afar.clone());
     let viewer = match person {
+        None if afar.is_some() => {
+            let person = afar.unwrap_or_else(Principal::owner);
+            noted::came(&agents.home, &person, "enter");
+            agents.router.seat_link(outbox, person)
+        }
         None => agents.router.viewer_link(outbox),
         Some(person) => {
             noted::came(&agents.home, &person, "enter");

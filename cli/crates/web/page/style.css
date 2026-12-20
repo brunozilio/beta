@@ -72,3 +72,9 @@ h2 { margin: 24px 0 10px; font-size: 0.93rem; font-weight: 600; }
 .held small { display: block; margin: 0; font-weight: 400; }
 .enter > .main { margin-top: 18px; }
 a.link { align-self: center; margin-top: 12px; padding: 6px 10px; color: var(--dim); font-size: 0.93rem; }
+
+.about.asked {
+  margin-block: 16px;
+  text-align: center;
+  text-wrap: balance;
+}

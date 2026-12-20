@@ -12,7 +12,7 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
             "/status",
             "/skills",
             "/context",
-            "/connect",
+            "/provider",
             "/clear",
             "/effort high",
             "/nope",
@@ -88,14 +88,14 @@ fn a_side_question_is_answered_and_not_saved() {
 #[test]
 fn connect_without_a_name_and_nobody_to_pick_lists_the_providers_with_the_connected_marked() {
     let world = World::default();
-    all_ok(&played(&world, 0, &["/connect"]));
+    all_ok(&played(&world, 0, &["/provider"]));
     let shown = world.sink.text();
     let starts = |name: &str| {
         shown
             .lines()
             .any(|line| line.trim_start().starts_with(name))
     };
-    assert!(shown.contains("Connect one with /connect <provider>."));
+    assert!(shown.contains("Connect one with /provider <provider>."));
     assert!(starts("gateway "), "{shown}");
     let gateway = shown.lines().find(|line| line.contains("gateway "));
     assert!(gateway.is_some_and(|line| !line.contains('✓')), "{shown}");
@@ -105,13 +105,13 @@ fn connect_without_a_name_and_nobody_to_pick_lists_the_providers_with_the_connec
 fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
     let world = World::default();
     let inputs = [
-        "/connect mock sk-typed",
-        "/connect mock key",
-        "/connect gateway sk-typed",
+        "/provider mock sk-typed",
+        "/provider mock key",
+        "/provider gateway sk-typed",
     ];
     let results = played(&world, 0, &inputs);
     let refused = results[0].as_ref().unwrap_err();
-    assert!(refused.contains("/connect mock key") && refused.contains("MOCK_API_KEY"));
+    assert!(refused.contains("/provider mock key") && refused.contains("MOCK_API_KEY"));
     assert!(
         results[1]
             .as_ref()
@@ -132,10 +132,10 @@ fn an_api_key_typed_in_the_command_is_refused_and_never_used() {
 #[test]
 fn a_provider_with_suggested_addresses_needs_an_address_and_a_key_without_a_screen() {
     let world = World::default();
-    let results = played(&world, 0, &["/connect gateway"]);
+    let results = played(&world, 0, &["/provider gateway"]);
     let refused = results[0].as_ref().unwrap_err();
     assert!(
-        refused.contains("/connect gateway <address>") && refused.contains("GATEWAY_API_KEY"),
+        refused.contains("/provider gateway <address>") && refused.contains("GATEWAY_API_KEY"),
         "{refused}"
     );
 }
@@ -147,8 +147,8 @@ fn a_provider_connects_at_the_given_address_only_once_it_lists_its_models() {
     world.bench.reply(404, "no such route");
     world.bench.reply(200, r#"{"data":[{"id":"qwen-3"}]}"#);
     let inputs = [
-        "/connect gateway http://wrong.test/v1",
-        "/connect gateway http://localhost:11434/v1",
+        "/provider gateway http://wrong.test/v1",
+        "/provider gateway http://localhost:11434/v1",
         "/model gateway:qwen-3",
     ];
     let results = played(&world, 0, &inputs);
@@ -190,8 +190,8 @@ fn a_keyed_provider_connects_from_its_variables_alone_and_saves_nothing() {
 #[test]
 fn commands_stay_out_of_the_conversation_and_messages_and_skills_are_shown() {
     for input in [
-        "/connect",
-        "/connect gateway off",
+        "/provider",
+        "/provider gateway off",
         "/model x",
         "/context",
         "/status",
@@ -241,7 +241,7 @@ fn compact_summarizes_the_older_conversation_and_says_when_there_is_nothing_to_d
 #[test]
 fn connect_off_disconnects_a_connected_provider_and_refuses_one_that_is_not() {
     let world = World::default();
-    let results = played(&world, 0, &["/connect mock off", "/connect gateway off"]);
+    let results = played(&world, 0, &["/provider mock off", "/provider gateway off"]);
     assert_eq!(results[0], Ok(()));
     assert!(
         results[1]

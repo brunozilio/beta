@@ -1,6 +1,7 @@
 use crate::board::Boarded;
 use crate::directory::Provisioned;
 use crate::door::Door;
+use crate::terminals::Terminals;
 use crate::{pages, passkeys, wording};
 use access::{Permission, Principal, SignOn};
 use httpd::{Handler, Request, Responder, Server};
@@ -27,6 +28,7 @@ pub struct Site {
     pub provisioned: Option<Provisioned>,
     pub noted: Noted,
     pub board: Option<Boarded>,
+    pub terminals: Option<Terminals>,
 }
 
 pub type Noted = Box<dyn Fn(Option<&Principal>, &str) + Send + Sync>;
@@ -133,6 +135,10 @@ impl Site {
             ("POST", "/api/sso/saml") => self.posted(request, responder),
             ("POST", "/api/enter") => self.enter(request, responder),
             ("POST", "/api/leave") => self.leave(request, responder),
+            ("POST", "/api/connect") => self.connect(request, responder),
+            ("POST", "/api/connect/code") => self.connected(request, responder),
+            ("POST", "/api/connect/leave") => self.disconnect(request, responder),
+            ("POST", "/api/terminal" | "/api/terminal/keys") => self.terminal(request, responder),
             (_, path) if passkeys::takes(path) => self.passkey(request, responder),
             (_, path) if self.boards(path, request) => self.relay(request, responder),
             ("GET", path) => match pages::page(path) {
@@ -163,6 +169,7 @@ impl Site {
         let told = object(vec![
             ("name", name.unwrap_or(Value::Null)),
             ("brand", Value::String(sys::brand::name().to_string())),
+            ("terminals", Value::Bool(self.terminals.is_some())),
             ("sso", Value::Bool(self.sign_on.is_some())),
             ("passkey", Value::Bool(self.place(request).is_some())),
             ("board", Value::Bool(person.is_some() && self.ready())),

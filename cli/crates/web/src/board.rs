@@ -34,13 +34,13 @@ pub trait Board: Send + Sync {
     fn listen(&self, person: &Principal, alone: bool, query: &str) -> Events;
 }
 
-const CHECKED: Duration = Duration::from_secs(5);
-const STUCK: Duration = Duration::from_secs(30);
+pub(crate) const CHECKED: Duration = Duration::from_secs(5);
+pub(crate) const STUCK: Duration = Duration::from_secs(30);
 const OWN: &str = "/own/";
 const EVENTS: &str = "/api/events";
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
-fn head(status: u16, kind: &str, length: Option<usize>) -> String {
+pub(crate) fn head(status: u16, kind: &str, length: Option<usize>) -> String {
     let mut told = format!("HTTP/1.1 {status} Answer\r\nContent-Type: {kind}\r\n");
     if let Some(length) = length {
         told.push_str(&format!("Content-Length: {length}\r\n"));

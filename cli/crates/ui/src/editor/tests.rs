@@ -205,13 +205,13 @@ fn a_connect_line_that_carries_a_key_is_kept_out_of_history() {
     ));
     let file = dir.join("history.jsonl");
     let mut history = History::open(file.clone());
-    history.add("/connect").expect("add");
-    history.add("/connect acme").expect("add");
-    history.add("/connect acme sk-secret-123").expect("add");
-    history.add("  /connect acme sk-secret-123").expect("add");
-    assert_eq!(history.older(""), Some("/connect acme".to_string()));
+    history.add("/provider").expect("add");
+    history.add("/provider acme").expect("add");
+    history.add("/provider acme sk-secret-123").expect("add");
+    history.add("  /provider acme sk-secret-123").expect("add");
+    assert_eq!(history.older(""), Some("/provider acme".to_string()));
     let saved = std::fs::read_to_string(&file).expect("saved");
     assert!(!saved.contains("sk-secret-123"));
-    assert!(saved.contains("/connect acme"));
+    assert!(saved.contains("/provider acme"));
     let _ = std::fs::remove_dir_all(dir);
 }

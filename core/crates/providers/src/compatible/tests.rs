@@ -10,7 +10,7 @@ fn it_connects_only_with_an_api_key() {
         .check(&Config::default())
         .err()
         .unwrap_or_default();
-    assert!(error.contains("/connect compatible key"), "{error}");
+    assert!(error.contains("/provider compatible key"), "{error}");
 }
 
 #[test]
