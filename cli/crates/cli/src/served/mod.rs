@@ -1,4 +1,5 @@
 mod board;
+mod company;
 mod directory;
 mod pages;
 mod site;

@@ -186,7 +186,7 @@ fn a_company_sign_in_ends_in_the_same_browser_it_began_in() {
     let begun = get("/api/sso", "");
     assert!(begun.starts_with("HTTP/1.1 302"));
     assert!(begun.contains("Location: https://id.acme.com/auth?state=st"));
-    assert!(begun.contains("sign=st; Path=/api/sso; HttpOnly; SameSite=Lax"));
+    assert!(begun.contains("sign=st; Path=/api/sso; HttpOnly; Max-Age=600; SameSite=Lax"));
     let forged = get("/api/sso/back?state=st&code=a%20b", "");
     assert!(forged.starts_with("HTTP/1.1 403") && !forged.contains("entry="));
     let refused = get("/api/sso/back?state=st&code=x", "sign=st");
