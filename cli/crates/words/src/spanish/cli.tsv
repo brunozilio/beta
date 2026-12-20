@@ -190,7 +190,6 @@ Your AI workspace.	Tu espacio de trabajo con IA.
 Log in to your {} account	Entra en tu cuenta de {}
 Enter your username…	Escribe tu usuario…
 Enter your password…	Escribe tu contraseña…
-Forgot it? Whoever runs this server can set a new one.	¿La olvidaste? Quien lleva este servidor puede crear otra.
 or continue with	o continúa con
 SSO is not set up on this server yet.	El SSO aún no está configurado en este servidor.
 Could not open a browser here. Open this link on any device:	No se pudo abrir un navegador aquí. Abre este enlace en cualquier dispositivo:
@@ -200,25 +199,20 @@ If the browser ends on a page that does not load, copy its address and paste it 
 Finishing the sign-in…	Terminando el inicio de sesión…
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update lleva este programa a la última versión; para el servidor, usa {0} cloud update.
 Cannot find this program to update it: {}	No se pudo encontrar este programa para actualizarlo: {}
-Use another account	Usar otra cuenta
 Passkeys work at the https address of this server, or at localhost.	Las passkeys funcionan en la dirección https de este servidor o en localhost.
 This browser does not support passkeys.	Este navegador no admite passkeys.
-The passkey was not used. Try again when you are ready.	No se usó la passkey. Inténtalo de nuevo cuando quieras.
+The passkey was not used.	No se usó la passkey.
 This passkey does not open this server. Sign in with your password and add it again.	Esta passkey no abre este servidor. Entra con tu contraseña y añádela de nuevo.
 The passkey did not work. Try again.	La passkey no funcionó. Inténtalo de nuevo.
 This device already has a passkey for your account.	Este dispositivo ya tiene una passkey de tu cuenta.
 That is not your password.	Esa no es tu contraseña.
-Sign in with your fingerprint, your face or the code of your device, without a password.	Entra con tu huella, tu cara o el código de tu dispositivo, sin contraseña.
-You sign in with your company account, so it keeps your passkeys.	Entras con la cuenta de tu empresa, así que ella guarda tus passkeys.
+Your company account keeps your passkeys.	La cuenta de tu empresa guarda tus passkeys.
 Add a passkey	Añadir una passkey
-Remove a passkey	Quitar una passkey
 Name of the passkey	Nombre de la passkey
-Your password confirms that it is you.	Tu contraseña confirma que eres tú.
 Added on {}	Añadida el {}
 Last used on {}	Usada por última vez el {}
-Passkey added. Use it the next time you sign in.	Passkey añadida. Úsala la próxima vez que entres.
-Passkey removed. What it had opened is closed.	Passkey quitada. Se cerró lo que había abierto.
-{} will no longer open this server.	{} ya no abrirá este servidor.
+Passkey added.	Passkey añadida.
+Passkey removed.	Passkey quitada.
 Your account	Tu cuenta
 passkeys: {}	passkeys: {}
 {} has no passkeys.	{} no tiene passkeys.
@@ -239,7 +233,6 @@ this machine gave no random token; try again	esta máquina no dio un código ale
 Connect to {}	Conectar a {}
 Server	Servidor
 Connect this terminal?	¿Conectar esta terminal?
-It will open and drive sessions on this server as you. Allow it only if you asked for this in your terminal.	Abrirá y controlará sesiones en este servidor en tu nombre. Permítelo solo si lo pediste en tu terminal.
 Connect	Conectar
 This link is not valid. Run /connect in the terminal again.	Este enlace no es válido. Ejecuta /connect en la terminal otra vez.
 The workflow {} changed since run {} was started or last approved. Carry it on with the new definition? [y/N] 	El workflow {} cambió desde que la ejecución {} empezó o se aprobó por última vez. ¿Continuarla con la nueva definición? [y/N] 

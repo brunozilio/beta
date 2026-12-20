@@ -1,5 +1,5 @@
 use super::cloud::{self, ENDED, Reached};
-use super::place::{Place, begun};
+use super::place::{Place, begun, resumed};
 use crate::app::farewell;
 use crate::screen::Screen;
 use crate::watching::{CLEAR, Driven, Driving, drive};
@@ -12,7 +12,6 @@ use ui::keys::Key;
 use ui::terminal::Lent;
 use words::tr;
 
-const PAUSE: Duration = Duration::from_millis(200);
 const REVIVE_AFTER: Duration = Duration::from_secs(4);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -141,21 +140,33 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
         self.screen
             .lent_write(&format!("\x1b[{rows};1H\x1b[0m\x1b[2K  {told}"))?;
         let start = Instant::now();
+        let mut answered: Option<Instant> = None;
         while start.elapsed() < self.place.patience() {
             let viewer = self.place.again();
             if let Some(ended) = viewer.as_ref().err().filter(|each| *each == ENDED) {
                 return Err(ended.clone());
             }
-            let live = viewer.as_ref().map_or(Ok(Vec::new()), Viewer::sessions);
-            let back = live.is_ok_and(|all| all.iter().any(|each| each.id == self.session));
-            if let (Ok(viewer), true) = (viewer, back) {
-                self.viewer = viewer;
-                return Ok(true);
+            if let Ok(viewer) = viewer
+                && let Ok(live) = viewer.sessions()
+            {
+                let since = answered.get_or_insert_with(Instant::now).elapsed();
+                let back = live.iter().any(|each| each.id == self.session);
+                if !back && self.place.gone(since) {
+                    self.session = resumed(&viewer, &self.root, &self.session)?;
+                }
+                if back || self.place.gone(since) {
+                    self.viewer = viewer;
+                    return Ok(true);
+                }
+            } else {
+                answered = None;
             }
             if start.elapsed() > REVIVE_AFTER {
                 self.place.revive();
             }
-            if let Lent::Closed | Lent::Key(Key::Interrupt) = self.screen.lent_input(PAUSE) {
+            if let Lent::Closed | Lent::Key(Key::Interrupt) =
+                self.screen.lent_input(self.place.pause())
+            {
                 return Ok(false);
             }
         }

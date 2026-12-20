@@ -36,7 +36,8 @@ function listing(me, said) {
   const { words, passkeys } = me;
   const why = passkeys === null ? words.passkeycompany : missing(me);
   const held = passkeys ?? [];
-  const list = held.length ? el("ul", { class: "held" }, held.map((each) => row(me, each))) : el("p", { class: "about" }, words.passkeyabout);
+  const list = held.length ? el("ul", { class: "held" }, held.map((each) => row(me, each))) : null;
+  const back = el("a", { class: "plain", href: "/" }, words.back);
   const add = el("button", { class: "main", type: "button", onclick: () => adding(me) }, words.passkeyadd);
   screen(
     me,
@@ -44,8 +45,8 @@ function listing(me, said) {
     el("h2", {}, "Passkeys"),
     list,
     el("p", { class: "said", role: "status" }, said),
-    why ? el("p", { class: "about" }, why) : add,
-    el("a", { class: "link", href: "/" }, words.back),
+    why ? el("p", { class: "about" }, why) : null,
+    el("div", { class: "choice" }, back, why ? null : add),
   );
 }
 
@@ -54,7 +55,7 @@ function confirming(me, { title, fields, label, work, done }) {
   const problem = el("p", { class: "reason", id: "reason", role: "alert" });
   const [password, secret] = field("password", words.password, words.passwordhint, { type: "password", autocomplete: "current-password" });
   const go = el("button", { class: "main" }, label);
-  const back = el("button", { class: "link", type: "button", onclick: () => listing(me, "") }, words.back);
+  const back = el("button", { class: "plain", type: "button", onclick: () => listing(me, "") }, words.back);
   const onsubmit = async (event) => {
     event.preventDefault();
     problem.textContent = "";
@@ -66,7 +67,7 @@ function confirming(me, { title, fields, label, work, done }) {
     password.select();
   };
   const kept = el("input", { class: "kept", name: "name", autocomplete: "username", value: me.name, readonly: true, tabindex: "-1", "aria-hidden": "true" });
-  screen(me, title, el("form", { onsubmit }, fields, kept, secret, el("small", {}, words.passkeyconfirm), problem, go, back));
+  screen(me, title, el("form", { onsubmit }, fields, kept, secret, problem, el("div", { class: "choice" }, back, go)));
   password.focus();
 }
 
@@ -79,9 +80,8 @@ function adding(me) {
 
 function removing(me, passkey) {
   const { words } = me;
-  const about = el("p", { class: "about" }, words.passkeygoing.replace("{}", passkey.name));
   const work = (password) => removed(me, password, passkey.id);
-  confirming(me, { title: words.passkeyremove, fields: about, label: words.remove, work, done: words.passkeygone });
+  confirming(me, { title: words.passkeyremove.replace("{}", passkey.name), fields: [], label: words.remove, work, done: words.passkeygone });
 }
 
 begin();

@@ -35,6 +35,7 @@ export function approving(me, again) {
     location.replace(to);
   };
   const allow = el("button", { class: "main" }, words.connect);
+  const cancel = el("button", { class: "plain", type: "button", onclick: () => go({ error: "cancelled" }) }, words.cancel);
   const onsubmit = async (event) => {
     event.preventDefault();
     problem.textContent = "";
@@ -45,17 +46,10 @@ export function approving(me, again) {
     if (answer?.status === 401) return again();
     problem.textContent = answer === null ? words.lost : words.connectbad;
   };
-  const other = async () => {
-    await post("/api/leave");
-    again();
-  };
   shown(
     el("h1", {}, words.connecttitle),
     el("p", { class: "who" }, el("span", { class: "initial", "aria-hidden": true }, name.charAt(0).toUpperCase()), el("span", { class: "named" }, `${name} · ${device}`)),
-    el("p", { class: "about asked" }, words.connectabout),
-    el("form", { onsubmit }, problem, allow),
-    el("button", { class: "link", type: "button", onclick: () => go({ error: "cancelled" }) }, words.cancel),
-    el("button", { class: "link", type: "button", onclick: other }, words.other),
+    el("form", { onsubmit }, problem, el("div", { class: "choice" }, cancel, allow)),
   );
   allow.focus();
 }

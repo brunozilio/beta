@@ -33,7 +33,7 @@ input:focus-visible { border-color: var(--dim); outline: none; }
 .who .initial { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 0.8rem; font-weight: 600; }
 .who .named { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kept { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
-small { color: var(--dim); font-size: 0.8rem; margin-top: -8px; }
+small { color: var(--dim); font-size: 0.8rem; }
 .reason { color: var(--bad); font-size: 0.87rem; }
 .reason:empty, .said:empty { display: none; }
 button.main { height: 42px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 500; }
@@ -70,11 +70,8 @@ h2 { margin: 24px 0 10px; font-size: 0.93rem; font-weight: 600; }
 .held svg { flex: none; }
 .held .named { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
 .held small { display: block; margin: 0; font-weight: 400; }
-.enter > .main { margin-top: 18px; }
-a.link { align-self: center; margin-top: 12px; padding: 6px 10px; color: var(--dim); font-size: 0.93rem; }
-
-.about.asked {
-  margin-block: 16px;
-  text-align: center;
-  text-wrap: balance;
-}
+.enter > .choice { margin-top: 18px; }
+.choice { display: flex; flex-wrap: wrap; gap: 10px; }
+.choice > * { flex: 1 1 0; min-width: max-content; padding: 0 14px; }
+.plain { display: grid; place-items: center; height: 42px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--ink); font-weight: 500; text-decoration: none; }
+.plain:hover { background: var(--hover); }
