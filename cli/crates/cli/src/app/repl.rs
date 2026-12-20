@@ -10,6 +10,8 @@ const MAIL_EVERY: Duration = Duration::from_secs(1);
 const EMPTY_IDLE: Duration = Duration::from_secs(60);
 const WATCHES_EVERY: Duration = Duration::from_secs(10);
 
+type Dispatch = fn(&mut commands::App<'_>, &str) -> Result<(), String>;
+
 impl<W: Write + Send + 'static> Repl<'_, W> {
     pub fn repl(&mut self) -> Result<(), String> {
         loop {
@@ -25,10 +27,14 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
     }
 
     pub fn line(&mut self, text: &str) -> Result<(), String> {
+        self.dispatched(text, commands::handle)
+    }
+
+    fn dispatched(&mut self, text: &str, dispatch: Dispatch) -> Result<(), String> {
         if let Some(trail) = self.screen.trail() {
             trail.line(self.app.session.id(), text);
         }
-        let done = commands::handle(&mut self.app, text);
+        let done = dispatch(&mut self.app, text);
         if let Err(message) =
             done.or_else(|problem| commands::failed(&self.app, tr!("Error"), &problem))
         {
@@ -48,7 +54,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                     trail.acting(crate::watching::by(run.0));
                 }
                 self.screen.echo(&message)?;
-                self.line(&message)
+                self.dispatched(&message, commands::said)
             }
             Err(problem) => self
                 .screen
