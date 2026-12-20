@@ -1,18 +1,13 @@
 use json::Value;
 use words::drawn;
 
-const TEXTS: [(&str, &str); 44] = [
+const TEXTS: [(&str, &str); 39] = [
     ("headline", drawn!("Your AI workspace.")),
     ("account", drawn!("Log in to your {} account")),
     ("name", drawn!("Username")),
     ("namehint", drawn!("Enter your username…")),
-    ("other", drawn!("Use another account")),
     ("password", drawn!("Password")),
     ("passwordhint", drawn!("Enter your password…")),
-    (
-        "forgot",
-        drawn!("Forgot it? Whoever runs this server can set a new one."),
-    ),
     ("enter", drawn!("Continue")),
     ("or", drawn!("or continue with")),
     ("sso", drawn!("Sign in with your company account")),
@@ -38,10 +33,7 @@ const TEXTS: [(&str, &str); 44] = [
         "passkeybrowser",
         drawn!("This browser does not support passkeys."),
     ),
-    (
-        "passkeycancelled",
-        drawn!("The passkey was not used. Try again when you are ready."),
-    ),
+    ("passkeycancelled", drawn!("The passkey was not used.")),
     (
         "passkeyunknown",
         drawn!(
@@ -58,36 +50,16 @@ const TEXTS: [(&str, &str); 44] = [
     ),
     ("passkeypassword", drawn!("That is not your password.")),
     (
-        "passkeyabout",
-        drawn!(
-            "Sign in with your fingerprint, your face or the code of your device, without a password."
-        ),
-    ),
-    (
         "passkeycompany",
-        drawn!("You sign in with your company account, so it keeps your passkeys."),
+        drawn!("Your company account keeps your passkeys."),
     ),
     ("passkeyadd", drawn!("Add a passkey")),
-    ("passkeyremove", drawn!("Remove a passkey")),
+    ("passkeyremove", drawn!("Remove {}?")),
     ("passkeyname", drawn!("Name of the passkey")),
-    (
-        "passkeyconfirm",
-        drawn!("Your password confirms that it is you."),
-    ),
     ("passkeyadded", drawn!("Added on {}")),
     ("passkeyused", drawn!("Last used on {}")),
-    (
-        "passkeydone",
-        drawn!("Passkey added. Use it the next time you sign in."),
-    ),
-    (
-        "passkeygone",
-        drawn!("Passkey removed. What it had opened is closed."),
-    ),
-    (
-        "passkeygoing",
-        drawn!("{} will no longer open this server."),
-    ),
+    ("passkeydone", drawn!("Passkey added.")),
+    ("passkeygone", drawn!("Passkey removed.")),
     ("youraccount", drawn!("Your account")),
     ("remove", drawn!("Remove")),
     ("back", drawn!("Back")),

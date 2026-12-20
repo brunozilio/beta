@@ -190,7 +190,6 @@ Your AI workspace.	Seu espaço de trabalho com IA.
 Log in to your {} account	Entre na sua conta do {}
 Enter your username…	Digite seu usuário…
 Enter your password…	Digite sua senha…
-Forgot it? Whoever runs this server can set a new one.	Esqueceu? Quem cuida deste servidor pode criar outra.
 or continue with	ou continue com
 SSO is not set up on this server yet.	O SSO ainda não está configurado neste servidor.
 Could not open a browser here. Open this link on any device:	Não foi possível abrir um navegador aqui. Abra este link em qualquer aparelho:
@@ -200,25 +199,20 @@ If the browser ends on a page that does not load, copy its address and paste it 
 Finishing the sign-in…	Concluindo a entrada…
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update traz este programa para a versão mais nova; para o servidor, use {0} cloud update.
 Cannot find this program to update it: {}	Não foi possível encontrar este programa para atualizá-lo: {}
-Use another account	Usar outra conta
 Passkeys work at the https address of this server, or at localhost.	As passkeys funcionam no endereço https deste servidor ou em localhost.
 This browser does not support passkeys.	Este navegador não aceita passkeys.
-The passkey was not used. Try again when you are ready.	A passkey não foi usada. Tente de novo quando quiser.
+The passkey was not used.	A passkey não foi usada.
 This passkey does not open this server. Sign in with your password and add it again.	Esta passkey não abre este servidor. Entre com a senha e adicione de novo.
 The passkey did not work. Try again.	A passkey não funcionou. Tente de novo.
 This device already has a passkey for your account.	Este dispositivo já tem uma passkey da sua conta.
 That is not your password.	Essa não é a sua senha.
-Sign in with your fingerprint, your face or the code of your device, without a password.	Entre com a digital, o rosto ou o código do seu dispositivo, sem senha.
-You sign in with your company account, so it keeps your passkeys.	Você entra com a conta da empresa, então é ela que guarda as suas passkeys.
+Your company account keeps your passkeys.	A conta da empresa guarda as suas passkeys.
 Add a passkey	Adicionar uma passkey
-Remove a passkey	Remover uma passkey
 Name of the passkey	Nome da passkey
-Your password confirms that it is you.	Sua senha confirma que é você.
 Added on {}	Adicionada em {}
 Last used on {}	Usada pela última vez em {}
-Passkey added. Use it the next time you sign in.	Passkey adicionada. Use-a na próxima vez que entrar.
-Passkey removed. What it had opened is closed.	Passkey removida. O que ela tinha aberto foi fechado.
-{} will no longer open this server.	{} não vai mais abrir este servidor.
+Passkey added.	Passkey adicionada.
+Passkey removed.	Passkey removida.
 Your account	Sua conta
 passkeys: {}	passkeys: {}
 {} has no passkeys.	{} não tem passkeys.
