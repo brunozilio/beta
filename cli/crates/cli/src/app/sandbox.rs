@@ -82,11 +82,14 @@ fn settings(given: &Value, variables: &[(String, String)]) -> Result<Settings, S
 
 pub fn of(
     user: &Value,
-    root: &str,
+    (root, home): (&str, &str),
     variables: &[(String, String)],
 ) -> Result<Option<Sandbox>, String> {
     match user.get(KEY).filter(|_| on(user)) {
-        Some(given) => Ok(Some(Sandbox::new(settings(given, variables)?, root))),
+        Some(given) => {
+            let sandbox = Sandbox::new(settings(given, variables)?, root);
+            Ok(Some(sandbox.hiding(home)))
+        }
         None => Ok(None),
     }
 }

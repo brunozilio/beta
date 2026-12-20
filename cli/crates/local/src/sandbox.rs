@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 mod places;
 
-use places::{bound, complained, drain, linked, under, unique};
+use places::{bound, complained, drain, hidden, linked, under, unique};
 
 const READY: Duration = Duration::from_secs(600);
 const POLL: Duration = Duration::from_millis(100);
@@ -71,6 +71,7 @@ struct Running {
 pub struct Sandbox {
     settings: Settings,
     root: String,
+    hidden: Vec<String>,
     running: Arc<Mutex<Option<Running>>>,
     runs: Arc<AtomicU64>,
 }
@@ -80,9 +81,34 @@ impl Sandbox {
         Sandbox {
             settings,
             root: root.to_string(),
+            hidden: Vec::new(),
             running: Arc::default(),
             runs: Arc::default(),
         }
+    }
+
+    pub fn hiding(mut self, folder: &str) -> Sandbox {
+        self.hidden.push(folder.to_string());
+        self
+    }
+
+    fn masks(&self) -> Result<Vec<String>, String> {
+        let mut masks = Vec::new();
+        for folder in &self.hidden {
+            let real = fs::canonicalize(folder).map(|real| real.to_string_lossy().into_owned());
+            for each in std::iter::once(folder.clone()).chain(real.ok()) {
+                if under(&each, &self.root) {
+                    return Err(format!(
+                        "the sandbox cannot hold {}, which is inside {each}, where the program keeps its own settings and sign-ins; open the session in a project folder",
+                        self.root
+                    ));
+                }
+                if under(&self.root, &each) && !masks.contains(&each) {
+                    masks.push(each);
+                }
+            }
+        }
+        masks.iter().map(|folder| hidden(folder)).collect()
     }
 
     fn confined(&self) -> Result<Vec<String>, String> {
@@ -122,6 +148,9 @@ impl Sandbox {
         given("--mount", bound(&self.root, false)?);
         if let Some(folder) = linked(&self.root) {
             given("--mount", bound(&folder, false)?);
+        }
+        for mask in self.masks()? {
+            given("--mount", mask);
         }
         for folder in &self.settings.mounts {
             given("--mount", bound(folder, true)?);

@@ -169,3 +169,37 @@ fn the_cause_is_told_and_not_the_runtime_s_advice() {
     assert_eq!(cause("one\ntwo\n"), "two");
     assert_eq!(cause(" \n"), "it said nothing");
 }
+
+#[test]
+fn the_program_s_own_folder_inside_the_workspace_is_hidden_under_an_empty_one() {
+    let root = root("hidden");
+    let home = format!("{root}/.kept");
+    fs::create_dir_all(&home).unwrap();
+    let sandbox = Sandbox::new(settings(), &root).hiding(&home);
+    let line = sandbox.confined().unwrap().join(" ");
+    assert!(
+        line.contains(&format!("--mount type=bind,source={root},target={root} ")),
+        "{line}"
+    );
+    assert!(
+        line.contains(&format!("--mount type=tmpfs,target={home} ")),
+        "{line}"
+    );
+    let elsewhere = Sandbox::new(settings(), &root).hiding("/nowhere/.kept");
+    let line = elsewhere.confined().unwrap().join(" ");
+    assert!(!line.contains("tmpfs"), "{line}");
+}
+
+#[test]
+fn a_workspace_that_is_the_program_s_own_folder_or_inside_it_is_refused() {
+    let root = root("inside");
+    let inner = format!("{root}/work");
+    fs::create_dir_all(&inner).unwrap();
+    for given in [&root, &inner] {
+        let refused = Sandbox::new(settings(), given).hiding(&root).confined();
+        assert!(
+            refused.is_err_and(|reason| reason.contains("project folder")),
+            "{given}"
+        );
+    }
+}

@@ -48,9 +48,10 @@ pub fn parts<'a>(
     let mut reminded = builtin::hooks::reminders::all(&host.platform, held.clone());
     reminded.extend(heard);
     let heard = builtin::hooks::reminders::split(reminded);
-    let home = host.env.var("HOME").unwrap_or_default();
-    let guards = guardrails::all(held, config, &home, &host.home);
+    let user = host.env.var("HOME").unwrap_or_default();
+    let guards = guardrails::all(held, config, &user, &host.home);
     let mut hooks = guards.hooks;
+    hooks.push(guardrails::store(&host.home, &user));
     if host.config.as_ref().is_some_and(super::sandbox::on) {
         hooks.push(guardrails::sandboxed());
     }

@@ -13,6 +13,7 @@ mod repeat;
 mod scratch;
 pub(crate) mod secrets;
 pub(crate) mod sensitive;
+mod store;
 #[cfg(test)]
 mod testing;
 pub mod touched;
@@ -31,6 +32,7 @@ use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use secrets::Secrets;
 use sensitive::Sensitive;
 use std::sync::Arc;
+use store::Store;
 use workspace::Workspace;
 use worktrees::Worktrees;
 
@@ -96,6 +98,10 @@ impl Hook for Configured {
 
 pub fn sandboxed() -> Box<dyn Hook> {
     Guard::checking("sandbox", Arc::new(Scratch), Scratch::check)
+}
+
+pub fn store(home: &str, user: &str) -> Box<dyn Hook> {
+    Guard::checking("store", Arc::new(Store::new(home, user)), Store::check)
 }
 
 pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str, store: &str) -> Guards {

@@ -18,6 +18,7 @@ use web::{Door, Provisioned, Reached, Site, Terminals};
 const KEPT: &str = "web.json";
 const SHORTEST: usize = 32;
 const ADDRESS: &str = "127.0.0.1:4749";
+const PROJECTS: &str = "projects";
 
 pub struct Settings {
     pub address: String,
@@ -83,6 +84,27 @@ pub fn published(user: Value, url: &str) -> Value {
     let mut fields = without(&user, "server");
     fields.push(("server".to_string(), Value::Object(server)));
     Value::Object(fields)
+}
+
+pub(super) fn projects(home: &Path, own: Option<String>) -> Result<String, String> {
+    let base = own
+        .map(PathBuf::from)
+        .or_else(|| home.parent().map(Path::to_path_buf));
+    let folder = base.unwrap_or_else(|| home.to_path_buf()).join(PROJECTS);
+    if home.starts_with(&folder) {
+        return Err(format!(
+            "{} holds {}, where the program keeps its own settings and sign-ins; set server.folders in config.json to the folders the server works in",
+            folder.display(),
+            home.display()
+        ));
+    }
+    std::fs::create_dir_all(&folder).map_err(|error| {
+        format!(
+            "cannot make {} ({error}); set server.folders in config.json to the folders the server works in",
+            folder.display()
+        )
+    })?;
+    Ok(folder.to_string_lossy().into_owned())
 }
 
 pub fn remember(home: &Path, on: bool) -> Result<(), String> {
@@ -160,14 +182,15 @@ impl Served {
         }))
     }
 
-    fn workspace(&self, user: &Value) -> String {
-        let first = settings(user).team.folders.into_iter().next();
-        let own = || std::env::var("HOME").unwrap_or_else(|_| self.home.display().to_string());
-        first.unwrap_or_else(own)
+    fn workspace(&self, user: &Value) -> Result<String, String> {
+        match settings(user).team.folders.into_iter().next() {
+            Some(first) => Ok(first),
+            None => projects(&self.home, variable("HOME")),
+        }
     }
 
-    fn terminals(&self, user: &Value) -> Terminals {
-        let (home, root) = (self.home.clone(), self.workspace(user));
+    fn terminals(&self, root: String) -> Terminals {
+        let home = self.home.clone();
         Terminals::new(Arc::new(move |person: &Principal| {
             let socket = remote::seated(&home, person)?;
             let root = root.clone();
@@ -199,7 +222,11 @@ impl Served {
         let user = store.config()?.unwrap_or(Value::Null);
         let Settings { address, url, team } = settings(&user);
         let sign_on = company::sign_on(&self.home, &user, url.as_deref())?;
-        let given = given.unwrap_or_else(|| (self.workspace(&user), launcher::inherited()));
+        let given = match given {
+            Some(given) => given,
+            None => (self.workspace(&user)?, launcher::inherited()),
+        };
+        let root = given.0.clone();
         let provisioned = self.provisioned(&user)?;
         let board = self.boarded(given);
         let shown = board
@@ -222,7 +249,7 @@ impl Served {
             provisioned,
             noted: Box::new(noted),
             board: shown,
-            terminals: Some(self.terminals(&user)),
+            terminals: Some(self.terminals(root)),
             private: team.private,
         });
         let server = match server {

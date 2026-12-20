@@ -140,7 +140,7 @@ pub fn prepare(
     if env::var_os(&named).is_some() && !passed.variables.iter().any(|(name, _)| *name == named) {
         passed.variables.push((named, home.to_string()));
     }
-    let sandbox = super::sandbox::of(&user, &root, &passed.variables)?;
+    let sandbox = super::sandbox::of(&user, (&root, home), &passed.variables)?;
     Ok(Prepared {
         trail: Trail::attached(home, &root),
         sandbox,
