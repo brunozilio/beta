@@ -243,5 +243,19 @@ no voice is called {0}; the voices are {1}	nenhuma voz se chama {0}; as vozes s�
 the voices are not on this Mac yet; run {} voice download	as vozes ainda não estão neste Mac; rode {} voice download
 the voices are ready; try {} voice say	as vozes estão prontas; experimente {} voice say
 usage: {0} voice download | {0} voice say [--voice <name>] [--to <file.wav>] <text>; {0} voice --help explains each one	uso: {0} voice download | {0} voice say [--voice <nome>] [--to <arquivo.wav>] <texto>; {0} voice --help explica cada um
-{0} voice reads text aloud in Brazilian Portuguese, on this Mac and without the internet.\n\n{0} voice download\n  Downloads the voices once, about 330 MB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice lê textos em voz alta em português do Brasil, neste Mac e sem internet.\n\n{0} voice download\n  Baixa as vozes uma vez, cerca de 330 MB.\n\n{0} voice say [--voice <nome>] [--to <arquivo.wav>] <texto>\n  Fala o texto. Com - no lugar do texto, lê o que vem de outro comando. --to guarda o som num arquivo em vez de tocar. As vozes são {1}; a primeira é usada quando nenhuma é indicada.
+{0} voice reads text aloud in Brazilian Portuguese and hears what you say, on this Mac and without the internet. In a conversation, /voice talks with the agent out loud.\n\n{0} voice download\n  Downloads the voices and the hearing once, about 2.9 GB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice lê textos em voz alta em português do Brasil e ouve o que você diz, neste Mac e sem internet. Numa conversa, /voice conversa com o agente em voz alta.\n\n{0} voice download\n  Baixa as vozes e a audição uma vez, cerca de 2,9 GB.\n\n{0} voice say [--voice <nome>] [--to <arquivo.wav>] <texto>\n  Fala o texto. Com - no lugar do texto, lê o que vem de outro comando. --to guarda o som num arquivo em vez de tocar. As vozes são {1}; a primeira é usada quando nenhuma é indicada.
 {} arrived different from what was expected and was thrown away; try again	{} chegou diferente do esperado e foi descartado; tente de novo
+Listening and speaking now run {}; it takes effect from the next /voice	Ouvir e falar agora rodam {}; vale a partir do próximo /voice
+The voice is now {}; it is heard from the next /voice	A voz agora é {}; ela fala a partir do próximo /voice
+Turning the voice on...	Ligando a voz...
+Voice	Voz
+Voice on, {0}, with {1}: speak and pause to send; speak over the answer to cut it short. /voice stops.	Voz ligada, {0}, com {1}: fale e faça uma pausa para enviar; fale por cima da resposta para interromper. /voice desliga.
+Voice runs	A voz roda
+Voice turned off.	Voz desligada.
+on the server	no servidor
+on this computer	neste computador
+talk with the agent out loud; /voice again stops	converse com o agente em voz alta; /voice de novo desliga
+the microphone gives only silence; allow this terminal in System Settings, Privacy & Security, Microphone, and try /voice again	o microfone só entrega silêncio; permita este terminal em Ajustes do Sistema, Privacidade e Segurança, Microfone, e tente /voice de novo
+the voice is not on this computer yet; run {} voice download	a voz ainda não está neste computador; rode {} voice download
+the voice stopped while starting	a voz parou enquanto ligava
+this terminal is not connected to a server; connect with /connect, or choose Voice runs on this computer in /config	este terminal não está conectado a um servidor; conecte com /connect ou escolha A voz roda neste computador em /config

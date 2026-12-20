@@ -20,6 +20,7 @@ mod tally;
 mod testing;
 mod turn;
 pub mod views;
+pub mod voice;
 
 pub use app::{App, Started};
 pub use console::{Aside, Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};

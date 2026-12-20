@@ -4,7 +4,6 @@ use super::launching::{launchers, offered};
 use super::phone::{Phone, Started};
 use super::workspace::{Prepared, session};
 use super::{Hub, Repl};
-use crate::screen::Announced;
 use builtin::hooks::{compaction, guardrails, prompted};
 use builtin::project::{self, Found};
 use builtin::signin::Signins;
@@ -216,10 +215,7 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
     let env = super::machine::unlent(&machine.env, &prepared);
     let screen = front(&ui, &machine, &home, &prepared);
     let launchers = launchers(&home, root, (machine.shell.grant(), &prepared.trail))?;
-    let browser = Announced {
-        real: &machine.browser,
-        screen: &screen,
-    };
+    let browser = screen.announced(&machine.browser);
     let host = Host {
         core: harness::Host {
             config: store.config()?,
@@ -252,7 +248,9 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
         .trailed(&prepared.trail);
     let problems = [loaded.problems, opened.problems.clone()];
     let opened = opened.started(services, loaded.catalog);
+    let voice = screen.voice(&host.home);
     let mut app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
+    app.voice = &voice;
     let problems = offered(&mut app, &launchers.1, (&prepared, problems));
     let notes = shown(started, proxy_note(&passed.held, &host.home), problems);
     begin(

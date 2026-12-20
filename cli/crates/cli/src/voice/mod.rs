@@ -1,10 +1,11 @@
 mod args;
 mod files;
+pub mod live;
 
 pub use args::{Asked, Saying, asked};
 
 use apple::audio::Speaker;
-use files::{NAMES, WANTED};
+use files::{HEARING, NAMES, SPEAKING};
 use speech::{Manner, RATE, Voice};
 use std::io::{Read, Write};
 use std::path::Path;
@@ -15,7 +16,7 @@ const AT_ONCE: usize = 300;
 
 fn help() -> String {
     tr!(
-        "{0} voice reads text aloud in Brazilian Portuguese, on this Mac and without the internet.\n\n{0} voice download\n  Downloads the voices once, about 330 MB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.",
+        "{0} voice reads text aloud in Brazilian Portuguese and hears what you say, on this Mac and without the internet. In a conversation, /voice talks with the agent out loud.\n\n{0} voice download\n  Downloads the voices and the hearing once, about 2.9 GB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.",
         sys::brand::name(),
         NAMES.join(", ")
     )
@@ -61,8 +62,8 @@ fn said(
 }
 
 fn say(home: &Path, saying: &Saying) -> Result<(), String> {
-    let folder = files::folder(home);
-    if !files::ready(&folder, &WANTED) {
+    let folder = files::folder(home, &SPEAKING);
+    if !files::ready(&folder, SPEAKING.files) {
         return Err(tr!(
             "the voices are not on this Mac yet; run {} voice download",
             sys::brand::name()
@@ -94,7 +95,9 @@ pub fn run(asked: &Asked) -> Result<(), String> {
             Ok(())
         }
         Asked::Download => {
-            files::download(&files::folder(home), &WANTED, &fetched)?;
+            for model in [SPEAKING, HEARING] {
+                files::download(&files::folder(home, &model), &model, &fetched)?;
+            }
             let name = sys::brand::name();
             let _ = writeln!(
                 out,

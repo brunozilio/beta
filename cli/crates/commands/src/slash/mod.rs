@@ -35,6 +35,7 @@ mod style;
 mod suggest;
 mod tools;
 mod usage;
+mod voice;
 mod watch;
 mod web;
 mod workflows;

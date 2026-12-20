@@ -1,29 +1,14 @@
 #![allow(unsafe_code)]
 
+use super::sound::{Format, format};
 use std::ffi::c_void;
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-const LINEAR: u32 = u32::from_be_bytes(*b"lpcm");
-const FLOAT_PACKED: u32 = 1 | 8;
-const SAMPLE: u32 = 4;
 const TAIL_PARTS: u32 = 5;
 const STUCK: Duration = Duration::from_secs(5);
 
 type Queue = *mut c_void;
-
-#[repr(C)]
-struct Format {
-    rate: f64,
-    kind: u32,
-    flags: u32,
-    packet_bytes: u32,
-    packet_frames: u32,
-    frame_bytes: u32,
-    channels: u32,
-    channel_bits: u32,
-    reserved: u32,
-}
 
 #[repr(C)]
 struct Piece {
@@ -90,17 +75,7 @@ fn checked(code: i32, doing: &str) -> Result<(), String> {
 
 impl Speaker {
     pub fn open(rate: u32) -> Result<Self, String> {
-        let format = Format {
-            rate: f64::from(rate),
-            kind: LINEAR,
-            flags: FLOAT_PACKED,
-            packet_bytes: SAMPLE,
-            packet_frames: 1,
-            frame_bytes: SAMPLE,
-            channels: 1,
-            channel_bits: SAMPLE * 8,
-            reserved: 0,
-        };
+        let format = format(rate);
         let waiting = Arc::new(Waiting::default());
         let user = Arc::as_ptr(&waiting).cast_mut().cast();
         let none = std::ptr::null_mut();

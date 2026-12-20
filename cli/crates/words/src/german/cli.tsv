@@ -243,5 +243,19 @@ no voice is called {0}; the voices are {1}	keine Stimme heißt {0}; die Stimmen 
 the voices are not on this Mac yet; run {} voice download	die Stimmen sind noch nicht auf diesem Mac; führe {} voice download aus
 the voices are ready; try {} voice say	die Stimmen sind bereit; probiere {} voice say
 usage: {0} voice download | {0} voice say [--voice <name>] [--to <file.wav>] <text>; {0} voice --help explains each one	Verwendung: {0} voice download | {0} voice say [--voice <Name>] [--to <Datei.wav>] <Text>; {0} voice --help erklärt jeden Befehl
-{0} voice reads text aloud in Brazilian Portuguese, on this Mac and without the internet.\n\n{0} voice download\n  Downloads the voices once, about 330 MB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice liest Texte auf brasilianischem Portugiesisch vor, auf diesem Mac und ohne Internet.\n\n{0} voice download\n  Lädt die Stimmen einmal herunter, etwa 330 MB.\n\n{0} voice say [--voice <Name>] [--to <Datei.wav>] <Text>\n  Spricht den Text. Mit - anstelle des Textes liest es, was ein anderer Befehl liefert. --to speichert den Ton in einer Datei, statt ihn abzuspielen. Die Stimmen sind {1}; ohne Angabe wird die erste verwendet.
+{0} voice reads text aloud in Brazilian Portuguese and hears what you say, on this Mac and without the internet. In a conversation, /voice talks with the agent out loud.\n\n{0} voice download\n  Downloads the voices and the hearing once, about 2.9 GB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice liest Texte auf brasilianischem Portugiesisch vor und hört, was du sagst, auf diesem Mac und ohne Internet. In einem Gespräch spricht /voice laut mit dem Agenten.\n\n{0} voice download\n  Lädt die Stimmen und das Gehör einmal herunter, etwa 2,9 GB.\n\n{0} voice say [--voice <Name>] [--to <Datei.wav>] <Text>\n  Spricht den Text. Mit - anstelle des Textes liest es, was ein anderer Befehl liefert. --to speichert den Ton in einer Datei, statt ihn abzuspielen. Die Stimmen sind {1}; ohne Angabe wird die erste verwendet.
 {} arrived different from what was expected and was thrown away; try again	{} kam anders an als erwartet und wurde verworfen; versuche es erneut
+Listening and speaking now run {}; it takes effect from the next /voice	Zuhören und Sprechen laufen jetzt {}; das gilt ab dem nächsten /voice
+The voice is now {}; it is heard from the next /voice	Die Stimme ist jetzt {}; sie spricht ab dem nächsten /voice
+Turning the voice on...	Stimme wird eingeschaltet...
+Voice	Stimme
+Voice on, {0}, with {1}: speak and pause to send; speak over the answer to cut it short. /voice stops.	Stimme an, {0}, mit {1}: sprich und mach eine Pause zum Senden; sprich in die Antwort hinein, um sie abzubrechen. /voice schaltet sie aus.
+Voice runs	Stimme läuft
+Voice turned off.	Stimme ausgeschaltet.
+on the server	auf dem Server
+on this computer	auf diesem Computer
+talk with the agent out loud; /voice again stops	laut mit dem Agenten sprechen; /voice noch einmal schaltet aus
+the microphone gives only silence; allow this terminal in System Settings, Privacy & Security, Microphone, and try /voice again	das Mikrofon liefert nur Stille; erlaube dieses Terminal in Systemeinstellungen, Datenschutz & Sicherheit, Mikrofon, und versuche /voice erneut
+the voice is not on this computer yet; run {} voice download	die Stimme ist noch nicht auf diesem Computer; führe {} voice download aus
+the voice stopped while starting	die Stimme hat beim Einschalten aufgehört
+this terminal is not connected to a server; connect with /connect, or choose Voice runs on this computer in /config	dieses Terminal ist mit keinem Server verbunden; verbinde dich mit /connect oder wähle in /config Stimme läuft auf diesem Computer

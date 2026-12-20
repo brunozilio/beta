@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 
 const FOLDER: &str = "local";
 const LAYERS: [(&str, &[&str]); 2] = [("apple", &[]), ("speech", &["apple", "json"])];
-const UNSAFE_FILES: [&str; 3] = [
+const UNSAFE_FILES: [&str; 4] = [
     "local/apple/src/audio/queue.rs",
+    "local/apple/src/audio/unit.rs",
     "local/apple/src/gpu/metal.rs",
     "local/apple/src/objc.rs",
 ];

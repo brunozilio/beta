@@ -63,6 +63,8 @@ kernel void bend(device const float *x [[buffer(0)]], device float *y [[buffer(1
     float v = x[i];
     if (p.kind == 0) {
         y[i] = v > 0 ? v : v * p.slope;
+    } else if (p.kind == 2) {
+        y[i] = v / (1.0f + exp(-v));
     } else {
         float curve = bounded_tanh(0.7978845608f * (v + 0.044715f * v * v * v));
         y[i] = 0.5f * v * (1.0f + curve);

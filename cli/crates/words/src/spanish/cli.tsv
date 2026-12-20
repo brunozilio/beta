@@ -243,5 +243,19 @@ no voice is called {0}; the voices are {1}	ninguna voz se llama {0}; las voces s
 the voices are not on this Mac yet; run {} voice download	las voces todavía no están en este Mac; ejecuta {} voice download
 the voices are ready; try {} voice say	las voces están listas; prueba {} voice say
 usage: {0} voice download | {0} voice say [--voice <name>] [--to <file.wav>] <text>; {0} voice --help explains each one	uso: {0} voice download | {0} voice say [--voice <nombre>] [--to <archivo.wav>] <texto>; {0} voice --help explica cada uno
-{0} voice reads text aloud in Brazilian Portuguese, on this Mac and without the internet.\n\n{0} voice download\n  Downloads the voices once, about 330 MB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice lee textos en voz alta en portugués de Brasil, en este Mac y sin internet.\n\n{0} voice download\n  Descarga las voces una vez, unos 330 MB.\n\n{0} voice say [--voice <nombre>] [--to <archivo.wav>] <texto>\n  Dice el texto. Con - en lugar del texto, lee lo que llega de otro comando. --to guarda el sonido en un archivo en vez de reproducirlo. Las voces son {1}; se usa la primera cuando no se indica ninguna.
+{0} voice reads text aloud in Brazilian Portuguese and hears what you say, on this Mac and without the internet. In a conversation, /voice talks with the agent out loud.\n\n{0} voice download\n  Downloads the voices and the hearing once, about 2.9 GB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice lee textos en voz alta en portugués de Brasil y escucha lo que dices, en este Mac y sin internet. En una conversación, /voice habla con el agente en voz alta.\n\n{0} voice download\n  Descarga las voces y el oído una vez, unos 2,9 GB.\n\n{0} voice say [--voice <nombre>] [--to <archivo.wav>] <texto>\n  Dice el texto. Con - en lugar del texto, lee lo que llega de otro comando. --to guarda el sonido en un archivo en vez de reproducirlo. Las voces son {1}; se usa la primera cuando no se indica ninguna.
 {} arrived different from what was expected and was thrown away; try again	{} llegó distinto de lo esperado y se descartó; inténtalo de nuevo
+Listening and speaking now run {}; it takes effect from the next /voice	Escuchar y hablar ahora funcionan {}; vale desde el próximo /voice
+The voice is now {}; it is heard from the next /voice	La voz ahora es {}; habla desde el próximo /voice
+Turning the voice on...	Encendiendo la voz...
+Voice	Voz
+Voice on, {0}, with {1}: speak and pause to send; speak over the answer to cut it short. /voice stops.	Voz encendida, {0}, con {1}: habla y haz una pausa para enviar; habla encima de la respuesta para cortarla. /voice la apaga.
+Voice runs	La voz funciona
+Voice turned off.	Voz apagada.
+on the server	en el servidor
+on this computer	en este ordenador
+talk with the agent out loud; /voice again stops	habla con el agente en voz alta; /voice otra vez la apaga
+the microphone gives only silence; allow this terminal in System Settings, Privacy & Security, Microphone, and try /voice again	el micrófono solo entrega silencio; permite este terminal en Ajustes del Sistema, Privacidad y seguridad, Micrófono, y prueba /voice otra vez
+the voice is not on this computer yet; run {} voice download	la voz aún no está en este ordenador; ejecuta {} voice download
+the voice stopped while starting	la voz se detuvo mientras se encendía
+this terminal is not connected to a server; connect with /connect, or choose Voice runs on this computer in /config	este terminal no está conectado a un servidor; conéctate con /connect o elige La voz funciona en este ordenador en /config

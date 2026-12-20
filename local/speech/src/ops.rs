@@ -73,6 +73,10 @@ pub fn gelu(run: &Run, x: &Tensor) -> Result<Tensor, String> {
     bent(run, x, 1, 0.0)
 }
 
+pub fn silu(run: &Run, x: &Tensor) -> Result<Tensor, String> {
+    bent(run, x, 2, 0.0)
+}
+
 pub fn layer_norm(
     run: &Run,
     x: &Tensor,
