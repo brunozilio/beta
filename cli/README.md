@@ -38,7 +38,7 @@ Neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a past
 curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh
 ```
 
-Pronto: abra a pasta do seu projeto, rode `<name>` e use `/connect` para entrar na sua IA. Para atualizar, rode `<name> update`; o servidor tem o comando dele, `<name> cloud update`.
+Pronto: abra a pasta do seu projeto, rode `<name>` e use `/provider` para entrar na sua IA. Para atualizar, rode `<name> update`; o servidor tem o comando dele, `<name> cloud update`.
 
 ## Em um servidor (VPS, Amazon Lightsail, EC2)
 
@@ -71,7 +71,7 @@ Com o [Rust](https://rustup.rs) e o `git`, rode `git clone https://github.com/br
 
 ## Provedores
 
-Todos vêm dentro do programa, sem nada a instalar: Claude, ChatGPT, GitHub Copilot, Antigravity, Grok, Kiro e qualquer API compatível com a da OpenAI (OpenRouter, Ollama, LM Studio…). `/connect` conecta o que você usa. O time `agency` e o fluxo de desenvolvimento também já vêm. Se você tinha esses plugins instalados em `~/.<name>/plugins/`, pode apagar as pastas: o programa usa os dele e ignora as antigas.
+Todos vêm dentro do programa, sem nada a instalar: Claude, ChatGPT, GitHub Copilot, Antigravity, Grok, Kiro e qualquer API compatível com a da OpenAI (OpenRouter, Ollama, LM Studio…). `/provider` conecta o que você usa. O time `agency` e o fluxo de desenvolvimento também já vêm. Se você tinha esses plugins instalados em `~/.<name>/plugins/`, pode apagar as pastas: o programa usa os dele e ignora as antigas.
 
 ## Plugins de outros
 
@@ -117,7 +117,7 @@ Um agente de outro programa, ou você num terminal, fala com as sessões do prog
 Na primeira vez, escolha qual IA o agente vai usar:
 
 ```
-/connect
+/provider
 ```
 
 Escolha o provedor, faça o login com a sua conta e depois escolha o modelo com `/model`.
@@ -164,7 +164,9 @@ Com `/watch`, o agente acompanha alertas e eventos mesmo com o terminal fechado,
 ## Sessões em segundo plano
 As sessões rodam no daemon do `<name>`, e o terminal é só a janela delas: feche a janela e o agente continua; `<name> --resume <id>` volta para ela. `/exit` ou `ctrl+c` no campo vazio encerram a sessão.
 
-Para usar o `<name>` de um servidor sem sentir a distância, rode no seu computador `<name> on usuario@servidor [pasta]`. A sessão, os arquivos e os comandos ficam no servidor; o seu terminal se liga a ela por SSH, mostra na hora o que você digita e, se a conexão cair, volta sozinho de onde estava. `-i <chave>` escolhe a chave SSH e `--resume <id>` continua uma sessão. Os dois lados precisam do `<name>` atualizado.
+Para usar o `<name>` de um servidor sem sentir a distância, digite `/connect` e o endereço dele (ou rode `<name> connect https://beta.suaempresa.com`). O navegador abre para você entrar e autorizar este terminal, e a sessão do servidor aparece no lugar da sua. A sessão, os arquivos e os comandos ficam no servidor; o que você digita aparece na hora e, se a conexão cair, ele volta sozinho de onde estava. Depois da primeira vez, `<name> connect` basta. `/disconnect` sai do servidor e apaga o acesso. `--resume <id>` continua uma sessão.
+
+Também dá para ir por SSH, na sua própria conta do servidor: `<name> connect usuario@servidor [pasta]`, com `-i <chave>` para escolher a chave. Nos dois casos, o `<name>` precisa estar atualizado dos dois lados.
 
 Mande uma conversa para o fundo com `/background` e continue trabalhando em outra. A lista de sessões mostra o que está rodando, o que terminou e o que precisa de você.
 

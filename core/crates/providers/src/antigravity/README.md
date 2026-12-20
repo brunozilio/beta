@@ -4,6 +4,6 @@ The Antigravity AI provider for the [terminal agent](../../../../../cli/README.m
 
 ## Use
 
-In `<name>`, run `/connect antigravity`; the browser opens for Google's sign-in, and the sign-in is kept on your machine. Then choose a model with `/model`, or run once with `<name> -p "your question" --model antigravity:<model>`. `/usage` shows what the plan has left.
+In `<name>`, run `/provider antigravity`; the browser opens for Google's sign-in, and the sign-in is kept on your machine. Then choose a model with `/model`, or run once with `<name> -p "your question" --model antigravity:<model>`. `/usage` shows what the plan has left.
 
 Without signing in, set `GEMINI_API_KEY` and the provider talks to the Gemini API with that key instead.

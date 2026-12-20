@@ -19,10 +19,17 @@ struct Code {
     until: Instant,
 }
 
+pub(crate) struct Grant {
+    pub(crate) entry: Entry,
+    pub(crate) challenge: String,
+    pub(crate) until: Instant,
+}
+
 #[derive(Default)]
-struct Held {
+pub(crate) struct Held {
     codes: HashMap<String, Code>,
-    entries: Entries,
+    pub(crate) grants: HashMap<String, Grant>,
+    pub(crate) entries: Entries,
 }
 
 pub type Standing = Arc<dyn Fn(&Principal) -> bool + Send + Sync>;
@@ -73,7 +80,7 @@ impl Door {
         self
     }
 
-    fn held(&self) -> MutexGuard<'_, Held> {
+    pub(crate) fn held(&self) -> MutexGuard<'_, Held> {
         self.held.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -86,6 +93,18 @@ impl Door {
         }
         let (code, until) = (token()?, now + CODE_LASTS);
         held.codes.insert(code.clone(), Code { principal, until });
+        Ok(code)
+    }
+
+    pub(crate) fn promised(&self, grant: Grant) -> Result<String, String> {
+        let now = Instant::now();
+        let mut held = self.held();
+        held.grants.retain(|_, each| each.until > now);
+        if held.grants.len() >= MOST {
+            return Err("too many people are entering at once; try again in a minute".to_string());
+        }
+        let code = token()?;
+        held.grants.insert(code.clone(), grant);
         Ok(code)
     }
 

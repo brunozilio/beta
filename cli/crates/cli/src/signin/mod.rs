@@ -17,7 +17,7 @@ pub fn asked(args: &[String]) -> Result<Option<String>, String> {
 
 pub fn help() -> String {
     tr!(
-        "{0} sign-in <provider> prints the sign-in of that provider kept on this machine, to lend it to a run elsewhere, such as CI: keep what it prints in a secret and set it as the variable it names. A run that finds the variable connects the provider with it and saves nothing. Sign in on a home of its own first ({1}=<folder> {0}, then /connect <provider>) so the copy never renews the sign-in of this machine.",
+        "{0} sign-in <provider> prints the sign-in of that provider kept on this machine, to lend it to a run elsewhere, such as CI: keep what it prints in a secret and set it as the variable it names. A run that finds the variable connects the provider with it and saves nothing. Sign in on a home of its own first ({1}=<folder> {0}, then /provider <provider>) so the copy never renews the sign-in of this machine.",
         sys::brand::name(),
         sys::brand::variable("HOME")
     )

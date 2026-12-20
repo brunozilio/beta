@@ -32,7 +32,11 @@ pub(super) fn leave(repl: &Repl<'_, Out>) {
 }
 
 pub(crate) fn ended(theme: &Theme) -> String {
-    framed(&[format!("{MARGIN}{}", theme.dim(tr!("Session ended.")))])
+    said(theme, tr!("Session ended."))
+}
+
+pub(crate) fn said(theme: &Theme, text: &str) -> String {
+    framed(&[format!("{MARGIN}{}", theme.dim(text))])
 }
 
 pub(crate) fn left(theme: &Theme, continued: &str) -> String {

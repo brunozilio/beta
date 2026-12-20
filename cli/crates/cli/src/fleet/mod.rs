@@ -132,7 +132,12 @@ impl<W: Write + Send + 'static> Board<'_, W> {
                     return Err(tr!("the background service stopped").to_string());
                 }
                 Seen::Quiet => return Ok(()),
-                Seen::Screen(_) | Seen::Back | Seen::Visit { .. } | Seen::Moved(_) => {}
+                Seen::Screen(_)
+                | Seen::Connect(_)
+                | Seen::Disconnect
+                | Seen::Back
+                | Seen::Visit { .. }
+                | Seen::Moved(_) => {}
             }
         }
     }

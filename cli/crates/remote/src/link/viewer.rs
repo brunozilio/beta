@@ -10,30 +10,23 @@ use super::client::dial;
 use super::route::Route;
 use crate::roles::Role;
 use crate::seat::Seat;
-use crate::value::{kind, number, object, string, text, whole};
+use crate::value::{kind, number, object, string, text};
+
+mod listed;
+
+pub use listed::Listed;
+use listed::listed;
 
 const START_WAIT: Duration = Duration::from_secs(20);
 const LIST_WAIT: Duration = Duration::from_secs(3);
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Listed {
-    pub id: String,
-    pub title: String,
-    pub workspace: String,
-    pub state: String,
-    pub origin: String,
-    pub said: String,
-    pub outcome: String,
-    pub touched: u64,
-    pub ended: bool,
-    pub held: bool,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Seen {
     Screen(String),
     Sessions(Vec<Listed>),
     Back,
+    Connect(String),
+    Disconnect,
     Visit { workspace: String, session: String },
     Moved(String),
     Closed,
@@ -56,39 +49,6 @@ pub struct Viewer {
     environment: Vec<(String, String)>,
 }
 
-fn entry(session: &Value, ended: bool) -> Listed {
-    let touched = if ended { "at" } else { "touched" };
-    Listed {
-        id: text(session, "id").to_string(),
-        title: text(session, "title").to_string(),
-        workspace: text(session, "workspace").to_string(),
-        state: if ended {
-            "ended"
-        } else {
-            text(session, "state")
-        }
-        .to_string(),
-        origin: text(session, "origin").to_string(),
-        said: text(session, "said").to_string(),
-        outcome: text(session, "outcome").to_string(),
-        touched: whole(session, touched).unwrap_or(0),
-        ended,
-        held: session.get("held") == Some(&Value::Bool(true)),
-    }
-}
-
-fn listed(value: &Value) -> Vec<Listed> {
-    let part = |key: &str, ended: bool| {
-        let list = value.get(key).and_then(Value::as_array).unwrap_or_default();
-        list.iter()
-            .map(|session| entry(session, ended))
-            .collect::<Vec<_>>()
-    };
-    let mut all = part("sessions", false);
-    all.extend(part("ended", true));
-    all
-}
-
 pub(crate) fn carried(environment: &[(String, String)]) -> Value {
     let pairs = environment
         .iter()
@@ -109,10 +69,7 @@ impl Viewer {
         Ok(viewer)
     }
 
-    pub(super) fn over(
-        route: Box<dyn Route>,
-        reading: BufReader<impl Read + Send + 'static>,
-    ) -> Viewer {
+    pub fn over(route: Box<dyn Route>, reading: BufReader<impl Read + Send + 'static>) -> Viewer {
         let (outbox, inbox) = channel();
         thread::spawn(move || {
             for line in reading.lines().map_while(Result::ok) {
@@ -274,6 +231,8 @@ impl Viewer {
         match kind(&value) {
             "screen" if ours => Seen::Screen(text(&value, "data").to_string()),
             "back" if ours => Seen::Back,
+            "connect" if ours => Seen::Connect(text(&value, "address").to_string()),
+            "disconnect" if ours => Seen::Disconnect,
             "visit" if ours => Seen::Visit {
                 workspace: text(&value, "workspace").to_string(),
                 session: text(&value, "wanted").to_string(),

@@ -1,7 +1,7 @@
 use json::Value;
 use words::drawn;
 
-const TEXTS: [(&str, &str); 40] = [
+const TEXTS: [(&str, &str); 45] = [
     ("headline", drawn!("Your AI workspace.")),
     ("account", drawn!("Log in to your {} account")),
     ("name", drawn!("Username")),
@@ -91,6 +91,19 @@ const TEXTS: [(&str, &str); 40] = [
     ("youraccount", drawn!("Your account")),
     ("remove", drawn!("Remove")),
     ("back", drawn!("Back")),
+    ("connecttitle", drawn!("Connect this terminal?")),
+    (
+        "connectabout",
+        drawn!(
+            "It will open and drive sessions on this server as you. Allow it only if you asked for this in your terminal."
+        ),
+    ),
+    ("connect", drawn!("Connect")),
+    ("cancel", drawn!("Cancel")),
+    (
+        "connectbad",
+        drawn!("This link is not valid. Run /connect in the terminal again."),
+    ),
 ];
 
 pub fn all(language: &str) -> Value {

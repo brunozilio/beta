@@ -6,7 +6,7 @@ use super::keys::Key;
 use json::{Value, parse, write_string};
 
 const HISTORY_ENTRIES: usize = 500;
-const CONNECT: &str = "/connect";
+const CONNECT: &str = "/provider";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Line {

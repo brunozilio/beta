@@ -1,5 +1,6 @@
 mod addressed;
 pub(crate) mod browser;
+pub mod cloud;
 pub(crate) mod config;
 pub mod connectors;
 pub mod fleet;

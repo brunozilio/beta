@@ -89,6 +89,7 @@ fn site(url: Option<&str>) -> Server {
         }),
         noted: Box::new(|_, _| {}),
         board: None,
+        terminals: None,
     });
     server.unwrap()
 }

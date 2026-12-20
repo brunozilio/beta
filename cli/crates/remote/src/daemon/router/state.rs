@@ -29,19 +29,34 @@ pub(super) struct Agent {
     pub(super) outbox: Sender<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::daemon) enum Sits {
+    Here,
+    Afar,
+    Phone,
+}
+
 pub(super) struct Phone {
     pub(super) outbox: Sender<String>,
     pub(super) open: Option<String>,
     pub(super) holds: bool,
     pub(super) principal: Principal,
-    pub(super) local: bool,
+    pub(super) sits: Sits,
 }
 
 impl Phone {
+    pub(super) fn local(&self) -> bool {
+        self.sits == Sits::Here
+    }
+
+    pub(super) fn seated(&self) -> bool {
+        self.sits != Sits::Phone
+    }
+
     pub(super) fn by(&self) -> By {
         By {
             who: self.principal.clone(),
-            via: if self.local { "terminal" } else { "phone" },
+            via: if self.seated() { "terminal" } else { "phone" },
         }
     }
 }
@@ -92,7 +107,7 @@ impl State {
     }
 
     pub(super) fn own(&mut self, session: &str, phone: u64) {
-        let Some(entry) = self.phones.get(&phone).filter(|entry| !entry.local) else {
+        let Some(entry) = self.phones.get(&phone).filter(|entry| !entry.local()) else {
             return;
         };
         let (home, person) = (self.home.clone(), entry.principal.id.clone());
@@ -148,7 +163,7 @@ impl State {
     pub(super) fn open(&mut self, phone: u64, body: &Value) {
         let session = text(body, "session");
         let found = self.phones.get(&phone);
-        let Some((outbox, local)) = found.map(|each| (each.outbox.clone(), each.local)) else {
+        let Some((outbox, seated)) = found.map(|each| (each.outbox.clone(), each.seated())) else {
             return;
         };
         if self.agent(session).is_none() {
@@ -156,7 +171,7 @@ impl State {
             return;
         }
         self.leave(phone);
-        let seat = body.get("seat").and_then(Seat::read).filter(|_| local);
+        let seat = body.get("seat").and_then(Seat::read).filter(|_| seated);
         if let Some(entry) = self.phones.get_mut(&phone) {
             entry.open = Some(session.to_string());
             entry.holds = seat.as_ref().is_some_and(|seat| seat.holds);
@@ -170,7 +185,7 @@ impl State {
                 join.push((field, number(size)));
             }
         }
-        if local {
+        if seated {
             join.push(("seat", seat.unwrap_or_default().value()));
         }
         if text(body, "form") == EVENTS {
@@ -184,7 +199,7 @@ impl State {
         let watching = self
             .phones
             .iter()
-            .filter(|(_, entry)| !entry.local && entry.open.as_deref() == Some(session));
+            .filter(|(_, entry)| !entry.seated() && entry.open.as_deref() == Some(session));
         let phones: Vec<u64> = watching.map(|(phone, _)| *phone).collect();
         let closed = closed(session);
         for phone in phones {

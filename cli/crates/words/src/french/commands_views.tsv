@@ -22,7 +22,7 @@ Agents	Agents
 By task	Par tâche
 Check the connection and send the message again.	Vérifiez la connexion et renvoyez le message.
 Choose a style	Choisissez un style
-Connect again with /connect.	Reconnectez-vous avec /connect.
+Connect again with /provider.	Reconnectez-vous avec /provider.
 Context	Contexte
 Credits are what the provider metered; the cost is estimated from its price list.	Les crédits sont ce que le fournisseur a compté ; le coût est estimé d'après sa grille tarifaire.
 Current session	Session en cours
@@ -84,7 +84,7 @@ ask something: /btw <question>	posez une question : /btw <question>
 change the settings: language, output style, advisor, suggestions, insights	modifier les réglages : langue, style de réponse, conseiller, suggestions, insights
 choose how the agent answers: concise, proactive, explanatory, learning	choisir comment l'agent répond : concise, proactive, explanatory, learning
 choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default	choisir les modèles principal, petit et d'exécution, et ceux qu'un plugin ajoute, et combien ils réfléchissent : /model small <id>, /model execute <id>, /model <rôle> <id>, off pour le défaut
-connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key, /connect <provider> off disconnects	connecter ou déconnecter un fournisseur : /connect <provider> se connecte, /connect <provider> key demande une API key, /connect <provider> off déconnecte
+connect or disconnect a provider: /provider <provider> signs in, /provider <provider> key asks for an API key, /provider <provider> off disconnects	connecter ou déconnecter un fournisseur : /provider <provider> se connecte, /provider <provider> key demande une API key, /provider <provider> off déconnecte
 context	contexte
 continue an earlier conversation	reprendre une conversation précédente
 copied {} into {}; commit them through a pull request, and they take effect the next time the program starts	{} copiés dans {} ; commitez-les via une pull request, ils prendront effet au prochain démarrage du programme
@@ -139,7 +139,7 @@ watch services and clocks from the daemon and open each run	surveiller des servi
 Key for the API	Clé d'API
 Address of the API; type it or pick one below	Adresse de l'API ; tapez-la ou choisissez-en une ci-dessous
 Key	Clé
-use /connect {} <address> with the key in {}	utilisez /connect {} <adresse> avec la clé dans {}
+use /provider {} <address> with the key in {}	utilisez /provider {} <adresse> avec la clé dans {}
 Worktree guardrail	Protection de worktree
 Reminders	Rappels
 all on	tous activés
@@ -285,3 +285,7 @@ Could not open a browser here. Open this address:	Impossible d'ouvrir un navigat
 From another computer, run this there first: ssh -L {0}:localhost:{0} <this server>	Depuis un autre ordinateur, lancez-y d'abord : ssh -L {0}:localhost:{0} <ce serveur>
 Copy link	Copier le lien
 Close	Fermer
+type the address of the server, such as https://beta.example.com	saisissez l'adresse du serveur, par exemple https://beta.example.com
+{} has no https, so what you type would cross the network in the open; use an https address	{} n'utilise pas https, ce que vous tapez traverserait donc le réseau en clair ; utilisez une adresse https
+Server	Serveur
+Address of the server	Adresse du serveur

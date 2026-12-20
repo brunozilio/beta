@@ -65,7 +65,7 @@ impl Router {
         let theirs = |each: &super::Phone| {
             let person = &each.principal;
             let named = person.id == id || person.name.eq_ignore_ascii_case(id);
-            !each.local && person.id != Principal::owner().id && named
+            !each.local() && person.id != Principal::owner().id && named
         };
         let found = state.phones.iter().filter(|(_, each)| theirs(each));
         let phones: Vec<u64> = found.map(|(phone, _)| *phone).collect();

@@ -22,7 +22,7 @@ Agents	Agentes
 By task	Por tarefa
 Check the connection and send the message again.	Verifique a conexão e envie a mensagem de novo.
 Choose a style	Escolha um estilo
-Connect again with /connect.	Conecte de novo com /connect.
+Connect again with /provider.	Conecte de novo com /provider.
 Context	Contexto
 Credits are what the provider metered; the cost is estimated from its price list.	Os créditos são o que o provedor mediu; o custo é estimado pela tabela de preços dele.
 Current session	Sessão atual
@@ -84,7 +84,7 @@ ask something: /btw <question>	pergunte algo: /btw <pergunta>
 change the settings: language, output style, advisor, suggestions, insights	mudar as configurações: idioma, estilo de resposta, conselheiro, sugestões, insights
 choose how the agent answers: concise, proactive, explanatory, learning	escolher como o agente responde: concise, proactive, explanatory, learning
 choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default	escolha os modelos principal, pequeno e de execução, e os que um plugin acrescenta, e quanto eles pensam: /model small <id>, /model execute <id>, /model <papel> <id>, off para o padrão
-connect or disconnect a provider: /connect <provider> signs in, /connect <provider> key asks for an API key, /connect <provider> off disconnects	conectar ou desconectar um provedor: /connect <provedor> faz login, /connect <provedor> key pede uma chave de API, /connect <provedor> off desconecta
+connect or disconnect a provider: /provider <provider> signs in, /provider <provider> key asks for an API key, /provider <provider> off disconnects	conectar ou desconectar um provedor: /provider <provedor> faz login, /provider <provedor> key pede uma chave de API, /provider <provedor> off desconecta
 context	contexto
 continue an earlier conversation	continuar uma conversa anterior
 copied {} into {}; commit them through a pull request, and they take effect the next time the program starts	{} copiados para {}; faça o commit por um pull request, e eles valem a partir da próxima vez que o programa abrir
@@ -139,7 +139,7 @@ watch services and clocks from the daemon and open each run	vigiar serviços e r
 Key for the API	Chave de API
 Address of the API; type it or pick one below	Endereço da API; digite ou escolha um abaixo
 Key	Chave
-use /connect {} <address> with the key in {}	use /connect {} <endereço> com a chave em {}
+use /provider {} <address> with the key in {}	use /provider {} <endereço> com a chave em {}
 Worktree guardrail	Proteção de worktree
 Reminders	Lembretes
 all on	todos ligados
@@ -285,3 +285,7 @@ Could not open a browser here. Open this address:	Não foi possível abrir um na
 From another computer, run this there first: ssh -L {0}:localhost:{0} <this server>	De outro computador, rode isto nele antes: ssh -L {0}:localhost:{0} <este servidor>
 Copy link	Copiar link
 Close	Fechar
+type the address of the server, such as https://beta.example.com	digite o endereço do servidor, como https://beta.example.com
+{} has no https, so what you type would cross the network in the open; use an https address	{} não usa https, então o que você digita passaria aberto pela rede; use um endereço https
+Server	Servidor
+Address of the server	Endereço do servidor

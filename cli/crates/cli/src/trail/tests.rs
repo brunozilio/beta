@@ -64,7 +64,7 @@ fn ana() -> By {
 
 fn act(trail: &Trail) {
     trail.line("s1", "the secret plan");
-    trail.line("s1", "/connect claude KEY");
+    trail.line("s1", "/provider claude KEY");
     let args = Value::Null;
     let request = Request {
         tool: "Bash",
@@ -95,7 +95,7 @@ fn a_session_notes_who_did_what_and_never_the_words() {
         home.did(),
         [
             "owner prompt",
-            "owner command connect",
+            "owner command provider",
             "ana approve Bash",
             "ana deny Bash",
             "ana answer",

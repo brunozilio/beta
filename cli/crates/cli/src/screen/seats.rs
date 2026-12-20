@@ -39,7 +39,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         self.here(*lock(&self.commanding))
     }
 
-    pub(super) fn private(&self) -> Ui<W> {
+    pub(crate) fn private(&self) -> Ui<W> {
         let commanding = *lock(&self.commanding);
         if commanding.is_some() && self.here(commanding) {
             return self.view(commanding);

@@ -23,6 +23,8 @@ pub enum Driven {
     Back,
     Closed,
     Lost,
+    Connect(String),
+    Disconnect,
     Visit { workspace: String, session: String },
 }
 
@@ -78,6 +80,8 @@ pub fn drive<W: Write + Send + 'static>(
                 },
                 Seen::Sessions(listed) => (driving.listed)(listed),
                 Seen::Back => return Ok(Driven::Back),
+                Seen::Connect(address) => return Ok(Driven::Connect(address)),
+                Seen::Disconnect => return Ok(Driven::Disconnect),
                 Seen::Closed => return Ok(Driven::Closed),
                 Seen::Lost => return Ok(Driven::Lost),
                 Seen::Visit { workspace, session } => {

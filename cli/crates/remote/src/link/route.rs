@@ -3,7 +3,7 @@ use std::net::{Shutdown, TcpStream};
 
 use crate::line;
 
-pub(super) trait Route: Send {
+pub trait Route: Send {
     fn send(&self, text: &str) -> io::Result<()>;
     fn close(&self);
 }

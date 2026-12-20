@@ -13,7 +13,7 @@ use remote::daemon::{Team, Web};
 use remote::{audit, files, journal, people};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use web::{Door, Provisioned, Site};
+use web::{Door, Provisioned, Reached, Site, Terminals};
 
 const KEPT: &str = "web.json";
 const SHORTEST: usize = 32;
@@ -166,6 +166,15 @@ impl Served {
         first.unwrap_or_else(own)
     }
 
+    fn terminals(&self, user: &Value) -> Terminals {
+        let (home, root) = (self.home.clone(), self.workspace(user));
+        Terminals::new(Arc::new(move |person: &Principal| {
+            let socket = remote::seated(&home, person)?;
+            let root = root.clone();
+            Ok(Reached { root, socket })
+        }))
+    }
+
     fn boarded(&self, (workspace, environment): Given) -> Option<Arc<Board>> {
         let board = opened(&self.home, &workspace, environment);
         let noted = |problem: String| journal::note(&self.home, &problem);
@@ -213,6 +222,7 @@ impl Served {
             provisioned,
             noted: Box::new(noted),
             board: shown,
+            terminals: Some(self.terminals(&user)),
             private: team.private,
         });
         let server = match server {

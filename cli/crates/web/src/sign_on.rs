@@ -8,7 +8,7 @@ const LASTS: u32 = 600;
 const LARGEST: usize = 1024 * 1024;
 const ELSEWHERE: &str = drawn!("This sign-in began in another browser; start again.");
 const DAY: u32 = 24 * 3600;
-const HOME: &str = "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url=/\"><title></title>";
+const HOME: &str = "<!doctype html><meta charset=\"utf-8\"><title></title><script type=\"module\" src=\"/own/back.js\"></script><noscript><meta http-equiv=\"refresh\" content=\"0;url=/\"></noscript>";
 
 fn decoded(text: &str) -> String {
     let mut bytes = Vec::new();

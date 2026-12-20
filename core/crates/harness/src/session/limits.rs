@@ -62,7 +62,7 @@ impl Limits {
         };
         if reply.status >= 400 {
             return Err(format!(
-                "{id} refused the plan limits (HTTP {}); try again, or sign in again with /connect {id}",
+                "{id} refused the plan limits (HTTP {}); try again, or sign in again with /provider {id}",
                 reply.status
             ));
         }

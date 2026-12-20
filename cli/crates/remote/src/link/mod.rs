@@ -2,7 +2,7 @@ pub mod client;
 pub mod far;
 mod inbound;
 mod relink;
-mod route;
+pub mod route;
 pub mod viewer;
 
 use std::path::PathBuf;
@@ -237,6 +237,15 @@ impl Link {
     pub fn event(&self, phone: u64, event: Value) {
         let body = object(vec![("type", string("event")), ("event", event)]);
         self.out(phone, body);
+    }
+
+    pub fn connect_to(&self, phone: u64, address: &str) {
+        let body = vec![("type", string("connect")), ("address", string(address))];
+        self.out(phone, object(body));
+    }
+
+    pub fn disconnect(&self, phone: u64) {
+        self.out(phone, object(vec![("type", string("disconnect"))]));
     }
 
     pub fn back(&self, phone: u64) {

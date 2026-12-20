@@ -1,19 +1,18 @@
-use super::gateways::Gateways;
 use super::launcher::{self, AGENT_RUN};
-use super::plugins::Keeper;
 use crate::screen::Screen;
 use commands::{App, Handoff, Remote, Running, Status};
-use remote::daemon::{Pages, Web};
-use remote::process::{self, FORMER_DAEMON, SESSION, Served};
-use remote::{Joining, Origin, Task, Viewer, address, files, people};
+use remote::process::{self, FORMER_DAEMON, SESSION};
+use remote::{Joining, Origin, Task, Viewer, address, files};
 use std::env;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use words::tr;
 
-const PHONES: &str = "phones";
+mod serving;
+
+pub use serving::daemon;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Started {
@@ -38,71 +37,6 @@ pub fn held() -> bool {
 
 pub fn task() -> String {
     env::args().nth(2).unwrap_or_default()
-}
-
-pub fn daemon(home: &str, stays: bool) -> Result<(), String> {
-    local::private_folder(Path::new(home))?;
-    let loaded = super::plugins::added(Vec::new(), home);
-    let gateways = Arc::new(Gateways::new(home, loaded.gateways));
-    let keeper = Arc::new(Keeper::new(home));
-    let site = Arc::new(crate::served::Served::new(home));
-    let pages = crate::served::Paged {
-        home: PathBuf::from(home),
-        keeper: keeper.clone(),
-        site: site.clone(),
-    };
-    let begin = {
-        let (home, keeper, gateways) = (home.to_string(), keeper.clone(), gateways.clone());
-        let site = site.clone();
-        Box::new(move |_| {
-            super::plugins::retire_board(&home);
-            keeper.adopt(&launcher::inherited());
-            keeper.watch();
-            site.begin();
-            crate::watching::start(&home, loaded.signers, gateways);
-        })
-    };
-    let busy = {
-        let (home, keeper, site) = (home.to_string(), keeper.clone(), site.clone());
-        let active = move || crate::watching::active(&local::files::Files, &home);
-        Arc::new(move || {
-            stays || active() || site.running().is_some() || !keeper.running().is_empty()
-        })
-    };
-    let served = Served {
-        gateway: Arc::new(move |agent: Option<u16>| phones(&gateways, agent)),
-        events: crate::watching::events(home),
-        identity: Arc::new(people::Keyed {
-            home: PathBuf::from(home),
-        }),
-        team: crate::served::team(home),
-        pages: Arc::new(pages),
-        web: site,
-        begin,
-        busy,
-    };
-    process::serve(Path::new(home), served)
-}
-
-fn phones(gateways: &Gateways, agent: Option<u16>) -> Result<u16, String> {
-    let Some(found) = gateways.find(PHONES) else {
-        return Err(tr!(
-            "Remote control comes in a plugin: install it with /plugins install <folder>, then run /remote-control again."
-        )
-        .to_string());
-    };
-    let Some(agent) = agent else {
-        return found.close().map(|()| 0);
-    };
-    let given = json::Value::Object(vec![(
-        "agent".to_string(),
-        json::Value::Number(f64::from(agent)),
-    )]);
-    let opened = found.open(&given)?;
-    let port = opened.get("port").and_then(json::Value::as_f64);
-    let port = port.filter(|port| (1.0..=65535.0).contains(port));
-    port.map(|port| port as u16)
-        .ok_or_else(|| tr!("The remote control plugin opened no port for phones.").to_string())
 }
 
 pub struct Phone<'a, W: Write + Send + 'static> {
@@ -144,6 +78,14 @@ impl<'a, W: Write + Send + 'static> Phone<'a, W> {
         self.kept.store(true, Ordering::SeqCst);
         process::ensure(&self.home)?;
         self.relink(status)
+    }
+
+    fn seated(&self) -> Result<u64, String> {
+        let seated = self
+            .screen
+            .commander()
+            .filter(|who| self.screen.holds(Some(*who)));
+        seated.ok_or_else(commands::unseated)
     }
 
     fn relink(&self, status: Status) -> Result<(), String> {
@@ -245,6 +187,18 @@ impl<W: Write + Send + 'static> Remote for Phone<'_, W> {
             }
             None => Err(tr!("This session already runs in the background.").to_string()),
         }
+    }
+
+    fn connect(&self, address: &str) -> Result<(), String> {
+        let phone = self.seated()?;
+        self.screen.remote.connect_to(phone, address);
+        Ok(())
+    }
+
+    fn disconnect(&self) -> Result<(), String> {
+        let phone = self.seated()?;
+        self.screen.remote.disconnect(phone);
+        Ok(())
     }
 
     fn view(&self, workspace: &str, session: &str) -> Result<(), String> {

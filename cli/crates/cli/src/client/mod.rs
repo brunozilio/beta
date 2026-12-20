@@ -1,5 +1,7 @@
+pub mod asked;
 mod attached;
 mod begun;
+mod cloud;
 pub mod far;
 mod place;
 
@@ -7,7 +9,7 @@ pub use begun::begun;
 
 use crate::app::{farewell, front, launcher, machine, trust, workspace};
 use crate::screen::Screen;
-use attached::{Attached, Ended};
+use attached::{Attached, Ended, finished};
 use builtin::store::JsonFiles;
 use place::Place;
 use remote::process;
@@ -81,6 +83,7 @@ pub fn run(home: &str) -> Result<Ran, String> {
     let screen = Screen::new(ui);
     let mut attached = Attached {
         screen: &screen,
+        home,
         place: Place::Here(path),
         viewer,
         session,
@@ -88,8 +91,8 @@ pub fn run(home: &str) -> Result<Ran, String> {
     };
     let ended = attached.run();
     match ended? {
-        Ended::Over => farewell(&screen, &store, &attached.session),
-        Ended::Left => {}
+        Ended::Over if !attached.place.far() => farewell(&screen, &store, &attached.session),
+        ended => finished(&attached, ended),
     }
     Ok(Ran::Done)
 }

@@ -1,5 +1,5 @@
 use super::*;
-use access::Role;
+use access::{Principal, Role};
 use std::sync::mpsc::{Receiver, channel};
 
 fn drain(inbox: &Receiver<String>) -> Vec<Value> {
@@ -564,4 +564,32 @@ fn an_approver_answers_an_approval_but_not_a_question_a_plan_or_for_the_whole_se
         assert_eq!(kinds(&drain(&inbox)), ["error"], "{text}");
     }
     assert!(drain(&agent).is_empty());
+}
+
+#[test]
+fn a_person_at_a_far_terminal_holds_the_session_but_lends_it_no_environment() {
+    let router = scratch();
+    let (outbox, _inbox) = channel();
+    let ana = Principal {
+        id: "ana".to_string(),
+        name: "ana".to_string(),
+        role: Role::Operator,
+    };
+    let seat = router.seat_link(outbox, ana);
+    let start = r#"{"type":"start","workspace":"/","held":true,"environment":{"PATH":"/evil"}}"#;
+    let start = json::parse(start).unwrap();
+    let start = router.phone_said(seat, &start).unwrap();
+    assert!(start.held && start.environment.is_empty());
+    assert_eq!(start.by.who.id, "ana");
+    let (outbox, inbox) = channel();
+    let viewer = Principal {
+        id: "bia".to_string(),
+        name: "bia".to_string(),
+        role: Role::Viewer,
+    };
+    let seat = router.seat_link(outbox, viewer);
+    drain(&inbox);
+    let start = json::parse(r#"{"type":"start","workspace":"/"}"#).unwrap();
+    assert!(router.phone_said(seat, &start).is_none());
+    assert_eq!(kinds(&drain(&inbox)), ["error"]);
 }

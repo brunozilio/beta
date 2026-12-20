@@ -183,7 +183,7 @@ fn timed<'a>(
 
 fn advice(refusal: &Refusal) -> String {
     let next = match refusal.kind {
-        Kind::Unauthorized => tr!("Connect again with /connect."),
+        Kind::Unauthorized => tr!("Connect again with /provider."),
         Kind::TooLong => tr!("Free room with /compact, or start over with /clear."),
         Kind::Overloaded => tr!("The model is busy; try again in a moment."),
         Kind::Network => tr!("Check the connection and send the message again."),

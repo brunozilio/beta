@@ -44,7 +44,7 @@ fn an_exported_sign_in_is_lent_back_whole_with_its_client_and_account() {
 fn a_provider_not_connected_has_nothing_to_export() {
     let shelf = Shelf::default();
     let refused = export(None, &shelf, "grok").unwrap_err();
-    assert!(refused.contains("/connect grok"), "{refused}");
+    assert!(refused.contains("/provider grok"), "{refused}");
 }
 
 #[test]
