@@ -1,9 +1,12 @@
 use crate::site::{GUARDS, Site, cookie, refuse};
+use access::Admitted;
 use httpd::{Request, Responder};
-use words::tr;
+use words::{drawn, tr};
 
 const STATE: &str = "sign";
 const LASTS: u32 = 600;
+const LARGEST: usize = 1024 * 1024;
+const ELSEWHERE: &str = drawn!("This sign-in began in another browser; start again.");
 const DAY: u32 = 24 * 3600;
 const HOME: &str = "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0;url=/\"><title></title>";
 
@@ -40,6 +43,10 @@ fn escaped(text: &str) -> String {
         .replace('>', "&gt;")
 }
 
+fn began_here(request: &Request, state: &str) -> bool {
+    !state.is_empty() && cookie(request, STATE) == Some(state)
+}
+
 fn page(
     responder: &mut Responder,
     status: u16,
@@ -54,8 +61,42 @@ fn page(
 
 impl Site {
     fn state(&self, value: &str, lasts: u32) -> String {
-        let secure = if self.secure() { "; Secure" } else { "" };
-        format!("{STATE}={value}; Path=/api/sso; HttpOnly; SameSite=Lax; Max-Age={lasts}{secure}")
+        let posted = self.sign_on.as_ref().is_some_and(|each| each.posted());
+        let from = match (posted, self.secure()) {
+            (true, _) => "None; Secure",
+            (false, true) => "Lax; Secure",
+            (false, false) => "Lax",
+        };
+        format!("{STATE}={value}; Path=/api/sso; HttpOnly; Max-Age={lasts}; SameSite={from}")
+    }
+
+    pub(crate) fn described(&self, responder: &mut Responder) -> Result<(), String> {
+        let Some(metadata) = self.sign_on.as_ref().and_then(|each| each.metadata()) else {
+            return refuse(responder, 404, "this server has no SAML sign-on");
+        };
+        let mut headers = GUARDS.to_vec();
+        headers.push(("Content-Type", "application/samlmetadata+xml"));
+        responder.send(200, &headers, metadata.as_bytes())
+    }
+
+    pub(crate) fn posted(
+        &self,
+        request: &Request,
+        responder: &mut Responder,
+    ) -> Result<(), String> {
+        let Some(sign_on) = self.sign_on.as_ref().filter(|each| each.posted()) else {
+            return refuse(responder, 404, "this server has no SAML sign-on");
+        };
+        if request.body.len() > LARGEST {
+            return refuse(responder, 413, "the company's answer is too large");
+        }
+        let form = String::from_utf8_lossy(&request.body);
+        let state = field(&form, "RelayState").unwrap_or_default();
+        if !began_here(request, &state) {
+            return self.failed(responder, ELSEWHERE);
+        }
+        let answer = field(&form, "SAMLResponse").unwrap_or_default();
+        self.finished(sign_on.finish(&state, &answer), responder)
     }
 
     pub(crate) fn sso(&self, responder: &mut Responder) -> Result<(), String> {
@@ -79,17 +120,29 @@ impl Site {
             return refuse(responder, 404, "this server has no single sign-on");
         };
         let state = field(&request.query, "state").unwrap_or_default();
-        if state.is_empty() || cookie(request, STATE) != Some(state.as_str()) {
-            return self.failed(
+        if sign_on.posted() {
+            return refuse(
                 responder,
-                tr!("This sign-in began in another browser; start again."),
+                404,
+                "this server takes the company's answer elsewhere",
             );
+        }
+        if !began_here(request, &state) {
+            return self.failed(responder, ELSEWHERE);
         }
         let Some(code) = field(&request.query, "code") else {
             let why = field(&request.query, "error").unwrap_or_default();
             return self.failed(responder, &tr!("The sign-in was not finished: {}", why));
         };
-        match sign_on.finish(&state, &code) {
+        self.finished(sign_on.finish(&state, &code), responder)
+    }
+
+    fn finished(
+        &self,
+        admitted: Result<Admitted, String>,
+        responder: &mut Responder,
+    ) -> Result<(), String> {
+        match admitted {
             Ok(admitted) => {
                 let name = admitted.principal.name.clone();
                 let entry = self.door.admit(admitted)?;
