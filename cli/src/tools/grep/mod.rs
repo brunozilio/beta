@@ -11,6 +11,7 @@ use sdk::{Tool, ToolCtx};
 
 const MAX_ENTRIES: usize = 250;
 const MAX_DEPTH: usize = 20;
+const FUEL: usize = 4_000_000_000;
 const MODES: &[&str] = &["content", "files_with_matches", "count"];
 
 pub struct Grep;
@@ -151,7 +152,11 @@ fn searched(
     let context = context(input)?;
     let multiline = args::flag(input, "multiline");
     let mut shown = Vec::new();
+    let mut fuel = FUEL;
     for path in entries {
+        if ctx.front.cancelled() {
+            return Err("the search was interrupted by the person".to_string());
+        }
         let relative = path.strip_prefix(&inside).unwrap_or(&path);
         if !single && !wanted(input, relative)? {
             continue;
@@ -162,7 +167,7 @@ fn searched(
         if looks_binary(&text) {
             continue;
         }
-        let hits = found::lines_matching(&text, regex, multiline);
+        let hits = found::lines_matching(&text, regex, multiline, &mut fuel)?;
         if hits.is_empty() {
             continue;
         }

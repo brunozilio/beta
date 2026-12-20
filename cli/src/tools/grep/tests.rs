@@ -136,3 +136,12 @@ fn a_search_finds_nothing_behind_links_that_leave_the_folder_or_land_on_credenti
     let input = args(r#"{"pattern":"dummy|K=|plain","path":"sub","output_mode":"content"}"#);
     assert_eq!(Grep.run(&ctx, &input).unwrap(), "/work/sub/a.txt:1:plain");
 }
+
+#[test]
+fn a_search_the_person_interrupted_stops_before_reading_files() {
+    let rig = rig().cancelled();
+    let stopped = Grep
+        .run(&rig.ctx(), &args(r#"{"pattern":"main"}"#))
+        .unwrap_err();
+    assert!(stopped.contains("interrupted"), "{stopped}");
+}

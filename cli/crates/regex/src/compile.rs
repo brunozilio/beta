@@ -66,6 +66,8 @@ impl Compiler {
                 self.push(Inst::Any)?;
             }
             Node::Class(class) => {
+                self.work += class.items.len();
+                self.within(self.work, MAX_WORK)?;
                 self.push(Inst::Class(class.clone()))?;
             }
             Node::Assert(kind) => {
