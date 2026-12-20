@@ -2,6 +2,7 @@ use super::held;
 use super::hooked::{AFTER, Group, Reminded, START, SYSTEM, Settings, appended, context, done};
 use crate::hooks::guardrails::keep_out_of_git;
 use crate::memory::{self, AUTO_MEMORY, INDEX};
+use crate::tools::within;
 use json::Value;
 use sdk::{Past, ToolCtx};
 use std::sync::Mutex;
@@ -16,10 +17,12 @@ pub struct Memories {
 
 fn index(ctx: &ToolCtx, folder: &str) -> String {
     let path = format!("{folder}/{INDEX}");
-    match ctx.files.exists(&path) {
-        true => ctx.files.read(&path).unwrap_or_default(),
-        false => String::new(),
-    }
+    let real = ctx
+        .files
+        .exists(&path)
+        .then(|| within(ctx.files, &ctx.real_root(), &path));
+    let text = real.flatten().map(|real| ctx.files.read(&real));
+    text.and_then(Result::ok).unwrap_or_default()
 }
 
 fn written(ctx: &ToolCtx, past: &Past) -> Option<String> {

@@ -169,3 +169,49 @@ fn a_repository_without_agents_md_tells_the_rules_of_its_claude_md() {
     let told = rules.after(&ctx, &read, true).unwrap();
     assert!(told.contains("/work/orders/CLAUDE.md") && told.ends_with("Run `mvn verify`."));
 }
+
+fn linked(target: &str) -> crate::tools::testing::Links {
+    let links = crate::tools::testing::Links::default();
+    for (path, text) in [
+        ("/work/CLAUDE.md", "Run `make check`."),
+        ("/work/.env", "K=dummy"),
+        ("/work/r/.git", "gitdir: x"),
+        ("/work/r/a.txt", "a"),
+        ("/outside/secret.txt", "dummy-value"),
+    ] {
+        links.disk.write(path, text).unwrap();
+    }
+    links.link("/work/AGENTS.md", target);
+    links.link("/work/r/AGENTS.md", target);
+    links
+}
+
+#[test]
+fn rules_behind_a_link_that_leaves_the_workspace_or_lands_on_credentials_are_never_read() {
+    let bed = Bed::default();
+    for target in ["/outside/secret.txt", "/work/.env"] {
+        let links = linked(target);
+        let ctx = sdk::ToolCtx {
+            files: &links,
+            ..bed.ctx()
+        };
+        let rules = Rules::default();
+        let joined = rules.system(&ctx, true).unwrap_or_default();
+        assert!(!joined.contains("dummy"), "{joined}");
+        let read = past("Read", r#"{"file_path":"r/a.txt"}"#, true);
+        let told = rules.after(&ctx, &read, true).unwrap_or_default();
+        assert!(!told.contains("dummy"), "{told}");
+    }
+}
+
+#[test]
+fn rules_linked_to_another_file_in_the_workspace_are_still_read() {
+    let bed = Bed::default();
+    let links = linked("/work/CLAUDE.md");
+    let ctx = sdk::ToolCtx {
+        files: &links,
+        ..bed.ctx()
+    };
+    let joined = Rules::default().system(&ctx, true).unwrap();
+    assert!(joined.contains("from AGENTS.md") && joined.ends_with("Run `make check`."));
+}
