@@ -5,6 +5,7 @@ const ENDS: [char; 8] = [' ', '\t', '\n', ';', '|', '&', '<', '>'];
 pub struct Segment {
     pub words: Vec<String>,
     pub globbed: bool,
+    pub inputs: Vec<String>,
 }
 
 impl Segment {
@@ -33,6 +34,7 @@ struct Split {
     words: Vec<String>,
     word: Option<String>,
     globbed: bool,
+    inputs: Vec<String>,
 }
 
 impl Split {
@@ -58,6 +60,7 @@ impl Split {
         self.segments.push(Segment {
             words: std::mem::take(&mut self.words),
             globbed: std::mem::take(&mut self.globbed),
+            inputs: std::mem::take(&mut self.inputs),
         });
         Some(())
     }
@@ -145,7 +148,11 @@ impl Split {
         }
         let target = &self.chars[start..self.at];
         let plain = |c: &char| c.is_ascii_alphanumeric() || "._-/+@:,=%".contains(*c);
-        (!target.is_empty() && target.iter().all(plain)).then_some(())
+        if target.is_empty() || !target.iter().all(plain) {
+            return None;
+        }
+        self.inputs.push(target.iter().collect());
+        Some(())
     }
 
     fn comment(&mut self) {

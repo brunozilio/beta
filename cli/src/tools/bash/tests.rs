@@ -216,3 +216,20 @@ fn a_kept_folder_that_was_removed_is_judged_as_the_root_the_command_will_run_in(
     bash.run(&rig.ctx(), &reset).unwrap();
     assert_eq!(rig.shell.calls.lock().unwrap()[1].1, "/work");
 }
+
+#[test]
+fn a_read_declares_every_file_it_names_so_the_workspace_holds_it_like_the_read_tool() {
+    let rig = Rig::new();
+    let bash = Bash::default();
+    let outside = args(r#"{"command":"cat /etc/passwd && head -c 200 < /proc/1/environ"}"#);
+    assert_eq!(
+        bash.paths_in(&rig.ctx(), &outside),
+        vec!["/work", "/etc/passwd", "/work/200", "/proc/1/environ"]
+    );
+    let moved = args(r#"{"command":"cd src && grep -rn '/api/v1' ../docs"}"#);
+    assert_eq!(bash.paths_in(&rig.ctx(), &moved), vec!["src", "/work/docs"]);
+    let written = args(r#"{"command":"cat /etc/passwd > out.txt"}"#);
+    assert!(bash.paths_in(&rig.ctx(), &written).is_empty());
+    let later = args(r#"{"command":"cat /etc/passwd","run_in_background":true}"#);
+    assert!(bash.paths_in(&rig.ctx(), &later).is_empty());
+}

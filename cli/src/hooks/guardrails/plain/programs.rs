@@ -38,7 +38,7 @@ const READS: [&str; 36] = [
     "whoami",
     "true",
 ];
-const ECHOES: [&str; 2] = ["echo", "printf"];
+pub(super) const ECHOES: [&str; 2] = ["echo", "printf"];
 const JQ_LOADS: [&str; 5] = ["env", "import", "include", "--from-file", "--library-path"];
 const FIND_ACTS: [&str; 9] = [
     "-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls",
@@ -56,7 +56,7 @@ const GH: [(&str, &[&str]); 9] = [
 ];
 const GH_WRITES: [&str; 2] = ["--web", "--output"];
 const VERSIONED: [&str; 6] = ["go", "docker", "kubectl", "cargo", "terraform", "helm"];
-const XARGS_VALUES: [&str; 8] = ["-n", "-I", "-L", "-P", "-d", "-s", "-E", "-a"];
+pub(super) const XARGS_VALUES: [&str; 8] = ["-n", "-I", "-L", "-P", "-d", "-s", "-E", "-a"];
 const XARGS_COUNTS: [&str; 4] = ["-n", "-L", "-P", "-s"];
 const XARGS_ALONE: [&str; 8] = [
     "-0",

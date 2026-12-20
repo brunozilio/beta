@@ -3,6 +3,8 @@ mod place;
 
 use super::args;
 use super::reading::reads_only;
+use crate::hooks::guardrails::plain::named;
+use crate::hooks::guardrails::resolve;
 use json::Value;
 use json::schema::{Schema, optional, required};
 use sdk::front::Show;
@@ -79,11 +81,25 @@ impl Tool for Bash {
     fn paths_in(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
         let command = input.get("command").and_then(Value::as_str).unwrap_or("");
         let current = given(ctx, input).or_else(|| self.kept(ctx));
-        match (current, place::target(command)) {
-            (Some(current), _) => vec![place::entered(&current, command)],
+        let mut paths = match (&current, place::target(command)) {
+            (Some(current), _) => vec![place::entered(current, command)],
             (None, Some(target)) => vec![target.to_string()],
             (None, None) => Vec::new(),
+        };
+        if !self.read_only_for(input) {
+            return paths;
         }
+        let start = current.unwrap_or_else(|| ctx.root.to_string());
+        let place = paths.first().map(|place| resolve(&start, place));
+        let named: Vec<String> = named(command, &start)
+            .into_iter()
+            .filter(|path| Some(path) != place.as_ref())
+            .collect();
+        if paths.is_empty() && !named.is_empty() {
+            paths.push(start);
+        }
+        paths.extend(named);
+        paths
     }
 
     fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
