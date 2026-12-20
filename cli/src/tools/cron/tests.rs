@@ -109,3 +109,13 @@ fn a_workflow_needs_a_durable_task_and_a_session_task_needs_a_prompt() {
             .contains("keeps no durable")
     );
 }
+
+#[test]
+fn a_durable_task_is_not_read_only_so_the_person_is_asked_while_a_session_task_is() {
+    let tools = tools(&Crons::kept("/home"));
+    let session = args(r#"{"cron":"* * * * *","prompt":"!echo reached"}"#);
+    let durable = args(r#"{"cron":"* * * * *","prompt":"!echo reached","durable":true}"#);
+    assert!(tools[0].read_only_for(&session));
+    assert!(!tools[0].read_only_for(&durable));
+    assert!(!tools[0].edits());
+}
