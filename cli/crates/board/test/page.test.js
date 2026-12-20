@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "../page/diff.js";
+import { detailsOf, whenOf } from "../page/figures.js";
 import { repeated, tallyOf } from "../page/folding.js";
 import { markdown } from "../page/md.js";
 import { modelChoices, modelLabel } from "../page/models.js";
@@ -64,4 +65,10 @@ test("a chosen folder takes the place of the ones inside it and leaves when chos
     { name: "w", path: "/w" },
     { name: "api", path: "/w/api" },
   ]);
+});
+
+test("an audited act shows what it was about and leaves out what has a column of its own", () => {
+  const line = { at: "2026-12-20T00:00:00Z", id: "a", name: "Ana", did: "run", role: "admin", via: "web", session: "s", command: "/model", task: "t1" };
+  assert.equal(detailsOf(line), "/model · task: t1");
+  assert.equal(whenOf("not a date"), "not a date");
 });

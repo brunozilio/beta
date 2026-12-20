@@ -1,5 +1,7 @@
+mod accounts;
 mod acts;
 mod asks;
+mod audit;
 mod board;
 mod card;
 mod console;

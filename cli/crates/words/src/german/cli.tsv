@@ -229,3 +229,4 @@ Connection lost; trying again. ctrl+c leaves the session working.	Verbindung ver
 this needs a terminal; run it in one	dies braucht ein Terminal; starte es in einem
 lost the session; {} continues it	die Sitzung ging verloren; {} setzt sie fort
 The audit cannot be written to logs/audit.jsonl; free the disk or fix the folder.	Das Audit kann nicht in logs/audit.jsonl geschrieben werden; gib Speicherplatz frei oder korrigiere den Ordner.
+{} accounts [language] prints, as JSON, how much of its plan each connected account used and what it spent in the last 30 days.	{} accounts [Sprache] gibt als JSON aus, wie viel seines Tarifs jedes verbundene Konto verbraucht hat und was es in den letzten 30 Tagen ausgegeben hat.

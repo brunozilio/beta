@@ -1,3 +1,4 @@
+pub mod accounts;
 mod args;
 mod assembly;
 mod board;
