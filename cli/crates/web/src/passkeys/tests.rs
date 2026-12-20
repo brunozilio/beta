@@ -296,8 +296,15 @@ fn passkeys_answer_only_the_server_s_own_page_at_an_address_they_can_use() {
     };
     assert_eq!(status(&asked(HOST, "https://evil.example")), "403");
     assert_eq!(status(&asked("127.0.0.1", "http://127.0.0.1")), "400");
-    let local = asked("localhost:9", "http://localhost:9");
+    let own = format!("localhost:{}", site.server.port);
+    let local = asked(&own, &format!("http://{own}"));
     assert!(status(&local) == "200" && local.contains(r#""rp":"localhost""#));
+    let another = format!("localhost:{}", site.server.port.wrapping_add(1));
+    assert_eq!(
+        status(&asked(&another, &format!("http://{another}"))),
+        "400"
+    );
+    assert_eq!(status(&asked("localhost", "http://localhost")), "400");
     let get = format!("GET /api/passkey/ask HTTP/1.1\r\nHost: {HOST}");
     assert_eq!(status(&site.sent(&get, "")), "405");
     let page = format!("GET /own/account HTTP/1.1\r\nHost: {HOST}");

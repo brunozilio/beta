@@ -6,7 +6,7 @@ use crate::{pages, passkeys, wording};
 use access::{Permission, Principal, SignOn};
 use httpd::{Handler, Request, Responder, Server};
 use json::Value;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 const WORKERS: usize = 8;
 const COOKIE: &str = "entry";
@@ -33,11 +33,26 @@ pub struct Site {
 
 pub type Noted = Box<dyn Fn(Option<&Principal>, &str) + Send + Sync>;
 
-pub fn serve(site: Site) -> Result<Server, String> {
-    let address = site.address.clone();
-    let site = Arc::new(site);
-    let handler: Handler = Arc::new(move |request, responder| site.answer(request, responder));
-    httpd::serve(&address, WORKERS, handler)
+pub fn serve(mut site: Site) -> Result<Server, String> {
+    let ready: Arc<OnceLock<Site>> = Arc::default();
+    let serving = Arc::clone(&ready);
+    let handler: Handler = Arc::new(move |request, responder| match serving.get() {
+        Some(site) => site.answer(request, responder),
+        None => refuse(responder, 503, "the server is starting; try again"),
+    });
+    let server = httpd::serve(&site.address, WORKERS, handler)?;
+    let host = site.address.rsplit_once(':').map_or("", |(host, _)| host);
+    site.address = format!("{host}:{}", server.port);
+    let _ = ready.set(site);
+    Ok(server)
+}
+
+pub(crate) fn port(host: &str) -> &str {
+    let rest = match host.strip_prefix('[') {
+        Some(rest) => rest.split_once(']').map_or("", |(_, rest)| rest),
+        None => host.split_once(':').map_or("", |(_, rest)| rest),
+    };
+    rest.strip_prefix(':').unwrap_or(rest)
 }
 
 pub(crate) fn bare(host: &str) -> &str {

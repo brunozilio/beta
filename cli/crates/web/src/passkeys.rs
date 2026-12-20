@@ -2,7 +2,7 @@ mod given;
 mod question;
 
 use crate::entering::{DAY, SLOW};
-use crate::site::{Site, authority, bare, cookie, object, refuse, reply};
+use crate::site::{self, Site, authority, bare, cookie, object, refuse, reply};
 use access::{Passkey, Passkeys, Principal};
 use encoding::base64;
 pub(crate) use given::Place;
@@ -39,7 +39,9 @@ impl Site {
                 rp,
             });
         }
-        (rp == "localhost").then(|| Place {
+        let listened = |port: &str| if port.is_empty() { "80" } else { port }.to_string();
+        let here = listened(site::port(&host)) == listened(site::port(&self.address));
+        (rp == "localhost" && here).then(|| Place {
             origin: format!("http://{host}"),
             rp,
         })
