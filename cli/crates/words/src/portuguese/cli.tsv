@@ -259,3 +259,11 @@ the microphone gives only silence; allow this terminal in System Settings, Priva
 the voice is not on this computer yet; run {} voice download	a voz ainda não está neste computador; rode {} voice download
 the voice stopped while starting	a voz parou enquanto ligava
 this terminal is not connected to a server; connect with /connect, or choose Voice runs on this computer in /config	este terminal não está conectado a um servidor; conecte com /connect ou escolha A voz roda neste computador em /config
+nothing is served at {}	nada é servido em {}
+serving the local model at http://{}/v1	servindo o modelo local em http://{}/v1
+the conversation is longer than the local model keeps; compact it with /compact	a conversa é mais longa do que o modelo local guarda; compacte com /compact
+the local model stopped; start the program again	o modelo local parou; abra o programa de novo
+the model is not on this Mac yet; run {} model download	o modelo ainda não está neste Mac; rode {} model download
+the model is ready; pick it with /provider local	o modelo está pronto; escolha com /provider local
+usage: {0} model download | {0} model serve [--address <host:port>]; {0} model --help explains each one	uso: {0} model download | {0} model serve [--address <host:porta>]; {0} model --help explica cada um
+{0} model runs a language model on this Mac, on its GPU and without the internet, as the provider local.\n\n{0} model download\n  Downloads the model once, about 35 GB.\n\n{0} model serve [--address <host:port>]\n  Answers other programs that speak the OpenAI Chat Completions API, at {1} unless another address is given. In a conversation the program serves it by itself: pick it with /provider local.	{0} model roda um modelo de linguagem neste Mac, na GPU dele e sem internet, como o provedor local.\n\n{0} model download\n  Baixa o modelo uma vez, cerca de 35 GB.\n\n{0} model serve [--address <host:porta>]\n  Responde a outros programas que falam a API Chat Completions da OpenAI, em {1} se nenhum outro endereço for dado. Numa conversa o programa o serve sozinho: escolha com /provider local.

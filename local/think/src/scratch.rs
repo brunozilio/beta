@@ -1,0 +1,66 @@
+use crate::gpu::Device;
+use apple::gpu::Buffer;
+
+pub const CHUNK: usize = 128;
+pub const WIDTH: usize = 2048;
+pub const STREAMS: usize = 4;
+pub const WIDE: usize = WIDTH * STREAMS;
+pub const CHOSEN: usize = 8;
+pub const INNER: usize = 512;
+
+pub struct Scratch {
+    pub x: Buffer,
+    pub y: Buffer,
+    pub weights: Buffer,
+    pub low: Buffer,
+    pub h: Buffer,
+    pub branch: Buffer,
+    pub packed: Buffer,
+    pub pair: Buffer,
+    pub steps: Buffer,
+    pub conv: Buffer,
+    pub q: Buffer,
+    pub k: Buffer,
+    pub v: Buffer,
+    pub heads: Buffer,
+    pub out: Buffer,
+    pub router: Buffer,
+    pub chosen: Buffer,
+    pub shares: Buffer,
+    pub act: Buffer,
+    pub shared: Buffer,
+    pub found: Buffer,
+    pub keys: Buffer,
+    pub gated: Buffer,
+}
+
+impl Scratch {
+    pub fn open(device: &Device) -> Result<Scratch, String> {
+        let make = |width: usize| device.zeros(CHUNK * width);
+        Ok(Scratch {
+            x: make(WIDE)?,
+            y: make(WIDE)?,
+            weights: make(STREAMS)?,
+            low: make(256)?,
+            h: make(WIDTH)?,
+            branch: make(WIDTH)?,
+            packed: make(12288)?,
+            pair: make(64)?,
+            steps: make(64)?,
+            conv: make(WIDE)?,
+            q: make(4096)?,
+            k: make(2048)?,
+            v: make(512)?,
+            heads: make(4096)?,
+            out: make(4096)?,
+            router: make(264)?,
+            chosen: make(CHOSEN)?,
+            shares: make(CHOSEN)?,
+            act: make((CHOSEN + 1) * INNER)?,
+            shared: make(WIDTH)?,
+            found: make(WIDTH)?,
+            keys: make(WIDE)?,
+            gated: make(WIDE)?,
+        })
+    }
+}

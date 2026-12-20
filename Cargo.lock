@@ -107,6 +107,7 @@ dependencies = [
  "sys",
  "telemetry",
  "testkit",
+ "think",
  "toolbox",
  "ui",
  "web",
@@ -379,6 +380,14 @@ version = "0.197.0"
 dependencies = [
  "json",
  "sdk",
+]
+
+[[package]]
+name = "think"
+version = "0.197.0"
+dependencies = [
+ "apple",
+ "json",
 ]
 
 [[package]]

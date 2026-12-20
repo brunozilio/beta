@@ -38,6 +38,10 @@ impl Buffer {
         Err(ONLY.to_string())
     }
 
+    pub fn bytes(&mut self) -> &mut [u8] {
+        &mut []
+    }
+
     pub fn read(&self, _count: usize) -> Result<Vec<f32>, String> {
         Err(ONLY.to_string())
     }

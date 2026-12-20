@@ -1,0 +1,11 @@
+[package]
+name = "think"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+apple = { workspace = true }
+json = { workspace = true }
+
+[lints]
+workspace = true

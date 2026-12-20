@@ -19,6 +19,7 @@ runtime = { path = "core/crates/runtime" }
 sdk = { path = "core/crates/sdk" }
 serve = { path = "core/crates/serve" }
 speech = { path = "local/speech" }
+think = { path = "local/think" }
 sys = { path = "core/crates/sys" }
 telemetry = { path = "core/crates/telemetry" }
 testkit = { path = "core/crates/testkit" }

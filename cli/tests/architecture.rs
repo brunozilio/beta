@@ -123,6 +123,7 @@ const LAYERS: [(&str, &[&str]); 23] = [
             "sys",
             "telemetry",
             "testkit",
+            "think",
             "toolbox",
             "ui",
             "web",
@@ -148,7 +149,7 @@ const CORE_CRATES: [&str; 15] = [
     "toml",
     "wire",
 ];
-const LOCAL_CRATES: [&str; 2] = ["apple", "speech"];
+const LOCAL_CRATES: [&str; 3] = ["apple", "speech", "think"];
 const EXTERNAL: [(&str, &str); 7] = [
     ("bitflags", "2.13.2"),
     ("errno", "0.3.15"),

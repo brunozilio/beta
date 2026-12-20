@@ -153,6 +153,11 @@ impl Buffer {
         Ok(())
     }
 
+    pub fn bytes(&mut self) -> &mut [u8] {
+        let to = self.start().cast::<u8>();
+        unsafe { std::slice::from_raw_parts_mut(to, self.words * WORD) }
+    }
+
     pub fn read(&self, count: usize) -> Result<Vec<f32>, String> {
         self.fits(count)?;
         let from = self.start().cast::<f32>();

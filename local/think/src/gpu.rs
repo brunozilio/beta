@@ -1,0 +1,77 @@
+use apple::gpu::{Buffer, Gpu, Library, Pass, Work};
+
+const SOURCE: &str = concat!(
+    include_str!("kernels/common.metal"),
+    include_str!("kernels/quant.metal"),
+    include_str!("kernels/mix.metal"),
+    include_str!("kernels/gdn.metal"),
+    include_str!("kernels/attend.metal"),
+    include_str!("kernels/experts.metal"),
+    include_str!("kernels/ple.metal"),
+);
+
+pub struct Device {
+    gpu: Gpu,
+    library: Library,
+}
+
+pub struct Batch<'a> {
+    device: &'a Device,
+    pass: Pass,
+}
+
+impl Device {
+    pub fn open() -> Result<Device, String> {
+        let gpu = Gpu::open()?;
+        let library = gpu.library(SOURCE)?;
+        Ok(Device { gpu, library })
+    }
+
+    pub fn zeros(&self, words: usize) -> Result<Buffer, String> {
+        let mut buffer = self.gpu.buffer(words)?;
+        buffer.bytes().fill(0);
+        Ok(buffer)
+    }
+
+    pub fn bytes(&self, count: usize) -> Result<Buffer, String> {
+        self.gpu.buffer(count.div_ceil(4))
+    }
+
+    pub fn floats(&self, values: &[f32]) -> Result<Buffer, String> {
+        let mut buffer = self.gpu.buffer(values.len())?;
+        buffer.write(values)?;
+        Ok(buffer)
+    }
+
+    pub fn batch(&self) -> Result<Batch<'_>, String> {
+        Ok(Batch {
+            device: self,
+            pass: self.gpu.pass()?,
+        })
+    }
+}
+
+impl Batch<'_> {
+    pub fn call(
+        &self,
+        kernel: &str,
+        shape: [[usize; 2]; 2],
+        buffers: &[&Buffer],
+        values: &[u32],
+    ) -> Result<(), String> {
+        let work = Work {
+            kernel,
+            groups: shape[0],
+            threads: shape[1],
+        };
+        self.pass.run(&self.device.library, work, buffers, values)
+    }
+
+    pub fn finish(self) -> Result<(), String> {
+        self.pass.finish()
+    }
+}
+
+pub fn words(values: &[usize]) -> Vec<u32> {
+    values.iter().map(|value| *value as u32).collect()
+}

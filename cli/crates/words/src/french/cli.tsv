@@ -259,3 +259,11 @@ the microphone gives only silence; allow this terminal in System Settings, Priva
 the voice is not on this computer yet; run {} voice download	la voix n'est pas encore sur cet ordinateur ; lancez {} voice download
 the voice stopped while starting	la voix s'est arrêtée pendant son démarrage
 this terminal is not connected to a server; connect with /connect, or choose Voice runs on this computer in /config	ce terminal n'est pas connecté à un serveur ; connectez-vous avec /connect ou choisissez La voix tourne sur cet ordinateur dans /config
+nothing is served at {}	rien n'est servi à {}
+serving the local model at http://{}/v1	le modèle local est servi à http://{}/v1
+the conversation is longer than the local model keeps; compact it with /compact	la conversation est plus longue que ce que garde le modèle local ; compactez-la avec /compact
+the local model stopped; start the program again	le modèle local s'est arrêté ; relancez le programme
+the model is not on this Mac yet; run {} model download	le modèle n'est pas encore sur ce Mac ; lancez {} model download
+the model is ready; pick it with /provider local	le modèle est prêt ; choisissez-le avec /provider local
+usage: {0} model download | {0} model serve [--address <host:port>]; {0} model --help explains each one	usage : {0} model download | {0} model serve [--address <hôte:port>] ; {0} model --help explique chacun
+{0} model runs a language model on this Mac, on its GPU and without the internet, as the provider local.\n\n{0} model download\n  Downloads the model once, about 35 GB.\n\n{0} model serve [--address <host:port>]\n  Answers other programs that speak the OpenAI Chat Completions API, at {1} unless another address is given. In a conversation the program serves it by itself: pick it with /provider local.	{0} model fait tourner un modèle de langage sur ce Mac, sur son GPU et sans internet, comme le fournisseur local.\n\n{0} model download\n  Télécharge le modèle une seule fois, environ 35 Go.\n\n{0} model serve [--address <hôte:port>]\n  Répond aux autres programmes qui parlent l'API Chat Completions d'OpenAI, à {1} sauf si une autre adresse est donnée. Dans une conversation le programme le sert tout seul : choisissez-le avec /provider local.

@@ -13,5 +13,5 @@ fn every_provider_comes_once_and_each_tier_names_its_own_provider() {
     }
     ids.sort_unstable();
     ids.dedup();
-    assert_eq!(ids.len(), 7);
+    assert_eq!(ids.len(), 8);
 }
