@@ -2,33 +2,34 @@ import { h, icon, replace, ago } from "./dom.js";
 import { api, attempt, isCommand, open, pickDefaults, projectName, state, toast, toggleTheme } from "./app.js";
 import { openConsole } from "./consolepanel.js";
 import { createComposer } from "./composer.js";
+import { many, t } from "./words.js";
 
 const COLUMNS = [
-  { id: "backlog", name: "Backlog", empty: "Describe a task below" },
-  { id: "planning", name: "Planning", empty: "Drag a task here" },
-  { id: "working", name: "Working" },
-  { id: "review", name: "Review" },
-  { id: "done", name: "Done" },
+  { id: "backlog", name: () => t("Backlog"), empty: () => t("Describe a task below") },
+  { id: "planning", name: () => t("Planning"), empty: () => t("Drag a task here") },
+  { id: "working", name: () => t("Working|column") },
+  { id: "review", name: () => t("Review|column") },
+  { id: "done", name: () => t("Done|column") },
 ];
 
 function said(card) {
   if (card.state === "failed") {
     const error = [...card.items].reverse().find((item) => item.kind === "error");
-    return error ? error.text.split("\n")[0] : "Stopped";
+    return error ? error.text.split("\n")[0] : t("Stopped|state");
   }
   if (card.state === "waiting") {
     const dialog = card.items.find((item) => item.kind === "dialog" && item.status === "pending");
-    if (dialog) return dialog.dialog?.title || "Needs your answer";
+    if (dialog) return dialog.dialog?.title || t("Needs your answer");
     const asked = [...card.items].reverse().find((item) => item.kind === "ask" && item.status === "pending");
-    if (asked?.ask === "permission") return `Asks to use ${asked.tool}`;
-    if (asked?.ask === "question") return asked.questions?.[0]?.text || "Has a question";
-    return "Plan ready";
+    if (asked?.ask === "permission") return t("Asks to use {}", asked.tool);
+    if (asked?.ask === "question") return asked.questions?.[0]?.text || t("Has a question");
+    return t("Plan ready");
   }
   if (card.state === "running") {
     const last = [...card.items].reverse().find((item) => item.kind === "tool" || item.kind === "text" || item.kind === "agent");
-    if (!last) return "Starting…";
+    if (!last) return t("Starting…");
     if (last.kind === "text") return last.text.split("\n")[0];
-    if (last.kind === "agent") return `Agent ${last.label}`;
+    if (last.kind === "agent") return t("Agent {}", last.label);
     const input = last.input || {};
     const target = input.description || input.file_path?.split("/").pop() || input.pattern || input.command || "";
     return `${last.name} ${String(target).slice(0, 60)}`;
@@ -38,10 +39,18 @@ function said(card) {
 }
 
 function stateMark(card) {
-  if (card.state === "running") return h("span.state", {}, h("span.working-mark", {}, h("i"), h("i"), h("i")), "Working");
-  if (card.state === "waiting") return h("span.state", { style: { color: "var(--link)" } }, h("span.dot.blue"), "Needs you");
-  if (card.state === "failed") return h("span.state", { style: { color: "var(--red-text)" } }, h("span.dot.red"), "Failed");
+  if (card.state === "running") return h("span.state", {}, h("span.working-mark", {}, h("i"), h("i"), h("i")), t("Working"));
+  if (card.state === "waiting") return h("span.state", { style: { color: "var(--link)" } }, h("span.dot.blue"), t("Needs you"));
+  if (card.state === "failed") return h("span.state", { style: { color: "var(--red-text)" } }, h("span.dot.red"), t("Failed|state"));
   return null;
+}
+
+const PULLS = { OPEN: () => t("open|pull"), MERGED: () => t("merged|pull"), CLOSED: () => t("closed|pull") };
+const CHECKS = { passing: () => t("checks passing"), failing: () => t("checks failing"), pending: () => t("checks pending") };
+
+function pullTitle(pull) {
+  const state = PULLS[pull.state]?.() ?? pull.state.toLowerCase();
+  return pull.checks ? `${state} · ${CHECKS[pull.checks]?.() ?? pull.checks}` : state;
 }
 
 function pullBadge(pull) {
@@ -49,7 +58,7 @@ function pullBadge(pull) {
   const kind = merged ? "merged" : pull.checks || "";
   return h(
     `a.pr${kind ? `.${kind}` : ""}`,
-    { href: pull.url, target: "_blank", rel: "noreferrer", onclick: (event) => event.stopPropagation(), title: `${pull.state.toLowerCase()}${pull.checks ? ` · checks ${pull.checks}` : ""}` },
+    { href: pull.url, target: "_blank", rel: "noreferrer", onclick: (event) => event.stopPropagation(), title: pullTitle(pull) },
     icon(merged ? "merged" : "pull"),
     `#${pull.number}`,
   );
@@ -91,13 +100,13 @@ function tile(card) {
       card.added || card.removed ? h("span.diffstat.bare", { style: { fontSize: "11px" } }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
       card.pull ? pullBadge(card.pull) : null,
       h("span.grow"),
-      state.person && card.owner && card.owner.name !== state.person ? h("span.owner", { title: `Task of ${card.owner.name}` }, card.owner.name) : null,
+      state.person && card.owner && card.owner.name !== state.person ? h("span.owner", { title: t("Task of {}", card.owner.name) }, card.owner.name) : null,
       state.may.drive && card.column === "backlog" && card.project && card.state !== "running"
         ? h(
             "button.btn",
             { style: { height: "22px", fontSize: "12px", padding: "0 8px" }, onclick: () => attempt(() => api("POST", `/api/cards/${card.id}/start`)) },
             icon("play"),
-            "Plan",
+            t("Plan|verb"),
           )
         : h("span", {}, ago(card.updatedAt)),
     ),
@@ -131,7 +140,7 @@ export function mountBoard(root) {
   let project = state.lastProject;
 
   const composer = createComposer({
-    placeholder: "Describe a task",
+    placeholder: t("Describe a task"),
     model: () => state.picked.model || "",
     effort: () => state.picked.effort || state.effort,
     onModel: (model) => pickDefaults({ ...state.picked, model }),
@@ -141,11 +150,11 @@ export function mountBoard(root) {
     selects: () => [
       {
         name: "project",
-        label: "Project",
+        label: t("Project"),
         icon: "repo",
         value: state.projects.some((each) => each.id === project) ? project : "",
-        choices: [{ value: "", label: "No project" }, ...state.projects.map((each) => ({ value: each.id, label: each.name, description: (each.repos || []).map((repo) => repo.name).join(", ") }))],
-        footer: state.may.manage && { label: state.projects.length ? "Manage projects" : "New project", run: () => open({ name: "projects" }) },
+        choices: [{ value: "", label: t("No project") }, ...state.projects.map((each) => ({ value: each.id, label: each.name, description: (each.repos || []).map((repo) => repo.name).join(", ") }))],
+        footer: state.may.manage && { label: state.projects.length ? t("Manage projects") : t("New project"), run: () => open({ name: "projects" }) },
         choose: (value) => {
           project = value;
           state.lastProject = value;
@@ -154,13 +163,13 @@ export function mountBoard(root) {
       },
     ],
     actions: () => [
-      { name: "Sync issues", description: "Import your issues", icon: "refresh", run: sync },
-      { name: "Toggle theme", description: "Dark or light", run: toggleTheme },
-      ...(state.may.manage ? [{ name: "Open console", description: "Command output", run: openConsole }] : []),
+      { name: t("Sync issues"), description: t("Import your issues"), icon: "refresh", run: sync },
+      { name: t("Toggle theme"), description: t("Dark or light"), run: toggleTheme },
+      ...(state.may.manage ? [{ name: t("Open console"), description: t("Command output"), run: openConsole }] : []),
     ],
     onSend: async ({ text, model, effort }) => {
       if (isCommand(text)) {
-        if (!state.may.manage) return toast("Only admins can run commands", true);
+        if (!state.may.manage) return toast(t("Only admins can run commands"), true);
         openConsole();
         await attempt(() => api("POST", "/api/console", { text }));
         return;
@@ -175,27 +184,27 @@ export function mountBoard(root) {
 
   async function sync() {
     const done = await attempt(() => api("POST", "/api/jira/sync"));
-    if (done) toast(done.added ? `${done.added} new ${done.added === 1 ? "task" : "tasks"}` : "Up to date");
+    if (done) toast(done.added ? many("{} new task", "{} new tasks", done.added) : t("Up to date"));
   }
 
   const tabbar = h(
     "div.tabbar",
     {},
-    h("div.tabs", {}, h("div.tab.on", {}, icon("board"), h("span", {}, "Board"))),
+    h("div.tabs", {}, h("div.tab.on", {}, icon("board"), h("span", {}, t("Board")))),
     h(
       "div.tools",
       {},
       meta,
-      h("button.icon-btn.drives", { title: "Sync issues", "aria-label": "Sync issues", onclick: sync }, icon("refresh", "icon-l")),
-      h("button.icon-btn.drives", { title: "New task", "aria-label": "New task", onclick: () => composer.focus() }, icon("plus", "icon-l")),
+      h("button.icon-btn.drives", { title: t("Sync issues"), "aria-label": t("Sync issues"), onclick: sync }, icon("refresh", "icon-l")),
+      h("button.icon-btn.drives", { title: t("New task"), "aria-label": t("New task"), onclick: () => composer.focus() }, icon("plus", "icon-l")),
       h("span.sep"),
-      h("button.icon-btn", { title: "Show or hide tasks", "aria-label": "Show or hide tasks", onclick: () => ((state.sidebar = !state.sidebar), import("./app.js").then((m) => m.render())) }, icon("sidebar", "icon-l")),
+      h("button.icon-btn", { title: t("Show or hide tasks"), "aria-label": t("Show or hide tasks"), onclick: () => ((state.sidebar = !state.sidebar), import("./app.js").then((m) => m.render())) }, icon("sidebar", "icon-l")),
     ),
   );
 
   const board = h(
     "section.board",
-    { "aria-label": "Board" },
+    { "aria-label": t("Board") },
     tabbar,
     columns,
     composerHost,
@@ -205,11 +214,11 @@ export function mountBoard(root) {
   function column(spec) {
     const cards = state.cards.filter((card) => card.column === spec.id);
     if (spec.id === "done") cards.splice(20);
-    const body = h("div.column-body", {}, cards.length ? cards.map(tile) : spec.empty && h("div.column-empty", {}, spec.empty));
+    const body = h("div.column-body", {}, cards.length ? cards.map(tile) : spec.empty && h("div.column-empty", {}, spec.empty()));
     const element = h(
       "section.column",
       {
-        "aria-label": spec.name,
+        "aria-label": spec.name(),
         ondragover: (event) => {
           event.preventDefault();
           element.classList.add("over");
@@ -231,9 +240,9 @@ export function mountBoard(root) {
       h(
         "div.column-head",
         {},
-        h("span.cname", {}, spec.name),
+        h("span.cname", {}, spec.name()),
         h("span.n", {}, state.cards.filter((card) => card.column === spec.id).length),
-        spec.id === "backlog" ? h("button.icon-btn.add.drives", { title: "New task", "aria-label": "New task", onclick: () => composer.focus() }, icon("plus")) : null,
+        spec.id === "backlog" ? h("button.icon-btn.add.drives", { title: t("New task"), "aria-label": t("New task"), onclick: () => composer.focus() }, icon("plus")) : null,
       ),
       body,
     );
@@ -250,9 +259,9 @@ export function mountBoard(root) {
     if (!first) glide(before);
     const running = state.cards.filter((card) => card.state === "running").length;
     const waiting = state.cards.filter((card) => card.state === "waiting").length;
-    meta.textContent = [running ? `${running} working` : "", waiting ? `${waiting} waiting` : ""].filter(Boolean).join(" · ");
+    meta.textContent = [running ? many("{} working", "{} working|several", running) : "", waiting ? many("{} waiting", "{} waiting|several", waiting) : ""].filter(Boolean).join(" · ");
     composer.refresh();
   }
 
-  return { update };
+  return { update, keep: composer.keep, take: composer.take };
 }

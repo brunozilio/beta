@@ -1,0 +1,85 @@
+1 open task belongs to this project; finish or delete them first	1 offene Aufgabe gehört zu diesem Projekt; schließ sie ab oder lösche sie zuerst
+Allowed: all edits are allowed this session	Erlaubt: Alle Änderungen sind in dieser Sitzung erlaubt
+Always allow {}	{} immer erlauben
+Approved	Genehmigt
+Branch {} from {} in {}	Branch {} von {} in {}
+Code rewind successful	Code zurückgesetzt
+Dismissed	Verworfen
+Dismissed without an answer	Ohne Antwort verworfen
+Finished. With no repository there is no pull request: check the result and move it to Done	Fertig. Ohne Repository gibt es keinen Pull Request: Prüfe das Ergebnis und verschiebe die Aufgabe nach Fertig
+Jira answered {} on {}: {}; check the jira connector in /tools	Jira antwortete {} auf {}: {}; prüfe den jira-Konnektor in /tools
+Keep planning: look again and improve the plan.	Plane weiter: Sieh noch einmal hin und verbessere den Plan.
+No commits on the branch, so no pull request was opened	Keine Commits auf dem Branch, daher wurde kein Pull Request geöffnet
+No, and told the agent what to do instead	Nein, und dem Agenten gesagt, was er stattdessen tun soll
+Pull request #{} merged	Pull Request #{} gemergt
+Pull request #{} merged in {}	Pull Request #{} in {} gemergt
+Pull request #{} opened	Pull Request #{} geöffnet
+Pull request #{} opened in {}	Pull Request #{} in {} geöffnet
+Saved to {}'s memory: {}	Im Gedächtnis von {} gespeichert: {}
+Started a new conversation	Neue Unterhaltung begonnen
+Stayed in plan mode	Im Planmodus geblieben
+The server stopped while the agent was working; send a message to carry on	Der Server wurde beendet, während der Agent arbeitete; sende eine Nachricht, um weiterzumachen
+Working in a folder of its own, with no repository	Arbeitet in einem eigenen Ordner, ohne Repository
+Yes, allow all edits this session	Ja, alle Änderungen in dieser Sitzung erlauben
+Yes, and manually approve edits	Ja, und Änderungen einzeln genehmigen
+Yes, and use auto mode	Ja, und den Automatikmodus verwenden
+a folder	ein Ordner
+a project holds at most {} folders	ein Projekt fasst höchstens {} Ordner
+accept the plan or keep planning	nimm den Plan an oder plane weiter
+add a folder	füge einen Ordner hinzu
+answer each of the {} questions	beantworte jede der {} Fragen
+cannot create {}: {}	kann {} nicht anlegen: {}
+cannot open {}: {}	{} kann nicht geöffnet werden: {}
+cannot read {}: {}	kann {} nicht lesen: {}
+cannot read {}: {}; fix or move that file	{} kann nicht gelesen werden: {}; korrigiere oder verschiebe die Datei
+cannot run {}: {}	{} kann nicht ausgeführt werden: {}
+cannot start the agent: {}	der Agent kann nicht gestartet werden: {}
+cannot write {}: {}	kann {} nicht schreiben: {}
+choose bypass, manual or change with what to change	wähle automatisch, manuell oder ändern, mit dem, was zu ändern ist
+choose yes, always, no or instead with a text	wähle Ja, Immer, Nein oder etwas anderes mit einem Text
+gh pr create failed: {}; check gh auth status	gh pr create ist fehlgeschlagen: {}; prüfe gh auth status
+git {} failed in {}: {}	git {} ist in {} fehlgeschlagen: {}
+it is not a list	es ist keine Liste
+keep the project context under 20,000 characters	halte den Projektkontext unter 20.000 Zeichen
+name the dialog being answered	gib an, welcher Dialog beantwortet wird
+name the project	gib dem Projekt einen Namen
+name the question being answered	gib an, welche Frage beantwortet wird
+no answer	keine Antwort
+no issue tracker connected; add one with /tools	kein Ticketsystem verbunden; füge eines mit /tools hinzu
+no such project	dieses Projekt gibt es nicht
+no such route	diese Adresse gibt es nicht
+no such task	diese Aufgabe gibt es nicht
+stop the agent before rewinding its code	stoppe den Agenten, bevor du seinen Code zurücksetzt
+stopped	gestoppt
+that dialog is no longer open	dieser Dialog ist nicht mehr offen
+that message has no saved code to go back to	zu dieser Nachricht gibt es keinen gespeicherten Code
+that project no longer exists; choose another	dieses Projekt gibt es nicht mehr; wähle ein anderes
+that question was already answered or the agent stopped waiting for it	diese Frage wurde schon beantwortet, oder der Agent wartet nicht mehr darauf
+the Confluence space	der Confluence-Bereich
+the Jira space	der Jira-Bereich
+the Zephyr project	das Zephyr-Projekt
+the agent ended with status {}	der Agent endete mit Status {}
+the agent is no longer running; send a message to carry on	der Agent läuft nicht mehr; sende eine Nachricht, um weiterzumachen
+the agent is still starting; wait a moment	der Agent startet noch; warte einen Moment
+the agent was killed	der Agent wurde gewaltsam beendet
+the console is still starting; wait a moment	die Konsole startet noch; warte einen Moment
+the pull request was created but gh pr view cannot find it; open it with gh pr view --web	der Pull Request wurde angelegt, aber gh pr view findet ihn nicht; öffne ihn mit gh pr view --web
+there is no plan waiting for approval	kein Plan wartet auf Genehmigung
+this task has no worktree yet	diese Aufgabe hat noch keinen Worktree
+this task has no worktree yet; start it first	diese Aufgabe hat noch keinen Worktree; starte sie zuerst
+this task is already running	diese Aufgabe läuft bereits
+this task's project was deleted; create the task again	das Projekt dieser Aufgabe wurde gelöscht; leg die Aufgabe neu an
+type a command first	gib zuerst einen Befehl ein
+unknown column	unbekannte Spalte
+write a message first	schreib zuerst eine Nachricht
+write the JQL that lists the tasks to import	schreib die JQL, die die zu importierenden Aufgaben auflistet
+write what the task is about	schreib, worum es in der Aufgabe geht
+your role on this server does not allow that; ask whoever manages it	deine Rolle auf diesem Server erlaubt das nicht; frag die Person, die ihn verwaltet
+{} answered {}	{} antwortete {}
+{} has no git repository yet: add a folder that holds one in Projects	{} hat noch kein Git-Repository: Füge unter Projekte einen Ordner hinzu, der eines enthält
+{} is not a folder here	{} ist hier kein Ordner
+{} is not a folder on this computer	{} ist kein Ordner auf diesem Rechner
+{} is not an absolute path	{} ist kein absoluter Pfad
+{} is not installed on this machine	{} ist auf diesem Rechner nicht installiert
+{} must be a key like SHOP	{} muss ein Schlüssel wie SHOP sein
+{} open tasks belong to this project; finish or delete them first	{} offene Aufgaben gehören zu diesem Projekt; schließ sie ab oder lösche sie zuerst

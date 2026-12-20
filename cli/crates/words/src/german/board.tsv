@@ -1,0 +1,293 @@
+#{} on GitHub	#{} auf GitHub
+- space	- Leertaste
+1. space	1. Leertaste
+> space	> Leertaste
+Accept this plan?	Diesen Plan annehmen?
+Accounts, environments, conventions	Konten, Umgebungen, Konventionen
+Actions	Aktionen
+Add	Hinzufügen
+Add comment	Kommentar hinzufügen
+Add this folder	Diesen Ordner hinzufügen
+Agent	Agent
+Agent {}	Agent {}
+All	Alle
+Always allow {}	{} immer erlauben
+Answer	Antwort
+Answer to {}	Antwort auf {}
+Answered	Beantwortet
+Approved	Genehmigt
+Ask a follow-up	Nachfragen
+Ask {}	Frag {}
+Asked	Gefragt
+Asks to use {}	Möchte {} verwenden
+Back	Zurück
+Backlog	Backlog
+Binary file	Binärdatei
+Board	Board
+Bold (⌘B)	Fett (⌘B)
+Bullet list	Aufzählung
+Cancel	Abbrechen
+Changes	Änderungen
+Clear	Leeren
+Clear formatting	Formatierung entfernen
+Clear the console	Konsole leeren
+Close	Schließen
+Close the console	Konsole schließen
+Close the task	Schließt die Aufgabe
+Code	Code
+Code block	Codeblock
+Command copied	Befehl kopiert
+Command output	Ausgabe der Befehle
+Commands	Befehle
+Comments ({})	Kommentare ({})
+Console	Konsole
+Context	Kontext
+Copied	Kopiert
+Copy	Kopieren
+Copy output	Ausgabe kopieren
+Copy terminal command	Terminalbefehl kopieren
+Create	Anlegen
+Create {}?	{} anlegen?
+Current folder	Aktueller Ordner
+Dark or light	Dunkel oder hell
+Default	Standard
+Default model	Standardmodell
+Delete	Löschen
+Delete task	Aufgabe löschen
+Delete “{}”? Its folders stay on disk.	„{}“ löschen? Die Ordner bleiben auf der Festplatte.
+Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
+Describe a task	Beschreibe eine Aufgabe
+Describe a task below	Beschreibe unten eine Aufgabe
+Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
+Divider	Trennlinie
+Do something else	Etwas anderes tun
+Docs	Dokumente
+Done|button	Fertig
+Done|column	Fertig
+Drag a task here	Zieh eine Aufgabe hierher
+Edit	Bearbeiten
+Edit {}?	{} bearbeiten?
+Edit|tool	Bearbeiten
+Effort	Aufwand
+End the current run	Beendet den aktuellen Lauf
+Esc	Esc
+Esc to cancel	Esc zum Abbrechen
+Esc to close	Esc zum Schließen
+Esc to dismiss	Esc zum Verwerfen
+Expand	Erweitern
+Explore the code and plan	Erkundet den Code und plant
+Extra high	Sehr hoch
+Failed|state	Fehlgeschlagen
+Fetch|tool	Abrufen
+Filter	Filtern
+Filter commands	Befehle filtern
+Filter folders	Ordner filtern
+Filter the choices	Auswahl filtern
+Filter...	Filtern...
+Find|tool	Finden
+Finish in the browser that opened	Schließ es im geöffneten Browser ab
+Finished	Beendet
+Folders	Ordner
+Has a question	Hat eine Frage
+Heading 1	Überschrift 1
+Heading 2	Überschrift 2
+Heading 3	Überschrift 3
+Hide done	Fertige ausblenden
+Hide the change	Änderung ausblenden
+Hide this pane	Diesen Bereich ausblenden
+High	Hoch
+Import your issues	Importiert deine Tickets
+Insert	Einfügen
+Issues	Tickets
+Italic (⌘I)	Kursiv (⌘I)
+Kept planning	Weiter geplant
+Key	Schlüssel
+Language	Sprache
+Later edits to these files are lost. Other files stay.	Spätere Änderungen an diesen Dateien gehen verloren. Andere bleiben erhalten.
+Link	Link
+Link address	Linkadresse
+Lists	Listen
+Loading…	Wird geladen…
+Local	Lokal
+Low	Niedrig
+Manage projects	Projekte verwalten
+Map|tool	Kartieren
+Max	Maximal
+Medium	Mittel
+Mention a file	Datei erwähnen
+Mention an agent	Agent erwähnen
+Model	Modell
+Model and effort	Modell und Aufwand
+Model {}, effort {}	Modell {}, Aufwand {}
+More	Mehr
+More formatting	Weitere Formatierung
+Move to done	Nach Fertig verschieben
+Name	Name
+Needs you	Braucht dich
+Needs your answer	Braucht deine Antwort
+New project	Neues Projekt
+New task	Neue Aufgabe
+Next value	Nächster Wert
+Next value of {}	Nächster Wert von {}
+No	Nein
+No changes since this message	Keine Änderungen seit dieser Nachricht
+No changes yet	Noch keine Änderungen
+No folders here	Hier gibt es keine Ordner
+No matches	Keine Treffer
+No project	Kein Projekt
+No projects yet	Noch keine Projekte
+No repositories	Keine Repositorys
+No tasks yet	Noch keine Aufgaben
+No, keep planning	Nein, weiter planen
+None	Keins
+Normal text	Normaler Text
+Not answered	Nicht beantwortet
+Not found	Nicht gefunden
+Numbered list	Nummerierte Liste
+Only admins can run commands	Nur Administratoren können Befehle ausführen
+Open console	Konsole öffnen
+Open diff	Diff öffnen
+Open in editor	Im Editor öffnen
+Open issue	Ticket öffnen
+Open plan	Plan öffnen
+Open pull request	Pull Request öffnen
+Open the plan	Den Plan öffnen
+Open this worktree in a terminal	Öffnet diesen Worktree in einem Terminal
+Open {}	{} öffnen
+Optional	Optional
+Other	Andere
+Output copied	Ausgabe kopiert
+PROJECTS	PROJEKTE
+Plan	Plan
+Plan ready	Plan fertig
+Planning	Planung
+Plan|verb	Planen
+Previous value	Vorheriger Wert
+Previous value of {}	Vorheriger Wert von {}
+Project	Projekt
+Projects	Projekte
+Pull request #{}	Pull Request #{}
+Pull request #{} opened	Pull Request #{} geöffnet
+Push the branch	Pusht den Branch
+Question	Frage
+Queue a message	Nachricht einreihen
+Quote	Zitat
+Read|tool	Lesen
+Recent	Zuletzt
+Refresh changes	Änderungen aktualisieren
+Remove	Entfernen
+Remove it to accept the plan	Entferne ihn, um den Plan anzunehmen
+Remove the card and its worktree	Entfernt die Karte und ihren Worktree
+Remove the comment	Kommentar entfernen
+Remove them to accept the plan	Entferne sie, um den Plan anzunehmen
+Remove this folder	Diesen Ordner entfernen
+Remove {}	{} entfernen
+Repositories	Repositorys
+Resize the agent panel	Größe des Agentenbereichs ändern
+Resize the task list	Größe der Aufgabenliste ändern
+Review|column	Review
+Revised	Überarbeitet
+Rewind	Zurücksetzen
+Rewind code	Code zurücksetzen
+Rewind code to here	Code bis hierher zurücksetzen
+Rewinding...	Wird zurückgesetzt...
+Run this command?	Diesen Befehl ausführen?
+Running…	Läuft…
+Run|tool	Ausführen
+Save	Speichern
+Saving…	Wird gespeichert…
+Script	Skript
+Search	Suchen
+Search tasks	Aufgaben suchen
+Search|tool	Suchen
+Select text to comment	Text zum Kommentieren markieren
+Send	Senden
+Send and keep planning	Senden und weiter planen
+Send {} comment?	{} Kommentar senden?
+Send {} comments?	{} Kommentare senden?
+Show changes	Änderungen anzeigen
+Show documents	Dokumente anzeigen
+Show less	Weniger anzeigen
+Show or hide tasks	Aufgaben ein- oder ausblenden
+Show the change	Änderung anzeigen
+Sign out	Abmelden
+Signing in	Anmeldung
+Skills	Skills
+Skill|tool	Skill
+Start planning	Planung starten
+Starting…	Startet…
+Stop	Stoppen
+Stop agent	Agent stoppen
+Stop the agent	Den Agenten stoppen
+Stop the command	Befehl stoppen
+Stopped|state	Gestoppt
+Strikethrough	Durchgestrichen
+Submit	Absenden
+Switch model	Modell wechseln
+Sync issues	Tickets synchronisieren
+TASKS	AUFGABEN
+Task	Aufgabe
+Task details	Aufgabendetails
+Task of {}	Aufgabe von {}
+Tasks	Aufgaben
+Tell the agent what to do instead	Sag dem Agenten, was er stattdessen tun soll
+Tests	Tests
+Text style	Textstil
+The agent asks	Der Agent fragt
+The agent reads and updates it in every task. No secrets.	Der Agent liest und aktualisiert ihn in jeder Aufgabe. Keine Geheimnisse.
+Thinking...	Denkt nach...
+Todos	To-do-Liste
+Toggle theme	Design wechseln
+Type / to run a command	Tippe /, um einen Befehl auszuführen
+Type your answer	Gib deine Antwort ein
+Unsaved	Nicht gespeichert
+Untitled project	Projekt ohne Namen
+Up to date	Auf dem neuesten Stand
+Updated just now	Gerade aktualisiert
+Updated {} ago	Vor {} aktualisiert
+Update|tool	Aktualisieren
+Use {}?	{} verwenden?
+View pull request	Pull Request ansehen
+Waiting for you	Wartet auf dich
+Working	Arbeite
+Working...	Arbeitet...
+Working|column	In Arbeit
+Working…	Arbeitet…
+Write|tool	Schreiben
+Yes	Ja
+Yes, allow all edits this session	Ja, alle Änderungen in dieser Sitzung erlauben
+Yes, start working	Ja, mit der Arbeit beginnen
+Your account	Dein Konto
+Your comment	Dein Kommentar
+Your feedback	Dein Feedback
+added	hinzugefügt
+checks failing	Checks fehlgeschlagen
+checks passing	Checks bestanden
+checks pending	Checks ausstehend
+closed|pull	geschlossen
+deleted	gelöscht
+merged|pull	gemergt
+none|project	keins
+now	jetzt
+open|pull	offen
+{} file	{} Datei
+{} files	{} Dateien
+{} formatting	Formatierung von {}
+{} more line	{} weitere Zeile
+{} more lines	{} weitere Zeilen
+{} new task	{} neue Aufgabe
+{} new tasks	{} neue Aufgaben
+{} open task	{} offene Aufgabe
+{} open tasks	{} offene Aufgaben
+{} repositories	{} Repositorys
+{} repository	{} Repository
+{} saved	{} gespeichert
+{} waiting	{} wartet
+{} waiting|several	{} warten
+{} working	{} arbeitet
+{} working|several	{} arbeiten
+{} {} answered {}	{} {} antwortete {}
+{} · not answered	{} · nicht beantwortet
+{}d	{} T.
+{}h	{} Std.
+{}m	{} Min.

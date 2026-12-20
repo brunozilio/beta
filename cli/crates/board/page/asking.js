@@ -1,5 +1,6 @@
 import { h, icon, split, relative } from "./dom.js";
 import { highlight, languageOf } from "./md.js";
+import { around, many, t } from "./words.js";
 
 const EDITS = new Set(["Edit", "Write", "NotebookEdit", "MultiEdit"]);
 
@@ -22,7 +23,7 @@ function diffRows(removed, added, language, limit = 18) {
     "div.mini-diff.ask-diff",
     {},
     rows.slice(0, limit).map(([kind, sign, line]) => h(`div.row.${kind}`, {}, h("span.sign", {}, sign), h("span", { html: highlight(line, language, depth) || " " }))),
-    rows.length > limit ? h("div.more", {}, `${rows.length - limit} more lines`) : null,
+    rows.length > limit ? h("div.more", {}, many("{} more line", "{} more lines", rows.length - limit)) : null,
   );
 }
 
@@ -33,18 +34,17 @@ function permissionBody(ask, root) {
     const { base, dir } = split(shown);
     const removed = ask.tool === "Write" ? [] : lines(input.old_string);
     const added = ask.tool === "Write" ? lines(input.content) : lines(input.new_string);
-    const verb = ask.tool === "Write" ? "Create" : "Edit";
     return {
-      title: [`${verb} `, h("code", {}, base), "?"],
+      title: ask.tool === "Write" ? around("Create {}?", h("code", {}, base)) : around("Edit {}?", h("code", {}, base)),
       sub: [h("span", {}, dir || "./"), h("span.diffstat.bare", {}, h("span.plus", {}, `+${added.length}`), h("span.minus", {}, `-${removed.length}`))],
       detail: diffRows(removed, added, languageOf(shown)),
-      always: "Yes, allow all edits this session",
+      always: t("Yes, allow all edits this session"),
     };
   }
   if (ask.tool === "Bash" || ask.tool === "REPL") {
     const command = ask.tool === "REPL" ? input.code : input.command;
     return {
-      title: ["Run this command?"],
+      title: [t("Run this command?")],
       sub: [h("span", {}, input.description || ask.reason || "")],
       detail: h("div.term", {}, h("span.prompt", {}, ask.tool === "REPL" ? "› " : "$ "), String(command ?? "")),
       always: null,
@@ -52,7 +52,7 @@ function permissionBody(ask, root) {
   }
   const preview = ask.preview || JSON.stringify(input, null, 2);
   return {
-    title: ["Use ", h("code", {}, ask.tool), "?"],
+    title: around("Use {}?", h("code", {}, ask.tool)),
     sub: [h("span", {}, ask.reason || "")],
     detail: h("pre.ask-preview", {}, String(preview).slice(0, 4000)),
     always: null,
@@ -62,9 +62,9 @@ function permissionBody(ask, root) {
 export function permissionMenu(ask) {
   const body = permissionBody(ask, "");
   return [
-    { id: "yes", label: "Yes" },
-    body.always || ask.always ? { id: "always", label: body.always || `Always allow ${ask.always}` } : null,
-    { id: "no", label: "No", hint: "Esc" },
+    { id: "yes", label: t("Yes") },
+    body.always || ask.always ? { id: "always", label: body.always || t("Always allow {}", ask.always) } : null,
+    { id: "no", label: t("No"), hint: t("Esc") },
   ].filter(Boolean);
 }
 
@@ -91,7 +91,7 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
       return h(
         "div.question",
         {},
-        h("div.ask-head", {}, h("span.q-tag", {}, question.header || "Question"), h("h2", {}, question.text)),
+        h("div.ask-head", {}, h("span.q-tag", {}, question.header || t("Question")), h("h2", {}, question.text)),
         h(
           "div.choices",
           { role: question.multi ? "group" : "listbox" },
@@ -109,8 +109,8 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
             h("span.num", {}, question.choices.length ? question.choices.length + 1 : "›"),
             h("input", {
               value: others[index] || "",
-              placeholder: question.choices.length ? "Other" : "Type your answer",
-              "aria-label": `Answer to ${question.header || question.text}`,
+              placeholder: question.choices.length ? t("Other") : t("Type your answer"),
+              "aria-label": t("Answer to {}", question.header || question.text),
               oninput: (event) => onOther(index, event.target.value),
               onkeydown: (event) => event.key === "Enter" && onSubmit(),
             }),
@@ -121,8 +121,8 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
     h(
       "div.ask-actions",
       {},
-      h("span.ask-esc", {}, "Esc to cancel"),
-      single ? null : h("button.btn.primary", { onclick: onSubmit }, "Submit"),
+      h("span.ask-esc", {}, t("Esc to cancel")),
+      single ? null : h("button.btn.primary", { onclick: onSubmit }, t("Submit")),
     ),
   );
 }
@@ -138,11 +138,11 @@ export function askedLine(item, root) {
   const input = item.input || {};
   if (item.ask === "permission") {
     const target = input.file_path ? relative(String(input.file_path), root) : input.command ? String(input.command).split("\n")[0].slice(0, 80) : item.tool;
-    return [h("span.verb", {}, item.status === "expired" ? "Not answered" : item.answer || "Answered"), h("span.what", {}, `${item.tool} ${target}`)];
+    return [h("span.verb", {}, item.status === "expired" ? t("Not answered") : item.answer || t("Answered")), h("span.what", {}, `${item.tool} ${target}`)];
   }
   if (item.ask === "question") {
     const asked = (item.questions || []).map((question) => question.header || question.text).join(", ");
-    return [h("span.verb", {}, "Asked"), h("span.what", {}, item.status === "expired" ? `${asked} · not answered` : item.answer || asked)];
+    return [h("span.verb", {}, t("Asked")), h("span.what", {}, item.status === "expired" ? t("{} · not answered", asked) : item.answer || asked)];
   }
   return null;
 }

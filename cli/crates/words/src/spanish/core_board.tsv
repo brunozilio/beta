@@ -1,0 +1,85 @@
+1 open task belongs to this project; finish or delete them first	1 tarea abierta es de este proyecto; termínala o elimínala primero
+Allowed: all edits are allowed this session	Permitido: todas las ediciones están permitidas en esta sesión
+Always allow {}	Permitir siempre {}
+Approved	Aprobado
+Branch {} from {} in {}	Rama {} desde {} en {}
+Code rewind successful	Código rebobinado
+Dismissed	Descartado
+Dismissed without an answer	Descartada sin respuesta
+Finished. With no repository there is no pull request: check the result and move it to Done	Terminado. Sin repositorio no hay pull request: revisa el resultado y mueve la tarea a Hecho
+Jira answered {} on {}: {}; check the jira connector in /tools	Jira respondió {} en {}: {}; revisa el conector jira en /tools
+Keep planning: look again and improve the plan.	Sigue planificando: revísalo de nuevo y mejora el plan.
+No commits on the branch, so no pull request was opened	No hay commits en la rama, así que no se abrió ningún pull request
+No, and told the agent what to do instead	No, y le dijo al agente qué hacer en su lugar
+Pull request #{} merged	Pull request #{} fusionado
+Pull request #{} merged in {}	Pull request #{} fusionado en {}
+Pull request #{} opened	Pull request #{} abierto
+Pull request #{} opened in {}	Pull request #{} abierto en {}
+Saved to {}'s memory: {}	Guardado en la memoria de {}: {}
+Started a new conversation	Empezó una conversación nueva
+Stayed in plan mode	Siguió en modo de planificación
+The server stopped while the agent was working; send a message to carry on	El servidor se detuvo mientras el agente trabajaba; envía un mensaje para continuar
+Working in a folder of its own, with no repository	Trabajando en una carpeta propia, sin repositorio
+Yes, allow all edits this session	Sí, permitir todas las ediciones en esta sesión
+Yes, and manually approve edits	Sí, y aprobar las ediciones a mano
+Yes, and use auto mode	Sí, y usar el modo automático
+a folder	una carpeta
+a project holds at most {} folders	un proyecto tiene como máximo {} carpetas
+accept the plan or keep planning	acepta el plan o sigue planificando
+add a folder	añade una carpeta
+answer each of the {} questions	responde cada una de las {} preguntas
+cannot create {}: {}	no se puede crear {}: {}
+cannot open {}: {}	no se puede abrir {}: {}
+cannot read {}: {}	no se puede leer {}: {}
+cannot read {}: {}; fix or move that file	no se pudo leer {}: {}; corrige o mueve ese archivo
+cannot run {}: {}	no se pudo ejecutar {}: {}
+cannot start the agent: {}	no se pudo iniciar el agente: {}
+cannot write {}: {}	no se puede escribir {}: {}
+choose bypass, manual or change with what to change	elige automático, manual o cambiar, con qué cambiar
+choose yes, always, no or instead with a text	elige sí, siempre, no u otra cosa con un texto
+gh pr create failed: {}; check gh auth status	gh pr create falló: {}; revisa gh auth status
+git {} failed in {}: {}	git {} falló en {}: {}
+it is not a list	no es una lista
+keep the project context under 20,000 characters	mantén el contexto del proyecto por debajo de 20.000 caracteres
+name the dialog being answered	indica qué diálogo se responde
+name the project	ponle nombre al proyecto
+name the question being answered	indica qué pregunta se responde
+no answer	sin respuesta
+no issue tracker connected; add one with /tools	no hay ningún gestor de incidencias conectado; añade uno con /tools
+no such project	ese proyecto no existe
+no such route	esa dirección no existe
+no such task	esa tarea no existe
+stop the agent before rewinding its code	detén el agente antes de rebobinar su código
+stopped	detenido
+that dialog is no longer open	ese diálogo ya no está abierto
+that message has no saved code to go back to	ese mensaje no tiene código guardado al que volver
+that project no longer exists; choose another	ese proyecto ya no existe; elige otro
+that question was already answered or the agent stopped waiting for it	esa pregunta ya se respondió o el agente dejó de esperarla
+the Confluence space	el espacio de Confluence
+the Jira space	el espacio de Jira
+the Zephyr project	el proyecto de Zephyr
+the agent ended with status {}	el agente terminó con el estado {}
+the agent is no longer running; send a message to carry on	el agente ya no está en marcha; envía un mensaje para continuar
+the agent is still starting; wait a moment	el agente aún se está iniciando; espera un momento
+the agent was killed	el agente fue terminado a la fuerza
+the console is still starting; wait a moment	la consola aún se está iniciando; espera un momento
+the pull request was created but gh pr view cannot find it; open it with gh pr view --web	el pull request se creó, pero gh pr view no lo encuentra; ábrelo con gh pr view --web
+there is no plan waiting for approval	no hay ningún plan esperando aprobación
+this task has no worktree yet	esta tarea aún no tiene worktree
+this task has no worktree yet; start it first	esta tarea aún no tiene worktree; iníciala primero
+this task is already running	esta tarea ya está en marcha
+this task's project was deleted; create the task again	el proyecto de esta tarea se eliminó; crea la tarea de nuevo
+type a command first	escribe un comando primero
+unknown column	columna desconocida
+write a message first	escribe un mensaje primero
+write the JQL that lists the tasks to import	escribe el JQL que lista las tareas que se importarán
+write what the task is about	escribe de qué trata la tarea
+your role on this server does not allow that; ask whoever manages it	tu rol en este servidor no lo permite; habla con quien lo administra
+{} answered {}	{} respondió {}
+{} has no git repository yet: add a folder that holds one in Projects	{} aún no tiene un repositorio git: añade en Proyectos una carpeta que tenga uno
+{} is not a folder here	{} no es una carpeta de aquí
+{} is not a folder on this computer	{} no es una carpeta de este equipo
+{} is not an absolute path	{} no es una ruta absoluta
+{} is not installed on this machine	{} no está instalado en esta máquina
+{} must be a key like SHOP	{} debe ser una clave como SHOP
+{} open tasks belong to this project; finish or delete them first	{} tareas abiertas son de este proyecto; termínalas o elimínalas primero

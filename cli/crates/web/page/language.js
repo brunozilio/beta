@@ -2,9 +2,9 @@ import { drawing, el } from "./dom.js";
 
 export const KEPT = "language";
 
-const LANGUAGES = { de: "Deutsch", en: "English", es: "Español", fr: "Français", it: "Italiano", pt: "Português" };
+export const LANGUAGES = { de: "Deutsch", en: "English", es: "Español", fr: "Français", it: "Italiano", pt: "Português" };
 
-function translated(code, language) {
+export function translated(code, language) {
   const name = new Intl.DisplayNames([language], { type: "language" }).of(code) ?? "";
   return name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
 }

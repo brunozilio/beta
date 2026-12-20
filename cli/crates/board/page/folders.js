@@ -1,14 +1,13 @@
 import { h, icon, replace, split } from "./dom.js";
 import { api, attempt } from "./app.js";
 import { crumbs, toggled } from "./paths.js";
-
-const plural = (count) => `${count} ${count === 1 ? "repository" : "repositories"}`;
+import { many, t } from "./words.js";
 
 export function chosenFolders({ folders, near, change }) {
   const looks = {};
   const rows = h("div.proj-folders");
   const panel = h("div.browse", { hidden: true });
-  const add = h("button.link.proj-add", { onclick: () => (panel.hidden ? open() : close()) }, icon("plus"), "Add");
+  const add = h("button.link.proj-add", { onclick: () => (panel.hidden ? open() : close()) }, icon("plus"), t("Add"));
   const element = h("div.proj-picked", {}, rows, add, panel);
   let here = null;
   let hot = 0;
@@ -16,8 +15,8 @@ export function chosenFolders({ folders, near, change }) {
   let asking = 0;
 
   const filterField = h("input", {
-    placeholder: "Filter",
-    "aria-label": "Filter folders",
+    placeholder: t("Filter"),
+    "aria-label": t("Filter folders"),
     spellcheck: false,
     oninput: () => {
       filter = filterField.value;
@@ -26,10 +25,10 @@ export function chosenFolders({ folders, near, change }) {
     },
     onkeydown: onKey,
   });
-  const trail = h("nav.browse-trail", { "aria-label": "Current folder" });
-  const listing = h("div.browse-list", { role: "listbox", "aria-label": "Folders" });
+  const trail = h("nav.browse-trail", { "aria-label": t("Current folder") });
+  const listing = h("div.browse-list", { role: "listbox", "aria-label": t("Folders") });
   const whole = h("button.btn", { onclick: () => toggle(here.path) });
-  replace(panel, trail, filterField, listing, h("div.browse-foot", {}, whole, h("span.grow"), h("button.btn.blue", { onclick: close }, "Done")));
+  replace(panel, trail, filterField, listing, h("div.browse-foot", {}, whole, h("span.grow"), h("button.btn.blue", { onclick: close }, t("Done|button"))));
 
   function toggle(path) {
     change(toggled(folders(), path));
@@ -46,9 +45,9 @@ export function chosenFolders({ folders, near, change }) {
 
   function aboutOf(seen) {
     if (!seen) return { name: "folder" };
-    if (!seen.exists) return { name: "folder", kind: "missing", note: "Not found" };
+    if (!seen.exists) return { name: "folder", kind: "missing", note: t("Not found") };
     if (seen.git) return { name: seen.host.includes("github") ? "github" : "git", kind: "git" };
-    return { name: "folder", kind: seen.repos ? "" : "missing", note: seen.repos ? plural(seen.repos) : "No repositories" };
+    return { name: "folder", kind: seen.repos ? "" : "missing", note: seen.repos ? many("{} repository", "{} repositories", seen.repos) : t("No repositories") };
   }
 
   function paintRows() {
@@ -64,7 +63,7 @@ export function chosenFolders({ folders, near, change }) {
           h("span.f-name", {}, base),
           h("span.f-dir", {}, dir),
           about.note ? h(`span.f-note${about.kind === "missing" ? ".warn" : ""}`, {}, about.note) : null,
-          h("button.icon-btn", { title: "Remove", "aria-label": `Remove ${base}`, onclick: () => toggle(path) }, icon("x")),
+          h("button.icon-btn", { title: t("Remove"), "aria-label": t("Remove {}", base), onclick: () => toggle(path) }, icon("x")),
         );
       }),
     );
@@ -98,9 +97,9 @@ export function chosenFolders({ folders, near, change }) {
               on ? icon("check", "tick") : each.git ? null : icon("right", "tick"),
             );
           })
-        : h("div.combo-empty", {}, filter ? "No matches" : "No folders here"),
+        : h("div.combo-empty", {}, filter ? t("No matches") : t("No folders here")),
     );
-    whole.textContent = folders().includes(here.path) ? "Remove this folder" : "Add this folder";
+    whole.textContent = folders().includes(here.path) ? t("Remove this folder") : t("Add this folder");
   }
 
   async function visit(path) {

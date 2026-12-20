@@ -1,11 +1,12 @@
 import { h, icon, replace } from "./dom.js";
 import { markdown } from "./md.js";
+import { t } from "./words.js";
 
 const STYLES = [
-  { tag: "p", label: "Normal text" },
-  { tag: "h1", label: "Heading 1" },
-  { tag: "h2", label: "Heading 2" },
-  { tag: "h3", label: "Heading 3" },
+  { tag: "p", label: () => t("Normal text") },
+  { tag: "h1", label: () => t("Heading 1") },
+  { tag: "h2", label: () => t("Heading 2") },
+  { tag: "h3", label: () => t("Heading 3") },
 ];
 
 function text(node) {
@@ -73,7 +74,7 @@ export function toMarkdown(root) {
 export function createEditor({ value, placeholder, label, onChange }) {
   const area = h("div.rich-area", { contenteditable: "true", role: "textbox", "aria-multiline": "true", "aria-label": label, "data-placeholder": placeholder, spellcheck: false });
   area.innerHTML = value.trim() ? markdown(value) : "<p><br></p>";
-  const bar = h("div.rich-bar", { role: "toolbar", "aria-label": `${label} formatting` });
+  const bar = h("div.rich-bar", { role: "toolbar", "aria-label": t("{} formatting", label) });
   const pop = h("div.rich-pop-host");
   const element = h("div.rich", {}, bar, pop, area);
   let open = "";
@@ -141,7 +142,7 @@ export function createEditor({ value, placeholder, label, onChange }) {
 
   const link = () => {
     back();
-    const address = window.prompt("Link address", "https://");
+    const address = window.prompt(t("Link address"), "https://");
     if (!address || !/^https?:\/\//.test(address)) return;
     const selection = getSelection();
     if (selection.isCollapsed) document.execCommand("insertHTML", false, `<a href="${address.replace(/"/g, "%22")}">${address.replace(/</g, "&lt;")}</a>`);
@@ -150,21 +151,21 @@ export function createEditor({ value, placeholder, label, onChange }) {
   };
 
   const MENUS = {
-    style: () => STYLES.map((style) => ({ label: h(`span.rich-sample.${style.tag}`, {}, style.label), on: blockOf() === style.tag || (style.tag === "p" && blockOf() === "div"), run: () => run("formatBlock", style.tag) })),
+    style: () => STYLES.map((style) => ({ label: h(`span.rich-sample.${style.tag}`, {}, style.label()), on: blockOf() === style.tag || (style.tag === "p" && blockOf() === "div"), run: () => run("formatBlock", style.tag) })),
     more: () => [
-      { label: "Strikethrough", keys: "⌘⇧S", on: document.queryCommandState("strikeThrough"), run: () => run("strikeThrough") },
-      { label: "Code", keys: "⌘E", run: code },
-      { label: "Clear formatting", run: () => (run("removeFormat"), run("formatBlock", "p")) },
+      { label: t("Strikethrough"), keys: "⌘⇧S", on: document.queryCommandState("strikeThrough"), run: () => run("strikeThrough") },
+      { label: t("Code"), keys: "⌘E", run: code },
+      { label: t("Clear formatting"), run: () => (run("removeFormat"), run("formatBlock", "p")) },
     ],
     list: () => [
-      { label: "Bullet list", keys: "- space", on: document.queryCommandState("insertUnorderedList"), run: () => run("insertUnorderedList") },
-      { label: "Numbered list", keys: "1. space", on: document.queryCommandState("insertOrderedList"), run: () => run("insertOrderedList") },
+      { label: t("Bullet list"), keys: t("- space"), on: document.queryCommandState("insertUnorderedList"), run: () => run("insertUnorderedList") },
+      { label: t("Numbered list"), keys: t("1. space"), on: document.queryCommandState("insertOrderedList"), run: () => run("insertOrderedList") },
     ],
     insert: () => [
-      { label: "Code block", keys: "```", run: () => run("formatBlock", "pre") },
-      { label: "Quote", keys: "> space", run: () => run("formatBlock", "blockquote") },
-      { label: "Divider", keys: "---", run: () => run("insertHorizontalRule") },
-      { label: "Link", keys: "⌘K", run: link },
+      { label: t("Code block"), keys: "```", run: () => run("formatBlock", "pre") },
+      { label: t("Quote"), keys: t("> space"), run: () => run("formatBlock", "blockquote") },
+      { label: t("Divider"), keys: "---", run: () => run("insertHorizontalRule") },
+      { label: t("Link"), keys: "⌘K", run: link },
     ],
   };
 
@@ -209,15 +210,15 @@ export function createEditor({ value, placeholder, label, onChange }) {
     const state = (command) => focused && document.queryCommandState(command);
     replace(
       bar,
-      button("style", "Text style", [h("span.rich-aa", {}, "Aa"), icon("down", "caret")], false, () => toggle("style")),
+      button("style", t("Text style"), [h("span.rich-aa", {}, "Aa"), icon("down", "caret")], false, () => toggle("style")),
       h("span.rich-sep"),
-      button("", "Bold (⌘B)", h("b.rich-glyph", {}, "B"), state("bold"), () => run("bold")),
-      button("", "Italic (⌘I)", h("i.rich-glyph.serif", {}, "I"), state("italic"), () => run("italic")),
-      button("more", "More formatting", icon("more"), false, () => toggle("more")),
+      button("", t("Bold (⌘B)"), h("b.rich-glyph", {}, "B"), state("bold"), () => run("bold")),
+      button("", t("Italic (⌘I)"), h("i.rich-glyph.serif", {}, "I"), state("italic"), () => run("italic")),
+      button("more", t("More formatting"), icon("more"), false, () => toggle("more")),
       h("span.rich-sep"),
-      button("list", "Lists", [icon("lines"), icon("down", "caret")], state("insertUnorderedList") || state("insertOrderedList"), () => toggle("list")),
+      button("list", t("Lists"), [icon("lines"), icon("down", "caret")], state("insertUnorderedList") || state("insertOrderedList"), () => toggle("list")),
       h("span.rich-sep"),
-      button("insert", "Insert", [icon("plus"), icon("down", "caret")], false, () => toggle("insert")),
+      button("insert", t("Insert"), [icon("plus"), icon("down", "caret")], false, () => toggle("insert")),
     );
   }
 

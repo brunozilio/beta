@@ -79,3 +79,19 @@ fn a_text_is_said_in_a_language_of_its_own_whatever_the_interface_speaks() {
     assert_eq!(crate::known("en-US"), Some("en"));
     assert_eq!(crate::known("ja"), None);
 }
+
+#[test]
+fn a_text_is_translated_into_the_language_asked_for_whatever_the_program_speaks() {
+    assert_eq!(translate_in("pt", "no such task"), "essa tarefa não existe");
+    assert_eq!(translate_in("en", "no such task"), "no such task");
+    let named = translate_in("pt", "Pull request #3 merged in Tasks");
+    assert_eq!(named, "Pull request #3 mergeado em Tasks");
+}
+
+#[test]
+fn an_area_gives_its_texts_and_those_of_the_board_s_page_are_never_templates() {
+    let texts = area("de", "board");
+    assert!(texts.contains(&("New task".to_string(), "Neue Aufgabe".to_string())));
+    assert!(area("en", "board").is_empty() && area("de", "nowhere").is_empty());
+    assert_eq!(translate_in("de", "Ana formatting"), "Ana formatting");
+}

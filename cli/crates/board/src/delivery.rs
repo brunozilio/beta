@@ -21,10 +21,17 @@ fn pull(tree: &Value) -> Option<&Value> {
     tree.get("pull").filter(|pull| **pull != Value::Null)
 }
 
-fn place(tree: &Value) -> String {
+fn opened_in(number: &str, tree: &Value) -> String {
     match text(tree, "name") {
-        "" => String::new(),
-        name => format!(" in {name}"),
+        "" => format!("Pull request #{number} opened"),
+        name => format!("Pull request #{number} opened in {name}"),
+    }
+}
+
+fn merged_in(number: &str, tree: &Value) -> String {
+    match text(tree, "name") {
+        "" => format!("Pull request #{number} merged"),
+        name => format!("Pull request #{number} merged in {name}"),
     }
 }
 
@@ -117,7 +124,7 @@ impl Delivery {
             opened.push(text(&made, "url").to_string());
             let number = said(made.get("number"));
             flow.did(id, "pull request open", &[("pull", text(&made, "url"))]);
-            let told = format!("Pull request #{number} opened{}", place(&trees[at]));
+            let told = opened_in(&number, &trees[at]);
             set(&mut trees[at], "pull", made.clone());
             flow.store.edit(id, |card| {
                 keep(card, &trees);
@@ -190,8 +197,7 @@ impl Delivery {
             changed = changed || seen != known;
             if text(&seen, "state") == "MERGED" && text(&known, "state") != "MERGED" {
                 flow.did(id, "pull request merged", &[("pull", text(&seen, "url"))]);
-                let place = place(tree);
-                flow.note(id, &format!("Pull request #{number} merged{place}"));
+                flow.note(id, &merged_in(&number, tree));
             }
             set(tree, "pull", seen);
         }

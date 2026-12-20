@@ -7,6 +7,7 @@ use crate::page::page;
 use crate::people::Person;
 use crate::routes::{Call, Refused, refuse};
 use crate::settings::{Jira, Settings};
+use crate::showing::Showing;
 use crate::spaces::Spaces;
 use crate::store::{Listeners, Writer};
 use crate::taskcalls::failed;
@@ -71,7 +72,8 @@ fn route(method: &str, path: &str) -> Option<(String, String)> {
     Some((format!("{method} {path}"), String::new()))
 }
 
-const ROUTES: [&str; 28] = [
+const ROUTES: [&str; 29] = [
+    "GET /api/words",
     "GET /api/state",
     "POST /api/cards",
     "POST /api/console",
@@ -144,10 +146,11 @@ impl Board {
             Ok(told) => (200, told),
             Err(Refused(status, why)) => (status, failed(&why)),
         };
+        let shown = Showing::asked(asked.query).shown(told);
         Reply {
             status,
             kind: CONTENT,
-            body: told.to_json().into_bytes(),
+            body: shown.to_json().into_bytes(),
         }
     }
 

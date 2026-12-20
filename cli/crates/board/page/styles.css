@@ -230,6 +230,12 @@ a { color: var(--link); text-decoration: none; }
 .side-foot .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-foot a.name { color: inherit; text-decoration: none; }
 .side-foot a.name:hover { color: var(--text); text-decoration: underline; }
+.foot-menu { position: fixed; z-index: 60; min-width: 210px; max-height: calc(100dvh - 60px); overflow-y: auto; padding: 4px 0; background: var(--bg-raised); border: 1px solid var(--line-strong); border-radius: var(--radius-m); box-shadow: var(--shadow); animation: rise 0.12s ease-out; }
+.foot-menu .foot-row { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.foot-menu a.foot-row { border-bottom: 1px solid var(--line); padding: 5px 12px 7px; }
+.foot-menu .name { display: block; line-height: 18px; }
+.foot-menu .desc { display: block; font-size: 12px; line-height: 16px; color: var(--muted); }
+.foot-menu .tick { width: 14px; height: 14px; margin-left: auto; flex: none; }
 .side-foot button { padding: 4px 8px; border-radius: var(--radius-s); color: var(--muted); font-size: 12px; }
 .side-foot button:hover { background: var(--bg-hover); color: var(--text); }
 .side-empty { padding: 18px 20px; color: var(--muted); font-size: 13px; line-height: 1.6; }

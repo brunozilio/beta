@@ -1,5 +1,6 @@
 use crate::board::Board;
 use crate::people::Person;
+use crate::showing::Showing;
 use json::Value;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -15,6 +16,7 @@ pub enum Heard {
 
 pub struct Stream {
     person: Person,
+    showing: Showing,
     events: Receiver<Arc<Value>>,
     beat: Instant,
     opened: bool,
@@ -28,7 +30,10 @@ impl Stream {
         }
         match self.events.recv_timeout(wait) {
             Ok(event) => match self.person.told(&event) {
-                Some(told) => Heard::Said(format!("data: {}\n\n", told.to_json())),
+                Some(told) => {
+                    let shown = self.showing.shown(told);
+                    Heard::Said(format!("data: {}\n\n", shown.to_json()))
+                }
                 None => Heard::Nothing,
             },
             Err(RecvTimeoutError::Disconnected) => Heard::Over,
@@ -42,9 +47,10 @@ impl Stream {
 }
 
 impl Board {
-    pub fn listen(&self, person: Person) -> Stream {
+    pub fn listen(&self, person: Person, query: &str) -> Stream {
         Stream {
             person,
+            showing: Showing::asked(query),
             events: self.listeners.listen(),
             beat: Instant::now(),
             opened: false,

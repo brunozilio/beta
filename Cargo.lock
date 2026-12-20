@@ -36,6 +36,7 @@ dependencies = [
  "sys",
  "testkit",
  "toolbox",
+ "words",
 ]
 
 [[package]]

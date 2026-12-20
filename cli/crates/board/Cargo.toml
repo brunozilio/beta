@@ -10,6 +10,7 @@ json = { workspace = true }
 sdk = { workspace = true }
 sys = { workspace = true }
 toolbox = { path = "../toolbox" }
+words = { path = "../words" }
 
 [dev-dependencies]
 testkit = { workspace = true }

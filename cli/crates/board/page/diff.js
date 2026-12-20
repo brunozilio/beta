@@ -1,5 +1,6 @@
 import { h, icon, split } from "./dom.js";
 import { highlight, languageOf } from "./md.js";
+import { t } from "./words.js";
 
 export function parse(text) {
   const files = [];
@@ -68,7 +69,7 @@ export function diffView(text, folded, onToggle) {
           icon(closed ? "right" : "down"),
           icon("file"),
           h("span.path", {}, dir ? `${dir}/` : "", h("b", {}, base)),
-          file.status ? h("span.status-pill", {}, file.status) : null,
+          file.status ? h("span.status-pill", {}, file.status === "added" ? t("added") : t("deleted")) : null,
           h("span.grow"),
           h("span.diffstat.bare", {}, h("span.plus", {}, `+${file.added}`), h("span.minus", {}, `-${file.removed}`)),
         ),
@@ -77,7 +78,7 @@ export function diffView(text, folded, onToggle) {
           : h(
               "div.diff-scroll",
               {},
-              file.binary ? h("div.diff-hunk-head", {}, "Binary file") : null,
+              file.binary ? h("div.diff-hunk-head", {}, t("Binary file")) : null,
               file.hunks.map((hunk) => [
                 h("div.diff-hunk-head", {}, hunk.context ? `⋯ ${hunk.context}` : "⋯"),
                 hunk.lines.map((line) =>

@@ -10,7 +10,7 @@ const LAYERS: [(&str, &[&str]); 23] = [
     (
         "board",
         &[
-            "access", "encoding", "json", "sdk", "sys", "testkit", "toolbox",
+            "access", "encoding", "json", "sdk", "sys", "testkit", "toolbox", "words",
         ],
     ),
     ("passkey", &["encoding", "json"]),
