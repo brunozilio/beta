@@ -130,6 +130,28 @@ fn a_command_run_above_the_worktree_is_held_by_the_paths_it_names() {
     assert!(check(&run(&format!("sed -i s/1/2/ {tree}/src/main/Order.java")).get()).is_ok());
 }
 
+#[test]
+fn a_command_run_in_the_worktrees_folder_or_a_sibling_worktree_is_held_by_relative_paths() {
+    let (path, text) = list();
+    let run = |folder: &str, command: &str| {
+        let args = format!(r#"{{"command":"{command}","folder":"{folder}"}}"#);
+        check(
+            &attempt("Bash", &args, &[folder])
+                .with_file(&path, &text)
+                .get(),
+        )
+    };
+    let above = toolbox::brand::fill("/work/app/{folder}/worktrees");
+    let sibling = format!("{above}/XYZ-2");
+    assert!(run(&above, "sed -i s/1/2/ ABC-1/src/test/OrderIT.java").is_err());
+    assert!(run(&above, "rm ABC-1.frozen").is_err());
+    assert!(run(&above, "patch -p1 < fix.patch").is_err());
+    assert!(run(&sibling, "sed -i s/1/2/ ../ABC-1/src/test/OrderIT.java").is_err());
+    assert!(run(&sibling, "rm ../ABC-1.frozen").is_err());
+    assert!(run(&sibling, "sed -i s/1/2/ src/test/OrderIT.java").is_ok());
+    assert!(run(&above, "sed -i s/1/2/ ABC-1/src/main/Order.java").is_ok());
+}
+
 fn ran(command: &str) -> Result<(), String> {
     let tree = tree();
     let (path, text) = list();
