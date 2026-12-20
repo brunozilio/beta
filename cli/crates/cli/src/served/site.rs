@@ -126,7 +126,8 @@ impl Served {
     pub fn new(home: &str) -> Served {
         let home = PathBuf::from(home);
         let identity = people::Keyed { home: home.clone() };
-        let door = Door::new(Arc::new(identity));
+        let people = Arc::new(identity);
+        let door = Door::new(people.clone()).passkeys(people);
         let directory = Arc::new(Kept::new(home.clone()));
         let door = match provisioning(&configured(&home)) {
             Some(_) => door.standing(standing(Arc::clone(&directory))),

@@ -61,3 +61,14 @@ a { color: var(--accent); }
 .waiting { text-align: center; gap: 8px; align-self: center; }
 .waiting .logo { margin-bottom: 12px; }
 button.link { align-self: center; justify-self: center; font-size: 0.93rem; border: 0; background: none; color: var(--dim); text-decoration: underline; padding: 6px 10px; }
+h2 { margin: 24px 0 10px; font-size: 0.93rem; font-weight: 600; }
+.enter > .who { align-self: center; margin-top: 16px; }
+.about { color: var(--dim); font-size: 0.93rem; }
+.held { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.held li { display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 14px; }
+.held li + li { border-top: 1px solid var(--line); }
+.held svg { flex: none; }
+.held .named { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.held small { display: block; margin: 0; font-weight: 400; }
+.enter > .main { margin-top: 18px; }
+a.link { align-self: center; margin-top: 12px; padding: 6px 10px; color: var(--dim); font-size: 0.93rem; }

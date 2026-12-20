@@ -161,7 +161,7 @@ Web page: {}	Webseite: {}
 This session already runs in the background.	Diese Session läuft bereits im Hintergrund.
 this session runs in this terminal alone: {}	diese Session läuft nur in diesem Terminal: {}
 lost the session; {} --resume {} continues it	die Session ging verloren; {} --resume {} setzt sie fort
-{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them; {0} access password <name> [role] reads a password for them from the standard input.	{0} access list zeigt, wer die Sessions dieses Computers erreichen darf; {0} access add <name> viewer|approver|operator|admin gibt jemandem einen eigenen Schlüssel, zum Zusehen, auch zum Genehmigen oder für alles; {0} access remove <name> nimmt ihn zurück und trennt die Person; {0} access password <name> [role] liest ein Passwort für sie von der Standardeingabe.
+{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.	{0} access list zeigt, wer die Sessions dieses Computers erreichen darf; {0} access add <name> viewer|approver|operator|admin gibt jemandem einen eigenen Schlüssel, zum Zusehen, auch zum Genehmigen oder für alles; {0} access remove <name> nimmt ihn zurück und trennt die Person; {0} access password <name> [role] liest ein Passwort für sie von der Standardeingabe; {0} access passkeys <name> listet die Passkeys dieser Person auf, und remove <passkey> oder remove all dahinter entfernt sie.
 Only you have access.	Nur du hast Zugriff.
 {} signs in with this password, shown only now: {}	{} meldet sich mit diesem Passwort an, das nur jetzt gezeigt wird: {}
 {} has no access any more.	{} hat keinen Zugriff mehr.
@@ -195,7 +195,6 @@ Enter your password…	Gib dein Passwort ein…
 Forgot it? Whoever runs this server can set a new one.	Vergessen? Wer diesen Server betreibt, kann ein neues festlegen.
 or continue with	oder weiter mit
 SSO is not set up on this server yet.	SSO ist auf diesem Server noch nicht eingerichtet.
-Passkeys are not available yet.	Passkeys sind noch nicht verfügbar.
 Could not open a browser here. Open this link on any device:	Hier ließ sich kein Browser öffnen. Öffne diesen Link auf einem beliebigen Gerät:
 Paste the address	Adresse einfügen
 Address the browser ended on	Adresse, auf der der Browser gelandet ist
@@ -204,3 +203,25 @@ Finishing the sign-in…	Anmeldung wird abgeschlossen…
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update bringt dieses Programm auf die neueste Version; für den Server nutze {0} cloud update.
 Cannot find this program to update it: {}	Dieses Programm wurde nicht gefunden, um es zu aktualisieren: {}
 Use another account	Anderes Konto verwenden
+Passkeys work at the https address of this server, or at localhost.	Passkeys funktionieren unter der https-Adresse dieses Servers oder auf localhost.
+This browser does not support passkeys.	Dieser Browser unterstützt keine Passkeys.
+The passkey was not used. Try again when you are ready.	Der Passkey wurde nicht verwendet. Versuche es erneut, wenn du so weit bist.
+This passkey does not open this server. Sign in with your password and add it again.	Dieser Passkey öffnet diesen Server nicht. Melde dich mit deinem Passwort an und füge ihn erneut hinzu.
+The passkey did not work. Try again.	Der Passkey hat nicht funktioniert. Versuche es erneut.
+This device already has a passkey for your account.	Dieses Gerät hat bereits einen Passkey für dein Konto.
+That is not your password.	Das ist nicht dein Passwort.
+Sign in with your fingerprint, your face or the code of your device, without a password.	Melde dich mit Fingerabdruck, Gesicht oder dem Code deines Geräts an, ohne Passwort.
+You sign in with your company account, so it keeps your passkeys.	Du meldest dich mit deinem Firmenkonto an, deshalb verwaltet es deine Passkeys.
+Add a passkey	Passkey hinzufügen
+Remove a passkey	Passkey entfernen
+Name of the passkey	Name des Passkeys
+Your password confirms that it is you.	Dein Passwort bestätigt, dass du es bist.
+Added on {}	Hinzugefügt am {}
+Last used on {}	Zuletzt verwendet am {}
+Passkey added. Use it the next time you sign in.	Passkey hinzugefügt. Verwende ihn bei der nächsten Anmeldung.
+Passkey removed. What it had opened is closed.	Passkey entfernt. Was er geöffnet hatte, ist geschlossen.
+{} will no longer open this server.	{} öffnet diesen Server dann nicht mehr.
+Your account	Dein Konto
+passkeys: {}	Passkeys: {}
+{} has no passkeys.	{} hat keine Passkeys.
+That no longer opens this server for {}.	Das öffnet diesen Server für {} nicht mehr.

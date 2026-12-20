@@ -1,14 +1,16 @@
 use std::path::{Path, PathBuf};
 
-use access::{Identity, Principal, Role};
+use access::{Identity, Passkey, Principal, Role};
 use encoding::hmac::hmac_sha256;
 use json::Value;
 
+pub use passkeys::drop_named;
 pub use password::set as password;
 
 use crate::files::{self, same};
 use crate::value::{object, string, text};
 
+mod passkeys;
 mod password;
 
 const FILE: &str = "people.json";
@@ -21,6 +23,7 @@ pub struct Person {
     pub role: Role,
     digest: String,
     password: String,
+    pub passkeys: Vec<Passkey>,
 }
 
 impl Person {
@@ -34,16 +37,21 @@ impl Person {
             role,
             digest: digest.to_string(),
             password: password.to_string(),
+            passkeys: passkeys::read(value),
         })
     }
 
     fn value(&self) -> Value {
-        object(vec![
+        let mut fields = vec![
             ("name", string(self.name.as_str())),
             ("role", string(self.role.name())),
             ("digest", string(self.digest.as_str())),
             ("password", string(self.password.as_str())),
-        ])
+        ];
+        if !self.passkeys.is_empty() {
+            fields.push(("passkeys", passkeys::value(&self.passkeys)));
+        }
+        object(fields)
     }
 }
 
@@ -59,9 +67,16 @@ pub fn all(home: &Path) -> Vec<Person> {
     list.iter().filter_map(Person::read).collect()
 }
 
-fn keep(home: &Path, people: &[Person]) -> Result<(), String> {
+fn changed<T>(
+    home: &Path,
+    change: impl FnOnce(&mut Vec<Person>) -> Result<T, String>,
+) -> Result<T, String> {
+    let _changing = files::changing(home, FILE)?;
+    let mut people = all(home);
+    let done = change(&mut people)?;
     let value = Value::Array(people.iter().map(Person::value).collect());
-    files::store(home, FILE, &value)
+    files::store(home, FILE, &value)?;
+    Ok(done)
 }
 
 fn fits(name: &str) -> bool {
@@ -80,30 +95,32 @@ fn named(name: &str) -> Result<(), String> {
 
 pub fn add(home: &Path, name: &str, role: Role) -> Result<String, String> {
     named(name)?;
-    let mut people = all(home);
-    let taken = people.iter().any(|each| each.name == name);
-    if taken || name == Role::Owner.name() {
-        return Err(format!("{name} already has access; remove it first"));
-    }
-    let key = files::fresh_key()?;
-    people.push(Person {
-        name: name.to_string(),
-        role,
-        digest: digest(home, &key)?,
-        password: String::new(),
-    });
-    keep(home, &people)?;
-    Ok(key)
+    changed(home, |people| {
+        let taken = people.iter().any(|each| each.name == name);
+        if taken || name == Role::Owner.name() {
+            return Err(format!("{name} already has access; remove it first"));
+        }
+        let key = files::fresh_key()?;
+        people.push(Person {
+            name: name.to_string(),
+            role,
+            digest: digest(home, &key)?,
+            password: String::new(),
+            passkeys: Vec::new(),
+        });
+        Ok(key)
+    })
 }
 
 pub fn remove(home: &Path, name: &str) -> Result<(), String> {
-    let mut people = all(home);
-    let before = people.len();
-    people.retain(|each| each.name != name);
-    if people.len() == before {
-        return Err(format!("nobody named {name} has access"));
-    }
-    keep(home, &people)
+    changed(home, |people| {
+        let before = people.len();
+        people.retain(|each| each.name != name);
+        match people.len() == before {
+            true => Err(format!("nobody named {name} has access")),
+            false => Ok(()),
+        }
+    })
 }
 
 pub struct Keyed {
@@ -118,7 +135,9 @@ impl Identity for Keyed {
         let given = digest(&self.home, credential).ok()?;
         let people = all(&self.home);
         let enters = |each: &&Person| {
-            same(&each.digest, &given) || password::opens(&self.home, each, credential)
+            same(&each.digest, &given)
+                || password::opens(&self.home, each, credential)
+                || passkeys::opens(&self.home, each, credential)
         };
         let found = people.iter().find(enters)?;
         Some(Principal {

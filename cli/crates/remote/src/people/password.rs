@@ -1,4 +1,4 @@
-use super::{Person, all, keep, named};
+use super::{Person, all, changed, named};
 use crate::files::{self, same};
 use access::Role;
 use encoding::hmac::hmac_sha256;
@@ -59,19 +59,21 @@ pub fn set(home: &Path, name: &str, role: Option<Role>, password: &str) -> Resul
             "a password has {SHORTEST} characters or more, up to {LONGEST}"
         ));
     }
-    let mut people = all(home);
     let kept = derived(password, &files::fresh_key()?, ROUNDS);
-    match people.iter_mut().find(|each| each.name == name) {
-        Some(person) => person.password = kept,
-        None => people.push(Person {
-            name: name.to_string(),
-            role: role
-                .ok_or_else(|| format!("nobody named {name} has access; say the role too"))?,
-            digest: String::new(),
-            password: kept,
-        }),
-    }
-    keep(home, &people)
+    changed(home, |people| {
+        match people.iter_mut().find(|each| each.name == name) {
+            Some(person) => person.password = kept,
+            None => people.push(Person {
+                name: name.to_string(),
+                role: role
+                    .ok_or_else(|| format!("nobody named {name} has access; say the role too"))?,
+                digest: String::new(),
+                password: kept,
+                passkeys: Vec::new(),
+            }),
+        }
+        Ok(())
+    })
 }
 
 #[cfg(test)]

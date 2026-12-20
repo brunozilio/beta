@@ -172,6 +172,9 @@ Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
 ## No navegador
 `<name> web` abre o quadro de tarefas no navegador: descreva uma tarefa, aprove o plano e acompanhe o que o agente faz. No servidor, entra-se com usuário e senha, e cada um faz o que o papel permite: `viewer` acompanha, `approver` também aprova planos e responde perguntas, `operator` cria e conduz tarefas, e `admin` também cuida dos projetos, dos conectores e do console. Com `"sessions": "own"` em `server` (o padrão com login da empresa), cada pessoa vê só as próprias tarefas e as que ainda não têm dono. Para dar acesso a alguém, use `<name> access add <nome> viewer|approver|operator|admin`, que mostra uma senha pronta, ou `<name> access password <nome> <papel>` para escolher a senha.
 
+### Entrar com passkey
+Entre uma vez com a senha, clique no seu nome no rodapé da lista de tarefas e em **Adicionar uma passkey**. Da próxima vez, toque em **Passkey** na tela de login e use a digital, o rosto ou o código do aparelho, sem usuário nem senha. Precisa do endereço `https` do servidor (ou de `localhost`). Em **Sua conta** você também remove uma passkey, e o que ela tinha aberto é fechado na hora; quem cuida do servidor faz o mesmo com `<name> access passkeys <nome> remove <passkey>` (ou `all`). Quem entra com a conta da empresa usa as passkeys dela.
+
 Para ter isso em um servidor, veja [Em um servidor](#em-um-servidor-vps-amazon-lightsail-ec2).
 
 ### Login da empresa

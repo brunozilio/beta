@@ -169,7 +169,27 @@ pub fn load(home: &Path, name: &str) -> Value {
 }
 
 pub fn store(home: &Path, name: &str, value: &Value) -> Result<(), String> {
-    private(&ensure(home)?.join(name), &value.to_json())
+    let path = ensure(home)?.join(name);
+    let draft = path.with_extension(fresh_key()?);
+    private(&draft, &value.to_json())?;
+    fs::rename(&draft, &path).map_err(|e| {
+        let _ = fs::remove_file(&draft);
+        format!("cannot write {}: {e}", path.display())
+    })
+}
+
+pub fn changing(home: &Path, name: &str) -> Result<fs::File, String> {
+    let path = ensure(home)?.join(format!("{name}.lock"));
+    let refused = |e: std::io::Error| format!("cannot lock {}: {e}", path.display());
+    let file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .open(&path)
+        .map_err(refused)?;
+    file.lock().map_err(refused)?;
+    Ok(file)
 }
 
 pub fn save(home: &Path, name: &str, value: &Value) {

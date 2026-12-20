@@ -1,0 +1,11 @@
+[package]
+name = "passkey"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+encoding = { workspace = true }
+json = { workspace = true }
+
+[lints]
+workspace = true

@@ -21,3 +21,12 @@ export function drawing(name) {
   held.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DRAWINGS[name]}</svg>`;
   return held.content.firstChild;
 }
+
+export const post = (path, body = {}) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+export const logo = () => el("img", { class: "logo", src: "/own/logo.png", alt: "", width: 56, height: 56 });
+
+export function field(id, label, hint, given) {
+  const input = el("input", { id, name: id, placeholder: hint, required: true, "aria-describedby": "reason", ...given });
+  return [input, el("div", { class: "field" }, el("label", { for: id }, label), input)];
+}
