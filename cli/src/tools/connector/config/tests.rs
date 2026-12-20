@@ -138,3 +138,29 @@ fn routes_send_a_path_prefix_elsewhere_and_a_bad_one_says_what_to_fix() {
     let listed = refused(r#"["/wiki"]"#);
     assert!(listed.contains("not an object"), "{listed}");
 }
+
+#[test]
+fn plain_http_is_taken_only_when_the_parsed_host_is_the_loopback() {
+    for url in [
+        "http://localhost.evil.example",
+        "http://localhost@evil.example",
+        "http://127.0.0.1.evil.example/x",
+        "http://127.0.0.1@evil.example",
+    ] {
+        let config = format!(r#"{{"connectors":[{{"name":"a","url":"{url}"}}]}}"#);
+        let said = loaded(&config).unwrap_err();
+        assert!(said.contains("must start with https://"), "{url}: {said}");
+        let routed = format!(
+            r#"{{"connectors":[{{"name":"a","url":"https://a.test","routes":{{"/w":"{url}"}}}}]}}"#
+        );
+        assert!(loaded(&routed).is_err(), "{url}");
+    }
+    for url in [
+        "http://localhost:8080/x",
+        "http://127.0.0.1",
+        "http://[::1]:9/",
+    ] {
+        let config = format!(r#"{{"connectors":[{{"name":"a","url":"{url}"}}]}}"#);
+        assert!(loaded(&config).is_ok(), "{url}");
+    }
+}

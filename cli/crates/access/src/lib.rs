@@ -1,5 +1,10 @@
 use json::Value;
+use std::net::IpAddr;
 use std::time::Duration;
+
+mod pending;
+
+pub use pending::Pending;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Permission {
@@ -83,7 +88,7 @@ pub struct Admitted {
 }
 
 pub trait SignOn: Send + Sync {
-    fn begin(&self) -> Result<Begun, String>;
+    fn begin(&self, from: Option<IpAddr>) -> Result<Begun, String>;
 
     fn finish(&self, state: &str, code: &str) -> Result<Admitted, String>;
 

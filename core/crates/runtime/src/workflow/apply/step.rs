@@ -55,12 +55,8 @@ impl Folder<'_> {
             _ => None,
         };
         if self.state.frozen() {
-            let failed = matches!(self.state.ending, Some(Ending::Failed(_)));
-            if let Some(undo) = undo
-                && failed
-                && !self.state.compensation.started
-            {
-                self.state.completed.push(Completed {
+            if let Some(undo) = undo {
+                self.late(Completed {
                     node: node.to_string(),
                     visit,
                     undo,
@@ -83,6 +79,21 @@ impl Folder<'_> {
             });
         }
         Ok(())
+    }
+
+    fn late(&mut self, done: Completed) {
+        let state = &mut self.state;
+        let compensation = &state.compensation;
+        if !compensation.started {
+            state.completed.push(done);
+            return;
+        }
+        let next = match compensation.first_scheduled {
+            Some(_) => compensation.index.saturating_add(1),
+            None => compensation.index,
+        };
+        let at = state.completed.len().saturating_sub(next);
+        state.completed.insert(at, done);
     }
 
     pub(super) fn failed(

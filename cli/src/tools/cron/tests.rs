@@ -119,3 +119,27 @@ fn a_durable_task_is_not_read_only_so_the_person_is_asked_while_a_session_task_i
     assert!(!tools[0].read_only_for(&durable));
     assert!(!tools[0].edits());
 }
+
+#[test]
+fn a_durable_workflow_task_keeps_the_digest_of_the_definition_the_person_approved() {
+    let rig = rig();
+    let approving: Approving = std::sync::Arc::new(|workflow: &str, folder: &str| match workflow {
+        "release" => Ok(format!("digest of {workflow} in {folder}")),
+        other => Err(format!("no workflow is named {other}")),
+    });
+    let crons = Crons::kept("/home").approving(approving);
+    let tools = tools(&crons);
+    let asked = args(r#"{"cron":"0 9 * * 1-5","workflow":"release","durable":true}"#);
+    tools[0].run(&rig.ctx(), &asked).unwrap();
+    let kept = rig.content("/home/watches/cron-tttttttt.json");
+    let digest = format!(
+        "\"digest\":\"digest of release in {}\"",
+        rig.ctx().real_root()
+    );
+    assert!(kept.contains(&digest), "{kept}");
+    let missing = args(r#"{"cron":"0 9 * * 1-5","workflow":"gone","durable":true}"#);
+    let refused = tools[0].run(&rig.ctx(), &missing).unwrap_err();
+    assert!(refused.contains("no workflow is named gone"), "{refused}");
+    let prompt = args(r#"{"cron":"0 9 * * 1-5","prompt":"check","durable":true}"#);
+    tools[0].run(&rig.ctx(), &prompt).unwrap();
+}

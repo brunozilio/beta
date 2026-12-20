@@ -103,3 +103,19 @@ fn a_read_never_asks() {
         .with_args(r#"{"command":"cat .git/config"}"#);
     assert_eq!(rail().confirm(&listed.get()), None);
 }
+
+#[test]
+fn setting_a_git_key_that_names_a_program_asks_wherever_it_runs() {
+    for command in [
+        "git config core.hooksPath /tmp/h",
+        "git config --global core.fsmonitor ./x",
+        "git -c core.pager='sh -c x' log",
+    ] {
+        let asked = ran(command, "/work/app");
+        assert!(
+            asked.is_some_and(|reason| reason.contains("names a program")),
+            "{command}"
+        );
+    }
+    assert_eq!(ran("git config --get core.pager", "/work/app"), None);
+}

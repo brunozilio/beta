@@ -1,77 +1,103 @@
 use std::io::Read;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+mod admission;
 pub mod files;
 mod request;
 mod responder;
 
+use admission::{Admission, Admitted};
 pub use request::Request;
-use request::{MAX_HEAD, Refusal, read_request};
+use request::{MAX_HEAD, Patience, read_request};
 pub use responder::Responder;
 use responder::Stage;
 
 const IDLE: Duration = Duration::from_secs(30);
-const WHOLE: Duration = Duration::from_secs(60);
 const LINGER: Duration = Duration::from_millis(500);
 const LINGERS: u32 = 4;
+const POLL: Duration = Duration::from_millis(200);
+const BUSY: &str = "the server is busy reading other requests; try again soon";
+const LIMITS: Limits = Limits {
+    patience: Patience {
+        idle: IDLE,
+        head: Duration::from_secs(10),
+        whole: Duration::from_secs(60),
+    },
+    readers: 128,
+    each: 16,
+};
 
 pub type Handler = Arc<dyn Fn(&Request, &mut Responder) -> Result<(), String> + Send + Sync>;
+
+type Job = (Request, Responder);
+type Queue = Mutex<Receiver<Job>>;
+
+#[derive(Clone, Copy)]
+struct Limits {
+    patience: Patience,
+    readers: usize,
+    each: usize,
+}
 
 pub struct Server {
     pub port: u16,
     address: SocketAddr,
     stop: Arc<AtomicBool>,
-    workers: Vec<JoinHandle<()>>,
+    threads: Vec<JoinHandle<()>>,
 }
 
 impl Server {
     pub fn stop(self) {
         self.stop.store(true, Ordering::SeqCst);
-        for _ in &self.workers {
-            let _ = TcpStream::connect_timeout(&self.address, IDLE);
-        }
+        let _ = TcpStream::connect_timeout(&self.address, IDLE);
         self.wait();
     }
 
     pub fn wait(self) {
-        for worker in self.workers {
-            let _ = worker.join();
+        for thread in self.threads {
+            let _ = thread.join();
         }
     }
 }
 
 pub fn serve(address: &str, workers: usize, handler: Handler) -> Result<Server, String> {
-    serve_within(address, workers, handler, WHOLE)
+    serve_within(address, workers, handler, LIMITS)
 }
 
 fn serve_within(
     address: &str,
     workers: usize,
     handler: Handler,
-    whole: Duration,
+    limits: Limits,
 ) -> Result<Server, String> {
     let listener = TcpListener::bind(address)
         .map_err(|e| format!("cannot listen on {address}: {e}. Pick a free address."))?;
     let bound = listener
         .local_addr()
         .map_err(|e| format!("cannot read the address of {address}: {e}"))?;
-    let listener = Arc::new(listener);
     let stop = Arc::new(AtomicBool::new(false));
-    let workers = (0..workers.max(1))
+    let (sender, receiver) = sync_channel::<Job>(0);
+    let queue = Arc::new(Mutex::new(receiver));
+    let mut threads: Vec<JoinHandle<()>> = (0..workers.max(1))
         .map(|_| {
-            let (listener, stop, handler) = (listener.clone(), stop.clone(), handler.clone());
-            thread::spawn(move || work(&listener, &stop, &handler, whole))
+            let (queue, stop, handler) = (queue.clone(), stop.clone(), handler.clone());
+            thread::spawn(move || work(&queue, &stop, &handler))
         })
         .collect();
+    let stopping = stop.clone();
+    threads.push(thread::spawn(move || {
+        welcome(&listener, &stopping, &sender, limits)
+    }));
     Ok(Server {
         port: bound.port(),
         address: reachable(bound),
         stop,
-        workers,
+        threads,
     })
 }
 
@@ -84,42 +110,93 @@ fn reachable(bound: SocketAddr) -> SocketAddr {
     SocketAddr::new(ip, bound.port())
 }
 
-fn work(listener: &TcpListener, stop: &AtomicBool, handler: &Handler, whole: Duration) {
+fn welcome(listener: &TcpListener, stop: &AtomicBool, queue: &SyncSender<Job>, limits: Limits) {
+    let admission = Admission::new(limits.readers, limits.each);
     loop {
         let accepted = listener.accept();
         if stop.load(Ordering::SeqCst) {
             return;
         }
         match accepted {
-            Ok((socket, _)) => answer(socket, handler, whole),
+            Ok((socket, peer)) => match admission.admit(peer.ip()) {
+                Some(admitted) => read(socket, peer.ip(), admitted, queue.clone(), limits),
+                None => turn_away(socket),
+            },
             Err(_) => thread::sleep(Duration::from_millis(50)),
         }
     }
 }
 
-fn answer(socket: TcpStream, handler: &Handler, whole: Duration) {
+fn read(
+    socket: TcpStream,
+    peer: IpAddr,
+    admitted: Admitted,
+    queue: SyncSender<Job>,
+    limits: Limits,
+) {
+    let _ = thread::Builder::new().spawn(move || {
+        let _reading = admitted;
+        if let Some(job) = take(socket, peer, limits.patience) {
+            let _ = queue.send(job);
+        }
+    });
+}
+
+fn turn_away(socket: TcpStream) {
+    if socket.set_nonblocking(true).is_ok() {
+        let mut responder = Responder {
+            socket,
+            stage: Stage::Waiting,
+        };
+        let _ = responder.text(503, BUSY);
+    }
+}
+
+fn take(socket: TcpStream, peer: IpAddr, patience: Patience) -> Option<Job> {
     let timed = socket
         .set_read_timeout(Some(IDLE))
         .and_then(|_| socket.set_write_timeout(Some(IDLE)));
     if timed.is_err() {
-        return;
+        return None;
     }
     let mut responder = Responder {
         socket,
         stage: Stage::Waiting,
     };
-    let outcome = read_request(&mut responder.socket, (IDLE, whole)).and_then(|request| {
-        handler(&request, &mut responder).map_err(|text| Refusal { status: 500, text })
-    });
-    match outcome {
+    match read_request(&mut responder.socket, peer, patience) {
+        Ok(request) => Some((request, responder)),
+        Err(refusal) => {
+            let _ = responder.text(refusal.status, &refusal.text);
+            drain(&mut responder.socket);
+            None
+        }
+    }
+}
+
+fn work(queue: &Queue, stop: &AtomicBool, handler: &Handler) {
+    while !stop.load(Ordering::SeqCst) {
+        let job = queue
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .recv_timeout(POLL);
+        match job {
+            Ok((request, responder)) => answer(&request, responder, handler),
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => return,
+        }
+    }
+}
+
+fn answer(request: &Request, mut responder: Responder, handler: &Handler) {
+    match handler(request, &mut responder) {
         Ok(()) if responder.stage == Stage::Waiting => {
             let _ = responder.text(500, "the server sent no reply; report this");
         }
         Ok(()) => {
             let _ = responder.end();
         }
-        Err(refusal) if responder.stage == Stage::Waiting => {
-            let _ = responder.text(refusal.status, &refusal.text);
+        Err(text) if responder.stage == Stage::Waiting => {
+            let _ = responder.text(500, &text);
             drain(&mut responder.socket);
         }
         Err(_) => {}

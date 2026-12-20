@@ -1,3 +1,5 @@
+mod settings;
+
 use super::moves::pieces;
 use super::secrets::globbed::alike;
 use super::secrets::lexer::{LOOSE, Token, tokens};
@@ -70,6 +72,16 @@ impl GitFolders {
     }
 
     pub(super) fn confirm(&self, attempt: &Attempt) -> Option<String> {
+        let command = attempt.args.get("command").and_then(Value::as_str);
+        if let Some(key) = command.and_then(settings::set) {
+            let what = match key.as_str() {
+                settings::EDITOR => "any git setting, in an editor".to_string(),
+                key => format!("the git setting {key}"),
+            };
+            return Some(format!(
+                "this sets {what}, which names a program that a later git command runs, even one that only reads; allow it only if you asked for this change"
+            ));
+        }
         if attempt.read_only {
             return None;
         }
@@ -82,7 +94,6 @@ impl GitFolders {
             .first()
             .cloned()
             .unwrap_or_else(|| resolve(attempt.root, ""));
-        let command = attempt.args.get("command").and_then(Value::as_str);
         let named = command
             .map(mentioned)
             .unwrap_or_default()

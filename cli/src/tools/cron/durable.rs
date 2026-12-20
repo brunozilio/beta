@@ -1,7 +1,10 @@
 use crate::watches::{Shelf, Trigger, Watch};
 use sdk::ToolCtx;
+use std::sync::Arc;
 
 pub const PREFIX: &str = "cron-";
+
+pub type Approving = Arc<dyn Fn(&str, &str) -> Result<String, String> + Send + Sync>;
 
 pub struct Asked<'a> {
     pub cron: &'a str,
@@ -22,18 +25,30 @@ fn shelf<'a>(ctx: &'a ToolCtx, home: &'a str) -> Result<Shelf<'a>, String> {
     }
 }
 
-pub fn create(ctx: &ToolCtx, home: &str, asked: &Asked) -> Result<String, String> {
+pub fn create(
+    ctx: &ToolCtx,
+    home: &str,
+    asked: &Asked,
+    approving: Option<&Approving>,
+) -> Result<String, String> {
     let shelf = shelf(ctx, home)?;
     let name = format!("{PREFIX}{}", ctx.random.token(8).to_lowercase());
+    let folder = ctx.real_root();
+    let workflow = asked.workflow.trim();
+    let digest = match approving.filter(|_| !workflow.is_empty()) {
+        Some(approving) => approving(workflow, &folder)?,
+        None => String::new(),
+    };
     let watch = Watch {
         name: name.clone(),
-        folder: ctx.real_root(),
+        folder,
         prompt: asked.prompt.trim().to_string(),
         every: 0,
         paused: false,
         trigger: Trigger::Clock,
         workflow: asked.workflow.trim().to_string(),
         cron: asked.cron.to_string(),
+        digest,
     };
     let checked = Watch::read(&watch.value())?;
     shelf.save(&checked)?;

@@ -8,7 +8,11 @@ pub type Paired = (Vec<Box<dyn Tool>>, Vec<Reminded>);
 pub fn paired(host: &Host, config: &json::Value) -> Paired {
     let (monitor, heard) = monitor::pair();
     let (plan, drafted) = present_plan::pair();
-    let crons = cron::Crons::kept(&host.home);
+    let home = host.home.clone();
+    let approving: cron::Approving = std::sync::Arc::new(move |workflow: &str, folder: &str| {
+        crate::flows::approving(&home, (workflow, folder))
+    });
+    let crons = cron::Crons::kept(&host.home).approving(approving);
     let mut tools = vec![monitor, plan];
     tools.extend(cron::tools(&crons));
     let mut reminders = vec![heard, cron::reminder(&crons), drafted];

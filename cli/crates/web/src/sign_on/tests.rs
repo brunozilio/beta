@@ -37,7 +37,7 @@ impl Identity for Nobody {
 struct Posting(bool);
 
 impl SignOn for Posting {
-    fn begin(&self) -> Result<Begun, String> {
+    fn begin(&self, _: Option<std::net::IpAddr>) -> Result<Begun, String> {
         Ok(Begun {
             url: "https://id.acme.com/sso?SAMLRequest=x".to_string(),
             state: "st".to_string(),

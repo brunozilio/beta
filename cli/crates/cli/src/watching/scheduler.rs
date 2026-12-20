@@ -195,11 +195,13 @@ pub(super) fn begin(
     super::by(&watch.name).note(Path::new(shelf.home), "watch start", &[("run", &run.id)]);
     let started = match watch.workflow.is_empty() {
         true => launch(watch, &run.id),
-        false => crate::flows::triggered(
-            shelf.home,
-            (&watch.workflow, &watch.folder),
-            &watches::handed(watch, &run),
-        ),
+        false => crate::flows::watched(shelf, watch).and_then(|()| {
+            crate::flows::triggered(
+                shelf.home,
+                (&watch.workflow, &watch.folder),
+                &watches::handed(watch, &run),
+            )
+        }),
     };
     if let Err(problem) = started {
         run.error = problem;

@@ -9,6 +9,7 @@ pub(crate) fn polling() -> Watch {
         paused: false,
         workflow: String::new(),
         cron: String::new(),
+        digest: String::new(),
         trigger: Trigger::Poll(Poll {
             service: "datadog".to_string(),
             path: "/api/v1/monitor/search".to_string(),
@@ -85,6 +86,7 @@ fn a_watch_may_start_a_workflow_on_a_cron_instead_of_a_prompt() {
         trigger: Trigger::Clock,
         workflow: "release".to_string(),
         cron: "0 9 * * 1-5".to_string(),
+        digest: "d1".to_string(),
         ..polling()
     };
     assert_eq!(Watch::read(&watch.value()), Ok(watch.clone()));
@@ -109,4 +111,17 @@ fn a_watch_may_start_a_workflow_on_a_cron_instead_of_a_prompt() {
         }
     }
     assert!(Watch::read(&value).unwrap_err().contains("not a clock"));
+}
+
+#[test]
+fn resuming_a_paused_watch_approves_the_workflow_as_its_next_run_finds_it() {
+    let mut watch = Watch {
+        workflow: "release".to_string(),
+        digest: "d1".to_string(),
+        ..polling()
+    };
+    watch.toggle();
+    assert_eq!((watch.paused, watch.digest.as_str()), (true, "d1"));
+    watch.toggle();
+    assert_eq!((watch.paused, watch.digest.as_str()), (false, ""));
 }

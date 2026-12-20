@@ -50,6 +50,7 @@ pub struct Watch {
     pub trigger: Trigger,
     pub workflow: String,
     pub cron: String,
+    pub digest: String,
 }
 
 pub(crate) fn field<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -190,6 +191,7 @@ impl Watch {
             trigger,
             workflow,
             cron,
+            digest: field(value, "digest").to_string(),
         })
     }
 
@@ -217,7 +219,7 @@ impl Watch {
             ]),
             Trigger::Webhook(hook) => hook::value(hook),
         };
-        object(vec![
+        let mut fields = vec![
             ("name", text(&self.name)),
             ("folder", text(&self.folder)),
             ("prompt", text(&self.prompt)),
@@ -225,7 +227,18 @@ impl Watch {
             ("paused", Value::Bool(self.paused)),
             ("trigger", trigger),
             ("workflow", text(&self.workflow)),
-        ])
+        ];
+        if !self.digest.is_empty() {
+            fields.push(("digest", text(&self.digest)));
+        }
+        object(fields)
+    }
+
+    pub fn toggle(&mut self) {
+        self.paused = !self.paused;
+        if !self.paused {
+            self.digest.clear();
+        }
     }
 
     pub fn source(&self) -> &str {

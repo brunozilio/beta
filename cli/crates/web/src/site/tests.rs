@@ -52,7 +52,7 @@ impl scim::Directory for Nobody {
 struct Company;
 
 impl SignOn for Company {
-    fn begin(&self) -> Result<Begun, String> {
+    fn begin(&self, _: Option<std::net::IpAddr>) -> Result<Begun, String> {
         Ok(Begun {
             url: "https://id.acme.com/auth?state=st".to_string(),
             state: "st".to_string(),

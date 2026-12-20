@@ -1,5 +1,5 @@
 use std::io::{ErrorKind, Read, Write};
-use std::net::TcpStream;
+use std::net::{IpAddr, Ipv6Addr, TcpStream};
 use std::time::{Duration, Instant};
 
 pub(crate) const MAX_HEAD: usize = 16 * 1024;
@@ -11,6 +11,14 @@ pub struct Request {
     pub query: String,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
+    pub peer: IpAddr,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Patience {
+    pub(crate) idle: Duration,
+    pub(crate) head: Duration,
+    pub(crate) whole: Duration,
 }
 
 pub(crate) struct Refusal {
@@ -24,6 +32,21 @@ impl Request {
             .iter()
             .find(|(key, _)| key.eq_ignore_ascii_case(name))
             .map(|(_, value)| value.as_str())
+    }
+
+    pub fn caller(&self) -> Option<IpAddr> {
+        caller(self.peer)
+    }
+}
+
+pub(crate) fn caller(peer: IpAddr) -> Option<IpAddr> {
+    match peer.to_canonical() {
+        ip if ip.is_loopback() || ip.is_unspecified() => None,
+        IpAddr::V6(ip) => {
+            let [a, b, c, d, ..] = ip.segments();
+            Some(IpAddr::V6(Ipv6Addr::new(a, b, c, d, 0, 0, 0, 0)))
+        }
+        ip => Some(ip),
     }
 }
 
@@ -46,21 +69,29 @@ impl Read for Hurried<'_> {
 
 pub(crate) fn read_request(
     socket: &mut TcpStream,
-    (idle, whole): (Duration, Duration),
+    peer: IpAddr,
+    patience: Patience,
 ) -> Result<Request, Refusal> {
+    let began = Instant::now();
     let mut hurried = Hurried {
         socket,
-        deadline: Instant::now() + whole,
-        idle,
+        deadline: began + patience.head.min(patience.whole),
+        idle: patience.idle,
     };
-    let read = read_within(&mut hurried);
-    let _ = socket.set_read_timeout(Some(idle));
+    let read = read_head(&mut hurried).and_then(|(head, body)| {
+        hurried.deadline = began + patience.whole;
+        let request = parse_head(&head, peer)?;
+        read_body(&mut hurried, request, body)
+    });
+    let _ = socket.set_read_timeout(Some(patience.idle));
     read
 }
 
-fn read_within(socket: &mut Hurried) -> Result<Request, Refusal> {
-    let (head, mut body) = read_head(socket)?;
-    let mut request = parse_head(&head)?;
+fn read_body(
+    socket: &mut Hurried,
+    mut request: Request,
+    mut body: Vec<u8>,
+) -> Result<Request, Refusal> {
     if request.header("transfer-encoding").is_some() {
         return Err(refuse(411, "send the body with Content-Length"));
     }
@@ -105,7 +136,7 @@ fn read_head(socket: &mut Hurried) -> Result<(String, Vec<u8>), Refusal> {
     }
 }
 
-fn parse_head(head: &str) -> Result<Request, Refusal> {
+fn parse_head(head: &str, peer: IpAddr) -> Result<Request, Refusal> {
     let mut lines = head.split("\r\n");
     let mut parts = lines.next().unwrap_or("").split(' ');
     let (Some(method), Some(target), Some(_)) = (parts.next(), parts.next(), parts.next()) else {
@@ -128,6 +159,7 @@ fn parse_head(head: &str) -> Result<Request, Refusal> {
         query: query.to_string(),
         headers,
         body: Vec::new(),
+        peer,
     })
 }
 

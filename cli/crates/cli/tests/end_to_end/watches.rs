@@ -17,6 +17,7 @@ fn kept(world: &World, prompt: &str) {
         trigger: Trigger::Clock,
         workflow: String::new(),
         cron: "* * * * *".to_string(),
+        digest: String::new(),
     };
     shelf.save(&watch).unwrap();
     let run = Run {

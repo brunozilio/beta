@@ -1,7 +1,7 @@
 mod targets;
 
 use super::network::sends;
-use crate::hooks::guardrails::commands::{all, program};
+use crate::hooks::guardrails::commands::{all, launched, program};
 use crate::hooks::guardrails::operands::following;
 use crate::hooks::guardrails::secrets::lexer::{ANY, Token};
 use crate::hooks::guardrails::{LOOSE, pieces, resolve};
@@ -69,8 +69,10 @@ impl Written {
 fn words(command: &str) -> Vec<(String, bool)> {
     let mut found = Vec::new();
     for words in all(command) {
-        let led = program(&words).map(|(name, rest)| (MOVES.contains(&name), sends(name, rest)));
-        let (moves, sender) = led.unwrap_or_default();
+        let moves = program(&words).is_some_and(|(name, _)| MOVES.contains(&name));
+        let sender = launched(&words)
+            .into_iter()
+            .any(|(name, rest)| sends(name, rest));
         if !moves {
             found.extend(words.into_iter().map(|word| (word, sender)));
         }

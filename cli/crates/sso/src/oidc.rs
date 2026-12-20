@@ -1,22 +1,22 @@
 use crate::settings::{Settings, safe};
 use crate::token::{Expected, claims};
-use access::{Admitted, Begun, SignOn};
+use access::{Admitted, Begun, Pending, SignOn};
 use encoding::base64;
 use encoding::sha256::sha256;
 use json::Value;
 use sdk::ports::{Clock, Http, Random};
-use std::collections::HashMap;
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const LASTS_MS: i64 = 10 * 60_000;
 const MOST: usize = 1_000;
+const EACH: usize = 32;
 const TOKEN: usize = 43;
 const FORM: &str = "application/x-www-form-urlencoded";
 
 struct Waiting {
     nonce: String,
     verifier: String,
-    until: i64,
 }
 
 #[derive(Clone)]
@@ -32,7 +32,7 @@ pub struct Oidc {
     pub http: Arc<dyn Http>,
     pub clock: Arc<dyn Clock>,
     pub random: Arc<dyn Random>,
-    waiting: Mutex<HashMap<String, Waiting>>,
+    waiting: Pending<Waiting>,
     places: Mutex<Option<Places>>,
 }
 
@@ -89,7 +89,7 @@ impl Oidc {
             http,
             clock,
             random,
-            waiting: Mutex::default(),
+            waiting: Pending::new(MOST, EACH),
             places: Mutex::default(),
         }
     }
@@ -167,13 +167,12 @@ impl Oidc {
 }
 
 impl SignOn for Oidc {
-    fn begin(&self) -> Result<Begun, String> {
+    fn begin(&self, from: Option<IpAddr>) -> Result<Begun, String> {
         let places = self.places()?;
         let state = self.random.token(TOKEN);
         let waiting = Waiting {
             nonce: self.random.token(TOKEN),
             verifier: self.random.token(TOKEN),
-            until: self.clock.now_ms() + LASTS_MS,
         };
         let challenge = base64::encode_url(&sha256(waiting.verifier.as_bytes()));
         let query = form(&[
@@ -186,15 +185,9 @@ impl SignOn for Oidc {
             ("code_challenge", challenge.trim_end_matches('=')),
             ("code_challenge_method", "S256"),
         ]);
-        let mut list = held(&self.waiting);
         let now = self.clock.now_ms();
-        list.retain(|_, each| each.until > now);
-        let oldest = list.iter().min_by_key(|(_, each)| each.until);
-        if let Some((state, _)) = oldest.filter(|_| list.len() >= MOST) {
-            let state = state.clone();
-            list.remove(&state);
-        }
-        list.insert(state.clone(), waiting);
+        let held = (waiting, now + LASTS_MS);
+        self.waiting.put(state.clone(), from, held, now);
         let mark = if places.authorize.contains('?') {
             '&'
         } else {
@@ -208,9 +201,9 @@ impl SignOn for Oidc {
 
     fn finish(&self, state: &str, code: &str) -> Result<Admitted, String> {
         let now = self.clock.now_ms();
-        let waiting = held(&self.waiting).remove(state);
-        let waiting = waiting
-            .filter(|each| each.until > now)
+        let waiting = self
+            .waiting
+            .take(state, now)
             .ok_or("this sign-in took too long or was already used; start again")?;
         let places = self.places()?;
         let body = self.exchanged(&places, code, &waiting.verifier)?;

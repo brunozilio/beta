@@ -2,6 +2,7 @@ mod durable;
 mod list;
 mod schedule;
 
+pub use durable::Approving;
 pub use schedule::{Schedule, offset};
 
 use super::args;
@@ -29,6 +30,7 @@ struct Book {
     jobs: Vec<Job>,
     offset: Option<i64>,
     home: String,
+    approving: Option<Approving>,
 }
 
 #[derive(Clone, Default)]
@@ -39,6 +41,11 @@ impl Crons {
         let crons = Crons::default();
         crons.held().home = home.to_string();
         crons
+    }
+
+    pub fn approving(self, approving: Approving) -> Crons {
+        self.held().approving = Some(approving);
+        self
     }
 
     fn home(&self) -> String {
@@ -165,7 +172,8 @@ impl Tool for CronCreate {
                 prompt,
                 workflow,
             };
-            return durable::create(ctx, &self.0.home(), &asked);
+            let approving = self.0.held().approving.clone();
+            return durable::create(ctx, &self.0.home(), &asked, approving.as_ref());
         }
         if !workflow.trim().is_empty() {
             return Err(
