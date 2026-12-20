@@ -15,7 +15,7 @@ fn reached(wire: &Wire, vault: &dyn Vault, service: &Service) -> Result<Service,
     }
     let mut service = service.clone();
     if let Some(renewed) = fresh(wire.http, &service, wire.clock.now_ms())? {
-        grant::keep(vault, &service.name, Some(&renewed))?;
+        grant::renew(vault, &service.name, &renewed)?;
         service.grant = Some(renewed);
     }
     Ok(service)

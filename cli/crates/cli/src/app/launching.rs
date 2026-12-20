@@ -60,6 +60,7 @@ pub(crate) fn offered(
     app.workflows =
         builtin::workflows::gathered(files, &prepared.folders, &desk.personal, &desk.runner.home);
     app.desk = Arc::clone(desk);
+    app.limited = super::machine::limited();
     app.menus(&[]);
     let found = app.workflows.problems.clone();
     [prepared.problems.clone(), loaded, opened, found].concat()

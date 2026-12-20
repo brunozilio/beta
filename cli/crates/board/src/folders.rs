@@ -58,9 +58,21 @@ pub fn within(programs: &Programs, given: &str) -> Result<Value, String> {
     ]))
 }
 
-fn host_of(programs: &Programs, path: &Path) -> String {
+fn remote(programs: &Programs, path: &Path) -> String {
     let ran = programs.run(&["git", "remote", "get-url", "origin"], path);
-    let url = ran.out.trim();
+    ran.out.trim().to_string()
+}
+
+fn hosted_as(url: &str) -> String {
+    let plain = url.strip_suffix(".git").unwrap_or(url);
+    let mut parts = plain.rsplit(['/', ':']);
+    match (parts.next(), parts.next()) {
+        (Some(name), Some(owner)) if !owner.is_empty() => format!("{owner}/{name}"),
+        _ => String::new(),
+    }
+}
+
+fn host_of(url: &str) -> String {
     let url = url.split_once("://").map_or(url, |(_, rest)| rest);
     let first = url.split('/').next().unwrap_or("");
     let named = first.rsplit('@').next().unwrap_or("");
@@ -69,22 +81,23 @@ fn host_of(programs: &Programs, path: &Path) -> String {
 
 pub fn looked(programs: &Programs, given: &str) -> Value {
     let path = expanded(programs, given.trim());
-    let told = |(exists, git): (bool, bool), host: String, repos: usize| {
+    let told = |(exists, git): (bool, bool), url: &str, repos: usize| {
         object(vec![
             ("path", string(path.to_string_lossy())),
             ("exists", Value::Bool(exists)),
             ("git", Value::Bool(git)),
-            ("host", string(host)),
+            ("host", string(host_of(url))),
+            ("name", string(hosted_as(url))),
             ("repos", figure(repos as u64)),
         ])
     };
     if !path.is_absolute() || !path.is_dir() {
-        return told((false, false), String::new(), 0);
+        return told((false, false), "", 0);
     }
     if path.join(".git").exists() {
-        return told((true, true), host_of(programs, &path), 1);
+        return told((true, true), &remote(programs, &path), 1);
     }
-    told((true, false), String::new(), repositories(&path).len())
+    told((true, false), "", repositories(&path).len())
 }
 
 #[cfg(test)]

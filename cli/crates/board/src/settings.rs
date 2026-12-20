@@ -37,6 +37,7 @@ pub struct Settings {
     pub jira: Option<Jira>,
     pub zephyr: Option<Zephyr>,
     pub jql: String,
+    pub sandboxed: bool,
 }
 
 fn read(file: PathBuf) -> Value {
@@ -114,6 +115,17 @@ pub fn zephyr_from(programs: &Programs, settings: &Value, grants: &Value) -> Opt
     })
 }
 
+fn sandboxed(kept: &Value) -> bool {
+    let given = kept.get("sandbox").filter(|given| **given != Value::Null);
+    given.is_some_and(|given| given.as_str() != Some("off"))
+}
+
+pub fn own_choice(folder: &Path) -> (String, String) {
+    let kept = read(folder.join("config.json"));
+    let chosen = |name: &str| text(&kept, name).to_string();
+    (chosen("model"), chosen("effort"))
+}
+
 pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
     let kept = read(home.join("config.json"));
     let grants = read(home.join("grants.json"));
@@ -137,6 +149,7 @@ pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
         jira: jira_from(programs, &kept, &grants),
         zephyr: zephyr_from(programs, &kept, &grants),
         jql: if jql.is_empty() { JQL } else { jql }.to_string(),
+        sandboxed: sandboxed(&kept),
     }
 }
 

@@ -4,6 +4,8 @@ import { createEditor } from "./editor.js";
 import { chosenFolders } from "./folders.js";
 import { many, t } from "./words.js";
 
+const editable = () => state.projects.filter((project) => state.may.manage || project.owner);
+
 function draftOf(project) {
   return project
     ? { id: project.id, name: project.name, folders: [...project.folders], jira: project.jira, confluence: project.confluence, zephyr: project.zephyr, context: project.context }
@@ -16,7 +18,7 @@ export function mountProjects(root, wanted) {
   const tabbar = h("div.tabbar", {}, h("div.tabs", {}, h("div.tab.on", {}, icon("repo"), h("span", {}, t("Projects")))), h("div.tools"));
   root.append(h("section.pane.proj-pane", {}, tabbar, h("div.proj", {}, list, body)));
 
-  let selected = wanted === "new" ? "" : wanted || state.projects[0]?.id || "";
+  let selected = wanted === "new" ? "" : wanted || editable()[0]?.id || "";
   let draft = draftOf(state.projects.find((project) => project.id === selected));
   let dirty = false;
   let saving = false;
@@ -63,7 +65,7 @@ export function mountProjects(root, wanted) {
     if (!done) return;
     state.projects = state.projects.filter((project) => project.id !== draft.id);
     dirty = false;
-    pick(state.projects[0]?.id || "");
+    pick(editable()[0]?.id || "");
   }
 
   const actions = h("div.proj-actions");
@@ -90,7 +92,7 @@ export function mountProjects(root, wanted) {
   let open = "";
   let filter = "";
   let hot = 0;
-  attempt(() => api("GET", "/api/spaces")).then((found) => {
+  if (state.may.manage) attempt(() => api("GET", "/api/spaces")).then((found) => {
     listed = found || { jira: null, confluence: null, zephyr: null, problems: [] };
     paintSpaces();
   });
@@ -226,7 +228,7 @@ export function mountProjects(root, wanted) {
         draft.id && used ? h("p.proj-sub", {}, many("{} open task", "{} open tasks", used)) : null,
         field(t("Name"), "", text("name", "", { autofocus: !draft.id })),
         h("div.proj-field", {}, h("span.proj-label", {}, t("Repositories")), chosen.element),
-        grid,
+        state.may.manage ? grid : null,
         field(
           t("Context"),
           t("The agent reads and updates it in every task. No secrets."),
@@ -247,7 +249,7 @@ export function mountProjects(root, wanted) {
     replace(
       list,
       h("div.proj-list-head", {}, h("span", {}, t("PROJECTS")), h("button.icon-btn", { title: t("New project"), "aria-label": t("New project"), onclick: () => pick("") }, icon("plus", "icon-l"))),
-      state.projects.map((project) =>
+      editable().map((project) =>
         h(
           `button.proj-row${project.id === selected ? ".on" : ""}`,
           { onclick: () => pick(project.id) },
@@ -256,7 +258,7 @@ export function mountProjects(root, wanted) {
         ),
       ),
       selected ? null : h("button.proj-row.on", {}, h("span.name", {}, t("New project"))),
-      state.projects.length ? null : h("p.proj-empty", {}, t("No projects yet")),
+      editable().length ? null : h("p.proj-empty", {}, t("No projects yet")),
     );
   }
 

@@ -3,13 +3,17 @@
 1. space	1. espace
 30 days: {}	30 jours : {}
 > space	> espace
+AI	IA
 Accept this plan?	Accepter ce plan ?
+Accounts	Comptes
 Accounts, environments, conventions	Comptes, environnements, conventions
 Action	Action
 Actions	Actions
 Add	Ajouter
 Add comment	Ajouter un commentaire
+Add projects from their GitHub	Ajouter des projets de leur GitHub
 Add this folder	Ajouter ce dossier
+Address the page ended on	Adresse où la page s'est arrêtée
 Agent	Agent
 Agent {}	Agent {}
 All	Toutes
@@ -34,6 +38,7 @@ Changes	Modifications
 Clear	Effacer
 Clear formatting	Effacer la mise en forme
 Clear the console	Effacer la console
+Cloning…	Clonage…
 Close	Fermer
 Close the console	Fermer la console
 Close the task	Clôt la tâche
@@ -43,10 +48,15 @@ Command copied	Commande copiée
 Command output	Sortie des commandes
 Commands	Commandes
 Comments ({})	Commentaires ({})
+Connect	Connecter
+Connect their own AI accounts	Connecter leurs propres comptes d'IA
+Connect their own tools	Connecter leurs propres outils
+Connecting your own accounts needs the sandbox on this server. Ask an administrator.	Connecter vos propres comptes nécessite le bac à sable sur ce serveur. Demandez à un administrateur.
 Console	Console
 Context	Contexte
 Copied	Copié
 Copy	Copier
+Copy its address and paste it here.	Copiez son adresse et collez-la ici.
 Copy output	Copier la sortie
 Copy terminal command	Copier la commande du terminal
 Create	Créer
@@ -63,6 +73,7 @@ Describe a task	Décrivez une tâche
 Describe a task below	Décrivez une tâche ci-dessous
 Details	Détails
 Discard unsaved changes?	Abandonner les modifications non enregistrées ?
+Disconnect	Déconnecter
 Divider	Séparateur
 Do something else	Faire autre chose
 Docs	Documents
@@ -86,12 +97,15 @@ Fetch|tool	Récupérer
 Filter	Filtrer
 Filter commands	Filtrer les commandes
 Filter folders	Filtrer les dossiers
+Filter repositories	Filtrer les dépôts
 Filter the choices	Filtrer les choix
+Filter, or type owner/name	Filtrez ou tapez propriétaire/nom
 Filter...	Filtrer...
 Find|tool	Trouver
-Finish in the browser that opened	Terminez dans le navigateur qui s'est ouvert
 Finished	Terminé
 Folders	Dossiers
+From the server	Du serveur
+Getting the link…	Récupération du lien…
 Has a question	A une question
 Heading 1	Titre 1
 Heading 2	Titre 2
@@ -107,7 +121,6 @@ Italic (⌘I)	Italique (⌘I)
 Kept planning	Planification poursuivie
 Key	Clé
 Language	Langue
-Last 30 days	30 derniers jours
 Later edits to these files are lost. Other files stay.	Les modifications ultérieures de ces fichiers sont perdues. Les autres restent.
 Link	Lien
 Link address	Adresse du lien
@@ -129,6 +142,7 @@ More	Plus
 More formatting	Plus de mise en forme
 Move to done	Déplacer vers terminé
 Name	Nom
+Needs the sandbox	Nécessite le bac à sable
 Needs you	A besoin de vous
 Needs your answer	Attend votre réponse
 New project	Nouveau projet
@@ -136,7 +150,6 @@ New task	Nouvelle tâche
 Next value	Valeur suivante
 Next value of {}	Valeur suivante de {}
 No	Non
-No accounts connected	Aucun compte connecté
 No changes since this message	Aucune modification depuis ce message
 No changes yet	Pas encore de modifications
 No folders here	Aucun dossier ici
@@ -147,6 +160,7 @@ No repositories	Aucun dépôt
 No tasks yet	Pas encore de tâches
 No, keep planning	Non, continuer à planifier
 None	Aucun
+None connected	Rien de connecté
 Normal text	Texte normal
 Not answered	Sans réponse
 Not found	Introuvable
@@ -160,18 +174,22 @@ Open issue	Ouvrir le ticket
 Open plan	Ouvrir le plan
 Open pull request	Ouvrir une pull request
 Open the plan	Ouvrir le plan
+Open the sign-in page	Ouvrir la page de connexion
 Open this worktree in a terminal	Ouvre ce worktree dans un terminal
 Open {}	Ouvrir {}
 Optional	Facultatif
 Other	Autre
 Output copied	Sortie copiée
 PROJECTS	PROJETS
+People may	Les personnes peuvent
+Permissions	Autorisations
 Plan	Plan
 Plan ready	Plan prêt
 Planning	Planification
 Plan|verb	Planifier
 Previous value	Valeur précédente
 Previous value of {}	Valeur précédente de {}
+Private	Privé
 Project	Projet
 Projects	Projets
 Pull request #{}	Pull request #{}
@@ -215,6 +233,7 @@ Send	Envoyer
 Send and keep planning	Envoyer et continuer à planifier
 Send {} comment?	Envoyer {} commentaire ?
 Send {} comments?	Envoyer {} commentaires ?
+Server	Serveur
 Settings	Réglages
 Show changes	Afficher les modifications
 Show documents	Afficher les documents
@@ -246,9 +265,11 @@ Tests	Tests
 Text style	Style du texte
 The agent asks	L'agent demande
 The agent reads and updates it in every task. No secrets.	L'agent le lit et le met à jour à chaque tâche. Pas de secrets.
+The page did not load at the end?	La page ne s'est pas chargée à la fin ?
 Thinking...	Réflexion...
 Todos	Liste des choses à faire
 Toggle theme	Changer de thème
+Tools	Outils
 Type / to run a command	Tapez / pour lancer une commande
 Type your answer	Tapez votre réponse
 Unsaved	Non enregistré
@@ -257,7 +278,8 @@ Up to date	À jour
 Updated just now	Mis à jour à l'instant
 Updated {} ago	Mis à jour il y a {}
 Update|tool	Mettre à jour
-Usage	Utilisation
+Use mine	Utiliser le mien
+Use the server's accounts	Utiliser les comptes du serveur
 Use {}?	Utiliser {} ?
 View pull request	Voir la pull request
 Waiting for you	Vous attend

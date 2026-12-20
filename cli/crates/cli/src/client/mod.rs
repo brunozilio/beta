@@ -62,7 +62,7 @@ fn farewell(screen: &Screen<Out>, store: &JsonFiles, session: &str) {
 }
 
 pub fn run(home: &str) -> Result<Ran, String> {
-    let (store, _) = machine::stores(home);
+    let store = machine::kept(home);
     machine::speak(&store);
     let path = Path::new(home);
     local::private_folder(path)?;

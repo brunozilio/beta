@@ -14,6 +14,7 @@ use testkit::ScriptedHttp;
 
 const AGENT: &str = r##"#!/bin/sh
 echo "$*" >> "$LOG"
+env | grep _PERSON= >> "$LOG.person"
 prompt="$2"
 said() { printf '%s\n' "$1"; }
 finish() {
@@ -39,6 +40,10 @@ while IFS= read -r line; do
     *'/model b:two'*)
       said '{"type":"done","ok":true}'
       said '{"type":"model","model":"b:two","effort":"low"}' ;;
+    *'/connect a'*)
+      said '{"type":"dialog","id":7,"kind":"signing","title":"Connect A"}'
+      said '{"type":"link","url":"https://a.test","code":"AB"}' ;;
+    *'"type":"console"'*) said '{"type":"done","ok":true}' ;;
     *'"type":"message"'*) finish ;;
   esac
 done
@@ -423,7 +428,7 @@ fn the_console_starts_with_no_effort_of_its_own_so_a_chosen_model_is_kept_as_the
     let Bench { folder, board } = bench("default");
     waited(|| folder.read("log").contains("--permission-mode"));
     assert!(!folder.read("log").contains("--effort"));
-    let patch = |model: &str| board.chosen_model(&board.settings(), model);
+    let patch = |model: &str| board.chosen_model(&admin(), model);
     waited(|| !board.console.models().is_empty());
     assert_eq!(
         (patch("b:two"), patch("c:gone")),
@@ -545,5 +550,115 @@ fn an_approver_accepts_or_dismisses_a_plan_but_only_an_operator_keeps_it_plannin
     let dismiss = r#"{"choice":"dismiss"}"#;
     let route = format!("POST /api/cards/{last}/plan");
     assert_eq!(call(&board, &approver(), (&route, dismiss)).0, 200);
+    board.stop();
+}
+
+#[test]
+fn each_person_s_tasks_run_with_their_own_accounts_and_nobody_else_s() {
+    let Bench { folder, board } = bench("accounts");
+    let ana = person("ana", Role::Operator, true);
+    let body = r#"{"title":"go on","start":true}"#;
+    let (_, made) = call(&board, &ana, ("POST /api/cards", body));
+    until(&board, text(&made, "id"), |card| {
+        kinds(card).contains(&"result")
+    });
+    let given = folder.read("log.person");
+    let lent = given.lines().last().unwrap().split_once('=').unwrap().1;
+    let lent = parsed(lent);
+    assert_eq!(lent.get("manages"), Some(&Value::Bool(false)));
+    assert_eq!(lent.get("providers"), Some(&Value::Bool(false)));
+    assert_eq!(lent.get("shared"), Some(&Value::Bool(true)));
+    let at = text(&lent, "folder");
+    assert!(at.contains("/home/accounts/") && !at.contains("ana"));
+    waited(|| !board.console.models().is_empty());
+    assert_eq!(folder.read("log.person").lines().count(), 1);
+    board.stop();
+}
+
+#[test]
+fn a_person_connects_an_account_in_a_console_only_they_hear() {
+    let Bench { folder, board } = bench("mine");
+    folder.write("home/config.json", r#"{"sandbox":"docker"}"#);
+    let ana = person("ana", Role::Operator, true);
+    let mut hers = board.listen(ana.clone(), "");
+    let mut others = board.listen(person("bia", Role::Admin, false), "");
+    let (status, _) = call(&board, &ana, ("POST /api/mine", r#"{"text":"hello"}"#));
+    assert_eq!(status, 400);
+    waited(|| call(&board, &ana, ("POST /api/mine", r#"{"text":"/connect a"}"#)).0 == 200);
+    let linked = || {
+        let (_, card) = call(&board, &ana, ("GET /api/mine", ""));
+        let items = list(&card, "items").iter();
+        let mut dialogs = items.filter_map(|item| item.get("dialog"));
+        dialogs.any(|dialog| text(dialog, "url") == "https://a.test")
+    };
+    waited(linked);
+    let reply = r#"{"asked":7,"value":"http://localhost/?code=SECRET"}"#;
+    let (status, card) = call(&board, &ana, ("POST /api/mine/dialog", reply));
+    assert!(status == 200 && !card.to_json().contains("SECRET"));
+    let heard = |stream: &mut crate::Stream| {
+        let mut all = String::new();
+        while let Heard::Said(text) = stream.next(Duration::from_millis(200)) {
+            all.push_str(&text);
+        }
+        all
+    };
+    assert!(heard(&mut hers).contains(r#""mine""#));
+    assert!(!heard(&mut others).contains(r#""mine""#));
+    board.stop();
+}
+
+#[test]
+fn only_an_administrator_says_what_people_may_do() {
+    let Bench {
+        folder: _folder,
+        board,
+    } = bench("permissions");
+    let ana = person("ana", Role::Operator, false);
+    let change = ("PUT /api/permissions", r#"{"shared":false}"#);
+    assert_eq!(call(&board, &ana, change).0, 403);
+    let (status, told) = call(&board, &admin(), change);
+    assert_eq!(status, 200);
+    assert_eq!(told.get("shared"), Some(&Value::Bool(false)));
+    let (_, state) = call(&board, &ana, ("GET /api/state", ""));
+    let allowed = state.get("allowed").unwrap();
+    assert_eq!(allowed.get("shared"), Some(&Value::Bool(false)));
+    assert!(list(&state, "models").is_empty());
+    let (status, _) = call(&board, &ana, ("GET /api/accounts?of=server", ""));
+    assert_eq!(status, 403);
+    board.stop();
+}
+
+#[test]
+fn a_person_adds_projects_only_when_allowed_and_only_from_what_is_theirs() {
+    let Bench { folder, board } = bench("own-projects");
+    let ana = person("ana", Role::Operator, false);
+    let bia = person("bia", Role::Operator, false);
+    repository(&folder.0.join("repos/api"));
+    let body = |path: &str| format!(r#"{{"name":"Shop","folders":["{path}"]}}"#);
+    let secret = body(&folder.0.join("repos/api").to_string_lossy());
+    let add = |who: &Person, body: &str| call(&board, who, ("POST /api/projects", body));
+    assert_eq!(add(&ana, &secret).0, 403);
+    let allow = ("PUT /api/permissions", r#"{"projects":true}"#);
+    assert_eq!(call(&board, &admin(), allow).0, 200);
+    assert_eq!(add(&ana, &secret).0, 403);
+    let home = folder.0.join("home");
+    let shelf = crate::hub::shelf(&home, &crate::owners::Owner::from(&ana));
+    repository(&shelf.join("acme/shop"));
+    let hers = body(&shelf.join("acme/shop").to_string_lossy());
+    assert_eq!(add(&bia, &hers).0, 403);
+    let (status, made) = add(&ana, &hers);
+    assert_eq!(status, 200, "{}", made.to_json());
+    let seen = |who: &Person| {
+        let (_, state) = call(&board, who, ("GET /api/state", ""));
+        list(&state, "projects").len()
+    };
+    assert_eq!((seen(&ana), seen(&bia), seen(&admin())), (1, 0, 1));
+    let address = format!("DELETE /api/projects/{}", text(&made, "id"));
+    assert_eq!(call(&board, &bia, (&address, "")).0, 404);
+    let task = format!(r#"{{"title":"x","project":"{}"}}"#, text(&made, "id"));
+    assert_eq!(call(&board, &bia, ("POST /api/cards", &task)).0, 400);
+    assert_eq!(call(&board, &ana, (&address, "")).0, 200);
+    let clone = ("POST /api/github/clone", r#"{"repo":"acme/shop"}"#);
+    assert_eq!(call(&board, &ana, clone).0, 400);
     board.stop();
 }

@@ -15,8 +15,10 @@ pub fn said_back(dialog: &Value, value: Option<&Value>) -> String {
     if let Some(found) = chosen(value).or_else(|| chosen(index)) {
         return found;
     }
-    if text(dialog, "kind") == "secret" {
-        return "Sent".to_string();
+    match text(dialog, "kind") {
+        "secret" => return "Sent".to_string(),
+        "signing" => return "Done".to_string(),
+        _ => {}
     }
     match value {
         Some(Value::String(words)) if words.chars().count() > 80 => {

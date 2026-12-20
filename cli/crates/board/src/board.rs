@@ -4,6 +4,9 @@ use crate::card::Card;
 use crate::console::{self, Console};
 use crate::flow::Flow;
 use crate::github;
+use crate::hub::Hub;
+use crate::mine::Mine;
+use crate::owners::Owner;
 use crate::page::page;
 use crate::people::Person;
 use crate::routes::{Call, Refused, refuse};
@@ -44,7 +47,9 @@ pub struct Board {
     pub(crate) flow: Arc<Flow>,
     pub(crate) console: Arc<Console>,
     pub(crate) spaces: Spaces,
-    pub(crate) accounts: Accounts,
+    pub(crate) accounts: Arc<Accounts>,
+    pub(crate) mine: Arc<Mine>,
+    pub(crate) hub: Arc<Hub>,
     pub(crate) workspace: PathBuf,
     pub(crate) connected: Arc<Mutex<Connected>>,
     pub(crate) listeners: Listeners,
@@ -74,7 +79,19 @@ fn route(method: &str, path: &str) -> Option<(String, String)> {
     Some((format!("{method} {path}"), String::new()))
 }
 
-const ROUTES: [&str; 31] = [
+const ROUTES: [&str; 43] = [
+    "GET /api/github",
+    "POST /api/github",
+    "POST /api/github/cancel",
+    "DELETE /api/github",
+    "GET /api/github/repos",
+    "POST /api/github/clone",
+    "GET /api/mine",
+    "POST /api/mine",
+    "POST /api/mine/dialog",
+    "POST /api/mine/stop",
+    "GET /api/permissions",
+    "PUT /api/permissions",
     "GET /api/words",
     "GET /api/state",
     "GET /api/accounts",
@@ -170,9 +187,12 @@ impl Board {
             body: body.unwrap_or(Value::Null),
             person,
         };
-        let card = match call.route.contains("/api/console") {
-            true => Some(self.console.card(&self.settings().effort)),
-            false => self.flow.store.get(&id),
+        let card = match call.route {
+            route if route.contains("/api/console") => {
+                Some(self.console.card(&self.settings().effort))
+            }
+            "POST /api/mine/dialog" => self.own_card(person),
+            _ => self.flow.store.get(&id),
         };
         let act = acts::of(&call, card.as_ref());
         let outcome = match person.may(&route) {
@@ -192,11 +212,20 @@ impl Board {
         outcome
     }
 
+    fn own_card(&self, person: &Person) -> Option<Card> {
+        let console = self.mine.of(&Owner::from(person)).ok()?;
+        Some(console.card("medium"))
+    }
+
     fn acting(&self, call: &Call, card: Option<&Card>) {
         if call.route.starts_with("GET ") {
             return;
         }
-        if call.route.contains("/api/console") {
+        if call.route.contains("/api/mine") {
+            if let Ok(console) = self.mine.of(&Owner::from(call.person)) {
+                console.runner.acting(console::ID, call.person);
+            }
+        } else if call.route.contains("/api/console") {
             self.console.runner.acting(console::ID, call.person);
         } else if card.is_some_and(|card| call.person.sees(card)) {
             self.flow.runner.acting(call.id, call.person);
@@ -210,6 +239,7 @@ impl Board {
         }
         self.flow.runner.stop();
         self.console.close();
+        self.mine.close();
         self.flow.store.close();
         self.listeners.close();
         self.listeners.close();

@@ -5,6 +5,7 @@ use std::os::unix::fs::PermissionsExt;
 
 const PROGRAM: &str = r##"#!/bin/sh
 echo x >> asked
+env | grep _PERSON= > person
 [ "$2" = bad ] && { echo no home >&2; exit 1; }
 echo '{"accounts":[{"id":"'$2'"}]}'
 "##;
@@ -17,10 +18,16 @@ fn the_accounts_are_read_from_the_program_once_a_minute_for_each_language() {
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
     let accounts = Accounts::new(&program, programs());
     for _ in 0..2 {
-        let read = accounts.read(&home.0, "pt").unwrap();
-        assert_eq!(read.to_json(), r#"{"accounts":[{"id":"pt"}]}"#);
+        let read = accounts.read(&home.0, "pt", None).unwrap();
+        assert_eq!(read.to_json(), r#"{"accounts":[{"id":"pt"}],"tools":[]}"#);
     }
     assert_eq!(home.read("asked"), "x\n");
-    let problem = accounts.read(&home.0, "bad").unwrap_err();
+    let ana = Some(("ana", r#"{"folder":"/a"}"#));
+    accounts.read(&home.0, "pt", ana).unwrap();
+    assert!(home.read("person").contains(r#"{"folder":"/a"}"#));
+    accounts.forget("ana");
+    accounts.read(&home.0, "pt", ana).unwrap();
+    assert_eq!(home.read("asked"), "x\nx\nx\n");
+    let problem = accounts.read(&home.0, "bad", None).unwrap_err();
     assert_eq!(problem, "cannot read the accounts: no home");
 }

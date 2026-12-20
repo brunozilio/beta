@@ -237,6 +237,10 @@ pub trait Callback: Send + Sync {
 pub trait Vault: Send + Sync {
     fn get(&self, name: &str) -> Result<Option<json::Value>, String>;
     fn put(&self, name: &str, value: Option<&json::Value>) -> Result<(), String>;
+
+    fn renew(&self, name: &str, value: &json::Value) -> Result<(), String> {
+        self.put(name, Some(value))
+    }
 }
 
 #[cfg(test)]

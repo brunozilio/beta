@@ -26,6 +26,7 @@ pub struct Prepared {
     pub hooks: Value,
     pub problems: Vec<String>,
     pub passed: Passed,
+    pub lending: Vec<String>,
     pub sandbox: Option<Sandbox>,
     pub given: Vec<(String, Value)>,
     pub trail: Arc<Trail>,
@@ -124,8 +125,8 @@ pub fn prepare(
         hooks,
         problems,
     } = laid(&local::files::Files, &folders, &user);
-    let mut withheld = lent(providers, &[&user, &config]);
-    withheld.extend_from_slice(secrets);
+    let lending = lent(providers, &[&user, &config]);
+    let withheld = [&lending[..], secrets].concat();
     let mut passed = environment(&config, &withheld, variables())?;
     let mut problems = problems;
     let shell = local::shell::Shell::new(passed.variables.clone());
@@ -149,6 +150,7 @@ pub fn prepare(
         hooks,
         problems,
         passed,
+        lending,
         given: Vec::new(),
     })
 }
@@ -213,7 +215,8 @@ pub(crate) fn session<'a>(
     }
     let shelled = Shelled::default();
     parts.hooks.extend(shelled.hooks());
-    parts.hooks.push(builtin::store::configured(
+    parts.hooks.push(builtin::store::configured_for(
+        crate::app::machine::personal(),
         &host.home,
         prepared.given.clone(),
     ));

@@ -202,7 +202,11 @@ impl<'a> Signins<'a> {
 
     fn keep(&self, id: &str, config: &Config) -> Result<(), String> {
         if !self.lent(id) {
-            return self.connect(id, config.clone());
+            kept::renew(self.held.vault, id, config)?;
+            let mut state = self.state();
+            state.stored.retain(|(known, _)| known != id);
+            state.stored.push((id.to_string(), config.clone()));
+            return Ok(());
         }
         let mut state = self.state();
         state.lent.retain(|(known, _)| known != id);

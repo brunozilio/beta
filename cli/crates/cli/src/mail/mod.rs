@@ -22,7 +22,7 @@ pub struct Post<'a> {
 
 pub fn run(asked: &Asked) -> Result<(), String> {
     let home = crate::app::startup::home()?;
-    let (store, _) = crate::app::startup::stores(&home);
+    let store = crate::app::machine::kept(&home);
     let post = Post {
         mail: Mail {
             files: &local::files::Files,

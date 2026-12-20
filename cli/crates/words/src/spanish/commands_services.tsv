@@ -220,6 +220,7 @@ no public address yet; the daemon opens one within 20 seconds	aún sin direcció
 the form came back incomplete; try again	el formulario volvió incompleto; inténtalo de nuevo
 {} has a new address; the old one no longer works.	{} tiene una dirección nueva; la anterior ya no funciona.
 this screen cannot copy; select the text instead	esta pantalla no copia; selecciona el texto
+/{} changes the whole server; ask an administrator	/{} cambia todo el servidor; pídeselo a un administrador
 a server is connected from a terminal; run {} connect in one	un servidor se conecta desde una terminal; ejecuta {} connect en una
 open a session on a server, signing in through the browser: /connect <address>	abrir una sesión en un servidor, entrando por el navegador: /connect <dirección>
 leave the server this terminal is connected to and forget it	salir del servidor al que está conectada esta terminal y olvidarlo

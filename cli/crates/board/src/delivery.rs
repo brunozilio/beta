@@ -87,7 +87,8 @@ impl Delivery {
         card: &Card,
         (tree, summary): (&Value, &str),
     ) -> Result<Option<Value>, String> {
-        let (programs, path) = (&flow.programs, path_of(tree));
+        let programs = &flow.programs_for(card)?;
+        let path = path_of(tree);
         let (title, base) = (card.text("title"), text(tree, "base"));
         if git::dirty(programs, &path) {
             let subject = cut(&title.to_lowercase(), 60);
@@ -149,17 +150,18 @@ impl Delivery {
 
     pub fn publish(&self, flow: &Flow, id: &str) -> Result<(), String> {
         let card = flow.card(id)?;
+        let programs = &flow.programs_for(&card)?;
         let mut trees = trees_of(&card);
         for tree in trees.iter_mut().filter(|tree| pull(tree).is_some()) {
             let path = path_of(tree);
-            if git::dirty(&flow.programs, &path) {
+            if git::dirty(programs, &path) {
                 let subject = "fix: address review feedback";
-                git::commit_all(&flow.programs, &path, subject)?;
+                git::commit_all(programs, &path, subject)?;
             }
             let branch = text(tree, "branch").to_string();
-            git::push(&flow.programs, &path, &branch)?;
+            git::push(programs, &path, &branch)?;
             flow.did(id, "pull request push", &[("branch", &branch)]);
-            if let Some(seen) = github::view(&flow.programs, &path, None) {
+            if let Some(seen) = github::view(programs, &path, None) {
                 set(tree, "pull", seen);
             }
         }
@@ -184,6 +186,9 @@ impl Delivery {
 
     fn looked(&self, flow: &Flow, card: &Card) {
         let id = card.id();
+        let Ok(programs) = flow.programs_for(card) else {
+            return;
+        };
         let mut trees = trees_of(card);
         let mut changed = false;
         for tree in &mut trees {
@@ -191,7 +196,7 @@ impl Delivery {
                 continue;
             };
             let number = said(known.get("number"));
-            let Some(seen) = github::view(&flow.programs, &path_of(tree), Some(&number)) else {
+            let Some(seen) = github::view(&programs, &path_of(tree), Some(&number)) else {
                 continue;
             };
             changed = changed || seen != known;

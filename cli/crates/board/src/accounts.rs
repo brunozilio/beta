@@ -1,18 +1,19 @@
 use crate::machine::Programs;
 use crate::value::{list, object};
 use json::Value;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 const LIFE: Duration = Duration::from_secs(60);
 
-type Kept = Option<(Instant, String, Value)>;
+type Whose = (String, String);
 
 pub struct Accounts {
     program: PathBuf,
     programs: Programs,
-    cached: Mutex<Kept>,
+    cached: Mutex<HashMap<Whose, (Instant, Value)>>,
 }
 
 impl Accounts {
@@ -20,33 +21,61 @@ impl Accounts {
         Accounts {
             program: program.to_path_buf(),
             programs,
-            cached: Mutex::new(None),
+            cached: Mutex::default(),
         }
     }
 
-    pub fn read(&self, home: &Path, language: &str) -> Result<Value, String> {
-        let mut cached = self.cached.lock().unwrap_or_else(PoisonError::into_inner);
-        let young = cached
-            .as_ref()
-            .filter(|(at, said, _)| at.elapsed() < LIFE && said == language);
-        if let Some((_, _, found)) = young {
-            return Ok(found.clone());
+    fn cached(&self) -> MutexGuard<'_, HashMap<Whose, (Instant, Value)>> {
+        self.cached.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn forget(&self, person: &str) {
+        self.cached().retain(|(whose, _), _| whose != person);
+    }
+
+    pub fn forget_all(&self) {
+        self.cached().clear();
+    }
+
+    pub fn read(
+        &self,
+        home: &Path,
+        language: &str,
+        person: Option<(&str, &str)>,
+    ) -> Result<Value, String> {
+        let whose = person.map_or("", |(id, _)| id).to_string();
+        let key = (whose, language.to_string());
+        let young = |(at, found): &(Instant, Value)| (at.elapsed() < LIFE).then(|| found.clone());
+        if let Some(found) = self.cached().get(&key).and_then(young) {
+            return Ok(found);
         }
-        let found = self.asked(home, language)?;
-        *cached = Some((Instant::now(), language.to_string(), found.clone()));
+        let found = self.asked(home, language, person.map(|(_, lent)| lent))?;
+        self.cached().insert(key, (Instant::now(), found.clone()));
         Ok(found)
     }
 
-    fn asked(&self, home: &Path, language: &str) -> Result<Value, String> {
+    fn asked(&self, home: &Path, language: &str, lent: Option<&str>) -> Result<Value, String> {
         let program = self.program.to_string_lossy();
-        let ran = self.programs.run(&[&program, "accounts", language], home);
+        let line = [&*program, "accounts", language];
+        let variable = variable();
+        let extra = lent.map(|lent| (variable.as_str(), lent));
+        let ran = self
+            .programs
+            .run_with(&line, home, (None, extra.as_slice()));
         let told = json::parse(ran.out.trim()).ok().filter(|_| ran.ok);
         let Some(told) = told else {
             return Err(format!("cannot read the accounts: {}", ran.err.trim()));
         };
-        let accounts = Value::Array(list(&told, "accounts").to_vec());
-        Ok(object(vec![("accounts", accounts)]))
+        let listed = |name: &str| Value::Array(list(&told, name).to_vec());
+        Ok(object(vec![
+            ("accounts", listed("accounts")),
+            ("tools", listed("tools")),
+        ]))
     }
+}
+
+pub fn variable() -> String {
+    sys::brand::variable("PERSON")
 }
 
 #[cfg(test)]

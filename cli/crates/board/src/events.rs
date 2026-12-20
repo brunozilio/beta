@@ -1,5 +1,5 @@
 use crate::card::{item, spoken};
-use crate::value::{holds, list, said, set, string, text, whole};
+use crate::value::{holds, list, said, set, string, text, whole, within};
 use json::Value;
 
 const QUIET: &str = "Telemetry was not sent";
@@ -211,6 +211,22 @@ fn dialog(items: &mut Vec<Value>, event: &Value) -> bool {
     true
 }
 
+fn linked(items: &mut Vec<Value>, event: &Value) -> bool {
+    let signing = |item: &&mut Value| {
+        let dialog = item.get("dialog");
+        is(item, "dialog", "pending") && dialog.is_some_and(|each| text(each, "kind") == "signing")
+    };
+    let (url, code) = (text(event, "url"), text(event, "code"));
+    let found = items.iter_mut().rev().find(signing);
+    let Some(dialog) = found.and_then(|item| within(item, "dialog")) else {
+        items.push(spoken("note", format!("{url} {code}").trim()));
+        return true;
+    };
+    set(dialog, "url", string(url));
+    set(dialog, "code", string(code));
+    true
+}
+
 fn closed(items: &mut [Value], event: &Value) -> bool {
     let wanted = whole(event, "id");
     let mut open = items
@@ -263,6 +279,7 @@ pub fn fold(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool 
         "clear" => told(items, "note", "Started a new conversation"),
         "dialog" => dialog(items, event),
         "dialog_closed" => closed(items, event),
+        "link" => linked(items, event),
         "done" => done(items, event),
         _ => false,
     }

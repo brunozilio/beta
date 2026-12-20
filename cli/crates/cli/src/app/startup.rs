@@ -211,6 +211,7 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
     let machine =
         Arc::new(local::Machine::new(passed.variables.clone()).confined(prepared.sandbox.clone()));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
+    let env = super::machine::unlent(&machine.env, &prepared);
     let screen = front(&ui, &machine, &home, &prepared);
     let launchers = launchers(&home, root, (machine.shell.grant(), &prepared.trail))?;
     let browser = Announced {
@@ -230,12 +231,12 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
             lent: harness::Lent {
                 files: &machine.files,
                 shell: &machine.shell,
-                vault: &vault,
+                vault: vault.as_ref(),
                 browser: &browser,
                 callback: &machine.callback,
             },
         },
-        env: &machine.env,
+        env: &env,
         home,
     };
     let services = services(&prepared, &host, loaded.signers)?;
@@ -252,10 +253,9 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
     let mut app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
     let problems = offered(&mut app, &launchers.1, (&prepared, problems));
     let notes = shown(started, proxy_note(&passed.held, &host.home), problems);
-    let trusted = !prepared.folders.is_empty();
     begin(
         Repl::new(ui, &screen, app),
-        (started, trusted),
+        (started, !prepared.folders.is_empty()),
         &remote,
         (&host.root, notes),
     )

@@ -11,16 +11,13 @@ pub struct Person {
     pub alone: bool,
 }
 
-const ADMIN: [&str; 13] = [
-    "GET /api/accounts",
+const ADMIN: [&str; 10] = [
+    "GET /api/permissions",
+    "PUT /api/permissions",
     "GET /api/audit",
     "GET /api/spaces",
     "PUT /api/jira/query",
-    "POST /api/folders/look",
     "GET /api/folders",
-    "POST /api/projects",
-    "PUT /api/projects/:id",
-    "DELETE /api/projects/:id",
     "POST /api/console",
     "POST /api/console/dialog",
     "POST /api/console/stop",
@@ -28,7 +25,17 @@ const ADMIN: [&str; 13] = [
 ];
 const APPROVER: [&str; 2] = ["POST /api/cards/:id/plan", "POST /api/cards/:id/answer"];
 
+const OPERATOR: [&str; 4] = [
+    "GET /api/accounts",
+    "GET /api/mine",
+    "GET /api/github",
+    "GET /api/github/repos",
+];
+
 fn needed(route: &str) -> Role {
+    if OPERATOR.contains(&route) {
+        return Role::Operator;
+    }
     if ADMIN.contains(&route) {
         return Role::Admin;
     }
@@ -74,14 +81,22 @@ impl Person {
     }
 
     pub fn takes(&self, card: &mut Card) {
-        if holds(card.0.get("owner")) {
+        let owner = card.0.get("owner").filter(|owner| holds(Some(owner)));
+        if owner.is_some_and(|owner| text(owner, "id") != self.id) {
             return;
         }
-        let named = vec![("id", string(&self.id)), ("name", string(&self.name))];
+        let named = vec![
+            ("id", string(&self.id)),
+            ("name", string(&self.name)),
+            ("role", string(self.role.name())),
+        ];
         card.set("owner", object(named));
     }
 
     pub fn told(&self, event: &Value) -> Option<Value> {
+        if let Some(only) = event.get("only") {
+            return (only.as_str() == Some(&self.id)).then(|| event.clone());
+        }
         if holds(event.get("console")) {
             return self.is_at_least(Role::Admin).then(|| event.clone());
         }

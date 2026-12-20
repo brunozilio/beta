@@ -13,12 +13,12 @@ fn a_folder_tells_what_it_is_and_where_its_repository_lives() {
     let told = |path: String| looked(&programs(), &path).to_json();
     let whole = told(root.text());
     assert!(
-        whole.ends_with(r#""exists":true,"git":false,"host":"","repos":1}"#),
+        whole.ends_with(r#""exists":true,"git":false,"host":"","name":"","repos":1}"#),
         "{whole}"
     );
     let api = told(format!("{}/api", root.text()));
     assert!(
-        api.ends_with(r#""git":true,"host":"github.com","repos":1}"#),
+        api.ends_with(r#""git":true,"host":"github.com","name":"a/b","repos":1}"#),
         "{api}"
     );
     assert!(told("nowhere".to_string()).contains(r#""exists":false"#));

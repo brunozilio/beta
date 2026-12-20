@@ -25,7 +25,8 @@ fn each_role_does_what_it_may() {
     assert!(can(Role::Operator, "POST /api/cards/:id/message"));
     for route in [
         "POST /api/console",
-        "PUT /api/projects/:id",
+        "GET /api/folders",
+        "PUT /api/permissions",
         "GET /api/spaces",
     ] {
         assert!(!can(Role::Operator, route) && can(Role::Admin, route));

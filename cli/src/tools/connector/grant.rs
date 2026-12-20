@@ -65,6 +65,10 @@ pub fn keep(vault: &dyn Vault, name: &str, grant: Option<&Grant>) -> Result<(), 
     vault.put(name, grant.map(written).as_ref())
 }
 
+pub fn renew(vault: &dyn Vault, name: &str, grant: &Grant) -> Result<(), String> {
+    vault.renew(name, &written(grant))
+}
+
 pub fn stale(grant: &Grant, now_ms: i64) -> bool {
     ended(grant, now_ms) && !grant.refresh.is_empty()
 }

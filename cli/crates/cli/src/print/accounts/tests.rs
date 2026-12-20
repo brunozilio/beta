@@ -1,6 +1,7 @@
-use super::{account, asked, spent};
+use super::{Named, account, asked, spent, tools};
+use builtin::store::Source;
 use sdk::spend::Call;
-use sdk::{Plan, Usage, Window};
+use sdk::{Access, Info, Plan, Usage, Window};
 
 fn given(line: &str) -> Vec<String> {
     line.split(' ').map(str::to_string).collect()
@@ -42,10 +43,44 @@ fn an_account_tells_its_plan_or_why_not_beside_only_its_own_calls() {
             starts_at: None,
         }],
     };
+    let info = Info {
+        id: "a",
+        name: "a",
+        label: "A",
+        access: Access::Key,
+        window: 1,
+        framing: sdk::Framing::Sse,
+    };
+    let mut named = Named {
+        info: &info,
+        connected: true,
+        from: Source::Own,
+    };
     assert_eq!(
-        account(("a", "A"), &Ok(plan), &spent).to_json(),
-        r#"{"id":"a","label":"A","calls":2,"input":20,"output":4,"cost":1,"credits":null,"plan":"Max","windows":[{"label":"Week","used":40,"resets":null}]}"#
+        account(&named, &Ok(plan), &spent).to_json(),
+        r#"{"id":"a","label":"A","keyed":true,"connected":true,"from":"own","calls":2,"input":20,"output":4,"cost":1,"credits":null,"plan":"Max","windows":[{"label":"Week","used":40,"resets":null}]}"#
     );
-    let silent = account(("a", "A"), &Err("no plan".to_string()), &spent);
+    let silent = account(&named, &Err("no plan".to_string()), &spent);
     assert!(silent.to_json().ends_with(r#""error":"no plan"}"#));
+    named.connected = false;
+    assert_eq!(
+        account(&named, &Ok(Plan::default()), &spent).to_json(),
+        r#"{"id":"a","label":"A","keyed":true,"connected":false}"#
+    );
+}
+
+#[test]
+fn each_tool_tells_whose_it_is() {
+    let config = json::parse(
+        r#"{"connectors":[{"name":"jira","url":"u"},{"name":"figma","kind":"mcp","url":"u"}]}"#,
+    )
+    .unwrap();
+    let source = |_: &str, name: &str| match name {
+        "figma" => Source::Own,
+        _ => Source::Server,
+    };
+    assert_eq!(
+        tools(Some(&config), &source).to_json(),
+        r#"[{"name":"jira","kind":"rest","from":"server"},{"name":"figma","kind":"mcp","from":"own"}]"#
+    );
 }

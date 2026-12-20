@@ -27,7 +27,7 @@ pub fn run(provider: &str) -> Result<(), String> {
     let home = crate::app::startup::home()?;
     let (store, vault) = crate::app::startup::stores(&home);
     let config = builtin::store::Store::config(&store)?;
-    let exported = builtin::signin::export(config.as_ref(), &vault, provider)?;
+    let exported = builtin::signin::export(config.as_ref(), vault.as_ref(), provider)?;
     by_hand(
         Path::new(&home),
         "sign-in export",

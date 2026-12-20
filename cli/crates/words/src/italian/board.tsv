@@ -3,13 +3,17 @@
 1. space	1. spazio
 30 days: {}	30 giorni: {}
 > space	> spazio
+AI	IA
 Accept this plan?	Accettare questo piano?
+Accounts	Account
 Accounts, environments, conventions	Account, ambienti, convenzioni
 Action	Azione
 Actions	Azioni
 Add	Aggiungi
 Add comment	Aggiungi commento
+Add projects from their GitHub	Aggiungere progetti dal proprio GitHub
 Add this folder	Aggiungi questa cartella
+Address the page ended on	Indirizzo su cui si è fermata la pagina
 Agent	Agente
 Agent {}	Agente {}
 All	Tutte
@@ -34,6 +38,7 @@ Changes	Modifiche
 Clear	Svuota
 Clear formatting	Cancella formattazione
 Clear the console	Svuota la console
+Cloning…	Clonazione…
 Close	Chiudi
 Close the console	Chiudi la console
 Close the task	Chiude l'attività
@@ -43,10 +48,15 @@ Command copied	Comando copiato
 Command output	Output dei comandi
 Commands	Comandi
 Comments ({})	Commenti ({})
+Connect	Connetti
+Connect their own AI accounts	Collegare i propri account di IA
+Connect their own tools	Collegare i propri strumenti
+Connecting your own accounts needs the sandbox on this server. Ask an administrator.	Per collegare i tuoi account serve la sandbox su questo server. Chiedi a un amministratore.
 Console	Console
 Context	Contesto
 Copied	Copiato
 Copy	Copia
+Copy its address and paste it here.	Copia il suo indirizzo e incollalo qui.
 Copy output	Copia output
 Copy terminal command	Copia comando del terminale
 Create	Crea
@@ -63,6 +73,7 @@ Describe a task	Descrivi un'attività
 Describe a task below	Descrivi un'attività qui sotto
 Details	Dettagli
 Discard unsaved changes?	Scartare le modifiche non salvate?
+Disconnect	Disconnetti
 Divider	Divisore
 Do something else	Fai qualcos'altro
 Docs	Documenti
@@ -86,12 +97,15 @@ Fetch|tool	Recupera
 Filter	Filtra
 Filter commands	Filtra i comandi
 Filter folders	Filtra le cartelle
+Filter repositories	Filtra i repository
 Filter the choices	Filtra le opzioni
+Filter, or type owner/name	Filtra o scrivi proprietario/nome
 Filter...	Filtra...
 Find|tool	Trova
-Finish in the browser that opened	Termina nel browser che si è aperto
 Finished	Terminato
 Folders	Cartelle
+From the server	Dal server
+Getting the link…	Recupero del link…
 Has a question	Ha una domanda
 Heading 1	Titolo 1
 Heading 2	Titolo 2
@@ -107,7 +121,6 @@ Italic (⌘I)	Corsivo (⌘I)
 Kept planning	Ha continuato a pianificare
 Key	Chiave
 Language	Lingua
-Last 30 days	Ultimi 30 giorni
 Later edits to these files are lost. Other files stay.	Le modifiche successive a questi file vanno perse. Gli altri restano.
 Link	Link
 Link address	Indirizzo del link
@@ -129,6 +142,7 @@ More	Altro
 More formatting	Altra formattazione
 Move to done	Sposta in fatto
 Name	Nome
+Needs the sandbox	Serve la sandbox
 Needs you	Ha bisogno di te
 Needs your answer	Serve la tua risposta
 New project	Nuovo progetto
@@ -136,7 +150,6 @@ New task	Nuova attività
 Next value	Valore successivo
 Next value of {}	Valore successivo di {}
 No	No
-No accounts connected	Nessun account collegato
 No changes since this message	Nessuna modifica da questo messaggio
 No changes yet	Ancora nessuna modifica
 No folders here	Nessuna cartella qui
@@ -147,6 +160,7 @@ No repositories	Nessun repository
 No tasks yet	Ancora nessuna attività
 No, keep planning	No, continua a pianificare
 None	Nessuno
+None connected	Niente di collegato
 Normal text	Testo normale
 Not answered	Senza risposta
 Not found	Non trovata
@@ -160,18 +174,22 @@ Open issue	Apri ticket
 Open plan	Apri piano
 Open pull request	Apri pull request
 Open the plan	Apri il piano
+Open the sign-in page	Apri la pagina di accesso
 Open this worktree in a terminal	Apre questo worktree in un terminale
 Open {}	Apri {}
 Optional	Facoltativo
 Other	Altro
 Output copied	Output copiato
 PROJECTS	PROGETTI
+People may	Le persone possono
+Permissions	Permessi
 Plan	Piano
 Plan ready	Piano pronto
 Planning	Pianificazione
 Plan|verb	Pianifica
 Previous value	Valore precedente
 Previous value of {}	Valore precedente di {}
+Private	Privato
 Project	Progetto
 Projects	Progetti
 Pull request #{}	Pull request #{}
@@ -215,6 +233,7 @@ Send	Invia
 Send and keep planning	Invia e continua a pianificare
 Send {} comment?	Inviare {} commento?
 Send {} comments?	Inviare {} commenti?
+Server	Server
 Settings	Impostazioni
 Show changes	Mostra le modifiche
 Show documents	Mostra i documenti
@@ -246,9 +265,11 @@ Tests	Test
 Text style	Stile del testo
 The agent asks	L'agente chiede
 The agent reads and updates it in every task. No secrets.	L'agente lo legge e lo aggiorna in ogni attività. Niente segreti.
+The page did not load at the end?	La pagina non si è caricata alla fine?
 Thinking...	Sta pensando...
 Todos	Cose da fare
 Toggle theme	Cambia tema
+Tools	Strumenti
 Type / to run a command	Digita / per eseguire un comando
 Type your answer	Scrivi la tua risposta
 Unsaved	Non salvato
@@ -257,7 +278,8 @@ Up to date	Tutto aggiornato
 Updated just now	Aggiornato ora
 Updated {} ago	Aggiornato {} fa
 Update|tool	Aggiorna
-Usage	Utilizzo
+Use mine	Usa il mio
+Use the server's accounts	Usare gli account del server
 Use {}?	Usare {}?
 View pull request	Vedi pull request
 Waiting for you	In attesa di te

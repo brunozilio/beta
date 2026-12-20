@@ -1,4 +1,4 @@
-use super::Console;
+use super::{Console, Place};
 use crate::store::Listeners;
 use crate::testing::{Scratch, parsed, programs};
 use std::path::Path;
@@ -9,8 +9,13 @@ fn the_console_learns_the_commands_and_tells_only_its_own_card() {
     let data = Scratch::new("console");
     let listeners = Listeners::default();
     let events = listeners.listen();
-    let places = (data.0.as_path(), data.0.as_path(), Path::new("/bin/false"));
-    let (console, _writer) = Console::open(places, programs(), listeners).unwrap();
+    let place = Place {
+        folder: &data.0.join("console"),
+        workspace: &data.0,
+        program: Path::new("/bin/false"),
+        wrapped: ("console", None),
+    };
+    let (console, _writer) = Console::open(&place, programs(), listeners).unwrap();
     assert_eq!(console.menu().to_json(), r#"{"entries":[],"arguments":{}}"#);
     let menu = parsed(r#"{"type":"menu","entries":[{"name":"model"}],"arguments":3}"#);
     let told = console.learn(&menu).unwrap();
