@@ -46,6 +46,14 @@ fn above(root: &str, folder: &str) -> Vec<String> {
     found
 }
 
+pub fn within(files: &dyn Files, bound: &str, path: &str) -> Option<String> {
+    let real = files.real(path);
+    let inside = real
+        .strip_prefix(bound.trim_end_matches('/'))
+        .is_some_and(|rest| rest.starts_with('/'));
+    (inside && !protected(path) && !protected(&real)).then_some(real)
+}
+
 pub fn readable(
     files: &dyn Files,
     root: &str,
@@ -53,10 +61,24 @@ pub fn readable(
     depth: usize,
 ) -> Result<Vec<Entry>, String> {
     let entries = walk(files, root, folder, depth)?;
-    let kept = entries.into_iter();
-    Ok(kept
-        .filter(|entry| !entry.folder && !protected(&entry.path))
-        .collect())
+    let bound = files.real(folder);
+    let mut kept: Vec<Entry> = entries
+        .into_iter()
+        .filter(|entry| !entry.folder)
+        .filter_map(|entry| within(files, &bound, &entry.path))
+        .map(|path| Entry {
+            path,
+            folder: false,
+        })
+        .collect();
+    kept.sort_by(|a, b| a.path.cmp(&b.path));
+    kept.dedup();
+    Ok(kept)
+}
+
+fn unlinked(files: &dyn Files, real: &str, entry: &Entry) -> Option<String> {
+    let inner = format!("{}/{}", real.trim_end_matches('/'), name(&entry.path));
+    (files.real(&entry.path) == inner).then_some(inner)
 }
 
 pub fn walk(
@@ -70,8 +92,8 @@ pub fn walk(
         ignore.load(files, &parent);
     }
     let mut found = Vec::new();
-    let mut pending = vec![(folder.to_string(), 1)];
-    while let Some((current, level)) = pending.pop() {
+    let mut pending = vec![(folder.to_string(), files.real(folder), 1)];
+    while let Some((current, real, level)) = pending.pop() {
         let mut entries = files.list(&current)?;
         let home = toolbox::brand::folder();
         if entries
@@ -85,8 +107,11 @@ pub fn walk(
             !SKIPPED.contains(&named) && named != home && !ignore.ignores(&entry.path, entry.folder)
         });
         for entry in entries {
-            if entry.folder && level < depth {
-                pending.push((entry.path.clone(), level + 1));
+            if entry.folder
+                && level < depth
+                && let Some(inner) = unlinked(files, &real, &entry)
+            {
+                pending.push((entry.path.clone(), inner, level + 1));
             }
             found.push(entry);
         }

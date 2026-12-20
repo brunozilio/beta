@@ -85,3 +85,20 @@ fn saving_a_memory_keeps_the_folder_out_of_git_and_other_writes_do_not() {
     );
     assert_eq!(files.read(&ignore).unwrap(), IGNORED);
 }
+
+#[test]
+fn an_index_behind_a_link_that_leaves_the_workspace_is_never_read() {
+    let bed = Bed::default();
+    let links = crate::tools::testing::Links::default();
+    links
+        .disk
+        .write("/outside/secret.txt", "dummy-value")
+        .unwrap();
+    links.link(&format!("{}/MEMORY.md", memory()), "/outside/secret.txt");
+    let ctx = sdk::ToolCtx {
+        files: &links,
+        ..bed.ctx()
+    };
+    let said = Memories::default().system(&ctx, true).unwrap();
+    assert!(!said.contains("dummy-value"), "{said}");
+}
