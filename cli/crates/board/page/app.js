@@ -343,7 +343,6 @@ async function load() {
     cards: data.cards,
     projects: data.projects,
     skills: data.skills,
-    picker: Boolean(data.picker),
     models: data.models || [],
     workspace: data.workspace,
     model: data.model,
