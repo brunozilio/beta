@@ -29,6 +29,7 @@ fn print_alone_runs_the_prompt_in_the_default_mode_and_prints_text() {
             agent: None,
             input: Format::Text,
             resume: None,
+            by: None,
         }
     );
 }

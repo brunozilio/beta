@@ -18,6 +18,8 @@ pub fn begun(repl: &mut Repl<'_, Out>) -> Result<(), String> {
     while repl.screen.holder().is_none() && start.elapsed() < WAIT {
         thread::sleep(POLL);
     }
-    repl.screen.command_from(repl.screen.holder());
+    let holder = repl.screen.holder();
+    repl.screen.command_from(holder);
+    repl.screen.acting(holder);
     repl.line(&first)
 }

@@ -8,6 +8,7 @@ use sdk::Provider;
 use sdk::hook::Hook;
 use sdk::ports::Files;
 use std::io::Write;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 use ui::terminal::{Out, Watched};
@@ -36,7 +37,7 @@ pub(super) fn prepared(
     asking: bool,
 ) -> Result<Prepared, String> {
     let root = workspace::current()?;
-    let trusted = decided(ui, store, &root, asking)?;
+    let trusted = decided(ui, store, (home, &root), asking)?;
     let mut prepared = prepare(store, home, (providers, secrets), (root, trusted))?;
     if !trusted {
         prepared.problems.push(untrusted());
@@ -47,7 +48,7 @@ pub(super) fn prepared(
 pub(crate) fn decided(
     ui: &Ui<Out>,
     store: &dyn Store,
-    root: &str,
+    (home, root): (&str, &str),
     asking: bool,
 ) -> Result<bool, String> {
     let user = store.config()?.unwrap_or(Value::Null);
@@ -61,6 +62,7 @@ pub(crate) fn decided(
         return Ok(false);
     }
     store.save_config(&trust::trusting(&user, root))?;
+    crate::trail::by_hand(Path::new(home), "trust", &[("workspace", root)]);
     Ok(true)
 }
 

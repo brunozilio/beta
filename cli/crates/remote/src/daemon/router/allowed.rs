@@ -3,7 +3,6 @@ use json::Value;
 
 use super::Router;
 use super::state::{State, error, send};
-use crate::audit;
 use crate::link::CLOSE;
 use crate::value::{kind, text};
 
@@ -51,13 +50,11 @@ pub(super) fn allowed(state: &State, phone: u64, body: &Value) -> bool {
         let named = text(body, "session");
         let session = entry.open.as_deref().filter(|_| named.is_empty());
         let fields = [
-            ("role", entry.principal.role.name()),
             ("session", session.unwrap_or(named)),
             ("workspace", text(body, "workspace")),
             ("mode", text(body, "mode")),
         ];
-        let who = (entry.principal.id.as_str(), entry.principal.name.as_str());
-        audit::note(&state.home, who, &what, &fields);
+        entry.by().note(&state.home, &what, &fields);
     }
     allowed
 }

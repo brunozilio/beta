@@ -1,5 +1,6 @@
 use access::Principal;
 use board::{Board, Opening, Person, Stream};
+use remote::audit::By;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,6 +25,18 @@ fn heard(stream: &mut Stream, wait: Duration) -> Heard {
     }
 }
 
+fn noted(home: &Path) -> board::Noted {
+    let home = home.to_path_buf();
+    Arc::new(move |person, did, fields| {
+        let who = Principal {
+            id: person.id.clone(),
+            name: person.name.clone(),
+            role: person.role,
+        };
+        By { who, via: "web" }.note(&home, did, fields);
+    })
+}
+
 pub fn opened(
     home: &Path,
     workspace: &str,
@@ -40,6 +53,7 @@ pub fn opened(
         environment,
         http: Arc::new(local::http::Http),
         random: Arc::new(local::random::Random),
+        noted: noted(home),
     })
 }
 

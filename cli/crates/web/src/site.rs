@@ -29,7 +29,7 @@ pub struct Site {
     pub board: Option<Boarded>,
 }
 
-pub type Noted = Box<dyn Fn(&str, &str) + Send + Sync>;
+pub type Noted = Box<dyn Fn(Option<&Principal>, &str) + Send + Sync>;
 
 pub fn serve(site: Site) -> Result<Server, String> {
     let address = site.address.clone();

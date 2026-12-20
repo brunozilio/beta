@@ -2,8 +2,10 @@ use crate::app::by_hand::ByHand;
 use crate::app::plugins::{self, Loaded, Shelf};
 use crate::app::workspace::{Prepared, prepare, session};
 use crate::app::{Hub, Providers, startup};
+use crate::trail::Trail;
 use commands::Host;
 use commands::{App, Console, Remote, Started, Status};
+use remote::audit::By;
 use sdk::{Front, Tracer};
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
@@ -81,7 +83,8 @@ pub(crate) fn assembled<'a>(
         (prepared, None),
     )?;
     let shelf = Shelf::new(&host.home, loaded.plugged.clone(), loaded.sign_ins.clone())
-        .with_roles(loaded.brought.roles.clone());
+        .with_roles(loaded.brought.roles.clone())
+        .trailed(&prepared.trail);
     let problems = opened.problems.clone();
     Ok((
         opened.started(services, loaded.catalog.clone()),
@@ -138,12 +141,19 @@ pub fn run(
     for problem in [prepared.problems.clone(), loaded.problems.clone(), problems].concat() {
         surface.notice(&words::translate(&problem))?;
     }
-    serve(&mut app, surface, lines)
+    prepared.trail.acting(By::owner("app"));
+    serve(&mut app, &prepared.trail, surface, lines)
 }
 
-fn serve(app: &mut App, surface: &dyn Surface, lines: &Receiver<String>) -> Result<(), String> {
+fn serve(
+    app: &mut App,
+    trail: &Trail,
+    surface: &dyn Surface,
+    lines: &Receiver<String>,
+) -> Result<(), String> {
     while let Ok(text) = lines.recv() {
         surface.turned(true);
+        trail.line(app.session.id(), &text);
         let done = commands::handle(app, text.trim());
         surface.turned(false);
         if let Err(message) = done.or_else(|problem| commands::failed(app, tr!("Error"), &problem))

@@ -1,3 +1,4 @@
+mod acting;
 mod agents;
 mod asking;
 mod background;
@@ -27,9 +28,11 @@ pub use phone::PhoneOut;
 pub use signin::{Announced, Signing, signing};
 pub use views::context;
 
+use crate::trail::Trail;
 use builtin::tools::review::{self, Verdict};
 use mirrors::{Mirrors, Passing};
 use ops::Op;
+use remote::audit::By;
 use sdk::front::Request;
 use sdk::{Answer, Front, Question, Show, Task};
 use signin::Offer;
@@ -55,6 +58,8 @@ pub fn lock<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+type Queued = (Option<u64>, String, By);
+
 pub struct Screen<W: Write> {
     ui: Ui<W>,
     mirrors: Arc<Mirrors<W>>,
@@ -62,7 +67,8 @@ pub struct Screen<W: Write> {
     cancel: AtomicBool,
     moving: AtomicBool,
     signing: Mutex<Option<Option<Offer>>>,
-    queue: Mutex<VecDeque<(Option<u64>, String)>>,
+    queue: Mutex<VecDeque<Queued>>,
+    trail: OnceLock<Arc<Trail>>,
     mode: OnceLock<Arc<AtomicUsize>>,
     always: OnceLock<(builtin::modes::Always, String)>,
     pub remote: remote::Link,
@@ -83,6 +89,7 @@ impl<W: Write + Send + 'static> Screen<W> {
             queue: Mutex::new(VecDeque::new()),
             mode: OnceLock::new(),
             always: OnceLock::new(),
+            trail: OnceLock::new(),
             remote: remote::Link::default(),
             halted: Halted::default(),
             told: Told::default(),
@@ -207,16 +214,25 @@ impl<W: Write + Send + 'static> Front for Screen<W> {
 
     fn approve(&self, request: &Request) -> Answer {
         let answer = self.approval(request);
-        self.settle(answer, Answer::No)
+        let answer = self.settle(answer, Answer::No);
+        if let Some(trail) = self.trail() {
+            trail.approved(request, answer);
+        }
+        answer
     }
 
     fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
-        if let Some(pages) = review::pages(questions) {
-            let verdict = self.reviewed(&pages);
-            return review::answer(&self.settle(verdict, Verdict::Dismissed));
+        let answer = match review::pages(questions) {
+            Some(pages) => {
+                let verdict = self.reviewed(&pages);
+                review::answer(&self.settle(verdict, Verdict::Dismissed))
+            }
+            None => self.settle(self.question(questions), None),
+        };
+        if let Some(trail) = self.trail() {
+            trail.answered(questions, answer.as_ref());
         }
-        let answer = self.question(questions);
-        self.settle(answer, None)
+        answer
     }
 
     fn cancelled(&self) -> bool {

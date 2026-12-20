@@ -21,6 +21,7 @@ fn asked(prompt: &str, mode: &str) -> Asked {
         agent: None,
         input: Format::Text,
         resume: None,
+        by: None,
     }
 }
 

@@ -1,4 +1,6 @@
+use crate::trail::Trail;
 use json::Value;
+use remote::audit::By;
 use std::collections::VecDeque;
 use std::io::BufRead;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -16,6 +18,7 @@ struct Held {
     replies: Vec<(u64, Value)>,
     interrupted: bool,
     closed: bool,
+    trail: Option<Arc<Trail>>,
 }
 
 #[derive(Clone, Default)]
@@ -70,6 +73,12 @@ impl Inbox {
                 }
             }
             "interrupt" => held.interrupted = true,
+            "by" => {
+                if let (Some(trail), Some(by)) = (&held.trail, By::read(&said)) {
+                    trail.acting(by);
+                }
+                return;
+            }
             reply if REPLIES.contains(&reply) => {
                 if let Some(id) = said.get("id").and_then(Value::as_f64) {
                     held.replies.push((id as u64, said));
@@ -79,6 +88,10 @@ impl Inbox {
         }
         drop(held);
         self.0.1.notify_all();
+    }
+
+    pub fn trailed(&self, trail: Arc<Trail>) {
+        self.held().trail = Some(trail);
     }
 
     pub fn close(&self) {

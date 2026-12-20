@@ -22,15 +22,14 @@ impl Site {
         match entered {
             Err(busy) => refuse(responder, 429, &busy),
             Ok(Some(entry)) => {
-                let who = self.door.inside(&entry).map(|person| person.name);
-                (self.noted)(&who.unwrap_or_default(), "enter");
+                (self.noted)(self.door.inside(&entry).as_ref(), "enter");
                 let cookie = self.cookie(&entry, DAY);
                 let headers = [("Set-Cookie", cookie.as_str())];
                 reply(responder, 200, &headers, &object(Vec::new()))
             }
             Ok(None) => {
                 thread::sleep(SLOW);
-                (self.noted)("", "enter refused");
+                (self.noted)(None, "enter refused");
                 refuse(
                     responder,
                     401,
@@ -45,7 +44,7 @@ impl Site {
             return refuse(responder, 403, "leave from the server's own page");
         }
         if let Some(person) = self.inside(request) {
-            (self.noted)(&person.name, "leave");
+            (self.noted)(Some(&person), "leave");
         }
         if let Some(entry) = entry(request) {
             self.door.leave(entry);

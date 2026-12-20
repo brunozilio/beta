@@ -211,7 +211,7 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
     let machine =
         Arc::new(local::Machine::new(passed.variables.clone()).confined(prepared.sandbox.clone()));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
-    let screen = front(&ui, &machine, &home, root);
+    let screen = front(&ui, &machine, &home, &prepared);
     let launchers = launchers(&home, root, machine.shell.grant())?;
     let browser = Announced {
         real: &machine.browser,
@@ -245,7 +245,8 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
     screen.remember_in(opened.mode.always(), &host.home);
     let remote = Phone::new(&screen, &host.home, started);
     let shelf = super::plugins::Shelf::new(&host.home, loaded.plugged, loaded.sign_ins)
-        .with_roles(loaded.brought.roles.clone());
+        .with_roles(loaded.brought.roles.clone())
+        .trailed(&prepared.trail);
     let problems = [loaded.problems, opened.problems.clone()];
     let opened = opened.started(services, loaded.catalog);
     let mut app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);

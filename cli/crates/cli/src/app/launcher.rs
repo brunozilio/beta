@@ -20,6 +20,7 @@ pub fn inherited() -> Vec<(String, String)> {
         remote::process::ticket(),
         remote::process::resume(),
         remote::process::prompt(),
+        remote::process::by(),
         crate::watching::run(),
     ];
     env::vars()

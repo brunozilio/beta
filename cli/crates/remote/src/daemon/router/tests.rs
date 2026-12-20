@@ -364,6 +364,8 @@ fn a_reply_reaches_only_a_live_session_as_text_to_run() {
     let got = drain(&agent);
     assert_eq!(kinds(&got), ["say"]);
     assert_eq!(text(&got[0], "text"), "yes, go on");
+    let by = got[0].get("by").and_then(crate::audit::By::read);
+    assert_eq!(by, Some(crate::audit::By::owner("terminal")));
     assert_eq!(kinds(&drain(&inbox)), ["error", "error"]);
 }
 

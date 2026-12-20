@@ -73,7 +73,7 @@ pub fn run(home: &str) -> Result<Ran, String> {
         }
     };
     let ui = front::opened();
-    trust::decided(&ui, &store, &root, true)?;
+    trust::decided(&ui, &store, (home, &root), true)?;
     let session = opened(&viewer, &store, &root)?;
     let screen = Screen::new(ui);
     let mut attached = Attached {

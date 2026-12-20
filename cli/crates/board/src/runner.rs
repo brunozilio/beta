@@ -2,10 +2,11 @@ use crate::card::Card;
 use crate::dialogs::message;
 use crate::events::{Folded, fold};
 use crate::machine::{Programs, now};
+use crate::people::Person;
 use crate::reading;
 use crate::snippet::place;
 use crate::store::Store;
-use crate::value::{figure, string, text};
+use crate::value::{figure, object, string, text};
 use json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -69,6 +70,7 @@ pub struct Runner {
     live: Mutex<HashMap<String, Live>>,
     heed: OnceLock<Weak<dyn Heed>>,
     counter: AtomicU64,
+    people: Mutex<HashMap<String, Person>>,
 }
 
 fn placed(items: &mut [Value], root: &Path) {
@@ -91,6 +93,7 @@ impl Runner {
             live: Mutex::new(HashMap::new()),
             heed: OnceLock::new(),
             counter: AtomicU64::new(0),
+            people: Mutex::new(HashMap::new()),
         })
     }
 
@@ -104,6 +107,28 @@ impl Runner {
 
     pub(crate) fn live(&self) -> MutexGuard<'_, HashMap<String, Live>> {
         self.live.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn person(&self, id: &str) -> Person {
+        let people = self.people.lock().unwrap_or_else(PoisonError::into_inner);
+        people.get(id).cloned().unwrap_or_else(Person::server)
+    }
+
+    pub fn acting(&self, id: &str, person: &Person) {
+        let mut people = self.people.lock().unwrap_or_else(PoisonError::into_inner);
+        let former = people.insert(id.to_string(), person.clone());
+        drop(people);
+        if former.as_ref() != Some(person) {
+            self.introduced(id, person);
+        }
+    }
+
+    fn introduced(&self, id: &str, person: &Person) {
+        let mut line = vec![("type", string("by"))];
+        line.extend(person.by());
+        if let Some(live) = self.live().get(id) {
+            live.write(message(line));
+        }
     }
 
     pub fn running(&self, id: &str) -> bool {
@@ -163,12 +188,14 @@ impl Runner {
 
     fn spawn(self: &Arc<Self>, id: &str, turn: &Turn, waits: bool) -> Result<(), String> {
         let card = self.store.get(id).ok_or("no such task")?;
+        let by = self.person(id);
         let mut command = self.programs.command(&self.program.to_string_lossy());
         command
             .args(["-p", &turn.prompt])
             .args(["--output-format", "jsonl", "--input-format", "jsonl"])
             .args(["--permission-mode", &turn.mode, "--effort", &turn.effort])
             .arg("--trust-workspace")
+            .args(["--by", &object(by.by()).to_json()])
             .current_dir(card.text("worktree"));
         let session = card.text("session");
         if !session.is_empty() {
@@ -193,6 +220,10 @@ impl Runner {
             lines: lines.into_iter().collect(),
         };
         self.live().insert(id.to_string(), live);
+        let now = self.person(id);
+        if now != by {
+            self.introduced(id, &now);
+        }
         let (runner, id) = (Arc::clone(self), id.to_string());
         thread::spawn(move || reading::read(&runner, (&id, number), started));
         Ok(())

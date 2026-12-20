@@ -1,4 +1,6 @@
+use crate::trail::by_hand;
 use std::io::Write;
+use std::path::Path;
 use words::tr;
 
 const SIGN_IN: &str = "sign-in";
@@ -26,6 +28,11 @@ pub fn run(provider: &str) -> Result<(), String> {
     let (store, vault) = crate::app::startup::stores(&home);
     let config = builtin::store::Store::config(&store)?;
     let exported = builtin::signin::export(config.as_ref(), &vault, provider)?;
+    by_hand(
+        Path::new(&home),
+        "sign-in export",
+        &[("provider", provider)],
+    );
     written(
         provider,
         &exported,

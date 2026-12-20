@@ -22,6 +22,7 @@ use crate::app::plugins::Loaded;
 use crate::app::startup;
 use crate::app::trust;
 use crate::app::workspace::Prepared;
+use crate::trail::Trail;
 use builtin::store::{Overlaid, Store};
 use builtin::tools::connector;
 use commands::Host;
@@ -29,6 +30,7 @@ use harness::Session;
 use local::shell::Grant;
 use sdk::Tracer;
 use std::io::Write;
+use std::sync::Arc;
 
 pub(crate) fn warn(problems: &[String]) {
     let mut err = std::io::stderr();
@@ -55,7 +57,8 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
                 prepared.hooks.clone(),
                 prepared.problems.clone(),
             );
-            let (mut session, mode, signins) = opened(loaded, host, laid, &asked.settings)?;
+            let (mut session, mode, signins) =
+                opened(loaded, host, laid, (&asked.settings, &prepared.trail))?;
             let used = Machine {
                 signins: &signins,
                 clock: host.clock,
@@ -88,6 +91,8 @@ fn hosted(
         asked.trusting,
     )?;
     prepared.given = asked.settings.clone();
+    prepared.trail = Trail::printed(&home, &prepared.root, asked.by.clone());
+    printer.trailed(&prepared.trail);
     let machine = prepared.machine();
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
     let browser = ByHand {
@@ -151,7 +156,7 @@ fn opened<'a>(
     loaded: Loaded,
     host: &'a Host<'a>,
     (config, folders, hooks, laid): Laid,
-    given: &[(String, json::Value)],
+    (given, trail): (&[(String, json::Value)], &Arc<Trail>),
 ) -> Result<Opened<'a>, String> {
     let services = connector::load(&config, host.env, host.lent.vault)?;
     let services = connector::Shared::new(services).signed_by(loaded.signers);
@@ -170,6 +175,7 @@ fn opened<'a>(
     parts.agent_options.push(builtin::background::option());
     let configured = builtin::store::configured(&host.home, given.to_vec());
     parts.hooks.push(configured);
+    parts.hooks.push(crate::trail::hook(trail));
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &hooks)?;
     builtin::hooks::commands::insert(&mut parts.hooks, hooked);

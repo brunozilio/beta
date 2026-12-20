@@ -27,7 +27,7 @@ impl Site {
         let given = given.strip_prefix("Bearer ").unwrap_or_default().trim();
         if provisioned.token.is_empty() || !same(given, &provisioned.token) {
             thread::sleep(SLOW);
-            (self.noted)("", "directory refused");
+            (self.noted)(None, "directory refused");
             return refuse(responder, 401, "the directory's token is wrong");
         }
         let asked = Asked {
@@ -39,7 +39,8 @@ impl Site {
         let (status, body) = answer(provisioned.directory.as_ref(), &asked);
         if request.method != "GET" {
             let path = request.path.trim_start_matches("/scim/v2");
-            (self.noted)("directory", &format!("{} {path} {status}", request.method));
+            let did = format!("directory {} {path} {status}", request.method);
+            (self.noted)(None, &did);
         }
         let mut headers = GUARDS.to_vec();
         headers.push(("Content-Type", KIND));

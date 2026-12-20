@@ -1,4 +1,6 @@
-use crate::console::Console;
+use crate::acts::{self, Noted};
+use crate::card::Card;
+use crate::console::{self, Console};
 use crate::flow::Flow;
 use crate::github;
 use crate::page::page;
@@ -43,6 +45,7 @@ pub struct Board {
     pub(crate) workspace: PathBuf,
     pub(crate) connected: Arc<Mutex<Connected>>,
     pub(crate) listeners: Listeners,
+    pub(crate) noted: Noted,
     pub(crate) writers: Mutex<Vec<Writer>>,
     pub(crate) stopping: Mutex<Option<Sender<()>>>,
 }
@@ -152,18 +155,41 @@ impl Board {
         let found = route(asked.method, asked.path);
         let found = found.filter(|(route, _)| ROUTES.contains(&route.as_str()));
         let (route, id) = found.ok_or_else(|| refuse(404, "no such route"))?;
-        if !person.may(&route) {
-            let why = "your role on this server does not allow that; ask whoever manages it";
-            return Err(refuse(403, why));
-        }
         let body = json::parse(&String::from_utf8_lossy(asked.body));
-        self.call(&Call {
+        let call = Call {
             route: &route,
             id: &id,
             query: asked.query,
             body: body.unwrap_or(Value::Null),
             person,
-        })
+        };
+        let card = self.flow.store.get(&id);
+        let act = acts::of(&call, card.as_ref());
+        let outcome = match person.may(&route) {
+            true => {
+                self.acting(&call, card.as_ref());
+                self.call(&call)
+            }
+            false => {
+                let why = "your role on this server does not allow that; ask whoever manages it";
+                Err(refuse(403, why))
+            }
+        };
+        if let Some(act) = act {
+            acts::noted(&self.noted, person, act, &outcome);
+        }
+        outcome
+    }
+
+    fn acting(&self, call: &Call, card: Option<&Card>) {
+        if call.route.starts_with("GET ") {
+            return;
+        }
+        if call.route.contains("/api/console") {
+            self.console.runner.acting(console::ID, call.person);
+        } else if card.is_some_and(|card| call.person.sees(card)) {
+            self.flow.runner.acting(call.id, call.person);
+        }
     }
 
     pub fn stop(&self) {

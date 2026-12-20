@@ -2,6 +2,7 @@ use super::copy::{copied, replaced};
 use super::fetch::{self, Reach, ran};
 use super::page;
 use super::{BOARD, FILE, described, folder, installed, plugged};
+use crate::trail::{Trail, by_hand};
 use builtin::agents::choices::Role;
 use commands::{Plugged, Plugins};
 use plugin::provider::Signs;
@@ -17,6 +18,7 @@ pub struct Shelf {
     started: Vec<Plugged>,
     sign_ins: Vec<Arc<Signs>>,
     roles: Vec<Role>,
+    trail: Option<Arc<Trail>>,
 }
 
 impl Shelf {
@@ -26,6 +28,20 @@ impl Shelf {
             started,
             sign_ins,
             roles: Vec::new(),
+            trail: None,
+        }
+    }
+
+    pub(crate) fn trailed(self, trail: &Arc<Trail>) -> Shelf {
+        let trail = Some(Arc::clone(trail));
+        Shelf { trail, ..self }
+    }
+
+    fn noted(&self, did: &str, name: &str) {
+        let fields = [("plugin", name)];
+        match &self.trail {
+            Some(trail) => trail.note(did, &fields),
+            None => by_hand(Path::new(&self.home), did, &fields),
         }
     }
 
@@ -63,7 +79,9 @@ impl Plugins for Shelf {
                 http: &http,
                 run: &ran,
             };
-            return fetch::install(&reach, &self.home, from).map(|manifest| plugged(&manifest));
+            let manifest = fetch::install(&reach, &self.home, from)?;
+            self.noted("plugin install", &manifest.name);
+            return Ok(plugged(&manifest));
         }
         let manifest = described(source)?;
         if !source.join(&manifest.command).is_file() {
@@ -79,6 +97,7 @@ impl Plugins for Shelf {
         let _ = fs::remove_dir_all(&staged);
         copied(source, &staged)?;
         replaced(&staged, &shelf.join(&manifest.name))?;
+        self.noted("plugin install", &manifest.name);
         Ok(plugged(&manifest))
     }
 
@@ -88,7 +107,9 @@ impl Plugins for Shelf {
             http: &http,
             run: &ran,
         };
-        fetch::update(&reach, &self.home, name).map(|manifest| plugged(&manifest))
+        let manifest = fetch::update(&reach, &self.home, name)?;
+        self.noted("plugin update", &manifest.name);
+        Ok(plugged(&manifest))
     }
 
     fn remove(&self, name: &str) -> Result<(), String> {
@@ -98,7 +119,9 @@ impl Plugins for Shelf {
         let folder = found
             .ok_or_else(|| format!("no plugin named {name} is installed; /plugins lists them"))?;
         fs::remove_dir_all(&folder)
-            .map_err(|error| format!("cannot remove {}: {error}", folder.display()))
+            .map_err(|error| format!("cannot remove {}: {error}", folder.display()))?;
+        self.noted("plugin remove", name);
+        Ok(())
     }
 
     fn models(&self) -> Vec<Role> {

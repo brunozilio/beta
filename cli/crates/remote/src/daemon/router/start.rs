@@ -75,6 +75,7 @@ pub(super) fn start(state: &mut State, phone: u64, body: &Value) -> Option<Start
         }
         return None;
     }
+    let by = state.phones.get(&phone)?.by();
     state.next += 1;
     let ticket = format!("t{}-{}", phone, state.next);
     state.tickets.insert(ticket.clone(), phone);
@@ -86,6 +87,7 @@ pub(super) fn start(state: &mut State, phone: u64, body: &Value) -> Option<Start
         prompt: prompt.to_string(),
         held: local && body.get("held") == Some(&Value::Bool(true)),
         environment: carried.unwrap_or_default(),
+        by,
     })
 }
 
@@ -96,8 +98,11 @@ pub(super) fn say(state: &State, phone: u64, body: &Value) {
     } else if said.is_empty() || said.chars().count() > LONGEST_PROMPT {
         "Write a reply of up to 20000 characters."
     } else {
-        let told = object(vec![("type", string("say")), ("text", string(said))]);
-        state.tell_agent(session, &told);
+        let mut told = vec![("type", string("say")), ("text", string(said))];
+        if let Some(entry) = state.phones.get(&phone) {
+            told.push(("by", entry.by().value()));
+        }
+        state.tell_agent(session, &object(told));
         return;
     };
     if let Some(entry) = state.phones.get(&phone) {

@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use json::Value;
 
+use crate::audit::By;
 use crate::seat::Seat;
 use crate::value::{number, object, string};
 
@@ -47,11 +48,13 @@ pub enum Phone {
     },
     Said {
         text: String,
+        by: Option<By>,
     },
     Following {
         phone: u64,
     },
     Replied {
+        phone: u64,
         id: u64,
         reply: Value,
     },
@@ -76,6 +79,7 @@ struct State {
     outbox: Option<Sender<String>>,
     session: String,
     phones: Vec<(u64, bool)>,
+    people: Vec<(u64, By)>,
     joined: Option<Joined>,
     generation: u64,
     replaced: bool,
@@ -160,6 +164,12 @@ impl Link {
     pub fn followers(&self) -> usize {
         let state = self.state();
         state.phones.iter().filter(|(_, seated)| !seated).count()
+    }
+
+    pub fn person(&self, phone: u64) -> Option<By> {
+        let state = self.state();
+        let found = state.people.iter().find(|(each, _)| *each == phone);
+        found.map(|(_, by)| by.clone())
     }
 
     pub fn revived_by(&self, reviver: Reviver) {
@@ -262,6 +272,7 @@ impl Link {
             if let Some(outbox) = state.outbox.take() {
                 let _ = outbox.send(CLOSE.to_string());
             }
+            state.people.clear();
             std::mem::take(&mut state.phones)
         };
         for (phone, _) in phones {

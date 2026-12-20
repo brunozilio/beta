@@ -186,7 +186,7 @@ O servidor aceita a conta da empresa por OpenID Connect: Entra ID (Azure AD), AD
   "roles": {"<grupo dos devs>": "operator", "<grupo dos líderes>": "admin"}}}}
 ```
 
-`secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para SAML ou LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações ficam em `~/.<name>/logs/audit.jsonl`.
+`secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para SAML ou LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações (no web, no terminal, no celular e com `-p`) ficam em `~/.<name>/logs/audit.jsonl`: quem, quando, por onde e o quê, nunca o texto escrito.
 
 ### Servidor para um time
 Instale o servidor com o domínio, como acima, e complete o `~/.<name>/config.json` da conta dele:

@@ -20,6 +20,7 @@ fn asked(prompt: &str, mode: &str) -> Asked {
         agent: None,
         input: Format::Jsonl,
         resume: None,
+        by: None,
     }
 }
 

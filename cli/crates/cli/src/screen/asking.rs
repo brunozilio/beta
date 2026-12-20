@@ -79,6 +79,7 @@ impl<W: Write + Send + 'static> Screen<W> {
             _ => (Answer::No, false),
         };
         if always {
+            self.note("always allow", &[("tool", request.tool)]);
             self.remember(request)?;
         }
         if !self.here(who) && self.attached() {
@@ -178,7 +179,7 @@ impl<W: Write + Send + 'static> Screen<W> {
             while !fired.load(Ordering::SeqCst) {
                 for view in self.newcomers(&mut seen) {
                     let (fired, won) = (&fired, &won);
-                    scope.spawn(move || answer(view, asked, fired, won));
+                    scope.spawn(move || self.answer(view, asked, fired, won));
                 }
                 if (seen.is_empty() && !headless && !self.mirrors.followers.any())
                     || (headless && self.remote.ended())
@@ -186,9 +187,11 @@ impl<W: Write + Send + 'static> Screen<W> {
                     fired.store(true, Ordering::SeqCst);
                 }
                 let reply = self.mirrors.followers.reply(number);
-                if let Some(given) = reply.and_then(|reply| (by.read)(&reply))
+                if let Some((phone, given)) =
+                    reply.and_then(|(phone, reply)| Some((phone, (by.read)(&reply)?)))
                     && !fired.swap(true, Ordering::SeqCst)
                 {
+                    self.acting(Some(phone));
                     *lock(&won) = Some((None, Ok(given)));
                 }
                 thread::sleep(LOOK);
@@ -200,6 +203,21 @@ impl<W: Write + Send + 'static> Screen<W> {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    fn answer<R>(
+        &self,
+        view: View<W>,
+        asked: Asked<W, R>,
+        fired: &AtomicBool,
+        won: &Mutex<Won<R>>,
+    ) {
+        let (who, ui, gone) = view;
+        let answer = asked(&mut lock(&ui), &mut || fired.load(Ordering::SeqCst));
+        if !gone.load(Ordering::SeqCst) && !fired.swap(true, Ordering::SeqCst) {
+            self.acting(who);
+            *lock(won) = Some((who, answer));
+        }
+    }
+
     fn newcomers(&self, seen: &mut Vec<Ui<W>>) -> Vec<View<W>> {
         let fresh: Vec<View<W>> = self
             .views()
@@ -209,14 +227,6 @@ impl<W: Write + Send + 'static> Screen<W> {
             .collect();
         seen.extend(fresh.iter().map(|(_, ui, _)| Arc::clone(ui)));
         fresh
-    }
-}
-
-fn answer<W: Write, R>(view: View<W>, asked: Asked<W, R>, fired: &AtomicBool, won: &Mutex<Won<R>>) {
-    let (who, ui, gone) = view;
-    let answer = asked(&mut lock(&ui), &mut || fired.load(Ordering::SeqCst));
-    if !gone.load(Ordering::SeqCst) && !fired.swap(true, Ordering::SeqCst) {
-        *lock(won) = Some((who, answer));
     }
 }
 

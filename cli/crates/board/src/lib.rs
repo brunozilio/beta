@@ -1,3 +1,4 @@
+mod acts;
 mod asks;
 mod board;
 mod card;
@@ -36,6 +37,7 @@ mod undo;
 mod value;
 mod web;
 
+pub use acts::Noted;
 pub use board::{Asked, Board, Reply};
 pub use opening::Opening;
 pub use people::Person;
