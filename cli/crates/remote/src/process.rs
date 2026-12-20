@@ -15,6 +15,14 @@ pub const DAEMON: &str = "daemon";
 pub const RUN: &str = "run";
 pub const FORMER_DAEMON: &str = "remote-daemon";
 pub const SESSION: &str = "remote-session";
+const SIGNED: [&str; 6] = [
+    "GH_CONFIG_DIR",
+    "GH_TOKEN",
+    "GITHUB_TOKEN",
+    "GH_PROMPT_DISABLED",
+    "BROWSER",
+    "GIT_CONFIG_COUNT",
+];
 const AGENT_ADDRESS: &str = "127.0.0.1:0";
 const START_WAIT: Duration = Duration::from_secs(5);
 const IDLE: Duration = Duration::from_secs(60);
@@ -131,9 +139,19 @@ pub fn revive(home: &Path) -> Result<(), String> {
     launch(home)
 }
 
+fn impersonal(command: &mut Command) {
+    command.env_remove(person());
+    for name in SIGNED {
+        command.env_remove(name);
+    }
+}
+
 fn launch(home: &Path) -> Result<(), String> {
-    let mut child = detached(home, &[DAEMON, RUN])?
-        .env_remove(person())
+    let mut command = detached(home, &[DAEMON, RUN])?;
+    if std::env::var_os(person()).is_some() {
+        impersonal(&mut command);
+    }
+    let mut child = command
         .stderr(journal::open(home)?)
         .spawn()
         .map_err(|e| format!("cannot start the daemon: {e}"))?;
