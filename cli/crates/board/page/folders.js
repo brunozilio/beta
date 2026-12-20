@@ -1,0 +1,152 @@
+import { h, icon, replace, split } from "./dom.js";
+import { api, attempt } from "./app.js";
+import { crumbs, toggled } from "./paths.js";
+
+const plural = (count) => `${count} ${count === 1 ? "repository" : "repositories"}`;
+
+export function chosenFolders({ folders, near, change }) {
+  const looks = {};
+  const rows = h("div.proj-folders");
+  const panel = h("div.browse", { hidden: true });
+  const add = h("button.link.proj-add", { onclick: () => (panel.hidden ? open() : close()) }, icon("plus"), "Add");
+  const element = h("div.proj-picked", {}, rows, add, panel);
+  let here = null;
+  let hot = 0;
+  let filter = "";
+  let asking = 0;
+
+  const filterField = h("input", {
+    placeholder: "Filter",
+    "aria-label": "Filter folders",
+    spellcheck: false,
+    oninput: () => {
+      filter = filterField.value;
+      hot = 0;
+      paintList();
+    },
+    onkeydown: onKey,
+  });
+  const trail = h("nav.browse-trail", { "aria-label": "Current folder" });
+  const listing = h("div.browse-list", { role: "listbox", "aria-label": "Folders" });
+  const whole = h("button.btn", { onclick: () => toggle(here.path) });
+  replace(panel, trail, filterField, listing, h("div.browse-foot", {}, whole, h("span.grow"), h("button.btn.blue", { onclick: close }, "Done")));
+
+  function toggle(path) {
+    change(toggled(folders(), path));
+    update();
+  }
+
+  async function look() {
+    const paths = folders().filter((each) => !looks[each]);
+    if (!paths.length) return;
+    const found = await api("POST", "/api/folders/look", { paths }).catch(() => null);
+    for (const each of found?.folders || []) looks[each.path] = each;
+    if (found) paintRows();
+  }
+
+  function aboutOf(seen) {
+    if (!seen) return { name: "folder" };
+    if (!seen.exists) return { name: "folder", kind: "missing", note: "Not found" };
+    if (seen.git) return { name: seen.host.includes("github") ? "github" : "git", kind: "git" };
+    return { name: "folder", kind: seen.repos ? "" : "missing", note: seen.repos ? plural(seen.repos) : "No repositories" };
+  }
+
+  function paintRows() {
+    replace(
+      rows,
+      folders().map((path) => {
+        const about = aboutOf(looks[path]);
+        const { base, dir } = split(path);
+        return h(
+          "div.proj-folder",
+          { title: path },
+          h(`span.proj-kind${about.kind ? `.${about.kind}` : ""}`, {}, icon(about.name)),
+          h("span.f-name", {}, base),
+          h("span.f-dir", {}, dir),
+          about.note ? h(`span.f-note${about.kind === "missing" ? ".warn" : ""}`, {}, about.note) : null,
+          h("button.icon-btn", { title: "Remove", "aria-label": `Remove ${base}`, onclick: () => toggle(path) }, icon("x")),
+        );
+      }),
+    );
+  }
+
+  function matching() {
+    const query = filter.trim().toLowerCase();
+    return (here?.folders || []).filter((each) => each.name.toLowerCase().includes(query));
+  }
+
+  const choose = (each) => (each.git ? toggle(each.path) : visit(each.path));
+
+  function paintList() {
+    if (!here) return;
+    const found = matching();
+    hot = Math.min(hot, Math.max(0, found.length - 1));
+    replace(
+      trail,
+      crumbs(here.path).map((each) => h("button", { onclick: () => visit(each.path), "aria-current": each.path === here.path ? "true" : "false" }, each.name)),
+    );
+    replace(
+      listing,
+      found.length
+        ? found.map((each, index) => {
+            const on = folders().includes(each.path);
+            return h(
+              `div.combo-row${index === hot ? ".hot" : ""}`,
+              { role: "option", "aria-selected": String(on), onclick: () => choose(each) },
+              h(`span.proj-kind${each.git ? ".git" : ""}`, {}, icon(each.git ? "git" : "folder")),
+              h("span.combo-name", {}, each.name),
+              on ? icon("check", "tick") : each.git ? null : icon("right", "tick"),
+            );
+          })
+        : h("div.combo-empty", {}, filter ? "No matches" : "No folders here"),
+    );
+    whole.textContent = folders().includes(here.path) ? "Remove this folder" : "Add this folder";
+  }
+
+  async function visit(path) {
+    const ticket = ++asking;
+    const found = await attempt(() => api("GET", `/api/folders?path=${encodeURIComponent(path)}`));
+    if (!found || ticket !== asking) return;
+    here = found;
+    filter = filterField.value = "";
+    hot = 0;
+    paintList();
+    listing.scrollTop = 0;
+    filterField.focus();
+  }
+
+  function onKey(event) {
+    const found = matching();
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      hot = (hot + (event.key === "ArrowDown" ? 1 : -1) + found.length) % Math.max(1, found.length);
+      paintList();
+      listing.querySelector(".hot")?.scrollIntoView({ block: "nearest" });
+    } else if (event.key === "Enter") {
+      if (/^[/~]/.test(filter)) visit(filter);
+      else if (found[hot]) choose(found[hot]);
+    } else if (event.key === "Backspace" && !filter && here?.parent) visit(here.parent);
+    else if (event.key === "Escape") close();
+    else return;
+    event.preventDefault();
+  }
+
+  async function open() {
+    panel.hidden = false;
+    const last = near();
+    const start = last ? split(last).dir : "";
+    const found = start && (await api("GET", `/api/folders?path=${encodeURIComponent(start)}`).catch(() => null));
+    await visit(found ? start : "");
+  }
+
+  function close() {
+    panel.hidden = true;
+  }
+
+  function update() {
+    paintRows();
+    if (!panel.hidden) paintList();
+    look();
+  }
+
+  return { element, update, close };
+}

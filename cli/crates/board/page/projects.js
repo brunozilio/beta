@@ -1,20 +1,21 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, state, toast } from "./app.js";
 import { createEditor } from "./editor.js";
+import { chosenFolders } from "./folders.js";
 
 function draftOf(project) {
   return project
-    ? { id: project.id, name: project.name, folders: project.folders.length ? [...project.folders] : [""], jira: project.jira, confluence: project.confluence, zephyr: project.zephyr, context: project.context }
-    : { id: "", name: "", folders: [""], jira: "", confluence: "", zephyr: "", context: "" };
+    ? { id: project.id, name: project.name, folders: [...project.folders], jira: project.jira, confluence: project.confluence, zephyr: project.zephyr, context: project.context }
+    : { id: "", name: "", folders: [], jira: "", confluence: "", zephyr: "", context: "" };
 }
 
-export function mountProjects(root, chosen) {
+export function mountProjects(root, wanted) {
   const list = h("nav.proj-list", { "aria-label": "Projects" });
   const body = h("div.proj-body");
   const tabbar = h("div.tabbar", {}, h("div.tabs", {}, h("div.tab.on", {}, icon("repo"), h("span", {}, "Projects"))), h("div.tools"));
   root.append(h("section.pane.proj-pane", {}, tabbar, h("div.proj", {}, list, body)));
 
-  let selected = chosen === "new" ? "" : chosen || state.projects[0]?.id || "";
+  let selected = wanted === "new" ? "" : wanted || state.projects[0]?.id || "";
   let draft = draftOf(state.projects.find((project) => project.id === selected));
   let dirty = false;
   let saving = false;
@@ -24,6 +25,7 @@ export function mountProjects(root, chosen) {
     selected = id;
     draft = draftOf(state.projects.find((project) => project.id === id));
     dirty = false;
+    chosen.close();
     history.replaceState(null, "", id ? `#/projects/${id}` : "#/projects/new");
     paint();
     body.querySelector("input")?.focus();
@@ -39,7 +41,7 @@ export function mountProjects(root, chosen) {
     if (saving) return;
     saving = true;
     paintActions();
-    const sent = { ...draft, folders: draft.folders.map((folder) => folder.trim()).filter(Boolean) };
+    const sent = draft;
     const saved = await attempt(() => (draft.id ? api("PUT", `/api/projects/${draft.id}`, sent) : api("POST", "/api/projects", sent)));
     saving = false;
     if (!saved) return paintActions();
@@ -199,116 +201,11 @@ export function mountProjects(root, chosen) {
     );
   }
 
-  const looks = {};
-  let looking = null;
-
-  function folderIcon(path) {
-    const seen = looks[path.trim()];
-    if (!path.trim() || !seen) return h("span.proj-kind", { title: "" }, icon("folder"));
-    if (!seen.exists) return h("span.proj-kind.missing", { title: "Folder not found" }, icon("folder"));
-    if (seen.git) return h(`span.proj-kind.git`, { title: seen.host ? `Git repository on ${seen.host}` : "Git repository with no remote" }, icon(seen.host.includes("github") ? "github" : "git"));
-    return h("span.proj-kind", { title: seen.repos ? `${seen.repos} ${seen.repos === 1 ? "repository" : "repositories"} inside` : "No git repository" }, icon("folder"));
-  }
-
-  function lookSoon() {
-    clearTimeout(looking);
-    looking = setTimeout(async () => {
-      const paths = draft.folders.map((each) => each.trim()).filter((each) => each && !looks[each]);
-      if (!paths.length) return;
-      const found = await api("POST", "/api/folders/look", { paths }).catch(() => null);
-      for (const each of found?.folders || []) looks[each.path] = each;
-      paintKinds();
-    }, 350);
-  }
-
-  function paintKinds() {
-    body.querySelectorAll(".proj-folder").forEach((row, index) => row.firstElementChild.replaceWith(folderIcon(draft.folders[index] || "")));
-  }
-
-  function folders() {
-    lookSoon();
-    const project = state.projects.find((each) => each.id === draft.id);
-    const rows = draft.folders.map((folder, index) =>
-      h(
-        "div.proj-folder",
-        {},
-        folderIcon(folder),
-        h("input.input.mono", {
-          value: folder,
-          placeholder: "/path/to/folder",
-          spellcheck: false,
-          "aria-label": `Folder ${index + 1}`,
-          oninput: (event) => {
-            draft.folders[index] = event.target.value;
-            change("folders", draft.folders);
-            lookSoon();
-          },
-          onkeydown: (event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              addFolder();
-            }
-          },
-        }),
-        state.picker
-          ? h("button.icon-btn", { title: "Browse", "aria-label": `Choose folder ${index + 1}`, onclick: () => browse(index) }, icon("folder"))
-          : null,
-        h(
-          "button.icon-btn",
-          {
-            title: "Remove",
-            "aria-label": `Remove folder ${index + 1}`,
-            disabled: draft.folders.length === 1 && !folder,
-            onclick: () => {
-              draft.folders.splice(index, 1);
-              if (!draft.folders.length) draft.folders.push("");
-              change("folders", draft.folders);
-              paintForm();
-            },
-          },
-          icon("x"),
-        ),
-      ),
-    );
-    return h(
-      "div.proj-field",
-      {},
-      h("span.proj-label", {}, "Folders"),
-      h("div.proj-folders", {}, rows),
-      h("button.link.proj-add", { onclick: addFolder }, icon("plus"), "Add"),
-      project?.repos?.length
-        ? h("div.proj-repos", {}, project.repos.map((repo) => h("span.ref-chip", { title: repo.path }, icon("repo"), repo.name)))
-        : project
-          ? h("div.proj-repos.warn", {}, "No repositories found")
-          : null,
-    );
-  }
-
-  let browsing = false;
-
-  async function browse(index) {
-    if (browsing) return;
-    browsing = true;
-    const picked = await attempt(() => api("POST", "/api/folders/pick")).finally(() => (browsing = false));
-    if (!picked?.path) return;
-    if (draft.folders.includes(picked.path)) return toast("Already added");
-    if (index === undefined) {
-      const empty = draft.folders.indexOf("");
-      if (empty >= 0) draft.folders[empty] = picked.path;
-      else draft.folders.push(picked.path);
-    } else draft.folders[index] = picked.path;
-    change("folders", draft.folders);
-    paintForm();
-  }
-
-  function addFolder() {
-    if (state.picker) return browse();
-    draft.folders.push("");
-    change("folders", draft.folders);
-    paintForm();
-    const inputs = body.querySelectorAll(".proj-folder input");
-    inputs[inputs.length - 1]?.focus();
-  }
+  const chosen = chosenFolders({
+    folders: () => draft.folders,
+    near: () => draft.folders.at(-1) || state.projects.flatMap((project) => project.folders).at(-1) || "",
+    change: (folders) => change("folders", folders),
+  });
 
   const grid = h("div.proj-grid");
   function paintSpaces() {
@@ -317,6 +214,7 @@ export function mountProjects(root, chosen) {
 
   function paintForm() {
     paintSpaces();
+    chosen.update();
     const used = state.cards.filter((card) => card.project === draft.id && card.column !== "done").length;
     replace(
       body,
@@ -326,7 +224,7 @@ export function mountProjects(root, chosen) {
         h("h1", {}, draft.id ? draft.name || "Untitled project" : "New project"),
         draft.id && used ? h("p.proj-sub", {}, `${used} open ${used === 1 ? "task" : "tasks"}`) : null,
         field("Name", "", text("name", "", { autofocus: !draft.id })),
-        folders(),
+        h("div.proj-field", {}, h("span.proj-label", {}, "Repositories"), chosen.element),
         grid,
         field(
           "Context",

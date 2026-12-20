@@ -81,7 +81,7 @@ const ROUTES: [&str; 28] = [
     "POST /api/jira/sync",
     "GET /api/spaces",
     "POST /api/folders/look",
-    "POST /api/folders/pick",
+    "GET /api/folders",
     "POST /api/projects",
     "PUT /api/projects/:id",
     "DELETE /api/projects/:id",
