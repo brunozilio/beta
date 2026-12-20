@@ -33,6 +33,7 @@ pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
 
 pub fn allowed_already(card: &Card, ask: &Value) -> bool {
     text(ask, "ask") == "permission"
+        && text(ask, "reason").is_empty()
         && (card.allows_edits() || card.is("column", "working"))
         && EDITS.contains(&text(ask, "tool"))
 }
