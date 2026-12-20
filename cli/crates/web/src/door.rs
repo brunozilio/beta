@@ -1,5 +1,6 @@
+use crate::entries::{Entries, Entry, now};
 use crate::passkeys::Questions;
-use access::{Admitted, Identity, Passkeys, Principal};
+use access::{Admitted, Identity, Ledger, Passkeys, Principal};
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::Read;
@@ -13,17 +14,15 @@ const ENTRY_LASTS: Duration = Duration::from_secs(12 * 3600);
 const MOST: usize = 1_000;
 const SIGNING: usize = 4;
 
-#[derive(Clone)]
-pub struct Entered {
-    pub principal: Principal,
-    key: Option<String>,
+struct Code {
+    principal: Principal,
     until: Instant,
 }
 
 #[derive(Default)]
 struct Held {
-    codes: HashMap<String, Entered>,
-    entries: HashMap<String, Entered>,
+    codes: HashMap<String, Code>,
+    entries: Entries,
 }
 
 pub type Standing = Arc<dyn Fn(&Principal) -> bool + Send + Sync>;
@@ -44,17 +43,6 @@ pub fn token() -> Result<String, String> {
         .and_then(|mut random| random.read_exact(&mut read))
         .map_err(|error| format!("cannot read random bytes: {error}"))?;
     Ok(read.iter().map(|byte| format!("{byte:02x}")).collect())
-}
-
-fn put(list: &mut HashMap<String, Entered>, entered: Entered) -> Result<String, String> {
-    let now = Instant::now();
-    list.retain(|_, each| each.until > now);
-    if list.len() >= MOST {
-        return Err("too many people are entering at once; try again in a minute".to_string());
-    }
-    let token = token()?;
-    list.insert(token.clone(), entered);
-    Ok(token)
 }
 
 impl Door {
@@ -80,40 +68,54 @@ impl Door {
         }
     }
 
+    pub fn remembering(self, ledger: Arc<dyn Ledger>) -> Door {
+        self.held().entries = Entries::kept_in(ledger);
+        self
+    }
+
     fn held(&self) -> MutexGuard<'_, Held> {
         self.held.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     pub fn code(&self, principal: Principal) -> Result<String, String> {
-        let entered = Entered {
+        let now = Instant::now();
+        let mut held = self.held();
+        held.codes.retain(|_, each| each.until > now);
+        if held.codes.len() >= MOST {
+            return Err("too many people are entering at once; try again in a minute".to_string());
+        }
+        let (code, until) = (token()?, now + CODE_LASTS);
+        held.codes.insert(code.clone(), Code { principal, until });
+        Ok(code)
+    }
+
+    fn coded(&self, credential: &str) -> Option<Principal> {
+        let found = self.held().codes.remove(credential)?;
+        (found.until > Instant::now()).then_some(found.principal)
+    }
+
+    fn begin(
+        &self,
+        principal: Principal,
+        mark: Option<String>,
+        lasts: Duration,
+    ) -> Result<String, String> {
+        self.held().entries.put(Entry {
             principal,
-            key: None,
-            until: Instant::now() + CODE_LASTS,
-        };
-        put(&mut self.held().codes, entered)
+            mark,
+            until: now() + lasts.as_secs(),
+        })
     }
 
     pub fn enter(&self, credential: &str) -> Result<Option<String>, String> {
-        let now = Instant::now();
-        let coded = self.held().codes.remove(credential);
-        let coded = coded.filter(|each| each.until > now);
-        let known = || {
-            let principal = self.identity.identify(credential)?;
-            Some((principal, Some(credential.to_string())))
-        };
-        let found = match coded {
-            Some(entered) => Some((entered.principal, None)),
-            None => known(),
-        };
-        let Some((principal, key)) = found else {
+        if let Some(principal) = self.coded(credential) {
+            return self.begin(principal, None, ENTRY_LASTS).map(Some);
+        }
+        let known = self.identity.identify(credential);
+        let Some((principal, mark)) = known.zip(self.identity.mark(credential)) else {
             return Ok(None);
         };
-        let entered = Entered {
-            principal,
-            key,
-            until: now + ENTRY_LASTS,
-        };
-        put(&mut self.held().entries, entered).map(Some)
+        self.begin(principal, Some(mark), ENTRY_LASTS).map(Some)
     }
 
     pub(crate) fn in_turn<T>(&self, work: impl FnOnce() -> T) -> Result<T, String> {
@@ -140,22 +142,17 @@ impl Door {
     }
 
     pub fn admit(&self, admitted: Admitted) -> Result<String, String> {
-        let entered = Entered {
-            principal: admitted.principal,
-            key: None,
-            until: Instant::now() + admitted.lasts,
-        };
-        put(&mut self.held().entries, entered)
+        self.begin(admitted.principal, None, admitted.lasts)
     }
 
     pub fn inside(&self, entry: &str) -> Option<Principal> {
-        let found = self.held().entries.get(entry).cloned()?;
-        let current = match &found.key {
-            Some(key) => self.identity.identify(key),
-            None => Some(found.principal.clone()),
+        let found = self.held().entries.get(entry)?;
+        let current = match &found.mark {
+            Some(mark) => self.identity.marked(mark),
+            None => Some(found.principal),
         };
         let current = current.filter(|person| (self.standing)(person));
-        if current.is_none() || found.until <= Instant::now() {
+        if current.is_none() || found.until <= now() {
             self.leave(entry);
             return None;
         }

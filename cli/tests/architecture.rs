@@ -6,7 +6,7 @@ use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
 const LAYERS: [(&str, &[&str]); 23] = [
-    ("access", &[]),
+    ("access", &["json"]),
     (
         "board",
         &[

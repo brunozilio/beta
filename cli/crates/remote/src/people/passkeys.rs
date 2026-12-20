@@ -56,13 +56,14 @@ fn entry(home: &Path, person: &str, passkey: &Passkey) -> Option<String> {
     Some(derived.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-pub(super) fn opens(home: &Path, person: &Person, credential: &str) -> bool {
+pub(super) fn entries(home: &Path, person: &Person) -> Vec<String> {
     let opened = |passkey: &Passkey| entry(home, &person.name, passkey);
-    person
-        .passkeys
-        .iter()
-        .filter_map(opened)
-        .any(|entry| same(&entry, credential))
+    person.passkeys.iter().filter_map(opened).collect()
+}
+
+pub(super) fn opens(home: &Path, person: &Person, credential: &str) -> bool {
+    let entries = entries(home, person);
+    entries.iter().any(|entry| same(entry, credential))
 }
 
 fn called(name: &str, taken: &[Passkey]) -> String {

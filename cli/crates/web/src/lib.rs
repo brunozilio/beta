@@ -2,6 +2,7 @@ mod board;
 mod directory;
 mod door;
 mod entering;
+mod entries;
 mod pages;
 mod passkeys;
 mod sign_on;
