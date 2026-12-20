@@ -1,6 +1,7 @@
 import { h, icon, replace, split } from "./dom.js";
 import { api, attempt, isSkill, state, toast } from "./app.js";
 import { brand } from "./brand.js";
+import { brandOf, logo } from "./logos.js";
 import { modelChoices, modelLabel } from "./models.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf } from "./pictures.js";
 import { t } from "./words.js";
@@ -317,6 +318,7 @@ export function createComposer(options) {
         h(
           `div.model-row${index === local.hot ? ".hot" : ""}`,
           { role: "option", "aria-selected": String(row.on), onclick: () => pickRow(row), onmouseenter: (event) => mark(event.currentTarget, index) },
+          logo(brandOf(row.value || state.model)),
           h("div.texts", {}, h("div.name", {}, row.title), row.line ? h("div.line", {}, row.line) : null),
           row.on ? icon("check", "tick") : null,
         ),
@@ -514,6 +516,7 @@ export function createComposer(options) {
       h(
         `button.pill-btn.model-pill${local.pop === "models" ? ".on" : ""}`,
         { title: t("Model and effort"), "aria-haspopup": "listbox", "aria-label": t("Model {}, effort {}", modelLabel(local.model || state.model), effortOf().label()), onclick: openModels },
+        logo(brandOf(local.model || state.model)),
         h("span", {}, modelLabel(local.model || state.model)),
         h("span.soft", {}, effortOf().label()),
       ),

@@ -15,8 +15,7 @@ function draftOf(project) {
 export function mountProjects(root, wanted) {
   const list = h("nav.proj-list", { "aria-label": t("Projects") });
   const body = h("div.proj-body");
-  const tabbar = h("div.tabbar", {}, h("div.tabs", {}, h("div.tab.on", {}, icon("repo"), h("span", {}, t("Projects")))), h("div.tools"));
-  root.append(h("section.pane.proj-pane", {}, tabbar, h("div.proj", {}, list, body)));
+  root.append(h("div.proj", {}, list, body));
 
   let selected = wanted === "new" ? "" : wanted || editable()[0]?.id || "";
   let draft = draftOf(state.projects.find((project) => project.id === selected));

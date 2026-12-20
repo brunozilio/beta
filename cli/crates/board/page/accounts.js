@@ -3,6 +3,7 @@ import { api, attempt, state, toast } from "./app.js";
 import { openConsole } from "./consolepanel.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { githubRow } from "./hub.js";
+import { logo } from "./logos.js";
 import { figure, outcomeOf, whenOf } from "./figures.js";
 import { money, t } from "./words.js";
 
@@ -66,7 +67,7 @@ export function mountAccounts(body, server) {
     return h(
       "section.use-card",
       { "aria-label": account.label },
-      h("div.use-head", {}, h("h2", {}, account.label), account.plan ? h("span.status-pill", {}, account.plan) : null, account.connected ? badge(account.from) : null, h("span.grow"), account.connected ? h("span.use-spent", {}, spentOf(account)) : null, button),
+      h("div.use-head", {}, logo(account.id, "icon-l"), h("h2", {}, account.label), account.plan ? h("span.status-pill", {}, account.plan) : null, account.connected ? badge(account.from) : null, h("span.grow"), account.connected ? h("span.use-spent", {}, spentOf(account)) : null, button),
       (account.windows || []).map(windowRow),
       account.error ? h("p.use-note", {}, account.error) : null,
     );
@@ -93,7 +94,7 @@ export function mountAccounts(body, server) {
       list,
       locked ? h("p.use-note", {}, t("Connecting your own accounts needs the sandbox on this server. Ask an administrator.")) : null,
       section(t("AI"), ordered.map(accountRow)),
-      mine || !state.allowed.own ? github : null,
+      mine || !state.allowed.own ? section(t("Repositories"), [github]) : null,
       section(t("Tools"), found.tools.map(toolRow), tools || server ? h("button.btn", { onclick: () => run("/tools") }, icon("plus"), t("Connect")) : null),
     );
   }

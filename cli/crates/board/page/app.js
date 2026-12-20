@@ -1,7 +1,6 @@
 import { h, icon, ago, replace } from "./dom.js";
 import { mountBoard } from "./board.js";
 import { mountSession } from "./session.js";
-import { mountProjects } from "./projects.js";
 import { mountSettings } from "./settings.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
@@ -173,8 +172,7 @@ function sidebar() {
       h("button.icon-btn", { title: t("Board"), "aria-label": t("Board"), onclick: () => open({ name: "board" }) }, icon("board", "icon-l")),
       h("button.icon-btn.drives", { title: t("New task"), "aria-label": t("New task"), onclick: () => newTask() }, icon("plus", "icon-l")),
       h("button.icon-btn.drives", { title: t("Sync issues"), "aria-label": t("Sync issues"), onclick: sync }, icon("refresh", "icon-l")),
-      state.allowed.projects ? h(`button.icon-btn.drives${state.view.name === "projects" ? ".on" : ""}`, { title: t("Projects"), "aria-label": t("Projects"), onclick: () => open({ name: "projects" }) }, icon("repo", "icon-l")) : null,
-      h(`button.icon-btn.drives${state.view.name === "settings" ? ".on" : ""}`, { title: t("Settings"), "aria-label": t("Settings"), onclick: () => open({ name: "settings", id: state.allowed.own ? "accounts" : "server" }) }, icon("sliders", "icon-l")),
+      h(`button.icon-btn.drives${["settings", "projects"].includes(state.view.name) ? ".on" : ""}`, { title: t("Settings"), "aria-label": t("Settings"), onclick: () => open({ name: "settings", id: state.allowed.own ? "accounts" : "server" }) }, icon("sliders", "icon-l")),
     ),
     h(
       "div.side-tabs",
@@ -304,7 +302,7 @@ function paint(force) {
     mounted?.destroy?.();
     replace(shell.main);
     mounted =
-      state.view.name === "card" ? mountSession(shell.main, state.view.id) : state.view.name === "projects" ? mountProjects(shell.main, state.view.id) : state.view.name === "settings" ? mountSettings(shell.main, state.view.id) : mountBoard(shell.main);
+      state.view.name === "card" ? mountSession(shell.main, state.view.id) : ["settings", "projects"].includes(state.view.name) ? mountSettings(shell.main, state.view) : mountBoard(shell.main);
     mountedKey = key;
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
   }

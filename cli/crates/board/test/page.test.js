@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { parse } from "../page/diff.js";
 import { detailsOf, whenOf } from "../page/figures.js";
 import { repeated, tallyOf } from "../page/folding.js";
+import { brandName, brandOf } from "../page/logos.js";
 import { markdown } from "../page/md.js";
 import { modelChoices, modelLabel } from "../page/models.js";
 import { crumbs, toggled } from "../page/paths.js";
@@ -52,6 +53,16 @@ test("a model is named by its family and version, and by its id when the name is
     ["gpt-6", "b"],
   ]);
   assert.equal(modelChoices(["a:gpt-6"])[0].line, "");
+});
+
+test("every provider of the program but the one with no brand has its name and logo", () => {
+  const folder = new URL("../../../../core/crates/providers/src/", import.meta.url);
+  const sources = readdirSync(folder, { recursive: true }).filter((each) => /^[a-z]+\/mod\.rs$/.test(each)).map((each) => readFileSync(new URL(each, folder), "utf8"));
+  const ids = sources.map((text) => text.match(/pub const ID: &str = "([^"]+)"/)?.[1]).filter((id) => id && id !== "compatible");
+  assert.ok(ids.length > 0);
+  for (const id of ids) assert.notEqual(brandName(id), id);
+  assert.equal(brandName("constructor"), "constructor");
+  assert.equal(brandName(brandOf("claude:claude-opus-5-5")), "Claude");
 });
 
 test("an answer is shown once, with what it cost, though the usage line comes between its text and its result", () => {
