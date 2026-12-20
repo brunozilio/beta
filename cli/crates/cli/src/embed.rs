@@ -2,11 +2,12 @@ use crate::app::by_hand::ByHand;
 use crate::app::plugins::{self, Loaded, Shelf};
 use crate::app::workspace::{Prepared, prepare, session};
 use crate::app::{Hub, Providers, startup};
-use crate::trail::Trail;
+use crate::trail::{Trail, Witness};
 use commands::Host;
 use commands::{App, Console, Remote, Started, Status};
 use remote::audit::By;
 use sdk::{Front, Tracer};
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use words::tr;
@@ -24,7 +25,10 @@ pub fn trusted(root: &str) -> Result<bool, String> {
 pub fn trust(root: &str) -> Result<(), String> {
     let (store, _) = startup::stores(&startup::home()?);
     let user = builtin::store::Store::config(&store)?.unwrap_or(json::Value::Null);
-    builtin::store::Store::save_config(&store, &builtin::project::trust::trusting(&user, root))
+    builtin::store::Store::save_config(&store, &builtin::project::trust::trusting(&user, root))?;
+    let home = startup::home()?;
+    By::owner("app").note(Path::new(&home), "trust", &[("workspace", root)]);
+    Ok(())
 }
 
 pub struct Opening {
@@ -110,6 +114,10 @@ pub fn run(
     let machine =
         Arc::new(local::Machine::new(passed.variables.clone()).confined(prepared.sandbox.clone()));
     let exporter = startup::tracer(&store, &machine.http, &machine.env)?;
+    let seen = Witness {
+        front: surface,
+        trail: &prepared.trail,
+    };
     let browser = ByHand {
         real: &machine.browser,
         console: surface,
@@ -117,7 +125,7 @@ pub fn run(
     let host = Host {
         core: harness::Host {
             config: builtin::store::Store::config(&store)?,
-            front: surface,
+            front: &seen,
             http: &machine.http,
             clock: &machine.clock,
             random: &machine.random,

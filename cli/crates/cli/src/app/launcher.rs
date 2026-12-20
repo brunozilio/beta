@@ -1,7 +1,9 @@
+use crate::trail::Trail;
 use builtin::background::Launcher;
 use local::shell::Grant;
 use sdk::ports::Shell;
 use std::env;
+use std::sync::Arc;
 use words::tr;
 
 pub const AGENT_RUN: &str = "agent-run";
@@ -12,6 +14,7 @@ pub struct Detacher {
     pub root: String,
     pub environment: Vec<(String, String)>,
     pub grant: Grant,
+    pub trail: Arc<Trail>,
 }
 
 pub fn inherited() -> Vec<(String, String)> {
@@ -21,6 +24,7 @@ pub fn inherited() -> Vec<(String, String)> {
         remote::process::resume(),
         remote::process::prompt(),
         remote::process::by(),
+        remote::process::within(),
         crate::watching::run(),
     ];
     env::vars()
@@ -58,6 +62,9 @@ impl Launcher for Detacher {
             .iter()
             .map(|(name, value)| (name.as_str(), value.as_str()))
             .collect();
+        let (named, by) = (remote::process::by(), self.trail.by().value().to_json());
+        let mut pairs = pairs;
+        pairs.push((&named, &by));
         let command = self.command(task)?;
         self.grant.allow(&command);
         shell.start_with(&command, &self.root, &pairs)

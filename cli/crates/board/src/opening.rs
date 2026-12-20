@@ -87,6 +87,7 @@ impl Board {
             programs,
             random,
             data,
+            noted: Arc::clone(&noted),
         });
         let (stopping, stopped) = channel();
         let board = Arc::new(Board {

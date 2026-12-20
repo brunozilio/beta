@@ -10,6 +10,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         submit: &str,
         back: bool,
     ) -> Result<Filled, String> {
+        self.dialogued(steps.first().map_or(submit, |step| &step.title));
         let view = match steps.iter().any(|step| step.secret) {
             true => self.private(),
             false => self.commanding(),

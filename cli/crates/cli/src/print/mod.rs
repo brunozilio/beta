@@ -175,7 +175,7 @@ fn opened<'a>(
     parts.agent_options.push(builtin::background::option());
     let configured = builtin::store::configured(&host.home, given.to_vec());
     parts.hooks.push(configured);
-    parts.hooks.push(crate::trail::hook(trail));
+    parts.hooks.extend(crate::trail::hooks(trail));
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &hooks)?;
     builtin::hooks::commands::insert(&mut parts.hooks, hooked);

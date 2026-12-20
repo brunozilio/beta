@@ -134,6 +134,10 @@ impl Door {
         self.in_turn(|| self.identity.signed(name, password).is_some())
     }
 
+    pub fn known(&self, name: &str) -> Option<Principal> {
+        self.identity.known(name)
+    }
+
     pub fn sign_in(&self, name: &str, password: &str) -> Result<Option<String>, String> {
         let credential = self.in_turn(|| self.identity.signed(name, password))?;
         credential.map_or(Ok(None), |credential| self.enter(&credential))

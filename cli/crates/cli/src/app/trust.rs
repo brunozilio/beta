@@ -71,9 +71,11 @@ pub(crate) fn already(store: &dyn Store, root: &str) -> Result<bool, String> {
     Ok(!needed(&local::files::Files, &user, root))
 }
 
-pub(crate) fn keep(store: &dyn Store, root: &str) -> Result<(), String> {
+pub(crate) fn keep(store: &dyn Store, home: &str, root: &str) -> Result<(), String> {
     let user = store.config()?.unwrap_or(Value::Null);
-    store.save_config(&trust::trusting(&user, root))
+    store.save_config(&trust::trusting(&user, root))?;
+    crate::trail::by_hand(Path::new(home), "trust", &[("workspace", root)]);
+    Ok(())
 }
 
 pub(crate) fn asked<W: Write>(ui: &Ui<W>, root: &str, grace: Duration) -> Result<bool, String> {

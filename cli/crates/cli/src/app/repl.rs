@@ -117,7 +117,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                 Event::Draft(request) => self.draft(who, &request),
                 Event::Sessions => self.sessions(who)?,
                 Event::Eof | Event::Interrupt if self.screen.holds(who) => return Ok(None),
-                Event::CycleMode(mode) => self.screen.cycled(who, mode)?,
+                Event::CycleMode(mode) => self.screen.moved(mode)?,
                 Event::Eof | Event::Interrupt | Event::Unqueue | Event::Tick => {}
             }
         }

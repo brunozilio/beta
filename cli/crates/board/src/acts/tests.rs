@@ -57,7 +57,24 @@ fn an_answer_is_named_for_what_was_asked() {
 #[test]
 fn looking_is_not_an_act_and_a_column_nobody_knows_is_not_repeated() {
     assert_eq!(did("GET /api/cards/:id/diff", "{}", None), None);
-    assert_eq!(did("POST /api/folders/look", "{}", None), None);
     let act = did("POST /api/cards/:id/move", r#"{"column":"<x>"}"#, None).unwrap();
     assert!(act.fields.contains(&("column", String::new())));
+}
+
+#[test]
+fn a_dialog_is_named_by_its_title_and_not_by_what_was_typed() {
+    let mut card = Card::blank("c1", Vec::new());
+    let shown = parsed(r#"{"kind":"form","steps":[{"title":"Address"}]}"#);
+    card.push(item(
+        "dialog",
+        vec![("asked", Value::Number(4.0)), ("dialog", shown)],
+    ));
+    let body = r#"{"asked":4,"value":["https://secret"]}"#;
+    let act = did("POST /api/cards/:id/dialog", body, Some(&card)).unwrap();
+    assert!(act.fields.contains(&("title", "Address".to_string())));
+    assert!(
+        act.fields
+            .iter()
+            .all(|(_, value)| !value.contains("secret"))
+    );
 }

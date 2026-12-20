@@ -26,6 +26,8 @@ pub fn start(app: &App, name: &str, args: &str) -> Result<(), String> {
     let input = Value::Object(vec![("args".to_string(), Value::String(args.to_string()))]);
     let input = input.to_json();
     started(app, &["run", name, "--run", &run, "--input", &input])?;
+    app.console
+        .note("workflow start", &[("workflow", name), ("run", &run)]);
     app.console.brief(&tr!(
         "started {0} in the background; /workflows {0} shows how it goes",
         run

@@ -7,7 +7,7 @@ use crate::link::CLOSE;
 use crate::value::{kind, text};
 
 const LONGEST: usize = 20;
-const QUIET: [&str; 3] = ["keys", "size", "close"];
+const QUIET: [&str; 2] = ["keys", "size"];
 const REFUSED: &str = "Your access does not allow that; ask who runs this computer for it.";
 
 fn plain(body: &Value) -> bool {

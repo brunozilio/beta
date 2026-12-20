@@ -32,10 +32,10 @@ fn opened(path: &Path) -> Result<File, String> {
         .map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
-pub(crate) fn append(path: &Path, line: &str) {
-    if let Ok(mut file) = opened(path) {
-        let _ = file.write_all(format!("{line}\n").as_bytes());
-    }
+pub(crate) fn append(path: &Path, line: &str) -> Result<(), String> {
+    opened(path)?
+        .write_all(format!("{line}\n").as_bytes())
+        .map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
 pub(crate) fn now() -> String {
@@ -56,7 +56,7 @@ pub fn note(home: &Path, text: &str) {
         let _ = fs::rename(&path, path.with_extension("log.1"));
     }
     let line = text.replace(['\n', '\r'], " ");
-    append(&path, &format!("{} [{}] {line}", now(), std::process::id()));
+    let _ = append(&path, &format!("{} [{}] {line}", now(), std::process::id()));
 }
 
 pub fn tail(home: &Path, most: usize) -> String {

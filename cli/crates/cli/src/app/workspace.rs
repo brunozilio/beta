@@ -133,6 +133,12 @@ pub fn prepare(
         Ok(folder) => coauthor::hooked(&mut passed.variables, &folder),
         Err(problem) => problems.push(problem),
     }
+    let agent = (remote::process::within(), "agent".to_string());
+    passed.variables.push(agent);
+    let named = remote::process::home_variable();
+    if env::var_os(&named).is_some() && !passed.variables.iter().any(|(name, _)| *name == named) {
+        passed.variables.push((named, home.to_string()));
+    }
     let sandbox = super::sandbox::of(&user, &root, &passed.variables)?;
     Ok(Prepared {
         trail: Trail::attached(home, &root),
@@ -211,7 +217,7 @@ pub(crate) fn session<'a>(
         &host.home,
         prepared.given.clone(),
     ));
-    parts.hooks.push(crate::trail::hook(&prepared.trail));
+    parts.hooks.extend(crate::trail::hooks(&prepared.trail));
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &prepared.hooks)?;
     builtin::hooks::commands::insert(&mut parts.hooks, hooked);

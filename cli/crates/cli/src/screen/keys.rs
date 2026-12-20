@@ -158,8 +158,8 @@ impl<W: Write + Send + 'static> Screen<W> {
                     };
                     self.queue_shown(shown)?;
                 }
-                Event::Interrupt => self.interrupted(who),
-                Event::CycleMode(chosen) => self.cycled(who, chosen)?,
+                Event::Interrupt => self.cancel(true),
+                Event::CycleMode(chosen) => self.moved(chosen)?,
                 Event::Sessions => match who {
                     Some(phone) => self.remote.back(phone),
                     None => self.move_away()?,
@@ -175,6 +175,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         if let Some((tabs, opened)) = beside
             && lock(&self.view(who)).glance(tabs, opened)?
         {
+            self.glanced(who, &text);
             return Ok(());
         }
         let shown = {

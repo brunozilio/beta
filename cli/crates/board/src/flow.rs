@@ -1,6 +1,8 @@
+use crate::acts::Noted;
 use crate::card::{Card, item, mode_for, spoken};
 use crate::delivery::Delivery;
 use crate::machine::{Programs, now};
+use crate::people::Person;
 use crate::projects::{Projects, kept, remembered};
 use crate::prompts::{following, planning};
 use crate::runner::{Ended, Runner, Turn, commanded};
@@ -27,6 +29,7 @@ pub struct Flow {
     pub programs: Programs,
     pub random: Arc<dyn Random>,
     pub data: PathBuf,
+    pub noted: Noted,
 }
 
 fn drafted(card: &Card, path: Option<&str>) -> String {
@@ -38,6 +41,12 @@ fn drafted(card: &Card, path: Option<&str>) -> String {
 impl Flow {
     pub fn card(&self, id: &str) -> Result<Card, String> {
         self.store.get(id).ok_or_else(|| "no such task".to_string())
+    }
+
+    pub fn did(&self, id: &str, did: &str, fields: &[(&str, &str)]) {
+        let mut all = vec![("task", id)];
+        all.extend_from_slice(fields);
+        (self.noted)(&Person::server(), did, &all);
     }
 
     pub fn note(&self, id: &str, words: &str) {
@@ -121,6 +130,7 @@ impl Flow {
         set(&mut project.0, "updatedAt", at);
         let name = project.text("name").to_string();
         self.projects.put(project)?;
+        self.did(id, "project memory", &[("project", card.text("project"))]);
         let added = added.join("; ");
         self.note(id, &format!("Saved to {name}'s memory: {added}"));
         Ok(())

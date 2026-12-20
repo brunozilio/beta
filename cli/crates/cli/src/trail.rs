@@ -1,6 +1,10 @@
+mod acts;
 mod settled;
+mod witness;
 
-pub use settled::hook;
+pub use witness::Witness;
+
+use sdk::Hook;
 
 use builtin::tools::review::{self, BYPASS, MANUAL};
 use remote::audit::By;
@@ -9,9 +13,12 @@ use sdk::{Answer, Question};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+const LONGEST: usize = 80;
+
 struct Now {
     by: By,
     session: String,
+    asked: String,
 }
 
 pub struct Trail {
@@ -22,7 +29,22 @@ pub struct Trail {
 }
 
 pub fn by_hand(home: &Path, did: &str, fields: &[(&str, &str)]) {
-    By::owner("terminal").note(home, did, fields);
+    outside("terminal").note(home, did, fields);
+}
+
+pub fn hooks(trail: &Arc<Trail>) -> Vec<Box<dyn Hook>> {
+    let mut hooks = acts::hooks(trail);
+    hooks.push(settled::hook(trail));
+    hooks
+}
+
+fn outside(via: &'static str) -> By {
+    let within = std::env::var(remote::process::within()).unwrap_or_default();
+    match within.as_str() {
+        "" => By::owner(via),
+        "daemon" => By::itself("daemon", "daemon"),
+        _ => By::itself("agent", "agent"),
+    }
 }
 
 fn given() -> Option<By> {
@@ -39,18 +61,19 @@ impl Trail {
             now: Mutex::new(Now {
                 by,
                 session: String::new(),
+                asked: String::new(),
             }),
         }
     }
 
     pub fn attached(home: &str, workspace: &str) -> Arc<Trail> {
-        let by = given().unwrap_or_else(|| By::owner("terminal"));
+        let by = given().unwrap_or_else(|| outside("terminal"));
         Arc::new(Trail::new(home, workspace, by))
     }
 
     pub fn printed(home: &str, workspace: &str, by: Option<By>) -> Arc<Trail> {
         let watched = by.is_some();
-        let by = by.unwrap_or_else(|| By::owner("print"));
+        let by = by.unwrap_or_else(|| outside("print"));
         Arc::new(Trail {
             watched,
             ..Trail::new(home, workspace, by)
@@ -69,11 +92,16 @@ impl Trail {
         self.now().session = session.to_string();
     }
 
+    pub fn by(&self) -> By {
+        self.now().by.clone()
+    }
+
     pub fn note(&self, did: &str, fields: &[(&str, &str)]) {
-        let (by, session) = {
-            let now = self.now();
-            (now.by.clone(), now.session.clone())
-        };
+        self.note_by(&self.by(), did, fields);
+    }
+
+    pub fn note_by(&self, by: &By, did: &str, fields: &[(&str, &str)]) {
+        let session = self.now().session.clone();
         let mut all = vec![
             ("session", session.as_str()),
             ("workspace", self.workspace.as_str()),
@@ -90,9 +118,22 @@ impl Trail {
 
     pub fn line(&self, session: &str, line: &str) {
         self.opened(session);
+        self.beside(line);
+    }
+
+    pub fn beside(&self, line: &str) {
+        self.now().asked.clear();
         if !line.trim().is_empty() {
             let (did, command) = toolbox::line::kind(line);
             self.told(did, &[("command", command)]);
+        }
+    }
+
+    pub fn dialog(&self, title: &str) {
+        let title: String = title.chars().take(LONGEST).collect();
+        let former = std::mem::replace(&mut self.now().asked, title.clone());
+        if former != title {
+            self.told("dialog", &[("title", &title)]);
         }
     }
 

@@ -101,6 +101,10 @@ pub trait Identity: Send + Sync {
     fn signed(&self, _name: &str, _password: &str) -> Option<String> {
         None
     }
+
+    fn known(&self, _name: &str) -> Option<Principal> {
+        None
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -158,6 +158,7 @@ impl Heed for Flow {
         };
         if allowed_already(&card, ask) {
             self.runner.answer(id, asked, allowance(true));
+            self.did(id, "approve", &[("tool", text(ask, "tool"))]);
             let said = "Allowed: all edits are allowed this session";
             let item = text(ask, "id");
             self.store

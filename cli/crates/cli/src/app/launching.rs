@@ -1,18 +1,24 @@
 use super::launcher::{self, Detacher};
 use super::workspace::Prepared;
+use crate::trail::Trail;
 use builtin::workflows::Granted;
 use commands::App;
 use local::shell::Grant;
 use std::env;
 use std::sync::Arc;
 
-fn detacher(home: &str, root: &str, grant: Grant) -> Result<Detacher, String> {
+fn detacher(
+    home: &str,
+    root: &str,
+    (grant, trail): (Grant, &Arc<Trail>),
+) -> Result<Detacher, String> {
     Ok(Detacher {
         program: program()?,
         home: home.to_string(),
         root: root.to_string(),
         environment: launcher::inherited(),
         grant,
+        trail: Arc::clone(trail),
     })
 }
 
@@ -21,19 +27,28 @@ pub(crate) type Launchers = (
     Arc<builtin::tools::workflow::Desk>,
 );
 
-pub(crate) fn launchers(home: &str, root: &str, grant: Grant) -> Result<Launchers, String> {
+pub(crate) fn launchers(
+    home: &str,
+    root: &str,
+    (grant, trail): (Grant, &Arc<Trail>),
+) -> Result<Launchers, String> {
     let ours = grant.clone();
+    let mut environment = launcher::inherited();
+    environment.push((remote::process::within(), "agent".to_string()));
     let runner = builtin::workflows::Runner {
         granted: Granted::by(move |line| ours.allow(line)),
         program: program()?,
         home: home.to_string(),
-        environment: launcher::inherited(),
+        environment,
     };
     let desk = builtin::tools::workflow::Desk {
         runner,
         personal: env::var("HOME").unwrap_or_default(),
     };
-    Ok((Arc::new(detacher(home, root, grant)?), Arc::new(desk)))
+    Ok((
+        Arc::new(detacher(home, root, (grant, trail))?),
+        Arc::new(desk),
+    ))
 }
 
 pub(crate) fn offered(

@@ -12,7 +12,7 @@ pub(super) struct Settled {
     before: Mutex<Value>,
 }
 
-pub fn hook(trail: &Arc<Trail>) -> Box<dyn Hook> {
+pub(super) fn hook(trail: &Arc<Trail>) -> Box<dyn Hook> {
     Box::new(Settled::new(trail))
 }
 

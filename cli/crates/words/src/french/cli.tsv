@@ -228,3 +228,4 @@ That no longer opens this server for {}.	Cela n'ouvre plus ce serveur pour {}.
 Connection lost; trying again. ctrl+c leaves the session working.	Connexion perdue ; nouvel essai. ctrl+c quitte et laisse la session travailler.
 this needs a terminal; run it in one	ceci a besoin d'un terminal ; lancez-le dans un terminal
 lost the session; {} continues it	la session a été perdue ; {} la reprend
+The audit cannot be written to logs/audit.jsonl; free the disk or fix the folder.	L'audit ne peut pas être écrit dans logs/audit.jsonl ; libérez de l'espace disque ou corrigez le dossier.

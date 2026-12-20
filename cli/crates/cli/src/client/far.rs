@@ -124,13 +124,13 @@ fn linked(home: &str) -> Result<(), String> {
     process::ensure(path)?;
     let mut environment = launcher::inherited();
     environment.retain(|(name, _)| *name != variable);
-    let trusting = root.clone();
+    let (trusting, kept) = (root.clone(), home.to_string());
     Relay {
         home: path,
         root: &root,
         trusted,
         environment,
-        trust: Box::new(move || trust::keep(&store as &dyn Store, &trusting)),
+        trust: Box::new(move || trust::keep(&store as &dyn Store, &kept, &trusting)),
     }
     .run(BufReader::new(io::stdin()), io::stdout())
 }

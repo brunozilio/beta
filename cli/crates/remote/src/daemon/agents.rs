@@ -13,6 +13,7 @@ use super::Launch;
 use super::events::{Events, delivered};
 use super::gate::Gate;
 use super::idle::{Cause, Quiet};
+use super::noted;
 use super::pages::{Pages, answered};
 use super::router::Router;
 use super::watched::watch;
@@ -127,16 +128,22 @@ fn serve(agents: &Agents, socket: TcpStream) {
     };
     let hello = json::parse(&first).unwrap_or(Value::Null);
     if kind(&hello) == "event" {
-        reply(&socket, &delivered(&agents.events, &hello));
+        let told = delivered(&agents.events, &hello);
+        noted::delivered(&agents.home, &hello, &told);
+        reply(&socket, &told);
         return;
     }
     let person = entering(agents, &hello);
     if person.is_none() && !agents.keys.admits(kind(&hello), text(&hello, "key")) {
         let refused = object(vec![("type", string("error")), ("text", string(WRONG_KEY))]);
+        noted::refused(&agents.home, &hello);
         reply(&socket, &refused);
         return;
     }
     agents.quiet.touch();
+    if !["register", "view", "phone"].contains(&kind(&hello)) {
+        noted::asked(&agents.home, &hello);
+    }
     if let Some(told) = told(agents, &hello) {
         reply(&socket, &told);
         return;
@@ -251,9 +258,13 @@ fn watching(
     if pairs {
         files::pair(&agents.home);
     }
+    let gone = person.clone();
     let viewer = match person {
         None => agents.router.viewer_link(outbox),
-        Some(person) => agents.router.phone_link(outbox, person),
+        Some(person) => {
+            noted::came(&agents.home, &person, "enter");
+            agents.router.phone_link(outbox, person)
+        }
     };
     thread::spawn(move || write(writer, &inbox));
     for line in lines {
@@ -268,6 +279,9 @@ fn watching(
             Ok(None) => {}
             Err(problem) => agents.router.failed(&start.ticket, &problem),
         }
+    }
+    if let Some(person) = gone {
+        noted::came(&agents.home, &person, "leave");
     }
     agents.router.phone_unlink(viewer);
     let _ = socket.shutdown(Shutdown::Both);

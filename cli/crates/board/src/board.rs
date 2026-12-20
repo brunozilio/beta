@@ -163,7 +163,10 @@ impl Board {
             body: body.unwrap_or(Value::Null),
             person,
         };
-        let card = self.flow.store.get(&id);
+        let card = match call.route.contains("/api/console") {
+            true => Some(self.console.card(&self.settings().effort)),
+            false => self.flow.store.get(&id),
+        };
         let act = acts::of(&call, card.as_ref());
         let outcome = match person.may(&route) {
             true => {
@@ -175,7 +178,8 @@ impl Board {
                 Err(refuse(403, why))
             }
         };
-        if let Some(act) = act {
+        let peeked = || matches!(outcome, Err(Refused(403, _))).then(acts::look);
+        if let Some(act) = act.or_else(peeked) {
             acts::noted(&self.noted, person, act, &outcome);
         }
         outcome

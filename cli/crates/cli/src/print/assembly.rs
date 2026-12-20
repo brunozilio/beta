@@ -20,7 +20,7 @@ pub fn served<W: Write + Send>(
     let (started, shelf, problems) = assembled(&loaded, host, prepared)?;
     let alone = Alone(tr!("remote control is not available in print mode"));
     let mut app = App::new(printer, host, (&Hub, &alone, &shelf), started, true);
-    let (_, desk) = launchers(&host.home, &host.root, grant)?;
+    let (_, desk) = launchers(&host.home, &host.root, (grant, &prepared.trail))?;
     let problems = offered(&mut app, &desk, (prepared, [loaded.problems, problems]));
     warn(&problems);
     let kept = app.kept();
