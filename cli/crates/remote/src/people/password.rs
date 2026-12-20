@@ -27,15 +27,17 @@ fn matches(kept: &str, password: &str) -> bool {
     rounds.is_some() && same(kept, &given)
 }
 
-fn entry(home: &Path, person: &Person) -> Option<String> {
+pub(super) fn entry(home: &Path, person: &Person) -> Option<String> {
+    if person.password.is_empty() {
+        return None;
+    }
     let secret = files::secret(home).ok()?;
     let labelled = format!("{LABEL}{} {}", person.name, person.password);
     Some(hex(&hmac_sha256(secret.as_bytes(), labelled.as_bytes())))
 }
 
 pub(super) fn opens(home: &Path, person: &Person, credential: &str) -> bool {
-    let has = !person.password.is_empty();
-    has && entry(home, person).is_some_and(|entry| same(&entry, credential))
+    entry(home, person).is_some_and(|entry| same(&entry, credential))
 }
 
 pub(super) fn signed(home: &Path, name: &str, password: &str) -> Option<String> {

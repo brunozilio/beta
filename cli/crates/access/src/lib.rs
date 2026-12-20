@@ -1,3 +1,4 @@
+use json::Value;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,6 +99,10 @@ pub trait SignOn: Send + Sync {
 pub trait Identity: Send + Sync {
     fn identify(&self, credential: &str) -> Option<Principal>;
 
+    fn mark(&self, credential: &str) -> Option<String>;
+
+    fn marked(&self, mark: &str) -> Option<Principal>;
+
     fn signed(&self, _name: &str, _password: &str) -> Option<String> {
         None
     }
@@ -105,6 +110,12 @@ pub trait Identity: Send + Sync {
     fn known(&self, _name: &str) -> Option<Principal> {
         None
     }
+}
+
+pub trait Ledger: Send + Sync {
+    fn read(&self) -> Value;
+
+    fn write(&self, entries: &Value);
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

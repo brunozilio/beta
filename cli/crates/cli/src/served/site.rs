@@ -1,6 +1,7 @@
 use super::board::{Boarding, opened};
 use super::company;
 use super::directory::{Kept, standing};
+use super::ledger::Signed;
 use crate::app::launcher;
 use access::Principal;
 use board::Board;
@@ -113,7 +114,9 @@ impl Served {
         let home = PathBuf::from(home);
         let identity = people::Keyed { home: home.clone() };
         let people = Arc::new(identity);
-        let door = Door::new(people.clone()).passkeys(people);
+        let door = Door::new(people.clone())
+            .passkeys(people)
+            .remembering(Arc::new(Signed { home: home.clone() }));
         let directory = Arc::new(Kept::new(home.clone()));
         let door = match provisioning(&configured(&home)) {
             Some(_) => door.standing(standing(Arc::clone(&directory))),

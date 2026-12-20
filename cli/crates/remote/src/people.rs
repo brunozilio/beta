@@ -10,6 +10,7 @@ pub use password::set as password;
 use crate::files::{self, same};
 use crate::value::{object, string, text};
 
+mod marks;
 mod passkeys;
 mod password;
 
@@ -39,6 +40,14 @@ impl Person {
             password: password.to_string(),
             passkeys: passkeys::read(value),
         })
+    }
+
+    fn principal(&self) -> Principal {
+        Principal {
+            id: self.name.clone(),
+            name: self.name.clone(),
+            role: self.role,
+        }
     }
 
     fn value(&self) -> Value {
@@ -139,12 +148,15 @@ impl Identity for Keyed {
                 || password::opens(&self.home, each, credential)
                 || passkeys::opens(&self.home, each, credential)
         };
-        let found = people.iter().find(enters)?;
-        Some(Principal {
-            id: found.name.clone(),
-            name: found.name.clone(),
-            role: found.role,
-        })
+        people.iter().find(enters).map(Person::principal)
+    }
+
+    fn mark(&self, credential: &str) -> Option<String> {
+        marks::mark(&self.home, credential)
+    }
+
+    fn marked(&self, mark: &str) -> Option<Principal> {
+        marks::find(&self.home, mark)
     }
 
     fn known(&self, name: &str) -> Option<Principal> {

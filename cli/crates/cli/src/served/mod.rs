@@ -1,6 +1,7 @@
 mod board;
 mod company;
 mod directory;
+mod ledger;
 mod pages;
 mod site;
 

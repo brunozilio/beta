@@ -37,6 +37,15 @@ impl Identity for People {
     fn signed(&self, name: &str, password: &str) -> Option<String> {
         (password == "right").then(|| name.to_string())
     }
+
+    fn mark(&self, credential: &str) -> Option<String> {
+        self.identify(credential)
+            .map(|_| format!("mark of {credential}"))
+    }
+
+    fn marked(&self, mark: &str) -> Option<Principal> {
+        self.identify(mark.strip_prefix("mark of ")?)
+    }
 }
 
 impl Passkeys for People {
