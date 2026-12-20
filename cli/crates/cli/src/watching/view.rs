@@ -3,6 +3,7 @@ use remote::{Listed, Seat, Seen, Viewer};
 use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
+use ui::echo::Echo;
 use ui::keys::{Key, encode};
 use ui::terminal::Lent;
 
@@ -13,6 +14,7 @@ pub struct Driving<'a> {
     pub escape_leaves: bool,
     pub eof_leaves: bool,
     pub listed: &'a mut dyn FnMut(Vec<Listed>),
+    pub echo: Option<Echo>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,6 +31,7 @@ pub fn seat<W: Write + Send + 'static>(screen: &Screen<W>, holds: bool) -> Seat 
     let (level, shade) = theme.names();
     Seat {
         holds,
+        echoes: false,
         level: level.to_string(),
         shade: shade.to_string(),
     }
@@ -51,6 +54,7 @@ pub fn view<W: Write + Send + 'static>(
         escape_leaves: true,
         eof_leaves: true,
         listed: &mut |_| {},
+        echo: None,
     };
     let driven = viewer
         .open(&session, size, &seat(screen, false))
@@ -68,7 +72,10 @@ pub fn drive<W: Write + Send + 'static>(
     loop {
         loop {
             match viewer.next(Duration::ZERO) {
-                Seen::Screen(data) => screen.lent_write(&data)?,
+                Seen::Screen(data) => match &mut driving.echo {
+                    Some(echo) => screen.lent_write(&echo.shown(&data))?,
+                    None => screen.lent_write(&data)?,
+                },
                 Seen::Sessions(listed) => (driving.listed)(listed),
                 Seen::Back => return Ok(Driven::Back),
                 Seen::Closed => return Ok(Driven::Closed),
@@ -94,6 +101,9 @@ pub fn drive<W: Write + Send + 'static>(
             Lent::Key(key) => {
                 let data = encode(&key);
                 if !data.is_empty() {
+                    if let Some(echo) = &mut driving.echo {
+                        screen.lent_write(&echo.typed(&data))?;
+                    }
                     viewer.keys(&data)?;
                 }
             }

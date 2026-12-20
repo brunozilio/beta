@@ -48,8 +48,12 @@ impl<W: Write> Terminal<W> {
             .map(|row| format!("{pad}{row}"))
             .collect();
         let cursor = self.cursor().map(|(row, column)| (row, column + GUTTER));
+        if let Some(row) = self.titled.telling.guessed() {
+            self.screen.forget(row);
+        }
         let mut codes = std::mem::take(&mut self.outbox);
         codes.push_str(&self.screen.render(&frame, cursor));
+        self.marked(&mut codes);
         if codes.is_empty() {
             return Ok(());
         }

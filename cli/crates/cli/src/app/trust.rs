@@ -66,7 +66,17 @@ pub(crate) fn decided(
     Ok(true)
 }
 
-fn asked<W: Write>(ui: &Ui<W>, root: &str, grace: Duration) -> Result<bool, String> {
+pub(crate) fn already(store: &dyn Store, root: &str) -> Result<bool, String> {
+    let user = store.config()?.unwrap_or(Value::Null);
+    Ok(!needed(&local::files::Files, &user, root))
+}
+
+pub(crate) fn keep(store: &dyn Store, root: &str) -> Result<(), String> {
+    let user = store.config()?.unwrap_or(Value::Null);
+    store.save_config(&trust::trusting(&user, root))
+}
+
+pub(crate) fn asked<W: Write>(ui: &Ui<W>, root: &str, grace: Duration) -> Result<bool, String> {
     let warning = tr!(
         "Its repositories bring skills, agents, settings, hooks or memory in {}/, and hooks run commands on this computer. Trust it only if you know where its files came from.",
         toolbox::brand::folder()

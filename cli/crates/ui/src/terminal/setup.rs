@@ -159,6 +159,10 @@ impl<W: Write> Terminal<W> {
         self.line = Line::of(text);
     }
 
+    pub fn line(&self) -> &str {
+        &self.line.text
+    }
+
     pub fn mode(&self) -> usize {
         self.mode
     }

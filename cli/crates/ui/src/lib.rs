@@ -4,6 +4,7 @@ mod clipboard;
 pub mod complete;
 mod dialog;
 pub mod diffview;
+pub mod echo;
 pub mod editor;
 pub mod fleet;
 pub mod gauge;

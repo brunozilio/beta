@@ -160,7 +160,6 @@ Port for phones: {}	Port für Handys: {}
 Web page: {}	Webseite: {}
 This session already runs in the background.	Diese Session läuft bereits im Hintergrund.
 this session runs in this terminal alone: {}	diese Session läuft nur in diesem Terminal: {}
-lost the session; {} --resume {} continues it	die Session ging verloren; {} --resume {} setzt sie fort
 {0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.	{0} access list zeigt, wer die Sessions dieses Computers erreichen darf; {0} access add <name> viewer|approver|operator|admin gibt jemandem einen eigenen Schlüssel, zum Zusehen, auch zum Genehmigen oder für alles; {0} access remove <name> nimmt ihn zurück und trennt die Person; {0} access password <name> [role] liest ein Passwort für sie von der Standardeingabe; {0} access passkeys <name> listet die Passkeys dieser Person auf, und remove <passkey> oder remove all dahinter entfernt sie.
 Only you have access.	Nur du hast Zugriff.
 {} signs in with this password, shown only now: {}	{} meldet sich mit diesem Passwort an, das nur jetzt gezeigt wird: {}
@@ -225,3 +224,7 @@ Your account	Dein Konto
 passkeys: {}	Passkeys: {}
 {} has no passkeys.	{} hat keine Passkeys.
 That no longer opens this server for {}.	Das öffnet diesen Server für {} nicht mehr.
+{0} on <user@server> [folder] opens a session of the {0} on that server from this terminal, over SSH, with what you type drawn at once; -i <key> picks the SSH key and --resume <id> continues a session.	{0} on <Benutzer@Server> [Ordner] öffnet in diesem Terminal per SSH eine Sitzung des {0} auf diesem Server und zeigt sofort, was du tippst; -i <Schlüssel> wählt den SSH-Schlüssel und --resume <id> setzt eine Sitzung fort.
+Connection lost; trying again. ctrl+c leaves the session working.	Verbindung verloren; neuer Versuch. ctrl+c beendet die Ansicht, die Sitzung arbeitet weiter.
+this needs a terminal; run it in one	dies braucht ein Terminal; starte es in einem
+lost the session; {} continues it	die Sitzung ging verloren; {} setzt sie fort

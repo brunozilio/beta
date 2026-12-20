@@ -1,5 +1,7 @@
 mod attached;
 mod begun;
+pub mod far;
+mod place;
 
 pub use begun::begun;
 
@@ -7,6 +9,7 @@ use crate::app::{farewell, front, launcher, machine, trust, workspace};
 use crate::screen::Screen;
 use attached::{Attached, Ended};
 use builtin::store::JsonFiles;
+use place::Place;
 use remote::process;
 use remote::{Task, Viewer};
 use std::path::Path;
@@ -78,7 +81,7 @@ pub fn run(home: &str) -> Result<Ran, String> {
     let screen = Screen::new(ui);
     let mut attached = Attached {
         screen: &screen,
-        home: path,
+        place: Place::Here(path),
         viewer,
         session,
         root,

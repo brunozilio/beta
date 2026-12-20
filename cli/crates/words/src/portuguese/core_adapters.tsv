@@ -99,3 +99,6 @@ too many people are signing in at once; try again in a minute	muita gente está 
 {} signed in, but no group of theirs has access; ask who runs this server	{} entrou, mas nenhum grupo dessa pessoa tem acesso; fale com quem cuida deste servidor
 the company's answer was refused; whoever runs this server finds the reason in its log	a resposta da empresa foi recusada; quem cuida deste servidor encontra o motivo no registro dele
 the company's sign-in cannot be reached now; whoever runs this server finds the reason in its log	o login da empresa não pode ser alcançado agora; quem cuida deste servidor encontra o motivo no registro dele
+cannot run ssh: {}	não consigo rodar o ssh: {}
+cannot read what ssh answers	não consigo ler a resposta do ssh
+could not reach {}: check that ssh opens it and that {} is installed and up to date there	não consegui chegar a {}: veja se o ssh abre esse servidor e se o {} está instalado e atualizado lá

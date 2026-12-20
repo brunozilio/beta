@@ -58,26 +58,26 @@ pub fn show<W: Write + Send + 'static>(
     current: &Status,
     moved: &str,
 ) -> Result<(), String> {
-    let shown = listed(screen, home, (current, moved), false).map(|_| ());
+    let viewer = Viewer::connect(home)?.carrying(crate::app::launcher::inherited());
+    let shown = listed(screen, viewer, (current, moved), false).map(|_| ());
     screen.take_back()?;
     shown
 }
 
 pub fn pick<W: Write + Send + 'static>(
     screen: &Screen<W>,
-    home: &Path,
+    viewer: Viewer,
     current: &Status,
 ) -> Result<Option<String>, String> {
-    listed(screen, home, (current, ""), true)
+    listed(screen, viewer, (current, ""), true)
 }
 
 fn listed<W: Write + Send + 'static>(
     screen: &Screen<W>,
-    home: &Path,
+    viewer: Viewer,
     (current, moved): (&Status, &str),
     picks: bool,
 ) -> Result<Option<String>, String> {
-    let viewer = Viewer::connect(home)?.carrying(crate::app::launcher::inherited());
     let listed = viewer.everything()?;
     let size = screen.lend()?;
     let mut board = Board {
@@ -263,6 +263,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
             escape_leaves: false,
             eof_leaves: true,
             listed: &mut |listed| latest = Some(listed),
+            echo: None,
         };
         let driven = drive(self.screen, &mut self.viewer, &mut self.size, &mut driving);
         self.viewer.close()?;

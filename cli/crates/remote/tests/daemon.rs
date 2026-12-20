@@ -113,6 +113,7 @@ mod tests {
     fn seated() -> remote::Seat {
         remote::Seat {
             holds: true,
+            echoes: false,
             level: "ansi256".to_string(),
             shade: "dark".to_string(),
         }
