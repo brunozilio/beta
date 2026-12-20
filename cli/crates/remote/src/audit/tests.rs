@@ -1,4 +1,4 @@
-use super::{note, path};
+use super::{By, note, path};
 
 #[test]
 fn each_act_is_one_line_that_nothing_in_it_can_break() {
@@ -21,4 +21,18 @@ fn each_act_is_one_line_that_nothing_in_it_can_break() {
     assert_eq!(lines[0].get("workspace").unwrap().as_str(), Some("/w"));
     assert!(lines[0].get("session").is_none());
     assert_eq!(lines[1].get("did").unwrap().as_str(), Some("end"));
+}
+
+#[test]
+fn whoever_acts_crosses_the_wire_whole_and_a_stranger_does_not() {
+    let owner = By::owner("terminal");
+    assert_eq!(By::read(&owner.value()), Some(owner));
+    for wrong in [
+        "{}",
+        r#"{"id":"ana","name":"ana","role":"king","via":"web"}"#,
+        r#"{"id":"ana","name":"ana","role":"admin","via":"radio"}"#,
+        r#"{"id":"","name":"ana","role":"admin","via":"web"}"#,
+    ] {
+        assert_eq!(By::read(&json::parse(wrong).unwrap()), None, "{wrong}");
+    }
 }

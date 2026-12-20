@@ -25,6 +25,9 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
     }
 
     pub fn line(&mut self, text: &str) -> Result<(), String> {
+        if let Some(trail) = self.screen.trail() {
+            trail.line(self.app.session.id(), text);
+        }
         let done = commands::handle(&mut self.app, text);
         if let Err(message) =
             done.or_else(|problem| commands::failed(&self.app, tr!("Error"), &problem))
@@ -41,6 +44,9 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         self.leave_idle = Some(crate::watching::RUN_IDLE);
         match crate::watching::first(&self.app, run) {
             Ok(message) => {
+                if let Some(trail) = self.screen.trail() {
+                    trail.acting(crate::watching::by(run.0));
+                }
                 self.screen.echo(&message)?;
                 self.line(&message)
             }
@@ -100,6 +106,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
             match event {
                 Event::Line(text) => {
                     self.screen.command_from(who);
+                    self.screen.acting(who);
                     if !commands::quiet(&text) {
                         self.screen.echo(&text)?;
                     }
@@ -110,7 +117,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
                 Event::Draft(request) => self.draft(who, &request),
                 Event::Sessions => self.sessions(who)?,
                 Event::Eof | Event::Interrupt if self.screen.holds(who) => return Ok(None),
-                Event::CycleMode(mode) => self.screen.moved(mode)?,
+                Event::CycleMode(mode) => self.screen.cycled(who, mode)?,
                 Event::Eof | Event::Interrupt | Event::Unqueue | Event::Tick => {}
             }
         }

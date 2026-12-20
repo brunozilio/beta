@@ -7,6 +7,7 @@ use json::Value;
 
 use super::ended::Ended;
 use super::team::Owners;
+use crate::audit::By;
 use crate::daemon::team::Team;
 use crate::seat::Seat;
 use crate::value::{number, object, string, text, whole};
@@ -34,6 +35,15 @@ pub(super) struct Phone {
     pub(super) holds: bool,
     pub(super) principal: Principal,
     pub(super) local: bool,
+}
+
+impl Phone {
+    pub(super) fn by(&self) -> By {
+        By {
+            who: self.principal.clone(),
+            via: if self.local { "terminal" } else { "phone" },
+        }
+    }
 }
 
 #[derive(Default)]
@@ -152,6 +162,9 @@ impl State {
             entry.holds = seat.as_ref().is_some_and(|seat| seat.holds);
         }
         let mut join = vec![("type", string("join")), ("phone", number(phone))];
+        if let Some(entry) = self.phones.get(&phone) {
+            join.push(("by", entry.by().value()));
+        }
         for field in ["columns", "rows"] {
             if let Some(size) = whole(body, field) {
                 join.push((field, number(size)));

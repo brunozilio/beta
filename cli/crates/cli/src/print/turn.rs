@@ -81,6 +81,9 @@ pub(super) fn turn<W: Write + Send>(
 ) -> Result<(), String> {
     let begun = clock.now_ms();
     printer.begin();
+    if let Some(trail) = printer.trail() {
+        trail.line(session.id(), prompt);
+    }
     let answered = match agent {
         Some(agent) => session
             .delegate(printer, (agent, agent), prompt)

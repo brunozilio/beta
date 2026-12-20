@@ -188,7 +188,7 @@ O servidor aceita a conta da empresa por OpenID Connect: Entra ID (Azure AD), AD
   "roles": {"<grupo dos devs>": "operator", "<grupo dos líderes>": "admin"}}}}
 ```
 
-`secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações ficam em `~/.<name>/logs/audit.jsonl`.
+`secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações (no web, no terminal, no celular e com `-p`) ficam em `~/.<name>/logs/audit.jsonl`: quem, quando, por onde e o quê, nunca o texto escrito.
 
 #### Por SAML
 Se a empresa usa SAML 2.0, aponte os metadados do provedor, por endereço `https://` ou pelo caminho completo de um arquivo no servidor:

@@ -105,7 +105,10 @@ fn site() -> Told {
         private: false,
         sign_on: None,
         provisioned: None,
-        noted: Box::new(move |who, what| kept.lock().unwrap().push(format!("{who} {what}"))),
+        noted: Box::new(move |who, what| {
+            let who = who.map_or("", |who| who.name.as_str());
+            kept.lock().unwrap().push(format!("{who} {what}"));
+        }),
         board: None,
     });
     Told {

@@ -1,3 +1,4 @@
+use crate::trail::by_hand;
 use access::Role;
 use remote::people;
 use std::io::Write;
@@ -96,6 +97,7 @@ fn told(asked: &Asked, home: &Path) -> Result<String, String> {
         }
         Asked::Add(name, role) => {
             let key = people::add(home, name, *role)?;
+            by_hand(home, "access add", &[("person", name), ("as", role.name())]);
             Ok(tr!(
                 "{} signs in with this password, shown only now: {}",
                 name,
@@ -104,6 +106,8 @@ fn told(asked: &Asked, home: &Path) -> Result<String, String> {
         }
         Asked::Password(name, role) => {
             people::password(home, name, *role, &given()?)?;
+            let role = role.map_or("", Role::name);
+            by_hand(home, "access password", &[("person", name), ("as", role)]);
             Ok(tr!("{} signs in with the new password.", name))
         }
         Asked::Passkeys(name) => {
@@ -118,10 +122,12 @@ fn told(asked: &Asked, home: &Path) -> Result<String, String> {
         }
         Asked::NoPasskey(name, passkey) => {
             people::drop_named(home, name, passkey.as_deref())?;
+            by_hand(home, "access passkey remove", &[("person", name)]);
             Ok(tr!("That no longer opens this server for {}.", name))
         }
         Asked::Remove(name) => {
             people::remove(home, name)?;
+            by_hand(home, "access remove", &[("person", name)]);
             if remote::running(home) {
                 remote::dismiss(home, name)?;
             }

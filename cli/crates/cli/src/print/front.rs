@@ -1,6 +1,7 @@
 use super::args::Format;
 use super::inbox::Inbox;
 use super::talk::{self, Said};
+use crate::trail::Trail;
 use builtin::modes::Always;
 use json::Value;
 use sdk::front::Request;
@@ -39,6 +40,7 @@ pub struct Printer<W: Write + Send> {
     inbox: Option<Inbox>,
     asked: AtomicU64,
     mode: OnceLock<Arc<AtomicUsize>>,
+    trail: OnceLock<Arc<Trail>>,
     always: OnceLock<Always>,
 }
 
@@ -55,6 +57,7 @@ impl<W: Write + Send> Printer<W> {
             inbox: None,
             asked: AtomicU64::new(0),
             mode: OnceLock::new(),
+            trail: OnceLock::new(),
             always: OnceLock::new(),
         }
     }
@@ -72,6 +75,17 @@ impl<W: Write + Send> Printer<W> {
 
     pub fn follow(&self, mode: Arc<AtomicUsize>) {
         let _ = self.mode.set(mode);
+    }
+
+    pub fn trailed(&self, trail: &Arc<Trail>) {
+        if let Some(inbox) = self.inbox() {
+            inbox.trailed(Arc::clone(trail));
+        }
+        let _ = self.trail.set(Arc::clone(trail));
+    }
+
+    pub fn trail(&self) -> Option<&Arc<Trail>> {
+        self.trail.get()
     }
 
     pub fn remember_in(&self, always: Always) {
@@ -187,14 +201,22 @@ impl<W: Write + Send> Front for Printer<W> {
     }
 
     fn approve(&self, request: &Request) -> Answer {
-        match &self.inbox {
-            Some(inbox) => talk::approve(self, inbox, request),
-            None => Answer::No,
+        let Some(inbox) = &self.inbox else {
+            return Answer::No;
+        };
+        let answer = talk::approve(self, inbox, request);
+        if let Some(trail) = self.trail() {
+            trail.approved(request, answer);
         }
+        answer
     }
 
     fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
-        talk::ask(self, self.inbox.as_ref()?, questions)
+        let answer = talk::ask(self, self.inbox.as_ref()?, questions);
+        if let Some(trail) = self.trail() {
+            trail.answered(questions, answer.as_ref());
+        }
+        answer
     }
 
     fn cancelled(&self) -> bool {
@@ -208,6 +230,9 @@ impl<W: Write + Send> Front for Printer<W> {
 
 impl<W: Write + Send> Said for Printer<W> {
     fn remember(&self, tool: &str) {
+        if let Some(trail) = self.trail() {
+            trail.always(tool);
+        }
         if let Some(always) = self.always.get() {
             always.remember(tool);
         }

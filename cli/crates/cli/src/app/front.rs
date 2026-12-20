@@ -1,3 +1,4 @@
+use super::workspace::Prepared;
 use crate::screen::{Board, Outlet, PhoneOut, Screen, Ui, Work, lock};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -20,13 +21,14 @@ pub(super) fn front(
     ui: &Ui<Out>,
     machine: &Arc<local::Machine>,
     home: &str,
-    root: &str,
+    prepared: &Prepared,
 ) -> Screen<Out> {
     let ui = Arc::clone(ui);
     let history = PathBuf::from(format!("{home}/{HISTORY}"));
     lock(&ui).set_history(History::open(history.clone()));
     let screen = Screen::new(Arc::clone(&ui));
-    let _ = screen.symbols(symbols(machine, root));
+    screen.trailed(Arc::clone(&prepared.trail));
+    let _ = screen.symbols(symbols(machine, &prepared.root));
     let (machine, halted, told) = (Arc::clone(machine), screen.halted(), screen.told());
     let home = home.to_string();
     let board: Board = Box::new(move || {

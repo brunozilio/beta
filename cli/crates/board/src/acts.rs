@@ -1,0 +1,135 @@
+use crate::asks::pending;
+use crate::card::{COLUMNS, Card};
+use crate::people::Person;
+use crate::routes::{Call, Refused, Told};
+use crate::value::{said, text, whole};
+use std::sync::Arc;
+
+pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
+
+const FORBIDDEN: u16 = 403;
+const PLAIN: [(&str, &str); 15] = [
+    ("POST /api/cards", "task create"),
+    ("POST /api/console/dialog", "dialog"),
+    ("POST /api/cards/:id/dialog", "dialog"),
+    ("POST /api/console/stop", "cancel"),
+    ("POST /api/cards/:id/stop", "cancel"),
+    ("DELETE /api/console", "console clear"),
+    ("POST /api/jira/sync", "jira sync"),
+    ("PUT /api/jira/query", "jira query"),
+    ("POST /api/projects", "project create"),
+    ("PUT /api/projects/:id", "project change"),
+    ("DELETE /api/projects/:id", "project remove"),
+    ("PATCH /api/cards/:id", "task change"),
+    ("DELETE /api/cards/:id", "task remove"),
+    ("POST /api/cards/:id/start", "task start"),
+    ("POST /api/cards/:id/deliver", "task deliver"),
+];
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Act {
+    pub did: &'static str,
+    pub fields: Vec<(&'static str, String)>,
+}
+
+fn act(did: &'static str, fields: Vec<(&'static str, String)>) -> Act {
+    Act { did, fields }
+}
+
+fn review(choice: &str) -> &'static str {
+    match choice {
+        "accept" | "auto" | "manual" | "bypass" => "plan accept",
+        "keep" | "change" => "plan change",
+        "dismiss" => "plan dismiss",
+        _ => "plan",
+    }
+}
+
+fn answer(call: &Call, card: Option<&Card>) -> Act {
+    let body = &call.body;
+    let asked = whole(body, "asked");
+    let ask = asked.and_then(|asked| pending(card?, Some(asked)));
+    let Some(ask) = ask else {
+        return act("answer", Vec::new());
+    };
+    let tool = || vec![("tool", text(ask, "tool").to_string())];
+    match (text(ask, "ask"), text(body, "choice")) {
+        ("permission", "yes") => act("approve", tool()),
+        ("permission", "always") => act("always allow", tool()),
+        ("permission", _) => act("deny", tool()),
+        ("question", _) if body.get("dismiss") == Some(&json::Value::Bool(true)) => {
+            act("dismiss", Vec::new())
+        }
+        ("question", _) => act("answer", Vec::new()),
+        _ => act(review(text(body, "verdict")), Vec::new()),
+    }
+}
+
+fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
+    if let Some((_, did)) = PLAIN.iter().find(|(route, _)| *route == call.route) {
+        return Some(act(did, Vec::new()));
+    }
+    Some(match call.route {
+        "POST /api/console" | "POST /api/cards/:id/message" => {
+            let words = said(call.body.get("text"));
+            let (did, command) = toolbox::line::kind(&words);
+            act(did, vec![("command", command.to_string())])
+        }
+        "POST /api/cards/:id/answer" => answer(call, card),
+        "POST /api/cards/:id/plan" => act(review(text(&call.body, "choice")), Vec::new()),
+        "POST /api/cards/:id/move" => {
+            let wanted = text(&call.body, "column");
+            let column = COLUMNS.into_iter().find(|column| *column == wanted);
+            act(
+                "task move",
+                vec![("column", column.unwrap_or("").to_string())],
+            )
+        }
+        "POST /api/cards/:id/rewind" => act("task rewind", Vec::new()),
+        _ => return None,
+    })
+}
+
+pub fn of(call: &Call, card: Option<&Card>) -> Option<Act> {
+    let mut act = told(call, card)?;
+    if let Some(card) = card {
+        act.fields
+            .push(("session", card.text("session").to_string()));
+        act.fields
+            .push(("project", card.text("project").to_string()));
+    }
+    let about = match call.route {
+        route if route.contains("/projects/") => "project",
+        _ => "task",
+    };
+    act.fields.push((about, call.id.to_string()));
+    Some(act)
+}
+
+pub fn noted(noted: &Noted, person: &Person, mut act: Act, outcome: &Told) {
+    let ending = match outcome {
+        Ok(made) => {
+            let about = match act.did {
+                "task create" => Some("task"),
+                "project create" => Some("project"),
+                _ => None,
+            };
+            if let Some(about) = about {
+                act.fields.push((about, text(made, "id").to_string()));
+            }
+            ""
+        }
+        Err(Refused(FORBIDDEN, _)) => " refused",
+        Err(_) => " failed",
+    };
+    let fields: Vec<(&str, &str)> = act
+        .fields
+        .iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(name, value)| (*name, value.as_str()))
+        .collect();
+    noted(person, &format!("{}{ending}", act.did), &fields);
+}
+
+#[cfg(test)]
+mod tests;

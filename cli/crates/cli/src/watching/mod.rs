@@ -3,8 +3,10 @@ mod scheduler;
 mod view;
 
 use crate::app::Repl;
+use access::{Principal, Role};
 use builtin::watches::{self, Shelf};
 use commands::App;
+use remote::audit::By;
 use sdk::ports::Files;
 use std::env;
 use std::path::Path;
@@ -80,6 +82,18 @@ pub fn opened(repl: &mut Repl<'_, Out>) -> Result<(), String> {
     match named() {
         Some((name, id)) => repl.watched((&name, &id)),
         None => Ok(()),
+    }
+}
+
+pub fn by(watch: &str) -> By {
+    let name = format!("watch {watch}");
+    By {
+        who: Principal {
+            id: name.clone(),
+            name,
+            role: Role::Owner,
+        },
+        via: "watch",
     }
 }
 

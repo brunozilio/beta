@@ -7,6 +7,7 @@ use board::Board;
 use builtin::store::Store;
 use httpd::Server;
 use json::Value;
+use remote::audit::By;
 use remote::daemon::{Team, Web};
 use remote::{audit, files, journal, people};
 use std::path::{Path, PathBuf};
@@ -193,7 +194,14 @@ impl Served {
             .clone()
             .map(|board| Arc::new(Boarding(board)) as web::Boarded);
         let home = self.home.clone();
-        let noted = move |who: &str, what: &str| audit::note(&home, (who, who), what, &[]);
+        let noted = move |who: Option<&Principal>, what: &str| match who {
+            Some(who) => By {
+                who: who.clone(),
+                via: "web",
+            }
+            .note(&home, what, &[]),
+            None => audit::note(&home, ("", ""), what, &[("via", "web")]),
+        };
         let server = web::serve(Site {
             address,
             url: url.clone(),

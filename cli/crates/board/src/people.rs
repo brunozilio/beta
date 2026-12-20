@@ -40,6 +40,24 @@ fn needed(route: &str) -> Role {
 }
 
 impl Person {
+    pub fn server() -> Person {
+        Person {
+            id: "server".to_string(),
+            name: "server".to_string(),
+            role: Role::Owner,
+            alone: false,
+        }
+    }
+
+    pub fn by(&self) -> Vec<(&'static str, Value)> {
+        vec![
+            ("id", string(&self.id)),
+            ("name", string(&self.name)),
+            ("role", string(self.role.name())),
+            ("via", string("web")),
+        ]
+    }
+
     pub fn is_at_least(&self, role: Role) -> bool {
         self.role >= role
     }

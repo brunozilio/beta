@@ -158,12 +158,18 @@ fn back_goes_to_one_phone_and_release_asks_the_daemon_to_close_the_phones() {
 #[test]
 fn a_reply_from_the_sessions_list_is_heard_as_text_to_run() {
     let (link, _inbox, seen) = linked(false);
-    link.receive(r#"{"type":"say","text":"yes, go on"}"#);
+    let by = crate::audit::By::owner("phone");
+    let line = format!(
+        r#"{{"type":"say","text":"yes, go on","by":{}}}"#,
+        by.value().to_json()
+    );
+    link.receive(&line);
     link.receive(r#"{"type":"say","text":""}"#);
     assert_eq!(
         taken(&seen),
         [Phone::Said {
-            text: "yes, go on".into()
+            text: "yes, go on".into(),
+            by: Some(by)
         }]
     );
 }
@@ -208,4 +214,18 @@ fn a_daemon_of_an_older_build_is_still_found_and_stopped_with_the_one_key_it_kno
     assert_eq!(client::built(&home), Some(3));
     client::stop(&home).unwrap();
     assert_eq!(daemon.join().unwrap(), ["ping", "stop"]);
+}
+
+#[test]
+fn whoever_joins_is_known_until_they_leave() {
+    let (link, _inbox, _seen) = linked(false);
+    let by = crate::audit::By::owner("phone");
+    let line = format!(
+        r#"{{"type":"join","phone":7,"by":{}}}"#,
+        by.value().to_json()
+    );
+    link.receive(&line);
+    assert_eq!((link.person(7), link.person(8)), (Some(by), None));
+    link.receive(r#"{"type":"leave","phone":7}"#);
+    assert_eq!(link.person(7), None);
 }

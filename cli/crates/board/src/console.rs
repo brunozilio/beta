@@ -7,7 +7,7 @@ use json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-const ID: &str = "00000000-0000-4000-8000-000000000000";
+pub const ID: &str = "00000000-0000-4000-8000-000000000000";
 const KEPT: usize = 400;
 
 struct Offers {
