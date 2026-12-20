@@ -1,6 +1,6 @@
 use super::flags::{abbreviates, short_has};
 
-const READS: [&str; 37] = [
+const READS: [&str; 36] = [
     "ls",
     "cat",
     "head",
@@ -29,7 +29,6 @@ const READS: [&str; 37] = [
     "nl",
     "tr",
     "column",
-    "jq",
     "od",
     "hexdump",
     "strings",
@@ -40,6 +39,7 @@ const READS: [&str; 37] = [
     "true",
 ];
 const ECHOES: [&str; 2] = ["echo", "printf"];
+const JQ_LOADS: [&str; 5] = ["env", "import", "include", "--from-file", "--library-path"];
 const FIND_ACTS: [&str; 9] = [
     "-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls",
 ];
@@ -88,17 +88,29 @@ pub fn reads(program: &str, words: &[&str]) -> bool {
         "file" => !words
             .iter()
             .any(|word| short_has(word, "C") || abbreviates(word, "--compile")),
-        "uniq" => words.iter().filter(|word| !word.starts_with('-')).count() <= 1,
+        "uniq" => uniq(words),
         "date" => words.iter().all(|word| word.starts_with('+')),
         "command" => matches!(words, ["-v" | "-V", _, ..]),
         "cd" => words.len() <= 1,
         "sed" => sed(words),
-        "jq" => !words.iter().any(|word| word.to_lowercase().contains("env")),
+        "jq" => !words.iter().any(|word| {
+            let lower = word.to_lowercase();
+            short_has(word, "fL") || JQ_LOADS.iter().any(|name| lower.contains(name))
+        }),
         "docker" => docker(words),
         _ if matches!(words, ["--version"]) => known(program),
         _ if matches!(words, ["version"]) => VERSIONED.contains(&program),
         _ => listed(program),
     }
+}
+
+fn uniq(words: &[&str]) -> bool {
+    let ended = words.iter().position(|word| *word == "--");
+    let (options, operands) = words.split_at(ended.unwrap_or(words.len()));
+    let named = options
+        .iter()
+        .filter(|word| **word == "-" || !word.starts_with('-'));
+    named.count() + operands.len().saturating_sub(1) <= 1
 }
 
 fn listed(program: &str) -> bool {
