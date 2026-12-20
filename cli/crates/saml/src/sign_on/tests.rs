@@ -3,6 +3,7 @@ use crate::settings::Settings;
 use access::{Admitted, Role, SignOn};
 use encoding::base64;
 use sdk::ports::{Chunks, Clock, Files, Head, Headers, Http, Random, Reply};
+use std::net::{IpAddr, Ipv4Addr};
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -105,7 +106,7 @@ fn server(metadata: &str) -> Server {
 
 impl Server {
     fn answered(&self, text: &str) -> Result<Admitted, String> {
-        let begun = self.saml.begin()?;
+        let begun = self.saml.begin(None)?;
         self.saml
             .finish(&begun.state, &base64::encode(text.as_bytes()))
     }
@@ -225,7 +226,7 @@ fn the_company_s_session_shortens_the_one_here() {
 fn an_answer_opens_the_server_once_and_only_for_who_asked() {
     let server = server("metadata");
     let answer = base64::encode(kept("good").as_bytes());
-    let begun = server.saml.begin().unwrap();
+    let begun = server.saml.begin(None).unwrap();
     assert!(
         begun
             .url
@@ -239,7 +240,7 @@ fn an_answer_opens_the_server_once_and_only_for_who_asked() {
     assert_eq!(server.saml.finish("guess", &answer), Err(LATE.to_string()));
     assert_eq!(server.answered(&kept("good")), Err(PLAIN.to_string()));
     assert!(server.told().contains("already used"));
-    let begun = server.saml.begin().unwrap();
+    let begun = server.saml.begin(None).unwrap();
     server.clock.0.fetch_add(11 * 60_000, Ordering::SeqCst);
     assert_eq!(
         server.saml.finish(&begun.state, &answer),
@@ -263,10 +264,10 @@ fn a_certificate_the_company_changed_is_read_again_by_itself() {
 #[test]
 fn metadata_that_cannot_be_read_again_leaves_the_one_before() {
     let server = server("metadata");
-    assert!(server.saml.begin().is_ok());
+    assert!(server.saml.begin(None).is_ok());
     server.files.remove(PLACE).unwrap();
     server.clock.0.fetch_add(2 * 3_600_000, Ordering::SeqCst);
-    assert!(server.saml.begin().is_ok());
+    assert!(server.saml.begin(None).is_ok());
     assert!(server.told().contains("using the one read before"));
 }
 
@@ -280,12 +281,12 @@ fn metadata_that_would_not_be_safe_opens_no_sign_in() {
         ("good", "one identity provider"),
     ] {
         let server = server(name);
-        assert_eq!(server.saml.begin(), Err(AWAY.to_string()), "{name}");
+        assert_eq!(server.saml.begin(None), Err(AWAY.to_string()), "{name}");
         assert!(server.told().contains(why), "{name}: {}", server.told());
     }
     let settings = SETTINGS.replace(PLACE, "https://id.acme.com/metadata");
     let server = server_with(&settings, "metadata");
-    assert!(server.saml.begin().is_err());
+    assert!(server.saml.begin(None).is_err());
     assert_eq!(server.http.0.load(Ordering::SeqCst), 1);
 }
 
@@ -296,7 +297,7 @@ fn an_answer_that_is_not_one_is_refused_without_harm() {
         assert_eq!(server.answered(wrong), Err(PLAIN.to_string()), "{wrong:?}");
     }
     let server = server("metadata");
-    let begun = server.saml.begin().unwrap();
+    let begun = server.saml.begin(None).unwrap();
     assert!(server.saml.finish(&begun.state, "%%%").is_err());
     assert!(server.saml.posted());
     assert!(server.saml.metadata().unwrap().contains("/api/sso/saml"));
@@ -306,7 +307,20 @@ fn an_answer_that_is_not_one_is_refused_without_harm() {
 fn sign_ins_left_unfinished_give_way_to_a_new_one_instead_of_refusing_it() {
     let server = server("metadata");
     for _ in 0..1_000 {
-        server.saml.begin().unwrap();
+        server.saml.begin(None).unwrap();
     }
     assert!(server.answered(&kept("good")).is_ok());
+}
+
+#[test]
+fn one_address_flooding_sign_ins_never_pushes_out_another_address_s() {
+    let server = server("metadata");
+    let from = |last| Some(IpAddr::V4(Ipv4Addr::new(203, 0, 113, last)));
+    let mine = server.saml.begin(from(2)).unwrap();
+    server.clock.0.fetch_add(1, Ordering::SeqCst);
+    for _ in 0..2_000 {
+        server.saml.begin(from(1)).unwrap();
+    }
+    let answer = base64::encode(kept("good").as_bytes());
+    assert!(server.saml.finish(&mine.state, &answer).is_ok());
 }

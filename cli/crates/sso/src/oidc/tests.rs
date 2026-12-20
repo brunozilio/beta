@@ -4,6 +4,7 @@ use access::{Role, SignOn};
 use encoding::base64;
 use encoding::sha256::sha256;
 use sdk::ports::{Chunks, Clock, Head, Headers, Http, Random, Reply};
+use std::net::{IpAddr, Ipv4Addr};
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -107,7 +108,7 @@ fn field(query: &str, name: &str) -> String {
 #[test]
 fn a_person_signs_in_with_the_role_of_their_group_and_the_answer_works_once() {
     let (oidc, provider, _) = oidc();
-    let begun = oidc.begin().unwrap();
+    let begun = oidc.begin(None).unwrap();
     assert!(
         begun
             .url
@@ -134,7 +135,7 @@ fn a_person_signs_in_with_the_role_of_their_group_and_the_answer_works_once() {
 #[test]
 fn groups_missing_from_the_token_are_asked_of_the_provider() {
     let (oidc, provider, _) = oidc();
-    let begun = oidc.begin().unwrap();
+    let begun = oidc.begin(None).unwrap();
     *provider.nonce.lock().unwrap() = field(&begun.url, "nonce");
     let admitted = oidc.finish(&begun.state, "c").unwrap();
     assert_eq!(admitted.principal.role, Role::Admin);
@@ -144,13 +145,13 @@ fn groups_missing_from_the_token_are_asked_of_the_provider() {
 fn nobody_enters_without_a_group_late_or_with_the_answer_to_another_sign_in() {
     let (oidc, provider, now) = oidc();
     *provider.groups.lock().unwrap() = Some(r#"["sales"]"#.to_string());
-    let begun = oidc.begin().unwrap();
+    let begun = oidc.begin(None).unwrap();
     *provider.nonce.lock().unwrap() = field(&begun.url, "nonce");
     let problem = oidc.finish(&begun.state, "c").unwrap_err();
     assert!(problem.contains("ana@acme.com"), "{problem}");
-    let other = oidc.begin().unwrap();
+    let other = oidc.begin(None).unwrap();
     assert!(oidc.finish(&other.state, "c").is_err());
-    let late = oidc.begin().unwrap();
+    let late = oidc.begin(None).unwrap();
     now.0.fetch_add(11 * 60_000, Ordering::SeqCst);
     assert!(
         oidc.finish(&late.state, "c")
@@ -168,12 +169,12 @@ fn a_form_escapes_everything_but_plain_letters() {
 #[test]
 fn sign_ins_left_unfinished_give_way_to_a_new_one_instead_of_refusing_it() {
     let (oidc, provider, now) = oidc();
-    let first = oidc.begin().unwrap();
+    let first = oidc.begin(None).unwrap();
     now.0.fetch_add(1, Ordering::SeqCst);
     for _ in 0..1_000 {
-        oidc.begin().unwrap();
+        oidc.begin(None).unwrap();
     }
-    let begun = oidc.begin().unwrap();
+    let begun = oidc.begin(None).unwrap();
     *provider.nonce.lock().unwrap() = field(&begun.url, "nonce");
     assert!(oidc.finish(&begun.state, "c").is_ok());
     assert!(oidc.finish(&first.state, "c").is_err());
@@ -195,9 +196,22 @@ fn an_unverified_email_or_a_display_name_never_names_the_person() {
         (r#""name":"bia@acme.com""#, "42"),
     ] {
         *provider.who.lock().unwrap() = Some(who.to_string());
-        let begun = oidc.begin().unwrap();
+        let begun = oidc.begin(None).unwrap();
         *provider.nonce.lock().unwrap() = field(&begun.url, "nonce");
         let admitted = oidc.finish(&begun.state, "c").unwrap();
         assert_eq!(admitted.principal.name, name, "{who}");
     }
+}
+
+#[test]
+fn one_address_flooding_sign_ins_never_pushes_out_another_address_s() {
+    let (oidc, provider, now) = oidc();
+    let from = |last| Some(IpAddr::V4(Ipv4Addr::new(203, 0, 113, last)));
+    let mine = oidc.begin(from(2)).unwrap();
+    now.0.fetch_add(1, Ordering::SeqCst);
+    for _ in 0..2_000 {
+        oidc.begin(from(1)).unwrap();
+    }
+    *provider.nonce.lock().unwrap() = field(&mine.url, "nonce");
+    assert!(oidc.finish(&mine.state, "c").is_ok());
 }

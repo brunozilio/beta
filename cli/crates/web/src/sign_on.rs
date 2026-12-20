@@ -99,11 +99,11 @@ impl Site {
         self.finished(sign_on.finish(&state, &answer), responder)
     }
 
-    pub(crate) fn sso(&self, responder: &mut Responder) -> Result<(), String> {
+    pub(crate) fn sso(&self, request: &Request, responder: &mut Responder) -> Result<(), String> {
         let Some(sign_on) = &self.sign_on else {
             return refuse(responder, 404, "this server has no single sign-on");
         };
-        match sign_on.begin() {
+        match sign_on.begin(request.caller()) {
             Ok(begun) => {
                 let cookie = self.state(&begun.state, LASTS);
                 let mut headers = GUARDS.to_vec();

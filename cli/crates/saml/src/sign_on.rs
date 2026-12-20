@@ -4,10 +4,11 @@ use crate::provider::Provider;
 use crate::settings::Settings;
 use crate::signature::{self, Refused};
 use crate::xml;
-use access::{Admitted, Begun, SignOn};
+use access::{Admitted, Begun, Pending, SignOn};
 use encoding::base64;
 use sdk::ports::{Clock, Files, Http, Random};
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -15,6 +16,7 @@ const LASTS_MS: i64 = 10 * 60_000;
 const FRESH_MS: i64 = 3_600_000;
 const AGAIN_MS: i64 = 60_000;
 const MOST: usize = 1_000;
+const EACH: usize = 32;
 const TOKEN: usize = 43;
 const LARGEST: usize = 512 * 1024;
 const LONGEST: usize = 400;
@@ -22,11 +24,6 @@ const LATE: &str = "this sign-in took too long or was already used; start again"
 const PLAIN: &str =
     "the company's answer was refused; whoever runs this server finds the reason in its log";
 const AWAY: &str = "the company's sign-in cannot be reached now; whoever runs this server finds the reason in its log";
-
-struct Waiting {
-    request: String,
-    until: i64,
-}
 
 struct Known {
     provider: Arc<Provider>,
@@ -47,7 +44,7 @@ pub struct Saml {
     entity: String,
     back: String,
     ports: Ports,
-    waiting: Mutex<HashMap<String, Waiting>>,
+    waiting: Pending<String>,
     used: Mutex<HashMap<String, i64>>,
     known: Mutex<Option<Known>>,
 }
@@ -63,7 +60,7 @@ impl Saml {
             settings,
             back,
             ports,
-            waiting: Mutex::default(),
+            waiting: Pending::new(MOST, EACH),
             used: Mutex::default(),
             known: Mutex::default(),
         }
@@ -167,31 +164,23 @@ impl Saml {
 }
 
 impl SignOn for Saml {
-    fn begin(&self) -> Result<Begun, String> {
+    fn begin(&self, from: Option<IpAddr>) -> Result<Begun, String> {
         let provider = self.provider(FRESH_MS)?;
         let state = self.ports.random.token(TOKEN);
         let request = format!("_{}", self.ports.random.token(TOKEN));
         let now = self.ports.clock.now_ms();
-        let mut list = held(&self.waiting);
-        list.retain(|_, each| each.until > now);
-        let oldest = list.iter().min_by_key(|(_, each)| each.until);
-        if let Some((state, _)) = oldest.filter(|_| list.len() >= MOST) {
-            let state = state.clone();
-            list.remove(&state);
-        }
         let url = self
             .places()
             .asked(&provider.address, (&request, &state), now);
-        let until = now + LASTS_MS;
-        list.insert(state.clone(), Waiting { request, until });
+        let held = (request, now + LASTS_MS);
+        self.waiting.put(state.clone(), from, held, now);
         Ok(Begun { url, state })
     }
 
     fn finish(&self, state: &str, answer: &str) -> Result<Admitted, String> {
         let now = self.ports.clock.now_ms();
-        let waiting = held(&self.waiting).remove(state);
-        let waiting = waiting.filter(|each| each.until > now).ok_or(LATE)?;
-        let person = self.judged(answer, &waiting.request).map_err(|why| {
+        let request = self.waiting.take(state, now).ok_or(LATE)?;
+        let person = self.judged(answer, &request).map_err(|why| {
             let why: String = why.chars().take(LONGEST).collect();
             (self.ports.noted)(&format!("a SAML sign-in was refused: {why}"));
             PLAIN.to_string()

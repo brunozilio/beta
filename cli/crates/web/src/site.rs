@@ -152,7 +152,7 @@ impl Site {
         }
         match (request.method.as_str(), request.path.as_str()) {
             ("GET", "/api/me") => self.me(request, responder),
-            ("GET", "/api/sso") => self.sso(responder),
+            ("GET", "/api/sso") => self.sso(request, responder),
             ("GET", "/api/sso/back") => self.back(request, responder),
             ("GET", "/api/sso/metadata") => self.described(responder),
             ("POST", "/api/sso/saml") => self.posted(request, responder),
