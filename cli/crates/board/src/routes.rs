@@ -135,9 +135,9 @@ impl Board {
 
     fn folder_call(&self, call: &Call) -> Told {
         let programs = &self.flow.programs;
-        if call.route == "POST /api/folders/pick" {
-            let path = folders::picked(programs)?.map_or(Value::Null, Value::String);
-            return Ok(object(vec![("path", path)]));
+        if call.route == "GET /api/folders" {
+            let path = asked(call.query, "path").unwrap_or_default();
+            return Ok(folders::within(programs, &path)?);
         }
         let paths = list(&call.body, "paths").iter().take(30);
         let looked = paths.map(|path| folders::looked(programs, &said(Some(path))));
@@ -156,7 +156,7 @@ impl Board {
             route if route.contains("/api/console") => self.console_call(call),
             route if route.contains("/api/projects") => self.project_call(call),
             route if route.contains("/api/jira/") => self.jira_call(call),
-            route if route.contains("/api/folders/") => self.folder_call(call),
+            route if route.contains("/api/folders") => self.folder_call(call),
             _ => self.card_call(call),
         }
     }
