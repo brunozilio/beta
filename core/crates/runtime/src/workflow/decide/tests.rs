@@ -2,7 +2,7 @@ use crate::workflow::testing::{
     Driver, External, RUN, START, applied, echo, entry, finish, number, object, replays, retrying,
     script, text,
 };
-use crate::workflow::{Command, check};
+use crate::workflow::{Command, StepRun, UndoRun, check};
 use json::Value;
 use sdk::workflow::idempotency::key;
 use sdk::workflow::{Cause, Condition, Event, Failure, Join, Kind, Op, Outcome};
@@ -808,6 +808,93 @@ fn a_branch_that_completes_after_a_sibling_failed_for_good_is_compensated() {
     assert!(matches!(outcome, Outcome::Failed(_)));
     assert_eq!(driver.ran(), vec!["y", "x", "ux"]);
     replays(&def, Value::Null, failing());
+}
+
+fn begin_step(driver: &mut Driver) -> StepRun {
+    let decision = driver.decide();
+    driver.append(decision.record.clone());
+    let step = decision
+        .commands
+        .into_iter()
+        .find_map(|command| match command {
+            Command::RunStep(step) => Some(step),
+            _ => None,
+        });
+    let step = step.expect("a step should be due");
+    driver.push(step.schedule(step.input.clone()));
+    step
+}
+
+fn begin_undo(driver: &mut Driver) -> UndoRun {
+    let decision = driver.decide();
+    driver.append(decision.record.clone());
+    let undo = decision
+        .commands
+        .into_iter()
+        .find_map(|command| match command {
+            Command::Compensate(undo) => Some(undo),
+            _ => None,
+        });
+    let undo = undo.expect("an undo should be due");
+    driver.push(undo.schedule());
+    undo
+}
+
+fn undoable_chain(steps: &[&str]) -> sdk::workflow::Definition {
+    let mut builder = workflow("saga");
+    for (index, step) in steps.iter().enumerate() {
+        builder = builder.step(step).undo(&format!("u{step}"));
+        if let Some(next) = steps.get(index + 1) {
+            builder = builder.next(next);
+        }
+    }
+    for step in steps {
+        builder = builder.step(&format!("u{step}"));
+    }
+    builder.build()
+}
+
+#[test]
+fn a_step_that_completes_after_a_cancel_before_compensation_starts_is_compensated() {
+    let def = undoable_chain(&["a"]);
+    let mut driver = Driver::new(&def, Value::Null, echo());
+    let step = begin_step(&mut driver);
+    driver.outside(External::Cancel);
+    driver.push(step.finish(Ok(text("a#1"))));
+    let undo = begin_undo(&mut driver);
+    assert_eq!((undo.undo.as_str(), &undo.input), ("ua", &text("a#1")));
+    assert_eq!(driver.run(), Outcome::Cancelled);
+    assert_eq!(driver.ran(), vec!["ua"]);
+    assert_eq!(driver.names().last(), Some(&"WorkflowCancelled"));
+}
+
+#[test]
+fn a_step_that_completes_while_an_undo_runs_is_compensated_right_after_it() {
+    let def = undoable_chain(&["a", "b"]);
+    let mut driver = Driver::new(&def, Value::Null, echo());
+    driver.turn();
+    let step = begin_step(&mut driver);
+    driver.outside(External::Cancel);
+    begin_undo(&mut driver);
+    driver.push(step.finish(Ok(text("b#1"))));
+    assert_eq!(driver.run(), Outcome::Cancelled);
+    assert_eq!(driver.ran(), vec!["a", "ua", "ub"]);
+}
+
+#[test]
+fn a_step_that_completes_between_two_undos_is_compensated_before_the_next() {
+    let def = undoable_chain(&["a", "b", "c"]);
+    let mut driver = Driver::new(&def, Value::Null, echo());
+    driver.turn();
+    driver.turn();
+    let step = begin_step(&mut driver);
+    driver.outside(External::Cancel);
+    let undo = begin_undo(&mut driver);
+    assert_eq!(undo.undo, "ub");
+    driver.push(undo.finish(Ok(Value::Null)));
+    driver.push(step.finish(Ok(text("c#1"))));
+    assert_eq!(driver.run(), Outcome::Cancelled);
+    assert_eq!(driver.ran(), vec!["a", "b", "uc", "ua"]);
 }
 
 #[test]

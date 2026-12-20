@@ -365,7 +365,7 @@ fn a_late_result_of_a_dropped_branch_is_ignored() {
 }
 
 #[test]
-fn a_late_result_after_a_cancel_is_ignored_and_not_compensated() {
+fn a_completion_folded_after_a_cancel_joins_the_steps_to_compensate_but_moves_nothing() {
     let def = workflow("one").step("a").undo("u").step("u").build();
     let events = vec![
         started(&def),
@@ -374,7 +374,13 @@ fn a_late_result_after_a_cancel_is_ignored_and_not_compensated() {
         completed("a", 1, 1),
     ];
     let state = fold(&def, &entries(events)).unwrap();
-    assert!(state.completed.is_empty());
+    let undone: Vec<(&str, &str)> = state
+        .completed
+        .iter()
+        .map(|held| (held.node.as_str(), held.undo.as_str()))
+        .collect();
+    assert_eq!(undone, [("a", "u")]);
+    assert!(state.steps.is_empty());
     assert!(state.frozen());
 }
 
