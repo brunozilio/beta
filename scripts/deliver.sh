@@ -120,7 +120,11 @@ finish() {
   [ -n "$version" ] || fail "the merge commit $merged of $pr has no version in Cargo.toml: fetch origin and run make deliver again"
   tag="v$version"
   notes=$(git log -1 --format=%b --grep='^chore(release): ' "$merged")
-  git -C "$main" tag -a "$tag" -m "$tag" -m "$notes" "$merged"
+  if tagged=$(git -C "$main" rev-parse -q --verify "refs/tags/$tag^{commit}"); then
+    [ "$tagged" = "$merged" ] || fail "the tag $tag already points at $tagged, not at the merge commit $merged of $pr: find out which delivery made it before moving or deleting it, then run make deliver again"
+  else
+    git -C "$main" tag -a "$tag" -m "$tag" -m "$notes" "$merged"
+  fi
   git -C "$main" push -q origin "refs/tags/$tag"
   git -C "$main" merge -q --ff-only origin/main 2>/dev/null ||
     echo "deliver: the main checkout's main has commits origin/main lacks, so it was not moved; put them on a branch and deliver them" >&2

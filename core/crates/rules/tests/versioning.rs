@@ -324,6 +324,33 @@ esac
         assert_eq!(delivery.git("origin.git", &["rev-parse", "change"]), head);
     }
 
+    #[test]
+    fn delivery_run_again_after_tagging_finishes_the_cleanup() {
+        let delivery = Delivery::open("tagged");
+        let merged = delivery.merge_on_github();
+        delivery.git("main", &["tag", "-a", "v0.1.1", "-m", "v0.1.1", &merged]);
+        delivery.git("main", &["push", "-q", "origin", "v0.1.1"]);
+        let done = delivery.deliver();
+        assert!(done.status.success(), "{done:?}");
+        assert_eq!(
+            delivery.git("origin.git", &["rev-parse", "v0.1.1^{commit}"]),
+            merged
+        );
+        assert!(!delivery.folder.join("tree").exists());
+    }
+
+    #[test]
+    fn delivery_refuses_a_tag_that_points_at_another_commit() {
+        let delivery = Delivery::open("mistagged");
+        delivery.merge_on_github();
+        delivery.git("main", &["tag", "-a", "v0.1.1", "-m", "v0.1.1", "HEAD"]);
+        let done = delivery.deliver();
+        assert!(!done.status.success());
+        let said = String::from_utf8_lossy(&done.stderr);
+        assert!(said.contains("already points at"), "{said}");
+        assert!(delivery.folder.join("tree").exists());
+    }
+
     fn moved_main(delivery: &Delivery, ours: &str, theirs: &str) -> Output {
         delivery.commit("tree", "Cargo.toml", ours, "feat: lint");
         delivery.commit("main", "Cargo.toml", theirs, "chore(release): v0.2.0");
