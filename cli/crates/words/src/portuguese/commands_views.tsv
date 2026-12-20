@@ -289,3 +289,5 @@ type the address of the server, such as https://beta.example.com	digite o endere
 {} has no https, so what you type would cross the network in the open; use an https address	{} não usa https, então o que você digita passaria aberto pela rede; use um endereço https
 Server	Servidor
 Address of the server	Endereço do servidor
+The agent asks to send the value of the variable {} to {}.	O agente pede para enviar o valor da variável {} para {}.
+Continue only if you trust that address with it.	Continue só se você confia esse valor a esse endereço.

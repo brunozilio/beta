@@ -102,11 +102,17 @@ fn a_remembered_family_covers_its_other_arguments_and_nothing_chained_to_it() {
 }
 
 #[test]
-fn a_tracker_write_a_monitor_and_a_tool_that_was_not_the_one_asked_are_never_remembered() {
+fn a_tracker_write_a_monitor_a_slash_command_and_a_tool_that_was_not_the_one_asked_are_never_remembered()
+ {
     let files = Memory::default();
     let always = Always::default();
     let none = Value::Null;
-    for tool in ["ConnectorPost", "ConnectorCall", "Monitor"] {
+    for tool in [
+        "ConnectorPost",
+        "ConnectorCall",
+        "Monitor",
+        "RunSlashCommand",
+    ] {
         always.asked(&attempt(&files, tool, &none));
         always.remember(tool);
         assert!(!always.holds(&attempt(&files, tool, &none)), "{tool}");

@@ -7,7 +7,12 @@ use sdk::ports::Files;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 const COMMANDS: &str = "Bash";
-const NEVER: [&str; 3] = ["ConnectorPost", "ConnectorCall", "Monitor"];
+const NEVER: [&str; 4] = [
+    "ConnectorPost",
+    "ConnectorCall",
+    "Monitor",
+    "RunSlashCommand",
+];
 const WRAPPERS: [&str; 17] = [
     "sh", "bash", "zsh", "dash", "ksh", "env", "sudo", "xargs", "eval", "exec", "command",
     "builtin", "time", "nohup", "nice", "source", ".",
