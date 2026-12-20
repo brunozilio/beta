@@ -239,7 +239,6 @@ this machine gave no random token; try again	dieser Rechner lieferte kein Zufall
 Connect to {}	Mit {} verbinden
 Server	Server
 Connect this terminal?	Dieses Terminal verbinden?
-It will open and drive sessions on this server as you. Allow it only if you asked for this in your terminal.	Es öffnet und steuert Sitzungen auf diesem Server in deinem Namen. Erlaube es nur, wenn du es in deinem Terminal angefordert hast.
 Connect	Verbinden
 This link is not valid. Run /connect in the terminal again.	Dieser Link ist ungültig. Führe /connect im Terminal erneut aus.
 The workflow {} changed since run {} was started or last approved. Carry it on with the new definition? [y/N] 	Der Workflow {} hat sich geändert, seit der Lauf {} begann oder zuletzt bestätigt wurde. Mit der neuen Definition fortsetzen? [y/N] 

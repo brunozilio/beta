@@ -1,7 +1,7 @@
 use json::Value;
 use words::drawn;
 
-const TEXTS: [(&str, &str); 45] = [
+const TEXTS: [(&str, &str); 44] = [
     ("headline", drawn!("Your AI workspace.")),
     ("account", drawn!("Log in to your {} account")),
     ("name", drawn!("Username")),
@@ -92,12 +92,6 @@ const TEXTS: [(&str, &str); 45] = [
     ("remove", drawn!("Remove")),
     ("back", drawn!("Back")),
     ("connecttitle", drawn!("Connect this terminal?")),
-    (
-        "connectabout",
-        drawn!(
-            "It will open and drive sessions on this server as you. Allow it only if you asked for this in your terminal."
-        ),
-    ),
     ("connect", drawn!("Connect")),
     ("cancel", drawn!("Cancel")),
     (

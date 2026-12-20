@@ -239,7 +239,6 @@ this machine gave no random token; try again	cette machine n'a pas fourni de jet
 Connect to {}	Se connecter à {}
 Server	Serveur
 Connect this terminal?	Connecter ce terminal ?
-It will open and drive sessions on this server as you. Allow it only if you asked for this in your terminal.	Il ouvrira et pilotera des sessions sur ce serveur en votre nom. Autorisez-le seulement si vous l'avez demandé dans votre terminal.
 Connect	Connecter
 This link is not valid. Run /connect in the terminal again.	Ce lien n'est pas valide. Relancez /connect dans le terminal.
 The workflow {} changed since run {} was started or last approved. Carry it on with the new definition? [y/N] 	Le workflow {} a changé depuis que l'exécution {} a commencé ou a été approuvée pour la dernière fois. La poursuivre avec la nouvelle définition ? [y/N] 

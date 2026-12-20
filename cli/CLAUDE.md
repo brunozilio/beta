@@ -59,6 +59,7 @@ The two rule files read the code with the core's `rules` crate (a dev-dependency
 Not enforced by a tool, still required:
 
 - English only: identifiers, strings, tests, commit messages. A text the person reads on screen (in `ui`, `commands` and `cli`) is written in English inside `words::tr!` and gets a line in every language of `crates/words/src/` (enforced by `tests/words.rs`); a text the core or the domain writes stays English and is translated where the screen shows it, with `words::translate`.
+- A screen carries no explanatory prose: no paragraph, subtitle or note that says what a button does, what happens next or why. The title and the buttons say it; only an error, a state or a fact the person needs to choose gets text.
 - Errors are `Result<T, String>` with text that says what to do next.
 - A trait only when it is a port or an extension point.
 - Tests live beside the code, in `foo/tests.rs` for `foo.rs` (`mod.rs`, `lib.rs` and `main.rs` take `tests.rs` in their own folder), declared as `#[cfg(test)] mod tests;`; a test name is a sentence about behaviour.
