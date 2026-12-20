@@ -188,5 +188,7 @@ impl Worktrees {
     }
 }
 
+mod configured;
+
 #[cfg(test)]
 mod tests;
