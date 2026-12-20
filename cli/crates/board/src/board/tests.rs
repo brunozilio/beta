@@ -26,6 +26,7 @@ said '{"type":"model","model":"a:one","effort":"medium"}'
 said '{"type":"menu","entries":[{"name":"model","description":"d"}],"arguments":{"model":[{"name":"a:one"},{"name":"b:two"}]}}'
 case "$prompt" in
   "") ;;
+  *"The plan is approved"*) said '{"type":"text","text":"working"}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
