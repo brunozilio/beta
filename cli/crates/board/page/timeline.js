@@ -2,9 +2,10 @@ import { h, icon, split, relative } from "./dom.js";
 import { markdown, highlight, languageOf } from "./md.js";
 import { toast } from "./app.js";
 import { askedLine } from "./asking.js";
-import { consoleOutput, dialogLine } from "./dialogs.js";
+import { consoleOutput } from "./dialogs.js";
 import { diffBlock } from "./diffblock.js";
 import { commentList } from "./comments.js";
+import { repeated, tallyOf } from "./folding.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
 const VERBS = { Read: "Read", Edit: "Edit", Write: "Write", Grep: "Search", Glob: "Find", Bash: "Bash", REPL: "Run", TodoWrite: "Update", Skill: "Skill", WebFetch: "Fetch", WebSearch: "Search", RepoMap: "Map", ServiceMap: "Map", NotebookEdit: "Edit" };
@@ -156,7 +157,7 @@ function planTitle(plan) {
   return found ? found[1].trim() : "Plan";
 }
 
-function answer(item, ctx) {
+function answer(item, ctx, tally) {
   const seconds = Math.round(item.duration / 1000);
   return h(
     "div.answer",
@@ -167,7 +168,7 @@ function answer(item, ctx) {
       {},
       h("button", { title: "Copy", "aria-label": "Copy", onclick: () => navigator.clipboard?.writeText(item.text).then(() => toast("Copied")) }, icon("copy", "icon-l")),
       h("button", { title: "Ask a follow-up", "aria-label": "Ask a follow-up", onclick: () => ctx.focus?.() }, icon("bookmark", "icon-l")),
-      h("span.meta", {}, [seconds ? `${seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`}` : "", item.cost ? `$${item.cost.toFixed(2)}` : ""].filter(Boolean).join(" · ")),
+      h("span.meta", {}, tally || [seconds ? `${seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`}` : "", item.cost ? `$${item.cost.toFixed(2)}` : ""].filter(Boolean).join(" · ")),
     ),
   );
 }
@@ -212,7 +213,8 @@ export function timeline(card, ctx) {
   const waiting = items.find((item) => item.kind === "ask" && item.status === "pending" && item.ask === "permission");
   ctx.asking = waiting?.tool || "";
   const hasAgents = items.some((item) => item.kind === "agent");
-  const refs = h("div.refs", {}, h("span.ref-chip", {}, icon(card.source === "jira" ? "jira" : "lines"), card.source === "jira" ? card.key : "Task"), ctx.projectName?.() ? h("span.ref-chip", {}, icon("repo"), ctx.projectName()) : null);
+  const chips = [card.key ? h("span.ref-chip", {}, icon(card.source === "local" ? "lines" : "issue"), card.key) : null, ctx.projectName?.() ? h("span.ref-chip", {}, icon("repo"), ctx.projectName()) : null].filter(Boolean);
+  const refs = chips.length ? h("div.refs", {}, chips) : null;
   const opener = items.find((item) => item.kind !== "note");
   if (opener?.kind !== "user" && !ctx.plain) nodes.push(h("div.bubble", {}, refs, card.title));
   let previousStep = false;
@@ -230,8 +232,7 @@ export function timeline(card, ctx) {
         nodes.push(node);
         return;
       case "text": {
-        const next = items[index + 1];
-        if (next?.kind === "result" && next.text.trim() === item.text.trim()) return;
+        if (repeated(items, index)) return;
         if (card.state === "running" && index === items.length - 1) {
           nodes.push(h("div.streaming.prose", { html: markdown(item.text) }));
           previousStep = false;
@@ -252,10 +253,10 @@ export function timeline(card, ctx) {
         const after = items.slice(index + 1);
         const nextPlan = after.findIndex((each) => each.kind === "plan");
         const verdict = (nextPlan < 0 ? after : after.slice(0, nextPlan)).find((each) => each.kind === "verdict");
-        const status = verdict ? (verdict.approved ? h("span.aside", {}, "Approved") : h("span.aside", {}, h("span.pill", {}, "Stayed in plan mode"))) : nextPlan >= 0 ? h("span.aside", {}, "Revised") : null;
+        const status = verdict ? (verdict.approved ? h("span.aside", {}, "Approved") : h("span.aside", {}, h("span.pill", {}, "Kept planning"))) : nextPlan >= 0 ? h("span.aside", {}, "Revised") : null;
         node = step(
           verdict ? h(verdict.approved ? "span.dot.green" : "span.dot.hollow") : nextPlan >= 0 ? h("span.dot.hollow") : h("span.dot.target"),
-          h("div.step-line", {}, h("span.verb", {}, "The plan"), h("span.file", { onclick: () => ctx.openPlan?.() }, planTitle(item.plan)), status),
+          h("div.step-line", {}, h("span.verb", {}, "Plan"), h("span.file", { onclick: () => ctx.openPlan?.() }, planTitle(item.plan)), status),
           verdict?.comments?.length ? h("div.comments-box", {}, h("h4", {}, `Comments (${verdict.comments.length})`), commentList(verdict.comments)) : null,
         );
         break;
@@ -268,7 +269,7 @@ export function timeline(card, ctx) {
       }
       case "result":
         previousStep = false;
-        nodes.push(answer(item, ctx));
+        nodes.push(answer(item, ctx, tallyOf(items, index)));
         return;
       case "ask": {
         if (item.status === "pending" || item.ask === "review") return;
@@ -281,14 +282,12 @@ export function timeline(card, ctx) {
         nodes.push(h("div.notice", {}, "– ", item.text));
         return;
       case "console":
+        if (tallyOf(items, index + 1)) return;
         nodes.push(consoleOutput(item));
         previousStep = false;
         return;
-      case "dialog": {
-        if (item.status === "pending") return;
-        node = step(h(`span.dot${item.status === "closed" ? ".hollow" : ".green"}`), h("div.step-line", {}, ...dialogLine(item)));
-        break;
-      }
+      case "dialog":
+        return;
       case "error":
         nodes.push(h("div.notice.error", {}, item.text));
         previousStep = false;

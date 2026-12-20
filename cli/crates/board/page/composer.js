@@ -1,6 +1,7 @@
 import { h, icon, replace, split } from "./dom.js";
-import { api, attempt, isSkill, modelLabel, state } from "./app.js";
+import { api, attempt, isSkill, state } from "./app.js";
 import { brand } from "./brand.js";
+import { modelChoices, modelLabel } from "./models.js";
 
 const EFFORTS = [
   { value: "low", label: "Low" },
@@ -9,6 +10,20 @@ const EFFORTS = [
   { value: "xhigh", label: "Extra high" },
   { value: "max", label: "Max" },
 ];
+
+const HISTORY = "board.history";
+
+function remembered() {
+  return JSON.parse(localStorage.getItem(HISTORY) || "[]");
+}
+
+function remember(text) {
+  localStorage.setItem(HISTORY, JSON.stringify([text, ...remembered().filter((each) => each !== text)].slice(0, 100)));
+}
+
+function agentsLike(text) {
+  return state.mentions.agents.map((each) => each.name).filter((name) => name.toLowerCase().includes(text.toLowerCase()));
+}
 
 export function createComposer(options) {
   const local = {
@@ -21,6 +36,8 @@ export function createComposer(options) {
     files: [],
     refs: [],
   };
+  let past = null;
+  const mention = options.files ? { sign: "#", title: "Mention a file" } : { sign: "@", title: "Mention an agent" };
   const textarea = h("textarea", { rows: 1, placeholder: options.placeholder || `Ask ${brand.title}`, "aria-label": options.placeholder || `Ask ${brand.title}` });
   const popHost = h("div");
   const bar = h("div.composer-bar");
@@ -58,6 +75,8 @@ export function createComposer(options) {
     const text = textarea.value.trim();
     if (!text) return;
     const refs = [...local.refs];
+    remember(text);
+    past = null;
     options.onSend({ text, refs, mode: local.mode, effort: local.effort, model: local.model });
     textarea.value = "";
     local.refs = [];
@@ -65,22 +84,28 @@ export function createComposer(options) {
     paintBar();
   }
 
+  function recall(step) {
+    const at = textarea.selectionStart;
+    const edge = step > 0 ? textarea.value.slice(0, at) : textarea.value.slice(at);
+    if (edge.includes("\n") || (step < 0 && !past)) return false;
+    const lines = remembered();
+    const index = (past?.index ?? -1) + step;
+    if (index >= lines.length) return false;
+    const draft = past?.draft ?? textarea.value;
+    past = index < 0 ? null : { index, draft };
+    textarea.value = index < 0 ? draft : lines[index];
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    grow();
+    paintBar();
+    return true;
+  }
+
   function runNow(text) {
     textarea.value = text;
     send();
   }
 
-  function argumentsOf(name) {
-    return state.menu?.arguments?.[name] || [];
-  }
-
   function commands() {
-    if (local.args) {
-      const query = local.filter.toLowerCase();
-      return argumentsOf(local.args)
-        .map((each) => ({ group: `/${local.args}`, name: each.name, description: each.description, run: () => insert(`${each.name} `) }))
-        .filter((each) => `${each.name} ${each.description || ""}`.toLowerCase().includes(query));
-    }
     const listed = new Map(state.skills.map((skill) => [skill.name, skill.description]));
     for (const entry of state.menu?.entries || []) if (isSkill(entry.name) && !listed.has(entry.name)) listed.set(entry.name, entry.description);
     const skills = [...listed].map(([name, description]) => ({
@@ -95,20 +120,11 @@ export function createComposer(options) {
         group: "Commands",
         name: `/${entry.name}`,
         description: entry.description,
-        run: () => {
-          if (!argumentsOf(entry.name).length) return runNow(`/${entry.name}`);
-          textarea.value = `/${entry.name} `;
-          grow();
-          local.pop = "palette";
-          local.args = entry.name;
-          local.filter = "";
-          local.hot = 0;
-          setTimeout(() => paintPalette());
-        },
+        run: () => runNow(`/${entry.name}`),
       }));
     const actions = (options.actions?.() || []).map((action) => ({ group: "Actions", ...action }));
     const model = [
-      { group: "Model", name: "Switch model", description: about(local.model || state.model).family, run: () => setTimeout(openModels) },
+      { group: "Model", name: "Switch model", description: modelLabel(local.model || state.model), run: () => setTimeout(openModels) },
       { group: "Model", name: "Effort", slider: true, run: () => {} },
     ];
     const query = local.filter.toLowerCase();
@@ -120,7 +136,7 @@ export function createComposer(options) {
     local.hot = Math.min(local.hot, Math.max(0, listed.length - 1));
     const filter = h("input.filter", {
       value: local.filter,
-      placeholder: local.args ? `Choose for /${local.args}, or type your own...` : "Filter commands...",
+      placeholder: "Filter",
       "aria-label": "Filter commands",
       oninput: (event) => {
         local.filter = event.target.value;
@@ -133,12 +149,11 @@ export function createComposer(options) {
         else if (event.key === "Enter") {
           event.preventDefault();
           const chosen = listed[local.hot];
-          const typedArgument = local.args && !chosen ? local.filter.trim() : "";
           close();
-          if (typedArgument) insert(`${typedArgument} `);
           chosen?.run();
           return;
         } else if (event.key === "Escape") {
+          event.preventDefault();
           close();
           textarea.focus();
           return;
@@ -174,24 +189,11 @@ export function createComposer(options) {
         ),
       );
     });
-    show(h("div.pop.palette", {}, filter, h("div.list", {}, rows.length ? rows : h("div.none", {}, "No command matches."))));
+    show(h("div.pop.palette", {}, filter, h("div.list", {}, rows.length ? rows : h("div.none", {}, "No matches"))));
     if (focus) {
       filter.focus();
       filter.setSelectionRange(filter.value.length, filter.value.length);
     }
-  }
-
-  const FAMILY = {
-    opus: "For complex work and everyday tasks",
-    fable: "Most capable for your hardest and longest-running tasks",
-    sonnet: "Most efficient for simpler tasks",
-    haiku: "Fastest for quick answers",
-  };
-
-  function about(id) {
-    const name = modelLabel(id);
-    const family = name.split(" ")[0].toLowerCase();
-    return { family: name.split(" ")[0], line: FAMILY[family] ? `${name} · ${FAMILY[family]}` : name };
   }
 
   function effortOf() {
@@ -261,9 +263,8 @@ export function createComposer(options) {
 
   function modelRows() {
     const chosen = local.model;
-    const rows = [{ value: "", title: "Default (recommended)", line: about(state.model).line }];
-    for (const id of state.models) rows.push({ value: id, title: about(id).family, line: about(id).line });
-    if (chosen && !state.models.includes(chosen)) rows.push({ value: chosen, title: about(chosen).family, line: about(chosen).line });
+    const ids = chosen && !state.models.includes(chosen) ? [...state.models, chosen] : state.models;
+    const rows = [{ value: "", title: "Default", line: modelLabel(state.model) }, ...modelChoices(ids)];
     return rows.map((row) => ({ ...row, on: row.value === chosen }));
   }
 
@@ -279,11 +280,11 @@ export function createComposer(options) {
       {
         role: "listbox",
         tabindex: -1,
-        "aria-label": "Select a model",
+        "aria-label": "Model",
         onkeydown: (event) => {
           if (event.key === "ArrowDown" || event.key === "ArrowUp") local.hot = (local.hot + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
           else if (event.key === "Enter" || event.key === " ") return (event.preventDefault(), pickRow(rows[local.hot]));
-          else if (event.key === "Escape") return (close(), textarea.focus());
+          else if (event.key === "Escape") return (event.preventDefault(), close(), textarea.focus());
           else return;
           event.preventDefault();
           paintModels();
@@ -293,12 +294,12 @@ export function createComposer(options) {
         h(
           `div.model-row${index === local.hot ? ".hot" : ""}`,
           { role: "option", "aria-selected": String(row.on), onclick: () => pickRow(row), onmouseenter: (event) => mark(event.currentTarget, index) },
-          h("div.texts", {}, h("div.name", {}, row.title), h("div.line", {}, row.line)),
+          h("div.texts", {}, h("div.name", {}, row.title), row.line ? h("div.line", {}, row.line) : null),
           row.on ? icon("check", "tick") : null,
         ),
       ),
     );
-    show(h("div.pop.model-pop", {}, h("div.pop-head", {}, "Select a model"), list, slider()));
+    show(h("div.pop.model-pop", {}, h("div.pop-head", {}, "Model"), list, slider()));
     if (focus) list.focus();
   }
 
@@ -344,7 +345,7 @@ export function createComposer(options) {
       onkeydown: (event) => {
         if (event.key === "ArrowDown" || event.key === "ArrowUp") local.hot = (local.hot + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
         else if (event.key === "Enter" || event.key === " ") return (event.preventDefault(), choose(spec.choices[local.hot]));
-        else if (event.key === "Escape") return (close(), textarea.focus());
+        else if (event.key === "Escape") return (event.preventDefault(), close(), textarea.focus());
         else return;
         event.preventDefault();
         paintSelect();
@@ -376,34 +377,34 @@ export function createComposer(options) {
 
   function mentionQuery() {
     const before = textarea.value.slice(0, textarea.selectionStart);
-    const found = before.match(/(?:^|\s)@([\w./-]*)$/);
-    return found ? found[1] : null;
+    const found = before.match(/(?:^|\s)([@#])([\w./-]*)$/);
+    return found ? { sign: found[1], text: found[2] } : null;
   }
 
   let asking = 0;
   async function lookFiles() {
     const query = mentionQuery();
-    if (query === null || !options.files) {
+    if (query === null || (query.sign === "#" && !options.files)) {
       if (local.pop === "mention") close();
       return;
     }
     const ticket = ++asking;
-    const found = await options.files(query);
+    const found = query.sign === "@" ? agentsLike(query.text) : await options.files(query.text);
     if (ticket !== asking) return;
     local.files = found;
     local.hot = 0;
     local.pop = found.length ? "mention" : null;
-    if (found.length) paintMentions(query);
+    if (found.length) paintMentions(query.text);
     else (local.shown = null), replace(popHost);
   }
 
   function pick(path) {
-    const query = mentionQuery() ?? "";
-    const start = textarea.selectionStart - query.length - 1;
-    textarea.value = `${textarea.value.slice(0, start)}@${path} ${textarea.value.slice(textarea.selectionStart)}`;
+    const { sign, text } = mentionQuery() ?? { sign: "#", text: "" };
+    const start = textarea.selectionStart - text.length - 1;
+    textarea.value = `${textarea.value.slice(0, start)}${sign}${path} ${textarea.value.slice(textarea.selectionStart)}`;
     const caret = start + path.length + 2;
     textarea.setSelectionRange(caret, caret);
-    if (!local.refs.includes(path)) local.refs.push(path);
+    if (sign === "#" && !local.refs.includes(path)) local.refs.push(path);
     close();
     textarea.focus();
   }
@@ -419,7 +420,7 @@ export function createComposer(options) {
           return h(
             `div.mention${index === local.hot ? ".hot" : ""}`,
             { role: "option", onmousedown: (event) => (event.preventDefault(), pick(path)) },
-            icon("file", "icon-l"),
+            icon(mentionQuery()?.sign === "@" ? "lines" : "file", "icon-l"),
             h("span.base", {}, cut ? h("b", {}, base.slice(0, cut)) : null, base.slice(cut)),
             h("span.dir", {}, dir ? `${dir}/` : ""),
           );
@@ -429,9 +430,11 @@ export function createComposer(options) {
   }
 
   function paintBar() {
+    local.model = options.model?.() ?? local.model;
+    local.effort = options.effort?.() || local.effort;
     const text = textarea.value.trim();
     const busy = running();
-    const placeholder = busy ? "Queue another message..." : options.placeholder || `Ask ${brand.title}`;
+    const placeholder = busy ? "Queue a message" : options.placeholder || `Ask ${brand.title}`;
     if (textarea.placeholder !== placeholder) textarea.placeholder = placeholder;
     box.classList.toggle("idle", !busy && !text && !local.pop && !options.alwaysActive?.());
     box.classList.toggle("plan", local.mode === "plan");
@@ -449,7 +452,7 @@ export function createComposer(options) {
     ];
     replace(
       bar,
-      h("button.icon-btn", { title: "Mention a file", "aria-label": "Mention a file", onclick: () => insert(textarea.value && !/\s$/.test(textarea.value) ? " @" : "@") }, icon("plus", "icon-l")),
+      h("button.icon-btn", { title: mention.title, "aria-label": mention.title, onclick: () => (insert(`${textarea.value && !/\s$/.test(textarea.value) ? " " : ""}${mention.sign}`), lookFiles()) }, icon("plus", "icon-l")),
       h(
         `button.icon-btn${local.pop === "palette" ? ".on" : ""}`,
         {
@@ -458,7 +461,6 @@ export function createComposer(options) {
           onclick: () => {
             if (local.pop === "palette") return close();
             local.pop = "palette";
-            local.args = null;
             local.filter = "";
             local.hot = 0;
             paintPalette();
@@ -501,7 +503,7 @@ export function createComposer(options) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
         local.hot = (local.hot + (event.key === "ArrowDown" ? 1 : -1) + local.files.length) % local.files.length;
-        paintMentions(mentionQuery() ?? "");
+        paintMentions(mentionQuery()?.text ?? "");
         return;
       }
       if (event.key === "Enter" || event.key === "Tab") {
@@ -516,13 +518,17 @@ export function createComposer(options) {
       }
     }
     if (event.key === "Escape" && local.pop) {
+      event.preventDefault();
       close();
+      return;
+    }
+    if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.shiftKey && recall(event.key === "ArrowUp" ? 1 : -1)) {
+      event.preventDefault();
       return;
     }
     if (event.key === "/" && !textarea.value) {
       event.preventDefault();
       local.pop = "palette";
-      local.args = null;
       local.filter = "";
       local.hot = 0;
       paintPalette();

@@ -9,6 +9,7 @@ pub trait Said {
     fn say(&self, event: Value);
     fn number(&self) -> u64;
     fn moved(&self, mode: &str);
+    fn remember(&self, _tool: &str) {}
 }
 
 fn id(number: u64) -> Value {
@@ -17,6 +18,11 @@ fn id(number: u64) -> Value {
 
 fn optional(value: Option<&str>) -> Value {
     value.map_or(Value::Null, text)
+}
+
+fn scope(request: &Request) -> Option<String> {
+    let asks = request.reason.is_none() && request.from.is_none();
+    asks.then(|| builtin::modes::scope(request.tool, request.args))?
 }
 
 pub fn permission(number: u64, request: &Request) -> Value {
@@ -28,17 +34,22 @@ pub fn permission(number: u64, request: &Request) -> Value {
         ("preview", optional(request.preview)),
         ("reason", optional(request.reason)),
         ("from", optional(request.from)),
+        ("always", optional(scope(request).as_deref())),
     ])
 }
 
 pub fn approve(said: &dyn Said, inbox: &Inbox, request: &Request) -> Answer {
     let number = said.number();
     said.say(permission(number, request));
-    let reply = inbox.reply(number);
-    match reply.and_then(|reply| reply.get("allow").cloned()) {
-        Some(Value::Bool(true)) => Answer::Yes,
-        _ => Answer::No,
+    let reply = inbox.reply(number).unwrap_or(Value::Null);
+    let flag = |name: &str| reply.get(name) == Some(&Value::Bool(true));
+    if !flag("allow") {
+        return Answer::No;
     }
+    if flag("always") && scope(request).is_some() {
+        said.remember(request.tool);
+    }
+    Answer::Yes
 }
 
 fn question(asked: &Question) -> Value {

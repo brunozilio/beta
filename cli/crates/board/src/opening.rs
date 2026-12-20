@@ -44,6 +44,18 @@ impl Heed for Tasks {
     fn offered(&self, event: &Value) {
         self.1.learn(event);
     }
+
+    fn chose(&self, id: &str, (model, effort): (&str, &str)) -> bool {
+        let model = match self.0.delivery.settings(&self.0).model == model {
+            true => "",
+            false => model,
+        };
+        self.0.store.change(id, |card| {
+            card.say("model", model);
+            card.say("effort", effort);
+        });
+        true
+    }
 }
 
 impl Board {

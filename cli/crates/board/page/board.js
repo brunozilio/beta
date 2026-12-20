@@ -1,15 +1,14 @@
 import { h, icon, replace, ago } from "./dom.js";
-import { api, attempt, isCommand, open, projectName, state, toast, toggleTheme } from "./app.js";
+import { api, attempt, isCommand, open, pickDefaults, projectName, state, toast, toggleTheme } from "./app.js";
 import { openConsole } from "./consolepanel.js";
 import { createComposer } from "./composer.js";
-import { brand } from "./brand.js";
 
 const COLUMNS = [
-  { id: "backlog", name: "Backlog", empty: "Tasks from Jira and the ones you describe land here." },
-  { id: "planning", name: "Planning", empty: "Drag a task here to have the agent plan it." },
-  { id: "working", name: "Working", empty: "Approved plans being built." },
-  { id: "review", name: "Review", empty: "Pull requests waiting for review." },
-  { id: "done", name: "Done", empty: "Merged work." },
+  { id: "backlog", name: "Backlog", empty: "Describe a task below" },
+  { id: "planning", name: "Planning", empty: "Drag a task here" },
+  { id: "working", name: "Working" },
+  { id: "review", name: "Review" },
+  { id: "done", name: "Done" },
 ];
 
 function said(card) {
@@ -19,11 +18,11 @@ function said(card) {
   }
   if (card.state === "waiting") {
     const dialog = card.items.find((item) => item.kind === "dialog" && item.status === "pending");
-    if (dialog) return dialog.dialog?.title || "Waiting for your choice";
+    if (dialog) return dialog.dialog?.title || "Needs your answer";
     const asked = [...card.items].reverse().find((item) => item.kind === "ask" && item.status === "pending");
     if (asked?.ask === "permission") return `Asks to use ${asked.tool}`;
     if (asked?.ask === "question") return asked.questions?.[0]?.text || "Has a question";
-    return "Plan ready for review";
+    return "Plan ready";
   }
   if (card.state === "running") {
     const last = [...card.items].reverse().find((item) => item.kind === "tool" || item.kind === "text" || item.kind === "agent");
@@ -78,8 +77,8 @@ function tile(card) {
     h(
       "div.card-top",
       {},
-      icon(card.source === "jira" ? "jira" : "lines"),
-      h("span.key", {}, card.key || "local"),
+      icon(card.source === "local" ? "lines" : "issue"),
+      card.key ? h("span.key", {}, card.key) : null,
       card.jiraStatus ? h("span", {}, `· ${card.jiraStatus}`) : null,
       stateMark(card),
     ),
@@ -132,7 +131,11 @@ export function mountBoard(root) {
   let project = state.lastProject;
 
   const composer = createComposer({
-    placeholder: `Describe a task for ${brand.title}…`,
+    placeholder: "Describe a task",
+    model: () => state.picked.model || "",
+    effort: () => state.picked.effort || state.effort,
+    onModel: (model) => pickDefaults({ ...state.picked, model }),
+    onEffort: (effort) => pickDefaults({ ...state.picked, effort }),
     alwaysActive: () => false,
     chips: () => [],
     selects: () => [
@@ -151,13 +154,13 @@ export function mountBoard(root) {
       },
     ],
     actions: () => [
-      { name: "Sync Jira", description: state.connections.jql || "Import the issues assigned to you", icon: "refresh", run: sync },
-      { name: "Toggle theme", description: "Switch between dark and light", run: toggleTheme },
-      ...(state.may.manage ? [{ name: "Open console", description: "See what the commands said", run: openConsole }] : []),
+      { name: "Sync issues", description: "Import your issues", icon: "refresh", run: sync },
+      { name: "Toggle theme", description: "Dark or light", run: toggleTheme },
+      ...(state.may.manage ? [{ name: "Open console", description: "Command output", run: openConsole }] : []),
     ],
     onSend: async ({ text, model, effort }) => {
       if (isCommand(text)) {
-        if (!state.may.manage) return toast("Only whoever manages this server runs commands here", true);
+        if (!state.may.manage) return toast("Only admins can run commands", true);
         openConsole();
         await attempt(() => api("POST", "/api/console", { text }));
         return;
@@ -172,7 +175,7 @@ export function mountBoard(root) {
 
   async function sync() {
     const done = await attempt(() => api("POST", "/api/jira/sync"));
-    if (done) toast(done.added ? `${done.added} new from Jira` : "Jira is up to date");
+    if (done) toast(done.added ? `${done.added} new ${done.added === 1 ? "task" : "tasks"}` : "Up to date");
   }
 
   const tabbar = h(
@@ -182,7 +185,8 @@ export function mountBoard(root) {
     h(
       "div.tools",
       {},
-      h("button.icon-btn.drives", { title: "Sync Jira", "aria-label": "Sync Jira", onclick: sync }, icon("refresh", "icon-l")),
+      meta,
+      h("button.icon-btn.drives", { title: "Sync issues", "aria-label": "Sync issues", onclick: sync }, icon("refresh", "icon-l")),
       h("button.icon-btn.drives", { title: "New task", "aria-label": "New task", onclick: () => composer.focus() }, icon("plus", "icon-l")),
       h("span.sep"),
       h("button.icon-btn", { title: "Show or hide tasks", "aria-label": "Show or hide tasks", onclick: () => ((state.sidebar = !state.sidebar), import("./app.js").then((m) => m.render())) }, icon("sidebar", "icon-l")),
@@ -191,9 +195,8 @@ export function mountBoard(root) {
 
   const board = h(
     "section.board",
-    {},
+    { "aria-label": "Board" },
     tabbar,
-    h("div.board-head", {}, h("h1", {}, "Board"), meta),
     columns,
     composerHost,
   );
@@ -202,7 +205,7 @@ export function mountBoard(root) {
   function column(spec) {
     const cards = state.cards.filter((card) => card.column === spec.id);
     if (spec.id === "done") cards.splice(20);
-    const body = h("div.column-body", {}, cards.length ? cards.map(tile) : h("div.column-empty", {}, spec.empty));
+    const body = h("div.column-body", {}, cards.length ? cards.map(tile) : spec.empty && h("div.column-empty", {}, spec.empty));
     const element = h(
       "section.column",
       {
@@ -247,7 +250,7 @@ export function mountBoard(root) {
     if (!first) glide(before);
     const running = state.cards.filter((card) => card.state === "running").length;
     const waiting = state.cards.filter((card) => card.state === "waiting").length;
-    meta.textContent = [running ? `${running} working` : "", waiting ? `${waiting} waiting for you` : "", `${state.cards.length} tasks`].filter(Boolean).join(" · ");
+    meta.textContent = [running ? `${running} working` : "", waiting ? `${waiting} waiting` : ""].filter(Boolean).join(" · ");
     composer.refresh();
   }
 

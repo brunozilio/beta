@@ -2,6 +2,7 @@ use super::args::Format;
 use super::inbox::Inbox;
 use super::talk::{self, Said};
 use crate::trail::Trail;
+use builtin::modes::Always;
 use json::Value;
 use sdk::front::Request;
 use sdk::{Answer, Front, Question, Show};
@@ -40,6 +41,7 @@ pub struct Printer<W: Write + Send> {
     asked: AtomicU64,
     mode: OnceLock<Arc<AtomicUsize>>,
     trail: OnceLock<Arc<Trail>>,
+    always: OnceLock<Always>,
 }
 
 impl<W: Write + Send> Printer<W> {
@@ -56,6 +58,7 @@ impl<W: Write + Send> Printer<W> {
             asked: AtomicU64::new(0),
             mode: OnceLock::new(),
             trail: OnceLock::new(),
+            always: OnceLock::new(),
         }
     }
 
@@ -83,6 +86,10 @@ impl<W: Write + Send> Printer<W> {
 
     pub fn trail(&self) -> Option<&Arc<Trail>> {
         self.trail.get()
+    }
+
+    pub fn remember_in(&self, always: Always) {
+        let _ = self.always.set(always);
     }
 
     pub fn tell(&self, event: Value) {
@@ -222,6 +229,15 @@ impl<W: Write + Send> Front for Printer<W> {
 }
 
 impl<W: Write + Send> Said for Printer<W> {
+    fn remember(&self, tool: &str) {
+        if let Some(trail) = self.trail() {
+            trail.always(tool);
+        }
+        if let Some(always) = self.always.get() {
+            always.remember(tool);
+        }
+    }
+
     fn say(&self, event: Value) {
         self.tell(event);
     }

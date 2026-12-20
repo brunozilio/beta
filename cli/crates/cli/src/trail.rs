@@ -96,6 +96,10 @@ impl Trail {
         }
     }
 
+    pub fn always(&self, tool: &str) {
+        self.told("always allow", &[("tool", tool)]);
+    }
+
     pub fn approved(&self, request: &Request, answer: Answer) {
         let did = match answer {
             Answer::Yes => "approve",

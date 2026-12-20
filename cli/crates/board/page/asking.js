@@ -33,7 +33,7 @@ function permissionBody(ask, root) {
     const { base, dir } = split(shown);
     const removed = ask.tool === "Write" ? [] : lines(input.old_string);
     const added = ask.tool === "Write" ? lines(input.content) : lines(input.new_string);
-    const verb = ask.tool === "Write" ? "Create" : "Make this edit to";
+    const verb = ask.tool === "Write" ? "Create" : "Edit";
     return {
       title: [`${verb} `, h("code", {}, base), "?"],
       sub: [h("span", {}, dir || "./"), h("span.diffstat.bare", {}, h("span.plus", {}, `+${added.length}`), h("span.minus", {}, `-${removed.length}`))],
@@ -44,7 +44,7 @@ function permissionBody(ask, root) {
   if (ask.tool === "Bash" || ask.tool === "REPL") {
     const command = ask.tool === "REPL" ? input.code : input.command;
     return {
-      title: ["Allow the agent to run this command?"],
+      title: ["Run this command?"],
       sub: [h("span", {}, input.description || ask.reason || "")],
       detail: h("div.term", {}, h("span.prompt", {}, ask.tool === "REPL" ? "› " : "$ "), String(command ?? "")),
       always: null,
@@ -52,7 +52,7 @@ function permissionBody(ask, root) {
   }
   const preview = ask.preview || JSON.stringify(input, null, 2);
   return {
-    title: ["Allow the agent to use ", h("code", {}, ask.tool), "?"],
+    title: ["Use ", h("code", {}, ask.tool), "?"],
     sub: [h("span", {}, ask.reason || "")],
     detail: h("pre.ask-preview", {}, String(preview).slice(0, 4000)),
     always: null,
@@ -63,7 +63,7 @@ export function permissionMenu(ask) {
   const body = permissionBody(ask, "");
   return [
     { id: "yes", label: "Yes" },
-    body.always ? { id: "always", label: body.always } : null,
+    body.always || ask.always ? { id: "always", label: body.always || `Always allow ${ask.always}` } : null,
     { id: "no", label: "No", hint: "Esc" },
   ].filter(Boolean);
 }
@@ -122,7 +122,7 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
       "div.ask-actions",
       {},
       h("span.ask-esc", {}, "Esc to cancel"),
-      single ? null : h("button.btn.primary", { onclick: onSubmit }, "Submit answers"),
+      single ? null : h("button.btn.primary", { onclick: onSubmit }, "Submit"),
     ),
   );
 }

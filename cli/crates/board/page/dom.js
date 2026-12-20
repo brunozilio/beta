@@ -63,7 +63,7 @@ const PATHS = {
   refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
   pull: '<circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="18.5" r="2"/><path d="M6 7.5v9M18 16.5V9a2.5 2.5 0 0 0-2.5-2.5H12"/><path d="m14 4.5-2 2 2 2"/>',
   merged: '<circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7.5v9M6 7.5c0 3 2.5 4.5 10 4.5"/>',
-  jira: '<path d="M12 3.5 20.5 12 12 20.5 3.5 12Z"/><path d="m12 8.5 3.5 3.5-3.5 3.5L8.5 12Z"/>',
+  issue: '<path d="M12 3.5 20.5 12 12 20.5 3.5 12Z"/><path d="m12 8.5 3.5 3.5-3.5 3.5L8.5 12Z"/>',
   board: '<rect x="3.5" y="4.5" width="5" height="15" rx="1"/><rect x="9.5" y="4.5" width="5" height="10" rx="1"/><rect x="15.5" y="4.5" width="5" height="12.5" rx="1"/>',
   terminal: '<path d="m5 7 5 5-5 5M12 18h7"/>',
   stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',

@@ -2,6 +2,7 @@ import { h, icon } from "./dom.js";
 
 const held = new Map();
 const built = new Map();
+const COLUMNS = /\S\s{2,}\S/;
 
 function keep(item) {
   if (!held.has(item.id)) held.set(item.id, { hot: 0, filter: "", text: "", tab: item.dialog.opened || 0, answers: [], step: 0 });
@@ -23,6 +24,7 @@ function actions(send, extra) {
 
 function list(choices, send, kept, valueOf = (index) => index, turns) {
   const filtered = choices.map((label, index) => ({ label: String(label), index })).filter((each) => each.label.toLowerCase().includes(kept.filter.toLowerCase()));
+  const tabular = choices.filter((label) => COLUMNS.test(label)).length > 1;
   const filter =
     choices.length > 8
       ? h("input.dialog-filter", {
@@ -35,7 +37,7 @@ function list(choices, send, kept, valueOf = (index) => index, turns) {
             requestAnimationFrame(() => document.querySelector(".dialog-filter")?.focus());
           },
           onkeydown: (event) => {
-            if (event.key === "Enter" && filtered[0]) send({ value: valueOf(filtered[0].index) });
+            if (event.key === "Enter") document.querySelector(".dialog .choice.hot")?.click();
           },
         })
       : null;
@@ -49,10 +51,10 @@ function list(choices, send, kept, valueOf = (index) => index, turns) {
           "div.choice-row",
           {},
           h(
-            "button.choice",
+            `button.choice${at === 0 ? ".hot" : ""}`,
             { role: "option", onclick: () => send({ value: valueOf(each.index) }) },
             h("span.num", {}, at < 9 ? at + 1 : "·"),
-            h("span.choice-text", {}, h(/\S\s{2,}\S/.test(each.label) ? "span.columns" : "span", {}, each.label)),
+            h("span.choice-text", {}, h(tabular && COLUMNS.test(each.label) ? "span.columns" : "span", {}, each.label)),
           ),
           turns?.[each.index]
             ? h(
@@ -64,7 +66,7 @@ function list(choices, send, kept, valueOf = (index) => index, turns) {
             : null,
         ),
       ),
-      filtered.length ? null : h("div.none", {}, "Nothing matches."),
+      filtered.length ? null : h("div.none", {}, "No matches"),
     ),
   ];
 }
@@ -248,7 +250,7 @@ export function dialogCard(item, send) {
         parts.push(head(dialog.title), ...fields(dialog, done, kept));
         break;
       case "signing":
-        parts.push(head(dialog.title || "Signing in"), h("div.dialog-wait", {}, h("span.working-mark", {}, h("i"), h("i"), h("i")), "Finish signing in in the browser that opened."), actions(done));
+        parts.push(head(dialog.title || "Signing in"), h("div.dialog-wait", {}, h("span.working-mark", {}, h("i"), h("i"), h("i")), "Finish in the browser that opened"), actions(done));
         break;
       default:
         parts.push(head(dialog.title || "The agent asks"), body(dialog.body), actions(done));
@@ -271,7 +273,7 @@ function moveHot(event) {
   if (!choices.length) return false;
   const at = choices.findIndex((each) => each.classList.contains("hot"));
   if (event.key === "Enter") {
-    if (at < 0 || event.target.closest?.("textarea, input")) return false;
+    if (at < 0 || event.target.closest?.("textarea, input, button")) return false;
     event.preventDefault();
     choices[at].click();
     return true;
@@ -300,13 +302,6 @@ export function pendingDialog(card) {
 
 export function consoleOutput(item) {
   return h(`div.console-out${item.tone === "notice" ? ".notice-out" : ""}`, {}, item.text);
-}
-
-export function dialogLine(item) {
-  const dialog = item.dialog || {};
-  const title = dialog.title || dialog.path || (dialog.kind === "tabs" ? (dialog.tabs || []).map((tab) => tab.title).join(" · ") : dialog.steps?.[0]?.header || "Dialog");
-  const verb = item.status === "closed" ? "Closed" : dialog.kind === "tabs" ? "Viewed" : ["form", "text", "secret", "edit"].includes(dialog.kind) ? "Filled" : "Chose";
-  return [h("span.verb", {}, verb), h("span.what", {}, item.status === "answered" && item.answer && item.answer !== "Done" ? `${title} · ${item.answer}` : title)];
 }
 
 export { icon };

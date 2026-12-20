@@ -41,6 +41,10 @@ pub trait Heed: Send + Sync {
     fn turned(&self, _id: &str, _ended: &Ended) {}
 
     fn offered(&self, _event: &Value) {}
+
+    fn chose(&self, _id: &str, _chosen: (&str, &str)) -> bool {
+        false
+    }
 }
 
 pub(crate) struct Live {
@@ -52,6 +56,7 @@ pub(crate) struct Live {
     pub(crate) idle: Option<Instant>,
     pub(crate) model: String,
     pub(crate) effort: String,
+    pub(crate) chosen: Option<(String, String)>,
     pub(crate) console: bool,
     pub(crate) lines: VecDeque<String>,
 }
@@ -193,14 +198,17 @@ impl Runner {
         command
             .args(["-p", &turn.prompt])
             .args(["--output-format", "jsonl", "--input-format", "jsonl"])
-            .args(["--permission-mode", &turn.mode, "--effort", &turn.effort])
-            .arg("--trust-workspace")
-            .args(["--by", &object(by.by()).to_json()])
+            .args(["--permission-mode", &turn.mode])
             .current_dir(card.text("worktree"));
         let session = card.text("session");
         if !session.is_empty() {
             command.args(["--resume", session]);
         }
+        if !turn.effort.is_empty() {
+            command.args(["--effort", &turn.effort]);
+        }
+        command.arg("--trust-workspace");
+        command.args(["--by", &object(by.by()).to_json()]);
         if !turn.model.is_empty() {
             command.args(["--model", &turn.model]);
         }
@@ -216,6 +224,7 @@ impl Runner {
             idle: None,
             model: turn.model.clone(),
             effort: turn.effort.clone(),
+            chosen: None,
             console: false,
             lines: lines.into_iter().collect(),
         };
@@ -227,6 +236,25 @@ impl Runner {
         let (runner, id) = (Arc::clone(self), id.to_string());
         thread::spawn(move || reading::read(&runner, (&id, number), started));
         Ok(())
+    }
+
+    pub(crate) fn chose(&self, live: (&str, u64), event: &Value) {
+        let now = (
+            text(event, "model").to_string(),
+            text(event, "effort").to_string(),
+        );
+        let before = self.with_live(live, |live| live.chosen.replace(now.clone()));
+        if before.flatten().is_none_or(|before| before == now) {
+            return;
+        }
+        let Some(heed) = self.heed() else {
+            return;
+        };
+        if heed.chose(live.0, (&now.0, &now.1)) {
+            self.with_live(live, |live| {
+                (live.model, live.effort) = now;
+            });
+        }
     }
 
     pub fn answer(&self, id: &str, asked: i64, mut reply: Vec<(&str, Value)>) -> bool {

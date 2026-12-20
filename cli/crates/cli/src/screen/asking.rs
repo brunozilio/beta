@@ -79,7 +79,9 @@ impl<W: Write + Send + 'static> Screen<W> {
             _ => (Answer::No, false),
         };
         if always {
-            self.note("always allow", &[("tool", request.tool)]);
+            if let Some(trail) = self.trail() {
+                trail.always(request.tool);
+            }
             self.remember(request)?;
         }
         if !self.here(who) && self.attached() {
