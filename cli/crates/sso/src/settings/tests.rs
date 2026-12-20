@@ -15,7 +15,7 @@ fn the_highest_role_of_a_person_s_groups_is_theirs() {
     assert_eq!(settings.secret, "s3cret");
     let role = |groups: &[&str]| {
         let groups: Vec<String> = groups.iter().map(|each| each.to_string()).collect();
-        settings.role(&groups)
+        settings.grants.role(&groups)
     };
     assert_eq!(role(&["all", "devs"]), Some(Role::Operator));
     assert_eq!(role(&["leads", "all"]), Some(Role::Admin));

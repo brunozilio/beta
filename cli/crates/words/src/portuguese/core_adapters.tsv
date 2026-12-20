@@ -94,3 +94,8 @@ wrong remote key	chave remota errada
 the session ended before it started	a sessão terminou antes de começar
 that address is not from this sign-in; copy the whole address the browser ended on, the one that starts with http://localhost	esse endereço não é desta entrada; copie o endereço inteiro em que o navegador parou, o que começa com http://localhost
 could not hand over the address: {}; start the sign-in again	não foi possível entregar o endereço: {}; comece a entrada de novo
+this sign-in took too long or was already used; start again	este login demorou demais ou já foi usado; comece de novo
+too many people are signing in at once; try again in a minute	muita gente está entrando ao mesmo tempo; tente de novo em um minuto
+{} signed in, but no group of theirs has access; ask who runs this server	{} entrou, mas nenhum grupo dessa pessoa tem acesso; fale com quem cuida deste servidor
+the company's answer was refused; whoever runs this server finds the reason in its log	a resposta da empresa foi recusada; quem cuida deste servidor encontra o motivo no registro dele
+the company's sign-in cannot be reached now; whoever runs this server finds the reason in its log	o login da empresa não pode ser alcançado agora; quem cuida deste servidor encontra o motivo no registro dele

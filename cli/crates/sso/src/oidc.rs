@@ -1,6 +1,6 @@
 use crate::settings::{Settings, safe};
 use crate::token::{Expected, claims};
-use access::{Admitted, Begun, Principal, SignOn};
+use access::{Admitted, Begun, SignOn};
 use encoding::base64;
 use encoding::sha256::sha256;
 use json::Value;
@@ -218,15 +218,7 @@ impl SignOn for Oidc {
         let names = ["email", "preferred_username", "name"];
         let name = names.iter().find_map(|name| text(&claims, name));
         let name = name.unwrap_or_else(|| person.clone());
-        let role = self.settings.role(&groups);
-        let role = role.ok_or_else(|| {
-            format!("{name} signed in, but no group of theirs has access; ask who runs this server")
-        })?;
-        let id = format!("sso:{person}");
-        Ok(Admitted {
-            principal: Principal { id, name, role },
-            lasts: self.settings.lasts,
-        })
+        self.settings.grants.admitted(&person, name, &groups)
     }
 }
 

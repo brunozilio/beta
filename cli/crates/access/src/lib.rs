@@ -85,6 +85,14 @@ pub trait SignOn: Send + Sync {
     fn begin(&self) -> Result<Begun, String>;
 
     fn finish(&self, state: &str, code: &str) -> Result<Admitted, String>;
+
+    fn posted(&self) -> bool {
+        false
+    }
+
+    fn metadata(&self) -> Option<String> {
+        None
+    }
 }
 
 pub trait Identity: Send + Sync {
