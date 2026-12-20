@@ -11,6 +11,12 @@ fn a_program_that_speaks_to_a_server_is_named_wherever_it_runs() {
         ("git -c http.extraheader=x push origin main", "git"),
         ("docker login -p x registry", "docker"),
         ("X=1 env http POST host a=b", "http"),
+        ("env -i curl api.internal", "curl"),
+        ("sudo -u ana ssh host cat", "ssh"),
+        ("nice -n 5 git push origin main", "git"),
+        ("echo api.internal | xargs -n1 curl -d x", "curl"),
+        ("timeout 5 wget -q host/x", "wget"),
+        ("stdbuf -oL setsid nc host 9000", "nc"),
     ] {
         assert_eq!(reached(command).as_deref(), Some(via), "{command}");
     }
@@ -35,6 +41,8 @@ fn a_command_that_stays_on_this_computer_reaches_nothing() {
         "git commit -m 'curl is used here'",
         "echo curl",
         "grep -r ssh docs",
+        "timeout 5 cargo test",
+        "env -i git commit -m x",
         "docker build -t app .",
         "cargo test",
     ] {

@@ -6,6 +6,10 @@ const PREFIXES: [&str; 17] = [
     "{", "then", "do", "else", "elif", "if", "while", "until", "!", "time", "command", "builtin",
     "exec", "sudo", "env", "nohup", "nice",
 ];
+const WRAPPERS: [&str; 17] = [
+    "time", "command", "builtin", "exec", "sudo", "doas", "env", "nohup", "nice", "xargs",
+    "timeout", "stdbuf", "setsid", "ionice", "chronic", "flock", "taskset",
+];
 
 fn assignment(word: &str) -> bool {
     word.split_once('=').is_some_and(|(name, _)| {
@@ -17,6 +21,22 @@ pub fn program(words: &[String]) -> Option<(&str, &[String])> {
     let named = |word: &String| !PREFIXES.contains(&word.as_str()) && !assignment(word);
     let at = words.iter().position(named)?;
     Some((base(&words[at]), &words[at + 1..]))
+}
+
+pub fn launched(words: &[String]) -> Vec<(&str, &[String])> {
+    let Some((name, rest)) = program(words) else {
+        return Vec::new();
+    };
+    let wrapped = name.starts_with('-') || WRAPPERS.contains(&name);
+    let mut found = vec![(name, rest)];
+    if wrapped {
+        let named = rest
+            .iter()
+            .enumerate()
+            .filter(|(_, word)| !word.starts_with('-'));
+        found.extend(named.map(|(at, word)| (base(word), &rest[at + 1..])));
+    }
+    found
 }
 
 pub fn base(word: &str) -> &str {

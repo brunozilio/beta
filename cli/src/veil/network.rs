@@ -1,4 +1,4 @@
-use crate::hooks::guardrails::commands::{all, program, verb};
+use crate::hooks::guardrails::commands::{all, launched, verb};
 
 const ADDRESSES: [&str; 3] = ["://", "/dev/tcp/", "/dev/udp/"];
 const SENDERS: [&str; 33] = [
@@ -35,8 +35,10 @@ pub fn sends(name: &str, rest: &[String]) -> bool {
 
 pub fn reached(command: &str) -> Option<String> {
     let sender = all(command).iter().find_map(|words| {
-        let (name, rest) = program(words)?;
-        sends(name, rest).then(|| name.to_string())
+        let found = launched(words)
+            .into_iter()
+            .find(|(name, rest)| sends(name, rest));
+        found.map(|(name, _)| name.to_string())
     });
     let address = || {
         let found = ADDRESSES.iter().find(|address| command.contains(**address));
