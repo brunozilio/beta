@@ -13,7 +13,7 @@ macro_rules! scripts {
 fn script(path: &str) -> Option<&'static str> {
     scripts![path;
         "app", "asking", "board", "brand", "comments", "composer", "consolepanel", "dialogs",
-        "diff", "diffblock", "dom", "editor", "folding", "md", "models", "projects", "sash", "session", "timeline",
+        "diff", "diffblock", "dom", "editor", "folders", "folding", "md", "models", "paths", "projects", "sash", "session", "timeline",
     ]
 }
 

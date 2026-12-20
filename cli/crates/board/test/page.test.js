@@ -5,6 +5,7 @@ import { parse } from "../page/diff.js";
 import { repeated, tallyOf } from "../page/folding.js";
 import { markdown } from "../page/md.js";
 import { modelChoices, modelLabel } from "../page/models.js";
+import { crumbs, toggled } from "../page/paths.js";
 
 test("a unified diff gives each line its old and new number", () => {
   const [file] = parse("diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -2,2 +2,2 @@ fn\n keep\n-old\n+new\n");
@@ -53,4 +54,14 @@ test("the page names no tracker, so any of them may bring its issues", () => {
   const folder = new URL("../page/", import.meta.url);
   const shown = readdirSync(folder).filter((name) => name.endsWith(".js"));
   for (const name of shown) assert.doesNotMatch(readFileSync(new URL(name, folder), "utf8"), /Jira/, name);
+});
+
+test("a chosen folder takes the place of the ones inside it and leaves when chosen again", () => {
+  assert.deepEqual(toggled(["/w/api", "/work"], "/w"), ["/work", "/w"]);
+  assert.deepEqual(toggled(["/work", "/w"], "/w"), ["/work"]);
+  assert.deepEqual(crumbs("/w/api"), [
+    { name: "/", path: "/" },
+    { name: "w", path: "/w" },
+    { name: "api", path: "/w/api" },
+  ]);
 });

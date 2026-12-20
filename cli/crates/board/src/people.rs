@@ -15,7 +15,7 @@ const ADMIN: [&str; 11] = [
     "GET /api/spaces",
     "PUT /api/jira/query",
     "POST /api/folders/look",
-    "POST /api/folders/pick",
+    "GET /api/folders",
     "POST /api/projects",
     "PUT /api/projects/:id",
     "DELETE /api/projects/:id",

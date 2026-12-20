@@ -1,6 +1,5 @@
 use crate::board::Board;
 use crate::card::Card;
-use crate::folders;
 use crate::people::Person;
 use crate::projects::Project;
 use crate::routes::{Call, Told, effort, refuse};
@@ -74,10 +73,6 @@ impl Board {
             ("effort", string(&settings.effort)),
             ("connections", connections),
             ("skills", Value::Array(Vec::new())),
-            (
-                "picker",
-                Value::Bool(folders::can_pick(&self.flow.programs)),
-            ),
             ("menu", self.console.menu()),
             ("mentions", self.console.mentions()),
             ("console", console),
