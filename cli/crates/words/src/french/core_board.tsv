@@ -85,3 +85,4 @@ your role on this server does not allow that; ask whoever manages it	votre rôle
 {} is not installed on this machine	{} n'est pas installé sur cette machine
 {} must be a key like SHOP	{} doit être une clé comme SHOP
 {} open tasks belong to this project; finish or delete them first	{} tâches ouvertes appartiennent à ce projet ; terminez-les ou supprimez-les d'abord
+only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	seul un opérateur peut dire à l'agent quoi faire : autorisez, refusez ou choisissez une des réponses proposées, ou demandez à un opérateur de l'écrire

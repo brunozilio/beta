@@ -21,6 +21,7 @@ pub struct Answered {
     pub allow_edits: bool,
     pub instead: Option<String>,
     pub comments: Vec<Comment>,
+    pub tells: bool,
 }
 
 pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
@@ -68,6 +69,7 @@ fn permission(ask: &Value, body: &Value) -> Result<Answered, String> {
         "always" if !scope.is_empty() => Ok(always(scope)),
         "instead" if !instead.is_empty() => Ok(Answered {
             instead: Some(instead),
+            tells: true,
             ..told(false, "No, and told the agent what to do instead")
         }),
         "no" => Ok(told(false, "No")),
@@ -86,6 +88,12 @@ fn answers(each: &[Vec<String>]) -> Reply {
     let strings = |picks: &Vec<String>| Value::Array(picks.iter().map(string).collect());
     let all = Value::Array(each.iter().map(strings).collect());
     vec![("type", string("answer")), ("answers", all)]
+}
+
+fn offered(question: &Value, picks: &[String]) -> bool {
+    let choices = list(question, "choices");
+    let labels: Vec<&str> = choices.iter().map(|choice| text(choice, "label")).collect();
+    picks.iter().all(|pick| labels.contains(&pick.as_str()))
 }
 
 fn question(ask: &Value, body: &Value) -> Result<Answered, String> {
@@ -114,9 +122,11 @@ fn question(ask: &Value, body: &Value) -> Result<Answered, String> {
         format!("{name}: {picks}")
     };
     let lines: Vec<String> = questions.iter().zip(&given).map(line).collect();
+    let mut each = questions.iter().zip(&given);
     Ok(Answered {
         reply: answers(&given),
         said: lines.join("\n"),
+        tells: !each.all(|(question, picks)| offered(question, picks)),
         ..Answered::default()
     })
 }
@@ -161,6 +171,7 @@ fn review(body: &Value) -> Result<Answered, String> {
     let mut answered = verdict("change", told, None);
     answered.reply.push(("text", string(whole)));
     answered.comments = comments;
+    answered.tells = true;
     Ok(answered)
 }
 

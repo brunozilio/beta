@@ -61,7 +61,8 @@ impl Board {
     fn answered(&self, call: &Call) -> Told {
         let number = whole(&call.body, "asked");
         let number = number.ok_or_else(|| refuse(400, "name the question being answered"))?;
-        self.after(call, self.flow.answer(call.id, number, &call.body))
+        let done = self.flow.answer(call.person, call.id, number, &call.body);
+        self.after(call, done)
     }
 
     pub(crate) fn task_call(&self, call: &Call, card: &Card) -> Told {

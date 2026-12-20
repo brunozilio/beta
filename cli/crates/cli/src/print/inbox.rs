@@ -10,6 +10,7 @@ use std::time::Duration;
 pub struct Message {
     pub text: String,
     pub mode: Option<String>,
+    pub by: Option<By>,
 }
 
 #[derive(Default)]
@@ -66,9 +67,11 @@ impl Inbox {
                 let text = said.get("text").and_then(Value::as_str).unwrap_or("");
                 if !text.trim().is_empty() {
                     let mode = said.get("mode").and_then(Value::as_str);
+                    let by = held.trail.as_ref().map(|trail| trail.by());
                     held.messages.push_back(Message {
                         text: text.to_string(),
                         mode: mode.map(str::to_string),
+                        by,
                     });
                 }
             }
