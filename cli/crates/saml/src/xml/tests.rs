@@ -69,3 +69,18 @@ fn a_mark_at_the_start_and_comments_around_are_fine() {
     let root = parsed(text).unwrap();
     assert_eq!(root.attribute("b"), Some("1\n2 3"));
 }
+
+#[test]
+fn namespaces_declared_again_and_again_cannot_grow_the_tree_past_its_text() {
+    let long = "u".repeat(100);
+    let declared: String = (0..63)
+        .map(|n| format!(r#" xmlns:p{n}="urn:{n}{long}""#))
+        .collect();
+    let again = r#"<b xmlns:p0="urn:x"/>"#.repeat(1_000);
+    let text = format!("<a{declared}>{again}</a>");
+    assert!(text.len() < 40_000);
+    let refused = parsed(&text).unwrap_err();
+    assert!(refused.contains("namespaces"), "{refused}");
+    let fair = format!("<a{declared}>{}</a>", r#"<b xmlns:p0="urn:x"/>"#.repeat(10));
+    assert!(parsed(&fair).is_ok());
+}

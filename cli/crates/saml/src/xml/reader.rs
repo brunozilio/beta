@@ -6,11 +6,15 @@ use std::sync::Arc;
 const DEPTH: usize = 40;
 const ELEMENTS: usize = 20_000;
 const ATTRIBUTES: usize = 64;
+const SCOPED_PER_BYTE: usize = 4;
+const ENTRY: usize = 64;
 
 struct Reader<'a> {
     text: &'a str,
     at: usize,
     elements: usize,
+    scoped: usize,
+    most: usize,
 }
 
 pub fn read(text: &str, largest: usize) -> Result<Element, String> {
@@ -26,6 +30,8 @@ pub fn read(text: &str, largest: usize) -> Result<Element, String> {
         text: &text,
         at: 0,
         elements: 0,
+        scoped: 0,
+        most: largest.saturating_mul(SCOPED_PER_BYTE),
     };
     reader.declaration()?;
     reader.between()?;
@@ -135,6 +141,18 @@ impl Reader<'_> {
         }
     }
 
+    fn widened(&mut self, scope: &Scope, raw: &[Raw]) -> Result<Scope, String> {
+        let wider = widened(scope, raw)?;
+        if !Arc::ptr_eq(&wider, scope) {
+            let each = |(prefix, space): (&String, &String)| prefix.len() + space.len() + ENTRY;
+            self.scoped += wider.iter().map(each).sum::<usize>();
+        }
+        match self.scoped > self.most {
+            true => Err("the XML declares its namespaces too many times".to_string()),
+            false => Ok(wider),
+        }
+    }
+
     fn element(&mut self, scope: &Scope, depth: usize) -> Result<Element, String> {
         self.elements += 1;
         if depth > DEPTH || self.elements > ELEMENTS {
@@ -145,7 +163,7 @@ impl Reader<'_> {
         }
         let tag = self.name();
         let (raw, closed) = self.opened()?;
-        let scope = widened(scope, &raw)?;
+        let scope = self.widened(scope, &raw)?;
         let name = resolved(&tag, &scope, true)?;
         let mut attributes = Vec::new();
         let mut seen = BTreeSet::new();
