@@ -147,7 +147,7 @@ fn searched(
             .map(|entry| entry.path)
             .collect(),
     };
-    let inside = format!("{}/", place.trim_end_matches('/'));
+    let inside = format!("{}/", ctx.files.real(&place).trim_end_matches('/'));
     let context = context(input)?;
     let multiline = args::flag(input, "multiline");
     let mut shown = Vec::new();
