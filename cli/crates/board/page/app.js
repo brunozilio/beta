@@ -2,6 +2,7 @@ import { h, icon, ago, replace } from "./dom.js";
 import { mountBoard } from "./board.js";
 import { mountSession } from "./session.js";
 import { mountProjects } from "./projects.js";
+import { mountSettings } from "./settings.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
 import { named } from "./brand.js";
@@ -106,7 +107,7 @@ export function projectName(card) {
 
 export function open(view) {
   state.view = view;
-  const hash = view.name === "card" ? `#/task/${view.id}` : view.name === "projects" ? `#/projects${view.id ? `/${view.id}` : ""}` : "#/";
+  const hash = view.name === "card" ? `#/task/${view.id}` : view.name === "projects" ? `#/projects${view.id ? `/${view.id}` : ""}` : view.name === "settings" ? `#/settings/${view.id}` : "#/";
   if (location.hash !== hash) history.pushState(null, "", hash);
   render(true);
 }
@@ -114,6 +115,8 @@ export function open(view) {
 function fromHash() {
   const found = location.hash.match(/^#\/task\/([0-9a-f-]{36})/);
   const project = location.hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/);
+  const settings = location.hash.match(/^#\/settings\/([a-z]+)/);
+  if (settings && state.may.manage) return (state.view = { name: "settings", id: settings[1] });
   state.view = found ? { name: "card", id: found[1] } : project ? { name: "projects", id: project[1] || "" } : { name: "board" };
 }
 
@@ -165,6 +168,7 @@ function sidebar() {
       h("button.icon-btn.drives", { title: "New task", "aria-label": "New task", onclick: () => newTask() }, icon("plus", "icon-l")),
       h("button.icon-btn.drives", { title: "Sync issues", "aria-label": "Sync issues", onclick: sync }, icon("refresh", "icon-l")),
       h(`button.icon-btn.manages${state.view.name === "projects" ? ".on" : ""}`, { title: "Projects", "aria-label": "Projects", onclick: () => open({ name: "projects" }) }, icon("repo", "icon-l")),
+      h(`button.icon-btn.manages${state.view.name === "settings" ? ".on" : ""}`, { title: "Settings", "aria-label": "Settings", onclick: () => open({ name: "settings", id: "usage" }) }, icon("sliders", "icon-l")),
     ),
     h(
       "div.side-tabs",
@@ -289,7 +293,7 @@ function paint(force) {
     mounted?.destroy?.();
     replace(shell.main);
     mounted =
-      state.view.name === "card" ? mountSession(shell.main, state.view.id) : state.view.name === "projects" ? mountProjects(shell.main, state.view.id) : mountBoard(shell.main);
+      state.view.name === "card" ? mountSession(shell.main, state.view.id) : state.view.name === "projects" ? mountProjects(shell.main, state.view.id) : state.view.name === "settings" ? mountSettings(shell.main, state.view.id) : mountBoard(shell.main);
     mountedKey = key;
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
   }

@@ -1,3 +1,4 @@
+use crate::accounts::Accounts;
 use crate::acts::{self, Noted};
 use crate::card::Card;
 use crate::console::{self, Console};
@@ -42,6 +43,7 @@ pub struct Board {
     pub(crate) flow: Arc<Flow>,
     pub(crate) console: Arc<Console>,
     pub(crate) spaces: Spaces,
+    pub(crate) accounts: Accounts,
     pub(crate) workspace: PathBuf,
     pub(crate) connected: Arc<Mutex<Connected>>,
     pub(crate) listeners: Listeners,
@@ -71,8 +73,10 @@ fn route(method: &str, path: &str) -> Option<(String, String)> {
     Some((format!("{method} {path}"), String::new()))
 }
 
-const ROUTES: [&str; 28] = [
+const ROUTES: [&str; 30] = [
     "GET /api/state",
+    "GET /api/accounts",
+    "GET /api/audit",
     "POST /api/cards",
     "POST /api/console",
     "POST /api/console/dialog",

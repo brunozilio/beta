@@ -1,3 +1,4 @@
+use crate::accounts::Accounts;
 use crate::acts::Noted;
 use crate::board::Board;
 use crate::console::Console;
@@ -91,6 +92,7 @@ impl Board {
         });
         let (stopping, stopped) = channel();
         let board = Arc::new(Board {
+            accounts: Accounts::new(&program, flow.programs.clone()),
             spaces: Spaces::new(http),
             connected: Arc::default(),
             writers: Mutex::new(vec![saving, spoken]),

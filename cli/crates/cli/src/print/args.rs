@@ -30,7 +30,7 @@ pub enum Format {
     Jsonl,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Asked {
     pub prompt: String,
     pub model: Option<String>,
