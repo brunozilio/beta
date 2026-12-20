@@ -40,3 +40,50 @@ fn a_folder_added_to_the_session_widens_the_workspace_the_hooks_hold() {
     fired(&guards.hooks, &bed.ctx(), &added, true);
     assert_eq!(fired(&guards.hooks, &bed.ctx(), &event, true).block, None);
 }
+
+fn written(guards: &super::Guards, root: &str, path: &str) -> sdk::hook::HookResult {
+    let bed = Bed::default();
+    let paths = [path.to_string()];
+    let args = json::Value::Null;
+    let attempt = sdk::Attempt {
+        tool: "Write",
+        args: &args,
+        read_only: false,
+        edits: true,
+        paths: &paths,
+        root,
+        files: &bed.disk,
+        skill: None,
+    };
+    let event = Event::PreToolUse {
+        attempt: &attempt,
+        past: &[],
+    };
+    fired(&guards.hooks, &bed.ctx(), &event, true)
+}
+
+#[test]
+fn the_harness_configuration_of_a_root_that_is_no_checkout_is_written_only_once_the_person_confirms()
+ {
+    let guards = all(Vec::new(), &json::Value::Null, "/home/me");
+    let root = "/data/tasks/T-1";
+    for kept in [
+        "settings.json",
+        "settings.local.json",
+        "hooks/run.sh",
+        "skills/x/SKILL.md",
+        "agents/a.md",
+        "workflows/w/flow.json",
+    ] {
+        let path = toolbox::brand::fill(&format!("{root}/{{folder}}/{kept}"));
+        let answered = written(&guards, root, &path);
+        assert_eq!(answered.block, None, "{path}");
+        let asked = answered.confirm.unwrap_or_default();
+        assert!(
+            asked.starts_with("the configuration guardrail asks"),
+            "{path}"
+        );
+    }
+    let notes = written(&guards, root, "/data/tasks/T-1/repo/notes.md");
+    assert_eq!((notes.block, notes.confirm), (None, None));
+}

@@ -123,7 +123,8 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str) -> Guards {
         Guard::checking("retry", Arc::new(Retry), Retry::check),
         Guard::checking("loop", Arc::new(Loop { limit: 3 }), Loop::check),
         Guard::checking("cycle", Arc::new(Cycle), Cycle::check),
-        Guard::checking("worktree", Arc::clone(&worktrees), Worktrees::check),
+        Guard::asking("configuration", Arc::clone(&worktrees), Worktrees::confirm),
+        Guard::checking("worktree", worktrees, Worktrees::check),
     ];
     Guards { hooks }
 }
