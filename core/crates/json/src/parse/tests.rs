@@ -58,3 +58,16 @@ fn a_unicode_escape_takes_exactly_four_hex_digits() {
         assert!(parse(bad).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn an_object_that_names_a_key_twice_is_refused_at_any_depth() {
+    for repeated in [
+        r#"{"action":"screenshot","action":"left_click"}"#,
+        r#"{"a":{"b":1,"b":2}}"#,
+        r#"[{"x":1},{"y":2,"y":3}]"#,
+    ] {
+        let error = parse(repeated).unwrap_err();
+        assert!(error.contains("twice"), "{repeated}: {error}");
+    }
+    assert!(parse(r#"{"a":{"a":1},"b":[{"a":2}]}"#).is_ok());
+}

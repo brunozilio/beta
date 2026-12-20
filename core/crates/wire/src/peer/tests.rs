@@ -139,6 +139,24 @@ fn a_channel_that_writes_anything_but_json_is_stopped() {
 }
 
 #[test]
+fn a_channel_that_writes_an_object_naming_a_key_twice_is_stopped() {
+    let (host_reads, mut guest_writes) = pipe().unwrap();
+    let (_guest_reads, host_writes) = pipe().unwrap();
+    let quiet = Arc::new(Quiet(Mutex::new(Vec::new())));
+    let host = Peer::start(
+        named("demo"),
+        Box::new(host_reads),
+        Box::new(host_writes),
+        quiet,
+    );
+    let line = b"{\"id\":1,\"result\":{\"output\":1,\"output\":2}}\n";
+    std::io::Write::write_all(&mut guest_writes, line).unwrap();
+    let answer = host.call("double", Value::Null, None, &|_, _| Ok(Value::Null));
+    let message = answer.unwrap_err().message;
+    assert!(message.contains("names a key twice"), "{message}");
+}
+
+#[test]
 fn a_request_no_thread_could_be_started_for_is_answered_with_an_error_and_the_peer_goes_on() {
     use std::io::{BufRead, BufReader, Write};
     let (peer_reads, mut written) = pipe().unwrap();

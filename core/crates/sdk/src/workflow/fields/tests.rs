@@ -21,9 +21,11 @@ fn refuses_an_unknown_field_and_names_the_known_ones() {
 
 #[test]
 fn refuses_a_field_given_twice() {
-    let error = Fields::of(&parsed(r#"{"id":"a","id":"b"}"#), "node", &["id"])
-        .err()
-        .unwrap();
+    let value = Value::Object(vec![
+        ("id".into(), Value::String("a".into())),
+        ("id".into(), Value::String("b".into())),
+    ]);
+    let error = Fields::of(&value, "node", &["id"]).err().unwrap();
     assert!(error.contains("twice"), "{error}");
 }
 
@@ -163,7 +165,13 @@ fn a_text_or_a_list_past_its_limit_is_refused() {
 
 #[test]
 fn attributes_are_named_once_each() {
-    let value = parsed(r#"{"attributes":{"a":1,"a":2}}"#);
+    let value = Value::Object(vec![(
+        "attributes".into(),
+        Value::Object(vec![
+            ("a".into(), Value::Number(1.0)),
+            ("a".into(), Value::Number(2.0)),
+        ]),
+    )]);
     let fields = Fields::of(&value, "mark", &["attributes"]).unwrap();
     assert!(
         fields

@@ -1,4 +1,5 @@
 use crate::Value;
+use std::collections::HashSet;
 
 const MAX_DEPTH: usize = 128;
 
@@ -73,6 +74,7 @@ impl Parser<'_> {
     fn object(&mut self, depth: usize) -> Result<Value, String> {
         self.expect(b'{')?;
         let mut fields = Vec::new();
+        let mut seen = HashSet::new();
         self.skip_space();
         if self.peek() == Some(b'}') {
             self.pos += 1;
@@ -81,6 +83,11 @@ impl Parser<'_> {
         loop {
             self.skip_space();
             let key = self.string()?;
+            if !seen.insert(key.clone()) {
+                return Err(self.error(&format!(
+                    "the object names {key:?} twice; give each key once"
+                )));
+            }
             self.skip_space();
             self.expect(b':')?;
             self.skip_space();
