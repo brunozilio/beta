@@ -108,9 +108,25 @@ impl Door {
         Ok(code)
     }
 
-    fn coded(&self, credential: &str) -> Option<Principal> {
-        let found = self.held().codes.remove(credential)?;
-        (found.until > Instant::now()).then_some(found.principal)
+    fn coded(&self, credential: &str) -> Option<Result<String, String>> {
+        let mut held = self.held();
+        let found = held.codes.get(credential)?;
+        if found.until <= Instant::now() {
+            held.codes.remove(credential);
+            return None;
+        }
+        let principal = found.principal.clone();
+        let until = now() + ENTRY_LASTS.as_secs();
+        let mark = None;
+        let entry = held.entries.put(Entry {
+            principal,
+            mark,
+            until,
+        });
+        if entry.is_ok() {
+            held.codes.remove(credential);
+        }
+        Some(entry)
     }
 
     fn begin(
@@ -127,8 +143,8 @@ impl Door {
     }
 
     pub fn enter(&self, credential: &str) -> Result<Option<String>, String> {
-        if let Some(principal) = self.coded(credential) {
-            return self.begin(principal, None, ENTRY_LASTS).map(Some);
+        if let Some(entry) = self.coded(credential) {
+            return entry.map(Some);
         }
         let known = self.identity.identify(credential);
         let Some((principal, mark)) = known.zip(self.identity.mark(credential)) else {

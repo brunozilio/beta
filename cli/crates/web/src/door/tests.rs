@@ -132,3 +132,43 @@ fn what_is_kept_is_neither_the_entry_nor_the_key_and_an_old_one_is_dropped() {
     let (late, _) = door();
     assert_eq!(late.remembering(paper).inside(&ana), None);
 }
+
+fn someone(n: usize) -> access::Admitted {
+    access::Admitted {
+        principal: Principal {
+            id: format!("sso:{n}"),
+            name: format!("person {n}"),
+            role: Role::Viewer,
+        },
+        lasts: std::time::Duration::from_secs(600),
+    }
+}
+
+#[test]
+fn one_person_signing_in_again_and_again_keeps_only_their_newest_entries_and_blocks_nobody() {
+    let (door, _) = door();
+    let first = door.enter("ana-key").unwrap().unwrap();
+    let mut last = first.clone();
+    for _ in 0..1_100 {
+        last = door.enter("ana-key").unwrap().unwrap();
+    }
+    assert_eq!(door.inside(&first), None);
+    assert_eq!(door.inside(&last).unwrap().name, "ana");
+    let owner = door.enter(&door.code(Principal::owner()).unwrap());
+    assert!(door.inside(&owner.unwrap().unwrap()).is_some());
+    assert!(door.admit(someone(1)).is_ok());
+}
+
+#[test]
+fn a_code_that_found_no_room_still_works_once_there_is_some() {
+    let (door, _) = door();
+    let entries: Vec<String> = (0..1_000)
+        .map(|n| door.admit(someone(n)).unwrap())
+        .collect();
+    let code = door.code(Principal::owner()).unwrap();
+    assert!(door.enter(&code).is_err());
+    door.leave(&entries[0]);
+    let entry = door.enter(&code).unwrap().unwrap();
+    assert_eq!(door.inside(&entry), Some(Principal::owner()));
+    assert_eq!(door.enter(&code), Ok(None));
+}
