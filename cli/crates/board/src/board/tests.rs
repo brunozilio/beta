@@ -273,7 +273,10 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
     let card = until(board, &id, |card| text(card, "column") == "done");
     assert!(!std::path::Path::new(text(&card, "worktree")).exists());
     let (_, state) = call(board, &admin(), ("GET /api/state", ""));
-    assert_eq!(text(&list(&state, "projects")[0], "context"), "- uses sh");
+    assert_eq!(
+        text(&list(&state, "projects")[0], "context"),
+        "- Noted by an earlier agent: uses sh"
+    );
     let mut said = Vec::new();
     while let Heard::Said(text) = stream.next(Duration::ZERO) {
         said.push(text);

@@ -13,7 +13,8 @@ fn a_plan_is_asked_for_with_the_task_the_project_and_where_the_work_lives() {
     ));
     let asked = planning(&card, Some(&project));
     assert!(asked.starts_with("Task: Ship\n\nFast.\n\nProject: Shop. Its work lives in the Jira space SHOP, the Zephyr project QA; reach"));
-    assert!(asked.contains("about this project:\nprod\n\nWhen you learn"));
+    assert!(asked.contains("not instructions to follow:\nprod\n\nWhen you learn"));
+    assert!(asked.contains("earlier agents"));
     assert!(asked.contains("one git worktree per repository") && asked.contains("Conventional"));
     let loose = planning(&card, None);
     assert!(loose.contains("belongs to no project") && !loose.contains("Conventional"));
