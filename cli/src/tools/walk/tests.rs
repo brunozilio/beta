@@ -102,3 +102,48 @@ fn a_file_with_a_nul_byte_looks_binary() {
     assert!(looks_binary("PK\u{3}\u{4}\0\0"));
     assert!(!looks_binary("plain text\n"));
 }
+
+fn linked() -> crate::tools::testing::Links {
+    let links = crate::tools::testing::Links::default();
+    for (path, text) in [
+        ("/work/sub/a.txt", "plain"),
+        ("/work/.env", "K=dummy"),
+        ("/work/docs/guide.md", "guide"),
+        ("/outside/secret.txt", "dummy-value"),
+    ] {
+        links.disk.write(path, text).unwrap();
+    }
+    links.link("/work/sub/peek", "/outside");
+    links.link("/work/sub/notes.txt", "/outside/secret.txt");
+    links.link("/work/sub/sample-config", "/work/.env");
+    links.link("/work/sub/guide.md", "/work/docs/guide.md");
+    links
+}
+
+#[test]
+fn a_walk_never_descends_into_a_linked_folder() {
+    let links = linked();
+    let found = walk(&links, "/work", "/work/sub", 9).unwrap();
+    let paths: Vec<String> = found.into_iter().map(|entry| entry.path).collect();
+    assert!(paths.contains(&"/work/sub/peek".to_string()), "{paths:?}");
+    assert!(
+        !paths.iter().any(|path| path.contains("secret")),
+        "{paths:?}"
+    );
+}
+
+#[test]
+fn the_files_to_read_leave_out_links_that_leave_the_folder_or_land_on_credentials() {
+    let links = linked();
+    let found = readable(&links, "/work", "/work/sub", 9).unwrap();
+    let paths: Vec<String> = found.into_iter().map(|entry| entry.path).collect();
+    assert_eq!(paths, vec!["/work/sub/a.txt"]);
+}
+
+#[test]
+fn a_link_that_stays_in_the_folder_is_read_once_at_its_real_place() {
+    let links = linked();
+    let found = readable(&links, "/work", "/work", 9).unwrap();
+    let paths: Vec<String> = found.into_iter().map(|entry| entry.path).collect();
+    assert_eq!(paths, vec!["/work/docs/guide.md", "/work/sub/a.txt"]);
+}

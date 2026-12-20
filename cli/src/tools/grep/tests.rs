@@ -1,4 +1,5 @@
 use super::*;
+use sdk::ports::Files;
 use testkit::{Rig, args};
 
 fn rig() -> Rig {
@@ -112,4 +113,26 @@ fn an_empty_pattern_says_what_to_pass() {
         .unwrap_err();
     assert!(err.contains("non-empty"));
     assert!(Grep.read_only());
+}
+
+#[test]
+fn a_search_finds_nothing_behind_links_that_leave_the_folder_or_land_on_credentials() {
+    let rig = Rig::new();
+    let links = crate::tools::testing::Links::default();
+    for (path, text) in [
+        ("/work/sub/a.txt", "plain"),
+        ("/work/.env", "K=dummy"),
+        ("/outside/secret.txt", "dummy-value"),
+    ] {
+        links.disk.write(path, text).unwrap();
+    }
+    links.link("/work/sub/peek", "/outside");
+    links.link("/work/sub/notes.txt", "/outside/secret.txt");
+    links.link("/work/sub/sample-config", "/work/.env");
+    let ctx = ToolCtx {
+        files: &links,
+        ..rig.ctx()
+    };
+    let input = args(r#"{"pattern":"dummy|K=|plain","path":"sub","output_mode":"content"}"#);
+    assert_eq!(Grep.run(&ctx, &input).unwrap(), "/work/sub/a.txt:1:plain");
 }

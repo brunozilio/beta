@@ -1,7 +1,7 @@
 use super::files::absolute;
 use super::held;
 use super::hooked::{AFTER, Group, PROMPT, Reminded, START, SYSTEM, appended, context, done};
-use crate::tools::bash;
+use crate::tools::{bash, within};
 use json::Value;
 use sdk::ports::Files;
 use sdk::{Past, ToolCtx};
@@ -29,10 +29,14 @@ struct Found {
     text: String,
 }
 
-fn found(files: &dyn Files, folder: &str) -> Option<Found> {
+fn found(files: &dyn Files, root: &str, folder: &str) -> Option<Found> {
+    let bound = files.real(root);
     FILES.iter().find_map(|file| {
         let path = format!("{}/{file}", folder.trim_end_matches('/'));
-        let text = files.exists(&path).then(|| files.read(&path).ok())??;
+        let real = files
+            .exists(&path)
+            .then(|| within(files, &bound, &path))??;
+        let text = files.read(&real).ok()?;
         (!text.trim().is_empty()).then_some(Found { file, text })
     })
 }
@@ -114,7 +118,7 @@ impl Rules {
     fn kept<T>(&self, ctx: &ToolCtx, look: impl FnOnce(&mut Kept) -> T) -> T {
         let mut kept = held(&self.kept);
         let kept = kept.get_or_insert_with(|| {
-            let text = found(ctx.files, ctx.root);
+            let text = found(ctx.files, ctx.root, ctx.root);
             Kept {
                 first: text.clone(),
                 last: text,
@@ -155,7 +159,7 @@ impl Rules {
             return None;
         }
         held(&self.told).push(repository.clone());
-        let rules = found(ctx.files, &repository)?;
+        let rules = found(ctx.files, ctx.root, &repository)?;
         let root = self.kept(ctx, |kept| kept.first.clone());
         if root.is_some_and(|root| root.text == rules.text) {
             return None;
@@ -168,7 +172,7 @@ impl Rules {
     }
 
     fn message(&self, ctx: &ToolCtx, _first: bool) -> Option<String> {
-        let now = found(ctx.files, ctx.root);
+        let now = found(ctx.files, ctx.root, ctx.root);
         self.kept(ctx, |kept| {
             if kept.last == now {
                 return None;

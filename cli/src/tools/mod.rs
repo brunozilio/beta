@@ -39,7 +39,7 @@ pub use background::state;
 pub use reading::reads_only;
 pub use repo_map::declared;
 pub use repo_map::outline;
-pub use walk::{looks_binary, readable, workspace_files};
+pub use walk::{looks_binary, readable, within, workspace_files};
 
 pub fn all() -> Vec<Box<dyn Tool>> {
     vec![
