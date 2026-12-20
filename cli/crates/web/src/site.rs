@@ -103,8 +103,16 @@ impl Site {
 
     pub(crate) fn ours(&self, request: &Request) -> bool {
         let host = request.header("host").unwrap_or("");
-        let origin = request.header("origin").and_then(authority);
-        origin.is_some_and(|origin| origin.eq_ignore_ascii_case(host))
+        let public = self.url.as_deref().and_then(|url| {
+            let (scheme, _) = url.split_once("://")?;
+            let authority = authority(url)?;
+            authority
+                .eq_ignore_ascii_case(host)
+                .then(|| format!("{scheme}://{authority}"))
+        });
+        let own = public.unwrap_or_else(|| format!("http://{host}"));
+        let origin = request.header("origin");
+        !host.is_empty() && origin.is_some_and(|origin| origin.eq_ignore_ascii_case(&own))
     }
 
     pub(crate) fn inside(&self, request: &Request) -> Option<Principal> {
