@@ -1,8 +1,21 @@
-use super::{Handler, Request, Responder, serve, serve_within};
+use super::{Handler, IDLE, Limits, Patience, Request, Responder, serve, serve_within};
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
 use std::thread;
+use std::time::{Duration, Instant};
+
+fn limits(head: Duration, whole: Duration, readers: usize) -> Limits {
+    Limits {
+        patience: Patience {
+            idle: IDLE,
+            head,
+            whole,
+        },
+        readers,
+        each: readers,
+    }
+}
 
 fn echo() -> Handler {
     Arc::new(
@@ -30,6 +43,7 @@ fn echo() -> Handler {
                 Err("lost upstream".to_string())
             }
             "/silent" => Ok(()),
+            "/peer" => responder.text(200, &format!("{} {:?}", request.peer, request.caller())),
             "/split" => responder.send(200, &[("X-Bad", "a\r\nb")], b""),
             _ => responder.text(404, "not found"),
         },
@@ -38,6 +52,9 @@ fn echo() -> Handler {
 
 fn exchange(port: u16, raw: &[u8]) -> String {
     let mut socket = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    socket
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
     socket.write_all(raw).unwrap();
     let mut reply = Vec::new();
     socket.read_to_end(&mut reply).unwrap();
@@ -173,8 +190,8 @@ fn says_what_to_do_when_the_address_is_taken() {
 
 #[test]
 fn a_request_that_trickles_in_is_dropped_at_one_deadline_and_frees_its_worker() {
-    let patience = std::time::Duration::from_millis(300);
-    let server = serve_within("127.0.0.1:0", 1, echo(), patience).unwrap();
+    let patience = Duration::from_millis(300);
+    let server = serve_within("127.0.0.1:0", 1, echo(), limits(patience, patience, 8)).unwrap();
     let port = server.port;
     let began = std::time::Instant::now();
     let mut slow = TcpStream::connect(("127.0.0.1", port)).unwrap();
@@ -215,5 +232,79 @@ fn a_refused_caller_that_keeps_trickling_cannot_hold_its_worker() {
     assert!(served.starts_with("HTTP/1.1 200 "), "{served}");
     assert!(began.elapsed() < std::time::Duration::from_secs(5));
     trickling.join().unwrap();
+    server.stop();
+}
+
+#[test]
+fn idle_callers_hold_no_worker_so_a_whole_request_is_served_at_once() {
+    let server = serve("127.0.0.1:0", 1, echo()).unwrap();
+    let port = server.port;
+    let idle: Vec<TcpStream> = (0..8)
+        .map(|_| TcpStream::connect(("127.0.0.1", port)).unwrap())
+        .collect();
+    let mut partial = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    partial.write_all(b"GET /echo HTTP/1.1\r\nX-Slow:").unwrap();
+    thread::sleep(Duration::from_millis(200));
+    let began = Instant::now();
+    let served = exchange(port, b"GET /echo?now HTTP/1.1\r\n\r\n");
+    assert!(served.starts_with("HTTP/1.1 200 "), "{served}");
+    assert!(began.elapsed() < Duration::from_secs(2));
+    drop((idle, partial));
+    server.stop();
+}
+
+#[test]
+fn the_headers_have_a_short_deadline_and_the_body_the_whole_one() {
+    let (head, whole) = (Duration::from_millis(300), Duration::from_secs(10));
+    let server = serve_within("127.0.0.1:0", 1, echo(), limits(head, whole, 8)).unwrap();
+    let port = server.port;
+    let began = Instant::now();
+    let mut slow = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    for byte in b"GET /echo HTTP/1.1\r\nX-Slow: yes" {
+        if slow.write_all(&[*byte]).is_err() {
+            break;
+        }
+        thread::sleep(Duration::from_millis(30));
+    }
+    let mut reply = Vec::new();
+    let _ = slow.read_to_end(&mut reply);
+    assert!(String::from_utf8_lossy(&reply).starts_with("HTTP/1.1 400 "));
+    assert!(began.elapsed() < Duration::from_secs(5));
+    let mut late = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    late.write_all(b"POST /echo HTTP/1.1\r\nContent-Length: 4\r\n\r\n")
+        .unwrap();
+    thread::sleep(Duration::from_millis(600));
+    late.write_all(b"body").unwrap();
+    let mut reply = String::new();
+    late.read_to_string(&mut reply).unwrap();
+    assert!(reply.ends_with("POST  none body"), "{reply}");
+    server.stop();
+}
+
+#[test]
+fn a_caller_past_the_readers_is_turned_away_and_the_next_one_is_served() {
+    let patience = Duration::from_secs(10);
+    let server = serve_within("127.0.0.1:0", 1, echo(), limits(patience, patience, 2)).unwrap();
+    let port = server.port;
+    let idle: Vec<TcpStream> = (0..2)
+        .map(|_| TcpStream::connect(("127.0.0.1", port)).unwrap())
+        .collect();
+    thread::sleep(Duration::from_millis(200));
+    let mut turned = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    let mut reply = Vec::new();
+    let _ = turned.read_to_end(&mut reply);
+    assert!(String::from_utf8_lossy(&reply).starts_with("HTTP/1.1 503 "));
+    drop(idle);
+    thread::sleep(Duration::from_millis(300));
+    let served = exchange(port, b"GET /echo?after HTTP/1.1\r\n\r\n");
+    assert!(served.starts_with("HTTP/1.1 200 "), "{served}");
+    server.stop();
+}
+
+#[test]
+fn the_handler_learns_the_peer_and_a_loopback_peer_names_no_caller() {
+    let server = serve("127.0.0.1:0", 1, echo()).unwrap();
+    let reply = exchange(server.port, b"GET /peer HTTP/1.1\r\n\r\n");
+    assert!(reply.ends_with("127.0.0.1 None"), "{reply}");
     server.stop();
 }
