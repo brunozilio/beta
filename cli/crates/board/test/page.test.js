@@ -22,6 +22,20 @@ test("markdown escapes HTML the agent writes", () => {
   assert.equal(markdown("<script>x</script> **b**"), "<p>&lt;script&gt;x&lt;/script&gt; <strong>b</strong></p>");
 });
 
+test("a link whose address holds another address stays one anchor with only its own attributes", () => {
+  const html = markdown("[a](https://x.example/(https://y.example/style=position:fixed;inset:0;x:)");
+  assert.equal(html.match(/<a /g).length, 1);
+  const tags = html.match(/<a [^>]*>/g);
+  assert.deepEqual(tags, ['<a href="https://x.example/(https://y.example/style=position:fixed;inset:0;x:" target="_blank" rel="noreferrer">']);
+});
+
+test("markdown links and bare addresses both become anchors", () => {
+  assert.equal(
+    markdown("see [docs](https://d.example/a) and https://e.example/b (https://f.example/c)"),
+    '<p>see <a href="https://d.example/a" target="_blank" rel="noreferrer">docs</a> and <a href="https://e.example/b" target="_blank" rel="noreferrer">https://e.example/b</a> (<a href="https://f.example/c" target="_blank" rel="noreferrer">https://f.example/c</a>)</p>',
+  );
+});
+
 test("markdown keeps numbered lists and inline code", () => {
   assert.equal(markdown("1. **Model:** add `GiftCard`"), "<ol><li><strong>Model:</strong> add <code>GiftCard</code></li></ol>");
 });
