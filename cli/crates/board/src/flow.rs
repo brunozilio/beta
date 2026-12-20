@@ -1,6 +1,7 @@
 use crate::acts::Noted;
 use crate::card::{Card, item, mode_for, spoken};
 use crate::delivery::Delivery;
+use crate::events::PLANS;
 use crate::machine::{Programs, now};
 use crate::people::Person;
 use crate::projects::{Projects, kept, remembered};
@@ -33,9 +34,18 @@ pub struct Flow {
 }
 
 fn drafted(card: &Card, path: Option<&str>) -> String {
-    let path = path.map(|path| Path::new(card.text("worktree")).join(path));
-    path.and_then(|path| fs::read_to_string(path).ok())
-        .unwrap_or_default()
+    let root = Path::new(card.text("worktree"));
+    let (Some(path), true) = (path, root.is_absolute()) else {
+        return String::new();
+    };
+    let plans = fs::canonicalize(root.join(PLANS));
+    let file = fs::canonicalize(root.join(path));
+    match (plans, file) {
+        (Ok(plans), Ok(file)) if file.starts_with(&plans) && file.is_file() => {
+            fs::read_to_string(file).unwrap_or_default()
+        }
+        _ => String::new(),
+    }
 }
 
 impl Flow {

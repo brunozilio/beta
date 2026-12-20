@@ -3,7 +3,7 @@ use crate::value::{holds, list, said, set, string, text, whole, within};
 use json::Value;
 
 const QUIET: &str = "Telemetry was not sent";
-const PLANS: &str = ".agents/plans/";
+pub const PLANS: &str = ".agents/plans/";
 pub const PAGES: &str = "\n\n---\n\n";
 
 #[derive(Debug, Clone, Default, PartialEq)]
