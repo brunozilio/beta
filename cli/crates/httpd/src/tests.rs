@@ -192,3 +192,28 @@ fn a_request_that_trickles_in_is_dropped_at_one_deadline_and_frees_its_worker() 
     assert!(began.elapsed() < std::time::Duration::from_secs(5));
     server.stop();
 }
+
+#[test]
+fn a_refused_caller_that_keeps_trickling_cannot_hold_its_worker() {
+    let server = serve("127.0.0.1:0", 1, echo()).unwrap();
+    let port = server.port;
+    let mut slow = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    slow.write_all(b"POST /echo HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n")
+        .unwrap();
+    let trickling = thread::spawn(move || {
+        let began = std::time::Instant::now();
+        while began.elapsed() < std::time::Duration::from_secs(12) {
+            if slow.write_all(b"x").is_err() {
+                return;
+            }
+            thread::sleep(std::time::Duration::from_millis(100));
+        }
+    });
+    thread::sleep(std::time::Duration::from_millis(300));
+    let began = std::time::Instant::now();
+    let served = exchange(port, b"GET /echo?after HTTP/1.1\r\n\r\n");
+    assert!(served.starts_with("HTTP/1.1 200 "), "{served}");
+    assert!(began.elapsed() < std::time::Duration::from_secs(5));
+    trickling.join().unwrap();
+    server.stop();
+}
