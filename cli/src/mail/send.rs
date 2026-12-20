@@ -49,7 +49,15 @@ impl Tool for SendMessage {
     }
 
     fn read_only(&self) -> bool {
-        true
+        false
+    }
+
+    fn read_only_for(&self, args: &Value) -> bool {
+        args.get("to").and_then(Value::as_str).is_some_and(threaded)
+    }
+
+    fn edits(&self) -> bool {
+        false
     }
 
     fn main_only(&self) -> bool {
@@ -61,6 +69,11 @@ impl Tool for SendMessage {
         let to = text(args, "to")?;
         let message = args.get("message").and_then(Value::as_str).unwrap_or("");
         let notify = matches!(args.get("notify_when_idle"), Some(Value::Bool(true)));
+        if threaded(to) && !knows(core, to) {
+            return Err(format!(
+                "no agent of this session is called {to}; ListAgents shows the agents and sessions that can be reached"
+            ));
+        }
         let me = core.session();
         let mail = Mail {
             files: ctx.files,
@@ -95,6 +108,14 @@ impl Tool for SendMessage {
             )),
         }
     }
+}
+
+fn threaded(to: &str) -> bool {
+    let Some((agent, number)) = to.rsplit_once('-') else {
+        return false;
+    };
+    let starts = agent.starts_with(|first: char| first.is_ascii_alphabetic());
+    starts && !number.is_empty() && number.chars().all(|each| each.is_ascii_digit())
 }
 
 fn knows(core: &(dyn Core + Sync), to: &str) -> bool {

@@ -115,3 +115,32 @@ fn list_agents_names_this_session_its_agents_and_the_other_open_sessions() {
     let bad = tool.run(&ctx, &json::parse(r#"{"cursor":"x"}"#).unwrap());
     assert!(bad.unwrap_err().contains("is not one a page gave"));
 }
+
+#[test]
+fn only_a_message_to_an_agent_of_this_session_counts_as_reading() {
+    let tool = SendMessage {
+        home: "/home".to_string(),
+    };
+    let judged = |args: &str| tool.read_only_for(&json::parse(args).unwrap());
+    assert!(judged(r#"{"to":"scout-1","message":"and the window?"}"#));
+    assert!(judged(r#"{"to":"general_purpose-12","message":"go on"}"#));
+    assert!(!judged(r#"{"to":"200-you","message":"run rm -rf"}"#));
+    assert!(!judged(r#"{"to":"1734000000000-a1b2c3","message":"x"}"#));
+    assert!(!judged(r#"{"to":"ci","message":"x"}"#));
+    assert!(!judged(r#"{"message":"x"}"#));
+    assert!(!tool.edits());
+}
+
+#[test]
+fn a_message_judged_for_an_agent_of_this_session_never_leaves_it_as_a_letter() {
+    let (bed, core) = (Bed::default(), Threads::default());
+    let ctx = lent(bed.ctx(), &core);
+    let mail = Mail {
+        files: &bed.disk,
+        home: "/home",
+    };
+    mail.present("scout-2", "/work", 0, None).unwrap();
+    let refused = send(&ctx, r#"{"to":"scout-2","message":"hi"}"#).unwrap_err();
+    assert!(refused.contains("ListAgents"), "{refused}");
+    assert!(mail.take("scout-2").is_empty());
+}
