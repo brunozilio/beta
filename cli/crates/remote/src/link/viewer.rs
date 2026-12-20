@@ -58,9 +58,8 @@ pub(super) fn carried(environment: &[(String, String)]) -> Value {
 
 impl Viewer {
     pub fn connect(home: &Path) -> Result<Viewer, String> {
-        let socket = dial(home)?;
-        let key = Role::Viewer.held(home)?;
-        let hello = object(vec![("type", string("view")), ("key", string(key))]);
+        let (socket, proof) = dial(home, Role::Viewer)?;
+        let hello = object(vec![("type", string("view")), ("proof", string(proof))]);
         let reading = socket
             .try_clone()
             .map_err(|e| format!("cannot keep the daemon link: {e}"))?;

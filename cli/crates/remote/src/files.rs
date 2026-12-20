@@ -38,7 +38,7 @@ fn ensure(home: &Path) -> Result<PathBuf, String> {
     Ok(folder)
 }
 
-fn random(bytes: usize) -> Result<String, String> {
+pub(crate) fn random(bytes: usize) -> Result<String, String> {
     let mut read = vec![0u8; bytes];
     fs::File::open("/dev/urandom")
         .and_then(|mut random| random.read_exact(&mut read))

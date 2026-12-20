@@ -1,3 +1,4 @@
+use super::approved;
 use super::claim::{Carrying, carrying};
 use super::engine::Engine;
 use super::loaded::{Loaded, loaded};
@@ -110,6 +111,9 @@ fn carried(
     let loaded = loaded(home, Some(&record.folder))?;
     let workflow = loaded.named(&record.workflow)?;
     let (engine, workflows) = opened(&loaded, workflow)?;
+    if let Err(problem) = approved::held(record, &workflows, &approved::asked) {
+        return Err(approved::stopped(home, record, problem));
+    }
     let files = local::files::Files;
     let program = program()?;
     let channel = Channel {

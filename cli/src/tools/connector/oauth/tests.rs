@@ -93,3 +93,27 @@ fn metadata_from_another_issuer_is_not_trusted() {
     http.says(404, "", &[]);
     assert!(described(&http, "https://as.test").is_none());
 }
+
+#[test]
+fn plain_http_is_safe_only_for_a_loopback_host() {
+    for url in [
+        "https://as.test/token",
+        "http://localhost/token",
+        "http://localhost:8080/token",
+        "http://127.0.0.1:9/t",
+        "http://[::1]:9/t",
+        "http://localhost",
+    ] {
+        assert!(safe(url), "{url}");
+    }
+    for url in [
+        "http://localhost.evil.test/token",
+        "http://localhost@evil.test/token",
+        "http://evil.test/localhost",
+        "http://127.0.0.1.evil.test/",
+        "http://[::1].evil.test/",
+        "ftp://localhost/",
+    ] {
+        assert!(!safe(url), "{url}");
+    }
+}

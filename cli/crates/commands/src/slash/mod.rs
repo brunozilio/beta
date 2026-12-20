@@ -7,6 +7,7 @@ mod clear;
 mod compact;
 mod config;
 mod connect;
+mod consent;
 mod context;
 mod disconnect;
 mod exit;
@@ -118,7 +119,9 @@ pub fn by_agent(app: &mut App, input: &str) -> Result<(), String> {
     limits::fits(app, name)?;
     let found = registry::all().into_iter().find(|each| each.name() == name);
     let unknown = || tr!("unknown command /{}. Type / to see the commands.", name);
-    found.ok_or_else(unknown)?.run(app, args.trim())
+    let found = found.ok_or_else(unknown)?;
+    consent::given(app, name, args)?;
+    found.run(app, args.trim())
 }
 
 pub fn failed(app: &App, title: &str, problem: &str) -> Result<(), String> {

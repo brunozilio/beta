@@ -397,6 +397,42 @@ mod tests {
     }
 
     #[test]
+    fn the_daemon_proves_the_secret_first_and_takes_only_a_proof_made_for_its_own_nonce() {
+        use remote::roles::{CLIENT_SIDE, DAEMON_SIDE, proving, signed};
+        let home = scratch("proof");
+        let running = start_daemon(&home, Arc::new(Mutex::new(Vec::new())));
+        let agent = until(|| files::read_ports(&home)).agent;
+        let secret = files::secret(&home).unwrap();
+        let ours = "ab".repeat(32);
+        let greet = |role: Role, kind: &str, nonce: Option<&str>| {
+            let mut socket = TcpStream::connect(("127.0.0.1", agent)).unwrap();
+            writeln!(socket, r#"{{"type":"challenge","nonce":"{ours}"}}"#).unwrap();
+            let mut reader = BufReader::new(socket.try_clone().unwrap());
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            let answer = json::parse(line.trim()).unwrap();
+            let expected = signed(&proving(&secret), DAEMON_SIDE, &[&ours]);
+            assert_eq!(
+                answer.get("proof").and_then(|v| v.as_str()),
+                Some(&*expected)
+            );
+            let theirs = answer.get("nonce").and_then(|v| v.as_str()).unwrap();
+            let theirs = nonce.unwrap_or(theirs).to_string();
+            let proof = signed(&role.key(&secret), CLIENT_SIDE, &[&theirs, &ours]);
+            writeln!(socket, r#"{{"type":"{kind}","proof":"{proof}"}}"#).unwrap();
+            line.clear();
+            reader.read_line(&mut line).unwrap();
+            line
+        };
+        assert!(greet(Role::Control, "ping", None).contains("pong"));
+        assert!(greet(Role::Viewer, "phones", None).contains("wrong remote key"));
+        let replayed = "cd".repeat(32);
+        assert!(greet(Role::Control, "ping", Some(&replayed)).contains("wrong remote key"));
+        remote::stop(&home).unwrap();
+        running.join().unwrap();
+    }
+
+    #[test]
     fn an_event_needs_no_key_and_only_the_program_decides_whether_it_is_taken() {
         let home = scratch("events");
         let running = start_daemon(&home, Arc::new(Mutex::new(Vec::new())));

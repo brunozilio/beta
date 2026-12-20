@@ -1,4 +1,5 @@
 use super::*;
+use crate::roles::Role;
 use crate::value::{text, whole};
 use std::sync::mpsc::{Receiver, channel};
 
@@ -174,46 +175,88 @@ fn a_reply_from_the_sessions_list_is_heard_as_text_to_run() {
     );
 }
 
-fn older_daemon(home: &std::path::Path) -> std::thread::JoinHandle<Vec<String>> {
+fn impostor(
+    home: &std::path::Path,
+    answer: &'static str,
+    connections: usize,
+) -> (u16, std::thread::JoinHandle<Vec<String>>) {
     use std::io::{BufRead, BufReader, Write};
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let agent = listener.local_addr().unwrap().port();
     crate::files::write_ports(home, crate::files::Ports { phone: 0, agent }).unwrap();
-    let known = crate::files::key(home).unwrap();
-    std::thread::spawn(move || {
-        let mut taken = Vec::new();
-        for socket in listener.incoming() {
-            let mut socket = socket.unwrap();
+    let heard = std::thread::spawn(move || {
+        let mut heard = Vec::new();
+        for _ in 0..connections {
+            let (mut socket, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(socket.try_clone().unwrap());
             let mut line = String::new();
-            let reading = socket.try_clone().unwrap();
-            BufReader::new(reading).read_line(&mut line).unwrap();
-            let hello = json::parse(line.trim()).unwrap();
-            let kind = crate::value::kind(&hello).to_string();
-            if crate::value::text(&hello, "key") != known {
-                writeln!(socket, r#"{{"type":"error","text":"wrong remote key"}}"#).unwrap();
-                continue;
-            }
-            taken.push(kind.clone());
-            match kind.as_str() {
-                "ping" => writeln!(socket, r#"{{"type":"pong","built":3}}"#).unwrap(),
-                _ => {
-                    writeln!(socket, r#"{{"type":"stopping"}}"#).unwrap();
-                    break;
-                }
+            reader.read_line(&mut line).unwrap();
+            heard.push(line.clone());
+            writeln!(socket, "{answer}").unwrap();
+            line.clear();
+            socket
+                .set_read_timeout(Some(std::time::Duration::from_millis(300)))
+                .unwrap();
+            if reader.read_line(&mut line).is_ok() && !line.is_empty() {
+                heard.push(line);
             }
         }
-        taken
-    })
+        heard
+    });
+    (agent, heard)
+}
+
+fn scratch_home(name: &str) -> std::path::PathBuf {
+    let home = std::env::temp_dir().join(format!("remote-link-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
+    home
+}
+
+fn keys_of(home: &std::path::Path) -> Vec<String> {
+    let mut keys = vec![crate::files::key(home).unwrap()];
+    keys.extend([Role::Control, Role::Session, Role::Viewer].map(|role| role.held(home).unwrap()));
+    keys
 }
 
 #[test]
-fn a_daemon_of_an_older_build_is_still_found_and_stopped_with_the_one_key_it_knows() {
-    let home = std::env::temp_dir().join(format!("remote-link-older-{}", std::process::id()));
+fn a_daemon_of_an_older_build_gets_no_key_and_is_said_to_need_a_restart() {
+    let home = scratch_home("older");
+    let (_, heard) = impostor(&home, r#"{"type":"error","text":"wrong remote key"}"#, 2);
+    let started = std::time::Instant::now();
+    let probed = client::probe(&home);
+    assert_eq!(probed, Err(proved::unproven()));
+    assert!(probed.unwrap_err().contains("daemon run"));
+    assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    assert_eq!(crate::process::ensure(&home), Err(proved::unproven()));
+    let heard = heard.join().unwrap().join("");
+    assert!(heard.contains("challenge"));
+    for key in keys_of(&home) {
+        assert!(!heard.contains(&key), "a key reached the listener");
+    }
     let _ = std::fs::remove_dir_all(&home);
-    let daemon = older_daemon(&home);
-    assert_eq!(client::built(&home), Some(3));
-    client::stop(&home).unwrap();
-    assert_eq!(daemon.join().unwrap(), ["ping", "stop"]);
+}
+
+#[test]
+fn a_listener_that_cannot_prove_the_secret_gets_no_key_and_no_session_trusts_it() {
+    let home = scratch_home("impostor");
+    let fake = r#"{"type":"proof","proof":"00","nonce":"0000000000000000000000000000000000000000000000000000000000000000"}"#;
+    let (_, heard) = impostor(&home, fake, 1);
+    let link = Link::default();
+    let joining = client::Joining {
+        home: &home,
+        session: "s1",
+        origin: Origin::Terminal,
+        ticket: None,
+    };
+    let joined = link.connect(&joining, Status::default());
+    assert_eq!(joined, Err(proved::unproven()));
+    assert!(link.state().outbox.is_none());
+    let heard = heard.join().unwrap().join("");
+    for key in keys_of(&home) {
+        assert!(!heard.contains(&key), "a key reached the listener");
+    }
+    assert!(!heard.contains("register"));
+    let _ = std::fs::remove_dir_all(&home);
 }
 
 #[test]

@@ -4,10 +4,10 @@ mod social;
 
 use super::Kiro;
 use crate::support::flow::post;
-use crate::support::oauth::challenge;
+use crate::support::oauth::{challenge, query_value};
 use crate::support::regional;
 use idc::{Client, Portal};
-use sdk::ports::Listening;
+use sdk::ports::{Arrival, Listening};
 use sdk::{Ctx, Form, Session, TokenAnswer, Tokens};
 
 const PORTAL_CALLBACK: &str = "/signin/callback";
@@ -142,6 +142,28 @@ fn organization_sign_in(
     Ok(tokens)
 }
 
+fn in_own_tab(
+    ctx: &Ctx,
+    (arrived, state): (&Arrival, &str),
+    listened: &Listening,
+    work: impl FnOnce(usize) -> Result<Tokens, String>,
+) -> Result<Tokens, String> {
+    if query_value(&arrived.query, "state").as_deref() == Some(state) {
+        return work(arrived.answer);
+    }
+    let again = ctx.random.token(32);
+    let tab = format!("{}?state={again}", listened.redirect);
+    let done = ctx
+        .browser
+        .open(&tab, None)
+        .and_then(|()| ctx.callback.next(listened.listener, &again, &[]))
+        .and_then(|bound| work(bound.answer));
+    let _ = ctx
+        .callback
+        .finish(arrived.answer, done.as_ref().err().map(String::as_str));
+    done
+}
+
 pub fn sign_in(ctx: &Ctx) -> Result<Tokens, String> {
     let pinned = center::pinned(ctx)?;
     let port = crate::support::flow::callback_port(ctx)?;
@@ -172,10 +194,12 @@ pub fn sign_in(ctx: &Ctx) -> Result<Tokens, String> {
             let fixed = pinned
                 .as_ref()
                 .is_some_and(|(url, at)| *url == start_url && *at == region);
-            if !fixed && start_url != ctx.settings.get("builder_id_url") {
-                agreed(ctx, arrived.answer, &start_url, &region)?;
-            }
-            organization_sign_in(ctx, arrived.answer, &listened, &start_url, &region)
+            in_own_tab(ctx, (&arrived, &state), &listened, |answer| {
+                if !fixed && start_url != ctx.settings.get("builder_id_url") {
+                    agreed(ctx, answer, &start_url, &region)?;
+                }
+                organization_sign_in(ctx, answer, &listened, &start_url, &region)
+            })
         }
     }
 }

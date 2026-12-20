@@ -242,3 +242,4 @@ Connect this terminal?	¿Conectar esta terminal?
 It will open and drive sessions on this server as you. Allow it only if you asked for this in your terminal.	Abrirá y controlará sesiones en este servidor en tu nombre. Permítelo solo si lo pediste en tu terminal.
 Connect	Conectar
 This link is not valid. Run /connect in the terminal again.	Este enlace no es válido. Ejecuta /connect en la terminal otra vez.
+The workflow {} changed since run {} was started or last approved. Carry it on with the new definition? [y/N] 	El workflow {} cambió desde que la ejecución {} empezó o se aprobó por última vez. ¿Continuarla con la nueva definición? [y/N] 

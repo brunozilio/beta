@@ -55,9 +55,9 @@ pub fn run(asked: &Asked) -> Result<(), String> {
 fn told(asked: Asked, home: &Path) -> Result<String, String> {
     match asked {
         Asked::Run => Ok(String::new()),
-        Asked::Status if !remote::running(home) => Ok(stopped()),
+        Asked::Status if remote::probe(home)?.is_none() => Ok(stopped()),
         Asked::Status => Ok(shown(&remote::overview(home)?, now())),
-        Asked::Stop if !remote::running(home) => Ok(stopped()),
+        Asked::Stop if remote::probe(home)?.is_none() => Ok(stopped()),
         Asked::Stop => {
             remote::stop_all(home)?;
             Ok(tr!("Stopped the daemon.").to_string())

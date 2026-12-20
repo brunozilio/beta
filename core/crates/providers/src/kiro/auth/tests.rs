@@ -246,7 +246,8 @@ fn pinned(
             host.reply(*status, body)
         })
         .visit("/signin/callback", visit)
-        .visit("/oauth/callback", "code=org-code&state=r4x32");
+        .visit("/oauth/callback", "state=r3x32")
+        .visit("/oauth/callback", "code=org-code&state=r5x32");
     let env = Env::new(&settings, host);
     (super::sign_in(&env.ctx()).map(|_| Config::default()), env)
 }
@@ -510,4 +511,40 @@ fn the_question_names_the_host_or_the_whole_issuer_and_nothing_after_it() {
         named("https://ssoins-1234abcd.portal.eu-west-1.app.aws"),
         "ssoins-1234abcd.portal.eu-west-1.app.aws"
     );
+}
+
+#[test]
+fn a_portal_answer_without_the_sign_in_s_state_goes_on_only_in_a_tab_the_program_opens() {
+    let stateless = "login_option=awsidc&issuer_url=https%3A%2F%2Facme.awsapps.com%2Fstart&idc_region=eu-west-1";
+    let tokens = r#"{"accessToken":"a","refreshToken":"r","expiresIn":900}"#;
+    let profiles = format!(r#"{{"profiles":[{{"arn":"{SIGNED_ARN}","profileName":"Acme"}}]}}"#);
+    let (config, env) = signed(
+        &[(200, REGISTERED), (200, tokens), (200, &profiles)],
+        &[
+            ("/signin/callback", stateless),
+            ("/oauth/callback", "state=r3x32"),
+            ("/oauth/callback", "code=org-code&state=r5x32"),
+        ],
+    );
+    assert!(config.is_ok(), "{:?}", config.err());
+    let opened = env.host.opened.borrow();
+    assert_eq!(
+        opened[1].0,
+        "http://localhost:49153/oauth/callback?state=r3x32"
+    );
+    assert_eq!(env.host.asked.borrow().len(), 1);
+    let answered = env.host.answered.borrow();
+    assert_eq!(answered.len(), 3);
+    assert!(answered[0].starts_with("redirect https://oidc.eu-west-1.amazonaws.com/authorize?"));
+    assert_eq!(answered[1..], ["done", "done"]);
+}
+
+#[test]
+fn a_stateless_portal_answer_ends_with_the_tab_that_never_came() {
+    let (outcome, env) = signed(&[], &[("/signin/callback", "login_option=builderid")]);
+    assert!(outcome.is_err());
+    assert!(env.host.sent.borrow().is_empty());
+    let answered = env.host.answered.borrow();
+    assert_eq!(answered.len(), 1);
+    assert!(answered[0].starts_with("failed"), "{}", answered[0]);
 }

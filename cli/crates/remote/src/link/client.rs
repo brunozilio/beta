@@ -8,17 +8,19 @@ use std::time::Duration;
 use access::Principal;
 use json::Value;
 
+use super::proved::{proved, unproven};
 use super::viewer::carried;
 use super::{CLOSE, Joined, Link, Status, meta};
 use crate::daemon::pages::Page;
-use crate::files::{self, read_ports};
+use crate::files::read_ports;
 use crate::line;
-use crate::roles::{Role, WRONG_KEY};
+use crate::roles::Role;
 use crate::value::{kind, object, string, text, whole};
 
 const CONNECT_WAIT: Duration = Duration::from_millis(500);
 const REPLY_WAIT: Duration = Duration::from_secs(3);
 const PAGE_WAIT: Duration = Duration::from_secs(45);
+const NOT_RUNNING: &str = "the daemon is not running";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
@@ -35,18 +37,18 @@ impl Origin {
     }
 }
 
-pub fn dial(home: &Path) -> Result<TcpStream, String> {
-    let ports = read_ports(home).ok_or("the daemon is not running")?;
+pub fn dial(home: &Path, role: Role) -> Result<(TcpStream, String), String> {
+    let ports = read_ports(home).ok_or(NOT_RUNNING)?;
     let address = SocketAddr::from(([127, 0, 0, 1], ports.agent));
-    let socket = TcpStream::connect_timeout(&address, CONNECT_WAIT)
-        .map_err(|_| "the daemon is not running".to_string())?;
+    let socket =
+        TcpStream::connect_timeout(&address, CONNECT_WAIT).map_err(|_| NOT_RUNNING.to_string())?;
     line::prompt(&socket);
-    Ok(socket)
+    let proof = proved(&socket, home, role)?;
+    Ok((socket, proof))
 }
 
 pub fn seated(home: &Path, person: &Principal) -> Result<TcpStream, String> {
-    let socket = dial(home)?;
-    let key = Role::Viewer.held(home)?;
+    let (socket, proof) = dial(home, Role::Viewer)?;
     let person = object(vec![
         ("id", string(person.id.as_str())),
         ("name", string(person.name.as_str())),
@@ -54,7 +56,7 @@ pub fn seated(home: &Path, person: &Principal) -> Result<TcpStream, String> {
     ]);
     let hello = object(vec![
         ("type", string("view")),
-        ("key", string(key)),
+        ("proof", string(proof)),
         ("person", person),
     ]);
     line::send(&socket, &hello.to_json())
@@ -117,13 +119,12 @@ impl Link {
         status: Status,
         expected: u64,
     ) -> Result<(), String> {
-        let socket = dial(joining.home)?;
-        let key = Role::Session.held(joining.home)?;
+        let (socket, proof) = dial(joining.home, Role::Session)?;
         let shown = self.state().shown();
         let mut register = meta(&status, shown);
         if let Value::Object(fields) = &mut register {
             fields[0].1 = string("register");
-            fields.push(("key".to_string(), string(key)));
+            fields.push(("proof".to_string(), string(proof)));
             fields.push(("id".to_string(), string(joining.session)));
             fields.push(("origin".to_string(), string(joining.origin.name())));
             fields.push(("ticket".to_string(), string(joining.ticket.unwrap_or(""))));
@@ -181,18 +182,10 @@ fn asked(
     (kind, given): (&str, Vec<(&str, Value)>),
     within: Duration,
 ) -> Result<Value, String> {
-    let keys = [Role::Control.held(home)?, files::key(home)?];
-    let mut answer = Err(WRONG_KEY.to_string());
-    for key in keys {
-        let socket = dial(home)?;
-        let mut fields = vec![("type", string(kind)), ("key", string(key))];
-        fields.extend(given.iter().cloned());
-        answer = exchange_within(&socket, &object(fields), within).map(|(reply, _)| reply);
-        if answer.as_ref().err().map(String::as_str) != Some(WRONG_KEY) {
-            break;
-        }
-    }
-    answer
+    let (socket, proof) = dial(home, Role::Control)?;
+    let mut fields = vec![("type", string(kind)), ("proof", string(proof))];
+    fields.extend(given);
+    exchange_within(&socket, &object(fields), within).map(|(reply, _)| reply)
 }
 
 fn control(home: &Path, kind: &str, given: Option<(&str, bool)>) -> Result<Value, String> {
@@ -205,9 +198,17 @@ pub fn running(home: &Path) -> bool {
 }
 
 pub fn built(home: &Path) -> Option<u64> {
-    let pong = control(home, "ping", None).ok()?;
-    let built = pong.get("built").and_then(Value::as_f64).unwrap_or(0.0);
-    Some(built as u64)
+    probe(home).ok().flatten()
+}
+
+pub fn probe(home: &Path) -> Result<Option<u64>, String> {
+    match control(home, "ping", None) {
+        Ok(pong) => Ok(Some(
+            pong.get("built").and_then(Value::as_f64).unwrap_or(0.0) as u64,
+        )),
+        Err(problem) if problem == unproven() => Err(problem),
+        Err(_) => Ok(None),
+    }
 }
 
 pub fn stop(home: &Path) -> Result<(), String> {

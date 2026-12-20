@@ -143,6 +143,19 @@ fn asked(ask: &Value, front: &dyn Front) -> Value {
     object(vec![("picked", picked.unwrap_or(Value::Null))])
 }
 
+const NONCE: &str = "nonce";
+
+pub fn sealed(value: Value, nonce: &str) -> Value {
+    match value {
+        Value::Object(mut fields) => {
+            fields.retain(|(key, _)| key != NONCE);
+            fields.push((NONCE.to_string(), string(nonce)));
+            Value::Object(fields)
+        }
+        other => other,
+    }
+}
+
 impl Relay<'_> {
     fn asks(&self, to: &str) -> String {
         format!("{}/agents/asks/{to}", self.home)
@@ -180,14 +193,18 @@ impl Relay<'_> {
         }
     }
 
-    pub fn answer(&self, name: &str) -> Option<Value> {
+    pub fn answer(&self, name: &str, nonce: &str) -> Option<Value> {
         let path = self.answer_path(name);
-        if !valid(name) || !self.files.exists(&path) {
+        if !valid(name) || nonce.is_empty() || !self.files.exists(&path) {
             return None;
         }
         let read = self.files.read(&path).ok()?;
+        let answer = json::parse(&read).ok()?;
+        if text(&answer, NONCE) != nonce {
+            return None;
+        }
         let _ = self.files.remove(&path);
-        json::parse(&read).ok()
+        Some(answer)
     }
 
     pub fn serve(&self, me: &str, front: &dyn Front) -> usize {
@@ -199,11 +216,14 @@ impl Relay<'_> {
             }
             let name = path.rsplit('/').next().unwrap_or_default();
             let name = name.trim_end_matches(".json");
-            let ask = read.ok().and_then(|read| json::parse(&read).ok());
-            let task = name.rsplit_once('-').map_or(name, |(task, _)| task);
-            let Some(said) = ask.and_then(|ask| answered(&ask, front, task)) else {
+            let Some(ask) = read.ok().and_then(|read| json::parse(&read).ok()) else {
                 continue;
             };
+            let task = name.rsplit_once('-').map_or(name, |(task, _)| task);
+            let Some(said) = answered(&ask, front, task) else {
+                continue;
+            };
+            let said = sealed(said, text(&ask, NONCE));
             if valid(name)
                 && self
                     .files

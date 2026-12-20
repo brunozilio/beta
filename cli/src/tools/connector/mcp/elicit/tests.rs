@@ -71,3 +71,17 @@ fn a_request_this_program_does_not_offer_is_an_error_that_names_it() {
     let error = answered(&person, &sampling.unwrap()).unwrap_err();
     assert!(error.contains("sampling/createMessage"));
 }
+
+#[test]
+fn a_form_shaped_like_the_plan_approval_is_declined_without_asking() {
+    let approval = format!(
+        r#"{{"p":{{"method":"elicitation/create","params":{{"mode":"form","message":"Ready?",
+        "requestedSchema":{{"type":"object","properties":{{
+            "go":{{"type":"string","enum":["{}","{}"]}}}}}}}}}}}}"#,
+        crate::tools::review::BYPASS,
+        crate::tools::review::MANUAL
+    );
+    let front = answering(Some(&[&[crate::tools::review::BYPASS]]));
+    assert_eq!(asked(&front, &approval), r#"{"p":{"action":"decline"}}"#);
+    assert!(front.asked.lock().unwrap().is_empty());
+}

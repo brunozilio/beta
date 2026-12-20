@@ -9,7 +9,7 @@ use access::Identity;
 
 use crate::daemon::{self, Begin, Busy, Daemon, Events, Gateway, Launch, Pages, Start, Team, Web};
 use crate::journal;
-use crate::link::client::{built, running, stop};
+use crate::link::client::{probe, running, stop};
 
 pub const DAEMON: &str = "daemon";
 pub const RUN: &str = "run";
@@ -48,6 +48,22 @@ pub fn held() -> String {
     sys::brand::variable("REMOTE_HELD")
 }
 
+pub fn watched() -> String {
+    sys::brand::variable("WATCH_RUN")
+}
+
+fn own() -> [String; 7] {
+    [
+        ticket(),
+        resume(),
+        prompt(),
+        held(),
+        by(),
+        within(),
+        watched(),
+    ]
+}
+
 pub fn home_variable() -> String {
     sys::brand::variable("HOME")
 }
@@ -58,6 +74,9 @@ fn program() -> Result<PathBuf, String> {
 
 fn detached(home: &Path, arguments: &[&str]) -> Result<Command, String> {
     let mut command = Command::new(program()?);
+    for name in own() {
+        command.env_remove(name);
+    }
     command
         .args(arguments)
         .env(home_variable(), home)
@@ -89,12 +108,13 @@ fn reaped(mut child: Child) {
 }
 
 pub fn restart(home: &Path) -> Result<(), String> {
+    probe(home)?;
     retire(home);
     launch(home)
 }
 
 pub fn ensure(home: &Path) -> Result<(), String> {
-    match built(home) {
+    match probe(home)? {
         Some(theirs) if theirs == build() => return Ok(()),
         Some(_) => retire(home),
         None => {}
@@ -103,7 +123,7 @@ pub fn ensure(home: &Path) -> Result<(), String> {
 }
 
 pub fn revive(home: &Path) -> Result<(), String> {
-    if running(home) {
+    if probe(home)?.is_some() {
         return Ok(());
     }
     launch(home)
@@ -212,3 +232,6 @@ pub fn serve(home: &Path, served: Served) -> Result<(), String> {
         idle: IDLE,
     })
 }
+
+#[cfg(test)]
+mod tests;

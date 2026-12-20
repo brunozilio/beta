@@ -12,6 +12,9 @@ pub(crate) mod testing;
 mod tool;
 mod uri;
 
+#[cfg(test)]
+mod tests;
+
 use format::Sources;
 use sdk::{Tool, ToolCtx};
 use server::Server;
@@ -22,11 +25,13 @@ pub use config::{Entry, load};
 const AFTER_EDIT_WAIT_MS: u64 = 5000;
 const AFTER_EDIT_ERRORS: usize = 10;
 const ERROR: usize = 1;
+const UNTRUSTED: &str = "this folder is not trusted, so no language server starts in it; use grep and Read instead, or open the folder again and trust it";
 
 #[derive(Default)]
 struct Pool {
     entries: Vec<Entry>,
     running: Vec<Server>,
+    untrusted: bool,
 }
 
 #[derive(Clone, Default)]
@@ -37,8 +42,14 @@ impl Servers {
         let pool = Pool {
             entries,
             running: Vec::new(),
+            untrusted: false,
         };
         Servers(Arc::new(Mutex::new(pool)))
+    }
+
+    pub fn trusting(self, trusted: bool) -> Servers {
+        self.held().untrusted = !trusted;
+        self
     }
 
     pub fn configured(&self) -> bool {
@@ -88,6 +99,7 @@ impl Servers {
         let found = pool.running.iter().position(|server| server.entry == entry);
         let mut server = match found {
             Some(at) => pool.running.remove(at),
+            None if pool.untrusted => return Err(UNTRUSTED.to_string()),
             None => Server::start(ctx, &entry)?,
         };
         let done = work(&mut server);
