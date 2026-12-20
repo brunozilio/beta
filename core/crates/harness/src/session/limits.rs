@@ -16,8 +16,17 @@ impl Session<'_> {
             .and_then(|limits| limits.read(self.host, language))
     }
 
+    pub fn plan_limits_of(&self, id: &str, language: &str) -> Result<Plan, String> {
+        self.limits_of(id)
+            .and_then(|limits| limits.read(self.host, language))
+    }
+
     pub(super) fn limits(&self) -> Result<Limits, String> {
         let (id, _) = split(&self.saved.model)?;
+        self.limits_of(id)
+    }
+
+    fn limits_of(&self, id: &str) -> Result<Limits, String> {
         let instance = self.parts.found(id)?;
         if instance.provider.plan_limits().is_none() {
             return Err(silent(id));

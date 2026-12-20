@@ -30,6 +30,8 @@ add a folder	füge einen Ordner hinzu
 answer each of the {} questions	beantworte jede der {} Fragen
 cannot create {}: {}	kann {} nicht anlegen: {}
 cannot open {}: {}	{} kann nicht geöffnet werden: {}
+cannot read the accounts: {}	die Konten können nicht gelesen werden: {}
+cannot read the audit: {}	das Audit kann nicht gelesen werden: {}
 cannot read {}: {}	kann {} nicht lesen: {}
 cannot read {}: {}; fix or move that file	{} kann nicht gelesen werden: {}; korrigiere oder verschiebe die Datei
 cannot run {}: {}	{} kann nicht ausgeführt werden: {}

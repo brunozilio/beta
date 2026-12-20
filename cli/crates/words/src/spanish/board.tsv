@@ -1,9 +1,11 @@
 #{} on GitHub	#{} en GitHub
 - space	- espacio
 1. space	1. espacio
+30 days: {}	30 días: {}
 > space	> espacio
 Accept this plan?	¿Aceptar este plan?
 Accounts, environments, conventions	Cuentas, entornos, convenciones
+Action	Acción
 Actions	Acciones
 Add	Añadir
 Add comment	Añadir comentario
@@ -20,6 +22,7 @@ Ask a follow-up	Continuar la conversación
 Ask {}	Pide a {}
 Asked	Preguntó
 Asks to use {}	Pide usar {}
+Audit	Auditoría
 Back	Volver
 Backlog	Backlog
 Binary file	Archivo binario
@@ -58,6 +61,7 @@ Delete “{}”? Its folders stay on disk.	¿Eliminar “{}”? Sus carpetas sig
 Delete “{}”? Unpushed work is lost.	¿Eliminar “{}”? Se pierde el trabajo sin enviar.
 Describe a task	Describe una tarea
 Describe a task below	Describe una tarea abajo
+Details	Detalles
 Discard unsaved changes?	¿Descartar los cambios sin guardar?
 Divider	Divisor
 Do something else	Hacer otra cosa
@@ -103,10 +107,12 @@ Italic (⌘I)	Cursiva (⌘I)
 Kept planning	Siguió planificando
 Key	Clave
 Language	Idioma
+Last 30 days	Últimos 30 días
 Later edits to these files are lost. Other files stay.	Se pierden los cambios posteriores en estos archivos. Los demás se quedan como están.
 Link	Enlace
 Link address	Dirección del enlace
 Lists	Listas
+Load more	Cargar más
 Loading…	Cargando…
 Local	Locales
 Low	Bajo
@@ -130,6 +136,7 @@ New task	Nueva tarea
 Next value	Valor siguiente
 Next value of {}	Valor siguiente de {}
 No	No
+No accounts connected	Ninguna cuenta conectada
 No changes since this message	Sin cambios desde este mensaje
 No changes yet	Aún no hay cambios
 No folders here	No hay carpetas aquí
@@ -143,6 +150,7 @@ None	Ninguno
 Normal text	Texto normal
 Not answered	Sin responder
 Not found	No encontrada
+Not used in 30 days	Sin uso en 30 días
 Numbered list	Lista numerada
 Only admins can run commands	Solo los administradores pueden ejecutar comandos
 Open console	Abrir la consola
@@ -183,6 +191,7 @@ Remove them to accept the plan	Quítalos para aceptar el plan
 Remove this folder	Quitar esta carpeta
 Remove {}	Quitar {}
 Repositories	Repositorios
+Resets {}	Se renueva: {}
 Resize the agent panel	Cambiar el tamaño del panel del agente
 Resize the task list	Cambiar el tamaño de la lista de tareas
 Review|column	Revisión
@@ -199,12 +208,14 @@ Saving…	Guardando…
 Script	Script
 Search	Buscar
 Search tasks	Buscar tareas
+Search the audit	Buscar en la auditoría
 Search|tool	Buscar
 Select text to comment	Selecciona texto para comentar
 Send	Enviar
 Send and keep planning	Enviar y seguir planificando
 Send {} comment?	¿Enviar {} comentario?
 Send {} comments?	¿Enviar {} comentarios?
+Settings	Ajustes
 Show changes	Mostrar los cambios
 Show documents	Mostrar los documentos
 Show less	Mostrar menos
@@ -246,9 +257,12 @@ Up to date	Todo al día
 Updated just now	Actualizado ahora
 Updated {} ago	Actualizado hace {}
 Update|tool	Actualizar
+Usage	Uso
 Use {}?	¿Usar {}?
 View pull request	Ver pull request
 Waiting for you	Esperándote
+When	Cuándo
+Who	Quién
 Working	Trabajando
 Working...	Trabajando...
 Working|column	En curso
@@ -270,6 +284,7 @@ merged|pull	fusionado
 none|project	ninguno
 now	ahora
 open|pull	abierto
+{} credits	{} créditos
 {} file	{} archivo
 {} files	{} archivos
 {} formatting	Formato de {}
@@ -282,6 +297,7 @@ open|pull	abierto
 {} repositories	{} repositorios
 {} repository	{} repositorio
 {} saved	{} guardado
+{} tokens	{} tokens
 {} waiting	{} esperando
 {} waiting|several	{} esperando
 {} working	{} trabajando

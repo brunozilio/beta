@@ -1,3 +1,4 @@
+use crate::audit;
 use crate::board::Board;
 use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::folders;
@@ -152,6 +153,19 @@ impl Board {
             "GET /api/words" => Ok(Showing::asked(call.query).words()),
             "GET /api/state" => Ok(self.state(call.person)),
             "POST /api/cards" => self.made(call),
+            "GET /api/accounts" => {
+                let language = asked(call.query, "language");
+                let language = language.filter(|given| given.chars().all(char::is_alphabetic));
+                let language = language.filter(|given| !given.is_empty());
+                let language = language.as_deref().unwrap_or("en");
+                Ok(self.accounts.read(&self.flow.delivery.home, language)?)
+            }
+            "GET /api/audit" => {
+                let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
+                let before = asked(call.query, "before").and_then(|at| at.parse().ok());
+                let wanted = asked(call.query, "q").unwrap_or_default();
+                Ok(audit::page(&file, before, &wanted)?)
+            }
             "GET /api/spaces" => {
                 let fresh = asked(call.query, "fresh").is_some();
                 Ok(self.spaces.all(&self.settings(), fresh))

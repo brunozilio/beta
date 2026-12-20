@@ -1,9 +1,11 @@
 #{} on GitHub	#{} auf GitHub
 - space	- Leertaste
 1. space	1. Leertaste
+30 days: {}	30 Tage: {}
 > space	> Leertaste
 Accept this plan?	Diesen Plan annehmen?
 Accounts, environments, conventions	Konten, Umgebungen, Konventionen
+Action	Aktion
 Actions	Aktionen
 Add	Hinzufügen
 Add comment	Kommentar hinzufügen
@@ -20,6 +22,7 @@ Ask a follow-up	Nachfragen
 Ask {}	Frag {}
 Asked	Gefragt
 Asks to use {}	Möchte {} verwenden
+Audit	Audit
 Back	Zurück
 Backlog	Backlog
 Binary file	Binärdatei
@@ -58,6 +61,7 @@ Delete “{}”? Its folders stay on disk.	„{}“ löschen? Die Ordner bleiben
 Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
 Describe a task	Beschreibe eine Aufgabe
 Describe a task below	Beschreibe unten eine Aufgabe
+Details	Details
 Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Divider	Trennlinie
 Do something else	Etwas anderes tun
@@ -103,10 +107,12 @@ Italic (⌘I)	Kursiv (⌘I)
 Kept planning	Weiter geplant
 Key	Schlüssel
 Language	Sprache
+Last 30 days	Letzte 30 Tage
 Later edits to these files are lost. Other files stay.	Spätere Änderungen an diesen Dateien gehen verloren. Andere bleiben erhalten.
 Link	Link
 Link address	Linkadresse
 Lists	Listen
+Load more	Mehr laden
 Loading…	Wird geladen…
 Local	Lokal
 Low	Niedrig
@@ -130,6 +136,7 @@ New task	Neue Aufgabe
 Next value	Nächster Wert
 Next value of {}	Nächster Wert von {}
 No	Nein
+No accounts connected	Keine Konten verbunden
 No changes since this message	Keine Änderungen seit dieser Nachricht
 No changes yet	Noch keine Änderungen
 No folders here	Hier gibt es keine Ordner
@@ -143,6 +150,7 @@ None	Keins
 Normal text	Normaler Text
 Not answered	Nicht beantwortet
 Not found	Nicht gefunden
+Not used in 30 days	Seit 30 Tagen nicht genutzt
 Numbered list	Nummerierte Liste
 Only admins can run commands	Nur Administratoren können Befehle ausführen
 Open console	Konsole öffnen
@@ -183,6 +191,7 @@ Remove them to accept the plan	Entferne sie, um den Plan anzunehmen
 Remove this folder	Diesen Ordner entfernen
 Remove {}	{} entfernen
 Repositories	Repositorys
+Resets {}	Zurückgesetzt: {}
 Resize the agent panel	Größe des Agentenbereichs ändern
 Resize the task list	Größe der Aufgabenliste ändern
 Review|column	Review
@@ -199,12 +208,14 @@ Saving…	Wird gespeichert…
 Script	Skript
 Search	Suchen
 Search tasks	Aufgaben suchen
+Search the audit	Audit durchsuchen
 Search|tool	Suchen
 Select text to comment	Text zum Kommentieren markieren
 Send	Senden
 Send and keep planning	Senden und weiter planen
 Send {} comment?	{} Kommentar senden?
 Send {} comments?	{} Kommentare senden?
+Settings	Einstellungen
 Show changes	Änderungen anzeigen
 Show documents	Dokumente anzeigen
 Show less	Weniger anzeigen
@@ -246,9 +257,12 @@ Up to date	Auf dem neuesten Stand
 Updated just now	Gerade aktualisiert
 Updated {} ago	Vor {} aktualisiert
 Update|tool	Aktualisieren
+Usage	Nutzung
 Use {}?	{} verwenden?
 View pull request	Pull Request ansehen
 Waiting for you	Wartet auf dich
+When	Wann
+Who	Wer
 Working	Arbeite
 Working...	Arbeitet...
 Working|column	In Arbeit
@@ -270,6 +284,7 @@ merged|pull	gemergt
 none|project	keins
 now	jetzt
 open|pull	offen
+{} credits	{} Credits
 {} file	{} Datei
 {} files	{} Dateien
 {} formatting	Formatierung von {}
@@ -282,6 +297,7 @@ open|pull	offen
 {} repositories	{} Repositorys
 {} repository	{} Repository
 {} saved	{} gespeichert
+{} tokens	{} Tokens
 {} waiting	{} wartet
 {} waiting|several	{} warten
 {} working	{} arbeitet

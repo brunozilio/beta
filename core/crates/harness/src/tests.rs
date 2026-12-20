@@ -1972,6 +1972,10 @@ fn the_plan_limits_of_the_current_provider_are_read_in_the_language_asked_or_the
     let plan = session.plan_limits("pt-BR").unwrap();
     assert_eq!(plan.windows[0].used_percent, 99.1);
     assert_eq!(plan.windows[0].label, "Week (pt-BR)");
+    world.bench.reply(200, r#"{"week":12.0}"#);
+    let named = session.plan_limits_of("listed", "en").unwrap();
+    assert_eq!(named.windows[0].used_percent, 12.0);
+    assert!(session.plan_limits_of("nobody", "en").is_err());
     world.bench.reply(500, "down");
     assert!(session.plan_limits("en").unwrap_err().contains("HTTP 500"));
     let other = World::default();

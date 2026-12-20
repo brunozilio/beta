@@ -30,6 +30,8 @@ add a folder	ajoutez un dossier
 answer each of the {} questions	répondez à chacune des {} questions
 cannot create {}: {}	impossible de créer {} : {}
 cannot open {}: {}	impossible d'ouvrir {} : {}
+cannot read the accounts: {}	impossible de lire les comptes : {}
+cannot read the audit: {}	impossible de lire l'audit : {}
 cannot read {}: {}	impossible de lire {} : {}
 cannot read {}: {}; fix or move that file	impossible de lire {} : {} ; corrigez ou déplacez ce fichier
 cannot run {}: {}	impossible de lancer {} : {}

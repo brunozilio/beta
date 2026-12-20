@@ -30,6 +30,8 @@ add a folder	añade una carpeta
 answer each of the {} questions	responde cada una de las {} preguntas
 cannot create {}: {}	no se puede crear {}: {}
 cannot open {}: {}	no se puede abrir {}: {}
+cannot read the accounts: {}	no se pudieron leer las cuentas: {}
+cannot read the audit: {}	no se pudo leer la auditoría: {}
 cannot read {}: {}	no se puede leer {}: {}
 cannot read {}: {}; fix or move that file	no se pudo leer {}: {}; corrige o mueve ese archivo
 cannot run {}: {}	no se pudo ejecutar {}: {}

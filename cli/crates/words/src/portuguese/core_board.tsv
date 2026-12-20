@@ -30,6 +30,8 @@ add a folder	adicione uma pasta
 answer each of the {} questions	responda cada uma das {} perguntas
 cannot create {}: {}	não foi possível criar {}: {}
 cannot open {}: {}	não foi possível abrir {}: {}
+cannot read the accounts: {}	não foi possível ler as contas: {}
+cannot read the audit: {}	não foi possível ler a auditoria: {}
 cannot read {}: {}	não foi possível ler {}: {}
 cannot read {}: {}; fix or move that file	não foi possível ler {}: {}; corrija ou mova esse arquivo
 cannot run {}: {}	não foi possível rodar {}: {}

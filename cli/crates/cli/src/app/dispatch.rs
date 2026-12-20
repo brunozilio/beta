@@ -66,6 +66,10 @@ fn chosen(args: &[String]) -> Result<(), String> {
     if let Some(asked) = crate::service::asked(args)? {
         return crate::service::run(&asked);
     }
+    if let Some(language) = crate::print::accounts::asked(args)? {
+        let loaded = super::plugins::added(Vec::new(), &home()?);
+        return crate::print::accounts::run(loaded, &language);
+    }
     if let Some(provider) = crate::signin::asked(args)? {
         return crate::signin::run(&provider);
     }
