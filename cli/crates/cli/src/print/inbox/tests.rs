@@ -17,7 +17,8 @@ fn messages_come_in_order_and_the_end_of_input_ends_the_talk() {
         inbox.next(),
         Some(Message {
             text: "First".to_string(),
-            mode: None
+            mode: None,
+            by: None
         })
     );
     assert_eq!(
@@ -74,4 +75,23 @@ fn a_console_reply_is_waited_for_a_while_and_an_interrupt_ends_the_wait() {
     assert_eq!(reply.get("value"), Some(&json::Value::Number(0.0)));
     inbox.take(r#"{"type":"interrupt"}"#);
     assert_eq!(inbox.waited(2, short), Waited::Ended);
+}
+
+#[test]
+fn a_message_carries_whoever_was_acting_when_it_was_read() {
+    let home = std::env::temp_dir().join("inbox-acting");
+    let home = home.to_string_lossy();
+    let inbox = Inbox::default();
+    inbox.trailed(crate::trail::Trail::printed(&home, "/w", None));
+    let by = |role: &str| {
+        format!(r#"{{"type":"by","id":"{role}","name":"{role}","role":"{role}","via":"web"}}"#)
+    };
+    inbox.take(&by("approver"));
+    inbox.take(r#"{"type":"message","text":"!id"}"#);
+    inbox.take(&by("operator"));
+    inbox.take(r#"{"type":"message","text":"!ls"}"#);
+    let role =
+        |message: Option<Message>| message.and_then(|message| message.by).map(|by| by.who.role);
+    assert_eq!(role(inbox.next()), Some(access::Role::Approver));
+    assert_eq!(role(inbox.next()), Some(access::Role::Operator));
 }
