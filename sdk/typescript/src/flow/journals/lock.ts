@@ -2,11 +2,13 @@ import { randomBytes } from "node:crypto";
 import { closeSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmdirSync, unlinkSync, writeSync } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
+import { threadId } from "node:worker_threads";
 import { FlowError, ConflictError } from "../errors";
 
 export interface Disk {
   host: string;
   pid: number;
+  thread: number;
   alive(pid: number): boolean;
   token(): string;
   mkdir(path: string): void;
@@ -21,10 +23,12 @@ export interface Disk {
 interface Holder {
   host: string;
   pid: number;
+  thread: number;
 }
 
 const ROUNDS = 16;
 const HELD = new Set(["ENOTEMPTY", "EEXIST"]);
+const HOLDING = new Set<string>();
 
 function code(error: unknown): string {
   return typeof error === "object" && error !== null ? String((error as { code?: unknown }).code ?? "") : "";
@@ -42,6 +46,7 @@ function alive(pid: number): boolean {
 export const system: Disk = {
   host: hostname(),
   pid: process.pid,
+  thread: threadId,
   alive,
   token: () => randomBytes(16).toString("hex"),
   mkdir: (path) => mkdirSync(path, { mode: 0o700 }),
@@ -72,7 +77,7 @@ function take(disk: Disk, path: string): string | null {
   const token = disk.token();
   const folder = `${path}.${token}`;
   disk.mkdir(folder);
-  disk.write(join(folder, token), JSON.stringify({ host: disk.host, pid: disk.pid, token }));
+  disk.write(join(folder, token), JSON.stringify({ host: disk.host, pid: disk.pid, thread: disk.thread, token }));
   try {
     disk.rename(folder, path);
     return token;
@@ -90,7 +95,9 @@ function holder(disk: Disk, path: string): Holder | null {
   try {
     const given = JSON.parse(disk.read(path)) as Partial<Holder>;
     if (typeof given.host !== "string" || typeof given.pid !== "number" || !Number.isSafeInteger(given.pid) || given.pid <= 0) return null;
-    return { host: given.host, pid: given.pid };
+    const thread = given.thread ?? 0;
+    if (typeof thread !== "number" || !Number.isSafeInteger(thread) || thread < 0) return null;
+    return { host: given.host, pid: given.pid, thread };
   } catch {
     return null;
   }
@@ -116,20 +123,26 @@ function judged(disk: Disk, path: string, run: string): void {
       `the journal of ${run} is locked by process ${held.pid} on the host ${held.host}, and a lock held from another host cannot be checked from here; keep one host per journal folder, or once that process is surely gone delete ${path}`,
     );
   }
-  if (held !== null && disk.alive(held.pid)) throw new ConflictError(`the journal of ${run} is being appended by process ${held.pid}`);
+  const mine = held !== null && held.pid === disk.pid && held.thread === disk.thread;
+  if (mine && HOLDING.has(owner)) throw new ConflictError(`the journal of ${run} is being appended by this process`);
+  if (held !== null && !mine && disk.alive(held.pid)) throw new ConflictError(`the journal of ${run} is being appended by process ${held.pid}`);
   quietly(() => disk.unlink(owner), new Set(["ENOENT"]));
 }
 
 export function acquire(path: string, run: string, disk: Disk = system): string {
   for (let round = 0; round < ROUNDS; round += 1) {
     const token = take(disk, path);
-    if (token !== null) return token;
+    if (token !== null) {
+      HOLDING.add(join(path, token));
+      return token;
+    }
     judged(disk, path, run);
   }
   throw new ConflictError(`the journal of ${run} is being appended by other processes that keep taking its lock; try the append again`);
 }
 
 export function release(path: string, token: string, disk: Disk = system): void {
+  HOLDING.delete(join(path, token));
   disk.unlink(join(path, token));
   quietly(() => disk.rmdir(path), new Set(["ENOENT", ...HELD]));
 }

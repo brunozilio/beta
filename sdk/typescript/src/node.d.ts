@@ -72,3 +72,7 @@ declare module "node:path" {
 declare module "node:os" {
   export function hostname(): string;
 }
+
+declare module "node:worker_threads" {
+  export const threadId: number;
+}
