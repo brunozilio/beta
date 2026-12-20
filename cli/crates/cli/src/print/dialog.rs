@@ -18,6 +18,21 @@ pub fn index(value: &Value, count: usize) -> Option<usize> {
     whole.then_some(number as usize)
 }
 
+pub fn turned(value: &Value, count: usize, turns: &[bool]) -> Option<(usize, isize)> {
+    if let Some(at) = index(value, count) {
+        return Some((at, 0));
+    }
+    let at = index(value.get("index")?, count)?;
+    let delta = value.get("delta").and_then(Value::as_f64).unwrap_or(0.0);
+    if delta.abs() < 0.5 {
+        return Some((at, 0));
+    }
+    if !turns.get(at).copied().unwrap_or(false) {
+        return None;
+    }
+    Some((at, if delta < 0.0 { -1 } else { 1 }))
+}
+
 fn given(reply: Value) -> Option<Value> {
     if matches!(reply.get("closed"), Some(Value::Bool(true))) {
         return None;

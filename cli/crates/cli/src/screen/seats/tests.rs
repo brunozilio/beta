@@ -40,7 +40,7 @@ fn screen() -> Screen<Vec<u8>> {
     let main = Terminal::new(Vec::new(), Vec::new(), false);
     let screen = Screen::new(Arc::new(Mutex::new(main)));
     let outlet: Outlet<Vec<u8>> = Box::new(|_| Vec::new());
-    let board: Board = Box::new(|| Box::new(Idle));
+    let board: Board = Box::new(|_| Box::new(Idle));
     screen.mirror(outlet, board);
     screen
 }

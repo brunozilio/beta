@@ -17,7 +17,7 @@ use ui::terminal::Terminal;
 use ui::theme::Theme;
 
 pub type Outlet<W> = Box<dyn Fn(u64) -> W + Send + Sync>;
-pub type Board = Box<dyn Fn() -> Box<dyn Background> + Send + Sync>;
+pub type Board = Box<dyn Fn(Option<u64>) -> Box<dyn Background> + Send + Sync>;
 
 #[derive(Debug, Clone, Default)]
 pub struct Settings {
@@ -204,7 +204,7 @@ impl<W: Write + Send + 'static> Mirrors<W> {
         };
         let (keys, receiver) = mpsc::channel();
         let mut term = Terminal::mirror(outlet(phone), columns, rows, receiver);
-        term.set_background(board());
+        term.set_background(board(Some(phone)));
         if let Some(seat) = &seat {
             let history = self.history.get().cloned().map(History::open);
             term.seat(Theme::named(&seat.level, &seat.shade), history);

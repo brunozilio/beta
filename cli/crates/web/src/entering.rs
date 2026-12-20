@@ -19,8 +19,12 @@ impl Site {
             "" => self.door.enter(text("key").trim()),
             name => self.door.sign_in(name, text("password")),
         };
+        let tried = || self.door.known(text("name").trim());
         match entered {
-            Err(busy) => refuse(responder, 429, &busy),
+            Err(busy) => {
+                (self.noted)(tried().as_ref(), "enter refused");
+                refuse(responder, 429, &busy)
+            }
             Ok(Some(entry)) => {
                 (self.noted)(self.door.inside(&entry).as_ref(), "enter");
                 let cookie = self.cookie(&entry, DAY);
@@ -29,7 +33,7 @@ impl Site {
             }
             Ok(None) => {
                 thread::sleep(SLOW);
-                (self.noted)(None, "enter refused");
+                (self.noted)(tried().as_ref(), "enter refused");
                 refuse(
                     responder,
                     401,

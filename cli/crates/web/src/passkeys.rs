@@ -68,7 +68,13 @@ impl Site {
                     .collect();
                 reply(responder, 200, &headers, &value)
             }
-            Err(Refused(status, why)) => refuse(responder, status, &why),
+            Err(Refused(status, why)) => {
+                let person = self.inside(request);
+                if person.is_some() && request.method == "POST" {
+                    (self.noted)(person.as_ref(), "passkey refused");
+                }
+                refuse(responder, status, &why)
+            }
         }
     }
 

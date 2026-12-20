@@ -2,6 +2,7 @@ mod agents;
 mod events;
 mod gate;
 mod idle;
+mod noted;
 pub mod pages;
 mod router;
 pub mod team;

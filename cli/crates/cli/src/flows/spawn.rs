@@ -11,6 +11,7 @@ fn detached(home: &str, folder: &str, args: &[&str]) -> Result<(), String> {
         .arg(COMMAND)
         .args(args)
         .env(remote::process::home_variable(), home)
+        .env(remote::process::within(), "daemon")
         .current_dir(folder)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

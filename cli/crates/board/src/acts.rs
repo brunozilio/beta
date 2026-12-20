@@ -2,16 +2,17 @@ use crate::asks::pending;
 use crate::card::{COLUMNS, Card};
 use crate::people::Person;
 use crate::routes::{Call, Refused, Told};
-use crate::value::{said, text, whole};
+use crate::value::{cut, list, said, text, whole};
 use std::sync::Arc;
 
 pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 
 const FORBIDDEN: u16 = 403;
+const LONGEST: usize = 80;
 const PLAIN: [(&str, &str); 15] = [
     ("POST /api/cards", "task create"),
-    ("POST /api/console/dialog", "dialog"),
-    ("POST /api/cards/:id/dialog", "dialog"),
+    ("POST /api/folders/look", "folder look"),
+    ("POST /api/folders/pick", "folder pick"),
     ("POST /api/console/stop", "cancel"),
     ("POST /api/cards/:id/stop", "cancel"),
     ("DELETE /api/console", "console clear"),
@@ -65,6 +66,21 @@ fn answer(call: &Call, card: Option<&Card>) -> Act {
     }
 }
 
+fn dialog(call: &Call, card: Option<&Card>) -> String {
+    let asked = whole(&call.body, "asked");
+    let items = card.map(Card::items).unwrap_or_default().iter();
+    let mut dialogs = items.filter(|item| text(item, "kind") == "dialog");
+    let found = dialogs.find(|item| asked.is_some() && whole(item, "asked") == asked);
+    let shown = found.and_then(|item| item.get("dialog"));
+    let title = shown.map_or("", |shown| match text(shown, "title") {
+        "" => list(shown, "steps")
+            .first()
+            .map_or("", |step| text(step, "title")),
+        title => title,
+    });
+    cut(title, LONGEST)
+}
+
 fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
     if let Some((_, did)) = PLAIN.iter().find(|(route, _)| *route == call.route) {
         return Some(act(did, Vec::new()));
@@ -76,6 +92,9 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             act(did, vec![("command", command.to_string())])
         }
         "POST /api/cards/:id/answer" => answer(call, card),
+        "POST /api/console/dialog" | "POST /api/cards/:id/dialog" => {
+            act("dialog", vec![("title", dialog(call, card))])
+        }
         "POST /api/cards/:id/plan" => act(review(text(&call.body, "choice")), Vec::new()),
         "POST /api/cards/:id/move" => {
             let wanted = text(&call.body, "column");
@@ -104,6 +123,10 @@ pub fn of(call: &Call, card: Option<&Card>) -> Option<Act> {
     };
     act.fields.push((about, call.id.to_string()));
     Some(act)
+}
+
+pub fn look() -> Act {
+    act("look", Vec::new())
 }
 
 pub fn noted(noted: &Noted, person: &Person, mut act: Act, outcome: &Told) {

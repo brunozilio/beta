@@ -13,12 +13,15 @@ pub type Halted = Arc<Mutex<Vec<String>>>;
 
 pub type Told = Arc<Mutex<Vec<(String, String)>>>;
 
+pub type Noted = Box<dyn Fn(&str, &[(&str, &str)]) + Send + Sync>;
+
 pub struct Work {
     pub machine: Arc<Machine>,
     pub home: String,
     pub halted: Halted,
     pub told: Told,
     pub followed: Followed,
+    pub noted: Noted,
 }
 
 fn tail(text: &str, count: usize) -> String {
@@ -57,10 +60,12 @@ impl Background for Work {
     }
 
     fn stop_job(&self, id: &str) -> Result<(), String> {
+        (self.noted)("job stop", &[("job", id)]);
         self.machine.shell.stop(id).map(|_| ())
     }
 
     fn stop_agent(&self, id: &str) {
+        (self.noted)("agent stop", &[("thread", id)]);
         if let Some(job) = self.followed.job_of(id) {
             let _ = self.machine.shell.stop(&job);
             return;
@@ -72,6 +77,7 @@ impl Background for Work {
     }
 
     fn tell_agent(&self, id: &str, text: &str) {
+        (self.noted)("agent tell", &[("thread", id)]);
         match self.followed.task_of(id) {
             Some(task) => {
                 let feed = feed(&self.machine.files, &self.home);

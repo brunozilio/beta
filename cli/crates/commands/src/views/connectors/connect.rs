@@ -253,6 +253,7 @@ fn joined(
         _ => grant::keep(host.lent.vault, name, service.grant.as_ref())?,
     }
     save(app, entry, service)?;
+    app.console.note("sign in", &[("connector", name)]);
     Ok(said)
 }
 
@@ -283,7 +284,9 @@ pub fn session(
     };
     let service = connector::service(&entry, &env)?;
     kept::keep(app.host.lent.vault, &preset.name, &values)?;
-    save(app, entry, service)
+    save(app, entry, service)?;
+    app.console.note("sign in", &[("connector", &preset.name)]);
+    Ok(())
 }
 
 #[cfg(test)]

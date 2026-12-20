@@ -95,13 +95,17 @@ impl<W: Write + Send + 'static> Screen<W> {
         if main {
             let event = lock(&self.ui).poll_event()?;
             if event != Event::Tick {
+                self.heard(None, &event);
                 return Ok(Some((None, event)));
             }
         }
         for mirror in self.mirrors.ready() {
             match lock(&mirror.ui).poll_event() {
                 Ok(Event::Tick) | Err(_) => {}
-                Ok(event) => return Ok(Some((Some(mirror.phone), event))),
+                Ok(event) => {
+                    self.heard(Some(mirror.phone), &event);
+                    return Ok(Some((Some(mirror.phone), event)));
+                }
             }
         }
         Ok(None)

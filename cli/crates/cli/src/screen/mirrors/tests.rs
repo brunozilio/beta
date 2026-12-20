@@ -70,7 +70,7 @@ fn screen() -> (Screen<Frames>, Frames) {
     let screen = Screen::new(Arc::new(Mutex::new(main)));
     let phone = Frames::default();
     let out = phone.clone();
-    screen.mirror(Box::new(move |_| out.clone()), Box::new(|| Box::new(Idle)));
+    screen.mirror(Box::new(move |_| out.clone()), Box::new(|_| Box::new(Idle)));
     (screen, phone)
 }
 
@@ -196,7 +196,7 @@ fn clearing_the_conversation_draws_the_header_again_and_keeps_it_for_a_phone() {
     ))));
     let phone = Frames::default();
     let out = phone.clone();
-    screen.mirror(Box::new(move |_| out.clone()), Box::new(|| Box::new(Idle)));
+    screen.mirror(Box::new(move |_| out.clone()), Box::new(|_| Box::new(Idle)));
     screen.welcome(vec!["  ~/work".to_string()]).unwrap();
     screen.echo("fix the login page").unwrap();
     lock(&main.0).clear();

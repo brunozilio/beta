@@ -115,11 +115,11 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         body: &[&str],
         choices: &[&str],
     ) -> Result<Option<usize>, String> {
-        lock(&self.commanding()).choose(title, body, choices)
+        lock(&self.asking(title)).choose(title, body, choices)
     }
 
     fn pick(&self, title: &str, choices: &[&str]) -> Result<Option<usize>, String> {
-        lock(&self.commanding()).pick(title, choices, Vec::new())
+        lock(&self.asking(title)).pick(title, choices, Vec::new())
     }
 
     fn turn(
@@ -128,7 +128,7 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         choices: &[&str],
         turns: &[bool],
     ) -> Result<Option<(usize, isize)>, String> {
-        lock(&self.commanding()).turn(title, choices, turns)
+        lock(&self.asking(title)).turn(title, choices, turns)
     }
 
     fn watch(
@@ -138,7 +138,7 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         choices: &[&str],
         changed: &mut dyn FnMut() -> bool,
     ) -> Result<Seen, String> {
-        seen(lock(&self.commanding()).watch(title, body, choices, changed)?)
+        seen(lock(&self.asking(title)).watch(title, body, choices, changed)?)
     }
 
     fn offer(
@@ -148,16 +148,17 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         choices: &[&str],
         changed: &mut dyn FnMut() -> bool,
     ) -> Result<Seen, String> {
-        let view = self.commanding();
+        let view = self.asking(title);
         let choices = (choices, GRACE);
         seen(lock(&view).propose(title, body, choices, changed)?)
     }
 
     fn text(&self, title: &str) -> Result<Option<String>, String> {
-        lock(&self.commanding()).text(title)
+        lock(&self.asking(title)).text(title)
     }
 
     fn secret(&self, title: &str) -> Result<Option<String>, String> {
+        self.dialogued(title);
         lock(&self.private()).secret(title)
     }
 
@@ -179,7 +180,7 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         levels: &[&str],
         selected: usize,
     ) -> Result<Option<usize>, String> {
-        lock(&self.commanding()).slide(Slider::new(title, levels, selected))
+        lock(&self.asking(title)).slide(Slider::new(title, levels, selected))
     }
 
     fn fields(
@@ -188,7 +189,7 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
         fields: &[(&str, String)],
         choices: &[&str],
     ) -> Result<Option<usize>, String> {
-        let view = self.commanding();
+        let view = self.asking(title);
         let mut term = lock(&view);
         let lines = panel::body(fields, term.columns());
         if !term.interactive() {
@@ -249,6 +250,10 @@ impl<W: Write + Send + 'static> Console for Screen<W> {
     fn copy(&self, text: &str) -> Result<(), String> {
         lock(&self.commanding()).copy(text);
         Ok(())
+    }
+
+    fn note(&self, did: &str, fields: &[(&str, &str)]) {
+        Screen::note(self, did, fields);
     }
 
     fn reveal(&self, folder: &str) -> Result<(), String> {

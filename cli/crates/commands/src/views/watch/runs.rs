@@ -121,6 +121,7 @@ fn soon(app: &App, watch: &Watch) -> Result<String, String> {
     let mut tally = shelf(app).tally(&watch.name);
     tally.last_ms = 0;
     shelf(app).keep_tally(&watch.name, &tally)?;
+    app.console.note("watch run", &[("watch", &watch.name)]);
     app.remote.wake()?;
     Ok(tr!("It runs within 20 seconds.").to_string())
 }
@@ -128,6 +129,11 @@ fn soon(app: &App, watch: &Watch) -> Result<String, String> {
 fn paused(app: &App, mut watch: Watch) -> Result<String, String> {
     watch.paused = !watch.paused;
     shelf(app).save(&watch)?;
+    let did = match watch.paused {
+        true => "watch pause",
+        false => "watch resume",
+    };
+    app.console.note(did, &[("watch", &watch.name)]);
     if watch.paused {
         return Ok(tr!("{} is paused.", watch.name));
     }
@@ -146,5 +152,6 @@ fn removed(app: &App, name: &str) -> Result<Option<String>, String> {
         return Ok(None);
     }
     shelf(app).remove(name)?;
+    app.console.note("watch remove", &[("watch", name)]);
     Ok(Some(tr!("{} was removed.", name)))
 }

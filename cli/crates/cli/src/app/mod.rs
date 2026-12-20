@@ -23,7 +23,9 @@ pub(crate) mod workspace;
 use crate::screen::{Screen, Ui, context};
 use commands::App;
 use std::io::Write;
+use std::path::Path;
 use std::time::{Duration, Instant};
+use words::tr;
 
 pub use extension::Hub;
 pub use phone::{Phone, Started};
@@ -73,6 +75,11 @@ impl<'a, W: Write + Send + 'static> Repl<'a, W> {
     }
 
     fn prompt(&self) -> Result<(), String> {
+        if remote::audit::waiting(Path::new(&self.app.host.home)) > 0 {
+            self.screen.brief(tr!(
+                "The audit cannot be written to logs/audit.jsonl; free the disk or fix the folder."
+            ))?;
+        }
         let session = &self.app.session;
         if let Some(trail) = self.screen.trail() {
             trail.opened(session.id());

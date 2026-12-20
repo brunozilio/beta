@@ -212,7 +212,7 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
         Arc::new(local::Machine::new(passed.variables.clone()).confined(prepared.sandbox.clone()));
     let exporter = tracer(&store, &machine.http, &machine.env)?;
     let screen = front(&ui, &machine, &home, &prepared);
-    let launchers = launchers(&home, root, machine.shell.grant())?;
+    let launchers = launchers(&home, root, (machine.shell.grant(), &prepared.trail))?;
     let browser = Announced {
         real: &machine.browser,
         screen: &screen,

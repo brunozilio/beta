@@ -105,6 +105,7 @@ pub fn renewed(app: &App, mut watch: Watch) -> Result<String, String> {
     };
     hook.token = app.host.random.token(TOKEN_CHARS);
     shelf(app).save(&watch)?;
+    app.console.note("watch address", &[("watch", &watch.name)]);
     Ok(tr!(
         "{} has a new address; the old one no longer works.",
         watch.name

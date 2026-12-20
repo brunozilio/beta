@@ -147,6 +147,15 @@ impl Identity for Keyed {
         })
     }
 
+    fn known(&self, name: &str) -> Option<Principal> {
+        let found = all(&self.home).into_iter().find(|each| each.name == name)?;
+        Some(Principal {
+            id: found.name.clone(),
+            name: found.name,
+            role: found.role,
+        })
+    }
+
     fn signed(&self, name: &str, password: &str) -> Option<String> {
         let keyed = self.identify(password).filter(|found| found.name == name);
         match keyed {
