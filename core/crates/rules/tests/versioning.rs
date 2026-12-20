@@ -215,6 +215,7 @@ esac
             std::fs::create_dir_all(folder.join("stub")).unwrap();
             let folder = folder.canonicalize().unwrap();
             std::fs::write(folder.join("stub/gh"), GH).unwrap();
+            std::fs::write(folder.join("stub/cargo"), "#!/bin/sh\n: >Cargo.lock\n").unwrap();
             let it = Self { folder };
             it.git("", &["init", "-q", "--bare", "-b", "main", "origin.git"]);
             it.git("", &["init", "-q", "-b", "main", "main"]);
@@ -260,6 +261,10 @@ esac
         }
 
         fn deliver(&self) -> Output {
+            self.deliver_with(&[])
+        }
+
+        fn deliver_with(&self, settings: &[(&str, &str)]) -> Output {
             let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/deliver.sh");
             let stub = self.folder.join("stub");
             let path = format!(
@@ -270,9 +275,11 @@ esac
             let chmod = Command::new("chmod")
                 .arg("+x")
                 .arg(stub.join("gh"))
+                .arg(stub.join("cargo"))
                 .status();
             assert!(chmod.unwrap().success());
-            outside_any_repository(&mut Command::new("sh"))
+            let mut command = Command::new("sh");
+            outside_any_repository(&mut command)
                 .arg(script)
                 .env("PATH", path)
                 .env("STUB", &stub)
@@ -280,9 +287,11 @@ esac
                 .env_remove("DELIVER_MERGE")
                 .env_remove("DELIVER_WAIT")
                 .env_remove("BUMP")
-                .current_dir(self.folder.join("tree"))
-                .output()
-                .unwrap()
+                .current_dir(self.folder.join("tree"));
+            for (key, value) in settings {
+                command.env(key, value);
+            }
+            command.output().unwrap()
         }
 
         fn calls(&self) -> String {
@@ -313,6 +322,39 @@ esac
             "version = \"0.1.1\""
         );
         assert_eq!(delivery.git("origin.git", &["rev-parse", "change"]), head);
+    }
+
+    fn moved_main(delivery: &Delivery, ours: &str, theirs: &str) -> Output {
+        delivery.commit("tree", "Cargo.toml", ours, "feat: lint");
+        delivery.commit("main", "Cargo.toml", theirs, "chore(release): v0.2.0");
+        delivery.git("main", &["push", "-q", "origin", "main"]);
+        delivery.deliver_with(&[("DELIVER_MERGE", "no")])
+    }
+
+    #[test]
+    fn a_version_conflict_with_main_keeps_the_other_edits_of_the_branch() {
+        let delivery = Delivery::open("conflict");
+        let done = moved_main(
+            &delivery,
+            "version = \"0.1.1\"\n\n[lints]\nkept = 1\n",
+            "version = \"0.2.0\"\n",
+        );
+        assert!(done.status.success(), "{done:?}");
+        let pushed = delivery.git("origin.git", &["show", "change:Cargo.toml"]);
+        assert_eq!(pushed, "version = \"0.3.0\"\n\n[lints]\nkept = 1");
+    }
+
+    #[test]
+    fn a_conflict_beyond_the_version_line_stops_delivery() {
+        let delivery = Delivery::open("beyond");
+        let done = moved_main(
+            &delivery,
+            "version = \"0.1.1\"\nname = \"ours\"\n",
+            "version = \"0.2.0\"\nname = \"theirs\"\n",
+        );
+        assert!(!done.status.success());
+        let said = String::from_utf8_lossy(&done.stderr);
+        assert!(said.contains("beyond the version line"), "{said}");
     }
 
     #[test]
