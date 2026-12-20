@@ -112,8 +112,22 @@ pub fn reads(words: &[&str]) -> bool {
         ["--no-pager", rest @ ..] => reads(rest),
         ["-C", ..] | ["worktree" | "fetch" | "submodule", ..] => false,
         ["remote", rest @ ..] => matches!(rest, [] | ["-v" | "--verbose"] | ["get-url", ..]),
+        ["ls-remote", rest @ ..] => by_name(rest) && plain(words),
         _ => plain(words),
     }
+}
+
+fn by_name(words: &[&str]) -> bool {
+    let mut words = words.iter();
+    while let Some(word) = words.next() {
+        if *word == "-o" {
+            words.next();
+        } else if !word.starts_with('-') {
+            let named = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.');
+            return !word.starts_with('.') && word.chars().all(named);
+        }
+    }
+    true
 }
 
 fn runs(verb: &str, word: &str) -> bool {

@@ -503,3 +503,25 @@ fn a_git_command_that_names_another_folder_or_sets_configuration_is_not_read_onl
     ]);
     passes(&["git -C services/pay status --short"]);
 }
+
+#[test]
+fn ls_remote_reads_only_a_configured_remote_by_name_never_an_address() {
+    reading(&[
+        "git ls-remote",
+        "git ls-remote origin",
+        "git ls-remote --tags origin v0.116.0",
+        "git ls-remote --heads upstream main",
+        "git --no-pager ls-remote -q origin",
+    ]);
+    not_reading(&[
+        "git ls-remote https://evil.example/abc123",
+        "git ls-remote --tags http://evil.example/x",
+        "git ls-remote git@evil.example:org/repo",
+        "git ls-remote evil.example:repo",
+        "git ls-remote ssh://evil.example/repo",
+        "git ls-remote ../other/repo",
+        "git ls-remote /tmp/repo",
+        "git ls-remote file:///tmp/repo",
+    ]);
+    passes(&["git ls-remote https://github.com/o/r"]);
+}
