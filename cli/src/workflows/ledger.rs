@@ -24,6 +24,7 @@ pub struct Record {
     pub failure: String,
     pub started_ms: i64,
     pub updated_ms: i64,
+    pub digest: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,6 +85,7 @@ impl Record {
             failure: owned("failure"),
             started_ms: number(value, "started"),
             updated_ms: number(value, "updated"),
+            digest: owned("digest"),
         }
     }
 
@@ -100,6 +102,7 @@ impl Record {
             ("failure", text(&self.failure)),
             ("started", Value::Number(self.started_ms as f64)),
             ("updated", Value::Number(self.updated_ms as f64)),
+            ("digest", text(&self.digest)),
         ])
     }
 
