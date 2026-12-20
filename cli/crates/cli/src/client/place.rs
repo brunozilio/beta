@@ -10,12 +10,23 @@ use ui::echo::Echo;
 
 const HERE: Duration = Duration::from_secs(60);
 const THERE: Duration = Duration::from_secs(30 * 60);
+const PAUSE_HERE: Duration = Duration::from_millis(200);
+const PAUSE_THERE: Duration = Duration::from_secs(1);
+const GONE_AFTER: Duration = Duration::from_secs(8);
 
 pub fn begun(viewer: &Viewer, root: &str, resume: &str) -> Result<String, String> {
     let live = viewer.sessions()?;
     if live.iter().any(|each| each.id == resume) {
         return Ok(resume.to_string());
     }
+    started(viewer, root, resume)
+}
+
+pub fn resumed(viewer: &Viewer, root: &str, session: &str) -> Result<String, String> {
+    started(viewer, root, session).or_else(|_| started(viewer, root, ""))
+}
+
+fn started(viewer: &Viewer, root: &str, resume: &str) -> Result<String, String> {
     viewer.start(&Task {
         workspace: root,
         resume,
@@ -58,6 +69,17 @@ impl Place<'_> {
             Place::Here(_) => HERE,
             Place::Cloud(..) => THERE,
         }
+    }
+
+    pub fn pause(&self) -> Duration {
+        match self {
+            Place::Here(_) => PAUSE_HERE,
+            Place::Cloud(..) => PAUSE_THERE,
+        }
+    }
+
+    pub fn gone(&self, answering: Duration) -> bool {
+        self.far() && answering >= GONE_AFTER
     }
 
     pub fn far(&self) -> bool {
