@@ -17,6 +17,12 @@ fn the_console_learns_the_commands_and_tells_only_its_own_card() {
     let kept = r#"{"entries":[{"name":"model"}],"arguments":{}}"#;
     assert_eq!(told.to_json(), format!(r#"{{"menu":{kept}}}"#));
     assert_eq!(console.menu().to_json(), kept);
+    let listed = r#"{"type":"menu","entries":[],"arguments":{"model":[{"name":"a:one"}]}}"#;
+    console.learn(&parsed(listed));
+    console.learn(&parsed(
+        r#"{"type":"menu","entries":[],"arguments":{"model":[]}}"#,
+    ));
+    assert_eq!(console.models(), ["a:one"]);
     let card = console.card("high");
     assert!(card.is("effort", "high") && card.is("worktree", &data.text()));
     let event = events.recv_timeout(Duration::from_secs(5)).unwrap();

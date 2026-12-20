@@ -15,8 +15,16 @@ pub fn serve<W: Write + Send>(
     pinned(&mut app.session, &app.signins, asked)?;
     app.mode.set(chosen(&asked.mode)?);
     printer.follow(app.mode.index());
-    if !asked.prompt.is_empty() {
+    printer.remember_in(app.mode.always());
+    let mut running = None;
+    told_model(app, printer, &mut running);
+    if asked.prompt.is_empty() {
+        let (models, _) = app.session.models();
+        let ids: Vec<String> = models.into_iter().map(|model| model.id).collect();
+        app.menus(&ids);
+    } else {
         handled(app, printer, asked, &asked.prompt);
+        told_model(app, printer, &mut running);
     }
     let inbox = printer.inbox().cloned();
     while !app.leaving {
@@ -27,6 +35,7 @@ pub fn serve<W: Write + Send>(
             Ok(at) => {
                 at.into_iter().for_each(|at| app.mode.set(at));
                 handled(app, printer, asked, &message.text);
+                told_model(app, printer, &mut running);
             }
             Err(error) => {
                 told(printer, Err(error.clone()));
@@ -36,6 +45,22 @@ pub fn serve<W: Write + Send>(
     }
     stop(app.host.lent.shell);
     Ok(())
+}
+
+fn told_model<W: Write + Send>(
+    app: &App,
+    printer: &Printer<W>,
+    running: &mut Option<(String, String)>,
+) {
+    let now = (
+        app.session.model().to_string(),
+        app.session.effort().to_string(),
+    );
+    if running.as_ref() != Some(&now) {
+        let fields = vec![("model", text(&now.0)), ("effort", text(&now.1))];
+        let _ = printer.event("model", fields);
+        *running = Some(now);
+    }
 }
 
 fn plain(line: &str) -> bool {

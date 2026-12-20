@@ -4,7 +4,7 @@ import { mountSession } from "./session.js";
 import { mountProjects } from "./projects.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
-import { brand, named } from "./brand.js";
+import { named } from "./brand.js";
 
 export const state = {
   cards: [],
@@ -14,6 +14,7 @@ export const state = {
   workspace: "",
   model: "",
   effort: "high",
+  picked: JSON.parse(localStorage.getItem("board.picked") || "{}"),
   connections: {},
   view: { name: "board" },
   sidebarTab: "all",
@@ -61,7 +62,7 @@ export function toast(message, error = false) {
     stack = h("div.toast-stack");
     document.body.append(stack);
   }
-  const element = h(`div.toast${error ? ".error" : ""}`, { role: error ? "alert" : "status" }, message);
+  const element = h(`div.toast${error ? ".error" : ""}`, { role: error ? "alert" : "status" }, message.charAt(0).toUpperCase() + message.slice(1));
   stack.append(element);
   setTimeout(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return element.remove();
@@ -82,12 +83,9 @@ export function card(id) {
   return state.cards.find((each) => each.id === id);
 }
 
-export function modelLabel(model) {
-  const id = String(model || "").split(":").pop();
-  const found = id.match(/(opus|sonnet|haiku|fable)-(\d+)(?:-(\d+))?/i);
-  if (!found) return id || "Default model";
-  const name = found[1][0].toUpperCase() + found[1].slice(1);
-  return `${name} ${found[2]}${found[3] ? `.${found[3]}` : ""}`;
+export function pickDefaults(picked) {
+  state.picked = picked;
+  localStorage.setItem("board.picked", JSON.stringify(picked));
 }
 
 export function repoName(path) {
@@ -131,7 +129,7 @@ function mark(item) {
 function visible() {
   const query = state.search.trim().toLowerCase();
   return state.cards.filter((item) => {
-    if (state.sidebarTab === "jira" && item.source !== "jira") return false;
+    if (state.sidebarTab === "issues" && item.source === "local") return false;
     if (state.sidebarTab === "local" && item.source !== "local") return false;
     if (state.hideDone && item.column === "done") return false;
     if (query && !`${item.key} ${item.title}`.toLowerCase().includes(query)) return false;
@@ -141,7 +139,7 @@ function visible() {
 
 async function sync() {
   const done = await attempt(() => api("POST", "/api/jira/sync"));
-  if (done) toast(done.added ? `${done.added} new ${done.added === 1 ? "task" : "tasks"} from Jira` : "Jira is up to date");
+  if (done) toast(done.added ? `${done.added} new ${done.added === 1 ? "task" : "tasks"}` : "Up to date");
 }
 
 function sidebar() {
@@ -162,17 +160,17 @@ function sidebar() {
     h(
       "div.side-head",
       {},
-      h("button.side-title", { onclick: () => open({ name: "board" }), style: { textAlign: "left" } }, `${brand.name.toUpperCase()}: TASKS`),
+      h("button.side-title", { onclick: () => open({ name: "board" }), style: { textAlign: "left" } }, "TASKS"),
       h("button.icon-btn", { title: "Board", "aria-label": "Board", onclick: () => open({ name: "board" }) }, icon("board", "icon-l")),
       h("button.icon-btn.drives", { title: "New task", "aria-label": "New task", onclick: () => newTask() }, icon("plus", "icon-l")),
-      h("button.icon-btn.drives", { title: "Sync Jira", "aria-label": "Sync Jira", onclick: sync }, icon("refresh", "icon-l")),
+      h("button.icon-btn.drives", { title: "Sync issues", "aria-label": "Sync issues", onclick: sync }, icon("refresh", "icon-l")),
       h(`button.icon-btn.manages${state.view.name === "projects" ? ".on" : ""}`, { title: "Projects", "aria-label": "Projects", onclick: () => open({ name: "projects" }) }, icon("repo", "icon-l")),
     ),
     h(
       "div.side-tabs",
       {},
       tab("all", "All"),
-      tab("jira", "Jira"),
+      tab("issues", "Issues"),
       tab("local", "Local"),
       h("span.spacer"),
       h(`button.icon-btn${state.hideDone ? ".on" : ""}`, { title: "Hide done", "aria-label": "Hide done", onclick: () => ((state.hideDone = !state.hideDone), render()) }, icon("filter")),
@@ -205,7 +203,7 @@ function sidebar() {
         : h(
             "div.side-empty",
             {},
-            state.cards.length ? "No task matches." : state.connections.jiraConfigured ? "No tasks yet. Sync Jira or describe one on the board." : "No tasks yet. Describe one on the board, or connect Jira with /tools add atlassian.",
+            state.cards.length ? "No matches" : "No tasks yet",
           ),
     ),
     state.person ? h("div.side-foot", {}, h("a.name", { href: "/own/account", title: "Your account" }, state.person), h("button", { onclick: leave }, "Sign out")) : null,
@@ -305,8 +303,16 @@ function listen() {
   const source = new EventSource("/api/events");
   source.onmessage = (event) => {
     const changed = JSON.parse(event.data);
-    if (changed.menu || changed.mentions || changed.console) {
-      if (changed.menu) state.menu = changed.menu;
+    if (changed.menu || changed.mentions || changed.console || changed.chosen) {
+      if (changed.menu) {
+        state.menu = changed.menu;
+        const listed = (changed.menu.arguments?.model || []).map((each) => each.name);
+        state.models = [...new Set([...listed, ...state.models])];
+      }
+      if (changed.chosen) {
+        Object.assign(state, changed.chosen);
+        pickDefaults({});
+      }
       if (changed.mentions) state.mentions = changed.mentions;
       if (changed.console) state.console = changed.console;
       render();

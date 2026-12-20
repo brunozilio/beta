@@ -87,7 +87,14 @@ fn kinds(events: &[Value]) -> Vec<&str> {
 fn the_menus_come_first_and_an_empty_prompt_runs_nothing() {
     let world = World::default();
     let events = boarded(&world, &asked("", "default"), &[]);
-    assert_eq!(kinds(&events), ["menu", "mentions"]);
+    assert_eq!(
+        kinds(&events),
+        ["menu", "mentions", "model", "menu", "mentions"]
+    );
+    assert_eq!(field(&events[2], "model"), mock::MODEL);
+    let arguments = events[3].get("arguments").unwrap();
+    let models = arguments.get("model").and_then(Value::as_array).unwrap();
+    assert!(models.iter().any(|each| field(each, "name") == mock::MODEL));
     let entries = events[0].get("entries").and_then(Value::as_array).unwrap();
     let names: Vec<&str> = entries.iter().map(|each| field(each, "name")).collect();
     assert!(
@@ -104,11 +111,13 @@ fn a_command_opens_its_view_as_a_dialog_and_ends_with_done_and_no_result() {
     let events = boarded(&world, &asked("/usage", "default"), &[closed]);
     assert_eq!(
         kinds(&events),
-        ["menu", "mentions", "busy", "dialog", "busy", "done"]
+        [
+            "menu", "mentions", "model", "busy", "dialog", "busy", "done"
+        ]
     );
-    assert_eq!(field(&events[3], "kind"), "tabs");
+    assert_eq!(field(&events[4], "kind"), "tabs");
     assert_eq!(
-        events[5].to_json(),
+        events[6].to_json(),
         r#"{"type":"done","line":"/usage","ok":true}"#
     );
     assert!(world.tape.lock().unwrap().is_empty());
