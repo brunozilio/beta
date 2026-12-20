@@ -142,10 +142,11 @@ impl Door {
         })
     }
 
+    pub fn redeem(&self, code: &str) -> Result<Option<String>, String> {
+        self.coded(code).transpose()
+    }
+
     pub fn enter(&self, credential: &str) -> Result<Option<String>, String> {
-        if let Some(entry) = self.coded(credential) {
-            return entry.map(Some);
-        }
         let known = self.identity.identify(credential);
         let Some((principal, mark)) = known.zip(self.identity.mark(credential)) else {
             return Ok(None);

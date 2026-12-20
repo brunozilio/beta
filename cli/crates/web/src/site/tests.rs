@@ -76,7 +76,10 @@ impl SignOn for Company {
 }
 
 fn site(url: Option<&str>) -> Server {
-    let door = Door::new(Arc::new(One));
+    site_with(url, Door::new(Arc::new(One)))
+}
+
+fn site_with(url: Option<&str>, door: Door) -> Server {
     let server = serve(Site {
         address: "127.0.0.1:0".to_string(),
         url: url.map(str::to_string),
@@ -223,5 +226,21 @@ fn only_the_directory_s_own_token_reaches_the_people() {
     }
     let made = post("dir-token");
     assert!(made.starts_with("HTTP/1.1 201") && made.contains("application/scim+json"));
+    server.stop();
+}
+
+#[test]
+fn a_link_s_code_opens_only_a_one_time_code_never_someone_s_key() {
+    let door = Door::new(Arc::new(One));
+    let server = site_with(None, door.clone());
+    let host = "localhost";
+    let sent = |body: &str| asked(&server, &entering(host, host), body);
+    assert!(sent(r#"{"code":"ana-key"}"#).starts_with("HTTP/1.1 401"));
+    let code = door.code(Principal::owner()).unwrap();
+    assert!(sent(&format!(r#"{{"key":"{code}"}}"#)).starts_with("HTTP/1.1 401"));
+    let opened = sent(&format!(r#"{{"code":"{code}"}}"#));
+    assert!(opened.starts_with("HTTP/1.1 200"), "{opened}");
+    assert!(sent(&format!(r#"{{"code":"{code}"}}"#)).starts_with("HTTP/1.1 401"));
+    assert!(sent(ANA).starts_with("HTTP/1.1 200"));
     server.stop();
 }

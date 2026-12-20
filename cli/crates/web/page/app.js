@@ -11,7 +11,7 @@ async function begin(step = entering) {
   const code = new URLSearchParams(location.hash.slice(1)).get("code");
   if (code) {
     history.replaceState(null, "", location.pathname + location.search);
-    await post("/api/enter", { key: code });
+    await post("/api/enter", { code });
   }
   const language = localStorage.getItem(KEPT) || navigator.language || "";
   const me = await (await fetch(`/api/me?language=${encodeURIComponent(language)}`)).json();

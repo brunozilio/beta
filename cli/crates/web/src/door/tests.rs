@@ -51,8 +51,8 @@ fn a_key_opens_an_entry_that_ends_when_the_access_is_taken_back() {
 fn a_code_enters_once() {
     let (door, _) = door();
     let code = door.code(Principal::owner()).unwrap();
-    let entry = door.enter(&code).unwrap().unwrap();
-    assert_eq!(door.enter(&code), Ok(None));
+    let entry = door.redeem(&code).unwrap().unwrap();
+    assert_eq!(door.redeem(&code), Ok(None));
     assert_eq!(door.inside(&entry), Some(Principal::owner()));
     door.leave(&entry);
     assert_eq!(door.inside(&entry), None);
@@ -98,14 +98,14 @@ fn whoever_was_inside_stays_inside_after_a_restart_until_they_leave_or_lose_acce
     let (first, _) = restarted();
     let ana = first.enter("ana-key").unwrap().unwrap();
     let owner = first
-        .enter(&first.code(Principal::owner()).unwrap())
+        .redeem(&first.code(Principal::owner()).unwrap())
         .unwrap()
         .unwrap();
     let code = first.code(Principal::owner()).unwrap();
     let (second, one) = restarted();
     assert_eq!(second.inside(&ana).unwrap().name, "ana");
     assert_eq!(second.inside(&owner), Some(Principal::owner()));
-    assert_eq!(second.enter(&code), Ok(None));
+    assert_eq!(second.redeem(&code), Ok(None));
     second.leave(&owner);
     one.open.store(false, Ordering::SeqCst);
     assert_eq!(second.inside(&ana), None);
@@ -154,7 +154,7 @@ fn one_person_signing_in_again_and_again_keeps_only_their_newest_entries_and_blo
     }
     assert_eq!(door.inside(&first), None);
     assert_eq!(door.inside(&last).unwrap().name, "ana");
-    let owner = door.enter(&door.code(Principal::owner()).unwrap());
+    let owner = door.redeem(&door.code(Principal::owner()).unwrap());
     assert!(door.inside(&owner.unwrap().unwrap()).is_some());
     assert!(door.admit(someone(1)).is_ok());
 }
@@ -166,9 +166,9 @@ fn a_code_that_found_no_room_still_works_once_there_is_some() {
         .map(|n| door.admit(someone(n)).unwrap())
         .collect();
     let code = door.code(Principal::owner()).unwrap();
-    assert!(door.enter(&code).is_err());
+    assert!(door.redeem(&code).is_err());
     door.leave(&entries[0]);
-    let entry = door.enter(&code).unwrap().unwrap();
+    let entry = door.redeem(&code).unwrap().unwrap();
     assert_eq!(door.inside(&entry), Some(Principal::owner()));
-    assert_eq!(door.enter(&code), Ok(None));
+    assert_eq!(door.redeem(&code), Ok(None));
 }
