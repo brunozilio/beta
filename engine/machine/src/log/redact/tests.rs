@@ -155,3 +155,19 @@ fn a_name_that_only_describes_a_secret_keeps_its_value() {
         r#"{"token_endpoint":"https://id.example/token","token_type":"Bearer","refresh_token_expires_in":86400,"access_token":"[hidden]"}"#
     );
 }
+
+#[test]
+fn the_codes_of_a_device_sign_in_are_hidden_while_the_rest_of_it_is_kept() {
+    assert_eq!(
+        body(br#"{"device_code":"d-1","user_code":"WDJB-MJHT","verification_uri":"https://id.example/device","interval":5}"#),
+        r#"{"device_code":"[hidden]","user_code":"[hidden]","verification_uri":"https://id.example/device","interval":5}"#
+    );
+    assert_eq!(
+        body(b"grant_type=device&device_code=d-1"),
+        "grant_type=device&device_code=[hidden]"
+    );
+    assert_eq!(
+        url("https://id.example/device?user_code=WDJB-MJHT"),
+        "https://id.example/device?user_code=[hidden]"
+    );
+}
