@@ -48,6 +48,22 @@ pub fn held() -> String {
     sys::brand::variable("REMOTE_HELD")
 }
 
+pub fn watched() -> String {
+    sys::brand::variable("WATCH_RUN")
+}
+
+fn own() -> [String; 7] {
+    [
+        ticket(),
+        resume(),
+        prompt(),
+        held(),
+        by(),
+        within(),
+        watched(),
+    ]
+}
+
 pub fn home_variable() -> String {
     sys::brand::variable("HOME")
 }
@@ -58,6 +74,9 @@ fn program() -> Result<PathBuf, String> {
 
 fn detached(home: &Path, arguments: &[&str]) -> Result<Command, String> {
     let mut command = Command::new(program()?);
+    for name in own() {
+        command.env_remove(name);
+    }
     command
         .args(arguments)
         .env(home_variable(), home)
@@ -213,3 +232,6 @@ pub fn serve(home: &Path, served: Served) -> Result<(), String> {
         idle: IDLE,
     })
 }
+
+#[cfg(test)]
+mod tests;

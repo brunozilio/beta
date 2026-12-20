@@ -98,7 +98,7 @@ pub fn by(watch: &str) -> By {
 }
 
 pub fn run() -> String {
-    sys::brand::variable("WATCH_RUN")
+    remote::process::watched()
 }
 
 pub fn named() -> Option<(String, String)> {
