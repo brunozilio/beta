@@ -49,9 +49,13 @@ impl Kept {
         let Some(subject) = person.id.strip_prefix(SIGNED) else {
             return true;
         };
-        let theirs =
-            |user: &User| user.name.eq_ignore_ascii_case(&person.name) || user.outside == subject;
-        self.all().iter().any(|user| user.active && theirs(user))
+        let all = self.all();
+        let own: Vec<&User> = all.iter().filter(|user| user.outside == subject).collect();
+        if !subject.is_empty() && !own.is_empty() {
+            return own.iter().all(|user| user.active);
+        }
+        let named = |user: &&User| user.name.eq_ignore_ascii_case(&person.name);
+        all.iter().filter(named).any(|user| user.active)
     }
 
     fn cut(&self, user: &User) {
