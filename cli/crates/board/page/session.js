@@ -155,16 +155,16 @@ export function mountSession(root, id) {
         key: `ask-${pendingOne.asked}`,
         choices: permissionMenu(pendingOne),
         choose: (choice) => reply(pendingOne.asked, { choice }),
-        submit: (text) => text && reply(pendingOne.asked, { choice: "instead", text }),
+        submit: state.may.drive ? (text) => text && reply(pendingOne.asked, { choice: "instead", text }) : null,
         escape: "no",
       };
     if (pendingOne) return null;
     if (card.planState === "pending" && card.state !== "running")
       return {
         key: view.comments?.length ? "plan-comments" : "plan",
-        choices: (view.comments?.length ? SEND_CHOICES : PLAN_CHOICES).map((each) => ({ ...each, label: each.label() })),
+        choices: (view.comments?.length ? SEND_CHOICES : PLAN_CHOICES).filter((each) => state.may.drive || each.id !== "keep").map((each) => ({ ...each, label: each.label() })),
         choose: (choice) => choosePlan(choice),
-        submit: (text) => choosePlan("feedback", text),
+        submit: state.may.drive ? (text) => choosePlan("feedback", text) : null,
         escape: "dismiss",
       };
     return null;
@@ -196,20 +196,21 @@ export function mountSession(root, id) {
     }
     const typing = event.target.closest?.("textarea, input");
     if (typing && !event.target.closest(".ask")) return;
-    const count = menu.choices.length + 1;
+    const writes = Boolean(menu.submit);
+    const count = menu.choices.length + (writes ? 1 : 0);
     if (event.key === "Escape") return (event.preventDefault(), menu.choose(menu.escape));
     if (/^[1-9]$/.test(event.key) && !typing && Number(event.key) <= count) {
       view.hot = Number(event.key) - 1;
-      if (view.hot === count - 1) return update(), document.querySelector(".ask input")?.focus();
+      if (writes && view.hot === count - 1) return update(), document.querySelector(".ask input")?.focus();
       return view.pick ? view.pick(menu.choices[view.hot].id) : menu.choose(menu.choices[view.hot].id);
     }
     if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !typing) {
       event.preventDefault();
       view.hot = (view.hot + (event.key === "ArrowDown" ? 1 : count - 1)) % count;
       update();
-      if (view.hot === count - 1) document.querySelector(".ask input")?.focus();
+      if (writes && view.hot === count - 1) document.querySelector(".ask input")?.focus();
     }
-    if (event.key === "Enter" && !typing && view.hot < count - 1) menu.choose(menu.choices[view.hot].id);
+    if (event.key === "Enter" && !typing && view.hot < menu.choices.length) menu.choose(menu.choices[view.hot].id);
   }
   document.addEventListener("keydown", onKey);
 
@@ -282,7 +283,7 @@ export function mountSession(root, id) {
             sent ? h("span.hint.spin", { "aria-hidden": "true" }) : choice.hint ? h("span.hint", {}, choice.hint) : null,
           );
         }),
-        h(`label.choice.field${view.hot === last ? ".on" : ""}`, { onmouseenter: () => hover(last) }, h("span.num", {}, last + 1), field),
+        menu.submit ? h(`label.choice.field${view.hot === last ? ".on" : ""}`, { onmouseenter: () => hover(last) }, h("span.num", {}, last + 1), field) : null,
       );
     }
     paintChoices();
@@ -327,7 +328,7 @@ export function mountSession(root, id) {
         chosen.has(label) ? chosen.delete(label) : chosen.add(label);
         paintAgent(current());
       },
-      (index, text) => (held.others[index] = text),
+      state.may.drive ? (index, text) => (held.others[index] = text) : null,
       submit,
     );
   }
@@ -461,7 +462,7 @@ export function mountSession(root, id) {
         "div.doc-banner",
         {},
         h("b", {}, pending ? t("Plan ready") : card.planState === "accepted" ? t("Approved") : t("Plan")),
-        h("span", {}, pending ? t("Select text to comment") : Date.now() - card.updatedAt < 60000 ? t("Updated just now") : t("Updated {} ago", ago(card.updatedAt))),
+        h("span", {}, pending ? (state.may.drive ? t("Select text to comment") : "") : Date.now() - card.updatedAt < 60000 ? t("Updated just now") : t("Updated {} ago", ago(card.updatedAt))),
       ),
       planBody(card, pending),
     ];
@@ -470,7 +471,7 @@ export function mountSession(root, id) {
   function planBody(card, pending) {
     const prose = h("div.prose", { html: markdown(card.plan) });
     const holder = h("div.plan-doc", {}, prose);
-    if (pending) holder.append(commentable(prose, view, update));
+    if (pending && state.may.drive) holder.append(commentable(prose, view, update));
     return holder;
   }
 

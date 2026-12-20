@@ -103,18 +103,20 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
               h("span.choice-text", {}, h("span", {}, choice.label), choice.description ? h("span.choice-about", {}, choice.description) : null),
             ),
           ),
-          h(
-            `label.choice.field${(others[index] || "").trim() ? ".on" : ""}`,
-            {},
-            h("span.num", {}, question.choices.length ? question.choices.length + 1 : "›"),
-            h("input", {
-              value: others[index] || "",
-              placeholder: question.choices.length ? t("Other") : t("Type your answer"),
-              "aria-label": t("Answer to {}", question.header || question.text),
-              oninput: (event) => onOther(index, event.target.value),
-              onkeydown: (event) => event.key === "Enter" && onSubmit(),
-            }),
-          ),
+          onOther
+            ? h(
+                `label.choice.field${(others[index] || "").trim() ? ".on" : ""}`,
+                {},
+                h("span.num", {}, question.choices.length ? question.choices.length + 1 : "›"),
+                h("input", {
+                  value: others[index] || "",
+                  placeholder: question.choices.length ? t("Other") : t("Type your answer"),
+                  "aria-label": t("Answer to {}", question.header || question.text),
+                  oninput: (event) => onOther(index, event.target.value),
+                  onkeydown: (event) => event.key === "Enter" && onSubmit(),
+                }),
+              )
+            : null,
         ),
       );
     }),

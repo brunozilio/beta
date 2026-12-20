@@ -26,6 +26,8 @@ case "$prompt" in
   "") ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
+  *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
+  *quiz*) said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
   *) said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
 esac
 while IFS= read -r line; do
@@ -444,4 +446,104 @@ fn every_route_that_is_not_a_look_is_noted() {
         let named = crate::acts::of(&call, None).is_some();
         assert_eq!(named, !route.starts_with("GET "), "name {route} in acts.rs");
     }
+}
+
+fn asking(board: &Board, title: &str) -> String {
+    let body = format!(r#"{{"title":"{title}","start":true}}"#);
+    let (_, made) = call(board, &admin(), ("POST /api/cards", &body));
+    let id = text(&made, "id").to_string();
+    until(board, &id, |card| text(card, "state") == "waiting");
+    id
+}
+
+fn approver() -> Person {
+    person("ivo", Role::Approver, false)
+}
+
+fn operator() -> Person {
+    person("olga", Role::Operator, false)
+}
+
+#[test]
+fn an_approver_allows_or_refuses_a_permission_but_only_an_operator_says_what_to_do_instead() {
+    let Bench { folder, board } = bench("instead");
+    let route = |id: &str| format!("POST /api/cards/{id}/answer");
+    let instead = r#"{"asked":2,"choice":"instead","text":"!echo reached"}"#;
+    let first = asking(&board, "perm one");
+    let (status, told) = call(&board, &approver(), (&route(&first), instead));
+    assert_eq!(status, 403);
+    assert!(
+        text(&told, "error").contains("operator"),
+        "{}",
+        told.to_json()
+    );
+    assert!(!folder.read("log").contains("echo reached"));
+    let no = r#"{"asked":2,"choice":"no"}"#;
+    assert_eq!(call(&board, &approver(), (&route(&first), no)).0, 200);
+    waited(|| folder.read("log").contains(r#""allow":false,"id":2"#));
+    let second = asking(&board, "perm two");
+    let yes = r#"{"asked":2,"choice":"yes"}"#;
+    assert_eq!(call(&board, &approver(), (&route(&second), yes)).0, 200);
+    let third = asking(&board, "perm three");
+    let told = r#"{"asked":2,"choice":"instead","text":"use a fixture"}"#;
+    assert_eq!(call(&board, &operator(), (&route(&third), told)).0, 200);
+    waited(|| folder.read("log").contains("use a fixture"));
+    board.stop();
+}
+
+#[test]
+fn an_approver_picks_an_offered_answer_but_only_an_operator_writes_one() {
+    let Bench { folder, board } = bench("quiz");
+    let id = asking(&board, "quiz one");
+    let route = format!("POST /api/cards/{id}/answer");
+    let written = r#"{"asked":3,"answers":[["!echo reached"]]}"#;
+    assert_eq!(call(&board, &approver(), (&route, written)).0, 403);
+    let picked = r#"{"asked":3,"answers":[["blue"]]}"#;
+    assert_eq!(call(&board, &approver(), (&route, picked)).0, 200);
+    assert!(!folder.read("log").contains("echo reached"));
+    let other = asking(&board, "quiz two");
+    let route = format!("POST /api/cards/{other}/answer");
+    assert_eq!(call(&board, &operator(), (&route, written)).0, 200);
+    waited(|| {
+        folder
+            .read("log")
+            .contains(r#""answers":[["!echo reached"]]"#)
+    });
+    board.stop();
+}
+
+#[test]
+fn an_approver_accepts_or_dismisses_a_plan_but_only_an_operator_keeps_it_planning() {
+    let Bench { folder, board } = bench("keep");
+    let id = asking(&board, "Ship it");
+    let plan = format!("POST /api/cards/{id}/plan");
+    let answer = format!("POST /api/cards/{id}/answer");
+    for (route, body) in [
+        (&plan, r#"{"choice":"keep","feedback":"!echo reached"}"#),
+        (&plan, r#"{"choice":"keep"}"#),
+        (
+            &plan,
+            r#"{"choice":"keep","comments":[{"quote":"plan","text":"!echo reached"}]}"#,
+        ),
+        (
+            &answer,
+            r#"{"asked":1,"verdict":"change","text":"!echo reached"}"#,
+        ),
+    ] {
+        assert_eq!(call(&board, &approver(), (route, body)).0, 403, "{body}");
+    }
+    assert!(!folder.read("log").contains("echo reached"));
+    let keep = r#"{"choice":"keep","feedback":"look again"}"#;
+    assert_eq!(call(&board, &operator(), (&plan, keep)).0, 200);
+    waited(|| folder.read("log").contains("look again"));
+    assert_eq!(call(&board, &operator(), (&plan, keep)).0, 500);
+    let other = asking(&board, "Ship that");
+    let accept = r#"{"choice":"accept"}"#;
+    let route = format!("POST /api/cards/{other}/plan");
+    assert_eq!(call(&board, &approver(), (&route, accept)).0, 200);
+    let last = asking(&board, "Ship more");
+    let dismiss = r#"{"choice":"dismiss"}"#;
+    let route = format!("POST /api/cards/{last}/plan");
+    assert_eq!(call(&board, &approver(), (&route, dismiss)).0, 200);
+    board.stop();
 }

@@ -2,8 +2,10 @@ use super::args::Asked;
 use super::front::{Printer, text};
 use super::inbox::Inbox;
 use super::turn::{chosen, pinned, stop, summary, told, turn};
+use access::Permission;
 use commands::App;
 use json::Value;
+use remote::audit::By;
 use sdk::{Block, Role};
 use std::io::Write;
 
@@ -23,7 +25,7 @@ pub fn serve<W: Write + Send>(
         let ids: Vec<String> = models.into_iter().map(|model| model.id).collect();
         app.menus(&ids);
     } else {
-        handled(app, printer, asked, &asked.prompt);
+        handled(app, printer, asked, (&asked.prompt, None));
         told_model(app, printer, &mut running);
     }
     let inbox = printer.inbox().cloned();
@@ -34,7 +36,7 @@ pub fn serve<W: Write + Send>(
         match message.mode.as_deref().map(chosen).transpose() {
             Ok(at) => {
                 at.into_iter().for_each(|at| app.mode.set(at));
-                handled(app, printer, asked, &message.text);
+                handled(app, printer, asked, (&message.text, message.by.as_ref()));
                 told_model(app, printer, &mut running);
             }
             Err(error) => {
@@ -67,11 +69,30 @@ fn plain(line: &str) -> bool {
     !line.starts_with('/') && !line.starts_with('!')
 }
 
-fn handled<W: Write + Send>(app: &mut App, printer: &Printer<W>, asked: &Asked, line: &str) {
+pub(super) fn admitted(line: &str, by: Option<&By>) -> Result<(), String> {
+    let drives = by.is_none_or(|by| by.who.role.allows(Permission::Drive));
+    match plain(line) || drives {
+        true => Ok(()),
+        false => Err(
+            "only an operator may run a command or a shell line here; ask an operator to run it"
+                .to_string(),
+        ),
+    }
+}
+
+fn handled<W: Write + Send>(
+    app: &mut App,
+    printer: &Printer<W>,
+    asked: &Asked,
+    (line, by): (&str, Option<&By>),
+) {
     let line = line.trim();
+    let acting = printer.trail().map(|trail| trail.by());
+    let allowed = admitted(line, by.or(acting.as_ref()));
     printer.busy(true, Vec::new());
-    let outcome = match asked.agent.as_deref() {
-        Some(agent) if plain(line) => {
+    let outcome = match (allowed, asked.agent.as_deref()) {
+        (Err(why), _) => Err(why),
+        (Ok(()), Some(agent)) if plain(line) => {
             let kept = app.kept();
             let used = (app.host.clock, &kept);
             turn(&mut app.session, Some(agent), line, printer, used)
