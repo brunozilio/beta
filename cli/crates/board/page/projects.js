@@ -100,10 +100,10 @@ export function mountProjects(root, chosen) {
     return list;
   }
 
-  function space(name, label) {
+  function space(name) {
     const list = choicesOf(name);
     if (!list) {
-      const problem = listed?.problems?.find((each) => each.startsWith(label));
+      const problem = listed?.problems?.find((each) => each.toLowerCase().startsWith(name));
       return text(name, listed ? "Key" : "Loading…", { title: problem || "", disabled: !listed });
     }
     const chosen = list.find((each) => each.key === draft[name]);
@@ -195,7 +195,7 @@ export function mountProjects(root, chosen) {
           }
         },
       }),
-      h("div.combo-list", { role: "listbox" }, items.length ? items : h("div.combo-empty", {}, "Nothing matches")),
+      h("div.combo-list", { role: "listbox" }, items.length ? items : h("div.combo-empty", {}, "No matches")),
     );
   }
 
@@ -312,7 +312,7 @@ export function mountProjects(root, chosen) {
 
   const grid = h("div.proj-grid");
   function paintSpaces() {
-    replace(grid, field("Jira", "", space("jira", "Jira")), field("Confluence", "", space("confluence", "Confluence")), field("Zephyr", "", space("zephyr", "Zephyr")));
+    replace(grid, field("Issues", "", space("jira")), field("Docs", "", space("confluence")), field("Tests", "", space("zephyr")));
   }
 
   function paintForm() {
@@ -330,11 +330,11 @@ export function mountProjects(root, chosen) {
         grid,
         field(
           "Context",
-          "The agent reads it in every task and adds what it learns. No secrets.",
+          "The agent reads and updates it in every task. No secrets.",
           createEditor({
             value: draft.context,
             label: "Context",
-            placeholder: "AWS accounts, environments, conventions",
+            placeholder: "Accounts, environments, conventions",
             onChange: (value) => change("context", value),
           }),
         ),

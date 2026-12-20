@@ -19,7 +19,8 @@ finish() {
   said '{"type":"result","text":"Done.\nremember: uses sh","session":"s-1","usage":{"cost":0.1},"duration_ms":5}'
   said '{"type":"done","ok":true}'
 }
-said '{"type":"menu","entries":[{"name":"model","description":"d"}],"arguments":{}}'
+said '{"type":"model","model":"a:one","effort":"medium"}'
+said '{"type":"menu","entries":[{"name":"model","description":"d"}],"arguments":{"model":[{"name":"a:one"},{"name":"b:two"}]}}'
 case "$prompt" in
   "") ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
@@ -32,6 +33,9 @@ while IFS= read -r line; do
     *'"verdict":"manual"'*)
       echo two > "$(find . -name a.ts | head -1)"
       finish ;;
+    *'/model b:two'*)
+      said '{"type":"done","ok":true}'
+      said '{"type":"model","model":"b:two","effort":"low"}' ;;
     *'"type":"message"'*) finish ;;
   esac
 done
@@ -319,4 +323,48 @@ fn a_plan_waiting_for_its_approval_still_waits_after_the_server_starts_again() {
     assert_eq!(call(&board, &admin(), accept).0, 200);
     let card = until(&board, &id, |card| kinds(card).contains(&"verdict"));
     assert_eq!(text(&card, "column"), "working");
+}
+
+fn waited(ready: impl Fn() -> bool) {
+    let start = Instant::now();
+    while !ready() {
+        assert!(start.elapsed() < Duration::from_secs(20));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn a_model_chosen_with_a_command_is_the_task_s_from_then_on() {
+    let Bench { folder, board } = bench("model");
+    waited(|| board.console.models() == ["a:one", "b:two"]);
+    let body = r#"{"title":"go on","start":true}"#;
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    until(&board, &id, |card| kinds(card).contains(&"result"));
+    let address = format!("POST /api/cards/{id}/message");
+    let chosen = r#"{"text":"/model b:two"}"#;
+    call(&board, &admin(), (address.as_str(), chosen));
+    let card = until(&board, &id, |card| text(card, "model") == "b:two");
+    assert_eq!(text(&card, "effort"), "low");
+    let before = folder.read("log").matches("-p ").count();
+    until(&board, &id, |card| text(card, "state") == "idle");
+    let more = r#"{"text":"and more"}"#;
+    call(&board, &admin(), (address.as_str(), more));
+    waited(|| folder.read("log").contains("and more"));
+    assert_eq!(folder.read("log").matches("-p ").count(), before);
+    board.stop();
+}
+
+#[test]
+fn the_console_starts_with_no_effort_of_its_own_so_a_chosen_model_is_kept_as_the_default() {
+    let Bench { folder, board } = bench("default");
+    waited(|| folder.read("log").contains("--permission-mode"));
+    assert!(!folder.read("log").contains("--effort"));
+    let patch = |model: &str| board.chosen_model(&board.settings(), model);
+    waited(|| !board.console.models().is_empty());
+    assert_eq!(
+        (patch("b:two"), patch("c:gone")),
+        ("b:two".to_string(), String::new())
+    );
+    board.stop();
 }

@@ -5,7 +5,6 @@ use crate::git::counted;
 use crate::people::Person;
 use crate::projects::checked;
 use crate::settings::keep_query;
-use crate::state::chosen_model;
 use crate::tasks;
 use crate::value::{cut, figure, holds, list, object, said, string, text, whole};
 use crate::web::asked;
@@ -187,7 +186,7 @@ impl Board {
                 card.say("effort", effort);
             }
             if let Some(model) = model {
-                card.say("model", &chosen_model(&settings, model));
+                card.say("model", &self.chosen_model(&settings, model));
             }
         });
         self.shown(call.id)

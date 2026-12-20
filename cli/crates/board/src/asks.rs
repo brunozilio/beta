@@ -40,8 +40,19 @@ pub fn allowance(allow: bool) -> Reply {
     vec![kind, ("allow", Value::Bool(allow))]
 }
 
+fn always(scope: &str) -> Answered {
+    let mut reply = allowance(true);
+    reply.push(("always", Value::Bool(true)));
+    Answered {
+        reply,
+        said: format!("Always allow {scope}"),
+        ..Answered::default()
+    }
+}
+
 fn permission(ask: &Value, body: &Value) -> Result<Answered, String> {
     let edits = EDITS.contains(&text(ask, "tool"));
+    let scope = text(ask, "always");
     let instead = cut(said(body.get("text")).trim(), LONGEST);
     let told = |allow: bool, words: &str| Answered {
         reply: allowance(allow),
@@ -54,7 +65,7 @@ fn permission(ask: &Value, body: &Value) -> Result<Answered, String> {
             allow_edits: true,
             ..told(true, "Yes, allow all edits this session")
         }),
-        "always" => Ok(told(true, "Yes")),
+        "always" if !scope.is_empty() => Ok(always(scope)),
         "instead" if !instead.is_empty() => Ok(Answered {
             instead: Some(instead),
             ..told(false, "No, and told the agent what to do instead")

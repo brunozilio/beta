@@ -129,11 +129,15 @@ impl Flow {
     pub(crate) fn turn(&self, id: &str, prompt: String) -> Result<(), String> {
         let card = self.card(id)?;
         let mode = mode_for(card.text("column"));
+        let model = match card.text("model") {
+            "" => self.delivery.settings(self).model,
+            model => model.to_string(),
+        };
         let turn = Turn {
             prompt,
             mode: mode.to_string(),
             effort: card.text("effort").to_string(),
-            model: card.text("model").to_string(),
+            model,
         };
         self.runner.send(id, &turn)
     }

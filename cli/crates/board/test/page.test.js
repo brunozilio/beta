@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "../page/diff.js";
+import { repeated, tallyOf } from "../page/folding.js";
 import { markdown } from "../page/md.js";
+import { modelChoices, modelLabel } from "../page/models.js";
 
 test("a unified diff gives each line its old and new number", () => {
   const [file] = parse("diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -2,2 +2,2 @@ fn\n keep\n-old\n+new\n");
@@ -19,4 +22,35 @@ test("markdown escapes HTML the agent writes", () => {
 
 test("markdown keeps numbered lists and inline code", () => {
   assert.equal(markdown("1. **Model:** add `GiftCard`"), "<ol><li><strong>Model:</strong> add <code>GiftCard</code></li></ol>");
+});
+
+test("a model is named by its family and version, and by its id when the name is not enough", () => {
+  assert.equal(modelLabel("claude:claude-opus-5-5"), "Opus 5.5");
+  assert.equal(modelLabel("claude:claude-sonnet-4-20250514"), "Sonnet 4");
+  assert.equal(modelLabel("compatible:llama3:8b"), "llama3:8b");
+  const rows = modelChoices(["a:claude-opus-5-5", "a:claude-opus-5-5-fast", "b:gpt-6"]);
+  assert.deepEqual(rows.map((row) => [row.title, row.line]), [
+    ["claude-opus-5-5", "a"],
+    ["claude-opus-5-5-fast", "a"],
+    ["gpt-6", "b"],
+  ]);
+  assert.equal(modelChoices(["a:gpt-6"])[0].line, "");
+});
+
+test("an answer is shown once, with what it cost, though the usage line comes between its text and its result", () => {
+  const items = [
+    { kind: "text", text: "Done.\n" },
+    { kind: "console", text: "2s · 10 in · 3 out" },
+    { kind: "result", text: "Done." },
+  ];
+  assert.ok(repeated(items, 0));
+  assert.equal(tallyOf(items, 2), "2s · 10 in · 3 out");
+  assert.equal(tallyOf([{ kind: "console", text: "Model set" }, items[2]], 1), "");
+  assert.ok(!repeated([{ kind: "text", text: "First" }, items[2]], 0));
+});
+
+test("the page names no tracker, so any of them may bring its issues", () => {
+  const folder = new URL("../page/", import.meta.url);
+  const shown = readdirSync(folder).filter((name) => name.endsWith(".js"));
+  for (const name of shown) assert.doesNotMatch(readFileSync(new URL(name, folder), "utf8"), /Jira/, name);
 });
