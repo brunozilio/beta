@@ -102,3 +102,12 @@ fn the_harness_configuration_of_a_root_that_is_no_checkout_is_written_only_once_
     let notes = written(&guards, root, "/data/tasks/T-1/repo/notes.md");
     assert_eq!((notes.block, notes.confirm), (None, None));
 }
+
+#[test]
+fn a_write_into_a_git_folder_is_made_only_once_the_person_confirms() {
+    let guards = all(Vec::new(), &json::Value::Null, "/home/me");
+    let answered = written(&guards, "/data/app", "/data/app/.git/hooks/pre-commit");
+    assert_eq!(answered.block, None);
+    let asked = answered.confirm.unwrap_or_default();
+    assert!(asked.starts_with("the git guardrail asks"));
+}

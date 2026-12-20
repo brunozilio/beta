@@ -16,10 +16,13 @@ const MAX_CHARS: usize = 8_000;
 const WHOLE_CHARS: usize = 16_000_000;
 const MAIN: &str = "main";
 const FOLDER: &str = "folder";
-const READ_GIT: (&str, &str) = (
-    "GIT_CONFIG_PARAMETERS",
-    "'safe.bareRepository=explicit' 'core.fsmonitor=false'",
-);
+pub const READ_GIT: [(&str, &str); 2] = [
+    (
+        "GIT_CONFIG_PARAMETERS",
+        "'safe.bareRepository=explicit' 'core.fsmonitor=false' 'core.pager=cat' 'log.showSignature=false' 'gpg.program=gpg' 'gpg.ssh.program=ssh-keygen' 'gpg.x509.program=gpgsm'",
+    ),
+    ("GIT_OPTIONAL_LOCKS", "0"),
+];
 const CUT_HINT: &str = "to see the rest, run it again filtered with grep, head or tail, or send the output to a file and grep it";
 
 #[derive(Default)]
@@ -181,10 +184,11 @@ impl Bash {
 }
 
 fn variables<'a>(command: &str, mark: &'a str) -> Vec<(&'a str, &'a str)> {
-    match reads_only(command) {
-        true => vec![(mark, "1"), READ_GIT],
-        false => vec![(mark, "1")],
+    let mut variables = vec![(mark, "1")];
+    if reads_only(command) {
+        variables.extend(READ_GIT);
     }
+    variables
 }
 
 fn interrupted(text: &str) -> String {

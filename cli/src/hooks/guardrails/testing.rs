@@ -26,6 +26,10 @@ impl Held {
         }
     }
 
+    pub fn files(&self) -> &Memory {
+        &self.files
+    }
+
     pub fn get(&self) -> Attempt<'_> {
         Attempt {
             tool: &self.tool,

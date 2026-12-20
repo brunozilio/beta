@@ -3,6 +3,7 @@ pub(crate) mod commands;
 mod exceptions;
 mod failures;
 mod foreground;
+mod gitdir;
 mod guard;
 mod hooks;
 mod linked;
@@ -23,6 +24,7 @@ mod writes;
 
 use failures::Failures;
 use foreground::Foreground;
+use gitdir::GitFolders;
 use guard::Guard;
 use hooks::Hooks;
 use linked::Linked;
@@ -130,6 +132,7 @@ pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str, store: &str
         Guard::checking("retry", Arc::new(Retry), Retry::check),
         Guard::checking("loop", Arc::new(Loop { limit: 3 }), Loop::check),
         Guard::checking("cycle", Arc::new(Cycle), Cycle::check),
+        Guard::asking("git", Arc::new(GitFolders::new(home)), GitFolders::confirm),
         Guard::asking("configuration", Arc::clone(&worktrees), Worktrees::confirm),
         Guard::checking("worktree", worktrees, Worktrees::check),
     ];

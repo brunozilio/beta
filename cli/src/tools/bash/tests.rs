@@ -59,7 +59,7 @@ fn runs_in_the_root_with_the_default_timeout_and_the_co_author_mark() {
 }
 
 #[test]
-fn a_read_only_command_runs_with_git_kept_from_bare_folders_and_file_monitors() {
+fn a_read_only_command_runs_with_git_kept_from_bare_folders_monitors_pagers_and_signers() {
     let rig = Rig::new()
         .shell_says(says(0, "clean\n"))
         .shell_says(says(0, "built\n"));
@@ -69,9 +69,20 @@ fn a_read_only_command_runs_with_git_kept_from_bare_folders_and_file_monitors() 
     bash.run(&rig.ctx(), &args(r#"{"command":"make"}"#))
         .unwrap();
     let marked = rig.shell.marked.lock().unwrap();
-    let neutral =
-        "GIT_CONFIG_PARAMETERS='safe.bareRepository=explicit' 'core.fsmonitor=false'".to_string();
-    assert_eq!(marked[0][1], neutral);
+    let neutral = marked[0][1].as_str();
+    for setting in [
+        "GIT_CONFIG_PARAMETERS=",
+        "'safe.bareRepository=explicit'",
+        "'core.fsmonitor=false'",
+        "'core.pager=cat'",
+        "'log.showSignature=false'",
+        "'gpg.program=gpg'",
+        "'gpg.ssh.program=ssh-keygen'",
+        "'gpg.x509.program=gpgsm'",
+    ] {
+        assert!(neutral.contains(setting), "{setting}");
+    }
+    assert_eq!(marked[0][2], "GIT_OPTIONAL_LOCKS=0");
     assert_eq!(marked[1].len(), 1);
 }
 
