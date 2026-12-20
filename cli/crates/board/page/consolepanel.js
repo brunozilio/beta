@@ -2,6 +2,7 @@ import { h, icon, replace } from "./dom.js";
 import { api, attempt, render, state } from "./app.js";
 import { timeline } from "./timeline.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
+import { t } from "./words.js";
 
 const expanded = new Set();
 let panel = null;
@@ -56,23 +57,24 @@ export function consolePanel() {
   const running = card.state === "running" || card.state === "waiting";
   const scroller = panel?.querySelector(".console-scroll") || h("div.console-scroll");
   scroller.onscroll = () => (stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60);
-  replace(scroller, nodes.length ? h("div.timeline-inner", {}, nodes) : h("div.console-empty", {}, "Type / to run a command"));
+  replace(scroller, nodes.length ? h("div.timeline-inner", {}, nodes) : h("div.console-empty", {}, t("Type / to run a command")));
   const dialog = pendingDialog(card);
   const fresh =
     panel ||
-    h("section.console-panel", { role: "dialog", "aria-label": "Console" });
+    h("section.console-panel", { role: "dialog" });
+  fresh.setAttribute("aria-label", t("Console"));
   replace(
     fresh,
     h(
       "div.console-head",
       {},
       icon("slash"),
-      h("span.console-title", {}, "Console"),
+      h("span.console-title", {}, t("Console")),
       running ? h("span.console-busy", {}, h("span.working-mark", {}, h("i"), h("i"), h("i"))) : null,
       h("span.grow"),
-      running ? h("button.icon-btn", { title: "Stop", "aria-label": "Stop the command", onclick: () => attempt(() => api("POST", "/api/console/stop")) }, icon("stop")) : null,
-      h("button.icon-btn", { title: "Clear", "aria-label": "Clear the console", onclick: () => attempt(() => api("DELETE", "/api/console")) }, icon("trash")),
-      h("button.icon-btn", { title: "Close", "aria-label": "Close the console", onclick: hide }, icon("x")),
+      running ? h("button.icon-btn", { title: t("Stop"), "aria-label": t("Stop the command"), onclick: () => attempt(() => api("POST", "/api/console/stop")) }, icon("stop")) : null,
+      h("button.icon-btn", { title: t("Clear"), "aria-label": t("Clear the console"), onclick: () => attempt(() => api("DELETE", "/api/console")) }, icon("trash")),
+      h("button.icon-btn", { title: t("Close"), "aria-label": t("Close the console"), onclick: hide }, icon("x")),
     ),
     scroller,
     dialog ? h("div.console-dock", {}, dialogCard(dialog, (body) => answer(dialog, body))) : null,

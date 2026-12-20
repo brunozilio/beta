@@ -94,6 +94,35 @@ fn interface_texts() -> BTreeSet<String> {
             }
         }
     }
+    found.extend(page_texts());
+    found
+}
+
+const PAGE: &str = "crates/board/page";
+const PAGE_AREA: &str = "board";
+
+fn second(rest: &str) -> Option<String> {
+    let after = rest.trim_start().strip_prefix('"')?;
+    let after = &after[after.find('"')? + 1..];
+    literal(after.trim_start().strip_prefix(',')?)
+}
+
+fn page_texts() -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for entry in fs::read_dir(root().join(PAGE))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let text = fs::read_to_string(entry.path()).unwrap_or_default();
+        for call in ["t(", "around("] {
+            found.extend(called(&text, call));
+        }
+        found.extend(called(&text, "many("));
+        for (at, call) in text.match_indices("many(") {
+            found.extend(second(&text[at + call.len()..]));
+        }
+    }
     found
 }
 
@@ -106,7 +135,8 @@ const CORE: [&str; 7] = [
     "core/crates/telemetry/src",
     "engine/machine/src",
 ];
-const CHANNEL: [&str; 9] = [
+const CHANNEL: [&str; 10] = [
+    "crates/board/src",
     "crates/saml/src",
     "crates/sso/src",
     "crates/browser/src",
@@ -282,6 +312,98 @@ fn every_translation_belongs_to_a_text_the_interface_still_shows() {
         assert!(
             unused.is_empty(),
             "remove these from crates/words/src/{}/, no tr! shows them: {unused:#?}",
+            language.to_lowercase()
+        );
+    }
+}
+
+#[test]
+fn the_area_of_the_board_s_page_holds_each_of_its_texts_and_nothing_else() {
+    let shown = page_texts();
+    for (language, keys) in entries(|area| area == PAGE_AREA) {
+        let folder = language.to_lowercase();
+        let missing: Vec<&String> = shown.difference(&keys).collect();
+        let unused: Vec<&String> = keys.difference(&shown).collect();
+        assert!(
+            missing.is_empty() && unused.is_empty(),
+            "in crates/words/src/{folder}/board.tsv add {missing:#?} and remove {unused:#?}"
+        );
+    }
+}
+
+const NOT_A_SENTENCE: [&str; 16] = [
+    "GET ",
+    "POST ",
+    "PUT ",
+    "PATCH ",
+    "DELETE ",
+    "statusCategory != ",
+    "POSIX path of ",
+    "--title=",
+    "Basic ",
+    "Bearer ",
+    "{} /api/",
+    "error: {}",
+    "feat: ",
+    "fix: address",
+    "On \"{}\": {}",
+    "{}\n\nThe person asked",
+];
+const FOR_OTHERS: [&str; 20] = [
+    "issue move",
+    "project memory",
+    "pull request merged",
+    "pull request open",
+    "pull request push",
+    "In Review",
+    "Code Review",
+    "Em revisão",
+    "In Progress",
+    "Em andamento",
+    "Pull request opened by the agent: {}",
+    "Telemetry was not sent",
+    "already exists",
+    "accept edits",
+    ": no answer",
+    "data: {}\n\n",
+    ": open\n\n",
+    ": beat\n\n",
+    "- {}",
+    "- {}\n",
+];
+
+fn board_sentences() -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for file in sources(&root().join("crates/board/src")) {
+        let name = file.file_name().unwrap_or_default().to_string_lossy();
+        if ["acts.rs", "prompts.rs", "testing.rs", "tests.rs"].contains(&name.as_ref()) {
+            continue;
+        }
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        found.extend(literals(production(&text)));
+    }
+    let word = |text: &&String| {
+        let letters = text.replace("{}", "");
+        let mut words = letters.split_whitespace();
+        words.any(|word| word.chars().filter(|each| each.is_alphabetic()).count() > 1)
+    };
+    let said = |text: &String| text.contains(' ') && word(&text);
+    let apart = |text: &String| {
+        NOT_A_SENTENCE.iter().any(|start| text.starts_with(start))
+            || FOR_OTHERS.contains(&text.as_str())
+    };
+    found.retain(|text| said(text) && !apart(text));
+    found
+}
+
+#[test]
+fn every_sentence_the_board_says_to_the_person_is_translated() {
+    let said = board_sentences();
+    for (language, keys) in entries(|_| true) {
+        let missing: Vec<&String> = said.iter().filter(|text| !keys.contains(*text)).collect();
+        assert!(
+            missing.is_empty(),
+            "add these to crates/words/src/{}/core_board.tsv: {missing:#?}",
             language.to_lowercase()
         );
     }

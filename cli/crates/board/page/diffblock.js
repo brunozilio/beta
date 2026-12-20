@@ -1,5 +1,6 @@
 import { h, icon } from "./dom.js";
 import { highlight } from "./md.js";
+import { many, t } from "./words.js";
 
 const SHOWN = 6;
 
@@ -58,7 +59,7 @@ function rowsOf(removed, added, place) {
   return rows;
 }
 
-export function diffBlock({ removed = [], added = [], place, language, open, onToggle, onOpen, openLabel = "Open diff" }) {
+export function diffBlock({ removed = [], added = [], place, language, open, onToggle, onOpen, openLabel = t("Open diff") }) {
   const rows = rowsOf(removed, added, place);
   const shown = open ? rows : rows.slice(0, SHOWN);
   const hidden = rows.length - shown.length;
@@ -83,7 +84,7 @@ export function diffBlock({ removed = [], added = [], place, language, open, onT
       ? h(
           "div.foot",
           {},
-          hidden > 0 ? h("button", { onclick: onToggle }, `${hidden} more ${hidden === 1 ? "line" : "lines"}`, icon("down")) : rows.length > SHOWN ? h("button", { onclick: onToggle }, "Show less", icon("up")) : h("span"),
+          hidden > 0 ? h("button", { onclick: onToggle }, many("{} more line", "{} more lines", hidden), icon("down")) : rows.length > SHOWN ? h("button", { onclick: onToggle }, t("Show less"), icon("up")) : h("span"),
           onOpen ? h("button.under", { onclick: onOpen }, openLabel) : null,
         )
       : null,

@@ -82,13 +82,14 @@ impl Board for Told {
         }
     }
 
-    fn listen(&self, person: &Principal, _: bool) -> Events {
+    fn listen(&self, person: &Principal, _: bool, query: &str) -> Events {
         let (name, over) = (person.name.clone(), Arc::clone(&self.over));
+        let query = query.to_string();
         Box::new(move |_| match over.load(Ordering::SeqCst) {
             true => Heard::Over,
             false => {
                 thread::sleep(Duration::from_millis(10));
-                Heard::Said(format!("data: {name}\n\n"))
+                Heard::Said(format!("data: {name} {query}\n\n"))
             }
         })
     }
@@ -160,7 +161,7 @@ fn listening(server: &Server, cookie: &str) -> BufReader<TcpStream> {
     socket
         .set_read_timeout(Some(Duration::from_secs(20)))
         .unwrap();
-    let head = "GET /api/events HTTP/1.1\r\nHost: localhost";
+    let head = "GET /api/events?language=pt HTTP/1.1\r\nHost: localhost";
     write!(socket, "{head}\r\nCookie: {cookie}\r\n\r\n").unwrap();
     let mut reader = BufReader::new(socket);
     let mut line = String::new();
@@ -168,7 +169,7 @@ fn listening(server: &Server, cookie: &str) -> BufReader<TcpStream> {
         line.clear();
         assert!(reader.read_line(&mut line).unwrap() > 0);
     }
-    assert_eq!(line, "data: ana\n");
+    assert_eq!(line, "data: ana language=pt\n");
     reader
 }
 

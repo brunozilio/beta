@@ -1,4 +1,5 @@
 import { h, icon } from "./dom.js";
+import { t } from "./words.js";
 
 const held = new Map();
 const built = new Map();
@@ -19,7 +20,7 @@ function body(lines) {
 }
 
 function actions(send, extra) {
-  return h("div.ask-actions", {}, h("span.ask-esc", {}, "Esc to close"), extra || null, h("button.btn", { onclick: () => send({ closed: true }) }, "Close"));
+  return h("div.ask-actions", {}, h("span.ask-esc", {}, t("Esc to close")), extra || null, h("button.btn", { onclick: () => send({ closed: true }) }, t("Close")));
 }
 
 function list(choices, send, kept, valueOf = (index) => index, turns) {
@@ -29,8 +30,8 @@ function list(choices, send, kept, valueOf = (index) => index, turns) {
     choices.length > 8
       ? h("input.dialog-filter", {
           value: kept.filter,
-          placeholder: "Filter...",
-          "aria-label": "Filter the choices",
+          placeholder: t("Filter..."),
+          "aria-label": t("Filter the choices"),
           oninput: (event) => {
             kept.filter = event.target.value;
             kept.repaint?.();
@@ -60,13 +61,13 @@ function list(choices, send, kept, valueOf = (index) => index, turns) {
             ? h(
                 "span.turns",
                 {},
-                h("button.icon-btn", { title: "Previous value", "aria-label": `Previous value of ${each.label}`, onclick: () => send({ value: { index: each.index, delta: -1 } }) }, "‹"),
-                h("button.icon-btn", { title: "Next value", "aria-label": `Next value of ${each.label}`, onclick: () => send({ value: { index: each.index, delta: 1 } }) }, "›"),
+                h("button.icon-btn", { title: t("Previous value"), "aria-label": t("Previous value of {}", each.label), onclick: () => send({ value: { index: each.index, delta: -1 } }) }, "‹"),
+                h("button.icon-btn", { title: t("Next value"), "aria-label": t("Next value of {}", each.label), onclick: () => send({ value: { index: each.index, delta: 1 } }) }, "›"),
               )
             : null,
         ),
       ),
-      filtered.length ? null : h("div.none", {}, "No matches"),
+      filtered.length ? null : h("div.none", {}, t("No matches")),
     ),
   ];
 }
@@ -77,7 +78,7 @@ function typed(dialog, send, kept) {
     value: dialog.kind === "edit" ? undefined : kept.text,
     autocomplete: "off",
     spellcheck: "false",
-    "aria-label": dialog.title || "Answer",
+    "aria-label": dialog.title || t("Answer"),
     oninput: (event) => (kept.text = event.target.value),
     onkeydown: (event) => {
       if (event.key === "Enter" && dialog.kind !== "edit") send({ value: kept.text });
@@ -92,7 +93,7 @@ function typed(dialog, send, kept) {
     input.value = kept.text;
   }
   requestAnimationFrame(() => (document.activeElement?.closest?.(".dialog") ? null : input.focus()));
-  return [input, actions(send, h("button.btn.primary", { onclick: () => send({ value: kept.text }) }, dialog.kind === "edit" ? "Save" : "Send"))];
+  return [input, actions(send, h("button.btn.primary", { onclick: () => send({ value: kept.text }) }, dialog.kind === "edit" ? t("Save") : t("Send")))];
 }
 
 function shown(steps, answers, index) {
@@ -111,7 +112,7 @@ function form(dialog, send, kept) {
       ? h(
           "div.dialog-seg",
           { role: "radiogroup", "aria-label": step.header || step.title },
-          step.choices.map((choice) =>
+          step.choices.map((choice, at) =>
             h(
               `button${value === choice ? ".on" : ""}`,
               {
@@ -122,7 +123,7 @@ function form(dialog, send, kept) {
                   kept.repaint?.();
                 },
               },
-              choice,
+              step.shown?.[at] ?? choice,
             ),
           ),
         )
@@ -131,7 +132,7 @@ function form(dialog, send, kept) {
           value,
           autocomplete: "off",
           spellcheck: "false",
-          placeholder: step.optional ? "Optional" : "",
+          placeholder: step.optional ? t("Optional") : "",
           "aria-label": step.header || step.title,
           oninput: (event) => (kept.answers[index] = event.target.value),
         });
@@ -143,10 +144,10 @@ function form(dialog, send, kept) {
     h(
       "div.ask-actions",
       {},
-      h("span.ask-esc", {}, "Esc to close"),
-      dialog.back ? h("button.btn", { onclick: () => send({ value: "back" }) }, "Back") : null,
-      h("button.btn", { onclick: () => send({ closed: true }) }, "Cancel"),
-      h("button.btn.primary", { onclick: submit }, dialog.submit || "Done"),
+      h("span.ask-esc", {}, t("Esc to close")),
+      dialog.back ? h("button.btn", { onclick: () => send({ value: "back" }) }, t("Back")) : null,
+      h("button.btn", { onclick: () => send({ closed: true }) }, t("Cancel")),
+      h("button.btn.primary", { onclick: submit }, dialog.submit || t("Done|button")),
     ),
   ];
 }
@@ -176,7 +177,7 @@ function tabs(dialog, send, kept) {
         )
       : null,
     h("pre.dialog-body.dialog-sheet", {}, (all[at]?.lines || []).join("\n") || " "),
-    h("div.ask-actions", {}, h("span.ask-esc", {}, "Esc to close"), h("button.btn.primary", { onclick: () => send({ value: true }) }, "Close")),
+    h("div.ask-actions", {}, h("span.ask-esc", {}, t("Esc to close")), h("button.btn.primary", { onclick: () => send({ value: true }) }, t("Close"))),
   ];
 }
 
@@ -224,7 +225,7 @@ export function dialogCard(item, send) {
         parts.push(head(dialog.title), body(dialog.body), ...list(dialog.choices || [], done, kept), actions(done));
         break;
       case "code":
-        parts.push(head(dialog.title || "Code"), h("pre.dialog-body.dialog-code", {}, String(dialog.code ?? "")), ...list(dialog.choices || [], done, kept), actions(done));
+        parts.push(head(dialog.title || t("Code")), h("pre.dialog-body.dialog-code", {}, String(dialog.code ?? "")), ...list(dialog.choices || [], done, kept), actions(done));
         break;
       case "pick":
         parts.push(head(dialog.title), ...list(dialog.choices || [], done, kept), actions(done));
@@ -235,7 +236,7 @@ export function dialogCard(item, send) {
       case "text":
       case "secret":
       case "edit":
-        parts.push(head(dialog.title || dialog.path, dialog.kind === "edit" ? "Edit" : null), ...typed(dialog, done, kept));
+        parts.push(head(dialog.title || dialog.path, dialog.kind === "edit" ? t("Edit") : null), ...typed(dialog, done, kept));
         break;
       case "form":
         parts.push(head(dialog.title), ...form(dialog, done, kept));
@@ -250,16 +251,20 @@ export function dialogCard(item, send) {
         parts.push(head(dialog.title), ...fields(dialog, done, kept));
         break;
       case "signing":
-        parts.push(head(dialog.title || "Signing in"), h("div.dialog-wait", {}, h("span.working-mark", {}, h("i"), h("i"), h("i")), "Finish in the browser that opened"), actions(done));
+        parts.push(head(dialog.title || t("Signing in")), h("div.dialog-wait", {}, h("span.working-mark", {}, h("i"), h("i"), h("i")), t("Finish in the browser that opened")), actions(done));
         break;
       default:
-        parts.push(head(dialog.title || "The agent asks"), body(dialog.body), actions(done));
+        parts.push(head(dialog.title || t("The agent asks")), body(dialog.body), actions(done));
     }
     node.replaceChildren(...parts.filter(Boolean));
   };
   kept.repaint = paint;
   paint();
   return node;
+}
+
+export function forgetDialogs() {
+  built.clear();
 }
 
 export function closeDialog(item, send) {

@@ -73,8 +73,8 @@ impl web::Board for Boarding {
         }
     }
 
-    fn listen(&self, principal: &Principal, alone: bool) -> Events {
-        let mut stream = self.0.listen(person(principal, alone));
+    fn listen(&self, principal: &Principal, alone: bool, query: &str) -> Events {
+        let mut stream = self.0.listen(person(principal, alone), query);
         Box::new(move |wait| heard(&mut stream, wait))
     }
 }

@@ -6,6 +6,9 @@ import { mountSettings } from "./settings.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
 import { named } from "./brand.js";
+import { forgetDialogs } from "./dialogs.js";
+import { openFoot } from "./foot.js";
+import { learn, many, spoke, t } from "./words.js";
 
 export const state = {
   cards: [],
@@ -46,14 +49,14 @@ export function isCommand(text) {
 }
 
 export async function api(method, path, body) {
-  const response = await fetch(path, {
+  const response = await fetch(spoke(path), {
     method,
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await response.json().catch(() => ({}));
   if (response.status === 401 && state.person) location.reload();
-  if (!response.ok) throw new Error(data.error || `${method} ${path} answered ${response.status}`);
+  if (!response.ok) throw new Error(data.error || t("{} {} answered {}", method, path, response.status));
   return data;
 }
 
@@ -142,7 +145,7 @@ function visible() {
 
 async function sync() {
   const done = await attempt(() => api("POST", "/api/jira/sync"));
-  if (done) toast(done.added ? `${done.added} new ${done.added === 1 ? "task" : "tasks"}` : "Up to date");
+  if (done) toast(done.added ? many("{} new task", "{} new tasks", done.added) : t("Up to date"));
 }
 
 function sidebar() {
@@ -163,22 +166,22 @@ function sidebar() {
     h(
       "div.side-head",
       {},
-      h("button.side-title", { onclick: () => open({ name: "board" }), style: { textAlign: "left" } }, "TASKS"),
-      h("button.icon-btn", { title: "Board", "aria-label": "Board", onclick: () => open({ name: "board" }) }, icon("board", "icon-l")),
-      h("button.icon-btn.drives", { title: "New task", "aria-label": "New task", onclick: () => newTask() }, icon("plus", "icon-l")),
-      h("button.icon-btn.drives", { title: "Sync issues", "aria-label": "Sync issues", onclick: sync }, icon("refresh", "icon-l")),
-      h(`button.icon-btn.manages${state.view.name === "projects" ? ".on" : ""}`, { title: "Projects", "aria-label": "Projects", onclick: () => open({ name: "projects" }) }, icon("repo", "icon-l")),
-      h(`button.icon-btn.manages${state.view.name === "settings" ? ".on" : ""}`, { title: "Settings", "aria-label": "Settings", onclick: () => open({ name: "settings", id: "usage" }) }, icon("sliders", "icon-l")),
+      h("button.side-title", { onclick: () => open({ name: "board" }), style: { textAlign: "left" } }, t("TASKS")),
+      h("button.icon-btn", { title: t("Board"), "aria-label": t("Board"), onclick: () => open({ name: "board" }) }, icon("board", "icon-l")),
+      h("button.icon-btn.drives", { title: t("New task"), "aria-label": t("New task"), onclick: () => newTask() }, icon("plus", "icon-l")),
+      h("button.icon-btn.drives", { title: t("Sync issues"), "aria-label": t("Sync issues"), onclick: sync }, icon("refresh", "icon-l")),
+      h(`button.icon-btn.manages${state.view.name === "projects" ? ".on" : ""}`, { title: t("Projects"), "aria-label": t("Projects"), onclick: () => open({ name: "projects" }) }, icon("repo", "icon-l")),
+      h(`button.icon-btn.manages${state.view.name === "settings" ? ".on" : ""}`, { title: t("Settings"), "aria-label": t("Settings"), onclick: () => open({ name: "settings", id: "usage" }) }, icon("sliders", "icon-l")),
     ),
     h(
       "div.side-tabs",
       {},
-      tab("all", "All"),
-      tab("issues", "Issues"),
-      tab("local", "Local"),
+      tab("all", t("All")),
+      tab("issues", t("Issues")),
+      tab("local", t("Local")),
       h("span.spacer"),
-      h(`button.icon-btn${state.hideDone ? ".on" : ""}`, { title: "Hide done", "aria-label": "Hide done", onclick: () => ((state.hideDone = !state.hideDone), render()) }, icon("filter")),
-      h(`button.icon-btn${state.searching ? ".on" : ""}`, { title: "Search", "aria-label": "Search", onclick: () => ((state.searching = !state.searching), (state.search = ""), render()) }, icon("search")),
+      h(`button.icon-btn${state.hideDone ? ".on" : ""}`, { title: t("Hide done"), "aria-label": t("Hide done"), onclick: () => ((state.hideDone = !state.hideDone), render()) }, icon("filter")),
+      h(`button.icon-btn${state.searching ? ".on" : ""}`, { title: t("Search"), "aria-label": t("Search"), onclick: () => ((state.searching = !state.searching), (state.search = ""), render()) }, icon("search")),
     ),
     state.searching
       ? h(
@@ -187,7 +190,7 @@ function sidebar() {
           icon("search"),
           h("input", {
             value: state.search,
-            placeholder: "Search tasks",
+            placeholder: t("Search tasks"),
             autofocus: true,
             oninput: (event) => {
               state.search = event.target.value;
@@ -207,11 +210,16 @@ function sidebar() {
         : h(
             "div.side-empty",
             {},
-            state.cards.length ? "No matches" : "No tasks yet",
+            state.cards.length ? t("No matches") : t("No tasks yet"),
           ),
     ),
-    state.person ? h("div.side-foot", {}, h("a.name", { href: "/own/account", title: "Your account" }, state.person), h("button", { onclick: leave }, "Sign out")) : null,
+    state.person ? h("div.side-foot", {}, h("a.name", { href: "/own/account", title: t("Your account"), "aria-haspopup": "menu", onclick: foot }, state.person), h("button", { onclick: leave }, t("Sign out"))) : null,
   );
+}
+
+function foot(event) {
+  event.preventDefault();
+  openFoot(event.currentTarget, respoken);
 }
 
 async function leave() {
@@ -275,7 +283,7 @@ function paint(force) {
     const app = document.getElementById("app");
     const sideSash = sash({
       name: "side-w",
-      label: "Resize the task list",
+      label: t("Resize the task list"),
       measure: () => shell.sidebar.getBoundingClientRect().width,
       bounds: () => ({ min: 170, max: Math.min(520, window.innerWidth * 0.45) }),
     });
@@ -303,8 +311,12 @@ function paint(force) {
   for (const stale of document.querySelectorAll(".console-panel")) if (stale !== panel) stale.remove();
 }
 
+let source = null;
+
 function listen() {
-  const source = new EventSource("/api/events");
+  source?.close();
+  source = new EventSource(spoke("/api/events"));
+  const opened = source;
   source.onmessage = (event) => {
     const changed = JSON.parse(event.data);
     if (changed.menu || changed.mentions || changed.console || changed.chosen) {
@@ -331,8 +343,9 @@ function listen() {
     render();
   };
   source.onerror = () => {
-    source.close();
+    opened.close();
     setTimeout(async () => {
+      if (opened !== source) return;
       await load();
       listen();
     }, 2000);
@@ -360,6 +373,17 @@ async function load() {
   render();
 }
 
+async function respoken() {
+  await learn();
+  await load();
+  listen();
+  const held = mounted?.keep?.();
+  forgetDialogs();
+  shell = null;
+  render(true);
+  mounted.take?.(held);
+}
+
 document.documentElement.dataset.theme = state.theme;
 restore("side-w");
 restore("agent-w");
@@ -374,6 +398,7 @@ setTimeout(async () => {
   if (data) state.connections = data.connections;
   render();
 }, 3000);
+await learn();
 await entered();
 await load();
 listen();

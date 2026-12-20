@@ -31,7 +31,7 @@ pub type Events = Box<dyn FnMut(Duration) -> Heard + Send>;
 pub trait Board: Send + Sync {
     fn answer(&self, asked: &Asked, person: &Principal, alone: bool) -> Answer;
 
-    fn listen(&self, person: &Principal, alone: bool) -> Events;
+    fn listen(&self, person: &Principal, alone: bool, query: &str) -> Events;
 }
 
 const CHECKED: Duration = Duration::from_secs(5);
@@ -109,7 +109,7 @@ impl Site {
         let _ = person.set_write_timeout(Some(STUCK));
         if request.method == "GET" && request.path == EVENTS {
             let (door, entry) = (self.door.clone(), entry(request).map(str::to_string));
-            let events = board.listen(&who, alone);
+            let events = board.listen(&who, alone, &request.query);
             thread::spawn(move || {
                 streamed(person, events, || {
                     let inside = entry.as_deref().and_then(|entry| door.inside(entry));

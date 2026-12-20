@@ -2,6 +2,7 @@ import { h, icon, replace } from "./dom.js";
 import { api, attempt, state, toast } from "./app.js";
 import { createEditor } from "./editor.js";
 import { chosenFolders } from "./folders.js";
+import { many, t } from "./words.js";
 
 function draftOf(project) {
   return project
@@ -10,9 +11,9 @@ function draftOf(project) {
 }
 
 export function mountProjects(root, wanted) {
-  const list = h("nav.proj-list", { "aria-label": "Projects" });
+  const list = h("nav.proj-list", { "aria-label": t("Projects") });
   const body = h("div.proj-body");
-  const tabbar = h("div.tabbar", {}, h("div.tabs", {}, h("div.tab.on", {}, icon("repo"), h("span", {}, "Projects"))), h("div.tools"));
+  const tabbar = h("div.tabbar", {}, h("div.tabs", {}, h("div.tab.on", {}, icon("repo"), h("span", {}, t("Projects")))), h("div.tools"));
   root.append(h("section.pane.proj-pane", {}, tabbar, h("div.proj", {}, list, body)));
 
   let selected = wanted === "new" ? "" : wanted || state.projects[0]?.id || "";
@@ -21,7 +22,7 @@ export function mountProjects(root, wanted) {
   let saving = false;
 
   function pick(id) {
-    if (dirty && !window.confirm("Discard unsaved changes?")) return;
+    if (dirty && !window.confirm(t("Discard unsaved changes?"))) return;
     selected = id;
     draft = draftOf(state.projects.find((project) => project.id === id));
     dirty = false;
@@ -52,12 +53,12 @@ export function mountProjects(root, wanted) {
     dirty = false;
     state.lastProject ||= saved.id;
     history.replaceState(null, "", `#/projects/${saved.id}`);
-    toast(`${saved.name} saved`);
+    toast(t("{} saved", saved.name));
     paint();
   }
 
   async function remove() {
-    if (!draft.id || !window.confirm(`Delete “${draft.name}”? Its folders stay on disk.`)) return;
+    if (!draft.id || !window.confirm(t("Delete “{}”? Its folders stay on disk.", draft.name))) return;
     const done = await attempt(() => api("DELETE", `/api/projects/${draft.id}`));
     if (!done) return;
     state.projects = state.projects.filter((project) => project.id !== draft.id);
@@ -69,10 +70,10 @@ export function mountProjects(root, wanted) {
   function paintActions() {
     replace(
       actions,
-      draft.id ? h("button.btn.ghost.danger", { onclick: remove }, icon("trash"), "Delete") : null,
+      draft.id ? h("button.btn.ghost.danger", { onclick: remove }, icon("trash"), t("Delete")) : null,
       h("span.grow"),
-      dirty && draft.id ? h("span.proj-unsaved", {}, "Unsaved") : null,
-      h("button.btn.blue", { disabled: saving || !dirty, onclick: save }, saving ? "Saving…" : draft.id ? "Save" : "Create"),
+      dirty && draft.id ? h("span.proj-unsaved", {}, t("Unsaved")) : null,
+      h("button.btn.blue", { disabled: saving || !dirty, onclick: save }, saving ? t("Saving…") : draft.id ? t("Save") : t("Create")),
     );
   }
 
@@ -106,13 +107,13 @@ export function mountProjects(root, wanted) {
     const list = choicesOf(name);
     if (!list) {
       const problem = listed?.problems?.find((each) => each.toLowerCase().startsWith(name));
-      return text(name, listed ? "Key" : "Loading…", { title: problem || "", disabled: !listed });
+      return text(name, listed ? t("Key") : t("Loading…"), { title: problem || "", disabled: !listed });
     }
     const chosen = list.find((each) => each.key === draft[name]);
     const button = h(
       `button.input.combo${open === name ? ".on" : ""}`,
       { type: "button", "aria-haspopup": "listbox", "aria-expanded": String(open === name), onclick: () => toggle(name), onkeydown: (event) => (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") && (event.preventDefault(), toggle(name, true)) },
-      chosen ? h("span.combo-value", {}, h("span", {}, chosen.name), chosen.name !== chosen.key ? h("span.soft", {}, chosen.key) : null) : h("span.combo-none", {}, "None"),
+      chosen ? h("span.combo-value", {}, h("span", {}, chosen.name), chosen.name !== chosen.key ? h("span.soft", {}, chosen.key) : null) : h("span.combo-none", {}, t("None")),
       icon("down", "caret"),
     );
     return h("div.combo-wrap", {}, button, open === name ? menu(name, list) : null);
@@ -129,7 +130,7 @@ export function mountProjects(root, wanted) {
 
   function menu(name, list) {
     const query = filter.trim().toLowerCase();
-    const rows = [{ key: "", name: "None" }, ...list].filter((each) => !query || `${each.name} ${each.key}`.toLowerCase().includes(query));
+    const rows = [{ key: "", name: t("None") }, ...list].filter((each) => !query || `${each.name} ${each.key}`.toLowerCase().includes(query));
     hot = Math.min(hot, Math.max(0, rows.length - 1));
     const choose = (each) => {
       change(name, each.key);
@@ -159,8 +160,8 @@ export function mountProjects(root, wanted) {
       {},
       h("input", {
         value: filter,
-        placeholder: "Filter",
-        "aria-label": "Filter",
+        placeholder: t("Filter"),
+        "aria-label": t("Filter"),
         spellcheck: false,
         oninput: (event) => {
           filter = event.target.value;
@@ -197,7 +198,7 @@ export function mountProjects(root, wanted) {
           }
         },
       }),
-      h("div.combo-list", { role: "listbox" }, items.length ? items : h("div.combo-empty", {}, "No matches")),
+      h("div.combo-list", { role: "listbox" }, items.length ? items : h("div.combo-empty", {}, t("No matches"))),
     );
   }
 
@@ -209,7 +210,7 @@ export function mountProjects(root, wanted) {
 
   const grid = h("div.proj-grid");
   function paintSpaces() {
-    replace(grid, field("Issues", "", space("jira")), field("Docs", "", space("confluence")), field("Tests", "", space("zephyr")));
+    replace(grid, field(t("Issues"), "", space("jira")), field(t("Docs"), "", space("confluence")), field(t("Tests"), "", space("zephyr")));
   }
 
   function paintForm() {
@@ -221,18 +222,18 @@ export function mountProjects(root, wanted) {
       h(
         "div.proj-form",
         {},
-        h("h1", {}, draft.id ? draft.name || "Untitled project" : "New project"),
-        draft.id && used ? h("p.proj-sub", {}, `${used} open ${used === 1 ? "task" : "tasks"}`) : null,
-        field("Name", "", text("name", "", { autofocus: !draft.id })),
-        h("div.proj-field", {}, h("span.proj-label", {}, "Repositories"), chosen.element),
+        h("h1", {}, draft.id ? draft.name || t("Untitled project") : t("New project")),
+        draft.id && used ? h("p.proj-sub", {}, many("{} open task", "{} open tasks", used)) : null,
+        field(t("Name"), "", text("name", "", { autofocus: !draft.id })),
+        h("div.proj-field", {}, h("span.proj-label", {}, t("Repositories")), chosen.element),
         grid,
         field(
-          "Context",
-          "The agent reads and updates it in every task. No secrets.",
+          t("Context"),
+          t("The agent reads and updates it in every task. No secrets."),
           createEditor({
             value: draft.context,
-            label: "Context",
-            placeholder: "Accounts, environments, conventions",
+            label: t("Context"),
+            placeholder: t("Accounts, environments, conventions"),
             onChange: (value) => change("context", value),
           }),
         ),
@@ -245,7 +246,7 @@ export function mountProjects(root, wanted) {
   function paintList() {
     replace(
       list,
-      h("div.proj-list-head", {}, h("span", {}, "PROJECTS"), h("button.icon-btn", { title: "New project", "aria-label": "New project", onclick: () => pick("") }, icon("plus", "icon-l"))),
+      h("div.proj-list-head", {}, h("span", {}, t("PROJECTS")), h("button.icon-btn", { title: t("New project"), "aria-label": t("New project"), onclick: () => pick("") }, icon("plus", "icon-l"))),
       state.projects.map((project) =>
         h(
           `button.proj-row${project.id === selected ? ".on" : ""}`,
@@ -254,8 +255,8 @@ export function mountProjects(root, wanted) {
           h("span.count", {}, String(project.repos?.length ?? 0)),
         ),
       ),
-      selected ? null : h("button.proj-row.on", {}, h("span.name", {}, "New project")),
-      state.projects.length ? null : h("p.proj-empty", {}, "No projects yet"),
+      selected ? null : h("button.proj-row.on", {}, h("span.name", {}, t("New project"))),
+      state.projects.length ? null : h("p.proj-empty", {}, t("No projects yet")),
     );
   }
 
@@ -274,6 +275,11 @@ export function mountProjects(root, wanted) {
   return {
     update: () => {
       if (!dirty) paintList();
+    },
+    keep: () => ({ selected, draft, dirty }),
+    take: (held) => {
+      ({ selected, draft, dirty } = held);
+      paint();
     },
     destroy: () => window.removeEventListener("beforeunload", beforeLeave),
   };

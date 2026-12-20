@@ -1,7 +1,9 @@
+import { t } from "./words.js";
+
 export function modelLabel(model) {
   const id = String(model || "").replace(/^[^:]*:/, "");
   const found = id.match(/(opus|sonnet|haiku|fable)-(\d+)(?:[-.](\d{1,2})(?!\d))?/i);
-  if (!found) return id || "Default model";
+  if (!found) return id || t("Default model");
   const name = found[1][0].toUpperCase() + found[1].slice(1);
   return `${name} ${found[2]}${found[3] ? `.${found[3]}` : ""}`;
 }

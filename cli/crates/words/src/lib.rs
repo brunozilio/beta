@@ -14,6 +14,7 @@ use languages::LANGUAGES;
 
 const ENGLISH: usize = usize::MAX;
 const NESTING: usize = 3;
+const FILLED: &str = "board";
 
 struct Catalog {
     exact: HashMap<String, String>,
@@ -82,19 +83,41 @@ fn said<'a>(catalog: Option<&'static Catalog>, english: &'a str) -> &'a str {
 
 pub fn translate(text: &str) -> String {
     match chosen() {
-        Some(catalog) => translated(catalog, text, NESTING),
+        Some(catalog) => translated(catalog, text, NESTING, &|_| true),
         None => text.to_string(),
     }
 }
 
-fn translated(catalog: &Catalog, text: &str, depth: usize) -> String {
+pub fn translate_in(language: &str, text: &str) -> String {
+    match languages::find(language).and_then(catalog) {
+        Some(catalog) => translated(catalog, text, NESTING, &|hole| hole.contains(' ')),
+        None => text.to_string(),
+    }
+}
+
+pub fn area(language: &str, name: &str) -> Vec<(String, String)> {
+    let at = AREAS.iter().position(|area| *area == name);
+    let files = languages::find(language).map(|at| &LANGUAGES[at].files);
+    let file = files.zip(at).map(|(files, at)| files[at]);
+    file.map(parse).unwrap_or_default()
+}
+
+fn translated(
+    catalog: &Catalog,
+    text: &str,
+    depth: usize,
+    spoken: &dyn Fn(&str) -> bool,
+) -> String {
     if let Some(exact) = catalog.exact.get(text) {
         return exact.clone();
     }
     let Some(deeper) = depth.checked_sub(1) else {
         return text.to_string();
     };
-    let inner = |value: &str| translated(catalog, value, deeper);
+    let inner = |value: &str| match spoken(value) {
+        true => translated(catalog, value, deeper, spoken),
+        false => value.to_string(),
+    };
     catalog
         .templates
         .iter()
@@ -140,15 +163,18 @@ fn built(at: usize, files: &[&str]) -> Catalog {
     let added = ADDED.lock().unwrap_or_else(PoisonError::into_inner);
     let theirs = added.iter().filter(|(language, _)| *language == at);
     let theirs = theirs.flat_map(|(_, text)| parse(text));
-    let exact: HashMap<String, String> = theirs
-        .chain(files.iter().flat_map(|text| parse(text)))
-        .collect();
-    let mut templates: Vec<(String, String)> = exact
-        .iter()
+    let theirs: Vec<(String, String)> = theirs.collect();
+    let spoken = AREAS.iter().zip(files);
+    let spoken = spoken.filter(|(area, _)| **area != FILLED);
+    let spoken = spoken.flat_map(|(_, text)| parse(text));
+    let told: HashMap<String, String> = theirs.iter().cloned().chain(spoken).collect();
+    let mut templates: Vec<(String, String)> = told
+        .into_iter()
         .filter(|(english, _)| matching::usable(english))
-        .map(|(english, translated)| (english.clone(), translated.clone()))
         .collect();
     templates.sort_by_key(|(english, _)| std::cmp::Reverse(matching::literal_length(english)));
+    let all = files.iter().flat_map(|text| parse(text));
+    let exact = theirs.into_iter().chain(all).collect();
     Catalog { exact, templates }
 }
 

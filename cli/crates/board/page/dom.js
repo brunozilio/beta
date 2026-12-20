@@ -1,3 +1,5 @@
+import { t } from "./words.js";
+
 export function h(tag, props, ...children) {
   const [name, ...classes] = tag.split(".");
   const element = document.createElement(name || "div");
@@ -92,12 +94,12 @@ export function icon(name, extra = "") {
 
 export function ago(time) {
   const seconds = Math.max(0, (Date.now() - time) / 1000);
-  if (seconds < 60) return "now";
+  if (seconds < 60) return t("now");
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 60) return t("{}m", minutes);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.floor(hours / 24)}d`;
+  if (hours < 24) return t("{}h", hours);
+  return t("{}d", Math.floor(hours / 24));
 }
 
 export function split(path) {

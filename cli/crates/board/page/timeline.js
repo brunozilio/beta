@@ -6,9 +6,24 @@ import { consoleOutput } from "./dialogs.js";
 import { diffBlock } from "./diffblock.js";
 import { commentList } from "./comments.js";
 import { repeated, tallyOf } from "./folding.js";
+import { many, money, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
-const VERBS = { Read: "Read", Edit: "Edit", Write: "Write", Grep: "Search", Glob: "Find", Bash: "Bash", REPL: "Run", TodoWrite: "Update", Skill: "Skill", WebFetch: "Fetch", WebSearch: "Search", RepoMap: "Map", ServiceMap: "Map", NotebookEdit: "Edit" };
+const VERBS = {
+  Read: () => t("Read|tool"),
+  Edit: () => t("Edit|tool"),
+  Write: () => t("Write|tool"),
+  Grep: () => t("Search|tool"),
+  Glob: () => t("Find|tool"),
+  REPL: () => t("Run|tool"),
+  TodoWrite: () => t("Update|tool"),
+  Skill: () => t("Skill|tool"),
+  WebFetch: () => t("Fetch|tool"),
+  WebSearch: () => t("Search|tool"),
+  RepoMap: () => t("Map|tool"),
+  ServiceMap: () => t("Map|tool"),
+  NotebookEdit: () => t("Edit|tool"),
+};
 
 function dotFor(status) {
   if (status === "running") return h("span.dot.ring");
@@ -50,21 +65,21 @@ function terminal(item, ctx) {
       ? h(
           "div.fold",
           {},
-          h("button", { onclick: () => ctx.toggle(item.id) }, `${hidden} more lines`, icon("down")),
+          h("button", { onclick: () => ctx.toggle(item.id) }, many("{} more line", "{} more lines", hidden), icon("down")),
           h("span.rule"),
-          h("button.under", { onclick: () => navigator.clipboard?.writeText(output).then(() => toast("Output copied")) }, "Copy output"),
+          h("button.under", { onclick: () => navigator.clipboard?.writeText(output).then(() => toast(t("Output copied"))) }, t("Copy output")),
         )
       : open && lines.length > 8
-        ? h("div.fold", {}, h("button", { onclick: () => ctx.toggle(item.id) }, "Show less", icon("up")), h("span.rule"))
+        ? h("div.fold", {}, h("button", { onclick: () => ctx.toggle(item.id) }, t("Show less"), icon("up")), h("span.rule"))
         : null,
     tail.length ? h("div", {}, tail.map((line) => h("div.tline", {}, line || " "))) : null,
-    item.status === "running" ? h("div", { style: { color: "var(--muted)" } }, "Running…") : null,
+    item.status === "running" ? h("div", { style: { color: "var(--muted)" } }, t("Running…")) : null,
   );
 }
 
 function tool(item, ctx) {
   const input = item.input || {};
-  const verb = VERBS[item.name] || item.name;
+  const verb = VERBS[item.name]?.() ?? item.name;
   const dot = dotFor(item.status);
   if (item.status === "running" && ctx.asking === item.name) {
     const target = h("span.dot.target");
@@ -84,7 +99,7 @@ function tool(item, ctx) {
       const flip = () => ctx.toggle(plan ? `${item.id}:show` : `${item.id}:hide`);
       const aside = h(
         "button.diffstat.bare.flip",
-        { onclick: flip, "aria-label": closed ? "Show the change" : "Hide the change" },
+        { onclick: flip, "aria-label": closed ? t("Show the change") : t("Hide the change") },
         h("span.plus", {}, `+${added.length}`),
         removed.length ? h("span.minus", {}, `-${removed.length}`) : null,
         icon(closed ? (plan ? "right" : "down") : plan ? "down" : "down"),
@@ -99,7 +114,7 @@ function tool(item, ctx) {
             open: ctx.expanded.has(item.id),
             onToggle: () => ctx.toggle(item.id),
             onOpen: plan ? () => ctx.openPlan?.() : () => ctx.openFile?.(input.file_path),
-            openLabel: plan ? "Open plan" : item.name === "Write" ? "Open in editor" : "Open diff",
+            openLabel: plan ? t("Open plan") : item.name === "Write" ? t("Open in editor") : t("Open diff"),
           });
       return step(dot, fileLine(verb, input.file_path, ctx, aside), block);
     }
@@ -107,14 +122,14 @@ function tool(item, ctx) {
     case "REPL":
       return step(
         dot,
-        h("div.step-line", {}, h("span.verb", {}, verb), h("span.what", {}, input.description || (item.name === "REPL" ? "Script" : String(input.command ?? "").split("\n")[0].slice(0, 80)))),
+        h("div.step-line", {}, h("span.verb", {}, verb), h("span.what", {}, input.description || (item.name === "REPL" ? t("Script") : String(input.command ?? "").split("\n")[0].slice(0, 80)))),
         terminal(item, ctx),
       );
     case "TodoWrite": {
       const todos = Array.isArray(input.todos) ? input.todos : [];
       return step(
         dot,
-        h("div.step-line", {}, h("span.verb", {}, "Update"), h("span.what", {}, "Todos")),
+        h("div.step-line", {}, h("span.verb", {}, t("Update|tool")), h("span.what", {}, t("Todos"))),
         h(
           "div.agent-out",
           {},
@@ -138,13 +153,13 @@ function tool(item, ctx) {
 
 function agent(item, ctx) {
   const open = ctx.expanded.has(item.id);
-  const status = item.status === "running" ? "Working…" : item.status === "failed" ? "Failed" : "Finished";
+  const status = item.status === "running" ? t("Working…") : item.status === "failed" ? t("Failed|state") : t("Finished");
   return step(
     item.status === "running" ? h("span.dot.ring") : item.status === "failed" ? h("span.dot.red") : h("span.dot.green"),
     h(
       "div.step-line",
       { style: { cursor: item.output ? "pointer" : "default" }, onclick: () => item.output && ctx.toggle(item.id) },
-      h("span.verb", {}, "Agent"),
+      h("span.verb", {}, t("Agent")),
       h("span.what", {}, item.label),
       h("span.aside", {}, status, item.output ? icon(open ? "down" : "right") : null),
     ),
@@ -154,7 +169,7 @@ function agent(item, ctx) {
 
 function planTitle(plan) {
   const found = String(plan).match(/^#\s+(.+)$/m);
-  return found ? found[1].trim() : "Plan";
+  return found ? found[1].trim() : t("Plan");
 }
 
 function answer(item, ctx, tally) {
@@ -166,9 +181,9 @@ function answer(item, ctx, tally) {
     h(
       "div.actions",
       {},
-      h("button", { title: "Copy", "aria-label": "Copy", onclick: () => navigator.clipboard?.writeText(item.text).then(() => toast("Copied")) }, icon("copy", "icon-l")),
-      h("button", { title: "Ask a follow-up", "aria-label": "Ask a follow-up", onclick: () => ctx.focus?.() }, icon("bookmark", "icon-l")),
-      h("span.meta", {}, tally || [seconds ? `${seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`}` : "", item.cost ? `$${item.cost.toFixed(2)}` : ""].filter(Boolean).join(" · ")),
+      h("button", { title: t("Copy"), "aria-label": t("Copy"), onclick: () => navigator.clipboard?.writeText(item.text).then(() => toast(t("Copied"))) }, icon("copy", "icon-l")),
+      h("button", { title: t("Ask a follow-up"), "aria-label": t("Ask a follow-up"), onclick: () => ctx.focus?.() }, icon("bookmark", "icon-l")),
+      h("span.meta", {}, tally || [seconds ? `${seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`}` : "", item.cost ? money(item.cost) : ""].filter(Boolean).join(" · ")),
     ),
   );
 }
@@ -189,8 +204,8 @@ function rewinder(item, ctx) {
   return h(
     `div.bubble-act${open ? ".open" : ""}`,
     {},
-    h("button.icon-btn", { title: "Rewind", "aria-label": "Rewind", "aria-expanded": String(open), onclick: (event) => (event.stopPropagation(), ctx.menu(open ? null : item.id)) }, icon("undo")),
-    open ? h("div.bubble-menu", { role: "menu" }, h("button.menu-row", { role: "menuitem", onclick: () => ctx.rewindTo(item) }, "Rewind code to here")) : null,
+    h("button.icon-btn", { title: t("Rewind"), "aria-label": t("Rewind"), "aria-expanded": String(open), onclick: (event) => (event.stopPropagation(), ctx.menu(open ? null : item.id)) }, icon("undo")),
+    open ? h("div.bubble-menu", { role: "menu" }, h("button.menu-row", { role: "menuitem", onclick: () => ctx.rewindTo(item) }, t("Rewind code to here"))) : null,
   );
 }
 
@@ -253,11 +268,11 @@ export function timeline(card, ctx) {
         const after = items.slice(index + 1);
         const nextPlan = after.findIndex((each) => each.kind === "plan");
         const verdict = (nextPlan < 0 ? after : after.slice(0, nextPlan)).find((each) => each.kind === "verdict");
-        const status = verdict ? (verdict.approved ? h("span.aside", {}, "Approved") : h("span.aside", {}, h("span.pill", {}, "Kept planning"))) : nextPlan >= 0 ? h("span.aside", {}, "Revised") : null;
+        const status = verdict ? (verdict.approved ? h("span.aside", {}, t("Approved")) : h("span.aside", {}, h("span.pill", {}, t("Kept planning")))) : nextPlan >= 0 ? h("span.aside", {}, t("Revised")) : null;
         node = step(
           verdict ? h(verdict.approved ? "span.dot.green" : "span.dot.hollow") : nextPlan >= 0 ? h("span.dot.hollow") : h("span.dot.target"),
-          h("div.step-line", {}, h("span.verb", {}, "Plan"), h("span.file", { onclick: () => ctx.openPlan?.() }, planTitle(item.plan)), status),
-          verdict?.comments?.length ? h("div.comments-box", {}, h("h4", {}, `Comments (${verdict.comments.length})`), commentList(verdict.comments)) : null,
+          h("div.step-line", {}, h("span.verb", {}, t("Plan")), h("span.file", { onclick: () => ctx.openPlan?.() }, planTitle(item.plan)), status),
+          verdict?.comments?.length ? h("div.comments-box", {}, h("h4", {}, t("Comments ({})", verdict.comments.length)), commentList(verdict.comments)) : null,
         );
         break;
       }
@@ -306,7 +321,7 @@ export function timeline(card, ctx) {
         "div.working",
         {},
         h("span.working-mark", {}, h("i"), h("i"), h("i")),
-        h("span.label", {}, busy ? "Working..." : "Thinking..."),
+        h("span.label", {}, busy ? t("Working...") : t("Thinking...")),
         busy && card.startedAt ? h("span.since", { "data-since": String(card.startedAt) }, elapsed(card.startedAt)) : null,
       ),
     );

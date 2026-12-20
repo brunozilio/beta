@@ -6,6 +6,7 @@ use crate::git::counted;
 use crate::people::Person;
 use crate::projects::checked;
 use crate::settings::keep_query;
+use crate::showing::Showing;
 use crate::tasks;
 use crate::value::{cut, figure, holds, list, object, said, string, text, whole};
 use crate::web::asked;
@@ -93,12 +94,13 @@ impl Board {
             let open = |card: &&Card| card.is("project", call.id) && !card.is("column", "done");
             let used = cards.iter().filter(open).count();
             if used > 0 {
-                let belong = match used {
-                    1 => "task belongs",
-                    _ => "tasks belong",
+                let why = match used {
+                    1 => "1 open task belongs to this project; finish or delete them first"
+                        .to_string(),
+                    _ => format!(
+                        "{used} open tasks belong to this project; finish or delete them first"
+                    ),
                 };
-                let why =
-                    format!("{used} open {belong} to this project; finish or delete them first");
                 return Err(Refused(400, why));
             }
             flow.projects.remove(call.id)?;
@@ -148,6 +150,7 @@ impl Board {
 
     pub(crate) fn call(&self, call: &Call) -> Told {
         match call.route {
+            "GET /api/words" => Ok(Showing::asked(call.query).words()),
             "GET /api/state" => Ok(self.state(call.person)),
             "POST /api/cards" => self.made(call),
             "GET /api/accounts" => {

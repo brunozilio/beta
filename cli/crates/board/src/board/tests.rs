@@ -237,7 +237,7 @@ fn heard_everything(log: &str) {
 fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
     let bench = bench("whole");
     let (board, folder) = (&bench.board, &bench.folder);
-    let mut stream = board.listen(admin());
+    let mut stream = board.listen(admin(), "language=pt");
     let id = started(folder, board);
     let card = until(board, &id, |card| text(card, "state") == "waiting");
     assert_eq!(
@@ -267,11 +267,16 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
     assert!(!std::path::Path::new(text(&card, "worktree")).exists());
     let (_, state) = call(board, &admin(), ("GET /api/state", ""));
     assert_eq!(text(&list(&state, "projects")[0], "context"), "- uses sh");
-    let mut said = 0;
-    while !matches!(stream.next(Duration::ZERO), Heard::Nothing) {
-        said += 1;
+    let mut said = Vec::new();
+    while let Heard::Said(text) = stream.next(Duration::ZERO) {
+        said.push(text);
     }
-    assert!(said > 3);
+    assert!(said.len() > 3);
+    let last = said.iter().rfind(|text| text.contains("# The plan"));
+    assert!(
+        last.unwrap().contains("Pull request #1 aberto em api"),
+        "{last:?}"
+    );
 }
 
 #[test]

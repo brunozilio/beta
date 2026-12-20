@@ -1,4 +1,5 @@
 import { h, icon } from "./dom.js";
+import { t } from "./words.js";
 
 function mark(root, quote, number) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -36,10 +37,13 @@ export function commentable(prose, view, repaint) {
     element.style.top = `${rect.bottom - box.top + 6}px`;
   }
 
-  function editor(quote, rect) {
-    const field = h("textarea", { rows: 3, placeholder: "Your feedback", "aria-label": "Your comment" });
-    const add = h("button.btn.blue", { disabled: true }, "Add comment");
-    const close = () => layer.replaceChildren();
+  function editor(quote, rect, kept) {
+    const field = h("textarea", { rows: 3, placeholder: t("Your feedback"), "aria-label": t("Your comment") });
+    const add = h("button.btn.blue", { disabled: true }, t("Add comment"));
+    const close = () => {
+      view.commenting = null;
+      layer.replaceChildren();
+    };
     const save = () => {
       const text = field.value.trim();
       if (!text) return;
@@ -47,7 +51,10 @@ export function commentable(prose, view, repaint) {
       close();
       repaint();
     };
-    field.addEventListener("input", () => (add.disabled = !field.value.trim()));
+    field.addEventListener("input", () => {
+      view.commenting.text = field.value;
+      add.disabled = !field.value.trim();
+    });
     field.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) save();
       if (event.key === "Escape") {
@@ -61,11 +68,15 @@ export function commentable(prose, view, repaint) {
       {},
       h("div.cmt-quote", {}, quote),
       field,
-      h("div.cmt-actions", {}, h("button.btn.ghost", { onclick: close }, "Cancel"), add),
+      h("div.cmt-actions", {}, h("button.btn.ghost", { onclick: close }, t("Cancel")), add),
     );
     layer.replaceChildren(pop);
-    place(pop, rect);
-    field.focus();
+    if (kept) Object.assign(pop.style, kept.at);
+    else place(pop, rect);
+    view.commenting = { quote, text: kept?.text ?? "", at: { left: pop.style.left, top: pop.style.top } };
+    field.value = view.commenting.text;
+    add.disabled = !field.value.trim();
+    if (!kept) field.focus();
   }
 
   prose.addEventListener("mouseup", () => {
@@ -74,7 +85,7 @@ export function commentable(prose, view, repaint) {
       const quote = selection?.toString().replace(/\s+/g, " ").trim() ?? "";
       if (!quote || !selection.rangeCount || !prose.contains(selection.anchorNode)) return;
       const rect = selection.getRangeAt(0).getBoundingClientRect();
-      const button = h("button.cmt-add", { onmousedown: (event) => event.preventDefault(), onclick: () => editor(quote.slice(0, 2000), rect) }, "Add comment");
+      const button = h("button.cmt-add", { onmousedown: (event) => event.preventDefault(), onclick: () => editor(quote.slice(0, 2000), rect) }, t("Add comment"));
       layer.replaceChildren(button);
       place(button, rect);
     });
@@ -82,6 +93,7 @@ export function commentable(prose, view, repaint) {
   prose.addEventListener("mousedown", () => {
     if (layer.querySelector(".cmt-add")) layer.replaceChildren();
   });
+  if (view.commenting) editor(view.commenting.quote, null, view.commenting);
   return layer;
 }
 
@@ -95,7 +107,7 @@ export function commentList(comments, onRemove) {
         {},
         h("span.cmt-num", {}, String(index + 1)),
         h("div.cmt-body", {}, h("div.cmt-said", {}, `“${comment.quote}”`), h("div", {}, comment.text)),
-        onRemove ? h("button.icon-btn", { title: "Remove the comment", "aria-label": "Remove the comment", onclick: () => onRemove(index) }, icon("x")) : null,
+        onRemove ? h("button.icon-btn", { title: t("Remove the comment"), "aria-label": t("Remove the comment"), onclick: () => onRemove(index) }, icon("x")) : null,
       ),
     ),
   );
