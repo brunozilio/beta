@@ -1,4 +1,4 @@
-use super::{Reading, exchange_config, failure, said};
+use super::{Reading, exchange_config, failure, parse_head, said};
 use sdk::ports::Head;
 
 fn read(parts: &[&[u8]]) -> (u16, String) {
@@ -121,4 +121,29 @@ fn an_inline_body_that_curl_would_read_as_a_file_name_is_refused() {
     let refused = config_of("https://api.example/p", Some("@/Users/me/.ssh/id_rsa")).unwrap_err();
     assert!(refused.contains("file name"), "{refused}");
     assert!(config_of("https://api.example/p", Some("me@example.com")).is_ok());
+}
+
+#[test]
+fn a_bare_line_feed_ends_a_header_line_so_no_value_carries_a_line_break() {
+    let head = parse_head(
+        b"HTTP/1.1 302 Found\r\nLocation: https://a.test/\nSet-Cookie: s=1\r\nX-Odd: a\rb\r\nContent-Type: text/plain",
+    )
+    .unwrap();
+    assert_eq!(head.status, 302);
+    let named: Vec<(&str, &str)> = head
+        .headers
+        .iter()
+        .map(|(name, value)| (name.as_str(), value.as_str()))
+        .collect();
+    assert_eq!(
+        named,
+        vec![
+            ("Location", "https://a.test/"),
+            ("Set-Cookie", "s=1"),
+            ("Content-Type", "text/plain"),
+        ]
+    );
+    let real = parse_head(b"HTTP/2 200\r\ncontent-type: application/json\r\nx-a: b c\r\n").unwrap();
+    assert_eq!(real.headers.len(), 2);
+    assert_eq!(real.headers[1], ("x-a".to_string(), "b c".to_string()));
 }

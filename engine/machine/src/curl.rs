@@ -170,10 +170,13 @@ fn said(stderr: &[u8], url: &str) -> String {
 
 fn parse_head(block: &[u8]) -> Option<Head> {
     let text = String::from_utf8_lossy(block);
-    let mut lines = text.split("\r\n");
+    let mut lines = text
+        .split('\n')
+        .map(|line| line.strip_suffix('\r').unwrap_or(line));
     let first = lines.next()?;
     let status = first.split_whitespace().nth(1)?.parse().ok()?;
     let headers = lines
+        .filter(|line| !line.contains('\r'))
         .filter_map(|line| line.split_once(':'))
         .map(|(name, value)| (name.trim().to_string(), value.trim().to_string()))
         .collect();
