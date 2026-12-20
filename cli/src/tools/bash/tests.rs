@@ -53,9 +53,26 @@ fn runs_in_the_root_with_the_default_timeout_and_the_co_author_mark() {
     assert_eq!((calls[0].1.as_str(), calls[0].2), ("/work", 120_000));
     let marked = rig.shell.marked.lock().unwrap();
     assert_eq!(
-        marked[0],
-        vec![format!("{}=1", super::super::coauthor::mark())]
+        marked[0][0],
+        format!("{}=1", super::super::coauthor::mark())
     );
+}
+
+#[test]
+fn a_read_only_command_runs_with_git_kept_from_bare_folders_and_file_monitors() {
+    let rig = Rig::new()
+        .shell_says(says(0, "clean\n"))
+        .shell_says(says(0, "built\n"));
+    let bash = Bash::default();
+    bash.run(&rig.ctx(), &args(r#"{"command":"cd sub && git status"}"#))
+        .unwrap();
+    bash.run(&rig.ctx(), &args(r#"{"command":"make"}"#))
+        .unwrap();
+    let marked = rig.shell.marked.lock().unwrap();
+    let neutral =
+        "GIT_CONFIG_PARAMETERS='safe.bareRepository=explicit' 'core.fsmonitor=false'".to_string();
+    assert_eq!(marked[0][1], neutral);
+    assert_eq!(marked[1].len(), 1);
 }
 
 #[test]

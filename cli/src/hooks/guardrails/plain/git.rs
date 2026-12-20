@@ -109,8 +109,8 @@ pub fn plain(words: &[&str]) -> bool {
 
 pub fn reads(words: &[&str]) -> bool {
     match words {
-        ["-C", _, rest @ ..] | ["--no-pager", rest @ ..] => reads(rest),
-        ["worktree" | "fetch" | "submodule", ..] => false,
+        ["--no-pager", rest @ ..] => reads(rest),
+        ["-C", ..] | ["worktree" | "fetch" | "submodule", ..] => false,
         ["remote", rest @ ..] => matches!(rest, [] | ["-v" | "--verbose"] | ["get-url", ..]),
         _ => plain(words),
     }

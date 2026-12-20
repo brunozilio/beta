@@ -16,6 +16,10 @@ const MAX_CHARS: usize = 8_000;
 const WHOLE_CHARS: usize = 16_000_000;
 const MAIN: &str = "main";
 const FOLDER: &str = "folder";
+const READ_GIT: (&str, &str) = (
+    "GIT_CONFIG_PARAMETERS",
+    "'safe.bareRepository=explicit' 'core.fsmonitor=false'",
+);
 const CUT_HINT: &str = "to see the rest, run it again filtered with grep, head or tail, or send the output to a file and grep it";
 
 #[derive(Default)]
@@ -150,7 +154,7 @@ impl Bash {
                 &place::wrapped(command, piped::masked(command)),
                 &folder,
                 ms as u64,
-                &[(&mark, "1")],
+                &variables(command, &mark),
                 &watch,
             )
             .map_err(|error| shown(&error))?;
@@ -173,6 +177,13 @@ impl Bash {
             });
         }
         Err(format!("exit status {}:\n{text}", output.status))
+    }
+}
+
+fn variables<'a>(command: &str, mark: &'a str) -> Vec<(&'a str, &'a str)> {
+    match reads_only(command) {
+        true => vec![(mark, "1"), READ_GIT],
+        false => vec![(mark, "1")],
     }
 }
 

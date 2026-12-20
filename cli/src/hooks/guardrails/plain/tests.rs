@@ -1,4 +1,4 @@
-use super::refusal;
+use super::{reads, refusal};
 
 fn plain(command: &str) -> bool {
     refusal(command).is_none()
@@ -13,6 +13,19 @@ fn passes(commands: &[&str]) {
 fn refused(commands: &[&str]) {
     for command in commands {
         assert!(!plain(command), "{command}");
+        assert!(!reads(command), "{command}");
+    }
+}
+
+fn not_reading(commands: &[&str]) {
+    for command in commands {
+        assert!(!reads(command), "{command}");
+    }
+}
+
+fn reading(commands: &[&str]) {
+    for command in commands {
+        assert!(reads(command), "{command}");
     }
 }
 
@@ -255,11 +268,11 @@ fn a_word_the_shell_would_expand_into_something_else_is_refused() {
         "find . -- *",
         "uniq src/*",
         "uniq -- *",
+        "grep foo -- *.md",
     ]);
     passes(&[
         "ls src/*.rs",
         "cat src/*.rs | head",
-        "grep foo -- *.md",
         "grep -rn x src --include=*.rs",
         "ls '*' \"~\" \\{a,b\\}",
         "echo \"cost: $\"",
@@ -361,4 +374,132 @@ fn a_git_flag_shortened_or_placed_to_write_or_run_something_is_refused() {
         "git config list",
         "git stash show -p",
     ]);
+}
+
+#[test]
+fn an_input_redirection_target_is_never_judged_as_the_program_or_an_argument() {
+    refused(&[
+        "<ls sh -c 'touch pwn'",
+        "< ls sh -c 'touch pwn'",
+        "true && cd /bin && <ls sh -c 'touch pwn'",
+        "git <log -c alias.x='!touch pwn' x",
+        "docker <version run alpine",
+        "command <-v rm x",
+        "sed <1p -n 'w out'",
+        "cat 0<a",
+        "cat <&3",
+        "cat <'a b'",
+        "cat <$HOME",
+        "cat <",
+        "cat < | ls",
+    ]);
+    passes(&[
+        "cat < a",
+        "cat <a",
+        "wc -l < src/main.rs | head",
+        "grep -c x <a",
+    ]);
+    reading(&["cat < a", "wc -l < src/main.rs"]);
+}
+
+#[test]
+fn text_after_a_comment_mark_is_not_read_as_words() {
+    refused(&[
+        "git branch evil # --list",
+        "git tag v9 #-l",
+        "git status # '\ntouch pwn # '",
+        "ls #'\nrm -rf src #'",
+    ]);
+    passes(&[
+        "git status # see what changed",
+        "ls #x",
+        "ls # a\nls",
+        "echo a#b",
+    ]);
+    reading(&["git log -3 # recent", "ls src#x"]);
+}
+
+#[test]
+fn a_glob_that_starts_a_word_is_refused_even_after_a_double_dash() {
+    refused(&[
+        "rg -e -- *",
+        "rg --regexp -- * .",
+        "sort -k -- *",
+        "git grep -e -- *",
+        "grep -e -- *",
+    ]);
+    passes(&["grep foo -- ./*.md", "ls src/*.rs"]);
+}
+
+#[test]
+fn uniq_with_standard_input_and_an_output_file_is_refused() {
+    refused(&[
+        "uniq - out",
+        "printf 'x' | uniq - .bashrc",
+        "uniq -c - out",
+        "uniq -- a b",
+    ]);
+    passes(&[
+        "uniq a",
+        "uniq -c a",
+        "uniq -",
+        "uniq -- -a",
+        "ls | uniq",
+        "sort a | uniq -c",
+    ]);
+    reading(&["uniq a", "sort a | uniq -c", "uniq -"]);
+}
+
+#[test]
+fn jq_never_runs_behind_xargs_nor_reads_its_filter_from_a_file() {
+    refused(&[
+        "echo x | xargs jq -n env",
+        "echo env | xargs jq -n",
+        "ls | xargs jq .",
+        "jq -f filter.jq a.json",
+        "jq --from-file filter.jq a.json",
+        "jq -nf filter.jq",
+        "jq -L lib 'import \"m\" as m; m::x' a.json",
+        "jq --library-path lib . a.json",
+        "jq -L lib . a.json",
+        "jq -rL lib . a.json",
+        "jq -n 'include \"m\"; x'",
+        "jq -n 'import \"m\" as m; m::x'",
+    ]);
+    passes(&[
+        "jq . a.json",
+        "jq -r '.name' package.json",
+        "gh api x | jq '.[].title'",
+    ]);
+    reading(&["jq . a.json", "cat a.json | jq -r .name"]);
+}
+
+#[test]
+fn a_git_command_that_names_another_folder_or_sets_configuration_is_not_read_only() {
+    not_reading(&[
+        "git -C evil status",
+        "git -C /tmp/x log",
+        "git --no-pager -C x diff",
+        "git -C crates log --oneline | wc -l",
+    ]);
+    refused(&[
+        "git -c core.fsmonitor='touch pwn' status",
+        "git -ccore.fsmonitor=x status",
+        "git --config-env=core.fsmonitor=X status",
+        "git --git-dir=x log",
+        "git --git-dir x log",
+        "git --work-tree=x status",
+        "git --exec-path=x log",
+        "git --namespace=x log",
+    ]);
+    reading(&[
+        "git status",
+        "git log",
+        "git diff",
+        "git --no-pager log -3",
+        "rg pattern",
+        "sort file",
+        "uniq file",
+    ]);
+    passes(&["git -C services/pay status --short"]);
 }
