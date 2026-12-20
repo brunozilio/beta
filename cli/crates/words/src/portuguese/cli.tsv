@@ -236,3 +236,12 @@ Connect this terminal?	Conectar este terminal?
 Connect	Conectar
 This link is not valid. Run /connect in the terminal again.	Este link não é válido. Rode /connect no terminal de novo.
 The workflow {} changed since run {} was started or last approved. Carry it on with the new definition? [y/N] 	O workflow {} mudou desde que a execução {} começou ou foi aprovada pela última vez. Levá-la adiante com a nova definição? [y/N] 
+cannot download {}; check the connection and try again	não foi possível baixar {}; confira a conexão e tente de novo
+cannot keep {0}: {1}	não foi possível guardar {0}: {1}
+cannot read the text: {}	não foi possível ler o texto: {}
+no voice is called {0}; the voices are {1}	nenhuma voz se chama {0}; as vozes são {1}
+the voices are not on this Mac yet; run {} voice download	as vozes ainda não estão neste Mac; rode {} voice download
+the voices are ready; try {} voice say	as vozes estão prontas; experimente {} voice say
+usage: {0} voice download | {0} voice say [--voice <name>] [--to <file.wav>] <text>; {0} voice --help explains each one	uso: {0} voice download | {0} voice say [--voice <nome>] [--to <arquivo.wav>] <texto>; {0} voice --help explica cada um
+{0} voice reads text aloud in Brazilian Portuguese, on this Mac and without the internet.\n\n{0} voice download\n  Downloads the voices once, about 330 MB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice lê textos em voz alta em português do Brasil, neste Mac e sem internet.\n\n{0} voice download\n  Baixa as vozes uma vez, cerca de 330 MB.\n\n{0} voice say [--voice <nome>] [--to <arquivo.wav>] <texto>\n  Fala o texto. Com - no lugar do texto, lê o que vem de outro comando. --to guarda o som num arquivo em vez de tocar. As vozes são {1}; a primeira é usada quando nenhuma é indicada.
+{} arrived different from what was expected and was thrown away; try again	{} chegou diferente do esperado e foi descartado; tente de novo

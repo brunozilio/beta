@@ -1,13 +1,14 @@
 [workspace]
-members = ["core/crates/*", "engine/*", "cli", "cli/crates/*", "cli/native/*"]
+members = ["core/crates/*", "engine/*", "cli", "cli/crates/*", "cli/native/*", "local/*"]
 resolver = "3"
 
 [workspace.package]
-version = "0.195.2"
+version = "0.196.0"
 edition = "2024"
 repository = "https://github.com/brunozilio/beta"
 
 [workspace.dependencies]
+apple = { path = "local/apple" }
 encoding = { path = "core/crates/encoding" }
 harness = { path = "core/crates/harness" }
 json = { path = "core/crates/json" }
@@ -17,6 +18,7 @@ rules = { path = "core/crates/rules" }
 runtime = { path = "core/crates/runtime" }
 sdk = { path = "core/crates/sdk" }
 serve = { path = "core/crates/serve" }
+speech = { path = "local/speech" }
 sys = { path = "core/crates/sys" }
 telemetry = { path = "core/crates/telemetry" }
 testkit = { path = "core/crates/testkit" }

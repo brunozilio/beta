@@ -236,3 +236,12 @@ Connect this terminal?	¿Conectar esta terminal?
 Connect	Conectar
 This link is not valid. Run /connect in the terminal again.	Este enlace no es válido. Ejecuta /connect en la terminal otra vez.
 The workflow {} changed since run {} was started or last approved. Carry it on with the new definition? [y/N] 	El workflow {} cambió desde que la ejecución {} empezó o se aprobó por última vez. ¿Continuarla con la nueva definición? [y/N] 
+cannot download {}; check the connection and try again	no se pudo descargar {}; revisa la conexión e inténtalo de nuevo
+cannot keep {0}: {1}	no se pudo guardar {0}: {1}
+cannot read the text: {}	no se pudo leer el texto: {}
+no voice is called {0}; the voices are {1}	ninguna voz se llama {0}; las voces son {1}
+the voices are not on this Mac yet; run {} voice download	las voces todavía no están en este Mac; ejecuta {} voice download
+the voices are ready; try {} voice say	las voces están listas; prueba {} voice say
+usage: {0} voice download | {0} voice say [--voice <name>] [--to <file.wav>] <text>; {0} voice --help explains each one	uso: {0} voice download | {0} voice say [--voice <nombre>] [--to <archivo.wav>] <texto>; {0} voice --help explica cada uno
+{0} voice reads text aloud in Brazilian Portuguese, on this Mac and without the internet.\n\n{0} voice download\n  Downloads the voices once, about 330 MB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice lee textos en voz alta en portugués de Brasil, en este Mac y sin internet.\n\n{0} voice download\n  Descarga las voces una vez, unos 330 MB.\n\n{0} voice say [--voice <nombre>] [--to <archivo.wav>] <texto>\n  Dice el texto. Con - en lugar del texto, lee lo que llega de otro comando. --to guarda el sonido en un archivo en vez de reproducirlo. Las voces son {1}; se usa la primera cuando no se indica ninguna.
+{} arrived different from what was expected and was thrown away; try again	{} llegó distinto de lo esperado y se descartó; inténtalo de nuevo

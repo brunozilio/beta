@@ -6,9 +6,9 @@ use std::env;
 use std::path::Path;
 use words::tr;
 
-const VERBS: [&str; 12] = [
+const VERBS: [&str; 13] = [
     "git", "mail", "workflow", "plugins", "access", "cloud", "on", "update", "web", "server",
-    "daemon", "sign-in",
+    "daemon", "sign-in", "voice",
 ];
 
 fn named(args: &[String]) -> Option<String> {
@@ -38,6 +38,9 @@ fn chosen(args: &[String]) -> Result<(), String> {
     }
     if let Some(asked) = crate::mail::asked(args)? {
         return crate::mail::run(&asked);
+    }
+    if let Some(asked) = crate::voice::asked(args)? {
+        return crate::voice::run(&asked);
     }
     if let Some(asked) = crate::flows::asked(args)? {
         return crate::flows::run(&asked);
