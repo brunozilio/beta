@@ -1,11 +1,10 @@
 use super::{Kind, Service, Signed, field};
 use crate::tools::connector::grant;
 use crate::tools::connector::kept::{self, Kept};
-use crate::tools::connector::oauth::{Credentials, Enterprise, Machine};
+use crate::tools::connector::oauth::{Credentials, Enterprise, Machine, safe};
 use json::Value;
 use sdk::ports::{Environment, Vault};
 
-const LOCAL: [&str; 2] = ["http://localhost", "http://127.0.0.1"];
 const SIGNED_IN: [&str; 3] = ["grant", "client_credentials", "enterprise"];
 const SECRETS: [&str; 8] = [
     "token",
@@ -146,10 +145,6 @@ fn machine(value: &Value, env: &dyn Environment) -> Result<Option<Machine>, Stri
         "enterprise" => enterprise(value, env).map(|found| Some(Machine::Enterprise(found))),
         _ => Ok(None),
     }
-}
-
-fn safe(url: &str) -> bool {
-    url.starts_with("https://") || LOCAL.iter().any(|local| url.starts_with(local))
 }
 
 pub fn routable(prefix: &str) -> bool {
