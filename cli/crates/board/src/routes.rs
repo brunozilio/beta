@@ -3,7 +3,7 @@ use crate::board::Board;
 use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::git::counted;
 use crate::people::Person;
-use crate::review::ONLY_OPERATORS;
+use crate::review::{ONLY_OPERATORS, ONLY_OPERATORS_LIFT};
 use crate::settings::keep_query;
 use crate::showing::Showing;
 use crate::tasks;
@@ -20,7 +20,7 @@ pub type Told = Result<Value, Refused>;
 
 impl From<String> for Refused {
     fn from(why: String) -> Refused {
-        match why == ONLY_OPERATORS {
+        match why == ONLY_OPERATORS || why == ONLY_OPERATORS_LIFT {
             true => Refused(403, why),
             false => Refused(500, why),
         }

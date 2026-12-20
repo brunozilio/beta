@@ -116,3 +116,13 @@ fn only_an_answer_that_carries_words_of_its_own_tells_the_agent_something() {
     let change = r#"{"verdict":"change","text":"!ls"}"#;
     assert!(given(PLAN, change).unwrap().tells);
 }
+
+#[test]
+fn only_the_auto_mode_verdict_lifts_the_approval_gate() {
+    for verdict in ["accept", "dismiss", "manual"] {
+        let body = format!(r#"{{"verdict":"{verdict}"}}"#);
+        assert!(!given(PLAN, &body).unwrap().lifts);
+    }
+    assert!(given(PLAN, r#"{"verdict":"bypass"}"#).unwrap().lifts);
+    assert!(!given(EDIT, r#"{"choice":"always"}"#).unwrap().lifts);
+}

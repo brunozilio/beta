@@ -13,6 +13,7 @@ type Told = Result<(), String>;
 
 const NO_PLAN: &str = "there is no plan waiting for approval";
 pub const ONLY_OPERATORS: &str = "only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it";
+pub const ONLY_OPERATORS_LIFT: &str = "only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator";
 
 fn may_tell(person: &Person) -> Result<(), String> {
     match person.is_at_least(Role::Operator) {
@@ -55,6 +56,9 @@ impl Flow {
         let given = answered(&ask, body)?;
         if given.tells {
             may_tell(by)?;
+        }
+        if given.lifts && !by.is_at_least(Role::Operator) {
+            return Err(ONLY_OPERATORS_LIFT.to_string());
         }
         let item = text(&ask, "id");
         let marked = |status: &str, said: Option<&str>| {

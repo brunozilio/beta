@@ -554,6 +554,29 @@ fn an_approver_accepts_or_dismisses_a_plan_but_only_an_operator_keeps_it_plannin
 }
 
 #[test]
+fn an_approver_approves_a_plan_but_only_an_operator_turns_on_auto_mode() {
+    let Bench { folder, board } = bench("bypass");
+    let id = asking(&board, "Ship it");
+    let answer = format!("POST /api/cards/{id}/answer");
+    let bypass = r#"{"asked":1,"verdict":"bypass"}"#;
+    let (status, told) = call(&board, &approver(), (&answer, bypass));
+    assert_eq!(status, 403);
+    assert!(
+        text(&told, "error").contains("operator"),
+        "{}",
+        told.to_json()
+    );
+    assert!(!folder.read("log").contains(r#""verdict":"bypass""#));
+    let manual = r#"{"asked":1,"verdict":"manual"}"#;
+    assert_eq!(call(&board, &approver(), (&answer, manual)).0, 200);
+    let other = asking(&board, "Ship that");
+    let answer = format!("POST /api/cards/{other}/answer");
+    assert_eq!(call(&board, &operator(), (&answer, bypass)).0, 200);
+    waited(|| folder.read("log").contains(r#""verdict":"bypass""#));
+    board.stop();
+}
+
+#[test]
 fn each_person_s_tasks_run_with_their_own_accounts_and_nobody_else_s() {
     let Bench { folder, board } = bench("accounts");
     let ana = person("ana", Role::Operator, true);

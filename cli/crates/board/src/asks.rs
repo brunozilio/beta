@@ -22,6 +22,7 @@ pub struct Answered {
     pub instead: Option<String>,
     pub comments: Vec<Comment>,
     pub tells: bool,
+    pub lifts: bool,
 }
 
 pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
@@ -154,7 +155,11 @@ fn review(body: &Value) -> Result<Answered, String> {
     match given {
         "dismiss" => return Ok(verdict("dismissed", "Dismissed", None)),
         "accept" => return Ok(verdict("manual", "Approved", Some("accept_edits"))),
-        "bypass" => return Ok(verdict("bypass", "Yes, and use auto mode", Some("bypass"))),
+        "bypass" => {
+            let mut answered = verdict("bypass", "Yes, and use auto mode", Some("bypass"));
+            answered.lifts = true;
+            return Ok(answered);
+        }
         "manual" => return Ok(verdict("manual", manual, Some("default"))),
         _ => {}
     }

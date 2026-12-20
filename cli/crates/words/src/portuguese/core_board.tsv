@@ -105,3 +105,4 @@ your accounts are the server's; use the console	suas contas são as do servidor;
 this account belongs to the server; only an administrator disconnects it	esta conta é do servidor; só um administrador desconecta
 connecting your own AI accounts is off on this server; ask an administrator	conectar contas de IA próprias está desligado neste servidor; peça a um administrador
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	só um operador pode dizer ao agente o que fazer: permita, recuse ou escolha uma das respostas oferecidas, ou peça a um operador que a escreva
+only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator	só um operador pode aprovar um plano no modo automático: aprove-o sem o modo automático, ou peça a um operador
