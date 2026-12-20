@@ -1,5 +1,6 @@
 const QUIET_TARGETS: [&str; 3] = ["&1", "&2", "/dev/null"];
 const QUIET_FDS: [&str; 2] = ["1", "2"];
+const ENDS: [char; 8] = [' ', '\t', '\n', ';', '|', '&', '<', '>'];
 
 pub struct Segment {
     pub words: Vec<String>,
@@ -32,7 +33,6 @@ struct Split {
     words: Vec<String>,
     word: Option<String>,
     globbed: bool,
-    ended: bool,
 }
 
 impl Split {
@@ -46,7 +46,6 @@ impl Split {
 
     fn flush(&mut self) {
         if let Some(word) = self.word.take() {
-            self.ended |= word == "--";
             self.words.push(word);
         }
     }
@@ -60,7 +59,6 @@ impl Split {
             words: std::mem::take(&mut self.words),
             globbed: std::mem::take(&mut self.globbed),
         });
-        self.ended = false;
         Some(())
     }
 
@@ -81,7 +79,8 @@ impl Split {
             }
             '>' => self.quiet(false)?,
             '<' if matches!(self.peek(0), Some('<' | '(')) => return None,
-            '<' => self.flush(),
+            '<' => self.read_from()?,
+            '#' if self.word.is_none() => self.comment(),
             '\'' => self.single()?,
             '"' => self.double()?,
             '\\' => self.escaped()?,
@@ -98,7 +97,7 @@ impl Split {
         let before = self.word.as_deref().unwrap_or_default();
         let fixed = match before.starts_with('-') {
             true => before.starts_with("--") && before.contains('='),
-            false => !before.is_empty() || self.ended,
+            false => !before.is_empty(),
         };
         if !fixed {
             return None;
@@ -126,6 +125,33 @@ impl Split {
         }
         let target: String = self.chars[start..self.at].iter().collect();
         QUIET_TARGETS.contains(&target.as_str()).then_some(())
+    }
+
+    fn read_from(&mut self) -> Option<()> {
+        let numbered = self
+            .word
+            .as_deref()
+            .is_some_and(|word| !word.is_empty() && word.chars().all(|c| c.is_ascii_digit()));
+        if numbered {
+            return None;
+        }
+        self.flush();
+        while matches!(self.peek(0), Some(' ' | '\t')) {
+            self.at += 1;
+        }
+        let start = self.at;
+        while self.peek(0).is_some_and(|c| !ENDS.contains(&c)) {
+            self.at += 1;
+        }
+        let target = &self.chars[start..self.at];
+        let plain = |c: &char| c.is_ascii_alphanumeric() || "._-/+@:,=%".contains(*c);
+        (!target.is_empty() && target.iter().all(plain)).then_some(())
+    }
+
+    fn comment(&mut self) {
+        while self.peek(0).is_some_and(|c| c != '\n') {
+            self.at += 1;
+        }
     }
 
     fn single(&mut self) -> Option<()> {
