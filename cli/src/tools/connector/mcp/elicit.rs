@@ -224,6 +224,9 @@ fn form(person: &Person, params: &Value) -> Value {
             multi: *multi,
         })
         .collect();
+    if crate::tools::review::pages(&questions).is_some() {
+        return action("decline", None);
+    }
     let Some(picked) = person.front.ask(&questions) else {
         return action("cancel", None);
     };
