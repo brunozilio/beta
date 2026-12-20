@@ -30,6 +30,29 @@ fn a_proxy_tunnel_answer_in_any_case_is_skipped_and_the_service_answer_is_read()
 }
 
 #[test]
+fn a_service_answer_that_names_a_connection_established_in_a_header_is_read_as_the_answer() {
+    let (status, body) = read(&[b"HTTP/1.1 200 OK\r\nx-state: Connection established\r\n\r\nbody"]);
+    assert_eq!((status, body.as_str()), (200, "body"));
+}
+
+#[test]
+fn reading_stops_when_no_head_ends_within_the_limit() {
+    let mut reading = Reading::default();
+    let mut fed = 0;
+    let chunk = vec![b'x'; 16 * 1024];
+    let mut going = reading.feed(
+        b"HTTP/1.1 200 Connection established\r\n\r\n",
+        &mut |_: &Head, _: &[u8]| true,
+    );
+    while going && fed < 2 * 1024 * 1024 {
+        going = reading.feed(&chunk, &mut |_: &Head, _: &[u8]| true);
+        fed += chunk.len();
+    }
+    assert!(!going && fed <= 512 * 1024, "{fed}");
+    assert!(reading.head.is_none());
+}
+
+#[test]
 fn curl_is_told_to_leave_the_proxy_answer_out() {
     let headers = Vec::new();
     let call = super::Call {
