@@ -21,6 +21,19 @@ fn a_log_takes_its_own_level_and_the_ones_above_it() {
 }
 
 #[test]
+fn a_line_break_or_control_character_in_an_entry_cannot_start_a_record_of_its_own() {
+    let lines = [
+        "GET https://a.test/x\n2026-01-01T00:00:00.000Z 1 info  GET https://b.test -> 200"
+            .to_string(),
+        "< x-note: one\rtwo\u{1b}[2J\tend".to_string(),
+    ];
+    let text = block("stamp", Level::Error, &lines);
+    assert_eq!(text.lines().count(), 2, "{text}");
+    assert!(text.contains("x?2026-01-01T"), "{text}");
+    assert!(text.contains("one?two?[2J\tend"), "{text}");
+}
+
+#[test]
 fn a_written_entry_is_one_stamped_block_in_a_file_only_its_owner_reads() {
     let folder = Folder::new("log");
     let path = Path::new(&folder.text()).join("demo.log");

@@ -149,6 +149,7 @@ fn release_stale(lock: &str) {
 fn block(stamp: &str, level: Level, lines: &[String]) -> String {
     let mut text = String::new();
     for (at, line) in lines.iter().enumerate() {
+        let line = neutral(line);
         match at {
             0 => text.push_str(&format!(
                 "{stamp} {} {:<5} {line}\n",
@@ -159,6 +160,15 @@ fn block(stamp: &str, level: Level, lines: &[String]) -> String {
         }
     }
     text
+}
+
+fn neutral(line: &str) -> String {
+    let shown = |each: char| match each {
+        '\t' => each,
+        _ if each.is_control() => '?',
+        _ => each,
+    };
+    line.chars().map(shown).collect()
 }
 
 fn stamp() -> String {

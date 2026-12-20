@@ -83,16 +83,28 @@ impl Lock {
     }
 }
 
+fn lists(files: &dyn Files, path: &str) -> Vec<String> {
+    if !path.ends_with(&format!("/{}", worktrees())) {
+        return vec![path.to_string()];
+    }
+    let entries = files.list(path).unwrap_or_default().into_iter();
+    let listed = entries.filter(|entry| !entry.folder && entry.path.ends_with(LIST));
+    listed.map(|entry| entry.path).collect()
+}
+
 fn mentioned(files: &dyn Files, command: &str, folder: &str) -> Vec<Lock> {
-    let marker = format!("{}/", worktrees());
     let named = command
         .split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '=' | ';' | '&' | '|'))
-        .filter(|word| word.contains(&marker))
+        .filter(|word| !word.is_empty())
         .map(|word| resolve(folder, word));
-    std::iter::once(folder.to_string())
-        .chain(named)
-        .filter_map(|path| Lock::of(files, &path))
-        .collect()
+    let mut locks: Vec<Lock> = Vec::new();
+    let paths = std::iter::once(folder.to_string()).chain(named);
+    for path in paths.flat_map(|path| lists(files, &path)) {
+        let fresh =
+            Lock::of(files, &path).filter(|lock| locks.iter().all(|had| had.list != lock.list));
+        locks.extend(fresh);
+    }
+    locks
 }
 
 fn refused(path: &str) -> String {

@@ -254,8 +254,16 @@ fn a_span_that_ends_before_it_starts_or_repeats_an_attribute_is_refused() {
         fields.push(("end_ms".into(), Value::Number(1.0)));
     }
     assert!(take::<Span>(&value).unwrap_err().contains("before"));
-    let twice = refused::<Mark>(r#"{"at_ms":1,"name":"m","attributes":{"a":1,"a":2}}"#);
+    let mut mark = data(r#"{"at_ms":1,"name":"m","attributes":{"a":1}}"#);
+    if let Value::Object(fields) = &mut mark
+        && let Some((_, Value::Object(attributes))) =
+            fields.iter_mut().find(|(key, _)| key == "attributes")
+    {
+        attributes.push(("a".into(), Value::Number(2.0)));
+    }
+    let twice = take::<Mark>(&mark).unwrap_err();
     assert!(twice.contains("twice"), "{twice}");
+    assert!(json::parse(r#"{"at_ms":1,"name":"m","attributes":{"a":1,"a":2}}"#).is_err());
 }
 
 #[test]
@@ -327,10 +335,6 @@ fn hostile_input_is_refused_with_what_to_fix() {
         (base.replace("\"order-7\"", "7"), "must be a string"),
         (base.replace("\"order-7\"", "\"\""), "must not be empty"),
         (
-            base.replace(",\"input\":", ",\"visit\":1,\"input\":"),
-            "twice",
-        ),
-        (
             base.replace(",\"input\":{\"amount\":12.5,\"items\":[\"a\",\"b\"]}", ""),
             "needs \"input\"",
         ),
@@ -345,6 +349,11 @@ fn hostile_input_is_refused_with_what_to_fix() {
         &format!("\"{}\"", "r".repeat(NAME_LIMIT + 1)),
     );
     assert!(refused::<StepCall>(&long).contains("longer than"));
+    let mut twice = put(&call());
+    if let Value::Object(fields) = &mut twice {
+        fields.push(("visit".into(), Value::Number(1.0)));
+    }
+    assert!(take::<StepCall>(&twice).unwrap_err().contains("twice"));
 }
 
 #[test]

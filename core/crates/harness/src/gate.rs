@@ -36,7 +36,7 @@ impl Gate {
     }
 }
 
-pub fn judge(loaded: &[String], skills: &[Box<dyn Skill>], attempt: &Attempt) -> Decision {
+pub fn judge(loaded: &[String], skills: &[&dyn Skill], attempt: &Attempt) -> Decision {
     let known = |name: &str| loaded.iter().any(|each| each == name);
     if let Some(skill) = attempt.skill
         && !known(skill)

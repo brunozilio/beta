@@ -41,7 +41,7 @@ fn route(peer: &Arc<Peer>, handler: &Arc<dyn Handler>, line: &str) -> Result<(),
     }
     let message = json::parse(line).map_err(|_| {
         format!(
-            "{} wrote a line that is not JSON; it must write only protocol messages to its output",
+            "{} wrote a line that is not JSON or names a key twice; it must write only protocol messages to its output",
             peer.party.called
         )
     })?;

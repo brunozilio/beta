@@ -3,7 +3,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, Shutdown, SocketAddr, TcpListener, Tc
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub mod files;
 mod request;
@@ -17,6 +17,7 @@ use responder::Stage;
 const IDLE: Duration = Duration::from_secs(30);
 const WHOLE: Duration = Duration::from_secs(60);
 const LINGER: Duration = Duration::from_millis(500);
+const LINGERS: u32 = 4;
 
 pub type Handler = Arc<dyn Fn(&Request, &mut Responder) -> Result<(), String> + Send + Sync>;
 
@@ -126,15 +127,17 @@ fn answer(socket: TcpStream, handler: &Handler, whole: Duration) {
 }
 
 fn drain(socket: &mut TcpStream) {
-    let ready = socket
-        .shutdown(Shutdown::Write)
-        .and_then(|_| socket.set_read_timeout(Some(LINGER)));
-    if ready.is_err() {
+    if socket.shutdown(Shutdown::Write).is_err() {
         return;
     }
     let mut buffer = [0u8; 4096];
     let mut left = MAX_HEAD * 4;
+    let until = Instant::now() + LINGER * LINGERS;
     while left > 0 {
+        let wait = until.saturating_duration_since(Instant::now()).min(LINGER);
+        if wait.is_zero() || socket.set_read_timeout(Some(wait)).is_err() {
+            return;
+        }
         match socket.read(&mut buffer) {
             Ok(0) | Err(_) => return,
             Ok(n) => left = left.saturating_sub(n),

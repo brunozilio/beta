@@ -217,3 +217,23 @@ fn every_op_has_a_name() {
         ["eq", "ne", "lt", "le", "gt", "ge", "in", "contains"]
     );
 }
+
+#[test]
+fn a_step_or_signal_whose_name_has_a_dot_is_read_by_its_whole_name() {
+    let state = state(
+        Value::Null,
+        vec![
+            ("fetch.user".to_string(), parsed(r#"{"status":"ok"}"#)),
+            ("a".to_string(), parsed(r#"{"b":1}"#)),
+            ("a.b".to_string(), parsed(r#"{"c":2}"#)),
+        ],
+        vec![("order.approved".to_string(), parsed(r#"{"by":"ada"}"#))],
+    );
+    let text = |path: &str| lookup(&state, path).and_then(Value::as_str);
+    assert_eq!(text("steps.fetch.user.status"), Some("ok"));
+    assert_eq!(text("signals.order.approved.by"), Some("ada"));
+    assert!(lookup(&state, "signals.order.approved").is_some());
+    assert_eq!(lookup(&state, "steps.a.b"), Some(&Value::Number(1.0)));
+    assert_eq!(lookup(&state, "steps.a.b.c"), Some(&Value::Number(2.0)));
+    assert_eq!(lookup(&state, "steps.fetch.missing"), None);
+}

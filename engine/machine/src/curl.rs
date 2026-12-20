@@ -6,6 +6,7 @@ const CONNECT_SECONDS: u32 = 30;
 const STALL_SECONDS: u32 = 120;
 const BUFFER: usize = 16 * 1024;
 const SEPARATOR: &[u8] = b"\r\n\r\n";
+const HEAD_LIMIT: usize = 256 * 1024;
 const TIMED_OUT: i32 = 28;
 const SAID_MOST: usize = 300;
 pub const FILE_MARK: char = '@';
@@ -180,8 +181,12 @@ fn parse_head(block: &[u8]) -> Option<Head> {
 }
 
 fn interim(block: &[u8], head: &Head) -> bool {
+    let first = block
+        .split(|byte| *byte == b'\r')
+        .next()
+        .unwrap_or_default();
     head.status < 200
-        || String::from_utf8_lossy(block)
+        || String::from_utf8_lossy(first)
             .to_ascii_lowercase()
             .contains("connection established")
 }
@@ -212,7 +217,7 @@ impl Reading {
             self.head = Some(head);
             return go;
         }
-        true
+        self.pending.len() <= HEAD_LIMIT
     }
 }
 

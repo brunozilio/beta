@@ -28,6 +28,8 @@ fn whoever_signs_in_must_be_in_the_directory_and_active() {
     let kept = Arc::new(Kept::new(home));
     let stands = standing(Arc::clone(&kept));
     let (ana, by_id) = (signed("sso:7", "ANA@acme.com"), signed("sso:42", "Ana"));
+    assert!(stands(&ana));
+    kept.enforce(true);
     assert!(!stands(&ana));
     kept.put(user("ana@acme.com", true)).unwrap();
     assert!(stands(&ana) && stands(&by_id));
@@ -38,4 +40,23 @@ fn whoever_signs_in_must_be_in_the_directory_and_active() {
     assert!(stands(&Principal::owner()) && stands(&signed("key", "key")));
     kept.remove("u1").unwrap();
     assert!(kept.all().is_empty());
+}
+
+#[test]
+fn a_disabled_record_of_the_same_subject_wins_over_a_colleague_s_name() {
+    let home = std::env::temp_dir().join(format!("cli-directory-own-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
+    let kept = Arc::new(Kept::new(home.clone()));
+    kept.enforce(true);
+    let stands = standing(Arc::clone(&kept));
+    kept.put(user("ana@acme.com", false)).unwrap();
+    let bia = User {
+        id: "u2".to_string(),
+        outside: "99".to_string(),
+        ..user("bia@acme.com", true)
+    };
+    kept.put(bia).unwrap();
+    assert!(!stands(&signed("sso:42", "bia@acme.com")));
+    assert!(stands(&signed("sso:7", "bia@acme.com")));
+    let _ = std::fs::remove_dir_all(&home);
 }

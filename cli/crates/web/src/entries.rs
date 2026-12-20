@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MOST: usize = 1_000;
+const EACH: usize = 10;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Entry {
@@ -82,9 +83,25 @@ impl Entries {
         }
     }
 
+    fn make_room_for(&mut self, principal: &Principal) {
+        let theirs = self
+            .held
+            .iter()
+            .filter(|(_, each)| each.principal.id == principal.id);
+        let mut theirs: Vec<(u64, String)> = theirs
+            .map(|(key, each)| (each.until, key.clone()))
+            .collect();
+        theirs.sort();
+        let over = (theirs.len() + 1).saturating_sub(EACH);
+        for (_, key) in theirs.into_iter().take(over) {
+            self.held.remove(&key);
+        }
+    }
+
     pub fn put(&mut self, entry: Entry) -> Result<String, String> {
         let now = now();
         self.held.retain(|_, each| each.until > now);
+        self.make_room_for(&entry.principal);
         if self.held.len() >= MOST {
             return Err("too many people are entering at once; try again in a minute".to_string());
         }

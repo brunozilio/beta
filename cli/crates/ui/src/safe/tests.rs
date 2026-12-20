@@ -12,6 +12,7 @@ fn mode_switches_and_hidden_text_are_shown_and_never_run() {
     assert_eq!(text("\x1b[8m"), "␛[8m");
     assert_eq!(styled("\x1b[?2004l\x1b[8m"), "␛[?2004l␛[8m");
     assert_eq!(styled("\x1b[1;8m"), "␛[1;8m");
+    assert_eq!(styled("\x1b[08m"), "␛[08m");
 }
 
 #[test]

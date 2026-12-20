@@ -69,6 +69,14 @@ fn groups(claims: &Value, name: &str) -> Option<Vec<String>> {
     Some(list.filter_map(Value::as_str).map(str::to_string).collect())
 }
 
+fn named(claims: &Value) -> Option<String> {
+    let verified = claims.get("email_verified");
+    let unverified = verified == Some(&Value::Bool(false))
+        || text(claims, "email_verified").as_deref() == Some("false");
+    let email = text(claims, "email").filter(|_| !unverified);
+    email.or_else(|| text(claims, "preferred_username"))
+}
+
 impl Oidc {
     pub fn new(
         settings: Settings,
@@ -181,8 +189,10 @@ impl SignOn for Oidc {
         let mut list = held(&self.waiting);
         let now = self.clock.now_ms();
         list.retain(|_, each| each.until > now);
-        if list.len() >= MOST {
-            return Err("too many people are signing in at once; try again in a minute".into());
+        let oldest = list.iter().min_by_key(|(_, each)| each.until);
+        if let Some((state, _)) = oldest.filter(|_| list.len() >= MOST) {
+            let state = state.clone();
+            list.remove(&state);
         }
         list.insert(state.clone(), waiting);
         let mark = if places.authorize.contains('?') {
@@ -215,9 +225,7 @@ impl SignOn for Oidc {
         let person = text(&claims, "sub").unwrap_or_default();
         let groups = groups(&claims, &self.settings.groups)
             .unwrap_or_else(|| self.asked(&places, &body, &person));
-        let names = ["email", "preferred_username", "name"];
-        let name = names.iter().find_map(|name| text(&claims, name));
-        let name = name.unwrap_or_else(|| person.clone());
+        let name = named(&claims).unwrap_or_else(|| person.clone());
         self.settings.grants.admitted(&person, name, &groups)
     }
 }

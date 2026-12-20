@@ -207,7 +207,7 @@ test("a lock left as a plain file is refused with what to do, and the append lea
   }
 });
 
-test("the lock folder holds one owner naming the host, the process and a token, and is gone once the append is done", () => {
+test("the lock folder holds one owner naming the host, the process, its thread and a token, and is gone once the append is done", () => {
   const dir = folder();
   try {
     const path = join(dir, "run.jsonl.lock");
@@ -215,7 +215,7 @@ test("the lock folder holds one owner naming the host, the process and a token, 
       readdirSync(path).map((name) => ({ name, owner: JSON.parse(readFileSync(join(path, name), "utf8")) as { token: string } })),
     );
     assert.equal(held.length, 1);
-    assert.deepEqual(held[0].owner, { host: hostname(), pid: process.pid, token: held[0].name });
+    assert.deepEqual(held[0].owner, { host: hostname(), pid: process.pid, thread: 0, token: held[0].name });
     assert.match(held[0].name, /^[0-9a-f]{32}$/);
     assert.deepEqual(readdirSync(dir), []);
   } finally {

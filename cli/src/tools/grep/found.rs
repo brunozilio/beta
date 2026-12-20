@@ -43,22 +43,36 @@ pub(super) fn of_type(kind: &str, path: &str) -> Result<bool, String> {
     Ok(endings.contains(&ending))
 }
 
-pub(super) fn lines_matching(text: &str, regex: &Regex, multiline: bool) -> Vec<usize> {
+pub(super) fn lines_matching(
+    text: &str,
+    regex: &Regex,
+    multiline: bool,
+    fuel: &mut usize,
+) -> Result<Vec<usize>, String> {
     let lines: Vec<&str> = text.lines().collect();
+    let mut hits = Vec::new();
     if !multiline {
-        let hits = lines
-            .iter()
-            .enumerate()
-            .filter(|(_, line)| regex.is_match(line));
-        return hits.map(|(at, _)| at).collect();
+        for (at, line) in lines.iter().enumerate() {
+            if regex.is_match_within(line, fuel)? {
+                hits.push(at);
+            }
+        }
+        return Ok(hits);
     }
     let window = |at: usize| lines[at..lines.len().min(at + WINDOW)].join("\n");
-    (0..lines.len())
-        .filter(|at| regex.is_match(&window(*at)))
-        .filter(|at| {
-            at + 1 >= lines.len() || !regex.is_match(&window(at + 1)) || regex.is_match(lines[*at])
-        })
-        .collect()
+    for at in 0..lines.len() {
+        if !regex.is_match_within(&window(at), fuel)? {
+            continue;
+        }
+        let last = at + 1 >= lines.len();
+        if last
+            || !regex.is_match_within(&window(at + 1), fuel)?
+            || regex.is_match_within(lines[at], fuel)?
+        {
+            hits.push(at);
+        }
+    }
+    Ok(hits)
 }
 
 pub(super) struct Context {

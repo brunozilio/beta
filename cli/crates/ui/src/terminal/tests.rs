@@ -1914,6 +1914,14 @@ fn a_flash_and_running_output_cannot_carry_an_escape() {
         .expect("running");
     let frame = term.frame().join("\n");
     assert!(frame.contains("note ␛]52;c;ZXZpbA==␇"), "{frame}");
+    term.flash("go \x1b]8;;https://evil.example\x07here\x1b]8;;\x07 \x1b[31mred")
+        .expect("flash");
+    let flashed = term.frame().join("\n");
+    assert!(
+        flashed.contains("␛]8;;https://evil.example␇here"),
+        "{flashed}"
+    );
+    assert!(flashed.contains("␛[31mred"), "{flashed}");
     assert!(frame.contains("20%\u{FFFD}2J\u{FFFD}"), "{frame}");
     assert!(!frame.contains('\x1b') && !frame.contains('\r'), "{frame}");
 }

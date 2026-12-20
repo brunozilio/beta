@@ -58,7 +58,21 @@ fn compares(op: Op, found: &Value, literal: &Value) -> bool {
 }
 
 pub fn lookup<'a>(state: &'a Value, path: &str) -> Option<&'a Value> {
-    path.split('.').try_fold(state, |at, part| match at {
+    let parts: Vec<&str> = path.split('.').collect();
+    match parts.as_slice() {
+        [root @ ("steps" | "signals"), rest @ ..] if !rest.is_empty() => {
+            let named = state.get(root)?;
+            (1..=rest.len()).find_map(|taken| {
+                let found = named.get(&rest[..taken].join("."))?;
+                descend(found, &rest[taken..])
+            })
+        }
+        _ => descend(state, &parts),
+    }
+}
+
+fn descend<'a>(from: &'a Value, parts: &[&str]) -> Option<&'a Value> {
+    parts.iter().try_fold(from, |at, part| match at {
         Value::Object(_) => at.get(part),
         Value::Array(items) => part.parse::<usize>().ok().and_then(|i| items.get(i)),
         _ => None,

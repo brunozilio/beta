@@ -790,6 +790,27 @@ fn a_failure_in_one_branch_fails_the_run_and_compensates_every_branch() {
 }
 
 #[test]
+fn a_branch_that_completes_after_a_sibling_failed_for_good_is_compensated() {
+    let def = workflow("fan")
+        .parallel("fan", &["y", "x"], Join::All)
+        .step("y")
+        .step("x")
+        .undo("ux")
+        .step("ux")
+        .build();
+    let failing = || {
+        script(|node, _, _, _| match node {
+            "y" => Err(Failure::fatal("no")),
+            _ => Ok(Value::Null),
+        })
+    };
+    let (driver, outcome) = finish(&def, Value::Null, failing());
+    assert!(matches!(outcome, Outcome::Failed(_)));
+    assert_eq!(driver.ran(), vec!["y", "x", "ux"]);
+    replays(&def, Value::Null, failing());
+}
+
+#[test]
 fn a_cancel_after_the_end_changes_nothing() {
     let def = workflow("line").step("a").build();
     let (mut driver, outcome) = finish(&def, Value::Null, echo());

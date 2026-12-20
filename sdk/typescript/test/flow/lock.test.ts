@@ -191,3 +191,34 @@ test("a contender that keeps losing every round to others gives up with a confli
     assert.throws(() => acquire(lock, "run", disk), /keep taking its lock; try the append again/);
   });
 });
+
+function left(lock: string, thread: number): void {
+  mkdirSync(lock);
+  writeFileSync(join(lock, "left"), JSON.stringify({ host: hostname(), pid: process.pid, thread, token: "left" }));
+}
+
+test("a lock this process left behind without releasing it is taken over by this process", () => {
+  scene((lock) => {
+    left(lock, system.thread);
+    const taken = acquire(lock, "run");
+    assert.equal(owner(lock), taken);
+    release(lock, taken);
+  });
+});
+
+test("a lock this process holds is never taken over by this process", () => {
+  scene((lock) => {
+    const held = acquire(lock, "run");
+    conflict(() => acquire(lock, "run"));
+    assert.equal(owner(lock), held);
+    release(lock, held);
+  });
+});
+
+test("a lock another thread of this process holds is never taken over", () => {
+  scene((lock) => {
+    left(lock, system.thread + 1);
+    conflict(() => acquire(lock, "run"));
+    assert.equal(owner(lock), "left");
+  });
+});

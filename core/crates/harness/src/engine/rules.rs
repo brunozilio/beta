@@ -4,13 +4,13 @@ use super::{Engine, Place};
 use json::Value;
 use runtime::{Answered, Control, Ran, held};
 use sdk::hook::{Event, HookResult, Update};
-use sdk::{Attempt, Decision, Front, Message, Past, Turn};
+use sdk::{Agent, Attempt, Decision, Front, Message, Past, Turn};
 
 pub struct Rules<'a> {
     engine: &'a Engine<'a>,
     front: &'a dyn Front,
     main: bool,
-    read_only: bool,
+    agent: &'a dyn Agent,
     who: &'a str,
     place: &'a Place,
     seen: Vec<Message>,
@@ -25,7 +25,7 @@ impl<'a> Rules<'a> {
         engine: &'a Engine<'a>,
         front: &'a dyn Front,
         main: bool,
-        read_only: bool,
+        agent: &'a dyn Agent,
         who: &'a str,
         place: &'a Place,
     ) -> Self {
@@ -33,7 +33,7 @@ impl<'a> Rules<'a> {
             engine,
             front,
             main,
-            read_only,
+            agent,
             who,
             place,
             seen: Vec::new(),
@@ -80,12 +80,13 @@ impl Control for Rules<'_> {
         if let Some(reason) = hooked.block {
             return Decision::Deny(reason);
         }
-        if self.read_only && !attempt.read_only {
+        if self.agent.read_only() && !attempt.read_only {
             return Decision::Deny(crate::notes::READ_ONLY.to_string());
         }
         let engine = self.engine;
         let loaded = held(engine.gate).loaded();
-        let decision = crate::gate::judge(&loaded, &engine.parts.skills, attempt);
+        let offered = engine.parts.skills_for(self.agent);
+        let decision = crate::gate::judge(&loaded, &offered, attempt);
         let decision = fired::lifted(decision, &hooked);
         let asks = matches!(decision, Decision::Ask | Decision::Confirm(_));
         if asks && self.front.attended() {

@@ -36,6 +36,43 @@ landed() {
   git merge-base --is-ancestor HEAD origin/main
 }
 
+unmerged() {
+  git diff --name-only --diff-filter=U | grep -qx "$1"
+}
+
+settle_manifest() {
+  line="version = \"$(git show origin/main:Cargo.toml | version_of)\""
+  sides=$(mktemp -d)
+  for stage in 1 2 3; do
+    git show ":$stage:Cargo.toml" 2>/dev/null | sed "s/^version = \".*\"$/$line/" >"$sides/$stage"
+  done
+  if git merge-file -p "$sides/2" "$sides/1" "$sides/3" >"$sides/merged"; then
+    mv "$sides/merged" Cargo.toml
+    rm -rf "$sides"
+    return 0
+  fi
+  rm -rf "$sides"
+  fail "merging origin/main into $branch conflicts in Cargo.toml beyond the version line: resolve Cargo.toml keeping main's version and $branch's other edits, commit the merge and run make deliver again"
+}
+
+settle() {
+  if unmerged Cargo.toml; then
+    settle_manifest
+    git add Cargo.toml
+  fi
+  lock=no
+  if unmerged Cargo.lock; then
+    git checkout -q --theirs Cargo.lock
+    git add Cargo.lock
+    lock=yes
+  fi
+  [ -z "$(git diff --name-only --diff-filter=U)" ] || fail "merging origin/main into $branch left conflicts outside the version: resolve them, commit and run make deliver again"
+  if [ "$lock" = yes ]; then
+    cargo update --workspace --offline --quiet
+    git add Cargo.lock
+  fi
+}
+
 refresh() {
   fetch --tags
   if landed; then
@@ -43,9 +80,7 @@ refresh() {
   fi
   if ! git merge-base --is-ancestor origin/main HEAD; then
     if ! git merge -q --no-edit -m "chore: merge origin/main" origin/main; then
-      git checkout -q --theirs Cargo.toml Cargo.lock
-      git add Cargo.toml Cargo.lock
-      [ -z "$(git diff --name-only --diff-filter=U)" ] || fail "merging origin/main into $branch left conflicts outside the version: resolve them, commit and run make deliver again"
+      settle
       git commit -q --no-edit -m "chore: merge origin/main"
     fi
   fi
@@ -85,7 +120,11 @@ finish() {
   [ -n "$version" ] || fail "the merge commit $merged of $pr has no version in Cargo.toml: fetch origin and run make deliver again"
   tag="v$version"
   notes=$(git log -1 --format=%b --grep='^chore(release): ' "$merged")
-  git -C "$main" tag -a "$tag" -m "$tag" -m "$notes" "$merged"
+  if tagged=$(git -C "$main" rev-parse -q --verify "refs/tags/$tag^{commit}"); then
+    [ "$tagged" = "$merged" ] || fail "the tag $tag already points at $tagged, not at the merge commit $merged of $pr: find out which delivery made it before moving or deleting it, then run make deliver again"
+  else
+    git -C "$main" tag -a "$tag" -m "$tag" -m "$notes" "$merged"
+  fi
   git -C "$main" push -q origin "refs/tags/$tag"
   git -C "$main" merge -q --ff-only origin/main 2>/dev/null ||
     echo "deliver: the main checkout's main has commits origin/main lacks, so it was not moved; put them on a branch and deliver them" >&2

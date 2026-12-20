@@ -115,3 +115,21 @@ fn empty_loops_end() {
     assert!(hits("^()*$", ""));
     assert!(hits("^(^)*x", "x"));
 }
+
+#[test]
+fn a_class_repeated_past_the_budget_by_its_items_is_refused() {
+    let class: String = ('\u{100}'..'\u{2810}').collect();
+    let pattern = format!("(?:[{class}]{{1000}}){{19}}");
+    assert!(Regex::new(&pattern, false).is_err());
+    assert!(Regex::new(&format!("[{class}]"), false).is_ok());
+}
+
+#[test]
+fn matching_stops_when_its_fuel_runs_out() {
+    let regex = Regex::new("(?:[^z]x){50}q", false).unwrap();
+    let text = format!("{}bq", "ax".repeat(500));
+    let mut little = 1_000;
+    assert!(regex.is_match_within(&text, &mut little).is_err());
+    let mut plenty = usize::MAX;
+    assert_eq!(regex.is_match_within(&text, &mut plenty), Ok(false));
+}

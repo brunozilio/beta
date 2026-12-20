@@ -54,6 +54,21 @@ impl Folder<'_> {
             Some(Kind::Step { undo, .. }) => undo.clone(),
             _ => None,
         };
+        if self.state.frozen() {
+            let failed = matches!(self.state.ending, Some(Ending::Failed(_)));
+            if let Some(undo) = undo
+                && failed
+                && !self.state.compensation.started
+            {
+                self.state.completed.push(Completed {
+                    node: node.to_string(),
+                    visit,
+                    undo,
+                    output: output.clone(),
+                });
+            }
+            return Ok(());
+        }
         let cursor = self.cursor(node, visit)?;
         cursor.stage = Stage::Done;
         cursor.carry = output.clone();
@@ -77,7 +92,7 @@ impl Folder<'_> {
         attempt: u32,
         failure: &Failure,
     ) -> Result<(), String> {
-        if !self.resolve(node, visit, attempt)? {
+        if !self.resolve(node, visit, attempt)? || self.state.frozen() {
             return Ok(());
         }
         let (policy, _) = step_policy(self.def, node)?;
@@ -129,6 +144,6 @@ impl Folder<'_> {
             .cursors
             .iter()
             .any(|cursor| cursor.is(node, visit) && running(&cursor.stage));
-        Ok(live && !self.state.frozen())
+        Ok(live)
     }
 }

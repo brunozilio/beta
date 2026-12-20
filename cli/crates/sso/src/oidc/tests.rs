@@ -14,6 +14,7 @@ struct Provider {
     nonce: Mutex<String>,
     sent: Mutex<Vec<String>>,
     groups: Mutex<Option<String>>,
+    who: Mutex<Option<String>>,
 }
 
 fn ok(body: String) -> Result<Reply, String> {
@@ -38,8 +39,10 @@ impl Http for Provider {
         let nonce = self.nonce.lock().unwrap().clone();
         let groups = self.groups.lock().unwrap().clone();
         let groups = groups.map_or(String::new(), |list| format!(r#","groups":{list}"#));
+        let who = self.who.lock().unwrap().clone();
+        let who = who.unwrap_or_else(|| r#""email":"ana@acme.com""#.to_string());
         let claims = format!(
-            r#"{{"iss":"{ISSUER}","aud":"agents","sub":"42","email":"ana@acme.com","exp":5000,"nonce":"{nonce}"{groups}}}"#
+            r#"{{"iss":"{ISSUER}","aud":"agents","sub":"42",{who},"exp":5000,"nonce":"{nonce}"{groups}}}"#
         );
         let token = base64::encode_url(claims.as_bytes());
         ok(format!(
@@ -160,4 +163,41 @@ fn nobody_enters_without_a_group_late_or_with_the_answer_to_another_sign_in() {
 #[test]
 fn a_form_escapes_everything_but_plain_letters() {
     assert_eq!(form(&[("a", "x y&z=é")]), "a=x%20y%26z%3D%C3%A9");
+}
+
+#[test]
+fn sign_ins_left_unfinished_give_way_to_a_new_one_instead_of_refusing_it() {
+    let (oidc, provider, now) = oidc();
+    let first = oidc.begin().unwrap();
+    now.0.fetch_add(1, Ordering::SeqCst);
+    for _ in 0..1_000 {
+        oidc.begin().unwrap();
+    }
+    let begun = oidc.begin().unwrap();
+    *provider.nonce.lock().unwrap() = field(&begun.url, "nonce");
+    assert!(oidc.finish(&begun.state, "c").is_ok());
+    assert!(oidc.finish(&first.state, "c").is_err());
+}
+
+#[test]
+fn an_unverified_email_or_a_display_name_never_names_the_person() {
+    let (oidc, provider, _) = oidc();
+    for (who, name) in [
+        (r#""email":"bia@acme.com","email_verified":false"#, "42"),
+        (
+            r#""email":"bia@acme.com","email_verified":true"#,
+            "bia@acme.com",
+        ),
+        (
+            r#""email":"bia@acme.com","email_verified":false,"preferred_username":"ana""#,
+            "ana",
+        ),
+        (r#""name":"bia@acme.com""#, "42"),
+    ] {
+        *provider.who.lock().unwrap() = Some(who.to_string());
+        let begun = oidc.begin().unwrap();
+        *provider.nonce.lock().unwrap() = field(&begun.url, "nonce");
+        let admitted = oidc.finish(&begun.state, "c").unwrap();
+        assert_eq!(admitted.principal.name, name, "{who}");
+    }
 }

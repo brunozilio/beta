@@ -59,6 +59,13 @@ fn holds(kind: Assert, place: &Place) -> bool {
     }
 }
 
+fn weight(inst: &Inst) -> usize {
+    match inst {
+        Inst::Class(class) => 1 + class.items.len(),
+        _ => 1,
+    }
+}
+
 fn accepts(inst: &Inst, c: char, ignore_case: bool) -> bool {
     match inst {
         Inst::Char(expected) if ignore_case => fold(c) == *expected,
@@ -69,7 +76,7 @@ fn accepts(inst: &Inst, c: char, ignore_case: bool) -> bool {
     }
 }
 
-pub fn run(program: &[Inst], text: &str, ignore_case: bool) -> bool {
+pub fn run(program: &[Inst], text: &str, ignore_case: bool, fuel: &mut usize) -> Option<bool> {
     let mut current = Threads::new(program.len());
     let mut next = Threads::new(program.len());
     let mut chars = text.chars().peekable();
@@ -85,20 +92,21 @@ pub fn run(program: &[Inst], text: &str, ignore_case: bool) -> bool {
             .iter()
             .any(|pc| program.get(*pc) == Some(&Inst::Match))
         {
-            return true;
+            return Some(true);
         }
         let Some(c) = chars.next() else {
-            return false;
+            return Some(false);
         };
         let place = Place {
             before: Some(c),
             after: chars.peek().copied(),
         };
         for pc in &current.list {
-            if program
-                .get(*pc)
-                .is_some_and(|inst| accepts(inst, c, ignore_case))
-            {
+            let Some(inst) = program.get(*pc) else {
+                continue;
+            };
+            *fuel = fuel.checked_sub(weight(inst))?;
+            if accepts(inst, c, ignore_case) {
                 next.add(program, pc + 1, &place);
             }
         }

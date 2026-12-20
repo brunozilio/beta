@@ -1,4 +1,4 @@
-use super::{all, base, layers, program, verb};
+use super::{all, base, launched, layers, program, verb};
 
 #[test]
 fn every_simple_command_is_listed_with_the_ones_a_shell_is_handed_as_text() {
@@ -42,4 +42,19 @@ fn a_command_is_layered_with_every_script_it_hands_to_a_shell() {
             "echo x > f"
         ]
     );
+}
+
+#[test]
+fn a_program_started_through_a_wrapper_or_a_prefix_with_options_is_among_those_launched() {
+    let names = |text: &str| {
+        let words = all(text).remove(0);
+        launched(&words)
+            .iter()
+            .map(|(name, _)| name.to_string())
+            .collect::<Vec<_>>()
+    };
+    assert!(names("env -i curl host").contains(&"curl".to_string()));
+    assert!(names("timeout 5 /usr/bin/curl host").contains(&"curl".to_string()));
+    assert!(names("xargs -n1 ssh").contains(&"ssh".to_string()));
+    assert_eq!(names("echo curl"), ["echo"]);
 }

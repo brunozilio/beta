@@ -15,9 +15,10 @@ impl Site {
         }
         let body = json::parse(&String::from_utf8_lossy(&request.body)).unwrap_or(Value::Null);
         let text = |name: &str| body.get(name).and_then(Value::as_str).unwrap_or("");
-        let entered = match text("name").trim() {
-            "" => self.door.enter(text("key").trim()),
-            name => self.door.sign_in(name, text("password")),
+        let entered = match (text("name").trim(), text("code").trim()) {
+            ("", "") => self.door.enter(text("key").trim()),
+            ("", code) => self.door.redeem(code),
+            (name, _) => self.door.sign_in(name, text("password")),
         };
         let tried = || self.door.known(text("name").trim());
         match entered {

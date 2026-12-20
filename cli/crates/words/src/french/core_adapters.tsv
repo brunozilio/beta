@@ -95,7 +95,6 @@ the session ended before it started	la session s'est terminée avant de commence
 that address is not from this sign-in; copy the whole address the browser ended on, the one that starts with http://localhost	cette adresse n'est pas celle de cette connexion ; copiez l'adresse entière sur laquelle le navigateur s'est arrêté, celle qui commence par http://localhost
 could not hand over the address: {}; start the sign-in again	impossible de transmettre l'adresse : {} ; recommencez la connexion
 this sign-in took too long or was already used; start again	cette connexion a pris trop de temps ou a déjà servi ; recommencez
-too many people are signing in at once; try again in a minute	trop de personnes se connectent en même temps ; réessayez dans une minute
 {} signed in, but no group of theirs has access; ask who runs this server	{} s'est connecté, mais aucun de ses groupes n'a accès ; parlez à la personne qui gère ce serveur
 the company's answer was refused; whoever runs this server finds the reason in its log	la réponse de l'entreprise a été refusée ; la personne qui gère ce serveur en trouve la raison dans son journal
 the company's sign-in cannot be reached now; whoever runs this server finds the reason in its log	la connexion de l'entreprise est injoignable pour le moment ; la personne qui gère ce serveur en trouve la raison dans son journal

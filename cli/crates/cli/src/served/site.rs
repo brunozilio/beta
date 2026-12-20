@@ -140,10 +140,8 @@ impl Served {
             .passkeys(people)
             .remembering(Arc::new(Signed { home: home.clone() }));
         let directory = Arc::new(Kept::new(home.clone()));
-        let door = match provisioning(&configured(&home)) {
-            Some(_) => door.standing(standing(Arc::clone(&directory))),
-            None => door,
-        };
+        directory.enforce(provisioning(&configured(&home)).is_some());
+        let door = door.standing(standing(Arc::clone(&directory)));
         Served {
             home,
             door,
@@ -165,7 +163,9 @@ impl Served {
     }
 
     fn provisioned(&self, user: &Value) -> Result<Option<Provisioned>, String> {
-        let Some(name) = provisioning(user) else {
+        let name = provisioning(user);
+        self.directory.enforce(name.is_some());
+        let Some(name) = name else {
             return Ok(None);
         };
         let token = variable(&name).ok_or(format!(

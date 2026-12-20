@@ -3,6 +3,7 @@ use json::Value;
 use remote::files;
 use scim::{Directory, User};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use web::Standing;
 
@@ -12,6 +13,7 @@ const SIGNED: &str = "sso:";
 pub struct Kept {
     pub home: PathBuf,
     writing: Mutex<()>,
+    enforced: AtomicBool,
 }
 
 fn read(value: &Value) -> Option<User> {
@@ -34,7 +36,12 @@ impl Kept {
         Kept {
             home,
             writing: Mutex::new(()),
+            enforced: AtomicBool::new(false),
         }
+    }
+
+    pub fn enforce(&self, on: bool) {
+        self.enforced.store(on, Ordering::SeqCst);
     }
 
     fn changed(&self, change: impl FnOnce(&mut Vec<User>)) -> Result<(), String> {
@@ -49,9 +56,13 @@ impl Kept {
         let Some(subject) = person.id.strip_prefix(SIGNED) else {
             return true;
         };
-        let theirs =
-            |user: &User| user.name.eq_ignore_ascii_case(&person.name) || user.outside == subject;
-        self.all().iter().any(|user| user.active && theirs(user))
+        let all = self.all();
+        let own: Vec<&User> = all.iter().filter(|user| user.outside == subject).collect();
+        if !subject.is_empty() && !own.is_empty() {
+            return own.iter().all(|user| user.active);
+        }
+        let named = |user: &&User| user.name.eq_ignore_ascii_case(&person.name);
+        all.iter().filter(named).any(|user| user.active)
     }
 
     fn cut(&self, user: &User) {
@@ -94,7 +105,7 @@ impl Directory for Kept {
 }
 
 pub fn standing(kept: Arc<Kept>) -> Standing {
-    Arc::new(move |person| kept.knows(person))
+    Arc::new(move |person| !kept.enforced.load(Ordering::SeqCst) || kept.knows(person))
 }
 
 #[cfg(test)]

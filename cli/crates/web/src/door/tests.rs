@@ -51,8 +51,8 @@ fn a_key_opens_an_entry_that_ends_when_the_access_is_taken_back() {
 fn a_code_enters_once() {
     let (door, _) = door();
     let code = door.code(Principal::owner()).unwrap();
-    let entry = door.enter(&code).unwrap().unwrap();
-    assert_eq!(door.enter(&code), Ok(None));
+    let entry = door.redeem(&code).unwrap().unwrap();
+    assert_eq!(door.redeem(&code), Ok(None));
     assert_eq!(door.inside(&entry), Some(Principal::owner()));
     door.leave(&entry);
     assert_eq!(door.inside(&entry), None);
@@ -98,14 +98,14 @@ fn whoever_was_inside_stays_inside_after_a_restart_until_they_leave_or_lose_acce
     let (first, _) = restarted();
     let ana = first.enter("ana-key").unwrap().unwrap();
     let owner = first
-        .enter(&first.code(Principal::owner()).unwrap())
+        .redeem(&first.code(Principal::owner()).unwrap())
         .unwrap()
         .unwrap();
     let code = first.code(Principal::owner()).unwrap();
     let (second, one) = restarted();
     assert_eq!(second.inside(&ana).unwrap().name, "ana");
     assert_eq!(second.inside(&owner), Some(Principal::owner()));
-    assert_eq!(second.enter(&code), Ok(None));
+    assert_eq!(second.redeem(&code), Ok(None));
     second.leave(&owner);
     one.open.store(false, Ordering::SeqCst);
     assert_eq!(second.inside(&ana), None);
@@ -131,4 +131,44 @@ fn what_is_kept_is_neither_the_entry_nor_the_key_and_an_old_one_is_dropped() {
     access::Ledger::write(&*paper, &old);
     let (late, _) = door();
     assert_eq!(late.remembering(paper).inside(&ana), None);
+}
+
+fn someone(n: usize) -> access::Admitted {
+    access::Admitted {
+        principal: Principal {
+            id: format!("sso:{n}"),
+            name: format!("person {n}"),
+            role: Role::Viewer,
+        },
+        lasts: std::time::Duration::from_secs(600),
+    }
+}
+
+#[test]
+fn one_person_signing_in_again_and_again_keeps_only_their_newest_entries_and_blocks_nobody() {
+    let (door, _) = door();
+    let first = door.enter("ana-key").unwrap().unwrap();
+    let mut last = first.clone();
+    for _ in 0..1_100 {
+        last = door.enter("ana-key").unwrap().unwrap();
+    }
+    assert_eq!(door.inside(&first), None);
+    assert_eq!(door.inside(&last).unwrap().name, "ana");
+    let owner = door.redeem(&door.code(Principal::owner()).unwrap());
+    assert!(door.inside(&owner.unwrap().unwrap()).is_some());
+    assert!(door.admit(someone(1)).is_ok());
+}
+
+#[test]
+fn a_code_that_found_no_room_still_works_once_there_is_some() {
+    let (door, _) = door();
+    let entries: Vec<String> = (0..1_000)
+        .map(|n| door.admit(someone(n)).unwrap())
+        .collect();
+    let code = door.code(Principal::owner()).unwrap();
+    assert!(door.redeem(&code).is_err());
+    door.leave(&entries[0]);
+    let entry = door.redeem(&code).unwrap().unwrap();
+    assert_eq!(door.inside(&entry), Some(Principal::owner()));
+    assert_eq!(door.redeem(&code), Ok(None));
 }

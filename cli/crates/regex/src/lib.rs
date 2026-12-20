@@ -33,15 +33,22 @@ impl Regex {
     }
 
     pub fn is_match(&self, text: &str) -> bool {
+        let mut fuel = usize::MAX;
+        self.is_match_within(text, &mut fuel).unwrap_or(false)
+    }
+
+    pub fn is_match_within(&self, text: &str, fuel: &mut usize) -> Result<bool, String> {
         if let Some(needle) = &self.needle {
             if !text.contains(needle.as_str()) {
-                return false;
+                return Ok(false);
             }
             if self.exact {
-                return true;
+                return Ok(true);
             }
         }
-        vm::run(&self.program, text, self.ignore_case)
+        vm::run(&self.program, text, self.ignore_case, fuel).ok_or_else(|| {
+            "the pattern needs too much work on this text; use a simpler pattern, fewer repeats or a narrower path".to_string()
+        })
     }
 }
 

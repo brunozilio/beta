@@ -108,7 +108,7 @@ fn colour_len(rest: &str) -> Option<usize> {
 fn conceals(codes: &str) -> bool {
     let mut codes = codes.split(';');
     while let Some(code) = codes.next() {
-        if code == CONCEAL {
+        if code.trim_start_matches('0') == CONCEAL {
             return true;
         }
         if COLOUR_SPACES.contains(&code) {

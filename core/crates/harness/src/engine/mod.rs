@@ -112,7 +112,7 @@ impl Engine<'_> {
     ) -> Result<Outcome, Refusal> {
         let main = part == Part::Main;
         self.with_job(agent, front, (part, who), place, |job| {
-            let mut rules = Rules::new(self, front, main, agent.read_only(), who, place);
+            let mut rules = Rules::new(self, front, main, agent, who, place);
             run(job, &self.config, messages, &mut rules)
         })?
     }

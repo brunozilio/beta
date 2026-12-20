@@ -18,7 +18,7 @@ const WORDS: [&str; 12] = [
     "csrf",
 ];
 
-const EXACT: [&str; 2] = ["code", "sig"];
+const EXACT: [&str; 4] = ["code", "sig", "device_code", "user_code"];
 
 const HARMLESS: [&str; 12] = [
     "accept",

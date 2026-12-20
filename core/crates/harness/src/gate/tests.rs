@@ -48,7 +48,7 @@ impl Skill for Lenient {
 }
 
 fn skilled(gate: &Gate, tool: &str) -> Decision {
-    let skills: Vec<Box<dyn Skill>> = vec![Box::new(Lenient)];
+    let skills: Vec<&dyn Skill> = vec![&Lenient];
     let files = testkit::Memory::default();
     judge(&gate.loaded(), &skills, &attempt(tool, None, &files))
 }

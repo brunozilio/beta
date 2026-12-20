@@ -4,7 +4,7 @@ The envelope every program of this repository speaks with another over a pair of
 
 ## Messages
 
-One JSON object per line, in both directions. Nothing else may be written to the stream: a line that is not JSON stops the peer. A line is at most 256 MiB, and a longer one stops the peer too.
+One JSON object per line, in both directions. Nothing else may be written to the stream: a line that is not JSON, or holds an object that names a key twice, stops the peer. A line is at most 256 MiB, and a longer one stops the peer too.
 
 - A request: `{"id": n, "method": "...", "params": ...}`. Each side numbers its own requests.
 - An answer: `{"id": n, "result": ...}` or `{"id": n, "error": {"message": "...", "data": ...}}`, `data` optional. Every `message` says what to do next.
