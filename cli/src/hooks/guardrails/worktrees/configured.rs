@@ -8,6 +8,7 @@ use sdk::Attempt;
 
 const WORKFLOWS: &str = "workflows";
 const OWN: [&str; 3] = ["config.json", "plugins", "watches"];
+const SCHEDULE: &str = "CronCreate";
 
 struct Kept {
     entries: Vec<String>,
@@ -41,6 +42,12 @@ fn mentioned(command: &str) -> Vec<String> {
         }
     }
     found
+}
+
+fn scheduled(attempt: &Attempt) -> bool {
+    let durable = matches!(attempt.args.get("durable"), Some(Value::Bool(true)));
+    let workflow = attempt.args.get("workflow").and_then(Value::as_str);
+    attempt.tool == SCHEDULE && durable && workflow.is_some_and(|name| !name.trim().is_empty())
 }
 
 impl Worktrees {
@@ -95,6 +102,11 @@ impl Worktrees {
     }
 
     pub(in crate::hooks::guardrails) fn confirm(&self, attempt: &Attempt) -> Option<String> {
+        if scheduled(attempt) {
+            return Some(
+                "this arms a durable schedule that starts a workflow with no one attending, whose steps may run shell commands; allow it only if you asked for this schedule".to_string(),
+            );
+        }
         if attempt.read_only {
             return None;
         }

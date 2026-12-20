@@ -124,3 +124,18 @@ fn the_workflows_of_a_main_checkout_ask_while_its_other_configuration_stays_bloc
     let tree = filled("{folder}/worktrees/t1/{folder}/workflows/w/flow.json");
     assert_eq!(rail.confirm(&edit(&[&tree]).get()), None);
 }
+
+#[test]
+fn a_durable_schedule_that_starts_a_workflow_asks_the_person() {
+    let rail = plain();
+    let durable = r#"{"cron":"0 9 * * *","durable":true,"workflow":"release"}"#;
+    let held = read(&[]);
+    let asked = rail.confirm(&held.with_args(durable).named("CronCreate").get());
+    assert!(asked.is_some_and(|reason| reason.contains("durable schedule")));
+    let session = r#"{"cron":"0 9 * * *","prompt":"check the build"}"#;
+    let held = read(&[]);
+    assert_eq!(
+        rail.confirm(&held.with_args(session).named("CronCreate").get()),
+        None
+    );
+}

@@ -19,6 +19,13 @@ impl Held {
         }
     }
 
+    pub fn named(self, tool: &str) -> Held {
+        Held {
+            tool: tool.to_string(),
+            ..self
+        }
+    }
+
     pub fn get(&self) -> Attempt<'_> {
         Attempt {
             tool: &self.tool,
