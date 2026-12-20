@@ -2,7 +2,6 @@ pub mod asked;
 mod attached;
 mod begun;
 mod cloud;
-pub mod far;
 mod place;
 
 pub use begun::begun;

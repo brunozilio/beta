@@ -2,7 +2,7 @@ use super::cloud::Cloud;
 use crate::app::launcher;
 use crate::screen::Screen;
 use crate::watching::seat;
-use remote::{Far, Seat, Task, Viewer, process};
+use remote::{Seat, Task, Viewer, process};
 use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
@@ -27,7 +27,6 @@ pub fn begun(viewer: &Viewer, root: &str, resume: &str) -> Result<String, String
 
 pub enum Place<'a> {
     Here(&'a Path),
-    There(Far),
     Cloud(Cloud, String),
 }
 
@@ -35,7 +34,6 @@ impl Place<'_> {
     pub fn connect(&self) -> Result<Viewer, String> {
         match self {
             Place::Here(home) => Ok(Viewer::connect(home)?.carrying(launcher::inherited())),
-            Place::There(far) => Ok(far.connect(false)?.0),
             Place::Cloud(cloud, _) => Ok(cloud.connect("")?.viewer),
         }
     }
@@ -58,15 +56,11 @@ impl Place<'_> {
     pub fn patience(&self) -> Duration {
         match self {
             Place::Here(_) => HERE,
-            Place::There(_) | Place::Cloud(..) => THERE,
+            Place::Cloud(..) => THERE,
         }
     }
 
     pub fn far(&self) -> bool {
-        !matches!(self, Place::Here(_))
-    }
-
-    pub fn clouded(&self) -> bool {
         matches!(self, Place::Cloud(..))
     }
 
@@ -87,14 +81,6 @@ impl Place<'_> {
             Place::Here(_) => format!("{name} --resume {session}"),
             Place::Cloud(cloud, _) => {
                 format!("{name} connect {} --resume {session}", cloud.address)
-            }
-            Place::There(far) => {
-                let identity = far.identity.as_ref();
-                let identity = identity.map_or(String::new(), |path| format!("-i {path} "));
-                format!(
-                    "{name} connect {identity}{} --resume {session}",
-                    far.destination
-                )
             }
         }
     }

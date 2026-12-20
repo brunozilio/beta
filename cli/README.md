@@ -166,7 +166,7 @@ As sessões rodam no daemon do `<name>`, e o terminal é só a janela delas: fec
 
 Para usar o `<name>` de um servidor sem sentir a distância, digite `/connect` e o endereço dele (ou rode `<name> connect https://beta.suaempresa.com`). O navegador abre para você entrar e autorizar este terminal, e a sessão do servidor aparece no lugar da sua. A sessão, os arquivos e os comandos ficam no servidor; o que você digita aparece na hora e, se a conexão cair, ele volta sozinho de onde estava. Depois da primeira vez, `<name> connect` basta. `/disconnect` sai do servidor e apaga o acesso. `--resume <id>` continua uma sessão.
 
-Também dá para ir por SSH, na sua própria conta do servidor: `<name> connect usuario@servidor [pasta]`, com `-i <chave>` para escolher a chave. Nos dois casos, o `<name>` precisa estar atualizado dos dois lados.
+O `<name>` precisa estar atualizado no seu computador e no servidor.
 
 Mande uma conversa para o fundo com `/background` e continue trabalhando em outra. A lista de sessões mostra o que está rodando, o que terminou e o que precisa de você.
 

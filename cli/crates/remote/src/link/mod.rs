@@ -1,5 +1,4 @@
 pub mod client;
-pub mod far;
 mod inbound;
 mod relink;
 pub mod route;
