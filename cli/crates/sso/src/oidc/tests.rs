@@ -161,3 +161,17 @@ fn nobody_enters_without_a_group_late_or_with_the_answer_to_another_sign_in() {
 fn a_form_escapes_everything_but_plain_letters() {
     assert_eq!(form(&[("a", "x y&z=é")]), "a=x%20y%26z%3D%C3%A9");
 }
+
+#[test]
+fn sign_ins_left_unfinished_give_way_to_a_new_one_instead_of_refusing_it() {
+    let (oidc, provider, now) = oidc();
+    let first = oidc.begin().unwrap();
+    now.0.fetch_add(1, Ordering::SeqCst);
+    for _ in 0..1_000 {
+        oidc.begin().unwrap();
+    }
+    let begun = oidc.begin().unwrap();
+    *provider.nonce.lock().unwrap() = field(&begun.url, "nonce");
+    assert!(oidc.finish(&begun.state, "c").is_ok());
+    assert!(oidc.finish(&first.state, "c").is_err());
+}

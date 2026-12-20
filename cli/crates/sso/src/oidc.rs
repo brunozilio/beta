@@ -181,8 +181,10 @@ impl SignOn for Oidc {
         let mut list = held(&self.waiting);
         let now = self.clock.now_ms();
         list.retain(|_, each| each.until > now);
-        if list.len() >= MOST {
-            return Err("too many people are signing in at once; try again in a minute".into());
+        let oldest = list.iter().min_by_key(|(_, each)| each.until);
+        if let Some((state, _)) = oldest.filter(|_| list.len() >= MOST) {
+            let state = state.clone();
+            list.remove(&state);
         }
         list.insert(state.clone(), waiting);
         let mark = if places.authorize.contains('?') {

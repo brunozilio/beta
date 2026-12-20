@@ -301,3 +301,12 @@ fn an_answer_that_is_not_one_is_refused_without_harm() {
     assert!(server.saml.posted());
     assert!(server.saml.metadata().unwrap().contains("/api/sso/saml"));
 }
+
+#[test]
+fn sign_ins_left_unfinished_give_way_to_a_new_one_instead_of_refusing_it() {
+    let server = server("metadata");
+    for _ in 0..1_000 {
+        server.saml.begin().unwrap();
+    }
+    assert!(server.answered(&kept("good")).is_ok());
+}
