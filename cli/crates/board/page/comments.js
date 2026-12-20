@@ -37,7 +37,7 @@ export function commentable(prose, view, repaint) {
   }
 
   function editor(quote, rect) {
-    const field = h("textarea", { rows: 3, placeholder: "Add your feedback...", "aria-label": "Your comment" });
+    const field = h("textarea", { rows: 3, placeholder: "Your feedback", "aria-label": "Your comment" });
     const add = h("button.btn.blue", { disabled: true }, "Add comment");
     const close = () => layer.replaceChildren();
     const save = () => {
@@ -50,7 +50,10 @@ export function commentable(prose, view, repaint) {
     field.addEventListener("input", () => (add.disabled = !field.value.trim()));
     field.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) save();
-      if (event.key === "Escape") close();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
     });
     add.addEventListener("click", save);
     const pop = h(

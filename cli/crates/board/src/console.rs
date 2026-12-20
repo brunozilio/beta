@@ -2,7 +2,7 @@ use crate::card::{Card, spoken};
 use crate::machine::Programs;
 use crate::runner::{Heed, Runner, Turn};
 use crate::store::{Listeners, Store, Writer};
-use crate::value::{object, string, text};
+use crate::value::{list, object, set, string, text};
 use json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -32,6 +32,10 @@ fn part(event: &Value, name: &str, otherwise: Value) -> Value {
 
 fn none() -> Value {
     Value::Array(Vec::new())
+}
+
+fn models(arguments: &Value) -> Vec<Value> {
+    list(arguments, "model").to_vec()
 }
 
 impl Console {
@@ -66,6 +70,14 @@ impl Console {
         self.offers().menu.clone()
     }
 
+    pub fn models(&self) -> Vec<String> {
+        let offers = self.offers();
+        let listed = offers.menu.get("arguments").map(models);
+        let listed = listed.unwrap_or_default();
+        let ids = listed.iter().map(|each| text(each, "name").to_string());
+        ids.collect()
+    }
+
     pub fn mentions(&self) -> Value {
         self.offers().mentions.clone()
     }
@@ -74,9 +86,16 @@ impl Console {
         let mut offers = self.offers();
         match text(event, "type") {
             "menu" => {
+                let mut arguments = part(event, "arguments", object(Vec::new()));
+                let known = offers.menu.get("arguments").map(models);
+                if let Some(known) =
+                    known.filter(|known| !known.is_empty() && models(&arguments).is_empty())
+                {
+                    set(&mut arguments, "model", Value::Array(known));
+                }
                 offers.menu = object(vec![
                     ("entries", part(event, "entries", none())),
-                    ("arguments", part(event, "arguments", object(Vec::new()))),
+                    ("arguments", arguments),
                 ]);
                 Some(object(vec![("menu", offers.menu.clone())]))
             }
@@ -106,19 +125,19 @@ impl Console {
         self.store.add(Card::blank(ID, fields), true)
     }
 
-    fn turn(&self, card: &Card, prompt: &str) -> Turn {
+    fn turn(&self, prompt: &str) -> Turn {
         Turn {
             prompt: prompt.to_string(),
             mode: "default".to_string(),
-            effort: card.text("effort").to_string(),
+            effort: String::new(),
             model: String::new(),
         }
     }
 
     pub fn start(&self, effort: &str) -> Result<(), String> {
-        let card = self.card(effort);
+        self.card(effort);
         self.store.edit(ID, |card| card.say("session", ""));
-        self.runner.open(ID, &self.turn(&card, ""))
+        self.runner.open(ID, &self.turn(""))
     }
 
     pub fn starting(&self) -> bool {
@@ -126,7 +145,7 @@ impl Console {
     }
 
     pub fn run(&self, effort: &str, words: &str) -> Result<(), String> {
-        let card = self.card(effort);
+        self.card(effort);
         self.store.change(ID, |card| {
             card.push(spoken("user", words));
             card.items_with(|items| {
@@ -134,7 +153,7 @@ impl Console {
                 items.drain(..extra);
             });
         });
-        self.runner.send(ID, &self.turn(&card, words))
+        self.runner.send(ID, &self.turn(words))
     }
 
     pub fn reply(&self, asked: i64, given: (Option<&Value>, bool)) -> bool {
@@ -160,6 +179,14 @@ impl Heed for Console {
         if let Some(told) = self.learn(event) {
             self.listeners.tell(told);
         }
+    }
+
+    fn chose(&self, _id: &str, (model, effort): (&str, &str)) -> bool {
+        self.store.edit(ID, |card| card.say("effort", effort));
+        let chosen = vec![("model", string(model)), ("effort", string(effort))];
+        self.listeners
+            .tell(object(vec![("chosen", object(chosen))]));
+        false
     }
 }
 

@@ -32,6 +32,7 @@ function onKey(event) {
     return closeDialog(dialog, (body) => answer(dialog, body));
   }
   if (event.target.closest?.("textarea, input")) return;
+  event.preventDefault();
   hide();
 }
 document.addEventListener("keydown", onKey);
@@ -55,7 +56,7 @@ export function consolePanel() {
   const running = card.state === "running" || card.state === "waiting";
   const scroller = panel?.querySelector(".console-scroll") || h("div.console-scroll");
   scroller.onscroll = () => (stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60);
-  replace(scroller, nodes.length ? h("div.timeline-inner", {}, nodes) : h("div.console-empty", {}, "Type / in the box below to run a command."));
+  replace(scroller, nodes.length ? h("div.timeline-inner", {}, nodes) : h("div.console-empty", {}, "Type / to run a command"));
   const dialog = pendingDialog(card);
   const fresh =
     panel ||

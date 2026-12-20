@@ -19,7 +19,7 @@ function rise(element) {
   element.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" });
 }
 
-const SEND_CHOICES = [{ id: "send", label: "Send feedback and keep planning" }];
+const SEND_CHOICES = [{ id: "send", label: "Send and keep planning" }];
 
 const PLAN_CHOICES = [
   { id: "accept", label: "Yes, start working" },
@@ -63,8 +63,8 @@ export function mountSession(root, id) {
     model: () => current()?.model,
     running: () => current()?.state === "running",
     files: (query) => filesOf(id, query),
-    onEffort: (effort) => attempt(() => api("PATCH", `/api/cards/${id}`, { effort })),
-    onModel: (model) => attempt(() => api("PATCH", `/api/cards/${id}`, { model })),
+    onEffort: (effort) => ((current().effort = effort), attempt(() => api("PATCH", `/api/cards/${id}`, { effort }))),
+    onModel: (model) => ((current().model = model), attempt(() => api("PATCH", `/api/cards/${id}`, { model }))),
     onStop: () => attempt(() => api("POST", `/api/cards/${id}/stop`)),
     onSend: ({ text, effort }) => {
       stick = true;
@@ -78,19 +78,19 @@ export function mountSession(root, id) {
     const card = current();
     if (!card) return [];
     const list = [];
-    if (card.column === "backlog" && card.state !== "running") list.push({ name: "Start planning", description: "Explore the code and present a plan", icon: "play", run: start });
+    if (card.column === "backlog" && card.state !== "running") list.push({ name: "Start planning", description: "Explore the code and plan", icon: "play", run: start });
     if (card.state === "running") list.push({ name: "Stop agent", description: "End the current run", run: () => attempt(() => api("POST", `/api/cards/${id}/stop`)) });
-    if (card.worktree && hasRepos(card) && !card.pull) list.push({ name: "Open pull request", description: "Push the branch and open a pull request", icon: "pull", run: deliver });
+    if (card.worktree && hasRepos(card) && !card.pull) list.push({ name: "Open pull request", description: "Push the branch", icon: "pull", run: deliver });
     if (card.pull) list.push({ name: "View pull request", description: `#${card.pull.number} on GitHub`, icon: "external", run: () => window.open(card.pull.url, "_blank") });
-    if (card.link) list.push({ name: "Open in Jira", description: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
+    if (card.link) list.push({ name: "Open issue", description: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
     if (card.worktree)
       list.push({
-        name: "Open in terminal",
-        description: `Copy the command that opens this worktree in ${brand.name}`,
+        name: "Copy terminal command",
+        description: "Open this worktree in a terminal",
         icon: "terminal",
         run: () => navigator.clipboard?.writeText(`cd '${card.worktree}' && ${brand.name}`).then(() => toast("Command copied")),
       });
-    list.push({ name: "Move to done", description: "Close the task on the board", run: () => attempt(() => api("POST", `/api/cards/${id}/move`, { column: "done" })) });
+    list.push({ name: "Move to done", description: "Close the task", run: () => attempt(() => api("POST", `/api/cards/${id}/move`, { column: "done" })) });
     list.push({ name: "Delete task", description: "Remove the card and its worktree", icon: "trash", run: remove });
     return list;
   }
@@ -107,7 +107,7 @@ export function mountSession(root, id) {
 
   async function remove() {
     const card = current();
-    if (!window.confirm(`Delete “${card.title}” and its worktree? Unpushed work in the worktree is lost.`)) return;
+    if (!window.confirm(`Delete “${card.title}”? Unpushed work is lost.`)) return;
     const done = await attempt(() => api("DELETE", `/api/cards/${id}`));
     if (done) open({ name: "board" });
   }
@@ -189,7 +189,10 @@ export function mountSession(root, id) {
       return reply(asking.asked, { dismiss: true });
     }
     const menu = activeMenu(current());
-    if (!menu) return;
+    if (!menu) {
+      if (event.key === "Escape" && !event.defaultPrevented && current()?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
+      return;
+    }
     const typing = event.target.closest?.("textarea, input");
     if (typing && !event.target.closest(".ask")) return;
     const count = menu.choices.length + 1;
@@ -218,7 +221,7 @@ export function mountSession(root, id) {
     const last = menu.choices.length;
     const field = h("input", {
       value: view.feedback,
-      placeholder: "Tell the agent what to do instead",
+      placeholder: "Do something else",
       "aria-label": "Tell the agent what to do instead",
       onfocus: () => {
         if (view.hot !== last) {
@@ -297,7 +300,7 @@ export function mountSession(root, id) {
         h("h2", {}, count ? `Send ${count} ${count === 1 ? "comment" : "comments"}?` : "Accept this plan?"),
         h("button.icon-btn", { title: "Open the plan", "aria-label": "Open the plan", onclick: () => setDoc("plan") }, icon("down")),
       ),
-      h("div.ask-sub", {}, h("span", {}, count ? `Remove the ${count === 1 ? "comment" : "comments"} to accept the plan` : "Select text in the plan to add comments"), h("span.ask-esc", {}, "Esc to dismiss")),
+      h("div.ask-sub", {}, h("span", {}, count ? `Remove ${count === 1 ? "it" : "them"} to accept the plan` : ""), h("span.ask-esc", {}, "Esc to dismiss")),
       count
         ? commentList(comments, (index) => {
             comments.splice(index, 1);
@@ -369,7 +372,7 @@ export function mountSession(root, id) {
       h(`div.tab${doc === name ? ".on" : ""}`, { onclick: () => setDoc(name), role: "tab", "aria-selected": String(doc === name) }, children, extra || null);
     replace(
       docTabs,
-      tab("issue", [card.source === "jira" ? h("span.lang", {}, "JIRA") : icon("lines"), h("span", {}, card.key || "Task")]),
+      tab("issue", [icon(card.source === "local" ? "lines" : "issue"), h("span", {}, card.key || "Task")]),
       card.plan ? tab("plan", [icon("plan"), h("span", {}, planTitle(card.plan).slice(0, 34))]) : null,
       card.worktree
         ? tab("changes", [
@@ -418,14 +421,14 @@ export function mountSession(root, id) {
         )
       : null;
     return [
-      h(
+      card.source === "local" ? null : h(
         "div.doc-banner",
         {},
-        h("b", {}, card.source === "jira" ? card.key : "Local task"),
+        h("b", {}, card.key),
         card.jiraStatus ? h("span.status-pill.blue", {}, card.jiraStatus) : null,
         card.issueType ? h("span", {}, card.issueType) : null,
         h("span.grow"),
-        card.link ? h("a", { href: card.link, target: "_blank", rel: "noreferrer", style: { display: "inline-flex", gap: "6px", alignItems: "center", fontSize: "12px" } }, "Open in Jira", icon("external")) : null,
+        card.link ? h("a", { href: card.link, target: "_blank", rel: "noreferrer", style: { display: "inline-flex", gap: "6px", alignItems: "center", fontSize: "12px" } }, "Open issue", icon("external")) : null,
       ),
       h(
         "div.plan-doc",
@@ -434,7 +437,7 @@ export function mountSession(root, id) {
           "div.prose",
           {},
           h("h1", {}, card.title),
-          card.description ? h("div", { html: markdown(card.description) }) : h("p", { style: { color: "var(--muted)" } }, "No description."),
+          card.description ? h("div", { html: markdown(card.description) }) : null,
         ),
         h(
           "div",
@@ -456,8 +459,8 @@ export function mountSession(root, id) {
       h(
         "div.doc-banner",
         {},
-        h("b", {}, pending ? "Ready for review" : card.planState === "accepted" ? "Approved" : "Plan"),
-        h("span", {}, pending ? "Select text to add comments on the plan" : `Updated ${ago(card.updatedAt)} ago`),
+        h("b", {}, pending ? "Plan ready" : card.planState === "accepted" ? "Approved" : "Plan"),
+        h("span", {}, pending ? "Select text to comment" : `Updated ${ago(card.updatedAt)} ago`),
       ),
       planBody(card, pending),
     ];
@@ -473,13 +476,13 @@ export function mountSession(root, id) {
   function changesDoc(card) {
     if (view.diff === null) {
       loadDiff(true);
-      return h("div.blank-doc", {}, "Reading the changes…");
+      return h("div.blank-doc", {}, "Loading…");
     }
     const shown = diffView(view.diff, view.folded, (path) => {
       view.folded.has(path) ? view.folded.delete(path) : view.folded.add(path);
       paintDoc(current());
     });
-    return shown || h("div.blank-doc", {}, icon("diff"), card.state === "running" ? "No changes yet; the agent is working." : "No changes on this branch yet.");
+    return shown || h("div.blank-doc", {}, icon("diff"), "No changes yet");
   }
 
   function paintDoc(card) {
@@ -510,7 +513,7 @@ export function mountSession(root, id) {
         ? h("button.diffstat", { title: "Show changes", onclick: () => setDoc("changes") }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`))
         : null,
       card.link
-        ? h("a.icon-btn", { href: card.link, target: "_blank", rel: "noreferrer", title: `Open ${card.key} in Jira`, "aria-label": "Open in Jira" }, icon("bookmark", "icon-l"))
+        ? h("a.icon-btn", { href: card.link, target: "_blank", rel: "noreferrer", title: `Open ${card.key}`, "aria-label": `Open ${card.key}` }, icon("bookmark", "icon-l"))
         : h("button.icon-btn", { title: "Task", "aria-label": "Task details", onclick: () => setDoc("issue") }, icon("bookmark", "icon-l")),
     );
     const rewinding = view.rewind ? [rewindCard()] : null;
@@ -544,7 +547,7 @@ export function mountSession(root, id) {
       view.docOpen ? null : h(
         "div.start-card",
         {},
-        h("div.k", {}, icon(card.source === "jira" ? "jira" : "lines"), card.key || "Local task", card.jiraStatus ? h("span.status-pill", {}, card.jiraStatus) : null),
+        h("div.k", {}, icon(card.source === "local" ? "lines" : "issue"), card.key || "Task", card.jiraStatus ? h("span.status-pill", {}, card.jiraStatus) : null),
         h("h2", {}, card.title),
         card.description ? h("p", {}, card.description) : null,
         h(
@@ -558,7 +561,7 @@ export function mountSession(root, id) {
         ? h(
             "div.recent",
             {},
-            h("h3", {}, "Recent sessions"),
+            h("h3", {}, "Recent"),
             recent.map((each) => h("div.recent-row", { onclick: () => open({ name: "card", id: each.id }) }, h("span.r-name", {}, each.title), h("span.r-age", {}, ago(each.updatedAt)))),
           )
         : null,
@@ -606,12 +609,11 @@ export function mountSession(root, id) {
     const { item, files, busy } = view.rewind;
     const added = (files || []).reduce((sum, file) => sum + file.removed, 0);
     const removed = (files || []).reduce((sum, file) => sum + file.added, 0);
-    const lines = (count) => `${count} ${count === 1 ? "line" : "lines"}`;
     const summary = !files
-      ? h("div.rw-sum", {}, "Reading what changed since this message...")
+      ? h("div.rw-sum", {}, "Loading…")
       : files.length
-        ? h("div.rw-sum", {}, h("span.minus", {}, lines(removed)), " will be removed and ", h("span.plus", {}, lines(added)), ` will be added across ${files.length} ${files.length === 1 ? "file" : "files"}:`)
-        : h("div.rw-sum", {}, "Nothing changed in the code since this message.");
+        ? h("div.rw-sum", {}, h("span.plus", {}, `+${added}`), " ", h("span.minus", {}, `-${removed}`), ` · ${files.length} ${files.length === 1 ? "file" : "files"}`)
+        : h("div.rw-sum", {}, "No changes since this message");
     return h(
       "div.rewind-card",
       { role: "dialog", "aria-label": "Rewind code" },
@@ -620,7 +622,7 @@ export function mountSession(root, id) {
       summary,
       files?.length ? h("div.rw-files", {}, files.map((file) => h("div", {}, file.path))) : null,
       files?.length
-        ? h("div.rw-warn", {}, icon("warn"), h("span", {}, "These files are replaced or deleted, losing any later edits. Command and agent edits elsewhere stay."))
+        ? h("div.rw-warn", {}, icon("warn"), h("span", {}, "Later edits to these files are lost. Other files stay."))
         : null,
       h(
         "div.choices",

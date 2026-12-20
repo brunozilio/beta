@@ -23,7 +23,15 @@ fn allowing_all_edits_is_remembered_and_never_widens_to_commands() {
     let edit = given(EDIT, r#"{"choice":"always"}"#).unwrap();
     assert_eq!(sent(&edit), r#"{"type":"permission","allow":true}"#);
     assert!(edit.allow_edits);
-    assert!(!given(BASH, r#"{"choice":"always"}"#).unwrap().allow_edits);
+    assert!(given(BASH, r#"{"choice":"always"}"#).is_err());
+    let scoped = r#"{"ask":"permission","tool":"Bash","always":"Bash(cargo test:*)"}"#;
+    let bash = given(scoped, r#"{"choice":"always"}"#).unwrap();
+    assert_eq!(
+        sent(&bash),
+        r#"{"type":"permission","allow":true,"always":true}"#
+    );
+    assert_eq!(bash.said, "Always allow Bash(cargo test:*)");
+    assert!(!bash.allow_edits);
     assert!(given(EDIT, "{}").is_err());
 }
 

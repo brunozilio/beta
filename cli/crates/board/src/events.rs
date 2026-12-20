@@ -83,6 +83,7 @@ fn asked(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
             ("input", given(event, "input", empty())),
             ("preview", given(event, "preview", Value::Null)),
             ("reason", given(event, "reason", Value::Null)),
+            ("always", given(event, "always", Value::Null)),
         ]),
         "question" => {
             let questions = list(event, "questions").to_vec();

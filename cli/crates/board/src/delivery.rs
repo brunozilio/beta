@@ -215,12 +215,9 @@ impl Delivery {
 
     pub fn sync(&self, flow: &Flow) -> Result<u64, String> {
         let settings = self.settings(flow);
-        let jira = settings.jira.ok_or_else(|| {
-            format!(
-                "Jira is not connected: run /tools add atlassian in {}, or set JIRA_URL, JIRA_USER and JIRA_TOKEN",
-                sys::brand::name()
-            )
-        })?;
+        let jira = settings
+            .jira
+            .ok_or("no issue tracker connected; add one with /tools")?;
         let projects = flow.projects.all();
         let space = |key: &str| {
             let space = key.split('-').next().unwrap_or("");

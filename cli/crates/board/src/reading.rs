@@ -100,6 +100,7 @@ fn aside(runner: &Runner, (id, number): (&str, u64), event: &Value) -> bool {
             runner.offered(event);
         }
         "mentions" => runner.offered(event),
+        "model" => runner.chose((id, number), event),
         "busy" => {}
         "reveal" => {
             let folder = text(event, "folder");

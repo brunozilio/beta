@@ -24,6 +24,10 @@ impl Said for Heard {
     fn moved(&self, mode: &str) {
         self.moved.lock().unwrap().push(mode.to_string());
     }
+
+    fn remember(&self, tool: &str) {
+        self.moved.lock().unwrap().push(format!("always {tool}"));
+    }
 }
 
 fn kind(event: &Value) -> &str {
@@ -133,4 +137,34 @@ fn input_that_ends_before_a_reply_declines() {
     let inbox = Inbox::default();
     inbox.close();
     assert_eq!(ask(&heard, &inbox, &[]), None);
+}
+
+#[test]
+fn always_is_offered_with_its_scope_and_remembered_only_when_it_was_offered() {
+    let heard = Heard::default();
+    let inbox = Inbox::default();
+    for id in [1, 2] {
+        inbox.take(&format!(
+            r#"{{"type":"permission","id":{id},"allow":true,"always":true}}"#
+        ));
+    }
+    let args = json::parse(r#"{"command":"cargo test --quiet"}"#).unwrap();
+    let plain = Request {
+        tool: "Bash",
+        args: &args,
+        preview: None,
+        reason: None,
+        from: None,
+    };
+    assert_eq!(approve(&heard, &inbox, &plain), Answer::Yes);
+    let warned = Request {
+        reason: Some("touches a secret"),
+        ..plain
+    };
+    assert_eq!(approve(&heard, &inbox, &warned), Answer::Yes);
+    let events = heard.events.lock().unwrap();
+    let offered = |at: usize| events[at].get("always").and_then(Value::as_str);
+    assert!(offered(0).is_some_and(|scope| scope.starts_with("Bash(cargo test")));
+    assert_eq!(offered(1), None);
+    assert_eq!(*heard.moved.lock().unwrap(), ["always Bash"]);
 }
