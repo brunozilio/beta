@@ -1,3 +1,4 @@
+import { brandName, brandOf } from "./logos.js";
 import { t } from "./words.js";
 
 export function modelLabel(model) {
@@ -9,8 +10,7 @@ export function modelLabel(model) {
 }
 
 export function modelChoices(ids) {
-  const providerOf = (id) => id.split(":")[0];
-  const many = new Set(ids.map(providerOf)).size > 1;
-  const twice = (id) => ids.filter((each) => providerOf(each) === providerOf(id) && modelLabel(each) === modelLabel(id)).length > 1;
-  return ids.map((id) => ({ value: id, title: twice(id) ? id.replace(/^[^:]*:/, "") : modelLabel(id), line: many ? providerOf(id) : "" }));
+  const many = new Set(ids.map(brandOf)).size > 1;
+  const twice = (id) => ids.filter((each) => brandOf(each) === brandOf(id) && modelLabel(each) === modelLabel(id)).length > 1;
+  return ids.map((id) => ({ value: id, title: twice(id) ? id.replace(/^[^:]*:/, "") : modelLabel(id), line: many ? brandName(brandOf(id)) : "" }));
 }
