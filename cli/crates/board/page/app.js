@@ -41,7 +41,6 @@ export const state = {
   hideDone: false,
   wide: wideAt(localStorage.getItem(WIDE), window.innerWidth),
   theme: localStorage.getItem("board.theme") || "dark",
-  lastProject: localStorage.getItem("board.project") || "",
   docs: {},
   menu: { entries: [], arguments: {} },
   mentions: { agents: [], skills: [] },
@@ -96,15 +95,7 @@ export function pickDefaults(picked) {
   localStorage.setItem("board.picked", JSON.stringify(picked));
 }
 
-export function repoName(path) {
-  for (const project of state.projects) {
-    const found = project.repos.find((repo) => repo.path === path);
-    if (found) return found.name;
-  }
-  return String(path || "").split("/").pop();
-}
-
-export function projectOf(card) {
+function projectOf(card) {
   return state.projects.find((project) => project.id === card?.project);
 }
 
@@ -337,7 +328,6 @@ async function load() {
     console: data.console || null,
     allowed: data.allowed || state.allowed,
   });
-  if (!state.projects.some((project) => project.id === state.lastProject)) state.lastProject = "";
   render();
 }
 

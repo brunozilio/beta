@@ -93,7 +93,6 @@ function mountSquad(root, wanted) {
     if (!state.projects.some((project) => project.id === saved.id)) state.projects = [...state.projects, saved];
     selected = saved.id;
     fresh();
-    state.lastProject ||= saved.id;
     shown();
     toast(t("{} saved", saved.name));
     paint();

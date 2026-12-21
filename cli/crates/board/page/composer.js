@@ -78,7 +78,7 @@ async function act(id, card, stop) {
   if (delivered?.pull) toast(t("Pull request #{} opened", delivered.pull.number));
 }
 
-export function createComposer(options) {
+function createComposer(options) {
   const task = () => options.task?.() || null;
   const local = { effort: options.effort?.() || state.effort || "high", model: options.model?.() || "", images: [] };
   const look = { token: null, level: null, shut: "", files: [] };
@@ -408,7 +408,7 @@ export function createComposer(options) {
   return { element, refresh: paint, focus: () => textarea.focus() };
 }
 
-export async function filesOf(id, query) {
+async function filesOf(id, query) {
   const found = await attempt(() => api("GET", `/api/cards/${id}/files?q=${encodeURIComponent(query)}`));
   return found?.files || [];
 }
