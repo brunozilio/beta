@@ -25,6 +25,9 @@ const PATHS = {
   unfold: '<path d="M5 6l3-3 3 3M5 10l3 3 3-3"/>',
   undo: '<path d="M5.5 3.2l-3 3 3 3M2.5 6.2h6.7a4 4 0 0 1 0 8H6"/>',
   reply: '<path d="M6.5 4L2.5 8l4 4"/><path d="M2.5 8h6.5a4.5 4.5 0 0 1 4.5 4.5"/>',
+  think: '<path d="M8 2.2a4.2 4.2 0 0 0-2.4 7.65c.5.36.8.9.8 1.5v.25h3.2v-.25c0-.6.3-1.14.8-1.5A4.2 4.2 0 0 0 8 2.2z"/><path d="M6.6 13.8h2.8"/>',
+  up: '<path d="M8 12.5v-9M4.5 7L8 3.5 11.5 7"/>',
+  down: '<path d="M8 3.5v9M4.5 9L8 12.5 11.5 9"/>',
 };
 
 export function glyph(name, size = 16) {
