@@ -1,6 +1,6 @@
 use super::{Ending, Finish, STOPS, Sampling, pick};
 use crate::draft::ROWS;
-use crate::model::{Model, VOCABULARY};
+use crate::model::Model;
 use std::time::Instant;
 
 const PROBE: usize = 24;
@@ -89,7 +89,7 @@ impl Model {
         let next = match drafted {
             true => self.guess(token, run, finish)?,
             false => {
-                let logits = self.feed(&[token], 1)?;
+                let logits = self.rank(&[token])?;
                 Some(pick(&logits, &run.sampling, run.state))
             }
         };
@@ -111,13 +111,13 @@ impl Model {
     ) -> Result<Option<u32>, String> {
         let guesses = self.propose(token, (run.limit - finish.produced).min(ROWS - 1))?;
         if guesses.is_empty() {
-            let logits = self.feed(&[token], 1)?;
+            let logits = self.rank(&[token])?;
             return Ok(Some(pick(&logits, &run.sampling, run.state)));
         }
         let mut block = vec![token];
         block.extend_from_slice(&guesses);
         let rows = self.verify(&block)?;
-        for (index, row) in rows.chunks(VOCABULARY).enumerate() {
+        for (index, row) in rows.iter().enumerate() {
             let next = pick(row, &run.sampling, run.state);
             if guesses.get(index) != Some(&next) {
                 self.settle(index + 1)?;

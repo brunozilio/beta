@@ -14,6 +14,7 @@ use crate::mix::{Mix, combine};
 use crate::numbers::five_k;
 use crate::ple::{Ple, history};
 use crate::scratch::{CHUNK, STREAMS, Scratch, WIDTH};
+use crate::top::{Ranked, Top};
 use crate::weights::{Matrix, RAW, Step, tiled};
 use apple::gpu::Buffer;
 use layer::{Layer, Spot, State};
@@ -34,6 +35,7 @@ pub struct Model {
     states: Vec<State>,
     history: Buffer,
     logits: Buffer,
+    top: Top,
     pub(crate) tokens: Vec<u32>,
     pub(crate) saved: Option<Mark>,
     pub(crate) capturing: bool,
@@ -63,6 +65,7 @@ impl Model {
             scratch: Scratch::open(&device)?,
             history: history(&device)?,
             logits: device.zeros(VOCABULARY)?,
+            top: Top::open(&device, TAPE, VOCABULARY)?,
             states,
             layers,
             device,
@@ -92,6 +95,15 @@ impl Model {
     }
 
     pub fn feed(&mut self, tokens: &[u32], wanted: usize) -> Result<Vec<f32>, String> {
+        self.pass(tokens, wanted, false)
+    }
+
+    pub fn rank(&mut self, tokens: &[u32]) -> Result<Ranked, String> {
+        let ranked = self.pass(tokens, 1, true)?;
+        Ok(Top::split(&ranked).into_iter().next().unwrap_or_default())
+    }
+
+    fn pass(&mut self, tokens: &[u32], wanted: usize, ranked: bool) -> Result<Vec<f32>, String> {
         let wanted = wanted.min(tokens.len());
         if self.logits.words() < wanted * VOCABULARY {
             self.logits = self.device.zeros(wanted * VOCABULARY)?;
@@ -102,7 +114,7 @@ impl Model {
             let start = index * CHUNK;
             let skip = tail.saturating_sub(start).min(piece.len());
             self.tokens.extend_from_slice(piece);
-            logits.extend(self.chunk(piece.len(), skip, false)?);
+            logits.extend(self.chunk(piece.len(), skip, false, ranked)?);
         }
         Ok(logits)
     }
@@ -123,7 +135,7 @@ impl Model {
         self.scratch.found.write(&found)
     }
 
-    pub fn verify(&mut self, tokens: &[u32]) -> Result<Vec<f32>, String> {
+    pub fn verify(&mut self, tokens: &[u32]) -> Result<Vec<Ranked>, String> {
         if tokens.is_empty() || tokens.len() > TAPE {
             return Err(format!("verify 1 to {TAPE} tokens at a time"));
         }
@@ -132,7 +144,8 @@ impl Model {
         }
         self.tokens.extend_from_slice(tokens);
         self.unsettled = tokens.len();
-        self.chunk(tokens.len(), 0, true)
+        let ranked = self.chunk(tokens.len(), 0, true, true)?;
+        Ok(Top::split(&ranked))
     }
 
     pub fn settle(&mut self, kept: usize) -> Result<(), String> {
@@ -162,7 +175,13 @@ impl Model {
         batch.finish()
     }
 
-    fn chunk(&mut self, count: usize, skip: usize, speculative: bool) -> Result<Vec<f32>, String> {
+    fn chunk(
+        &mut self,
+        count: usize,
+        skip: usize,
+        speculative: bool,
+        ranked: bool,
+    ) -> Result<Vec<f32>, String> {
         self.embed(count)?;
         let first = self.tokens.len() - count;
         let unfolded = self.unfolded.take();
@@ -200,11 +219,18 @@ impl Model {
                 skip,
             };
             self.output.apply(&batch, &step, VOCABULARY)?;
+            if ranked {
+                let shape = [rows, VOCABULARY, VOCABULARY];
+                self.top.run(&batch, &self.logits, shape)?;
+            }
         }
         if let Some(draft) = self.draft.as_ref().filter(|_| !speculative) {
             draft.commit(&batch, &s.capture, count, first)?;
         }
         batch.finish()?;
-        self.logits.read(rows * VOCABULARY)
+        match ranked {
+            true => self.top.read(rows),
+            false => self.logits.read(rows * VOCABULARY),
+        }
     }
 }

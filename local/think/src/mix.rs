@@ -41,8 +41,17 @@ impl Mix {
     ) -> Result<(), String> {
         let inject = self.inject.as_ref().unwrap_or(&self.norm);
         let flags = words(&[usize::from(self.inject.is_some()), usize::from(pending)]);
-        let buffers = [&s.x, &self.norm, inject, &s.y, &s.weights, &s.branch];
-        batch.call("mix_norm", [[count, 1], [WIDTH / 4, 1]], &buffers, &flags)?;
+        let buffers = [
+            &s.x,
+            &self.norm,
+            inject,
+            &s.y,
+            &s.weights,
+            &s.branch,
+            &s.mixing,
+            &s.arrivals,
+        ];
+        batch.call("mix_norm", [[STREAMS, count], [256, 1]], &buffers, &flags)?;
         let step = Step {
             x: &s.y,
             y: &s.low,

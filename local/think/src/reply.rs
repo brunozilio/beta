@@ -1,6 +1,7 @@
 mod step;
 
 use crate::model::Model;
+use crate::top::KEPT;
 use step::{Pace, Run};
 
 pub const STOPS: [u32; 2] = [248_044, 248_046];
@@ -29,16 +30,6 @@ pub struct Finish {
     pub ending: Ending,
 }
 
-fn best(logits: &[f32]) -> u32 {
-    let mut found = 0;
-    for (index, value) in logits.iter().enumerate() {
-        if *value > logits.get(found).copied().unwrap_or(f32::NEG_INFINITY) {
-            found = index;
-        }
-    }
-    found as u32
-}
-
 fn next_random(state: &mut u64) -> f32 {
     *state ^= *state << 13;
     *state ^= *state >> 7;
@@ -46,22 +37,11 @@ fn next_random(state: &mut u64) -> f32 {
     (*state >> 40) as f32 / (1u64 << 24) as f32
 }
 
-pub fn pick(logits: &[f32], sampling: &Sampling, state: &mut u64) -> u32 {
+pub fn pick(ranked: &[(f32, u32)], sampling: &Sampling, state: &mut u64) -> u32 {
     if sampling.temperature <= 0.0 || sampling.top_k == 1 {
-        return best(logits);
+        return ranked.first().map_or(0, |pair| pair.1);
     }
-    let keep = sampling.top_k.clamp(1, logits.len().max(1));
-    let mut ranked: Vec<(f32, u32)> = logits
-        .iter()
-        .enumerate()
-        .map(|(index, value)| (*value, index as u32))
-        .collect();
-    let order = |a: &(f32, u32), b: &(f32, u32)| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1));
-    if keep < ranked.len() {
-        ranked.select_nth_unstable_by(keep - 1, order);
-        ranked.truncate(keep);
-    }
-    ranked.sort_by(order);
+    let ranked = &ranked[..sampling.top_k.clamp(1, KEPT).min(ranked.len())];
     let top = ranked.first().map_or(0.0, |first| first.0);
     let weights: Vec<f32> = ranked
         .iter()
@@ -129,7 +109,7 @@ impl Model {
             }
             _ => cached,
         };
-        let logits = self.feed(&prompt[fed..], 1)?;
+        let logits = self.rank(&prompt[fed..])?;
         let mut state = sampling.seed.max(1);
         let mut finish = Finish {
             prompt: prompt.len(),

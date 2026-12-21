@@ -12,7 +12,9 @@ mod ple;
 mod reply;
 mod scratch;
 pub mod tokens;
+mod top;
 mod weights;
 
 pub use model::{Model, VOCABULARY, tokens};
 pub use reply::{Ending, Finish, STOPS, Sampling, pick};
+pub use top::{KEPT, Ranked, ranking};

@@ -16,6 +16,7 @@ const SOURCE: &str = concat!(
     include_str!("kernels/moe.metal"),
     include_str!("kernels/ple.metal"),
     include_str!("kernels/draft.metal"),
+    include_str!("kernels/top.metal"),
 );
 
 pub struct Device {

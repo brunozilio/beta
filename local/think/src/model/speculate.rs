@@ -52,7 +52,7 @@ impl Model {
         }
         draft.propose(&batch, &self.output, position, width)?;
         batch.finish()?;
-        let (logits, picked) = draft.read(width)?;
-        draft.choose(&logits, &picked, anchor, (most, FLOOR))
+        let (ranked, picked) = draft.read()?;
+        draft.choose(&ranked, &picked, anchor, (most, FLOOR))
     }
 }

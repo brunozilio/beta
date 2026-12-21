@@ -12,20 +12,6 @@ struct Tiling {
     uint skip;
 };
 
-inline bool arrive_last(device atomic_uint* counter, uint splits, uint tid, threadgroup uint* arrival) {
-    atomic_thread_fence(mem_flags::mem_device, memory_order_seq_cst, thread_scope_device);
-    threadgroup_barrier(mem_flags::mem_none);
-    if (tid == 0) {
-        *arrival = atomic_fetch_add_explicit(counter, 1u, memory_order_relaxed);
-    }
-    threadgroup_barrier(mem_flags::mem_threadgroup);
-    if (*arrival != splits - 1) {
-        return false;
-    }
-    atomic_thread_fence(mem_flags::mem_device, memory_order_seq_cst, thread_scope_device);
-    return true;
-}
-
 inline float split_total(float own, uint self, uint splits, device const float* partials, ulong stride) {
     float total = 0.0f;
     for (uint s = 0; s < splits; ++s) {

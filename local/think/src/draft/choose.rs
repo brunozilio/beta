@@ -1,6 +1,7 @@
 use super::file::Tensors;
 use super::pack::widen;
 use super::{Draft, RANK, ROWS};
+use crate::top::Ranked;
 
 const NARROW: u32 = 95_744;
 const SUBSET: u32 = 148_288;
@@ -51,20 +52,6 @@ pub fn vocabulary(tokens: &[u32], anchor: u32) -> Vocabulary {
     }
 }
 
-pub fn top(row: &[f32]) -> Vec<(f32, u32)> {
-    let mut best: Vec<(f32, u32)> = Vec::with_capacity(CANDIDATES + 1);
-    for (index, value) in row.iter().enumerate() {
-        let full = best.len() == CANDIDATES;
-        if full && best.last().is_some_and(|last| *value <= last.0) {
-            continue;
-        }
-        let at = best.partition_point(|each| each.0 >= *value);
-        best.insert(at, (*value, index as u32));
-        best.truncate(CANDIDATES);
-    }
-    best
-}
-
 fn code(tensors: &Tensors, name: &str, token: u32) -> Result<Vec<f32>, String> {
     let mut bytes = vec![0; RANK * 2];
     tensors.row(name, token as usize, &mut bytes)?;
@@ -87,14 +74,13 @@ pub fn edge(before: &[f32], picked: &[f32], after: &[f32]) -> f32 {
 impl Draft {
     pub fn choose(
         &self,
-        logits: &[f32],
+        ranked: &[Ranked],
         picked: &[f32],
         anchor: u32,
         aim: (usize, f32),
     ) -> Result<Vec<u32>, String> {
         let (most, floor) = aim;
         let mut reach = 1.0;
-        let width = logits.len() / (ROWS - 1);
         let mut chain = Vec::new();
         let mut before = code(
             &self.tensors,
@@ -102,11 +88,13 @@ impl Draft {
             anchor,
         )?;
         for position in 0..(ROWS - 1).min(most) {
-            let row = &logits[position * width..(position + 1) * width];
+            let Some(row) = ranked.get(position) else {
+                break;
+            };
             let hidden = &picked[position * RANK..(position + 1) * RANK];
             let mut best: Option<(f32, u32)> = None;
             let mut scores = Vec::with_capacity(16);
-            for (value, token) in top(row) {
+            for &(value, token) in row.iter().take(CANDIDATES) {
                 let after = code(
                     &self.tensors,
                     "candidate_selector.successor_codebook",

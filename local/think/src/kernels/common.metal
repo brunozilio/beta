@@ -41,6 +41,20 @@ inline float group_sum(float value, threadgroup float* room, uint lane, uint gro
     return total;
 }
 
+inline bool arrive_last(device atomic_uint* counter, uint splits, uint tid, threadgroup uint* arrival) {
+    atomic_thread_fence(mem_flags::mem_device, memory_order_seq_cst, thread_scope_device);
+    threadgroup_barrier(mem_flags::mem_none);
+    if (tid == 0) {
+        *arrival = atomic_fetch_add_explicit(counter, 1u, memory_order_relaxed);
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (*arrival != splits - 1) {
+        return false;
+    }
+    atomic_thread_fence(mem_flags::mem_device, memory_order_seq_cst, thread_scope_device);
+    return true;
+}
+
 kernel void copy_rows(device const float* from [[buffer(0)]], device float* to [[buffer(1)]],
                       constant uint* v [[buffer(2)]], uint2 at [[thread_position_in_grid]]) {
     uint width = v[0];
