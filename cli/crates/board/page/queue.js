@@ -25,7 +25,7 @@ function settle(element, out, done) {
 export function createQueue({ glyph, onNow, onEdit, onRemove }) {
   const count = h("span.queue-count");
   const list = h("ul.queue-list");
-  const element = h("section.compose-queue.out", { "aria-label": t("Queued messages"), hidden: true }, h("div.queue-in", {}, h("h3.queue-head", {}, t("Queued"), h("i.queue-sep"), count), list));
+  const element = h("section.dock-queue.out", { "aria-label": t("Queued messages"), hidden: true }, h("div.queue-in", {}, h("h3.dock-queue-head", {}, t("Queued"), h("i.queue-sep"), count), list));
   const rows = new Map();
   let shown = false;
 

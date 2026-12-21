@@ -55,7 +55,6 @@ Create	Créer
 Create {}?	Créer {} ?
 Current folder	Dossier actuel
 Dark or light	Sombre ou clair
-Default	Par défaut
 Default model	Modèle par défaut
 Delete	Supprimer
 Delete task	Supprimer la tâche
@@ -296,7 +295,6 @@ Attached image {}	Image jointe {}
 Attached images	Images jointes
 Effort: {}	Effort : {}
 Model: {}	Modèle : {}
-Or paste them	Ou collez-les
 Remove image {}	Retirer l’image {}
 Run a command	Lancer une commande
 Suggestions	Suggestions
@@ -574,3 +572,15 @@ Search and commands	Recherche et commandes
 Switch squad…	Changer d'équipe…
 No squads yet	Aucune équipe pour l'instant
 Switch squad	Changer d'équipe
+Note for {}	Note pour {}
+Message {}	Message à {}
+Queued for {}	En file pour {}
+Sent to {}	Envoyé à {}
+Switch model	Changer de modèle
+Send to	Envoyer à
+Send to…	Envoyer à…
+Send to: {}	Envoyer à : {}
+Open	Ouvrir
+Stopped {}	Arrêté : {}
+Task created in {}	Tâche créée dans {}
+Task created	Tâche créée

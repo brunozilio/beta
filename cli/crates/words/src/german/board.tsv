@@ -55,7 +55,6 @@ Create	Anlegen
 Create {}?	{} anlegen?
 Current folder	Aktueller Ordner
 Dark or light	Dunkel oder hell
-Default	Standard
 Default model	Standardmodell
 Delete	Löschen
 Delete task	Aufgabe löschen
@@ -296,7 +295,6 @@ Attached image {}	Angehängtes Bild {}
 Attached images	Angehängte Bilder
 Effort: {}	Aufwand: {}
 Model: {}	Modell: {}
-Or paste them	Oder einfügen
 Remove image {}	Bild {} entfernen
 Run a command	Befehl ausführen
 Suggestions	Vorschläge
@@ -574,3 +572,15 @@ Search and commands	Suche und Befehle
 Switch squad…	Team wechseln…
 No squads yet	Noch keine Teams
 Switch squad	Team wechseln
+Note for {}	Notiz für {}
+Message {}	Nachricht an {}
+Queued for {}	Für {} eingereiht
+Sent to {}	An {} gesendet
+Switch model	Modell wechseln
+Send to	Senden an
+Send to…	Senden an…
+Send to: {}	Senden an: {}
+Open	Öffnen
+Stopped {}	Gestoppt: {}
+Task created in {}	Aufgabe in {} erstellt
+Task created	Aufgabe erstellt

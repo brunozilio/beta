@@ -55,7 +55,6 @@ Create	Criar
 Create {}?	Criar {}?
 Current folder	Pasta atual
 Dark or light	Escuro ou claro
-Default	Padrão
 Default model	Modelo padrão
 Delete	Excluir
 Delete task	Excluir tarefa
@@ -296,7 +295,6 @@ Attached image {}	Imagem anexada {}
 Attached images	Imagens anexadas
 Effort: {}	Esforço: {}
 Model: {}	Modelo: {}
-Or paste them	Ou cole-as
 Remove image {}	Remover imagem {}
 Run a command	Executar um comando
 Suggestions	Sugestões
@@ -574,3 +572,15 @@ Search and commands	Pesquisa e comandos
 Switch squad…	Trocar de squad…
 No squads yet	Nenhum squad ainda
 Switch squad	Trocar de squad
+Note for {}	Nota para {}
+Message {}	Mensagem para {}
+Queued for {}	Na fila de {}
+Sent to {}	Enviado para {}
+Switch model	Trocar modelo
+Send to	Enviar para
+Send to…	Enviar para…
+Send to: {}	Enviar para: {}
+Open	Abrir
+Stopped {}	Parado: {}
+Task created in {}	Tarefa criada em {}
+Task created	Tarefa criada

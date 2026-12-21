@@ -15,7 +15,7 @@ macro_rules! served {
 
 fn script(path: &str) -> Option<&'static str> {
     served![path; ".js";
-        "accounts", "app", "asking", "board", "brand", "comments", "composer", "consolepanel", "dialogs", "diffblock", "dom", "editor", "figures", "folders", "folding", "hub", "logos", "md", "menu", "models", "paths", "permissions", "pictures", "projects", "rail", "sash", "session", "settings", "side", "timeline", "tips", "top", "words", "cardview", "glyphs", "draft", "audit", "connect", "mcp", "cardprops", "patch", "changes", "stages", "stepper", "verdict", "squads", "users", "myaccount", "theme", "queue", "expand", "diffs", "layout", "panes", "views", "review", "reviewfiles", "reviewdiff", "thread", "waiting", "marks", "inboxitem", "inbox", "avatar", "reviewmap", "reviewshots", "command", "squad", "cardglyph",
+        "accounts", "app", "asking", "board", "brand", "comments", "composer", "consolepanel", "dialogs", "diffblock", "dom", "editor", "figures", "folders", "folding", "hub", "logos", "md", "menu", "models", "paths", "permissions", "pictures", "projects", "rail", "sash", "session", "settings", "side", "timeline", "tips", "top", "words", "cardview", "glyphs", "draft", "audit", "connect", "mcp", "cardprops", "patch", "changes", "stages", "stepper", "verdict", "squads", "users", "myaccount", "theme", "queue", "expand", "diffs", "layout", "panes", "views", "review", "reviewfiles", "reviewdiff", "thread", "waiting", "marks", "inboxitem", "inbox", "avatar", "reviewmap", "reviewshots", "command", "squad", "cardglyph", "dock",
     ]
 }
 

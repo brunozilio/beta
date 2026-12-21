@@ -28,24 +28,32 @@ export function buttonOf(draft) {
 }
 
 export function commandGroups({ actions, entries, skills, model, effort }) {
-  const skillRows = skills.map(([name, note]) => ({ kind: "skill", value: name, label: `/${name}`, note, icon: "sparkle" }));
-  const commandRows = entries.map((entry) => ({ kind: "command", value: entry.name, label: `/${entry.name}`, note: entry.description, icon: "terminal" }));
+  const actionRows = actions.map((action) => ({ kind: "action", value: action.id, label: action.label, side: action.word, match: action.word, mark: action.id, run: action.run }));
+  const skillRows = skills.map(([name, note]) => ({ kind: "skill", value: name, label: `/${name}`, note, code: true, mark: "spark" }));
+  const commandRows = entries.map((entry) => ({ kind: "command", value: entry.name, label: `/${entry.name}`, note: entry.description, code: true, mark: "terminal" }));
   return [
-    { label: t("Actions"), items: actions.map((action) => ({ kind: "action", label: action.name, note: action.description, icon: action.icon || "play", run: action.run })) },
+    { label: t("Actions"), items: actionRows },
     {
       label: t("Model"),
       items: [
-        { kind: "model", label: t("Model"), side: modelLabel(model), icon: "sliders" },
-        { kind: "effort", label: t("Effort"), side: effortLabel(effort), icon: "sliders" },
+        { kind: "model", label: t("Switch model"), side: modelLabel(model), match: "/model", mark: "bolt" },
+        { kind: "effort", label: t("Effort"), side: effortLabel(effort), match: "/effort", mark: "gauge" },
       ],
     },
-    { label: t("Commands"), items: commandRows },
     { label: t("Skills"), items: skillRows },
+    { label: t("Commands"), items: commandRows },
   ].filter((group) => group.items.length);
 }
 
+export function matching(groups, query) {
+  const wanted = String(query || "").trim().toLowerCase();
+  if (!wanted) return groups;
+  const fits = (item) => [item.label, item.note, item.match].some((each) => String(each || "").toLowerCase().includes(wanted));
+  return groups.map((group) => ({ ...group, items: group.items.filter(fits) })).filter((group) => group.items.length);
+}
+
 export function effortGroups(effort) {
-  return [{ label: t("Effort"), items: EFFORTS.map((each) => ({ kind: "pickEffort", value: each.value, label: each.label(), on: each.value === effort })) }];
+  return [{ label: t("Effort"), items: EFFORTS.map((each) => ({ kind: "pickEffort", value: each.value, label: each.label(), on: each.value === effort, mark: "gauge" })) }];
 }
 
 export function queueKey({ key, shift, command, empty, queued }) {

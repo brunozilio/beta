@@ -55,7 +55,6 @@ Create	Crear
 Create {}?	¿Crear {}?
 Current folder	Carpeta actual
 Dark or light	Oscuro o claro
-Default	Predeterminado
 Default model	Modelo predeterminado
 Delete	Eliminar
 Delete task	Eliminar tarea
@@ -296,7 +295,6 @@ Attached image {}	Imagen adjunta {}
 Attached images	Imágenes adjuntas
 Effort: {}	Esfuerzo: {}
 Model: {}	Modelo: {}
-Or paste them	O pégalas
 Remove image {}	Quitar imagen {}
 Run a command	Ejecutar un comando
 Suggestions	Sugerencias
@@ -574,3 +572,15 @@ Search and commands	Búsqueda y comandos
 Switch squad…	Cambiar de equipo…
 No squads yet	Aún no hay equipos
 Switch squad	Cambiar de equipo
+Note for {}	Nota para {}
+Message {}	Mensaje a {}
+Queued for {}	En cola para {}
+Sent to {}	Enviado a {}
+Switch model	Cambiar modelo
+Send to	Enviar a
+Send to…	Enviar a…
+Send to: {}	Enviar a: {}
+Open	Abrir
+Stopped {}	Detenido: {}
+Task created in {}	Tarea creada en {}
+Task created	Tarea creada
