@@ -1,5 +1,6 @@
 use crate::gguf::{Gguf, Piece};
 use crate::gpu::{Batch, Device, words};
+use crate::model::Fold;
 use crate::numbers::four_nl;
 use crate::scratch::{CHUNK, Scratch, WIDE, WIDTH};
 use crate::weights::{Matrix, ROUNDED, Step, matrix, values, vector};
@@ -81,14 +82,16 @@ impl Ple {
         gguf: &Gguf,
         tokens: &[u32],
         first: usize,
-        count: usize,
+        parents: &[Option<usize>],
     ) -> Result<Vec<f32>, String> {
+        let count = tokens.len() - first;
         let row_bytes = self.table.kind.row_bytes(ROW);
         let mut found = Vec::with_capacity(count * WIDTH);
         let mut bytes = vec![0; row_bytes];
         for at in first..first + count {
             let heads = (self.offsets.as_slice(), self.sizes.as_slice());
-            for row in rows(tokens, at, self.multipliers, heads) {
+            let line = lineage(tokens, first, at, parents);
+            for row in rows(&line, line.len() - 1, self.multipliers, heads) {
                 gguf.read(&self.table, row as usize * row_bytes, &mut bytes)?;
                 found.extend(four_nl(&bytes));
             }
@@ -101,9 +104,9 @@ impl Ple {
         batch: &Batch,
         s: &Scratch,
         history: &Buffer,
-        at: [usize; 2],
+        at: [usize; 3],
     ) -> Result<(), String> {
-        let [count, speculative] = at;
+        let [count, speculative, branched] = at;
         let step = |y, width| Step {
             x: &s.found,
             y,
@@ -120,23 +123,48 @@ impl Ple {
             &s.keys, &s.shared, &s.x, key, query, conv, &s.gated, history,
         ];
         batch.call("ple_gate", [[4, count], [256, 1]], &gate, &words(&[count]))?;
-        let mix = [&s.x, &s.gated, history, &self.taps];
+        let mix = [&s.x, &s.gated, history, &self.taps, &s.tree];
         batch.call(
             "ple_conv",
             [[WIDE / 256, 1], [256, 1]],
             &mix,
-            &words(&[count, if speculative == 0 { count } else { 0 }]),
+            &words(&[count, if speculative == 0 { count } else { 0 }, branched]),
         )
     }
 
-    pub fn settle(&self, batch: &Batch, history: &Buffer, kept: usize) -> Result<(), String> {
+    pub fn settle(
+        &self,
+        batch: &Batch,
+        s: &Scratch,
+        history: &Buffer,
+        fold: &Fold,
+    ) -> Result<(), String> {
         batch.call(
             "ple_shift",
             [[WIDE / 256, 1], [256, 1]],
-            &[history],
-            &words(&[kept]),
+            &[history, &s.path],
+            &words(&[fold.kept, usize::from(fold.moved)]),
         )
     }
+}
+
+fn lineage(tokens: &[u32], first: usize, at: usize, parents: &[Option<usize>]) -> Vec<u32> {
+    let mut line = Vec::with_capacity(3);
+    let mut row = Some(at - first);
+    while let Some(index) = row.filter(|_| line.len() < 3) {
+        line.push(tokens[first + index]);
+        row = match parents.get(index) {
+            Some(parent) => *parent,
+            None => index.checked_sub(1),
+        };
+    }
+    let mut before = first;
+    while line.len() < 3 && before > 0 {
+        before -= 1;
+        line.push(tokens[before]);
+    }
+    line.reverse();
+    line
 }
 
 pub fn history(device: &Device) -> Result<Buffer, String> {

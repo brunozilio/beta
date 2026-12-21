@@ -1,5 +1,6 @@
-use super::choose::{Vocabulary, edge, top, vocabulary};
+use super::choose::{Vocabulary, edge, vocabulary};
 use super::pack::{group, widen};
+use crate::top::ranking;
 
 #[test]
 fn a_group_keeps_zero_on_a_code_and_rounds_like_the_reference() {
@@ -28,8 +29,8 @@ fn the_top_list_orders_by_value_then_by_lower_token() {
     row[5] = 3.0;
     row[9] = 3.0;
     row[2] = 7.0;
-    let best = top(&row);
-    assert_eq!(best.len(), 16);
+    let best = ranking(&row);
+    assert_eq!(best.len(), 32);
     assert_eq!(best[0], (7.0, 2));
     assert_eq!(best[1], (3.0, 5));
     assert_eq!(best[2], (3.0, 9));

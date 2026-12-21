@@ -23,6 +23,13 @@ pub struct Spot {
     pub pending: bool,
     pub speculative: bool,
     pub capture: bool,
+    pub branched: bool,
+}
+
+pub struct Fold {
+    pub kept: usize,
+    pub first: usize,
+    pub moved: bool,
 }
 
 pub struct Layer {
@@ -91,12 +98,18 @@ impl Layer {
             batch.call("copy_rows", shape, &[&s.h, &s.capture], &place)?;
         }
         match (&self.mixer, state) {
-            (Mixer::Gdn(gdn), State::Gdn(memory)) => {
-                gdn.run(batch, s, memory, [at.count, speculative])?
-            }
-            (Mixer::Attend(attend), State::Attend(cache)) => {
-                attend.run(batch, s, cache, [at.first, at.count])?
-            }
+            (Mixer::Gdn(gdn), State::Gdn(memory)) => gdn.run(
+                batch,
+                s,
+                memory,
+                [at.count, speculative, usize::from(at.branched)],
+            )?,
+            (Mixer::Attend(attend), State::Attend(cache)) => attend.run(
+                batch,
+                s,
+                cache,
+                [at.first, at.count, usize::from(at.branched)],
+            )?,
             _ => return Err("a layer lost its memory; load the model again".to_string()),
         }
         self.second.run(batch, s, at.count, true)?;
@@ -108,10 +121,11 @@ impl Layer {
         batch: &Batch,
         s: &Scratch,
         state: &State,
-        kept: usize,
+        fold: &Fold,
     ) -> Result<(), String> {
         match (&self.mixer, state) {
-            (Mixer::Gdn(gdn), State::Gdn(memory)) => gdn.settle(batch, s, memory, kept),
+            (Mixer::Gdn(gdn), State::Gdn(memory)) => gdn.settle(batch, s, memory, fold),
+            (Mixer::Attend(_), State::Attend(cache)) if fold.moved => cache.settle(batch, s, fold),
             _ => Ok(()),
         }
     }

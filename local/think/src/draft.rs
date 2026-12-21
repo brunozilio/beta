@@ -1,16 +1,19 @@
 mod choose;
 mod file;
+mod lookup;
 mod pack;
 mod run;
 
 use crate::gpu::Device;
 use crate::scratch::CHUNK;
+use crate::top::Top;
 use crate::weights::{Matrix, affine};
 use apple::gpu::Buffer;
 use file::Tensors;
 use std::path::Path;
 
-pub use choose::vocabulary;
+pub use choose::{Guess, vocabulary};
+pub use lookup::lookup;
 
 pub const ROWS: usize = 8;
 pub const MASK: u32 = 248_077;
@@ -74,6 +77,7 @@ pub struct Draft {
     selector: Matrix,
     inverse: Buffer,
     rows: Rows,
+    top: Top,
 }
 
 fn matrix(tensors: &Tensors, device: &Device, names: &[&str]) -> Result<Matrix, String> {
@@ -193,6 +197,7 @@ impl Draft {
             )?,
             inverse: device.floats(&inverse())?,
             rows: rows(device, vocabulary)?,
+            top: Top::open(device, ROWS - 1, vocabulary)?,
             layers,
             tensors,
         })

@@ -41,9 +41,23 @@ kernel void ple_gate(device const float* keys [[buffer(0)]], device const float*
     }
 }
 
+inline uint back(uint t, uint distance, device const uint* tree, uint branched) {
+    if (branched == 0) {
+        return REACH + t - distance;
+    }
+    uint at = t;
+    uint left = distance;
+    while (left > 0 && tree[at * 4] != 0xFFFFFFFFu) {
+        at = tree[at * 4];
+        left--;
+    }
+    return REACH + at - left;
+}
+
 kernel void ple_conv(device float* x [[buffer(0)]], device const float* gated [[buffer(1)]],
                      device float* history [[buffer(2)]], device const float* taps [[buffer(3)]],
-                     constant uint* v [[buffer(4)]], uint c [[thread_position_in_grid]]) {
+                     device const uint* tree [[buffer(4)]], constant uint* v [[buffer(5)]],
+                     uint c [[thread_position_in_grid]]) {
     uint wide = PLE_WIDTH * PLE_STREAMS;
     if (c >= wide) {
         return;
@@ -52,7 +66,7 @@ kernel void ple_conv(device float* x [[buffer(0)]], device const float* gated [[
     for (uint t = 0; t < rows; t++) {
         float sum = 0.0f;
         for (uint k = 0; k < 4; k++) {
-            sum += taps[c * 4 + k] * history[(REACH + t - (3 - k) * 3) * wide + c];
+            sum += taps[c * 4 + k] * history[back(t, (3 - k) * 3, tree, v[2]) * wide + c];
         }
         x[t * wide + c] += gated[t * wide + c] + silu(sum);
     }
@@ -62,11 +76,14 @@ kernel void ple_conv(device float* x [[buffer(0)]], device const float* gated [[
     }
 }
 
-kernel void ple_shift(device float* history [[buffer(0)]], constant uint* v [[buffer(1)]],
-                      uint c [[thread_position_in_grid]]) {
+kernel void ple_shift(device float* history [[buffer(0)]], device const uint* path [[buffer(1)]],
+                      constant uint* v [[buffer(2)]], uint c [[thread_position_in_grid]]) {
     uint wide = PLE_WIDTH * PLE_STREAMS;
     if (c >= wide) {
         return;
+    }
+    for (uint d = 0; d < v[0] && v[1] != 0; d++) {
+        history[(REACH + d) * wide + c] = history[(REACH + path[d]) * wide + c];
     }
     for (uint i = 0; i < REACH; i++) {
         history[i * wide + c] = history[(v[0] + i) * wide + c];

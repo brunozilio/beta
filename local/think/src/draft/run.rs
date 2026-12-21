@@ -1,5 +1,6 @@
 use super::{DIM, Draft, INNER, Layer, RANK, READ, ROWS, Rows, SHARED, WIDTH};
 use crate::gpu::{Batch, words};
+use crate::top::{Ranked, Top};
 use crate::weights::{Matrix, RAW, ROUNDED, Step};
 use apple::gpu::Buffer;
 
@@ -211,12 +212,14 @@ impl Draft {
             linear(&r.last, &r.picked, [WIDTH, RANK]),
             ahead,
             ROUNDED,
-        )
+        )?;
+        self.top
+            .run(batch, &r.logits, [ROWS - 1, vocabulary, vocabulary])
     }
 
-    pub fn read(&self, vocabulary: usize) -> Result<(Vec<f32>, Vec<f32>), String> {
-        let logits = self.rows.logits.read((ROWS - 1) * vocabulary)?;
+    pub fn read(&self) -> Result<(Vec<Ranked>, Vec<f32>), String> {
+        let ranked = Top::split(&self.top.read(ROWS - 1)?);
         let picked = self.rows.picked.read((ROWS - 1) * RANK)?;
-        Ok((logits, picked))
+        Ok((ranked, picked))
     }
 }

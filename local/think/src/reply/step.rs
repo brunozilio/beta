@@ -1,6 +1,6 @@
 use super::{Ending, Finish, STOPS, Sampling, pick};
 use crate::draft::ROWS;
-use crate::model::{Model, VOCABULARY};
+use crate::model::Model;
 use std::time::Instant;
 
 const PROBE: usize = 24;
@@ -89,7 +89,7 @@ impl Model {
         let next = match drafted {
             true => self.guess(token, run, finish)?,
             false => {
-                let logits = self.feed(&[token], 1)?;
+                let logits = self.rank(&[token])?;
                 Some(pick(&logits, &run.sampling, run.state))
             }
         };
@@ -111,30 +111,42 @@ impl Model {
     ) -> Result<Option<u32>, String> {
         let guesses = self.propose(token, (run.limit - finish.produced).min(ROWS - 1))?;
         if guesses.is_empty() {
-            let logits = self.feed(&[token], 1)?;
+            let logits = self.rank(&[token])?;
             return Ok(Some(pick(&logits, &run.sampling, run.state)));
         }
         let mut block = vec![token];
-        block.extend_from_slice(&guesses);
-        let rows = self.verify(&block)?;
-        for (index, row) in rows.chunks(VOCABULARY).enumerate() {
-            let next = pick(row, &run.sampling, run.state);
-            if guesses.get(index) != Some(&next) {
-                self.settle(index + 1)?;
+        let mut parents = vec![None];
+        for guess in &guesses {
+            block.push(guess.token);
+            parents.push(Some(guess.parent.map_or(0, |parent| parent + 1)));
+        }
+        let rows = self.verify(&block, &parents)?;
+        let mut path = vec![0];
+        let mut row = 0;
+        loop {
+            let ranked = rows
+                .get(row)
+                .ok_or("the check ran past its own rows; ask again")?;
+            let next = pick(ranked, &run.sampling, run.state);
+            let child =
+                (row + 1..block.len()).find(|at| parents[*at] == Some(row) && block[*at] == next);
+            let Some(child) = child else {
+                self.settle(&path)?;
                 return Ok(Some(next));
-            }
+            };
             finish.produced += 1;
             if !(run.each)(next) {
-                self.settle(index + 1)?;
+                self.settle(&path)?;
                 finish.ending = Ending::Halted;
                 return Ok(None);
             }
+            path.push(child);
             if finish.produced >= run.limit {
-                self.settle(index + 2)?;
+                self.settle(&path)?;
                 return Ok(None);
             }
+            row = child;
         }
-        Err("the check ran past its own rows; ask again".to_string())
     }
 }
 

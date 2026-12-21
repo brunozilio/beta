@@ -3,11 +3,18 @@ use crate::gpu::{Batch, Device, words};
 use crate::numbers::{eight, wide};
 use apple::gpu::Buffer;
 
+mod planes;
+mod tiles;
+pub use planes::{Planes, planes};
+pub use tiles::{FEW, affine, tiled};
+
 pub const ROUNDED: usize = 0;
+const FLOATS: usize = 0;
 pub const RAW: usize = 1;
 pub const SQUEEZED: usize = 2;
 const PLANAR: usize = 9;
 const AFFINE: usize = 10;
+const TILES: usize = 11;
 const TILED: usize = 64;
 
 pub struct Matrix {
@@ -16,6 +23,8 @@ pub struct Matrix {
     pub columns: usize,
     row_bytes: usize,
     expert_bytes: usize,
+    room: Option<[Buffer; 2]>,
+    plane: usize,
 }
 
 pub struct Step<'a> {
@@ -96,6 +105,8 @@ pub fn joined(gguf: &Gguf, device: &Device, names: &[&str]) -> Result<Matrix, St
         columns,
         row_bytes,
         expert_bytes: row_bytes * per,
+        room: None,
+        plane: 0,
     })
 }
 
@@ -119,24 +130,7 @@ pub fn vector(gguf: &Gguf, device: &Device, name: &str) -> Result<Buffer, String
     device.floats(&values(gguf, name, 0..rows)?)
 }
 
-pub fn affine(device: &Device, bytes: &[u8], columns: usize) -> Result<Matrix, String> {
-    let row_bytes = columns / 16 + columns / 2;
-    let mut data = device.bytes(bytes.len())?;
-    data.bytes()[..bytes.len()].copy_from_slice(bytes);
-    Ok(Matrix {
-        data,
-        format: AFFINE,
-        columns,
-        row_bytes,
-        expert_bytes: bytes.len(),
-    })
-}
-
 impl Matrix {
-    pub fn expert_bytes(&self) -> usize {
-        self.expert_bytes
-    }
-
     pub fn layout(&self) -> [usize; 2] {
         [self.format, self.row_bytes]
     }
@@ -158,6 +152,9 @@ impl Matrix {
     }
 
     pub fn apply(&self, batch: &Batch, step: &Step, outputs: usize) -> Result<(), String> {
+        if self.format == TILES {
+            return self.tiles(batch, step, outputs);
+        }
         if step.count >= TILED {
             let groups = [outputs.div_ceil(64), step.count.div_ceil(32)];
             let values = self.shape(step, outputs, 0);
@@ -168,8 +165,13 @@ impl Matrix {
                 &values,
             );
         }
-        let groups = [outputs.div_ceil(8), step.count.div_ceil(8)];
         let values = self.shape(step, outputs, 0);
+        if self.format == FLOATS && self.columns.is_multiple_of(4) {
+            let groups = [outputs, step.count.div_ceil(8)];
+            let buffers = [&self.data, step.x, step.y];
+            return batch.call("linear_floats", [groups, [256, 1]], &buffers, &values);
+        }
+        let groups = [outputs.div_ceil(8), step.count.div_ceil(8)];
         batch.call(
             "linear",
             [groups, [256, 1]],
