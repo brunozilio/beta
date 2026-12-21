@@ -15,7 +15,7 @@ impl Command for Style {
         tr!("choose how the agent answers: concise, proactive, explanatory, learning")
     }
 
-    fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
+    fn arguments(&self, _app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
         let styles = styles::listed().into_iter();
         Some(
             styles

@@ -149,6 +149,7 @@ fn models_sign_ins_and_answers_cross_the_wire_unchanged() {
             max_output_tokens: Some(64_000),
             ..Capabilities::default()
         }),
+        description: Some("Fast, for small edits".into()),
     });
     round(Config {
         api_key: String::new(),
@@ -240,4 +241,14 @@ fn a_value_of_the_wrong_shape_is_refused_with_the_field_named() {
     assert!(refused.starts_with("label:"), "{refused}");
     let unknown = json::parse(r#"{"type":"nope"}"#).unwrap();
     assert!(take::<Event>(&unknown).is_err());
+}
+
+#[test]
+fn a_model_from_a_side_that_sends_no_description_has_none() {
+    let older =
+        json::parse(r#"{"id":"p:m","label":"M","provider":"p","window":null,"capabilities":null}"#)
+            .unwrap();
+    let model = take::<Model>(&older).unwrap();
+    assert_eq!(model.description, None);
+    assert_eq!(model, Model::new("p", "m", "M"));
 }

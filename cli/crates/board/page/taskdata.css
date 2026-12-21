@@ -34,7 +34,7 @@
 .pr-checks.bad { color: var(--stop); }
 
 .bf-doc { align-self: stretch; padding: 14px 16px; border: 1px solid var(--ring); border-radius: var(--radius-l); background: var(--bg-card); font-size: var(--type-ui); line-height: 22px; color: var(--text-2); }
-.bf-doc.draft { border-style: dashed; }
+.bf-doc.draft { border-style: dashed; border-color: var(--ring-strong); }
 .bf-problem { margin: 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .bf-criteria { display: flex; flex-direction: column; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
 .bf-criteria li { display: flex; align-items: flex-start; gap: 10px; }

@@ -172,3 +172,7 @@ send the id of the squad to switch to	invia l'id della squadra a cui passare
 that squad no longer exists or is not yours; choose another	quella squadra non esiste più o non è tua; scegline un'altra
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	invia il brief come un problema di al massimo 2000 caratteri e al massimo 20 criteri di al massimo 500 caratteri ciascuno
 write an email such as ana@example.com, or leave it empty	scrivi un'email come ana@example.com, oppure lascia vuoto
+a touch's flow	il flusso di un passo modificato
+a touch names {}, which is none of its flows	un passo modificato nomina {}, che non è nessuno dei suoi flussi
+a touch of {} must name a step from 1 to {}	un passo modificato di {} deve essere un numero da 1 a {}
+two flows are named {}	due flussi si chiamano {}

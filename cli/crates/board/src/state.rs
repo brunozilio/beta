@@ -1,5 +1,6 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::console::described;
 use crate::images;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
@@ -11,11 +12,24 @@ use access::Role;
 use json::Value;
 
 impl Board {
+    fn shared(&self, owner: &Owner) -> bool {
+        let allowed = Allowed::load(&self.flow.data);
+        allowed.is_ok_and(|allowed| allowed.to(owner, true).shared)
+    }
+
+    fn described(&self, person: &Person) -> Value {
+        let owner = Owner::from(person);
+        let mut pairs = self.mine.described(&owner);
+        if self.shared(&owner) {
+            pairs.extend(self.console.described());
+        }
+        described(pairs)
+    }
+
     fn models(&self, settings: &Settings, person: &Person) -> Vec<String> {
         let owner = Owner::from(person);
         let mut models = self.mine.models(&owner);
-        let allowed = Allowed::load(&self.flow.data);
-        let shared = allowed.is_ok_and(|allowed| allowed.to(&owner, true).shared);
+        let shared = self.shared(&owner);
         let lent = shared.then(|| [self.console.models(), settings.models.clone()].concat());
         for model in lent.unwrap_or_default() {
             if !models.contains(&model) {
@@ -100,6 +114,7 @@ impl Board {
             ("workspace", string(self.workspace.to_string_lossy())),
             ("model", string(&settings.model)),
             ("models", Value::Array(models)),
+            ("described", self.described(person)),
             ("effort", string(&settings.effort)),
             ("connections", connections),
             ("skills", Value::Array(Vec::new())),

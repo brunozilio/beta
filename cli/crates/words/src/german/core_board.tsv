@@ -172,3 +172,7 @@ send the id of the squad to switch to	sende die ID des Teams, zu dem gewechselt 
 that squad no longer exists or is not yours; choose another	dieses Team gibt es nicht mehr oder es ist nicht deins; wähle ein anderes
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	sende das Briefing als Problem mit höchstens 2000 Zeichen und höchstens 20 Kriterien mit je höchstens 500 Zeichen
 write an email such as ana@example.com, or leave it empty	schreib eine E-Mail wie ana@example.com oder lass das Feld leer
+a touch's flow	der Ablauf eines geänderten Schritts
+a touch names {}, which is none of its flows	ein geänderter Schritt nennt {}, das keiner seiner Abläufe ist
+a touch of {} must name a step from 1 to {}	ein geänderter Schritt von {} muss eine Nummer von 1 bis {} sein
+two flows are named {}	zwei Abläufe heißen {}

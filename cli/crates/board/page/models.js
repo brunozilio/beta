@@ -27,8 +27,14 @@ export function effortLabel(value) {
   return (EFFORTS.find((each) => each.value === value) || EFFORTS[2]).label();
 }
 
-export function modelRows(models, current, chosen) {
+export function modelRows(models, current, chosen, described = {}) {
   const wanted = chosen || current;
   const ids = [...new Set([...models, current, chosen].filter(Boolean))];
-  return modelChoices(ids).map((row) => ({ ...row, on: row.value === wanted }));
+  const about = (id) => (typeof described?.[id] === "string" ? described[id] : "");
+  return modelChoices(ids).map((row) => ({ ...row, note: [row.line, about(row.value)].filter(Boolean).join(" · "), on: row.value === wanted }));
+}
+
+export function describedIn(menu) {
+  const listed = Array.isArray(menu?.arguments?.model) ? menu.arguments.model : [];
+  return Object.fromEntries(listed.filter((each) => each?.name && typeof each.description === "string" && each.description).map((each) => [each.name, each.description]));
 }

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parse } from "../page/patch.js";
-import { approveBlocked, deliverBlocked, fingerprint, mergeBlocked, messageOf, queued, rowsOf, sendBlocked, stale, totals, viewedNow } from "../page/reviewfiles.js";
+import { fakeDom } from "./fakedom.js";
+import { approveBlocked, bubblesView, deliverBlocked, fingerprint, mergeBlocked, messageOf, queued, rowsOf, sendBlocked, stale, totals, viewedNow } from "../page/reviewfiles.js";
 
 const DIFF = "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,4 +1,5 @@\n keep\n-one\n-two\n+uno\n+dos\n+tres\n tail\ndiff --git a/b.rs b/b.rs\nnew file mode 100644\n--- /dev/null\n+++ b/b.rs\n@@ -0,0 +1 @@\n+fn b() {}\n";
 const drive = { approve: true, drive: true, manage: false };
@@ -71,4 +72,22 @@ test("sending, approving and opening a pull request each say why they wait", () 
   assert.equal(approveBlocked({ column: "review" }, drive), "");
   assert.equal(deliverBlocked({ state: "running" }, drive), "Wait for the agent to finish");
   assert.equal(deliverBlocked({ state: "idle" }, look), "Your role may not open pull requests");
+});
+
+test("each note waiting for the agent is a bubble beside the face of whoever wrote it, and a click shows it on its line", () => {
+  fakeDom();
+  const ana = { id: "ana", name: "Ana Lima" };
+  const notes = [
+    { id: "n1", path: "src/a.ts", line: 3, text: "Off by default", by: ana },
+    { id: "n2", path: "web/b.tsx", line: 9, text: "Show the brand", by: ana },
+  ];
+  const revealed = [];
+  const faces = [];
+  const list = bubblesView(notes, { face: (by) => (faces.push(by.name), document.createElement("span")), onReveal: (note) => revealed.push(note.id) });
+  const bubbles = list.querySelectorAll(".rv-bubble");
+  assert.deepEqual(bubbles.map((bubble) => bubble.textContent), ["Off by default", "Show the brand"]);
+  assert.deepEqual(faces, ["Ana Lima", "Ana Lima"]);
+  assert.deepEqual(bubbles.map((bubble) => bubble.dataset.tip ?? bubble.getAttribute("data-tip")), ["a.ts:3", "b.tsx:9"]);
+  bubbles[1].click();
+  assert.deepEqual(revealed, ["n2"]);
 });

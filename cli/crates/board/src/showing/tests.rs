@@ -109,3 +109,22 @@ fn every_place_a_card_comes_in_is_translated_and_english_changes_nothing() {
     let same = Showing::asked("language=en").shown(parsed(&given));
     assert_eq!(same, parsed(&given));
 }
+
+#[test]
+fn a_model_s_description_reads_in_the_person_s_language_and_its_id_stays() {
+    let given = r#"{"described":{"claude:claude-haiku-5-5":"Fastest, for small lookups and summaries"},
+        "menu":{"entries":[],"arguments":{"model":[{"name":"claude:claude-opus-5-5","description":"Strong all-rounder for everyday changes"}]}}}"#;
+    let shown = in_portuguese(given);
+    let about = shown.get("described").unwrap();
+    assert_eq!(
+        text(about, "claude:claude-haiku-5-5"),
+        "O mais rápido, para consultas e resumos curtos"
+    );
+    let menu = shown.get("menu").unwrap().get("arguments").unwrap();
+    let model = &list(menu, "model")[0];
+    assert_eq!(text(model, "name"), "claude:claude-opus-5-5");
+    assert_eq!(
+        text(model, "description"),
+        "Versátil e forte para as mudanças do dia a dia"
+    );
+}

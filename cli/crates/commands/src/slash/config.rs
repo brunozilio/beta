@@ -15,7 +15,7 @@ impl Command for Config {
         tr!("change the settings: language, output style, advisor, suggestions, insights")
     }
 
-    fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
+    fn arguments(&self, _app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
         Some(vec![Entry::new(
             "language",
             tr!(

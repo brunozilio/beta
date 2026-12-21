@@ -150,14 +150,14 @@
   --orange: #9c4c0b;
   --yellow: #7a5c00;
 
-  --bg-page: #ececec;
-  --bg-panel: #fafafa;
+  --bg-page: #f3f3f3;
+  --bg-panel: #fcfcfc;
   --bg-card: #ffffff;
-  --bg-card-hover: #f5f5f5;
+  --bg-card-hover: #f7f7f7;
   --bg-float: #ffffff;
-  --bg-selected: #e0e0e0;
-  --bg-button: #f1f1f1;
-  --bg-button-hover: #dedede;
+  --bg-selected: #ebebeb;
+  --bg-button: #ffffff;
+  --bg-button-hover: #f7f7f7;
   --bg-primary: #262626;
   --bg-primary-hover: #3a3a3a;
   --on-primary: #fafafa;

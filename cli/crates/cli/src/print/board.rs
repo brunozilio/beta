@@ -22,8 +22,7 @@ pub fn serve<W: Write + Send>(
     told_model(app, printer, &mut running);
     if asked.prompt.is_empty() {
         let (models, _) = app.session.models();
-        let ids: Vec<String> = models.into_iter().map(|model| model.id).collect();
-        app.menus(&ids);
+        app.menus(&models);
     } else {
         handled(app, printer, asked, (&asked.prompt, None));
         told_model(app, printer, &mut running);

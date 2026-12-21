@@ -1,5 +1,5 @@
 use builtin::tools::args::resolve;
-use checked::{CAPTURES, CHANGES, CLUSTERS, FILES, FLOWS, STEPS, checked};
+use checked::{CAPTURES, CHANGES, CLUSTERS, FILES, FLOWS, STEPS, TOUCHES, checked};
 use json::Value;
 use json::schema::{Schema, optional, required};
 use sdk::{Tool, ToolCtx};
@@ -10,8 +10,8 @@ fn texts(least: usize, most: usize) -> Schema {
     Schema::List(Box::new(Schema::String), least, most)
 }
 
-fn cluster() -> Schema {
-    let flow = Schema::Object(vec![
+fn flow() -> Schema {
+    Schema::Object(vec![
         required(
             "name",
             Schema::String,
@@ -22,8 +22,22 @@ fn cluster() -> Schema {
             texts(1, STEPS),
             "Its steps in order, each a short line",
         ),
-    ]);
-    let capture = Schema::Object(vec![
+    ])
+}
+
+fn touch() -> Schema {
+    Schema::Object(vec![
+        required("flow", Schema::String, "The name of one of its flows"),
+        required(
+            "step",
+            Schema::Integer,
+            "The number of the step it changes in that flow, from 1",
+        ),
+    ])
+}
+
+fn capture() -> Schema {
+    Schema::Object(vec![
         optional(
             "before",
             Schema::String,
@@ -39,7 +53,10 @@ fn cluster() -> Schema {
             Schema::String,
             "What the pictures show, one short line",
         ),
-    ]);
+    ])
+}
+
+fn cluster() -> Schema {
     Schema::Object(vec![
         required(
             "name",
@@ -58,12 +75,17 @@ fn cluster() -> Schema {
         ),
         optional(
             "flows",
-            Schema::List(Box::new(flow), 0, FLOWS),
+            Schema::List(Box::new(flow()), 0, FLOWS),
             "The user flows it affects",
         ),
         optional(
+            "touches",
+            Schema::List(Box::new(touch()), 0, TOUCHES),
+            "The steps of its flows that it changes, so the reviewer sees them highlighted",
+        ),
+        optional(
             "captures",
-            Schema::List(Box::new(capture), 0, CAPTURES),
+            Schema::List(Box::new(capture()), 0, CAPTURES),
             "Before and after screenshots you took of an interface it changed; never invent one",
         ),
     ])
@@ -75,7 +97,7 @@ impl Tool for ReviewMap {
     }
 
     fn description(&self) -> &'static str {
-        "When the work of a task is ready for review, record how a person should review it: the changes as an ordered list of clusters, each a unit of intent with a short name, two or three short lines on what changes, the changed files that belong to it (every changed file in exactly one cluster), the user flows it affects and, when it changed an interface, the before and after screenshots you took with the browser tools. Name the cluster to start with in start. The board checks the files against the task's changes when the turn ends, puts any file you left out in a last cluster of its own and shows the map to whoever reviews the task; calling it again replaces the map. Everything is shown as plain text."
+        "When the work of a task is ready for review, record how a person should review it: the changes as an ordered list of clusters, each a unit of intent with a short name, two or three short lines on what changes, the changed files that belong to it (every changed file in exactly one cluster), the user flows it affects with the steps it changes and, when it changed an interface, the before and after screenshots you took with the browser tools. Name the cluster to start with in start. The board checks the files against the task's changes when the turn ends, puts any file you left out in a last cluster of its own and shows the map to whoever reviews the task; calling it again replaces the map. Everything is shown as plain text."
     }
 
     fn schema(&self) -> Schema {

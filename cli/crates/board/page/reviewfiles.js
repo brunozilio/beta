@@ -1,3 +1,4 @@
+import { h } from "./dom.js";
 import { t } from "./words.js";
 
 export const METHODS = ["merge", "squash", "rebase"];
@@ -96,4 +97,19 @@ export function deliverBlocked(card, may) {
   if (!may.drive) return t("Your role may not open pull requests");
   if (card?.state === "running") return t("Wait for the agent to finish");
   return "";
+}
+
+export function bubblesView(notes, { face, onReveal }) {
+  return h(
+    "ol.rv-queue",
+    {},
+    notes.map((note) =>
+      h(
+        "li.rv-bubble-row",
+        {},
+        face(note.by),
+        h("button.rv-bubble", { type: "button", "data-tip": `${note.path.split("/").pop()}:${note.line}`, onclick: () => onReveal(note) }, h("span.rv-bubble-text", {}, note.text)),
+      ),
+    ),
+  );
 }

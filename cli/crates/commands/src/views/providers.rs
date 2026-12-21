@@ -163,8 +163,7 @@ fn disconnect(app: &mut App, id: &str) -> Result<(), String> {
 
 fn refresh(app: &mut App) {
     let (models, _) = app.session.models();
-    let ids: Vec<String> = models.into_iter().map(|model| model.id).collect();
-    app.menus(&ids);
+    app.menus(&models);
 }
 
 fn variable(id: &str) -> String {
