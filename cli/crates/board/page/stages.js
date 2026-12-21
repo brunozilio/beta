@@ -130,3 +130,7 @@ export function neighbours(cards, id) {
   if (at < 0) return { prev: null, next: null };
   return { prev: order[at - 1] || null, next: order[at + 1] || null };
 }
+
+export function changed(card, doc) {
+  return Boolean(card?.worktree && doc?.diff);
+}

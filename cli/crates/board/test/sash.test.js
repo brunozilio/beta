@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clamp, dragged, folding, kept, LEAP, STEP, stepped } from "../page/sash.js";
+import { clamp, dragged, folding, kept, LEAP, STEP, stepped, tapped } from "../page/sash.js";
 
 function memory() {
   const kept = new Map();
@@ -65,4 +65,12 @@ test("a kept size is read per panel and nothing kept reads as none", () => {
   const store = { getItem: (key) => ({ "board.size.side-w": "280" })[key] ?? null };
   assert.equal(kept("side-w", store), 280);
   assert.equal(kept("agent-w", store), 0);
+});
+
+test("a tap on the border of a closed column opens it again, and only a tap that did not drag", () => {
+  assert.equal(tapped({ closed: true, far: 0, opens: "Show stages" }), true);
+  assert.equal(tapped({ closed: true, far: 2, opens: "Show stages" }), true);
+  assert.equal(tapped({ closed: true, far: 40, opens: "Show stages" }), false);
+  assert.equal(tapped({ closed: false, far: 0, opens: "Show stages" }), false);
+  assert.equal(tapped({ closed: true, far: 0, opens: undefined }), false);
 });

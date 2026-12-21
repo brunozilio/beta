@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { anchorsOf, neighbours, planSteps, reachOf, stagesOf, todosOf } from "../page/stages.js";
+import { anchorsOf, changed, neighbours, planSteps, reachOf, stagesOf, todosOf } from "../page/stages.js";
 import { verdictKey } from "../page/verdict.js";
 
 const card = (more = {}) => ({ id: "c", title: "Refund", column: "working", state: "idle", items: [], pull: null, plan: "", planState: "none", ...more });
@@ -66,4 +66,12 @@ test("Y accepts and N keeps planning only for whoever may, and neither while wri
   assert.equal(verdictKey("n", { ...may, drive: false }), null);
   assert.equal(verdictKey("y", { ...may, approve: false }), null);
   assert.equal(verdictKey("y", { ...may, keeping: true }), null);
+});
+
+test("a task has changes to review only once its worktree holds a diff that is not empty", () => {
+  assert.equal(changed(card({ worktree: "/w/t" }), { diff: "diff --git a/x b/x" }), true);
+  assert.equal(changed(card({ worktree: "/w/t" }), { diff: "" }), false);
+  assert.equal(changed(card({ worktree: "/w/t" }), { diff: null }), false);
+  assert.equal(changed(card({ worktree: "" }), { diff: "diff --git a/x b/x" }), false);
+  assert.equal(changed(card({ worktree: "/w/t" }), undefined), false);
 });
