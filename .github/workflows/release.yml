@@ -53,7 +53,6 @@ jobs:
         include:
           - { os: ubuntu-latest, name: linux-x64, targets: x86_64-unknown-linux-musl }
           - { os: ubuntu-24.04-arm, name: linux-arm64, targets: aarch64-unknown-linux-musl }
-          - { os: macos-latest, name: darwin, targets: aarch64-apple-darwin x86_64-apple-darwin }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,16 +66,8 @@ jobs:
           name=$(sed -n 's/^name = "\(.*\)"$/\1/p' brand.toml)
           for target in ${{ matrix.targets }}; do
             case "$target" in x86_64-*) cpu=x64 ;; *) cpu=arm64 ;; esac
-            case "$target" in
-              *-linux-*)
-                platform="linux-$cpu"
-                cargo build --release --locked --target "$target" --config "target.$target.linker=\"rust-lld\"" -p stdio --bin engine
-                ;;
-              *)
-                platform="darwin-$cpu"
-                cargo build --release --locked --target "$target" -p stdio --bin engine
-                ;;
-            esac
+            platform="linux-$cpu"
+            cargo build --release --locked --target "$target" --config "target.$target.linker=\"rust-lld\"" -p stdio --bin engine
             mkdir -p "dist/engine/$platform"
             cp "target/$target/release/engine" "dist/engine/$platform/$name-engine"
           done
@@ -87,7 +78,7 @@ jobs:
           if-no-files-found: error
 
   npm:
-    needs: engine
+    needs: [engine, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -122,21 +113,21 @@ jobs:
     name: build (${{ matrix.target }})
     needs: verify
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, linker: rust-lld }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, linker: rust-lld }
-          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: aarch64-apple-darwin, engines: aarch64-apple-darwin x86_64-apple-darwin }
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
       - uses: ./.github/actions/setup-rust
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.target }} ${{ matrix.engines }}
           cache-key: release-${{ matrix.target }}
       - name: Build
         shell: bash
@@ -161,6 +152,22 @@ jobs:
         with:
           name: program-${{ matrix.target }}
           path: out/*
+          if-no-files-found: error
+      - name: Engines
+        if: matrix.engines
+        run: |
+          name=$(sed -n 's/^name = "\(.*\)"$/\1/p' brand.toml)
+          for target in ${{ matrix.engines }}; do
+            case "$target" in x86_64-*) cpu=x64 ;; *) cpu=arm64 ;; esac
+            cargo build --release --locked --target "$target" -p stdio --bin engine
+            mkdir -p "dist/engine/darwin-$cpu"
+            cp "target/$target/release/engine" "dist/engine/darwin-$cpu/$name-engine"
+          done
+      - if: matrix.engines
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-darwin
+          path: dist/engine/
           if-no-files-found: error
 
   publish:
