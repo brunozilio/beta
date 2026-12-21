@@ -1,9 +1,12 @@
 use crate::board::Board;
+use crate::git;
 use crate::people::Person;
 use crate::projects::Project;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::store::write_whole;
+use crate::taskcalls::ranked;
 use crate::value::{object, string};
+use crate::web::asked;
 use json::Value;
 use std::fs;
 use std::io::ErrorKind;
@@ -87,6 +90,27 @@ impl Board {
         }
         keep(&self.flow.data, &call.person.id, id).map_err(|why| Refused(500, why))?;
         Ok(object(vec![("squad", string(id))]))
+    }
+
+    pub(crate) fn squad_files(&self, call: &Call) -> Told {
+        let (current, _) = self
+            .squad_of(call.person)
+            .map_err(|why| Refused(500, why))?;
+        let project = current.as_str().and_then(|id| self.flow.projects.get(id));
+        let repos = project.map(|project| project.repositories());
+        let each = |repo: &git::Repository| {
+            let listed = git::files(&self.flow.programs, Path::new(&repo.path));
+            let named = listed
+                .into_iter()
+                .map(|path| format!("{}/{path}", repo.name));
+            named.collect::<Vec<_>>()
+        };
+        let listed = repos.unwrap_or_default().iter().flat_map(each).collect();
+        let query = asked(call.query, "q").unwrap_or_default();
+        Ok(object(vec![(
+            "files",
+            Value::Array(ranked(listed, &query)),
+        )]))
     }
 }
 

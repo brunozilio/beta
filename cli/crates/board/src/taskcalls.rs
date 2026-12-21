@@ -10,7 +10,7 @@ use json::Value;
 
 const MOST: usize = 8;
 
-fn ranked(listed: Vec<String>, query: &str) -> Vec<Value> {
+pub(crate) fn ranked(listed: Vec<String>, query: &str) -> Vec<Value> {
     let query = query.to_lowercase();
     let fits = |path: &String| path.to_lowercase().contains(&query);
     let mut found: Vec<String> = listed.into_iter().filter(fits).collect();
