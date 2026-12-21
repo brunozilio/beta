@@ -72,6 +72,10 @@
 .inset { margin: 4px 0 10px 40px; }
 .fold-in > .inset:last-child { margin-bottom: 10px; }
 
+.thought-text { max-width: 64ch; font-size: var(--type-ui); line-height: 21px; color: var(--text-3); white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.thought-text p { margin: 0; }
+.thought-text p + p { margin-top: 6px; }
+
 .tl-say { padding: 6px 0 8px 40px; font-size: var(--type-base); line-height: 23px; color: var(--text); }
 .tl-say .prose, .tl-say .tl-prose { font-size: var(--type-base); line-height: 23px; color: var(--text); max-width: 64ch; text-wrap: pretty; }
 .tl-prose p + p, .tl-prose p + ul, .tl-prose ul + p { margin-top: 6px; }

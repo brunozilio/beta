@@ -1,6 +1,7 @@
 use super::args::Format;
 use super::inbox::Inbox;
 use super::talk::{self, Said};
+use super::thought::Thought;
 use crate::trail::Trail;
 use builtin::modes::Always;
 use commands::Picture;
@@ -31,6 +32,7 @@ fn short(value: &str) -> Value {
 struct Printed<W> {
     out: W,
     said: String,
+    thought: Thought,
     tools: Vec<(String, u64)>,
 }
 
@@ -54,6 +56,7 @@ impl<W: Write + Send> Printer<W> {
             printed: Mutex::new(Printed {
                 out,
                 said: String::new(),
+                thought: Thought::default(),
                 tools: Vec::new(),
             }),
             inbox: None,
@@ -140,7 +143,24 @@ impl<W: Write + Send> Printer<W> {
         }
     }
 
+    fn thought(&self, printed: &mut Printed<W>, piece: Option<&str>) {
+        let (said, last) = match piece {
+            Some(piece) => (printed.thought.push(piece), false),
+            None => (printed.thought.close(), true),
+        };
+        if let Some(said) = said {
+            let mut fields = vec![("type", text("thinking")), ("text", text(&said))];
+            fields.extend(last.then_some(("last", Value::Bool(true))));
+            self.emit(printed, object(fields));
+        }
+    }
+
     fn flush(&self, printed: &mut Printed<W>) {
+        self.thought(printed, None);
+        self.spoken(printed);
+    }
+
+    fn spoken(&self, printed: &mut Printed<W>) {
         let said = std::mem::take(&mut printed.said);
         if !said.trim().is_empty() {
             let event = object(vec![("type", text("text")), ("text", text(&said))]);
@@ -200,7 +220,14 @@ impl<W: Write + Send> Front for Printer<W> {
     fn show(&self, show: &Show) {
         let mut printed = self.held();
         match show {
-            Show::Text(said) => return printed.said.push_str(said),
+            Show::Thinking(piece) => {
+                self.spoken(&mut printed);
+                return self.thought(&mut printed, Some(piece));
+            }
+            Show::Text(said) => {
+                self.thought(&mut printed, None);
+                return printed.said.push_str(said);
+            }
             Show::Call { name, .. } => Self::count(&mut printed, name),
             Show::AgentStep { tool, .. } => Self::count(&mut printed, tool),
             _ => {}

@@ -127,3 +127,12 @@ you cannot change your own access; ask another administrator	você não pode mud
 name the queued message	indique a mensagem na fila
 that message is no longer queued	essa mensagem não está mais na fila
 {} messages are already queued; send one now or wait for the agent	{} mensagens já estão na fila; envie uma agora ou espere o agente
+ask for {} lines at most at a time	peça no máximo {} linhas de cada vez
+could not read {}: {}	não foi possível ler {}: {}
+give side as old or new	informe side como old ou new
+give {} as a whole number	informe {} como um número inteiro
+lines are counted from 1; give from as 1 or more	as linhas são contadas a partir de 1; informe from como 1 ou mais
+this task has no base to compare with yet	esta tarefa ainda não tem uma base para comparar
+{} is not a file of this task's changes	{} não é um arquivo das mudanças desta tarefa
+{} is not in the code this task started from	{} não está no código de onde esta tarefa partiu
+{} is too large to show here	{} é grande demais para mostrar aqui

@@ -141,8 +141,12 @@ fn print_mode_streams_jsonl_events_and_ends_with_the_result_of_the_turn() {
             ("tool_result", "Edit"),
         ]
     );
-    assert_eq!((kinds[0], kinds[kinds.len() - 2]), ("text", "text"));
-    let input = events[1].get("input").unwrap();
+    let spoken = kinds.iter().position(|kind| *kind == "text").unwrap();
+    assert!(kinds[..spoken].iter().all(|kind| *kind == "thinking"));
+    let pondered = &events[spoken - 1];
+    assert_eq!(pondered.get("last"), Some(&Value::Bool(true)));
+    assert_eq!(kinds[kinds.len() - 2], "text");
+    let input = events[spoken + 1].get("input").unwrap();
     assert_eq!(field(input, "file_path"), "demo-project/notes.md");
     assert!(results(&events).iter().all(|(_, ok)| *ok));
     let notes = Files::read(&world.disk, NOTES).unwrap();

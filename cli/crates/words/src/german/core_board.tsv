@@ -127,3 +127,12 @@ you cannot change your own access; ask another administrator	du kannst deinen ei
 name the queued message	nenne die wartende Nachricht
 that message is no longer queued	diese Nachricht wartet nicht mehr
 {} messages are already queued; send one now or wait for the agent	{} Nachrichten warten bereits; sende eine jetzt oder warte auf den Agenten
+ask for {} lines at most at a time	fordere höchstens {} Zeilen auf einmal an
+could not read {}: {}	{} konnte nicht gelesen werden: {}
+give side as old or new	gib side als old oder new an
+give {} as a whole number	gib {} als ganze Zahl an
+lines are counted from 1; give from as 1 or more	Zeilen werden ab 1 gezählt; gib from als 1 oder mehr an
+this task has no base to compare with yet	diese Aufgabe hat noch keine Basis zum Vergleichen
+{} is not a file of this task's changes	{} ist keine Datei der Änderungen dieser Aufgabe
+{} is not in the code this task started from	{} ist nicht im Code, mit dem diese Aufgabe begann
+{} is too large to show here	{} ist zu groß, um hier angezeigt zu werden

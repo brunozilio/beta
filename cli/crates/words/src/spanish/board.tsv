@@ -438,3 +438,8 @@ Remove queued message: {}	Quitar el mensaje de la cola: {}
 {} images attached	{} imágenes adjuntas
 Queue a message	Poner un mensaje en cola
 Queue	Poner en cola
+Thought	Razonamiento
+Couldn't load these lines	No se pudieron cargar estas líneas
+Show {}	Mostrar {}
+Show {} more lines below	Mostrar {} líneas más abajo
+Show {} more lines above	Mostrar {} líneas más arriba

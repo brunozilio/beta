@@ -438,3 +438,8 @@ Remove queued message: {}	Rimuovi il messaggio in coda: {}
 {} images attached	{} immagini allegate
 Queue a message	Metti in coda un messaggio
 Queue	Metti in coda
+Thought	Ragionamento
+Couldn't load these lines	Impossibile caricare queste righe
+Show {}	Mostra {}
+Show {} more lines below	Mostra altre {} righe sotto
+Show {} more lines above	Mostra altre {} righe sopra

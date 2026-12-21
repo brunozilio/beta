@@ -127,3 +127,12 @@ you cannot change your own access; ask another administrator	non puoi cambiare i
 name the queued message	indica il messaggio in coda
 that message is no longer queued	quel messaggio non è più in coda
 {} messages are already queued; send one now or wait for the agent	{} messaggi sono già in coda; inviane uno ora o attendi l'agente
+ask for {} lines at most at a time	chiedi al massimo {} righe alla volta
+could not read {}: {}	impossibile leggere {}: {}
+give side as old or new	indica side come old o new
+give {} as a whole number	indica {} come numero intero
+lines are counted from 1; give from as 1 or more	le righe si contano da 1; indica from come 1 o più
+this task has no base to compare with yet	questa attività non ha ancora una base con cui confrontare
+{} is not a file of this task's changes	{} non è un file delle modifiche di questa attività
+{} is not in the code this task started from	{} non è nel codice da cui è partita questa attività
+{} is too large to show here	{} è troppo grande per essere mostrato qui
