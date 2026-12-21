@@ -9,6 +9,7 @@ pub use planes::{Planes, planes};
 pub use tiles::{FEW, affine, tiled};
 
 pub const ROUNDED: usize = 0;
+const FLOATS: usize = 0;
 pub const RAW: usize = 1;
 pub const SQUEEZED: usize = 2;
 const PLANAR: usize = 9;
@@ -164,8 +165,13 @@ impl Matrix {
                 &values,
             );
         }
-        let groups = [outputs.div_ceil(8), step.count.div_ceil(8)];
         let values = self.shape(step, outputs, 0);
+        if self.format == FLOATS && self.columns.is_multiple_of(4) {
+            let groups = [outputs, step.count.div_ceil(8)];
+            let buffers = [&self.data, step.x, step.y];
+            return batch.call("linear_floats", [groups, [256, 1]], &buffers, &values);
+        }
+        let groups = [outputs.div_ceil(8), step.count.div_ceil(8)];
         batch.call(
             "linear",
             [groups, [256, 1]],
