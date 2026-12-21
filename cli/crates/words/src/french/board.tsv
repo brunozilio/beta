@@ -576,3 +576,41 @@ Show notes	Afficher les notes
 Hide notes	Masquer les notes
 {}, changed here	{}, modifié ici
 Captured by {}	Capturé par {}
+Add group	Ajouter un groupe
+Client ID	ID client
+Client secret	Secret client
+Copy {}	Copier {}
+Directory (SCIM)	Annuaire (SCIM)
+Endpoint	Point de terminaison
+Entity ID	ID d'entité
+Entity ID and metadata	ID d'entité et métadonnées
+Everyone else	Tous les autres
+For your identity provider	Pour votre fournisseur d'identité
+Group	Groupe
+Groups attribute	Attribut des groupes
+Groups claim	Claim des groupes
+Hours a sign-in lasts	Durée d'une connexion (heures)
+Issuer	Émetteur
+Kept on the server	Conservé sur le serveur
+Metadata	Métadonnées
+Missing	Manquant
+No access	Aucun accès
+Off	Désactivé
+Only people in the directory may sign in	Seules les personnes de l'annuaire peuvent se connecter
+Reached {}	{} a répondu
+Redirect URI	URI de redirection
+Removed on save	Supprimé à l'enregistrement
+Reply URL (ACS)	URL de réponse (ACS)
+Restart to apply	Redémarrer pour appliquer
+Roles by group	Rôles par groupe
+Rotate	Renouveler
+Rotate token	Renouveler le jeton
+Scopes	Portées
+Set by {}	Défini par {}
+Set the address people open first: {} server url https://…	Définissez d'abord l'adresse que les gens ouvrent : {} server url https://…
+Set the server's address to reach it	Définissez l'adresse du serveur pour l'atteindre
+Shown only now. Paste it in your identity provider.	Affiché seulement maintenant. Collez-le dans votre fournisseur d'identité.
+Test sign-in	Tester la connexion
+The current token stops working	Le jeton actuel cesse de fonctionner
+The server uses these settings once it restarts	Le serveur utilise ces réglages après son redémarrage
+https:// address or file path	Adresse https:// ou chemin de fichier

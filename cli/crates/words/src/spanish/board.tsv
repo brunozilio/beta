@@ -576,3 +576,41 @@ Show notes	Mostrar las notas
 Hide notes	Ocultar las notas
 {}, changed here	{}, cambiado aquí
 Captured by {}	Capturado por {}
+Add group	Añadir grupo
+Client ID	ID de cliente
+Client secret	Secreto de cliente
+Copy {}	Copiar {}
+Directory (SCIM)	Directorio (SCIM)
+Endpoint	Endpoint
+Entity ID	ID de entidad
+Entity ID and metadata	ID de entidad y metadatos
+Everyone else	Todos los demás
+For your identity provider	Para tu proveedor de identidad
+Group	Grupo
+Groups attribute	Atributo de grupos
+Groups claim	Claim de grupos
+Hours a sign-in lasts	Duración de un inicio de sesión (horas)
+Issuer	Emisor
+Kept on the server	Guardado en el servidor
+Metadata	Metadatos
+Missing	Falta
+No access	Sin acceso
+Off	Desactivado
+Only people in the directory may sign in	Solo las personas del directorio pueden iniciar sesión
+Reached {}	{} respondió
+Redirect URI	URI de redirección
+Removed on save	Se elimina al guardar
+Reply URL (ACS)	URL de respuesta (ACS)
+Restart to apply	Reinicia para aplicar
+Roles by group	Roles por grupo
+Rotate	Renovar
+Rotate token	Renovar token
+Scopes	Ámbitos
+Set by {}	Definido por {}
+Set the address people open first: {} server url https://…	Define primero la dirección que abre la gente: {} server url https://…
+Set the server's address to reach it	Define la dirección del servidor para llegar a él
+Shown only now. Paste it in your identity provider.	Solo se muestra ahora. Pégalo en tu proveedor de identidad.
+Test sign-in	Probar inicio de sesión
+The current token stops working	El token actual deja de funcionar
+The server uses these settings once it restarts	El servidor usa estos ajustes cuando se reinicia
+https:// address or file path	Dirección https:// o ruta de archivo
