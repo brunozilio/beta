@@ -1,5 +1,5 @@
 mod args;
-mod files;
+pub mod files;
 pub mod live;
 
 pub use args::{Asked, Saying, asked};
@@ -22,7 +22,7 @@ fn help() -> String {
     )
 }
 
-fn fetched(url: &str, to: &Path, bytes: u64) -> Result<(), String> {
+pub(crate) fn fetched(url: &str, to: &Path, bytes: u64) -> Result<(), String> {
     let status = Command::new("curl")
         .args(["--fail", "--location", "--progress-bar"])
         .args(["--proto", "=https", "--proto-redir", "=https"])

@@ -82,6 +82,7 @@ fn hosted(
     act: impl FnOnce(Loaded, &Host, (&Prepared, Grant)) -> Result<(), String>,
 ) -> Result<(), String> {
     let home = startup::home()?;
+    crate::mind::begin(std::path::Path::new(&home));
     let (files, vault) = startup::stores(&home);
     let store = Overlaid {
         store: &files,

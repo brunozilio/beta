@@ -33,8 +33,8 @@ fn every_provider_and_the_agency_come_with_the_program_and_need_no_install() {
     let mut loaded = Loaded::empty(Vec::new());
     built_in(&mut loaded);
     let ids: Vec<&str> = loaded.providers.iter().map(|each| each.info().id).collect();
-    assert_eq!(ids.len(), 7);
-    assert!(ids.contains(&"claude") && ids.contains(&"compatible"));
+    assert_eq!(ids.len(), 8);
+    assert!(ids.contains(&"claude") && ids.contains(&"compatible") && ids.contains(&"local"));
     assert!(loaded.sign_ins.iter().any(|each| each.id() == "claude"));
     assert!(!loaded.brought.tiers.is_empty());
     assert!(

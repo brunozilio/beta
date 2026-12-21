@@ -9,6 +9,7 @@ pub mod git;
 mod installer;
 pub mod installing;
 pub mod mail;
+pub mod mind;
 pub mod print;
 pub mod screen;
 pub mod served;

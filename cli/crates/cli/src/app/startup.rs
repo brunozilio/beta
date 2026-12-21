@@ -249,6 +249,7 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
     let problems = [loaded.problems, opened.problems.clone()];
     let opened = opened.started(services, loaded.catalog);
     let voice = screen.voice(&host.home);
+    crate::mind::begin(Path::new(&host.home));
     let mut app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
     app.voice = &voice;
     let problems = offered(&mut app, &launchers.1, (&prepared, problems));

@@ -10,6 +10,7 @@ const FILE: [Wanted; 1] = [Wanted {
 }];
 
 const ONE: Model = Model {
+    shelf: "voices",
     folder: "one",
     place: "https://example.invalid/one",
     files: &FILE,

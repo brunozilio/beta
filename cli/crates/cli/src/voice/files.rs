@@ -15,18 +15,21 @@ pub struct Wanted {
 }
 
 pub struct Model {
+    pub shelf: &'static str,
     pub folder: &'static str,
     pub place: &'static str,
     pub files: &'static [Wanted],
 }
 
 pub const SPEAKING: Model = Model {
+    shelf: "voices",
     folder: "kokoro",
     place: "https://huggingface.co/mlx-community/Kokoro-82M-bf16/resolve/a71e4d38b236d968966a2002c4c895dbd12b1c3c",
     files: &SPEAKING_FILES,
 };
 
 pub const HEARING: Model = Model {
+    shelf: "voices",
     folder: "parakeet",
     place: "https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3/resolve/ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15",
     files: &[
@@ -74,7 +77,7 @@ const SPEAKING_FILES: [Wanted; 5] = [
 pub type Fetch<'a> = &'a dyn Fn(&str, &Path, u64) -> Result<(), String>;
 
 pub fn folder(home: &Path, model: &Model) -> PathBuf {
-    home.join("voices").join(model.folder)
+    home.join(model.shelf).join(model.folder)
 }
 
 fn held(folder: &Path, wanted: &Wanted) -> bool {

@@ -127,6 +127,17 @@ As vozes são `pm_santa` (a usada quando nenhuma é indicada), `pm_alex` e `pf_d
 
 Numa conversa, `/voice` liga a conversa por voz: fale e faça uma pausa para enviar, e o agente responde em voz alta enquanto escreve. Falar por cima da resposta a interrompe; `/voice` de novo desliga. Na primeira vez, o macOS pede para o terminal usar o microfone. Em `/config`, **Voz** escolhe a voz e **A voz roda** escolhe onde ouvir e falar.
 
+## Modelo local
+
+No mesmo Mac, o programa roda um modelo de linguagem inteiro na GPU, sem internet, como o provedor `local`:
+
+```sh
+<name> model download                             # baixa o modelo uma vez, cerca de 35 GB
+<name> model serve                                # serve a API Chat Completions da OpenAI para outros programas
+```
+
+Numa conversa, `/provider local` o conecta e `/model` o escolhe; o programa o serve sozinho em `127.0.0.1:47811` e carrega o modelo na primeira pergunta, soltando a memória depois de 15 minutos sem uso. `/voice` conversa com o provedor escolhido, seja ele qual for.
+
 ## Conectar um provedor
 
 Na primeira vez, escolha qual IA o agente vai usar:

@@ -20,6 +20,7 @@ agency = { path = "../../native/agency" }
 providers = { workspace = true }
 apple = { workspace = true }
 speech = { workspace = true }
+think = { workspace = true }
 access = { path = "../access" }
 board = { path = "../board" }
 browser = { path = "../browser" }

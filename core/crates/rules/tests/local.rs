@@ -6,7 +6,11 @@ use rules::root;
 use std::path::{Path, PathBuf};
 
 const FOLDER: &str = "local";
-const LAYERS: [(&str, &[&str]); 2] = [("apple", &[]), ("speech", &["apple", "json"])];
+const LAYERS: [(&str, &[&str]); 3] = [
+    ("apple", &[]),
+    ("speech", &["apple", "json"]),
+    ("think", &["apple", "json"]),
+];
 const UNSAFE_FILES: [&str; 4] = [
     "local/apple/src/audio/queue.rs",
     "local/apple/src/audio/unit.rs",

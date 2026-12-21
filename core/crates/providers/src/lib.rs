@@ -6,6 +6,7 @@ pub mod copilot;
 pub mod grok;
 pub mod jv;
 pub mod kiro;
+pub mod local;
 pub mod prices;
 pub mod support;
 pub mod wires;
@@ -46,6 +47,7 @@ pub fn all() -> Vec<Built> {
         built(grok::Grok, Some(grok::sign_in), &grok::TIERS),
         built(kiro::Kiro, Some(kiro::sign_in), &kiro::TIERS),
         built(compatible::Compatible, None, &[]),
+        built(local::Local, Some(local::sign_in), &local::TIERS),
     ]
 }
 
