@@ -11,7 +11,7 @@ test("the top bar names the workspace and the place, on a task the board and the
   assert.deepEqual(names({ name: "card", id: "x" }, ""), ["Board", "Refund flow"]);
   assert.deepEqual(names({ name: "projects" }), ["Squads"]);
   assert.deepEqual(trail({ name: "projects", id: "s" }, { workspace: "checkout", squad: "Payments" }).map((step) => step.label), ["Squads", "Payments"]);
-  assert.deepEqual(names({ name: "settings", id: "audit" }), ["checkout", "Settings"]);
+  assert.deepEqual(names({ name: "settings", id: "audit" }), ["Settings"]);
 });
 
 test("the inbox is one crumb with how many items wait", () => {

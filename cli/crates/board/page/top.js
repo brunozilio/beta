@@ -10,7 +10,7 @@ export function trail(view, { workspace, key = "", title, waiting = 0, squad = "
   if (view.name === "card") return [{ label: t("Board"), view: BOARD }, { label: task }];
   if (view.name === "inbox") return [{ label: t("Inbox"), count: waiting }];
   if (view.name === "projects") return squad ? [{ label: t("Squads") }, { label: squad }] : [{ label: t("Squads") }];
-  if (view.name === "settings") return [home, { label: t("Settings") }];
+  if (view.name === "settings") return [{ label: t("Settings") }];
   return [home, { label: t("Board") }];
 }
 

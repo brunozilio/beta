@@ -8,6 +8,7 @@
 .sum-row.sum-total { height: 44px; margin-top: 6px; border-top: 1px dashed var(--ring); font-size: var(--type-base); }
 .sum-total dt, .sum-total dd { font-weight: 600; color: var(--text); }
 
+.prop-card:has(.pv-body), .tl-doc:has(> .pv-body) { max-width: 620px; }
 .pv-goal { margin: 0 0 10px; font-size: var(--type-base); line-height: 22px; color: var(--text); text-wrap: pretty; }
 .pv-steps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: var(--type-ui); line-height: 22px; color: var(--text-2); }
 .pv-steps li { display: flex; align-items: flex-start; gap: 10px; }

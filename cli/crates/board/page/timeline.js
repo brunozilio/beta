@@ -219,7 +219,7 @@ function plan(item, items, index, card, ctx, before) {
   if (!verdict && nextPlan < 0 && card.planState === "pending")
     return step(
       row({ mark: "wait", tone: "wait", lead: t("Plan ready") }),
-      h("div.prop-card.inset", {}, h("header", {}, h("span.codecard-label", {}, t("Plan")), h("span.codecard-tools", {}, copyButton(item.plan))), h("div.prose.prop-body", {}, planText(item, card, true))),
+      h("div.prop-card.inset", {}, h("header", {}, h("span.codecard-label", {}, t("Plan")), h("span.codecard-tools", {}, copyButton(item.plan))), h("div.prop-body", {}, planText(item, card, true))),
     );
   const status = verdict ? "" : nextPlan >= 0 ? t("Revised") : "";
   const body = () =>
@@ -444,6 +444,8 @@ function lay(card, ctx, to, planned) {
         return answer(item, ctx, tallyOf(items, index));
       case "ask":
         return item.status === "pending" || item.ask === "review" ? null : asked(item, ctx);
+      case "pull":
+        return slot("pull", { item, ctx });
       case "note":
         return step(row({ mark: "info", tone: "quiet", lead: item.text, wraps: true }));
       case "console":
@@ -476,7 +478,7 @@ export function timeline(card, ctx) {
   if (!ctx.plain && card.column === "backlog" && !items.length && card.state !== "running") return entering(card, [draft(card, ctx)]);
   const nodes = lay(card, ctx, items.length, ctx.plain ? -1 : decided(items));
   if (!ctx.plain) nodes.unshift(brief(card, ctx));
-  if (!ctx.plain) nodes.push(...[slot("pulls", { card, ctx })].flat().filter(Boolean));
+  if (!ctx.plain) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
   if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
   if (held) nodes.push(waitingRow(held));
   const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";

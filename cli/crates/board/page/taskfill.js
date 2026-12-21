@@ -9,5 +9,6 @@ const save = (id) => (told) => attempt(() => api("PUT", `/api/cards/${id}/brief`
 
 fill("brief", ({ card, draft }) => briefDoc(card, draft ? { drive: state.may.drive, onSave: save(card.id) } : {}));
 fill("plan", ({ item }) => planBody(item));
-fill("pulls", ({ card, ctx }) => [...card.items.filter((item) => item.kind === "pull").map((item) => pullRow(item, ctx)), readyRow(card, { onReview: ctx.review })]);
+fill("pull", ({ item, ctx }) => pullRow(item, ctx));
+fill("ready", ({ card, ctx }) => readyRow(card, { onReview: ctx.review }));
 fill("summary", ({ card }) => summaryCard(card));
