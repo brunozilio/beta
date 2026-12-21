@@ -1,0 +1,351 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+class Node {
+  constructor() {
+    this.parentNode = null;
+    this.childNodes = [];
+  }
+  get textContent() {
+    return this.childNodes.map((child) => child.textContent).join("");
+  }
+}
+
+class Text extends Node {
+  constructor(text) {
+    super();
+    this.text = text;
+  }
+  get textContent() {
+    return this.text;
+  }
+  set textContent(text) {
+    this.text = text;
+  }
+}
+
+class Element extends Node {
+  constructor(tag) {
+    super();
+    this.tagName = tag.toUpperCase();
+    this.attributes = {};
+    this.listeners = {};
+    this.dataset = {};
+    this.style = { setProperty: (name, value) => (this.style[name] = value) };
+    this.classes = new Set();
+    this.classList = {
+      add: (...names) => names.forEach((name) => this.classes.add(name)),
+      remove: (...names) => names.forEach((name) => this.classes.delete(name)),
+      contains: (name) => this.classes.has(name),
+      toggle: (name, on = !this.classes.has(name)) => (on ? this.classes.add(name) : this.classes.delete(name), on),
+    };
+    if (["INPUT", "TEXTAREA"].includes(this.tagName)) this.value = "";
+  }
+  get className() {
+    return [...this.classes].join(" ");
+  }
+  set className(names) {
+    this.classes = new Set(String(names).split(" ").filter(Boolean));
+  }
+  get children() {
+    return this.childNodes.filter((child) => child instanceof Element);
+  }
+  get firstChild() {
+    return this.childNodes[0] ?? null;
+  }
+  get firstElementChild() {
+    return this.children[0] ?? null;
+  }
+  get isConnected() {
+    let node = this;
+    while (node.parentNode) node = node.parentNode;
+    return node === document.body;
+  }
+  set innerHTML(html) {
+    this.childNodes = [];
+    const svg = /^<svg/.test(html);
+    const child = svg ? new Element("svg") : new Text(html.replace(/<[^>]+>/g, ""));
+    if (svg) child.html = html;
+    this.append(child);
+  }
+  get innerHTML() {
+    return this.childNodes.map((child) => child.html ?? child.textContent).join("");
+  }
+  setAttribute(name, value) {
+    this.attributes[name] = String(value);
+    if (name.startsWith("data-")) this.dataset[name.slice(5).replace(/-(.)/g, (_, letter) => letter.toUpperCase())] = String(value);
+  }
+  getAttribute(name) {
+    return this.attributes[name] ?? null;
+  }
+  removeAttribute(name) {
+    delete this.attributes[name];
+  }
+  append(...nodes) {
+    for (const node of nodes) {
+      const child = node instanceof Node ? node : new Text(String(node));
+      child.parentNode?.childNodes.splice(child.parentNode.childNodes.indexOf(child), 1);
+      child.parentNode = this;
+      this.childNodes.push(child);
+    }
+  }
+  replaceChildren(...nodes) {
+    this.childNodes = [];
+    this.append(...nodes);
+  }
+  replaceWith(node) {
+    const siblings = this.parentNode.childNodes;
+    node.parentNode = this.parentNode;
+    siblings[siblings.indexOf(this)] = node;
+    this.parentNode = null;
+  }
+  remove() {
+    this.parentNode?.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1);
+    this.parentNode = null;
+  }
+  addEventListener(name, listener) {
+    (this.listeners[name] ||= []).push(listener);
+  }
+  dispatchEvent(event) {
+    for (const listener of this.listeners[event.type] || []) listener(event);
+  }
+  click() {
+    this.dispatchEvent({ type: "click", target: this, stopPropagation() {}, preventDefault() {} });
+  }
+  focus() {
+    document.activeElement = this;
+  }
+  matches(selector) {
+    return selector.split(",").some((one) => fits(this, one.trim()));
+  }
+  closest(selector) {
+    let node = this;
+    while (node instanceof Element) {
+      if (node.matches(selector)) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+  querySelectorAll(selector) {
+    const found = [];
+    const walk = (node) =>
+      node.children.forEach((child) => {
+        if (child.matches(selector)) found.push(child);
+        walk(child);
+      });
+    walk(this);
+    return found;
+  }
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
+}
+
+function fits(element, selector) {
+  const [tag, ...classes] = selector.split(".");
+  if (tag && !/^[a-z0-9]+$/.test(tag)) return false;
+  return (!tag || element.tagName === tag.toUpperCase()) && classes.every((name) => element.classes.has(name));
+}
+
+const heard = {};
+globalThis.Node = Node;
+globalThis.document = {
+  body: new Element("body"),
+  activeElement: null,
+  createElement: (tag) => new Element(tag),
+  createTextNode: (text) => new Text(text),
+  addEventListener: (name, listener) => (heard[name] ||= []).push(listener),
+  querySelector: () => null,
+  querySelectorAll: () => [],
+};
+const copied = [];
+Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async (text) => copied.push(text) } }, configurable: true });
+globalThis.setInterval = () => 1;
+globalThis.setTimeout = () => 1;
+globalThis.clearTimeout = () => {};
+
+const { timeline } = await import("../page/timeline.js");
+const { answersOf, askedRow, permissionCard, permissionMenu, questionCard, questionKey } = await import("../page/asking.js");
+const { copyButton } = await import("../page/diffblock.js");
+const { cut, flipKey, opened, outcome } = await import("../page/folding.js");
+
+function context() {
+  const toggles = [];
+  const ctx = { root: "/repo", expanded: new Set(), toggle: (key) => (toggles.push(key), ctx.expanded.has(key) ? ctx.expanded.delete(key) : ctx.expanded.add(key)), toggles };
+  return ctx;
+}
+
+const ITEMS = [
+  { id: "u", kind: "user", text: "Fix the refund" },
+  { id: "x", kind: "text", text: "Reading the handler first." },
+  { id: "r", kind: "tool", name: "Read", status: "done", input: { file_path: "/repo/src/handler.rs" } },
+  { id: "e", kind: "tool", name: "Edit", status: "done", input: { file_path: "/repo/src/handler.rs", old_string: "let a = 1;", new_string: "let a = 2;\nlet b = 3;" } },
+  { id: "w", kind: "tool", name: "Write", status: "done", input: { file_path: "/repo/sql/0043.sql", content: "CREATE TABLE x;\n" } },
+  { id: "b", kind: "tool", name: "Bash", status: "done", input: { command: "cargo test -p payments\necho done" }, output: "running 41 tests\ntest result: ok. 41 passed\n" },
+  { id: "f", kind: "tool", name: "Bash", status: "failed", input: { command: "pnpm e2e" }, output: "RUN checkout\nrunner: timed out\n" },
+  { id: "t", kind: "tool", name: "TodoWrite", status: "done", input: { todos: [{ content: "Read", status: "completed" }, { content: "Fix", status: "in_progress" }] } },
+  { id: "g", kind: "tool", name: "Grep", status: "done", input: { pattern: "refund", path: "/repo/src" } },
+  { id: "a", kind: "agent", status: "done", label: "explore", output: "Found **two** handlers." },
+  { id: "p", kind: "ask", ask: "permission", status: "answered", tool: "Bash", input: { command: "pnpm db:migrate" }, answer: "Yes" },
+  { id: "q", kind: "ask", ask: "question", status: "answered", questions: [{ header: "Rounding", text: "Round each?", choices: [{ label: "Only the total" }, { label: "Each" }] }], answer: "Rounding: Only the total" },
+  { id: "n", kind: "note", text: "Started a new conversation" },
+  { id: "o", kind: "error", text: "the provider refused" },
+  { id: "z", kind: "result", text: "Done.", duration: 65000, cost: 0.5 },
+];
+
+const card = (items, more = {}) => ({ id: "c", title: "Refund", items, state: "idle", ...more });
+const at = (nodes, id) => nodes.find((node) => node.dataset.item === `${id}:0`);
+
+test("each kind of item draws its row in the timeline language", () => {
+  const nodes = timeline(card(ITEMS), context());
+  assert.ok(at(nodes, "u").classList.contains("bubble"));
+  assert.ok(at(nodes, "x").matches("div.tl-step.tl-say"));
+  const read = at(nodes, "r").querySelector(".tl-row");
+  assert.equal(read.tagName, "DIV");
+  assert.ok(read.classList.contains("quiet"));
+  assert.match(read.textContent, /^Readhandler\.rs$/);
+  const edit = at(nodes, "e").querySelector(".tl-row");
+  assert.equal(edit.tagName, "BUTTON");
+  assert.equal(edit.querySelector(".delta").textContent, "+2−1");
+  assert.equal(at(nodes, "w").querySelector(".delta").textContent, "+1");
+  const ran = at(nodes, "b").querySelector(".tl-row");
+  assert.equal(ran.querySelector(".code").textContent, "cargo test -p payments");
+  assert.equal(ran.querySelector(".tl-side").textContent, "test result: ok. 41 passed");
+  assert.equal(at(nodes, "f").querySelector(".tl-side.bad").textContent, "runner: timed out");
+  assert.equal(at(nodes, "t").querySelector(".tl-side").textContent, "1/2");
+  assert.equal(at(nodes, "g").querySelector(".tl-dim").textContent, "src");
+  assert.equal(at(nodes, "a").querySelector(".tl-name").textContent, "explore");
+  assert.equal(at(nodes, "p").querySelector(".code").textContent, "Bash pnpm db:migrate");
+  assert.equal(at(nodes, "q").querySelector(".tl-dim").textContent, "Rounding: Only the total");
+  assert.ok(at(nodes, "n").querySelector(".tl-row.quiet.wraps"));
+  assert.equal(at(nodes, "o").querySelector(".tl-error").textContent, "the provider refused");
+  assert.equal(at(nodes, "z").querySelector(".meta").textContent, "1m 5s · $0.50");
+});
+
+test("steps are joined by the connector and a message of the person breaks it", () => {
+  const nodes = timeline(card(ITEMS), context());
+  assert.ok(!at(nodes, "x").classList.contains("joined"));
+  assert.ok(at(nodes, "x").classList.contains("links"));
+  assert.ok(at(nodes, "r").classList.contains("joined"));
+  assert.ok(!at(nodes, "u").classList.contains("joined"));
+  assert.ok(!at(nodes, "z").classList.contains("links"));
+});
+
+test("a tool row opens and closes its card, and only the row just flipped moves", () => {
+  const ctx = context();
+  const shut = timeline(card(ITEMS), ctx);
+  assert.equal(at(shut, "e").querySelector(".fold"), null);
+  let opened = null;
+  ctx.toggle = (key) => {
+    ctx.toggles.push(key);
+    ctx.expanded.add(key);
+    opened = timeline(card(ITEMS), ctx);
+  };
+  at(shut, "e").querySelector(".tl-row").click();
+  assert.deepEqual(ctx.toggles, ["e:show"]);
+  const fold = at(opened, "e").querySelector(".fold");
+  assert.ok(fold.classList.contains("opening"));
+  assert.equal(at(opened, "e").querySelector(".tl-row").getAttribute("aria-expanded"), "true");
+  assert.equal(fold.querySelector(".codecard-label").textContent, "src/handler.rs");
+  const still = timeline(card(ITEMS), ctx);
+  assert.ok(!at(still, "e").querySelector(".fold").classList.contains("opening"));
+});
+
+test("a failed command shows its output until it is folded away", () => {
+  const ctx = context();
+  const nodes = timeline(card(ITEMS), ctx);
+  const fold = at(nodes, "f").querySelector(".fold");
+  assert.ok(fold);
+  assert.equal(fold.querySelector(".codecard-label").textContent, "bash");
+  assert.match(fold.querySelector(".t-output").textContent, /runner: timed out/);
+  ctx.expanded.add("f:hide");
+  assert.equal(at(timeline(card(ITEMS), ctx), "f").querySelector(".fold"), null);
+});
+
+test("folding decides what opens by itself and what a closed command says", () => {
+  const expanded = new Set();
+  assert.equal(opened({ id: "a", status: "done" }, expanded), false);
+  assert.equal(opened({ id: "a", status: "failed" }, expanded), true);
+  assert.equal(flipKey({ id: "a", status: "failed" }), "a:hide");
+  expanded.add("a:show");
+  assert.equal(opened({ id: "a", status: "done" }, expanded), true);
+  assert.deepEqual(outcome({ status: "failed", output: "" }), { text: "Failed", tone: "bad" });
+  assert.deepEqual(outcome({ status: "running" }), { text: "Running…", tone: "" });
+  const lines = Array.from({ length: 10 }, (_, index) => String(index));
+  assert.deepEqual(cut(lines, false), { head: ["0", "1"], hidden: 4, tail: ["6", "7", "8", "9"] });
+  assert.equal(cut(lines, true).hidden, 0);
+});
+
+test("a running task ends with the working row, and a tool waiting for an answer waits in its tone", () => {
+  const items = [{ id: "s", kind: "tool", name: "Bash", status: "running", input: { command: "pnpm db:migrate" } }, { id: "k", kind: "ask", ask: "permission", status: "pending", tool: "Bash" }];
+  const nodes = timeline(card(items, { state: "running", startedAt: 1 }), context());
+  assert.ok(at(nodes, "s").querySelector(".tl-row.wait"));
+  const last = nodes[nodes.length - 1];
+  assert.ok(last.matches("div.tl-step.working"));
+  assert.ok(last.classList.contains("joined"));
+});
+
+test("a plan waiting for its verdict is shown whole, and a decided one folds into a row", () => {
+  const plan = { id: "pl", kind: "plan", plan: "# Refund flow\n\n1. Add the endpoint" };
+  const waiting = timeline(card([plan], { planState: "pending" }), context());
+  assert.equal(at(waiting, "pl").querySelector(".tl-name").textContent, "Refund flow");
+  assert.ok(at(waiting, "pl").querySelector(".prop-card"));
+  const decided = timeline(card([plan, { id: "v", kind: "verdict", approved: true }]), context());
+  assert.equal(at(decided, "pl").querySelector(".tl-side").textContent, "Approved");
+  assert.equal(at(decided, "pl").querySelector(".prop-card"), null);
+});
+
+test("a permission offers Accept and Dismiss with the quieter always choice the tool has", () => {
+  const ids = (ask) => permissionMenu(ask).map((choice) => choice.id);
+  assert.deepEqual(ids({ tool: "Bash" }), ["yes", "no"]);
+  assert.deepEqual(ids({ tool: "Bash", always: "pnpm" }), ["yes", "always", "no"]);
+  const edit = permissionMenu({ tool: "Edit" });
+  assert.deepEqual(edit.map((choice) => choice.label.textContent), ["Accept", "Yes, allow all edits this session", "Dismiss"]);
+  assert.ok(edit[0].label.matches("span.say.yes"));
+  assert.ok(edit[2].label.matches("span.say.no"));
+  assert.equal(edit[2].hint, "Esc");
+  const shown = permissionCard({ tool: "Bash", input: { command: "pnpm db:migrate --name v2" } }, "/repo", document.createElement("div"));
+  assert.equal(shown.querySelector(".codecard-label").textContent, "bash");
+  assert.equal(shown.querySelector(".cmdline").textContent, "$pnpm db:migrate --name v2");
+});
+
+test("an answered permission and question name what was answered", () => {
+  assert.deepEqual(askedRow({ ask: "permission", status: "expired", tool: "Edit", input: { file_path: "/repo/a.rs" } }, "/repo"), { glyph: "shield", tone: "fail", lead: "Not answered", code: "Edit a.rs" });
+  assert.equal(askedRow({ ask: "review" }, ""), null);
+});
+
+test("the question's keys pick by number, open Other after the choices and submit with enter", () => {
+  assert.deepEqual(questionKey("2", { count: 3, writes: true }), { pick: 1 });
+  assert.deepEqual(questionKey("4", { count: 3, writes: true }), { other: true });
+  assert.equal(questionKey("4", { count: 3, writes: false }), null);
+  assert.deepEqual(questionKey("Enter", { count: 3, writes: false }), { submit: true });
+  assert.equal(questionKey("x", { count: 3, writes: false }), null);
+  const ask = { questions: [{ header: "Rounding", text: "Round each?", choices: [{ label: "Only the total" }, { label: "Each" }] }] };
+  const picks = [];
+  const others = [];
+  const shown = questionCard(ask, [], others, (index, label, single) => picks.push([index, label, single]), (index, text) => (others[index] = text), () => picks.push("sent"));
+  document.body.append(shown);
+  const press = (key, target = document.body) => heard.keydown.forEach((listener) => listener({ key, target, preventDefault() {} }));
+  press("2");
+  assert.deepEqual(picks, [[0, "Each", true]]);
+  assert.equal(shown.querySelectorAll("kbd").map((each) => each.textContent).join(" "), "1 2 3 ↵");
+  press("3");
+  assert.equal(others[0], "");
+  assert.ok(shown.querySelector("label.askq-opt.other.open"));
+  press("1", shown.querySelector("input"));
+  assert.equal(picks.length, 1);
+  shown.remove();
+  press("1");
+  assert.equal(picks.length, 1);
+  assert.deepEqual(answersOf(ask, [new Set(["Each"])], [" more "]), [["Each", "more"]]);
+});
+
+test("a copy button copies its text and its tooltip turns to Copied", () => {
+  const button = copyButton("cargo test");
+  assert.equal(button.dataset.tip, "Copy");
+  button.click();
+  assert.deepEqual(copied.slice(-1), ["cargo test"]);
+  assert.ok(button.classList.contains("done"));
+  assert.equal(button.dataset.tip, "Copied");
+  assert.equal(button.getAttribute("aria-label"), "Copied");
+});

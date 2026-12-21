@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { STAGES, columnsOf, droppable, hueOf, pictures, plannable, pullTitle, said, viewOf } from "../page/cardview.js";
+
+const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
+const glance = (each) => {
+  const view = viewOf(card(each));
+  return [view.kind, view.lead, view.glyph];
+};
+
+test("the columns carry the stage names while keeping the ids the server moves cards between", () => {
+  assert.deepEqual(
+    STAGES.map((spec) => [spec.id, spec.stage, spec.name()]),
+    [
+      ["backlog", "brief", "Brief"],
+      ["planning", "plan", "Plan"],
+      ["working", "build", "Build"],
+      ["review", "review", "Review"],
+      ["done", "shipped", "Shipped"],
+    ],
+  );
+  assert.equal(STAGES[0].empty(), "Describe a task below");
+  assert.equal(STAGES[2].empty, undefined);
+});
+
+test("a card that works, waits on a person or failed says so in a word or two with its glyph", () => {
+  assert.deepEqual(glance({ state: "running" }), ["work", "Working", "work"]);
+  assert.deepEqual(glance({ state: "waiting", items: [{ kind: "ask", ask: "permission", tool: "Bash", status: "pending" }] }), ["need", "Needs you", "wait"]);
+  assert.deepEqual(glance({ state: "waiting" }), ["need", "Plan ready", "wait"]);
+  assert.deepEqual(glance({ state: "failed", items: [{ kind: "error", text: "timed out" }] }), ["fail", "Failed", "fail"]);
+  assert.deepEqual(glance({ state: "failed" }), ["fail", "Stopped", "stop"]);
+});
+
+test("only a card that waits on a person carries the dot for something new", () => {
+  assert.equal(viewOf(card({ state: "waiting" })).unread, true);
+  for (const state of ["running", "failed", "idle"]) assert.equal(viewOf(card({ state })).unread, false);
+});
+
+test("a resting card's pull request decides its glyph and tone, its checks included", () => {
+  const pulled = (pull) => {
+    const view = viewOf(card({ pull: { number: 7, url: "https://x.example/7", ...pull } }));
+    return [view.lead, view.glyph, view.tone];
+  };
+  assert.deepEqual(pulled({ state: "OPEN", checks: "passing" }), ["In review", "pull", "passing"]);
+  assert.deepEqual(pulled({ state: "OPEN" }), ["In review", "pull", "passing"]);
+  assert.deepEqual(pulled({ state: "OPEN", checks: "failing" }), ["Checks failing", "pull", "failing"]);
+  assert.deepEqual(pulled({ state: "OPEN", checks: "pending" }), ["Checks running", "pull", "pending"]);
+  assert.deepEqual(pulled({ state: "MERGED" }), ["Merged", "merged", "merged"]);
+  assert.deepEqual(pulled({ state: "CLOSED" }), ["Closed", "closed", "closed"]);
+  assert.deepEqual(glance({ state: "running", pull: { state: "OPEN", number: 7 } }), ["work", "Working", "work"]);
+});
+
+test("a resting card without a pull request is named by its column", () => {
+  assert.deepEqual(glance({ column: "backlog" }), ["idle", "Draft", "draft"]);
+  assert.deepEqual(glance({ column: "planning" }), ["idle", "Paused", ""]);
+  assert.deepEqual(glance({ column: "review" }), ["idle", "In review", ""]);
+  assert.deepEqual(glance({ column: "done" }), ["idle", "Done", ""]);
+});
+
+test("the pull request's tip names its number, its state and its checks", () => {
+  assert.equal(pullTitle({ number: 7, state: "OPEN", checks: "failing" }), "#7 · open · checks failing");
+  assert.equal(pullTitle({ number: 8, state: "MERGED" }), "#8 · merged");
+});
+
+test("the detail behind a card's state is what it last said, asked or failed with", () => {
+  assert.equal(said(card({ state: "waiting", items: [{ kind: "ask", ask: "permission", tool: "Bash", status: "pending" }] })), "Asks to use Bash");
+  assert.equal(said(card({ state: "failed", items: [{ kind: "error", text: "boom\nstack" }] })), "boom");
+  assert.equal(said(card({ state: "running" })), "Starting…");
+  assert.equal(said(card({ items: [{ kind: "result", text: "Done.\nmore" }] })), "Done.");
+});
+
+test("the clip counts the pictures given with the task and with every message of the person", () => {
+  assert.equal(pictures(card()), 0);
+  const items = [{ kind: "user", images: ["a.png", "b.png"] }, { kind: "text", images: ["x.png"] }, { kind: "user" }];
+  assert.equal(pictures(card({ images: ["first.png"], items })), 3);
+});
+
+test("a person keeps one tint wherever their tasks are, and different people may differ", () => {
+  assert.equal(hueOf("ana"), hueOf("ana"));
+  assert.ok(Number.isInteger(hueOf("")));
+  assert.ok(new Set(["ana", "bruno", "carla", "davi", "eva", "fabio"].map(hueOf)).size > 1);
+});
+
+test("each column counts all its cards, shows at most twenty done ones, and puts what needs a person first", () => {
+  const done = Array.from({ length: 25 }, (_, at) => card({ id: `d${at}`, column: "done" }));
+  const working = [card({ id: "f", state: "failed" }), card({ id: "i" }), card({ id: "r", state: "running" }), card({ id: "w", state: "waiting" })];
+  const columns = columnsOf([...done, ...working, card({ id: "b", column: "backlog" })]);
+  assert.deepEqual(columns.map((each) => each.count), [1, 0, 4, 0, 25]);
+  assert.equal(columns[4].cards.length, 20);
+  assert.deepEqual(columns[2].cards.map((each) => each.id), ["w", "r", "i", "f"]);
+  assert.deepEqual(columns[4].cards.slice(0, 2).map((each) => each.id), ["d0", "d1"]);
+});
+
+test("a card is dropped only into another known column, by someone who may drive", () => {
+  const may = { drive: true };
+  assert.equal(droppable(card(), "review", may), true);
+  assert.equal(droppable(card(), "working", may), false);
+  assert.equal(droppable(card(), "elsewhere", may), false);
+  assert.equal(droppable(undefined, "review", may), false);
+  assert.equal(droppable(card(), "review", { drive: false }), false);
+});
+
+test("only a brief with a project that is not running offers to plan it", () => {
+  const may = { drive: true };
+  assert.equal(plannable(card({ column: "backlog", project: "p" }), may), true);
+  assert.equal(plannable(card({ column: "backlog", project: "" }), may), false);
+  assert.equal(plannable(card({ column: "backlog", project: "p", state: "running" }), may), false);
+  assert.equal(plannable(card({ column: "planning", project: "p" }), may), false);
+  assert.equal(plannable(card({ column: "backlog", project: "p" }), { drive: false }), false);
+});

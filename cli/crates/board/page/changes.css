@@ -1,0 +1,31 @@
+.diff-view { font-family: var(--mono); font-size: 12px; line-height: 19px; padding-bottom: 60px; }
+.diff-file { border-bottom: 1px solid var(--line); }
+.diff-file-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 30px;
+  padding: 0 14px;
+  background: var(--bg-bar);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.diff-file-head .path { color: var(--muted); }
+.diff-file-head .path b { color: var(--text-strong); font-weight: 500; }
+.diff-file-head .grow { flex: 1; }
+.diff-hunk-head { color: var(--dim); background: var(--bg-panel); padding: 1px 0 1px 84px; white-space: pre; font-size: 11px; }
+.diff-line { display: flex; white-space: pre; min-width: max-content; }
+.diff-line .ln { width: 30px; text-align: right; color: var(--dim); flex: none; user-select: none; padding-right: 4px; }
+.diff-line .mk { width: 20px; flex: none; text-align: center; color: var(--dim); user-select: none; }
+.diff-line .src { padding-right: 24px; flex: 1; }
+.diff-line.del { background: var(--del-bg); }
+.diff-line.add { background: var(--add-bg); }
+.diff-line.add .mk { color: var(--green-text); box-shadow: inset 2px 0 0 var(--tab-line); }
+.diff-line.del .mk { color: var(--red-text); }
+.diff-line .indent { box-shadow: inset 1px 0 0 var(--line-strong); }
+.diff-scroll { overflow-x: auto; }

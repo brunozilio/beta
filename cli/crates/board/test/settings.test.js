@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { auditPath, paging, refused } from "../page/audit.js";
+import { actionOf, asked, busy, ended, serverName, since, stage, stepNames, stepState, toolsLine } from "../page/connect.js";
+import { ordered, rowState } from "../page/mcp.js";
+import { toggles } from "../page/permissions.js";
+
+const dialog = (id, kind, fields = {}, status = "pending") => ({ id, kind: "dialog", status, asked: id.length, dialog: { kind, ...fields } });
+
+test("an MCP server is named after its address as the terminal names it", () => {
+  assert.equal(serverName("mcp.notion.com/mcp"), "notion");
+  assert.equal(serverName("https://api.example.co.uk/v1"), "co");
+  assert.equal(serverName("http://localhost:3000/mcp"), "localhost");
+  assert.equal(serverName("https://My-Server.io/mcp"), "my_server");
+  assert.equal(serverName("https:///mcp"), "mcp");
+  assert.equal(serverName("  mcp.linear.app/sse?x=1 "), "linear");
+});
+
+test("the MCP row runs the console's own command for each sign-in it can carry", () => {
+  assert.equal(toolsLine({ address: "mcp.notion.com/mcp", way: "none" }), "/tools add notion https://mcp.notion.com/mcp");
+  assert.equal(toolsLine({ address: "http://localhost:3000/mcp", way: "oauth" }), "/tools add localhost http://localhost:3000/mcp oauth");
+  assert.equal(toolsLine({ address: "mcp.example.com", way: "token", variable: " EXAMPLE_TOKEN " }), "/tools add example https://mcp.example.com EXAMPLE_TOKEN");
+});
+
+test("the MCP row cannot connect without an address or with a token that is no variable name", () => {
+  assert.equal(toolsLine({ address: "  ", way: "none" }), null);
+  assert.equal(toolsLine({ address: "mcp.example.com/a b", way: "none" }), null);
+  assert.equal(toolsLine({ address: "mcp.example.com", way: "token", variable: "" }), null);
+  assert.equal(toolsLine({ address: "mcp.example.com", way: "token", variable: "sk-live-secret" }), null);
+});
+
+test("a run follows only what came after its own command, even when the same command ran before", () => {
+  const card = {
+    state: "running",
+    items: [{ id: "a", kind: "user", text: "/tools" }, { id: "b", kind: "console", text: "old" }, { id: "c", kind: "user", text: "/tools" }, dialog("d", "pick")],
+  };
+  assert.deepEqual(since(card, "/tools", 1).map((item) => item.id), ["d"]);
+  assert.deepEqual(since(card, "/tools", 2), []);
+  assert.equal(asked(card, "/tools"), 2);
+  assert.equal(busy(card), true);
+});
+
+test("a run ends once the console rests after working, or rests having said something", () => {
+  const said = [{ kind: "console", text: "Connected" }];
+  assert.equal(ended(said, { state: "running" }, true), false);
+  assert.equal(ended([], { state: "idle" }, true), true);
+  assert.equal(ended([], { state: "idle" }, false), false);
+  assert.equal(ended(said, { state: "idle" }, false), true);
+});
+
+test("the connect dialog's steps follow the sign-in dialog the console sends", () => {
+  assert.deepEqual(stage([dialog("s", "signing")]), { phase: "signing", item: dialog("s", "signing"), step: 0, steps: 2, url: "", code: "", problem: "" });
+  const linked = [dialog("s", "signing", { url: "https://sign.in/device", code: "WDJB-MJHT" })];
+  assert.equal(stage(linked).step, 0);
+  assert.equal(stage(linked, { opened: 1 }).step, 1);
+  assert.equal(stage(linked, { opened: 2 }).step, 2);
+  assert.equal(stage(linked).steps, 3);
+  assert.equal(stage(linked).code, "WDJB-MJHT");
+  const unsafe = [dialog("s", "signing", { url: "javascript:alert(1)" })];
+  assert.equal(stage(unsafe, { opened: 1 }).url, "");
+  assert.equal(stage(unsafe, { opened: 1 }).step, 0);
+});
+
+test("the connect dialog shows another dialog as it is, works meanwhile and ends as the console said", () => {
+  assert.equal(stage([dialog("k", "secret")]).phase, "dialog");
+  assert.equal(stage([dialog("k", "secret", {}, "closed")]).phase, "working");
+  assert.deepEqual(stage([{ kind: "console", text: "Connected claude." }], { over: true }), { phase: "done", text: "Connected claude." });
+  assert.deepEqual(stage([{ kind: "console", text: "x" }, { kind: "error", text: "the code expired" }], { over: true }), { phase: "failed", text: "the code expired" });
+});
+
+test("a command that fails opens a panel titled with it, which the page takes for the failure", () => {
+  const panel = dialog("f", "choose", { title: "/tools", body: ["The server does not describe an OAuth sign-in"], choices: ["Back"] });
+  assert.deepEqual(stage([panel], { command: "/tools" }), { phase: "failed", text: "The server does not describe an OAuth sign-in", item: panel });
+  assert.equal(stage([panel], { command: "/provider" }).phase, "dialog");
+});
+
+test("each step is done, now or next, and the last one says connected at the end", () => {
+  assert.deepEqual([0, 1, 2].map((index) => stepState(index, 1, false)), ["done", "now", "next"]);
+  assert.deepEqual([0, 1].map((index) => stepState(index, 0, true)), ["done", "done"]);
+  assert.deepEqual(stepNames(3, false), ["Open the sign-in page", "Enter this code", "Waiting for approval"]);
+  assert.deepEqual(stepNames(2, true), ["Open the sign-in page", "Connected"]);
+});
+
+test("the MCP row says where its sign-in stands", () => {
+  assert.deepEqual(rowState({ phase: "signing", url: "" }, false), { text: "Getting the link…" });
+  assert.deepEqual(rowState({ phase: "signing", url: "https://auth" }, false), { link: "https://auth" });
+  assert.deepEqual(rowState({ phase: "signing", url: "https://auth" }, true), { text: "Waiting for approval" });
+  assert.deepEqual(rowState({ phase: "working" }, false), { text: "Connecting" });
+});
+
+test("a server connected from its row stays first, newest first, above the others", () => {
+  const tools = [{ name: "alpha" }, { name: "notion" }, { name: "beta" }, { name: "local" }];
+  assert.deepEqual(ordered(tools, ["local", "notion"]).map((tool) => tool.name), ["local", "notion", "alpha", "beta"]);
+  assert.deepEqual(ordered(tools, []).map((tool) => tool.name), ["alpha", "notion", "beta", "local"]);
+});
+
+test("a provider row offers one action: connect, use mine, disconnect or none", () => {
+  assert.equal(actionOf({ connected: false }, true, true), "connect");
+  assert.equal(actionOf({ connected: false }, true, false), "none");
+  assert.equal(actionOf({ connected: true, from: "own" }, true, false), "disconnect");
+  assert.equal(actionOf({ connected: true, from: "server" }, true, true), "use");
+  assert.equal(actionOf({ connected: true, from: "server" }, true, false), "none");
+  assert.equal(actionOf({ connected: true, from: "server" }, false, true), "disconnect");
+});
+
+test("the permissions are four switches, the person's own accounts needing the sandbox", () => {
+  const off = toggles({ providers: true, tools: false, shared: true, projects: false, sandboxed: false });
+  assert.deepEqual(off.map((each) => [each.id, each.on, each.needs]), [
+    ["providers", true, true],
+    ["tools", false, true],
+    ["shared", true, false],
+    ["projects", false, false],
+  ]);
+  assert.equal(toggles({ sandboxed: true }).some((each) => each.needs), false);
+});
+
+test("the audit asks for its words and the page before the last one shown", () => {
+  assert.equal(auditPath("sign in", null), "/api/audit?q=sign+in");
+  assert.equal(auditPath("", "2026-12-01T10:00:00Z"), "/api/audit?q=&before=2026-12-01T10%3A00%3A00Z");
+});
+
+test("the audit offers more while there is a next page and says when nothing matched", () => {
+  assert.deepEqual(paging(100, "cursor"), { more: true, none: false });
+  assert.deepEqual(paging(40, null), { more: false, none: false });
+  assert.deepEqual(paging(0, null), { more: false, none: true });
+  assert.equal(refused({ did: "sign in refused" }), true);
+  assert.equal(refused({ did: "signed in" }), false);
+});

@@ -1,13 +1,16 @@
-import { h, icon, ago, replace } from "./dom.js";
+import { h, replace } from "./dom.js";
 import { mountBoard } from "./board.js";
 import { mountSession } from "./session.js";
 import { mountSettings } from "./settings.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
-import { named } from "./brand.js";
+import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
-import { openFoot } from "./foot.js";
-import { learn, many, spoke, t } from "./words.js";
+import { shortcut, wideAt, WIDE } from "./rail.js";
+import { createSide } from "./side.js";
+import { watchTips } from "./tips.js";
+import { createTop, trail } from "./top.js";
+import { learn, spoke, t } from "./words.js";
 
 export const state = {
   cards: [],
@@ -24,7 +27,7 @@ export const state = {
   search: "",
   searching: false,
   hideDone: false,
-  sidebar: window.innerWidth > 700,
+  wide: wideAt(localStorage.getItem(WIDE), window.innerWidth),
   theme: localStorage.getItem("board.theme") || "dark",
   lastProject: localStorage.getItem("board.project") || "",
   docs: {},
@@ -72,7 +75,7 @@ export function toast(message, error = false) {
   stack.append(element);
   setTimeout(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return element.remove();
-    element.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(6px)" }], { duration: 160, easing: "ease-in", fill: "forwards" }).finished.then(() => element.remove());
+    element.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(6px)" }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)", fill: "forwards" }).finished.then(() => element.remove());
   }, error ? 7000 : 3500);
 }
 
@@ -110,122 +113,27 @@ export function projectName(card) {
   return projectOf(card)?.name || "";
 }
 
+const ROUTES = [
+  { name: "card", hash: (view) => `#/task/${view.id}`, read: (hash) => hash.match(/^#\/task\/([0-9a-f-]{36})/)?.slice(1, 2), mount: (main, view) => mountSession(main, view.id) },
+  { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSettings },
+  { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => (state.may.drive ? hash.match(/^#\/settings\/([a-z]+)/)?.slice(1, 2) : null), mount: mountSettings },
+  { name: "board", hash: () => "#/", read: () => [""], mount: (main, view, tools) => mountBoard(main, tools) },
+];
+
+const routeOf = (view) => ROUTES.find((route) => route.name === view.name) || ROUTES[ROUTES.length - 1];
+
 export function open(view) {
   state.view = view;
-  const hash = view.name === "card" ? `#/task/${view.id}` : view.name === "projects" ? `#/projects${view.id ? `/${view.id}` : ""}` : view.name === "settings" ? `#/settings/${view.id}` : "#/";
+  const hash = routeOf(view).hash(view);
   if (location.hash !== hash) history.pushState(null, "", hash);
   render(true);
 }
 
 function fromHash() {
-  const found = location.hash.match(/^#\/task\/([0-9a-f-]{36})/);
-  const project = location.hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/);
-  const settings = location.hash.match(/^#\/settings\/([a-z]+)/);
-  if (settings && state.may.drive) return (state.view = { name: "settings", id: settings[1] });
-  state.view = found ? { name: "card", id: found[1] } : project ? { name: "projects", id: project[1] || "" } : { name: "board" };
-}
-
-function mark(item) {
-  if (item.state === "running") return h("span.working-mark", {}, h("i"), h("i"), h("i"));
-  if (item.state === "waiting") return h("span.dot.blue");
-  if (item.state === "failed") return h("span.dot.red");
-  if (item.column === "review") return h("span.dot.green");
-  if (item.column === "done" || !item.items.length) return h("span.dot.none");
-  return h("span.dot");
-}
-
-function visible() {
-  const query = state.search.trim().toLowerCase();
-  return state.cards.filter((item) => {
-    if (state.sidebarTab === "issues" && item.source === "local") return false;
-    if (state.sidebarTab === "local" && item.source !== "local") return false;
-    if (state.hideDone && item.column === "done") return false;
-    if (query && !`${item.key} ${item.title}`.toLowerCase().includes(query)) return false;
-    return true;
-  });
-}
-
-async function sync() {
-  const done = await attempt(() => api("POST", "/api/jira/sync"));
-  if (done) toast(done.added ? many("{} new task", "{} new tasks", done.added) : t("Up to date"));
-}
-
-function sidebar() {
-  const tab = (name, label) =>
-    h(`button.side-tab${state.sidebarTab === name ? ".on" : ""}`, { onclick: () => ((state.sidebarTab = name), render()) }, label);
-  const rows = visible().map((item) =>
-    h(
-      `div.side-row${state.view.name === "card" && state.view.id === item.id ? ".on" : ""}`,
-      { onclick: () => open({ name: "card", id: item.id }), title: item.key ? `${item.key} · ${item.title}` : item.title },
-      h("span.mark", {}, mark(item)),
-      h("span.name", {}, item.title),
-      h("span.age", {}, ago(item.updatedAt)),
-    ),
-  );
-  return h(
-    "aside.sidebar",
-    { class: state.sidebar ? "" : "hidden" },
-    h(
-      "div.side-head",
-      {},
-      h("button.side-title", { onclick: () => open({ name: "board" }), style: { textAlign: "left" } }, t("TASKS")),
-      h("button.icon-btn", { title: t("Board"), "aria-label": t("Board"), onclick: () => open({ name: "board" }) }, icon("board", "icon-l")),
-      h("button.icon-btn.drives", { title: t("New task"), "aria-label": t("New task"), onclick: () => newTask() }, icon("plus", "icon-l")),
-      h("button.icon-btn.drives", { title: t("Sync issues"), "aria-label": t("Sync issues"), onclick: sync }, icon("refresh", "icon-l")),
-      h(`button.icon-btn.drives${["settings", "projects"].includes(state.view.name) ? ".on" : ""}`, { title: t("Settings"), "aria-label": t("Settings"), onclick: () => open({ name: "settings", id: state.allowed.own ? "accounts" : "server" }) }, icon("sliders", "icon-l")),
-    ),
-    h(
-      "div.side-tabs",
-      {},
-      tab("all", t("All")),
-      tab("issues", t("Issues")),
-      tab("local", t("Local")),
-      h("span.spacer"),
-      h(`button.icon-btn${state.hideDone ? ".on" : ""}`, { title: t("Hide done"), "aria-label": t("Hide done"), onclick: () => ((state.hideDone = !state.hideDone), render()) }, icon("filter")),
-      h(`button.icon-btn${state.searching ? ".on" : ""}`, { title: t("Search"), "aria-label": t("Search"), onclick: () => ((state.searching = !state.searching), (state.search = ""), render()) }, icon("search")),
-    ),
-    state.searching
-      ? h(
-          "label.side-search",
-          {},
-          icon("search"),
-          h("input", {
-            value: state.search,
-            placeholder: t("Search tasks"),
-            autofocus: true,
-            oninput: (event) => {
-              state.search = event.target.value;
-              renderSidebar();
-              const input = document.querySelector(".side-search input");
-              input?.focus();
-              input?.setSelectionRange(input.value.length, input.value.length);
-            },
-          }),
-        )
-      : null,
-    h(
-      "div.side-list",
-      {},
-      rows.length
-        ? rows
-        : h(
-            "div.side-empty",
-            {},
-            state.cards.length ? t("No matches") : t("No tasks yet"),
-          ),
-    ),
-    state.person ? h("div.side-foot", {}, h("a.name", { href: "/own/account", title: t("Your account"), "aria-haspopup": "menu", onclick: foot }, state.person), h("button", { onclick: leave }, t("Sign out"))) : null,
-  );
-}
-
-function foot(event) {
-  event.preventDefault();
-  openFoot(event.currentTarget, respoken);
-}
-
-async function leave() {
-  await fetch("/api/leave", { method: "POST" });
-  location.replace("/");
+  for (const route of ROUTES) {
+    const found = route.read(location.hash);
+    if (found) return (state.view = route.name === "board" ? { name: "board" } : { name: route.name, id: found[0] || "" });
+  }
 }
 
 async function entered() {
@@ -252,15 +160,16 @@ let shell = null;
 let mounted = null;
 let mountedKey = "";
 
-let sidebarShown = state.sidebar;
-function renderSidebar() {
-  const fresh = sidebar();
-  shell.sidebar.replaceWith(fresh);
-  shell.sidebar = fresh;
-  if (state.sidebar && !sidebarShown && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    fresh.animate([{ opacity: 0, transform: "translateX(-10px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" });
-  }
-  sidebarShown = state.sidebar;
+let hideTip = () => {};
+
+export function widen(next, keep = true) {
+  state.wide = next;
+  if (keep) localStorage.setItem(WIDE, next ? "1" : "0");
+  hideTip();
+  if (!shell) return;
+  shell.side.update();
+  shell.sideSash.hidden = !next;
+  document.documentElement.style.setProperty("--rail-now", next ? "var(--side-w, 232px)" : "56px");
 }
 
 let queued = false;
@@ -282,29 +191,33 @@ export function render(force = false) {
 function paint(force) {
   if (!shell) {
     const app = document.getElementById("app");
+    const side = createSide(respoken);
     const sideSash = sash({
       name: "side-w",
       label: t("Resize the task list"),
-      measure: () => shell.sidebar.getBoundingClientRect().width,
-      bounds: () => ({ min: 170, max: Math.min(520, window.innerWidth * 0.45) }),
+      measure: () => side.element.getBoundingClientRect().width,
+      bounds: () => ({ min: 180, max: Math.min(360, window.innerWidth * 0.45) }),
     });
-    shell = { sidebar: h("aside"), sideSash, main: h("main.main") };
-    replace(app, shell.sidebar, sideSash, shell.main);
+    const top = createTop(open);
+    const main = h("main.main");
+    shell = { side, sideSash, top, main };
+    replace(app, side.element, sideSash, h("div.panel", {}, top.element, main));
+    widen(state.wide, false);
   }
-  if (!(document.activeElement && document.activeElement.closest?.(".side-search"))) renderSidebar();
-  shell.sideSash.hidden = !state.sidebar;
-  const key = state.view.name === "card" ? `card:${state.view.id}` : state.view.name;
   if (state.view.name === "card" && !card(state.view.id)) {
     state.view = { name: "board" };
     return paint(true);
   }
+  shell.side.update();
+  shell.top.update(trail(state.view, { workspace: state.workspace.split("/").filter(Boolean).pop() || brand.title, title: card(state.view.id)?.title || "" }));
+  const key = state.view.name === "card" ? `card:${state.view.id}` : state.view.name;
   if (force || key !== mountedKey || !mounted) {
     mounted?.destroy?.();
     replace(shell.main);
-    mounted =
-      state.view.name === "card" ? mountSession(shell.main, state.view.id) : ["settings", "projects"].includes(state.view.name) ? mountSettings(shell.main, state.view) : mountBoard(shell.main);
+    replace(shell.top.tools);
+    mounted = routeOf(state.view).mount(shell.main, state.view, shell.top.tools);
     mountedKey = key;
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: "ease-out" });
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
   }
   mounted.update();
   const panel = consolePanel();
@@ -395,6 +308,14 @@ async function respoken() {
 }
 
 document.documentElement.dataset.theme = state.theme;
+hideTip = watchTips(document.body);
+window.addEventListener("keydown", (event) => {
+  const wanted = shortcut(event);
+  if (!wanted || (wanted === "compose" && !state.may.drive)) return;
+  event.preventDefault();
+  if (wanted === "rail") widen(!state.wide);
+  else newTask();
+});
 restore("side-w");
 restore("agent-w");
 fromHash();

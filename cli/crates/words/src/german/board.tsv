@@ -3,7 +3,6 @@
 1. space	1. Leertaste
 30 days: {}	30 Tage: {}
 > space	> Leertaste
-AI	KI
 Accept this plan?	Diesen Plan annehmen?
 Accounts	Konten
 Accounts, environments, conventions	Konten, Umgebungen, Konventionen
@@ -19,7 +18,6 @@ Agent {}	Agent {}
 All	Alle
 Always allow {}	{} immer erlauben
 Answer	Antwort
-Answer to {}	Antwort auf {}
 Answered	Beantwortet
 Approved	Genehmigt
 Ask a follow-up	Nachfragen
@@ -28,7 +26,6 @@ Asked	Gefragt
 Asks to use {}	Möchte {} verwenden
 Audit	Audit
 Back	Zurück
-Backlog	Backlog
 Binary file	Binärdatei
 Board	Board
 Bold (⌘B)	Fett (⌘B)
@@ -57,7 +54,6 @@ Context	Kontext
 Copied	Kopiert
 Copy	Kopieren
 Copy its address and paste it here.	Kopiere ihre Adresse und füge sie hier ein.
-Copy output	Ausgabe kopieren
 Copy terminal command	Terminalbefehl kopieren
 Create	Anlegen
 Create {}?	{} anlegen?
@@ -87,7 +83,6 @@ Effort	Aufwand
 End the current run	Beendet den aktuellen Lauf
 Esc	Esc
 Esc to cancel	Esc zum Abbrechen
-Esc to close	Esc zum Schließen
 Esc to dismiss	Esc zum Verwerfen
 Expand	Erweitern
 Explore the code and plan	Erkundet den Code und plant
@@ -95,7 +90,6 @@ Extra high	Sehr hoch
 Failed|state	Fehlgeschlagen
 Fetch|tool	Abrufen
 Filter	Filtern
-Filter commands	Befehle filtern
 Filter folders	Ordner filtern
 Filter repositories	Repositorys filtern
 Filter the choices	Auswahl filtern
@@ -111,7 +105,6 @@ Heading 1	Überschrift 1
 Heading 2	Überschrift 2
 Heading 3	Überschrift 3
 Hide done	Fertige ausblenden
-Hide the change	Änderung ausblenden
 Hide this pane	Diesen Bereich ausblenden
 High	Hoch
 Import your issues	Importiert deine Tickets
@@ -136,8 +129,6 @@ Medium	Mittel
 Mention a file	Datei erwähnen
 Mention an agent	Agent erwähnen
 Model	Modell
-Model and effort	Modell und Aufwand
-Model {}, effort {}	Modell {}, Aufwand {}
 More	Mehr
 More formatting	Weitere Formatierung
 Move to done	Nach Fertig verschieben
@@ -149,7 +140,6 @@ New project	Neues Projekt
 New task	Neue Aufgabe
 Next value	Nächster Wert
 Next value of {}	Nächster Wert von {}
-No	Nein
 No changes since this message	Keine Änderungen seit dieser Nachricht
 No changes yet	Noch keine Änderungen
 No folders here	Hier gibt es keine Ordner
@@ -179,13 +169,11 @@ Open this worktree in a terminal	Öffnet diesen Worktree in einem Terminal
 Open {}	{} öffnen
 Optional	Optional
 Other	Andere
-Output copied	Ausgabe kopiert
 PROJECTS	PROJEKTE
 People may	Personen dürfen
 Permissions	Berechtigungen
 Plan	Plan
 Plan ready	Plan fertig
-Planning	Planung
 Plan|verb	Planen
 Previous value	Vorheriger Wert
 Previous value of {}	Vorheriger Wert von {}
@@ -196,7 +184,6 @@ Pull request #{}	Pull Request #{}
 Pull request #{} opened	Pull Request #{} geöffnet
 Push the branch	Pusht den Branch
 Question	Frage
-Queue a message	Nachricht einreihen
 Quote	Zitat
 Read|tool	Lesen
 Recent	Zuletzt
@@ -223,7 +210,6 @@ Running…	Läuft…
 Run|tool	Ausführen
 Save	Speichern
 Saving…	Wird gespeichert…
-Script	Skript
 Search	Suchen
 Search tasks	Aufgaben suchen
 Search the audit	Audit durchsuchen
@@ -239,7 +225,6 @@ Show changes	Änderungen anzeigen
 Show documents	Dokumente anzeigen
 Show less	Weniger anzeigen
 Show or hide tasks	Aufgaben ein- oder ausblenden
-Show the change	Änderung anzeigen
 Sign out	Abmelden
 Signing in	Anmeldung
 Skills	Skills
@@ -248,14 +233,11 @@ Start planning	Planung starten
 Starting…	Startet…
 Stop	Stoppen
 Stop agent	Agent stoppen
-Stop the agent	Den Agenten stoppen
 Stop the command	Befehl stoppen
 Stopped|state	Gestoppt
 Strikethrough	Durchgestrichen
 Submit	Absenden
-Switch model	Modell wechseln
 Sync issues	Tickets synchronisieren
-TASKS	AUFGABEN
 Task	Aufgabe
 Task details	Aufgabendetails
 Task of {}	Aufgabe von {}
@@ -269,7 +251,6 @@ The page did not load at the end?	Die Seite hat am Ende nicht geladen?
 Thinking...	Denkt nach...
 Todos	To-do-Liste
 Toggle theme	Design wechseln
-Tools	Tools
 Type / to run a command	Tippe /, um einen Befehl auszuführen
 Type your answer	Gib deine Antwort ein
 Unsaved	Nicht gespeichert
@@ -287,10 +268,8 @@ When	Wann
 Who	Wer
 Working	Arbeite
 Working...	Arbeitet...
-Working|column	In Arbeit
 Working…	Arbeitet…
 Write|tool	Schreiben
-Yes	Ja
 Yes, allow all edits this session	Ja, alle Änderungen in dieser Sitzung erlauben
 Yes, start working	Ja, mit der Arbeit beginnen
 Your account	Dein Konto
@@ -303,7 +282,6 @@ checks pending	Checks ausstehend
 closed|pull	geschlossen
 deleted	gelöscht
 merged|pull	gemergt
-none|project	keins
 now	jetzt
 open|pull	offen
 {} credits	{} Credits
@@ -329,9 +307,62 @@ open|pull	offen
 {}d	{} T.
 {}h	{} Std.
 {}m	{} Min.
-Attach an image	Bild anhängen
-Or paste it	Oder einfügen
 Attached image	Angehängtes Bild
-Remove the image	Bild entfernen
 {} images at most	Höchstens {} Bilder
 Unable to read {}	{} konnte nicht gelesen werden
+Breadcrumb	Brotkrümelpfad
+Collapse sidebar	Seitenleiste einklappen
+Expand sidebar	Seitenleiste ausklappen
+Main navigation	Hauptnavigation
+Squads	Teams
+Brief	Briefing
+Plan|stage	Plan
+Build	Umsetzung
+Shipped	Ausgeliefert
+Draft	Entwurf
+Paused	Pausiert
+In review	In Review
+Checks failing	Checks schlagen fehl
+Checks running	Checks laufen
+Merged	Gemergt
+Closed	Geschlossen
+{} picture attached	{} Bild angehängt
+{} pictures attached	{} Bilder angehängt
+Accept	Annehmen
+Dismiss	Verwerfen
+Pick any	Beliebig viele wählen
+Attach images	Bilder anhängen
+Attached image {}	Angehängtes Bild {}
+Attached images	Angehängte Bilder
+Effort: {}	Aufwand: {}
+Model: {}	Modell: {}
+Or paste them	Oder einfügen
+Remove image {}	Bild {} entfernen
+Run a command	Befehl ausführen
+Suggestions	Vorschläge
+Write to the agent while it works	Schreib dem Agenten, während er arbeitet
+AI providers	KI-Anbieter
+Add MCP server	MCP-Server hinzufügen
+Address of the MCP server	Adresse des MCP-Servers
+Authorization: a token sent with each call	Authorization: ein Token, das mit jedem Aufruf gesendet wird
+Code {}	Code {}
+Confirm	Bestätigen
+Connect {}	{} verbinden
+Connected	Verbunden
+Connecting	Verbinde
+Connectors	Konnektoren
+Continue|step	Weiter
+Enter this code	Diesen Code eingeben
+No authentication	Keine Authentifizierung
+Not connected	Nicht verbunden
+OAuth	OAuth
+OAuth: sign in on the browser	OAuth: im Browser anmelden
+Sign in	Anmelden
+Sign-in	Anmeldung
+Sign-in: {}	Anmeldung: {}
+Token	Token
+Try again	Erneut versuchen
+Variable holding the token	Variable mit dem Token
+Waiting for approval	Warte auf Freigabe
+mcp.example.com/mcp	mcp.example.com/mcp
+Token variable	Token-Variable

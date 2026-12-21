@@ -1,81 +1,87 @@
 import { h, icon, replace, ago } from "./dom.js";
 import { api, attempt, isCommand, open, pickDefaults, projectName, state, toast, toggleTheme } from "./app.js";
+import { FILLED, columnsOf, droppable, hueOf, pictures, plannable, pullTitle, said, viewOf } from "./cardview.js";
+import { initials } from "./rail.js";
 import { openConsole } from "./consolepanel.js";
 import { createComposer } from "./composer.js";
 import { many, t } from "./words.js";
 
-const COLUMNS = [
-  { id: "backlog", name: () => t("Backlog"), empty: () => t("Describe a task below") },
-  { id: "planning", name: () => t("Planning"), empty: () => t("Drag a task here") },
-  { id: "working", name: () => t("Working|column") },
-  { id: "review", name: () => t("Review|column") },
-  { id: "done", name: () => t("Done|column") },
-];
+const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
+const PIE = 2 * Math.PI * 2;
 
-function said(card) {
-  if (card.state === "failed") {
-    const error = [...card.items].reverse().find((item) => item.kind === "error");
-    return error ? error.text.split("\n")[0] : t("Stopped|state");
-  }
-  if (card.state === "waiting") {
-    const dialog = card.items.find((item) => item.kind === "dialog" && item.status === "pending");
-    if (dialog) return dialog.dialog?.title || t("Needs your answer");
-    const asked = [...card.items].reverse().find((item) => item.kind === "ask" && item.status === "pending");
-    if (asked?.ask === "permission") return t("Asks to use {}", asked.tool);
-    if (asked?.ask === "question") return asked.questions?.[0]?.text || t("Has a question");
-    return t("Plan ready");
-  }
-  if (card.state === "running") {
-    const last = [...card.items].reverse().find((item) => item.kind === "tool" || item.kind === "text" || item.kind === "agent");
-    if (!last) return t("Starting…");
-    if (last.kind === "text") return last.text.split("\n")[0];
-    if (last.kind === "agent") return t("Agent {}", last.label);
-    const input = last.input || {};
-    const target = input.description || input.file_path?.split("/").pop() || input.pattern || input.command || "";
-    return `${last.name} ${String(target).slice(0, 60)}`;
-  }
-  const result = [...card.items].reverse().find((item) => item.kind === "result");
-  return result ? result.text.split("\n")[0] : "";
+const GLYPHS = {
+  draft: '<circle cx="8" cy="8" r="6.2" stroke-dasharray="2.2 2.67"/>',
+  wait: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="3.4"/><path d="M6.5 6.1v3.8M9.5 6.1v3.8"/>',
+  fail: '<circle cx="8" cy="8" r="6.3"/><path d="M5.9 5.9l4.2 4.2M10.1 5.9l-4.2 4.2"/>',
+  stop: '<rect x="4.5" y="4.5" width="7" height="7" rx="1" fill="currentColor" stroke="none"/>',
+  pull: '<circle cx="4.2" cy="3.8" r="1.6"/><circle cx="4.2" cy="12.2" r="1.6"/><circle cx="11.8" cy="12.2" r="1.6"/><path d="M4.2 5.4v5.2M11.8 10.6V7.2a2 2 0 0 0-2-2H8M9.6 3.6L8 5.2l1.6 1.6"/>',
+  merged: '<circle cx="4.2" cy="3.8" r="1.6"/><circle cx="4.2" cy="12.2" r="1.6"/><circle cx="11.8" cy="8.4" r="1.6"/><path d="M4.2 5.4v5.2M4.2 5.4c0 2 1.8 3 6 3"/>',
+  closed: '<circle cx="4.2" cy="3.8" r="1.6"/><circle cx="4.2" cy="12.2" r="1.6"/><circle cx="11.8" cy="12.2" r="1.6"/><path d="M4.2 5.4v5.2M11.8 10.6V8.4M10.2 2.4l3.2 3.2M13.4 2.4l-3.2 3.2"/>',
+  clip: '<path d="M13 7.4l-5.2 5.2a3.1 3.1 0 0 1-4.4-4.4l5.6-5.6a2.1 2.1 0 0 1 3 3L6.5 11a1 1 0 0 1-1.5-1.5l4.8-4.8"/>',
+};
+
+function svg(markup, size, view = 16) {
+  const span = document.createElement("span");
+  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${view} ${view}" ${STROKE} aria-hidden="true">${markup}</svg>`;
+  return span.firstElementChild;
 }
 
-function stateMark(card) {
-  if (card.state === "running") return h("span.state", {}, h("span.working-mark", {}, h("i"), h("i"), h("i")), t("Working"));
-  if (card.state === "waiting") return h("span.state", { style: { color: "var(--link)" } }, h("span.dot.blue"), t("Needs you"));
-  if (card.state === "failed") return h("span.state", { style: { color: "var(--red-text)" } }, h("span.dot.red"), t("Failed|state"));
-  return null;
+function stageGlyph(stage) {
+  const part = FILLED[stage];
+  const whole = part === 1;
+  const ring = `<circle cx="7" cy="7" r="6"${stage === "brief" ? ' stroke-dasharray="1.4 1.74"' : ""}/>`;
+  const pie = `<circle cx="7" cy="7" r="2" stroke-width="4" stroke-linecap="butt" stroke-dasharray="${(whole ? 0 : part) * PIE} ${PIE}" transform="rotate(-90 7 7)"/>`;
+  const full = whole ? '<circle cx="7" cy="7" r="6.75" fill="currentColor" stroke="none"/><path class="stage-tick" d="M4.2 7.2l1.9 1.9 3.8-4.1" stroke-width="1.6"/>' : "";
+  const element = svg(ring + pie + full, 16, 14);
+  element.classList.add("stage", stage);
+  return element;
 }
 
-const PULLS = { OPEN: () => t("open|pull"), MERGED: () => t("merged|pull"), CLOSED: () => t("closed|pull") };
-const CHECKS = { passing: () => t("checks passing"), failing: () => t("checks failing"), pending: () => t("checks pending") };
-
-function pullTitle(pull) {
-  const state = PULLS[pull.state]?.() ?? pull.state.toLowerCase();
-  return pull.checks ? `${state} · ${CHECKS[pull.checks]?.() ?? pull.checks}` : state;
+function working() {
+  return h("span.card-work", { role: "img", "aria-label": t("Working") }, Array.from({ length: 9 }, () => h("i")));
 }
 
-function pullBadge(pull) {
-  const merged = pull.state === "MERGED";
-  const kind = merged ? "merged" : pull.checks || "";
+function glyphOf(card, view) {
+  if (!view.glyph) return h("span.card-glyph");
+  if (view.glyph === "work") return h("span.card-glyph.g-work", {}, working());
+  if (card.pull && ["pull", "merged", "closed"].includes(view.glyph)) {
+    const title = pullTitle(card.pull);
+    return h(
+      `a.card-glyph.card-pull.g-${view.glyph}.${view.tone}`,
+      { href: card.pull.url, target: "_blank", rel: "noreferrer", "aria-label": title, "data-tip": title, "data-side": "top", draggable: "false" },
+      svg(GLYPHS[view.glyph], 16),
+    );
+  }
+  return h(`span.card-glyph.g-${view.glyph}`, {}, svg(GLYPHS[view.glyph], view.glyph === "stop" ? 14 : 16));
+}
+
+function owner(card) {
+  if (!card.owner?.name) return null;
+  const tip = t("Task of {}", card.owner.name);
+  return h("span.card-who", { "data-tip": tip, "data-side": "top", "aria-hidden": "true", style: { "--hue": String(hueOf(card.owner.id || card.owner.name)) } }, initials(card.owner.name));
+}
+
+function plan(card) {
   return h(
-    `a.pr${kind ? `.${kind}` : ""}`,
-    { href: pull.url, target: "_blank", rel: "noreferrer", onclick: (event) => event.stopPropagation(), title: pullTitle(pull) },
-    icon(merged ? "merged" : "pull"),
-    `#${pull.number}`,
+    "button.card-plan.drives",
+    { onclick: () => attempt(() => api("POST", `/api/cards/${card.id}/start`)) },
+    icon("play"),
+    t("Plan|verb"),
   );
 }
 
 function tile(card) {
+  const view = viewOf(card);
+  const age = ago(card.updatedAt);
+  const attached = pictures(card);
+  const hint = said(card);
+  const named = [card.key, card.title].filter(Boolean).join(" ");
+  const who = card.owner?.name ? `, ${t("Task of {}", card.owner.name)}` : "";
   const element = h(
-    `article.card${card.state !== "idle" ? `.${card.state}` : ""}`,
+    `article.card.${view.kind}`,
     {
       draggable: state.may.drive ? "true" : "false",
-      tabindex: "0",
       "data-id": card.id,
-      onclick: (event) => {
-        if (event.target.closest("select, button, a")) return;
-        open({ name: "card", id: card.id });
-      },
-      onkeydown: (event) => event.key === "Enter" && event.target === element && open({ name: "card", id: card.id }),
       ondragstart: (event) => {
         event.dataTransfer.setData("text/plain", card.id);
         event.dataTransfer.effectAllowed = "move";
@@ -83,57 +89,52 @@ function tile(card) {
       },
       ondragend: () => element.classList.remove("dragging"),
     },
+    h("button.card-open", {
+      "aria-label": `${named}, ${view.lead}, ${age}${who}`,
+      title: [named, projectName(card), hint].filter(Boolean).join(" · "),
+      onclick: () => open({ name: "card", id: card.id }),
+    }),
+    h("span.card-title", {}, card.title),
     h(
-      "div.card-top",
+      "span.card-meta",
       {},
-      icon(card.source === "local" ? "lines" : "issue"),
-      card.key ? h("span.key", {}, card.key) : null,
-      card.jiraStatus ? h("span", {}, `· ${card.jiraStatus}`) : null,
-      stateMark(card),
+      view.unread ? h("i.card-new") : null,
+      h("span.lead", {}, view.lead),
+      h("i.sep"),
+      h("span.time", {}, age),
+      attached ? h("span.card-clip", { title: many("{} picture attached", "{} pictures attached", attached) }, svg(GLYPHS.clip, 14), attached) : null,
     ),
-    h("div.card-title", {}, card.title),
-    said(card) ? h("div.card-said", {}, said(card)) : null,
-    h(
-      "div.card-foot",
-      {},
-      projectName(card) ? h("span.repo", {}, icon("repo"), projectName(card)) : null,
-      card.added || card.removed ? h("span.diffstat.bare", { style: { fontSize: "11px" } }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
-      card.pull ? pullBadge(card.pull) : null,
-      h("span.grow"),
-      state.person && card.owner && card.owner.name !== state.person ? h("span.owner", { title: t("Task of {}", card.owner.name) }, card.owner.name) : null,
-      state.may.drive && card.column === "backlog" && card.project && card.state !== "running"
-        ? h(
-            "button.btn",
-            { style: { height: "22px", fontSize: "12px", padding: "0 8px" }, onclick: () => attempt(() => api("POST", `/api/cards/${card.id}/start`)) },
-            icon("play"),
-            t("Plan|verb"),
-          )
-        : h("span", {}, ago(card.updatedAt)),
-    ),
+    plannable(card, state.may) ? plan(card) : glyphOf(card, view),
+    owner(card) || h("span.card-who.none"),
   );
   return element;
 }
 
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-const EASE = "cubic-bezier(0.2, 0, 0, 1)";
+
+function token(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
 function glide(before) {
   if (still.matches) return;
+  const regular = parseFloat(token("--regular")) || 250;
+  const easing = token("--ease-out") || "ease-out";
   for (const element of document.querySelectorAll(".columns .card[data-id]")) {
     const was = before.get(element.dataset.id);
     if (!was) {
-      element.animate([{ opacity: 0, transform: "scale(0.97)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: EASE });
+      element.animate([{ opacity: 0, transform: "translateY(-8px)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: regular, easing });
       continue;
     }
     const now = element.getBoundingClientRect();
     const dx = was.left - now.left;
     const dy = was.top - now.top;
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-    element.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: Math.abs(dx) > 1 ? 320 : 220, easing: EASE });
+    element.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: regular, easing });
   }
 }
 
-export function mountBoard(root) {
+export function mountBoard(root, tools) {
   const columns = h("div.columns");
   const meta = h("span.meta");
   const composerHost = h("div.board-compose");
@@ -189,38 +190,27 @@ export function mountBoard(root) {
     if (done) toast(done.added ? many("{} new task", "{} new tasks", done.added) : t("Up to date"));
   }
 
-  const tabbar = h(
-    "div.tabbar",
-    {},
-    h("div.tabs", {}, h("div.tab.on", {}, icon("board"), h("span", {}, t("Board")))),
-    h(
-      "div.tools",
-      {},
-      meta,
-      h("button.icon-btn.drives", { title: t("Sync issues"), "aria-label": t("Sync issues"), onclick: sync }, icon("refresh", "icon-l")),
-      h("button.icon-btn.drives", { title: t("New task"), "aria-label": t("New task"), onclick: () => composer.focus() }, icon("plus", "icon-l")),
-      h("span.sep"),
-      h("button.icon-btn", { title: t("Show or hide tasks"), "aria-label": t("Show or hide tasks"), onclick: () => ((state.sidebar = !state.sidebar), import("./app.js").then((m) => m.render())) }, icon("sidebar", "icon-l")),
-    ),
+  replace(
+    tools,
+    meta,
+    h("button.icon-btn.drives", { title: t("Sync issues"), "aria-label": t("Sync issues"), onclick: sync }, icon("refresh")),
+    h("button.btn.primary.drives", { onclick: () => composer.focus() }, icon("plus"), t("New task"), h("kbd", { "aria-hidden": "true" }, "C")),
   );
 
   const board = h(
     "section.board",
     { "aria-label": t("Board") },
-    tabbar,
     columns,
     composerHost,
   );
   root.append(board);
 
-  function column(spec) {
-    const cards = state.cards.filter((card) => card.column === spec.id);
-    if (spec.id === "done") cards.splice(20);
+  function column({ spec, count, cards }) {
     const body = h("div.column-body", {}, cards.length ? cards.map(tile) : spec.empty && h("div.column-empty", {}, spec.empty()));
     const element = h(
       "section.column",
       {
-        "aria-label": spec.name(),
+        "aria-label": `${spec.name()}, ${count}`,
         ondragover: (event) => {
           event.preventDefault();
           element.classList.add("over");
@@ -233,18 +223,19 @@ export function mountBoard(root) {
           element.classList.remove("over");
           const id = event.dataTransfer.getData("text/plain");
           const moved = state.cards.find((card) => card.id === id);
-          if (!state.may.drive || !moved || moved.column === spec.id) return;
+          if (!droppable(moved, spec.id, state.may)) return;
           moved.column = spec.id;
           update();
           attempt(() => api("POST", `/api/cards/${id}/move`, { column: spec.id }));
         },
       },
       h(
-        "div.column-head",
+        "h2.column-head",
         {},
+        stageGlyph(spec.stage),
         h("span.cname", {}, spec.name()),
-        h("span.n", {}, state.cards.filter((card) => card.column === spec.id).length),
-        spec.id === "backlog" ? h("button.icon-btn.add.drives", { title: t("New task"), "aria-label": t("New task"), onclick: () => composer.focus() }, icon("plus")) : null,
+        h("span.n", {}, count),
+        spec.id === "backlog" ? h("button.icon-btn.add.drives", { "aria-label": t("New task"), "data-tip": t("New task"), "data-keys": "C", onclick: () => composer.focus() }, icon("plus")) : null,
       ),
       body,
     );
@@ -252,11 +243,13 @@ export function mountBoard(root) {
   }
 
   function update() {
-    if (document.activeElement?.closest?.(".columns select")) return;
     const scroll = [...columns.querySelectorAll(".column-body")].map((body) => body.scrollTop);
     const before = new Map([...columns.querySelectorAll(".card[data-id]")].map((element) => [element.dataset.id, element.getBoundingClientRect()]));
     const first = !columns.childElementCount;
-    replace(columns, COLUMNS.map(column));
+    const held = document.activeElement?.closest?.(".columns .card");
+    const part = held && [...document.activeElement.classList].find((name) => name.startsWith("card-"));
+    replace(columns, columnsOf(state.cards).map(column));
+    if (held) columns.querySelector(`.card[data-id="${CSS.escape(held.dataset.id)}"] .${part || "card-open"}`)?.focus({ preventScroll: true });
     columns.querySelectorAll(".column-body").forEach((body, index) => (body.scrollTop = scroll[index] || 0));
     if (!first) glide(before);
     const running = state.cards.filter((card) => card.state === "running").length;

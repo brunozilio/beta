@@ -1,4 +1,5 @@
-import { h, icon } from "./dom.js";
+import { h } from "./dom.js";
+import { glyph } from "./glyphs.js";
 import { highlight } from "./md.js";
 import { many, t } from "./words.js";
 
@@ -59,34 +60,73 @@ function rowsOf(removed, added, place) {
   return rows;
 }
 
+function retip(button, text) {
+  button.dataset.tip = text;
+  button.setAttribute("aria-label", text);
+  const hovered = button.matches(":hover");
+  if (!hovered && document.activeElement !== button) return;
+  const shown = document.querySelector(".tip .tip-in");
+  if (shown?.firstChild) shown.firstChild.textContent = text;
+  else if (hovered) button.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+}
+
+export function copyButton(text) {
+  let timer = 0;
+  const button = h(
+    "button.icon-btn.copy",
+    {
+      type: "button",
+      "data-tip": t("Copy"),
+      "data-side": "top",
+      "aria-label": t("Copy"),
+      onclick: (event) => {
+        event.stopPropagation();
+        navigator.clipboard?.writeText(typeof text === "function" ? text() : text).catch(() => {});
+        button.classList.add("done");
+        retip(button, t("Copied"));
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          button.classList.remove("done");
+          retip(button, t("Copy"));
+        }, 1600);
+      },
+    },
+    h("span.swap-a", {}, glyph("copy")),
+    h("span.swap-b", {}, glyph("check")),
+  );
+  return button;
+}
+
+export function codeCard({ label, copy, body, className = "" }) {
+  return h(`div.codecard${className ? `.${className}` : ""}`, {}, h("header", {}, h("span.codecard-label", {}, label), h("span.codecard-tools", {}, copyButton(copy))), body);
+}
+
+export function delta(added, removed) {
+  return h("span.delta", {}, h("span.d-add", {}, `+${added}`), removed ? h("span.d-del", {}, `−${removed}`) : null);
+}
+
+export function moreBar(label, onclick, up = false) {
+  return h("button.more", { type: "button", "aria-expanded": String(up), onclick }, h("span.more-i", {}, glyph("unfold", 14)), h("span.more-n", {}, label));
+}
+
 export function diffBlock({ removed = [], added = [], place, language, open, onToggle, onOpen, openLabel = t("Open diff") }) {
   const rows = rowsOf(removed, added, place);
   const shown = open ? rows : rows.slice(0, SHOWN);
   const hidden = rows.length - shown.length;
   const depth = { value: 0 };
   return h(
-    "div.diff-block",
+    "div.snippet",
     {},
-    h(
-      "div.rows",
-      {},
-      shown.map((row) =>
-        h(
-          `div.row.${row.kind}`,
-          {},
-          h("span.n", {}, String(row.n)),
-          h("span.sign", {}, row.kind === "add" ? "+" : row.kind === "del" ? "-" : " "),
-          h("span.code", { html: marked(row.line, row.other, language, depth) }),
-        ),
+    shown.map((row) =>
+      h(
+        `div.snip.${row.kind}`,
+        {},
+        h("span.n", {}, String(row.n)),
+        h("span.s", {}, row.kind === "add" ? "+" : row.kind === "del" ? "-" : " "),
+        h("span.t", { html: marked(row.line, row.other, language, depth) }),
       ),
     ),
-    hidden > 0 || rows.length > SHOWN || onOpen
-      ? h(
-          "div.foot",
-          {},
-          hidden > 0 ? h("button", { onclick: onToggle }, many("{} more line", "{} more lines", hidden), icon("down")) : rows.length > SHOWN ? h("button", { onclick: onToggle }, t("Show less"), icon("up")) : h("span"),
-          onOpen ? h("button.under", { onclick: onOpen }, openLabel) : null,
-        )
-      : null,
+    hidden > 0 ? moreBar(many("{} more line", "{} more lines", hidden), onToggle) : rows.length > SHOWN ? moreBar(t("Show less"), onToggle, true) : null,
+    onOpen ? h("div.snippet-foot", {}, h("button.link", { type: "button", onclick: onOpen }, openLabel)) : null,
   );
 }

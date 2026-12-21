@@ -1,0 +1,31 @@
+import { h, icon, replace } from "./dom.js";
+import { t } from "./words.js";
+
+const BOARD = { name: "board" };
+
+export function trail(view, { workspace, title }) {
+  const home = { label: workspace, view: BOARD };
+  if (view.name === "card") return [home, { label: t("Board"), view: BOARD }, { label: title }];
+  if (view.name === "projects") return [home, { label: t("Squads") }];
+  if (view.name === "settings") return [home, { label: t("Settings") }];
+  return [home, { label: t("Board") }];
+}
+
+export function createTop(go) {
+  const crumbs = h("nav.crumbs", { "aria-label": t("Breadcrumb") });
+  const tools = h("div.top-tools");
+  const element = h("header.top", {}, crumbs, tools);
+
+  function update(steps) {
+    const last = steps.length - 1;
+    replace(
+      crumbs,
+      steps.map((step, at) => [
+        at ? h("span.crumb-sep", { "aria-hidden": "true" }, icon("right")) : null,
+        at === last || !step.view ? h("span.crumb-title", { "aria-current": at === last ? "page" : null, title: step.label }, step.label) : h("button.crumb", { onclick: () => go(step.view) }, step.label),
+      ]),
+    );
+  }
+
+  return { element, tools, update };
+}

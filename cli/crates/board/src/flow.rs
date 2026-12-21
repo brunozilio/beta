@@ -7,6 +7,7 @@ use crate::machine::{Programs, now};
 use crate::people::Person;
 use crate::projects::{Projects, kept, remembered};
 use crate::prompts::{LOOK, following, planning};
+use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
 use crate::store::Store;
 use crate::tasks;
@@ -32,6 +33,7 @@ pub struct Flow {
     pub random: Arc<dyn Random>,
     pub data: PathBuf,
     pub noted: Noted,
+    pub roster: Arc<Roster>,
 }
 
 fn drafted(card: &Card, path: Option<&str>) -> String {

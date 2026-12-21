@@ -4,6 +4,7 @@ use crate::images;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
 use crate::projects::Project;
+use crate::roster::Known;
 use crate::routes::{Call, Told, effort, refuse};
 use crate::settings::{Settings, own_choice};
 use crate::value::{cut, holds, object, said, set, string, text};
@@ -90,11 +91,13 @@ impl Board {
             false => Value::Null,
         };
         let models = self.models(&settings, person).iter().map(string).collect();
+        let people = self.people_for(person).iter().map(Known::value).collect();
         Ok(object(vec![
             ("name", string(sys::brand::name())),
             ("allowed", self.allowed(person)?),
             ("cards", Value::Array(cards.collect())),
             ("projects", self.projects(person)),
+            ("people", Value::Array(people)),
             ("workspace", string(self.workspace.to_string_lossy())),
             ("model", string(&settings.model)),
             ("models", Value::Array(models)),

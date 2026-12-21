@@ -3,7 +3,6 @@
 1. space	1. espaço
 30 days: {}	30 dias: {}
 > space	> espaço
-AI	IA
 Accept this plan?	Aceitar este plano?
 Accounts	Contas
 Accounts, environments, conventions	Contas, ambientes, convenções
@@ -19,7 +18,6 @@ Agent {}	Agente {}
 All	Todas
 Always allow {}	Sempre permitir {}
 Answer	Resposta
-Answer to {}	Resposta para {}
 Answered	Respondido
 Approved	Aprovado
 Ask a follow-up	Continuar a conversa
@@ -28,7 +26,6 @@ Asked	Perguntou
 Asks to use {}	Pede para usar {}
 Audit	Auditoria
 Back	Voltar
-Backlog	Backlog
 Binary file	Arquivo binário
 Board	Quadro
 Bold (⌘B)	Negrito (⌘B)
@@ -57,7 +54,6 @@ Context	Contexto
 Copied	Copiado
 Copy	Copiar
 Copy its address and paste it here.	Copie o endereço dela e cole aqui.
-Copy output	Copiar a saída
 Copy terminal command	Copiar comando do terminal
 Create	Criar
 Create {}?	Criar {}?
@@ -87,7 +83,6 @@ Effort	Esforço
 End the current run	Encerra a execução atual
 Esc	Esc
 Esc to cancel	Esc para cancelar
-Esc to close	Esc para fechar
 Esc to dismiss	Esc para dispensar
 Expand	Expandir
 Explore the code and plan	Explora o código e planeja
@@ -95,7 +90,6 @@ Extra high	Muito alto
 Failed|state	Falhou
 Fetch|tool	Buscar
 Filter	Filtrar
-Filter commands	Filtrar comandos
 Filter folders	Filtrar pastas
 Filter repositories	Filtrar repositórios
 Filter the choices	Filtrar as opções
@@ -111,7 +105,6 @@ Heading 1	Título 1
 Heading 2	Título 2
 Heading 3	Título 3
 Hide done	Ocultar concluídas
-Hide the change	Ocultar a alteração
 Hide this pane	Ocultar este painel
 High	Alto
 Import your issues	Importa as suas issues
@@ -136,8 +129,6 @@ Medium	Médio
 Mention a file	Mencionar um arquivo
 Mention an agent	Mencionar um agente
 Model	Modelo
-Model and effort	Modelo e esforço
-Model {}, effort {}	Modelo {}, esforço {}
 More	Mais
 More formatting	Mais formatação
 Move to done	Mover para concluído
@@ -149,7 +140,6 @@ New project	Novo projeto
 New task	Nova tarefa
 Next value	Próximo valor
 Next value of {}	Próximo valor de {}
-No	Não
 No changes since this message	Nenhuma alteração desde esta mensagem
 No changes yet	Nenhuma alteração ainda
 No folders here	Nenhuma pasta aqui
@@ -179,13 +169,11 @@ Open this worktree in a terminal	Abre este worktree em um terminal
 Open {}	Abrir {}
 Optional	Opcional
 Other	Outro
-Output copied	Saída copiada
 PROJECTS	PROJETOS
 People may	As pessoas podem
 Permissions	Permissões
 Plan	Plano
 Plan ready	Plano pronto
-Planning	Planejamento
 Plan|verb	Planejar
 Previous value	Valor anterior
 Previous value of {}	Valor anterior de {}
@@ -196,7 +184,6 @@ Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} aberto
 Push the branch	Envia o branch
 Question	Pergunta
-Queue a message	Coloque uma mensagem na fila
 Quote	Citação
 Read|tool	Ler
 Recent	Recentes
@@ -223,7 +210,6 @@ Running…	Rodando…
 Run|tool	Rodar
 Save	Salvar
 Saving…	Salvando…
-Script	Script
 Search	Buscar
 Search tasks	Buscar tarefas
 Search the audit	Buscar na auditoria
@@ -239,7 +225,6 @@ Show changes	Mostrar alterações
 Show documents	Mostrar documentos
 Show less	Mostrar menos
 Show or hide tasks	Mostrar ou ocultar tarefas
-Show the change	Mostrar a alteração
 Sign out	Sair
 Signing in	Entrando
 Skills	Skills
@@ -248,14 +233,11 @@ Start planning	Começar a planejar
 Starting…	Começando…
 Stop	Parar
 Stop agent	Parar o agente
-Stop the agent	Parar o agente
 Stop the command	Parar o comando
 Stopped|state	Parou
 Strikethrough	Tachado
 Submit	Enviar
-Switch model	Trocar modelo
 Sync issues	Sincronizar issues
-TASKS	TAREFAS
 Task	Tarefa
 Task details	Detalhes da tarefa
 Task of {}	Tarefa de {}
@@ -269,7 +251,6 @@ The page did not load at the end?	A página não abriu no final?
 Thinking...	Pensando...
 Todos	Lista de afazeres
 Toggle theme	Alternar tema
-Tools	Ferramentas
 Type / to run a command	Digite / para rodar um comando
 Type your answer	Digite sua resposta
 Unsaved	Não salvo
@@ -287,10 +268,8 @@ When	Quando
 Who	Quem
 Working	Trabalhando
 Working...	Trabalhando...
-Working|column	Em andamento
 Working…	Trabalhando…
 Write|tool	Escrever
-Yes	Sim
 Yes, allow all edits this session	Sim, permitir todas as edições nesta sessão
 Yes, start working	Sim, começar a trabalhar
 Your account	Sua conta
@@ -303,7 +282,6 @@ checks pending	checks em andamento
 closed|pull	fechado
 deleted	excluído
 merged|pull	mergeado
-none|project	nenhum
 now	agora
 open|pull	aberto
 {} credits	{} créditos
@@ -329,9 +307,62 @@ open|pull	aberto
 {}d	{}d
 {}h	{}h
 {}m	{}min
-Attach an image	Anexar uma imagem
-Or paste it	Ou cole aqui
 Attached image	Imagem anexada
-Remove the image	Remover a imagem
 {} images at most	No máximo {} imagens
 Unable to read {}	Não foi possível ler {}
+Breadcrumb	Trilha de navegação
+Collapse sidebar	Recolher a barra lateral
+Expand sidebar	Expandir a barra lateral
+Main navigation	Navegação principal
+Squads	Squads
+Brief	Briefing
+Plan|stage	Plano
+Build	Construção
+Shipped	Entregue
+Draft	Rascunho
+Paused	Pausada
+In review	Em revisão
+Checks failing	Checks falhando
+Checks running	Checks rodando
+Merged	Mesclado
+Closed	Fechado
+{} picture attached	{} imagem anexada
+{} pictures attached	{} imagens anexadas
+Accept	Aceitar
+Dismiss	Dispensar
+Pick any	Escolha quantas quiser
+Attach images	Anexar imagens
+Attached image {}	Imagem anexada {}
+Attached images	Imagens anexadas
+Effort: {}	Esforço: {}
+Model: {}	Modelo: {}
+Or paste them	Ou cole-as
+Remove image {}	Remover imagem {}
+Run a command	Executar um comando
+Suggestions	Sugestões
+Write to the agent while it works	Escreva ao agente enquanto ele trabalha
+AI providers	Provedores de IA
+Add MCP server	Adicionar servidor MCP
+Address of the MCP server	Endereço do servidor MCP
+Authorization: a token sent with each call	Authorization: um token enviado em cada chamada
+Code {}	Código {}
+Confirm	Confirmar
+Connect {}	Conectar {}
+Connected	Conectado
+Connecting	Conectando
+Connectors	Conectores
+Continue|step	Continuar
+Enter this code	Digite este código
+No authentication	Sem autenticação
+Not connected	Não conectado
+OAuth	OAuth
+OAuth: sign in on the browser	OAuth: entrar pelo navegador
+Sign in	Entrar
+Sign-in	Login
+Sign-in: {}	Login: {}
+Token	Token
+Try again	Tente de novo
+Variable holding the token	Variável com o token
+Waiting for approval	Aguardando aprovação
+mcp.example.com/mcp	mcp.example.com/mcp
+Token variable	Variável do token
