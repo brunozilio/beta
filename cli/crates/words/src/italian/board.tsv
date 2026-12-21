@@ -576,3 +576,5 @@ Show notes	Mostra le note
 Hide notes	Nascondi le note
 {}, changed here	{}, modificato qui
 Captured by {}	Catturato da {}
+Deployed to {}	Rilasciato su {}
+Deploy failed on {}	Rilascio non riuscito su {}

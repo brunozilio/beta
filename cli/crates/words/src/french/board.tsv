@@ -576,3 +576,5 @@ Show notes	Afficher les notes
 Hide notes	Masquer les notes
 {}, changed here	{}, modifié ici
 Captured by {}	Capturé par {}
+Deployed to {}	Déployé sur {}
+Deploy failed on {}	Échec du déploiement sur {}

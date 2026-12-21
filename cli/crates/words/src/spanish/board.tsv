@@ -576,3 +576,5 @@ Show notes	Mostrar las notas
 Hide notes	Ocultar las notas
 {}, changed here	{}, cambiado aquí
 Captured by {}	Capturado por {}
+Deployed to {}	Desplegado en {}
+Deploy failed on {}	Falló el despliegue en {}

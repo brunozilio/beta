@@ -576,3 +576,5 @@ Show notes	Notizen zeigen
 Hide notes	Notizen ausblenden
 {}, changed here	{}, hier geändert
 Captured by {}	Aufgenommen von {}
+Deployed to {}	Ausgerollt auf {}
+Deploy failed on {}	Ausrollen auf {} fehlgeschlagen

@@ -24,6 +24,9 @@
 .tl-side.ok { color: var(--pass); font-weight: 500; }
 .tl-i.pr-open { color: var(--pass); }
 .tl-i.pr-merged { color: var(--merged); }
+.tl-i.pr-bad { color: var(--stop); }
+.pr-place { color: inherit; text-decoration: underline; text-decoration-color: var(--ring); text-underline-offset: 3px; border-radius: var(--radius-xs); transition: text-decoration-color var(--fade) var(--ease); }
+.pr-place:hover { text-decoration-color: currentColor; }
 .tl-row .pr-who { width: 20px; height: 20px; font-size: 9px; }
 .pr-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .pr-line { display: flex; align-items: center; gap: 14px; height: 28px; font-size: var(--type-ui); color: var(--text-2); }
@@ -48,5 +51,5 @@
 .bf-doc.draft [contenteditable]:focus { background: var(--bg-hover); box-shadow: 0 0 0 1px var(--ring); }
 
 @media (prefers-reduced-motion: reduce) {
-  .bf-doc.draft [contenteditable] { transition: none; }
+  .bf-doc.draft [contenteditable], .pr-place { transition: none; }
 }

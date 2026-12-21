@@ -1,25 +1,38 @@
 import { h, ago } from "./dom.js";
 import { avatar } from "./avatar.js";
 import { delta } from "./diffblock.js";
+import { glyph } from "./glyphs.js";
 import { mark } from "./taskmarks.js";
-import { t } from "./words.js";
+import { around, t } from "./words.js";
 
 const EVENTS = {
   opened: { glyph: "pull", tone: "pr-open", lead: () => t("Opened") },
   reviewed: { glyph: "eye", tone: "", lead: () => t("Reviewed") },
   approved: { glyph: "check", tone: "", lead: () => t("Approved") },
   merged: { glyph: "merged", tone: "pr-merged", lead: () => t("Merged") },
+  deployed: { icon: () => glyph("out"), tone: "pr-open", lead: (item) => around("Deployed to {}", place(item)) },
+  deployFailed: { icon: () => glyph("fail"), tone: "pr-bad", lead: (item) => around("Deploy failed on {}", place(item)) },
 };
+
+function webLink(url) {
+  return typeof url === "string" && /^https?:\/\/[^\s"<>\\`]+$/.test(url) ? url : "";
+}
+
+function place(item) {
+  const name = String(item.environment || "");
+  const href = webLink(item.url);
+  return href ? h("a.pr-place", { href, target: "_blank", rel: "noopener noreferrer" }, name) : name;
+}
 
 function numbered(item) {
   return item.number !== undefined && item.number !== null && item.number !== "" ? `#${item.number}` : "";
 }
 
-function row({ glyph, tone, lead, code, dim, aside, hint }) {
+function row({ glyph, icon, tone, lead, code, dim, aside, hint }) {
   return h(
     `div.tl-row${tone === "wait" ? ".wait" : ""}`,
     { title: hint || null },
-    h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, mark(glyph)),
+    h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, icon ? icon() : mark(glyph)),
     h("span.tl-what", {}, h("span.tl-lead", {}, lead), code ? h("span.code", {}, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
     aside || null,
   );
@@ -28,7 +41,7 @@ function row({ glyph, tone, lead, code, dim, aside, hint }) {
 export function pullSide(item, people = []) {
   if (item.event === "opened") return Number.isFinite(Number(item.added)) ? delta(Number(item.added) || 0, Number(item.removed) || 0) : null;
   if (item.by?.name) return avatar(item.by, { tag: "span.avatar.pr-who", people, label: true });
-  if (item.event === "merged" && item.at) return h("span.tl-side", {}, ago(item.at));
+  if (["merged", "deployed", "deployFailed"].includes(item.event) && item.at) return h("span.tl-side", {}, ago(item.at));
   return null;
 }
 
@@ -37,7 +50,7 @@ export function pullRow(item, ctx = {}) {
   if (!spec) return null;
   const code = item.event === "opened" || item.event === "merged" ? numbered(item) : "";
   const aside = pullSide(item, ctx.people?.() || []);
-  return h("div.tl-step", {}, row({ glyph: spec.glyph, tone: spec.tone, lead: spec.lead(), code, dim: item.repo || "", aside, hint: item.url || "" }));
+  return h("div.tl-step", {}, row({ glyph: spec.glyph, icon: spec.icon, tone: spec.tone, lead: spec.lead(item), code, dim: item.repo || "", aside, hint: item.url || "" }));
 }
 
 export function ready(card) {
