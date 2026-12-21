@@ -3,10 +3,9 @@ import { api, attempt, open, state, toast } from "./app.js";
 import { createEditor } from "./editor.js";
 import { repositoriesField } from "./folders.js";
 import { openMenu } from "./menu.js";
-import { initials } from "./rail.js";
+import { face } from "./cardprops.js";
 import { KEPT, changed, optionsOf, strangers, valueOf } from "./squads.js";
 import { many, t } from "./words.js";
-
 
 function mark(source) {
   if (!source.mark) return h("span.sq-mark.letter", { "aria-hidden": "true" }, source.name.slice(0, 1));
@@ -22,7 +21,7 @@ function mark(source) {
 }
 
 export function mountSquads(root, view) {
-  return mountProjects(root, view.id);
+  return mountSquad(root, view.id);
 }
 
 function refused(root) {
@@ -30,14 +29,13 @@ function refused(root) {
   return { update: () => {} };
 }
 
-export function mountProjects(root, wanted) {
+function mountSquad(root, wanted) {
   if (!state.may.manage) return refused(root);
   const list = h("nav.sq-list", { "aria-label": t("Squads") });
   const body = h("div.sq-body");
   root.append(h("section.sq", {}, list, body));
 
   let sources = null;
-  let people = state.people || [];
   let selected = wanted === "new" ? "" : wanted || state.projects[0]?.id || "";
   let draft = {};
   let saving = false;
@@ -67,7 +65,7 @@ export function mountProjects(root, wanted) {
     const now = await api("GET", "/api/state").catch(() => null);
     if (!now) return;
     state.projects = now.projects;
-    people = now.people || people;
+    if (Array.isArray(now.people)) state.people = now.people;
   }
 
   async function save() {
@@ -132,9 +130,8 @@ export function mountProjects(root, wanted) {
     change: (folders) => change("folders", folders),
   });
 
-  const nameOf = (id) => people.find((each) => each.id === id)?.name || id;
+  const nameOf = (id) => state.people.find((each) => each.id === id)?.name || id;
 
-  let paintMembers = () => {};
   function members() {
     const box = h("div.sq-chips");
     const paint = () =>
@@ -144,7 +141,7 @@ export function mountProjects(root, wanted) {
           h(
             "span.chip.sq-person",
             {},
-            h("span.avatar", { "aria-hidden": "true" }, initials(nameOf(id))),
+            face({ id, name: nameOf(id) }, ".small"),
             h("span", {}, nameOf(id)),
             h("button", { type: "button", "data-tip": t("Remove"), "data-side": "top", "aria-label": t("Remove {}", nameOf(id)), onclick: () => (change("members", draft.members.filter((one) => one !== id)), paint()) }, icon("x")),
           ),
@@ -156,12 +153,11 @@ export function mountProjects(root, wanted) {
       "aria-haspopup": "dialog",
       "aria-expanded": "false",
       onclick: () => {
-        const items = strangers(people, draft.members).map((each) => ({ label: each.name || each.id, icon: "person", run: () => (change("members", [...draft.members, each.id]), paint()) }));
+        const items = strangers(state.people, draft.members).map((each) => ({ label: each.name || each.id, icon: face({ id: each.id, name: each.name || each.id }, ".small"), run: () => (change("members", [...draft.members, each.id]), paint()) }));
         openMenu({ anchor: add, label: t("Add person"), groups: [{ items }], search: true, placeholder: t("Search people…"), empty: t("Everyone is in this squad") });
       },
     }, icon("plus"), h("span", {}, t("Add person")));
     paint();
-    paintMembers = paint;
     return box;
   }
 
@@ -194,7 +190,7 @@ export function mountProjects(root, wanted) {
         label: source.name,
         search: true,
         placeholder: t("Search…"),
-        groups: [{ items: [{ label: t("None"), on: !value, run: () => choose("") }] }, { label: source.name, items: options.map((each) => ({ label: each.name, on: each.key === value, run: () => choose(each.key) })) }],
+        groups: [{ items: [{ label: t("None"), on: !value, run: () => choose("") }] }, { label: source.name, items: options.map((each) => ({ label: each.name, icon: mark(source), on: each.key === value, run: () => choose(each.key) })) }],
       });
     return h("div.sq-field", {}, head, button);
   }
@@ -253,14 +249,6 @@ export function mountProjects(root, wanted) {
     for (const source of sources) if (!(source.field in draft)) draft[source.field] = valueOf(savedOf(), source.field);
     if (body.isConnected) paintSpaces(), paintActions();
   });
-  if (!state.people)
-    api("GET", "/api/state")
-      .then((now) => {
-        people = now.people || [];
-        if (body.isConnected) paintMembers();
-      })
-      .catch(() => {});
-
   paint();
   return {
     update: () => {

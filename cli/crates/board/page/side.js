@@ -1,6 +1,6 @@
 import { LANGUAGES, KEPT, translated } from "/own/language.js";
 import { h, icon, ago, replace } from "./dom.js";
-import { api, attempt, newTask, open, state, toast, toggleTheme, widen } from "./app.js";
+import { api, attempt, newTask, open, shownTheme, state, toast, toggleTheme, widen } from "./app.js";
 import { LOGO } from "./brand.js";
 import { toggleMenu } from "./menu.js";
 import { initials, visible } from "./rail.js";
@@ -110,7 +110,7 @@ export function createSide(respoken) {
         {
           items: [
             { label: t("Your account"), icon: "person", run: () => location.assign("/own/account") },
-            { label: t("Toggle theme"), icon: state.theme === "dark" ? "sun" : "moon", run: toggleTheme },
+            { label: t("Toggle theme"), icon: shownTheme() === "dark" ? "sun" : "moon", run: toggleTheme },
           ],
         },
         {
@@ -163,7 +163,7 @@ export function createSide(respoken) {
       each.element.setAttribute("aria-label", each.label);
       tipped(each.element, each.label);
     }
-    places[1].element.hidden = !state.allowed.projects;
+    places[1].element.hidden = !state.allowed.projects || !state.may.manage;
     me.hidden = !state.person;
     avatar.textContent = initials(state.person);
     person.textContent = state.person;

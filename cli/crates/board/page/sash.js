@@ -36,6 +36,27 @@ export function restore(name) {
   if (width) root().style.setProperty(`--${name}`, `${width}px`);
 }
 
+export function folding(name, panel, store = localStorage) {
+  const key = `board.shut.${name}`;
+  let shut = store.getItem(key) === "1";
+
+  function paint() {
+    const element = panel();
+    if (!element) return;
+    element.classList.toggle("shut", shut);
+    element.inert = shut;
+  }
+
+  function onShut(value) {
+    shut = Boolean(value);
+    if (shut) store.setItem(key, "1");
+    else store.removeItem(key);
+    paint();
+  }
+
+  return { shut: () => shut, onShut, paint };
+}
+
 export function sash({ name, label, measure, bounds, invert = false, shut = () => false, onShut = null }) {
   const named = () => (typeof name === "function" ? name() : name);
   const collapsible = typeof onShut === "function";
@@ -96,11 +117,13 @@ export function sash({ name, label, measure, bounds, invert = false, shut = () =
       element.removeEventListener("pointermove", move);
       element.removeEventListener("pointerup", end);
       element.removeEventListener("pointercancel", end);
+      element.removeEventListener("lostpointercapture", end);
       if (!last.shut) set(last.width, true);
     };
     element.addEventListener("pointermove", move);
     element.addEventListener("pointerup", end);
     element.addEventListener("pointercancel", end);
+    element.addEventListener("lostpointercapture", end);
   });
 
   element.addEventListener("dblclick", () => {

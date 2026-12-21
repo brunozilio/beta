@@ -10,6 +10,12 @@ export function typing(target) {
   return ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName) || target?.isContentEditable === true;
 }
 
+const STEERING = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Escape", "Enter", "Home", "End"]);
+
+export function steersItself(key, target) {
+  return STEERING.has(key) && Boolean(target?.closest?.(".changes, .sel, [role='separator']"));
+}
+
 export function shortcut(event) {
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return null;
   return { "[": "rail", c: "compose" }[event.key] ?? null;

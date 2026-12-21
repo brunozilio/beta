@@ -86,19 +86,17 @@ function typing(target) {
   return Boolean(target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
 }
 
-export function createChanges({ refresh = null, titled = true, sized = false, shut, onShut } = {}) {
+export function createChanges({ refresh = null, sized = false, shut, onShut } = {}) {
   const prefix = `cfile-${++made}`;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const list = h("ul.cfiles");
   const body = h("div.changes-body");
-  const head = titled
-    ? h(
-        "div.changes-head",
-        {},
-        h("h2.changes-label", {}, t("Changes")),
-        refresh ? h("button.icon-btn.quiet", { type: "button", "data-tip": t("Refresh changes"), "aria-label": t("Refresh changes"), onclick: () => refresh() }, icon("refresh")) : null,
-      )
-    : null;
+  const head = h(
+    "div.changes-head",
+    {},
+    h("h2.changes-label", {}, t("Changes")),
+    refresh ? h("button.icon-btn.quiet", { type: "button", "data-tip": t("Refresh changes"), "aria-label": t("Refresh changes"), onclick: () => refresh() }, icon("refresh")) : null,
+  );
   const element = h(`section.changes${sized ? ".sized" : ""}`, { "aria-label": t("Changes") }, head, body);
   let files = [];
   let rows = [];
@@ -240,9 +238,13 @@ export function createChanges({ refresh = null, titled = true, sized = false, sh
     mark(false);
   }
 
+  function show(path) {
+    if (files.some((file) => file.path === path)) pick(path, true);
+  }
+
   function destroy() {
     document.removeEventListener("keydown", keys);
   }
 
-  return { element, sash: border, update, destroy };
+  return { element, sash: border, update, show, destroy };
 }

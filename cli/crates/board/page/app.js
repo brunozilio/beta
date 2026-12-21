@@ -16,6 +16,7 @@ import { learn, spoke, t } from "./words.js";
 export const state = {
   cards: [],
   projects: [],
+  people: [],
   skills: [],
   models: [],
   workspace: "",
@@ -24,7 +25,6 @@ export const state = {
   picked: JSON.parse(localStorage.getItem("board.picked") || "{}"),
   connections: {},
   view: { name: "board" },
-  sidebarTab: "all",
   search: "",
   searching: false,
   hideDone: false,
@@ -145,11 +145,22 @@ async function entered() {
   for (const [name, allowed] of Object.entries(me.may)) document.documentElement.classList.toggle(`cannot-${name}`, !allowed);
 }
 
-export function toggleTheme() {
-  state.theme = state.theme === "dark" ? "light" : "dark";
-  localStorage.setItem("board.theme", state.theme);
-  document.documentElement.dataset.theme = state.theme;
+export const THEMES = ["light", "dark", "system"];
+
+export function setTheme(theme) {
+  if (!THEMES.includes(theme)) return;
+  state.theme = theme;
+  localStorage.setItem("board.theme", theme);
+  window.dispatchEvent(new Event("board-theme"));
   render();
+}
+
+export function shownTheme() {
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+}
+
+export function toggleTheme() {
+  setTheme(shownTheme() === "dark" ? "light" : "dark");
 }
 
 export function newTask() {
@@ -169,7 +180,6 @@ export function widen(next, keep = true) {
   hideTip();
   if (!shell) return;
   shell.side.update();
-  shell.sideSash.hidden = !next;
   document.documentElement.style.setProperty("--rail-now", next ? "var(--side-w, 232px)" : "56px");
 }
 
@@ -198,6 +208,8 @@ function paint(force) {
       label: t("Resize the task list"),
       measure: () => side.element.getBoundingClientRect().width,
       bounds: () => ({ min: 180, max: Math.min(360, window.innerWidth * 0.45) }),
+      shut: () => !state.wide,
+      onShut: (shut) => widen(!shut),
     });
     const top = createTop(open);
     const main = h("main.main");
@@ -210,7 +222,7 @@ function paint(force) {
     return paint(true);
   }
   shell.side.update();
-  shell.top.update(trail(state.view, { workspace: state.workspace.split("/").filter(Boolean).pop() || brand.title, title: card(state.view.id)?.title || "" }));
+  shell.top.update(trail(state.view, { workspace: state.workspace.split("/").filter(Boolean).pop() || brand.title, key: card(state.view.id)?.key || "", title: card(state.view.id)?.title || "" }));
   const key = state.view.name === "card" ? `card:${state.view.id}` : state.view.name;
   if (force || key !== mountedKey || !mounted) {
     mounted?.destroy?.();
@@ -282,6 +294,7 @@ async function load() {
   Object.assign(state, {
     cards: data.cards,
     projects: data.projects,
+    people: Array.isArray(data.people) ? data.people : [],
     skills: data.skills,
     models: data.models || [],
     workspace: data.workspace,
@@ -308,7 +321,6 @@ async function respoken() {
   mounted.take?.(held);
 }
 
-document.documentElement.dataset.theme = state.theme;
 hideTip = watchTips(document.body);
 window.addEventListener("keydown", (event) => {
   const wanted = shortcut(event);

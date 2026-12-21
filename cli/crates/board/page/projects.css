@@ -24,7 +24,6 @@
 .sq-typing { padding-right: 6px; }
 .sq-typed { width: 180px; height: 24px; border: 0; outline: 0; background: none; font-family: var(--code); font-size: var(--type-meta); color: var(--text); }
 .sq-person { gap: 8px; padding: 0 4px 0 4px; }
-.sq-person .avatar { width: 20px; height: 20px; font-size: 9px; }
 .sq-add { padding: 0 10px; border-style: dashed; border-color: var(--ring-strong); background: none; color: var(--text-2); cursor: pointer; }
 .sq-add[aria-busy="true"] { color: var(--text-3); cursor: progress; }
 .sq-spaces { display: flex; gap: 12px; }

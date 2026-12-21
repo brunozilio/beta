@@ -2,13 +2,13 @@ import { h, icon, replace, ago, relative } from "./dom.js";
 import { api, attempt, card as cardOf, open, projectName, repoName, state, toast } from "./app.js";
 import { createComposer, filesOf } from "./composer.js";
 import { timeline } from "./timeline.js";
-import { diffView } from "./diff.js";
+import { createChanges } from "./changes.js";
 import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
-import { restore, sash } from "./sash.js";
+import { folding, restore, sash } from "./sash.js";
 import { brand, LOGO } from "./brand.js";
 import { pullTitle } from "./cardview.js";
-import { typing } from "./rail.js";
+import { steersItself, typing } from "./rail.js";
 import { anchorsOf, liveState, neighbours, reachOf, stagesOf } from "./stages.js";
 import { moreButton, stageHop, stagesPane, taskHop } from "./stepper.js";
 import { judgeable, verdictKey, verdictOf } from "./verdict.js";
@@ -30,8 +30,8 @@ function lastPlan(card) {
 }
 
 export function mountSession(root, id, tools) {
-  const view = state.docs[id] || (state.docs[id] = { expanded: new Set(), folded: new Set(), diff: null, diffAt: 0, hot: 0, feedback: "", open: {}, stage: -1, reach: -1, picked: null });
-  restore("changes-w");
+  const view = state.docs[id] || (state.docs[id] = { expanded: new Set(), diff: null, diffError: "", diffAt: 0, hot: 0, feedback: "", open: {}, stage: -1, reach: -1, picked: null });
+  restore("stages-w");
   const nav = h("nav.task-stages", { "aria-label": t("Stages") });
   const scroller = h("div.timeline");
   const inner = h("div.timeline-inner");
@@ -39,17 +39,20 @@ export function mountSession(root, id, tools) {
   const dock = h("div.ask-dock");
   const composerWrap = h("div.composer-wrap");
   const centre = h("section.task-centre", {}, scroller, dock, composerWrap);
-  const changesHead = h("header.changes-head");
-  const changesBody = h("div.changes-body");
-  const changes = h("aside.task-changes", { "aria-label": t("Changes") }, changesHead, changesBody);
-  const changesSash = sash({
-    name: "changes-w",
-    label: t("Resize the changes panel"),
-    invert: true,
-    measure: () => changes.getBoundingClientRect().width,
-    bounds: () => ({ min: 280, max: Math.max(280, root.getBoundingClientRect().width - 620) }),
+  const stagesFold = folding("stages", () => nav);
+  const stagesSash = sash({
+    name: "stages-w",
+    label: t("Resize the stages"),
+    measure: () => nav.getBoundingClientRect().width,
+    bounds: () => ({ min: 200, max: 420 }),
+    shut: stagesFold.shut,
+    onShut: stagesFold.onShut,
   });
-  root.append(nav, centre, changesSash, changes);
+  const changesFold = folding("changes", () => changes.element);
+  const changes = createChanges({ refresh: () => loadDiff(true), sized: true, shut: changesFold.shut, onShut: changesFold.onShut });
+  stagesFold.paint();
+  changesFold.paint();
+  root.append(nav, stagesSash, centre, changes.sash, changes.element);
   tools?.classList.add("task-bar");
 
   const current = () => cardOf(id);
@@ -198,7 +201,6 @@ export function mountSession(root, id, tools) {
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     const card = current();
     if (key === "ArrowLeft" || key === "ArrowRight") {
-      if (event.target.closest?.('[role="separator"]')) return false;
       stepStage(key === "ArrowLeft" ? -1 : 1);
       return true;
     }
@@ -217,6 +219,7 @@ export function mountSession(root, id, tools) {
   }
 
   function onKey(event) {
+    if (steersItself(event.key, event.target)) return;
     if (view.rewind) {
       if (event.key === "Escape") return closeRewind();
       if ((event.key === "Enter" || event.key === "1") && !event.target.closest?.("textarea, input")) return rewindNow();
@@ -457,45 +460,30 @@ export function mountSession(root, id, tools) {
     if (!current()?.worktree) return;
     if (!force && Date.now() - view.diffAt < 2500) return;
     view.diffAt = Date.now();
-    const found = await api("GET", `/api/cards/${id}/diff`).catch(() => null);
-    if (!found) return;
-    view.diff = found.diff;
-    paintChanges(current(), true);
+    const found = await api("GET", `/api/cards/${id}/diff`).then(
+      (answer) => ({ diff: answer.diff ?? "" }),
+      (error) => ({ error: error.message || String(error) }),
+    );
+    if (found.error) view.diffError = found.error;
+    else {
+      view.diff = found.diff;
+      view.diffError = "";
+    }
+    paintChanges(current());
   }
 
-  let drawnDiff = null;
-  function paintChanges(card, force = false) {
+  function paintChanges(card) {
     const shown = Boolean(card?.worktree);
-    changes.hidden = !shown;
-    changesSash.hidden = !shown;
+    changes.element.hidden = !shown;
+    changes.sash.hidden = !shown;
     if (!shown) return;
-    replace(
-      changesHead,
-      h("span.changes-title", {}, t("Changes")),
-      card.added || card.removed ? h("span.diffstat.bare", {}, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
-      h("span.grow"),
-      h("button.icon-btn", { type: "button", "data-tip": t("Refresh changes"), "aria-label": t("Refresh changes"), onclick: () => loadDiff(true) }, icon("refresh")),
-    );
-    if (view.diff === null) {
-      loadDiff(true);
-      return replace(changesBody, h("div.blank-doc", {}, t("Loading…")));
-    }
-    if (!force && drawnDiff === view.diff) return;
-    drawnDiff = view.diff;
-    const top = changesBody.scrollTop;
-    const drawn = diffView(view.diff, view.folded, (path) => {
-      view.folded.has(path) ? view.folded.delete(path) : view.folded.add(path);
-      paintChanges(current(), true);
-    });
-    replace(changesBody, drawn || h("div.blank-doc", {}, icon("diff"), t("No changes yet")));
-    changesBody.scrollTop = top;
+    if (view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
+    changes.update({ diff: view.diff, error: view.diffError });
   }
 
   function openFile(path) {
-    const shown = relative(String(path || ""), ctx.root);
-    if (view.folded.delete(shown)) paintChanges(current(), true);
-    const file = [...changesBody.querySelectorAll(".diff-file")].find((node) => node.id === `file-${shown}`);
-    file?.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
+    if (changesFold.shut()) changesFold.onShut(false);
+    changes.show(relative(String(path || ""), ctx.root));
   }
 
   function holding() {
@@ -669,6 +657,7 @@ export function mountSession(root, id, tools) {
     take: composer.take,
     destroy: () => {
       document.removeEventListener("keydown", onKey);
+      changes.destroy();
       tools?.classList.remove("task-bar");
     },
   };

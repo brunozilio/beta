@@ -126,7 +126,6 @@ globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} }
 
 const { hidden, parse } = await import("../page/patch.js");
 const { createChanges, fileBody, said, stateOf } = await import("../page/changes.js");
-const { diffView } = await import("../page/diff.js");
 
 const press = (key, target = document.body) => {
   const event = { key, target, defaultPrevented: false, preventDefault() {
@@ -281,10 +280,14 @@ test("the column keeps the open file across updates and says when it loads, fail
   assert.equal(asked, 2);
 });
 
-test("the task screen's diff keeps one column per task and nothing for an empty diff", () => {
-  const keep = new Set();
-  const first = diffView(TWO, keep);
-  assert.equal(diffView(TWO, keep), first);
-  assert.notEqual(diffView(TWO, new Set()), first);
-  assert.equal(diffView("", keep), null);
+test("a file named from the timeline opens under its row, and a file the diff lacks opens nothing", () => {
+  const column = createChanges({});
+  document.body.replaceChildren(column.element);
+  column.update({ diff: TWO });
+  column.show("notes.md");
+  const rows = column.element.having("cfile");
+  assert.equal(rows[1].getAttribute("aria-expanded"), "true");
+  column.show("missing.rs");
+  assert.equal(rows[1].getAttribute("aria-expanded"), "true");
+  column.destroy();
 });

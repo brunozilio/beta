@@ -8,7 +8,6 @@ import { t } from "./words.js";
 const NOBODY = '<circle cx="9" cy="9" r="7.3" stroke-dasharray="2.4 2.4"/><circle cx="9" cy="7.4" r="2" fill="currentColor" stroke="none"/><path d="M5.6 12.6c.7-1.4 1.9-2.1 3.4-2.1s2.7.7 3.4 2.1"/>';
 const KEYS = { a: "who", p: "prio" };
 
-let people = null;
 const openers = new WeakMap();
 
 function svg(markup, size, view, paint) {
@@ -17,18 +16,13 @@ function svg(markup, size, view, paint) {
   return span.firstElementChild;
 }
 
-function face(person, size = "") {
+export function face(person, size = "") {
   if (!person) return h(`span.card-face.none${size}`, {}, svg(NOBODY, size ? 18 : 22, 18, 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"'));
   return h(`span.card-face${size}`, { style: { "--hue": String(hueOf(person.id || person.name)) } }, initials(person.name));
 }
 
 function glyph(level) {
   return h(`span.prio.${level}`, {}, svg(priorityMarkup(level), 16, 16, 'fill="currentColor"'));
-}
-
-async function roster() {
-  const data = await api("GET", "/api/state").catch(() => null);
-  if (data) people = Array.isArray(data.people) ? data.people : [];
 }
 
 async function change(id, body, local, update) {
@@ -43,9 +37,7 @@ async function change(id, body, local, update) {
   update();
 }
 
-async function assign(card, anchor, instant, update) {
-  if (!people) await roster();
-  else roster();
+function assign(card, anchor, instant, update) {
   const now = card.assignee || null;
   const person = (each) => ({
     label: each.name,
@@ -53,7 +45,7 @@ async function assign(card, anchor, instant, update) {
     on: Boolean(now?.id) && now.id === each.id,
     run: () => change(card.id, { assignee: each.id }, { assignee: { id: each.id, name: each.name } }, update),
   });
-  const listed = (people || []).filter((each) => each.id && each.name);
+  const listed = state.people.filter((each) => each.id && each.name);
   toggleMenu({
     anchor,
     label: t("Assign to…"),

@@ -1,13 +1,13 @@
 import { h, icon, replace, ago } from "./dom.js";
 import { api, attempt, isCommand, open, pickDefaults, projectName, state, toast, toggleTheme } from "./app.js";
-import { FILLED, columnsOf, droppable, pictures, plannable, pullTitle, said, shownPerson, viewOf } from "./cardview.js";
+import { columnsOf, droppable, pictures, plannable, pullTitle, said, shownPerson, viewOf } from "./cardview.js";
 import { cardProps, watchCardKeys } from "./cardprops.js";
 import { openConsole } from "./consolepanel.js";
 import { createComposer } from "./composer.js";
+import { stageMark } from "./stages.js";
 import { many, t } from "./words.js";
 
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
-const PIE = 2 * Math.PI * 2;
 
 const GLYPHS = {
   draft: '<circle cx="8" cy="8" r="6.2" stroke-dasharray="2.2 2.67"/>',
@@ -24,17 +24,6 @@ function svg(markup, size, view = 16) {
   const span = document.createElement("span");
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${view} ${view}" ${STROKE} aria-hidden="true">${markup}</svg>`;
   return span.firstElementChild;
-}
-
-function stageGlyph(stage) {
-  const part = FILLED[stage];
-  const whole = part === 1;
-  const ring = `<circle cx="7" cy="7" r="6"${stage === "brief" ? ' stroke-dasharray="1.4 1.74"' : ""}/>`;
-  const pie = `<circle cx="7" cy="7" r="2" stroke-width="4" stroke-linecap="butt" stroke-dasharray="${(whole ? 0 : part) * PIE} ${PIE}" transform="rotate(-90 7 7)"/>`;
-  const full = whole ? '<circle cx="7" cy="7" r="6.75" fill="currentColor" stroke="none"/><path class="stage-tick" d="M4.2 7.2l1.9 1.9 3.8-4.1" stroke-width="1.6"/>' : "";
-  const element = svg(ring + pie + full, 16, 14);
-  element.classList.add("stage", stage);
-  return element;
 }
 
 function working() {
@@ -140,8 +129,6 @@ export function mountBoard(root, tools) {
     effort: () => state.picked.effort || state.effort,
     onModel: (model) => pickDefaults({ ...state.picked, model }),
     onEffort: (effort) => pickDefaults({ ...state.picked, effort }),
-    alwaysActive: () => false,
-    chips: () => [],
     selects: () => [
       {
         name: "project",
@@ -164,7 +151,7 @@ export function mountBoard(root, tools) {
     ],
     images: true,
     titled: true,
-    onSend: async ({ text, images, model, effort }) => {
+    onSend: async ({ text, title, description, images, model, effort }) => {
       if (isCommand(text)) {
         if (!state.may.manage) return toast(t("Only admins can run commands"), true);
         openConsole();
@@ -172,8 +159,7 @@ export function mountBoard(root, tools) {
         return;
       }
       if (!state.projects.some((each) => each.id === project)) project = "";
-      const [title, ...rest] = text.split("\n");
-      const made = await attempt(() => api("POST", "/api/cards", { title, description: rest.join("\n").trim(), project, images, model, effort, start: true }));
+      const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, start: true }));
       if (made) open({ name: "card", id: made.id });
     },
   });
@@ -227,7 +213,7 @@ export function mountBoard(root, tools) {
       h(
         "h2.column-head",
         {},
-        stageGlyph(spec.stage),
+        stageMark(spec.stage),
         h("span.cname", {}, spec.name()),
         h("span.n", {}, count),
         spec.id === "backlog" ? h("button.icon-btn.add.drives", { "aria-label": t("New task"), "data-tip": t("New task"), "data-keys": "C", onclick: () => composer.focus() }, icon("plus")) : null,

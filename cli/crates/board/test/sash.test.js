@@ -1,6 +1,26 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clamp, dragged, kept, LEAP, STEP, stepped } from "../page/sash.js";
+import { clamp, dragged, folding, kept, LEAP, STEP, stepped } from "../page/sash.js";
+
+function memory() {
+  const kept = new Map();
+  return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, String(value)), removeItem: (key) => kept.delete(key) };
+}
+
+test("a panel snapped closed stays closed for the next visit and opens again when asked", () => {
+  const store = memory();
+  const classes = new Set();
+  const panel = { inert: false, classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) } };
+  const first = folding("stages", () => panel, store);
+  assert.equal(first.shut(), false);
+  first.onShut(true);
+  assert.ok(classes.has("shut") && panel.inert);
+  const next = folding("stages", () => panel, store);
+  assert.equal(next.shut(), true);
+  next.onShut(false);
+  assert.ok(!classes.has("shut") && !panel.inert);
+  assert.equal(folding("stages", () => panel, store).shut(), false);
+});
 
 test("a size stays between the panel's minimum and maximum", () => {
   assert.equal(clamp(100, 240, 520), 240);

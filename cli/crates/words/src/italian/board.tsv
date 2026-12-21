@@ -160,7 +160,6 @@ Previous value	Valore precedente
 Previous value of {}	Valore precedente di {}
 Private	Privato
 Project	Progetto
-Projects	Progetti
 Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} aperta
 Push the branch	Invia il branch
@@ -355,7 +354,6 @@ Next stage	Fase successiva
 Next task	Attività successiva
 Previous stage	Fase precedente
 Previous task	Attività precedente
-Resize the changes panel	Ridimensiona il pannello delle modifiche
 Send {} comment	Invia {} commento
 Send {} comments	Invia {} commenti
 Stages	Fasi
@@ -428,3 +426,5 @@ You sign in with the company account, which keeps no passkeys here	Entri con l'a
 {} passkeys	{} passkey
 {} reactivated	{} riattivato
 {} signs in with this name and password, shown only now.	{} entra con questo nome e password, mostrati solo ora.
+Resize the stages	Ridimensiona le fasi
+System	Sistema

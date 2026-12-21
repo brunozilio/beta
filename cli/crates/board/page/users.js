@@ -58,6 +58,8 @@ function stateOf(active) {
   return h("span.us-state", {}, h(`i.us-dot${active ? ".on" : ""}`), active ? t("Active") : t("Deactivated"));
 }
 
+const opened = new Set();
+
 function dialog({ title, mark, body, foot, close }) {
   const box = h("div.dlg.us-dlg", { role: "dialog", "aria-modal": "true", "aria-label": title, tabindex: "-1" });
   const back = h("div.dlg-back", { onpointerdown: (event) => event.target === back && close() }, box);
@@ -68,6 +70,8 @@ function dialog({ title, mark, body, foot, close }) {
     close();
   });
   document.body.append(back);
+  for (const each of opened) if (!each.isConnected) opened.delete(each);
+  opened.add(back);
   return back;
 }
 
@@ -189,5 +193,10 @@ export function mountUsers(body, { ask, toast }) {
   }
 
   load();
-  return {};
+  return {
+    destroy: () => {
+      for (const back of opened) back.remove();
+      opened.clear();
+    },
+  };
 }

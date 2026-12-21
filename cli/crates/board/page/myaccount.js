@@ -1,6 +1,6 @@
 import { LANGUAGES, KEPT, translated } from "/own/language.js";
 import { h, icon, replace } from "./dom.js";
-import { state, toggleTheme } from "./app.js";
+import { THEMES, setTheme, state } from "./app.js";
 import { openMenu } from "./menu.js";
 import { face, signsOf } from "./users.js";
 import { language, t } from "./words.js";
@@ -14,26 +14,30 @@ function passkeyRow(passkey) {
   return h("li.set-item", {}, h("div.set-line", {}, h("span.set-tile", {}, icon("person")), h("span.set-two", {}, h("span.set-name", {}, passkey.name), h("span.set-sub", {}, when))));
 }
 
+const LOOKS = { light: { name: () => t("Light"), icon: "sun" }, dark: { name: () => t("Dark"), icon: "moon" }, system: { name: () => t("System"), icon: "monitor" } };
+
 function themes() {
-  const all = [
-    { id: "light", name: t("Light"), icon: "sun" },
-    { id: "dark", name: t("Dark"), icon: "moon" },
-  ];
-  const pick = (each) => each.id !== state.theme && toggleTheme();
   const step = (event) => {
-    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+    if (!by) return;
     event.preventDefault();
-    toggleTheme();
-    event.currentTarget.querySelector(`[data-look="${state.theme}"]`)?.focus();
+    const next = THEMES[(THEMES.indexOf(state.theme) + by + THEMES.length) % THEMES.length];
+    setTheme(next);
+    paint();
+    group.querySelector(`[data-look="${next}"]`)?.focus();
   };
-  return h(
-    "div.us-seg",
-    { role: "radiogroup", "aria-label": t("Theme"), onkeydown: step },
-    all.map((each) => {
-      const on = each.id === state.theme;
-      return h(`button.us-seg-item${on ? ".on" : ""}`, { type: "button", role: "radio", "aria-checked": String(on), tabindex: on ? "0" : "-1", "data-look": each.id, onclick: () => pick(each) }, icon(each.icon), each.name);
-    }),
-  );
+  const group = h("div.us-seg", { role: "radiogroup", "aria-label": t("Theme"), onkeydown: step });
+  function paint() {
+    replace(
+      group,
+      THEMES.map((id) => {
+        const on = id === state.theme;
+        return h(`button.us-seg-item${on ? ".on" : ""}`, { type: "button", role: "radio", "aria-checked": String(on), tabindex: on ? "0" : "-1", "data-look": id, onclick: () => (setTheme(id), paint()) }, icon(LOOKS[id].icon), LOOKS[id].name());
+      }),
+    );
+  }
+  paint();
+  return group;
 }
 
 function languages(at) {

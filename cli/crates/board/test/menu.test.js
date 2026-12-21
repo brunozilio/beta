@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { attachMenu, filtered, firstAt, moved, numbered, openMenu, placed, steered } from "../page/menu.js";
-import { tipAt, watchTips } from "../page/tips.js";
+import { tipAt, watchTips, within } from "../page/tips.js";
 import { Watcher, element, fakeDom, press } from "./fakedom.js";
 
 const groups = [
@@ -127,6 +127,15 @@ test("a filtered menu shows its key in the field, numbers its rows, ticks the cu
   assert.deepEqual(picked, ["High"]);
   assert.equal(box.isConnected, false);
   assert.equal(document.activeElement, anchor);
+});
+
+test("a tooltip near an edge of the window moves back inside it, on every side", () => {
+  const room = { width: 1280, height: 800 };
+  assert.deepEqual(within({ left: 1200, right: 1300, top: 40, bottom: 64 }, room), { x: -28, y: 0 });
+  assert.deepEqual(within({ left: -30, right: 60, top: 40, bottom: 64 }, room), { x: 38, y: 0 });
+  assert.deepEqual(within({ left: 100, right: 200, top: -10, bottom: 14 }, room), { x: 0, y: 18 });
+  assert.deepEqual(within({ left: 100, right: 200, top: 790, bottom: 814 }, room), { x: 0, y: -22 });
+  assert.deepEqual(within({ left: 100, right: 200, top: 40, bottom: 64 }, room), { x: 0, y: 0 });
 });
 
 test("a tooltip goes when its target leaves the page, when the page scrolls and when the address changes", (context) => {

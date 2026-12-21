@@ -1,6 +1,8 @@
 .changes { display: flex; flex-direction: column; min-width: 0; padding: 12px 8px 16px; }
 .changes.sized { flex: none; width: var(--changes-w, 296px); max-width: 100%; overflow-y: auto; transition: width var(--regular) var(--ease); }
 .changes.sized.open { width: var(--changes-open-w, 560px); }
+.changes.sized.shut { width: 0; padding: 0; overflow: hidden; }
+.changes[hidden] { display: none; }
 body.resizing .changes.sized { transition: none; }
 .changes-head { display: flex; align-items: center; justify-content: space-between; height: 32px; margin-bottom: 4px; padding: 0 2px 0 10px; }
 .changes-label { margin: 0; font-size: var(--type-ui); font-weight: 500; color: var(--text-3); }

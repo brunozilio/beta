@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { initials, shortcut, typing, visible, wideAt } from "../page/rail.js";
+import { initials, shortcut, steersItself, typing, visible, wideAt } from "../page/rail.js";
+
+test("the arrows and escape belong to the changes, a menu or a border while it holds the focus", () => {
+  const inside = (selector) => ({ closest: (wanted) => (wanted.split(", ").includes(selector) ? {} : null) });
+  assert.equal(steersItself("ArrowDown", inside(".changes")), true);
+  assert.equal(steersItself("Escape", inside(".sel")), true);
+  assert.equal(steersItself("ArrowLeft", inside("[role='separator']")), true);
+  assert.equal(steersItself("y", inside(".changes")), false);
+  assert.equal(steersItself("ArrowDown", inside(".timeline")), false);
+  assert.equal(steersItself("Escape", null), false);
+});
 
 test("the sidebar opens wide unless it was collapsed, and starts as a rail on a narrow screen", () => {
   assert.equal(wideAt(null, 1440), true);

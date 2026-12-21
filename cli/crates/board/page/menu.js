@@ -195,9 +195,9 @@ export function openMenu({ anchor, label, groups, head = null, search = false, p
   return close;
 }
 
-export function attachMenu({ field, anchor = field, label, side = "top", fit = false, empty = "", onEscape = null }) {
+export function attachMenu({ field, anchor = field, label, side = "top", fit = false, empty = "", className = "", onEscape = null }) {
   const menu = lister({ label, numbers: false, empty, owner: () => field, pick: (item) => item.run() });
-  const box = h("div.sel.now.passive", { role: "presentation", onpointerdown: (event) => event.preventDefault() }, menu.list);
+  const box = h(`div.sel.now.passive${className ? `.${className}` : ""}`, { role: "presentation", onpointerdown: (event) => event.preventDefault() }, menu.list);
   field.setAttribute("aria-controls", menu.list.id);
   field.setAttribute("aria-autocomplete", "list");
   field.setAttribute("aria-expanded", "false");

@@ -3,9 +3,9 @@ import { t } from "./words.js";
 
 const BOARD = { name: "board" };
 
-export function trail(view, { workspace, title }) {
+export function trail(view, { workspace, key = "", title }) {
   const home = { label: workspace, view: BOARD };
-  if (view.name === "card") return [home, { label: t("Board"), view: BOARD }, { label: title }];
+  if (view.name === "card") return [{ label: t("Board"), view: BOARD }, { label: [key, title].filter(Boolean).join(" ") }];
   if (view.name === "projects") return [home, { label: t("Squads") }];
   if (view.name === "settings") return [home, { label: t("Settings") }];
   return [home, { label: t("Board") }];
