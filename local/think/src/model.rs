@@ -4,14 +4,14 @@ mod speculate;
 mod tree;
 mod words;
 
-pub use layer::Fold;
+pub use layer::{Fold, Spot};
 pub use mark::Mark;
 pub use words::tokens;
 
 use crate::draft::Draft;
 use crate::gdn::TAPE;
 use crate::gguf::{Gguf, Piece};
-use crate::gpu::Device;
+use crate::gpu::{Batch, Device};
 use crate::mix::{Mix, combine};
 use crate::numbers::five_k;
 use crate::ple::{Ple, history};
@@ -19,12 +19,12 @@ use crate::scratch::{CHUNK, STREAMS, Scratch, WIDTH};
 use crate::top::{Ranked, Top};
 use crate::weights::{Matrix, RAW, Step, tiled};
 use apple::gpu::Buffer;
-use layer::{Layer, Spot, State};
+use layer::{Layer, State};
 use std::path::Path;
 
 pub const VOCABULARY: usize = 248_320;
 const LAYERS: usize = 40;
-const EARLY: usize = 1;
+const EARLY: [usize; 2] = [1, 4];
 
 pub struct Model {
     gguf: Gguf,
@@ -44,6 +44,8 @@ pub struct Model {
     pub(crate) capturing: bool,
     unsettled: usize,
     pub(crate) unfolded: Option<Fold>,
+    pub(crate) deferred: Option<Fold>,
+    tape: usize,
     parents: Vec<Option<usize>>,
     draft: Option<Draft>,
     mask: Vec<f32>,
@@ -79,6 +81,8 @@ impl Model {
             capturing: false,
             unsettled: 0,
             unfolded: None,
+            deferred: None,
+            tape: 0,
             parents: Vec::new(),
             draft: None,
             mask: Vec::new(),
@@ -95,6 +99,7 @@ impl Model {
         self.tokens.clear();
         self.uncommitted = None;
         self.unfolded = None;
+        self.deferred = None;
         self.history.bytes().fill(0);
         self.states.iter_mut().for_each(State::clear);
     }
@@ -135,11 +140,7 @@ impl Model {
             let row = five_k(&bytes);
             (0..STREAMS).for_each(|_| streams.extend_from_slice(&row));
         }
-        self.scratch.x.write(&streams)?;
-        let found = self
-            .ple
-            .gather(&self.gguf, &self.tokens, first, &self.parents)?;
-        self.scratch.found.write(&found)
+        self.scratch.x.write(&streams)
     }
 
     fn chunk(
@@ -151,34 +152,31 @@ impl Model {
     ) -> Result<Vec<f32>, String> {
         self.embed(count)?;
         let first = self.tokens.len() - count;
-        let unfolded = self.unfolded.take();
-        let branched = !self.parents.is_empty();
+        let (fresh, stale) = (self.unfolded.take(), self.deferred.take());
+        self.tape += usize::from(speculative);
         let mut batch = self.device.batch()?;
-        self.fold(&batch, unfolded)?;
-        let s = &self.scratch;
+        let fold = self.fold(&batch, fresh, stale, speculative)?;
         if let (Some(draft), Some((rows, at))) = (self.draft.as_ref(), self.uncommitted.take()) {
-            draft.commit(&batch, &s.capture, rows, at)?;
+            draft.commit(&batch, &self.scratch.capture, rows, at)?;
         }
-        for (index, (layer, state)) in self.layers.iter().zip(&self.states).enumerate() {
-            if index == 1 {
-                combine(&batch, s, count)?;
-                let flags = [usize::from(speculative), usize::from(branched)];
-                self.ple
-                    .run(&batch, s, &self.history, [count, flags[0], flags[1]])?;
-            }
-            let spot = Spot {
-                first,
-                count,
-                pending: index > 1,
-                speculative,
-                capture: self.capturing,
-                branched,
-            };
-            layer.run(&batch, s, state, &spot)?;
-            if index == EARLY {
-                batch.submit()?;
-            }
-        }
+        let spot = Spot {
+            first,
+            count,
+            pending: false,
+            speculative,
+            capture: self.capturing,
+            branched: !self.parents.is_empty(),
+            tape: self.tape,
+            fold,
+        };
+        self.layers[0].run(&batch, &self.scratch, &self.states[0], &spot)?;
+        batch.submit()?;
+        let found = self
+            .ple
+            .gather(&self.gguf, &self.tokens, first, &self.parents)?;
+        self.scratch.found.write(&found)?;
+        self.rest(&mut batch, spot)?;
+        let s = &self.scratch;
         let rows = count - skip;
         if rows > 0 {
             self.head.run(&batch, s, count, true)?;
@@ -205,5 +203,24 @@ impl Model {
             true => self.top.read(rows),
             false => self.logits.read(rows * VOCABULARY),
         }
+    }
+
+    fn rest(&self, batch: &mut Batch, mut spot: Spot) -> Result<(), String> {
+        let s = &self.scratch;
+        let layers = self.layers.iter().zip(&self.states).enumerate().skip(1);
+        for (index, (layer, state)) in layers {
+            if index == 1 {
+                combine(batch, s, spot.count)?;
+                let flags = [usize::from(spot.speculative), usize::from(spot.branched)];
+                self.ple
+                    .run(batch, s, &self.history, [spot.count, flags[0], flags[1]])?;
+            }
+            spot.pending = index > 1;
+            layer.run(batch, s, state, &spot)?;
+            if EARLY.contains(&index) {
+                batch.submit()?;
+            }
+        }
+        Ok(())
     }
 }

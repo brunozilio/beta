@@ -9,7 +9,7 @@ const SPECIAL: u32 = 248_000;
 const WINDOW: usize = 64;
 const CANDIDATES: usize = 16;
 const GUESSES: usize = 15;
-const BASE: f32 = 12.0;
+const BASE: f32 = 19.0;
 const ROW: f32 = 1.0;
 const RATE: f32 = 0.7;
 const STOPS: [u32; 2] = [248_044, 248_046];
@@ -197,7 +197,7 @@ impl Draft {
                 open.extend(self.expand(ranked, picked, from, (chosen.depth + 1, value))?);
             }
         }
-        graft(&mut guesses, &chain[..chain.len().min(deepest)], gain);
+        graft(&mut guesses, &chain[..chain.len().min(most)], gain);
         Ok(guesses)
     }
 }

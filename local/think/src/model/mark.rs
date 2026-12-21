@@ -26,6 +26,7 @@ impl Model {
         self.tokens.clone_from(&mark.tokens);
         self.uncommitted = None;
         self.unfolded = None;
+        self.deferred = None;
         for (state, saved) in self.states.iter_mut().zip(&mark.states) {
             state.load(saved);
         }

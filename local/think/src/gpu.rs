@@ -78,6 +78,23 @@ impl Batch<'_> {
         self.pass.run(&self.device.library, work, buffers, values)
     }
 
+    pub fn call_from(
+        &self,
+        kernel: &str,
+        threads: usize,
+        buffers: &[&Buffer],
+        values: &[u32],
+        grid: (&Buffer, usize),
+    ) -> Result<(), String> {
+        let work = Work {
+            kernel,
+            groups: [1, 1],
+            threads: [threads, 1],
+        };
+        self.pass
+            .run_from(&self.device.library, work, buffers, values, grid)
+    }
+
     pub fn submit(&mut self) -> Result<(), String> {
         let mut done = std::mem::replace(&mut self.pass, self.device.gpu.pass()?);
         done.send();
@@ -85,7 +102,8 @@ impl Batch<'_> {
         Ok(())
     }
 
-    pub fn finish(self) -> Result<(), String> {
+    pub fn finish(mut self) -> Result<(), String> {
+        self.pass.send();
         for pass in self.sent {
             pass.finish()?;
         }

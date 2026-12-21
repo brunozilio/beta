@@ -55,3 +55,24 @@ fn a_pass_left_unfinished_is_dropped_cleanly() {
     let gpu = Gpu::open().expect("a Mac has a GPU");
     drop(gpu.pass().expect("a pass"));
 }
+
+#[test]
+fn a_grid_written_in_a_buffer_sizes_the_dispatch() -> Result<(), String> {
+    let gpu = Gpu::open()?;
+    let library = gpu.library(DOUBLE)?;
+    let mut from = gpu.buffer(3)?;
+    from.write(&[1.0, 2.0, 3.0])?;
+    let to = gpu.buffer(3)?;
+    let mut grid = gpu.buffer(4)?;
+    grid.write_words(&[9, 1, 1, 1])?;
+    let pass = gpu.pass()?;
+    let work = Work {
+        kernel: "twice",
+        groups: [0, 0],
+        threads: [1, 1],
+    };
+    pass.run_from(&library, work, &[&from, &to], &[2], (&grid, 1))?;
+    pass.finish()?;
+    assert_eq!(to.read(3)?, vec![2.0, 0.0, 0.0]);
+    Ok(())
+}
