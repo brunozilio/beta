@@ -545,3 +545,23 @@ That image cannot be read; choose another	Dieses Bild kann nicht gelesen werden;
 Token of the server	Token des Servers
 Upload photo	Foto hochladen
 Variable	Variable
+Acceptance criteria	Akzeptanzkriterien
+Acceptance criterion	Akzeptanzkriterium
+Checks	Checks
+Cost	Kosten
+Done|criterion	Erfüllt
+Files it expects to touch	Dateien, die er ändern will
+How will we know it worked?	Woran erkennen wir, dass es funktioniert hat?
+Opened	Geöffnet
+Problem	Problem
+Summary	Zusammenfassung
+Tests	Tests
+Time	Zeit
+Tokens	Tokens
+What should change, and why?	Was soll sich ändern, und warum?
+{} failed	{} fehlgeschlagen
+{} in, {} out	{} rein, {} raus
+{} min	{} Min.
+{} passed	{} bestanden
+{} s	{} s
+{}h {}m	{} Std. {} Min.

@@ -545,3 +545,23 @@ That image cannot be read; choose another	No se puede leer esa imagen; elige otr
 Token of the server	Token del servidor
 Upload photo	Subir foto
 Variable	Variable
+Acceptance criteria	Criterios de aceptación
+Acceptance criterion	Criterio de aceptación
+Checks	Comprobaciones
+Cost	Costo
+Done|criterion	Cumplido
+Files it expects to touch	Archivos que prevé tocar
+How will we know it worked?	¿Cómo sabremos que funcionó?
+Opened	Abierto
+Problem	Problema
+Summary	Resumen
+Tests	Pruebas
+Time	Tiempo
+Tokens	Tokens
+What should change, and why?	¿Qué debe cambiar y por qué?
+{} failed	{} fallaron
+{} in, {} out	{} de entrada, {} de salida
+{} min	{} min
+{} passed	{} pasaron
+{} s	{} s
+{}h {}m	{} h {} min
