@@ -571,3 +571,7 @@ Squash	Squash
 Rebase	Rebase
 Send the notes to the agent	Die Notizen an den Agenten senden
 Merge commit	Merge-Commit
+Show clusters	Gruppen zeigen
+Hide clusters	Gruppen ausblenden
+Show notes	Notizen zeigen
+Hide notes	Notizen ausblenden

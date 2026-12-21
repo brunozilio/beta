@@ -63,6 +63,13 @@ export function mountReview(root, id, tools, pane = null) {
   const side = h("aside.rv-side", { "aria-label": t("Notes") });
   const frame = h("div.rv", {}, rail, centre, side);
   root.append(frame);
+  const open = (element) => ({ paint: () => (element.inert = false), shut: () => false, onShut: () => {} });
+  const sides = () =>
+    pane?.sides([
+      { edge: "start", element: rail, fold: open(rail), show: t("Show clusters"), hide: t("Hide clusters") },
+      { edge: "end", element: side, fold: open(side), show: t("Show notes"), hide: t("Hide notes") },
+    ]);
+  sides();
   tools?.classList.add("review-bar");
 
   const current = () => cardOf(id);
@@ -389,6 +396,7 @@ export function mountReview(root, id, tools, pane = null) {
     const named = cluster()?.name;
     clusters = clustersOf(view.map, files);
     frame.classList.toggle("mapped", clusters.length > 0);
+    if (rail.hidden !== !clusters.length) (rail.hidden = !clusters.length), sides();
     if (clusters.length) {
       const kept = clusters.findIndex((each) => each.name === named);
       const fresh = kept < 0;

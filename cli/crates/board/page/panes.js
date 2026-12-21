@@ -126,6 +126,7 @@ function createSlot(pane, place) {
     sides: (list) => {
       slot.sides = list;
       paintSides();
+      paintChrome();
     },
     menu: (groups) => {
       slot.menu = groups;
@@ -212,7 +213,7 @@ function createSlot(pane, place) {
     if (!pane.id) return [{ label: t("Side by side") }];
     const item = card(pane.id);
     const steps = trail({ name: "card", look: pane.look, id: pane.id }, { workspace: "", key: item?.key || "", title: item?.title || "" });
-    return slot.at === 0 && !slot.narrow ? steps : [{ label: steps[1].label }];
+    return slot.at === 0 && !slot.narrow ? steps : [{ label: steps[1].label, key: steps[1].key }];
   }
 
   slot.mounted = entry ? entry.mount(body, pane.id, top.tools, slot.handle) : chooser(body, () => slot.at);
