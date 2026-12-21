@@ -19,7 +19,6 @@ Agent {}	Agente {}
 All	Todas
 Always allow {}	Sempre permitir {}
 Answer	Resposta
-Answer to {}	Resposta para {}
 Answered	Respondido
 Approved	Aprovado
 Ask a follow-up	Continuar a conversa
@@ -57,7 +56,6 @@ Context	Contexto
 Copied	Copiado
 Copy	Copiar
 Copy its address and paste it here.	Copie o endereço dela e cole aqui.
-Copy output	Copiar a saída
 Copy terminal command	Copiar comando do terminal
 Create	Criar
 Create {}?	Criar {}?
@@ -111,7 +109,6 @@ Heading 1	Título 1
 Heading 2	Título 2
 Heading 3	Título 3
 Hide done	Ocultar concluídas
-Hide the change	Ocultar a alteração
 Hide this pane	Ocultar este painel
 High	Alto
 Import your issues	Importa as suas issues
@@ -149,7 +146,6 @@ New project	Novo projeto
 New task	Nova tarefa
 Next value	Próximo valor
 Next value of {}	Próximo valor de {}
-No	Não
 No changes since this message	Nenhuma alteração desde esta mensagem
 No changes yet	Nenhuma alteração ainda
 No folders here	Nenhuma pasta aqui
@@ -179,7 +175,6 @@ Open this worktree in a terminal	Abre este worktree em um terminal
 Open {}	Abrir {}
 Optional	Opcional
 Other	Outro
-Output copied	Saída copiada
 PROJECTS	PROJETOS
 People may	As pessoas podem
 Permissions	Permissões
@@ -223,7 +218,6 @@ Running…	Rodando…
 Run|tool	Rodar
 Save	Salvar
 Saving…	Salvando…
-Script	Script
 Search	Buscar
 Search tasks	Buscar tarefas
 Search the audit	Buscar na auditoria
@@ -239,7 +233,6 @@ Show changes	Mostrar alterações
 Show documents	Mostrar documentos
 Show less	Mostrar menos
 Show or hide tasks	Mostrar ou ocultar tarefas
-Show the change	Mostrar a alteração
 Sign out	Sair
 Signing in	Entrando
 Skills	Skills
@@ -289,7 +282,6 @@ Working...	Trabalhando...
 Working|column	Em andamento
 Working…	Trabalhando…
 Write|tool	Escrever
-Yes	Sim
 Yes, allow all edits this session	Sim, permitir todas as edições nesta sessão
 Yes, start working	Sim, começar a trabalhar
 Your account	Sua conta
@@ -339,3 +331,6 @@ Collapse sidebar	Recolher a barra lateral
 Expand sidebar	Expandir a barra lateral
 Main navigation	Navegação principal
 Squads	Squads
+Accept	Aceitar
+Dismiss	Dispensar
+Pick any	Escolha quantas quiser

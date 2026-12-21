@@ -19,7 +19,6 @@ Agent {}	Agente {}
 All	Todas
 Always allow {}	Permitir siempre {}
 Answer	Respuesta
-Answer to {}	Respuesta a {}
 Answered	Respondido
 Approved	Aprobado
 Ask a follow-up	Continuar la conversación
@@ -57,7 +56,6 @@ Context	Contexto
 Copied	Copiado
 Copy	Copiar
 Copy its address and paste it here.	Copia su dirección y pégala aquí.
-Copy output	Copiar la salida
 Copy terminal command	Copiar comando de terminal
 Create	Crear
 Create {}?	¿Crear {}?
@@ -111,7 +109,6 @@ Heading 1	Título 1
 Heading 2	Título 2
 Heading 3	Título 3
 Hide done	Ocultar las hechas
-Hide the change	Ocultar el cambio
 Hide this pane	Ocultar este panel
 High	Alto
 Import your issues	Importa tus incidencias
@@ -149,7 +146,6 @@ New project	Nuevo proyecto
 New task	Nueva tarea
 Next value	Valor siguiente
 Next value of {}	Valor siguiente de {}
-No	No
 No changes since this message	Sin cambios desde este mensaje
 No changes yet	Aún no hay cambios
 No folders here	No hay carpetas aquí
@@ -179,7 +175,6 @@ Open this worktree in a terminal	Abre este worktree en una terminal
 Open {}	Abrir {}
 Optional	Opcional
 Other	Otro
-Output copied	Salida copiada
 PROJECTS	PROYECTOS
 People may	Las personas pueden
 Permissions	Permisos
@@ -223,7 +218,6 @@ Running…	Ejecutando…
 Run|tool	Ejecutar
 Save	Guardar
 Saving…	Guardando…
-Script	Script
 Search	Buscar
 Search tasks	Buscar tareas
 Search the audit	Buscar en la auditoría
@@ -239,7 +233,6 @@ Show changes	Mostrar los cambios
 Show documents	Mostrar los documentos
 Show less	Mostrar menos
 Show or hide tasks	Mostrar u ocultar las tareas
-Show the change	Mostrar el cambio
 Sign out	Salir
 Signing in	Iniciando sesión
 Skills	Skills
@@ -289,7 +282,6 @@ Working...	Trabajando...
 Working|column	En curso
 Working…	Trabajando…
 Write|tool	Escribir
-Yes	Sí
 Yes, allow all edits this session	Sí, permitir todas las ediciones en esta sesión
 Yes, start working	Sí, empezar a trabajar
 Your account	Tu cuenta
@@ -339,3 +331,6 @@ Collapse sidebar	Contraer la barra lateral
 Expand sidebar	Expandir la barra lateral
 Main navigation	Navegación principal
 Squads	Equipos
+Accept	Aceptar
+Dismiss	Descartar
+Pick any	Elige las que quieras

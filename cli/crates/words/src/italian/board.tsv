@@ -19,7 +19,6 @@ Agent {}	Agente {}
 All	Tutte
 Always allow {}	Consenti sempre {}
 Answer	Risposta
-Answer to {}	Risposta a {}
 Answered	Risposto
 Approved	Approvato
 Ask a follow-up	Continua la conversazione
@@ -57,7 +56,6 @@ Context	Contesto
 Copied	Copiato
 Copy	Copia
 Copy its address and paste it here.	Copia il suo indirizzo e incollalo qui.
-Copy output	Copia output
 Copy terminal command	Copia comando del terminale
 Create	Crea
 Create {}?	Creare {}?
@@ -111,7 +109,6 @@ Heading 1	Titolo 1
 Heading 2	Titolo 2
 Heading 3	Titolo 3
 Hide done	Nascondi quelle fatte
-Hide the change	Nascondi la modifica
 Hide this pane	Nascondi questo pannello
 High	Alto
 Import your issues	Importa i tuoi ticket
@@ -149,7 +146,6 @@ New project	Nuovo progetto
 New task	Nuova attività
 Next value	Valore successivo
 Next value of {}	Valore successivo di {}
-No	No
 No changes since this message	Nessuna modifica da questo messaggio
 No changes yet	Ancora nessuna modifica
 No folders here	Nessuna cartella qui
@@ -179,7 +175,6 @@ Open this worktree in a terminal	Apre questo worktree in un terminale
 Open {}	Apri {}
 Optional	Facoltativo
 Other	Altro
-Output copied	Output copiato
 PROJECTS	PROGETTI
 People may	Le persone possono
 Permissions	Permessi
@@ -223,7 +218,6 @@ Running…	In esecuzione…
 Run|tool	Esegui
 Save	Salva
 Saving…	Salvataggio…
-Script	Script
 Search	Cerca
 Search tasks	Cerca attività
 Search the audit	Cerca nell'audit
@@ -239,7 +233,6 @@ Show changes	Mostra le modifiche
 Show documents	Mostra i documenti
 Show less	Mostra meno
 Show or hide tasks	Mostra o nascondi le attività
-Show the change	Mostra la modifica
 Sign out	Esci
 Signing in	Accesso in corso
 Skills	Skill
@@ -289,7 +282,6 @@ Working...	Al lavoro...
 Working|column	In corso
 Working…	Al lavoro…
 Write|tool	Scrivi
-Yes	Sì
 Yes, allow all edits this session	Sì, consenti tutte le modifiche in questa sessione
 Yes, start working	Sì, inizia a lavorare
 Your account	Il tuo account
@@ -339,3 +331,6 @@ Collapse sidebar	Comprimi la barra laterale
 Expand sidebar	Espandi la barra laterale
 Main navigation	Navigazione principale
 Squads	Squadre
+Accept	Accetta
+Dismiss	Ignora
+Pick any	Scegline quante vuoi

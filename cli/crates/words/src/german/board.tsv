@@ -19,7 +19,6 @@ Agent {}	Agent {}
 All	Alle
 Always allow {}	{} immer erlauben
 Answer	Antwort
-Answer to {}	Antwort auf {}
 Answered	Beantwortet
 Approved	Genehmigt
 Ask a follow-up	Nachfragen
@@ -57,7 +56,6 @@ Context	Kontext
 Copied	Kopiert
 Copy	Kopieren
 Copy its address and paste it here.	Kopiere ihre Adresse und füge sie hier ein.
-Copy output	Ausgabe kopieren
 Copy terminal command	Terminalbefehl kopieren
 Create	Anlegen
 Create {}?	{} anlegen?
@@ -111,7 +109,6 @@ Heading 1	Überschrift 1
 Heading 2	Überschrift 2
 Heading 3	Überschrift 3
 Hide done	Fertige ausblenden
-Hide the change	Änderung ausblenden
 Hide this pane	Diesen Bereich ausblenden
 High	Hoch
 Import your issues	Importiert deine Tickets
@@ -149,7 +146,6 @@ New project	Neues Projekt
 New task	Neue Aufgabe
 Next value	Nächster Wert
 Next value of {}	Nächster Wert von {}
-No	Nein
 No changes since this message	Keine Änderungen seit dieser Nachricht
 No changes yet	Noch keine Änderungen
 No folders here	Hier gibt es keine Ordner
@@ -179,7 +175,6 @@ Open this worktree in a terminal	Öffnet diesen Worktree in einem Terminal
 Open {}	{} öffnen
 Optional	Optional
 Other	Andere
-Output copied	Ausgabe kopiert
 PROJECTS	PROJEKTE
 People may	Personen dürfen
 Permissions	Berechtigungen
@@ -223,7 +218,6 @@ Running…	Läuft…
 Run|tool	Ausführen
 Save	Speichern
 Saving…	Wird gespeichert…
-Script	Skript
 Search	Suchen
 Search tasks	Aufgaben suchen
 Search the audit	Audit durchsuchen
@@ -239,7 +233,6 @@ Show changes	Änderungen anzeigen
 Show documents	Dokumente anzeigen
 Show less	Weniger anzeigen
 Show or hide tasks	Aufgaben ein- oder ausblenden
-Show the change	Änderung anzeigen
 Sign out	Abmelden
 Signing in	Anmeldung
 Skills	Skills
@@ -289,7 +282,6 @@ Working...	Arbeitet...
 Working|column	In Arbeit
 Working…	Arbeitet…
 Write|tool	Schreiben
-Yes	Ja
 Yes, allow all edits this session	Ja, alle Änderungen in dieser Sitzung erlauben
 Yes, start working	Ja, mit der Arbeit beginnen
 Your account	Dein Konto
@@ -339,3 +331,6 @@ Collapse sidebar	Seitenleiste einklappen
 Expand sidebar	Seitenleiste ausklappen
 Main navigation	Hauptnavigation
 Squads	Teams
+Accept	Annehmen
+Dismiss	Verwerfen
+Pick any	Beliebig viele wählen
