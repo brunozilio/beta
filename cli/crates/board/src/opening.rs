@@ -15,6 +15,7 @@ use crate::runner::{Ended, Heed, Runner};
 use crate::spaces::Spaces;
 use crate::store::{Listeners, Store};
 use crate::value::{object, string};
+use access::People;
 use json::Value;
 use sdk::ports::{Http, Random};
 use std::path::{Path, PathBuf};
@@ -33,6 +34,7 @@ pub struct Opening {
     pub http: Arc<dyn Http>,
     pub random: Arc<dyn Random>,
     pub noted: Noted,
+    pub people: Arc<dyn People>,
 }
 
 struct Tasks(Arc<Flow>, Arc<Console>);
@@ -79,6 +81,7 @@ impl Board {
             http,
             random,
             noted,
+            people,
         } = opening;
         let data = home.join(BOARD);
         let programs = Programs::new(environment);
@@ -122,6 +125,7 @@ impl Board {
             workspace,
             listeners,
             noted,
+            people,
         });
         board.begin(stopped)?;
         Ok(board)

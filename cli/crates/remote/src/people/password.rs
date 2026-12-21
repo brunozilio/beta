@@ -1,4 +1,4 @@
-use super::{Person, all, changed, named};
+use super::{Person, active, changed, named};
 use crate::files::{self, same};
 use access::Role;
 use encoding::hmac::hmac_sha256;
@@ -44,7 +44,7 @@ pub(super) fn signed(home: &Path, name: &str, password: &str) -> Option<String> 
     if password.len() > LONGEST {
         return None;
     }
-    let people = all(home);
+    let people = active(home);
     let found = people.iter().find(|each| each.name == name);
     let kept = found.map_or("", |each| each.password.as_str());
     let right = matches(kept, password);
@@ -72,6 +72,7 @@ pub fn set(home: &Path, name: &str, role: Option<Role>, password: &str) -> Resul
                 digest: String::new(),
                 password: kept,
                 passkeys: Vec::new(),
+                off: false,
             }),
         }
         Ok(())

@@ -378,3 +378,53 @@ Search repositories…	Buscar repositorios…
 Search…	Buscar…
 What should the agent know before it starts?	¿Qué debe saber el agente antes de empezar?
 owner/name	dueño/nombre
+Access of people who sign in with the company account is set by the company	El acceso de quien entra con la cuenta de la empresa lo define la empresa
+Access of {}	Acceso de {}
+Active	Activo
+Add or remove passkeys	Añadir o quitar llaves de acceso
+Added {} · Last used {}	Añadida el {} · Último uso el {}
+Added {} · Never used	Añadida el {} · Nunca usada
+Administrator	Administrador
+Approver	Aprobador
+Company account	Cuenta de la empresa
+Company sign-in	Inicio de sesión de la empresa
+Dark	Oscuro
+Deactivate	Desactivar
+Deactivate {}'s access?	¿Desactivar el acceso de {}?
+Deactivated	Desactivado
+Done	Hecho
+From company groups	Según los grupos de la empresa
+Invite	Invitar
+Invite a person	Invitar a una persona
+Light	Claro
+My account	Mi cuenta
+Name or email	Nombre o correo
+No passkeys	Ninguna llave de acceso
+Operator	Operador
+Owner	Propietario
+Passkeys	Llaves de acceso
+Password	Contraseña
+Role	Rol
+Role of {}	Rol de {}
+Roles of people who sign in with the company account come from its groups; change them there	Los roles de quien entra con la cuenta de la empresa vienen de sus grupos; cámbialos allí
+The last administrator stays active	El último administrador sigue activo
+The last administrator stays an administrator	El último administrador sigue siendo administrador
+The owner always has access	El propietario siempre tiene acceso
+The owner enters with this computer's key and keeps no passkeys	El propietario entra con la clave de este ordenador y no guarda llaves de acceso
+The owner's role cannot change	El rol del propietario no puede cambiar
+Theme	Tema
+This computer's key	La clave de este ordenador
+Users	Usuarios
+Viewer	Lector
+You	Tú
+You cannot change your own role	No puedes cambiar tu propio rol
+You cannot deactivate yourself	No puedes desactivarte a ti mismo
+You sign in with the company account, which keeps no passkeys here	Entras con la cuenta de la empresa, que no guarda llaves de acceso aquí
+{} active	{} activos
+{} deactivated	{} desactivado
+{} is now {}	{} ahora es {}
+{} is signed out and cannot sign in. The role and the tasks are kept.	{} cierra sesión y no puede entrar. El rol y las tareas se mantienen.
+{} passkey	{} llave de acceso
+{} passkeys	{} llaves de acceso
+{} reactivated	{} reactivado
+{} signs in with this name and password, shown only now.	{} entra con este nombre y contraseña, que solo se muestran ahora.

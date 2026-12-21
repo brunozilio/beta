@@ -1,9 +1,11 @@
 import { h } from "./dom.js";
 import { mountAccounts } from "./accounts.js";
-import { api, attempt, open, state } from "./app.js";
+import { api, attempt, open, state, toast } from "./app.js";
 import { mountAudit } from "./audit.js";
 import { mountPermissions } from "./permissions.js";
 import { mountProjects } from "./projects.js";
+import { mountAccount } from "./myaccount.js";
+import { mountUsers } from "./users.js";
 import { t } from "./words.js";
 
 const ask = (method, path, body) => attempt(() => api(method, path, body));
@@ -11,6 +13,8 @@ let stepped = false;
 
 function tabsOf({ own, projects }, manages) {
   return [
+    { id: "account", name: t("My account") },
+    manages ? { id: "users", name: t("Users") } : null,
     own ? { id: "accounts", name: t("Accounts") } : null,
     projects ? { id: "projects", name: t("Projects"), view: "projects" } : null,
     manages ? { id: "server", name: own ? t("Server") : t("Accounts") } : null,
@@ -20,6 +24,8 @@ function tabsOf({ own, projects }, manages) {
 }
 
 const MOUNTS = {
+  account: (body) => mountAccount(body, ask),
+  users: (body) => mountUsers(body, { ask, toast }),
   accounts: (body) => mountAccounts(body, false),
   projects: (body, wanted) => mountProjects(body, wanted),
   server: (body) => mountAccounts(body, true),

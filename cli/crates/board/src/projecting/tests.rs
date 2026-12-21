@@ -2,7 +2,7 @@ use super::{changed, members};
 use crate::board::Asked;
 use crate::people::Person;
 use crate::roster::Known;
-use crate::testing::{Scratch, environment, parsed, repository};
+use crate::testing::{Folk, Scratch, environment, parsed, repository};
 use crate::value::{list, text};
 use crate::{Board, Opening};
 use access::Role;
@@ -66,6 +66,7 @@ fn opened(folder: &Scratch) -> Arc<Board> {
         http: Arc::new(testkit::ScriptedHttp::default()),
         random: Arc::new(Ids(AtomicU64::new(1))),
         noted,
+        people: Arc::new(Folk::default()),
     })
     .unwrap()
 }

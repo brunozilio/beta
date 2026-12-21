@@ -68,3 +68,57 @@ pub fn repository(path: &Path) {
 pub fn parsed(text: &str) -> json::Value {
     json::parse(text).unwrap()
 }
+
+#[derive(Default)]
+pub struct Folk(pub std::sync::Mutex<Vec<access::Member>>);
+
+impl Folk {
+    pub fn with(people: &[(&str, access::Role)]) -> Folk {
+        let each = |(name, role): &(&str, access::Role)| access::Member {
+            name: name.to_string(),
+            role: *role,
+            active: true,
+            password: true,
+            passkeys: 0,
+        };
+        Folk(std::sync::Mutex::new(people.iter().map(each).collect()))
+    }
+
+    fn changed(&self, name: &str, change: impl FnOnce(&mut access::Member)) -> Result<(), String> {
+        let mut all = self.0.lock().unwrap();
+        let mut next = all.clone();
+        let found = next.iter_mut().find(|each| each.name == name);
+        change(found.ok_or("nobody named that")?);
+        let leading = next
+            .iter()
+            .filter(|each| each.role == access::Role::Admin && each.active);
+        if leading.count() == 0 {
+            return Err("keep at least one active administrator".to_string());
+        }
+        *all = next;
+        Ok(())
+    }
+}
+
+impl access::People for Folk {
+    fn all(&self) -> Vec<access::Member> {
+        self.0.lock().unwrap().clone()
+    }
+
+    fn assign(&self, name: &str, role: access::Role) -> Result<(), String> {
+        self.changed(name, |each| each.role = role)
+    }
+
+    fn admit(&self, name: &str, active: bool) -> Result<(), String> {
+        self.changed(name, |each| each.active = active)
+    }
+
+    fn invite(&self, name: &str, role: access::Role) -> Result<String, String> {
+        let mut all = self.0.lock().unwrap();
+        if all.iter().any(|each| each.name == name) {
+            return Err(format!("{name} already has access; remove it first"));
+        }
+        all.extend(Folk::with(&[(name, role)]).0.into_inner().unwrap());
+        Ok("k".repeat(32))
+    }
+}

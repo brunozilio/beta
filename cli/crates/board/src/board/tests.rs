@@ -1,6 +1,6 @@
 use super::{Asked, ROUTES, route};
 use crate::people::Person;
-use crate::testing::{Scratch, environment, parsed, repository};
+use crate::testing::{Folk, Scratch, environment, parsed, repository};
 use crate::value::{list, text};
 use crate::{Board, Heard, Opening};
 use access::Role;
@@ -119,6 +119,7 @@ fn opened_with(folder: &Scratch, http: Arc<ScriptedHttp>) -> Arc<Board> {
         http,
         random: Arc::new(Ids),
         noted: noted(folder),
+        people: Arc::new(Folk::with(&[("ana", Role::Admin), ("bia", Role::Viewer)])),
     })
     .unwrap()
 }
@@ -977,5 +978,36 @@ fn a_pull_request_names_its_opener_only_when_the_owner_s_own_github_opened_it() 
             .opener(&crate::card::Card::blank("c2", Vec::new())),
         None
     );
+    board.stop();
+}
+
+#[test]
+fn only_an_administrator_manages_people_and_each_change_is_noted() {
+    let Bench { folder, board } = bench("people");
+    let bia = person("bia", Role::Operator, false);
+    assert_eq!(call(&board, &bia, ("GET /api/people", "")).0, 403);
+    let demote = ("PUT /api/people", r#"{"name":"bia","role":"approver"}"#);
+    assert_eq!(call(&board, &bia, demote).0, 403);
+    let (status, told) = call(&board, &admin(), demote);
+    assert_eq!(status, 200);
+    assert_eq!(text(&list(&told, "people")[1], "role"), "approver");
+    let off = ("PUT /api/people", r#"{"name":"bia","active":false}"#);
+    assert_eq!(call(&board, &admin(), off).0, 200);
+    let own = ("PUT /api/people", r#"{"name":"ana","active":false}"#);
+    assert_eq!(call(&board, &admin(), own).0, 403);
+    let invite = ("POST /api/people", r#"{"name":"cid","role":"viewer"}"#);
+    let (status, made) = call(&board, &admin(), invite);
+    assert_eq!((status, text(&made, "name")), (200, "cid"));
+    let acts = folder.read("acts");
+    for line in [
+        "bia look",
+        "ana access role person=bia as=approver",
+        "ana access off person=bia",
+        "ana access off refused person=ana",
+        "ana access add person=cid as=viewer",
+    ] {
+        assert!(acts.contains(line), "{line}\n{acts}");
+    }
+    assert!(!acts.contains(text(&made, "key")));
     board.stop();
 }

@@ -3,6 +3,7 @@ mod company;
 mod directory;
 mod ledger;
 mod pages;
+mod people;
 mod site;
 
 pub use board::lends;

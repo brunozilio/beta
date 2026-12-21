@@ -6,6 +6,7 @@ use json::Value;
 
 pub use passkeys::drop_named;
 pub use password::set as password;
+pub use standing::{admit, assign};
 
 use crate::files::{self, same};
 use crate::value::{object, string, text};
@@ -13,6 +14,7 @@ use crate::value::{object, string, text};
 mod marks;
 mod passkeys;
 mod password;
+mod standing;
 
 const FILE: &str = "people.json";
 const LABEL: &str = "access key ";
@@ -25,6 +27,7 @@ pub struct Person {
     digest: String,
     password: String,
     pub passkeys: Vec<Passkey>,
+    pub off: bool,
 }
 
 impl Person {
@@ -39,7 +42,12 @@ impl Person {
             digest: digest.to_string(),
             password: password.to_string(),
             passkeys: passkeys::read(value),
+            off: value.get("off") == Some(&Value::Bool(true)),
         })
+    }
+
+    pub fn enters(&self) -> bool {
+        !self.digest.is_empty() || !self.password.is_empty()
     }
 
     fn principal(&self) -> Principal {
@@ -60,6 +68,9 @@ impl Person {
         if !self.passkeys.is_empty() {
             fields.push(("passkeys", passkeys::value(&self.passkeys)));
         }
+        if self.off {
+            fields.push(("off", Value::Bool(true)));
+        }
         object(fields)
     }
 }
@@ -74,6 +85,10 @@ pub fn all(home: &Path) -> Vec<Person> {
     let kept = files::load(home, FILE);
     let list = kept.as_array().unwrap_or_default();
     list.iter().filter_map(Person::read).collect()
+}
+
+fn active(home: &Path) -> Vec<Person> {
+    all(home).into_iter().filter(|each| !each.off).collect()
 }
 
 fn changed<T>(
@@ -116,6 +131,7 @@ pub fn add(home: &Path, name: &str, role: Role) -> Result<String, String> {
             digest: digest(home, &key)?,
             password: String::new(),
             passkeys: Vec::new(),
+            off: false,
         });
         Ok(key)
     })
@@ -142,7 +158,7 @@ impl Identity for Keyed {
             return Some(Principal::owner());
         }
         let given = digest(&self.home, credential).ok()?;
-        let people = all(&self.home);
+        let people = active(&self.home);
         let enters = |each: &&Person| {
             same(&each.digest, &given)
                 || password::opens(&self.home, each, credential)
@@ -160,7 +176,9 @@ impl Identity for Keyed {
     }
 
     fn known(&self, name: &str) -> Option<Principal> {
-        let found = all(&self.home).into_iter().find(|each| each.name == name)?;
+        let found = active(&self.home)
+            .into_iter()
+            .find(|each| each.name == name)?;
         Some(Principal {
             id: found.name.clone(),
             name: found.name,

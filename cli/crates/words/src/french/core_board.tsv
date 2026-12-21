@@ -118,3 +118,10 @@ members must be a list of the ids of people this board knows	les membres doivent
 a squad holds at most {} members	une squad compte au plus {} membres
 {} is not someone this board knows; they appear once they sign in	{} n'est pas une personne que ce tableau connaît ; elle apparaît dès qu'elle se connecte
 only an administrator changes who is in a squad	seul un administrateur modifie qui fait partie d'une squad
+change either the role or whether the access is active	changez soit le rôle, soit l'activation de l'accès
+choose viewer, approver, operator or admin	choisissez viewer, approver, operator ou admin
+nobody by that name has access here	personne de ce nom n'a accès ici
+people who sign in with the company account get their role and access from its groups; change them there	les personnes qui se connectent avec le compte de l'entreprise reçoivent leur rôle et leur accès de ses groupes ; changez-les là-bas
+the owner enters with this computer's key and cannot be changed here	le propriétaire entre avec la clé de cet ordinateur et ne peut pas être changé ici
+write the person's name, up to 64 characters	écrivez le nom de la personne, 64 caractères au plus
+you cannot change your own access; ask another administrator	vous ne pouvez pas changer votre propre accès ; demandez à un autre administrateur
