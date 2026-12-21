@@ -4,6 +4,7 @@ use crate::git;
 use crate::github;
 use crate::jira::Tracker;
 use crate::prompts::describing;
+use crate::pulls;
 use crate::settings::{Settings, load};
 use crate::tasks::{self, path_of, trees_of};
 use crate::value::{cut, figure, said, set, text};
@@ -19,20 +20,6 @@ pub struct Delivery {
 
 fn pull(tree: &Value) -> Option<&Value> {
     tree.get("pull").filter(|pull| **pull != Value::Null)
-}
-
-fn opened_in(number: &str, tree: &Value) -> String {
-    match text(tree, "name") {
-        "" => format!("Pull request #{number} opened"),
-        name => format!("Pull request #{number} opened in {name}"),
-    }
-}
-
-fn merged_in(number: &str, tree: &Value) -> String {
-    match text(tree, "name") {
-        "" => format!("Pull request #{number} merged"),
-        name => format!("Pull request #{number} merged in {name}"),
-    }
 }
 
 fn keep(card: &mut Card, trees: &[Value]) {
@@ -128,18 +115,17 @@ impl Delivery {
                 continue;
             };
             opened.push(text(&made, "url").to_string());
-            let number = said(made.get("number"));
             flow.did(id, "pull request open", &[("pull", text(&made, "url"))]);
-            let told = opened_in(&number, &trees[at]);
+            let told = pulls::opened(&made, &trees[at]);
             set(&mut trees[at], "pull", made.clone());
-            flow.store.edit(id, |card| {
+            flow.store.change(id, |card| {
                 keep(card, &trees);
                 card.opened_by(opener.clone());
                 if card.0.get("pull").is_none_or(|pull| *pull == Value::Null) {
                     card.set("pull", made);
                 }
+                card.push(told);
             });
-            flow.note(id, &told);
         }
         if opened.is_empty() {
             flow.note(
@@ -158,6 +144,7 @@ impl Delivery {
         let card = flow.card(id)?;
         let programs = &flow.programs_for(&card)?;
         let mut trees = trees_of(&card);
+        let mut learned = Vec::new();
         for tree in trees.iter_mut().filter(|tree| pull(tree).is_some()) {
             let path = path_of(tree);
             if git::dirty(programs, &path) {
@@ -168,6 +155,8 @@ impl Delivery {
             git::push(programs, &path, &branch)?;
             flow.did(id, "pull request push", &[("branch", &branch)]);
             if let Some(seen) = github::view(programs, &path, None) {
+                let known = pull(tree).cloned().unwrap_or(Value::Null);
+                learned.extend(pulls::learned(&known, &seen, tree));
                 set(tree, "pull", seen);
             }
         }
@@ -177,6 +166,7 @@ impl Delivery {
             if let Some(first) = first {
                 card.set("pull", first);
             }
+            learned.into_iter().for_each(|each| card.push(each));
         });
         Ok(())
     }
@@ -197,6 +187,7 @@ impl Delivery {
         };
         let mut trees = trees_of(card);
         let mut changed = false;
+        let mut learned = Vec::new();
         for tree in &mut trees {
             let Some(known) = pull(tree).cloned() else {
                 continue;
@@ -208,8 +199,8 @@ impl Delivery {
             changed = changed || seen != known;
             if text(&seen, "state") == "MERGED" && text(&known, "state") != "MERGED" {
                 flow.did(id, "pull request merged", &[("pull", text(&seen, "url"))]);
-                flow.note(id, &merged_in(&number, tree));
             }
+            learned.extend(pulls::learned(&known, &seen, tree));
             set(tree, "pull", seen);
         }
         let pulls: Vec<&Value> = trees.iter().filter_map(pull).collect();
@@ -227,6 +218,7 @@ impl Delivery {
             if over {
                 card.say("column", "done");
             }
+            learned.into_iter().for_each(|each| card.push(each));
         });
         if over {
             self.track(flow, id, (&FINISHED, None));

@@ -27,8 +27,8 @@ fn the_page_gets_its_texts_in_the_language_it_asks_for() {
 
 #[test]
 fn a_stored_note_and_an_error_are_translated_when_shown_and_a_name_in_them_is_not() {
-    let note = item(r#"{"kind":"note","text":"Pull request #7 opened in Board"}"#);
-    assert_eq!(text(&note, "text"), "Pull request #7 aberto em Board");
+    let note = item(r#"{"kind":"note","text":"Branch fix from main in Board"}"#);
+    assert_eq!(text(&note, "text"), "Branch fix a partir de main em Board");
     let error = item(r#"{"kind":"error","text":"the agent ended with status 3"}"#);
     assert_eq!(text(&error, "text"), "o agente terminou com o status 3");
     let failed = in_portuguese(r#"{"error":"the Jira space must be a key like SHOP"}"#);

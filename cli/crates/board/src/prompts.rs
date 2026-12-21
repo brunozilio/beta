@@ -1,3 +1,4 @@
+use crate::brief::{HAND, criteria};
 use crate::card::Card;
 use crate::projects::Project;
 use crate::value::text;
@@ -51,10 +52,36 @@ fn task(card: &Card) -> String {
         ("jira", kind) => format!("Task {} ({kind}): {title}", card.text("key")),
         _ => format!("Task: {title}"),
     };
-    match card.text("description") {
+    let told = match card.text("description") {
         "" => format!("{head}\n"),
         description => format!("{head}\n\n{description}"),
+    };
+    match briefed(card) {
+        Some(brief) => format!("{}\n\n{brief}", told.trim_end()),
+        None => told,
     }
+}
+
+fn briefed(card: &Card) -> Option<String> {
+    if !card.is("briefBy", HAND) {
+        return None;
+    }
+    let problem = card
+        .0
+        .get("brief")
+        .map_or("", |brief| text(brief, "problem"));
+    let mark = |done: bool| if done { "[x]" } else { "[ ]" };
+    let criteria = criteria(card)
+        .into_iter()
+        .map(|(text, done)| format!("- {} {text}", mark(done)));
+    let criteria: Vec<String> = criteria.collect();
+    let mut lines = vec!["The brief, as the person wrote it:".to_string()];
+    lines.extend((!problem.is_empty()).then(|| problem.to_string()));
+    if !criteria.is_empty() {
+        lines.push("Acceptance criteria:".to_string());
+        lines.extend(criteria);
+    }
+    (lines.len() > 1).then(|| lines.join("\n"))
 }
 
 fn said(item: &Value) -> Option<String> {

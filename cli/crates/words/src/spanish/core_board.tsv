@@ -11,10 +11,6 @@ Jira answered {} on {}: {}; check the jira connector in /tools	Jira respondió {
 Keep planning: look again and improve the plan.	Sigue planificando: revísalo de nuevo y mejora el plan.
 No commits on the branch, so no pull request was opened	No hay commits en la rama, así que no se abrió ningún pull request
 No, and told the agent what to do instead	No, y le dijo al agente qué hacer en su lugar
-Pull request #{} merged	Pull request #{} fusionado
-Pull request #{} merged in {}	Pull request #{} fusionado en {}
-Pull request #{} opened	Pull request #{} abierto
-Pull request #{} opened in {}	Pull request #{} abierto en {}
 Saved to {}'s memory: {}	Guardado en la memoria de {}: {}
 Started a new conversation	Empezó una conversación nueva
 Stayed in plan mode	Siguió en modo de planificación
@@ -154,3 +150,4 @@ that photo cannot be read; save it again and send it	no se puede leer esa foto; 
 that photo is over 1 MB; send a smaller one	esa foto supera 1 MB; envía una más pequeña
 that photo is {}×{} pixels; send one of 1024×1024 at most	esa foto tiene {}×{} píxeles; envía una de 1024×1024 como máximo
 write a display name of up to 64 characters on one line, or leave it empty	escribe un nombre visible de hasta 64 caracteres en una línea, o déjalo vacío
+send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	envía el brief como un problema de hasta 2000 caracteres y como máximo 20 criterios de hasta 500 caracteres cada uno

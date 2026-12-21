@@ -290,10 +290,8 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
     }
     assert!(said.len() > 3);
     let last = said.iter().rfind(|text| text.contains("# The plan"));
-    assert!(
-        last.unwrap().contains("Pull request #1 aberto em api"),
-        "{last:?}"
-    );
+    let opened = r#""kind":"pull","event":"opened","number":1,"url":"https://g/1","repo":"api""#;
+    assert!(last.unwrap().contains(opened), "{last:?}");
 }
 
 #[test]
@@ -1020,5 +1018,35 @@ fn only_an_administrator_manages_people_and_each_change_is_noted() {
         assert!(acts.contains(line), "{line}\n{acts}");
     }
     assert!(!acts.contains(text(&made, "key")));
+    board.stop();
+}
+
+#[test]
+fn whoever_drives_a_task_writes_its_brief_and_it_is_noted_without_its_words() {
+    let bench = bench("brief");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let (_, made) = call(board, &admin(), ("POST /api/cards", r#"{"title":"Cart"}"#));
+    let id = text(&made, "id").to_string();
+    let path = format!("PUT /api/cards/{id}/brief");
+    let body =
+        r#"{"problem":"Carts look blank","criteria":[{"text":"Says it is empty","done":false}]}"#;
+    assert_eq!(call(board, &approver(), (&path, body)).0, 403);
+    assert_eq!(call(board, &operator(), (&path, r#"{"problem":3}"#)).0, 400);
+    let (status, card) = call(board, &operator(), (&path, body));
+    assert_eq!(status, 200, "{}", card.to_json());
+    assert_eq!(text(&card, "briefBy"), "hand");
+    let brief = card.get("brief").unwrap();
+    assert_eq!(text(brief, "problem"), "Carts look blank");
+    assert_eq!(
+        text(&list(brief, "criteria")[0], "text"),
+        "Says it is empty"
+    );
+    let acts = folder.read("acts");
+    assert!(
+        acts.contains(&format!("olga task brief task={id}")),
+        "{acts}"
+    );
+    assert!(acts.contains("ivo task brief refused") && acts.contains("olga task brief failed"));
+    assert!(!acts.contains("Carts look blank"));
     board.stop();
 }
