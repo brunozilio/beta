@@ -1,5 +1,5 @@
 use crate::machine::Programs;
-use crate::value::{list, object};
+use crate::value::{list, object, text};
 use json::Value;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -7,6 +7,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 const LIFE: Duration = Duration::from_secs(60);
+const TERMINAL_ONLY: &str = "local";
 
 type Whose = (String, String);
 
@@ -67,8 +68,10 @@ impl Accounts {
             return Err(format!("cannot read the accounts: {}", ran.err.trim()));
         };
         let listed = |name: &str| Value::Array(list(&told, name).to_vec());
+        let offered = list(&told, "accounts").iter();
+        let offered = offered.filter(|each| text(each, "id") != TERMINAL_ONLY);
         Ok(object(vec![
-            ("accounts", listed("accounts")),
+            ("accounts", Value::Array(offered.cloned().collect())),
             ("tools", listed("tools")),
             ("catalog", listed("catalog")),
         ]))
