@@ -1,15 +1,17 @@
 mod layer;
 mod mark;
 mod speculate;
+mod tree;
 mod words;
 
+pub use layer::Fold;
 pub use mark::Mark;
 pub use words::tokens;
 
 use crate::draft::Draft;
 use crate::gdn::TAPE;
 use crate::gguf::{Gguf, Piece};
-use crate::gpu::{Batch, Device};
+use crate::gpu::Device;
 use crate::mix::{Mix, combine};
 use crate::numbers::five_k;
 use crate::ple::{Ple, history};
@@ -41,7 +43,8 @@ pub struct Model {
     pub(crate) saved: Option<Mark>,
     pub(crate) capturing: bool,
     unsettled: usize,
-    pub(crate) unfolded: Option<usize>,
+    pub(crate) unfolded: Option<Fold>,
+    parents: Vec<Option<usize>>,
     draft: Option<Draft>,
     mask: Vec<f32>,
     pub(crate) uncommitted: Option<(usize, usize)>,
@@ -76,6 +79,7 @@ impl Model {
             capturing: false,
             unsettled: 0,
             unfolded: None,
+            parents: Vec::new(),
             draft: None,
             mask: Vec::new(),
             uncommitted: None,
@@ -132,48 +136,10 @@ impl Model {
             (0..STREAMS).for_each(|_| streams.extend_from_slice(&row));
         }
         self.scratch.x.write(&streams)?;
-        let found = self.ple.gather(&self.gguf, &self.tokens, first, count)?;
+        let found = self
+            .ple
+            .gather(&self.gguf, &self.tokens, first, &self.parents)?;
         self.scratch.found.write(&found)
-    }
-
-    pub fn verify(&mut self, tokens: &[u32]) -> Result<Vec<Ranked>, String> {
-        if tokens.is_empty() || tokens.len() > TAPE {
-            return Err(format!("verify 1 to {TAPE} tokens at a time"));
-        }
-        if self.logits.words() < tokens.len() * VOCABULARY {
-            self.logits = self.device.zeros(tokens.len() * VOCABULARY)?;
-        }
-        self.tokens.extend_from_slice(tokens);
-        self.unsettled = tokens.len();
-        let ranked = self.chunk(tokens.len(), 0, true, true)?;
-        Ok(Top::split(&ranked))
-    }
-
-    pub fn settle(&mut self, kept: usize) -> Result<(), String> {
-        let count = std::mem::take(&mut self.unsettled);
-        let kept = kept.min(count);
-        self.unfolded = Some(kept);
-        self.tokens.truncate(self.tokens.len() - count + kept);
-        self.uncommitted = Some((kept, self.tokens.len() - kept));
-        Ok(())
-    }
-
-    pub(crate) fn fold(&self, batch: &Batch, kept: Option<usize>) -> Result<(), String> {
-        let Some(kept) = kept else { return Ok(()) };
-        for (layer, state) in self.layers.iter().zip(&self.states) {
-            layer.settle(batch, &self.scratch, state, kept)?;
-        }
-        self.ple.settle(batch, &self.history, kept)
-    }
-
-    pub(crate) fn flush(&mut self) -> Result<(), String> {
-        let kept = self.unfolded.take();
-        if kept.is_none() {
-            return Ok(());
-        }
-        let batch = self.device.batch()?;
-        self.fold(&batch, kept)?;
-        batch.finish()
     }
 
     fn chunk(
@@ -186,6 +152,7 @@ impl Model {
         self.embed(count)?;
         let first = self.tokens.len() - count;
         let unfolded = self.unfolded.take();
+        let branched = !self.parents.is_empty();
         let mut batch = self.device.batch()?;
         self.fold(&batch, unfolded)?;
         let s = &self.scratch;
@@ -195,8 +162,9 @@ impl Model {
         for (index, (layer, state)) in self.layers.iter().zip(&self.states).enumerate() {
             if index == 1 {
                 combine(&batch, s, count)?;
+                let flags = [usize::from(speculative), usize::from(branched)];
                 self.ple
-                    .run(&batch, s, &self.history, [count, usize::from(speculative)])?;
+                    .run(&batch, s, &self.history, [count, flags[0], flags[1]])?;
             }
             let spot = Spot {
                 first,
@@ -204,6 +172,7 @@ impl Model {
                 pending: index > 1,
                 speculative,
                 capture: self.capturing,
+                branched,
             };
             layer.run(&batch, s, state, &spot)?;
             if index == EARLY {

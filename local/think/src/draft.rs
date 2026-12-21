@@ -1,5 +1,6 @@
 mod choose;
 mod file;
+mod lookup;
 mod pack;
 mod run;
 
@@ -11,7 +12,8 @@ use apple::gpu::Buffer;
 use file::Tensors;
 use std::path::Path;
 
-pub use choose::vocabulary;
+pub use choose::{Guess, vocabulary};
+pub use lookup::lookup;
 
 pub const ROWS: usize = 8;
 pub const MASK: u32 = 248_077;

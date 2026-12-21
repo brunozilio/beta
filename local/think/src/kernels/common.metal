@@ -63,3 +63,13 @@ kernel void copy_rows(device const float* from [[buffer(0)]], device float* to [
     }
     to[at.y * v[1] + v[2] + at.x] = from[at.y * width + at.x];
 }
+
+kernel void compact_rows(device float* rows [[buffer(0)]], device const uint* path [[buffer(1)]],
+                         constant uint* v [[buffer(2)]], uint c [[thread_position_in_grid]]) {
+    if (c >= v[1]) {
+        return;
+    }
+    for (uint d = 0; d < v[0]; d++) {
+        rows[ulong(d) * v[1] + c] = rows[ulong(path[d]) * v[1] + c];
+    }
+}

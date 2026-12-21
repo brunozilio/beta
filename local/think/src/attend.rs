@@ -1,5 +1,6 @@
 use crate::gguf::Gguf;
 use crate::gpu::{Batch, Device, words};
+use crate::model::Fold;
 use crate::scratch::{Scratch, WIDTH};
 use crate::weights::{Matrix, ROUNDED, Step, tiled, vector};
 use apple::gpu::Buffer;
@@ -33,6 +34,13 @@ impl Cache {
             scales: device.zeros(2 * capacity * SHARED)?,
             capacity,
         })
+    }
+
+    pub fn settle(&self, batch: &Batch, s: &Scratch, fold: &Fold) -> Result<(), String> {
+        let place = words(&[fold.first, fold.kept, self.capacity]);
+        let shape = [[(SHARED * HEAD).div_ceil(256), 1], [256, 1]];
+        let buffers = [&self.codes, &self.scales, &s.path];
+        batch.call("attend_move", shape, &buffers, &place)
     }
 }
 
@@ -76,9 +84,9 @@ impl Attend {
         batch: &Batch,
         s: &Scratch,
         cache: &Cache,
-        at: [usize; 2],
+        at: [usize; 3],
     ) -> Result<(), String> {
-        let [first, count] = at;
+        let [first, count, branched] = at;
         if first + count > cache.capacity {
             return Err(format!(
                 "the conversation passed {} tokens, the most this model keeps; start a new one",
@@ -93,7 +101,7 @@ impl Attend {
             .apply(batch, &step(&s.h, &s.k, count, [WIDTH, kv]), kv)?;
         self.v
             .apply(batch, &step(&s.h, &s.v, count, [WIDTH, kv]), kv)?;
-        let place = words(&[first, cache.capacity]);
+        let place = words(&[first, cache.capacity, branched]);
         let prepare = [
             &s.packed,
             &s.k,
@@ -104,10 +112,18 @@ impl Attend {
             &s.q,
             &cache.codes,
             &cache.scales,
+            &s.tree,
         ];
         let groups = [HEADS + 2 * SHARED, count];
         batch.call("attend_prepare", [groups, [HEAD, 1]], &prepare, &place)?;
-        let attend = [&s.q, &cache.codes, &cache.scales, &s.packed, &s.out];
+        let attend = [
+            &s.q,
+            &cache.codes,
+            &cache.scales,
+            &s.packed,
+            &s.out,
+            &s.tree,
+        ];
         batch.call("attend", [[HEADS, count], [512, 1]], &attend, &place)?;
         let width = HEADS * HEAD;
         self.out.apply(
