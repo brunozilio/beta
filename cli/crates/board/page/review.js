@@ -5,9 +5,9 @@ import { parse } from "./patch.js";
 import { glyph } from "./glyphs.js";
 import { openMenu } from "./menu.js";
 import { typing } from "./rail.js";
-import { composerView } from "./thread.js";
+import { composerView, face } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
-import { anchorOf, approveBlocked, deliverBlocked, fingerprint, mergeBlocked, messageOf, METHODS, queued, sendBlocked, stale, totals, viewedNow } from "./reviewfiles.js";
+import { anchorOf, approveBlocked, bubblesView, deliverBlocked, fingerprint, mergeBlocked, messageOf, METHODS, queued, sendBlocked, stale, totals, viewedNow } from "./reviewfiles.js";
 import { many, t } from "./words.js";
 import { changesView, clustersOf, flowsView, railView, reviewed, startOf, stepped, tabsOf, tabsView, waiting } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
@@ -270,24 +270,7 @@ export function mountReview(root, id, tools, pane = null) {
         "section.rv-notes",
         {},
         h("header.rv-notes-head", {}, h("h2", {}, t("Notes")), h("span.rv-count", { "aria-label": many("{} note", "{} notes", waiting.length) }, String(waiting.length))),
-        waiting.length
-          ? h(
-              "ol.rv-queue",
-              {},
-              waiting.map((note) =>
-                h(
-                  "li",
-                  {},
-                  h(
-                    "button.rv-queued",
-                    { type: "button", onclick: () => listed.reveal(note.path, `rv-note-${note.id}`) },
-                    h("span.rv-queued-where", {}, `${note.path.split("/").pop()}:${note.line}`),
-                    h("span.rv-queued-text", {}, note.text),
-                  ),
-                ),
-              ),
-            )
-          : null,
+        waiting.length ? bubblesView(waiting, { face: (by) => face(by, true), onReveal: (note) => listed.reveal(note.path, `rv-note-${note.id}`) }) : null,
         waiting.length ? gated("button.btn.rv-send", { reason: blocked, label: t("Send"), run: () => send(false), extra: blocked ? {} : { "data-tip": t("Send the notes to the agent"), "data-side": "top" } }, icon("arrowUp"), busy === "send" ? t("Sending…") : t("Send")) : null,
       ),
       h(

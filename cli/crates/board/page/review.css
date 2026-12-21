@@ -98,11 +98,12 @@
 .rv-notes-head { display: flex; align-items: center; justify-content: space-between; height: 24px; }
 .rv-notes-head h2 { margin: 0; font-size: var(--type-ui); font-weight: 500; color: var(--text-3); }
 .rv-count { min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 5px; border-radius: var(--radius-xs); background: var(--bg-selected); font: 600 var(--type-small) / 1 var(--ui); font-variant-numeric: tabular-nums; color: var(--text-2); }
-.rv-queue { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; padding: 0; list-style: none; }
-.rv-queued { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 6px 8px; border-radius: var(--radius-s); text-align: left; transition: background-color var(--fade) var(--ease); }
-.rv-queued:focus-visible { outline: 2px solid var(--ring-strong); outline-offset: -2px; }
-.rv-queued-where { font: var(--type-small) / 16px var(--code); color: var(--text-3); }
-.rv-queued-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--type-ui); line-height: 20px; color: var(--text); overflow-wrap: anywhere; }
+.rv-queue { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.rv-bubble-row { display: flex; align-items: flex-end; gap: 8px; min-width: 0; }
+.rv-bubble-row > .avatar { width: 26px; height: 26px; font-size: 11px; }
+.rv-bubble { display: block; min-width: 0; padding: 7px 12px; border-radius: 16px 16px 16px 6px; background: var(--bg-selected); font-size: var(--type-ui); line-height: 20px; color: var(--text); text-align: left; overflow-wrap: anywhere; transition: background-color var(--fade) var(--ease); }
+.rv-bubble-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.rv-bubble:focus-visible { outline: 2px solid var(--ring-strong); outline-offset: 2px; }
 .rv-send { align-self: flex-start; margin-top: 4px; }
 .rv-verdict { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 24px; }
 .rv-wide { width: 100%; height: 40px; }
@@ -131,7 +132,7 @@
 .rv-none-art i:nth-child(3) { width: 45%; }
 
 @media (hover: hover) {
-  .rv-file-toggle:hover, .rv-viewed:hover, .rv-queued:hover { background-color: var(--bg-hover); transition-duration: 0s; }
+  .rv-file-toggle:hover, .rv-viewed:hover { background-color: var(--bg-hover); transition-duration: 0s; }
   .rv-viewed:hover { color: var(--text); }
   .rv .snip.can:hover .rv-add { opacity: 1; transition-duration: 0s; }
 }

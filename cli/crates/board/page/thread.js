@@ -6,7 +6,7 @@ import { t } from "./words.js";
 
 const writer = (by) => (typeof by === "string" ? { name: by } : by || {});
 
-const face = (by) => avatar(writer(by), { tag: "span.avatar", people: state.people });
+export const face = (by, label = false) => avatar(writer(by), { tag: "span.avatar", people: state.people, label });
 
 function noteView(note, { onEdit, onRemove }) {
   const tools = note.sent
