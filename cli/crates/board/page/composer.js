@@ -4,9 +4,9 @@ import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
 import { openConsole } from "./consolepanel.js";
 import { ACTIONS, actionsFor, chipOf, facing, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
-import { buttonOf, commandGroups, editedText, effortGroups, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
+import { buttonOf, commandGroups, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
-import { EFFORTS, effortLabel, modelLabel, modelRows } from "./models.js";
+import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
 import { createQueue, sendQueued, takeQueued } from "./queue.js";
 import { stageMark } from "./stages.js";
@@ -80,7 +80,7 @@ async function act(id, card, stop) {
 function createComposer(options) {
   const task = () => options.task?.() || null;
   const local = { effort: options.effort?.() || state.effort || "high", model: options.model?.() || "", images: [] };
-  const look = { token: null, level: null, shut: "", files: [] };
+  const look = { token: null, shut: "", files: [] };
   let past = null;
   let asking = 0;
   const textarea = h("textarea.dock-text", { rows: 1, role: "combobox" });
@@ -89,10 +89,9 @@ function createComposer(options) {
   const context = h("div.dock-context");
   const tool = (name, tip, keys, run, extra = {}) => h("button.icon-btn", { type: "button", "data-tip": tip, "data-keys": keys, "data-side": "top", "aria-label": tip, onclick: run, ...extra }, glyph(name, 16));
   const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#")), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
-  const modelButton = h("button.drop", { type: "button", "aria-haspopup": "dialog", onclick: () => openModels() });
-  const effortButton = h("button.drop", { type: "button", "aria-haspopup": "dialog", onclick: () => openEfforts() });
+  const picker = createPicker({ now: chosen, choose: setChoice, reset: () => setChoice({ model: state.model, effort: state.effort }) });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
-  const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, modelButton, effortButton, sendButton));
+  const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
   const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
   const box = h("div.dock.composer", {}, queue.element, thumbs, h("div.dock-field", {}, mirror, textarea), bar);
   const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "dock-list", onEscape: back });
@@ -131,7 +130,6 @@ function createComposer(options) {
     const from = textarea.selectionStart ?? textarea.value.length;
     const gap = from > 0 && !/\s/.test(textarea.value[from - 1]) ? " " : "";
     look.shut = "";
-    look.level = null;
     write(`${textarea.value.slice(0, from)}${gap}${sign}${textarea.value.slice(textarea.selectionEnd ?? from)}`, from + gap.length + 1);
   }
 
@@ -195,30 +193,16 @@ function createComposer(options) {
     return true;
   }
 
-  function setEffort(value) {
-    if (value === local.effort) return;
-    local.effort = value;
-    options.onEffort?.(value);
+  function chosen() {
+    return { models: state.models, model: local.model || state.model, effort: local.effort };
+  }
+
+  function setChoice(given) {
+    const fields = Object.fromEntries(Object.entries(given).filter(([field, value]) => value && value !== local[field]));
+    if (!Object.keys(fields).length) return;
+    Object.assign(local, fields);
+    options.onChoose?.(fields);
     paint();
-  }
-
-  function setModel(value) {
-    if (value === local.model) return;
-    local.model = value;
-    options.onModel?.(value);
-    paint();
-  }
-
-  function modelItems(kind) {
-    return modelRows(state.models, state.model, local.model).map((row) => ({ kind, value: row.value, label: row.title, note: row.line, on: row.on, mark: kind === "pickModel" ? "bolt" : null, run: () => setModel(row.value) }));
-  }
-
-  function openModels() {
-    toggleMenu({ anchor: modelButton, label: t("Model"), side: "top-end", width: 300, groups: [{ items: modelItems("model") }] });
-  }
-
-  function openEfforts() {
-    toggleMenu({ anchor: effortButton, label: t("Effort"), side: "top-end", width: 168, groups: [{ items: EFFORTS.map((each) => ({ label: each.label(), on: each.value === local.effort, run: () => setEffort(each.value) })) }] });
   }
 
   function actionRows() {
@@ -229,24 +213,16 @@ function createComposer(options) {
   function groupsFor(token) {
     if (token.sign === "#") return [{ items: look.files.map((path) => ({ kind: "file", value: path, label: split(path).base, dim: split(path).dir ? `${split(path).dir}/` : "", icon: "file" })) }];
     if (token.sign === "@") return matching([{ items: state.mentions.agents.map((each) => ({ kind: "agent", value: each.name, label: each.name, icon: "person" })) }], token.query);
-    if (look.level === "model") return [{ label: t("Model"), items: modelItems("pickModel") }];
-    if (look.level === "effort") return effortGroups(local.effort);
     const entries = (state.menu?.entries || []).filter((entry) => !isSkill(entry.name));
     return matching(commandGroups({ actions: actionRows(), entries, skills: skillsListed(), model: local.model || state.model, effort: local.effort }), token.query);
   }
 
   function hide() {
     look.token = null;
-    look.level = null;
     menu.hide();
   }
 
   function back() {
-    if (look.level) {
-      look.level = null;
-      look.token = null;
-      return lookUp();
-    }
     look.shut = look.token ? `${look.token.sign}:${look.token.start}` : "";
     hide();
   }
@@ -261,7 +237,6 @@ function createComposer(options) {
     const key = token ? `${token.sign}:${token.start}` : "";
     if (!token) look.shut = "";
     if (!token || key === look.shut || document.activeElement !== textarea) return hide();
-    if (look.token && `${look.token.sign}:${look.token.start}` !== key) look.level = null;
     const ticket = ++asking;
     if (token.sign === "#") look.files = await options.files(token.query);
     if (ticket !== asking) return;
@@ -269,14 +244,13 @@ function createComposer(options) {
     look.token = token;
     const groups = groupsFor(token);
     const rows = groups.flatMap((group) => group.items);
-    if (!rows.length && !look.level) return hide();
-    const at = same ? menu.at() : look.level ? Math.max(0, rows.findIndex((row) => row.on)) : 0;
+    if (!rows.length) return hide();
+    const at = same ? menu.at() : 0;
     menu.show(runnable(groups), at);
   }
 
   function put(word) {
     const next = replaced(textarea.value, look.token, textarea.selectionStart, word);
-    look.level = null;
     write(next.text, next.caret);
   }
 
@@ -284,22 +258,15 @@ function createComposer(options) {
     if (item.kind === "file") return put(`#${item.value} `);
     if (item.kind === "agent") return put(`@${item.value} `);
     if (item.kind === "skill") return put(`/${item.value} `);
-    if (item.kind === "model" || item.kind === "effort") {
-      look.level = item.kind;
-      look.token = null;
-      return lookUp();
-    }
-    if (item.kind === "pickModel") setModel(item.value);
-    if (item.kind === "pickEffort") setEffort(item.value);
     const rest = replaced(textarea.value, look.token, textarea.selectionStart, "");
     if (item.kind === "command" && !rest.text.trim()) {
       textarea.value = `/${item.value}`;
       return send();
     }
     if (item.kind === "command") return put(`/${item.value} `);
-    look.level = null;
     write(rest.text, rest.caret);
     if (item.kind === "action") item.run();
+    if (item.kind === "model" || item.kind === "effort") picker.open(item.kind);
   }
 
   function paintThumbs() {
@@ -340,11 +307,7 @@ function createComposer(options) {
       textarea.setAttribute("aria-label", placeholder);
     }
     box.classList.toggle("plan", card?.mode === "plan");
-    const model = modelLabel(local.model || state.model);
-    replace(modelButton, h("span", {}, model), glyph("chevron", 12));
-    modelButton.setAttribute("aria-label", t("Model: {}", model));
-    replace(effortButton, h("span", {}, effortLabel(local.effort)), glyph("chevron", 12));
-    effortButton.setAttribute("aria-label", t("Effort: {}", effortLabel(local.effort)));
+    picker.paint();
     replace(context, options.context?.() || null);
     paintThumbs();
     paintSend();
@@ -458,11 +421,11 @@ function createDock() {
     if (!face()) told(t("Stopped {}", card.key || card.title), ...opener(card));
   }
 
-  function patch(field, value) {
+  function patch(fields) {
     const card = target();
-    if (!card) return pickDefaults({ ...state.picked, [field]: value });
-    card[field] = value;
-    attempt(() => api("PATCH", `/api/cards/${card.id}`, { [field]: value }));
+    if (!card) return pickDefaults({ ...state.picked, ...fields });
+    Object.assign(card, fields);
+    attempt(() => api("PATCH", `/api/cards/${card.id}`, fields));
   }
 
   async function create({ text, title, description, images, model, effort }) {
@@ -495,8 +458,7 @@ function createDock() {
     files: (query) => (target() ? filesOf(`/api/cards/${target().id}/files`, query) : state.may.drive ? filesOf("/api/squad/files", query) : []),
     model: () => (target() ? target().model : state.picked.model) || "",
     effort: () => (target() ? target().effort : state.picked.effort) || state.effort,
-    onModel: (model) => patch("model", model),
-    onEffort: (effort) => patch("effort", effort),
+    onChoose: patch,
     onStop: stop,
     onSend: send,
     images: true,

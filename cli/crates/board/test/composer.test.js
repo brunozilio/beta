@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buttonOf, changedRows, commandGroups, editedText, effortGroups, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
+import { buttonOf, changedRows, commandGroups, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
 import { moved } from "../page/menu.js";
-import { effortLabel, modelRows } from "../page/models.js";
+import { effortLabel, modelRows, nearest, powerOf, rangeOf, stepped } from "../page/models.js";
 import { MOST, roomFor } from "../page/pictures.js";
 
 test("an empty field stops the running agent, and text or an image sends instead", () => {
@@ -62,13 +62,13 @@ test("the arrows walk the list and wrap at both ends", () => {
   assert.equal(moved(0, "ArrowUp", 3), 2);
 });
 
-test("the effort and model lists tick what the task has, and a task with no model of its own ticks the board's", () => {
-  assert.deepEqual(effortGroups("xhigh")[0].items.filter((item) => item.on).map((item) => item.value), ["xhigh"]);
+test("the model list ticks what the task has, and a task with no model of its own ticks the board's", () => {
   assert.equal(effortLabel("nonsense"), "High");
   const rows = modelRows(["a:claude-opus-5-5"], "a:claude-opus-5-5", "a:claude-sonnet-5");
   assert.deepEqual(rows.map((row) => [row.value, row.on]), [["a:claude-opus-5-5", false], ["a:claude-sonnet-5", true]]);
   assert.deepEqual(modelRows(["a:claude-opus-5-5"], "a:claude-opus-5-5", "").map((row) => [row.value, row.on]), [["a:claude-opus-5-5", true]]);
   assert.deepEqual(modelRows([], "a:claude-opus-5-5", "").map((row) => row.value), ["a:claude-opus-5-5"]);
+  assert.deepEqual(modelRows(["a:claude-opus-5-5"], "a:claude-opus-5-5", "local:gemma-4").map((row) => [row.value, row.on]), [["a:claude-opus-5-5", false]]);
 });
 
 test("no more images are taken than the five a message holds", () => {
@@ -99,4 +99,33 @@ test("a queued message taken back to edit goes before what is already typed, wit
 test("only the queued rows that changed enter or leave, so the rest stay still", () => {
   assert.deepEqual(changedRows(["a", "b"], [{ id: "b" }, { id: "c" }]), { leaving: ["a"], entering: ["c"] });
   assert.deepEqual(changedRows([], []), { leaving: [], entering: [] });
+});
+
+test("the power slider climbs the newest model of each family of the provider, from the weakest at high to the strongest at extra high", () => {
+  const models = ["a:claude-haiku-4-5", "a:claude-sonnet-4-5", "a:claude-sonnet-5", "a:claude-opus-5-5", "a:claude-opus-5-5-fast", "b:gpt-6"];
+  const stops = rangeOf(models, "a:claude-opus-5-5").map((stop) => `${stop.model} ${stop.effort}`);
+  assert.deepEqual(stops, ["a:claude-haiku-4-5 high", "a:claude-sonnet-5 low", "a:claude-sonnet-5 medium", "a:claude-opus-5-5 low", "a:claude-opus-5-5 medium", "a:claude-opus-5-5 high", "a:claude-opus-5-5 xhigh"]);
+  assert.deepEqual(rangeOf(["b:gpt-6", "b:gpt-6-mini"], "b:gpt-6"), []);
+});
+
+test("a choice off the range keeps the slider to that model's efforts, and max leaves it to the advanced choice", () => {
+  const models = ["a:claude-sonnet-5", "a:claude-opus-5-5"];
+  const across = powerOf(models, "a:claude-opus-5-5", "high");
+  assert.deepEqual([across.range, across.at, across.stops.length], [true, 3, 5]);
+  const alone = powerOf(models, "a:claude-sonnet-5", "medium");
+  assert.deepEqual([alone.range, alone.at, alone.stops.map((stop) => stop.effort)], [false, 1, ["low", "medium", "high", "xhigh"]]);
+  assert.equal(powerOf(models, "a:claude-opus-5-5", "max").at, -1);
+  assert.equal(powerOf(["b:gpt-6"], "b:gpt-6", "low").range, false);
+});
+
+test("the arrows move the power one stop and stop at both ends, and a press lands on the nearest stop", () => {
+  assert.equal(stepped(0, "ArrowRight", 4), 1);
+  assert.equal(stepped(3, "ArrowRight", 4), 3);
+  assert.equal(stepped(0, "ArrowLeft", 4), 0);
+  assert.equal(stepped(2, "Home", 4), 0);
+  assert.equal(stepped(0, "End", 4), 3);
+  assert.equal(stepped(1, "ArrowDown", 4), 1);
+  assert.equal(nearest(0.4, 4), 1);
+  assert.equal(nearest(0.9, 4), 3);
+  assert.equal(nearest(-1, 4), 0);
 });

@@ -234,8 +234,6 @@ Pick any	Scegline quante vuoi
 Attach images	Allega immagini
 Attached image {}	Immagine allegata {}
 Attached images	Immagini allegate
-Effort: {}	Impegno: {}
-Model: {}	Modello: {}
 Remove image {}	Rimuovi immagine {}
 Run a command	Esegui un comando
 Suggestions	Suggerimenti
@@ -576,3 +574,10 @@ Show notes	Mostra le note
 Hide notes	Nascondi le note
 {}, changed here	{}, modificato qui
 Captured by {}	Catturato da {}
+Model and effort	Modello e impegno
+Model and effort: {}	Modello e impegno: {}
+Power	Potenza
+Faster	Più veloce
+Smarter	Più intelligente
+Advanced	Avanzate
+Reset to default	Ripristina predefinito

@@ -234,8 +234,6 @@ Pick any	Beliebig viele wählen
 Attach images	Bilder anhängen
 Attached image {}	Angehängtes Bild {}
 Attached images	Angehängte Bilder
-Effort: {}	Aufwand: {}
-Model: {}	Modell: {}
 Remove image {}	Bild {} entfernen
 Run a command	Befehl ausführen
 Suggestions	Vorschläge
@@ -576,3 +574,10 @@ Show notes	Notizen zeigen
 Hide notes	Notizen ausblenden
 {}, changed here	{}, hier geändert
 Captured by {}	Aufgenommen von {}
+Model and effort	Modell und Aufwand
+Model and effort: {}	Modell und Aufwand: {}
+Power	Leistung
+Faster	Schneller
+Smarter	Klüger
+Advanced	Erweitert
+Reset to default	Auf Standard zurücksetzen

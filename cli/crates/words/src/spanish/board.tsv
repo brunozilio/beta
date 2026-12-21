@@ -234,8 +234,6 @@ Pick any	Elige las que quieras
 Attach images	Adjuntar imágenes
 Attached image {}	Imagen adjunta {}
 Attached images	Imágenes adjuntas
-Effort: {}	Esfuerzo: {}
-Model: {}	Modelo: {}
 Remove image {}	Quitar imagen {}
 Run a command	Ejecutar un comando
 Suggestions	Sugerencias
@@ -576,3 +574,10 @@ Show notes	Mostrar las notas
 Hide notes	Ocultar las notas
 {}, changed here	{}, cambiado aquí
 Captured by {}	Capturado por {}
+Model and effort	Modelo y esfuerzo
+Model and effort: {}	Modelo y esfuerzo: {}
+Power	Potencia
+Faster	Más rápido
+Smarter	Más inteligente
+Advanced	Avanzado
+Reset to default	Restablecer predeterminado
