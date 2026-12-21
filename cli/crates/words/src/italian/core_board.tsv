@@ -154,3 +154,5 @@ that photo cannot be read; save it again and send it	impossibile leggere quella 
 that photo is over 1 MB; send a smaller one	quella foto supera 1 MB; inviane una più piccola
 that photo is {}×{} pixels; send one of 1024×1024 at most	quella foto è di {}×{} pixel; inviane una di 1024×1024 al massimo
 write a display name of up to 64 characters on one line, or leave it empty	scrivi un nome visualizzato di al massimo 64 caratteri su una riga, oppure lascialo vuoto
+send the id of the squad to switch to	invia l'id della squadra a cui passare
+that squad no longer exists or is not yours; choose another	quella squadra non esiste più o non è tua; scegline un'altra
