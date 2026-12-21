@@ -1,7 +1,5 @@
 use super::{Model, VOCABULARY};
 use crate::draft::{Draft, Guess, MASK, ROWS, head, lookup, vocabulary};
-use crate::numbers::five_k;
-use crate::scratch::WIDTH;
 use std::path::Path;
 
 impl Model {
@@ -18,12 +16,8 @@ impl Model {
         self.draft.is_some()
     }
 
-    fn embedding(&self, token: u32) -> Result<Vec<f32>, String> {
-        let row_bytes = self.embed.kind.row_bytes(WIDTH);
-        let mut bytes = vec![0; row_bytes];
-        self.gguf
-            .read(&self.embed, token as usize * row_bytes, &mut bytes)?;
-        Ok(five_k(&bytes))
+    fn embedding(&mut self, token: u32) -> Result<Vec<f32>, String> {
+        Ok(self.embed.row(&self.gguf, token)?.to_vec())
     }
 
     pub fn propose(&mut self, anchor: u32, most: usize) -> Result<Vec<Guess>, String> {
@@ -37,7 +31,7 @@ impl Model {
             draft.commit(&batch, &self.scratch.capture, count, at)?;
         }
         batch.submit()?;
-        let mut rows = self.embedding(anchor)?;
+        let mut rows = self.embed.row(&self.gguf, anchor)?.to_vec();
         for _ in 1..ROWS {
             rows.extend_from_slice(&self.mask);
         }

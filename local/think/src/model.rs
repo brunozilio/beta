@@ -1,5 +1,6 @@
 mod layer;
 mod mark;
+mod rows;
 mod speculate;
 mod tree;
 mod words;
@@ -10,10 +11,9 @@ pub use words::tokens;
 
 use crate::draft::Draft;
 use crate::gdn::TAPE;
-use crate::gguf::{Gguf, Piece};
+use crate::gguf::Gguf;
 use crate::gpu::{Batch, Device};
 use crate::mix::{Mix, combine};
-use crate::numbers::five_k;
 use crate::ple::{Ple, history};
 use crate::scratch::{CHUNK, STREAMS, Scratch, WIDTH};
 use crate::top::{Ranked, Top};
@@ -32,7 +32,7 @@ pub struct Model {
     layers: Vec<Layer>,
     head: Mix,
     output: Matrix,
-    embed: Piece,
+    embed: rows::Rows,
     ple: Ple,
     scratch: Scratch,
     states: Vec<State>,
@@ -67,7 +67,7 @@ impl Model {
         Ok(Model {
             head: Mix::open(&gguf, &device, "output_hc")?,
             output: tiled(&gguf, &device, "output.weight")?,
-            embed: gguf.piece("token_embd.weight")?.clone(),
+            embed: rows::Rows::new(gguf.piece("token_embd.weight")?.clone()),
             ple: Ple::open(&gguf, &device)?,
             scratch: Scratch::open(&device)?,
             history: history(&device)?,
@@ -133,14 +133,10 @@ impl Model {
 
     fn embed(&mut self, count: usize) -> Result<(), String> {
         let first = self.tokens.len() - count;
-        let row_bytes = self.embed.kind.row_bytes(WIDTH);
-        let mut bytes = vec![0; row_bytes];
         let mut streams = Vec::with_capacity(count * WIDTH * STREAMS);
         for token in &self.tokens[first..] {
-            self.gguf
-                .read(&self.embed, *token as usize * row_bytes, &mut bytes)?;
-            let row = five_k(&bytes);
-            (0..STREAMS).for_each(|_| streams.extend_from_slice(&row));
+            let row = self.embed.row(&self.gguf, *token)?;
+            (0..STREAMS).for_each(|_| streams.extend_from_slice(row));
         }
         self.scratch.x.write(&streams)
     }
