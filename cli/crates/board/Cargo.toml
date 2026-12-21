@@ -9,6 +9,7 @@ encoding = { workspace = true }
 json = { workspace = true }
 sdk = { workspace = true }
 sys = { workspace = true }
+telemetry = { workspace = true }
 toolbox = { path = "../toolbox" }
 words = { path = "../words" }
 

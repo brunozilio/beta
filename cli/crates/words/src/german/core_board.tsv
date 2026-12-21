@@ -176,3 +176,7 @@ a touch's flow	der Ablauf eines geänderten Schritts
 a touch names {}, which is none of its flows	ein geänderter Schritt nennt {}, das keiner seiner Abläufe ist
 a touch of {} must name a step from 1 to {}	ein geänderter Schritt von {} muss eine Nummer von 1 bis {} sein
 two flows are named {}	zwei Abläufe heißen {}
+the audit filter `outcome` is done, refused or failed	der Audit-Filter `outcome` ist done, refused oder failed
+the audit filter `via` is a way in such as web or terminal	der Audit-Filter `via` ist ein Zugang wie web oder terminal
+the audit filter `{}` is not a time in milliseconds; pick the period again	der Audit-Filter `{}` ist keine Zeit in Millisekunden; wähle den Zeitraum erneut
+the audit filter `{}` is too long or holds a control character; choose it again from the list	der Audit-Filter `{}` ist zu lang oder enthält ein Steuerzeichen; wähle ihn erneut aus der Liste
