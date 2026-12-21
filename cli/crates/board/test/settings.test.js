@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { auditPath, paging, refused } from "../page/audit.js";
 import { catalogueOf } from "../page/catalogue.js";
-import { fullest, inOrder } from "../page/providers.js";
+import { fullest, inOrder, shownOf } from "../page/providers.js";
 import { actionOf, hubAction, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine, repainted, walkedAway } from "../page/connect.js";
 import { ordered, rowState } from "../page/mcp.js";
 import { offeredTo, roleLine, titled } from "../page/roles.js";
@@ -161,6 +161,26 @@ test("a provider's row shows the plan window nearest its limit", () => {
   assert.equal(fullest([]), null);
   assert.equal(fullest(undefined), null);
   assert.equal(fullest([{ label: "Session", used: 12 }, { label: "Week", used: 62.4 }, { label: "Fable", used: "x" }]).label, "Week");
+});
+
+test("Claude's row shows the weekly limit beside its fullest model limit, and the session only when it is the nearest its limit", () => {
+  const windows = (session, week, fable) => [
+    { id: "five_hour", label: "Session", used: session },
+    { id: "seven_day", label: "Week", used: week },
+    { id: "seven_day_sonnet", label: "Week (Sonnet)", used: 1 },
+    { id: "seven_day_fable", label: "Week (Fable)", used: fable },
+  ];
+  const labels = (found) => shownOf(found).map((each) => each.label);
+  assert.deepEqual(labels(windows(12, 40, 100)), ["Week", "Week (Fable)"]);
+  assert.deepEqual(labels(windows(12, 90, 30)), ["Week", "Week (Fable)"]);
+  assert.deepEqual(labels(windows(95, 40, 60)), ["Session", "Week", "Week (Fable)"]);
+});
+
+test("a plan without a weekly limit of its own for a model shows only its fullest window", () => {
+  assert.deepEqual(shownOf(undefined), []);
+  const plain = [{ id: "primary", label: "Session", used: 12 }, { id: "secondary", label: "Week", used: 62 }];
+  assert.deepEqual(shownOf(plain).map((each) => each.label), ["Week"]);
+  assert.deepEqual(shownOf([{ id: "seven_day", label: "Week", used: 5 }]).map((each) => each.label), ["Week"]);
 });
 
 test("the connectors list every service the server knows, connected or not, then the other tools by whose they are", () => {
