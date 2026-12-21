@@ -1,6 +1,7 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::images;
+use crate::lines;
 use crate::routes::{Call, Told, dialog, refuse};
 use crate::tasks;
 use crate::value::{object, said, string, text, whole};
@@ -96,6 +97,10 @@ impl Board {
                 let listed = tasks::files(&flow.programs, card);
                 let files = Value::Array(ranked(listed, &query));
                 Ok(object(vec![("files", files)]))
+            }
+            "GET /api/cards/:id/lines" => {
+                let found = lines::range(&flow.programs, card, call.query);
+                found.map_err(|why| refuse(400, &why))
             }
             _ => Err(refuse(404, "no such route")),
         }

@@ -2,7 +2,8 @@ import { escape, h, icon, replace, split } from "./dom.js";
 import { copyButton } from "./diffblock.js";
 import { glyph } from "./glyphs.js";
 import { highlight, languageOf } from "./md.js";
-import { hidden, parse } from "./patch.js";
+import { expander } from "./expand.js";
+import { gapsOf, parse } from "./patch.js";
 import { restore, sash } from "./sash.js";
 import { many, t } from "./words.js";
 
@@ -59,26 +60,32 @@ function gap(count, context) {
   );
 }
 
-export function fileBody(file) {
+function snip(kind, number, sign, html) {
+  return h(`div.snip.${kind}`, {}, h("span.n", {}, String(number)), h("span.s", {}, sign), h("span.t", { html }));
+}
+
+export function fileBody(file, load = null) {
   const state = stateOf(file);
   if (state) return h("div.cstate", {}, state);
   const paint = painter(file.path);
-  const skipped = hidden(file);
+  const gaps = gapsOf(file);
+  const line = (number, text) => snip("keep", number, "", paint(text));
+  const fetched = (from, count) => load(file.path, from, count);
+  const between = (at) => {
+    const found = { ...gaps[at], context: file.hunks[at]?.context ?? "" };
+    const count = found.to === null ? 0 : found.to - found.from + 1;
+    if (!load) return count > 0 ? gap(count, found.context) : null;
+    if (found.to === null) return file.status === "added" || file.status === "deleted" ? null : expander({ gap: found, load: fetched, line });
+    return count > 0 ? expander({ gap: found, top: at === 0, load: fetched, line }) : null;
+  };
   return h(
     "div.snippet.cdiff",
     {},
     file.hunks.map((hunk, index) => [
-      skipped[index] > 0 ? gap(skipped[index], hunk.context) : null,
-      hunk.lines.map((line) =>
-        h(
-          `div.snip.${line.kind === "ctx" ? "keep" : line.kind}`,
-          {},
-          h("span.n", {}, String(line.kind === "del" ? line.old : line.new)),
-          h("span.s", {}, line.kind === "add" ? "+" : line.kind === "del" ? "−" : ""),
-          h("span.t", { html: paint(line.text) }),
-        ),
-      ),
+      between(index),
+      hunk.lines.map((each) => snip(each.kind === "ctx" ? "keep" : each.kind, each.kind === "del" ? each.old : each.new, each.kind === "add" ? "+" : each.kind === "del" ? "−" : "", paint(each.text))),
     ]),
+    between(file.hunks.length),
   );
 }
 
@@ -86,7 +93,7 @@ function typing(target) {
   return Boolean(target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
 }
 
-export function createChanges({ refresh = null, sized = false, shut, onShut } = {}) {
+export function createChanges({ refresh = null, sized = false, shut, onShut, lines = null } = {}) {
   const prefix = `cfile-${++made}`;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const list = h("ul.cfiles");
@@ -133,7 +140,7 @@ export function createChanges({ refresh = null, sized = false, shut, onShut } = 
           h("button.icon-btn", { type: "button", "data-tip": t("Close"), "data-keys": "Esc", "data-side": "top", "aria-label": t("Close"), onclick: () => pick("") }, glyph("cross")),
         ),
       ),
-      fileBody(file),
+      fileBody(file, lines),
     );
     const holder = h(`div.cfold${moved && !still.matches ? ".opening" : ""}`, { id: `${prefix}-${index}` }, h("div.cfold-in", {}, card));
     holder.addEventListener("animationend", () => holder.classList.remove("opening"), { once: true });

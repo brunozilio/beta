@@ -21,6 +21,7 @@ mod images;
 mod importing;
 mod jira;
 mod lending;
+mod lines;
 mod machine;
 mod members;
 mod mine;

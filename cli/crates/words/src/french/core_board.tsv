@@ -125,3 +125,12 @@ people who sign in with the company account get their role and access from its g
 the owner enters with this computer's key and cannot be changed here	le propriétaire entre avec la clé de cet ordinateur et ne peut pas être changé ici
 write the person's name, up to 64 characters	écrivez le nom de la personne, 64 caractères au plus
 you cannot change your own access; ask another administrator	vous ne pouvez pas changer votre propre accès ; demandez à un autre administrateur
+ask for {} lines at most at a time	demandez au plus {} lignes à la fois
+could not read {}: {}	impossible de lire {} : {}
+give side as old or new	indiquez side comme old ou new
+give {} as a whole number	indiquez {} comme un nombre entier
+lines are counted from 1; give from as 1 or more	les lignes sont comptées à partir de 1 ; indiquez from à 1 ou plus
+this task has no base to compare with yet	cette tâche n'a pas encore de base de comparaison
+{} is not a file of this task's changes	{} n'est pas un fichier des changements de cette tâche
+{} is not in the code this task started from	{} n'est pas dans le code dont cette tâche est partie
+{} is too large to show here	{} est trop volumineux pour être affiché ici

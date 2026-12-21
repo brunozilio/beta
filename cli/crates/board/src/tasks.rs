@@ -30,7 +30,7 @@ pub fn path_of(tree: &Value) -> PathBuf {
     PathBuf::from(text(tree, "path"))
 }
 
-fn prefix_of(card: &Card, tree: &Value) -> String {
+pub fn prefix_of(card: &Card, tree: &Value) -> String {
     let path = path_of(tree);
     let inside = path.strip_prefix(card.text("worktree"));
     inside.map_or_else(

@@ -45,14 +45,20 @@ body.resizing .changes.sized { transition: none; }
 .cdiff .tk-p, .cdiff .tk-n, .cdiff .tk-b1, .cdiff .tk-b2, .cdiff .tk-b3 { color: inherit; }
 .cdiff .tk-c { color: var(--text-3); }
 .cgap { display: flex; align-items: center; min-width: max-content; height: 28px; margin: 4px 0; border-block: 1px solid var(--line); background: var(--bg-hover); font: var(--type-small) / 1 var(--ui); color: var(--text-3); white-space: nowrap; }
-.cdiff > .cgap:first-child { margin-top: 0; }
-.cgap-i { flex: none; width: 40px; text-align: right; user-select: none; }
+.cdiff > .cgap:first-child, .cdiff > .cgap-zone:first-child .cgap { margin-top: 0; }
+.cgap-i { flex: none; width: 40px; display: inline-flex; justify-content: flex-end; align-items: center; user-select: none; }
 .cgap-n { padding-left: 26px; font-variant-numeric: tabular-nums; }
 .cgap-c { padding-left: 12px; font-family: var(--code); color: var(--text-3); opacity: 0.8; }
+button.cgap { width: 100%; padding: 0; text-align: left; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
+.cgap-i.ways { gap: 2px; }
+.cgap-go { width: 19px; height: 26px; display: grid; place-items: center; border-radius: var(--radius-xs); color: var(--text-3); transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
+.cgap-go:focus-visible, button.cgap:focus-visible { outline-offset: -2px; }
+.cgap-n.bad { color: var(--stop); }
 .cstate { padding: 2px 14px 14px; font-size: var(--type-meta); color: var(--text-3); }
 
 @media (hover: hover) {
   .cfile:not(.on):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
+  button.cgap:hover, .cgap-go:hover { background-color: var(--bg-selected); color: var(--text); transition-duration: 0s; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .cfold.opening { animation: cfold-open var(--regular) var(--ease); }
