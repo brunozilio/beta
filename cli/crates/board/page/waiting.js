@@ -1,4 +1,5 @@
 import { pendingAsk } from "./asking.js";
+import { isAgent } from "./cardview.js";
 import { pendingDialog } from "./dialogs.js";
 
 const HOUR = 60 * 60 * 1000;
@@ -13,7 +14,8 @@ function lastOf(items, kind) {
 }
 
 export function responsible(card) {
-  return card.assignee?.id || card.owner?.id || "";
+  const assigned = isAgent(card.assignee) ? "" : card.assignee?.id;
+  return assigned || card.owner?.id || "";
 }
 
 export function answersAll(may) {

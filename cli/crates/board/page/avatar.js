@@ -71,15 +71,6 @@ export async function squarePhoto(file) {
   return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/png");
 }
 
-export function trackedNames(cards) {
-  const names = new Set();
-  for (const each of cards || []) {
-    const name = typeof each?.assignee?.name === "string" ? each.assignee.name.trim() : "";
-    if (name && !each.assignee.id) names.add(name);
-  }
-  return [...names].sort((one, two) => one.toLowerCase().localeCompare(two.toLowerCase()));
-}
-
 export function profileChanges(saved, draft) {
   const changes = [];
   if (draft.display.trim() !== saved.display) changes.push(["PUT", "/api/profile", { name: draft.display.trim() }]);

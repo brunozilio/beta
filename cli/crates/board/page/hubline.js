@@ -1,9 +1,8 @@
 import { h, icon, replace } from "./dom.js";
-import { api, attempt } from "./app.js";
 import { hubAction, stateOf } from "./connect.js";
+import { githubSession } from "./hub.js";
 import { t } from "./words.js";
 
-const EVERY = 3000;
 const SURE = 4000;
 
 function code(text) {
@@ -17,20 +16,11 @@ function code(text) {
 export function hubLine(changed) {
   const element = h("li.set-item.off");
   let now = null;
-  let timer = 0;
   let sure = false;
   let sureTimer = 0;
-  let stopped = false;
-
-  async function ask(method, path) {
-    const told = await attempt(() => api(method, path));
-    if (told) show(told);
-    else load();
-  }
 
   function press(action) {
-    if (action === "cancel") return ask("POST", "/api/github/cancel");
-    if (action !== "disconnect") return ask("POST", "/api/github");
+    if (action !== "disconnect") return session.run(action);
     clearTimeout(sureTimer);
     if (!sure) {
       sure = true;
@@ -38,7 +28,7 @@ export function hubLine(changed) {
       return paint();
     }
     sure = false;
-    ask("DELETE", "/api/github");
+    session.run("disconnect");
   }
 
   function button(action) {
@@ -81,24 +71,16 @@ export function hubLine(changed) {
   function show(told) {
     const before = now?.connected;
     now = told;
-    clearTimeout(timer);
     paint();
     if (before !== now.connected) changed();
-    if (now.pending && !now.pending.problem && !stopped) timer = setTimeout(load, EVERY);
   }
 
-  async function load() {
-    const told = await attempt(() => api("GET", "/api/github"));
-    if (told && !stopped) show(told);
-  }
-
-  load();
+  const session = githubSession(show);
   return {
     element,
     connected: () => Boolean(now?.connected),
     stop: () => {
-      stopped = true;
-      clearTimeout(timer);
+      session.stop();
       clearTimeout(sureTimer);
     },
   };

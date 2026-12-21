@@ -3,13 +3,13 @@ import { t } from "./words.js";
 
 const BOARD = { name: "board" };
 
-export function trail(view, { workspace, key = "", title, waiting = 0 }) {
+export function trail(view, { workspace, key = "", title, waiting = 0, squad = "" }) {
   const home = { label: workspace, view: BOARD };
   const task = [key, title].filter(Boolean).join(" ");
   if (view.name === "card" && view.look === "review") return [{ label: t("Board"), view: BOARD }, { label: task, view: { name: "card", id: view.id } }, { label: t("Review") }];
   if (view.name === "card") return [{ label: t("Board"), view: BOARD }, { label: task }];
   if (view.name === "inbox") return [{ label: t("Inbox"), count: waiting }];
-  if (view.name === "projects") return [home, { label: t("Squads") }];
+  if (view.name === "projects") return squad ? [{ label: t("Squads") }, { label: squad }] : [{ label: t("Squads") }];
   if (view.name === "settings") return [home, { label: t("Settings") }];
   return [home, { label: t("Board") }];
 }

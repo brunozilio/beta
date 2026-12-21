@@ -36,10 +36,10 @@ export function toggle() {
   open(other ? beside(view, other.id, first.id) : chosen(view));
 }
 
-export function openBeside(id) {
-  if (state.view.name === "card") return open(beside(now(), "activity", id));
-  if (last && card(last.panes[0].id) && last.panes[0].id !== id) return open(beside(last, "activity", id));
-  open({ name: "card", id });
+export function openBeside(id, look = "activity") {
+  if (state.view.name === "card") return open(beside(now(), look, id));
+  if (last && card(last.panes[0].id) && last.panes[0].id !== id) return open(beside(last, look, id));
+  open({ name: "card", panes: [{ look, id }] });
 }
 
 function taskOf(target) {
@@ -54,7 +54,7 @@ export function watchAside(root) {
     if (!id) return;
     event.preventDefault();
     event.stopPropagation();
-    openBeside(id);
+    openBeside(id, event.target.closest("[data-id]").dataset.look || "activity");
   };
   root.addEventListener("click", heard, true);
   root.addEventListener("auxclick", heard, true);

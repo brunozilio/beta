@@ -48,7 +48,7 @@
 .set-state.on { color: var(--text-2); }
 .set-state.on i { background: var(--pass); }
 .set-line > .btn, .set-head .btn { flex: none; }
-.set-line > .btn { min-width: 104px; }
+.set-line > .btn { min-width: 104px; height: 32px; }
 .btn.sure { border-color: color-mix(in srgb, var(--stop) 40%, transparent); color: var(--stop); }
 
 .set-line > .set-name { flex: none; width: 168px; }

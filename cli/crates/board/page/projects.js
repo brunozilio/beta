@@ -1,5 +1,5 @@
 import { h, icon, replace } from "./dom.js";
-import { api, attempt, open, state, toast } from "./app.js";
+import { api, attempt, open, render, state, toast } from "./app.js";
 import { brand } from "./brand.js";
 import { repositoriesField } from "./folders.js";
 import { openMenu, toggleMenu } from "./menu.js";
@@ -58,9 +58,15 @@ function mountSquad(root, wanted) {
     if (dirty() && !window.confirm(t("Discard unsaved changes?"))) return;
     selected = id;
     fresh();
-    history.replaceState(null, "", id ? `#/projects/${id}` : "#/projects/new");
+    shown();
     paint();
     if (!id && focus) body.querySelector("input")?.focus();
+  }
+
+  function shown() {
+    state.view = { name: "projects", id: selected || "new" };
+    history.replaceState(null, "", `#/projects/${state.view.id}`);
+    render();
   }
 
   function change(field, value) {
@@ -88,7 +94,7 @@ function mountSquad(root, wanted) {
     selected = saved.id;
     fresh();
     state.lastProject ||= saved.id;
-    history.replaceState(null, "", `#/projects/${saved.id}`);
+    shown();
     toast(t("{} saved", saved.name));
     paint();
   }
@@ -96,6 +102,27 @@ function mountSquad(root, wanted) {
   function discard() {
     fresh();
     paintForm();
+  }
+
+  async function remove(id) {
+    const name = state.projects.find((project) => project.id === id)?.name || "";
+    if (!window.confirm(t("Delete “{}”? Its folders stay on disk.", name))) return;
+    if (!(await attempt(() => api("DELETE", `/api/projects/${id}`)))) return;
+    state.projects = state.projects.filter((project) => project.id !== id);
+    if (id === selected) {
+      selected = state.projects[0]?.id || "";
+      fresh();
+      shown();
+    }
+    toast(t("{} deleted", name));
+    paint();
+  }
+
+  function more(id, label) {
+    const tip = t("Squad actions");
+    const button = h("button.icon-btn.sq-more", { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": `${tip}: ${label}`, "data-tip": tip, "data-side": "top" }, icon("more"));
+    button.addEventListener("click", () => toggleMenu({ anchor: button, label: tip, side: "bottom-end", groups: [{ items: [{ label: t("Delete squad"), icon: "trash", run: () => remove(id) }] }] }));
+    return button;
   }
 
   const actions = h("div.sq-actions");
@@ -223,7 +250,8 @@ function mountSquad(root, wanted) {
 
   function row(id, label, quiet) {
     const on = id === selected;
-    return h("li", {}, h(`button.sq-row${quiet ? ".sq-new" : ""}${on ? ".on" : ""}`, { type: "button", "aria-current": on ? "true" : null, onclick: () => pick(id) }, quiet ? icon("plus") : null, h("span", {}, label)));
+    const button = h(`button.sq-row${quiet ? ".sq-new" : ""}${on ? ".on" : ""}`, { type: "button", "aria-current": on ? "true" : null, onclick: () => pick(id) }, quiet ? icon("plus") : null, h("span", {}, label));
+    return h("li", {}, button, id ? more(id, label) : null);
   }
 
   function paintList() {

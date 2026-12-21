@@ -47,6 +47,17 @@ test("a task waits on its assignee, else its owner, else anyone; an approver see
   assert.equal(waitsOn(failed, broke, { me: "", may: OPERATOR }), false);
 });
 
+test("a task assigned to the agent waits on its owner for questions, plans, review and failure", () => {
+  const agent = { id: "agent", name: "Beta" };
+  for (const shape of [{ items: [ask("question")] }, { state: "failed" }, { column: "review", pull: { state: "OPEN", number: 4 } }]) {
+    const given = card({ ...shape, assignee: agent });
+    const [wait] = waitsOf(given);
+    assert.equal(responsible(given), "ana");
+    assert.equal(waitsOn(given, wait, { me: "ana", may: OPERATOR }), true);
+    assert.equal(waitsOn(given, wait, { me: "bia", may: OPERATOR }), false);
+  }
+});
+
 test("the inbox shows what waits newest first, unread until read, and snoozed or recently settled items as done", () => {
   const cards = [
     card({ id: "a", items: [ask("question", { at: NOW - 100 })] }),

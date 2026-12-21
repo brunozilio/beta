@@ -248,7 +248,8 @@ function paint(force) {
   shell.side.update();
   shell.top.element.hidden = state.view.name === "card";
   const home = squadOf(state)?.name || state.workspace.split("/").filter(Boolean).pop() || brand.title;
-  shell.top.update(trail(state.view, { workspace: home, key: card(state.view.id)?.key || "", title: card(state.view.id)?.title || "", waiting: inboxNow().open.length }));
+  const squad = state.view.name === "projects" ? (state.view.id === "new" ? t("New squad") : state.projects.find((project) => project.id === (state.view.id || state.projects[0]?.id))?.name || "") : "";
+  shell.top.update(trail(state.view, { workspace: home, key: card(state.view.id)?.key || "", title: card(state.view.id)?.title || "", waiting: inboxNow().open.length, squad }));
   const key = state.view.name;
   if (force || key !== mountedKey || !mounted) {
     mounted?.destroy?.();

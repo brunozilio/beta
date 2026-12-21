@@ -1,6 +1,6 @@
 import { LANGUAGES, KEPT, translated } from "/own/language.js";
 import { h, icon, replace } from "./dom.js";
-import { THEMES, learnMe, setTheme, state, toast } from "./app.js";
+import { THEMES, learnMe, respoken, setTheme, state, toast } from "./app.js";
 import { avatar, keepPicture, pictureOf, profileChanges, squarePhoto } from "./avatar.js";
 import { uploadMark } from "./logos.js";
 import { openMenu } from "./menu.js";
@@ -120,7 +120,8 @@ export function mountAccount(body, ask) {
     if (told) learn(told, draft.picture);
     if (speak !== saved.language) {
       localStorage.setItem(KEPT, speak);
-      return location.reload();
+      await respoken();
+      return toast(t("Account saved"));
     }
     toast(t("Account saved"));
     paint();

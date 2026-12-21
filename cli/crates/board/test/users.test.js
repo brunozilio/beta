@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cropOf, personOf, pictureOf, profileChanges, trackedNames } from "../page/avatar.js";
+import { cropOf, personOf, pictureOf, profileChanges } from "../page/avatar.js";
 import { leaders, ROLES, roleName, shownName, signsOf, subOf, whyAccess, whyRole } from "../page/users.js";
 
 const person = (id, fields = {}) => ({ id, name: id, from: "people", role: "viewer", active: true, signs: ["password"], passkeys: 0, you: false, ...fields });
@@ -75,11 +75,6 @@ test("a photo is fetched once for each version and never when there is none", as
 test("a photo is cut to the square in its middle", () => {
   assert.deepEqual(cropOf(400, 200), { x: 100, y: 0, side: 200 });
   assert.deepEqual(cropOf(100, 300), { x: 0, y: 100, side: 100 });
-});
-
-test("the names issues gave that match nobody are offered once, in order", () => {
-  const cards = [{ assignee: { id: "", name: "Marina" } }, { assignee: { id: "", name: "marina " } }, { assignee: { id: "ana", name: "ana" } }, { assignee: null }, { assignee: { id: "", name: "Bruno" } }, { assignee: { id: "", name: "Marina" } }];
-  assert.deepEqual(trackedNames(cards), ["Bruno", "Marina", "marina"]);
 });
 
 test("saving the account sends only what changed", () => {

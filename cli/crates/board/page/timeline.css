@@ -184,7 +184,6 @@
 .tl-ask .say.quiet { margin-left: auto; }
 .say:disabled:not(.sent) { opacity: 0.45; }
 .tl-fail-acts { margin: 2px 0 12px 40px; }
-.tl-fail-acts .btn { height: 34px; }
 .tl-halt { margin-top: -6px; }
 .cannot-approve .tl-ask, .cannot-drive .tl-fail-acts { display: none; }
 

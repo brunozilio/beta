@@ -235,14 +235,14 @@ a { color: var(--link); text-decoration: none; }
   transition: background-color var(--fade) var(--ease), border-color var(--fade) var(--ease), color var(--fade) var(--ease), box-shadow var(--fade) var(--ease), transform var(--press) var(--ease-out);
 }
 .btn {
-  height: 32px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border: 1px solid var(--ring);
-  border-radius: var(--radius-s);
+  border-radius: var(--radius-m);
   background: var(--bg-button);
   color: var(--text);
   font-size: var(--type-ui);
