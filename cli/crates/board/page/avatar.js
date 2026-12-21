@@ -27,10 +27,6 @@ export function pictureOf(id, photo, read = defaultRead) {
   return entry.waiting;
 }
 
-export function forgetPicture(id) {
-  for (const key of pictures.keys()) if (key.startsWith(`${id}\n`)) pictures.delete(key);
-}
-
 export function keepPicture(id, photo, data) {
   if (id && photo && data) pictures.set(`${id}\n${photo}`, { data });
 }

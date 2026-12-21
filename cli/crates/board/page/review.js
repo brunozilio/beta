@@ -1,6 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, card as cardOf, open, render, state, toast } from "./app.js";
-import { linesOf } from "./diffs.js";
+import { docOf, linesOf, loadDiff } from "./diffs.js";
 import { parse } from "./patch.js";
 import { glyph } from "./glyphs.js";
 import { openMenu } from "./menu.js";
@@ -11,7 +11,6 @@ import { anchorOf, approveBlocked, deliverBlocked, fingerprint, mergeBlocked, me
 import { many, t } from "./words.js";
 
 const METHOD = "board.review.method";
-const loaded = {};
 const LABELS = { merge: () => t("Create a merge commit"), squash: () => t("Squash and merge"), rebase: () => t("Rebase and merge") };
 const BUTTONS = { merge: () => t("Merge"), squash: () => t("Squash and merge"), rebase: () => t("Rebase and merge") };
 const CHECKS = { passing: ["done", () => t("Checks passing")], failing: ["fail", () => t("Checks failing")], pending: ["wait", () => t("Checks running")] };
@@ -41,7 +40,7 @@ function delta(added, removed) {
 }
 
 export function mountReview(root, id, tools, pane = null) {
-  const view = (loaded[id] ||= { diff: null, error: "", loading: false });
+  const view = docOf(id);
   const keys = { notes: `board.review.notes.${id}`, viewed: `board.review.viewed.${id}` };
   let notes = read(keys.notes, []);
   let viewed = read(keys.viewed, {});
@@ -118,15 +117,8 @@ export function mountReview(root, id, tools, pane = null) {
     paintSide(current());
   }
 
-  async function load() {
-    if (view.loading) return;
-    view.loading = true;
-    const found = await api("GET", `/api/cards/${id}/diff`).then(
-      (answer) => ({ diff: answer.diff ?? "", error: "" }),
-      (error) => ({ diff: view.diff, error: error.message || String(error) }),
-    );
-    Object.assign(view, found, { loading: false });
-    update();
+  async function load(force = true) {
+    if (await loadDiff(id, force)) update();
   }
 
   function adopt(changed) {
@@ -287,10 +279,10 @@ export function mountReview(root, id, tools, pane = null) {
   }
 
   function paintBody(card) {
-    const key = view.error ? `error:${view.error}` : card.worktree ? view.diff : "";
+    const key = view.diffError ? `error:${view.diffError}` : card.worktree ? view.diff : "";
     if (key === shown) return;
     shown = key;
-    if (view.error && view.diff === null) return empty(t("Couldn't load the changes"), h("button.btn", { type: "button", onclick: load }, t("Try again")));
+    if (view.diffError && view.diff === null) return empty(t("Couldn't load the changes"), h("button.btn", { type: "button", onclick: () => load() }, t("Try again")));
     if (card.worktree && view.diff === null) return empty(t("Loading…"), null);
     files = parse(card.worktree ? view.diff : "");
     if (!files.length) {
@@ -311,7 +303,7 @@ export function mountReview(root, id, tools, pane = null) {
   function update() {
     const card = current();
     if (!card) return queueMicrotask(() => open({ name: "board" }));
-    if (card.worktree && view.diff === null && !view.error) load();
+    if (card.worktree && view.diff === null && !view.diffError) load(false);
     if (lastState === "running" && card.state !== "running") load();
     lastState = card.state;
     paintBody(card);
