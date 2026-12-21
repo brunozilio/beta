@@ -27,6 +27,7 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
   let sure = "";
   let sureTimer = 0;
   let heard = state.mineAt;
+  let granted = state.allowed;
   let run = null;
   let adding = null;
   replace(body, list);
@@ -130,7 +131,9 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
   const rows = {
     mine,
     server,
-    allowed: state.allowed,
+    get allowed() {
+      return state.allowed;
+    },
     fresh,
     get adding() {
       return adding;
@@ -208,6 +211,10 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
   load();
   return {
     update: () => {
+      if (granted !== state.allowed) {
+        granted = state.allowed;
+        paint();
+      }
       if (heard !== state.mineAt) {
         heard = state.mineAt;
         if (run && !run.over) run.heard = true;
