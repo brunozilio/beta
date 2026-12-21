@@ -49,9 +49,7 @@ Current folder	Carpeta actual
 Dark or light	Oscuro o claro
 Default	Predeterminado
 Default model	Modelo predeterminado
-Delete	Eliminar
 Delete task	Eliminar tarea
-Delete “{}”? Its folders stay on disk.	¿Eliminar “{}”? Sus carpetas siguen en el disco.
 Delete “{}”? Unpushed work is lost.	¿Eliminar “{}”? Se pierde el trabajo sin enviar.
 Describe a task	Describe una tarea
 Describe a task below	Describe una tarea abajo
@@ -229,8 +227,6 @@ open|pull	abierto
 {} more lines	{} líneas más
 {} new task	{} tarea nueva
 {} new tasks	{} tareas nuevas
-{} open task	{} tarea abierta
-{} open tasks	{} tareas abiertas
 {} repositories	{} repositorios
 {} repository	{} repositorio
 {} saved	{} guardado

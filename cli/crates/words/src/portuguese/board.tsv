@@ -49,9 +49,7 @@ Current folder	Pasta atual
 Dark or light	Escuro ou claro
 Default	Padrão
 Default model	Modelo padrão
-Delete	Excluir
 Delete task	Excluir tarefa
-Delete “{}”? Its folders stay on disk.	Excluir “{}”? As pastas continuam no disco.
 Delete “{}”? Unpushed work is lost.	Excluir “{}”? O trabalho que não foi enviado se perde.
 Describe a task	Descreva uma tarefa
 Describe a task below	Descreva uma tarefa abaixo
@@ -229,8 +227,6 @@ open|pull	aberto
 {} more lines	mais {} linhas
 {} new task	{} tarefa nova
 {} new tasks	{} tarefas novas
-{} open task	{} tarefa aberta
-{} open tasks	{} tarefas abertas
 {} repositories	{} repositórios
 {} repository	{} repositório
 {} saved	{} salvo

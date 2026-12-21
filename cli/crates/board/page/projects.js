@@ -10,7 +10,7 @@ import { steersItself, typing } from "./rail.js";
 import { restore, sash } from "./sash.js";
 import { KEPT, changed, moved, optionsOf, valueOf } from "./squads.js";
 import { roleName } from "./users.js";
-import { many, t } from "./words.js";
+import { t } from "./words.js";
 
 function mark(source) {
   if (!source.mark) return h("span.sq-mark.letter", { "aria-hidden": "true" }, source.name.slice(0, 1));
@@ -99,32 +99,13 @@ function mountSquad(root, wanted) {
     paintForm();
   }
 
-  async function remove() {
-    const done = await attempt(() => api("DELETE", `/api/projects/${selected}`));
-    if (!done) return;
-    state.projects = state.projects.filter((project) => project.id !== selected);
-    selected = "";
-    fresh();
-    pick(state.projects[0]?.id || "");
-  }
-
-  function askRemove(event) {
-    const anchor = event.currentTarget;
-    const name = savedOf()?.name || "";
-    openMenu({ anchor, label: t("Delete"), side: "top", groups: [{ label: t("Delete “{}”? Its folders stay on disk.", name), items: [{ label: t("Delete"), icon: "trash", run: remove }] }] });
-  }
-
   const actions = h("div.sq-actions");
   function paintActions() {
     const now = dirty();
-    const used = selected ? state.cards.filter((card) => card.project === selected && card.column !== "done").length : 0;
     replace(
       actions,
       h("button.btn.primary", { type: "submit", disabled: saving || !now }, saving ? t("Saving…") : t("Save")),
       now && !saving ? h("button.sq-quiet", { type: "button", onclick: discard }, t("Discard")) : null,
-      h("span.sq-grow"),
-      used ? h("span.sq-used", {}, many("{} open task", "{} open tasks", used)) : null,
-      selected ? h("button.btn.ghost.danger", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: askRemove }, icon("trash"), t("Delete")) : null,
     );
   }
 

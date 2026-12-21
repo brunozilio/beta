@@ -49,9 +49,7 @@ Current folder	Dossier actuel
 Dark or light	Sombre ou clair
 Default	Par défaut
 Default model	Modèle par défaut
-Delete	Supprimer
 Delete task	Supprimer la tâche
-Delete “{}”? Its folders stay on disk.	Supprimer « {} » ? Ses dossiers restent sur le disque.
 Delete “{}”? Unpushed work is lost.	Supprimer « {} » ? Le travail non poussé est perdu.
 Describe a task	Décrivez une tâche
 Describe a task below	Décrivez une tâche ci-dessous
@@ -229,8 +227,6 @@ open|pull	ouverte
 {} more lines	{} lignes de plus
 {} new task	{} nouvelle tâche
 {} new tasks	{} nouvelles tâches
-{} open task	{} tâche ouverte
-{} open tasks	{} tâches ouvertes
 {} repositories	{} dépôts
 {} repository	{} dépôt
 {} saved	{} enregistré

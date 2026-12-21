@@ -33,8 +33,6 @@
 .sq-pick[aria-expanded="true"] { background-color: var(--bg-hover); }
 .sq-link { flex: none; height: 26px; margin: 0 -5px 0 auto; padding: 0 8px; border-radius: 7px; font-size: var(--type-meta); font-weight: 500; color: var(--text-2); transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
 .sq-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-.sq-grow { flex: 1; }
-.sq-used { margin-right: 4px; font-size: var(--type-meta); color: var(--text-3); }
 .sq-quiet { display: inline-flex; align-items: center; height: 34px; padding: 0 10px; border-radius: var(--radius-s); font-size: var(--type-ui); font-weight: 500; color: var(--text-3); white-space: nowrap; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
 .sq-form textarea.input.sq-area { height: 168px; min-height: 0; padding: 10px 12px; line-height: 22px; resize: none; }
 .sq-trail { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; min-width: 0; }

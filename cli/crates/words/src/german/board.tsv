@@ -49,9 +49,7 @@ Current folder	Aktueller Ordner
 Dark or light	Dunkel oder hell
 Default	Standard
 Default model	Standardmodell
-Delete	Löschen
 Delete task	Aufgabe löschen
-Delete “{}”? Its folders stay on disk.	„{}“ löschen? Die Ordner bleiben auf der Festplatte.
 Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
 Describe a task	Beschreibe eine Aufgabe
 Describe a task below	Beschreibe unten eine Aufgabe
@@ -229,8 +227,6 @@ open|pull	offen
 {} more lines	{} weitere Zeilen
 {} new task	{} neue Aufgabe
 {} new tasks	{} neue Aufgaben
-{} open task	{} offene Aufgabe
-{} open tasks	{} offene Aufgaben
 {} repositories	{} Repositorys
 {} repository	{} Repository
 {} saved	{} gespeichert

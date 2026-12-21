@@ -49,9 +49,7 @@ Current folder	Cartella corrente
 Dark or light	Scuro o chiaro
 Default	Predefinito
 Default model	Modello predefinito
-Delete	Elimina
 Delete task	Elimina attività
-Delete “{}”? Its folders stay on disk.	Eliminare “{}”? Le cartelle restano sul disco.
 Delete “{}”? Unpushed work is lost.	Eliminare “{}”? Il lavoro non inviato va perso.
 Describe a task	Descrivi un'attività
 Describe a task below	Descrivi un'attività qui sotto
@@ -229,8 +227,6 @@ open|pull	aperta
 {} more lines	altre {} righe
 {} new task	{} nuova attività
 {} new tasks	{} nuove attività
-{} open task	{} attività aperta
-{} open tasks	{} attività aperte
 {} repositories	{} repository
 {} repository	{} repository
 {} saved	{} salvato
