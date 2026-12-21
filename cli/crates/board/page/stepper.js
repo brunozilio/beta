@@ -50,7 +50,7 @@ export function stagesPane(stages, { open, view, picked, onOpen, onPick }) {
     const look = `section.stage-part.${stage.when}${stage.id === view ? ".in-view" : ""}`;
     const body = stage.steps.length ? h("ol.steps", {}, stage.steps.map((each) => step(each, { picked, onPick }))) : null;
     if (!body) return h(look, {}, h("h2", {}, h("span.stage-head.still", {}, h("span.stage-name", {}, stage.name), h("span.stage-side", {}, sideOf(stage)))));
-    const shown = open[stage.id] ?? stage.when === "now";
+    const shown = open[stage.id] ?? (stage.when === "now" || stage.id === view);
     const id = `stage-${stage.id}`;
     return h(
       look,

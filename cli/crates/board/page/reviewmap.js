@@ -87,7 +87,7 @@ export function flowsView(cluster) {
         h(
           "ol",
           {},
-          (flow.steps || []).map((step, index) => h("li", {}, h("span.rv-step", { "aria-hidden": "true" }, String(index + 1)), h("span", {}, step))),
+          (flow.steps || []).map((step) => h("li", {}, h("i.rv-step", { "aria-hidden": "true" }), h("span", {}, step))),
         ),
       ),
     ),

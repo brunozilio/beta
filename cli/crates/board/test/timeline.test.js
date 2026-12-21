@@ -165,7 +165,7 @@ globalThis.setTimeout = () => 1;
 globalThis.clearTimeout = () => {};
 
 const { timeline } = await import("../page/timeline.js");
-const { allowedSaid, answersOf, askedRow, permissionCard, permissionInline, permissionMenu, questionCard, questionKey } = await import("../page/asking.js");
+const { allowedSaid, answersOf, askedRow, permissionInline, permissionMenu, permissionShown, questionCard, questionKey } = await import("../page/asking.js");
 const { copyButton, diffBlock } = await import("../page/diffblock.js");
 const { cut, flipKey, opened, outcome } = await import("../page/folding.js");
 
@@ -391,9 +391,11 @@ test("a permission offers Accept on Y and Dismiss on N, then the quieter always 
   assert.deepEqual(edit.map((choice) => choice.key), ["Y", "N", "A"]);
   assert.ok(edit[0].label.matches("span.say.yes"));
   assert.ok(edit[1].label.matches("span.say.no"));
-  const shown = permissionCard({ tool: "Bash", input: { command: "pnpm db:migrate --name v2" } }, "/repo", document.createElement("div"));
-  assert.equal(shown.querySelector(".codecard-label").textContent, "bash");
+  const shown = permissionShown({ tool: "Bash", input: { command: "pnpm db:migrate --name v2" } }, "/repo");
+  assert.ok(shown.matches("div.cmd"));
   assert.equal(shown.querySelector(".cmdline").textContent, "$pnpm db:migrate --name v2");
+  const edited = permissionShown({ tool: "Edit", input: { file_path: "/repo/a.ts", old_string: "a", new_string: "b" } }, "/repo");
+  assert.ok(edited.querySelector(".codecard-label"));
 });
 
 test("an inline permission shows its command with Accept, Dismiss and a quieter Always allow, and says what was answered", () => {

@@ -12,9 +12,11 @@ import { many, t } from "./words.js";
 import { changesView, clustersOf, flowsView, railView, reviewed, startOf, stepped, tabsOf, tabsView, waiting } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
 import { neighbours } from "./stages.js";
+import { taskHop } from "./stepper.js";
 
 const METHOD = "board.review.method";
-const LABELS = { merge: () => t("Create a merge commit"), squash: () => t("Squash and merge"), rebase: () => t("Rebase and merge") };
+const SHORT = { merge: () => t("Merge"), squash: () => t("Squash"), rebase: () => t("Rebase") };
+const LABELS = { merge: () => t("Merge commit"), squash: () => t("Squash and merge"), rebase: () => t("Rebase and merge") };
 const CHECKS = { passing: ["done", () => t("Checks passing")], failing: ["fail", () => t("Checks failing")], pending: ["wait", () => t("Checks running")] };
 
 function read(key, fallback) {
@@ -238,20 +240,20 @@ export function mountReview(root, id, tools, pane = null) {
     const pull = card.pull;
     if (!pull) {
       const reason = deliverBlocked(card, state.may);
-      return [gated("button.btn.primary.rv-wide", { reason, label: t("Open pull request"), run: deliver }, icon("pull"), busy === "deliver" ? t("Opening…") : t("Open pull request")), reason];
+      return gated("button.btn.primary.rv-wide", { reason, label: t("Open pull request"), run: deliver }, icon("pull"), busy === "deliver" ? t("Opening…") : t("Open pull request"));
     }
-    if (pull.state === "MERGED") return [h("div.rv-merged", { role: "status" }, icon("merged"), t("Merged"), h("span", {}, `#${pull.number}`)), ""];
+    if (pull.state === "MERGED") return h("div.rv-merged", { role: "status" }, icon("merged"), t("Merged"), h("span", {}, `#${pull.number}`));
     const reason = mergeBlocked(card, state.may) || reasonLeft();
     const chevron = h(`button.btn${reason ? "" : ".primary"}.rv-method`, { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Merge method"), "data-tip": t("Merge method"), onclick: () => choose(chevron) }, icon("down"));
-    const main = gated("button.btn.primary.rv-merge-main", { reason, label: t("Merge"), run: merge, extra: reason ? {} : { "data-tip": LABELS[method()](), "data-keys": "M" } }, icon("merged"), busy === "merge" ? t("Merging…") : [t("Merge"), h("kbd", { "aria-hidden": "true" }, "M")]);
-    return [h("div.rv-merge", { role: "group", "aria-label": t("Merge") }, main, chevron), reason];
+    const main = gated("button.btn.primary.rv-merge-main", { reason, label: t("Merge"), run: merge, extra: reason ? {} : { "data-tip": LABELS[method()](), "data-keys": "M" } }, busy === "merge" ? t("Merging…") : [SHORT[method()](), h("kbd", { "aria-hidden": "true" }, "M")]);
+    return h("div.rv-merge", { role: "group", "aria-label": t("Merge") }, main, chevron);
   }
 
   function paintSide(card) {
     if (!card || !files.length) return replace(side);
     const waiting = queued(notes);
     const blocked = sendBlocked(waiting.length, state.may);
-    const [action, why] = merger(card);
+    const action = merger(card);
     const approveWhy = approveBlocked(card, state.may) || reasonLeft();
     const requestWhy = sendBlocked(waiting.length, state.may);
     replace(
@@ -278,15 +280,14 @@ export function mountReview(root, id, tools, pane = null) {
                 ),
               ),
             )
-          : h("p.rv-quiet", {}, t("No notes yet")),
-        gated("button.btn.rv-send", { reason: blocked, label: t("Send notes"), run: () => send(false) }, icon("arrowUp"), busy === "send" ? t("Sending…") : waiting.length ? many("Send {} note", "Send {} notes", waiting.length) : t("Send notes")),
+          : null,
+        waiting.length ? gated("button.btn.rv-send", { reason: blocked, label: t("Send"), run: () => send(false), extra: blocked ? {} : { "data-tip": t("Send the notes to the agent"), "data-side": "top" } }, icon("arrowUp"), busy === "send" ? t("Sending…") : t("Send")) : null,
       ),
       h(
         "div.rv-verdict",
         {},
         cluster() ? marker(cluster()) : null,
         action,
-        why ? h("p.rv-why", { role: "status" }, why) : null,
         h(
           "div.rv-verdict-row",
           {},
@@ -335,14 +336,15 @@ export function mountReview(root, id, tools, pane = null) {
     const removed = Number.isFinite(pull?.deletions) ? pull.deletions : sum.removed;
     const check = CHECKS[pull?.checks];
     const source = pull
-      ? h("span.rv-source", {}, icon(pull.state === "MERGED" ? "merged" : "pull"), `#${pull.number}`)
+      ? h(`span.rv-source.${pull.state === "MERGED" ? "merged" : pull.state === "OPEN" ? "open" : "closed"}`, {}, icon(pull.state === "MERGED" ? "merged" : "pull"), `#${pull.number}`)
       : h("span.rv-source", {}, icon("git"), t("Working changes"));
     replace(
       tools,
       files.length || pull ? [source, delta(added, removed)] : null,
       check ? h(`span.rv-checks.${pull.checks}`, { "data-tip": check[1](), "aria-label": check[1](), role: "img" }, glyph(check[0], 14)) : null,
       files.length ? progress() : null,
-      pull ? h("a.btn.rv-pr", { href: pull.url, target: "_blank", rel: "noreferrer" }, t("View PR"), icon("external")) : null,
+      pull ? h("a.btn.rv-pr", { href: pull.url, target: "_blank", rel: "noreferrer" }, t("View PR"), glyph("out", 14)) : null,
+      pane ? taskHop({ ...neighbours(state.cards, id), onHop: hop }) : null,
     );
   }
 

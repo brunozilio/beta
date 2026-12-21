@@ -397,7 +397,6 @@ Back to the task	Voltar à tarefa
 Checks are failing	As verificações estão falhando
 Checks are still running	As verificações ainda estão rodando
 Checks passing	Verificações passando
-Create a merge commit	Criar um commit de merge
 Deleted	Removido
 Edit note	Editar nota
 Leave a note for the agent	Deixe uma nota para o agente
@@ -410,7 +409,6 @@ Moves the task to Done without a pull request	Move a tarefa para Concluído sem 
 Moves the task to Done; the pull request stays as it is on GitHub	Move a tarefa para Concluído; o pull request fica como está no GitHub
 New	Novo
 No changes to review	Nenhuma mudança para revisar
-No notes yet	Nenhuma nota ainda
 Note on this line	Nota nesta linha
 Notes	Notas
 Opening…	Abrindo…
@@ -421,9 +419,6 @@ Remove note	Remover nota
 Renamed	Renomeado
 Request changes	Pedir mudanças
 Review	Revisão
-Send notes	Enviar notas
-Send {} note	Enviar {} nota
-Send {} notes	Enviar {} notas
 Sending…	Enviando…
 Sends the notes to the agent and asks for changes	Envia as notas ao agente e pede mudanças
 Sent	Enviada
@@ -571,3 +566,8 @@ Squad actions	Ações do squad
 Delete squad	Excluir squad
 Review clusters	Revisar os grupos
 Ship	Entregar
+Wants to run a command	Quer executar um comando
+Squash	Squash
+Rebase	Rebase
+Send the notes to the agent	Enviar as notas ao agente
+Merge commit	Commit de merge

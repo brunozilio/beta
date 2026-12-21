@@ -214,11 +214,11 @@ function createComposer(options) {
   }
 
   function openModels() {
-    toggleMenu({ anchor: modelButton, label: t("Model"), side: "top-end", groups: [{ items: modelItems("model") }] });
+    toggleMenu({ anchor: modelButton, label: t("Model"), side: "top-end", width: 300, groups: [{ items: modelItems("model") }] });
   }
 
   function openEfforts() {
-    toggleMenu({ anchor: effortButton, label: t("Effort"), side: "top-end", groups: [{ items: EFFORTS.map((each) => ({ label: each.label(), on: each.value === local.effort, run: () => setEffort(each.value) })) }] });
+    toggleMenu({ anchor: effortButton, label: t("Effort"), side: "top-end", width: 168, groups: [{ items: EFFORTS.map((each) => ({ label: each.label(), on: each.value === local.effort, run: () => setEffort(each.value) })) }] });
   }
 
   function actionRows() {

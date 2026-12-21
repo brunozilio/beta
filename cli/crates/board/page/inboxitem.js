@@ -1,6 +1,6 @@
 import { h, icon, ago, replace } from "./dom.js";
 import { api, attempt, open, state } from "./app.js";
-import { answersOf, permissionCard, permissionMenu, questionCard } from "./asking.js";
+import { answersOf, permissionMenu, permissionShown, questionCard } from "./asking.js";
 import { docOf, loadDiff } from "./diffs.js";
 import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
@@ -8,8 +8,6 @@ import { markdown } from "./md.js";
 import { planBody } from "./planview.js";
 import { verdictOf } from "./verdict.js";
 import { t } from "./words.js";
-
-const GLYPHS = { question: "help", permission: "shield", plan: "doc", failed: "fail" };
 
 function clock() {
   const holder = document.createElement("span");
@@ -21,8 +19,8 @@ export function kindGlyph(item) {
   if (item.done === "snoozed") return h("span.in-glyph", {}, clock());
   if (item.done === "merged") return h("span.in-glyph.merged", {}, icon("merged"));
   if (item.done) return h("span.in-glyph", {}, glyph(item.done === "unanswered" || item.done === "closed" ? "cross" : "done"));
-  if (item.kind === "review") return h("span.in-glyph.pass", {}, icon("pull"));
-  return h(`span.in-glyph.${item.kind === "failed" ? "stop" : "wait"}`, {}, glyph(GLYPHS[item.kind]));
+  if (item.kind === "failed") return h("span.in-glyph.stop", {}, glyph("fail"));
+  return h("span.in-glyph.wait", {}, glyph("wait"));
 }
 
 export const reviewOf = (item) => ({ name: "card", panes: [{ look: "review", id: item.card.id }] });
@@ -44,7 +42,7 @@ export function metaOf(item) {
   if (item.done === "snoozed") return t("Snoozed until {}", new Date(item.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }));
   if (item.done) return DONE[item.done]();
   if (item.kind === "question") return item.ask.questions?.[0]?.text || t("Has a question");
-  if (item.kind === "permission") return t("Asks to use {}", item.ask.tool);
+  if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
   if (item.kind === "plan") return t("Plan ready");
   if (item.kind === "review") return t("Changes ready");
   return item.error ? firstLine(item.error.text) : t("Stopped|state");
@@ -63,10 +61,15 @@ async function answer(item, body) {
 }
 
 function permission(item, held) {
-  const choices = permissionMenu(item.ask).map((choice) =>
-    h("button.choice", { type: "button", "data-letter": choice.key.toLowerCase(), disabled: held.sending, onclick: () => held.settle(() => answer(item, { choice: choice.id })) }, h("span.num", {}, choice.key), choice.label),
-  );
-  return permissionCard(item.ask, item.card.worktree || item.card.repo || "", h("div.choices", {}, choices));
+  const choose = (id) => held.settle(() => answer(item, { choice: id }));
+  const button = (id, look, label, letter, mark) =>
+    h(`button.say.${look}`, { type: "button", "data-letter": letter.toLowerCase(), disabled: held.sending, onclick: () => choose(id) }, mark ? glyph(mark) : null, label, look === "quiet" ? null : key(letter));
+  const always = permissionMenu(item.ask).some((choice) => choice.id === "always");
+  const openTask = h("button.say.quiet.in-open", { type: "button", onclick: () => open({ name: "card", id: item.card.id }) }, t("Open task"), key("↵"));
+  return [
+    permissionShown(item.ask, item.card.worktree || item.card.repo || ""),
+    h("div.actions.in-actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), always ? button("always", "quiet", t("Always allow"), "A", "") : null, openTask),
+  ];
 }
 
 function question(item, held) {
@@ -173,7 +176,7 @@ function actions(item, held, more) {
 
 function body(item, held) {
   if (item.done) return [h("p.in-facts", {}, kindGlyph(item), metaOf(item), h("i.sep"), ago(item.at))];
-  if (item.kind === "permission") return [permission(item, held)];
+
   if (item.kind === "question") return [question(item, held)];
   if (item.kind === "plan") return plan(item, held);
   if (item.kind === "review") return [factsOf(item.card), progressView(item.card)];
@@ -188,5 +191,6 @@ function primary(item, held) {
 }
 
 export function detailOf(item, held) {
+  if (item.kind === "permission" && !item.done) return [...head(item), ...permission(item, held)];
   return [...head(item), ...body(item, held), actions(item, held, { primary: primary(item, held) })];
 }

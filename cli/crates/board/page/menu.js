@@ -142,7 +142,7 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
         },
       })
     : null;
-  const field = input && h("div.sel-field", {}, icon("search"), input, keycap ? h("kbd.sel-key", { "aria-hidden": "true" }, keycap) : null);
+  const field = input && h("div.sel-field", {}, input, keycap ? h("kbd.sel-key", { "aria-hidden": "true" }, keycap) : null);
   const box = h(`div.sel${instant ? ".now" : ""}`, { role: "dialog", "aria-label": label, onkeydown: key }, field, head && h("div.sel-head", {}, head), menu.list);
   const focused = input || menu.list;
   if (width) box.style.width = `${width}px`;

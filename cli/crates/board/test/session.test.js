@@ -102,4 +102,5 @@ test("a task has changes to review only once its worktree holds a diff that is n
   assert.equal(changed(card({ worktree: "/w/t" }), { diff: null }), false);
   assert.equal(changed(card({ worktree: "" }), { diff: "diff --git a/x b/x" }), false);
   assert.equal(changed(card({ worktree: "/w/t" }), undefined), false);
+  assert.equal(changed(card({ worktree: "/w/t", pull: { state: "MERGED" } }), { diff: "diff --git a/x b/x" }), false);
 });

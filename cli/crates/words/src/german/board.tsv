@@ -397,7 +397,6 @@ Back to the task	Zurück zur Aufgabe
 Checks are failing	Die Prüfungen schlagen fehl
 Checks are still running	Die Prüfungen laufen noch
 Checks passing	Prüfungen bestanden
-Create a merge commit	Merge-Commit erstellen
 Deleted	Gelöscht
 Edit note	Notiz bearbeiten
 Leave a note for the agent	Hinterlasse eine Notiz für den Agenten
@@ -410,7 +409,6 @@ Moves the task to Done without a pull request	Verschiebt die Aufgabe ohne Pull R
 Moves the task to Done; the pull request stays as it is on GitHub	Verschiebt die Aufgabe nach Erledigt; der Pull Request bleibt auf GitHub, wie er ist
 New	Neu
 No changes to review	Keine Änderungen zu prüfen
-No notes yet	Noch keine Notizen
 Note on this line	Notiz zu dieser Zeile
 Notes	Notizen
 Opening…	Wird geöffnet…
@@ -421,9 +419,6 @@ Remove note	Notiz entfernen
 Renamed	Umbenannt
 Request changes	Änderungen anfordern
 Review	Prüfung
-Send notes	Notizen senden
-Send {} note	{} Notiz senden
-Send {} notes	{} Notizen senden
 Sending…	Wird gesendet…
 Sends the notes to the agent and asks for changes	Sendet die Notizen an den Agenten und fordert Änderungen an
 Sent	Gesendet
@@ -571,3 +566,8 @@ Squad actions	Aktionen der Squad
 Delete squad	Squad löschen
 Review clusters	Gruppen prüfen
 Ship	Ausliefern
+Wants to run a command	Möchte einen Befehl ausführen
+Squash	Squash
+Rebase	Rebase
+Send the notes to the agent	Die Notizen an den Agenten senden
+Merge commit	Merge-Commit

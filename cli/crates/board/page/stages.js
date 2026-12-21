@@ -149,5 +149,5 @@ export function neighbours(cards, id) {
 }
 
 export function changed(card, doc) {
-  return Boolean(card?.worktree && doc?.diff);
+  return Boolean(card?.worktree && doc?.diff && card.pull?.state !== "MERGED");
 }

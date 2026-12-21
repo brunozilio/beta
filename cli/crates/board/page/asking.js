@@ -75,16 +75,10 @@ export function permissionMenu(ask) {
   ].filter(Boolean);
 }
 
-export function permissionCard(ask, root, menu) {
-  const body = permissionBody(ask, root);
-  return h(
-    "div.ask.permission",
-    {},
-    h("div.ask-head", {}, h("span.ask-i", {}, glyph("wait")), h("h2", {}, ...body.title)),
-    body.sub ? h("div.ask-sub", {}, h("span", {}, body.sub)) : null,
-    body.card,
-    menu,
-  );
+export function permissionShown(ask, root) {
+  if (ask.tool !== "Bash" && ask.tool !== "REPL") return permissionBody(ask, root).card;
+  const input = ask.input || {};
+  return h("div.cmd", {}, commandLine(String((ask.tool === "REPL" ? input.code : input.command) ?? ""), ask.tool === "REPL" ? "›" : "$"));
 }
 
 export function permissionInline(ask, root, { choose, busy = "" }) {

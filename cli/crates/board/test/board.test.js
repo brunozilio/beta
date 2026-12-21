@@ -47,6 +47,17 @@ test("a card waiting on someone else says it asked or has a plan ready, with its
   assert.equal(viewOf(card({ state: "running" })).dated, true);
 });
 
+test("a pull request ready for review needs whoever drives the task, and is in review for everyone else", () => {
+  const review = { column: "review", owner: { id: "ana" }, pull: { number: 7, state: "OPEN", checks: "passing" } };
+  const seen = (more, me) => {
+    const view = viewOf(card({ ...review, ...more }), { me, may: { approve: true, drive: true } });
+    return [view.kind, view.lead, view.glyph, view.unread];
+  };
+  assert.deepEqual(seen({}, "ana"), ["need", "Needs you", "wait", true]);
+  assert.deepEqual(seen({}, "bia"), ["idle", "In review", "pull", false]);
+  assert.deepEqual(seen({ pull: { number: 7, state: "OPEN", checks: "failing" } }, "ana"), ["idle", "Checks failing", "pull", false]);
+});
+
 test("only a card that waits on a person carries the dot for something new", () => {
   assert.equal(viewOf(card({ state: "waiting" })).unread, true);
   for (const state of ["running", "failed", "idle"]) assert.equal(viewOf(card({ state })).unread, false);
