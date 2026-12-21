@@ -1,5 +1,5 @@
 .sq { flex: 1; min-width: 0; min-height: 0; display: flex; }
-.sq-list { flex: none; width: var(--squads-w, 320px); min-width: 0; padding: 12px 12px 148px; border-right: 1px solid var(--line); overflow: auto; }
+.sq-list { flex: none; width: var(--squads-w, 320px); min-width: 0; padding: 12px 12px var(--dock-room); border-right: 1px solid var(--line); overflow: auto; }
 .sq-list ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .sq-row { display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 12px; border-radius: var(--radius-l); text-align: left; font-size: var(--type-base); font-weight: 500; color: var(--text-2); transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
 .sq-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -7,7 +7,7 @@
 .sq-new:not(.on) { color: var(--text-3); }
 .sq-new .icon { flex: none; width: 16px; height: 16px; margin-left: -2px; }
 .sq-body { flex: 1; min-width: 0; overflow: auto; }
-.sq-form { max-width: 720px; display: flex; flex-direction: column; gap: 24px; padding: 32px 48px 148px; }
+.sq-form { max-width: 720px; display: flex; flex-direction: column; gap: 24px; padding: 32px 48px var(--dock-room); }
 .sq-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .sq-label { font-size: var(--type-meta); font-weight: 500; color: var(--text-3); }
 .sq-marked { display: inline-flex; align-items: center; gap: 6px; }

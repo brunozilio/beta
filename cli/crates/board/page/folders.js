@@ -1,7 +1,7 @@
 import { h, icon, replace, split } from "./dom.js";
 import { api, attempt, state } from "./app.js";
-import { openChecklist } from "./checklist.js";
 import { githubRow } from "./hub.js";
+import { toggleMenu } from "./menu.js";
 import { crumbs, toggled } from "./paths.js";
 import { cloneOf } from "./squads.js";
 import { many, t } from "./words.js";
@@ -87,7 +87,7 @@ export function repositoriesField({ folders, change, near }) {
     }
     const listed = () => (found?.repos || []).map((each) => ({ label: each.name, icon: "repo", side: each.private ? t("Private") : "", on: added(each.name) || cloning.has(each.name), run: () => clone(each.name) }));
     const server = state.may.manage ? [{ label: t("Choose a folder on the server…"), icon: "folder", leaves: true, run: () => browse(near() ? split(near()).dir : "") }] : [];
-    openChecklist({
+    toggleMenu({ keep: true,
       anchor: add,
       label: t("Repositories"),
       head,
@@ -117,7 +117,7 @@ export function repositoriesField({ folders, change, near }) {
       { "aria-label": t("Current folder") },
       crumbs(here.path).map((each) => h("button", { type: "button", "aria-current": each.path === here.path ? "true" : null, onclick: () => browse(each.path) }, each.name)),
     );
-    openChecklist({
+    toggleMenu({ keep: true,
       anchor: add,
       label: t("Folders"),
       head: trail,

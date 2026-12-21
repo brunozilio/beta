@@ -1,5 +1,6 @@
-import * as dom from "./dom.js";
-import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, state, toast } from "./app.js";
+import { h, icon, replace, split, toast } from "./dom.js";
+import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, state } from "./app.js";
+import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
 import { openConsole } from "./consolepanel.js";
 import { ACTIONS, actionsFor, chipOf, facing, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
@@ -11,7 +12,6 @@ import { createQueue, sendQueued, takeQueued } from "./queue.js";
 import { stageMark } from "./stages.js";
 import { t } from "./words.js";
 
-const { h, icon, replace, split } = dom;
 const HISTORY = "board.history";
 const TALL = 132;
 const GLYPHS = {
@@ -47,8 +47,7 @@ function taskMark(card) {
 }
 
 function told(text, label, run) {
-  if (dom.toast) return dom.toast(text, { action: { label, run } });
-  toast(text);
+  toast(text, { action: { label, run } });
 }
 
 function remembered() {
@@ -406,23 +405,7 @@ export function createComposer(options) {
   });
 
   paint();
-  return {
-    element,
-    textarea,
-    refresh: paint,
-    focus: () => textarea.focus(),
-    setMode: () => paint(),
-    keep: () => ({ text: textarea.value, images: local.images, start: textarea.selectionStart, end: textarea.selectionEnd }),
-    take: (held) => {
-      if (!held?.text && !held?.images?.length) return;
-      textarea.value = held.text;
-      local.images = held.images || [];
-      textarea.setSelectionRange(held.start, held.end);
-      grow();
-      paint();
-    },
-    fill: (text) => write(text, text.length),
-  };
+  return { element, refresh: paint, focus: () => textarea.focus() };
 }
 
 export async function filesOf(id, query) {
@@ -462,7 +445,7 @@ function createDock() {
     const card = target();
     const fresh = { label: t("New task"), icon: taskMark(null), on: !card, run: () => aim("") };
     const tasks = state.cards.map((each) => ({ label: each.title, side: each.key || "", icon: taskMark(each), on: each.id === card?.id, run: () => aim(each.id) }));
-    toggleMenu({ anchor: sendTo, label: t("Send to"), search: true, placeholder: t("Send to…"), side: "top-end", groups: [{ items: [fresh] }, { label: t("Tasks"), items: tasks }] });
+    toggleMenu({ anchor: sendTo, label: t("Send to"), search: true, placeholder: t("Send to…"), side: "top-end", width: 340, groups: [{ items: [fresh] }, { label: t("Tasks"), items: tasks }] });
   }
 
   function aim(id) {
@@ -506,6 +489,8 @@ function createDock() {
     const card = target();
     if (!card) return create(draft);
     const running = card.state === "running";
+    const asking = pendingAsk(card);
+    if (asking?.ask === "permission" && draft.text && !draft.images?.length) return attempt(() => api("POST", `/api/cards/${card.id}/answer`, { asked: asking.asked, choice: "instead", text: draft.text }));
     const sent = await attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: draft.text, images: draft.images, effort: draft.effort }));
     if (sent && !face()) told(sentNote(card, running), ...opener(card));
   }
@@ -534,7 +519,15 @@ function createDock() {
     composer.refresh();
   }
 
-  return { element, update, focus: composer.focus };
+  function focus(fresh) {
+    if (fresh && !face()) {
+      chosen = "";
+      composer.refresh();
+    }
+    composer.focus();
+  }
+
+  return { element, update, focus };
 }
 
 const docks = new WeakMap();
@@ -552,6 +545,6 @@ export function mountDock(panel) {
   return dock;
 }
 
-export function focusDock() {
-  latest?.focus();
+export function focusDock(fresh = false) {
+  latest?.focus(fresh);
 }

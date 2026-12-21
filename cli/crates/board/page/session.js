@@ -1,6 +1,8 @@
 import { h, icon, replace, relative } from "./dom.js";
 import { api, attempt, card as cardOf, open, state, toast } from "./app.js";
-import { createComposer, filesOf } from "./composer.js";
+import { focusDock } from "./composer.js";
+import { briefSettled } from "./brief.js";
+import { hasRepos } from "./dock.js";
 import { timeline } from "./timeline.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
@@ -16,8 +18,7 @@ import { retry } from "./inboxitem.js";
 import { judgeable, verdictKey, verdictOf } from "./verdict.js";
 import { many, t } from "./words.js";
 import { slot } from "./slots.js";
-
-const hasRepos = (card) => (card.trees ? card.trees.length > 0 : Boolean(card.repo));
+import "./taskfill.js";
 
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 const LOCK = 700;
@@ -34,8 +35,7 @@ export function mountSession(root, id, tools, pane) {
   const scroller = h("div.timeline");
   const inner = h("div.timeline-inner");
   scroller.append(inner);
-  const composerWrap = h("div.composer-wrap");
-  const centre = h("section.task-centre", {}, scroller, composerWrap);
+  const centre = h("section.task-centre", {}, scroller);
   const stagesFold = folding("stages", () => nav);
   const stagesSash = sash({
     name: "stages-w",
@@ -71,43 +71,6 @@ export function mountSession(root, id, tools, pane) {
   window.addEventListener("focus", fresh);
   pane.menu?.(menuGroups);
 
-  const composer = createComposer({
-    placeholder: t("Ask {}", brand.title),
-    mode: () => current()?.mode,
-    effort: () => current()?.effort,
-    model: () => current()?.model,
-    running: () => current()?.state === "running",
-    task: current,
-    files: (query) => filesOf(id, query),
-    onEffort: (effort) => ((current().effort = effort), attempt(() => api("PATCH", `/api/cards/${id}`, { effort }))),
-    onModel: (model) => ((current().model = model), attempt(() => api("PATCH", `/api/cards/${id}`, { model }))),
-    onStop: () => attempt(() => api("POST", `/api/cards/${id}/stop`)),
-    images: true,
-    onSend: ({ text, images, effort }) => {
-      stick = true;
-      const asking = pendingAsk(current());
-      if (asking?.ask === "permission" && state.may.drive && text && !images?.length) return reply(asking.asked, { choice: "instead", text });
-      attempt(() => api("POST", `/api/cards/${id}/message`, { text, images, effort }));
-    },
-    actions: () => actions(),
-  });
-  composerWrap.append(composer.element);
-
-  function actions() {
-    const card = current();
-    if (!card) return [];
-    const list = [];
-    if (card.column === "backlog" && card.state !== "running") list.push({ name: t("Start planning"), description: t("Explore the code and plan"), icon: "play", run: start });
-    if (card.state === "running") list.push({ name: t("Stop agent"), description: t("End the current run"), run: () => attempt(() => api("POST", `/api/cards/${id}/stop`)) });
-    if (card.worktree && hasRepos(card) && !card.pull) list.push({ name: t("Open pull request"), description: t("Push the branch"), icon: "pull", run: deliver });
-    if (card.pull) list.push({ name: t("View pull request"), description: t("#{} on GitHub", card.pull.number), icon: "external", run: () => window.open(card.pull.url, "_blank") });
-    if (card.link) list.push({ name: t("Open issue"), description: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
-    if (card.worktree) list.push({ name: t("Copy terminal command"), description: t("Open this worktree in a terminal"), icon: "terminal", run: copyCommand });
-    list.push({ name: t("Move to done"), description: t("Close the task"), run: done });
-    list.push({ name: t("Delete task"), description: t("Remove the card and its worktree"), icon: "trash", run: remove });
-    return list;
-  }
-
   function menuGroups() {
     const card = current();
     if (!card) return [];
@@ -129,6 +92,8 @@ export function mountSession(root, id, tools, pane) {
   }
 
   async function start() {
+    if (inner.contains(document.activeElement)) document.activeElement.blur();
+    await briefSettled(id);
     await attempt(() => api("POST", `/api/cards/${id}/start`));
   }
 
@@ -447,7 +412,7 @@ export function mountSession(root, id, tools, pane) {
   }
 
   function holding() {
-    if (document.activeElement?.closest?.(".verdict, .cmt-pop")) return true;
+    if (document.activeElement?.closest?.(".verdict, .cmt-pop, .bf-doc")) return true;
     const selection = window.getSelection();
     return Boolean(selection && !selection.isCollapsed && inner.contains(selection.anchorNode));
   }
@@ -467,8 +432,6 @@ export function mountSession(root, id, tools, pane) {
     if (!rewinding) judged(card, nodes);
     const focusedField = document.activeElement?.closest?.(".tl-ask") ? document.activeElement.selectionStart : null;
     replace(inner, nodes);
-    composerWrap.hidden = !pane.speaks();
-    composerWrap.classList.toggle("dimmed", Boolean(rewinding));
     if (focusedField !== null) {
       const input = inner.querySelector(".tl-ask input");
       input?.focus();
@@ -560,7 +523,8 @@ export function mountSession(root, id, tools, pane) {
       if (plan) pick(plan.id);
     },
     openFile,
-    focus: () => composer.focus(),
+    focus: () => focusDock(),
+    review: () => pane.stage("review"),
   };
 
   function land(card) {
@@ -589,14 +553,10 @@ export function mountSession(root, id, tools, pane) {
     paintStream(card);
     land(card);
     paintChanges(card);
-    composer.setMode(card.mode);
-    composer.refresh();
   }
 
   return {
     update,
-    keep: composer.keep,
-    take: composer.take,
     destroy: () => {
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("focus", fresh);

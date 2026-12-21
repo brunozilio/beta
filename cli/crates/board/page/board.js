@@ -1,35 +1,11 @@
 import { h, replace, ago } from "./dom.js";
-import { api, attempt, isCommand, open, pickDefaults, projectName, state, toast, toggleTheme } from "./app.js";
+import { api, attempt, open, projectName, state, toast } from "./app.js";
 import { columnsOf, droppable, pictures, pullTitle, said, shownPerson, viewOf } from "./cardview.js";
 import { cardProps, watchCardKeys } from "./cardprops.js";
-import { openConsole } from "./consolepanel.js";
-import { createComposer } from "./composer.js";
+import { cardSvg, working } from "./cardglyph.js";
+import { ofSquad } from "./squad.js";
 import { stageMark } from "./stages.js";
 import { many, t } from "./words.js";
-
-const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
-
-const GLYPHS = {
-  draft: '<circle cx="8" cy="8" r="6.2" stroke-dasharray="2.2 2.67"/>',
-  wait: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="3.4"/><path d="M6.5 6.1v3.8M9.5 6.1v3.8"/>',
-  fail: '<circle cx="8" cy="8" r="6.3"/><path d="M5.9 5.9l4.2 4.2M10.1 5.9l-4.2 4.2"/>',
-  stop: '<rect x="4.5" y="4.5" width="7" height="7" rx="1" fill="currentColor" stroke="none"/>',
-  pull: '<circle cx="4.2" cy="3.8" r="1.6"/><circle cx="4.2" cy="12.2" r="1.6"/><circle cx="11.8" cy="12.2" r="1.6"/><path d="M4.2 5.4v5.2M11.8 10.6V7.2a2 2 0 0 0-2-2H8M9.6 3.6L8 5.2l1.6 1.6"/>',
-  merged: '<circle cx="4.2" cy="3.8" r="1.6"/><circle cx="4.2" cy="12.2" r="1.6"/><circle cx="11.8" cy="8.4" r="1.6"/><path d="M4.2 5.4v5.2M4.2 5.4c0 2 1.8 3 6 3"/>',
-  closed: '<circle cx="4.2" cy="3.8" r="1.6"/><circle cx="4.2" cy="12.2" r="1.6"/><circle cx="11.8" cy="12.2" r="1.6"/><path d="M4.2 5.4v5.2M11.8 10.6V8.4M10.2 2.4l3.2 3.2M13.4 2.4l-3.2 3.2"/>',
-  ask: '<circle cx="8" cy="8" r="6.3"/><path d="M6.2 6.3a1.9 1.9 0 0 1 3.7.6c0 1.3-1.9 1.6-1.9 2.8M8 11.7v.1"/>',
-  clip: '<path d="M13 7.4l-5.2 5.2a3.1 3.1 0 0 1-4.4-4.4l5.6-5.6a2.1 2.1 0 0 1 3 3L6.5 11a1 1 0 0 1-1.5-1.5l4.8-4.8"/>',
-};
-
-function svg(markup, size, view = 16) {
-  const span = document.createElement("span");
-  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${view} ${view}" ${STROKE} aria-hidden="true">${markup}</svg>`;
-  return span.firstElementChild;
-}
-
-function working() {
-  return h("span.card-work", { role: "img", "aria-label": t("Working") }, Array.from({ length: 9 }, () => h("i")));
-}
 
 function glyphOf(card, view) {
   if (!view.glyph) return h("span.card-glyph");
@@ -39,10 +15,10 @@ function glyphOf(card, view) {
     return h(
       `a.card-glyph.card-pull.g-${view.glyph}.${view.tone}`,
       { href: card.pull.url, target: "_blank", rel: "noreferrer", "aria-label": title, "data-tip": title, "data-side": "top", draggable: "false" },
-      svg(GLYPHS[view.glyph], 16),
+      cardSvg(view.glyph, 16),
     );
   }
-  return h(`span.card-glyph.g-${view.glyph}`, {}, svg(GLYPHS[view.glyph], view.glyph === "stop" ? 14 : 16));
+  return h(`span.card-glyph.g-${view.glyph}`, {}, cardSvg(view.glyph, view.glyph === "stop" ? 14 : 16));
 }
 
 function viewer() {
@@ -81,7 +57,7 @@ function tile(card, update) {
       view.unread ? h("i.card-new") : null,
       h("span.lead", {}, view.lead),
       view.dated ? h("span.when", {}, h("i.sep"), h("span.time", {}, age)) : null,
-      attached ? h("span.card-clip", { title: many("{} picture attached", "{} pictures attached", attached) }, svg(GLYPHS.clip, 14), attached) : null,
+      attached ? h("span.card-clip", { title: many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
     ),
     glyphOf(card, view),
     cardProps(card, update),
@@ -115,61 +91,10 @@ function glide(before) {
 
 export function mountBoard(root) {
   const columns = h("div.columns");
-  const composerHost = h("div.board-compose");
-  let project = state.lastProject;
-
-  const composer = createComposer({
-    placeholder: t("Describe a task"),
-    model: () => state.picked.model || "",
-    effort: () => state.picked.effort || state.effort,
-    onModel: (model) => pickDefaults({ ...state.picked, model }),
-    onEffort: (effort) => pickDefaults({ ...state.picked, effort }),
-    selects: () => [
-      {
-        name: "project",
-        label: t("Project"),
-        icon: "repo",
-        value: state.projects.some((each) => each.id === project) ? project : "",
-        choices: [{ value: "", label: t("No project") }, ...state.projects.map((each) => ({ value: each.id, label: each.name, description: (each.repos || []).map((repo) => repo.name).join(", ") }))],
-        footer: state.allowed.projects && { label: state.projects.length ? t("Manage projects") : t("New project"), run: () => open({ name: "projects" }) },
-        choose: (value) => {
-          project = value;
-          state.lastProject = value;
-          localStorage.setItem("board.project", value);
-        },
-      },
-    ],
-    actions: () => [
-      { name: t("Sync issues"), description: t("Import your issues"), icon: "refresh", run: sync },
-      { name: t("Toggle theme"), description: t("Dark or light"), run: toggleTheme },
-      ...(state.may.manage ? [{ name: t("Open console"), description: t("Command output"), run: openConsole }] : []),
-    ],
-    images: true,
-    titled: true,
-    onSend: async ({ text, title, description, images, model, effort }) => {
-      if (isCommand(text)) {
-        if (!state.may.manage) return toast(t("Only admins can run commands"), true);
-        openConsole();
-        await attempt(() => api("POST", "/api/console", { text }));
-        return;
-      }
-      if (!state.projects.some((each) => each.id === project)) project = "";
-      const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, start: true }));
-      if (made) toast(t("Task created"), { action: { label: t("Open"), run: () => open({ name: "card", id: made.id }) } });
-    },
-  });
-  composerHost.append(composer.element);
-
-  async function sync() {
-    const done = await attempt(() => api("POST", "/api/jira/sync"));
-    if (done) toast(done.added ? many("{} new task", "{} new tasks", done.added) : t("Up to date"));
-  }
-
   const board = h(
     "section.board",
     { "aria-label": t("Board") },
     columns,
-    composerHost,
   );
   root.append(board);
   const unwatch = watchCardKeys(columns);
@@ -224,12 +149,11 @@ export function mountBoard(root) {
     const first = !columns.childElementCount;
     const held = document.activeElement?.closest?.(".columns .card");
     const part = held && [...document.activeElement.classList].filter((name) => name.startsWith("card-")).pop();
-    replace(columns, columnsOf(state.cards, viewer()).map(column));
+    replace(columns, columnsOf(ofSquad(state.cards, state), viewer()).map(column));
     if (held) columns.querySelector(`.card[data-id="${CSS.escape(held.dataset.id)}"] .${part || "card-open"}`)?.focus({ preventScroll: true });
     columns.querySelectorAll(".column-body").forEach((body, index) => (body.scrollTop = scroll[index] || 0));
     if (!first) glide(before);
-    composer.refresh();
   }
 
-  return { update, keep: composer.keep, take: composer.take, destroy: unwatch };
+  return { update, destroy: unwatch };
 }

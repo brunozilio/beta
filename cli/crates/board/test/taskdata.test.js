@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
 import { lasted, summaryCard, summaryRows, testsSaid, tokens } from "../page/summary.js";
-import { outlineOf, planCard, planName, planText } from "../page/planview.js";
+import { outlineOf, planBody, planName } from "../page/planview.js";
 import { pullRow, ready, readyRow } from "../page/prrows.js";
-import { bounded, briefCard, briefOf, same } from "../page/brief.js";
+import { bounded, briefDoc, briefOf, same } from "../page/brief.js";
 
 fakeDom();
 
@@ -62,14 +62,15 @@ test("a plan named only Plan gives no name, so its row does not say it twice", (
   assert.equal(planName({ plan: "no heading" }), "");
 });
 
-test("a plan's outline is used only when it has steps, and copies as a numbered list", () => {
+test("a plan's outline is used only when it has steps, and lists its goal, steps and files", () => {
   assert.equal(outlineOf({ outline: null }), null);
   assert.equal(outlineOf({ outline: { steps: ["", 3] } }), null);
   const outline = outlineOf({ outline: { goal: "Refund in full.", steps: ["Endpoint", "Ledger"], files: ["src/a.rs", 7] } });
   assert.deepEqual(outline.files, ["src/a.rs"]);
-  assert.equal(planText(outline), "Refund in full.\n1. Endpoint\n2. Ledger");
-  assert.equal(planCard({ plan: "# Plan\n\nprose" }), null);
-  assert.notEqual(planCard({ outline: { goal: "", steps: ["One"], files: [] } }), null);
+  assert.equal(planBody({ plan: "# Plan\n\nprose" }), null);
+  const body = planBody({ outline: { goal: "Refund in full.", steps: ["Endpoint", "Ledger"], files: ["src/a.rs"] } });
+  assert.equal(body.querySelector(".pv-steps").children.length, 2);
+  assert.equal(body.querySelector(".pv-files").textContent, "src/a.rs");
 });
 
 test("each event of a pull request is a row, and an unknown one is none", () => {
@@ -103,20 +104,16 @@ test("a brief sends its problem and criteria trimmed, bounded and without empty 
   assert.ok(same(brief, { problem: "Carts look blank", criteria: [{ text: "Says empty", done: true }, { text: "x".repeat(500) }] }));
 });
 
-test("a brief is read from the card, and whoever may not drive gets it without fields or a start", () => {
+test("a brief is read from the card, and only whoever may drive gets fields to write in", () => {
   const written = card({ column: "backlog", project: "p", brief: { problem: "Carts look blank", criteria: [{ text: "Says empty", done: false }, { text: 7 }] } });
   assert.deepEqual(briefOf(written), { problem: "Carts look blank", criteria: [{ text: "Says empty", done: false }] });
   assert.deepEqual(briefOf(card()), { problem: "", criteria: [] });
-  const shown = briefCard(written);
-  assert.equal(shown.querySelector(".bf-start"), null);
+  const shown = briefDoc(written);
   assert.equal(shown.querySelector(".bf-problem").getAttribute("contenteditable"), null);
-  assert.equal(briefCard(card({ column: "backlog" })), null);
-  let started = 0;
-  const driven = briefCard(written, { drive: true, onSave: () => true, onStart: () => (started += 1) });
+  assert.equal(briefDoc(card({ column: "backlog" })), null);
+  const driven = briefDoc(written, { drive: true, onSave: () => true });
   assert.equal(driven.querySelector(".bf-problem").getAttribute("contenteditable"), "plaintext-only");
   assert.equal(driven.querySelectorAll(".bf-text").length, 2);
-  driven.querySelector(".bf-start").click();
-  return new Promise((done) => setTimeout(() => (assert.equal(started, 1), done()), 0));
 });
 
 test("a test run says how many failed, or else how many passed", () => {

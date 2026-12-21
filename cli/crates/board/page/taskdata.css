@@ -8,7 +8,6 @@
 .sum-row.sum-total { height: 44px; margin-top: 6px; border-top: 1px dashed var(--ring); font-size: var(--type-base); }
 .sum-total dt, .sum-total dd { font-weight: 600; color: var(--text); }
 
-.pv-card { max-width: 620px; }
 .pv-goal { margin: 0 0 10px; font-size: var(--type-base); line-height: 22px; color: var(--text); text-wrap: pretty; }
 .pv-steps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: var(--type-ui); line-height: 22px; color: var(--text-2); }
 .pv-steps li { display: flex; align-items: flex-start; gap: 10px; }
@@ -23,7 +22,7 @@
 
 .tl-side.ok { color: var(--pass); font-weight: 500; }
 .tl-i.pr-open { color: var(--pass); }
-.tl-i.pr-merged { color: var(--text-2); }
+.tl-i.pr-merged { color: var(--merged); }
 .tl-row .pr-who { width: 20px; height: 20px; font-size: 9px; }
 .pr-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .pr-line { display: flex; align-items: center; gap: 14px; height: 28px; font-size: var(--type-ui); color: var(--text-2); }
@@ -33,7 +32,6 @@
 .pr-checks.ok { color: var(--pass); }
 .pr-checks.bad { color: var(--stop); }
 
-.bf-body { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .bf-doc { align-self: stretch; max-width: 620px; padding: 14px 16px; border: 1px solid var(--ring); border-radius: var(--radius-l); background: var(--bg-card); font-size: var(--type-ui); line-height: 22px; color: var(--text-2); }
 .bf-doc.draft { border-style: dashed; }
 .bf-problem { margin: 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -47,7 +45,6 @@
 .bf-doc.draft .bf-text[contenteditable] { margin: 0; }
 .bf-doc.draft [contenteditable]:empty::before { content: attr(data-hint); color: var(--text-3); }
 .bf-doc.draft [contenteditable]:focus { background: var(--bg-hover); box-shadow: 0 0 0 1px var(--ring); }
-.bf-acts { display: flex; align-items: center; gap: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .bf-doc.draft [contenteditable] { transition: none; }

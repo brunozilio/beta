@@ -108,23 +108,6 @@ export function briefDoc(card, { drive = false, onSave } = {}) {
   return doc;
 }
 
-export function briefCard(card, { drive = false, onSave, onStart } = {}) {
-  const doc = briefDoc(card, { drive, onSave });
-  if (!doc) return null;
-  const startable = drive && onStart && card.column === "backlog" && card.state !== "running";
-  const begin = async () => {
-    if (doc.contains(document.activeElement)) document.activeElement.blur();
-    await saving.get(card.id);
-    onStart();
-  };
-  const start = startable ? h("button.btn.primary.bf-start", { type: "button", disabled: !card.project, onclick: begin }, t("Start planning"), h("kbd", {}, "↵")) : null;
-  if (start && !start.disabled) {
-    doc.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
-      event.preventDefault();
-      begin();
-    });
-  }
-  const head = h("div.tl-row.wait", {}, h("span.tl-i.wait", {}, mark("wait")), h("span.tl-what", {}, h("span.tl-lead", {}, t("Draft"))));
-  return h("div.tl-step.bf-card", { "data-item": `brief-${card.id}:0` }, head, h("div.inset.bf-body", {}, doc, start ? h("div.bf-acts", {}, start) : null));
+export function briefSettled(id) {
+  return saving.get(id);
 }

@@ -1,4 +1,4 @@
-.timeline { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px 24px 16px; min-height: 0; }
+.timeline { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px 24px calc(var(--dock-room) + 16px); min-height: 0; }
 .timeline-inner { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100%; }
 .plus { color: var(--pass); }
 .minus { color: var(--stop); }
@@ -20,7 +20,6 @@
 .timeline-inner > .bubble:first-child, .timeline-inner > .bubble-row:first-child { margin-top: 0; }
 .bubble-row { align-self: flex-start; display: flex; align-items: flex-end; gap: 8px; max-width: 100%; min-width: 0; margin: 12px 0 8px; }
 .bubble-row > .bubble { margin: 0; min-width: 0; }
-.refs { display: flex; gap: 5px; flex-wrap: wrap; margin: -1px 0 6px -4px; }
 .bubble-act { position: absolute; top: 3px; right: -36px; opacity: 0; transition: opacity var(--fade) var(--ease); }
 .bubble:hover .bubble-act, .bubble-act:focus-within, .bubble-act:has([aria-expanded="true"]) { opacity: 1; }
 .bubble-act .icon-btn { width: 28px; height: 28px; }
@@ -45,7 +44,7 @@
 .tl-row.wraps .tl-what { white-space: normal; overflow-wrap: anywhere; }
 .tl-i { position: relative; z-index: 1; flex: none; width: 28px; height: 28px; display: grid; place-items: center; background: var(--bg-panel); color: var(--text-3); }
 .tl-i.quiet { color: var(--mark); }
-.tl-i.wait, .todo-now { color: var(--wait); }
+.tl-i.wait { color: var(--wait); }
 .tl-i.fail { color: var(--stop); }
 .tl-i.thinking { color: var(--text-2); }
 .tl-what { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--fade) var(--ease); }
@@ -144,9 +143,6 @@
 .todos { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; list-style: none; }
 .todos li { display: flex; align-items: flex-start; gap: 10px; }
 .todos li.done { color: var(--text-3); text-decoration: line-through; text-decoration-color: var(--ring-strong); }
-.doc-box { flex: none; width: 16px; height: 22px; display: grid; place-items: center; color: var(--mark); }
-.todos li.done .doc-box { color: var(--unread); }
-.doc-text { flex: 1; min-width: 0; }
 .prop-card { padding: 0 4px 14px 14px; border: 1px solid var(--ring); border-radius: 14px; background: var(--bg-card); }
 .prop-card > header { padding: 0 0 0 0; }
 .prop-body { margin-right: 10px; font-size: var(--type-ui); line-height: 22px; color: var(--text-2); }

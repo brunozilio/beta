@@ -27,6 +27,12 @@ export function planSteps(plan) {
     .map((text) => text.replace(/\*\*|__|`/g, "").trim());
 }
 
+export function plannedSteps(card) {
+  const steps = lastOf(card.items || [], "plan")?.outline?.steps;
+  const outlined = Array.isArray(steps) ? steps.filter((each) => typeof each === "string" && each.trim()) : [];
+  return outlined.length ? outlined.map((text) => text.replace(/\*\*|__|`/g, "").trim()) : planSteps(card.plan);
+}
+
 export function todosOf(items) {
   const firstSeen = new Map();
   let last = [];
@@ -83,7 +89,7 @@ function planStage(card, when, live) {
 
 function buildStage(card, when, live) {
   const todos = todosOf(card.items);
-  if (!todos.length) return planSteps(card.plan).map((name) => step(name, when === "past" ? "done" : "todo"));
+  if (!todos.length) return plannedSteps(card).map((name) => step(name, when === "past" ? "done" : "todo"));
   return todos.map((todo) => step(todo.name, when === "past" || todo.status === "completed" ? "done" : when === "next" ? "todo" : todo.status === "in_progress" ? live : "todo", todo.item));
 }
 

@@ -1,4 +1,3 @@
-#{} on GitHub	#{} auf GitHub
 30 days: {}	30 Tage: {}
 Action	Aktion
 Actions	Aktionen
@@ -12,7 +11,6 @@ Answer	Antwort
 Answered	Beantwortet
 Approved	Genehmigt
 Ask a follow-up	Nachfragen
-Ask {}	Frag {}
 Asked	Gefragt
 Asks to use {}	Möchte {} verwenden
 Audit	Audit
@@ -26,10 +24,8 @@ Clear the console	Konsole leeren
 Cloning…	Wird geklont…
 Close	Schließen
 Close the console	Konsole schließen
-Close the task	Schließt die Aufgabe
 Code	Code
 Command copied	Befehl kopiert
-Command output	Ausgabe der Befehle
 Commands	Befehle
 Comments ({})	Kommentare ({})
 Connect	Verbinden
@@ -44,7 +40,6 @@ Copy its address and paste it here.	Kopiere ihre Adresse und füge sie hier ein.
 Copy terminal command	Terminalbefehl kopieren
 Create {}?	{} anlegen?
 Current folder	Aktueller Ordner
-Dark or light	Dunkel oder hell
 Default model	Standardmodell
 Delete task	Aufgabe löschen
 Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
@@ -60,10 +55,8 @@ Edit	Bearbeiten
 Edit {}?	{} bearbeiten?
 Edit|tool	Bearbeiten
 Effort	Aufwand
-End the current run	Beendet den aktuellen Lauf
 Esc	Esc
 Esc to cancel	Esc zum Abbrechen
-Explore the code and plan	Erkundet den Code und plant
 Extra high	Sehr hoch
 Failed|state	Fehlgeschlagen
 Fetch|tool	Abrufen
@@ -78,7 +71,6 @@ Getting the link…	Link wird geholt…
 Has a question	Hat eine Frage
 Hide done	Fertige ausblenden
 High	Hoch
-Import your issues	Importiert deine Tickets
 Kept planning	Weiter geplant
 Key	Schlüssel
 Language	Sprache
@@ -86,7 +78,6 @@ Later edits to these files are lost. Other files stay.	Spätere Änderungen an d
 Load more	Mehr laden
 Loading…	Wird geladen…
 Low	Niedrig
-Manage projects	Projekte verwalten
 Map|tool	Kartieren
 Max	Maximal
 Medium	Mittel
@@ -98,7 +89,6 @@ Name	Name
 Needs the sandbox	Braucht die Sandbox
 Needs you	Braucht dich
 Needs your answer	Braucht deine Antwort
-New project	Neues Projekt
 New task	Neue Aufgabe
 Next value	Nächster Wert
 Next value of {}	Nächster Wert von {}
@@ -106,7 +96,6 @@ No changes since this message	Keine Änderungen seit dieser Nachricht
 No changes yet	Noch keine Änderungen
 No folders here	Hier gibt es keine Ordner
 No matches	Keine Treffer
-No project	Kein Projekt
 No repositories	Keine Repositorys
 No tasks yet	Noch keine Aufgaben
 None	Keins
@@ -132,14 +121,12 @@ Plan ready	Plan fertig
 Previous value	Vorheriger Wert
 Previous value of {}	Vorheriger Wert von {}
 Private	Privat
-Project	Projekt
 Pull request #{}	Pull Request #{}
 Pull request #{} opened	Pull Request #{} geöffnet
 Push the branch	Pusht den Branch
 Question	Frage
 Read|tool	Lesen
 Remove	Entfernen
-Remove the card and its worktree	Entfernt die Karte und ihren Worktree
 Remove the comment	Kommentar entfernen
 Remove this folder	Diesen Ordner entfernen
 Remove {}	{} entfernen
@@ -189,7 +176,6 @@ Up to date	Auf dem neuesten Stand
 Use mine	Meins verwenden
 Use the server's accounts	Die Konten des Servers nutzen
 Use {}?	{} verwenden?
-View pull request	Pull Request ansehen
 When	Wann
 Who	Wer
 Working	Arbeite

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { openChecklist } from "../page/checklist.js";
+import { toggleMenu } from "../page/menu.js";
 import { KEPT, changed, cloneOf, moved, optionsOf, valueOf } from "../page/squads.js";
 import { element, fakeDom, press } from "./fakedom.js";
 
@@ -46,7 +46,7 @@ test("j and k move through the squads and stop at the new squad row and at the f
   assert.equal(moved(ids, "", -1), "b");
 });
 
-test("a checklist stays open while picking, keeps what was typed and ticks what was picked", () => {
+test("a menu that keeps stays open while picking, keeps what was typed and ticks what was picked", () => {
   const body = fakeDom();
   const anchor = element();
   body.append(anchor);
@@ -56,7 +56,7 @@ test("a checklist stays open while picking, keeps what was typed and ticks what 
     { items: ["ana", "bia"].map((name) => ({ label: name, on: held.includes(name), run: () => (held = held.includes(name) ? held.filter((one) => one !== name) : [...held, name]) })) },
     { items: [{ label: "elsewhere", leaves: true, run: () => left.push("elsewhere") }] },
   ];
-  openChecklist({ anchor, label: "People", search: true, groups });
+  toggleMenu({ anchor, label: "People", search: true, keep: true, groups });
   const input = () => body.querySelector(".sel-input");
   input().value = "bi";
   input().dispatchEvent(new Event("input"));

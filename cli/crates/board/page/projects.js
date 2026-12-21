@@ -1,9 +1,8 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, open, state, toast } from "./app.js";
 import { brand } from "./brand.js";
-import { openChecklist } from "./checklist.js";
 import { repositoriesField } from "./folders.js";
-import { openMenu } from "./menu.js";
+import { openMenu, toggleMenu } from "./menu.js";
 import { face } from "./cardprops.js";
 import { toggled } from "./paths.js";
 import { steersItself, typing } from "./rail.js";
@@ -154,7 +153,7 @@ function mountSquad(root, wanted) {
           on: draft.members.includes(each.id),
           run: () => (change("members", toggled(draft.members, each.id)), paint()),
         }));
-      openChecklist({ anchor: add, label: t("People"), groups: () => [{ label: t("People"), items: items() }], search: true, placeholder: t("Add person…") });
+      toggleMenu({ keep: true, anchor: add, label: t("People"), groups: () => [{ label: t("People"), items: items() }], search: true, placeholder: t("Add person…") });
     };
     const add = h("button.chip.sq-add", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: choose }, icon("plus"), h("span", {}, t("Add person")));
     paint();

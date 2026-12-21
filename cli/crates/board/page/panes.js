@@ -1,5 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { card, open, render, state } from "./app.js";
+import { commandField } from "./command.js";
 import { docOf } from "./diffs.js";
 import { beside, chosen, closed, focused, placed, swapped, tasked } from "./layout.js";
 import { face } from "./cardprops.js";
@@ -101,7 +102,7 @@ function createSlot(pane, place) {
   const stepper = h("span.pane-step");
   const switcher = h("span.views", { role: "tablist", "aria-label": t("Task views") });
   const chrome = h("span.pane-tools");
-  const top = createTop(open, { lead: [stepper, switcher], end: [chrome] });
+  const top = createTop(open, { lead: [stepper, switcher, commandField()], end: [chrome] });
   top.element.classList.add("pane-top");
   const body = h("div.pane-body");
   element.append(top.element, body);
@@ -347,8 +348,6 @@ export function mountPanes(main) {
 
   return {
     update,
-    keep: () => shown.find((slot) => slot.mounted.keep)?.mounted.keep(),
-    take: (held) => shown.find((slot) => slot.mounted.take)?.mounted.take(held),
     destroy: () => {
       window.removeEventListener("keydown", keys, true);
       for (const slot of slots.values()) slot.destroy();

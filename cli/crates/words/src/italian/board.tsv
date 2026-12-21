@@ -1,4 +1,3 @@
-#{} on GitHub	#{} su GitHub
 30 days: {}	30 giorni: {}
 Action	Azione
 Actions	Azioni
@@ -12,7 +11,6 @@ Answer	Risposta
 Answered	Risposto
 Approved	Approvato
 Ask a follow-up	Continua la conversazione
-Ask {}	Chiedi a {}
 Asked	Ha chiesto
 Asks to use {}	Chiede di usare {}
 Audit	Audit
@@ -26,10 +24,8 @@ Clear the console	Svuota la console
 Cloning…	Clonazione…
 Close	Chiudi
 Close the console	Chiudi la console
-Close the task	Chiude l'attività
 Code	Codice
 Command copied	Comando copiato
-Command output	Output dei comandi
 Commands	Comandi
 Comments ({})	Commenti ({})
 Connect	Connetti
@@ -44,7 +40,6 @@ Copy its address and paste it here.	Copia il suo indirizzo e incollalo qui.
 Copy terminal command	Copia comando del terminale
 Create {}?	Creare {}?
 Current folder	Cartella corrente
-Dark or light	Scuro o chiaro
 Default model	Modello predefinito
 Delete task	Elimina attività
 Delete “{}”? Unpushed work is lost.	Eliminare “{}”? Il lavoro non inviato va perso.
@@ -60,10 +55,8 @@ Edit	Modifica
 Edit {}?	Modificare {}?
 Edit|tool	Modifica
 Effort	Impegno
-End the current run	Termina l'esecuzione in corso
 Esc	Esc
 Esc to cancel	Esc per annullare
-Explore the code and plan	Esplora il codice e pianifica
 Extra high	Molto alto
 Failed|state	Non riuscito
 Fetch|tool	Recupera
@@ -78,7 +71,6 @@ Getting the link…	Recupero del link…
 Has a question	Ha una domanda
 Hide done	Nascondi quelle fatte
 High	Alto
-Import your issues	Importa i tuoi ticket
 Kept planning	Ha continuato a pianificare
 Key	Chiave
 Language	Lingua
@@ -86,7 +78,6 @@ Later edits to these files are lost. Other files stay.	Le modifiche successive a
 Load more	Carica altro
 Loading…	Caricamento…
 Low	Basso
-Manage projects	Gestisci progetti
 Map|tool	Mappa
 Max	Massimo
 Medium	Medio
@@ -98,7 +89,6 @@ Name	Nome
 Needs the sandbox	Serve la sandbox
 Needs you	Ha bisogno di te
 Needs your answer	Serve la tua risposta
-New project	Nuovo progetto
 New task	Nuova attività
 Next value	Valore successivo
 Next value of {}	Valore successivo di {}
@@ -106,7 +96,6 @@ No changes since this message	Nessuna modifica da questo messaggio
 No changes yet	Ancora nessuna modifica
 No folders here	Nessuna cartella qui
 No matches	Nessun risultato
-No project	Nessun progetto
 No repositories	Nessun repository
 No tasks yet	Ancora nessuna attività
 None	Nessuno
@@ -132,14 +121,12 @@ Plan ready	Piano pronto
 Previous value	Valore precedente
 Previous value of {}	Valore precedente di {}
 Private	Privato
-Project	Progetto
 Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} aperta
 Push the branch	Invia il branch
 Question	Domanda
 Read|tool	Leggi
 Remove	Rimuovi
-Remove the card and its worktree	Rimuove la scheda e il suo worktree
 Remove the comment	Rimuovi il commento
 Remove this folder	Rimuovi questa cartella
 Remove {}	Rimuovi {}
@@ -189,7 +176,6 @@ Up to date	Tutto aggiornato
 Use mine	Usa il mio
 Use the server's accounts	Usare gli account del server
 Use {}?	Usare {}?
-View pull request	Vedi pull request
 When	Quando
 Who	Chi
 Working	In corso

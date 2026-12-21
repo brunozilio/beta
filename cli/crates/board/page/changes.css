@@ -1,5 +1,5 @@
 .changes { display: flex; flex-direction: column; min-width: 0; padding: 12px 8px 16px; }
-.changes.sized { flex: none; width: var(--changes-w, 296px); max-width: 100%; overflow-y: auto; transition: width var(--regular) var(--ease); }
+.changes.sized { flex: none; width: var(--changes-w, 296px); max-width: 100%; padding-bottom: calc(var(--dock-room) + 24px); overflow-y: auto; transition: width var(--regular) var(--ease); }
 .changes.sized.open { width: var(--changes-open-w, 560px); }
 .changes.sized.shut { width: 0; padding: 0; overflow: hidden; }
 .changes[hidden] { display: none; }

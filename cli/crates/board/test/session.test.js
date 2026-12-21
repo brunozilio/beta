@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { anchorsOf, changed, countOf, neighbours, planSteps, reachOf, stagesOf, todosOf } from "../page/stages.js";
+import { anchorsOf, changed, countOf, neighbours, plannedSteps, planSteps, reachOf, stagesOf, todosOf } from "../page/stages.js";
 import { verdictKey } from "../page/verdict.js";
 
 const card = (more = {}) => ({ id: "c", title: "Refund", column: "working", state: "idle", items: [], pull: null, plan: "", planState: "none", ...more });
@@ -15,6 +15,13 @@ test("the stage in reach follows the column, and a merged pull request reaches t
 test("the plan's steps are its numbered and bulleted lines without their emphasis", () => {
   assert.deepEqual(planSteps("# Refund\n\nWhy we do it.\n\n1. Add the **endpoint**\n2) Record `refunds`\n- Tell the customer"), ["Add the endpoint", "Record refunds", "Tell the customer"]);
   assert.deepEqual(planSteps(""), []);
+});
+
+test("the steps to build come from the last plan's stored outline, else from its text", () => {
+  const plan = (id, outline) => ({ id, kind: "plan", plan: "# Refund\n\n1. From the text", outline });
+  const outlined = card({ plan: "1. From the text", items: [plan("p1", { steps: ["Old"] }), plan("p2", { steps: ["Add the **endpoint**", "", 3, "Record `refunds`"] })] });
+  assert.deepEqual(plannedSteps(outlined), ["Add the endpoint", "Record refunds"]);
+  assert.deepEqual(plannedSteps(card({ plan: "1. From the text", items: [plan("p1", null)] })), ["From the text"]);
 });
 
 test("each todo the agent reported points at the update where it was first taken up", () => {

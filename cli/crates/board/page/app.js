@@ -8,7 +8,7 @@ import { mountSettings } from "./settings.js";
 import { mountSquads } from "./projects.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
-import { mountDock } from "./composer.js";
+import { focusDock, mountDock } from "./composer.js";
 import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
 import { shortcut, wideAt, WIDE } from "./rail.js";
@@ -49,7 +49,7 @@ export const state = {
   consoleOpen: false,
   mine: null,
   mineAt: 0,
-  allowed: { providers: false, tools: false, shared: true, projects: false, sandboxed: true, own: true },
+  allowed: { providers: false, tools: false, shared: true, sandboxed: true, own: true },
   person: "",
   me: { id: "", name: "", photo: "" },
   may: { approve: true, drive: true, manage: true },
@@ -117,7 +117,7 @@ const ROUTES = [
   { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSquads },
   { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => hash.match(state.may.drive ? /^#\/settings\/([a-z]+)/ : /^#\/settings\/(account)$/)?.slice(1, 2), mount: mountSettings },
   { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
-  { name: "board", hash: () => "#/", read: () => [""], mount: (main) => mountBoard(main, h("div")) },
+  { name: "board", hash: () => "#/", read: () => [""], mount: (main) => mountBoard(main) },
 ];
 
 const routeOf = (view) => ROUTES.find((route) => route.name === view.name) || ROUTES[ROUTES.length - 1];
@@ -173,13 +173,9 @@ export function toggleTheme() {
   setTheme(shownTheme() === "dark" ? "light" : "dark");
 }
 
-const DOCK = ".panel .compose-text";
-
 export function newTask() {
-  const field = document.querySelector(DOCK);
-  if (field) return field.focus();
-  open({ name: "board" });
-  requestAnimationFrame(() => document.querySelector(DOCK)?.focus());
+  if (state.view.name === "card") open({ name: "board" });
+  focusDock(true);
 }
 
 export function goTo(place) {

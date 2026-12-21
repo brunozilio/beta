@@ -1,21 +1,10 @@
-.ref-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 8px 0 7px;
-  border-radius: var(--radius-xs);
-  background: var(--bg-button-hover);
-  font-size: var(--type-small);
-  line-height: 24px;
-  color: var(--text);
-}
-.ref-chip .icon { width: 12px; height: 12px; color: var(--text); }
 .shots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .shots.alone { margin-top: 0; }
 .shots img { display: block; max-width: 220px; max-height: 160px; border-radius: var(--radius-xs); }
 
+.panel { --dock-room: 48px; }
 .panel:has(> .dock-wrap) { position: relative; --dock-room: 148px; }
+.cannot-drive .panel:has(> .dock-wrap) { --dock-room: 48px; }
 .dock-wrap {
   --dock-focus: var(--bg-selected);
   --dock-shade: rgba(0, 0, 0, 0.3);

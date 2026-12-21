@@ -11,6 +11,8 @@ import { shownImages } from "./pictures.js";
 import { avatar } from "./avatar.js";
 import { BRIEF } from "./stages.js";
 import { slot } from "./slots.js";
+import { planName } from "./planview.js";
+import { testsSaid } from "./summary.js";
 import { many, money, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
@@ -161,7 +163,7 @@ function command(item, ctx, verb) {
   const input = item.input || {};
   const repl = item.name === "REPL";
   const text = String((repl ? input.code : input.command) ?? "");
-  const said = outcome(item);
+  const said = item.tests && item.status !== "running" ? testsSaid(item.tests) : outcome(item);
   const body = () => codeCard({ className: "inset", label: item.name.toLowerCase(), copy: String(item.output ?? "").trim() || text, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), output(item, ctx)) });
   return entry(ctx, item, { mark: "terminal", tone: toneOf(item), lead: verb, code: text.split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
 }
@@ -206,10 +208,6 @@ function agent(item, ctx) {
   return entry(ctx, item, props, () => h("div.tl-doc.inset.prose", { html: markdown(item.output) }));
 }
 
-function headingOf(plan) {
-  return String(plan).match(/^#\s+(.+)$/m)?.[1].trim() || "";
-}
-
 function planText(item, card, pending) {
   return slot("plan", { card, item, pending }) || h("div.prose", { html: markdown(item.plan) });
 }
@@ -233,7 +231,7 @@ function plan(item, items, index, card, ctx, before) {
       h("div.snippet-foot", {}, before.length ? history(before, ctx, item) : null, h("button.link", { type: "button", onclick: () => ctx.openPlan?.() }, t("Open plan"))),
       before.length && ctx.expanded.has(`${item.id}:history`) ? h("div.tl-history", {}, before) : null,
     );
-  return entry(ctx, item, { mark: "list", tone: verdict && !verdict.approved ? "quiet" : "", lead: t("Plan"), name: headingOf(item.plan), aside: side(status) }, body);
+  return entry(ctx, item, { mark: "list", tone: verdict && !verdict.approved ? "quiet" : "", lead: t("Plan"), name: planName(item), aside: side(status) }, body);
 }
 
 function history(before, ctx, item) {
@@ -478,7 +476,7 @@ export function timeline(card, ctx) {
   if (!ctx.plain && card.column === "backlog" && !items.length && card.state !== "running") return entering(card, [draft(card, ctx)]);
   const nodes = lay(card, ctx, items.length, ctx.plain ? -1 : decided(items));
   if (!ctx.plain) nodes.unshift(brief(card, ctx));
-  if (!ctx.plain) nodes.push(...[slot("pulls", { card })].flat().filter(Boolean));
+  if (!ctx.plain) nodes.push(...[slot("pulls", { card, ctx })].flat().filter(Boolean));
   if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
   if (held) nodes.push(waitingRow(held));
   const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";

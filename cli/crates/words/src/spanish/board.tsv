@@ -1,4 +1,3 @@
-#{} on GitHub	#{} en GitHub
 30 days: {}	30 días: {}
 Action	Acción
 Actions	Acciones
@@ -12,7 +11,6 @@ Answer	Respuesta
 Answered	Respondido
 Approved	Aprobado
 Ask a follow-up	Continuar la conversación
-Ask {}	Pide a {}
 Asked	Preguntó
 Asks to use {}	Pide usar {}
 Audit	Auditoría
@@ -26,10 +24,8 @@ Clear the console	Limpiar la consola
 Cloning…	Clonando…
 Close	Cerrar
 Close the console	Cerrar la consola
-Close the task	Cierra la tarea
 Code	Código
 Command copied	Comando copiado
-Command output	Salida de los comandos
 Commands	Comandos
 Comments ({})	Comentarios ({})
 Connect	Conectar
@@ -44,7 +40,6 @@ Copy its address and paste it here.	Copia su dirección y pégala aquí.
 Copy terminal command	Copiar comando de terminal
 Create {}?	¿Crear {}?
 Current folder	Carpeta actual
-Dark or light	Oscuro o claro
 Default model	Modelo predeterminado
 Delete task	Eliminar tarea
 Delete “{}”? Unpushed work is lost.	¿Eliminar “{}”? Se pierde el trabajo sin enviar.
@@ -60,10 +55,8 @@ Edit	Editar
 Edit {}?	¿Editar {}?
 Edit|tool	Editar
 Effort	Esfuerzo
-End the current run	Termina la ejecución actual
 Esc	Esc
 Esc to cancel	Esc para cancelar
-Explore the code and plan	Explora el código y planifica
 Extra high	Muy alto
 Failed|state	Falló
 Fetch|tool	Obtener
@@ -78,7 +71,6 @@ Getting the link…	Obteniendo el enlace…
 Has a question	Tiene una pregunta
 Hide done	Ocultar las hechas
 High	Alto
-Import your issues	Importa tus incidencias
 Kept planning	Siguió planificando
 Key	Clave
 Language	Idioma
@@ -86,7 +78,6 @@ Later edits to these files are lost. Other files stay.	Se pierden los cambios po
 Load more	Cargar más
 Loading…	Cargando…
 Low	Bajo
-Manage projects	Gestionar proyectos
 Map|tool	Mapear
 Max	Máximo
 Medium	Medio
@@ -98,7 +89,6 @@ Name	Nombre
 Needs the sandbox	Requiere el sandbox
 Needs you	Te necesita
 Needs your answer	Necesita tu respuesta
-New project	Nuevo proyecto
 New task	Nueva tarea
 Next value	Valor siguiente
 Next value of {}	Valor siguiente de {}
@@ -106,7 +96,6 @@ No changes since this message	Sin cambios desde este mensaje
 No changes yet	Aún no hay cambios
 No folders here	No hay carpetas aquí
 No matches	Sin resultados
-No project	Sin proyecto
 No repositories	Sin repositorios
 No tasks yet	Aún no hay tareas
 None	Ninguno
@@ -132,14 +121,12 @@ Plan ready	Plan listo
 Previous value	Valor anterior
 Previous value of {}	Valor anterior de {}
 Private	Privado
-Project	Proyecto
 Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} abierto
 Push the branch	Envía la rama
 Question	Pregunta
 Read|tool	Leer
 Remove	Quitar
-Remove the card and its worktree	Quita la tarjeta y su worktree
 Remove the comment	Quitar el comentario
 Remove this folder	Quitar esta carpeta
 Remove {}	Quitar {}
@@ -189,7 +176,6 @@ Up to date	Todo al día
 Use mine	Usar la mía
 Use the server's accounts	Usar las cuentas del servidor
 Use {}?	¿Usar {}?
-View pull request	Ver pull request
 When	Cuándo
 Who	Quién
 Working	Trabajando

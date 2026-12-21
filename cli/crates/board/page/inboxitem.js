@@ -20,7 +20,7 @@ function clock() {
 
 export function kindGlyph(item) {
   if (item.done === "snoozed") return h("span.in-glyph", {}, clock());
-  if (item.done === "merged") return h("span.in-glyph", {}, icon("merged"));
+  if (item.done === "merged") return h("span.in-glyph.merged", {}, icon("merged"));
   if (item.done) return h("span.in-glyph", {}, glyph(item.done === "unanswered" || item.done === "closed" ? "cross" : "done"));
   if (item.kind === "review") return h("span.in-glyph.pass", {}, icon("pull"));
   return h(`span.in-glyph.${item.kind === "failed" ? "stop" : "wait"}`, {}, glyph(GLYPHS[item.kind]));
