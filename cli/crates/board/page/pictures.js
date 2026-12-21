@@ -11,6 +11,10 @@ export function fitted(width, height) {
   return [Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale))];
 }
 
+export function roomFor(have, offered) {
+  return Math.max(0, Math.min(offered, MOST - have));
+}
+
 export function imagesIn(transfer) {
   return [...(transfer?.files || [])].filter((file) => file.type.startsWith("image/"));
 }
@@ -38,7 +42,7 @@ export const dataOf = (url) => url.slice(url.indexOf(",") + 1);
 
 export function chooseImages(took) {
   const input = h("input", { type: "file", accept: KINDS.join(","), multiple: true });
-  input.addEventListener("change", () => took([...input.files]));
+  input.addEventListener("change", () => took(imagesIn(input)));
   input.click();
 }
 

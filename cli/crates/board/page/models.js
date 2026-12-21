@@ -14,3 +14,20 @@ export function modelChoices(ids) {
   const twice = (id) => ids.filter((each) => brandOf(each) === brandOf(id) && modelLabel(each) === modelLabel(id)).length > 1;
   return ids.map((id) => ({ value: id, title: twice(id) ? id.replace(/^[^:]*:/, "") : modelLabel(id), line: many ? brandName(brandOf(id)) : "" }));
 }
+
+export const EFFORTS = [
+  { value: "low", label: () => t("Low") },
+  { value: "medium", label: () => t("Medium") },
+  { value: "high", label: () => t("High") },
+  { value: "xhigh", label: () => t("Extra high") },
+  { value: "max", label: () => t("Max") },
+];
+
+export function effortLabel(value) {
+  return (EFFORTS.find((each) => each.value === value) || EFFORTS[2]).label();
+}
+
+export function modelRows(models, current, chosen) {
+  const ids = chosen && !models.includes(chosen) ? [...models, chosen] : models;
+  return [{ value: "", title: t("Default"), line: modelLabel(current) }, ...modelChoices(ids)].map((row) => ({ ...row, on: row.value === (chosen || "") }));
+}

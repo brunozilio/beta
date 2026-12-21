@@ -95,7 +95,6 @@ Extra high	Muito alto
 Failed|state	Falhou
 Fetch|tool	Buscar
 Filter	Filtrar
-Filter commands	Filtrar comandos
 Filter folders	Filtrar pastas
 Filter repositories	Filtrar repositórios
 Filter the choices	Filtrar as opções
@@ -136,8 +135,6 @@ Medium	Médio
 Mention a file	Mencionar um arquivo
 Mention an agent	Mencionar um agente
 Model	Modelo
-Model and effort	Modelo e esforço
-Model {}, effort {}	Modelo {}, esforço {}
 More	Mais
 More formatting	Mais formatação
 Move to done	Mover para concluído
@@ -196,7 +193,6 @@ Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} aberto
 Push the branch	Envia o branch
 Question	Pergunta
-Queue a message	Coloque uma mensagem na fila
 Quote	Citação
 Read|tool	Ler
 Recent	Recentes
@@ -248,12 +244,10 @@ Start planning	Começar a planejar
 Starting…	Começando…
 Stop	Parar
 Stop agent	Parar o agente
-Stop the agent	Parar o agente
 Stop the command	Parar o comando
 Stopped|state	Parou
 Strikethrough	Tachado
 Submit	Enviar
-Switch model	Trocar modelo
 Sync issues	Sincronizar issues
 Task	Tarefa
 Task details	Detalhes da tarefa
@@ -302,7 +296,6 @@ checks pending	checks em andamento
 closed|pull	fechado
 deleted	excluído
 merged|pull	mergeado
-none|project	nenhum
 now	agora
 open|pull	aberto
 {} credits	{} créditos
@@ -328,10 +321,7 @@ open|pull	aberto
 {}d	{}d
 {}h	{}h
 {}m	{}min
-Attach an image	Anexar uma imagem
-Or paste it	Ou cole aqui
 Attached image	Imagem anexada
-Remove the image	Remover a imagem
 {} images at most	No máximo {} imagens
 Unable to read {}	Não foi possível ler {}
 Breadcrumb	Trilha de navegação
@@ -339,3 +329,13 @@ Collapse sidebar	Recolher a barra lateral
 Expand sidebar	Expandir a barra lateral
 Main navigation	Navegação principal
 Squads	Squads
+Attach images	Anexar imagens
+Attached image {}	Imagem anexada {}
+Attached images	Imagens anexadas
+Effort: {}	Esforço: {}
+Model: {}	Modelo: {}
+Or paste them	Ou cole-as
+Remove image {}	Remover imagem {}
+Run a command	Executar um comando
+Suggestions	Sugestões
+Write to the agent while it works	Escreva ao agente enquanto ele trabalha

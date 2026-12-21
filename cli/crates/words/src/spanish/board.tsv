@@ -95,7 +95,6 @@ Extra high	Muy alto
 Failed|state	Falló
 Fetch|tool	Obtener
 Filter	Filtrar
-Filter commands	Filtrar comandos
 Filter folders	Filtrar carpetas
 Filter repositories	Filtrar repositorios
 Filter the choices	Filtrar las opciones
@@ -136,8 +135,6 @@ Medium	Medio
 Mention a file	Mencionar un archivo
 Mention an agent	Mencionar un agente
 Model	Modelo
-Model and effort	Modelo y esfuerzo
-Model {}, effort {}	Modelo {}, esfuerzo {}
 More	Más
 More formatting	Más formato
 Move to done	Mover a hecho
@@ -196,7 +193,6 @@ Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} abierto
 Push the branch	Envía la rama
 Question	Pregunta
-Queue a message	Pon un mensaje en cola
 Quote	Cita
 Read|tool	Leer
 Recent	Recientes
@@ -248,12 +244,10 @@ Start planning	Empezar a planificar
 Starting…	Empezando…
 Stop	Detener
 Stop agent	Detener el agente
-Stop the agent	Detener el agente
 Stop the command	Detener el comando
 Stopped|state	Detenido
 Strikethrough	Tachado
 Submit	Enviar
-Switch model	Cambiar de modelo
 Sync issues	Sincronizar incidencias
 Task	Tarea
 Task details	Detalles de la tarea
@@ -302,7 +296,6 @@ checks pending	checks pendientes
 closed|pull	cerrado
 deleted	eliminado
 merged|pull	fusionado
-none|project	ninguno
 now	ahora
 open|pull	abierto
 {} credits	{} créditos
@@ -328,10 +321,7 @@ open|pull	abierto
 {}d	{}d
 {}h	{}h
 {}m	{}min
-Attach an image	Adjuntar una imagen
-Or paste it	O pégala aquí
 Attached image	Imagen adjunta
-Remove the image	Quitar la imagen
 {} images at most	{} imágenes como máximo
 Unable to read {}	No se pudo leer {}
 Breadcrumb	Ruta de navegación
@@ -339,3 +329,13 @@ Collapse sidebar	Contraer la barra lateral
 Expand sidebar	Expandir la barra lateral
 Main navigation	Navegación principal
 Squads	Equipos
+Attach images	Adjuntar imágenes
+Attached image {}	Imagen adjunta {}
+Attached images	Imágenes adjuntas
+Effort: {}	Esfuerzo: {}
+Model: {}	Modelo: {}
+Or paste them	O pégalas
+Remove image {}	Quitar imagen {}
+Run a command	Ejecutar un comando
+Suggestions	Sugerencias
+Write to the agent while it works	Escribe al agente mientras trabaja
