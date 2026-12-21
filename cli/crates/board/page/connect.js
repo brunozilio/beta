@@ -10,7 +10,8 @@ export function serverName(address) {
   const at = text.indexOf("://");
   const rest = at < 0 ? text : text.slice(at + 3);
   const labels = rest.split(/[/:?]/)[0].split(".").filter(Boolean);
-  const label = labels.length === 0 ? "mcp" : labels.length === 1 ? labels[0] : labels[labels.length - 2];
+  const numbered = labels.every((label) => /^\d+$/.test(label));
+  const label = labels.length === 0 || numbered ? "mcp" : labels.length === 1 ? labels[0] : labels[labels.length - 2];
   return [...label].map((letter) => (/^[a-z0-9]$/.test(letter.toLowerCase()) ? letter.toLowerCase() : "_")).join("");
 }
 

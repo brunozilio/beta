@@ -1,6 +1,7 @@
 .top-tools.review-bar { gap: 12px; }
 .top:has(.review-bar) .crumbs { flex: 0 1 auto; }
 .top:has(.review-bar) .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top:has(.review-bar) .crumb-title, .top:has(.review-bar) .crumb:first-child { flex: none; }
 .rv-source { display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-ui); font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
 .rv-source .icon { width: 16px; height: 16px; color: var(--text-3); }
 .rv-delta { display: inline-flex; gap: 6px; font-size: var(--type-meta); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -143,9 +144,7 @@
   .rv-add:active { transform: scale(0.94); }
   .rv-thread, .rv-note { animation: enter var(--regular) var(--ease); }
 }
-@media (max-width: 900px) {
-  .rv { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; overflow-y: auto; }
-  .rv-main { overflow: visible; padding: 16px 12px 24px; }
-  .rv-side { overflow: visible; border-left: 0; border-top: 1px solid var(--line); }
-  .review-bar .rv-progress, .review-bar .rv-delta, .review-bar .rv-source { display: none; }
-}
+.view-pane.narrow .rv { grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; overflow-y: auto; }
+.view-pane.narrow .rv-main { overflow: visible; padding: 16px 12px 24px; }
+.view-pane.narrow .rv-side { overflow: visible; border-left: 0; border-top: 1px solid var(--line); }
+.view-pane.narrow .review-bar .rv-progress, .view-pane.narrow .review-bar .rv-delta, .view-pane.narrow .review-bar .rv-source { display: none; }

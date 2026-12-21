@@ -13,6 +13,7 @@ test("an MCP server is named after its address as the terminal names it", () => 
   assert.equal(serverName("http://localhost:3000/mcp"), "localhost");
   assert.equal(serverName("https://My-Server.io/mcp"), "my_server");
   assert.equal(serverName("https:///mcp"), "mcp");
+  assert.equal(serverName("http://127.0.0.1:47961/mcp"), "mcp");
   assert.equal(serverName("  mcp.linear.app/sse?x=1 "), "linear");
 });
 

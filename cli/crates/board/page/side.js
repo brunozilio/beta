@@ -183,7 +183,7 @@ export function createSide(respoken) {
       each.element.setAttribute("aria-label", each.label);
       tipped(each.element, each.label);
     }
-    places[2].element.hidden = !state.allowed.projects || !state.may.manage;
+    places[2].element.hidden = !state.may.manage;
     waiting();
     me.hidden = !state.person;
     const shownAs = state.me.name || state.person;
