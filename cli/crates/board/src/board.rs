@@ -11,6 +11,7 @@ use crate::owners::Owner;
 use crate::page::page;
 use crate::people::Person;
 use crate::routes::{Call, Refused, refuse};
+use crate::routing::ROUTES;
 use crate::settings::{Jira, Settings};
 use crate::showing::Showing;
 use crate::spaces::Spaces;
@@ -82,82 +83,6 @@ fn route(method: &str, path: &str) -> Option<(String, String)> {
     }
     Some((format!("{method} {path}"), String::new()))
 }
-
-const ROUTES: [&str; 73] = [
-    "GET /api/github",
-    "POST /api/github",
-    "POST /api/github/cancel",
-    "DELETE /api/github",
-    "GET /api/github/repos",
-    "POST /api/github/clone",
-    "GET /api/mine",
-    "POST /api/mine",
-    "POST /api/mine/dialog",
-    "POST /api/mine/stop",
-    "GET /api/permissions",
-    "PUT /api/permissions",
-    "GET /api/words",
-    "GET /api/state",
-    "GET /api/accounts",
-    "GET /api/audit",
-    "POST /api/cards",
-    "POST /api/console",
-    "POST /api/console/dialog",
-    "POST /api/console/stop",
-    "DELETE /api/console",
-    "POST /api/jira/sync",
-    "GET /api/spaces",
-    "POST /api/folders/look",
-    "GET /api/folders",
-    "POST /api/projects",
-    "PUT /api/projects/:id",
-    "DELETE /api/projects/:id",
-    "PUT /api/jira/query",
-    "PATCH /api/cards/:id",
-    "DELETE /api/cards/:id",
-    "POST /api/cards/:id/start",
-    "POST /api/cards/:id/plan",
-    "POST /api/cards/:id/message",
-    "POST /api/cards/:id/stop",
-    "POST /api/cards/:id/answer",
-    "POST /api/cards/:id/dialog",
-    "POST /api/cards/:id/move",
-    "POST /api/cards/:id/deliver",
-    "GET /api/cards/:id/rewind",
-    "POST /api/cards/:id/rewind",
-    "GET /api/cards/:id/diff",
-    "GET /api/cards/:id/files",
-    "GET /api/people",
-    "PUT /api/people",
-    "POST /api/people",
-    "POST /api/cards/:id/queued",
-    "DELETE /api/cards/:id/queued",
-    "GET /api/cards/:id/lines",
-    "POST /api/cards/:id/merge",
-    "GET /api/inbox",
-    "POST /api/inbox/read",
-    "POST /api/inbox/snooze",
-    "GET /api/profile",
-    "PUT /api/profile",
-    "GET /api/profile/photo",
-    "PUT /api/profile/photo",
-    "DELETE /api/profile/photo",
-    "PUT /api/squad",
-    "PUT /api/cards/:id/brief",
-    "PUT /api/profile/email",
-    "GET /api/squad/files",
-    "GET /api/company",
-    "PUT /api/company",
-    "POST /api/company/token",
-    "POST /api/company/test",
-    "POST /api/cards/:id/threads",
-    "POST /api/cards/:id/comments",
-    "PATCH /api/cards/:id/comments",
-    "DELETE /api/cards/:id/comments",
-    "POST /api/cards/:id/reactions",
-    "POST /api/cards/:id/resolve",
-    "POST /api/cards/:id/notes",
-];
 
 impl Board {
     pub(crate) fn settings(&self) -> Settings {
