@@ -301,7 +301,6 @@ Or paste them	Ou collez-les
 Remove image {}	Retirer l’image {}
 Run a command	Lancer une commande
 Suggestions	Suggestions
-Write to the agent while it works	Écrivez à l’agent pendant qu’il travaille
 AI providers	Fournisseurs d'IA
 Add MCP server	Ajouter un serveur MCP
 Address of the MCP server	Adresse du serveur MCP
@@ -428,3 +427,14 @@ You sign in with the company account, which keeps no passkeys here	Vous vous con
 {} signs in with this name and password, shown only now.	{} se connecte avec ce nom et ce mot de passe, affichés seulement maintenant.
 Resize the stages	Redimensionner les étapes
 System	Système
+Queued messages	Messages en attente
+Queued	En attente
+Images	Images
+Send now	Envoyer maintenant
+Send now: {}	Envoyer maintenant : {}
+Edit queued message: {}	Modifier le message en attente : {}
+Remove queued message: {}	Retirer le message en attente : {}
+{} image attached	{} image jointe
+{} images attached	{} images jointes
+Queue a message	Mettre un message en attente
+Queue	Mettre en attente

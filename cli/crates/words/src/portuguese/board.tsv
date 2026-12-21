@@ -301,7 +301,6 @@ Or paste them	Ou cole-as
 Remove image {}	Remover imagem {}
 Run a command	Executar um comando
 Suggestions	Sugestões
-Write to the agent while it works	Escreva ao agente enquanto ele trabalha
 AI providers	Provedores de IA
 Add MCP server	Adicionar servidor MCP
 Address of the MCP server	Endereço do servidor MCP
@@ -428,3 +427,14 @@ You sign in with the company account, which keeps no passkeys here	Você entra c
 {} signs in with this name and password, shown only now.	{} entra com este nome e senha, mostrados só agora.
 Resize the stages	Redimensionar as etapas
 System	Sistema
+Queued messages	Mensagens na fila
+Queued	Na fila
+Images	Imagens
+Send now	Enviar agora
+Send now: {}	Enviar agora: {}
+Edit queued message: {}	Editar a mensagem na fila: {}
+Remove queued message: {}	Remover a mensagem da fila: {}
+{} image attached	{} imagem anexada
+{} images attached	{} imagens anexadas
+Queue a message	Enfileirar uma mensagem
+Queue	Enfileirar

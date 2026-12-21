@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buttonOf, commandGroups, effortGroups, replaced, sendable, titled, tokenAt } from "../page/draft.js";
+import { buttonOf, changedRows, commandGroups, editedText, effortGroups, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
 import { filtered, moved } from "../page/menu.js";
 import { effortLabel, modelRows } from "../page/models.js";
 import { MOST, roomFor } from "../page/pictures.js";
@@ -72,4 +72,27 @@ test("no more images are taken than the five a message holds", () => {
   assert.equal(roomFor(0, 3), 3);
   assert.equal(roomFor(3, 4), 2);
   assert.equal(roomFor(5, 1), 0);
+});
+
+test("with messages queued, command enter in an empty field sends the first now and arrow up edits the last", () => {
+  const key = (key, more = {}) => queueKey({ key, shift: false, command: false, empty: true, queued: 2, ...more });
+  assert.equal(key("Enter", { command: true }), "now");
+  assert.equal(key("ArrowUp"), "edit");
+  assert.equal(key("Enter"), null);
+  assert.equal(key("ArrowUp", { empty: false }), null);
+  assert.equal(key("Enter", { command: true, empty: false }), null);
+  assert.equal(key("ArrowUp", { queued: 0 }), null);
+  assert.equal(key("ArrowUp", { shift: true }), null);
+});
+
+test("a queued message taken back to edit goes before what is already typed, with its pictures", () => {
+  assert.equal(editedText("check the retry", ""), "check the retry");
+  assert.equal(editedText("check the retry", "and the log"), "check the retry\nand the log");
+  assert.deepEqual(pictured([{ type: "image/png", data: "AAA" }]), ["data:image/png;base64,AAA"]);
+  assert.deepEqual(pictured(undefined), []);
+});
+
+test("only the queued rows that changed enter or leave, so the rest stay still", () => {
+  assert.deepEqual(changedRows(["a", "b"], [{ id: "b" }, { id: "c" }]), { leaving: ["a"], entering: ["c"] });
+  assert.deepEqual(changedRows([], []), { leaving: [], entering: [] });
 });
