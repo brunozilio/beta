@@ -17,7 +17,6 @@ import { inboxNow } from "./marks.js";
 import { squadOf } from "./squad.js";
 import { createSide } from "./side.js";
 import { watchTips } from "./tips.js";
-import { describedIn } from "./models.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
 
@@ -32,7 +31,6 @@ export const state = {
   people: [],
   skills: [],
   models: [],
-  described: {},
   workspace: "",
   model: "",
   effort: "high",
@@ -273,7 +271,6 @@ function listen() {
       if (changed.mine) state.mine = changed.mine;
       if (changed.accounts) state.mineAt++;
       if (changed.models) state.models = [...new Set([...changed.models, ...state.models])];
-      if (changed.described) state.described = { ...state.described, ...changed.described };
       return render();
     }
     if (changed.menu || changed.mentions || changed.console || changed.chosen) {
@@ -281,7 +278,6 @@ function listen() {
         state.menu = changed.menu;
         const listed = (changed.menu.arguments?.model || []).map((each) => each.name);
         state.models = [...new Set([...listed, ...state.models])];
-        state.described = { ...state.described, ...describedIn(changed.menu) };
       }
       if (changed.chosen) {
         Object.assign(state, changed.chosen);
@@ -323,7 +319,6 @@ async function load() {
     people: Array.isArray(data.people) ? data.people : [],
     skills: data.skills,
     models: data.models || [],
-    described: data.described && typeof data.described === "object" ? data.described : {},
     workspace: data.workspace,
     model: data.model,
     effort: data.effort,

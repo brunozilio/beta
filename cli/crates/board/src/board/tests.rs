@@ -23,7 +23,7 @@ finish() {
   said '{"type":"done","ok":true}'
 }
 said '{"type":"model","model":"a:one","effort":"medium"}'
-said '{"type":"menu","entries":[{"name":"model","description":"d"}],"arguments":{"model":[{"name":"a:one","description":"Fast"},{"name":"b:two"}]}}'
+said '{"type":"menu","entries":[{"name":"model","description":"d"}],"arguments":{"model":[{"name":"a:one"},{"name":"b:two"}]}}'
 case "$prompt" in
   "") ;;
   *"The plan is approved"*) said '{"type":"text","text":"working"}' ;;
@@ -419,11 +419,6 @@ fn waited(ready: impl Fn() -> bool) {
 fn a_model_chosen_with_a_command_is_the_task_s_from_then_on() {
     let Bench { folder, board } = bench("model");
     waited(|| board.console.models() == ["a:one", "b:two"]);
-    let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
-    assert_eq!(
-        state.get("described").unwrap().to_json(),
-        r#"{"a:one":"Fast"}"#
-    );
     let body = r#"{"title":"go on","start":true}"#;
     let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
     let id = text(&made, "id").to_string();
@@ -665,7 +660,6 @@ fn only_an_administrator_says_what_people_may_do() {
     let allowed = state.get("allowed").unwrap();
     assert_eq!(allowed.get("shared"), Some(&Value::Bool(false)));
     assert!(list(&state, "models").is_empty());
-    assert_eq!(state.get("described").unwrap().to_json(), "{}");
     let (status, _) = call(&board, &ana, ("GET /api/accounts?of=server", ""));
     assert_eq!(status, 403);
     board.stop();

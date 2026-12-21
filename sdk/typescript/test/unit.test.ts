@@ -98,9 +98,6 @@ test("the wire forms fill every field the engine reads", () => {
   });
   const model = wire.model({ id: "m1", label: "M1", provider: "script", window: 10, capabilities: null }, "script");
   assert.equal((model as { id: string }).id, "script:m1");
-  assert.equal((model as { description: string | null }).description, null);
-  const told = wire.model({ id: "m2", label: "M2", provider: "script", window: null, capabilities: null, description: "Fast, for small edits" }, "script");
-  assert.equal((told as { description: string | null }).description, "Fast, for small edits");
   assert.deepEqual(wire.config(null), null);
 });
 

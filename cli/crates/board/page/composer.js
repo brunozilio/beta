@@ -210,7 +210,7 @@ function createComposer(options) {
   }
 
   function modelItems(kind) {
-    return modelRows(state.models, state.model, local.model, state.described).map((row) => ({ kind, value: row.value, label: row.title, note: row.note, on: row.on, mark: kind === "pickModel" ? "bolt" : null, run: () => setModel(row.value) }));
+    return modelRows(state.models, state.model, local.model).map((row) => ({ kind, value: row.value, label: row.title, note: row.line, on: row.on, mark: kind === "pickModel" ? "bolt" : null, run: () => setModel(row.value) }));
   }
 
   function openModels() {

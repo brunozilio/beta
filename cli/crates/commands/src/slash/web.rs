@@ -15,7 +15,7 @@ impl Command for Web {
         tr!("open in the browser the web page an installed plugin serves")
     }
 
-    fn arguments(&self, app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
+    fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
         let mut entries: Vec<Entry> = app
             .plugins
             .pages()

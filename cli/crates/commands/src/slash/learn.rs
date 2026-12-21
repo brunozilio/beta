@@ -16,7 +16,7 @@ impl Command for Learn {
         tr!("read the last insight in full, or /learn known if you already know it")
     }
 
-    fn arguments(&self, _app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
+    fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
         Some(plain(&["known"]))
     }
 

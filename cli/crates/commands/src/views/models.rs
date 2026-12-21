@@ -152,7 +152,7 @@ fn pick_main(app: &mut App) -> Result<Option<String>, String> {
         let title = Role::Main.title(app);
         let (models, problems) = listed(app, &title)?;
         let ids: Vec<String> = models.iter().map(|model| model.id.clone()).collect();
-        app.menus(&models);
+        app.menus(&ids);
         let current = app.session.model().to_string();
         let mut labels: Vec<String> = problems
             .iter()

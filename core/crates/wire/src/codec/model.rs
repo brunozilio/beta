@@ -33,7 +33,6 @@ impl Wire for Model {
             .with("provider", &self.provider)
             .with("window", &self.window)
             .with("capabilities", &self.capabilities)
-            .with("description", &self.description)
             .done()
     }
 
@@ -44,7 +43,6 @@ impl Wire for Model {
             provider: get(value, "provider")?,
             window: get(value, "window")?,
             capabilities: get(value, "capabilities")?,
-            description: get(value, "description")?,
         })
     }
 }

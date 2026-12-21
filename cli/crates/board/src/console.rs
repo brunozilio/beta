@@ -45,16 +45,6 @@ fn models(arguments: &Value) -> Vec<Value> {
     list(arguments, "model").to_vec()
 }
 
-pub fn described(pairs: Vec<(String, String)>) -> Value {
-    let mut kept: Vec<(String, Value)> = Vec::new();
-    for (id, about) in pairs {
-        if !kept.iter().any(|(known, _)| *known == id) {
-            kept.push((id, string(about)));
-        }
-    }
-    Value::Object(kept)
-}
-
 impl Console {
     pub fn open(
         place: &Place,
@@ -89,30 +79,12 @@ impl Console {
         self.offers().menu.clone()
     }
 
-    fn listed(&self) -> Vec<Value> {
+    pub fn models(&self) -> Vec<String> {
         let offers = self.offers();
         let listed = offers.menu.get("arguments").map(models);
-        listed.unwrap_or_default()
-    }
-
-    pub fn models(&self) -> Vec<String> {
-        let listed = self.listed();
+        let listed = listed.unwrap_or_default();
         let ids = listed.iter().map(|each| text(each, "name").to_string());
         ids.collect()
-    }
-
-    pub fn described(&self) -> Vec<(String, String)> {
-        let listed = self.listed();
-        let pair = |each: &Value| {
-            (
-                text(each, "name").to_string(),
-                text(each, "description").to_string(),
-            )
-        };
-        let pairs = listed.iter().map(pair);
-        pairs
-            .filter(|(id, about)| !id.is_empty() && !about.is_empty())
-            .collect()
     }
 
     pub fn mentions(&self) -> Value {
