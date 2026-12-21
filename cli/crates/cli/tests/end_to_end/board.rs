@@ -178,3 +178,37 @@ fn a_plain_message_is_a_turn_with_its_approvals_and_a_result_after_each_turn() {
     assert!(field(dones[2], "error").contains("no permission mode named wild"));
     assert_eq!(kinds.iter().filter(|kind| **kind == "result").count(), 1);
 }
+
+#[test]
+fn an_mcp_token_asked_in_a_hidden_field_is_kept_in_the_vault_and_never_said_back() {
+    let world = World::default();
+    world.bench.answer(
+        404,
+        &[r#"{"jsonrpc":"2.0","id":1,"error":{"code":-32601,"message":"Method not found"}}"#],
+    );
+    world.bench.answer(
+        200,
+        &[r#"{"jsonrpc":"2.0","id":2,"result":{"protocolVersion":"2025-06-18"}}"#],
+    );
+    world.bench.answer(202, &[]);
+    world.bench.answer(
+        200,
+        &[r#"{"jsonrpc":"2.0","id":3,"result":{"tools":[{"name":"get_issue","description":"Read an issue."}]}}"#],
+    );
+    let typed = r#"{"type":"console","id":1,"value":"s3cret-pasted"}"#;
+    let line = "/tools add tracker https://mcp.test/mcp token";
+    let events = boarded(&world, &asked(line, "default"), &[typed]);
+    let asked = events.iter().find(|event| field(event, "type") == "dialog");
+    assert_eq!(field(asked.unwrap(), "kind"), "secret");
+    let done = events.iter().find(|event| field(event, "type") == "done");
+    assert_eq!(done.unwrap().get("ok"), Some(&Value::Bool(true)));
+    let said = world.sink.text();
+    assert!(!said.contains("s3cret-pasted"), "{said}");
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(
+        saved.contains("tracker") && !saved.contains("s3cret-pasted"),
+        "{saved}"
+    );
+    let kept = world.disk.read("/home/grants.json").unwrap();
+    assert!(kept.contains("s3cret-pasted"), "{kept}");
+}

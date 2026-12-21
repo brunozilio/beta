@@ -2,7 +2,7 @@ import { h, icon, replace } from "./dom.js";
 import { dialogCard } from "./dialogs.js";
 import { t } from "./words.js";
 
-export const WAYS = ["none", "token", "oauth"];
+export const WAYS = ["none", "token", "variable", "oauth"];
 const VARIABLE = /^[A-Z0-9_]+$/;
 
 export function serverName(address) {
@@ -14,15 +14,21 @@ export function serverName(address) {
   return [...label].map((letter) => (/^[a-z0-9]$/.test(letter.toLowerCase()) ? letter.toLowerCase() : "_")).join("");
 }
 
-export function toolsLine({ address, way, variable = "" }) {
+export function toolsLine({ address, way, variable = "", token = "" }) {
   const url = String(address || "").trim();
   if (!url || /\s/.test(url)) return null;
   const full = url.includes("://") ? url : `https://${url}`;
   const line = `/tools add ${serverName(url)} ${full}`;
   if (way === "oauth") return `${line} oauth`;
-  if (way !== "token") return line;
+  if (way === "token") return token.trim() ? `${line} token` : null;
+  if (way !== "variable") return line;
   const named = variable.trim();
   return VARIABLE.test(named) ? `${line} ${named}` : null;
+}
+
+export function tokenAnswer(now, token) {
+  const asks = now?.phase === "dialog" && now.item?.dialog?.kind === "secret";
+  return asks && token.trim() ? { value: token.trim() } : null;
 }
 
 export function actionOf(account, mine, connects) {

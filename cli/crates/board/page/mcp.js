@@ -1,16 +1,16 @@
 import { h, icon, replace } from "./dom.js";
-import { WAYS, pasted, serverName, stage, toolsLine } from "./connect.js";
+import { WAYS, pasted, serverName, stage, tokenAnswer, toolsLine } from "./connect.js";
 import { dialogCard } from "./dialogs.js";
 import { plug } from "./logos.js";
 import { openMenu } from "./menu.js";
 import { t } from "./words.js";
 
 function named(way) {
-  return { none: t("No authentication"), token: t("Authorization: a token sent with each call"), oauth: t("OAuth: sign in on the browser") }[way];
+  return { none: t("No authentication"), token: t("Authorization: a token sent with each call"), variable: t("Authorization: a token from an environment variable"), oauth: t("OAuth: sign in on the browser") }[way];
 }
 
 function short(way) {
-  return { none: t("No authentication"), token: t("Token"), oauth: t("OAuth") }[way];
+  return { none: t("No authentication"), token: t("Token"), variable: t("Variable"), oauth: t("OAuth") }[way];
 }
 
 function dots() {
@@ -25,7 +25,7 @@ export function rowState(now, opened) {
 }
 
 export function mcpRow({ start, stop, answer, remove }) {
-  const kept = { address: "", way: "none", variable: "", problem: "", running: false, opened: false, paste: { text: "" } };
+  const kept = { address: "", way: "none", variable: "", token: "", problem: "", running: false, opened: false, paste: { text: "" } };
   const row = h("li.set-row.set-adding", { onkeydown: key });
   let pending = null;
   let last = [[], false];
@@ -65,7 +65,7 @@ export function mcpRow({ start, stop, answer, remove }) {
   function pick(way) {
     kept.way = way;
     edit();
-    requestAnimationFrame(() => row.querySelector(way === "token" ? ".mcp-variable" : ".mcp-way")?.focus());
+    requestAnimationFrame(() => row.querySelector(way === "token" || way === "variable" ? ".mcp-variable" : ".mcp-way")?.focus());
   }
 
   function edit() {
@@ -84,8 +84,23 @@ export function mcpRow({ start, stop, answer, remove }) {
         able();
       },
     });
-    const variable =
+    const token =
       kept.way === "token"
+        ? h("input.input.mono.mcp-variable", {
+            type: "password",
+            value: kept.token,
+            placeholder: t("Paste the token"),
+            "aria-label": t("Token of the server"),
+            autocomplete: "off",
+            spellcheck: "false",
+            oninput: (event) => {
+              kept.token = event.target.value;
+              able();
+            },
+          })
+        : null;
+    const variable =
+      kept.way === "variable"
         ? h("input.input.mono.mcp-variable", {
             value: kept.variable,
             placeholder: t("Token variable"),
@@ -112,6 +127,7 @@ export function mcpRow({ start, stop, answer, remove }) {
         h("span.set-tile", {}, plug()),
         address,
         h("button.select.mcp-way", { type: "button", "aria-haspopup": "listbox", "aria-label": t("Sign-in: {}", short(kept.way)), onclick: (event) => chooseWay(event.currentTarget) }, short(kept.way)),
+        token,
         variable,
         go,
         h("button.icon-btn", { type: "button", "aria-label": t("Cancel"), "data-tip": t("Cancel"), "data-keys": t("Esc"), "data-side": "top", onclick: remove }, icon("x")),
@@ -123,8 +139,17 @@ export function mcpRow({ start, stop, answer, remove }) {
 
   function follow(items, over) {
     last = [items, over];
-    const now = stage(items, { opened: kept.opened ? 2 : 0, over, command: "/tools" });
+    const staged = stage(items, { opened: kept.opened ? 2 : 0, over, command: "/tools" });
+    const now = staged.phase === "dialog" && staged.item?.id === kept.handed ? { phase: "working" } : staged;
     pending = now.phase === "dialog" || now.phase === "signing" ? now.item : null;
+    const handed = tokenAnswer(now, kept.token);
+    if (handed) {
+      kept.token = "";
+      kept.handed = now.item.id;
+      answer(now.item, handed);
+      return "working";
+    }
+    if (now.phase === "failed" || now.phase === "done") kept.token = "";
     if (now.phase === "failed") {
       kept.running = false;
       kept.problem = now.text;
