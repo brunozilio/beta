@@ -102,7 +102,8 @@ impl Batch<'_> {
         Ok(())
     }
 
-    pub fn finish(self) -> Result<(), String> {
+    pub fn finish(mut self) -> Result<(), String> {
+        self.pass.send();
         for pass in self.sent {
             pass.finish()?;
         }

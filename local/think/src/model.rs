@@ -24,7 +24,7 @@ use std::path::Path;
 
 pub const VOCABULARY: usize = 248_320;
 const LAYERS: usize = 40;
-const EARLY: usize = 1;
+const EARLY: [usize; 2] = [1, 4];
 
 pub struct Model {
     gguf: Gguf,
@@ -175,7 +175,7 @@ impl Model {
                 branched,
             };
             layer.run(&batch, s, state, &spot)?;
-            if index == EARLY {
+            if EARLY.contains(&index) {
                 batch.submit()?;
             }
         }
