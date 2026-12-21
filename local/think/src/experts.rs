@@ -5,6 +5,7 @@ use crate::weights::{Matrix, Planes, RAW, Step, joined, planes};
 
 const EXPERTS: usize = 256;
 const ROUTED: usize = EXPERTS + 1;
+const SORTING: usize = 288;
 const SLOTS: usize = CHOSEN + 1;
 
 pub struct Experts {
@@ -49,10 +50,10 @@ impl Experts {
         };
         self.router.apply(batch, &step, ROUTED)?;
         let n = words(&[count]);
-        let route = [&s.router, &s.chosen, &s.shares];
-        batch.call("route", [[count, 1], [EXPERTS, 1]], &route, &n)?;
-        let sort = [&s.chosen, &s.list, &s.tiles, &s.grids];
-        batch.call("experts_sort", [[1, 1], [EXPERTS + 1, 1]], &sort, &n)?;
+        let route = [
+            &s.router, &s.chosen, &s.shares, &s.list, &s.tiles, &s.grids, &s.routed,
+        ];
+        batch.call("route", [[count, 1], [SORTING, 1]], &route, &n)?;
         let [gate, up, down] = &self.shared;
         let buffers = [
             &self.gate.data,
