@@ -3,7 +3,6 @@
 1. space	1. espaço
 30 days: {}	30 dias: {}
 > space	> espaço
-AI	IA
 Accept this plan?	Aceitar este plano?
 Accounts	Contas
 Accounts, environments, conventions	Contas, ambientes, convenções
@@ -267,7 +266,6 @@ The page did not load at the end?	A página não abriu no final?
 Thinking...	Pensando...
 Todos	Lista de afazeres
 Toggle theme	Alternar tema
-Tools	Ferramentas
 Type / to run a command	Digite / para rodar um comando
 Type your answer	Digite sua resposta
 Unsaved	Não salvo
@@ -338,3 +336,28 @@ Collapse sidebar	Recolher a barra lateral
 Expand sidebar	Expandir a barra lateral
 Main navigation	Navegação principal
 Squads	Squads
+AI providers	Provedores de IA
+Add MCP server	Adicionar servidor MCP
+Address of the MCP server	Endereço do servidor MCP
+Authorization: a token sent with each call	Authorization: um token enviado em cada chamada
+Code {}	Código {}
+Confirm	Confirmar
+Connect {}	Conectar {}
+Connected	Conectado
+Connecting	Conectando
+Connectors	Conectores
+Continue|step	Continuar
+Enter this code	Digite este código
+No authentication	Sem autenticação
+Not connected	Não conectado
+OAuth	OAuth
+OAuth: sign in on the browser	OAuth: entrar pelo navegador
+Sign in	Entrar
+Sign-in	Login
+Sign-in: {}	Login: {}
+Token	Token
+Try again	Tente de novo
+Variable holding the token	Variável com o token
+Waiting for approval	Aguardando aprovação
+mcp.example.com/mcp	mcp.example.com/mcp
+Token variable	Variável do token

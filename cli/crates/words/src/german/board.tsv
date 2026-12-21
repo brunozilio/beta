@@ -3,7 +3,6 @@
 1. space	1. Leertaste
 30 days: {}	30 Tage: {}
 > space	> Leertaste
-AI	KI
 Accept this plan?	Diesen Plan annehmen?
 Accounts	Konten
 Accounts, environments, conventions	Konten, Umgebungen, Konventionen
@@ -267,7 +266,6 @@ The page did not load at the end?	Die Seite hat am Ende nicht geladen?
 Thinking...	Denkt nach...
 Todos	To-do-Liste
 Toggle theme	Design wechseln
-Tools	Tools
 Type / to run a command	Tippe /, um einen Befehl auszuführen
 Type your answer	Gib deine Antwort ein
 Unsaved	Nicht gespeichert
@@ -338,3 +336,28 @@ Collapse sidebar	Seitenleiste einklappen
 Expand sidebar	Seitenleiste ausklappen
 Main navigation	Hauptnavigation
 Squads	Teams
+AI providers	KI-Anbieter
+Add MCP server	MCP-Server hinzufügen
+Address of the MCP server	Adresse des MCP-Servers
+Authorization: a token sent with each call	Authorization: ein Token, das mit jedem Aufruf gesendet wird
+Code {}	Code {}
+Confirm	Bestätigen
+Connect {}	{} verbinden
+Connected	Verbunden
+Connecting	Verbinde
+Connectors	Konnektoren
+Continue|step	Weiter
+Enter this code	Diesen Code eingeben
+No authentication	Keine Authentifizierung
+Not connected	Nicht verbunden
+OAuth	OAuth
+OAuth: sign in on the browser	OAuth: im Browser anmelden
+Sign in	Anmelden
+Sign-in	Anmeldung
+Sign-in: {}	Anmeldung: {}
+Token	Token
+Try again	Erneut versuchen
+Variable holding the token	Variable mit dem Token
+Waiting for approval	Warte auf Freigabe
+mcp.example.com/mcp	mcp.example.com/mcp
+Token variable	Token-Variable
