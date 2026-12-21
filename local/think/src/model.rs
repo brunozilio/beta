@@ -22,6 +22,7 @@ use std::path::Path;
 
 pub const VOCABULARY: usize = 248_320;
 const LAYERS: usize = 40;
+const EARLY: usize = 1;
 
 pub struct Model {
     gguf: Gguf,
@@ -185,7 +186,7 @@ impl Model {
         self.embed(count)?;
         let first = self.tokens.len() - count;
         let unfolded = self.unfolded.take();
-        let batch = self.device.batch()?;
+        let mut batch = self.device.batch()?;
         self.fold(&batch, unfolded)?;
         let s = &self.scratch;
         if let (Some(draft), Some((rows, at))) = (self.draft.as_ref(), self.uncommitted.take()) {
@@ -205,6 +206,9 @@ impl Model {
                 capture: self.capturing,
             };
             layer.run(&batch, s, state, &spot)?;
+            if index == EARLY {
+                batch.submit()?;
+            }
         }
         let rows = count - skip;
         if rows > 0 {

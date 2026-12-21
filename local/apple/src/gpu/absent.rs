@@ -58,6 +58,8 @@ impl Pass {
         Err(ONLY.to_string())
     }
 
+    pub fn send(&mut self) {}
+
     pub fn finish(self) -> Result<(), String> {
         Err(ONLY.to_string())
     }
