@@ -120,9 +120,12 @@ impl Board {
             "POST /api/cards" => self.made(call),
             "GET /api/audit" => {
                 let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
+                if asked(call.query, "facets").is_some() {
+                    return Ok(audit::facets(&file)?);
+                }
                 let before = asked(call.query, "before").and_then(|at| at.parse().ok());
-                let wanted = asked(call.query, "q").unwrap_or_default();
-                Ok(audit::page(&file, before, &wanted)?)
+                let filter = audit::Filter::asked(call.query).map_err(|why| refuse(400, &why))?;
+                Ok(audit::page(&file, before, &filter)?)
             }
             "GET /api/spaces" => {
                 let fresh = asked(call.query, "fresh").is_some();

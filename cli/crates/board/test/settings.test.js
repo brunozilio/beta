@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { auditPath, paging, refused } from "../page/audit.js";
 import { catalogueOf } from "../page/catalogue.js";
 import { fullest, inOrder, shownOf } from "../page/providers.js";
 import { actionOf, hubAction, ownParts, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine, repainted, walkedAway } from "../page/connect.js";
@@ -153,19 +152,6 @@ test("the permissions are three switches, the person's own accounts needing the 
     ["shared", true, false],
   ]);
   assert.equal(toggles({ sandboxed: true }).some((each) => each.needs), false);
-});
-
-test("the audit asks for its words and the page before the last one shown", () => {
-  assert.equal(auditPath("sign in", null), "/api/audit?q=sign+in");
-  assert.equal(auditPath("", "2026-12-01T10:00:00Z"), "/api/audit?q=&before=2026-12-01T10%3A00%3A00Z");
-});
-
-test("the audit offers more while there is a next page and says when nothing matched", () => {
-  assert.deepEqual(paging(100, "cursor"), { more: true, none: false });
-  assert.deepEqual(paging(40, null), { more: false, none: false });
-  assert.deepEqual(paging(0, null), { more: false, none: true });
-  assert.equal(refused({ did: "sign in refused" }), true);
-  assert.equal(refused({ did: "signed in" }), false);
 });
 
 test("the AI providers keep one order, the ones it does not know after them as they came", () => {

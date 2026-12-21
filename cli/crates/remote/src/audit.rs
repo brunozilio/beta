@@ -1,8 +1,13 @@
+mod kinds;
+mod ocsf;
+
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use access::{Principal, Role};
 use json::Value;
+use telemetry::logs::{self, Log, Severity};
 
 use crate::journal;
 use crate::value::{object, string, text};
@@ -11,6 +16,7 @@ const WAYS: [&str; 8] = [
     "terminal", "phone", "web", "print", "app", "watch", "agent", "daemon",
 ];
 const MOST_LEFT: usize = 10_000;
+const LIFTED: [&str; 4] = ["role", "via", "trace", "span"];
 
 static LEFT: Mutex<Vec<(PathBuf, String)>> = Mutex::new(Vec::new());
 
@@ -69,18 +75,62 @@ pub fn path(home: &Path) -> PathBuf {
     home.join("logs").join("audit.jsonl")
 }
 
-pub fn note(home: &Path, who: (&str, &str), what: &str, fields: &[(&str, &str)]) {
+fn now_ms() -> i64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(0, |since| i64::try_from(since.as_millis()).unwrap_or(0))
+}
+
+fn given<'a>(fields: &[(&'a str, &'a str)], wanted: &str) -> &'a str {
+    let found = fields.iter().find(|(name, _)| *name == wanted);
+    found.map_or("", |(_, value)| value)
+}
+
+fn record(at_ms: i64, who: (&str, &str), what: &str, fields: &[(&str, &str)]) -> Value {
     let (id, name) = who;
-    let mut line = vec![
-        ("at", string(journal::now())),
-        ("id", string(id)),
-        ("name", string(name)),
-        ("did", string(what)),
+    let kept: Vec<(&str, &str)> = fields
+        .iter()
+        .filter(|(name, value)| !value.is_empty() && !LIFTED.contains(name))
+        .copied()
+        .collect();
+    let role = given(fields, "role");
+    let fact = ocsf::Fact {
+        at_ms,
+        id,
+        name,
+        role,
+        via: given(fields, "via"),
+        did: what,
+        fields: &kept,
+    };
+    let (class, body) = ocsf::event(&fact);
+    let severity = match kinds::outcome(what).1 {
+        kinds::Outcome::Done => Severity::Info,
+        kinds::Outcome::Refused => Severity::Warn,
+        kinds::Outcome::Failed => Severity::Error,
+    };
+    let event = format!("{}.audit.{}", sys::brand::name(), class.event());
+    let roles = [role].into_iter().filter(|role| !role.is_empty());
+    let roles = Value::Array(roles.map(string).collect());
+    let attributes = vec![
+        ("user.id", string(id)),
+        ("user.name", string(name)),
+        ("user.roles", roles),
+        ("event.name", string(event.as_str())),
     ];
-    let given = fields.iter().filter(|(_, value)| !value.is_empty());
-    line.extend(given.map(|(name, value)| (*name, string(*value))));
-    let line: Value = object(line);
-    written(home, line.to_json());
+    let log = Log {
+        at_ms,
+        severity,
+        event: &event,
+        body,
+        attributes,
+        trace: given(fields, "trace"),
+        span: given(fields, "span"),
+    };
+    logs::line(&log, &[])
+}
+
+pub fn note(home: &Path, who: (&str, &str), what: &str, fields: &[(&str, &str)]) {
+    written(home, record(now_ms(), who, what, fields).to_json());
 }
 
 fn left() -> MutexGuard<'static, Vec<(PathBuf, String)>> {

@@ -38,6 +38,7 @@ dependencies = [
  "json",
  "sdk",
  "sys",
+ "telemetry",
  "testkit",
  "toolbox",
  "words",
@@ -259,6 +260,7 @@ dependencies = [
  "json",
  "sdk",
  "sys",
+ "telemetry",
 ]
 
 [[package]]

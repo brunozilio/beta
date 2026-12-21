@@ -186,3 +186,7 @@ that thread or comment is gone; reload the review	cette conversation ou ce comme
 there are too many threads or comments here; resolve some and start another	il y a trop de conversations ou de commentaires ici ; résolvez-en et commencez-en une autre
 there is nothing new to send; comment on a changed line first	il n'y a rien de nouveau à envoyer ; commentez d'abord une ligne modifiée
 write a comment of up to 4000 characters of plain text	écrivez un commentaire de 4000 caractères au plus en texte brut
+the audit filter `outcome` is done, refused or failed	le filtre `outcome` de l'audit vaut done, refused ou failed
+the audit filter `via` is a way in such as web or terminal	le filtre `via` de l'audit est un accès, comme web ou terminal
+the audit filter `{}` is not a time in milliseconds; pick the period again	le filtre `{}` de l'audit n'est pas une heure en millisecondes ; choisissez de nouveau la période
+the audit filter `{}` is too long or holds a control character; choose it again from the list	le filtre `{}` de l'audit est trop long ou contient un caractère de contrôle ; choisissez-le de nouveau dans la liste
