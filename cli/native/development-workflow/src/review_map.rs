@@ -1,0 +1,125 @@
+use builtin::tools::args::resolve;
+use checked::{CAPTURES, CHANGES, CLUSTERS, FILES, FLOWS, STEPS, checked};
+use json::Value;
+use json::schema::{Schema, optional, required};
+use sdk::{Tool, ToolCtx};
+
+pub struct ReviewMap;
+
+fn texts(least: usize, most: usize) -> Schema {
+    Schema::List(Box::new(Schema::String), least, most)
+}
+
+fn cluster() -> Schema {
+    let flow = Schema::Object(vec![
+        required(
+            "name",
+            Schema::String,
+            "The flow a person goes through, such as Checkout with a saved card",
+        ),
+        required(
+            "steps",
+            texts(1, STEPS),
+            "Its steps in order, each a short line",
+        ),
+    ]);
+    let capture = Schema::Object(vec![
+        optional(
+            "before",
+            Schema::String,
+            "A screenshot of the interface before the change, relative to the workspace",
+        ),
+        optional(
+            "after",
+            Schema::String,
+            "A screenshot of the interface after the change, relative to the workspace",
+        ),
+        optional(
+            "caption",
+            Schema::String,
+            "What the pictures show, one short line",
+        ),
+    ]);
+    Schema::Object(vec![
+        required(
+            "name",
+            Schema::String,
+            "A short name for the unit of intent, such as Card vault",
+        ),
+        required(
+            "changes",
+            texts(1, CHANGES),
+            "Two or three short lines on what changes, each one line",
+        ),
+        required(
+            "files",
+            texts(1, FILES),
+            "The changed files that belong to it, as git diff names them from the workspace",
+        ),
+        optional(
+            "flows",
+            Schema::List(Box::new(flow), 0, FLOWS),
+            "The user flows it affects",
+        ),
+        optional(
+            "captures",
+            Schema::List(Box::new(capture), 0, CAPTURES),
+            "Before and after screenshots you took of an interface it changed; never invent one",
+        ),
+    ])
+}
+
+impl Tool for ReviewMap {
+    fn name(&self) -> &'static str {
+        "ReviewMap"
+    }
+
+    fn description(&self) -> &'static str {
+        "When the work of a task is ready for review, record how a person should review it: the changes as an ordered list of clusters, each a unit of intent with a short name, two or three short lines on what changes, the changed files that belong to it (every changed file in exactly one cluster), the user flows it affects and, when it changed an interface, the before and after screenshots you took with the browser tools. Name the cluster to start with in start. The board checks the files against the task's changes when the turn ends, puts any file you left out in a last cluster of its own and shows the map to whoever reviews the task; calling it again replaces the map. Everything is shown as plain text."
+    }
+
+    fn schema(&self) -> Schema {
+        Schema::Object(vec![
+            required(
+                "clusters",
+                Schema::List(Box::new(cluster()), 1, CLUSTERS),
+                "The clusters, in the order to review them",
+            ),
+            optional(
+                "start",
+                Schema::String,
+                "The name of the cluster to start with; the first when left out",
+            ),
+        ])
+    }
+
+    fn read_only(&self) -> bool {
+        true
+    }
+
+    fn main_only(&self) -> bool {
+        true
+    }
+
+    fn run(&self, ctx: &ToolCtx, input: &Value) -> Result<String, String> {
+        let counted = checked(input)?;
+        for picture in &counted.pictures {
+            if !ctx.files.exists(&resolve(ctx.root, picture)) {
+                return Err(format!(
+                    "{picture} does not exist; take the screenshot with the browser tools and keep it in the workspace, or leave that capture out"
+                ));
+            }
+        }
+        Ok(format!(
+            "Recorded the review map: {} clusters, {} files, {} screenshots. The board checks the files against the task's changes when this turn ends and shows the map to whoever reviews the task.",
+            counted.clusters,
+            counted.files,
+            counted.pictures.len()
+        ))
+    }
+}
+
+mod checked;
+
+#[cfg(test)]
+mod tests;

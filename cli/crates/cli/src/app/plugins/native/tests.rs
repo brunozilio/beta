@@ -18,6 +18,7 @@ fn the_development_workflow_is_built_into_the_program_and_named_as_no_plugin() {
     );
     let tools: Vec<&str> = brought.tools.iter().map(|each| each.name()).collect();
     assert!(tools.contains(&"ServiceMap") && tools.contains(&"Present"));
+    assert!(tools.contains(&"ReviewMap"));
     assert!(brought.hooks.iter().any(|each| each.name() == "frozen"));
     assert!(brought.roles.iter().any(|role| role.name == "review"));
     assert!(
