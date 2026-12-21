@@ -157,6 +157,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             vec![("squad", text(&call.body, "id").to_string())],
         ),
         "PUT /api/profile/email" => act("profile email", Vec::new()),
+        route if crate::threads::ROUTES.contains(&route) => crate::threads::act(call)?,
         _ => return None,
     })
 }

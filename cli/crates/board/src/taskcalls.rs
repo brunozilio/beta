@@ -105,6 +105,7 @@ impl Board {
             }
             "POST /api/cards/:id/merge" => self.merged(call, card),
             "PUT /api/cards/:id/brief" => self.briefed(call),
+            route if crate::threads::ROUTES.contains(&route) => self.talked(call, card),
             _ => Err(refuse(404, "no such route")),
         }
     }

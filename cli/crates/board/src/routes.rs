@@ -248,6 +248,7 @@ impl Board {
                 card.set("removed", figure(removed));
             });
         }
+        crate::threads::refreshed(&self.flow.store, call.id, &diff);
         let map = mapping::shown(card, &diff);
         Ok(object(vec![("diff", string(diff)), ("map", map)]))
     }
