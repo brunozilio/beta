@@ -24,3 +24,9 @@ export function logo(id, extra = "") {
   span.innerHTML = `<svg class="icon ${extra}" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="${BRANDS[id].path}"/></svg>`;
   return span.firstElementChild;
 }
+
+export function plug(extra = "") {
+  const span = document.createElement("span");
+  span.innerHTML = `<svg class="icon ${extra}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/></svg>`;
+  return span.firstElementChild;
+}

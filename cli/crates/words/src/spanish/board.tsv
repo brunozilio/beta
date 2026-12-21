@@ -3,7 +3,6 @@
 1. space	1. espacio
 30 days: {}	30 días: {}
 > space	> espacio
-AI	IA
 Accept this plan?	¿Aceptar este plan?
 Accounts	Cuentas
 Accounts, environments, conventions	Cuentas, entornos, convenciones
@@ -84,7 +83,6 @@ Effort	Esfuerzo
 End the current run	Termina la ejecución actual
 Esc	Esc
 Esc to cancel	Esc para cancelar
-Esc to close	Esc para cerrar
 Esc to dismiss	Esc para descartar
 Expand	Ampliar
 Explore the code and plan	Explora el código y planifica
@@ -253,7 +251,6 @@ The page did not load at the end?	¿La página no cargó al final?
 Thinking...	Pensando...
 Todos	Lista de pendientes
 Toggle theme	Cambiar de tema
-Tools	Herramientas
 Type / to run a command	Escribe / para ejecutar un comando
 Type your answer	Escribe tu respuesta
 Unsaved	Sin guardar
@@ -344,3 +341,28 @@ Remove image {}	Quitar imagen {}
 Run a command	Ejecutar un comando
 Suggestions	Sugerencias
 Write to the agent while it works	Escribe al agente mientras trabaja
+AI providers	Proveedores de IA
+Add MCP server	Añadir servidor MCP
+Address of the MCP server	Dirección del servidor MCP
+Authorization: a token sent with each call	Authorization: un token enviado con cada llamada
+Code {}	Código {}
+Confirm	Confirmar
+Connect {}	Conectar {}
+Connected	Conectado
+Connecting	Conectando
+Connectors	Conectores
+Continue|step	Continuar
+Enter this code	Introduce este código
+No authentication	Sin autenticación
+Not connected	No conectado
+OAuth	OAuth
+OAuth: sign in on the browser	OAuth: iniciar sesión en el navegador
+Sign in	Iniciar sesión
+Sign-in	Inicio de sesión
+Sign-in: {}	Inicio de sesión: {}
+Token	Token
+Try again	Inténtalo de nuevo
+Variable holding the token	Variable con el token
+Waiting for approval	Esperando la aprobación
+mcp.example.com/mcp	mcp.example.com/mcp
+Token variable	Variable del token

@@ -3,7 +3,6 @@
 1. space	1. espace
 30 days: {}	30 jours : {}
 > space	> espace
-AI	IA
 Accept this plan?	Accepter ce plan ?
 Accounts	Comptes
 Accounts, environments, conventions	Comptes, environnements, conventions
@@ -84,7 +83,6 @@ Effort	Effort
 End the current run	Met fin à l'exécution en cours
 Esc	Échap
 Esc to cancel	Échap pour annuler
-Esc to close	Échap pour fermer
 Esc to dismiss	Échap pour ignorer
 Expand	Agrandir
 Explore the code and plan	Explore le code et planifie
@@ -253,7 +251,6 @@ The page did not load at the end?	La page ne s'est pas chargée à la fin ?
 Thinking...	Réflexion...
 Todos	Liste des choses à faire
 Toggle theme	Changer de thème
-Tools	Outils
 Type / to run a command	Tapez / pour lancer une commande
 Type your answer	Tapez votre réponse
 Unsaved	Non enregistré
@@ -344,3 +341,28 @@ Remove image {}	Retirer l’image {}
 Run a command	Lancer une commande
 Suggestions	Suggestions
 Write to the agent while it works	Écrivez à l’agent pendant qu’il travaille
+AI providers	Fournisseurs d'IA
+Add MCP server	Ajouter un serveur MCP
+Address of the MCP server	Adresse du serveur MCP
+Authorization: a token sent with each call	Authorization : un token envoyé à chaque appel
+Code {}	Code {}
+Confirm	Confirmer
+Connect {}	Connecter {}
+Connected	Connecté
+Connecting	Connexion en cours
+Connectors	Connecteurs
+Continue|step	Continuer
+Enter this code	Saisissez ce code
+No authentication	Sans authentification
+Not connected	Non connecté
+OAuth	OAuth
+OAuth: sign in on the browser	OAuth : connexion dans le navigateur
+Sign in	Se connecter
+Sign-in	Connexion
+Sign-in: {}	Connexion : {}
+Token	Token
+Try again	Réessayez
+Variable holding the token	Variable contenant le jeton
+Waiting for approval	En attente d'approbation
+mcp.example.com/mcp	mcp.example.com/mcp
+Token variable	Variable du jeton

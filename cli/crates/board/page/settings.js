@@ -1,90 +1,70 @@
-import { h, icon, replace } from "./dom.js";
+import { h } from "./dom.js";
 import { mountAccounts } from "./accounts.js";
 import { api, attempt, open, state } from "./app.js";
-import { detailsOf, whenOf } from "./figures.js";
+import { mountAudit } from "./audit.js";
 import { mountPermissions } from "./permissions.js";
 import { mountProjects } from "./projects.js";
 import { t } from "./words.js";
 
-function tabsOf() {
-  const { own, projects } = state.allowed;
-  const manages = state.may.manage;
+const ask = (method, path, body) => attempt(() => api(method, path, body));
+let stepped = false;
+
+function tabsOf({ own, projects }, manages) {
   return [
-    own ? { id: "accounts", name: t("Accounts"), icon: "sparkle", mount: (body) => mountAccounts(body, false) } : null,
-    projects ? { id: "projects", name: t("Projects"), icon: "repo", view: "projects", mount: mountProjects } : null,
-    manages ? { id: "server", name: own ? t("Server") : t("Accounts"), icon: "globe", mount: (body) => mountAccounts(body, true) } : null,
-    manages ? { id: "permissions", name: t("Permissions"), icon: "hand", mount: mountPermissions } : null,
-    manages ? { id: "audit", name: t("Audit"), icon: "history", mount: mountAudit } : null,
+    own ? { id: "accounts", name: t("Accounts") } : null,
+    projects ? { id: "projects", name: t("Projects"), view: "projects" } : null,
+    manages ? { id: "server", name: own ? t("Server") : t("Accounts") } : null,
+    manages ? { id: "permissions", name: t("Permissions") } : null,
+    manages ? { id: "audit", name: t("Audit") } : null,
   ].filter(Boolean);
 }
 
-function auditRow(line) {
-  const bad = / (refused|failed)$/.test(line.did);
-  return h(
-    "tr",
-    {},
-    h("td.a-when", { title: line.at }, whenOf(line.at)),
-    h("td", { title: line.via }, line.name),
-    h(`td.a-did${bad ? ".bad" : ""}`, {}, line.did),
-    h("td.a-about", {}, detailsOf(line)),
-  );
-}
+const MOUNTS = {
+  accounts: (body) => mountAccounts(body, false),
+  projects: (body, wanted) => mountProjects(body, wanted),
+  server: (body) => mountAccounts(body, true),
+  permissions: (body) => mountPermissions(body, ask),
+  audit: (body) => mountAudit(body, ask),
+};
 
-function mountAudit(body) {
-  let next = null;
-  let asking = 0;
-  let typing = null;
-  const rows = h("tbody");
-  const more = h("button.btn", { hidden: true, onclick: () => load(next) }, t("Load more"));
-  const none = h("div.set-empty", { hidden: true }, t("No matches"));
-  const field = h("input", {
-    placeholder: t("Search"),
-    "aria-label": t("Search the audit"),
-    oninput: () => {
-      clearTimeout(typing);
-      typing = setTimeout(() => load(null), 250);
-    },
-  });
-
-  async function load(before) {
-    const ticket = ++asking;
-    const query = new URLSearchParams({ q: field.value });
-    if (before) query.set("before", before);
-    const found = await attempt(() => api("GET", `/api/audit?${query}`));
-    if (!found || ticket !== asking) return;
-    if (!before) rows.replaceChildren();
-    rows.append(...found.lines.map(auditRow));
-    next = found.next;
-    more.hidden = next === null;
-    none.hidden = rows.childElementCount > 0 || next !== null;
-  }
-
-  replace(
-    body,
-    h("label.set-search", {}, icon("search"), field),
-    h("table.audit", {}, h("thead", {}, h("tr", {}, [t("When"), t("Who"), t("Action"), t("Details")].map((name) => h("th", { scope: "col" }, name)))), rows),
-    none,
-    more,
-  );
-  load(null);
-  return {
-    keep: () => field.value,
-    take: (words) => {
-      field.value = words;
-      load(null);
-    },
-  };
+function chosenTab(all, view) {
+  const wanted = view.name === "projects" ? "projects" : view.id;
+  return all.find((each) => each.id === wanted) || all[0] || null;
 }
 
 export function mountSettings(root, view) {
-  const all = tabsOf();
-  const chosen = view.name === "projects" ? "projects" : view.id;
-  const shown = all.find((each) => each.id === chosen) || all[0];
-  const body = h(shown?.view ? "div.set-whole" : "div.set-body");
+  const all = tabsOf(state.allowed, state.may.manage);
+  const shown = chosenTab(all, view);
   const visit = (each) => open(each.view ? { name: each.view } : { name: "settings", id: each.id });
-  const tabs = all.map((each) =>
-    h(`div.tab${each === shown ? ".on" : ""}`, { role: "tab", tabindex: "0", "aria-selected": String(each === shown), onclick: () => visit(each), onkeydown: (event) => event.key === "Enter" && visit(each) }, icon(each.icon), h("span", {}, each.name)),
+  const tabs = h(
+    "nav.set-tabs",
+    { role: "tablist", "aria-label": t("Settings") },
+    all.map((each) =>
+      h(
+        `button.set-tab${each === shown ? ".on" : ""}`,
+        { role: "tab", "aria-selected": String(each === shown), tabindex: each === shown ? "0" : "-1", onclick: () => visit(each), onkeydown: (event) => step(event, each) },
+        each.name,
+      ),
+    ),
   );
-  root.append(h("section.pane.proj-pane", {}, h("div.tabbar", {}, h("div.tabs", { role: "tablist" }, tabs), h("div.tools")), body));
-  return { update: () => {}, ...shown?.mount(body, view.name === "projects" ? view.id : "") };
+
+  function step(event, each) {
+    const at = all.indexOf(each);
+    const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: all.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    stepped = true;
+    visit(all[(next + all.length) % all.length]);
+  }
+
+  if (stepped) requestAnimationFrame(() => tabs.querySelector(".set-tab.on")?.focus());
+  stepped = false;
+  if (shown?.view) {
+    const body = h("div.set-whole");
+    root.append(h("section.pane.proj-pane.set-page.whole", {}, h("div.set-bar-top", {}, tabs), body));
+    return { update: () => {}, ...MOUNTS.projects(body, view.id) };
+  }
+  const body = h("div.set-pane", { role: "tabpanel", "aria-label": shown?.name || t("Settings") });
+  root.append(h("section.pane.set-page", {}, h("div.set-scroll", {}, h("div.set-in", {}, all.length > 1 ? tabs : null, body))));
+  return { update: () => {}, ...(shown ? MOUNTS[shown.id](body, "") : {}) };
 }
