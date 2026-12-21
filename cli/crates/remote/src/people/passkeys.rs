@@ -1,4 +1,4 @@
-use super::{Keyed, Person, all, changed};
+use super::{Keyed, Person, active, all, changed};
 use crate::files::{self, same};
 use crate::value::{number, object, string, text, whole};
 use access::{Passkey, Passkeys};
@@ -139,7 +139,7 @@ impl Passkeys for Keyed {
     }
 
     fn find(&self, id: &str) -> Option<(String, Passkey)> {
-        let mut people = all(&self.home).into_iter();
+        let mut people = active(&self.home).into_iter();
         people.find_map(|person| {
             let found = person.passkeys.into_iter().find(|each| each.id == id)?;
             Some((person.name, found))

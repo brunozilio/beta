@@ -15,6 +15,7 @@ use crate::showing::Showing;
 use crate::spaces::Spaces;
 use crate::store::{Listeners, Writer};
 use crate::taskcalls::failed;
+use access::People;
 use json::Value;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
@@ -54,6 +55,7 @@ pub struct Board {
     pub(crate) connected: Arc<Mutex<Connected>>,
     pub(crate) listeners: Listeners,
     pub(crate) noted: Noted,
+    pub(crate) people: Arc<dyn People>,
     pub(crate) writers: Mutex<Vec<Writer>>,
     pub(crate) stopping: Mutex<Option<Sender<()>>>,
 }
@@ -79,7 +81,7 @@ fn route(method: &str, path: &str) -> Option<(String, String)> {
     Some((format!("{method} {path}"), String::new()))
 }
 
-const ROUTES: [&str; 43] = [
+const ROUTES: [&str; 46] = [
     "GET /api/github",
     "POST /api/github",
     "POST /api/github/cancel",
@@ -123,6 +125,9 @@ const ROUTES: [&str; 43] = [
     "POST /api/cards/:id/rewind",
     "GET /api/cards/:id/diff",
     "GET /api/cards/:id/files",
+    "GET /api/people",
+    "PUT /api/people",
+    "POST /api/people",
 ];
 
 impl Board {

@@ -3,19 +3,15 @@
 1. space	1. spazio
 30 days: {}	30 giorni: {}
 > space	> spazio
-Accept this plan?	Accettare questo piano?
 Accounts	Account
-Accounts, environments, conventions	Account, ambienti, convenzioni
 Action	Azione
 Actions	Azioni
-Add	Aggiungi
 Add comment	Aggiungi commento
 Add projects from their GitHub	Aggiungere progetti dal proprio GitHub
 Add this folder	Aggiungi questa cartella
 Address the page ended on	Indirizzo su cui si è fermata la pagina
 Agent	Agente
 Agent {}	Agente {}
-All	Tutte
 Always allow {}	Consenti sempre {}
 Answer	Risposta
 Answered	Risposto
@@ -72,7 +68,6 @@ Discard unsaved changes?	Scartare le modifiche non salvate?
 Disconnect	Disconnetti
 Divider	Divisore
 Do something else	Fai qualcos'altro
-Docs	Documenti
 Done|button	Fatto
 Done|column	Fatto
 Drag a task here	Trascina qui un'attività
@@ -83,17 +78,12 @@ Effort	Impegno
 End the current run	Termina l'esecuzione in corso
 Esc	Esc
 Esc to cancel	Esc per annullare
-Esc to dismiss	Esc per ignorare
-Expand	Espandi
 Explore the code and plan	Esplora il codice e pianifica
 Extra high	Molto alto
 Failed|state	Non riuscito
 Fetch|tool	Recupera
-Filter	Filtra
 Filter folders	Filtra le cartelle
-Filter repositories	Filtra i repository
 Filter the choices	Filtra le opzioni
-Filter, or type owner/name	Filtra o scrivi proprietario/nome
 Filter...	Filtra...
 Find|tool	Trova
 Finished	Terminato
@@ -105,11 +95,9 @@ Heading 1	Titolo 1
 Heading 2	Titolo 2
 Heading 3	Titolo 3
 Hide done	Nascondi quelle fatte
-Hide this pane	Nascondi questo pannello
 High	Alto
 Import your issues	Importa i tuoi ticket
 Insert	Inserisci
-Issues	Ticket
 Italic (⌘I)	Corsivo (⌘I)
 Kept planning	Ha continuato a pianificare
 Key	Chiave
@@ -120,7 +108,6 @@ Link address	Indirizzo del link
 Lists	Elenchi
 Load more	Carica altro
 Loading…	Caricamento…
-Local	Locali
 Low	Basso
 Manage projects	Gestisci progetti
 Map|tool	Mappa
@@ -129,7 +116,6 @@ Medium	Medio
 Mention a file	Menziona un file
 Mention an agent	Menziona un agente
 Model	Modello
-More	Altro
 More formatting	Altra formattazione
 Move to done	Sposta in fatto
 Name	Nome
@@ -145,10 +131,8 @@ No changes yet	Ancora nessuna modifica
 No folders here	Nessuna cartella qui
 No matches	Nessun risultato
 No project	Nessun progetto
-No projects yet	Ancora nessun progetto
 No repositories	Nessun repository
 No tasks yet	Ancora nessuna attività
-No, keep planning	No, continua a pianificare
 None	Nessuno
 None connected	Niente di collegato
 Normal text	Testo normale
@@ -163,13 +147,10 @@ Open in editor	Apri nell'editor
 Open issue	Apri ticket
 Open plan	Apri piano
 Open pull request	Apri pull request
-Open the plan	Apri il piano
 Open the sign-in page	Apri la pagina di accesso
 Open this worktree in a terminal	Apre questo worktree in un terminale
-Open {}	Apri {}
 Optional	Facoltativo
 Other	Altro
-PROJECTS	PROGETTI
 People may	Le persone possono
 Permissions	Permessi
 Plan	Piano
@@ -179,7 +160,6 @@ Previous value	Valore precedente
 Previous value of {}	Valore precedente di {}
 Private	Privato
 Project	Progetto
-Projects	Progetti
 Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} aperta
 Push the branch	Invia il branch
@@ -189,15 +169,12 @@ Read|tool	Leggi
 Recent	Recenti
 Refresh changes	Aggiorna le modifiche
 Remove	Rimuovi
-Remove it to accept the plan	Rimuovilo per accettare il piano
 Remove the card and its worktree	Rimuove la scheda e il suo worktree
 Remove the comment	Rimuovi il commento
-Remove them to accept the plan	Rimuovili per accettare il piano
 Remove this folder	Rimuovi questa cartella
 Remove {}	Rimuovi {}
 Repositories	Repository
 Resets {}	Si azzera: {}
-Resize the agent panel	Ridimensiona il pannello dell'agente
 Resize the task list	Ridimensiona l'elenco delle attività
 Review|column	Revisione
 Revised	Rivisto
@@ -214,17 +191,10 @@ Search	Cerca
 Search tasks	Cerca attività
 Search the audit	Cerca nell'audit
 Search|tool	Cerca
-Select text to comment	Seleziona il testo per commentare
 Send	Invia
-Send and keep planning	Invia e continua a pianificare
-Send {} comment?	Inviare {} commento?
-Send {} comments?	Inviare {} commenti?
 Server	Server
 Settings	Impostazioni
-Show changes	Mostra le modifiche
-Show documents	Mostra i documenti
 Show less	Mostra meno
-Show or hide tasks	Mostra o nascondi le attività
 Sign out	Esci
 Signing in	Accesso in corso
 Skills	Skill
@@ -239,31 +209,23 @@ Strikethrough	Barrato
 Submit	Invia
 Sync issues	Sincronizza i ticket
 Task	Attività
-Task details	Dettagli dell'attività
 Task of {}	Attività di {}
 Tasks	Attività
 Tell the agent what to do instead	Di' all'agente cosa fare invece
-Tests	Test
 Text style	Stile del testo
 The agent asks	L'agente chiede
-The agent reads and updates it in every task. No secrets.	L'agente lo legge e lo aggiorna in ogni attività. Niente segreti.
 The page did not load at the end?	La pagina non si è caricata alla fine?
 Thinking...	Sta pensando...
 Todos	Cose da fare
 Toggle theme	Cambia tema
 Type / to run a command	Digita / per eseguire un comando
 Type your answer	Scrivi la tua risposta
-Unsaved	Non salvato
-Untitled project	Progetto senza nome
 Up to date	Tutto aggiornato
-Updated just now	Aggiornato ora
-Updated {} ago	Aggiornato {} fa
 Update|tool	Aggiorna
 Use mine	Usa il mio
 Use the server's accounts	Usare gli account del server
 Use {}?	Usare {}?
 View pull request	Vedi pull request
-Waiting for you	In attesa di te
 When	Quando
 Who	Chi
 Working	In corso
@@ -271,7 +233,6 @@ Working...	Al lavoro...
 Working…	Al lavoro…
 Write|tool	Scrivi
 Yes, allow all edits this session	Sì, consenti tutte le modifiche in questa sessione
-Yes, start working	Sì, inizia a lavorare
 Your account	Il tuo account
 Your comment	Il tuo commento
 Your feedback	Le tue osservazioni
@@ -366,3 +327,104 @@ Variable holding the token	Variabile con il token
 Waiting for approval	In attesa dell'approvazione
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Variabile del token
+No priority	Nessuna priorità
+Urgent	Urgente
+High|priority	Alta
+Medium|priority	Media
+Low|priority	Bassa
+Priority: {}	Priorità: {}
+Assignee: {}	Assegnatario: {}
+No assignee	Nessun assegnatario
+Assign to…	Assegna a…
+Change priority…	Cambia priorità…
+People	Persone
+Assign	Assegna
+Priority	Priorità
+modified	modificato
+renamed	rinominato
+{} unchanged line	{} riga invariata
+{} unchanged lines	{} righe invariate
+Too large to show here	Troppo grande per mostrarlo qui
+No changes to the content	Nessuna modifica al contenuto
+Couldn't load the changes	Impossibile caricare le modifiche
+Resize the changes	Ridimensiona le modifiche
+Accept plan	Accetta il piano
+Keep planning	Continua a pianificare
+Next stage	Fase successiva
+Next task	Attività successiva
+Previous stage	Fase precedente
+Previous task	Attività precedente
+Send {} comment	Invia {} commento
+Send {} comments	Invia {} commenti
+Stages	Fasi
+Task actions	Azioni dell'attività
+What should change?	Cosa dovrebbe cambiare?
+Writing the plan	Scrittura del piano
+Add person	Aggiungi persona
+Add repository	Aggiungi repository
+Back to the board	Torna alla bacheca
+Choose a folder on the server…	Scegli una cartella sul server…
+Clone by name…	Clona per nome…
+Discard	Scarta
+Everyone is in this squad	Tutti sono già in questa squad
+Members	Membri
+New squad	Nuova squad
+Only administrators manage squads	Solo gli amministratori gestiscono le squad
+Repository to clone	Repository da clonare
+Search people…	Cerca persone…
+Search repositories…	Cerca repository…
+Search…	Cerca…
+What should the agent know before it starts?	Cosa deve sapere l'agente prima di iniziare?
+owner/name	proprietario/nome
+Access of people who sign in with the company account is set by the company	L'accesso di chi entra con l'account aziendale è stabilito dall'azienda
+Access of {}	Accesso di {}
+Active	Attivo
+Add or remove passkeys	Aggiungi o rimuovi passkey
+Added {} · Last used {}	Aggiunta il {} · Ultimo uso il {}
+Added {} · Never used	Aggiunta il {} · Mai usata
+Administrator	Amministratore
+Approver	Approvatore
+Company account	Account aziendale
+Company sign-in	Accesso aziendale
+Dark	Scuro
+Deactivate	Disattiva
+Deactivate {}'s access?	Disattivare l'accesso di {}?
+Deactivated	Disattivato
+Done	Fatto
+From company groups	Dai gruppi aziendali
+Invite	Invita
+Invite a person	Invita una persona
+Light	Chiaro
+My account	Il mio account
+Name or email	Nome o email
+No passkeys	Nessuna passkey
+Operator	Operatore
+Owner	Proprietario
+Passkeys	Passkey
+Password	Password
+Role	Ruolo
+Role of {}	Ruolo di {}
+Roles of people who sign in with the company account come from its groups; change them there	I ruoli di chi entra con l'account aziendale vengono dai suoi gruppi; cambiali lì
+The last administrator stays active	L'ultimo amministratore resta attivo
+The last administrator stays an administrator	L'ultimo amministratore resta amministratore
+The owner always has access	Il proprietario ha sempre accesso
+The owner enters with this computer's key and keeps no passkeys	Il proprietario entra con la chiave di questo computer e non ha passkey
+The owner's role cannot change	Il ruolo del proprietario non può cambiare
+Theme	Tema
+This computer's key	La chiave di questo computer
+Users	Utenti
+Viewer	Lettore
+You	Tu
+You cannot change your own role	Non puoi cambiare il tuo ruolo
+You cannot deactivate yourself	Non puoi disattivare te stesso
+You sign in with the company account, which keeps no passkeys here	Entri con l'account aziendale, che qui non ha passkey
+{} active	{} attivi
+{} deactivated	{} disattivato
+{} is now {}	{} ora è {}
+{} is signed out and cannot sign in. The role and the tasks are kept.	{} viene disconnesso e non può entrare. Il ruolo e le attività restano.
+{} passkey	{} passkey
+{} passkeys	{} passkey
+{} reactivated	{} riattivato
+{} signs in with this name and password, shown only now.	{} entra con questo nome e password, mostrati solo ora.
+Resize the stages	Ridimensiona le fasi
+System	Sistema

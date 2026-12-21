@@ -2,14 +2,13 @@ import { h, icon, replace, split } from "./dom.js";
 import { api, attempt, card, isSkill, state, toast } from "./app.js";
 import { brand } from "./brand.js";
 import { buttonOf, commandGroups, effortGroups, replaced, sendable, titled, tokenAt } from "./draft.js";
-import { filtered, moved, toggleMenu } from "./menu.js";
+import { attachMenu, filtered, toggleMenu } from "./menu.js";
 import { EFFORTS, effortLabel, modelLabel, modelRows } from "./models.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
 import { t } from "./words.js";
 
 const HISTORY = "board.history";
 const TALL = 146;
-let made = 0;
 const GLYPHS = {
   clip: '<path d="M16.2 9.2 9.7 15.7a3.9 3.9 0 0 1-5.5-5.5l7-7a2.6 2.6 0 0 1 3.7 3.7l-6.9 6.9a1.3 1.3 0 0 1-1.8-1.8l6-6"/>',
   hash: '<path d="M8 3.2 6.2 16.8M13.8 3.2 12 16.8M3.5 7.5h13.5M3 12.5h13.5"/>',
@@ -52,15 +51,12 @@ function skillsListed() {
 
 export function createComposer(options) {
   const local = { mode: options.mode?.() || "", effort: options.effort?.() || state.effort || "high", model: options.model?.() || "", images: [] };
-  const look = { token: null, level: null, shut: "", rows: [], at: 0, files: [] };
+  const look = { token: null, level: null, shut: "", files: [] };
   let past = null;
   let asking = 0;
-  const id = `compose-${++made}`;
   const signs = options.files ? ["#", "@", "/"] : ["@", "/"];
   const mention = options.files ? { sign: "#", glyph: "hash", tip: t("Mention a file") } : { sign: "@", glyph: "at", tip: t("Mention an agent") };
-  const textarea = h("textarea.compose-text", { rows: 1, role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": `${id}-list` });
-  const listBox = h("div.sel-list", { role: "listbox", id: `${id}-list`, "aria-label": t("Suggestions") });
-  const list = h("div.sel.fit.compose-list", { hidden: true, onpointerdown: (event) => event.preventDefault() }, listBox);
+  const textarea = h("textarea.compose-text", { rows: 1, role: "combobox" });
   const thumbs = h("ul.compose-files", { "aria-label": t("Attached images") });
   const context = h("div.compose-context");
   const tool = (name, tip, keys, run, extra = {}) => h("button.icon-btn", { type: "button", "data-tip": tip, "data-keys": keys, "data-side": "top", "aria-label": tip, onclick: run, ...extra }, glyph(name));
@@ -75,7 +71,8 @@ export function createComposer(options) {
   const effortButton = h("button.drop", { type: "button", "aria-haspopup": "dialog", onclick: () => openEfforts() });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
   const bar = h("div.compose-bar", {}, tools, h("span.compose-run", {}, modelButton, effortButton, sendButton));
-  const box = h("div.composer", {}, list, thumbs, h("div.compose-field", {}, textarea), bar);
+  const box = h("div.composer", {}, thumbs, h("div.compose-field", {}, textarea), bar);
+  const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "compose-list", onEscape: back });
   const element = h("div.inner", {}, context, box);
 
   const running = () => Boolean(options.running?.());
@@ -187,63 +184,39 @@ export function createComposer(options) {
   function hide() {
     look.token = null;
     look.level = null;
-    list.hidden = true;
-    textarea.setAttribute("aria-expanded", "false");
-    textarea.removeAttribute("aria-activedescendant");
+    menu.hide();
+  }
+
+  function back() {
+    if (look.level) {
+      look.level = null;
+      look.token = null;
+      return lookUp();
+    }
+    look.shut = look.token ? `${look.token.sign}:${look.token.start}` : "";
+    hide();
+  }
+
+  function runnable(groups) {
+    return groups.map((group) => ({ ...group, items: group.items.map((item) => ({ ...item, code: item.kind === "file", run: () => choose(item) })) }));
   }
 
   async function lookUp() {
     const token = tokenAt(textarea.value, textarea.selectionStart, signs);
     const key = token ? `${token.sign}:${token.start}` : "";
+    if (!token) look.shut = "";
     if (!token || key === look.shut || document.activeElement !== textarea) return hide();
     if (look.token && `${look.token.sign}:${look.token.start}` !== key) look.level = null;
     const ticket = ++asking;
     if (token.sign === "#") look.files = await options.files(token.query);
     if (ticket !== asking) return;
-    const same = look.token && look.token.sign === token.sign && look.token.query === token.query;
+    const same = menu.open() && look.token && look.token.sign === token.sign && look.token.query === token.query;
     look.token = token;
     const groups = groupsFor(token);
-    look.rows = groups.flatMap((group) => group.items);
-    if (!look.rows.length && !look.level) return hide();
-    if (!same) look.at = look.level ? Math.max(0, look.rows.findIndex((row) => row.on)) : 0;
-    showList(groups);
-  }
-
-  function showList(groups) {
-    let index = 0;
-    replace(
-      listBox,
-      groups.map((group) =>
-        h(
-          "div",
-          { role: "presentation" },
-          group.label ? h("div.sel-group", { role: "presentation" }, group.label) : null,
-          group.items.map((item) => row(item, index++)),
-        ),
-      ),
-    );
-    list.hidden = false;
-    textarea.setAttribute("aria-expanded", "true");
-    mark(look.at);
-  }
-
-  function row(item, index) {
-    return h(
-      "div.sel-row",
-      { id: `${id}-${index}`, role: "option", "aria-selected": "false", "aria-checked": item.on === undefined ? null : String(item.on), onpointermove: () => index !== look.at && mark(index), onclick: () => choose(item) },
-      item.icon ? h("span.sel-icon", {}, icon(item.icon)) : null,
-      h(`span.sel-label${item.kind === "file" ? ".code" : ""}`, {}, item.dim ? h("span.sel-dim", {}, item.dim) : null, item.label, item.note ? h("span.sel-note", {}, item.note) : null),
-      item.side ? h("span.sel-side", {}, item.side) : null,
-      item.on ? h("span.sel-tick", {}, icon("check")) : null,
-    );
-  }
-
-  function mark(index) {
-    look.at = index;
-    for (const each of listBox.querySelectorAll(".sel-row")) each.setAttribute("aria-selected", String(each.id === `${id}-${index}`));
-    const hot = listBox.querySelector(`#${id}-${index}`);
-    if (hot) textarea.setAttribute("aria-activedescendant", hot.id);
-    hot?.scrollIntoView({ block: "nearest" });
+    const rows = groups.flatMap((group) => group.items);
+    if (!rows.length && !look.level) return hide();
+    const at = same ? menu.at() : look.level ? Math.max(0, rows.findIndex((row) => row.on)) : 0;
+    menu.show(runnable(groups), at);
   }
 
   function put(word) {
@@ -343,32 +316,6 @@ export function createComposer(options) {
     paintSend();
   }
 
-  function listKey(event) {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      mark(moved(look.at, event.key, look.rows.length));
-      return true;
-    }
-    if ((event.key === "Enter" || event.key === "Tab") && look.rows[look.at]) {
-      event.preventDefault();
-      choose(look.rows[look.at]);
-      return true;
-    }
-    if (event.key === "Escape") {
-      event.preventDefault();
-      if (look.level) {
-        look.level = null;
-        look.token = null;
-        lookUp();
-      } else {
-        look.shut = `${look.token.sign}:${look.token.start}`;
-        hide();
-      }
-      return true;
-    }
-    return false;
-  }
-
   textarea.addEventListener("input", () => {
     grow();
     paint();
@@ -376,7 +323,7 @@ export function createComposer(options) {
   });
   textarea.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
-    if (!list.hidden && listKey(event)) return;
+    if (menu.key(event)) return;
     if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.shiftKey && recall(event.key === "ArrowUp" ? 1 : -1)) return event.preventDefault();
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();

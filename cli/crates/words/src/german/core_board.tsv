@@ -114,3 +114,14 @@ cannot read {}: {}; fix or remove it	{} kann nicht gelesen werden: {}; korrigier
 choose a priority: none, urgent, high, medium or low	wählen Sie eine Priorität: none, urgent, high, medium oder low
 send the assignee as a person's id, or an empty text to leave the task unassigned	senden Sie die zuständige Person als ID einer Person oder einen leeren Text, damit die Aufgabe niemandem zugewiesen ist
 that person is not one you can assign on this board; choose someone from the list	diese Person können Sie auf diesem Board nicht zuweisen; wählen Sie jemanden aus der Liste
+members must be a list of the ids of people this board knows	Mitglieder müssen eine Liste der IDs von Personen sein, die dieses Board kennt
+a squad holds at most {} members	eine Squad hat höchstens {} Mitglieder
+{} is not someone this board knows; they appear once they sign in	{} ist niemand, den dieses Board kennt; Personen erscheinen, sobald sie sich anmelden
+only an administrator changes who is in a squad	nur ein Administrator ändert, wer in einer Squad ist
+change either the role or whether the access is active	ändere entweder die Rolle oder ob der Zugang aktiv ist
+choose viewer, approver, operator or admin	wähle viewer, approver, operator oder admin
+nobody by that name has access here	niemand mit diesem Namen hat hier Zugang
+people who sign in with the company account get their role and access from its groups; change them there	wer sich mit dem Firmenkonto anmeldet, erhält Rolle und Zugang aus dessen Gruppen; ändere sie dort
+the owner enters with this computer's key and cannot be changed here	der Eigentümer meldet sich mit dem Schlüssel dieses Computers an und kann hier nicht geändert werden
+write the person's name, up to 64 characters	schreibe den Namen der Person, höchstens 64 Zeichen
+you cannot change your own access; ask another administrator	du kannst deinen eigenen Zugang nicht ändern; bitte eine andere Administratorin oder einen anderen Administrator

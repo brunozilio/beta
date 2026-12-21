@@ -1,52 +1,38 @@
 import { h, icon, replace, split } from "./dom.js";
 import { api, attempt, state } from "./app.js";
-import { repositories } from "./hub.js";
+import { githubRow } from "./hub.js";
+import { openMenu } from "./menu.js";
 import { crumbs, toggled } from "./paths.js";
+import { cloneOf } from "./squads.js";
 import { many, t } from "./words.js";
 
-export function chosenFolders({ folders, near, change }) {
+const TYPED = /^[\w.-]+\/[\w.-]+$/;
+const HOST = "GitHub";
+
+export function repositoriesField({ folders, change, near }) {
   const looks = {};
-  const rows = h("div.proj-folders");
-  const panel = h("div.browse", { hidden: true });
-  const add = h("button.link.proj-add", { onclick: () => (panel.hidden ? open(source) : close()) }, icon("plus"), t("Add"));
-  const element = h("div.proj-picked", {}, rows, add, panel);
-  let here = null;
-  let hot = 0;
-  let filter = "";
-  let asking = 0;
-
-  const filterField = h("input", {
-    placeholder: t("Filter"),
-    "aria-label": t("Filter folders"),
-    spellcheck: false,
-    oninput: () => {
-      filter = filterField.value;
-      hot = 0;
-      paintList();
-    },
-    onkeydown: onKey,
-  });
-  const trail = h("nav.browse-trail", { "aria-label": t("Current folder") });
-  const listing = h("div.browse-list", { role: "listbox", "aria-label": t("Folders") });
-  const whole = h("button.btn", { onclick: () => toggle(here.path) });
-  const hub = repositories({ chosen: folders, toggle });
-  const disk = h("div.browse-pane", {}, trail, filterField, listing);
-  const sources = h("div.browse-sources", { role: "tablist" });
-  let source = "github";
-  replace(panel, sources, disk, hub.element, h("div.browse-foot", {}, whole, h("span.grow"), h("button.btn.blue", { onclick: close }, t("Done|button"))));
-
-  function paintSources() {
-    const manages = state.may.manage;
-    const tab = (id, label) => h(`button.side-tab${source === id ? ".on" : ""}`, { role: "tab", "aria-selected": String(source === id), onclick: () => open(id) }, label);
-    replace(sources, tab("github", "GitHub"), manages ? tab("folders", t("Folders")) : null);
-    sources.hidden = !manages;
-    disk.hidden = whole.hidden = source !== "folders";
-    hub.element.hidden = source !== "github";
-  }
+  const cloning = new Set();
+  const chips = h("div.sq-chips");
+  const add = h("button.chip.sq-add", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => choose() }, icon("plus"), h("span", {}, t("Add repository")));
+  let typing = null;
 
   function toggle(path) {
     change(toggled(folders(), path));
     update();
+  }
+
+  const added = (name) => folders().some((path) => cloneOf(path) === name);
+
+  async function clone(name) {
+    const found = folders().find((path) => cloneOf(path) === name);
+    if (found) return toggle(found);
+    if (cloning.has(name)) return;
+    cloning.add(name);
+    paint();
+    const made = await attempt(() => api("POST", "/api/github/clone", { repo: name }));
+    cloning.delete(name);
+    if (made && !folders().includes(made.path)) return toggle(made.path);
+    paint();
   }
 
   async function look() {
@@ -54,115 +40,129 @@ export function chosenFolders({ folders, near, change }) {
     if (!paths.length) return;
     const found = await api("POST", "/api/folders/look", { paths }).catch(() => null);
     for (const each of found?.folders || []) looks[each.path] = each;
-    if (found) paintRows();
+    if (found) paint();
   }
 
-  function aboutOf(seen) {
-    if (!seen) return { name: "folder" };
-    if (!seen.exists) return { name: "folder", kind: "missing", note: t("Not found") };
-    if (seen.git) return { name: seen.host.includes("github") ? "github" : "git", kind: "git", full: seen.path.endsWith(`/${seen.name}`) && seen.path.includes("/repos/") ? seen.name : "" };
-    return { name: "folder", kind: seen.repos ? "" : "missing", note: seen.repos ? many("{} repository", "{} repositories", seen.repos) : t("No repositories") };
+  function aboutOf(path) {
+    const seen = looks[path];
+    const name = cloneOf(path);
+    if (name) return { mark: "github", label: name, warn: seen && !seen.exists ? t("Not found") : "" };
+    const label = split(path).base || path;
+    if (!seen) return { mark: "folder", label };
+    if (!seen.exists) return { mark: "folder", label, warn: t("Not found") };
+    if (seen.git) return { mark: "git", label };
+    return { mark: "folder", label, note: seen.repos ? many("{} repository", "{} repositories", seen.repos) : "", warn: seen.repos ? "" : t("No repositories") };
   }
 
-  function paintRows() {
-    replace(
-      rows,
-      folders().map((path) => {
-        const about = aboutOf(looks[path]);
-        const { base, dir } = split(path);
-        return h(
-          "div.proj-folder",
-          { title: about.full || path },
-          h(`span.proj-kind${about.kind ? `.${about.kind}` : ""}`, {}, icon(about.name)),
-          h("span.f-name", {}, about.full || base),
-          h("span.f-dir", {}, about.full ? "" : dir),
-          about.note ? h(`span.f-note${about.kind === "missing" ? ".warn" : ""}`, {}, about.note) : null,
-          h("button.icon-btn", { title: t("Remove"), "aria-label": t("Remove {}", base), onclick: () => toggle(path) }, icon("x")),
-        );
-      }),
+  function chip(path) {
+    const about = aboutOf(path);
+    return h(
+      `span.chip.sq-repo${about.warn ? ".warn" : ""}`,
+      { title: path },
+      icon(about.mark),
+      h("span.sq-code", {}, about.label),
+      about.note || about.warn ? h("span.sq-note", {}, about.warn || about.note) : null,
+      h("button", { type: "button", "data-tip": t("Remove"), "data-side": "top", "aria-label": t("Remove {}", about.label), onclick: () => toggle(path) }, icon("x")),
     );
   }
 
-  function matching() {
-    const query = filter.trim().toLowerCase();
-    return (here?.folders || []).filter((each) => each.name.toLowerCase().includes(query));
+  function typed() {
+    const field = h("input.sq-typed", {
+      placeholder: t("owner/name"),
+      "aria-label": t("Repository to clone"),
+      spellcheck: false,
+      onkeydown: (event) => {
+        if (event.key === "Escape") return stopTyping();
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        const name = field.value.trim();
+        if (!TYPED.test(name)) return;
+        stopTyping();
+        clone(name);
+      },
+      onblur: () => stopTyping(false),
+    });
+    return h("span.chip.sq-repo.sq-typing", {}, icon("github"), field);
   }
 
-  const choose = (each) => (each.git ? toggle(each.path) : visit(each.path));
+  function stopTyping(back = true) {
+    if (!typing) return;
+    typing = null;
+    paint();
+    if (back) add.focus();
+  }
 
-  function paintList() {
-    if (!here) return;
-    const found = matching();
-    hot = Math.min(hot, Math.max(0, found.length - 1));
+  function paint() {
     replace(
-      trail,
-      crumbs(here.path).map((each) => h("button", { onclick: () => visit(each.path), "aria-current": each.path === here.path ? "true" : "false" }, each.name)),
+      chips,
+      folders().map(chip),
+      [...cloning].map((name) => h("span.chip.sq-repo.sq-pending", { "aria-busy": "true" }, icon("github"), h("span.sq-code", {}, name), h("span.working-mark", { "aria-label": t("Cloning…") }, h("i"), h("i"), h("i")))),
+      typing,
+      add,
     );
-    replace(
-      listing,
-      found.length
-        ? found.map((each, index) => {
-            const on = folders().includes(each.path);
-            return h(
-              `div.combo-row${index === hot ? ".hot" : ""}`,
-              { role: "option", "aria-selected": String(on), onclick: () => choose(each) },
-              h(`span.proj-kind${each.git ? ".git" : ""}`, {}, icon(each.git ? "git" : "folder")),
-              h("span.combo-name", {}, each.name),
-              on ? icon("check", "tick") : each.git ? null : icon("right", "tick"),
-            );
-          })
-        : h("div.combo-empty", {}, filter ? t("No matches") : t("No folders here")),
+  }
+
+  async function choose() {
+    if (add.getAttribute("aria-busy")) return;
+    add.setAttribute("aria-busy", "true");
+    const hub = await attempt(() => api("GET", "/api/github"));
+    const found = hub?.connected ? await attempt(() => api("GET", "/api/github/repos")) : null;
+    add.removeAttribute("aria-busy");
+    if (!hub || !add.isConnected) return;
+    const items = (found?.repos || []).map((each) => ({ label: each.name, icon: "repo", note: each.private ? t("Private") : "", on: added(each.name), run: () => clone(each.name) }));
+    const other = [{ label: t("Clone by name…"), icon: "plus", run: startTyping }];
+    if (state.may.manage) other.push({ label: t("Choose a folder on the server…"), icon: "folder", run: () => browse(near() ? split(near()).dir : "") });
+    let head = null;
+    if (!hub.connected) {
+      head = h("div.sq-hub");
+      githubRow(head);
+    }
+    openMenu({
+      anchor: add,
+      label: t("Add repository"),
+      head,
+      groups: [hub.connected ? { label: HOST, items } : null, { label: t("Other"), items: other }].filter(Boolean),
+      search: true,
+      placeholder: t("Search repositories…"),
+    });
+  }
+
+  function startTyping() {
+    typing = typed();
+    paint();
+    typing.querySelector("input").focus();
+  }
+
+  async function browse(path) {
+    const here = await attempt(() => api("GET", `/api/folders?path=${encodeURIComponent(path)}`));
+    if (!here || !add.isConnected) return;
+    const on = folders().includes(here.path);
+    const inside = here.folders.map((each) => ({
+      label: each.git ? each.name : `${each.name}/`,
+      icon: each.git ? "git" : "folder",
+      on: each.git ? folders().includes(each.path) : undefined,
+      run: () => (each.git ? toggle(each.path) : browse(each.path)),
+    }));
+    const trail = h(
+      "nav.sq-trail",
+      { "aria-label": t("Current folder") },
+      crumbs(here.path).map((each) => h("button", { type: "button", "aria-current": each.path === here.path ? "true" : null, onclick: () => browse(each.path) }, each.name)),
     );
-    whole.textContent = folders().includes(here.path) ? t("Remove this folder") : t("Add this folder");
-  }
-
-  async function visit(path) {
-    const ticket = ++asking;
-    const found = await attempt(() => api("GET", `/api/folders?path=${encodeURIComponent(path)}`));
-    if (!found || ticket !== asking) return;
-    here = found;
-    filter = filterField.value = "";
-    hot = 0;
-    paintList();
-    listing.scrollTop = 0;
-    filterField.focus();
-  }
-
-  function onKey(event) {
-    const found = matching();
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      hot = (hot + (event.key === "ArrowDown" ? 1 : -1) + found.length) % Math.max(1, found.length);
-      paintList();
-      listing.querySelector(".hot")?.scrollIntoView({ block: "nearest" });
-    } else if (event.key === "Enter") {
-      if (/^[/~]/.test(filter)) visit(filter);
-      else if (found[hot]) choose(found[hot]);
-    } else if (event.key === "Backspace" && !filter && here?.parent) visit(here.parent);
-    else if (event.key === "Escape") close();
-    else return;
-    event.preventDefault();
-  }
-
-  async function open(from) {
-    source = from;
-    panel.hidden = false;
-    paintSources();
-    if (source === "github") return hub.open();
-    const last = near();
-    const start = last ? split(last).dir : "";
-    const found = start && (await api("GET", `/api/folders?path=${encodeURIComponent(start)}`).catch(() => null));
-    await visit(found ? start : "");
-  }
-
-  function close() {
-    panel.hidden = true;
+    openMenu({
+      anchor: add,
+      label: t("Folders"),
+      head: trail,
+      groups: [{ items: [{ label: on ? t("Remove this folder") : t("Add this folder"), icon: on ? "x" : "plus", run: () => toggle(here.path) }] }, { items: inside }],
+      search: true,
+      placeholder: t("Filter folders"),
+      empty: t("No folders here"),
+    });
   }
 
   function update() {
-    paintRows();
-    if (!panel.hidden) paintList();
+    paint();
     look();
   }
 
-  return { element, update, close };
+  return { element: chips, update };
 }

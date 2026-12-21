@@ -3,19 +3,15 @@
 1. space	1. espace
 30 days: {}	30 jours : {}
 > space	> espace
-Accept this plan?	Accepter ce plan ?
 Accounts	Comptes
-Accounts, environments, conventions	Comptes, environnements, conventions
 Action	Action
 Actions	Actions
-Add	Ajouter
 Add comment	Ajouter un commentaire
 Add projects from their GitHub	Ajouter des projets de leur GitHub
 Add this folder	Ajouter ce dossier
 Address the page ended on	Adresse où la page s'est arrêtée
 Agent	Agent
 Agent {}	Agent {}
-All	Toutes
 Always allow {}	Toujours autoriser {}
 Answer	Réponse
 Answered	Répondu
@@ -72,7 +68,6 @@ Discard unsaved changes?	Abandonner les modifications non enregistrées ?
 Disconnect	Déconnecter
 Divider	Séparateur
 Do something else	Faire autre chose
-Docs	Documents
 Done|button	Terminé
 Done|column	Terminé
 Drag a task here	Glissez une tâche ici
@@ -83,17 +78,12 @@ Effort	Effort
 End the current run	Met fin à l'exécution en cours
 Esc	Échap
 Esc to cancel	Échap pour annuler
-Esc to dismiss	Échap pour ignorer
-Expand	Agrandir
 Explore the code and plan	Explore le code et planifie
 Extra high	Très élevé
 Failed|state	Échec
 Fetch|tool	Récupérer
-Filter	Filtrer
 Filter folders	Filtrer les dossiers
-Filter repositories	Filtrer les dépôts
 Filter the choices	Filtrer les choix
-Filter, or type owner/name	Filtrez ou tapez propriétaire/nom
 Filter...	Filtrer...
 Find|tool	Trouver
 Finished	Terminé
@@ -105,11 +95,9 @@ Heading 1	Titre 1
 Heading 2	Titre 2
 Heading 3	Titre 3
 Hide done	Masquer les terminées
-Hide this pane	Masquer ce panneau
 High	Élevé
 Import your issues	Importe vos tickets
 Insert	Insérer
-Issues	Tickets
 Italic (⌘I)	Italique (⌘I)
 Kept planning	Planification poursuivie
 Key	Clé
@@ -120,7 +108,6 @@ Link address	Adresse du lien
 Lists	Listes
 Load more	Charger plus
 Loading…	Chargement…
-Local	Locales
 Low	Faible
 Manage projects	Gérer les projets
 Map|tool	Cartographier
@@ -129,7 +116,6 @@ Medium	Moyen
 Mention a file	Mentionner un fichier
 Mention an agent	Mentionner un agent
 Model	Modèle
-More	Plus
 More formatting	Plus de mise en forme
 Move to done	Déplacer vers terminé
 Name	Nom
@@ -145,10 +131,8 @@ No changes yet	Pas encore de modifications
 No folders here	Aucun dossier ici
 No matches	Aucun résultat
 No project	Sans projet
-No projects yet	Pas encore de projets
 No repositories	Aucun dépôt
 No tasks yet	Pas encore de tâches
-No, keep planning	Non, continuer à planifier
 None	Aucun
 None connected	Rien de connecté
 Normal text	Texte normal
@@ -163,13 +147,10 @@ Open in editor	Ouvrir dans l'éditeur
 Open issue	Ouvrir le ticket
 Open plan	Ouvrir le plan
 Open pull request	Ouvrir une pull request
-Open the plan	Ouvrir le plan
 Open the sign-in page	Ouvrir la page de connexion
 Open this worktree in a terminal	Ouvre ce worktree dans un terminal
-Open {}	Ouvrir {}
 Optional	Facultatif
 Other	Autre
-PROJECTS	PROJETS
 People may	Les personnes peuvent
 Permissions	Autorisations
 Plan	Plan
@@ -179,7 +160,6 @@ Previous value	Valeur précédente
 Previous value of {}	Valeur précédente de {}
 Private	Privé
 Project	Projet
-Projects	Projets
 Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} ouverte
 Push the branch	Pousse la branche
@@ -189,15 +169,12 @@ Read|tool	Lire
 Recent	Récentes
 Refresh changes	Actualiser les modifications
 Remove	Retirer
-Remove it to accept the plan	Retirez-le pour accepter le plan
 Remove the card and its worktree	Retire la carte et son worktree
 Remove the comment	Retirer le commentaire
-Remove them to accept the plan	Retirez-les pour accepter le plan
 Remove this folder	Retirer ce dossier
 Remove {}	Retirer {}
 Repositories	Dépôts
 Resets {}	Réinitialisation : {}
-Resize the agent panel	Redimensionner le panneau de l'agent
 Resize the task list	Redimensionner la liste des tâches
 Review|column	Relecture
 Revised	Révisé
@@ -214,17 +191,10 @@ Search	Rechercher
 Search tasks	Rechercher des tâches
 Search the audit	Rechercher dans l'audit
 Search|tool	Rechercher
-Select text to comment	Sélectionnez du texte pour commenter
 Send	Envoyer
-Send and keep planning	Envoyer et continuer à planifier
-Send {} comment?	Envoyer {} commentaire ?
-Send {} comments?	Envoyer {} commentaires ?
 Server	Serveur
 Settings	Réglages
-Show changes	Afficher les modifications
-Show documents	Afficher les documents
 Show less	Afficher moins
-Show or hide tasks	Afficher ou masquer les tâches
 Sign out	Se déconnecter
 Signing in	Connexion
 Skills	Skills
@@ -239,31 +209,23 @@ Strikethrough	Barré
 Submit	Valider
 Sync issues	Synchroniser les tickets
 Task	Tâche
-Task details	Détails de la tâche
 Task of {}	Tâche de {}
 Tasks	Tâches
 Tell the agent what to do instead	Dites à l'agent quoi faire à la place
-Tests	Tests
 Text style	Style du texte
 The agent asks	L'agent demande
-The agent reads and updates it in every task. No secrets.	L'agent le lit et le met à jour à chaque tâche. Pas de secrets.
 The page did not load at the end?	La page ne s'est pas chargée à la fin ?
 Thinking...	Réflexion...
 Todos	Liste des choses à faire
 Toggle theme	Changer de thème
 Type / to run a command	Tapez / pour lancer une commande
 Type your answer	Tapez votre réponse
-Unsaved	Non enregistré
-Untitled project	Projet sans nom
 Up to date	À jour
-Updated just now	Mis à jour à l'instant
-Updated {} ago	Mis à jour il y a {}
 Update|tool	Mettre à jour
 Use mine	Utiliser le mien
 Use the server's accounts	Utiliser les comptes du serveur
 Use {}?	Utiliser {} ?
 View pull request	Voir la pull request
-Waiting for you	Vous attend
 When	Quand
 Who	Qui
 Working	En cours
@@ -271,7 +233,6 @@ Working...	En cours...
 Working…	En cours…
 Write|tool	Écrire
 Yes, allow all edits this session	Oui, autoriser toutes les modifications de cette session
-Yes, start working	Oui, commencer le travail
 Your account	Votre compte
 Your comment	Votre commentaire
 Your feedback	Vos remarques
@@ -366,3 +327,104 @@ Variable holding the token	Variable contenant le jeton
 Waiting for approval	En attente d'approbation
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Variable du jeton
+No priority	Sans priorité
+Urgent	Urgente
+High|priority	Haute
+Medium|priority	Moyenne
+Low|priority	Basse
+Priority: {}	Priorité : {}
+Assignee: {}	Responsable : {}
+No assignee	Aucun responsable
+Assign to…	Attribuer à…
+Change priority…	Changer la priorité…
+People	Personnes
+Assign	Attribuer
+Priority	Priorité
+modified	modifié
+renamed	renommé
+{} unchanged line	{} ligne inchangée
+{} unchanged lines	{} lignes inchangées
+Too large to show here	Trop volumineux pour être affiché ici
+No changes to the content	Aucune modification du contenu
+Couldn't load the changes	Impossible de charger les modifications
+Resize the changes	Redimensionner les modifications
+Accept plan	Accepter le plan
+Keep planning	Continuer à planifier
+Next stage	Étape suivante
+Next task	Tâche suivante
+Previous stage	Étape précédente
+Previous task	Tâche précédente
+Send {} comment	Envoyer {} commentaire
+Send {} comments	Envoyer {} commentaires
+Stages	Étapes
+Task actions	Actions de la tâche
+What should change?	Que faut-il changer ?
+Writing the plan	Rédaction du plan
+Add person	Ajouter une personne
+Add repository	Ajouter un dépôt
+Back to the board	Retour au tableau
+Choose a folder on the server…	Choisir un dossier sur le serveur…
+Clone by name…	Cloner par nom…
+Discard	Annuler les modifications
+Everyone is in this squad	Tout le monde est dans cette squad
+Members	Membres
+New squad	Nouvelle squad
+Only administrators manage squads	Seuls les administrateurs gèrent les squads
+Repository to clone	Dépôt à cloner
+Search people…	Rechercher des personnes…
+Search repositories…	Rechercher des dépôts…
+Search…	Rechercher…
+What should the agent know before it starts?	Que doit savoir l'agent avant de commencer ?
+owner/name	propriétaire/nom
+Access of people who sign in with the company account is set by the company	L'accès des personnes qui se connectent avec le compte de l'entreprise est défini par l'entreprise
+Access of {}	Accès de {}
+Active	Actif
+Add or remove passkeys	Ajouter ou retirer des clés d'accès
+Added {} · Last used {}	Ajoutée le {} · Dernière utilisation le {}
+Added {} · Never used	Ajoutée le {} · Jamais utilisée
+Administrator	Administrateur
+Approver	Approbateur
+Company account	Compte de l'entreprise
+Company sign-in	Connexion de l'entreprise
+Dark	Sombre
+Deactivate	Désactiver
+Deactivate {}'s access?	Désactiver l'accès de {} ?
+Deactivated	Désactivé
+Done	Terminé
+From company groups	Selon les groupes de l'entreprise
+Invite	Inviter
+Invite a person	Inviter une personne
+Light	Clair
+My account	Mon compte
+Name or email	Nom ou e-mail
+No passkeys	Aucune clé d'accès
+Operator	Opérateur
+Owner	Propriétaire
+Passkeys	Clés d'accès
+Password	Mot de passe
+Role	Rôle
+Role of {}	Rôle de {}
+Roles of people who sign in with the company account come from its groups; change them there	Les rôles des personnes qui se connectent avec le compte de l'entreprise viennent de ses groupes ; changez-les là-bas
+The last administrator stays active	Le dernier administrateur reste actif
+The last administrator stays an administrator	Le dernier administrateur reste administrateur
+The owner always has access	Le propriétaire a toujours accès
+The owner enters with this computer's key and keeps no passkeys	Le propriétaire entre avec la clé de cet ordinateur et ne garde pas de clés d'accès
+The owner's role cannot change	Le rôle du propriétaire ne peut pas changer
+Theme	Thème
+This computer's key	La clé de cet ordinateur
+Users	Utilisateurs
+Viewer	Lecteur
+You	Vous
+You cannot change your own role	Vous ne pouvez pas changer votre propre rôle
+You cannot deactivate yourself	Vous ne pouvez pas vous désactiver vous-même
+You sign in with the company account, which keeps no passkeys here	Vous vous connectez avec le compte de l'entreprise, qui ne garde pas de clés d'accès ici
+{} active	{} actifs
+{} deactivated	{} désactivé
+{} is now {}	{} est maintenant {}
+{} is signed out and cannot sign in. The role and the tasks are kept.	{} est déconnecté et ne peut plus se connecter. Le rôle et les tâches sont conservés.
+{} passkey	{} clé d'accès
+{} passkeys	{} clés d'accès
+{} reactivated	{} réactivé
+{} signs in with this name and password, shown only now.	{} se connecte avec ce nom et ce mot de passe, affichés seulement maintenant.
+Resize the stages	Redimensionner les étapes
+System	Système

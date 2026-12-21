@@ -1,4 +1,4 @@
-use super::{Person, all, digest, passkeys, password};
+use super::{Person, active, digest, passkeys, password};
 use crate::files::{self, same};
 use access::{Principal, Role};
 use encoding::hmac::hmac_sha256;
@@ -29,7 +29,7 @@ pub(super) fn mark(home: &Path, credential: &str) -> Option<String> {
         return owner(home);
     }
     let given = digest(home, credential).ok()?;
-    all(home).iter().find_map(|person| {
+    active(home).iter().find_map(|person| {
         let used = |ground: &&String| match **ground == person.digest {
             true => same(ground, &given),
             false => same(ground, credential),
@@ -43,7 +43,7 @@ pub(super) fn find(home: &Path, mark: &str) -> Option<Principal> {
     if same(&owner(home)?, mark) {
         return Some(Principal::owner());
     }
-    let people = all(home);
+    let people = active(home);
     let holds = |person: &&Person| {
         let grounds = grounds(home, person);
         let mut marks = grounds

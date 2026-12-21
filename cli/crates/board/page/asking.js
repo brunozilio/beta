@@ -69,9 +69,9 @@ function permissionBody(ask, root) {
 export function permissionMenu(ask) {
   const always = EDITS.has(ask.tool) ? t("Yes, allow all edits this session") : ask.always ? t("Always allow {}", ask.always) : "";
   return [
-    { id: "yes", label: h("span.say.yes", {}, glyph("check"), t("Accept")) },
-    always ? { id: "always", label: h("span.say.always", {}, always) } : null,
-    { id: "no", label: h("span.say.no", {}, glyph("cross"), t("Dismiss")), hint: t("Esc") },
+    { id: "yes", key: "Y", label: h("span.say.yes", {}, glyph("check"), t("Accept")) },
+    { id: "no", key: "N", label: h("span.say.no", {}, glyph("cross"), t("Dismiss")) },
+    always ? { id: "always", key: "A", label: h("span.say.always", {}, always) } : null,
   ].filter(Boolean);
 }
 

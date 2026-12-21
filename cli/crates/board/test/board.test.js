@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { STAGES, columnsOf, droppable, hueOf, pictures, plannable, pullTitle, said, viewOf } from "../page/cardview.js";
+import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, pictures, plannable, priorityMarkup, priorityName, priorityOf, pullTitle, said, shownPerson, viewOf } from "../page/cardview.js";
 
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
 const glance = (each) => {
@@ -107,4 +107,38 @@ test("only a brief with a project that is not running offers to plan it", () => 
   assert.equal(plannable(card({ column: "backlog", project: "p", state: "running" }), may), false);
   assert.equal(plannable(card({ column: "planning", project: "p" }), may), false);
   assert.equal(plannable(card({ column: "backlog", project: "p" }), { drive: false }), false);
+});
+
+test("a card's avatar is its assignee, its owner when nobody is assigned, and nobody when it has neither", () => {
+  const ana = { id: "1", name: "Ana Souza" };
+  const bruno = { id: "2", name: "Bruno" };
+  assert.deepEqual(shownPerson(card({ assignee: ana, owner: bruno })), { person: ana, assigned: true });
+  assert.deepEqual(shownPerson(card({ assignee: null, owner: bruno })), { person: bruno, assigned: false });
+  assert.deepEqual(shownPerson(card({ assignee: { id: "", name: "Someone from the tracker" } })), { person: { id: "", name: "Someone from the tracker" }, assigned: true });
+  assert.deepEqual(shownPerson(card()), { person: null, assigned: false });
+});
+
+test("the priorities are the five the server takes, in order, and anything else reads as none", () => {
+  assert.deepEqual(PRIORITIES.map((each) => [each.id, each.label()]), [
+    ["none", "No priority"],
+    ["urgent", "Urgent"],
+    ["high", "High"],
+    ["medium", "Medium"],
+    ["low", "Low"],
+  ]);
+  assert.equal(priorityOf(card({ priority: "high" })), "high");
+  assert.equal(priorityOf(card({ priority: "blocker" })), "none");
+  assert.equal(priorityOf(card()), "none");
+  assert.equal(priorityName("urgent"), "Urgent");
+  assert.equal(priorityName("odd"), "No priority");
+});
+
+test("the priority glyph is three dashes for none, a filled mark for urgent and as many lit bars as the level", () => {
+  const lit = (level) => priorityMarkup(level).match(/<rect [^>]*>/g).filter((each) => !each.includes("opacity")).length;
+  assert.equal(priorityMarkup("none").match(/<rect /g).length, 3);
+  assert.ok(!priorityMarkup("none").includes("opacity"));
+  assert.match(priorityMarkup("urgent"), /fill-rule="evenodd"/);
+  assert.equal(lit("high"), 3);
+  assert.equal(lit("medium"), 2);
+  assert.equal(lit("low"), 1);
 });

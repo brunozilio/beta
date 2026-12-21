@@ -23,7 +23,7 @@
 
 .compose-context { display: flex; justify-content: flex-end; gap: 6px; padding: 0 4px; }
 .compose-context:not(:empty) { padding-bottom: 6px; }
-.ctx {
+.compose-context .ctx {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -39,9 +39,9 @@
   white-space: nowrap;
   transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease), transform var(--quick) var(--ease);
 }
-.ctx span:not(.glyph) { overflow: hidden; text-overflow: ellipsis; }
-.ctx .icon { width: 14px; height: 14px; }
-.ctx[aria-expanded="true"] { background: var(--bg-hover); color: var(--text); }
+.compose-context .ctx span:not(.glyph) { overflow: hidden; text-overflow: ellipsis; }
+.compose-context .ctx .icon { width: 14px; height: 14px; }
+.compose-context .ctx[aria-expanded="true"] { background: var(--bg-hover); color: var(--text); }
 
 .composer {
   position: relative;
@@ -114,7 +114,7 @@
   transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease), transform var(--quick) var(--ease);
 }
 .drop span:not(.glyph) { overflow: hidden; text-overflow: ellipsis; }
-.drop .glyph, .ctx .glyph { color: var(--mark); }
+.drop .glyph, .compose-context .ctx .glyph { color: var(--mark); }
 .drop[aria-expanded="true"] { background: var(--bg-hover); color: var(--text); }
 .send {
   flex: none;
@@ -132,20 +132,16 @@
 .send.stop .icon { width: 14px; height: 14px; fill: currentColor; }
 .send:disabled { background: var(--bg-selected); color: var(--mark); cursor: default; }
 @media (hover: hover) {
-  .ctx:hover, .drop:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
+  .compose-context .ctx:hover, .drop:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   .send:not(:disabled):hover { background-color: var(--text-2); }
   .compose-thumb button:hover { background-color: var(--bg-primary-hover); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ctx:active, .drop:active { transform: scale(0.97); }
+  .compose-context .ctx:active, .drop:active { transform: scale(0.97); }
 }
 
-.sel.compose-list { position: absolute; left: -1px; right: -1px; bottom: calc(100% + 6px); width: auto; max-height: 300px; transform-origin: bottom center; }
-.sel.compose-list[hidden] { display: none; }
-.sel-label.code { font-family: var(--code); font-size: var(--type-meta); }
-.sel-dim { color: var(--text-3); }
-.sel-side { flex: none; font-size: var(--type-meta); color: var(--text-3); }
+.sel.compose-list { max-height: 300px; }
 .compose-list .sel-note { display: inline; margin-left: 10px; font-size: var(--type-meta); }
-.ctx.still { cursor: default; color: var(--text-2); }
-.ctx.still:hover { background: var(--bg-card); color: var(--text-2); }
-.ctx.still .dot { width: 7px; height: 7px; }
+.compose-context .ctx.still { cursor: default; color: var(--text-2); }
+.compose-context .ctx.still:hover { background: var(--bg-card); color: var(--text-2); }
+.compose-context .ctx.still .dot { width: 7px; height: 7px; }

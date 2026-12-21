@@ -29,9 +29,9 @@
   position: relative;
   flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 22px;
+  grid-template-columns: minmax(0, 1fr) auto 24px 24px;
   align-items: center;
-  column-gap: 6px;
+  column-gap: 4px;
   row-gap: 8px;
   padding: 12px 10px 12px 14px;
   border: 1px solid var(--line);
@@ -55,13 +55,13 @@
   line-height: 21px;
   text-wrap: balance;
 }
-.card-meta { grid-area: 2 / 1; display: flex; align-items: center; gap: 7px; min-width: 0; height: 22px; font-size: var(--type-meta); color: var(--text-2); white-space: nowrap; overflow: hidden; }
-.card-meta .lead { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.card-meta .time { flex: none; }
+.card-meta { grid-area: 2 / 1; display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; column-gap: 7px; min-width: 0; height: 22px; font-size: var(--type-meta); line-height: 22px; color: var(--text-2); white-space: nowrap; overflow: hidden; }
+.card-meta .lead { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card-meta .when { flex: none; display: inline-flex; align-items: center; gap: 7px; }
 .card-meta .sep { flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--mark); }
 .card-new { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--unread); }
 .card-clip { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; color: var(--text-3); }
-.card-glyph { grid-area: 2 / 2; display: grid; place-items: center; min-width: 18px; height: 22px; color: var(--mark); }
+.card-glyph { grid-area: 2 / 2; display: grid; margin-right: 2px; place-items: center; min-width: 18px; height: 22px; color: var(--mark); }
 .card-glyph svg { display: block; }
 .card-glyph.g-draft, .card-glyph.g-stop { color: var(--text-3); }
 .card-glyph.g-wait { color: var(--wait); }
@@ -93,10 +93,27 @@
   transition: background-color var(--fade) var(--ease), transform var(--press) var(--ease-out);
 }
 .card-plan .icon { width: 12px; height: 12px; }
-.card-who {
+.card-prop {
   position: relative;
   z-index: 1;
-  grid-area: 2 / 3;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-s);
+  transition: background-color var(--fade) var(--ease), transform var(--press) var(--ease-out);
+}
+.card > .card-prop { pointer-events: auto; }
+.card-prio { grid-area: 2 / 3; }
+.card-who { grid-area: 2 / 4; border-radius: 50%; }
+.card-prop[aria-expanded="true"] { background-color: var(--bg-hover); }
+.card-prop:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.prio { display: inline-grid; place-items: center; color: var(--text-2); }
+.prio svg { display: block; }
+.prio.none { color: var(--mark); }
+.prio.urgent { color: var(--wait); }
+.card-face {
+  flex: none;
   width: 22px;
   height: 22px;
   display: grid;
@@ -108,24 +125,26 @@
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1;
-  pointer-events: auto;
 }
-[data-theme="light"] .card-who { background: hsl(var(--hue) 70% 89%); color: hsl(var(--hue) 55% 30%); }
-.card-who.none { background: none; pointer-events: none; }
+.card-face.small { width: 18px; height: 18px; font-size: 8px; }
+[data-theme="light"] .card-face { background: hsl(var(--hue) 70% 89%); color: hsl(var(--hue) 55% 30%); }
+.card-face.none { background: none; color: var(--text-3); }
+.card-face.none svg { display: block; }
 .card.dragging { opacity: 0.5; }
 @container (max-width: 172px) {
-  .card { column-gap: 4px; padding: 12px 8px 12px 12px; }
-  .card-meta .sep, .card-meta .time { display: none; }
+  .card { column-gap: 2px; padding: 12px 8px 12px 12px; }
 }
 @media (hover: hover) {
   .card:hover { background-color: var(--bg-card-hover); transition-duration: 0s; }
   .card-pull:hover { background-color: var(--bg-hover); transition-duration: 0s; }
   .card-plan:hover { background-color: var(--bg-button-hover); transition-duration: 0s; }
+  .card-prop:not(.still):hover { background-color: var(--bg-hover); transition-duration: 0s; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .card:has(.card-open:active) { transform: scale(0.98); }
   .card.dragging { transform: scale(0.98); }
   .card-plan:active { transform: scale(0.97); }
+  .card-prop:not(.still):active { transform: scale(0.95); }
   .card-work i { opacity: 0.25; animation: card-work 1.2s linear infinite; }
   .card-work i:nth-child(2), .card-work i:nth-child(4) { animation-delay: 120ms; }
   .card-work i:nth-child(3), .card-work i:nth-child(5), .card-work i:nth-child(7) { animation-delay: 240ms; }

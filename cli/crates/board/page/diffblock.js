@@ -26,8 +26,8 @@ function align(removed, added) {
   let j = 0;
   while (i < removed.length || j < added.length) {
     if (i < removed.length && j < added.length && removed[i] === added[j]) out.push(["ctx", removed[i++], j++]);
-    else if (j < added.length && (i === removed.length || table[i][j + 1] >= table[i + 1][j])) out.push(["add", added[j++]]);
-    else out.push(["del", removed[i++]]);
+    else if (i < removed.length && (j === added.length || table[i + 1][j] >= table[i][j + 1])) out.push(["del", removed[i++]]);
+    else out.push(["add", added[j++]]);
   }
   return out;
 }

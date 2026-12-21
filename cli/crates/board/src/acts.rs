@@ -102,6 +102,18 @@ fn changed(body: &Value) -> Vec<(&'static str, String)> {
     fields
 }
 
+fn access(call: &Call) -> Act {
+    let body = &call.body;
+    let person = ("person", cut(text(body, "name"), LONGEST));
+    let role = ("as", cut(text(body, "role"), LONGEST));
+    match (call.route, body.get("active")) {
+        ("POST /api/people", _) => act("access add", vec![person, role]),
+        (_, Some(Value::Bool(true))) => act("access on", vec![person]),
+        (_, Some(_)) => act("access off", vec![person]),
+        _ => act("access role", vec![person, role]),
+    }
+}
+
 fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
     if let Some((_, did)) = PLAIN.iter().find(|(route, _)| *route == call.route) {
         return Some(act(did, Vec::new()));
@@ -127,6 +139,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         }
         "POST /api/cards/:id/rewind" => act("task rewind", Vec::new()),
         "PATCH /api/cards/:id" => act("task change", changed(&call.body)),
+        "PUT /api/people" | "POST /api/people" => access(call),
         _ => return None,
     })
 }

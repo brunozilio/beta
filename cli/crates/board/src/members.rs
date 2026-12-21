@@ -1,0 +1,155 @@
+use crate::board::Board;
+use crate::people::Person;
+use crate::roster::Known;
+use crate::routes::{Call, Refused, Told, refuse};
+use crate::value::{figure, object, string, text};
+use access::{Member, People, Role};
+use json::Value;
+
+const SIGNED: &str = "sso:";
+const LONGEST: usize = 64;
+const ROLES: [Role; 4] = [Role::Viewer, Role::Approver, Role::Operator, Role::Admin];
+const COMPANY: &str = "people who sign in with the company account get their role and access from its groups; change them there";
+const YOURSELF: &str = "you cannot change your own access; ask another administrator";
+const OWNER: &str = "the owner enters with this computer's key and cannot be changed here";
+
+struct Row<'a> {
+    id: &'a str,
+    name: &'a str,
+    from: &'static str,
+    role: Option<Role>,
+    active: Option<bool>,
+    signs: Vec<&'static str>,
+    passkeys: usize,
+}
+
+impl Row<'_> {
+    fn value(&self, me: &Person) -> Value {
+        let role = self.role.map_or(Value::Null, |role| string(role.name()));
+        let active = self.active.map_or(Value::Null, Value::Bool);
+        let signs = self.signs.iter().map(|each| string(*each)).collect();
+        object(vec![
+            ("id", string(self.id)),
+            ("name", string(self.name)),
+            ("from", string(self.from)),
+            ("role", role),
+            ("active", active),
+            ("signs", Value::Array(signs)),
+            ("passkeys", figure(self.passkeys as u64)),
+            ("you", Value::Bool(self.id == me.id)),
+        ])
+    }
+}
+
+fn kept(member: &Member) -> Row<'_> {
+    let password = member.password.then_some("password");
+    let passkey = (member.passkeys > 0).then_some("passkey");
+    Row {
+        id: &member.name,
+        name: &member.name,
+        from: "people",
+        role: Some(member.role),
+        active: Some(member.active),
+        signs: password.into_iter().chain(passkey).collect(),
+        passkeys: member.passkeys,
+    }
+}
+
+fn company<'a>(known: &'a Known, me: &Person) -> Row<'a> {
+    Row {
+        id: &known.id,
+        name: &known.name,
+        from: "sso",
+        role: (known.id == me.id).then_some(me.role),
+        active: None,
+        signs: vec!["sso"],
+        passkeys: 0,
+    }
+}
+
+pub(crate) fn listed(people: &dyn People, met: &[Known], me: &Person) -> Value {
+    let members = people.all();
+    let mut rows: Vec<Row> = members.iter().map(kept).collect();
+    let signed = met.iter().filter(|each| each.id.starts_with(SIGNED));
+    rows.extend(signed.map(|each| company(each, me)));
+    if !rows.iter().any(|row| row.id == me.id) {
+        rows.push(Row {
+            id: &me.id,
+            name: &me.name,
+            from: if me.role == Role::Owner {
+                "owner"
+            } else {
+                "sso"
+            },
+            role: Some(me.role),
+            active: None,
+            signs: Vec::new(),
+            passkeys: 0,
+        });
+    }
+    let shown = rows.iter().map(|row| row.value(me)).collect();
+    object(vec![("people", Value::Array(shown))])
+}
+
+fn role(body: &Value) -> Result<Role, Refused> {
+    let wanted = text(body, "role");
+    let found = ROLES.into_iter().find(|role| role.name() == wanted);
+    found.ok_or_else(|| refuse(400, "choose viewer, approver, operator or admin"))
+}
+
+fn named(body: &Value) -> Result<&str, Refused> {
+    let name = text(body, "name").trim();
+    match !name.is_empty() && name.chars().count() <= LONGEST {
+        true => Ok(name),
+        false => Err(refuse(400, "write the person's name, up to 64 characters")),
+    }
+}
+
+fn conflict(why: String) -> Refused {
+    Refused(409, why)
+}
+
+pub(crate) fn changed(people: &dyn People, me: &Person, body: &Value) -> Result<(), Refused> {
+    let name = named(body)?;
+    if name.starts_with(SIGNED) {
+        return Err(conflict(COMPANY.to_string()));
+    }
+    if name == me.id {
+        return Err(refuse(403, YOURSELF));
+    }
+    if name == Role::Owner.name() {
+        return Err(conflict(OWNER.to_string()));
+    }
+    if !people.all().iter().any(|each| each.name == name) {
+        return Err(refuse(404, "nobody by that name has access here"));
+    }
+    match (body.get("role"), body.get("active")) {
+        (Some(_), None) => people.assign(name, role(body)?).map_err(conflict),
+        (None, Some(Value::Bool(active))) => people.admit(name, *active).map_err(conflict),
+        _ => Err(refuse(
+            400,
+            "change either the role or whether the access is active",
+        )),
+    }
+}
+
+pub(crate) fn invited(people: &dyn People, body: &Value) -> Told {
+    let (name, role) = (named(body)?, role(body)?);
+    let key = people.invite(name, role).map_err(conflict)?;
+    Ok(object(vec![("name", string(name)), ("key", string(key))]))
+}
+
+impl Board {
+    pub(crate) fn people_call(&self, call: &Call) -> Told {
+        let people = self.people.as_ref();
+        match call.route {
+            "POST /api/people" => return invited(people, &call.body),
+            "PUT /api/people" => changed(people, call.person, &call.body)?,
+            _ => {}
+        }
+        Ok(listed(people, &self.flow.roster.all(), call.person))
+    }
+}
+
+#[cfg(test)]
+mod tests;

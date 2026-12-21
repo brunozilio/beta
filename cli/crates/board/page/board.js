@@ -1,13 +1,13 @@
 import { h, icon, replace, ago } from "./dom.js";
 import { api, attempt, isCommand, open, pickDefaults, projectName, state, toast, toggleTheme } from "./app.js";
-import { FILLED, columnsOf, droppable, hueOf, pictures, plannable, pullTitle, said, viewOf } from "./cardview.js";
-import { initials } from "./rail.js";
+import { columnsOf, droppable, pictures, plannable, pullTitle, said, shownPerson, viewOf } from "./cardview.js";
+import { cardProps, watchCardKeys } from "./cardprops.js";
 import { openConsole } from "./consolepanel.js";
 import { createComposer } from "./composer.js";
+import { stageMark } from "./stages.js";
 import { many, t } from "./words.js";
 
 const STROKE = 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
-const PIE = 2 * Math.PI * 2;
 
 const GLYPHS = {
   draft: '<circle cx="8" cy="8" r="6.2" stroke-dasharray="2.2 2.67"/>',
@@ -24,17 +24,6 @@ function svg(markup, size, view = 16) {
   const span = document.createElement("span");
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${view} ${view}" ${STROKE} aria-hidden="true">${markup}</svg>`;
   return span.firstElementChild;
-}
-
-function stageGlyph(stage) {
-  const part = FILLED[stage];
-  const whole = part === 1;
-  const ring = `<circle cx="7" cy="7" r="6"${stage === "brief" ? ' stroke-dasharray="1.4 1.74"' : ""}/>`;
-  const pie = `<circle cx="7" cy="7" r="2" stroke-width="4" stroke-linecap="butt" stroke-dasharray="${(whole ? 0 : part) * PIE} ${PIE}" transform="rotate(-90 7 7)"/>`;
-  const full = whole ? '<circle cx="7" cy="7" r="6.75" fill="currentColor" stroke="none"/><path class="stage-tick" d="M4.2 7.2l1.9 1.9 3.8-4.1" stroke-width="1.6"/>' : "";
-  const element = svg(ring + pie + full, 16, 14);
-  element.classList.add("stage", stage);
-  return element;
 }
 
 function working() {
@@ -55,12 +44,6 @@ function glyphOf(card, view) {
   return h(`span.card-glyph.g-${view.glyph}`, {}, svg(GLYPHS[view.glyph], view.glyph === "stop" ? 14 : 16));
 }
 
-function owner(card) {
-  if (!card.owner?.name) return null;
-  const tip = t("Task of {}", card.owner.name);
-  return h("span.card-who", { "data-tip": tip, "data-side": "top", "aria-hidden": "true", style: { "--hue": String(hueOf(card.owner.id || card.owner.name)) } }, initials(card.owner.name));
-}
-
 function plan(card) {
   return h(
     "button.card-plan.drives",
@@ -70,13 +53,14 @@ function plan(card) {
   );
 }
 
-function tile(card) {
+function tile(card, update) {
   const view = viewOf(card);
   const age = ago(card.updatedAt);
   const attached = pictures(card);
   const hint = said(card);
   const named = [card.key, card.title].filter(Boolean).join(" ");
-  const who = card.owner?.name ? `, ${t("Task of {}", card.owner.name)}` : "";
+  const shown = shownPerson(card);
+  const who = shown.person ? `, ${shown.assigned ? shown.person.name : t("Task of {}", shown.person.name)}` : "";
   const element = h(
     `article.card.${view.kind}`,
     {
@@ -100,12 +84,11 @@ function tile(card) {
       {},
       view.unread ? h("i.card-new") : null,
       h("span.lead", {}, view.lead),
-      h("i.sep"),
-      h("span.time", {}, age),
+      h("span.when", {}, h("i.sep"), h("span.time", {}, age)),
       attached ? h("span.card-clip", { title: many("{} picture attached", "{} pictures attached", attached) }, svg(GLYPHS.clip, 14), attached) : null,
     ),
     plannable(card, state.may) ? plan(card) : glyphOf(card, view),
-    owner(card) || h("span.card-who.none"),
+    cardProps(card, update),
   );
   return element;
 }
@@ -146,8 +129,6 @@ export function mountBoard(root, tools) {
     effort: () => state.picked.effort || state.effort,
     onModel: (model) => pickDefaults({ ...state.picked, model }),
     onEffort: (effort) => pickDefaults({ ...state.picked, effort }),
-    alwaysActive: () => false,
-    chips: () => [],
     selects: () => [
       {
         name: "project",
@@ -170,7 +151,7 @@ export function mountBoard(root, tools) {
     ],
     images: true,
     titled: true,
-    onSend: async ({ text, images, model, effort }) => {
+    onSend: async ({ text, title, description, images, model, effort }) => {
       if (isCommand(text)) {
         if (!state.may.manage) return toast(t("Only admins can run commands"), true);
         openConsole();
@@ -178,8 +159,7 @@ export function mountBoard(root, tools) {
         return;
       }
       if (!state.projects.some((each) => each.id === project)) project = "";
-      const [title, ...rest] = text.split("\n");
-      const made = await attempt(() => api("POST", "/api/cards", { title, description: rest.join("\n").trim(), project, images, model, effort, start: true }));
+      const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, start: true }));
       if (made) open({ name: "card", id: made.id });
     },
   });
@@ -204,9 +184,10 @@ export function mountBoard(root, tools) {
     composerHost,
   );
   root.append(board);
+  const unwatch = watchCardKeys(columns);
 
   function column({ spec, count, cards }) {
-    const body = h("div.column-body", {}, cards.length ? cards.map(tile) : spec.empty && h("div.column-empty", {}, spec.empty()));
+    const body = h("div.column-body", {}, cards.length ? cards.map((card) => tile(card, update)) : spec.empty && h("div.column-empty", {}, spec.empty()));
     const element = h(
       "section.column",
       {
@@ -232,7 +213,7 @@ export function mountBoard(root, tools) {
       h(
         "h2.column-head",
         {},
-        stageGlyph(spec.stage),
+        stageMark(spec.stage),
         h("span.cname", {}, spec.name()),
         h("span.n", {}, count),
         spec.id === "backlog" ? h("button.icon-btn.add.drives", { "aria-label": t("New task"), "data-tip": t("New task"), "data-keys": "C", onclick: () => composer.focus() }, icon("plus")) : null,
@@ -247,7 +228,7 @@ export function mountBoard(root, tools) {
     const before = new Map([...columns.querySelectorAll(".card[data-id]")].map((element) => [element.dataset.id, element.getBoundingClientRect()]));
     const first = !columns.childElementCount;
     const held = document.activeElement?.closest?.(".columns .card");
-    const part = held && [...document.activeElement.classList].find((name) => name.startsWith("card-"));
+    const part = held && [...document.activeElement.classList].filter((name) => name.startsWith("card-")).pop();
     replace(columns, columnsOf(state.cards).map(column));
     if (held) columns.querySelector(`.card[data-id="${CSS.escape(held.dataset.id)}"] .${part || "card-open"}`)?.focus({ preventScroll: true });
     columns.querySelectorAll(".column-body").forEach((body, index) => (body.scrollTop = scroll[index] || 0));
@@ -258,5 +239,5 @@ export function mountBoard(root, tools) {
     composer.refresh();
   }
 
-  return { update, keep: composer.keep, take: composer.take };
+  return { update, keep: composer.keep, take: composer.take, destroy: unwatch };
 }

@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { initials, shortcut, typing, visible, wideAt } from "../page/rail.js";
+import { initials, shortcut, steersItself, typing, visible, wideAt } from "../page/rail.js";
+
+test("the arrows and escape belong to the changes, a menu or a border while it holds the focus", () => {
+  const inside = (selector) => ({ closest: (wanted) => (wanted.split(", ").includes(selector) ? {} : null) });
+  assert.equal(steersItself("ArrowDown", inside(".changes")), true);
+  assert.equal(steersItself("Escape", inside(".sel")), true);
+  assert.equal(steersItself("ArrowLeft", inside("[role='separator']")), true);
+  assert.equal(steersItself("y", inside(".changes")), false);
+  assert.equal(steersItself("ArrowDown", inside(".timeline")), false);
+  assert.equal(steersItself("Escape", null), false);
+});
 
 test("the sidebar opens wide unless it was collapsed, and starts as a rail on a narrow screen", () => {
   assert.equal(wideAt(null, 1440), true);
@@ -29,15 +39,13 @@ test("a person is drawn by the first letters of their first and last names", () 
   assert.equal(initials(""), "");
 });
 
-test("the task list keeps to its tab, leaves done tasks out when asked and finds a task by key or title", () => {
+test("the task list shows issues and local tasks together, leaves done tasks out when asked and finds a task by key or title", () => {
   const cards = [
     { key: "PAY-1", title: "Refund flow", source: "jira", column: "working" },
     { title: "Local fix", source: "local", column: "done" },
   ];
-  const titles = (options) => visible(cards, { tab: "all", hideDone: false, search: "", ...options }).map((each) => each.title);
+  const titles = (options) => visible(cards, { hideDone: false, search: "", ...options }).map((each) => each.title);
   assert.deepEqual(titles({}), ["Refund flow", "Local fix"]);
-  assert.deepEqual(titles({ tab: "issues" }), ["Refund flow"]);
-  assert.deepEqual(titles({ tab: "local" }), ["Local fix"]);
   assert.deepEqual(titles({ hideDone: true }), ["Refund flow"]);
   assert.deepEqual(titles({ search: "pay-1" }), ["Refund flow"]);
   assert.deepEqual(titles({ search: "undefined" }), []);
