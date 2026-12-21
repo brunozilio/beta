@@ -161,11 +161,11 @@ impl Board {
 
     pub fn answer(&self, asked: &Asked, person: &Person) -> Reply {
         if !asked.path.starts_with("/api/") {
-            let (kind, text) = page(asked.path);
+            let (kind, bytes) = page(asked.path);
             return Reply {
                 status: 200,
                 kind,
-                body: text.as_bytes().to_vec(),
+                body: bytes.to_vec(),
             };
         }
         if let Some(reply) = self.pictured(asked, person) {

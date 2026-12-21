@@ -261,3 +261,12 @@ fn a_page_on_another_port_of_the_same_host_reads_nothing_with_the_cookie() {
     assert!(get("/api/me", own).contains(r#""name":"ana""#));
     server.stop();
 }
+
+#[test]
+fn a_font_is_kept_by_the_browser_and_everything_else_is_not() {
+    let font = super::head(200, "font/woff2", Some(4));
+    assert!(font.contains("Cache-Control: private, max-age=31536000, immutable\r\n"));
+    assert!(!font.contains("no-store"));
+    let page = super::head(200, "text/css;charset=utf-8", Some(4));
+    assert!(page.contains("Cache-Control: no-store\r\n"));
+}
