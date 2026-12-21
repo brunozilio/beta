@@ -104,6 +104,22 @@ inline float2 gated(device const float* ba, float shift, float a) {
     return float2(beta, fast::exp(a * sp));
 }
 
+inline float4 fold_rows(float4 start, device const float* before_conv, device const float2* before_gates,
+                        device const float* before_k, device const uint* path, constant uint* v, uint h, uint i,
+                        uint lane) {
+    uint kh = h % KEYS;
+    for (uint t = 0; t < v[3]; t++) {
+        uint u = v[4] == REPLAYED ? path[t] : t;
+        float4 kv = *(device const float4*)(before_k + u * KEYS * DIM + kh * DIM + lane * 4);
+        float2 gate = before_gates[u * VALUES + h];
+        float value = before_conv[u * CHANNELS + 4096 + h * DIM + i];
+        float old = simd_sum(dot(start, kv));
+        float delta = fma(-gate.y, old, value) * gate.x;
+        start = fma(start, float4(gate.y), kv * delta);
+    }
+    return start;
+}
+
 kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float* packed [[buffer(1)]],
                       device const float* bias [[buffer(2)]], device const float* decays [[buffer(3)]],
                       device float* state [[buffer(4)]], device float* out [[buffer(5)]],
@@ -121,20 +137,10 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
     uint i = at.x * 8 + group;
     uint kh = h % KEYS;
     device float* s = state + (h * DIM + i) * DIM + lane * 4;
-    float4 start = *(device float4*)s;
-    float4 rows[16];
+    float4 start = fold_rows(*(device float4*)s, before_conv, before_gates, before_k, path, v, h, i, lane);
+    float4 row = start;
     float shift = bias[h];
     float a = decays[h];
-    for (uint t = 0; t < v[3]; t++) {
-        uint u = v[4] == REPLAYED ? path[t] : t;
-        float4 kv = *(device const float4*)(before_k + u * KEYS * DIM + kh * DIM + lane * 4);
-        float2 gate = before_gates[u * VALUES + h];
-        float value = before_conv[u * CHANNELS + 4096 + h * DIM + i];
-        float old = simd_sum(dot(start, kv));
-        float delta = fma(-gate.y, old, value) * gate.x;
-        start = fma(start, float4(gate.y), kv * delta);
-    }
-    float4 row = start;
     for (uint first = 0; first < v[0]; first += 16) {
         uint block = min(16u, v[0] - first);
         for (uint b = group; b < block; b += 8) {
@@ -153,19 +159,12 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
         for (uint b = 0; b < block; b++) {
             uint t = first + b;
             uint u = v[2] == REPLAYED ? path[t] : t;
-            if (v[2] == BRANCHED) {
-                uint parent = tree[t * 4];
-                row = parent == NONE_ROW ? start : rows[parent];
-            }
             float4 kv = ks[b][lane];
             float2 gate = gs[b];
             float value = conv[u * CHANNELS + 4096 + h * DIM + i];
             float old = simd_sum(dot(row, kv));
             float delta = fma(-gate.y, old, value) * gate.x;
             row = fma(row, float4(gate.y), kv * delta);
-            if (v[2] == BRANCHED) {
-                rows[t] = row;
-            }
             float o = simd_sum(dot(row, qs[b][lane]));
             if (lane == 0) {
                 out[t * VALUES * DIM + h * DIM + i] = bf(o);
@@ -176,6 +175,68 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
     if (v[1] != 0) {
         *(device float4*)s = row;
     } else if (v[3] > 0) {
+        *(device float4*)s = start;
+    }
+}
+
+kernel void gdn_tree(device const float* conv [[buffer(0)]], device const float* packed [[buffer(1)]],
+                      device const float* bias [[buffer(2)]], device const float* decays [[buffer(3)]],
+                      device float* state [[buffer(4)]], device float* out [[buffer(5)]],
+                      device const uint* tree [[buffer(6)]], device const uint* path [[buffer(7)]],
+                      device const float* q [[buffer(8)]], device const float* k [[buffer(9)]],
+                      device const float* before_conv [[buffer(10)]], device const float2* before_gates [[buffer(11)]],
+                      device const float* before_k [[buffer(12)]], device float2* gates [[buffer(13)]],
+                      constant uint* v [[buffer(14)]],
+                      uint2 at [[threadgroup_position_in_grid]],
+                      uint lane [[thread_index_in_simdgroup]], uint group [[simdgroup_index_in_threadgroup]]) {
+    threadgroup float4 zs[16][32];
+    threadgroup float4 ks[16][32];
+    threadgroup float2 gs[16];
+    threadgroup float cs[16][16];
+    uint h = at.y;
+    uint i = at.x * 8 + group;
+    uint kh = h % KEYS;
+    uint rows = min(v[0], 16u);
+    device float* s = state + (h * DIM + i) * DIM + lane * 4;
+    float4 start = fold_rows(*(device float4*)s, before_conv, before_gates, before_k, path, v, h, i, lane);
+    float shift = bias[h];
+    float a = decays[h];
+    for (uint b = group; b < rows; b += 8) {
+        ks[b][lane] = *(device const float4*)(k + b * KEYS * DIM + kh * DIM + lane * 4);
+        if (lane == 0) {
+            gs[b] = gated(packed + b * PACKED + GATES + h, shift, a);
+            if (at.x == 0) {
+                gates[b * VALUES + h] = gs[b];
+            }
+        }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint t = group; t < rows; t += 8) {
+        float4 z = *(device const float4*)(q + t * KEYS * DIM + kh * DIM + lane * 4);
+        float mine = 0.0f;
+        for (uint up = tree[t * 4 + 2]; up != 0;) {
+            uint j = 31 - clz(up);
+            up &= ~(1u << j);
+            float4 kv = ks[j][lane];
+            float c = gs[j].x * simd_sum(dot(kv, z));
+            z = gs[j].y * (z - c * kv);
+            mine = lane == j ? c : mine;
+        }
+        zs[t][lane] = z;
+        if (lane < 16) {
+            cs[t][lane] = mine;
+        }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    float value = lane < rows ? conv[lane * CHANNELS + 4096 + h * DIM + i] : 0.0f;
+    for (uint t = 0; t < rows; t++) {
+        float extra = lane < rows ? cs[t][lane] * value : 0.0f;
+        float o = simd_sum(dot(start, zs[t][lane]) + extra);
+        if (lane == 0) {
+            out[t * VALUES * DIM + h * DIM + i] = bf(o);
+        }
+    }
+    if (v[3] > 0) {
         *(device float4*)s = start;
     }
 }
