@@ -15,8 +15,10 @@ export function watchTips(root) {
   let element = null;
   let timer = 0;
   let hidden = 0;
+  const gone = new MutationObserver(() => shown && !shown.isConnected && hide());
 
   function show(target, instant) {
+    if (!target.isConnected) return hide();
     element?.remove();
     shown = target;
     const side = target.dataset.side || "bottom";
@@ -24,12 +26,14 @@ export function watchTips(root) {
     const keys = (target.dataset.keys || "").split(" ").filter(Boolean);
     element = h(`div.tip.${side}${instant ? ".instant" : ""}`, { role: "tooltip", style: { left: `${spot.left}px`, top: `${spot.top}px` } }, h("span.tip-in", {}, target.dataset.tip, keys.map((each) => h("kbd", {}, each))));
     document.body.append(element);
+    gone.observe(document.body, { childList: true, subtree: true });
   }
 
   function hide() {
     clearTimeout(timer);
     timer = 0;
     if (shown) hidden = Date.now();
+    gone.disconnect();
     shown = null;
     element?.remove();
     element = null;
@@ -56,5 +60,8 @@ export function watchTips(root) {
   });
   root.addEventListener("focusout", hide);
   window.addEventListener("keydown", (event) => event.key === "Escape" && hide());
+  window.addEventListener("scroll", hide, { capture: true, passive: true });
+  window.addEventListener("hashchange", hide);
+  window.addEventListener("popstate", hide);
   return hide;
 }

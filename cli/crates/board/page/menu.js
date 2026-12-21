@@ -8,7 +8,7 @@ export function filtered(groups, query) {
   const wanted = String(query || "").trim().toLowerCase();
   if (!wanted) return groups;
   return groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => `${item.label} ${item.note || ""}`.toLowerCase().includes(wanted)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => `${item.dim || ""}${item.label} ${item.note || ""}`.toLowerCase().includes(wanted)) }))
     .filter((group) => group.items.length);
 }
 
@@ -26,88 +26,124 @@ export function firstAt(rows, searching) {
   return Math.max(0, rows.findIndex((item) => item.on));
 }
 
+export function numbered(key, count, query) {
+  if (query || !/^[0-9]$/.test(key)) return -1;
+  return Number(key) < count ? Number(key) : -1;
+}
+
+export function steered(key, at, count, mode) {
+  const ends = mode === "menu" ? ["Home", "End"] : [];
+  if (["ArrowDown", "ArrowUp", ...ends].includes(key)) return { at: moved(at, key, count) };
+  if (mode === "field") {
+    if (key === "Escape") return { close: true };
+    return (key === "Enter" || key === "Tab") && at >= 0 && at < count ? { pick: at } : null;
+  }
+  if (key === "Enter" || (key === " " && mode === "menu")) return { pick: at };
+  if (key === "Escape" || key === "Tab") return { close: true };
+  return null;
+}
+
 export function placed(from, size, room, side) {
+  const [vertical, edge] = String(side || "").split("-");
   const below = room.height - from.bottom - GAP - EDGE;
-  const up = side === "top" || (side !== "bottom" && size.height > below && from.top > below);
-  const left = Math.min(Math.max(from.left, EDGE), room.width - size.width - EDGE);
+  const up = vertical === "top" || (vertical !== "bottom" && size.height > below && from.top > below);
+  const wanted = edge === "end" ? from.right - size.width : from.left;
+  const left = Math.min(Math.max(wanted, EDGE), room.width - size.width - EDGE);
   const top = up ? from.top - GAP - size.height : from.bottom + GAP;
-  return { left, top: Math.max(top, EDGE), origin: `${up ? "bottom" : "top"} left` };
+  return { left, top: Math.max(top, EDGE), origin: `${up ? "bottom" : "top"} ${edge === "end" ? "right" : "left"}` };
 }
 
 let shown = null;
 let made = 0;
+
+function lister({ label, numbers, empty, owner, pick }) {
+  const id = `menu-${++made}`;
+  const list = h("div.sel-list", { role: "listbox", id: `${id}-list`, "aria-label": label });
+  const kept = { at: -1, rows: [], all: [] };
+
+  function row(item, index) {
+    const number = numbers ? kept.all.indexOf(item) : -1;
+    const glyph = typeof item.icon === "string" ? icon(item.icon) : item.icon?.cloneNode(true);
+    return h(
+      `div.sel-row${item.note ? ".two" : ""}`,
+      {
+        id: `${id}-${index}`,
+        role: "option",
+        "aria-selected": String(index === kept.at),
+        "aria-checked": item.on === undefined ? null : String(item.on),
+        onpointermove: () => index !== kept.at && mark(index),
+        onpointerdown: (event) => event.preventDefault(),
+        onclick: () => pick(item),
+      },
+      glyph ? h("span.sel-icon", {}, glyph) : null,
+      h(`span.sel-label${item.code ? ".code" : ""}`, { lang: item.lang || null }, item.dim ? h("span.sel-dim", {}, item.dim) : null, item.label, item.note ? h("span.sel-note", {}, item.note) : null),
+      item.side ? h("span.sel-side", {}, item.side) : null,
+      item.on ? h("span.sel-tick", {}, icon("check")) : null,
+      number >= 0 && number < 10 ? h("span.sel-num", { "aria-hidden": "true" }, String(number)) : null,
+    );
+  }
+
+  function paint(groups, query, at) {
+    const groupsShown = filtered(groups, query);
+    kept.all = groups.flatMap((group) => group.items);
+    kept.rows = groupsShown.flatMap((group) => group.items);
+    kept.at = at >= 0 && at < kept.rows.length ? at : firstAt(kept.rows, Boolean(query));
+    let index = 0;
+    replace(
+      list,
+      kept.rows.length
+        ? groupsShown.map((group) => h("div", { role: "presentation" }, group.label ? h("div.sel-group", { role: "presentation" }, group.label) : null, group.items.map((item) => row(item, index++))))
+        : h("p.sel-none", {}, empty || t("No matches")),
+    );
+    mark(kept.at);
+  }
+
+  function mark(next) {
+    kept.at = next;
+    for (const each of list.querySelectorAll(".sel-row")) each.setAttribute("aria-selected", String(each.id === `${id}-${next}`));
+    const hot = list.querySelector(`#${id}-${next}`);
+    if (hot) owner().setAttribute("aria-activedescendant", hot.id);
+    else owner().removeAttribute("aria-activedescendant");
+    hot?.scrollIntoView({ block: "nearest" });
+  }
+
+  return { id, list, kept, paint, mark };
+}
+
+function put(box, anchor, side, fit) {
+  if (fit) box.style.width = `${anchor.getBoundingClientRect().width}px`;
+  const spot = placed(anchor.getBoundingClientRect(), { width: box.offsetWidth, height: box.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, side);
+  Object.assign(box.style, { left: `${spot.left}px`, top: `${spot.top}px`, transformOrigin: spot.origin });
+}
 
 export function toggleMenu(options) {
   if (shown && shown.anchor === options.anchor) return shown.close(true);
   openMenu(options);
 }
 
-export function openMenu({ anchor, label, groups, head = null, search = false, placeholder = "", side = "bottom", empty = "" }) {
+export function openMenu({ anchor, label, groups, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false }) {
   shown?.close(false);
-  const id = `menu-${++made}`;
   let query = "";
-  let at = -1;
-  let rows = [];
-  const list = h("div.sel-list", { role: "listbox", id: `${id}-list`, "aria-label": label, tabindex: search ? null : "-1" });
+  const menu = lister({ label, numbers, empty, owner: () => focused, pick });
+  if (!search) menu.list.tabIndex = -1;
   const input = search
     ? h("input.sel-input", {
         placeholder,
         "aria-label": label,
         role: "combobox",
         "aria-expanded": "true",
-        "aria-controls": `${id}-list`,
+        "aria-controls": menu.list.id,
         "aria-autocomplete": "list",
         spellcheck: "false",
         oninput: () => {
           query = input.value;
-          at = -1;
-          paint();
+          menu.paint(groups, query, -1);
         },
       })
     : null;
-  const box = h("div.sel", { role: "dialog", "aria-label": label, onkeydown: key }, input && h("div.sel-field", {}, icon("search"), input), head && h("div.sel-head", {}, head), list);
-  const focused = input || list;
-
-  function row(item, index) {
-    return h(
-      `div.sel-row${item.note ? ".two" : ""}`,
-      {
-        id: `${id}-${index}`,
-        role: "option",
-        "aria-selected": String(index === at),
-        "aria-checked": item.on === undefined ? null : String(item.on),
-        onpointermove: () => index !== at && mark(index),
-        onpointerdown: (event) => event.preventDefault(),
-        onclick: () => pick(item),
-      },
-      item.icon ? h("span.sel-icon", {}, icon(item.icon)) : null,
-      h("span.sel-label", { lang: item.lang || null }, item.label, item.note ? h("span.sel-note", {}, item.note) : null),
-      item.on ? h("span.sel-tick", {}, icon("check")) : null,
-    );
-  }
-
-  function paint() {
-    const groupsShown = filtered(groups, query);
-    rows = groupsShown.flatMap((group) => group.items);
-    if (at < 0 || at >= rows.length) at = firstAt(rows, Boolean(query));
-    let index = 0;
-    replace(
-      list,
-      rows.length
-        ? groupsShown.map((group) => h("div", { role: "presentation" }, group.label ? h("div.sel-group", { role: "presentation" }, group.label) : null, group.items.map((item) => row(item, index++))))
-        : h("p.sel-none", {}, empty || t("No matches")),
-    );
-    mark(at);
-  }
-
-  function mark(next) {
-    at = next;
-    for (const each of list.querySelectorAll(".sel-row")) each.setAttribute("aria-selected", String(each.id === `${id}-${at}`));
-    const hot = list.querySelector(`#${id}-${at}`);
-    if (hot) focused.setAttribute("aria-activedescendant", hot.id);
-    else focused.removeAttribute("aria-activedescendant");
-    hot?.scrollIntoView({ block: "nearest" });
-  }
+  const field = input && h("div.sel-field", {}, icon("search"), input, keycap ? h("kbd.sel-key", { "aria-hidden": "true" }, keycap) : null);
+  const box = h(`div.sel${instant ? ".now" : ""}`, { role: "dialog", "aria-label": label, onkeydown: key }, field, head && h("div.sel-head", {}, head), menu.list);
+  const focused = input || menu.list;
 
   function pick(item) {
     close(true);
@@ -116,18 +152,18 @@ export function openMenu({ anchor, label, groups, head = null, search = false, p
 
   function key(event) {
     event.stopPropagation();
-    const steps = search ? ["ArrowDown", "ArrowUp"] : ["ArrowDown", "ArrowUp", "Home", "End"];
-    if (steps.includes(event.key)) {
+    const { kept } = menu;
+    const number = numbers ? numbered(event.key, kept.all.length, query) : -1;
+    if (number >= 0 && !event.metaKey && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
-      return mark(moved(at, event.key, rows.length));
+      return pick(kept.all[number]);
     }
-    if (event.key === "Enter" || (event.key === " " && !search)) {
-      event.preventDefault();
-      if (rows[at]) pick(rows[at]);
-    } else if (event.key === "Escape" || event.key === "Tab") {
-      event.preventDefault();
-      close(true);
-    }
+    const next = steered(event.key, kept.at, kept.rows.length, search ? "search" : "menu");
+    if (!next) return;
+    event.preventDefault();
+    if ("at" in next) menu.mark(next.at);
+    else if (next.close) close(true);
+    else if (kept.rows[next.pick]) pick(kept.rows[next.pick]);
   }
 
   function outside(event) {
@@ -148,14 +184,58 @@ export function openMenu({ anchor, label, groups, head = null, search = false, p
     close(false);
   }
 
-  paint();
+  menu.paint(groups, query, -1);
   document.body.append(box);
-  const spot = placed(anchor.getBoundingClientRect(), { width: box.offsetWidth, height: box.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, side);
-  Object.assign(box.style, { left: `${spot.left}px`, top: `${spot.top}px`, transformOrigin: spot.origin });
+  put(box, anchor, side, false);
   anchor.setAttribute("aria-expanded", "true");
   window.addEventListener("pointerdown", outside, true);
   window.addEventListener("resize", leave);
   focused.focus({ preventScroll: true });
   shown = { anchor, box, close };
   return close;
+}
+
+export function attachMenu({ field, anchor = field, label, side = "top", fit = false, empty = "", onEscape = null }) {
+  const menu = lister({ label, numbers: false, empty, owner: () => field, pick: (item) => item.run() });
+  const box = h("div.sel.now.passive", { role: "presentation", onpointerdown: (event) => event.preventDefault() }, menu.list);
+  field.setAttribute("aria-controls", menu.list.id);
+  field.setAttribute("aria-autocomplete", "list");
+  field.setAttribute("aria-expanded", "false");
+
+  function hide() {
+    if (!box.isConnected) return;
+    box.remove();
+    window.removeEventListener("resize", place);
+    field.setAttribute("aria-expanded", "false");
+    field.removeAttribute("aria-activedescendant");
+  }
+
+  function place() {
+    put(box, anchor, side, fit);
+  }
+
+  function show(groups, at = -1) {
+    menu.paint(groups, "", at);
+    if (!box.isConnected) {
+      document.body.append(box);
+      window.addEventListener("resize", place);
+    }
+    field.setAttribute("aria-expanded", "true");
+    place();
+    menu.mark(menu.kept.at);
+  }
+
+  function key(event) {
+    if (!box.isConnected) return false;
+    const { kept } = menu;
+    const next = steered(event.key, kept.at, kept.rows.length, "field");
+    if (!next) return false;
+    event.preventDefault();
+    if ("at" in next) menu.mark(next.at);
+    else if (next.close) (onEscape || hide)();
+    else kept.rows[next.pick].run();
+    return true;
+  }
+
+  return { show, hide, key, open: () => box.isConnected, at: () => menu.kept.at };
 }
