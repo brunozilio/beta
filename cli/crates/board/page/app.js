@@ -182,6 +182,7 @@ export async function sync() {
 let shell = null;
 let mounted = null;
 let mountedKey = "";
+let loaded = false;
 
 let hideTip = () => {};
 
@@ -229,6 +230,7 @@ function paint(force) {
     widen(state.wide, false);
   }
   if (state.view.name === "card") {
+    if (!loaded) return;
     const kept = settled(state.view, card);
     const hash = routeOf(kept).hash(kept);
     state.view = kept;
@@ -307,7 +309,9 @@ function listen() {
 
 async function load() {
   const data = await attempt(() => api("GET", "/api/state"));
-  if (!data) return;
+  if (!data && loaded) return;
+  loaded = true;
+  if (!data) return render();
   named(data.name);
   Object.assign(state, {
     cards: data.cards,
