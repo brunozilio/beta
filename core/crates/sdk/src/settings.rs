@@ -1,4 +1,5 @@
 pub const MAX_OUTPUT_TOKENS: &str = "max_output_tokens";
+pub const DEFAULT_EFFORT: &str = "low";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Setting {

@@ -67,7 +67,7 @@ impl Card {
             ("column", string("backlog")),
             ("state", string("idle")),
             ("mode", string("plan")),
-            ("effort", string("high")),
+            empty("effort"),
             empty("branch"),
             empty("worktree"),
             empty("base"),

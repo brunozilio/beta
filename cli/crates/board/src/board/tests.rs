@@ -438,6 +438,23 @@ fn a_model_chosen_with_a_command_is_the_task_s_from_then_on() {
 }
 
 #[test]
+fn a_task_given_no_effort_keeps_none_of_its_own_and_runs_on_the_configured_one() {
+    let Bench { folder, board } = bench("unset");
+    let body = r#"{"title":"go on","start":true}"#;
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
+    assert_eq!(text(&made, "effort"), "");
+    let id = text(&made, "id").to_string();
+    until(&board, &id, |card| kinds(card).contains(&"result"));
+    assert!(
+        folder
+            .read("log")
+            .contains("--permission-mode plan --trust-workspace")
+    );
+    assert!(!folder.read("log").contains("--effort"));
+    board.stop();
+}
+
+#[test]
 fn the_console_starts_with_no_effort_of_its_own_so_a_chosen_model_is_kept_as_the_default() {
     let Bench { folder, board } = bench("default");
     waited(|| folder.read("log").contains("--permission-mode"));

@@ -154,7 +154,7 @@ pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
         model: text(&kept, "model").to_string(),
         models,
         effort: match text(&kept, "effort") {
-            "" => "medium",
+            "" => sdk::settings::DEFAULT_EFFORT,
             effort => effort,
         }
         .to_string(),
