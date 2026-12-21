@@ -1,0 +1,10 @@
+.sash { position: relative; flex: none; width: 0; z-index: 15; outline: none; touch-action: none; }
+.sash[hidden] { display: none; }
+.sash::before, .sash::after { content: ""; position: absolute; top: 0; bottom: 0; left: -2px; width: 4px; border-radius: 0; }
+.sash::before { cursor: col-resize; }
+.sash::after { pointer-events: none; background-color: transparent; transition: background-color 0.1s ease-out; }
+.sash:hover::after { background-color: var(--unread); transition-delay: 0.3s; }
+.sash.dragging::after, .sash:focus-visible::after { background-color: var(--unread); transition-delay: 0s; }
+.sash:focus-visible { outline: none; }
+body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; -webkit-user-select: none !important; }
+body.resizing iframe { pointer-events: none !important; }
