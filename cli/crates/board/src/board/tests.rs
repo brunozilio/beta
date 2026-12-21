@@ -1137,3 +1137,19 @@ fn whoever_drives_a_task_writes_its_brief_and_it_is_noted_without_its_words() {
     assert!(!acts.contains("Carts look blank"));
     board.stop();
 }
+
+#[test]
+fn the_page_is_offered_no_model_of_the_local_provider_and_a_task_is_not_set_to_one() {
+    let Bench { folder, board } = bench("local-models");
+    let kept = r#"{"model":"a:one","small_model":"local:gemma-4","execute_model":"b:two"}"#;
+    folder.write("home/config.json", kept);
+    waited(|| board.console.models() == ["a:one", "b:two"]);
+    let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
+    let offered: Vec<&str> = list(&state, "models")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(offered.contains(&"b:two") && !offered.contains(&"local:gemma-4"));
+    assert_eq!(board.chosen_model(&admin(), "local:gemma-4"), "");
+    board.stop();
+}

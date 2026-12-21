@@ -28,6 +28,10 @@ fn the_console_learns_the_commands_and_tells_only_its_own_card() {
         r#"{"type":"menu","entries":[],"arguments":{"model":[]}}"#,
     ));
     assert_eq!(console.models(), ["a:one"]);
+    let local = r#"{"type":"menu","entries":[],"arguments":{"model":[{"name":"local:gemma"},{"name":"b:two"}]}}"#;
+    let told = console.learn(&parsed(local)).unwrap();
+    assert!(!told.to_json().contains("local:gemma"));
+    assert_eq!(console.models(), ["b:two"]);
     let card = console.card("high");
     assert!(card.is("effort", "high") && card.is("worktree", &data.text()));
     let event = events.recv_timeout(Duration::from_secs(5)).unwrap();

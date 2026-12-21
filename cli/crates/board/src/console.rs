@@ -45,6 +45,21 @@ fn models(arguments: &Value) -> Vec<Value> {
     list(arguments, "model").to_vec()
 }
 
+const LOCAL: &str = "local:";
+
+pub fn offered(model: &str) -> bool {
+    !model.starts_with(LOCAL)
+}
+
+fn offered_only(arguments: &mut Value) {
+    if arguments.get("model").is_none() {
+        return;
+    }
+    let kept = models(arguments).into_iter();
+    let kept = kept.filter(|each| offered(text(each, "name")));
+    set(arguments, "model", Value::Array(kept.collect()));
+}
+
 impl Console {
     pub fn open(
         place: &Place,
@@ -96,6 +111,7 @@ impl Console {
         match text(event, "type") {
             "menu" => {
                 let mut arguments = part(event, "arguments", object(Vec::new()));
+                offered_only(&mut arguments);
                 let known = offers.menu.get("arguments").map(models);
                 if let Some(known) =
                     known.filter(|known| !known.is_empty() && models(&arguments).is_empty())

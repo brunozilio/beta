@@ -1,5 +1,6 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::console::offered;
 use crate::images;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
@@ -22,6 +23,7 @@ impl Board {
                 models.push(model);
             }
         }
+        models.retain(|model| offered(model));
         models
     }
 
@@ -29,7 +31,7 @@ impl Board {
         let settings = self.settings_of(person);
         let models = self.models(&settings, person);
         let listing = models.len() <= settings.models.len() && given.contains(':');
-        let known = listing || models.iter().any(|model| model == given);
+        let known = offered(given) && (listing || models.iter().any(|model| model == given));
         match known && given != settings.model {
             true => given.to_string(),
             false => String::new(),
