@@ -1,3 +1,9 @@
+#pragma clang fp reassociate(off)
+#include <MetalPerformancePrimitives/MetalPerformancePrimitives.h>
+using namespace mpp::tensor_ops;
+
+constant uint TILE = 64;
+
 constant half FOUR_HALF[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};
 
 struct Layout {
@@ -17,6 +23,8 @@ inline Layout layout_of(uint format) {
         return {16, 8, 20, 8};
     case IQ4XS:
         return {16, 0, 8, 8};
+    case AF4:
+        return {16, 0, 4, 2};
     default:
         return {32, 0, 2, 1};
     }
@@ -85,6 +93,7 @@ constexpr Layout layout_const() {
          : F == Q5K ? Layout{16, 4, 16, 8}
          : F == Q6K ? Layout{16, 8, 20, 8}
          : F == IQ4XS ? Layout{16, 0, 8, 8}
+         : F == AF4 ? Layout{16, 0, 4, 2}
          : Layout{32, 0, 2, 1};
 }
 
@@ -99,6 +108,9 @@ inline uint4 meta_load(device const uchar* m) {
     }
     if (F == IQ4XS) {
         return uint4(*(device const uint2*)m, 0, 0);
+    }
+    if (F == AF4) {
+        return uint4(*(device const uint*)m, 0, 0, 0);
     }
     return uint4(*(device const ushort*)m, 0, 0, 0);
 }
@@ -119,6 +131,11 @@ inline float4 coef(uint4 mt, device const uchar* m, uint j) {
         int ls = int((mt.y >> (4 * j)) & 0xF) | int(((sh >> (2 * j)) & 3) << 4);
         float s = d * float(ls - 32);
         return float4(s, s, 0, 0);
+    }
+    if (F == AF4) {
+        float scale = as_type<float>(mt.x << 16);
+        float offset = as_type<float>(mt.x & 0xFFFF0000u);
+        return float4(scale, scale, offset, offset);
     }
     float d = float(as_type<half>(ushort(mt.x)));
     return float4(d, d, 0, 0);

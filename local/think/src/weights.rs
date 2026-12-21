@@ -6,7 +6,7 @@ use apple::gpu::Buffer;
 mod planes;
 mod tiles;
 pub use planes::{Planes, planes};
-pub use tiles::tiled;
+pub use tiles::{affine, tiled};
 
 pub const ROUNDED: usize = 0;
 pub const RAW: usize = 1;
@@ -23,6 +23,7 @@ pub struct Matrix {
     row_bytes: usize,
     expert_bytes: usize,
     room: Option<[Buffer; 2]>,
+    plane: usize,
 }
 
 pub struct Step<'a> {
@@ -104,6 +105,7 @@ pub fn joined(gguf: &Gguf, device: &Device, names: &[&str]) -> Result<Matrix, St
         row_bytes,
         expert_bytes: row_bytes * per,
         room: None,
+        plane: 0,
     })
 }
 
@@ -125,20 +127,6 @@ pub fn vector(gguf: &Gguf, device: &Device, name: &str) -> Result<Buffer, String
     let piece = gguf.piece(name)?;
     let rows = piece.shape.iter().skip(1).product::<usize>().max(1);
     device.floats(&values(gguf, name, 0..rows)?)
-}
-
-pub fn affine(device: &Device, bytes: &[u8], columns: usize) -> Result<Matrix, String> {
-    let row_bytes = columns / 16 + columns / 2;
-    let mut data = device.bytes(bytes.len())?;
-    data.bytes()[..bytes.len()].copy_from_slice(bytes);
-    Ok(Matrix {
-        data,
-        format: AFFINE,
-        columns,
-        row_bytes,
-        expert_bytes: bytes.len(),
-        room: None,
-    })
 }
 
 impl Matrix {

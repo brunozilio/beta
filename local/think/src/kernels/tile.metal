@@ -1,9 +1,3 @@
-#pragma clang fp reassociate(off)
-#include <MetalPerformancePrimitives/MetalPerformancePrimitives.h>
-using namespace mpp::tensor_ops;
-
-constant uint TILE = 64;
-
 struct Tiling {
     uint format;
     uint columns;
@@ -40,28 +34,6 @@ inline float split_total(float own, uint self, uint splits, device const float* 
     return total;
 }
 
-inline ushort2 quad_at(ushort lane) {
-    return ushort2(((lane >> 3) & 1) * 8 + (lane & 1) * 4, ((lane >> 4) & 1) * 4 + ((lane >> 1) & 3));
-}
-
-inline uint2 quad_offset(uint e) {
-    return uint2(e / 8 % 2 * 16 + e % 4, (e / 16 * 2 + e / 4 % 2) * 8);
-}
-
-inline float tile_chain(thread const half4* v, device const float* x) {
-    device const float4* xr = (device const float4*)x;
-    float sum = 0.0f;
-    for (ushort i = 0; i < 8; ++i) {
-        float4 w = float4(v[i]);
-        float4 a = xr[i];
-        sum = sum + w.x * a.x;
-        sum = sum + w.y * a.y;
-        sum = sum + w.z * a.z;
-        sum = sum + w.w * a.w;
-    }
-    return sum;
-}
-
 kernel void linear_column(device const uchar* weights [[buffer(0)]], device const float* x [[buffer(1)]],
                           device float* y [[buffer(2)]], device float* partials [[buffer(3)]],
                           device atomic_uint* counters [[buffer(4)]], constant Tiling& s [[buffer(5)]],
@@ -76,29 +48,12 @@ kernel void linear_column(device const uchar* weights [[buffer(0)]], device cons
     uint end = (at.y + 1) * groups / s.splits;
     uint first = begin + group * (end - begin) / 8;
     uint last = begin + (group + 1) * (end - begin) / 8;
-    ulong place = ulong(column / TILE) * groups * TILE + column % TILE;
-    device const uint4* codes = (device const uint4*)(weights + place * 32);
-    device const half* scales = (device const half*)(weights + ulong(s.padded) * s.columns) + place;
     device const float* xs = x + ulong(s.skip) * s.x_stride;
     float sums[2] = {0.0f, 0.0f};
-    for (uint g = first; g < last; ++g) {
-        uint4 q0 = codes[g * TILE * 2];
-        uint4 q1 = codes[g * TILE * 2 + 1];
-        half d = scales[g * TILE];
-        half4 v[8];
-        v[0] = half4(as_type<char4>(q0.x)) * d;
-        v[4] = half4(as_type<char4>(q0.y)) * d;
-        v[1] = half4(as_type<char4>(q0.z)) * d;
-        v[5] = half4(as_type<char4>(q0.w)) * d;
-        v[2] = half4(as_type<char4>(q1.x)) * d;
-        v[6] = half4(as_type<char4>(q1.y)) * d;
-        v[3] = half4(as_type<char4>(q1.z)) * d;
-        v[7] = half4(as_type<char4>(q1.w)) * d;
-        for (ushort r = 0; r < 2; ++r) {
-            if (r < rows) {
-                sums[r] += tile_chain(v, xs + r * s.x_stride + g * 32);
-            }
-        }
+    if (s.format == AF4) {
+        column_part<AF4>(weights, s.padded, s.columns, column, first, last, xs, xs + s.x_stride, rows, nullptr, sums);
+    } else {
+        column_part<Q8>(weights, s.padded, s.columns, column, first, last, xs, xs + s.x_stride, rows, nullptr, sums);
     }
     parts[group][0][lane] = sums[0];
     parts[group][1][lane] = sums[1];
@@ -150,53 +105,11 @@ kernel void linear_matrix(device const uchar* weights [[buffer(0)]], device cons
     uint begin = split * groups / s.splits;
     uint end = (split + 1) * groups / s.splits;
     uint live = min(16u, s.count - row0);
-    constexpr auto shape = matmul2d_descriptor(16, 32, 16, false, true, false, matmul2d_descriptor::mode::multiply_accumulate);
-    matmul2d<shape, execution_simdgroup> op;
-    auto left = op.get_left_input_cooperative_tensor<bfloat, half, float>();
-    auto left2 = op.get_left_input_cooperative_tensor<bfloat, half, float>();
-    auto right = op.get_right_input_cooperative_tensor<bfloat, half, float>();
-    auto right2 = op.get_right_input_cooperative_tensor<bfloat, half, float>();
-    auto sums = op.get_destination_cooperative_tensor<decltype(left), decltype(right), float>();
-    for (ushort e = 0; e < sums.get_capacity(); ++e) {
-        sums[e] = 0.0f;
-    }
-    ushort2 coord = quad_at(lane);
-    device const float* xs = x + ulong(s.skip + row0) * s.x_stride + coord.x;
-    device const float* r0 = xs + min(uint(coord.y), live - 1) * s.x_stride;
-    device const float* r1 = xs + min(uint(coord.y) + 8, live - 1) * s.x_stride;
-    ulong place = ulong(column0 / TILE) * groups * TILE + column0 % TILE + coord.y;
-    device const uchar* codes = weights + place * 32 + 8 * (coord.x / 4);
-    device const half* scales = (device const half*)(weights + ulong(s.padded) * s.columns) + place;
-    for (uint g = begin + group; g < end; g += 8) {
-        for (ushort j = 0; j < 4; ++j) {
-            uint2 q = *(device const uint2*)(codes + (ulong(g) * TILE + 8 * j) * 32);
-            half d = scales[g * TILE + 8 * j];
-            half4 lo = half4(as_type<char4>(q.x)) * d;
-            half4 hi = half4(as_type<char4>(q.y)) * d;
-            for (ushort i = 0; i < 4; ++i) {
-                right[4 * j + i] = lo[i];
-                right2[4 * j + i] = hi[i];
-            }
-        }
-        float4 a0 = *(device const float4*)(r0 + g * 32);
-        float4 a1 = *(device const float4*)(r1 + g * 32);
-        float4 b0 = *(device const float4*)(r0 + g * 32 + 16);
-        float4 b1 = *(device const float4*)(r1 + g * 32 + 16);
-        for (ushort i = 0; i < 4; ++i) {
-            left[i] = bfloat(a0[i]);
-            left[4 + i] = bfloat(a1[i]);
-            left2[i] = bfloat(b0[i]);
-            left2[4 + i] = bfloat(b1[i]);
-        }
-        op.run(left, right, sums);
-        op.run(left2, right2, sums);
-    }
-    for (ushort e = 0; e < 16; ++e) {
-        uint2 o = quad_offset(e);
-        uint row = coord.y + o.y;
-        if (row < live) {
-            parts[group][row][coord.x + o.x] = sums[e];
-        }
+    auto row_at = [&](uint r) { return x + ulong(s.skip + row0 + r) * s.x_stride; };
+    if (s.format == AF4) {
+        matrix_part<AF4>(weights, s.padded, s.columns, column0, row_at, live, begin + group, end, 8, nullptr, lane, parts[group]);
+    } else {
+        matrix_part<Q8>(weights, s.padded, s.columns, column0, row_at, live, begin + group, end, 8, nullptr, lane, parts[group]);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
     float totals[2] = {0.0f, 0.0f};
@@ -241,4 +154,3 @@ kernel void linear_matrix(device const uchar* weights [[buffer(0)]], device cons
     }
 }
 
-#pragma clang fp reassociate(on)

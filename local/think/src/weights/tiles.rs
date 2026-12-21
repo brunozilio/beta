@@ -1,6 +1,7 @@
-use super::{Matrix, Step, TILES, matrix};
+use super::{AFFINE, Matrix, Step, TILES, matrix};
 use crate::gguf::{Gguf, Kind};
 use crate::gpu::{Batch, Device, words};
+use apple::gpu::Buffer;
 
 const FEW: usize = 2;
 const FRAGMENT: usize = 16;
@@ -10,6 +11,7 @@ const COLUMN_BUDGET: usize = 72 * 40;
 const MATRIX_BUDGET: usize = 338_000;
 const IN_FLIGHT: usize = 8704;
 const BITS: usize = 136;
+const EIGHT: usize = 3;
 
 const ROWS: usize = 64;
 const BLOCK: usize = 34;
@@ -47,6 +49,15 @@ pub fn tiled(gguf: &Gguf, device: &Device, name: &str) -> Result<Matrix, String>
     let padded = rows.div_ceil(ROWS) * ROWS;
     let mut data = device.bytes(padded * columns + padded * columns / 16)?;
     tiles(&bytes, rows, columns, data.bytes());
+    made(device, data, [EIGHT, columns, rows])
+}
+
+fn made(
+    device: &Device,
+    data: Buffer,
+    [plane, columns, rows]: [usize; 3],
+) -> Result<Matrix, String> {
+    let padded = rows.div_ceil(ROWS) * ROWS;
     let room = match split(columns, rows, FEW) > 1 || split(columns, rows, FRAGMENT) > 1 {
         true => Some([
             device.zeros(MOST_SPLITS * FRAGMENT * padded)?,
@@ -61,7 +72,53 @@ pub fn tiled(gguf: &Gguf, device: &Device, name: &str) -> Result<Matrix, String>
         row_bytes: padded,
         expert_bytes: 0,
         room,
+        plane,
     })
+}
+
+fn nibbles(code: impl Fn(usize) -> u32, c: usize) -> u32 {
+    (0..4).fold(0, |word, p| {
+        let e0 = 16 * (p >> 1) + 4 * c + 2 * (p & 1);
+        word | (code(e0) << (4 * p)) | (code(e0 + 1) << (16 + 4 * p))
+    })
+}
+
+pub fn affine_tiles(bytes: &[u8], columns: usize, out: &mut [u8]) -> usize {
+    let row_bytes = columns / 16 + columns / 2;
+    let rows = bytes.len() / row_bytes;
+    let padded = rows.div_ceil(ROWS) * ROWS;
+    let groups = columns / 32;
+    let scales = padded * groups * 16;
+    out[..scales + padded * groups * 2].fill(0);
+    for (row, each) in bytes.chunks_exact(row_bytes).enumerate() {
+        let (meta, codes) = each.split_at(columns / 16);
+        for group in 0..groups {
+            let place = ((row / ROWS) * groups + group) * ROWS + row % ROWS;
+            let code = |e: usize| {
+                let i = group * 32 + e;
+                u32::from((codes[i / 2] >> (4 * (i % 2))) & 15)
+            };
+            for c in 0..4 {
+                let at = place * 16 + 4 * c;
+                out[at..at + 4].copy_from_slice(&nibbles(code, c).to_le_bytes());
+            }
+            if group % 2 == 0 {
+                let unit = ((row / ROWS) * (groups / 2) + group / 2) * ROWS + row % ROWS;
+                let from = (group / 2) * 4;
+                out[scales + unit * 4..scales + unit * 4 + 4]
+                    .copy_from_slice(&meta[from..from + 4]);
+            }
+        }
+    }
+    rows
+}
+
+pub fn affine(device: &Device, bytes: &[u8], columns: usize) -> Result<Matrix, String> {
+    let rows = bytes.len() / (columns / 16 + columns / 2);
+    let padded = rows.div_ceil(ROWS) * ROWS;
+    let mut data = device.bytes(padded * columns / 2 + padded * columns / 16)?;
+    affine_tiles(bytes, columns, data.bytes());
+    made(device, data, [AFFINE, columns, rows])
 }
 
 fn split(columns: usize, outputs: usize, count: usize) -> usize {
@@ -89,7 +146,7 @@ impl Matrix {
             None => 1,
         };
         let values = words(&[
-            TILES,
+            self.plane,
             self.columns,
             outputs,
             step.count,
