@@ -1,6 +1,6 @@
 use super::{DIM, Draft, INNER, Layer, RANK, READ, ROWS, Rows, SHARED, WIDTH};
 use crate::gpu::{Batch, words};
-use crate::top::{KEPT, Ranked, Top};
+use crate::top::{Ranked, Top};
 use crate::weights::{Matrix, RAW, ROUNDED, Step};
 use apple::gpu::Buffer;
 
@@ -188,7 +188,7 @@ impl Draft {
     pub fn propose(
         &self,
         batch: &Batch,
-        output: &Matrix,
+        [light, exact]: [&Matrix; 2],
         position: usize,
         vocabulary: usize,
     ) -> Result<(), String> {
@@ -201,7 +201,7 @@ impl Draft {
         norm(batch, [&r.h, &self.norm, &r.last], ahead)?;
         apply(
             batch,
-            &self.head,
+            light,
             linear(&r.last, &r.logits, [WIDTH, vocabulary]),
             ahead,
             RAW,
@@ -215,21 +215,11 @@ impl Draft {
         )?;
         self.top
             .run(batch, &r.logits, [ROWS - 1, vocabulary, vocabulary])?;
-        let [_, padded] = output.layout();
-        let buffers = [&output.data, &r.last, self.top.ranked()];
-        let values = words(&[WIDTH, padded, KEPT, ahead[1]]);
-        batch.call(
-            "draft_rescore",
-            [[KEPT, ROWS - 1], [32, 1]],
-            &buffers,
-            &values,
-        )
+        exact.rescore(batch, &r.last, self.top.ranked(), ahead)
     }
 
     pub fn read(&self) -> Result<(Vec<Ranked>, Vec<f32>), String> {
-        let mut ranked = Top::split(&self.top.read(ROWS - 1)?);
-        let order = |a: &(f32, u32), b: &(f32, u32)| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1));
-        ranked.iter_mut().for_each(|row| row.sort_by(order));
+        let ranked = Top::split(&self.top.read(ROWS - 1)?);
         let picked = self.rows.picked.read((ROWS - 1) * RANK)?;
         Ok((ranked, picked))
     }

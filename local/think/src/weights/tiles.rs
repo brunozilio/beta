@@ -1,6 +1,7 @@
 use super::{AFFINE, Matrix, Step, TILES, matrix};
 use crate::gguf::{Gguf, Kind};
 use crate::gpu::{Batch, Device, words};
+use crate::top::KEPT;
 use apple::gpu::Buffer;
 
 pub const FEW: usize = 2;
@@ -162,6 +163,18 @@ fn split(columns: usize, outputs: usize, count: usize) -> usize {
 }
 
 impl Matrix {
+    pub fn rescore(
+        &self,
+        batch: &Batch,
+        x: &Buffer,
+        ranked: &Buffer,
+        [rows, first]: [usize; 2],
+    ) -> Result<(), String> {
+        let values = words(&[self.columns, self.row_bytes, KEPT, first]);
+        let shape = [[KEPT, rows], [32, 1]];
+        batch.call("rescore", shape, &[&self.data, x, ranked], &values)
+    }
+
     pub(super) fn tiles(&self, batch: &Batch, step: &Step, outputs: usize) -> Result<(), String> {
         let splits = match &self.room {
             Some(_) => split(self.columns, outputs, step.count),

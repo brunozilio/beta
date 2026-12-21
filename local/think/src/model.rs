@@ -48,6 +48,7 @@ pub struct Model {
     tape: usize,
     parents: Vec<Option<usize>>,
     draft: Option<Draft>,
+    light: Option<Matrix>,
     mask: Vec<f32>,
     pub(crate) uncommitted: Option<(usize, usize)>,
     capacity: usize,
@@ -85,6 +86,7 @@ impl Model {
             tape: 0,
             parents: Vec::new(),
             draft: None,
+            light: None,
             mask: Vec::new(),
             uncommitted: None,
             capacity,
@@ -189,10 +191,17 @@ impl Model {
                 mode: RAW,
                 skip,
             };
-            self.output.apply(&batch, &step, VOCABULARY)?;
+            let light = self.light.as_ref().filter(|_| ranked);
+            light
+                .unwrap_or(&self.output)
+                .apply(&batch, &step, VOCABULARY)?;
             if ranked {
                 let shape = [rows, VOCABULARY, VOCABULARY];
                 self.top.run(&batch, &self.logits, shape)?;
+            }
+            if light.is_some() {
+                let ranked = self.top.ranked();
+                self.output.rescore(&batch, &s.h, ranked, [rows, skip])?;
             }
         }
         if let Some(draft) = self.draft.as_ref().filter(|_| !speculative) {

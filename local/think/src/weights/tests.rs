@@ -89,7 +89,7 @@ fn each_drafted_choice_is_scored_again_from_its_whole_row() -> Result<(), String
     let batch = device.batch()?;
     let values = crate::gpu::words(&[columns, padded, kept, 0]);
     batch.call(
-        "draft_rescore",
+        "rescore",
         [[kept, 2], [32, 1]],
         &[&tiled, &x, &ranked],
         &values,
