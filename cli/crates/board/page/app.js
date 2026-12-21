@@ -1,6 +1,7 @@
 import { h, replace } from "./dom.js";
 import { mountBoard } from "./board.js";
 import { mountSession } from "./session.js";
+import { mountReview } from "./review.js";
 import { mountSettings } from "./settings.js";
 import { mountSquads } from "./projects.js";
 import { restore, sash } from "./sash.js";
@@ -118,6 +119,7 @@ const ROUTES = [
   { name: "card", hash: (view) => `#/task/${view.id}`, read: (hash) => hash.match(/^#\/task\/([0-9a-f-]{36})/)?.slice(1, 2), mount: (main, view, tools) => mountSession(main, view.id, tools) },
   { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSquads },
   { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => (state.may.drive ? hash.match(/^#\/settings\/([a-z]+)/)?.slice(1, 2) : null), mount: mountSettings },
+  { name: "review", hash: (view) => `#/review/${view.id}`, read: (hash) => hash.match(/^#\/review\/([0-9a-f-]{36})/)?.slice(1, 2), mount: (main, view, tools) => mountReview(main, view.id, tools) },
   { name: "board", hash: () => "#/", read: () => [""], mount: (main, view, tools) => mountBoard(main, tools) },
 ];
 

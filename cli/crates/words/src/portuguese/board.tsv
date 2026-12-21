@@ -428,3 +428,59 @@ You sign in with the company account, which keeps no passkeys here	Você entra c
 {} signs in with this name and password, shown only now.	{} entra com este nome e senha, mostrados só agora.
 Resize the stages	Redimensionar as etapas
 System	Sistema
+Add a note on a changed line first	Adicione uma nota numa linha alterada primeiro
+Add a note on line {}	Adicionar uma nota na linha {}
+Add note	Adicionar nota
+Already done	Já concluída
+Already merged	Já mesclado
+Approve and close	Aprovar e fechar
+Back to the task	Voltar à tarefa
+Checks are failing	As verificações estão falhando
+Checks are still running	As verificações ainda estão rodando
+Checks passing	Verificações passando
+Create a merge commit	Criar um commit de merge
+Deleted	Removido
+Edit note	Editar nota
+Leave a note for the agent	Deixe uma nota para o agente
+Mark as viewed	Marcar como visto
+Merge	Mesclar
+Merge method	Forma de mesclar
+Merging…	Mesclando…
+Moved to Done	Movida para Concluído
+Moves the task to Done without a pull request	Move a tarefa para Concluído sem pull request
+Moves the task to Done; the pull request stays as it is on GitHub	Move a tarefa para Concluído; o pull request fica como está no GitHub
+New	Novo
+No changes to review	Nenhuma mudança para revisar
+No notes yet	Nenhuma nota ainda
+Note on this line	Nota nesta linha
+Notes	Notas
+Opening…	Abrindo…
+Pull request #{} merged	Pull request #{} mergeado
+Pushed the branch	Branch enviado
+Rebase and merge	Rebase e mesclar
+Remove note	Remover nota
+Renamed	Renomeado
+Request changes	Pedir mudanças
+Review	Revisão
+Send notes	Enviar notas
+Send {} note	Enviar {} nota
+Send {} notes	Enviar {} notas
+Sending…	Enviando…
+Sends the notes to the agent and asks for changes	Envia as notas ao agente e pede mudanças
+Sent	Enviada
+Squash and merge	Squash e mesclar
+The pull request is closed	O pull request está fechado
+There is no pull request yet	Ainda não há pull request
+View PR	Ver PR
+Viewed	Visto
+Wait for the agent to finish	Espere o agente terminar
+Working changes	Mudanças em andamento
+Your role may not close tasks	Seu papel não pode fechar tarefas
+Your role may not merge	Seu papel não pode mesclar
+Your role may not message the agent	Seu papel não pode enviar mensagens ao agente
+Your role may not open pull requests	Seu papel não pode abrir pull requests
+{} note	{} nota
+{} note sent to the agent	{} nota enviada ao agente
+{} notes	{} notas
+{} notes sent to the agent	{} notas enviadas ao agente
+{} of {} viewed	{} de {} vistos
