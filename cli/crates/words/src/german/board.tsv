@@ -28,7 +28,6 @@ Asked	Gefragt
 Asks to use {}	Möchte {} verwenden
 Audit	Audit
 Back	Zurück
-Backlog	Backlog
 Binary file	Binärdatei
 Board	Board
 Bold (⌘B)	Fett (⌘B)
@@ -185,7 +184,6 @@ People may	Personen dürfen
 Permissions	Berechtigungen
 Plan	Plan
 Plan ready	Plan fertig
-Planning	Planung
 Plan|verb	Planen
 Previous value	Vorheriger Wert
 Previous value of {}	Vorheriger Wert von {}
@@ -286,7 +284,6 @@ When	Wann
 Who	Wer
 Working	Arbeite
 Working...	Arbeitet...
-Working|column	In Arbeit
 Working…	Arbeitet…
 Write|tool	Schreiben
 Yes	Ja
@@ -339,3 +336,16 @@ Collapse sidebar	Seitenleiste einklappen
 Expand sidebar	Seitenleiste ausklappen
 Main navigation	Hauptnavigation
 Squads	Teams
+Brief	Briefing
+Plan|stage	Plan
+Build	Umsetzung
+Shipped	Ausgeliefert
+Draft	Entwurf
+Paused	Pausiert
+In review	In Review
+Checks failing	Checks schlagen fehl
+Checks running	Checks laufen
+Merged	Gemergt
+Closed	Geschlossen
+{} picture attached	{} Bild angehängt
+{} pictures attached	{} Bilder angehängt

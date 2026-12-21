@@ -28,7 +28,6 @@ Asked	A demandé
 Asks to use {}	Demande à utiliser {}
 Audit	Audit
 Back	Retour
-Backlog	Backlog
 Binary file	Fichier binaire
 Board	Tableau
 Bold (⌘B)	Gras (⌘B)
@@ -185,7 +184,6 @@ People may	Les personnes peuvent
 Permissions	Autorisations
 Plan	Plan
 Plan ready	Plan prêt
-Planning	Planification
 Plan|verb	Planifier
 Previous value	Valeur précédente
 Previous value of {}	Valeur précédente de {}
@@ -286,7 +284,6 @@ When	Quand
 Who	Qui
 Working	En cours
 Working...	En cours...
-Working|column	En cours
 Working…	En cours…
 Write|tool	Écrire
 Yes	Oui
@@ -339,3 +336,16 @@ Collapse sidebar	Réduire la barre latérale
 Expand sidebar	Développer la barre latérale
 Main navigation	Navigation principale
 Squads	Équipes
+Brief	Brief
+Plan|stage	Plan
+Build	Construction
+Shipped	Livré
+Draft	Brouillon
+Paused	En pause
+In review	En revue
+Checks failing	Checks en échec
+Checks running	Checks en cours
+Merged	Fusionné
+Closed	Fermé
+{} picture attached	{} image jointe
+{} pictures attached	{} images jointes

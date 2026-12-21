@@ -28,7 +28,6 @@ Asked	Ha chiesto
 Asks to use {}	Chiede di usare {}
 Audit	Audit
 Back	Indietro
-Backlog	Backlog
 Binary file	File binario
 Board	Bacheca
 Bold (⌘B)	Grassetto (⌘B)
@@ -185,7 +184,6 @@ People may	Le persone possono
 Permissions	Permessi
 Plan	Piano
 Plan ready	Piano pronto
-Planning	Pianificazione
 Plan|verb	Pianifica
 Previous value	Valore precedente
 Previous value of {}	Valore precedente di {}
@@ -286,7 +284,6 @@ When	Quando
 Who	Chi
 Working	In corso
 Working...	Al lavoro...
-Working|column	In corso
 Working…	Al lavoro…
 Write|tool	Scrivi
 Yes	Sì
@@ -339,3 +336,16 @@ Collapse sidebar	Comprimi la barra laterale
 Expand sidebar	Espandi la barra laterale
 Main navigation	Navigazione principale
 Squads	Squadre
+Brief	Brief
+Plan|stage	Piano
+Build	Sviluppo
+Shipped	Rilasciato
+Draft	Bozza
+Paused	In pausa
+In review	In revisione
+Checks failing	Check non superati
+Checks running	Check in corso
+Merged	Unito
+Closed	Chiuso
+{} picture attached	{} immagine allegata
+{} pictures attached	{} immagini allegate
