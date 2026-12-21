@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inboxOf, moved, responsible, snoozeTimes, waitsOf, waitsOn } from "../page/waiting.js";
+import { progressOf, viewedOf } from "../page/inboxreview.js";
+import { parse } from "../page/patch.js";
+import { fingerprint } from "../page/reviewfiles.js";
+import { inboxOf, moved, responsible, snoozeUntil, waitsOf, waitsOn } from "../page/waiting.js";
 
 const NOW = 1_800_000_000_000;
 const OPERATOR = { approve: true, drive: true, manage: false };
@@ -71,14 +74,10 @@ test("the inbox shows what waits newest first, unread until read, and snoozed or
   assert.deepEqual(inboxOf(cards, { me: "ana", may: OPERATOR, marks: null, now: NOW }).open.length, 3);
 });
 
-test("snoozing offers an hour, the next morning at nine and next monday at nine", () => {
-  const friday = new Date(2026, 11, 18, 15, 30).getTime();
-  const times = snoozeTimes(friday);
-  assert.equal(times.hour, friday + 3600 * 1000);
-  assert.equal(times.tomorrow, new Date(2026, 11, 19, 9).getTime());
-  assert.equal(times.week, new Date(2026, 11, 21, 9).getTime());
-  const monday = new Date(2026, 11, 21, 10).getTime();
-  assert.equal(snoozeTimes(monday).week, new Date(2026, 11, 28, 9).getTime());
+test("snoozing lasts until the next morning at nine, today's when it is still night", () => {
+  assert.equal(snoozeUntil(new Date(2026, 11, 18, 15, 30).getTime()), new Date(2026, 11, 19, 9).getTime());
+  assert.equal(snoozeUntil(new Date(2026, 11, 31, 22).getTime()), new Date(2027, 0, 1, 9).getTime());
+  assert.equal(snoozeUntil(new Date(2026, 11, 18, 2).getTime()), new Date(2026, 11, 18, 9).getTime());
 });
 
 test("j and k move through the list and stop at its ends", () => {
@@ -88,4 +87,33 @@ test("j and k move through the list and stop at its ends", () => {
   assert.equal(moved(items, "a", -1), "a");
   assert.equal(moved(items, "gone", 1), "a");
   assert.equal(moved([], "a", 1), null);
+});
+
+const file = (path, line) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-old\n+${line}\n`;
+
+test("a review's progress counts the clusters whose files were all viewed, or the files when there is no map", () => {
+  const diff = file("a.js", "one") + file("b.js", "two") + file("c.js", "three");
+  const map = { clusters: [{ name: "First", files: ["a.js", "b.js"] }, { name: "Second", files: ["c.js"] }] };
+  const none = progressOf(diff, map, {});
+  assert.deepEqual(none, { done: 0, all: 2, clusters: true });
+  const files = progressOf(diff, null, {});
+  assert.deepEqual(files, { done: 0, all: 3, clusters: false });
+  assert.equal(progressOf("", map, {}), null);
+});
+
+test("a review's progress keeps only the files viewed as they are now", () => {
+  const diff = file("a.js", "one") + file("b.js", "two") + file("c.js", "three");
+  const [a, b, c] = parse(diff);
+  const map = { clusters: [{ name: "First", files: ["a.js", "b.js"] }, { name: "Second", files: ["c.js"] }] };
+  const viewed = { "a.js": fingerprint(a.text), "b.js": fingerprint(b.text), "c.js": "changed-since" };
+  assert.deepEqual(progressOf(diff, map, viewed), { done: 1, all: 2, clusters: true });
+  assert.deepEqual(progressOf(diff, null, { ...viewed, "c.js": fingerprint(c.text) }), { done: 3, all: 3, clusters: false });
+});
+
+test("the files viewed are read from the browser under the task's id, and nothing when unreadable", () => {
+  const kept = { "board.review.viewed.t1": JSON.stringify({ "a.js": "p" }), "board.review.viewed.t2": "{" };
+  const storage = { getItem: (key) => kept[key] ?? null };
+  assert.deepEqual(viewedOf("t1", storage), { "a.js": "p" });
+  assert.deepEqual(viewedOf("t2", storage), {});
+  assert.deepEqual(viewedOf("t3", storage), {});
 });

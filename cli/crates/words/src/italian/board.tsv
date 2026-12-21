@@ -500,11 +500,8 @@ Your role may not open pull requests	Il tuo ruolo non può aprire pull request
 All clear	Tutto in ordine
 Carry on from where you stopped	Riprendi da dove ti sei fermato
 Changes ready	Modifiche pronte
-In an hour	Tra un'ora
 Inbox	Posta in arrivo
 Inbox, {} waiting	Posta in arrivo, {} in attesa
-Next week	La prossima settimana
-Open review	Apri la revisione
 Open task	Apri l'attività
 Plan approved	Piano approvato
 Plan settled	Piano gestito
@@ -513,11 +510,8 @@ Retry	Riprova
 Reviewed	Revisionato
 Running again	Di nuovo in corso
 Snooze	Posticipa
-Snoozed	Posticipato
 Snoozed until {}	Posticipato fino a {}
-Tomorrow morning	Domani mattina
 Unread	Non letto
-Wake now	Riprendi ora
 Account saved	Account salvato
 Authorization: a token from an environment variable	Authorization: un token da una variabile d'ambiente
 Paste the token	Incolla il token
@@ -615,3 +609,4 @@ What should change, and why?	Cosa deve cambiare, e perché?
 {} passed	{} superati
 {} s	{} s
 {}h {}m	{} h {} min
+Snoozed until tomorrow morning	Posticipato a domani mattina

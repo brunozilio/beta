@@ -5,6 +5,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const RECENT = 7 * DAY;
 const SETTLED = 12;
+const EARLY = 5;
 
 function lastOf(items, kind) {
   for (let index = items.length - 1; index >= 0; index -= 1) if (items[index].kind === kind) return items[index];
@@ -78,11 +79,10 @@ export function inboxOf(cards, { me, may, marks, now }) {
   return { open, done: [...resting, ...recent].slice(0, SETTLED) };
 }
 
-export function snoozeTimes(now) {
+export function snoozeUntil(now) {
   const day = new Date(now);
-  const morning = (days) => new Date(day.getFullYear(), day.getMonth(), day.getDate() + days, 9).getTime();
-  const monday = ((8 - day.getDay()) % 7) || 7;
-  return { hour: now + HOUR, tomorrow: morning(1), week: morning(monday) };
+  const days = day.getHours() < EARLY ? 0 : 1;
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate() + days, 9).getTime();
 }
 
 export function moved(items, key, by) {
