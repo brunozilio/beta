@@ -70,7 +70,10 @@ pub fn parsed(text: &str) -> json::Value {
 }
 
 #[derive(Default)]
-pub struct Folk(pub std::sync::Mutex<Vec<access::Member>>);
+pub struct Folk(
+    pub std::sync::Mutex<Vec<access::Member>>,
+    pub std::sync::Mutex<Vec<(access::Profile, Vec<u8>)>>,
+);
 
 impl Folk {
     pub fn with(people: &[(&str, access::Role)]) -> Folk {
@@ -81,7 +84,10 @@ impl Folk {
             password: true,
             passkeys: 0,
         };
-        Folk(std::sync::Mutex::new(people.iter().map(each).collect()))
+        Folk(
+            std::sync::Mutex::new(people.iter().map(each).collect()),
+            std::sync::Mutex::default(),
+        )
     }
 
     fn changed(&self, name: &str, change: impl FnOnce(&mut access::Member)) -> Result<(), String> {
@@ -120,5 +126,53 @@ impl access::People for Folk {
         }
         all.extend(Folk::with(&[(name, role)]).0.into_inner().unwrap());
         Ok("k".repeat(32))
+    }
+
+    fn profiles(&self) -> Vec<access::Profile> {
+        let kept = self.1.lock().unwrap();
+        kept.iter().map(|(profile, _)| profile.clone()).collect()
+    }
+
+    fn present(&self, id: &str, name: &str) -> Result<(), String> {
+        self.profiled(id, |profile, _| profile.name = name.trim().to_string());
+        Ok(())
+    }
+
+    fn photo(&self, id: &str) -> Option<Vec<u8>> {
+        let kept = self.1.lock().unwrap();
+        let found = kept.iter().find(|(profile, _)| profile.id == id);
+        found
+            .filter(|(profile, _)| !profile.photo.is_empty())
+            .map(|(_, bytes)| bytes.clone())
+    }
+
+    fn portray(&self, id: &str, photo: Option<(&[u8], &str)>) -> Result<(), String> {
+        self.profiled(id, |profile, bytes| {
+            let (given, kind) = photo.unwrap_or_default();
+            profile.photo = match kind {
+                "" => String::new(),
+                kind => format!("{}.{kind}", "0".repeat(32)),
+            };
+            *bytes = given.to_vec();
+        });
+        Ok(())
+    }
+}
+
+impl Folk {
+    fn profiled(&self, id: &str, change: impl FnOnce(&mut access::Profile, &mut Vec<u8>)) {
+        let mut kept = self.1.lock().unwrap();
+        if !kept.iter().any(|(profile, _)| profile.id == id) {
+            let fresh = access::Profile {
+                id: id.to_string(),
+                ..access::Profile::default()
+            };
+            kept.push((fresh, Vec::new()));
+        }
+        let found = kept
+            .iter_mut()
+            .find(|(profile, _)| profile.id == id)
+            .unwrap();
+        change(&mut found.0, &mut found.1);
     }
 }

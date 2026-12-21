@@ -37,3 +37,17 @@ fn nobody_is_invited_as_owner_and_the_last_administrator_stays() {
     assert!(roll.assign("ana", Role::Viewer).is_err());
     assert!(roll.all()[0].active);
 }
+
+#[test]
+fn the_page_keeps_each_person_s_name_and_photo_where_the_people_live() {
+    let roll = roll("profile");
+    roll.present("sso:x1", "Ana").unwrap();
+    roll.portray("sso:x1", Some((b"png", "png"))).unwrap();
+    let kept = roll.profiles();
+    assert_eq!(
+        (kept[0].id.as_str(), kept[0].name.as_str()),
+        ("sso:x1", "Ana")
+    );
+    assert_eq!(roll.photo("sso:x1").unwrap(), b"png");
+    assert!(roll.home.join("remote/profiles.json").exists());
+}

@@ -92,12 +92,10 @@ cannot keep the sign-in: {}	não foi possível guardar o login: {}
 cannot keep {}: {}	não foi possível guardar {}: {}
 cannot remove {}: {}	não foi possível remover {}: {}
 cannot run gh: {}	não foi possível rodar o gh: {}
-choose a repository from your GitHub; only an administrator adds folders	escolha um repositório do seu GitHub; só um administrador adiciona pastas
 connect your GitHub first	conecte seu GitHub primeiro
 connecting your own tools is off on this server; ask an administrator	conectar ferramentas próprias está desligado neste servidor; peça a um administrador
 install gh on the server to connect GitHub	instale o gh no servidor para conectar o GitHub
 name the repository as owner/name	informe o repositório como dono/nome
-only an administrator changes this project	só um administrador altera este projeto
 only an administrator sees the server's accounts	só um administrador vê as contas do servidor
 sign in on the server with gh auth login	entre no servidor com gh auth login
 your accounts are the server's; use the console	suas contas são as do servidor; use o console
@@ -116,7 +114,6 @@ that person is not one you can assign on this board; choose someone from the lis
 members must be a list of the ids of people this board knows	os membros devem ser uma lista de ids de pessoas que este quadro conhece
 a squad holds at most {} members	um squad tem no máximo {} membros
 {} is not someone this board knows; they appear once they sign in	{} não é alguém que este quadro conhece; a pessoa aparece quando entrar
-only an administrator changes who is in a squad	só um administrador muda quem está em um squad
 change either the role or whether the access is active	mude o papel ou se o acesso está ativo, um de cada vez
 choose viewer, approver, operator or admin	escolha viewer, approver, operator ou admin
 nobody by that name has access here	ninguém com esse nome tem acesso aqui
@@ -149,3 +146,11 @@ name the item with its key: up to 120 letters, digits, '-', '_', '.' or ':'	nome
 send keys as a list of 1 to {} item keys	envie keys como uma lista de 1 a {} chaves de itens
 send until as a time in milliseconds, or null to wake it	envie until como um horário em milissegundos, ou null para trazê-lo de volta
 snooze it until a time ahead, at most 30 days from now	adie até um horário futuro, no máximo 30 dias a partir de agora
+no photo for that person	não há foto dessa pessoa
+send a PNG, JPEG or WebP photo	envie uma foto PNG, JPEG ou WebP
+send the photo as base64	envie a foto em base64
+that name is no longer on an issue; choose someone from the list	esse nome não está mais em uma issue; escolha alguém da lista
+that photo cannot be read; save it again and send it	não foi possível ler essa foto; salve-a de novo e envie
+that photo is over 1 MB; send a smaller one	essa foto passa de 1 MB; envie uma menor
+that photo is {}×{} pixels; send one of 1024×1024 at most	essa foto tem {}×{} pixels; envie uma de no máximo 1024×1024
+write a display name of up to 64 characters on one line, or leave it empty	escreva um nome de exibição de até 64 caracteres em uma linha, ou deixe vazio

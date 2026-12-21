@@ -81,7 +81,7 @@ fn route(method: &str, path: &str) -> Option<(String, String)> {
     Some((format!("{method} {path}"), String::new()))
 }
 
-const ROUTES: [&str; 53] = [
+const ROUTES: [&str; 58] = [
     "GET /api/github",
     "POST /api/github",
     "POST /api/github/cancel",
@@ -135,6 +135,11 @@ const ROUTES: [&str; 53] = [
     "GET /api/inbox",
     "POST /api/inbox/read",
     "POST /api/inbox/snooze",
+    "GET /api/profile",
+    "PUT /api/profile",
+    "GET /api/profile/photo",
+    "PUT /api/profile/photo",
+    "DELETE /api/profile/photo",
 ];
 
 impl Board {
@@ -168,11 +173,11 @@ impl Board {
 
     pub fn answer(&self, asked: &Asked, person: &Person) -> Reply {
         if !asked.path.starts_with("/api/") {
-            let (kind, text) = page(asked.path);
+            let (kind, bytes) = page(asked.path);
             return Reply {
                 status: 200,
                 kind,
-                body: text.as_bytes().to_vec(),
+                body: bytes.to_vec(),
             };
         }
         if let Some(reply) = self.pictured(asked, person) {

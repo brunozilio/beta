@@ -7,12 +7,11 @@ use crate::people::Person;
 use crate::projects::{Project, checked};
 use crate::roster::Known;
 use crate::routes::{Call, Refused, Told, refuse};
-use crate::value::{cut, holds, list, object, said, set, string, text};
+use crate::value::{cut, holds, list, object, said, set, text};
 use crate::web::asked;
 use access::Role;
 use json::Value;
 
-const ELSEWHERE: &str = "choose a repository from your GitHub; only an administrator adds folders";
 const MEMBERS: usize = 200;
 const MEMBERS_WRONG: &str = "members must be a list of the ids of people this board knows";
 
@@ -64,31 +63,14 @@ impl Person {
         let own = owner.is_none_or(|owner| text(owner, "id") == self.id);
         own || self.is_at_least(Role::Admin)
     }
-
-    fn changes(&self, project: &Project) -> bool {
-        let owned = holds(project.0.get("owner"));
-        self.is_at_least(Role::Admin) || (owned && self.finds(project))
-    }
 }
 
 impl Board {
     pub(crate) fn project_call(&self, call: &Call) -> Told {
-        let allowed = self.allowed(call.person)?;
-        if allowed.get("projects") != Some(&Value::Bool(true)) {
-            let why = "adding projects is off on this server; ask an administrator";
-            return Err(refuse(403, why));
-        }
         let flow = &self.flow;
         let before = flow.projects.get(call.id);
-        if call.route != "POST /api/projects" {
-            let found = before
-                .as_ref()
-                .filter(|project| call.person.finds(project))
-                .ok_or_else(gone)?;
-            if !call.person.changes(found) {
-                let why = "only an administrator changes this project";
-                return Err(refuse(403, why));
-            }
+        if call.route != "POST /api/projects" && before.is_none() {
+            return Err(gone());
         }
         if call.route == "DELETE /api/projects/:id" {
             return self.project_removed(call);
@@ -96,21 +78,6 @@ impl Board {
         let id = flow.random.uuid();
         let mut made = checked(&flow.programs, &call.body, (&id, before.as_ref()))?;
         let moved = self.membered(call, &mut made, before.as_ref())?;
-        if !call.person.is_at_least(Role::Admin) {
-            let shelf = hub::shelf(&flow.delivery.home, &Owner::from(call.person));
-            if !made
-                .folders()
-                .iter()
-                .all(|folder| hub::holds_in(&shelf, folder))
-            {
-                return Err(refuse(403, ELSEWHERE));
-            }
-            let owner = vec![
-                ("id", string(&call.person.id)),
-                ("name", string(&call.person.name)),
-            ];
-            set(&mut made.0, "owner", object(owner));
-        }
         let saved = flow.projects.put(made)?.0;
         if let Some((added, removed)) = moved {
             let fields = [
@@ -135,19 +102,11 @@ impl Board {
     ) -> Result<Option<(String, String)>, Refused> {
         let kept = before.map_or(&[][..], |project| list(&project.0, "members"));
         let given = call.body.get("members");
-        let wanted = members(given, kept, &self.flow.people()).map_err(|why| refuse(400, &why))?;
+        let wanted =
+            members(given, kept, &self.everyone(call.person)).map_err(|why| refuse(400, &why))?;
         let (added, removed) = changed(kept, &wanted);
         set(&mut made.0, "members", Value::Array(wanted));
-        if added.is_empty() && removed.is_empty() {
-            return Ok(None);
-        }
-        if !call.person.is_at_least(Role::Admin) {
-            return Err(refuse(
-                403,
-                "only an administrator changes who is in a squad",
-            ));
-        }
-        Ok(Some((added, removed)))
+        Ok((!added.is_empty() || !removed.is_empty()).then_some((added, removed)))
     }
 
     fn project_removed(&self, call: &Call) -> Told {

@@ -11,7 +11,7 @@ pub struct Person {
     pub alone: bool,
 }
 
-const ADMIN: [&str; 13] = [
+const ADMIN: [&str; 16] = [
     "GET /api/permissions",
     "PUT /api/permissions",
     "GET /api/audit",
@@ -25,6 +25,16 @@ const ADMIN: [&str; 13] = [
     "GET /api/people",
     "PUT /api/people",
     "POST /api/people",
+    "POST /api/projects",
+    "PUT /api/projects/:id",
+    "DELETE /api/projects/:id",
+];
+const ANYONE: [&str; 5] = [
+    "PUT /api/profile",
+    "PUT /api/profile/photo",
+    "DELETE /api/profile/photo",
+    "POST /api/inbox/read",
+    "POST /api/inbox/snooze",
 ];
 const APPROVER: [&str; 2] = ["POST /api/cards/:id/plan", "POST /api/cards/:id/answer"];
 
@@ -35,10 +45,8 @@ const OPERATOR: [&str; 4] = [
     "GET /api/github/repos",
 ];
 
-const OWN: [&str; 2] = ["POST /api/inbox/read", "POST /api/inbox/snooze"];
-
 fn needed(route: &str) -> Role {
-    if OWN.contains(&route) {
+    if ANYONE.contains(&route) {
         return Role::Viewer;
     }
     if OPERATOR.contains(&route) {

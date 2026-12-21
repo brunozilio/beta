@@ -14,7 +14,7 @@ use builtin::tools::connector::grant;
 use json::Value;
 use words::tr;
 
-const USAGE: &str = "/tools add <name> <url> [TOKEN_VARIABLE | oauth]";
+const USAGE: &str = "/tools add <name> <url> [TOKEN_VARIABLE | token | oauth]";
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     let words: Vec<&str> = args.split_whitespace().collect();
@@ -24,6 +24,7 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
         ["add", name, second] if second.contains(['.', ':']) => added(app, name, second),
         ["add", name, token] => connect::add(app, name, "", token),
         ["add", name, url, "oauth"] => server::signed(app, name, url),
+        ["add", name, url, "token"] => server::tokened(app, name, url),
         ["add", name, url, token] => connect::add(app, name, url, token),
         ["remove", name] => remove(app, name),
         _ => Err(tr!(

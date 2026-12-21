@@ -148,6 +148,9 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         }
         "POST /api/inbox/read" => act("inbox read", Vec::new()),
         "POST /api/inbox/snooze" => act("inbox snooze", Vec::new()),
+        "PUT /api/profile" => act("profile name", Vec::new()),
+        "PUT /api/profile/photo" => act("profile photo", Vec::new()),
+        "DELETE /api/profile/photo" => act("profile photo remove", Vec::new()),
         _ => return None,
     })
 }

@@ -36,6 +36,7 @@ fn the_list_holds_the_people_kept_those_signed_in_by_the_company_and_whoever_ask
             name: "bia".to_string(),
         },
     ];
+    folk.present("sso:x1", "Cid").unwrap();
     let shown = listed(&folk, &met, &person("owner", Role::Owner));
     let rows = list(&shown, "people");
     let names: Vec<&str> = rows.iter().map(|row| text(row, "name")).collect();
@@ -48,6 +49,11 @@ fn the_list_holds_the_people_kept_those_signed_in_by_the_company_and_whoever_ask
         ("sso", Some(&Value::Null))
     );
     assert_eq!(rows[3].get("you"), Some(&Value::Bool(true)));
+    assert_eq!(
+        (text(&rows[2], "shown"), text(&rows[0], "shown")),
+        ("Cid", "ana")
+    );
+    assert_eq!(text(&rows[0], "photo"), "");
     assert_eq!(text(&rows[3], "from"), "owner");
 }
 

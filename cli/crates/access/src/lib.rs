@@ -162,6 +162,13 @@ pub struct Member {
     pub passkeys: usize,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Profile {
+    pub id: String,
+    pub name: String,
+    pub photo: String,
+}
+
 pub trait People: Send + Sync {
     fn all(&self) -> Vec<Member>;
 
@@ -170,6 +177,14 @@ pub trait People: Send + Sync {
     fn admit(&self, name: &str, active: bool) -> Result<(), String>;
 
     fn invite(&self, name: &str, role: Role) -> Result<String, String>;
+
+    fn profiles(&self) -> Vec<Profile>;
+
+    fn present(&self, id: &str, name: &str) -> Result<(), String>;
+
+    fn photo(&self, id: &str) -> Option<Vec<u8>>;
+
+    fn portray(&self, id: &str, photo: Option<(&[u8], &str)>) -> Result<(), String>;
 }
 
 #[cfg(test)]

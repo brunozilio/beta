@@ -536,3 +536,12 @@ Snoozed until {}	Reporté jusqu'à {}
 Tomorrow morning	Demain matin
 Unread	Non lu
 Wake now	Réveiller maintenant
+Account saved	Compte enregistré
+Authorization: a token from an environment variable	Authorization : un jeton d'une variable d'environnement
+From issues	Des issues
+Paste the token	Collez le jeton
+Profile	Profil
+That image cannot be read; choose another	Cette image est illisible ; choisissez-en une autre
+Token of the server	Jeton du serveur
+Upload photo	Importer une photo
+Variable	Variable

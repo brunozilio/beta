@@ -1,8 +1,9 @@
 import { LANGUAGES, KEPT, translated } from "/own/language.js";
 import { h, icon, replace } from "./dom.js";
-import { THEMES, setTheme, state } from "./app.js";
+import { THEMES, setTheme, state, toast } from "./app.js";
+import { avatar, keepPicture, pictureOf, profileChanges, squarePhoto } from "./avatar.js";
 import { openMenu } from "./menu.js";
-import { face, signsOf } from "./users.js";
+import { signsOf } from "./users.js";
 import { language, t } from "./words.js";
 
 function day(moment) {
@@ -68,6 +69,80 @@ function field(name, ...children) {
   return h("div.us-field", {}, h("span.us-label", {}, name), ...children);
 }
 
+function profile(ask) {
+  let saved = { id: "", given: state.person, display: "", photo: "", picture: "" };
+  let draft = { ...saved };
+  let busy = false;
+  const picker = h("input.us-file", { type: "file", accept: "image/png,image/jpeg,image/webp", tabindex: "-1", "aria-hidden": "true", onchange: take });
+  const photo = h("div.us-photo");
+  const name = h("input.input", { "aria-label": t("Name"), maxlength: 64, autocomplete: "name", spellcheck: "false", oninput: (event) => ((draft.display = event.target.value), paint()) });
+  const save = h("button.btn.primary", { type: "submit", disabled: true }, t("Save"));
+  const discard = h("button.btn.ghost", { type: "button", onclick: () => ((draft = { ...saved }), (name.value = draft.display), paint()) }, t("Discard"));
+  const form = h("form.us-profile", { "aria-label": t("Profile"), onsubmit: send }, photo, field(t("Name"), name), h("div.us-actions", {}, save, discard));
+
+  function paint() {
+    const shown = { id: saved.id, name: draft.display.trim() || saved.given, photo: "" };
+    const face = draft.picture ? h("span.us-face.huge.has-photo", { "aria-hidden": "true" }, h("img", { src: draft.picture, alt: "" })) : avatar(shown, { tag: "span.us-face.huge" });
+    const upload = h("button.btn", { type: "button", onclick: () => picker.click() }, icon("up"), t("Upload photo"));
+    const remove = draft.picture ? h("button.btn.ghost", { type: "button", onclick: () => ((draft.picture = ""), paint()) }, t("Remove")) : null;
+    replace(photo, face, h("div.us-actions", {}, upload, remove), picker);
+    name.placeholder = saved.given;
+    const dirty = profileChanges(saved, draft).length > 0;
+    save.disabled = !dirty || busy;
+    discard.hidden = !dirty;
+  }
+
+  async function take() {
+    const file = picker.files?.[0];
+    picker.value = "";
+    if (!file) return;
+    const made = await squarePhoto(file).catch(() => "");
+    if (!made) return toast(t("That image cannot be read; choose another"), true);
+    draft.picture = made;
+    paint();
+  }
+
+  async function send(event) {
+    event.preventDefault();
+    const changes = profileChanges(saved, draft);
+    if (!changes.length || busy) return;
+    busy = true;
+    paint();
+    let told = null;
+    for (const [method, path, body] of changes) {
+      told = await ask(method, path, body);
+      if (!told) break;
+    }
+    busy = false;
+    if (told) {
+      learn(told, draft.picture);
+      toast(t("Account saved"));
+    }
+    paint();
+  }
+
+  function learn(told, picture) {
+    keepPicture(told.id, told.photo, picture);
+    saved = { id: told.id, given: told.given, display: told.display, photo: told.photo, picture: told.photo ? picture : "" };
+    draft = { ...saved };
+    name.value = saved.display;
+    const mine = state.people.find((each) => each.id === told.id);
+    if (mine) Object.assign(mine, { name: told.name, photo: told.photo });
+  }
+
+  async function load() {
+    const told = await ask("GET", "/api/profile");
+    if (!told) return;
+    const picture = told.photo ? await pictureOf(told.id, told.photo) : "";
+    learn(told, picture);
+    paint();
+  }
+
+  paint();
+  load();
+  return form;
+}
+
 export function mountAccount(body, ask) {
   const passkeys = h("div.us-passkeys", {}, h("p.set-empty", {}, t("Loading…")));
   const ways = h("span.set-sub");
@@ -75,10 +150,10 @@ export function mountAccount(body, ask) {
   replace(
     body,
     h(
-      "section.set-section",
+      "section.set-section.us-account",
       {},
-      h("div.set-head", {}, h("h2", {}, t("My account"))),
-      h("div.us-me", {}, face(state.person, state.person, true), h("span.set-two", {}, h("span.set-name", {}, state.person), ways)),
+      h("div.set-head", {}, h("h2", {}, t("My account")), h("span.grow"), ways),
+      profile(ask),
       h("div.us-pair", {}, field(t("Language"), chosen), field(t("Theme"), themes())),
       field(t("Passkeys"), passkeys),
     ),
