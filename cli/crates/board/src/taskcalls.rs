@@ -103,6 +103,7 @@ impl Board {
                 let found = lines::range(&flow.programs, card, call.query);
                 found.map_err(|why| refuse(400, &why))
             }
+            "POST /api/cards/:id/merge" => self.merged(call, card),
             _ => Err(refuse(404, "no such route")),
         }
     }

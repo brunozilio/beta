@@ -136,3 +136,11 @@ this task has no base to compare with yet	cette tâche n'a pas encore de base de
 {} is not a file of this task's changes	{} n'est pas un fichier des changements de cette tâche
 {} is not in the code this task started from	{} n'est pas dans le code dont cette tâche est partie
 {} is too large to show here	{} est trop volumineux pour être affiché ici
+gh cannot read pull request #{}; check gh auth status and try again	gh ne peut pas lire la pull request #{} ; vérifiez gh auth status et réessayez
+gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} a échoué : {} ; vérifiez gh auth status
+pick how to merge: merge, squash or rebase	choisissez comment fusionner : merge, squash ou rebase
+pull request #{} is already merged	la pull request #{} est déjà fusionnée
+pull request #{} is closed; reopen it on GitHub first	la pull request #{} est fermée ; rouvrez-la d'abord sur GitHub
+the checks of pull request #{} are failing; fix them before merging	les vérifications de la pull request #{} échouent ; corrigez-les avant de fusionner
+the checks of pull request #{} are still running; wait for them to pass	les vérifications de la pull request #{} sont encore en cours ; attendez qu'elles réussissent
+this task has no pull request; open one first	cette tâche n'a pas de pull request ; ouvrez-en une d'abord

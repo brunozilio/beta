@@ -1,0 +1,221 @@
+import { h, icon, replace, split } from "./dom.js";
+import { fileBody, said, stateOf } from "./changes.js";
+import { glyph } from "./glyphs.js";
+import { talkView } from "./thread.js";
+import { anchorOf, keyOf, rowsOf, SPLIT_AT } from "./reviewfiles.js";
+import { t } from "./words.js";
+
+const BADGES = { added: () => t("New"), deleted: () => t("Deleted"), renamed: () => t("Renamed") };
+const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function tokensOf(file, base) {
+  const lines = file.hunks.flatMap((hunk) => hunk.lines);
+  let next = 0;
+  return [...base.children].map((node) => (node.classList.contains("cgap") ? { gap: node } : { line: lines[next++], row: node, html: node.querySelector(".t")?.innerHTML || " " }));
+}
+
+function runs(tokens) {
+  const parts = [];
+  let run = [];
+  for (const token of tokens) {
+    if (!token.gap) {
+      run.push(token);
+      continue;
+    }
+    if (run.length) parts.push(run);
+    parts.push(token);
+    run = [];
+  }
+  if (run.length) parts.push(run);
+  return parts;
+}
+
+export function createFiles(ctx) {
+  const list = h("div.rv-files");
+  let files = [];
+  let open = new Set();
+  let current = "";
+  let wide = false;
+  const cards = new Map();
+  const watch = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+  watch?.observe(list);
+
+  function measure() {
+    const next = list.clientWidth >= SPLIT_AT;
+    if (next === wide) return;
+    wide = next;
+    for (const path of open) repaint(path);
+  }
+
+  function plus(file, line) {
+    const anchor = anchorOf(line);
+    const label = t("Add a note on line {}", anchor.line);
+    return h("button.rv-add", { type: "button", "aria-label": label, "data-tip": label, "data-side": "top", onclick: () => ctx.compose(file, line) }, icon("plus"));
+  }
+
+  function talk(file, line, side) {
+    const anchor = anchorOf(line);
+    const key = keyOf(anchor);
+    const composing = ctx.composing();
+    const writing = composing && composing.path === file.path && keyOf(composing) === key;
+    const notes = ctx.notes().filter((note) => note.path === file.path && keyOf(note) === key && note.id !== (writing ? composing.id : null));
+    if (!notes.length && !writing) return null;
+    return talkView({ side, notes, composer: writing ? ctx.composer() : null, handlers: ctx.handlers });
+  }
+
+  const changed = (token) => token && token.line.kind !== "ctx";
+
+  function half(file, token, side) {
+    if (!token) return h("div.snip.none", { "aria-hidden": "true" });
+    const { line } = token;
+    const kind = line.kind === "ctx" ? "keep" : line.kind;
+    return h(
+      `div.snip.${kind}${changed(token) ? ".can" : ""}`,
+      {},
+      h("span.n", {}, String(side === "old" ? line.old : line.new)),
+      h("span.s", {}, line.kind === "add" ? "+" : line.kind === "del" ? "−" : ""),
+      h("span.t", { html: token.html }),
+      changed(token) ? plus(file, line) : null,
+    );
+  }
+
+  function splitView(file, tokens) {
+    return h(
+      "div.snippet.cdiff.rv-split",
+      {},
+      runs(tokens).map((part) =>
+        part.gap
+          ? part.gap
+          : rowsOf(part).map((row) => [
+              h("div.rv-row", {}, half(file, row.left, "old"), half(file, row.right, "new")),
+              changed(row.left) ? talk(file, row.left.line, "left") : null,
+              changed(row.right) ? talk(file, row.right.line, "right") : null,
+            ]),
+      ),
+    );
+  }
+
+  function unifiedView(file, tokens) {
+    return h(
+      "div.snippet.cdiff.rv-unified",
+      {},
+      tokens.map((token) => {
+        if (token.gap) return token.gap;
+        if (!changed(token)) return token.row;
+        token.row.classList.add("can");
+        token.row.append(plus(file, token.line));
+        return [token.row, talk(file, token.line, "wide")];
+      }),
+    );
+  }
+
+  function body(file) {
+    const state = stateOf(file);
+    if (state) return h("div.cstate", {}, state);
+    const tokens = tokensOf(file, fileBody(file));
+    return wide ? splitView(file, tokens) : unifiedView(file, tokens);
+  }
+
+  function cardOf(file, index) {
+    const shown = open.has(file.path);
+    const seen = ctx.viewed(file.path);
+    const { base, dir } = split(file.path);
+    const count = ctx.notes().filter((note) => note.path === file.path && !note.sent).length;
+    const fold = `rv-fold-${index}`;
+    const check = h("input", { type: "checkbox", checked: seen, onchange: (event) => mark(file.path, event.target.checked) });
+    const card = h(
+      `article.rv-file${shown ? ".open" : ""}${seen ? ".viewed" : ""}${current === file.path ? ".current" : ""}`,
+      { "data-path": file.path, onfocusin: () => focusOn(file.path) },
+      h(
+        "header.rv-file-head",
+        {},
+        h(
+          "button.rv-file-toggle",
+          { type: "button", title: said(file), "aria-expanded": String(shown), "aria-controls": fold, onclick: () => toggle(file.path) },
+          h("span.rv-caret", {}, glyph("chevron", 12)),
+          h("span.rv-path", {}, dir ? h("span", {}, `${dir}/`) : null, base),
+          BADGES[file.status] ? h("span.rv-badge", {}, BADGES[file.status]()) : null,
+          count ? h("span.rv-file-talk", { "aria-label": t("{} notes", count) }, String(count)) : null,
+        ),
+        h("span.rv-delta", {}, h("span.d-add", {}, `+${file.added}`), h("span.d-del", {}, `−${file.removed}`)),
+        h("label.rv-viewed", { "data-tip": t("Mark as viewed"), "data-keys": "V" }, check, h("span.rv-check", { "aria-hidden": "true" }, glyph("check", 12)), t("Viewed"), h("kbd.rv-viewed-key", { "aria-hidden": "true" }, "V")),
+      ),
+      shown ? h("div.rv-fold", { id: fold }, body(file)) : null,
+    );
+    return card;
+  }
+
+  function repaint(path) {
+    const index = files.findIndex((file) => file.path === path);
+    const old = cards.get(path);
+    if (index < 0 || !old) return;
+    const focused = old.contains(document.activeElement) ? document.activeElement.className : "";
+    const next = cardOf(files[index], index);
+    old.replaceWith(next);
+    cards.set(path, next);
+    if (focused.includes("rv-file-toggle")) next.querySelector(".rv-file-toggle")?.focus({ preventScroll: true });
+  }
+
+  function focusOn(path) {
+    if (current === path) return;
+    const before = current;
+    current = path;
+    cards.get(before)?.classList.remove("current");
+    cards.get(path)?.classList.add("current");
+  }
+
+  function toggle(path, shown = !open.has(path)) {
+    shown ? open.add(path) : open.delete(path);
+    focusOn(path);
+    repaint(path);
+  }
+
+  function mark(path, seen) {
+    ctx.setViewed(path, seen);
+    if (!seen) return repaint(path);
+    open.delete(path);
+    repaint(path);
+    const at = files.findIndex((file) => file.path === path);
+    const next = files.slice(at + 1).find((file) => !ctx.viewed(file.path));
+    if (!next) return;
+    open.add(next.path);
+    focusOn(next.path);
+    repaint(next.path);
+    const card = cards.get(next.path);
+    card?.querySelector(".rv-file-toggle")?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
+  }
+
+  function update(next) {
+    const first = !files.length;
+    files = next;
+    open = new Set([...open].filter((path) => files.some((file) => file.path === path)));
+    if (first && files.length) open.add(files[0].path);
+    if (!files.some((file) => file.path === current)) current = files[0]?.path || "";
+    cards.clear();
+    replace(
+      list,
+      files.map((file, index) => {
+        const card = cardOf(file, index);
+        cards.set(file.path, card);
+        return card;
+      }),
+    );
+    measure();
+  }
+
+  function reveal(path, nodeId) {
+    if (!open.has(path)) toggle(path, true);
+    const node = document.getElementById(nodeId) || cards.get(path);
+    node?.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
+  }
+
+  return {
+    element: list,
+    update,
+    repaint,
+    reveal,
+    flip: () => current && mark(current, !ctx.viewed(current)),
+    destroy: () => watch?.disconnect(),
+  };
+}

@@ -459,3 +459,59 @@ Show stages	Mostrar etapas
 Hide stages	Ocultar etapas
 Show changes	Mostrar cambios
 Hide changes	Ocultar cambios
+Add a note on a changed line first	Añade primero una nota en una línea cambiada
+Add a note on line {}	Añadir una nota en la línea {}
+Add note	Añadir nota
+Already done	Ya está hecha
+Already merged	Ya fusionado
+Approve and close	Aprobar y cerrar
+Back to the task	Volver a la tarea
+Checks are failing	Las comprobaciones están fallando
+Checks are still running	Las comprobaciones aún se están ejecutando
+Checks passing	Comprobaciones superadas
+Create a merge commit	Crear un commit de fusión
+Deleted	Eliminado
+Edit note	Editar nota
+Leave a note for the agent	Deja una nota para el agente
+Mark as viewed	Marcar como visto
+Merge	Fusionar
+Merge method	Forma de fusionar
+Merging…	Fusionando…
+Moved to Done	Movida a Hecho
+Moves the task to Done without a pull request	Mueve la tarea a Hecho sin pull request
+Moves the task to Done; the pull request stays as it is on GitHub	Mueve la tarea a Hecho; el pull request queda como está en GitHub
+New	Nuevo
+No changes to review	No hay cambios que revisar
+No notes yet	Aún no hay notas
+Note on this line	Nota en esta línea
+Notes	Notas
+Opening…	Abriendo…
+Pull request #{} merged	Pull request #{} fusionado
+Pushed the branch	Rama enviada
+Rebase and merge	Rebase y fusionar
+Remove note	Quitar nota
+Renamed	Renombrado
+Request changes	Pedir cambios
+Review	Revisión
+Send notes	Enviar notas
+Send {} note	Enviar {} nota
+Send {} notes	Enviar {} notas
+Sending…	Enviando…
+Sends the notes to the agent and asks for changes	Envía las notas al agente y pide cambios
+Sent	Enviada
+Squash and merge	Squash y fusionar
+The pull request is closed	El pull request está cerrado
+There is no pull request yet	Aún no hay pull request
+View PR	Ver PR
+Viewed	Visto
+Wait for the agent to finish	Espera a que el agente termine
+Working changes	Cambios en curso
+Your role may not close tasks	Tu rol no puede cerrar tareas
+Your role may not merge	Tu rol no puede fusionar
+Your role may not message the agent	Tu rol no puede escribir al agente
+Your role may not open pull requests	Tu rol no puede abrir pull requests
+{} note	{} nota
+{} note sent to the agent	{} nota enviada al agente
+{} notes	{} notas
+{} notes sent to the agent	{} notas enviadas al agente
+{} of {} viewed	{} de {} vistos

@@ -24,6 +24,7 @@ mod lending;
 mod lines;
 mod machine;
 mod members;
+mod merging;
 mod mine;
 mod opening;
 mod owners;
