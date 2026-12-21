@@ -8,9 +8,15 @@ const SOURCE: &str = concat!(
     include_str!("kernels/attend.metal"),
     include_str!("kernels/experts.metal"),
     include_str!("kernels/gemm.metal"),
-    include_str!("kernels/rows.metal"),
+    include_str!("kernels/planes.metal"),
+    include_str!("kernels/parts.metal"),
+    include_str!("kernels/repack.metal"),
+    include_str!("kernels/tile.metal"),
+    include_str!("kernels/sort.metal"),
+    include_str!("kernels/moe.metal"),
     include_str!("kernels/ple.metal"),
     include_str!("kernels/draft.metal"),
+    include_str!("kernels/top.metal"),
 );
 
 pub struct Device {
@@ -21,6 +27,7 @@ pub struct Device {
 pub struct Batch<'a> {
     device: &'a Device,
     pass: Pass,
+    sent: Vec<Pass>,
 }
 
 impl Device {
@@ -50,6 +57,7 @@ impl Device {
         Ok(Batch {
             device: self,
             pass: self.gpu.pass()?,
+            sent: Vec::new(),
         })
     }
 }
@@ -70,7 +78,17 @@ impl Batch<'_> {
         self.pass.run(&self.device.library, work, buffers, values)
     }
 
+    pub fn submit(&mut self) -> Result<(), String> {
+        let mut done = std::mem::replace(&mut self.pass, self.device.gpu.pass()?);
+        done.send();
+        self.sent.push(done);
+        Ok(())
+    }
+
     pub fn finish(self) -> Result<(), String> {
+        for pass in self.sent {
+            pass.finish()?;
+        }
         self.pass.finish()
     }
 }

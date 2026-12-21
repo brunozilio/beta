@@ -1,7 +1,8 @@
 use crate::gguf::Gguf;
 use crate::gpu::{Batch, Device, words};
+use crate::model::Fold;
 use crate::scratch::{Scratch, WIDTH};
-use crate::weights::{Matrix, ROUNDED, Step, matrix, vector};
+use crate::weights::{Matrix, ROUNDED, Step, tiled, vector};
 use apple::gpu::Buffer;
 
 const HEADS: usize = 16;
@@ -34,6 +35,13 @@ impl Cache {
             capacity,
         })
     }
+
+    pub fn settle(&self, batch: &Batch, s: &Scratch, fold: &Fold) -> Result<(), String> {
+        let place = words(&[fold.first, fold.kept, self.capacity]);
+        let shape = [[(SHARED * HEAD).div_ceil(256), 1], [256, 1]];
+        let buffers = [&self.codes, &self.scales, &s.path];
+        batch.call("attend_move", shape, &buffers, &place)
+    }
 }
 
 pub fn angles() -> Vec<f32> {
@@ -61,13 +69,13 @@ impl Attend {
     pub fn open(gguf: &Gguf, device: &Device, layer: usize) -> Result<Attend, String> {
         let name = |part: &str| format!("blk.{layer}.{part}.weight");
         Ok(Attend {
-            q: matrix(gguf, device, &name("attn_q"))?,
-            k: matrix(gguf, device, &name("attn_k"))?,
-            v: matrix(gguf, device, &name("attn_v"))?,
+            q: tiled(gguf, device, &name("attn_q"))?,
+            k: tiled(gguf, device, &name("attn_k"))?,
+            v: tiled(gguf, device, &name("attn_v"))?,
             q_norm: vector(gguf, device, &name("attn_q_norm"))?,
             k_norm: vector(gguf, device, &name("attn_k_norm"))?,
             angles: device.floats(&angles())?,
-            out: matrix(gguf, device, &name("attn_output"))?,
+            out: tiled(gguf, device, &name("attn_output"))?,
         })
     }
 
@@ -76,9 +84,9 @@ impl Attend {
         batch: &Batch,
         s: &Scratch,
         cache: &Cache,
-        at: [usize; 2],
+        at: [usize; 3],
     ) -> Result<(), String> {
-        let [first, count] = at;
+        let [first, count, branched] = at;
         if first + count > cache.capacity {
             return Err(format!(
                 "the conversation passed {} tokens, the most this model keeps; start a new one",
@@ -93,7 +101,7 @@ impl Attend {
             .apply(batch, &step(&s.h, &s.k, count, [WIDTH, kv]), kv)?;
         self.v
             .apply(batch, &step(&s.h, &s.v, count, [WIDTH, kv]), kv)?;
-        let place = words(&[first, cache.capacity]);
+        let place = words(&[first, cache.capacity, branched]);
         let prepare = [
             &s.packed,
             &s.k,
@@ -104,11 +112,19 @@ impl Attend {
             &s.q,
             &cache.codes,
             &cache.scales,
+            &s.tree,
         ];
         let groups = [HEADS + 2 * SHARED, count];
         batch.call("attend_prepare", [groups, [HEAD, 1]], &prepare, &place)?;
-        let attend = [&s.q, &cache.codes, &cache.scales, &s.packed, &s.out];
-        batch.call("attend", [[HEADS, count], [32, 1]], &attend, &place)?;
+        let attend = [
+            &s.q,
+            &cache.codes,
+            &cache.scales,
+            &s.packed,
+            &s.out,
+            &s.tree,
+        ];
+        batch.call("attend", [[HEADS, count], [512, 1]], &attend, &place)?;
         let width = HEADS * HEAD;
         self.out.apply(
             batch,

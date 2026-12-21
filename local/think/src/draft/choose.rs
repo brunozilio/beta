@@ -1,12 +1,17 @@
 use super::file::Tensors;
 use super::pack::widen;
 use super::{Draft, RANK, ROWS};
+use crate::top::Ranked;
 
 const NARROW: u32 = 95_744;
 const SUBSET: u32 = 148_288;
 const SPECIAL: u32 = 248_000;
 const WINDOW: usize = 64;
 const CANDIDATES: usize = 16;
+const GUESSES: usize = 15;
+const BASE: f32 = 12.0;
+const ROW: f32 = 1.0;
+const RATE: f32 = 0.7;
 const STOPS: [u32; 2] = [248_044, 248_046];
 const SLOPE: f32 = 0.7;
 const INTERCEPTS: [f32; 7] = [0.0, -0.35, -0.8, -0.75, -0.75, -0.85, -0.45];
@@ -51,20 +56,6 @@ pub fn vocabulary(tokens: &[u32], anchor: u32) -> Vocabulary {
     }
 }
 
-pub fn top(row: &[f32]) -> Vec<(f32, u32)> {
-    let mut best: Vec<(f32, u32)> = Vec::with_capacity(CANDIDATES + 1);
-    for (index, value) in row.iter().enumerate() {
-        let full = best.len() == CANDIDATES;
-        if full && best.last().is_some_and(|last| *value <= last.0) {
-            continue;
-        }
-        let at = best.partition_point(|each| each.0 >= *value);
-        best.insert(at, (*value, index as u32));
-        best.truncate(CANDIDATES);
-    }
-    best
-}
-
 fn code(tensors: &Tensors, name: &str, token: u32) -> Result<Vec<f32>, String> {
     let mut bytes = vec![0; RANK * 2];
     tensors.row(name, token as usize, &mut bytes)?;
@@ -84,52 +75,129 @@ pub fn edge(before: &[f32], picked: &[f32], after: &[f32]) -> f32 {
     lanes.iter().sum()
 }
 
+pub struct Guess {
+    pub token: u32,
+    pub parent: Option<usize>,
+}
+
+struct Open {
+    value: f32,
+    token: u32,
+    parent: Option<usize>,
+    depth: usize,
+}
+
+fn graft(guesses: &mut Vec<Guess>, chain: &[u32], mut gain: f32) {
+    let mut parent = None;
+    let mut value = 1.0;
+    for token in chain {
+        value *= RATE;
+        let known = guesses
+            .iter()
+            .position(|guess| guess.parent == parent && guess.token == *token);
+        if let Some(index) = known {
+            parent = Some(index);
+            continue;
+        }
+        let spent = BASE + ROW * guesses.len() as f32;
+        if guesses.len() >= GUESSES || value * spent <= ROW * gain {
+            return;
+        }
+        gain += value;
+        guesses.push(Guess {
+            token: *token,
+            parent,
+        });
+        parent = Some(guesses.len() - 1);
+    }
+}
+
 impl Draft {
-    pub fn choose(
+    fn expand(
         &self,
-        logits: &[f32],
+        ranked: &[Ranked],
         picked: &[f32],
-        anchor: u32,
-        aim: (usize, f32),
-    ) -> Result<Vec<u32>, String> {
-        let (most, floor) = aim;
-        let mut reach = 1.0;
-        let width = logits.len() / (ROWS - 1);
-        let mut chain = Vec::new();
-        let mut before = code(
+        from: (u32, Option<usize>),
+        at: (usize, f32),
+    ) -> Result<Vec<Open>, String> {
+        let (token, parent) = from;
+        let (depth, value) = at;
+        let (Some(row), Some(hidden)) = (
+            ranked.get(depth),
+            picked.get(depth * RANK..(depth + 1) * RANK),
+        ) else {
+            return Ok(Vec::new());
+        };
+        let before = code(
             &self.tensors,
             "candidate_selector.predecessor_codebook",
-            anchor,
+            token,
         )?;
-        for position in 0..(ROWS - 1).min(most) {
-            let row = &logits[position * width..(position + 1) * width];
-            let hidden = &picked[position * RANK..(position + 1) * RANK];
-            let mut best: Option<(f32, u32)> = None;
-            let mut scores = Vec::with_capacity(16);
-            for (value, token) in top(row) {
-                let after = code(
-                    &self.tensors,
-                    "candidate_selector.successor_codebook",
-                    token,
-                )?;
-                let score = value + edge(&before, hidden, &after);
-                scores.push(score);
-                if best.is_none_or(|(high, _)| score > high) {
-                    best = Some((score, token));
-                }
-            }
-            let Some((chosen, token)) = best else { break };
-            reach *= estimate(&scores, chosen, position);
-            if STOPS.contains(&token) || reach < floor {
-                break;
-            }
-            chain.push(token);
-            before = code(
+        let mut scored = Vec::with_capacity(CANDIDATES);
+        for &(logit, token) in row.iter().take(CANDIDATES) {
+            let after = code(
                 &self.tensors,
-                "candidate_selector.predecessor_codebook",
+                "candidate_selector.successor_codebook",
                 token,
             )?;
+            scored.push((logit + edge(&before, hidden, &after), token));
         }
-        Ok(chain)
+        let scores: Vec<f32> = scored.iter().map(|pair| pair.0).collect();
+        Ok(scored
+            .iter()
+            .filter(|(_, token)| !STOPS.contains(token))
+            .map(|&(score, token)| Open {
+                value: value * estimate(&scores, score, depth),
+                token,
+                parent,
+                depth,
+            })
+            .collect())
+    }
+
+    pub fn choose(
+        &self,
+        ranked: &[Ranked],
+        picked: &[f32],
+        anchor: u32,
+        aim: (usize, &[u32]),
+    ) -> Result<Vec<Guess>, String> {
+        let (most, chain) = aim;
+        let deepest = (ROWS - 1).min(most);
+        let mut open = match deepest {
+            0 => Vec::new(),
+            _ => self.expand(ranked, picked, (anchor, None), (0, 1.0))?,
+        };
+        let mut guesses: Vec<Guess> = Vec::new();
+        let mut gain = 1.0;
+        while guesses.len() < GUESSES {
+            let best =
+                open.iter()
+                    .enumerate()
+                    .fold(
+                        None,
+                        |best: Option<(usize, f32)>, (index, each)| match best {
+                            Some((_, value)) if value >= each.value => best,
+                            _ => Some((index, each.value)),
+                        },
+                    );
+            let Some((index, value)) = best else { break };
+            let spent = BASE + ROW * guesses.len() as f32;
+            if value * spent <= ROW * gain {
+                break;
+            }
+            let chosen = open.remove(index);
+            gain += value;
+            guesses.push(Guess {
+                token: chosen.token,
+                parent: chosen.parent,
+            });
+            if chosen.depth + 1 < deepest {
+                let from = (chosen.token, Some(guesses.len() - 1));
+                open.extend(self.expand(ranked, picked, from, (chosen.depth + 1, value))?);
+            }
+        }
+        graft(&mut guesses, &chain[..chain.len().min(deepest)], gain);
+        Ok(guesses)
     }
 }

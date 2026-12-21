@@ -44,6 +44,7 @@ pub struct Pass {
     commands: Owned,
     encoder: Owned,
     ended: bool,
+    sent: bool,
 }
 
 impl Gpu {
@@ -94,6 +95,7 @@ impl Gpu {
             commands,
             encoder,
             ended: false,
+            sent: false,
         })
     }
 }
@@ -173,6 +175,12 @@ impl Pass {
         buffers: &[&Buffer],
         values: &[u32],
     ) -> Result<(), String> {
+        if self.ended {
+            return Err(format!(
+                "{} came after its pass was sent; start another",
+                work.kernel
+            ));
+        }
         if values.is_empty() || values.len() > MOST_VALUES {
             return Err(format!("{} takes 1 to {MOST_VALUES} values", work.kernel));
         }
@@ -207,10 +215,18 @@ impl Pass {
         Ok(())
     }
 
-    pub fn finish(mut self) -> Result<(), String> {
+    pub fn send(&mut self) {
         let _pool = Pool::new();
         self.end();
-        send!(self.commands.id(), c"commit"; ());
+        if !self.sent {
+            send!(self.commands.id(), c"commit"; ());
+            self.sent = true;
+        }
+    }
+
+    pub fn finish(mut self) -> Result<(), String> {
+        let _pool = Pool::new();
+        self.send();
         send!(self.commands.id(), c"waitUntilCompleted"; ());
         match send!(self.commands.id(), c"status"; usize) {
             COMPLETED => Ok(()),

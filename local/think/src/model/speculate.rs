@@ -1,10 +1,8 @@
 use super::{Model, VOCABULARY};
-use crate::draft::{Draft, MASK, ROWS, vocabulary};
+use crate::draft::{Draft, Guess, MASK, ROWS, lookup, vocabulary};
 use crate::numbers::five_k;
 use crate::scratch::WIDTH;
 use std::path::Path;
-
-const FLOOR: f32 = 0.3;
 
 impl Model {
     pub fn attach(&mut self, path: &Path) -> Result<(), String> {
@@ -27,7 +25,7 @@ impl Model {
         Ok(five_k(&bytes))
     }
 
-    pub fn propose(&mut self, anchor: u32, most: usize) -> Result<Vec<u32>, String> {
+    pub fn propose(&mut self, anchor: u32, most: usize) -> Result<Vec<Guess>, String> {
         if most == 0 {
             return Ok(Vec::new());
         }
@@ -37,6 +35,7 @@ impl Model {
         }
         let position = self.tokens.len();
         let width = vocabulary(&self.tokens, anchor).rows(VOCABULARY);
+        let chain = lookup(&self.tokens, anchor);
         let unfolded = self.unfolded.take();
         let Some(draft) = self.draft.as_mut() else {
             return Ok(Vec::new());
@@ -52,7 +51,7 @@ impl Model {
         }
         draft.propose(&batch, &self.output, position, width)?;
         batch.finish()?;
-        let (logits, picked) = draft.read(width)?;
-        draft.choose(&logits, &picked, anchor, (most, FLOOR))
+        let (ranked, picked) = draft.read()?;
+        draft.choose(&ranked, &picked, anchor, (most, &chain))
     }
 }
