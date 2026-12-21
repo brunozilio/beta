@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parse } from "../page/patch.js";
 import { fakeDom } from "./fakedom.js";
-import { approveBlocked, bubblesView, deliverBlocked, fingerprint, mergeBlocked, messageOf, queued, rowsOf, sendBlocked, stale, totals, viewedNow } from "../page/reviewfiles.js";
+import { approveBlocked, bubblesView, chipsOf, deliverBlocked, fingerprint, mergeBlocked, openThreads, pending, rowsOf, sendBlocked, totals, viewedNow } from "../page/reviewfiles.js";
 
 const DIFF = "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,4 +1,5 @@\n keep\n-one\n-two\n+uno\n+dos\n+tres\n tail\ndiff --git a/b.rs b/b.rs\nnew file mode 100644\n--- /dev/null\n+++ b/b.rs\n@@ -0,0 +1 @@\n+fn b() {}\n";
 const drive = { approve: true, drive: true, manage: false };
@@ -29,28 +29,25 @@ test("a file stays viewed only while its diff is the one that was viewed", () =>
   assert.deepEqual(totals(files), { added: 4, removed: 2 });
 });
 
-test("notes are sent as one message, each quoted with its file and line, and asking for changes says so", () => {
-  const notes = [
-    { path: "src/a.ts", side: "new", line: 3, code: "  dos", text: "Spell it out" },
-    { path: "src/a.ts", side: "old", line: 2, code: "one", text: "Why remove this?\nIt was used." },
+test("the notes for the agent are the open threads, and one waits to be sent until it is sent and again after a reply", () => {
+  const said = (text) => ({ id: text, text, by: { id: "ana", name: "Ana" } });
+  const threads = [
+    { id: "a", rev: 1, sent: 0, resolved: null, comments: [said("Off by default")] },
+    { id: "b", rev: 2, sent: 2, resolved: null, comments: [said("Show the brand"), said("Done")] },
+    { id: "c", rev: 3, sent: 2, resolved: null, comments: [said("Index it"), said("Why?"), said("Speed")] },
+    { id: "d", rev: 1, sent: 0, resolved: { by: { id: "ivo" }, at: 1 }, comments: [said("Fine")] },
   ];
-  const said = messageOf(notes);
-  assert.match(said, /^Review notes on your changes\./);
-  assert.match(said, /\n\n1\. src\/a\.ts, line 3:\n {3}> dos\n {3}Spell it out/);
-  assert.match(said, /\n\n2\. src\/a\.ts, removed line 2:\n {3}> one\n {3}Why remove this\?\n {3}It was used\./);
-  assert.match(messageOf(notes, true), /^Changes are requested before this can be merged\./);
+  assert.deepEqual(openThreads(threads).map((thread) => thread.id), ["a", "b", "c"]);
+  assert.deepEqual(openThreads(threads).filter(pending).map((thread) => thread.id), ["a", "c"]);
+  assert.deepEqual(openThreads(undefined), []);
 });
 
-test("sent notes leave the queue and are forgotten once their file changes again", () => {
-  const files = parse(DIFF);
-  const print = fingerprint(files[0].text);
-  const notes = [
-    { id: "1", path: "src/a.ts", print, sent: 5 },
-    { id: "2", path: "src/a.ts", print: "older", sent: 5 },
-    { id: "3", path: "src/a.ts", print: "older" },
-  ];
-  assert.deepEqual(queued(notes).map((note) => note.id), ["3"]);
-  assert.deepEqual(stale(notes, files).map((note) => note.id), ["1", "3"]);
+test("reactions show as counted chips in a fixed order, marked when one is mine", () => {
+  const reactions = { rocket: [{ id: "ivo", name: "Ivo" }], "+1": [{ id: "ana", name: "Ana" }, { id: "ivo", name: "Ivo" }], skull: [{ id: "x" }], eyes: [] };
+  const chips = chipsOf(reactions, "ana");
+  assert.deepEqual(chips.map((chip) => [chip.kind, chip.count, chip.mine]), [["+1", 2, true], ["rocket", 1, false]]);
+  assert.deepEqual(chips[0].names, ["Ana", "Ivo"]);
+  assert.deepEqual(chipsOf(undefined, "ana"), []);
 });
 
 test("merging says why it cannot happen yet", () => {
@@ -74,20 +71,23 @@ test("sending, approving and opening a pull request each say why they wait", () 
   assert.equal(deliverBlocked({ state: "idle" }, look), "Your role may not open pull requests");
 });
 
-test("each note waiting for the agent is a bubble beside the face of whoever wrote it, and a click shows it on its line", () => {
+test("each open thread is a bubble beside the face of whoever opened it, a sent one quieter, and a click shows it on its line", () => {
   fakeDom();
   const ana = { id: "ana", name: "Ana Lima" };
-  const notes = [
-    { id: "n1", path: "src/a.ts", line: 3, text: "Off by default", by: ana },
-    { id: "n2", path: "web/b.tsx", line: 9, text: "Show the brand", by: ana },
+  const ivo = { id: "ivo", name: "Ivo" };
+  const threads = [
+    { id: "t1", path: "src/a.ts", line: 3, rev: 1, sent: 0, comments: [{ id: "c1", text: "Off by default", by: ana }] },
+    { id: "t2", path: "web/b.tsx", line: 9, rev: 2, sent: 2, comments: [{ id: "c2", text: "Show the brand", by: ivo }, { id: "c3", text: "Ok", by: ana }] },
   ];
   const revealed = [];
   const faces = [];
-  const list = bubblesView(notes, { face: (by) => (faces.push(by.name), document.createElement("span")), onReveal: (note) => revealed.push(note.id) });
+  const list = bubblesView(threads, { face: (by) => (faces.push(by.name), document.createElement("span")), waiting: pending, onReveal: (thread) => revealed.push(thread.id) });
   const bubbles = list.querySelectorAll(".rv-bubble");
-  assert.deepEqual(bubbles.map((bubble) => bubble.textContent), ["Off by default", "Show the brand"]);
-  assert.deepEqual(faces, ["Ana Lima", "Ana Lima"]);
-  assert.deepEqual(bubbles.map((bubble) => bubble.dataset.tip ?? bubble.getAttribute("data-tip")), ["a.ts:3", "b.tsx:9"]);
+  assert.deepEqual(bubbles.map((bubble) => bubble.querySelector(".rv-bubble-text").textContent), ["Off by default", "Show the brand"]);
+  assert.deepEqual(faces, ["Ana Lima", "Ivo"]);
+  assert.equal(bubbles[0].getAttribute("data-tip"), "a.ts:3");
+  assert.match(bubbles[1].getAttribute("data-tip"), /^b\.tsx:9 · Sent$/);
+  assert.deepEqual(list.querySelectorAll(".rv-bubble-row").map((row) => row.className.includes("sent")), [false, true]);
   bubbles[1].click();
-  assert.deepEqual(revealed, ["n2"]);
+  assert.deepEqual(revealed, ["t2"]);
 });

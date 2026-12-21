@@ -389,8 +389,6 @@ Hide stages	Ocultar etapas
 Show changes	Mostrar cambios
 Hide changes	Ocultar cambios
 Add a note on a changed line first	Añade primero una nota en una línea cambiada
-Add a note on line {}	Añadir una nota en la línea {}
-Add note	Añadir nota
 Already done	Ya está hecha
 Already merged	Ya fusionado
 Back to the task	Volver a la tarea
@@ -398,8 +396,6 @@ Checks are failing	Las comprobaciones están fallando
 Checks are still running	Las comprobaciones aún se están ejecutando
 Checks passing	Comprobaciones superadas
 Deleted	Eliminado
-Edit note	Editar nota
-Leave a note for the agent	Deja una nota para el agente
 Mark as viewed	Marcar como visto
 Merge	Fusionar
 Merge method	Forma de fusionar
@@ -409,13 +405,11 @@ Moves the task to Done without a pull request	Mueve la tarea a Hecho sin pull re
 Moves the task to Done; the pull request stays as it is on GitHub	Mueve la tarea a Hecho; el pull request queda como está en GitHub
 New	Nuevo
 No changes to review	No hay cambios que revisar
-Note on this line	Nota en esta línea
 Notes	Notas
 Opening…	Abriendo…
 Pull request #{} merged	Pull request #{} fusionado
 Pushed the branch	Rama enviada
 Rebase and merge	Rebase y fusionar
-Remove note	Quitar nota
 Renamed	Renombrado
 Request changes	Pedir cambios
 Review	Revisión
@@ -433,9 +427,7 @@ Your role may not close tasks	Tu rol no puede cerrar tareas
 Your role may not merge	Tu rol no puede fusionar
 Your role may not message the agent	Tu rol no puede escribir al agente
 Your role may not open pull requests	Tu rol no puede abrir pull requests
-{} note	{} nota
 {} note sent to the agent	{} nota enviada al agente
-{} notes	{} notas
 {} notes sent to the agent	{} notas enviadas al agente
 {} of {} viewed	{} de {} vistos
 All clear	Todo al día
@@ -576,3 +568,21 @@ Show notes	Mostrar las notas
 Hide notes	Ocultar las notas
 {}, changed here	{}, cambiado aquí
 Captured by {}	Capturado por {}
+Comment	Comentar
+Comment on line {}	Comentar en la línea {}
+Edit comment	Editar comentario
+Outdated	Desactualizado
+React	Reaccionar
+React with {}	Reaccionar con {}
+Remove comment	Quitar comentario
+Reopen	Reabrir
+Reply	Responder
+Resolve	Resolver
+Resolved	Resuelto
+Send {} note	Enviar {} nota
+Send {} notes	Enviar {} notas
+Someone	Alguien
+edited	editado
+{} comments	{} comentarios
+{} open thread	{} conversación abierta
+{} open threads	{} conversaciones abiertas

@@ -389,8 +389,6 @@ Hide stages	Ocultar etapas
 Show changes	Mostrar alterações
 Hide changes	Ocultar alterações
 Add a note on a changed line first	Adicione uma nota numa linha alterada primeiro
-Add a note on line {}	Adicionar uma nota na linha {}
-Add note	Adicionar nota
 Already done	Já concluída
 Already merged	Já mesclado
 Back to the task	Voltar à tarefa
@@ -398,8 +396,6 @@ Checks are failing	As verificações estão falhando
 Checks are still running	As verificações ainda estão rodando
 Checks passing	Verificações passando
 Deleted	Removido
-Edit note	Editar nota
-Leave a note for the agent	Deixe uma nota para o agente
 Mark as viewed	Marcar como visto
 Merge	Mesclar
 Merge method	Forma de mesclar
@@ -409,13 +405,11 @@ Moves the task to Done without a pull request	Move a tarefa para Concluído sem 
 Moves the task to Done; the pull request stays as it is on GitHub	Move a tarefa para Concluído; o pull request fica como está no GitHub
 New	Novo
 No changes to review	Nenhuma mudança para revisar
-Note on this line	Nota nesta linha
 Notes	Notas
 Opening…	Abrindo…
 Pull request #{} merged	Pull request #{} mergeado
 Pushed the branch	Branch enviado
 Rebase and merge	Rebase e mesclar
-Remove note	Remover nota
 Renamed	Renomeado
 Request changes	Pedir mudanças
 Review	Revisão
@@ -433,9 +427,7 @@ Your role may not close tasks	Seu papel não pode fechar tarefas
 Your role may not merge	Seu papel não pode mesclar
 Your role may not message the agent	Seu papel não pode enviar mensagens ao agente
 Your role may not open pull requests	Seu papel não pode abrir pull requests
-{} note	{} nota
 {} note sent to the agent	{} nota enviada ao agente
-{} notes	{} notas
 {} notes sent to the agent	{} notas enviadas ao agente
 {} of {} viewed	{} de {} vistos
 All clear	Tudo em dia
@@ -576,3 +568,21 @@ Show notes	Mostrar as notas
 Hide notes	Ocultar as notas
 {}, changed here	{}, alterado aqui
 Captured by {}	Capturado por {}
+Comment	Comentar
+Comment on line {}	Comentar na linha {}
+Edit comment	Editar comentário
+Outdated	Desatualizado
+React	Reagir
+React with {}	Reagir com {}
+Remove comment	Remover comentário
+Reopen	Reabrir
+Reply	Responder
+Resolve	Resolver
+Resolved	Resolvido
+Send {} note	Enviar {} nota
+Send {} notes	Enviar {} notas
+Someone	Alguém
+edited	editado
+{} comments	{} comentários
+{} open thread	{} conversa aberta
+{} open threads	{} conversas abertas
