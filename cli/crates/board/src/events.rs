@@ -13,6 +13,7 @@ pub struct Folded {
     pub result: Option<String>,
     pub session: Option<String>,
     pub asked: Option<Value>,
+    pub review: Option<Value>,
 }
 
 fn is(item: &Value, kind: &str, status: &str) -> bool {

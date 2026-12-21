@@ -2,6 +2,7 @@ use crate::card::Card;
 use crate::dialogs::message;
 use crate::events::{Folded, fold};
 use crate::machine::{Programs, now};
+use crate::mapping;
 use crate::people::Person;
 use crate::snippet::place;
 use crate::store::Store;
@@ -268,6 +269,7 @@ impl Runner {
                 let told = fold(items, event, folded);
                 if told && text(event, "type") == "tool_result" {
                     placed(items, &root);
+                    mapping::heard(items, event, folded);
                 }
                 told
             })

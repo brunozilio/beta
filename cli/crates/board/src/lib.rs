@@ -26,6 +26,7 @@ mod jira;
 mod lending;
 mod lines;
 mod machine;
+mod mapping;
 mod members;
 mod merging;
 mod mine;

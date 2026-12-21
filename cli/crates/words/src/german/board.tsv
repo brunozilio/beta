@@ -464,7 +464,6 @@ Add a note on line {}	Notiz zu Zeile {} hinzufügen
 Add note	Notiz hinzufügen
 Already done	Bereits erledigt
 Already merged	Bereits gemergt
-Approve and close	Genehmigen und schließen
 Back to the task	Zurück zur Aufgabe
 Checks are failing	Die Prüfungen schlagen fehl
 Checks are still running	Die Prüfungen laufen noch
@@ -545,3 +544,25 @@ That image cannot be read; choose another	Dieses Bild kann nicht gelesen werden;
 Token of the server	Token des Servers
 Upload photo	Foto hochladen
 Variable	Variable
+After	Nachher
+Approve	Genehmigen
+Before	Vorher
+Capture	Aufnahme
+Captured by the agent	Vom Agenten aufgenommen
+Changed after the review map was recorded	Nach dem Erfassen der Review-Karte geändert
+Changed since	Seitdem geändert
+Cluster reviewed	Gruppe geprüft
+Clusters	Gruppen
+Flows	Abläufe
+Mark reviewed	Als geprüft markieren
+Open {} larger	{} größer öffnen
+Other changes	Weitere Änderungen
+Preview	Vorschau
+Start here	Hier beginnen
+Undo	Rückgängig
+What changes	Was sich ändert
+{} cluster left	{} Gruppe übrig
+{} clusters left	{} Gruppen übrig
+{} file left	{} Datei übrig
+{} files left	{} Dateien übrig
+{} of {} clusters reviewed	{} von {} Gruppen geprüft

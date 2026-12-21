@@ -245,6 +245,7 @@ impl Flow {
     }
 
     pub(crate) fn finished(&self, id: &str, ended: &Ended) -> Result<(), String> {
+        self.mapped(id, ended);
         self.delivery.measure(self, id)?;
         let result = ended.folded.result.as_deref();
         if ended.ok && self.drained(id) {
