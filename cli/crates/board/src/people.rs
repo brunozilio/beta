@@ -29,6 +29,11 @@ const ADMIN: [&str; 16] = [
     "PUT /api/projects/:id",
     "DELETE /api/projects/:id",
 ];
+const ANYONE: [&str; 3] = [
+    "PUT /api/profile",
+    "PUT /api/profile/photo",
+    "DELETE /api/profile/photo",
+];
 const APPROVER: [&str; 2] = ["POST /api/cards/:id/plan", "POST /api/cards/:id/answer"];
 
 const OPERATOR: [&str; 4] = [
@@ -39,6 +44,9 @@ const OPERATOR: [&str; 4] = [
 ];
 
 fn needed(route: &str) -> Role {
+    if ANYONE.contains(&route) {
+        return Role::Viewer;
+    }
     if OPERATOR.contains(&route) {
         return Role::Operator;
     }

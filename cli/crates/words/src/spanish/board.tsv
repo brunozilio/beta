@@ -428,3 +428,12 @@ You sign in with the company account, which keeps no passkeys here	Entras con la
 {} signs in with this name and password, shown only now.	{} entra con este nombre y contraseña, que solo se muestran ahora.
 Resize the stages	Cambiar el tamaño de las etapas
 System	Sistema
+Account saved	Cuenta guardada
+Authorization: a token from an environment variable	Authorization: un token de una variable de entorno
+From issues	De las issues
+Paste the token	Pega el token
+Profile	Perfil
+That image cannot be read; choose another	No se puede leer esa imagen; elige otra
+Token of the server	Token del servidor
+Upload photo	Subir foto
+Variable	Variable

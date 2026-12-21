@@ -835,7 +835,7 @@ fn whoever_operates_a_task_sets_its_assignee_and_priority_and_nobody_else_does()
 }
 
 #[test]
-fn the_people_offered_are_those_who_reached_the_board_and_a_private_person_sees_only_themselves() {
+fn the_people_offered_are_those_who_may_sign_in_and_a_private_person_sees_only_themselves() {
     let Bench {
         folder: _kept,
         board,
@@ -853,7 +853,24 @@ fn the_people_offered_are_those_who_reached_the_board_and_a_private_person_sees_
             .map(|known| text(known, "id").to_string())
             .collect::<Vec<_>>()
     };
-    assert_eq!(ids(&operator()), ["ana", "bia", "olga"]);
+    assert_eq!(ids(&operator()), ["ana", "bia"]);
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", r#"{"title":"Hers"}"#));
+    let hers = format!("PATCH /api/cards/{}", text(&made, "id"));
+    assert_eq!(
+        call(&board, &admin(), (&hers, r#"{"assignee":"bia"}"#)).0,
+        200
+    );
+    board.people.admit("bia", false).unwrap();
+    assert_eq!(ids(&operator()), ["ana"]);
+    assert_eq!(
+        call(&board, &admin(), (&hers, r#"{"assignee":"bia"}"#)).0,
+        400
+    );
+    let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
+    let kept = list(&state, "cards")
+        .iter()
+        .find(|card| text(card, "id") == text(&made, "id"));
+    assert_eq!(assignee_of(kept.unwrap()), r#"{"id":"bia","name":"bia"}"#);
     let carla = person("carla", Role::Operator, true);
     assert_eq!(ids(&carla), ["carla"]);
     let (_, made) = call(&board, &carla, ("POST /api/cards", r#"{"title":"Mine"}"#));

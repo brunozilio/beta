@@ -428,3 +428,12 @@ You sign in with the company account, which keeps no passkeys here	Vous vous con
 {} signs in with this name and password, shown only now.	{} se connecte avec ce nom et ce mot de passe, affichés seulement maintenant.
 Resize the stages	Redimensionner les étapes
 System	Système
+Account saved	Compte enregistré
+Authorization: a token from an environment variable	Authorization : un jeton d'une variable d'environnement
+From issues	Des issues
+Paste the token	Collez le jeton
+Profile	Profil
+That image cannot be read; choose another	Cette image est illisible ; choisissez-en une autre
+Token of the server	Jeton du serveur
+Upload photo	Importer une photo
+Variable	Variable

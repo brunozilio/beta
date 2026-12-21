@@ -140,6 +140,9 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "POST /api/cards/:id/rewind" => act("task rewind", Vec::new()),
         "PATCH /api/cards/:id" => act("task change", changed(&call.body)),
         "PUT /api/people" | "POST /api/people" => access(call),
+        "PUT /api/profile" => act("profile name", Vec::new()),
+        "PUT /api/profile/photo" => act("profile photo", Vec::new()),
+        "DELETE /api/profile/photo" => act("profile photo remove", Vec::new()),
         _ => return None,
     })
 }

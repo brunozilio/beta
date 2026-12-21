@@ -1,8 +1,9 @@
 import { h } from "./dom.js";
 import { api, attempt, card as cardOf, state } from "./app.js";
-import { PRIORITIES, hueOf, priorityMarkup, priorityName, priorityOf, shownPerson } from "./cardview.js";
+import { avatar, trackedNames } from "./avatar.js";
+import { PRIORITIES, priorityMarkup, priorityName, priorityOf, shownPerson } from "./cardview.js";
 import { toggleMenu } from "./menu.js";
-import { initials, typing } from "./rail.js";
+import { typing } from "./rail.js";
 import { t } from "./words.js";
 
 const NOBODY = '<circle cx="9" cy="9" r="7.3" stroke-dasharray="2.4 2.4"/><circle cx="9" cy="7.4" r="2" fill="currentColor" stroke="none"/><path d="M5.6 12.6c.7-1.4 1.9-2.1 3.4-2.1s2.7.7 3.4 2.1"/>';
@@ -18,7 +19,7 @@ function svg(markup, size, view, paint) {
 
 export function face(person, size = "") {
   if (!person) return h(`span.card-face.none${size}`, {}, svg(NOBODY, size ? 18 : 22, 18, 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"'));
-  return h(`span.card-face${size}`, { style: { "--hue": String(hueOf(person.id || person.name)) } }, initials(person.name));
+  return avatar(person, { tag: `span.card-face${size}`, people: state.people });
 }
 
 function glyph(level) {
@@ -46,6 +47,13 @@ function assign(card, anchor, instant, update) {
     run: () => change(card.id, { assignee: each.id }, { assignee: { id: each.id, name: each.name } }, update),
   });
   const listed = state.people.filter((each) => each.id && each.name);
+  const tracked = trackedNames(state.cards);
+  const named = (name) => ({
+    label: name,
+    icon: face({ id: "", name }, ".small"),
+    on: !now?.id && now?.name === name,
+    run: () => change(card.id, { assignee: { name } }, { assignee: { id: "", name } }, update),
+  });
   toggleMenu({
     anchor,
     label: t("Assign to…"),
@@ -58,6 +66,7 @@ function assign(card, anchor, instant, update) {
     groups: [
       { items: [{ label: t("No assignee"), icon: face(null, ".small"), on: !now, run: () => change(card.id, { assignee: "" }, { assignee: null }, update) }] },
       ...(listed.length ? [{ label: t("People"), items: listed.map(person) }] : []),
+      ...(tracked.length ? [{ label: t("From issues"), items: tracked.map(named) }] : []),
     ],
   });
 }

@@ -1,7 +1,7 @@
 use crate::card::Card;
 use crate::jira::Assigned;
 use crate::roster::Known;
-use crate::value::{holds, object, string};
+use crate::value::{holds, object, string, text};
 use json::Value;
 
 pub const PRIORITIES: [&str; 5] = ["none", "urgent", "high", "medium", "low"];
@@ -41,11 +41,26 @@ pub fn asked_priority(body: &Value) -> Result<Option<&'static str>, String> {
     found.map(Some).ok_or_else(|| why.to_string())
 }
 
-pub fn asked_assignee(body: &Value, people: &[Known]) -> Result<Option<Value>, String> {
+fn tracked_one(given: &Value, tracked: &[String]) -> Result<Option<Value>, String> {
+    let name = text(given, "name");
+    match tracked.iter().find(|each| *each == name) {
+        Some(name) => Ok(Some(object(vec![
+            ("id", string("")),
+            ("name", string(name)),
+        ]))),
+        None => Err("that name is no longer on an issue; choose someone from the list".to_string()),
+    }
+}
+
+pub fn asked_assignee(
+    body: &Value,
+    (people, tracked): (&[Known], &[String]),
+) -> Result<Option<Value>, String> {
     let id = match body.get("assignee") {
         None => return Ok(None),
         Some(Value::Null) => "",
         Some(Value::String(id)) => id.as_str(),
+        Some(given @ Value::Object(_)) => return tracked_one(given, tracked),
         Some(_) => {
             let why =
                 "send the assignee as a person's id, or an empty text to leave the task unassigned";

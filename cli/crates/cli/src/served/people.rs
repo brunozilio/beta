@@ -1,4 +1,4 @@
-use access::{Member, People, Role};
+use access::{Member, People, Profile, Role};
 use remote::people;
 use std::path::PathBuf;
 
@@ -47,6 +47,22 @@ impl People for Roll {
             return Err("choose viewer, approver, operator or admin".to_string());
         }
         people::add(&self.home, name, role)
+    }
+
+    fn profiles(&self) -> Vec<Profile> {
+        people::profiles::all(&self.home)
+    }
+
+    fn present(&self, id: &str, name: &str) -> Result<(), String> {
+        people::profiles::present(&self.home, id, name)
+    }
+
+    fn photo(&self, id: &str) -> Option<Vec<u8>> {
+        people::profiles::photo(&self.home, id)
+    }
+
+    fn portray(&self, id: &str, photo: Option<(&[u8], &str)>) -> Result<(), String> {
+        people::profiles::portray(&self.home, id, photo)
     }
 }
 

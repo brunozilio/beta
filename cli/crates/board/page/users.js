@@ -1,7 +1,6 @@
+import { avatar } from "./avatar.js";
 import { h, icon, replace } from "./dom.js";
-import { hueOf } from "./cardview.js";
 import { openMenu } from "./menu.js";
-import { initials } from "./rail.js";
 import { many, t } from "./words.js";
 
 export const ROLES = ["admin", "operator", "approver", "viewer"];
@@ -42,8 +41,17 @@ export function signsOf(person) {
   return ways.join(" · ");
 }
 
-export function face(name, id = name, big = false) {
-  return h(`span.us-face${big ? ".big" : ""}`, { "aria-hidden": "true", style: { "--hue": String(hueOf(id)) } }, initials(name));
+export function shownName(person) {
+  return person.shown || person.name;
+}
+
+export function subOf(person) {
+  const ways = signsOf(person);
+  return shownName(person) === person.name ? ways : [person.name, ways].filter(Boolean).join(" · ");
+}
+
+function face(person) {
+  return avatar({ id: person.id, name: shownName(person), photo: person.photo || "" }, { tag: "span.us-face" });
 }
 
 function picker({ label, shown, why, open }) {
@@ -82,9 +90,9 @@ function confirmOff(person, anchor, sure) {
   };
   const go = h("button.btn.sure", { type: "button", onclick: () => close() || sure() }, t("Deactivate"));
   const back = dialog({
-    title: t("Deactivate {}'s access?", person.name),
-    mark: face(person.name, person.id),
-    body: h("p.us-note", {}, t("{} is signed out and cannot sign in. The role and the tasks are kept.", person.name)),
+    title: t("Deactivate {}'s access?", shownName(person)),
+    mark: face(person),
+    body: h("p.us-note", {}, t("{} is signed out and cannot sign in. The role and the tasks are kept.", shownName(person))),
     foot: [h("button.btn.ghost", { type: "button", onclick: close }, t("Cancel")), go],
     close,
   });
@@ -130,13 +138,13 @@ function invite({ ask, toast }, anchor, done) {
 
 function userRow(person, people, change) {
   const access = picker({
-    label: t("Access of {}", person.name),
+    label: t("Access of {}", shownName(person)),
     shown: person.active === null ? t("Company sign-in") : stateOf(person.active),
     why: whyAccess(person, people),
     open: (at) =>
       openMenu({
         anchor: at,
-        label: t("Access of {}", person.name),
+        label: t("Access of {}", shownName(person)),
         side: "bottom",
         groups: [
           {
@@ -150,19 +158,19 @@ function userRow(person, people, change) {
       }),
   });
   const role = picker({
-    label: t("Role of {}", person.name),
+    label: t("Role of {}", shownName(person)),
     shown: roleName(person.role),
     why: whyRole(person, people),
     open: (at) =>
       openMenu({
         anchor: at,
-        label: t("Role of {}", person.name),
+        label: t("Role of {}", shownName(person)),
         side: "bottom",
         groups: [{ items: ROLES.map((each) => ({ label: roleName(each), on: each === person.role, run: () => each !== person.role && change(person, { role: each }) })) }],
       }),
   });
-  const named = h("span.set-two", {}, h("span.set-name", {}, person.name, person.you ? h("span.set-badge", {}, t("You")) : null), h("span.set-sub", {}, signsOf(person)));
-  return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, h("div.set-line", {}, face(person.name, person.id), named, access, role));
+  const named = h("span.set-two", {}, h("span.set-name", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null), h("span.set-sub", {}, subOf(person)));
+  return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, h("div.set-line", {}, face(person), named, access, role));
 }
 
 export function mountUsers(body, { ask, toast }) {
@@ -183,8 +191,8 @@ export function mountUsers(body, { ask, toast }) {
     const told = await ask("PUT", "/api/people", { name: person.id, ...wanted });
     if (!told) return;
     paint(told);
-    if (wanted.role) toast(t("{} is now {}", person.name, roleName(wanted.role)));
-    else toast(wanted.active ? t("{} reactivated", person.name) : t("{} deactivated", person.name));
+    if (wanted.role) toast(t("{} is now {}", shownName(person), roleName(wanted.role)));
+    else toast(wanted.active ? t("{} reactivated", shownName(person)) : t("{} deactivated", shownName(person)));
   }
 
   async function load() {

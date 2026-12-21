@@ -102,7 +102,8 @@ impl Board {
     ) -> Result<Option<(String, String)>, Refused> {
         let kept = before.map_or(&[][..], |project| list(&project.0, "members"));
         let given = call.body.get("members");
-        let wanted = members(given, kept, &self.flow.people()).map_err(|why| refuse(400, &why))?;
+        let wanted =
+            members(given, kept, &self.everyone(call.person)).map_err(|why| refuse(400, &why))?;
         let (added, removed) = changed(kept, &wanted);
         set(&mut made.0, "members", Value::Array(wanted));
         Ok((!added.is_empty() || !removed.is_empty()).then_some((added, removed)))

@@ -69,7 +69,8 @@ fn only_one_of_the_five_priorities_is_taken_from_a_request() {
 #[test]
 fn an_assignee_is_a_person_the_caller_may_assign_or_nobody() {
     let people = people();
-    let asked = |body: &str| asked_assignee(&parsed(body), &people);
+    let tracked = vec!["Marina".to_string()];
+    let asked = |body: &str| asked_assignee(&parsed(body), (&people, &tracked));
     assert_eq!(asked("{}"), Ok(None));
     assert_eq!(asked(r#"{"assignee":""}"#), Ok(Some(Value::Null)));
     assert_eq!(asked(r#"{"assignee":null}"#), Ok(Some(Value::Null)));
@@ -81,9 +82,16 @@ fn an_assignee_is_a_person_the_caller_may_assign_or_nobody() {
             .contains("choose someone")
     );
     assert!(
-        asked(r#"{"assignee":{"id":"bia"}}"#)
+        asked(r#"{"assignee":["bia"]}"#)
             .unwrap_err()
             .contains("person's id")
+    );
+    let named = asked(r#"{"assignee":{"name":"Marina"}}"#).unwrap().unwrap();
+    assert_eq!(named.to_json(), r#"{"id":"","name":"Marina"}"#);
+    assert!(
+        asked(r#"{"assignee":{"id":"bia"}}"#)
+            .unwrap_err()
+            .contains("no longer on an issue")
     );
 }
 

@@ -43,6 +43,7 @@ fn person(id: &str, role: Role) -> Person {
 }
 
 fn opened(folder: &Scratch) -> Arc<Board> {
+    let folk = Folk::with(&[("ana", Role::Admin), ("bia", Role::Operator)]);
     let acts = folder.0.join("acts");
     let noted: crate::Noted = Arc::new(move |person, did, fields| {
         let mut file = fs::OpenOptions::new()
@@ -66,7 +67,7 @@ fn opened(folder: &Scratch) -> Arc<Board> {
         http: Arc::new(testkit::ScriptedHttp::default()),
         random: Arc::new(Ids(AtomicU64::new(1))),
         noted,
-        people: Arc::new(Folk::default()),
+        people: Arc::new(folk),
     })
     .unwrap()
 }
