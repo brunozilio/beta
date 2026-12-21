@@ -125,3 +125,8 @@ people who sign in with the company account get their role and access from its g
 the owner enters with this computer's key and cannot be changed here	o dono entra com a chave deste computador e não pode ser mudado aqui
 write the person's name, up to 64 characters	escreva o nome da pessoa, até 64 caracteres
 you cannot change your own access; ask another administrator	você não pode mudar o seu próprio acesso; peça a outro administrador
+it is not an object	não é um objeto
+name the item with its key: up to 120 letters, digits, '-', '_', '.' or ':'	nomeie o item pela chave: até 120 letras, dígitos, '-', '_', '.' ou ':'
+send keys as a list of 1 to {} item keys	envie keys como uma lista de 1 a {} chaves de itens
+send until as a time in milliseconds, or null to wake it	envie until como um horário em milissegundos, ou null para trazê-lo de volta
+snooze it until a time ahead, at most 30 days from now	adie até um horário futuro, no máximo 30 dias a partir de agora

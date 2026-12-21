@@ -35,7 +35,12 @@ const OPERATOR: [&str; 4] = [
     "GET /api/github/repos",
 ];
 
+const OWN: [&str; 2] = ["POST /api/inbox/read", "POST /api/inbox/snooze"];
+
 fn needed(route: &str) -> Role {
+    if OWN.contains(&route) {
+        return Role::Viewer;
+    }
     if OPERATOR.contains(&route) {
         return Role::Operator;
     }
