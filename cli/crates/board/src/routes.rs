@@ -5,6 +5,7 @@ use crate::git::counted;
 use crate::images;
 use crate::owners::Owner;
 use crate::people::Person;
+use crate::queue::Waiting;
 use crate::review::{ONLY_OPERATORS, ONLY_OPERATORS_LIFT};
 use crate::settings::keep_query;
 use crate::showing::Showing;
@@ -179,20 +180,22 @@ impl Board {
         if words.is_empty() && images.is_empty() {
             return Err(refuse(400, "write a message first"));
         }
-        let runner = &self.flow.runner;
-        if runner.running(call.id) && !runner.alive(call.id) {
-            let why = "the agent is still starting; wait a moment";
-            return Err(refuse(400, why));
-        }
         let effort = effort(&call.body).unwrap_or(card.text("effort"));
-        if card.is("planState", "pending") && crate::asks::pending(card, None).is_none() {
-            let work = |card: &mut Card| card.say("planState", "none");
-            self.flow.store.edit(call.id, work);
-        }
         let shelf = (self.flow.data.as_path(), call.id);
         let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
-        self.flow
-            .say(call.id, (&cut(&words, LONGEST), images), effort);
+        let words = cut(&words, LONGEST);
+        if self.flow.runner.running(call.id) {
+            let waiting = Waiting {
+                text: words,
+                images,
+                effort: effort.to_string(),
+                by: call.person.clone(),
+            };
+            let queued = self.flow.enqueue(call.id, &waiting);
+            queued.map_err(|why| refuse(400, &why))?;
+            return self.shown(call.id);
+        }
+        self.flow.heard(call.id, (&words, images), effort);
         self.shown(call.id)
     }
 

@@ -32,6 +32,7 @@ mod people;
 mod projecting;
 mod projects;
 mod prompts;
+mod queue;
 mod reading;
 mod review;
 mod rewind;

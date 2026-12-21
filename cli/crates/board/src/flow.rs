@@ -242,6 +242,9 @@ impl Flow {
     pub(crate) fn finished(&self, id: &str, ended: &Ended) -> Result<(), String> {
         self.delivery.measure(self, id)?;
         let result = ended.folded.result.as_deref();
+        if ended.ok && self.drained(id) {
+            return self.remember(id, result.unwrap_or(""));
+        }
         if commanded(&ended.line) && result.is_none_or(str::is_empty) {
             return Ok(());
         }

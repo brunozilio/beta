@@ -62,7 +62,6 @@ the Jira space	o espaço do Jira
 the Zephyr project	o projeto do Zephyr
 the agent ended with status {}	o agente terminou com o status {}
 the agent is no longer running; send a message to carry on	o agente não está mais rodando; envie uma mensagem para continuar
-the agent is still starting; wait a moment	o agente ainda está iniciando; espere um momento
 the agent was killed	o agente foi encerrado à força
 the console is still starting; wait a moment	o console ainda está iniciando; espere um momento
 the pull request was created but gh pr view cannot find it; open it with gh pr view --web	o pull request foi criado, mas gh pr view não o encontra; abra-o com gh pr view --web
@@ -125,3 +124,6 @@ people who sign in with the company account get their role and access from its g
 the owner enters with this computer's key and cannot be changed here	o dono entra com a chave deste computador e não pode ser mudado aqui
 write the person's name, up to 64 characters	escreva o nome da pessoa, até 64 caracteres
 you cannot change your own access; ask another administrator	você não pode mudar o seu próprio acesso; peça a outro administrador
+name the queued message	indique a mensagem na fila
+that message is no longer queued	essa mensagem não está mais na fila
+{} messages are already queued; send one now or wait for the agent	{} mensagens já estão na fila; envie uma agora ou espere o agente

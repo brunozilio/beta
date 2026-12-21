@@ -1,0 +1,270 @@
+use crate::board::Asked;
+use crate::people::Person;
+use crate::testing::{Folk, Scratch, environment, parsed};
+use crate::value::{list, text};
+use crate::{Board, Opening};
+use access::Role;
+use json::Value;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
+
+const AGENT: &str = r##"#!/bin/sh
+said() { printf '%s\n' "$1"; }
+busy=0
+said '{"type":"menu","entries":[]}'
+echo "turn $2" >> "$LOG"
+case "$2" in
+  *zzhold*) busy=1 ;;
+  *) said '{"type":"done","ok":true}' ;;
+esac
+while IFS= read -r line; do
+  case "$line" in
+    *'"type":"interrupt"'*)
+      echo "interrupt" >> "$LOG"
+      if [ "$busy" = 1 ]; then busy=0; said '{"type":"done","ok":true}'; fi ;;
+    *'"type":"message"'*)
+      echo "turn $line" >> "$LOG"
+      said '{"type":"done","ok":true}' ;;
+  esac
+done
+"##;
+
+const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+struct Ids;
+
+impl sdk::ports::Random for Ids {
+    fn token(&self, length: usize) -> String {
+        "b".repeat(length)
+    }
+
+    fn uuid(&self) -> String {
+        static COUNT: AtomicU64 = AtomicU64::new(1);
+        let count = COUNT.fetch_add(1, Ordering::SeqCst);
+        format!("{count:08x}-0000-4000-8000-00000000000b")
+    }
+}
+
+fn opened(folder: &Scratch) -> Arc<Board> {
+    folder.write("bin/agent", AGENT);
+    let mode = fs::Permissions::from_mode(0o755);
+    fs::set_permissions(folder.0.join("bin/agent"), mode).unwrap();
+    let mut environment = environment();
+    let log = folder.0.join("log").to_string_lossy().into_owned();
+    environment.push(("LOG".to_string(), log));
+    Board::open(Opening {
+        home: folder.0.join("home"),
+        program: folder.0.join("bin/agent"),
+        workspace: folder.0.clone(),
+        environment,
+        http: Arc::new(testkit::ScriptedHttp::default()),
+        random: Arc::new(Ids),
+        noted: Arc::new(|_, _, _| {}),
+        people: Arc::new(Folk::with(&[("ana", Role::Admin)])),
+    })
+    .unwrap()
+}
+
+fn who(id: &str, role: Role) -> Person {
+    Person {
+        id: id.to_string(),
+        name: id.to_string(),
+        role,
+        alone: false,
+    }
+}
+
+fn call(board: &Board, person: &Person, (line, body): (&str, &str)) -> (u16, Value) {
+    let (method, path) = line.split_once(' ').unwrap();
+    let asked = Asked {
+        method,
+        path,
+        query: "",
+        body: body.as_bytes(),
+    };
+    let reply = board.answer(&asked, person);
+    let body = String::from_utf8(reply.body).unwrap();
+    (reply.status, parsed(&body))
+}
+
+fn ana() -> Person {
+    who("ana", Role::Admin)
+}
+
+fn task(board: &Board) -> String {
+    let made = call(board, &ana(), ("POST /api/cards", r#"{"title":"Tidy"}"#));
+    text(&made.1, "id").to_string()
+}
+
+fn card(board: &Board, id: &str) -> Value {
+    let (_, state) = call(board, &ana(), ("GET /api/state", ""));
+    let cards = list(&state, "cards");
+    cards
+        .iter()
+        .find(|card| text(card, "id") == id)
+        .unwrap()
+        .clone()
+}
+
+fn until(board: &Board, id: &str, ready: impl Fn(&Value) -> bool) -> Value {
+    let start = Instant::now();
+    loop {
+        let found = card(board, id);
+        if ready(&found) {
+            return found;
+        }
+        assert!(
+            start.elapsed() < Duration::from_secs(20),
+            "{}",
+            found.to_json()
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn say(board: &Board, person: &Person, id: &str, body: &str) -> (u16, Value) {
+    call(
+        board,
+        person,
+        (&format!("POST /api/cards/{id}/message"), body),
+    )
+}
+
+fn queued(card: &Value) -> Vec<String> {
+    let each = list(card, "queued").iter();
+    each.map(|item| text(item, "text").to_string()).collect()
+}
+
+fn first(folder: &Scratch, word: &str) -> usize {
+    folder.read("log").find(word).unwrap_or(usize::MAX)
+}
+
+fn working(folder: &Scratch, board: &Board, id: &str) {
+    assert_eq!(say(board, &ana(), id, r#"{"text":"zzhold first"}"#).0, 200);
+    until(board, id, |card| text(card, "state") == "running");
+    waited(|| first(folder, "zzhold") < usize::MAX);
+}
+
+fn waited(ready: impl Fn() -> bool) {
+    let start = Instant::now();
+    while !ready() {
+        assert!(start.elapsed() < Duration::from_secs(20));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn a_message_sent_while_the_agent_works_waits_and_goes_after_the_turn_in_order() {
+    let folder = Scratch::new("queue-order");
+    let board = opened(&folder);
+    let id = task(&board);
+    working(&folder, &board, &id);
+    let rui = who("rui", Role::Operator);
+    assert_eq!(say(&board, &rui, &id, r#"{"text":"second"}"#).0, 200);
+    say(&board, &ana(), &id, r#"{"text":"third"}"#);
+    let found = card(&board, &id);
+    assert_eq!(queued(&found), ["second", "third"]);
+    let head = &list(&found, "queued")[0];
+    assert_eq!(text(head.get("by").unwrap(), "name"), "rui");
+    assert_eq!(first(&folder, "second"), usize::MAX);
+    let line = format!("POST /api/cards/{id}/stop");
+    assert_eq!(call(&board, &ana(), (&line, "")).0, 200);
+    let held = until(&board, &id, |card| text(card, "state") == "idle");
+    assert_eq!(queued(&held), ["second", "third"], "a stop keeps the queue");
+    say(&board, &ana(), &id, r#"{"text":"again"}"#);
+    until(&board, &id, |card| {
+        queued(card).is_empty() && text(card, "state") == "idle"
+    });
+    let at = |word: &str| first(&folder, word);
+    assert!(at("again") < at("second") && at("second") < at("third"));
+    assert!(at("third") < usize::MAX, "{}", folder.read("log"));
+    board.stop();
+}
+
+#[test]
+fn sending_a_queued_message_now_interrupts_the_turn_and_goes_before_the_others() {
+    let folder = Scratch::new("queue-now");
+    let board = opened(&folder);
+    let id = task(&board);
+    working(&folder, &board, &id);
+    say(&board, &ana(), &id, r#"{"text":"later"}"#);
+    say(&board, &ana(), &id, r#"{"text":"urgent"}"#);
+    let found = card(&board, &id);
+    let item = text(&list(&found, "queued")[1], "id").to_string();
+    let line = format!("POST /api/cards/{id}/queued");
+    let body = format!(r#"{{"item":"{item}"}}"#);
+    assert_eq!(call(&board, &ana(), (&line, &body)).0, 200);
+    until(&board, &id, |card| {
+        queued(card).is_empty() && text(card, "state") == "idle"
+    });
+    let at = |word: &str| first(&folder, word);
+    assert!(at("urgent") < at("later") && at("later") < usize::MAX);
+    assert!(folder.read("log").contains("interrupt"));
+    assert_eq!(call(&board, &ana(), (&line, &body)).0, 404);
+    board.stop();
+}
+
+#[test]
+fn a_removed_message_comes_back_with_its_pictures_and_never_reaches_the_agent() {
+    let folder = Scratch::new("queue-remove");
+    let board = opened(&folder);
+    let id = task(&board);
+    working(&folder, &board, &id);
+    let body = format!(r#"{{"text":"look at this","images":["{PNG}"]}}"#);
+    say(&board, &ana(), &id, &body);
+    let found = card(&board, &id);
+    let entry = &list(&found, "queued")[0];
+    assert_eq!(list(entry, "images").len(), 1);
+    let item = text(entry, "id").to_string();
+    let line = format!("DELETE /api/cards/{id}/queued");
+    let (status, taken) = call(&board, &ana(), (&line, &format!(r#"{{"item":"{item}"}}"#)));
+    assert_eq!(status, 200);
+    let removed = taken.get("removed").unwrap();
+    assert_eq!(text(removed, "text"), "look at this");
+    let picture = &list(removed, "images")[0];
+    assert_eq!(
+        (text(picture, "type"), text(picture, "data")),
+        ("image/png", PNG)
+    );
+    assert!(queued(&card(&board, &id)).is_empty());
+    let interrupt = format!("POST /api/cards/{id}/stop");
+    call(&board, &ana(), (&interrupt, ""));
+    until(&board, &id, |card| text(card, "state") == "idle");
+    assert!(!folder.read("log").contains("look at this"));
+    board.stop();
+}
+
+#[test]
+fn the_queue_refuses_a_viewer_an_unknown_message_and_one_too_many() {
+    let folder = Scratch::new("queue-refuse");
+    let board = opened(&folder);
+    let id = task(&board);
+    working(&folder, &board, &id);
+    let line = format!("POST /api/cards/{id}/queued");
+    let viewer = who("bia", Role::Viewer);
+    assert_eq!(call(&board, &viewer, (&line, r#"{"item":"x"}"#)).0, 403);
+    assert_eq!(call(&board, &ana(), (&line, r#"{"item":""}"#)).0, 400);
+    assert_eq!(call(&board, &ana(), (&line, r#"{"item":"nobody"}"#)).0, 404);
+    for count in 0..20 {
+        let body = format!(r#"{{"text":"note {count}"}}"#);
+        assert_eq!(say(&board, &ana(), &id, &body).0, 200);
+    }
+    let (status, refused) = say(&board, &ana(), &id, r#"{"text":"one more"}"#);
+    assert_eq!(status, 400);
+    assert!(text(&refused, "error").contains("already queued"));
+    board.stop();
+}
+
+#[test]
+fn a_message_goes_straight_to_the_agent_when_it_is_not_working() {
+    let folder = Scratch::new("queue-straight");
+    let board = opened(&folder);
+    let id = task(&board);
+    say(&board, &ana(), &id, r#"{"text":"hello"}"#);
+    assert!(queued(&card(&board, &id)).is_empty());
+    waited(|| first(&folder, "hello") < usize::MAX);
+    board.stop();
+}

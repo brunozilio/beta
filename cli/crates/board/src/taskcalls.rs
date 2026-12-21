@@ -76,7 +76,7 @@ impl Board {
             "POST /api/cards/:id/plan" => self.planned_call(call),
             "POST /api/cards/:id/message" => self.messaged(call, card),
             "POST /api/cards/:id/stop" => {
-                let stopped = flow.runner.interrupt(call.id);
+                let stopped = flow.stopped(call.id);
                 Ok(object(vec![("stopped", Value::Bool(stopped))]))
             }
             "POST /api/cards/:id/answer" => self.answered(call),
@@ -88,6 +88,7 @@ impl Board {
                 }
             }
             "POST /api/cards/:id/move" => self.moved(call),
+            "POST /api/cards/:id/queued" | "DELETE /api/cards/:id/queued" => self.queued_call(call),
             "POST /api/cards/:id/deliver" => self.delivered(call, card),
             "GET /api/cards/:id/rewind" | "POST /api/cards/:id/rewind" => self.rewound(call),
             "GET /api/cards/:id/diff" => self.compared(call, card),
