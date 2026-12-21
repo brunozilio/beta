@@ -99,7 +99,7 @@ function reviewStage(card, when, live) {
   const opening = when === "now" && live === "work" ? "work" : "todo";
   const reading = when === "now" && pull?.state === "OPEN" ? "need" : "todo";
   const checks = when === "now" && pull?.checks === "failing" ? "fail" : "todo";
-  return [step(t("Open pull request"), pull || merged ? "done" : opening), step(t("Review|step"), merged ? "done" : reading), step(t("Approve"), merged ? "done" : checks)];
+  return [step(t("Open pull request"), pull || merged ? "done" : opening), step(t("Review clusters"), merged ? "done" : reading), step(t("Approve"), merged ? "done" : checks)];
 }
 
 function shipStage(card, when) {
@@ -108,6 +108,8 @@ function shipStage(card, when) {
 }
 
 const STEPS = { brief: briefStage, plan: planStage, build: buildStage, review: reviewStage, shipped: shipStage };
+
+const NAMES = { shipped: () => t("Ship") };
 
 export function countOf(steps) {
   if (steps.length < 2) return "";
@@ -122,13 +124,20 @@ export function liveState(card) {
   return "todo";
 }
 
+export function toneOf(card, stage) {
+  const live = liveState(card);
+  if (live !== "todo") return live;
+  const states = new Set((stage?.steps || []).map((each) => each.state));
+  return states.has("fail") ? "fail" : states.has("need") ? "need" : "";
+}
+
 export function stagesOf(card) {
   const reach = reachOf(card);
   const live = liveState(card);
   return STAGES.map((spec, index) => {
     const when = index < reach || (index === reach && reach === STAGES.length - 1) ? "past" : index === reach ? "now" : "next";
     const steps = STEPS[spec.stage](card, when, live);
-    return { id: spec.stage, name: spec.name(), when, steps, side: when === "now" ? countOf(steps) : "" };
+    return { id: spec.stage, name: (NAMES[spec.stage] || spec.name)(), when, steps, side: when === "now" ? countOf(steps) : "" };
   });
 }
 

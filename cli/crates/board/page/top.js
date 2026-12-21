@@ -4,12 +4,10 @@ import { t } from "./words.js";
 const BOARD = { name: "board" };
 
 export function trail(view, { workspace, key = "", title, waiting = 0, squad = "" }) {
-  const home = { label: workspace, view: BOARD };
-  const task = [key, title].filter(Boolean).join(" ");
-  if (view.name === "card" && view.look === "review") return [{ label: t("Board"), view: BOARD }, { label: task, view: { name: "card", id: view.id } }, { label: t("Review") }];
-  if (view.name === "card") return [{ label: t("Board"), view: BOARD }, { label: task }];
+  const home = { label: workspace, still: true };
+  if (view.name === "card") return [{ label: t("Board"), view: BOARD }, { label: title || key, key: title ? key : "" }];
   if (view.name === "inbox") return [{ label: t("Inbox"), count: waiting }];
-  if (view.name === "projects") return squad ? [{ label: t("Squads") }, { label: squad }] : [{ label: t("Squads") }];
+  if (view.name === "projects") return squad ? [{ label: t("Squads") }, { label: squad, still: true }] : [{ label: t("Squads") }];
   if (view.name === "settings") return [{ label: t("Settings") }];
   return [home, { label: t("Board") }];
 }
@@ -25,7 +23,8 @@ export function createTop(go, { lead = [], end = [] } = {}) {
       crumbs,
       steps.map((step, at) => [
         at ? h("span.crumb-sep", { "aria-hidden": "true" }, icon("right")) : null,
-        at === last || !step.view ? h("span.crumb-title", { "aria-current": at === last ? "page" : null, title: step.label }, step.label) : h("button.crumb", { onclick: () => go(step.view) }, step.label),
+        step.key ? h("span.crumb-key", {}, step.key) : null,
+        step.still ? h("span.crumb.still", {}, step.label) : at === last || !step.view ? h("span.crumb-title", { "aria-current": at === last ? "page" : null, title: step.label }, step.label) : h("button.crumb", { onclick: () => go(step.view) }, step.label),
         step.count ? h("b.count", {}, step.count) : null,
       ]),
     );

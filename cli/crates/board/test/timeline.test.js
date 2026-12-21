@@ -222,7 +222,8 @@ test("each kind of item draws its row in the timeline language", () => {
   assert.equal(at(nodes, "q").querySelector(".tl-dim").textContent, "Rounding: Only the total");
   assert.ok(at(nodes, "n").querySelector(".tl-row.quiet.wraps"));
   assert.equal(at(nodes, "o").querySelector(".tl-error").textContent, "the provider refused");
-  assert.equal(at(nodes, "z").querySelector(".meta").textContent, "1m 5s · $0.50");
+  assert.ok(at(nodes, "z").querySelector(".copy"));
+  assert.equal(at(nodes, "z").querySelector(".tl-tally"), null);
 });
 
 test("the timeline opens with the brief, and a task still in the backlog is its draft with Start planning on enter", () => {

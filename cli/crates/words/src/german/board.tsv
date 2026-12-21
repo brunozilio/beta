@@ -10,7 +10,6 @@ Always allow {}	{} immer erlauben
 Answer	Antwort
 Answered	Beantwortet
 Approved	Genehmigt
-Ask a follow-up	Nachfragen
 Asked	Gefragt
 Asks to use {}	Möchte {} verwenden
 Audit	Audit
@@ -56,7 +55,6 @@ Edit {}?	{} bearbeiten?
 Edit|tool	Bearbeiten
 Effort	Aufwand
 Esc	Esc
-Esc to cancel	Esc zum Abbrechen
 Extra high	Sehr hoch
 Failed|state	Fehlgeschlagen
 Fetch|tool	Abrufen
@@ -82,7 +80,6 @@ Map|tool	Kartieren
 Max	Maximal
 Medium	Mittel
 Mention a file	Datei erwähnen
-Mention an agent	Agent erwähnen
 Model	Modell
 Move to done	Nach Fertig verschieben
 Name	Name
@@ -531,7 +528,6 @@ Mapped	Kartiert
 Ran	Ausgeführt
 Read|done	Gelesen
 Retrying	Neuer Versuch
-Review|step	Prüfung
 Searched	Gesucht
 Task stopped	Aufgabe gestoppt
 Waiting on you	Wartet auf dich
@@ -573,3 +569,5 @@ Delete “{}”? Its folders stay on disk.	„{}“ löschen? Die Ordner bleiben
 {} deleted	{} gelöscht
 Squad actions	Aktionen der Squad
 Delete squad	Squad löschen
+Review clusters	Gruppen prüfen
+Ship	Ausliefern

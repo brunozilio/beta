@@ -1,5 +1,5 @@
 import { STAGES } from "./cardview.js";
-import { reachOf } from "./stages.js";
+import { reachOf, stagesOf, toneOf as stageTone } from "./stages.js";
 import { t } from "./words.js";
 
 export const ACTIONS = {
@@ -46,9 +46,9 @@ export function stageOf(card) {
 }
 
 export function toneOf(card) {
-  if (card?.state === "waiting") return "need";
-  if (card?.state === "failed") return "fail";
-  return "";
+  if (!card) return "";
+  const tone = stageTone(card, stagesOf(card)[reachOf(card)]);
+  return tone === "need" || tone === "fail" ? tone : "";
 }
 
 export function nameOf(card) {

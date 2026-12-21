@@ -195,7 +195,7 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit) {
         ),
       );
     }),
-    h("div.actions", {}, submit, questions.some((question) => question.multi) ? h("span.askq-note", {}, t("Pick any")) : null, h("span.ask-esc", {}, t("Esc to cancel"))),
+    h("div.actions", {}, submit, questions.some((question) => question.multi) ? h("span.askq-note", {}, t("Pick any")) : null),
   );
   const target = () => {
     const free = questions.findIndex((_question, index) => !answered(index));

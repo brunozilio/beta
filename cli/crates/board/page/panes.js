@@ -1,13 +1,10 @@
 import { h, icon, replace } from "./dom.js";
 import { card, open, render, state } from "./app.js";
-import { commandField } from "./command.js";
 import { docOf } from "./diffs.js";
 import { beside, chosen, closed, focused, placed, swapped, tasked } from "./layout.js";
-import { face } from "./cardprops.js";
-import { shownPerson } from "./cardview.js";
 import { toggleMenu } from "./menu.js";
 import { restore, sash } from "./sash.js";
-import { liveState, reachOf, stagesOf } from "./stages.js";
+import { reachOf, stagesOf, toneOf } from "./stages.js";
 import { stageHop } from "./stepper.js";
 import { createTop, trail } from "./top.js";
 import { otherOf, VIEWS, viewOf } from "./views.js";
@@ -94,7 +91,7 @@ function stepperOf(slot, entry) {
     doc.landing = index + by;
     slot.handle.look("activity");
   };
-  return stageHop({ stages, at: index, reach, tone: index === reachOf(item) ? liveState(item) : "", onStep });
+  return stageHop({ stages, at: index, reach, tone: index === reachOf(item) ? toneOf(item, stages[index]) : "", onStep });
 }
 
 function createSlot(pane, place) {
@@ -102,7 +99,7 @@ function createSlot(pane, place) {
   const stepper = h("span.pane-step");
   const switcher = h("span.views", { role: "tablist", "aria-label": t("Task views") });
   const chrome = h("span.pane-tools");
-  const top = createTop(open, { lead: [stepper, switcher, commandField()], end: [chrome] });
+  const top = createTop(open, { lead: [stepper, switcher], end: [chrome] });
   top.element.classList.add("pane-top");
   const body = h("div.pane-body");
   element.append(top.element, body);
@@ -158,14 +155,6 @@ function createSlot(pane, place) {
     }
   }
 
-  function who() {
-    const item = pane.id ? card(pane.id) : null;
-    if (!item) return null;
-    const { person, assigned } = shownPerson(item);
-    const label = person ? (assigned ? t("Assignee: {}", person.name) : t("Task of {}", person.name)) : t("No assignee");
-    return h("span.pane-who", { role: "img", "aria-label": label, "data-tip": label }, face(person, ".small"));
-  }
-
   function moreOf(split) {
     const label = split ? t("Pane options") : t("Task actions");
     const groups = () => [...(slot.menu?.() || []), ...(split ? [{ items: [{ label: t("Move to the other side"), icon: "split", run: () => go(swapped(now())) }, { label: t("Close pane"), icon: "x", run: () => go(closed(now(), slot.at)) }] }] : [])];
@@ -180,7 +169,7 @@ function createSlot(pane, place) {
     const toggles = slot.narrow ? slot.sides.filter((side) => !side.element.hidden).map((side) => sideButton(side, slot.over === side.edge, () => overlay(slot.over === side.edge ? "" : side.edge))) : [];
     const shut = h("button.icon-btn.pane-tool", { type: "button", "aria-label": t("Close pane"), "data-tip": t("Close pane"), onclick: () => go(closed(now(), slot.at)) }, icon("x"));
     const splitter = h("button.icon-btn.pane-tool", { type: "button", "aria-label": t("Split"), "data-tip": t("Split"), "data-keys": "⌘ \\", onclick: toggle }, icon("split"));
-    replace(chrome, split || slot.narrow ? null : who(), toggles, moreOf(split), split ? shut : pane.id ? splitter : null);
+    replace(chrome, toggles, moreOf(split), split ? shut : pane.id ? splitter : null);
   }
 
   function aside(entryTo) {

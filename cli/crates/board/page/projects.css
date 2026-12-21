@@ -7,8 +7,9 @@
 .sq-list li { position: relative; }
 .sq-list li:has(.sq-more) .sq-row { padding-right: 40px; }
 .sq-more { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; opacity: 0; transition: opacity var(--fade) var(--ease); }
-.sq-list li:hover .sq-more, .sq-row.on + .sq-more, .sq-more:focus-visible, .sq-more[aria-expanded="true"] { opacity: 1; }
-.sq-new:not(.on) { color: var(--text-3); }
+.sq-list li:hover .sq-more, .sq-more:focus-visible, .sq-more[aria-expanded="true"] { opacity: 1; }
+.sq-new { margin-top: 4px; border: 1px dashed var(--ring-strong); transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease), border-color var(--fade) var(--ease); }
+.sq-new.on { border-color: transparent; }
 .sq-new .icon { flex: none; width: 16px; height: 16px; margin-left: -2px; }
 .sq-body { flex: 1; min-width: 0; overflow: auto; }
 .sq-form { max-width: 720px; display: flex; flex-direction: column; gap: 24px; padding: 32px 48px var(--dock-room); }
@@ -50,7 +51,8 @@
 .sq-refused h1 { margin: 0; font-size: var(--type-title); font-weight: 500; color: var(--text); }
 @media (hover: hover) {
   .sq-row:not(.on):hover, .sq-quiet:hover, .sq-link:hover, .sq-trail button:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
-  .sq-add:hover { border-color: var(--ring-focus); color: var(--text); }
+  .sq-add:hover, .sq-new:not(.on):hover { border-color: var(--ring-focus); color: var(--text); }
+  .sq-new:not(.on):hover { background-color: transparent; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .sq-add:active, .sq-quiet:active { transform: scale(0.97); }

@@ -1,8 +1,6 @@
 import { h, icon, ago, replace } from "./dom.js";
-import { api, attempt, open, projectName, state } from "./app.js";
+import { api, attempt, open, state } from "./app.js";
 import { answersOf, permissionCard, permissionMenu, questionCard } from "./asking.js";
-import { face } from "./cardprops.js";
-import { shownPerson } from "./cardview.js";
 import { docOf, loadDiff } from "./diffs.js";
 import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
@@ -54,10 +52,8 @@ export function metaOf(item) {
 
 function head(item) {
   const card = item.card;
-  const tag = [card.key, projectName(card)].filter(Boolean).join(" · ");
-  const { person } = shownPerson(card);
   return [
-    tag || person ? h("p.in-key", {}, person ? face(person, ".small") : null, tag) : null,
+    card.key ? h("p.in-key", {}, card.key) : null,
     h("h2.in-head", {}, h("button.in-link", { type: "button", "data-id": card.id, "data-tip": t("Open task"), "data-side": "top", onclick: () => open({ name: "card", id: card.id }) }, card.title)),
   ];
 }
