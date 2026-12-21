@@ -2,18 +2,16 @@ use crate::gguf::Gguf;
 use crate::gpu::{Batch, Device, words};
 use crate::model::Fold;
 use crate::scratch::{Scratch, WIDTH};
-use crate::weights::{Matrix, ROUNDED, Step, tiled, vector};
+use crate::weights::{Matrix, ROUNDED, Step, stacked, tiled, vector};
 use apple::gpu::Buffer;
 
-const PACKED: usize = 12288;
+pub const PACKED: usize = 12352;
 const CHANNELS: usize = 8192;
 const VALUES: usize = 32;
 const DIM: usize = 128;
-const KEYS: usize = 16;
 
 pub struct Gdn {
     packed: Matrix,
-    pair: Matrix,
     taps: Buffer,
     bias: Buffer,
     decay: Buffer,
@@ -27,9 +25,6 @@ const REPLAYED: usize = 2;
 pub struct Tape {
     packed: Buffer,
     conv: Buffer,
-    q: Buffer,
-    k: Buffer,
-    steps: Buffer,
 }
 
 pub struct Recurrence {
@@ -41,9 +36,6 @@ pub struct Recurrence {
 struct Rows<'a> {
     packed: &'a Buffer,
     conv: &'a Buffer,
-    q: &'a Buffer,
-    k: &'a Buffer,
-    steps: &'a Buffer,
 }
 
 impl Recurrence {
@@ -54,9 +46,6 @@ impl Recurrence {
             tape: Tape {
                 packed: device.zeros(TAPE * PACKED)?,
                 conv: device.zeros(TAPE * CHANNELS)?,
-                q: device.zeros(TAPE * KEYS * DIM)?,
-                k: device.zeros(TAPE * KEYS * DIM)?,
-                steps: device.zeros(TAPE * VALUES * 2)?,
             },
         })
     }
@@ -103,16 +92,10 @@ fn rows<'a>(s: &'a Scratch, memory: &'a Recurrence, speculative: bool) -> Rows<'
         false => Rows {
             packed: &s.packed,
             conv: &s.conv,
-            q: &s.q,
-            k: &s.k,
-            steps: &s.steps,
         },
         true => Rows {
             packed: &tape.packed,
             conv: &tape.conv,
-            q: &tape.q,
-            k: &tape.k,
-            steps: &tape.steps,
         },
     }
 }
@@ -121,8 +104,14 @@ impl Gdn {
     pub fn open(gguf: &Gguf, device: &Device, layer: usize) -> Result<Gdn, String> {
         let name = |part: &str| format!("blk.{layer}.{part}");
         Ok(Gdn {
-            packed: tiled(gguf, device, &name("attn_qkv_gate.weight"))?,
-            pair: tiled(gguf, device, &name("ssm_beta_alpha.weight"))?,
+            packed: stacked(
+                gguf,
+                device,
+                &[
+                    &name("attn_qkv_gate.weight"),
+                    &name("ssm_beta_alpha.weight"),
+                ],
+            )?,
             taps: vector(gguf, device, &name("ssm_conv1d.weight"))?,
             bias: vector(gguf, device, &name("ssm_dt.bias"))?,
             decay: vector(gguf, device, &name("ssm_a"))?,
@@ -146,8 +135,6 @@ impl Gdn {
             &step(&s.h, rows.packed, count, [WIDTH, PACKED]),
             PACKED,
         )?;
-        self.pair
-            .apply(batch, &step(&s.h, &s.pair, count, [WIDTH, 64]), 64)?;
         let conv = [
             rows.packed,
             &self.taps,
@@ -157,19 +144,11 @@ impl Gdn {
             &s.path,
         ];
         batch.call("gdn_conv", [[CHANNELS / 256, 1], [256, 1]], &conv, &n)?;
-        batch.call(
-            "gdn_keys",
-            [[KEYS * 2, count], [DIM, 1]],
-            &[rows.conv, rows.q, rows.k],
-            &n,
-        )?;
-        let gates = [&s.pair, &self.bias, &self.decay, rows.steps];
-        batch.call("gdn_gates", [[1, count], [VALUES, 1]], &gates, &n)?;
         let delta = [
             rows.conv,
-            rows.q,
-            rows.k,
-            rows.steps,
+            rows.packed,
+            &self.bias,
+            &self.decay,
             &memory.state,
             &s.heads,
             &s.tree,
@@ -206,9 +185,9 @@ impl Gdn {
         batch.call("gdn_conv", [[CHANNELS / 256, 1], [256, 1]], &conv, &n)?;
         let delta = [
             &tape.conv,
-            &tape.q,
-            &tape.k,
-            &tape.steps,
+            &tape.packed,
+            &self.bias,
+            &self.decay,
             &memory.state,
             &s.heads,
             &s.tree,

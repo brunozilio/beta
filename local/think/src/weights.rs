@@ -6,7 +6,7 @@ use apple::gpu::Buffer;
 mod planes;
 mod tiles;
 pub use planes::{Planes, planes};
-pub use tiles::{FEW, affine, tiled};
+pub use tiles::{FEW, affine, stacked, tiled};
 
 pub const ROUNDED: usize = 0;
 const FLOATS: usize = 0;
