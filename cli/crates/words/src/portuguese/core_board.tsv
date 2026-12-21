@@ -11,10 +11,6 @@ Jira answered {} on {}: {}; check the jira connector in /tools	O Jira respondeu 
 Keep planning: look again and improve the plan.	Continue planejando: olhe de novo e melhore o plano.
 No commits on the branch, so no pull request was opened	Nenhum commit no branch, então nenhum pull request foi aberto
 No, and told the agent what to do instead	Não, e disse ao agente o que fazer em vez disso
-Pull request #{} merged	Pull request #{} mergeado
-Pull request #{} merged in {}	Pull request #{} mergeado em {}
-Pull request #{} opened	Pull request #{} aberto
-Pull request #{} opened in {}	Pull request #{} aberto em {}
 Saved to {}'s memory: {}	Salvo na memória de {}: {}
 Started a new conversation	Começou uma conversa nova
 Stayed in plan mode	Continuou no modo de planejamento
@@ -174,3 +170,4 @@ two clusters are named {}; name each its own	dois grupos se chamam {}; dê a cad
 {} must be one line of {} characters at most	{} deve ser uma linha de no máximo {} caracteres
 send the id of the squad to switch to	envie o id do squad para o qual trocar
 that squad no longer exists or is not yours; choose another	esse squad não existe mais ou não é seu; escolha outro
+send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	envie o brief como um problema de até 2000 caracteres e no máximo 20 critérios de até 500 caracteres cada

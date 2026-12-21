@@ -595,3 +595,23 @@ Task stopped	Tarefa parada
 Waiting on you	Esperando por você
 Write brief	Escrever o briefing
 Wrote	Escreveu
+Acceptance criteria	Critérios de aceite
+Acceptance criterion	Critério de aceite
+Checks	Verificações
+Cost	Custo
+Done|criterion	Atendido
+Files it expects to touch	Arquivos que pretende alterar
+How will we know it worked?	Como saberemos que funcionou?
+Opened	Aberto
+Problem	Problema
+Summary	Resumo
+Tests	Testes
+Time	Tempo
+Tokens	Tokens
+What should change, and why?	O que deve mudar, e por quê?
+{} failed	{} falharam
+{} in, {} out	{} de entrada, {} de saída
+{} min	{} min
+{} passed	{} passaram
+{} s	{} s
+{}h {}m	{} h {} min

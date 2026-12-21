@@ -84,8 +84,8 @@ fn a_text_is_said_in_a_language_of_its_own_whatever_the_interface_speaks() {
 fn a_text_is_translated_into_the_language_asked_for_whatever_the_program_speaks() {
     assert_eq!(translate_in("pt", "no such task"), "essa tarefa não existe");
     assert_eq!(translate_in("en", "no such task"), "no such task");
-    let named = translate_in("pt", "Pull request #3 merged in Tasks");
-    assert_eq!(named, "Pull request #3 mergeado em Tasks");
+    let named = translate_in("pt", "Branch fix from main in Tasks");
+    assert_eq!(named, "Branch fix a partir de main em Tasks");
 }
 
 #[test]

@@ -595,3 +595,23 @@ Task stopped	Tâche arrêtée
 Waiting on you	En attente de vous
 Write brief	Rédiger le brief
 Wrote	Écrit
+Acceptance criteria	Critères d'acceptation
+Acceptance criterion	Critère d'acceptation
+Checks	Vérifications
+Cost	Coût
+Done|criterion	Atteint
+Files it expects to touch	Fichiers qu'il prévoit de modifier
+How will we know it worked?	Comment saurons-nous que ça a marché ?
+Opened	Ouverte
+Problem	Problème
+Summary	Résumé
+Tests	Tests
+Time	Temps
+Tokens	Jetons
+What should change, and why?	Que faut-il changer, et pourquoi ?
+{} failed	{} en échec
+{} in, {} out	{} en entrée, {} en sortie
+{} min	{} min
+{} passed	{} réussis
+{} s	{} s
+{}h {}m	{} h {} min

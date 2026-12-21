@@ -1,9 +1,10 @@
 use crate::acts::Noted;
-use crate::card::{Card, item, mode_for, spoken};
+use crate::card::{Card, mode_for, spoken};
 use crate::delivery::Delivery;
 use crate::events::PLANS;
 use crate::images;
 use crate::machine::{Programs, now};
+use crate::outline::planned;
 use crate::people::Person;
 use crate::projects::{Projects, kept, remembered};
 use crate::prompts::{LOOK, following, planning};
@@ -285,7 +286,7 @@ impl Flow {
             card.say("plan", plan);
             card.say("planState", "pending");
             card.say("state", "waiting");
-            card.push(item("plan", vec![("plan", string(plan))]));
+            card.push(planned(plan));
         });
     }
 }

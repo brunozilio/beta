@@ -6,6 +6,7 @@ use crate::mapping;
 use crate::people::Person;
 use crate::snippet::place;
 use crate::store::Store;
+use crate::tally;
 use crate::value::{figure, string, text};
 use json::Value;
 use std::collections::{HashMap, VecDeque};
@@ -265,14 +266,15 @@ impl Runner {
     pub(crate) fn folded(&self, id: &str, folded: &mut Folded, event: &Value) -> bool {
         let work = |card: &mut Card| {
             let root = PathBuf::from(card.text("worktree"));
-            card.items_with(|items| {
+            let told = card.items_with(|items| {
                 let told = fold(items, event, folded);
                 if told && text(event, "type") == "tool_result" {
                     placed(items, &root);
                     mapping::heard(items, event, folded);
                 }
                 told
-            })
+            });
+            tally::kept(card, event) || told
         };
         self.store.edit(id, work).unwrap_or(false)
     }

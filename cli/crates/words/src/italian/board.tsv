@@ -595,3 +595,23 @@ Task stopped	Attività fermata
 Waiting on you	In attesa di te
 Write brief	Scrivi il brief
 Wrote	Scritto
+Acceptance criteria	Criteri di accettazione
+Acceptance criterion	Criterio di accettazione
+Checks	Controlli
+Cost	Costo
+Done|criterion	Soddisfatto
+Files it expects to touch	File che prevede di modificare
+How will we know it worked?	Come sapremo che ha funzionato?
+Opened	Aperta
+Problem	Problema
+Summary	Riepilogo
+Tests	Test
+Time	Tempo
+Tokens	Token
+What should change, and why?	Cosa deve cambiare, e perché?
+{} failed	{} falliti
+{} in, {} out	{} in entrata, {} in uscita
+{} min	{} min
+{} passed	{} superati
+{} s	{} s
+{}h {}m	{} h {} min
