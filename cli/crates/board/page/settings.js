@@ -10,44 +10,64 @@ import { t } from "./words.js";
 const ask = (method, path, body) => attempt(() => api(method, path, body));
 let stepped = false;
 
-function tabsOf({ own }, manages) {
-  const accounts = own || manages;
+function tabsOf(manages) {
   return [
     { id: "account", name: t("My account") },
     manages ? { id: "users", name: t("Users") } : null,
-    accounts ? { id: "accounts", name: t("AI providers") } : null,
-    accounts ? { id: "models", name: t("Models") } : null,
-    accounts ? { id: "connectors", name: t("Connectors") } : null,
-    own && manages ? { id: "server", name: t("Server") } : null,
-    manages ? { id: "permissions", name: t("Permissions") } : null,
+    manages ? { id: "server", name: t("Server") } : null,
     manages ? { id: "audit", name: t("Audit") } : null,
   ].filter(Boolean);
 }
 
+const MOVED = { accounts: "account", models: "account", connectors: "account", permissions: "users" };
+
+function stacked(body, ...mounts) {
+  const made = mounts.map((mount) => {
+    const node = h("div.set-part");
+    body.append(node);
+    return mount(node) || {};
+  });
+  return {
+    update: () => made.forEach((each) => each.update?.()),
+    destroy: () => made.forEach((each) => each.destroy?.()),
+  };
+}
+
+function companySignIn(node) {
+  let made = null;
+  let gone = false;
+  import("./idp.js")
+    .then((module) => {
+      if (!gone) made = module.mountIdp(node) || null;
+    })
+    .catch(() => node.remove());
+  return {
+    destroy: () => {
+      gone = true;
+      made?.destroy?.();
+    },
+  };
+}
+
 const MOUNTS = {
-  account: (body) => mountAccount(body, ask),
-  users: (body) => mountUsers(body, { ask, toast }),
-  accounts: (body) => mountAccounts(body, { server: !state.allowed.own, part: "providers" }),
-  models: (body) => mountAccounts(body, { server: !state.allowed.own, part: "models" }),
-  connectors: (body) => mountAccounts(body, { server: !state.allowed.own, part: "connectors" }),
+  account: (body) => stacked(body, (node) => mountAccount(node, ask), (node) => mountAccounts(node, { server: false })),
+  users: (body) => stacked(body, (node) => mountUsers(node, { ask, toast }), (node) => mountPermissions(node, ask), companySignIn),
   server: (body) => mountAccounts(body, { server: true }),
-  permissions: (body) => mountPermissions(body, ask),
   audit: (body) => mountAudit(body, ask),
 };
 
-function chosenTab(all, view) {
-  const wanted = view.id === "server" && !all.some((each) => each.id === "server") ? "accounts" : view.id;
+function chosenTab(all, id) {
+  const wanted = MOVED[id] || id;
   return all.find((each) => each.id === wanted) || all[0] || null;
 }
 
 export function mountSettings(root, view) {
-  const said = () => `${state.allowed.own} ${state.may.manage}`;
-  let drawn = said();
+  let drawn = state.may.manage;
   let pane = mountPane(root, view);
   return {
     update: () => {
-      if (drawn === said()) return pane.update?.();
-      drawn = said();
+      if (drawn === state.may.manage) return pane.update?.();
+      drawn = state.may.manage;
       pane.destroy?.();
       replace(root);
       pane = mountPane(root, view);
@@ -59,8 +79,8 @@ export function mountSettings(root, view) {
 }
 
 function mountPane(root, view) {
-  const all = tabsOf(state.allowed, state.may.manage);
-  const shown = chosenTab(all, view);
+  const all = tabsOf(state.may.manage);
+  const shown = chosenTab(all, view.id);
   const visit = (each) => open({ name: "settings", id: each.id });
   const tabs = h(
     "nav.set-tabs",

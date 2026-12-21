@@ -112,7 +112,6 @@ Open this worktree in a terminal	Abre este worktree em um terminal
 Optional	Opcional
 Other	Outro
 People may	As pessoas podem
-Permissions	Permissões
 Plan	Plano
 Plan ready	Plano pronto
 Previous value	Valor anterior
@@ -310,7 +309,6 @@ Added {} · Last used {}	Adicionada em {} · Usada por último em {}
 Added {} · Never used	Adicionada em {} · Nunca usada
 Administrator	Administrador
 Approver	Aprovador
-Company account	Conta da empresa
 Company sign-in	Login da empresa
 Dark	Escuro
 Deactivate	Desativar
@@ -323,11 +321,9 @@ Invite a person	Convidar uma pessoa
 Light	Claro
 My account	Minha conta
 Name or email	Nome ou e-mail
-No passkeys	Nenhuma passkey
 Operator	Operador
 Owner	Dono
 Passkeys	Passkeys
-Password	Senha
 Role	Papel
 Role of {}	Papel de {}
 Roles of people who sign in with the company account come from its groups; change them there	Os papéis de quem entra com a conta da empresa vêm dos grupos dela; mude-os lá
@@ -337,7 +333,6 @@ The owner always has access	O dono sempre tem acesso
 The owner enters with this computer's key and keeps no passkeys	O dono entra com a chave deste computador e não guarda passkeys
 The owner's role cannot change	O papel do dono não muda
 Theme	Tema
-This computer's key	A chave deste computador
 Users	Usuários
 Viewer	Leitor
 You	Você
@@ -348,8 +343,6 @@ You sign in with the company account, which keeps no passkeys here	Você entra c
 {} deactivated	{} desativado
 {} is now {}	{} agora é {}
 {} is signed out and cannot sign in. The role and the tasks are kept.	{} sai e não consegue entrar. O papel e as tarefas são mantidos.
-{} passkey	{} passkey
-{} passkeys	{} passkeys
 {} reactivated	{} reativado
 {} signs in with this name and password, shown only now.	{} entra com este nome e senha, mostrados só agora.
 Resize the stages	Redimensionar as etapas
@@ -589,3 +582,7 @@ Faster	Mais rápido
 Smarter	Mais inteligente
 Advanced	Avançado
 Reset to default	Restaurar padrão
+Your AI providers and connectors are the server's; you find them under Server.	Seus provedores de IA e conectores são os do servidor; você os encontra em Servidor.
+Connecting your own AI providers is off on this server. Ask an administrator.	Conectar seus próprios provedores de IA está desligado neste servidor. Peça a um administrador.
+Connecting your own connectors is off on this server. Ask an administrator.	Conectar seus próprios conectores está desligado neste servidor. Peça a um administrador.
+Connecting your own AI providers and connectors is off on this server. Ask an administrator.	Conectar seus próprios provedores de IA e conectores está desligado neste servidor. Peça a um administrador.

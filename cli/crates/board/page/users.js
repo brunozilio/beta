@@ -1,7 +1,7 @@
 import { avatar } from "./avatar.js";
 import { h, icon, replace } from "./dom.js";
 import { openMenu } from "./menu.js";
-import { many, t } from "./words.js";
+import { t } from "./words.js";
 
 export const ROLES = ["admin", "operator", "approver", "viewer"];
 
@@ -32,22 +32,8 @@ export function whyAccess(person, people) {
   return person.active && last(person, people) ? t("The last administrator stays active") : "";
 }
 
-export function signsOf(person) {
-  const ways = [];
-  if (person.signs.includes("sso")) ways.push(t("Company account"));
-  if (person.signs.includes("password")) ways.push(t("Password"));
-  if (person.passkeys) ways.push(many("{} passkey", "{} passkeys", person.passkeys, person.passkeys));
-  if (person.from === "owner") ways.push(t("This computer's key"));
-  return ways.join(" · ");
-}
-
 export function shownName(person) {
   return person.shown || person.name;
-}
-
-export function subOf(person) {
-  const ways = signsOf(person);
-  return shownName(person) === person.name ? ways : [person.name, ways].filter(Boolean).join(" · ");
 }
 
 function face(person) {
@@ -169,7 +155,7 @@ function userRow(person, people, change) {
         groups: [{ items: ROLES.map((each) => ({ label: roleName(each), on: each === person.role, run: () => each !== person.role && change(person, { role: each }) })) }],
       }),
   });
-  const named = h("span.set-two", {}, h("span.set-name", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null), h("span.set-sub", {}, subOf(person)));
+  const named = h("span.set-two", {}, h("span.set-name", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null));
   return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, h("div.set-line", {}, face(person), named, access, role));
 }
 

@@ -32,10 +32,19 @@ export function tokenAnswer(now, token) {
   return asks && token.trim() ? { value: token.trim() } : null;
 }
 
-export function actionOf(account, mine, connects) {
+export function actionOf(account, mine) {
   if (account.connected && (account.from === "own" || !mine)) return "disconnect";
-  if (!connects) return "none";
   return account.connected ? "use" : "connect";
+}
+
+export function ownParts({ own, providers, tools, sandboxed }) {
+  if (!own) return [{ note: t("Your AI providers and connectors are the server's; you find them under Server.") }];
+  if (!providers && !tools && !sandboxed) return [{ note: t("Connecting your own accounts needs the sandbox on this server. Ask an administrator.") }];
+  if (!providers && !tools) return [{ note: t("Connecting your own AI providers and connectors is off on this server. Ask an administrator.") }];
+  return [
+    providers ? { part: "providers" } : { note: t("Connecting your own AI providers is off on this server. Ask an administrator.") },
+    tools ? { part: "connectors" } : { note: t("Connecting your own connectors is off on this server. Ask an administrator.") },
+  ];
 }
 
 let repainting = 0;
