@@ -3,6 +3,7 @@ use crate::board::Board;
 use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::git::counted;
 use crate::images;
+use crate::mapping;
 use crate::owners::Owner;
 use crate::people::Person;
 use crate::queue::Waiting;
@@ -245,7 +246,8 @@ impl Board {
                 card.set("removed", figure(removed));
             });
         }
-        Ok(object(vec![("diff", string(diff))]))
+        let map = mapping::shown(card, &diff);
+        Ok(object(vec![("diff", string(diff)), ("map", map)]))
     }
 
     pub(crate) fn after(&self, call: &Call, done: Result<(), String>) -> Told {

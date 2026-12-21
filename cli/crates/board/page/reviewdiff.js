@@ -135,6 +135,7 @@ export function createFiles(ctx) {
           h("span.rv-caret", {}, glyph("chevron", 12)),
           h("span.rv-path", {}, dir ? h("span", {}, `${dir}/`) : null, base),
           BADGES[file.status] ? h("span.rv-badge", {}, BADGES[file.status]()) : null,
+          ctx.stale?.(file.path) ? h("span.rv-badge.rv-stale", { "data-tip": t("Changed after the review map was recorded") }, t("Changed since")) : null,
           count ? h("span.rv-file-talk", { "aria-label": t("{} notes", count) }, String(count)) : null,
         ),
         h("span.rv-delta", {}, h("span.d-add", {}, `+${file.added}`), h("span.d-del", {}, `−${file.removed}`)),
@@ -186,12 +187,14 @@ export function createFiles(ctx) {
     card?.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
   }
 
-  function update(next) {
+  function update(next, opening = "") {
     const first = !files.length;
     files = next;
     open = new Set([...open].filter((path) => files.some((file) => file.path === path)));
-    if (first && files.length) open.add(files[0].path);
-    if (!files.some((file) => file.path === current)) current = files[0]?.path || "";
+    if (opening) open.add(opening);
+    else if (first && files.length) open.add(files[0].path);
+    if (opening) current = opening;
+    else if (!files.some((file) => file.path === current)) current = files[0]?.path || "";
     cards.clear();
     replace(
       list,
@@ -216,6 +219,10 @@ export function createFiles(ctx) {
     repaint,
     reveal,
     flip: () => current && mark(current, !ctx.viewed(current)),
+    shut: (paths) => {
+      for (const path of paths) open.delete(path);
+      for (const path of paths) repaint(path);
+    },
     destroy: () => watch?.disconnect(),
   };
 }
