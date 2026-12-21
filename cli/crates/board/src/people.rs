@@ -42,7 +42,16 @@ const ANYONE: [&str; 7] = [
     "PUT /api/squad",
     "PUT /api/profile/email",
 ];
-const APPROVER: [&str; 2] = ["POST /api/cards/:id/plan", "POST /api/cards/:id/answer"];
+const APPROVER: [&str; 8] = [
+    "POST /api/cards/:id/plan",
+    "POST /api/cards/:id/answer",
+    "POST /api/cards/:id/threads",
+    "POST /api/cards/:id/comments",
+    "PATCH /api/cards/:id/comments",
+    "DELETE /api/cards/:id/comments",
+    "POST /api/cards/:id/reactions",
+    "POST /api/cards/:id/resolve",
+];
 
 const OPERATOR: [&str; 5] = [
     "GET /api/accounts",

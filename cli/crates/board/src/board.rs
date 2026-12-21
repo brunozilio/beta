@@ -83,7 +83,7 @@ fn route(method: &str, path: &str) -> Option<(String, String)> {
     Some((format!("{method} {path}"), String::new()))
 }
 
-const ROUTES: [&str; 66] = [
+const ROUTES: [&str; 73] = [
     "GET /api/github",
     "POST /api/github",
     "POST /api/github/cancel",
@@ -150,6 +150,13 @@ const ROUTES: [&str; 66] = [
     "PUT /api/company",
     "POST /api/company/token",
     "POST /api/company/test",
+    "POST /api/cards/:id/threads",
+    "POST /api/cards/:id/comments",
+    "PATCH /api/cards/:id/comments",
+    "DELETE /api/cards/:id/comments",
+    "POST /api/cards/:id/reactions",
+    "POST /api/cards/:id/resolve",
+    "POST /api/cards/:id/notes",
 ];
 
 impl Board {

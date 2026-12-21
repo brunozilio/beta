@@ -176,3 +176,13 @@ a touch's flow	o fluxo de uma etapa alterada
 a touch names {}, which is none of its flows	uma etapa alterada cita {}, que não é nenhum dos seus fluxos
 a touch of {} must name a step from 1 to {}	uma etapa alterada de {} deve ser um número de 1 a {}
 two flows are named {}	dois fluxos se chamam {}
+name the thread and the comment	indique a conversa e o comentário
+only whoever wrote a comment may change or remove it	só quem escreveu um comentário pode alterá-lo ou removê-lo
+react with one of the offered reactions	reaja com uma das reações oferecidas
+reopen the thread to reply	reabra a conversa para responder
+send the path, the side (old or new) and the line of a changed line	envie o caminho, o lado (old ou new) e a linha de uma linha alterada
+that line is not among the task's changes; reload the review and comment on a changed line	essa linha não está entre as mudanças da tarefa; recarregue a revisão e comente numa linha alterada
+that thread or comment is gone; reload the review	essa conversa ou comentário não existe mais; recarregue a revisão
+there are too many threads or comments here; resolve some and start another	há conversas ou comentários demais aqui; resolva alguns e comece outra
+there is nothing new to send; comment on a changed line first	não há nada novo para enviar; comente antes numa linha alterada
+write a comment of up to 4000 characters of plain text	escreva um comentário de até 4000 caracteres de texto simples

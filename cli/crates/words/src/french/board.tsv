@@ -380,8 +380,6 @@ Hide stages	Masquer les étapes
 Show changes	Afficher les modifications
 Hide changes	Masquer les modifications
 Add a note on a changed line first	Ajoutez d'abord une note sur une ligne modifiée
-Add a note on line {}	Ajouter une note à la ligne {}
-Add note	Ajouter la note
 Already done	Déjà terminée
 Already merged	Déjà fusionnée
 Back to the task	Retour à la tâche
@@ -389,8 +387,6 @@ Checks are failing	Les vérifications échouent
 Checks are still running	Les vérifications sont encore en cours
 Checks passing	Vérifications réussies
 Deleted	Supprimé
-Edit note	Modifier la note
-Leave a note for the agent	Laissez une note à l'agent
 Mark as viewed	Marquer comme vu
 Merge	Fusionner
 Merge method	Méthode de fusion
@@ -400,13 +396,11 @@ Moves the task to Done without a pull request	Déplace la tâche dans Terminé s
 Moves the task to Done; the pull request stays as it is on GitHub	Déplace la tâche dans Terminé ; la pull request reste telle quelle sur GitHub
 New	Nouveau
 No changes to review	Aucune modification à relire
-Note on this line	Note sur cette ligne
 Notes	Notes
 Opening…	Ouverture…
 Pull request #{} merged	Pull request #{} fusionnée
 Pushed the branch	Branche envoyée
 Rebase and merge	Rebase et fusionner
-Remove note	Supprimer la note
 Renamed	Renommé
 Request changes	Demander des modifications
 Review	Relecture
@@ -424,9 +418,7 @@ Your role may not close tasks	Votre rôle ne permet pas de fermer des tâches
 Your role may not merge	Votre rôle ne permet pas de fusionner
 Your role may not message the agent	Votre rôle ne permet pas d'écrire à l'agent
 Your role may not open pull requests	Votre rôle ne permet pas d'ouvrir des pull requests
-{} note	{} note
 {} note sent to the agent	{} note envoyée à l'agent
-{} notes	{} notes
 {} notes sent to the agent	{} notes envoyées à l'agent
 {} of {} viewed	{} sur {} vus
 All clear	Tout est à jour
@@ -624,3 +616,21 @@ Test sign-in	Tester la connexion
 The current token stops working	Le jeton actuel cesse de fonctionner
 The server uses these settings once it restarts	Le serveur utilise ces réglages après son redémarrage
 https:// address or file path	Adresse https:// ou chemin de fichier
+Comment	Commenter
+Comment on line {}	Commenter la ligne {}
+Edit comment	Modifier le commentaire
+Outdated	Obsolète
+React	Réagir
+React with {}	Réagir avec {}
+Remove comment	Retirer le commentaire
+Reopen	Rouvrir
+Reply	Répondre
+Resolve	Résoudre
+Resolved	Résolu
+Send {} note	Envoyer {} note
+Send {} notes	Envoyer {} notes
+Someone	Quelqu'un
+edited	modifié
+{} comments	{} commentaires
+{} open thread	{} conversation ouverte
+{} open threads	{} conversations ouvertes

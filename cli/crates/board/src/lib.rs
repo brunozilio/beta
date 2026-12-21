@@ -67,6 +67,7 @@ mod tasks;
 mod tested;
 #[cfg(test)]
 mod testing;
+mod threads;
 mod undo;
 mod value;
 mod web;

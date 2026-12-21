@@ -176,3 +176,13 @@ a touch's flow	il flusso di un passo modificato
 a touch names {}, which is none of its flows	un passo modificato nomina {}, che non è nessuno dei suoi flussi
 a touch of {} must name a step from 1 to {}	un passo modificato di {} deve essere un numero da 1 a {}
 two flows are named {}	due flussi si chiamano {}
+name the thread and the comment	indica la conversazione e il commento
+only whoever wrote a comment may change or remove it	solo chi ha scritto un commento può modificarlo o rimuoverlo
+react with one of the offered reactions	reagisci con una delle reazioni proposte
+reopen the thread to reply	riapri la conversazione per rispondere
+send the path, the side (old or new) and the line of a changed line	invia il percorso, il lato (old o new) e la riga di una riga modificata
+that line is not among the task's changes; reload the review and comment on a changed line	quella riga non è tra le modifiche dell'attività; ricarica la revisione e commenta una riga modificata
+that thread or comment is gone; reload the review	quella conversazione o quel commento non c'è più; ricarica la revisione
+there are too many threads or comments here; resolve some and start another	ci sono troppe conversazioni o commenti qui; risolvine alcuni e iniziane un'altra
+there is nothing new to send; comment on a changed line first	non c'è niente di nuovo da inviare; commenta prima una riga modificata
+write a comment of up to 4000 characters of plain text	scrivi un commento di al massimo 4000 caratteri di testo semplice

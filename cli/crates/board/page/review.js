@@ -5,9 +5,9 @@ import { parse } from "./patch.js";
 import { glyph } from "./glyphs.js";
 import { openMenu } from "./menu.js";
 import { typing } from "./rail.js";
-import { composerView, face } from "./thread.js";
+import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
-import { anchorOf, approveBlocked, bubblesView, deliverBlocked, fingerprint, mergeBlocked, messageOf, METHODS, queued, sendBlocked, stale, totals, viewedNow } from "./reviewfiles.js";
+import { anchorOf, approveBlocked, bubblesView, deliverBlocked, fingerprint, keyOf, mergeBlocked, METHODS, openThreads, pending, sendBlocked, totals, viewedNow } from "./reviewfiles.js";
 import { many, t } from "./words.js";
 import { changesView, clustersOf, flowsView, railView, reviewed, startOf, stepped, tabsOf, tabsView, waiting } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
@@ -45,17 +45,21 @@ function delta(added, removed) {
 
 export function mountReview(root, id, tools, pane = null) {
   const view = docOf(id);
-  const keys = { notes: `board.review.notes.${id}`, viewed: `board.review.viewed.${id}` };
-  let notes = read(keys.notes, []);
+  const keys = { viewed: `board.review.viewed.${id}` };
   let viewed = read(keys.viewed, {});
   let files = [];
   let shown;
   let composing = null;
+  let editing = null;
   let busy = "";
   let lastState = "";
+  let talked = new Map();
   let clusters = [];
   let picked = -1;
   let tab = "code";
+  const drafts = new Map();
+  const known = new Set();
+  let primed = false;
   const head = h("div.rv-head");
   const body = h("div.rv-body");
   const rail = h("aside.rv-rail");
@@ -74,26 +78,72 @@ export function mountReview(root, id, tools, pane = null) {
 
   const current = () => cardOf(id);
   const me = () => ({ id: state.me.id, name: state.me.name || state.person, photo: state.me.photo });
-  const saveNotes = () => write(keys.notes, notes);
+  const threads = () => current()?.threads || [];
+  const can = () => Boolean(state.may?.approve);
   const seen = () => files.filter((file) => viewed[file.path]).length;
   const isViewed = (path) => Boolean(viewed[path]);
   const cluster = () => clusters[picked] || null;
   const reasonLeft = () => waiting(clusters, files, isViewed);
 
+  function fresh(kept) {
+    const was = kept.fresh;
+    kept.fresh = false;
+    return was;
+  }
+
+  const talk = {
+    me: () => state.me?.id,
+    editor: (thread, comment) =>
+      composerView({
+        text: editing.text,
+        saving: t("Save"),
+        focusKey: `edit:${comment.id}`,
+        focus: fresh(editing),
+        onInput: (text) => (editing.text = text),
+        onSave: (text) => change("PATCH", "comments", { thread: thread.id, comment: comment.id, text }, () => edit(null, thread.path)),
+        onCancel: () => edit(null, thread.path),
+      }),
+  };
+
+  function threadOf(thread) {
+    return threadView(thread, {
+      me: talk.me(),
+      can: can(),
+      drafts,
+      fresh: (comment) => !known.has(comment.id) && Boolean(known.add(comment.id)),
+      editing: editing?.thread === thread.id ? editing.comment : null,
+      editor: (comment) => talk.editor(thread, comment),
+      onReply: (text) => change("POST", "comments", { thread: thread.id, text }, () => drafts.delete(thread.id)),
+      onReact: (comment, kind) => change("POST", "reactions", { thread: thread.id, comment: comment.id, kind }),
+      onResolve: (resolved) => change("POST", "resolve", { thread: thread.id, resolved }, () => resolved || focusReply(thread)),
+      onEdit: (comment) => edit({ thread: thread.id, comment: comment.id, text: comment.text, fresh: true }, thread.path),
+      onRemove: (comment) => change("DELETE", "comments", { thread: thread.id, comment: comment.id }),
+    });
+  }
+
   const listed = createFiles({
     lines: linesOf(id),
-    notes: () => notes,
+    threads,
+    can,
+    thread: threadOf,
     composing: () => composing,
     composer: () =>
       composerView({
         text: composing.text,
-        editing: Boolean(composing.id),
         by: me(),
+        line: composing.line,
+        focus: fresh(composing),
         onInput: (text) => (composing.text = text),
         onSave: keep,
         onCancel: () => compose(null),
       }),
-    compose: (file, line) => compose({ path: file.path, ...anchorOf(line), code: line.text, print: fingerprint(file.text), text: "" }),
+    compose: (file, line) => {
+      const anchor = anchorOf(line);
+      const found = threads().find((thread) => !thread.outdated && thread.path === file.path && keyOf(thread) === keyOf(anchor));
+      if (!found) return compose({ path: file.path, ...anchor, text: "", fresh: true });
+      if (found.resolved) return change("POST", "resolve", { thread: found.id, resolved: false }, () => focusReply(found));
+      focusReply(found);
+    },
     viewed: isViewed,
     stale: (path) => Boolean(cluster()?.stale.includes(path)),
     setViewed: (path, on) => {
@@ -103,15 +153,15 @@ export function mountReview(root, id, tools, pane = null) {
       paintTop(current());
       paintSide(current());
     },
-    handlers: {
-      onEdit: (note) => compose({ ...note }),
-      onRemove: (note) => {
-        notes = notes.filter((each) => each.id !== note.id);
-        saveNotes();
-        changedNotes(note.path);
-      },
-    },
   });
+
+  function focusReply(thread) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const field = [...frame.querySelectorAll("[data-focus]")].find((each) => each.getAttribute("data-focus") === `reply:${thread.id}`);
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: "nearest" });
+    }));
+  }
 
   function setViewed(paths, on) {
     for (const path of paths) {
@@ -172,19 +222,31 @@ export function mountReview(root, id, tools, pane = null) {
     if (next) listed.repaint(next.path);
   }
 
-  function keep(text) {
-    const at = Date.now();
-    const path = composing.path;
-    if (composing.id) notes = notes.map((note) => (note.id === composing.id ? { ...note, text, at } : note));
-    else notes = [...notes, { ...composing, id: `${at.toString(36)}-${Math.random().toString(36).slice(2, 8)}`, text, by: me(), at }];
-    composing = null;
-    saveNotes();
-    changedNotes(path);
+  function edit(next, path) {
+    editing = next;
+    listed.repaint(path);
   }
 
-  function changedNotes(path) {
-    listed.repaint(path);
-    paintSide(current());
+  async function change(method, action, payload, then = null) {
+    const done = await attempt(() => api(method, `/api/cards/${id}/${action}`, payload));
+    if (!done) return null;
+    then?.();
+    adopt(done);
+    return done;
+  }
+
+  async function keep(text) {
+    const { path, side, line } = composing;
+    const done = await change("POST", "threads", { path, side, line, text });
+    if (done && composing?.path === path && composing.line === line) compose(null);
+  }
+
+  function paintTalk() {
+    const now = new Map();
+    for (const thread of threads()) now.set(thread.path, `${now.get(thread.path) || ""}${JSON.stringify(thread)}`);
+    const paths = new Set([...now.keys(), ...talked.keys()]);
+    for (const path of paths) if (now.get(path) !== talked.get(path)) listed.repaint(path);
+    talked = now;
   }
 
   async function load(force = true) {
@@ -198,19 +260,14 @@ export function mountReview(root, id, tools, pane = null) {
   }
 
   async function send(requested) {
-    const waiting = queued(notes);
-    if (!waiting.length || busy) return;
+    const count = openThreads(threads()).filter(pending).length;
+    if (!count || busy) return;
     busy = requested ? "request" : "send";
     paintSide(current());
-    const done = await attempt(() => api("POST", `/api/cards/${id}/message`, { text: messageOf(waiting, requested) }));
+    const done = await attempt(() => api("POST", `/api/cards/${id}/notes`, { requested }));
     busy = "";
     if (done) {
-      const sent = Date.now();
-      const ids = new Set(waiting.map((note) => note.id));
-      notes = notes.map((note) => (ids.has(note.id) ? { ...note, sent } : note));
-      saveNotes();
-      toast(many("{} note sent to the agent", "{} notes sent to the agent", waiting.length));
-      for (const path of new Set(waiting.map((note) => note.path))) listed.repaint(path);
+      toast(many("{} note sent to the agent", "{} notes sent to the agent", count));
       adopt(done);
     }
     paintSide(current());
@@ -258,20 +315,22 @@ export function mountReview(root, id, tools, pane = null) {
 
   function paintSide(card) {
     if (!card || !files.length) return replace(side);
-    const waiting = queued(notes);
+    const open = openThreads(threads());
+    const waiting = open.filter(pending);
     const blocked = sendBlocked(waiting.length, state.may);
     const action = merger(card);
     const approveWhy = approveBlocked(card, state.may) || reasonLeft();
     const requestWhy = sendBlocked(waiting.length, state.may);
+    const sendLabel = many("Send {} note", "Send {} notes", waiting.length);
     replace(
       side,
       changesView(cluster()),
       h(
         "section.rv-notes",
         {},
-        h("header.rv-notes-head", {}, h("h2", {}, t("Notes")), h("span.rv-count", { "aria-label": many("{} note", "{} notes", waiting.length) }, String(waiting.length))),
-        waiting.length ? bubblesView(waiting, { face: (by) => face(by, true), onReveal: (note) => listed.reveal(note.path, `rv-note-${note.id}`) }) : null,
-        waiting.length ? gated("button.btn.rv-send", { reason: blocked, label: t("Send"), run: () => send(false), extra: blocked ? {} : { "data-tip": t("Send the notes to the agent"), "data-side": "top" } }, icon("arrowUp"), busy === "send" ? t("Sending…") : t("Send")) : null,
+        h("header.rv-notes-head", {}, h("h2", {}, t("Notes")), h("span.rv-count", { "aria-label": many("{} open thread", "{} open threads", open.length) }, String(open.length))),
+        open.length ? bubblesView(open, { face: (by) => face(by, true), waiting: pending, onReveal: (thread) => listed.reveal(thread.path, `rv-thread-${thread.id}`) }) : null,
+        waiting.length ? gated("button.btn.rv-send", { reason: blocked, label: sendLabel, run: () => send(false), extra: blocked ? {} : { "data-tip": t("Send the notes to the agent"), "data-side": "top" } }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
       ),
       h(
         "div.rv-verdict",
@@ -373,9 +432,7 @@ export function mountReview(root, id, tools, pane = null) {
     frame.classList.remove("bare");
     viewed = viewedNow(viewed, files);
     write(keys.viewed, viewed);
-    notes = stale(notes, files);
-    saveNotes();
-    if (composing && !files.some((file) => file.path === composing.path && fingerprint(file.text) === composing.print)) composing = null;
+    if (composing && !files.some((file) => file.path === composing.path)) composing = null;
     const named = cluster()?.name;
     clusters = clustersOf(view.map, files);
     frame.classList.toggle("mapped", clusters.length > 0);
@@ -396,10 +453,13 @@ export function mountReview(root, id, tools, pane = null) {
   function update() {
     const card = current();
     if (!card) return queueMicrotask(() => open({ name: "board" }));
+    if (!primed) for (const thread of card.threads || []) for (const comment of thread.comments || []) known.add(comment.id);
+    primed = true;
     if (card.worktree && view.diff === null && !view.diffError) load(false);
     if (lastState === "running" && card.state !== "running") load();
     lastState = card.state;
     paintBody(card);
+    paintTalk();
     paintTop(card);
     paintSide(card);
   }

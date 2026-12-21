@@ -380,8 +380,6 @@ Hide stages	Phasen ausblenden
 Show changes	Änderungen zeigen
 Hide changes	Änderungen ausblenden
 Add a note on a changed line first	Füge zuerst eine Notiz an einer geänderten Zeile hinzu
-Add a note on line {}	Notiz zu Zeile {} hinzufügen
-Add note	Notiz hinzufügen
 Already done	Bereits erledigt
 Already merged	Bereits gemergt
 Back to the task	Zurück zur Aufgabe
@@ -389,8 +387,6 @@ Checks are failing	Die Prüfungen schlagen fehl
 Checks are still running	Die Prüfungen laufen noch
 Checks passing	Prüfungen bestanden
 Deleted	Gelöscht
-Edit note	Notiz bearbeiten
-Leave a note for the agent	Hinterlasse eine Notiz für den Agenten
 Mark as viewed	Als gesehen markieren
 Merge	Mergen
 Merge method	Merge-Methode
@@ -400,13 +396,11 @@ Moves the task to Done without a pull request	Verschiebt die Aufgabe ohne Pull R
 Moves the task to Done; the pull request stays as it is on GitHub	Verschiebt die Aufgabe nach Erledigt; der Pull Request bleibt auf GitHub, wie er ist
 New	Neu
 No changes to review	Keine Änderungen zu prüfen
-Note on this line	Notiz zu dieser Zeile
 Notes	Notizen
 Opening…	Wird geöffnet…
 Pull request #{} merged	Pull Request #{} gemergt
 Pushed the branch	Branch gepusht
 Rebase and merge	Rebase und mergen
-Remove note	Notiz entfernen
 Renamed	Umbenannt
 Request changes	Änderungen anfordern
 Review	Prüfung
@@ -424,9 +418,7 @@ Your role may not close tasks	Deine Rolle darf keine Aufgaben schließen
 Your role may not merge	Deine Rolle darf nicht mergen
 Your role may not message the agent	Deine Rolle darf dem Agenten nicht schreiben
 Your role may not open pull requests	Deine Rolle darf keine Pull Requests öffnen
-{} note	{} Notiz
 {} note sent to the agent	{} Notiz an den Agenten gesendet
-{} notes	{} Notizen
 {} notes sent to the agent	{} Notizen an den Agenten gesendet
 {} of {} viewed	{} von {} gesehen
 All clear	Alles erledigt
@@ -624,3 +616,21 @@ Test sign-in	Anmeldung testen
 The current token stops working	Das aktuelle Token funktioniert nicht mehr
 The server uses these settings once it restarts	Der Server nutzt diese Einstellungen nach dem Neustart
 https:// address or file path	https://-Adresse oder Dateipfad
+Comment	Kommentieren
+Comment on line {}	Zeile {} kommentieren
+Edit comment	Kommentar bearbeiten
+Outdated	Veraltet
+React	Reagieren
+React with {}	Mit {} reagieren
+Remove comment	Kommentar entfernen
+Reopen	Wieder öffnen
+Reply	Antworten
+Resolve	Erledigen
+Resolved	Erledigt
+Send {} note	{} Notiz senden
+Send {} notes	{} Notizen senden
+Someone	Jemand
+edited	bearbeitet
+{} comments	{} Kommentare
+{} open thread	{} offene Unterhaltung
+{} open threads	{} offene Unterhaltungen

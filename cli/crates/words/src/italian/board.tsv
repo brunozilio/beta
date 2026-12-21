@@ -380,8 +380,6 @@ Hide stages	Nascondi le fasi
 Show changes	Mostra le modifiche
 Hide changes	Nascondi le modifiche
 Add a note on a changed line first	Aggiungi prima una nota su una riga modificata
-Add a note on line {}	Aggiungi una nota alla riga {}
-Add note	Aggiungi nota
 Already done	Già completata
 Already merged	Già unita
 Back to the task	Torna all'attività
@@ -389,8 +387,6 @@ Checks are failing	I controlli non passano
 Checks are still running	I controlli sono ancora in corso
 Checks passing	Controlli superati
 Deleted	Eliminato
-Edit note	Modifica nota
-Leave a note for the agent	Lascia una nota all'agente
 Mark as viewed	Segna come visto
 Merge	Unisci
 Merge method	Metodo di unione
@@ -400,13 +396,11 @@ Moves the task to Done without a pull request	Sposta l'attività in Completate s
 Moves the task to Done; the pull request stays as it is on GitHub	Sposta l'attività in Completate; la pull request resta com'è su GitHub
 New	Nuovo
 No changes to review	Nessuna modifica da rivedere
-Note on this line	Nota su questa riga
 Notes	Note
 Opening…	Apertura…
 Pull request #{} merged	Pull request #{} unita
 Pushed the branch	Branch inviato
 Rebase and merge	Rebase e unisci
-Remove note	Rimuovi nota
 Renamed	Rinominato
 Request changes	Richiedi modifiche
 Review	Revisione
@@ -424,9 +418,7 @@ Your role may not close tasks	Il tuo ruolo non può chiudere attività
 Your role may not merge	Il tuo ruolo non può unire
 Your role may not message the agent	Il tuo ruolo non può scrivere all'agente
 Your role may not open pull requests	Il tuo ruolo non può aprire pull request
-{} note	{} nota
 {} note sent to the agent	{} nota inviata all'agente
-{} notes	{} note
 {} notes sent to the agent	{} note inviate all'agente
 {} of {} viewed	{} di {} visti
 All clear	Tutto in ordine
@@ -624,3 +616,21 @@ Test sign-in	Prova l'accesso
 The current token stops working	Il token attuale smette di funzionare
 The server uses these settings once it restarts	Il server usa queste impostazioni dopo il riavvio
 https:// address or file path	Indirizzo https:// o percorso di file
+Comment	Commenta
+Comment on line {}	Commenta la riga {}
+Edit comment	Modifica commento
+Outdated	Obsoleto
+React	Reagisci
+React with {}	Reagisci con {}
+Remove comment	Rimuovi commento
+Reopen	Riapri
+Reply	Rispondi
+Resolve	Risolvi
+Resolved	Risolto
+Send {} note	Invia {} nota
+Send {} notes	Invia {} note
+Someone	Qualcuno
+edited	modificato
+{} comments	{} commenti
+{} open thread	{} conversazione aperta
+{} open threads	{} conversazioni aperte

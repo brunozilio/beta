@@ -177,6 +177,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "PUT /api/company" => act("sign-in change", signing(&call.body)),
         "POST /api/company/token" => act("directory token", Vec::new()),
         "POST /api/company/test" => act("sign-in test", signing(&call.body)),
+        route if crate::threads::ROUTES.contains(&route) => crate::threads::act(call)?,
         _ => return None,
     })
 }

@@ -2,7 +2,7 @@ import { h, icon, replace, split } from "./dom.js";
 import { fileBody, said, stateOf } from "./changes.js";
 import { glyph } from "./glyphs.js";
 import { talkView } from "./thread.js";
-import { anchorOf, keyOf, rowsOf, SPLIT_AT } from "./reviewfiles.js";
+import { anchorOf, keyOf, openThreads, rowsOf, SPLIT_AT } from "./reviewfiles.js";
 import { t } from "./words.js";
 
 const BADGES = { added: () => t("New"), deleted: () => t("Deleted"), renamed: () => t("Renamed") };
@@ -48,19 +48,25 @@ export function createFiles(ctx) {
   }
 
   function plus(file, line) {
+    if (!ctx.can()) return null;
     const anchor = anchorOf(line);
-    const label = t("Add a note on line {}", anchor.line);
+    const label = t("Comment on line {}", anchor.line);
     return h("button.rv-add", { type: "button", "aria-label": label, "data-tip": label, "data-side": "top", onclick: () => ctx.compose(file, line) }, icon("plus"));
   }
 
   function talk(file, line, side) {
-    const anchor = anchorOf(line);
-    const key = keyOf(anchor);
+    const key = keyOf(anchorOf(line));
     const composing = ctx.composing();
     const writing = composing && composing.path === file.path && keyOf(composing) === key;
-    const notes = ctx.notes().filter((note) => note.path === file.path && keyOf(note) === key && note.id !== (writing ? composing.id : null));
-    if (!notes.length && !writing) return null;
-    return talkView({ side, notes, composer: writing ? ctx.composer() : null, handlers: ctx.handlers });
+    const threads = ctx.threads().filter((thread) => !thread.outdated && thread.path === file.path && keyOf(thread) === key);
+    if (!threads.length && !writing) return null;
+    return talkView({ side, children: [threads.map(ctx.thread), writing ? ctx.composer() : null] });
+  }
+
+  function outdated(file) {
+    const threads = ctx.threads().filter((thread) => thread.outdated && thread.path === file.path);
+    if (!threads.length) return null;
+    return talkView({ side: "wide.rv-was", children: threads.map(ctx.thread) });
   }
 
   const changed = (token) => token && token.line.kind !== "ctx";
@@ -70,7 +76,7 @@ export function createFiles(ctx) {
     const { line } = token;
     const kind = line.kind === "ctx" ? "keep" : line.kind;
     return h(
-      `div.snip.${kind}${changed(token) ? ".can" : ""}`,
+      `div.snip.${kind}${changed(token) && ctx.can() ? ".can" : ""}`,
       {},
       h("span.n", {}, String(side === "old" ? line.old : line.new)),
       h("span.s", {}, line.kind === "add" ? "+" : line.kind === "del" ? "−" : ""),
@@ -102,8 +108,10 @@ export function createFiles(ctx) {
       tokens.map((token) => {
         if (token.gap) return token.gap;
         if (!changed(token)) return token.row;
-        token.row.classList.add("can");
-        token.row.append(plus(file, token.line));
+        token.row.classList.toggle("can", ctx.can());
+        token.row.querySelector(".rv-add")?.remove();
+        const add = plus(file, token.line);
+        if (add) token.row.append(add);
         return [token.row, talk(file, token.line, "wide")];
       }),
     );
@@ -111,16 +119,16 @@ export function createFiles(ctx) {
 
   function body(file) {
     const state = stateOf(file);
-    if (state) return h("div.cstate", {}, state);
+    if (state) return [outdated(file), h("div.cstate", {}, state)];
     const tokens = tokensOf(file, fileBody(file, ctx.lines));
-    return wide ? splitView(file, tokens) : unifiedView(file, tokens);
+    return [outdated(file), wide ? splitView(file, tokens) : unifiedView(file, tokens)];
   }
 
   function cardOf(file, index) {
     const shown = open.has(file.path);
     const seen = ctx.viewed(file.path);
     const { base, dir } = split(file.path);
-    const count = ctx.notes().filter((note) => note.path === file.path && !note.sent).length;
+    const count = openThreads(ctx.threads()).filter((thread) => thread.path === file.path).length;
     const fold = `rv-fold-${index}`;
     const check = h("input", { type: "checkbox", checked: seen, onchange: (event) => mark(file.path, event.target.checked) });
     const card = h(
@@ -136,7 +144,7 @@ export function createFiles(ctx) {
           h("span.rv-path", {}, dir ? h("span", {}, `${dir}/`) : null, base),
           BADGES[file.status] ? h("span.rv-badge", {}, BADGES[file.status]()) : null,
           ctx.stale?.(file.path) ? h("span.rv-badge.rv-stale", { "data-tip": t("Changed after the review map was recorded") }, t("Changed since")) : null,
-          count ? h("span.rv-file-talk", { "aria-label": t("{} notes", count) }, String(count)) : null,
+          count && !shown ? h("span.rv-file-talk", { "aria-label": t("{} open threads", count) }, String(count)) : null,
         ),
         h("span.rv-delta", {}, h("span.d-add", {}, `+${file.added}`), h("span.d-del", {}, `−${file.removed}`)),
         h("label.rv-viewed", { "data-tip": t("Mark as viewed"), "data-keys": "V" }, check, h("span.rv-check", { "aria-hidden": "true" }, glyph("check", 12)), t("Viewed"), h("kbd.rv-viewed-key", { "aria-hidden": "true" }, "V")),
@@ -150,11 +158,18 @@ export function createFiles(ctx) {
     const index = files.findIndex((file) => file.path === path);
     const old = cards.get(path);
     if (index < 0 || !old) return;
-    const focused = old.contains(document.activeElement) ? document.activeElement.className : "";
+    const active = old.contains(document.activeElement) ? document.activeElement : null;
+    const focused = active?.className || "";
+    const key = active?.getAttribute?.("data-focus") || "";
+    const caret = key && typeof active.selectionStart === "number" ? [active.selectionStart, active.selectionEnd] : null;
     const next = cardOf(files[index], index);
     old.replaceWith(next);
     cards.set(path, next);
     if (focused.includes("rv-file-toggle")) next.querySelector(".rv-file-toggle")?.focus({ preventScroll: true });
+    const again = key ? [...next.querySelectorAll("[data-focus]")].find((each) => each.getAttribute("data-focus") === key) : null;
+    if (!again) return;
+    again.focus({ preventScroll: true });
+    if (caret) again.setSelectionRange(...caret);
   }
 
   function focusOn(path) {
