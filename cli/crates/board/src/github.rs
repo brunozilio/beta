@@ -1,5 +1,5 @@
 use crate::machine::Programs;
-use crate::value::{object, text};
+use crate::value::{figure, object, text};
 use json::Value;
 use std::path::Path;
 
@@ -47,13 +47,27 @@ pub fn create(
     })
 }
 
-pub fn checks_of(rollup: &[Value]) -> &'static str {
+fn states(rollup: &[Value]) -> Vec<String> {
     let state = |each: &Value| {
         let named = ["conclusion", "state", "status"].map(|name| text(each, name));
         let named = named.into_iter().find(|name| !name.is_empty());
         named.unwrap_or("").to_uppercase()
     };
-    let states: Vec<String> = rollup.iter().map(state).collect();
+    rollup.iter().map(state).collect()
+}
+
+pub fn passed_of(rollup: &[Value]) -> (u64, u64) {
+    let states = states(rollup);
+    let settled =
+        |state: &&String| !FAILED.contains(&state.as_str()) && !WAITING.contains(&state.as_str());
+    (
+        states.iter().filter(settled).count() as u64,
+        states.len() as u64,
+    )
+}
+
+pub fn checks_of(rollup: &[Value]) -> &'static str {
+    let states = states(rollup);
     let any = |wanted: &[&str]| states.iter().any(|state| wanted.contains(&state.as_str()));
     if states.is_empty() {
         return "";
@@ -72,6 +86,7 @@ pub fn view(programs: &Programs, path: &Path, number: Option<&str>) -> Option<Va
     let found = json::parse(&ran.out).ok().filter(|_| ran.ok)?;
     let kept = |name: &str| found.get(name).cloned().unwrap_or(Value::Null);
     let rollup = found.get("statusCheckRollup").and_then(Value::as_array);
+    let (passed, total) = passed_of(rollup.unwrap_or_default());
     Some(object(vec![
         ("url", kept("url")),
         ("number", kept("number")),
@@ -82,6 +97,8 @@ pub fn view(programs: &Programs, path: &Path, number: Option<&str>) -> Option<Va
             "checks",
             Value::String(checks_of(rollup.unwrap_or_default()).to_string()),
         ),
+        ("checksPassed", figure(passed)),
+        ("checksTotal", figure(total)),
     ]))
 }
 
