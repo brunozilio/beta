@@ -157,6 +157,12 @@ impl access::People for Folk {
         });
         Ok(())
     }
+
+    fn set_email(&self, id: &str, email: &str) -> Result<(), String> {
+        let email = access::email(email)?;
+        self.profiled(id, |profile, _| profile.email = email);
+        Ok(())
+    }
 }
 
 impl Folk {

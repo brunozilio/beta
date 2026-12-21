@@ -7,7 +7,7 @@ const PROGRAM: &str = r##"#!/bin/sh
 echo x >> asked
 env | grep _PERSON= > person
 [ "$2" = bad ] && { echo no home >&2; exit 1; }
-echo '{"accounts":[{"id":"'$2'"}]}'
+echo '{"accounts":[{"id":"'$2'"}],"catalog":[{"name":"figma","label":"Figma","mark":"M0 0z"}]}'
 "##;
 
 #[test]
@@ -19,7 +19,10 @@ fn the_accounts_are_read_from_the_program_once_a_minute_for_each_language() {
     let accounts = Accounts::new(&program, programs());
     for _ in 0..2 {
         let read = accounts.read(&home.0, "pt", None).unwrap();
-        assert_eq!(read.to_json(), r#"{"accounts":[{"id":"pt"}],"tools":[]}"#);
+        assert_eq!(
+            read.to_json(),
+            r#"{"accounts":[{"id":"pt"}],"tools":[],"catalog":[{"name":"figma","label":"Figma","mark":"M0 0z"}]}"#
+        );
     }
     assert_eq!(home.read("asked"), "x\n");
     let ana = Some(("ana", r#"{"folder":"/a"}"#));

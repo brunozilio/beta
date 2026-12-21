@@ -115,3 +115,14 @@ fn routes_come_only_with_a_gateway_each_a_path_sent_to_an_https_address() {
         )]
     );
 }
+
+#[test]
+fn a_preset_may_bring_its_mark_as_one_svg_path_and_nothing_else() {
+    let with = |mark: &str| PLAIN.replace(r#""about""#, &format!(r#""mark":"{mark}","about""#));
+    let drawn = preset(&json::parse(&with("M0 0h24v24H0z")).unwrap()).unwrap();
+    assert_eq!(drawn.mark, "M0 0h24v24H0z");
+    assert_eq!(preset(&json::parse(PLAIN).unwrap()).unwrap().mark, "");
+    for wrong in ["M0 0\\\"/><script>", "url(#a)", &"M0 0".repeat(1001)] {
+        assert!(refused(&with(wrong)).contains("mark"), "{wrong}");
+    }
+}

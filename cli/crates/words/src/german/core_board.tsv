@@ -82,7 +82,7 @@ your role on this server does not allow that; ask whoever manages it	deine Rolle
 {} open tasks belong to this project; finish or delete them first	{} offene Aufgaben gehören zu diesem Projekt; schließ sie ab oder lösche sie zuerst
 GitHub did not list the repositories: {}	GitHub hat die Repositorys nicht aufgelistet: {}
 GitHub did not say who signed in: {}	GitHub hat nicht gesagt, wer sich angemeldet hat: {}
-adding projects is off on this server; ask an administrator	Projekte hinzufügen ist auf diesem Server aus; frag einen Administrator
+only an administrator adds repositories to a squad; ask one	nur ein Administrator fügt einem Squad Repositorys hinzu; frag einen
 cannot clone {}: {}	{} lässt sich nicht klonen: {}
 cannot keep the sign-in: {}	die Anmeldung lässt sich nicht speichern: {}
 cannot keep {}: {}	{} lässt sich nicht speichern: {}
@@ -171,3 +171,4 @@ two clusters are named {}; name each its own	zwei Gruppen heißen {}; gib jeder 
 send the id of the squad to switch to	sende die ID des Teams, zu dem gewechselt werden soll
 that squad no longer exists or is not yours; choose another	dieses Team gibt es nicht mehr oder es ist nicht deins; wähle ein anderes
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	sende das Briefing als Problem mit höchstens 2000 Zeichen und höchstens 20 Kriterien mit je höchstens 500 Zeichen
+write an email such as ana@example.com, or leave it empty	schreib eine E-Mail wie ana@example.com oder lass das Feld leer

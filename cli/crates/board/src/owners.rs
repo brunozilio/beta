@@ -17,7 +17,6 @@ pub struct Allowed {
     pub providers: bool,
     pub tools: bool,
     pub shared: bool,
-    pub projects: bool,
 }
 
 impl Default for Allowed {
@@ -26,7 +25,6 @@ impl Default for Allowed {
             providers: true,
             tools: true,
             shared: true,
-            projects: false,
         }
     }
 }
@@ -41,7 +39,6 @@ impl Allowed {
             providers: flag("providers", self.providers),
             tools: flag("tools", self.tools),
             shared: flag("shared", self.shared),
-            projects: flag("projects", self.projects),
         }
     }
 
@@ -56,7 +53,6 @@ impl Allowed {
             providers: false,
             tools: false,
             shared: false,
-            projects: false,
         };
         read.map(|given| none.changed(&given))
             .map_err(|why| format!("cannot read {}: {why}", file.display()))
@@ -73,7 +69,6 @@ impl Allowed {
             ("providers", Value::Bool(self.providers)),
             ("tools", Value::Bool(self.tools)),
             ("shared", Value::Bool(self.shared)),
-            ("projects", Value::Bool(self.projects)),
         ])
     }
 
@@ -83,7 +78,6 @@ impl Allowed {
                 providers: true,
                 tools: true,
                 shared: true,
-                projects: true,
             };
         }
         Allowed {

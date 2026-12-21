@@ -669,8 +669,6 @@ fn only_an_administrator_says_what_people_may_do() {
 fn only_an_administrator_adds_changes_or_removes_a_project_and_everyone_reads_what_they_may() {
     let Bench { folder, board } = bench("own-projects");
     let ana = person("ana", Role::Operator, false);
-    let allow = ("PUT /api/permissions", r#"{"projects":true}"#);
-    assert_eq!(call(&board, &admin(), allow).0, 200);
     let home = folder.0.join("home");
     let shelf = crate::hub::shelf(&home, &crate::owners::Owner::from(&ana));
     repository(&shelf.join("acme/shop"));
@@ -680,6 +678,9 @@ fn only_an_administrator_adds_changes_or_removes_a_project_and_everyone_reads_wh
     );
     let add = |who: &Person| call(&board, who, ("POST /api/projects", &hers));
     assert_eq!(add(&ana).0, 403);
+    assert_eq!(call(&board, &ana, ("GET /api/github/repos", "")).0, 403);
+    let clone = ("POST /api/github/clone", r#"{"repo":"acme/shop"}"#);
+    assert_eq!(call(&board, &ana, clone).0, 403);
     let (status, made) = add(&admin());
     assert_eq!(status, 200, "{}", made.to_json());
     let address = |method: &str| format!("{method} /api/projects/{}", text(&made, "id"));

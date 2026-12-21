@@ -64,6 +64,10 @@ impl People for Roll {
     fn portray(&self, id: &str, photo: Option<(&[u8], &str)>) -> Result<(), String> {
         people::profiles::portray(&self.home, id, photo)
     }
+
+    fn set_email(&self, id: &str, email: &str) -> Result<(), String> {
+        people::profiles::mail(&self.home, id, email)
+    }
 }
 
 #[cfg(test)]

@@ -30,3 +30,39 @@ export function plug(extra = "") {
   span.innerHTML = `<svg class="icon ${extra}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/></svg>`;
   return span.firstElementChild;
 }
+
+const SVG = "http://www.w3.org/2000/svg";
+
+export function drawn(path, extra = "") {
+  const svg = document.createElementNS(SVG, "svg");
+  svg.setAttribute("class", `icon ${extra}`.trim());
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "currentColor");
+  svg.setAttribute("aria-hidden", "true");
+  const line = document.createElementNS(SVG, "path");
+  line.setAttribute("d", path);
+  svg.append(line);
+  return svg;
+}
+
+export function markOf({ mark, label, name }) {
+  if (mark) return drawn(mark);
+  const letter = String(label || name || "?").trim().charAt(0).toUpperCase();
+  const span = document.createElement("span");
+  span.className = "set-letter";
+  span.setAttribute("aria-hidden", "true");
+  span.textContent = letter;
+  return span;
+}
+
+export function passkeyMark(extra = "") {
+  const span = document.createElement("span");
+  span.innerHTML = `<svg class="icon ${extra}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.6" cy="8" r="2.8"/><path d="M8.4 8h5.2M11.4 8v2.2M13.6 8v1.6"/></svg>`;
+  return span.firstElementChild;
+}
+
+export function uploadMark(extra = "") {
+  const span = document.createElement("span");
+  span.innerHTML = `<svg class="icon ${extra}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10.6V3.2M5.2 5.8L8 3l2.8 2.8"/><path d="M3 10.4v1.4a1.4 1.4 0 0 0 1.4 1.4h7.2a1.4 1.4 0 0 0 1.4-1.4v-1.4"/></svg>`;
+  return span.firstElementChild;
+}

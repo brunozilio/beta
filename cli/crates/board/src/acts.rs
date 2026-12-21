@@ -156,6 +156,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             "squad switch",
             vec![("squad", text(&call.body, "id").to_string())],
         ),
+        "PUT /api/profile/email" => act("profile email", Vec::new()),
         _ => return None,
     })
 }

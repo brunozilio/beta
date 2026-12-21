@@ -70,6 +70,7 @@ impl Accounts {
         Ok(object(vec![
             ("accounts", listed("accounts")),
             ("tools", listed("tools")),
+            ("catalog", listed("catalog")),
         ]))
     }
 }

@@ -1,5 +1,6 @@
-use super::{Named, account, asked, spent, tools};
+use super::{Named, account, address, asked, catalog, spent, tools};
 use builtin::store::Source;
+use commands::views::connectors::catalog::{Catalog, Preset};
 use sdk::spend::Call;
 use sdk::{Access, Info, Plan, Usage, Window};
 
@@ -81,6 +82,33 @@ fn each_tool_tells_whose_it_is() {
     };
     assert_eq!(
         tools(Some(&config), &source).to_json(),
-        r#"[{"name":"jira","kind":"rest","from":"server"},{"name":"figma","kind":"mcp","from":"own"}]"#
+        r#"[{"name":"jira","kind":"rest","from":"server","address":"u"},{"name":"figma","kind":"mcp","from":"own","address":"u"}]"#
+    );
+}
+
+#[test]
+fn a_tool_shows_its_address_without_what_could_carry_a_secret() {
+    assert_eq!(address("https://mcp.notion.com/mcp"), "mcp.notion.com/mcp");
+    assert_eq!(
+        address("https://me:pw@mcp.test/sse/?key=sk-1#x"),
+        "mcp.test/sse"
+    );
+    assert_eq!(address("http://127.0.0.1:47961/"), "127.0.0.1:47961");
+    assert_eq!(address(""), "");
+}
+
+#[test]
+fn the_catalog_names_each_service_with_its_label_and_mark() {
+    let mut presets = Catalog::default();
+    let preset = |name: &str, mark: &str| Preset {
+        name: name.to_string(),
+        label: name.to_uppercase(),
+        mark: mark.to_string(),
+        ..Preset::default()
+    };
+    presets.presets = vec![preset("figma", "M0 0h1z"), preset("zephyr", "")];
+    assert_eq!(
+        catalog(&presets).to_json(),
+        r#"[{"name":"figma","label":"FIGMA","mark":"M0 0h1z"},{"name":"zephyr","label":"ZEPHYR","mark":""}]"#
     );
 }

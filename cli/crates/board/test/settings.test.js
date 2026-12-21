@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { auditPath, paging, refused } from "../page/audit.js";
-import { actionOf, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine } from "../page/connect.js";
+import { catalogueOf } from "../page/catalogue.js";
+import { fullest, inOrder } from "../page/providers.js";
+import { actionOf, hubAction, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine } from "../page/connect.js";
 import { ordered, rowState } from "../page/mcp.js";
 import { toggles } from "../page/permissions.js";
 
@@ -116,13 +118,12 @@ test("a provider row offers one action: connect, use mine, disconnect or none", 
   assert.equal(actionOf({ connected: true, from: "server" }, false, true), "disconnect");
 });
 
-test("the permissions are four switches, the person's own accounts needing the sandbox", () => {
-  const off = toggles({ providers: true, tools: false, shared: true, projects: false, sandboxed: false });
+test("the permissions are three switches, the person's own accounts needing the sandbox", () => {
+  const off = toggles({ providers: true, tools: false, shared: true, sandboxed: false });
   assert.deepEqual(off.map((each) => [each.id, each.on, each.needs]), [
     ["providers", true, true],
     ["tools", false, true],
     ["shared", true, false],
-    ["projects", false, false],
   ]);
   assert.equal(toggles({ sandboxed: true }).some((each) => each.needs), false);
 });
@@ -138,4 +139,37 @@ test("the audit offers more while there is a next page and says when nothing mat
   assert.deepEqual(paging(0, null), { more: false, none: true });
   assert.equal(refused({ did: "sign in refused" }), true);
   assert.equal(refused({ did: "signed in" }), false);
+});
+
+test("the AI providers keep one order, the ones it does not know after them as they came", () => {
+  const ids = ["compatible", "kiro", "local", "openai", "claude", "grok", "antigravity", "copilot"].map((id) => ({ id }));
+  assert.deepEqual(inOrder(ids).map((each) => each.id), ["claude", "openai", "copilot", "antigravity", "grok", "kiro", "compatible", "local"]);
+});
+
+test("a provider's row shows the plan window nearest its limit", () => {
+  assert.equal(fullest([]), null);
+  assert.equal(fullest(undefined), null);
+  assert.equal(fullest([{ label: "Session", used: 12 }, { label: "Week", used: 62.4 }, { label: "Fable", used: "x" }]).label, "Week");
+});
+
+test("the connectors list every service the server knows, connected or not, then the other tools by whose they are", () => {
+  const found = {
+    catalog: [{ name: "figma", label: "Figma", mark: "M0 0z" }, { name: "zephyr", label: "Zephyr Scale", mark: "" }],
+    tools: [{ name: "figma", kind: "rest", from: "server" }, { name: "notion", kind: "mcp", from: "own", address: "mcp.notion.com/mcp" }, { name: "docs", kind: "mcp", from: "server" }],
+  };
+  const { known, own, shared } = catalogueOf(found);
+  assert.deepEqual(known.map((each) => [each.name, each.connected, each.from]), [["figma", true, "server"], ["zephyr", false, ""]]);
+  assert.deepEqual(own.map((each) => each.name), ["notion"]);
+  assert.deepEqual(shared.map((each) => each.name), ["docs"]);
+  assert.deepEqual(catalogueOf({ tools: [] }), { known: [], own: [], shared: [] });
+  assert.equal(actionOf(known[0], true, true), "use");
+  assert.equal(actionOf(known[1], true, false), "none");
+});
+
+test("the GitHub row cancels a sign-in under way, disconnects one's own and connects only who may", () => {
+  assert.equal(hubAction({ pending: { url: "u" }, connected: true, from: "own" }), "cancel");
+  assert.equal(hubAction({ pending: { problem: "no" }, connected: false, own: true }), "connect");
+  assert.equal(hubAction({ connected: true, from: "own", own: true }), "disconnect");
+  assert.equal(hubAction({ connected: true, from: "server", own: true }), "use");
+  assert.equal(hubAction({ connected: false, own: false }), "none");
 });

@@ -1,10 +1,8 @@
 #{} on GitHub	#{} no GitHub
 30 days: {}	30 dias: {}
-Accounts	Contas
 Action	Ação
 Actions	Ações
 Add comment	Adicionar comentário
-Add projects from their GitHub	Adicionar projetos do próprio GitHub
 Add this folder	Adicionar esta pasta
 Address the page ended on	Endereço em que a página parou
 Agent	Agente
@@ -327,7 +325,6 @@ Search…	Buscar…
 Access of people who sign in with the company account is set by the company	O acesso de quem entra com a conta da empresa é definido pela empresa
 Access of {}	Acesso de {}
 Active	Ativo
-Add or remove passkeys	Adicionar ou remover passkeys
 Added {} · Last used {}	Adicionada em {} · Usada por último em {}
 Added {} · Never used	Adicionada em {} · Nunca usada
 Administrator	Administrador
@@ -481,7 +478,6 @@ Unread	Não lido
 Account saved	Conta salva
 Authorization: a token from an environment variable	Authorization: um token de uma variável de ambiente
 Paste the token	Cole o token
-Profile	Perfil
 That image cannot be read; choose another	Não foi possível ler essa imagem; escolha outra
 Token of the server	Token do servidor
 Upload photo	Enviar foto
@@ -580,3 +576,10 @@ Resize the squads	Redimensionar os squads
 Add person…	Adicionar pessoa…
 What should {} know before it starts?	O que {} deve saber antes de começar?
 People	Pessoas
+Add	Adicionar
+Add a passkey	Adicionar uma passkey
+Email	E-mail
+Name of the passkey	Nome da passkey
+Passkey added	Passkey adicionada
+Passkey removed	Passkey removida
+Your password	Sua senha

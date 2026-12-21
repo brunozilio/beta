@@ -85,5 +85,6 @@ export function profileChanges(saved, draft) {
   if (draft.display.trim() !== saved.display) changes.push(["PUT", "/api/profile", { name: draft.display.trim() }]);
   if (draft.picture && draft.picture !== saved.picture) changes.push(["PUT", "/api/profile/photo", { photo: dataOf(draft.picture) }]);
   else if (!draft.picture && saved.picture) changes.push(["DELETE", "/api/profile/photo"]);
+  if (draft.email.trim() !== saved.email) changes.push(["PUT", "/api/profile/email", { email: draft.email.trim() }]);
   return changes;
 }

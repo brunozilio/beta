@@ -51,22 +51,19 @@
 .set-line > .btn { min-width: 104px; }
 .btn.sure { border-color: color-mix(in srgb, var(--stop) 40%, transparent); color: var(--stop); }
 
-.set-windows { display: flex; flex-direction: column; gap: 6px; padding: 0 12px 14px 56px; margin-top: -4px; }
-.set-window { display: grid; grid-template-columns: minmax(96px, 180px) minmax(80px, 1fr) 40px minmax(96px, 170px); align-items: center; gap: 12px; font-size: var(--type-meta); color: var(--text-3); }
-.set-window-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-line > .set-name { flex: none; width: 168px; }
+.set-line > .btn.ghost { border-color: var(--ring); }
+.set-letter { font-size: var(--type-meta); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
+.set-usage { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: var(--type-meta); color: var(--text-3); border-radius: var(--radius-xs); }
+.set-usage:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.set-plan { flex: none; width: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-usage .set-bar { flex: none; width: 120px; }
+.set-share { font-variant-numeric: tabular-nums; }
 .set-bar { height: 4px; border-radius: 2px; background: var(--bg-key); overflow: hidden; }
 .set-bar i { display: block; height: 100%; border-radius: 2px; background: var(--text-2); transition: width var(--regular) var(--ease-out); }
 .set-bar i.high { background: var(--stop); }
-.set-window-share { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
-.set-window-reset { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .set-item > .set-problem { padding: 0 12px 14px 56px; margin-top: -4px; }
-
-.set-hub { padding: 0 8px 0 12px; }
-.set-hub .use-head { min-height: 56px; gap: 12px; }
-.set-hub .use-head > .icon:first-child { width: 32px; height: 32px; padding: 7px; border-radius: 9px; background: var(--bg-button); box-shadow: inset 0 0 0 1px var(--ring); color: var(--text); }
-.set-hub .use-head h2 { font-size: var(--type-base); font-weight: 500; }
-.set-hub .use-head > .btn { min-width: 104px; }
-.set-hub .sign-row, .set-hub .sign-problem { padding: 0 0 14px 44px; margin: 0; }
+.set-below { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 0 12px 14px 56px; }
 
 .use-card { border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--bg-card); padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; }
 .use-head { display: flex; align-items: center; gap: 8px; }

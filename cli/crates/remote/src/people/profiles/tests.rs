@@ -1,4 +1,4 @@
-use super::{all, forget, photo, portray, present};
+use super::{all, forget, mail, photo, portray, present};
 use crate::people::{add, remove};
 use access::Role;
 use std::os::unix::fs::PermissionsExt;
@@ -67,4 +67,27 @@ fn removing_a_person_forgets_their_profile_too() {
     remove(&home, "ana").unwrap();
     assert!(all(&home).is_empty());
     assert!(forget(&home, "nobody").is_ok());
+}
+
+#[test]
+fn a_person_keeps_an_email_of_their_own_until_they_clear_it_or_are_forgotten() {
+    let home = scratch("mailed");
+    mail(&home, "ana", " ana@example.com ").unwrap();
+    assert_eq!(all(&home)[0].email, "ana@example.com");
+    assert_eq!(all(&home)[0].name, "");
+    present(&home, "ana", "Ana").unwrap();
+    mail(&home, "ana", "").unwrap();
+    assert_eq!(all(&home)[0].email, "");
+    mail(&home, "ana", "ana@example.com").unwrap();
+    forget(&home, "ana").unwrap();
+    assert!(all(&home).is_empty());
+}
+
+#[test]
+fn what_is_not_an_email_is_refused_and_the_one_kept_stays() {
+    let home = scratch("unmailed");
+    mail(&home, "ana", "ana@example.com").unwrap();
+    assert!(mail(&home, "ana", "not an email").is_err());
+    assert!(mail(&home, "", "ana@example.com").is_err());
+    assert_eq!(all(&home)[0].email, "ana@example.com");
 }

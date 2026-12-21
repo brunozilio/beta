@@ -11,11 +11,13 @@ const ask = (method, path, body) => attempt(() => api(method, path, body));
 let stepped = false;
 
 function tabsOf({ own }, manages) {
+  const accounts = own || manages;
   return [
     { id: "account", name: t("My account") },
     manages ? { id: "users", name: t("Users") } : null,
-    own ? { id: "accounts", name: t("Accounts") } : null,
-    manages ? { id: "server", name: own ? t("Server") : t("Accounts") } : null,
+    accounts ? { id: "accounts", name: t("AI providers") } : null,
+    accounts ? { id: "connectors", name: t("Connectors") } : null,
+    own && manages ? { id: "server", name: t("Server") } : null,
     manages ? { id: "permissions", name: t("Permissions") } : null,
     manages ? { id: "audit", name: t("Audit") } : null,
   ].filter(Boolean);
@@ -24,14 +26,16 @@ function tabsOf({ own }, manages) {
 const MOUNTS = {
   account: (body) => mountAccount(body, ask),
   users: (body) => mountUsers(body, { ask, toast }),
-  accounts: (body) => mountAccounts(body, false),
-  server: (body) => mountAccounts(body, true),
+  accounts: (body) => mountAccounts(body, { server: !state.allowed.own, part: "providers" }),
+  connectors: (body) => mountAccounts(body, { server: !state.allowed.own, part: "connectors" }),
+  server: (body) => mountAccounts(body, { server: true }),
   permissions: (body) => mountPermissions(body, ask),
   audit: (body) => mountAudit(body, ask),
 };
 
 function chosenTab(all, view) {
-  return all.find((each) => each.id === view.id) || all[0] || null;
+  const wanted = view.id === "server" && !all.some((each) => each.id === "server") ? "accounts" : view.id;
+  return all.find((each) => each.id === wanted) || all[0] || null;
 }
 
 export function mountSettings(root, view) {

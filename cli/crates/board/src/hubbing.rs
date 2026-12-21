@@ -99,8 +99,8 @@ impl Board {
             "POST /api/github" => self.hub.sign_in(programs, home, &owner)?,
             "POST /api/github/cancel" => self.hub.cancel(programs, &owner),
             "DELETE /api/github" => self.hub.forget(programs, home, &owner)?,
-            "GET /api/github/repos" | "POST /api/github/clone" if !may("projects") => {
-                let why = "adding projects is off on this server; ask an administrator";
+            "GET /api/github/repos" | "POST /api/github/clone" if !owner.manages => {
+                let why = "only an administrator adds repositories to a squad; ask one";
                 return Err(refuse(403, why));
             }
             "GET /api/github/repos" => {

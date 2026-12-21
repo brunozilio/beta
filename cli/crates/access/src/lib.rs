@@ -2,8 +2,10 @@ use json::Value;
 use std::net::IpAddr;
 use std::time::Duration;
 
+mod email;
 mod pending;
 
+pub use email::email;
 pub use pending::Pending;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -167,6 +169,7 @@ pub struct Profile {
     pub id: String,
     pub name: String,
     pub photo: String,
+    pub email: String,
 }
 
 pub trait People: Send + Sync {
@@ -185,6 +188,8 @@ pub trait People: Send + Sync {
     fn photo(&self, id: &str) -> Option<Vec<u8>>;
 
     fn portray(&self, id: &str, photo: Option<(&[u8], &str)>) -> Result<(), String>;
+
+    fn set_email(&self, id: &str, email: &str) -> Result<(), String>;
 }
 
 #[cfg(test)]
