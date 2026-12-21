@@ -20,7 +20,7 @@ function body(lines) {
 }
 
 function actions(send, extra) {
-  return h("div.ask-actions", {}, h("span.ask-esc", {}, t("Esc to close")), extra || null, h("button.btn", { onclick: () => send({ closed: true }) }, t("Close")));
+  return h("div.ask-actions", {}, h("button.btn.ghost", { onclick: () => send({ closed: true }) }, t("Close"), h("kbd", {}, t("Esc"))), extra || null);
 }
 
 function list(choices, send, kept, valueOf = (index) => index, turns) {
@@ -93,7 +93,7 @@ function typed(dialog, send, kept) {
     input.value = kept.text;
   }
   requestAnimationFrame(() => (document.activeElement?.closest?.(".dialog") ? null : input.focus()));
-  return [input, actions(send, h("button.btn.primary", { onclick: () => send({ value: kept.text }) }, dialog.kind === "edit" ? t("Save") : t("Send")))];
+  return [input, actions(send, h("button.btn.primary", { onclick: () => send({ value: kept.text }) }, dialog.kind === "edit" ? t("Save") : t("Send"), dialog.kind === "edit" ? null : h("kbd", {}, "↵")))];
 }
 
 function shown(steps, answers, index) {
@@ -144,9 +144,8 @@ function form(dialog, send, kept) {
     h(
       "div.ask-actions",
       {},
-      h("span.ask-esc", {}, t("Esc to close")),
-      dialog.back ? h("button.btn", { onclick: () => send({ value: "back" }) }, t("Back")) : null,
-      h("button.btn", { onclick: () => send({ closed: true }) }, t("Cancel")),
+      dialog.back ? h("button.btn.ghost.ask-back", { onclick: () => send({ value: "back" }) }, t("Back")) : null,
+      h("button.btn.ghost", { onclick: () => send({ closed: true }) }, t("Cancel"), h("kbd", {}, t("Esc"))),
       h("button.btn.primary", { onclick: submit }, dialog.submit || t("Done|button")),
     ),
   ];
@@ -177,7 +176,7 @@ function tabs(dialog, send, kept) {
         )
       : null,
     h("pre.dialog-body.dialog-sheet", {}, (all[at]?.lines || []).join("\n") || " "),
-    h("div.ask-actions", {}, h("span.ask-esc", {}, t("Esc to close")), h("button.btn.primary", { onclick: () => send({ value: true }) }, t("Close"))),
+    h("div.ask-actions", {}, h("button.btn.primary", { onclick: () => send({ value: true }) }, t("Close"), h("kbd", {}, t("Esc")))),
   ];
 }
 
