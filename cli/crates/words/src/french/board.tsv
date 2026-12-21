@@ -464,7 +464,6 @@ Add a note on line {}	Ajouter une note à la ligne {}
 Add note	Ajouter la note
 Already done	Déjà terminée
 Already merged	Déjà fusionnée
-Approve and close	Approuver et fermer
 Back to the task	Retour à la tâche
 Checks are failing	Les vérifications échouent
 Checks are still running	Les vérifications sont encore en cours
@@ -545,3 +544,25 @@ That image cannot be read; choose another	Cette image est illisible ; choisissez
 Token of the server	Jeton du serveur
 Upload photo	Importer une photo
 Variable	Variable
+After	Après
+Approve	Approuver
+Before	Avant
+Capture	Capture
+Captured by the agent	Capturé par l'agent
+Changed after the review map was recorded	Modifié après l'enregistrement de la carte de revue
+Changed since	Modifié depuis
+Cluster reviewed	Groupe relu
+Clusters	Groupes
+Flows	Parcours
+Mark reviewed	Marquer comme relu
+Open {} larger	Ouvrir {} en grand
+Other changes	Autres changements
+Preview	Aperçu
+Start here	Commencez ici
+Undo	Annuler
+What changes	Ce qui change
+{} cluster left	Il reste {} groupe
+{} clusters left	Il reste {} groupes
+{} file left	Il reste {} fichier
+{} files left	Il reste {} fichiers
+{} of {} clusters reviewed	{} sur {} groupes relus

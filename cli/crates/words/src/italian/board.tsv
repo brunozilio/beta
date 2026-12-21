@@ -464,7 +464,6 @@ Add a note on line {}	Aggiungi una nota alla riga {}
 Add note	Aggiungi nota
 Already done	Già completata
 Already merged	Già unita
-Approve and close	Approva e chiudi
 Back to the task	Torna all'attività
 Checks are failing	I controlli non passano
 Checks are still running	I controlli sono ancora in corso
@@ -545,3 +544,25 @@ That image cannot be read; choose another	Impossibile leggere quell'immagine; sc
 Token of the server	Token del server
 Upload photo	Carica foto
 Variable	Variabile
+After	Dopo
+Approve	Approva
+Before	Prima
+Capture	Cattura
+Captured by the agent	Catturato dall'agente
+Changed after the review map was recorded	Modificato dopo la registrazione della mappa di revisione
+Changed since	Modificato da allora
+Cluster reviewed	Gruppo revisionato
+Clusters	Gruppi
+Flows	Flussi
+Mark reviewed	Segna come revisionato
+Open {} larger	Apri {} più grande
+Other changes	Altre modifiche
+Preview	Anteprima
+Start here	Inizia qui
+Undo	Annulla
+What changes	Cosa cambia
+{} cluster left	Manca {} gruppo
+{} clusters left	Mancano {} gruppi
+{} file left	Manca {} file
+{} files left	Mancano {} file
+{} of {} clusters reviewed	{} di {} gruppi revisionati

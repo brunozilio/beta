@@ -9,10 +9,12 @@ import { composerView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
 import { anchorOf, approveBlocked, deliverBlocked, fingerprint, mergeBlocked, messageOf, METHODS, queued, sendBlocked, stale, totals, viewedNow } from "./reviewfiles.js";
 import { many, t } from "./words.js";
+import { changesView, clustersOf, flowsView, railView, reviewed, startOf, stepped, tabsOf, tabsView, waiting } from "./reviewmap.js";
+import { shotsView } from "./reviewshots.js";
+import { neighbours } from "./stages.js";
 
 const METHOD = "board.review.method";
 const LABELS = { merge: () => t("Create a merge commit"), squash: () => t("Squash and merge"), rebase: () => t("Rebase and merge") };
-const BUTTONS = { merge: () => t("Merge"), squash: () => t("Squash and merge"), rebase: () => t("Rebase and merge") };
 const CHECKS = { passing: ["done", () => t("Checks passing")], failing: ["fail", () => t("Checks failing")], pending: ["wait", () => t("Checks running")] };
 
 function read(key, fallback) {
@@ -49,11 +51,15 @@ export function mountReview(root, id, tools, pane = null) {
   let composing = null;
   let busy = "";
   let lastState = "";
+  let clusters = [];
+  let picked = -1;
+  let tab = "code";
   const head = h("div.rv-head");
   const body = h("div.rv-body");
+  const rail = h("aside.rv-rail");
   const centre = h("section.rv-main", { "aria-label": t("Changes") }, head, body);
   const side = h("aside.rv-side", { "aria-label": t("Notes") });
-  const frame = h("div.rv", {}, centre, side);
+  const frame = h("div.rv", {}, rail, centre, side);
   root.append(frame);
   tools?.classList.add("review-bar");
 
@@ -61,6 +67,9 @@ export function mountReview(root, id, tools, pane = null) {
   const me = () => ({ id: state.me.id, name: state.me.name || state.person, photo: state.me.photo });
   const saveNotes = () => write(keys.notes, notes);
   const seen = () => files.filter((file) => viewed[file.path]).length;
+  const isViewed = (path) => Boolean(viewed[path]);
+  const cluster = () => clusters[picked] || null;
+  const reasonLeft = () => waiting(clusters, files, isViewed);
 
   const listed = createFiles({
     lines: linesOf(id),
@@ -76,14 +85,14 @@ export function mountReview(root, id, tools, pane = null) {
         onCancel: () => compose(null),
       }),
     compose: (file, line) => compose({ path: file.path, ...anchorOf(line), code: line.text, print: fingerprint(file.text), text: "" }),
-    viewed: (path) => Boolean(viewed[path]),
+    viewed: isViewed,
+    stale: (path) => Boolean(cluster()?.stale.includes(path)),
     setViewed: (path, on) => {
-      const file = files.find((each) => each.path === path);
-      if (on && file) viewed[path] = fingerprint(file.text);
-      else delete viewed[path];
-      write(keys.viewed, viewed);
+      setViewed([path], on);
+      paintRail();
       paintHead();
       paintTop(current());
+      paintSide(current());
     },
     handlers: {
       onEdit: (note) => compose({ ...note }),
@@ -94,6 +103,58 @@ export function mountReview(root, id, tools, pane = null) {
       },
     },
   });
+
+  function setViewed(paths, on) {
+    for (const path of paths) {
+      const file = files.find((each) => each.path === path);
+      if (on && file) viewed[path] = fingerprint(file.text);
+      else delete viewed[path];
+    }
+    write(keys.viewed, viewed);
+  }
+
+  function paintRail() {
+    if (!clusters.length) return replace(rail);
+    replace(rail, railView({ clusters, picked, start: startOf(view.map, clusters), viewed: isViewed, onPick: pick }));
+  }
+
+  function showCluster(fresh) {
+    const now = cluster();
+    if (!tabsOf(now).some(([each]) => each === tab)) tab = "code";
+    paintRail();
+    if (tab === "preview") replace(body, shotsView(id, now, view.map?.at));
+    else if (tab === "flows") replace(body, flowsView(now));
+    else {
+      replace(body, listed.element);
+      listed.update(now.files, fresh ? (now.files.find((file) => !isViewed(file.path)) || now.files[0]).path : "");
+    }
+    paintHead();
+    paintTop(current());
+    paintSide(current());
+  }
+
+  function pick(index) {
+    if (!clusters.length) return;
+    picked = stepped(clusters.length, index, 0);
+    tab = "code";
+    if (composing) compose(null);
+    showCluster(true);
+    centre.scrollTop = 0;
+  }
+
+  function markCluster() {
+    const now = cluster();
+    if (!now) return;
+    const paths = now.files.map((file) => file.path);
+    const undo = reviewed(now, isViewed);
+    setViewed(paths, !undo);
+    if (undo) return showCluster(true);
+    if (tab === "code") listed.shut(paths);
+    const next = clusters.findIndex((each) => !reviewed(each, isViewed));
+    toast(t("Cluster reviewed"));
+    if (next >= 0) pick(next);
+    else showCluster(false);
+  }
 
   function compose(next) {
     const before = composing?.path;
@@ -164,7 +225,7 @@ export function mountReview(root, id, tools, pane = null) {
   const method = () => (METHODS.includes(localStorage.getItem(METHOD)) ? localStorage.getItem(METHOD) : "merge");
   const merge = () => act("merge", () => api("POST", `/api/cards/${id}/merge`, { method: method() }), (done) => t("Pull request #{} merged", done.pull?.number ?? ""));
 
-  function pick(anchor) {
+  function choose(anchor) {
     openMenu({
       anchor,
       label: t("Merge method"),
@@ -180,9 +241,9 @@ export function mountReview(root, id, tools, pane = null) {
       return [gated("button.btn.primary.rv-wide", { reason, label: t("Open pull request"), run: deliver }, icon("pull"), busy === "deliver" ? t("Opening…") : t("Open pull request")), reason];
     }
     if (pull.state === "MERGED") return [h("div.rv-merged", { role: "status" }, icon("merged"), t("Merged"), h("span", {}, `#${pull.number}`)), ""];
-    const reason = mergeBlocked(card, state.may);
-    const chevron = h(`button.btn${reason ? "" : ".primary"}.rv-method`, { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Merge method"), "data-tip": t("Merge method"), onclick: () => pick(chevron) }, icon("down"));
-    const main = gated("button.btn.primary.rv-merge-main", { reason, label: BUTTONS[method()](), run: merge }, icon("merged"), busy === "merge" ? t("Merging…") : BUTTONS[method()]());
+    const reason = mergeBlocked(card, state.may) || reasonLeft();
+    const chevron = h(`button.btn${reason ? "" : ".primary"}.rv-method`, { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Merge method"), "data-tip": t("Merge method"), onclick: () => choose(chevron) }, icon("down"));
+    const main = gated("button.btn.primary.rv-merge-main", { reason, label: t("Merge"), run: merge, extra: reason ? {} : { "data-tip": LABELS[method()](), "data-keys": "M" } }, icon("merged"), busy === "merge" ? t("Merging…") : [t("Merge"), h("kbd", { "aria-hidden": "true" }, "M")]);
     return [h("div.rv-merge", { role: "group", "aria-label": t("Merge") }, main, chevron), reason];
   }
 
@@ -191,10 +252,11 @@ export function mountReview(root, id, tools, pane = null) {
     const waiting = queued(notes);
     const blocked = sendBlocked(waiting.length, state.may);
     const [action, why] = merger(card);
-    const approveWhy = approveBlocked(card, state.may);
+    const approveWhy = approveBlocked(card, state.may) || reasonLeft();
     const requestWhy = sendBlocked(waiting.length, state.may);
     replace(
       side,
+      changesView(cluster()),
       h(
         "section.rv-notes",
         {},
@@ -222,20 +284,38 @@ export function mountReview(root, id, tools, pane = null) {
       h(
         "div.rv-verdict",
         {},
+        cluster() ? marker(cluster()) : null,
         action,
         why ? h("p.rv-why", { role: "status" }, why) : null,
         h(
           "div.rv-verdict-row",
           {},
-          gated("button.btn.ghost.rv-approve", { reason: approveWhy, label: t("Approve and close"), run: approve, extra: approveWhy ? {} : { "data-tip": card.pull ? t("Moves the task to Done; the pull request stays as it is on GitHub") : t("Moves the task to Done without a pull request") } }, icon("check"), t("Approve and close")),
+          gated("button.btn.ghost.rv-approve", { reason: approveWhy, label: t("Approve"), run: approve, extra: approveWhy ? {} : { "data-tip": card.pull ? t("Moves the task to Done; the pull request stays as it is on GitHub") : t("Moves the task to Done without a pull request") } }, icon("check"), t("Approve")),
           gated("button.btn.ghost.danger.rv-request", { reason: requestWhy, label: t("Request changes"), run: () => send(true), extra: requestWhy ? {} : { "data-tip": t("Sends the notes to the agent and asks for changes") } }, icon("x"), busy === "request" ? t("Sending…") : t("Request changes")),
         ),
       ),
     );
   }
 
+  function marker(now) {
+    const done = reviewed(now, isViewed);
+    const tip = done ? { "data-tip": t("Undo"), "data-keys": "R" } : {};
+    return h(`button.btn${done ? "" : ".primary"}.rv-wide.rv-mark`, { type: "button", onclick: markCluster, ...tip }, done ? [icon("check"), t("Reviewed")] : [t("Mark reviewed"), h("kbd", { "aria-hidden": "true" }, "R")]);
+  }
+
   function paintHead() {
     if (!files.length) return replace(head);
+    const now = cluster();
+    if (now) {
+      const sum = totals(now.files);
+      const seenHere = now.files.filter((file) => isViewed(file.path)).length;
+      return replace(
+        head,
+        h("h1.rv-title", { title: now.name }, now.name),
+        h("span.rv-meta", {}, many("{} file", "{} files", now.files.length), delta(sum.added, sum.removed)),
+        tabsView({ cluster: now, tab, seen: seenHere, onTab: (next) => ((tab = next), showCluster(false)) }),
+      );
+    }
     const sum = totals(files);
     const done = seen();
     replace(
@@ -261,9 +341,15 @@ export function mountReview(root, id, tools, pane = null) {
       tools,
       files.length || pull ? [source, delta(added, removed)] : null,
       check ? h(`span.rv-checks.${pull.checks}`, { "data-tip": check[1](), "aria-label": check[1](), role: "img" }, glyph(check[0], 14)) : null,
-      files.length ? h("span.rv-progress", { "data-tip": t("{} of {} viewed", seen(), files.length) }, `${seen()}/${files.length}`, h("span.rv-bar", { "aria-hidden": "true" }, h("i", { style: { width: `${(seen() / files.length) * 100}%` } }))) : null,
+      files.length ? progress() : null,
       pull ? h("a.btn.rv-pr", { href: pull.url, target: "_blank", rel: "noreferrer" }, t("View PR"), icon("external")) : null,
     );
+  }
+
+  function progress() {
+    const [done, all] = clusters.length ? [clusters.filter((each) => reviewed(each, isViewed)).length, clusters.length] : [seen(), files.length];
+    const tip = clusters.length ? t("{} of {} clusters reviewed", done, all) : t("{} of {} viewed", done, all);
+    return h("span.rv-progress", { "data-tip": tip }, `${done}/${all}`, h("span.rv-bar", { "aria-hidden": "true" }, h("i", { style: { width: `${(done / all) * 100}%` } })));
   }
 
   function back() {
@@ -273,13 +359,16 @@ export function mountReview(root, id, tools, pane = null) {
 
   function empty(text, action) {
     frame.classList.add("bare");
+    frame.classList.remove("mapped");
+    clusters = [];
+    replace(rail);
     replace(head);
     replace(side);
     replace(body, h("div.rv-none", {}, h("div.rv-none-art", { "aria-hidden": "true" }, h("span"), h("span", {}, h("i"), h("i"), h("i"))), h("h2", {}, text), action));
   }
 
   function paintBody(card) {
-    const key = view.diffError ? `error:${view.diffError}` : card.worktree ? view.diff : "";
+    const key = view.diffError ? `error:${view.diffError}` : card.worktree ? `${view.diff}\n${JSON.stringify(view.map)}` : "";
     if (key === shown) return;
     shown = key;
     if (view.diffError && view.diff === null) return empty(t("Couldn't load the changes"), h("button.btn", { type: "button", onclick: () => load() }, t("Try again")));
@@ -295,6 +384,17 @@ export function mountReview(root, id, tools, pane = null) {
     notes = stale(notes, files);
     saveNotes();
     if (composing && !files.some((file) => file.path === composing.path && fingerprint(file.text) === composing.print)) composing = null;
+    const named = cluster()?.name;
+    clusters = clustersOf(view.map, files);
+    frame.classList.toggle("mapped", clusters.length > 0);
+    if (clusters.length) {
+      const kept = clusters.findIndex((each) => each.name === named);
+      const fresh = kept < 0;
+      picked = fresh ? startOf(view.map, clusters) : kept;
+      return showCluster(fresh);
+    }
+    picked = -1;
+    replace(rail);
     replace(body, listed.element);
     listed.update(files);
     paintHead();
@@ -311,11 +411,29 @@ export function mountReview(root, id, tools, pane = null) {
     paintSide(card);
   }
 
+  function hop(by) {
+    const { prev, next } = neighbours(state.cards, id);
+    const target = by < 0 ? prev : next;
+    if (target && pane) pane.show(target.id);
+  }
+
+  function merging() {
+    const card = current();
+    if (card?.pull && card.pull.state !== "MERGED" && !mergeBlocked(card, state.may) && !reasonLeft()) merge();
+  }
+
   function onKey(event) {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target) || (pane && !pane.active())) return;
-    if (event.key !== "v" && event.key !== "V") return;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target) || (pane && !pane.active()) || !files.length) return;
+    const key = event.key.toLowerCase();
+    const moves = { j: 1, k: -1 };
+    if (moves[key] && event.shiftKey) hop(moves[key]);
+    else if (moves[key] && clusters.length) pick(picked + moves[key]);
+    else if (key === "m" && !event.shiftKey) merging();
+    else if (key === "r" && !event.shiftKey && clusters.length) markCluster();
+    else if (key === "v" && tab !== "code") (tab = "code"), showCluster(false);
+    else if (key === "v") listed.flip();
+    else return;
     event.preventDefault();
-    listed.flip();
   }
   document.addEventListener("keydown", onKey);
 
