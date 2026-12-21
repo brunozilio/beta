@@ -366,3 +366,11 @@ Variable holding the token	Variable contenant le jeton
 Waiting for approval	En attente d'approbation
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Variable du jeton
+modified	modifié
+renamed	renommé
+{} unchanged line	{} ligne inchangée
+{} unchanged lines	{} lignes inchangées
+Too large to show here	Trop volumineux pour être affiché ici
+No changes to the content	Aucune modification du contenu
+Couldn't load the changes	Impossible de charger les modifications
+Resize the changes	Redimensionner les modifications

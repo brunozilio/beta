@@ -13,7 +13,7 @@ macro_rules! served {
 
 fn script(path: &str) -> Option<&'static str> {
     served![path; ".js";
-        "accounts", "app", "asking", "board", "brand", "comments", "composer", "consolepanel", "dialogs", "diff", "diffblock", "dom", "editor", "figures", "folders", "folding", "hub", "logos", "md", "menu", "models", "paths", "permissions", "pictures", "projects", "rail", "sash", "session", "settings", "side", "timeline", "tips", "top", "words", "cardview", "glyphs", "draft", "audit", "connect", "mcp",
+        "accounts", "app", "asking", "board", "brand", "comments", "composer", "consolepanel", "dialogs", "diff", "diffblock", "dom", "editor", "figures", "folders", "folding", "hub", "logos", "md", "menu", "models", "paths", "permissions", "pictures", "projects", "rail", "sash", "session", "settings", "side", "timeline", "tips", "top", "words", "cardview", "glyphs", "draft", "audit", "connect", "mcp", "patch", "changes",
     ]
 }
 
