@@ -2,7 +2,7 @@ constant uint SORT_ROWS = 16;
 constant uint MOST_ROUTES = 4096;
 
 kernel void experts_sort(device const uint* chosen [[buffer(0)]], device uint* list [[buffer(1)]],
-                         device uint* tiles [[buffer(2)]], constant uint* v [[buffer(3)]],
+                         device uint* tiles [[buffer(2)]], device uint* grids [[buffer(3)]], constant uint* v [[buffer(4)]],
                          uint e [[thread_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]],
                          uint group [[simdgroup_index_in_threadgroup]]) {
     threadgroup ushort routes[MOST_ROUTES];
@@ -32,7 +32,14 @@ kernel void experts_sort(device const uint* chosen [[buffer(0)]], device uint* l
         before += totals[g];
     }
     if (e == EXPERTS) {
-        tiles[0] = before.y + own.y;
+        uint total = before.y + own.y;
+        tiles[0] = total;
+        grids[0] = INNER / 32;
+        grids[1] = total;
+        grids[2] = 1;
+        grids[3] = 2048 / 32;
+        grids[4] = total;
+        grids[5] = 1;
     }
     uint at = before.x;
     if (e < EXPERTS) {

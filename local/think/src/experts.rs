@@ -6,7 +6,6 @@ use crate::weights::{Matrix, Planes, RAW, Step, joined, planes};
 const EXPERTS: usize = 256;
 const ROUTED: usize = EXPERTS + 1;
 const SLOTS: usize = CHOSEN + 1;
-const INNER: usize = 512;
 
 pub struct Experts {
     router: Matrix,
@@ -52,9 +51,8 @@ impl Experts {
         let n = words(&[count]);
         let route = [&s.router, &s.chosen, &s.shares];
         batch.call("route", [[count, 1], [EXPERTS, 1]], &route, &n)?;
-        let sort = [&s.chosen, &s.list, &s.tiles];
+        let sort = [&s.chosen, &s.list, &s.tiles, &s.grids];
         batch.call("experts_sort", [[1, 1], [EXPERTS + 1, 1]], &sort, &n)?;
-        let tiles = most_tiles(count);
         let [gate, up, down] = &self.shared;
         let buffers = [
             &self.gate.data,
@@ -67,7 +65,7 @@ impl Experts {
             &s.act,
         ];
         let values = words(&[self.gate.format, count]);
-        batch.call("moe_up", [[INNER / 32, tiles], [256, 1]], &buffers, &values)?;
+        batch.call_from("moe_up", 256, &buffers, &values, (&s.grids, 0))?;
         let buffers = [
             &self.down.data,
             &down.data,
@@ -77,12 +75,7 @@ impl Experts {
             &s.ys,
         ];
         let values = words(&[self.down.format, count]);
-        batch.call(
-            "moe_down",
-            [[WIDTH / 32, tiles], [256, 1]],
-            &buffers,
-            &values,
-        )?;
+        batch.call_from("moe_down", 256, &buffers, &values, (&s.grids, 3))?;
         let buffers = [&s.ys, &s.shares, &s.router, &s.branch];
         batch.call(
             "experts_combine",
