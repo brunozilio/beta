@@ -108,7 +108,7 @@ impl Attend {
         let groups = [HEADS + 2 * SHARED, count];
         batch.call("attend_prepare", [groups, [HEAD, 1]], &prepare, &place)?;
         let attend = [&s.q, &cache.codes, &cache.scales, &s.packed, &s.out];
-        batch.call("attend", [[HEADS, count], [32, 1]], &attend, &place)?;
+        batch.call("attend", [[HEADS, count], [512, 1]], &attend, &place)?;
         let width = HEADS * HEAD;
         self.out.apply(
             batch,

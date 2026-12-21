@@ -107,6 +107,22 @@ kernel void mix_up(device const uchar* weights [[buffer(0)]], device const float
     }
 }
 
+kernel void mix_out(device const float* y [[buffer(0)]], device const float* g [[buffer(1)]],
+                    device float* h [[buffer(2)]], constant uint* v [[buffer(3)]],
+                    uint2 at [[thread_position_in_grid]]) {
+    uint d = at.x;
+    uint row = at.y;
+    if (d >= WIDTH || row >= v[0]) {
+        return;
+    }
+    float sum = 0.0f;
+    for (uint s = 0; s < STREAMS; s++) {
+        ulong c = ulong(row) * WIDTH * STREAMS + s * WIDTH + d;
+        sum += y[c] * sig(g[c]);
+    }
+    h[row * WIDTH + d] = bf(sum / 4.0f);
+}
+
 kernel void combine(device float* x [[buffer(0)]], device const float* branch [[buffer(1)]],
                     device const float* weights [[buffer(2)]], constant uint* v [[buffer(3)]],
                     uint2 at [[thread_position_in_grid]]) {

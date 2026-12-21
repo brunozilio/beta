@@ -83,7 +83,11 @@ kernel void attend_prepare(device const float* qg [[buffer(0)]], device const fl
 kernel void attend(device const float* q [[buffer(0)]], device const char* codes [[buffer(1)]],
                    device const float* scales [[buffer(2)]], device const float* qg [[buffer(3)]],
                    device float* out [[buffer(4)]], constant Place& at_ [[buffer(5)]],
-                   uint2 at [[threadgroup_position_in_grid]], uint lane [[thread_index_in_simdgroup]]) {
+                   uint2 at [[threadgroup_position_in_grid]], uint lane [[thread_index_in_simdgroup]],
+                   uint group [[simdgroup_index_in_threadgroup]]) {
+    threadgroup float tops[16];
+    threadgroup float totals[16];
+    threadgroup float accs[16][HEAD];
     uint head = at.x;
     uint row = at.y;
     uint position = at_.first + row;
@@ -98,7 +102,7 @@ kernel void attend(device const float* q [[buffer(0)]], device const char* codes
     float most = -INFINITY;
     float total = 0.0f;
     float acc[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-    for (uint j = 0; j <= position; j++) {
+    for (uint j = group; j <= position; j += 16) {
         ulong slot = ulong(j) * SHARED + kv;
         device const char* key = codes + slot * HEAD + lane * 8;
         float part = 0.0f;
@@ -116,6 +120,32 @@ kernel void attend(device const float* q [[buffer(0)]], device const char* codes
             acc[i] = fma(weight, float(value[i]), acc[i] * fix);
         }
         most = top;
+    }
+    for (uint i = 0; i < 8; i++) {
+        accs[group][lane * 8 + i] = acc[i];
+    }
+    if (lane == 0) {
+        tops[group] = most;
+        totals[group] = total;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (group != 0) {
+        return;
+    }
+    float high = tops[0];
+    for (uint g = 1; g < 16; g++) {
+        high = max(high, tops[g]);
+    }
+    total = 0.0f;
+    for (uint i = 0; i < 8; i++) {
+        acc[i] = 0.0f;
+    }
+    for (uint g = 0; g < 16; g++) {
+        float fix = tops[g] == -INFINITY ? 0.0f : fast::exp(tops[g] - high);
+        total += totals[g] * fix;
+        for (uint i = 0; i < 8; i++) {
+            acc[i] += accs[g][lane * 8 + i] * fix;
+        }
     }
     device const float* gate = qg + row * HEADS * HEAD * 2 + head * HEAD * 2 + HEAD + lane * 8;
     device float* to = out + (row * HEADS + head) * HEAD + lane * 8;

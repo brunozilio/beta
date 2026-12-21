@@ -3,7 +3,7 @@ use crate::gguf::{Gguf, Kind};
 use crate::gpu::{Batch, Device, words};
 use apple::gpu::Buffer;
 
-const FEW: usize = 2;
+pub const FEW: usize = 2;
 const FRAGMENT: usize = 16;
 const MOST_SPLITS: usize = 8;
 const PART: usize = 512;
