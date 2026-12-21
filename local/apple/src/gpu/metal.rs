@@ -167,6 +167,14 @@ impl Buffer {
     }
 }
 
+fn size(of: [usize; 2]) -> Size {
+    Size {
+        width: of[0],
+        height: of[1],
+        depth: 1,
+    }
+}
+
 impl Pass {
     pub fn run(
         &self,
@@ -175,6 +183,38 @@ impl Pass {
         buffers: &[&Buffer],
         values: &[u32],
     ) -> Result<(), String> {
+        if work.groups.contains(&0) {
+            return self.bind(library, &work, buffers, values).map(|_| ());
+        }
+        let encoder = self.bind(library, &work, buffers, values)?;
+        send!(encoder, c"dispatchThreadgroups:threadsPerThreadgroup:",
+            size(work.groups) => Size, size(work.threads) => Size; ());
+        Ok(())
+    }
+
+    pub fn run_from(
+        &self,
+        library: &Library,
+        work: Work,
+        buffers: &[&Buffer],
+        values: &[u32],
+        grid: (&Buffer, usize),
+    ) -> Result<(), String> {
+        let (from, word) = grid;
+        from.fits(word + 3)?;
+        let encoder = self.bind(library, &work, buffers, values)?;
+        send!(encoder, c"dispatchThreadgroupsWithIndirectBuffer:indirectBufferOffset:threadsPerThreadgroup:",
+            from.held.id() => Id, word * WORD => usize, size(work.threads) => Size; ());
+        Ok(())
+    }
+
+    fn bind(
+        &self,
+        library: &Library,
+        work: &Work,
+        buffers: &[&Buffer],
+        values: &[u32],
+    ) -> Result<Id, String> {
         if self.ended {
             return Err(format!(
                 "{} came after its pass was sent; start another",
@@ -193,9 +233,6 @@ impl Pass {
                 work.kernel
             ));
         }
-        if work.groups.contains(&0) {
-            return Ok(());
-        }
         let encoder = self.encoder.id();
         send!(encoder, c"setComputePipelineState:", pipeline => Id; ());
         for (index, buffer) in buffers.iter().enumerate() {
@@ -205,14 +242,7 @@ impl Pass {
         send!(encoder, c"setBytes:length:atIndex:",
             values.as_ptr().cast() => *const c_void, values.len() * WORD => usize,
             buffers.len() => usize; ());
-        let size = |of: [usize; 2]| Size {
-            width: of[0],
-            height: of[1],
-            depth: 1,
-        };
-        send!(encoder, c"dispatchThreadgroups:threadsPerThreadgroup:",
-            size(work.groups) => Size, size(work.threads) => Size; ());
-        Ok(())
+        Ok(encoder)
     }
 
     pub fn send(&mut self) {

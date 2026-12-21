@@ -188,7 +188,7 @@ impl Draft {
     pub fn propose(
         &self,
         batch: &Batch,
-        output: &Matrix,
+        [light, exact]: [&Matrix; 2],
         position: usize,
         vocabulary: usize,
     ) -> Result<(), String> {
@@ -201,7 +201,7 @@ impl Draft {
         norm(batch, [&r.h, &self.norm, &r.last], ahead)?;
         apply(
             batch,
-            output,
+            light,
             linear(&r.last, &r.logits, [WIDTH, vocabulary]),
             ahead,
             RAW,
@@ -214,7 +214,8 @@ impl Draft {
             ROUNDED,
         )?;
         self.top
-            .run(batch, &r.logits, [ROWS - 1, vocabulary, vocabulary])
+            .run(batch, &r.logits, [ROWS - 1, vocabulary, vocabulary])?;
+        exact.rescore(batch, &r.last, self.top.ranked(), ahead)
     }
 
     pub fn read(&self) -> Result<(Vec<Ranked>, Vec<f32>), String> {

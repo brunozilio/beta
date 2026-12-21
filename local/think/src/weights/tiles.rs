@@ -1,6 +1,7 @@
 use super::{AFFINE, Matrix, Step, TILES, matrix};
 use crate::gguf::{Gguf, Kind};
 use crate::gpu::{Batch, Device, words};
+use crate::top::KEPT;
 use apple::gpu::Buffer;
 
 pub const FEW: usize = 2;
@@ -40,12 +41,34 @@ pub fn tiles(bytes: &[u8], rows: usize, columns: usize, out: &mut [u8]) -> usize
 pub fn tiled(gguf: &Gguf, device: &Device, name: &str) -> Result<Matrix, String> {
     let piece = gguf.piece(name)?;
     let columns = piece.shape.first().copied().unwrap_or(1);
-    let rows = piece.shape.get(1).copied().unwrap_or(1);
     if piece.kind != Kind::Q8 || !columns.is_multiple_of(32) {
         return matrix(gguf, device, name);
     }
-    let mut bytes = vec![0; piece.bytes];
-    gguf.read(piece, 0, &mut bytes)?;
+    stacked(gguf, device, &[name])
+}
+
+pub fn stacked(gguf: &Gguf, device: &Device, names: &[&str]) -> Result<Matrix, String> {
+    let mut bytes = Vec::new();
+    let mut shape = None;
+    for name in names {
+        let piece = gguf.piece(name)?;
+        let columns = piece.shape.first().copied().unwrap_or(1);
+        if piece.kind != Kind::Q8
+            || !columns.is_multiple_of(32)
+            || shape.is_some_and(|c| c != columns)
+        {
+            return Err(format!(
+                "{} cannot be stacked; download the model again",
+                names.join(", ")
+            ));
+        }
+        shape = Some(columns);
+        let at = bytes.len();
+        bytes.resize(at + piece.bytes, 0);
+        gguf.read(piece, 0, &mut bytes[at..])?;
+    }
+    let columns = shape.ok_or("no tensor was named")?;
+    let rows = bytes.len() / Kind::Q8.row_bytes(columns);
     let padded = rows.div_ceil(ROWS) * ROWS;
     let mut data = device.bytes(padded * columns + padded * columns / 16)?;
     tiles(&bytes, rows, columns, data.bytes());
@@ -140,6 +163,18 @@ fn split(columns: usize, outputs: usize, count: usize) -> usize {
 }
 
 impl Matrix {
+    pub fn rescore(
+        &self,
+        batch: &Batch,
+        x: &Buffer,
+        ranked: &Buffer,
+        [rows, first]: [usize; 2],
+    ) -> Result<(), String> {
+        let values = words(&[self.columns, self.row_bytes, KEPT, first]);
+        let shape = [[KEPT, rows], [32, 1]];
+        batch.call("rescore", shape, &[&self.data, x, ranked], &values)
+    }
+
     pub(super) fn tiles(&self, batch: &Batch, step: &Step, outputs: usize) -> Result<(), String> {
         let splits = match &self.room {
             Some(_) => split(self.columns, outputs, step.count),

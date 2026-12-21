@@ -24,12 +24,16 @@ pub struct Spot {
     pub speculative: bool,
     pub capture: bool,
     pub branched: bool,
+    pub tape: usize,
+    pub fold: Option<Fold>,
 }
 
+#[derive(Clone, Copy)]
 pub struct Fold {
     pub kept: usize,
     pub first: usize,
     pub moved: bool,
+    pub tape: usize,
 }
 
 pub struct Layer {
@@ -88,7 +92,6 @@ impl Layer {
     }
 
     pub fn run(&self, batch: &Batch, s: &Scratch, state: &State, at: &Spot) -> Result<(), String> {
-        let speculative = usize::from(at.speculative);
         self.first.run(batch, s, at.count, at.pending)?;
         if let Some(slot) = READS.iter().position(|read| *read == self.index)
             && at.capture
@@ -98,12 +101,7 @@ impl Layer {
             batch.call("copy_rows", shape, &[&s.h, &s.capture], &place)?;
         }
         match (&self.mixer, state) {
-            (Mixer::Gdn(gdn), State::Gdn(memory)) => gdn.run(
-                batch,
-                s,
-                memory,
-                [at.count, speculative, usize::from(at.branched)],
-            )?,
+            (Mixer::Gdn(gdn), State::Gdn(memory)) => gdn.run(batch, s, memory, at)?,
             (Mixer::Attend(attend), State::Attend(cache)) => attend.run(
                 batch,
                 s,
@@ -124,8 +122,20 @@ impl Layer {
         fold: &Fold,
     ) -> Result<(), String> {
         match (&self.mixer, state) {
-            (Mixer::Gdn(gdn), State::Gdn(memory)) => gdn.settle(batch, s, memory, fold),
             (Mixer::Attend(_), State::Attend(cache)) if fold.moved => cache.settle(batch, s, fold),
+            _ => Ok(()),
+        }
+    }
+
+    pub fn recur(
+        &self,
+        batch: &Batch,
+        s: &Scratch,
+        state: &State,
+        fold: &Fold,
+    ) -> Result<(), String> {
+        match (&self.mixer, state) {
+            (Mixer::Gdn(gdn), State::Gdn(memory)) => gdn.settle(batch, s, memory, fold),
             _ => Ok(()),
         }
     }

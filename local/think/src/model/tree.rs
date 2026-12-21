@@ -82,18 +82,52 @@ impl Model {
                 .path
                 .write(&bits(path.iter().map(|row| *row as u32)))?;
         }
-        self.unfolded = Some(Fold { kept, first, moved });
+        let tape = self.tape;
+        self.unfolded = Some(Fold {
+            kept,
+            first,
+            moved,
+            tape,
+        });
         self.uncommitted = Some((kept, first));
         Ok(())
     }
 
-    pub(crate) fn fold(&self, batch: &Batch, fold: Option<Fold>) -> Result<(), String> {
-        let Some(fold) = fold else { return Ok(()) };
+    pub(crate) fn fold(
+        &self,
+        batch: &Batch,
+        fresh: Option<Fold>,
+        stale: Option<Fold>,
+        keep: bool,
+    ) -> Result<Option<Fold>, String> {
+        let mut pending = stale;
+        if let Some(fold) = fresh {
+            if let Some(old) = pending.take() {
+                self.recur(batch, &old)?;
+            }
+            self.others(batch, &fold)?;
+            pending = Some(fold);
+        }
+        match (keep, pending) {
+            (false, Some(fold)) => self.recur(batch, &fold).map(|()| None),
+            (_, pending) => Ok(pending),
+        }
+    }
+
+    fn recur(&self, batch: &Batch, fold: &Fold) -> Result<(), String> {
         let s = &self.scratch;
         for (layer, state) in self.layers.iter().zip(&self.states) {
-            layer.settle(batch, s, state, &fold)?;
+            layer.recur(batch, s, state, fold)?;
         }
-        self.ple.settle(batch, s, &self.history, &fold)?;
+        Ok(())
+    }
+
+    fn others(&self, batch: &Batch, fold: &Fold) -> Result<(), String> {
+        let s = &self.scratch;
+        for (layer, state) in self.layers.iter().zip(&self.states) {
+            layer.settle(batch, s, state, fold)?;
+        }
+        self.ple.settle(batch, s, &self.history, fold)?;
         if !fold.moved || !self.capturing {
             return Ok(());
         }
@@ -104,12 +138,12 @@ impl Model {
     }
 
     pub(crate) fn flush(&mut self) -> Result<(), String> {
-        let fold = self.unfolded.take();
-        if fold.is_none() {
+        let (fresh, stale) = (self.unfolded.take(), self.deferred.take());
+        if fresh.is_none() && stale.is_none() {
             return Ok(());
         }
         let batch = self.device.batch()?;
-        self.fold(&batch, fold)?;
+        self.fold(&batch, fresh, stale, false)?;
         batch.finish()
     }
 }

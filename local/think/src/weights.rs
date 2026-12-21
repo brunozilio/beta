@@ -4,12 +4,15 @@ use crate::numbers::{eight, wide};
 use apple::gpu::Buffer;
 
 mod planes;
+#[cfg(all(test, target_os = "macos"))]
+mod tests;
 mod tiles;
 pub use planes::{Planes, planes};
-pub use tiles::{FEW, affine, tiled};
+pub use tiles::{FEW, affine, stacked, tiled};
 
 pub const ROUNDED: usize = 0;
 const FLOATS: usize = 0;
+const HELD: usize = 2048;
 pub const RAW: usize = 1;
 pub const SQUEEZED: usize = 2;
 const PLANAR: usize = 9;
@@ -166,6 +169,11 @@ impl Matrix {
             );
         }
         let values = self.shape(step, outputs, 0);
+        if self.format == FLOATS && self.columns == HELD && step.count <= 16 {
+            let buffers = [&self.data, step.x, step.y];
+            let groups = [outputs.div_ceil(4), 1];
+            return batch.call("linear_floats_held", [groups, [256, 1]], &buffers, &values);
+        }
         if self.format == FLOATS && self.columns.is_multiple_of(4) {
             let groups = [outputs, step.count.div_ceil(8)];
             let buffers = [&self.data, step.x, step.y];

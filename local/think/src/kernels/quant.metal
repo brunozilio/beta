@@ -198,6 +198,42 @@ kernel void linear(device const uchar* weights [[buffer(0)]], device const float
 }
 
 
+kernel void linear_floats_held(device const uchar* weights [[buffer(0)]], device const float* x [[buffer(1)]],
+                               device float* y [[buffer(2)]], constant Shape& s [[buffer(3)]],
+                               uint at [[threadgroup_position_in_grid]], uint t [[thread_index_in_threadgroup]],
+                               uint lane [[thread_index_in_simdgroup]], uint group [[simdgroup_index_in_threadgroup]]) {
+    threadgroup float room[8][4][16];
+    uint base = at * 4;
+    float4 w[4][2];
+    for (uint o = 0; o < 4; o++) {
+        device const float4* row = (device const float4*)(weights + ulong(min(base + o, s.outputs - 1)) * s.row_bytes);
+        w[o][0] = row[t];
+        w[o][1] = row[t + 256];
+    }
+    device const float* xs = x + ulong(s.skip) * s.x_stride;
+    for (uint r = 0; r < s.count; r++) {
+        device const float4* xr = (device const float4*)(xs + r * s.x_stride);
+        float4 a = xr[t];
+        float4 b = xr[t + 256];
+        for (uint o = 0; o < 4; o++) {
+            float total = simd_sum(dot(w[o][0], a) + dot(w[o][1], b));
+            if (lane == 0) {
+                room[group][o][r] = total;
+            }
+        }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    uint o = t / 16;
+    uint r = t % 16;
+    if (t < 64 && r < s.count && base + o < s.outputs) {
+        float total = 0.0f;
+        for (uint g = 0; g < 8; g++) {
+            total += room[g][o][r];
+        }
+        y[ulong(r) * s.y_stride + base + o] = finish(total, s.mode);
+    }
+}
+
 kernel void linear_floats(device const uchar* weights [[buffer(0)]], device const float* x [[buffer(1)]],
                           device float* y [[buffer(2)]], constant Shape& s [[buffer(3)]],
                           uint2 at [[threadgroup_position_in_grid]], uint t [[thread_index_in_threadgroup]],

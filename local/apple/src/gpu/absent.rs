@@ -58,6 +58,17 @@ impl Pass {
         Err(ONLY.to_string())
     }
 
+    pub fn run_from(
+        &self,
+        _library: &Library,
+        _work: Work,
+        _buffers: &[&Buffer],
+        _values: &[u32],
+        _grid: (&Buffer, usize),
+    ) -> Result<(), String> {
+        Err(ONLY.to_string())
+    }
+
     pub fn send(&mut self) {}
 
     pub fn finish(self) -> Result<(), String> {
