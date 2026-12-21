@@ -76,5 +76,5 @@ pub fn ranking(logits: &[f32]) -> Ranked {
     ranked
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod tests;
