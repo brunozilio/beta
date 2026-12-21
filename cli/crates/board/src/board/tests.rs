@@ -778,3 +778,204 @@ fn an_image_reaches_the_agent_and_only_who_sees_the_task_sees_it() {
     assert_eq!(look(&ana, "..%2F..%2Fcards.json").0, 404);
     board.stop();
 }
+
+fn heard_all(stream: &mut crate::Stream) -> String {
+    let mut heard = String::new();
+    while let Heard::Said(text) = stream.next(Duration::from_millis(200)) {
+        heard.push_str(&text);
+    }
+    heard
+}
+
+fn assignee_of(card: &Value) -> String {
+    card.get("assignee").map_or(String::new(), Value::to_json)
+}
+
+#[test]
+fn whoever_operates_a_task_sets_its_assignee_and_priority_and_nobody_else_does() {
+    let bench = bench("assignee");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let (bia, davi) = (
+        person("bia", Role::Operator, false),
+        person("davi", Role::Viewer, false),
+    );
+    let (_, made) = call(board, &admin(), ("POST /api/cards", r#"{"title":"Ship"}"#));
+    let id = text(&made, "id").to_string();
+    assert_eq!(made.get("assignee"), Some(&Value::Null));
+    assert_eq!(text(&made, "priority"), "none");
+    call(board, &bia, ("GET /api/state", ""));
+    let mut stream = board.listen(davi.clone(), "");
+    let path = format!("PATCH /api/cards/{id}");
+    let body = r#"{"assignee":"bia","priority":"high"}"#;
+    assert_eq!(call(board, &davi, (&path, body)).0, 403);
+    assert_eq!(call(board, &approver(), (&path, body)).0, 403);
+    let (status, card) = call(board, &operator(), (&path, body));
+    assert_eq!(status, 200, "{}", card.to_json());
+    assert_eq!(assignee_of(&card), r#"{"id":"bia","name":"bia"}"#);
+    assert_eq!(
+        (text(&card, "assigneeBy"), text(&card, "priority")),
+        ("hand", "high")
+    );
+    assert_eq!(text(card.get("owner").unwrap(), "id"), "ana");
+    for wrong in [
+        r#"{"priority":"soon"}"#,
+        r#"{"assignee":"eve"}"#,
+        r#"{"assignee":7,"title":"Other"}"#,
+    ] {
+        assert_eq!(call(board, &operator(), (&path, wrong)).0, 400, "{wrong}");
+    }
+    let card = until(board, &id, |_| true);
+    assert_eq!(
+        (text(&card, "title"), text(&card, "priority")),
+        ("Ship", "high")
+    );
+    let heard = heard_all(&mut stream);
+    assert!(heard.contains(r#""priority":"high""#), "{heard}");
+    let acts = folder.read("acts");
+    let wanted =
+        format!("olga task change changed=assignee,priority assignee=bia priority=high task={id}");
+    assert!(acts.contains(&wanted), "{acts}");
+    assert!(acts.contains("davi task change refused") && acts.contains("olga task change failed"));
+    board.stop();
+}
+
+#[test]
+fn the_people_offered_are_those_who_reached_the_board_and_a_private_person_sees_only_themselves() {
+    let Bench {
+        folder: _kept,
+        board,
+    } = bench("people");
+    call(&board, &admin(), ("POST /api/cards", r#"{"title":"Ship"}"#));
+    call(
+        &board,
+        &person("bia", Role::Viewer, false),
+        ("GET /api/state", ""),
+    );
+    let ids = |who: &Person| {
+        let (_, state) = call(&board, who, ("GET /api/state", ""));
+        let people = list(&state, "people").iter();
+        people
+            .map(|known| text(known, "id").to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(&operator()), ["ana", "bia", "olga"]);
+    let carla = person("carla", Role::Operator, true);
+    assert_eq!(ids(&carla), ["carla"]);
+    let (_, made) = call(&board, &carla, ("POST /api/cards", r#"{"title":"Mine"}"#));
+    let path = format!("PATCH /api/cards/{}", text(&made, "id"));
+    assert_eq!(
+        call(&board, &carla, (&path, r#"{"assignee":"bia"}"#)).0,
+        400
+    );
+    let (status, card) = call(&board, &carla, (&path, r#"{"assignee":"carla"}"#));
+    assert_eq!(status, 200);
+    assert_eq!(assignee_of(&card), r#"{"id":"carla","name":"carla"}"#);
+    let (_, card) = call(&board, &carla, (&path, r#"{"assignee":""}"#));
+    assert_eq!(card.get("assignee"), Some(&Value::Null));
+    assert_eq!(text(card.get("owner").unwrap(), "id"), "carla");
+    board.stop();
+}
+
+#[test]
+fn an_assignee_changed_by_someone_else_leaves_the_owner_and_who_sees_the_task_as_they_were() {
+    let Bench {
+        folder: _kept,
+        board,
+    } = bench("owner");
+    let ana = person("ana", Role::Operator, true);
+    let bia = person("bia", Role::Operator, true);
+    call(&board, &bia, ("GET /api/state", ""));
+    let (_, made) = call(&board, &ana, ("POST /api/cards", r#"{"title":"Mine"}"#));
+    let id = text(&made, "id").to_string();
+    let path = format!("PATCH /api/cards/{id}");
+    let rui = person("rui", Role::Admin, false);
+    let (status, card) = call(&board, &rui, (&path, r#"{"assignee":"bia"}"#));
+    assert_eq!(status, 200);
+    let owner = card.get("owner").unwrap();
+    assert_eq!(
+        (text(owner, "id"), text(owner, "role")),
+        ("ana", "operator")
+    );
+    let (_, state) = call(&board, &bia, ("GET /api/state", ""));
+    assert!(list(&state, "cards").is_empty());
+    assert_eq!(call(&board, &bia, (&path, r#"{"priority":"low"}"#)).0, 404);
+    let (_, state) = call(&board, &ana, ("GET /api/state", ""));
+    assert_eq!(list(&state, "cards").len(), 1);
+    board.stop();
+}
+
+#[test]
+fn an_imported_issue_brings_its_assignee_and_priority_until_someone_changes_them_by_hand() {
+    let folder = Scratch::new("tracked");
+    let http = Arc::new(ScriptedHttp::default());
+    let board = opened_with(&folder, http.clone());
+    folder.write("home/config.json", r#"{"sandbox":"docker"}"#);
+    let ana = person("ana", Role::Operator, true);
+    let at = crate::owners::Owner::from(&ana).folder(&folder.0.join("home"));
+    let at = at
+        .strip_prefix(&folder.0)
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    let entry = r#"{"connectors":[{"name":"jira","url":"https://jira.test","user":"U","token":"T","auth":"kept"}]}"#;
+    folder.write(&format!("{at}/config.json"), entry);
+    folder.write(
+        &format!("{at}/grants.json"),
+        r#"{"jira":{"U":"ana@test","T":"ana"}}"#,
+    );
+    let issue = |account: &str, name: &str, priority: &str| {
+        format!(
+            r#"{{"issues":[{{"key":"A-1","self":"https://jira.test/x","fields":{{"summary":"Ship","assignee":{{"accountId":"{account}","displayName":"{name}"}},"priority":{{"name":"{priority}"}}}}}}]}}"#
+        )
+    };
+    let sync = |found: String| {
+        http.says(200, "{}", &[]);
+        http.says(200, &found, &[]);
+        http.says(200, r#"{"accountId":"acc-a"}"#, &[]);
+        let (status, told) = call(&board, &ana, ("POST /api/jira/sync", ""));
+        assert_eq!(status, 200, "{}", told.to_json());
+        let (_, state) = call(&board, &ana, ("GET /api/state", ""));
+        list(&state, "cards")[0].clone()
+    };
+    let card = sync(issue("acc-a", "Ana A", "High"));
+    assert_eq!(assignee_of(&card), r#"{"id":"ana","name":"ana"}"#);
+    assert_eq!(
+        (text(&card, "priority"), text(&card, "priorityBy")),
+        ("high", "issue")
+    );
+    let path = format!("PATCH /api/cards/{}", text(&card, "id"));
+    call(&board, &ana, (&path, r#"{"priority":"urgent"}"#));
+    let card = sync(issue("acc-b", "Bia B", "Lowest"));
+    assert_eq!(assignee_of(&card), r#"{"id":"","name":"Bia B"}"#);
+    assert_eq!(text(&card, "priority"), "urgent");
+    call(&board, &ana, (&path, r#"{"assignee":"ana"}"#));
+    let card = sync(issue("acc-c", "Caio", "Medium"));
+    assert_eq!(assignee_of(&card), r#"{"id":"ana","name":"ana"}"#);
+    assert_eq!(text(&card, "priority"), "urgent");
+    board.stop();
+}
+
+#[test]
+fn a_pull_request_names_its_opener_only_when_the_owner_s_own_github_opened_it() {
+    let Bench {
+        folder: _kept,
+        board,
+    } = bench("opener");
+    let owned = |who: &Person| {
+        let mut card = crate::card::Card::blank("c1", Vec::new());
+        who.takes(&mut card);
+        board.flow.opener(&card).map(|known| known.id)
+    };
+    assert_eq!(
+        owned(&person("zoe", Role::Owner, false)),
+        Some("zoe".to_string())
+    );
+    assert_eq!(owned(&operator()), None);
+    assert_eq!(
+        board
+            .flow
+            .opener(&crate::card::Card::blank("c2", Vec::new())),
+        None
+    );
+    board.stop();
+}
