@@ -586,3 +586,41 @@ Your AI providers and connectors are the server's; you find them under Server.	S
 Connecting your own AI providers is off on this server. Ask an administrator.	Conectar seus próprios provedores de IA está desligado neste servidor. Peça a um administrador.
 Connecting your own connectors is off on this server. Ask an administrator.	Conectar seus próprios conectores está desligado neste servidor. Peça a um administrador.
 Connecting your own AI providers and connectors is off on this server. Ask an administrator.	Conectar seus próprios provedores de IA e conectores está desligado neste servidor. Peça a um administrador.
+Add group	Adicionar grupo
+Client ID	ID do cliente
+Client secret	Segredo do cliente
+Copy {}	Copiar {}
+Directory (SCIM)	Diretório (SCIM)
+Endpoint	Endpoint
+Entity ID	ID da entidade
+Entity ID and metadata	ID da entidade e metadados
+Everyone else	Todos os outros
+For your identity provider	Para o seu provedor de identidade
+Group	Grupo
+Groups attribute	Atributo de grupos
+Groups claim	Claim de grupos
+Hours a sign-in lasts	Duração de um login (horas)
+Issuer	Emissor
+Kept on the server	Guardado no servidor
+Metadata	Metadados
+Missing	Ausente
+No access	Sem acesso
+Off	Desligado
+Only people in the directory may sign in	Só pessoas do diretório podem entrar
+Reached {}	{} respondeu
+Redirect URI	URI de redirecionamento
+Removed on save	Removido ao salvar
+Reply URL (ACS)	URL de resposta (ACS)
+Restart to apply	Reinicie para aplicar
+Roles by group	Funções por grupo
+Rotate	Renovar
+Rotate token	Renovar token
+Scopes	Escopos
+Set by {}	Definido por {}
+Set the address people open first: {} server url https://…	Defina primeiro o endereço que as pessoas abrem: {} server url https://…
+Set the server's address to reach it	Defina o endereço do servidor para alcançá-lo
+Shown only now. Paste it in your identity provider.	Mostrado só agora. Cole-o no seu provedor de identidade.
+Test sign-in	Testar login
+The current token stops working	O token atual deixa de funcionar
+The server uses these settings once it restarts	O servidor usa estas configurações depois de reiniciar
+https:// address or file path	Endereço https:// ou caminho de arquivo

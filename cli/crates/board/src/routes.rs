@@ -142,6 +142,7 @@ impl Board {
             route if route.contains("/api/inbox") => self.inbox_call(call),
             "PUT /api/squad" => self.squad_call(call),
             "GET /api/squad/files" => self.squad_files(call),
+            route if route.contains("/api/company") => self.company_call(call),
             _ => self.card_call(call),
         }
     }

@@ -2,6 +2,7 @@ import { h, replace } from "./dom.js";
 import { mountAccounts } from "./accounts.js";
 import { api, attempt, open, state, toast } from "./app.js";
 import { mountAudit } from "./audit.js";
+import { mountIdp } from "./idp.js";
 import { mountPermissions } from "./permissions.js";
 import { mountAccount } from "./myaccount.js";
 import { mountUsers } from "./users.js";
@@ -33,25 +34,9 @@ function stacked(body, ...mounts) {
   };
 }
 
-function companySignIn(node) {
-  let made = null;
-  let gone = false;
-  import("./idp.js")
-    .then((module) => {
-      if (!gone) made = module.mountIdp(node) || null;
-    })
-    .catch(() => node.remove());
-  return {
-    destroy: () => {
-      gone = true;
-      made?.destroy?.();
-    },
-  };
-}
-
 const MOUNTS = {
   account: (body) => stacked(body, (node) => mountAccount(node, ask), (node) => mountAccounts(node, { server: false })),
-  users: (body) => stacked(body, (node) => mountUsers(node, { ask, toast }), (node) => mountPermissions(node, ask), companySignIn),
+  users: (body) => stacked(body, (node) => mountUsers(node, { ask, toast }), (node) => mountPermissions(node, ask), mountIdp),
   server: (body) => mountAccounts(body, { server: true }),
   audit: (body) => mountAudit(body, ask),
 };

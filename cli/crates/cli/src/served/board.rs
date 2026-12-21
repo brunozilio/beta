@@ -67,6 +67,10 @@ pub fn opened(
             home: home.to_path_buf(),
         }),
     })
+    .inspect(|board| {
+        let random = Arc::new(local::random::Random);
+        board.sign_ons(Arc::new(super::idp::Idp::new(home, random)));
+    })
 }
 
 impl web::Board for Boarding {
