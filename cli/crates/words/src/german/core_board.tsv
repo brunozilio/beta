@@ -172,3 +172,5 @@ two clusters are named {}; name each its own	zwei Gruppen heißen {}; gib jeder 
 {} is not a picture inside the task's folder	{} ist kein Bild im Ordner der Aufgabe
 {} is over 5 MB	{} ist größer als 5 MB
 {} must be one line of {} characters at most	{} muss eine Zeile mit höchstens {} Zeichen sein
+send the id of the squad to switch to	sende die ID des Teams, zu dem gewechselt werden soll
+that squad no longer exists or is not yours; choose another	dieses Team gibt es nicht mehr oder es ist nicht deins; wähle ein anderes

@@ -1,4 +1,4 @@
-import { h, replace } from "./dom.js";
+import { h, replace, toast } from "./dom.js";
 import { mountBoard } from "./board.js";
 import { mountInbox } from "./inbox.js";
 import { opened, panesHash, readPanes, settled } from "./layout.js";
@@ -11,14 +11,22 @@ import { consolePanel } from "./consolepanel.js";
 import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
 import { shortcut, wideAt, WIDE } from "./rail.js";
+import { commandField, openCommand } from "./command.js";
+import { inboxNow } from "./marks.js";
+import { squadOf } from "./squad.js";
 import { createSide } from "./side.js";
 import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
-import { learn, spoke, t } from "./words.js";
+import { learn, many, spoke, t } from "./words.js";
+
+export { toast };
 
 export const state = {
   cards: [],
   projects: [],
+  squad: "",
+  squads: [],
+  role: "",
   people: [],
   skills: [],
   models: [],
@@ -29,7 +37,6 @@ export const state = {
   connections: {},
   view: { name: "board" },
   search: "",
-  searching: false,
   hideDone: false,
   wide: wideAt(localStorage.getItem(WIDE), window.innerWidth),
   theme: localStorage.getItem("board.theme") || "dark",
@@ -70,20 +77,6 @@ export async function api(method, path, body) {
   return data;
 }
 
-export function toast(message, error = false) {
-  let stack = document.querySelector(".toast-stack");
-  if (!stack) {
-    stack = h("div.toast-stack");
-    document.body.append(stack);
-  }
-  const element = h(`div.toast${error ? ".error" : ""}`, { role: error ? "alert" : "status" }, message.charAt(0).toUpperCase() + message.slice(1));
-  stack.append(element);
-  setTimeout(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return element.remove();
-    element.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(6px)" }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)", fill: "forwards" }).finished.then(() => element.remove());
-  }, error ? 7000 : 3500);
-}
-
 export async function attempt(work) {
   try {
     return await work();
@@ -121,9 +114,9 @@ export function projectName(card) {
 const ROUTES = [
   { name: "card", hash: (view) => panesHash(view, VIEWS), read: (hash) => readPanes(hash, VIEWS), view: (panes) => opened(null, { panes }), mount: (main) => mountPanes(main) },
   { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSquads },
-  { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => (state.may.drive ? hash.match(/^#\/settings\/([a-z]+)/)?.slice(1, 2) : null), mount: mountSettings },
+  { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => hash.match(state.may.drive ? /^#\/settings\/([a-z]+)/ : /^#\/settings\/(account)$/)?.slice(1, 2), mount: mountSettings },
   { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
-  { name: "board", hash: () => "#/", read: () => [""], mount: (main, view, tools) => mountBoard(main, tools) },
+  { name: "board", hash: () => "#/", read: () => [""], mount: (main) => mountBoard(main, h("div")) },
 ];
 
 const routeOf = (view) => ROUTES.find((route) => route.name === view.name) || ROUTES[ROUTES.length - 1];
@@ -179,9 +172,24 @@ export function toggleTheme() {
   setTheme(shownTheme() === "dark" ? "light" : "dark");
 }
 
+const DOCK = ".panel .compose-text";
+
 export function newTask() {
+  const field = document.querySelector(DOCK);
+  if (field) return field.focus();
   open({ name: "board" });
-  requestAnimationFrame(() => document.querySelector(".board-compose textarea")?.focus());
+  requestAnimationFrame(() => document.querySelector(DOCK)?.focus());
+}
+
+export function goTo(place) {
+  if (place === "account") return open({ name: "settings", id: "account" });
+  if (place === "settings") return open({ name: "settings", id: state.allowed.own ? "accounts" : "server" });
+  open({ name: place });
+}
+
+export async function sync() {
+  const done = await attempt(() => api("POST", "/api/jira/sync"));
+  if (done) toast(done.added ? many("{} new task", "{} new tasks", done.added) : t("Up to date"));
 }
 
 let shell = null;
@@ -218,7 +226,7 @@ export function render(force = false) {
 function paint(force) {
   if (!shell) {
     const app = document.getElementById("app");
-    const side = createSide(respoken);
+    const side = createSide();
     const sideSash = sash({
       name: "side-w",
       label: t("Resize the task list"),
@@ -227,7 +235,7 @@ function paint(force) {
       shut: () => !state.wide,
       onShut: (shut) => widen(!shut),
     });
-    const top = createTop(open);
+    const top = createTop(open, { lead: [commandField()] });
     const main = h("main.main");
     shell = { side, sideSash, top, main };
     replace(app, side.element, sideSash, h("div.panel", {}, top.element, main));
@@ -242,7 +250,8 @@ function paint(force) {
   }
   shell.side.update();
   shell.top.element.hidden = state.view.name === "card";
-  shell.top.update(trail(state.view, { workspace: state.workspace.split("/").filter(Boolean).pop() || brand.title, key: card(state.view.id)?.key || "", title: card(state.view.id)?.title || "" }));
+  const home = squadOf(state)?.name || state.workspace.split("/").filter(Boolean).pop() || brand.title;
+  shell.top.update(trail(state.view, { workspace: home, key: card(state.view.id)?.key || "", title: card(state.view.id)?.title || "", waiting: inboxNow().open.length }));
   const key = state.view.name;
   if (force || key !== mountedKey || !mounted) {
     mounted?.destroy?.();
@@ -314,6 +323,9 @@ async function load() {
   Object.assign(state, {
     cards: data.cards,
     projects: data.projects,
+    squad: data.squad || "",
+    squads: Array.isArray(data.squads) ? data.squads : [],
+    role: data.role || "",
     people: Array.isArray(data.people) ? data.people : [],
     skills: data.skills,
     models: data.models || [],
@@ -330,7 +342,7 @@ async function load() {
   render();
 }
 
-async function respoken() {
+export async function respoken() {
   await learn();
   await load();
   listen();
@@ -343,11 +355,25 @@ async function respoken() {
 
 hideTip = watchTips(document.body);
 watchAside(document);
+const WRITES = ["board", "projects", "settings"];
+let chorded = 0;
+
+function allowed(wanted) {
+  if (wanted === "compose") return state.may.drive;
+  if (wanted === "write") return state.may.drive && WRITES.includes(state.view.name);
+  if (wanted === "go:projects") return state.may.manage;
+  if (wanted === "go:settings") return state.may.drive;
+  return true;
+}
+
 window.addEventListener("keydown", (event) => {
-  const wanted = shortcut(event);
-  if (!wanted || (wanted === "compose" && !state.may.drive)) return;
+  const wanted = shortcut(event, Date.now() - chorded);
+  chorded = wanted === "chord" ? Date.now() : 0;
+  if (!wanted || wanted === "chord" || !allowed(wanted)) return;
   event.preventDefault();
-  if (wanted === "rail") widen(!state.wide);
+  if (wanted === "command") openCommand();
+  else if (wanted === "rail") widen(!state.wide);
+  else if (wanted.startsWith("go:")) goTo(wanted.slice(3));
   else newTask();
 });
 restore("side-w");

@@ -233,7 +233,6 @@ Working...	Arbeitet...
 Working…	Arbeitet…
 Write|tool	Schreiben
 Yes, allow all edits this session	Ja, alle Änderungen in dieser Sitzung erlauben
-Your account	Dein Konto
 Your comment	Dein Kommentar
 Your feedback	Dein Feedback
 added	hinzugefügt
@@ -566,3 +565,12 @@ What changes	Was sich ändert
 {} file left	{} Datei übrig
 {} files left	{} Dateien übrig
 {} of {} clusters reviewed	{} von {} Gruppen geprüft
+Toggle sidebar	Seitenleiste ein- oder ausblenden
+Go to	Gehe zu
+Search or run a command	Suchen oder Befehl ausführen
+Command menu	Befehlsmenü
+Nothing found	Nichts gefunden
+Search and commands	Suche und Befehle
+Switch squad…	Team wechseln…
+No squads yet	Noch keine Teams
+Switch squad	Team wechseln

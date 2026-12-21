@@ -90,6 +90,7 @@ impl Board {
             false => Value::Null,
         };
         let models = self.models(&settings, person).iter().map(string).collect();
+        let (squad, squads) = self.squad_of(person)?;
         Ok(object(vec![
             ("name", string(sys::brand::name())),
             ("allowed", self.allowed(person)?),
@@ -105,6 +106,9 @@ impl Board {
             ("menu", self.console.menu()),
             ("mentions", self.console.mentions()),
             ("console", console),
+            ("role", string(person.role.name())),
+            ("squad", squad),
+            ("squads", squads),
         ]))
     }
 

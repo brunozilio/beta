@@ -1,0 +1,97 @@
+import { h, icon } from "./dom.js";
+import { goTo, newTask, open, state, sync, toggleTheme, widen } from "./app.js";
+import { stageGlyph } from "./cardglyph.js";
+import { openConsole } from "./consolepanel.js";
+import { inboxIcon } from "./marks.js";
+import { attachMenu } from "./menu.js";
+import { found, grouped } from "./rail.js";
+import { t } from "./words.js";
+
+const SHOWN = 8;
+const FOUND = 50;
+
+export const MOD = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || "") ? "⌘" : "Ctrl";
+
+export function keycaps(keys) {
+  return keys.split(" ").map((each) => h("kbd", {}, each));
+}
+
+function tasks() {
+  const group = t("Tasks");
+  return state.cards.map((card) => ({ group, card, label: card.title, key: card.key || "", side: card.key || null, run: () => open({ name: "card", id: card.id }) }));
+}
+
+function actions() {
+  const group = t("Actions");
+  const drive = state.may.drive;
+  return [
+    drive && { group, label: t("New task"), keys: "C", icon: "plus", run: newTask },
+    drive && { group, label: t("Sync issues"), icon: "refresh", run: sync },
+    { group, label: t("Toggle sidebar"), keys: "[", icon: "sidebar", run: () => widen(!state.wide) },
+    { group, label: t("Toggle theme"), icon: document.documentElement.dataset.theme === "light" ? "moon" : "sun", run: toggleTheme },
+    state.may.manage && { group, label: t("Open console"), icon: "terminal", run: openConsole },
+  ].filter(Boolean);
+}
+
+function places() {
+  const group = t("Go to");
+  return [
+    { group, label: t("Inbox"), keys: "G I", icon: inboxIcon(), run: () => goTo("inbox") },
+    { group, label: t("Board"), keys: "G B", icon: "board", run: () => goTo("board") },
+    state.may.manage && { group, label: t("Squads"), keys: "G S", icon: "team", run: () => goTo("projects") },
+    state.may.drive && { group, label: t("Settings"), keys: "G ,", icon: "gear", run: () => goTo("settings") },
+    { group, label: t("My account"), icon: "person", run: () => goTo("account") },
+  ].filter(Boolean);
+}
+
+function listed(query, done) {
+  const cards = found(tasks(), query).slice(0, query.trim() ? FOUND : SHOWN);
+  const rest = found([...actions(), ...places()], query);
+  const finished = (item) => ({
+    ...item,
+    icon: item.card ? stageGlyph(item.card) : item.icon,
+    side: item.keys ? keycaps(item.keys) : item.side,
+    run: () => (done(), item.run()),
+  });
+  return grouped([...cards, ...rest].map(finished));
+}
+
+let shown = null;
+
+export function openCommand() {
+  if (shown) return shown();
+  const before = document.activeElement;
+  const input = h("input.command-input", { placeholder: t("Search or run a command"), "aria-label": t("Search or run a command"), role: "combobox", spellcheck: "false", autocomplete: "off" });
+  const box = h("div.command-box", { role: "dialog", "aria-modal": "true", "aria-label": t("Command menu") }, input);
+  const back = h("div.command-back", { onpointerdown: (event) => event.target === back && close() }, box);
+  document.body.append(back);
+  const menu = attachMenu({ field: input, anchor: box, label: t("Command menu"), side: "bottom", fit: true, empty: t("Nothing found"), className: "command-list", onEscape: close });
+  const paint = () => menu.show(listed(input.value, close));
+
+  function close() {
+    if (shown !== close) return;
+    shown = null;
+    menu.hide();
+    back.remove();
+    if (before?.isConnected) before.focus({ preventScroll: true });
+  }
+
+  input.addEventListener("input", paint);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") return event.preventDefault();
+    if (!menu.key(event) && event.key === "Escape") close();
+  });
+  shown = close;
+  input.focus({ preventScroll: true });
+  paint();
+}
+
+export function commandField() {
+  return h(
+    "button.command",
+    { type: "button", "data-tip": t("Search and commands"), onclick: openCommand },
+    icon("search"),
+    h("span.command-label", {}, t("Search")),
+    h("span.keys", { "aria-hidden": "true" }, keycaps(`${MOD} K`)),
+  );
+}

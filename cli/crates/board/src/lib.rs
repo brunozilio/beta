@@ -53,6 +53,7 @@ mod showing;
 mod snippet;
 mod spaces;
 mod spawning;
+mod squad;
 mod state;
 mod store;
 mod stream;

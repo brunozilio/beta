@@ -151,6 +151,10 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "PUT /api/profile" => act("profile name", Vec::new()),
         "PUT /api/profile/photo" => act("profile photo", Vec::new()),
         "DELETE /api/profile/photo" => act("profile photo remove", Vec::new()),
+        "PUT /api/squad" => act(
+            "squad switch",
+            vec![("squad", text(&call.body, "id").to_string())],
+        ),
         _ => return None,
     })
 }
