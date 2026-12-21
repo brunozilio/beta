@@ -67,7 +67,6 @@ Details	Detalles
 Discard unsaved changes?	¿Descartar los cambios sin guardar?
 Disconnect	Desconectar
 Divider	Divisor
-Do something else	Hacer otra cosa
 Done|button	Listo
 Done|column	Hecho
 Drag a task here	Arrastra una tarea aquí
@@ -166,8 +165,6 @@ Push the branch	Envía la rama
 Question	Pregunta
 Quote	Cita
 Read|tool	Leer
-Recent	Recientes
-Refresh changes	Actualizar los cambios
 Remove	Quitar
 Remove the card and its worktree	Quita la tarjeta y su worktree
 Remove the comment	Quitar el comentario
@@ -208,20 +205,16 @@ Stopped|state	Detenido
 Strikethrough	Tachado
 Submit	Enviar
 Sync issues	Sincronizar incidencias
-Task	Tarea
 Task of {}	Tarea de {}
 Tasks	Tareas
-Tell the agent what to do instead	Dile al agente qué hacer en su lugar
 Text style	Estilo de texto
 The agent asks	El agente pregunta
 The page did not load at the end?	¿La página no cargó al final?
 Thinking...	Pensando...
-Todos	Lista de pendientes
 Toggle theme	Cambiar de tema
 Type / to run a command	Escribe / para ejecutar un comando
 Type your answer	Escribe tu respuesta
 Up to date	Todo al día
-Update|tool	Actualizar
 Use mine	Usar la mía
 Use the server's accounts	Usar las cuentas del servidor
 Use {}?	¿Usar {}?
@@ -358,7 +351,6 @@ Send {} comments	Enviar {} comentarios
 Stages	Etapas
 Task actions	Acciones de la tarea
 What should change?	¿Qué debería cambiar?
-Writing the plan	Escribiendo el plan
 Add person	Añadir persona
 Add repository	Añadir repositorio
 Back to the board	Volver al tablero
@@ -545,3 +537,27 @@ That image cannot be read; choose another	No se puede leer esa imagen; elige otr
 Token of the server	Token del servidor
 Upload photo	Subir foto
 Variable	Variable
+Allowed	Permitido
+Always allow	Permitir siempre
+Always allowed	Permitido siempre
+Approve	Aprobar
+Approve plan	Aprobar el plan
+Command allowed	Comando permitido
+Deploy	Desplegar
+Dismissed	Descartado
+Draft plan	Redactar el plan
+Edited	Editó
+Fetched	Obtuvo
+Hide how it was planned	Ocultar cómo se planificó
+How it was planned · {} step	Cómo se planificó · {} paso
+How it was planned · {} steps	Cómo se planificó · {} pasos
+Mapped	Mapeó
+Ran	Ejecutó
+Read|done	Leyó
+Retrying	Reintentando
+Review|step	Revisión
+Searched	Buscó
+Task stopped	Tarea detenida
+Waiting on you	Esperando por ti
+Write brief	Redactar el brief
+Wrote	Escribió

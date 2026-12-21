@@ -3,8 +3,7 @@
 .status-pill.blue { background: color-mix(in srgb, var(--unread) 20%, transparent); color: var(--unread); }
 .status-pill.green { background: color-mix(in srgb, var(--pass) 20%, transparent); color: var(--pass); }
 
-.top-tools.task-bar { flex: 1; min-width: 0; margin-left: 0; gap: 2px; }
-.task-bar .grow { flex: 1; }
+.top-tools.task-bar { gap: 2px; }
 .hops { flex: none; display: inline-flex; align-items: center; }
 .hop { width: 26px; height: 28px; color: var(--text-3); }
 .hop:disabled { opacity: 0.4; pointer-events: none; }
@@ -92,8 +91,6 @@
 .comments-box { margin: 6px 0 4px; background: var(--bg-page); border-radius: var(--radius-m); padding: 8px 12px 10px; }
 .comments-box h4 { margin: 0 0 6px; font-size: var(--type-small); font-weight: 500; color: var(--text-3); }
 .comments-box .cmt-num { background: var(--bg-selected); color: var(--text); }
-.ask-dock { flex: none; padding: 0 17px 17px; max-height: 72%; overflow-y: auto; }
-.ask-dock .ask { margin: 0; }
 
 @media (hover: hover) {
   .stage-head:not(.still):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }

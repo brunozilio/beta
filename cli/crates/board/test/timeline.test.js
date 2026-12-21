@@ -165,7 +165,7 @@ globalThis.setTimeout = () => 1;
 globalThis.clearTimeout = () => {};
 
 const { timeline } = await import("../page/timeline.js");
-const { answersOf, askedRow, permissionCard, permissionMenu, questionCard, questionKey } = await import("../page/asking.js");
+const { allowedSaid, answersOf, askedRow, permissionCard, permissionInline, permissionMenu, questionCard, questionKey } = await import("../page/asking.js");
 const { copyButton, diffBlock } = await import("../page/diffblock.js");
 const { cut, flipKey, opened, outcome } = await import("../page/folding.js");
 
@@ -206,13 +206,16 @@ test("each kind of item draws its row in the timeline language", () => {
   assert.match(read.textContent, /^Readhandler\.rs$/);
   const edit = at(nodes, "e").querySelector(".tl-row");
   assert.equal(edit.tagName, "BUTTON");
+  assert.equal(edit.querySelector(".tl-lead").textContent, "Edited");
+  assert.equal(at(nodes, "w").querySelector(".tl-lead").textContent, "Wrote");
   assert.equal(edit.querySelector(".delta").textContent, "+2−1");
   assert.equal(at(nodes, "w").querySelector(".delta").textContent, "+1");
   const ran = at(nodes, "b").querySelector(".tl-row");
+  assert.equal(ran.querySelector(".tl-lead").textContent, "Ran");
   assert.equal(ran.querySelector(".code").textContent, "cargo test -p payments");
   assert.equal(ran.querySelector(".tl-side").textContent, "test result: ok. 41 passed");
   assert.equal(at(nodes, "f").querySelector(".tl-side.bad").textContent, "runner: timed out");
-  assert.equal(at(nodes, "t").querySelector(".tl-side").textContent, "1/2");
+  assert.equal(at(nodes, "t").querySelector(".tl-label").textContent, "Fix");
   assert.equal(at(nodes, "g").querySelector(".tl-dim").textContent, "src");
   assert.equal(at(nodes, "a").querySelector(".tl-name").textContent, "explore");
   assert.equal(at(nodes, "p").querySelector(".code").textContent, "Bash pnpm db:migrate");
@@ -220,6 +223,38 @@ test("each kind of item draws its row in the timeline language", () => {
   assert.ok(at(nodes, "n").querySelector(".tl-row.quiet.wraps"));
   assert.equal(at(nodes, "o").querySelector(".tl-error").textContent, "the provider refused");
   assert.equal(at(nodes, "z").querySelector(".meta").textContent, "1m 5s · $0.50");
+});
+
+test("the timeline opens with the brief, and a task still in the backlog is its draft with Start planning on enter", () => {
+  const ctx = context();
+  const nodes = timeline(card(ITEMS, { description: "Refunds round **each** line." }), ctx);
+  assert.equal(nodes[0].dataset.item, "brief");
+  assert.equal(nodes[0].querySelector(".tl-lead").textContent, "Brief");
+  nodes[0].querySelector(".tl-row").click();
+  assert.deepEqual(ctx.toggles, ["brief:show"]);
+  assert.equal(timeline(card(ITEMS, { description: "Refunds round **each** line." }), ctx)[0].querySelector(".fold").textContent, "Refunds round each line.");
+  const started = [];
+  const draft = timeline(card([], { column: "backlog", description: "Write the email" }), { ...context(), start: () => ({ run: () => started.push(1), disabled: false }) });
+  assert.equal(draft.length, 1);
+  assert.equal(draft[0].querySelector(".tl-lead").textContent, "Draft");
+  assert.equal(draft[0].querySelector(".tl-doc").textContent, "Write the email");
+  draft[0].querySelector(".btn.primary").click();
+  assert.deepEqual(started, [1]);
+  assert.equal(timeline(card([], { column: "backlog" }), context())[0].querySelector(".btn"), null);
+});
+
+test("a tool still running says its verb in the present and a finished one in the past", () => {
+  const running = timeline(card([{ id: "b", kind: "tool", name: "Bash", status: "running", input: { command: "make" } }], { state: "running" }), context());
+  assert.equal(at(running, "b").querySelector(".tl-lead").textContent, "Run");
+  const done = timeline(card([{ id: "r", kind: "tool", name: "Grep", status: "done", input: { pattern: "x" } }]), context());
+  assert.equal(at(done, "r").querySelector(".tl-lead").textContent, "Searched");
+});
+
+test("a todo list names the step taken up as a label, once until another one starts", () => {
+  const todo = (id, now) => ({ id, kind: "tool", name: "TodoWrite", status: "done", input: { todos: ["Read", "Fix"].map((content, index) => ({ content, status: index === now ? "in_progress" : index < now ? "completed" : "pending" })) } });
+  const nodes = timeline(card([todo("t1", 0), { id: "x", kind: "text", text: "Reading." }, todo("t2", 0), todo("t3", 1), todo("t4", 2)]), context());
+  assert.deepEqual(nodes.filter((node) => node.querySelector(".tl-label")).map((node) => node.textContent), ["Read", "Fix"]);
+  assert.ok(at(nodes, "t1").classList.contains("joined"));
 });
 
 test("steps are joined by the connector and a message of the person breaks it", () => {
@@ -285,14 +320,65 @@ test("a running task ends with the working row, and a tool waiting for an answer
   assert.ok(last.classList.contains("joined"));
 });
 
-test("a plan waiting for its verdict is shown whole, and a decided one folds into a row", () => {
+test("a plan waiting for its verdict is shown whole, and a decided one folds into a row followed by who approved it", () => {
   const plan = { id: "pl", kind: "plan", plan: "# Refund flow\n\n1. Add the endpoint" };
   const waiting = timeline(card([plan], { planState: "pending" }), context());
-  assert.equal(at(waiting, "pl").querySelector(".tl-name").textContent, "Refund flow");
+  assert.equal(at(waiting, "pl").querySelector(".tl-lead").textContent, "Plan ready");
   assert.ok(at(waiting, "pl").querySelector(".prop-card"));
-  const decided = timeline(card([plan, { id: "v", kind: "verdict", approved: true }]), context());
-  assert.equal(at(decided, "pl").querySelector(".tl-side").textContent, "Approved");
+  const decided = timeline(card([plan, { id: "v", kind: "verdict", approved: true, by: { id: "p1", name: "Ana Lima" } }]), context());
+  assert.equal(at(decided, "pl").querySelector(".tl-name").textContent, "Refund flow");
   assert.equal(at(decided, "pl").querySelector(".prop-card"), null);
+  assert.equal(at(decided, "v").querySelector(".tl-lead").textContent, "Approved");
+  assert.equal(at(decided, "v").querySelector(".tl-who").getAttribute("aria-label"), "Ana Lima");
+  const kept = timeline(card([plan, { id: "v", kind: "verdict", approved: false, said: "Smaller steps" }]), context());
+  assert.equal(at(kept, "v").querySelector(".tl-dim").textContent, "Smaller steps");
+});
+
+test("once a plan is approved, the planning before it folds into the plan row, so the timeline opens with brief, plan and approval", () => {
+  const items = [
+    { id: "n", kind: "note", text: "Branch task/x" },
+    { id: "r", kind: "tool", name: "Read", status: "done", input: { file_path: "/repo/a.rs" } },
+    { id: "pl", kind: "plan", plan: "# Refund\n\n1. Fix" },
+    { id: "v", kind: "verdict", approved: true },
+    { id: "e", kind: "tool", name: "Read", status: "done", input: { file_path: "/repo/b.rs" } },
+  ];
+  const ctx = context();
+  const shut = timeline(card(items, { planState: "accepted" }), ctx);
+  assert.deepEqual(shut.map((node) => node.dataset.item), ["brief", "pl:0", "v:0", "e:0"]);
+  ctx.expanded.add("pl:show");
+  const open = timeline(card(items, { planState: "accepted" }), ctx);
+  const more = at(open, "pl").querySelector("button.link");
+  assert.equal(more.textContent, "How it was planned · 2 steps");
+  more.click();
+  const all = timeline(card(items, { planState: "accepted" }), ctx);
+  assert.deepEqual(at(all, "pl").querySelector(".tl-history").children.map((node) => node.dataset.item), ["n:0", "r:0"]);
+  assert.equal(timeline(card(items, { planState: "accepted" }), { ...context(), plain: true }).length, 5);
+});
+
+test("a task that failed offers Retry and Stop under the failure, and once stopped says so", () => {
+  const ran = [];
+  const ctx = { ...context(), retry: () => ran.push("retry"), halt: () => ran.push("halt") };
+  const items = [{ id: "o", kind: "error", text: "overloaded" }];
+  const failed = at(timeline(card(items, { state: "failed" }), ctx), "o");
+  failed.querySelector(".btn.primary").click();
+  failed.querySelector(".say.no").click();
+  assert.deepEqual(ran, ["retry", "halt"]);
+  assert.equal(failed.querySelector(".btn.primary").textContent, "Retry↵");
+  assert.equal(at(timeline(card(items, { state: "idle" }), ctx), "o").querySelector(".tl-fail-acts"), null);
+  assert.equal(at(timeline(card(items, { state: "failed" }), { ...ctx, halted: true }), "o").querySelector(".tl-halt").textContent, "Stopped");
+  const bare = timeline(card([{ id: "n", kind: "note", text: "Stopped by a restart" }], { state: "failed" }), ctx);
+  assert.ok(bare[bare.length - 1].querySelector(".tl-fail-acts"));
+});
+
+test("what waits for the person comes last under Waiting on you, in place of the tool row and the working row", () => {
+  const items = [{ id: "s", kind: "tool", name: "Bash", status: "running", input: { command: "pnpm db:migrate" } }, { id: "k", kind: "ask", ask: "permission", status: "pending", tool: "Bash" }];
+  const body = document.createElement("section");
+  const nodes = timeline(card(items, { state: "running" }), { ...context(), waiting: () => ({ key: "ask-1", hint: "Migrate", body }) });
+  assert.equal(at(nodes, "s"), undefined);
+  const last = nodes[nodes.length - 1];
+  assert.equal(last.querySelector(".tl-lead").textContent, "Waiting on you");
+  assert.equal(last.querySelector(".tl-ask").firstChild, body);
+  assert.equal(nodes.filter((node) => node.classList.contains("working")).length, 0);
 });
 
 test("a permission offers Accept on Y and Dismiss on N, then the quieter always choice the tool has on A", () => {
@@ -307,6 +393,23 @@ test("a permission offers Accept on Y and Dismiss on N, then the quieter always 
   const shown = permissionCard({ tool: "Bash", input: { command: "pnpm db:migrate --name v2" } }, "/repo", document.createElement("div"));
   assert.equal(shown.querySelector(".codecard-label").textContent, "bash");
   assert.equal(shown.querySelector(".cmdline").textContent, "$pnpm db:migrate --name v2");
+});
+
+test("an inline permission shows its command with Accept, Dismiss and a quieter Always allow, and says what was answered", () => {
+  const chosen = [];
+  const shown = permissionInline({ tool: "Bash", always: "pnpm db:migrate", input: { command: "pnpm db:migrate" } }, "/repo", { choose: (id) => chosen.push(id) });
+  assert.equal(shown.querySelector(".cmdline").textContent, "$pnpm db:migrate");
+  const buttons = shown.querySelectorAll("button.say");
+  assert.deepEqual(buttons.map((button) => button.textContent), ["AcceptY", "DismissN", "Always allow"]);
+  assert.equal(buttons[2].dataset.tip, "Always allow pnpm db:migrate");
+  buttons.forEach((button) => button.click());
+  assert.deepEqual(chosen, ["yes", "no", "always"]);
+  assert.equal(permissionInline({ tool: "Bash", input: {} }, "/repo", { choose: () => {} }).querySelectorAll("button.say").length, 2);
+  assert.ok(permissionInline({ tool: "Bash", input: {} }, "/repo", { choose: () => {}, busy: "yes" }).querySelector("button.say.yes.sent"));
+  assert.equal(allowedSaid({ tool: "Bash" }, "yes"), "Command allowed");
+  assert.equal(allowedSaid({ tool: "Edit" }, "yes"), "Allowed");
+  assert.equal(allowedSaid({ tool: "Bash" }, "always"), "Always allowed");
+  assert.equal(allowedSaid({ tool: "Bash" }, "no"), "Dismissed");
 });
 
 test("an answered permission and question name what was answered", () => {

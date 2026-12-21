@@ -67,7 +67,6 @@ Details	Détails
 Discard unsaved changes?	Abandonner les modifications non enregistrées ?
 Disconnect	Déconnecter
 Divider	Séparateur
-Do something else	Faire autre chose
 Done|button	Terminé
 Done|column	Terminé
 Drag a task here	Glissez une tâche ici
@@ -166,8 +165,6 @@ Push the branch	Pousse la branche
 Question	Question
 Quote	Citation
 Read|tool	Lire
-Recent	Récentes
-Refresh changes	Actualiser les modifications
 Remove	Retirer
 Remove the card and its worktree	Retire la carte et son worktree
 Remove the comment	Retirer le commentaire
@@ -208,20 +205,16 @@ Stopped|state	Arrêté
 Strikethrough	Barré
 Submit	Valider
 Sync issues	Synchroniser les tickets
-Task	Tâche
 Task of {}	Tâche de {}
 Tasks	Tâches
-Tell the agent what to do instead	Dites à l'agent quoi faire à la place
 Text style	Style du texte
 The agent asks	L'agent demande
 The page did not load at the end?	La page ne s'est pas chargée à la fin ?
 Thinking...	Réflexion...
-Todos	Liste des choses à faire
 Toggle theme	Changer de thème
 Type / to run a command	Tapez / pour lancer une commande
 Type your answer	Tapez votre réponse
 Up to date	À jour
-Update|tool	Mettre à jour
 Use mine	Utiliser le mien
 Use the server's accounts	Utiliser les comptes du serveur
 Use {}?	Utiliser {} ?
@@ -358,7 +351,6 @@ Send {} comments	Envoyer {} commentaires
 Stages	Étapes
 Task actions	Actions de la tâche
 What should change?	Que faut-il changer ?
-Writing the plan	Rédaction du plan
 Add person	Ajouter une personne
 Add repository	Ajouter un dépôt
 Back to the board	Retour au tableau
@@ -545,3 +537,27 @@ That image cannot be read; choose another	Cette image est illisible ; choisissez
 Token of the server	Jeton du serveur
 Upload photo	Importer une photo
 Variable	Variable
+Allowed	Autorisé
+Always allow	Toujours autoriser
+Always allowed	Toujours autorisé
+Approve	Approuver
+Approve plan	Approuver le plan
+Command allowed	Commande autorisée
+Deploy	Déployer
+Dismissed	Ignoré
+Draft plan	Rédiger le plan
+Edited	Modifié
+Fetched	Récupéré
+Hide how it was planned	Masquer la planification
+How it was planned · {} step	Planification · {} étape
+How it was planned · {} steps	Planification · {} étapes
+Mapped	Cartographié
+Ran	Exécuté
+Read|done	Lu
+Retrying	Nouvelle tentative
+Review|step	Revue
+Searched	Recherché
+Task stopped	Tâche arrêtée
+Waiting on you	En attente de vous
+Write brief	Rédiger le brief
+Wrote	Écrit
