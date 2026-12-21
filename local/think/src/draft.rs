@@ -1,4 +1,5 @@
 mod choose;
+mod codes;
 mod file;
 mod head;
 mod lookup;
@@ -10,6 +11,7 @@ use crate::scratch::CHUNK;
 use crate::top::Top;
 use crate::weights::{Matrix, affine};
 use apple::gpu::Buffer;
+use codes::Book;
 use file::Tensors;
 use std::path::Path;
 
@@ -72,6 +74,8 @@ struct Rows {
 
 pub struct Draft {
     tensors: Tensors,
+    before: Book,
+    after: Book,
     layers: Vec<Layer>,
     fc: Matrix,
     hidden_norm: Buffer,
@@ -202,6 +206,8 @@ impl Draft {
             top: Top::open(device, ROWS - 1, vocabulary)?,
             layers,
             tensors,
+            before: Book::new("candidate_selector.predecessor_codebook"),
+            after: Book::new("candidate_selector.successor_codebook"),
         })
     }
 
