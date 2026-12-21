@@ -7,8 +7,11 @@ mod audit;
 mod board;
 mod brief;
 mod card;
+mod company;
 mod console;
 mod delivery;
+mod deployments;
+mod deploys;
 mod dialogs;
 mod ending;
 mod events;
@@ -66,12 +69,14 @@ mod tasks;
 mod tested;
 #[cfg(test)]
 mod testing;
+mod threads;
 mod undo;
 mod value;
 mod web;
 
 pub use acts::Noted;
 pub use board::{Asked, Board, Reply};
+pub use company::Company;
 pub use lending::lends;
 pub use opening::Opening;
 pub use people::Person;

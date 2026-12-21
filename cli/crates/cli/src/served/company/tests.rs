@@ -1,9 +1,16 @@
-use super::sign_on;
-use std::path::Path;
+use super::{Reach, sign_on};
+use std::sync::Arc;
+
+fn reach() -> Reach<'static> {
+    Reach {
+        secret: &|_| None,
+        noted: Arc::new(|_| {}),
+    }
+}
 
 fn read(sso: &str, url: &str) -> Result<Option<bool>, String> {
     let user = json::parse(&format!(r#"{{"server":{{"sso":{sso}}}}}"#)).unwrap();
-    let found = sign_on(Path::new("/nowhere"), &user, Some(url))?;
+    let found = sign_on(&user, Some(url), reach())?;
     Ok(found.map(|found| found.posted()))
 }
 
@@ -16,9 +23,5 @@ fn the_settings_say_which_way_the_company_signs_in() {
     assert!(read(saml, "http://a.b").unwrap_err().contains("https://"));
     assert!(read(r#"{"saml":{}}"#, "https://a.b").is_err());
     let none = json::parse("{}").unwrap();
-    assert!(
-        sign_on(Path::new("/nowhere"), &none, None)
-            .unwrap()
-            .is_none()
-    );
+    assert!(sign_on(&none, None, reach()).unwrap().is_none());
 }

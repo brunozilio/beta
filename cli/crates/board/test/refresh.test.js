@@ -38,30 +38,31 @@ function mounted(allowed) {
   state.allowed = allowed;
   const root = element("main");
   body.append(root);
-  return { root, view: mountSettings(root, { id: "accounts" }) };
+  return { root, view: mountSettings(root, { id: "account" }) };
 }
 
 const names = (root) => root.querySelectorAll(".set-name").map((each) => each.textContent);
 
-test("the AI providers opened by a refresh show those not connected once the permissions arrive", async () => {
+test("my account's AI providers opened by a refresh appear once the permissions arrive", async () => {
   const { root, view } = mounted({ providers: false, tools: false, shared: true, sandboxed: true, own: true });
   await settled();
-  assert.deepEqual(names(root), ["Claude"]);
+  assert.deepEqual(names(root), []);
   state.allowed = { providers: true, tools: true, shared: true, sandboxed: true, own: true };
   view.update();
+  await settled();
   assert.deepEqual(names(root), ["Claude", "Grok"]);
   view.destroy();
 });
 
-test("settings opened before the server said whose accounts they show ask again for the server's", async () => {
+test("my account opened before the server said whose accounts they are points at the server's and asks for none", async () => {
   const { root, view } = mounted({ providers: false, tools: false, shared: true, sandboxed: true, own: true });
   await settled();
   asked.length = 0;
   state.allowed = { ...state.allowed, own: false };
   view.update();
   await settled();
-  assert.deepEqual(asked.filter((path) => path.startsWith("/api/accounts")), ["/api/accounts?of=server&fresh=1&language=en"]);
-  assert.deepEqual(names(root), ["Claude", "Grok"]);
-  assert.equal(root.children.length, 1);
+  assert.deepEqual(asked.filter((path) => path.startsWith("/api/accounts")), []);
+  assert.deepEqual(names(root), []);
+  assert.equal(root.querySelectorAll(".set-quiet").length, 1);
   view.destroy();
 });

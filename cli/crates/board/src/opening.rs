@@ -20,7 +20,7 @@ use json::Value;
 use sdk::ports::{Http, Random};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
 
@@ -126,6 +126,7 @@ impl Board {
             listeners,
             noted,
             people,
+            company: OnceLock::new(),
         });
         board.begin(stopped)?;
         Ok(board)

@@ -1,4 +1,4 @@
-import { EFFORTS, effortLabel, modelLabel } from "./models.js";
+import { effortLabel, modelLabel } from "./models.js";
 import { t } from "./words.js";
 
 export function tokenAt(text, caret, signs) {
@@ -50,10 +50,6 @@ export function matching(groups, query) {
   if (!wanted) return groups;
   const fits = (item) => [item.label, item.note, item.match].some((each) => String(each || "").toLowerCase().includes(wanted));
   return groups.map((group) => ({ ...group, items: group.items.filter(fits) })).filter((group) => group.items.length);
-}
-
-export function effortGroups(effort) {
-  return [{ label: t("Effort"), items: EFFORTS.map((each) => ({ kind: "pickEffort", value: each.value, label: each.label(), on: each.value === effort, mark: "gauge" })) }];
 }
 
 export function queueKey({ key, shift, command, empty, queued }) {

@@ -1,5 +1,5 @@
 use crate::accounts::Accounts;
-use crate::console::{Console, Place, described};
+use crate::console::{Console, Place};
 use crate::flow::Flow;
 use crate::owners::Owner;
 use crate::runner::{Ended, Heed};
@@ -61,10 +61,7 @@ impl Heed for Own {
         };
         if text(event, "type") == "menu" && console.learn(event).is_some() {
             let models = console.models().iter().map(string).collect();
-            let only = ("only", string(&self.owner.id));
-            let about = ("described", described(console.described()));
-            let models = ("models", Value::Array(models));
-            self.listeners.tell(object(vec![only, models, about]));
+            self.tell("models", Value::Array(models));
         }
     }
 
@@ -130,22 +127,13 @@ impl Mine {
         Ok(console)
     }
 
-    fn own(&self, owner: &Owner) -> Option<Arc<Console>> {
+    pub fn models(&self, owner: &Owner) -> Vec<String> {
         let home = &self.flow.delivery.home;
         if owner.runs_it || !owner.folder(home).join("config.json").exists() {
-            return None;
+            return Vec::new();
         }
-        self.opened(owner).ok()
-    }
-
-    pub fn models(&self, owner: &Owner) -> Vec<String> {
-        self.own(owner)
-            .map_or(Vec::new(), |console| console.models())
-    }
-
-    pub fn described(&self, owner: &Owner) -> Vec<(String, String)> {
-        self.own(owner)
-            .map_or(Vec::new(), |console| console.described())
+        let console = self.opened(owner);
+        console.map_or(Vec::new(), |console| console.models())
     }
 
     pub fn rest(&self) {

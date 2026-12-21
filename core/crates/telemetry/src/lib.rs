@@ -1,6 +1,7 @@
 mod client;
 mod config;
 mod content;
+pub mod logs;
 mod otlp;
 pub mod workflow;
 

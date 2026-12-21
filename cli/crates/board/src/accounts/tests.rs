@@ -34,3 +34,19 @@ fn the_accounts_are_read_from_the_program_once_a_minute_for_each_language() {
     let problem = accounts.read(&home.0, "bad", None).unwrap_err();
     assert_eq!(problem, "cannot read the accounts: no home");
 }
+
+#[test]
+fn the_model_that_runs_on_the_computer_is_offered_only_in_the_terminal() {
+    let home = Scratch::new("accounts-local");
+    let told = r#"{"accounts":[{"id":"claude"},{"id":"local"},{"id":"kiro"}]}"#;
+    home.write("agent", &format!("#!/bin/sh\necho '{told}'\n"));
+    let program = home.0.join("agent");
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    let read = Accounts::new(&program, programs())
+        .read(&home.0, "en", None)
+        .unwrap();
+    assert_eq!(
+        read.to_json(),
+        r#"{"accounts":[{"id":"claude"},{"id":"kiro"}],"tools":[],"catalog":[],"roles":[],"models":[]}"#
+    );
+}

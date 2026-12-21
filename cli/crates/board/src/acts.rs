@@ -115,6 +115,23 @@ fn access(call: &Call) -> Act {
     }
 }
 
+fn signing(body: &Value) -> Vec<(&'static str, String)> {
+    let kind = ["none", "oidc", "saml"]
+        .into_iter()
+        .find(|kind| *kind == text(body, "kind"));
+    let mut fields = vec![("kind", kind.unwrap_or("").to_string())];
+    if let Some(Value::Bool(on)) = body.get("directory") {
+        fields.push(("directory", if *on { "on" } else { "off" }.to_string()));
+    }
+    let secret = match body.get("secret") {
+        Some(Value::String(_)) => "replaced",
+        Some(Value::Null) => "removed",
+        _ => "",
+    };
+    fields.push(("secret", secret.to_string()));
+    fields
+}
+
 fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
     if let Some((_, did)) = PLAIN.iter().find(|(route, _)| *route == call.route) {
         return Some(act(did, Vec::new()));
@@ -157,6 +174,10 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             vec![("squad", text(&call.body, "id").to_string())],
         ),
         "PUT /api/profile/email" => act("profile email", Vec::new()),
+        "PUT /api/company" => act("sign-in change", signing(&call.body)),
+        "POST /api/company/token" => act("directory token", Vec::new()),
+        "POST /api/company/test" => act("sign-in test", signing(&call.body)),
+        route if crate::threads::ROUTES.contains(&route) => crate::threads::act(call)?,
         _ => return None,
     })
 }

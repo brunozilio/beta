@@ -1,6 +1,7 @@
 use crate::accounts::Accounts;
 use crate::acts::{self, Noted};
 use crate::card::Card;
+use crate::company::Company;
 use crate::console::{self, Console};
 use crate::flow::Flow;
 use crate::github;
@@ -19,7 +20,7 @@ use access::People;
 use json::Value;
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread;
 
 const ID: usize = 36;
@@ -58,6 +59,7 @@ pub struct Board {
     pub(crate) people: Arc<dyn People>,
     pub(crate) writers: Mutex<Vec<Writer>>,
     pub(crate) stopping: Mutex<Option<Sender<()>>>,
+    pub(crate) company: OnceLock<Arc<dyn Company>>,
 }
 
 fn route(method: &str, path: &str) -> Option<(String, String)> {
@@ -81,7 +83,7 @@ fn route(method: &str, path: &str) -> Option<(String, String)> {
     Some((format!("{method} {path}"), String::new()))
 }
 
-const ROUTES: [&str; 62] = [
+const ROUTES: [&str; 73] = [
     "GET /api/github",
     "POST /api/github",
     "POST /api/github/cancel",
@@ -144,6 +146,17 @@ const ROUTES: [&str; 62] = [
     "PUT /api/cards/:id/brief",
     "PUT /api/profile/email",
     "GET /api/squad/files",
+    "GET /api/company",
+    "PUT /api/company",
+    "POST /api/company/token",
+    "POST /api/company/test",
+    "POST /api/cards/:id/threads",
+    "POST /api/cards/:id/comments",
+    "PATCH /api/cards/:id/comments",
+    "DELETE /api/cards/:id/comments",
+    "POST /api/cards/:id/reactions",
+    "POST /api/cards/:id/resolve",
+    "POST /api/cards/:id/notes",
 ];
 
 impl Board {

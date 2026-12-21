@@ -9,6 +9,30 @@ use web::Standing;
 
 const KEPT: &str = "directory.json";
 const SIGNED: &str = "sso:";
+const SHORTEST: usize = 32;
+
+pub fn provisioning(user: &Value) -> Option<String> {
+    let given = user.get("server")?.get("scim")?.as_str()?.trim();
+    (!given.is_empty()).then(|| given.to_string())
+}
+
+pub fn token(
+    user: &Value,
+    secret: &dyn Fn(&str) -> Option<String>,
+) -> Result<Option<String>, String> {
+    let Some(name) = provisioning(user) else {
+        return Ok(None);
+    };
+    let token = secret(&name).ok_or(format!(
+        "server.scim names the variable {name}, which is not set; set it, or make a token in Settings, Users"
+    ))?;
+    if token.len() < SHORTEST {
+        return Err(format!(
+            "the token in {name} must have at least {SHORTEST} characters"
+        ));
+    }
+    Ok(Some(token))
+}
 
 pub struct Kept {
     pub home: PathBuf,

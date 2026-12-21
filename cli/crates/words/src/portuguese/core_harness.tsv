@@ -48,7 +48,3 @@ name the folder to add: /add-dir <folder>	informe a pasta a adicionar: /add-dir 
 {} is not a folder; name a folder that exists	{} não é uma pasta; informe uma pasta que exista
 {} is already inside the workspace {}	{} já está dentro do workspace {}
 {} is already part of the workspace	{} já faz parte do workspace
-Most capable, for hard multi-step work	O mais capaz, para trabalho difícil de várias etapas
-Strong all-rounder for everyday changes	Versátil e forte para as mudanças do dia a dia
-Faster, for well-scoped edits	Mais rápido, para edições bem delimitadas
-Fastest, for small lookups and summaries	O mais rápido, para consultas e resumos curtos

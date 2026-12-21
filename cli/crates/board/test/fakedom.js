@@ -46,6 +46,11 @@ class Element extends EventTarget {
     return this.text + this.children.map((child) => child.textContent).join("");
   }
 
+  set textContent(value) {
+    this.replaceChildren();
+    this.text = String(value);
+  }
+
   append(...children) {
     for (const child of children) {
       child.remove();

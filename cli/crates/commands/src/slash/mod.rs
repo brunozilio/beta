@@ -48,7 +48,7 @@ use harness::Glance;
 use words::tr;
 
 pub use labels::{CONNECTED, back};
-pub use menu::{listed, menus};
+pub use menu::menus;
 pub use quiet::quiet;
 
 pub trait Command {
@@ -56,7 +56,7 @@ pub trait Command {
 
     fn description(&self) -> &'static str;
 
-    fn arguments(&self, _app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
+    fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
         None
     }
 

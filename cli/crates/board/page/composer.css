@@ -153,7 +153,7 @@
 }
 .send .icon { width: 16px; height: 16px; stroke-width: 2; }
 .send:disabled { background: var(--bg-selected); color: var(--mark); cursor: default; }
-@container (max-width: 470px) { .dock-run .drop + .drop { display: none; } }
+@container (max-width: 470px) { .drop.pick .pick-effort { display: none; } }
 .dock-wrap { container-type: inline-size; }
 @media (hover: hover) and (pointer: fine) {
   .dock-context .ctx:not(.still):hover, .drop:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
@@ -192,4 +192,55 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .dock-queue, .queued { transition: opacity var(--fade) var(--ease); }
+}
+
+.drop.pick { gap: 4px; padding: 0 6px 0 8px; font-size: var(--type-ui); font-weight: 400; }
+.drop.pick .pick-model { font-weight: 500; color: var(--text); }
+.drop.pick .pick-effort { flex: none; color: var(--text-3); }
+.drop.pick .glyph { margin-left: 2px; }
+.drop.pick .glyph .icon { width: 14px; height: 14px; }
+
+.sel.pick { flex-direction: column-reverse; }
+.sel.pick.at-list { flex-direction: column; }
+.sel.pick .sel-head { padding: 4px; }
+.sel.pick.at-power .sel-head { display: block; padding: 0; border: 0; }
+.sel.pick.at-advanced .sel-head { border-bottom: 0; border-top: 1px solid var(--line); }
+.sel.pick .sel-side { display: inline-flex; align-items: center; gap: 4px; font-size: var(--type-ui); }
+.sel.pick .sel-side .icon { width: 14px; height: 14px; color: var(--text-3); }
+.sel.pick .sel-list { transition: opacity var(--fade) var(--ease-out); }
+.sel.pick.at-power .sel-row { gap: 4px; color: var(--text-3); }
+.sel.pick.at-power .sel-label { flex: none; }
+.sel.pick.at-power:has(.power:focus) .sel-row[aria-selected="true"]:not(:hover) { background: none; }
+.sel.pick.sliding .sel-list { opacity: 0; pointer-events: none; }
+.pick-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: var(--type-ui);
+  color: var(--text-3);
+  transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease);
+}
+.pick-head .icon { width: 14px; height: 14px; }
+
+.power { position: relative; height: 40px; margin: 2px 4px 6px; cursor: pointer; touch-action: none; user-select: none; outline: 0; }
+.power-track { position: absolute; inset: 8px 18px; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.18); }
+.power-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--unread); clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0 round 999px 0 0 999px); transition: clip-path var(--regular) var(--ease-out); }
+.power-tick { position: absolute; top: 50%; width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb, var(--text-3) 34%, transparent); transform: translate(-50%, -50%); transition: background-color var(--regular) var(--ease-out); }
+.power-tick.on { background: rgba(255, 255, 255, 0.34); }
+.power-rail { position: absolute; inset: 0; transform: translateX(calc(var(--p) * 100%)); transition: transform var(--regular) var(--ease-out); pointer-events: none; }
+.power-thumb { position: absolute; top: 50%; left: 0; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.14); transition: transform var(--fade) var(--ease-out); }
+.sel.sliding .power-thumb { transform: scale(1.14); }
+.power:focus-visible .power-thumb { outline: 2px solid var(--unread); outline-offset: 1px; }
+.power-ends { position: absolute; left: -4px; right: -4px; bottom: calc(100% + 2px); display: flex; align-items: center; justify-content: space-between; height: 42px; padding: 0 14px; font-size: var(--type-ui); color: var(--text-3); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--fade) var(--ease-out); }
+.sel.sliding .power-ends { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .pick-head:hover { background-color: var(--bg-button-hover); color: var(--text); transition-duration: 0s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .power-fill, .power-rail, .power-tick, .power-thumb { transition: none; }
+  .sel.sliding .power-thumb { transform: none; }
 }

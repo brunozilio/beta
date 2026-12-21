@@ -17,7 +17,6 @@ import { inboxNow } from "./marks.js";
 import { squadOf } from "./squad.js";
 import { createSide } from "./side.js";
 import { watchTips } from "./tips.js";
-import { describedIn } from "./models.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
 
@@ -32,7 +31,6 @@ export const state = {
   people: [],
   skills: [],
   models: [],
-  described: {},
   workspace: "",
   model: "",
   effort: "high",
@@ -172,8 +170,7 @@ export function newTask() {
 }
 
 export function goTo(place) {
-  if (place === "account") return open({ name: "settings", id: "account" });
-  if (place === "settings") return open({ name: "settings", id: state.allowed.own ? "accounts" : "server" });
+  if (place === "account" || place === "settings") return open({ name: "settings", id: "account" });
   open({ name: place });
 }
 
@@ -185,6 +182,7 @@ export async function sync() {
 let shell = null;
 let mounted = null;
 let mountedKey = "";
+let loaded = false;
 
 let hideTip = () => {};
 
@@ -232,6 +230,7 @@ function paint(force) {
     widen(state.wide, false);
   }
   if (state.view.name === "card") {
+    if (!loaded) return;
     const kept = settled(state.view, card);
     const hash = routeOf(kept).hash(kept);
     state.view = kept;
@@ -273,7 +272,6 @@ function listen() {
       if (changed.mine) state.mine = changed.mine;
       if (changed.accounts) state.mineAt++;
       if (changed.models) state.models = [...new Set([...changed.models, ...state.models])];
-      if (changed.described) state.described = { ...state.described, ...changed.described };
       return render();
     }
     if (changed.menu || changed.mentions || changed.console || changed.chosen) {
@@ -281,7 +279,6 @@ function listen() {
         state.menu = changed.menu;
         const listed = (changed.menu.arguments?.model || []).map((each) => each.name);
         state.models = [...new Set([...listed, ...state.models])];
-        state.described = { ...state.described, ...describedIn(changed.menu) };
       }
       if (changed.chosen) {
         Object.assign(state, changed.chosen);
@@ -312,7 +309,9 @@ function listen() {
 
 async function load() {
   const data = await attempt(() => api("GET", "/api/state"));
-  if (!data) return;
+  if (!data && loaded) return;
+  loaded = true;
+  if (!data) return render();
   named(data.name);
   Object.assign(state, {
     cards: data.cards,
@@ -323,7 +322,6 @@ async function load() {
     people: Array.isArray(data.people) ? data.people : [],
     skills: data.skills,
     models: data.models || [],
-    described: data.described && typeof data.described === "object" ? data.described : {},
     workspace: data.workspace,
     model: data.model,
     effort: data.effort,

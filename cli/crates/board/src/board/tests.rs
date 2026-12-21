@@ -23,7 +23,7 @@ finish() {
   said '{"type":"done","ok":true}'
 }
 said '{"type":"model","model":"a:one","effort":"medium"}'
-said '{"type":"menu","entries":[{"name":"model","description":"d"}],"arguments":{"model":[{"name":"a:one","description":"Fast"},{"name":"b:two"}]}}'
+said '{"type":"menu","entries":[{"name":"model","description":"d"}],"arguments":{"model":[{"name":"a:one"},{"name":"b:two"}]}}'
 case "$prompt" in
   "") ;;
   *"The plan is approved"*) said '{"type":"text","text":"working"}' ;;
@@ -419,11 +419,6 @@ fn waited(ready: impl Fn() -> bool) {
 fn a_model_chosen_with_a_command_is_the_task_s_from_then_on() {
     let Bench { folder, board } = bench("model");
     waited(|| board.console.models() == ["a:one", "b:two"]);
-    let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
-    assert_eq!(
-        state.get("described").unwrap().to_json(),
-        r#"{"a:one":"Fast"}"#
-    );
     let body = r#"{"title":"go on","start":true}"#;
     let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
     let id = text(&made, "id").to_string();
@@ -665,7 +660,6 @@ fn only_an_administrator_says_what_people_may_do() {
     let allowed = state.get("allowed").unwrap();
     assert_eq!(allowed.get("shared"), Some(&Value::Bool(false)));
     assert!(list(&state, "models").is_empty());
-    assert_eq!(state.get("described").unwrap().to_json(), "{}");
     let (status, _) = call(&board, &ana, ("GET /api/accounts?of=server", ""));
     assert_eq!(status, 403);
     board.stop();
@@ -1141,5 +1135,21 @@ fn whoever_drives_a_task_writes_its_brief_and_it_is_noted_without_its_words() {
     );
     assert!(acts.contains("ivo task brief refused") && acts.contains("olga task brief failed"));
     assert!(!acts.contains("Carts look blank"));
+    board.stop();
+}
+
+#[test]
+fn the_page_is_offered_no_model_of_the_local_provider_and_a_task_is_not_set_to_one() {
+    let Bench { folder, board } = bench("local-models");
+    let kept = r#"{"model":"a:one","small_model":"local:gemma-4","execute_model":"b:two"}"#;
+    folder.write("home/config.json", kept);
+    waited(|| board.console.models() == ["a:one", "b:two"]);
+    let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
+    let offered: Vec<&str> = list(&state, "models")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(offered.contains(&"b:two") && !offered.contains(&"local:gemma-4"));
+    assert_eq!(board.chosen_model(&admin(), "local:gemma-4"), "");
     board.stop();
 }

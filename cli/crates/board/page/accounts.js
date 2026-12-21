@@ -1,6 +1,6 @@
 import { h, replace } from "./dom.js";
 import { api, attempt, state, toast } from "./app.js";
-import { asked, busy, connectBox, ended, repainted, since, stage, walkedAway } from "./connect.js";
+import { asked, busy, connectBox, ended, ownParts, repainted, since, stage, walkedAway } from "./connect.js";
 import { connectorsSection } from "./catalogue.js";
 import { pickByKey } from "./dialogs.js";
 import { hubLine } from "./hubline.js";
@@ -11,25 +11,29 @@ import { rolesSection } from "./roles.js";
 import { t } from "./words.js";
 
 const SURE = 4000;
+const BOTH = [{ part: "providers" }, { part: "connectors" }];
 
 function placeOf(server) {
   const root = server ? "/api/console" : "/api/mine";
   return { card: () => (server ? state.console : state.mine), send: root, answer: `${root}/dialog`, stop: `${root}/stop` };
 }
 
-export function mountAccounts(body, { server = false, part = "all" } = {}) {
+function quiet(text) {
+  return h("p.set-quiet", {}, text);
+}
+
+export function mountAccounts(body, { server = false } = {}) {
   const mine = !server;
   const place = placeOf(server);
-  const shows = (section) => part === "all" || part === section;
-  const list = h("div.set-sections", {}, h("div.set-empty", {}, t("Loading…")));
-  const github = mine || !state.allowed.own ? hubLine(() => paint()) : null;
+  const list = h("div.set-sections");
   const fresh = [];
+  let parts = [];
+  let github = null;
   let found = null;
   let asking = 0;
   let sure = "";
   let sureTimer = 0;
   let heard = state.mineAt;
-  let granted = state.allowed;
   let run = null;
   let adding = null;
   replace(body, list);
@@ -134,16 +138,9 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
 
   const rows = {
     mine,
-    server,
-    get allowed() {
-      return state.allowed;
-    },
     fresh,
     get adding() {
       return adding;
-    },
-    get described() {
-      return state.described;
     },
     get running() {
       return Boolean(run && !run.over);
@@ -189,20 +186,32 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
     paint();
   }
 
+  function listed() {
+    return parts.some((each) => each.part);
+  }
+
+  function arrange() {
+    const now = server ? BOTH : ownParts(state.allowed);
+    if (JSON.stringify(now) === JSON.stringify(parts)) return false;
+    parts = now;
+    const hub = parts.some((each) => each.part === "connectors") && (mine || !state.allowed.own);
+    if (hub && !github) github = hubLine(() => paint());
+    if (!hub && github) {
+      github.stop();
+      github = null;
+    }
+    return true;
+  }
+
   function paint() {
-    if (!found) return;
+    if (!found && listed()) return replace(list, h("div.set-empty", {}, t("Loading…")));
     const focused = list.contains(document.activeElement) ? document.activeElement : null;
     const kept = focused?.dataset.keep;
-    const locked = mine && !state.allowed.sandboxed && !state.may.manage;
-    repainted(() =>
-      replace(
-        list,
-        locked && part !== "models" ? h("p.set-problem", {}, t("Connecting your own accounts needs the sandbox on this server. Ask an administrator.")) : null,
-        shows("providers") ? providersSection(found, rows) : null,
-        shows("models") ? rolesSection(found, rows) : null,
-        shows("connectors") ? connectorsSection(found, rows, github) : null,
-      ),
-    );
+    const drawn = (each) => {
+      if (each.note) return quiet(each.note);
+      return each.part === "providers" ? [providersSection(found, rows), rolesSection(found, rows)] : connectorsSection(found, rows, github);
+    };
+    repainted(() => replace(list, parts.map(drawn)));
     const again = focused?.isConnected ? focused : kept ? list.querySelector(`[data-keep="${CSS.escape(kept)}"]`) : null;
     again?.focus({ preventScroll: true });
   }
@@ -224,17 +233,20 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
   }
   document.addEventListener("keydown", onKey);
 
-  load();
+  function settle() {
+    if (!arrange()) return;
+    paint();
+    if (!found && listed()) load();
+  }
+
+  settle();
   return {
     update: () => {
-      if (granted !== state.allowed) {
-        granted = state.allowed;
-        paint();
-      }
+      settle();
       if (heard !== state.mineAt) {
         heard = state.mineAt;
         if (run && !run.over) run.heard = true;
-        else load();
+        else if (listed()) load();
       }
       follow();
     },

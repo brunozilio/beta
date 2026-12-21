@@ -39,7 +39,6 @@ fn the_fallback_catalog_needs_a_valid_empty_answer_and_offers_efforts_only_where
             ("claude:claude-fable-5-1".to_string(), 0),
         ]
     );
-    assert!(models.iter().all(|model| model.description.is_some()));
     assert!(
         Claude
             .page(&ctx, &subscription(), &Value::Object(Vec::new()))

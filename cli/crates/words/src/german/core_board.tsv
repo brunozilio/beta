@@ -176,3 +176,17 @@ a touch's flow	der Ablauf eines geänderten Schritts
 a touch names {}, which is none of its flows	ein geänderter Schritt nennt {}, das keiner seiner Abläufe ist
 a touch of {} must name a step from 1 to {}	ein geänderter Schritt von {} muss eine Nummer von 1 bis {} sein
 two flows are named {}	zwei Abläufe heißen {}
+name the thread and the comment	nenne die Unterhaltung und den Kommentar
+only whoever wrote a comment may change or remove it	nur wer einen Kommentar geschrieben hat, darf ihn ändern oder entfernen
+react with one of the offered reactions	reagiere mit einer der angebotenen Reaktionen
+reopen the thread to reply	öffne die Unterhaltung wieder, um zu antworten
+send the path, the side (old or new) and the line of a changed line	sende den Pfad, die Seite (old oder new) und die Zeile einer geänderten Zeile
+that line is not among the task's changes; reload the review and comment on a changed line	diese Zeile gehört nicht zu den Änderungen der Aufgabe; lade die Prüfung neu und kommentiere eine geänderte Zeile
+that thread or comment is gone; reload the review	diese Unterhaltung oder dieser Kommentar ist weg; lade die Prüfung neu
+there are too many threads or comments here; resolve some and start another	hier sind zu viele Unterhaltungen oder Kommentare; löse einige und beginne eine neue
+there is nothing new to send; comment on a changed line first	es gibt nichts Neues zu senden; kommentiere zuerst eine geänderte Zeile
+write a comment of up to 4000 characters of plain text	schreibe einen Kommentar mit höchstens 4000 Zeichen reinem Text
+the audit filter `outcome` is done, refused or failed	der Audit-Filter `outcome` ist done, refused oder failed
+the audit filter `via` is a way in such as web or terminal	der Audit-Filter `via` ist ein Zugang wie web oder terminal
+the audit filter `{}` is not a time in milliseconds; pick the period again	der Audit-Filter `{}` ist keine Zeit in Millisekunden; wähle den Zeitraum erneut
+the audit filter `{}` is too long or holds a control character; choose it again from the list	der Audit-Filter `{}` ist zu lang oder enthält ein Steuerzeichen; wähle ihn erneut aus der Liste

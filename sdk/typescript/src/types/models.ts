@@ -27,8 +27,6 @@ export interface Model {
   window: number | null;
   /** What it declares it can do, when the listing says. */
   capabilities: Capabilities | null;
-  /** One short line on what it is for, such as its tier or speed, when the provider can say; a person reads it under the name. */
-  description?: string | null;
 }
 
 /** How hard a model works on a turn. */

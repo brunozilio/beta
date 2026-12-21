@@ -102,9 +102,34 @@ function reviewStage(card, when, live) {
   return [step(t("Open pull request"), pull || merged ? "done" : opening), step(t("Review clusters"), merged ? "done" : reading), step(t("Approve"), merged ? "done" : checks)];
 }
 
+function deploysOf(card) {
+  const last = new Map();
+  for (const item of card.items || []) if (item.kind === "pull" && (item.event === "deployed" || item.event === "deployFailed")) last.set(`${item.repo || ""}/${item.environment}`, item);
+  return [...last.values()];
+}
+
+function deploying(card) {
+  return Array.isArray(card.deploying) && card.deploying.some((each) => Array.isArray(each?.seen) && each.seen.some((seen) => seen?.state === "pending"));
+}
+
+function deployState(card) {
+  const outcomes = deploysOf(card);
+  const failed = outcomes.find((each) => each.event === "deployFailed");
+  const item = (failed || outcomes[outcomes.length - 1])?.id || null;
+  if (deploying(card)) return { state: "work", item };
+  if (failed) return { state: "fail", item };
+  if (item) return { state: "done", item };
+  return { state: card.column === "done" ? "done" : "todo", item: null };
+}
+
 function shipStage(card, when) {
   const merged = card.pull?.state === "MERGED" || card.column === "done" || when === "past";
-  return [step(t("Merge"), merged ? "done" : "todo"), step(t("Deploy"), card.column === "done" ? "done" : "todo")];
+  const deploy = deployState(card);
+  return [step(t("Merge"), merged ? "done" : "todo"), step(t("Deploy"), deploy.state, deploy.item)];
+}
+
+function shipping(card) {
+  return ["work", "fail"].includes(deployState(card).state);
 }
 
 const STEPS = { brief: briefStage, plan: planStage, build: buildStage, review: reviewStage, shipped: shipStage };
@@ -135,7 +160,8 @@ export function stagesOf(card) {
   const reach = reachOf(card);
   const live = liveState(card);
   return STAGES.map((spec, index) => {
-    const when = index < reach || (index === reach && reach === STAGES.length - 1) ? "past" : index === reach ? "now" : "next";
+    const ended = index === reach && reach === STAGES.length - 1 && !shipping(card);
+    const when = index < reach || ended ? "past" : index === reach ? "now" : "next";
     const steps = STEPS[spec.stage](card, when, live);
     return { id: spec.stage, name: (NAMES[spec.stage] || spec.name)(), when, steps, side: when === "now" ? countOf(steps) : "" };
   });

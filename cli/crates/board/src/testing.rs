@@ -182,3 +182,31 @@ impl Folk {
         change(&mut found.0, &mut found.1);
     }
 }
+
+pub const GH_API: &str = r##"#!/bin/sh
+echo "gh $*" >> "$DIR/log"
+if [ "$1" = "pr" ]; then
+  echo '{"url":"https://github.com/acme/shop/pull/7","number":7,"state":"MERGED","additions":3,"deletions":1,"statusCheckRollup":[],"mergeCommit":{"oid":"'$(cat "$DIR/sha")'"}}'
+  exit 0
+fi
+path="$2"
+[ "$2" = "--hostname" ] && path="$4"
+case "$path" in
+  */statuses*) id=${path#*deployments/}; file="$DIR/status-${id%%/*}" ;;
+  *sha=*) file="$DIR/deployments" ;;
+  *) file="$DIR/any" ;;
+esac
+[ -f "$file" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }
+cat "$file"
+"##;
+
+pub fn stubbed(folder: &Scratch, script: &str) -> Vec<(String, String)> {
+    use std::os::unix::fs::PermissionsExt;
+    folder.write("bin/gh", script);
+    let gh = folder.0.join("bin/gh");
+    fs::set_permissions(gh, fs::Permissions::from_mode(0o755)).unwrap();
+    let mut given = environment();
+    given[0].1 = format!("{}/bin:{}", folder.text(), given[0].1);
+    given.push(("DIR".to_string(), folder.text()));
+    given
+}

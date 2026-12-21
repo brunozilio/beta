@@ -105,7 +105,7 @@ export function passkeysField(load) {
     const rows = [...held.map(keptRow), adding ? addRow() : null];
     const add = why ? h("p.set-note.us-why", {}, why) : h("button.chip.add.us-add", { type: "button", disabled: adding, onclick: () => ((adding = true), (removing = ""), (problem = ""), paint()) }, icon("plus"), t("Add a passkey"));
     const kept = h("input.us-file", { name: "username", autocomplete: "username", value: state.person, tabindex: "-1", "aria-hidden": "true", readonly: true });
-    replace(element, rows.some(Boolean) ? h("ul.set-list", {}, rows) : h("div.set-empty", {}, t("No passkeys")), add, kept);
+    replace(element, rows.some(Boolean) ? h("ul.set-list", {}, rows) : null, add, kept);
   }
 
   return {

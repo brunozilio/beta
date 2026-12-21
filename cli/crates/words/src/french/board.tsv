@@ -112,7 +112,6 @@ Open this worktree in a terminal	Ouvre ce worktree dans un terminal
 Optional	Facultatif
 Other	Autre
 People may	Les personnes peuvent
-Permissions	Autorisations
 Plan	Plan
 Plan ready	Plan prêt
 Previous value	Valeur précédente
@@ -234,8 +233,6 @@ Pick any	Choisissez-en autant que vous voulez
 Attach images	Joindre des images
 Attached image {}	Image jointe {}
 Attached images	Images jointes
-Effort: {}	Effort : {}
-Model: {}	Modèle : {}
 Remove image {}	Retirer l’image {}
 Run a command	Lancer une commande
 Suggestions	Suggestions
@@ -312,7 +309,6 @@ Added {} · Last used {}	Ajoutée le {} · Dernière utilisation le {}
 Added {} · Never used	Ajoutée le {} · Jamais utilisée
 Administrator	Administrateur
 Approver	Approbateur
-Company account	Compte de l'entreprise
 Company sign-in	Connexion de l'entreprise
 Dark	Sombre
 Deactivate	Désactiver
@@ -325,11 +321,9 @@ Invite a person	Inviter une personne
 Light	Clair
 My account	Mon compte
 Name or email	Nom ou e-mail
-No passkeys	Aucune clé d'accès
 Operator	Opérateur
 Owner	Propriétaire
 Passkeys	Clés d'accès
-Password	Mot de passe
 Role	Rôle
 Role of {}	Rôle de {}
 Roles of people who sign in with the company account come from its groups; change them there	Les rôles des personnes qui se connectent avec le compte de l'entreprise viennent de ses groupes ; changez-les là-bas
@@ -339,7 +333,6 @@ The owner always has access	Le propriétaire a toujours accès
 The owner enters with this computer's key and keeps no passkeys	Le propriétaire entre avec la clé de cet ordinateur et ne garde pas de clés d'accès
 The owner's role cannot change	Le rôle du propriétaire ne peut pas changer
 Theme	Thème
-This computer's key	La clé de cet ordinateur
 Users	Utilisateurs
 Viewer	Lecteur
 You	Vous
@@ -350,8 +343,6 @@ You sign in with the company account, which keeps no passkeys here	Vous vous con
 {} deactivated	{} désactivé
 {} is now {}	{} est maintenant {}
 {} is signed out and cannot sign in. The role and the tasks are kept.	{} est déconnecté et ne peut plus se connecter. Le rôle et les tâches sont conservés.
-{} passkey	{} clé d'accès
-{} passkeys	{} clés d'accès
 {} reactivated	{} réactivé
 {} signs in with this name and password, shown only now.	{} se connecte avec ce nom et ce mot de passe, affichés seulement maintenant.
 Resize the stages	Redimensionner les étapes
@@ -389,8 +380,6 @@ Hide stages	Masquer les étapes
 Show changes	Afficher les modifications
 Hide changes	Masquer les modifications
 Add a note on a changed line first	Ajoutez d'abord une note sur une ligne modifiée
-Add a note on line {}	Ajouter une note à la ligne {}
-Add note	Ajouter la note
 Already done	Déjà terminée
 Already merged	Déjà fusionnée
 Back to the task	Retour à la tâche
@@ -398,8 +387,6 @@ Checks are failing	Les vérifications échouent
 Checks are still running	Les vérifications sont encore en cours
 Checks passing	Vérifications réussies
 Deleted	Supprimé
-Edit note	Modifier la note
-Leave a note for the agent	Laissez une note à l'agent
 Mark as viewed	Marquer comme vu
 Merge	Fusionner
 Merge method	Méthode de fusion
@@ -409,13 +396,11 @@ Moves the task to Done without a pull request	Déplace la tâche dans Terminé s
 Moves the task to Done; the pull request stays as it is on GitHub	Déplace la tâche dans Terminé ; la pull request reste telle quelle sur GitHub
 New	Nouveau
 No changes to review	Aucune modification à relire
-Note on this line	Note sur cette ligne
 Notes	Notes
 Opening…	Ouverture…
 Pull request #{} merged	Pull request #{} fusionnée
 Pushed the branch	Branche envoyée
 Rebase and merge	Rebase et fusionner
-Remove note	Supprimer la note
 Renamed	Renommé
 Request changes	Demander des modifications
 Review	Relecture
@@ -433,9 +418,7 @@ Your role may not close tasks	Votre rôle ne permet pas de fermer des tâches
 Your role may not merge	Votre rôle ne permet pas de fusionner
 Your role may not message the agent	Votre rôle ne permet pas d'écrire à l'agent
 Your role may not open pull requests	Votre rôle ne permet pas d'ouvrir des pull requests
-{} note	{} note
 {} note sent to the agent	{} note envoyée à l'agent
-{} notes	{} notes
 {} notes sent to the agent	{} notes envoyées à l'agent
 {} of {} viewed	{} sur {} vus
 All clear	Tout est à jour
@@ -584,3 +567,87 @@ Execute model	Modèle d'exécution
 {} model	Modèle {}
 titles, recaps, suggestions and the explore agent	titres, récaps, suggestions et l'agent explore
 the agents that ask for the execute model	les agents qui demandent le modèle d'exécution
+Model and effort	Modèle et effort
+Model and effort: {}	Modèle et effort : {}
+Power	Puissance
+Faster	Plus rapide
+Smarter	Plus intelligent
+Advanced	Avancé
+Reset to default	Rétablir par défaut
+Your AI providers and connectors are the server's; you find them under Server.	Vos fournisseurs d'IA et vos connecteurs sont ceux du serveur ; vous les trouvez sous Serveur.
+Connecting your own AI providers is off on this server. Ask an administrator.	La connexion de vos propres fournisseurs d'IA est désactivée sur ce serveur. Demandez à un administrateur.
+Connecting your own connectors is off on this server. Ask an administrator.	La connexion de vos propres connecteurs est désactivée sur ce serveur. Demandez à un administrateur.
+Connecting your own AI providers and connectors is off on this server. Ask an administrator.	La connexion de vos propres fournisseurs d'IA et connecteurs est désactivée sur ce serveur. Demandez à un administrateur.
+Add group	Ajouter un groupe
+Client ID	ID client
+Client secret	Secret client
+Copy {}	Copier {}
+Directory (SCIM)	Annuaire (SCIM)
+Endpoint	Point de terminaison
+Entity ID	ID d'entité
+Entity ID and metadata	ID d'entité et métadonnées
+Everyone else	Tous les autres
+For your identity provider	Pour votre fournisseur d'identité
+Group	Groupe
+Groups attribute	Attribut des groupes
+Groups claim	Claim des groupes
+Hours a sign-in lasts	Durée d'une connexion (heures)
+Issuer	Émetteur
+Kept on the server	Conservé sur le serveur
+Metadata	Métadonnées
+Missing	Manquant
+No access	Aucun accès
+Off	Désactivé
+Only people in the directory may sign in	Seules les personnes de l'annuaire peuvent se connecter
+Reached {}	{} a répondu
+Redirect URI	URI de redirection
+Removed on save	Supprimé à l'enregistrement
+Reply URL (ACS)	URL de réponse (ACS)
+Restart to apply	Redémarrer pour appliquer
+Roles by group	Rôles par groupe
+Rotate	Renouveler
+Rotate token	Renouveler le jeton
+Scopes	Portées
+Set by {}	Défini par {}
+Set the address people open first: {} server url https://…	Définissez d'abord l'adresse que les gens ouvrent : {} server url https://…
+Set the server's address to reach it	Définissez l'adresse du serveur pour l'atteindre
+Shown only now. Paste it in your identity provider.	Affiché seulement maintenant. Collez-le dans votre fournisseur d'identité.
+Test sign-in	Tester la connexion
+The current token stops working	Le jeton actuel cesse de fonctionner
+The server uses these settings once it restarts	Le serveur utilise ces réglages après son redémarrage
+https:// address or file path	Adresse https:// ou chemin de fichier
+Comment	Commenter
+Comment on line {}	Commenter la ligne {}
+Edit comment	Modifier le commentaire
+Outdated	Obsolète
+React	Réagir
+React with {}	Réagir avec {}
+Remove comment	Retirer le commentaire
+Reopen	Rouvrir
+Reply	Répondre
+Resolve	Résoudre
+Resolved	Résolu
+Send {} note	Envoyer {} note
+Send {} notes	Envoyer {} notes
+Someone	Quelqu'un
+edited	modifié
+{} comments	{} commentaires
+{} open thread	{} conversation ouverte
+{} open threads	{} conversations ouvertes
+Deployed to {}	Déployé sur {}
+Deploy failed on {}	Échec du déploiement sur {}
+Filters	Filtres
+Refused	Refusé
+Failed	Échec
+Today	Aujourd'hui
+Last 7 days	7 derniers jours
+Last 30 days	30 derniers jours
+From	Du
+To	Au
+Way in	Accès
+Outcome	Résultat
+Period	Période
+Nothing recorded yet	Rien n'a encore été enregistré
+Open squad	Ouvrir le squad
+Open person	Ouvrir la personne
+Raw record	Enregistrement brut

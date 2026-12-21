@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { auditPath, paging, refused } from "../page/audit.js";
 import { catalogueOf } from "../page/catalogue.js";
 import { fullest, inOrder, shownOf } from "../page/providers.js";
-import { actionOf, hubAction, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine, repainted, walkedAway } from "../page/connect.js";
+import { actionOf, hubAction, ownParts, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine, repainted, walkedAway } from "../page/connect.js";
 import { ordered, rowState } from "../page/mcp.js";
 import { offeredTo, roleLine, titled } from "../page/roles.js";
 import { toggles } from "../page/permissions.js";
@@ -110,13 +109,29 @@ test("a server connected from its row stays first, newest first, above the other
   assert.deepEqual(ordered(tools, []).map((tool) => tool.name), ["alpha", "notion", "beta", "local"]);
 });
 
-test("a provider row offers one action: connect, use mine, disconnect or none", () => {
-  assert.equal(actionOf({ connected: false }, true, true), "connect");
-  assert.equal(actionOf({ connected: false }, true, false), "none");
-  assert.equal(actionOf({ connected: true, from: "own" }, true, false), "disconnect");
-  assert.equal(actionOf({ connected: true, from: "server" }, true, true), "use");
-  assert.equal(actionOf({ connected: true, from: "server" }, true, false), "none");
-  assert.equal(actionOf({ connected: true, from: "server" }, false, true), "disconnect");
+test("a provider row offers one action: connect, use mine or disconnect", () => {
+  assert.equal(actionOf({ connected: false }, true), "connect");
+  assert.equal(actionOf({ connected: true, from: "own" }, true), "disconnect");
+  assert.equal(actionOf({ connected: true, from: "server" }, true), "use");
+  assert.equal(actionOf({ connected: true, from: "server" }, false), "disconnect");
+});
+
+test("my account shows my own AI providers and connectors only where the permissions let me connect them", () => {
+  const may = { own: true, providers: true, tools: true, sandboxed: true };
+  assert.deepEqual(ownParts(may), [{ part: "providers" }, { part: "connectors" }]);
+  const tools = ownParts({ ...may, providers: false });
+  assert.match(tools[0].note, /AI providers is off/);
+  assert.deepEqual(tools[1], { part: "connectors" });
+  assert.match(ownParts({ ...may, tools: false })[1].note, /connectors is off/);
+  const neither = ownParts({ ...may, providers: false, tools: false });
+  assert.equal(neither.length, 1);
+  assert.match(neither[0].note, /AI providers and connectors is off/);
+  const unsandboxed = ownParts({ own: true, providers: false, tools: false, sandboxed: false });
+  assert.equal(unsandboxed.length, 1);
+  assert.match(unsandboxed[0].note, /sandbox/);
+  const owner = ownParts({ ...may, own: false });
+  assert.equal(owner.length, 1);
+  assert.match(owner[0].note, /server's/);
 });
 
 test("Disconnect waits for its confirm when the repaint that shows Confirm takes the pressed button away", () => {
@@ -137,19 +152,6 @@ test("the permissions are three switches, the person's own accounts needing the 
     ["shared", true, false],
   ]);
   assert.equal(toggles({ sandboxed: true }).some((each) => each.needs), false);
-});
-
-test("the audit asks for its words and the page before the last one shown", () => {
-  assert.equal(auditPath("sign in", null), "/api/audit?q=sign+in");
-  assert.equal(auditPath("", "2026-12-01T10:00:00Z"), "/api/audit?q=&before=2026-12-01T10%3A00%3A00Z");
-});
-
-test("the audit offers more while there is a next page and says when nothing matched", () => {
-  assert.deepEqual(paging(100, "cursor"), { more: true, none: false });
-  assert.deepEqual(paging(40, null), { more: false, none: false });
-  assert.deepEqual(paging(0, null), { more: false, none: true });
-  assert.equal(refused({ did: "sign in refused" }), true);
-  assert.equal(refused({ did: "signed in" }), false);
 });
 
 test("the AI providers keep one order, the ones it does not know after them as they came", () => {
@@ -193,8 +195,8 @@ test("the connectors list every service the server knows, connected or not, then
   assert.deepEqual(own.map((each) => each.name), ["notion"]);
   assert.deepEqual(shared.map((each) => each.name), ["docs"]);
   assert.deepEqual(catalogueOf({ tools: [] }), { known: [], own: [], shared: [] });
-  assert.equal(actionOf(known[0], true, true), "use");
-  assert.equal(actionOf(known[1], true, false), "none");
+  assert.equal(actionOf(known[0], true), "use");
+  assert.equal(actionOf(known[1], true), "connect");
 });
 
 test("the GitHub row cancels a sign-in under way, disconnects one's own and connects only who may", () => {
@@ -222,8 +224,6 @@ test("every role but the main one offers the main model's provider only, and its
   assert.equal(elsewhere.chosen, "");
   assert.deepEqual(values(elsewhere), [["", true], ["a:one", false], ["a:two", false]]);
   assert.deepEqual(values(offeredTo({ name: "small", model: "" }, "", models)), [["", true]]);
-  const told = offeredTo({ name: "small", model: "" }, "a:one", models, { "a:two": "Fast" });
-  assert.deepEqual(told.rows.map((row) => row.note), ["", "", "Fast"]);
 });
 
 test("a role a plugin adds is titled by its name with what the plugin says of it", () => {

@@ -17,8 +17,8 @@ impl Command for Model {
         )
     }
 
-    fn arguments(&self, _app: &App<'_>, models: &[Entry]) -> Option<Vec<Entry>> {
-        Some(models.to_vec())
+    fn arguments(&self, _app: &App<'_>, models: &[String]) -> Option<Vec<Entry>> {
+        Some(models.iter().map(|model| Entry::new(model, "")).collect())
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {

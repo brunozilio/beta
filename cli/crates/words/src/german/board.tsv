@@ -112,7 +112,6 @@ Open this worktree in a terminal	Öffnet diesen Worktree in einem Terminal
 Optional	Optional
 Other	Andere
 People may	Personen dürfen
-Permissions	Berechtigungen
 Plan	Plan
 Plan ready	Plan fertig
 Previous value	Vorheriger Wert
@@ -234,8 +233,6 @@ Pick any	Beliebig viele wählen
 Attach images	Bilder anhängen
 Attached image {}	Angehängtes Bild {}
 Attached images	Angehängte Bilder
-Effort: {}	Aufwand: {}
-Model: {}	Modell: {}
 Remove image {}	Bild {} entfernen
 Run a command	Befehl ausführen
 Suggestions	Vorschläge
@@ -312,7 +309,6 @@ Added {} · Last used {}	Hinzugefügt am {} · Zuletzt verwendet am {}
 Added {} · Never used	Hinzugefügt am {} · Nie verwendet
 Administrator	Administrator
 Approver	Genehmiger
-Company account	Firmenkonto
 Company sign-in	Firmenanmeldung
 Dark	Dunkel
 Deactivate	Deaktivieren
@@ -325,11 +321,9 @@ Invite a person	Eine Person einladen
 Light	Hell
 My account	Mein Konto
 Name or email	Name oder E-Mail
-No passkeys	Keine Passkeys
 Operator	Operator
 Owner	Eigentümer
 Passkeys	Passkeys
-Password	Passwort
 Role	Rolle
 Role of {}	Rolle von {}
 Roles of people who sign in with the company account come from its groups; change them there	Die Rollen von Personen, die sich mit dem Firmenkonto anmelden, kommen aus dessen Gruppen; ändere sie dort
@@ -339,7 +333,6 @@ The owner always has access	Der Eigentümer hat immer Zugang
 The owner enters with this computer's key and keeps no passkeys	Der Eigentümer meldet sich mit dem Schlüssel dieses Computers an und hat keine Passkeys
 The owner's role cannot change	Die Rolle des Eigentümers kann sich nicht ändern
 Theme	Design
-This computer's key	Der Schlüssel dieses Computers
 Users	Benutzer
 Viewer	Betrachter
 You	Du
@@ -350,8 +343,6 @@ You sign in with the company account, which keeps no passkeys here	Du meldest di
 {} deactivated	{} deaktiviert
 {} is now {}	{} ist jetzt {}
 {} is signed out and cannot sign in. The role and the tasks are kept.	{} wird abgemeldet und kann sich nicht anmelden. Rolle und Aufgaben bleiben erhalten.
-{} passkey	{} Passkey
-{} passkeys	{} Passkeys
 {} reactivated	{} reaktiviert
 {} signs in with this name and password, shown only now.	{} meldet sich mit diesem Namen und Passwort an, die nur jetzt angezeigt werden.
 Resize the stages	Größe der Phasen anpassen
@@ -389,8 +380,6 @@ Hide stages	Phasen ausblenden
 Show changes	Änderungen zeigen
 Hide changes	Änderungen ausblenden
 Add a note on a changed line first	Füge zuerst eine Notiz an einer geänderten Zeile hinzu
-Add a note on line {}	Notiz zu Zeile {} hinzufügen
-Add note	Notiz hinzufügen
 Already done	Bereits erledigt
 Already merged	Bereits gemergt
 Back to the task	Zurück zur Aufgabe
@@ -398,8 +387,6 @@ Checks are failing	Die Prüfungen schlagen fehl
 Checks are still running	Die Prüfungen laufen noch
 Checks passing	Prüfungen bestanden
 Deleted	Gelöscht
-Edit note	Notiz bearbeiten
-Leave a note for the agent	Hinterlasse eine Notiz für den Agenten
 Mark as viewed	Als gesehen markieren
 Merge	Mergen
 Merge method	Merge-Methode
@@ -409,13 +396,11 @@ Moves the task to Done without a pull request	Verschiebt die Aufgabe ohne Pull R
 Moves the task to Done; the pull request stays as it is on GitHub	Verschiebt die Aufgabe nach Erledigt; der Pull Request bleibt auf GitHub, wie er ist
 New	Neu
 No changes to review	Keine Änderungen zu prüfen
-Note on this line	Notiz zu dieser Zeile
 Notes	Notizen
 Opening…	Wird geöffnet…
 Pull request #{} merged	Pull Request #{} gemergt
 Pushed the branch	Branch gepusht
 Rebase and merge	Rebase und mergen
-Remove note	Notiz entfernen
 Renamed	Umbenannt
 Request changes	Änderungen anfordern
 Review	Prüfung
@@ -433,9 +418,7 @@ Your role may not close tasks	Deine Rolle darf keine Aufgaben schließen
 Your role may not merge	Deine Rolle darf nicht mergen
 Your role may not message the agent	Deine Rolle darf dem Agenten nicht schreiben
 Your role may not open pull requests	Deine Rolle darf keine Pull Requests öffnen
-{} note	{} Notiz
 {} note sent to the agent	{} Notiz an den Agenten gesendet
-{} notes	{} Notizen
 {} notes sent to the agent	{} Notizen an den Agenten gesendet
 {} of {} viewed	{} von {} gesehen
 All clear	Alles erledigt
@@ -584,3 +567,87 @@ Execute model	Ausführungsmodell
 {} model	Modell {}
 titles, recaps, suggestions and the explore agent	Titel, Zusammenfassungen, Vorschläge und der Explore-Agent
 the agents that ask for the execute model	die Agenten, die das Ausführungsmodell verlangen
+Model and effort	Modell und Aufwand
+Model and effort: {}	Modell und Aufwand: {}
+Power	Leistung
+Faster	Schneller
+Smarter	Klüger
+Advanced	Erweitert
+Reset to default	Auf Standard zurücksetzen
+Your AI providers and connectors are the server's; you find them under Server.	Deine KI-Anbieter und Konnektoren sind die des Servers; du findest sie unter Server.
+Connecting your own AI providers is off on this server. Ask an administrator.	Eigene KI-Anbieter zu verbinden ist auf diesem Server aus. Frag einen Administrator.
+Connecting your own connectors is off on this server. Ask an administrator.	Eigene Konnektoren zu verbinden ist auf diesem Server aus. Frag einen Administrator.
+Connecting your own AI providers and connectors is off on this server. Ask an administrator.	Eigene KI-Anbieter und Konnektoren zu verbinden ist auf diesem Server aus. Frag einen Administrator.
+Add group	Gruppe hinzufügen
+Client ID	Client-ID
+Client secret	Client-Secret
+Copy {}	{} kopieren
+Directory (SCIM)	Verzeichnis (SCIM)
+Endpoint	Endpunkt
+Entity ID	Entitäts-ID
+Entity ID and metadata	Entitäts-ID und Metadaten
+Everyone else	Alle anderen
+For your identity provider	Für Ihren Identitätsanbieter
+Group	Gruppe
+Groups attribute	Gruppenattribut
+Groups claim	Gruppen-Claim
+Hours a sign-in lasts	Dauer einer Anmeldung (Stunden)
+Issuer	Aussteller
+Kept on the server	Auf dem Server gespeichert
+Metadata	Metadaten
+Missing	Fehlt
+No access	Kein Zugriff
+Off	Aus
+Only people in the directory may sign in	Nur Personen im Verzeichnis können sich anmelden
+Reached {}	{} erreicht
+Redirect URI	Weiterleitungs-URI
+Removed on save	Beim Speichern entfernt
+Reply URL (ACS)	Antwort-URL (ACS)
+Restart to apply	Neustart zum Anwenden
+Roles by group	Rollen nach Gruppe
+Rotate	Erneuern
+Rotate token	Token erneuern
+Scopes	Bereiche
+Set by {}	Gesetzt durch {}
+Set the address people open first: {} server url https://…	Legen Sie zuerst die Adresse fest, die geöffnet wird: {} server url https://…
+Set the server's address to reach it	Legen Sie die Adresse des Servers fest, um ihn zu erreichen
+Shown only now. Paste it in your identity provider.	Nur jetzt angezeigt. Fügen Sie es in Ihren Identitätsanbieter ein.
+Test sign-in	Anmeldung testen
+The current token stops working	Das aktuelle Token funktioniert nicht mehr
+The server uses these settings once it restarts	Der Server nutzt diese Einstellungen nach dem Neustart
+https:// address or file path	https://-Adresse oder Dateipfad
+Comment	Kommentieren
+Comment on line {}	Zeile {} kommentieren
+Edit comment	Kommentar bearbeiten
+Outdated	Veraltet
+React	Reagieren
+React with {}	Mit {} reagieren
+Remove comment	Kommentar entfernen
+Reopen	Wieder öffnen
+Reply	Antworten
+Resolve	Erledigen
+Resolved	Erledigt
+Send {} note	{} Notiz senden
+Send {} notes	{} Notizen senden
+Someone	Jemand
+edited	bearbeitet
+{} comments	{} Kommentare
+{} open thread	{} offene Unterhaltung
+{} open threads	{} offene Unterhaltungen
+Deployed to {}	Ausgerollt auf {}
+Deploy failed on {}	Ausrollen auf {} fehlgeschlagen
+Filters	Filter
+Refused	Abgelehnt
+Failed	Fehlgeschlagen
+Today	Heute
+Last 7 days	Letzte 7 Tage
+Last 30 days	Letzte 30 Tage
+From	Von
+To	Bis
+Way in	Zugang
+Outcome	Ergebnis
+Period	Zeitraum
+Nothing recorded yet	Noch nichts aufgezeichnet
+Open squad	Squad öffnen
+Open person	Person öffnen
+Raw record	Rohdatensatz

@@ -1,0 +1,51 @@
+use crate::threads::model::Thread;
+
+const NOTES: &str = "Review notes on your changes. Address each one, then say what you changed.";
+const REQUESTED: &str = "Changes are requested before this can be merged. Address each review note below, then say what you changed.";
+const CODE: usize = 300;
+
+fn place(thread: &Thread) -> String {
+    let line = match thread.side.as_str() {
+        "old" => format!("removed line {}", thread.line),
+        _ => format!("line {}", thread.line),
+    };
+    let since = match thread.outdated {
+        true => " (the code there has changed since)",
+        false => "",
+    };
+    format!("{}, {line}{since}", thread.path)
+}
+
+fn quoted(thread: &Thread, index: usize) -> String {
+    let mut lines = vec![format!("{}. {}:", index + 1, place(thread))];
+    let code = thread.code.trim();
+    if !code.is_empty() {
+        let code: String = code.chars().take(CODE).collect();
+        lines.push(format!("   > {code}"));
+    }
+    for comment in &thread.comments {
+        let mut said = comment.text.lines();
+        let first = said.next().unwrap_or("");
+        lines.push(format!("   {}: {first}", comment.by.name));
+        lines.extend(said.map(|rest| format!("   {rest}")));
+    }
+    lines.join("\n")
+}
+
+pub fn message(threads: &[&Thread], requested: bool) -> String {
+    let head = match requested {
+        true => REQUESTED,
+        false => NOTES,
+    };
+    let each = threads
+        .iter()
+        .enumerate()
+        .map(|(at, thread)| quoted(thread, at));
+    std::iter::once(head.to_string())
+        .chain(each)
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
+#[cfg(test)]
+mod tests;

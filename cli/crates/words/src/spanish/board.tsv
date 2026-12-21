@@ -112,7 +112,6 @@ Open this worktree in a terminal	Abre este worktree en una terminal
 Optional	Opcional
 Other	Otro
 People may	Las personas pueden
-Permissions	Permisos
 Plan	Plan
 Plan ready	Plan listo
 Previous value	Valor anterior
@@ -234,8 +233,6 @@ Pick any	Elige las que quieras
 Attach images	Adjuntar imágenes
 Attached image {}	Imagen adjunta {}
 Attached images	Imágenes adjuntas
-Effort: {}	Esfuerzo: {}
-Model: {}	Modelo: {}
 Remove image {}	Quitar imagen {}
 Run a command	Ejecutar un comando
 Suggestions	Sugerencias
@@ -312,7 +309,6 @@ Added {} · Last used {}	Añadida el {} · Último uso el {}
 Added {} · Never used	Añadida el {} · Nunca usada
 Administrator	Administrador
 Approver	Aprobador
-Company account	Cuenta de la empresa
 Company sign-in	Inicio de sesión de la empresa
 Dark	Oscuro
 Deactivate	Desactivar
@@ -325,11 +321,9 @@ Invite a person	Invitar a una persona
 Light	Claro
 My account	Mi cuenta
 Name or email	Nombre o correo
-No passkeys	Ninguna llave de acceso
 Operator	Operador
 Owner	Propietario
 Passkeys	Llaves de acceso
-Password	Contraseña
 Role	Rol
 Role of {}	Rol de {}
 Roles of people who sign in with the company account come from its groups; change them there	Los roles de quien entra con la cuenta de la empresa vienen de sus grupos; cámbialos allí
@@ -339,7 +333,6 @@ The owner always has access	El propietario siempre tiene acceso
 The owner enters with this computer's key and keeps no passkeys	El propietario entra con la clave de este ordenador y no guarda llaves de acceso
 The owner's role cannot change	El rol del propietario no puede cambiar
 Theme	Tema
-This computer's key	La clave de este ordenador
 Users	Usuarios
 Viewer	Lector
 You	Tú
@@ -350,8 +343,6 @@ You sign in with the company account, which keeps no passkeys here	Entras con la
 {} deactivated	{} desactivado
 {} is now {}	{} ahora es {}
 {} is signed out and cannot sign in. The role and the tasks are kept.	{} cierra sesión y no puede entrar. El rol y las tareas se mantienen.
-{} passkey	{} llave de acceso
-{} passkeys	{} llaves de acceso
 {} reactivated	{} reactivado
 {} signs in with this name and password, shown only now.	{} entra con este nombre y contraseña, que solo se muestran ahora.
 Resize the stages	Cambiar el tamaño de las etapas
@@ -389,8 +380,6 @@ Hide stages	Ocultar etapas
 Show changes	Mostrar cambios
 Hide changes	Ocultar cambios
 Add a note on a changed line first	Añade primero una nota en una línea cambiada
-Add a note on line {}	Añadir una nota en la línea {}
-Add note	Añadir nota
 Already done	Ya está hecha
 Already merged	Ya fusionado
 Back to the task	Volver a la tarea
@@ -398,8 +387,6 @@ Checks are failing	Las comprobaciones están fallando
 Checks are still running	Las comprobaciones aún se están ejecutando
 Checks passing	Comprobaciones superadas
 Deleted	Eliminado
-Edit note	Editar nota
-Leave a note for the agent	Deja una nota para el agente
 Mark as viewed	Marcar como visto
 Merge	Fusionar
 Merge method	Forma de fusionar
@@ -409,13 +396,11 @@ Moves the task to Done without a pull request	Mueve la tarea a Hecho sin pull re
 Moves the task to Done; the pull request stays as it is on GitHub	Mueve la tarea a Hecho; el pull request queda como está en GitHub
 New	Nuevo
 No changes to review	No hay cambios que revisar
-Note on this line	Nota en esta línea
 Notes	Notas
 Opening…	Abriendo…
 Pull request #{} merged	Pull request #{} fusionado
 Pushed the branch	Rama enviada
 Rebase and merge	Rebase y fusionar
-Remove note	Quitar nota
 Renamed	Renombrado
 Request changes	Pedir cambios
 Review	Revisión
@@ -433,9 +418,7 @@ Your role may not close tasks	Tu rol no puede cerrar tareas
 Your role may not merge	Tu rol no puede fusionar
 Your role may not message the agent	Tu rol no puede escribir al agente
 Your role may not open pull requests	Tu rol no puede abrir pull requests
-{} note	{} nota
 {} note sent to the agent	{} nota enviada al agente
-{} notes	{} notas
 {} notes sent to the agent	{} notas enviadas al agente
 {} of {} viewed	{} de {} vistos
 All clear	Todo al día
@@ -584,3 +567,87 @@ Execute model	Modelo de ejecución
 {} model	Modelo {}
 titles, recaps, suggestions and the explore agent	títulos, resúmenes, sugerencias y el agente explore
 the agents that ask for the execute model	los agentes que piden el modelo de ejecución
+Model and effort	Modelo y esfuerzo
+Model and effort: {}	Modelo y esfuerzo: {}
+Power	Potencia
+Faster	Más rápido
+Smarter	Más inteligente
+Advanced	Avanzado
+Reset to default	Restablecer predeterminado
+Your AI providers and connectors are the server's; you find them under Server.	Tus proveedores de IA y conectores son los del servidor; los encuentras en Servidor.
+Connecting your own AI providers is off on this server. Ask an administrator.	Conectar tus propios proveedores de IA está desactivado en este servidor. Pide a un administrador.
+Connecting your own connectors is off on this server. Ask an administrator.	Conectar tus propios conectores está desactivado en este servidor. Pide a un administrador.
+Connecting your own AI providers and connectors is off on this server. Ask an administrator.	Conectar tus propios proveedores de IA y conectores está desactivado en este servidor. Pide a un administrador.
+Add group	Añadir grupo
+Client ID	ID de cliente
+Client secret	Secreto de cliente
+Copy {}	Copiar {}
+Directory (SCIM)	Directorio (SCIM)
+Endpoint	Endpoint
+Entity ID	ID de entidad
+Entity ID and metadata	ID de entidad y metadatos
+Everyone else	Todos los demás
+For your identity provider	Para tu proveedor de identidad
+Group	Grupo
+Groups attribute	Atributo de grupos
+Groups claim	Claim de grupos
+Hours a sign-in lasts	Duración de un inicio de sesión (horas)
+Issuer	Emisor
+Kept on the server	Guardado en el servidor
+Metadata	Metadatos
+Missing	Falta
+No access	Sin acceso
+Off	Desactivado
+Only people in the directory may sign in	Solo las personas del directorio pueden iniciar sesión
+Reached {}	{} respondió
+Redirect URI	URI de redirección
+Removed on save	Se elimina al guardar
+Reply URL (ACS)	URL de respuesta (ACS)
+Restart to apply	Reinicia para aplicar
+Roles by group	Roles por grupo
+Rotate	Renovar
+Rotate token	Renovar token
+Scopes	Ámbitos
+Set by {}	Definido por {}
+Set the address people open first: {} server url https://…	Define primero la dirección que abre la gente: {} server url https://…
+Set the server's address to reach it	Define la dirección del servidor para llegar a él
+Shown only now. Paste it in your identity provider.	Solo se muestra ahora. Pégalo en tu proveedor de identidad.
+Test sign-in	Probar inicio de sesión
+The current token stops working	El token actual deja de funcionar
+The server uses these settings once it restarts	El servidor usa estos ajustes cuando se reinicia
+https:// address or file path	Dirección https:// o ruta de archivo
+Comment	Comentar
+Comment on line {}	Comentar en la línea {}
+Edit comment	Editar comentario
+Outdated	Desactualizado
+React	Reaccionar
+React with {}	Reaccionar con {}
+Remove comment	Quitar comentario
+Reopen	Reabrir
+Reply	Responder
+Resolve	Resolver
+Resolved	Resuelto
+Send {} note	Enviar {} nota
+Send {} notes	Enviar {} notas
+Someone	Alguien
+edited	editado
+{} comments	{} comentarios
+{} open thread	{} conversación abierta
+{} open threads	{} conversaciones abiertas
+Deployed to {}	Desplegado en {}
+Deploy failed on {}	Falló el despliegue en {}
+Filters	Filtros
+Refused	Rechazado
+Failed	Fallidas
+Today	Hoy
+Last 7 days	Últimos 7 días
+Last 30 days	Últimos 30 días
+From	Desde
+To	Hasta
+Way in	Vía de acceso
+Outcome	Resultado
+Period	Período
+Nothing recorded yet	Aún no hay nada registrado
+Open squad	Abrir squad
+Open person	Abrir persona
+Raw record	Registro sin procesar

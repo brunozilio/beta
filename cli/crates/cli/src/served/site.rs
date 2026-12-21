@@ -1,7 +1,7 @@
 use super::board::{Boarding, opened};
-use super::company;
-use super::directory::{Kept, standing};
+use super::directory::{Kept, provisioning, standing, token};
 use super::ledger::Signed;
+use super::{company, kept};
 use crate::app::launcher;
 use access::Principal;
 use board::Board;
@@ -16,7 +16,6 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use web::{Door, Provisioned, Reached, Site, Terminals};
 
 const KEPT: &str = "web.json";
-const SHORTEST: usize = 32;
 const ADDRESS: &str = "127.0.0.1:4749";
 const PROJECTS: &str = "projects";
 
@@ -60,12 +59,7 @@ pub(super) fn variable(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|value| !value.is_empty())
 }
 
-fn provisioning(user: &Value) -> Option<String> {
-    let given = user.get("server")?.get("scim")?.as_str()?.trim();
-    (!given.is_empty()).then(|| given.to_string())
-}
-
-fn configured(home: &Path) -> Value {
+pub(super) fn configured(home: &Path) -> Value {
     let (store, _) = crate::app::machine::stores(&home.to_string_lossy());
     store.config().ok().flatten().unwrap_or(Value::Null)
 }
@@ -123,6 +117,7 @@ struct Running {
 }
 
 pub type Given = (String, Vec<(String, String)>);
+type SignedOn = Arc<dyn access::SignOn>;
 
 pub struct Served {
     home: PathBuf,
@@ -163,23 +158,22 @@ impl Served {
     }
 
     fn provisioned(&self, user: &Value) -> Result<Option<Provisioned>, String> {
-        let name = provisioning(user);
-        self.directory.enforce(name.is_some());
-        let Some(name) = name else {
-            return Ok(None);
-        };
-        let token = variable(&name).ok_or(format!(
-            "server.scim names the variable {name}, which is not set"
-        ))?;
-        if token.len() < SHORTEST {
-            return Err(format!(
-                "the token in {name} must have at least {SHORTEST} characters"
-            ));
-        }
-        Ok(Some(Provisioned {
+        self.directory.enforce(provisioning(user).is_some());
+        let secret = |name: &str| kept::secret(&self.home, name);
+        let made = token(user, &secret)?.map(|token| Provisioned {
             token,
             directory: self.directory.clone(),
-        }))
+        });
+        Ok(made)
+    }
+
+    fn sign_on(&self, user: &Value, url: Option<&str>) -> Result<Option<SignedOn>, String> {
+        let journaled = self.home.clone();
+        let reach = company::Reach {
+            secret: &|name: &str| kept::secret(&self.home, name),
+            noted: Arc::new(move |text: &str| journal::note(&journaled, text)),
+        };
+        company::sign_on(user, url, reach)
     }
 
     fn workspace(&self, user: &Value) -> Result<String, String> {
@@ -221,7 +215,7 @@ impl Served {
         crate::app::machine::speak(&store);
         let user = store.config()?.unwrap_or(Value::Null);
         let Settings { address, url, team } = settings(&user);
-        let sign_on = company::sign_on(&self.home, &user, url.as_deref())?;
+        let sign_on = self.sign_on(&user, url.as_deref())?;
         let given = match given {
             Some(given) => given,
             None => (self.workspace(&user)?, launcher::inherited()),

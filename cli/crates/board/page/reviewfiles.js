@@ -3,6 +3,25 @@ import { t } from "./words.js";
 
 export const METHODS = ["merge", "squash", "rebase"];
 export const SPLIT_AT = 760;
+export const REACTIONS = [
+  ["+1", "👍"],
+  ["eyes", "👀"],
+  ["heart", "❤️"],
+  ["hooray", "🎉"],
+  ["rocket", "🚀"],
+];
+
+export function openThreads(threads) {
+  return (threads || []).filter((thread) => !thread.resolved && thread.comments?.length);
+}
+
+export function pending(thread) {
+  return !thread.resolved && Number(thread.rev) > Number(thread.sent || 0) && thread.comments?.length > 0;
+}
+
+export function chipsOf(reactions, me) {
+  return REACTIONS.filter(([kind]) => reactions?.[kind]?.length).map(([kind, emoji]) => ({ kind, emoji, count: reactions[kind].length, mine: reactions[kind].some((who) => who.id === me), names: reactions[kind].map((who) => who.name || "") }));
+}
 
 export function fingerprint(text) {
   let hash = 5381;
@@ -47,29 +66,6 @@ export function keyOf(anchor) {
   return `${anchor.side}:${anchor.line}`;
 }
 
-export function queued(notes) {
-  return notes.filter((note) => !note.sent);
-}
-
-export function stale(notes, files) {
-  const prints = new Map(files.map((file) => [file.path, fingerprint(file.text)]));
-  return notes.filter((note) => !note.sent || prints.get(note.path) === note.print);
-}
-
-function quoted(note, index) {
-  const where = note.side === "old" ? `${note.path}, removed line ${note.line}` : `${note.path}, line ${note.line}`;
-  const code = String(note.code || "").trim();
-  const lines = [`${index + 1}. ${where}:`];
-  if (code) lines.push(`   > ${code.slice(0, 300)}`);
-  for (const each of String(note.text).trim().split("\n")) lines.push(`   ${each}`);
-  return lines.join("\n");
-}
-
-export function messageOf(notes, requested = false) {
-  const head = requested ? "Changes are requested before this can be merged. Address each review note below, then say what you changed." : "Review notes on your changes. Address each one, then say what you changed.";
-  return [head, ...notes.map(quoted)].join("\n\n");
-}
-
 export function mergeBlocked(card, may) {
   if (!may.drive) return t("Your role may not merge");
   const pull = card?.pull;
@@ -99,17 +95,23 @@ export function deliverBlocked(card, may) {
   return "";
 }
 
-export function bubblesView(notes, { face, onReveal }) {
+export function bubblesView(threads, { face, waiting, onReveal }) {
   return h(
     "ol.rv-queue",
     {},
-    notes.map((note) =>
-      h(
-        "li.rv-bubble-row",
+    threads.map((thread) => {
+      const first = thread.comments[0];
+      const sent = !waiting(thread);
+      return h(
+        `li.rv-bubble-row${sent ? ".sent" : ""}`,
         {},
-        face(note.by),
-        h("button.rv-bubble", { type: "button", "data-tip": `${note.path.split("/").pop()}:${note.line}`, onclick: () => onReveal(note) }, h("span.rv-bubble-text", {}, note.text)),
-      ),
-    ),
+        face(first.by),
+        h(
+          "button.rv-bubble",
+          { type: "button", "data-tip": `${thread.path.split("/").pop()}:${thread.line}${sent ? ` · ${t("Sent")}` : ""}`, onclick: () => onReveal(thread) },
+          h("span.rv-bubble-text", {}, first.text),
+        ),
+      );
+    }),
   );
 }

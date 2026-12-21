@@ -11,7 +11,7 @@ pub struct Person {
     pub alone: bool,
 }
 
-const ADMIN: [&str; 16] = [
+const ADMIN: [&str; 20] = [
     "GET /api/permissions",
     "PUT /api/permissions",
     "GET /api/audit",
@@ -28,6 +28,10 @@ const ADMIN: [&str; 16] = [
     "POST /api/projects",
     "PUT /api/projects/:id",
     "DELETE /api/projects/:id",
+    "GET /api/company",
+    "PUT /api/company",
+    "POST /api/company/token",
+    "POST /api/company/test",
 ];
 const ANYONE: [&str; 7] = [
     "PUT /api/profile",
@@ -38,7 +42,16 @@ const ANYONE: [&str; 7] = [
     "PUT /api/squad",
     "PUT /api/profile/email",
 ];
-const APPROVER: [&str; 2] = ["POST /api/cards/:id/plan", "POST /api/cards/:id/answer"];
+const APPROVER: [&str; 8] = [
+    "POST /api/cards/:id/plan",
+    "POST /api/cards/:id/answer",
+    "POST /api/cards/:id/threads",
+    "POST /api/cards/:id/comments",
+    "PATCH /api/cards/:id/comments",
+    "DELETE /api/cards/:id/comments",
+    "POST /api/cards/:id/reactions",
+    "POST /api/cards/:id/resolve",
+];
 
 const OPERATOR: [&str; 5] = [
     "GET /api/accounts",

@@ -24,12 +24,12 @@ export function roleLine(role, field, value) {
   return field === "effort" ? `${named} effort ${value}` : `${named} ${value || "off"}`;
 }
 
-export function offeredTo(role, main, models, described = {}) {
-  if (role.name === "main") return { chosen: role.model, rows: modelRows(models, "", role.model, described) };
+export function offeredTo(role, main, models) {
+  if (role.name === "main") return { chosen: role.model, rows: modelRows(models, "", role.model) };
   const brand = brandOf(main);
   const own = (id) => Boolean(brand) && brandOf(id) === brand;
   const chosen = own(role.model) ? role.model : "";
-  return { chosen, rows: [{ value: "", title: t("Provider default"), note: "", on: !chosen }, ...modelRows(models.filter(own), "", chosen, described)] };
+  return { chosen, rows: [{ value: "", title: t("Provider default"), on: !chosen }, ...modelRows(models.filter(own), "", chosen)] };
 }
 
 function picker({ keep, label, shown, items, running, wide }) {
@@ -46,7 +46,7 @@ function picker({ keep, label, shown, items, running, wide }) {
 
 function roleRow(role, main, models, rows) {
   const { name, about } = titled(role);
-  const { chosen, rows: offered } = offeredTo(role, main, models, rows.described);
+  const { chosen, rows: offered } = offeredTo(role, main, models);
   const pick = (field, value) => value !== (field === "model" ? chosen : role[field]) && rows.choose(role, field, value, roleLine(role, field, value));
   const effort = role.effort
     ? picker({
@@ -61,7 +61,7 @@ function roleRow(role, main, models, rows) {
     keep: `role:${role.name}:model`,
     label: name,
     shown: chosen || role.name === "main" ? modelLabel(chosen) : t("Provider default"),
-    items: offered.map((each) => ({ label: each.title, note: each.note, on: each.on, run: () => pick("model", each.value) })),
+    items: offered.map((each) => ({ label: each.title, note: each.line, on: each.on, run: () => pick("model", each.value) })),
     running: rows.running,
     wide: true,
   });
