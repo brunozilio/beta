@@ -75,17 +75,24 @@ impl Saml {
 
     fn read(&self, now: i64) -> Result<Provider, String> {
         let place = &self.settings.metadata;
+        let unusable = |why: String| format!("cannot use the metadata in {place}: {why}");
         let text = match place.starts_with('/') {
-            true => self.ports.files.read(place),
-            false => self.ports.http.get(place, &[]).and_then(|reply| {
-                let right = reply.status == 200;
-                right
-                    .then_some(reply.body)
-                    .ok_or_else(|| format!("it answered {}", reply.status))
-            }),
+            true => self.ports.files.read(place).map_err(|_| {
+                format!("cannot read the file {place}; check the path and its permissions")
+            })?,
+            false => self
+                .ports
+                .http
+                .get(place, &[])
+                .and_then(|reply| {
+                    let right = reply.status == 200;
+                    right
+                        .then_some(reply.body)
+                        .ok_or_else(|| format!("it answered {}", reply.status))
+                })
+                .map_err(unusable)?,
         };
-        text.and_then(|text| Provider::read(&text, now))
-            .map_err(|why| format!("cannot use the metadata in {place}: {why}"))
+        Provider::read(&text, now).map_err(unusable)
     }
 
     fn provider(&self, oldest: i64) -> Result<Arc<Provider>, String> {
