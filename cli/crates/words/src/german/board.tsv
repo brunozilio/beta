@@ -92,7 +92,6 @@ Extra high	Sehr hoch
 Failed|state	Fehlgeschlagen
 Fetch|tool	Abrufen
 Filter	Filtern
-Filter commands	Befehle filtern
 Filter folders	Ordner filtern
 Filter repositories	Repositorys filtern
 Filter the choices	Auswahl filtern
@@ -132,8 +131,6 @@ Medium	Mittel
 Mention a file	Datei erwähnen
 Mention an agent	Agent erwähnen
 Model	Modell
-Model and effort	Modell und Aufwand
-Model {}, effort {}	Modell {}, Aufwand {}
 More	Mehr
 More formatting	Weitere Formatierung
 Move to done	Nach Fertig verschieben
@@ -189,7 +186,6 @@ Pull request #{}	Pull Request #{}
 Pull request #{} opened	Pull Request #{} geöffnet
 Push the branch	Pusht den Branch
 Question	Frage
-Queue a message	Nachricht einreihen
 Quote	Zitat
 Read|tool	Lesen
 Recent	Zuletzt
@@ -239,12 +235,10 @@ Start planning	Planung starten
 Starting…	Startet…
 Stop	Stoppen
 Stop agent	Agent stoppen
-Stop the agent	Den Agenten stoppen
 Stop the command	Befehl stoppen
 Stopped|state	Gestoppt
 Strikethrough	Durchgestrichen
 Submit	Absenden
-Switch model	Modell wechseln
 Sync issues	Tickets synchronisieren
 Task	Aufgabe
 Task details	Aufgabendetails
@@ -291,7 +285,6 @@ checks pending	Checks ausstehend
 closed|pull	geschlossen
 deleted	gelöscht
 merged|pull	gemergt
-none|project	keins
 now	jetzt
 open|pull	offen
 {} credits	{} Credits
@@ -317,10 +310,7 @@ open|pull	offen
 {}d	{} T.
 {}h	{} Std.
 {}m	{} Min.
-Attach an image	Bild anhängen
-Or paste it	Oder einfügen
 Attached image	Angehängtes Bild
-Remove the image	Bild entfernen
 {} images at most	Höchstens {} Bilder
 Unable to read {}	{} konnte nicht gelesen werden
 Breadcrumb	Brotkrümelpfad
@@ -344,3 +334,13 @@ Closed	Geschlossen
 Accept	Annehmen
 Dismiss	Verwerfen
 Pick any	Beliebig viele wählen
+Attach images	Bilder anhängen
+Attached image {}	Angehängtes Bild {}
+Attached images	Angehängte Bilder
+Effort: {}	Aufwand: {}
+Model: {}	Modell: {}
+Or paste them	Oder einfügen
+Remove image {}	Bild {} entfernen
+Run a command	Befehl ausführen
+Suggestions	Vorschläge
+Write to the agent while it works	Schreib dem Agenten, während er arbeitet

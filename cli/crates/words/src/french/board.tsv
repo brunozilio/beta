@@ -92,7 +92,6 @@ Extra high	Très élevé
 Failed|state	Échec
 Fetch|tool	Récupérer
 Filter	Filtrer
-Filter commands	Filtrer les commandes
 Filter folders	Filtrer les dossiers
 Filter repositories	Filtrer les dépôts
 Filter the choices	Filtrer les choix
@@ -132,8 +131,6 @@ Medium	Moyen
 Mention a file	Mentionner un fichier
 Mention an agent	Mentionner un agent
 Model	Modèle
-Model and effort	Modèle et effort
-Model {}, effort {}	Modèle {}, effort {}
 More	Plus
 More formatting	Plus de mise en forme
 Move to done	Déplacer vers terminé
@@ -189,7 +186,6 @@ Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} ouverte
 Push the branch	Pousse la branche
 Question	Question
-Queue a message	Mettre un message en attente
 Quote	Citation
 Read|tool	Lire
 Recent	Récentes
@@ -239,12 +235,10 @@ Start planning	Commencer à planifier
 Starting…	Démarrage…
 Stop	Arrêter
 Stop agent	Arrêter l'agent
-Stop the agent	Arrêter l'agent
 Stop the command	Arrêter la commande
 Stopped|state	Arrêté
 Strikethrough	Barré
 Submit	Valider
-Switch model	Changer de modèle
 Sync issues	Synchroniser les tickets
 Task	Tâche
 Task details	Détails de la tâche
@@ -291,7 +285,6 @@ checks pending	checks en attente
 closed|pull	fermée
 deleted	supprimé
 merged|pull	fusionnée
-none|project	aucun
 now	maintenant
 open|pull	ouverte
 {} credits	{} crédits
@@ -317,10 +310,7 @@ open|pull	ouverte
 {}d	{}j
 {}h	{}h
 {}m	{}min
-Attach an image	Joindre une image
-Or paste it	Ou collez-la ici
 Attached image	Image jointe
-Remove the image	Retirer l'image
 {} images at most	{} images au maximum
 Unable to read {}	Impossible de lire {}
 Breadcrumb	Fil d'Ariane
@@ -344,3 +334,13 @@ Closed	Fermé
 Accept	Accepter
 Dismiss	Ignorer
 Pick any	Choisissez-en autant que vous voulez
+Attach images	Joindre des images
+Attached image {}	Image jointe {}
+Attached images	Images jointes
+Effort: {}	Effort : {}
+Model: {}	Modèle : {}
+Or paste them	Ou collez-les
+Remove image {}	Retirer l’image {}
+Run a command	Lancer une commande
+Suggestions	Suggestions
+Write to the agent while it works	Écrivez à l’agent pendant qu’il travaille

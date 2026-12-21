@@ -92,7 +92,6 @@ Extra high	Molto alto
 Failed|state	Non riuscito
 Fetch|tool	Recupera
 Filter	Filtra
-Filter commands	Filtra i comandi
 Filter folders	Filtra le cartelle
 Filter repositories	Filtra i repository
 Filter the choices	Filtra le opzioni
@@ -132,8 +131,6 @@ Medium	Medio
 Mention a file	Menziona un file
 Mention an agent	Menziona un agente
 Model	Modello
-Model and effort	Modello e impegno
-Model {}, effort {}	Modello {}, impegno {}
 More	Altro
 More formatting	Altra formattazione
 Move to done	Sposta in fatto
@@ -189,7 +186,6 @@ Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} aperta
 Push the branch	Invia il branch
 Question	Domanda
-Queue a message	Metti in coda un messaggio
 Quote	Citazione
 Read|tool	Leggi
 Recent	Recenti
@@ -239,12 +235,10 @@ Start planning	Inizia a pianificare
 Starting…	Avvio…
 Stop	Ferma
 Stop agent	Ferma l'agente
-Stop the agent	Ferma l'agente
 Stop the command	Ferma il comando
 Stopped|state	Fermato
 Strikethrough	Barrato
 Submit	Invia
-Switch model	Cambia modello
 Sync issues	Sincronizza i ticket
 Task	Attività
 Task details	Dettagli dell'attività
@@ -291,7 +285,6 @@ checks pending	check in corso
 closed|pull	chiusa
 deleted	eliminato
 merged|pull	unita
-none|project	nessuno
 now	ora
 open|pull	aperta
 {} credits	{} crediti
@@ -317,10 +310,7 @@ open|pull	aperta
 {}d	{}g
 {}h	{}h
 {}m	{}min
-Attach an image	Allega un'immagine
-Or paste it	O incollala qui
 Attached image	Immagine allegata
-Remove the image	Rimuovi l'immagine
 {} images at most	Al massimo {} immagini
 Unable to read {}	Impossibile leggere {}
 Breadcrumb	Percorso
@@ -344,3 +334,13 @@ Closed	Chiuso
 Accept	Accetta
 Dismiss	Ignora
 Pick any	Scegline quante vuoi
+Attach images	Allega immagini
+Attached image {}	Immagine allegata {}
+Attached images	Immagini allegate
+Effort: {}	Impegno: {}
+Model: {}	Modello: {}
+Or paste them	Oppure incollale
+Remove image {}	Rimuovi immagine {}
+Run a command	Esegui un comando
+Suggestions	Suggerimenti
+Write to the agent while it works	Scrivi all’agente mentre lavora

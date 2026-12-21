@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { buttonOf, commandGroups, effortGroups, replaced, sendable, titled, tokenAt } from "../page/draft.js";
+import { filtered, moved } from "../page/menu.js";
+import { effortLabel, modelRows } from "../page/models.js";
+import { MOST, roomFor } from "../page/pictures.js";
+
+test("an empty field stops the running agent, and text or an image sends instead", () => {
+  assert.equal(buttonOf({ text: "  ", images: 0, titled: false, running: true }), "stop");
+  assert.equal(buttonOf({ text: "go on", images: 0, titled: false, running: true }), "send");
+  assert.equal(buttonOf({ text: "", images: 1, titled: false, running: true }), "send");
+  assert.equal(buttonOf({ text: "", images: 0, titled: false, running: false }), "off");
+});
+
+test("a new task needs words for its title, an image alone is not enough", () => {
+  assert.ok(!sendable({ text: "", images: 2, titled: true }));
+  assert.ok(sendable({ text: "Fix it", images: 0, titled: true }));
+  assert.ok(sendable({ text: "", images: 1, titled: false }));
+});
+
+test("the first line is the task's title and the rest its description", () => {
+  assert.deepEqual(titled("Refund flow \nKeep the receipt\n\nand the total"), { title: "Refund flow", description: "Keep the receipt\n\nand the total" });
+  assert.deepEqual(titled("Only a title"), { title: "Only a title", description: "" });
+});
+
+test("a sign opens its list only at the start of a word, and the words after it filter", () => {
+  assert.deepEqual(tokenAt("see #src/ma", 11, ["#", "@", "/"]), { sign: "#", start: 4, query: "src/ma" });
+  assert.deepEqual(tokenAt("/comp", 5, ["@", "/"]), { sign: "/", start: 0, query: "comp" });
+  assert.deepEqual(tokenAt("ask @rev", 8, ["@", "/"]), { sign: "@", start: 4, query: "rev" });
+  assert.equal(tokenAt("a/b", 3, ["@", "/"]), null);
+  assert.equal(tokenAt("use /tmp/x", 10, ["@", "/"]), null);
+  assert.equal(tokenAt("see #src", 8, ["@", "/"]), null);
+  assert.equal(tokenAt("done ", 5, ["#", "@", "/"]), null);
+});
+
+test("a chosen row takes the place of what was typed after its sign", () => {
+  const token = tokenAt("look at #ma and more", 11, ["#"]);
+  assert.deepEqual(replaced("look at #ma and more", token, 11, "#src/main.rs "), { text: "look at #src/main.rs  and more", caret: 21 });
+});
+
+test("the command list groups actions, model, commands and skills, and typing filters them", () => {
+  const groups = commandGroups({
+    actions: [{ name: "Sync issues", description: "Import your issues", run: () => {} }],
+    entries: [{ name: "compact", description: "Summarize the conversation" }],
+    skills: [["review", "Review a change"]],
+    model: "claude:claude-opus-5-5",
+    effort: "max",
+  });
+  assert.deepEqual(groups.map((group) => group.label), ["Actions", "Model", "Commands", "Skills"]);
+  assert.deepEqual(groups[1].items.map((item) => item.side), ["Opus 5.5", "Max"]);
+  assert.deepEqual(filtered(groups, "comp").flatMap((group) => group.items.map((item) => item.label)), ["/compact"]);
+  assert.deepEqual(filtered(groups, "review").flatMap((group) => group.items.map((item) => item.kind)), ["skill"]);
+  assert.deepEqual(commandGroups({ actions: [], entries: [], skills: [], model: "", effort: "high" }).map((group) => group.label), ["Model"]);
+});
+
+test("the arrows walk the list and wrap at both ends", () => {
+  assert.equal(moved(0, "ArrowDown", 3), 1);
+  assert.equal(moved(2, "ArrowDown", 3), 0);
+  assert.equal(moved(0, "ArrowUp", 3), 2);
+});
+
+test("the effort and model lists tick what the task has, the default first", () => {
+  assert.deepEqual(effortGroups("xhigh")[0].items.filter((item) => item.on).map((item) => item.value), ["xhigh"]);
+  assert.equal(effortLabel("nonsense"), "High");
+  const rows = modelRows(["a:claude-opus-5-5"], "a:claude-opus-5-5", "a:claude-sonnet-5");
+  assert.deepEqual(rows.map((row) => [row.value, row.on]), [["", false], ["a:claude-opus-5-5", false], ["a:claude-sonnet-5", true]]);
+  assert.equal(modelRows(["a:claude-opus-5-5"], "a:claude-opus-5-5", "")[0].on, true);
+});
+
+test("no more images are taken than the five a message holds", () => {
+  assert.equal(MOST, 5);
+  assert.equal(roomFor(0, 3), 3);
+  assert.equal(roomFor(3, 4), 2);
+  assert.equal(roomFor(5, 1), 0);
+});
