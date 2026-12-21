@@ -26,9 +26,10 @@ enum Setting {
     Lsp,
     Voice,
     Runs,
+    Mind,
 }
 
-const SETTINGS: [Setting; 13] = [
+const SETTINGS: [Setting; 14] = [
     Setting::Language,
     Setting::Style,
     Setting::Advisor,
@@ -42,6 +43,7 @@ const SETTINGS: [Setting; 13] = [
     Setting::Lsp,
     Setting::Voice,
     Setting::Runs,
+    Setting::Mind,
 ];
 
 impl Setting {
@@ -60,6 +62,7 @@ impl Setting {
             Setting::Lsp => tr!("Language servers"),
             Setting::Voice => tr!("Voice"),
             Setting::Runs => tr!("Voice runs"),
+            Setting::Mind => tr!("Local model runs"),
         }
     }
 
@@ -92,6 +95,7 @@ impl Setting {
             Setting::Lsp => lsp::summary(app),
             Setting::Voice => voiced::name(app),
             Setting::Runs => voiced::place(app),
+            Setting::Mind => voiced::mind(app),
         }
     }
 }
@@ -170,6 +174,7 @@ fn turn(app: &mut App, setting: Setting, step: isize) -> Result<(), String> {
         }
         Setting::Voice => voiced::turn_name(app, step),
         Setting::Runs => voiced::turn_place(app),
+        Setting::Mind => voiced::turn_mind(app),
         _ => change(app, setting),
     }
 }
@@ -191,6 +196,7 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
         Setting::Lsp => return lsp::handle(app, ""),
         Setting::Voice => return voiced::turn_name(app, 1),
         Setting::Runs => return voiced::turn_place(app),
+        Setting::Mind => return voiced::turn_mind(app),
         Setting::Advisor => {
             let on = !chosen(app.session.section(ADVISOR_KEY));
             let value = Some(json::Value::Bool(on));

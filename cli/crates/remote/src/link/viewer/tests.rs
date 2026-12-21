@@ -76,3 +76,21 @@ fn a_viewer_hears_the_voice_and_what_it_says_only_for_its_open_session() {
     };
     assert_eq!(viewer.next(wait), spoken);
 }
+
+#[test]
+fn a_viewer_hears_a_question_for_its_session_and_when_it_is_taken_back() {
+    let lines = concat!(
+        r#"{"type":"ask","session":"s1","id":4,"method":"GET","path":"/v1/models","body":""}"#,
+        "\n",
+        r#"{"type":"unask","session":"s1","id":4}"#,
+        "\n"
+    );
+    let mut viewer = Viewer::over(Box::new(Nowhere), BufReader::new(lines.as_bytes()));
+    viewer.open("s1", (80, 24), &Seat::default()).unwrap();
+    let wait = Duration::from_secs(2);
+    let Seen::Ask(asked) = viewer.next(wait) else {
+        panic!("no question");
+    };
+    assert_eq!((asked.id, asked.path.as_str()), (4, "/v1/models"));
+    assert_eq!(viewer.next(wait), Seen::Unask(4));
+}

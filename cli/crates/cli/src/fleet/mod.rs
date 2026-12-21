@@ -139,7 +139,9 @@ impl<W: Write + Send + 'static> Board<'_, W> {
                 | Seen::Visit { .. }
                 | Seen::Moved(_)
                 | Seen::Voice(_)
-                | Seen::Spoken { .. } => {}
+                | Seen::Spoken { .. }
+                | Seen::Ask(_)
+                | Seen::Unask(_) => {}
             }
         }
     }
@@ -272,6 +274,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
             listed: &mut |listed| latest = Some(listed),
             echo: None,
             voice: None,
+            lender: None,
         };
         let driven = drive(self.screen, &mut self.viewer, &mut self.size, &mut driving);
         self.viewer.close()?;

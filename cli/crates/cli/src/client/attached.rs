@@ -1,6 +1,7 @@
 use super::cloud::{self, ENDED, Reached};
 use super::place::{Place, begun, resumed};
 use crate::app::farewell;
+use crate::mind::Lender;
 use crate::screen::Screen;
 use crate::voice::live::{Relay, present};
 use crate::watching::{CLEAR, Driven, Driving, drive};
@@ -31,6 +32,7 @@ pub struct Attached<'a, W: Write + Send + 'static> {
     pub session: String,
     pub root: String,
     pub voice: Option<Relay>,
+    pub lender: Option<Lender>,
 }
 
 impl<W: Write + Send + 'static> Attached<'_, W> {
@@ -60,8 +62,12 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
         let home = Path::new(self.home);
         if self.place.far() && self.voice.is_none() {
             self.voice = Some(Relay::new(home.to_path_buf()));
+            self.lender = Some(Lender::default());
+            crate::mind::begin(home);
         }
-        let seat = self.place.seat(self.screen, present(home));
+        let seat = self
+            .place
+            .seat(self.screen, (present(home), crate::mind::present(home)));
         let opened = self.viewer.open(&self.session, size, &seat);
         let driven = opened.and_then(|()| {
             let mut driving = Driving {
@@ -70,6 +76,7 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
                 listed: &mut |_| {},
                 echo: self.place.echo(),
                 voice: self.voice.as_ref(),
+                lender: self.lender.as_ref(),
             };
             drive(self.screen, &mut self.viewer, &mut size, &mut driving)
         });

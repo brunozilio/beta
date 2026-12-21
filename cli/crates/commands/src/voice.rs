@@ -22,7 +22,7 @@ impl Place {
         }
     }
 
-    fn from_key(key: &str) -> Place {
+    pub fn from_key(key: &str) -> Place {
         match key {
             SERVER => Place::Server,
             _ => Place::Here,

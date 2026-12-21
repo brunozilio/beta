@@ -1,11 +1,17 @@
 mod answer;
 mod args;
 mod files;
+mod lend;
 mod serve;
 mod worker;
 
 pub use args::{Asked, asked};
+pub use lend::Lender;
 pub use serve::begin;
+
+pub fn present(home: &Path) -> bool {
+    files::first(home).is_some()
+}
 
 use std::io::Write;
 use std::path::Path;

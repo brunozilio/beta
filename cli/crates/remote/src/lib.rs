@@ -18,5 +18,5 @@ pub use link::client::{
 };
 pub use link::route::Route;
 pub use link::viewer::{Listed, Seen, Task, Viewer};
-pub use link::{Link, Origin, Phone, Status, Watcher};
+pub use link::{Answer, Asked, Link, Origin, Phone, Status, Watcher};
 pub use seat::Seat;
