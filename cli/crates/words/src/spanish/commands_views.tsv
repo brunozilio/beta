@@ -83,7 +83,7 @@ ask a side question that stays out of the conversation	hacer una pregunta aparte
 ask something: /btw <question>	pregunta algo: /btw <pregunta>
 change the settings: language, output style, advisor, suggestions, insights	cambiar los ajustes: idioma, estilo de respuesta, asesor, sugerencias, insights
 choose how the agent answers: concise, proactive, explanatory, learning	elegir cómo responde el agente: concise, proactive, explanatory, learning
-choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default	elige los modelos principal, pequeño y de ejecución, y los que añade un plugin, y cuánto piensan: /model small <id>, /model execute <id>, /model <papel> <id>, off para el predeterminado
+choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default, /model effort <level>, /model small effort <level>	elige los modelos principal, pequeño y de ejecución, y los que añade un plugin, y cuánto piensan: /model small <id>, /model execute <id>, /model <papel> <id>, off para el predeterminado, /model effort <level>, /model small effort <level>
 connect or disconnect a provider: /provider <provider> signs in, /provider <provider> key asks for an API key, /provider <provider> off disconnects	conectar o desconectar un proveedor: /provider <provider> inicia sesión, /provider <provider> key pide una API key, /provider <provider> off desconecta
 context	contexto
 continue an earlier conversation	continuar una conversación anterior
@@ -291,3 +291,4 @@ Server	Servidor
 Address of the server	Dirección del servidor
 The agent asks to send the value of the variable {} to {}.	El agente pide enviar el valor de la variable {} a {}.
 Continue only if you trust that address with it.	Continúa solo si confías ese valor a esa dirección.
+the effort is one of: {} (not {})	el esfuerzo es uno de estos: {} (no {})

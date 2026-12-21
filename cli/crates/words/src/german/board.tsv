@@ -576,3 +576,11 @@ Show notes	Notizen zeigen
 Hide notes	Notizen ausblenden
 {}, changed here	{}, hier geändert
 Captured by {}	Aufgenommen von {}
+Models	Modelle
+Provider default	Standard des Anbieters
+Main model	Hauptmodell
+Small model	Kleines Modell
+Execute model	Ausführungsmodell
+{} model	Modell {}
+titles, recaps, suggestions and the explore agent	Titel, Zusammenfassungen, Vorschläge und der Explore-Agent
+the agents that ask for the execute model	die Agenten, die das Ausführungsmodell verlangen

@@ -5,6 +5,7 @@ import { catalogueOf } from "../page/catalogue.js";
 import { fullest, inOrder, shownOf } from "../page/providers.js";
 import { actionOf, hubAction, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine, repainted, walkedAway } from "../page/connect.js";
 import { ordered, rowState } from "../page/mcp.js";
+import { offeredTo, roleLine, titled } from "../page/roles.js";
 import { toggles } from "../page/permissions.js";
 
 const dialog = (id, kind, fields = {}, status = "pending") => ({ id, kind: "dialog", status, asked: id.length, dialog: { kind, ...fields } });
@@ -202,4 +203,30 @@ test("the GitHub row cancels a sign-in under way, disconnects one's own and conn
   assert.equal(hubAction({ connected: true, from: "own", own: true }), "disconnect");
   assert.equal(hubAction({ connected: true, from: "server", own: true }), "use");
   assert.equal(hubAction({ connected: false, own: false }), "none");
+});
+
+test("each model choice runs the terminal's own command", () => {
+  assert.equal(roleLine({ name: "main" }, "model", "claude:claude-opus-5"), "/model claude:claude-opus-5");
+  assert.equal(roleLine({ name: "main" }, "effort", "high"), "/model effort high");
+  assert.equal(roleLine({ name: "small" }, "effort", "low"), "/model small effort low");
+  assert.equal(roleLine({ name: "review" }, "model", "a:one"), "/model review a:one");
+  assert.equal(roleLine({ name: "execute" }, "model", ""), "/model execute off");
+});
+
+test("every role but the main one offers the main model's provider only, and its default", () => {
+  const models = ["a:one", "a:two", "b:three"];
+  const values = (found) => found.rows.map((row) => [row.value, row.on]);
+  assert.deepEqual(values(offeredTo({ name: "main", model: "a:one" }, "a:one", models)), [["a:one", true], ["a:two", false], ["b:three", false]]);
+  assert.deepEqual(values(offeredTo({ name: "small", model: "a:two" }, "a:one", models)), [["", false], ["a:one", false], ["a:two", true]]);
+  const elsewhere = offeredTo({ name: "review", model: "b:three" }, "a:one", models);
+  assert.equal(elsewhere.chosen, "");
+  assert.deepEqual(values(elsewhere), [["", true], ["a:one", false], ["a:two", false]]);
+  assert.deepEqual(values(offeredTo({ name: "small", model: "" }, "", models)), [["", true]]);
+  const told = offeredTo({ name: "small", model: "" }, "a:one", models, { "a:two": "Fast" });
+  assert.deepEqual(told.rows.map((row) => row.note), ["", "", "Fast"]);
+});
+
+test("a role a plugin adds is titled by its name with what the plugin says of it", () => {
+  assert.deepEqual(titled({ name: "review", about: "the three reviewers" }), { name: "Review model", about: "the three reviewers" });
+  assert.equal(titled({ name: "small" }).name, "Small model");
 });

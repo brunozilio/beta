@@ -53,6 +53,17 @@
 
 .set-line > .set-name { flex: none; width: 168px; }
 .set-line > .btn.ghost { border-color: var(--ring); }
+.set-picks { flex: none; display: flex; align-items: center; gap: 8px; }
+.set-pick { width: 116px; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+.set-pick.wide { width: 200px; }
+.set-pick[aria-disabled="true"] { color: var(--text-3); cursor: default; }
+@media (max-width: 720px) {
+  .set-role { flex-wrap: wrap; padding: 10px 12px; }
+  .set-role .set-two { flex-basis: calc(100% - 44px); }
+  .set-role .set-sub { white-space: normal; }
+  .set-picks { flex-wrap: wrap; width: 100%; padding-left: 44px; }
+  .set-pick, .set-pick.wide { flex: 1 1 100%; width: 100%; min-width: 0; }
+}
 .set-letter { font-size: var(--type-meta); font-weight: 600; letter-spacing: -0.02em; line-height: 1; }
 .set-usage { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: var(--type-meta); color: var(--text-3); border-radius: var(--radius-xs); }
 .set-usage:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
