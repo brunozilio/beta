@@ -22,6 +22,7 @@ export function optionsOf(source, value) {
   return options;
 }
 
-export function strangers(people, members) {
-  return people.filter((each) => !members.includes(each.id));
+export function moved(ids, at, by) {
+  const here = ids.indexOf(at);
+  return ids[Math.min(Math.max(here + by, 0), ids.length - 1)];
 }
