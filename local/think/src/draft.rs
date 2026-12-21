@@ -1,5 +1,6 @@
 mod choose;
 mod file;
+mod head;
 mod lookup;
 mod pack;
 mod run;
@@ -13,6 +14,7 @@ use file::Tensors;
 use std::path::Path;
 
 pub use choose::{Guess, vocabulary};
+pub use head::head;
 pub use lookup::lookup;
 
 pub const ROWS: usize = 8;

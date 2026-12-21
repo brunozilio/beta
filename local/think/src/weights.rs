@@ -171,7 +171,7 @@ impl Matrix {
         let values = self.shape(step, outputs, 0);
         if self.format == FLOATS && self.columns == HELD && step.count <= 16 {
             let buffers = [&self.data, step.x, step.y];
-            let groups = [outputs.div_ceil(8), 1];
+            let groups = [outputs.div_ceil(4), 1];
             return batch.call("linear_floats_held", [groups, [256, 1]], &buffers, &values);
         }
         if self.format == FLOATS && self.columns.is_multiple_of(4) {

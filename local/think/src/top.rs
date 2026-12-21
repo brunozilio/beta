@@ -43,12 +43,22 @@ impl Top {
         batch.call("top_last", [[1, rows], [1024, 1]], &buffers, &values)
     }
 
+    pub fn ranked(&self) -> &Buffer {
+        &self.out
+    }
+
     pub fn read(&self, rows: usize) -> Result<Vec<f32>, String> {
         self.out.read(rows * KEPT * 2)
     }
 
     pub fn split(raw: &[f32]) -> Vec<Ranked> {
-        raw.chunks(KEPT * 2).map(pairs).collect()
+        raw.chunks(KEPT * 2)
+            .map(|row| {
+                let mut ranked = pairs(row);
+                ranked.sort_by(order);
+                ranked
+            })
+            .collect()
     }
 }
 
@@ -61,13 +71,16 @@ fn pairs(row: &[f32]) -> Ranked {
         .collect()
 }
 
+fn order(a: &(f32, u32), b: &(f32, u32)) -> std::cmp::Ordering {
+    b.0.total_cmp(&a.0).then(a.1.cmp(&b.1))
+}
+
 pub fn ranking(logits: &[f32]) -> Ranked {
     let mut ranked: Ranked = logits
         .iter()
         .enumerate()
         .map(|(index, value)| (*value, index as u32))
         .collect();
-    let order = |a: &(f32, u32), b: &(f32, u32)| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1));
     if KEPT < ranked.len() {
         ranked.select_nth_unstable_by(KEPT - 1, order);
         ranked.truncate(KEPT);

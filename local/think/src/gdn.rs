@@ -208,7 +208,11 @@ impl Gdn {
             &before.k,
             rows.gates,
         ];
-        batch.call("gdn_delta", [[DIM / 8, VALUES], [256, 1]], &delta, &n)?;
+        let kernel = match at.branched {
+            true => "gdn_tree",
+            false => "gdn_delta",
+        };
+        batch.call(kernel, [[DIM / 8, VALUES], [256, 1]], &delta, &n)?;
         let norm = [&s.heads, rows.packed, &self.norm, &s.out];
         batch.call("gdn_norm", [[VALUES, count], [DIM, 1]], &norm, &n)?;
         let width = VALUES * DIM;

@@ -1,5 +1,5 @@
 use super::{Model, VOCABULARY};
-use crate::draft::{Draft, Guess, MASK, ROWS, lookup, vocabulary};
+use crate::draft::{Draft, Guess, MASK, ROWS, head, lookup, vocabulary};
 use crate::numbers::five_k;
 use crate::scratch::WIDTH;
 use std::path::Path;
@@ -7,6 +7,7 @@ use std::path::Path;
 impl Model {
     pub fn attach(&mut self, path: &Path) -> Result<(), String> {
         let draft = Draft::open(path, &self.device, VOCABULARY)?;
+        self.light = Some(head(&self.gguf, &self.device)?);
         self.mask = self.embedding(MASK)?;
         self.draft = Some(draft);
         self.capturing = true;
@@ -47,7 +48,8 @@ impl Model {
             return Ok(Vec::new());
         };
         draft.input(&rows)?;
-        draft.propose(&batch, &self.output, position, width)?;
+        let light = self.light.as_ref().unwrap_or(&self.output);
+        draft.propose(&batch, [light, &self.output], position, width)?;
         batch.finish()?;
         let (ranked, picked) = draft.read()?;
         draft.choose(&ranked, &picked, anchor, (most, &chain))
