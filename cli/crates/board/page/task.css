@@ -16,7 +16,7 @@
 .stage-names > span { grid-area: 1 / 1; visibility: hidden; }
 .stage-names > span.on { visibility: visible; }
 
-.task-stages { flex: none; width: var(--stages-w, 256px); min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px 16px; border-right: 1px solid var(--line); overflow-y: auto; }
+.task-stages { flex: 0 100 var(--stages-w, 256px); width: var(--stages-w, 256px); min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px 16px; border-right: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; }
 .stage-part { flex: none; }
 .stage-part h2 { margin: 0; font: inherit; }
 .stage-head { display: flex; align-items: center; gap: 6px; width: 100%; height: 32px; padding: 0 10px; border-radius: var(--radius-s); font-size: var(--type-ui); font-weight: 500; color: var(--text-3); text-align: left; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
@@ -52,7 +52,7 @@
 .brief-title { margin: 0; font-size: var(--type-ui); font-weight: 500; line-height: 20px; color: var(--text); text-wrap: pretty; }
 .brief-text { max-height: 280px; overflow-y: auto; color: var(--text-2); }
 
-.task-centre { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.task-centre { flex: 1 1 0; min-width: min(520px, 100%); min-height: 0; display: flex; flex-direction: column; }
 .task-centre .prop-card { position: relative; }
 .tl-step.lit, .bubble.lit { animation: lit 1100ms var(--ease); }
 @keyframes lit { 0%, 50% { background-color: var(--bg-selected); } 100% { background-color: transparent; } }
@@ -64,7 +64,8 @@
 .verdict-note { display: flex; align-items: center; gap: 8px; max-width: 620px; }
 .verdict-note .input { flex: 1; min-width: 0; height: 34px; }
 
-.task-stages.shut { width: 0; padding: 0; border: 0; overflow: hidden; }
+.task-stages.shut { flex-basis: 0; width: 0; padding: 0; border: 0; overflow: hidden; }
+.pane-body > .changes.sized { flex-shrink: 1; max-width: calc(100% - min(520px, 100%)); }
 
 .empty-agent { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 20px 0 30px; }
 .empty-agent::before { content: ""; flex: 1; }
@@ -106,12 +107,4 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .tl-step.lit, .bubble.lit { animation: none; }
-}
-@media (max-width: 1100px) {
-  .task-centre + .sash, .changes.sized { display: none; }
-}
-@media (max-width: 760px) {
-  .main > .sash { display: none; }
-  .task-stages { display: none; }
-  .stage-names { display: none; }
 }

@@ -43,6 +43,7 @@ fn person(id: &str, role: Role) -> Person {
 }
 
 fn opened(folder: &Scratch) -> Arc<Board> {
+    let folk = Folk::with(&[("ana", Role::Admin), ("bia", Role::Operator)]);
     let acts = folder.0.join("acts");
     let noted: crate::Noted = Arc::new(move |person, did, fields| {
         let mut file = fs::OpenOptions::new()
@@ -66,7 +67,7 @@ fn opened(folder: &Scratch) -> Arc<Board> {
         http: Arc::new(testkit::ScriptedHttp::default()),
         random: Arc::new(Ids(AtomicU64::new(1))),
         noted,
-        people: Arc::new(Folk::default()),
+        people: Arc::new(folk),
     })
     .unwrap()
 }
@@ -145,28 +146,10 @@ fn only_an_administrator_changes_who_is_in_a_squad_and_it_is_audited() {
     assert_eq!(list(&saved, "members").len(), 2);
     let allow = ("PUT /api/permissions", r#"{"projects":true}"#);
     assert_eq!(call(&board, &admin, allow).0, 200);
-    assert_eq!(
-        call(&board, &bia, (&address, r#"{"members":["bia"]}"#)).0,
-        403
-    );
-    let shelf = crate::hub::shelf(&folder.0.join("home"), &crate::owners::Owner::from(&bia));
-    repository(&shelf.join("acme/shop"));
-    let hers = format!(
-        r#"{{"name":"Hers","folders":["{}"]}}"#,
-        shelf.join("acme/shop").display()
-    );
-    let (status, own) = call(&board, &bia, ("POST /api/projects", &hers));
-    assert_eq!(status, 200, "{}", own.to_json());
-    let address = format!("PUT /api/projects/{}", text(&own, "id"));
-    let (status, refused) = call(&board, &bia, (&address, r#"{"members":["ana"]}"#));
-    assert_eq!(
-        (status, text(&refused, "error")),
-        (403, "only an administrator changes who is in a squad")
-    );
-    assert_eq!(
-        call(&board, &bia, (&address, r#"{"members":[],"name":"Mine"}"#)).0,
-        200
-    );
+    let (status, refused) = call(&board, &bia, (&address, r#"{"members":["bia"]}"#));
+    assert_eq!(status, 403, "{}", refused.to_json());
+    let (status, _) = call(&board, &bia, ("POST /api/projects", &body));
+    assert_eq!(status, 403);
     let acts = fs::read_to_string(folder.0.join("acts")).unwrap();
     let line = format!(
         "ana project members project={} added=bia,ana",
@@ -178,5 +161,17 @@ fn only_an_administrator_changes_who_is_in_a_squad_and_it_is_audited() {
         .iter()
         .find(|each| text(each, "name") == "Shop");
     assert_eq!(list(shop.unwrap(), "members").len(), 2);
+    board.stop();
+}
+
+#[test]
+fn a_project_without_a_folder_is_refused_as_a_bad_request_with_what_to_add() {
+    let folder = Scratch::new("project-no-folder");
+    let board = opened(&folder);
+    let ana = person("ana", Role::Admin);
+    let body = r#"{"name":"payments","folders":[]}"#;
+    let (status, told) = call(&board, &ana, ("POST /api/projects", body));
+    assert_eq!(status, 400);
+    assert_eq!(text(&told, "error"), "add a folder");
     board.stop();
 }

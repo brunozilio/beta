@@ -87,13 +87,15 @@ export function parse(text) {
   return files;
 }
 
-export function hidden(file) {
+export function gapsOf(file) {
   let next = 1;
-  return file.hunks.map((hunk) => {
+  let delta = 0;
+  const gaps = file.hunks.map((hunk) => {
     const start = hunk.oldCount === 0 ? hunk.oldStart + 1 : hunk.oldStart;
-    const count = Math.max(0, start - next);
+    const gap = { from: next + delta, to: start - 1 + delta };
+    delta += hunk.newCount - hunk.oldCount;
     next = start + hunk.oldCount;
-    return count;
+    return gap;
   });
+  return [...gaps, { from: next + delta, to: null }];
 }
-

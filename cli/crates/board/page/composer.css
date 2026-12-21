@@ -145,3 +145,26 @@
 .compose-context .ctx.still { cursor: default; color: var(--text-2); }
 .compose-context .ctx.still:hover { background: var(--bg-card); color: var(--text-2); }
 .compose-context .ctx.still .dot { width: 7px; height: 7px; }
+
+.compose-queue { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--regular) var(--ease), opacity var(--regular) var(--ease); }
+.compose-queue[hidden] { display: none; }
+.queue-in { min-height: 0; overflow: hidden; margin: 0 2px 6px; border-bottom: 1px solid var(--line); }
+.queue-head { display: flex; align-items: center; gap: 6px; margin: 0; padding: 0 8px 2px; font-size: var(--type-small); font-weight: 500; line-height: 20px; color: var(--text-3); }
+.queue-sep { flex: none; width: 3px; height: 3px; border-radius: 50%; background: var(--text-3); }
+.queue-count { font-variant-numeric: tabular-nums; }
+.queue-list { margin: 0; padding: 0 0 6px; list-style: none; }
+.queued { display: grid; grid-template-rows: 1fr; overflow: hidden; transition: grid-template-rows var(--regular) var(--ease), opacity var(--regular) var(--ease); }
+.queued-in { display: flex; align-items: center; gap: 2px; min-height: 0; height: 30px; overflow: hidden; padding-left: 8px; border-radius: var(--radius-s); font-size: var(--type-ui); color: var(--text-2); transition: background-color var(--fade) var(--ease); }
+.queued.out, .compose-queue.out { grid-template-rows: 0fr; opacity: 0; }
+.queued-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.queued-files { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-right: 4px; font-size: var(--type-small); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.queue-keys { flex: none; display: inline-flex; gap: 2px; margin-right: 2px; }
+.queue-keys[hidden] { display: none; }
+.queued .icon-btn { width: 26px; height: 26px; }
+.queued .icon-btn .icon { width: 16px; height: 16px; }
+@media (hover: hover) and (pointer: fine) {
+  .queued-in:hover { background-color: var(--bg-hover); transition-duration: 0s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compose-queue, .queued { transition: opacity var(--fade) var(--ease); }
+}

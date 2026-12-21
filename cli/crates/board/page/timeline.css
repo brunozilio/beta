@@ -17,7 +17,9 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.timeline-inner > .bubble:first-child { margin-top: 0; }
+.timeline-inner > .bubble:first-child, .timeline-inner > .bubble-row:first-child { margin-top: 0; }
+.bubble-row { align-self: flex-start; display: flex; align-items: flex-end; gap: 8px; max-width: 100%; min-width: 0; margin: 12px 0 8px; }
+.bubble-row > .bubble { margin: 0; min-width: 0; }
 .refs { display: flex; gap: 5px; flex-wrap: wrap; margin: -1px 0 6px -4px; }
 .bubble-act { position: absolute; top: 3px; right: -36px; opacity: 0; transition: opacity var(--fade) var(--ease); }
 .bubble:hover .bubble-act, .bubble-act:focus-within, .bubble-act:has([aria-expanded="true"]) { opacity: 1; }
@@ -71,6 +73,10 @@
 .fold.closing { grid-template-rows: 0fr; opacity: 0; }
 .inset { margin: 4px 0 10px 40px; }
 .fold-in > .inset:last-child { margin-bottom: 10px; }
+
+.thought-text { max-width: 64ch; font-size: var(--type-ui); line-height: 21px; color: var(--text-3); white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.thought-text p { margin: 0; }
+.thought-text p + p { margin-top: 6px; }
 
 .tl-say { padding: 6px 0 8px 40px; font-size: var(--type-base); line-height: 23px; color: var(--text); }
 .tl-say .prose, .tl-say .tl-prose { font-size: var(--type-base); line-height: 23px; color: var(--text); max-width: 64ch; text-wrap: pretty; }

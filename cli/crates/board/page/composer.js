@@ -1,10 +1,11 @@
 import { h, icon, replace, split } from "./dom.js";
-import { api, attempt, card, isSkill, state, toast } from "./app.js";
+import { api, attempt, isSkill, state, toast } from "./app.js";
 import { brand } from "./brand.js";
-import { buttonOf, commandGroups, effortGroups, replaced, sendable, titled, tokenAt } from "./draft.js";
+import { buttonOf, commandGroups, editedText, effortGroups, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
 import { attachMenu, filtered, toggleMenu } from "./menu.js";
 import { EFFORTS, effortLabel, modelLabel, modelRows } from "./models.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
+import { createQueue, sendQueued, takeQueued } from "./queue.js";
 import { t } from "./words.js";
 
 const HISTORY = "board.history";
@@ -15,6 +16,7 @@ const GLYPHS = {
   at: '<circle cx="10" cy="10" r="3.2"/><path d="M13.2 7v4.2a2.3 2.3 0 0 0 4.3 1.1A7.5 7.5 0 1 0 14 16.6"/>',
   slash: '<path d="M12.8 3.2 7.2 16.8"/>',
   chevron: '<path d="m3.2 4.8 2.8 2.8 2.8-2.8"/>',
+  pencil: '<path d="m3.5 16.5.8-3.6 9.3-9.3a1.7 1.7 0 0 1 2.4 0l.4.4a1.7 1.7 0 0 1 0 2.4l-9.3 9.3Z"/><path d="m12.2 5 2.8 2.8"/>',
 };
 
 function glyph(name, size = 20) {
@@ -30,8 +32,7 @@ function stateMark(task) {
   return h("span.dot");
 }
 
-function aimed() {
-  const task = state.view?.name === "card" ? card(state.view.id) : null;
+function aimed(task) {
   return task ? h("span.ctx.still", { "data-tip": task.title, "data-side": "top" }, stateMark(task), h("span", {}, task.key || task.title)) : null;
 }
 
@@ -71,11 +72,14 @@ export function createComposer(options) {
   const effortButton = h("button.drop", { type: "button", "aria-haspopup": "dialog", onclick: () => openEfforts() });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
   const bar = h("div.compose-bar", {}, tools, h("span.compose-run", {}, modelButton, effortButton, sendButton));
-  const box = h("div.composer", {}, thumbs, h("div.compose-field", {}, textarea), bar);
+  const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
+  const box = h("div.composer", {}, queue.element, thumbs, h("div.compose-field", {}, textarea), bar);
   const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "compose-list", onEscape: back });
   const element = h("div.inner", {}, context, box);
 
   const running = () => Boolean(options.running?.());
+  const task = () => options.task?.() || null;
+  const queued = () => task()?.queued || [];
   const draft = () => ({ text: textarea.value, images: local.images.length, titled: Boolean(options.titled), running: running() });
 
   function grow() {
@@ -113,6 +117,25 @@ export function createComposer(options) {
     hide();
     grow();
     paint();
+  }
+
+  async function takeBack(entry, editing) {
+    const id = task()?.id;
+    const taken = id && (await takeQueued(id, entry.id));
+    textarea.focus();
+    if (!taken || !editing) return;
+    local.images = [...pictured(taken.images), ...local.images].slice(0, MOST);
+    write(editedText(taken.text, textarea.value), taken.text.length);
+  }
+
+  function edit(entry) {
+    return takeBack(entry, true);
+  }
+
+  function sendNow(entry) {
+    const id = task()?.id;
+    if (id) sendQueued(id, entry.id);
+    textarea.focus();
   }
 
   async function attach(files) {
@@ -249,7 +272,7 @@ export function createComposer(options) {
 
   function paintContext() {
     const specs = options.selects?.() || [];
-    if (!specs.length) return replace(context, options.files ? aimed() : null);
+    if (!specs.length) return replace(context, options.files ? aimed(task()) : null);
     replace(
       context,
       specs.map((spec) => {
@@ -286,7 +309,7 @@ export function createComposer(options) {
 
   function paintSend() {
     const kind = buttonOf(draft());
-    const tip = kind === "stop" ? t("Stop") : t("Send");
+    const tip = kind === "stop" ? t("Stop") : running() && task() ? t("Queue") : t("Send");
     sendButton.classList.toggle("stop", kind === "stop");
     sendButton.disabled = kind === "off";
     sendButton.dataset.tip = tip;
@@ -300,7 +323,7 @@ export function createComposer(options) {
   function paint() {
     local.model = options.model?.() ?? local.model;
     local.effort = options.effort?.() || local.effort;
-    const placeholder = running() ? t("Write to the agent while it works") : options.placeholder || t("Ask {}", brand.title);
+    const placeholder = running() ? t("Queue a message") : options.placeholder || t("Ask {}", brand.title);
     if (textarea.placeholder !== placeholder) {
       textarea.placeholder = placeholder;
       textarea.setAttribute("aria-label", placeholder);
@@ -314,6 +337,7 @@ export function createComposer(options) {
     paintContext();
     paintThumbs();
     paintSend();
+    queue.show(queued());
   }
 
   textarea.addEventListener("input", () => {
@@ -324,6 +348,12 @@ export function createComposer(options) {
   textarea.addEventListener("keydown", (event) => {
     if (event.isComposing) return;
     if (menu.key(event)) return;
+    const waiting = queued();
+    const asked = queueKey({ key: event.key, shift: event.shiftKey, command: event.metaKey || event.ctrlKey, empty: !sendable(draft()), queued: waiting.length });
+    if (asked) {
+      event.preventDefault();
+      return asked === "now" ? sendNow(waiting[0]) : edit(waiting[waiting.length - 1]);
+    }
     if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.shiftKey && recall(event.key === "ArrowUp" ? 1 : -1)) return event.preventDefault();
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();

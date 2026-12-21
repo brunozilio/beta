@@ -75,7 +75,7 @@
 .side-section > span { flex: 1; }
 .side-section .icon-btn { width: 28px; height: 28px; }
 .side-search { flex: none; display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 0 6px; padding: 0 10px; border: 1px solid var(--ring); border-radius: var(--radius-s); background: var(--bg-card); color: var(--text-3); }
-.side-search[hidden] { display: none; }
+.side-search[hidden], .side-item[hidden] { display: none; }
 .side-search:focus-within { border-color: var(--ring-focus); }
 .side-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: var(--type-ui); color: var(--text); }
 .side-search input::placeholder { color: var(--text-3); }

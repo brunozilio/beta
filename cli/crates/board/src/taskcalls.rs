@@ -1,6 +1,7 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::images;
+use crate::lines;
 use crate::routes::{Call, Told, dialog, refuse};
 use crate::tasks;
 use crate::value::{object, said, string, text, whole};
@@ -76,7 +77,7 @@ impl Board {
             "POST /api/cards/:id/plan" => self.planned_call(call),
             "POST /api/cards/:id/message" => self.messaged(call, card),
             "POST /api/cards/:id/stop" => {
-                let stopped = flow.runner.interrupt(call.id);
+                let stopped = flow.stopped(call.id);
                 Ok(object(vec![("stopped", Value::Bool(stopped))]))
             }
             "POST /api/cards/:id/answer" => self.answered(call),
@@ -88,6 +89,7 @@ impl Board {
                 }
             }
             "POST /api/cards/:id/move" => self.moved(call),
+            "POST /api/cards/:id/queued" | "DELETE /api/cards/:id/queued" => self.queued_call(call),
             "POST /api/cards/:id/deliver" => self.delivered(call, card),
             "GET /api/cards/:id/rewind" | "POST /api/cards/:id/rewind" => self.rewound(call),
             "GET /api/cards/:id/diff" => self.compared(call, card),
@@ -97,6 +99,11 @@ impl Board {
                 let files = Value::Array(ranked(listed, &query));
                 Ok(object(vec![("files", files)]))
             }
+            "GET /api/cards/:id/lines" => {
+                let found = lines::range(&flow.programs, card, call.query);
+                found.map_err(|why| refuse(400, &why))
+            }
+            "POST /api/cards/:id/merge" => self.merged(call, card),
             _ => Err(refuse(404, "no such route")),
         }
     }

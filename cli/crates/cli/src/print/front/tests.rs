@@ -90,3 +90,33 @@ fn an_answer_printed_to_a_pipe_or_a_file_is_left_byte_exact() {
     let shown = answered(false, "ok\x1b]52;c;ZXZpbA==\x07\tend");
     assert_eq!(shown, b"ok\x1b]52;c;ZXZpbA==\x07\tend\n");
 }
+
+#[test]
+fn jsonl_streams_the_reasoning_as_it_comes_and_closes_it_before_the_answer() {
+    let printer = Printer::new(Vec::new(), Format::Jsonl);
+    printer.show(&Show::Thinking("The form "));
+    printer.show(&Show::Thinking("reads the account."));
+    printer.show(&Show::Text("Reading it."));
+    printer.show(&Show::Thinking("Now the guest."));
+    printer.finish("Reading it.", object(vec![("type", text("result"))]));
+    assert_eq!(
+        lines(&printer),
+        vec![
+            r#"{"type":"thinking","text":"The form "}"#,
+            r#"{"type":"thinking","text":"reads the account.","last":true}"#,
+            r#"{"type":"text","text":"Reading it."}"#,
+            r#"{"type":"thinking","text":"Now the guest."}"#,
+            r#"{"type":"thinking","text":"","last":true}"#,
+            r#"{"type":"result"}"#,
+        ]
+    );
+}
+
+#[test]
+fn text_prints_no_reasoning() {
+    let printer = Printer::new(Vec::new(), Format::Text);
+    printer.show(&Show::Thinking("Private musing."));
+    printer.show(&Show::Text("Done."));
+    printer.finish("Done.", object(vec![("type", text("result"))]));
+    assert_eq!(lines(&printer), vec!["Done."]);
+}

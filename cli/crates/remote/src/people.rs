@@ -14,6 +14,7 @@ use crate::value::{object, string, text};
 mod marks;
 mod passkeys;
 mod password;
+pub mod profiles;
 mod standing;
 
 const FILE: &str = "people.json";
@@ -145,7 +146,8 @@ pub fn remove(home: &Path, name: &str) -> Result<(), String> {
             true => Err(format!("nobody named {name} has access")),
             false => Ok(()),
         }
-    })
+    })?;
+    profiles::forget(home, name)
 }
 
 pub struct Keyed {

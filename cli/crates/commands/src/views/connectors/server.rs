@@ -70,6 +70,21 @@ pub fn guided(app: &mut App) -> Result<(), String> {
     connecting(app, &name, |app| connect::mcp(app, &name, &url, secret))
 }
 
+pub fn tokened(app: &mut App, name: &str, url: &str) -> Result<(), String> {
+    let url = addressed(url);
+    let typed = app
+        .console
+        .secret(tr!("Token of the server, kept hidden"))?;
+    let Some(token) = typed.filter(|token| !token.trim().is_empty()) else {
+        return Ok(());
+    };
+    let secret = Secret::Grant(Grant {
+        access: token.trim().to_string(),
+        ..Grant::default()
+    });
+    connecting(app, name, |app| connect::mcp(app, name, &url, secret))
+}
+
 pub fn signed(app: &mut App, name: &str, url: &str) -> Result<(), String> {
     let url = addressed(url);
     let host = app.host;

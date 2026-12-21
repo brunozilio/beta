@@ -19,6 +19,8 @@ pub(crate) struct Entry {
 #[derive(Default)]
 pub(crate) struct Entries {
     held: HashMap<String, Entry>,
+    made: HashMap<String, u64>,
+    next: u64,
     ledger: Option<Arc<dyn Ledger>>,
 }
 
@@ -74,6 +76,7 @@ impl Entries {
         Entries {
             held,
             ledger: Some(ledger),
+            ..Entries::default()
         }
     }
 
@@ -88,12 +91,13 @@ impl Entries {
             .held
             .iter()
             .filter(|(_, each)| each.principal.id == principal.id);
-        let mut theirs: Vec<(u64, String)> = theirs
-            .map(|(key, each)| (each.until, key.clone()))
+        let made = |key: &String| self.made.get(key).copied().unwrap_or(0);
+        let mut theirs: Vec<(u64, u64, String)> = theirs
+            .map(|(key, each)| (made(key), each.until, key.clone()))
             .collect();
         theirs.sort();
         let over = (theirs.len() + 1).saturating_sub(EACH);
-        for (_, key) in theirs.into_iter().take(over) {
+        for (_, _, key) in theirs.into_iter().take(over) {
             self.held.remove(&key);
         }
     }
@@ -106,7 +110,11 @@ impl Entries {
             return Err("too many people are entering at once; try again in a minute".to_string());
         }
         let token = token()?;
-        self.held.insert(sha256_hex(token.as_bytes()), entry);
+        let key = sha256_hex(token.as_bytes());
+        self.next += 1;
+        self.held.insert(key.clone(), entry);
+        self.made.insert(key, self.next);
+        self.made.retain(|key, _| self.held.contains_key(key));
         self.keep();
         Ok(token)
     }

@@ -62,7 +62,6 @@ the Jira space	lo spazio Jira
 the Zephyr project	il progetto Zephyr
 the agent ended with status {}	l'agente è terminato con stato {}
 the agent is no longer running; send a message to carry on	l'agente non è più in esecuzione; invia un messaggio per continuare
-the agent is still starting; wait a moment	l'agente si sta ancora avviando; attendi un momento
 the agent was killed	l'agente è stato terminato forzatamente
 the console is still starting; wait a moment	la console si sta ancora avviando; attendi un momento
 the pull request was created but gh pr view cannot find it; open it with gh pr view --web	la pull request è stata creata, ma gh pr view non la trova; aprila con gh pr view --web
@@ -93,12 +92,10 @@ cannot keep the sign-in: {}	impossibile conservare l'accesso: {}
 cannot keep {}: {}	impossibile conservare {}: {}
 cannot remove {}: {}	impossibile rimuovere {}: {}
 cannot run gh: {}	impossibile eseguire gh: {}
-choose a repository from your GitHub; only an administrator adds folders	scegli un repository dal tuo GitHub; solo un amministratore aggiunge cartelle
 connect your GitHub first	collega prima il tuo GitHub
 connecting your own tools is off on this server; ask an administrator	collegare i propri strumenti è disattivato su questo server; chiedi a un amministratore
 install gh on the server to connect GitHub	installa gh sul server per collegare GitHub
 name the repository as owner/name	indica il repository come proprietario/nome
-only an administrator changes this project	solo un amministratore modifica questo progetto
 only an administrator sees the server's accounts	solo un amministratore vede gli account del server
 sign in on the server with gh auth login	accedi sul server con gh auth login
 your accounts are the server's; use the console	i tuoi account sono quelli del server; usa la console
@@ -117,7 +114,6 @@ that person is not one you can assign on this board; choose someone from the lis
 members must be a list of the ids of people this board knows	i membri devono essere un elenco di id di persone che questa bacheca conosce
 a squad holds at most {} members	una squad ha al massimo {} membri
 {} is not someone this board knows; they appear once they sign in	{} non è una persona che questa bacheca conosce; compare quando accede
-only an administrator changes who is in a squad	solo un amministratore cambia chi fa parte di una squad
 change either the role or whether the access is active	cambia il ruolo oppure se l'accesso è attivo
 choose viewer, approver, operator or admin	scegli viewer, approver, operator o admin
 nobody by that name has access here	nessuno con quel nome ha accesso qui
@@ -125,3 +121,36 @@ people who sign in with the company account get their role and access from its g
 the owner enters with this computer's key and cannot be changed here	il proprietario entra con la chiave di questo computer e non può essere cambiato qui
 write the person's name, up to 64 characters	scrivi il nome della persona, al massimo 64 caratteri
 you cannot change your own access; ask another administrator	non puoi cambiare il tuo accesso; chiedi a un altro amministratore
+name the queued message	indica il messaggio in coda
+that message is no longer queued	quel messaggio non è più in coda
+{} messages are already queued; send one now or wait for the agent	{} messaggi sono già in coda; inviane uno ora o attendi l'agente
+ask for {} lines at most at a time	chiedi al massimo {} righe alla volta
+could not read {}: {}	impossibile leggere {}: {}
+give side as old or new	indica side come old o new
+give {} as a whole number	indica {} come numero intero
+lines are counted from 1; give from as 1 or more	le righe si contano da 1; indica from come 1 o più
+this task has no base to compare with yet	questa attività non ha ancora una base con cui confrontare
+{} is not a file of this task's changes	{} non è un file delle modifiche di questa attività
+{} is not in the code this task started from	{} non è nel codice da cui è partita questa attività
+{} is too large to show here	{} è troppo grande per essere mostrato qui
+gh cannot read pull request #{}; check gh auth status and try again	gh non riesce a leggere la pull request #{}; controlla gh auth status e riprova
+gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} non è riuscito: {}; controlla gh auth status
+pick how to merge: merge, squash or rebase	scegli come unire: merge, squash o rebase
+pull request #{} is already merged	la pull request #{} è già unita
+pull request #{} is closed; reopen it on GitHub first	la pull request #{} è chiusa; riaprila prima su GitHub
+the checks of pull request #{} are failing; fix them before merging	i controlli della pull request #{} non passano; correggili prima di unire
+the checks of pull request #{} are still running; wait for them to pass	i controlli della pull request #{} sono ancora in corso; attendi che passino
+this task has no pull request; open one first	questa attività non ha una pull request; aprine una prima
+it is not an object	non è un oggetto
+name the item with its key: up to 120 letters, digits, '-', '_', '.' or ':'	indica l'elemento con la sua chiave: fino a 120 lettere, cifre, '-', '_', '.' o ':'
+send keys as a list of 1 to {} item keys	invia keys come elenco da 1 a {} chiavi di elementi
+send until as a time in milliseconds, or null to wake it	invia until come orario in millisecondi, o null per riprenderlo
+snooze it until a time ahead, at most 30 days from now	posticipalo fino a un orario futuro, al massimo tra 30 giorni
+no photo for that person	nessuna foto per questa persona
+send a PNG, JPEG or WebP photo	invia una foto PNG, JPEG o WebP
+send the photo as base64	invia la foto in base64
+that name is no longer on an issue; choose someone from the list	quel nome non è più su una issue; scegli qualcuno dall'elenco
+that photo cannot be read; save it again and send it	impossibile leggere quella foto; salvala di nuovo e inviala
+that photo is over 1 MB; send a smaller one	quella foto supera 1 MB; inviane una più piccola
+that photo is {}×{} pixels; send one of 1024×1024 at most	quella foto è di {}×{} pixel; inviane una di 1024×1024 al massimo
+write a display name of up to 64 characters on one line, or leave it empty	scrivi un nome visualizzato di al massimo 64 caratteri su una riga, oppure lascialo vuoto

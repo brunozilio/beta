@@ -301,7 +301,6 @@ Or paste them	Oppure incollale
 Remove image {}	Rimuovi immagine {}
 Run a command	Esegui un comando
 Suggestions	Suggerimenti
-Write to the agent while it works	Scrivi all’agente mentre lavora
 AI providers	Fornitori di IA
 Add MCP server	Aggiungi server MCP
 Address of the MCP server	Indirizzo del server MCP
@@ -428,3 +427,121 @@ You sign in with the company account, which keeps no passkeys here	Entri con l'a
 {} signs in with this name and password, shown only now.	{} entra con questo nome e password, mostrati solo ora.
 Resize the stages	Ridimensiona le fasi
 System	Sistema
+Queued messages	Messaggi in coda
+Queued	In coda
+Images	Immagini
+Send now	Invia ora
+Send now: {}	Invia ora: {}
+Edit queued message: {}	Modifica il messaggio in coda: {}
+Remove queued message: {}	Rimuovi il messaggio in coda: {}
+{} image attached	{} immagine allegata
+{} images attached	{} immagini allegate
+Queue a message	Metti in coda un messaggio
+Queue	Metti in coda
+Thought	Ragionamento
+Couldn't load these lines	Impossibile caricare queste righe
+Show {}	Mostra {}
+Show {} more lines below	Mostra altre {} righe sotto
+Show {} more lines above	Mostra altre {} righe sopra
+Activity|view	Attività
+Review|view	Revisione
+Task views	Viste dell'attività
+Choose a task	Scegli un'attività
+Open beside	Apri accanto
+Open beside…	Apri accanto…
+Side by side	Affiancati
+Pane options	Opzioni del riquadro
+Move to the other side	Sposta dall'altro lato
+Close pane	Chiudi riquadro
+Split	Dividi
+Resize the panes	Ridimensiona i riquadri
+Show stages	Mostra le fasi
+Hide stages	Nascondi le fasi
+Show changes	Mostra le modifiche
+Hide changes	Nascondi le modifiche
+Add a note on a changed line first	Aggiungi prima una nota su una riga modificata
+Add a note on line {}	Aggiungi una nota alla riga {}
+Add note	Aggiungi nota
+Already done	Già completata
+Already merged	Già unita
+Approve and close	Approva e chiudi
+Back to the task	Torna all'attività
+Checks are failing	I controlli non passano
+Checks are still running	I controlli sono ancora in corso
+Checks passing	Controlli superati
+Create a merge commit	Crea un commit di merge
+Deleted	Eliminato
+Edit note	Modifica nota
+Leave a note for the agent	Lascia una nota all'agente
+Mark as viewed	Segna come visto
+Merge	Unisci
+Merge method	Metodo di unione
+Merging…	Unione…
+Moved to Done	Spostata in Completate
+Moves the task to Done without a pull request	Sposta l'attività in Completate senza pull request
+Moves the task to Done; the pull request stays as it is on GitHub	Sposta l'attività in Completate; la pull request resta com'è su GitHub
+New	Nuovo
+No changes to review	Nessuna modifica da rivedere
+No notes yet	Ancora nessuna nota
+Note on this line	Nota su questa riga
+Notes	Note
+Opening…	Apertura…
+Pull request #{} merged	Pull request #{} unita
+Pushed the branch	Branch inviato
+Rebase and merge	Rebase e unisci
+Remove note	Rimuovi nota
+Renamed	Rinominato
+Request changes	Richiedi modifiche
+Review	Revisione
+Send notes	Invia note
+Send {} note	Invia {} nota
+Send {} notes	Invia {} note
+Sending…	Invio…
+Sends the notes to the agent and asks for changes	Invia le note all'agente e chiede modifiche
+Sent	Inviata
+Squash and merge	Squash e unisci
+The pull request is closed	La pull request è chiusa
+There is no pull request yet	Non c'è ancora una pull request
+View PR	Vedi PR
+Viewed	Visto
+Wait for the agent to finish	Attendi che l'agente finisca
+Working changes	Modifiche in corso
+Your role may not close tasks	Il tuo ruolo non può chiudere attività
+Your role may not merge	Il tuo ruolo non può unire
+Your role may not message the agent	Il tuo ruolo non può scrivere all'agente
+Your role may not open pull requests	Il tuo ruolo non può aprire pull request
+{} note	{} nota
+{} note sent to the agent	{} nota inviata all'agente
+{} notes	{} note
+{} notes sent to the agent	{} note inviate all'agente
+{} of {} viewed	{} di {} visti
+All clear	Tutto in ordine
+Carry on from where you stopped	Riprendi da dove ti sei fermato
+Changes ready	Modifiche pronte
+In an hour	Tra un'ora
+Inbox	Posta in arrivo
+Inbox, {} waiting	Posta in arrivo, {} in attesa
+Next week	La prossima settimana
+Open review	Apri la revisione
+Open task	Apri l'attività
+Plan approved	Piano approvato
+Plan settled	Piano gestito
+Resize the inbox	Ridimensiona la posta in arrivo
+Retry	Riprova
+Reviewed	Revisionato
+Running again	Di nuovo in corso
+Snooze	Posticipa
+Snoozed	Posticipato
+Snoozed until {}	Posticipato fino a {}
+Tomorrow morning	Domani mattina
+Unread	Non letto
+Wake now	Riprendi ora
+Account saved	Account salvato
+Authorization: a token from an environment variable	Authorization: un token da una variabile d'ambiente
+From issues	Dalle issue
+Paste the token	Incolla il token
+Profile	Profilo
+That image cannot be read; choose another	Impossibile leggere quell'immagine; scegline un'altra
+Token of the server	Token del server
+Upload photo	Carica foto
+Variable	Variabile

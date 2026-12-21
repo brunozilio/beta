@@ -8,3 +8,62 @@
 .sash:focus-visible { outline: none; }
 body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; -webkit-user-select: none !important; }
 body.resizing iframe { pointer-events: none !important; }
+
+.task-stages.shut + .sash::before { left: 0; width: 10px; cursor: e-resize; }
+.sash:has(+ .changes.shut)::before { left: -10px; width: 10px; cursor: w-resize; }
+.task-stages.shut + .sash::after, .sash:has(+ .changes.shut)::after { top: 50%; bottom: auto; height: 36px; margin-top: -18px; width: 4px; border-radius: 2px; background-color: var(--ring); transition-delay: 0s; }
+.task-stages.shut + .sash::after { left: 3px; }
+.sash:has(+ .changes.shut)::after { left: -7px; }
+.task-stages.shut + .sash:is(:hover, :focus-visible, .dragging)::after, .sash:has(+ .changes.shut):is(:hover, :focus-visible, .dragging)::after { background-color: var(--unread); height: 56px; margin-top: -28px; }
+
+.main.paned { position: relative; }
+.view-pane { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; outline: none; }
+.main.split > .view-pane:first-child { flex: 0 1 var(--pane-w, 50%); min-width: 360px; max-width: calc(100% - 360px); }
+.main.split > .view-pane:last-child { flex: 1 1 0; min-width: 360px; border-left: 1px solid var(--line); }
+.pane-body { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; }
+
+.pane-top { gap: 8px; }
+.pane-top .crumbs { flex: 0 1 auto; }
+.pane-top .top-tools { flex: 1 0 auto; margin-left: 0; }
+.pane-top .crumb-title { transition: color var(--fade) var(--ease); }
+.main.split > .view-pane:not(.active) .pane-top .crumb-title { color: var(--text-3); }
+.main.split > .view-pane.active > .pane-top { box-shadow: inset 0 2px 0 var(--ring); }
+.pane-step { flex: none; display: inline-flex; align-items: center; }
+.pane-step:empty, .views:empty { display: none; }
+.pane-tools { flex: none; display: inline-flex; align-items: center; gap: 2px; }
+.pane-tool { color: var(--text-3); }
+.pane-who { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; }
+.pane-tool.on { color: var(--text); }
+.pane-tool.end .icon { transform: scaleX(-1); }
+
+.views { flex: none; display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--radius-m); background: var(--bg-hover); }
+.view-tab { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: var(--radius-s); font-size: var(--type-meta); font-weight: 500; color: var(--text-3); white-space: nowrap; transition: color var(--fade) var(--ease), background-color var(--fade) var(--ease); }
+.view-tab .icon { display: none; width: 14px; height: 14px; }
+.view-tab.on { color: var(--text); background: var(--bg-selected); }
+.view-tab[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.view-pane.tight .view-tab { padding: 0 7px; }
+.view-pane.tight .view-tab .icon { display: block; }
+.view-pane.tight .view-name { display: none; }
+
+
+.pane-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding-bottom: 120px; }
+.pane-empty-art { display: flex; gap: 6px; }
+.pane-empty-art i { width: 44px; height: 60px; border: 1px solid var(--ring); border-radius: var(--radius-m); background: var(--bg-card); }
+.pane-empty-art i + i { border-style: dashed; background: transparent; }
+
+.view-pane.narrow .pane-body > .sash { display: none; }
+.view-pane.narrow .task-stages, .view-pane.narrow .changes.sized { display: none; }
+.view-pane.narrow .task-stages.over, .view-pane.narrow .changes.sized.over:not([hidden]) { display: flex; position: absolute; top: 0; bottom: 0; z-index: 30; max-width: calc(100% - 48px); padding: 12px 8px 16px; overflow-y: auto; background: var(--bg-panel); box-shadow: var(--float-shadow); }
+.view-pane.narrow .task-stages.over { left: 0; width: 256px; border: 0; border-right: 1px solid var(--ring); }
+.view-pane.narrow .changes.sized.over { right: 0; width: 296px; border-left: 1px solid var(--ring); }
+.view-pane.narrow .changes.sized.over.open { width: 560px; }
+.view-pane.narrow .stage-names { display: none; }
+.view-pane.narrow .hop { width: 22px; }
+
+@media (hover: hover) {
+  .view-tab:not(.on):not([aria-disabled="true"]):hover { color: var(--text); transition-duration: 0s; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .view-pane.narrow .over { animation: enter var(--fade) var(--ease-out); }
+}
+.panel > .top[hidden] { display: none; }

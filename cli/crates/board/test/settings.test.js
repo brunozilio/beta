@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { auditPath, paging, refused } from "../page/audit.js";
-import { actionOf, asked, busy, ended, serverName, since, stage, stepNames, stepState, toolsLine } from "../page/connect.js";
+import { actionOf, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine } from "../page/connect.js";
 import { ordered, rowState } from "../page/mcp.js";
 import { toggles } from "../page/permissions.js";
 
@@ -13,20 +13,33 @@ test("an MCP server is named after its address as the terminal names it", () => 
   assert.equal(serverName("http://localhost:3000/mcp"), "localhost");
   assert.equal(serverName("https://My-Server.io/mcp"), "my_server");
   assert.equal(serverName("https:///mcp"), "mcp");
+  assert.equal(serverName("http://127.0.0.1:47961/mcp"), "mcp");
   assert.equal(serverName("  mcp.linear.app/sse?x=1 "), "linear");
 });
 
 test("the MCP row runs the console's own command for each sign-in it can carry", () => {
   assert.equal(toolsLine({ address: "mcp.notion.com/mcp", way: "none" }), "/tools add notion https://mcp.notion.com/mcp");
   assert.equal(toolsLine({ address: "http://localhost:3000/mcp", way: "oauth" }), "/tools add localhost http://localhost:3000/mcp oauth");
-  assert.equal(toolsLine({ address: "mcp.example.com", way: "token", variable: " EXAMPLE_TOKEN " }), "/tools add example https://mcp.example.com EXAMPLE_TOKEN");
+  assert.equal(toolsLine({ address: "mcp.example.com", way: "variable", variable: " EXAMPLE_TOKEN " }), "/tools add example https://mcp.example.com EXAMPLE_TOKEN");
+});
+
+test("a pasted token never goes in the command line and answers only the hidden field the command opens", () => {
+  const line = toolsLine({ address: "mcp.example.com", way: "token", token: " sk-live-secret " });
+  assert.equal(line, "/tools add example https://mcp.example.com token");
+  assert.doesNotMatch(line, /sk-live/);
+  assert.equal(toolsLine({ address: "mcp.example.com", way: "token", token: "  " }), null);
+  const secret = { phase: "dialog", item: { id: "d1", dialog: { kind: "secret" } } };
+  assert.deepEqual(tokenAnswer(secret, " sk-live-secret "), { value: "sk-live-secret" });
+  assert.equal(tokenAnswer(secret, ""), null);
+  assert.equal(tokenAnswer({ phase: "dialog", item: { id: "d2", dialog: { kind: "text" } } }, "sk"), null);
+  assert.equal(tokenAnswer({ phase: "working" }, "sk"), null);
 });
 
 test("the MCP row cannot connect without an address or with a token that is no variable name", () => {
   assert.equal(toolsLine({ address: "  ", way: "none" }), null);
   assert.equal(toolsLine({ address: "mcp.example.com/a b", way: "none" }), null);
-  assert.equal(toolsLine({ address: "mcp.example.com", way: "token", variable: "" }), null);
-  assert.equal(toolsLine({ address: "mcp.example.com", way: "token", variable: "sk-live-secret" }), null);
+  assert.equal(toolsLine({ address: "mcp.example.com", way: "variable", variable: "" }), null);
+  assert.equal(toolsLine({ address: "mcp.example.com", way: "variable", variable: "sk-live-secret" }), null);
 });
 
 test("a run follows only what came after its own command, even when the same command ran before", () => {

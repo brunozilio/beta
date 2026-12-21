@@ -8,6 +8,7 @@ import { cut, flipKey, opened, outcome, repeated, tallyOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
 import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
+import { avatar } from "./avatar.js";
 import { many, money, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
@@ -219,6 +220,21 @@ function asked(item, ctx) {
   return entry(ctx, item, props, () => askedDetail(item));
 }
 
+function took(ms) {
+  const seconds = Math.max(1, Math.round(Number(ms) / 1000));
+  return seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`;
+}
+
+function musing(text) {
+  const parts = String(text ?? "").trim().split(/\n\s*\n/);
+  return h("div.thought-text.inset", {}, parts.map((part) => h("p", {}, part)));
+}
+
+function thought(item, card, ctx) {
+  if (item.status === "running" && card.state === "running") return step(row({ mark: working(), tone: "thinking", lead: t("Thinking...") }), h("div.fold.live", {}, h("div.fold-in", {}, musing(item.text))));
+  return entry(ctx, item, { mark: "think", tone: "quiet", lead: t("Thought"), dim: item.took ? took(item.took) : "" }, () => musing(item.text));
+}
+
 function lasted(item) {
   const seconds = Math.round(item.duration / 1000);
   return seconds ? (seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`) : "";
@@ -316,8 +332,12 @@ export function timeline(card, ctx) {
   }
   function made(item, index) {
     switch (item.kind) {
-      case "user":
-        return h("div.bubble", {}, item === opener && !ctx.plain ? refs : null, item.text, shownImages(card, item.images, !item.text), item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
+      case "user": {
+        const bubble = h("div.bubble", {}, item === opener && !ctx.plain ? refs : null, item.text, shownImages(card, item.images, !item.text), item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
+        return item.by?.name ? h("div.bubble-row", {}, avatar(item.by, { tag: "span.avatar", people: ctx.people?.() || [], label: true }), bubble) : bubble;
+      }
+      case "thought":
+        return thought(item, card, ctx);
       case "text":
         if (repeated(items, index)) return null;
         return h(`div.tl-step.tl-say${card.state === "running" && index === items.length - 1 ? ".live" : ""}`, {}, h("div.prose.tl-prose", { html: markdown(item.text) }));
@@ -349,7 +369,8 @@ export function timeline(card, ctx) {
     node.dataset.item ||= `${item.id}:0`;
     push(node);
   });
-  if (card.state === "running") push(workingRow(card));
+  const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";
+  if (card.state === "running" && !pondering) push(workingRow(card));
   return entering(card, nodes);
 }
 

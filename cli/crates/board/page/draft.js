@@ -47,3 +47,24 @@ export function commandGroups({ actions, entries, skills, model, effort }) {
 export function effortGroups(effort) {
   return [{ label: t("Effort"), items: EFFORTS.map((each) => ({ kind: "pickEffort", value: each.value, label: each.label(), on: each.value === effort })) }];
 }
+
+export function queueKey({ key, shift, command, empty, queued }) {
+  if (!queued || shift) return null;
+  if (key === "Enter" && command && empty) return "now";
+  if (key === "ArrowUp" && !command && empty) return "edit";
+  return null;
+}
+
+export function editedText(taken, typed) {
+  return typed.trim() ? `${taken}\n${typed}` : taken;
+}
+
+export function pictured(images) {
+  return (images || []).map((image) => `data:${image.type};base64,${image.data}`);
+}
+
+export function changedRows(before, after) {
+  const now = new Set(after.map((row) => row.id));
+  const was = new Set(before);
+  return { leaving: before.filter((id) => !now.has(id)), entering: after.filter((row) => !was.has(row.id)).map((row) => row.id) };
+}

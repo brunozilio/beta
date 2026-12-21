@@ -301,7 +301,6 @@ Or paste them	Oder einfügen
 Remove image {}	Bild {} entfernen
 Run a command	Befehl ausführen
 Suggestions	Vorschläge
-Write to the agent while it works	Schreib dem Agenten, während er arbeitet
 AI providers	KI-Anbieter
 Add MCP server	MCP-Server hinzufügen
 Address of the MCP server	Adresse des MCP-Servers
@@ -428,3 +427,121 @@ You sign in with the company account, which keeps no passkeys here	Du meldest di
 {} signs in with this name and password, shown only now.	{} meldet sich mit diesem Namen und Passwort an, die nur jetzt angezeigt werden.
 Resize the stages	Größe der Phasen anpassen
 System	System
+Queued messages	Wartende Nachrichten
+Queued	In der Warteschlange
+Images	Bilder
+Send now	Jetzt senden
+Send now: {}	Jetzt senden: {}
+Edit queued message: {}	Wartende Nachricht bearbeiten: {}
+Remove queued message: {}	Wartende Nachricht entfernen: {}
+{} image attached	{} Bild angehängt
+{} images attached	{} Bilder angehängt
+Queue a message	Nachricht einreihen
+Queue	Einreihen
+Thought	Gedanke
+Couldn't load these lines	Diese Zeilen konnten nicht geladen werden
+Show {}	{} anzeigen
+Show {} more lines below	{} weitere Zeilen darunter anzeigen
+Show {} more lines above	{} weitere Zeilen darüber anzeigen
+Activity|view	Aktivität
+Review|view	Prüfung
+Task views	Ansichten der Aufgabe
+Choose a task	Aufgabe wählen
+Open beside	Daneben öffnen
+Open beside…	Daneben öffnen…
+Side by side	Nebeneinander
+Pane options	Bereichsoptionen
+Move to the other side	Auf die andere Seite
+Close pane	Bereich schließen
+Split	Teilen
+Resize the panes	Größe der Bereiche ändern
+Show stages	Phasen zeigen
+Hide stages	Phasen ausblenden
+Show changes	Änderungen zeigen
+Hide changes	Änderungen ausblenden
+Add a note on a changed line first	Füge zuerst eine Notiz an einer geänderten Zeile hinzu
+Add a note on line {}	Notiz zu Zeile {} hinzufügen
+Add note	Notiz hinzufügen
+Already done	Bereits erledigt
+Already merged	Bereits gemergt
+Approve and close	Genehmigen und schließen
+Back to the task	Zurück zur Aufgabe
+Checks are failing	Die Prüfungen schlagen fehl
+Checks are still running	Die Prüfungen laufen noch
+Checks passing	Prüfungen bestanden
+Create a merge commit	Merge-Commit erstellen
+Deleted	Gelöscht
+Edit note	Notiz bearbeiten
+Leave a note for the agent	Hinterlasse eine Notiz für den Agenten
+Mark as viewed	Als gesehen markieren
+Merge	Mergen
+Merge method	Merge-Methode
+Merging…	Wird gemergt…
+Moved to Done	Nach Erledigt verschoben
+Moves the task to Done without a pull request	Verschiebt die Aufgabe ohne Pull Request nach Erledigt
+Moves the task to Done; the pull request stays as it is on GitHub	Verschiebt die Aufgabe nach Erledigt; der Pull Request bleibt auf GitHub, wie er ist
+New	Neu
+No changes to review	Keine Änderungen zu prüfen
+No notes yet	Noch keine Notizen
+Note on this line	Notiz zu dieser Zeile
+Notes	Notizen
+Opening…	Wird geöffnet…
+Pull request #{} merged	Pull Request #{} gemergt
+Pushed the branch	Branch gepusht
+Rebase and merge	Rebase und mergen
+Remove note	Notiz entfernen
+Renamed	Umbenannt
+Request changes	Änderungen anfordern
+Review	Prüfung
+Send notes	Notizen senden
+Send {} note	{} Notiz senden
+Send {} notes	{} Notizen senden
+Sending…	Wird gesendet…
+Sends the notes to the agent and asks for changes	Sendet die Notizen an den Agenten und fordert Änderungen an
+Sent	Gesendet
+Squash and merge	Squash und mergen
+The pull request is closed	Der Pull Request ist geschlossen
+There is no pull request yet	Es gibt noch keinen Pull Request
+View PR	PR ansehen
+Viewed	Gesehen
+Wait for the agent to finish	Warte, bis der Agent fertig ist
+Working changes	Laufende Änderungen
+Your role may not close tasks	Deine Rolle darf keine Aufgaben schließen
+Your role may not merge	Deine Rolle darf nicht mergen
+Your role may not message the agent	Deine Rolle darf dem Agenten nicht schreiben
+Your role may not open pull requests	Deine Rolle darf keine Pull Requests öffnen
+{} note	{} Notiz
+{} note sent to the agent	{} Notiz an den Agenten gesendet
+{} notes	{} Notizen
+{} notes sent to the agent	{} Notizen an den Agenten gesendet
+{} of {} viewed	{} von {} gesehen
+All clear	Alles erledigt
+Carry on from where you stopped	Mach dort weiter, wo du aufgehört hast
+Changes ready	Änderungen bereit
+In an hour	In einer Stunde
+Inbox	Posteingang
+Inbox, {} waiting	Posteingang, {} offen
+Next week	Nächste Woche
+Open review	Review öffnen
+Open task	Aufgabe öffnen
+Plan approved	Plan genehmigt
+Plan settled	Plan erledigt
+Resize the inbox	Posteingang anpassen
+Retry	Erneut versuchen
+Reviewed	Geprüft
+Running again	Läuft wieder
+Snooze	Zurückstellen
+Snoozed	Zurückgestellt
+Snoozed until {}	Zurückgestellt bis {}
+Tomorrow morning	Morgen früh
+Unread	Ungelesen
+Wake now	Jetzt zurückholen
+Account saved	Konto gespeichert
+Authorization: a token from an environment variable	Authorization: ein Token aus einer Umgebungsvariable
+From issues	Aus Issues
+Paste the token	Token einfügen
+Profile	Profil
+That image cannot be read; choose another	Dieses Bild kann nicht gelesen werden; wähle ein anderes
+Token of the server	Token des Servers
+Upload photo	Foto hochladen
+Variable	Variable

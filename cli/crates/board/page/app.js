@@ -1,6 +1,9 @@
 import { h, replace } from "./dom.js";
 import { mountBoard } from "./board.js";
-import { mountSession } from "./session.js";
+import { mountInbox } from "./inbox.js";
+import { opened, panesHash, readPanes, settled } from "./layout.js";
+import { mountPanes, watchAside } from "./panes.js";
+import { VIEWS } from "./views.js";
 import { mountSettings } from "./settings.js";
 import { mountSquads } from "./projects.js";
 import { restore, sash } from "./sash.js";
@@ -40,6 +43,7 @@ export const state = {
   mineAt: 0,
   allowed: { providers: false, tools: false, shared: true, projects: false, sandboxed: true, own: true },
   person: "",
+  me: { id: "", name: "", photo: "" },
   may: { approve: true, drive: true, manage: true },
 };
 
@@ -115,25 +119,29 @@ export function projectName(card) {
 }
 
 const ROUTES = [
-  { name: "card", hash: (view) => `#/task/${view.id}`, read: (hash) => hash.match(/^#\/task\/([0-9a-f-]{36})/)?.slice(1, 2), mount: (main, view, tools) => mountSession(main, view.id, tools) },
+  { name: "card", hash: (view) => panesHash(view, VIEWS), read: (hash) => readPanes(hash, VIEWS), view: (panes) => opened(null, { panes }), mount: (main) => mountPanes(main) },
   { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSquads },
   { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => (state.may.drive ? hash.match(/^#\/settings\/([a-z]+)/)?.slice(1, 2) : null), mount: mountSettings },
+  { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
   { name: "board", hash: () => "#/", read: () => [""], mount: (main, view, tools) => mountBoard(main, tools) },
 ];
 
 const routeOf = (view) => ROUTES.find((route) => route.name === view.name) || ROUTES[ROUTES.length - 1];
 
+const staying = (before, after) => before.name === "card" && after.name === "card";
+
 export function open(view) {
-  state.view = view;
-  const hash = routeOf(view).hash(view);
+  const before = state.view;
+  state.view = view.name === "card" ? opened(before, view) : view;
+  const hash = routeOf(state.view).hash(state.view);
   if (location.hash !== hash) history.pushState(null, "", hash);
-  render(true);
+  render(!staying(before, state.view));
 }
 
 function fromHash() {
   for (const route of ROUTES) {
     const found = route.read(location.hash);
-    if (found) return (state.view = route.name === "board" ? { name: "board" } : { name: route.name, id: found[0] || "" });
+    if (found) return (state.view = route.view ? route.view(found) : route.name === "board" ? { name: "board" } : { name: route.name, id: found[0] || "" });
   }
 }
 
@@ -142,7 +150,15 @@ async function entered() {
   if (!me?.name) return;
   state.person = me.name;
   state.may = me.may;
+  await learnMe();
   for (const [name, allowed] of Object.entries(me.may)) document.documentElement.classList.toggle(`cannot-${name}`, !allowed);
+}
+
+export async function learnMe(told = null) {
+  const profile = told || (await api("GET", "/api/profile").catch(() => null));
+  if (!profile?.id) return;
+  state.me = { id: profile.id, name: profile.name || state.person, photo: typeof profile.photo === "string" ? profile.photo : "" };
+  render();
 }
 
 export const THEMES = ["light", "dark", "system"];
@@ -217,13 +233,17 @@ function paint(force) {
     replace(app, side.element, sideSash, h("div.panel", {}, top.element, main));
     widen(state.wide, false);
   }
-  if (state.view.name === "card" && !card(state.view.id)) {
-    state.view = { name: "board" };
-    return paint(true);
+  if (state.view.name === "card") {
+    const kept = settled(state.view, card);
+    const hash = routeOf(kept).hash(kept);
+    state.view = kept;
+    if (location.hash !== hash) history.replaceState(null, "", hash);
+    if (kept.name !== "card") return paint(true);
   }
   shell.side.update();
+  shell.top.element.hidden = state.view.name === "card";
   shell.top.update(trail(state.view, { workspace: state.workspace.split("/").filter(Boolean).pop() || brand.title, key: card(state.view.id)?.key || "", title: card(state.view.id)?.title || "" }));
-  const key = state.view.name === "card" ? `card:${state.view.id}` : state.view.name;
+  const key = state.view.name;
   if (force || key !== mountedKey || !mounted) {
     mounted?.destroy?.();
     replace(shell.main);
@@ -322,6 +342,7 @@ async function respoken() {
 }
 
 hideTip = watchTips(document.body);
+watchAside(document);
 window.addEventListener("keydown", (event) => {
   const wanted = shortcut(event);
   if (!wanted || (wanted === "compose" && !state.may.drive)) return;
@@ -333,8 +354,9 @@ restore("side-w");
 restore("agent-w");
 fromHash();
 window.addEventListener("popstate", () => {
+  const before = state.view;
   fromHash();
-  render(true);
+  render(!staying(before, state.view));
 });
 setInterval(() => render(), 30000);
 setTimeout(async () => {

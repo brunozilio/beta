@@ -2,6 +2,7 @@ import { h } from "./dom.js";
 
 export const STEP = 16;
 export const LEAP = 64;
+export const TAP = 3;
 
 const root = () => document.documentElement;
 const keyOf = (name) => `board.size.${name}`;
@@ -24,6 +25,10 @@ export function stepped({ key, shift = false, width, invert = false, min, max, s
   const way = (key === "ArrowRight" ? 1 : -1) * (invert ? -1 : 1);
   if (shut) return way > 0 ? { width: min, shut: false } : null;
   return { width: clamp(width + way * (shift ? LEAP : STEP), min, max), shut: false };
+}
+
+export function tapped({ closed, far, opens }) {
+  return Boolean(closed && opens && far < TAP);
 }
 
 export function kept(name, store = localStorage) {
@@ -90,21 +95,31 @@ export function sash({ name, label, measure, bounds, invert = false, shut = () =
     if (collapsible && value !== shut()) onShut(value);
   }
 
-  element.addEventListener("pointerenter", () => mark(width()));
-  element.addEventListener("focus", () => mark(width()));
+  function hint() {
+    mark(width());
+    const tip = collapsible && shut() ? element.dataset.show : "";
+    if (tip) element.dataset.tip = tip;
+    else delete element.dataset.tip;
+  }
+
+  element.addEventListener("pointerover", hint);
+  element.addEventListener("focus", hint);
 
   element.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
     const start = event.clientX;
-    const from = shut() ? 0 : width();
+    const closed = shut();
+    const from = closed ? 0 : width();
     const { min, max } = limits();
-    let last = { width: from || min, shut: shut() };
+    let last = { width: from || min, shut: closed };
+    let far = 0;
     element.setPointerCapture(event.pointerId);
     element.classList.add("dragging");
     document.body.classList.add("resizing");
     const move = (moved) => {
       if (moved.pointerId !== event.pointerId) return;
+      far = Math.max(far, Math.abs(moved.clientX - start));
       last = dragged({ from, moved: moved.clientX - start, invert, min, max, collapsible });
       close(last.shut);
       if (!last.shut) set(last.width, false);
@@ -118,7 +133,9 @@ export function sash({ name, label, measure, bounds, invert = false, shut = () =
       element.removeEventListener("pointerup", end);
       element.removeEventListener("pointercancel", end);
       element.removeEventListener("lostpointercapture", end);
-      if (!last.shut) set(last.width, true);
+      if (tapped({ closed, far, opens: element.dataset.show })) close(false);
+      else if (!last.shut) set(last.width, true);
+      hint();
     };
     element.addEventListener("pointermove", move);
     element.addEventListener("pointerup", end);
@@ -143,7 +160,7 @@ export function sash({ name, label, measure, bounds, invert = false, shut = () =
     event.preventDefault();
     close(next.shut);
     if (!next.shut) set(next.width, true);
-    else mark(0);
+    hint();
   });
 
   return element;

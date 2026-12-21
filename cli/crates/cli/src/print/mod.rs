@@ -11,6 +11,7 @@ mod linked;
 pub(crate) mod talk;
 #[cfg(test)]
 pub(crate) mod testing;
+mod thought;
 mod turn;
 
 pub use args::{Asked, Format, asked};

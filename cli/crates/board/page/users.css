@@ -1,6 +1,15 @@
 .us-face { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: hsl(var(--hue) 30% 22%); color: hsl(var(--hue) 70% 82%); font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; transition: opacity var(--fade) var(--ease); }
 [data-theme="light"] .us-face { background: hsl(var(--hue) 70% 89%); color: hsl(var(--hue) 55% 30%); }
-.us-face.big { width: 72px; height: 72px; font-size: 24px; }
+.us-face.huge { width: 72px; height: 72px; font-size: 24px; }
+
+.us-account { max-width: 560px; }
+.us-profile { display: flex; flex-direction: column; gap: 24px; margin-bottom: 24px; }
+.us-photo { display: flex; align-items: center; gap: 16px; }
+.us-actions { display: flex; align-items: center; gap: 8px; }
+.us-actions .btn .icon { width: 14px; height: 14px; }
+.us-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.us-profile .input { height: 40px; }
+.us-actions .btn[hidden] { display: none; }
 
 .us-row .set-two { transition: opacity var(--fade) var(--ease); }
 .us-row.off .us-face, .us-row.off .set-two { opacity: 0.45; }
@@ -22,8 +31,6 @@
 .us-key { display: flex; align-items: center; gap: 10px; padding: 0 12px 14px; }
 .us-key code { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--bg-panel); font: 600 var(--type-ui) / 20px var(--code); color: var(--text); overflow-wrap: anywhere; user-select: all; }
 
-.us-me { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
-.us-me .set-name { font-size: 17px; }
 .us-pair { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
 .us-pair > .us-field { flex: 1 1 220px; min-width: 0; }
 .us-field { display: flex; flex-direction: column; gap: 8px; }

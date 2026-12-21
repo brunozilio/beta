@@ -1,6 +1,8 @@
 const SCRIPT: &str = "text/javascript;charset=utf-8";
 const STYLE: &str = "text/css;charset=utf-8";
 const INDEX: &str = include_str!("../page/index.html");
+const FONT: &str = "font/woff2";
+const FIGTREE: &[u8] = include_bytes!("../page/fonts/figtree.woff2");
 
 macro_rules! served {
     ($path:expr; $extension:literal; $($name:literal),* $(,)?) => {
@@ -13,7 +15,7 @@ macro_rules! served {
 
 fn script(path: &str) -> Option<&'static str> {
     served![path; ".js";
-        "accounts", "app", "asking", "board", "brand", "comments", "composer", "consolepanel", "dialogs", "diffblock", "dom", "editor", "figures", "folders", "folding", "hub", "logos", "md", "menu", "models", "paths", "permissions", "pictures", "projects", "rail", "sash", "session", "settings", "side", "timeline", "tips", "top", "words", "cardview", "glyphs", "draft", "audit", "connect", "mcp", "cardprops", "patch", "changes", "stages", "stepper", "verdict", "squads", "users", "myaccount", "theme",
+        "accounts", "app", "asking", "board", "brand", "comments", "composer", "consolepanel", "dialogs", "diffblock", "dom", "editor", "figures", "folders", "folding", "hub", "logos", "md", "menu", "models", "paths", "permissions", "pictures", "projects", "rail", "sash", "session", "settings", "side", "timeline", "tips", "top", "words", "cardview", "glyphs", "draft", "audit", "connect", "mcp", "cardprops", "patch", "changes", "stages", "stepper", "verdict", "squads", "users", "myaccount", "theme", "queue", "expand", "diffs", "layout", "panes", "views", "review", "reviewfiles", "reviewdiff", "thread", "waiting", "marks", "inboxitem", "inbox", "avatar",
     ]
 }
 
@@ -23,13 +25,16 @@ fn sheet(path: &str) -> Option<&'static str> {
     ]
 }
 
-pub fn page(path: &str) -> (&'static str, &'static str) {
+pub fn page(path: &str) -> (&'static str, &'static [u8]) {
+    if path == "/fonts/figtree.woff2" {
+        return (FONT, FIGTREE);
+    }
     if let Some(text) = sheet(path) {
-        return (STYLE, text);
+        return (STYLE, text.as_bytes());
     }
     match script(path) {
-        Some(text) => (SCRIPT, text),
-        None => ("text/html;charset=utf-8", INDEX),
+        Some(text) => (SCRIPT, text.as_bytes()),
+        None => ("text/html;charset=utf-8", INDEX.as_bytes()),
     }
 }
 

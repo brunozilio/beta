@@ -355,3 +355,44 @@ test("an edit lists the lines it removes before the lines that replace them", ()
   const kinds = block.querySelectorAll("div.snip").map((row) => [...row.classes].find((name) => name !== "snip"));
   assert.deepEqual(kinds, ["del", "add", "add"]);
 });
+
+test("a finished thought is a quiet folded row with how long it took, and opens to its plain text", () => {
+  const items = [
+    { id: "u", kind: "user", text: "Split the bill" },
+    { id: "th", kind: "thought", status: "done", text: "The split adds up.\n\nThe receipt <b>prints</b> a discount.", took: 5200 },
+    { id: "x", kind: "text", text: "Reading it." },
+  ];
+  const ctx = context();
+  const shut = timeline(card(items), ctx);
+  const row = at(shut, "th").querySelector(".tl-row");
+  assert.equal(row.tagName, "BUTTON");
+  assert.ok(row.classList.contains("quiet"));
+  assert.equal(row.querySelector(".tl-lead").textContent, "Thought");
+  assert.equal(row.querySelector(".tl-dim").textContent, "5s");
+  assert.equal(row.getAttribute("aria-expanded"), "false");
+  assert.equal(at(shut, "th").querySelector(".fold"), null);
+  row.click();
+  const open = timeline(card(items), ctx);
+  const text = at(open, "th").querySelector(".thought-text");
+  assert.deepEqual(text.querySelectorAll("p").map((part) => part.textContent), ["The split adds up.", "The receipt <b>prints</b> a discount."]);
+  assert.equal(text.querySelector("b"), null);
+});
+
+test("a thought still streaming shows thinking with its text arriving, and no second working row", () => {
+  const items = [
+    { id: "u", kind: "user", text: "Split the bill" },
+    { id: "th", kind: "thought", status: "running", text: "The split adds" },
+  ];
+  const nodes = timeline(card(items, { state: "running" }), context());
+  const live = at(nodes, "th");
+  assert.ok(live.querySelector(".grid9"));
+  assert.equal(live.querySelector(".tl-lead").textContent, "Thinking...");
+  assert.equal(live.querySelector(".thought-text").textContent, "The split adds");
+  assert.equal(nodes.filter((node) => node.classList.contains("working")).length, 0);
+  const left = timeline(card(items, { state: "idle" }), context());
+  assert.equal(at(left, "th").querySelector(".tl-lead").textContent, "Thought");
+  assert.equal(at(left, "th").querySelector(".tl-dim"), null);
+  const after = timeline(card([...items.slice(0, 1), { ...items[1], status: "done", took: 61000 }], { state: "running" }), context());
+  assert.equal(at(after, "th").querySelector(".tl-dim").textContent, "1m 1s");
+  assert.equal(after.filter((node) => node.classList.contains("working")).length, 1);
+});

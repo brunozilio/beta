@@ -3,6 +3,7 @@ import { api, attempt, card as cardOf, open, projectName, repoName, state, toast
 import { createComposer, filesOf } from "./composer.js";
 import { timeline } from "./timeline.js";
 import { createChanges } from "./changes.js";
+import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { folding, restore, sash } from "./sash.js";
@@ -29,8 +30,8 @@ function lastPlan(card) {
   return null;
 }
 
-export function mountSession(root, id, tools) {
-  const view = state.docs[id] || (state.docs[id] = { expanded: new Set(), diff: null, diffError: "", diffAt: 0, hot: 0, feedback: "", open: {}, stage: -1, reach: -1, picked: null });
+export function mountSession(root, id, tools, pane) {
+  const view = docOf(id);
   restore("stages-w");
   const nav = h("nav.task-stages", { "aria-label": t("Stages") });
   const scroller = h("div.timeline");
@@ -49,11 +50,17 @@ export function mountSession(root, id, tools) {
     onShut: stagesFold.onShut,
   });
   const changesFold = folding("changes", () => changes.element);
-  const changes = createChanges({ refresh: () => loadDiff(true), sized: true, shut: changesFold.shut, onShut: changesFold.onShut });
+  const changes = createChanges({ refresh: () => loadDiff(true), sized: true, shut: changesFold.shut, onShut: changesFold.onShut, lines: linesOf(id), active: () => pane.active() });
   stagesFold.paint();
   changesFold.paint();
   root.append(nav, stagesSash, centre, changes.sash, changes.element);
-  tools?.classList.add("task-bar");
+  tools.classList.add("task-bar");
+  stagesSash.dataset.show = t("Show stages");
+  changes.sash.dataset.show = t("Show changes");
+  pane.sides([
+    { edge: "start", element: nav, fold: stagesFold, show: t("Show stages"), hide: t("Hide stages") },
+    { edge: "end", element: changes.element, fold: changesFold, show: t("Show changes"), hide: t("Hide changes") },
+  ]);
 
   const current = () => cardOf(id);
   let stick = true;
@@ -69,6 +76,7 @@ export function mountSession(root, id, tools) {
     effort: () => current()?.effort,
     model: () => current()?.model,
     running: () => current()?.state === "running",
+    task: current,
     files: (query) => filesOf(id, query),
     onEffort: (effort) => ((current().effort = effort), attempt(() => api("PATCH", `/api/cards/${id}`, { effort }))),
     onModel: (model) => ((current().model = model), attempt(() => api("PATCH", `/api/cards/${id}`, { model }))),
@@ -219,7 +227,7 @@ export function mountSession(root, id, tools) {
   }
 
   function onKey(event) {
-    if (steersItself(event.key, event.target)) return;
+    if (!pane.active() || steersItself(event.key, event.target)) return;
     if (view.rewind) {
       if (event.key === "Escape") return closeRewind();
       if ((event.key === "Enter" || event.key === "1") && !event.target.closest?.("textarea, input")) return rewindNow();
@@ -391,6 +399,7 @@ export function mountSession(root, id, tools) {
     const next = view.stage + by;
     if (!card || next < 0 || next > reachOf(card)) return;
     const stage = stagesOf(card)[next];
+    if (by && pane.stage(stage.id)) return;
     view.stage = next;
     view.open[stage.id] = true;
     paintFrame(card);
@@ -427,7 +436,7 @@ export function mountSession(root, id, tools) {
   function hopTask(by) {
     const { prev, next } = neighbours(state.cards, id);
     const target = by < 0 ? prev : next;
-    if (target) open({ name: "card", id: target.id });
+    if (target) pane.show(target.id);
   }
 
   function paintNav(card) {
@@ -444,11 +453,11 @@ export function mountSession(root, id, tools) {
   }
 
   function paintBar(card) {
-    if (!tools) return;
     const stages = stagesOf(card);
     const reach = reachOf(card);
     const tone = view.stage === reach ? liveState(card) : "";
-    replace(tools, stageHop({ stages, at: view.stage, reach, tone, onStep: stepStage }), h("span.grow"), taskHop({ ...neighbours(state.cards, id), onHop: hopTask }), moreButton(menuGroups));
+    replace(pane.stepper, stageHop({ stages, at: view.stage, reach, tone, onStep: stepStage }));
+    replace(tools, h("span.grow"), taskHop({ ...neighbours(state.cards, id), onHop: hopTask }), moreButton(menuGroups));
   }
 
   function paintFrame(card) {
@@ -458,18 +467,7 @@ export function mountSession(root, id, tools) {
 
   async function loadDiff(force = false) {
     if (!current()?.worktree) return;
-    if (!force && Date.now() - view.diffAt < 2500) return;
-    view.diffAt = Date.now();
-    const found = await api("GET", `/api/cards/${id}/diff`).then(
-      (answer) => ({ diff: answer.diff ?? "" }),
-      (error) => ({ error: error.message || String(error) }),
-    );
-    if (found.error) view.diffError = found.error;
-    else {
-      view.diff = found.diff;
-      view.diffError = "";
-    }
-    paintChanges(current());
+    if (await fetchDiff(id, force)) paintChanges(current());
   }
 
   function paintChanges(card) {
@@ -482,7 +480,7 @@ export function mountSession(root, id, tools) {
   }
 
   function openFile(path) {
-    if (changesFold.shut()) changesFold.onShut(false);
+    pane.reveal("end");
     changes.show(relative(String(path || ""), ctx.root));
   }
 
@@ -514,7 +512,7 @@ export function mountSession(root, id, tools) {
     if (!asking && view.docked) rise(composerWrap);
     view.docked = docked;
     dock.hidden = !asking;
-    composerWrap.hidden = Boolean(asking);
+    composerWrap.hidden = Boolean(asking) || !pane.speaks();
     composerWrap.classList.toggle("dimmed", Boolean(rewinding));
     if (asking && focusedField !== null) {
       const input = dock.querySelector(".ask input");
@@ -548,7 +546,7 @@ export function mountSession(root, id, tools) {
             "div.recent",
             {},
             h("h3", {}, t("Recent")),
-            recent.map((each) => h("div.recent-row", { onclick: () => open({ name: "card", id: each.id }) }, h("span.r-name", {}, each.title), h("span.r-age", {}, ago(each.updatedAt)))),
+            recent.map((each) => h("div.recent-row", { onclick: () => pane.show(each.id) }, h("span.r-name", {}, each.title), h("span.r-age", {}, ago(each.updatedAt)))),
           )
         : null,
     );
@@ -617,6 +615,7 @@ export function mountSession(root, id, tools) {
       return current()?.worktree || current()?.repo || "";
     },
     expanded: view.expanded,
+    people: () => state.people,
     toggle: (itemId) => {
       view.expanded.has(itemId) ? view.expanded.delete(itemId) : view.expanded.add(itemId);
       stick = false;
@@ -632,6 +631,15 @@ export function mountSession(root, id, tools) {
     projectName: () => projectName(current()),
   };
 
+  function land(card) {
+    const wanted = view.landing;
+    if (wanted === undefined) return;
+    delete view.landing;
+    if (wanted < 0 || wanted >= reachOf(card)) return;
+    view.stage = wanted;
+    stepStage(0);
+  }
+
   let lastItems = -1;
   let lastState = "";
   function update() {
@@ -646,6 +654,7 @@ export function mountSession(root, id, tools) {
     lastState = card.state;
     paintFrame(card);
     paintStream(card);
+    land(card);
     paintChanges(card);
     composer.setMode(card.mode);
     composer.refresh();
@@ -658,7 +667,6 @@ export function mountSession(root, id, tools) {
     destroy: () => {
       document.removeEventListener("keydown", onKey);
       changes.destroy();
-      tools?.classList.remove("task-bar");
     },
   };
 }

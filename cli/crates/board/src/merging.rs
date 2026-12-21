@@ -1,0 +1,112 @@
+use crate::board::Board;
+use crate::card::Card;
+use crate::github;
+use crate::machine::Programs;
+use crate::routes::{Call, Refused, Told, refuse};
+use crate::tasks::{path_of, trees_of};
+use crate::value::{said, text};
+use json::Value;
+use std::path::PathBuf;
+use std::thread;
+
+pub const METHODS: [&str; 3] = ["merge", "squash", "rebase"];
+
+struct Open {
+    path: PathBuf,
+    number: String,
+}
+
+pub fn method_of(body: &Value) -> Option<&'static str> {
+    let wanted = text(body, "method");
+    METHODS.into_iter().find(|method| *method == wanted)
+}
+
+fn conflict(why: String) -> Refused {
+    Refused(409, why)
+}
+
+fn mergeable(seen: &Value, number: &str) -> Result<bool, Refused> {
+    match text(seen, "state") {
+        "MERGED" => return Ok(false),
+        "OPEN" => {}
+        _ => {
+            let why = format!("pull request #{number} is closed; reopen it on GitHub first");
+            return Err(conflict(why));
+        }
+    }
+    match text(seen, "checks") {
+        "failing" => Err(conflict(format!(
+            "the checks of pull request #{number} are failing; fix them before merging"
+        ))),
+        "pending" => Err(conflict(format!(
+            "the checks of pull request #{number} are still running; wait for them to pass"
+        ))),
+        _ => Ok(true),
+    }
+}
+
+fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refused> {
+    let mut open = Vec::new();
+    let mut merged = String::new();
+    for tree in trees_of(card) {
+        let Some(pull) = tree.get("pull").filter(|pull| **pull != Value::Null) else {
+            continue;
+        };
+        let number = said(pull.get("number"));
+        let path = path_of(&tree);
+        let seen = github::view(programs, &path, Some(&number)).ok_or_else(|| {
+            conflict(format!(
+                "gh cannot read pull request #{number}; check gh auth status and try again"
+            ))
+        })?;
+        match mergeable(&seen, &number)? {
+            true => open.push(Open { path, number }),
+            false => merged = number,
+        }
+    }
+    if open.is_empty() && !merged.is_empty() {
+        let why = format!("pull request #{merged} is already merged");
+        return Err(conflict(why));
+    }
+    if open.is_empty() {
+        let why = "this task has no pull request; open one first";
+        return Err(refuse(409, why));
+    }
+    Ok(open)
+}
+
+fn merge(programs: &Programs, open: &Open, method: &str) -> Result<(), String> {
+    let how = format!("--{method}");
+    let asked = ["gh", "pr", "merge", &open.number, &how];
+    let ran = programs.run(&asked, &open.path);
+    if ran.ok {
+        return Ok(());
+    }
+    let told = match ran.err.trim() {
+        "" => ran.out.trim(),
+        err => err,
+    };
+    Err(format!(
+        "gh pr merge #{} failed: {told}; check gh auth status",
+        open.number
+    ))
+}
+
+impl Board {
+    pub(crate) fn merged(&self, call: &Call, card: &Card) -> Told {
+        let why = "pick how to merge: merge, squash or rebase";
+        let method = method_of(&call.body).ok_or_else(|| refuse(400, why))?;
+        let flow = &self.flow;
+        let programs = flow.programs_for(card)?;
+        let open = opened(&programs, card)?;
+        for each in &open {
+            merge(&programs, each, method).map_err(conflict)?;
+        }
+        let seen = flow.clone();
+        thread::spawn(move || seen.delivery.refresh(&seen));
+        self.after(call, Ok(()))
+    }
+}
+
+#[cfg(test)]
+mod tests;

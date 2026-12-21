@@ -1,0 +1,168 @@
+import { h, ago, replace } from "./dom.js";
+import { newTask, open, state, toast } from "./app.js";
+import { glyph } from "./glyphs.js";
+import { detailOf, kindGlyph, metaOf, retry, reviewOf } from "./inboxitem.js";
+import { inboxNow, markRead, snooze } from "./marks.js";
+import { toggleMenu } from "./menu.js";
+import { steersItself, typing } from "./rail.js";
+import { restore, sash } from "./sash.js";
+import { verdictKey } from "./verdict.js";
+import { moved, snoozeTimes } from "./waiting.js";
+import { t } from "./words.js";
+
+function row(item, on, pick) {
+  return h(
+    `button.in-row${on ? ".on" : ""}${item.done ? ".done" : ""}`,
+    { type: "button", "aria-current": on ? "true" : null, "data-key": item.key, onclick: () => pick(item.key) },
+    kindGlyph(item),
+    h("span.in-title", {}, item.card.title),
+    h("span.in-time", {}, ago(item.at)),
+    h("span.in-meta", {}, metaOf(item)),
+    h("span.in-dot", {}, item.unread ? h("i.in-unread", { "aria-label": t("Unread") }) : null),
+  );
+}
+
+function clear() {
+  return h(
+    "div.in-clear",
+    {},
+    h("span.in-pile", { "aria-hidden": "true" }, h("i"), h("i"), h("i", {}, h("b", {}, glyph("check")), h("u"))),
+    h("h3", {}, t("All clear")),
+    state.may.drive ? h("button.btn.primary", { type: "button", onclick: () => newTask() }, t("New task"), h("kbd", {}, "C")) : null,
+  );
+}
+
+export function mountInbox(root) {
+  restore("inbox-w");
+  const list = h("section.in-list", { "aria-label": t("Inbox") });
+  const detail = h("section.in-detail", { "aria-live": "polite" });
+  const border = sash({ name: "inbox-w", label: t("Resize the inbox"), measure: () => list.getBoundingClientRect().width, bounds: () => ({ min: 300, max: Math.min(640, window.innerWidth * 0.5) }) });
+  root.append(h("div.inbox", {}, list, border, detail));
+  const held = new Map();
+  let picked = "";
+  let shown = { open: [], done: [] };
+  let painted = "";
+
+  const all = () => [...shown.open, ...shown.done];
+  const current = () => all().find((item) => item.key === picked);
+
+  function pick(key) {
+    picked = key;
+    const item = current();
+    if (item?.unread) markRead([key]);
+    paint(true);
+    list.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  function leave(item) {
+    const at = shown.open.findIndex((each) => each.key === item.key);
+    const rest = shown.open.filter((each) => each.key !== item.key);
+    picked = (rest[at] || rest[at - 1] || rest[rest.length - 1])?.key || item.key;
+  }
+
+  async function snoozed(item, until) {
+    if (!(await snooze(item.key, until))) return;
+    toast(t("Snoozed"));
+    leave(item);
+    update();
+  }
+
+  function heldOf(item) {
+    if (held.has(item.key)) return held.get(item.key);
+    const kept = {
+      sending: false,
+      repaint: () => paint(true),
+      settle: async (work) => {
+        if (kept.sending) return;
+        kept.sending = true;
+        paint(true);
+        const done = await work();
+        kept.sending = false;
+        if (done?.id === item.card.id) Object.assign(item.card, done);
+        if (done) leave(item);
+        update();
+      },
+      snooze: (anchor) => {
+        const times = snoozeTimes(Date.now());
+        const later = (until, label) => ({ label, run: () => snoozed(item, until) });
+        toggleMenu({ anchor, label: t("Snooze"), groups: [{ items: [later(times.hour, t("In an hour")), later(times.tomorrow, t("Tomorrow morning")), later(times.week, t("Next week"))] }] });
+      },
+      wake: async () => (await snooze(item.key, null)) && update(),
+    };
+    held.set(item.key, kept);
+    return kept;
+  }
+
+  function paint(force) {
+    const item = current();
+    replace(
+      list,
+      shown.open.length ? h("div.in-rows", {}, shown.open.map((each) => row(each, each.key === picked, pick))) : clear(),
+      shown.done.length ? [h("h2.in-label", {}, t("Done|column")), h("div.in-rows", {}, shown.done.map((each) => row(each, each.key === picked, pick)))] : null,
+    );
+    const mark = item ? `${item.key}|${item.done || ""}|${item.card.updatedAt}` : "";
+    if (!force && mark === painted) return;
+    painted = mark;
+    if (detail.contains(document.activeElement) && !force) return;
+    replace(detail, item ? detailOf(item, heldOf(item)) : []);
+    detail.setAttribute("aria-label", item?.card.title || t("Inbox"));
+  }
+
+  function update() {
+    shown = inboxNow();
+    if (!current()) picked = all()[0]?.key || "";
+    const item = current();
+    if (item?.unread) markRead([item.key]);
+    paint(false);
+  }
+
+  function ready(item) {
+    const kept = held.get(item.key)?.question;
+    return Boolean(kept && (kept.picked.some((chosen) => chosen?.size) || kept.others.some((text) => String(text || "").trim())));
+  }
+
+  function lettered(item, key) {
+    if (item.done || held.get(item.key)?.sending) return false;
+    const kept = heldOf(item);
+    if (item.kind === "permission") {
+      const button = key.length === 1 ? detail.querySelector(`.choice[data-letter="${key}"]`) : null;
+      button?.click();
+      return Boolean(button);
+    }
+    if (item.kind === "plan") {
+      const wanted = verdictKey(key, { approve: state.may.approve, drive: state.may.drive, keeping: Boolean(kept.verdict?.keeping) });
+      if (wanted === "accept") detail.querySelector(".verdict .say.yes")?.click();
+      if (wanted === "keep") detail.querySelector(".verdict .say:not(.yes)")?.click();
+      return Boolean(wanted);
+    }
+    if (item.kind === "failed" && key === "r" && state.may.drive) return kept.settle(() => retry(item)), true;
+    return false;
+  }
+
+  function onKey(event) {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target) || steersItself(event.key, event.target)) return;
+    if (event.target?.closest?.(".sel")) return;
+    const item = current();
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (key === "j" || key === "k") {
+      const next = moved(all(), picked, key === "j" ? 1 : -1);
+      if (next) pick(next);
+      return event.preventDefault();
+    }
+    if (!item) return;
+    if (key === "Enter") {
+      if (event.target?.closest?.("button, a, input, textarea")) return;
+      if (item.kind === "question" && !item.done && ready(item)) return;
+      event.preventDefault();
+      return open(item.kind === "review" && !item.done ? reviewOf(item) : { name: "card", id: item.card.id });
+    }
+    if (lettered(item, key)) event.preventDefault();
+  }
+
+  document.addEventListener("keydown", onKey);
+  update();
+  return {
+    update,
+    destroy: () => document.removeEventListener("keydown", onKey),
+  };
+}

@@ -124,7 +124,7 @@ globalThis.Node = Node;
 globalThis.window = { matchMedia: () => ({ matches: true }), addEventListener() {}, dispatchEvent() {} };
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 
-const { hidden, parse } = await import("../page/patch.js");
+const { gapsOf, parse } = await import("../page/patch.js");
 const { createChanges, fileBody, said, stateOf } = await import("../page/changes.js");
 
 const press = (key, target = document.body) => {
@@ -174,11 +174,26 @@ test("a file's removed lines come before the lines that replace them, with their
   assert.deepEqual([file.added, file.removed], [2, 1]);
 });
 
-test("the unchanged lines git leaves out are counted before each hunk", () => {
+test("the unchanged lines git leaves out are placed before each hunk and after the last, by the new file's numbers", () => {
   const [file, added] = parse(TWO);
-  assert.deepEqual(hidden(file), [2, 14]);
-  assert.deepEqual(hidden(added), [0]);
-  assert.deepEqual(hidden(parse("diff --git a/a b/a\n@@ -4,0 +5,1 @@\n+x\n")[0]), [4]);
+  assert.deepEqual(gapsOf(file), [
+    { from: 1, to: 2 },
+    { from: 6, to: 19 },
+    { from: 23, to: null },
+  ]);
+  assert.deepEqual(gapsOf(added), [
+    { from: 1, to: 0 },
+    { from: 3, to: null },
+  ]);
+  assert.deepEqual(gapsOf(parse("diff --git a/a b/a\n@@ -4,0 +5,1 @@\n+x\n")[0]), [
+    { from: 1, to: 4 },
+    { from: 6, to: null },
+  ]);
+  assert.deepEqual(gapsOf(parse("diff --git a/a b/a\n@@ -10,4 +10,2 @@\n a\n-b\n-c\n d\n@@ -40,1 +38,1 @@\n-e\n+f\n")[0]), [
+    { from: 1, to: 9 },
+    { from: 12, to: 37 },
+    { from: 39, to: null },
+  ]);
 });
 
 test("each file keeps its own patch to copy, and new, deleted and renamed files say so", () => {
@@ -204,16 +219,10 @@ test("binary and very large files get one line instead of their lines", () => {
   assert.equal(stateOf(large), "Too large to show here");
 });
 
-test("a diff shows a quiet divider with the count where lines were left out, and a true minus sign", () => {
+test("a diff without a source of lines shows only its hunks, with a true minus sign", () => {
   const [file] = parse(TWO);
   const body = fileBody(file);
-  const gaps = body.having("cgap");
-  assert.deepEqual(
-    gaps.map((gap) => gap.having("cgap-n")[0].textContent),
-    ["2 unchanged lines", "14 unchanged lines"],
-  );
-  assert.equal(gaps[0].getAttribute("role"), "separator");
-  assert.equal(gaps[0].tagName, "DIV");
+  assert.equal(body.having("cgap").length, 0);
   const removed = body.having("del")[0];
   assert.equal(removed.having("s")[0].textContent, "−");
   assert.equal(removed.having("n")[0].textContent, "4");
@@ -289,5 +298,96 @@ test("a file named from the timeline opens under its row, and a file the diff la
   assert.equal(rows[1].getAttribute("aria-expanded"), "true");
   column.show("missing.rs");
   assert.equal(rows[1].getAttribute("aria-expanded"), "true");
+  column.destroy();
+});
+
+const WIDE = [
+  "diff --git a/src/long.rs b/src/long.rs",
+  "--- a/src/long.rs",
+  "+++ b/src/long.rs",
+  "@@ -3,1 +3,1 @@ fn top()",
+  "-old",
+  "+new",
+  "@@ -60,1 +60,2 @@ fn far()",
+  " kept",
+  "+more",
+  "",
+].join("\n");
+
+function source(total) {
+  const asked = [];
+  const load = (path, from, count) => {
+    asked.push([path, from, count]);
+    const lines = Array.from({ length: Math.max(0, Math.min(count, total - from + 1)) }, (_, at) => `line ${from + at}`);
+    return Promise.resolve({ lines, total });
+  };
+  return { asked, load };
+}
+
+const settle = () => new Promise((done) => setImmediate(done));
+const numbers = (holder) => holder.having("keep").map((row) => Number(row.having("n")[0].textContent));
+
+test("with a source of lines a divider becomes an expander that reveals twenty lines up or down and all when few are left", async () => {
+  const { asked, load } = source(70);
+  const body = fileBody(parse(WIDE)[0], load);
+  await settle();
+  const [first, middle, last] = body.having("cgap-zone");
+  assert.equal(first.having("cgap")[0].tagName, "BUTTON");
+  assert.equal(first.having("cgap-n")[0].textContent, "2 unchanged lines");
+  first.having("cgap")[0].click();
+  await settle();
+  assert.deepEqual(numbers(first), [1, 2]);
+  assert.equal(first.having("cgap").length, 0);
+  assert.equal(middle.having("cgap-n")[0].textContent, "56 unchanged lines");
+  const ways = () => middle.having("cgap-go").map((button) => button.getAttribute("data-way"));
+  assert.deepEqual(ways(), ["down", "up"]);
+  middle.having("cgap-go")[0].click();
+  await settle();
+  assert.deepEqual(numbers(middle).slice(0, 2), [4, 5]);
+  assert.equal(middle.having("cgap-n")[0].textContent, "36 unchanged lines");
+  middle.having("cgap-go")[1].click();
+  await settle();
+  assert.deepEqual(numbers(middle).slice(-2), [58, 59]);
+  assert.equal(middle.having("cgap-n")[0].textContent, "16 unchanged lines");
+  middle.having("cgap")[0].click();
+  await settle();
+  assert.deepEqual(numbers(middle), Array.from({ length: 56 }, (_, at) => at + 4));
+  assert.equal(last.having("cgap-n")[0].textContent, "9 unchanged lines");
+  assert.deepEqual(asked, [
+    ["src/long.rs", 62, 0],
+    ["src/long.rs", 1, 2],
+    ["src/long.rs", 4, 20],
+    ["src/long.rs", 40, 20],
+    ["src/long.rs", 24, 16],
+  ]);
+});
+
+test("the expander after the last hunk shows only once the file is longer, and a failed load says so", async () => {
+  const short = source(61);
+  const body = fileBody(parse(WIDE)[0], short.load);
+  await settle();
+  assert.equal(body.having("cgap-zone")[2].having("cgap").length, 0);
+  const added = source(2);
+  const fresh = fileBody(parse(TWO)[1], added.load);
+  await settle();
+  assert.equal(fresh.having("cgap-zone").length, 0);
+  assert.deepEqual(added.asked, []);
+  const broken = fileBody(parse(WIDE)[0], () => Promise.reject(new Error("gone")));
+  await settle();
+  broken.having("cgap")[0].click();
+  await settle();
+  assert.equal(broken.having("cgap-n")[0].textContent, "Couldn't load these lines");
+  assert.equal(broken.having("cgap")[0].tagName, "BUTTON");
+});
+
+test("the column hands its source of lines to the open file", async () => {
+  const { asked, load } = source(70);
+  const column = createChanges({ lines: load });
+  document.body.replaceChildren(column.element);
+  column.update({ diff: WIDE });
+  column.element.having("cfile")[0].click();
+  await settle();
+  assert.equal(column.element.having("cgap-zone").length, 3);
+  assert.deepEqual(asked, [["src/long.rs", 62, 0]]);
   column.destroy();
 });

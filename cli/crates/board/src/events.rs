@@ -53,6 +53,7 @@ pub fn pending_dialog(items: &[Value]) -> bool {
 }
 
 pub fn expire(items: &mut [Value]) {
+    thought::settle(items);
     settle(items, "failed");
     shut(items);
 }
@@ -261,7 +262,9 @@ fn told(items: &mut Vec<Value>, kind: &str, words: &str) -> bool {
 
 pub fn fold(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
     let kind = text(event, "type");
-    match kind {
+    let pondered = kind != "thinking" && thought::close(items);
+    let changed = match kind {
+        "thinking" => thought::thinking(items, event),
         "text" => streamed(items, event),
         "tool_use" => used(items, event, folded),
         "tool_result" => {
@@ -282,8 +285,11 @@ pub fn fold(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool 
         "link" => linked(items, event),
         "done" => done(items, event),
         _ => false,
-    }
+    };
+    pondered || changed
 }
+
+mod thought;
 
 #[cfg(test)]
 mod tests;

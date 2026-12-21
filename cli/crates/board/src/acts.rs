@@ -140,6 +140,17 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "POST /api/cards/:id/rewind" => act("task rewind", Vec::new()),
         "PATCH /api/cards/:id" => act("task change", changed(&call.body)),
         "PUT /api/people" | "POST /api/people" => access(call),
+        "POST /api/cards/:id/queued" => act("queue send", Vec::new()),
+        "DELETE /api/cards/:id/queued" => act("queue remove", Vec::new()),
+        "POST /api/cards/:id/merge" => {
+            let method = crate::merging::method_of(&call.body).unwrap_or("");
+            act("task merge", vec![("method", method.to_string())])
+        }
+        "POST /api/inbox/read" => act("inbox read", Vec::new()),
+        "POST /api/inbox/snooze" => act("inbox snooze", Vec::new()),
+        "PUT /api/profile" => act("profile name", Vec::new()),
+        "PUT /api/profile/photo" => act("profile photo", Vec::new()),
+        "DELETE /api/profile/photo" => act("profile photo remove", Vec::new()),
         _ => return None,
     })
 }

@@ -1,9 +1,10 @@
 use crate::board::Board;
 use crate::people::Person;
+use crate::profiles::{photo_of, shown};
 use crate::roster::Known;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::value::{figure, object, string, text};
-use access::{Member, People, Role};
+use access::{Member, People, Profile, Role};
 use json::Value;
 
 const SIGNED: &str = "sso:";
@@ -24,13 +25,15 @@ struct Row<'a> {
 }
 
 impl Row<'_> {
-    fn value(&self, me: &Person) -> Value {
+    fn value(&self, me: &Person, profiles: &[Profile]) -> Value {
         let role = self.role.map_or(Value::Null, |role| string(role.name()));
         let active = self.active.map_or(Value::Null, Value::Bool);
         let signs = self.signs.iter().map(|each| string(*each)).collect();
         object(vec![
             ("id", string(self.id)),
             ("name", string(self.name)),
+            ("shown", string(shown(profiles, self.id, self.name))),
+            ("photo", photo_of(profiles, self.id)),
             ("from", string(self.from)),
             ("role", role),
             ("active", active),
@@ -87,8 +90,9 @@ pub(crate) fn listed(people: &dyn People, met: &[Known], me: &Person) -> Value {
             passkeys: 0,
         });
     }
-    let shown = rows.iter().map(|row| row.value(me)).collect();
-    object(vec![("people", Value::Array(shown))])
+    let profiles = people.profiles();
+    let drawn = rows.iter().map(|row| row.value(me, &profiles)).collect();
+    object(vec![("people", Value::Array(drawn))])
 }
 
 fn role(body: &Value) -> Result<Role, Refused> {

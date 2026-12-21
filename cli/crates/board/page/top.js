@@ -5,16 +5,19 @@ const BOARD = { name: "board" };
 
 export function trail(view, { workspace, key = "", title }) {
   const home = { label: workspace, view: BOARD };
-  if (view.name === "card") return [{ label: t("Board"), view: BOARD }, { label: [key, title].filter(Boolean).join(" ") }];
+  const task = [key, title].filter(Boolean).join(" ");
+  if (view.name === "card" && view.look === "review") return [{ label: t("Board"), view: BOARD }, { label: task, view: { name: "card", id: view.id } }, { label: t("Review") }];
+  if (view.name === "card") return [{ label: t("Board"), view: BOARD }, { label: task }];
+  if (view.name === "inbox") return [home, { label: t("Inbox") }];
   if (view.name === "projects") return [home, { label: t("Squads") }];
   if (view.name === "settings") return [home, { label: t("Settings") }];
   return [home, { label: t("Board") }];
 }
 
-export function createTop(go) {
+export function createTop(go, { lead = [], end = [] } = {}) {
   const crumbs = h("nav.crumbs", { "aria-label": t("Breadcrumb") });
   const tools = h("div.top-tools");
-  const element = h("header.top", {}, crumbs, tools);
+  const element = h("header.top", {}, crumbs, lead, tools, end);
 
   function update(steps) {
     const last = steps.length - 1;
