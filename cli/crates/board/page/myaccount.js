@@ -1,6 +1,6 @@
 import { LANGUAGES, KEPT, translated } from "/own/language.js";
 import { h, icon, replace } from "./dom.js";
-import { THEMES, setTheme, state, toast } from "./app.js";
+import { THEMES, learnMe, setTheme, state, toast } from "./app.js";
 import { avatar, keepPicture, pictureOf, profileChanges, squarePhoto } from "./avatar.js";
 import { openMenu } from "./menu.js";
 import { signsOf } from "./users.js";
@@ -128,6 +128,7 @@ function profile(ask) {
     name.value = saved.display;
     const mine = state.people.find((each) => each.id === told.id);
     if (mine) Object.assign(mine, { name: told.name, photo: told.photo });
+    learnMe(told);
   }
 
   async function load() {

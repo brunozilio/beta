@@ -219,16 +219,10 @@ test("binary and very large files get one line instead of their lines", () => {
   assert.equal(stateOf(large), "Too large to show here");
 });
 
-test("a diff shows a quiet divider with the count where lines were left out, and a true minus sign", () => {
+test("a diff without a source of lines shows only its hunks, with a true minus sign", () => {
   const [file] = parse(TWO);
   const body = fileBody(file);
-  const gaps = body.having("cgap");
-  assert.deepEqual(
-    gaps.map((gap) => gap.having("cgap-n")[0].textContent),
-    ["2 unchanged lines", "14 unchanged lines"],
-  );
-  assert.equal(gaps[0].getAttribute("role"), "separator");
-  assert.equal(gaps[0].tagName, "DIV");
+  assert.equal(body.having("cgap").length, 0);
   const removed = body.having("del")[0];
   assert.equal(removed.having("s")[0].textContent, "−");
   assert.equal(removed.having("n")[0].textContent, "4");

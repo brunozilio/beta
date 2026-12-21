@@ -8,6 +8,7 @@ import { cut, flipKey, opened, outcome, repeated, tallyOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
 import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
+import { avatar } from "./avatar.js";
 import { many, money, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
@@ -331,8 +332,10 @@ export function timeline(card, ctx) {
   }
   function made(item, index) {
     switch (item.kind) {
-      case "user":
-        return h("div.bubble", {}, item === opener && !ctx.plain ? refs : null, item.text, shownImages(card, item.images, !item.text), item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
+      case "user": {
+        const bubble = h("div.bubble", {}, item === opener && !ctx.plain ? refs : null, item.text, shownImages(card, item.images, !item.text), item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
+        return item.by?.name ? h("div.bubble-row", {}, avatar(item.by, { tag: "span.avatar", people: ctx.people?.() || [], label: true }), bubble) : bubble;
+      }
       case "thought":
         return thought(item, card, ctx);
       case "text":

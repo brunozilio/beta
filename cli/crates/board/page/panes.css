@@ -32,6 +32,7 @@ body.resizing iframe { pointer-events: none !important; }
 .pane-step:empty, .views:empty { display: none; }
 .pane-tools { flex: none; display: inline-flex; align-items: center; gap: 2px; }
 .pane-tool { color: var(--text-3); }
+.pane-who { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; }
 .pane-tool.on { color: var(--text); }
 .pane-tool.end .icon { transform: scaleX(-1); }
 
@@ -44,7 +45,6 @@ body.resizing iframe { pointer-events: none !important; }
 .view-pane.tight .view-tab .icon { display: block; }
 .view-pane.tight .view-name { display: none; }
 
-.changes.whole { flex: 1; overflow-y: auto; padding: 12px 24px 24px; }
 
 .pane-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding-bottom: 120px; }
 .pane-empty-art { display: flex; gap: 6px; }

@@ -268,3 +268,29 @@ fn a_message_goes_straight_to_the_agent_when_it_is_not_working() {
     waited(|| first(&folder, "hello") < usize::MAX);
     board.stop();
 }
+
+#[test]
+fn each_message_in_the_timeline_names_the_person_who_wrote_it_queued_or_not() {
+    let folder = Scratch::new("queue-by");
+    let board = opened(&folder);
+    let id = task(&board);
+    working(&folder, &board, &id);
+    let rui = who("rui", Role::Operator);
+    say(&board, &rui, &id, r#"{"text":"from rui"}"#);
+    let line = format!("POST /api/cards/{id}/stop");
+    call(&board, &ana(), (&line, ""));
+    until(&board, &id, |card| text(card, "state") == "idle");
+    say(&board, &ana(), &id, r#"{"text":"from ana"}"#);
+    let done = until(&board, &id, |card| {
+        queued(card).is_empty() && text(card, "state") == "idle"
+    });
+    let writer = |words: &str| {
+        let items = list(&done, "items");
+        let said = items.iter().find(|item| text(item, "text") == words);
+        text(said.unwrap().get("by").unwrap(), "id").to_string()
+    };
+    assert_eq!(writer("zzhold first"), "ana");
+    assert_eq!(writer("from ana"), "ana");
+    assert_eq!(writer("from rui"), "rui");
+    board.stop();
+}

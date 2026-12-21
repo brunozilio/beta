@@ -3,8 +3,10 @@ import { h, icon, ago, replace } from "./dom.js";
 import { api, attempt, newTask, open, shownTheme, state, toast, toggleTheme, widen } from "./app.js";
 import { LOGO } from "./brand.js";
 import { toggleMenu } from "./menu.js";
-import { initials, visible } from "./rail.js";
+import { visible } from "./rail.js";
 import { inboxIcon, inboxNow } from "./marks.js";
+import { tasked } from "./layout.js";
+import { avatar } from "./avatar.js";
 import { language, many, t } from "./words.js";
 
 function mark(item) {
@@ -57,9 +59,9 @@ export function createSide(respoken) {
     place(t("Squads"), "team", () => ({ name: "projects" }), (view) => view.name === "projects", ".drives"),
   ];
   const settings = place(t("Settings"), "gear", () => ({ name: "settings", id: state.allowed.own ? "accounts" : "server" }), (view) => view.name === "settings", ".drives");
-  const avatar = h("span.avatar");
+  const face = h("span.side-icon");
   const person = h("span.side-label");
-  const me = h("button.side-item.side-me", { "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => account(me) }, h("span.side-icon", {}, avatar), person);
+  const me = h("button.side-item.side-me", { "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => account(me) }, face, person);
 
   const hideDone = h("button.icon-btn", { title: t("Hide done"), "aria-label": t("Hide done"), onclick: () => ((state.hideDone = !state.hideDone), update()) }, icon("filter"));
   const searching = h("button.icon-btn", { title: t("Search"), "aria-label": t("Search"), onclick: () => search(!state.searching) }, icon("search"));
@@ -111,7 +113,7 @@ export function createSide(respoken) {
       anchor,
       label: t("Your account"),
       side: "top",
-      head: [h("span.avatar", {}, initials(state.person)), h("b", {}, state.person)],
+      head: [avatar({ ...state.me, name: state.me.name || state.person }, { tag: "span.avatar" }), h("b", {}, state.me.name || state.person)],
       groups: [
         {
           items: [
@@ -151,13 +153,14 @@ export function createSide(respoken) {
 
   function rows() {
     const shown = visible(state.cards, { hideDone: state.hideDone, search: state.search });
+    const opened = state.view.name === "card" ? tasked(state.view).panes.map((pane) => pane.id) : [];
     replace(
       list,
       shown.length
         ? shown.map((item) =>
             h(
-              `button.side-row${state.view.name === "card" && state.view.id === item.id ? ".on" : ""}`,
-              { onclick: () => go({ name: "card", id: item.id }), title: item.key ? `${item.key} · ${item.title}` : item.title, "aria-current": state.view.name === "card" && state.view.id === item.id ? "page" : null },
+              `button.side-row${opened.includes(item.id) ? ".on" : ""}`,
+              { "data-id": item.id, onclick: () => go({ name: "card", id: item.id }), title: item.key ? `${item.key} · ${item.title}` : item.title, "aria-current": state.view.id === item.id && opened.includes(item.id) ? "page" : null },
               h("span.mark", {}, mark(item)),
               h("span.name", {}, item.title),
               h("span.age", {}, ago(item.updatedAt)),
@@ -183,10 +186,14 @@ export function createSide(respoken) {
     places[2].element.hidden = !state.allowed.projects || !state.may.manage;
     waiting();
     me.hidden = !state.person;
-    avatar.textContent = initials(state.person);
-    person.textContent = state.person;
-    me.setAttribute("aria-label", state.person);
-    tipped(me, state.person);
+    const shownAs = state.me.name || state.person;
+    if (face.dataset.who !== `${state.me.id}\n${shownAs}\n${state.me.photo}`) {
+      face.dataset.who = `${state.me.id}\n${shownAs}\n${state.me.photo}`;
+      replace(face, avatar({ ...state.me, name: shownAs }, { tag: "span.avatar" }));
+    }
+    person.textContent = shownAs;
+    me.setAttribute("aria-label", shownAs);
+    tipped(me, shownAs);
     hideDone.classList.toggle("on", state.hideDone);
     finder.hidden = !state.searching;
     rows();

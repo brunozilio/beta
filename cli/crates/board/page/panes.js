@@ -2,8 +2,9 @@ import { h, icon, replace } from "./dom.js";
 import { card, open, render, state } from "./app.js";
 import { docOf } from "./diffs.js";
 import { beside, chosen, closed, focused, placed, swapped, tasked } from "./layout.js";
+import { face } from "./cardprops.js";
+import { shownPerson } from "./cardview.js";
 import { toggleMenu } from "./menu.js";
-import { visible } from "./rail.js";
 import { restore, sash } from "./sash.js";
 import { liveState, reachOf, stagesOf } from "./stages.js";
 import { stageHop } from "./stepper.js";
@@ -42,11 +43,7 @@ export function openBeside(id) {
 
 function taskOf(target) {
   const named = target.closest?.("[data-id]")?.dataset.id;
-  if (named && card(named)) return named;
-  const row = target.closest?.(".side-row");
-  if (!row?.parentElement) return "";
-  const at = [...row.parentElement.querySelectorAll(":scope > .side-row")].indexOf(row);
-  return visible(state.cards, { hideDone: state.hideDone, search: state.search })[at]?.id || "";
+  return named && card(named) ? named : "";
 }
 
 export function watchAside(root) {
@@ -156,6 +153,14 @@ function createSlot(pane, place) {
     }
   }
 
+  function who() {
+    const item = pane.id ? card(pane.id) : null;
+    if (!item) return null;
+    const { person, assigned } = shownPerson(item);
+    const label = person ? (assigned ? t("Assignee: {}", person.name) : t("Task of {}", person.name)) : t("No assignee");
+    return h("span.pane-who", { role: "img", "aria-label": label, "data-tip": label }, face(person, ".small"));
+  }
+
   function paintChrome() {
     const split = now().panes.length > 1;
     const toggles = slot.narrow ? slot.sides.filter((side) => !side.element.hidden).map((side) => sideButton(side, slot.over === side.edge, () => overlay(slot.over === side.edge ? "" : side.edge))) : [];
@@ -169,7 +174,7 @@ function createSlot(pane, place) {
     );
     const shut = h("button.icon-btn.pane-tool", { type: "button", "aria-label": t("Close pane"), "data-tip": t("Close pane"), onclick: () => go(closed(now(), slot.at)) }, icon("x"));
     const splitter = h("button.icon-btn.pane-tool", { type: "button", "aria-label": t("Split"), "data-tip": t("Split"), "data-keys": "⌘ \\", onclick: toggle }, icon("split"));
-    replace(chrome, toggles, split ? [more, shut] : pane.id ? splitter : null);
+    replace(chrome, who(), toggles, split ? [more, shut] : pane.id ? splitter : null);
   }
 
   function aside(entryTo) {
@@ -211,7 +216,7 @@ function createSlot(pane, place) {
   function crumbs() {
     if (!pane.id) return [{ label: t("Side by side") }];
     const item = card(pane.id);
-    const steps = trail({ name: "card" }, { workspace: "", key: item?.key || "", title: item?.title || "" });
+    const steps = trail({ name: "card", look: pane.look, id: pane.id }, { workspace: "", key: item?.key || "", title: item?.title || "" });
     return slot.at === 0 && !slot.narrow ? steps : steps.slice(-1);
   }
 

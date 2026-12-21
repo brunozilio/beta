@@ -1,7 +1,8 @@
 import { h, icon, ago } from "./dom.js";
 import { api, attempt, open, projectName, state } from "./app.js";
 import { answersOf, permissionCard, permissionMenu, questionCard } from "./asking.js";
-import { pullTitle } from "./cardview.js";
+import { face } from "./cardprops.js";
+import { pullTitle, shownPerson } from "./cardview.js";
 import { glyph } from "./glyphs.js";
 import { markdown } from "./md.js";
 import { verdictOf } from "./verdict.js";
@@ -16,6 +17,8 @@ export function kindGlyph(item) {
   if (item.kind === "review") return h("span.in-glyph.pass", {}, icon("pull"));
   return h(`span.in-glyph.${item.kind === "failed" ? "stop" : "wait"}`, {}, glyph(GLYPHS[item.kind]));
 }
+
+export const reviewOf = (item) => ({ name: "card", panes: [{ look: "review", id: item.card.id }] });
 
 const firstLine = (text) => String(text || "").split("\n")[0];
 
@@ -43,8 +46,9 @@ export function metaOf(item) {
 function head(item) {
   const card = item.card;
   const tag = [card.key, projectName(card)].filter(Boolean).join(" · ");
+  const { person } = shownPerson(card);
   return [
-    tag ? h("p.in-key", {}, tag) : null,
+    tag || person ? h("p.in-key", {}, person ? face(person, ".small") : null, tag) : null,
     h("h2.in-head", {}, h("button.in-link", { type: "button", "data-tip": t("Open task"), "data-side": "top", onclick: () => open({ name: "card", id: card.id }) }, card.title)),
   ];
 }
@@ -127,7 +131,7 @@ function body(item, held) {
 
 function primary(item, held) {
   if (item.done) return null;
-  if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open({ name: "card", id: item.card.id }) }, t("Open review"), key("↵"));
+  if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Open review"), key("↵"));
   if (item.kind === "failed") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => retry(item)) }, icon("refresh"), t("Retry"), key("R"));
   return null;
 }

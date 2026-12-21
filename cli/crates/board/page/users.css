@@ -1,8 +1,6 @@
 .us-face { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: 50%; background: hsl(var(--hue) 30% 22%); color: hsl(var(--hue) 70% 82%); font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; transition: opacity var(--fade) var(--ease); }
 [data-theme="light"] .us-face { background: hsl(var(--hue) 70% 89%); color: hsl(var(--hue) 55% 30%); }
 .us-face.huge { width: 72px; height: 72px; font-size: 24px; }
-.has-photo, [data-theme] .has-photo { background: none; overflow: hidden; }
-.has-photo > img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: inset 0 0 0 1px var(--line); outline: 1px solid var(--line); outline-offset: -1px; }
 
 .us-account { max-width: 560px; }
 .us-profile { display: flex; flex-direction: column; gap: 24px; margin-bottom: 24px; }

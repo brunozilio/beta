@@ -3,7 +3,7 @@ import { api, attempt, card as cardOf, open, projectName, repoName, state, toast
 import { createComposer, filesOf } from "./composer.js";
 import { timeline } from "./timeline.js";
 import { createChanges } from "./changes.js";
-import { docOf, loadDiff as fetchDiff } from "./diffs.js";
+import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { folding, restore, sash } from "./sash.js";
@@ -50,7 +50,7 @@ export function mountSession(root, id, tools, pane) {
     onShut: stagesFold.onShut,
   });
   const changesFold = folding("changes", () => changes.element);
-  const changes = createChanges({ refresh: () => loadDiff(true), sized: true, shut: changesFold.shut, onShut: changesFold.onShut });
+  const changes = createChanges({ refresh: () => loadDiff(true), sized: true, shut: changesFold.shut, onShut: changesFold.onShut, lines: linesOf(id), active: () => pane.active() });
   stagesFold.paint();
   changesFold.paint();
   root.append(nav, stagesSash, centre, changes.sash, changes.element);
@@ -76,6 +76,7 @@ export function mountSession(root, id, tools, pane) {
     effort: () => current()?.effort,
     model: () => current()?.model,
     running: () => current()?.state === "running",
+    task: current,
     files: (query) => filesOf(id, query),
     onEffort: (effort) => ((current().effort = effort), attempt(() => api("PATCH", `/api/cards/${id}`, { effort }))),
     onModel: (model) => ((current().model = model), attempt(() => api("PATCH", `/api/cards/${id}`, { model }))),
@@ -614,6 +615,7 @@ export function mountSession(root, id, tools, pane) {
       return current()?.worktree || current()?.repo || "";
     },
     expanded: view.expanded,
+    people: () => state.people,
     toggle: (itemId) => {
       view.expanded.has(itemId) ? view.expanded.delete(itemId) : view.expanded.add(itemId);
       stick = false;

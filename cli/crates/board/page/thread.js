@@ -1,7 +1,12 @@
 import { ago, h, icon } from "./dom.js";
 import { glyph } from "./glyphs.js";
-import { initials } from "./rail.js";
+import { avatar } from "./avatar.js";
+import { state } from "./app.js";
 import { t } from "./words.js";
+
+const writer = (by) => (typeof by === "string" ? { name: by } : by || {});
+
+const face = (by) => avatar(writer(by), { tag: "span.avatar", people: state.people });
 
 function noteView(note, { onEdit, onRemove }) {
   const tools = note.sent
@@ -15,11 +20,11 @@ function noteView(note, { onEdit, onRemove }) {
   return h(
     "li.rv-cm",
     { id: `rv-note-${note.id}` },
-    h("span.avatar", { "aria-hidden": "true" }, initials(note.by || "")),
+    face(note.by),
     h(
       "div.rv-cm-body",
       {},
-      h("div.rv-cm-meta", {}, h("b", {}, note.by || t("You")), h("time", { datetime: new Date(note.at).toISOString() }, ago(note.at)), tools),
+      h("div.rv-cm-meta", {}, h("b", {}, writer(note.by).name || t("You")), h("time", { datetime: new Date(note.at).toISOString() }, ago(note.at)), tools),
       h("div.rv-cm-text", {}, note.text),
     ),
   );
@@ -50,7 +55,7 @@ export function composerView({ text, editing, by, onInput, onSave, onCancel }) {
   const box = h(
     "div.rv-note",
     {},
-    h("span.avatar", { "aria-hidden": "true" }, initials(by || "")),
+    face(by),
     h("div.rv-note-box", {}, field, h("div.rv-note-foot", {}, h("button.btn.ghost", { type: "button", onclick: onCancel }, t("Cancel")), save)),
   );
   requestAnimationFrame(() => {

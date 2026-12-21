@@ -21,3 +21,7 @@ export async function loadDiff(id, force = false) {
   }
   return true;
 }
+
+export function linesOf(id) {
+  return (path, from, count) => api("GET", `/api/cards/${id}/lines?${new URLSearchParams({ path, from: String(from), count: String(count) })}`);
+}

@@ -11,7 +11,7 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 function tokensOf(file, base) {
   const lines = file.hunks.flatMap((hunk) => hunk.lines);
   let next = 0;
-  return [...base.children].map((node) => (node.classList.contains("cgap") ? { gap: node } : { line: lines[next++], row: node, html: node.querySelector(".t")?.innerHTML || " " }));
+  return [...base.children].map((node) => (node.classList.contains("cgap-zone") ? { gap: node } : { line: lines[next++], row: node, html: node.querySelector(".t")?.innerHTML || " " }));
 }
 
 function runs(tokens) {
@@ -112,7 +112,7 @@ export function createFiles(ctx) {
   function body(file) {
     const state = stateOf(file);
     if (state) return h("div.cstate", {}, state);
-    const tokens = tokensOf(file, fileBody(file));
+    const tokens = tokensOf(file, fileBody(file, ctx.lines));
     return wide ? splitView(file, tokens) : unifiedView(file, tokens);
   }
 

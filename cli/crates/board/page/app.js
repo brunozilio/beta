@@ -43,6 +43,7 @@ export const state = {
   mineAt: 0,
   allowed: { providers: false, tools: false, shared: true, projects: false, sandboxed: true, own: true },
   person: "",
+  me: { id: "", name: "", photo: "" },
   may: { approve: true, drive: true, manage: true },
 };
 
@@ -149,7 +150,15 @@ async function entered() {
   if (!me?.name) return;
   state.person = me.name;
   state.may = me.may;
+  await learnMe();
   for (const [name, allowed] of Object.entries(me.may)) document.documentElement.classList.toggle(`cannot-${name}`, !allowed);
+}
+
+export async function learnMe(told = null) {
+  const profile = told || (await api("GET", "/api/profile").catch(() => null));
+  if (!profile?.id) return;
+  state.me = { id: profile.id, name: profile.name || state.person, photo: typeof profile.photo === "string" ? profile.photo : "" };
+  render();
 }
 
 export const THEMES = ["light", "dark", "system"];

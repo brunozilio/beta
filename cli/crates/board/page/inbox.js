@@ -1,7 +1,7 @@
 import { h, ago, replace } from "./dom.js";
 import { newTask, open, state, toast } from "./app.js";
 import { glyph } from "./glyphs.js";
-import { detailOf, kindGlyph, metaOf, retry } from "./inboxitem.js";
+import { detailOf, kindGlyph, metaOf, retry, reviewOf } from "./inboxitem.js";
 import { inboxNow, markRead, snooze } from "./marks.js";
 import { toggleMenu } from "./menu.js";
 import { steersItself, typing } from "./rail.js";
@@ -154,7 +154,7 @@ export function mountInbox(root) {
       if (event.target?.closest?.("button, a, input, textarea")) return;
       if (item.kind === "question" && !item.done && ready(item)) return;
       event.preventDefault();
-      return open({ name: "card", id: item.card.id });
+      return open(item.kind === "review" && !item.done ? reviewOf(item) : { name: "card", id: item.card.id });
     }
     if (lettered(item, key)) event.preventDefault();
   }

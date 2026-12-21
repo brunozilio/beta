@@ -5,7 +5,7 @@ import { highlight, languageOf } from "./md.js";
 import { expander } from "./expand.js";
 import { gapsOf, parse } from "./patch.js";
 import { restore, sash } from "./sash.js";
-import { many, t } from "./words.js";
+import { t } from "./words.js";
 
 const LARGE = 3000;
 const CODE = new Set(["ts", "js", "rs", "py", "go", "java", "kt", "rb", "sh", "cs", "c", "h", "cpp", "swift", "php", "scala"]);
@@ -50,16 +50,6 @@ function painter(path) {
   return (text) => highlight(text, language, depth) || " ";
 }
 
-function gap(count, context) {
-  return h(
-    "div.cgap",
-    { role: "separator", "aria-label": many("{} unchanged line", "{} unchanged lines", count) },
-    h("span.cgap-i", { "aria-hidden": "true" }, "⋯"),
-    h("span.cgap-n", {}, many("{} unchanged line", "{} unchanged lines", count)),
-    context ? h("span.cgap-c", {}, context) : null,
-  );
-}
-
 function snip(kind, number, sign, html) {
   return h(`div.snip.${kind}`, {}, h("span.n", {}, String(number)), h("span.s", {}, sign), h("span.t", { html }));
 }
@@ -73,10 +63,9 @@ export function fileBody(file, load = null) {
   const fetched = (from, count) => load(file.path, from, count);
   const between = (at) => {
     const found = { ...gaps[at], context: file.hunks[at]?.context ?? "" };
-    const count = found.to === null ? 0 : found.to - found.from + 1;
-    if (!load) return count > 0 ? gap(count, found.context) : null;
+    if (!load) return null;
     if (found.to === null) return file.status === "added" || file.status === "deleted" ? null : expander({ gap: found, load: fetched, line });
-    return count > 0 ? expander({ gap: found, top: at === 0, load: fetched, line }) : null;
+    return found.to - found.from + 1 > 0 ? expander({ gap: found, top: at === 0, load: fetched, line }) : null;
   };
   return h(
     "div.snippet.cdiff",
@@ -93,7 +82,7 @@ function typing(target) {
   return Boolean(target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
 }
 
-export function createChanges({ refresh = null, sized = false, shut, onShut, lines = null } = {}) {
+export function createChanges({ refresh = null, sized = false, shut, onShut, lines = null, active = () => true } = {}) {
   const prefix = `cfile-${++made}`;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const list = h("ul.cfiles");
@@ -188,7 +177,7 @@ export function createChanges({ refresh = null, sized = false, shut, onShut, lin
 
   function keys(event) {
     if (!element.isConnected) return document.removeEventListener("keydown", keys);
-    if (!open || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
+    if (!open || !active() || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
     const at = files.findIndex((file) => file.path === open);
     if (event.key === "Escape") {
       event.preventDefault();

@@ -1,5 +1,5 @@
 import { h, icon, replace, split } from "./dom.js";
-import { api, attempt, card, isSkill, state, toast } from "./app.js";
+import { api, attempt, isSkill, state, toast } from "./app.js";
 import { brand } from "./brand.js";
 import { buttonOf, commandGroups, editedText, effortGroups, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
 import { attachMenu, filtered, toggleMenu } from "./menu.js";
@@ -32,8 +32,7 @@ function stateMark(task) {
   return h("span.dot");
 }
 
-function aimed() {
-  const task = state.view?.name === "card" ? card(state.view.id) : null;
+function aimed(task) {
   return task ? h("span.ctx.still", { "data-tip": task.title, "data-side": "top" }, stateMark(task), h("span", {}, task.key || task.title)) : null;
 }
 
@@ -79,7 +78,7 @@ export function createComposer(options) {
   const element = h("div.inner", {}, context, box);
 
   const running = () => Boolean(options.running?.());
-  const task = () => (options.files && state.view?.name === "card" ? card(state.view.id) : null);
+  const task = () => options.task?.() || null;
   const queued = () => task()?.queued || [];
   const draft = () => ({ text: textarea.value, images: local.images.length, titled: Boolean(options.titled), running: running() });
 
@@ -273,7 +272,7 @@ export function createComposer(options) {
 
   function paintContext() {
     const specs = options.selects?.() || [];
-    if (!specs.length) return replace(context, options.files ? aimed() : null);
+    if (!specs.length) return replace(context, options.files ? aimed(task()) : null);
     replace(
       context,
       specs.map((spec) => {

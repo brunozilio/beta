@@ -1,5 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, card as cardOf, open, render, state, toast } from "./app.js";
+import { linesOf } from "./diffs.js";
 import { parse } from "./patch.js";
 import { glyph } from "./glyphs.js";
 import { openMenu } from "./menu.js";
@@ -39,7 +40,7 @@ function delta(added, removed) {
   return h("span.rv-delta", {}, h("span.d-add", {}, `+${added}`), h("span.d-del", {}, `−${removed}`));
 }
 
-export function mountReview(root, id, tools) {
+export function mountReview(root, id, tools, pane = null) {
   const view = (loaded[id] ||= { diff: null, error: "", loading: false });
   const keys = { notes: `board.review.notes.${id}`, viewed: `board.review.viewed.${id}` };
   let notes = read(keys.notes, []);
@@ -58,17 +59,19 @@ export function mountReview(root, id, tools) {
   tools?.classList.add("review-bar");
 
   const current = () => cardOf(id);
+  const me = () => ({ id: state.me.id, name: state.me.name || state.person, photo: state.me.photo });
   const saveNotes = () => write(keys.notes, notes);
   const seen = () => files.filter((file) => viewed[file.path]).length;
 
   const listed = createFiles({
+    lines: linesOf(id),
     notes: () => notes,
     composing: () => composing,
     composer: () =>
       composerView({
         text: composing.text,
         editing: Boolean(composing.id),
-        by: state.person,
+        by: me(),
         onInput: (text) => (composing.text = text),
         onSave: keep,
         onCancel: () => compose(null),
@@ -104,7 +107,7 @@ export function mountReview(root, id, tools) {
     const at = Date.now();
     const path = composing.path;
     if (composing.id) notes = notes.map((note) => (note.id === composing.id ? { ...note, text, at } : note));
-    else notes = [...notes, { ...composing, id: `${at.toString(36)}-${Math.random().toString(36).slice(2, 8)}`, text, by: state.person, at }];
+    else notes = [...notes, { ...composing, id: `${at.toString(36)}-${Math.random().toString(36).slice(2, 8)}`, text, by: me(), at }];
     composing = null;
     saveNotes();
     changedNotes(path);
@@ -271,18 +274,9 @@ export function mountReview(root, id, tools) {
     );
   }
 
-  function paintCrumbs(card) {
-    const crumbs = tools?.parentElement?.querySelector(".crumbs");
-    if (!crumbs || !card) return;
-    const sep = () => h("span.crumb-sep", { "aria-hidden": "true" }, icon("right"));
-    replace(
-      crumbs,
-      h("button.crumb", { type: "button", onclick: () => open({ name: "board" }) }, t("Board")),
-      sep(),
-      h("button.crumb", { type: "button", title: card.title, onclick: () => open({ name: "card", id }) }, [card.key, card.title].filter(Boolean).join(" ")),
-      sep(),
-      h("span.crumb-title", { "aria-current": "page" }, t("Review")),
-    );
+  function back() {
+    if (pane) pane.look("activity");
+    else open({ name: "card", id });
   }
 
   function empty(text, action) {
@@ -301,7 +295,7 @@ export function mountReview(root, id, tools) {
     files = parse(card.worktree ? view.diff : "");
     if (!files.length) {
       files = [];
-      return empty(t("No changes to review"), h("button.btn", { type: "button", onclick: () => open({ name: "card", id }) }, icon("left"), t("Back to the task")));
+      return empty(t("No changes to review"), h("button.btn", { type: "button", onclick: back }, icon("left"), t("Back to the task")));
     }
     frame.classList.remove("bare");
     viewed = viewedNow(viewed, files);
@@ -315,20 +309,18 @@ export function mountReview(root, id, tools) {
   }
 
   function update() {
-    if (state.view.name === "review" && state.view.id !== id) return queueMicrotask(() => render(true));
     const card = current();
     if (!card) return queueMicrotask(() => open({ name: "board" }));
     if (card.worktree && view.diff === null && !view.error) load();
     if (lastState === "running" && card.state !== "running") load();
     lastState = card.state;
     paintBody(card);
-    paintCrumbs(card);
     paintTop(card);
     paintSide(card);
   }
 
   function onKey(event) {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target) || (pane && !pane.active())) return;
     if (event.key !== "v" && event.key !== "V") return;
     event.preventDefault();
     listed.flip();

@@ -12,7 +12,7 @@ use crate::runner::{Ended, Runner, commanded};
 use crate::store::Store;
 use crate::tasks;
 use crate::undo::checkpointed;
-use crate::value::{figure, set, string, text};
+use crate::value::{figure, object, set, string, text};
 use json::Value;
 use sdk::ports::Random;
 use std::fs;
@@ -187,6 +187,11 @@ impl Flow {
 
     pub fn say(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
         let mut said = spoken("user", words);
+        let by = self.runner.person(id);
+        if by != Person::server() {
+            let who = vec![("id", string(&by.id)), ("name", string(&by.name))];
+            set(&mut said, "by", object(who));
+        }
         if !images.is_empty() {
             set(&mut said, "images", images::named(&images));
         }
