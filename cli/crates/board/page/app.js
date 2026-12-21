@@ -170,8 +170,7 @@ export function newTask() {
 }
 
 export function goTo(place) {
-  if (place === "account") return open({ name: "settings", id: "account" });
-  if (place === "settings") return open({ name: "settings", id: state.allowed.own ? "accounts" : "server" });
+  if (place === "account" || place === "settings") return open({ name: "settings", id: "account" });
   open({ name: place });
 }
 
