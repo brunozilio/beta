@@ -28,6 +28,9 @@ fn each_role_does_what_it_may() {
         "GET /api/folders",
         "PUT /api/permissions",
         "GET /api/spaces",
+        "POST /api/projects",
+        "PUT /api/projects/:id",
+        "DELETE /api/projects/:id",
     ] {
         assert!(!can(Role::Operator, route) && can(Role::Admin, route));
     }

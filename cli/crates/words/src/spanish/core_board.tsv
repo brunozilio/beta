@@ -93,12 +93,10 @@ cannot keep the sign-in: {}	no se puede guardar el acceso: {}
 cannot keep {}: {}	no se puede guardar {}: {}
 cannot remove {}: {}	no se puede quitar {}: {}
 cannot run gh: {}	no se puede ejecutar gh: {}
-choose a repository from your GitHub; only an administrator adds folders	elige un repositorio de tu GitHub; solo un administrador añade carpetas
 connect your GitHub first	conecta tu GitHub primero
 connecting your own tools is off on this server; ask an administrator	conectar herramientas propias está desactivado en este servidor; pídeselo a un administrador
 install gh on the server to connect GitHub	instala gh en el servidor para conectar GitHub
 name the repository as owner/name	indica el repositorio como dueño/nombre
-only an administrator changes this project	solo un administrador cambia este proyecto
 only an administrator sees the server's accounts	solo un administrador ve las cuentas del servidor
 sign in on the server with gh auth login	inicia sesión en el servidor con gh auth login
 your accounts are the server's; use the console	tus cuentas son las del servidor; usa la consola
@@ -117,7 +115,6 @@ that person is not one you can assign on this board; choose someone from the lis
 members must be a list of the ids of people this board knows	los miembros deben ser una lista de ids de personas que este tablero conoce
 a squad holds at most {} members	un squad tiene como máximo {} miembros
 {} is not someone this board knows; they appear once they sign in	{} no es alguien que este tablero conozca; aparece cuando inicia sesión
-only an administrator changes who is in a squad	solo un administrador cambia quién está en un squad
 change either the role or whether the access is active	cambia el rol o si el acceso está activo, uno a la vez
 choose viewer, approver, operator or admin	elige viewer, approver, operator o admin
 nobody by that name has access here	nadie con ese nombre tiene acceso aquí

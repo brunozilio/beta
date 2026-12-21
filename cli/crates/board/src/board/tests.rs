@@ -662,37 +662,31 @@ fn only_an_administrator_says_what_people_may_do() {
 }
 
 #[test]
-fn a_person_adds_projects_only_when_allowed_and_only_from_what_is_theirs() {
+fn only_an_administrator_adds_changes_or_removes_a_project_and_everyone_reads_what_they_may() {
     let Bench { folder, board } = bench("own-projects");
     let ana = person("ana", Role::Operator, false);
-    let bia = person("bia", Role::Operator, false);
-    repository(&folder.0.join("repos/api"));
-    let body = |path: &str| format!(r#"{{"name":"Shop","folders":["{path}"]}}"#);
-    let secret = body(&folder.0.join("repos/api").to_string_lossy());
-    let add = |who: &Person, body: &str| call(&board, who, ("POST /api/projects", body));
-    assert_eq!(add(&ana, &secret).0, 403);
     let allow = ("PUT /api/permissions", r#"{"projects":true}"#);
     assert_eq!(call(&board, &admin(), allow).0, 200);
-    assert_eq!(add(&ana, &secret).0, 403);
     let home = folder.0.join("home");
     let shelf = crate::hub::shelf(&home, &crate::owners::Owner::from(&ana));
     repository(&shelf.join("acme/shop"));
-    let hers = body(&shelf.join("acme/shop").to_string_lossy());
-    assert_eq!(add(&bia, &hers).0, 403);
-    let (status, made) = add(&ana, &hers);
+    let hers = format!(
+        r#"{{"name":"Shop","folders":["{}"]}}"#,
+        shelf.join("acme/shop").display()
+    );
+    let add = |who: &Person| call(&board, who, ("POST /api/projects", &hers));
+    assert_eq!(add(&ana).0, 403);
+    let (status, made) = add(&admin());
     assert_eq!(status, 200, "{}", made.to_json());
-    let seen = |who: &Person| {
-        let (_, state) = call(&board, who, ("GET /api/state", ""));
-        list(&state, "projects").len()
-    };
-    assert_eq!((seen(&ana), seen(&bia), seen(&admin())), (1, 0, 1));
-    let address = format!("DELETE /api/projects/{}", text(&made, "id"));
-    assert_eq!(call(&board, &bia, (&address, "")).0, 404);
+    let address = |method: &str| format!("{method} /api/projects/{}", text(&made, "id"));
+    let renamed = (address("PUT"), r#"{"name":"Mine"}"#);
+    assert_eq!(call(&board, &ana, (&renamed.0, renamed.1)).0, 403);
+    assert_eq!(call(&board, &ana, (&address("DELETE"), "")).0, 403);
+    let (_, state) = call(&board, &ana, ("GET /api/state", ""));
+    assert_eq!(list(&state, "projects").len(), 1);
     let task = format!(r#"{{"title":"x","project":"{}"}}"#, text(&made, "id"));
-    assert_eq!(call(&board, &bia, ("POST /api/cards", &task)).0, 400);
-    assert_eq!(call(&board, &ana, (&address, "")).0, 200);
-    let clone = ("POST /api/github/clone", r#"{"repo":"acme/shop"}"#);
-    assert_eq!(call(&board, &ana, clone).0, 400);
+    assert_eq!(call(&board, &ana, ("POST /api/cards", &task)).0, 200);
+    assert_eq!(call(&board, &admin(), (&address("DELETE"), "")).0, 400);
     board.stop();
 }
 
