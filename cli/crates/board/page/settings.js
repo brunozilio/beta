@@ -1,4 +1,4 @@
-import { h } from "./dom.js";
+import { h, replace } from "./dom.js";
 import { mountAccounts } from "./accounts.js";
 import { api, attempt, open, state, toast } from "./app.js";
 import { mountAudit } from "./audit.js";
@@ -39,6 +39,24 @@ function chosenTab(all, view) {
 }
 
 export function mountSettings(root, view) {
+  const said = () => `${state.allowed.own} ${state.may.manage}`;
+  let drawn = said();
+  let pane = mountPane(root, view);
+  return {
+    update: () => {
+      if (drawn === said()) return pane.update?.();
+      drawn = said();
+      pane.destroy?.();
+      replace(root);
+      pane = mountPane(root, view);
+    },
+    keep: () => pane.keep?.(),
+    take: (held) => pane.take?.(held),
+    destroy: () => pane.destroy?.(),
+  };
+}
+
+function mountPane(root, view) {
   const all = tabsOf(state.allowed, state.may.manage);
   const shown = chosenTab(all, view);
   const visit = (each) => open({ name: "settings", id: each.id });
@@ -67,5 +85,5 @@ export function mountSettings(root, view) {
   stepped = false;
   const body = h("div.set-pane", { role: "tabpanel", "aria-label": shown?.name || t("Settings") });
   root.append(h("section.pane.set-page", {}, h("div.set-scroll", {}, h("div.set-in", {}, all.length > 1 ? tabs : null, body))));
-  return { update: () => {}, ...(shown ? MOUNTS[shown.id](body, "") : {}) };
+  return (shown && MOUNTS[shown.id](body)) || {};
 }
