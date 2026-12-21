@@ -1,6 +1,6 @@
 constant float FOUR[16] = {-127, -104, -83, -65, -49, -35, -22, -10, 1, 13, 25, 38, 53, 69, 89, 113};
 
-enum Format : uint { F32 = 0, F16 = 1, BF16 = 2, Q8 = 3, Q4K = 4, Q5K = 5, Q6K = 6, IQ4NL = 7, IQ4XS = 8, Q8P = 9 };
+enum Format : uint { F32 = 0, F16 = 1, BF16 = 2, Q8 = 3, Q4K = 4, Q5K = 5, Q6K = 6, IQ4NL = 7, IQ4XS = 8, Q8P = 9, AF4 = 10 };
 
 inline void k_scale(device const uchar* s, uint j, thread uint& sc, thread uint& m) {
     if (j < 4) {
@@ -67,7 +67,17 @@ inline void chunk_xs(device const uchar* row, uint c, thread float* w) {
 }
 
 inline void chunk(device const uchar* row, uint format, uint c, uint columns, thread float* w) {
-    if (format == Q8P) {
+    if (format == AF4) {
+        device const uchar* meta = row + (c / 2) * 4;
+        float scale = load_bf16(meta);
+        float offset = load_bf16(meta + 2);
+        device const uchar* codes = row + columns / 16 + c * 16;
+        for (uint j = 0; j < 16; j++) {
+            uchar b = codes[j];
+            w[2 * j] = float(half(fma(float(b & 15), scale, offset)));
+            w[2 * j + 1] = float(half(fma(float(b >> 4), scale, offset)));
+        }
+    } else if (format == Q8P) {
         device const char4* codes = (device const char4*)(row + columns / 16 + 32 * c);
         half d = ((device const half*)row)[c];
         for (uint l = 0; l < 8; l++) {
@@ -146,11 +156,18 @@ inline void dot_rows(device const uchar* row, constant Shape& s, device const fl
     float w[32];
     for (uint c = lane; c < s.columns / 32; c += 32) {
         chunk(row, s.format, c, s.columns, w);
-        for (uint r = 0; r < rows; r++) {
-            device const float* xr = x + r * s.x_stride + c * 32;
+        for (uint r = 0; r < 8; r++) {
+            if (r >= rows) {
+                break;
+            }
+            device const float4* xr = (device const float4*)(x + r * s.x_stride + c * 32);
             float sum = 0.0f;
-            for (uint l = 0; l < 32; l++) {
-                sum = fma(w[l], xr[l], sum);
+            for (uint l = 0; l < 8; l++) {
+                float4 v = xr[l];
+                sum = fma(w[4 * l], v.x, sum);
+                sum = fma(w[4 * l + 1], v.y, sum);
+                sum = fma(w[4 * l + 2], v.z, sum);
+                sum = fma(w[4 * l + 3], v.w, sum);
             }
             acc[r] += sum;
         }
@@ -169,10 +186,14 @@ kernel void linear(device const uchar* weights [[buffer(0)]], device const float
     uint rows = min(8u, s.count - first);
     float acc[8] = {0, 0, 0, 0, 0, 0, 0, 0};
     dot_rows(weights + ulong(output) * s.row_bytes, s, x + (s.skip + first) * s.x_stride, rows, lane, acc);
-    for (uint r = 0; r < rows; r++) {
+    for (uint r = 0; r < 8; r++) {
+        if (r >= rows) {
+            break;
+        }
         float total = simd_sum(acc[r]);
         if (lane == 0) {
             y[(first + r) * s.y_stride + output] = finish(total, s.mode);
         }
     }
 }
+

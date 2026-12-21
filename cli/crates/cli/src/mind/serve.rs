@@ -3,7 +3,7 @@ use super::files;
 use super::worker::Worker;
 use httpd::{Handler, Request, Responder, Server};
 use json::Value;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use words::tr;
 
@@ -56,9 +56,9 @@ fn routed(shared: &Shared, request: &Request, responder: &mut Responder) -> Resu
     }
 }
 
-pub fn serve(first: &Path, address: &str) -> Result<Server, String> {
+pub fn serve(first: &Path, draft: Option<PathBuf>, address: &str) -> Result<Server, String> {
     let shared = Arc::new(Shared {
-        worker: Worker::start(first.to_path_buf()),
+        worker: Worker::start(first.to_path_buf(), draft),
         path: first.to_path_buf(),
         tokens: OnceLock::new(),
     });
@@ -72,6 +72,6 @@ pub fn address() -> String {
 
 pub fn begin(home: &Path) {
     if let Some(first) = files::first(home) {
-        let _ = serve(&first, &address());
+        let _ = serve(&first, files::guesser(home), &address());
     }
 }

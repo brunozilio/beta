@@ -32,14 +32,23 @@ O microfone e o alto-falante passam pela mesma unidade de processamento de voz d
 
 ## O modelo de linguagem
 
-`Model::open` carrega o Qwen4-35B-A3B quantizado (UD-Q4_K_M, em dois arquivos GGUF) na GPU; `Model::feed` passa tokens pelas camadas e devolve os logits, e `Model::reply` gera a resposta, aproveitando o que já foi lido quando o novo prompt continua o anterior.
+`Model::open` carrega o Qwen4-35B-A3B quantizado (UD-Q4_K_M, em dois arquivos GGUF) na GPU; `Model::feed` passa tokens pelas camadas e devolve os logits, e `Model::reply` gera a resposta. Ele aproveita o que já foi lido quando o novo prompt continua o anterior e guarda o estado no começo da última mensagem do prompt (`model/mark.rs`), para que a próxima rodada da conversa só leia o que mudou.
 
 1. `gguf.rs` lê o cabeçalho dos arquivos e cada tensor sob demanda; `weights.rs` põe as matrizes na GPU, junta as que são lidas juntas e reorganiza as de 8 bits para leituras alinhadas.
 2. `kernels/quant.metal` multiplica direto sobre os formatos quantizados (Q8_0, Q4_K, Q5_K, Q6_K, IQ4_XS, IQ4_NL, BF16, F32), arredondando cada peso para meia precisão como o Splash faz.
 3. Cada camada mistura os quatro fluxos do resíduo (`mix.rs`), roda a atenção linear com regra delta (`gdn.rs`, 30 camadas) ou a atenção completa com cache de 8 bits (`attend.rs`, 10 camadas) e a mistura de 256 especialistas, 8 por token mais um compartilhado (`experts.rs`). A camada 1 recebe ainda os n-gramas do token (`ple.rs`), lidos do disco.
 4. `tokens/` é o BPE de bytes com a divisão do texto do modelo, e `chat/` monta o prompt como o template do modelo e lê de volta texto e chamadas de ferramenta.
 
-O resultado foi conferido contra o Splash: com os mesmos tokens, a escolha gulosa coincide em 193 de 195 posições, e as que diferem são quase empates, da mesma ordem que duas execuções do próprio Splash.
+O resultado foi conferido contra o Splash: com os mesmos tokens, a escolha gulosa coincide em 190 de 195 posições, e as que diferem são quase empates, da mesma ordem que duas execuções do próprio Splash. As respostas servidas saem com o mesmo texto do Splash.
+
+### Velocidade
+
+- O prompt é lido em blocos de 512 tokens: as matrizes densas e os especialistas multiplicam em blocos de 32 linhas com as matrizes de grupo da GPU (`kernels/gemm.metal`), e os especialistas são agrupados para que cada um seja lido uma vez por bloco.
+- Na geração, `Model::attach` carrega o rascunho DFlash2 (`draft/`): cinco camadas pequenas que leem o que cinco camadas do modelo escreveram e propõem até 7 tokens de uma vez. Os pesos dele são quantizados em 4 bits na carga, como o Splash faz (`draft/pack.rs`). Uma correção de pares escolhe a cadeia (`draft/choose.rs`), que para quando a confiança estimada cai.
+- `Model::verify` passa o token e as propostas pelo modelo de uma vez, sem mexer no estado recorrente: as 30 camadas de atenção linear guardam o que leram numa fita, e `Model::settle` aplica só a parte aceita. Cada token aceito é o que o modelo escolheria sozinho, sorteado na mesma ordem, então a resposta é a mesma de antes, só mais rápida.
+- `reply/step.rs` mede o tempo por token com e sem o rascunho e usa o mais rápido, tentando o outro de tempos em tempos: em texto previsível, como código, o rascunho quase dobra a velocidade; onde ele erra muito, a geração segue sem ele.
+
+Num M5 Max, a geração vai de cerca de 85 tokens por segundo sem o rascunho para 150 a 175 em código e cerca de 110 em texto técnico em inglês; a leitura do prompt passa de 900 tokens por segundo.
 
 ## Créditos
 
@@ -47,5 +56,6 @@ O resultado foi conferido contra o Splash: com os mesmos tokens, a escolha gulos
 - O Kokoro deriva do StyleTTS 2, de Yinghao Aaron Li e outros, sob a licença MIT: <https://github.com/yl4579/StyleTTS2>.
 - A audição segue a arquitetura do Parakeet TDT 0.6B v3, da NVIDIA, sob a licença CC-BY-4.0: <https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3>, com os pesos convertidos pela comunidade MLX. Como os da voz, `<nome> voice download` os baixa e confere.
 - O modelo de linguagem é o Qwen4-35B-A3B, da equipe Qwen, sob a Apache License 2.0, na quantização UD-Q4_K_M da Unsloth: <https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF>. `<nome> model download` baixa os arquivos e confere a soma de cada um.
+- O rascunho é o Qwen4-35B-A3B-DFlash2, da incoai, sob a Apache License 2.0: <https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2>. `<nome> model download` o baixa junto e confere a soma.
 - O cálculo segue o do Splash, sob a Apache License 2.0, tomado como referência de resultado; os formatos quantizados são os do ggml/llama.cpp, sob a licença MIT: <https://github.com/ggml-org/llama.cpp>.
 - As regras de pronúncia foram escritas aqui.

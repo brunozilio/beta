@@ -1,17 +1,22 @@
 mod layer;
+mod mark;
+mod speculate;
 mod words;
 
+pub use mark::Mark;
 pub use words::tokens;
 
+use crate::draft::Draft;
+use crate::gdn::TAPE;
 use crate::gguf::{Gguf, Piece};
-use crate::gpu::Device;
+use crate::gpu::{Batch, Device};
 use crate::mix::{Mix, combine};
 use crate::numbers::five_k;
 use crate::ple::{Ple, history};
 use crate::scratch::{CHUNK, STREAMS, Scratch, WIDTH};
 use crate::weights::{Matrix, RAW, Step, matrix};
 use apple::gpu::Buffer;
-use layer::{Layer, State};
+use layer::{Layer, Spot, State};
 use std::path::Path;
 
 pub const VOCABULARY: usize = 248_320;
@@ -29,7 +34,14 @@ pub struct Model {
     states: Vec<State>,
     history: Buffer,
     logits: Buffer,
-    tokens: Vec<u32>,
+    pub(crate) tokens: Vec<u32>,
+    pub(crate) saved: Option<Mark>,
+    pub(crate) capturing: bool,
+    unsettled: usize,
+    pub(crate) unfolded: Option<usize>,
+    draft: Option<Draft>,
+    mask: Vec<f32>,
+    pub(crate) uncommitted: Option<(usize, usize)>,
     capacity: usize,
 }
 
@@ -56,6 +68,13 @@ impl Model {
             device,
             gguf,
             tokens: Vec::new(),
+            saved: None,
+            capturing: false,
+            unsettled: 0,
+            unfolded: None,
+            draft: None,
+            mask: Vec::new(),
+            uncommitted: None,
             capacity,
         })
     }
@@ -66,6 +85,8 @@ impl Model {
 
     pub fn forget(&mut self) {
         self.tokens.clear();
+        self.uncommitted = None;
+        self.unfolded = None;
         self.history.bytes().fill(0);
         self.states.iter_mut().for_each(State::clear);
     }
@@ -81,7 +102,7 @@ impl Model {
             let start = index * CHUNK;
             let skip = tail.saturating_sub(start).min(piece.len());
             self.tokens.extend_from_slice(piece);
-            logits.extend(self.chunk(piece.len(), skip)?);
+            logits.extend(self.chunk(piece.len(), skip, false)?);
         }
         Ok(logits)
     }
@@ -102,18 +123,69 @@ impl Model {
         self.scratch.found.write(&found)
     }
 
-    fn chunk(&mut self, count: usize, skip: usize) -> Result<Vec<f32>, String> {
+    pub fn verify(&mut self, tokens: &[u32]) -> Result<Vec<f32>, String> {
+        if tokens.is_empty() || tokens.len() > TAPE {
+            return Err(format!("verify 1 to {TAPE} tokens at a time"));
+        }
+        if self.logits.words() < tokens.len() * VOCABULARY {
+            self.logits = self.device.zeros(tokens.len() * VOCABULARY)?;
+        }
+        self.tokens.extend_from_slice(tokens);
+        self.unsettled = tokens.len();
+        self.chunk(tokens.len(), 0, true)
+    }
+
+    pub fn settle(&mut self, kept: usize) -> Result<(), String> {
+        let count = std::mem::take(&mut self.unsettled);
+        let kept = kept.min(count);
+        self.unfolded = Some(kept);
+        self.tokens.truncate(self.tokens.len() - count + kept);
+        self.uncommitted = Some((kept, self.tokens.len() - kept));
+        Ok(())
+    }
+
+    pub(crate) fn fold(&self, batch: &Batch, kept: Option<usize>) -> Result<(), String> {
+        let Some(kept) = kept else { return Ok(()) };
+        for (layer, state) in self.layers.iter().zip(&self.states) {
+            layer.settle(batch, &self.scratch, state, kept)?;
+        }
+        self.ple.settle(batch, &self.history, kept)
+    }
+
+    pub(crate) fn flush(&mut self) -> Result<(), String> {
+        let kept = self.unfolded.take();
+        if kept.is_none() {
+            return Ok(());
+        }
+        let batch = self.device.batch()?;
+        self.fold(&batch, kept)?;
+        batch.finish()
+    }
+
+    fn chunk(&mut self, count: usize, skip: usize, speculative: bool) -> Result<Vec<f32>, String> {
         self.embed(count)?;
         let first = self.tokens.len() - count;
+        let unfolded = self.unfolded.take();
         let batch = self.device.batch()?;
+        self.fold(&batch, unfolded)?;
         let s = &self.scratch;
+        if let (Some(draft), Some((rows, at))) = (self.draft.as_ref(), self.uncommitted.take()) {
+            draft.commit(&batch, &s.capture, rows, at)?;
+        }
         for (index, (layer, state)) in self.layers.iter().zip(&self.states).enumerate() {
             if index == 1 {
                 combine(&batch, s, count)?;
-                self.ple.run(&batch, s, &self.history, count)?;
+                self.ple
+                    .run(&batch, s, &self.history, [count, usize::from(speculative)])?;
             }
-            let pending = usize::from(index > 1);
-            layer.run(&batch, s, state, [first, count, pending])?;
+            let spot = Spot {
+                first,
+                count,
+                pending: index > 1,
+                speculative,
+                capture: self.capturing,
+            };
+            layer.run(&batch, s, state, &spot)?;
         }
         let rows = count - skip;
         if rows > 0 {
@@ -128,6 +200,9 @@ impl Model {
                 skip,
             };
             self.output.apply(&batch, &step, VOCABULARY)?;
+        }
+        if let Some(draft) = self.draft.as_ref().filter(|_| !speculative) {
+            draft.commit(&batch, &s.capture, count, first)?;
         }
         batch.finish()?;
         self.logits.read(rows * VOCABULARY)

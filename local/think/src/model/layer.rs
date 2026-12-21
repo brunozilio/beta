@@ -2,9 +2,10 @@ use crate::attend::{Attend, Cache};
 use crate::experts::Experts;
 use crate::gdn::{Gdn, Recurrence};
 use crate::gguf::Gguf;
+use crate::gpu::words;
 use crate::gpu::{Batch, Device};
 use crate::mix::Mix;
-use crate::scratch::Scratch;
+use crate::scratch::{READS, Scratch, WIDTH};
 
 enum Mixer {
     Gdn(Gdn),
@@ -16,7 +17,16 @@ pub enum State {
     Attend(Cache),
 }
 
+pub struct Spot {
+    pub first: usize,
+    pub count: usize,
+    pub pending: bool,
+    pub speculative: bool,
+    pub capture: bool,
+}
+
 pub struct Layer {
+    index: usize,
     first: Mix,
     mixer: Mixer,
     second: Mix,
@@ -40,6 +50,19 @@ impl State {
             recurrence.clear();
         }
     }
+
+    pub fn save(&mut self) -> Vec<u8> {
+        match self {
+            State::Gdn(recurrence) => recurrence.save(),
+            State::Attend(_) => Vec::new(),
+        }
+    }
+
+    pub fn load(&mut self, saved: &[u8]) {
+        if let State::Gdn(recurrence) = self {
+            recurrence.load(saved);
+        }
+    }
 }
 
 impl Layer {
@@ -49,6 +72,7 @@ impl Layer {
             false => Mixer::Gdn(Gdn::open(gguf, device, index)?),
         };
         Ok(Layer {
+            index,
             first: Mix::open(gguf, device, &format!("blk.{index}.hc_attn"))?,
             mixer,
             second: Mix::open(gguf, device, &format!("blk.{index}.hc_ffn"))?,
@@ -56,23 +80,39 @@ impl Layer {
         })
     }
 
-    pub fn run(
+    pub fn run(&self, batch: &Batch, s: &Scratch, state: &State, at: &Spot) -> Result<(), String> {
+        let speculative = usize::from(at.speculative);
+        self.first.run(batch, s, at.count, at.pending)?;
+        if let Some(slot) = READS.iter().position(|read| *read == self.index)
+            && at.capture
+        {
+            let place = words(&[WIDTH, READS.len() * WIDTH, slot * WIDTH]);
+            let shape = [[WIDTH / 256, at.count], [256, 1]];
+            batch.call("copy_rows", shape, &[&s.h, &s.capture], &place)?;
+        }
+        match (&self.mixer, state) {
+            (Mixer::Gdn(gdn), State::Gdn(memory)) => {
+                gdn.run(batch, s, memory, [at.count, speculative])?
+            }
+            (Mixer::Attend(attend), State::Attend(cache)) => {
+                attend.run(batch, s, cache, [at.first, at.count])?
+            }
+            _ => return Err("a layer lost its memory; load the model again".to_string()),
+        }
+        self.second.run(batch, s, at.count, true)?;
+        self.experts.run(batch, s, at.count)
+    }
+
+    pub fn settle(
         &self,
         batch: &Batch,
         s: &Scratch,
         state: &State,
-        at: [usize; 3],
+        kept: usize,
     ) -> Result<(), String> {
-        let [first, count, pending] = at;
-        self.first.run(batch, s, count, pending == 1)?;
         match (&self.mixer, state) {
-            (Mixer::Gdn(gdn), State::Gdn(memory)) => gdn.run(batch, s, memory, count)?,
-            (Mixer::Attend(attend), State::Attend(cache)) => {
-                attend.run(batch, s, cache, [first, count])?
-            }
-            _ => return Err("a layer lost its memory; load the model again".to_string()),
+            (Mixer::Gdn(gdn), State::Gdn(memory)) => gdn.settle(batch, s, memory, kept),
+            _ => Ok(()),
         }
-        self.second.run(batch, s, count, true)?;
-        self.experts.run(batch, s, count)
     }
 }

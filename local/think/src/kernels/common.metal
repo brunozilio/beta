@@ -40,3 +40,12 @@ inline float group_sum(float value, threadgroup float* room, uint lane, uint gro
     }
     return total;
 }
+
+kernel void copy_rows(device const float* from [[buffer(0)]], device float* to [[buffer(1)]],
+                      constant uint* v [[buffer(2)]], uint2 at [[thread_position_in_grid]]) {
+    uint width = v[0];
+    if (at.x >= width) {
+        return;
+    }
+    to[at.y * v[1] + v[2] + at.x] = from[at.y * width + at.x];
+}

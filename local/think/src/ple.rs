@@ -101,8 +101,9 @@ impl Ple {
         batch: &Batch,
         s: &Scratch,
         history: &Buffer,
-        count: usize,
+        at: [usize; 2],
     ) -> Result<(), String> {
+        let [count, speculative] = at;
         let step = |y, width| Step {
             x: &s.found,
             y,
@@ -124,7 +125,16 @@ impl Ple {
             "ple_conv",
             [[WIDE / 256, 1], [256, 1]],
             &mix,
-            &words(&[count]),
+            &words(&[count, if speculative == 0 { count } else { 0 }]),
+        )
+    }
+
+    pub fn settle(&self, batch: &Batch, history: &Buffer, kept: usize) -> Result<(), String> {
+        batch.call(
+            "ple_shift",
+            [[WIDE / 256, 1], [256, 1]],
+            &[history],
+            &words(&[kept]),
         )
     }
 }

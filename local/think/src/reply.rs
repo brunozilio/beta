@@ -1,6 +1,10 @@
+mod step;
+
 use crate::model::Model;
+use step::{Pace, Run};
 
 pub const STOPS: [u32; 2] = [248_044, 248_046];
+const START: u32 = 248_045;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Sampling {
@@ -85,6 +89,29 @@ pub fn pick(logits: &[f32], sampling: &Sampling, state: &mut u64) -> u32 {
 }
 
 impl Model {
+    fn resume(&mut self, prompt: &[u32]) -> usize {
+        let known = self.tokens.len();
+        if prompt.len() > known && prompt.starts_with(&self.tokens) {
+            return known;
+        }
+        let saved = self.saved.take();
+        let usable = saved
+            .as_ref()
+            .filter(|mark| prompt.len() > mark.tokens().len() && prompt.starts_with(mark.tokens()));
+        let cached = match usable {
+            Some(mark) => {
+                self.rewind(mark);
+                mark.tokens().len()
+            }
+            None => {
+                self.forget();
+                0
+            }
+        };
+        self.saved = saved;
+        cached
+    }
+
     pub fn reply(
         &mut self,
         prompt: &[u32],
@@ -92,15 +119,17 @@ impl Model {
         sampling: Sampling,
         each: &mut dyn FnMut(u32) -> bool,
     ) -> Result<Finish, String> {
-        let known = self.tokens();
-        let cached = match prompt.len() > known.len() && prompt.starts_with(known) {
-            true => known.len(),
-            false => 0,
+        let cached = self.resume(prompt);
+        let boundary = prompt.iter().rposition(|token| *token == START);
+        let fed = match boundary {
+            Some(at) if at > cached => {
+                self.feed(&prompt[cached..at], 0)?;
+                self.saved = Some(self.mark()?);
+                at
+            }
+            _ => cached,
         };
-        if cached == 0 {
-            self.forget();
-        }
-        let mut logits = self.feed(&prompt[cached..], 1)?;
+        let logits = self.feed(&prompt[fed..], 1)?;
         let mut state = sampling.seed.max(1);
         let mut finish = Finish {
             prompt: prompt.len(),
@@ -108,18 +137,16 @@ impl Model {
             produced: 0,
             ending: Ending::Length,
         };
-        while finish.produced < limit {
-            let token = pick(&logits, &sampling, &mut state);
-            if STOPS.contains(&token) {
-                finish.ending = Ending::Stop;
-                break;
-            }
-            finish.produced += 1;
-            if !each(token) {
-                finish.ending = Ending::Halted;
-                break;
-            }
-            logits = self.feed(&[token], 1)?;
+        let mut token = pick(&logits, &sampling, &mut state);
+        let mut run = Run {
+            limit,
+            sampling,
+            state: &mut state,
+            each,
+            pace: Pace::default(),
+        };
+        while let Some(next) = self.step(token, &mut run, &mut finish)? {
+            token = next;
         }
         Ok(finish)
     }

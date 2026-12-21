@@ -7,6 +7,8 @@ pub const ROUNDED: usize = 0;
 pub const RAW: usize = 1;
 pub const SQUEEZED: usize = 2;
 const PLANAR: usize = 9;
+const AFFINE: usize = 10;
+const TILED: usize = 64;
 
 pub struct Matrix {
     pub data: Buffer,
@@ -117,6 +119,19 @@ pub fn vector(gguf: &Gguf, device: &Device, name: &str) -> Result<Buffer, String
     device.floats(&values(gguf, name, 0..rows)?)
 }
 
+pub fn affine(device: &Device, bytes: &[u8], columns: usize) -> Result<Matrix, String> {
+    let row_bytes = columns / 16 + columns / 2;
+    let mut data = device.bytes(bytes.len())?;
+    data.bytes()[..bytes.len()].copy_from_slice(bytes);
+    Ok(Matrix {
+        data,
+        format: AFFINE,
+        columns,
+        row_bytes,
+        expert_bytes: bytes.len(),
+    })
+}
+
 impl Matrix {
     pub fn expert_bytes(&self) -> usize {
         self.expert_bytes
@@ -143,9 +158,23 @@ impl Matrix {
     }
 
     pub fn apply(&self, batch: &Batch, step: &Step, outputs: usize) -> Result<(), String> {
+        if step.count >= TILED {
+            let groups = [outputs.div_ceil(64), step.count.div_ceil(32)];
+            let values = self.shape(step, outputs, 0);
+            return batch.call(
+                "gemm",
+                [groups, [128, 1]],
+                &[&self.data, step.x, step.y],
+                &values,
+            );
+        }
         let groups = [outputs.div_ceil(8), step.count.div_ceil(8)];
-        let shape = [groups, [256, 1]];
         let values = self.shape(step, outputs, 0);
-        batch.call("linear", shape, &[&self.data, step.x, step.y], &values)
+        batch.call(
+            "linear",
+            [groups, [256, 1]],
+            &[&self.data, step.x, step.y],
+            &values,
+        )
     }
 }

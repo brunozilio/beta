@@ -38,7 +38,15 @@ fn answered(model: &mut Model, job: &Job) -> Result<Finish, String> {
     })
 }
 
-fn work(path: &Path, jobs: &Receiver<Job>) {
+fn opened(path: &Path, draft: Option<&Path>) -> Result<Model, String> {
+    let mut model = Model::open(path, CAPACITY)?;
+    if let Some(draft) = draft {
+        let _ = model.attach(draft);
+    }
+    Ok(model)
+}
+
+fn work(path: &Path, draft: Option<&Path>, jobs: &Receiver<Job>) {
     let mut model: Option<Model> = None;
     loop {
         let job = match jobs.recv_timeout(IDLE) {
@@ -50,7 +58,7 @@ fn work(path: &Path, jobs: &Receiver<Job>) {
             Err(RecvTimeoutError::Disconnected) => return,
         };
         if model.is_none() {
-            match Model::open(path, CAPACITY) {
+            match opened(path, draft) {
                 Ok(opened) => model = Some(opened),
                 Err(error) => {
                     let _ = job.out.send(Piece::Failed(error));
@@ -73,9 +81,9 @@ fn work(path: &Path, jobs: &Receiver<Job>) {
 }
 
 impl Worker {
-    pub fn start(path: PathBuf) -> Worker {
+    pub fn start(path: PathBuf, draft: Option<PathBuf>) -> Worker {
         let (jobs, taken) = channel();
-        thread::spawn(move || work(&path, &taken));
+        thread::spawn(move || work(&path, draft.as_deref(), &taken));
         Worker { jobs }
     }
 
