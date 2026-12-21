@@ -29,15 +29,13 @@ test("a person is drawn by the first letters of their first and last names", () 
   assert.equal(initials(""), "");
 });
 
-test("the task list keeps to its tab, leaves done tasks out when asked and finds a task by key or title", () => {
+test("the task list shows issues and local tasks together, leaves done tasks out when asked and finds a task by key or title", () => {
   const cards = [
     { key: "PAY-1", title: "Refund flow", source: "jira", column: "working" },
     { title: "Local fix", source: "local", column: "done" },
   ];
-  const titles = (options) => visible(cards, { tab: "all", hideDone: false, search: "", ...options }).map((each) => each.title);
+  const titles = (options) => visible(cards, { hideDone: false, search: "", ...options }).map((each) => each.title);
   assert.deepEqual(titles({}), ["Refund flow", "Local fix"]);
-  assert.deepEqual(titles({ tab: "issues" }), ["Refund flow"]);
-  assert.deepEqual(titles({ tab: "local" }), ["Local fix"]);
   assert.deepEqual(titles({ hideDone: true }), ["Refund flow"]);
   assert.deepEqual(titles({ search: "pay-1" }), ["Refund flow"]);
   assert.deepEqual(titles({ search: "undefined" }), []);

@@ -74,10 +74,6 @@
 .side-section { flex: none; display: flex; align-items: center; gap: 2px; height: 32px; padding-left: 10px; font-size: var(--type-meta); font-weight: 500; color: var(--text-3); }
 .side-section > span { flex: 1; }
 .side-section .icon-btn { width: 28px; height: 28px; }
-.side-views { flex: none; display: flex; gap: 2px; margin: 4px 0 6px; padding: 2px; border-radius: 9px; background: var(--bg-hover); }
-.view { flex: 1; height: 26px; padding: 0 8px; border-radius: 7px; color: var(--text-3); font-size: var(--type-meta); font-weight: 500; }
-.view.on { color: var(--text); background: var(--bg-key); }
-@media (hover: hover) { .view:not(.on):hover { color: var(--text); transition-duration: 0s; } }
 .side-search { flex: none; display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 0 6px; padding: 0 10px; border: 1px solid var(--ring); border-radius: var(--radius-s); background: var(--bg-card); color: var(--text-3); }
 .side-search[hidden] { display: none; }
 .side-search:focus-within { border-color: var(--ring-focus); }

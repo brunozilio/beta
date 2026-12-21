@@ -22,11 +22,9 @@ export function initials(name) {
   return (words[0][0] + words[words.length - 1][0]).toUpperCase();
 }
 
-export function visible(cards, { tab, hideDone, search }) {
+export function visible(cards, { hideDone, search }) {
   const query = String(search || "").trim().toLowerCase();
   return cards.filter((item) => {
-    if (tab === "issues" && item.source === "local") return false;
-    if (tab === "local" && item.source !== "local") return false;
     if (hideDone && item.column === "done") return false;
     return !query || `${item.key || ""} ${item.title}`.toLowerCase().includes(query);
   });
