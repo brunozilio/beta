@@ -76,7 +76,8 @@ impl Board {
             return self.project_removed(call);
         }
         let id = flow.random.uuid();
-        let mut made = checked(&flow.programs, &call.body, (&id, before.as_ref()))?;
+        let made = checked(&flow.programs, &call.body, (&id, before.as_ref()));
+        let mut made = made.map_err(|why| refuse(400, &why))?;
         let moved = self.membered(call, &mut made, before.as_ref())?;
         let saved = flow.projects.put(made)?.0;
         if let Some((added, removed)) = moved {

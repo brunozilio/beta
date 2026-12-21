@@ -163,3 +163,15 @@ fn only_an_administrator_changes_who_is_in_a_squad_and_it_is_audited() {
     assert_eq!(list(shop.unwrap(), "members").len(), 2);
     board.stop();
 }
+
+#[test]
+fn a_project_without_a_folder_is_refused_as_a_bad_request_with_what_to_add() {
+    let folder = Scratch::new("project-no-folder");
+    let board = opened(&folder);
+    let ana = person("ana", Role::Admin);
+    let body = r#"{"name":"payments","folders":[]}"#;
+    let (status, told) = call(&board, &ana, ("POST /api/projects", body));
+    assert_eq!(status, 400);
+    assert_eq!(text(&told, "error"), "add a folder");
+    board.stop();
+}
