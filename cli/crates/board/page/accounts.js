@@ -1,6 +1,6 @@
 import { h, replace } from "./dom.js";
 import { api, attempt, state, toast } from "./app.js";
-import { asked, busy, connectBox, ended, since, stage } from "./connect.js";
+import { asked, busy, connectBox, ended, repainted, since, stage, walkedAway } from "./connect.js";
 import { connectorsSection } from "./catalogue.js";
 import { pickByKey } from "./dialogs.js";
 import { hubLine } from "./hubline.js";
@@ -143,9 +143,10 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
         {
           type: "button",
           disabled: Boolean(run && !run.over),
+          "data-keep": id,
           onclick: () => confirmed(id, () => begin(text, {})),
           onblur: () => {
-            if (sure !== id) return;
+            if (sure !== id || !walkedAway()) return;
             sure = "";
             setTimeout(paint);
           },
@@ -175,11 +176,13 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
     const focused = list.contains(document.activeElement) ? document.activeElement : null;
     const kept = focused?.dataset.keep;
     const locked = mine && !state.allowed.sandboxed && !state.may.manage;
-    replace(
-      list,
-      locked ? h("p.set-problem", {}, t("Connecting your own accounts needs the sandbox on this server. Ask an administrator.")) : null,
-      part === "connectors" ? null : providersSection(found, rows),
-      part === "providers" ? null : connectorsSection(found, rows, github),
+    repainted(() =>
+      replace(
+        list,
+        locked ? h("p.set-problem", {}, t("Connecting your own accounts needs the sandbox on this server. Ask an administrator.")) : null,
+        part === "connectors" ? null : providersSection(found, rows),
+        part === "providers" ? null : connectorsSection(found, rows, github),
+      ),
     );
     const again = focused?.isConnected ? focused : kept ? list.querySelector(`[data-keep="${CSS.escape(kept)}"]`) : null;
     again?.focus({ preventScroll: true });

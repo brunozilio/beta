@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { auditPath, paging, refused } from "../page/audit.js";
 import { catalogueOf } from "../page/catalogue.js";
 import { fullest, inOrder } from "../page/providers.js";
-import { actionOf, hubAction, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine } from "../page/connect.js";
+import { actionOf, hubAction, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine, repainted, walkedAway } from "../page/connect.js";
 import { ordered, rowState } from "../page/mcp.js";
 import { toggles } from "../page/permissions.js";
 
@@ -116,6 +116,16 @@ test("a provider row offers one action: connect, use mine, disconnect or none", 
   assert.equal(actionOf({ connected: true, from: "server" }, true, true), "use");
   assert.equal(actionOf({ connected: true, from: "server" }, true, false), "none");
   assert.equal(actionOf({ connected: true, from: "server" }, false, true), "disconnect");
+});
+
+test("Disconnect waits for its confirm when the repaint that shows Confirm takes the pressed button away", () => {
+  const seen = [];
+  repainted(() => seen.push(walkedAway()));
+  repainted(() => repainted(() => seen.push(walkedAway())));
+  assert.deepEqual(seen, [false, false]);
+  assert.equal(walkedAway(), true);
+  assert.throws(() => repainted(() => { throw new Error("broken"); }));
+  assert.equal(walkedAway(), true);
 });
 
 test("the permissions are three switches, the person's own accounts needing the sandbox", () => {
