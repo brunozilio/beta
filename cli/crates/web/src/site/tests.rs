@@ -250,3 +250,19 @@ fn a_link_s_code_opens_only_a_one_time_code_never_someone_s_key() {
     assert!(sent(ANA).starts_with("HTTP/1.1 200"));
     server.stop();
 }
+
+#[test]
+fn the_sign_in_takes_the_board_s_theme_before_it_paints() {
+    let server = site(None);
+    for page in ["/", "/own/account"] {
+        let shown = asked(
+            &server,
+            &format!("GET {page} HTTP/1.1\r\nHost: localhost"),
+            "",
+        );
+        let theme = shown.find("/own/theme.js").unwrap();
+        assert!(theme < shown.find("/own/style.css").unwrap(), "{page}");
+    }
+    let script = asked(&server, "GET /own/theme.js HTTP/1.1\r\nHost: localhost", "");
+    assert!(script.starts_with("HTTP/1.1 200") && script.contains("board.theme"));
+}
