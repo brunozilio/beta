@@ -1,9 +1,11 @@
 export const WIDE = "board.wide";
 export const NARROW = 700;
 
+export const CHORD = 1000;
+export const PLACES = { i: "inbox", b: "board", s: "projects", ",": "settings" };
+
 export function wideAt(kept, width) {
-  if (width <= NARROW) return false;
-  return kept !== "0";
+  return width > NARROW && kept === "1";
 }
 
 export function typing(target) {
@@ -16,9 +18,11 @@ export function steersItself(key, target) {
   return STEERING.has(key) && Boolean(target?.closest?.(".changes, .sel, [role='separator']"));
 }
 
-export function shortcut(event) {
+export function shortcut(event, since = Infinity) {
+  if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") return event.defaultPrevented ? null : "command";
   if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return null;
-  return { "[": "rail", c: "compose" }[event.key] ?? null;
+  if (since < CHORD && PLACES[event.key]) return `go:${PLACES[event.key]}`;
+  return { "[": "rail", c: "compose", n: "write", g: "chord" }[event.key] ?? null;
 }
 
 export function initials(name) {
@@ -34,4 +38,20 @@ export function visible(cards, { hideDone, search }) {
     if (hideDone && item.column === "done") return false;
     return !query || `${item.key || ""} ${item.title}`.toLowerCase().includes(query);
   });
+}
+
+export function found(items, query) {
+  const words = String(query || "").trim().toLowerCase();
+  if (!words) return items;
+  return items.filter((item) => `${item.label} ${item.key || ""} ${item.group}`.toLowerCase().includes(words));
+}
+
+export function grouped(items) {
+  const groups = [];
+  for (const item of items) {
+    const last = groups[groups.length - 1];
+    if (last?.label === item.group) last.items.push(item);
+    else groups.push({ label: item.group, items: [item] });
+  }
+  return groups;
 }
