@@ -57,7 +57,7 @@ const PEOPLE: [(&str, u32); 10] = [
     ("profile photo", 2),
     ("profile photo remove", 2),
 ];
-const ENTITIES: [(&str, u32); 13] = [
+const ENTITIES: [(&str, u32); 15] = [
     ("project create", 1),
     ("project change", 3),
     ("project remove", 4),
@@ -71,13 +71,20 @@ const ENTITIES: [(&str, u32); 13] = [
     ("watch create", 1),
     ("watch address", 3),
     ("watch remove", 4),
+    ("sign-in change", 3),
+    ("directory token", 3),
 ];
-const VERBS: [(&str, u32); 22] = [
+const VERBS: [(&str, u32); 30] = [
     ("create", 1),
     ("add", 1),
     ("send", 1),
     ("clone", 1),
+    ("open", 1),
+    ("reply", 1),
+    ("react", 1),
+    ("request", 1),
     ("look", 2),
+    ("test", 2),
     ("change", 3),
     ("move", 3),
     ("brief", 3),
@@ -91,6 +98,9 @@ const VERBS: [(&str, u32); 22] = [
     ("compact", 3),
     ("rewrite", 3),
     ("sync", 3),
+    ("edit", 3),
+    ("resolve", 3),
+    ("reopen", 3),
     ("remove", 4),
     ("clear", 4),
     ("delete", 4),
