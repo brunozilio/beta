@@ -8,6 +8,7 @@ import { mountSettings } from "./settings.js";
 import { mountSquads } from "./projects.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
+import { mountDock } from "./composer.js";
 import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
 import { shortcut, wideAt, WIDE } from "./rail.js";
@@ -253,6 +254,7 @@ function paint(force) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
   }
   mounted.update();
+  mountDock(shell.main.parentNode);
   const panel = consolePanel();
   if (panel && panel.parentNode !== document.body) document.body.append(panel);
   for (const stale of document.querySelectorAll(".console-panel")) if (stale !== panel) stale.remove();

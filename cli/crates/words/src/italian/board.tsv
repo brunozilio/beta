@@ -55,7 +55,6 @@ Create	Crea
 Create {}?	Creare {}?
 Current folder	Cartella corrente
 Dark or light	Scuro o chiaro
-Default	Predefinito
 Default model	Modello predefinito
 Delete	Elimina
 Delete task	Elimina attività
@@ -297,7 +296,6 @@ Attached image {}	Immagine allegata {}
 Attached images	Immagini allegate
 Effort: {}	Impegno: {}
 Model: {}	Modello: {}
-Or paste them	Oppure incollale
 Remove image {}	Rimuovi immagine {}
 Run a command	Esegui un comando
 Suggestions	Suggerimenti
@@ -545,3 +543,16 @@ That image cannot be read; choose another	Impossibile leggere quell'immagine; sc
 Token of the server	Token del server
 Upload photo	Carica foto
 Variable	Variabile
+Note for {}	Nota per {}
+Message {}	Messaggio a {}
+Queued for {}	In coda per {}
+Sent to {}	Inviato a {}
+Switch model	Cambia modello
+Send to	Invia a
+Send to…	Invia a…
+Send to: {}	Invia a: {}
+Open	Apri
+Stopped {}	Fermato: {}
+Task created in {}	Attività creata in {}
+Task created	Attività creata
+Undo	Annulla
