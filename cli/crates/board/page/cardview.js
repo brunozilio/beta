@@ -1,3 +1,4 @@
+import { waitsOn } from "./waiting.js";
 import { t } from "./words.js";
 
 export const STAGES = [
@@ -40,9 +41,12 @@ export function said(card) {
   return result ? result.text.split("\n")[0] : "";
 }
 
-function waiting(card) {
-  const pending = card.items.some((item) => item.status === "pending" && (item.kind === "dialog" || item.kind === "ask"));
-  return { kind: "need", lead: pending ? t("Needs you") : t("Plan ready"), glyph: "wait", unread: true };
+function waiting(card, who) {
+  const pending = card.items.find((item) => item.status === "pending" && (item.kind === "dialog" || item.kind === "ask"));
+  const asked = pending?.kind === "ask" ? pending.ask : pending ? "dialog" : "plan";
+  const glyph = asked === "question" ? "ask" : "wait";
+  if (who && !waitsOn(card, { kind: asked }, who)) return asked === "plan" ? { kind: "idle", lead: t("Plan ready"), glyph: "" } : { kind: "idle", lead: t("Asked"), glyph };
+  return { kind: "need", lead: t("Needs you"), glyph, unread: true, dated: false };
 }
 
 function failed(card) {
@@ -65,10 +69,10 @@ function resting(card) {
   return { kind: "idle", lead: t("Paused"), glyph: "" };
 }
 
-export function viewOf(card) {
-  const base = { unread: false, tone: "" };
+export function viewOf(card, who) {
+  const base = { unread: false, tone: "", dated: true };
   if (card.state === "running") return { ...base, kind: "work", lead: t("Working"), glyph: "work" };
-  if (card.state === "waiting") return { ...base, ...waiting(card) };
+  if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card) };
   if (card.pull) return { ...base, ...pulled(card.pull) };
   return { ...base, ...resting(card) };
@@ -94,19 +98,15 @@ export function hueOf(id) {
   return HUES[sum % HUES.length];
 }
 
-export function columnsOf(cards) {
+export function columnsOf(cards, who) {
   return STAGES.map((spec) => {
     const all = cards.filter((card) => card.column === spec.id);
     const ranked = all
-      .map((card, at) => ({ card, at, rank: ORDER.indexOf(viewOf(card).kind) }))
+      .map((card, at) => ({ card, at, rank: ORDER.indexOf(viewOf(card, who).kind) }))
       .sort((one, two) => one.rank - two.rank || one.at - two.at)
       .map((each) => each.card);
     return { spec, count: all.length, cards: spec.id === "done" ? ranked.slice(0, SHOWN_DONE) : ranked };
   });
-}
-
-export function plannable(card, may) {
-  return Boolean(may.drive && card.column === "backlog" && card.project && card.state !== "running");
 }
 
 export function droppable(card, column, may) {
@@ -146,6 +146,24 @@ export function priorityMarkup(level) {
   ]
     .map(([x, y, height], at) => `<rect x="${x}" y="${y}" width="3" height="${height}" rx="1"${at < lit ? "" : ' opacity="0.3"'}/>`)
     .join("");
+}
+
+export const AGENT = "agent";
+
+export function isAgent(person) {
+  return person?.id === AGENT;
+}
+
+function squadMembers({ projects = [], squad = "" }) {
+  const found = projects.find((each) => each.id === squad);
+  return Array.isArray(found?.members) && found.members.length ? found.members : null;
+}
+
+export function teamOf(now, { people = [], ...rest } = {}) {
+  const members = squadMembers(rest);
+  const listed = people.filter((each) => each.id && each.name && !isAgent(each) && (!members || members.includes(each.id)));
+  const held = now?.name && !isAgent(now) && !listed.some((each) => each.id === now.id);
+  return held ? [...listed, { id: now.id || "", name: now.name }] : listed;
 }
 
 export function shownPerson(card) {

@@ -154,7 +154,6 @@ People may	As pessoas podem
 Permissions	Permissões
 Plan	Plano
 Plan ready	Plano pronto
-Plan|verb	Planejar
 Previous value	Valor anterior
 Previous value of {}	Valor anterior de {}
 Private	Privado
@@ -257,10 +256,6 @@ open|pull	aberto
 {} repository	{} repositório
 {} saved	{} salvo
 {} tokens	{} tokens
-{} waiting	{} esperando
-{} waiting|several	{} esperando
-{} working	{} trabalhando
-{} working|several	{} trabalhando
 {} {} answered {}	{} {} respondeu {}
 {} · not answered	{} · sem resposta
 {}d	{}d
@@ -333,7 +328,6 @@ Assignee: {}	Responsável: {}
 No assignee	Sem responsável
 Assign to…	Atribuir a…
 Change priority…	Alterar prioridade…
-People	Pessoas
 Assign	Atribuir
 Priority	Prioridade
 modified	modificado
@@ -534,7 +528,6 @@ Unread	Não lido
 Wake now	Trazer de volta agora
 Account saved	Conta salva
 Authorization: a token from an environment variable	Authorization: um token de uma variável de ambiente
-From issues	Das issues
 Paste the token	Cole o token
 Profile	Perfil
 That image cannot be read; choose another	Não foi possível ler essa imagem; escolha outra
@@ -584,3 +577,6 @@ Open	Abrir
 Stopped {}	Parado: {}
 Task created in {}	Tarefa criada em {}
 Task created	Tarefa criada
+Agents	Agentes
+Team members	Membros da equipe
+Moved to {}	Movida para {}

@@ -841,6 +841,35 @@ fn whoever_operates_a_task_sets_its_assignee_and_priority_and_nobody_else_does()
 }
 
 #[test]
+fn the_agent_may_be_given_a_task_and_the_change_is_audited_like_any_other() {
+    let bench = bench("agent");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let (_, made) = call(board, &admin(), ("POST /api/cards", r#"{"title":"Ship"}"#));
+    let id = text(&made, "id").to_string();
+    let path = format!("PATCH /api/cards/{id}");
+    let (status, card) = call(board, &operator(), (&path, r#"{"assignee":"agent"}"#));
+    assert_eq!(status, 200, "{}", card.to_json());
+    let named = toolbox::brand::title();
+    assert_eq!(
+        assignee_of(&card),
+        format!(r#"{{"id":"agent","name":"{named}"}}"#)
+    );
+    assert_eq!(text(&card, "assigneeBy"), "hand");
+    assert_eq!(text(card.get("owner").unwrap(), "id"), "ana");
+    let (_, state) = call(board, &operator(), ("GET /api/state", ""));
+    let people = list(&state, "people").iter();
+    assert!(
+        people
+            .map(|known| text(known, "id"))
+            .all(|id| id != "agent")
+    );
+    let acts = folder.read("acts");
+    let wanted = format!("olga task change changed=assignee assignee=agent task={id}");
+    assert!(acts.contains(&wanted), "{acts}");
+    board.stop();
+}
+
+#[test]
 fn the_people_offered_are_those_who_may_sign_in_and_a_private_person_sees_only_themselves() {
     let Bench {
         folder: _kept,

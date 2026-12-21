@@ -6,6 +6,7 @@ use json::Value;
 
 pub const PRIORITIES: [&str; 5] = ["none", "urgent", "high", "medium", "low"];
 pub const HAND: &str = "hand";
+pub const AGENT: &str = "agent";
 const ISSUE: &str = "issue";
 const PULL: &str = "pull";
 
@@ -52,6 +53,13 @@ fn tracked_one(given: &Value, tracked: &[String]) -> Result<Option<Value>, Strin
     }
 }
 
+pub fn agent() -> Value {
+    object(vec![
+        ("id", string(AGENT)),
+        ("name", string(toolbox::brand::title())),
+    ])
+}
+
 pub fn asked_assignee(
     body: &Value,
     (people, tracked): (&[Known], &[String]),
@@ -69,6 +77,9 @@ pub fn asked_assignee(
     };
     if id.is_empty() {
         return Ok(Some(Value::Null));
+    }
+    if id == AGENT {
+        return Ok(Some(agent()));
     }
     let found = people.iter().find(|known| known.id == id);
     let why = "that person is not one you can assign on this board; choose someone from the list";
