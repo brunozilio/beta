@@ -146,6 +146,7 @@ pub fn run(home: &str, to: Option<&str>, wanted: &Wanted) -> Result<(), String> 
         session,
         root,
         voice: None,
+        lender: None,
     };
     let ended = attached.run()?;
     finished(&attached, ended);

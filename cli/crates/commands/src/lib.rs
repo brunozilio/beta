@@ -7,6 +7,7 @@ mod extension;
 pub mod fixtures;
 pub mod folders;
 mod host;
+pub mod mind;
 mod pasted;
 mod plugins;
 mod remote;

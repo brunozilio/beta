@@ -115,6 +115,7 @@ mod tests {
             holds: true,
             echoes: false,
             speaks: false,
+            thinks: false,
             level: "ansi256".to_string(),
             shade: "dark".to_string(),
         }

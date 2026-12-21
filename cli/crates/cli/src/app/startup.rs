@@ -199,6 +199,28 @@ fn trusting(
     super::trust::prepared(ui, store, (home, &loaded.providers, &secrets), asking)
 }
 
+fn reached<'s>(
+    screen: &'s crate::screen::Screen<ui::terminal::Out>,
+    machine: &'s local::Machine,
+    home: &str,
+) -> (
+    crate::screen::Announced<'s, ui::terminal::Out>,
+    crate::screen::Reach<'s, ui::terminal::Out>,
+) {
+    let home = home.to_string();
+    let reach = screen.reach(
+        &machine.http,
+        Box::new(move || {
+            let config = stores(&home).0.config().ok().flatten();
+            let section = config
+                .as_ref()
+                .and_then(|each| each.get(commands::mind::SECTION));
+            commands::mind::runs(section)
+        }),
+    );
+    (screen.announced(&machine.browser), reach)
+}
+
 pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(), String> {
     let terminal = interactive();
     let interactive = terminal || started == Started::Phone;
@@ -215,12 +237,12 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
     let env = super::machine::unlent(&machine.env, &prepared);
     let screen = front(&ui, &machine, &home, &prepared);
     let launchers = launchers(&home, root, (machine.shell.grant(), &prepared.trail))?;
-    let browser = screen.announced(&machine.browser);
+    let (browser, reach) = reached(&screen, &machine, &home);
     let host = Host {
         core: harness::Host {
             config: store.config()?,
             front: &screen,
-            http: &machine.http,
+            http: &reach,
             clock: &machine.clock,
             random: &machine.random,
             tracer: exporter.as_ref().map(|each| each as &dyn Tracer),

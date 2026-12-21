@@ -1,5 +1,6 @@
 pub mod client;
 mod inbound;
+mod lent;
 mod proved;
 mod relink;
 pub mod route;
@@ -65,7 +66,13 @@ pub enum Phone {
         mode: String,
     },
     Cancelled,
+    Answered {
+        phone: u64,
+        answer: Answer,
+    },
 }
+
+pub use lent::{Answer, Asked};
 
 pub type Reviver = Arc<dyn Fn() -> Result<(), String> + Send + Sync>;
 
@@ -238,15 +245,6 @@ impl Link {
     pub fn event(&self, phone: u64, event: Value) {
         let body = object(vec![("type", string("event")), ("event", event)]);
         self.out(phone, body);
-    }
-
-    pub fn connect_to(&self, phone: u64, address: &str) {
-        let body = vec![("type", string("connect")), ("address", string(address))];
-        self.out(phone, object(body));
-    }
-
-    pub fn disconnect(&self, phone: u64) {
-        self.out(phone, object(vec![("type", string("disconnect"))]));
     }
 
     pub fn back(&self, phone: u64) {

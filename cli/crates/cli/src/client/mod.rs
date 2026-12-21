@@ -88,6 +88,7 @@ pub fn run(home: &str) -> Result<Ran, String> {
         session,
         root,
         voice: None,
+        lender: None,
     };
     let ended = attached.run();
     match ended? {

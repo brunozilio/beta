@@ -2,7 +2,7 @@ use std::ops::RangeInclusive;
 
 use json::Value;
 
-use super::{Link, Phone};
+use super::{Answer, Link, Phone};
 use crate::audit::By;
 use crate::seat::Seat;
 use crate::value::{kind, text, whole};
@@ -117,6 +117,7 @@ impl Link {
                 mode: text(body, "mode").to_string(),
             }),
             "cancel" => Some(Phone::Cancelled),
+            "answer" => Answer::read(body).map(|answer| Phone::Answered { phone, answer }),
             _ => None,
         }
     }

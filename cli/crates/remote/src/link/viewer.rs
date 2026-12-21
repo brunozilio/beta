@@ -7,10 +7,11 @@ use std::time::{Duration, Instant};
 use json::Value;
 
 use super::client::dial;
+use super::lent::Asked;
 use super::route::Route;
 use crate::roles::Role;
 use crate::seat::Seat;
-use crate::value::{kind, number, object, string, text};
+use crate::value::{kind, number, object, string, text, whole};
 
 mod listed;
 
@@ -30,6 +31,8 @@ pub enum Seen {
     Visit { workspace: String, session: String },
     Moved(String),
     Voice(String),
+    Ask(Asked),
+    Unask(u64),
     Spoken { kind: String, text: String },
     Closed,
     Lost,
@@ -93,7 +96,7 @@ impl Viewer {
         self
     }
 
-    fn send(&self, value: &Value) -> Result<(), String> {
+    pub(super) fn send(&self, value: &Value) -> Result<(), String> {
         self.route
             .send(&value.to_json())
             .map_err(|e| format!("the daemon closed the connection: {e}"))
@@ -243,6 +246,8 @@ impl Viewer {
                 kind: text(&value, "kind").to_string(),
                 text: text(&value, "text").to_string(),
             },
+            "ask" if ours => Asked::read(&value).map_or(Seen::Quiet, Seen::Ask),
+            "unask" if ours => Seen::Unask(whole(&value, "id").unwrap_or_default()),
             "sessions" => Seen::Sessions(listed(&value)),
             "closed" if ours => Seen::Closed,
             "error" => Seen::Problem(text(&value, "text").to_string()),

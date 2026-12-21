@@ -64,6 +64,7 @@ fn seat(holds: bool) -> Option<Seat> {
         holds,
         echoes: false,
         speaks: false,
+        thinks: false,
         level: "ansi256".to_string(),
         shade: "dark".to_string(),
     })

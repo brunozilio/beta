@@ -1,3 +1,4 @@
+use super::asks::Asks;
 use super::events::Followers;
 use super::ops::{self, Op};
 use super::{Ui, lock};
@@ -103,6 +104,7 @@ pub struct Mirrors<W: Write> {
     pub followers: Followers,
     pub orders: Mutex<Vec<Order>>,
     draft: Mutex<String>,
+    pub asks: Asks,
 }
 
 impl<W: Write> Default for Mirrors<W> {
@@ -116,6 +118,7 @@ impl<W: Write> Default for Mirrors<W> {
             followers: Followers::default(),
             orders: Mutex::new(Vec::new()),
             draft: Mutex::default(),
+            asks: Asks::default(),
         }
     }
 }
@@ -171,6 +174,7 @@ impl<W: Write + Send + 'static> Mirrors<W> {
             Phone::Replied { phone, id, reply } => self.followers.replied(id, (phone, reply)),
             Phone::Moded { mode } => lock(&self.orders).push(Order::Mode(mode)),
             Phone::Cancelled => lock(&self.orders).push(Order::Cancel),
+            Phone::Answered { phone, answer } => self.asks.heard(phone, answer),
             Phone::Left { phone } => {
                 self.followers.leave(phone);
                 let mut list = lock(&self.list);

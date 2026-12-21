@@ -136,7 +136,7 @@ No mesmo Mac, o programa roda um modelo de linguagem inteiro na GPU, sem interne
 <name> model serve                                # serve a API Chat Completions da OpenAI para outros programas
 ```
 
-Numa conversa, `/provider local` o conecta e `/model` o escolhe; o programa o serve sozinho em `127.0.0.1:47811` e carrega o modelo na primeira pergunta, soltando a memória depois de 15 minutos sem uso. Com o rascunho baixado, ele propõe vários tokens de uma vez e o modelo os confere, o que quase dobra a velocidade em texto previsível sem mudar a resposta. `/voice` conversa com o provedor escolhido, seja ele qual for.
+Numa conversa, `/provider local` o conecta e `/model` o escolhe; o programa o serve sozinho em `127.0.0.1:47811` e carrega o modelo na primeira pergunta, soltando a memória depois de 15 minutos sem uso. Com o rascunho baixado, ele propõe vários tokens de uma vez e o modelo os confere, o que quase dobra a velocidade em texto previsível sem mudar a resposta. `/voice` conversa com o provedor escolhido, seja ele qual for. Conectado a um servidor, o provedor `local` usa por padrão o modelo do Mac de onde você conectou: o servidor manda cada pergunta por essa mesma conexão e o Mac responde, sem abrir porta nenhuma. Em `/config`, **O modelo local roda** troca para **no servidor**, quando é ele quem tem o modelo; os outros provedores sempre rodam no servidor.
 
 ## Conectar um provedor
 

@@ -1,3 +1,4 @@
+use crate::mind::Lender;
 use crate::screen::Screen;
 use crate::voice::live::Relay;
 use remote::{Listed, Seat, Seen, Viewer};
@@ -17,6 +18,7 @@ pub struct Driving<'a> {
     pub listed: &'a mut dyn FnMut(Vec<Listed>),
     pub echo: Option<Echo>,
     pub voice: Option<&'a Relay>,
+    pub lender: Option<&'a Lender>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -37,6 +39,7 @@ pub fn seat<W: Write + Send + 'static>(screen: &Screen<W>, holds: bool) -> Seat 
         holds,
         echoes: false,
         speaks: false,
+        thinks: false,
         level: level.to_string(),
         shade: shade.to_string(),
     }
@@ -61,6 +64,7 @@ pub fn view<W: Write + Send + 'static>(
         listed: &mut |_| {},
         echo: None,
         voice: None,
+        lender: None,
     };
     let driven = viewer
         .open(&session, size, &seat(screen, false))
@@ -69,28 +73,30 @@ pub fn view<W: Write + Send + 'static>(
     driven.map(|_| ())
 }
 
-fn spoke<W: Write + Send + 'static>(
+fn aside<W: Write + Send + 'static>(
     screen: &Screen<W>,
     viewer: &Viewer,
-    voice: Option<&Relay>,
+    driving: &Driving,
     seen: Seen,
 ) -> Result<(), String> {
-    let Some(voice) = voice else {
-        return Ok(());
-    };
-    match seen {
-        Seen::Voice(name) => {
+    match (seen, driving.voice, driving.lender) {
+        (Seen::Voice(name), Some(voice), _) => {
             if let Err(problem) = voice.turn(&name) {
                 let (_, rows) = screen.lent_size();
                 let told = words::translate(&problem);
                 screen.lent_write(&format!("\x1b[{rows};1H\x1b[0m\x1b[2K  {told}"))?;
             }
         }
-        Seen::Spoken { kind, text } => voice.speak(&kind, &text),
+        (Seen::Spoken { kind, text }, Some(voice), _) => voice.speak(&kind, &text),
+        (Seen::Ask(asked), _, Some(lender)) => lender.ask(asked),
+        (Seen::Unask(id), _, Some(lender)) => lender.unask(id),
         _ => {}
     }
-    for said in voice.heard() {
+    for said in driving.voice.map(Relay::heard).unwrap_or_default() {
         viewer.say(viewer.session(), &said)?;
+    }
+    for answer in driving.lender.map(Lender::answers).unwrap_or_default() {
+        viewer.answer(&answer)?;
     }
     Ok(())
 }
@@ -118,11 +124,11 @@ fn heard<W: Write + Send + 'static>(
             Seen::Moved(_) => {}
             Seen::Problem(problem) => return Err(problem),
             Seen::Quiet => {
-                spoke(screen, viewer, driving.voice, Seen::Quiet)?;
+                aside(screen, viewer, driving, Seen::Quiet)?;
                 return Ok(None);
             }
-            seen @ (Seen::Voice(_) | Seen::Spoken { .. }) => {
-                spoke(screen, viewer, driving.voice, seen)?
+            seen @ (Seen::Voice(_) | Seen::Spoken { .. } | Seen::Ask(_) | Seen::Unask(_)) => {
+                aside(screen, viewer, driving, seen)?
             }
         }
     }
