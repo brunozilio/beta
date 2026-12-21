@@ -1,5 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { whenOf } from "./figures.js";
+import { brand } from "./brand.js";
 import { glyph } from "./glyphs.js";
 import { spoke, t } from "./words.js";
 
@@ -18,7 +19,7 @@ export function sourceOf(id, name) {
 }
 
 function captured(at) {
-  return h("p.rv-capture", {}, glyph("camera", 14), t("Captured by the agent"), at ? h("time", { datetime: new Date(at).toISOString() }, whenOf(at)) : null);
+  return h("p.rv-capture", {}, glyph("camera", 14), t("Captured by {}", brand.title), at ? h("time", { datetime: new Date(at).toISOString() }, whenOf(at)) : null);
 }
 
 function frame(id, picture) {
@@ -37,7 +38,7 @@ function lightbox(id, pictures, at, start) {
   const panel = h("div.rv-box-panel");
   const bar = h("div.rv-box-bar");
   const close = h("button.icon-btn.rv-box-close", { type: "button", "aria-label": t("Close"), "data-tip": t("Close"), "data-keys": "Esc", onclick: () => shut() }, icon("x"));
-  const box = h("div.rv-box", { role: "dialog", "aria-modal": "true", "aria-label": t("Captured by the agent") }, close, panel, bar);
+  const box = h("div.rv-box", { role: "dialog", "aria-modal": "true", "aria-label": t("Captured by {}", brand.title) }, close, panel, bar);
   box.addEventListener("pointerdown", (event) => event.target === box && shut());
 
   function paint() {

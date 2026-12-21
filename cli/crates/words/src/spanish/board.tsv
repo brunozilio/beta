@@ -464,7 +464,6 @@ After	Después
 Approve	Aprobar
 Before	Antes
 Capture	Captura
-Captured by the agent	Capturado por el agente
 Changed after the review map was recorded	Cambió después de registrar el mapa de revisión
 Changed since	Cambió desde entonces
 Cluster reviewed	Grupo revisado
@@ -576,3 +575,4 @@ Hide clusters	Ocultar los grupos
 Show notes	Mostrar las notas
 Hide notes	Ocultar las notas
 {}, changed here	{}, cambiado aquí
+Captured by {}	Capturado por {}
