@@ -97,6 +97,7 @@ impl Board {
                 let files = Value::Array(ranked(listed, &query));
                 Ok(object(vec![("files", files)]))
             }
+            "POST /api/cards/:id/merge" => self.merged(call, card),
             _ => Err(refuse(404, "no such route")),
         }
     }

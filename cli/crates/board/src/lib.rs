@@ -23,6 +23,7 @@ mod jira;
 mod lending;
 mod machine;
 mod members;
+mod merging;
 mod mine;
 mod opening;
 mod owners;

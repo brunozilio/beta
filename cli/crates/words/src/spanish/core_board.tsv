@@ -125,3 +125,11 @@ people who sign in with the company account get their role and access from its g
 the owner enters with this computer's key and cannot be changed here	el propietario entra con la clave de este ordenador y no se puede cambiar aquí
 write the person's name, up to 64 characters	escribe el nombre de la persona, hasta 64 caracteres
 you cannot change your own access; ask another administrator	no puedes cambiar tu propio acceso; pídeselo a otro administrador
+gh cannot read pull request #{}; check gh auth status and try again	gh no puede leer el pull request #{}; revisa gh auth status e inténtalo de nuevo
+gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} falló: {}; revisa gh auth status
+pick how to merge: merge, squash or rebase	elige cómo fusionar: merge, squash o rebase
+pull request #{} is already merged	el pull request #{} ya está fusionado
+pull request #{} is closed; reopen it on GitHub first	el pull request #{} está cerrado; reábrelo primero en GitHub
+the checks of pull request #{} are failing; fix them before merging	las comprobaciones del pull request #{} están fallando; corrígelas antes de fusionar
+the checks of pull request #{} are still running; wait for them to pass	las comprobaciones del pull request #{} aún se están ejecutando; espera a que pasen
+this task has no pull request; open one first	esta tarea no tiene pull request; abre uno primero

@@ -140,6 +140,10 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "POST /api/cards/:id/rewind" => act("task rewind", Vec::new()),
         "PATCH /api/cards/:id" => act("task change", changed(&call.body)),
         "PUT /api/people" | "POST /api/people" => access(call),
+        "POST /api/cards/:id/merge" => {
+            let method = crate::merging::method_of(&call.body).unwrap_or("");
+            act("task merge", vec![("method", method.to_string())])
+        }
         _ => return None,
     })
 }
