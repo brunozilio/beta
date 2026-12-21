@@ -29,6 +29,13 @@ impl Model {
         if most == 0 {
             return Ok(Vec::new());
         }
+        let unfolded = self.unfolded.take();
+        let mut batch = self.device.batch()?;
+        self.fold(&batch, unfolded)?;
+        if let (Some(draft), Some((count, at))) = (self.draft.as_ref(), self.uncommitted.take()) {
+            draft.commit(&batch, &self.scratch.capture, count, at)?;
+        }
+        batch.submit()?;
         let mut rows = self.embedding(anchor)?;
         for _ in 1..ROWS {
             rows.extend_from_slice(&self.mask);
@@ -36,19 +43,10 @@ impl Model {
         let position = self.tokens.len();
         let width = vocabulary(&self.tokens, anchor).rows(VOCABULARY);
         let chain = lookup(&self.tokens, anchor);
-        let unfolded = self.unfolded.take();
         let Some(draft) = self.draft.as_mut() else {
             return Ok(Vec::new());
         };
         draft.input(&rows)?;
-        let batch = self.device.batch()?;
-        let Some(draft) = self.draft.as_ref() else {
-            return Ok(Vec::new());
-        };
-        self.fold(&batch, unfolded)?;
-        if let Some((count, at)) = self.uncommitted.take() {
-            draft.commit(&batch, &self.scratch.capture, count, at)?;
-        }
         draft.propose(&batch, &self.output, position, width)?;
         batch.finish()?;
         let (ranked, picked) = draft.read()?;
