@@ -1,5 +1,5 @@
 use super::{Ending, Finish, STOPS, Sampling, pick};
-use crate::draft::ROWS;
+use crate::gdn::TAPE;
 use crate::model::Model;
 use std::time::Instant;
 
@@ -109,7 +109,7 @@ impl Model {
         run: &mut Run,
         finish: &mut Finish,
     ) -> Result<Option<u32>, String> {
-        let guesses = self.propose(token, (run.limit - finish.produced).min(ROWS - 1))?;
+        let guesses = self.propose(token, (run.limit - finish.produced).min(TAPE - 1))?;
         if guesses.is_empty() {
             let logits = self.rank(&[token])?;
             return Ok(Some(pick(&logits, &run.sampling, run.state)));

@@ -1,6 +1,6 @@
 const KEY: usize = 3;
 const SHORTEST: usize = 2;
-const LONGEST: usize = 7;
+const LONGEST: usize = 15;
 
 pub fn lookup(tokens: &[u32], anchor: u32) -> Vec<u32> {
     let mut text = tokens.to_vec();
