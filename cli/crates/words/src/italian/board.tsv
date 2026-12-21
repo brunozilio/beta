@@ -3,7 +3,6 @@
 1. space	1. spazio
 30 days: {}	30 giorni: {}
 > space	> spazio
-Accept this plan?	Accettare questo piano?
 Accounts	Account
 Accounts, environments, conventions	Account, ambienti, convenzioni
 Action	Azione
@@ -83,8 +82,6 @@ Effort	Impegno
 End the current run	Termina l'esecuzione in corso
 Esc	Esc
 Esc to cancel	Esc per annullare
-Esc to dismiss	Esc per ignorare
-Expand	Espandi
 Explore the code and plan	Esplora il codice e pianifica
 Extra high	Molto alto
 Failed|state	Non riuscito
@@ -105,7 +102,6 @@ Heading 1	Titolo 1
 Heading 2	Titolo 2
 Heading 3	Titolo 3
 Hide done	Nascondi quelle fatte
-Hide this pane	Nascondi questo pannello
 High	Alto
 Import your issues	Importa i tuoi ticket
 Insert	Inserisci
@@ -129,7 +125,6 @@ Medium	Medio
 Mention a file	Menziona un file
 Mention an agent	Menziona un agente
 Model	Modello
-More	Altro
 More formatting	Altra formattazione
 Move to done	Sposta in fatto
 Name	Nome
@@ -148,7 +143,6 @@ No project	Nessun progetto
 No projects yet	Ancora nessun progetto
 No repositories	Nessun repository
 No tasks yet	Ancora nessuna attività
-No, keep planning	No, continua a pianificare
 None	Nessuno
 None connected	Niente di collegato
 Normal text	Testo normale
@@ -163,10 +157,8 @@ Open in editor	Apri nell'editor
 Open issue	Apri ticket
 Open plan	Apri piano
 Open pull request	Apri pull request
-Open the plan	Apri il piano
 Open the sign-in page	Apri la pagina di accesso
 Open this worktree in a terminal	Apre questo worktree in un terminale
-Open {}	Apri {}
 Optional	Facoltativo
 Other	Altro
 PROJECTS	PROGETTI
@@ -189,15 +181,12 @@ Read|tool	Leggi
 Recent	Recenti
 Refresh changes	Aggiorna le modifiche
 Remove	Rimuovi
-Remove it to accept the plan	Rimuovilo per accettare il piano
 Remove the card and its worktree	Rimuove la scheda e il suo worktree
 Remove the comment	Rimuovi il commento
-Remove them to accept the plan	Rimuovili per accettare il piano
 Remove this folder	Rimuovi questa cartella
 Remove {}	Rimuovi {}
 Repositories	Repository
 Resets {}	Si azzera: {}
-Resize the agent panel	Ridimensiona il pannello dell'agente
 Resize the task list	Ridimensiona l'elenco delle attività
 Review|column	Revisione
 Revised	Rivisto
@@ -214,17 +203,10 @@ Search	Cerca
 Search tasks	Cerca attività
 Search the audit	Cerca nell'audit
 Search|tool	Cerca
-Select text to comment	Seleziona il testo per commentare
 Send	Invia
-Send and keep planning	Invia e continua a pianificare
-Send {} comment?	Inviare {} commento?
-Send {} comments?	Inviare {} commenti?
 Server	Server
 Settings	Impostazioni
-Show changes	Mostra le modifiche
-Show documents	Mostra i documenti
 Show less	Mostra meno
-Show or hide tasks	Mostra o nascondi le attività
 Sign out	Esci
 Signing in	Accesso in corso
 Skills	Skill
@@ -239,7 +221,6 @@ Strikethrough	Barrato
 Submit	Invia
 Sync issues	Sincronizza i ticket
 Task	Attività
-Task details	Dettagli dell'attività
 Task of {}	Attività di {}
 Tasks	Attività
 Tell the agent what to do instead	Di' all'agente cosa fare invece
@@ -256,14 +237,11 @@ Type your answer	Scrivi la tua risposta
 Unsaved	Non salvato
 Untitled project	Progetto senza nome
 Up to date	Tutto aggiornato
-Updated just now	Aggiornato ora
-Updated {} ago	Aggiornato {} fa
 Update|tool	Aggiorna
 Use mine	Usa il mio
 Use the server's accounts	Usare gli account del server
 Use {}?	Usare {}?
 View pull request	Vedi pull request
-Waiting for you	In attesa di te
 When	Quando
 Who	Chi
 Working	In corso
@@ -271,7 +249,6 @@ Working...	Al lavoro...
 Working…	Al lavoro…
 Write|tool	Scrivi
 Yes, allow all edits this session	Sì, consenti tutte le modifiche in questa sessione
-Yes, start working	Sì, inizia a lavorare
 Your account	Il tuo account
 Your comment	Il tuo commento
 Your feedback	Le tue osservazioni
@@ -366,3 +343,16 @@ Variable holding the token	Variabile con il token
 Waiting for approval	In attesa dell'approvazione
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Variabile del token
+Accept plan	Accetta il piano
+Keep planning	Continua a pianificare
+Next stage	Fase successiva
+Next task	Attività successiva
+Previous stage	Fase precedente
+Previous task	Attività precedente
+Resize the changes panel	Ridimensiona il pannello delle modifiche
+Send {} comment	Invia {} commento
+Send {} comments	Invia {} commenti
+Stages	Fasi
+Task actions	Azioni dell'attività
+What should change?	Cosa dovrebbe cambiare?
+Writing the plan	Scrittura del piano

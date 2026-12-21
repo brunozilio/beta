@@ -3,7 +3,6 @@
 1. space	1. espace
 30 days: {}	30 jours : {}
 > space	> espace
-Accept this plan?	Accepter ce plan ?
 Accounts	Comptes
 Accounts, environments, conventions	Comptes, environnements, conventions
 Action	Action
@@ -83,8 +82,6 @@ Effort	Effort
 End the current run	Met fin à l'exécution en cours
 Esc	Échap
 Esc to cancel	Échap pour annuler
-Esc to dismiss	Échap pour ignorer
-Expand	Agrandir
 Explore the code and plan	Explore le code et planifie
 Extra high	Très élevé
 Failed|state	Échec
@@ -105,7 +102,6 @@ Heading 1	Titre 1
 Heading 2	Titre 2
 Heading 3	Titre 3
 Hide done	Masquer les terminées
-Hide this pane	Masquer ce panneau
 High	Élevé
 Import your issues	Importe vos tickets
 Insert	Insérer
@@ -129,7 +125,6 @@ Medium	Moyen
 Mention a file	Mentionner un fichier
 Mention an agent	Mentionner un agent
 Model	Modèle
-More	Plus
 More formatting	Plus de mise en forme
 Move to done	Déplacer vers terminé
 Name	Nom
@@ -148,7 +143,6 @@ No project	Sans projet
 No projects yet	Pas encore de projets
 No repositories	Aucun dépôt
 No tasks yet	Pas encore de tâches
-No, keep planning	Non, continuer à planifier
 None	Aucun
 None connected	Rien de connecté
 Normal text	Texte normal
@@ -163,10 +157,8 @@ Open in editor	Ouvrir dans l'éditeur
 Open issue	Ouvrir le ticket
 Open plan	Ouvrir le plan
 Open pull request	Ouvrir une pull request
-Open the plan	Ouvrir le plan
 Open the sign-in page	Ouvrir la page de connexion
 Open this worktree in a terminal	Ouvre ce worktree dans un terminal
-Open {}	Ouvrir {}
 Optional	Facultatif
 Other	Autre
 PROJECTS	PROJETS
@@ -189,15 +181,12 @@ Read|tool	Lire
 Recent	Récentes
 Refresh changes	Actualiser les modifications
 Remove	Retirer
-Remove it to accept the plan	Retirez-le pour accepter le plan
 Remove the card and its worktree	Retire la carte et son worktree
 Remove the comment	Retirer le commentaire
-Remove them to accept the plan	Retirez-les pour accepter le plan
 Remove this folder	Retirer ce dossier
 Remove {}	Retirer {}
 Repositories	Dépôts
 Resets {}	Réinitialisation : {}
-Resize the agent panel	Redimensionner le panneau de l'agent
 Resize the task list	Redimensionner la liste des tâches
 Review|column	Relecture
 Revised	Révisé
@@ -214,17 +203,10 @@ Search	Rechercher
 Search tasks	Rechercher des tâches
 Search the audit	Rechercher dans l'audit
 Search|tool	Rechercher
-Select text to comment	Sélectionnez du texte pour commenter
 Send	Envoyer
-Send and keep planning	Envoyer et continuer à planifier
-Send {} comment?	Envoyer {} commentaire ?
-Send {} comments?	Envoyer {} commentaires ?
 Server	Serveur
 Settings	Réglages
-Show changes	Afficher les modifications
-Show documents	Afficher les documents
 Show less	Afficher moins
-Show or hide tasks	Afficher ou masquer les tâches
 Sign out	Se déconnecter
 Signing in	Connexion
 Skills	Skills
@@ -239,7 +221,6 @@ Strikethrough	Barré
 Submit	Valider
 Sync issues	Synchroniser les tickets
 Task	Tâche
-Task details	Détails de la tâche
 Task of {}	Tâche de {}
 Tasks	Tâches
 Tell the agent what to do instead	Dites à l'agent quoi faire à la place
@@ -256,14 +237,11 @@ Type your answer	Tapez votre réponse
 Unsaved	Non enregistré
 Untitled project	Projet sans nom
 Up to date	À jour
-Updated just now	Mis à jour à l'instant
-Updated {} ago	Mis à jour il y a {}
 Update|tool	Mettre à jour
 Use mine	Utiliser le mien
 Use the server's accounts	Utiliser les comptes du serveur
 Use {}?	Utiliser {} ?
 View pull request	Voir la pull request
-Waiting for you	Vous attend
 When	Quand
 Who	Qui
 Working	En cours
@@ -271,7 +249,6 @@ Working...	En cours...
 Working…	En cours…
 Write|tool	Écrire
 Yes, allow all edits this session	Oui, autoriser toutes les modifications de cette session
-Yes, start working	Oui, commencer le travail
 Your account	Votre compte
 Your comment	Votre commentaire
 Your feedback	Vos remarques
@@ -366,3 +343,16 @@ Variable holding the token	Variable contenant le jeton
 Waiting for approval	En attente d'approbation
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Variable du jeton
+Accept plan	Accepter le plan
+Keep planning	Continuer à planifier
+Next stage	Étape suivante
+Next task	Tâche suivante
+Previous stage	Étape précédente
+Previous task	Tâche précédente
+Resize the changes panel	Redimensionner le panneau des modifications
+Send {} comment	Envoyer {} commentaire
+Send {} comments	Envoyer {} commentaires
+Stages	Étapes
+Task actions	Actions de la tâche
+What should change?	Que faut-il changer ?
+Writing the plan	Rédaction du plan

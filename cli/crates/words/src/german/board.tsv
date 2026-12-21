@@ -3,7 +3,6 @@
 1. space	1. Leertaste
 30 days: {}	30 Tage: {}
 > space	> Leertaste
-Accept this plan?	Diesen Plan annehmen?
 Accounts	Konten
 Accounts, environments, conventions	Konten, Umgebungen, Konventionen
 Action	Aktion
@@ -83,8 +82,6 @@ Effort	Aufwand
 End the current run	Beendet den aktuellen Lauf
 Esc	Esc
 Esc to cancel	Esc zum Abbrechen
-Esc to dismiss	Esc zum Verwerfen
-Expand	Erweitern
 Explore the code and plan	Erkundet den Code und plant
 Extra high	Sehr hoch
 Failed|state	Fehlgeschlagen
@@ -105,7 +102,6 @@ Heading 1	Überschrift 1
 Heading 2	Überschrift 2
 Heading 3	Überschrift 3
 Hide done	Fertige ausblenden
-Hide this pane	Diesen Bereich ausblenden
 High	Hoch
 Import your issues	Importiert deine Tickets
 Insert	Einfügen
@@ -129,7 +125,6 @@ Medium	Mittel
 Mention a file	Datei erwähnen
 Mention an agent	Agent erwähnen
 Model	Modell
-More	Mehr
 More formatting	Weitere Formatierung
 Move to done	Nach Fertig verschieben
 Name	Name
@@ -148,7 +143,6 @@ No project	Kein Projekt
 No projects yet	Noch keine Projekte
 No repositories	Keine Repositorys
 No tasks yet	Noch keine Aufgaben
-No, keep planning	Nein, weiter planen
 None	Keins
 None connected	Nichts verbunden
 Normal text	Normaler Text
@@ -163,10 +157,8 @@ Open in editor	Im Editor öffnen
 Open issue	Ticket öffnen
 Open plan	Plan öffnen
 Open pull request	Pull Request öffnen
-Open the plan	Den Plan öffnen
 Open the sign-in page	Anmeldeseite öffnen
 Open this worktree in a terminal	Öffnet diesen Worktree in einem Terminal
-Open {}	{} öffnen
 Optional	Optional
 Other	Andere
 PROJECTS	PROJEKTE
@@ -189,15 +181,12 @@ Read|tool	Lesen
 Recent	Zuletzt
 Refresh changes	Änderungen aktualisieren
 Remove	Entfernen
-Remove it to accept the plan	Entferne ihn, um den Plan anzunehmen
 Remove the card and its worktree	Entfernt die Karte und ihren Worktree
 Remove the comment	Kommentar entfernen
-Remove them to accept the plan	Entferne sie, um den Plan anzunehmen
 Remove this folder	Diesen Ordner entfernen
 Remove {}	{} entfernen
 Repositories	Repositorys
 Resets {}	Zurückgesetzt: {}
-Resize the agent panel	Größe des Agentenbereichs ändern
 Resize the task list	Größe der Aufgabenliste ändern
 Review|column	Review
 Revised	Überarbeitet
@@ -214,17 +203,10 @@ Search	Suchen
 Search tasks	Aufgaben suchen
 Search the audit	Audit durchsuchen
 Search|tool	Suchen
-Select text to comment	Text zum Kommentieren markieren
 Send	Senden
-Send and keep planning	Senden und weiter planen
-Send {} comment?	{} Kommentar senden?
-Send {} comments?	{} Kommentare senden?
 Server	Server
 Settings	Einstellungen
-Show changes	Änderungen anzeigen
-Show documents	Dokumente anzeigen
 Show less	Weniger anzeigen
-Show or hide tasks	Aufgaben ein- oder ausblenden
 Sign out	Abmelden
 Signing in	Anmeldung
 Skills	Skills
@@ -239,7 +221,6 @@ Strikethrough	Durchgestrichen
 Submit	Absenden
 Sync issues	Tickets synchronisieren
 Task	Aufgabe
-Task details	Aufgabendetails
 Task of {}	Aufgabe von {}
 Tasks	Aufgaben
 Tell the agent what to do instead	Sag dem Agenten, was er stattdessen tun soll
@@ -256,14 +237,11 @@ Type your answer	Gib deine Antwort ein
 Unsaved	Nicht gespeichert
 Untitled project	Projekt ohne Namen
 Up to date	Auf dem neuesten Stand
-Updated just now	Gerade aktualisiert
-Updated {} ago	Vor {} aktualisiert
 Update|tool	Aktualisieren
 Use mine	Meins verwenden
 Use the server's accounts	Die Konten des Servers nutzen
 Use {}?	{} verwenden?
 View pull request	Pull Request ansehen
-Waiting for you	Wartet auf dich
 When	Wann
 Who	Wer
 Working	Arbeite
@@ -271,7 +249,6 @@ Working...	Arbeitet...
 Working…	Arbeitet…
 Write|tool	Schreiben
 Yes, allow all edits this session	Ja, alle Änderungen in dieser Sitzung erlauben
-Yes, start working	Ja, mit der Arbeit beginnen
 Your account	Dein Konto
 Your comment	Dein Kommentar
 Your feedback	Dein Feedback
@@ -366,3 +343,16 @@ Variable holding the token	Variable mit dem Token
 Waiting for approval	Warte auf Freigabe
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Token-Variable
+Accept plan	Plan annehmen
+Keep planning	Weiter planen
+Next stage	Nächste Phase
+Next task	Nächste Aufgabe
+Previous stage	Vorherige Phase
+Previous task	Vorherige Aufgabe
+Resize the changes panel	Größe des Änderungsbereichs ändern
+Send {} comment	{} Kommentar senden
+Send {} comments	{} Kommentare senden
+Stages	Phasen
+Task actions	Aktionen der Aufgabe
+What should change?	Was soll sich ändern?
+Writing the plan	Plan wird geschrieben

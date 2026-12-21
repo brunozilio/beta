@@ -295,15 +295,15 @@ test("a plan waiting for its verdict is shown whole, and a decided one folds int
   assert.equal(at(decided, "pl").querySelector(".prop-card"), null);
 });
 
-test("a permission offers Accept and Dismiss with the quieter always choice the tool has", () => {
+test("a permission offers Accept on Y and Dismiss on N, then the quieter always choice the tool has on A", () => {
   const ids = (ask) => permissionMenu(ask).map((choice) => choice.id);
   assert.deepEqual(ids({ tool: "Bash" }), ["yes", "no"]);
-  assert.deepEqual(ids({ tool: "Bash", always: "pnpm" }), ["yes", "always", "no"]);
+  assert.deepEqual(ids({ tool: "Bash", always: "pnpm" }), ["yes", "no", "always"]);
   const edit = permissionMenu({ tool: "Edit" });
-  assert.deepEqual(edit.map((choice) => choice.label.textContent), ["Accept", "Yes, allow all edits this session", "Dismiss"]);
+  assert.deepEqual(edit.map((choice) => choice.label.textContent), ["Accept", "Dismiss", "Yes, allow all edits this session"]);
+  assert.deepEqual(edit.map((choice) => choice.key), ["Y", "N", "A"]);
   assert.ok(edit[0].label.matches("span.say.yes"));
-  assert.ok(edit[2].label.matches("span.say.no"));
-  assert.equal(edit[2].hint, "Esc");
+  assert.ok(edit[1].label.matches("span.say.no"));
   const shown = permissionCard({ tool: "Bash", input: { command: "pnpm db:migrate --name v2" } }, "/repo", document.createElement("div"));
   assert.equal(shown.querySelector(".codecard-label").textContent, "bash");
   assert.equal(shown.querySelector(".cmdline").textContent, "$pnpm db:migrate --name v2");
