@@ -129,6 +129,7 @@ impl Board {
             "GET /api/accounts" | "GET /api/permissions" | "PUT /api/permissions" => {
                 self.own_call(call)
             }
+            "GET /api/people" | "PUT /api/people" | "POST /api/people" => self.people_call(call),
             route if route.contains("/api/github") => self.github_call(call),
             route if route.contains("/api/mine") => self.own_call(call),
             route if route.contains("/api/console") => self.console_call(call),

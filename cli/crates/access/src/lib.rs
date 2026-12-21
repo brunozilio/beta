@@ -153,5 +153,24 @@ pub trait Passkeys: Send + Sync {
     fn used(&self, id: &str, count: u32, at: u64) -> Result<String, String>;
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Member {
+    pub name: String,
+    pub role: Role,
+    pub active: bool,
+    pub password: bool,
+    pub passkeys: usize,
+}
+
+pub trait People: Send + Sync {
+    fn all(&self) -> Vec<Member>;
+
+    fn assign(&self, name: &str, role: Role) -> Result<(), String>;
+
+    fn admit(&self, name: &str, active: bool) -> Result<(), String>;
+
+    fn invite(&self, name: &str, role: Role) -> Result<String, String>;
+}
+
 #[cfg(test)]
 mod tests;

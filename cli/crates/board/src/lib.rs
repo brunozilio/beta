@@ -22,6 +22,7 @@ mod importing;
 mod jira;
 mod lending;
 mod machine;
+mod members;
 mod mine;
 mod opening;
 mod owners;

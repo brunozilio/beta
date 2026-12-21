@@ -114,3 +114,10 @@ cannot read {}: {}; fix or remove it	impossible de lire {} : {} ; corrigez-le ou
 choose a priority: none, urgent, high, medium or low	choisissez une priorité : none, urgent, high, medium ou low
 send the assignee as a person's id, or an empty text to leave the task unassigned	envoyez le responsable comme l'id d'une personne, ou un texte vide pour laisser la tâche sans responsable
 that person is not one you can assign on this board; choose someone from the list	vous ne pouvez pas assigner cette personne sur ce tableau ; choisissez quelqu'un dans la liste
+change either the role or whether the access is active	changez soit le rôle, soit l'activation de l'accès
+choose viewer, approver, operator or admin	choisissez viewer, approver, operator ou admin
+nobody by that name has access here	personne de ce nom n'a accès ici
+people who sign in with the company account get their role and access from its groups; change them there	les personnes qui se connectent avec le compte de l'entreprise reçoivent leur rôle et leur accès de ses groupes ; changez-les là-bas
+the owner enters with this computer's key and cannot be changed here	le propriétaire entre avec la clé de cet ordinateur et ne peut pas être changé ici
+write the person's name, up to 64 characters	écrivez le nom de la personne, 64 caractères au plus
+you cannot change your own access; ask another administrator	vous ne pouvez pas changer votre propre accès ; demandez à un autre administrateur

@@ -1,3 +1,4 @@
+use super::people::Roll;
 use access::Principal;
 use board::{Board, Opening, Person, Stream};
 use remote::audit::By;
@@ -62,6 +63,9 @@ pub fn opened(
         http: Arc::new(local::http::Http),
         random: Arc::new(local::random::Random),
         noted: noted(home),
+        people: Arc::new(Roll {
+            home: home.to_path_buf(),
+        }),
     })
 }
 
