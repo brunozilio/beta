@@ -259,6 +259,7 @@ dependencies = [
  "json",
  "sdk",
  "sys",
+ "telemetry",
 ]
 
 [[package]]

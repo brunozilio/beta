@@ -17,7 +17,11 @@ fn what_reaches_the_daemon_is_noted_but_a_look_and_never_a_key() {
     delivered(&home, &hello, &said(r#"{"type":"accepted"}"#));
     delivered(&home, &hello, &said(r#"{"type":"error"}"#));
     let text = std::fs::read_to_string(audit::path(&home)).unwrap();
-    let did = |line: &str| said(line).get("did").unwrap().as_str().unwrap().to_string();
+    let did = |line: &str| {
+        let line = said(line);
+        let body = telemetry::logs::plain(telemetry::logs::records(&line)[0].get("body").unwrap());
+        body.get("message").unwrap().as_str().unwrap().to_string()
+    };
     let all: Vec<String> = text.lines().map(did).collect();
     assert_eq!(
         all,

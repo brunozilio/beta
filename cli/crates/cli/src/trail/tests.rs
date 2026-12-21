@@ -27,7 +27,21 @@ impl Home {
         let kept = std::fs::read_to_string(audit::path(&self.0)).unwrap_or_default();
         let shown = |line: &str| {
             let line = json::parse(line).unwrap();
-            let field = |name: &str| line.get(name).and_then(Value::as_str).map(str::to_string);
+            let record = telemetry::logs::records(&line)[0].clone();
+            let body = telemetry::logs::plain(record.get("body").unwrap());
+            let attributes = record.get("attributes").and_then(Value::as_array).unwrap();
+            let attributes = telemetry::logs::pairs(attributes);
+            let entity = body.get("entity");
+            let kind = entity.and_then(|entity| entity.get("type")?.as_str());
+            let field = |name: &str| {
+                let found = match name {
+                    "name" => attributes.get("user.name"),
+                    "did" => body.get("message"),
+                    _ if kind == Some(name) => entity.and_then(|entity| entity.get("name")),
+                    _ => body.get("unmapped").and_then(|unmapped| unmapped.get(name)),
+                };
+                found.and_then(Value::as_str).map(str::to_string)
+            };
             let what = [
                 "title",
                 "agent",

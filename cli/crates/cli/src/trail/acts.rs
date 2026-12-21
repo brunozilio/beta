@@ -61,6 +61,8 @@ impl Hook for Acts {
             if !ctx.main {
                 fields.push(("thread", ctx.thread));
             }
+            fields.push(("trace", ctx.span.trace));
+            fields.push(("span", ctx.span.id));
             self.trail.note(did, &fields);
         }
         Ok(HookResult::default())
