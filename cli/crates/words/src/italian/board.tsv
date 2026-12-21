@@ -3,11 +3,9 @@
 1. space	1. spazio
 30 days: {}	30 giorni: {}
 > space	> spazio
-Accounts	Account
 Action	Azione
 Actions	Azioni
 Add comment	Aggiungi commento
-Add projects from their GitHub	Aggiungere progetti dal proprio GitHub
 Add this folder	Aggiungi questa cartella
 Address the page ended on	Indirizzo su cui si è fermata la pagina
 Agent	Agente
@@ -378,7 +376,6 @@ owner/name	proprietario/nome
 Access of people who sign in with the company account is set by the company	L'accesso di chi entra con l'account aziendale è stabilito dall'azienda
 Access of {}	Accesso di {}
 Active	Attivo
-Add or remove passkeys	Aggiungi o rimuovi passkey
 Added {} · Last used {}	Aggiunta il {} · Ultimo uso il {}
 Added {} · Never used	Aggiunta il {} · Mai usata
 Administrator	Amministratore
@@ -540,8 +537,14 @@ Account saved	Account salvato
 Authorization: a token from an environment variable	Authorization: un token da una variabile d'ambiente
 From issues	Dalle issue
 Paste the token	Incolla il token
-Profile	Profilo
 That image cannot be read; choose another	Impossibile leggere quell'immagine; scegline un'altra
 Token of the server	Token del server
 Upload photo	Carica foto
 Variable	Variabile
+Add	Aggiungi
+Add a passkey	Aggiungi una passkey
+Email	Email
+Name of the passkey	Nome della passkey
+Passkey added	Passkey aggiunta
+Passkey removed	Passkey rimossa
+Your password	La tua password

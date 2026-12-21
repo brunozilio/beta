@@ -3,11 +3,9 @@
 1. space	1. Leertaste
 30 days: {}	30 Tage: {}
 > space	> Leertaste
-Accounts	Konten
 Action	Aktion
 Actions	Aktionen
 Add comment	Kommentar hinzufügen
-Add projects from their GitHub	Projekte aus ihrem GitHub hinzufügen
 Add this folder	Diesen Ordner hinzufügen
 Address the page ended on	Adresse, auf der die Seite endete
 Agent	Agent
@@ -378,7 +376,6 @@ owner/name	besitzer/name
 Access of people who sign in with the company account is set by the company	Der Zugang von Personen, die sich mit dem Firmenkonto anmelden, wird von der Firma festgelegt
 Access of {}	Zugang von {}
 Active	Aktiv
-Add or remove passkeys	Passkeys hinzufügen oder entfernen
 Added {} · Last used {}	Hinzugefügt am {} · Zuletzt verwendet am {}
 Added {} · Never used	Hinzugefügt am {} · Nie verwendet
 Administrator	Administrator
@@ -540,8 +537,14 @@ Account saved	Konto gespeichert
 Authorization: a token from an environment variable	Authorization: ein Token aus einer Umgebungsvariable
 From issues	Aus Issues
 Paste the token	Token einfügen
-Profile	Profil
 That image cannot be read; choose another	Dieses Bild kann nicht gelesen werden; wähle ein anderes
 Token of the server	Token des Servers
 Upload photo	Foto hochladen
 Variable	Variable
+Add	Hinzufügen
+Add a passkey	Passkey hinzufügen
+Email	E-Mail
+Name of the passkey	Name des Passkeys
+Passkey added	Passkey hinzugefügt
+Passkey removed	Passkey entfernt
+Your password	Ihr Passwort

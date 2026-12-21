@@ -32,6 +32,10 @@ fn mine(people: &dyn People, person: &Person) -> Value {
         ("given", string(&person.name)),
         ("display", string(display)),
         ("photo", photo_of(&profiles, &person.id)),
+        (
+            "email",
+            string(of(&profiles, &person.id).map_or("", |profile| profile.email.as_str())),
+        ),
     ])
 }
 
@@ -45,6 +49,11 @@ fn named(body: &Value) -> Result<&str, Refused> {
             "write a display name of up to 64 characters on one line, or leave it empty",
         )),
     }
+}
+
+fn mailed(body: &Value) -> Result<String, Refused> {
+    let wrong = "write an email such as ana@example.com, or leave it empty";
+    access::email(text(body, "email")).map_err(|_| refuse(400, wrong))
 }
 
 fn pictured(body: &Value) -> Result<(Vec<u8>, &'static str), Refused> {
@@ -91,6 +100,9 @@ impl Board {
                 people.portray(id, Some((&bytes, kind))).map_err(conflict)?;
             }
             "DELETE /api/profile/photo" => people.portray(id, None).map_err(conflict)?,
+            "PUT /api/profile/email" => people
+                .set_email(id, &mailed(&call.body)?)
+                .map_err(conflict)?,
             _ => {}
         }
         Ok(mine(people, call.person))

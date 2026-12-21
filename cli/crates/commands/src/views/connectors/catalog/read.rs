@@ -5,6 +5,8 @@ use json::Value;
 
 pub(super) type Pairs = Vec<(String, String)>;
 
+const MARK: usize = 4000;
+
 pub(super) fn text(value: &Value, key: &str) -> Result<String, String> {
     match value.get(key) {
         None | Some(Value::Null) => Ok(String::new()),
@@ -47,6 +49,12 @@ pub(super) fn fields(value: &Value, key: &str) -> Result<Pairs, String> {
 fn named(name: &str) -> bool {
     let plain = |letter: char| letter.is_ascii_lowercase() || letter.is_ascii_digit();
     !name.is_empty() && name.chars().all(|letter| plain(letter) || letter == '_')
+}
+
+fn drawn(mark: &str) -> bool {
+    let plain =
+        |letter: char| letter.is_ascii_digit() || " .,-MmLlHhVvCcSsQqTtAaZz".contains(letter);
+    mark.len() <= MARK && mark.chars().all(plain)
 }
 
 pub(super) fn variable(name: &str) -> bool {
@@ -124,6 +132,10 @@ fn checked(preset: &Preset) -> Result<(), String> {
     )?;
     check(!preset.label.is_empty(), "it has a label")?;
     check(
+        drawn(&preset.mark),
+        "its mark is the d of one SVG path in a 24 by 24 box, up to 4000 characters",
+    )?;
+    check(
         preset.url.is_empty() != preset.example.is_empty(),
         "it gives either a fixed url or an example",
     )?;
@@ -180,6 +192,7 @@ fn read(value: &Value) -> Result<Preset, String> {
     Ok(Preset {
         name: read("name")?,
         label: read("label")?,
+        mark: read("mark")?,
         url: read("url")?,
         example: read("example")?,
         token: read("token")?,

@@ -38,6 +38,7 @@ fn everyone_active_who_can_sign_in_is_offered_by_the_name_they_chose() {
         id: "sso:x1".to_string(),
         name: "Ada".to_string(),
         photo: String::new(),
+        email: String::new(),
     }];
     let found = offered(&members, met, &profiles);
     let ids: Vec<&str> = found.iter().map(|each| each.id.as_str()).collect();

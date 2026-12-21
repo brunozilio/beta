@@ -86,7 +86,7 @@ your role on this server does not allow that; ask whoever manages it	tu rol en e
 {} open tasks belong to this project; finish or delete them first	{} tareas abiertas son de este proyecto; termínalas o elimínalas primero
 GitHub did not list the repositories: {}	GitHub no listó los repositorios: {}
 GitHub did not say who signed in: {}	GitHub no dijo quién inició sesión: {}
-adding projects is off on this server; ask an administrator	añadir proyectos está desactivado en este servidor; pídeselo a un administrador
+only an administrator adds repositories to a squad; ask one	solo un administrador añade repositorios a un squad; pídeselo a uno
 cannot clone {}: {}	no se puede clonar {}: {}
 cannot keep the sign-in: {}	no se puede guardar el acceso: {}
 cannot keep {}: {}	no se puede guardar {}: {}
@@ -154,3 +154,4 @@ that photo cannot be read; save it again and send it	no se puede leer esa foto; 
 that photo is over 1 MB; send a smaller one	esa foto supera 1 MB; envía una más pequeña
 that photo is {}×{} pixels; send one of 1024×1024 at most	esa foto tiene {}×{} píxeles; envía una de 1024×1024 como máximo
 write a display name of up to 64 characters on one line, or leave it empty	escribe un nombre visible de hasta 64 caracteres en una línea, o déjalo vacío
+write an email such as ana@example.com, or leave it empty	escribe un correo como ana@example.com, o déjalo vacío

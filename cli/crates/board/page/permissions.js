@@ -6,7 +6,6 @@ export function toggles(now) {
     { id: "providers", name: t("Connect their own AI accounts"), sandbox: true },
     { id: "tools", name: t("Connect their own tools"), sandbox: true },
     { id: "shared", name: t("Use the server's accounts") },
-    { id: "projects", name: t("Add projects from their GitHub") },
   ].map((choice) => ({ id: choice.id, name: choice.name, on: Boolean(now[choice.id]), needs: Boolean(choice.sandbox && !now.sandboxed) }));
 }
 
