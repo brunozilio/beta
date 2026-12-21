@@ -121,7 +121,7 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
     uint i = at.x * 8 + group;
     uint kh = h % KEYS;
     device float* s = state + (h * DIM + i) * DIM + lane * 4;
-    float4 start = float4(s[0], s[1], s[2], s[3]);
+    float4 start = *(device float4*)s;
     float4 rows[16];
     float shift = bias[h];
     float a = decays[h];
@@ -133,12 +133,6 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
         float old = simd_sum(dot(start, kv));
         float delta = fma(-gate.y, old, value) * gate.x;
         start = fma(start, float4(gate.y), kv * delta);
-    }
-    if (v[3] > 0) {
-        s[0] = start.x;
-        s[1] = start.y;
-        s[2] = start.z;
-        s[3] = start.w;
     }
     float4 row = start;
     for (uint first = 0; first < v[0]; first += 16) {
@@ -179,13 +173,11 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
         }
         threadgroup_barrier(mem_flags::mem_threadgroup);
     }
-    if (v[1] == 0) {
-        return;
+    if (v[1] != 0) {
+        *(device float4*)s = row;
+    } else if (v[3] > 0) {
+        *(device float4*)s = start;
     }
-    s[0] = row.x;
-    s[1] = row.y;
-    s[2] = row.z;
-    s[3] = row.w;
 }
 
 kernel void gdn_norm(device const float* o [[buffer(0)]], device const float* packed [[buffer(1)]],
