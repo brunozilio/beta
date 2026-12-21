@@ -19,7 +19,6 @@ Agent {}	Agent {}
 All	Toutes
 Always allow {}	Toujours autoriser {}
 Answer	Réponse
-Answer to {}	Réponse à {}
 Answered	Répondu
 Approved	Approuvé
 Ask a follow-up	Poursuivre la conversation
@@ -56,7 +55,6 @@ Context	Contexte
 Copied	Copié
 Copy	Copier
 Copy its address and paste it here.	Copiez son adresse et collez-la ici.
-Copy output	Copier la sortie
 Copy terminal command	Copier la commande du terminal
 Create	Créer
 Create {}?	Créer {} ?
@@ -110,7 +108,6 @@ Heading 1	Titre 1
 Heading 2	Titre 2
 Heading 3	Titre 3
 Hide done	Masquer les terminées
-Hide the change	Masquer la modification
 Hide this pane	Masquer ce panneau
 High	Élevé
 Import your issues	Importe vos tickets
@@ -148,7 +145,6 @@ New project	Nouveau projet
 New task	Nouvelle tâche
 Next value	Valeur suivante
 Next value of {}	Valeur suivante de {}
-No	Non
 No changes since this message	Aucune modification depuis ce message
 No changes yet	Pas encore de modifications
 No folders here	Aucun dossier ici
@@ -178,7 +174,6 @@ Open this worktree in a terminal	Ouvre ce worktree dans un terminal
 Open {}	Ouvrir {}
 Optional	Facultatif
 Other	Autre
-Output copied	Sortie copiée
 PROJECTS	PROJETS
 People may	Les personnes peuvent
 Permissions	Autorisations
@@ -221,7 +216,6 @@ Running…	En cours…
 Run|tool	Lancer
 Save	Enregistrer
 Saving…	Enregistrement…
-Script	Script
 Search	Rechercher
 Search tasks	Rechercher des tâches
 Search the audit	Rechercher dans l'audit
@@ -237,7 +231,6 @@ Show changes	Afficher les modifications
 Show documents	Afficher les documents
 Show less	Afficher moins
 Show or hide tasks	Afficher ou masquer les tâches
-Show the change	Afficher la modification
 Sign out	Se déconnecter
 Signing in	Connexion
 Skills	Skills
@@ -286,7 +279,6 @@ Working	En cours
 Working...	En cours...
 Working…	En cours…
 Write|tool	Écrire
-Yes	Oui
 Yes, allow all edits this session	Oui, autoriser toutes les modifications de cette session
 Yes, start working	Oui, commencer le travail
 Your account	Votre compte
@@ -349,3 +341,6 @@ Merged	Fusionné
 Closed	Fermé
 {} picture attached	{} image jointe
 {} pictures attached	{} images jointes
+Accept	Accepter
+Dismiss	Ignorer
+Pick any	Choisissez-en autant que vous voulez
