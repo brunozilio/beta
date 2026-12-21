@@ -144,3 +144,8 @@ pull request #{} is closed; reopen it on GitHub first	la pull request #{} est fe
 the checks of pull request #{} are failing; fix them before merging	les vérifications de la pull request #{} échouent ; corrigez-les avant de fusionner
 the checks of pull request #{} are still running; wait for them to pass	les vérifications de la pull request #{} sont encore en cours ; attendez qu'elles réussissent
 this task has no pull request; open one first	cette tâche n'a pas de pull request ; ouvrez-en une d'abord
+it is not an object	ce n'est pas un objet
+name the item with its key: up to 120 letters, digits, '-', '_', '.' or ':'	nomme l'élément par sa clé : jusqu'à 120 lettres, chiffres, '-', '_', '.' ou ':'
+send keys as a list of 1 to {} item keys	envoie keys comme une liste de 1 à {} clés d'éléments
+send until as a time in milliseconds, or null to wake it	envoie until comme une heure en millisecondes, ou null pour le réveiller
+snooze it until a time ahead, at most 30 days from now	reporte-le jusqu'à une heure à venir, au plus dans 30 jours

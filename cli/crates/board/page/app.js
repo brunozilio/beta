@@ -1,5 +1,6 @@
 import { h, replace } from "./dom.js";
 import { mountBoard } from "./board.js";
+import { mountInbox } from "./inbox.js";
 import { opened, panesHash, readPanes, settled } from "./layout.js";
 import { mountPanes, watchAside } from "./panes.js";
 import { VIEWS } from "./views.js";
@@ -120,6 +121,7 @@ const ROUTES = [
   { name: "card", hash: (view) => panesHash(view, VIEWS), read: (hash) => readPanes(hash, VIEWS), view: (panes) => opened(null, { panes }), mount: (main) => mountPanes(main) },
   { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSquads },
   { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => (state.may.drive ? hash.match(/^#\/settings\/([a-z]+)/)?.slice(1, 2) : null), mount: mountSettings },
+  { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
   { name: "board", hash: () => "#/", read: () => [""], mount: (main, view, tools) => mountBoard(main, tools) },
 ];
 

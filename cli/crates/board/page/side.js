@@ -4,6 +4,7 @@ import { api, attempt, newTask, open, shownTheme, state, toast, toggleTheme, wid
 import { LOGO } from "./brand.js";
 import { toggleMenu } from "./menu.js";
 import { initials, visible } from "./rail.js";
+import { inboxIcon, inboxNow } from "./marks.js";
 import { language, many, t } from "./words.js";
 
 function mark(item) {
@@ -43,10 +44,15 @@ export function createSide(respoken) {
   const collapse = h("button.icon-btn.side-toggle", { "aria-label": t("Collapse sidebar"), "data-tip": t("Collapse sidebar"), "data-keys": "[", onclick: () => widen(false) }, icon("sidebar", "icon-l"));
 
   const place = (label, glyph, view, on, extra = "") => {
-    const element = h(`button.side-item${extra}`, { onclick: () => go(view()) }, h("span.side-icon", {}, icon(glyph)), h("span.side-label", {}, label));
+    const element = h(`button.side-item${extra}`, { onclick: () => go(view()) }, h("span.side-icon", {}, typeof glyph === "string" ? icon(glyph) : glyph), h("span.side-label", {}, label));
     return { element, label, on };
   };
+  const inbox = place(t("Inbox"), inboxIcon(), () => ({ name: "inbox" }), (view) => view.name === "inbox");
+  const inboxCount = h("b.side-count", { "aria-hidden": "true" });
+  inbox.element.querySelector(".side-icon").append(h("i.side-dot", { "aria-hidden": "true" }));
+  inbox.element.append(inboxCount);
   const places = [
+    inbox,
     place(t("Board"), "board", () => ({ name: "board" }), (view) => view.name === "board"),
     place(t("Squads"), "team", () => ({ name: "projects" }), (view) => view.name === "projects", ".drives"),
   ];
@@ -132,6 +138,17 @@ export function createSide(respoken) {
     });
   }
 
+  function waiting() {
+    const { open } = inboxNow();
+    const unread = open.some((item) => item.unread);
+    inboxCount.textContent = open.length ? String(open.length) : "";
+    inbox.element.classList.toggle("waits", open.length > 0);
+    inbox.element.classList.toggle("unread", unread);
+    const label = open.length ? t("Inbox, {} waiting", open.length) : t("Inbox");
+    inbox.element.setAttribute("aria-label", label);
+    tipped(inbox.element, label);
+  }
+
   function rows() {
     const shown = visible(state.cards, { hideDone: state.hideDone, search: state.search });
     replace(
@@ -163,7 +180,8 @@ export function createSide(respoken) {
       each.element.setAttribute("aria-label", each.label);
       tipped(each.element, each.label);
     }
-    places[1].element.hidden = !state.allowed.projects || !state.may.manage;
+    places[2].element.hidden = !state.allowed.projects || !state.may.manage;
+    waiting();
     me.hidden = !state.person;
     avatar.textContent = initials(state.person);
     person.textContent = state.person;

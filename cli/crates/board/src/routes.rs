@@ -137,6 +137,7 @@ impl Board {
             route if route.contains("/api/projects") => self.project_call(call),
             route if route.contains("/api/jira/") => self.jira_call(call),
             route if route.contains("/api/folders") => self.folder_call(call),
+            route if route.contains("/api/inbox") => self.inbox_call(call),
             _ => self.card_call(call),
         }
     }
