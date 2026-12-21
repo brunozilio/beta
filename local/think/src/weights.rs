@@ -3,7 +3,9 @@ use crate::gpu::{Batch, Device, words};
 use crate::numbers::{eight, wide};
 use apple::gpu::Buffer;
 
+mod planes;
 mod tiles;
+pub use planes::{Planes, planes};
 pub use tiles::tiled;
 
 pub const ROUNDED: usize = 0;
@@ -140,10 +142,6 @@ pub fn affine(device: &Device, bytes: &[u8], columns: usize) -> Result<Matrix, S
 }
 
 impl Matrix {
-    pub fn expert_bytes(&self) -> usize {
-        self.expert_bytes
-    }
-
     pub fn layout(&self) -> [usize; 2] {
         [self.format, self.row_bytes]
     }

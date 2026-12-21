@@ -8,8 +8,11 @@ const SOURCE: &str = concat!(
     include_str!("kernels/attend.metal"),
     include_str!("kernels/experts.metal"),
     include_str!("kernels/gemm.metal"),
-    include_str!("kernels/rows.metal"),
     include_str!("kernels/tile.metal"),
+    include_str!("kernels/planes.metal"),
+    include_str!("kernels/repack.metal"),
+    include_str!("kernels/sort.metal"),
+    include_str!("kernels/moe.metal"),
     include_str!("kernels/ple.metal"),
     include_str!("kernels/draft.metal"),
 );
