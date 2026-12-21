@@ -5,6 +5,7 @@ import { logo } from "./logos.js";
 import { money, t } from "./words.js";
 
 const ORDER = ["claude", "openai", "copilot", "antigravity", "grok", "kiro"];
+const WEEK = "seven_day";
 
 export function inOrder(accounts) {
   const at = (account) => {
@@ -22,6 +23,15 @@ export function fullest(windows) {
   return (windows || []).reduce((most, each) => (!most || shareOf(each.used) > shareOf(most.used) ? each : most), null);
 }
 
+export function shownOf(windows) {
+  const all = windows || [];
+  const most = fullest(all);
+  const week = all.find((each) => each.id === WEEK);
+  const model = fullest(all.filter((each) => each.id?.startsWith(`${WEEK}_`)));
+  if (!week || !model) return most ? [most] : [];
+  return all.filter((each) => each === week || each === model || each === most);
+}
+
 function spentOf(account) {
   if (!account.calls) return t("Not used in 30 days");
   const spent = [
@@ -37,18 +47,20 @@ function windowLine(each) {
   return each.resets ? `${used} · ${t("Resets {}", whenOf(each.resets))}` : used;
 }
 
-function usage(account) {
-  const most = fullest(account.windows);
-  const about = [...(account.windows || []).map(windowLine), spentOf(account)].join(" · ");
-  if (!most) return h("span.set-usage", { "data-tip": about, "data-side": "top", tabindex: "0" }, h("span.set-plan", {}, account.plan || ""));
-  const used = shareOf(most.used);
-  return h(
-    "span.set-usage",
-    { "data-tip": about, "data-side": "top", tabindex: "0" },
-    h("span.set-plan", {}, account.plan || ""),
-    h("span.set-bar", { role: "meter", "aria-label": most.label, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": used }, h(`i${used >= 90 ? ".high" : ""}`, { style: { width: `${used}%` } })),
+function bar(each) {
+  const used = shareOf(each.used);
+  return [
+    h("span.set-bar", { role: "meter", "aria-label": each.label, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": used }, h(`i${used >= 90 ? ".high" : ""}`, { style: { width: `${used}%` } })),
     h("span.set-share", {}, `${used}%`),
-  );
+  ];
+}
+
+function usage(account) {
+  const shown = shownOf(account.windows);
+  const about = [...(account.windows || []).map(windowLine), spentOf(account)].join(" · ");
+  const props = { "data-tip": about, "data-side": "top", tabindex: "0" };
+  if (shown.length > 1) return h("span.set-usage.many", props, shown.map((each) => h("span.set-window", {}, h("span.set-of", {}, each.label), bar(each))));
+  return h("span.set-usage", props, h("span.set-plan", {}, account.plan || ""), shown.map(bar));
 }
 
 function accountRow(account, rows) {
