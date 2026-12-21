@@ -1,5 +1,3 @@
-use super::file::Tensors;
-use super::pack::widen;
 use super::{Draft, RANK, ROWS};
 use crate::top::Ranked;
 
@@ -16,9 +14,13 @@ const STOPS: [u32; 2] = [248_044, 248_046];
 const SLOPE: f32 = 0.7;
 const INTERCEPTS: [f32; 7] = [0.0, -0.35, -0.8, -0.75, -0.75, -0.85, -0.45];
 
-pub fn estimate(scores: &[f32], chosen: f32, position: usize) -> f32 {
+fn spread(scores: &[f32]) -> [f32; 2] {
     let high = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
     let total: f32 = scores.iter().map(|score| (score - high).exp()).sum();
+    [high, total]
+}
+
+fn chance([high, total]: [f32; 2], chosen: f32, position: usize) -> f32 {
     let q = ((chosen - high).exp() / total).clamp(1e-6, 1.0 - 1e-6);
     let logit = (q / (1.0 - q)).ln();
     let lift = INTERCEPTS.get(position).copied().unwrap_or(-0.85);
@@ -56,20 +58,18 @@ pub fn vocabulary(tokens: &[u32], anchor: u32) -> Vocabulary {
     }
 }
 
-fn code(tensors: &Tensors, name: &str, token: u32) -> Result<Vec<f32>, String> {
-    let mut bytes = vec![0; RANK * 2];
-    tensors.row(name, token as usize, &mut bytes)?;
-    Ok(widen(&bytes))
-}
-
 pub fn edge(before: &[f32], picked: &[f32], after: &[f32]) -> f32 {
     let mut lanes = [0.0f32; 32];
-    for (index, lane) in lanes.iter_mut().enumerate() {
-        for step in 0..RANK / 32 {
-            let d = index + 32 * step;
-            if let (Some(a), Some(b), Some(c)) = (before.get(d), picked.get(d), after.get(d)) {
-                *lane += a * b * c;
-            }
+    let steps = before
+        .as_chunks::<32>()
+        .0
+        .iter()
+        .zip(picked.as_chunks::<32>().0)
+        .zip(after.as_chunks::<32>().0)
+        .take(RANK / 32);
+    for ((a, b), c) in steps {
+        for (lane, ((a, b), c)) in lanes.iter_mut().zip(a.iter().zip(b).zip(c)) {
+            *lane += a * b * c;
         }
     }
     lanes.iter().sum()
@@ -114,7 +114,7 @@ fn graft(guesses: &mut Vec<Guess>, chain: &[u32], mut gain: f32) {
 
 impl Draft {
     fn expand(
-        &self,
+        &mut self,
         ranked: &[Ranked],
         picked: &[f32],
         from: (u32, Option<usize>),
@@ -128,26 +128,19 @@ impl Draft {
         ) else {
             return Ok(Vec::new());
         };
-        let before = code(
-            &self.tensors,
-            "candidate_selector.predecessor_codebook",
-            token,
-        )?;
+        let before = self.before.code(&self.tensors, token)?;
         let mut scored = Vec::with_capacity(CANDIDATES);
         for &(logit, token) in row.iter().take(CANDIDATES) {
-            let after = code(
-                &self.tensors,
-                "candidate_selector.successor_codebook",
-                token,
-            )?;
-            scored.push((logit + edge(&before, hidden, &after), token));
+            let after = self.after.code(&self.tensors, token)?;
+            scored.push((logit + edge(before, hidden, after), token));
         }
         let scores: Vec<f32> = scored.iter().map(|pair| pair.0).collect();
+        let spread = spread(&scores);
         Ok(scored
             .iter()
             .filter(|(_, token)| !STOPS.contains(token))
             .map(|&(score, token)| Open {
-                value: value * estimate(&scores, score, depth),
+                value: value * chance(spread, score, depth),
                 token,
                 parent,
                 depth,
@@ -156,7 +149,7 @@ impl Draft {
     }
 
     pub fn choose(
-        &self,
+        &mut self,
         ranked: &[Ranked],
         picked: &[f32],
         anchor: u32,

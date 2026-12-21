@@ -2,22 +2,62 @@ constant uint SORT_ROWS = 16;
 constant uint MOST_ROUTES = 4096;
 constant uint SORT_THREADS = 288;
 
-inline void group_routes(device const uint* chosen, device uint* list, device uint* tiles, device uint* grids,
-                         uint count, uint e, uint lane, uint group, threadgroup ushort* routes,
-                         threadgroup uint2* totals) {
+constant uint MASKED_ROWS = 32;
+
+inline uint gather_routes(device const uint* chosen, threadgroup ushort* routes, threadgroup atomic_uint* masks,
+                          uint count, uint e) {
     uint entries = min(count * CHOSEN, MOST_ROUTES);
+    bool few = count <= MASKED_ROWS;
+    if (few && e < EXPERTS) {
+        atomic_store_explicit(masks + e, 0u, memory_order_relaxed);
+    }
     for (uint i = e; i < entries; i += SORT_THREADS) {
         routes[i] = ushort(chosen[i]);
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    uint mine = 0;
-    if (e < EXPERTS) {
-        for (uint i = 0; i < entries; i++) {
-            mine += routes[i] == e ? 1 : 0;
-        }
-    } else if (e == EXPERTS) {
-        mine = count;
+    if (few && e < entries) {
+        atomic_fetch_or_explicit(masks + routes[e], 1u << (e / CHOSEN), memory_order_relaxed);
     }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    return few && e < EXPERTS ? atomic_load_explicit(masks + e, memory_order_relaxed) : 0u;
+}
+
+inline uint routed_rows(threadgroup const ushort* routes, uint count, uint e, uint mask) {
+    if (e == EXPERTS) {
+        return count;
+    }
+    if (e > EXPERTS) {
+        return 0;
+    }
+    if (count <= MASKED_ROWS) {
+        return popcount(mask);
+    }
+    uint mine = 0;
+    uint entries = min(count * CHOSEN, MOST_ROUTES);
+    for (uint i = 0; i < entries; i++) {
+        mine += routes[i] == e ? 1 : 0;
+    }
+    return mine;
+}
+
+inline void list_masked(device uint* list, threadgroup const ushort* routes, uint e, uint mask, uint at) {
+    for (uint m = mask; m != 0; m &= m - 1) {
+        uint row = ctz(m);
+        uint slot = 0;
+        for (uint c = 0; c < CHOSEN; c++) {
+            slot = routes[row * CHOSEN + c] == e ? c : slot;
+        }
+        list[at] = row * SLOTS + slot;
+        at += 1;
+    }
+}
+
+inline void group_routes(device const uint* chosen, device uint* list, device uint* tiles, device uint* grids,
+                         uint count, uint e, uint lane, uint group, threadgroup ushort* routes,
+                         threadgroup uint2* totals, threadgroup atomic_uint* masks) {
+    uint entries = min(count * CHOSEN, MOST_ROUTES);
+    uint mask = gather_routes(chosen, routes, masks, count, e);
+    uint mine = routed_rows(routes, count, e, mask);
     uint2 own = uint2(mine, (mine + SORT_ROWS - 1) / SORT_ROWS);
     uint2 before = uint2(simd_prefix_exclusive_sum(own.x), simd_prefix_exclusive_sum(own.y));
     uint2 all = uint2(simd_sum(own.x), simd_sum(own.y));
@@ -39,7 +79,9 @@ inline void group_routes(device const uint* chosen, device uint* list, device ui
         grids[5] = 1;
     }
     uint at = before.x;
-    if (e < EXPERTS) {
+    if (e < EXPERTS && count <= MASKED_ROWS) {
+        list_masked(list, routes, e, mask, at);
+    } else if (e < EXPERTS) {
         for (uint i = 0; i < entries && at < before.x + mine; i++) {
             if (routes[i] == e) {
                 list[at] = (i / CHOSEN) * SLOTS + i % CHOSEN;
@@ -109,6 +151,7 @@ kernel void route(device const float* logits [[buffer(0)]], device uint* chosen 
     threadgroup uint indices[64];
     threadgroup ushort routes[MOST_ROUTES];
     threadgroup uint2 totals[9];
+    threadgroup atomic_uint masks[EXPERTS];
     threadgroup uint arrival;
     float mine = t < EXPERTS ? logits[row * ROUTED + t] : -INFINITY;
     bool taken = false;
@@ -129,7 +172,7 @@ kernel void route(device const float* logits [[buffer(0)]], device uint* chosen 
     if (!arrive_last(counter, v[0], t, &arrival)) {
         return;
     }
-    group_routes(chosen, list, tiles, grids, v[0], t, lane, group, routes, totals);
+    group_routes(chosen, list, tiles, grids, v[0], t, lane, group, routes, totals, masks);
     if (t == 0) {
         atomic_store_explicit(counter, 0u, memory_order_relaxed);
     }
