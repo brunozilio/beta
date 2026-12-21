@@ -1,12 +1,13 @@
 use crate::gpu::Device;
 use apple::gpu::Buffer;
 
-pub const CHUNK: usize = 128;
+pub const CHUNK: usize = 512;
 pub const WIDTH: usize = 2048;
 pub const STREAMS: usize = 4;
 pub const WIDE: usize = WIDTH * STREAMS;
 pub const CHOSEN: usize = 8;
 pub const INNER: usize = 512;
+pub const READS: [usize; 5] = [20, 24, 28, 32, 36];
 
 pub struct Scratch {
     pub x: Buffer,
@@ -28,10 +29,14 @@ pub struct Scratch {
     pub chosen: Buffer,
     pub shares: Buffer,
     pub act: Buffer,
+    pub list: Buffer,
+    pub tiles: Buffer,
+    pub ys: Buffer,
     pub shared: Buffer,
     pub found: Buffer,
     pub keys: Buffer,
     pub gated: Buffer,
+    pub capture: Buffer,
 }
 
 impl Scratch {
@@ -57,10 +62,14 @@ impl Scratch {
             chosen: make(CHOSEN)?,
             shares: make(CHOSEN)?,
             act: make((CHOSEN + 1) * INNER)?,
+            list: make(CHOSEN + 1)?,
+            tiles: device.zeros(1 + 3 * crate::experts::most_tiles(CHUNK))?,
+            ys: make((CHOSEN + 1) * WIDTH)?,
             shared: make(WIDTH)?,
             found: make(WIDTH)?,
             keys: make(WIDE)?,
             gated: make(WIDE)?,
+            capture: make(READS.len() * WIDTH)?,
         })
     }
 }

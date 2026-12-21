@@ -1,55 +1,60 @@
 constant uint WIDTH = 2048;
 constant uint STREAMS = 4;
 
-kernel void mix_norm(device float* x [[buffer(0)]], device const float* norm [[buffer(1)]],
-                     device const float* inject [[buffer(2)]], device float* y [[buffer(3)]],
-                     device float* weights [[buffer(4)]], device const float* branch [[buffer(5)]],
+inline float4 group_sum4(float4 value, threadgroup float4* room, uint lane, uint group) {
+    float4 part = simd_sum(value);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (lane == 0) {
+        room[group] = part;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    float4 total = 0.0f;
+    for (uint i = 0; i < 16; i++) {
+        total += room[i];
+    }
+    return total;
+}
+
+kernel void mix_norm(device float4* x [[buffer(0)]], device const float4* norm [[buffer(1)]],
+                     device const float4* inject [[buffer(2)]], device float4* y [[buffer(3)]],
+                     device float* weights [[buffer(4)]], device const float4* branch [[buffer(5)]],
                      constant uint* v [[buffer(6)]],
                      uint row [[threadgroup_position_in_grid]], uint t [[thread_index_in_threadgroup]],
                      uint lane [[thread_index_in_simdgroup]], uint group [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float room[8];
-    device float* xr = x + row * WIDTH * STREAMS;
+    threadgroup float4 room[16];
+    uint quarter = WIDTH / 4;
+    device float4* xr = x + row * quarter * STREAMS;
+    float4 value[STREAMS];
+    float4 squares = 0.0f;
+    for (uint s = 0; s < STREAMS; s++) {
+        value[s] = xr[s * quarter + t];
+    }
     if (v[1] != 0) {
-        float w[STREAMS];
+        float4 b = branch[row * quarter + t];
         for (uint s = 0; s < STREAMS; s++) {
-            w[s] = weights[row * STREAMS + s];
+            value[s] += b * weights[row * STREAMS + s];
+            xr[s * quarter + t] = value[s];
         }
-        for (uint d = t; d < WIDTH; d += 256) {
-            float b = branch[row * WIDTH + d];
-            for (uint s = 0; s < STREAMS; s++) {
-                xr[s * WIDTH + d] += b * w[s];
-            }
-        }
-        threadgroup_barrier(mem_flags::mem_device);
     }
-    float scale[STREAMS];
     for (uint s = 0; s < STREAMS; s++) {
-        float part = 0.0f;
-        for (uint d = t; d < WIDTH; d += 256) {
-            float value = xr[s * WIDTH + d];
-            part += value * value;
-        }
-        scale[s] = rsqrt(group_sum(part, room, lane, group, 8) / float(WIDTH) + 1e-6f);
+        squares[s] = dot(value[s], value[s]);
     }
-    float dots[STREAMS] = {0, 0, 0, 0};
+    float4 scale = rsqrt(group_sum4(squares, room, lane, group) / float(WIDTH) + 1e-6f);
+    float4 dots = 0.0f;
     for (uint s = 0; s < STREAMS; s++) {
-        for (uint d = t; d < WIDTH; d += 256) {
-            uint c = s * WIDTH + d;
-            float value = xr[c] * scale[s] * norm[c];
-            y[row * WIDTH * STREAMS + c] = bf(value);
-            for (uint j = 0; j < STREAMS && v[0] != 0; j++) {
-                dots[j] += inject[j * WIDTH * STREAMS + c] * value;
-            }
+        uint c = s * quarter + t;
+        float4 scaled = value[s] * scale[s] * norm[c];
+        y[row * quarter * STREAMS + c] = float4(bf(scaled.x), bf(scaled.y), bf(scaled.z), bf(scaled.w));
+        for (uint j = 0; j < STREAMS && v[0] != 0; j++) {
+            dots[j] += dot(inject[j * quarter * STREAMS + c], scaled);
         }
     }
     if (v[0] == 0) {
         return;
     }
-    for (uint j = 0; j < STREAMS; j++) {
-        float total = group_sum(dots[j], room, lane, group, 8);
-        if (t == 0) {
-            weights[row * STREAMS + j] = 2.0f * sig(total / 4.0f);
-        }
+    float4 total = group_sum4(dots, room, lane, group);
+    if (t < STREAMS) {
+        weights[row * STREAMS + t] = 2.0f * sig(total[t] / 4.0f);
     }
 }
 

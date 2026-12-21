@@ -25,6 +25,9 @@ kernel void gdn_conv(device const float* packed [[buffer(0)]], device const floa
         b = d;
         d = now;
     }
+    if (v[1] == 0) {
+        return;
+    }
     state[c] = a;
     state[CHANNELS + c] = b;
     state[2 * CHANNELS + c] = d;
@@ -87,6 +90,9 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
         if (lane == 0) {
             out[t * VALUES * DIM + h * DIM + i] = bf(o);
         }
+    }
+    if (v[1] == 0) {
+        return;
     }
     s[0] = row.x;
     s[1] = row.y;

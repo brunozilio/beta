@@ -56,7 +56,19 @@ kernel void ple_conv(device float* x [[buffer(0)]], device const float* gated [[
         }
         x[t * wide + c] += gated[t * wide + c] + silu(sum);
     }
+    uint shift = v[1];
+    for (uint i = 0; i < REACH && shift != 0; i++) {
+        history[i * wide + c] = history[(shift + i) * wide + c];
+    }
+}
+
+kernel void ple_shift(device float* history [[buffer(0)]], constant uint* v [[buffer(1)]],
+                      uint c [[thread_position_in_grid]]) {
+    uint wide = PLE_WIDTH * PLE_STREAMS;
+    if (c >= wide) {
+        return;
+    }
     for (uint i = 0; i < REACH; i++) {
-        history[i * wide + c] = history[(rows + i) * wide + c];
+        history[i * wide + c] = history[(v[0] + i) * wide + c];
     }
 }

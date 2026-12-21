@@ -132,11 +132,11 @@ Numa conversa, `/voice` liga a conversa por voz: fale e faça uma pausa para env
 No mesmo Mac, o programa roda um modelo de linguagem inteiro na GPU, sem internet, como o provedor `local`:
 
 ```sh
-<name> model download                             # baixa o modelo uma vez, cerca de 35 GB
+<name> model download                             # baixa o modelo e o rascunho uma vez, cerca de 36 GB
 <name> model serve                                # serve a API Chat Completions da OpenAI para outros programas
 ```
 
-Numa conversa, `/provider local` o conecta e `/model` o escolhe; o programa o serve sozinho em `127.0.0.1:47811` e carrega o modelo na primeira pergunta, soltando a memória depois de 15 minutos sem uso. `/voice` conversa com o provedor escolhido, seja ele qual for.
+Numa conversa, `/provider local` o conecta e `/model` o escolhe; o programa o serve sozinho em `127.0.0.1:47811` e carrega o modelo na primeira pergunta, soltando a memória depois de 15 minutos sem uso. Com o rascunho baixado, ele propõe vários tokens de uma vez e o modelo os confere, o que quase dobra a velocidade em texto previsível sem mudar a resposta. `/voice` conversa com o provedor escolhido, seja ele qual for.
 
 ## Conectar um provedor
 

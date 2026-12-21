@@ -20,23 +20,46 @@ pub const THINKING: Model = Model {
     ],
 };
 
-const CACHE: &str = ".cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/blobs";
+pub const GUESSING: Model = Model {
+    shelf: "models",
+    folder: "qwen4-35b-a3b-draft",
+    place: "https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2/resolve/c5a9152602aa9af9165e518f1df3aa09688217fe",
+    files: &[Wanted {
+        path: "model.safetensors",
+        bytes: 790_326_328,
+        sum: "9b707b7f542bedc150929ccaa303f1d9a86214d9ea8dabdb24f09189373881a1",
+    }],
+};
 
-pub fn place(home: &Path) -> PathBuf {
-    folder(home, &THINKING)
+const CACHES: [(&Model, &str); 2] = [
+    (
+        &THINKING,
+        ".cache/huggingface/hub/models--unsloth--Qwen4-35B-A3B-GGUF/blobs",
+    ),
+    (
+        &GUESSING,
+        ".cache/huggingface/hub/models--incoai--Qwen4-35B-A3B-DFlash2/blobs",
+    ),
+];
+
+fn found(home: &Path, model: &Model) -> Option<PathBuf> {
+    let folder = folder(home, model);
+    let first = model.files.first()?;
+    ready(&folder, model.files).then(|| folder.join(first.path))
 }
 
 pub fn first(home: &Path) -> Option<PathBuf> {
-    let folder = place(home);
-    let found = ready(&folder, THINKING.files);
-    let first = THINKING.files.first()?;
-    found.then(|| folder.join(first.path))
+    found(home, &THINKING)
 }
 
-fn reused(folder: &Path, user: &Path) -> Result<(), String> {
-    for wanted in THINKING.files {
+pub fn guesser(home: &Path) -> Option<PathBuf> {
+    found(home, &GUESSING)
+}
+
+fn reused(folder: &Path, user: &Path, model: &Model, cache: &str) -> Result<(), String> {
+    for wanted in model.files {
         let to = folder.join(wanted.path);
-        let blob = user.join(CACHE).join(wanted.sum);
+        let blob = user.join(cache).join(wanted.sum);
         let fits = fs::metadata(&blob).is_ok_and(|found| found.len() == wanted.bytes);
         if to.exists() || !fits {
             continue;
@@ -50,9 +73,12 @@ fn reused(folder: &Path, user: &Path) -> Result<(), String> {
 }
 
 pub fn bring(home: &Path, user: Option<&Path>) -> Result<(), String> {
-    let folder = place(home);
-    if let Some(user) = user {
-        reused(&folder, user)?;
+    for (model, cache) in CACHES {
+        let folder = folder(home, model);
+        if let Some(user) = user {
+            reused(&folder, user, model, cache)?;
+        }
+        download(&folder, model, &crate::voice::fetched)?;
     }
-    download(&folder, &THINKING, &crate::voice::fetched)
+    Ok(())
 }

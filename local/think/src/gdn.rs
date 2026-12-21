@@ -20,9 +20,28 @@ pub struct Gdn {
     out: Matrix,
 }
 
+pub const TAPE: usize = 16;
+
+pub struct Tape {
+    packed: Buffer,
+    conv: Buffer,
+    q: Buffer,
+    k: Buffer,
+    steps: Buffer,
+}
+
 pub struct Recurrence {
     pub conv: Buffer,
     pub state: Buffer,
+    tape: Tape,
+}
+
+struct Rows<'a> {
+    packed: &'a Buffer,
+    conv: &'a Buffer,
+    q: &'a Buffer,
+    k: &'a Buffer,
+    steps: &'a Buffer,
 }
 
 impl Recurrence {
@@ -30,12 +49,37 @@ impl Recurrence {
         Ok(Recurrence {
             conv: device.zeros(3 * CHANNELS)?,
             state: device.zeros(VALUES * DIM * DIM)?,
+            tape: Tape {
+                packed: device.zeros(TAPE * PACKED)?,
+                conv: device.zeros(TAPE * CHANNELS)?,
+                q: device.zeros(TAPE * KEYS * DIM)?,
+                k: device.zeros(TAPE * KEYS * DIM)?,
+                steps: device.zeros(TAPE * VALUES * 2)?,
+            },
         })
     }
 
     pub fn clear(&mut self) {
         self.conv.bytes().fill(0);
         self.state.bytes().fill(0);
+    }
+
+    pub fn save(&mut self) -> Vec<u8> {
+        let mut saved = self.conv.bytes().to_vec();
+        saved.extend_from_slice(self.state.bytes());
+        saved
+    }
+
+    pub fn load(&mut self, saved: &[u8]) {
+        let conv = self.conv.bytes();
+        let (head, tail) = saved.split_at(conv.len().min(saved.len()));
+        if head.len() == conv.len() {
+            conv.copy_from_slice(head);
+        }
+        let state = self.state.bytes();
+        if state.len() == tail.len() {
+            state.copy_from_slice(tail);
+        }
     }
 }
 
@@ -70,29 +114,54 @@ impl Gdn {
         batch: &Batch,
         s: &Scratch,
         memory: &Recurrence,
-        count: usize,
+        at: [usize; 2],
     ) -> Result<(), String> {
-        let n = words(&[count]);
+        let [count, speculative] = at;
+        let tape = &memory.tape;
+        let rows = match speculative {
+            0 => Rows {
+                packed: &s.packed,
+                conv: &s.conv,
+                q: &s.q,
+                k: &s.k,
+                steps: &s.steps,
+            },
+            _ => Rows {
+                packed: &tape.packed,
+                conv: &tape.conv,
+                q: &tape.q,
+                k: &tape.k,
+                steps: &tape.steps,
+            },
+        };
+        let n = words(&[count, usize::from(speculative == 0)]);
         self.packed.apply(
             batch,
-            &step(&s.h, &s.packed, count, [WIDTH, PACKED]),
+            &step(&s.h, rows.packed, count, [WIDTH, PACKED]),
             PACKED,
         )?;
         self.pair
             .apply(batch, &step(&s.h, &s.pair, count, [WIDTH, 64]), 64)?;
-        let conv = [&s.packed, &self.taps, &memory.conv, &s.conv];
+        let conv = [rows.packed, &self.taps, &memory.conv, rows.conv];
         batch.call("gdn_conv", [[CHANNELS / 256, 1], [256, 1]], &conv, &n)?;
         batch.call(
             "gdn_keys",
             [[KEYS * 2, count], [DIM, 1]],
-            &[&s.conv, &s.q, &s.k],
+            &[rows.conv, rows.q, rows.k],
             &n,
         )?;
-        let gates = [&s.pair, &self.bias, &self.decay, &s.steps];
+        let gates = [&s.pair, &self.bias, &self.decay, rows.steps];
         batch.call("gdn_gates", [[1, count], [VALUES, 1]], &gates, &n)?;
-        let delta = [&s.conv, &s.q, &s.k, &s.steps, &memory.state, &s.heads];
+        let delta = [
+            rows.conv,
+            rows.q,
+            rows.k,
+            rows.steps,
+            &memory.state,
+            &s.heads,
+        ];
         batch.call("gdn_delta", [[DIM / 8, VALUES], [256, 1]], &delta, &n)?;
-        let norm = [&s.heads, &s.packed, &self.norm, &s.out];
+        let norm = [&s.heads, rows.packed, &self.norm, &s.out];
         batch.call("gdn_norm", [[VALUES, count], [DIM, 1]], &norm, &n)?;
         let width = VALUES * DIM;
         self.out.apply(
@@ -100,5 +169,27 @@ impl Gdn {
             &step(&s.out, &s.branch, count, [width, WIDTH]),
             WIDTH,
         )
+    }
+
+    pub fn settle(
+        &self,
+        batch: &Batch,
+        s: &Scratch,
+        memory: &Recurrence,
+        kept: usize,
+    ) -> Result<(), String> {
+        let tape = &memory.tape;
+        let n = words(&[kept, 1]);
+        let conv = [&tape.packed, &self.taps, &memory.conv, &s.conv];
+        batch.call("gdn_conv", [[CHANNELS / 256, 1], [256, 1]], &conv, &n)?;
+        let delta = [
+            &tape.conv,
+            &tape.q,
+            &tape.k,
+            &tape.steps,
+            &memory.state,
+            &s.heads,
+        ];
+        batch.call("gdn_delta", [[DIM / 8, VALUES], [256, 1]], &delta, &n)
     }
 }
