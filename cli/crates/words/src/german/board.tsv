@@ -66,7 +66,6 @@ Details	Details
 Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Disconnect	Trennen
 Divider	Trennlinie
-Do something else	Etwas anderes tun
 Done|button	Fertig
 Done|column	Fertig
 Drag a task here	Zieh eine Aufgabe hierher
@@ -164,8 +163,6 @@ Push the branch	Pusht den Branch
 Question	Frage
 Quote	Zitat
 Read|tool	Lesen
-Recent	Zuletzt
-Refresh changes	Änderungen aktualisieren
 Remove	Entfernen
 Remove the card and its worktree	Entfernt die Karte und ihren Worktree
 Remove the comment	Kommentar entfernen
@@ -206,20 +203,16 @@ Stopped|state	Gestoppt
 Strikethrough	Durchgestrichen
 Submit	Absenden
 Sync issues	Tickets synchronisieren
-Task	Aufgabe
 Task of {}	Aufgabe von {}
 Tasks	Aufgaben
-Tell the agent what to do instead	Sag dem Agenten, was er stattdessen tun soll
 Text style	Textstil
 The agent asks	Der Agent fragt
 The page did not load at the end?	Die Seite hat am Ende nicht geladen?
 Thinking...	Denkt nach...
-Todos	To-do-Liste
 Toggle theme	Design wechseln
 Type / to run a command	Tippe /, um einen Befehl auszuführen
 Type your answer	Gib deine Antwort ein
 Up to date	Auf dem neuesten Stand
-Update|tool	Aktualisieren
 Use mine	Meins verwenden
 Use the server's accounts	Die Konten des Servers nutzen
 Use {}?	{} verwenden?
@@ -349,7 +342,6 @@ Send {} comments	{} Kommentare senden
 Stages	Phasen
 Task actions	Aktionen der Aufgabe
 What should change?	Was soll sich ändern?
-Writing the plan	Plan wird geschrieben
 Add person	Person hinzufügen
 Add repository	Repository hinzufügen
 Back to the board	Zurück zum Board
@@ -580,3 +572,26 @@ Task created	Aufgabe erstellt
 Agents	Agenten
 Team members	Teammitglieder
 Moved to {}	Verschoben nach {}
+Allowed	Erlaubt
+Always allow	Immer erlauben
+Always allowed	Immer erlaubt
+Approve plan	Plan freigeben
+Command allowed	Befehl erlaubt
+Deploy	Ausrollen
+Dismissed	Verworfen
+Draft plan	Plan entwerfen
+Edited	Bearbeitet
+Fetched	Abgerufen
+Hide how it was planned	Planung ausblenden
+How it was planned · {} step	Planung · {} Schritt
+How it was planned · {} steps	Planung · {} Schritte
+Mapped	Kartiert
+Ran	Ausgeführt
+Read|done	Gelesen
+Retrying	Neuer Versuch
+Review|step	Prüfung
+Searched	Gesucht
+Task stopped	Aufgabe gestoppt
+Waiting on you	Wartet auf dich
+Write brief	Briefing schreiben
+Wrote	Geschrieben

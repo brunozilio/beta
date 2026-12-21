@@ -1,4 +1,4 @@
-import { h, icon, split, relative } from "./dom.js";
+import { h, split, relative } from "./dom.js";
 import { markdown, languageOf } from "./md.js";
 import { askedDetail, askedRow, commandLine } from "./asking.js";
 import { consoleOutput } from "./dialogs.js";
@@ -9,9 +9,26 @@ import { glyph, working } from "./glyphs.js";
 import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
 import { avatar } from "./avatar.js";
+import { BRIEF } from "./stages.js";
+import { slot } from "./slots.js";
 import { many, money, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
+const DONE = {
+  Read: () => t("Read|done"),
+  Edit: () => t("Edited"),
+  Write: () => t("Wrote"),
+  Grep: () => t("Searched"),
+  Glob: () => t("Searched"),
+  Bash: () => t("Ran"),
+  REPL: () => t("Ran"),
+  Skill: () => t("Skill|tool"),
+  WebFetch: () => t("Fetched"),
+  WebSearch: () => t("Searched"),
+  RepoMap: () => t("Mapped"),
+  ServiceMap: () => t("Mapped"),
+  NotebookEdit: () => t("Edited"),
+};
 const VERBS = {
   Read: () => t("Read|tool"),
   Edit: () => t("Edit|tool"),
@@ -20,7 +37,6 @@ const VERBS = {
   Glob: () => t("Find|tool"),
   Bash: () => t("Run|tool"),
   REPL: () => t("Run|tool"),
-  TodoWrite: () => t("Update|tool"),
   Skill: () => t("Skill|tool"),
   WebFetch: () => t("Fetch|tool"),
   WebSearch: () => t("Search|tool"),
@@ -42,13 +58,16 @@ const GLYPHS = {
   RepoMap: "search",
   ServiceMap: "search",
   WebFetch: "out",
-  TodoWrite: "todo",
   Skill: "spark",
 };
+const PER = 42;
 
 let toggled = null;
 let moving = null;
 let ticking = 0;
+const streams = new Map();
+
+const calm = () => Boolean(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
 function toneOf(item) {
   return item.status === "failed" ? "fail" : "";
@@ -147,12 +166,13 @@ function command(item, ctx, verb) {
   return entry(ctx, item, { mark: "terminal", tone: toneOf(item), lead: verb, code: text.split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
 }
 
-function todos(item, ctx) {
+function label(item, shown) {
   const list = Array.isArray(item.input?.todos) ? item.input.todos : [];
-  const done = list.filter((todo) => todo.status === "completed").length;
-  const mark = (todo) => (todo.status === "completed" ? glyph("done") : todo.status === "in_progress" ? h("span.todo-now", {}, glyph("wait")) : glyph("box"));
-  const body = () => h("ul.tl-doc.todos.inset", {}, list.map((todo) => h(`li${todo.status === "completed" ? ".done" : ""}`, {}, h("span.doc-box", {}, mark(todo)), h("span.doc-text", {}, todo.content || todo.activeForm || ""))));
-  return entry(ctx, item, { mark: "todo", tone: toneOf(item), lead: t("Update|tool"), name: t("Todos"), aside: side(`${done}/${list.length}`) }, body);
+  const now = list.find((todo) => todo.status === "in_progress");
+  const name = now ? now.content || now.activeForm || "" : "";
+  if (!name || name === shown.label) return null;
+  shown.label = name;
+  return h("div.tl-step.tl-mark", {}, h("div.tl-label", {}, name));
 }
 
 function other(item, ctx, verb) {
@@ -164,17 +184,18 @@ function other(item, ctx, verb) {
   return entry(ctx, item, props, () => codeCard({ className: "inset", label: item.name.toLowerCase(), copy: String(item.output), body: output(item, ctx) }));
 }
 
-function tool(item, ctx) {
+function tool(item, ctx, shown) {
   const input = item.input || {};
-  const verb = VERBS[item.name]?.() ?? item.name;
+  const verb = ((item.status === "running" ? VERBS : DONE)[item.name] || VERBS[item.name])?.() ?? item.name;
   if (item.status === "running" && ctx.asking === item.name) {
+    if (ctx.held) return null;
     const target = input.file_path ? split(relative(input.file_path, ctx.root)).base : input.description || String(input.command ?? "").split("\n")[0];
     return step(row({ mark: "wait", tone: "wait", lead: verb, code: target }));
   }
   if (item.name === "Read") return step(row({ mark: "doc", tone: "quiet", lead: verb, code: fileName(String(input.file_path ?? ""), ctx) }));
   if (item.name === "Edit" || item.name === "Write") return edit(item, ctx, verb);
   if (item.name === "Bash" || item.name === "REPL") return command(item, ctx, verb);
-  if (item.name === "TodoWrite") return todos(item, ctx);
+  if (item.name === "TodoWrite") return label(item, shown);
   return other(item, ctx, verb);
 }
 
@@ -185,31 +206,81 @@ function agent(item, ctx) {
   return entry(ctx, item, props, () => h("div.tl-doc.inset.prose", { html: markdown(item.output) }));
 }
 
-function planTitle(plan) {
-  const found = String(plan).match(/^#\s+(.+)$/m);
-  return found ? found[1].trim() : t("Plan");
+function headingOf(plan) {
+  return String(plan).match(/^#\s+(.+)$/m)?.[1].trim() || "";
 }
 
-function plan(item, items, index, card, ctx) {
+function planText(item, card, pending) {
+  return slot("plan", { card, item, pending }) || h("div.prose", { html: markdown(item.plan) });
+}
+
+function plan(item, items, index, card, ctx, before) {
   const after = items.slice(index + 1);
   const nextPlan = after.findIndex((each) => each.kind === "plan");
   const verdict = (nextPlan < 0 ? after : after.slice(0, nextPlan)).find((each) => each.kind === "verdict");
-  const title = planTitle(item.plan);
   if (!verdict && nextPlan < 0 && card.planState === "pending")
     return step(
-      row({ mark: "wait", tone: "wait", lead: t("Plan"), name: title }),
-      h("div.prop-card.inset", {}, h("header", {}, h("span.codecard-label", {}, t("Plan")), h("span.codecard-tools", {}, copyButton(item.plan))), h("div.prose.prop-body", { html: markdown(item.plan) })),
+      row({ mark: "wait", tone: "wait", lead: t("Plan ready") }),
+      h("div.prop-card.inset", {}, h("header", {}, h("span.codecard-label", {}, t("Plan")), h("span.codecard-tools", {}, copyButton(item.plan))), h("div.prose.prop-body", {}, planText(item, card, true))),
     );
-  const status = verdict ? (verdict.approved ? t("Approved") : t("Kept planning")) : nextPlan >= 0 ? t("Revised") : "";
+  const status = verdict ? "" : nextPlan >= 0 ? t("Revised") : "";
   const body = () =>
     h(
       "div.tl-doc.inset",
       {},
-      h("div.prose", { html: markdown(item.plan) }),
+      planText(item, card, false),
       verdict?.comments?.length ? h("div.comments-box", {}, h("h4", {}, t("Comments ({})", verdict.comments.length)), commentList(verdict.comments)) : null,
-      h("div.snippet-foot", {}, h("button.link", { type: "button", onclick: () => ctx.openPlan?.() }, t("Open plan"))),
+      h("div.snippet-foot", {}, before.length ? history(before, ctx, item) : null, h("button.link", { type: "button", onclick: () => ctx.openPlan?.() }, t("Open plan"))),
+      before.length && ctx.expanded.has(`${item.id}:history`) ? h("div.tl-history", {}, before) : null,
     );
-  return entry(ctx, item, { mark: "list", tone: verdict && !verdict.approved ? "quiet" : "", lead: t("Plan"), name: title, aside: side(status) }, body);
+  return entry(ctx, item, { mark: "list", tone: verdict && !verdict.approved ? "quiet" : "", lead: t("Plan"), name: headingOf(item.plan), aside: side(status) }, body);
+}
+
+function history(before, ctx, item) {
+  const key = `${item.id}:history`;
+  const open = ctx.expanded.has(key);
+  const steps = before.filter((node) => node.classList.contains("tl-step")).length;
+  return h("button.link", { type: "button", "aria-expanded": String(open), onclick: () => ctx.toggle(key) }, open ? t("Hide how it was planned") : many("How it was planned · {} step", "How it was planned · {} steps", steps));
+}
+
+function judgedBy(item, ctx) {
+  if (!item.approved) return step(row({ mark: "list", tone: "quiet", lead: t("Kept planning"), dim: item.said || "" }));
+  const by = item.by?.name ? avatar(item.by, { tag: "span.avatar.tl-who", people: ctx.people?.() || [], label: true }) : null;
+  return step(row({ mark: "check", lead: t("Approved"), aside: by }));
+}
+
+function brief(card, ctx) {
+  const by = card.author?.name ? avatar(card.author, { tag: "span.avatar.tl-who", people: ctx.people?.() || [], label: true }) : null;
+  const body = () => slot("brief", { card, draft: false }) || h("div.tl-doc.inset.prose", { html: markdown(card.description || card.title || "") });
+  const node = entry(ctx, { id: BRIEF, status: "done" }, { mark: "doc", lead: t("Brief"), aside: by }, body);
+  node.dataset.item = BRIEF;
+  return node;
+}
+
+function draft(card, ctx) {
+  const start = ctx.start?.(card);
+  const node = step(
+    row({ mark: "wait", tone: "wait", lead: t("Draft") }),
+    h(
+      "section.tl-ask.inset",
+      { "aria-label": t("Brief") },
+      slot("brief", { card, draft: true }) || h("div.tl-doc.prose", { html: markdown(card.description || card.title || "") }),
+      start ? h("div.actions", {}, h("button.btn.primary", { type: "button", disabled: start.disabled, onclick: start.run }, t("Start planning"), h("kbd", {}, "↵"))) : null,
+    ),
+  );
+  node.dataset.item = BRIEF;
+  return node;
+}
+
+function failed(card, ctx) {
+  if (card.state !== "failed" || !ctx.retry) return null;
+  if (ctx.halted) return h("div.tl-halt", {}, row({ mark: "cross", tone: "quiet", lead: t("Stopped|state") }));
+  return h(
+    "div.actions.tl-fail-acts",
+    {},
+    h("button.btn.primary", { type: "button", onclick: ctx.retry }, t("Retry"), h("kbd", {}, "↵")),
+    h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Stop")),
+  );
 }
 
 function asked(item, ctx) {
@@ -230,8 +301,42 @@ function musing(text) {
   return h("div.thought-text.inset", {}, parts.map((part) => h("p", {}, part)));
 }
 
+function upto(pieces, count) {
+  let left = count;
+  const out = [];
+  for (const piece of pieces) {
+    if (piece.trim() && left-- <= 0) break;
+    out.push(piece);
+  }
+  return out.join("").trimEnd();
+}
+
+function advance(id) {
+  const kept = streams.get(id);
+  const nodes = document.querySelectorAll(`[data-stream="${id}"]`);
+  if (!kept || !nodes.length || kept.shown >= kept.total) {
+    clearInterval(kept?.timer);
+    if (kept) kept.timer = 0;
+    return;
+  }
+  kept.shown += Math.max(1, Math.ceil((kept.total - kept.shown) / 12));
+  for (const node of nodes) node.textContent = upto(kept.pieces, kept.shown);
+}
+
+function streamed(item) {
+  const pieces = String(item.text ?? "").trim().split(/(\s+)/);
+  const total = pieces.filter((piece) => piece.trim()).length;
+  const kept = streams.get(item.id) || { shown: total, timer: 0 };
+  streams.set(item.id, kept);
+  Object.assign(kept, { pieces, total });
+  if (calm()) kept.shown = total;
+  if (kept.shown < total && !kept.timer) kept.timer = setInterval(() => advance(item.id), PER);
+  return upto(pieces, kept.shown);
+}
+
 function thought(item, card, ctx) {
-  if (item.status === "running" && card.state === "running") return step(row({ mark: working(), tone: "thinking", lead: t("Thinking...") }), h("div.fold.live", {}, h("div.fold-in", {}, musing(item.text))));
+  if (item.status === "running" && card.state === "running") return step(row({ mark: working(), tone: "thinking", lead: t("Thinking...") }), h("div.fold.live", {}, h("div.fold-in", {}, h("div.thought-text.inset", { "data-stream": item.id }, streamed(item)))));
+  streams.delete(item.id);
   return entry(ctx, item, { mark: "think", tone: "quiet", lead: t("Thought"), dim: item.took ? took(item.took) : "" }, () => musing(item.text));
 }
 
@@ -306,34 +411,22 @@ function workingRow(card) {
   return h("div.tl-step.working", {}, row({ mark: working(), tone: "thinking", lead: busy ? t("Working...") : t("Thinking..."), aside: since }));
 }
 
-export function timeline(card, ctx) {
-  moving = toggled;
-  toggled = null;
-  const nodes = [];
+function decided(items) {
+  let verdict = -1;
+  for (let index = items.length - 1; index >= 0 && verdict < 0; index -= 1) if (items[index].kind === "verdict" && items[index].approved) verdict = index;
+  for (let index = verdict - 1; index > 0; index -= 1) if (items[index].kind === "plan") return index;
+  return -1;
+}
+
+function lay(card, ctx, to, planned) {
   const items = card.items;
-  const waiting = items.find((item) => item.kind === "ask" && item.status === "pending" && item.ask === "permission");
-  ctx.asking = waiting?.tool || "";
+  const shown = { label: "" };
   const hasAgents = items.some((item) => item.kind === "agent");
-  const chips = [card.key ? h("span.ref-chip", {}, icon(card.source === "local" ? "lines" : "issue"), card.key) : null, ctx.projectName?.() ? h("span.ref-chip", {}, icon("repo"), ctx.projectName()) : null].filter(Boolean);
-  const refs = chips.length ? h("div.refs", {}, chips) : null;
-  const opener = items.find((item) => item.kind !== "note");
-  if (opener?.kind !== "user" && !ctx.plain) nodes.push(h("div.bubble", {}, refs, card.title, shownImages(card, card.images)));
-  let previous = null;
-  function push(node) {
-    if (!node) return;
-    if (node.classList.contains("tl-step")) {
-      if (previous) {
-        node.classList.add("joined");
-        previous.classList.add("links");
-      }
-      previous = node;
-    } else previous = null;
-    nodes.push(node);
-  }
+  const lastError = items.findLastIndex((item) => item.kind === "error");
   function made(item, index) {
     switch (item.kind) {
       case "user": {
-        const bubble = h("div.bubble", {}, item === opener && !ctx.plain ? refs : null, item.text, shownImages(card, item.images, !item.text), item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
+        const bubble = h("div.bubble", {}, item.text, shownImages(card, item.images, !item.text), item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
         return item.by?.name ? h("div.bubble-row", {}, avatar(item.by, { tag: "span.avatar", people: ctx.people?.() || [], label: true }), bubble) : bubble;
       }
       case "thought":
@@ -342,13 +435,13 @@ export function timeline(card, ctx) {
         if (repeated(items, index)) return null;
         return h(`div.tl-step.tl-say${card.state === "running" && index === items.length - 1 ? ".live" : ""}`, {}, h("div.prose.tl-prose", { html: markdown(item.text) }));
       case "tool":
-        return HIDDEN.has(item.name) && !(item.name === "Agent" && !hasAgents) ? null : tool(item, ctx);
+        return HIDDEN.has(item.name) && !(item.name === "Agent" && !hasAgents) ? null : tool(item, ctx, shown);
       case "agent":
         return agent(item, ctx);
       case "plan":
-        return plan(item, items, index, card, ctx);
+        return plan(item, items, index, card, ctx, index === planned ? joined(lay(card, ctx, planned, -1)) : []);
       case "verdict":
-        return items.slice(0, index).some((each) => each.kind === "plan") ? null : h("div.bubble", {}, item.said);
+        return items.slice(0, index).some((each) => each.kind === "plan") ? judgedBy(item, ctx) : h("div.bubble", {}, item.said);
       case "result":
         return answer(item, ctx, tallyOf(items, index));
       case "ask":
@@ -358,20 +451,57 @@ export function timeline(card, ctx) {
       case "console":
         return tallyOf(items, index + 1) ? null : consoleOutput(item);
       case "error":
-        return step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), h("pre.tl-error.inset", {}, item.text));
+        return step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), h("pre.tl-error.inset", {}, item.text), index === lastError ? failed(card, ctx) : null);
       default:
         return null;
     }
   }
-  items.forEach((item, index) => {
+  const nodes = [];
+  items.slice(0, to).forEach((item, index) => {
+    if (planned > 0 && index < planned) return;
     const node = made(item, index);
     if (!node) return;
     node.dataset.item ||= `${item.id}:0`;
-    push(node);
+    nodes.push(node);
   });
-  const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";
-  if (card.state === "running" && !pondering) push(workingRow(card));
-  return entering(card, nodes);
+  return nodes;
 }
 
-export { planTitle };
+export function timeline(card, ctx) {
+  moving = toggled;
+  toggled = null;
+  const items = card.items;
+  const waiting = items.find((item) => item.kind === "ask" && item.status === "pending" && item.ask === "permission");
+  ctx.asking = waiting?.tool || "";
+  const held = ctx.plain ? null : ctx.waiting?.(card) || null;
+  ctx.held = Boolean(held);
+  if (!ctx.plain && card.column === "backlog" && !items.length && card.state !== "running") return entering(card, [draft(card, ctx)]);
+  const nodes = lay(card, ctx, items.length, ctx.plain ? -1 : decided(items));
+  if (!ctx.plain) nodes.unshift(brief(card, ctx));
+  if (!ctx.plain) nodes.push(...[slot("pulls", { card })].flat().filter(Boolean));
+  if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
+  if (held) nodes.push(waitingRow(held));
+  const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";
+  if (card.state === "running" && !pondering && !held) nodes.push(workingRow(card));
+  return entering(card, joined(nodes));
+}
+
+function waitingRow(held) {
+  const node = step(row({ mark: "wait", tone: "wait", lead: t("Waiting on you"), hint: held.hint }), h("div.tl-ask.inset", {}, held.body));
+  node.dataset.item = held.key || "waiting";
+  return node;
+}
+
+function joined(nodes) {
+  let previous = null;
+  for (const node of nodes) {
+    const steps = node.classList.contains("tl-step");
+    node.classList.remove("joined", "links");
+    if (steps && previous) {
+      node.classList.add("joined");
+      previous.classList.add("links");
+    }
+    previous = steps ? node : null;
+  }
+  return [...nodes];
+}

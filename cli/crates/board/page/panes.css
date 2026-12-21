@@ -22,9 +22,12 @@ body.resizing iframe { pointer-events: none !important; }
 .main.split > .view-pane:last-child { flex: 1 1 0; min-width: 360px; border-left: 1px solid var(--line); }
 .pane-body { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; }
 
-.pane-top { gap: 8px; }
-.pane-top .crumbs { flex: 0 1 auto; }
-.pane-top .top-tools { flex: 1 0 auto; margin-left: 0; }
+.pane-top { gap: 8px; min-width: 0; }
+.view-pane > .pane-top .crumbs { flex: 0 1000 auto; min-width: 40px; overflow: hidden; }
+.view-pane > .pane-top .crumb { flex: none; }
+.view-pane > .pane-top .crumb-title { flex: 0 1 auto; min-width: 0; }
+.view-pane > .pane-top .top-tools { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; }
+.view-pane > .pane-top > :is(.pane-step, .views, .pane-tools) { flex: none; }
 .pane-top .crumb-title { transition: color var(--fade) var(--ease); }
 .main.split > .view-pane:not(.active) .pane-top .crumb-title { color: var(--text-3); }
 .main.split > .view-pane.active > .pane-top { box-shadow: inset 0 2px 0 var(--ring); }

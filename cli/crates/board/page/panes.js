@@ -129,6 +129,10 @@ function createSlot(pane, place) {
       slot.sides = list;
       paintSides();
     },
+    menu: (groups) => {
+      slot.menu = groups;
+      paintChrome();
+    },
     reveal: (edge) => {
       const side = slot.sides.find((each) => each.edge === edge);
       if (!side) return;
@@ -161,20 +165,21 @@ function createSlot(pane, place) {
     return h("span.pane-who", { role: "img", "aria-label": label, "data-tip": label }, face(person, ".small"));
   }
 
+  function moreOf(split) {
+    const label = split ? t("Pane options") : t("Task actions");
+    const groups = () => [...(slot.menu?.() || []), ...(split ? [{ items: [{ label: t("Move to the other side"), icon: "split", run: () => go(swapped(now())) }, { label: t("Close pane"), icon: "x", run: () => go(closed(now(), slot.at)) }] }] : [])];
+    if (!split && !slot.menu) return null;
+    const more = h("button.icon-btn.pane-tool.pane-more", { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": label, "data-tip": label }, icon("more"));
+    more.addEventListener("click", () => toggleMenu({ anchor: more, label, groups: groups().filter((group) => group.items.length) }));
+    return more;
+  }
+
   function paintChrome() {
     const split = now().panes.length > 1;
     const toggles = slot.narrow ? slot.sides.filter((side) => !side.element.hidden).map((side) => sideButton(side, slot.over === side.edge, () => overlay(slot.over === side.edge ? "" : side.edge))) : [];
-    const more = h("button.icon-btn.pane-tool", { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Pane options"), "data-tip": t("Pane options") }, icon("more"));
-    more.addEventListener("click", () =>
-      toggleMenu({
-        anchor: more,
-        label: t("Pane options"),
-        groups: [{ items: [{ label: t("Move to the other side"), icon: "split", run: () => go(swapped(now())) }, { label: t("Close pane"), icon: "x", run: () => go(closed(now(), slot.at)) }] }],
-      }),
-    );
     const shut = h("button.icon-btn.pane-tool", { type: "button", "aria-label": t("Close pane"), "data-tip": t("Close pane"), onclick: () => go(closed(now(), slot.at)) }, icon("x"));
     const splitter = h("button.icon-btn.pane-tool", { type: "button", "aria-label": t("Split"), "data-tip": t("Split"), "data-keys": "⌘ \\", onclick: toggle }, icon("split"));
-    replace(chrome, who(), toggles, split ? [more, shut] : pane.id ? splitter : null);
+    replace(chrome, split || slot.narrow ? null : who(), toggles, moreOf(split), split ? shut : pane.id ? splitter : null);
   }
 
   function aside(entryTo) {

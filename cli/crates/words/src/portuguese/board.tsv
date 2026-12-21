@@ -66,7 +66,6 @@ Details	Detalhes
 Discard unsaved changes?	Descartar as alterações não salvas?
 Disconnect	Desconectar
 Divider	Divisória
-Do something else	Fazer outra coisa
 Done|button	Pronto
 Done|column	Concluído
 Drag a task here	Arraste uma tarefa para cá
@@ -164,8 +163,6 @@ Push the branch	Envia o branch
 Question	Pergunta
 Quote	Citação
 Read|tool	Ler
-Recent	Recentes
-Refresh changes	Atualizar alterações
 Remove	Remover
 Remove the card and its worktree	Remove o cartão e o worktree dele
 Remove the comment	Remover o comentário
@@ -206,20 +203,16 @@ Stopped|state	Parou
 Strikethrough	Tachado
 Submit	Enviar
 Sync issues	Sincronizar issues
-Task	Tarefa
 Task of {}	Tarefa de {}
 Tasks	Tarefas
-Tell the agent what to do instead	Diga ao agente o que fazer em vez disso
 Text style	Estilo do texto
 The agent asks	O agente pergunta
 The page did not load at the end?	A página não abriu no final?
 Thinking...	Pensando...
-Todos	Lista de afazeres
 Toggle theme	Alternar tema
 Type / to run a command	Digite / para rodar um comando
 Type your answer	Digite sua resposta
 Up to date	Tudo em dia
-Update|tool	Atualizar
 Use mine	Usar a minha
 Use the server's accounts	Usar as contas do servidor
 Use {}?	Usar {}?
@@ -349,7 +342,6 @@ Send {} comments	Enviar {} comentários
 Stages	Etapas
 Task actions	Ações da tarefa
 What should change?	O que deve mudar?
-Writing the plan	Escrevendo o plano
 Add person	Adicionar pessoa
 Add repository	Adicionar repositório
 Back to the board	Voltar ao quadro
@@ -580,3 +572,26 @@ Task created	Tarefa criada
 Agents	Agentes
 Team members	Membros da equipe
 Moved to {}	Movida para {}
+Allowed	Permitido
+Always allow	Sempre permitir
+Always allowed	Sempre permitido
+Approve plan	Aprovar o plano
+Command allowed	Comando permitido
+Deploy	Implantar
+Dismissed	Dispensado
+Draft plan	Rascunhar o plano
+Edited	Editou
+Fetched	Buscou
+Hide how it was planned	Ocultar como foi planejado
+How it was planned · {} step	Como foi planejado · {} passo
+How it was planned · {} steps	Como foi planejado · {} passos
+Mapped	Mapeou
+Ran	Rodou
+Read|done	Leu
+Retrying	Tentando de novo
+Review|step	Revisão
+Searched	Pesquisou
+Task stopped	Tarefa parada
+Waiting on you	Esperando por você
+Write brief	Escrever o briefing
+Wrote	Escreveu
