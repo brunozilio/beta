@@ -10,6 +10,7 @@ pub const ALL_FILES: usize = 1000;
 pub const FLOWS: usize = 4;
 pub const STEPS: usize = 12;
 pub const CAPTURES: usize = 4;
+pub const TOUCHES: usize = FLOWS * STEPS;
 const PATH: usize = 1024;
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -25,6 +26,7 @@ pub struct Cluster {
     pub changes: Vec<String>,
     pub files: Vec<String>,
     pub flows: Vec<(String, Vec<String>)>,
+    pub touches: Vec<(String, usize)>,
     pub captures: Vec<Capture>,
 }
 
@@ -89,6 +91,23 @@ fn flow(value: &Value) -> Result<(String, Vec<String>), String> {
     Ok((name, lines(value, "steps", STEPS)?))
 }
 
+fn touch(value: &Value, flows: &[(String, Vec<String>)]) -> Result<(String, usize), String> {
+    let flow = line(value.get("flow"), "a touch's flow", NAME)?;
+    let mut named = flows.iter().filter(|(name, _)| *name == flow);
+    let steps = match (named.next(), named.next()) {
+        (Some((_, steps)), None) => steps.len(),
+        (None, _) => return Err(format!("a touch names {flow}, which is none of its flows")),
+        (Some(_), Some(_)) => return Err(format!("two flows are named {flow}")),
+    };
+    let step = value.get("step").and_then(Value::as_f64).unwrap_or(0.0);
+    if step.fract() != 0.0 || step < 1.0 || step > steps as f64 {
+        return Err(format!(
+            "a touch of {flow} must name a step from 1 to {steps}"
+        ));
+    }
+    Ok((flow, step as usize))
+}
+
 fn capture(value: &Value) -> Result<Capture, String> {
     let side = |key: &str| match value.get(key) {
         None | Some(Value::Null) => Ok(None),
@@ -114,11 +133,15 @@ fn cluster(value: &Value) -> Result<Cluster, String> {
     let files = counted(value, "files", (1, FILES))?.iter();
     let files = files.map(|one| path(Some(one), "file"));
     let flows = counted(value, "flows", (0, FLOWS))?.iter().map(flow);
+    let flows = flows.collect::<Result<Vec<_>, _>>()?;
+    let touches = counted(value, "touches", (0, TOUCHES))?.iter();
+    let touches = touches.map(|one| touch(one, &flows));
     let captures = counted(value, "captures", (0, CAPTURES))?.iter();
     Ok(Cluster {
         changes: lines(value, "changes", CHANGES)?,
         files: files.collect::<Result<_, _>>()?,
-        flows: flows.collect::<Result<_, _>>()?,
+        touches: touches.collect::<Result<_, _>>()?,
+        flows,
         captures: captures.map(capture).collect::<Result<_, _>>()?,
         name,
     })

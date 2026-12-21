@@ -37,6 +37,9 @@ fn cluster(cluster: &Cluster, extra: Vec<(&str, Value)>) -> Value {
     let flow = |(name, steps): &(String, Vec<String>)| {
         object(vec![("name", string(name)), ("steps", texts(steps))])
     };
+    let touch = |(flow, step): &(String, usize)| {
+        object(vec![("flow", string(flow)), ("step", figure(*step as u64))])
+    };
     let capture = |capture: &Capture| {
         object(vec![
             ("before", named(&capture.before)),
@@ -51,6 +54,10 @@ fn cluster(cluster: &Cluster, extra: Vec<(&str, Value)>) -> Value {
         (
             "flows",
             Value::Array(cluster.flows.iter().map(flow).collect()),
+        ),
+        (
+            "touches",
+            Value::Array(cluster.touches.iter().map(touch).collect()),
         ),
         (
             "captures",

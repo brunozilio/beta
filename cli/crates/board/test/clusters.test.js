@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parse } from "../page/patch.js";
-import { clustersOf, left, reviewed, startOf, stepped, tabsOf, waiting } from "../page/reviewmap.js";
+import { clustersOf, left, reviewed, startOf, stepped, tabsOf, touched, waiting } from "../page/reviewmap.js";
 import { picturesOf } from "../page/reviewshots.js";
 
 const file = (path) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-a\n+b\n`;
@@ -51,4 +51,14 @@ test("only a cluster with captures or flows offers those tabs, and stepping stay
   assert.equal(stepped(3, 2, 1), 2);
   assert.equal(stepped(3, 0, -1), 0);
   assert.equal(stepped(3, 1, 1), 2);
+});
+
+test("a cluster highlights the steps of its flows it touches, and a map recorded without them highlights none", () => {
+  const touching = { ...MAP, clusters: MAP.clusters.map((each, at) => (at === 1 ? { ...each, touches: [{ flow: "Checkout", step: 2 }] } : each)) };
+  const [, toggle] = clustersOf(touching, FILES);
+  const flow = toggle.flows[0];
+  assert.deepEqual(flow.steps.map((_, at) => touched(toggle, flow, at)), [false, true]);
+  const [, before] = clustersOf(MAP, FILES);
+  assert.deepEqual(before.touches, []);
+  assert.deepEqual(flow.steps.map((_, at) => touched(before, flow, at)), [false, false]);
 });

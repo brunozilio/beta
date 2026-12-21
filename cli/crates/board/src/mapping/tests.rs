@@ -179,3 +179,40 @@ fn only_a_review_map_the_tool_accepted_is_taken_from_the_timeline() {
     heard(&[tool("done")], &ended(true), &mut folded);
     assert_eq!(folded.review, Some(input));
 }
+
+#[test]
+fn a_cluster_keeps_the_steps_of_its_flows_it_touches_and_a_map_without_them_still_reads() {
+    let (root, data) = (Scratch::new("map"), Scratch::new("map"));
+    let checkout = r#"{"name":"Checkout","steps":["Open the cart","Pay"]}"#;
+    let with = |touches: &str| {
+        format!(
+            r#"{{"name":"Vault","changes":["x"],"files":["api/vault.ts"],"flows":[{checkout}],"touches":[{touches}]}}"#
+        )
+    };
+    let changes = diff(&[("api/vault.ts", "a")]);
+    let given = map(&with(r#"{"flow":"Checkout","step":2}"#));
+    let (card, _) = kept(&given, &changes, &shelf(&root, &data));
+    let map = shown(&card, &changes);
+    let touched = list(&list(&map, "clusters")[0], "touches");
+    assert_eq!(text(&touched[0], "flow"), "Checkout");
+    assert_eq!(whole(&touched[0], "step"), Some(2));
+    assert!(refused(&with(r#"{"flow":"Refund","step":1}"#)).contains("none of its flows"));
+    assert!(refused(&with(r#"{"flow":"Checkout","step":3}"#)).contains("from 1 to 2"));
+    assert!(refused(&with(r#"{"flow":"Checkout","step":0.5}"#)).contains("from 1 to 2"));
+    let twice = with(r#"{"flow":"Checkout","step":1}"#)
+        .replace(checkout, &format!("{checkout},{checkout}"));
+    assert!(refused(&twice).contains("two flows are named Checkout"));
+    let mut before = Card::blank("map-2", vec![]);
+    before.set(
+        "review",
+        parsed(&format!(
+            r#"{{"at":1,"start":"Vault","clusters":[{{"name":"Vault","changes":["x"],"files":["api/vault.ts"],"flows":[{checkout}]}}]}}"#
+        )),
+    );
+    let old = shown(&before, &changes);
+    assert!(list(&list(&old, "clusters")[0], "touches").is_empty());
+    assert_eq!(
+        text(&list(&list(&old, "clusters")[0], "flows")[0], "name"),
+        "Checkout"
+    );
+}

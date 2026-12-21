@@ -178,6 +178,9 @@
 .rv-flow ol { margin: 0; padding: 0; list-style: none; }
 .rv-flow li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 32px; font-size: var(--type-base); color: var(--text-2); }
 .rv-step { position: relative; flex: none; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--mark); }
+.rv-flows.touching li { color: var(--text-3); }
+.rv-flows.touching li.touched { color: var(--text); }
+.rv-flow li.touched .rv-step { background: var(--unread); box-shadow: none; }
 .rv-flow li + li .rv-step::before { content: ""; position: absolute; left: 3.5px; bottom: 11px; width: 1px; height: 21px; background: var(--ring-strong); }
 .rv-capture { display: flex; align-items: center; gap: 8px; min-height: 20px; margin: 0 0 12px; font-size: var(--type-meta); color: var(--text-3); }
 .rv-capture .glyph { flex: none; }

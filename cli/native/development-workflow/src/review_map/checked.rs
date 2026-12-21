@@ -9,6 +9,7 @@ pub const ALL_FILES: usize = 1000;
 pub const FLOWS: usize = 4;
 pub const STEPS: usize = 12;
 pub const CAPTURES: usize = 4;
+pub const TOUCHES: usize = FLOWS * STEPS;
 const PATH: usize = 1024;
 const PICTURES: [&str; 5] = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
 
@@ -93,6 +94,37 @@ fn captures(cluster: &Value, counted: &mut Counted) -> Result<(), String> {
     Ok(())
 }
 
+fn touches(cluster: &Value, flows: &[(String, usize)]) -> Result<(), String> {
+    for touch in items(cluster, "touches", (0, TOUCHES))? {
+        let flow = line(touch.get("flow"), "a touch's flow", NAME)?;
+        let named: Vec<usize> = flows
+            .iter()
+            .filter(|(name, _)| *name == flow)
+            .map(|(_, steps)| *steps)
+            .collect();
+        let steps = match named.as_slice() {
+            [steps] => *steps,
+            [] => {
+                return Err(format!(
+                    "a touch names the flow {flow}, which is none of its cluster's flows; name one of them"
+                ));
+            }
+            _ => {
+                return Err(format!(
+                    "two flows are named {flow}; name each its own to say which steps change"
+                ));
+            }
+        };
+        let step = touch.get("step").and_then(Value::as_f64).unwrap_or(0.0);
+        if step.fract() != 0.0 || step < 1.0 || step > steps as f64 {
+            return Err(format!(
+                "a touch of {flow} must name a step from 1 to {steps}"
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn cluster(
     cluster: &Value,
     seen: &mut Vec<String>,
@@ -111,12 +143,16 @@ fn cluster(
         }
         seen.push(file);
     }
+    let mut flows = Vec::new();
     for flow in items(cluster, "flows", (0, FLOWS))? {
-        line(flow.get("name"), "a flow's name", NAME)?;
-        for step in items(flow, "steps", (1, STEPS))? {
+        let name = line(flow.get("name"), "a flow's name", NAME)?;
+        let steps = items(flow, "steps", (1, STEPS))?;
+        for step in steps {
             line(Some(step), "a step", LINE)?;
         }
+        flows.push((name, steps.len()));
     }
+    touches(cluster, &flows)?;
     captures(cluster, counted)?;
     Ok(name)
 }

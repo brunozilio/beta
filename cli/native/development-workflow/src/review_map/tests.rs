@@ -65,3 +65,38 @@ fn a_screenshot_must_be_a_picture_that_was_taken() {
     let parsed: Value = args(&map(VAULT));
     assert!(recorded(&rig, &parsed.to_json()).is_ok());
 }
+
+#[test]
+fn a_cluster_names_the_steps_of_its_flows_it_changes_and_nothing_else() {
+    let rig = Rig::new();
+    let with = |flows: &str, touches: &str| {
+        let cluster = VAULT.replace(
+            r#""files""#,
+            &format!(r#""flows":[{flows}],"touches":[{touches}],"files""#),
+        );
+        recorded(&rig, &map(&cluster))
+    };
+    let checkout = r#"{"name":"Checkout","steps":["Open the cart","Pay"]}"#;
+    let input = map(&VAULT.replace(
+        r#""files""#,
+        &format!(r#""flows":[{checkout}],"touches":[{{"flow":"Checkout","step":2}}],"files""#),
+    ));
+    assert!(ReviewMap.schema().validate(&args(&input)).is_ok());
+    assert!(with(checkout, r#"{"flow":"Checkout","step":2}"#).is_ok());
+    assert!(
+        with(checkout, r#"{"flow":"Refund","step":1}"#)
+            .unwrap_err()
+            .contains("none of its cluster's flows")
+    );
+    for step in ["0", "3", "1.5"] {
+        let touch = format!(r#"{{"flow":"Checkout","step":{step}}}"#);
+        assert!(with(checkout, &touch).unwrap_err().contains("from 1 to 2"));
+    }
+    let twice = format!("{checkout},{checkout}");
+    assert!(
+        with(&twice, r#"{"flow":"Checkout","step":1}"#)
+            .unwrap_err()
+            .contains("two flows are named Checkout")
+    );
+    assert!(with(&twice, "").is_ok());
+}

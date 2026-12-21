@@ -7,7 +7,7 @@ export function clustersOf(map, files) {
   const present = new Map(files.map((file) => [file.path, file]));
   const each = (cluster) => {
     const own = (cluster.files || []).filter((path) => present.has(path)).map((path) => present.get(path));
-    return { ...cluster, name: cluster.other ? t("Other changes") : cluster.name, files: own, stale: cluster.stale || [], flows: cluster.flows || [], captures: cluster.captures || [], changes: cluster.changes || [] };
+    return { ...cluster, name: cluster.other ? t("Other changes") : cluster.name, files: own, stale: cluster.stale || [], flows: cluster.flows || [], touches: cluster.touches || [], captures: cluster.captures || [], changes: cluster.changes || [] };
   };
   return map.clusters.map(each).filter((cluster) => cluster.files.length);
 }
@@ -75,9 +75,14 @@ export function changesView(cluster) {
   return h("section.rv-changes", {}, h("h2.rv-label", {}, t("What changes")), h("ul.rv-bullets", {}, cluster.changes.map((line) => h("li", {}, line))));
 }
 
+export function touched(cluster, flow, step) {
+  return cluster.touches.some((each) => each.flow === flow.name && each.step === step + 1);
+}
+
 export function flowsView(cluster) {
+  const touching = cluster.touches.length ? ".touching" : "";
   return h(
-    "div.rv-flows",
+    `div.rv-flows${touching}`,
     {},
     cluster.flows.map((flow) =>
       h(
@@ -87,7 +92,10 @@ export function flowsView(cluster) {
         h(
           "ol",
           {},
-          (flow.steps || []).map((step) => h("li", {}, h("i.rv-step", { "aria-hidden": "true" }), h("span", {}, step))),
+          (flow.steps || []).map((step, at) => {
+            const on = touched(cluster, flow, at);
+            return h(`li${on ? ".touched" : ""}`, { "aria-label": on ? t("{}, changed here", step) : null }, h("i.rv-step", { "aria-hidden": "true" }), h("span", {}, step));
+          }),
         ),
       ),
     ),
