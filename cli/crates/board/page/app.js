@@ -114,7 +114,7 @@ export function projectName(card) {
 }
 
 const ROUTES = [
-  { name: "card", hash: (view) => `#/task/${view.id}`, read: (hash) => hash.match(/^#\/task\/([0-9a-f-]{36})/)?.slice(1, 2), mount: (main, view) => mountSession(main, view.id) },
+  { name: "card", hash: (view) => `#/task/${view.id}`, read: (hash) => hash.match(/^#\/task\/([0-9a-f-]{36})/)?.slice(1, 2), mount: (main, view, tools) => mountSession(main, view.id, tools) },
   { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSettings },
   { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => (state.may.drive ? hash.match(/^#\/settings\/([a-z]+)/)?.slice(1, 2) : null), mount: mountSettings },
   { name: "board", hash: () => "#/", read: () => [""], mount: (main, view, tools) => mountBoard(main, tools) },

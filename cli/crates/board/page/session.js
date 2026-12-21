@@ -1,60 +1,63 @@
-import { h, icon, replace, ago } from "./dom.js";
-import { markdown } from "./md.js";
-import { api, attempt, card as cardOf, open, newTask, projectName, projectOf, repoName, state, toast, widen } from "./app.js";
+import { h, icon, replace, ago, relative } from "./dom.js";
+import { api, attempt, card as cardOf, open, projectName, repoName, state, toast } from "./app.js";
 import { createComposer, filesOf } from "./composer.js";
-import { timeline, planTitle } from "./timeline.js";
+import { timeline } from "./timeline.js";
 import { diffView } from "./diff.js";
 import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
-import { commentable, commentList } from "./comments.js";
-import { sash } from "./sash.js";
+import { restore, sash } from "./sash.js";
 import { brand, LOGO } from "./brand.js";
+import { pullTitle } from "./cardview.js";
+import { typing } from "./rail.js";
+import { anchorsOf, liveState, neighbours, reachOf, stagesOf } from "./stages.js";
+import { moreButton, stageHop, stagesPane, taskHop } from "./stepper.js";
+import { judgeable, verdictKey, verdictOf } from "./verdict.js";
 import { many, t } from "./words.js";
 
 const hasRepos = (card) => (card.trees ? card.trees.length > 0 : Boolean(card.repo));
 
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+const LOCK = 700;
 
 function rise(element) {
   if (still.matches) return;
   element.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" });
 }
 
-const SEND_CHOICES = [{ id: "send", label: () => t("Send and keep planning") }];
+function lastPlan(card) {
+  for (let index = card.items.length - 1; index >= 0; index -= 1) if (card.items[index].kind === "plan") return card.items[index];
+  return null;
+}
 
-const PLAN_CHOICES = [
-  { id: "accept", label: () => t("Yes, start working") },
-  { id: "keep", label: () => t("No, keep planning") },
-];
-
-export function mountSession(root, id) {
-  const view = state.docs[id] || (state.docs[id] = { doc: "", expanded: new Set(), folded: new Set(), diff: null, diffAt: 0, hot: 0, feedback: "", docOpen: window.innerWidth > 760 });
-  const docTabs = h("div.tabs");
-  const docTools = h("div.tools");
-  const docBody = h("div.doc");
-  const docPane = h("section.pane.doc-pane", {}, h("div.tabbar", {}, docTabs, docTools), docBody);
-  const head = h("div.agent-head");
-  const title = h("div.agent-title");
+export function mountSession(root, id, tools) {
+  const view = state.docs[id] || (state.docs[id] = { expanded: new Set(), folded: new Set(), diff: null, diffAt: 0, hot: 0, feedback: "", open: {}, stage: -1, reach: -1, picked: null });
+  restore("changes-w");
+  const nav = h("nav.task-stages", { "aria-label": t("Stages") });
   const scroller = h("div.timeline");
   const inner = h("div.timeline-inner");
   scroller.append(inner);
-  const agentPane = h("section.pane.agent-pane", {}, head, title, scroller);
   const dock = h("div.ask-dock");
   const composerWrap = h("div.composer-wrap");
-  agentPane.append(dock, composerWrap);
-  const agentSash = sash({
-    name: "agent-w",
-    label: t("Resize the agent panel"),
+  const centre = h("section.task-centre", {}, scroller, dock, composerWrap);
+  const changesHead = h("header.changes-head");
+  const changesBody = h("div.changes-body");
+  const changes = h("aside.task-changes", { "aria-label": t("Changes") }, changesHead, changesBody);
+  const changesSash = sash({
+    name: "changes-w",
+    label: t("Resize the changes panel"),
     invert: true,
-    measure: () => agentPane.getBoundingClientRect().width,
-    bounds: () => ({ min: 340, max: Math.max(340, root.getBoundingClientRect().width - 280) }),
+    measure: () => changes.getBoundingClientRect().width,
+    bounds: () => ({ min: 280, max: Math.max(280, root.getBoundingClientRect().width - 620) }),
   });
-  root.append(docPane, agentSash, agentPane);
+  root.append(nav, centre, changesSash, changes);
+  tools?.classList.add("task-bar");
 
   const current = () => cardOf(id);
   let stick = true;
+  let lock = 0;
   scroller.addEventListener("scroll", () => {
     stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+    spy();
   });
 
   const composer = createComposer({
@@ -85,58 +88,89 @@ export function mountSession(root, id) {
     if (card.worktree && hasRepos(card) && !card.pull) list.push({ name: t("Open pull request"), description: t("Push the branch"), icon: "pull", run: deliver });
     if (card.pull) list.push({ name: t("View pull request"), description: t("#{} on GitHub", card.pull.number), icon: "external", run: () => window.open(card.pull.url, "_blank") });
     if (card.link) list.push({ name: t("Open issue"), description: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
-    if (card.worktree)
-      list.push({
-        name: t("Copy terminal command"),
-        description: t("Open this worktree in a terminal"),
-        icon: "terminal",
-        run: () => navigator.clipboard?.writeText(`cd '${card.worktree}' && ${brand.name}`).then(() => toast(t("Command copied"))),
-      });
-    list.push({ name: t("Move to done"), description: t("Close the task"), run: () => attempt(() => api("POST", `/api/cards/${id}/move`, { column: "done" })) });
+    if (card.worktree) list.push({ name: t("Copy terminal command"), description: t("Open this worktree in a terminal"), icon: "terminal", run: copyCommand });
+    list.push({ name: t("Move to done"), description: t("Close the task"), run: done });
     list.push({ name: t("Delete task"), description: t("Remove the card and its worktree"), icon: "trash", run: remove });
     return list;
   }
 
-  async function start() {
+  function menuGroups() {
     const card = current();
+    if (!card) return [];
+    const reach = [];
+    if (card.link) reach.push({ label: t("Open issue"), note: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
+    if (card.pull) reach.push({ label: t("Pull request #{}", card.pull.number), note: pullTitle(card.pull), icon: card.pull.state === "MERGED" ? "merged" : "pull", run: () => window.open(card.pull.url, "_blank") });
+    if (card.worktree) reach.push({ label: t("Copy terminal command"), note: t("Open this worktree in a terminal"), icon: "terminal", run: copyCommand });
+    const act = [];
+    if (state.may.drive && card.column === "backlog" && card.state !== "running" && card.project) act.push({ label: t("Start planning"), icon: "play", run: start });
+    if (state.may.drive && card.worktree && hasRepos(card) && !card.pull && card.state !== "running") act.push({ label: t("Open pull request"), note: t("Push the branch"), icon: "pull", run: deliver });
+    if (state.may.drive && card.column !== "done") act.push({ label: t("Move to done"), icon: "check", run: done });
+    const end = state.may.drive ? [{ label: t("Delete task"), icon: "trash", run: remove }] : [];
+    return [{ items: reach }, { items: act }, { items: end }].filter((group) => group.items.length);
+  }
+
+  function copyCommand() {
+    const card = current();
+    navigator.clipboard?.writeText(`cd '${card.worktree}' && ${brand.name}`).then(() => toast(t("Command copied")));
+  }
+
+  async function start() {
     await attempt(() => api("POST", `/api/cards/${id}/start`));
   }
 
+  async function done() {
+    await attempt(() => api("POST", `/api/cards/${id}/move`, { column: "done" }));
+  }
+
   async function deliver() {
-    const done = await attempt(() => api("POST", `/api/cards/${id}/deliver`));
-    if (done?.pull) toast(t("Pull request #{} opened", done.pull.number));
+    const delivered = await attempt(() => api("POST", `/api/cards/${id}/deliver`));
+    if (delivered?.pull) toast(t("Pull request #{} opened", delivered.pull.number));
   }
 
   async function remove() {
     const card = current();
     if (!window.confirm(t("Delete “{}”? Unpushed work is lost.", card.title))) return;
-    const done = await attempt(() => api("DELETE", `/api/cards/${id}`));
-    if (done) open({ name: "board" });
-  }
-
-  async function choosePlan(choice, text = "") {
-    const card = current();
-    if (!card || card.planState !== "pending") return;
-    const comments = view.comments || [];
-    if (choice === "dismiss") {
-      view.feedback = "";
-      view.comments = [];
-      adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "dismiss" })));
-      return;
-    }
-    if (choice === "feedback" || choice === "send" || (choice === "keep" && comments.length)) {
-      if (!text && !comments.length) return;
-      view.feedback = "";
-      view.comments = [];
-      await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "keep", feedback: text, comments }));
-      return;
-    }
-    adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice })));
+    const removed = await attempt(() => api("DELETE", `/api/cards/${id}`));
+    if (removed) open({ name: "board" });
   }
 
   function adopt(changed) {
     const card = current();
     if (card && changed?.id === card.id) Object.assign(card, changed);
+  }
+
+  async function choosePlan(choice, text = "") {
+    const card = current();
+    if (!card || card.planState !== "pending" || view.judging) return;
+    const comments = view.comments || [];
+    view.judging = true;
+    try {
+      if (choice === "keep") {
+        if (!text && !comments.length) return;
+        await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "keep", feedback: text, comments }));
+      } else adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice })));
+      view.feedback = "";
+      view.comments = [];
+      view.keeping = false;
+    } finally {
+      view.judging = false;
+      release();
+    }
+  }
+
+  function release() {
+    if (inner.contains(document.activeElement)) document.activeElement.blur();
+    update();
+  }
+
+  function keepPlanning() {
+    view.keeping = true;
+    update();
+    inner.querySelector(".verdict-input")?.focus();
+  }
+
+  function planShown(card) {
+    return card.planState === "pending" && card.state !== "running" && !pendingAsk(card) && !pendingDialog(card);
   }
 
   function answerDialog(item, body) {
@@ -149,26 +183,37 @@ export function mountSession(root, id) {
   }
 
   function activeMenu(card) {
-    if (!card) return null;
-    const pendingOne = pendingAsk(card);
-    if (pendingOne?.ask === "permission")
-      return {
-        key: `ask-${pendingOne.asked}`,
-        choices: permissionMenu(pendingOne),
-        choose: (choice) => reply(pendingOne.asked, { choice }),
-        submit: state.may.drive ? (text) => text && reply(pendingOne.asked, { choice: "instead", text }) : null,
-        escape: "no",
-      };
-    if (pendingOne) return null;
-    if (card.planState === "pending" && card.state !== "running")
-      return {
-        key: view.comments?.length ? "plan-comments" : "plan",
-        choices: (view.comments?.length ? SEND_CHOICES : PLAN_CHOICES).filter((each) => state.may.drive || each.id !== "keep").map((each) => ({ ...each, label: each.label() })),
-        choose: (choice) => choosePlan(choice),
-        submit: state.may.drive ? (text) => choosePlan("feedback", text) : null,
-        escape: "dismiss",
-      };
-    return null;
+    const asking = card ? pendingAsk(card) : null;
+    if (asking?.ask !== "permission") return null;
+    return {
+      key: `ask-${asking.asked}`,
+      choices: permissionMenu(asking),
+      choose: (choice) => reply(asking.asked, { choice }),
+      submit: state.may.drive ? (text) => text && reply(asking.asked, { choice: "instead", text }) : null,
+    };
+  }
+
+  function lettered(event) {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return false;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    const card = current();
+    if (key === "ArrowLeft" || key === "ArrowRight") {
+      if (event.target.closest?.('[role="separator"]')) return false;
+      stepStage(key === "ArrowLeft" ? -1 : 1);
+      return true;
+    }
+    if (key === "j" || key === "k") return hopTask(key === "j" ? 1 : -1), true;
+    const menu = activeMenu(card);
+    if (menu && !pendingDialog(card)) {
+      const choice = menu.choices.find((each) => each.key.toLowerCase() === key);
+      if (choice) return (view.pick ? view.pick(choice.id) : menu.choose(choice.id)), true;
+      return false;
+    }
+    if (!card || !planShown(card)) return false;
+    const wanted = verdictKey(key, { approve: state.may.approve, drive: state.may.drive, keeping: view.keeping || Boolean(view.comments?.length) });
+    if (wanted === "accept") choosePlan("accept");
+    if (wanted === "keep") keepPlanning();
+    return Boolean(wanted);
   }
 
   function onKey(event) {
@@ -178,40 +223,37 @@ export function mountSession(root, id) {
       if (event.key === "2") return closeRewind();
       return;
     }
-    if (view.menuFor && event.key === "Escape") return ((view.menuFor = null), update());
     const dialog = pendingDialog(current());
     if (dialog && event.key === "Escape" && !event.target.closest?.(".composer")) {
       event.preventDefault();
       return closeDialog(dialog, (body) => answerDialog(dialog, body));
     }
     if (dialog && pickByKey(event)) return;
+    if (lettered(event)) return event.preventDefault();
     const asking = pendingAsk(current());
     if (asking?.ask === "question" && event.key === "Escape" && !event.target.closest?.(".composer")) {
       event.preventDefault();
       return reply(asking.asked, { dismiss: true });
     }
-    const menu = activeMenu(current());
+    const card = current();
+    const menu = activeMenu(card);
     if (!menu) {
-      if (event.key === "Escape" && !event.defaultPrevented && current()?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
+      if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
+      if (card && planShown(card) && !view.keeping && !typing(event.target) && state.may.approve) return choosePlan("dismiss");
+      if (card?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
       return;
     }
-    const typing = event.target.closest?.("textarea, input");
-    if (typing && !event.target.closest(".ask")) return;
-    const writes = Boolean(menu.submit);
-    const count = menu.choices.length + (writes ? 1 : 0);
-    if (event.key === "Escape") return (event.preventDefault(), menu.choose(menu.escape));
-    if (/^[1-9]$/.test(event.key) && !typing && Number(event.key) <= count) {
-      view.hot = Number(event.key) - 1;
-      if (writes && view.hot === count - 1) return update(), document.querySelector(".ask input")?.focus();
-      return view.pick ? view.pick(menu.choices[view.hot].id) : menu.choose(menu.choices[view.hot].id);
-    }
-    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !typing) {
+    const writing = event.target.closest?.("textarea, input");
+    if (writing && !event.target.closest(".ask")) return;
+    const count = menu.choices.length + (menu.submit ? 1 : 0);
+    if (event.key === "Escape") return (event.preventDefault(), menu.choose("no"));
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !writing) {
       event.preventDefault();
       view.hot = (view.hot + (event.key === "ArrowDown" ? 1 : count - 1)) % count;
       update();
-      if (writes && view.hot === count - 1) document.querySelector(".ask input")?.focus();
+      if (menu.submit && view.hot === count - 1) document.querySelector(".ask input")?.focus();
     }
-    if (event.key === "Enter" && !typing && view.hot < menu.choices.length) menu.choose(menu.choices[view.hot].id);
+    if (event.key === "Enter" && !writing && view.hot < menu.choices.length) menu.choose(menu.choices[view.hot].id);
   }
   document.addEventListener("keydown", onKey);
 
@@ -272,46 +314,17 @@ export function mountSession(root, id) {
           const sent = sending() && view.sending.id === choice.id;
           return h(
             `button.choice${view.hot === index ? ".on" : ""}${sent ? ".sent" : ""}`,
-            {
-              role: "option",
-              "aria-selected": String(view.hot === index),
-              "aria-busy": String(sent),
-              onmouseenter: () => hover(index),
-              onclick: () => pick(choice.id),
-            },
-            h("span.num", {}, index + 1),
+            { role: "option", "aria-selected": String(view.hot === index), "aria-busy": String(sent), onmouseenter: () => hover(index), onclick: () => pick(choice.id) },
+            h("span.num", {}, choice.key),
             choice.label,
-            sent ? h("span.hint.spin", { "aria-hidden": "true" }) : choice.hint ? h("span.hint", {}, choice.hint) : null,
+            sent ? h("span.hint.spin", { "aria-hidden": "true" }) : null,
           );
         }),
-        menu.submit ? h(`label.choice.field${view.hot === last ? ".on" : ""}`, { onmouseenter: () => hover(last) }, h("span.num", {}, last + 1), field) : null,
+        menu.submit ? h(`label.choice.field${view.hot === last ? ".on" : ""}`, { onmouseenter: () => hover(last) }, field) : null,
       );
     }
     paintChoices();
     return choices;
-  }
-
-  function planCard(menu) {
-    const comments = view.comments || [];
-    const count = comments.length;
-    return h(
-      `div.ask${count ? ".quiet" : ""}`,
-      {},
-      h(
-        "div.ask-head",
-        {},
-        h("h2", {}, count ? many("Send {} comment?", "Send {} comments?", count) : t("Accept this plan?")),
-        h("button.icon-btn", { title: t("Open the plan"), "aria-label": t("Open the plan"), onclick: () => setDoc("plan") }, icon("down")),
-      ),
-      h("div.ask-sub", {}, h("span", {}, count ? many("Remove it to accept the plan", "Remove them to accept the plan", count) : ""), h("span.ask-esc", {}, t("Esc to dismiss"))),
-      count
-        ? commentList(comments, (index) => {
-            comments.splice(index, 1);
-            update();
-          })
-        : null,
-      choicesOf(menu),
-    );
   }
 
   function questionOf(item) {
@@ -327,7 +340,7 @@ export function mountSession(root, id) {
         if (single) return reply(item.asked, { answers: [[label]] });
         if (!item.questions[index].multi) chosen.clear();
         chosen.has(label) ? chosen.delete(label) : chosen.add(label);
-        paintAgent(current());
+        paintStream(current());
       },
       state.may.drive ? (index, text) => (held.others[index] = text) : null,
       submit,
@@ -337,18 +350,107 @@ export function mountSession(root, id) {
   function bottom(card) {
     const dialog = pendingDialog(card);
     if (dialog) return dialogCard(dialog, (body) => answerDialog(dialog, body));
-    const pendingOne = pendingAsk(card);
-    if (pendingOne?.ask === "question") return questionOf(pendingOne);
+    const asking = pendingAsk(card);
+    if (asking?.ask === "question") return questionOf(asking);
     const menu = activeMenu(card);
-    if (!menu) return null;
-    if (menu.key.startsWith("plan")) return planCard(menu);
-    return permissionCard(pendingOne, ctx.root, choicesOf(menu));
+    return menu ? permissionCard(asking, ctx.root, choicesOf(menu)) : null;
   }
 
-  function setDoc(doc) {
-    view.doc = doc;
-    view.docOpen = true;
-    update();
+  function nodeOf(itemId) {
+    const card = current();
+    const from = card.items.findIndex((item) => item.id === itemId);
+    if (from < 0) return null;
+    const drawn = new Map([...inner.querySelectorAll("[data-item]")].map((node) => [node.dataset.item, node]));
+    for (const item of card.items.slice(from)) if (drawn.has(`${item.id}:0`)) return drawn.get(`${item.id}:0`);
+    return null;
+  }
+
+  function scrollTo(node, behavior) {
+    const top = scroller.scrollTop + node.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16;
+    stick = false;
+    lock = Date.now() + LOCK;
+    scroller.scrollTo({ top: Math.max(0, top), behavior: still.matches ? "auto" : behavior });
+  }
+
+  function pick(itemId) {
+    view.picked = itemId;
+    const node = nodeOf(itemId);
+    paintNav(current());
+    if (!node) return;
+    scrollTo(node, "smooth");
+    node.classList.remove("lit");
+    void node.offsetWidth;
+    node.classList.add("lit");
+  }
+
+  function stepStage(by) {
+    const card = current();
+    const next = view.stage + by;
+    if (!card || next < 0 || next > reachOf(card)) return;
+    const stage = stagesOf(card)[next];
+    view.stage = next;
+    view.open[stage.id] = true;
+    paintFrame(card);
+    const node = anchorNode(card, stage.id);
+    if (node) return scrollTo(node, "smooth");
+    if (next === reachOf(card)) {
+      lock = Date.now() + LOCK;
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: still.matches ? "auto" : "smooth" });
+    } else if (next === 0) scroller.scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
+  }
+
+  function anchorNode(card, stageId) {
+    const itemId = anchorsOf(card)[stageId];
+    return itemId ? nodeOf(itemId) : null;
+  }
+
+  function spy() {
+    const card = current();
+    if (!card || Date.now() < lock || view.rewind) return;
+    const reach = reachOf(card);
+    const ids = stagesOf(card).map((stage) => stage.id);
+    const edge = scroller.getBoundingClientRect().top + 48;
+    let found = 0;
+    ids.slice(0, reach + 1).forEach((stageId, index) => {
+      const node = anchorNode(card, stageId);
+      if (node && node.getBoundingClientRect().top <= edge) found = index;
+    });
+    if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 8) found = reach;
+    if (found === view.stage) return;
+    view.stage = found;
+    paintFrame(card);
+  }
+
+  function hopTask(by) {
+    const { prev, next } = neighbours(state.cards, id);
+    const target = by < 0 ? prev : next;
+    if (target) open({ name: "card", id: target.id });
+  }
+
+  function paintNav(card) {
+    replace(
+      nav,
+      stagesPane(card, stagesOf(card), {
+        open: view.open,
+        view: stagesOf(card)[view.stage]?.id,
+        picked: view.picked,
+        onOpen: (stageId, shown) => ((view.open[stageId] = shown), paintNav(current())),
+        onPick: pick,
+      }),
+    );
+  }
+
+  function paintBar(card) {
+    if (!tools) return;
+    const stages = stagesOf(card);
+    const reach = reachOf(card);
+    const tone = view.stage === reach ? liveState(card) : "";
+    replace(tools, stageHop({ stages, at: view.stage, reach, tone, onStep: stepStage }), h("span.grow"), taskHop({ ...neighbours(state.cards, id), onHop: hopTask }), moreButton(menuGroups));
+  }
+
+  function paintFrame(card) {
+    paintBar(card);
+    paintNav(card);
   }
 
   async function loadDiff(force = false) {
@@ -358,173 +460,66 @@ export function mountSession(root, id) {
     const found = await api("GET", `/api/cards/${id}/diff`).catch(() => null);
     if (!found) return;
     view.diff = found.diff;
-    const card = current();
-    if (card && (view.doc || defaultDoc(card)) === "changes") paintDoc(card);
+    paintChanges(current(), true);
   }
 
-  function defaultDoc(card) {
-    if (card.planState === "pending" && card.plan) return "plan";
-    if (card.worktree && (card.added || card.removed)) return "changes";
-    if (card.plan) return "plan";
-    return "issue";
-  }
-
-  function paintTabs(card) {
-    const doc = view.doc || defaultDoc(card);
-    const tab = (name, children, extra) =>
-      h(`div.tab${doc === name ? ".on" : ""}`, { onclick: () => setDoc(name), role: "tab", "aria-selected": String(doc === name) }, children, extra || null);
+  let drawnDiff = null;
+  function paintChanges(card, force = false) {
+    const shown = Boolean(card?.worktree);
+    changes.hidden = !shown;
+    changesSash.hidden = !shown;
+    if (!shown) return;
     replace(
-      docTabs,
-      tab("issue", [icon(card.source === "local" ? "lines" : "issue"), h("span", {}, card.key || t("Task"))]),
-      card.plan ? tab("plan", [icon("plan"), h("span", {}, planTitle(card.plan).slice(0, 34))]) : null,
-      card.worktree
-        ? tab("changes", [
-            icon("diff"),
-            h("span", {}, t("Changes")),
-            card.added || card.removed ? h("span.diffstat.bare", { style: { fontSize: "11px" } }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
-          ])
-        : null,
+      changesHead,
+      h("span.changes-title", {}, t("Changes")),
+      card.added || card.removed ? h("span.diffstat.bare", {}, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`)) : null,
+      h("span.grow"),
+      h("button.icon-btn", { type: "button", "data-tip": t("Refresh changes"), "aria-label": t("Refresh changes"), onclick: () => loadDiff(true) }, icon("refresh")),
     );
-    replace(
-      docTools,
-      card.state === "running"
-        ? h("span.working-mark", { title: t("Working"), style: { marginRight: "8px" } }, h("i"), h("i"), h("i"))
-        : card.state === "waiting"
-          ? h("span.dot.blue", { title: t("Waiting for you"), style: { marginRight: "10px" } })
-          : null,
-      card.pull
-        ? h("button.icon-btn", { title: t("Pull request #{}", card.pull.number), "aria-label": t("Open pull request"), onclick: () => window.open(card.pull.url, "_blank") }, icon(card.pull.state === "MERGED" ? "merged" : "pull", "icon-l"))
-        : null,
-      doc === "changes" ? h("button.icon-btn", { title: t("Refresh changes"), "aria-label": t("Refresh changes"), onclick: () => loadDiff(true) }, icon("refresh", "icon-l")) : null,
-      h("button.icon-btn", { title: t("Hide this pane"), "aria-label": t("Hide this pane"), onclick: () => ((view.docOpen = false), update()) }, icon("split", "icon-l")),
-      h(
-        "button.icon-btn",
-        {
-          title: t("More"),
-          "aria-label": t("More"),
-          onclick: () => {
-            composer.focus();
-            composer.element.querySelector("[data-commands]")?.click();
-          },
-        },
-        icon("more", "icon-l"),
-      ),
-    );
-  }
-
-  function issueDoc(card) {
-    const project = projectOf(card);
-    const repoPicker = project
-      ? h(
-          "span.ref-chip",
-          { title: project.repos.map((repo) => repo.path).join("\n") },
-          icon("repo"),
-          project.name,
-          card.branch ? h("span", { style: { color: "var(--muted)" } }, card.branch) : null,
-        )
-      : null;
-    return [
-      card.source === "local" ? null : h(
-        "div.doc-banner",
-        {},
-        h("b", {}, card.key),
-        card.jiraStatus ? h("span.status-pill.blue", {}, card.jiraStatus) : null,
-        card.issueType ? h("span", {}, card.issueType) : null,
-        h("span.grow"),
-        card.link ? h("a", { href: card.link, target: "_blank", rel: "noreferrer", style: { display: "inline-flex", gap: "6px", alignItems: "center", fontSize: "12px" } }, t("Open issue"), icon("external")) : null,
-      ),
-      h(
-        "div.plan-doc",
-        {},
-        h(
-          "div.prose",
-          {},
-          h("h1", {}, card.title),
-          card.description ? h("div", { html: markdown(card.description) }) : null,
-        ),
-        h(
-          "div",
-          { style: { display: "flex", gap: "10px", alignItems: "center", marginTop: "28px", flexWrap: "wrap" } },
-          repoPicker,
-          card.column === "backlog"
-            ? h("button.btn.primary", { disabled: card.state === "running", onclick: start }, icon("play"), t("Start planning"))
-            : null,
-          card.worktree && hasRepos(card) && !card.pull && card.state !== "running" ? h("button.btn", { onclick: deliver }, icon("pull"), t("Open pull request")) : null,
-          h("button.btn.ghost", { onclick: remove }, icon("trash"), t("Delete")),
-        ),
-      ),
-    ];
-  }
-
-  function planDoc(card) {
-    const pending = card.planState === "pending";
-    return [
-      h(
-        "div.doc-banner",
-        {},
-        h("b", {}, pending ? t("Plan ready") : card.planState === "accepted" ? t("Approved") : t("Plan")),
-        h("span", {}, pending ? (state.may.drive ? t("Select text to comment") : "") : Date.now() - card.updatedAt < 60000 ? t("Updated just now") : t("Updated {} ago", ago(card.updatedAt))),
-      ),
-      planBody(card, pending),
-    ];
-  }
-
-  function planBody(card, pending) {
-    const prose = h("div.prose", { html: markdown(card.plan) });
-    const holder = h("div.plan-doc", {}, prose);
-    if (pending && state.may.drive) holder.append(commentable(prose, view, update));
-    return holder;
-  }
-
-  function changesDoc(card) {
     if (view.diff === null) {
       loadDiff(true);
-      return h("div.blank-doc", {}, t("Loading…"));
+      return replace(changesBody, h("div.blank-doc", {}, t("Loading…")));
     }
-    const shown = diffView(view.diff, view.folded, (path) => {
+    if (!force && drawnDiff === view.diff) return;
+    drawnDiff = view.diff;
+    const top = changesBody.scrollTop;
+    const drawn = diffView(view.diff, view.folded, (path) => {
       view.folded.has(path) ? view.folded.delete(path) : view.folded.add(path);
-      paintDoc(current());
+      paintChanges(current(), true);
     });
-    return shown || h("div.blank-doc", {}, icon("diff"), t("No changes yet"));
+    replace(changesBody, drawn || h("div.blank-doc", {}, icon("diff"), t("No changes yet")));
+    changesBody.scrollTop = top;
   }
 
-  function paintDoc(card) {
-    const doc = view.doc || defaultDoc(card);
-    const top = docBody.scrollTop;
-    const same = docBody.dataset.doc === doc;
-    if (!same && docBody.dataset.doc && !still.matches) docBody.animate([{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], { duration: 160, easing: "cubic-bezier(0.2, 0, 0, 1)" });
-    if (doc === "plan" && card.plan) replace(docBody, planDoc(card));
-    else if (doc === "changes" && card.worktree) replace(docBody, changesDoc(card));
-    else replace(docBody, issueDoc(card));
-    docBody.dataset.doc = doc;
-    if (same) docBody.scrollTop = top;
+  function openFile(path) {
+    const shown = relative(String(path || ""), ctx.root);
+    if (view.folded.delete(shown)) paintChanges(current(), true);
+    const file = [...changesBody.querySelectorAll(".diff-file")].find((node) => node.id === `file-${shown}`);
+    file?.scrollIntoView({ block: "start", behavior: still.matches ? "auto" : "smooth" });
   }
 
-  function paintAgent(card) {
-    replace(
-      head,
-      h("span.label", {}, brand.name.toUpperCase()),
-      h("button.icon-btn", { title: t("Tasks"), "aria-label": t("Show or hide tasks"), onclick: () => widen(!state.wide) }, icon("history", "icon-l")),
-      h("button.icon-btn", { title: t("New task"), "aria-label": t("New task"), onclick: newTask }, icon("plus", "icon-l")),
-      h("span", { style: { width: "1px", height: "16px", background: "var(--line-strong)", margin: "0 4px" } }),
-      h("button.icon-btn", { title: view.docOpen ? t("Expand") : t("Show documents"), "aria-label": t("Expand"), onclick: () => ((view.docOpen = !view.docOpen), update()) }, icon("expand", "icon-l")),
-    );
-    replace(
-      title,
-      h("h1", { title: card.title }, card.title),
-      card.added || card.removed
-        ? h("button.diffstat", { title: t("Show changes"), onclick: () => setDoc("changes") }, h("span.plus", {}, `+${card.added}`), h("span.minus", {}, `-${card.removed}`))
-        : null,
-      card.link
-        ? h("a.icon-btn", { href: card.link, target: "_blank", rel: "noreferrer", title: t("Open {}", card.key), "aria-label": t("Open {}", card.key) }, icon("bookmark", "icon-l"))
-        : h("button.icon-btn", { title: t("Task"), "aria-label": t("Task details"), onclick: () => setDoc("issue") }, icon("bookmark", "icon-l")),
-    );
+  function holding() {
+    if (document.activeElement?.closest?.(".verdict, .cmt-pop")) return true;
+    const selection = window.getSelection();
+    return Boolean(selection && !selection.isCollapsed && inner.contains(selection.anchorNode));
+  }
+
+  function judged(card, nodes) {
+    if (!planShown(card) || !(state.may.approve || state.may.drive)) return;
+    const plan = lastPlan(card);
+    const node = nodes.find((each) => each.dataset.item === `${plan?.id}:0`);
+    const holder = judgeable(node, view, state.may, release);
+    holder?.after(verdictOf(view, state.may, { onAccept: () => choosePlan("accept"), onKeep: (text) => choosePlan("keep", text), onOpen: keepPlanning, onClose: () => ((view.keeping = false), release()), repaint: release }));
+  }
+
+  function paintStream(card) {
+    if (holding()) return;
     const rewinding = view.rewind ? [rewindCard()] : null;
     const nodes = rewinding || (card.items.length || card.state === "running" ? timeline(card, ctx) : []);
+    if (!rewinding) judged(card, nodes);
     const asking = nodes.length && !rewinding ? bottom(card) : null;
     const focusedField = document.activeElement?.closest?.(".ask") ? document.activeElement.selectionStart : null;
     replace(inner, nodes.length ? nodes : empty(card));
-    title.hidden = !nodes.length;
     replace(dock, asking || []);
     const docked = asking ? (asking.classList.contains("question") ? "question" : view.menuKey || "ask") : "";
     if (asking && docked !== view.docked) rise(asking);
@@ -547,19 +542,19 @@ export function mountSession(root, id) {
       "div.empty-agent",
       {},
       h("div.wordmark", {}, h("img.brand-mark", { src: LOGO, alt: "" }), brand.title),
-      view.docOpen ? null : h(
-        "div.start-card",
-        {},
-        h("div.k", {}, icon(card.source === "local" ? "lines" : "issue"), card.key || t("Task"), card.jiraStatus ? h("span.status-pill", {}, card.jiraStatus) : null),
-        h("h2", {}, card.title),
-        card.description ? h("p", {}, card.description) : null,
-        h(
-          "div.row",
-          {},
-          projectName(card) ? h("span.ref-chip", {}, icon("repo"), projectName(card)) : null,
-          h("button.btn.primary", { disabled: !card.project, onclick: start }, icon("play"), t("Start planning")),
-        ),
-      ),
+      card.column === "backlog" && state.may.drive
+        ? h(
+            "div.start-card",
+            {},
+            h("h2", {}, card.title),
+            h(
+              "div.row",
+              {},
+              projectName(card) ? h("span.ref-chip", {}, icon("repo"), projectName(card)) : null,
+              h("button.btn.primary", { disabled: !card.project || card.state === "running", onclick: start }, icon("play"), t("Start planning")),
+            ),
+          )
+        : null,
       recent.length
         ? h(
             "div.recent",
@@ -571,14 +566,6 @@ export function mountSession(root, id) {
     );
   }
 
-  function onOutside(event) {
-    if (view.menuFor && !event.target.closest?.(".bubble-act")) {
-      view.menuFor = null;
-      paintAgent(current());
-    }
-  }
-  document.addEventListener("click", onOutside);
-
   function closeRewind() {
     view.rewind = null;
     update();
@@ -586,7 +573,6 @@ export function mountSession(root, id) {
 
   async function rewindTo(item) {
     const card = current();
-    view.menuFor = null;
     view.rewind = { item, files: null };
     update();
     const loaded = await attempt(() => api("GET", `/api/cards/${card.id}/rewind?item=${encodeURIComponent(item.id)}`));
@@ -624,9 +610,7 @@ export function mountSession(root, id) {
       h("div.rw-quote", {}, item.text),
       summary,
       files?.length ? h("div.rw-files", {}, files.map((file) => h("div", {}, file.path))) : null,
-      files?.length
-        ? h("div.rw-warn", {}, icon("warn"), h("span", {}, t("Later edits to these files are lost. Other files stay.")))
-        : null,
+      files?.length ? h("div.rw-warn", {}, icon("warn"), h("span", {}, t("Later edits to these files are lost. Other files stay."))) : null,
       h(
         "div.choices",
         {},
@@ -637,10 +621,6 @@ export function mountSession(root, id) {
   }
 
   const ctx = {
-    get menuFor() {
-      return view.menuFor;
-    },
-    menu: (itemId) => ((view.menuFor = itemId), paintAgent(current())),
     get rewindTo() {
       const card = current();
       return state.may.drive && card?.worktree && card.state !== "running" ? rewindTo : null;
@@ -652,10 +632,13 @@ export function mountSession(root, id) {
     toggle: (itemId) => {
       view.expanded.has(itemId) ? view.expanded.delete(itemId) : view.expanded.add(itemId);
       stick = false;
-      paintAgent(current());
+      paintStream(current());
     },
-    openPlan: () => setDoc("plan"),
-    openFile: () => setDoc("changes"),
+    openPlan: () => {
+      const plan = lastPlan(current());
+      if (plan) pick(plan.id);
+    },
+    openFile,
     focus: () => composer.focus(),
     repoName,
     projectName: () => projectName(current()),
@@ -666,17 +649,16 @@ export function mountSession(root, id) {
   function update() {
     const card = current();
     if (!card) return;
-    docPane.style.display = view.docOpen ? "" : "none";
-    agentPane.classList.toggle("wide", !view.docOpen);
-    agentSash.hidden = !view.docOpen;
-    paintTabs(card);
+    const reach = reachOf(card);
+    if (view.stage < 0 || view.stage > reach || (view.stage === view.reach && reach !== view.reach)) view.stage = reach;
+    view.reach = reach;
     const changed = card.items.length !== lastItems || card.state !== lastState;
     if (changed && card.worktree && (card.state === "running" || lastState === "running")) loadDiff(lastState === "running" && card.state !== "running");
     lastItems = card.items.length;
     lastState = card.state;
-    const selecting = !window.getSelection()?.isCollapsed && docBody.contains(window.getSelection()?.anchorNode);
-    if (!document.activeElement?.closest?.(".doc select, .cmt-pop") && !docBody.querySelector(".cmt-add") && !selecting) paintDoc(card);
-    paintAgent(card);
+    paintFrame(card);
+    paintStream(card);
+    paintChanges(card);
     composer.setMode(card.mode);
     composer.refresh();
   }
@@ -685,6 +667,9 @@ export function mountSession(root, id) {
     update,
     keep: composer.keep,
     take: composer.take,
-    destroy: () => (document.removeEventListener("keydown", onKey), document.removeEventListener("click", onOutside)),
+    destroy: () => {
+      document.removeEventListener("keydown", onKey);
+      tools?.classList.remove("task-bar");
+    },
   };
 }

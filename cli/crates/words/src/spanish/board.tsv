@@ -3,7 +3,6 @@
 1. space	1. espacio
 30 days: {}	30 días: {}
 > space	> espacio
-Accept this plan?	¿Aceptar este plan?
 Accounts	Cuentas
 Accounts, environments, conventions	Cuentas, entornos, convenciones
 Action	Acción
@@ -82,8 +81,6 @@ Effort	Esfuerzo
 End the current run	Termina la ejecución actual
 Esc	Esc
 Esc to cancel	Esc para cancelar
-Esc to dismiss	Esc para descartar
-Expand	Ampliar
 Explore the code and plan	Explora el código y planifica
 Extra high	Muy alto
 Failed|state	Falló
@@ -104,7 +101,6 @@ Heading 1	Título 1
 Heading 2	Título 2
 Heading 3	Título 3
 Hide done	Ocultar las hechas
-Hide this pane	Ocultar este panel
 High	Alto
 Import your issues	Importa tus incidencias
 Insert	Insertar
@@ -127,7 +123,6 @@ Medium	Medio
 Mention a file	Mencionar un archivo
 Mention an agent	Mencionar un agente
 Model	Modelo
-More	Más
 More formatting	Más formato
 Move to done	Mover a hecho
 Name	Nombre
@@ -146,7 +141,6 @@ No project	Sin proyecto
 No projects yet	Aún no hay proyectos
 No repositories	Sin repositorios
 No tasks yet	Aún no hay tareas
-No, keep planning	No, seguir planificando
 None	Ninguno
 None connected	Nada conectado
 Normal text	Texto normal
@@ -161,10 +155,8 @@ Open in editor	Abrir en el editor
 Open issue	Abrir la incidencia
 Open plan	Abrir el plan
 Open pull request	Abrir pull request
-Open the plan	Abrir el plan
 Open the sign-in page	Abrir la página de acceso
 Open this worktree in a terminal	Abre este worktree en una terminal
-Open {}	Abrir {}
 Optional	Opcional
 Other	Otro
 PROJECTS	PROYECTOS
@@ -187,15 +179,12 @@ Read|tool	Leer
 Recent	Recientes
 Refresh changes	Actualizar los cambios
 Remove	Quitar
-Remove it to accept the plan	Quítalo para aceptar el plan
 Remove the card and its worktree	Quita la tarjeta y su worktree
 Remove the comment	Quitar el comentario
-Remove them to accept the plan	Quítalos para aceptar el plan
 Remove this folder	Quitar esta carpeta
 Remove {}	Quitar {}
 Repositories	Repositorios
 Resets {}	Se renueva: {}
-Resize the agent panel	Cambiar el tamaño del panel del agente
 Resize the task list	Cambiar el tamaño de la lista de tareas
 Review|column	Revisión
 Revised	Revisado
@@ -212,17 +201,10 @@ Search	Buscar
 Search tasks	Buscar tareas
 Search the audit	Buscar en la auditoría
 Search|tool	Buscar
-Select text to comment	Selecciona texto para comentar
 Send	Enviar
-Send and keep planning	Enviar y seguir planificando
-Send {} comment?	¿Enviar {} comentario?
-Send {} comments?	¿Enviar {} comentarios?
 Server	Servidor
 Settings	Ajustes
-Show changes	Mostrar los cambios
-Show documents	Mostrar los documentos
 Show less	Mostrar menos
-Show or hide tasks	Mostrar u ocultar las tareas
 Sign out	Salir
 Signing in	Iniciando sesión
 Skills	Skills
@@ -237,7 +219,6 @@ Strikethrough	Tachado
 Submit	Enviar
 Sync issues	Sincronizar incidencias
 Task	Tarea
-Task details	Detalles de la tarea
 Task of {}	Tarea de {}
 Tasks	Tareas
 Tell the agent what to do instead	Dile al agente qué hacer en su lugar
@@ -254,14 +235,11 @@ Type your answer	Escribe tu respuesta
 Unsaved	Sin guardar
 Untitled project	Proyecto sin nombre
 Up to date	Todo al día
-Updated just now	Actualizado ahora
-Updated {} ago	Actualizado hace {}
 Update|tool	Actualizar
 Use mine	Usar la mía
 Use the server's accounts	Usar las cuentas del servidor
 Use {}?	¿Usar {}?
 View pull request	Ver pull request
-Waiting for you	Esperándote
 When	Cuándo
 Who	Quién
 Working	Trabajando
@@ -269,7 +247,6 @@ Working...	Trabajando...
 Working…	Trabajando…
 Write|tool	Escribir
 Yes, allow all edits this session	Sí, permitir todas las ediciones en esta sesión
-Yes, start working	Sí, empezar a trabajar
 Your account	Tu cuenta
 Your comment	Tu comentario
 Your feedback	Tus comentarios
@@ -385,3 +362,16 @@ Too large to show here	Demasiado grande para mostrarlo aquí
 No changes to the content	Sin cambios en el contenido
 Couldn't load the changes	No se pudieron cargar los cambios
 Resize the changes	Cambiar el tamaño de los cambios
+Accept plan	Aceptar plan
+Keep planning	Seguir planificando
+Next stage	Siguiente etapa
+Next task	Siguiente tarea
+Previous stage	Etapa anterior
+Previous task	Tarea anterior
+Resize the changes panel	Cambiar el tamaño del panel de cambios
+Send {} comment	Enviar {} comentario
+Send {} comments	Enviar {} comentarios
+Stages	Etapas
+Task actions	Acciones de la tarea
+What should change?	¿Qué debería cambiar?
+Writing the plan	Escribiendo el plan
