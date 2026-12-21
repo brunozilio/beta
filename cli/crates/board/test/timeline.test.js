@@ -166,7 +166,7 @@ globalThis.clearTimeout = () => {};
 
 const { timeline } = await import("../page/timeline.js");
 const { answersOf, askedRow, permissionCard, permissionMenu, questionCard, questionKey } = await import("../page/asking.js");
-const { copyButton } = await import("../page/diffblock.js");
+const { copyButton, diffBlock } = await import("../page/diffblock.js");
 const { cut, flipKey, opened, outcome } = await import("../page/folding.js");
 
 function context() {
@@ -348,4 +348,10 @@ test("a copy button copies its text and its tooltip turns to Copied", () => {
   assert.ok(button.classList.contains("done"));
   assert.equal(button.dataset.tip, "Copied");
   assert.equal(button.getAttribute("aria-label"), "Copied");
+});
+
+test("an edit lists the lines it removes before the lines that replace them", () => {
+  const block = diffBlock({ removed: ["let a = 1;"], added: ["let a = 2;", "let b = 3;"], open: true });
+  const kinds = block.querySelectorAll("div.snip").map((row) => [...row.classes].find((name) => name !== "snip"));
+  assert.deepEqual(kinds, ["del", "add", "add"]);
 });
