@@ -12,8 +12,8 @@ fn owner(role: &str) -> Owner {
 fn what_is_allowed_is_kept_and_a_broken_file_allows_nothing_by_itself() {
     let data = Scratch::new("allowed");
     assert_eq!(Allowed::load(&data.0), Ok(Allowed::default()));
-    let kept = Allowed::keep(&data.0, &parsed(r#"{"shared":false,"projects":"yes"}"#)).unwrap();
-    assert!(kept.providers && !kept.shared && !kept.projects);
+    let kept = Allowed::keep(&data.0, &parsed(r#"{"shared":false,"tools":"yes"}"#)).unwrap();
+    assert!(kept.providers && kept.tools && !kept.shared);
     assert_eq!(Allowed::load(&data.0), Ok(kept));
     data.write("permissions.json", r#"{"tools":true}"#);
     let read = Allowed::load(&data.0).unwrap();

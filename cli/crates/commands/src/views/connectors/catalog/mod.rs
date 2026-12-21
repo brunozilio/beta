@@ -54,6 +54,7 @@ pub enum Signin {
 pub struct Preset {
     pub name: String,
     pub label: String,
+    pub mark: String,
     pub url: String,
     pub example: String,
     pub token: String,

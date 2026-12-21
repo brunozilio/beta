@@ -296,10 +296,8 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
     }
     assert!(said.len() > 3);
     let last = said.iter().rfind(|text| text.contains("# The plan"));
-    assert!(
-        last.unwrap().contains("Pull request #1 aberto em api"),
-        "{last:?}"
-    );
+    let opened = r#""kind":"pull","event":"opened","number":1,"url":"https://g/1","repo":"api""#;
+    assert!(last.unwrap().contains(opened), "{last:?}");
 }
 
 #[test]
@@ -671,8 +669,6 @@ fn only_an_administrator_says_what_people_may_do() {
 fn only_an_administrator_adds_changes_or_removes_a_project_and_everyone_reads_what_they_may() {
     let Bench { folder, board } = bench("own-projects");
     let ana = person("ana", Role::Operator, false);
-    let allow = ("PUT /api/permissions", r#"{"projects":true}"#);
-    assert_eq!(call(&board, &admin(), allow).0, 200);
     let home = folder.0.join("home");
     let shelf = crate::hub::shelf(&home, &crate::owners::Owner::from(&ana));
     repository(&shelf.join("acme/shop"));
@@ -682,6 +678,9 @@ fn only_an_administrator_adds_changes_or_removes_a_project_and_everyone_reads_wh
     );
     let add = |who: &Person| call(&board, who, ("POST /api/projects", &hers));
     assert_eq!(add(&ana).0, 403);
+    assert_eq!(call(&board, &ana, ("GET /api/github/repos", "")).0, 403);
+    let clone = ("POST /api/github/clone", r#"{"repo":"acme/shop"}"#);
+    assert_eq!(call(&board, &ana, clone).0, 403);
     let (status, made) = add(&admin());
     assert_eq!(status, 200, "{}", made.to_json());
     let address = |method: &str| format!("{method} /api/projects/{}", text(&made, "id"));
@@ -837,6 +836,35 @@ fn whoever_operates_a_task_sets_its_assignee_and_priority_and_nobody_else_does()
         format!("olga task change changed=assignee,priority assignee=bia priority=high task={id}");
     assert!(acts.contains(&wanted), "{acts}");
     assert!(acts.contains("davi task change refused") && acts.contains("olga task change failed"));
+    board.stop();
+}
+
+#[test]
+fn the_agent_may_be_given_a_task_and_the_change_is_audited_like_any_other() {
+    let bench = bench("agent");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let (_, made) = call(board, &admin(), ("POST /api/cards", r#"{"title":"Ship"}"#));
+    let id = text(&made, "id").to_string();
+    let path = format!("PATCH /api/cards/{id}");
+    let (status, card) = call(board, &operator(), (&path, r#"{"assignee":"agent"}"#));
+    assert_eq!(status, 200, "{}", card.to_json());
+    let named = toolbox::brand::title();
+    assert_eq!(
+        assignee_of(&card),
+        format!(r#"{{"id":"agent","name":"{named}"}}"#)
+    );
+    assert_eq!(text(&card, "assigneeBy"), "hand");
+    assert_eq!(text(card.get("owner").unwrap(), "id"), "ana");
+    let (_, state) = call(board, &operator(), ("GET /api/state", ""));
+    let people = list(&state, "people").iter();
+    assert!(
+        people
+            .map(|known| text(known, "id"))
+            .all(|id| id != "agent")
+    );
+    let acts = folder.read("acts");
+    let wanted = format!("olga task change changed=assignee assignee=agent task={id}");
+    assert!(acts.contains(&wanted), "{acts}");
     board.stop();
 }
 
@@ -1077,5 +1105,35 @@ fn a_review_map_the_agent_records_reaches_whoever_sees_the_task_with_its_capture
     let (_, later) = looked(&ana);
     let stale = list(&list(later.get("map").unwrap(), "clusters")[0], "stale").to_vec();
     assert_eq!(stale, [Value::String("a.ts".into())]);
+    board.stop();
+}
+
+#[test]
+fn whoever_drives_a_task_writes_its_brief_and_it_is_noted_without_its_words() {
+    let bench = bench("brief");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let (_, made) = call(board, &admin(), ("POST /api/cards", r#"{"title":"Cart"}"#));
+    let id = text(&made, "id").to_string();
+    let path = format!("PUT /api/cards/{id}/brief");
+    let body =
+        r#"{"problem":"Carts look blank","criteria":[{"text":"Says it is empty","done":false}]}"#;
+    assert_eq!(call(board, &approver(), (&path, body)).0, 403);
+    assert_eq!(call(board, &operator(), (&path, r#"{"problem":3}"#)).0, 400);
+    let (status, card) = call(board, &operator(), (&path, body));
+    assert_eq!(status, 200, "{}", card.to_json());
+    assert_eq!(text(&card, "briefBy"), "hand");
+    let brief = card.get("brief").unwrap();
+    assert_eq!(text(brief, "problem"), "Carts look blank");
+    assert_eq!(
+        text(&list(brief, "criteria")[0], "text"),
+        "Says it is empty"
+    );
+    let acts = folder.read("acts");
+    assert!(
+        acts.contains(&format!("olga task brief task={id}")),
+        "{acts}"
+    );
+    assert!(acts.contains("ivo task brief refused") && acts.contains("olga task brief failed"));
+    assert!(!acts.contains("Carts look blank"));
     board.stop();
 }

@@ -27,6 +27,12 @@ export function planSteps(plan) {
     .map((text) => text.replace(/\*\*|__|`/g, "").trim());
 }
 
+export function plannedSteps(card) {
+  const steps = lastOf(card.items || [], "plan")?.outline?.steps;
+  const outlined = Array.isArray(steps) ? steps.filter((each) => typeof each === "string" && each.trim()) : [];
+  return outlined.length ? outlined.map((text) => text.replace(/\*\*|__|`/g, "").trim()) : planSteps(card.plan);
+}
+
 export function todosOf(items) {
   const firstSeen = new Map();
   let last = [];
@@ -49,53 +55,64 @@ function lastOf(items, kind, wanted = () => true) {
   return null;
 }
 
+export const BRIEF = "brief";
+
 export function anchorsOf(card) {
   const items = card.items;
   const plan = items.find((item) => item.kind === "plan");
   const approved = lastOf(items, "verdict", (item) => item.approved);
   const after = approved ? items[items.indexOf(approved) + 1] : null;
   const building = reachOf(card) >= 2 && !plan ? items[0] : null;
-  return { brief: items[0]?.id || null, plan: plan?.id || null, build: (after || building)?.id || null, review: null, shipped: null };
+  return { brief: BRIEF, plan: plan?.id || null, build: (after || building)?.id || null, review: null, shipped: null };
+}
+
+const step = (name, state, item = null) => ({ name, state, item });
+
+function briefStage(card, when, live) {
+  const state = when === "past" ? "done" : live === "work" || live === "fail" ? live : "need";
+  return [step(t("Write brief"), state, BRIEF)];
 }
 
 function planStage(card, when, live) {
-  const shown = lastOf(card.items, "plan");
-  const pending = card.planState === "pending" && when === "now";
-  const done = when === "past" || card.planState === "accepted";
-  const steps = planSteps(card.plan).map((name) => ({ name, state: done ? "done" : "todo", item: shown?.id || null }));
-  if (!steps.length && when === "now" && card.state === "running") steps.push({ name: t("Writing the plan"), state: live, item: null });
-  return { steps, side: pending ? "wait" : "" };
+  const first = card.items.find((item) => item.kind === "plan");
+  const last = lastOf(card.items, "plan");
+  const verdict = lastOf(card.items, "verdict", (item) => item.approved);
+  const drafted = when === "past" || Boolean(card.plan) || Boolean(first);
+  const drafting = when === "now" && (live === "work" || live === "fail") ? live : "todo";
+  const accepted = when === "past" || card.planState === "accepted";
+  const pending = when === "now" && card.planState === "pending";
+  return [
+    step(t("Draft plan"), drafted ? "done" : drafting, first?.id || null),
+    step(t("Approve plan"), accepted ? "done" : pending ? "need" : "todo", (verdict || (pending ? last : null))?.id || null),
+  ];
 }
 
 function buildStage(card, when, live) {
   const todos = todosOf(card.items);
-  const steps = todos.map((todo) => ({
-    name: todo.name,
-    item: todo.item,
-    state: when === "past" || todo.status === "completed" ? "done" : when === "next" ? "todo" : todo.status === "in_progress" ? live : "todo",
-  }));
-  const done = steps.filter((each) => each.state === "done").length;
-  return { steps, side: when === "now" && steps.length ? `${done}/${steps.length}` : "" };
+  if (!todos.length) return plannedSteps(card).map((name) => step(name, when === "past" ? "done" : "todo"));
+  return todos.map((todo) => step(todo.name, when === "past" || todo.status === "completed" ? "done" : when === "next" ? "todo" : todo.status === "in_progress" ? live : "todo", todo.item));
 }
 
-function pullStep(pull, when) {
-  if (pull.state === "MERGED") return { name: t("Merged"), state: "done" };
-  if (pull.state === "CLOSED") return { name: t("Closed"), state: "todo" };
-  if (when === "past") return { name: t("In review"), state: "done" };
-  if (pull.checks === "failing") return { name: t("Checks failing"), state: "fail" };
-  if (pull.checks === "pending") return { name: t("Checks running"), state: "work" };
-  return { name: t("In review"), state: "need" };
-}
-
-function reviewStage(card, when) {
-  if (!card.pull) return { steps: [], side: "" };
-  const opened = { name: t("Pull request #{}", card.pull.number), state: "done", item: null };
-  return { steps: [opened, { ...pullStep(card.pull, when), item: null }], side: "" };
+function reviewStage(card, when, live) {
+  const pull = card.pull;
+  const merged = pull?.state === "MERGED" || when === "past";
+  const opening = when === "now" && live === "work" ? "work" : "todo";
+  const reading = when === "now" && pull?.state === "OPEN" ? "need" : "todo";
+  const checks = when === "now" && pull?.checks === "failing" ? "fail" : "todo";
+  return [step(t("Open pull request"), pull || merged ? "done" : opening), step(t("Review|step"), merged ? "done" : reading), step(t("Approve"), merged ? "done" : checks)];
 }
 
 function shipStage(card, when) {
-  if (when !== "now") return { steps: [], side: "" };
-  return { steps: [{ name: card.pull?.state === "MERGED" ? t("Merged") : t("Done|column"), state: "done", item: null }], side: "" };
+  const merged = card.pull?.state === "MERGED" || card.column === "done" || when === "past";
+  return [step(t("Merge"), merged ? "done" : "todo"), step(t("Deploy"), card.column === "done" ? "done" : "todo")];
+}
+
+const STEPS = { brief: briefStage, plan: planStage, build: buildStage, review: reviewStage, shipped: shipStage };
+
+export function countOf(steps) {
+  if (steps.length < 2) return "";
+  const at = steps.findIndex((each) => each.state !== "done");
+  return `${at < 0 ? steps.length : at + 1}/${steps.length}`;
 }
 
 export function liveState(card) {
@@ -110,17 +127,8 @@ export function stagesOf(card) {
   const live = liveState(card);
   return STAGES.map((spec, index) => {
     const when = index < reach || (index === reach && reach === STAGES.length - 1) ? "past" : index === reach ? "now" : "next";
-    const parts =
-      spec.stage === "plan"
-        ? planStage(card, when, live)
-        : spec.stage === "build"
-          ? buildStage(card, when, live)
-          : spec.stage === "review"
-            ? reviewStage(card, when)
-            : spec.stage === "shipped"
-              ? shipStage(card, index === reach ? "now" : when)
-              : { steps: [], side: "" };
-    return { id: spec.stage, name: spec.name(), when, ...parts };
+    const steps = STEPS[spec.stage](card, when, live);
+    return { id: spec.stage, name: spec.name(), when, steps, side: when === "now" ? countOf(steps) : "" };
   });
 }
 

@@ -1,5 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { card, open, render, state } from "./app.js";
+import { commandField } from "./command.js";
 import { docOf } from "./diffs.js";
 import { beside, chosen, closed, focused, placed, swapped, tasked } from "./layout.js";
 import { face } from "./cardprops.js";
@@ -35,10 +36,10 @@ export function toggle() {
   open(other ? beside(view, other.id, first.id) : chosen(view));
 }
 
-export function openBeside(id) {
-  if (state.view.name === "card") return open(beside(now(), "activity", id));
-  if (last && card(last.panes[0].id) && last.panes[0].id !== id) return open(beside(last, "activity", id));
-  open({ name: "card", id });
+export function openBeside(id, look = "activity") {
+  if (state.view.name === "card") return open(beside(now(), look, id));
+  if (last && card(last.panes[0].id) && last.panes[0].id !== id) return open(beside(last, look, id));
+  open({ name: "card", panes: [{ look, id }] });
 }
 
 function taskOf(target) {
@@ -53,7 +54,7 @@ export function watchAside(root) {
     if (!id) return;
     event.preventDefault();
     event.stopPropagation();
-    openBeside(id);
+    openBeside(id, event.target.closest("[data-id]").dataset.look || "activity");
   };
   root.addEventListener("click", heard, true);
   root.addEventListener("auxclick", heard, true);
@@ -101,7 +102,7 @@ function createSlot(pane, place) {
   const stepper = h("span.pane-step");
   const switcher = h("span.views", { role: "tablist", "aria-label": t("Task views") });
   const chrome = h("span.pane-tools");
-  const top = createTop(open, { lead: [stepper, switcher], end: [chrome] });
+  const top = createTop(open, { lead: [stepper, switcher, commandField()], end: [chrome] });
   top.element.classList.add("pane-top");
   const body = h("div.pane-body");
   element.append(top.element, body);
@@ -128,6 +129,10 @@ function createSlot(pane, place) {
     sides: (list) => {
       slot.sides = list;
       paintSides();
+    },
+    menu: (groups) => {
+      slot.menu = groups;
+      paintChrome();
     },
     reveal: (edge) => {
       const side = slot.sides.find((each) => each.edge === edge);
@@ -161,20 +166,21 @@ function createSlot(pane, place) {
     return h("span.pane-who", { role: "img", "aria-label": label, "data-tip": label }, face(person, ".small"));
   }
 
+  function moreOf(split) {
+    const label = split ? t("Pane options") : t("Task actions");
+    const groups = () => [...(slot.menu?.() || []), ...(split ? [{ items: [{ label: t("Move to the other side"), icon: "split", run: () => go(swapped(now())) }, { label: t("Close pane"), icon: "x", run: () => go(closed(now(), slot.at)) }] }] : [])];
+    if (!split && !slot.menu) return null;
+    const more = h("button.icon-btn.pane-tool.pane-more", { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": label, "data-tip": label }, icon("more"));
+    more.addEventListener("click", () => toggleMenu({ anchor: more, label, groups: groups().filter((group) => group.items.length) }));
+    return more;
+  }
+
   function paintChrome() {
     const split = now().panes.length > 1;
     const toggles = slot.narrow ? slot.sides.filter((side) => !side.element.hidden).map((side) => sideButton(side, slot.over === side.edge, () => overlay(slot.over === side.edge ? "" : side.edge))) : [];
-    const more = h("button.icon-btn.pane-tool", { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Pane options"), "data-tip": t("Pane options") }, icon("more"));
-    more.addEventListener("click", () =>
-      toggleMenu({
-        anchor: more,
-        label: t("Pane options"),
-        groups: [{ items: [{ label: t("Move to the other side"), icon: "split", run: () => go(swapped(now())) }, { label: t("Close pane"), icon: "x", run: () => go(closed(now(), slot.at)) }] }],
-      }),
-    );
     const shut = h("button.icon-btn.pane-tool", { type: "button", "aria-label": t("Close pane"), "data-tip": t("Close pane"), onclick: () => go(closed(now(), slot.at)) }, icon("x"));
     const splitter = h("button.icon-btn.pane-tool", { type: "button", "aria-label": t("Split"), "data-tip": t("Split"), "data-keys": "⌘ \\", onclick: toggle }, icon("split"));
-    replace(chrome, who(), toggles, split ? [more, shut] : pane.id ? splitter : null);
+    replace(chrome, split || slot.narrow ? null : who(), toggles, moreOf(split), split ? shut : pane.id ? splitter : null);
   }
 
   function aside(entryTo) {
@@ -342,8 +348,6 @@ export function mountPanes(main) {
 
   return {
     update,
-    keep: () => shown.find((slot) => slot.mounted.keep)?.mounted.keep(),
-    take: (held) => shown.find((slot) => slot.mounted.take)?.mounted.take(held),
     destroy: () => {
       window.removeEventListener("keydown", keys, true);
       for (const slot of slots.values()) slot.destroy();

@@ -2,6 +2,7 @@ use crate::asks::{allowance, allowed_already, answered, comments_of, listed, pen
 use crate::card::{Card, item, mode_for, spoken};
 use crate::events::PAGES;
 use crate::flow::Flow;
+use crate::outline::planned;
 use crate::people::Person;
 use crate::prompts::{implementing, planning};
 use crate::runner::{Ended, Heed};
@@ -196,7 +197,7 @@ impl Heed for Flow {
                 card.say("plan", &plan);
                 card.say("planState", "pending");
                 card.say("column", "planning");
-                card.push(item("plan", vec![("plan", string(&plan))]));
+                card.push(planned(&plan));
             });
         }
         false

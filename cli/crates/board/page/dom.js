@@ -31,6 +31,29 @@ export function replace(element, ...children) {
   return element;
 }
 
+const SOFT = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
+
+export function toast(message, options = {}) {
+  const { error = false, action = null } = options === true ? { error: true } : options;
+  let stack = document.querySelector(".toast-stack");
+  if (!stack) {
+    stack = h("div.toast-stack");
+    document.body.append(stack);
+  }
+  const text = String(message);
+  const button = action && h("button.toast-action", { type: "button", onclick: () => (gone(), action.run()) }, action.label);
+  const element = h(`div.toast${error ? ".error" : ""}`, { role: error ? "alert" : "status" }, h("span.toast-text", {}, text.charAt(0).toUpperCase() + text.slice(1)), button);
+  stack.append(element);
+  const timer = setTimeout(gone, error ? 7000 : action ? 6000 : 3500);
+  function gone() {
+    clearTimeout(timer);
+    if (!element.isConnected || element.classList.contains("leaving")) return;
+    element.classList.add("leaving");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return element.remove();
+    element.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(6px)" }], { duration: 150, easing: SOFT, fill: "forwards" }).finished.then(() => element.remove());
+  }
+}
+
 export function escape(text) {
   return String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
@@ -88,6 +111,7 @@ const PATHS = {
   monitor: '<rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M8.5 20.5h7M12 16.5v4"/>',
   external: '<path d="M14 4.5h5.5V10M19.5 4.5 11 13M17 13.5v5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5"/>',
   diff: '<path d="M12 4.5v7M8.5 8h7M8.5 17.5h7"/><rect x="4" y="3.5" width="16" height="17" rx="2"/>',
+  updown: '<path d="M8.1 9.45 12 5.7l3.9 3.75M8.1 14.55 12 18.3l3.9-3.75"/>',
   sparkle: '<path d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3 6.3 17.7"/>',
 };
 

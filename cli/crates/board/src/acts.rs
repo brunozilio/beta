@@ -12,7 +12,7 @@ pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
 const CHANGED: [&str; 5] = ["title", "model", "effort", "assignee", "priority"];
-const PLAIN: [(&str, &str); 20] = [
+const PLAIN: [(&str, &str); 21] = [
     ("POST /api/github", "github connect"),
     ("POST /api/github/cancel", "cancel"),
     ("DELETE /api/github", "github disconnect"),
@@ -33,6 +33,7 @@ const PLAIN: [(&str, &str); 20] = [
     ("DELETE /api/cards/:id", "task remove"),
     ("POST /api/cards/:id/start", "task start"),
     ("POST /api/cards/:id/deliver", "task deliver"),
+    ("PUT /api/cards/:id/brief", "task brief"),
 ];
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -151,6 +152,11 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "PUT /api/profile" => act("profile name", Vec::new()),
         "PUT /api/profile/photo" => act("profile photo", Vec::new()),
         "DELETE /api/profile/photo" => act("profile photo remove", Vec::new()),
+        "PUT /api/squad" => act(
+            "squad switch",
+            vec![("squad", text(&call.body, "id").to_string())],
+        ),
+        "PUT /api/profile/email" => act("profile email", Vec::new()),
         _ => return None,
     })
 }

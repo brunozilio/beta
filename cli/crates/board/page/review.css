@@ -18,7 +18,7 @@
 
 .rv { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 320px; min-width: 0; min-height: 0; }
 .rv.bare { grid-template-columns: minmax(0, 1fr); }
-.rv-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; padding: 24px 24px 64px; }
+.rv-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; padding: 24px 24px var(--dock-room); }
 .rv.bare .rv-body { flex: 1; display: flex; }
 .rv-head { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; row-gap: 10px; max-width: 1040px; margin: 0 auto 16px; }
 .rv-title { margin: 0; font-size: var(--type-title); font-weight: 500; color: var(--text); }

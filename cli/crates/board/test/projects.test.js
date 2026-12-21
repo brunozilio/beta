@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { KEPT, changed, cloneOf, optionsOf, strangers, valueOf } from "../page/squads.js";
+import { toggleMenu } from "../page/menu.js";
+import { KEPT, changed, cloneOf, moved, optionsOf, valueOf } from "../page/squads.js";
+import { element, fakeDom, press } from "./fakedom.js";
 
 const fields = [...KEPT, "issues"];
 
@@ -35,10 +37,48 @@ test("a space kept on a squad but no longer listed is still offered by its key",
   assert.deepEqual(optionsOf({ spaces: null }, ""), []);
 });
 
-test("only the people not yet in the squad are offered", () => {
-  const people = [{ id: "ana", name: "Ana" }, { id: "bia", name: "Bia" }];
-  assert.deepEqual(strangers(people, ["ana"]), [{ id: "bia", name: "Bia" }]);
-  assert.deepEqual(strangers(people, []), people);
+test("j and k move through the squads and stop at the new squad row and at the first", () => {
+  const ids = ["a", "b", ""];
+  assert.equal(moved(ids, "a", 1), "b");
+  assert.equal(moved(ids, "b", 1), "");
+  assert.equal(moved(ids, "", 1), "");
+  assert.equal(moved(ids, "a", -1), "a");
+  assert.equal(moved(ids, "", -1), "b");
+});
+
+test("a menu that keeps stays open while picking, keeps what was typed and ticks what was picked", () => {
+  const body = fakeDom();
+  const anchor = element();
+  body.append(anchor);
+  let held = [];
+  const left = [];
+  const groups = () => [
+    { items: ["ana", "bia"].map((name) => ({ label: name, on: held.includes(name), run: () => (held = held.includes(name) ? held.filter((one) => one !== name) : [...held, name]) })) },
+    { items: [{ label: "elsewhere", leaves: true, run: () => left.push("elsewhere") }] },
+  ];
+  toggleMenu({ anchor, label: "People", search: true, keep: true, groups });
+  const input = () => body.querySelector(".sel-input");
+  input().value = "bi";
+  input().dispatchEvent(new Event("input"));
+  press(body.querySelector(".sel"), "Enter");
+  assert.deepEqual(held, ["bia"]);
+  assert.equal(body.querySelectorAll(".sel").length, 1);
+  assert.equal(input().value, "bi");
+  assert.equal(body.querySelectorAll(".sel-tick").length, 1);
+  press(body.querySelector(".sel"), "Enter");
+  assert.deepEqual(held, []);
+  assert.equal(body.querySelectorAll(".sel-tick").length, 0);
+  input().value = "else";
+  input().dispatchEvent(new Event("input"));
+  press(body.querySelector(".sel"), "Enter");
+  assert.deepEqual(left, ["elsewhere"]);
+  assert.equal(body.querySelectorAll(".sel").length, 0);
+});
+
+test("the context of a squad is plain text, saved as typed", () => {
+  const page = readFileSync(new URL("../page/projects.js", import.meta.url), "utf8");
+  assert.match(page, /textarea\.input\.sq-area/);
+  assert.doesNotMatch(page, /contenteditable|createEditor/);
 });
 
 test("the squads screen renders the tracker fields the server lists and names none itself", () => {

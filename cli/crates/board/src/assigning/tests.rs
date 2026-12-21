@@ -1,4 +1,4 @@
-use super::{asked_assignee, asked_priority, matched, priority_of};
+use super::{agent, asked_assignee, asked_priority, matched, priority_of};
 use crate::card::Card;
 use crate::jira::Assigned;
 use crate::roster::Known;
@@ -93,6 +93,22 @@ fn an_assignee_is_a_person_the_caller_may_assign_or_nobody() {
             .unwrap_err()
             .contains("no longer on an issue")
     );
+}
+
+#[test]
+fn the_agent_is_assigned_by_its_id_and_named_after_the_brand_even_for_someone_alone() {
+    let alone = vec![known("carla", "carla")];
+    let asked = asked_assignee(&parsed(r#"{"assignee":"agent"}"#), (&alone, &[]));
+    let chosen = asked.unwrap().unwrap();
+    assert_eq!(chosen, agent());
+    assert_eq!(text(&chosen, "id"), "agent");
+    assert_eq!(text(&chosen, "name"), toolbox::brand::title());
+    for wrong in [r#"{"assignee":"Agent"}"#, r#"{"assignee":{"id":"agent"}}"#] {
+        assert!(
+            asked_assignee(&parsed(wrong), (&alone, &[])).is_err(),
+            "{wrong}"
+        );
+    }
 }
 
 #[test]

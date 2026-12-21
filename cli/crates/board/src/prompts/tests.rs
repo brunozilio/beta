@@ -41,3 +41,22 @@ fn a_pull_request_tells_the_summary_the_plan_and_the_task() {
         "Done\n\n<details><summary>Plan</summary>\n\n# P\n\n</details>\n\nTask: https://j/1"
     );
 }
+
+#[test]
+fn a_brief_a_person_wrote_reaches_the_plan_and_one_from_the_issue_does_not_repeat_it() {
+    let brief = parsed(
+        r#"{"problem":"Carts look blank","criteria":[{"text":"Says empty","done":false},{"text":"Badge","done":true}]}"#,
+    );
+    let fields = vec![
+        ("title", string("Cart")),
+        ("description", string("From the issue.")),
+        ("brief", brief),
+    ];
+    let mut card = Card::blank("c", fields);
+    card.say("briefBy", "hand");
+    let asked = planning(&card, None);
+    let wanted = "Task: Cart\n\nFrom the issue.\n\nThe brief, as the person wrote it:\nCarts look blank\nAcceptance criteria:\n- [ ] Says empty\n- [x] Badge\n";
+    assert!(asked.starts_with(wanted), "{asked}");
+    card.say("briefBy", "issue");
+    assert!(!planning(&card, None).contains("The brief"));
+}

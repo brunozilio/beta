@@ -33,10 +33,11 @@
 
 .inbox { flex: 1; min-height: 0; display: flex; }
 .in-list {
+  position: relative;
   flex: none;
   width: var(--inbox-w, 400px);
   min-width: 0;
-  padding: 12px 12px 48px;
+  padding: 12px 12px var(--dock-room);
   border-right: 1px solid var(--line);
   overflow: auto;
 }
@@ -61,6 +62,7 @@
 .in-glyph.wait { color: var(--wait); }
 .in-glyph.pass { color: var(--pass); }
 .in-glyph.stop { color: var(--stop); }
+.in-glyph.merged { color: var(--merged); }
 .in-row .in-glyph { grid-area: 1 / 1; }
 .in-title {
   grid-area: 1 / 2;
@@ -83,7 +85,8 @@
 .in-unread { width: 8px; height: 8px; border-radius: 50%; background: var(--unread); }
 .in-row.done .in-title { font-weight: 400; color: var(--text-2); }
 .in-row.done .in-meta { color: var(--text-3); }
-.in-label { margin: 16px 0 4px; padding: 0 12px; font-size: var(--type-meta); font-weight: 500; color: var(--text-3); }
+.in-label { display: flex; align-items: center; height: 32px; margin: 16px 0 0; padding: 0 12px; font-size: var(--type-ui); font-weight: 500; color: var(--text-3); }
+.in-ghost { position: absolute; margin: 0; pointer-events: none; }
 
 .in-clear { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 40px 0 24px; }
 .in-clear h3 { margin: 0; font-size: var(--type-title); font-weight: 500; }
@@ -102,7 +105,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 16px;
-  padding: 40px 48px 64px;
+  padding: 40px 48px var(--dock-room);
   overflow: auto;
 }
 .in-key { display: flex; align-items: center; gap: 8px; margin: 0 0 -10px; font-size: var(--type-meta); color: var(--text-3); }
@@ -111,11 +114,19 @@
 .in-facts { margin: 0; display: flex; align-items: center; gap: 14px; font-size: var(--type-ui); color: var(--text-2); }
 .in-facts .in-glyph { margin-right: -6px; }
 .in-facts .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--text-3); }
-.in-pull { display: inline-flex; align-items: center; gap: 6px; }
+.in-pull { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .in-pull .icon { width: 16px; height: 16px; color: var(--pass); }
-.in-delta { display: inline-flex; gap: 6px; font-family: var(--code); font-size: var(--type-meta); }
+.in-delta { display: inline-flex; gap: 6px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .in-delta .add { color: var(--pass); }
 .in-delta .del { color: var(--stop); }
+.in-checks { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.in-checks.passing { color: var(--pass); }
+.in-checks.failing { color: var(--stop); }
+.in-checks.pending { color: var(--wait); }
+.in-progress { width: 240px; display: flex; align-items: center; gap: 10px; font-size: var(--type-meta); font-variant-numeric: tabular-nums; color: var(--text-3); }
+.in-progress.waiting { visibility: hidden; }
+.in-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--ring); overflow: hidden; }
+.in-bar i { display: block; height: 100%; border-radius: inherit; background: var(--unread); }
 .in-line { margin: 0; max-width: 56ch; font-size: var(--type-base); line-height: 22px; color: var(--text-2); text-wrap: pretty; }
 .in-detail .ask, .in-detail .in-plan, .in-detail .verdict { width: 100%; max-width: 640px; }
 .in-plan .prop-body { max-height: 360px; overflow: auto; }
@@ -123,6 +134,7 @@
 .in-detail .verdict { margin-top: -4px; }
 .in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .in-actions .icon { width: 16px; height: 16px; }
+.in-snooze { height: 34px; padding: 0 10px; color: var(--text-3); }
 
 @media (hover: hover) {
   .in-row:not(.on):hover { background-color: var(--bg-hover); transition-duration: 0s; }

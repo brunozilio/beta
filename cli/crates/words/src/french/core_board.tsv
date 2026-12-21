@@ -11,10 +11,6 @@ Jira answered {} on {}: {}; check the jira connector in /tools	Jira a répondu {
 Keep planning: look again and improve the plan.	Continue à planifier : regarde encore et améliore le plan.
 No commits on the branch, so no pull request was opened	Aucun commit sur la branche, donc aucune pull request n'a été ouverte
 No, and told the agent what to do instead	Non, et a dit à l'agent quoi faire à la place
-Pull request #{} merged	Pull request #{} fusionnée
-Pull request #{} merged in {}	Pull request #{} fusionnée dans {}
-Pull request #{} opened	Pull request #{} ouverte
-Pull request #{} opened in {}	Pull request #{} ouverte dans {}
 Saved to {}'s memory: {}	Enregistré dans la mémoire de {} : {}
 Started a new conversation	Nouvelle conversation commencée
 Stayed in plan mode	Resté en mode planification
@@ -86,7 +82,7 @@ your role on this server does not allow that; ask whoever manages it	votre rôle
 {} open tasks belong to this project; finish or delete them first	{} tâches ouvertes appartiennent à ce projet ; terminez-les ou supprimez-les d'abord
 GitHub did not list the repositories: {}	GitHub n'a pas listé les dépôts : {}
 GitHub did not say who signed in: {}	GitHub n'a pas dit qui s'est connecté : {}
-adding projects is off on this server; ask an administrator	l'ajout de projets est désactivé sur ce serveur ; demandez à un administrateur
+only an administrator adds repositories to a squad; ask one	seul un administrateur ajoute des dépôts à une squad ; demandez-le à l'un d'eux
 cannot clone {}: {}	impossible de cloner {} : {}
 cannot keep the sign-in: {}	impossible de conserver la connexion : {}
 cannot keep {}: {}	impossible de conserver {} : {}
@@ -172,3 +168,7 @@ two clusters are named {}; name each its own	deux groupes s'appellent {} ; donne
 {} is not a picture inside the task's folder	{} n'est pas une image dans le dossier de la tâche
 {} is over 5 MB	{} dépasse 5 Mo
 {} must be one line of {} characters at most	{} doit tenir sur une ligne de {} caractères au plus
+send the id of the squad to switch to	envoyez l'id de l'équipe à afficher
+that squad no longer exists or is not yours; choose another	cette équipe n'existe plus ou n'est pas la vôtre ; choisissez-en une autre
+send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	envoyez le brief comme un problème de 2000 caractères au plus et au plus 20 critères de 500 caractères chacun au plus
+write an email such as ana@example.com, or leave it empty	écrivez un e-mail comme ana@example.com, ou laissez vide

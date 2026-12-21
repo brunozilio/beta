@@ -1,0 +1,52 @@
+.sum { margin: 16px 0 0; padding: 6px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); }
+.sum-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 36px; font-size: var(--type-ui); }
+.sum dt { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text-2); }
+.sum dt .glyph { flex: none; color: var(--text-3); }
+.sum dd { margin: 0; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sum dd.ok { color: var(--pass); }
+.sum dd.bad { color: var(--stop); }
+.sum-row.sum-total { height: 44px; margin-top: 6px; border-top: 1px dashed var(--ring); font-size: var(--type-base); }
+.sum-total dt, .sum-total dd { font-weight: 600; color: var(--text); }
+
+.prop-card:has(.pv-body), .tl-doc:has(> .pv-body) { max-width: 620px; }
+.pv-goal { margin: 0 0 10px; font-size: var(--type-base); line-height: 22px; color: var(--text); text-wrap: pretty; }
+.pv-steps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: var(--type-ui); line-height: 22px; color: var(--text-2); }
+.pv-steps li { display: flex; align-items: flex-start; gap: 10px; }
+.pv-n { flex: none; width: 16px; text-align: right; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.pv-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pv-text code, .pv-goal code { font-family: var(--code); font-size: var(--type-meta); }
+.pv-text strong, .pv-goal strong { font-weight: 600; color: var(--text); }
+.pv-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.pv-files li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 24px; padding: 0 8px; border-radius: 7px; background: var(--bg-selected); font: var(--type-small) / 1 var(--code); color: var(--text-2); }
+.pv-files li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-files .glyph { flex: none; color: var(--text-3); }
+
+.tl-side.ok { color: var(--pass); font-weight: 500; }
+.tl-i.pr-open { color: var(--pass); }
+.tl-i.pr-merged { color: var(--merged); }
+.tl-row .pr-who { width: 20px; height: 20px; font-size: 9px; }
+.pr-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.pr-line { display: flex; align-items: center; gap: 14px; height: 28px; font-size: var(--type-ui); color: var(--text-2); }
+.pr-num { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text); }
+.pr-num .glyph { color: var(--pass); }
+.pr-checks { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.pr-checks.ok { color: var(--pass); }
+.pr-checks.bad { color: var(--stop); }
+
+.bf-doc { align-self: stretch; max-width: 620px; padding: 14px 16px; border: 1px solid var(--ring); border-radius: var(--radius-l); background: var(--bg-card); font-size: var(--type-ui); line-height: 22px; color: var(--text-2); }
+.bf-doc.draft { border-style: dashed; }
+.bf-problem { margin: 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bf-criteria { display: flex; flex-direction: column; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
+.bf-criteria li { display: flex; align-items: flex-start; gap: 10px; }
+.bf-box { flex: none; width: 16px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text-3); cursor: pointer; }
+.bf-box:disabled { cursor: default; }
+.bf-box.done { color: var(--pass); }
+.bf-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bf-doc.draft [contenteditable] { margin: 0 -6px; padding: 0 6px; border-radius: var(--radius-xs); outline: none; cursor: text; transition: background-color var(--fade) var(--ease), box-shadow var(--fade) var(--ease); }
+.bf-doc.draft .bf-text[contenteditable] { margin: 0; }
+.bf-doc.draft [contenteditable]:empty::before { content: attr(data-hint); color: var(--text-3); }
+.bf-doc.draft [contenteditable]:focus { background: var(--bg-hover); box-shadow: 0 0 0 1px var(--ring); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-doc.draft [contenteditable] { transition: none; }
+}

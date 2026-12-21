@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fakeDom } from "./fakedom.js";
+import { lasted, summaryCard, summaryRows, testsSaid, tokens } from "../page/summary.js";
+import { outlineOf, planBody, planName } from "../page/planview.js";
+import { pullRow, ready, readyRow } from "../page/prrows.js";
+import { bounded, briefDoc, briefOf, same } from "../page/brief.js";
+
+fakeDom();
+
+const card = (more = {}) => ({ id: "c", column: "working", state: "idle", items: [], pull: null, ...more });
+
+test("the time worked reads in seconds, minutes, or hours and minutes", () => {
+  assert.equal(lasted(42_000), "42 s");
+  assert.equal(lasted(12 * 60_000), "12 min");
+  assert.equal(lasted(108 * 60_000), "1h 48m");
+  assert.equal(lasted(125 * 60_000), "2h 05m");
+  assert.equal(lasted(undefined), "0 s");
+});
+
+test("token counts shorten to thousands and millions", () => {
+  assert.equal(tokens(512), "512");
+  assert.equal(tokens(96_400), "96k");
+  assert.equal(tokens(1_234_000), "1.2M");
+  assert.equal(tokens(999_700), "1.0M");
+});
+
+test("the summary shows the last test run, the time and the tokens, and the cost apart", () => {
+  const spent = { input: 412_000, output: 18_000, cost: 3.18, worked: 14 * 60_000 };
+  const rows = summaryRows(card({ spent, tests: { passed: 41, failed: 0, command: "cargo test" } }));
+  assert.deepEqual(
+    rows.map((row) => [row.label, row.value, row.tone || ""]),
+    [
+      ["Tests", "41 passed", "ok"],
+      ["Time", "14 min", ""],
+      ["Tokens", "430k", ""],
+    ],
+  );
+  assert.equal(rows[2].tip, "412k in, 18k out");
+  const failing = summaryRows(card({ tests: { passed: 39, failed: 2 } }));
+  assert.deepEqual([failing[0].value, failing[0].tone], ["2 failed", "bad"]);
+});
+
+test("an open pull request with checks shows them in place of the tests", () => {
+  const pull = { state: "OPEN", checks: "passing", checksPassed: 18, checksTotal: 18 };
+  const [first] = summaryRows(card({ pull, tests: { passed: 226, failed: 0 } }));
+  assert.deepEqual([first.label, first.value, first.tone], ["Checks", "18/18", "ok"]);
+  const merged = summaryRows(card({ pull: { ...pull, state: "MERGED" }, tests: { passed: 198, failed: 0 } }));
+  assert.equal(merged[0].label, "Tests");
+});
+
+test("a task that spent nothing and ran no tests has no summary", () => {
+  assert.equal(summaryCard(card()), null);
+  assert.notEqual(summaryCard(card({ spent: { cost: 0.84, input: 90_000, output: 6000, worked: 720_000 } })), null);
+});
+
+test("a plan named only Plan gives no name, so its row does not say it twice", () => {
+  assert.equal(planName({ plan: "# Plan\n\n1. One" }), "");
+  assert.equal(planName({ plan: "# Implementation plan:\n\n1. One" }), "");
+  assert.equal(planName({ plan: "# Pix refund flow\n\n1. One" }), "Pix refund flow");
+  assert.equal(planName({ plan: "# Plan", outline: { title: "Webhooks v2", steps: ["a"] } }), "Webhooks v2");
+  assert.equal(planName({ plan: "no heading" }), "");
+});
+
+test("a plan's outline is used only when it has steps, and lists its goal, steps and files", () => {
+  assert.equal(outlineOf({ outline: null }), null);
+  assert.equal(outlineOf({ outline: { steps: ["", 3] } }), null);
+  const outline = outlineOf({ outline: { goal: "Refund in full.", steps: ["Endpoint", "Ledger"], files: ["src/a.rs", 7] } });
+  assert.deepEqual(outline.files, ["src/a.rs"]);
+  assert.equal(planBody({ plan: "# Plan\n\nprose" }), null);
+  const body = planBody({ outline: { goal: "Refund in full.", steps: ["Endpoint", "Ledger"], files: ["src/a.rs"] } });
+  assert.equal(body.querySelector(".pv-steps").children.length, 2);
+  assert.equal(body.querySelector(".pv-files").textContent, "src/a.rs");
+});
+
+test("each event of a pull request is a row, and an unknown one is none", () => {
+  const opened = pullRow({ kind: "pull", event: "opened", number: 482, added: 412, removed: 96 });
+  assert.match(opened.textContent, /Opened#482\+412−96/);
+  const approved = pullRow({ kind: "pull", event: "approved", by: { name: "marina" } }, { people: () => [] });
+  assert.match(approved.textContent, /Approved/);
+  assert.equal(pullRow({ kind: "pull", event: "closed" }), null);
+});
+
+test("changes are ready for review only while the pull request is open, in review and the agent is idle", () => {
+  const pull = { number: 482, state: "OPEN", additions: 412, deletions: 96, checks: "passing", checksPassed: 18, checksTotal: 18 };
+  assert.ok(ready(card({ column: "review", pull })));
+  assert.ok(!ready(card({ column: "review", pull, state: "running" })));
+  assert.ok(!ready(card({ column: "review", pull: { ...pull, state: "MERGED" } })));
+  assert.ok(!ready(card({ column: "working", pull })));
+  let reviewed = 0;
+  const row = readyRow(card({ column: "review", pull }), { onReview: () => (reviewed += 1) });
+  assert.match(row.textContent, /Changes ready#482\+412−9618\/18Review↵/);
+  row.querySelector(".pr-review").click();
+  assert.equal(reviewed, 1);
+});
+
+test("a brief sends its problem and criteria trimmed, bounded and without empty rows", () => {
+  const brief = { problem: "  Carts look blank ", criteria: [{ text: " Says empty ", done: true }, { text: "   ", done: false }, { text: "x".repeat(600), done: false }] };
+  const sent = bounded(brief);
+  assert.equal(sent.problem, "Carts look blank");
+  assert.deepEqual(sent.criteria[0], { text: "Says empty", done: true });
+  assert.equal(sent.criteria.length, 2);
+  assert.equal(sent.criteria[1].text.length, 500);
+  assert.ok(same(brief, { problem: "Carts look blank", criteria: [{ text: "Says empty", done: true }, { text: "x".repeat(500) }] }));
+});
+
+test("a brief is read from the card, and only whoever may drive gets fields to write in", () => {
+  const written = card({ column: "backlog", project: "p", brief: { problem: "Carts look blank", criteria: [{ text: "Says empty", done: false }, { text: 7 }] } });
+  assert.deepEqual(briefOf(written), { problem: "Carts look blank", criteria: [{ text: "Says empty", done: false }] });
+  assert.deepEqual(briefOf(card()), { problem: "", criteria: [] });
+  const shown = briefDoc(written);
+  assert.equal(shown.querySelector(".bf-problem").getAttribute("contenteditable"), null);
+  assert.equal(briefDoc(card({ column: "backlog" })), null);
+  const driven = briefDoc(written, { drive: true, onSave: () => true });
+  assert.equal(driven.querySelector(".bf-problem").getAttribute("contenteditable"), "plaintext-only");
+  assert.equal(driven.querySelectorAll(".bf-text").length, 2);
+});
+
+test("a test run says how many failed, or else how many passed", () => {
+  assert.deepEqual(testsSaid({ passed: 41, failed: 0 }), { text: "41 passed", tone: "ok" });
+  assert.deepEqual(testsSaid({ passed: 39, failed: 2 }), { text: "2 failed", tone: "bad" });
+});

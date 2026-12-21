@@ -2,13 +2,13 @@
 [data-theme="light"] .us-face { background: hsl(var(--hue) 70% 89%); color: hsl(var(--hue) 55% 30%); }
 .us-face.huge { width: 72px; height: 72px; font-size: 24px; }
 
-.us-account { max-width: 560px; }
-.us-profile { display: flex; flex-direction: column; gap: 24px; margin-bottom: 24px; }
+.us-account { display: flex; flex-direction: column; gap: 24px; max-width: 560px; }
+.us-account > .set-head { margin-bottom: -4px; }
 .us-photo { display: flex; align-items: center; gap: 16px; }
 .us-actions { display: flex; align-items: center; gap: 8px; }
 .us-actions .btn .icon { width: 14px; height: 14px; }
 .us-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.us-profile .input { height: 40px; }
+.us-account .input { height: 40px; }
 .us-actions .btn[hidden] { display: none; }
 
 .us-row .set-two { transition: opacity var(--fade) var(--ease); }
@@ -31,7 +31,7 @@
 .us-key { display: flex; align-items: center; gap: 10px; padding: 0 12px 14px; }
 .us-key code { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--bg-panel); font: 600 var(--type-ui) / 20px var(--code); color: var(--text); overflow-wrap: anywhere; user-select: all; }
 
-.us-pair { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+.us-pair { display: flex; flex-wrap: wrap; gap: 12px; }
 .us-pair > .us-field { flex: 1 1 220px; min-width: 0; }
 .us-field { display: flex; flex-direction: column; gap: 8px; }
 .us-label { font-size: var(--type-meta); font-weight: 500; color: var(--text-3); }
@@ -43,8 +43,18 @@
 @media (hover: hover) { .us-seg-item:not(.on):hover { color: var(--text); } }
 @media (prefers-reduced-motion: no-preference) { .us-seg-item:active { transform: scale(0.97); } }
 .us-passkeys { display: flex; flex-direction: column; gap: 10px; }
-.us-manage { align-self: flex-start; }
-
+.us-passkeys .set-name { flex: none; width: 132px; }
+.us-passkeys .set-line > .btn { min-width: 104px; }
+.us-passkeys .set-line > .icon-btn { flex: none; }
+.set-note { flex: 1; min-width: 0; font-size: var(--type-meta); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.us-asking .set-line .input { flex: 1; min-width: 0; height: 36px; }
+.us-asking .set-line .us-key-name { flex: 0 1 180px; }
+.us-asking > .set-problem { padding: 0 12px 12px 56px; }
+.us-why { white-space: normal; }
+.us-add { align-self: flex-start; margin-left: 0; padding: 0 10px; border-style: dashed; border-color: var(--ring-strong); background: none; cursor: pointer; transition: border-color var(--fade) var(--ease), color var(--fade) var(--ease), transform var(--press) var(--ease-out); }
+.us-add:disabled { color: var(--text-3); cursor: default; }
+@media (hover: hover) { .us-add:not(:disabled):hover { border-color: var(--text-3); color: var(--text); } }
+@media (prefers-reduced-motion: no-preference) { .us-add:not(:disabled):active { transform: scale(0.97); } }
 @media (prefers-reduced-motion: reduce) {
   .us-face, .us-row .set-two, .us-dot, .us-seg-item { transition: none; }
 }

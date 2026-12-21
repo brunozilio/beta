@@ -3,6 +3,7 @@ use super::{Asked, Format, hosted, printer};
 use crate::app::plugins::Loaded;
 use builtin::signin::Signins;
 use builtin::store::{JsonFiles, Source};
+use commands::views::connectors::catalog::Catalog;
 use harness::{Parts, Session, Spent};
 use json::Value;
 use sdk::spend::{Call, Spend};
@@ -94,11 +95,36 @@ fn tools(config: Option<&Value>, source: &dyn Fn(&str, &str) -> Source) -> Value
         let name = each.get("name")?.as_str()?;
         let kind = each.get("kind").and_then(Value::as_str).unwrap_or("rest");
         let source = from(source("connectors", name));
+        let url = each.get("url").and_then(Value::as_str).unwrap_or_default();
         Some(object(vec![
             ("name", text(name)),
             ("kind", text(kind)),
             ("from", source),
+            ("address", text(&address(url))),
         ]))
+    });
+    Value::Array(each.collect())
+}
+
+fn address(url: &str) -> String {
+    let bare = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let bare = bare.split(['?', '#']).next().unwrap_or_default();
+    let (host, path) = bare.split_once('/').unwrap_or((bare, ""));
+    let host = host.rsplit_once('@').map_or(host, |(_, host)| host);
+    let path = path.trim_end_matches('/');
+    match path.is_empty() {
+        true => host.to_string(),
+        false => format!("{host}/{path}"),
+    }
+}
+
+fn catalog(catalog: &Catalog) -> Value {
+    let each = catalog.presets.iter().map(|preset| {
+        object(vec![
+            ("name", text(&preset.name)),
+            ("label", text(&preset.label)),
+            ("mark", text(&preset.mark)),
+        ])
     });
     Value::Array(each.collect())
 }
@@ -169,6 +195,7 @@ pub fn run(loaded: Loaded, language: &str) -> Result<(), String> {
         let all = object(vec![
             (ACCOUNTS, Value::Array(each.collect())),
             ("tools", tools(host.config.as_ref(), &source)),
+            ("catalog", catalog(&loaded.catalog)),
         ]);
         writeln!(std::io::stdout(), "{}", all.to_json()).map_err(|error| error.to_string())
     })

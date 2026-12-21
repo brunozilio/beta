@@ -30,6 +30,7 @@ pub fn page(path: &str) -> Option<Page> {
         "/own/back.js" => (SCRIPT, include_str!("../page/back.js")),
         "/own/connect.js" => (SCRIPT, include_str!("../page/connect.js")),
         "/own/dom.js" => (SCRIPT, include_str!("../page/dom.js")),
+        "/own/theme.js" => (SCRIPT, include_str!("../page/theme.js")),
         _ => return None,
     };
     Some(Page {

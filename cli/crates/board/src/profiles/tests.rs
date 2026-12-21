@@ -149,3 +149,36 @@ fn a_wrong_name_or_photo_is_refused_and_a_private_person_sees_only_their_own() {
     );
     board.stop();
 }
+
+#[test]
+fn each_person_keeps_an_email_only_they_see_and_a_wrong_one_is_refused() {
+    let folder = Scratch::new("profile-email");
+    let folk = Arc::new(Folk::with(&[("ana", Role::Admin), ("bia", Role::Viewer)]));
+    let board = opened(&folder, folk.clone());
+    let bia = person("bia", Role::Viewer);
+    let asked = ("PUT /api/profile/email", r#"{"email":" bia@example.com "}"#);
+    let (status, told) = call(&board, &bia, asked);
+    assert_eq!(status, 200, "{}", told.to_json());
+    assert_eq!(text(&told, "email"), "bia@example.com");
+    let (_, mine) = call(&board, &bia, ("GET /api/profile", ""));
+    assert_eq!(text(&mine, "email"), "bia@example.com");
+    let ana = person("ana", Role::Admin);
+    let (_, theirs) = call(&board, &ana, ("GET /api/profile", ""));
+    assert_eq!(text(&theirs, "email"), "");
+    let (_, state) = call(&board, &ana, ("GET /api/state", ""));
+    assert!(!state.to_json().contains("bia@example.com"));
+    let (_, people) = call(&board, &ana, ("GET /api/people", ""));
+    assert!(!people.to_json().contains("bia@example.com"));
+    let wrong = ("PUT /api/profile/email", r#"{"email":"bia at example"}"#);
+    let (status, told) = call(&board, &bia, wrong);
+    assert_eq!(
+        (status, text(&told, "error").contains("ana@example.com")),
+        (400, true)
+    );
+    let (_, mine) = call(&board, &bia, ("PUT /api/profile/email", r#"{"email":""}"#));
+    assert_eq!(text(&mine, "email"), "");
+    let acts = fs::read_to_string(folder.0.join("acts")).unwrap();
+    assert!(acts.contains("bia profile email"), "{acts}");
+    assert!(!acts.contains("example.com"));
+    board.stop();
+}

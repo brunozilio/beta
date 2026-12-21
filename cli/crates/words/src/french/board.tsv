@@ -1,13 +1,7 @@
-#{} on GitHub	#{} sur GitHub
-- space	- espace
-1. space	1. espace
 30 days: {}	30 jours : {}
-> space	> espace
-Accounts	Comptes
 Action	Action
 Actions	Actions
 Add comment	Ajouter un commentaire
-Add projects from their GitHub	Ajouter des projets de leur GitHub
 Add this folder	Ajouter ce dossier
 Address the page ended on	Adresse où la page s'est arrêtée
 Agent	Agent
@@ -17,28 +11,21 @@ Answer	Réponse
 Answered	Répondu
 Approved	Approuvé
 Ask a follow-up	Poursuivre la conversation
-Ask {}	Demandez à {}
 Asked	A demandé
 Asks to use {}	Demande à utiliser {}
 Audit	Audit
 Back	Retour
 Binary file	Fichier binaire
 Board	Tableau
-Bold (⌘B)	Gras (⌘B)
-Bullet list	Liste à puces
 Cancel	Annuler
 Changes	Modifications
 Clear	Effacer
-Clear formatting	Effacer la mise en forme
 Clear the console	Effacer la console
 Cloning…	Clonage…
 Close	Fermer
 Close the console	Fermer la console
-Close the task	Clôt la tâche
 Code	Code
-Code block	Bloc de code
 Command copied	Commande copiée
-Command output	Sortie des commandes
 Commands	Commandes
 Comments ({})	Commentaires ({})
 Connect	Connecter
@@ -51,23 +38,16 @@ Copied	Copié
 Copy	Copier
 Copy its address and paste it here.	Copiez son adresse et collez-la ici.
 Copy terminal command	Copier la commande du terminal
-Create	Créer
 Create {}?	Créer {} ?
 Current folder	Dossier actuel
-Dark or light	Sombre ou clair
-Default	Par défaut
 Default model	Modèle par défaut
-Delete	Supprimer
 Delete task	Supprimer la tâche
-Delete “{}”? Its folders stay on disk.	Supprimer « {} » ? Ses dossiers restent sur le disque.
 Delete “{}”? Unpushed work is lost.	Supprimer « {} » ? Le travail non poussé est perdu.
 Describe a task	Décrivez une tâche
 Describe a task below	Décrivez une tâche ci-dessous
 Details	Détails
 Discard unsaved changes?	Abandonner les modifications non enregistrées ?
 Disconnect	Déconnecter
-Divider	Séparateur
-Do something else	Faire autre chose
 Done|button	Terminé
 Done|column	Terminé
 Drag a task here	Glissez une tâche ici
@@ -75,10 +55,8 @@ Edit	Modifier
 Edit {}?	Modifier {} ?
 Edit|tool	Modifier
 Effort	Effort
-End the current run	Met fin à l'exécution en cours
 Esc	Échap
 Esc to cancel	Échap pour annuler
-Explore the code and plan	Explore le code et planifie
 Extra high	Très élevé
 Failed|state	Échec
 Fetch|tool	Récupérer
@@ -91,38 +69,26 @@ Folders	Dossiers
 From the server	Du serveur
 Getting the link…	Récupération du lien…
 Has a question	A une question
-Heading 1	Titre 1
-Heading 2	Titre 2
-Heading 3	Titre 3
 Hide done	Masquer les terminées
 High	Élevé
-Import your issues	Importe vos tickets
-Insert	Insérer
-Italic (⌘I)	Italique (⌘I)
 Kept planning	Planification poursuivie
 Key	Clé
 Language	Langue
 Later edits to these files are lost. Other files stay.	Les modifications ultérieures de ces fichiers sont perdues. Les autres restent.
-Link	Lien
-Link address	Adresse du lien
-Lists	Listes
 Load more	Charger plus
 Loading…	Chargement…
 Low	Faible
-Manage projects	Gérer les projets
 Map|tool	Cartographier
 Max	Maximal
 Medium	Moyen
 Mention a file	Mentionner un fichier
 Mention an agent	Mentionner un agent
 Model	Modèle
-More formatting	Plus de mise en forme
 Move to done	Déplacer vers terminé
 Name	Nom
 Needs the sandbox	Nécessite le bac à sable
 Needs you	A besoin de vous
 Needs your answer	Attend votre réponse
-New project	Nouveau projet
 New task	Nouvelle tâche
 Next value	Valeur suivante
 Next value of {}	Valeur suivante de {}
@@ -130,16 +96,13 @@ No changes since this message	Aucune modification depuis ce message
 No changes yet	Pas encore de modifications
 No folders here	Aucun dossier ici
 No matches	Aucun résultat
-No project	Sans projet
 No repositories	Aucun dépôt
 No tasks yet	Pas encore de tâches
 None	Aucun
 None connected	Rien de connecté
-Normal text	Texte normal
 Not answered	Sans réponse
 Not found	Introuvable
 Not used in 30 days	Non utilisé en 30 jours
-Numbered list	Liste numérotée
 Only admins can run commands	Seuls les administrateurs peuvent lancer des commandes
 Open console	Ouvrir la console
 Open diff	Ouvrir le diff
@@ -155,21 +118,15 @@ People may	Les personnes peuvent
 Permissions	Autorisations
 Plan	Plan
 Plan ready	Plan prêt
-Plan|verb	Planifier
 Previous value	Valeur précédente
 Previous value of {}	Valeur précédente de {}
 Private	Privé
-Project	Projet
 Pull request #{}	Pull request #{}
 Pull request #{} opened	Pull request #{} ouverte
 Push the branch	Pousse la branche
 Question	Question
-Quote	Citation
 Read|tool	Lire
-Recent	Récentes
-Refresh changes	Actualiser les modifications
 Remove	Retirer
-Remove the card and its worktree	Retire la carte et son worktree
 Remove the comment	Retirer le commentaire
 Remove this folder	Retirer ce dossier
 Remove {}	Retirer {}
@@ -205,27 +162,20 @@ Stop	Arrêter
 Stop agent	Arrêter l'agent
 Stop the command	Arrêter la commande
 Stopped|state	Arrêté
-Strikethrough	Barré
 Submit	Valider
 Sync issues	Synchroniser les tickets
-Task	Tâche
 Task of {}	Tâche de {}
 Tasks	Tâches
-Tell the agent what to do instead	Dites à l'agent quoi faire à la place
-Text style	Style du texte
 The agent asks	L'agent demande
 The page did not load at the end?	La page ne s'est pas chargée à la fin ?
 Thinking...	Réflexion...
-Todos	Liste des choses à faire
 Toggle theme	Changer de thème
 Type / to run a command	Tapez / pour lancer une commande
 Type your answer	Tapez votre réponse
 Up to date	À jour
-Update|tool	Mettre à jour
 Use mine	Utiliser le mien
 Use the server's accounts	Utiliser les comptes du serveur
 Use {}?	Utiliser {} ?
-View pull request	Voir la pull request
 When	Quand
 Who	Qui
 Working	En cours
@@ -233,7 +183,6 @@ Working...	En cours...
 Working…	En cours…
 Write|tool	Écrire
 Yes, allow all edits this session	Oui, autoriser toutes les modifications de cette session
-Your account	Votre compte
 Your comment	Votre commentaire
 Your feedback	Vos remarques
 added	ajouté
@@ -248,21 +197,14 @@ open|pull	ouverte
 {} credits	{} crédits
 {} file	{} fichier
 {} files	{} fichiers
-{} formatting	Mise en forme de {}
 {} more line	{} ligne de plus
 {} more lines	{} lignes de plus
 {} new task	{} nouvelle tâche
 {} new tasks	{} nouvelles tâches
-{} open task	{} tâche ouverte
-{} open tasks	{} tâches ouvertes
 {} repositories	{} dépôts
 {} repository	{} dépôt
 {} saved	{} enregistré
 {} tokens	{} tokens
-{} waiting	{} en attente
-{} waiting|several	{} en attente
-{} working	{} en cours
-{} working|several	{} en cours
 {} {} answered {}	{} {} a répondu {}
 {} · not answered	{} · sans réponse
 {}d	{}j
@@ -297,7 +239,6 @@ Attached image {}	Image jointe {}
 Attached images	Images jointes
 Effort: {}	Effort : {}
 Model: {}	Modèle : {}
-Or paste them	Ou collez-les
 Remove image {}	Retirer l’image {}
 Run a command	Lancer une commande
 Suggestions	Suggestions
@@ -336,7 +277,6 @@ Assignee: {}	Responsable : {}
 No assignee	Aucun responsable
 Assign to…	Attribuer à…
 Change priority…	Changer la priorité…
-People	Personnes
 Assign	Attribuer
 Priority	Priorité
 modified	modifié
@@ -358,27 +298,19 @@ Send {} comments	Envoyer {} commentaires
 Stages	Étapes
 Task actions	Actions de la tâche
 What should change?	Que faut-il changer ?
-Writing the plan	Rédaction du plan
 Add person	Ajouter une personne
 Add repository	Ajouter un dépôt
 Back to the board	Retour au tableau
 Choose a folder on the server…	Choisir un dossier sur le serveur…
-Clone by name…	Cloner par nom…
 Discard	Annuler les modifications
-Everyone is in this squad	Tout le monde est dans cette squad
 Members	Membres
 New squad	Nouvelle squad
 Only administrators manage squads	Seuls les administrateurs gèrent les squads
-Repository to clone	Dépôt à cloner
-Search people…	Rechercher des personnes…
 Search repositories…	Rechercher des dépôts…
 Search…	Rechercher…
-What should the agent know before it starts?	Que doit savoir l'agent avant de commencer ?
-owner/name	propriétaire/nom
 Access of people who sign in with the company account is set by the company	L'accès des personnes qui se connectent avec le compte de l'entreprise est défini par l'entreprise
 Access of {}	Accès de {}
 Active	Actif
-Add or remove passkeys	Ajouter ou retirer des clés d'accès
 Added {} · Last used {}	Ajoutée le {} · Dernière utilisation le {}
 Added {} · Never used	Ajoutée le {} · Jamais utilisée
 Administrator	Administrateur
@@ -517,11 +449,8 @@ Your role may not open pull requests	Votre rôle ne permet pas d'ouvrir des pull
 All clear	Tout est à jour
 Carry on from where you stopped	Reprends là où tu t'es arrêté
 Changes ready	Modifications prêtes
-In an hour	Dans une heure
 Inbox	Boîte de réception
 Inbox, {} waiting	Boîte de réception, {} en attente
-Next week	La semaine prochaine
-Open review	Ouvrir la revue
 Open task	Ouvrir la tâche
 Plan approved	Plan approuvé
 Plan settled	Plan traité
@@ -530,16 +459,11 @@ Retry	Réessayer
 Reviewed	Revu
 Running again	Relancé
 Snooze	Reporter
-Snoozed	Reporté
 Snoozed until {}	Reporté jusqu'à {}
-Tomorrow morning	Demain matin
 Unread	Non lu
-Wake now	Réveiller maintenant
 Account saved	Compte enregistré
 Authorization: a token from an environment variable	Authorization : un jeton d'une variable d'environnement
-From issues	Des issues
 Paste the token	Collez le jeton
-Profile	Profil
 That image cannot be read; choose another	Cette image est illisible ; choisissez-en une autre
 Token of the server	Jeton du serveur
 Upload photo	Importer une photo
@@ -566,3 +490,86 @@ What changes	Ce qui change
 {} file left	Il reste {} fichier
 {} files left	Il reste {} fichiers
 {} of {} clusters reviewed	{} sur {} groupes relus
+Toggle sidebar	Afficher ou masquer la barre latérale
+Go to	Aller à
+Search or run a command	Rechercher ou lancer une commande
+Command menu	Menu des commandes
+Nothing found	Aucun résultat
+Search and commands	Recherche et commandes
+Switch squad…	Changer d'équipe…
+No squads yet	Aucune équipe pour l'instant
+Switch squad	Changer d'équipe
+Note for {}	Note pour {}
+Message {}	Message à {}
+Queued for {}	En file pour {}
+Sent to {}	Envoyé à {}
+Switch model	Changer de modèle
+Send to	Envoyer à
+Send to…	Envoyer à…
+Send to: {}	Envoyer à : {}
+Open	Ouvrir
+Stopped {}	Arrêté : {}
+Task created in {}	Tâche créée dans {}
+Task created	Tâche créée
+Agents	Agents
+Team members	Membres de l’équipe
+Moved to {}	Déplacée vers {}
+Allowed	Autorisé
+Always allow	Toujours autoriser
+Always allowed	Toujours autorisé
+Approve plan	Approuver le plan
+Command allowed	Commande autorisée
+Deploy	Déployer
+Dismissed	Ignoré
+Draft plan	Rédiger le plan
+Edited	Modifié
+Fetched	Récupéré
+Hide how it was planned	Masquer la planification
+How it was planned · {} step	Planification · {} étape
+How it was planned · {} steps	Planification · {} étapes
+Mapped	Cartographié
+Ran	Exécuté
+Read|done	Lu
+Retrying	Nouvelle tentative
+Review|step	Revue
+Searched	Recherché
+Task stopped	Tâche arrêtée
+Waiting on you	En attente de vous
+Write brief	Rédiger le brief
+Wrote	Écrit
+Acceptance criteria	Critères d'acceptation
+Acceptance criterion	Critère d'acceptation
+Checks	Vérifications
+Cost	Coût
+Done|criterion	Atteint
+Files it expects to touch	Fichiers qu'il prévoit de modifier
+How will we know it worked?	Comment saurons-nous que ça a marché ?
+Opened	Ouverte
+Problem	Problème
+Summary	Résumé
+Tests	Tests
+Time	Temps
+Tokens	Jetons
+What should change, and why?	Que faut-il changer, et pourquoi ?
+{} failed	{} en échec
+{} in, {} out	{} en entrée, {} en sortie
+{} min	{} min
+{} passed	{} réussis
+{} s	{} s
+{}h {}m	{} h {} min
+Snoozed until tomorrow morning	Reporté à demain matin
+Resize the squads	Redimensionner les équipes
+Add person…	Ajouter une personne…
+What should {} know before it starts?	Que doit savoir {} avant de commencer ?
+People	Personnes
+Add	Ajouter
+Add a passkey	Ajouter une passkey
+Email	E-mail
+Name of the passkey	Nom de la passkey
+Passkey added	Passkey ajoutée
+Passkey removed	Passkey supprimée
+Your password	Votre mot de passe
+Delete “{}”? Its folders stay on disk.	Supprimer « {} » ? Ses dossiers restent sur le disque.
+{} deleted	{} supprimée
+Squad actions	Actions de la squad
+Delete squad	Supprimer la squad

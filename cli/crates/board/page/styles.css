@@ -216,20 +216,9 @@ a { color: var(--link); text-decoration: none; }
 
 .icon { width: 16px; height: 16px; flex: none; display: block; }
 .icon-l { width: 18px; height: 18px; }
-.brand-mark { width: 26px; height: 26px; display: block; }
 .owner { color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cannot-drive :is(.drives, .composer-wrap, .board-compose), .cannot-approve .ask-dock, .cannot-manage .manages { display: none; }
+.cannot-drive .drives, .cannot-manage .manages { display: none; }
 
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mark); display: block; flex: none; }
-.dot.green { background: var(--pass); }
-.dot.red { background: var(--stop); }
-.dot.blue { background: var(--unread); animation: ping 2.4s var(--ease) infinite; }
-.dot.ring { background: none; border: 1.5px solid var(--wait); }
-.dot.ring.blue { border-color: var(--unread); }
-.dot.target { width: 12px; height: 12px; background: none; border: 1.4px solid var(--unread); position: relative; }
-.dot.target::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--unread); }
-.dot.hollow { background: none; border: 1.3px solid var(--mark); }
-.dot.none { background: none; }
 .working-mark { display: inline-flex; align-items: center; gap: 2px; }
 .working-mark i { width: 3px; height: 3px; border-radius: 50%; background: var(--wait); display: block; }
 .working-mark i:nth-child(1) { animation: pulse 1.2s ease-in-out infinite 0.15s; }
@@ -242,18 +231,18 @@ a { color: var(--link); text-decoration: none; }
 @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-.btn, .icon-btn, .chip button, .tab, .ref-chip, .select, .input, .crumb, .side-item, .side-team, .side-row {
+.btn, .icon-btn, .chip button, .tab, .select, .input, .crumb, .side-item, .side-team, .side-row {
   transition: background-color var(--fade) var(--ease), border-color var(--fade) var(--ease), color var(--fade) var(--ease), box-shadow var(--fade) var(--ease), transform var(--press) var(--ease-out);
 }
 .btn {
-  height: 32px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border: 1px solid var(--ring);
-  border-radius: var(--radius-s);
+  border-radius: var(--radius-m);
   background: var(--bg-button);
   color: var(--text);
   font-size: var(--type-ui);
@@ -467,6 +456,11 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
   animation: rise var(--regular) var(--ease-out);
 }
 .toast.error { border-color: color-mix(in srgb, var(--stop) 45%, transparent); }
+.toast:has(.toast-action) { display: flex; align-items: center; gap: 12px; min-width: 280px; padding: 10px 10px 10px 16px; }
+.toast-text { flex: 1; min-width: 0; }
+.toast-action { flex: none; height: 28px; padding: 0 10px; border-radius: var(--radius-s); background: var(--bg-selected); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--type-meta); font-weight: 500; color: var(--text); transition: background-color var(--fade) var(--ease); }
+@media (hover: hover) { .toast-action:hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); transition-duration: 0s; } }
+@media (prefers-reduced-motion: no-preference) { .toast-action:active { transform: scale(0.97); } }
 
 .sel {
   position: fixed;

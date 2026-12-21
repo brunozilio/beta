@@ -1,29 +1,27 @@
-import { h, icon, replace, ago, relative } from "./dom.js";
-import { api, attempt, card as cardOf, open, projectName, repoName, state, toast } from "./app.js";
-import { createComposer, filesOf } from "./composer.js";
+import { h, icon, replace, relative } from "./dom.js";
+import { api, attempt, card as cardOf, open, state, toast } from "./app.js";
+import { focusDock } from "./composer.js";
+import { briefSettled } from "./brief.js";
+import { hasRepos } from "./dock.js";
 import { timeline } from "./timeline.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
-import { answersOf, pendingAsk, permissionCard, permissionMenu, questionCard } from "./asking.js";
+import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { folding, restore, sash } from "./sash.js";
-import { brand, LOGO } from "./brand.js";
+import { brand } from "./brand.js";
 import { pullTitle } from "./cardview.js";
 import { steersItself, typing } from "./rail.js";
-import { anchorsOf, liveState, neighbours, reachOf, stagesOf } from "./stages.js";
-import { moreButton, stageHop, stagesPane, taskHop } from "./stepper.js";
+import { BRIEF, anchorsOf, changed, liveState, neighbours, reachOf, stagesOf } from "./stages.js";
+import { stageHop, stagesPane, taskHop } from "./stepper.js";
+import { retry } from "./inboxitem.js";
 import { judgeable, verdictKey, verdictOf } from "./verdict.js";
 import { many, t } from "./words.js";
-
-const hasRepos = (card) => (card.trees ? card.trees.length > 0 : Boolean(card.repo));
+import { slot } from "./slots.js";
+import "./taskfill.js";
 
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 const LOCK = 700;
-
-function rise(element) {
-  if (still.matches) return;
-  element.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" });
-}
 
 function lastPlan(card) {
   for (let index = card.items.length - 1; index >= 0; index -= 1) if (card.items[index].kind === "plan") return card.items[index];
@@ -37,9 +35,7 @@ export function mountSession(root, id, tools, pane) {
   const scroller = h("div.timeline");
   const inner = h("div.timeline-inner");
   scroller.append(inner);
-  const dock = h("div.ask-dock");
-  const composerWrap = h("div.composer-wrap");
-  const centre = h("section.task-centre", {}, scroller, dock, composerWrap);
+  const centre = h("section.task-centre", {}, scroller);
   const stagesFold = folding("stages", () => nav);
   const stagesSash = sash({
     name: "stages-w",
@@ -50,7 +46,7 @@ export function mountSession(root, id, tools, pane) {
     onShut: stagesFold.onShut,
   });
   const changesFold = folding("changes", () => changes.element);
-  const changes = createChanges({ refresh: () => loadDiff(true), sized: true, shut: changesFold.shut, onShut: changesFold.onShut, lines: linesOf(id), active: () => pane.active() });
+  const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, shut: changesFold.shut, onShut: changesFold.onShut, lines: linesOf(id), active: () => pane.active() });
   stagesFold.paint();
   changesFold.paint();
   root.append(nav, stagesSash, centre, changes.sash, changes.element);
@@ -69,41 +65,11 @@ export function mountSession(root, id, tools, pane) {
     stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
     spy();
   });
-
-  const composer = createComposer({
-    placeholder: t("Ask {}", brand.title),
-    mode: () => current()?.mode,
-    effort: () => current()?.effort,
-    model: () => current()?.model,
-    running: () => current()?.state === "running",
-    task: current,
-    files: (query) => filesOf(id, query),
-    onEffort: (effort) => ((current().effort = effort), attempt(() => api("PATCH", `/api/cards/${id}`, { effort }))),
-    onModel: (model) => ((current().model = model), attempt(() => api("PATCH", `/api/cards/${id}`, { model }))),
-    onStop: () => attempt(() => api("POST", `/api/cards/${id}/stop`)),
-    images: true,
-    onSend: ({ text, images, effort }) => {
-      stick = true;
-      attempt(() => api("POST", `/api/cards/${id}/message`, { text, images, effort }));
-    },
-    actions: () => actions(),
-  });
-  composerWrap.append(composer.element);
-
-  function actions() {
-    const card = current();
-    if (!card) return [];
-    const list = [];
-    if (card.column === "backlog" && card.state !== "running") list.push({ name: t("Start planning"), description: t("Explore the code and plan"), icon: "play", run: start });
-    if (card.state === "running") list.push({ name: t("Stop agent"), description: t("End the current run"), run: () => attempt(() => api("POST", `/api/cards/${id}/stop`)) });
-    if (card.worktree && hasRepos(card) && !card.pull) list.push({ name: t("Open pull request"), description: t("Push the branch"), icon: "pull", run: deliver });
-    if (card.pull) list.push({ name: t("View pull request"), description: t("#{} on GitHub", card.pull.number), icon: "external", run: () => window.open(card.pull.url, "_blank") });
-    if (card.link) list.push({ name: t("Open issue"), description: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
-    if (card.worktree) list.push({ name: t("Copy terminal command"), description: t("Open this worktree in a terminal"), icon: "terminal", run: copyCommand });
-    list.push({ name: t("Move to done"), description: t("Close the task"), run: done });
-    list.push({ name: t("Delete task"), description: t("Remove the card and its worktree"), icon: "trash", run: remove });
-    return list;
-  }
+  const grow = new ResizeObserver(() => stick && !view.rewind && (scroller.scrollTop = scroller.scrollHeight));
+  grow.observe(inner);
+  const fresh = () => current()?.worktree && pane.active() && loadDiff(true);
+  window.addEventListener("focus", fresh);
+  pane.menu?.(menuGroups);
 
   function menuGroups() {
     const card = current();
@@ -126,7 +92,26 @@ export function mountSession(root, id, tools, pane) {
   }
 
   async function start() {
+    if (inner.contains(document.activeElement)) document.activeElement.blur();
+    await briefSettled(id);
     await attempt(() => api("POST", `/api/cards/${id}/start`));
+  }
+
+  function startOf(card) {
+    if (!state.may.drive || card.column !== "backlog") return null;
+    return { run: start, disabled: !card.project || card.state === "running" };
+  }
+
+  async function again() {
+    view.halted = false;
+    if (await retry({ card: current() })) toast(t("Retrying"));
+  }
+
+  async function halt() {
+    if (!(await attempt(() => api("POST", `/api/cards/${id}/stop`)))) return;
+    view.halted = true;
+    toast(t("Task stopped"));
+    update();
   }
 
   async function done() {
@@ -190,18 +175,28 @@ export function mountSession(root, id, tools, pane) {
 
   async function reply(asked, body) {
     view.feedback = "";
-    adopt(await attempt(() => api("POST", `/api/cards/${id}/answer`, { asked, ...body })));
+    const asking = pendingAsk(current());
+    const answered = await attempt(() => api("POST", `/api/cards/${id}/answer`, { asked, ...body }));
+    adopt(answered);
+    if (answered && asking?.ask === "permission" && body.choice !== "instead") toast(allowedSaid(asking, body.choice));
   }
 
   function activeMenu(card) {
     const asking = card ? pendingAsk(card) : null;
     if (asking?.ask !== "permission") return null;
-    return {
-      key: `ask-${asking.asked}`,
-      choices: permissionMenu(asking),
-      choose: (choice) => reply(asking.asked, { choice }),
-      submit: state.may.drive ? (text) => text && reply(asking.asked, { choice: "instead", text }) : null,
-    };
+    return { key: `ask-${asking.asked}`, ask: asking, choices: permissionMenu(asking) };
+  }
+
+  async function choose(menu, choice) {
+    if (view.sending) return;
+    view.sending = { key: menu.key, id: choice };
+    update();
+    try {
+      await reply(menu.ask.asked, { choice });
+    } finally {
+      view.sending = null;
+      update();
+    }
   }
 
   function lettered(event) {
@@ -213,10 +208,12 @@ export function mountSession(root, id, tools, pane) {
       return true;
     }
     if (key === "j" || key === "k") return hopTask(key === "j" ? 1 : -1), true;
+    if (key === "r" && !view.rewind && pane.stage("review")) return true;
+    if (key === "Enter" && enter(card)) return true;
     const menu = activeMenu(card);
     if (menu && !pendingDialog(card)) {
       const choice = menu.choices.find((each) => each.key.toLowerCase() === key);
-      if (choice) return (view.pick ? view.pick(choice.id) : menu.choose(choice.id)), true;
+      if (choice && state.may.approve) return choose(menu, choice.id), true;
       return false;
     }
     if (!card || !planShown(card)) return false;
@@ -224,6 +221,14 @@ export function mountSession(root, id, tools, pane) {
     if (wanted === "accept") choosePlan("accept");
     if (wanted === "keep") keepPlanning();
     return Boolean(wanted);
+  }
+
+  function enter(card) {
+    if (!card || document.activeElement?.closest?.("button, a, [role='tab']")) return false;
+    if (card.state === "failed" && state.may.drive && !view.halted && !pendingAsk(card)) return again(), true;
+    const begin = !card.items.length && startOf(card);
+    if (begin && !begin.disabled) return begin.run(), true;
+    return false;
   }
 
   function onKey(event) {
@@ -248,95 +253,13 @@ export function mountSession(root, id, tools, pane) {
     }
     const card = current();
     const menu = activeMenu(card);
-    if (!menu) {
-      if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
-      if (card && planShown(card) && !view.keeping && !typing(event.target) && state.may.approve) return choosePlan("dismiss");
-      if (card?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
-      return;
-    }
-    const writing = event.target.closest?.("textarea, input");
-    if (writing && !event.target.closest(".ask")) return;
-    const count = menu.choices.length + (menu.submit ? 1 : 0);
-    if (event.key === "Escape") return (event.preventDefault(), menu.choose("no"));
-    if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !writing) {
-      event.preventDefault();
-      view.hot = (view.hot + (event.key === "ArrowDown" ? 1 : count - 1)) % count;
-      update();
-      if (menu.submit && view.hot === count - 1) document.querySelector(".ask input")?.focus();
-    }
-    if (event.key === "Enter" && !writing && view.hot < menu.choices.length) menu.choose(menu.choices[view.hot].id);
+    if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
+    if (menu && !typing(event.target) && state.may.approve) return (event.preventDefault(), choose(menu, "no"));
+    if (menu) return;
+    if (card && planShown(card) && !view.keeping && !typing(event.target) && state.may.approve) return choosePlan("dismiss");
+    if (card?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
   }
   document.addEventListener("keydown", onKey);
-
-  function choicesOf(menu) {
-    if (view.menuKey !== menu.key) {
-      view.menuKey = menu.key;
-      view.hot = 0;
-      view.feedback = "";
-    }
-    const last = menu.choices.length;
-    const field = h("input", {
-      value: view.feedback,
-      placeholder: t("Do something else"),
-      "aria-label": t("Tell the agent what to do instead"),
-      onfocus: () => {
-        if (view.hot !== last) {
-          view.hot = last;
-          paintChoices();
-        }
-      },
-      oninput: (event) => (view.feedback = event.target.value),
-      onkeydown: (event) => {
-        if (event.key === "Enter") menu.submit(view.feedback.trim());
-        if (event.key === "ArrowUp") {
-          view.hot = last - 1;
-          event.target.blur();
-          update();
-        }
-      },
-    });
-    const choices = h("div.choices", { role: "listbox" });
-    const sending = () => view.sending?.key === menu.key;
-    async function pick(choiceId) {
-      if (sending()) return;
-      view.sending = { key: menu.key, id: choiceId };
-      paintChoices();
-      try {
-        await menu.choose(choiceId);
-      } finally {
-        view.sending = null;
-        update();
-      }
-    }
-    view.pick = pick;
-    function hover(index) {
-      if (view.hot === index || sending() || document.activeElement === field) return;
-      view.hot = index;
-      choices.querySelectorAll(".choice").forEach((row, at) => {
-        row.classList.toggle("on", at === index);
-        row.setAttribute("aria-selected", String(at === index));
-      });
-    }
-    function paintChoices() {
-      choices.classList.toggle("sending", sending());
-      replace(
-        choices,
-        menu.choices.map((choice, index) => {
-          const sent = sending() && view.sending.id === choice.id;
-          return h(
-            `button.choice${view.hot === index ? ".on" : ""}${sent ? ".sent" : ""}`,
-            { role: "option", "aria-selected": String(view.hot === index), "aria-busy": String(sent), onmouseenter: () => hover(index), onclick: () => pick(choice.id) },
-            h("span.num", {}, choice.key),
-            choice.label,
-            sent ? h("span.hint.spin", { "aria-hidden": "true" }) : null,
-          );
-        }),
-        menu.submit ? h(`label.choice.field${view.hot === last ? ".on" : ""}`, { onmouseenter: () => hover(last) }, field) : null,
-      );
-    }
-    paintChoices();
-    return choices;
-  }
 
   function questionOf(item) {
     const kept = (view.questions ||= {});
@@ -358,16 +281,20 @@ export function mountSession(root, id, tools, pane) {
     );
   }
 
-  function bottom(card) {
+  function waiting(card) {
     const dialog = pendingDialog(card);
-    if (dialog) return dialogCard(dialog, (body) => answerDialog(dialog, body));
+    if (dialog) return { key: `dialog-${dialog.asked}`, body: dialogCard(dialog, (body) => answerDialog(dialog, body)) };
     const asking = pendingAsk(card);
-    if (asking?.ask === "question") return questionOf(asking);
+    if (asking?.ask === "question") return { key: `ask-${asking.asked}`, body: questionOf(asking) };
     const menu = activeMenu(card);
-    return menu ? permissionCard(asking, ctx.root, choicesOf(menu)) : null;
+    if (!menu) return null;
+    const busy = view.sending?.key === menu.key ? view.sending.id : "";
+    const hint = asking.input?.description || asking.reason || "";
+    return { key: menu.key, hint, body: permissionInline(asking, ctx.root, { busy, choose: (choice) => choose(menu, choice) }) };
   }
 
   function nodeOf(itemId) {
+    if (itemId === BRIEF) return inner.querySelector(`[data-item="${BRIEF}"]`);
     const card = current();
     const from = card.items.findIndex((item) => item.id === itemId);
     if (from < 0) return null;
@@ -442,7 +369,7 @@ export function mountSession(root, id, tools, pane) {
   function paintNav(card) {
     replace(
       nav,
-      stagesPane(card, stagesOf(card), {
+      stagesPane(stagesOf(card), {
         open: view.open,
         view: stagesOf(card)[view.stage]?.id,
         picked: view.picked,
@@ -457,7 +384,7 @@ export function mountSession(root, id, tools, pane) {
     const reach = reachOf(card);
     const tone = view.stage === reach ? liveState(card) : "";
     replace(pane.stepper, stageHop({ stages, at: view.stage, reach, tone, onStep: stepStage }));
-    replace(tools, h("span.grow"), taskHop({ ...neighbours(state.cards, id), onHop: hopTask }), moreButton(menuGroups));
+    replace(tools, taskHop({ ...neighbours(state.cards, id), onHop: hopTask }));
   }
 
   function paintFrame(card) {
@@ -476,7 +403,7 @@ export function mountSession(root, id, tools, pane) {
     changes.sash.hidden = !shown;
     if (!shown) return;
     if (view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
-    changes.update({ diff: view.diff, error: view.diffError });
+    changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view), foot: slot("summary", { card }) });
   }
 
   function openFile(path) {
@@ -485,7 +412,7 @@ export function mountSession(root, id, tools, pane) {
   }
 
   function holding() {
-    if (document.activeElement?.closest?.(".verdict, .cmt-pop")) return true;
+    if (document.activeElement?.closest?.(".verdict, .cmt-pop, .bf-doc")) return true;
     const selection = window.getSelection();
     return Boolean(selection && !selection.isCollapsed && inner.contains(selection.anchorNode));
   }
@@ -501,55 +428,16 @@ export function mountSession(root, id, tools, pane) {
   function paintStream(card) {
     if (holding()) return;
     const rewinding = view.rewind ? [rewindCard()] : null;
-    const nodes = rewinding || (card.items.length || card.state === "running" ? timeline(card, ctx) : []);
+    const nodes = rewinding || timeline(card, ctx);
     if (!rewinding) judged(card, nodes);
-    const asking = nodes.length && !rewinding ? bottom(card) : null;
-    const focusedField = document.activeElement?.closest?.(".ask") ? document.activeElement.selectionStart : null;
-    replace(inner, nodes.length ? nodes : empty(card));
-    replace(dock, asking || []);
-    const docked = asking ? (asking.classList.contains("question") ? "question" : view.menuKey || "ask") : "";
-    if (asking && docked !== view.docked) rise(asking);
-    if (!asking && view.docked) rise(composerWrap);
-    view.docked = docked;
-    dock.hidden = !asking;
-    composerWrap.hidden = Boolean(asking) || !pane.speaks();
-    composerWrap.classList.toggle("dimmed", Boolean(rewinding));
-    if (asking && focusedField !== null) {
-      const input = dock.querySelector(".ask input");
+    const focusedField = document.activeElement?.closest?.(".tl-ask") ? document.activeElement.selectionStart : null;
+    replace(inner, nodes);
+    if (focusedField !== null) {
+      const input = inner.querySelector(".tl-ask input");
       input?.focus();
       input?.setSelectionRange(focusedField, focusedField);
     }
     if (stick) scroller.scrollTop = scroller.scrollHeight;
-  }
-
-  function empty(card) {
-    const recent = state.cards.filter((each) => each.id !== card.id && each.items.length).slice(0, 3);
-    return h(
-      "div.empty-agent",
-      {},
-      h("div.wordmark", {}, h("img.brand-mark", { src: LOGO, alt: "" }), brand.title),
-      card.column === "backlog" && state.may.drive
-        ? h(
-            "div.start-card",
-            {},
-            h("h2", {}, card.title),
-            h(
-              "div.row",
-              {},
-              projectName(card) ? h("span.ref-chip", {}, icon("repo"), projectName(card)) : null,
-              h("button.btn.primary", { disabled: !card.project || card.state === "running", onclick: start }, icon("play"), t("Start planning")),
-            ),
-          )
-        : null,
-      recent.length
-        ? h(
-            "div.recent",
-            {},
-            h("h3", {}, t("Recent")),
-            recent.map((each) => h("div.recent-row", { onclick: () => pane.show(each.id) }, h("span.r-name", {}, each.title), h("span.r-age", {}, ago(each.updatedAt)))),
-          )
-        : null,
-    );
   }
 
   function closeRewind() {
@@ -607,6 +495,15 @@ export function mountSession(root, id, tools, pane) {
   }
 
   const ctx = {
+    waiting,
+    start: startOf,
+    get retry() {
+      return state.may.drive ? again : null;
+    },
+    halt: () => halt(),
+    get halted() {
+      return Boolean(view.halted);
+    },
     get rewindTo() {
       const card = current();
       return state.may.drive && card?.worktree && card.state !== "running" ? rewindTo : null;
@@ -626,9 +523,8 @@ export function mountSession(root, id, tools, pane) {
       if (plan) pick(plan.id);
     },
     openFile,
-    focus: () => composer.focus(),
-    repoName,
-    projectName: () => projectName(current()),
+    focus: () => focusDock(),
+    review: () => pane.stage("review"),
   };
 
   function land(card) {
@@ -650,22 +546,21 @@ export function mountSession(root, id, tools, pane) {
     view.reach = reach;
     const changed = card.items.length !== lastItems || card.state !== lastState;
     if (changed && card.worktree && (card.state === "running" || lastState === "running")) loadDiff(lastState === "running" && card.state !== "running");
+    if (card.state !== lastState && card.state !== "failed") view.halted = false;
     lastItems = card.items.length;
     lastState = card.state;
     paintFrame(card);
     paintStream(card);
     land(card);
     paintChanges(card);
-    composer.setMode(card.mode);
-    composer.refresh();
   }
 
   return {
     update,
-    keep: composer.keep,
-    take: composer.take,
     destroy: () => {
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("focus", fresh);
+      grow.disconnect();
       changes.destroy();
     },
   };

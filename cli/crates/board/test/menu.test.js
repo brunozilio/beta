@@ -15,6 +15,11 @@ test("the menu's filter keeps the rows whose label or note holds the words, and 
   assert.deepEqual(filtered(groups, "nothing"), []);
 });
 
+test("the menu's filter also reads the text beside a row, such as a task's key", () => {
+  const tasks = [{ items: [{ label: "Fix the cent", side: "CHK-215" }, { label: "Saved cards", side: "CHK-212" }] }];
+  assert.deepEqual(filtered(tasks, "chk-215"), [{ items: [tasks[0].items[0]] }]);
+});
+
 test("the arrows move through the rows and wrap, Home and End go to the ends", () => {
   assert.equal(moved(0, "ArrowDown", 4), 1);
   assert.equal(moved(3, "ArrowDown", 4), 0);

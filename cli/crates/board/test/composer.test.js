@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buttonOf, changedRows, commandGroups, editedText, effortGroups, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
-import { filtered, moved } from "../page/menu.js";
+import { buttonOf, changedRows, commandGroups, editedText, effortGroups, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
+import { moved } from "../page/menu.js";
 import { effortLabel, modelRows } from "../page/models.js";
 import { MOST, roomFor } from "../page/pictures.js";
 
@@ -38,18 +38,21 @@ test("a chosen row takes the place of what was typed after its sign", () => {
   assert.deepEqual(replaced("look at #ma and more", token, 11, "#src/main.rs "), { text: "look at #src/main.rs  and more", caret: 21 });
 });
 
-test("the command list groups actions, model, commands and skills, and typing filters them", () => {
+test("the command list offers the task's actions, then model and effort, the skills and the commands, and typing filters them", () => {
   const groups = commandGroups({
-    actions: [{ name: "Sync issues", description: "Import your issues", run: () => {} }],
+    actions: [{ id: "plan", label: "Start planning", word: "/plan", run: () => {} }],
     entries: [{ name: "compact", description: "Summarize the conversation" }],
     skills: [["review", "Review a change"]],
     model: "claude:claude-opus-5-5",
     effort: "max",
   });
-  assert.deepEqual(groups.map((group) => group.label), ["Actions", "Model", "Commands", "Skills"]);
-  assert.deepEqual(groups[1].items.map((item) => item.side), ["Opus 5.5", "Max"]);
-  assert.deepEqual(filtered(groups, "comp").flatMap((group) => group.items.map((item) => item.label)), ["/compact"]);
-  assert.deepEqual(filtered(groups, "review").flatMap((group) => group.items.map((item) => item.kind)), ["skill"]);
+  assert.deepEqual(groups.map((group) => group.label), ["Actions", "Model", "Skills", "Commands"]);
+  assert.deepEqual(groups[0].items.map((item) => [item.label, item.side]), [["Start planning", "/plan"]]);
+  assert.deepEqual(groups[1].items.map((item) => [item.label, item.side]), [["Switch model", "Opus 5.5"], ["Effort", "Max"]]);
+  assert.deepEqual(matching(groups, "comp").flatMap((group) => group.items.map((item) => item.label)), ["/compact"]);
+  assert.deepEqual(matching(groups, "review").flatMap((group) => group.items.map((item) => item.kind)), ["skill"]);
+  assert.deepEqual(matching(groups, "pla").flatMap((group) => group.items.map((item) => item.kind)), ["action"]);
+  assert.deepEqual(matching(groups, "effort").flatMap((group) => group.items.map((item) => item.kind)), ["effort"]);
   assert.deepEqual(commandGroups({ actions: [], entries: [], skills: [], model: "", effort: "high" }).map((group) => group.label), ["Model"]);
 });
 
@@ -59,12 +62,13 @@ test("the arrows walk the list and wrap at both ends", () => {
   assert.equal(moved(0, "ArrowUp", 3), 2);
 });
 
-test("the effort and model lists tick what the task has, the default first", () => {
+test("the effort and model lists tick what the task has, and a task with no model of its own ticks the board's", () => {
   assert.deepEqual(effortGroups("xhigh")[0].items.filter((item) => item.on).map((item) => item.value), ["xhigh"]);
   assert.equal(effortLabel("nonsense"), "High");
   const rows = modelRows(["a:claude-opus-5-5"], "a:claude-opus-5-5", "a:claude-sonnet-5");
-  assert.deepEqual(rows.map((row) => [row.value, row.on]), [["", false], ["a:claude-opus-5-5", false], ["a:claude-sonnet-5", true]]);
-  assert.equal(modelRows(["a:claude-opus-5-5"], "a:claude-opus-5-5", "")[0].on, true);
+  assert.deepEqual(rows.map((row) => [row.value, row.on]), [["a:claude-opus-5-5", false], ["a:claude-sonnet-5", true]]);
+  assert.deepEqual(modelRows(["a:claude-opus-5-5"], "a:claude-opus-5-5", "").map((row) => [row.value, row.on]), [["a:claude-opus-5-5", true]]);
+  assert.deepEqual(modelRows([], "a:claude-opus-5-5", "").map((row) => row.value), ["a:claude-opus-5-5"]);
 });
 
 test("no more images are taken than the five a message holds", () => {

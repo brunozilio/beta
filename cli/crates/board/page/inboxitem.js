@@ -1,18 +1,27 @@
-import { h, icon, ago } from "./dom.js";
+import { h, icon, ago, replace } from "./dom.js";
 import { api, attempt, open, projectName, state } from "./app.js";
 import { answersOf, permissionCard, permissionMenu, questionCard } from "./asking.js";
 import { face } from "./cardprops.js";
-import { pullTitle, shownPerson } from "./cardview.js";
+import { shownPerson } from "./cardview.js";
+import { docOf, loadDiff } from "./diffs.js";
 import { glyph } from "./glyphs.js";
+import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
+import { planBody } from "./planview.js";
 import { verdictOf } from "./verdict.js";
 import { t } from "./words.js";
 
 const GLYPHS = { question: "help", permission: "shield", plan: "doc", failed: "fail" };
 
+function clock() {
+  const holder = document.createElement("span");
+  holder.innerHTML = '<svg class="glyph" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.6V8l2.3 1.4"/></svg>';
+  return holder.firstElementChild;
+}
+
 export function kindGlyph(item) {
-  if (item.done === "snoozed") return h("span.in-glyph", {}, icon("history"));
-  if (item.done === "merged") return h("span.in-glyph", {}, icon("merged"));
+  if (item.done === "snoozed") return h("span.in-glyph", {}, clock());
+  if (item.done === "merged") return h("span.in-glyph.merged", {}, icon("merged"));
   if (item.done) return h("span.in-glyph", {}, glyph(item.done === "unanswered" || item.done === "closed" ? "cross" : "done"));
   if (item.kind === "review") return h("span.in-glyph.pass", {}, icon("pull"));
   return h(`span.in-glyph.${item.kind === "failed" ? "stop" : "wait"}`, {}, glyph(GLYPHS[item.kind]));
@@ -49,7 +58,7 @@ function head(item) {
   const { person } = shownPerson(card);
   return [
     tag || person ? h("p.in-key", {}, person ? face(person, ".small") : null, tag) : null,
-    h("h2.in-head", {}, h("button.in-link", { type: "button", "data-tip": t("Open task"), "data-side": "top", onclick: () => open({ name: "card", id: card.id }) }, card.title)),
+    h("h2.in-head", {}, h("button.in-link", { type: "button", "data-id": card.id, "data-tip": t("Open task"), "data-side": "top", onclick: () => open({ name: "card", id: card.id }) }, card.title)),
   ];
 }
 
@@ -86,8 +95,9 @@ function question(item, held) {
 function plan(item, held) {
   const view = (held.verdict ||= { comments: [] });
   const choose = (body) => held.settle(() => attempt(() => api("POST", `/api/cards/${item.card.id}/plan`, body)));
+  const outlined = planBody(item.plan);
   return [
-    h("div.prop-card.in-plan", {}, h("header", {}, h("span.codecard-label", {}, t("Plan"))), h("div.prose.prop-body", { html: markdown(item.plan?.plan || item.card.plan || "") })),
+    h("div.prop-card.in-plan", {}, h("header", {}, h("span.codecard-label", {}, t("Plan"))), outlined ? h("div.prop-body", {}, outlined) : h("div.prose.prop-body", { html: markdown(item.plan?.plan || item.card.plan || "") })),
     verdictOf(view, state.may, {
       onAccept: () => choose({ choice: "accept" }),
       onKeep: (text) => choose({ choice: "keep", feedback: text, comments: [] }),
@@ -104,20 +114,65 @@ export function retry(item) {
   return attempt(() => api("POST", `/api/cards/${card.id}/start`));
 }
 
-function facts(item) {
-  const card = item.card;
-  const added = Number(card.added) || 0;
-  const removed = Number(card.removed) || 0;
-  return h("p.in-facts", {}, h("span.in-pull", {}, icon("pull"), pullTitle(card.pull)), added || removed ? h("span.in-delta", {}, h("span.add", {}, `+${added}`), h("span.del", {}, `−${removed}`)) : null);
+const CHECKS = {
+  passing: ["check", () => t("Checks passing")],
+  failing: ["cross", () => t("Checks failing")],
+  pending: ["wait", () => t("Checks running")],
+};
+
+const asking = new Map();
+
+function fetched(id) {
+  if (!asking.has(id)) asking.set(id, loadDiff(id).finally(() => asking.delete(id)));
+  return asking.get(id);
+}
+
+function checks(pull) {
+  const known = CHECKS[pull.checks];
+  if (!known) return null;
+  const total = Number(pull.checksTotal) || 0;
+  const said = known[1]();
+  return h(`span.in-checks.${pull.checks}`, { "data-tip": said, "aria-label": total ? `${said}: ${pull.checksPassed || 0}/${total}` : said }, glyph(known[0], 14), total ? `${Number(pull.checksPassed) || 0}/${total}` : null);
+}
+
+function factsOf(card) {
+  const pull = card.pull || {};
+  const added = Number(pull.additions ?? card.added) || 0;
+  const removed = Number(pull.deletions ?? card.removed) || 0;
+  return h(
+    "p.in-facts",
+    {},
+    pull.number ? h("span.in-pull", {}, icon("pull"), `#${pull.number}`) : null,
+    added || removed ? h("span.in-delta", {}, h("span.add", {}, `+${added}`), h("span.del", {}, `−${removed}`)) : null,
+    checks(pull),
+  );
+}
+
+function filled(element, found) {
+  if (!found) return element.remove();
+  const tip = found.clusters ? t("{} of {} clusters reviewed", found.done, found.all) : t("{} of {} viewed", found.done, found.all);
+  element.classList.remove("waiting");
+  element.setAttribute("data-tip", tip);
+  element.setAttribute("aria-label", tip);
+  replace(element, h("span.in-bar", { "aria-hidden": "true" }, h("i", { style: { width: `${(found.done / found.all) * 100}%` } })), h("span", { "aria-hidden": "true" }, `${found.done}/${found.all}`));
+}
+
+function progressView(card) {
+  if (!card.worktree) return null;
+  const element = h("div.in-progress.waiting", { role: "img" }, h("span.in-bar", { "aria-hidden": "true" }));
+  const doc = docOf(card.id);
+  const fill = () => doc.diff !== null && filled(element, progressOf(doc.diff, doc.map, viewedOf(card.id)));
+  fill();
+  fetched(card.id).then(() => element.isConnected && fill());
+  return element;
 }
 
 const key = (letter) => h("kbd", {}, letter);
 
 function actions(item, held, more) {
-  const openTask = h("button.btn", { type: "button", onclick: () => open({ name: "card", id: item.card.id }) }, t("Open task"), more.primary ? null : key("↵"));
-  const later = item.done ? null : h("button.btn.ghost.in-snooze", { type: "button", onclick: (event) => held.snooze(event.currentTarget) }, icon("history"), t("Snooze"));
-  const wake = item.done === "snoozed" ? h("button.btn.ghost", { type: "button", onclick: () => held.wake() }, t("Wake now")) : null;
-  return h("div.actions.in-actions", {}, more.primary || null, openTask, later, wake);
+  const openTask = item.kind === "review" && !item.done ? null : h("button.btn", { type: "button", onclick: () => open({ name: "card", id: item.card.id }) }, t("Open task"), more.primary ? null : key("↵"));
+  const later = item.done ? null : h("button.btn.ghost.in-snooze", { type: "button", onclick: () => held.snooze() }, clock(), t("Snooze"));
+  return h("div.actions.in-actions", {}, more.primary || null, openTask, later);
 }
 
 function body(item, held) {
@@ -125,13 +180,13 @@ function body(item, held) {
   if (item.kind === "permission") return [permission(item, held)];
   if (item.kind === "question") return [question(item, held)];
   if (item.kind === "plan") return plan(item, held);
-  if (item.kind === "review") return [facts(item)];
+  if (item.kind === "review") return [factsOf(item.card), progressView(item.card)];
   return [h("p.in-line", {}, metaOf(item))];
 }
 
 function primary(item, held) {
   if (item.done) return null;
-  if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Open review"), key("↵"));
+  if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review"), key("↵"));
   if (item.kind === "failed") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => retry(item)) }, icon("refresh"), t("Retry"), key("R"));
   return null;
 }

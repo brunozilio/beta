@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cropOf, personOf, pictureOf, profileChanges, trackedNames } from "../page/avatar.js";
+import { cropOf, personOf, pictureOf, profileChanges } from "../page/avatar.js";
 import { leaders, ROLES, roleName, shownName, signsOf, subOf, whyAccess, whyRole } from "../page/users.js";
 
 const person = (id, fields = {}) => ({ id, name: id, from: "people", role: "viewer", active: true, signs: ["password"], passkeys: 0, you: false, ...fields });
@@ -77,15 +77,12 @@ test("a photo is cut to the square in its middle", () => {
   assert.deepEqual(cropOf(100, 300), { x: 0, y: 100, side: 100 });
 });
 
-test("the names issues gave that match nobody are offered once, in order", () => {
-  const cards = [{ assignee: { id: "", name: "Marina" } }, { assignee: { id: "", name: "marina " } }, { assignee: { id: "ana", name: "ana" } }, { assignee: null }, { assignee: { id: "", name: "Bruno" } }, { assignee: { id: "", name: "Marina" } }];
-  assert.deepEqual(trackedNames(cards), ["Bruno", "Marina", "marina"]);
-});
-
 test("saving the account sends only what changed", () => {
-  const saved = { display: "Ana", picture: "data:image/png;base64,OLD" };
+  const saved = { display: "Ana", picture: "data:image/png;base64,OLD", email: "ana@example.com" };
   assert.deepEqual(profileChanges(saved, { ...saved }), []);
   assert.deepEqual(profileChanges(saved, { ...saved, display: " Ana L " }), [["PUT", "/api/profile", { name: "Ana L" }]]);
   assert.deepEqual(profileChanges(saved, { ...saved, picture: "data:image/webp;base64,NEW" }), [["PUT", "/api/profile/photo", { photo: "NEW" }]]);
   assert.deepEqual(profileChanges(saved, { ...saved, picture: "" }), [["DELETE", "/api/profile/photo"]]);
+  assert.deepEqual(profileChanges(saved, { ...saved, email: " ana@acme.dev " }), [["PUT", "/api/profile/email", { email: "ana@acme.dev" }]]);
+  assert.deepEqual(profileChanges(saved, { ...saved, email: "" }), [["PUT", "/api/profile/email", { email: "" }]]);
 });

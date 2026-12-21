@@ -271,7 +271,8 @@ test("arrows move the open diff between files and escape closes it, but not whil
 
 test("the column keeps the open file across updates and says when it loads, fails or has nothing", () => {
   let asked = 0;
-  const column = createChanges({ refresh: () => asked++ });
+  let reviewed = 0;
+  const column = createChanges({ refresh: () => asked++, review: () => reviewed++ });
   document.body.replaceChildren(column.element);
   column.update({ diff: null });
   assert.ok(column.element.textContent.includes("Loading…"));
@@ -285,8 +286,14 @@ test("the column keeps the open file across updates and says when it loads, fail
   column.element.having("cfile")[1].click();
   column.update({ diff: `${TWO}\n` });
   assert.equal(column.element.having("cfile")[1].getAttribute("aria-expanded"), "true");
-  column.element.having("quiet")[0].click();
-  assert.equal(asked, 2);
+  const review = column.element.having("changes-review")[0];
+  assert.equal(review.hidden, true);
+  column.update({ diff: TWO, reviewable: true });
+  assert.equal(review.hidden, false);
+  assert.equal(review.textContent, "ReviewR");
+  review.click();
+  assert.deepEqual([asked, reviewed], [1, 1]);
+  assert.equal(column.element.having("quiet").length, 0);
 });
 
 test("a file named from the timeline opens under its row, and a file the diff lacks opens nothing", () => {

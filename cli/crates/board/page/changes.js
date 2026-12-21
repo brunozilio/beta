@@ -1,4 +1,4 @@
-import { escape, h, icon, replace, split } from "./dom.js";
+import { escape, h, replace, split } from "./dom.js";
 import { copyButton } from "./diffblock.js";
 import { glyph } from "./glyphs.js";
 import { highlight, languageOf } from "./md.js";
@@ -82,18 +82,15 @@ function typing(target) {
   return Boolean(target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
 }
 
-export function createChanges({ refresh = null, sized = false, shut, onShut, lines = null, active = () => true } = {}) {
+export function createChanges({ refresh = null, review = null, sized = false, shut, onShut, lines = null, active = () => true } = {}) {
   const prefix = `cfile-${++made}`;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const list = h("ul.cfiles");
   const body = h("div.changes-body");
-  const head = h(
-    "div.changes-head",
-    {},
-    h("h2.changes-label", {}, t("Changes")),
-    refresh ? h("button.icon-btn.quiet", { type: "button", "data-tip": t("Refresh changes"), "aria-label": t("Refresh changes"), onclick: () => refresh() }, icon("refresh")) : null,
-  );
-  const element = h(`section.changes${sized ? ".sized" : ""}`, { "aria-label": t("Changes") }, head, body);
+  const reviewing = review ? h("button.btn.changes-review", { type: "button", hidden: true, onclick: () => review() }, t("Review|view"), h("kbd", {}, "R")) : null;
+  const head = h("div.changes-head", {}, h("h2.changes-label", {}, t("Changes")), reviewing);
+  const foot = h("div.changes-foot");
+  const element = h(`section.changes${sized ? ".sized" : ""}`, { "aria-label": t("Changes") }, head, body, foot);
   let files = [];
   let rows = [];
   let folds = [];
@@ -216,7 +213,9 @@ export function createChanges({ refresh = null, sized = false, shut, onShut, lin
     replace(body, h("div.changes-note", {}, text, action));
   }
 
-  function update({ diff, error = "" }) {
+  function update({ diff, error = "", reviewable = false, foot: below = null }) {
+    if (reviewing) reviewing.hidden = !reviewable;
+    if (below !== foot.firstChild) replace(foot, below || []);
     const key = error ? `error:${error}` : diff ?? null;
     if (key === shown) return;
     shown = key;

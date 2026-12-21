@@ -104,6 +104,7 @@ impl Board {
                 found.map_err(|why| refuse(400, &why))
             }
             "POST /api/cards/:id/merge" => self.merged(call, card),
+            "PUT /api/cards/:id/brief" => self.briefed(call),
             _ => Err(refuse(404, "no such route")),
         }
     }

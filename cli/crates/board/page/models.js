@@ -28,6 +28,7 @@ export function effortLabel(value) {
 }
 
 export function modelRows(models, current, chosen) {
-  const ids = chosen && !models.includes(chosen) ? [...models, chosen] : models;
-  return [{ value: "", title: t("Default"), line: modelLabel(current) }, ...modelChoices(ids)].map((row) => ({ ...row, on: row.value === (chosen || "") }));
+  const wanted = chosen || current;
+  const ids = [...new Set([...models, current, chosen].filter(Boolean))];
+  return modelChoices(ids).map((row) => ({ ...row, on: row.value === wanted }));
 }

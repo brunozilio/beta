@@ -87,6 +87,25 @@ export function permissionCard(ask, root, menu) {
   );
 }
 
+export function permissionInline(ask, root, { choose, busy = "" }) {
+  const body = permissionBody(ask, root);
+  const tip = EDITS.has(ask.tool) ? t("Yes, allow all edits this session") : ask.always ? t("Always allow {}", ask.always) : "";
+  const button = (id, look, label, key, mark) =>
+    h(`button.say.${look}${busy === id ? ".sent" : ""}`, { type: "button", disabled: Boolean(busy), "aria-busy": String(busy === id), "data-tip": id === "always" ? tip : null, "data-side": "top", onclick: () => choose(id) }, mark ? glyph(mark) : null, label, key ? h("kbd", {}, key) : null);
+  return h(
+    "section.ask-inline",
+    { "aria-label": body.title.map((part) => (typeof part === "string" ? part : part.textContent)).join("") },
+    body.card,
+    h("div.actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), tip ? button("always", "quiet", t("Always allow"), "", "") : null),
+  );
+}
+
+export function allowedSaid(ask, choice) {
+  if (choice === "no") return t("Dismissed");
+  if (choice === "always") return t("Always allowed");
+  return ask.tool === "Bash" || ask.tool === "REPL" ? t("Command allowed") : t("Allowed");
+}
+
 export function questionKey(key, { count, writes }) {
   if (key === "Enter") return { submit: true };
   const digit = Number(key);

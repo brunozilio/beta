@@ -16,12 +16,19 @@ const KINDS: [&str; 3] = ["png", "jpg", "webp"];
 
 fn read(value: &Value) -> Option<Profile> {
     let (id, name, photo) = (text(value, "id"), text(value, "name"), text(value, "photo"));
-    let named = !name.is_empty() || !photo.is_empty();
-    (!id.is_empty() && named && (photo.is_empty() || stamped(photo))).then(|| Profile {
+    let email = text(value, "email");
+    let found = Profile {
         id: id.to_string(),
         name: name.to_string(),
         photo: photo.to_string(),
-    })
+        email: email.to_string(),
+    };
+    let kept = photo.is_empty() || stamped(photo);
+    (!id.is_empty() && held(&found) && kept).then_some(found)
+}
+
+fn held(profile: &Profile) -> bool {
+    !profile.name.is_empty() || !profile.photo.is_empty() || !profile.email.is_empty()
 }
 
 fn value(profile: &Profile) -> Value {
@@ -29,6 +36,7 @@ fn value(profile: &Profile) -> Value {
         ("id", string(profile.id.as_str())),
         ("name", string(profile.name.as_str())),
         ("photo", string(profile.photo.as_str())),
+        ("email", string(profile.email.as_str())),
     ])
 }
 
@@ -67,7 +75,7 @@ fn changed(home: &Path, id: &str, change: impl FnOnce(&mut Profile)) -> Result<S
     };
     let before = profiles[at].photo.clone();
     change(&mut profiles[at]);
-    profiles.retain(|each| !each.name.is_empty() || !each.photo.is_empty());
+    profiles.retain(held);
     let kept = Value::Array(profiles.iter().map(value).collect());
     files::store(home, FILE, &kept)?;
     Ok(before)
@@ -88,6 +96,11 @@ pub fn present(home: &Path, id: &str, name: &str) -> Result<(), String> {
         ));
     }
     changed(home, id, |profile| profile.name = name.to_string()).map(|_| ())
+}
+
+pub fn mail(home: &Path, id: &str, email: &str) -> Result<(), String> {
+    let email = access::email(email)?;
+    changed(home, id, |profile| profile.email = email).map(|_| ())
 }
 
 fn written(home: &Path, bytes: &[u8], kind: &str) -> Result<String, String> {
@@ -137,6 +150,7 @@ pub fn forget(home: &Path, id: &str) -> Result<(), String> {
     let before = changed(home, id, |profile| {
         profile.name.clear();
         profile.photo.clear();
+        profile.email.clear();
     })?;
     drop_photo(home, &before);
     Ok(())

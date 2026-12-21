@@ -12,6 +12,8 @@
   --bad: light-dark(#b3261e, #f2938c);
   font: 15px/1.5 "Inter", system-ui, sans-serif;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 h1, p { margin: 0; }
 body { margin: 0; background: var(--back); color: var(--ink); }

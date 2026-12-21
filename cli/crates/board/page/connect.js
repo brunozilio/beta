@@ -38,6 +38,21 @@ export function actionOf(account, mine, connects) {
   return account.connected ? "use" : "connect";
 }
 
+export function sectionHead(title, count, ...actions) {
+  return h("div.set-head", {}, h("h2", {}, title), count ? h("span.set-count", {}, count) : null, h("span.grow"), actions);
+}
+
+export function stateOf(on, text = "") {
+  return h(`span.set-state${on ? ".on" : ""}`, {}, h("i"), text || (on ? t("Connected") : t("Not connected")));
+}
+
+export function hubAction(now) {
+  if (now.pending && !now.pending.problem) return "cancel";
+  if (now.connected && now.from === "own") return "disconnect";
+  if (!now.own) return "none";
+  return now.connected ? "use" : "connect";
+}
+
 export function busy(card) {
   return card?.state === "running" || card?.state === "waiting";
 }

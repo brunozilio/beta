@@ -1,4 +1,5 @@
 use crate::assigning::{matched, priority_of};
+use crate::brief;
 use crate::card::{Card, mode_for};
 use crate::delivery::Delivery;
 use crate::flow::Flow;
@@ -47,6 +48,7 @@ impl Delivery {
                 flow.store.changed((known.id(), false), |card| {
                     issue.refresh(card, project);
                     card.tracked(assignee, priority);
+                    brief::from_issue(card);
                 });
                 continue;
             }
@@ -54,6 +56,7 @@ impl Delivery {
             let mut card = Card::blank(&flow.random.uuid(), issue.fields(project));
             card.set("mode", string(mode_for("backlog")));
             card.tracked(assignee, priority);
+            brief::from_issue(&mut card);
             if own {
                 card.say("account", &person.id);
                 person.takes(&mut card);

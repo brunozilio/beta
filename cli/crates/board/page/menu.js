@@ -8,7 +8,7 @@ export function filtered(groups, query) {
   const wanted = String(query || "").trim().toLowerCase();
   if (!wanted) return groups;
   return groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => `${item.dim || ""}${item.label} ${item.note || ""}`.toLowerCase().includes(wanted)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => `${item.dim || ""}${item.label} ${item.note || ""} ${typeof item.side === "string" ? item.side : ""}`.toLowerCase().includes(wanted)) }))
     .filter((group) => group.items.length);
 }
 
@@ -56,9 +56,9 @@ export function placed(from, size, room, side) {
 let shown = null;
 let made = 0;
 
-function lister({ label, numbers, empty, owner, pick }) {
+function lister({ label, numbers, empty, owner, pick, many = false }) {
   const id = `menu-${++made}`;
-  const list = h("div.sel-list", { role: "listbox", id: `${id}-list`, "aria-label": label });
+  const list = h("div.sel-list", { role: "listbox", id: `${id}-list`, "aria-label": label, "aria-multiselectable": many ? "true" : null });
   const kept = { at: -1, rows: [], all: [] };
 
   function row(item, index) {
@@ -121,10 +121,11 @@ export function toggleMenu(options) {
   openMenu(options);
 }
 
-export function openMenu({ anchor, label, groups, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false }) {
+export function openMenu({ anchor, label, groups: given, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false, keep = false, width = 0 }) {
   shown?.close(false);
   let query = "";
-  const menu = lister({ label, numbers, empty, owner: () => focused, pick });
+  const groups = () => (typeof given === "function" ? given() : given);
+  const menu = lister({ label, numbers, empty, owner: () => focused, pick, many: keep });
   if (!search) menu.list.tabIndex = -1;
   const input = search
     ? h("input.sel-input", {
@@ -137,17 +138,25 @@ export function openMenu({ anchor, label, groups, head = null, search = false, p
         spellcheck: "false",
         oninput: () => {
           query = input.value;
-          menu.paint(groups, query, -1);
+          menu.paint(groups(), query, -1);
         },
       })
     : null;
   const field = input && h("div.sel-field", {}, icon("search"), input, keycap ? h("kbd.sel-key", { "aria-hidden": "true" }, keycap) : null);
   const box = h(`div.sel${instant ? ".now" : ""}`, { role: "dialog", "aria-label": label, onkeydown: key }, field, head && h("div.sel-head", {}, head), menu.list);
   const focused = input || menu.list;
+  if (width) box.style.width = `${width}px`;
 
   function pick(item) {
-    close(true);
+    if (!keep || item.leaves) {
+      close(true);
+      return item.run();
+    }
+    const at = menu.kept.at;
     item.run();
+    if (shown?.box !== box) return;
+    if (!anchor.isConnected) return close(false);
+    menu.paint(groups(), query, at);
   }
 
   function key(event) {
@@ -184,7 +193,7 @@ export function openMenu({ anchor, label, groups, head = null, search = false, p
     close(false);
   }
 
-  menu.paint(groups, query, -1);
+  menu.paint(groups(), query, -1);
   document.body.append(box);
   put(box, anchor, side, false);
   anchor.setAttribute("aria-expanded", "true");

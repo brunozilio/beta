@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { anchorsOf, changed, neighbours, planSteps, reachOf, stagesOf, todosOf } from "../page/stages.js";
+import { anchorsOf, changed, countOf, neighbours, plannedSteps, planSteps, reachOf, stagesOf, todosOf } from "../page/stages.js";
 import { verdictKey } from "../page/verdict.js";
 
 const card = (more = {}) => ({ id: "c", title: "Refund", column: "working", state: "idle", items: [], pull: null, plan: "", planState: "none", ...more });
@@ -17,6 +17,13 @@ test("the plan's steps are its numbered and bulleted lines without their emphasi
   assert.deepEqual(planSteps(""), []);
 });
 
+test("the steps to build come from the last plan's stored outline, else from its text", () => {
+  const plan = (id, outline) => ({ id, kind: "plan", plan: "# Refund\n\n1. From the text", outline });
+  const outlined = card({ plan: "1. From the text", items: [plan("p1", { steps: ["Old"] }), plan("p2", { steps: ["Add the **endpoint**", "", 3, "Record `refunds`"] })] });
+  assert.deepEqual(plannedSteps(outlined), ["Add the endpoint", "Record refunds"]);
+  assert.deepEqual(plannedSteps(card({ plan: "1. From the text", items: [plan("p1", null)] })), ["From the text"]);
+});
+
 test("each todo the agent reported points at the update where it was first taken up", () => {
   const items = [
     todo("t1", [{ content: "Read", status: "in_progress" }, { content: "Fix", status: "pending" }]),
@@ -28,27 +35,47 @@ test("each todo the agent reported points at the update where it was first taken
   ]);
 });
 
-test("done stages are past, the current one holds the live todos and later ones wait", () => {
+test("each stage has the mockup's steps: the brief, drafting and approving the plan, the build's todos, review and ship", () => {
   const items = [{ id: "p", kind: "plan", plan: "1. Read\n2. Fix" }, { id: "v", kind: "verdict", approved: true }, todo("t1", [{ content: "Read", status: "completed" }, { content: "Fix", status: "in_progress" }])];
   const stages = stagesOf(card({ state: "running", items, plan: "1. Read\n2. Fix", planState: "accepted" }));
   assert.deepEqual(stages.map((stage) => [stage.id, stage.when]), [["brief", "past"], ["plan", "past"], ["build", "now"], ["review", "next"], ["shipped", "next"]]);
-  assert.deepEqual(stages[1].steps.map((each) => [each.name, each.state, each.item]), [["Read", "done", "p"], ["Fix", "done", "p"]]);
+  assert.deepEqual(stages[0].steps.map((each) => [each.name, each.state, each.item]), [["Write brief", "done", "brief"]]);
+  assert.deepEqual(stages[1].steps.map((each) => [each.name, each.state, each.item]), [["Draft plan", "done", "p"], ["Approve plan", "done", "v"]]);
   assert.deepEqual(stages[2].steps.map((each) => [each.name, each.state]), [["Read", "done"], ["Fix", "work"]]);
-  assert.equal(stages[2].side, "1/2");
-  assert.deepEqual(stages[3].steps, []);
+  assert.equal(stages[2].side, "2/2");
+  assert.deepEqual(stages[3].steps.map((each) => [each.name, each.state]), [["Open pull request", "todo"], ["Review", "todo"], ["Approve", "todo"]]);
+  assert.deepEqual(stages[4].steps.map((each) => [each.name, each.state]), [["Merge", "todo"], ["Deploy", "todo"]]);
+  assert.equal(stages[3].side, "");
 });
 
-test("a plan waiting for its verdict marks the plan stage, and a pull request fills review with no timeline link", () => {
+test("the build takes the plan's lines as its steps until the agent reports todos", () => {
+  const stages = stagesOf(card({ plan: "1. Read\n2. Fix\n3. Test", planState: "accepted" }));
+  assert.deepEqual(stages[2].steps.map((each) => [each.name, each.state, each.item]), [["Read", "todo", null], ["Fix", "todo", null], ["Test", "todo", null]]);
+  assert.equal(stages[2].side, "1/3");
+  assert.equal(countOf([{ state: "done" }, { state: "done" }]), "2/2");
+  assert.equal(countOf([{ state: "need" }]), "");
+});
+
+test("a plan waiting for its verdict waits on its approval, and a pull request moves review along", () => {
   const waiting = stagesOf(card({ column: "planning", state: "waiting", plan: "1. Fix", planState: "pending", items: [{ id: "p", kind: "plan", plan: "1. Fix" }] }));
   assert.equal(waiting[1].when, "now");
-  assert.equal(waiting[1].side, "wait");
-  const review = stagesOf(card({ column: "review", pull: { number: 12, state: "OPEN", checks: "failing" } }));
-  assert.deepEqual(review[3].steps.map((each) => [each.name, each.state, each.item]), [["Pull request #12", "done", null], ["Checks failing", "fail", null]]);
+  assert.deepEqual(waiting[1].steps.map((each) => [each.state, each.item]), [["done", "p"], ["need", "p"]]);
+  assert.equal(waiting[1].side, "2/2");
+  const drafting = stagesOf(card({ column: "planning", state: "running" }));
+  assert.deepEqual(drafting[1].steps.map((each) => each.state), ["work", "todo"]);
+  const brief = stagesOf(card({ column: "backlog" }));
+  assert.deepEqual(brief[0].steps.map((each) => each.state), ["need"]);
+  const failing = stagesOf(card({ column: "review", pull: { number: 12, state: "OPEN", checks: "failing" } }));
+  assert.deepEqual(failing[3].steps.map((each) => each.state), ["done", "need", "fail"]);
+  assert.equal(failing[3].side, "2/3");
+  const merged = stagesOf(card({ column: "done", pull: { number: 12, state: "MERGED" } }));
+  assert.deepEqual(merged.map((stage) => stage.when), ["past", "past", "past", "past", "past"]);
+  assert.deepEqual(merged[4].steps.map((each) => each.state), ["done", "done"]);
 });
 
 test("a stage is reached in the timeline at its first plan or after the plan was approved", () => {
   const items = [{ id: "u", kind: "user" }, { id: "p", kind: "plan" }, { id: "v", kind: "verdict", approved: true }, { id: "e", kind: "tool" }];
-  assert.deepEqual(anchorsOf(card({ items })), { brief: "u", plan: "p", build: "e", review: null, shipped: null });
+  assert.deepEqual(anchorsOf(card({ items })), { brief: "brief", plan: "p", build: "e", review: null, shipped: null });
   assert.equal(anchorsOf(card({ items: [{ id: "u", kind: "user" }] })).build, "u");
   assert.equal(anchorsOf(card({ column: "planning", items: [{ id: "u", kind: "user" }] })).build, null);
 });

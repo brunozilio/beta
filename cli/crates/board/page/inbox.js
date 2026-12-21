@@ -1,19 +1,19 @@
-import { h, ago, replace } from "./dom.js";
-import { newTask, open, state, toast } from "./app.js";
+import { h, ago, replace, toast } from "./dom.js";
+import { newTask, open, state } from "./app.js";
 import { glyph } from "./glyphs.js";
 import { detailOf, kindGlyph, metaOf, retry, reviewOf } from "./inboxitem.js";
+import { glide, placesOf } from "./inboxmotion.js";
 import { inboxNow, markRead, snooze } from "./marks.js";
-import { toggleMenu } from "./menu.js";
 import { steersItself, typing } from "./rail.js";
 import { restore, sash } from "./sash.js";
 import { verdictKey } from "./verdict.js";
-import { moved, snoozeTimes } from "./waiting.js";
+import { moved, snoozeUntil } from "./waiting.js";
 import { t } from "./words.js";
 
 function row(item, on, pick) {
   return h(
     `button.in-row${on ? ".on" : ""}${item.done ? ".done" : ""}`,
-    { type: "button", "aria-current": on ? "true" : null, "data-key": item.key, onclick: () => pick(item.key) },
+    { type: "button", "aria-current": on ? "true" : null, "data-key": item.key, "data-slot": `${item.done ? "done" : "open"}|${item.key}`, "data-id": item.card.id, "data-look": item.kind === "review" && !item.done ? "review" : null, onclick: () => pick(item.key) },
     kindGlyph(item),
     h("span.in-title", {}, item.card.title),
     h("span.in-time", {}, ago(item.at)),
@@ -42,6 +42,7 @@ export function mountInbox(root) {
   let picked = "";
   let shown = { open: [], done: [] };
   let painted = "";
+  let laid = false;
 
   const all = () => [...shown.open, ...shown.done];
   const current = () => all().find((item) => item.key === picked);
@@ -60,9 +61,15 @@ export function mountInbox(root) {
     picked = (rest[at] || rest[at - 1] || rest[rest.length - 1])?.key || item.key;
   }
 
-  async function snoozed(item, until) {
-    if (!(await snooze(item.key, until))) return;
-    toast(t("Snoozed"));
+  async function wake(item) {
+    if (!(await snooze(item.key, null))) return;
+    picked = item.key;
+    update();
+  }
+
+  async function snoozed(item) {
+    if (!(await snooze(item.key, snoozeUntil(Date.now())))) return;
+    toast(t("Snoozed until tomorrow morning"), { action: { label: t("Undo"), run: () => wake(item) } });
     leave(item);
     update();
   }
@@ -82,12 +89,7 @@ export function mountInbox(root) {
         if (done) leave(item);
         update();
       },
-      snooze: (anchor) => {
-        const times = snoozeTimes(Date.now());
-        const later = (until, label) => ({ label, run: () => snoozed(item, until) });
-        toggleMenu({ anchor, label: t("Snooze"), groups: [{ items: [later(times.hour, t("In an hour")), later(times.tomorrow, t("Tomorrow morning")), later(times.week, t("Next week"))] }] });
-      },
-      wake: async () => (await snooze(item.key, null)) && update(),
+      snooze: () => snoozed(item),
     };
     held.set(item.key, kept);
     return kept;
@@ -95,15 +97,21 @@ export function mountInbox(root) {
 
   function paint(force) {
     const item = current();
+    const before = placesOf(list);
+    const held = document.activeElement?.closest?.(".in-rows > .in-row")?.dataset.slot;
     replace(
       list,
       shown.open.length ? h("div.in-rows", {}, shown.open.map((each) => row(each, each.key === picked, pick))) : clear(),
       shown.done.length ? [h("h2.in-label", {}, t("Done|column")), h("div.in-rows", {}, shown.done.map((each) => row(each, each.key === picked, pick)))] : null,
     );
+    if (held) list.querySelector(`[data-slot="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
+    if (laid) glide(list, before);
+    laid = shown.ready !== false;
     const mark = item ? `${item.key}|${item.done || ""}|${item.card.updatedAt}` : "";
     if (!force && mark === painted) return;
+    const same = mark.split("|")[0] === painted.split("|")[0];
     painted = mark;
-    if (detail.contains(document.activeElement) && !force) return;
+    if (detail.contains(document.activeElement) && !force && same) return;
     replace(detail, item ? detailOf(item, heldOf(item)) : []);
     detail.setAttribute("aria-label", item?.card.title || t("Inbox"));
   }
@@ -151,7 +159,7 @@ export function mountInbox(root) {
     }
     if (!item) return;
     if (key === "Enter") {
-      if (event.target?.closest?.("button, a, input, textarea")) return;
+      if (event.target?.closest?.("button, a, input, textarea") && !event.target.closest(".in-rows > .in-row")) return;
       if (item.kind === "question" && !item.done && ready(item)) return;
       event.preventDefault();
       return open(item.kind === "review" && !item.done ? reviewOf(item) : { name: "card", id: item.card.id });

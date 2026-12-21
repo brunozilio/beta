@@ -29,12 +29,14 @@ const ADMIN: [&str; 16] = [
     "PUT /api/projects/:id",
     "DELETE /api/projects/:id",
 ];
-const ANYONE: [&str; 5] = [
+const ANYONE: [&str; 7] = [
     "PUT /api/profile",
     "PUT /api/profile/photo",
     "DELETE /api/profile/photo",
     "POST /api/inbox/read",
     "POST /api/inbox/snooze",
+    "PUT /api/squad",
+    "PUT /api/profile/email",
 ];
 const APPROVER: [&str; 2] = ["POST /api/cards/:id/plan", "POST /api/cards/:id/answer"];
 

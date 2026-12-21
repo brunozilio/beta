@@ -1,0 +1,93 @@
+use crate::card::Card;
+use crate::tested;
+use crate::value::{holds, list, object, said, set, string, text};
+use json::Value;
+
+const SESSIONS: usize = 40;
+const FIGURES: [&str; 3] = ["input", "output", "cost"];
+
+fn figure(value: Option<&Value>) -> f64 {
+    let found = value.and_then(Value::as_f64).unwrap_or(0.0);
+    if found.is_finite() && found > 0.0 {
+        found
+    } else {
+        0.0
+    }
+}
+
+fn counted(value: &Value, name: &str) -> f64 {
+    figure(value.get(name))
+}
+
+fn session(id: &str, usage: &Value) -> Value {
+    let mut fields = vec![("id", string(id))];
+    fields.extend(FIGURES.map(|name| (name, Value::Number(counted(usage, name)))));
+    object(fields)
+}
+
+fn merged(older: &Value, newer: &Value) -> Value {
+    let mut fields = vec![("id", string(text(newer, "id")))];
+    let sum = |name| Value::Number(counted(older, name) + counted(newer, name));
+    fields.extend(FIGURES.map(|name| (name, sum(name))));
+    object(fields)
+}
+
+fn spent(card: &mut Card, event: &Value) {
+    let usage = event.get("usage").cloned().unwrap_or(Value::Null);
+    let id = said(event.get("session"));
+    let before = card.0.get("spent").cloned().unwrap_or(Value::Null);
+    let mut sessions: Vec<Value> = list(&before, "sessions").to_vec();
+    sessions.retain(|each| text(each, "id") != id);
+    sessions.push(session(&id, &usage));
+    if sessions.len() > SESSIONS {
+        let oldest = sessions.remove(0);
+        sessions[0] = merged(&oldest, &sessions[0]);
+    }
+    let total = |name| Value::Number(sessions.iter().map(|each| counted(each, name)).sum());
+    let worked = counted(&before, "worked") + figure(event.get("duration_ms"));
+    let mut fields: Vec<(&str, Value)> = FIGURES.map(|name| (name, total(name))).to_vec();
+    fields.push(("worked", Value::Number(worked)));
+    fields.push(("sessions", Value::Array(sessions)));
+    card.set("spent", object(fields));
+}
+
+fn ran(item: &Value) -> bool {
+    let status = text(item, "status");
+    text(item, "kind") == "tool"
+        && text(item, "name") == "Bash"
+        && !matches!(status, "" | "running")
+}
+
+fn tested(card: &mut Card, event: &Value) -> bool {
+    if text(event, "name") != "Bash" {
+        return false;
+    }
+    let output = said(event.get("text"));
+    let ok = holds(event.get("ok"));
+    let found = card.items_with(|items| {
+        let item = items.iter_mut().rev().find(|item| ran(item))?;
+        let command = item.get("input").map_or("", |input| text(input, "command"));
+        let outcome = tested::outcome(command, &output, ok)?;
+        set(item, "tests", outcome.clone());
+        Some(outcome)
+    });
+    let Some(outcome) = found else {
+        return false;
+    };
+    card.set("tests", outcome);
+    true
+}
+
+pub fn kept(card: &mut Card, event: &Value) -> bool {
+    match text(event, "type") {
+        "result" => {
+            spent(card, event);
+            true
+        }
+        "tool_result" => tested(card, event),
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests;
