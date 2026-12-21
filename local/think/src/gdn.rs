@@ -9,6 +9,7 @@ pub const PACKED: usize = 12352;
 const CHANNELS: usize = 8192;
 const VALUES: usize = 32;
 const DIM: usize = 128;
+const KEYS: usize = 16;
 
 pub struct Gdn {
     packed: Matrix,
@@ -25,6 +26,8 @@ const REPLAYED: usize = 2;
 pub struct Tape {
     packed: Buffer,
     conv: Buffer,
+    q: Buffer,
+    k: Buffer,
 }
 
 pub struct Recurrence {
@@ -36,6 +39,8 @@ pub struct Recurrence {
 struct Rows<'a> {
     packed: &'a Buffer,
     conv: &'a Buffer,
+    q: &'a Buffer,
+    k: &'a Buffer,
 }
 
 impl Recurrence {
@@ -46,6 +51,8 @@ impl Recurrence {
             tape: Tape {
                 packed: device.zeros(TAPE * PACKED)?,
                 conv: device.zeros(TAPE * CHANNELS)?,
+                q: device.zeros(TAPE * KEYS * DIM)?,
+                k: device.zeros(TAPE * KEYS * DIM)?,
             },
         })
     }
@@ -92,10 +99,14 @@ fn rows<'a>(s: &'a Scratch, memory: &'a Recurrence, speculative: bool) -> Rows<'
         false => Rows {
             packed: &s.packed,
             conv: &s.conv,
+            q: &s.q,
+            k: &s.k,
         },
         true => Rows {
             packed: &tape.packed,
             conv: &tape.conv,
+            q: &tape.q,
+            k: &tape.k,
         },
     }
 }
@@ -144,6 +155,12 @@ impl Gdn {
             &s.path,
         ];
         batch.call("gdn_conv", [[CHANNELS / 256, 1], [256, 1]], &conv, &n)?;
+        batch.call(
+            "gdn_keys",
+            [[KEYS * 2, count], [DIM, 1]],
+            &[rows.conv, rows.q, rows.k],
+            &n,
+        )?;
         let delta = [
             rows.conv,
             rows.packed,
@@ -153,6 +170,8 @@ impl Gdn {
             &s.heads,
             &s.tree,
             &s.path,
+            rows.q,
+            rows.k,
         ];
         batch.call("gdn_delta", [[DIM / 8, VALUES], [256, 1]], &delta, &n)?;
         let norm = [&s.heads, rows.packed, &self.norm, &s.out];
@@ -192,6 +211,8 @@ impl Gdn {
             &s.heads,
             &s.tree,
             &s.path,
+            &tape.q,
+            &tape.k,
         ];
         batch.call("gdn_delta", [[DIM / 8, VALUES], [256, 1]], &delta, &n)
     }

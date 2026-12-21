@@ -68,11 +68,21 @@ kernel void gdn_conv(device const float* packed [[buffer(0)]], device const floa
     state[2 * CHANNELS + c] = d;
 }
 
-inline float4 keyed(float4 x, float factor) {
-    float total = simd_sum(dot(x, x));
+kernel void gdn_keys(device const float* conv [[buffer(0)]], device float* q [[buffer(1)]],
+                     device float* k [[buffer(2)]], uint2 at [[threadgroup_position_in_grid]],
+                     uint t [[thread_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]],
+                     uint group [[simdgroup_index_in_threadgroup]]) {
+    threadgroup float room[4];
+    uint head = at.x % KEYS;
+    uint which = at.x / KEYS;
+    uint row = at.y;
+    float value = conv[row * CHANNELS + which * 2048 + head * DIM + t];
+    float total = group_sum(value * value, room, lane, group, 4);
     float r = rsqrt(total / float(DIM) + 1e-6f);
-    return float4(bf(bf(x.x * r) * factor), bf(bf(x.y * r) * factor), bf(bf(x.z * r) * factor),
-                  bf(bf(x.w * r) * factor));
+    float scaled = bf(value * r);
+    device float* to = which == 0 ? q : k;
+    float factor = which == 0 ? 0.0078125f : 0.08838834765f;
+    to[row * KEYS * DIM + head * DIM + t] = bf(scaled * factor);
 }
 
 inline float2 gated(device const float* ba, float shift, float a) {
@@ -86,7 +96,8 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
                       device const float* bias [[buffer(2)]], device const float* decays [[buffer(3)]],
                       device float* state [[buffer(4)]], device float* out [[buffer(5)]],
                       device const uint* tree [[buffer(6)]], device const uint* path [[buffer(7)]],
-                      constant uint* v [[buffer(8)]], uint2 at [[threadgroup_position_in_grid]],
+                      device const float* q [[buffer(8)]], device const float* k [[buffer(9)]],
+                      constant uint* v [[buffer(10)]], uint2 at [[threadgroup_position_in_grid]],
                       uint lane [[thread_index_in_simdgroup]], uint group [[simdgroup_index_in_threadgroup]]) {
     threadgroup float4 qs[16][32];
     threadgroup float4 ks[16][32];
@@ -105,10 +116,8 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
         for (uint b = group; b < block; b += 8) {
             uint t = first + b;
             uint u = v[2] == REPLAYED ? path[t] : t;
-            device const float* qt = conv + u * CHANNELS + kh * DIM + lane * 4;
-            device const float* kt = qt + KEYS * DIM;
-            qs[b][lane] = keyed(float4(qt[0], qt[1], qt[2], qt[3]), 0.0078125f);
-            ks[b][lane] = keyed(float4(kt[0], kt[1], kt[2], kt[3]), 0.08838834765f);
+            qs[b][lane] = *(device const float4*)(q + u * KEYS * DIM + kh * DIM + lane * 4);
+            ks[b][lane] = *(device const float4*)(k + u * KEYS * DIM + kh * DIM + lane * 4);
             if (lane == 0) {
                 gs[b] = gated(packed + u * PACKED + GATES + h, shift, a);
             }
