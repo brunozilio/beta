@@ -110,3 +110,7 @@ send {} images at most	envía {} imágenes como máximo
 that image is over 5 MB; send a smaller one	esa imagen supera los 5 MB; envía una más pequeña
 send a PNG, JPEG, GIF or WebP image	envía una imagen PNG, JPEG, GIF o WebP
 cannot read the image {}: {}	no se puede leer la imagen {}: {}
+cannot read {}: {}; fix or remove it	no se puede leer {}: {}; corrígelo o elimínalo
+choose a priority: none, urgent, high, medium or low	elige una prioridad: none, urgent, high, medium o low
+send the assignee as a person's id, or an empty text to leave the task unassigned	envía el responsable como el id de una persona, o un texto vacío para dejar la tarea sin responsable
+that person is not one you can assign on this board; choose someone from the list	no puedes asignar a esa persona en este tablero; elige a alguien de la lista

@@ -10,6 +10,7 @@ use crate::lending::BOARD;
 use crate::machine::Programs;
 use crate::mine::Mine;
 use crate::projects::{Project, Projects, checked};
+use crate::roster::Roster;
 use crate::runner::{Ended, Heed, Runner};
 use crate::spaces::Spaces;
 use crate::store::{Listeners, Store};
@@ -90,6 +91,7 @@ impl Board {
             wrapped: ("console", None),
         };
         let (console, spoken) = Console::open(&place, programs.clone(), listeners.clone())?;
+        let roster = Arc::new(Roster::open(&data)?);
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
             projects: Arc::new(Projects::open(&data)?),
@@ -102,6 +104,7 @@ impl Board {
             random,
             data,
             noted: Arc::clone(&noted),
+            roster,
         });
         let (stopping, stopped) = channel();
         let accounts = Arc::new(Accounts::new(&program, flow.programs.clone()));

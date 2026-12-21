@@ -156,7 +156,9 @@ impl Board {
         let title = text(&call.body, "title").trim();
         let model = call.body.get("model").and_then(Value::as_str);
         let model = model.map(|model| self.chosen_model(call.person, model));
+        let asked = self.asked(call)?;
         self.flow.store.change(call.id, |card| {
+            asked.apply(card);
             if !title.is_empty() {
                 card.say("title", title);
             }

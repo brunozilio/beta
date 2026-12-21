@@ -182,6 +182,7 @@ impl Board {
         let found = route(asked.method, asked.path);
         let found = found.filter(|(route, _)| ROUTES.contains(&route.as_str()));
         let (route, id) = found.ok_or_else(|| refuse(404, "no such route"))?;
+        self.flow.roster.meet(person);
         let body = json::parse(&String::from_utf8_lossy(asked.body));
         let call = Call {
             route: &route,

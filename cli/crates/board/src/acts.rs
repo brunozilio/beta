@@ -1,15 +1,18 @@
 use crate::asks::pending;
+use crate::assigning::PRIORITIES;
 use crate::card::{COLUMNS, Card};
 use crate::people::Person;
 use crate::routes::{Call, Refused, Told};
 use crate::value::{cut, list, said, text, whole};
+use json::Value;
 use std::sync::Arc;
 
 pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
-const PLAIN: [(&str, &str); 21] = [
+const CHANGED: [&str; 5] = ["title", "model", "effort", "assignee", "priority"];
+const PLAIN: [(&str, &str); 20] = [
     ("POST /api/github", "github connect"),
     ("POST /api/github/cancel", "cancel"),
     ("DELETE /api/github", "github disconnect"),
@@ -27,7 +30,6 @@ const PLAIN: [(&str, &str); 21] = [
     ("POST /api/projects", "project create"),
     ("PUT /api/projects/:id", "project change"),
     ("DELETE /api/projects/:id", "project remove"),
-    ("PATCH /api/cards/:id", "task change"),
     ("DELETE /api/cards/:id", "task remove"),
     ("POST /api/cards/:id/start", "task start"),
     ("POST /api/cards/:id/deliver", "task deliver"),
@@ -87,6 +89,19 @@ fn dialog(call: &Call, card: Option<&Card>) -> String {
     cut(title, LONGEST)
 }
 
+fn changed(body: &Value) -> Vec<(&'static str, String)> {
+    let named = CHANGED.into_iter().filter(|name| body.get(name).is_some());
+    let mut fields = vec![("changed", named.collect::<Vec<_>>().join(","))];
+    if let Some(Value::String(id)) = body.get("assignee") {
+        fields.push(("assignee", cut(id, LONGEST)));
+    }
+    let priority = PRIORITIES
+        .into_iter()
+        .find(|each| *each == text(body, "priority"));
+    fields.extend(priority.map(|priority| ("priority", priority.to_string())));
+    fields
+}
+
 fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
     if let Some((_, did)) = PLAIN.iter().find(|(route, _)| *route == call.route) {
         return Some(act(did, Vec::new()));
@@ -111,6 +126,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             )
         }
         "POST /api/cards/:id/rewind" => act("task rewind", Vec::new()),
+        "PATCH /api/cards/:id" => act("task change", changed(&call.body)),
         _ => return None,
     })
 }

@@ -1,14 +1,12 @@
-use crate::card::{Card, mode_for};
+use crate::card::Card;
 use crate::flow::{FINISHED, Flow};
 use crate::git;
 use crate::github;
 use crate::jira::Tracker;
-use crate::owners::Owner;
-use crate::people::Person;
 use crate::prompts::describing;
 use crate::settings::{Settings, load};
 use crate::tasks::{self, path_of, trees_of};
-use crate::value::{cut, figure, said, set, string, text};
+use crate::value::{cut, figure, said, set, text};
 use json::Value;
 use std::path::PathBuf;
 
@@ -124,6 +122,7 @@ impl Delivery {
             return Ok(());
         }
         let mut opened = Vec::new();
+        let opener = flow.opener(&card);
         for at in 0..trees.len() {
             let Some(made) = self.opened(flow, &card, (&trees[at], summary))? else {
                 continue;
@@ -135,6 +134,7 @@ impl Delivery {
             set(&mut trees[at], "pull", made.clone());
             flow.store.edit(id, |card| {
                 keep(card, &trees);
+                card.opened_by(opener.clone());
                 if card.0.get("pull").is_none_or(|pull| *pull == Value::Null) {
                     card.set("pull", made);
                 }
@@ -233,40 +233,5 @@ impl Delivery {
             flow.runner.close(id);
             tasks::drop_trees(&flow.programs, card);
         }
-    }
-
-    pub fn sync(&self, flow: &Flow, person: &Person) -> Result<u64, String> {
-        let (jira, own) = flow.issues_of(&Owner::from(person))?;
-        let jira = jira.ok_or("no issue tracker connected; add one with /tools")?;
-        let jql = self.settings(flow).jql;
-        let projects = flow.projects.all();
-        let space = |key: &str| {
-            let space = key.split('-').next().unwrap_or("");
-            let named = projects
-                .iter()
-                .find(|project| project.text("jira") == space && !space.is_empty());
-            named.map_or("", |project| project.text("id"))
-        };
-        let mut added = 0;
-        for issue in self.tracker.search(&jira, &jql)? {
-            let project = space(&issue.key);
-            let cards = flow.store.all();
-            let known = cards.iter().find(|card| issue.known(card, (person, own)));
-            if let Some(known) = known {
-                flow.store.changed((known.id(), false), |card| {
-                    issue.refresh(card, project);
-                });
-                continue;
-            }
-            added += 1;
-            let mut card = Card::blank(&flow.random.uuid(), issue.fields(project));
-            card.set("mode", string(mode_for("backlog")));
-            if own {
-                card.say("account", &person.id);
-                person.takes(&mut card);
-            }
-            flow.store.add(card, false);
-        }
-        Ok(added)
     }
 }
