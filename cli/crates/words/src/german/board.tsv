@@ -5,10 +5,8 @@
 > space	> Leertaste
 Accept this plan?	Diesen Plan annehmen?
 Accounts	Konten
-Accounts, environments, conventions	Konten, Umgebungen, Konventionen
 Action	Aktion
 Actions	Aktionen
-Add	Hinzufügen
 Add comment	Kommentar hinzufügen
 Add projects from their GitHub	Projekte aus ihrem GitHub hinzufügen
 Add this folder	Diesen Ordner hinzufügen
@@ -72,7 +70,6 @@ Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Disconnect	Trennen
 Divider	Trennlinie
 Do something else	Etwas anderes tun
-Docs	Dokumente
 Done|button	Fertig
 Done|column	Fertig
 Drag a task here	Zieh eine Aufgabe hierher
@@ -89,11 +86,8 @@ Explore the code and plan	Erkundet den Code und plant
 Extra high	Sehr hoch
 Failed|state	Fehlgeschlagen
 Fetch|tool	Abrufen
-Filter	Filtern
 Filter folders	Ordner filtern
-Filter repositories	Repositorys filtern
 Filter the choices	Auswahl filtern
-Filter, or type owner/name	Filtern oder Besitzer/Name eingeben
 Filter...	Filtern...
 Find|tool	Finden
 Finished	Beendet
@@ -145,7 +139,6 @@ No changes yet	Noch keine Änderungen
 No folders here	Hier gibt es keine Ordner
 No matches	Keine Treffer
 No project	Kein Projekt
-No projects yet	Noch keine Projekte
 No repositories	Keine Repositorys
 No tasks yet	Noch keine Aufgaben
 No, keep planning	Nein, weiter planen
@@ -169,7 +162,6 @@ Open this worktree in a terminal	Öffnet diesen Worktree in einem Terminal
 Open {}	{} öffnen
 Optional	Optional
 Other	Andere
-PROJECTS	PROJEKTE
 People may	Personen dürfen
 Permissions	Berechtigungen
 Plan	Plan
@@ -243,18 +235,14 @@ Task details	Aufgabendetails
 Task of {}	Aufgabe von {}
 Tasks	Aufgaben
 Tell the agent what to do instead	Sag dem Agenten, was er stattdessen tun soll
-Tests	Tests
 Text style	Textstil
 The agent asks	Der Agent fragt
-The agent reads and updates it in every task. No secrets.	Der Agent liest und aktualisiert ihn in jeder Aufgabe. Keine Geheimnisse.
 The page did not load at the end?	Die Seite hat am Ende nicht geladen?
 Thinking...	Denkt nach...
 Todos	To-do-Liste
 Toggle theme	Design wechseln
 Type / to run a command	Tippe /, um einen Befehl auszuführen
 Type your answer	Gib deine Antwort ein
-Unsaved	Nicht gespeichert
-Untitled project	Projekt ohne Namen
 Up to date	Auf dem neuesten Stand
 Updated just now	Gerade aktualisiert
 Updated {} ago	Vor {} aktualisiert
@@ -366,3 +354,19 @@ Variable holding the token	Variable mit dem Token
 Waiting for approval	Warte auf Freigabe
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Token-Variable
+Add person	Person hinzufügen
+Add repository	Repository hinzufügen
+Back to the board	Zurück zum Board
+Choose a folder on the server…	Ordner auf dem Server wählen…
+Clone by name…	Nach Namen klonen…
+Discard	Verwerfen
+Everyone is in this squad	Alle sind in dieser Squad
+Members	Mitglieder
+New squad	Neue Squad
+Only administrators manage squads	Nur Administratoren verwalten Squads
+Repository to clone	Zu klonendes Repository
+Search people…	Personen suchen…
+Search repositories…	Repositories suchen…
+Search…	Suchen…
+What should the agent know before it starts?	Was sollte der Agent wissen, bevor er beginnt?
+owner/name	besitzer/name

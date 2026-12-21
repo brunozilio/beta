@@ -9,6 +9,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+mod sources;
+
+use sources::{Found, listed};
+
 const LIFE: Duration = Duration::from_secs(300);
 const GATEWAY: &str = "https://api.atlassian.com";
 
@@ -160,25 +164,11 @@ impl Spaces {
             let wiki = jira.map(|jira| self.confluence(jira));
             (projects.join().unwrap_or(None), wiki)
         });
-        let mut problems = Vec::new();
-        let mut taken = |what: &str, found: Option<Result<Vec<Space>, String>>| match found? {
-            Ok(spaces) => Some(spaces),
-            Err(why) => {
-                problems.push(string(format!("{what}: {why}")));
-                None
-            }
-        };
-        let projects = taken("Jira", projects);
-        let wiki = taken("Confluence", wiki);
-        let known = projects.as_deref().unwrap_or_default();
+        let projects = Found::of(projects);
+        let known = projects.spaces.as_deref().unwrap_or_default();
         let tests = settings.zephyr.as_ref();
-        let tests = taken("Zephyr", tests.map(|zephyr| self.zephyr(zephyr, known)));
-        object(vec![
-            ("jira", shown(projects.as_ref())),
-            ("confluence", shown(wiki.as_ref())),
-            ("zephyr", shown(tests.as_ref())),
-            ("problems", Value::Array(problems)),
-        ])
+        let tests = Found::of(tests.map(|zephyr| self.zephyr(zephyr, known)));
+        listed([projects, Found::of(wiki), tests])
     }
 }
 

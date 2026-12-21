@@ -5,10 +5,8 @@
 > space	> espacio
 Accept this plan?	¿Aceptar este plan?
 Accounts	Cuentas
-Accounts, environments, conventions	Cuentas, entornos, convenciones
 Action	Acción
 Actions	Acciones
-Add	Añadir
 Add comment	Añadir comentario
 Add projects from their GitHub	Añadir proyectos de su GitHub
 Add this folder	Añadir esta carpeta
@@ -72,7 +70,6 @@ Discard unsaved changes?	¿Descartar los cambios sin guardar?
 Disconnect	Desconectar
 Divider	Divisor
 Do something else	Hacer otra cosa
-Docs	Documentos
 Done|button	Listo
 Done|column	Hecho
 Drag a task here	Arrastra una tarea aquí
@@ -89,11 +86,8 @@ Explore the code and plan	Explora el código y planifica
 Extra high	Muy alto
 Failed|state	Falló
 Fetch|tool	Obtener
-Filter	Filtrar
 Filter folders	Filtrar carpetas
-Filter repositories	Filtrar repositorios
 Filter the choices	Filtrar las opciones
-Filter, or type owner/name	Filtra o escribe dueño/nombre
 Filter...	Filtrar...
 Find|tool	Buscar
 Finished	Terminado
@@ -145,7 +139,6 @@ No changes yet	Aún no hay cambios
 No folders here	No hay carpetas aquí
 No matches	Sin resultados
 No project	Sin proyecto
-No projects yet	Aún no hay proyectos
 No repositories	Sin repositorios
 No tasks yet	Aún no hay tareas
 No, keep planning	No, seguir planificando
@@ -169,7 +162,6 @@ Open this worktree in a terminal	Abre este worktree en una terminal
 Open {}	Abrir {}
 Optional	Opcional
 Other	Otro
-PROJECTS	PROYECTOS
 People may	Las personas pueden
 Permissions	Permisos
 Plan	Plan
@@ -243,18 +235,14 @@ Task details	Detalles de la tarea
 Task of {}	Tarea de {}
 Tasks	Tareas
 Tell the agent what to do instead	Dile al agente qué hacer en su lugar
-Tests	Pruebas
 Text style	Estilo de texto
 The agent asks	El agente pregunta
-The agent reads and updates it in every task. No secrets.	El agente lo lee y lo actualiza en cada tarea. Sin secretos.
 The page did not load at the end?	¿La página no cargó al final?
 Thinking...	Pensando...
 Todos	Lista de pendientes
 Toggle theme	Cambiar de tema
 Type / to run a command	Escribe / para ejecutar un comando
 Type your answer	Escribe tu respuesta
-Unsaved	Sin guardar
-Untitled project	Proyecto sin nombre
 Up to date	Todo al día
 Updated just now	Actualizado ahora
 Updated {} ago	Actualizado hace {}
@@ -366,3 +354,19 @@ Variable holding the token	Variable con el token
 Waiting for approval	Esperando la aprobación
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Variable del token
+Add person	Añadir persona
+Add repository	Añadir repositorio
+Back to the board	Volver al tablero
+Choose a folder on the server…	Elegir una carpeta en el servidor…
+Clone by name…	Clonar por nombre…
+Discard	Descartar
+Everyone is in this squad	Todos están en este squad
+Members	Miembros
+New squad	Nuevo squad
+Only administrators manage squads	Solo los administradores gestionan squads
+Repository to clone	Repositorio a clonar
+Search people…	Buscar personas…
+Search repositories…	Buscar repositorios…
+Search…	Buscar…
+What should the agent know before it starts?	¿Qué debe saber el agente antes de empezar?
+owner/name	dueño/nombre
