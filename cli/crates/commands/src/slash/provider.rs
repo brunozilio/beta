@@ -17,7 +17,7 @@ impl Command for Provider {
         )
     }
 
-    fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
+    fn arguments(&self, app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
         let providers = app.signins.listed();
         let entries = providers
             .iter()

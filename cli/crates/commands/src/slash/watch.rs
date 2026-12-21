@@ -15,7 +15,7 @@ impl Command for Watch {
         tr!("watch services and clocks from the daemon and open each run")
     }
 
-    fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
+    fn arguments(&self, app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
         let shelf = builtin::watches::Shelf {
             files: app.host.lent.files,
             home: &app.host.home,

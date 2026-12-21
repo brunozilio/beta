@@ -86,6 +86,7 @@ export function model(given: Model, provider: string): Json {
     provider: given.provider ?? provider,
     window: given.window ?? null,
     capabilities: capabilities(given.capabilities),
+    description: given.description ?? null,
   };
 }
 

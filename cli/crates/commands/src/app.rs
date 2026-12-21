@@ -91,8 +91,8 @@ impl<'a> App<'a> {
         builtin::store::kept(self.host.lent.files, &self.host.home)
     }
 
-    pub fn menus(&self, models: &[String]) {
-        slash::menus(self, models);
+    pub fn menus(&self, models: &[sdk::Model]) {
+        slash::menus(self, &slash::listed(models));
     }
 
     pub fn shell(&mut self, command: &str) -> Result<(), String> {

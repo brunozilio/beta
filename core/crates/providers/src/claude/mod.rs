@@ -2,6 +2,7 @@ mod account;
 mod auth;
 mod catalog;
 mod defaults;
+mod described;
 mod encode;
 mod frames;
 pub mod prices;

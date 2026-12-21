@@ -17,7 +17,7 @@ impl Command for Lsp {
         )
     }
 
-    fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
+    fn arguments(&self, app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
         let bundles = app.languages.bundles.iter();
         let mut listed: Vec<Entry> = bundles
             .map(|bundle| Entry::new(bundle.language, bundle.label))

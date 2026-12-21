@@ -20,7 +20,7 @@ impl Command for Tools {
         )
     }
 
-    fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
+    fn arguments(&self, _app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
         Some(plain(&ACTIONS))
     }
 

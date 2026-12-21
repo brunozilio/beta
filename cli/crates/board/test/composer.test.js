@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buttonOf, changedRows, commandGroups, editedText, effortGroups, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
 import { moved } from "../page/menu.js";
-import { effortLabel, modelRows } from "../page/models.js";
+import { describedIn, effortLabel, modelRows } from "../page/models.js";
 import { MOST, roomFor } from "../page/pictures.js";
 
 test("an empty field stops the running agent, and text or an image sends instead", () => {
@@ -99,4 +99,14 @@ test("a queued message taken back to edit goes before what is already typed, wit
 test("only the queued rows that changed enter or leave, so the rest stay still", () => {
   assert.deepEqual(changedRows(["a", "b"], [{ id: "b" }, { id: "c" }]), { leaving: ["a"], entering: ["c"] });
   assert.deepEqual(changedRows([], []), { leaving: [], entering: [] });
+});
+
+test("a model reads its description under its name when its provider gives one, and the name alone otherwise", () => {
+  const described = describedIn({ arguments: { model: [{ name: "a:claude-opus-5-5", description: "Strong all-rounder for everyday changes" }, { name: "a:claude-sonnet-5", description: "" }, { description: "nobody" }] } });
+  assert.deepEqual(described, { "a:claude-opus-5-5": "Strong all-rounder for everyday changes" });
+  const rows = modelRows(["a:claude-opus-5-5", "a:claude-sonnet-5"], "a:claude-opus-5-5", "", described);
+  assert.deepEqual(rows.map((row) => [row.title, row.note]), [["Opus 5.5", "Strong all-rounder for everyday changes"], ["Sonnet 5", ""]]);
+  const both = modelRows(["a:claude-opus-5-5", "b:gpt-6"], "", "", described);
+  assert.deepEqual(both.map((row) => row.note), ["a · Strong all-rounder for everyday changes", "b"]);
+  assert.deepEqual(describedIn(null), {});
 });

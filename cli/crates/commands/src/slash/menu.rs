@@ -6,7 +6,15 @@ pub fn plain(names: &[&str]) -> Vec<Entry> {
     names.iter().map(|name| Entry::new(name, "")).collect()
 }
 
-pub fn menus(app: &App<'_>, models: &[String]) {
+pub fn listed(models: &[sdk::Model]) -> Vec<Entry> {
+    let each = |model: &sdk::Model| {
+        let about = model.description.as_deref().unwrap_or_default();
+        Entry::new(&model.id, &words::translate(about))
+    };
+    models.iter().map(each).collect()
+}
+
+pub fn menus(app: &App<'_>, models: &[Entry]) {
     let commands = registry::all();
     let skills = app.session.skills();
     let listed = commands
@@ -39,3 +47,6 @@ pub fn menus(app: &App<'_>, models: &[String]) {
     app.console.menu(menu, arguments);
     app.console.mentions(agents, skilled);
 }
+
+#[cfg(test)]
+mod tests;

@@ -15,7 +15,7 @@ impl Command for RemoteControl {
         tr!("follow and drive sessions from the phone app")
     }
 
-    fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
+    fn arguments(&self, _app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
         Some(vec![
             Entry::new("start", tr!("put this session on the phone")),
             Entry::new("connect", tr!("show the QR code to connect a phone")),

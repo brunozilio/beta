@@ -17,7 +17,7 @@ impl Command for Resume {
         tr!("continue an earlier conversation")
     }
 
-    fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
+    fn arguments(&self, app: &App<'_>, _models: &[Entry]) -> Option<Vec<Entry>> {
         let sessions = app.kept().list(&app.host.root);
         Some(
             sessions
