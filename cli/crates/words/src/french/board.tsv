@@ -576,3 +576,11 @@ Show notes	Afficher les notes
 Hide notes	Masquer les notes
 {}, changed here	{}, modifié ici
 Captured by {}	Capturé par {}
+Models	Modèles
+Provider default	Défaut du fournisseur
+Main model	Modèle principal
+Small model	Petit modèle
+Execute model	Modèle d'exécution
+{} model	Modèle {}
+titles, recaps, suggestions and the explore agent	titres, récaps, suggestions et l'agent explore
+the agents that ask for the execute model	les agents qui demandent le modèle d'exécution

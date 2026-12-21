@@ -83,7 +83,7 @@ ask a side question that stays out of the conversation	fai una domanda a parte c
 ask something: /btw <question>	chiedi qualcosa: /btw <domanda>
 change the settings: language, output style, advisor, suggestions, insights	cambia le impostazioni: lingua, stile di risposta, consulente, suggerimenti, insights
 choose how the agent answers: concise, proactive, explanatory, learning	scegli come risponde l'agente: concise, proactive, explanatory, learning
-choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default	scegli i modelli principale, piccolo e di esecuzione, e quelli che aggiunge un plugin, e quanto pensano: /model small <id>, /model execute <id>, /model <ruolo> <id>, off per il predefinito
+choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default, /model effort <level>, /model small effort <level>	scegli i modelli principale, piccolo e di esecuzione, e quelli che aggiunge un plugin, e quanto pensano: /model small <id>, /model execute <id>, /model <ruolo> <id>, off per il predefinito, /model effort <level>, /model small effort <level>
 connect or disconnect a provider: /provider <provider> signs in, /provider <provider> key asks for an API key, /provider <provider> off disconnects	connetti o disconnetti un provider: /provider <provider> accede, /provider <provider> key chiede una API key, /provider <provider> off disconnette
 context	contesto
 continue an earlier conversation	continua una conversazione precedente
@@ -291,3 +291,4 @@ Server	Server
 Address of the server	Indirizzo del server
 The agent asks to send the value of the variable {} to {}.	L'agente chiede di inviare il valore della variabile {} a {}.
 Continue only if you trust that address with it.	Continua solo se affidi quel valore a quell’indirizzo.
+the effort is one of: {} (not {})	l'impegno è uno tra: {} (non {})

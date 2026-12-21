@@ -11,6 +11,8 @@ use sdk::{Access, Info, Plan};
 use std::io::Write;
 use words::tr;
 
+mod models;
+
 const ACCOUNTS: &str = "accounts";
 const DAYS: i64 = 30;
 const DAY: i64 = 24 * 60 * 60 * 1000;
@@ -192,10 +194,16 @@ pub fn run(loaded: Loaded, language: &str) -> Result<(), String> {
             };
             account(&named, &read, &spent(&calls, id))
         });
+        let accounts = Value::Array(each.collect());
         let all = object(vec![
-            (ACCOUNTS, Value::Array(each.collect())),
+            (ACCOUNTS, accounts),
             ("tools", tools(host.config.as_ref(), &source)),
             ("catalog", catalog(&loaded.catalog)),
+            (
+                "roles",
+                models::roles(&session, &loaded.brought.roles, language),
+            ),
+            ("models", models::offered(&mut session)),
         ]);
         writeln!(std::io::stdout(), "{}", all.to_json()).map_err(|error| error.to_string())
     })

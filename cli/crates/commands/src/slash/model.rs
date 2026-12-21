@@ -13,7 +13,7 @@ impl Command for Model {
 
     fn description(&self) -> &'static str {
         tr!(
-            "choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default"
+            "choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default, /model effort <level>, /model small effort <level>"
         )
     }
 

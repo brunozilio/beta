@@ -7,6 +7,7 @@ import { hubLine } from "./hubline.js";
 import { plug } from "./logos.js";
 import { mcpRow } from "./mcp.js";
 import { providersSection } from "./providers.js";
+import { rolesSection } from "./roles.js";
 import { t } from "./words.js";
 
 const SURE = 4000;
@@ -19,6 +20,7 @@ function placeOf(server) {
 export function mountAccounts(body, { server = false, part = "all" } = {}) {
   const mine = !server;
   const place = placeOf(server);
+  const shows = (section) => part === "all" || part === section;
   const list = h("div.set-sections", {}, h("div.set-empty", {}, t("Loading…")));
   const github = mine || !state.allowed.own ? hubLine(() => paint()) : null;
   const fresh = [];
@@ -78,6 +80,7 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
     run.box?.close();
     run.row?.follow([{ kind: "error", text: t("Try again") }], true);
     paint();
+    load();
   }
 
   function follow() {
@@ -109,7 +112,8 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
       fresh.unshift(run.row.name());
       adding = null;
     }
-    if (!run.box && !run.row && now.text) toast(now.text, now.phase === "failed");
+    const said = now.phase === "failed" || !run.quiet;
+    if (!run.box && !run.row && now.text && said) toast(now.text, now.phase === "failed");
     load();
   }
 
@@ -135,7 +139,18 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
     get adding() {
       return adding;
     },
+    get described() {
+      return state.described;
+    },
+    get running() {
+      return Boolean(run && !run.over);
+    },
     begin,
+    choose: (role, field, value, line) => {
+      if (rows.running) return;
+      role[field] = value;
+      begin(line, { quiet: true });
+    },
     action: (label, work, ghost = false) => h(`button.btn${ghost ? ".ghost" : ""}`, { type: "button", disabled: Boolean(run && !run.over), onclick: work }, label),
     disconnect: (id, text) =>
       h(
@@ -179,9 +194,10 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
     repainted(() =>
       replace(
         list,
-        locked ? h("p.set-problem", {}, t("Connecting your own accounts needs the sandbox on this server. Ask an administrator.")) : null,
-        part === "connectors" ? null : providersSection(found, rows),
-        part === "providers" ? null : connectorsSection(found, rows, github),
+        locked && part !== "models" ? h("p.set-problem", {}, t("Connecting your own accounts needs the sandbox on this server. Ask an administrator.")) : null,
+        shows("providers") ? providersSection(found, rows) : null,
+        shows("models") ? rolesSection(found, rows) : null,
+        shows("connectors") ? connectorsSection(found, rows, github) : null,
       ),
     );
     const again = focused?.isConnected ? focused : kept ? list.querySelector(`[data-keep="${CSS.escape(kept)}"]`) : null;

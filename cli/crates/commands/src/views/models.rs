@@ -48,9 +48,25 @@ pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
     }
     match (first, rest) {
         ("", _) => steps(app),
-        ("small", rest) => set_tiered(app, Role::Small, tiered_id(rest.trim())),
+        ("effort", level) => set_effort(app, Role::Main, known(level)?),
+        ("small", rest) => match rest.trim().split_once(' ') {
+            Some(("effort", level)) => set_effort(app, Role::Small, known(level)?),
+            _ => set_tiered(app, Role::Small, tiered_id(rest.trim())),
+        },
         ("execute", rest) => set_tiered(app, Role::Execute, tiered_id(rest.trim())),
         _ => set_main(app, wanted),
+    }
+}
+
+fn known(level: &str) -> Result<&str, String> {
+    let level = level.trim();
+    match EFFORTS.contains(&level) {
+        true => Ok(level),
+        false => Err(tr!(
+            "the effort is one of: {} (not {})",
+            EFFORTS.join(", "),
+            level
+        )),
     }
 }
 

@@ -71,6 +71,8 @@ impl Accounts {
             ("accounts", listed("accounts")),
             ("tools", listed("tools")),
             ("catalog", listed("catalog")),
+            ("roles", listed("roles")),
+            ("models", listed("models")),
         ]))
     }
 }

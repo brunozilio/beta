@@ -83,7 +83,7 @@ ask a side question that stays out of the conversation	poser une question à par
 ask something: /btw <question>	posez une question : /btw <question>
 change the settings: language, output style, advisor, suggestions, insights	modifier les réglages : langue, style de réponse, conseiller, suggestions, insights
 choose how the agent answers: concise, proactive, explanatory, learning	choisir comment l'agent répond : concise, proactive, explanatory, learning
-choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default	choisir les modèles principal, petit et d'exécution, et ceux qu'un plugin ajoute, et combien ils réfléchissent : /model small <id>, /model execute <id>, /model <rôle> <id>, off pour le défaut
+choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default, /model effort <level>, /model small effort <level>	choisir les modèles principal, petit et d'exécution, et ceux qu'un plugin ajoute, et combien ils réfléchissent : /model small <id>, /model execute <id>, /model <rôle> <id>, off pour le défaut, /model effort <level>, /model small effort <level>
 connect or disconnect a provider: /provider <provider> signs in, /provider <provider> key asks for an API key, /provider <provider> off disconnects	connecter ou déconnecter un fournisseur : /provider <provider> se connecte, /provider <provider> key demande une API key, /provider <provider> off déconnecte
 context	contexte
 continue an earlier conversation	reprendre une conversation précédente
@@ -291,3 +291,4 @@ Server	Serveur
 Address of the server	Adresse du serveur
 The agent asks to send the value of the variable {} to {}.	L'agent demande d'envoyer la valeur de la variable {} à {}.
 Continue only if you trust that address with it.	Continuez seulement si vous confiez cette valeur à cette adresse.
+the effort is one of: {} (not {})	l'effort est l'un de : {} (pas {})
