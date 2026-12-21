@@ -1,5 +1,7 @@
 use super::{Spaces, confluence_base};
 use crate::settings::{JQL, Jira, Settings, Zephyr};
+use crate::value::{list, text};
+use json::Value;
 use std::sync::Arc;
 use testkit::ScriptedHttp;
 
@@ -42,13 +44,21 @@ fn a_list_that_fails_is_named_and_the_others_are_kept_for_a_while() {
         sandboxed: false,
     };
     let spaces = Spaces::new(http.clone());
-    let found = spaces.all(&settings, false).to_json();
+    let found = spaces.all(&settings, false);
+    let sources = list(&found, "sources");
+    let fields: Vec<&str> = sources.iter().map(|each| text(each, "field")).collect();
+    assert_eq!(fields, ["jira", "confluence", "zephyr"]);
+    assert_eq!(sources[0].get("connected"), Some(&Value::Bool(false)));
+    assert_eq!(sources[0].get("spaces"), Some(&Value::Null));
     assert_eq!(
-        found,
-        r#"{"jira":null,"confluence":null,"zephyr":[{"key":"B","name":"B"},{"key":"C","name":"C"}],"problems":[]}"#
+        sources[2].get("spaces").map(Value::to_json).unwrap(),
+        r#"[{"key":"B","name":"B"},{"key":"C","name":"C"}]"#
     );
-    assert_eq!(spaces.all(&settings, false).to_json(), found);
+    assert_eq!(spaces.all(&settings, false), found);
     http.says(500, "", &[]);
-    let again = spaces.all(&settings, true).to_json();
-    assert!(again.contains(r#""zephyr":null,"problems":["Zephyr: z.test answered 500"]"#));
+    let again = spaces.all(&settings, true);
+    let tests = &list(&again, "sources")[2];
+    assert_eq!(tests.get("connected"), Some(&Value::Bool(true)));
+    assert_eq!(tests.get("spaces"), Some(&Value::Null));
+    assert_eq!(text(tests, "problem"), "z.test answered 500");
 }

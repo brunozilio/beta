@@ -1,33 +1,58 @@
 import { h, icon, replace } from "./dom.js";
-import { api, attempt, state, toast } from "./app.js";
+import { api, attempt, open, state, toast } from "./app.js";
 import { createEditor } from "./editor.js";
-import { chosenFolders } from "./folders.js";
+import { repositoriesField } from "./folders.js";
+import { openMenu } from "./menu.js";
+import { initials } from "./rail.js";
+import { KEPT, changed, optionsOf, strangers, valueOf } from "./squads.js";
 import { many, t } from "./words.js";
 
-const editable = () => state.projects.filter((project) => state.may.manage || project.owner);
 
-function draftOf(project) {
-  return project
-    ? { id: project.id, name: project.name, folders: [...project.folders], jira: project.jira, confluence: project.confluence, zephyr: project.zephyr, context: project.context }
-    : { id: "", name: "", folders: [], jira: "", confluence: "", zephyr: "", context: "" };
+function mark(source) {
+  if (!source.mark) return h("span.sq-mark.letter", { "aria-hidden": "true" }, source.name.slice(0, 1));
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "sq-mark");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", source.mark);
+  path.setAttribute("fill", "currentColor");
+  svg.append(path);
+  return svg;
+}
+
+export function mountSquads(root, view) {
+  return mountProjects(root, view.id);
+}
+
+function refused(root) {
+  root.append(h("section.sq-refused", {}, icon("team", "icon-l"), h("h1", {}, t("Only administrators manage squads")), h("button.btn", { type: "button", onclick: () => open({ name: "board" }) }, t("Back to the board"))));
+  return { update: () => {} };
 }
 
 export function mountProjects(root, wanted) {
-  const list = h("nav.proj-list", { "aria-label": t("Projects") });
-  const body = h("div.proj-body");
-  root.append(h("div.proj", {}, list, body));
+  if (!state.may.manage) return refused(root);
+  const list = h("nav.sq-list", { "aria-label": t("Squads") });
+  const body = h("div.sq-body");
+  root.append(h("section.sq", {}, list, body));
 
-  let selected = wanted === "new" ? "" : wanted || editable()[0]?.id || "";
-  let draft = draftOf(state.projects.find((project) => project.id === selected));
-  let dirty = false;
+  let sources = null;
+  let people = state.people || [];
+  let selected = wanted === "new" ? "" : wanted || state.projects[0]?.id || "";
+  let draft = {};
   let saving = false;
 
+  const savedOf = () => state.projects.find((project) => project.id === selected) || null;
+  const fields = () => [...KEPT, ...(sources || []).map((source) => source.field)];
+  const dirty = () => changed(draft, savedOf(), fields());
+  const fresh = () => (draft = Object.fromEntries(fields().map((field) => [field, valueOf(savedOf(), field)])));
+  fresh();
+
   function pick(id) {
-    if (dirty && !window.confirm(t("Discard unsaved changes?"))) return;
+    if (id === selected && id) return;
+    if (dirty() && !window.confirm(t("Discard unsaved changes?"))) return;
     selected = id;
-    draft = draftOf(state.projects.find((project) => project.id === id));
-    dirty = false;
-    chosen.close();
+    fresh();
     history.replaceState(null, "", id ? `#/projects/${id}` : "#/projects/new");
     paint();
     body.querySelector("input")?.focus();
@@ -35,209 +60,165 @@ export function mountProjects(root, wanted) {
 
   function change(field, value) {
     draft[field] = value;
-    dirty = true;
     paintActions();
   }
 
+  async function reload() {
+    const now = await api("GET", "/api/state").catch(() => null);
+    if (!now) return;
+    state.projects = now.projects;
+    people = now.people || people;
+  }
+
   async function save() {
-    if (saving) return;
+    if (saving || !dirty()) return;
     saving = true;
     paintActions();
-    const sent = draft;
-    const saved = await attempt(() => (draft.id ? api("PUT", `/api/projects/${draft.id}`, sent) : api("POST", "/api/projects", sent)));
+    const sent = { ...draft };
+    const saved = await attempt(() => (selected ? api("PUT", `/api/projects/${selected}`, sent) : api("POST", "/api/projects", sent)));
     saving = false;
     if (!saved) return paintActions();
-    const fresh = await api("GET", "/api/state").catch(() => null);
-    if (fresh) state.projects = fresh.projects;
+    await reload();
+    if (!state.projects.some((project) => project.id === saved.id)) state.projects = [...state.projects, saved];
     selected = saved.id;
-    draft = draftOf(state.projects.find((project) => project.id === saved.id) || saved);
-    dirty = false;
+    fresh();
     state.lastProject ||= saved.id;
     history.replaceState(null, "", `#/projects/${saved.id}`);
     toast(t("{} saved", saved.name));
     paint();
   }
 
-  async function remove() {
-    if (!draft.id || !window.confirm(t("Delete “{}”? Its folders stay on disk.", draft.name))) return;
-    const done = await attempt(() => api("DELETE", `/api/projects/${draft.id}`));
-    if (!done) return;
-    state.projects = state.projects.filter((project) => project.id !== draft.id);
-    dirty = false;
-    pick(editable()[0]?.id || "");
+  function discard() {
+    fresh();
+    paintForm();
   }
 
-  const actions = h("div.proj-actions");
+  async function remove() {
+    const done = await attempt(() => api("DELETE", `/api/projects/${selected}`));
+    if (!done) return;
+    state.projects = state.projects.filter((project) => project.id !== selected);
+    selected = "";
+    fresh();
+    pick(state.projects[0]?.id || "");
+  }
+
+  function askRemove(event) {
+    const anchor = event.currentTarget;
+    const name = savedOf()?.name || "";
+    openMenu({ anchor, label: t("Delete"), side: "top", groups: [{ label: t("Delete “{}”? Its folders stay on disk.", name), items: [{ label: t("Delete"), icon: "trash", run: remove }] }] });
+  }
+
+  const actions = h("div.sq-actions");
   function paintActions() {
+    const now = dirty();
+    const used = selected ? state.cards.filter((card) => card.project === selected && card.column !== "done").length : 0;
     replace(
       actions,
-      draft.id ? h("button.btn.ghost.danger", { onclick: remove }, icon("trash"), t("Delete")) : null,
-      h("span.grow"),
-      dirty && draft.id ? h("span.proj-unsaved", {}, t("Unsaved")) : null,
-      h("button.btn.blue", { disabled: saving || !dirty, onclick: save }, saving ? t("Saving…") : draft.id ? t("Save") : t("Create")),
+      h("button.btn.primary", { type: "submit", disabled: saving || !now }, saving ? t("Saving…") : selected ? t("Save") : t("Create")),
+      h("button.btn.ghost", { type: "button", disabled: saving || !now, onclick: discard }, t("Discard")),
+      h("span.sq-grow"),
+      used ? h("span.sq-used", {}, many("{} open task", "{} open tasks", used)) : null,
+      selected ? h("button.btn.ghost.danger", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: askRemove }, icon("trash"), t("Delete")) : null,
     );
   }
 
-  function field(label, hint, input) {
-    const tag = /^(INPUT|TEXTAREA|SELECT)$/.test(input.tagName) ? "label" : "div";
-    return h(`${tag}.proj-field`, {}, h("span.proj-label", {}, label), input, hint ? h("span.proj-hint", {}, hint) : null);
+  function field(label, input, tag = "div") {
+    return h(`${tag}.sq-field`, {}, h("span.sq-label", {}, label), input);
   }
 
-  function text(name, placeholder, extra = {}) {
-    return h("input.input", { value: draft[name], placeholder, spellcheck: false, oninput: (event) => change(name, event.target.value), ...extra });
-  }
-
-  let listed = null;
-  let open = "";
-  let filter = "";
-  let hot = 0;
-  if (state.may.manage) attempt(() => api("GET", "/api/spaces")).then((found) => {
-    listed = found || { jira: null, confluence: null, zephyr: null, problems: [] };
-    paintSpaces();
-  });
-
-  function choicesOf(name) {
-    const known = listed?.[name];
-    if (!known) return null;
-    const list = [...known];
-    if (draft[name] && !list.some((each) => each.key === draft[name])) list.unshift({ key: draft[name], name: draft[name] });
-    return list;
-  }
-
-  function space(name) {
-    const list = choicesOf(name);
-    if (!list) {
-      const problem = listed?.problems?.find((each) => each.toLowerCase().startsWith(name));
-      return text(name, listed ? t("Key") : t("Loading…"), { title: problem || "", disabled: !listed });
-    }
-    const chosen = list.find((each) => each.key === draft[name]);
-    const button = h(
-      `button.input.combo${open === name ? ".on" : ""}`,
-      { type: "button", "aria-haspopup": "listbox", "aria-expanded": String(open === name), onclick: () => toggle(name), onkeydown: (event) => (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") && (event.preventDefault(), toggle(name, true)) },
-      chosen ? h("span.combo-value", {}, h("span", {}, chosen.name), chosen.name !== chosen.key ? h("span.soft", {}, chosen.key) : null) : h("span.combo-none", {}, t("None")),
-      icon("down", "caret"),
-    );
-    return h("div.combo-wrap", {}, button, open === name ? menu(name, list) : null);
-  }
-
-  function toggle(name, keyboard = false) {
-    open = open === name ? "" : name;
-    filter = "";
-    hot = 0;
-    paintSpaces();
-    if (open) grid.querySelector(".combo-menu input")?.focus();
-    else if (keyboard) grid.querySelector(".combo")?.focus();
-  }
-
-  function menu(name, list) {
-    const query = filter.trim().toLowerCase();
-    const rows = [{ key: "", name: t("None") }, ...list].filter((each) => !query || `${each.name} ${each.key}`.toLowerCase().includes(query));
-    hot = Math.min(hot, Math.max(0, rows.length - 1));
-    const choose = (each) => {
-      change(name, each.key);
-      open = "";
-      paintSpaces();
-    };
-    const items = rows.map((each, index) =>
-      h(
-        `div.combo-row${index === hot ? ".hot" : ""}`,
-        {
-          role: "option",
-          "aria-selected": String(each.key === draft[name]),
-          onmousedown: (event) => (event.preventDefault(), choose(each)),
-          onmouseenter: (event) => {
-            hot = index;
-            for (const other of event.currentTarget.parentNode.querySelectorAll(".hot")) other.classList.remove("hot");
-            event.currentTarget.classList.add("hot");
-          },
-        },
-        h("span.combo-name", {}, each.name),
-        each.key && each.key !== each.name ? h("span.soft", {}, each.key) : null,
-        each.key === draft[name] ? icon("check", "tick") : null,
-      ),
-    );
-    return h(
-      "div.combo-menu",
-      {},
-      h("input", {
-        value: filter,
-        placeholder: t("Filter"),
-        "aria-label": t("Filter"),
-        spellcheck: false,
-        oninput: (event) => {
-          filter = event.target.value;
-          hot = 0;
-          const at = event.target.selectionStart;
-          paintSpaces();
-          const input = grid.querySelector(".combo-menu input");
-          input?.focus();
-          input?.setSelectionRange(at, at);
-        },
-        onblur: () => setTimeout(() => {
-          if (open && !grid.querySelector(".combo-menu input:focus")) {
-            open = "";
-            paintSpaces();
-          }
-        }, 0),
-        onkeydown: (event) => {
-          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-            event.preventDefault();
-            hot = (hot + (event.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length;
-            const at = event.target.value.length;
-            paintSpaces();
-            const input = grid.querySelector(".combo-menu input");
-            input?.focus();
-            input?.setSelectionRange(at, at);
-            grid.querySelector(".combo-row.hot")?.scrollIntoView({ block: "nearest" });
-          } else if (event.key === "Enter") {
-            event.preventDefault();
-            if (rows[hot]) choose(rows[hot]);
-          } else if (event.key === "Escape") {
-            event.preventDefault();
-            open = "";
-            paintSpaces();
-          }
-        },
-      }),
-      h("div.combo-list", { role: "listbox" }, items.length ? items : h("div.combo-empty", {}, t("No matches"))),
-    );
-  }
-
-  const chosen = chosenFolders({
+  const repos = repositoriesField({
     folders: () => draft.folders,
     near: () => draft.folders.at(-1) || state.projects.flatMap((project) => project.folders).at(-1) || "",
     change: (folders) => change("folders", folders),
   });
 
-  const grid = h("div.proj-grid");
+  const nameOf = (id) => people.find((each) => each.id === id)?.name || id;
+
+  let paintMembers = () => {};
+  function members() {
+    const box = h("div.sq-chips");
+    const paint = () =>
+      replace(
+        box,
+        draft.members.map((id) =>
+          h(
+            "span.chip.sq-person",
+            {},
+            h("span.avatar", { "aria-hidden": "true" }, initials(nameOf(id))),
+            h("span", {}, nameOf(id)),
+            h("button", { type: "button", "data-tip": t("Remove"), "data-side": "top", "aria-label": t("Remove {}", nameOf(id)), onclick: () => (change("members", draft.members.filter((one) => one !== id)), paint()) }, icon("x")),
+          ),
+        ),
+        add,
+      );
+    const add = h("button.chip.sq-add", {
+      type: "button",
+      "aria-haspopup": "dialog",
+      "aria-expanded": "false",
+      onclick: () => {
+        const items = strangers(people, draft.members).map((each) => ({ label: each.name || each.id, icon: "person", run: () => (change("members", [...draft.members, each.id]), paint()) }));
+        openMenu({ anchor: add, label: t("Add person"), groups: [{ items }], search: true, placeholder: t("Search people…"), empty: t("Everyone is in this squad") });
+      },
+    }, icon("plus"), h("span", {}, t("Add person")));
+    paint();
+    paintMembers = paint;
+    return box;
+  }
+
+  function space(source) {
+    const head = h("span.sq-label.sq-marked", {}, mark(source), source.name);
+    const value = draft[source.field] || "";
+    if (!source.connected) {
+      const still = h("div.input.sq-pick.still", {}, h("span.sq-none", {}, t("Not connected")), h("button.sq-link", { type: "button", onclick: () => open({ name: "settings", id: "server" }) }, t("Connect")));
+      return h("div.sq-field", {}, head, still);
+    }
+    if (!source.spaces) {
+      const typed = h("input.input", { value, placeholder: t("Key"), title: source.problem || "", "aria-label": source.name, spellcheck: false, oninput: (event) => change(source.field, event.target.value) });
+      return h("label.sq-field", {}, head, typed);
+    }
+    const options = optionsOf(source, value);
+    const chosen = options.find((each) => each.key === value);
+    const button = h(
+      "button.input.sq-pick",
+      { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-label": `${source.name}: ${chosen?.name || t("None")}` },
+      chosen ? h("span.sq-value", {}, chosen.name) : h("span.sq-none", {}, t("None")),
+      icon("down"),
+    );
+    const choose = (key) => {
+      change(source.field, key);
+      paintSpaces();
+    };
+    button.onclick = () =>
+      openMenu({
+        anchor: button,
+        label: source.name,
+        search: true,
+        placeholder: t("Search…"),
+        groups: [{ items: [{ label: t("None"), on: !value, run: () => choose("") }] }, { label: source.name, items: options.map((each) => ({ label: each.name, on: each.key === value, run: () => choose(each.key) })) }],
+      });
+    return h("div.sq-field", {}, head, button);
+  }
+
+  const spaces = h("div.sq-spaces");
   function paintSpaces() {
-    replace(grid, field(t("Issues"), "", space("jira")), field(t("Docs"), "", space("confluence")), field(t("Tests"), "", space("zephyr")));
+    replace(spaces, sources ? sources.map(space) : h("div.sq-field", {}, h("span.sq-label", {}, t("Loading…"))));
   }
 
   function paintForm() {
     paintSpaces();
-    chosen.update();
-    const used = state.cards.filter((card) => card.project === draft.id && card.column !== "done").length;
+    repos.update();
+    const name = h("input.input", { value: draft.name, spellcheck: false, autofocus: !selected, oninput: (event) => change("name", event.target.value) });
+    const editor = createEditor({ value: draft.context, label: t("Context"), placeholder: t("What should the agent know before it starts?"), onChange: (value) => change("context", value) });
     replace(
       body,
       h(
-        "div.proj-form",
-        {},
-        h("h1", {}, draft.id ? draft.name || t("Untitled project") : t("New project")),
-        draft.id && used ? h("p.proj-sub", {}, many("{} open task", "{} open tasks", used)) : null,
-        field(t("Name"), "", text("name", "", { autofocus: !draft.id })),
-        h("div.proj-field", {}, h("span.proj-label", {}, t("Repositories")), chosen.element),
-        state.may.manage ? grid : null,
-        field(
-          t("Context"),
-          t("The agent reads and updates it in every task. No secrets."),
-          createEditor({
-            value: draft.context,
-            label: t("Context"),
-            placeholder: t("Accounts, environments, conventions"),
-            onChange: (value) => change("context", value),
-          }),
-        ),
+        "form.sq-form",
+        { "aria-label": savedOf()?.name || t("New squad"), onsubmit: (event) => (event.preventDefault(), save()) },
+        field(t("Name"), name, "label"),
+        field(t("Members"), members()),
+        field(t("Repositories"), repos.element),
+        spaces,
+        field(t("Context"), editor),
         actions,
       ),
     );
@@ -247,17 +228,13 @@ export function mountProjects(root, wanted) {
   function paintList() {
     replace(
       list,
-      h("div.proj-list-head", {}, h("span", {}, t("PROJECTS")), h("button.icon-btn", { title: t("New project"), "aria-label": t("New project"), onclick: () => pick("") }, icon("plus", "icon-l"))),
-      editable().map((project) =>
-        h(
-          `button.proj-row${project.id === selected ? ".on" : ""}`,
-          { onclick: () => pick(project.id) },
-          h("span.name", {}, project.name),
-          h("span.count", {}, String(project.repos?.length ?? 0)),
-        ),
+      h("button.sq-new", { type: "button", onclick: () => pick("") }, icon("plus"), t("New squad")),
+      h(
+        "ul",
+        {},
+        state.projects.map((project) => h("li", {}, h(`button.sq-row${project.id === selected ? ".on" : ""}`, { type: "button", "aria-current": project.id === selected ? "true" : null, onclick: () => pick(project.id) }, h("span", {}, project.name)))),
+        selected ? null : h("li", {}, h("button.sq-row.on", { type: "button", "aria-current": "true" }, h("span", {}, t("New squad")))),
       ),
-      selected ? null : h("button.proj-row.on", {}, h("span.name", {}, t("New project"))),
-      editable().length ? null : h("p.proj-empty", {}, t("No projects yet")),
     );
   }
 
@@ -267,19 +244,31 @@ export function mountProjects(root, wanted) {
   }
 
   function beforeLeave(event) {
-    if (!dirty) return;
-    event.preventDefault();
+    if (dirty()) event.preventDefault();
   }
   window.addEventListener("beforeunload", beforeLeave);
+
+  attempt(() => api("GET", "/api/spaces")).then((found) => {
+    sources = found?.sources || [];
+    for (const source of sources) if (!(source.field in draft)) draft[source.field] = valueOf(savedOf(), source.field);
+    if (body.isConnected) paintSpaces(), paintActions();
+  });
+  if (!state.people)
+    api("GET", "/api/state")
+      .then((now) => {
+        people = now.people || [];
+        if (body.isConnected) paintMembers();
+      })
+      .catch(() => {});
 
   paint();
   return {
     update: () => {
-      if (!dirty) paintList();
+      if (!dirty()) paintList();
     },
-    keep: () => ({ selected, draft, dirty }),
+    keep: () => ({ selected, draft }),
     take: (held) => {
-      ({ selected, draft, dirty } = held);
+      ({ selected, draft } = held);
       paint();
     },
     destroy: () => window.removeEventListener("beforeunload", beforeLeave),

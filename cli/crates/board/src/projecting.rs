@@ -5,13 +5,54 @@ use crate::hub;
 use crate::owners::Owner;
 use crate::people::Person;
 use crate::projects::{Project, checked};
+use crate::roster::Known;
 use crate::routes::{Call, Refused, Told, refuse};
-use crate::value::{holds, list, object, said, set, string, text};
+use crate::value::{cut, holds, list, object, said, set, string, text};
 use crate::web::asked;
 use access::Role;
 use json::Value;
 
 const ELSEWHERE: &str = "choose a repository from your GitHub; only an administrator adds folders";
+const MEMBERS: usize = 200;
+const MEMBERS_WRONG: &str = "members must be a list of the ids of people this board knows";
+
+pub fn members(
+    given: Option<&Value>,
+    kept: &[Value],
+    known: &[Known],
+) -> Result<Vec<Value>, String> {
+    let Some(given) = given.filter(|given| **given != Value::Null) else {
+        return Ok(kept.to_vec());
+    };
+    let given = given.as_array().ok_or(MEMBERS_WRONG)?;
+    if given.len() > MEMBERS {
+        return Err(format!("a squad holds at most {MEMBERS} members"));
+    }
+    let mut all: Vec<Value> = Vec::new();
+    for each in given {
+        let id = each.as_str().ok_or(MEMBERS_WRONG)?;
+        let fits = known.iter().any(|known| known.id == id) || kept.contains(each);
+        if !fits {
+            let id = cut(id, 80);
+            return Err(format!(
+                "{id} is not someone this board knows; they appear once they sign in"
+            ));
+        }
+        if !all.contains(each) {
+            all.push(each.clone());
+        }
+    }
+    Ok(all)
+}
+
+fn changed(before: &[Value], after: &[Value]) -> (String, String) {
+    let joined = |from: &[Value], away: &[Value]| {
+        let gone = from.iter().filter(|each| !away.contains(each));
+        let ids: Vec<String> = gone.map(|each| said(Some(each))).collect();
+        ids.join(",")
+    };
+    (joined(after, before), joined(before, after))
+}
 
 fn gone() -> Refused {
     refuse(404, "no such project")
@@ -54,6 +95,7 @@ impl Board {
         }
         let id = flow.random.uuid();
         let mut made = checked(&flow.programs, &call.body, (&id, before.as_ref()))?;
+        let moved = self.membered(call, &mut made, before.as_ref())?;
         if !call.person.is_at_least(Role::Admin) {
             let shelf = hub::shelf(&flow.delivery.home, &Owner::from(call.person));
             if !made
@@ -69,7 +111,43 @@ impl Board {
             ];
             set(&mut made.0, "owner", object(owner));
         }
-        Ok(flow.projects.put(made)?.0)
+        let saved = flow.projects.put(made)?.0;
+        if let Some((added, removed)) = moved {
+            let fields = [
+                ("project", text(&saved, "id")),
+                ("added", &added),
+                ("removed", &removed),
+            ];
+            let fields: Vec<(&str, &str)> = fields
+                .into_iter()
+                .filter(|(_, value)| !value.is_empty())
+                .collect();
+            (self.noted)(call.person, "project members", &fields);
+        }
+        Ok(saved)
+    }
+
+    fn membered(
+        &self,
+        call: &Call,
+        made: &mut Project,
+        before: Option<&Project>,
+    ) -> Result<Option<(String, String)>, Refused> {
+        let kept = before.map_or(&[][..], |project| list(&project.0, "members"));
+        let given = call.body.get("members");
+        let wanted = members(given, kept, &self.flow.people()).map_err(|why| refuse(400, &why))?;
+        let (added, removed) = changed(kept, &wanted);
+        set(&mut made.0, "members", Value::Array(wanted));
+        if added.is_empty() && removed.is_empty() {
+            return Ok(None);
+        }
+        if !call.person.is_at_least(Role::Admin) {
+            return Err(refuse(
+                403,
+                "only an administrator changes who is in a squad",
+            ));
+        }
+        Ok(Some((added, removed)))
     }
 
     fn project_removed(&self, call: &Call) -> Told {
@@ -105,3 +183,6 @@ impl Board {
         Ok(object(vec![("folders", looked)]))
     }
 }
+
+#[cfg(test)]
+mod tests;

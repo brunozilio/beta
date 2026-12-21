@@ -4,10 +4,8 @@
 30 days: {}	30 dias: {}
 > space	> espaço
 Accounts	Contas
-Accounts, environments, conventions	Contas, ambientes, convenções
 Action	Ação
 Actions	Ações
-Add	Adicionar
 Add comment	Adicionar comentário
 Add projects from their GitHub	Adicionar projetos do próprio GitHub
 Add this folder	Adicionar esta pasta
@@ -70,7 +68,6 @@ Discard unsaved changes?	Descartar as alterações não salvas?
 Disconnect	Desconectar
 Divider	Divisória
 Do something else	Fazer outra coisa
-Docs	Documentos
 Done|button	Pronto
 Done|column	Concluído
 Drag a task here	Arraste uma tarefa para cá
@@ -85,11 +82,8 @@ Explore the code and plan	Explora o código e planeja
 Extra high	Muito alto
 Failed|state	Falhou
 Fetch|tool	Buscar
-Filter	Filtrar
 Filter folders	Filtrar pastas
-Filter repositories	Filtrar repositórios
 Filter the choices	Filtrar as opções
-Filter, or type owner/name	Filtre ou digite dono/nome
 Filter...	Filtrar...
 Find|tool	Localizar
 Finished	Terminou
@@ -104,7 +98,6 @@ Hide done	Ocultar concluídas
 High	Alto
 Import your issues	Importa as suas issues
 Insert	Inserir
-Issues	Issues
 Italic (⌘I)	Itálico (⌘I)
 Kept planning	Continuou planejando
 Key	Chave
@@ -138,7 +131,6 @@ No changes yet	Nenhuma alteração ainda
 No folders here	Nenhuma pasta aqui
 No matches	Nada encontrado
 No project	Sem projeto
-No projects yet	Nenhum projeto ainda
 No repositories	Sem repositórios
 No tasks yet	Nenhuma tarefa ainda
 None	Nenhum
@@ -159,7 +151,6 @@ Open the sign-in page	Abrir a página de login
 Open this worktree in a terminal	Abre este worktree em um terminal
 Optional	Opcional
 Other	Outro
-PROJECTS	PROJETOS
 People may	As pessoas podem
 Permissions	Permissões
 Plan	Plano
@@ -222,18 +213,14 @@ Task	Tarefa
 Task of {}	Tarefa de {}
 Tasks	Tarefas
 Tell the agent what to do instead	Diga ao agente o que fazer em vez disso
-Tests	Testes
 Text style	Estilo do texto
 The agent asks	O agente pergunta
-The agent reads and updates it in every task. No secrets.	O agente lê e atualiza em toda tarefa. Sem segredos.
 The page did not load at the end?	A página não abriu no final?
 Thinking...	Pensando...
 Todos	Lista de afazeres
 Toggle theme	Alternar tema
 Type / to run a command	Digite / para rodar um comando
 Type your answer	Digite sua resposta
-Unsaved	Não salvo
-Untitled project	Projeto sem nome
 Up to date	Tudo em dia
 Update|tool	Atualizar
 Use mine	Usar a minha
@@ -375,3 +362,19 @@ Stages	Etapas
 Task actions	Ações da tarefa
 What should change?	O que deve mudar?
 Writing the plan	Escrevendo o plano
+Add person	Adicionar pessoa
+Add repository	Adicionar repositório
+Back to the board	Voltar ao quadro
+Choose a folder on the server…	Escolher uma pasta no servidor…
+Clone by name…	Clonar pelo nome…
+Discard	Descartar
+Everyone is in this squad	Todos já estão neste squad
+Members	Membros
+New squad	Novo squad
+Only administrators manage squads	Só administradores gerenciam squads
+Repository to clone	Repositório a clonar
+Search people…	Buscar pessoas…
+Search repositories…	Buscar repositórios…
+Search…	Buscar…
+What should the agent know before it starts?	O que o agente deve saber antes de começar?
+owner/name	dono/nome

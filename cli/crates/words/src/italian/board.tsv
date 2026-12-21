@@ -4,10 +4,8 @@
 30 days: {}	30 giorni: {}
 > space	> spazio
 Accounts	Account
-Accounts, environments, conventions	Account, ambienti, convenzioni
 Action	Azione
 Actions	Azioni
-Add	Aggiungi
 Add comment	Aggiungi commento
 Add projects from their GitHub	Aggiungere progetti dal proprio GitHub
 Add this folder	Aggiungi questa cartella
@@ -70,7 +68,6 @@ Discard unsaved changes?	Scartare le modifiche non salvate?
 Disconnect	Disconnetti
 Divider	Divisore
 Do something else	Fai qualcos'altro
-Docs	Documenti
 Done|button	Fatto
 Done|column	Fatto
 Drag a task here	Trascina qui un'attività
@@ -85,11 +82,8 @@ Explore the code and plan	Esplora il codice e pianifica
 Extra high	Molto alto
 Failed|state	Non riuscito
 Fetch|tool	Recupera
-Filter	Filtra
 Filter folders	Filtra le cartelle
-Filter repositories	Filtra i repository
 Filter the choices	Filtra le opzioni
-Filter, or type owner/name	Filtra o scrivi proprietario/nome
 Filter...	Filtra...
 Find|tool	Trova
 Finished	Terminato
@@ -104,7 +98,6 @@ Hide done	Nascondi quelle fatte
 High	Alto
 Import your issues	Importa i tuoi ticket
 Insert	Inserisci
-Issues	Ticket
 Italic (⌘I)	Corsivo (⌘I)
 Kept planning	Ha continuato a pianificare
 Key	Chiave
@@ -138,7 +131,6 @@ No changes yet	Ancora nessuna modifica
 No folders here	Nessuna cartella qui
 No matches	Nessun risultato
 No project	Nessun progetto
-No projects yet	Ancora nessun progetto
 No repositories	Nessun repository
 No tasks yet	Ancora nessuna attività
 None	Nessuno
@@ -159,7 +151,6 @@ Open the sign-in page	Apri la pagina di accesso
 Open this worktree in a terminal	Apre questo worktree in un terminale
 Optional	Facoltativo
 Other	Altro
-PROJECTS	PROGETTI
 People may	Le persone possono
 Permissions	Permessi
 Plan	Piano
@@ -222,18 +213,14 @@ Task	Attività
 Task of {}	Attività di {}
 Tasks	Attività
 Tell the agent what to do instead	Di' all'agente cosa fare invece
-Tests	Test
 Text style	Stile del testo
 The agent asks	L'agente chiede
-The agent reads and updates it in every task. No secrets.	L'agente lo legge e lo aggiorna in ogni attività. Niente segreti.
 The page did not load at the end?	La pagina non si è caricata alla fine?
 Thinking...	Sta pensando...
 Todos	Cose da fare
 Toggle theme	Cambia tema
 Type / to run a command	Digita / per eseguire un comando
 Type your answer	Scrivi la tua risposta
-Unsaved	Non salvato
-Untitled project	Progetto senza nome
 Up to date	Tutto aggiornato
 Update|tool	Aggiorna
 Use mine	Usa il mio
@@ -375,3 +362,19 @@ Stages	Fasi
 Task actions	Azioni dell'attività
 What should change?	Cosa dovrebbe cambiare?
 Writing the plan	Scrittura del piano
+Add person	Aggiungi persona
+Add repository	Aggiungi repository
+Back to the board	Torna alla bacheca
+Choose a folder on the server…	Scegli una cartella sul server…
+Clone by name…	Clona per nome…
+Discard	Scarta
+Everyone is in this squad	Tutti sono già in questa squad
+Members	Membri
+New squad	Nuova squad
+Only administrators manage squads	Solo gli amministratori gestiscono le squad
+Repository to clone	Repository da clonare
+Search people…	Cerca persone…
+Search repositories…	Cerca repository…
+Search…	Cerca…
+What should the agent know before it starts?	Cosa deve sapere l'agente prima di iniziare?
+owner/name	proprietario/nome
