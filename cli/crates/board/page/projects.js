@@ -1,11 +1,16 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, open, state, toast } from "./app.js";
-import { createEditor } from "./editor.js";
+import { brand } from "./brand.js";
+import { openChecklist } from "./checklist.js";
 import { repositoriesField } from "./folders.js";
 import { openMenu } from "./menu.js";
 import { face } from "./cardprops.js";
-import { KEPT, changed, optionsOf, strangers, valueOf } from "./squads.js";
-import { many, t } from "./words.js";
+import { toggled } from "./paths.js";
+import { steersItself, typing } from "./rail.js";
+import { restore, sash } from "./sash.js";
+import { KEPT, changed, moved, optionsOf, valueOf } from "./squads.js";
+import { roleName } from "./users.js";
+import { t } from "./words.js";
 
 function mark(source) {
   if (!source.mark) return h("span.sq-mark.letter", { "aria-hidden": "true" }, source.name.slice(0, 1));
@@ -31,14 +36,17 @@ function refused(root) {
 
 function mountSquad(root, wanted) {
   if (!state.may.manage) return refused(root);
+  restore("squads-w");
   const list = h("nav.sq-list", { "aria-label": t("Squads") });
+  const border = sash({ name: "squads-w", label: t("Resize the squads"), measure: () => list.getBoundingClientRect().width, bounds: () => ({ min: 220, max: Math.min(480, window.innerWidth * 0.4) }) });
   const body = h("div.sq-body");
-  root.append(h("section.sq", {}, list, body));
+  root.append(h("section.sq", {}, list, border, body));
 
   let sources = null;
   let selected = wanted === "new" ? "" : wanted || state.projects[0]?.id || "";
   let draft = {};
   let saving = false;
+  let roles = null;
 
   const savedOf = () => state.projects.find((project) => project.id === selected) || null;
   const fields = () => [...KEPT, ...(sources || []).map((source) => source.field)];
@@ -46,14 +54,14 @@ function mountSquad(root, wanted) {
   const fresh = () => (draft = Object.fromEntries(fields().map((field) => [field, valueOf(savedOf(), field)])));
   fresh();
 
-  function pick(id) {
-    if (id === selected && id) return;
+  function pick(id, focus = true) {
+    if (id === selected) return;
     if (dirty() && !window.confirm(t("Discard unsaved changes?"))) return;
     selected = id;
     fresh();
     history.replaceState(null, "", id ? `#/projects/${id}` : "#/projects/new");
     paint();
-    body.querySelector("input")?.focus();
+    if (!id && focus) body.querySelector("input")?.focus();
   }
 
   function change(field, value) {
@@ -91,32 +99,13 @@ function mountSquad(root, wanted) {
     paintForm();
   }
 
-  async function remove() {
-    const done = await attempt(() => api("DELETE", `/api/projects/${selected}`));
-    if (!done) return;
-    state.projects = state.projects.filter((project) => project.id !== selected);
-    selected = "";
-    fresh();
-    pick(state.projects[0]?.id || "");
-  }
-
-  function askRemove(event) {
-    const anchor = event.currentTarget;
-    const name = savedOf()?.name || "";
-    openMenu({ anchor, label: t("Delete"), side: "top", groups: [{ label: t("Delete “{}”? Its folders stay on disk.", name), items: [{ label: t("Delete"), icon: "trash", run: remove }] }] });
-  }
-
   const actions = h("div.sq-actions");
   function paintActions() {
     const now = dirty();
-    const used = selected ? state.cards.filter((card) => card.project === selected && card.column !== "done").length : 0;
     replace(
       actions,
-      h("button.btn.primary", { type: "submit", disabled: saving || !now }, saving ? t("Saving…") : selected ? t("Save") : t("Create")),
-      h("button.btn.ghost", { type: "button", disabled: saving || !now, onclick: discard }, t("Discard")),
-      h("span.sq-grow"),
-      used ? h("span.sq-used", {}, many("{} open task", "{} open tasks", used)) : null,
-      selected ? h("button.btn.ghost.danger", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: askRemove }, icon("trash"), t("Delete")) : null,
+      h("button.btn.primary", { type: "submit", disabled: saving || !now }, saving ? t("Saving…") : t("Save")),
+      now && !saving ? h("button.sq-quiet", { type: "button", onclick: discard }, t("Discard")) : null,
     );
   }
 
@@ -131,6 +120,11 @@ function mountSquad(root, wanted) {
   });
 
   const nameOf = (id) => state.people.find((each) => each.id === id)?.name || id;
+
+  async function roleOf(id) {
+    roles ||= attempt(() => api("GET", "/api/people")).then((found) => Object.fromEntries((found?.people || []).filter((each) => each.role).map((each) => [each.id, roleName(each.role)])));
+    return (await roles)[id] || "";
+  }
 
   function members() {
     const box = h("div.sq-chips");
@@ -148,15 +142,21 @@ function mountSquad(root, wanted) {
         ),
         add,
       );
-    const add = h("button.chip.sq-add", {
-      type: "button",
-      "aria-haspopup": "dialog",
-      "aria-expanded": "false",
-      onclick: () => {
-        const items = strangers(state.people, draft.members).map((each) => ({ label: each.name || each.id, icon: face({ id: each.id, name: each.name || each.id }, ".small"), run: () => (change("members", [...draft.members, each.id]), paint()) }));
-        openMenu({ anchor: add, label: t("Add person"), groups: [{ items }], search: true, placeholder: t("Search people…"), empty: t("Everyone is in this squad") });
-      },
-    }, icon("plus"), h("span", {}, t("Add person")));
+    const choose = async () => {
+      const people = state.people.filter((each) => each.id);
+      const sides = Object.fromEntries(await Promise.all(people.map(async (each) => [each.id, await roleOf(each.id)])));
+      if (!add.isConnected) return;
+      const items = () =>
+        people.map((each) => ({
+          label: each.name || each.id,
+          side: sides[each.id],
+          icon: face({ id: each.id, name: each.name || each.id }, ".small"),
+          on: draft.members.includes(each.id),
+          run: () => (change("members", toggled(draft.members, each.id)), paint()),
+        }));
+      openChecklist({ anchor: add, label: t("People"), groups: () => [{ label: t("People"), items: items() }], search: true, placeholder: t("Add person…") });
+    };
+    const add = h("button.chip.sq-add", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: choose }, icon("plus"), h("span", {}, t("Add person")));
     paint();
     return box;
   }
@@ -203,8 +203,9 @@ function mountSquad(root, wanted) {
   function paintForm() {
     paintSpaces();
     repos.update();
-    const name = h("input.input", { value: draft.name, spellcheck: false, autofocus: !selected, oninput: (event) => change("name", event.target.value) });
-    const editor = createEditor({ value: draft.context, label: t("Context"), placeholder: t("What should the agent know before it starts?"), onChange: (value) => change("context", value) });
+    const name = h("input.input", { value: draft.name, spellcheck: false, oninput: (event) => change("name", event.target.value) });
+    const context = h("textarea.input.sq-area", { placeholder: t("What should {} know before it starts?", brand.title), oninput: (event) => change("context", event.target.value) });
+    context.value = draft.context;
     replace(
       body,
       h(
@@ -214,24 +215,20 @@ function mountSquad(root, wanted) {
         field(t("Members"), members()),
         field(t("Repositories"), repos.element),
         spaces,
-        field(t("Context"), editor),
+        field(t("Context"), context, "label"),
         actions,
       ),
     );
     paintActions();
   }
 
+  function row(id, label, quiet) {
+    const on = id === selected;
+    return h("li", {}, h(`button.sq-row${quiet ? ".sq-new" : ""}${on ? ".on" : ""}`, { type: "button", "aria-current": on ? "true" : null, onclick: () => pick(id) }, quiet ? icon("plus") : null, h("span", {}, label)));
+  }
+
   function paintList() {
-    replace(
-      list,
-      h("button.sq-new", { type: "button", onclick: () => pick("") }, icon("plus"), t("New squad")),
-      h(
-        "ul",
-        {},
-        state.projects.map((project) => h("li", {}, h(`button.sq-row${project.id === selected ? ".on" : ""}`, { type: "button", "aria-current": project.id === selected ? "true" : null, onclick: () => pick(project.id) }, h("span", {}, project.name)))),
-        selected ? null : h("li", {}, h("button.sq-row.on", { type: "button", "aria-current": "true" }, h("span", {}, t("New squad")))),
-      ),
-    );
+    replace(list, h("ul", {}, state.projects.map((project) => row(project.id, project.name, false)), row("", t("New squad"), true)));
   }
 
   function paint() {
@@ -239,10 +236,18 @@ function mountSquad(root, wanted) {
     paintForm();
   }
 
+  function onKey(event) {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target) || steersItself(event.key, event.target)) return;
+    if (event.target?.closest?.(".sel") || (event.key !== "j" && event.key !== "k")) return;
+    event.preventDefault();
+    pick(moved([...state.projects.map((project) => project.id), ""], selected, event.key === "j" ? 1 : -1), false);
+  }
+
   function beforeLeave(event) {
     if (dirty()) event.preventDefault();
   }
   window.addEventListener("beforeunload", beforeLeave);
+  document.addEventListener("keydown", onKey);
 
   attempt(() => api("GET", "/api/spaces")).then((found) => {
     sources = found?.sources || [];
@@ -259,6 +264,9 @@ function mountSquad(root, wanted) {
       ({ selected, draft } = held);
       paint();
     },
-    destroy: () => window.removeEventListener("beforeunload", beforeLeave),
+    destroy: () => {
+      window.removeEventListener("beforeunload", beforeLeave);
+      document.removeEventListener("keydown", onKey);
+    },
   };
 }

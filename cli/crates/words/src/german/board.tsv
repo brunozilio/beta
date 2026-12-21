@@ -1,8 +1,5 @@
 #{} on GitHub	#{} auf GitHub
-- space	- Leertaste
-1. space	1. Leertaste
 30 days: {}	30 Tage: {}
-> space	> Leertaste
 Accounts	Konten
 Action	Aktion
 Actions	Aktionen
@@ -24,19 +21,15 @@ Audit	Audit
 Back	Zurück
 Binary file	Binärdatei
 Board	Board
-Bold (⌘B)	Fett (⌘B)
-Bullet list	Aufzählung
 Cancel	Abbrechen
 Changes	Änderungen
 Clear	Leeren
-Clear formatting	Formatierung entfernen
 Clear the console	Konsole leeren
 Cloning…	Wird geklont…
 Close	Schließen
 Close the console	Konsole schließen
 Close the task	Schließt die Aufgabe
 Code	Code
-Code block	Codeblock
 Command copied	Befehl kopiert
 Command output	Ausgabe der Befehle
 Commands	Befehle
@@ -51,21 +44,17 @@ Copied	Kopiert
 Copy	Kopieren
 Copy its address and paste it here.	Kopiere ihre Adresse und füge sie hier ein.
 Copy terminal command	Terminalbefehl kopieren
-Create	Anlegen
 Create {}?	{} anlegen?
 Current folder	Aktueller Ordner
 Dark or light	Dunkel oder hell
 Default model	Standardmodell
-Delete	Löschen
 Delete task	Aufgabe löschen
-Delete “{}”? Its folders stay on disk.	„{}“ löschen? Die Ordner bleiben auf der Festplatte.
 Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
 Describe a task	Beschreibe eine Aufgabe
 Describe a task below	Beschreibe unten eine Aufgabe
 Details	Details
 Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Disconnect	Trennen
-Divider	Trennlinie
 Done|button	Fertig
 Done|column	Fertig
 Drag a task here	Zieh eine Aufgabe hierher
@@ -89,21 +78,13 @@ Folders	Ordner
 From the server	Vom Server
 Getting the link…	Link wird geholt…
 Has a question	Hat eine Frage
-Heading 1	Überschrift 1
-Heading 2	Überschrift 2
-Heading 3	Überschrift 3
 Hide done	Fertige ausblenden
 High	Hoch
 Import your issues	Importiert deine Tickets
-Insert	Einfügen
-Italic (⌘I)	Kursiv (⌘I)
 Kept planning	Weiter geplant
 Key	Schlüssel
 Language	Sprache
 Later edits to these files are lost. Other files stay.	Spätere Änderungen an diesen Dateien gehen verloren. Andere bleiben erhalten.
-Link	Link
-Link address	Linkadresse
-Lists	Listen
 Load more	Mehr laden
 Loading…	Wird geladen…
 Low	Niedrig
@@ -114,7 +95,6 @@ Medium	Mittel
 Mention a file	Datei erwähnen
 Mention an agent	Agent erwähnen
 Model	Modell
-More formatting	Weitere Formatierung
 Move to done	Nach Fertig verschieben
 Name	Name
 Needs the sandbox	Braucht die Sandbox
@@ -133,11 +113,9 @@ No repositories	Keine Repositorys
 No tasks yet	Noch keine Aufgaben
 None	Keins
 None connected	Nichts verbunden
-Normal text	Normaler Text
 Not answered	Nicht beantwortet
 Not found	Nicht gefunden
 Not used in 30 days	Seit 30 Tagen nicht genutzt
-Numbered list	Nummerierte Liste
 Only admins can run commands	Nur Administratoren können Befehle ausführen
 Open console	Konsole öffnen
 Open diff	Diff öffnen
@@ -161,7 +139,6 @@ Pull request #{}	Pull Request #{}
 Pull request #{} opened	Pull Request #{} geöffnet
 Push the branch	Pusht den Branch
 Question	Frage
-Quote	Zitat
 Read|tool	Lesen
 Remove	Entfernen
 Remove the card and its worktree	Entfernt die Karte und ihren Worktree
@@ -200,12 +177,10 @@ Stop	Stoppen
 Stop agent	Agent stoppen
 Stop the command	Befehl stoppen
 Stopped|state	Gestoppt
-Strikethrough	Durchgestrichen
 Submit	Absenden
 Sync issues	Tickets synchronisieren
 Task of {}	Aufgabe von {}
 Tasks	Aufgaben
-Text style	Textstil
 The agent asks	Der Agent fragt
 The page did not load at the end?	Die Seite hat am Ende nicht geladen?
 Thinking...	Denkt nach...
@@ -238,13 +213,10 @@ open|pull	offen
 {} credits	{} Credits
 {} file	{} Datei
 {} files	{} Dateien
-{} formatting	Formatierung von {}
 {} more line	{} weitere Zeile
 {} more lines	{} weitere Zeilen
 {} new task	{} neue Aufgabe
 {} new tasks	{} neue Aufgaben
-{} open task	{} offene Aufgabe
-{} open tasks	{} offene Aufgaben
 {} repositories	{} Repositorys
 {} repository	{} Repository
 {} saved	{} gespeichert
@@ -346,18 +318,12 @@ Add person	Person hinzufügen
 Add repository	Repository hinzufügen
 Back to the board	Zurück zum Board
 Choose a folder on the server…	Ordner auf dem Server wählen…
-Clone by name…	Nach Namen klonen…
 Discard	Verwerfen
-Everyone is in this squad	Alle sind in dieser Squad
 Members	Mitglieder
 New squad	Neue Squad
 Only administrators manage squads	Nur Administratoren verwalten Squads
-Repository to clone	Zu klonendes Repository
-Search people…	Personen suchen…
 Search repositories…	Repositories suchen…
 Search…	Suchen…
-What should the agent know before it starts?	Was sollte der Agent wissen, bevor er beginnt?
-owner/name	besitzer/name
 Access of people who sign in with the company account is set by the company	Der Zugang von Personen, die sich mit dem Firmenkonto anmelden, wird von der Firma festgelegt
 Access of {}	Zugang von {}
 Active	Aktiv
@@ -610,3 +576,7 @@ What should change, and why?	Was soll sich ändern, und warum?
 {} s	{} s
 {}h {}m	{} Std. {} Min.
 Snoozed until tomorrow morning	Bis morgen früh zurückgestellt
+Resize the squads	Teams anpassen
+Add person…	Person hinzufügen…
+What should {} know before it starts?	Was sollte {} wissen, bevor es beginnt?
+People	Personen
