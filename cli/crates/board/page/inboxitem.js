@@ -83,7 +83,7 @@ function plan(item, held) {
   const view = (held.verdict ||= { comments: [] });
   const choose = (body) => held.settle(() => attempt(() => api("POST", `/api/cards/${item.card.id}/plan`, body)));
   return [
-    h("div.prop-card.inset.in-plan", {}, h("header", {}, h("span.codecard-label", {}, t("Plan"))), h("div.prose.prop-body", { html: markdown(item.plan?.plan || item.card.plan || "") })),
+    h("div.prop-card.in-plan", {}, h("header", {}, h("span.codecard-label", {}, t("Plan"))), h("div.prose.prop-body", { html: markdown(item.plan?.plan || item.card.plan || "") })),
     verdictOf(view, state.may, {
       onAccept: () => choose({ choice: "accept" }),
       onKeep: (text) => choose({ choice: "keep", feedback: text, comments: [] }),

@@ -78,6 +78,7 @@ export function mountInbox(root) {
         paint(true);
         const done = await work();
         kept.sending = false;
+        if (done?.id === item.card.id) Object.assign(item.card, done);
         if (done) leave(item);
         update();
       },

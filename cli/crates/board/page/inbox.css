@@ -86,7 +86,7 @@
 .in-label { margin: 16px 0 4px; padding: 0 12px; font-size: var(--type-meta); font-weight: 500; color: var(--text-3); }
 
 .in-clear { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 40px 0 24px; }
-.in-clear h3 { font-size: var(--type-title); font-weight: 500; }
+.in-clear h3 { margin: 0; font-size: var(--type-title); font-weight: 500; }
 .in-pile { position: relative; width: 176px; height: 76px; mask-image: linear-gradient(#000 45%, transparent); }
 .in-pile > i { position: absolute; left: 0; right: 0; border: 1px solid var(--ring); border-radius: var(--radius-xl); background: var(--bg-float); }
 .in-pile > i:nth-child(1) { top: 0; left: 22px; right: 22px; height: 40px; background: var(--bg-card); }
@@ -105,10 +105,10 @@
   padding: 40px 48px 64px;
   overflow: auto;
 }
-.in-key { margin-bottom: -10px; font-size: var(--type-meta); color: var(--text-3); }
-.in-head { max-width: 560px; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -0.01em; text-wrap: balance; }
+.in-key { margin: 0 0 -10px; font-size: var(--type-meta); color: var(--text-3); }
+.in-head { max-width: 560px; margin: 0; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -0.01em; text-wrap: balance; }
 .in-link { font: inherit; letter-spacing: inherit; color: inherit; text-align: left; border-radius: var(--radius-xs); }
-.in-facts { display: flex; align-items: center; gap: 14px; font-size: var(--type-ui); color: var(--text-2); }
+.in-facts { margin: 0; display: flex; align-items: center; gap: 14px; font-size: var(--type-ui); color: var(--text-2); }
 .in-facts .in-glyph { margin-right: -6px; }
 .in-facts .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--text-3); }
 .in-pull { display: inline-flex; align-items: center; gap: 6px; }
@@ -116,9 +116,11 @@
 .in-delta { display: inline-flex; gap: 6px; font-family: var(--code); font-size: var(--type-meta); }
 .in-delta .add { color: var(--pass); }
 .in-delta .del { color: var(--stop); }
-.in-line { max-width: 56ch; font-size: var(--type-base); line-height: 22px; color: var(--text-2); text-wrap: pretty; }
+.in-line { margin: 0; max-width: 56ch; font-size: var(--type-base); line-height: 22px; color: var(--text-2); text-wrap: pretty; }
 .in-detail .ask, .in-detail .in-plan, .in-detail .verdict { width: 100%; max-width: 640px; }
 .in-plan .prop-body { max-height: 360px; overflow: auto; }
+.in-detail .ask { margin: 0; box-shadow: none; }
+.in-detail .verdict { margin-top: -4px; }
 .in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .in-actions .icon { width: 16px; height: 16px; }
 
