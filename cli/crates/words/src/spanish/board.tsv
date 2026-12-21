@@ -255,7 +255,6 @@ Strikethrough	Tachado
 Submit	Enviar
 Switch model	Cambiar de modelo
 Sync issues	Sincronizar incidencias
-TASKS	TAREAS
 Task	Tarea
 Task details	Detalles de la tarea
 Task of {}	Tarea de {}
@@ -335,3 +334,8 @@ Attached image	Imagen adjunta
 Remove the image	Quitar la imagen
 {} images at most	{} imágenes como máximo
 Unable to read {}	No se pudo leer {}
+Breadcrumb	Ruta de navegación
+Collapse sidebar	Contraer la barra lateral
+Expand sidebar	Expandir la barra lateral
+Main navigation	Navegación principal
+Squads	Equipos

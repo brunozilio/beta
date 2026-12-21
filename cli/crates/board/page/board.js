@@ -133,7 +133,7 @@ function glide(before) {
   }
 }
 
-export function mountBoard(root) {
+export function mountBoard(root, tools) {
   const columns = h("div.columns");
   const meta = h("span.meta");
   const composerHost = h("div.board-compose");
@@ -189,25 +189,16 @@ export function mountBoard(root) {
     if (done) toast(done.added ? many("{} new task", "{} new tasks", done.added) : t("Up to date"));
   }
 
-  const tabbar = h(
-    "div.tabbar",
-    {},
-    h("div.tabs", {}, h("div.tab.on", {}, icon("board"), h("span", {}, t("Board")))),
-    h(
-      "div.tools",
-      {},
-      meta,
-      h("button.icon-btn.drives", { title: t("Sync issues"), "aria-label": t("Sync issues"), onclick: sync }, icon("refresh", "icon-l")),
-      h("button.icon-btn.drives", { title: t("New task"), "aria-label": t("New task"), onclick: () => composer.focus() }, icon("plus", "icon-l")),
-      h("span.sep"),
-      h("button.icon-btn", { title: t("Show or hide tasks"), "aria-label": t("Show or hide tasks"), onclick: () => ((state.sidebar = !state.sidebar), import("./app.js").then((m) => m.render())) }, icon("sidebar", "icon-l")),
-    ),
+  replace(
+    tools,
+    meta,
+    h("button.icon-btn.drives", { title: t("Sync issues"), "aria-label": t("Sync issues"), onclick: sync }, icon("refresh")),
+    h("button.btn.primary.drives", { onclick: () => composer.focus() }, icon("plus"), t("New task"), h("kbd", { "aria-hidden": "true" }, "C")),
   );
 
   const board = h(
     "section.board",
     { "aria-label": t("Board") },
-    tabbar,
     columns,
     composerHost,
   );

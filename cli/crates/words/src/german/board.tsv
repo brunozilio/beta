@@ -255,7 +255,6 @@ Strikethrough	Durchgestrichen
 Submit	Absenden
 Switch model	Modell wechseln
 Sync issues	Tickets synchronisieren
-TASKS	AUFGABEN
 Task	Aufgabe
 Task details	Aufgabendetails
 Task of {}	Aufgabe von {}
@@ -335,3 +334,8 @@ Attached image	Angehängtes Bild
 Remove the image	Bild entfernen
 {} images at most	Höchstens {} Bilder
 Unable to read {}	{} konnte nicht gelesen werden
+Breadcrumb	Brotkrümelpfad
+Collapse sidebar	Seitenleiste einklappen
+Expand sidebar	Seitenleiste ausklappen
+Main navigation	Hauptnavigation
+Squads	Teams

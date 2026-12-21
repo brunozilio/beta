@@ -1,25 +1,32 @@
 const SCRIPT: &str = "text/javascript;charset=utf-8";
+const STYLE: &str = "text/css;charset=utf-8";
 const INDEX: &str = include_str!("../page/index.html");
 
-macro_rules! scripts {
-    ($path:expr; $($name:literal),* $(,)?) => {
+macro_rules! served {
+    ($path:expr; $extension:literal; $($name:literal),* $(,)?) => {
         match $path {
-            $(concat!("/", $name, ".js") => Some(include_str!(concat!("../page/", $name, ".js"))),)*
+            $(concat!("/", $name, $extension) => Some(include_str!(concat!("../page/", $name, $extension))),)*
             _ => None,
         }
     };
 }
 
 fn script(path: &str) -> Option<&'static str> {
-    scripts![path;
+    served![path; ".js";
         "accounts", "app", "asking", "board", "brand", "comments", "composer", "consolepanel", "dialogs",
-        "diff", "diffblock", "dom", "editor", "figures", "folders", "folding", "foot", "hub", "logos", "md", "models", "paths", "permissions", "pictures", "projects", "sash", "session", "settings", "timeline", "words",
+        "diff", "diffblock", "dom", "editor", "figures", "folders", "folding", "hub", "logos", "md", "menu", "models", "paths", "permissions", "pictures", "projects", "rail", "sash", "session", "settings", "side", "timeline", "tips", "top", "words",
+    ]
+}
+
+fn sheet(path: &str) -> Option<&'static str> {
+    served![path; ".css";
+        "styles", "shell", "board", "inbox", "timeline", "task", "changes", "composer", "review", "projects", "settings", "users", "panes",
     ]
 }
 
 pub fn page(path: &str) -> (&'static str, &'static str) {
-    if path == "/styles.css" {
-        return ("text/css;charset=utf-8", include_str!("../page/styles.css"));
+    if let Some(text) = sheet(path) {
+        return (STYLE, text);
     }
     match script(path) {
         Some(text) => (SCRIPT, text),

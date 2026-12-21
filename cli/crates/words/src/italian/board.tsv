@@ -255,7 +255,6 @@ Strikethrough	Barrato
 Submit	Invia
 Switch model	Cambia modello
 Sync issues	Sincronizza i ticket
-TASKS	ATTIVITÀ
 Task	Attività
 Task details	Dettagli dell'attività
 Task of {}	Attività di {}
@@ -335,3 +334,8 @@ Attached image	Immagine allegata
 Remove the image	Rimuovi l'immagine
 {} images at most	Al massimo {} immagini
 Unable to read {}	Impossibile leggere {}
+Breadcrumb	Percorso
+Collapse sidebar	Comprimi la barra laterale
+Expand sidebar	Espandi la barra laterale
+Main navigation	Navigazione principale
+Squads	Squadre

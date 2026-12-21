@@ -1,6 +1,6 @@
 import { h, icon, replace, ago } from "./dom.js";
 import { markdown } from "./md.js";
-import { api, attempt, card as cardOf, open, newTask, projectName, projectOf, repoName, state, toast } from "./app.js";
+import { api, attempt, card as cardOf, open, newTask, projectName, projectOf, repoName, state, toast, widen } from "./app.js";
 import { createComposer, filesOf } from "./composer.js";
 import { timeline, planTitle } from "./timeline.js";
 import { diffView } from "./diff.js";
@@ -504,7 +504,7 @@ export function mountSession(root, id) {
     replace(
       head,
       h("span.label", {}, brand.name.toUpperCase()),
-      h("button.icon-btn", { title: t("Tasks"), "aria-label": t("Show or hide tasks"), onclick: () => ((state.sidebar = !state.sidebar), update(), import("./app.js").then((m) => m.render())) }, icon("history", "icon-l")),
+      h("button.icon-btn", { title: t("Tasks"), "aria-label": t("Show or hide tasks"), onclick: () => widen(!state.wide) }, icon("history", "icon-l")),
       h("button.icon-btn", { title: t("New task"), "aria-label": t("New task"), onclick: newTask }, icon("plus", "icon-l")),
       h("span", { style: { width: "1px", height: "16px", background: "var(--line-strong)", margin: "0 4px" } }),
       h("button.icon-btn", { title: view.docOpen ? t("Expand") : t("Show documents"), "aria-label": t("Expand"), onclick: () => ((view.docOpen = !view.docOpen), update()) }, icon("expand", "icon-l")),

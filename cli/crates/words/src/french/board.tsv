@@ -255,7 +255,6 @@ Strikethrough	Barré
 Submit	Valider
 Switch model	Changer de modèle
 Sync issues	Synchroniser les tickets
-TASKS	TÂCHES
 Task	Tâche
 Task details	Détails de la tâche
 Task of {}	Tâche de {}
@@ -335,3 +334,8 @@ Attached image	Image jointe
 Remove the image	Retirer l'image
 {} images at most	{} images au maximum
 Unable to read {}	Impossible de lire {}
+Breadcrumb	Fil d'Ariane
+Collapse sidebar	Réduire la barre latérale
+Expand sidebar	Développer la barre latérale
+Main navigation	Navigation principale
+Squads	Équipes
