@@ -234,8 +234,6 @@ Pick any	Choisissez-en autant que vous voulez
 Attach images	Joindre des images
 Attached image {}	Image jointe {}
 Attached images	Images jointes
-Effort: {}	Effort : {}
-Model: {}	Modèle : {}
 Remove image {}	Retirer l’image {}
 Run a command	Lancer une commande
 Suggestions	Suggestions
@@ -584,3 +582,10 @@ Execute model	Modèle d'exécution
 {} model	Modèle {}
 titles, recaps, suggestions and the explore agent	titres, récaps, suggestions et l'agent explore
 the agents that ask for the execute model	les agents qui demandent le modèle d'exécution
+Model and effort	Modèle et effort
+Model and effort: {}	Modèle et effort : {}
+Power	Puissance
+Faster	Plus rapide
+Smarter	Plus intelligent
+Advanced	Avancé
+Reset to default	Rétablir par défaut

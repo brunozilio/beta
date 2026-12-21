@@ -142,9 +142,6 @@ export function mountAccounts(body, { server = false, part = "all" } = {}) {
     get adding() {
       return adding;
     },
-    get described() {
-      return state.described;
-    },
     get running() {
       return Boolean(run && !run.over);
     },

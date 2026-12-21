@@ -222,8 +222,6 @@ test("every role but the main one offers the main model's provider only, and its
   assert.equal(elsewhere.chosen, "");
   assert.deepEqual(values(elsewhere), [["", true], ["a:one", false], ["a:two", false]]);
   assert.deepEqual(values(offeredTo({ name: "small", model: "" }, "", models)), [["", true]]);
-  const told = offeredTo({ name: "small", model: "" }, "a:one", models, { "a:two": "Fast" });
-  assert.deepEqual(told.rows.map((row) => row.note), ["", "", "Fast"]);
 });
 
 test("a role a plugin adds is titled by its name with what the plugin says of it", () => {

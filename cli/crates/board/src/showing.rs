@@ -237,18 +237,6 @@ impl Showing {
             each_in(menu, "entries", |entry| {
                 reword(entry, "description", &|words| self.exact(words));
             });
-            if let Some(arguments) = within(menu, "arguments") {
-                each_in(arguments, "model", |entry| {
-                    reword(entry, "description", &|words| self.exact(words));
-                });
-            }
-        }
-        if let Some(Value::Object(about)) = within(value, "described") {
-            for (_, words) in about.iter_mut() {
-                if let Value::String(text) = words {
-                    *text = self.exact(text);
-                }
-            }
         }
     }
 }

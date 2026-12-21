@@ -1,5 +1,4 @@
 use super::ID;
-use super::described::described;
 use super::encode::adaptive;
 use crate::support::{EFFORTS, items, reasoning};
 use crate::wires::catalog::{DEFAULT_FIELDS, model};
@@ -16,7 +15,7 @@ pub fn page(value: &Value) -> Result<Page, String> {
         .filter_map(|item| model(ID, item, &DEFAULT_FIELDS))
         .map(|mut found| {
             reasoning(&mut found, true);
-            described(found)
+            found
         })
         .collect();
     Ok(Page { models, next: None })
@@ -38,7 +37,7 @@ pub fn finish(ctx: &Ctx, models: Vec<Model>) -> Vec<Model> {
                     ..Capabilities::default()
                 });
             }
-            described(fallback)
+            fallback
         })
         .collect()
 }

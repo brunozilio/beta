@@ -16,7 +16,6 @@ pub struct Model {
     pub provider: String,
     pub window: Option<u64>,
     pub capabilities: Option<Capabilities>,
-    pub description: Option<String>,
 }
 
 impl Model {
@@ -27,7 +26,6 @@ impl Model {
             provider: provider.to_string(),
             window: None,
             capabilities: None,
-            description: None,
         }
     }
 
