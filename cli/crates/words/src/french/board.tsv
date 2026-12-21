@@ -517,11 +517,8 @@ Your role may not open pull requests	Votre rôle ne permet pas d'ouvrir des pull
 All clear	Tout est à jour
 Carry on from where you stopped	Reprends là où tu t'es arrêté
 Changes ready	Modifications prêtes
-In an hour	Dans une heure
 Inbox	Boîte de réception
 Inbox, {} waiting	Boîte de réception, {} en attente
-Next week	La semaine prochaine
-Open review	Ouvrir la revue
 Open task	Ouvrir la tâche
 Plan approved	Plan approuvé
 Plan settled	Plan traité
@@ -530,11 +527,8 @@ Retry	Réessayer
 Reviewed	Revu
 Running again	Relancé
 Snooze	Reporter
-Snoozed	Reporté
 Snoozed until {}	Reporté jusqu'à {}
-Tomorrow morning	Demain matin
 Unread	Non lu
-Wake now	Réveiller maintenant
 Account saved	Compte enregistré
 Authorization: a token from an environment variable	Authorization : un jeton d'une variable d'environnement
 From issues	Des issues
@@ -566,3 +560,4 @@ What changes	Ce qui change
 {} file left	Il reste {} fichier
 {} files left	Il reste {} fichiers
 {} of {} clusters reviewed	{} sur {} groupes relus
+Snoozed until tomorrow morning	Reporté à demain matin
