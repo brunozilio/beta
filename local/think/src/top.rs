@@ -43,6 +43,10 @@ impl Top {
         batch.call("top_last", [[1, rows], [1024, 1]], &buffers, &values)
     }
 
+    pub fn ranked(&self) -> &Buffer {
+        &self.out
+    }
+
     pub fn read(&self, rows: usize) -> Result<Vec<f32>, String> {
         self.out.read(rows * KEPT * 2)
     }

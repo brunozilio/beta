@@ -1,5 +1,6 @@
 mod choose;
 mod file;
+mod head;
 mod lookup;
 mod pack;
 mod run;
@@ -13,6 +14,7 @@ use file::Tensors;
 use std::path::Path;
 
 pub use choose::{Guess, vocabulary};
+pub use head::head;
 pub use lookup::lookup;
 
 pub const ROWS: usize = 8;
@@ -78,6 +80,7 @@ pub struct Draft {
     inverse: Buffer,
     rows: Rows,
     top: Top,
+    head: Matrix,
 }
 
 fn matrix(tensors: &Tensors, device: &Device, names: &[&str]) -> Result<Matrix, String> {
@@ -181,7 +184,12 @@ fn inverse() -> Vec<f32> {
 }
 
 impl Draft {
-    pub fn open(path: &Path, device: &Device, vocabulary: usize) -> Result<Draft, String> {
+    pub fn open(
+        path: &Path,
+        device: &Device,
+        vocabulary: usize,
+        head: Matrix,
+    ) -> Result<Draft, String> {
         let tensors = Tensors::open(path)?;
         let layers = (0..LAYERS)
             .map(|index| layer(&tensors, device, index))
@@ -198,6 +206,7 @@ impl Draft {
             inverse: device.floats(&inverse())?,
             rows: rows(device, vocabulary)?,
             top: Top::open(device, ROWS - 1, vocabulary)?,
+            head,
             layers,
             tensors,
         })

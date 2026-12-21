@@ -179,3 +179,36 @@ kernel void draft_swiglu(device const float* gate [[buffer(0)]], device const fl
                          device float* out [[buffer(2)]], uint i [[thread_position_in_grid]]) {
     out[i] = bf(up[i] * silu(gate[i]));
 }
+
+inline uint tile_slot(uint e) {
+    return 8 * ((e >> 2) & 3) + 4 * (e >> 4) + (e & 3);
+}
+
+kernel void draft_rescore(device const char* tiles [[buffer(0)]], device const float* last [[buffer(1)]],
+                          device float* ranked [[buffer(2)]], constant uint* v [[buffer(3)]],
+                          uint2 at [[threadgroup_position_in_grid]], uint lane [[thread_index_in_simdgroup]]) {
+    uint columns = v[0];
+    uint padded = v[1];
+    device float* pair = ranked + (at.y * v[2] + at.x) * 2;
+    uint token = as_type<uint>(pair[1]);
+    if (token == 0xFFFFFFFFu) {
+        return;
+    }
+    uint groups = columns / 32;
+    device const float* x = last + (at.y + v[3]) * columns;
+    device const half* scales = (device const half*)(tiles + ulong(padded) * columns);
+    float total = 0.0f;
+    for (uint g = lane; g < groups; g += 32) {
+        ulong place = (ulong(token / 64) * groups + g) * 64 + token % 64;
+        device const char* codes = tiles + place * 32;
+        float part = 0.0f;
+        for (uint e = 0; e < 32; e++) {
+            part = fma(float(codes[tile_slot(e)]), x[g * 32 + e], part);
+        }
+        total = fma(float(scales[place]), part, total);
+    }
+    total = simd_sum(total);
+    if (lane == 0) {
+        pair[0] = total;
+    }
+}

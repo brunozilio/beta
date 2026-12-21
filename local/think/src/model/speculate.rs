@@ -1,12 +1,17 @@
 use super::{Model, VOCABULARY};
-use crate::draft::{Draft, Guess, MASK, ROWS, lookup, vocabulary};
+use crate::draft::{Draft, Guess, MASK, ROWS, head, lookup, vocabulary};
 use crate::numbers::five_k;
 use crate::scratch::WIDTH;
 use std::path::Path;
 
 impl Model {
     pub fn attach(&mut self, path: &Path) -> Result<(), String> {
-        let draft = Draft::open(path, &self.device, VOCABULARY)?;
+        let draft = Draft::open(
+            path,
+            &self.device,
+            VOCABULARY,
+            head(&self.gguf, &self.device)?,
+        )?;
         self.mask = self.embedding(MASK)?;
         self.draft = Some(draft);
         self.capturing = true;
