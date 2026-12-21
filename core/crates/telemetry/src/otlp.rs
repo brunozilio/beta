@@ -11,7 +11,7 @@ const NANOS: i64 = 1_000_000;
 const MESSAGE: usize = 1_000;
 const RELEASE: &str = env!("CARGO_PKG_VERSION");
 
-fn object(fields: Vec<(&str, Value)>) -> Value {
+pub(crate) fn object(fields: Vec<(&str, Value)>) -> Value {
     Value::Object(
         fields
             .into_iter()
@@ -20,15 +20,15 @@ fn object(fields: Vec<(&str, Value)>) -> Value {
     )
 }
 
-fn text(value: &str) -> Value {
+pub(crate) fn text(value: &str) -> Value {
     Value::String(value.to_string())
 }
 
-fn attribute(key: &str, value: Value) -> Value {
+pub(crate) fn attribute(key: &str, value: Value) -> Value {
     object(vec![("key", text(key)), ("value", value)])
 }
 
-fn string(key: &str, value: &str) -> Value {
+pub(crate) fn string(key: &str, value: &str) -> Value {
     attribute(key, object(vec![("stringValue", text(value))]))
 }
 
@@ -153,7 +153,7 @@ fn attributes(span: &Span, operation: &str) -> Vec<Value> {
     attributes
 }
 
-fn nanos(ms: i64) -> Value {
+pub(crate) fn nanos(ms: i64) -> Value {
     text(&ms.saturating_mul(NANOS).max(0).to_string())
 }
 
@@ -235,7 +235,7 @@ fn events(retries: &[Retry]) -> Value {
     Value::Array(retries.iter().map(event).collect())
 }
 
-pub fn encode(spans: &[Span], resource: &[(String, String)]) -> Value {
+pub(crate) fn resource(resource: &[(String, String)]) -> Value {
     let given = |wanted: &str| resource.iter().any(|(key, _)| key == wanted);
     let own = [
         ("service.name", sys::brand::name()),
@@ -246,20 +246,26 @@ pub fn encode(spans: &[Span], resource: &[(String, String)]) -> Value {
         .filter(|(key, _)| !given(key))
         .map(|(key, value)| string(key, value));
     let chosen = resource.iter().map(|(key, value)| string(key, value));
-    let resource = object(vec![(
+    object(vec![(
         "attributes",
         Value::Array(defaults.chain(chosen).collect()),
-    )]);
-    let library = object(vec![
+    )])
+}
+
+pub(crate) fn library() -> Value {
+    object(vec![
         ("name", text(sys::brand::name())),
         ("version", text(RELEASE)),
-    ]);
+    ])
+}
+
+pub fn encode(spans: &[Span], resource: &[(String, String)]) -> Value {
     let scope = object(vec![
-        ("scope", library),
+        ("scope", library()),
         ("spans", Value::Array(spans.iter().map(span).collect())),
     ]);
     let resource_spans = object(vec![
-        ("resource", resource),
+        ("resource", self::resource(resource)),
         ("scopeSpans", Value::Array(vec![scope])),
     ]);
     object(vec![("resourceSpans", Value::Array(vec![resource_spans]))])
