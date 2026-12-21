@@ -1,8 +1,10 @@
 use crate::card::Card;
+use crate::deploys;
 use crate::flow::{FINISHED, Flow};
 use crate::git;
 use crate::github;
 use crate::jira::Tracker;
+use crate::machine::now;
 use crate::prompts::describing;
 use crate::pulls;
 use crate::settings::{Settings, load};
@@ -177,6 +179,9 @@ impl Delivery {
             if open && !card.is("column", "done") && !card.text("worktree").is_empty() {
                 self.looked(flow, &card);
             }
+            if deploys::watching(&card) {
+                deploys::watch(flow, &card);
+            }
         }
     }
 
@@ -188,6 +193,7 @@ impl Delivery {
         let mut trees = trees_of(card);
         let mut changed = false;
         let mut learned = Vec::new();
+        let mut shipped = Vec::new();
         for tree in &mut trees {
             let Some(known) = pull(tree).cloned() else {
                 continue;
@@ -199,6 +205,7 @@ impl Delivery {
             changed = changed || seen != known;
             if text(&seen, "state") == "MERGED" && text(&known, "state") != "MERGED" {
                 flow.did(id, "pull request merged", &[("pull", text(&seen, "url"))]);
+                shipped.extend(deploys::target(&seen, tree, now()));
             }
             learned.extend(pulls::learned(&known, &seen, tree));
             set(tree, "pull", seen);
@@ -219,6 +226,7 @@ impl Delivery {
                 card.say("column", "done");
             }
             learned.into_iter().for_each(|each| card.push(each));
+            deploys::start(card, shipped);
         });
         if over {
             self.track(flow, id, (&FINISHED, None));

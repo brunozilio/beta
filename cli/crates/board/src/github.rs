@@ -3,7 +3,8 @@ use crate::value::{cut, figure, list, object, string, text};
 use json::Value;
 use std::path::Path;
 
-const SHOWN: &str = "url,number,state,additions,deletions,statusCheckRollup,latestReviews";
+const SHOWN: &str =
+    "url,number,state,additions,deletions,statusCheckRollup,latestReviews,mergeCommit";
 const PASSED: [&str; 3] = ["SUCCESS", "NEUTRAL", "SKIPPED"];
 const REVIEWS: usize = 20;
 const FAILED: [&str; 4] = ["FAILURE", "ERROR", "CANCELLED", "TIMED_OUT"];
@@ -88,6 +89,14 @@ pub fn reviews_of(found: &[Value]) -> Value {
     Value::Array(found.iter().filter_map(review).take(REVIEWS).collect())
 }
 
+pub fn merged_at(found: &Value) -> String {
+    let oid = found
+        .get("mergeCommit")
+        .map_or("", |commit| text(commit, "oid"));
+    let hex = oid.len() <= 64 && oid.chars().all(|each| each.is_ascii_hexdigit());
+    if hex { oid.to_string() } else { String::new() }
+}
+
 pub fn view(programs: &Programs, path: &Path, number: Option<&str>) -> Option<Value> {
     let mut asked = vec!["gh", "pr", "view"];
     asked.extend(number);
@@ -106,6 +115,7 @@ pub fn view(programs: &Programs, path: &Path, number: Option<&str>) -> Option<Va
         ("checksPassed", figure(passed_of(rollup))),
         ("checksTotal", figure(rollup.len() as u64)),
         ("reviews", reviews_of(list(&found, "latestReviews"))),
+        ("commit", string(merged_at(&found))),
     ]))
 }
 

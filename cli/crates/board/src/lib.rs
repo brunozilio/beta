@@ -10,6 +10,8 @@ mod card;
 mod company;
 mod console;
 mod delivery;
+mod deployments;
+mod deploys;
 mod dialogs;
 mod ending;
 mod events;
