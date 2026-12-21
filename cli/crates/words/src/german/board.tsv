@@ -366,3 +366,53 @@ Variable holding the token	Variable mit dem Token
 Waiting for approval	Warte auf Freigabe
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Token-Variable
+Access of people who sign in with the company account is set by the company	Der Zugang von Personen, die sich mit dem Firmenkonto anmelden, wird von der Firma festgelegt
+Access of {}	Zugang von {}
+Active	Aktiv
+Add or remove passkeys	Passkeys hinzufügen oder entfernen
+Added {} · Last used {}	Hinzugefügt am {} · Zuletzt verwendet am {}
+Added {} · Never used	Hinzugefügt am {} · Nie verwendet
+Administrator	Administrator
+Approver	Genehmiger
+Company account	Firmenkonto
+Company sign-in	Firmenanmeldung
+Dark	Dunkel
+Deactivate	Deaktivieren
+Deactivate {}'s access?	Zugang von {} deaktivieren?
+Deactivated	Deaktiviert
+Done	Fertig
+From company groups	Aus den Firmengruppen
+Invite	Einladen
+Invite a person	Eine Person einladen
+Light	Hell
+My account	Mein Konto
+Name or email	Name oder E-Mail
+No passkeys	Keine Passkeys
+Operator	Operator
+Owner	Eigentümer
+Passkeys	Passkeys
+Password	Passwort
+Role	Rolle
+Role of {}	Rolle von {}
+Roles of people who sign in with the company account come from its groups; change them there	Die Rollen von Personen, die sich mit dem Firmenkonto anmelden, kommen aus dessen Gruppen; ändere sie dort
+The last administrator stays active	Der letzte Administrator bleibt aktiv
+The last administrator stays an administrator	Der letzte Administrator bleibt Administrator
+The owner always has access	Der Eigentümer hat immer Zugang
+The owner enters with this computer's key and keeps no passkeys	Der Eigentümer meldet sich mit dem Schlüssel dieses Computers an und hat keine Passkeys
+The owner's role cannot change	Die Rolle des Eigentümers kann sich nicht ändern
+Theme	Design
+This computer's key	Der Schlüssel dieses Computers
+Users	Benutzer
+Viewer	Betrachter
+You	Du
+You cannot change your own role	Du kannst deine eigene Rolle nicht ändern
+You cannot deactivate yourself	Du kannst dich nicht selbst deaktivieren
+You sign in with the company account, which keeps no passkeys here	Du meldest dich mit dem Firmenkonto an, das hier keine Passkeys hat
+{} active	{} aktiv
+{} deactivated	{} deaktiviert
+{} is now {}	{} ist jetzt {}
+{} is signed out and cannot sign in. The role and the tasks are kept.	{} wird abgemeldet und kann sich nicht anmelden. Rolle und Aufgaben bleiben erhalten.
+{} passkey	{} Passkey
+{} passkeys	{} Passkeys
+{} reactivated	{} reaktiviert
+{} signs in with this name and password, shown only now.	{} meldet sich mit diesem Namen und Passwort an, die nur jetzt angezeigt werden.

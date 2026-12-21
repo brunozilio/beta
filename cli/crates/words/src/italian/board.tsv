@@ -366,3 +366,53 @@ Variable holding the token	Variabile con il token
 Waiting for approval	In attesa dell'approvazione
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Variabile del token
+Access of people who sign in with the company account is set by the company	L'accesso di chi entra con l'account aziendale è stabilito dall'azienda
+Access of {}	Accesso di {}
+Active	Attivo
+Add or remove passkeys	Aggiungi o rimuovi passkey
+Added {} · Last used {}	Aggiunta il {} · Ultimo uso il {}
+Added {} · Never used	Aggiunta il {} · Mai usata
+Administrator	Amministratore
+Approver	Approvatore
+Company account	Account aziendale
+Company sign-in	Accesso aziendale
+Dark	Scuro
+Deactivate	Disattiva
+Deactivate {}'s access?	Disattivare l'accesso di {}?
+Deactivated	Disattivato
+Done	Fatto
+From company groups	Dai gruppi aziendali
+Invite	Invita
+Invite a person	Invita una persona
+Light	Chiaro
+My account	Il mio account
+Name or email	Nome o email
+No passkeys	Nessuna passkey
+Operator	Operatore
+Owner	Proprietario
+Passkeys	Passkey
+Password	Password
+Role	Ruolo
+Role of {}	Ruolo di {}
+Roles of people who sign in with the company account come from its groups; change them there	I ruoli di chi entra con l'account aziendale vengono dai suoi gruppi; cambiali lì
+The last administrator stays active	L'ultimo amministratore resta attivo
+The last administrator stays an administrator	L'ultimo amministratore resta amministratore
+The owner always has access	Il proprietario ha sempre accesso
+The owner enters with this computer's key and keeps no passkeys	Il proprietario entra con la chiave di questo computer e non ha passkey
+The owner's role cannot change	Il ruolo del proprietario non può cambiare
+Theme	Tema
+This computer's key	La chiave di questo computer
+Users	Utenti
+Viewer	Lettore
+You	Tu
+You cannot change your own role	Non puoi cambiare il tuo ruolo
+You cannot deactivate yourself	Non puoi disattivare te stesso
+You sign in with the company account, which keeps no passkeys here	Entri con l'account aziendale, che qui non ha passkey
+{} active	{} attivi
+{} deactivated	{} disattivato
+{} is now {}	{} ora è {}
+{} is signed out and cannot sign in. The role and the tasks are kept.	{} viene disconnesso e non può entrare. Il ruolo e le attività restano.
+{} passkey	{} passkey
+{} passkeys	{} passkey
+{} reactivated	{} riattivato
+{} signs in with this name and password, shown only now.	{} entra con questo nome e password, mostrati solo ora.
