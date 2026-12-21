@@ -1,7 +1,7 @@
 use crate::gguf::Gguf;
 use crate::gpu::{Batch, Device, words};
 use crate::scratch::{STREAMS, Scratch, WIDE, WIDTH};
-use crate::weights::{Matrix, SQUEEZED, Step, matrix, values, vector};
+use crate::weights::{Matrix, SQUEEZED, Step, matrix, tiled, values, vector};
 use apple::gpu::Buffer;
 
 const LOW: usize = 256;
@@ -26,7 +26,7 @@ impl Mix {
         };
         Ok(Mix {
             norm: vector(gguf, device, &format!("{prefix}_norm.weight"))?,
-            down: matrix(gguf, device, &down)?,
+            down: tiled(gguf, device, &down)?,
             up: matrix(gguf, device, &format!("{prefix}_up.weight"))?,
             inject,
         })

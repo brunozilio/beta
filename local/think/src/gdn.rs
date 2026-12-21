@@ -1,7 +1,7 @@
 use crate::gguf::Gguf;
 use crate::gpu::{Batch, Device, words};
 use crate::scratch::{Scratch, WIDTH};
-use crate::weights::{Matrix, ROUNDED, Step, matrix, vector};
+use crate::weights::{Matrix, ROUNDED, Step, tiled, vector};
 use apple::gpu::Buffer;
 
 const PACKED: usize = 12288;
@@ -99,13 +99,13 @@ impl Gdn {
     pub fn open(gguf: &Gguf, device: &Device, layer: usize) -> Result<Gdn, String> {
         let name = |part: &str| format!("blk.{layer}.{part}");
         Ok(Gdn {
-            packed: matrix(gguf, device, &name("attn_qkv_gate.weight"))?,
-            pair: matrix(gguf, device, &name("ssm_beta_alpha.weight"))?,
+            packed: tiled(gguf, device, &name("attn_qkv_gate.weight"))?,
+            pair: tiled(gguf, device, &name("ssm_beta_alpha.weight"))?,
             taps: vector(gguf, device, &name("ssm_conv1d.weight"))?,
             bias: vector(gguf, device, &name("ssm_dt.bias"))?,
             decay: vector(gguf, device, &name("ssm_a"))?,
             norm: vector(gguf, device, &name("ssm_norm.weight"))?,
-            out: matrix(gguf, device, &name("ssm_out.weight"))?,
+            out: tiled(gguf, device, &name("ssm_out.weight"))?,
         })
     }
 

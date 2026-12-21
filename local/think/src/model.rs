@@ -14,7 +14,7 @@ use crate::mix::{Mix, combine};
 use crate::numbers::five_k;
 use crate::ple::{Ple, history};
 use crate::scratch::{CHUNK, STREAMS, Scratch, WIDTH};
-use crate::weights::{Matrix, RAW, Step, matrix};
+use crate::weights::{Matrix, RAW, Step, tiled};
 use apple::gpu::Buffer;
 use layer::{Layer, Spot, State};
 use std::path::Path;
@@ -57,7 +57,7 @@ impl Model {
         }
         Ok(Model {
             head: Mix::open(&gguf, &device, "output_hc")?,
-            output: matrix(&gguf, &device, "output.weight")?,
+            output: tiled(&gguf, &device, "output.weight")?,
             embed: gguf.piece("token_embd.weight")?.clone(),
             ple: Ple::open(&gguf, &device)?,
             scratch: Scratch::open(&device)?,

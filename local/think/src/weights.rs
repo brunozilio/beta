@@ -3,11 +3,15 @@ use crate::gpu::{Batch, Device, words};
 use crate::numbers::{eight, wide};
 use apple::gpu::Buffer;
 
+mod tiles;
+pub use tiles::tiled;
+
 pub const ROUNDED: usize = 0;
 pub const RAW: usize = 1;
 pub const SQUEEZED: usize = 2;
 const PLANAR: usize = 9;
 const AFFINE: usize = 10;
+const TILES: usize = 11;
 const TILED: usize = 64;
 
 pub struct Matrix {
@@ -16,6 +20,7 @@ pub struct Matrix {
     pub columns: usize,
     row_bytes: usize,
     expert_bytes: usize,
+    room: Option<[Buffer; 2]>,
 }
 
 pub struct Step<'a> {
@@ -96,6 +101,7 @@ pub fn joined(gguf: &Gguf, device: &Device, names: &[&str]) -> Result<Matrix, St
         columns,
         row_bytes,
         expert_bytes: row_bytes * per,
+        room: None,
     })
 }
 
@@ -129,6 +135,7 @@ pub fn affine(device: &Device, bytes: &[u8], columns: usize) -> Result<Matrix, S
         columns,
         row_bytes,
         expert_bytes: bytes.len(),
+        room: None,
     })
 }
 
@@ -158,6 +165,9 @@ impl Matrix {
     }
 
     pub fn apply(&self, batch: &Batch, step: &Step, outputs: usize) -> Result<(), String> {
+        if self.format == TILES {
+            return self.tiles(batch, step, outputs);
+        }
         if step.count >= TILED {
             let groups = [outputs.div_ceil(64), step.count.div_ceil(32)];
             let values = self.shape(step, outputs, 0);
