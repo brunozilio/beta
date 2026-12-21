@@ -1,6 +1,6 @@
 use crate::gguf::Gguf;
 use crate::gpu::{Batch, Device, words};
-use crate::model::Fold;
+use crate::model::{Fold, Spot};
 use crate::scratch::{Scratch, WIDTH};
 use crate::weights::{Matrix, ROUNDED, Step, stacked, tiled, vector};
 use apple::gpu::Buffer;
@@ -24,6 +24,7 @@ pub const TAPE: usize = 16;
 const REPLAYED: usize = 2;
 
 pub struct Tape {
+    gates: Buffer,
     packed: Buffer,
     conv: Buffer,
     q: Buffer,
@@ -33,14 +34,27 @@ pub struct Tape {
 pub struct Recurrence {
     pub conv: Buffer,
     pub state: Buffer,
-    tape: Tape,
+    tapes: [Tape; 2],
 }
 
 struct Rows<'a> {
+    gates: &'a Buffer,
     packed: &'a Buffer,
     conv: &'a Buffer,
     q: &'a Buffer,
     k: &'a Buffer,
+}
+
+impl Tape {
+    fn open(device: &Device) -> Result<Tape, String> {
+        Ok(Tape {
+            gates: device.zeros(TAPE * VALUES * 2)?,
+            packed: device.zeros(TAPE * PACKED)?,
+            conv: device.zeros(TAPE * CHANNELS)?,
+            q: device.zeros(TAPE * KEYS * DIM)?,
+            k: device.zeros(TAPE * KEYS * DIM)?,
+        })
+    }
 }
 
 impl Recurrence {
@@ -48,13 +62,12 @@ impl Recurrence {
         Ok(Recurrence {
             conv: device.zeros(3 * CHANNELS)?,
             state: device.zeros(VALUES * DIM * DIM)?,
-            tape: Tape {
-                packed: device.zeros(TAPE * PACKED)?,
-                conv: device.zeros(TAPE * CHANNELS)?,
-                q: device.zeros(TAPE * KEYS * DIM)?,
-                k: device.zeros(TAPE * KEYS * DIM)?,
-            },
+            tapes: [Tape::open(device)?, Tape::open(device)?],
         })
+    }
+
+    fn tape(&self, index: usize) -> &Tape {
+        &self.tapes[index % 2]
     }
 
     pub fn clear(&mut self) {
@@ -93,16 +106,29 @@ fn step<'a>(x: &'a Buffer, y: &'a Buffer, count: usize, strides: [usize; 2]) -> 
     }
 }
 
-fn rows<'a>(s: &'a Scratch, memory: &'a Recurrence, speculative: bool) -> Rows<'a> {
-    let tape = &memory.tape;
-    match speculative {
+fn folded(fold: Option<&Fold>) -> [usize; 2] {
+    fold.map_or([0, 0], |fold| [fold.kept, replayed(fold)])
+}
+
+fn replayed(fold: &Fold) -> usize {
+    match fold.moved {
+        true => REPLAYED,
+        false => 0,
+    }
+}
+
+fn rows<'a>(s: &'a Scratch, memory: &'a Recurrence, at: &Spot) -> Rows<'a> {
+    let tape = memory.tape(at.tape);
+    match at.speculative {
         false => Rows {
+            gates: &s.gates,
             packed: &s.packed,
             conv: &s.conv,
             q: &s.q,
             k: &s.k,
         },
         true => Rows {
+            gates: &tape.gates,
             packed: &tape.packed,
             conv: &tape.conv,
             q: &tape.q,
@@ -136,11 +162,15 @@ impl Gdn {
         batch: &Batch,
         s: &Scratch,
         memory: &Recurrence,
-        at: [usize; 3],
+        at: &Spot,
     ) -> Result<(), String> {
-        let [count, speculative, branched] = at;
-        let rows = rows(s, memory, speculative != 0);
-        let n = words(&[count, usize::from(speculative == 0), branched]);
+        let count = at.count;
+        let rows = rows(s, memory, at);
+        let fold = at.fold.as_ref().filter(|_| at.speculative);
+        let before = memory.tape(fold.map_or(at.tape, |fold| fold.tape));
+        let [kept, mode] = folded(fold);
+        let store = usize::from(!at.speculative);
+        let n = words(&[count, store, usize::from(at.branched), kept, mode]);
         self.packed.apply(
             batch,
             &step(&s.h, rows.packed, count, [WIDTH, PACKED]),
@@ -153,6 +183,7 @@ impl Gdn {
             rows.conv,
             &s.tree,
             &s.path,
+            &before.packed,
         ];
         batch.call("gdn_conv", [[CHANNELS / 256, 1], [256, 1]], &conv, &n)?;
         batch.call(
@@ -172,6 +203,10 @@ impl Gdn {
             &s.path,
             rows.q,
             rows.k,
+            &before.conv,
+            &before.gates,
+            &before.k,
+            rows.gates,
         ];
         batch.call("gdn_delta", [[DIM / 8, VALUES], [256, 1]], &delta, &n)?;
         let norm = [&s.heads, rows.packed, &self.norm, &s.out];
@@ -191,8 +226,8 @@ impl Gdn {
         memory: &Recurrence,
         fold: &Fold,
     ) -> Result<(), String> {
-        let tape = &memory.tape;
-        let n = words(&[fold.kept, 1, if fold.moved { REPLAYED } else { 0 }]);
+        let tape = memory.tape(fold.tape);
+        let n = words(&[fold.kept, 1, replayed(fold), 0, 0]);
         let conv = [
             &tape.packed,
             &self.taps,
@@ -200,6 +235,7 @@ impl Gdn {
             &s.conv,
             &s.tree,
             &s.path,
+            &tape.packed,
         ];
         batch.call("gdn_conv", [[CHANNELS / 256, 1], [256, 1]], &conv, &n)?;
         let delta = [
@@ -213,6 +249,10 @@ impl Gdn {
             &s.path,
             &tape.q,
             &tape.k,
+            &tape.conv,
+            &tape.gates,
+            &tape.k,
+            &tape.gates,
         ];
         batch.call("gdn_delta", [[DIM / 8, VALUES], [256, 1]], &delta, &n)
     }

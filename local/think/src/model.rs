@@ -4,7 +4,7 @@ mod speculate;
 mod tree;
 mod words;
 
-pub use layer::Fold;
+pub use layer::{Fold, Spot};
 pub use mark::Mark;
 pub use words::tokens;
 
@@ -19,7 +19,7 @@ use crate::scratch::{CHUNK, STREAMS, Scratch, WIDTH};
 use crate::top::{Ranked, Top};
 use crate::weights::{Matrix, RAW, Step, tiled};
 use apple::gpu::Buffer;
-use layer::{Layer, Spot, State};
+use layer::{Layer, State};
 use std::path::Path;
 
 pub const VOCABULARY: usize = 248_320;
@@ -44,6 +44,8 @@ pub struct Model {
     pub(crate) capturing: bool,
     unsettled: usize,
     pub(crate) unfolded: Option<Fold>,
+    pub(crate) deferred: Option<Fold>,
+    tape: usize,
     parents: Vec<Option<usize>>,
     draft: Option<Draft>,
     mask: Vec<f32>,
@@ -79,6 +81,8 @@ impl Model {
             capturing: false,
             unsettled: 0,
             unfolded: None,
+            deferred: None,
+            tape: 0,
             parents: Vec::new(),
             draft: None,
             mask: Vec::new(),
@@ -95,6 +99,7 @@ impl Model {
         self.tokens.clear();
         self.uncommitted = None;
         self.unfolded = None;
+        self.deferred = None;
         self.history.bytes().fill(0);
         self.states.iter_mut().for_each(State::clear);
     }
@@ -147,9 +152,10 @@ impl Model {
     ) -> Result<Vec<f32>, String> {
         self.embed(count)?;
         let first = self.tokens.len() - count;
-        let unfolded = self.unfolded.take();
+        let (fresh, stale) = (self.unfolded.take(), self.deferred.take());
+        self.tape += usize::from(speculative);
         let mut batch = self.device.batch()?;
-        self.fold(&batch, unfolded)?;
+        let fold = self.fold(&batch, fresh, stale, speculative)?;
         if let (Some(draft), Some((rows, at))) = (self.draft.as_ref(), self.uncommitted.take()) {
             draft.commit(&batch, &self.scratch.capture, rows, at)?;
         }
@@ -160,6 +166,8 @@ impl Model {
             speculative,
             capture: self.capturing,
             branched: !self.parents.is_empty(),
+            tape: self.tape,
+            fold,
         };
         self.layers[0].run(&batch, &self.scratch, &self.states[0], &spot)?;
         batch.submit()?;

@@ -29,9 +29,9 @@ impl Model {
         if most == 0 {
             return Ok(Vec::new());
         }
-        let unfolded = self.unfolded.take();
+        let (fresh, stale) = (self.unfolded.take(), self.deferred.take());
         let mut batch = self.device.batch()?;
-        self.fold(&batch, unfolded)?;
+        self.deferred = self.fold(&batch, fresh, stale, true)?;
         if let (Some(draft), Some((count, at))) = (self.draft.as_ref(), self.uncommitted.take()) {
             draft.commit(&batch, &self.scratch.capture, count, at)?;
         }

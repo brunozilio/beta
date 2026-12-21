@@ -20,7 +20,8 @@ inline float earlier(uint i, uint found, thread const float* near, float a, floa
 kernel void gdn_conv(device const float* packed [[buffer(0)]], device const float* taps [[buffer(1)]],
                      device float* state [[buffer(2)]], device float* out [[buffer(3)]],
                      device const uint* tree [[buffer(4)]], device const uint* path [[buffer(5)]],
-                     constant uint* v [[buffer(6)]], uint c [[thread_position_in_grid]]) {
+                     device const float* before [[buffer(6)]], constant uint* v [[buffer(7)]],
+                     uint c [[thread_position_in_grid]]) {
     if (c >= CHANNELS) {
         return;
     }
@@ -28,6 +29,17 @@ kernel void gdn_conv(device const float* packed [[buffer(0)]], device const floa
     float a = state[c];
     float b = state[CHANNELS + c];
     float d = state[2 * CHANNELS + c];
+    for (uint t = 0; t < v[3]; t++) {
+        uint source = v[4] == REPLAYED ? path[t] : t;
+        a = b;
+        b = d;
+        d = before[source * PACKED + c];
+    }
+    if (v[3] > 0) {
+        state[c] = a;
+        state[CHANNELS + c] = b;
+        state[2 * CHANNELS + c] = d;
+    }
     float t0 = taps[c * 4];
     float t1 = taps[c * 4 + 1];
     float t2 = taps[c * 4 + 2];
@@ -97,7 +109,10 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
                       device float* state [[buffer(4)]], device float* out [[buffer(5)]],
                       device const uint* tree [[buffer(6)]], device const uint* path [[buffer(7)]],
                       device const float* q [[buffer(8)]], device const float* k [[buffer(9)]],
-                      constant uint* v [[buffer(10)]], uint2 at [[threadgroup_position_in_grid]],
+                      device const float* before_conv [[buffer(10)]], device const float2* before_gates [[buffer(11)]],
+                      device const float* before_k [[buffer(12)]], device float2* gates [[buffer(13)]],
+                      constant uint* v [[buffer(14)]],
+                      uint2 at [[threadgroup_position_in_grid]],
                       uint lane [[thread_index_in_simdgroup]], uint group [[simdgroup_index_in_threadgroup]]) {
     threadgroup float4 qs[16][32];
     threadgroup float4 ks[16][32];
@@ -107,10 +122,25 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
     uint kh = h % KEYS;
     device float* s = state + (h * DIM + i) * DIM + lane * 4;
     float4 start = float4(s[0], s[1], s[2], s[3]);
-    float4 row = start;
     float4 rows[16];
     float shift = bias[h];
     float a = decays[h];
+    for (uint t = 0; t < v[3]; t++) {
+        uint u = v[4] == REPLAYED ? path[t] : t;
+        float4 kv = *(device const float4*)(before_k + u * KEYS * DIM + kh * DIM + lane * 4);
+        float2 gate = before_gates[u * VALUES + h];
+        float value = before_conv[u * CHANNELS + 4096 + h * DIM + i];
+        float old = simd_sum(dot(start, kv));
+        float delta = fma(-gate.y, old, value) * gate.x;
+        start = fma(start, float4(gate.y), kv * delta);
+    }
+    if (v[3] > 0) {
+        s[0] = start.x;
+        s[1] = start.y;
+        s[2] = start.z;
+        s[3] = start.w;
+    }
+    float4 row = start;
     for (uint first = 0; first < v[0]; first += 16) {
         uint block = min(16u, v[0] - first);
         for (uint b = group; b < block; b += 8) {
@@ -120,6 +150,9 @@ kernel void gdn_delta(device const float* conv [[buffer(0)]], device const float
             ks[b][lane] = *(device const float4*)(k + u * KEYS * DIM + kh * DIM + lane * 4);
             if (lane == 0) {
                 gs[b] = gated(packed + u * PACKED + GATES + h, shift, a);
+                if (at.x == 0) {
+                    gates[u * VALUES + h] = gs[b];
+                }
             }
         }
         threadgroup_barrier(mem_flags::mem_threadgroup);
