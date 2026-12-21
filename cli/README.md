@@ -125,7 +125,7 @@ git log -1 --format=%s | <name> voice say -       # fala o que vem de outro coma
 
 As vozes são `pm_santa` (a usada quando nenhuma é indicada), `pm_alex` e `pf_dora`.
 
-Numa conversa, `/voice` liga a conversa por voz: fale e faça uma pausa para enviar, e o agente responde em voz alta enquanto escreve. Falar por cima da resposta a interrompe; `/voice` de novo desliga. Na primeira vez, o macOS pede para o terminal usar o microfone. Em `/config`, **Voz** escolhe a voz e **A voz roda** escolhe onde ouvir e falar.
+Numa conversa, `/voice` liga a conversa por voz: fale e faça uma pausa para enviar, e o agente responde em voz alta enquanto escreve. Falar por cima da resposta a interrompe; `/voice` de novo desliga. Na primeira vez, o macOS pede para o terminal usar o microfone. Em `/config`, **Voz** escolhe a voz e **A voz roda** escolhe onde ouvir e falar. Conectado a um servidor (`/connect`), **neste computador** ouve e fala no Mac de onde você conectou, e só o texto vai ao servidor e volta dele; **no servidor** usa o microfone e o alto-falante da máquina que roda a sessão. Para ouvir e falar no Mac, a voz precisa estar baixada nele (`voice download`).
 
 ## Modelo local
 

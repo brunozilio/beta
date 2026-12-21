@@ -440,7 +440,7 @@ fn only_a_terminal_takes_a_seat_whatever_a_phone_says() {
     let (viewer_out, _viewer_in) = channel();
     let phone = router.phone_link(phone_out, Principal::owner());
     let viewer = router.viewer_link(viewer_out);
-    let seat = r#"{"holds":true,"echoes":false,"level":"ansi256","shade":"light"}"#;
+    let seat = r#"{"holds":true,"echoes":false,"speaks":true,"level":"ansi256","shade":"light"}"#;
     let open = format!(r#"{{"type":"open","session":"s1","seat":{seat}}}"#);
     let open = json::parse(&open).unwrap();
     router.phone_said(phone, &open);

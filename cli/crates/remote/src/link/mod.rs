@@ -4,6 +4,7 @@ mod proved;
 mod relink;
 pub mod route;
 pub mod viewer;
+mod voiced;
 
 use std::path::PathBuf;
 use std::sync::mpsc::Sender;

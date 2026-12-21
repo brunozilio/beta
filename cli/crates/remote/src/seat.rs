@@ -6,6 +6,7 @@ use crate::value::{object, string, text};
 pub struct Seat {
     pub holds: bool,
     pub echoes: bool,
+    pub speaks: bool,
     pub level: String,
     pub shade: String,
 }
@@ -15,6 +16,7 @@ impl Seat {
         object(vec![
             ("holds", Value::Bool(self.holds)),
             ("echoes", Value::Bool(self.echoes)),
+            ("speaks", Value::Bool(self.speaks)),
             ("level", string(self.level.as_str())),
             ("shade", string(self.shade.as_str())),
         ])
@@ -25,6 +27,7 @@ impl Seat {
         Some(Seat {
             holds: value.get("holds") == Some(&Value::Bool(true)),
             echoes: value.get("echoes") == Some(&Value::Bool(true)),
+            speaks: value.get("speaks") == Some(&Value::Bool(true)),
             level: text(value, "level").to_string(),
             shade: text(value, "shade").to_string(),
         })

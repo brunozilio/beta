@@ -29,6 +29,8 @@ pub enum Seen {
     Disconnect,
     Visit { workspace: String, session: String },
     Moved(String),
+    Voice(String),
+    Spoken { kind: String, text: String },
     Closed,
     Lost,
     Problem(String),
@@ -236,6 +238,11 @@ impl Viewer {
                 self.open = text(&value, "to").to_string();
                 Seen::Moved(self.open.clone())
             }
+            "voice" if ours => Seen::Voice(text(&value, "name").to_string()),
+            "spoken" if ours => Seen::Spoken {
+                kind: text(&value, "kind").to_string(),
+                text: text(&value, "text").to_string(),
+            },
             "sessions" => Seen::Sessions(listed(&value)),
             "closed" if ours => Seen::Closed,
             "error" => Seen::Problem(text(&value, "text").to_string()),
