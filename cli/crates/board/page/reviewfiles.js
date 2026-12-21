@@ -66,6 +66,10 @@ export function keyOf(anchor) {
   return `${anchor.side}:${anchor.line}`;
 }
 
+export function openOn(threads, path, anchor) {
+  return (threads || []).find((thread) => !thread.outdated && !thread.resolved && thread.path === path && keyOf(thread) === keyOf(anchor)) || null;
+}
+
 export function mergeBlocked(card, may) {
   if (!may.drive) return t("Your role may not merge");
   const pull = card?.pull;

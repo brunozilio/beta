@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parse } from "../page/patch.js";
 import { fakeDom } from "./fakedom.js";
-import { approveBlocked, bubblesView, chipsOf, deliverBlocked, fingerprint, mergeBlocked, openThreads, pending, rowsOf, sendBlocked, totals, viewedNow } from "../page/reviewfiles.js";
+import { approveBlocked, bubblesView, chipsOf, deliverBlocked, fingerprint, mergeBlocked, openOn, openThreads, pending, rowsOf, sendBlocked, totals, viewedNow } from "../page/reviewfiles.js";
 
 const DIFF = "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,4 +1,5 @@\n keep\n-one\n-two\n+uno\n+dos\n+tres\n tail\ndiff --git a/b.rs b/b.rs\nnew file mode 100644\n--- /dev/null\n+++ b/b.rs\n@@ -0,0 +1 @@\n+fn b() {}\n";
 const drive = { approve: true, drive: true, manage: false };
@@ -90,4 +90,15 @@ test("each open thread is a bubble beside the face of whoever opened it, a sent 
   assert.deepEqual(list.querySelectorAll(".rv-bubble-row").map((row) => row.className.includes("sent")), [false, true]);
   bubbles[1].click();
   assert.deepEqual(revealed, ["t2"]);
+});
+
+test("the plus on a line whose only thread is resolved starts a new thread instead of reopening it", () => {
+  const anchor = { side: "new", line: 3 };
+  const resolved = { id: "t1", path: "src/a.ts", side: "new", line: 3, resolved: true, comments: [{ id: "c1", text: "done" }] };
+  const open = { id: "t2", path: "src/a.ts", side: "new", line: 3, resolved: false, comments: [{ id: "c2", text: "and this" }] };
+  const elsewhere = { id: "t3", path: "src/b.ts", side: "new", line: 3, resolved: false, comments: [] };
+  const outdated = { id: "t4", path: "src/a.ts", side: "new", line: 3, outdated: true, comments: [] };
+  assert.equal(openOn([resolved, elsewhere, outdated], "src/a.ts", anchor), null);
+  assert.equal(openOn([resolved, open], "src/a.ts", anchor), open);
+  assert.equal(openOn([resolved, open], "src/a.ts", { side: "old", line: 3 }), null);
 });

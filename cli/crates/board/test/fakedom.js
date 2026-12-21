@@ -64,6 +64,15 @@ class Element extends EventTarget {
     this.children = [];
   }
 
+  replaceWith(next) {
+    const parent = this.parentNode;
+    if (!parent) return;
+    next.remove();
+    parent.children = parent.children.map((child) => (child === this ? next : child));
+    next.parentNode = parent;
+    this.parentNode = null;
+  }
+
   remove() {
     if (!this.parentNode) return;
     this.parentNode.children = this.parentNode.children.filter((child) => child !== this);

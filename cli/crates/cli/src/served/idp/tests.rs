@@ -219,3 +219,23 @@ fn removing_the_sign_in_forgets_its_secret_and_keeps_the_rest_of_the_server() {
     assert_eq!(text(&idp.read().unwrap(), &["kind"]), "none");
     std::fs::remove_dir_all(&home).unwrap();
 }
+
+#[test]
+fn a_refused_test_names_its_reason_once_and_reads_whole_in_the_page_language() {
+    let config = format!(r#"{{"server":{{"url":"{URL}"}}}}"#);
+    let home = home("reasons", &config);
+    let idp = idp(&home);
+    let tried = |body: &str| idp.test(&parsed(body)).unwrap_err();
+    let nobody = tried(r#"{"kind":"oidc","issuer":"https://id.acme.com","client":"a"}"#);
+    let missing = home.join("gone.xml").to_string_lossy().into_owned();
+    let body = format!(r#"{{"kind":"saml","metadata":"{missing}","everyone":"viewer"}}"#);
+    let unread = tried(&body);
+    assert_eq!(unread.matches(&missing).count(), 1, "{unread}");
+    for (english, portuguese) in [
+        (nobody, "server.sso não deixa ninguém entrar"),
+        (unread, "não é possível ler o arquivo"),
+    ] {
+        let said = words::translate_in("pt", &english);
+        assert!(said.starts_with(portuguese), "{said}");
+    }
+}

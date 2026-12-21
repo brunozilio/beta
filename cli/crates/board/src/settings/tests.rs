@@ -51,7 +51,7 @@ fn models_come_from_the_settings_once_each_and_the_query_is_kept() {
     assert_eq!(settings.models, ["a", "b"]);
     assert_eq!(
         (settings.effort.as_str(), settings.jql.as_str()),
-        ("medium", JQL)
+        (sdk::settings::DEFAULT_EFFORT, JQL)
     );
     keep_query(&home.0, " project = A ").unwrap();
     assert_eq!(load(&programs(), &home.0, &home.0).jql, "project = A");

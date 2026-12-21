@@ -53,6 +53,7 @@ mod rewind;
 mod rewording;
 mod roster;
 mod routes;
+mod routing;
 mod runner;
 mod settings;
 mod showing;

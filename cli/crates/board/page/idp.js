@@ -245,11 +245,11 @@ export function mountIdp(node) {
   async function save() {
     busy = true;
     problem = "";
+    checked = null;
     settle();
     const next = await ask("PUT", "/api/company", bodyOf(draft), true);
     busy = false;
     if (!next) return paint();
-    checked = null;
     took(next);
     directory.update(next);
   }

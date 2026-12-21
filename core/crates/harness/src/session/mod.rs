@@ -33,7 +33,6 @@ use sdk::{Front, Message, Model, Platform, Tracer};
 use std::sync::Arc;
 use std::sync::Mutex;
 
-const DEFAULT_EFFORT: &str = "low";
 const NO_MODEL: &str = "no model is chosen yet; connect a provider and pick a model";
 
 pub struct Host<'a> {
@@ -75,7 +74,7 @@ pub struct Session<'a> {
 
 fn effort_of(saved: &Saved) -> &str {
     if saved.effort.is_empty() {
-        DEFAULT_EFFORT
+        sdk::settings::DEFAULT_EFFORT
     } else {
         &saved.effort
     }

@@ -98,3 +98,30 @@ this sign-in took too long or was already used; start again	diese Anmeldung hat 
 {} signed in, but no group of theirs has access; ask who runs this server	{} hat sich angemeldet, aber keine Gruppe der Person hat Zugriff; frage, wer diesen Server betreibt
 the company's answer was refused; whoever runs this server finds the reason in its log	die Antwort des Unternehmens wurde abgelehnt; wer diesen Server betreibt, findet den Grund in seinem Protokoll
 the company's sign-in cannot be reached now; whoever runs this server finds the reason in its log	die Anmeldung des Unternehmens ist gerade nicht erreichbar; wer diesen Server betreibt, findet den Grund in seinem Protokoll
+server.sso.{} is missing	server.sso.{} fehlt
+server.sso.issuer must be an https:// address	server.sso.issuer muss eine https://-Adresse sein
+server.sso.secret names the variable {}, which is not set	server.sso.secret nennt die Variable {}, die nicht gesetzt ist
+server.sso.hours must be up to {}	server.sso.hours darf höchstens {} sein
+server.sso lets nobody in: give roles to groups in server.sso.roles, or one to whoever signs in with server.sso.everyone	server.sso lässt niemanden hinein: gib Gruppen Rollen in server.sso.roles oder allen, die sich anmelden, eine mit server.sso.everyone
+server.sso.saml.metadata is missing: give the address or the file of the identity provider's metadata	server.sso.saml.metadata fehlt: gib die Adresse oder die Datei der Metadaten des Identitätsanbieters an
+server.sso.saml.metadata must be an https:// address or the whole path of a file	server.sso.saml.metadata muss eine https://-Adresse oder der vollständige Pfad einer Datei sein
+server.sso has both saml and issuer; keep the one your company uses	server.sso hat sowohl saml als auch issuer; behalte das, was deine Firma nutzt
+server.sso.saml needs an https:// address in server.url	server.sso.saml braucht eine https://-Adresse in server.url
+server.sso needs server.url, the address people open	server.sso braucht server.url, die Adresse, die die Leute öffnen
+choose how people sign in first	wähle zuerst, wie sich die Leute anmelden
+cannot use the metadata in {}: {}	die Metadaten unter {} sind nicht nutzbar: {}
+cannot read the file {}; check the path and its permissions	die Datei {} kann nicht gelesen werden; prüfe den Pfad und ihre Berechtigungen
+it has no signing certificate	sie haben kein Signaturzertifikat
+it must describe one identity provider	sie müssen genau einen Identitätsanbieter beschreiben
+its validity has ended	ihre Gültigkeit ist abgelaufen
+it does not speak SAML 2.0	sie sprechen kein SAML 2.0
+it has no entityID	sie haben keine entityID
+it names no https:// address to sign in by redirect	sie nennen keine https://-Adresse für die Anmeldung per Weiterleitung
+the certificate cannot be read	das Zertifikat kann nicht gelesen werden
+the certificate has a key that is not RSA	das Zertifikat hat einen Schlüssel, der nicht RSA ist
+it answered {}	die Antwort war {}
+it is not JSON	die Antwort ist kein JSON
+it describes another issuer	die Antwort beschreibt einen anderen Aussteller
+it names no address to sign in	die Antwort nennt keine Adresse für die Anmeldung
+{} is listed twice; keep one role for it	{} steht zweimal da; behalte nur eine Rolle für diese Gruppe
+the client secret must be one line of up to {} characters	das Client-Geheimnis muss eine Zeile mit höchstens {} Zeichen sein
