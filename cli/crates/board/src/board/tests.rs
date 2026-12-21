@@ -46,6 +46,12 @@ while IFS= read -r line; do
       said '{"type":"dialog","id":7,"kind":"signing","title":"Connect A"}'
       said '{"type":"link","url":"https://a.test","code":"AB"}' ;;
     *'"type":"console"'*) said '{"type":"done","ok":true}' ;;
+    *mapped*)
+      git init -q . && printf 'one\n' > a.ts && printf 'two\n' > b.ts
+      mkdir -p .agents/browser && printf '\211PNG\r\n\032\nrest' > .agents/browser/after.png
+      said '{"type":"tool_use","name":"ReviewMap","input":{"clusters":[{"name":"Save","changes":["Saves the card"],"files":["a.ts","gone.ts"],"captures":[{"after":".agents/browser/after.png"}]}]}}'
+      said '{"type":"tool_result","name":"ReviewMap","ok":true,"text":"Recorded"}'
+      finish ;;
     *'"type":"message"'*) finish ;;
   esac
 done
@@ -1020,5 +1026,56 @@ fn only_an_administrator_manages_people_and_each_change_is_noted() {
         assert!(acts.contains(line), "{line}\n{acts}");
     }
     assert!(!acts.contains(text(&made, "key")));
+    board.stop();
+}
+
+#[test]
+fn a_review_map_the_agent_records_reaches_whoever_sees_the_task_with_its_captures() {
+    let Bench { folder, board } = bench("mapped");
+    let ana = person("ana", Role::Operator, true);
+    let body = r#"{"title":"go on","start":true}"#;
+    let (_, made) = call(&board, &ana, ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    until(&board, &id, |card| kinds(card).contains(&"result"));
+    let root = text(&until(&board, &id, |_| true), "worktree").to_string();
+    board.flow.store.change(&id, |card| {
+        let tree = format!(r#"[{{"name":"","path":"{root}","base":"","pull":null}}]"#);
+        card.set("trees", parsed(&tree));
+    });
+    let say = format!("POST /api/cards/{id}/message");
+    assert_eq!(call(&board, &ana, (&say, r#"{"text":"mapped"}"#)).0, 200);
+    waited(|| folder.read("log").contains("mapped"));
+    let looked = |who: &Person| call(&board, who, (&format!("GET /api/cards/{id}/diff"), ""));
+    waited(|| {
+        looked(&ana)
+            .1
+            .get("map")
+            .is_some_and(|map| *map != Value::Null)
+    });
+    let (_, seen) = looked(&ana);
+    let clusters = list(seen.get("map").unwrap(), "clusters");
+    let files = |at: usize| list(&clusters[at], "files").to_vec();
+    assert_eq!(files(0), [Value::String("a.ts".into())]);
+    assert_eq!(files(1), [Value::String("b.ts".into())]);
+    let card = until(&board, &id, |card| kinds(card).contains(&"note"));
+    assert!(card.to_json().contains("gone.ts, which is not among"));
+    let picture = text(&list(&clusters[0], "captures")[0], "after").to_string();
+    let image = |who: &Person| {
+        let asked = Asked {
+            method: "GET",
+            path: &format!("/api/cards/{id}/image"),
+            query: &format!("name={picture}"),
+            body: b"",
+        };
+        board.answer(&asked, who).status
+    };
+    assert_eq!(image(&ana), 200);
+    let other = person("bia", Role::Viewer, true);
+    assert_eq!((image(&other), looked(&other).0), (404, 404));
+    assert_eq!(looked(&person("bia", Role::Viewer, false)).0, 200);
+    fs::write(format!("{root}/a.ts"), "changed\n").unwrap();
+    let (_, later) = looked(&ana);
+    let stale = list(&list(later.get("map").unwrap(), "clusters")[0], "stale").to_vec();
+    assert_eq!(stale, [Value::String("a.ts".into())]);
     board.stop();
 }

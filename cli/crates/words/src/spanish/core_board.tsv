@@ -154,3 +154,21 @@ that photo cannot be read; save it again and send it	no se puede leer esa foto; 
 that photo is over 1 MB; send a smaller one	esa foto supera 1 MB; envía una más pequeña
 that photo is {}×{} pixels; send one of 1024×1024 at most	esa foto tiene {}×{} píxeles; envía una de 1024×1024 como máximo
 write a display name of up to 64 characters on one line, or leave it empty	escribe un nombre visible de hasta 64 caracteres en una línea, o déjalo vacío
+A capture was left out of the review map: {}	Una captura quedó fuera del mapa de revisión: {}
+The review map named {}, which is not among the task's changes; it was left out	El mapa de revisión nombró {}, que no está entre los cambios de la tarea; quedó fuera
+The review map was not kept: {}	El mapa de revisión no se guardó: {}
+a caption	una leyenda
+a capture names a before or an after picture, or both	una captura nombra una imagen de antes o de después, o ambas
+a cluster's name	el nombre de un grupo
+a flow's name	el nombre de un flujo
+give {} as a list of {} to {}	indica {} como una lista de {} a {}
+name {} files at most	nombra {} archivos como máximo
+none of the files it named is among the task's changes	ninguno de los archivos nombrados está entre los cambios de la tarea
+start names {}, which is no cluster	start nombra {}, que no es un grupo
+two clusters are named {}; name each its own	dos grupos se llaman {}; dale a cada uno su nombre
+{} "{}" is not a path inside the task's folder	{} "{}" no es una ruta dentro de la carpeta de la tarea
+{} is in two clusters; put each file in one	{} está en dos grupos; pon cada archivo en uno solo
+{} is missing; give it as text	falta {}; indícalo como texto
+{} is not a picture inside the task's folder	{} no es una imagen dentro de la carpeta de la tarea
+{} is over 5 MB	{} supera los 5 MB
+{} must be one line of {} characters at most	{} debe ser una línea de {} caracteres como máximo

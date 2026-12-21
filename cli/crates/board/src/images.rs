@@ -1,5 +1,6 @@
 use crate::board::{Asked, Board, Reply};
 use crate::card::Card;
+use crate::mapping;
 use crate::people::Person;
 use crate::store::private_folder;
 use crate::value::{list, object, string, text};
@@ -44,22 +45,22 @@ fn shelf(data: &Path, id: &str) -> PathBuf {
     data.join(FOLDER).join(id)
 }
 
+pub fn checked(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
+    if bytes.len() > LARGEST {
+        return Err("that image is over 5 MB; send a smaller one".to_string());
+    }
+    match kind(&bytes) {
+        Some(_) => Ok(bytes),
+        None => Err("send a PNG, JPEG, GIF or WebP image".to_string()),
+    }
+}
+
 pub fn read(body: &Value) -> Result<Vec<Vec<u8>>, String> {
     let given = list(body, "images");
     if given.len() > MOST {
         return Err(format!("send {MOST} images at most"));
     }
-    let each = |image: &Value| {
-        let data = image.as_str().unwrap_or("");
-        let bytes = decode(data).unwrap_or_default();
-        if bytes.len() > LARGEST {
-            return Err("that image is over 5 MB; send a smaller one".to_string());
-        }
-        match kind(&bytes) {
-            Some(_) => Ok(bytes),
-            None => Err("send a PNG, JPEG, GIF or WebP image".to_string()),
-        }
-    };
+    let each = |image: &Value| checked(decode(image.as_str().unwrap_or("")).unwrap_or_default());
     given.iter().map(each).collect()
 }
 
@@ -110,9 +111,16 @@ pub fn forget(data: &Path, id: &str) {
     let _ = fs::remove_dir_all(shelf(data, id));
 }
 
+pub fn dropped((data, id): (&Path, &str), images: &[String]) {
+    for name in images.iter().filter(|name| !name.contains(['/', '\\'])) {
+        let _ = fs::remove_file(shelf(data, id).join(name));
+    }
+}
+
 fn holds(card: &Card, name: &str) -> bool {
     let within = |value: &Value| names(value).iter().any(|each| each == name);
-    within(&card.0) || card.items().iter().any(within)
+    let captured = mapping::pictures(card).iter().any(|each| each == name);
+    within(&card.0) || card.items().iter().any(within) || captured
 }
 
 impl Board {
