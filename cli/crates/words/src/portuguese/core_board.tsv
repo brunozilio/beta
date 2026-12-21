@@ -114,3 +114,7 @@ cannot read {}: {}; fix or remove it	não é possível ler {}: {}; corrija ou re
 choose a priority: none, urgent, high, medium or low	escolha uma prioridade: none, urgent, high, medium ou low
 send the assignee as a person's id, or an empty text to leave the task unassigned	envie o responsável como o id de uma pessoa, ou um texto vazio para deixar a tarefa sem responsável
 that person is not one you can assign on this board; choose someone from the list	essa pessoa não pode ser atribuída por você neste quadro; escolha alguém da lista
+members must be a list of the ids of people this board knows	os membros devem ser uma lista de ids de pessoas que este quadro conhece
+a squad holds at most {} members	um squad tem no máximo {} membros
+{} is not someone this board knows; they appear once they sign in	{} não é alguém que este quadro conhece; a pessoa aparece quando entrar
+only an administrator changes who is in a squad	só um administrador muda quem está em um squad
