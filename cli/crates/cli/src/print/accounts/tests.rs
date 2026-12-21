@@ -59,7 +59,7 @@ fn an_account_tells_its_plan_or_why_not_beside_only_its_own_calls() {
     };
     assert_eq!(
         account(&named, &Ok(plan), &spent).to_json(),
-        r#"{"id":"a","label":"A","keyed":true,"connected":true,"from":"own","calls":2,"input":20,"output":4,"cost":1,"credits":null,"plan":"Max","windows":[{"label":"Week","used":40,"resets":null}]}"#
+        r#"{"id":"a","label":"A","keyed":true,"connected":true,"from":"own","calls":2,"input":20,"output":4,"cost":1,"credits":null,"plan":"Max","windows":[{"id":"week","label":"Week","used":40,"resets":null}]}"#
     );
     let silent = account(&named, &Err("no plan".to_string()), &spent);
     assert!(silent.to_json().ends_with(r#""error":"no plan"}"#));

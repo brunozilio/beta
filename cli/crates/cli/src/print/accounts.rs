@@ -39,6 +39,7 @@ fn optional(value: Option<&str>) -> Value {
 fn windows(plan: &Plan) -> Value {
     let each = plan.windows.iter().map(|window| {
         object(vec![
+            ("id", text(&window.id)),
             ("label", text(&window.label)),
             ("used", number(window.used_percent)),
             ("resets", optional(window.resets_at.as_deref())),
