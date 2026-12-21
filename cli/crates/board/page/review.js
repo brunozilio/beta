@@ -7,7 +7,7 @@ import { openMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
-import { anchorOf, approveBlocked, bubblesView, deliverBlocked, fingerprint, keyOf, mergeBlocked, METHODS, openThreads, pending, sendBlocked, totals, viewedNow } from "./reviewfiles.js";
+import { anchorOf, approveBlocked, bubblesView, deliverBlocked, fingerprint, mergeBlocked, METHODS, openOn, openThreads, pending, sendBlocked, totals, viewedNow } from "./reviewfiles.js";
 import { many, t } from "./words.js";
 import { changesView, clustersOf, flowsView, railView, reviewed, startOf, stepped, tabsOf, tabsView, waiting } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
@@ -139,9 +139,8 @@ export function mountReview(root, id, tools, pane = null) {
       }),
     compose: (file, line) => {
       const anchor = anchorOf(line);
-      const found = threads().find((thread) => !thread.outdated && thread.path === file.path && keyOf(thread) === keyOf(anchor));
+      const found = openOn(threads(), file.path, anchor);
       if (!found) return compose({ path: file.path, ...anchor, text: "", fresh: true });
-      if (found.resolved) return change("POST", "resolve", { thread: found.id, resolved: false }, () => focusReply(found));
       focusReply(found);
     },
     viewed: isViewed,
