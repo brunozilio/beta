@@ -172,3 +172,15 @@ fn a_code_that_found_no_room_still_works_once_there_is_some() {
     assert_eq!(door.inside(&entry), Some(Principal::owner()));
     assert_eq!(door.redeem(&code), Ok(None));
 }
+
+#[test]
+fn a_person_over_their_entries_loses_only_the_oldest_even_when_all_were_made_in_one_second() {
+    let (door, _) = door();
+    let made: Vec<String> = (0..11)
+        .map(|_| door.enter("ana-key").unwrap().unwrap())
+        .collect();
+    assert_eq!(door.inside(&made[0]), None);
+    for entry in &made[1..] {
+        assert_eq!(door.inside(entry).unwrap().name, "ana");
+    }
+}
