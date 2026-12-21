@@ -90,9 +90,10 @@ impl Place<'_> {
         self.far().then(Echo::default)
     }
 
-    pub fn seat<W: Write + Send + 'static>(&self, screen: &Screen<W>) -> Seat {
+    pub fn seat<W: Write + Send + 'static>(&self, screen: &Screen<W>, speaks: bool) -> Seat {
         Seat {
             echoes: self.far(),
+            speaks: self.far() && speaks,
             ..seat(screen, true)
         }
     }

@@ -20,12 +20,14 @@ Daemon to phone:
 - `moved` with `session` and `to`, to a terminal viewer only: the open session changed its id (`/clear` or a resume) and the viewer follows it; a phone gets `closed` instead;
 - `visit` with `workspace` and `wanted`, to the terminal viewer whose person asked the open session for another one (`/watch`): the viewer opens the session `wanted`, started again from `workspace` when it has ended;
 - `connect` with `session` and `address`, and `disconnect` with `session`, to the terminal viewer whose person typed `/connect` or `/disconnect`: the viewer signs in to that server and opens a session there, or forgets the one it has;
+- `voice` with `session` and `name`, to the terminal viewer that holds the session and whose seat `speaks`: listen and speak on that computer with the voice `name`, sending what is heard as `say`; an empty `name` stops;
+- `spoken` with `session`, `kind` (`begin`, `text` or `pause`) and `text`, to that same viewer while its voice is on: a turn begins, the next piece of the answer to read aloud, or a pause before a tool call;
 - `back` with `session`: the person pressed ← on the empty prompt of the open session, so a viewer returns to its list (a phone may ignore it).
 
 Phone to daemon:
 
 - `open` with `session`, `columns` and `rows`, sent on opening a session, on `started` and after every reconnect;
-- `seat` in `open`, from a terminal's viewer only (a phone's is dropped): `holds` (whether that terminal is the session's own window, so ctrl+c on its empty prompt ends the session), `echoes` (the viewer draws what is typed ahead, so each `screen` ends with the mark `ESC ]5379;<keys taken>[;<row>;<column>;<free cells>;<plain cells before>] ESC \`, which the viewer takes out), `level` (`plain`, `ansi16`, `ansi256` or `truecolor`) and `shade` (`unknown`, `light` or `dark`), the colours to draw it in;
+- `seat` in `open`, from a terminal's viewer only (a phone's is dropped): `holds` (whether that terminal is the session's own window, so ctrl+c on its empty prompt ends the session), `echoes` (the viewer draws what is typed ahead, so each `screen` ends with the mark `ESC ]5379;<keys taken>[;<row>;<column>;<free cells>;<plain cells before>] ESC \`, which the viewer takes out), `level` (`plain`, `ansi16`, `ansi256` or `truecolor`) and `shade` (`unknown`, `light` or `dark`), the colours to draw it in, and `speaks` (the viewer is on another computer, connected through a server, and can listen and speak there, so `/voice` runs on it);
 - `size` with `columns` and `rows`, sent whenever the grid changes (keyboard shown or hidden, rotation, font size) while a session is open;
 - `keys` with `data`, the bytes of whatever was typed, tapped or scrolled;
 - `close`, sent on going back to the list, so the session stops drawing for this phone;

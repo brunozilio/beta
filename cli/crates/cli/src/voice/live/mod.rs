@@ -1,10 +1,13 @@
 mod listen;
 mod reading;
+mod relay;
 mod speak;
+
+pub use relay::Relay;
 
 use super::files::{self, HEARING, SPEAKING};
 use apple::audio::Duplex;
-use commands::voice::{Chosen, Place, Voice};
+use commands::voice::{Chosen, Voice};
 use listen::Ears;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,10 +16,35 @@ use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use words::tr;
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Spoken {
     Begin,
     Text(String),
     Pause,
+}
+
+impl Spoken {
+    pub fn wire(&self) -> (&'static str, &str) {
+        match self {
+            Spoken::Begin => ("begin", ""),
+            Spoken::Text(text) => ("text", text),
+            Spoken::Pause => ("pause", ""),
+        }
+    }
+
+    pub fn read(kind: &str, text: &str) -> Option<Spoken> {
+        match kind {
+            "begin" => Some(Spoken::Begin),
+            "text" => Some(Spoken::Text(text.to_string())),
+            "pause" => Some(Spoken::Pause),
+            _ => None,
+        }
+    }
+}
+
+pub fn present(home: &Path) -> bool {
+    let ready = |model: &files::Model| files::ready(&files::folder(home, model), model.files);
+    [SPEAKING, HEARING].iter().all(ready)
 }
 
 pub struct Shared {
@@ -112,19 +140,11 @@ impl Voice for Switch<'_> {
 
     fn start(&self, chosen: &Chosen) -> Result<(), String> {
         self.stop();
-        if chosen.runs == Place::Server {
+        if !present(&self.home) {
             return Err(tr!(
-                "this terminal is not connected to a server; connect with /connect, or choose Voice runs on this computer in /config"
-            )
-            .to_string());
-        }
-        for model in [SPEAKING, HEARING] {
-            if !files::ready(&files::folder(&self.home, &model), model.files) {
-                return Err(tr!(
-                    "the voice is not on this computer yet; run {} voice download",
-                    sys::brand::name()
-                ));
-            }
+                "the voice is not on this computer yet; run {} voice download",
+                sys::brand::name()
+            ));
         }
         let heard = Arc::clone(&self.heard);
         let (live, said) =
@@ -139,3 +159,6 @@ impl Voice for Switch<'_> {
         self.held().take();
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -114,6 +114,7 @@ mod tests {
         remote::Seat {
             holds: true,
             echoes: false,
+            speaks: false,
             level: "ansi256".to_string(),
             shade: "dark".to_string(),
         }

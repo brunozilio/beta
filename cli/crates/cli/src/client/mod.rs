@@ -87,6 +87,7 @@ pub fn run(home: &str) -> Result<Ran, String> {
         viewer,
         session,
         root,
+        voice: None,
     };
     let ended = attached.run();
     match ended? {

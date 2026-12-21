@@ -145,6 +145,7 @@ pub fn run(home: &str, to: Option<&str>, wanted: &Wanted) -> Result<(), String> 
         viewer: linked.viewer,
         session,
         root,
+        voice: None,
     };
     let ended = attached.run()?;
     finished(&attached, ended);

@@ -44,3 +44,35 @@ fn a_start_carries_the_environment_as_text_variables() {
     assert_eq!(carried(&pairs).to_json(), r#"{"PATH":"/bin"}"#);
     assert_eq!(carried(&[]).to_json(), "{}");
 }
+
+struct Nowhere;
+
+impl Route for Nowhere {
+    fn send(&self, _text: &str) -> std::io::Result<()> {
+        Ok(())
+    }
+
+    fn close(&self) {}
+}
+
+#[test]
+fn a_viewer_hears_the_voice_and_what_it_says_only_for_its_open_session() {
+    let lines = concat!(
+        r#"{"type":"voice","session":"s1","name":"pm_santa"}"#,
+        "\n",
+        r#"{"type":"spoken","session":"s2","kind":"text","text":"no"}"#,
+        "\n",
+        r#"{"type":"spoken","session":"s1","kind":"text","text":"Oi."}"#,
+        "\n"
+    );
+    let mut viewer = Viewer::over(Box::new(Nowhere), BufReader::new(lines.as_bytes()));
+    viewer.open("s1", (80, 24), &Seat::default()).unwrap();
+    let wait = Duration::from_secs(2);
+    assert_eq!(viewer.next(wait), Seen::Voice("pm_santa".into()));
+    assert_eq!(viewer.next(wait), Seen::Quiet);
+    let spoken = Seen::Spoken {
+        kind: "text".into(),
+        text: "Oi.".into(),
+    };
+    assert_eq!(viewer.next(wait), spoken);
+}

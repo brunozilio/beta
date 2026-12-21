@@ -2,11 +2,13 @@ use super::cloud::{self, ENDED, Reached};
 use super::place::{Place, begun, resumed};
 use crate::app::farewell;
 use crate::screen::Screen;
+use crate::voice::live::{Relay, present};
 use crate::watching::{CLEAR, Driven, Driving, drive};
 use commands::views::cloud::address as checked;
 use commands::{Console as _, Status};
 use remote::{Task, Viewer};
 use std::io::Write;
+use std::path::Path;
 use std::time::{Duration, Instant};
 use ui::keys::Key;
 use ui::terminal::Lent;
@@ -28,6 +30,7 @@ pub struct Attached<'a, W: Write + Send + 'static> {
     pub viewer: Viewer,
     pub session: String,
     pub root: String,
+    pub voice: Option<Relay>,
 }
 
 impl<W: Write + Send + 'static> Attached<'_, W> {
@@ -54,7 +57,11 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
     fn held(&mut self) -> Result<Driven, String> {
         let mut size = self.screen.lend()?;
         self.screen.lent_write(CLEAR)?;
-        let seat = self.place.seat(self.screen);
+        let home = Path::new(self.home);
+        if self.place.far() && self.voice.is_none() {
+            self.voice = Some(Relay::new(home.to_path_buf()));
+        }
+        let seat = self.place.seat(self.screen, present(home));
         let opened = self.viewer.open(&self.session, size, &seat);
         let driven = opened.and_then(|()| {
             let mut driving = Driving {
@@ -62,6 +69,7 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
                 eof_leaves: false,
                 listed: &mut |_| {},
                 echo: self.place.echo(),
+                voice: self.voice.as_ref(),
             };
             drive(self.screen, &mut self.viewer, &mut size, &mut driving)
         });
