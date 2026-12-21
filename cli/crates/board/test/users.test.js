@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cropOf, personOf, pictureOf, profileChanges } from "../page/avatar.js";
-import { leaders, ROLES, roleName, shownName, signsOf, subOf, whyAccess, whyRole } from "../page/users.js";
+import { leaders, ROLES, roleName, shownName, whyAccess, whyRole } from "../page/users.js";
 
 const person = (id, fields = {}) => ({ id, name: id, from: "people", role: "viewer", active: true, signs: ["password"], passkeys: 0, you: false, ...fields });
 
@@ -40,19 +40,9 @@ test("a deactivated person may always be reactivated", () => {
   assert.equal(whyAccess(ana, [ana, person("bia", { role: "admin" })]), "");
 });
 
-test("how a person signs in names each way they have", () => {
-  assert.equal(signsOf(person("ana", { passkeys: 2 })), "Password · 2 passkeys");
-  assert.equal(signsOf(person("ana", { passkeys: 1 })), "Password · 1 passkey");
-  assert.equal(signsOf(person("sso:1", { signs: ["sso"] })), "Company account");
-  assert.equal(signsOf(person("owner", { from: "owner", signs: [] })), "This computer's key");
-});
-
-test("a person is drawn by the name they chose, with the name they sign in with beside it", () => {
-  const ana = person("ana", { shown: "Ana Lima" });
-  assert.equal(shownName(ana), "Ana Lima");
-  assert.equal(subOf(ana), "ana · Password");
+test("a person is drawn by the name they chose, else by the name they sign in with", () => {
+  assert.equal(shownName(person("ana", { shown: "Ana Lima" })), "Ana Lima");
   assert.equal(shownName(person("bia")), "bia");
-  assert.equal(subOf(person("bia")), "Password");
 });
 
 test("a face takes the current name and photo of the person it draws, else what the card kept", () => {

@@ -112,7 +112,6 @@ Open this worktree in a terminal	Apre questo worktree in un terminale
 Optional	Facoltativo
 Other	Altro
 People may	Le persone possono
-Permissions	Permessi
 Plan	Piano
 Plan ready	Piano pronto
 Previous value	Valore precedente
@@ -312,7 +311,6 @@ Added {} · Last used {}	Aggiunta il {} · Ultimo uso il {}
 Added {} · Never used	Aggiunta il {} · Mai usata
 Administrator	Amministratore
 Approver	Approvatore
-Company account	Account aziendale
 Company sign-in	Accesso aziendale
 Dark	Scuro
 Deactivate	Disattiva
@@ -325,11 +323,9 @@ Invite a person	Invita una persona
 Light	Chiaro
 My account	Il mio account
 Name or email	Nome o email
-No passkeys	Nessuna passkey
 Operator	Operatore
 Owner	Proprietario
 Passkeys	Passkey
-Password	Password
 Role	Ruolo
 Role of {}	Ruolo di {}
 Roles of people who sign in with the company account come from its groups; change them there	I ruoli di chi entra con l'account aziendale vengono dai suoi gruppi; cambiali lì
@@ -339,7 +335,6 @@ The owner always has access	Il proprietario ha sempre accesso
 The owner enters with this computer's key and keeps no passkeys	Il proprietario entra con la chiave di questo computer e non ha passkey
 The owner's role cannot change	Il ruolo del proprietario non può cambiare
 Theme	Tema
-This computer's key	La chiave di questo computer
 Users	Utenti
 Viewer	Lettore
 You	Tu
@@ -350,8 +345,6 @@ You sign in with the company account, which keeps no passkeys here	Entri con l'a
 {} deactivated	{} disattivato
 {} is now {}	{} ora è {}
 {} is signed out and cannot sign in. The role and the tasks are kept.	{} viene disconnesso e non può entrare. Il ruolo e le attività restano.
-{} passkey	{} passkey
-{} passkeys	{} passkey
 {} reactivated	{} riattivato
 {} signs in with this name and password, shown only now.	{} entra con questo nome e password, mostrati solo ora.
 Resize the stages	Ridimensiona le fasi
@@ -576,3 +569,7 @@ Show notes	Mostra le note
 Hide notes	Nascondi le note
 {}, changed here	{}, modificato qui
 Captured by {}	Catturato da {}
+Your AI providers and connectors are the server's; you find them under Server.	I tuoi fornitori di IA e connettori sono quelli del server; li trovi sotto Server.
+Connecting your own AI providers is off on this server. Ask an administrator.	Collegare i tuoi fornitori di IA è disattivato su questo server. Chiedi a un amministratore.
+Connecting your own connectors is off on this server. Ask an administrator.	Collegare i tuoi connettori è disattivato su questo server. Chiedi a un amministratore.
+Connecting your own AI providers and connectors is off on this server. Ask an administrator.	Collegare i tuoi fornitori di IA e connettori è disattivato su questo server. Chiedi a un amministratore.

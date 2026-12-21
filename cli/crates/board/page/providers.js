@@ -57,8 +57,7 @@ function accountRow(account, rows) {
     connect: () => connect(t("Connect")),
     use: () => connect(t("Use mine")),
     disconnect: () => rows.disconnect(`provider:${account.id}`, `/provider ${account.id} off`),
-    none: () => null,
-  }[actionOf(account, rows.mine, rows.server || rows.allowed.providers)]();
+  }[actionOf(account, rows.mine)]();
   return h(
     `li.set-item${account.connected ? "" : ".off"}`,
     { "aria-label": account.label },
@@ -76,8 +75,7 @@ function accountRow(account, rows) {
 }
 
 export function providersSection(found, rows) {
-  const accounts = rows.allowed.providers || rows.server ? found.accounts : found.accounts.filter((each) => each.connected);
-  const shown = inOrder(accounts);
+  const shown = inOrder(found.accounts);
   return h(
     "section.set-section",
     {},

@@ -9,32 +9,25 @@ export function toggles(now) {
   ].map((choice) => ({ id: choice.id, name: choice.name, on: Boolean(now[choice.id]), needs: Boolean(choice.sandbox && !now.sandboxed) }));
 }
 
+function row(choice, change) {
+  return h(
+    "li.set-item",
+    {},
+    h(
+      "label.set-line.set-toggle",
+      {},
+      h("span.set-two", {}, h("span.set-name", {}, choice.name), choice.needs ? h("span.set-sub", {}, t("Needs the sandbox")) : null),
+      h("input", { type: "checkbox", role: "switch", checked: choice.on, onchange: (event) => change(choice.id, event.target.checked) }),
+    ),
+  );
+}
+
 export function mountPermissions(body, ask) {
+  const list = h("ul.set-list", {}, h("li.set-empty", {}, t("Loading…")));
+  replace(body, h("section.set-section", {}, h("div.set-head", {}, h("h2", {}, t("People may"))), list));
+
   function paint(now) {
-    replace(
-      body,
-      h(
-        "section.set-section",
-        {},
-        h("div.set-head", {}, h("h2", {}, t("People may"))),
-        h(
-          "ul.set-list",
-          {},
-          toggles(now).map((choice) =>
-            h(
-              "li.set-item",
-              {},
-              h(
-                "label.set-line.set-toggle",
-                {},
-                h("span.set-two", {}, h("span.set-name", {}, choice.name), choice.needs ? h("span.set-sub", {}, t("Needs the sandbox")) : null),
-                h("input", { type: "checkbox", role: "switch", checked: choice.on, onchange: (event) => change(choice.id, event.target.checked) }),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    replace(list, toggles(now).map((choice) => row(choice, change)));
   }
 
   async function change(id, on) {

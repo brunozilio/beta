@@ -112,7 +112,6 @@ Open this worktree in a terminal	Abre este worktree en una terminal
 Optional	Opcional
 Other	Otro
 People may	Las personas pueden
-Permissions	Permisos
 Plan	Plan
 Plan ready	Plan listo
 Previous value	Valor anterior
@@ -312,7 +311,6 @@ Added {} · Last used {}	Añadida el {} · Último uso el {}
 Added {} · Never used	Añadida el {} · Nunca usada
 Administrator	Administrador
 Approver	Aprobador
-Company account	Cuenta de la empresa
 Company sign-in	Inicio de sesión de la empresa
 Dark	Oscuro
 Deactivate	Desactivar
@@ -325,11 +323,9 @@ Invite a person	Invitar a una persona
 Light	Claro
 My account	Mi cuenta
 Name or email	Nombre o correo
-No passkeys	Ninguna llave de acceso
 Operator	Operador
 Owner	Propietario
 Passkeys	Llaves de acceso
-Password	Contraseña
 Role	Rol
 Role of {}	Rol de {}
 Roles of people who sign in with the company account come from its groups; change them there	Los roles de quien entra con la cuenta de la empresa vienen de sus grupos; cámbialos allí
@@ -339,7 +335,6 @@ The owner always has access	El propietario siempre tiene acceso
 The owner enters with this computer's key and keeps no passkeys	El propietario entra con la clave de este ordenador y no guarda llaves de acceso
 The owner's role cannot change	El rol del propietario no puede cambiar
 Theme	Tema
-This computer's key	La clave de este ordenador
 Users	Usuarios
 Viewer	Lector
 You	Tú
@@ -350,8 +345,6 @@ You sign in with the company account, which keeps no passkeys here	Entras con la
 {} deactivated	{} desactivado
 {} is now {}	{} ahora es {}
 {} is signed out and cannot sign in. The role and the tasks are kept.	{} cierra sesión y no puede entrar. El rol y las tareas se mantienen.
-{} passkey	{} llave de acceso
-{} passkeys	{} llaves de acceso
 {} reactivated	{} reactivado
 {} signs in with this name and password, shown only now.	{} entra con este nombre y contraseña, que solo se muestran ahora.
 Resize the stages	Cambiar el tamaño de las etapas
@@ -576,3 +569,7 @@ Show notes	Mostrar las notas
 Hide notes	Ocultar las notas
 {}, changed here	{}, cambiado aquí
 Captured by {}	Capturado por {}
+Your AI providers and connectors are the server's; you find them under Server.	Tus proveedores de IA y conectores son los del servidor; los encuentras en Servidor.
+Connecting your own AI providers is off on this server. Ask an administrator.	Conectar tus propios proveedores de IA está desactivado en este servidor. Pide a un administrador.
+Connecting your own connectors is off on this server. Ask an administrator.	Conectar tus propios conectores está desactivado en este servidor. Pide a un administrador.
+Connecting your own AI providers and connectors is off on this server. Ask an administrator.	Conectar tus propios proveedores de IA y conectores está desactivado en este servidor. Pide a un administrador.

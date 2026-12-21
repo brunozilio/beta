@@ -112,7 +112,6 @@ Open this worktree in a terminal	Öffnet diesen Worktree in einem Terminal
 Optional	Optional
 Other	Andere
 People may	Personen dürfen
-Permissions	Berechtigungen
 Plan	Plan
 Plan ready	Plan fertig
 Previous value	Vorheriger Wert
@@ -312,7 +311,6 @@ Added {} · Last used {}	Hinzugefügt am {} · Zuletzt verwendet am {}
 Added {} · Never used	Hinzugefügt am {} · Nie verwendet
 Administrator	Administrator
 Approver	Genehmiger
-Company account	Firmenkonto
 Company sign-in	Firmenanmeldung
 Dark	Dunkel
 Deactivate	Deaktivieren
@@ -325,11 +323,9 @@ Invite a person	Eine Person einladen
 Light	Hell
 My account	Mein Konto
 Name or email	Name oder E-Mail
-No passkeys	Keine Passkeys
 Operator	Operator
 Owner	Eigentümer
 Passkeys	Passkeys
-Password	Passwort
 Role	Rolle
 Role of {}	Rolle von {}
 Roles of people who sign in with the company account come from its groups; change them there	Die Rollen von Personen, die sich mit dem Firmenkonto anmelden, kommen aus dessen Gruppen; ändere sie dort
@@ -339,7 +335,6 @@ The owner always has access	Der Eigentümer hat immer Zugang
 The owner enters with this computer's key and keeps no passkeys	Der Eigentümer meldet sich mit dem Schlüssel dieses Computers an und hat keine Passkeys
 The owner's role cannot change	Die Rolle des Eigentümers kann sich nicht ändern
 Theme	Design
-This computer's key	Der Schlüssel dieses Computers
 Users	Benutzer
 Viewer	Betrachter
 You	Du
@@ -350,8 +345,6 @@ You sign in with the company account, which keeps no passkeys here	Du meldest di
 {} deactivated	{} deaktiviert
 {} is now {}	{} ist jetzt {}
 {} is signed out and cannot sign in. The role and the tasks are kept.	{} wird abgemeldet und kann sich nicht anmelden. Rolle und Aufgaben bleiben erhalten.
-{} passkey	{} Passkey
-{} passkeys	{} Passkeys
 {} reactivated	{} reaktiviert
 {} signs in with this name and password, shown only now.	{} meldet sich mit diesem Namen und Passwort an, die nur jetzt angezeigt werden.
 Resize the stages	Größe der Phasen anpassen
@@ -576,3 +569,7 @@ Show notes	Notizen zeigen
 Hide notes	Notizen ausblenden
 {}, changed here	{}, hier geändert
 Captured by {}	Aufgenommen von {}
+Your AI providers and connectors are the server's; you find them under Server.	Deine KI-Anbieter und Konnektoren sind die des Servers; du findest sie unter Server.
+Connecting your own AI providers is off on this server. Ask an administrator.	Eigene KI-Anbieter zu verbinden ist auf diesem Server aus. Frag einen Administrator.
+Connecting your own connectors is off on this server. Ask an administrator.	Eigene Konnektoren zu verbinden ist auf diesem Server aus. Frag einen Administrator.
+Connecting your own AI providers and connectors is off on this server. Ask an administrator.	Eigene KI-Anbieter und Konnektoren zu verbinden ist auf diesem Server aus. Frag einen Administrator.

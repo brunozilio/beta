@@ -14,14 +14,13 @@ export function catalogueOf(found) {
   return { known, own: others.filter((tool) => tool.from === "own"), shared: others.filter((tool) => tool.from !== "own") };
 }
 
-function serviceRow(entry, rows, may) {
+function serviceRow(entry, rows) {
   const connect = (label) => rows.action(label, () => rows.begin(`/tools add ${entry.name}`, { title: t("Connect {}", entry.label), mark: () => markOf(entry) }));
   const button = {
     connect: () => connect(t("Connect")),
     use: () => connect(t("Use mine")),
     disconnect: () => rows.disconnect(`tool:${entry.name}`, `/tools remove ${entry.name}`),
-    none: () => null,
-  }[actionOf(entry, rows.mine, may)]();
+  }[actionOf(entry, rows.mine)]();
   return h(
     `li.set-item${entry.connected ? "" : ".off"}`,
     { "aria-label": entry.label },
@@ -53,11 +52,10 @@ function toolRow(tool, rows) {
 }
 
 export function connectorsSection(found, rows, github) {
-  const may = Boolean(rows.allowed.tools || rows.server);
   const { known, own, shared } = catalogueOf(found);
   const total = known.length + own.length + shared.length + (github ? 1 : 0);
   const on = known.filter((each) => each.connected).length + own.length + shared.length + (github?.connected() ? 1 : 0);
-  const add = may ? h("button.btn.set-add", { type: "button", disabled: Boolean(rows.adding), onclick: rows.startAdding }, icon("plus"), t("Add MCP server")) : null;
+  const add = h("button.btn.set-add", { type: "button", disabled: Boolean(rows.adding), onclick: rows.startAdding }, icon("plus"), t("Add MCP server"));
   return h(
     "section.set-section",
     {},
@@ -69,7 +67,7 @@ export function connectorsSection(found, rows, github) {
       rows.adding?.element,
       ordered(own, rows.fresh).map((tool) => toolRow(tool, rows)),
       github?.element,
-      known.map((entry) => serviceRow(entry, rows, may)),
+      known.map((entry) => serviceRow(entry, rows)),
       shared.map((tool) => toolRow(tool, rows)),
     )
       : h("div.set-empty", {}, t("None connected")),
