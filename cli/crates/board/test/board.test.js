@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, pictures, plannable, priorityMarkup, priorityName, priorityOf, pullTitle, said, shownPerson, viewOf } from "../page/cardview.js";
+import { AGENT, PRIORITIES, STAGES, columnsOf, droppable, hueOf, isAgent, pictures, priorityMarkup, priorityName, priorityOf, pullTitle, said, shownPerson, teamOf, viewOf } from "../page/cardview.js";
 
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
 const glance = (each) => {
@@ -26,9 +26,25 @@ test("the columns carry the stage names while keeping the ids the server moves c
 test("a card that works, waits on a person or failed says so in a word or two with its glyph", () => {
   assert.deepEqual(glance({ state: "running" }), ["work", "Working", "work"]);
   assert.deepEqual(glance({ state: "waiting", items: [{ kind: "ask", ask: "permission", tool: "Bash", status: "pending" }] }), ["need", "Needs you", "wait"]);
-  assert.deepEqual(glance({ state: "waiting" }), ["need", "Plan ready", "wait"]);
+  assert.deepEqual(glance({ state: "waiting", items: [{ kind: "ask", ask: "question", status: "pending" }] }), ["need", "Needs you", "ask"]);
+  assert.deepEqual(glance({ state: "waiting" }), ["need", "Needs you", "wait"]);
   assert.deepEqual(glance({ state: "failed", items: [{ kind: "error", text: "timed out" }] }), ["fail", "Failed", "fail"]);
   assert.deepEqual(glance({ state: "failed" }), ["fail", "Stopped", "stop"]);
+});
+
+test("a card waiting on someone else says it asked or has a plan ready, with its time and without the dot", () => {
+  const operator = { approve: true, drive: true };
+  const question = { state: "waiting", owner: { id: "ana" }, items: [{ kind: "ask", ask: "question", status: "pending" }] };
+  const seen = (more, me) => {
+    const view = viewOf(card({ ...question, ...more }), { me, may: operator });
+    return [view.kind, view.lead, view.glyph, view.unread, view.dated];
+  };
+  assert.deepEqual(seen({}, "ana"), ["need", "Needs you", "ask", true, false]);
+  assert.deepEqual(seen({}, "bia"), ["idle", "Asked", "ask", false, true]);
+  assert.deepEqual(seen({ assignee: { id: "bia", name: "Bia" } }, "bia"), ["need", "Needs you", "ask", true, false]);
+  assert.deepEqual(seen({ items: [] }, "bia"), ["idle", "Plan ready", "", false, true]);
+  assert.deepEqual(seen({ items: [{ kind: "ask", ask: "permission", status: "pending" }] }, "bia"), ["idle", "Asked", "wait", false, true]);
+  assert.equal(viewOf(card({ state: "running" })).dated, true);
 });
 
 test("only a card that waits on a person carries the dot for something new", () => {
@@ -100,13 +116,33 @@ test("a card is dropped only into another known column, by someone who may drive
   assert.equal(droppable(card(), "review", { drive: false }), false);
 });
 
-test("only a brief with a project that is not running offers to plan it", () => {
-  const may = { drive: true };
-  assert.equal(plannable(card({ column: "backlog", project: "p" }), may), true);
-  assert.equal(plannable(card({ column: "backlog", project: "" }), may), false);
-  assert.equal(plannable(card({ column: "backlog", project: "p", state: "running" }), may), false);
-  assert.equal(plannable(card({ column: "planning", project: "p" }), may), false);
-  assert.equal(plannable(card({ column: "backlog", project: "p" }), { drive: false }), false);
+test("the agent is an assignee of its own, told apart by its id", () => {
+  assert.equal(isAgent({ id: AGENT, name: "Beta" }), true);
+  assert.equal(isAgent({ id: "ana", name: "Agent" }), false);
+  assert.equal(isAgent(null), false);
+  assert.deepEqual(shownPerson(card({ assignee: { id: AGENT, name: "Beta" } })), { person: { id: AGENT, name: "Beta" }, assigned: true });
+});
+
+test("the team offered is the current squad's members, everyone when it has none, and always whoever holds the task", () => {
+  const people = [
+    { id: "ana", name: "Ana" },
+    { id: "bia", name: "Bia" },
+    { id: "cid", name: "Cid" },
+    { id: AGENT, name: "Someone" },
+    { id: "", name: "Nameless" },
+  ];
+  const projects = [
+    { id: "pay", name: "Payments", members: ["bia", "cid"] },
+    { id: "empty", name: "Empty", members: [] },
+  ];
+  const ids = (now, squad) => teamOf(now, { people, projects, squad }).map((each) => each.id || each.name);
+  assert.deepEqual(ids(null, "pay"), ["bia", "cid"]);
+  assert.deepEqual(ids(null, "empty"), ["ana", "bia", "cid"]);
+  assert.deepEqual(ids(null, ""), ["ana", "bia", "cid"]);
+  assert.deepEqual(ids({ id: "ana", name: "Ana" }, "pay"), ["bia", "cid", "ana"]);
+  assert.deepEqual(ids({ id: "", name: "Marina" }, "pay"), ["bia", "cid", "Marina"]);
+  assert.deepEqual(ids({ id: AGENT, name: "Beta" }, "pay"), ["bia", "cid"]);
+  assert.deepEqual(teamOf(null), []);
 });
 
 test("a card's avatar is its assignee, its owner when nobody is assigned, and nobody when it has neither", () => {

@@ -1,7 +1,8 @@
 import { h } from "./dom.js";
 import { api, attempt, card as cardOf, state } from "./app.js";
-import { avatar, trackedNames } from "./avatar.js";
-import { PRIORITIES, priorityMarkup, priorityName, priorityOf, shownPerson } from "./cardview.js";
+import { avatar } from "./avatar.js";
+import { brand, LOGO } from "./brand.js";
+import { AGENT, isAgent, PRIORITIES, priorityMarkup, priorityName, priorityOf, shownPerson, teamOf } from "./cardview.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { t } from "./words.js";
@@ -19,6 +20,7 @@ function svg(markup, size, view, paint) {
 
 export function face(person, size = "") {
   if (!person) return h(`span.card-face.none${size}`, {}, svg(NOBODY, size ? 18 : 22, 18, 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"'));
+  if (isAgent(person)) return h(`span.card-face.agent${size}`, { "aria-hidden": "true" }, h("img", { src: LOGO, alt: "", draggable: "false" }));
   return avatar(person, { tag: `span.card-face${size}`, people: state.people });
 }
 
@@ -40,20 +42,12 @@ async function change(id, body, local, update) {
 
 function assign(card, anchor, instant, update) {
   const now = card.assignee || null;
-  const person = (each) => ({
-    label: each.name,
-    icon: face(each, ".small"),
-    on: Boolean(now?.id) && now.id === each.id,
-    run: () => change(card.id, { assignee: each.id }, { assignee: { id: each.id, name: each.name } }, update),
-  });
-  const listed = state.people.filter((each) => each.id && each.name);
-  const tracked = trackedNames(state.cards);
-  const named = (name) => ({
-    label: name,
-    icon: face({ id: "", name }, ".small"),
-    on: !now?.id && now?.name === name,
-    run: () => change(card.id, { assignee: { name } }, { assignee: { id: "", name } }, update),
-  });
+  const pick = (each) => {
+    const on = Boolean(now) && (each.id ? now.id === each.id : !now.id && now.name === each.name);
+    const body = each.id ? each.id : { name: each.name };
+    return { label: each.name, icon: face(each, ".small"), on, run: () => on || change(card.id, { assignee: body }, { assignee: { id: each.id, name: each.name } }, update) };
+  };
+  const team = teamOf(now, state);
   toggleMenu({
     anchor,
     label: t("Assign to…"),
@@ -64,9 +58,9 @@ function assign(card, anchor, instant, update) {
     instant,
     side: "bottom-end",
     groups: [
-      { items: [{ label: t("No assignee"), icon: face(null, ".small"), on: !now, run: () => change(card.id, { assignee: "" }, { assignee: null }, update) }] },
-      ...(listed.length ? [{ label: t("People"), items: listed.map(person) }] : []),
-      ...(tracked.length ? [{ label: t("From issues"), items: tracked.map(named) }] : []),
+      { items: [{ label: t("No assignee"), icon: face(null, ".small"), on: !now, run: () => now && change(card.id, { assignee: "" }, { assignee: null }, update) }] },
+      { label: t("Agents"), items: [pick({ id: AGENT, name: brand.title })] },
+      ...(team.length ? [{ label: t("Team members"), items: team.map(pick) }] : []),
     ],
   });
 }
