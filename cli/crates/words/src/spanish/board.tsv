@@ -366,3 +366,16 @@ Variable holding the token	Variable con el token
 Waiting for approval	Esperando la aprobación
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Variable del token
+No priority	Sin prioridad
+Urgent	Urgente
+High|priority	Alta
+Medium|priority	Media
+Low|priority	Baja
+Priority: {}	Prioridad: {}
+Assignee: {}	Responsable: {}
+No assignee	Sin responsable
+Assign to…	Asignar a…
+Change priority…	Cambiar prioridad…
+People	Personas
+Assign	Asignar
+Priority	Prioridad

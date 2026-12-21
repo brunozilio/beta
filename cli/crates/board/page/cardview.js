@@ -112,3 +112,44 @@ export function plannable(card, may) {
 export function droppable(card, column, may) {
   return Boolean(may.drive && card && STAGES.some((spec) => spec.id === column) && card.column !== column);
 }
+
+export const PRIORITIES = [
+  { id: "none", label: () => t("No priority") },
+  { id: "urgent", label: () => t("Urgent") },
+  { id: "high", label: () => t("High|priority") },
+  { id: "medium", label: () => t("Medium|priority") },
+  { id: "low", label: () => t("Low|priority") },
+];
+
+const BARS = { high: 3, medium: 2, low: 1 };
+const URGENT =
+  "M4.9 1.5h6.2a3.4 3.4 0 0 1 3.4 3.4v6.2a3.4 3.4 0 0 1-3.4 3.4H4.9a3.4 3.4 0 0 1-3.4-3.4V4.9a3.4 3.4 0 0 1 3.4-3.4Z" +
+  "M8 3.5a.9.9 0 0 1 .9.9v4.3a.9.9 0 0 1-1.8 0V4.4A.9.9 0 0 1 8 3.5Z" +
+  "M8 10.25a1.05 1.05 0 1 1 0 2.1a1.05 1.05 0 1 1 0-2.1Z";
+
+export function priorityOf(card) {
+  return PRIORITIES.some((each) => each.id === card?.priority) ? card.priority : "none";
+}
+
+export function priorityName(level) {
+  return (PRIORITIES.find((each) => each.id === level) || PRIORITIES[0]).label();
+}
+
+export function priorityMarkup(level) {
+  if (level === "urgent") return `<path d="${URGENT}" fill-rule="evenodd"/>`;
+  if (!BARS[level]) return [2, 6.5, 11].map((x) => `<rect x="${x}" y="7.2" width="3" height="1.6" rx="0.8"/>`).join("");
+  const lit = BARS[level];
+  return [
+    [2, 9, 5],
+    [6.5, 6, 8],
+    [11, 3, 11],
+  ]
+    .map(([x, y, height], at) => `<rect x="${x}" y="${y}" width="3" height="${height}" rx="1"${at < lit ? "" : ' opacity="0.3"'}/>`)
+    .join("");
+}
+
+export function shownPerson(card) {
+  const assignee = card?.assignee?.name ? card.assignee : null;
+  if (assignee) return { person: assignee, assigned: true };
+  return { person: card?.owner?.name ? card.owner : null, assigned: false };
+}

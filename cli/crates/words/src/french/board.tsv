@@ -366,3 +366,16 @@ Variable holding the token	Variable contenant le jeton
 Waiting for approval	En attente d'approbation
 mcp.example.com/mcp	mcp.example.com/mcp
 Token variable	Variable du jeton
+No priority	Sans priorité
+Urgent	Urgente
+High|priority	Haute
+Medium|priority	Moyenne
+Low|priority	Basse
+Priority: {}	Priorité : {}
+Assignee: {}	Responsable : {}
+No assignee	Aucun responsable
+Assign to…	Attribuer à…
+Change priority…	Changer la priorité…
+People	Personnes
+Assign	Attribuer
+Priority	Priorité
