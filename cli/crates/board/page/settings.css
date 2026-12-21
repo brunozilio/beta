@@ -1,6 +1,6 @@
 .set-page { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .set-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-.set-in { width: 100%; max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; padding: 24px 32px var(--dock-room); }
+.set-in { width: 100%; max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; padding: 24px 32px var(--dock-room); }
 
 .set-tabs { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 6px; }
 .set-tab {

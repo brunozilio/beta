@@ -14,6 +14,9 @@
 .us-row .set-two { transition: opacity var(--fade) var(--ease); }
 .us-row.off .us-face, .us-row.off .set-two { opacity: 0.45; }
 .us-row.off .us-pick:last-child { color: var(--text-3); }
+.us-row .us-pick { border-color: transparent; background-color: transparent; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
+.us-row .us-pick[aria-disabled="true"] { padding-right: 12px; }
+@media (hover: hover) { .us-row .us-pick:not([aria-disabled="true"]):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; } }
 
 .us-pick { flex: none; width: 148px; height: 32px; display: inline-flex; align-items: center; gap: 8px; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
 .us-pick[aria-disabled="true"] { background-image: none; color: var(--text-3); cursor: default; }
