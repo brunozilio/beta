@@ -1,5 +1,5 @@
 import { h, icon, replace } from "./dom.js";
-import { hubAction, stateOf } from "./connect.js";
+import { hubAction, repainted, stateOf, walkedAway } from "./connect.js";
 import { githubSession } from "./hub.js";
 import { t } from "./words.js";
 
@@ -35,7 +35,7 @@ export function hubLine(changed) {
     const label = { cancel: t("Cancel"), disconnect: sure ? t("Confirm") : t("Disconnect"), use: t("Use mine"), connect: t("Connect") }[action];
     if (!label) return null;
     const ghost = action === "cancel" || action === "disconnect";
-    return h(`button.btn${ghost ? ".ghost" : ""}${action === "disconnect" && sure ? ".sure" : ""}`, { type: "button", "data-keep": "github", onclick: () => press(action), onblur: () => sure && setTimeout(() => ((sure = false), paint())) }, label);
+    return h(`button.btn${ghost ? ".ghost" : ""}${action === "disconnect" && sure ? ".sure" : ""}`, { type: "button", "data-keep": "github", onclick: () => press(action), onblur: () => sure && walkedAway() && setTimeout(() => ((sure = false), paint())) }, label);
   }
 
   function below(pending) {
@@ -54,18 +54,15 @@ export function hubLine(changed) {
     const waiting = now.pending && !now.pending.problem;
     element.classList.toggle("off", !now.connected);
     const from = now.connected && now.from !== "own" && now.own ? h("span.set-badge", {}, t("From the server")) : null;
-    replace(
-      element,
-      h(
-        "div.set-line",
-        {},
-        h("span.set-tile", {}, icon("github")),
-        h("span.set-two", {}, h("span.set-name", {}, "GitHub", from), now.connected && now.login ? h("span.set-sub", {}, now.login) : null),
-        stateOf(now.connected, waiting ? t("Waiting for approval") : ""),
-        button(hubAction(now)),
-      ),
-      below(now.pending),
+    const line = h(
+      "div.set-line",
+      {},
+      h("span.set-tile", {}, icon("github")),
+      h("span.set-two", {}, h("span.set-name", {}, "GitHub", from), now.connected && now.login ? h("span.set-sub", {}, now.login) : null),
+      stateOf(now.connected, waiting ? t("Waiting for approval") : ""),
+      button(hubAction(now)),
     );
+    repainted(() => replace(element, line, below(now.pending)));
   }
 
   function show(told) {

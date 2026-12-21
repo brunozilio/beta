@@ -13,7 +13,8 @@ import { BRIEF } from "./stages.js";
 import { slot } from "./slots.js";
 import { planName } from "./planview.js";
 import { testsSaid } from "./summary.js";
-import { many, money, t } from "./words.js";
+import { mark as taskMark } from "./taskmarks.js";
+import { many, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
 const DONE = {
@@ -165,7 +166,7 @@ function command(item, ctx, verb) {
   const text = String((repl ? input.code : input.command) ?? "");
   const said = item.tests && item.status !== "running" ? testsSaid(item.tests) : outcome(item);
   const body = () => codeCard({ className: "inset", label: item.name.toLowerCase(), copy: String(item.output ?? "").trim() || text, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), output(item, ctx)) });
-  return entry(ctx, item, { mark: "terminal", tone: toneOf(item), lead: verb, code: text.split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
+  return entry(ctx, item, { mark: item.tests ? taskMark("flask") : "terminal", tone: toneOf(item), lead: verb, code: text.split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
 }
 
 function label(item, shown) {
@@ -338,24 +339,8 @@ function thought(item, card, ctx) {
   return entry(ctx, item, { mark: "think", tone: "quiet", lead: t("Thought"), dim: item.took ? took(item.took) : "" }, () => musing(item.text));
 }
 
-function lasted(item) {
-  const seconds = Math.round(item.duration / 1000);
-  return seconds ? (seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`) : "";
-}
-
-function answer(item, ctx, tally) {
-  return h(
-    "div.tl-step.tl-say.final",
-    {},
-    h("div.prose.tl-prose", { html: markdown(item.text) }),
-    h(
-      "div.tl-acts",
-      {},
-      copyButton(item.text),
-      ctx.focus ? h("button.icon-btn", { type: "button", "data-tip": t("Ask a follow-up"), "data-side": "top", "aria-label": t("Ask a follow-up"), onclick: () => ctx.focus() }, glyph("reply")) : null,
-      h("span.meta", {}, tally || [lasted(item), item.cost ? money(item.cost) : ""].filter(Boolean).join(" · ")),
-    ),
-  );
+function answer(item, tally) {
+  return h("div.tl-step.tl-say.final", {}, h("div.prose.tl-prose", { html: markdown(item.text) }), copyButton(item.text), tally ? h("p.tl-tally", {}, tally) : null);
 }
 
 function elapsed(since) {
@@ -441,7 +426,7 @@ function lay(card, ctx, to, planned) {
       case "verdict":
         return items.slice(0, index).some((each) => each.kind === "plan") ? judgedBy(item, ctx) : h("div.bubble", {}, item.said);
       case "result":
-        return answer(item, ctx, tallyOf(items, index));
+        return answer(item, tallyOf(items, index));
       case "ask":
         return item.status === "pending" || item.ask === "review" ? null : asked(item, ctx);
       case "pull":

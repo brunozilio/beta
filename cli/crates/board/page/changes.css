@@ -9,7 +9,6 @@ body.resizing .changes.sized { transition: none; }
 .changes-review { height: 28px; gap: 6px; padding: 0 4px 0 10px; font-size: var(--type-meta); }
 .changes-review[hidden] { display: none; }
 .changes-review kbd { margin-right: 0; }
-.changes-foot { margin-top: 12px; }
 .changes-foot:empty { display: none; }
 .changes-note { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; font-size: var(--type-meta); color: var(--text-3); }
 .changes-note .link { padding: 0; font: 500 var(--type-meta) / 20px var(--ui); color: var(--text-2); text-decoration: underline; text-decoration-color: var(--ring); text-underline-offset: 3px; }

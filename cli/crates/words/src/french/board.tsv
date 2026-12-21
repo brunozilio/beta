@@ -10,7 +10,6 @@ Always allow {}	Toujours autoriser {}
 Answer	Réponse
 Answered	Répondu
 Approved	Approuvé
-Ask a follow-up	Poursuivre la conversation
 Asked	A demandé
 Asks to use {}	Demande à utiliser {}
 Audit	Audit
@@ -56,7 +55,6 @@ Edit {}?	Modifier {} ?
 Edit|tool	Modifier
 Effort	Effort
 Esc	Échap
-Esc to cancel	Échap pour annuler
 Extra high	Très élevé
 Failed|state	Échec
 Fetch|tool	Récupérer
@@ -82,7 +80,6 @@ Map|tool	Cartographier
 Max	Maximal
 Medium	Moyen
 Mention a file	Mentionner un fichier
-Mention an agent	Mentionner un agent
 Model	Modèle
 Move to done	Déplacer vers terminé
 Name	Nom
@@ -400,7 +397,6 @@ Back to the task	Retour à la tâche
 Checks are failing	Les vérifications échouent
 Checks are still running	Les vérifications sont encore en cours
 Checks passing	Vérifications réussies
-Create a merge commit	Créer un commit de fusion
 Deleted	Supprimé
 Edit note	Modifier la note
 Leave a note for the agent	Laissez une note à l'agent
@@ -413,7 +409,6 @@ Moves the task to Done without a pull request	Déplace la tâche dans Terminé s
 Moves the task to Done; the pull request stays as it is on GitHub	Déplace la tâche dans Terminé ; la pull request reste telle quelle sur GitHub
 New	Nouveau
 No changes to review	Aucune modification à relire
-No notes yet	Aucune note pour l'instant
 Note on this line	Note sur cette ligne
 Notes	Notes
 Opening…	Ouverture…
@@ -424,9 +419,6 @@ Remove note	Supprimer la note
 Renamed	Renommé
 Request changes	Demander des modifications
 Review	Relecture
-Send notes	Envoyer les notes
-Send {} note	Envoyer {} note
-Send {} notes	Envoyer {} notes
 Sending…	Envoi…
 Sends the notes to the agent and asks for changes	Envoie les notes à l'agent et demande des modifications
 Sent	Envoyée
@@ -531,7 +523,6 @@ Mapped	Cartographié
 Ran	Exécuté
 Read|done	Lu
 Retrying	Nouvelle tentative
-Review|step	Revue
 Searched	Recherché
 Task stopped	Tâche arrêtée
 Waiting on you	En attente de vous
@@ -573,3 +564,14 @@ Delete “{}”? Its folders stay on disk.	Supprimer « {} » ? Ses dossiers res
 {} deleted	{} supprimée
 Squad actions	Actions de la squad
 Delete squad	Supprimer la squad
+Review clusters	Relire les groupes
+Ship	Livrer
+Wants to run a command	Veut lancer une commande
+Squash	Squash
+Rebase	Rebase
+Send the notes to the agent	Envoyer les notes à l'agent
+Merge commit	Commit de fusion
+Show clusters	Afficher les groupes
+Hide clusters	Masquer les groupes
+Show notes	Afficher les notes
+Hide notes	Masquer les notes

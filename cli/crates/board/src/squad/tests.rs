@@ -170,3 +170,26 @@ fn a_file_of_squads_that_cannot_be_read_is_never_written_over() {
     assert_eq!(fs::read_to_string(&file).unwrap(), "[");
     board.stop();
 }
+
+#[test]
+fn the_files_of_the_current_squad_are_named_by_their_repository_and_kept_from_viewers() {
+    let folder = Scratch::new("squad-files");
+    let board = opened(&folder);
+    let repo = folder.0.join("work/shop");
+    crate::testing::repository(&repo);
+    let folders = Value::Array(vec![string(repo.to_string_lossy())]);
+    let fields = vec![
+        ("id", string(SHOP)),
+        ("name", string("Shop")),
+        ("folders", folders),
+    ];
+    board.flow.projects.put(Project(object(fields))).unwrap();
+    let bia = person("bia", Role::Operator);
+    let (status, told) = call(&board, &bia, ("GET /api/squad/files", ""));
+    assert_eq!(status, 200, "{}", told.to_json());
+    let files = told.get("files").and_then(Value::as_array).unwrap();
+    assert_eq!(files, &vec![string("shop/a.ts")]);
+    let eva = person("eva", Role::Viewer);
+    assert_eq!(call(&board, &eva, ("GET /api/squad/files", "")).0, 403);
+    board.stop();
+}

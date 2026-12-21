@@ -133,7 +133,7 @@ export function mountInbox(root) {
     if (item.done || held.get(item.key)?.sending) return false;
     const kept = heldOf(item);
     if (item.kind === "permission") {
-      const button = key.length === 1 ? detail.querySelector(`.choice[data-letter="${key}"]`) : null;
+      const button = key.length === 1 ? detail.querySelector(`.in-actions [data-letter="${key}"]`) : null;
       button?.click();
       return Boolean(button);
     }

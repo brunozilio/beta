@@ -1,6 +1,5 @@
 import { h, icon, replace, relative } from "./dom.js";
 import { api, attempt, card as cardOf, open, state, toast } from "./app.js";
-import { focusDock } from "./composer.js";
 import { briefSettled } from "./brief.js";
 import { hasRepos } from "./dock.js";
 import { timeline } from "./timeline.js";
@@ -12,7 +11,7 @@ import { folding, restore, sash } from "./sash.js";
 import { brand } from "./brand.js";
 import { pullTitle } from "./cardview.js";
 import { steersItself, typing } from "./rail.js";
-import { BRIEF, anchorsOf, changed, liveState, neighbours, reachOf, stagesOf } from "./stages.js";
+import { BRIEF, anchorsOf, changed, neighbours, reachOf, stagesOf, toneOf } from "./stages.js";
 import { stageHop, stagesPane, taskHop } from "./stepper.js";
 import { retry } from "./inboxitem.js";
 import { judgeable, verdictKey, verdictOf } from "./verdict.js";
@@ -382,7 +381,7 @@ export function mountSession(root, id, tools, pane) {
   function paintBar(card) {
     const stages = stagesOf(card);
     const reach = reachOf(card);
-    const tone = view.stage === reach ? liveState(card) : "";
+    const tone = view.stage === reach ? toneOf(card, stages[reach]) : "";
     replace(pane.stepper, stageHop({ stages, at: view.stage, reach, tone, onStep: stepStage }));
     replace(tools, taskHop({ ...neighbours(state.cards, id), onHop: hopTask }));
   }
@@ -398,12 +397,15 @@ export function mountSession(root, id, tools, pane) {
   }
 
   function paintChanges(card) {
-    const shown = Boolean(card?.worktree);
+    const foot = card ? slot("summary", { card }) : null;
+    const tree = Boolean(card?.worktree);
+    const shown = tree || Boolean(foot);
     changes.element.hidden = !shown;
     changes.sash.hidden = !shown;
     if (!shown) return;
+    if (!tree) return changes.update({ diff: "", foot });
     if (view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
-    changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view), foot: slot("summary", { card }) });
+    changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view), foot });
   }
 
   function openFile(path) {
@@ -523,7 +525,6 @@ export function mountSession(root, id, tools, pane) {
       if (plan) pick(plan.id);
     },
     openFile,
-    focus: () => focusDock(),
     review: () => pane.stage("review"),
   };
 

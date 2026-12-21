@@ -39,11 +39,12 @@ test("each stage has the mockup's steps: the brief, drafting and approving the p
   const items = [{ id: "p", kind: "plan", plan: "1. Read\n2. Fix" }, { id: "v", kind: "verdict", approved: true }, todo("t1", [{ content: "Read", status: "completed" }, { content: "Fix", status: "in_progress" }])];
   const stages = stagesOf(card({ state: "running", items, plan: "1. Read\n2. Fix", planState: "accepted" }));
   assert.deepEqual(stages.map((stage) => [stage.id, stage.when]), [["brief", "past"], ["plan", "past"], ["build", "now"], ["review", "next"], ["shipped", "next"]]);
+  assert.deepEqual(stages.map((stage) => stage.name), ["Brief", "Plan", "Build", "Review", "Ship"]);
   assert.deepEqual(stages[0].steps.map((each) => [each.name, each.state, each.item]), [["Write brief", "done", "brief"]]);
   assert.deepEqual(stages[1].steps.map((each) => [each.name, each.state, each.item]), [["Draft plan", "done", "p"], ["Approve plan", "done", "v"]]);
   assert.deepEqual(stages[2].steps.map((each) => [each.name, each.state]), [["Read", "done"], ["Fix", "work"]]);
   assert.equal(stages[2].side, "2/2");
-  assert.deepEqual(stages[3].steps.map((each) => [each.name, each.state]), [["Open pull request", "todo"], ["Review", "todo"], ["Approve", "todo"]]);
+  assert.deepEqual(stages[3].steps.map((each) => [each.name, each.state]), [["Open pull request", "todo"], ["Review clusters", "todo"], ["Approve", "todo"]]);
   assert.deepEqual(stages[4].steps.map((each) => [each.name, each.state]), [["Merge", "todo"], ["Deploy", "todo"]]);
   assert.equal(stages[3].side, "");
 });
@@ -101,4 +102,5 @@ test("a task has changes to review only once its worktree holds a diff that is n
   assert.equal(changed(card({ worktree: "/w/t" }), { diff: null }), false);
   assert.equal(changed(card({ worktree: "" }), { diff: "diff --git a/x b/x" }), false);
   assert.equal(changed(card({ worktree: "/w/t" }), undefined), false);
+  assert.equal(changed(card({ worktree: "/w/t", pull: { state: "MERGED" } }), { diff: "diff --git a/x b/x" }), false);
 });

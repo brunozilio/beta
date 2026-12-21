@@ -69,11 +69,17 @@ function resting(card) {
   return { kind: "idle", lead: t("Paused"), glyph: "" };
 }
 
+function reviewing(card, who) {
+  const ready = card.column === "review" && card.pull.state === "OPEN" && card.pull.checks !== "failing" && card.pull.checks !== "pending";
+  return Boolean(who && ready && waitsOn(card, { kind: "review" }, who));
+}
+
 export function viewOf(card, who) {
   const base = { unread: false, tone: "", dated: true };
   if (card.state === "running") return { ...base, kind: "work", lead: t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card) };
+  if (card.pull && reviewing(card, who)) return { ...base, kind: "need", lead: t("Needs you"), glyph: "wait", unread: true, dated: false };
   if (card.pull) return { ...base, ...pulled(card.pull) };
   return { ...base, ...resting(card) };
 }

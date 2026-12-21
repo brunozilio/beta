@@ -17,7 +17,6 @@ const TALL = 132;
 const GLYPHS = {
   clip: [20, '<path d="M16.2 9.2 9.7 15.7a3.9 3.9 0 0 1-5.5-5.5l7-7a2.6 2.6 0 0 1 3.7 3.7l-6.9 6.9a1.3 1.3 0 0 1-1.8-1.8l6-6"/>'],
   hash: [20, '<path d="M8 3.2 6.2 16.8M13.8 3.2 12 16.8M3.5 7.5h13.5M3 12.5h13.5"/>'],
-  at: [20, '<circle cx="10" cy="10" r="3.2"/><path d="M13.2 7v4.2a2.3 2.3 0 0 0 4.3 1.1A7.5 7.5 0 1 0 14 16.6"/>'],
   slash: [20, '<path d="M12.8 3.2 7.2 16.8"/>'],
   chevron: [12, '<path d="m3.2 4.8 2.8 2.8 2.8-2.8"/>'],
   pencil: [20, '<path d="m3.5 16.5.8-3.6 9.3-9.3a1.7 1.7 0 0 1 2.4 0l.4.4a1.7 1.7 0 0 1 0 2.4l-9.3 9.3Z"/><path d="m12.2 5 2.8 2.8"/>'],
@@ -84,15 +83,12 @@ function createComposer(options) {
   const look = { token: null, level: null, shut: "", files: [] };
   let past = null;
   let asking = 0;
-  const filing = () => Boolean(options.files && task());
   const textarea = h("textarea.dock-text", { rows: 1, role: "combobox" });
   const mirror = h("div.dock-mirror", { "aria-hidden": "true" });
   const thumbs = h("ul.dock-files", { "aria-label": t("Attached images") });
   const context = h("div.dock-context");
   const tool = (name, tip, keys, run, extra = {}) => h("button.icon-btn", { type: "button", "data-tip": tip, "data-keys": keys, "data-side": "top", "aria-label": tip, onclick: run, ...extra }, glyph(name, 16));
-  const hashTool = tool("hash", t("Mention a file"), "#", () => start("#"));
-  const atTool = tool("at", t("Mention an agent"), "@", () => start("@"));
-  const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, hashTool, atTool, tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
+  const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#")), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
   const modelButton = h("button.drop", { type: "button", "aria-haspopup": "dialog", onclick: () => openModels() });
   const effortButton = h("button.drop", { type: "button", "aria-haspopup": "dialog", onclick: () => openEfforts() });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
@@ -218,11 +214,11 @@ function createComposer(options) {
   }
 
   function openModels() {
-    toggleMenu({ anchor: modelButton, label: t("Model"), side: "top-end", groups: [{ items: modelItems("model") }] });
+    toggleMenu({ anchor: modelButton, label: t("Model"), side: "top-end", width: 300, groups: [{ items: modelItems("model") }] });
   }
 
   function openEfforts() {
-    toggleMenu({ anchor: effortButton, label: t("Effort"), side: "top-end", groups: [{ items: EFFORTS.map((each) => ({ label: each.label(), on: each.value === local.effort, run: () => setEffort(each.value) })) }] });
+    toggleMenu({ anchor: effortButton, label: t("Effort"), side: "top-end", width: 168, groups: [{ items: EFFORTS.map((each) => ({ label: each.label(), on: each.value === local.effort, run: () => setEffort(each.value) })) }] });
   }
 
   function actionRows() {
@@ -260,7 +256,7 @@ function createComposer(options) {
   }
 
   async function lookUp() {
-    const signs = filing() ? ["#", "@", "/"] : ["@", "/"];
+    const signs = ["#", "@", "/"];
     const token = tokenAt(textarea.value, textarea.selectionStart, signs);
     const key = token ? `${token.sign}:${token.start}` : "";
     if (!token) look.shut = "";
@@ -343,8 +339,6 @@ function createComposer(options) {
       textarea.placeholder = placeholder;
       textarea.setAttribute("aria-label", placeholder);
     }
-    hashTool.hidden = !filing();
-    atTool.hidden = filing();
     box.classList.toggle("plan", card?.mode === "plan");
     const model = modelLabel(local.model || state.model);
     replace(modelButton, h("span", {}, model), glyph("chevron", 12));
@@ -408,8 +402,8 @@ function createComposer(options) {
   return { element, refresh: paint, focus: () => textarea.focus() };
 }
 
-async function filesOf(id, query) {
-  const found = await attempt(() => api("GET", `/api/cards/${id}/files?q=${encodeURIComponent(query)}`));
+async function filesOf(path, query) {
+  const found = await attempt(() => api("GET", `${path}?q=${encodeURIComponent(query)}`));
   return found?.files || [];
 }
 
@@ -498,7 +492,7 @@ function createDock() {
   const composer = createComposer({
     task: target,
     review: () => Boolean(face()?.review),
-    files: (query) => (target() ? filesOf(target().id, query) : []),
+    files: (query) => (target() ? filesOf(`/api/cards/${target().id}/files`, query) : state.may.drive ? filesOf("/api/squad/files", query) : []),
     model: () => (target() ? target().model : state.picked.model) || "",
     effort: () => (target() ? target().effort : state.picked.effort) || state.effort,
     onModel: (model) => patch("model", model),

@@ -5,12 +5,13 @@ import { ofSquad, squadOf } from "../page/squad.js";
 import { trail } from "../page/top.js";
 
 test("the top bar names the workspace and the place, on a task the board and the task with its key, and on Squads the squad", () => {
-  const names = (view, key = "CHK-208") => trail(view, { workspace: "checkout", key, title: "Refund flow" }).map((step) => step.label);
+  const names = (view, key = "CHK-208") => trail(view, { workspace: "checkout", key, title: "Refund flow" }).map((step) => (step.key ? `${step.key} ${step.label}` : step.label));
   assert.deepEqual(names({ name: "board" }), ["checkout", "Board"]);
   assert.deepEqual(names({ name: "card", id: "x" }), ["Board", "CHK-208 Refund flow"]);
   assert.deepEqual(names({ name: "card", id: "x" }, ""), ["Board", "Refund flow"]);
   assert.deepEqual(names({ name: "projects" }), ["Squads"]);
-  assert.deepEqual(trail({ name: "projects", id: "s" }, { workspace: "checkout", squad: "Payments" }).map((step) => step.label), ["Squads", "Payments"]);
+  assert.deepEqual(trail({ name: "projects", id: "s" }, { workspace: "checkout", squad: "Payments" }).map((step) => [step.label, Boolean(step.still)]), [["Squads", false], ["Payments", true]]);
+  assert.deepEqual(names({ name: "card", id: "x", look: "review" }), ["Board", "CHK-208 Refund flow"]);
   assert.deepEqual(names({ name: "settings", id: "audit" }), ["Settings"]);
 });
 

@@ -40,11 +40,12 @@ const ANYONE: [&str; 7] = [
 ];
 const APPROVER: [&str; 2] = ["POST /api/cards/:id/plan", "POST /api/cards/:id/answer"];
 
-const OPERATOR: [&str; 4] = [
+const OPERATOR: [&str; 5] = [
     "GET /api/accounts",
     "GET /api/mine",
     "GET /api/github",
     "GET /api/github/repos",
+    "GET /api/squad/files",
 ];
 
 fn needed(route: &str) -> Role {

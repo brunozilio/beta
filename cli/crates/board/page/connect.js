@@ -38,6 +38,21 @@ export function actionOf(account, mine, connects) {
   return account.connected ? "use" : "connect";
 }
 
+let repainting = 0;
+
+export function repainted(paint) {
+  repainting += 1;
+  try {
+    paint();
+  } finally {
+    repainting -= 1;
+  }
+}
+
+export function walkedAway() {
+  return repainting === 0;
+}
+
 export function sectionHead(title, count, ...actions) {
   return h("div.set-head", {}, h("h2", {}, title), count ? h("span.set-count", {}, count) : null, h("span.grow"), actions);
 }

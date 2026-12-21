@@ -108,7 +108,7 @@
   padding: 40px 48px var(--dock-room);
   overflow: auto;
 }
-.in-key { display: flex; align-items: center; gap: 8px; margin: 0 0 -10px; font-size: var(--type-meta); color: var(--text-3); }
+.in-key { margin: 0 0 -10px; font-size: var(--type-meta); color: var(--text-3); }
 .in-head { max-width: 560px; margin: 0; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -0.01em; text-wrap: balance; }
 .in-link { font: inherit; letter-spacing: inherit; color: inherit; text-align: left; border-radius: var(--radius-xs); }
 .in-facts { margin: 0; display: flex; align-items: center; gap: 14px; font-size: var(--type-ui); color: var(--text-2); }
@@ -132,7 +132,12 @@
 .in-plan .prop-body { max-height: 360px; overflow: auto; }
 .in-detail .ask { margin: 0; box-shadow: none; }
 .in-detail .verdict { margin-top: -4px; }
+.in-detail > .cmd { display: flex; width: 100%; max-width: 520px; min-width: 0; padding: 12px 14px; border-radius: var(--radius-l); background: var(--bg-page); box-shadow: inset 0 0 0 1px var(--line); }
+.in-detail > .cmd .cmdline { padding: 0; font: var(--type-meta) / 20px var(--code); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.in-detail > .cmd .cmd-prompt { color: var(--text-3); }
+.in-detail > .codecard { width: 100%; max-width: 640px; }
 .in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.in-actions > .say.yes:first-child { margin-left: -10px; }
 .in-actions .icon { width: 16px; height: 16px; }
 .in-snooze { height: 34px; padding: 0 10px; color: var(--text-3); }
 

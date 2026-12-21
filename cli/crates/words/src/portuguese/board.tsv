@@ -10,7 +10,6 @@ Always allow {}	Sempre permitir {}
 Answer	Resposta
 Answered	Respondido
 Approved	Aprovado
-Ask a follow-up	Continuar a conversa
 Asked	Perguntou
 Asks to use {}	Pede para usar {}
 Audit	Auditoria
@@ -56,7 +55,6 @@ Edit {}?	Editar {}?
 Edit|tool	Editar
 Effort	Esforço
 Esc	Esc
-Esc to cancel	Esc para cancelar
 Extra high	Muito alto
 Failed|state	Falhou
 Fetch|tool	Buscar
@@ -82,7 +80,6 @@ Map|tool	Mapear
 Max	Máximo
 Medium	Médio
 Mention a file	Mencionar um arquivo
-Mention an agent	Mencionar um agente
 Model	Modelo
 Move to done	Mover para concluído
 Name	Nome
@@ -400,7 +397,6 @@ Back to the task	Voltar à tarefa
 Checks are failing	As verificações estão falhando
 Checks are still running	As verificações ainda estão rodando
 Checks passing	Verificações passando
-Create a merge commit	Criar um commit de merge
 Deleted	Removido
 Edit note	Editar nota
 Leave a note for the agent	Deixe uma nota para o agente
@@ -413,7 +409,6 @@ Moves the task to Done without a pull request	Move a tarefa para Concluído sem 
 Moves the task to Done; the pull request stays as it is on GitHub	Move a tarefa para Concluído; o pull request fica como está no GitHub
 New	Novo
 No changes to review	Nenhuma mudança para revisar
-No notes yet	Nenhuma nota ainda
 Note on this line	Nota nesta linha
 Notes	Notas
 Opening…	Abrindo…
@@ -424,9 +419,6 @@ Remove note	Remover nota
 Renamed	Renomeado
 Request changes	Pedir mudanças
 Review	Revisão
-Send notes	Enviar notas
-Send {} note	Enviar {} nota
-Send {} notes	Enviar {} notas
 Sending…	Enviando…
 Sends the notes to the agent and asks for changes	Envia as notas ao agente e pede mudanças
 Sent	Enviada
@@ -531,7 +523,6 @@ Mapped	Mapeou
 Ran	Rodou
 Read|done	Leu
 Retrying	Tentando de novo
-Review|step	Revisão
 Searched	Pesquisou
 Task stopped	Tarefa parada
 Waiting on you	Esperando por você
@@ -573,3 +564,14 @@ Delete “{}”? Its folders stay on disk.	Excluir “{}”? As pastas continuam
 {} deleted	{} excluído
 Squad actions	Ações do squad
 Delete squad	Excluir squad
+Review clusters	Revisar os grupos
+Ship	Entregar
+Wants to run a command	Quer executar um comando
+Squash	Squash
+Rebase	Rebase
+Send the notes to the agent	Enviar as notas ao agente
+Merge commit	Commit de merge
+Show clusters	Mostrar os grupos
+Hide clusters	Ocultar os grupos
+Show notes	Mostrar as notas
+Hide notes	Ocultar as notas
