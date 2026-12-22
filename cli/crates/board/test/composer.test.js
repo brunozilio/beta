@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buttonOf, changedRows, commandGroups, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
 import { moved } from "../page/menu.js";
-import { effortLabel, modelRows, nearest, powerOf, rangeOf, stepped } from "../page/models.js";
+import { EFFORTS, effortAt, effortLabel, modelRows, nearest, stepped } from "../page/models.js";
+import { createPicker } from "../page/picker.js";
 import { MOST, roomFor } from "../page/pictures.js";
+import { fakeDom, press } from "./fakedom.js";
 
 test("an empty field stops the running agent, and text or an image sends instead", () => {
   assert.equal(buttonOf({ text: "  ", images: 0, titled: false, running: true }), "stop");
@@ -101,21 +103,30 @@ test("only the queued rows that changed enter or leave, so the rest stay still",
   assert.deepEqual(changedRows([], []), { leaving: [], entering: [] });
 });
 
-test("the power slider climbs the newest model of each family of the provider, from the weakest at high to the strongest at extra high", () => {
-  const models = ["a:claude-haiku-4-5", "a:claude-sonnet-4-5", "a:claude-sonnet-5", "a:claude-opus-5-5", "a:claude-opus-5-5-fast", "b:gpt-6"];
-  const stops = rangeOf(models, "a:claude-opus-5-5").map((stop) => `${stop.model} ${stop.effort}`);
-  assert.deepEqual(stops, ["a:claude-haiku-4-5 high", "a:claude-sonnet-5 low", "a:claude-sonnet-5 medium", "a:claude-opus-5-5 low", "a:claude-opus-5-5 medium", "a:claude-opus-5-5 high", "a:claude-opus-5-5 xhigh"]);
-  assert.deepEqual(rangeOf(["b:gpt-6", "b:gpt-6-mini"], "b:gpt-6"), []);
+test("the effort slider holds every effort up to max, and one it does not know stands at high", () => {
+  assert.deepEqual(EFFORTS.map((each) => effortAt(each.value)), [0, 1, 2, 3, 4]);
+  assert.equal(EFFORTS.at(-1).value, "max");
+  assert.equal(EFFORTS[effortAt("nonsense")].value, "high");
 });
 
-test("a choice off the range keeps the slider to that model's efforts, and max leaves it to the advanced choice", () => {
-  const models = ["a:claude-sonnet-5", "a:claude-opus-5-5"];
-  const across = powerOf(models, "a:claude-opus-5-5", "high");
-  assert.deepEqual([across.range, across.at, across.stops.length], [true, 3, 5]);
-  const alone = powerOf(models, "a:claude-sonnet-5", "medium");
-  assert.deepEqual([alone.range, alone.at, alone.stops.map((stop) => stop.effort)], [false, 1, ["low", "medium", "high", "xhigh"]]);
-  assert.equal(powerOf(models, "a:claude-opus-5-5", "max").at, -1);
-  assert.equal(powerOf(["b:gpt-6"], "b:gpt-6", "low").range, false);
+test("the picker opens the effort beside a Model row, and the row opens the models and comes back with the one chosen", () => {
+  const body = fakeDom();
+  const local = { models: ["claude:claude-opus-5-5", "claude:claude-sonnet-5"], model: "claude:claude-opus-5-5", effort: "max" };
+  const picker = createPicker({ now: () => local, choose: (fields) => Object.assign(local, fields) });
+  body.append(picker.button);
+  const rows = () => body.querySelectorAll(".sel-row").map((each) => each.querySelector(".sel-label").textContent);
+  picker.open("effort");
+  assert.equal(body.querySelector(".power").getAttribute("aria-valuenow"), "5");
+  assert.deepEqual(rows(), ["Model"]);
+  press(body.querySelector(".power"), "ArrowLeft");
+  assert.equal(local.effort, "xhigh");
+  body.querySelector(".sel-row").click();
+  assert.deepEqual(rows(), ["Opus 5.5", "Sonnet 5"]);
+  body.querySelectorAll(".sel-row")[1].click();
+  assert.deepEqual([local.model, local.effort], ["claude:claude-sonnet-5", "xhigh"]);
+  assert.deepEqual(rows(), ["Model"]);
+  picker.open("model");
+  assert.deepEqual(rows(), ["Opus 5.5", "Sonnet 5"]);
 });
 
 test("the arrows move the power one stop and stop at both ends, and a press lands on the nearest stop", () => {
