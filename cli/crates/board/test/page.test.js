@@ -6,7 +6,7 @@ import { detailsOf, whenOf } from "../page/figures.js";
 import { repeated, tallyOf } from "../page/folding.js";
 import { brandName, brandOf } from "../page/logos.js";
 import { markdown } from "../page/md.js";
-import { modelChoices, modelLabel } from "../page/models.js";
+import { byProvider, modelChoices, modelLabel } from "../page/models.js";
 import { crumbs, toggled } from "../page/paths.js";
 import { dataOf, fitted } from "../page/pictures.js";
 
@@ -47,12 +47,21 @@ test("a model is named by its family and version, and by its id when the name is
   assert.equal(modelLabel("claude:claude-sonnet-4-20250514"), "Sonnet 4");
   assert.equal(modelLabel("compatible:llama3:8b"), "llama3:8b");
   const rows = modelChoices(["a:claude-opus-5-5", "a:claude-opus-5-5-fast", "b:gpt-6"]);
-  assert.deepEqual(rows.map((row) => [row.title, row.line]), [
-    ["claude-opus-5-5", "a"],
-    ["claude-opus-5-5-fast", "a"],
-    ["gpt-6", "b"],
+  assert.deepEqual(rows.map((row) => [row.value, row.title]), [
+    ["a:claude-opus-5-5", "claude-opus-5-5"],
+    ["a:claude-opus-5-5-fast", "claude-opus-5-5-fast"],
+    ["b:gpt-6", "gpt-6"],
   ]);
-  assert.equal(modelChoices(["a:gpt-6"])[0].line, "");
+});
+
+test("the models are listed under their provider, named once however many it has", () => {
+  const groups = byProvider(modelChoices(["claude:claude-opus-5-5", "openai:gpt-6", "claude:claude-sonnet-5", "compatible:llama3:8b"]));
+  assert.deepEqual(groups.map((group) => [group.name, group.rows.map((row) => row.title)]), [
+    ["Claude", ["Opus 5.5", "Sonnet 5"]],
+    ["ChatGPT", ["gpt-6"]],
+    ["OpenAI-compatible API", ["llama3:8b"]],
+  ]);
+  assert.deepEqual(byProvider([]), []);
 });
 
 test("every provider of the program but the one with no brand has its name and logo", () => {
