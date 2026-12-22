@@ -131,3 +131,9 @@ test("the stage in the header is its icon alone, named with its state where only
   assert.deepEqual(seen("need"), ["Review · Waiting", "stage-at need"]);
   assert.deepEqual(seen("fail"), ["Review · Failed", "stage-at fail"]);
 });
+
+test("the end of a task clears the message box on a phone, so its last buttons can be reached", () => {
+  const paddings = [...readFileSync(new URL("../page/timeline.css", import.meta.url), "utf8").matchAll(/^\s*\.timeline \{[^}]*padding: ([^;]+);/gm)].map(([, padding]) => padding);
+  assert.equal(paddings.length, 2);
+  for (const padding of paddings) assert.match(padding, /var\(--dock-room\)/);
+});

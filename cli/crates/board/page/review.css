@@ -161,7 +161,7 @@
 .rv-merged { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border: 1px solid var(--line); border-radius: var(--radius-s); font-size: var(--type-ui); font-weight: 500; color: var(--text-2); }
 .rv-merged .icon { width: 16px; height: 16px; color: var(--pass); }
 .rv-merged span { color: var(--text-3); }
-.rv-verdict-row { display: flex; justify-content: space-between; gap: 8px; }
+.rv-verdict-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .rv-verdict-row .btn { min-width: 0; padding: 0 8px; font-size: var(--type-meta); }
 .rv .btn[aria-disabled="true"], .rv .btn[aria-disabled="true"]:hover { border-color: var(--line); background: var(--bg-card); box-shadow: none; color: var(--text-3); cursor: default; transform: none; }
 .rv .btn.ghost[aria-disabled="true"], .rv .btn.ghost[aria-disabled="true"]:hover { border-color: transparent; background: none; }

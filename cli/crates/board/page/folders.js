@@ -1,7 +1,7 @@
 import { h, icon, replace, split } from "./dom.js";
 import { api, attempt, state } from "./app.js";
 import { githubRow } from "./hub.js";
-import { toggleMenu } from "./menu.js";
+import { openMenu, toggleMenu } from "./menu.js";
 import { crumbs, toggled } from "./paths.js";
 import { cloneOf } from "./squads.js";
 import { many, t } from "./words.js";
@@ -73,7 +73,7 @@ export function repositoriesField({ folders, change, near }) {
     );
   }
 
-  async function choose() {
+  async function choose(show = toggleMenu) {
     if (add.getAttribute("aria-busy")) return;
     add.setAttribute("aria-busy", "true");
     const hub = await attempt(() => api("GET", "/api/github"));
@@ -83,17 +83,19 @@ export function repositoriesField({ folders, change, near }) {
     let head = null;
     if (!hub.connected) {
       head = h("div.sq-hub");
-      githubRow(head);
+      githubRow(head, () => choose(openMenu));
     }
     const listed = () => (found?.repos || []).map((each) => ({ label: each.name, icon: "repo", side: each.private ? t("Private") : "", on: added(each.name) || cloning.has(each.name), run: () => clone(each.name) }));
-    const server = state.may.manage ? [{ label: t("Choose a folder on the server…"), icon: "folder", leaves: true, run: () => browse(near() ? split(near()).dir : "") }] : [];
-    toggleMenu({ keep: true,
+    const server = state.may.manage ? [{ label: t("Choose a folder…"), icon: "folder", leaves: true, run: () => browse(near() ? split(near()).dir : "") }] : [];
+    show({
+      keep: true,
       anchor: add,
       label: t("Repositories"),
       head,
       groups: () => [hub.connected ? { label: HOST, items: listed() } : null, server.length ? { label: t("Folders"), items: server } : null].filter(Boolean),
-      search: true,
+      search: hub.connected,
       placeholder: t("Search repositories…"),
+      empty: hub.connected ? "" : t("No repositories"),
     });
   }
 
@@ -117,7 +119,8 @@ export function repositoriesField({ folders, change, near }) {
       { "aria-label": t("Current folder") },
       crumbs(here.path).map((each) => h("button", { type: "button", "aria-current": each.path === here.path ? "true" : null, onclick: () => browse(each.path) }, each.name)),
     );
-    toggleMenu({ keep: true,
+    openMenu({
+      keep: true,
       anchor: add,
       label: t("Folders"),
       head: trail,

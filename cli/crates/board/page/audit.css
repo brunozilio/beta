@@ -23,7 +23,7 @@
 
 .au-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--type-meta); }
 .au-table th { padding: 10px 12px 8px; text-align: left; font-size: var(--type-small); font-weight: 500; color: var(--text-3); border-bottom: 1px solid var(--line); }
-.au-table th:nth-child(1) { width: 150px; }
+.au-table th:nth-child(1) { width: 196px; }
 .au-table th:nth-child(2) { width: 18%; }
 .au-table th:nth-child(3) { width: 26%; }
 .au-table td { padding: 9px 12px; vertical-align: top; border-bottom: 1px solid var(--line); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

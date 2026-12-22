@@ -44,9 +44,18 @@
 .sq-trail button { padding: 2px 5px; border-radius: var(--radius-xs); font-size: var(--type-small); color: var(--text-3); }
 .sq-trail button + button::before { content: "›"; margin-right: 6px; color: var(--text-3); }
 .sq-trail button[aria-current="true"] { color: var(--text); }
-.sq-hub { flex-direction: column; align-items: stretch; }
-.sq-hub .use-head h2 { font-size: var(--type-ui); }
-.sq-hub .sign-row { flex-wrap: wrap; gap: 10px; }
+.sq-hub { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 0 2px; }
+.sel-head:has(> .sq-hub) { padding-block: 4px; }
+.sq-hub .use-head { gap: 10px; min-height: 34px; }
+.sq-hub .use-head :is(h2, .btn) { flex: none; }
+.sq-hub .use-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sq-hub .btn { height: 28px; padding: 0 10px; font-size: var(--type-meta); }
+.sq-hub .btn.ghost { margin-right: -10px; }
+.sq-hub .sign-row { flex-direction: column; align-items: stretch; gap: 10px; }
+.sq-hub .sign-link { align-self: stretch; }
+.sq-hub .sign-code { justify-content: space-between; }
+.sq-hub > :is(.sign-row, .sign-problem) { padding-bottom: 8px; }
+.sq-hub :is(.sign-link, .sign-code, .sign-problem) { margin: 0; }
 .sq-refused { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: var(--text-3); }
 .sq-refused h1 { margin: 0; font-size: var(--type-title); font-weight: 500; color: var(--text); }
 @media (hover: hover) {

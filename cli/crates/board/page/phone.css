@@ -72,14 +72,16 @@
   .task-name { display: flex; align-items: center; width: 100%; min-height: 44px; text-align: left; border-radius: var(--radius-s); }
   .task-name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--type-title); font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
   .task-name[aria-expanded="true"] > span { display: block; max-height: 40dvh; overflow-y: auto; }
-  .task-next { flex: none; display: block; max-width: 42vw; height: 44px; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; }
+  .task-next { flex: none; display: block; max-width: 46vw; height: 44px; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; }
   .task-next[hidden] { display: none; }
 
   .view-pane.narrow :is(.task-stages, .changes.sized, .rv-rail, .rv-side).over:not([hidden]) { width: calc(100% - 48px); padding-bottom: 24px; box-shadow: 0 0 0 100vmax var(--bg-scrim); }
   .stage-head, .step { min-height: 44px; }
 
-  .sel { max-height: calc(100dvh - 88px); }
+  .sel { max-height: min(calc(100dvh - 88px), var(--sel-free, 100dvh)); }
   .sel-row, .sel-row.two { min-height: 44px; align-items: center; }
+  .sel-row:not(.command-list *) { padding-block: 7px; }
+  .sel-label, .sel-note, .sel-side { white-space: normal; overflow-wrap: anywhere; }
   .side-who { gap: 1px; }
   .toast-stack { inset: calc(env(safe-area-inset-top) + 68px) 12px auto; }
   .console-panel { inset: env(safe-area-inset-top) 0 0; width: auto; border: 0; border-radius: 0; z-index: 60; }

@@ -86,3 +86,9 @@ test("the squads screen renders the tracker fields the server lists and names no
   assert.doesNotMatch(page, /jira|confluence|zephyr/i);
   assert.match(page, /source\.field/);
 });
+
+test("a button drawn as a field takes the field's focus border from the keyboard only", () => {
+  const styles = readFileSync(new URL("../page/styles.css", import.meta.url), "utf8");
+  const focused = [...styles.matchAll(/^\s*([^{}\n]*\.input[^{}\n]*:focus[^{}\n]*) \{ border-color: var\(--ring-focus\)/gm)].map(([, selector]) => selector);
+  assert.deepEqual(focused, [".input:not(button):focus, button.input:focus-visible"]);
+});

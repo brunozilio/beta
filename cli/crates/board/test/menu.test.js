@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachMenu, filtered, firstAt, moved, numbered, openMenu, placed, steered } from "../page/menu.js";
+import { attachMenu, filtered, firstAt, hiding, moved, numbered, openMenu, placed, steered, widened } from "../page/menu.js";
 import { modelGroups } from "../page/modelmenu.js";
 import { modelRows } from "../page/models.js";
 import { tipAt, watchTips, within } from "../page/tips.js";
@@ -42,21 +42,59 @@ test("the menu opens on the row that is ticked, and on the first match while fil
   assert.equal(firstAt([], false), -1);
 });
 
+const at = ({ left, top, origin }) => ({ left, top, origin });
+
 test("the menu opens above its button when asked or when there is no room below, and stays inside the window", () => {
   const room = { width: 1000, height: 800 };
   const size = { width: 240, height: 300 };
-  assert.deepEqual(placed({ left: 10, top: 100, bottom: 136 }, size, room, "bottom"), { left: 10, top: 142, origin: "top left" });
-  assert.deepEqual(placed({ left: 10, top: 740, bottom: 776 }, size, room, "top"), { left: 10, top: 434, origin: "bottom left" });
+  assert.deepEqual(at(placed({ left: 10, top: 100, bottom: 136 }, size, room, "bottom")), { left: 10, top: 142, origin: "top left" });
+  assert.deepEqual(at(placed({ left: 10, top: 740, bottom: 776 }, size, room, "top")), { left: 10, top: 434, origin: "bottom left" });
   assert.equal(placed({ left: 10, top: 700, bottom: 736 }, size, room).origin, "bottom left");
   assert.equal(placed({ left: 900, top: 10, bottom: 40 }, size, room, "bottom").left, 752);
-  assert.equal(placed({ left: 2, top: 20, bottom: 50 }, size, room, "top").top, 8);
+});
+
+test("a menu asked for one side takes the other when only that one holds it", () => {
+  const room = { width: 1000, height: 800 };
+  const size = { width: 240, height: 300 };
+  assert.equal(placed({ left: 2, top: 20, bottom: 50 }, size, room, "top").top, 56);
+  assert.equal(placed({ left: 2, top: 700, bottom: 736 }, size, room, "bottom").top, 394);
+});
+
+test("a menu with no room for its height on either side is cut to the larger one and never leaves the window", () => {
+  const room = { width: 390, height: 500 };
+  const spot = placed({ left: 16, right: 60, top: 200, bottom: 240 }, { width: 374, height: 372 }, room, "bottom");
+  assert.deepEqual([spot.top, spot.free, spot.bottom], [246, 246, 8]);
+  const short = placed({ left: 16, right: 60, top: 100, bottom: 144 }, { width: 374, height: 372 }, { width: 390, height: 260 }, "bottom");
+  assert.deepEqual([short.top, short.free, short.bottom], [52, 200, 8]);
+});
+
+test("a menu above its button hangs from its foot, so filtering it leaves no gap", () => {
+  const spot = placed({ left: 10, top: 740, bottom: 776 }, { width: 240, height: 300 }, { width: 1000, height: 800 }, "top");
+  assert.equal(spot.up, true);
+  assert.equal(spot.bottom, 66);
+});
+
+test("a menu is as wide as its content between a least and a most, never wider than the window", () => {
+  const room = { width: 1440 };
+  assert.equal(widened(90, room), 240);
+  assert.equal(widened(281.2, room), 282);
+  assert.equal(widened(900, room), 440);
+  assert.equal(widened(90, room, 320), 320);
+  assert.equal(widened(900, { width: 390 }), 374);
+});
+
+test("a list says on which sides it has more rows than it shows", () => {
+  assert.deepEqual(hiding(0, 300, 300), { above: false, below: false });
+  assert.deepEqual(hiding(0, 300, 620), { above: false, below: true });
+  assert.deepEqual(hiding(100, 300, 620), { above: true, below: true });
+  assert.deepEqual(hiding(319.5, 300, 620), { above: true, below: false });
 });
 
 test("a menu may line up with its button's right edge, below or above it", () => {
   const room = { width: 1000, height: 800 };
   const size = { width: 240, height: 300 };
-  assert.deepEqual(placed({ left: 600, right: 624, top: 100, bottom: 124 }, size, room, "bottom-end"), { left: 384, top: 130, origin: "top right" });
-  assert.deepEqual(placed({ left: 600, right: 624, top: 700, bottom: 724 }, size, room, "top-end"), { left: 384, top: 394, origin: "bottom right" });
+  assert.deepEqual(at(placed({ left: 600, right: 624, top: 100, bottom: 124 }, size, room, "bottom-end")), { left: 384, top: 130, origin: "top right" });
+  assert.deepEqual(at(placed({ left: 600, right: 624, top: 700, bottom: 724 }, size, room, "top-end")), { left: 384, top: 394, origin: "bottom right" });
   assert.equal(placed({ left: 10, right: 34, top: 100, bottom: 124 }, size, room, "bottom-end").left, 8);
 });
 
@@ -134,6 +172,26 @@ test("a filtered menu shows its key in the field, numbers its rows, ticks the cu
   assert.deepEqual(picked, ["High"]);
   assert.equal(box.isConnected, false);
   assert.equal(document.activeElement, anchor);
+});
+
+test("a filter never changes the width of its menu, and a row reached by the keys shows its whole text", () => {
+  const body = fakeDom();
+  const anchor = element();
+  body.append(anchor);
+  openMenu({ anchor, label: "Send to", search: true, groups: [{ items: ["Short", "Another"].map((label) => ({ label, run() {} })) }] });
+  const box = body.querySelector(".sel");
+  const width = box.style.width;
+  assert.match(width, /^[0-9]+px$/);
+  const input = box.querySelector(".sel-input");
+  input.value = "sho";
+  input.dispatchEvent(new Event("input"));
+  assert.equal(box.querySelectorAll(".sel-row").length, 1);
+  assert.equal(box.style.width, width);
+  input.value = "";
+  input.dispatchEvent(new Event("input"));
+  assert.equal(box.querySelectorAll(".whole").length, 0);
+  press(box, "ArrowDown");
+  assert.deepEqual(box.querySelectorAll(".whole").map((each) => each.textContent), ["Another"]);
 });
 
 test("the models of each provider sit under one heading with its logo, and searching a provider keeps its models", () => {

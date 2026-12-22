@@ -3,6 +3,10 @@ import { t } from "./words.js";
 
 const GAP = 6;
 const EDGE = 8;
+const LEAST = 240;
+const MOST = 440;
+const LOWEST = 200;
+const TICK = 24;
 
 export function filtered(groups, query) {
   const wanted = String(query || "").trim().toLowerCase();
@@ -43,14 +47,26 @@ export function steered(key, at, count, mode) {
   return null;
 }
 
+export function widened(natural, room, least = 0) {
+  const from = Math.max(LEAST, least);
+  return Math.min(Math.max(Math.ceil(natural), from), Math.max(MOST, from), room.width - 2 * EDGE);
+}
+
 export function placed(from, size, room, side) {
   const [vertical, edge] = String(side || "").split("-");
+  const above = from.top - GAP - EDGE;
   const below = room.height - from.bottom - GAP - EDGE;
-  const up = vertical === "top" || (vertical !== "bottom" && size.height > below && from.top > below);
+  const up = vertical === "top" ? size.height <= above || above >= below : size.height > below && above > below;
   const wanted = edge === "end" ? from.right - size.width : from.left;
-  const left = Math.min(Math.max(wanted, EDGE), room.width - size.width - EDGE);
-  const top = up ? from.top - GAP - size.height : from.bottom + GAP;
-  return { left, top: Math.max(top, EDGE), origin: `${up ? "bottom" : "top"} ${edge === "end" ? "right" : "left"}` };
+  const left = Math.max(Math.min(wanted, room.width - size.width - EDGE), EDGE);
+  const free = Math.min(Math.max(up ? above : below, LOWEST), room.height - 2 * EDGE);
+  const height = Math.min(size.height, free);
+  const top = up ? Math.max(from.top - GAP - height, EDGE) : Math.min(from.bottom + GAP, room.height - EDGE - height);
+  return { left, top, bottom: room.height - top - height, free, up, origin: `${up ? "bottom" : "top"} ${edge === "end" ? "right" : "left"}` };
+}
+
+export function hiding(at, seen, whole) {
+  return { above: at > 1, below: at + seen < whole - 1 };
 }
 
 let shown = null;
@@ -58,8 +74,20 @@ let made = 0;
 
 function lister({ label, numbers, empty, owner, pick, many = false }) {
   const id = `menu-${++made}`;
-  const list = h("div.sel-list", { role: "listbox", id: `${id}-list`, "aria-label": label, "aria-multiselectable": many ? "true" : null });
+  const list = h("div.sel-list", { role: "listbox", onscroll: cue, id: `${id}-list`, "aria-label": label, "aria-multiselectable": many ? "true" : null });
   const kept = { at: -1, rows: [], all: [] };
+
+  function cue() {
+    const { above, below } = hiding(list.scrollTop, list.clientHeight, list.scrollHeight);
+    list.classList.toggle("above", above);
+    list.classList.toggle("below", below);
+  }
+
+  function whole(line, item) {
+    const cut = [...line.querySelectorAll(".sel-label"), ...line.querySelectorAll(".sel-note"), ...line.querySelectorAll(".sel-side")].some((each) => each.scrollWidth > each.clientWidth);
+    if (cut) line.dataset.tip = [`${item.dim || ""}${item.label}`, item.note, typeof item.side === "string" ? item.side : ""].filter(Boolean).join(" · ");
+    else delete line.dataset.tip;
+  }
 
   function row(item, index) {
     const number = numbers ? kept.all.indexOf(item) : -1;
@@ -71,6 +99,8 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
         role: "option",
         "aria-selected": String(index === kept.at),
         "aria-checked": item.on === undefined ? null : String(item.on),
+        "data-side": "top",
+        onpointerover: (event) => whole(event.currentTarget, item),
         onpointermove: () => index !== kept.at && mark(index),
         onpointerdown: (event) => event.preventDefault(),
         onclick: () => pick(item),
@@ -96,24 +126,31 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
         : h("p.sel-none", {}, empty || t("No matches")),
     );
     mark(kept.at);
+    cue();
   }
 
-  function mark(next) {
+  function mark(next, keyed = false) {
     kept.at = next;
-    for (const each of list.querySelectorAll(".sel-row")) each.setAttribute("aria-selected", String(each.id === `${id}-${next}`));
+    for (const each of list.querySelectorAll(".sel-row")) {
+      const on = each.id === `${id}-${next}`;
+      each.setAttribute("aria-selected", String(on));
+      each.classList.toggle("whole", on && keyed);
+    }
     const hot = list.querySelector(`#${id}-${next}`);
     if (hot) owner().setAttribute("aria-activedescendant", hot.id);
     else owner().removeAttribute("aria-activedescendant");
     hot?.scrollIntoView({ block: "nearest" });
   }
 
-  return { id, list, kept, paint, mark };
+  return { list, kept, paint, mark, cue };
 }
 
-function put(box, anchor, side, fit) {
-  if (fit) box.style.width = `${anchor.getBoundingClientRect().width}px`;
-  const spot = placed(anchor.getBoundingClientRect(), { width: box.offsetWidth, height: box.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, side);
-  Object.assign(box.style, { left: `${spot.left}px`, top: `${spot.top}px`, transformOrigin: spot.origin });
+function put(box, anchor, side) {
+  box.style.setProperty("--sel-free", "100dvh");
+  const room = { width: window.innerWidth, height: window.innerHeight };
+  const spot = placed(anchor.getBoundingClientRect(), { width: box.offsetWidth, height: box.offsetHeight }, room, side);
+  box.style.setProperty("--sel-free", `${spot.free}px`);
+  Object.assign(box.style, { left: `${spot.left}px`, top: spot.up ? "auto" : `${spot.top}px`, bottom: spot.up ? `${spot.bottom}px` : "auto", transformOrigin: spot.origin });
 }
 
 export function toggleMenu(options) {
@@ -145,7 +182,6 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
   const field = input && h("div.sel-field", {}, input, keycap ? h("kbd.sel-key", { "aria-hidden": "true" }, keycap) : null);
   const box = h(`div.sel${instant ? ".now" : ""}`, { role: "dialog", "aria-label": label, onkeydown: key }, field, head && h("div.sel-head", {}, head), menu.list);
   const focused = input || menu.list;
-  if (width) box.style.width = `${width}px`;
 
   function pick(item) {
     if (!keep || item.leaves) {
@@ -170,7 +206,7 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
     const next = steered(event.key, kept.at, kept.rows.length, search ? "search" : "menu");
     if (!next) return;
     event.preventDefault();
-    if ("at" in next) menu.mark(next.at);
+    if ("at" in next) menu.mark(next.at, true);
     else if (next.close) close(true);
     else if (kept.rows[next.pick]) pick(kept.rows[next.pick]);
   }
@@ -182,6 +218,7 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
   function close(back) {
     if (shown?.box !== box) return;
     shown = null;
+    if (back) focused.blur();
     box.remove();
     window.removeEventListener("pointerdown", outside, true);
     window.removeEventListener("resize", leave);
@@ -194,8 +231,13 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
   }
 
   menu.paint(groups(), query, -1);
+  box.style.width = "max-content";
   document.body.append(box);
-  put(box, anchor, side, false);
+  const bar = menu.list.offsetWidth - menu.list.clientWidth;
+  box.style.width = `${widened(box.getBoundingClientRect().width + bar + (keep ? TICK : 0), { width: window.innerWidth }, width)}px`;
+  put(box, anchor, side);
+  menu.mark(menu.kept.at);
+  menu.cue();
   anchor.setAttribute("aria-expanded", "true");
   window.addEventListener("pointerdown", outside, true);
   window.addEventListener("resize", leave);
@@ -220,7 +262,9 @@ export function attachMenu({ field, anchor = field, label, side = "top", fit = f
   }
 
   function place() {
-    put(box, anchor, side, fit);
+    if (fit) box.style.width = `${anchor.getBoundingClientRect().width}px`;
+    put(box, anchor, side);
+    menu.cue();
   }
 
   function show(groups, at = -1) {
@@ -240,7 +284,7 @@ export function attachMenu({ field, anchor = field, label, side = "top", fit = f
     const next = steered(event.key, kept.at, kept.rows.length, "field");
     if (!next) return false;
     event.preventDefault();
-    if ("at" in next) menu.mark(next.at);
+    if ("at" in next) menu.mark(next.at, true);
     else if (next.close) (onEscape || hide)();
     else kept.rows[next.pick].run();
     return true;
