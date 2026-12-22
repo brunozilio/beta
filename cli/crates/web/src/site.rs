@@ -2,6 +2,8 @@ use crate::board::Boarded;
 use crate::browsers::{self, Reaching};
 use crate::directory::Provisioned;
 use crate::door::Door;
+use crate::mcp::Calls;
+use crate::oauth::{self, Documents};
 use crate::terminals::Terminals;
 use crate::{pages, passkeys, wording};
 use access::{Permission, Principal, SignOn};
@@ -31,6 +33,8 @@ pub struct Site {
     pub board: Option<Boarded>,
     pub terminals: Option<Terminals>,
     pub browsers: Option<Reaching>,
+    pub documents: Option<Arc<dyn Documents>>,
+    pub calls: Calls,
 }
 
 pub type Noted = Box<dyn Fn(Option<&Principal>, &str) + Send + Sync>;
@@ -181,6 +185,8 @@ impl Site {
             ("POST", "/api/connect/code") => self.connected(request, responder),
             ("POST", "/api/connect/leave") => self.disconnect(request, responder),
             ("POST", "/api/terminal" | "/api/terminal/keys") => self.terminal(request, responder),
+            (_, oauth::RESOURCE) => self.mcp(request, responder),
+            (_, path) if oauth::takes(path) => self.oauth(request, responder),
             (_, path) if browsers::takes(path) => self.browser(request, responder),
             (_, path) if passkeys::takes(path) => self.passkey(request, responder),
             (_, path) if self.boards(path, request) => self.relay(request, responder),

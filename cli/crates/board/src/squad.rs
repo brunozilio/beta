@@ -71,6 +71,11 @@ impl Board {
         found.map(each).collect()
     }
 
+    pub fn squads_seen(&self, person: &Person) -> Value {
+        let found = self.squad_of(person);
+        found.map_or(Value::Array(Vec::new()), |(_, squads)| squads)
+    }
+
     pub(crate) fn squad_of(&self, person: &Person) -> Result<(Value, Value), String> {
         let squads = self.squads(person);
         let kept = kept(&self.flow.data, &person.id)?;

@@ -17,6 +17,7 @@ use model::{Thread, read_all, values};
 
 pub use acts::of as act;
 pub use anchor::{Changed, HEAD, changed, find, matched, path_of, starts};
+pub use edits::KINDS;
 
 pub const ROUTES: [&str; 7] = [
     "POST /api/cards/:id/threads",

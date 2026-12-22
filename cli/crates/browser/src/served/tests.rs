@@ -107,3 +107,18 @@ fn a_home_without_an_extension_is_looked_at_without_making_one() {
     assert_eq!(seen(&Home::lent(&folder)).unwrap(), Seen::default());
     assert!(!folder.exists());
 }
+
+#[test]
+fn a_connected_app_gets_the_browser_tools_but_never_one_that_moves_files() {
+    let read = |text: &str| json::parse(text).unwrap();
+    assert!(super::offers("navigate") && !super::offers("file_upload"));
+    assert!(
+        super::offered()
+            .iter()
+            .all(|tool| tool.get("inputSchema").is_some())
+    );
+    assert!(super::files("computer", &read(r#"{"save_to_disk":true}"#)));
+    let nested = r#"{"actions":[{"name":"file_upload","input":{"paths":["/etc/passwd"]}}]}"#;
+    assert!(super::files("browser_batch", &read(nested)));
+    assert!(!super::files("read_page", &read("{}")));
+}

@@ -1,4 +1,5 @@
-use super::{Asked, ROUTES, route};
+use super::{Asked, route};
+use crate::catalog;
 use crate::people::Person;
 use crate::testing::{Folk, Scratch, environment, parsed, repository};
 use crate::value::{list, text, whole};
@@ -722,7 +723,7 @@ fn the_console_starts_with_no_effort_of_its_own_so_a_chosen_model_is_kept_as_the
 #[test]
 fn every_route_that_is_not_a_look_is_noted() {
     let person = admin();
-    for route in ROUTES {
+    for route in catalog::all().map(|action| action.route) {
         let call = crate::routes::Call {
             route,
             id: "c1",
@@ -2296,3 +2297,5 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
     assert!(bench.folder.read("acts").contains("ana agent stop"));
     board.stop();
 }
+
+mod connected;

@@ -1,7 +1,7 @@
 use json::Value;
 use words::drawn;
 
-const TEXTS: [(&str, &str); 41] = [
+const TEXTS: [(&str, &str); 63] = [
     ("headline", drawn!("Your AI workspace.")),
     ("account", drawn!("Log in to your {} account")),
     ("name", drawn!("Username")),
@@ -79,6 +79,49 @@ const TEXTS: [(&str, &str); 41] = [
     (
         "connectbad",
         drawn!("This link is not valid. Run /connect in the terminal again."),
+    ),
+    ("granttitle", drawn!("Connect {0} to {1}")),
+    ("grantabout", drawn!("{0} will act as {1} on this server.")),
+    ("grantplace", drawn!("You go back to {} when you approve.")),
+    ("grantwhat", drawn!("What {0} can access")),
+    (
+        "grantbad",
+        drawn!("This connection is not valid. Start again from the app you are connecting."),
+    ),
+    ("approve", drawn!("Approve")),
+    ("squad", drawn!("Squad")),
+    ("allsquads", drawn!("All squads")),
+    ("scopeterminal", drawn!("Use this server from the terminal")),
+    (
+        "scopeterminalabout",
+        drawn!("Everything you can do on this server, for 90 days"),
+    ),
+    ("scopesee", drawn!("View tasks")),
+    (
+        "scopeseeabout",
+        drawn!("Read the board, conversations and changes"),
+    ),
+    ("scopework", drawn!("Work on tasks")),
+    ("scopeworkabout", drawn!("Create, move and message tasks")),
+    ("scopeapprove", drawn!("Approve and deliver")),
+    (
+        "scopeapproveabout",
+        drawn!("Accept plans, allow commands, open and merge pull requests"),
+    ),
+    ("scopeaccounts", drawn!("Accounts")),
+    (
+        "scopeaccountsabout",
+        drawn!("See and connect AI providers, GitHub and services"),
+    ),
+    ("scopebrowser", drawn!("Browser")),
+    (
+        "scopebrowserabout",
+        drawn!("Use your Chrome, where you are signed in"),
+    ),
+    ("scopemanage", drawn!("Manage the server")),
+    (
+        "scopemanageabout",
+        drawn!("Change squads, people, permissions and the console"),
     ),
 ];
 

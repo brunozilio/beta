@@ -274,3 +274,22 @@ the computer you connect from stopped answering for the local model; connect aga
 the local model is not on the computer you connect from yet; run {} model download there, or choose Local model runs on the server in /config	o modelo local ainda não está no computador de onde você conecta; rode {} model download nele, ou escolha O modelo local roda no servidor em /config
 Your sign-in ended. Sign in again to go back to where you were.	Seu acesso terminou. Entre de novo para voltar aonde estava.
 Your sign-in ended. Sign in again to go back to where you were; what you were typing is kept in this tab.	Seu acesso terminou. Entre de novo para voltar aonde estava; o que você digitava está guardado nesta aba.
+Connect {0} to {1}	Conectar {0} ao {1}
+{0} will act as {1} on this server.	{0} vai agir como {1} neste servidor.
+You go back to {} when you approve.	Você volta para {} ao aprovar.
+What {0} can access	O que {0} pode acessar
+This connection is not valid. Start again from the app you are connecting.	Esta conexão não é válida. Comece de novo pelo aplicativo que você está conectando.
+Squad	Squad
+All squads	Todos os squads
+Use this server from the terminal	Usar este servidor pelo terminal
+Everything you can do on this server, for 90 days	Tudo o que você pode fazer neste servidor, por 90 dias
+View tasks	Ver tarefas
+Read the board, conversations and changes	Ler o board, as conversas e as mudanças
+Work on tasks	Trabalhar em tarefas
+Create, move and message tasks	Abrir, mover e mandar mensagem em tarefas
+Approve and deliver	Aprovar e entregar
+Accept plans, allow commands, open and merge pull requests	Aceitar planos, permitir comandos, abrir e fazer merge de pull requests
+See and connect AI providers, GitHub and services	Ver e conectar provedores de IA, GitHub e serviços
+Use your Chrome, where you are signed in	Usar o seu Chrome, onde você já está conectado
+Manage the server	Administrar o servidor
+Change squads, people, permissions and the console	Mudar squads, pessoas, permissões e o console

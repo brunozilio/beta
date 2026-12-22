@@ -995,3 +995,15 @@ reopened a review	reabrió una revisión
 Reading failed	Lectura fallida
 Passed|tests	Pasaron
 Failed|tests	Fallaron
+Connected apps	Aplicaciones conectadas
+Address	Dirección
+No app is connected yet	Aún no hay aplicaciones conectadas
+Your connected apps did not load	Tus aplicaciones conectadas no se cargaron
+{} disconnected	{} desconectado
+Disconnect {}	Desconectar {}
+View tasks	Ver tareas
+Work on tasks	Trabajar en tareas
+Approve and deliver	Aprobar y entregar
+Manage the server	Administrar el servidor
+connected an app	conectó una aplicación
+disconnected an app	desconectó una aplicación

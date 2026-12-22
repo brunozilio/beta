@@ -57,22 +57,45 @@ pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> S
         provisioned: None,
         noted: Box::new(|_, _| {}),
         board,
+        documents: None,
+        calls: crate::Calls::default(),
     })
     .unwrap()
 }
 
 #[derive(Default)]
-struct Told {
+pub(crate) struct Told {
     heard: Mutex<Vec<String>>,
     silent: AtomicBool,
     over: Arc<AtomicBool>,
 }
 
-fn board() -> Arc<Told> {
+pub(crate) fn board() -> Arc<Told> {
     Arc::new(Told::default())
 }
 
 impl Board for Told {
+    fn squads(&self, _: &Principal, _: bool) -> json::Value {
+        json::Value::Array(Vec::new())
+    }
+
+    fn tools(&self, _: &Principal, _: bool, _: &crate::Allowance) -> Vec<json::Value> {
+        Vec::new()
+    }
+
+    fn used(
+        &self,
+        _: &Principal,
+        _: bool,
+        allowance: &crate::Allowance,
+        (name, _): (&str, &json::Value),
+    ) -> Result<json::Value, String> {
+        Ok(json::Value::String(format!(
+            "{name} by {}",
+            allowance.client
+        )))
+    }
+
     fn answer(&self, asked: &Asked, person: &Principal, alone: bool) -> Answer {
         while self.silent.load(Ordering::SeqCst) {
             thread::sleep(Duration::from_millis(10));

@@ -1,13 +1,25 @@
+use super::browsers::Browsers;
 use super::people::Roll;
-use access::Principal;
-use board::{Board, Opening, Person, Stream};
+use access::{Permission, Principal};
+use board::{Board, Group, Opening, Person, Scope, Stream};
+use json::Value;
 use remote::audit::By;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
-use web::{Answer, Asked, Events, Heard};
+use web::{Allowance, Answer, Asked, Events, Heard};
 
-pub struct Boarding(pub Arc<Board>);
+const MCP: &str = "mcp";
+
+pub struct Boarding {
+    pub board: Arc<Board>,
+    pub browsers: Arc<Browsers>,
+}
+
+fn browses(principal: &Principal, allowance: &Allowance) -> bool {
+    let given = allowance.scopes.iter().any(|scope| scope == "browser");
+    given && allowance.squad.is_none() && principal.may(Permission::Drive)
+}
 
 pub(super) fn person(principal: &Principal, alone: bool) -> Person {
     Person {
@@ -34,7 +46,10 @@ fn noted(home: &Path) -> board::Noted {
             name: person.name.clone(),
             role: person.role,
         };
-        By { who, via: "web" }.note(&home, did, fields);
+        let through = fields.contains(&("via", MCP));
+        let via = if through { MCP } else { "web" };
+        let told = fields.iter().filter(|(name, _)| *name != "via");
+        By { who, via }.note(&home, did, &told.copied().collect::<Vec<_>>());
     })
 }
 
@@ -73,7 +88,56 @@ pub fn opened(
     })
 }
 
+fn granted(name: &str) -> Option<Group> {
+    Some(match name {
+        "see" => Group::See,
+        "work" => Group::Work,
+        "approve" => Group::Approve,
+        "accounts" => Group::Accounts,
+        "browser" => Group::Browser,
+        "manage" => Group::Manage,
+        _ => return None,
+    })
+}
+
+fn scope(allowance: &Allowance) -> Scope {
+    let groups = allowance.scopes.iter().filter_map(|name| granted(name));
+    Scope {
+        groups: groups.collect(),
+        squad: allowance.squad.clone(),
+        address: allowance.address.clone(),
+        client: allowance.client.clone(),
+    }
+}
+
 impl web::Board for Boarding {
+    fn squads(&self, principal: &Principal, alone: bool) -> Value {
+        self.board.squads_seen(&person(principal, alone))
+    }
+
+    fn tools(&self, principal: &Principal, alone: bool, allowance: &Allowance) -> Vec<Value> {
+        let person = person(principal, alone);
+        let mut tools = self.board.tools(&person, &scope(allowance));
+        if browses(principal, allowance) {
+            tools.extend(browser::served::offered());
+        }
+        tools
+    }
+
+    fn used(
+        &self,
+        principal: &Principal,
+        alone: bool,
+        allowance: &Allowance,
+        asked: (&str, &Value),
+    ) -> Result<Value, String> {
+        if browser::served::offers(asked.0) && browses(principal, allowance) {
+            return self.browsers.call(principal, &allowance.client, asked);
+        }
+        let person = person(principal, alone);
+        self.board.used(&person, &scope(allowance), asked)
+    }
+
     fn answer(&self, asked: &Asked, principal: &Principal, alone: bool) -> Answer {
         let asked = board::Asked {
             method: &asked.method,
@@ -81,7 +145,7 @@ impl web::Board for Boarding {
             query: &asked.query,
             body: &asked.body,
         };
-        let reply = self.0.answer(&asked, &person(principal, alone));
+        let reply = self.board.answer(&asked, &person(principal, alone));
         Answer {
             status: reply.status,
             kind: reply.kind,
@@ -90,7 +154,7 @@ impl web::Board for Boarding {
     }
 
     fn listen(&self, principal: &Principal, alone: bool, query: &str) -> Events {
-        let mut stream = self.0.listen(person(principal, alone), query);
+        let mut stream = self.board.listen(person(principal, alone), query);
         Box::new(move |wait| heard(&mut stream, wait))
     }
 }

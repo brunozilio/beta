@@ -12,8 +12,8 @@ use telemetry::logs::{self, Log, Severity};
 use crate::journal;
 use crate::value::{object, string, text};
 
-const WAYS: [&str; 8] = [
-    "terminal", "phone", "web", "print", "app", "watch", "agent", "daemon",
+const WAYS: [&str; 9] = [
+    "terminal", "phone", "web", "print", "app", "watch", "agent", "daemon", "mcp",
 ];
 const MOST_LEFT: usize = 10_000;
 const LIFTED: [&str; 4] = ["role", "via", "trace", "span"];
