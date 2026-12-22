@@ -4,6 +4,7 @@ use crate::card::Card;
 use crate::git::{self, Repository};
 use crate::machine::Programs;
 use crate::rewind::{self, Rewound};
+use crate::spent::spent;
 use crate::store::private_folder;
 use crate::value::{cut, list, object, string, text};
 use json::Value;
@@ -199,13 +200,26 @@ fn logs_of(folder: &Path) -> Option<PathBuf> {
 }
 
 pub fn drop_trees(programs: &Programs, card: &Card) {
-    for tree in trees_of(card) {
+    dropped(programs, card, |_| true);
+}
+
+pub fn drop_kept(programs: &Programs, card: &Card) {
+    let kept = |tree: &Value| {
+        let head = tree.get("pull").map_or("", |pull| text(pull, "head"));
+        spent(programs, &path_of(tree), head)
+    };
+    dropped(programs, card, kept);
+}
+
+fn dropped(programs: &Programs, card: &Card, goes: impl Fn(&Value) -> bool) {
+    let (gone, left): (Vec<Value>, Vec<Value>) = trees_of(card).into_iter().partition(goes);
+    for tree in gone {
         let repo = PathBuf::from(text(&tree, "repo"));
         git::drop_worktree(programs, &repo, text(&tree, "path"));
     }
     let folder = card.text("worktree");
     let ours = matches!(card.0.get("trees"), Some(Value::Array(_)));
-    if !ours || folder.is_empty() {
+    if !ours || folder.is_empty() || !left.is_empty() {
         return;
     }
     let alone = list(&card.0, "trees").is_empty() && folder.contains("/tasks/");
