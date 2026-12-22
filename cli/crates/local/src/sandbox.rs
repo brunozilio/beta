@@ -8,9 +8,11 @@ use std::time::{Duration, Instant};
 
 mod linked;
 mod mounts;
+pub mod network;
 mod places;
 mod shared;
 
+use network::{Block, Network};
 pub(crate) use places::temporary;
 use places::{HOME, complained, drain, under, unique};
 use shared::{LAY, VARIABLE};
@@ -25,7 +27,7 @@ const END: &str = "n=0; while [ ! -s \"/tmp/.run-$0\" ] && [ $n -lt 40 ]; do sle
 pub struct Settings {
     pub runtime: String,
     pub image: String,
-    pub network: bool,
+    pub network: Network,
     pub memory: String,
     pub cpus: String,
     pub mounts: Vec<String>,
@@ -76,6 +78,7 @@ pub struct Sandbox {
     settings: Settings,
     root: String,
     hidden: Vec<String>,
+    block: Block,
     running: Arc<Mutex<Option<Running>>>,
     runs: Arc<AtomicU64>,
 }
@@ -86,6 +89,7 @@ impl Sandbox {
             settings,
             root: root.to_string(),
             hidden: Vec::new(),
+            block: Block::default(),
             running: Arc::default(),
             runs: Arc::default(),
         }
@@ -119,8 +123,8 @@ impl Sandbox {
         if self.settings.runtime.ends_with("podman") {
             given("--userns", "keep-id".to_string());
         }
-        if !self.settings.network {
-            given("--network", "none".to_string());
+        if let Some(network) = self.network()? {
+            given("--network", network);
         }
         for (name, value) in [
             ("--memory", &self.settings.memory),

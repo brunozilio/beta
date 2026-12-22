@@ -100,7 +100,15 @@ fn settled(
 fn confined(home: &str, folder: &str) -> Result<Option<local::sandbox::Sandbox>, String> {
     let (store, _) = crate::app::machine::stores(home);
     let user = builtin::store::Store::config(&store)?.unwrap_or(Value::Null);
-    crate::app::sandbox::of(&user, (folder, home), &crate::app::launcher::inherited())
+    let inherited = crate::app::launcher::inherited();
+    let sandbox = crate::app::sandbox::of(&user, (folder, home), &inherited)?;
+    Ok(sandbox.map(|sandbox| {
+        let (sandbox, told) = sandbox.settled();
+        if let Some(told) = told {
+            remote::journal::note(std::path::Path::new(home), &told);
+        }
+        sandbox
+    }))
 }
 
 fn carried(
