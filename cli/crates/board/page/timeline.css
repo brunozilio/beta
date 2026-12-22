@@ -62,6 +62,9 @@
 .tl-file { padding: 0; text-align: left; }
 .tl-dim { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); }
 .tl-dim::before { content: "· "; }
+.tl-filed > .tl-row .code { color: var(--text); font-weight: 500; }
+.tl-filed > .tl-row .tl-dim { flex: none; font-size: var(--type-meta); font-variant-numeric: tabular-nums; }
+.tl-filed > .tl-row .tl-dim::before { content: none; }
 .tl-row.quiet, .tl-row.quiet .tl-what .code { color: var(--text-3); }
 .tl-row.wait .tl-what, .tl-row.fail .tl-what { color: var(--text); font-weight: 500; }
 .tl-side { flex: 0 1 auto; max-width: 42%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-meta); color: var(--text-3); font-variant-numeric: tabular-nums; }

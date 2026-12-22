@@ -108,6 +108,8 @@
 .ed-dir { flex: 0 99999 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-fold > :is(.delta, .tl-side) { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
 .ed-card .snippet { padding: 6px 0; overflow: visible; }
+.ed-part + .ed-part { border-top: 1px solid var(--line); }
+.ed-head > .ed-dir { flex: 1; padding-left: 14px; font-size: var(--type-meta); color: var(--text-3); }
 .ed-card .snip { min-width: 0; }
 .ed-card .snip .n { display: none; }
 .ed-card .snip .t { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
