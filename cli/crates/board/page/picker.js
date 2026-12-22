@@ -2,7 +2,7 @@ import { h, icon, replace } from "./dom.js";
 import { brandOf, logo } from "./logos.js";
 import { openMenu, toggleMenu } from "./menu.js";
 import { MODELS_WIDTH, SEARCHED, modelGroups } from "./modelmenu.js";
-import { EFFORTS, effortLabel, modelLabel, modelRows, nearest, powerOf, stepped } from "./models.js";
+import { EFFORTS, effortAt, effortLabel, modelLabel, modelRows, nearest, stepped } from "./models.js";
 import { t } from "./words.js";
 
 const SIDE = "top-end";
@@ -12,17 +12,18 @@ function named({ model, effort }) {
   return `${modelLabel(model)} ${effortLabel(effort)}`;
 }
 
-function createSlider(power, choose, close) {
-  let at = power.at;
-  const ticks = power.stops.map((_, index) => h("span.power-tick", { style: { left: `${(index / (power.stops.length - 1)) * 100}%` } }));
-  const track = h("span.power-track", {}, h("span.power-fill"), ticks, h("span.power-rail", {}, h("span.power-thumb")));
+function createSlider(effort, choose, close) {
+  const last = EFFORTS.length - 1;
+  let at = effortAt(effort);
+  const ticks = EFFORTS.map((_, index) => h("span.power-tick", { style: { left: `${(index / last) * 100}%` } }));
+  const lane = h("span.power-lane", {}, ticks, h("span.power-rail", {}, h("span.power-thumb")));
   const ends = h("span.power-ends", { "aria-hidden": "true" }, h("span", {}, t("Faster")), h("span", {}, t("Smarter")));
-  const element = h("div.power", { role: "slider", tabindex: "0", "aria-label": t("Power"), "aria-valuemin": "1", "aria-valuemax": String(power.stops.length), "aria-keyshortcuts": "ArrowLeft ArrowRight" }, track, ends);
+  const element = h("div.power", { role: "slider", tabindex: "0", "aria-label": t("Effort"), "aria-valuemin": "1", "aria-valuemax": String(EFFORTS.length), "aria-keyshortcuts": "ArrowLeft ArrowRight" }, h("span.power-track", {}, h("span.power-fill"), lane), ends);
 
   function paint() {
-    element.style.setProperty("--p", String(at / (power.stops.length - 1)));
+    element.style.setProperty("--p", String(at / last));
     element.setAttribute("aria-valuenow", String(at + 1));
-    element.setAttribute("aria-valuetext", named(power.stops[at]));
+    element.setAttribute("aria-valuetext", EFFORTS[at].label());
     ticks.forEach((tick, index) => tick.classList.toggle("on", index <= at));
   }
 
@@ -30,12 +31,12 @@ function createSlider(power, choose, close) {
     if (next === at) return;
     at = next;
     paint();
-    choose(power.stops[at]);
+    choose(EFFORTS[at].value);
   }
 
   function aim(event) {
-    const box = track.getBoundingClientRect();
-    go(nearest((event.clientX - box.left) / box.width, power.stops.length));
+    const box = lane.getBoundingClientRect();
+    go(nearest((event.clientX - box.left) / box.width, EFFORTS.length));
   }
 
   function sliding(on) {
@@ -46,7 +47,7 @@ function createSlider(power, choose, close) {
     if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
       event.preventDefault();
       event.stopPropagation();
-      return go(stepped(at, event.key, power.stops.length));
+      return go(stepped(at, event.key, EFFORTS.length));
     }
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -76,7 +77,7 @@ function createSlider(power, choose, close) {
   return { element, focus: () => element.focus({ preventScroll: true }) };
 }
 
-export function createPicker({ now, choose, reset }) {
+export function createPicker({ now, choose }) {
   const button = h("button.drop.pick", { type: "button", "aria-haspopup": "dialog", onclick: () => toggle() });
 
   function paint() {
@@ -105,41 +106,21 @@ export function createPicker({ now, choose, reset }) {
   }
 
   function power(instant = false) {
-    const { models, model, effort } = now();
-    const reach = powerOf(models, model, effort);
-    if (reach.at < 0) return advanced(instant);
+    const { model, effort } = now();
     let close = () => {};
-    const slider = createSlider(reach, (stop) => choose(stop), () => close(true));
-    const opened = show(slider.element, [{ items: [{ label: t("Advanced"), side: icon("right"), run: () => advanced(true) }] }], instant);
+    const slider = createSlider(effort, (value) => choose({ effort: value }), () => close(true));
+    const opened = show(slider.element, [{ items: [{ label: t("Model"), side: [modelLabel(model), icon("right")], run: list }] }], instant);
     close = opened.close;
     dress(opened.box, "power", null);
     slider.focus();
   }
 
-  function advanced(instant = false) {
-    const { models, model, effort } = now();
-    const range = powerOf(models, model, effort).range;
-    const head = range
-      ? h("button.pick-head", { type: "button", onclick: () => power(true) }, h("span", {}, t("Advanced")), icon("down"))
-      : h("button.pick-head", { type: "button", onclick: () => (reset(), power(true)) }, h("span", {}, t("Reset to default")));
-    const items = [
-      { label: t("Model"), side: [modelLabel(model), icon("right")], run: () => list("model") },
-      { label: t("Effort"), side: [effortLabel(effort), icon("right")], run: () => list("effort") },
-    ];
-    dress(show(head, [{ items }], instant).box, "advanced", () => power(true));
-  }
-
-  function list(kind) {
-    const { models, model, effort } = now();
-    const back = () => advanced(true);
-    const head = h("button.pick-head", { type: "button", onclick: back }, icon("left"), h("span", {}, kind === "model" ? t("Model") : t("Effort")));
-    const pick = (chosen) => (choose(chosen), back());
-    if (kind === "effort") {
-      const items = EFFORTS.map((each) => ({ label: each.label(), on: each.value === effort, run: () => pick({ effort: each.value }) }));
-      return dress(show(head, [{ items }], true).box, "list", back);
-    }
+  function list() {
+    const { models, model } = now();
+    const back = () => power(true);
+    const head = h("button.pick-head", { type: "button", onclick: back }, icon("left"), h("span", {}, t("Model")));
     const rows = modelRows(models, model, "");
-    const groups = modelGroups(rows, (value) => pick({ model: value }));
+    const groups = modelGroups(rows, (value) => (choose({ model: value }), back()));
     dress(show(head, groups, true, { width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…") }).box, "list", back);
   }
 
@@ -149,7 +130,7 @@ export function createPicker({ now, choose, reset }) {
   }
 
   function open(view) {
-    if (view === "effort") return list("effort");
+    if (view === "model") return list();
     power();
   }
 

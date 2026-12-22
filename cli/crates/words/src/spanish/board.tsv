@@ -564,11 +564,8 @@ Execute model	Modelo de ejecución
 {} model	Modelo {}
 Model and effort	Modelo y esfuerzo
 Model and effort: {}	Modelo y esfuerzo: {}
-Power	Potencia
 Faster	Más rápido
 Smarter	Más inteligente
-Advanced	Avanzado
-Reset to default	Restablecer predeterminado
 Managed under Server	Se gestionan en Servidor
 AI providers: off on this server	Proveedores de IA: desactivados en este servidor
 Connectors: off on this server	Conectores: desactivados en este servidor

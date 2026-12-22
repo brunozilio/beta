@@ -11,6 +11,22 @@ class Element extends EventTarget {
     this.style = { setProperty: (name, value) => (this.style[name] = value) };
   }
 
+  get classList() {
+    const names = () => this.className.split(" ").filter(Boolean);
+    const set = (name, on) => (this.className = [...names().filter((each) => each !== name), ...(on ? [name] : [])].join(" "));
+    return {
+      add: (...added) => added.forEach((name) => set(name, true)),
+      remove: (...gone) => gone.forEach((name) => set(name, false)),
+      contains: (name) => names().includes(name),
+      toggle: (name, on = !names().includes(name)) => set(name, on),
+    };
+  }
+
+  closest(selector) {
+    for (let at = this; at; at = at.parentNode) if (at.matches(selector)) return at;
+    return null;
+  }
+
   setAttribute(name, value) {
     this.attributes[name] = String(value);
     if (name === "id") this.id = String(value);
