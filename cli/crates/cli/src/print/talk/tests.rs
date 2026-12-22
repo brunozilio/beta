@@ -168,3 +168,20 @@ fn always_is_offered_with_its_scope_and_remembered_only_when_it_was_offered() {
     assert_eq!(offered(1), None);
     assert_eq!(*heard.moved.lock().unwrap(), ["always Bash"]);
 }
+
+#[test]
+fn a_plan_approved_with_its_text_edited_hands_the_edited_one_back() {
+    let choices = [BYPASS, MANUAL].map(|label| (label.to_string(), String::new()));
+    let heard = Heard::default();
+    let inbox = Inbox::default();
+    inbox.take(r#"{"type":"review","id":1,"verdict":"manual","plan":"1. Two"}"#);
+    inbox.take(r#"{"type":"review","id":2,"verdict":"change","text":"No","plan":"1. Two"}"#);
+    let picks = ask(&heard, &inbox, &plan_questions(&choices));
+    assert_eq!(
+        picks,
+        Some(vec![vec![MANUAL.to_string(), "1. Two".to_string()]])
+    );
+    assert_eq!(*heard.moved.lock().unwrap(), vec!["default".to_string()]);
+    let picks = ask(&heard, &inbox, &plan_questions(&choices));
+    assert_eq!(picks, Some(vec![vec!["No".to_string()]]));
+}

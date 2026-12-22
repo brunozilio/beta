@@ -192,3 +192,12 @@ the audit filter `{}` is not a time in milliseconds; pick the period again	el fi
 the audit filter `{}` is too long or holds a control character; choose it again from the list	el filtro `{}` de la auditoría es demasiado largo o tiene un carácter de control; elígelo de nuevo en la lista
 the gh on the server is too old to sign in here; update gh there and connect again	el gh del servidor es demasiado antiguo para iniciar sesión aquí; actualiza gh allí y conecta de nuevo
 gh ended the sign-in without saying why; connect again	gh terminó el inicio de sesión sin decir el motivo; conecta de nuevo
+keep the plan to {} steps at most	deja el plan en {} pasos como máximo
+leave at least one step in the plan	deja al menos un paso en el plan
+send the plan's steps as a list, each with its text	envía los pasos del plan como una lista, cada uno con su texto
+the plan changed meanwhile; read the new one before accepting it	el plan cambió mientras tanto; lee el nuevo antes de aceptarlo
+these are files to approve whole; say what to change instead	estos son archivos para aprobar enteros; di qué cambiar
+this plan has no steps to change; say what to change instead	este plan no tiene pasos que cambiar; di qué cambiar
+those steps are not the plan's; open the task again	esos pasos no son los del plan; abre la tarea de nuevo
+write each step in 1 to {} characters	escribe cada paso con 1 a {} caracteres
+write each step on one line of plain text	escribe cada paso en una línea de texto sencillo

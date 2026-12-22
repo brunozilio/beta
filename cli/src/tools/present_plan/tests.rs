@@ -84,3 +84,13 @@ fn with_no_plan_text_the_plan_file_written_last_is_presented() {
     let asked = rig.front.questions.lock().unwrap().clone();
     assert!(asked[0].1.contains("# Route plan"), "{asked:?}");
 }
+
+#[test]
+fn a_plan_edited_while_approved_comes_back_whole_as_the_one_to_carry_out() {
+    let edited = vec![vec![MANUAL.to_string(), "1. Only this".to_string()]];
+    let rig = Rig::new().person_answers(Some(edited));
+    let out = PresentPlan::default().run(&rig.ctx(), &args(PLAN)).unwrap();
+    assert!(out.ends_with("\n\n1. Only this"), "{out}");
+    assert!(out.contains("not the one you presented"), "{out}");
+    assert!(!out.contains("Add the route"), "{out}");
+}

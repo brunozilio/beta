@@ -134,8 +134,16 @@ pub fn planning(card: &Card, project: Option<&Project>) -> String {
 }
 
 pub fn implementing(card: &Card, project: Option<&Project>) -> String {
+    let last = card.items().last();
+    let edited = last.is_some_and(|item| item.get("edited") == Some(&Value::Bool(true)));
+    let approved = match edited {
+        true => {
+            "The person changed the steps of the plan and approved it as it is below. Follow this one and not the one presented before"
+        }
+        false => "The plan is approved",
+    };
     format!(
-        "The plan is approved:\n\n{}\n\nCarry it out. {}",
+        "{approved}:\n\n{}\n\nCarry it out. {}",
         card.text("plan"),
         finish(project)
     )

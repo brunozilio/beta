@@ -192,3 +192,12 @@ the audit filter `{}` is not a time in milliseconds; pick the period again	le fi
 the audit filter `{}` is too long or holds a control character; choose it again from the list	le filtre `{}` de l'audit est trop long ou contient un caractère de contrôle ; choisissez-le de nouveau dans la liste
 the gh on the server is too old to sign in here; update gh there and connect again	le gh du serveur est trop ancien pour se connecter ici ; mettez gh à jour là-bas et reconnectez
 gh ended the sign-in without saying why; connect again	gh a mis fin à la connexion sans dire pourquoi ; reconnectez
+keep the plan to {} steps at most	gardez {} étapes au plus dans le plan
+leave at least one step in the plan	laissez au moins une étape dans le plan
+send the plan's steps as a list, each with its text	envoyez les étapes du plan sous forme de liste, chacune avec son texte
+the plan changed meanwhile; read the new one before accepting it	le plan a changé entre-temps ; lisez le nouveau avant de l'accepter
+these are files to approve whole; say what to change instead	ce sont des fichiers à approuver en entier ; dites quoi changer
+this plan has no steps to change; say what to change instead	ce plan n'a pas d'étapes à changer ; dites quoi changer
+those steps are not the plan's; open the task again	ces étapes ne sont pas celles du plan ; rouvrez la tâche
+write each step in 1 to {} characters	écrivez chaque étape en 1 à {} caractères
+write each step on one line of plain text	écrivez chaque étape sur une ligne de texte simple

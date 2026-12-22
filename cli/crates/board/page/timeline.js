@@ -251,7 +251,7 @@ function history(before, ctx, item) {
 function judgedBy(item, ctx) {
   if (!item.approved) return step(row({ mark: "list", tone: "quiet", lead: t("Kept planning"), dim: item.said || "" }));
   const by = item.by?.name ? avatar(item.by, { tag: "span.avatar.tl-who", people: ctx.people?.() || [], label: true }) : null;
-  return step(row({ mark: "check", lead: t("Approved"), aside: by }));
+  return step(row({ mark: "check", lead: item.edited ? t("Approved with changes") : t("Approved"), aside: by }));
 }
 
 function brief(card, ctx) {

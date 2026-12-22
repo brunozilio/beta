@@ -26,11 +26,13 @@ said '{"type":"model","model":"a:one","effort":"medium"}'
 said '{"type":"menu","entries":[{"name":"model","description":"d"}],"arguments":{"model":[{"name":"a:one"},{"name":"b:two"}]}}'
 case "$prompt" in
   "") ;;
-  *"The plan is approved"*) said '{"type":"text","text":"working"}' ;;
+  *"The plan is approved"* | *"changed the steps"*) said '{"type":"text","text":"working"}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
   *quiz*) said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
+  *plansteps*) said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# Refunds\n\n1. One\n2. Two\n3. Three"}]}' ;;
+  *planfiles*) said '{"type":"review","id":1,"pages":[{"name":"a/AGENTS.md","text":"1. One\n2. Two"}]}' ;;
   *) said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
 esac
 while IFS= read -r line; do
@@ -584,6 +586,72 @@ fn an_approver_accepts_or_dismisses_a_plan_but_only_an_operator_keeps_it_plannin
     let dismiss = r#"{"choice":"dismiss"}"#;
     let route = format!("POST /api/cards/{last}/plan");
     assert_eq!(call(&board, &approver(), (&route, dismiss)).0, 200);
+    board.stop();
+}
+
+fn plan_of(card: &Value) -> Value {
+    let plans = list(card, "items").iter();
+    let mut plans = plans.filter(|item| text(item, "kind") == "plan");
+    plans.next_back().unwrap().clone()
+}
+
+#[test]
+fn an_operator_edits_the_plan_while_accepting_it_and_the_agent_gets_the_edited_one() {
+    let Bench { folder, board } = bench("replan");
+    let id = asking(&board, "Ship plansteps");
+    let route = format!("POST /api/cards/{id}/plan");
+    let (_, card) = call(&board, &operator(), (&route, r#"{"choice":"none"}"#));
+    assert!(!text(&card, "error").is_empty());
+    let shown = until(&board, &id, |card| text(card, "planState") == "pending");
+    let plan = text(&plan_of(&shown), "id").to_string();
+    let steps = r#"[{"from":2,"text":"Three"},{"text":"Four"}]"#;
+    let body = |plan: &str| format!(r#"{{"choice":"accept","plan":"{plan}","steps":{steps}}}"#);
+    assert_eq!(call(&board, &approver(), (&route, &body(&plan))).0, 403);
+    assert_eq!(call(&board, &operator(), (&route, &body("old"))).0, 500);
+    let none = format!(r#"{{"choice":"accept","plan":"{plan}","steps":[]}}"#);
+    assert_eq!(call(&board, &operator(), (&route, &none)).0, 500);
+    assert!(!folder.read("log").contains(r#""type":"review""#));
+    let (status, card) = call(&board, &operator(), (&route, &body(&plan)));
+    assert_eq!(status, 200);
+    let edited = "# Refunds\n\n1. Three\n2. Four";
+    assert_eq!(text(&card, "plan"), edited);
+    assert_eq!(text(&card, "planState"), "accepted");
+    let kept = plan_of(&card);
+    assert_eq!(text(&kept, "plan"), edited);
+    let outline = kept.get("outline").unwrap();
+    assert_eq!(list(outline, "steps").len(), 2);
+    let verdict = list(&card, "items")
+        .iter()
+        .find(|item| text(item, "kind") == "verdict")
+        .unwrap();
+    assert_eq!(verdict.get("edited"), Some(&Value::Bool(true)));
+    assert_eq!(text(verdict.get("by").unwrap(), "id"), "olga");
+    waited(|| folder.read("log").contains("2. Four"));
+    let log = folder.read("log");
+    assert!(
+        log.contains(r##""verdict":"manual","plan":"# Refunds"##),
+        "{log}"
+    );
+    assert!(log.contains("1. Three") && !log.contains("1. One"), "{log}");
+    board.stop();
+}
+
+#[test]
+fn files_shown_for_approval_are_not_edited_as_a_plan() {
+    let Bench { folder, board } = bench("replan-files");
+    let id = asking(&board, "Set up planfiles");
+    let shown = until(&board, &id, |card| text(card, "planState") == "pending");
+    let plan = text(&plan_of(&shown), "id").to_string();
+    let route = format!("POST /api/cards/{id}/plan");
+    let body = format!(r#"{{"choice":"accept","plan":"{plan}","steps":[{{"text":"a"}}]}}"#);
+    let (status, told) = call(&board, &operator(), (&route, &body));
+    assert_eq!(status, 500);
+    assert!(text(&told, "error").contains("approve whole"));
+    assert_eq!(
+        call(&board, &approver(), (&route, r#"{"choice":"accept"}"#)).0,
+        200
+    );
+    assert!(!folder.read("log").contains(r#""plan":"#));
     board.stop();
 }
 
