@@ -1,6 +1,6 @@
 import { h, icon, ago, replace } from "./dom.js";
 import { api, attempt, open, state } from "./app.js";
-import { answersOf, permissionMenu, permissionShown, questionCard } from "./asking.js";
+import { alwaysOf, answersOf, permissionShown, questionCard } from "./asking.js";
 import { docOf, loadDiff } from "./diffs.js";
 import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
@@ -62,13 +62,13 @@ async function answer(item, body) {
 
 function permission(item, held) {
   const choose = (id) => held.settle(() => answer(item, { choice: id }));
-  const button = (id, look, label, letter, mark) =>
-    h(`button.say.${look}`, { type: "button", "data-letter": letter.toLowerCase(), disabled: held.sending, onclick: () => choose(id) }, mark ? glyph(mark) : null, label, look === "quiet" ? null : key(letter));
-  const always = permissionMenu(item.ask).some((choice) => choice.id === "always");
+  const button = (id, look, label, letter, mark, tip = null) =>
+    h(`button.say.${look}`, { type: "button", "data-letter": letter.toLowerCase(), "data-tip": tip, "data-side": "top", disabled: held.sending, onclick: () => choose(id) }, mark ? glyph(mark) : null, label, mark ? key(letter) : null);
+  const always = alwaysOf(item.ask);
   const openTask = h("button.say.quiet.in-open", { type: "button", onclick: () => open({ name: "card", id: item.card.id }) }, t("Open task"), key("↵"));
   return [
     permissionShown(item.ask, item.card.worktree || item.card.repo || ""),
-    h("div.actions.in-actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), always ? button("always", "quiet", t("Always allow"), "A", "") : null, openTask),
+    h("div.actions.in-actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), always ? button("always", "quiet.scoped", always.label, "A", "", always.text) : null, openTask),
   ];
 }
 

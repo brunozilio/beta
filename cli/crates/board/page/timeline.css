@@ -191,6 +191,9 @@
 .say kbd { margin-left: 2px; }
 .say.quiet { color: var(--text-3); font-weight: 400; }
 .tl-ask .say.quiet { margin-left: auto; }
+.say.scoped { height: auto; min-height: 34px; min-width: 0; padding: 7px 10px; text-align: left; white-space: normal; }
+.scope { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 20px; overflow-wrap: anywhere; }
+.scope code { font: var(--type-meta) / 20px var(--code); color: var(--text-2); }
 .say:disabled:not(.sent) { opacity: 0.45; }
 .tl-fail-acts { margin: 2px 0 12px 40px; }
 .tl-halt { margin-top: -6px; }

@@ -67,8 +67,17 @@ function permissionBody(ask, root) {
   };
 }
 
+export function alwaysOf(ask) {
+  if (EDITS.has(ask.tool)) {
+    const text = t("Yes, allow all edits this session");
+    return { text, label: h("span.scope", {}, text) };
+  }
+  if (!ask.always) return null;
+  return { text: t("Always allow {}", ask.always), label: h("span.scope", {}, around("Always allow {}", h("code", {}, ask.always))) };
+}
+
 export function permissionMenu(ask) {
-  const always = EDITS.has(ask.tool) ? t("Yes, allow all edits this session") : ask.always ? t("Always allow {}", ask.always) : "";
+  const always = alwaysOf(ask)?.text;
   return [
     { id: "yes", key: "Y", label: h("span.say.yes", {}, glyph("check"), t("Accept")) },
     { id: "no", key: "N", label: h("span.say.no", {}, glyph("cross"), t("Dismiss")) },
@@ -84,14 +93,14 @@ export function permissionShown(ask, root) {
 
 export function permissionInline(ask, root, { choose, busy = "" }) {
   const body = permissionBody(ask, root);
-  const tip = EDITS.has(ask.tool) ? t("Yes, allow all edits this session") : ask.always ? t("Always allow {}", ask.always) : "";
+  const always = alwaysOf(ask);
   const button = (id, look, label, key, mark) =>
-    h(`button.say.${look}${busy === id ? ".sent" : ""}`, { type: "button", disabled: Boolean(busy), "aria-busy": String(busy === id), "data-tip": id === "always" ? tip : null, "data-side": "top", onclick: () => choose(id) }, mark ? glyph(mark) : null, label, key ? h("kbd", {}, key) : null);
+    h(`button.say.${look}${busy === id ? ".sent" : ""}`, { type: "button", disabled: Boolean(busy), "aria-busy": String(busy === id), "data-tip": id === "always" ? always.text : null, "data-side": "top", onclick: () => choose(id) }, mark ? glyph(mark) : null, label, key ? h("kbd", {}, key) : null);
   return h(
     "section.ask-inline",
     { "aria-label": body.title.map((part) => (typeof part === "string" ? part : part.textContent)).join("") },
     body.card,
-    h("div.actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), tip ? button("always", "quiet", t("Always allow"), "", "") : null),
+    h("div.actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), always ? button("always", "quiet.scoped", always.label, "", "") : null),
   );
 }
 
