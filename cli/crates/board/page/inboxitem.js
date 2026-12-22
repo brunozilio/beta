@@ -119,13 +119,6 @@ const CHECKS = {
   pending: ["wait", () => t("Checks running")],
 };
 
-const asking = new Map();
-
-function fetched(id) {
-  if (!asking.has(id)) asking.set(id, loadDiff(id).finally(() => asking.delete(id)));
-  return asking.get(id);
-}
-
 function checks(pull) {
   const known = CHECKS[pull.checks];
   if (!known) return null;
@@ -162,7 +155,7 @@ function progressView(card) {
   const doc = docOf(card.id);
   const fill = () => doc.diff !== null && filled(element, progressOf(doc.diff, doc.map, viewedOf(card.id)));
   fill();
-  fetched(card.id).then(() => element.isConnected && fill());
+  loadDiff(card.id).then(() => element.isConnected && fill());
   return element;
 }
 
