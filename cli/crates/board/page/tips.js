@@ -64,7 +64,7 @@ export function watchTips(root) {
   root.addEventListener("pointerdown", hide);
   root.addEventListener("focusin", (event) => {
     const target = event.target.closest?.("[data-tip]");
-    if (target && event.target.matches(":focus-visible")) ask(target);
+    if (target && event.target.matches(":focus-visible") && document.documentElement.dataset.by !== "hand") ask(target);
   });
   root.addEventListener("focusout", hide);
   window.addEventListener("keydown", (event) => event.key === "Escape" && hide());

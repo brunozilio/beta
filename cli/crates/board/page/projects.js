@@ -3,6 +3,7 @@ import { api, attempt, open, render, state, toast } from "./app.js";
 import { repositoriesField } from "./folders.js";
 import { openMenu, toggleMenu } from "./menu.js";
 import { face } from "./cardprops.js";
+import { squadBadge } from "./avatar.js";
 import { toggled } from "./paths.js";
 import { steersItself, typing } from "./rail.js";
 import { rulesField } from "./rules.js";
@@ -250,7 +251,7 @@ function mountSquad(root, wanted) {
 
   function row(id, label, quiet) {
     const on = id === selected;
-    const button = h(`button.sq-row${quiet ? ".sq-new" : ""}${on ? ".on" : ""}`, { type: "button", "aria-current": on ? "true" : null, onclick: () => pick(id) }, quiet ? icon("plus") : null, h("span", {}, label));
+    const button = h(`button.sq-row${quiet ? ".sq-new" : ""}${on ? ".on" : ""}`, { type: "button", "aria-current": on ? "true" : null, onclick: () => pick(id) }, squadBadge(id, label), h("span", {}, label));
     return h("li", {}, button, id ? more(id, label) : null);
   }
 

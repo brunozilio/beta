@@ -52,8 +52,7 @@
 .cmt-add { position: absolute; height: 24px; padding: 0 10px; border-radius: var(--radius-xs); background: var(--bg-primary); color: var(--on-primary); font-size: var(--type-small); font-weight: 500; box-shadow: var(--float-shadow); }
 .cmt-pop { position: absolute; width: min(300px, calc(100% - 16px)); background: var(--bg-float); border: 1px solid var(--ring); border-radius: var(--radius-l); padding: 10px; box-shadow: var(--float-shadow); }
 .cmt-quote { border-left: 2px solid var(--unread); padding: 1px 0 1px 8px; color: var(--text-3); font-size: var(--type-small); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cmt-pop textarea { width: 100%; border: 1px solid var(--ring); border-radius: var(--radius-xs); background: var(--bg-page); color: var(--text); font-size: var(--type-meta); line-height: 19px; padding: 6px 9px; resize: none; outline: 0; }
-.cmt-pop textarea:focus { border-color: var(--unread); }
+.cmt-pop textarea { width: 100%; border: 1px solid var(--ring); border-radius: var(--radius-xs); background: var(--bg-page); color: var(--text); font-size: var(--type-meta); line-height: 19px; padding: 6px 9px; resize: none; transition: background-color var(--fade) var(--ease); }
 .cmt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
 .cmt-actions .btn { justify-content: center; }
 .cmt-list { display: flex; flex-direction: column; gap: 6px; margin: 2px 0 10px; }

@@ -19,6 +19,7 @@ import { createSide, pickSquad } from "./side.js";
 import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
+import { watchFocus } from "/own/focus.js";
 
 export { toast };
 
@@ -355,6 +356,7 @@ export async function respoken() {
 }
 
 hideTip = watchTips(document.body);
+watchFocus();
 watchNewTab(document);
 const WRITES = ["board", "projects", "settings"];
 let chorded = 0;

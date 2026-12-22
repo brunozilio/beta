@@ -46,10 +46,9 @@
 .bf-box:disabled { cursor: default; }
 .bf-box.done { color: var(--pass); }
 .bf-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.bf-doc.draft [contenteditable] { margin: 0 -6px; padding: 0 6px; border-radius: var(--radius-xs); outline: none; cursor: text; transition: background-color var(--fade) var(--ease), box-shadow var(--fade) var(--ease); }
+.bf-doc.draft [contenteditable] { margin: 0 -6px; padding: 0 6px; border-radius: var(--radius-xs); cursor: text; transition: background-color var(--fade) var(--ease); }
 .bf-doc.draft .bf-text[contenteditable] { margin: 0; }
 .bf-doc.draft [contenteditable]:empty::before { content: attr(data-hint); color: var(--text-3); }
-.bf-doc.draft [contenteditable]:focus { background: var(--bg-hover); box-shadow: 0 0 0 1px var(--ring); }
 
 .ed-head { display: flex; align-items: center; }
 .codecard > .ed-head { height: 42px; padding: 0 6px 0 0; gap: 0; }

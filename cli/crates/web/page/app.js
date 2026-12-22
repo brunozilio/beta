@@ -1,4 +1,5 @@
 import { drawing, el, field, logo, post } from "./dom.js";
+import { watchFocus } from "./focus.js";
 import { KEPT, speaking } from "./language.js";
 import { recognized } from "./passkey.js";
 import { approving, asked, remember } from "./connect.js";
@@ -106,4 +107,5 @@ function opening({ words, name }) {
   setTimeout(() => said.isConnected && begin(), 2000);
 }
 
+watchFocus();
 begin();
