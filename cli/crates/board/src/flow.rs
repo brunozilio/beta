@@ -6,7 +6,7 @@ use crate::machine::{Programs, now};
 use crate::opinion::Readers;
 use crate::people::Person;
 use crate::projects::{Projects, kept, remembered};
-use crate::prompts::{LOOK, following, planning};
+use crate::prompts::{LOOK, again, following, planning};
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
 use crate::store::Store;
@@ -155,6 +155,7 @@ impl Flow {
             let plan = || planning(&card, project.as_ref());
             let prompt = match (feedback.is_empty(), card.text("session").is_empty()) {
                 (true, _) => plan(),
+                (false, false) if said => again(&feedback),
                 (false, false) => feedback,
                 (false, true) => format!(
                     "{}\n\nThe person asked for changes to the previous plan:\n{feedback}",

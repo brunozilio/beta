@@ -1,16 +1,28 @@
 use crate::card::item;
-use crate::value::{cut, list, object, set, string, text};
+use crate::prompts::STEPS_SECTION;
+use crate::value::{cut, object, string};
 use json::Value;
 
+mod kept;
 mod page;
 mod rest;
 
+pub use kept::reread;
 pub use page::Page;
 use rest::{Rest, Section};
 
 pub const STEPS: usize = 30;
 pub const LONG: usize = 400;
-const STEPPED: [&str; 6] = ["step", "plan", "change", "implement", "approach", "work"];
+const STEPPED: [&str; 7] = [
+    "step",
+    "steps",
+    "change",
+    "changes",
+    "implementation",
+    "implement",
+    "approach",
+];
+const ASIDE: [&str; 6] = ["test", "verif", "check", "valid", "risk", "question"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Step {
@@ -62,9 +74,12 @@ fn numbered(title: &str) -> Option<&str> {
     Some(rest.trim_start_matches([':', '.', ')', ' ']).trim())
 }
 
-fn named(section: &str, words: &[&str]) -> bool {
+fn hinted(section: &str) -> bool {
     let lowered = section.to_lowercase();
-    words.iter().any(|word| lowered.contains(word))
+    let words = lowered.split(|each: char| !each.is_alphanumeric());
+    let words: Vec<&str> = words.collect();
+    let aside = |word: &&str| ASIDE.iter().any(|start| word.starts_with(start));
+    words.iter().any(|word| STEPPED.contains(word)) && !words.iter().any(aside)
 }
 
 fn titled(text: &str) -> String {
@@ -149,31 +164,39 @@ impl Read {
         read
     }
 
+    fn list(&self, wanted: impl Fn(&str) -> bool) -> Vec<Step> {
+        let mut lists = self.lists.iter();
+        let found = lists.find(|(section, items)| !items.is_empty() && wanted(section));
+        found.map_or(Vec::new(), |(_, items)| items.clone())
+    }
+
+    fn dashed(&self, wanted: impl Fn(&str) -> bool) -> Vec<Step> {
+        let found = self.bullets.iter().filter(|(section, _)| wanted(section));
+        found.map(|(_, step)| step.clone()).collect()
+    }
+
+    fn headed(&self) -> Vec<Step> {
+        match self.numbered.len() {
+            0 | 1 => Vec::new(),
+            _ => self.numbered.clone(),
+        }
+    }
+
     fn steps(&self) -> Vec<Step> {
-        let full = |(_, items): &&(String, Vec<Step>)| !items.is_empty();
-        let stepped = self
-            .lists
-            .iter()
-            .filter(full)
-            .find(|(section, _)| named(section, &STEPPED));
-        let longest = self
-            .lists
-            .iter()
-            .filter(full)
-            .max_by_key(|(_, items)| items.len());
-        let headed = (self.numbered.len() > 1).then(|| self.numbered.clone());
-        let listed = |found: Option<&(String, Vec<Step>)>| found.map(|(_, items)| items.clone());
-        let bullets = || {
-            let found = self
-                .bullets
-                .iter()
-                .filter(|(section, _)| named(section, &STEPPED));
-            found.map(|(_, step)| step.clone()).collect::<Vec<_>>()
-        };
-        listed(stepped)
-            .or(headed)
-            .or_else(|| listed(longest))
-            .unwrap_or_else(bullets)
+        let asked = |section: &str| section == STEPS_SECTION;
+        let ways: [&dyn Fn() -> Vec<Step>; 6] = [
+            &|| self.list(asked),
+            &|| self.dashed(asked),
+            &|| self.list(hinted),
+            &|| self.headed(),
+            &|| self.list(|_| true),
+            &|| self.dashed(hinted),
+        ];
+        let found = ways.iter().map(|way| way());
+        found
+            .into_iter()
+            .find(|steps| !steps.is_empty())
+            .unwrap_or_default()
     }
 }
 
@@ -241,24 +264,6 @@ pub fn outline_of(plan: &str, from: usize, steps: &[String]) -> Value {
     match placed(plan, from, steps) {
         Some(steps) => drawn(plan, &Read::of(plan), &steps),
         None => outline(plan),
-    }
-}
-
-pub fn refreshed(item: &mut Value) {
-    let old = item
-        .get("outline")
-        .filter(|outline| text(item, "kind") == "plan" && **outline != Value::Null);
-    let Some(old) = old else { return };
-    let steps = list(old, "steps").iter().filter_map(Value::as_str);
-    let steps: Vec<String> = steps.map(str::to_string).collect();
-    let plan = text(item, "plan");
-    let read = stepped(plan);
-    let new = match shown(&read) == steps {
-        true => outline(plan),
-        false => outline_of(plan, 0, &steps),
-    };
-    if new != Value::Null {
-        set(item, "outline", new);
     }
 }
 

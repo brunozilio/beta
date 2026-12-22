@@ -25,6 +25,16 @@ test("a step left out, reworded, added or moved goes with the answer, and the ac
   assert.deepEqual(editsOf(draft), { plan: "p1", steps: [{ from: 2, text: "Test it" }, { from: 0, text: "Add the amount" }, { text: "Tell support" }] });
 });
 
+test("an edit made over other steps of the same plan is dropped, so it never lands on the wrong ones", () => {
+  const doc = {};
+  draftOf(doc, plan()).rows[0].on = false;
+  const read = plan();
+  read.outline.steps = ["Write it", "Test it"];
+  const draft = draftOf(doc, read);
+  assert.deepEqual(draft.rows.map((row) => row.text), ["Write it", "Test it"]);
+  assert.deepEqual(editsOf(draft), {});
+});
+
 test("bringing everything back is no change, and a plan with no step left is not accepted", () => {
   const draft = draftOf({}, plan());
   for (const row of draft.rows) row.on = false;
