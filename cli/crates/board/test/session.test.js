@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { anchorsOf, changed, countOf, momentOf, neighbours, plannedSteps, planSteps, reachOf, reviewState, stagesOf, stepTitle, todosOf } from "../page/stages.js";
+import { anchorsOf, changed, countOf, momentOf, neighbours, plannedSteps, planSteps, progressOf, reachOf, reviewState, stagesOf, stepTitle, todosOf } from "../page/stages.js";
 import { planKey } from "../page/dock.js";
 
 const card = (more = {}) => ({ id: "c", title: "Refund", column: "working", state: "idle", items: [], pull: null, plan: "", planState: "none", ...more });
@@ -143,4 +143,21 @@ test("a step is named by its bold lead or by what comes before its colon, else b
   assert.equal(stepTitle("Record `refunds` in the ledger."), "Record refunds in the ledger.");
   assert.equal(stepTitle("Run `a: b` and see"), "Run a: b and see");
   assert.equal(stepTitle("When the shelf is empty and nobody has answered for a whole minute or more: say so"), "When the shelf is empty and nobody has answered for a whole minute or more: say so");
+});
+
+test("the step under way is live only while the agent works, and a good turn's end does not leave the last one hanging", () => {
+  const list = (id, ...states) => todo(id, states.map((status, at) => ({ content: `S${at}`, status })));
+  const states = (more) => stagesOf(card({ planState: "accepted", ...more }))[2].steps.map((each) => each.state);
+  const half = [list("t", "completed", "in_progress", "pending")];
+  assert.deepEqual(states({ state: "running", items: half }), ["done", "work", "todo"]);
+  assert.deepEqual(states({ state: "idle", items: half }), ["done", "todo", "todo"]);
+  const last = list("t", "completed", "in_progress");
+  const answer = { id: "r", kind: "result", text: "Ready." };
+  assert.deepEqual(states({ state: "running", items: [last, answer] }), ["done", "work"]);
+  assert.deepEqual(states({ state: "idle", items: [last, answer] }), ["done", "done"]);
+  assert.deepEqual(states({ state: "idle", items: [last] }), ["done", "todo"]);
+  assert.deepEqual(states({ state: "idle", items: [answer, last] }), ["done", "todo"]);
+  assert.deepEqual(states({ state: "failed", items: [last, answer] }), ["done", "fail"]);
+  assert.deepEqual(states({ state: "idle", items: [last, answer, { id: "e", kind: "error", text: "x" }] }), ["done", "todo"]);
+  assert.deepEqual(progressOf(card({ state: "idle", items: [last, answer] })).map((each) => each.state), ["done", "done"]);
 });
