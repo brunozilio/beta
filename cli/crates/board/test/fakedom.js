@@ -66,6 +66,7 @@ class Element extends EventTarget {
     this.markup = markup;
     this.replaceChildren();
     this.append(new Element(markup.match(/^<([a-z]+)/)?.[1] || "span"));
+    this.children[0].text = markup.replace(/<[^>]*>/g, "");
   }
 
   get firstElementChild() {

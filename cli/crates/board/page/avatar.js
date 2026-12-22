@@ -1,6 +1,5 @@
 import { h, icon, replace } from "./dom.js";
 import { hueOf } from "./cardview.js";
-import { dataOf } from "./pictures.js";
 import { initials } from "./rail.js";
 import { initialOf } from "./squads.js";
 
@@ -74,13 +73,4 @@ export async function squarePhoto(file) {
   bitmap.close?.();
   const webp = canvas.toDataURL("image/webp", 0.9);
   return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/png");
-}
-
-export function profileChanges(saved, draft) {
-  const changes = [];
-  if (draft.display.trim() !== saved.display) changes.push(["PUT", "/api/profile", { name: draft.display.trim() }]);
-  if (draft.picture && draft.picture !== saved.picture) changes.push(["PUT", "/api/profile/photo", { photo: dataOf(draft.picture) }]);
-  else if (!draft.picture && saved.picture) changes.push(["DELETE", "/api/profile/photo"]);
-  if (draft.email.trim() !== saved.email) changes.push(["PUT", "/api/profile/email", { email: draft.email.trim() }]);
-  return changes;
 }

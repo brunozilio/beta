@@ -1,260 +1,219 @@
-import { h, replace } from "./dom.js";
-import { api, attempt, state, toast } from "./app.js";
-import { asked, busy, connectBox, ended, ownParts, repainted, since, stage, walkedAway } from "./connect.js";
-import { connectorsSection } from "./catalogue.js";
-import { pickByKey } from "./dialogs.js";
-import { hubLine } from "./hubline.js";
-import { plug } from "./logos.js";
-import { mcpRow } from "./mcp.js";
-import { providersSection } from "./providers.js";
-import { rolesSection } from "./roles.js";
+import { createRun } from "./accountrun.js";
+import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought } from "./accountview.js";
+import { accountDetail, accountRow, markFor } from "./accountrows.js";
+import { api, state } from "./app.js";
+import { ownNotes } from "./connect.js";
+import { h, icon, replace } from "./dom.js";
+import { githubSession } from "./hub.js";
+import { broken, pageHead, repaint, scope, waitingLines } from "./setkit.js";
 import { t } from "./words.js";
 
 const SURE = 4000;
-const BOTH = [{ part: "providers" }, { part: "connectors" }];
 
-function placeOf(server) {
-  const root = server ? "/api/console" : "/api/mine";
-  return { card: () => (server ? state.console : state.mine), send: root, answer: `${root}/dialog`, stop: `${root}/stop` };
-}
-
-function quiet(text) {
-  return h("p.set-quiet", {}, text);
-}
-
-export function mountAccounts(body, { server = false } = {}) {
-  const mine = !server;
-  const place = placeOf(server);
-  const list = h("div.set-sections");
-  const fresh = [];
-  let parts = [];
-  let github = null;
-  let found = null;
-  let asking = 0;
-  let sure = "";
-  let sureTimer = 0;
-  let heard = state.mineAt;
-  let run = null;
-  let adding = null;
-  replace(body, list);
-
-  const act = {
-    get steps() {
-      return run?.steps;
-    },
-    get kept() {
-      return run.paste;
-    },
-    next: (step) => {
-      run.opened = step;
-      follow();
-    },
-    answer: (given) => run?.pending && answer(run.pending, given),
-    close: () => closeBox(),
+export function mountAccounts(box, ctx) {
+  const manages = Boolean(state.may.manage);
+  const owns = Boolean(state.allowed.own);
+  const list = h("div.acc-list");
+  const adder = h("div.acc-add");
+  const search = h("input", { type: "search", placeholder: t("Which service?"), "aria-label": t("Which service?"), oninput: () => paintAdder(), onkeydown: (event) => event.key === "Escape" && (event.preventDefault(), shut()) });
+  const runs = {
+    own: owns ? createRun({ server: false, changed: paint, closed: refocus, finished: (made) => settled("own", made) }) : null,
+    server: manages ? createRun({ server: true, changed: paint, closed: refocus, finished: (made) => settled("server", made) }) : null,
   };
+  let server = null;
+  let problem = "";
+  let hub = null;
+  let opened = "";
+  let sure = "";
+  let timer = 0;
+  let picking = false;
+  let whose = owns ? "own" : "server";
+  let gone = false;
+  let act = ctx.act;
 
-  function answer(item, given) {
-    attempt(() => api("POST", place.answer, { asked: item.asked, ...given }));
-  }
+  const may = () => (owns ? state.allowed : { providers: manages, tools: manages });
+  const hubbed = () => (owns ? state.allowed.tools : manages);
+  const found = () => (whose === "server" && owns ? server : ctx.pulse.of("accounts").value);
+  const running = () => Boolean(runs.own?.running() || runs.server?.running());
+  const session = hubbed() ? githubSession((now) => ((hub = now), paint())) : null;
 
-  function closeBox() {
-    if (run && !run.over) {
-      if (run.pending) answer(run.pending, { closed: true });
-      else attempt(() => api("POST", place.stop));
-    }
-    run?.box?.close();
-    if (run) run.box = null;
-  }
-
-  function openBox() {
-    run.box = connectBox(run.title, run.mark ? run.mark() : plug(), act);
-    document.body.append(run.box.element);
-  }
-
-  async function begin(text, how) {
-    if (run && !run.over) return;
-    run?.box?.close();
-    run = { text, before: asked(place.card(), text), seen: false, heard: false, opened: 0, over: false, paste: { text: "" }, box: null, ...how };
-    if (how.title && !how.row) openBox();
+  async function loadServer(fresh) {
+    if (!manages || (!owns && !fresh)) return;
+    const told = await api("GET", "/api/accounts?of=server&fresh=1").then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
+    if (gone) return;
+    problem = told.problem || "";
+    server = told.value || server;
+    if (told.value && !owns) ctx.pulse.learn("accounts", told.value);
     paint();
-    follow();
-    const sent = await attempt(() => api("POST", place.send, { text }));
-    if (mine && sent) state.mine = sent;
-    if (sent) return follow();
-    run.over = true;
-    run.box?.close();
-    run.row?.follow([{ kind: "error", text: t("Try again") }], true);
+  }
+
+  function settled(who, made) {
+    if (made) {
+      opened = `${who}:${made.includes(":") ? made : `tool:${made}`}`;
+      picking = false;
+    }
+    if (who === "server") loadServer(true);
+    if (owns) ctx.pulse.load("accounts");
     paint();
-    load();
+    refocus();
   }
 
-  function follow() {
-    if (!run || run.over) return;
-    const card = place.card();
-    const items = since(card, run.text, run.before);
-    if (items.length && busy(card)) run.seen = true;
-    const over = items.length > 0 && (ended(items, card, run.seen) || run.heard);
-    const now = stage(items, { opened: run.opened, over, command: run.text.split(" ")[0] });
-    run.pending = now.item || null;
-    if (now.phase === "signing") run.steps = now.steps;
-    if (run.row) {
-      const phase = run.row.follow(items, over);
-      if (phase === "done" || phase === "failed") finish(now);
-      return;
-    }
-    if (!run.box && (now.phase === "dialog" || now.phase === "signing")) {
-      run.title = run.title || t("Connect");
-      openBox();
-    }
-    run.box?.paint(now);
-    if (over) finish(now);
+  function refocus() {
+    if (document.activeElement !== document.body) return;
+    const row = opened && list.querySelector(`[data-keep="${CSS.escape(opened)}"]`);
+    (row || (picking ? search : adder.querySelector(".btn")))?.focus({ preventScroll: true });
   }
 
-  function finish(now) {
-    run.over = true;
-    if (now.phase === "failed" && now.item) answer(now.item, { closed: true });
-    if (run.row && now.phase === "done") {
-      fresh.unshift(run.row.name());
-      adding = null;
-    }
-    const said = now.phase === "failed" || !run.quiet;
-    if (!run.box && !run.row && now.text && said) toast(now.text, now.phase === "failed");
-    load();
+  function connect(each, who = whose) {
+    if (each.kind === "hub") return (picking = false), (opened = "hub"), session.run("connect");
+    runs[who].begin(lineFor(each, "on"), { title: t("Connect {}", each.name), mark: () => markFor(each), makes: `${each.kind}:${each.id}` });
   }
 
-  function confirmed(id, work) {
-    clearTimeout(sureTimer);
-    if (sure !== id) {
-      sure = id;
-      sureTimer = setTimeout(() => {
-        sure = "";
-        paint();
-      }, SURE);
+  function leave(row) {
+    clearTimeout(timer);
+    if (sure !== row.key) {
+      sure = row.key;
+      timer = setTimeout(() => ((sure = ""), paint()), SURE);
       return paint();
     }
     sure = "";
-    work();
+    opened = "";
+    if (row.kind === "hub") return session.run("disconnect");
+    runs[row.who].begin(lineFor(row, "off"));
   }
 
-  const rows = {
-    mine,
-    fresh,
-    get adding() {
-      return adding;
-    },
-    get running() {
-      return Boolean(run && !run.over);
-    },
-    begin,
-    choose: (role, field, value, line) => {
-      if (rows.running) return;
-      role[field] = value;
-      begin(line, { quiet: true });
-    },
-    action: (label, work, ghost = false) => h(`button.btn${ghost ? ".ghost" : ""}`, { type: "button", disabled: Boolean(run && !run.over), onclick: work }, label),
-    disconnect: (id, text) =>
-      h(
-        `button.btn.ghost${sure === id ? ".sure" : ""}`,
-        {
-          type: "button",
-          disabled: Boolean(run && !run.over),
-          "data-keep": id,
-          onclick: () => confirmed(id, () => begin(text, {})),
-          onblur: () => {
-            if (sure !== id || !walkedAway()) return;
-            sure = "";
-            setTimeout(paint);
-          },
-        },
-        sure === id ? t("Confirm") : t("Disconnect"),
-      ),
-    badge: (from) => (mine && from === "server" ? h("span.set-badge", {}, t("From the server")) : null),
-    startAdding,
-  };
-
-  function startAdding() {
-    adding = mcpRow({
-      start: (line) => begin(line, { row: adding }),
-      stop: () => attempt(() => api("POST", place.stop)),
-      answer,
-      remove: () => {
-        adding = null;
-        paint();
-        requestAnimationFrame(() => list.querySelector(".set-add")?.focus());
-      },
-    });
+  function open(row) {
+    opened = opened === row.key ? "" : row.key;
+    sure = "";
     paint();
   }
 
-  function listed() {
-    return parts.some((each) => each.part);
+  function shut() {
+    picking = false;
+    search.value = "";
+    paintAdder();
+    adder.querySelector(".btn")?.focus({ preventScroll: true });
   }
 
-  function arrange() {
-    const now = server ? BOTH : ownParts(state.allowed);
-    if (JSON.stringify(now) === JSON.stringify(parts)) return false;
-    parts = now;
-    const hub = parts.some((each) => each.part === "connectors") && (mine || !state.allowed.own);
-    if (hub && !github) github = hubLine(() => paint());
-    if (!hub && github) {
-      github.stop();
-      github = null;
-    }
-    return true;
+  function start() {
+    picking = true;
+    paintAdder();
+    search.focus({ preventScroll: true });
+    adder.scrollIntoView({ block: "nearest" });
+  }
+
+  function rows() {
+    const own = owns ? ctx.pulse.of("accounts").value : null;
+    const shared = owns ? server : ctx.pulse.of("accounts").value;
+    const github = session ? hubRow(hub, owns) : null;
+    const all = rowsOf({ own, server: shared });
+    return github ? [...all.filter((each) => each.kind === "ai"), github, ...all.filter((each) => each.kind !== "ai")] : all;
+  }
+
+  function item(row, all) {
+    const can = row.kind === "hub" ? { off: hub.connected && hub.from === "own", use: hub.connected && hub.from !== "own" && hub.own } : doingOf(row, all, { manages, owns, may: may() });
+    const does = {
+      busy: running(),
+      sure: sure === row.key,
+      off: () => leave(row),
+      use: () => (row.kind === "hub" ? session.run("use") : connect(row, "own")),
+      share: () => connect(row, "server"),
+      again: () => connect(row, row.who),
+      cancel: () => session.run("cancel"),
+      retry: () => session.run("connect"),
+    };
+    const on = opened === row.key || Boolean(row.hub?.pending);
+    return h("li.set-item", {}, accountRow(row, on, () => open(row), owns), on ? accountDetail(row, can, does) : null);
+  }
+
+  function paintList() {
+    const told = ctx.pulse.of("accounts");
+    if (!told.value) return replace(list, told.problem ? broken(told.problem, () => ctx.pulse.load("accounts")) : waitingLines(3));
+    const all = rows();
+    const part = (name, some) => (some.length ? [h("h2.set-part", {}, name), h("ul.set-list", {}, some.map((row) => item(row, all)))] : null);
+    const none = all.length ? null : h("p.set-quiet", {}, t("None connected"));
+    repaint(list, () => replace(list, part(t("To think"), all.filter((each) => each.kind === "ai")), part(t("To work"), all.filter((each) => each.kind !== "ai")), none, problem ? broken(problem, () => loadServer(true)) : null));
+  }
+
+  function offer(each) {
+    const pick = () => (each.kind === "mcp" ? addServer() : connect(each));
+    return h("li", {}, h("button", { type: "button", disabled: running(), "data-keep": `offer:${each.id}`, onclick: pick }, h("span.set-tile", {}, markFor(each)), h("span", {}, each.name)));
+  }
+
+  function addServer() {
+    const element = runs[whose].addServer(() => (paintAdder(), search.focus()));
+    replace(adder, h("div.acc-find", {}, element));
+  }
+
+  function offers() {
+    if (!found()) return waitingLines(4);
+    const allowed = whose === "server" ? { providers: true, tools: true } : may();
+    const covered = session && whose === (owns ? "own" : "server");
+    const free = !hub?.pending && !(hub?.connected && hub.from === "own");
+    const all = offersOf(found(), whose, allowed, covered ? free : undefined);
+    const tools = all.tools.map((each) => (each.kind === "mcp" ? { ...each, name: t("MCP server") } : each));
+    const part = (name, some) => (some.length ? [h("h3", {}, name), h("ul", {}, some.map(offer))] : null);
+    const shown = [part(t("To think"), sought(all.ai, search.value)), part(t("To work"), sought(tools, search.value))];
+    return shown.some(Boolean) ? shown : h("p.set-quiet", {}, t("No matches"));
+  }
+
+  function notes() {
+    return ownNotes(state.allowed).map((each) => h("p.set-quiet", {}, each));
+  }
+
+  function whom() {
+    if (!owns || !manages) return null;
+    const options = [{ id: "own", name: t("Only me"), off: !may().providers && !may().tools }, { id: "server", name: t("Everyone") }];
+    return scope({ label: t("Who may use it"), options, on: whose, choose: (id) => ((whose = id), paintAdder()) });
+  }
+
+  function paintAdder() {
+    if (runs.own?.adding() || runs.server?.adding()) return;
+    if (!ctx.pulse.of("accounts").value) return replace(adder);
+    if (owns && !manages && !may().providers && !may().tools) return replace(adder, notes());
+    if (owns && manages && !may().providers && !may().tools) whose = "server";
+    repaint(adder, () => {
+      if (!picking) return replace(adder, h("button.btn", { type: "button", "data-keep": "add", onclick: start }, icon("plus"), t("Connect account")));
+      const close = h("button.icon-btn", { type: "button", "aria-label": t("Close"), "data-tip": t("Close"), "data-keys": t("Esc"), onclick: shut }, icon("x"));
+      replace(adder, h("div.acc-find", {}, h("div.acc-search", {}, icon("search"), search, whom(), close), h("div.acc-offers", {}, offers(), whose === "own" ? notes() : null)));
+    });
+  }
+
+  function intend() {
+    if (!act || !found()) return;
+    const wanted = act;
+    act = "";
+    if (wanted === "add") return start();
+    const row = rows().find((each) => each.kind === "ai" && wanted === `again:${each.id}`);
+    if (!row) return;
+    opened = row.key;
+    paintList();
+    connect(row, row.who);
   }
 
   function paint() {
-    if (!found && listed()) return replace(list, h("div.set-empty", {}, t("Loading…")));
-    const focused = list.contains(document.activeElement) ? document.activeElement : null;
-    const kept = focused?.dataset.keep;
-    const drawn = (each) => {
-      if (each.note) return quiet(each.note);
-      return each.part === "providers" ? [providersSection(found, rows), rolesSection(found, rows)] : connectorsSection(found, rows, github);
-    };
-    repainted(() => replace(list, parts.map(drawn)));
-    const again = focused?.isConnected ? focused : kept ? list.querySelector(`[data-keep="${CSS.escape(kept)}"]`) : null;
-    again?.focus({ preventScroll: true });
+    if (gone) return;
+    paintList();
+    paintAdder();
+    intend();
   }
 
-  async function load() {
-    const ticket = ++asking;
-    const answered = await attempt(() => api("GET", `/api/accounts${server ? "?of=server&fresh=1" : ""}`));
-    if (!answered || ticket !== asking) return;
-    found = answered;
-    paint();
-  }
-
-  function onKey(event) {
-    if (!run?.box || event.target.closest?.(".set-adding")) return;
-    if (run.pending?.dialog?.kind !== "signing" && pickByKey(event)) return;
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    closeBox();
-  }
-  document.addEventListener("keydown", onKey);
-
-  function settle() {
-    if (!arrange()) return;
-    paint();
-    if (!found && listed()) load();
-  }
-
-  settle();
+  replace(box, pageHead(t("Accounts"), ctx.back), list, adder);
+  paint();
+  loadServer(false);
+  const quiet = ctx.pulse.hear((name) => name === "accounts" && paint());
   return {
     update: () => {
-      settle();
-      if (heard !== state.mineAt) {
-        heard = state.mineAt;
-        if (run && !run.over) run.heard = true;
-        else if (listed()) load();
-      }
-      follow();
+      runs.own?.follow();
+      runs.server?.follow();
     },
     destroy: () => {
-      document.removeEventListener("keydown", onKey);
-      clearTimeout(sureTimer);
-      github?.stop();
-      if (run && !run.over) run.box?.close();
+      gone = true;
+      clearTimeout(timer);
+      quiet();
+      session?.stop();
+      runs.own?.destroy();
+      runs.server?.destroy();
     },
   };
 }

@@ -61,9 +61,3 @@ export function passkeyMark(extra = "") {
   span.innerHTML = `<svg class="icon ${extra}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.6" cy="8" r="2.8"/><path d="M8.4 8h5.2M11.4 8v2.2M13.6 8v1.6"/></svg>`;
   return span.firstElementChild;
 }
-
-export function uploadMark(extra = "") {
-  const span = document.createElement("span");
-  span.innerHTML = `<svg class="icon ${extra}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10.6V3.2M5.2 5.8L8 3l2.8 2.8"/><path d="M3 10.4v1.4a1.4 1.4 0 0 0 1.4 1.4h7.2a1.4 1.4 0 0 0 1.4-1.4v-1.4"/></svg>`;
-  return span.firstElementChild;
-}

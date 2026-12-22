@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { actionsFor, chipOf, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "../page/dock.js";
+import { actionsFor, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "../page/dock.js";
 
 const card = (more = {}) => ({ id: "c", key: "CHK-1", title: "Refund", column: "working", state: "idle", project: "p", worktree: "/w", repo: "/r", pull: null, items: [], ...more });
 const known = (id) => ["a", "b"].includes(id);
@@ -53,9 +53,6 @@ test("a task is marked by its stage and by whether it waits or failed, and named
   assert.equal(toneOf(card({ state: "failed" })), "fail");
   assert.equal(toneOf(null), "");
   assert.equal(toneOf(card({ column: "review", pull: { state: "OPEN" } })), "need");
-  assert.deepEqual(chipOf(card(), false), { pull: false, label: "CHK-1" });
-  assert.deepEqual(chipOf(card({ pull: { number: 12 } }), true), { pull: true, label: "#12" });
-  assert.deepEqual(chipOf(card({ key: "" }), true), { pull: false, label: "Refund" });
   assert.equal(sentNote(card(), false), "Sent to CHK-1");
   assert.equal(sentNote(card(), true), "Queued for CHK-1");
 });

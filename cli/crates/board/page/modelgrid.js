@@ -76,7 +76,7 @@ function createDots(label, choose) {
   return { element, show };
 }
 
-function createRow(tier, now, choose) {
+function createRow(tier, now, choose, usual) {
   const name = tierName(tier);
   const level = h("span.grid-level");
   const model = h("button.grid-model", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => list() });
@@ -100,9 +100,10 @@ function createRow(tier, now, choose) {
   function list() {
     const chosen = chosenFor(now(), tier);
     const given = chosenFor({ shared: now().shared }, tier).model;
-    const usual = { label: t("Settings default"), side: given ? modelLabel(given) : "", on: !chosen.own, run: () => pick({ model: "", effort: "" }) };
+    const standard = { label: t("Default"), side: given ? modelLabel(given) : "", on: !chosen.own, run: () => pick({ model: "", effort: "" }) };
+    const forget = { label: t("Clear default"), run: () => usual.clear(tier) };
     const rows = modelRows(now().models, chosen.model, "").map((row) => ({ ...row, on: row.on && chosen.own }));
-    const groups = [...(tier === "main" ? [] : [{ items: [usual] }]), ...modelGroups(rows, (value) => pick({ model: value }))];
+    const groups = [...(tier === "main" ? [] : [{ items: usual && now().shared?.[tier] ? [standard, forget] : [standard] }]), ...modelGroups(rows, (value) => pick({ model: value }))];
     toggleMenu({ anchor: model, side: "auto", label: `${name}, ${t("Model")}`, width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…"), groups });
   }
 
@@ -110,10 +111,17 @@ function createRow(tier, now, choose) {
   return { element, list, focus: () => dots.element.focus({ preventScroll: true }) };
 }
 
-export function openGrid({ anchor, side, now, choose, tier = "main", listing = "" }) {
-  const rows = Object.fromEntries(["main", ...TIERS].map((each) => [each, createRow(each, now, choose)]));
+export function openGrid({ anchor, side, now, choose, usual = null, tier = "main", listing = "" }) {
+  const changed = (fields) => {
+    choose(fields);
+    settle();
+  };
+  const rows = Object.fromEntries(["main", ...TIERS].map((each) => [each, createRow(each, now, changed, usual)]));
   const kept = (event) => event.key !== "Escape" && event.stopPropagation();
-  const head = h("div.grid", { onkeydown: kept }, Object.values(rows).map((row) => row.element));
+  const keep = h("button.btn.grid-keep", { type: "button", onclick: () => (toggleMenu({ anchor }), usual.keep()) }, t("Use in every new task"));
+  const settle = () => (keep.hidden = !usual?.lines().length);
+  settle();
+  const head = h("div.grid", { onkeydown: kept }, Object.values(rows).map((row) => row.element), keep);
   openMenu({ anchor, label: t("Model and effort"), side, width: Math.min(WIDTH, window.innerWidth - EDGE), head, groups: [], className: "pick" });
   rows[tier].focus();
   if (listing) rows[listing].list();

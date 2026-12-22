@@ -1,20 +1,24 @@
 mod filter;
+mod ledger;
+mod tally;
 mod view;
 
 pub use filter::Filter;
+pub use ledger::Ledger;
+pub use tally::{Spans, counts};
 
-use crate::value::{figure, object, string};
+use crate::value::{figure, object};
 use json::Value;
-use std::collections::BTreeMap;
+use ledger::Kept;
 use std::fs::File;
-use std::io::{Error, Read, Seek, SeekFrom};
+use std::io::{BufRead, BufReader, Error, Read, Seek, SeekFrom};
 use std::path::Path;
+use tally::Wanted;
 use view::{Entry, entry};
 
 const PAGE: usize = 100;
 const CHUNK: u64 = 512 * 1024;
 const CHUNKS: usize = 32;
-const LISTED: usize = 200;
 
 fn chunk(file: &mut File, from: u64, to: u64) -> Result<Vec<u8>, Error> {
     let mut bytes = Vec::new();
@@ -60,56 +64,56 @@ fn read(file: &Path, before: Option<u64>, filter: &Filter) -> Result<(Vec<Value>
     Ok((lines, end))
 }
 
-pub fn page(file: &Path, before: Option<u64>, filter: &Filter) -> Result<Value, String> {
-    let (lines, end) = match file.exists() {
-        true => {
-            read(file, before, filter).map_err(|error| format!("cannot read the audit: {error}"))?
+struct Chosen {
+    starts: Vec<u64>,
+    rest: Option<u64>,
+}
+
+fn chosen(kept: &Kept, before: Option<u64>, filter: &Filter) -> Chosen {
+    let wanted = Wanted::new(filter, kept);
+    let older = (0..kept.before(before)).rev();
+    let mut found = older.filter(|at| kept.said(*at) && wanted.holds(&kept.lines[*at]));
+    let starts: Vec<u64> = (&mut found)
+        .take(PAGE)
+        .map(|at| kept.lines[at].start)
+        .collect();
+    let more = found.next().and(starts.last().copied());
+    let rest = more.or((!kept.whole()).then_some(kept.from));
+    Chosen { starts, rest }
+}
+
+fn at(file: &Path, starts: &[u64]) -> Result<Vec<Value>, Error> {
+    let mut open = BufReader::new(File::open(file)?);
+    let mut lines = Vec::with_capacity(starts.len());
+    for start in starts {
+        let mut line = Vec::new();
+        open.seek(SeekFrom::Start(*start))?;
+        open.read_until(b'\n', &mut line)?;
+        lines.extend(parsed(&line).map(Entry::value));
+    }
+    Ok(lines)
+}
+
+pub fn page(
+    ledger: &Ledger,
+    file: &Path,
+    (before, filter): (Option<u64>, &Filter),
+) -> Result<Value, String> {
+    let failed = |error: Error| format!("cannot read the audit: {error}");
+    let found = ledger.read(file, filter, |kept| chosen(kept, before, filter))?;
+    let (lines, rest) = match (found.starts.is_empty(), found.rest) {
+        (true, None) => (Vec::new(), 0),
+        (true, Some(from)) => {
+            let before = before.map_or(from, |before| before.min(from));
+            read(file, Some(before), filter).map_err(failed)?
         }
-        false => (Vec::new(), 0),
+        (false, rest) => (
+            at(file, &found.starts).map_err(failed)?,
+            rest.unwrap_or_default(),
+        ),
     };
-    let next = if end == 0 { Value::Null } else { figure(end) };
+    let next = if rest == 0 { Value::Null } else { figure(rest) };
     Ok(object(vec![("lines", Value::Array(lines)), ("next", next)]))
-}
-
-fn newest(file: &Path) -> Result<Vec<Entry>, Error> {
-    let mut open = File::open(file)?;
-    let size = open.metadata()?.len();
-    let from = size.saturating_sub(CHUNK * CHUNKS as u64);
-    let bytes = chunk(&mut open, from, size)?;
-    let mut lines = bytes.split(|byte| *byte == b'\n');
-    if from > 0 {
-        lines.next();
-    }
-    Ok(lines.filter_map(parsed).collect())
-}
-
-fn listed(seen: BTreeMap<String, String>) -> Value {
-    let each =
-        |(id, name): (String, String)| object(vec![("id", string(id)), ("name", string(name))]);
-    Value::Array(seen.into_iter().take(LISTED).map(each).collect())
-}
-
-pub fn facets(file: &Path) -> Result<Value, String> {
-    let entries = match file.exists() {
-        true => newest(file).map_err(|error| format!("cannot read the audit: {error}"))?,
-        false => Vec::new(),
-    };
-    let (mut people, mut actions, mut ways) = (BTreeMap::new(), BTreeMap::new(), BTreeMap::new());
-    for entry in entries {
-        if !entry.who.is_empty() {
-            people.entry(entry.who).or_insert(entry.name);
-        }
-        actions.entry(entry.did.clone()).or_insert(entry.did);
-        if !entry.via.is_empty() {
-            ways.entry(entry.via.clone()).or_insert(entry.via);
-        }
-    }
-    actions.remove("");
-    Ok(object(vec![
-        ("people", listed(people)),
-        ("actions", listed(actions)),
-        ("ways", listed(ways)),
-    ]))
 }
 
 #[cfg(test)]

@@ -12,7 +12,6 @@ Answered	Beantwortet
 Approved	Genehmigt
 Asked	Gefragt
 Asks to use {}	Möchte {} verwenden
-Audit	Audit
 Back	Zurück
 Binary file	Binärdatei
 Board	Board
@@ -44,7 +43,6 @@ Default model	Standardmodell
 Delete task	Aufgabe löschen
 Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
 Describe a task	Beschreibe eine Aufgabe
-Details	Details
 Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Disconnect	Trennen
 Done|button	Fertig
@@ -73,7 +71,6 @@ Kept planning	Weiter geplant
 Key	Schlüssel
 Language	Sprache
 Later edits to these files are lost. Other files stay.	Spätere Änderungen an diesen Dateien gehen verloren. Andere bleiben erhalten.
-Load more	Mehr laden
 Loading…	Wird geladen…
 Low	Niedrig
 Map|tool	Kartieren
@@ -111,7 +108,6 @@ Open the sign-in page	Anmeldeseite öffnen
 Open this worktree in a terminal	Öffnet diesen Worktree in einem Terminal
 Optional	Optional
 Other	Andere
-People may	Personen dürfen
 Plan	Plan
 Plan ready	Plan fertig
 Previous value	Vorheriger Wert
@@ -143,10 +139,8 @@ Save	Speichern
 Saving…	Wird gespeichert…
 Search	Suchen
 Search tasks	Aufgaben suchen
-Search the audit	Audit durchsuchen
 Search|tool	Suchen
 Send	Senden
-Server	Server
 Settings	Einstellungen
 Show less	Weniger anzeigen
 Sign out	Abmelden
@@ -176,7 +170,6 @@ Up to date	Auf dem neuesten Stand
 Update	Aktualisieren
 Update available	Update verfügbar
 Use mine	Meins verwenden
-Use the server's accounts	Die Konten des Servers nutzen
 Use {}?	{} verwenden?
 Waiting for the extension	Warten auf die Erweiterung
 When	Wann
@@ -243,7 +236,6 @@ Attached images	Angehängte Bilder
 Remove image {}	Bild {} entfernen
 Run a command	Befehl ausführen
 Suggestions	Vorschläge
-AI providers	KI-Anbieter
 Add MCP server	MCP-Server hinzufügen
 Address of the MCP server	Adresse des MCP-Servers
 Code {}	Code {}
@@ -251,7 +243,6 @@ Confirm	Bestätigen
 Connect {}	{} verbinden
 Connected	Verbunden
 Connecting	Verbinde
-Connectors	Konnektoren
 Continue|step	Weiter
 Enter this code	Diesen Code eingeben
 No authentication	Keine Authentifizierung
@@ -306,17 +297,11 @@ Only administrators manage squads	Nur Administratoren verwalten Squads
 Search repositories…	Repositories suchen…
 Search…	Suchen…
 Set by the company account	Vom Firmenkonto festgelegt
-Access of {}	Zugang von {}
-Active	Aktiv
 Added {} · Last used {}	Hinzugefügt am {} · Zuletzt verwendet am {}
 Added {} · Never used	Hinzugefügt am {} · Nie verwendet
 Administrator	Administrator
 Approver	Genehmiger
-Company sign-in	Firmenanmeldung
 Dark	Dunkel
-Deactivate	Deaktivieren
-Deactivate {}'s access?	Zugang von {} deaktivieren?
-Deactivated	Deaktiviert
 Done	Fertig
 From company groups	Aus den Firmengruppen
 Invite	Einladen
@@ -333,16 +318,11 @@ The owner always has access	Der Eigentümer hat immer Zugang
 The owner keeps no passkeys	Der Besitzer hat keine Passkeys
 The owner's role cannot change	Die Rolle des Eigentümers kann sich nicht ändern
 Theme	Design
-Users	Benutzer
 Viewer	Betrachter
 You	Du
 You cannot change your own role	Du kannst deine eigene Rolle nicht ändern
 You cannot deactivate yourself	Du kannst dich nicht selbst deaktivieren
 The company account keeps no passkeys	Das Firmenkonto hat keine Passkeys
-{} active	{} aktiv
-{} deactivated	{} deaktiviert
-{} is now {}	{} ist jetzt {}
-{} reactivated	{} reaktiviert
 Password of {}, shown only now	Passwort von {}, wird nur jetzt angezeigt
 Resize the stages	Größe der Phasen anpassen
 System	System
@@ -421,11 +401,9 @@ Running again	Läuft wieder
 Snooze	Zurückstellen
 Snoozed until {}	Zurückgestellt bis {}
 Unread	Ungelesen
-Account saved	Konto gespeichert
 Paste the token	Token einfügen
 That image cannot be read; choose another	Dieses Bild kann nicht gelesen werden; wähle ein anderes
 Token of the server	Token des Servers
-Upload photo	Foto hochladen
 Variable	Variable
 After	Nachher
 Approve	Genehmigen
@@ -499,7 +477,6 @@ Acceptance criterion	Akzeptanzkriterium
 Checks	Checks
 Cost	Kosten
 Done|criterion	Erfüllt
-Files it expects to touch	Dateien, die er ändern will
 Opened	Geöffnet
 Problem	Problem
 Summary	Zusammenfassung
@@ -538,16 +515,8 @@ Show notes	Notizen zeigen
 Hide notes	Notizen ausblenden
 {}, changed here	{}, hier geändert
 Captured by {}	Aufgenommen von {}
-Models	Modelle
-Agent's effort	Aufwand des Agenten
-Provider default	Standard des Anbieters
-Main model	Hauptmodell
-Small model	Kleines Modell
-Execute model	Ausführungsmodell
-{} model	Modell {}
 Model and effort	Modell und Aufwand
 Model and effort: {}	Modell und Aufwand: {}
-Managed under Server	Unter Server verwaltet
 AI providers: off on this server	KI-Anbieter: auf diesem Server aus
 Connectors: off on this server	Konnektoren: auf diesem Server aus
 Off on this server	Auf diesem Server aus
@@ -570,7 +539,6 @@ Kept on the server	Auf dem Server gespeichert
 Metadata	Metadaten
 Missing	Fehlt
 No access	Kein Zugriff
-Off	Aus
 Only people in the directory may sign in	Nur Personen im Verzeichnis können sich anmelden
 Reached {}	{} erreicht
 Redirect URI	Weiterleitungs-URI
@@ -691,7 +659,6 @@ Own tasks only	Nur eigene Aufgaben
 Main|agent	Haupt
 Execute|agent	Ausführung
 Small|agent	Klein
-Settings default	Standard der Einstellungen
 Default|effort	Standard
 Kept planning with changes	Weiter geplant, mit Änderungen
 Username or email, separate with commas	Benutzername oder E-Mail, mit Komma trennen
@@ -713,3 +680,79 @@ Explored the code	Code erkundet
 {} search	{} Suche
 {} searches	{} Suchen
 Exploring the code	Code wird erkundet
+Accounts	Konten
+Actions over time	Aktionen im Zeitverlauf
+Activity	Aktivität
+Add photo	Foto hinzufügen
+All time	Gesamter Zeitraum
+Back to settings	Zurück zu den Einstellungen
+Between dates	Zwischen zwei Daten
+Change	Ändern
+Change photo	Foto ändern
+Chrome disconnected	Chrome getrennt
+Clear default	Standard löschen
+Clear filters	Filter löschen
+Company account	Firmenkonto
+Connect account	Konto verbinden
+Connect again	Erneut verbinden
+Connect another account	Weiteres Konto verbinden
+Connect for everyone	Für alle verbinden
+Create passkey	Passkey erstellen
+Day	Tag
+Default	Standard
+Default cleared	Standard gelöscht
+Everyone	Alle
+Everyone may	Alle dürfen
+For everyone	Für alle
+For you	Für dich
+How people sign in	Wie sich Personen anmelden
+Install extension	Erweiterung installieren
+Kind	Art
+Let {} test screens in Chrome	Lass {} Bildschirme in Chrome testen
+MCP server	MCP-Server
+Needs attention	Braucht Aufmerksamkeit
+No AI connected	Keine KI verbunden
+Not now	Nicht jetzt
+Nothing to solve	Nichts zu erledigen
+Nothing with these filters	Nichts mit diesen Filtern
+Only me	Nur ich
+Overview	Übersicht
+Passkey	Passkey
+Password	Passwort
+Password or passkey	Passwort oder Passkey
+People with a passkey	Personen mit Passkey
+Photo	Foto
+Profile	Profil
+Remove access	Zugang entziehen
+Restore access	Zugang wiederherstellen
+Save anyway	Trotzdem speichern
+Saved	Gespeichert
+Search the activity	Aktivität durchsuchen
+Sign in without a password	Ohne Passwort anmelden
+Sign-in|page	Anmeldung
+Test and save	Testen und speichern
+The Chrome extension has an update	Update für die Chrome-Erweiterung verfügbar
+To think	Zum Denken
+To work	Zum Arbeiten
+Turn off company sign-in	Firmenanmeldung ausschalten
+Use everyone's accounts	Die Konten für alle nutzen
+Use in every new task	In jeder neuen Aufgabe verwenden
+Used in every new task	Gilt für jede neue Aufgabe
+Which service?	Welcher Dienst?
+Who may use it	Wer es nutzen darf
+Whole record	Ganzer Eintrag
+Yesterday	Gestern
+You add each person	Du fügst jede Person hinzu
+Your own provider	Eigener Anbieter
+Your profile did not load	Dein Profil wurde nicht geladen
+{} action	{} Aktion
+{} actions	{} Aktionen
+{} can use your Chrome	{} kann dein Chrome nutzen
+{} is near its limit	{} ist nahe am Limit
+{} needs attention	{} braucht Aufmerksamkeit
+{} not done	{} nicht ausgeführt
+{} of {}	{} von {}
+{} reached its limit	{} hat das Limit erreicht
+{} thing to solve	{} Sache zu erledigen
+{} things to solve	{} Dinge zu erledigen
+Details	Details

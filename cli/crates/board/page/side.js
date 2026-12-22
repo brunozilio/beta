@@ -11,7 +11,7 @@ import { t } from "./words.js";
 
 async function leave() {
   await fetch("/api/leave", { method: "POST" });
-  location.replace("/");
+  location.reload();
 }
 
 async function switchSquad(id) {
@@ -93,7 +93,7 @@ export function createSide() {
       groups: [
         {
           items: [
-            { label: t("My account"), icon: "person", run: () => go("account") },
+            { label: t("Profile"), icon: "person", run: () => go("account") },
             { label: t("Sign out"), icon: "signout", run: leave },
           ],
         },

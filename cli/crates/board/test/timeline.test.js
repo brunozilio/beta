@@ -687,6 +687,20 @@ test("a card opens its file in the review, and the plan's own file keeps its row
   assert.equal(at(nodes, "p").querySelector(".tl-lead").textContent, "Wrote");
 });
 
+test("a plan's file that was refused says it failed and why, and offers no plan to open", () => {
+  const plan = { id: "p", kind: "tool", name: "Write", status: "failed", ok: false, input: { file_path: "/repo/.agents/plans/x.md", content: "# Plan" }, output: "blocked: that folder is protected" };
+  const ctx = context();
+  const node = at(timeline(card([plan]), ctx), "p");
+  assert.equal(node.querySelector(".ed-why").textContent, "blocked: that folder is protected");
+  assert.equal(node.querySelector(".delta"), null);
+  assert.equal(node.querySelector(".snip"), null);
+  assert.doesNotMatch(node.textContent, /Wrote|Open plan/);
+  node.querySelector(".ed-fold").click();
+  const shut = at(timeline(card([plan]), ctx), "p");
+  assert.equal(shut.querySelector(".tl-lead").textContent, "Write");
+  assert.match(shut.textContent, /Failed$/);
+});
+
 test("an edit made by a script is a card after the script's row", () => {
   const script = { id: "s", kind: "tool", name: "REPL", status: "running", input: { code: "await Edit(change)" } };
   const nodes = timeline(card([script, edit("a")], { state: "running" }), context());

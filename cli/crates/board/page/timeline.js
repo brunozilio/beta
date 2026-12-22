@@ -4,7 +4,7 @@ import { askedDetail, askedRow, commandLine } from "./asking.js";
 import { consoleOutput } from "./dialogs.js";
 import { codeCard, copyButton, delta, diffBlock, moreBar } from "./diffblock.js";
 import { commentList } from "./comments.js";
-import { changeKept, editCard, flip, isEdit, isOpen, isPlan, openByItself, pathOf } from "./edits.js";
+import { changeKept, editCard, flip, isEdit, isOpen, openByItself, pathOf, planFile } from "./edits.js";
 import { explored, isLive, runsOf, stepsIn, targetOf } from "./explored.js";
 import { cut, flipKey, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
@@ -100,11 +100,11 @@ function planEdit(item, ctx, verb) {
       copy: String((item.name === "Edit" ? item.input.new_string : item.input.content) ?? ""),
       body: diffBlock({ rows: change.rows, language: languageOf(shown), open: ctx.expanded.has(item.id), onToggle: () => ctx.toggle(item.id), onOpen: () => ctx.openPlan?.(), openLabel: t("Open plan") }),
     });
-  return entry(ctx, item, { mark: GLYPHS[item.name], tone: toneOf(item), lead: verb, code: split(shown).base, hint: shown, aside: delta(change.added, change.removed) }, body);
+  return entry(ctx, item, { mark: GLYPHS[item.name], lead: verb, code: split(shown).base, hint: shown, aside: delta(change.added, change.removed) }, body);
 }
 
 function edit(item, ctx, verb) {
-  if (isPlan(item)) return planEdit(item, ctx, verb);
+  if (planFile(item)) return planEdit(item, ctx, verb);
   const open = isOpen(item.id, ctx.expanded, ctx.own);
   const turn = () => {
     toggled = item.id;
@@ -180,7 +180,7 @@ function plan(item, items, index, card, ctx, before) {
   if (!verdict && nextPlan < 0 && card.planState === "pending")
     return step(
       row({ mark: "wait", tone: "wait", lead: t("Plan ready") }),
-      h("div.prop-card.inset", {}, h("header", {}, h("span.codecard-label", {}, t("Plan")), h("span.codecard-tools", {}, copyButton(item.plan))), h("div.prop-body", {}, planText(item, card, true))),
+      h("div.prop-card.inset", {}, h("header", {}, h("span.codecard-label", {}, t("Plan"), h("span.pv-name", {}, planName(item))), h("span.codecard-tools", {}, copyButton(item.plan))), h("div.prop-body", {}, planText(item, card, true))),
     );
   const status = verdict ? "" : nextPlan >= 0 ? t("Revised") : "";
   const body = () =>

@@ -1,5 +1,6 @@
 import { h } from "./dom.js";
-import { filesView, inline, outlineOf } from "./planview.js";
+import { detail, inline, lead, rest } from "./planparts.js";
+import { outlineOf } from "./planview.js";
 import { mark } from "./taskmarks.js";
 import { many, t } from "./words.js";
 
@@ -11,7 +12,7 @@ const kept = (draft) => draft.rows.filter((row) => row.on && flat(row.text));
 
 export function draftOf(doc, item) {
   if (doc.planning?.item !== item.id) {
-    const steps = (item.outline?.steps || []).map((text, from) => ({ from, text, on: true })).filter((row) => flat(row.text));
+    const steps = (outlineOf(item)?.steps || []).map(({ from, text }) => ({ from, text, on: true }));
     doc.planning = { item: item.id, before: steps.map((row) => ({ ...row })), rows: steps };
   }
   return doc.planning;
@@ -60,12 +61,13 @@ function toEnd(field) {
 }
 
 export function planEditor(item, doc) {
-  if (!outlineOf(item) || item.fixed) return null;
+  const outline = outlineOf(item);
+  if (!outline || item.fixed) return null;
   const draft = draftOf(doc, item);
   const list = h("ol.pe-steps");
   const views = new Map();
   const more = h("button.pe-add", { type: "button", onclick: () => grow() }, mark("plus"), t("Add a step"));
-  const root = h("div.pv-body.pe", {}, item.outline.goal ? h("p.pv-goal", { html: inline(item.outline.goal) }) : null, list, more, filesView(outlineOf(item).files));
+  const root = h("div.pv-body.pe", {}, lead(outline), list, more, rest(outline, item.id));
 
   function told() {
     draft.rows.forEach((row, at) => views.get(row)?.named(at));
@@ -171,7 +173,9 @@ export function planEditor(item, doc) {
     const box = h("button.pe-box", { type: "button", onclick: () => flip(row) });
     const field = h("span.pe-text", { role: "textbox", spellcheck: "false", "data-hint": t("New step") });
     const grip = h("button.pe-grip", { type: "button", "aria-label": t("Move step"), "data-tip": t("Move step"), "data-side": "top" }, mark("grip"));
-    const element = h("li", {}, box, field, grip);
+    const under = row.from === null ? "" : outline.steps.find((step) => step.from === row.from)?.detail;
+    const [caret, body] = detail(`${item.id}:step:${row.from}`, under);
+    const element = h("li", {}, box, field, caret, grip, body);
     const shown = () => (field.innerHTML = inline(row.text));
     const paint = () => {
       element.classList.toggle("off", !row.on);

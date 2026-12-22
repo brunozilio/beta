@@ -15,13 +15,13 @@
 .prop-card:has(.pv-body), .tl-doc:has(> .pv-body) { max-width: 620px; }
 .pv-goal { margin: 0 0 10px; font-size: var(--type-base); line-height: 22px; color: var(--text); text-wrap: pretty; }
 .pv-steps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: var(--type-ui); line-height: 22px; color: var(--text-2); }
-.pv-steps li { display: flex; align-items: flex-start; gap: 10px; }
+.pv-steps li { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 10px; }
 .pv-n { flex: none; width: 16px; text-align: right; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .pv-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pv-text code, .pv-goal code { font-family: var(--code); font-size: var(--type-meta); }
 .pv-text strong, .pv-goal strong { font-weight: 600; color: var(--text); }
 .pe-steps { display: flex; flex-direction: column; margin: 0 0 0 -6px; padding: 0; list-style: none; font-size: var(--type-ui); line-height: 22px; color: var(--text-2); }
-.pe-steps li { display: flex; align-items: flex-start; gap: 6px; padding: 3px 0; border-radius: var(--radius-m); }
+.pe-steps li { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 6px; padding: 3px 0; border-radius: var(--radius-m); }
 .pe-steps li.moving { background: var(--bg-hover); }
 .pe-box, .pe-grip { flex: none; display: grid; place-items: center; width: 28px; height: 34px; border-radius: var(--radius-s); color: var(--unread); }
 .pe-grip { color: var(--mark); opacity: 0; cursor: grab; touch-action: none; transition: opacity var(--fade) var(--ease); }
@@ -39,14 +39,30 @@
 .pe :is(.pe-box, .pe-grip, .pe-add):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; opacity: 1; }
 @media (hover: hover) {
   .pe-text[contenteditable="plaintext-only"]:not(:focus):hover, .pe-box:hover { background: var(--bg-hover); }
+  .pv-fold:hover, .pv-fold:hover .tl-caret, .pv-more:hover .tl-caret { color: var(--text); }
   .pe-add:hover, .pe-grip:hover { color: var(--text); }
 }
 @media (hover: none) { .pe-grip { opacity: 1; } }
 
-.pv-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
-.pv-files li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 24px; padding: 0 8px; border-radius: 7px; background: var(--bg-selected); font: var(--type-small) / 1 var(--code); color: var(--text-2); }
-.pv-files li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pv-files .glyph { flex: none; color: var(--text-3); }
+.pv-body [hidden] { display: none; }
+.prop-card:has(.pv-name) > header { height: auto; min-height: 38px; padding: 8px 10px 8px 0; line-height: 20px; }
+.codecard-label:has(.pv-name) { align-items: baseline; }
+.pv-name { min-width: 0; overflow-wrap: anywhere; color: var(--text-2); }
+.pv-title { margin: 0 0 4px; font-size: var(--type-ui); line-height: 22px; font-weight: 600; color: var(--text); }
+.pv-part { margin: 0 0 16px; }
+.pv-prose { font-size: var(--type-ui); line-height: 22px; color: var(--text-2); overflow-wrap: anywhere; }
+.pv-prose code:not(pre code), .pv-title code, .pv-fold code { padding: 0; background: none; font-family: var(--code); font-size: var(--type-meta); color: inherit; }
+.pv-prose > :last-child { margin-bottom: 0; }
+.pv-detail { flex: 0 0 100%; padding: 2px 0 8px 26px; }
+.pe .pv-detail { padding-left: 42px; }
+.pv-more { flex: none; display: grid; place-items: center; width: 28px; height: 22px; border-radius: var(--radius-s); }
+.pe .pv-more { height: 34px; }
+.pv-steps + .pv-part, .pe-add + .pv-part { margin-top: 12px; }
+.pv-rest { margin-top: 12px; }
+.pv-shut h3 { margin: 0; font: inherit; }
+.pv-fold { display: flex; align-items: center; gap: 8px; max-width: 100%; min-height: 32px; border-radius: var(--radius-s); font-size: var(--type-ui); line-height: 22px; text-align: left; color: var(--text-2); }
+.pv-fold > span:first-child { min-width: 0; }
+.pv-shut > div { padding: 2px 0 12px; }
 
 .tl-side.ok { color: var(--pass); font-weight: 500; }
 .tl-i.pr-open { color: var(--pass); }
