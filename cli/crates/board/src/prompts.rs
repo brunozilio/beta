@@ -45,7 +45,7 @@ fn about(project: Option<&Project>) -> String {
     parts.join("\n\n")
 }
 
-fn task(card: &Card) -> String {
+pub(crate) fn task(card: &Card) -> String {
     let title = card.text("title");
     let head = match (card.text("source"), card.text("issueType")) {
         ("jira", "") => format!("Task {} (issue): {title}", card.text("key")),

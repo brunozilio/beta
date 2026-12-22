@@ -36,6 +36,7 @@ mod members;
 mod merging;
 mod mine;
 mod opening;
+mod opinion;
 mod outline;
 mod owners;
 mod owning;

@@ -7,6 +7,7 @@ use crate::runner::Ended;
 use crate::tasks;
 use crate::value::{figure, holds, list, object, string, text};
 use captured::{Shelf, shelved};
+pub use checked::path as plain_path;
 use checked::{Capture, Cluster, Map, read};
 use json::Value;
 use pieces::pieces;
