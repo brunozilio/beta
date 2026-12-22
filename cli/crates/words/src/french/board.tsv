@@ -993,3 +993,5 @@ reopened a review	a rouvert une revue
 {} finding	{} constat
 {} findings	{} constats
 Reading failed	Lecture échouée
+Passed|tests	Réussis
+Failed|tests	Échoués

@@ -75,7 +75,7 @@ fn strict(words: &[String]) -> bool {
         .any(|word| flag(word) || matches!(word.as_str(), "errexit" | "pipefail"))
 }
 
-fn last(command: &str) -> Option<Last> {
+pub fn steps(command: &str) -> Vec<(String, Vec<String>)> {
     let (tokens, joins) = joined(command);
     let mut joins = joins.into_iter();
     let mut all: Vec<(String, Vec<String>)> = vec![Default::default()];
@@ -83,9 +83,13 @@ fn last(command: &str) -> Option<Last> {
     for token in tokens {
         match token {
             Token::Word(_) if std::mem::take(&mut target) => {}
-            Token::Word(word) => all.last_mut()?.1.push(word),
+            Token::Word(word) => {
+                if let Some((_, words)) = all.last_mut() {
+                    words.push(word);
+                }
+            }
             Token::Break => {
-                let by = joins.next()?;
+                let by = joins.next().unwrap_or(';');
                 match all.last_mut() {
                     Some((before, words)) if words.is_empty() => before.push(by),
                     _ => all.push((by.to_string(), Vec::new())),
@@ -94,6 +98,11 @@ fn last(command: &str) -> Option<Last> {
             Token::ReadFrom | Token::NotRead => target = true,
         }
     }
+    all
+}
+
+fn last(command: &str) -> Option<Last> {
+    let mut all = steps(command);
     let after = all.pop_if(|(_, words)| words.is_empty());
     if after.is_some_and(|(by, _)| by.contains([')', '`'])) {
         return None;

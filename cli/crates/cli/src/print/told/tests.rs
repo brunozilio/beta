@@ -36,3 +36,17 @@ fn each_model_call_tells_what_it_spent_as_it_ends() {
         "{\"type\":\"spent\",\"session\":\"one\",\"usage\":{\"input\":12,\"output\":3,\"cost\":0.5}}\n"
     );
 }
+
+#[test]
+fn a_session_picked_up_again_tells_all_it_spent_before() {
+    let total = harness::Spent {
+        calls: 2,
+        input: 30,
+        output: 4,
+        ..Default::default()
+    };
+    let line = super::whole("one", &total);
+    assert_eq!(line.get("whole"), Some(&json::Value::Bool(true)));
+    let usage = line.get("usage").unwrap();
+    assert_eq!(usage.get("input").and_then(json::Value::as_f64), Some(30.0));
+}

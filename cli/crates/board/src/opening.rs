@@ -163,6 +163,7 @@ impl Board {
         let settings = self.settings();
         self.connect(settings.jira.clone());
         self.console.start(&settings.effort)?;
+        self.flow.reckon();
         self.flow.recover();
         let (flow, console) = (self.flow.clone(), self.console.clone());
         let mine = Arc::clone(&self.mine);

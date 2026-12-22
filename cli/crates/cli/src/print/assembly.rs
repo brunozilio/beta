@@ -1,6 +1,6 @@
 use super::args::Asked;
 use super::front::Printer;
-use super::{board, resume, warn};
+use super::{board, resume, told, warn};
 use crate::app::Hub;
 use crate::app::launching::{launchers, offered};
 use crate::app::plugins::Loaded;
@@ -25,5 +25,8 @@ pub fn served<W: Write + Send>(
     warn(&problems);
     let kept = app.kept();
     resume(&mut app.session, &kept, asked.resume.as_deref())?;
+    if app.session.calls() > 0 {
+        printer.tell_aside(told::whole(app.session.id(), &app.session.spend().total()));
+    }
     board::serve(&mut app, printer, asked)
 }
