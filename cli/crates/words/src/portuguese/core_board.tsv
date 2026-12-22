@@ -201,3 +201,25 @@ this plan has no steps to change; say what to change instead	este plano não tem
 those steps are not the plan's; open the task again	esses passos não são os do plano; abra a tarefa de novo
 write each step in 1 to {} characters	escreva cada passo com 1 a {} caracteres
 write each step on one line of plain text	escreva cada passo em uma linha de texto simples
+The server stopped during the second opinion; ask again	O servidor parou durante a segunda opinião; peça de novo
+a second opinion is already being read; wait for it or stop it	uma segunda opinião já está em andamento; espere por ela ou pare-a
+choose one of the models offered for the second opinion	escolha um dos modelos oferecidos para a segunda opinião
+send, ignore or bring back a point of the second opinion	envie, ignore ou traga de volta um ponto da segunda opinião
+that code changed since the second opinion; ask again	esse código mudou desde a segunda opinião; peça de novo
+that model gave no answer; ask again or choose another model	esse modelo não respondeu; peça de novo ou escolha outro modelo
+that model's answer could not be read; ask again or choose another model	a resposta desse modelo não pôde ser lida; peça de novo ou escolha outro modelo
+that point of the second opinion is gone; reload the review	esse ponto da segunda opinião não existe mais; recarregue a revisão
+the second opinion took too long; ask again or choose another model	a segunda opinião demorou demais; peça de novo ou escolha outro modelo
+there are no changes to read yet	ainda não há mudanças para ler
+these changes are too big for a second opinion; review them by hand	essas mudanças são grandes demais para uma segunda opinião; revise-as à mão
+wait for the agent to finish, then ask for a second opinion	espere o agente terminar e então peça uma segunda opinião
+Always accepted	Sempre aceito
+Accepted by a rule	Aceito por uma regra
+a squad holds at most 50 rules; remove one first	um squad guarda no máximo 50 regras; remova uma antes
+accept it a few more times before making a rule of it	aceite mais algumas vezes antes de criar uma regra
+it is too large	é grande demais
+name the squad and the rule to remove	informe o squad e a regra a remover
+only an operator may make a rule; accept this one instead	só um operador pode criar uma regra; aceite só esta
+that rule was already removed	essa regra já foi removida
+this cannot become a rule; accept it instead	isto não pode virar regra; aceite só esta vez
+your rules cover only the tasks you own; accept this one instead	suas regras valem só para as suas tarefas; aceite só esta

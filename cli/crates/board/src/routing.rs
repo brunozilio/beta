@@ -58,6 +58,8 @@ pub(crate) const ROUTES: &[&str] = &[
     "PUT /api/profile/photo",
     "DELETE /api/profile/photo",
     "PUT /api/squad",
+    "GET /api/rules",
+    "DELETE /api/rules",
     "PUT /api/cards/:id/brief",
     "PUT /api/profile/email",
     "GET /api/squad/files",
@@ -72,4 +74,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "POST /api/cards/:id/reactions",
     "POST /api/cards/:id/resolve",
     "POST /api/cards/:id/notes",
+    "POST /api/cards/:id/opinion",
+    "DELETE /api/cards/:id/opinion",
+    "POST /api/cards/:id/finding",
 ];

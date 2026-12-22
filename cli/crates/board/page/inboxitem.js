@@ -1,11 +1,12 @@
 import { h, icon, ago, replace } from "./dom.js";
 import { api, attempt, open, state } from "./app.js";
-import { alwaysOf, answersOf, permissionShown, questionCard } from "./asking.js";
+import { alwaysOf, answersOf, permissionShown, questionCard, whyAsked } from "./asking.js";
 import { docOf, loadDiff } from "./diffs.js";
 import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
 import { acceptOf, emptied } from "./planedit.js";
+import { offerFor } from "./rules.js";
 import { slot } from "./slots.js";
 import { verdictOf } from "./verdict.js";
 import { t } from "./words.js";
@@ -67,9 +68,13 @@ function permission(item, held) {
     h(`button.say.${look}`, { type: "button", "data-letter": letter.toLowerCase(), "data-tip": tip, "data-side": "top", disabled: held.sending, onclick: () => choose(id) }, mark ? glyph(mark) : null, label, mark ? key(letter) : null);
   const always = alwaysOf(item.ask);
   const openTask = h("button.say.quiet.in-open", { type: "button", onclick: () => open({ name: "card", id: item.card.id }) }, t("Open task"), key("↵"));
+  const why = whyAsked(item.ask);
   return [
+    why.about,
     permissionShown(item.ask, item.card.worktree || item.card.repo || ""),
+    why.reason,
     h("div.actions.in-actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), always ? button("always", "quiet.scoped", always.label, "A", "", always.text) : null, openTask),
+    offerFor(item.ask, item.card, { busy: held.sending ? "sent" : "", choose }),
   ];
 }
 

@@ -7,11 +7,12 @@ use std::path::{Path, PathBuf};
 
 pub const JQL: &str = "statusCategory != Done AND (assignee = currentUser() OR assignee is EMPTY) ORDER BY updated DESC";
 const KEPT: &str = "settings.json";
+const REVIEW: &str = "review_model";
 const MODELS: [&str; 5] = [
     "model",
     "large_model",
     "execute_model",
-    "review_model",
+    REVIEW,
     "small_model",
 ];
 
@@ -34,6 +35,7 @@ pub struct Zephyr {
 pub struct Settings {
     pub model: String,
     pub models: Vec<String>,
+    pub review: String,
     pub effort: String,
     pub jira: Option<Jira>,
     pub zephyr: Option<Zephyr>,
@@ -138,6 +140,10 @@ pub fn own_choice(folder: &Path) -> (String, String) {
     (chosen("model"), chosen("effort"))
 }
 
+pub fn own_review(folder: &Path) -> String {
+    text(&read(folder.join("config.json")), REVIEW).to_string()
+}
+
 pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
     let kept = read(home.join("config.json"));
     let grants = read(home.join("grants.json"));
@@ -153,6 +159,7 @@ pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
     Settings {
         model: text(&kept, "model").to_string(),
         models,
+        review: text(&kept, REVIEW).to_string(),
         effort: match text(&kept, "effort") {
             "" => sdk::settings::DEFAULT_EFFORT,
             effort => effort,

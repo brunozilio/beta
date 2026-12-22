@@ -479,7 +479,7 @@ export function timeline(card, ctx) {
 }
 
 function waitingRow(held) {
-  const node = step(row({ mark: "wait", tone: "wait", lead: t("Waiting on you"), hint: held.hint }), h("div.tl-ask.inset", {}, held.body));
+  const node = step(row({ mark: "wait", tone: "wait", lead: t("Waiting on you") }), h("div.tl-ask.inset", {}, held.body));
   node.dataset.item = held.key || "waiting";
   return node;
 }

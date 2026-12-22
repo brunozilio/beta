@@ -71,6 +71,7 @@ fn permission(ask: &Value, body: &Value) -> Result<Answered, String> {
             ..told(true, "Yes, allow all edits this session")
         }),
         "always" if !scope.is_empty() => Ok(always(scope)),
+        "rule" if !scope.is_empty() => Ok(told(true, "Always accepted")),
         "instead" if !instead.is_empty() => Ok(Answered {
             instead: Some(instead),
             tells: true,

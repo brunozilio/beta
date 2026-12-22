@@ -654,6 +654,23 @@ Clean up|start	Ripulisci
 What should {} build first?	Cosa deve creare {} per primo?
 Answer|verb	Rispondi
 Plan|verb	Pianifica
+Agrees on {} of {} clusters	Concorda su {} gruppi su {}
+Agrees on {} of {} files	Concorda su {} file su {}
+Ask again	Chiedi di nuovo
+Ask {} to fix	Correggi con {}
+Ignore	Ignora
+Ignored	Ignorato
+In the notes	Nelle note
+Model for the second opinion	Modello per il secondo parere
+No disagreement	Nessun disaccordo
+Reading the changes…	Lettura delle modifiche…
+Second opinion	Secondo parere
+Second opinion ready	Secondo parere pronto
+{} file too big to read	{} file troppo grande da leggere
+{} files too big to read	{} file troppo grandi da leggere
+{} ignored	{} ignorati
+{} point fell outside the changes	{} punto fuori dalle modifiche
+{} points fell outside the changes	{} punti fuori dalle modifiche
 Here {}, usually {}	Qui da {}, normale: {}
 usually {}	normale: {}
 Usual time, last 30 days	Tempo normale, ultimi 30 giorni
@@ -670,3 +687,12 @@ Step {}	Passo {}
 Accept {} step	Accetta {} passo
 Accept {} steps	Accetta {} passi
 Approved with changes	Approvato con modifiche
+Always accept	Accetta sempre
+Always accepted	Sempre accettato
+You accepted {} {} times	Hai accettato {} {} volte
+For every task in {}	Per tutte le attività di {}
+Only for your tasks in {}	Solo per le tue attività in {}
+Rule removed	Regola rimossa
+No longer applies	Non vale più
+Own tasks only	Solo le proprie attività
+{} since {}	{} dal {}

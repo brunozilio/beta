@@ -7,6 +7,7 @@ mod prompts;
 use crate::board::Board;
 use crate::card::Card;
 use crate::machine::now;
+use crate::people::Person;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::store::Store;
 use crate::tasks;
@@ -15,6 +16,7 @@ use json::Value;
 use model::{Thread, read_all, values};
 
 pub use acts::of as act;
+pub use anchor::{Changed, HEAD, changed, find, matched, path_of, starts};
 
 pub const ROUTES: [&str; 7] = [
     "POST /api/cards/:id/threads",
@@ -66,11 +68,30 @@ pub fn refreshed(store: &Store, id: &str, diff: &str) {
         if moved {
             card.set("threads", values(&threads));
         }
-        moved
+        crate::opinion::followed(card, diff) || moved
     });
     if moved == Some(true) {
         store.changed((id, false), |_| ());
     }
+}
+
+pub fn raised(
+    card: &mut Card,
+    person: &Person,
+    line: &Changed,
+    (said, model): (&str, &str),
+    at: u64,
+) -> Result<String, Refused> {
+    let mut threads = read_all(&card.0);
+    let id = edits::open(&mut threads, person, line, edits::plain(said)?, at)?;
+    let first = threads
+        .last_mut()
+        .and_then(|each| each.comments.first_mut());
+    if let Some(first) = first {
+        first.from = model.to_string();
+    }
+    card.set("threads", values(&threads));
+    Ok(id)
 }
 
 impl Board {
@@ -106,10 +127,15 @@ impl Board {
         })
     }
 
-    fn sent_notes(&self, call: &Call, card: &Card) -> Told {
-        let requested = call.body.get("requested") == Some(&Value::Bool(true));
+    pub(crate) fn sent_threads(
+        &self,
+        call: &Call,
+        card: &Card,
+        (only, requested): (Option<&str>, bool),
+    ) -> Told {
         let threads = read_all(&card.0);
-        let pending: Vec<&Thread> = threads.iter().filter(|each| each.pending()).collect();
+        let wanted = |each: &&Thread| each.pending() && only.is_none_or(|only| only == each.id);
+        let pending: Vec<&Thread> = threads.iter().filter(wanted).collect();
         if pending.is_empty() {
             return Err(refuse(400, NOTHING));
         }
@@ -139,7 +165,10 @@ impl Board {
         let comment = || Ok::<_, Refused>((named(body, "thread")?, named(body, "comment")?));
         match call.route {
             "POST /api/cards/:id/threads" => self.opened(call, card),
-            "POST /api/cards/:id/notes" => self.sent_notes(call, card),
+            "POST /api/cards/:id/notes" => {
+                let requested = body.get("requested") == Some(&Value::Bool(true));
+                self.sent_threads(call, card, (None, requested))
+            }
             "POST /api/cards/:id/comments" => {
                 let (id, said) = (named(body, "thread")?, words(body)?);
                 self.threaded(call.id, |threads| {

@@ -184,6 +184,11 @@
 .tl-ask { display: flex; flex-direction: column; gap: 10px; margin-top: 0; margin-bottom: 12px; }
 .tl-ask .actions, .tl-fail-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .tl-ask .ask-inline { display: flex; flex-direction: column; gap: 10px; }
+.ask-about, .ask-reason p { margin: 0; max-height: 160px; overflow: auto; font-size: var(--type-meta); line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ask-about { color: var(--text-3); }
+.ask-reason { display: flex; gap: 10px; padding: 10px 14px; border-radius: var(--radius-l); background: color-mix(in srgb, var(--wait) 12%, transparent); }
+.ask-reason p { flex: 1; min-width: 0; color: var(--text); }
+.ask-reason .glyph { flex: none; margin-top: 2px; color: var(--wait); }
 .tl-ask .ask-inline .actions { margin-left: -10px; }
 .tl-ask .ask.askq, .tl-ask .ask.dialog { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .tl-ask > .tl-doc + .actions { margin-top: 2px; }
@@ -289,6 +294,6 @@ mark.cmt { background: color-mix(in srgb, var(--unread) 35%, transparent); color
 @keyframes caret-open { from { transform: rotate(-90deg); } }
 @keyframes caret-shut { from { transform: none; } }
 @media (max-width: 700px) {
-  .timeline { padding: 12px 14px; }
+  .timeline { padding: 12px 14px calc(var(--dock-room) + 16px); }
   .bubble-act { right: 4px; top: 4px; }
 }

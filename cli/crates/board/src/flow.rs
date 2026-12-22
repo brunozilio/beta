@@ -4,6 +4,7 @@ use crate::delivery::Delivery;
 use crate::events::PLANS;
 use crate::images;
 use crate::machine::{Programs, now};
+use crate::opinion::Readers;
 use crate::outline::planned;
 use crate::people::Person;
 use crate::projects::{Projects, kept, remembered};
@@ -14,6 +15,7 @@ use crate::store::Store;
 use crate::tasks;
 use crate::undo::checkpointed;
 use crate::value::{figure, object, set, string, text};
+use access::People;
 use json::Value;
 use sdk::ports::Random;
 use std::fs;
@@ -35,6 +37,8 @@ pub struct Flow {
     pub data: PathBuf,
     pub noted: Noted,
     pub roster: Arc<Roster>,
+    pub readers: Arc<Readers>,
+    pub people: Arc<dyn People>,
 }
 
 fn drafted(card: &Card, path: Option<&str>) -> String {

@@ -16,7 +16,7 @@ use json::Value;
 type Told = Result<(), String>;
 
 const NO_PLAN: &str = "there is no plan waiting for approval";
-const GONE: &str = "that question was already answered or the agent stopped waiting for it";
+pub const GONE: &str = "that question was already answered or the agent stopped waiting for it";
 const FIXED: &str = "these are files to approve whole; say what to change instead";
 const OTHER_PLAN: &str = "the plan changed meanwhile; read the new one before accepting it";
 pub const ONLY_OPERATORS: &str = "only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it";
@@ -100,7 +100,9 @@ impl Flow {
     pub fn answer(&self, by: &Person, id: &str, asked: i64, body: &Value) -> Result<(), String> {
         let card = self.card(id)?;
         let ask = pending(&card, Some(asked)).cloned().ok_or(GONE)?;
-        self.settle(by, id, (&ask, answered(&ask, body)?))
+        self.settle(by, id, (&ask, answered(&ask, body)?))?;
+        self.weighed(by, &card, (&ask, text(body, "choice")));
+        Ok(())
     }
 
     fn settle(&self, by: &Person, id: &str, (ask, given): (&Value, Answered)) -> Told {
@@ -242,6 +244,9 @@ impl Heed for Flow {
             let item = text(ask, "id");
             self.store
                 .edit(id, |card| card.mark(item, "answered", Some(said)));
+            return true;
+        }
+        if self.trusted(&card, (asked, ask)) {
             return true;
         }
         let pages = list(ask, "pages");

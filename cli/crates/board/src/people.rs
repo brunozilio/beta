@@ -53,12 +53,14 @@ const APPROVER: [&str; 8] = [
     "POST /api/cards/:id/resolve",
 ];
 
-const OPERATOR: [&str; 5] = [
+const OPERATOR: [&str; 7] = [
     "GET /api/accounts",
     "GET /api/mine",
     "GET /api/github",
     "GET /api/github/repos",
     "GET /api/squad/files",
+    "GET /api/rules",
+    "DELETE /api/rules",
 ];
 
 fn needed(route: &str) -> Role {

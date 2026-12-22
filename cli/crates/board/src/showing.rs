@@ -228,6 +228,9 @@ impl Showing {
         each_in(value, "cards", |card| self.show(card));
         reword(value, "error", &|words| self.told(words));
         reworded(value, "problems", &|words| self.problem(words));
+        if let Some(opinion) = within(value, "opinion") {
+            reword(opinion, "error", &|words| self.told(words));
+        }
         for name in ["console", "mine"] {
             if let Some(console) = within(value, name) {
                 self.show(console);

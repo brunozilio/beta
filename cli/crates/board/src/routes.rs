@@ -4,6 +4,7 @@ use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::git::counted;
 use crate::images;
 use crate::mapping;
+use crate::opinion;
 use crate::owners::Owner;
 use crate::people::Person;
 use crate::queue::Waiting;
@@ -143,6 +144,7 @@ impl Board {
             route if route.contains("/api/jira/") => self.jira_call(call),
             route if route.contains("/api/folders") => self.folder_call(call),
             route if route.contains("/api/inbox") => self.inbox_call(call),
+            "GET /api/rules" | "DELETE /api/rules" => self.rules_call(call),
             "PUT /api/squad" => self.squad_call(call),
             "GET /api/squad/files" => self.squad_files(call),
             route if route.contains("/api/company") => self.company_call(call),
@@ -254,7 +256,19 @@ impl Board {
         }
         crate::threads::refreshed(&self.flow.store, call.id, &diff);
         let map = mapping::shown(card, &diff);
-        Ok(object(vec![("diff", string(diff)), ("map", map)]))
+        let readers = match call.person.is_at_least(Role::Operator) {
+            true => self.readers(card, call.person),
+            false => Vec::new(),
+        };
+        Ok(object(vec![
+            ("print", string(opinion::print(&diff))),
+            ("diff", string(diff)),
+            ("map", map),
+            (
+                "readers",
+                Value::Array(readers.iter().map(string).collect()),
+            ),
+        ]))
     }
 
     pub(crate) fn after(&self, call: &Call, done: Result<(), String>) -> Told {
