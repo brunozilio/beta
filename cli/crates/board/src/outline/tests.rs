@@ -78,7 +78,7 @@ fn no_word_of_a_plan_but_its_list_of_files_is_missing_from_its_outline() {
         format!("Intro.\n\nSecond paragraph.\n\n# Late title\n\n{many}\nafterword\n"),
         "# X\n\n## Cannot start\n\n## 1. One\n\nbody one\n\n## Between\n\nmiddle\n\n## 2. Two\n\nbody two\n\n## Empty end\n".to_string(),
         "# X\n\n## Goal\n\nFirst.\n\n> quoted\n\n| a | b |\n\n## Plan\n\n### Steps\n\nwhy\n\n- alpha\n- beta\n\n### Notes\n\ngamma\n".to_string(),
-        "# X\n\n## Goals\n\nFirst.\n\n1. alpha\n2. beta\n\n## Files\n\nthese two:\n\n- `a/b.rs`: one\n  under it\n- `a/b.rs`: twice\n- Makefile\n".to_string(),
+        "# X\n\n## Goals\n\nFirst.\n\n1. alpha\n2. beta\n\n## Paths\n\nthese two:\n\n- `a/b.rs`: one\n  under it\n- `a/b.rs`: twice\n- Makefile\n".to_string(),
     ];
     for plan in &plans {
         let shown = outline(plan).to_json();
@@ -106,16 +106,26 @@ fn a_heading_right_above_the_first_step_is_said_once() {
 }
 
 #[test]
-fn a_section_that_only_lists_files_is_left_out_by_its_shape_in_any_language() {
-    let plan = "# X\n\nWhy.\n\n## Arquivos\n\n- `shop/a.rs`: novo\n  com testes\n- shop/b.rs\n- Makefile e afins\n\n## O que muda\n\n1. One\n2. Two\n\n## Dateien\n\n1. `src/c.rs`\n\n## Rotas\n\n- `/api/refund` muda\n\n## Testes\n\n- `make check` passa\n- `shop/a.rs` aberto na tela\n\n## Recusados\n\nNada disto foi gravado:\n\n- `shop/a.rs`\n";
+fn only_the_section_the_prompt_asks_for_by_name_is_left_out() {
+    let asked = crate::prompts::planning(
+        &crate::card::Card::blank("c", Vec::new()),
+        Some(&crate::projects::Project(object(Vec::new()))),
+    );
+    assert!(asked.contains(&format!(
+        "a section named {} listing",
+        crate::prompts::FILES
+    )));
+    let plan = "# X\n\nWhy.\n\n1. One\n2. Two\n\n## Files\n\n- `a.rs`: new\n\n### Tests\n\n- `b.rs`\n\n## Testing\n\n- `a.test.js`: covers x\n\n## Arquivos\n\n- `c.rs`\n";
     let read = outline(plan);
-    let titles = |name: &str| {
-        let each = sections(&read, name).into_iter();
-        each.map(|(title, _)| title).collect::<Vec<_>>()
-    };
-    assert_eq!(titles("before"), Vec::<String>::new());
-    assert_eq!(titles("after"), ["Rotas", "Testes", "Recusados"]);
-    assert!(read.get("files").is_none());
+    assert_eq!(
+        sections(&read, "after"),
+        [
+            pair("Testing", "- `a.test.js`: covers x"),
+            pair("Arquivos", "- `c.rs`")
+        ]
+    );
+    let said = read.to_json();
+    assert!(!said.contains("b.rs") && !said.contains("a.rs"));
 }
 
 #[test]

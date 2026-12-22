@@ -227,3 +227,4 @@ your rules cover only the tasks you own; accept this one instead	suas regras val
 keep the title within 200 characters; write the rest as a message	mantenha o título em até 200 caracteres; escreva o resto como mensagem
 that text is over {} characters; shorten it or send it in parts	esse texto passa de {} caracteres; encurte ou envie em partes
 send at most {} comments at a time	envie no máximo {} comentários por vez
+the check of the task's folder gave no answer; try again	a checagem da pasta da tarefa não respondeu; tente de novo

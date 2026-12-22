@@ -103,6 +103,7 @@ const ACTS = {
   "task remove": () => t("removed the task"),
   "task rewind": () => t("rewound the task"),
   "task brief": () => t("edited the brief"),
+  "task check": () => t("checked the task's folder"),
   "task title": () => t("named the task"),
   "deployment": () => t("saw a deployment"),
   "pull request open": () => t("opened a pull request"),

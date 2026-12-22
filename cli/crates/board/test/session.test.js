@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { anchorsOf, changed, countOf, momentOf, neighbours, plannedSteps, planSteps, reachOf, reviewState, stagesOf, todosOf } from "../page/stages.js";
-import { verdictKey } from "../page/verdict.js";
+import { planKey } from "../page/dock.js";
 
 const card = (more = {}) => ({ id: "c", title: "Refund", column: "working", state: "idle", items: [], pull: null, plan: "", planState: "none", ...more });
 const todo = (id, todos) => ({ id, kind: "tool", name: "TodoWrite", status: "done", input: { todos } });
@@ -97,13 +97,12 @@ test("the next task is the one the board shows next: what waits on the viewer fi
   assert.equal(neighbours(state, "other").next, null);
 });
 
-test("Y accepts and N keeps planning only for whoever may, and neither while writing", () => {
-  const may = { approve: true, drive: true, keeping: false };
-  assert.equal(verdictKey("y", may), "accept");
-  assert.equal(verdictKey("N", may), "keep");
-  assert.equal(verdictKey("n", { ...may, drive: false }), null);
-  assert.equal(verdictKey("y", { ...may, approve: false }), null);
-  assert.equal(verdictKey("y", { ...may, keeping: true }), null);
+test("Y accepts and N asks for a change only for whoever may", () => {
+  const may = { approve: true, drive: true };
+  assert.equal(planKey("y", may), "accept");
+  assert.equal(planKey("N", may), "keep");
+  assert.equal(planKey("n", { ...may, drive: false }), "");
+  assert.equal(planKey("y", { ...may, approve: false }), "");
 });
 
 test("a task has changes to review only once its worktree holds a diff that is not empty", () => {

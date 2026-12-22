@@ -2,6 +2,7 @@ import { h, icon, replace, relative } from "./dom.js";
 import { api, attempt, card as cardOf, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
 import { asideOf, slideIn } from "./aside.js";
+import { createFollow, growth } from "./follow.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
@@ -13,24 +14,22 @@ import { offerFor } from "./rules.js";
 import { BRIEF, anchorsOf, changed, momentOf, neighbours, reachOf, stagesOf } from "./stages.js";
 import { nodesByItem } from "./explored.js";
 import { retry } from "./inboxitem.js";
-import { judgeable, verdictKey, verdictOf } from "./verdict.js";
+import { draftOn, judge, planOf, planWaits } from "./planbar.js";
+import { annotated } from "./plandoc.js";
+import { focusDock } from "./composer.js";
+import { planKey } from "./dock.js";
 import { startTask, taskActions } from "./taskmenu.js";
 import { keepPlace, nearby } from "./pinned.js";
 import { covered, receipt, receiptOf } from "./receipt.js";
 import { keepFocus } from "./reviewstep.js";
 import { parse } from "./patch.js";
-import { editsOf, changedPlan, emptied } from "./planedit.js";
+import { changedPlan } from "./planedit.js";
 import { many, t } from "./words.js";
 import { slot } from "./slots.js";
 import "./taskfill.js";
 
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 const LOCK = 700;
-
-function lastPlan(card) {
-  for (let index = card.items.length - 1; index >= 0; index -= 1) if (card.items[index].kind === "plan") return card.items[index];
-  return null;
-}
 
 export function mountSession(root, id, pane) {
   const view = docOf(id);
@@ -48,7 +47,7 @@ export function mountSession(root, id, pane) {
   pane.side({ edge: "end", element: changes.element, fold: changesFold, show: t("Show changes"), hide: t("Hide changes") });
 
   const current = () => cardOf(id);
-  let stick = true;
+  const follow = createFollow(scroller);
   let lock = 0;
   let received = "";
   let painted = false;
@@ -56,11 +55,12 @@ export function mountSession(root, id, pane) {
   let settled = view.diff !== null;
   let begun = "";
   scroller.addEventListener("scroll", () => {
-    stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+    follow.heard();
     spy();
   });
-  const grow = new ResizeObserver(() => stick && !view.rewind && (scroller.scrollTop = scroller.scrollHeight));
+  const grow = new ResizeObserver(() => view.rewind || follow.settle());
   grow.observe(inner);
+  inner.addEventListener("click", (event) => event.target.closest?.(".pv-fold, .pv-more") && follow.set(false), true);
   const fresh = () => current()?.worktree && loadDiff(true);
   pane.menu(() => taskActions(id, start));
 
@@ -91,43 +91,9 @@ export function mountSession(root, id, pane) {
     if (card && changed?.id === card.id) Object.assign(card, changed);
   }
 
-  function draft() {
-    const plan = lastPlan(current());
-    return plan && view.planning?.item === plan.id ? view.planning : null;
-  }
-
-  async function choosePlan(choice, text = "") {
-    const card = current();
-    if (!card || card.planState !== "pending" || view.judging || (choice === "accept" && emptied(draft()))) return;
-    const comments = view.comments || [];
-    view.judging = true;
-    try {
-      if (choice === "keep") {
-        if (!text && !comments.length) return;
-        if (!(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice, feedback: text, comments, ...editsOf(draft()) })))) return;
-      } else adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice, ...(choice === "accept" ? editsOf(draft()) : {}) })));
-      view.feedback = "";
-      view.comments = [];
-      view.keeping = false;
-    } finally {
-      view.judging = false;
-      release();
-    }
-  }
-
   function release() {
     if (inner.contains(document.activeElement)) document.activeElement.blur();
     update();
-  }
-
-  function keepPlanning() {
-    view.keeping = true;
-    update();
-    inner.querySelector(".verdict-input")?.focus();
-  }
-
-  function planShown(card) {
-    return card.planState === "pending" && card.state !== "running" && !pendingAsk(card) && !pendingDialog(card);
   }
 
   function answerDialog(item, body) {
@@ -173,10 +139,10 @@ export function mountSession(root, id, pane) {
       if (choice && state.may.approve) return choose(menu, choice.id), true;
       return false;
     }
-    if (!card || !planShown(card)) return false;
-    const wanted = verdictKey(key, { approve: state.may.approve, drive: state.may.drive, keeping: view.keeping || Boolean(view.comments?.length) });
-    if (wanted === "accept") choosePlan("accept");
-    if (wanted === "keep") keepPlanning();
+    if (!card || !planWaits(card)) return false;
+    const wanted = planKey(key, state.may);
+    if (wanted === "accept") judge(id, "accept");
+    if (wanted === "keep") focusDock();
     return Boolean(wanted);
   }
 
@@ -213,7 +179,7 @@ export function mountSession(root, id, pane) {
     if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
     if (menu && !typing(event.target) && state.may.approve) return (event.preventDefault(), choose(menu, "no"));
     if (menu) return;
-    if (card && planShown(card) && !view.keeping && !typing(event.target) && state.may.approve) return draft() && changedPlan(draft()) ? undefined : choosePlan("dismiss");
+    if (planWaits(card) && !typing(event.target) && state.may.approve) return draftOn(card) && changedPlan(draftOn(card)) ? undefined : judge(id, "dismiss");
     if (card?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
   }
 
@@ -260,7 +226,7 @@ export function mountSession(root, id, pane) {
 
   function scrollTo(node, behavior) {
     const top = scroller.scrollTop + node.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16;
-    stick = false;
+    follow.set(false);
     lock = Date.now() + LOCK;
     scroller.scrollTo({ top: Math.max(0, top), behavior: still.matches ? "auto" : behavior });
   }
@@ -269,7 +235,7 @@ export function mountSession(root, id, pane) {
     const found = receiptOf(current());
     if (!found || view.expanded.has(found.key)) return;
     view.expanded.add(found.key);
-    stick = false;
+    follow.set(false);
     paintStream(current());
   }
 
@@ -279,7 +245,7 @@ export function mountSession(root, id, pane) {
     const run = node?.dataset.run;
     if (!run || view.expanded.has(run)) return node;
     view.expanded.add(run);
-    stick = false;
+    follow.set(false);
     paintStream(current());
     return nodeOf(itemId);
   }
@@ -337,7 +303,7 @@ export function mountSession(root, id, pane) {
   }
 
   function toEnd() {
-    stick = true;
+    follow.set(true);
     lock = Date.now() + LOCK;
     scroller.scrollTo({ top: scroller.scrollHeight, behavior: still.matches ? "auto" : "smooth" });
   }
@@ -349,7 +315,7 @@ export function mountSession(root, id, pane) {
       start: { label: t("Plan|verb"), run: start },
       review: { label: t("Review"), run: () => pane.stage("review") },
     };
-    const waits = Boolean(pendingAsk(card) || pendingDialog(card) || planShown(card));
+    const waits = Boolean(pendingAsk(card) || pendingDialog(card));
     pane.next?.(steps[taskStep(card, { may: state.may, waiting: waits, halted: view.halted, reviewable: changed(card, view) })]);
   }
 
@@ -373,8 +339,8 @@ export function mountSession(root, id, pane) {
       pane.sides();
     };
     if (!settled || !scroller.offsetParent) return show();
-    slideIn({ inner, side: changes.element, still: still.matches || !shown }, () => (stick ? show() : keepPlace(scroller, inner, show)));
-    if (stick) scroller.scrollTop = scroller.scrollHeight;
+    slideIn({ inner, side: changes.element, still: still.matches || !shown }, () => (follow.still() ? keepPlace(scroller, inner, show) : show()));
+    follow.settle();
   }
 
   function openFile(path) {
@@ -392,28 +358,26 @@ export function mountSession(root, id, pane) {
 
   function holding() {
     const focused = document.activeElement;
-    if (focused?.closest?.(".verdict, .cmt-pop, .bf-doc")) return true;
-    if (inner.contains(focused) && focused.closest(".pe")) return Boolean(draft()) && current().planState === "pending";
+    if (focused?.closest?.(".cmt-pop, .bf-doc")) return true;
+    if (inner.contains(focused) && focused.closest(".pe")) return Boolean(draftOn(current())) && current().planState === "pending";
     const selection = window.getSelection();
     return Boolean(selection && !selection.isCollapsed && inner.contains(selection.anchorNode));
   }
 
   function judged(card, nodes) {
-    if (!planShown(card) || !(state.may.approve || state.may.drive)) return;
-    const plan = lastPlan(card);
-    const node = nodes.find((each) => each.dataset.item === `${plan?.id}:0`);
-    const holder = judgeable(node, view, state.may, release);
-    holder?.after(verdictOf(view, state.may, { draft: draft(), onAccept: () => choosePlan("accept"), onKeep: (text) => choosePlan("keep", text), onOpen: keepPlanning, onClose: () => ((view.keeping = false), release()), repaint: release }));
+    if (!planWaits(card) || !state.may.drive) return;
+    const plan = planOf(card);
+    annotated(nodes.find((each) => each.dataset.item === `${plan?.id}:0`), view, release);
   }
 
   function receive(found) {
     const key = found?.key || "";
-    const reading = painted && !stick;
+    const reading = painted && !follow.on();
     painted = true;
     if (key === received) return;
-    if (!found) stick ||= !view.expanded.has(received);
+    if (!found) follow.on() || follow.set(!view.expanded.has(received));
     else if (reading) view.expanded.add(key);
-    else stick = false;
+    else follow.set(false);
     rising = Boolean(found) && !reading;
     received = key;
   }
@@ -426,8 +390,8 @@ export function mountSession(root, id, pane) {
   }
 
   function begin(card) {
-    const plan = planShown(card) ? lastPlan(card) : null;
-    if (!stick || !plan || plan.id === begun || !scroller.offsetParent) return;
+    const plan = planWaits(card) ? planOf(card) : null;
+    if (!follow.on() || !plan || plan.id === begun || !scroller.offsetParent) return;
     begun = plan.id;
     const node = nodeOf(plan.id);
     if (!node || node.offsetHeight <= scroller.clientHeight - 200) return;
@@ -436,7 +400,7 @@ export function mountSession(root, id, pane) {
     document.fonts?.ready.then(() => scroller.scrollTop === at && nodeOf(plan.id) && scrollTo(nodeOf(plan.id), "auto"));
   }
 
-  function paintStream(card) {
+  function paintStream(card, turning = false) {
     if (holding()) return;
     const rewinding = view.rewind ? [rewindCard()] : null;
     const found = rewinding ? null : receiptOf(card);
@@ -446,13 +410,13 @@ export function mountSession(root, id, pane) {
     if (!rewinding) judged(card, nodes);
     const focusedField = document.activeElement?.closest?.(".tl-ask") ? document.activeElement.selectionStart : null;
     const paint = () => keepFocus(inner, () => replace(inner, nodes));
-    stick || rewinding ? paint() : keepPlace(scroller, inner, paint);
+    follow.still() && !rewinding ? keepPlace(scroller, inner, paint) : paint();
     if (focusedField !== null) {
       const input = inner.querySelector(".tl-ask input");
       input?.focus();
       input?.setSelectionRange(focusedField, focusedField);
     }
-    if (stick) scroller.scrollTop = scroller.scrollHeight;
+    if (!turning) follow.settle();
     begin(card);
     if (!rising || !scroller.offsetParent) return;
     scroller.scrollTop = 0;
@@ -483,7 +447,7 @@ export function mountSession(root, id, pane) {
     const rewound = await attempt(() => api("POST", `/api/cards/${card.id}/rewind`, { item: chosen.item.id }));
     if (rewound?.id === card.id) Object.assign(card, rewound);
     view.rewind = null;
-    stick = true;
+    follow.set(true);
     update();
   }
 
@@ -534,11 +498,10 @@ export function mountSession(root, id, pane) {
     people: () => state.people,
     toggle: (itemId) => {
       view.expanded.has(itemId) ? view.expanded.delete(itemId) : view.expanded.add(itemId);
-      stick = false;
-      paintStream(current());
+      follow.turn(() => paintStream(current(), true), () => growth(inner));
     },
     openPlan: () => {
-      const plan = lastPlan(current());
+      const plan = planOf(current());
       if (plan) pick(plan.id);
     },
     openFile,

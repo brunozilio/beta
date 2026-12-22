@@ -87,7 +87,7 @@
   .console-panel { inset: env(safe-area-inset-top) 0 0; width: auto; border: 0; border-radius: 0; z-index: 60; }
   .rv-box-panel img { max-height: calc(100dvh - 220px); }
 
-  .btn, .input, .select, .say, .verdict .say, button.tl-row, .sq-row, .sq-quiet, .sq-add, .rv-tab, .rv-file-toggle, .rv-viewed, .changes-review, .toast-action { min-height: 44px; }
+  .btn, .input, .select, .say, button.tl-row, .sq-row, .sq-quiet, .sq-add, .rv-tab, .rv-file-toggle, .rv-viewed, .changes-review, .toast-action { min-height: 44px; }
   .cfile { height: 44px; }
   .pe-box, .pe-grip { width: 36px; height: 44px; }
   .pe-text { padding: 11px 6px; }
@@ -106,7 +106,9 @@
   .bf-box::after { inset: -11px -14px; }
   .dock-context .ctx { position: relative; }
 
-  .panel:has(> .dock-wrap) { --dock-room: 164px; }
+  .panel:has(> .dock-wrap) { --dock-room: calc(164px + var(--plan-bar, 0px)); }
+  .plan-bar:not(.stuck) > span { display: none; }
+  .plan-bar:not(.stuck) .plan-acts { flex: 1; justify-content: space-between; }
   .dock-text { height: 44px; }
   .dock-mirror, .dock-text { padding-block: 11px; }
   .dock-bar { height: 44px; margin-top: 0; }
