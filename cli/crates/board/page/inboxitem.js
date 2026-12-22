@@ -6,6 +6,9 @@ import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
 import { planDoc } from "./plandoc.js";
+import { askFix } from "./mergeway.js";
+import { FIXES } from "./pulls.js";
+import { troubles } from "./reason.js";
 import { offerFor } from "./rules.js";
 import { slot } from "./slots.js";
 import { t } from "./words.js";
@@ -20,7 +23,7 @@ export function kindGlyph(item) {
   if (item.done === "snoozed") return h("span.in-glyph", {}, clock());
   if (item.done === "merged") return h("span.in-glyph.merged", {}, icon("merged"));
   if (item.done) return h("span.in-glyph", {}, glyph(item.done === "unanswered" || item.done === "closed" ? "cross" : "done"));
-  if (item.kind === "failed") return h("span.in-glyph.stop", {}, glyph("fail"));
+  if (item.kind === "failed" || FIXES[item.kind]) return h("span.in-glyph.stop", {}, glyph("fail"));
   return h("span.in-glyph.wait", {}, glyph("wait"));
 }
 
@@ -36,6 +39,7 @@ const DONE = {
   merged: () => t("Merged"),
   closed: () => t("Closed"),
   moved: () => t("Reviewed"),
+  fixed: () => t("Resolved"),
   recovered: () => t("Running again"),
 };
 
@@ -46,6 +50,8 @@ export function metaOf(item) {
   if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
   if (item.kind === "plan") return t("Plan ready");
   if (item.kind === "review") return t("Changes ready");
+  if (item.kind === "merge") return t("Ready to merge");
+  if (FIXES[item.kind]) return troubles(item.kind, item.event).lead;
   return item.error ? firstLine(item.error.text) : t("Stopped|state");
 }
 
@@ -169,12 +175,14 @@ function body(item, held) {
   if (item.kind === "question") return [question(item, held)];
   if (item.kind === "plan") return plan(item, held);
   if (item.kind === "review") return [factsOf(item.card), progressView(item.card)];
+  if (item.kind === "merge" || FIXES[item.kind]) return [factsOf(item.card), item.kind === "merge" ? null : h("p.in-line", {}, metaOf(item))];
   return [h("p.in-line", {}, item.error?.text.trim() || metaOf(item))];
 }
 
 function primary(item, held) {
   if (item.done) return null;
   if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review"), key("↵"));
+  if (FIXES[item.kind]) return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => askFix(item.card.id, item.kind)) }, FIXES[item.kind]());
   if (item.kind === "failed") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => retry(item)) }, icon("refresh"), t("Retry"), key("R"));
   return null;
 }

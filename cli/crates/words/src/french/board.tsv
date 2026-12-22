@@ -925,6 +925,23 @@ Hide panel	Masquer le panneau
 Panel	Panneau
 Progress	Progression
 Models	Modèles
+Asked for changes	A demandé des modifications
+Checking for conflicts	Recherche de conflits
+Conflict	Conflit
+Conflict with {}	Conflit avec {}
+Failing: {}	Échec : {}
+Fix the check	Corriger le check
+Fixing the check…	Correction du check…
+Merge #{}	Fusionner #{}
+No checks	Aucun check
+Passed|checks	Réussi
+Ready to merge	Prêt à fusionner
+Resolve conflict	Résoudre le conflit
+Resolving the conflict…	Résolution du conflit…
+the base	la base
+{} check passed	{} check réussi
+{} checks passed	{} checks réussis
+asked to fix the pull request	a demandé de corriger la pull request
 Answer the agent first	Répondez d'abord à l'agent
 Stop the agent and move the task?	Arrêter l'agent et déplacer la tâche ?
 Stop the agent and delete “{}”? Unpushed work is lost.	Arrêter l'agent et supprimer « {} » ? Le travail non poussé est perdu.

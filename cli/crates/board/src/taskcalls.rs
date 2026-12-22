@@ -3,6 +3,7 @@ use crate::card::Card;
 use crate::guarding::free;
 use crate::images;
 use crate::lines;
+use crate::pulls;
 use crate::routes::{Call, Told, dialog, refuse};
 use crate::tasks;
 use crate::value::{object, said, string, text, whole};
@@ -62,6 +63,12 @@ impl Board {
         let last = results.find(|item| text(item, "kind") == "result");
         let summary = last.map_or("", |item| text(item, "text"));
         let done = self.flow.delivery.deliver(&self.flow, call.id, summary);
+        if done.is_ok() {
+            let had = card.items().len();
+            self.flow.store.change(call.id, |now| {
+                now.items_with(|items| pulls::opened_by(items, had, call.person));
+            });
+        }
         self.after(call, done)
     }
 
@@ -113,6 +120,7 @@ impl Board {
                 found.map_err(|why| refuse(400, &why))
             }
             "POST /api/cards/:id/merge" => self.merged(call, card),
+            "POST /api/cards/:id/fix" => self.fix_call(call, card),
             "PUT /api/cards/:id/brief" => self.briefed(call),
             route if crate::opinion::ROUTES.contains(&route) => self.opinion_call(call, card),
             route if crate::threads::ROUTES.contains(&route) => self.talked(call, card),

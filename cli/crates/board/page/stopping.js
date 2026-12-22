@@ -1,9 +1,10 @@
+import { fixingOf } from "./pulls.js";
 import { t } from "./words.js";
 
 export function agentBusy(card) {
   if (card?.state === "running") return t("Wait for the agent to finish");
   if (card?.state === "waiting") return t("Answer the agent first");
-  return "";
+  return card?.state === "idle" && fixingOf(card) ? t("Wait for the agent to finish") : "";
 }
 
 export function moving(card, column) {

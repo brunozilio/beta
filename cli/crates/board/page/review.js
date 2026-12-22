@@ -1,27 +1,24 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, card as cardOf, open, render, state, toast } from "./app.js";
 import { docOf, linesOf, loadDiff } from "./diffs.js";
-import { glyph } from "./glyphs.js";
 import { moving } from "./stopping.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
-import { anchorOf, approveBlocked, bubblesView, mergeBlocked, METHODS, openOn, openThreads, pending, sendBlocked, totals } from "./reviewfiles.js";
+import { anchorOf, approveBlocked, bubblesView, openOn, openThreads, pending, sendBlocked, totals } from "./reviewfiles.js";
 import { many, t } from "./words.js";
 import { changesView, flowsView, reviewed, tabsOf, tabsView, waiting } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
+import { createPullBlock } from "./pullblock.js";
+import { FIXES, pullNext } from "./pulls.js";
+import { askFix } from "./mergeway.js";
 import { createStep, keepFocus, nextOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { modelRows } from "./models.js";
 import { keepReader, keptReader, opinionView, readerPick } from "./opinion.js";
 import { neighbours } from "./stages.js";
-
-const METHOD = "board.review.method";
-const SHORT = { merge: () => t("Merge"), squash: () => t("Squash"), rebase: () => t("Rebase") };
-const LABELS = { merge: () => t("Merge commit"), squash: () => t("Squash and merge"), rebase: () => t("Rebase and merge") };
-const CHECKS = { passing: ["done", () => t("Checks passing")], failing: ["fail", () => t("Checks failing")], pending: ["wait", () => t("Checks running")] };
 
 function gated(tag, { reason, label, run, extra = {} }, ...inside) {
   return h(tag, { type: "button", "aria-disabled": reason ? "true" : null, "data-tip": reason || null, "aria-label": label, onclick: () => !reason && run(), ...extra }, ...inside);
@@ -260,18 +257,6 @@ export function mountReview(root, id, pane, tools) {
     if (wanted) act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
   }
   const deliver = () => act("deliver", () => api("POST", `/api/cards/${id}/deliver`), (done) => (done.pull ? t("Pull request #{} opened", done.pull.number) : t("Pushed the branch")));
-  const method = () => (METHODS.includes(localStorage.getItem(METHOD)) ? localStorage.getItem(METHOD) : "merge");
-  const merge = () => act("merge", () => api("POST", `/api/cards/${id}/merge`, { method: method() }), (done) => t("Pull request #{} merged", done.pull?.number ?? ""));
-
-  function choose(anchor) {
-    return toggleMenu({
-      anchor,
-      label: t("Merge method"),
-      side: "top-end",
-      groups: [{ items: METHODS.map((each) => ({ label: LABELS[each](), on: each === method(), run: () => (localStorage.setItem(METHOD, each), paintSide(current())) })) }],
-    });
-  }
-
   function chooseReader(anchor) {
     const rows = modelRows(view.readers, "", keptReader(view.readers));
     const pick = (model) => (keepReader(model), paintSide(current()));
@@ -328,9 +313,9 @@ export function mountReview(root, id, pane, tools) {
       if (held) step.focus();
     },
     onOpen: deliver,
-    onMerge: merge,
-    onMethod: choose,
   });
+  const pulled = createPullBlock({ id, read: () => reading.counted() });
+  step.element.prepend(pulled.element);
   const talking = h("div.rv-talking", { tabindex: "-1" });
 
   function quietActions(card, waiting) {
@@ -353,8 +338,12 @@ export function mountReview(root, id, pane, tools) {
       send: { label: many("Send {} note", "Send {} notes", notes), run: () => send(false) },
       open: { label: t("Open pull request"), run: decide },
       merge: { label: t("Merge"), run: decide },
+      conflict: { label: FIXES.conflict(), run: () => act("fix", () => askFix(id, "conflict"), () => "") },
+      checks: { label: FIXES.checks(), run: () => act("fix", () => askFix(id, "checks"), () => "") },
     };
-    pane.next(steps[reviewStep(nextOf({ card, may: state.may, ...reading.counted() }), !sendBlocked(notes, state.may))]);
+    const own = reviewStep(nextOf({ card, may: state.may, ...reading.counted() }), !sendBlocked(notes, state.may));
+    const after = state.may.drive ? pullNext(card, reading.counted()) : "";
+    pane.next(steps[FIXES[after] ? after : own || after]);
   }
 
   function paintSide(card) {
@@ -379,7 +368,8 @@ export function mountReview(root, id, pane, tools) {
       ),
     );
     if (!talking.contains(readerButton)) shutReader?.(false);
-    step.update({ card, may: state.may, busy, method: { short: SHORT[method()](), long: LABELS[method()]() }, ...reading.counted() }, quietActions(card, waiting.length));
+    pulled.update();
+    step.update({ card, may: state.may, busy, quiet: pulled.acts(), ...reading.counted() }, quietActions(card, waiting.length));
   }
 
   function paintHead() {
@@ -405,21 +395,9 @@ export function mountReview(root, id, pane, tools) {
 
   function paintTop(card) {
     if (!live || !card) return;
-    const pull = card.pull;
     const sum = totals(reading.files);
-    const added = Number.isFinite(pull?.additions) ? pull.additions : sum.added;
-    const removed = Number.isFinite(pull?.deletions) ? pull.deletions : sum.removed;
-    const check = CHECKS[pull?.checks];
-    const source = pull
-      ? h(`span.rv-source.${pull.state === "MERGED" ? "merged" : pull.state === "OPEN" ? "open" : "closed"}`, {}, icon(pull.state === "MERGED" ? "merged" : "pull"), `#${pull.number}`)
-      : h("span.rv-source", {}, icon("git"), t("Working changes"));
-    replace(
-      tools,
-      reading.files.length || pull ? [source, delta(added, removed)] : null,
-      check ? h(`span.rv-checks.${pull.checks}`, { "data-tip": check[1](), "aria-label": check[1](), role: "img" }, glyph(check[0], 14)) : null,
-      reading.files.length ? progress() : null,
-      pull ? h("a.btn.rv-pr", { href: pull.url, target: "_blank", rel: "noreferrer" }, t("View PR"), glyph("out", 14)) : null,
-    );
+    const own = reading.files.length && !card.pull;
+    replace(tools, own ? [h("span.rv-source", {}, icon("git"), t("Working changes")), delta(sum.added, sum.removed)] : null, reading.files.length ? progress() : null);
   }
 
   function progress() {
@@ -493,11 +471,6 @@ export function mountReview(root, id, pane, tools) {
     if (target) pane.show(target.id);
   }
 
-  function merging() {
-    const card = current();
-    if (card?.pull && card.pull.state !== "MERGED" && !mergeBlocked(card, state.may) && !reasonLeft()) merge();
-  }
-
   function onKey(event) {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
     const key = event.key.toLowerCase();
@@ -505,7 +478,7 @@ export function mountReview(root, id, pane, tools) {
     if (moves[key] && event.shiftKey) hop(moves[key]);
     else if (!reading.files.length) return;
     else if (moves[key] && reading.clusters.length) pick(reading.picked + moves[key]);
-    else if (key === "m" && !event.shiftKey) merging();
+    else if (key === "m" && !event.shiftKey) pulled.merge();
     else if (key === "r" && !event.shiftKey && reading.clusters.length) markCluster();
     else if (key === "v" && tab !== "code") (tab = "code"), showCluster(false);
     else if (key === "v") listed.flip();

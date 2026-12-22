@@ -1,4 +1,5 @@
 import { h, replace } from "./dom.js";
+import { delivering } from "./pulls.js";
 import { keepFocus } from "./reviewstep.js";
 import { reviewSteps } from "./reviewsteps.js";
 import { folding, restore, sash } from "./sash.js";
@@ -23,17 +24,19 @@ export function navOf({ card, doc, look, reading }) {
     const own = stage.id === "review";
     const listed = own && review === "ready" && reading.files.length > 0;
     const shown = inReview ? own : index === (doc.stage < 0 ? reach : doc.stage);
+    const read = listed && (stage.side || delivering(card)) ? countSaid(reading) : "";
     const steps = listed
       ? reviewSteps(reading).map((each) => ({ ...each, on: inReview && each.on }))
       : stage.steps.map((each, at) => ({ key: `step:${stage.id}:${at}`, name: each.name, state: each.state, at: each.item ? { item: each.item } : null, on: Boolean(each.item) && each.item === doc.picked }));
     return {
       id: stage.id,
+      mark: stage.mark,
       name: stage.name,
       when: stage.when,
       tone: stage.when === "now" ? toneOf(card, stage) : "",
       shown,
       off: own && index > reach && !LEADS.includes(review),
-      side: own && review === "none" ? t("Nothing yet") : shown ? "" : listed && stage.side ? countSaid(reading) : stage.side,
+      side: own && review === "none" ? t("Nothing yet") : shown ? "" : read || stage.side,
       steps,
     };
   });

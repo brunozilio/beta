@@ -5,6 +5,7 @@ use crate::guarding::free;
 use crate::machine::Programs;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks::{path_of, trees_of};
+use crate::trouble::conflicting;
 use crate::value::{said, text};
 use json::Value;
 use std::path::PathBuf;
@@ -34,6 +35,11 @@ fn mergeable(seen: &Value, number: &str) -> Result<bool, Refused> {
             let why = format!("pull request #{number} is closed; reopen it on GitHub first");
             return Err(conflict(why));
         }
+    }
+    if conflicting(seen) {
+        return Err(conflict(format!(
+            "pull request #{number} conflicts with its base; resolve the conflict first"
+        )));
     }
     match text(seen, "checks") {
         "failing" => Err(conflict(format!(
@@ -104,8 +110,13 @@ impl Board {
         for each in &open {
             merge(&programs, each, method).map_err(conflict)?;
         }
-        let seen = flow.clone();
-        thread::spawn(move || seen.delivery.refresh(&seen));
+        let (seen, id) = (flow.clone(), call.id.to_string());
+        thread::spawn(move || {
+            seen.delivery.following.soon(&id);
+            if let Ok(card) = seen.card(&id) {
+                seen.delivery.looked(&seen, &card);
+            }
+        });
         self.after(call, Ok(()))
     }
 }

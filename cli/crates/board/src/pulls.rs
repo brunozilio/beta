@@ -1,5 +1,6 @@
 use crate::card::item;
-use crate::value::{list, object, string, text};
+use crate::people::Person;
+use crate::value::{list, object, set, string, text};
 use json::Value;
 
 fn field(pull: &Value, name: &str) -> Value {
@@ -23,6 +24,14 @@ pub fn opened(pull: &Value, tree: &Value) -> Value {
         ("removed", field(pull, "deletions")),
     ];
     event("opened", pull, tree, counts)
+}
+
+pub fn opened_by(items: &mut [Value], had: usize, by: &Person) {
+    let who = object(vec![("id", string(&by.id)), ("name", string(&by.name))]);
+    let opened = |each: &&mut Value| text(each, "event") == "opened";
+    for each in items.iter_mut().skip(had).filter(opened) {
+        set(each, "by", who.clone());
+    }
 }
 
 fn reviewed(review: &Value) -> Option<&'static str> {

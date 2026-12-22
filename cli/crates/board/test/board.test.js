@@ -77,7 +77,18 @@ test("a pull request ready for review needs whoever drives the task, and is in r
   assert.deepEqual(reason(review), ["need", "Review +17 −4", "Review +17 −4 · #7", "wait", true]);
   assert.deepEqual(reason({ ...review, pull: { number: 7, state: "OPEN", checks: "passing" } }), ["need", "Review the changes", "Review the changes · #7", "wait", true]);
   assert.deepEqual(reason(review, bia), ["idle", "In review", "", "pull", false]);
-  assert.deepEqual(reason({ ...review, pull: { number: 7, state: "OPEN", checks: "failing" } }), ["idle", "Checks failing", "", "pull", false]);
+  assert.deepEqual(reason({ ...review, pull: { number: 7, state: "OPEN", checks: "failing" } }), ["fail", "Checks failing", "Checks failing", "fail", true]);
+  assert.deepEqual(reason({ ...review, pull: { number: 7, state: "OPEN", checks: "failing" } }, bia), ["fail", "Checks failing", "", "pull", false]);
+  const clash = { ...review, base: "origin/main", pull: { number: 7, state: "OPEN", mergeable: "CONFLICTING" }, items: [{ id: "k", kind: "pull", event: "conflict", base: "main" }] };
+  assert.deepEqual(reason(clash), ["fail", "Conflict with main", "Conflict with main", "fail", true]);
+  assert.deepEqual(reason({ ...clash, state: "running" }).slice(0, 2), ["work", "Working"]);
+  assert.deepEqual(reason({ ...review, items: [{ id: "o", kind: "pull", event: "opened", by: { id: "ana" } }] }).slice(0, 2), ["need", "Merge #7"]);
+});
+
+test("a card that asks to run a command leaves out the way to its own folder", () => {
+  const command = "cd /w/task/api && npm test";
+  const waits = { state: "waiting", worktree: "/w/task", items: [{ id: "a", kind: "ask", ask: "permission", status: "pending", tool: "Bash", input: { command } }] };
+  assert.deepEqual(reason(waits).slice(1, 3), ["Run npm test", `Run ${command}`]);
 });
 
 test("a resting card's pull request decides its glyph and tone, its checks included", () => {

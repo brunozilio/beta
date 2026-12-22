@@ -2,6 +2,7 @@ import { h, ago } from "./dom.js";
 import { avatar } from "./avatar.js";
 import { delta } from "./diffblock.js";
 import { glyph } from "./glyphs.js";
+import { pullNext } from "./pulls.js";
 import { mark } from "./taskmarks.js";
 import { around, t } from "./words.js";
 
@@ -9,6 +10,8 @@ const EVENTS = {
   opened: { glyph: "pull", tone: "pr-open", lead: () => t("Opened") },
   reviewed: { glyph: "eye", tone: "", lead: () => t("Reviewed") },
   approved: { glyph: "check", tone: "", lead: () => t("Approved") },
+  conflict: { icon: () => glyph("fail"), tone: "pr-bad", lead: (item) => t("Conflict with {}", item.base || t("the base")), over: () => t("Resolved") },
+  checksFailed: { icon: () => glyph("fail"), tone: "pr-bad", lead: () => t("Checks failing"), names: true, over: () => t("Passed|checks") },
   merged: { glyph: "merged", tone: "pr-merged", lead: () => t("Merged") },
   deployed: { icon: () => glyph("out"), tone: "pr-open", lead: (item) => around("Deployed to {}", place(item)) },
   deployFailed: { icon: () => glyph("fail"), tone: "pr-bad", lead: (item) => around("Deploy failed on {}", place(item)) },
@@ -49,13 +52,16 @@ export function pullRow(item, ctx = {}) {
   const spec = EVENTS[item?.event];
   if (!spec) return null;
   const code = item.event === "opened" || item.event === "merged" ? numbered(item) : "";
-  const aside = pullSide(item, ctx.people?.() || []);
-  return h("div.tl-step", {}, row({ glyph: spec.glyph, icon: spec.icon, tone: spec.tone, lead: spec.lead(item), code, dim: item.repo || "", aside, hint: item.url || "" }));
+  const over = item.settled && spec.over;
+  const aside = over ? h("span.tl-side", {}, over()) : pullSide(item, ctx.people?.() || []);
+  const names = spec.names ? (item.checks || []).map((check) => check.name).join(", ") : "";
+  return h("div.tl-step", {}, row({ glyph: spec.glyph, icon: spec.icon, tone: over ? "quiet" : spec.tone, lead: spec.lead(item), code: names || code, dim: item.repo || "", aside, hint: item.url || "" }));
 }
 
+const READY = { review: () => t("Changes ready"), merge: () => t("Ready to merge") };
+
 export function ready(card) {
-  const pull = card?.pull;
-  return Boolean(pull && pull.state === "OPEN" && card.column === "review" && card.state !== "running");
+  return card?.column === "review" && card.state !== "waiting" ? pullNext(card) : "";
 }
 
 function checks(pull) {
@@ -68,7 +74,8 @@ function checks(pull) {
 }
 
 export function readyRow(card, { onReview } = {}) {
-  if (!ready(card)) return null;
+  const next = ready(card);
+  if (!READY[next]) return null;
   const pull = card.pull;
   const line = h(
     "div.pr-line",
@@ -77,6 +84,6 @@ export function readyRow(card, { onReview } = {}) {
     delta(Number(pull.additions) || Number(card.added) || 0, Number(pull.deletions) || Number(card.removed) || 0),
     checks(pull),
   );
-  const review = onReview ? h("button.btn.primary.pr-review", { type: "button", onclick: () => onReview() }, t("Review"), h("kbd", {}, "↵")) : null;
-  return h("div.tl-step.pr-ready", { "data-item": `ready-${pull.number}:0` }, row({ glyph: "wait", tone: "wait", lead: t("Changes ready") }), h("div.inset.pr-body", {}, line, review ? h("div.pr-acts", {}, review) : null));
+  const review = onReview && next === "review" ? h("button.btn.primary.pr-review", { type: "button", onclick: () => onReview() }, t("Review"), h("kbd", {}, "↵")) : null;
+  return h("div.tl-step.pr-ready", { "data-item": `ready-${pull.number}:0` }, row({ glyph: "wait", tone: "wait", lead: READY[next]() }), h("div.inset.pr-body", {}, line, review ? h("div.pr-acts", {}, review) : null));
 }

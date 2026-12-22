@@ -1,0 +1,53 @@
+import { t } from "./words.js";
+
+export const FIXES = { conflict: () => t("Resolve conflict"), checks: () => t("Fix the check") };
+const shorter = (base) => String(base || "").replace(/^origin\//, "");
+
+export function pullsOf(card) {
+  const trees = (Array.isArray(card?.trees) ? card.trees : []).filter((tree) => tree?.pull);
+  if (trees.length) return trees.map((tree) => ({ ...tree.pull, repo: trees.length > 1 ? tree.name || "" : "", base: shorter(tree.base) }));
+  return card?.pull ? [{ ...card.pull, repo: "", base: shorter(card.base) }] : [];
+}
+
+export const isOpen = (pull) => pull?.state === "OPEN";
+export const conflicted = (pull) => isOpen(pull) && pull.mergeable === "CONFLICTING";
+export const failing = (pull) => isOpen(pull) && pull.checks === "failing";
+
+export function troubleOf(card) {
+  const pulls = pullsOf(card);
+  if (pulls.some(conflicted)) return "conflict";
+  return pulls.some(failing) ? "checks" : "";
+}
+
+export function eventOf(card, kind) {
+  const event = kind === "conflict" ? "conflict" : "checksFailed";
+  return (card.items || []).findLast((item) => item.kind === "pull" && item.event === event && !item.settled) || null;
+}
+
+export function fixingOf(card) {
+  return card?.state === "failed" ? "" : card?.fixing?.what || "";
+}
+
+export const delivering = (card) => card?.column === "review" && pullsOf(card).some(isOpen);
+
+export function passed(card, read = null) {
+  if (read?.all && read.done >= read.all) return true;
+  if ((card.items || []).some((item) => item.kind === "pull" && item.event === "opened" && item.by)) return true;
+  return pullsOf(card).some((pull) => (pull.reviews || []).some((review) => review.state === "APPROVED"));
+}
+
+export function pullNext(card, read = null) {
+  const open = pullsOf(card).filter(isOpen);
+  if (!open.length) return "";
+  if (fixingOf(card)) return "fixing";
+  const trouble = troubleOf(card);
+  if (trouble) return trouble;
+  if (card.state === "running" || card.state === "waiting") return "busy";
+  if (open.some((pull) => pull.checks === "pending")) return "pending";
+  if (open.some((pull) => pull.mergeable === "UNKNOWN")) return "unknown";
+  return passed(card, read) ? "merge" : "review";
+}
+
+export function failedNames(pull) {
+  return (pull.checkList || []).filter((check) => check.state === "failed");
+}

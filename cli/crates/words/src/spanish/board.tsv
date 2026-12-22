@@ -925,6 +925,23 @@ Hide panel	Ocultar panel
 Panel	Panel
 Progress	Progreso
 Models	Modelos
+Asked for changes	Pidió cambios
+Checking for conflicts	Comprobando conflictos
+Conflict	Conflicto
+Conflict with {}	Conflicto con {}
+Failing: {}	Falló: {}
+Fix the check	Corregir el check
+Fixing the check…	Corrigiendo el check…
+Merge #{}	Fusionar #{}
+No checks	Sin checks
+Passed|checks	Pasó
+Ready to merge	Listo para fusionar
+Resolve conflict	Resolver conflicto
+Resolving the conflict…	Resolviendo el conflicto…
+the base	la base
+{} check passed	{} check pasó
+{} checks passed	{} checks pasaron
+asked to fix the pull request	pidió corregir el pull request
 Answer the agent first	Responde primero al agente
 Stop the agent and move the task?	¿Detener el agente y mover la tarea?
 Stop the agent and delete “{}”? Unpushed work is lost.	¿Detener el agente y eliminar “{}”? Se pierde el trabajo sin enviar.

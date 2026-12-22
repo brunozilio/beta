@@ -1,5 +1,6 @@
 use crate::card::{Card, LEFT, spoken};
 use crate::events::expire;
+use crate::fixing::dropped;
 use crate::machine::now;
 use crate::opinion;
 use crate::outline::reread;
@@ -119,6 +120,7 @@ fn woken(mut card: Card) -> Card {
         reread(items);
     });
     opinion::woken(&mut card);
+    dropped(&mut card);
     if working {
         card.push(spoken("error", LEFT));
     }

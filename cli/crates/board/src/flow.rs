@@ -1,6 +1,7 @@
 use crate::acts::Noted;
 use crate::card::{Card, mode_for, spoken};
 use crate::delivery::Delivery;
+use crate::fixing::spoken_over;
 use crate::images;
 use crate::machine::{Programs, now};
 use crate::opinion::Readers;
@@ -186,6 +187,7 @@ impl Flow {
         let item = text(&said, "id").to_string();
         self.store.change(id, |card| {
             card.push(said);
+            spoken_over(card, words);
             card.say("effort", effort);
         });
         let words = match words {
@@ -209,6 +211,7 @@ impl Flow {
                 return flow.turn(id, words, &images);
             }
             let card = flow.card(id)?;
+            let words = flow.repaired(&card, words)?;
             let project = flow.projects.of(&card);
             flow.turn(id, following(&card, &words, project.as_ref()), &images)
         });

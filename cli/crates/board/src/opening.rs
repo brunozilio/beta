@@ -5,6 +5,7 @@ use crate::board::Board;
 use crate::console::{Console, Place};
 use crate::delivery::Delivery;
 use crate::flow::Flow;
+use crate::following::{Following, TICK};
 use crate::hub::Hub;
 use crate::jira::Tracker;
 use crate::machine::Programs;
@@ -24,7 +25,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use toolbox::tasks::BOARD;
 
 const REFRESH: Duration = Duration::from_secs(60);
@@ -113,6 +114,7 @@ impl Board {
             delivery: Arc::new(Delivery {
                 tracker: Tracker::new(Arc::clone(&http)),
                 home,
+                following: Following::default(),
             }),
             store,
             programs,
@@ -159,7 +161,13 @@ impl Board {
         let mine = Arc::clone(&self.mine);
         thread::spawn(move || {
             let _held = heed;
-            while stopped.recv_timeout(REFRESH) == Err(RecvTimeoutError::Timeout) {
+            let mut beat = Instant::now();
+            while stopped.recv_timeout(TICK) == Err(RecvTimeoutError::Timeout) {
+                flow.follow();
+                if beat.elapsed() < REFRESH {
+                    continue;
+                }
+                beat = Instant::now();
                 flow.runner.rest();
                 flow.rest_readers();
                 console.runner.rest();

@@ -1,3 +1,4 @@
+import { within } from "./permitted.js";
 import { t } from "./words.js";
 
 const WHOLE = 400;
@@ -9,9 +10,9 @@ function flat(text) {
   return line.length > WHOLE ? `${line.slice(0, WHOLE - 1)}…` : line;
 }
 
-function permitted({ tool, input }) {
-  const command = flat(input?.[COMMANDS[tool]]);
-  if (command) return { lead: t("Run {}", command) };
+function permitted({ tool, input }, root) {
+  const command = flat(within(input?.[COMMANDS[tool]], root));
+  if (command) return { lead: t("Run {}", command), why: t("Run {}", flat(input[COMMANDS[tool]])) };
   const path = flat(input?.file_path ?? input?.notebook_path);
   const base = path.split("/").pop();
   if (path && EDITS.has(tool)) return { lead: t("Edit {}", base), why: t("Edit {}", path) };
@@ -19,10 +20,10 @@ function permitted({ tool, input }) {
   return { lead: t("Allow {}", tool || "") };
 }
 
-export function asks(pending) {
+export function asks(pending, root = "") {
   if (!pending) return { lead: t("Approve the plan") };
   if (pending.kind === "dialog") return { lead: flat(pending.dialog?.title) || t("Needs your answer") };
-  if (pending.ask === "permission") return permitted(pending);
+  if (pending.ask === "permission") return permitted(pending, root);
   if (pending.ask === "review") return { lead: t("Review the changes") };
   const lead = t("Answer a question");
   const question = flat(pending.questions?.[0]?.text);
@@ -33,6 +34,17 @@ export function reviews(pull) {
   const counted = Number.isFinite(pull.additions) && Number.isFinite(pull.deletions);
   const lead = counted ? t("Review +{} −{}", pull.additions, pull.deletions) : t("Review the changes");
   return { lead, why: `${lead} · #${pull.number}` };
+}
+
+export function merges(pull) {
+  const lead = t("Merge #{}", pull.number);
+  return { lead };
+}
+
+export function troubles(kind, event) {
+  const names = (event?.checks || []).map((check) => check.name).join(", ");
+  if (kind === "conflict") return { lead: t("Conflict with {}", event?.base || t("the base")) };
+  return { lead: names ? t("Failing: {}", flat(names)) : t("Checks failing") };
 }
 
 export function broke(card) {

@@ -104,6 +104,7 @@ const ACTS = {
   "task rewind": () => t("rewound the task"),
   "task brief": () => t("edited the brief"),
   "task check": () => t("checked the task's folder"),
+  "task fix": () => t("asked to fix the pull request"),
   "task title": () => t("named the task"),
   "deployment": () => t("saw a deployment"),
   "pull request open": () => t("opened a pull request"),

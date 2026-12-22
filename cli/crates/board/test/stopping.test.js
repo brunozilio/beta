@@ -15,6 +15,7 @@ test("an agent that works or waits holds the merge back, saying which", () => {
   const drive = { drive: true };
   assert.equal(agentBusy(card("idle")), "");
   assert.equal(mergeBlocked(card("idle"), drive), "");
+  assert.equal(agentBusy({ ...card("idle"), fixing: { what: "conflict" } }), "Wait for the agent to finish");
   assert.equal(mergeBlocked(card("running"), drive), "Wait for the agent to finish");
   assert.equal(mergeBlocked(card("waiting"), drive), "Answer the agent first");
 });

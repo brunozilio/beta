@@ -15,7 +15,7 @@ export function stageSaid(name, tone) {
 
 export function stageNow(stage, tone) {
   const label = stageSaid(stage.name, tone);
-  return h(`span.stage-at${TONES[tone] ? `.${tone}` : ""}`, { role: "img", "aria-label": label, "data-tip": label }, stageMark(stage.id));
+  return h(`span.stage-at${TONES[tone] ? `.${tone}` : ""}`, { role: "img", "aria-label": label, "data-tip": label }, stageMark(stage.mark || stage.id));
 }
 
 export function stepRow(each, onStep) {
@@ -47,7 +47,7 @@ export function stagesPane(stages, { onStage, onStep }) {
             "aria-disabled": stage.off ? "true" : null,
             onclick: (event) => stage.off || onStage(stage.id, event),
           },
-          stageMark(stage.id),
+          stageMark(stage.mark || stage.id),
           h("span.stage-name", {}, stage.name),
           stage.side ? h("span.stage-side", {}, stage.side) : null,
         ),

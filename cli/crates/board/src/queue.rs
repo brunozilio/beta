@@ -2,6 +2,7 @@ use crate::asks::pending;
 use crate::board::Board;
 use crate::card::Card;
 use crate::dialogs::message;
+use crate::fixing::unqueued;
 use crate::flow::Flow;
 use crate::images;
 use crate::machine::now;
@@ -169,7 +170,11 @@ impl Board {
             }
             return Ok(object(vec![("sent", Value::Bool(true))]));
         }
-        let found = self.flow.store.change(call.id, |card| taken(card, item));
+        let found = self.flow.store.change(call.id, |card| {
+            let found = taken(card, item)?;
+            unqueued(card, &found);
+            Some(found)
+        });
         let found = found.flatten().ok_or_else(gone)?;
         let shelf = (self.flow.data.as_path(), call.id);
         let pictures = images::sent(shelf, &images::names(&found))?;

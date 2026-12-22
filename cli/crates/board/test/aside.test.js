@@ -5,20 +5,20 @@ import { asideFold, asideOf, counter, slideIn } from "../page/aside.js";
 const card = (more = {}) => ({ worktree: "/w/t", added: 0, removed: 0, pull: null, ...more });
 const doc = (diff, diffError = "") => ({ diff, diffError });
 
-test("the right column is there only for changes, or for the figures of a pull request", () => {
-  assert.equal(asideOf(null, doc(null), true), "");
-  assert.equal(asideOf(card(), doc(""), true), "");
-  assert.equal(asideOf(card(), doc("diff --git a/x b/x"), false), "files");
-  assert.equal(asideOf(card({ pull: { state: "MERGED" } }), doc(""), true), "facts");
-  assert.equal(asideOf(card({ pull: { state: "MERGED" } }), doc(""), false), "");
+test("the right column is there only for changes, or for a pull request", () => {
+  assert.equal(asideOf(null, doc(null)), "");
+  assert.equal(asideOf(card(), doc("")), "");
+  assert.equal(asideOf(card(), doc("diff --git a/x b/x")), "files");
+  assert.equal(asideOf(card({ pull: { state: "MERGED" } }), doc("")), "facts");
+  assert.equal(asideOf(card({ pull: { state: "MERGED" } }), doc("")), "facts");
 });
 
 test("before the changes are read, the card's own figures or a failure decide", () => {
-  assert.equal(asideOf(card(), doc(null), true), "");
-  assert.equal(asideOf(card({ added: 3 }), doc(null), false), "files");
-  assert.equal(asideOf(card(), doc(null, "gone"), false), "files");
-  assert.equal(asideOf(card(), doc("", "gone"), false), "");
-  assert.equal(asideOf(card({ worktree: "", added: 3 }), doc(null), false), "");
+  assert.equal(asideOf(card(), doc(null)), "");
+  assert.equal(asideOf(card({ added: 3 }), doc(null)), "files");
+  assert.equal(asideOf(card(), doc(null, "gone")), "files");
+  assert.equal(asideOf(card(), doc("", "gone")), "");
+  assert.equal(asideOf(card({ worktree: "", added: 3 }), doc(null)), "");
 });
 
 test("the column slides in while the conversation glides from where it was, and not under reduced motion", () => {

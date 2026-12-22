@@ -1,4 +1,5 @@
 use crate::asks::halted;
+use crate::fixing::settling;
 use crate::machine::now;
 use crate::stays;
 use crate::value::{figure, list, object, set, string, text, within};
@@ -120,7 +121,9 @@ impl Card {
     }
 
     pub fn works(&self) -> bool {
-        self.is("state", "running") || (self.is("state", "waiting") && halted(self))
+        self.is("state", "running")
+            || (self.is("state", "waiting") && halted(self))
+            || settling(self)
     }
 
     pub fn allows_edits(&self) -> bool {

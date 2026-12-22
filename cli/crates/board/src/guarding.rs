@@ -1,6 +1,7 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::events::expire;
+use crate::fixing::{dropped, settling};
 use crate::machine::now;
 use crate::routes::{Call, Refused, refuse};
 use crate::runner::Runner;
@@ -17,7 +18,7 @@ pub(crate) fn busy(card: &Card) -> Option<&'static str> {
     match card.text("state") {
         "running" => Some(WORKING),
         "waiting" => Some(WAITING),
-        _ => None,
+        _ => settling(card).then_some(WORKING),
     }
 }
 
@@ -48,6 +49,7 @@ impl Runner {
         self.store.change(id, |card| {
             card.items_with(|items| expire(items));
             let planned = card.is("planState", "pending");
+            dropped(card);
             card.say("state", if planned { "waiting" } else { "idle" });
         });
     }

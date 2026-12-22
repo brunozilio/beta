@@ -50,6 +50,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "DELETE /api/cards/:id/queued",
     "GET /api/cards/:id/lines",
     "POST /api/cards/:id/merge",
+    "POST /api/cards/:id/fix",
     "GET /api/inbox",
     "POST /api/inbox/read",
     "POST /api/inbox/snooze",
