@@ -2,15 +2,16 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::console::offered;
 use crate::images;
+use crate::leading::built;
 use crate::moding;
 use crate::opinion::ordered;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
 use crate::projects::Project;
 use crate::routes::{Call, Told, effort, refuse};
-use crate::settings::{Settings, own_choice, own_review, own_tiers};
+use crate::settings::{Settings, own_review};
 use crate::speaking;
-use crate::tiers;
+use crate::tiers::{self, OFF};
 use crate::titles;
 use crate::value::{holds, object, said, set, string, text};
 use access::Role;
@@ -52,14 +53,12 @@ impl Board {
             true => String::new(),
             false => own_review(&owner.folder(&self.flow.delivery.home)),
         };
-        let current = match card.text("model") {
-            "" => self.flow.default_model(card),
-            model => model.to_string(),
-        };
+        let current = self.flow.led(card, built(card)).model;
         let task = card.0.get("tiers").and_then(|tiers| tiers.get("review"));
         let task = task.map_or("", |review| text(review, "model"));
         let chosen = [task, &own, &settings.review];
         let chosen = chosen.into_iter().find(|model| !model.is_empty());
+        let chosen = chosen.filter(|model| *model != OFF);
         ordered(
             self.models(&settings, &owner),
             &current,
@@ -74,21 +73,7 @@ impl Board {
     }
 
     fn settings_of(&self, person: &Person) -> Settings {
-        let mut settings = self.settings();
-        let owner = Owner::from(person);
-        if owner.runs_it {
-            return settings;
-        }
-        let folder = owner.folder(&self.flow.delivery.home);
-        let (model, effort) = own_choice(&folder);
-        tiers::laid(&own_tiers(&folder), &mut settings.tiers);
-        if !model.is_empty() {
-            settings.model = model;
-        }
-        if !effort.is_empty() {
-            settings.effort = effort;
-        }
-        settings
+        self.flow.settings_for(&Owner::from(person))
     }
 
     fn projects(&self, person: &Person) -> Value {

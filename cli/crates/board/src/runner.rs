@@ -69,8 +69,8 @@ pub trait Heed: Send + Sync {
         Ok(None)
     }
 
-    fn chose(&self, _id: &str, _chosen: (&str, &str)) -> bool {
-        false
+    fn chose(&self, _id: &str, _chosen: (&str, &str)) -> Option<Vec<String>> {
+        None
     }
 }
 
@@ -249,9 +249,9 @@ impl Runner {
         let Some(heed) = self.heed() else {
             return;
         };
-        if heed.chose(live.0, (&now.0, &now.1)) {
+        if let Some(tiers) = heed.chose(live.0, (&now.0, &now.1)) {
             self.with_live(live, |live| {
-                (live.model, live.effort) = now;
+                (live.model, live.effort, live.tiers) = (now.0, now.1, tiers);
             });
         }
     }

@@ -580,9 +580,8 @@ fn a_task_given_no_effort_keeps_none_of_its_own_and_runs_on_the_configured_one()
     assert!(
         folder
             .read("log")
-            .contains("--permission-mode plan --trust-workspace")
+            .contains("--permission-mode plan --effort low --trust-workspace")
     );
-    assert!(!folder.read("log").contains("--effort"));
     board.stop();
 }
 
@@ -611,6 +610,90 @@ fn a_task_runs_its_agents_on_what_was_chosen_for_it_and_starts_again_when_that_c
     call(&board, &admin(), (&route, r#"{"text":"go on"}"#));
     waited(|| folder.read("log").contains("--setting execute_effort=high"));
     assert_eq!(folder.read("log").matches(chosen).count(), 1);
+    board.stop();
+}
+
+fn accepted(name: &str, tiers: &str) -> (Bench, Value, usize) {
+    let bench = bench(name);
+    let (folder, board) = (&bench.folder, &bench.board);
+    folder.write("home/config.json", r#"{"model":"a:one","effort":"low"}"#);
+    waited(|| !board.console.models().is_empty());
+    let body = format!(r#"{{"title":"Save","start":true,"tiers":{tiers}}}"#);
+    let (_, made) = call(board, &admin(), ("POST /api/cards", &body));
+    let id = text(&made, "id").to_string();
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let before = folder.read("log").matches("-p ").count();
+    let route = format!("POST /api/cards/{id}/plan");
+    let (status, _) = call(board, &admin(), (&route, r#"{"choice":"accept"}"#));
+    assert_eq!(status, 200);
+    let card = until(board, &id, |card| {
+        text(card, "column") == "working" && text(card, "state") == "running"
+            || text(card, "column") == "review"
+    });
+    waited(|| {
+        let log = folder.read("log");
+        log.contains("\"verdict\"") || log.contains("The plan is approved")
+    });
+    let started = folder.read("log").matches("-p ").count() - before;
+    (bench, card, started)
+}
+
+#[test]
+fn a_plan_accepted_is_built_by_the_model_of_the_build_when_it_is_another() {
+    let tiers = r#"{"execute":{"model":"b:two","effort":"max"},"build_small":{"model":"b:two"}}"#;
+    let (bench, card, started) = accepted("handed", tiers);
+    assert_eq!(started, 1);
+    assert_eq!(text(&card, "planState"), "accepted");
+    let log = bench.folder.read("log");
+    let last = &log[log.rfind("-p ").unwrap()..];
+    assert!(last.contains("The plan is approved"), "{log}");
+    assert!(
+        log.contains("--model b:two") && log.contains("--effort max"),
+        "{log}"
+    );
+    assert!(log.contains("small_model=b:two") && !log.contains("\"verdict\""));
+    let verdicts = kinds(&card)
+        .iter()
+        .filter(|kind| **kind == "verdict")
+        .count();
+    assert_eq!(verdicts, 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_plan_accepted_goes_on_in_the_same_session_when_the_build_has_the_same_models() {
+    let same = r#"{"execute":{"model":"a:one","effort":"low"},"review":{"model":"off"}}"#;
+    let (bench, _, started) = accepted("same", same);
+    assert_eq!(started, 0);
+    let log = bench.folder.read("log");
+    assert!(log.contains("\"verdict\"") && !log.contains("=off"));
+    bench.board.stop();
+}
+
+#[test]
+fn a_model_chosen_with_a_command_while_building_is_the_build_s() {
+    let Bench { folder, board } = bench("built-model");
+    waited(|| !board.console.models().is_empty());
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", r#"{"title":"x"}"#));
+    let id = text(&made, "id").to_string();
+    board.flow.store.change(&id, |card| {
+        card.say("column", "review");
+        card.say("planState", "accepted");
+    });
+    let route = format!("POST /api/cards/{id}/message");
+    call(&board, &admin(), (&route, r#"{"text":"go on"}"#));
+    until(&board, &id, |card| kinds(card).contains(&"result"));
+    call(&board, &admin(), (&route, r#"{"text":"/model b:two"}"#));
+    let card = until(&board, &id, |card| {
+        let tiers = card.get("tiers").and_then(|tiers| tiers.get("execute"));
+        tiers.is_some_and(|build| text(build, "model") == "b:two")
+    });
+    assert_eq!(text(&card, "model"), "");
+    let before = folder.read("log").matches("-p ").count();
+    until(&board, &id, |card| text(card, "state") == "idle");
+    call(&board, &admin(), (&route, r#"{"text":"and more"}"#));
+    waited(|| folder.read("log").contains("and more"));
+    assert_eq!(folder.read("log").matches("-p ").count(), before);
     board.stop();
 }
 

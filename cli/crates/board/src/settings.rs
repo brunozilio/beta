@@ -9,12 +9,14 @@ use std::path::{Path, PathBuf};
 pub const JQL: &str = "statusCategory != Done AND (assignee = currentUser() OR assignee is EMPTY) ORDER BY updated DESC";
 const KEPT: &str = "settings.json";
 const REVIEW: &str = "review_model";
-const MODELS: [&str; 5] = [
+const MODELS: [&str; 7] = [
     "model",
     "large_model",
     "execute_model",
     REVIEW,
     "small_model",
+    "plan_small_model",
+    "build_small_model",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -156,7 +158,7 @@ pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
     let mut models: Vec<String> = Vec::new();
     for name in MODELS {
         let model = text(&kept, name).to_string();
-        if !model.is_empty() && !models.contains(&model) {
+        if !model.is_empty() && model != tiers::OFF && !models.contains(&model) {
             models.push(model);
         }
     }

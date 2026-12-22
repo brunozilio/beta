@@ -64,18 +64,8 @@ impl Heed for Tasks {
         self.0.lent_for(id)
     }
 
-    fn chose(&self, id: &str, (model, effort): (&str, &str)) -> bool {
-        let card = self.0.store.get(id);
-        let usual = card.map(|card| self.0.default_model(&card));
-        let model = match usual.as_deref() == Some(model) {
-            true => "",
-            false => model,
-        };
-        self.0.store.change(id, |card| {
-            card.say("model", model);
-            card.say("effort", effort);
-        });
-        true
+    fn chose(&self, id: &str, chosen: (&str, &str)) -> Option<Vec<String>> {
+        self.0.chose(id, chosen)
     }
 }
 
@@ -158,6 +148,7 @@ impl Board {
 
     fn begin(self: &Arc<Self>, stopped: Receiver<()>) -> Result<(), String> {
         self.adopt()?;
+        self.flow.staged();
         let heed: Arc<dyn Heed> = Arc::new(Tasks(self.flow.clone(), self.console.clone()));
         self.flow.runner.heeded_by(Arc::downgrade(&heed));
         let settings = self.settings();

@@ -393,6 +393,31 @@ fn the_effort_of_the_execute_model_and_of_a_plugin_s_role_is_set_and_off_returns
 }
 
 #[test]
+fn the_board_s_small_models_are_kept_by_stage_and_a_plugin_s_role_may_be_left_without_one() {
+    let world = World::default();
+    let results = played(
+        &world,
+        0,
+        &[
+            "/model plan_small mock:demo",
+            "/model build_small effort max",
+            "/model audit none",
+            "/model small none",
+        ],
+    );
+    all_ok(&results[..3]);
+    assert!(results[3].is_err());
+    let saved = world.disk.read("/home/config.json").unwrap();
+    for kept in [
+        r#""plan_small_model":"mock:demo""#,
+        r#""build_small_effort":"max""#,
+        r#""audit_model":"off""#,
+    ] {
+        assert!(saved.contains(kept), "{saved}");
+    }
+}
+
+#[test]
 fn status_shows_what_the_session_spent_in_total_and_by_part() {
     let world = World::default();
     all_ok(&played(&world, 0, &["/status", "hello", "/status"]));

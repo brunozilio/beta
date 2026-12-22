@@ -212,12 +212,12 @@ impl Heed for Console {
         }
     }
 
-    fn chose(&self, _id: &str, (model, effort): (&str, &str)) -> bool {
+    fn chose(&self, _id: &str, (model, effort): (&str, &str)) -> Option<Vec<String>> {
         self.store.edit(ID, |card| card.say("effort", effort));
         let chosen = vec![("model", string(model)), ("effort", string(effort))];
         self.listeners
             .tell(object(vec![("chosen", object(chosen))]));
-        false
+        None
     }
 }
 

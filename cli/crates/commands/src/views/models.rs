@@ -26,12 +26,15 @@ pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
     }
 }
 
+const NOBODY: &str = "off";
+
 fn tiered(app: &mut App, role: Role, wanted: &str) -> Result<(), String> {
     let wanted = wanted.trim();
     let (first, level) = wanted.split_once(' ').unwrap_or((wanted, ""));
     match (first, tiered_id(level.trim())) {
         ("effort", "") if role != Role::Small && !level.is_empty() => set_effort(app, role, ""),
         ("effort", _) => set_effort(app, role, known(level)?),
+        ("none", _) if matches!(role, Role::Plugged(_)) => keep(app, role, NOBODY),
         _ => set_tiered(app, role, tiered_id(wanted)),
     }
 }
@@ -182,6 +185,10 @@ fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
     if !id.is_empty() {
         app.signins.check(id)?;
     }
+    keep(app, role, id)
+}
+
+fn keep(app: &mut App, role: Role, id: &str) -> Result<(), String> {
     let key = role.model_key(app);
     let value = Some(Value::String(id.to_string()));
     app.session.set_section(&key, value)?;
