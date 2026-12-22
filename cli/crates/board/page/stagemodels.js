@@ -1,19 +1,17 @@
-import { h, replace } from "./dom.js";
+import { h, icon, replace } from "./dom.js";
 import { brandOf, logo } from "./logos.js";
 import { toggleMenu } from "./menu.js";
-import { chosenFor, openGrid, saidOf, tierName } from "./modelgrid.js";
+import { OFF, STAGES, chosenFor, openGrid, saidOf, tierName } from "./modelgrid.js";
 import { modelLabel } from "./models.js";
 
-const ROLES = { plan: "main", build: "execute", review: "review" };
-
 export function roleOf(stage, now) {
+  const [lead, helper] = STAGES[stage];
+  const own = chosenFor(now, lead);
+  if (own.model === OFF) return { model: "", tip: `${tierName(lead)}: ${saidOf(own)}` };
   const main = chosenFor(now, "main");
-  const own = chosenFor(now, ROLES[stage]);
   const runs = { model: own.model || main.model, effort: own.effort || main.effort };
-  if (stage !== "build") return { model: runs.model, beside: "", tip: `${tierName(ROLES[stage])}: ${saidOf(runs)}` };
-  const beside = own.model && brandOf(own.model) !== brandOf(main.model) ? own.model : "";
-  const helper = own.model || own.effort ? [`${tierName("execute")}: ${saidOf(runs)}`] : [];
-  return { model: main.model, beside, tip: [`${tierName("main")}: ${saidOf(main)}`, ...helper].join(" · ") };
+  const small = helper ? chosenFor(now, helper) : null;
+  return { model: runs.model, tip: [[lead, runs], ...(small?.model ? [[helper, small]] : [])].map(([tier, each]) => `${tierName(tier)}: ${saidOf(each)}`).join(" · ") };
 }
 
 export function createStageModels({ now, may, choose }) {
@@ -21,7 +19,7 @@ export function createStageModels({ now, may, choose }) {
 
   function open(anchor, stage) {
     if (anchor.getAttribute("aria-expanded") === "true") return toggleMenu({ anchor });
-    openGrid({ anchor, side: "auto", now, choose, tier: ROLES[stage] });
+    openGrid({ anchor, side: "auto", now, choose, stages: [stage] });
   }
 
   function make(stage, drives) {
@@ -33,17 +31,17 @@ export function createStageModels({ now, may, choose }) {
   }
 
   function of(stage) {
-    if (!ROLES[stage]) return null;
+    if (!STAGES[stage]) return null;
     const drives = may();
     const kept = made.get(stage)?.drives === drives ? made.get(stage) : make(stage, drives);
-    const { model, beside, tip } = roleOf(stage, now());
-    const drawn = [model, beside, tip].join("\n");
+    const { model, tip } = roleOf(stage, now());
+    const drawn = [model, tip].join("\n");
     if (drawn !== kept.drawn) {
       kept.drawn = drawn;
       kept.node.dataset.tip = tip;
       kept.node.setAttribute("aria-label", tip);
       if (!drives) kept.node.setAttribute("role", "img");
-      replace(kept.node, logo(brandOf(model)), beside ? h("span.stage-beside", {}, logo(brandOf(beside))) : null, h("span.stage-model-name", {}, modelLabel(model)));
+      replace(kept.node, ...(model ? [logo(brandOf(model)), h("span.stage-model-name", {}, modelLabel(model))] : [icon("person")]));
     }
     return kept.node;
   }

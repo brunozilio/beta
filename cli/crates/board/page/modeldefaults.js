@@ -1,14 +1,19 @@
 import { asked, busy, since } from "./connect.js";
-import { TIERS } from "./modelgrid.js";
+import { OFF, TIERS } from "./modelgrid.js";
 
 const TRIES = 60;
 const PAUSE = 500;
 const PARTS = [["model", ""], ["effort", "effort "]];
 
-export function defaultLines(now, base) {
-  const main = PARTS.filter(([part]) => now[part] && now[part] !== base[part]).map(([part, word]) => `/model ${word}${now[part]}`);
-  const tiers = TIERS.flatMap((tier) => PARTS.filter(([part]) => now.tiers?.[tier]?.[part]).map(([part, word]) => `/model ${tier} ${word}${now.tiers[tier][part]}`));
-  return [...main, ...tiers];
+const NONE = "none";
+
+export function defaultLines(now) {
+  const { base, shared } = now;
+  const moved = PARTS.filter(([part]) => now[part] && now[part] !== base[part]);
+  const stays = moved.filter(([part]) => base[part] && !now.tiers?.execute?.[part] && !shared?.execute?.[part]).map(([part, word]) => `/model execute ${word}${base[part]}`);
+  const main = moved.map(([part, word]) => `/model ${word}${now[part]}`);
+  const tiers = TIERS.flatMap((tier) => PARTS.filter(([part]) => now.tiers?.[tier]?.[part]).map(([part, word]) => `/model ${tier} ${word}${now.tiers[tier][part] === OFF ? NONE : now.tiers[tier][part]}`));
+  return [...stays, ...main, ...tiers];
 }
 
 export function clearLines(tier) {

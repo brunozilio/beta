@@ -2,13 +2,14 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::console::offered;
 use crate::images;
+use crate::leading::built;
 use crate::moding;
 use crate::opinion::ordered;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
 use crate::projects::Project;
 use crate::routes::{Call, Told, effort, refuse};
-use crate::settings::{Settings, own_choice, own_tiers};
+use crate::settings::Settings;
 use crate::speaking;
 use crate::tiers;
 use crate::titles;
@@ -48,10 +49,7 @@ impl Board {
     pub(crate) fn readers(&self, card: &Card, person: &Person) -> Vec<String> {
         let settings = self.settings();
         let owner = Owner::of(card).unwrap_or_else(|| Owner::from(person));
-        let current = match card.text("model") {
-            "" => self.flow.default_model(card),
-            model => model.to_string(),
-        };
+        let current = self.flow.led(card, built(card)).model;
         let chosen = self.flow.review_choice(card, Some(&owner));
         ordered(self.models(&settings, &owner), &current, &chosen)
     }
@@ -63,21 +61,7 @@ impl Board {
     }
 
     fn settings_of(&self, person: &Person) -> Settings {
-        let mut settings = self.settings();
-        let owner = Owner::from(person);
-        if owner.runs_it {
-            return settings;
-        }
-        let folder = owner.folder(&self.flow.delivery.home);
-        let (model, effort) = own_choice(&folder);
-        tiers::laid(&own_tiers(&folder), &mut settings.tiers);
-        if !model.is_empty() {
-            settings.model = model;
-        }
-        if !effort.is_empty() {
-            settings.effort = effort;
-        }
-        settings
+        self.flow.settings_for(&Owner::from(person))
     }
 
     fn projects(&self, person: &Person) -> Value {

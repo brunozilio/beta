@@ -2,9 +2,9 @@ use crate::accounts::variable;
 use crate::assigning::answered_priority;
 use crate::card::Card;
 use crate::flow::Flow;
+use crate::leading::built;
 use crate::owing::TITLE;
 use crate::reading::{followed, started};
-use crate::spawning::chosen;
 use crate::tally;
 use crate::titles;
 use crate::value::{cut, text};
@@ -36,18 +36,15 @@ pub fn wanted(card: &Card) -> bool {
 impl Flow {
     fn namer(&self, id: &str) -> Result<(Command, String), String> {
         let card = self.card(id)?;
-        let model = match card.text("model") {
-            "" => self.default_model(&card),
-            model => model.to_string(),
-        };
+        let led = self.led(&card, built(&card));
         let program = self.runner.program().to_string_lossy();
         let mut command = self.programs.command(&program);
         command.arg(VERB).current_dir(&self.data);
-        if !model.is_empty() {
-            command.args(["--model", &model]);
+        if !led.model.is_empty() {
+            command.args(["--model", &led.model]);
         }
-        for setting in chosen(&card) {
-            command.args(["--setting", &setting]);
+        for setting in led.helping() {
+            command.args(["--setting", setting]);
         }
         let lent = self.lent_for(id)?;
         command.envs(lent.map(|lent| (variable(), lent)));
