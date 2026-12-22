@@ -56,6 +56,7 @@ Effort	Aufwand
 Esc	Esc
 Extra high	Sehr hoch
 Failed|state	Fehlgeschlagen
+Waiting|state	Wartet
 Fetch|tool	Abrufen
 Filter folders	Ordner filtern
 Filter the choices	Auswahl filtern
@@ -289,9 +290,7 @@ Couldn't load the changes	Die Änderungen konnten nicht geladen werden
 Resize the changes	Größe der Änderungen anpassen
 Accept plan	Plan annehmen
 Keep planning	Weiter planen
-Next stage	Nächste Phase
 Next task	Nächste Aufgabe
-Previous stage	Vorherige Phase
 Previous task	Vorherige Aufgabe
 Send {} comment	{} Kommentar senden
 Send {} comments	{} Kommentare senden
@@ -370,15 +369,6 @@ Show {} more lines above	{} weitere Zeilen darüber anzeigen
 Activity|view	Aktivität
 Review|view	Prüfung
 Task views	Ansichten der Aufgabe
-Choose a task	Aufgabe wählen
-Open beside	Daneben öffnen
-Open beside…	Daneben öffnen…
-Side by side	Nebeneinander
-Pane options	Bereichsoptionen
-Move to the other side	Auf die andere Seite
-Close pane	Bereich schließen
-Split	Teilen
-Resize the panes	Größe der Bereiche ändern
 Show stages	Phasen zeigen
 Hide stages	Phasen ausblenden
 Show changes	Änderungen zeigen

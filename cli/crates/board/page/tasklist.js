@@ -4,7 +4,6 @@ import { rowGlyph } from "./cardglyph.js";
 import { viewOf } from "./cardview.js";
 import { fold, folded } from "./folds.js";
 import { groupsOf } from "./groups.js";
-import { tasked } from "./layout.js";
 import { visible } from "./rail.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
@@ -37,12 +36,12 @@ export function createTaskList(go) {
   const element = h("section.side-tasks", { "aria-label": t("Tasks") }, h("label.side-search", {}, icon("search"), field), list);
 
   function row(card, who, opened) {
-    const on = opened.includes(card.id);
+    const on = card.id === opened;
     const view = viewOf(card, who);
     const title = [card.key, card.title, view.why, ago(card.updatedAt)].filter(Boolean).join(" · ");
     return h(
       `button.side-row${on ? ".on" : ""}`,
-      { type: "button", "data-id": card.id, onclick: () => go({ name: "card", id: card.id }), title, "aria-current": on && state.view.id === card.id ? "page" : null },
+      { type: "button", "data-id": card.id, onclick: () => go({ name: "card", id: card.id }), title, "aria-current": on ? "page" : null },
       rowGlyph(card, view),
       h("span.name", {}, card.title),
     );
@@ -58,7 +57,7 @@ export function createTaskList(go) {
       update();
     };
     const head = h("button.side-group", { type: "button", "data-group": id, "aria-expanded": String(!shut), onclick: turn }, name, count, icon(shut ? "right" : "down"));
-    const rows = shut ? cards.filter((card) => opened.includes(card.id)) : cards;
+    const rows = shut ? cards.filter((card) => card.id === opened) : cards;
     return h("section", { "aria-label": name }, h("h2", {}, head), rows.map((card) => row(card, who, opened)));
   }
 
@@ -66,7 +65,7 @@ export function createTaskList(go) {
     if (field.value !== state.search) field.value = state.search;
     const mine = ofSquad(state.cards, state);
     const who = { me: state.me.id, may: state.may };
-    const opened = state.view.name === "card" ? tasked(state.view).panes.map((pane) => pane.id) : [];
+    const opened = state.view.name === "card" ? state.view.id : "";
     const groups = groupsOf(visible(mine, state.search), who);
     const held = heldIn(list);
     replace(list, groups.length ? groups.map((each) => group(each, who, opened)) : h("div.side-empty", {}, mine.length ? t("No matches") : t("No tasks yet")));

@@ -9,10 +9,8 @@ export const ACTIONS = {
 };
 
 export function facing(view, known) {
-  if (view?.name !== "card") return null;
-  const pane = view.panes?.[view.at || 0];
-  if (!pane?.id || !known(pane.id)) return null;
-  return { id: pane.id, review: pane.look === "review" };
+  if (view?.name !== "card" || !known(view.id)) return null;
+  return { id: view.id, review: view.look === "review" };
 }
 
 export function followed(view, known) {

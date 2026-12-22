@@ -42,7 +42,7 @@ const answer = async (status, given) => {
 };
 
 const task = (id) => ({ id, key: id.toUpperCase(), title: id, column: "working", state: "idle", items: [], queued: [], pull: null });
-const facing = (id) => ({ name: "card", panes: [{ look: "activity", id }], at: 0 });
+const facing = (id) => ({ name: "card", id });
 
 function dock() {
   late.length = 0;

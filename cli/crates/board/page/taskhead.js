@@ -5,15 +5,10 @@ import { t } from "./words.js";
 
 const item = (label, icon, run, rest = {}) => ({ label, icon, run, ...rest });
 
-export function headGroups({ views, look, onLook, sides, over, onSide, prev, next, onShow, actions, onClose }) {
+export function headGroups({ views, look, onLook, sides, over, onSide, actions }) {
   const shown = views.map((view) => item(view.title(), view.glyph, () => view.id !== look && onLook(view.id), { on: view.id === look }));
   const panels = sides.map((side) => item(over === side.edge ? side.hide : side.show, icon("sidebar", side.edge === "end" ? "flipped" : ""), () => onSide(side.edge), side.count ? { side: side.count() } : {}));
-  const hops = [
-    prev && item(t("Previous task"), "up", () => onShow(prev.id), { note: prev.title }),
-    next && item(t("Next task"), "down", () => onShow(next.id), { note: next.title }),
-  ].filter(Boolean);
-  const close = onClose ? [item(t("Close pane"), "x", onClose)] : [];
-  return [{ items: shown }, { items: panels }, { items: hops }, ...actions, { items: close }].filter((group) => group.items.length);
+  return [{ items: shown }, { items: panels }, ...actions].filter((group) => group.items.length);
 }
 
 export function createTaskHead({ onBack, groups }) {
@@ -40,7 +35,7 @@ export function createTaskHead({ onBack, groups }) {
   function update(card, at) {
     stage = at;
     key = card?.key || "";
-    const text = card?.title || t("Side by side");
+    const text = card?.title || "";
     if (text === named) return;
     named = text;
     name.textContent = text;
