@@ -14,7 +14,7 @@ export const FILLED = { brief: 0, plan: 0, build: 0.5, review: 0.75, shipped: 1 
 
 const SHOWN_DONE = 20;
 const ORDER = ["need", "work", "idle", "fail"];
-const HUES = [330, 210, 265, 150, 25, 185];
+export const HUES = [330, 210, 265, 150, 25, 185];
 
 export function said(card) {
   if (card.state === "failed") {

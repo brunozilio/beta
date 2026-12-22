@@ -10,7 +10,7 @@
 .au-drop { height: 100%; width: 26px; flex: none; display: grid; place-items: center; color: var(--text-3); transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
 .au-drop .icon { width: 13px; height: 13px; }
 .au-reset { height: 28px; padding: 0 8px; border-radius: var(--radius-s); color: var(--text-3); font-size: var(--type-meta); font-weight: 500; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
-.au-pick:focus-visible, .au-drop:focus-visible, .au-reset:focus-visible { outline: 2px solid var(--unread); outline-offset: -2px; }
+.au-pick:focus-visible, .au-drop:focus-visible, .au-reset:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
   .au-pick:hover, .au-drop:hover { background: var(--bg-hover); color: var(--text); }
   .au-reset:hover { background: var(--bg-hover); color: var(--text); }
@@ -18,8 +18,7 @@
 
 .au-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 8px 6px; }
 .au-range label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: var(--type-small); color: var(--text-3); }
-.au-date { height: 30px; min-width: 0; padding: 0 6px; border: 1px solid var(--ring); border-radius: var(--radius-xs); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--type-meta); color-scheme: inherit; }
-.au-date:focus { outline: 0; border-color: var(--text-3); }
+.au-date { height: 30px; min-width: 0; padding: 0 6px; border: 1px solid var(--ring); border-radius: var(--radius-xs); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--type-meta); color-scheme: inherit; transition: background-color var(--fade) var(--ease); }
 
 .au-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: var(--type-meta); }
 .au-table th { padding: 10px 12px 8px; text-align: left; font-size: var(--type-small); font-weight: 500; color: var(--text-3); border-bottom: 1px solid var(--line); }
@@ -29,7 +28,7 @@
 .au-table td { padding: 9px 12px; vertical-align: top; border-bottom: 1px solid var(--line); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .au-table tbody tr:last-child td { border-bottom: 0; }
 .au-row { cursor: pointer; transition: background-color var(--fade) var(--ease); }
-.au-row:focus-visible { outline: 2px solid var(--unread); outline-offset: -2px; }
+.au-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .au-row[aria-expanded="true"] { background: var(--bg-selected); }
 .au-row[aria-expanded="true"] td { border-bottom-color: transparent; }
 @media (hover: hover) and (pointer: fine) { .au-row:hover { background: var(--bg-hover); } }
@@ -52,7 +51,7 @@
 .au-fields dd { margin: 0; line-height: 20px; color: var(--text); overflow-wrap: anywhere; }
 .au-raw { background: var(--bg-card); }
 .au-json { margin: 0; max-height: 320px; padding: 0 14px 12px; overflow: auto; font-family: var(--mono); font-size: var(--type-small); line-height: 18px; color: var(--text-2); white-space: pre; }
-.au-json:focus-visible { outline: 2px solid var(--unread); outline-offset: -2px; }
+.au-json:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 .au-skel td { padding: 13px 12px; }
 .au-bar { display: block; height: 10px; border-radius: var(--radius-xs); background: var(--bg-hover); animation: pulse 1.4s var(--ease) infinite; }
