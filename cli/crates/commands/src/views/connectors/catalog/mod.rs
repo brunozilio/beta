@@ -48,6 +48,7 @@ pub enum Signin {
     Mcp(Vec<(String, String)>),
     Handed(Handed),
     Session(AppSession),
+    Gh,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -73,6 +74,19 @@ pub struct Preset {
     pub routes: Vec<(String, String)>,
     pub probes: Vec<(String, String)>,
     pub about: String,
+}
+
+impl Preset {
+    pub fn hosted(&self) -> bool {
+        self.token.is_empty() && matches!(self.signin, Signin::Mcp(_))
+    }
+
+    pub fn at<'a>(&'a self, given: &'a str) -> &'a str {
+        match given {
+            "" => &self.url,
+            given => given,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

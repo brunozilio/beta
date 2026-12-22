@@ -221,6 +221,9 @@ pub fn connected(
     secret: Secret,
 ) -> Result<String, String> {
     let preset = app.catalog.find(name);
+    if let Some(hosted) = preset.as_ref().filter(|preset| preset.hosted()) {
+        return joined(app, (name, None), (hosted.at(given.0), given.1), secret);
+    }
     joined(app, (name, preset.as_ref()), given, secret)
 }
 

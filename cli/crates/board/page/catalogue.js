@@ -4,12 +4,12 @@ import { markOf, plug } from "./logos.js";
 import { ordered } from "./mcp.js";
 import { t } from "./words.js";
 
-export function catalogueOf(found) {
+export function catalogueOf(found, hub = false) {
   const tools = found.tools || [];
   const known = (found.catalog || []).map((entry) => {
     const tool = tools.find((each) => each.name === entry.name);
     return { ...entry, connected: Boolean(tool), from: tool?.from || "" };
-  });
+  }).filter((entry) => !hub || entry.name !== "github" || entry.connected);
   const others = tools.filter((tool) => !known.some((entry) => entry.name === tool.name));
   return { known, own: others.filter((tool) => tool.from === "own"), shared: others.filter((tool) => tool.from !== "own") };
 }
@@ -52,7 +52,7 @@ function toolRow(tool, rows) {
 }
 
 export function connectorsSection(found, rows, github) {
-  const { known, own, shared } = catalogueOf(found);
+  const { known, own, shared } = catalogueOf(found, Boolean(github));
   const total = known.length + own.length + shared.length + (github ? 1 : 0);
   const on = known.filter((each) => each.connected).length + own.length + shared.length + (github?.connected() ? 1 : 0);
   const add = h("button.btn.set-add", { type: "button", disabled: Boolean(rows.adding), onclick: rows.startAdding }, icon("plus"), t("Add MCP server"));

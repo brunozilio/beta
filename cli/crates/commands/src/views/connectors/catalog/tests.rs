@@ -32,6 +32,7 @@ fn a_preset_a_plugin_declares_is_read_with_every_way_to_sign_in() {
             Signin::Mcp(_) => "mcp",
             Signin::Handed(_) => "handed",
             Signin::Session(_) => "session",
+            Signin::Gh => "gh",
         })
         .collect();
     assert!(
@@ -63,7 +64,7 @@ fn a_preset_that_could_leak_a_secret_or_call_elsewhere_is_refused_with_why() {
     );
     assert!(refused(&header).contains("headers send"));
     let signin = PLAIN.replace("\"probes\"", "\"signin\":{\"kind\":\"magic\"},\"probes\"");
-    assert!(refused(&signin).contains("use mcp, handed or session"));
+    assert!(refused(&signin).contains("use mcp, handed, session or gh"));
     assert!(refused(r#"{"name":"x","label":7}"#).contains("must be text"));
 }
 
@@ -125,4 +126,22 @@ fn a_preset_may_bring_its_mark_as_one_svg_path_and_nothing_else() {
     for wrong in ["M0 0\\\"/><script>", "url(#a)", &"M0 0".repeat(1001)] {
         assert!(refused(&with(wrong)).contains("mark"), "{wrong}");
     }
+}
+
+const HOSTED: &str = r#"{"name":"board","label":"Board","url":"https://mcp.t.test/mcp",
+    "signin":{"kind":"mcp","servers":[{"api":"https://mcp.t.test/mcp","mcp":"https://mcp.t.test/mcp"}]}}"#;
+
+#[test]
+fn a_service_that_only_signs_in_needs_nothing_but_its_mcp_server() {
+    let read = preset(&json::parse(HOSTED).unwrap()).unwrap();
+    assert!(read.hosted());
+    let elsewhere = HOSTED.replace(
+        r#""url":"https://mcp.t.test/mcp""#,
+        r#""url":"https://t.test""#,
+    );
+    assert!(refused(&elsewhere).contains("MCP server for its url"));
+    let probed = HOSTED.replace(r#""signin""#, r#""probes":[{"path":"/me"}],"signin""#);
+    assert!(refused(&probed).contains("only signs in"));
+    let bare = PLAIN.replace(r#""token":"T_TOKEN","#, "");
+    assert!(refused(&bare).contains("hidden field"));
 }
