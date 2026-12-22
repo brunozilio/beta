@@ -60,7 +60,7 @@ function failed(card, who) {
   return error ? { kind: "fail", lead: t("Failed|state"), glyph: "fail" } : { kind: "fail", lead: t("Stopped|state"), glyph: "stop" };
 }
 
-function pulled(pull) {
+export function pulled(pull) {
   if (pull.state === "MERGED") return { kind: "idle", lead: t("Merged"), glyph: "merged", tone: "merged" };
   if (pull.state === "CLOSED") return { kind: "idle", lead: t("Closed"), glyph: "closed", tone: "closed" };
   if (pull.checks === "failing") return { kind: "idle", lead: t("Checks failing"), glyph: "pull", tone: "failing" };

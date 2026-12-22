@@ -2,6 +2,7 @@ import { h, icon, replace, split, toast } from "./dom.js";
 import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, state } from "./app.js";
 import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
+import { pulled } from "./cardview.js";
 import { openConsole } from "./consolepanel.js";
 import { ACTIONS, actionsFor, chipOf, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
 import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
@@ -160,7 +161,7 @@ function createComposer(options) {
     const kept = typed();
     const text = kept.text.trim();
     if (!sendable(draft())) return;
-    const images = local.images.map(dataOf);
+    const images = kept.images.map(dataOf);
     if (text) remember(text);
     past = null;
     const slot = drafts.held();
@@ -170,13 +171,13 @@ function createComposer(options) {
     hide();
     grow();
     paint();
-  }
     if (!(await sent)) bring(slot, before(kept));
+  }
 
   async function takeBack(entry, editing) {
     const id = task()?.id;
-    const taken = id && (await takeQueued(id, entry.id));
     const slot = drafts.held();
+    const taken = id && (await takeQueued(id, entry.id));
     if (drafts.held() === slot) textarea.focus();
     if (!taken || !editing) return;
     if (!bring(slot, before({ text: taken.text, images: pictured(taken.images) }))) return;
@@ -195,8 +196,8 @@ function createComposer(options) {
   }
 
   async function attach(files) {
-    const room = roomFor(local.images.length, files.length);
     const slot = drafts.held();
+    const room = roomFor(local.images.length, files.length);
     if (room < files.length) toast(t("{} images at most", MOST), true);
     for (const file of files.slice(0, room)) {
       try {
@@ -205,7 +206,6 @@ function createComposer(options) {
       } catch {
         toast(t("Unable to read {}", file.name), true);
       }
-      paint();
     }
     if (drafts.held() === slot) textarea.focus();
   }
@@ -445,7 +445,7 @@ function createDock() {
     const card = target();
     if (face() && card) {
       const chip = chipOf(card, face().review);
-      return h("span.ctx.still", { "data-tip": card.title, "data-side": "top" }, chip.pull ? h("span.dock-mark.pull", {}, icon("pull")) : taskMark(card), h("span", {}, chip.label));
+      return h("span.ctx.still", { "data-tip": card.title, "data-side": "top" }, chip.pull ? h(`span.dock-mark.pull.${pulled(card.pull).tone}`, {}, icon("pull")) : taskMark(card), h("span", {}, chip.label));
     }
     if (!card && blank()) return null;
     const label = card ? card.key || card.title : t("New task");
