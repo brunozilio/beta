@@ -4,9 +4,9 @@ use sdk::{Config, Ctx, Instance, Kind, Model, Provider, Refused};
 
 const PAGES: usize = 20;
 
-struct Unlisted {
-    renewable: bool,
-    message: String,
+pub(super) struct Unlisted {
+    pub(super) renewable: bool,
+    pub(super) message: String,
 }
 
 impl From<String> for Unlisted {
@@ -29,15 +29,25 @@ pub(crate) fn catalog(
         Ok(models) => return Ok(models),
         Err(unlisted) => unlisted,
     };
-    let previous = match (&config.auth, unlisted.renewable) {
-        (Some(previous), true) => previous,
-        _ => return Err(unlisted.message),
+    if !unlisted.renewable || !renewed(provider, &ctx, config)? {
+        return Err(unlisted.message);
+    }
+    pages(provider, host, &ctx, config).map_err(|unlisted| unlisted.message)
+}
+
+pub(super) fn renewed(
+    provider: &dyn Provider,
+    ctx: &Ctx,
+    config: &mut Config,
+) -> Result<bool, String> {
+    let Some(previous) = &config.auth else {
+        return Ok(false);
     };
-    let tokens = runtime::renewed(provider, &ctx, previous).map_err(|error| {
+    let tokens = runtime::renewed(provider, ctx, previous).map_err(|error| {
         format!("the sign-in expired and could not be renewed ({error}); sign in again")
     })?;
     config.auth = Some(tokens);
-    pages(provider, host, &ctx, config).map_err(|unlisted| unlisted.message)
+    Ok(true)
 }
 
 fn pages(
@@ -72,7 +82,7 @@ fn pages(
     Ok(provider.finish(ctx, config, models)?)
 }
 
-fn refused(provider: &dyn Provider, status: u16, body: &str) -> Unlisted {
+pub(super) fn refused(provider: &dyn Provider, status: u16, body: &str) -> Unlisted {
     let refusal = provider.classify(&Refused {
         status,
         headers: &[],
