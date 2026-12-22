@@ -113,7 +113,7 @@ const ROUTES = [
 
 const routeOf = (view) => ROUTES.find((route) => route.name === view.name) || ROUTES[ROUTES.length - 1];
 
-const keyOf = (view) => (view.name === "card" ? taskHash(view, VIEWS) : view.name);
+const keyOf = (view) => (view.name === "card" ? `card:${view.id}` : view.name);
 
 const staying = (before, after) => after.name === "card" && keyOf(before) === keyOf(after);
 
