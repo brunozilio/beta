@@ -165,7 +165,7 @@ globalThis.setTimeout = () => 1;
 globalThis.clearTimeout = () => {};
 
 const { timeline } = await import("../page/timeline.js");
-const { allowedSaid, answersOf, askedRow, permissionInline, permissionMenu, permissionShown, questionCard, questionKey } = await import("../page/asking.js");
+const { allowedSaid, alwaysOf, answersOf, askedRow, permissionInline, permissionMenu, permissionShown, questionCard, questionKey } = await import("../page/asking.js");
 const { copyButton, diffBlock } = await import("../page/diffblock.js");
 const { cut, flipKey, opened, outcome } = await import("../page/folding.js");
 
@@ -403,7 +403,7 @@ test("an inline permission shows its command with Accept, Dismiss and a quieter 
   const shown = permissionInline({ tool: "Bash", always: "pnpm db:migrate", input: { command: "pnpm db:migrate" } }, "/repo", { choose: (id) => chosen.push(id) });
   assert.equal(shown.querySelector(".cmdline").textContent, "$pnpm db:migrate");
   const buttons = shown.querySelectorAll("button.say");
-  assert.deepEqual(buttons.map((button) => button.textContent), ["AcceptY", "DismissN", "Always allow"]);
+  assert.deepEqual(buttons.map((button) => button.textContent), ["AcceptY", "DismissN", "Always allow pnpm db:migrate"]);
   assert.equal(buttons[2].dataset.tip, "Always allow pnpm db:migrate");
   buttons.forEach((button) => button.click());
   assert.deepEqual(chosen, ["yes", "no", "always"]);
@@ -413,6 +413,28 @@ test("an inline permission shows its command with Accept, Dismiss and a quieter 
   assert.equal(allowedSaid({ tool: "Edit" }, "yes"), "Allowed");
   assert.equal(allowedSaid({ tool: "Bash" }, "always"), "Always allowed");
   assert.equal(allowedSaid({ tool: "Bash" }, "no"), "Dismissed");
+});
+
+test("a permission shows the whole of what it asks for, in a preview the keyboard reaches", () => {
+  const many = Array.from({ length: 60 }, (_, index) => `line ${index}`).join("\n");
+  const written = permissionShown({ tool: "Write", input: { file_path: "/repo/a.ts", content: many } }, "/repo");
+  assert.equal(written.querySelectorAll("div.snip").length, 60);
+  assert.equal(written.querySelector(".snippet").getAttribute("tabindex"), "0");
+  const cell = permissionShown({ tool: "NotebookEdit", input: { notebook_path: "/repo/a.ipynb", cell_id: "c3", edit_mode: "insert", new_source: "print(1)" } }, "/repo");
+  assert.equal(cell.querySelector(".snippet").textContent, "+print(1)");
+  assert.equal(cell.querySelector(".codecard-label").textContent, "a.ipynbinsert c3+1");
+  const called = permissionShown({ tool: "mcp__docs__write", input: { body: `${"x".repeat(9000)}END` } }, "/repo");
+  assert.ok(called.querySelector("pre.ask-preview").textContent.endsWith('END"\n}'));
+  assert.equal(called.querySelector("pre.ask-preview").getAttribute("tabindex"), "0");
+  assert.equal(permissionShown({ tool: "Bash", input: { command: "ls" } }, "/repo").getAttribute("tabindex"), "0");
+});
+
+test("the always choice says in its own text what it allows", () => {
+  assert.equal(alwaysOf({ tool: "Bash" }), null);
+  const command = alwaysOf({ tool: "Bash", always: "Bash(npm install:*)" });
+  assert.equal(command.label.textContent, "Always allow Bash(npm install:*)");
+  assert.equal(command.text, "Always allow Bash(npm install:*)");
+  assert.equal(alwaysOf({ tool: "Edit" }).label.textContent, "Yes, allow all edits this session");
 });
 
 test("an answered permission and question name what was answered", () => {
