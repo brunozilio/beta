@@ -2,6 +2,7 @@ use crate::app::App;
 use crate::console::Seen;
 use crate::extension::{Chromium, Overview};
 use crate::slash::{CONNECTED, back};
+use crate::views::panel;
 use std::time::{Duration, Instant};
 use words::tr;
 
@@ -45,6 +46,9 @@ pub fn ready(app: &mut App) -> Result<bool, String> {
 }
 
 pub fn handle(app: &mut App) -> Result<(), String> {
+    if let Some(guide) = app.extension.guided() {
+        return panel::show(app, tr!("Browser"), &[&guide]);
+    }
     if !app.interactive {
         return app.console.notice(&app.extension.status()?);
     }

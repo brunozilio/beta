@@ -19,6 +19,7 @@ Error	Errore
 error: {}	errore: {}
 new session	nuova sessione
 No	No
+Open {} in the browser the agent should use, then Settings, My account, Browser.	Apri {} nel browser che l'agente deve usare, poi Impostazioni, Il mio account, Browser.
 Opening the browser to sign in:	Apro il browser per l'accesso:
 Remote control	Controllo remoto
 Removed {}	Rimossa: {}
@@ -38,6 +39,7 @@ There is nothing to rewind.	Non c'è niente da annullare.
 this computer has no network address; join a Wi-Fi network or a VPN and try again	questo computer non ha un indirizzo di rete; collegati a una rete Wi-Fi o a una VPN e riprova
 This is the session you are in; leave it with ctrl+c.	Questa è la sessione in cui ti trovi; esci con ctrl+c.
 This waits until you finish in the browser.	Attende che tu finisca nel browser.
+Using your own browser is off on this server. Ask an administrator.	L'uso del tuo browser è disattivato su questo server. Chiedi a un amministratore.
 waiting for your answer	in attesa della tua risposta
 working	in corso
 Yes	Sì

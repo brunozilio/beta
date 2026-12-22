@@ -1,17 +1,22 @@
 mod guard;
 mod knock;
 pub(crate) mod proof;
+mod relay;
 mod remote;
-mod serve;
+pub(crate) mod serve;
 mod wire;
 
+use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use httpd::Server;
 
 use crate::extension::{self, PORT};
+use crate::home::{self, Home};
 use crate::hub::Hub;
+pub use relay::relay;
 pub use remote::Link;
 use serve::handler;
 
@@ -23,40 +28,64 @@ struct Hosted {
     _server: Server,
 }
 
-static HOSTED: OnceLock<Hosted> = OnceLock::new();
-static STARTING: Mutex<()> = Mutex::new(());
+type AllHosted = BTreeMap<PathBuf, Hosted>;
+
+static HOSTED: Mutex<AllHosted> = Mutex::new(BTreeMap::new());
+
+fn hosted() -> MutexGuard<'static, AllHosted> {
+    HOSTED.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 pub fn link() -> Result<Link, String> {
-    if let Some(hosted) = HOSTED.get() {
-        return Ok(Link::Local(hosted.hub.clone()));
+    let home = home::here()?;
+    if !home.is_lent() {
+        return host(&home);
     }
-    let _guard = STARTING
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some(hosted) = HOSTED.get() {
-        return Ok(Link::Local(hosted.hub.clone()));
+    Ok(match home.port() {
+        Some(port) => Link::Remote {
+            port,
+            key: Arc::new(home.secret()?),
+        },
+        None => Link::Local(Hub::default()),
+    })
+}
+
+pub fn host(home: &Home) -> Result<Link, String> {
+    let mut hosted = hosted();
+    if let Some(found) = hosted.get(home.path()) {
+        return Ok(Link::Local(found.hub.clone()));
     }
-    let key = extension::secret()?;
+    let key = home.secret()?;
     let hub = Hub::default();
-    let installed = extension::install(&extension::folder()?, PORT, &key)?;
-    hub.expect(&installed.build);
-    match httpd::serve(
-        &format!("127.0.0.1:{PORT}"),
-        WORKERS,
-        handler(hub.clone(), key.clone()),
-    ) {
-        Ok(server) => {
-            let _ = HOSTED.set(Hosted {
-                hub: hub.clone(),
-                _server: server,
-            });
-            Ok(Link::Local(hub))
+    let port = match home.is_lent() {
+        true => 0,
+        false => {
+            hub.expect(&extension::install(&home.extension(), PORT, &key)?.build);
+            PORT
         }
-        Err(_) => Ok(Link::Remote {
-            port: PORT,
-            key: Arc::new(key),
-        }),
+    };
+    let handler = handler(hub.clone(), key.clone(), home.clone());
+    let server = match httpd::serve(&format!("127.0.0.1:{port}"), WORKERS, handler) {
+        Ok(server) => server,
+        Err(problem) if home.is_lent() => return Err(problem),
+        Err(_) => {
+            let key = Arc::new(key);
+            return Ok(Link::Remote { port, key });
+        }
+    };
+    if home.is_lent() {
+        home.keep_port(server.port)?;
     }
+    let kept = Hosted {
+        hub: hub.clone(),
+        _server: server,
+    };
+    hosted.insert(home.path().to_path_buf(), kept);
+    Ok(Link::Local(hub))
+}
+
+pub fn drop_every_browser() {
+    hosted().values().for_each(|each| each.hub.drop_all());
 }
 
 static OFFERED: AtomicBool = AtomicBool::new(false);

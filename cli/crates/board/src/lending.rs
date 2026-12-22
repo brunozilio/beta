@@ -1,12 +1,14 @@
 use crate::accounts::variable;
+use crate::board::Board;
 use crate::card::Card;
 use crate::flow::Flow;
 use crate::hub;
 use crate::machine::Programs;
-use crate::owners::{Allowed, Owner};
+use crate::owners::{self, Allowed, Owner};
 use crate::people::Person;
 use crate::settings::{Jira, load, own_choice, own_jira};
-use std::path::Path;
+use crate::store::private_folder;
+use std::path::{Path, PathBuf};
 
 pub const BOARD: &str = "board";
 
@@ -94,6 +96,32 @@ pub fn lends(
             .map(|accounts| (variable(), accounts)),
     );
     Ok(all)
+}
+
+pub fn kept_for(home: &Path, name: &str) -> Option<PathBuf> {
+    owners::named(home, name)
+}
+
+impl Board {
+    pub fn own_folder(&self, person: &Person) -> Result<Option<PathBuf>, String> {
+        let owner = Owner::from(person);
+        let lender = self.flow.lender();
+        if owner.runs_it {
+            return Ok(Some(lender.home.to_path_buf()));
+        }
+        if !lender.allowed(&owner)?.tools {
+            return Ok(None);
+        }
+        let folder = owner.folder(lender.home);
+        private_folder(&folder)?;
+        Ok(Some(folder))
+    }
+
+    pub fn renewed(&self, person: &Person) {
+        self.flow.renewed(Some(&person.id));
+        self.mine.renewed();
+        self.console.runner.renewed(|_| true);
+    }
 }
 
 impl Flow {

@@ -7,6 +7,8 @@ use encoding::hmac::hmac_sha256;
 pub const NONCE: usize = 32;
 const LINK: &[u8] = b"browser hub link";
 const SOCKET: &[u8] = b"browser socket";
+const ADDRESS: &[u8] = b"browser address";
+const ADDRESSED: usize = 16;
 
 pub fn link_key(key: &[u8]) -> [u8; 32] {
     hmac_sha256(key, LINK)
@@ -14,6 +16,14 @@ pub fn link_key(key: &[u8]) -> [u8; 32] {
 
 pub fn socket_key(key: &[u8]) -> [u8; 32] {
     hmac_sha256(key, SOCKET)
+}
+
+pub fn address(key: &[u8]) -> String {
+    let told = hmac_sha256(key, ADDRESS);
+    told[..ADDRESSED]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 pub fn nonce() -> Result<[u8; NONCE], String> {

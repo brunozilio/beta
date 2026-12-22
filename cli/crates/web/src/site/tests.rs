@@ -81,6 +81,7 @@ fn site(url: Option<&str>) -> Server {
 
 fn site_with(url: Option<&str>, door: Door) -> Server {
     let server = serve(Site {
+        browsers: None,
         address: "127.0.0.1:0".to_string(),
         url: url.map(str::to_string),
         door,

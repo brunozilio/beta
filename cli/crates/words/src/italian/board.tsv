@@ -16,10 +16,13 @@ Audit	Audit
 Back	Indietro
 Binary file	File binario
 Board	Bacheca
+Browser	Browser
 Cancel	Annulla
 Changes	Modifiche
 Clear	Svuota
 Clear the console	Svuota la console
+Click Load unpacked and choose the unzipped folder	Fai clic su Carica estensione non pacchettizzata e scegli la cartella estratta
+Click the extension's reload button	Fai clic sul pulsante di ricarica dell'estensione
 Cloning…	Clonazione…
 Close	Chiudi
 Close the console	Chiudi la console
@@ -69,6 +72,7 @@ Getting the link…	Recupero del link…
 Has a question	Ha una domanda
 Hide done	Nascondi quelle fatte
 High	Alto
+Install	Installa
 Kept planning	Ha continuato a pianificare
 Key	Chiave
 Language	Lingua
@@ -100,6 +104,7 @@ None connected	Niente di collegato
 Not answered	Senza risposta
 Not found	Non trovata
 Not used in 30 days	Non usato da 30 giorni
+On this computer, this folder works too	Su questo computer va bene anche questa cartella
 Only admins can run commands	Solo gli amministratori possono eseguire comandi
 Open console	Apri console
 Open diff	Apri diff
@@ -107,6 +112,7 @@ Open in editor	Apri nell'editor
 Open issue	Apri ticket
 Open plan	Apri piano
 Open pull request	Apri pull request
+Open the extensions page	Apri la pagina delle estensioni
 Open the sign-in page	Apri la pagina di accesso
 Open this worktree in a terminal	Apre questo worktree in un terminale
 Optional	Facoltativo
@@ -122,6 +128,7 @@ Pull request #{} opened	Pull request #{} aperta
 Push the branch	Invia il branch
 Question	Domanda
 Read|tool	Leggi
+Reconnect	Riconnetti
 Remove	Rimuovi
 Remove the comment	Rimuovi il commento
 Remove this folder	Rimuovi questa cartella
@@ -163,15 +170,23 @@ Sync issues	Sincronizza i ticket
 Task of {}	Attività di {}
 Tasks	Attività
 The agent asks	L'agente chiede
+The extension could not be downloaded; try again	Impossibile scaricare l'estensione; riprova
 The page did not load at the end?	La pagina non si è caricata alla fine?
 Thinking...	Sta pensando...
 Toggle theme	Cambia tema
+Turn on Developer mode	Attiva la Modalità sviluppatore
 Type / to run a command	Digita / per eseguire un comando
 Type your answer	Scrivi la tua risposta
+Unzip the downloaded file	Estrai il file scaricato
+Unzip the downloaded file over the extension's folder	Estrai il file scaricato sopra la cartella dell'estensione
 Up to date	Tutto aggiornato
+Update	Aggiorna
+Update available	Aggiornamento disponibile
 Use mine	Usa il mio
 Use the server's accounts	Usare gli account del server
 Use {}?	Usare {}?
+Using your own browser is off on this server. Ask an administrator.	L'uso del tuo browser è disattivato su questo server. Chiedi a un amministratore.
+Waiting for the extension	In attesa dell'estensione
 When	Quando
 Who	Chi
 Working	In corso

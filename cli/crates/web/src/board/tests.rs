@@ -1,4 +1,5 @@
 use super::{Answer, Asked, Board, Boarded, Events, Heard};
+use crate::browsers::Reaching;
 use crate::door::Door;
 use crate::site::{Site, serve};
 use access::{Identity, Principal, Role};
@@ -41,7 +42,12 @@ impl Identity for Two {
 }
 
 fn site(board: Option<Boarded>) -> Server {
+    site_with(board, None)
+}
+
+pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> Server {
     serve(Site {
+        browsers,
         terminals: None,
         address: "127.0.0.1:0".to_string(),
         url: None,
@@ -96,7 +102,7 @@ impl Board for Told {
     }
 }
 
-fn asked(server: &Server, head: &str, body: &str) -> String {
+pub(crate) fn asked(server: &Server, head: &str, body: &str) -> String {
     let mut socket = TcpStream::connect(("127.0.0.1", server.port)).unwrap();
     let length = body.len();
     write!(
@@ -115,7 +121,7 @@ fn signed(server: &Server, name: &str, password: &str) -> String {
     asked(server, head, &body)
 }
 
-fn entered(server: &Server, name: &str) -> String {
+pub(crate) fn entered(server: &Server, name: &str) -> String {
     let answer = signed(server, name, "right");
     let line = answer.split("Set-Cookie: ").nth(1).unwrap();
     line.split(';').next().unwrap().to_string()

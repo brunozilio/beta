@@ -12,19 +12,19 @@ use super::guard::Guard;
 use super::knock::{NONCE_HEADER, PROOF_HEADER};
 use super::proof;
 use super::wire::{browsers_json, resolved_json};
-use crate::extension;
+use crate::home::Home;
 use crate::hub::{self, Hub};
 use crate::value::{object, string, text, whole};
 use crate::{logic, socket};
 
-const SOCKET: &str = "/api/browser/socket";
+pub(super) const SOCKET: &str = "/api/browser/socket";
 const LOGIC: &str = "/api/browser/logic.js";
 
-pub fn handler(hub: Hub, key: Vec<u8>) -> Handler {
+pub fn handler(hub: Hub, key: Vec<u8>, home: Home) -> Handler {
     let guard = Guard::new(&key);
     Arc::new(move |request: &Request, responder: &mut Responder| {
         match (request.method.as_str(), request.path.as_str()) {
-            ("GET", SOCKET) => upgrade(&hub, &key, request, responder),
+            ("GET", SOCKET) => upgrade((&hub, &home), &key, request, responder),
             ("GET", LOGIC) => serve_logic(&key, responder),
             ("POST", RPC) => serve_rpc(&hub, &guard, request, responder),
             _ => responder.text(404, "not found"),
@@ -32,19 +32,21 @@ pub fn handler(hub: Hub, key: Vec<u8>) -> Handler {
     })
 }
 
-fn upgrade(
-    hub: &Hub,
+pub(super) fn from_an_extension(request: &Request) -> bool {
+    let origin = request.header("origin");
+    origin.is_some_and(|origin| origin.starts_with("chrome-extension://"))
+}
+
+pub(super) fn upgrade(
+    (hub, home): (&Hub, &Home),
     key: &[u8],
     request: &Request,
     responder: &mut Responder,
 ) -> Result<(), String> {
-    let from_extension = request
-        .header("origin")
-        .is_some_and(|origin| origin.starts_with("chrome-extension://"));
-    if !from_extension {
+    if !from_an_extension(request) {
         return responder.text(403, "only the browser extension connects here");
     }
-    if extension::paused() {
+    if home.paused() {
         return responder.text(403, &hub::paused());
     }
     let Some(asked) = request.header("sec-websocket-key") else {
@@ -62,7 +64,7 @@ fn upgrade(
     Ok(())
 }
 
-fn serve_logic(key: &[u8], responder: &mut Responder) -> Result<(), String> {
+pub(super) fn serve_logic(key: &[u8], responder: &mut Responder) -> Result<(), String> {
     let code = logic::code();
     let signature = base64::encode(&hmac_sha256(key, code.as_bytes()));
     let headers = [
@@ -148,4 +150,4 @@ fn answered(result: Result<Value, String>) -> Value {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

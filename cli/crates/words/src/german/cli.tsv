@@ -19,6 +19,7 @@ Error	Fehler
 error: {}	Fehler: {}
 new session	neue Session
 No	Nein
+Open {} in the browser the agent should use, then Settings, My account, Browser.	Öffne {} in dem Browser, den der Agent nutzen soll, dann Einstellungen, Mein Konto, Browser.
 Opening the browser to sign in:	Öffne den Browser zur Anmeldung:
 Remote control	Fernsteuerung
 Removed {}	{} entfernt
@@ -38,6 +39,7 @@ There is nothing to rewind.	Es gibt nichts zum Zurückspulen.
 this computer has no network address; join a Wi-Fi network or a VPN and try again	dieser Computer hat keine Netzwerkadresse; verbinde dich mit einem WLAN oder VPN und versuch es erneut
 This is the session you are in; leave it with ctrl+c.	Das ist deine aktuelle Session; verlasse sie mit ctrl+c.
 This waits until you finish in the browser.	Das wartet, bis du im Browser fertig bist.
+Using your own browser is off on this server. Ask an administrator.	Die Nutzung deines eigenen Browsers ist auf diesem Server aus. Frage einen Administrator.
 waiting for your answer	wartet auf deine Antwort
 working	arbeitet
 Yes	Ja

@@ -221,6 +221,7 @@ pub(crate) fn session<'a>(
         prepared.given.clone(),
     ));
     parts.hooks.extend(crate::trail::hooks(&prepared.trail));
+    parts.hooks.push(super::guest::hook(&prepared.trail));
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &prepared.hooks)?;
     builtin::hooks::commands::insert(&mut parts.hooks, hooked);

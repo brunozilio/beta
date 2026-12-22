@@ -146,6 +146,9 @@
 .cn-in.cn-pad { padding: 14px 12px 10px 16px; }
 .cn-in .input { flex: 1; min-width: 0; height: 36px; }
 .cn-go { margin-left: auto; }
+.set-line > .set-state:last-child { width: auto; padding-right: 8px; }
+.set-item > .cn-steps { padding: 0 12px 10px 16px; }
+.chrome-path { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; font: 500 var(--type-meta) / 18px var(--code); color: var(--text-2); user-select: all; }
 .cn-code { display: inline-flex; align-items: center; gap: 4px; user-select: all; }
 .cn-code kbd { min-width: 26px; height: 34px; border-radius: var(--radius-s); font: 600 var(--type-base) / 1 var(--code); color: var(--text); }
 .cn-code i { width: 8px; height: 2px; margin: 0 2px; border-radius: 1px; background: var(--mark); }

@@ -1,6 +1,7 @@
 import { h, replace } from "./dom.js";
 import { mountAccounts } from "./accounts.js";
 import { api, attempt, open, state, toast } from "./app.js";
+import { mountChrome } from "./chrome.js";
 import { mountAudit } from "./audit.js";
 import { mountIdp } from "./idp.js";
 import { mountPermissions } from "./permissions.js";
@@ -35,7 +36,7 @@ function stacked(body, ...mounts) {
 }
 
 const MOUNTS = {
-  account: (body) => stacked(body, (node) => mountAccount(node, ask), (node) => mountAccounts(node, { server: false })),
+  account: (body) => stacked(body, (node) => mountAccount(node, ask), (node) => mountAccounts(node, { server: false }), ...(state.may.drive ? [(node) => mountChrome(node, { ask, toast })] : [])),
   users: (body) => stacked(body, (node) => mountUsers(node, { ask, toast }), (node) => mountPermissions(node, ask), mountIdp),
   server: (body) => mountAccounts(body, { server: true }),
   audit: (body) => mountAudit(body, ask),

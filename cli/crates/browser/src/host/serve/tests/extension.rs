@@ -8,14 +8,14 @@ const ORIGIN: &str = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
 const INSTALL: &[u8; 32] = b"the key this install was made of";
 const OTHER: &[u8; 32] = b"a key some other install was mad";
 
-struct Shell {
+pub(crate) struct Shell {
     child: Child,
     lines: BufReader<ChildStdout>,
     folder: PathBuf,
 }
 
 impl Shell {
-    fn until(&mut self, state: &str) -> Vec<Value> {
+    pub(crate) fn until(&mut self, state: &str) -> Vec<Value> {
         let mut seen = Vec::new();
         let mut line = String::new();
         while self.lines.read_line(&mut line).unwrap_or(0) > 0 {
@@ -40,7 +40,7 @@ impl Drop for Shell {
     }
 }
 
-fn node() -> bool {
+pub(crate) fn node() -> bool {
     let version = Command::new("node").arg("--version").output();
     let version = version.map(|output| String::from_utf8_lossy(&output.stdout).into_owned());
     let major = version.ok().and_then(|version| {
@@ -59,6 +59,10 @@ fn extension(name: &str, port: u16, key: &[u8]) -> Shell {
         std::env::temp_dir().join(format!("browser-handshake-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
     crate::extension::install(&folder, port, key).unwrap();
+    launched(folder)
+}
+
+pub(crate) fn launched(folder: PathBuf) -> Shell {
     let script = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/src/host/serve/tests/extension.mjs"
@@ -88,7 +92,7 @@ fn split(hub: Hub, logic: &'static [u8], socket: &'static [u8]) -> Handler {
     Arc::new(
         move |request: &Request, responder: &mut Responder| match request.path.as_str() {
             LOGIC => serve_logic(logic, responder),
-            _ => upgrade(&hub, socket, request, responder),
+            _ => upgrade((&hub, &nowhere()), socket, request, responder),
         },
     )
 }
@@ -130,7 +134,12 @@ fn the_extension_as_installed_links_with_the_hub_and_answers_its_calls() {
         return;
     }
     let hub = Hub::default();
-    let server = httpd::serve("127.0.0.1:0", 4, handler(hub.clone(), INSTALL.to_vec())).unwrap();
+    let server = httpd::serve(
+        "127.0.0.1:0",
+        4,
+        handler(hub.clone(), INSTALL.to_vec(), nowhere()),
+    )
+    .unwrap();
     let mut shell = extension("linked", server.port, INSTALL);
     let seen = shell.until("connected");
     assert_eq!(states(&seen), ["connecting", "connected"]);
@@ -160,7 +169,7 @@ fn the_extension_of_another_install_never_links() {
         return;
     }
     let hub = Hub::default();
-    let whole = handler(hub.clone(), OTHER.to_vec());
+    let whole = handler(hub.clone(), OTHER.to_vec(), nowhere());
     let socket_only = split(hub.clone(), INSTALL, OTHER);
     let logic_only = split(hub.clone(), OTHER, INSTALL);
     let hubs = [
