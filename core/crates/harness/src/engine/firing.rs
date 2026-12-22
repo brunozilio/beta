@@ -226,8 +226,8 @@ impl Engine<'_> {
         }
         let front = seat.front;
         let _sitting = self.sit(&who, by.name());
-        let done = self.with_system(by, front, (part, &who), &place, "", |job| {
-            let mut rules = Rules::new(self, front, seat.main, by, &who, &place);
+        let done = self.with_system(by, front, (part, &who), &place, "", |job, account| {
+            let mut rules = Rules::new((self, account), front, seat.main, by, &who, &place);
             runtime::single(job, &who, name, args, &mut rules)
         });
         let output = done.map_err(|refusal| refusal.message)??;

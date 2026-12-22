@@ -492,7 +492,6 @@ Agents	Agenten
 Team members	Teammitglieder
 Moved to {}	Verschoben nach {}
 Allowed	Erlaubt
-Always allow	Immer erlauben
 Always allowed	Immer erlaubt
 Approve plan	Plan freigeben
 Command allowed	Befehl erlaubt
@@ -560,6 +559,7 @@ Hide notes	Notizen ausblenden
 {}, changed here	{}, hier geändert
 Captured by {}	Aufgenommen von {}
 Models	Modelle
+Agent's effort	Aufwand des Agenten
 Provider default	Standard des Anbieters
 Main model	Hauptmodell
 Small model	Kleines Modell

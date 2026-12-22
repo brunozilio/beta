@@ -1,4 +1,4 @@
-use crate::engine::Engine;
+use crate::engine::{Account, Engine};
 use crate::session::Host;
 use runtime::{Answered, Outcome, Ran, Reply, held};
 use sdk::ports::{Clock, Random};
@@ -219,7 +219,13 @@ impl Engine<'_> {
         Trace::new(self.host, self.conversation).on(crate::dispatch::task(self.task))
     }
 
-    pub(crate) fn chat(&self, who: &str, started_ms: i64, turn: &Turn, answered: &Answered) {
+    pub(crate) fn chat(
+        &self,
+        (who, account): (&str, &Account),
+        started_ms: i64,
+        turn: &Turn,
+        answered: &Answered,
+    ) {
         let trace = self.trace();
         if trace.tracer.is_none() {
             return;
@@ -227,9 +233,9 @@ impl Engine<'_> {
         let reply = answered.reply.as_ref();
         let cost = reply
             .ok()
-            .and_then(|reply| self.priced(&turn.model, &reply.usage));
+            .and_then(|reply| self.priced(account, &turn.model, &reply.usage));
         let asked = Asked {
-            provider: self.provider.info().id,
+            provider: account.id(),
             turn,
             reply,
             retries: &answered.retries,

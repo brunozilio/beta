@@ -492,7 +492,6 @@ Agents	Agents
 Team members	Membres de l’équipe
 Moved to {}	Déplacée vers {}
 Allowed	Autorisé
-Always allow	Toujours autoriser
 Always allowed	Toujours autorisé
 Approve plan	Approuver le plan
 Command allowed	Commande autorisée
@@ -560,6 +559,7 @@ Hide notes	Masquer les notes
 {}, changed here	{}, modifié ici
 Captured by {}	Capturé par {}
 Models	Modèles
+Agent's effort	Effort de l'agent
 Provider default	Défaut du fournisseur
 Main model	Modèle principal
 Small model	Petit modèle

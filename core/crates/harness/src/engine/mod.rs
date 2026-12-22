@@ -1,3 +1,4 @@
+mod account;
 mod agent_tool;
 mod choosing;
 mod consult;
@@ -21,6 +22,7 @@ mod skill_tool;
 mod subagents;
 mod threads;
 
+pub use account::{Account, Renewed};
 pub(crate) use firing::Seat;
 pub use inner::Inner;
 pub use part::Part;
@@ -35,9 +37,9 @@ use rules::Rules;
 use runtime::{Outcome, run};
 use sdk::settings::MAX_OUTPUT_TOKENS;
 use sdk::spend::Spend;
-use sdk::{Agent, Block, Config, Ctx, Front, Message, Model, Provider, Refusal, Role, Settings};
-use std::sync::Mutex;
+use sdk::{Agent, Block, Ctx, Front, Message, Model, Refusal, Role, Settings};
 use std::sync::atomic::AtomicUsize;
+use std::sync::{Arc, Mutex};
 
 pub fn ctx<'a>(host: &'a Host<'a>, settings: &'a Settings) -> Ctx<'a> {
     Ctx {
@@ -68,16 +70,14 @@ pub struct Engine<'a> {
     pub parts: &'a Parts<'a>,
     pub begun: Begun,
     pub host: &'a Host<'a>,
-    pub provider: &'a dyn Provider,
-    pub settings: Settings,
-    pub model: Option<&'a Model>,
+    pub own: Arc<Account>,
+    pub others: Mutex<Vec<Arc<Account>>>,
     pub model_id: &'a str,
     pub models: &'a [Model],
     pub effort: &'a str,
     pub configuration: json::Value,
     pub conversation: &'a str,
     pub gate: &'a Mutex<Gate>,
-    pub config: Mutex<Config>,
     pub threads: &'a Mutex<Threads>,
     pub spend: &'a Mutex<Spend>,
     pub seen: Mutex<Vec<Message>>,
@@ -111,21 +111,21 @@ impl Engine<'_> {
         place: &Place,
     ) -> Result<Outcome, Refusal> {
         let main = part == Part::Main;
-        self.with_job(agent, front, (part, who), place, |job| {
-            let mut rules = Rules::new(self, front, main, agent, who, place);
-            run(job, &self.config, messages, &mut rules)
+        self.with_job(agent, front, (part, who), place, |job, account| {
+            let mut rules = Rules::new((self, account), front, main, agent, who, place);
+            run(job, &account.config, messages, &mut rules)
         })?
     }
 
-    fn output_limit(&self, model: Option<&Model>) -> Result<u64, Refusal> {
+    fn output_limit(account: &Account, model: Option<&Model>) -> Result<u64, Refusal> {
         let declared = model
             .and_then(|found| found.capabilities.as_ref())
             .and_then(|caps| caps.max_output_tokens);
-        let configured = || self.settings.get(MAX_OUTPUT_TOKENS).parse().ok();
+        let configured = || account.settings.get(MAX_OUTPUT_TOKENS).parse().ok();
         declared.or_else(configured).ok_or_else(|| {
             Refusal::from(format!(
                 "the model declares no output limit; set {MAX_OUTPUT_TOKENS} under settings for {} in the settings file /status names",
-                self.provider.info().id
+                account.id()
             ))
         })
     }

@@ -1,8 +1,10 @@
-use super::Engine;
+use super::{Account, Engine};
 use sdk::{Choosing, Model, Pick};
+use std::sync::Arc;
 
-pub(crate) struct Named<'e> {
-    pub(crate) model: Option<&'e Model>,
+pub(crate) struct Named {
+    pub(crate) account: Arc<Account>,
+    pub(crate) model: Option<Model>,
     pub(crate) id: String,
     pub(crate) effort: Option<String>,
 }
@@ -12,21 +14,24 @@ impl Engine<'_> {
         let models = self.parts.models.as_ref()?;
         let choosing = Choosing {
             config: &self.configuration,
-            provider: self.provider,
+            provider: self.own.provider(),
             models: self.models,
         };
         models.pick(name, &choosing)
     }
 
-    pub(super) fn main(&self) -> Named<'_> {
+    pub(super) fn main(&self) -> Named {
+        let mut listed = self.own.models.iter();
+        let model = listed.find(|model| model.bare_id() == self.model_id);
         Named {
-            model: self.model,
+            account: Arc::clone(&self.own),
+            model: model.cloned(),
             id: self.model_id.to_string(),
             effort: None,
         }
     }
 
-    pub(super) fn named(&self, name: Option<&str>) -> Result<Named<'_>, String> {
+    pub(super) fn named(&self, name: Option<&str>) -> Result<Named, String> {
         let Some(name) = name else {
             return Ok(self.main());
         };
@@ -40,19 +45,19 @@ impl Engine<'_> {
                 ..self.main()
             });
         };
-        let provider = self.provider.info().id;
-        let full = match id.contains(':') {
-            true => id,
-            false => format!("{provider}:{id}"),
-        };
-        let bare = full.split_once(':').map_or("", |(_, bare)| bare);
-        if !full.starts_with(&format!("{provider}:")) || bare.is_empty() {
-            return Err(full);
+        let (provider, bare) = id.split_once(':').unwrap_or((self.own.id(), &id));
+        if bare.is_empty() {
+            return Err(format!(
+                "`{id}` names no model; they look like provider:model"
+            ));
         }
-        let listed = self.models.iter().find(|model| model.id == full);
+        let account = self.account(provider)?;
+        let mut listed = account.models.iter();
+        let model = listed.find(|model| model.bare_id() == bare).cloned();
         Ok(Named {
-            model: listed,
-            id: listed.map_or(bare.to_string(), |model| model.bare_id().to_string()),
+            account,
+            model,
+            id: bare.to_string(),
             effort,
         })
     }

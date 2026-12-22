@@ -68,7 +68,15 @@
 }
 @media (max-width: 720px) {
   .au-table th:nth-child(4), .au-table td:nth-child(4) { display: none; }
-  .au-table th:nth-child(1) { width: 110px; }
+  .au-table th:nth-child(1) { width: 36%; }
+  .au-table th:nth-child(2) { width: 28%; }
+  .au-table th:nth-child(3) { width: auto; }
+  .au-table th, .au-table td { padding-left: 8px; padding-right: 8px; }
+  .au-table td { white-space: normal; overflow-wrap: anywhere; }
+  .au-more > td { padding: 0 8px 12px; }
+  .au-did { display: table-cell; }
+  .au-act { display: block; }
+  .au-outcome { margin-top: 4px; }
   .au-fields { grid-template-columns: 1fr; }
   .au-fields dd { margin-bottom: 6px; }
 }

@@ -160,3 +160,18 @@ test("choosing another target for what is typed takes the text along, after what
   assert.deepEqual(drafts.carry("a", typed("and this", ["two"])), typed("for a\nand this", ["two"]));
   assert.deepEqual(drafts.turn("b", typed("")), typed(""));
 });
+
+test("what comes back late goes to the draft it left, wherever that draft is now", () => {
+  const drafts = createDrafts();
+  const typed = (text, images = []) => ({ text, images });
+  const add = (now) => ({ ...now, images: [...now.images, "late"] });
+  drafts.turn("a", typed(""));
+  const from = drafts.held();
+  assert.deepEqual(drafts.give(from, typed("here"), add), typed("here", ["late"]));
+  drafts.turn("b", typed("for a"));
+  assert.equal(drafts.give(from, typed("for b"), add), null);
+  assert.deepEqual(drafts.turn("a", typed("for b")), typed("for a", ["late"]));
+  assert.equal(drafts.carry("c", typed("moved")), null);
+  assert.deepEqual(drafts.give(from, typed("moved"), add), typed("moved", ["late"]));
+  assert.deepEqual(drafts.turn("a", typed("")), typed(""));
+});
