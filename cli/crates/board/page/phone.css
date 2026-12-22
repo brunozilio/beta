@@ -142,3 +142,8 @@
   .sq-list li:has(.sq-more) .sq-row { padding-right: 44px; }
   .sq-form { padding: 20px 16px var(--dock-room); }
 }
+
+@media (max-width: 340px) {
+  .task-next { max-width: 40vw; padding: 0 10px; line-height: 17px; white-space: normal; text-wrap: balance; }
+  .grid-dot { width: 20px; }
+}
