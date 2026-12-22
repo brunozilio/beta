@@ -1,7 +1,8 @@
 mod piped;
-mod place;
+pub(super) mod place;
 
 use super::args;
+use super::placed::{Placed, background, base, explained};
 use super::reading::reads_only;
 use crate::hooks::guardrails::plain::named;
 use crate::hooks::guardrails::{resolve, scratch};
@@ -30,6 +31,7 @@ const CUT_HINT: &str = "to see the rest, run it again filtered with grep, head o
 #[derive(Default)]
 pub struct Bash {
     folders: Mutex<Vec<(String, String)>>,
+    placed: Placed,
 }
 
 impl Tool for Bash {
@@ -81,6 +83,7 @@ impl Tool for Bash {
     fn paths_in(&self, ctx: &ToolCtx, input: &Value) -> Vec<String> {
         let command = input.get("command").and_then(Value::as_str).unwrap_or("");
         let current = given(ctx, input).or_else(|| self.kept(ctx));
+        let current = current.map(|folder| self.base(ctx, command, folder));
         let mut paths = match (&current, place::target(command)) {
             (Some(current), _) => vec![place::entered(current, command)],
             (None, Some(target)) => vec![target.to_string()],
@@ -113,6 +116,24 @@ impl Tool for Bash {
 }
 
 impl Bash {
+    pub fn placed(placed: &Placed) -> Bash {
+        Bash {
+            placed: placed.clone(),
+            ..Bash::default()
+        }
+    }
+
+    fn base(&self, ctx: &ToolCtx, command: &str, current: String) -> String {
+        let others = [self.placed.start(ctx), Some(ctx.root.to_string())];
+        base(ctx, command, (current, others))
+    }
+
+    fn home(&self, ctx: &ToolCtx) -> String {
+        self.placed
+            .start(ctx)
+            .unwrap_or_else(|| ctx.root.to_string())
+    }
+
     fn held(&self, agent: &str) -> Option<String> {
         let folders = self.folders.lock().unwrap_or_else(PoisonError::into_inner);
         let found = folders.iter().find(|(owner, _)| owner == agent);
@@ -126,9 +147,11 @@ impl Bash {
     }
 
     fn kept(&self, ctx: &ToolCtx) -> Option<String> {
-        let held = self.held(ctx.agent)?;
+        let Some(held) = self.held(ctx.agent) else {
+            return self.placed.start(ctx);
+        };
         match ctx.files.list(&held) {
-            Err(_) if !scratch(&held) => Some(ctx.root.to_string()),
+            Err(_) if !scratch(&held) => Some(self.home(ctx)),
             _ => Some(held),
         }
     }
@@ -137,8 +160,9 @@ impl Bash {
         if !scratch(folder) || ctx.files.list(folder).is_ok() {
             return error;
         }
-        self.keep(ctx.agent, ctx.root.to_string());
-        format!("{error}; the next command starts in {}", ctx.root)
+        let home = self.home(ctx);
+        self.keep(ctx.agent, home.clone());
+        format!("{error}; the next command starts in {home}")
     }
 
     fn folder(&self, ctx: &ToolCtx) -> String {
@@ -155,8 +179,12 @@ impl Bash {
         let mark = super::coauthor::mark();
         let given = given(ctx, input);
         let folder = given.clone().unwrap_or_else(|| self.folder(ctx));
+        let folder = self.base(ctx, command, folder);
+        let frozen = self.placed.variable("Bash", input);
         if args::flag(input, "run_in_background") {
-            let id = ctx.shell.start_with(command, &folder, &[(&mark, "1")]);
+            let id = ctx
+                .shell
+                .start_with(command, &folder, &background(&mark, &frozen));
             let id = id.map_err(|error| self.left(ctx, &folder, error))?;
             return Ok(format!(
                 "Started {id} in the background. Read its output with TaskOutput and stop it with TaskStop."
@@ -182,7 +210,7 @@ impl Bash {
                 &place::wrapped(command, piped::masked(command)),
                 &folder,
                 ms as u64,
-                &variables(command, &mark),
+                &variables(command, background(&mark, &frozen)),
                 &watch,
             )
             .map_err(|error| shown(&self.left(ctx, &folder, error)))?;
@@ -204,12 +232,15 @@ impl Bash {
                 text
             });
         }
+        let text = explained(text, frozen.is_some());
         Err(format!("exit status {}:\n{text}", output.status))
     }
 }
 
-fn variables<'a>(command: &str, mark: &'a str) -> Vec<(&'a str, &'a str)> {
-    let mut variables = vec![(mark, "1")];
+type Variables<'a> = Vec<(&'a str, &'a str)>;
+
+fn variables<'a>(command: &str, marks: Variables<'a>) -> Variables<'a> {
+    let mut variables = marks;
     if reads_only(command) {
         variables.extend(READ_GIT);
     }

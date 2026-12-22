@@ -3,15 +3,16 @@ use super::split;
 use crate::hooks::guardrails::resolve;
 
 const UNREAD: [&str; 3] = ["/dev/null", "/dev/stdin", "-"];
-const NO_FILES: [&str; 16] = [
-    "date", "which", "type", "command", "uname", "whoami", "true", "pwd", "env", "printenv",
-    "basename", "dirname", "tr", "docker", "gh", "aws",
+const NO_FILES: [&str; 20] = [
+    "arch", "id", "nproc", "seq", "date", "which", "type", "command", "uname", "whoami", "true",
+    "pwd", "env", "printenv", "basename", "dirname", "tr", "docker", "gh", "aws",
 ];
 const PATTERNED: [&str; 5] = ["grep", "egrep", "fgrep", "rg", "fd"];
 const PATTERNS: [&str; 2] = ["-e", "--regexp"];
 const PATTERN_FILES: [&str; 3] = ["-f", "--file", "--ignore-file"];
 const UNPATTERNED: [&str; 2] = ["--files", "--type-list"];
 const SEPARATORS: [(&str, &str); 3] = [("cut", "-d"), ("sort", "-t"), ("column", "-s")];
+const AWK_VALUES: [&str; 2] = ["-F", "-v"];
 const GIT_VALUES: [&str; 12] = [
     "-S",
     "-G",
@@ -63,6 +64,9 @@ fn operands<'a>(words: &[&'a str], fed: bool) -> Vec<&'a str> {
     match words {
         ["git", rest @ ..] => git(rest),
         ["xargs", rest @ ..] => xargs(rest, fed),
+        ["awk" | "gawk" | "mawk", rest @ ..] => {
+            skipping(rest, &AWK_VALUES).into_iter().skip(1).collect()
+        }
         ["jq", rest @ ..] => loose(rest).into_iter().skip(1).collect(),
         [program, rest @ ..] if ECHOES.contains(program) => match fed {
             true => loose(rest),

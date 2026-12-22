@@ -1,6 +1,6 @@
 use crate::jobs::Jobs;
 use crate::process::Opened;
-use crate::sandbox::{Beyond, Sandbox, temporary};
+use crate::sandbox::{Beyond, Sandbox};
 pub use crate::started::Grant;
 use crate::started::{Started, stop_group};
 use sdk::ports::{self, Job, Output, Printed, Progress, Watch};
@@ -18,6 +18,8 @@ const REPORT: Duration = Duration::from_millis(100);
 const POLL: Duration = Duration::from_millis(10);
 const MERGE: &str = "exec 2>&1; eval \"$1\"";
 const KEEP: &str = "eval \"$1\"";
+const NO_FROZEN: &str =
+    "plan mode runs commands only in a sandbox; turn the sandbox on, or wait for the approval";
 const STOPPED: i32 = 130;
 
 enum Ended {
@@ -37,6 +39,7 @@ pub struct Shell {
     jobs: Jobs,
     environment: Vec<(String, String)>,
     sandbox: Option<Sandbox>,
+    frozen: Option<Sandbox>,
     grant: Grant,
 }
 
@@ -50,6 +53,7 @@ impl Shell {
 
     pub fn confined(self, sandbox: Sandbox) -> Shell {
         Shell {
+            frozen: Some(sandbox.frozen()),
             sandbox: Some(sandbox),
             ..self
         }
@@ -65,6 +69,12 @@ impl Shell {
         folder: &str,
         env: &[(&str, &str)],
     ) -> Result<(Command, Option<Beyond>), String> {
+        let frozen = toolbox::tasks::frozen();
+        if env.iter().any(|(name, _)| *name == frozen) {
+            let sandbox = self.frozen.as_ref().ok_or(NO_FROZEN)?;
+            let (line, beyond) = sandbox.command((script, command), folder, env)?;
+            return Ok((line, Some(beyond)));
+        }
         let ours = self.grant.taken(command);
         if let Some(sandbox) = self.sandbox.as_ref().filter(|_| !ours) {
             let (line, beyond) = sandbox.command((script, command), folder, env)?;
@@ -89,7 +99,7 @@ impl Shell {
         if command.trim().is_empty() || command.contains('\0') {
             return Err("the command is empty or has a NUL byte; give a command line".to_string());
         }
-        if !Path::new(folder).is_dir() && !(self.sandbox.is_some() && temporary(folder)) {
+        if self.sandbox.is_none() && !Path::new(folder).is_dir() {
             return Err(format!(
                 "{folder} is not a folder; run the command in an existing folder"
             ));

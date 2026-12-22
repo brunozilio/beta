@@ -2,6 +2,7 @@ pub(crate) mod flags;
 mod git;
 mod named;
 mod programs;
+mod scripts;
 mod split;
 
 use crate::tools::reading::reads_words;

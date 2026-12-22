@@ -85,6 +85,12 @@ impl Hook for Judge {
         if ctx.main {
             always.within(self.current.at());
         }
+        if self.current.2.freezes(self.current.name(), attempt) {
+            return Ok(HookResult {
+                allow: true,
+                ..HookResult::default()
+            });
+        }
         let judged = JUDGES[self.current.at()];
         Ok(match judged(attempt) {
             Decision::Allow => HookResult {

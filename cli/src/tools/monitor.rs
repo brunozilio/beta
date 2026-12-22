@@ -1,4 +1,5 @@
 use super::args;
+use super::placed::Placed;
 use crate::hooks::reminders::{Monitor, Reminded};
 use json::Value;
 use json::schema::{Schema, optional, required};
@@ -45,12 +46,14 @@ impl Monitors {
 
 pub struct MonitorTool {
     monitors: Monitors,
+    placed: Placed,
 }
 
-pub fn pair() -> (Box<dyn Tool>, Reminded) {
+pub fn pair(placed: &Placed) -> (Box<dyn Tool>, Reminded) {
     let monitors = Monitors::default();
     let tool = MonitorTool {
         monitors: monitors.clone(),
+        placed: placed.clone(),
     };
     (Box::new(tool), Monitor::new(monitors).reminded())
 }
@@ -108,7 +111,7 @@ impl Tool for MonitorTool {
         input
             .get("command")
             .and_then(Value::as_str)
-            .map(|command| vec![super::bash::entered(ctx.root, command)])
+            .map(|command| vec![super::bash::entered(&self.folder(ctx, command), command)])
             .unwrap_or_default()
     }
 
@@ -121,12 +124,23 @@ impl Tool for MonitorTool {
             .clamp(1_000, LONGEST_MS);
         let mut env = vec![(mark.as_str(), "1")];
         env.extend(socket.iter().map(|(key, value)| (*key, value.as_str())));
-        let id = ctx.shell.start_with(&command, ctx.root, &env)?;
+        let frozen = self.placed.variable("Monitor", input);
+        env.extend(frozen.iter().map(|name| (name.as_str(), "1")));
+        let folder = self.folder(ctx, &command);
+        let id = ctx.shell.start_with(&command, &folder, &env)?;
         self.monitors
             .add(&id, description, ctx.clock.now_ms() + ms as i64);
         Ok(format!(
             "Monitoring {id}. Its new lines will reach you as notes; stop it with TaskStop when it is no longer needed."
         ))
+    }
+}
+
+impl MonitorTool {
+    fn folder(&self, ctx: &ToolCtx, command: &str) -> String {
+        let root = ctx.root.to_string();
+        let start = self.placed.start(ctx).unwrap_or_else(|| root.clone());
+        super::placed::base(ctx, command, (start, [Some(root)]))
     }
 }
 

@@ -130,7 +130,7 @@ fn a_refusal_as_it_is_written_is_read_whole_by_every_translation() {
         ran("ls $(pwd)"),
         ran("git commit --no-verify -m x"),
         said("Read", "{}", &["/tmp/check.log"]),
-        said("Bash", "{}", &["/etc/hosts"]),
+        said("Read", "{}", &["/etc/hosts"]),
         said("Write", "{}", &["src/main.rs"]),
         said("RunSlashCommand", r#"{"command":"/config"}"#, &[]),
     ] {
