@@ -41,6 +41,7 @@ export function createFiles(ctx) {
   watch?.observe(list);
 
   function measure() {
+    if (!list.clientWidth) return;
     const next = list.clientWidth >= SPLIT_AT;
     if (next === wide) return;
     wide = next;
@@ -178,6 +179,7 @@ export function createFiles(ctx) {
     current = path;
     cards.get(before)?.classList.remove("current");
     cards.get(path)?.classList.add("current");
+    ctx.onCurrent?.(path);
   }
 
   function toggle(path, shown = !open.has(path)) {
@@ -210,6 +212,7 @@ export function createFiles(ctx) {
     else if (first && files.length) open.add(files[0].path);
     if (opening) current = opening;
     else if (!files.some((file) => file.path === current)) current = files[0]?.path || "";
+    ctx.onCurrent?.(current);
     cards.clear();
     replace(
       list,
@@ -222,6 +225,11 @@ export function createFiles(ctx) {
     measure();
   }
 
+  function go(path) {
+    toggle(path, true);
+    cards.get(path)?.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
+  }
+
   function reveal(path, nodeId) {
     if (!open.has(path)) toggle(path, true);
     const node = document.getElementById(nodeId) || cards.get(path);
@@ -232,6 +240,7 @@ export function createFiles(ctx) {
     element: list,
     update,
     repaint,
+    go,
     reveal,
     viewNext: () => {
       const path = ctx.viewed(current) ? files.find((file) => !ctx.viewed(file.path))?.path : current;

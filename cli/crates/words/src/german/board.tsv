@@ -366,9 +366,7 @@ Couldn't load these lines	Diese Zeilen konnten nicht geladen werden
 Show {}	{} anzeigen
 Show {} more lines below	{} weitere Zeilen darunter anzeigen
 Show {} more lines above	{} weitere Zeilen darüber anzeigen
-Activity|view	Aktivität
 Review|view	Prüfung
-Task views	Ansichten der Aufgabe
 Show stages	Phasen zeigen
 Hide stages	Phasen ausblenden
 Show changes	Änderungen zeigen
@@ -439,7 +437,6 @@ Before	Vorher
 Capture	Aufnahme
 Changed since	Seitdem geändert
 Cluster reviewed	Gruppe geprüft
-Clusters	Gruppen
 Flows	Abläufe
 Mark reviewed	Als geprüft markieren
 {} of {} reviewed	{} von {} geprüft
@@ -449,7 +446,6 @@ Reply to {}	Antwort an {}
 Open {} larger	{} größer öffnen
 Other changes	Weitere Änderungen
 Preview	Vorschau
-Start here	Hier beginnen
 Undo	Rückgängig
 What changes	Was sich ändert
 {} cluster left	{} Gruppe übrig
@@ -542,8 +538,6 @@ Wants to run a command	Möchte einen Befehl ausführen
 Squash	Squash
 Rebase	Rebase
 Merge commit	Merge-Commit
-Show clusters	Gruppen zeigen
-Hide clusters	Gruppen ausblenden
 Show notes	Notizen zeigen
 Hide notes	Notizen ausblenden
 {}, changed here	{}, hier geändert
@@ -661,3 +655,5 @@ usually {}	üblich: {}
 Usual time, last 30 days	Übliche Zeit, letzte 30 Tage
 {} left|one	noch {}
 {} left	noch {}
+Conversation	Unterhaltung
+Nothing yet	Noch nichts

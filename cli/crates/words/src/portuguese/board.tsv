@@ -366,9 +366,7 @@ Couldn't load these lines	Não foi possível carregar estas linhas
 Show {}	Mostrar {}
 Show {} more lines below	Mostrar mais {} linhas abaixo
 Show {} more lines above	Mostrar mais {} linhas acima
-Activity|view	Atividade
 Review|view	Revisão
-Task views	Visões da tarefa
 Show stages	Mostrar etapas
 Hide stages	Ocultar etapas
 Show changes	Mostrar alterações
@@ -439,7 +437,6 @@ Before	Antes
 Capture	Captura
 Changed since	Mudou desde então
 Cluster reviewed	Grupo revisado
-Clusters	Grupos
 Flows	Fluxos
 Mark reviewed	Marcar como revisado
 {} of {} reviewed	{} de {} revisados
@@ -449,7 +446,6 @@ Reply to {}	Responder a {}
 Open {} larger	Abrir {} maior
 Other changes	Outras mudanças
 Preview	Visualização
-Start here	Comece aqui
 Undo	Desfazer
 What changes	O que muda
 {} cluster left	Falta {} grupo
@@ -542,8 +538,6 @@ Wants to run a command	Quer executar um comando
 Squash	Squash
 Rebase	Rebase
 Merge commit	Commit de merge
-Show clusters	Mostrar os grupos
-Hide clusters	Ocultar os grupos
 Show notes	Mostrar as notas
 Hide notes	Ocultar as notas
 {}, changed here	{}, alterado aqui
@@ -661,3 +655,5 @@ usually {}	normal: {}
 Usual time, last 30 days	Tempo normal, últimos 30 dias
 {} left|one	falta {}
 {} left	faltam {}
+Conversation	Conversa
+Nothing yet	Nada ainda

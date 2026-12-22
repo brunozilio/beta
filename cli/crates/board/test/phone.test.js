@@ -46,10 +46,9 @@ function menu() {
   const calls = [];
   const told = (name) => (value) => calls.push([name, value]);
   const groups = headGroups({
-    views: [{ id: "activity", title: () => "Activity", glyph: "lines" }, { id: "review", title: () => "Review", glyph: "diff" }],
-    look: "activity",
+    views: [{ id: "review", title: () => "Review", glyph: "diff" }],
     onLook: told("look"),
-    sides: [{ edge: "start", show: "Show stages", hide: "Hide stages" }, { edge: "end", show: "Show changes", hide: "Hide changes", count: () => "1/3" }],
+    sides: [{ edge: "start", show: "Show stages", hide: "Hide stages", count: () => "" }, { edge: "end", show: "Show changes", hide: "Hide changes", count: () => "1/3" }],
     over: "end",
     onSide: told("side"),
     actions: [{ items: [{ label: "Delete task", run: told("delete") }] }],
@@ -57,11 +56,10 @@ function menu() {
   return { calls, groups, items: groups.flatMap((group) => group.items) };
 }
 
-test("the task's menu holds its views, its side panels and its own actions", () => {
+test("the task's menu holds the other view, its side panels and its own actions", () => {
   const { calls, items } = menu();
-  assert.deepEqual(items.map((item) => item.label), ["Activity", "Review", "Show stages", "Hide changes", "Delete task"]);
-  assert.deepEqual(items.map((item) => item.on), [true, false, undefined, undefined, undefined]);
-  assert.equal(items[3].side, "1/3");
+  assert.deepEqual(items.map((item) => item.label), ["Review", "Show stages", "Hide changes", "Delete task"]);
+  assert.deepEqual(items.map((item) => item.side), [undefined, undefined, "1/3", undefined]);
   for (const item of items) item.run();
   assert.deepEqual(calls.map(([name, value]) => [name, value]), [["look", "review"], ["side", "start"], ["side", "end"], ["delete", undefined]]);
 });

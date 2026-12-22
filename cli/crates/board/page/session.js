@@ -5,11 +5,10 @@ import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
-import { folding, restore, sash } from "./sash.js";
+import { folding } from "./sash.js";
 import { taskStep } from "./nextstep.js";
 import { steersItself, typing } from "./rail.js";
-import { BRIEF, anchorsOf, changed, neighbours, reachOf, stagesOf } from "./stages.js";
-import { stagesPane } from "./stepper.js";
+import { BRIEF, anchorsOf, changed, momentOf, neighbours, reachOf, stagesOf } from "./stages.js";
 import { retry } from "./inboxitem.js";
 import { judgeable, verdictKey, verdictOf } from "./verdict.js";
 import { startTask, taskActions } from "./taskmenu.js";
@@ -27,32 +26,16 @@ function lastPlan(card) {
 
 export function mountSession(root, id, pane) {
   const view = docOf(id);
-  restore("stages-w");
-  const nav = h("nav.task-stages", { "aria-label": t("Stages") });
   const scroller = h("div.timeline");
   const inner = h("div.timeline-inner");
   scroller.append(inner);
-  const centre = h("section.task-centre", {}, scroller);
-  const stagesFold = folding("stages", () => nav);
-  const stagesSash = sash({
-    name: "stages-w",
-    label: t("Resize the stages"),
-    measure: () => nav.getBoundingClientRect().width,
-    bounds: () => ({ min: 200, max: 420 }),
-    shut: stagesFold.shut,
-    onShut: stagesFold.onShut,
-  });
+  const centre = h("section.task-centre", { tabindex: "-1", "aria-label": t("Conversation") }, scroller);
   const changesFold = folding("changes", () => changes.element);
   const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, shut: changesFold.shut, onShut: changesFold.onShut, lines: linesOf(id) });
-  stagesFold.paint();
   changesFold.paint();
-  root.append(nav, stagesSash, centre, changes.sash, changes.element);
-  stagesSash.dataset.show = t("Show stages");
+  root.append(centre, changes.sash, changes.element);
   changes.sash.dataset.show = t("Show changes");
-  pane.sides([
-    { edge: "start", element: nav, fold: stagesFold, show: t("Show stages"), hide: t("Hide stages") },
-    { edge: "end", element: changes.element, fold: changesFold, show: t("Show changes"), hide: t("Hide changes") },
-  ]);
+  pane.side({ edge: "end", element: changes.element, fold: changesFold, show: t("Show changes"), hide: t("Hide changes") });
 
   const current = () => cardOf(id);
   let stick = true;
@@ -64,8 +47,7 @@ export function mountSession(root, id, pane) {
   const grow = new ResizeObserver(() => stick && !view.rewind && (scroller.scrollTop = scroller.scrollHeight));
   grow.observe(inner);
   const fresh = () => current()?.worktree && loadDiff(true);
-  window.addEventListener("focus", fresh);
-  pane.menu?.(() => taskActions(id, start));
+  pane.menu(() => taskActions(id, start));
 
   async function start() {
     if (inner.contains(document.activeElement)) document.activeElement.blur();
@@ -214,7 +196,6 @@ export function mountSession(root, id, pane) {
     if (card && planShown(card) && !view.keeping && !typing(event.target) && state.may.approve) return choosePlan("dismiss");
     if (card?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
   }
-  document.addEventListener("keydown", onKey);
 
   function questionOf(item) {
     const kept = (view.questions ||= {});
@@ -268,12 +249,25 @@ export function mountSession(root, id, pane) {
   function pick(itemId) {
     view.picked = itemId;
     const node = nodeOf(itemId);
-    paintNav(current());
-    if (!node) return;
+    pane.stages();
+    if (node) light(node);
+  }
+
+  function light(node) {
     scrollTo(node, "smooth");
     node.classList.remove("lit");
     void node.offsetWidth;
     node.classList.add("lit");
+  }
+
+  function goStage(stageId) {
+    view.stage = stagesOf(current()).findIndex((stage) => stage.id === stageId);
+    view.picked = null;
+    pane.stages();
+    const moment = momentOf(current(), stageId);
+    const node = moment && nodeOf(moment);
+    if (node) light(node);
+    else toEnd();
   }
 
   function anchorNode(card, stageId) {
@@ -295,7 +289,7 @@ export function mountSession(root, id, pane) {
     if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 8) found = reach;
     if (found === view.stage) return;
     view.stage = found;
-    paintNav(card);
+    pane.stages();
   }
 
   function hopTask(by) {
@@ -304,7 +298,7 @@ export function mountSession(root, id, pane) {
     if (target) pane.show(target.id);
   }
 
-  function answerNow() {
+  function toEnd() {
     stick = true;
     lock = Date.now() + LOCK;
     scroller.scrollTo({ top: scroller.scrollHeight, behavior: still.matches ? "auto" : "smooth" });
@@ -312,7 +306,7 @@ export function mountSession(root, id, pane) {
 
   function paintNext(card) {
     const steps = {
-      answer: { label: t("Answer|verb"), run: answerNow },
+      answer: { label: t("Answer|verb"), run: toEnd },
       retry: { label: t("Retry"), run: again },
       start: { label: t("Plan|verb"), run: start },
       review: { label: t("Review"), run: () => pane.stage("review") },
@@ -321,22 +315,11 @@ export function mountSession(root, id, pane) {
     pane.next?.(steps[taskStep(card, { may: state.may, waiting: waits, halted: view.halted, reviewable: changed(card, view) })]);
   }
 
-  function paintNav(card) {
-    replace(
-      nav,
-      stagesPane(stagesOf(card), {
-        open: view.open,
-        view: stagesOf(card)[view.stage]?.id,
-        picked: view.picked,
-        onOpen: (stageId, shown) => ((view.open[stageId] = shown), paintNav(current())),
-        onPick: pick,
-      }),
-    );
-  }
-
   async function loadDiff(force = false) {
     if (!current()?.worktree) return;
-    if (await fetchDiff(id, force)) paintChanges(current());
+    if (!(await fetchDiff(id, force))) return;
+    paintChanges(current());
+    pane.stages();
   }
 
   function paintChanges(card) {
@@ -477,24 +460,36 @@ export function mountSession(root, id, pane) {
     const card = current();
     if (!card) return;
     const reach = reachOf(card);
-    if (view.stage < 0 || view.stage > reach || (view.stage === view.reach && reach !== view.reach)) view.stage = reach;
+    if (view.stage < 0 || (view.stage === view.reach && reach !== view.reach)) view.stage = reach;
     view.reach = reach;
     const changed = card.items.length !== lastItems || card.state !== lastState;
     if (changed && card.worktree && (card.state === "running" || lastState === "running")) loadDiff(lastState === "running" && card.state !== "running");
     if (card.state !== lastState && card.state !== "failed") view.halted = false;
     lastItems = card.items.length;
     lastState = card.state;
-    paintNav(card);
     paintStream(card);
     paintNext(card);
     paintChanges(card);
   }
 
+  function hide() {
+    document.removeEventListener("keydown", onKey);
+    window.removeEventListener("focus", fresh);
+  }
+
   return {
+    centre,
+    goStage,
+    pick,
     update,
+    show: () => {
+      lock = Date.now() + LOCK;
+      document.addEventListener("keydown", onKey);
+      window.addEventListener("focus", fresh);
+    },
+    hide,
     destroy: () => {
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("focus", fresh);
+      hide();
       grow.disconnect();
       changes.destroy();
     },

@@ -4,7 +4,7 @@ const FRESH = 2500;
 const asking = new Map();
 
 export function docOf(id) {
-  return state.docs[id] || (state.docs[id] = { expanded: new Set(), diff: null, map: null, diffError: "", diffAt: 0, hot: 0, feedback: "", open: {}, stage: -1, reach: -1, picked: null });
+  return state.docs[id] || (state.docs[id] = { expanded: new Set(), diff: null, map: null, diffError: "", diffAt: 0, hot: 0, feedback: "", stage: -1, reach: -1, picked: null });
 }
 
 export function loadDiff(id, force = false) {
