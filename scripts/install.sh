@@ -20,6 +20,10 @@ if [ "$(id -u)" = 0 ]; then sudo=""; else sudo="sudo"; fi
 unit="/etc/systemd/system/$name.service"
 proxy="/etc/caddy/Caddyfile"
 door="127.0.0.1:4749"
+guard="$name-metadata-block.service"
+guarded="/etc/systemd/system/$guard"
+metadata="169.254.169.254 169.254.170.2 169.254.170.23 169.254.0.23 169.254.42.42 100.100.100.200"
+metadata6="fd00:ec2::254 fd00:ec2::23 fd20:ce::254"
 
 root() {
   if [ -z "$sudo" ]; then "$@"; return; fi
@@ -180,6 +184,43 @@ containers() {
   fi
   root systemctl enable --now docker >/dev/null 2>&1 || fail "Docker did not start; see: systemctl status docker"
   root usermod -aG docker "$1"
+}
+
+guarding() {
+  cat <<'UNIT' | sed -e "s/@tool@/$name/g" -e "s/@four@/$metadata/g" -e "s/@six@/$metadata6/g"
+[Unit]
+Description=Keep the containers of @tool@ away from the cloud's metadata service
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for to in @four@; do for kind in tcp udp; do set -- DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; iptables -w -C "$$@" 2>/dev/null || iptables -w -I "$$@" || exit 1; done; while iptables -w -D DOCKER-USER -i docker0 -d $$to -j REJECT 2>/dev/null; do :; done; done'
+ExecStart=-/bin/sh -c 'for to in @six@; do for kind in tcp udp; do set -- DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; ip6tables -w -C "$$@" 2>/dev/null || ip6tables -w -I "$$@" || exit 1; done; done'
+ExecStop=-/bin/sh -c 'for kind in tcp udp; do for to in @four@; do iptables -w -D DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; done; for to in @six@; do ip6tables -w -D DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; done; done 2>/dev/null'
+
+[Install]
+WantedBy=docker.service
+UNIT
+}
+
+guards() {
+  draft=$(mktemp) || return 1
+  guarding >"$draft"
+  if cmp -s "$draft" "$guarded" && systemctl is-active --quiet "$guard"; then
+    rm -f "$draft"
+    return
+  fi
+  root install -m 644 "$draft" "$guarded" && root systemctl daemon-reload &&
+    root systemctl enable "$guard" && root systemctl restart "$guard"
+  code=$?
+  rm -f "$draft"
+  return "$code"
+}
+
+kept_away() {
+  if has docker; then (guards) >/dev/null 2>&1 || true; fi
 }
 
 service() {
@@ -352,6 +393,7 @@ install_server() {
   person=$(account)
   program
   containers "$person"
+  kept_away
   if [ -n "$domain" ]; then
     as "$person" "/usr/local/bin/$name" server url "https://$domain" >/dev/null
     published
@@ -435,6 +477,7 @@ update_server() {
     settled
     replaced
   fi
+  kept_away
   say "$name $version is running."
 }
 
@@ -451,6 +494,9 @@ show_status() {
   installed
   state=$(systemctl is-active "$name" || true)
   say "$name is $state."
+  if has docker && ! systemctl is-active --quiet "$guard"; then
+    say "The agent's commands can reach this machine's cloud metadata service, if it has one; see: systemctl status $guard"
+  fi
   say "Logs: journalctl -u $name"
 }
 
@@ -461,6 +507,10 @@ uninstall_server() {
   ask "This removes the server and keeps its data. Type $name to go on: "
   [ "$answer" = "$name" ] || fail "nothing was removed"
   root systemctl disable --now "$name" >/dev/null 2>&1 || true
+  if [ -f "$guarded" ]; then
+    root systemctl disable --now "$guard" >/dev/null 2>&1 || true
+    root rm -f "$guarded"
+  fi
   root rm -f "$unit" "/usr/local/bin/$name" "/usr/local/bin/$name-board"
   root systemctl daemon-reload
   if [ -f "$proxy" ] && grep -q "^# $name server$" "$proxy"; then
