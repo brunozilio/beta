@@ -420,3 +420,6 @@ it schedules a workflow with nobody watching	plant einen Workflow, den niemand b
 nothing changes before the plan is approved	vor der Freigabe des Plans ändert sich nichts
 this was not allowed	das wurde nicht erlaubt
 nobody was there to allow it	niemand war da, um es zu erlauben
+this publishes work whose review has not ended. Accept only if you asked for this	das veröffentlicht Arbeit, deren Review noch nicht beendet ist. Akzeptiere nur, wenn du das wolltest
+it publishes the work before the review ends	veröffentlicht die Arbeit vor dem Ende des Reviews
+protection of the review	Schutz des Reviews

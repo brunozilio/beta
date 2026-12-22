@@ -11,7 +11,7 @@ use crate::machine::now;
 use crate::owing::{FOLDER, READING, owe};
 use crate::prompts::describing;
 use crate::pulls;
-use crate::reviewing::{gated, opens};
+use crate::reviewing::{FAILED, gated, opens, told};
 use crate::settings::{Settings, load};
 use crate::syncing;
 use crate::tasks::{self, home_of, path_of, trees_of};
@@ -34,7 +34,7 @@ fn pull(tree: &Value) -> Option<&Value> {
     tree.get("pull").filter(|pull| **pull != Value::Null)
 }
 
-fn keep(card: &mut Card, trees: &[Value]) {
+pub(crate) fn keep(card: &mut Card, trees: &[Value]) {
     if matches!(card.0.get("trees"), Some(Value::Array(_))) {
         card.set("trees", Value::Array(trees.to_vec()));
     }
@@ -118,12 +118,15 @@ impl Delivery {
             flow.note(id, "Finished");
             return Ok(());
         }
+        let again = gated(&card);
+        let failed = !told(&card, FAILED).is_empty();
         let mut opened = Vec::new();
         let opener = flow.opener(&card);
         let mut before = false;
         for at in 0..trees.len() {
-            if pull(&trees[at]).is_some() {
+            if let Some(pull) = pull(&trees[at]) {
                 before = true;
+                opened.extend(failed.then(|| text(pull, "url").to_string()));
                 continue;
             }
             let Some(made) = self.opened(flow, &card, (&trees[at], summary))? else {
@@ -163,7 +166,7 @@ impl Delivery {
             }
         });
         self.following.soon(id);
-        flow.issue_moved(id, false);
+        flow.issue_moved(id, again);
         Ok(())
     }
 
@@ -251,7 +254,7 @@ impl Delivery {
         let pulls: Vec<&Value> = trees.iter().filter_map(pull).collect();
         let merged = |pull: &&Value| text(pull, "state") == "MERGED";
         let merged = !pulls.is_empty() && pulls.iter().all(merged);
-        let rests = |card: &Card| merged && busy(card).is_none();
+        let rests = |card: &Card| merged && busy(card).is_none() && told(card, FAILED).is_empty();
         let over = flow.card(id).is_ok_and(|card| rests(&card));
         if !over && !changed {
             return self.following.looked(card, read);

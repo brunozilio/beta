@@ -356,7 +356,6 @@ No changes to review	Nenhuma mudança para revisar
 Notes	Notas
 Opening…	Abrindo…
 Pull request #{} merged	Merge do pull request #{} feito
-Pushed the branch	Branch enviado
 Rebase and merge	Rebase e merge
 Renamed	Renomeado
 Request changes	Pedir mudanças
@@ -367,7 +366,6 @@ Squash and merge	Squash e merge
 View PR	Ver PR
 Viewed	Visto
 Wait for the agent to finish	Espere o agente terminar
-Working changes	Mudanças em andamento
 {} note sent to the agent	{} nota enviada ao agente
 {} notes sent to the agent	{} notas enviadas ao agente
 {} of {} viewed	{} de {} vistos
@@ -993,9 +991,24 @@ reopened a review	reabriu uma revisão
 Reading failed	Leitura falhou
 Passed|tests	Passaram
 Failed|tests	Falharam
+Connected apps	Aplicativos conectados
+Address	Endereço
+No app is connected yet	Nenhum aplicativo conectado ainda
+Your connected apps did not load	Seus aplicativos conectados não carregaram
+{} disconnected	{} desconectado
+Disconnect {}	Desconectar {}
+View tasks	Ver tarefas
+Work on tasks	Trabalhar em tarefas
+Approve and deliver	Aprovar e entregar
+Manage the server	Administrar o servidor
+connected an app	conectou um aplicativo
+disconnected an app	desconectou um aplicativo
 Review|verb	Revisar
 Saved to memory	Salvou na memória
 Updated in memory	Atualizou na memória
 Removed from memory	Removeu da memória
 Fix all	Corrigir tudo
 sent every finding to be fixed	enviou todos os achados para corrigir
+Approve and open PR	Aprovar e abrir PR
+Pull request not opened	Pull request não aberto
+opened a pull request without a review	abriu um pull request sem revisão

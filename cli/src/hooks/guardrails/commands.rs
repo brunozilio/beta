@@ -3,6 +3,7 @@ use super::secrets::lexer::{Token, tokens};
 pub use toolbox::shell::{base, program, verb};
 
 const SHELLS: [&str; 5] = ["sh", "bash", "zsh", "dash", "ksh"];
+const EXECUTES: [&str; 3] = ["-exec", "-execdir", "-ok"];
 const DEPTH: usize = 3;
 const WRAPPERS: [&str; 17] = [
     "time", "command", "builtin", "exec", "sudo", "doas", "env", "nohup", "nice", "xargs",
@@ -22,6 +23,14 @@ pub fn launched(words: &[String]) -> Vec<(&str, &[String])> {
             .filter(|(_, word)| !word.starts_with('-'));
         found.extend(named.map(|(at, word)| (base(word), &rest[at + 1..])));
     }
+    found
+}
+
+pub fn runs(words: &[String]) -> Vec<(&str, &[String])> {
+    let mut found = launched(words);
+    let after = words.iter().enumerate();
+    let after = after.filter(|(_, word)| EXECUTES.contains(&word.as_str()));
+    found.extend(after.filter_map(|(at, _)| Some((base(words.get(at + 1)?), &words[at + 2..]))));
     found
 }
 

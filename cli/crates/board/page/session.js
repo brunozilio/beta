@@ -46,7 +46,7 @@ export function mountSession(root, id, pane) {
   const centre = h("section.task-centre", { tabindex: "-1", "aria-label": t("Conversation") }, scroller);
   const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, lines: linesOf(id) });
   const progress = createProgress((item) => (pane.settle(), pick(item)));
-  const pulled = createPullBlock({ id, read: () => pane.reading.counted(), onReview: () => pane.stage("review"), opens: true });
+  const pulled = createPullBlock({ id, read: () => pane.reading.counted(), onReview: () => pane.stage("review") });
   changes.element.append(pulled.element);
   root.append(centre, changes.sash, changes.element);
   changes.element.hidden = true;
@@ -308,7 +308,7 @@ export function mountSession(root, id, pane) {
       answer: { label: t("Answer|verb"), run: toEnd },
       retry: { label: t("Retry"), run: again },
       start: { label: t("Plan|verb"), run: start },
-      pull: { label: t("Open pull request"), run: ship },
+      reopen: { label: t("Try again"), run: ship },
       review: { label: t("Review|verb"), run: () => pane.stage("review") },
       merge: { label: t("Merge"), run: () => pane.reveal("end") },
       conflict: { label: FIXES.conflict(), run: () => fix("conflict") },

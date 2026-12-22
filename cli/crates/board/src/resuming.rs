@@ -1,5 +1,6 @@
 use crate::asks::pending;
 use crate::card::{Card, mode_for, spoken};
+use crate::concluding::unopened;
 use crate::events::pending_dialog;
 use crate::flow::Flow;
 use crate::guarding::free;
@@ -73,7 +74,9 @@ pub fn unplanned(card: &mut Card) {
 pub fn sent_back(card: &Card) -> bool {
     let trees = trees_of(card);
     let mut pulls = trees.iter().filter_map(|tree| tree.get("pull"));
-    card.is("column", "planning") && accepted_plan(card).is_some() && pulls.any(open)
+    card.is("column", "planning")
+        && accepted_plan(card).is_some()
+        && (unopened(card) || pulls.any(open))
 }
 
 pub fn asking(card: &Card) -> bool {

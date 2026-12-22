@@ -274,3 +274,22 @@ the computer you connect from stopped answering for the local model; connect aga
 the local model is not on the computer you connect from yet; run {} model download there, or choose Local model runs on the server in /config	le modèle local n'est pas encore sur l'ordinateur depuis lequel vous vous connectez ; lancez-y {} model download, ou choisissez Le modèle local tourne sur le serveur dans /config
 Your sign-in ended. Sign in again to go back to where you were.	Votre session a pris fin. Reconnectez-vous pour revenir où vous étiez.
 Your sign-in ended. Sign in again to go back to where you were; what you were typing is kept in this tab.	Votre session a pris fin. Reconnectez-vous pour revenir où vous étiez ; ce que vous écriviez est gardé dans cet onglet.
+Connect {0} to {1}	Connecter {0} à {1}
+{0} will act as {1} on this server.	{0} agira en tant que {1} sur ce serveur.
+You go back to {} when you approve.	Vous retournez à {} en approuvant.
+What {0} can access	Ce à quoi {0} peut accéder
+This connection is not valid. Start again from the app you are connecting.	Cette connexion n’est pas valide. Recommencez depuis l’application que vous connectez.
+Squad	Squad
+All squads	Tous les squads
+Use this server from the terminal	Utiliser ce serveur depuis le terminal
+Everything you can do on this server, for 90 days	Tout ce que vous pouvez faire sur ce serveur, pendant 90 jours
+View tasks	Voir les tâches
+Read the board, conversations and changes	Lire le tableau, les conversations et les changements
+Work on tasks	Travailler sur les tâches
+Create, move and message tasks	Créer, déplacer des tâches et leur écrire
+Approve and deliver	Approuver et livrer
+Accept plans, allow commands, open and merge pull requests	Accepter des plans, autoriser des commandes, ouvrir et fusionner des pull requests
+See and connect AI providers, GitHub and services	Voir et connecter des fournisseurs d’IA, GitHub et des services
+Use your Chrome, where you are signed in	Utiliser votre Chrome, où vous êtes connecté
+Manage the server	Gérer le serveur
+Change squads, people, permissions and the console	Modifier les squads, les personnes, les autorisations et la console

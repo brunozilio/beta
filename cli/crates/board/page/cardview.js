@@ -1,4 +1,4 @@
-import { delivering, eventOf, finishing, fixingOf, passed, pullDue, pullNext, readingNow, troubleOf } from "./pulls.js";
+import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, troubleOf } from "./pulls.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
 import { waitsOn } from "./waiting.js";
 import { t } from "./words.js";
@@ -83,13 +83,13 @@ function resting(card) {
   return { kind: "idle", lead: t("Paused"), glyph: "" };
 }
 
-function due(card, who) {
-  if (who && waitsOn(card, { kind: "pull" }, who)) return waitsHere("need", "wait", { lead: t("Open pull request") });
-  return { kind: "idle", lead: t("Changes ready"), glyph: "" };
+function undelivered(card, who) {
+  const lead = t("Pull request not opened");
+  return who && waitsOn(card, { kind: "pull" }, who) ? waitsHere("fail", "fail", { lead }) : { kind: "fail", lead, glyph: "fail" };
 }
 
 function reviewing(card, who) {
-  const ready = card.column === "review" && card.pull.state === "OPEN" && ["review", "merge"].includes(pullNext(card));
+  const ready = card.column === "review" && ["review", "merge"].includes(pullNext(card));
   return Boolean(who && ready && waitsOn(card, { kind: "review" }, who));
 }
 
@@ -101,9 +101,11 @@ export function viewOf(card, who) {
   if (readingNow(card)) return { ...base, kind: "work", lead: t("Reading the changes…"), glyph: "work" };
   const trouble = card.pull && troubled(card, who);
   if (trouble) return { ...base, ...trouble };
-  if (card.pull && reviewing(card, who)) return { ...base, ...waitsHere("need", "wait", passed(card) ? merges(card.pull) : found(card)) };
+  const next = pullNext(card);
+  if (next === "opening") return { ...base, kind: "work", lead: t("Opening…"), glyph: "work" };
+  if (next === "reopen") return { ...base, ...undelivered(card, who) };
+  if (reviewing(card, who)) return { ...base, ...waitsHere("need", "wait", next === "merge" ? merges(card.pull) : found(card)) };
   if (card.pull) return { ...base, ...pulled(card.pull) };
-  if (pullDue(card)) return { ...base, ...due(card, who) };
   return { ...base, ...resting(card) };
 }
 

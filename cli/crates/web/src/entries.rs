@@ -1,4 +1,5 @@
 use crate::door::token;
+use crate::links::Link;
 use access::{Ledger, Principal, Role};
 use encoding::sha256::sha256_hex;
 use json::Value;
@@ -8,6 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const MOST: usize = 1_000;
 const EACH: usize = 10;
+const LINKED: usize = 40;
 const HOUR: u64 = 3_600;
 const UNUSED: u64 = 14 * 24 * HOUR;
 const WHOLE: u64 = 90 * 24 * HOUR;
@@ -21,6 +23,7 @@ pub(crate) struct Entry {
     pub until: u64,
     pub made: u64,
     pub renews: bool,
+    pub link: Option<Link>,
 }
 
 impl Entry {
@@ -32,6 +35,7 @@ impl Entry {
             until: made + UNUSED,
             made,
             renews: true,
+            link: None,
         }
     }
 
@@ -42,6 +46,14 @@ impl Entry {
             until,
             made: now(),
             renews: false,
+            link: None,
+        }
+    }
+
+    pub fn linked(self, link: Link) -> Entry {
+        Entry {
+            link: Some(link),
+            ..self
         }
     }
 
@@ -94,7 +106,11 @@ fn read(value: &Value, now: u64) -> Option<(String, Entry)> {
         until,
         made: made.min(now),
         renews,
+        link: value.get("link").map(Link::read).unwrap_or_default(),
     };
+    if value.get("link").is_some() && entry.link.is_none() {
+        return None;
+    }
     Some((text(value, "entry")?, entry))
 }
 
@@ -111,6 +127,9 @@ fn written((digest, entry): (&String, &Entry)) -> Value {
     ];
     if let Some(mark) = &entry.mark {
         fields.push(("mark", text(mark)));
+    }
+    if let Some(link) = &entry.link {
+        fields.push(("link", link.value()));
     }
     let each = |(name, value): (&str, Value)| (name.to_string(), value);
     Value::Object(fields.into_iter().map(each).collect())
@@ -140,17 +159,18 @@ impl Entries {
         }
     }
 
-    fn make_room_for(&mut self, principal: &Principal) {
-        let theirs = self
-            .held
-            .iter()
-            .filter(|(_, each)| each.principal.id == principal.id);
+    fn make_room_for(&mut self, entry: &Entry) {
+        let linked = entry.link.is_some();
+        let most = if linked { LINKED } else { EACH };
+        let theirs = self.held.iter().filter(|(_, each)| {
+            each.principal.id == entry.principal.id && each.link.is_some() == linked
+        });
         let made = |key: &String| self.made.get(key).copied().unwrap_or(0);
         let mut theirs: Vec<(u64, u64, String)> = theirs
             .map(|(key, each)| (each.used(), made(key), key.clone()))
             .collect();
         theirs.sort();
-        let over = (theirs.len() + 1).saturating_sub(EACH);
+        let over = (theirs.len() + 1).saturating_sub(most);
         for (_, _, key) in theirs.into_iter().take(over) {
             self.held.remove(&key);
         }
@@ -159,7 +179,7 @@ impl Entries {
     pub fn put(&mut self, entry: Entry) -> Result<String, String> {
         let now = now();
         self.held.retain(|_, each| each.until > now);
-        self.make_room_for(&entry.principal);
+        self.make_room_for(&entry);
         if self.held.len() >= MOST {
             return Err("too many people are entering at once; try again in a minute".to_string());
         }
@@ -210,10 +230,40 @@ impl Entries {
         ended
     }
 
-    pub fn remove(&mut self, token: &str) {
-        if self.held.remove(&sha256_hex(token.as_bytes())).is_some() {
+    pub fn links(&self, person: &str) -> Vec<(Link, u64)> {
+        let now = now();
+        let theirs = self
+            .held
+            .values()
+            .filter(|each| each.principal.id == person && each.until > now);
+        let renewing = theirs.filter_map(|each| {
+            let link = each.link.as_ref().filter(|link| link.renews)?;
+            Some((link.clone(), each.made))
+        });
+        let mut found: Vec<(Link, u64)> = renewing.collect();
+        found.sort_by(|a, b| (b.1, &a.0.id).cmp(&(a.1, &b.0.id)));
+        found
+    }
+
+    pub fn unlink(&mut self, person: &str, link: &str) -> bool {
+        let before = self.held.len();
+        self.held.retain(|_, each| {
+            let same = each.link.as_ref().is_some_and(|each| each.id == link);
+            !(same && each.principal.id == person)
+        });
+        let ended = self.held.len() < before;
+        if ended {
             self.keep();
         }
+        ended
+    }
+
+    pub fn remove(&mut self, token: &str) -> bool {
+        let found = self.held.remove(&sha256_hex(token.as_bytes())).is_some();
+        if found {
+            self.keep();
+        }
+        found
     }
 }
 

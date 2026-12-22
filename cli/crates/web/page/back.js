@@ -3,4 +3,4 @@ import { keptPlace } from "./place.js";
 
 const place = keptPlace();
 const next = sessionStorage.getItem(NEXT);
-location.replace(next?.startsWith("/own/connect?") ? next : place);
+location.replace(["/own/connect?", "/own/authorize?"].some((each) => next?.startsWith(each)) ? next : place);

@@ -1,4 +1,5 @@
 use crate::card::{Card, item_id};
+use crate::concluding::{concluded, reviews};
 use crate::flow::Flow;
 use crate::opinion::{HUGE, KEY, Reading, begun, failed, print, shown, state};
 use crate::owing::{READING, step};
@@ -6,18 +7,29 @@ use crate::people::Person;
 use crate::reviewing::{PRINT, SEEN, tell, told};
 use crate::tasks;
 use crate::trouble::open;
-use crate::value::text;
+use crate::value::{list, text, whole};
 use json::Value;
 
 fn ready(card: &Card) -> bool {
     let trees = tasks::trees_of(card);
     let mut pulls = trees.iter().filter_map(|tree| tree.get("pull"));
-    card.is("state", "idle") && card.is("column", "review") && pulls.any(open)
+    card.is("state", "idle") && card.is("column", "review") && (reviews(card) || pulls.any(open))
 }
 
 fn known(card: &Card, now: &str) -> bool {
     let opinion = card.0.get(KEY).map_or("", |held| text(held, PRINT));
     told(card, SEEN) == now || opinion == now
+}
+
+pub fn cleared(card: &Card) -> bool {
+    let Some(held) = card.0.get(KEY).filter(|_| state(card) == "done") else {
+        return false;
+    };
+    let settled = |each: &Value| text(each, "state") == "ignored";
+    text(held, "print") == told(card, PRINT)
+        && whole(held, "left").unwrap_or(0) == 0
+        && list(held, "skipped").is_empty()
+        && list(held, "findings").iter().all(settled)
 }
 
 fn former(card: &Card) -> Value {
@@ -29,7 +41,7 @@ impl Flow {
     pub(crate) fn read_due(&self, id: &str) {
         let due = self.card(id).ok().filter(ready);
         let Some(due) = due.and_then(|card| step(&card, READING)) else {
-            return;
+            return self.concludes(id);
         };
         let which = text(&due, "id").to_string();
         self.background(id, move |flow, id| {
@@ -44,8 +56,14 @@ impl Flow {
         let card = self.card(id)?;
         let diff = tasks::changes(&self.programs, &card);
         let now = print(&diff);
-        self.store
-            .changed((id, false), |card| tell(card, PRINT, &now));
+        let claim = self.store.changed((id, false), |card| {
+            tell(card, PRINT, &now);
+            concluded(card)
+        });
+        if let Some(claim) = claim.flatten() {
+            self.opening(id, Some(claim));
+            return Ok(true);
+        }
         if diff.is_empty() || known(&card, &now) {
             return Ok(true);
         }

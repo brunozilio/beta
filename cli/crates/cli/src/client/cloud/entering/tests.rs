@@ -1,4 +1,4 @@
-use super::{With, exchanged, known};
+use super::{Asked, With, exchanged, known, registered};
 use local::callback::Callback;
 use sdk::ports::Browser;
 use std::time::Duration;
@@ -28,7 +28,7 @@ fn only_a_server_that_takes_terminals_is_signed_in_to() {
 #[test]
 fn a_code_the_server_refuses_gives_no_access() {
     let http = ScriptedHttp::default();
-    http.says(200, "{\"token\":\"t\",\"name\":\"ana\"}", &[]);
+    http.says(200, "{\"access_token\":\"t\",\"scope\":\"terminal\"}", &[]);
     http.says(401, "{\"error\":\"no\"}", &[]);
     let callback = Callback::new(Duration::from_secs(1));
     let with = With {
@@ -36,9 +36,26 @@ fn a_code_the_server_refuses_gives_no_access() {
         callback: &callback,
         browser: &NoBrowser,
     };
+    let asked = Asked {
+        client: "c1",
+        redirect: "http://localhost:5/callback",
+        verifier: "v",
+    };
     assert_eq!(
-        exchanged(&with, "https://a.b", ("c", "v")).unwrap().token,
+        exchanged(&with, "https://a.b", (&asked, "c"))
+            .unwrap()
+            .token,
         "t"
     );
-    assert!(exchanged(&with, "https://a.b", ("c", "v")).is_err());
+    assert!(exchanged(&with, "https://a.b", (&asked, "c")).is_err());
+}
+
+#[test]
+fn a_server_too_old_for_this_sign_in_says_to_update_it() {
+    let http = ScriptedHttp::default();
+    http.says(200, "{\"client_id\":\"made.x\"}", &[]);
+    http.says(405, "{\"error\":\"no\"}", &[]);
+    let ask = || registered(&http, "https://a.b", "http://localhost:5/callback");
+    assert_eq!(ask(), Ok("made.x".to_string()));
+    assert!(ask().unwrap_err().contains("update"));
 }

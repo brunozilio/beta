@@ -37,6 +37,10 @@ impl Board {
         models
     }
 
+    pub(crate) fn models_for(&self, person: &Person) -> Vec<String> {
+        self.models(&self.settings_of(person), &Owner::from(person))
+    }
+
     pub(crate) fn chosen_model(&self, person: &Person, given: &str) -> String {
         let settings = self.settings_of(person);
         let models = self.models(&settings, &Owner::from(person));

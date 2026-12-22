@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
-import { createStep, nextOf, SETTLE } from "../page/reviewstep.js";
+import { createStep, nextOf, SETTLE, stepsOf } from "../page/reviewstep.js";
 
 const drive = { approve: true, drive: true, manage: false };
 const pull = (more = {}) => ({ number: 7, state: "OPEN", checks: "passing", ...more });
@@ -13,7 +13,7 @@ function mounted() {
   const heard = [];
   let now = 10_000;
   const note = (name) => () => heard.push(name);
-  const step = createStep({ onMark: note("mark"), onNext: note("next"), onView: note("view"), onOpen: note("open"), onFix: note("fix"), clock: () => now });
+  const step = createStep({ onMark: note("mark"), onNext: note("next"), onView: note("view"), onFinish: note("finish"), onFix: note("fix"), clock: () => now });
   body.append(step.element);
   const main = () => step.element.querySelector(".rv-step-go");
   return { step, heard, main, pass: (time) => (now += time) };
@@ -24,31 +24,29 @@ test("the next step is reviewing while anything is left, then the pull request, 
   assert.equal(nextOf(view({ here: true })).kind, "next");
   assert.equal(nextOf(view({ clustered: false })).kind, "view");
   assert.equal(nextOf(view(all)).kind, "pull");
-  const fresh = (state) => ({ ...all, card: { state, pull: null } });
-  assert.deepEqual(nextOf(view(fresh("running"))), { kind: "open", why: "Wait for the agent to finish" });
-  assert.deepEqual(nextOf(view(fresh("waiting"))), { kind: "open", why: "Answer the agent first" });
-  assert.equal(nextOf(view({ ...fresh("idle"), may: { ...drive, drive: false } })).kind, "");
+  assert.equal(nextOf(view({ ...all, card: { state: "idle", pull: null } })).kind, "");
   assert.equal(nextOf(view({ card: { pull: pull({ state: "MERGED" }) } })).kind, "pull");
 });
 
-test("one main button goes from marking to opening the pull request, never on the click that ended the review", () => {
+const before = (more = {}) => ({ column: "review", state: "idle", pull: null, gate: { print: "p" }, ...more });
+
+test("before there is a pull request the main button ends the review and says it opens one", () => {
   const { step, heard, main, pass } = mounted();
-  const fresh = { state: "idle", pull: null };
-  step.update(view({ card: fresh, done: 2 }));
-  assert.equal(step.element.textContent, "Mark reviewedR");
-  main().focus();
+  const shown = () => step.element.querySelectorAll(".rv-step-go").map((each) => [each.textContent, each.classList.contains("primary")]);
+  const kinds = (more) => stepsOf(view(more)).map((each) => each.kind);
+  assert.deepEqual(kinds({ card: before() }), ["finish", "mark"]);
+  assert.deepEqual(kinds({ card: before(), found: 2 }), ["fix", "finish", "mark"]);
+  assert.deepEqual(kinds({ card: before(), may: { ...drive, approve: false } }), ["mark"]);
+  assert.deepEqual(kinds({ card: before({ gate: { print: "p", done: "p" } }) }), ["pull"]);
+  step.update(view({ card: before() }));
+  assert.deepEqual(shown(), [["Approve and open PR", true], ["Mark reviewedR", false]]);
   main().click();
-  step.update(view({ ...all, here: false, card: fresh }));
-  assert.equal(main().textContent, "Open pull request");
-  assert.equal(document.activeElement, step.element);
-  main().click();
-  step.settled(() => heard.push("approve"))();
-  assert.deepEqual(heard, ["mark"]);
+  assert.deepEqual(heard, ["finish"]);
+  step.update(view({ card: before({ state: "running" }) }));
+  assert.equal(main().getAttribute("data-tip"), "Wait for the agent to finish");
   pass(SETTLE);
   main().click();
-  assert.deepEqual(heard, ["mark", "open"]);
-  step.update(view(all));
-  assert.equal(main(), null);
+  assert.deepEqual(heard, ["finish"]);
 });
 
 test("while two findings wait fixing them all is the one main button, and marking stands beside it", () => {
@@ -71,8 +69,8 @@ test("while two findings wait fixing them all is the one main button, and markin
 
 test("a step that has to wait does nothing and says why only in its tooltip and to a screen reader", () => {
   const { step, heard, main } = mounted();
-  step.update(view({ ...all, here: false, card: { state: "running", pull: null } }));
-  assert.equal(step.element.textContent, "Open pull request");
+  step.update(view({ ...all, here: false, card: before({ state: "running" }) }));
+  assert.equal(main().textContent, "Approve and open PR");
   assert.deepEqual(["aria-disabled", "aria-description", "data-tip"].map((name) => main().getAttribute(name)), ["true", "Wait for the agent to finish", "Wait for the agent to finish"]);
   main().click();
   assert.deepEqual(heard, []);

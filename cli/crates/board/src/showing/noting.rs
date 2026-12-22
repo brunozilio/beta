@@ -65,7 +65,10 @@ const LOOKS: [(&str, &[&str]); 12] = [
     ),
     (
         "pull",
-        &["No commits on the branch, so no pull request was opened"],
+        &[
+            "No commits on the branch, so no pull request was opened",
+            "No commits on the branch, so there is nothing to review",
+        ],
     ),
     ("new", &["Started a new conversation"]),
     (

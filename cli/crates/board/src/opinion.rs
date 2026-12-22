@@ -9,6 +9,7 @@ mod shown;
 
 use crate::board::Board;
 use crate::card::{Card, item_id};
+use crate::concluding::concluded;
 use crate::flow::Flow;
 use crate::machine::now;
 use crate::people::Person;
@@ -21,6 +22,7 @@ use encoding::sha256::sha256_hex;
 use json::Value;
 
 pub use acts::of as act;
+pub use alone::cleared;
 pub use findings::followed;
 pub use readers::{Readers, ordered};
 
@@ -31,7 +33,7 @@ pub const ROUTES: [&str; 3] = [
 ];
 
 const KEY: &str = "opinion";
-const PRINT: usize = 16;
+const DIGITS: usize = 16;
 const ERROR: usize = 400;
 const LEFT: &str = "The server stopped during the second opinion; ask again";
 const LATE: &str = "the reading took too long; ask again or choose another model";
@@ -52,7 +54,7 @@ pub(crate) struct Reading {
 }
 
 pub fn print(diff: &str) -> String {
-    cut(&sha256_hex(diff.as_bytes()), PRINT)
+    cut(&sha256_hex(diff.as_bytes()), DIGITS)
 }
 
 fn state(card: &Card) -> &str {
@@ -181,15 +183,16 @@ impl Flow {
                 tally::kept(card, result);
             }
             if !is_reading(card, &reading.id) {
-                return false;
+                return None;
             }
             match found {
                 Ok(found) => card.set(KEY, finished(reading, found, cost)),
                 Err(why) => failed(card, &why),
             }
-            true
+            Some(concluded(card))
         });
-        if current == Some(true) {
+        if let Some(claim) = current.flatten() {
+            self.opening(id, claim);
             let told = told.each_ref().map(|(name, value)| (*name, value.as_str()));
             self.did(id, did, &told);
         }

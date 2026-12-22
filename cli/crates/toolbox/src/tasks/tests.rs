@@ -1,4 +1,4 @@
-use super::{holding, repositories};
+use super::{holding, repositories, reviewed};
 use std::path::{Path, PathBuf};
 
 fn held(path: &str) -> Option<PathBuf> {
@@ -11,6 +11,15 @@ fn a_task_folder_is_one_name_under_the_board_s_tasks_and_everything_below_it() {
     for path in ["", "/", "/api", "/api/src/lib.rs"] {
         assert_eq!(held(&format!("/h/.kept/board/tasks/a{path}")), task);
     }
+}
+
+#[test]
+fn a_session_in_a_task_folder_or_below_it_looks_at_the_mark_of_that_task() {
+    let look = |root: &str| reviewed(Path::new("/h/.kept"), Path::new(root));
+    let mark = Some(PathBuf::from("/h/.kept/board/reviewed/a"));
+    assert_eq!(look("/h/.kept/board/tasks/a"), mark);
+    assert_eq!(look("/h/.kept/board/tasks/a/api"), mark);
+    assert_eq!(look("/work/app"), None);
 }
 
 #[test]

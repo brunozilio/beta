@@ -8,7 +8,10 @@ globalThis.localStorage = { getItem: () => null };
 const app = `data:text/javascript,${encodeURIComponent("export const calls = []; export const state = { cards: [], may: {}, people: [], docs: {} }; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const open = () => {}; export const api = (...asked) => { calls.push(asked); return new Promise(() => {}); }; export const attempt = (work) => work(); export const toast = () => {};")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { calls, state } = await import(app);
-const { pullDue } = await import("../page/pulls.js");
+const { pullNext } = await import("../page/pulls.js");
+const { readyRow } = await import("../page/prrows.js");
+const { reachOf, stagesOf } = await import("../page/stages.js");
+const { taskActions } = await import("../page/taskmenu.js");
 const { taskStep } = await import("../page/nextstep.js");
 const { viewOf } = await import("../page/cardview.js");
 const { groupsOf } = await import("../page/groups.js");
@@ -19,65 +22,97 @@ const { createPullBlock } = await import("../page/pullblock.js");
 
 const may = { approve: true, drive: true };
 const who = { me: "ana", may };
-const result = { id: "r", kind: "result", text: "Done", at: 5 };
-const built = (more = {}) => ({ id: "c", title: "Ship", column: "working", state: "idle", planState: "accepted", worktree: "/w", trees: [{ name: "api", pull: null }], added: 3, removed: 1, pull: null, owner: { id: "ana" }, items: [{ id: "v", kind: "verdict", approved: true }, result, { id: "n", kind: "note", text: "x" }], ...more });
+const PRINT = { print: "p" };
+const DONE = { print: "p", done: "p" };
+const built = (more = {}) => ({ id: "c", title: "Ship", column: "review", state: "idle", planState: "accepted", worktree: "/w", trees: [{ name: "api", pull: null }], added: 3, removed: 1, pull: null, gate: PRINT, owner: { id: "ana" }, updatedAt: 5, items: [{ id: "v", kind: "verdict", approved: true }, { id: "r", kind: "result", text: "Done", at: 5 }], ...more });
+const failed = (more = {}) => built({ gate: { ...DONE, failed: "git push failed" }, ...more });
+const stage = (card) => stagesOf(card)[reachOf(card)];
+const steps = (card) => stage(card).steps.map((each) => [each.name, each.state]);
 
-test("work done in Build with no pull request is due one, and nothing else is", () => {
-  assert.equal(pullDue(built()), true);
-  for (const other of [
-    { state: "running" },
-    { state: "failed" },
-    { column: "review" },
-    { planState: "none" },
-    { due: { id: "d" } },
-    { starting: { text: "go" } },
-    { trees: [] },
-    { trees: [{ name: "api", pull: { number: 1, state: "OPEN" } }] },
-    { added: 0, removed: 0 },
-    { jobs: [{ state: "running" }] },
-    { items: [result, { id: "u", kind: "user", text: "more" }] },
-    { items: [result, { id: "e", kind: "error", text: "no" }] },
-  ])
-    assert.equal(pullDue(built(other)), false, JSON.stringify(other));
+test("work that is built waits in Review with no pull request, and only the end of the review opens one", () => {
+  assert.equal(pullNext(built()), "review");
+  assert.equal(pullNext(built(), { done: 2, all: 2 }), "review");
+  assert.equal(pullNext(built({ opinion: { state: "running" } })), "reading");
+  assert.equal(pullNext(built({ gate: { print: "" } })), "busy");
+  assert.equal(pullNext(built({ state: "running" })), "busy");
+  assert.equal(pullNext(built({ gate: DONE })), "opening");
+  assert.equal(pullNext(built({ opinion: { state: "done", print: "p", findings: [] } })), "opening");
+  assert.equal(pullNext(failed()), "reopen");
+  assert.equal(pullNext(built({ gate: { print: "new", done: "p", failed: "x" } })), "review");
+  assert.equal(pullNext(failed({ pull: { number: 1, state: "OPEN", checks: "passing" }, trees: [{ name: "api", pull: { number: 1, state: "OPEN", checks: "passing" } }, { name: "web", pull: null }] })), "reopen");
+  for (const other of [{ gate: null }, { column: "working" }]) assert.equal(pullNext(built(other)), "");
 });
 
-test("it needs the person everywhere: the next step, the card, the list and the inbox", () => {
+test("the stages go from the review to the pull request", () => {
+  assert.deepEqual([stage(built()).id, steps(built())], ["review", [["Review clusters", "need"]]]);
+  const opening = built({ gate: DONE });
+  assert.deepEqual([stage(opening).id, steps(opening)], ["shipped", [["Pull request", "work"], ["Merge", "todo"]]]);
+  assert.deepEqual([stage(failed()).id, steps(failed())], ["shipped", [["Pull request", "fail"], ["Merge", "todo"]]]);
+});
+
+test("the review needs the person everywhere before there is a pull request", () => {
   const card = built();
-  assert.equal(taskStep(card, { may }), "pull");
-  assert.equal(taskStep(card, { may: { approve: true, drive: false } }), "");
+  assert.equal(taskStep(card, { may }), "review");
   const view = viewOf(card, who);
-  assert.deepEqual([view.needs, view.lead], [true, "Open pull request"]);
+  assert.deepEqual([view.needs, view.lead, view.why], [true, "Review +3 −1", "Review +3 −1"]);
   assert.deepEqual(groupsOf([card], who).map((group) => group.id), ["need"]);
   assert.equal(viewOf(card, { ...who, me: "bia" }).needs, false);
+  assert.deepEqual(inboxOf([card], { ...who, marks: null, now: 9 }).open.map((item) => item.key), ["c:review:p"]);
+  assert.equal(readyRow(card).textContent, "Changes ready");
+  const opening = built({ gate: DONE });
+  assert.deepEqual([viewOf(opening, who).kind, viewOf(opening, who).lead], ["work", "Opening…"]);
+  assert.deepEqual(inboxOf([opening], { ...who, marks: null, now: 9 }).open, []);
+  assert.equal(readyRow(opening).textContent, "Opening…");
+});
+
+test("a pull request that could not be opened says so in Ship and is tried again", () => {
+  const card = failed();
+  assert.equal(taskStep(card, { may }), "reopen");
+  assert.equal(taskStep(card, { may: { approve: true, drive: false } }), "");
+  assert.deepEqual([viewOf(card, who).needs, viewOf(card, who).lead], [true, "Pull request not opened"]);
+  assert.equal(readyRow(card).textContent, "Pull request not opened");
   const [item] = inboxOf([card], { ...who, marks: null, now: 9 }).open;
-  assert.deepEqual([item.key, item.at], ["c:pull:r", 5]);
+  assert.equal(item.key, "c:pull:p");
   state.may = may;
   const shown = detailOf(item, { settle: (run) => run(), snooze: () => {} }).filter(Boolean);
   const main = shown.flatMap((each) => each.querySelectorAll?.(".primary") || []);
-  assert.deepEqual(main.map((each) => each.textContent), ["Open pull request"]);
+  assert.deepEqual(main.map((each) => each.textContent), ["Try again"]);
+});
+
+test("opening it without a review stays in the menu, and never as a button of the review", () => {
+  state.may = may;
+  state.cards = [built()];
+  assert.ok(taskActions("c").flatMap((group) => group.items).some((item) => item.label === "Open pull request"));
+  const block = createPullBlock({ id: "c", onReview: () => {} });
+  block.update();
+  assert.deepEqual(block.element.querySelectorAll(".btn").map((each) => each.textContent), ["Review"]);
+  assert.equal(block.skip(), null);
+  const review = createPullBlock({ id: "c" });
+  review.update();
+  assert.equal(review.element.hidden, true);
 });
 
 test("while the board finishes a turn or starts one the task is at work", () => {
   for (const more of [{ due: { id: "d" } }, { starting: { text: "go" } }]) {
-    const card = built(more);
+    const card = built({ column: "working", gate: null, ...more });
     assert.equal(viewOf(card, who).kind, "work");
     assert.equal(agentBusy(card), "Wait for the agent to finish");
     assert.deepEqual(groupsOf([card], who).map((group) => group.id), ["work"]);
   }
 });
 
-test("the block of the pull request offers to open it on the task, once, and not in the review, which has its own", () => {
-  state.cards = [built()];
+test("the block says it is opening, or why it could not with one button to try again", () => {
   state.may = may;
-  const block = createPullBlock({ id: "c", opens: true });
+  state.cards = [built({ gate: DONE })];
+  const block = createPullBlock({ id: "c" });
   block.update();
-  assert.equal(block.element.hidden, false);
-  assert.equal(block.element.textContent, "Open pull request");
-  const button = block.element.querySelector(".primary");
-  button.click();
+  assert.deepEqual([block.element.hidden, block.element.textContent], [false, "Opening…"]);
+  state.cards = [failed()];
+  block.update();
+  assert.equal(block.element.textContent, "git push failedTry again");
+  const held = createPullBlock({ id: "c" });
+  held.update();
+  held.element.querySelector(".primary").click();
   assert.deepEqual(calls.at(-1), ["POST", "/api/cards/c/deliver"]);
-  assert.equal(block.element.textContent, "Opening…");
-  const review = createPullBlock({ id: "c" });
-  review.update();
-  assert.equal(review.element.hidden, true);
+  assert.match(held.element.textContent, /Opening…$/);
 });

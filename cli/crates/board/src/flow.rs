@@ -1,6 +1,7 @@
 use crate::acts::Noted;
 use crate::agents::CARRIED;
 use crate::card::{Card, item, mode_for, spoken};
+use crate::concluding::reviews;
 use crate::delivery::Delivery;
 use crate::due::Errands;
 use crate::fixing::spoken_over;
@@ -238,6 +239,12 @@ impl Flow {
         if before == "backlog" && column == "planning" && !self.runner.running(id) {
             self.start(id, (String::new(), true));
         }
+        if column == "review" && before != column {
+            self.background(id, |flow, id| {
+                flow.awaits_review(id);
+                Ok(())
+            });
+        }
         if matches!(column, "done" | "backlog") {
             self.runner.close(id);
             self.unread(id);
@@ -249,15 +256,6 @@ impl Flow {
             });
         }
         Ok(())
-    }
-
-    fn carried(&self, id: &str) -> Result<(), String> {
-        let card = self.card(id)?;
-        let pull = card.0.get("pull").is_some_and(|pull| *pull != Value::Null);
-        match pull && card.is("state", "idle") {
-            true => self.delivery.publish(self, id),
-            false => Ok(()),
-        }
     }
 
     pub(crate) fn finished(&self, id: &str, ended: &Ended) -> Result<(), String> {
@@ -290,8 +288,9 @@ impl Flow {
                 false => Ok(()),
             };
         }
-        if card.is("column", "working") && card.is("planState", "accepted") {
-            return self.delivery.deliver(self, id, result.unwrap_or(""));
+        let builds = card.is("column", "working") && card.is("planState", "accepted");
+        if builds || reviews(&card) {
+            return self.begin_review(id);
         }
         Ok(())
     }

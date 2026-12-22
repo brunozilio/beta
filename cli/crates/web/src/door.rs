@@ -1,4 +1,6 @@
 use crate::entries::{Entries, Entry, now};
+use crate::links::Link;
+use crate::oauth::Promise;
 use crate::passkeys::Questions;
 use access::{Admitted, Identity, Ledger, Passkeys, Principal};
 use std::collections::HashMap;
@@ -29,6 +31,7 @@ pub(crate) struct Grant {
 pub(crate) struct Held {
     codes: HashMap<String, Code>,
     pub(crate) grants: HashMap<String, Grant>,
+    pub(crate) promises: HashMap<String, Promise>,
     pub(crate) entries: Entries,
 }
 
@@ -172,6 +175,19 @@ impl Door {
 
     pub fn inside(&self, entry: &str) -> Option<Principal> {
         let found = self.held().entries.get(entry)?;
+        match found.link {
+            Some(_) => None,
+            None => self.stands(entry, found),
+        }
+    }
+
+    pub(crate) fn linked(&self, token: &str) -> Option<(Principal, Link)> {
+        let found = self.held().entries.get(token)?;
+        let link = found.link.clone().filter(|link| !link.renews)?;
+        Some((self.stands(token, found)?, link))
+    }
+
+    pub(crate) fn stands(&self, entry: &str, found: Entry) -> Option<Principal> {
         let current = match &found.mark {
             Some(mark) => self.identity.marked(mark),
             None => Some(found.principal),
@@ -205,6 +221,8 @@ impl Door {
         let mut held = self.held();
         held.codes.retain(|_, each| each.principal.id != person.id);
         held.grants
+            .retain(|_, each| each.entry.principal.id != person.id);
+        held.promises
             .retain(|_, each| each.entry.principal.id != person.id);
         let ended = held.entries.alone(entry, &person.id);
         Some((person, ended))

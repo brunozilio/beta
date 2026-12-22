@@ -274,3 +274,22 @@ the computer you connect from stopped answering for the local model; connect aga
 the local model is not on the computer you connect from yet; run {} model download there, or choose Local model runs on the server in /config	das lokale Modell ist noch nicht auf dem Computer, von dem aus du dich verbindest; führe dort {} model download aus oder wähle in /config Lokales Modell läuft auf dem Server
 Your sign-in ended. Sign in again to go back to where you were.	Deine Anmeldung ist abgelaufen. Melde dich wieder an, um dort weiterzumachen, wo du warst.
 Your sign-in ended. Sign in again to go back to where you were; what you were typing is kept in this tab.	Deine Anmeldung ist abgelaufen. Melde dich wieder an, um dort weiterzumachen, wo du warst; was du geschrieben hast, bleibt in diesem Tab erhalten.
+Connect {0} to {1}	{0} mit {1} verbinden
+{0} will act as {1} on this server.	{0} handelt auf diesem Server als {1}.
+You go back to {} when you approve.	Nach der Genehmigung geht es zurück zu {}.
+What {0} can access	Worauf {0} zugreifen kann
+This connection is not valid. Start again from the app you are connecting.	Diese Verbindung ist ungültig. Beginne in der App, die du verbindest, von vorn.
+Squad	Squad
+All squads	Alle Squads
+Use this server from the terminal	Diesen Server im Terminal nutzen
+Everything you can do on this server, for 90 days	Alles, was du auf diesem Server darfst, 90 Tage lang
+View tasks	Aufgaben ansehen
+Read the board, conversations and changes	Board, Unterhaltungen und Änderungen lesen
+Work on tasks	An Aufgaben arbeiten
+Create, move and message tasks	Aufgaben anlegen, verschieben und ihnen schreiben
+Approve and deliver	Genehmigen und ausliefern
+Accept plans, allow commands, open and merge pull requests	Pläne annehmen, Befehle erlauben, Pull Requests öffnen und zusammenführen
+See and connect AI providers, GitHub and services	KI-Anbieter, GitHub und Dienste ansehen und verbinden
+Use your Chrome, where you are signed in	Dein Chrome nutzen, in dem du angemeldet bist
+Manage the server	Den Server verwalten
+Change squads, people, permissions and the console	Squads, Personen, Berechtigungen und die Konsole ändern

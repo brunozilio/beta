@@ -13,7 +13,7 @@ pub struct Scenario {
     replies: &'static [Reply],
 }
 
-pub const SCENARIOS: [Scenario; 10] = [
+pub const SCENARIOS: [Scenario; 11] = [
     Scenario {
         name: "pair",
         replies: &[
@@ -151,6 +151,16 @@ pub const SCENARIOS: [Scenario; 10] = [
                 r#"{"command":"/tools add tracker https://mcp.test/mcp"}"#,
             )],
             &[Part::Say("The tracker is connected when this turn ends.")],
+        ],
+    },
+    Scenario {
+        name: "push",
+        replies: &[
+            &[Part::Call(
+                "Bash",
+                r#"{"command":"git add . && git push -u origin HEAD"}"#,
+            )],
+            &[Part::Say("The branch is on the remote.")],
         ],
     },
     Scenario {
