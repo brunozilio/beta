@@ -16,6 +16,14 @@ export function within(box, room) {
   return { x: across(box.left, box.right, room.width), y: across(box.top, box.bottom, room.height) };
 }
 
+export function wholeOf(target) {
+  const text = target.querySelector(target.dataset.whole);
+  return text && (text.scrollWidth > text.clientWidth || text.scrollHeight > text.clientHeight + 1) ? text.textContent : "";
+}
+
+const TOLD = "[data-tip], [data-whole]";
+const saidOf = (target) => target.dataset.tip || (target.dataset.whole ? wholeOf(target) : "");
+
 export function watchTips(root) {
   let shown = null;
   let element = null;
@@ -24,13 +32,14 @@ export function watchTips(root) {
   const gone = new MutationObserver(() => shown && !shown.isConnected && hide());
 
   function show(target, instant) {
-    if (!target.isConnected) return hide();
+    const said = target.isConnected ? saidOf(target) : "";
+    if (!said) return hide();
     element?.remove();
     shown = target;
     const side = target.dataset.side || "bottom";
     const spot = tipAt(target.getBoundingClientRect(), side);
     const keys = (target.dataset.keys || "").split(" ").filter(Boolean);
-    element = h(`div.tip.${side}${instant ? ".instant" : ""}`, { role: "tooltip", style: { left: `${spot.left}px`, top: `${spot.top}px` } }, h("span.tip-in", {}, target.dataset.tip, keys.map((each) => h("kbd", {}, each))));
+    element = h(`div.tip.${side}${instant ? ".instant" : ""}`, { role: "tooltip", style: { left: `${spot.left}px`, top: `${spot.top}px` } }, h("span.tip-in", {}, said, keys.map((each) => h("kbd", {}, each))));
     document.body.append(element);
     const moved = within(element.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
     if (moved.x || moved.y) Object.assign(element.style, { left: `${spot.left + moved.x}px`, top: `${spot.top + moved.y}px` });
@@ -56,14 +65,14 @@ export function watchTips(root) {
 
   root.addEventListener("pointerover", (event) => {
     if (event.pointerType === "touch") return;
-    const target = event.target.closest?.("[data-tip]");
+    const target = event.target.closest?.(TOLD);
     if (target) ask(target);
     else if (shown || timer) hide();
   });
   root.addEventListener("pointerleave", hide);
   root.addEventListener("pointerdown", hide);
   root.addEventListener("focusin", (event) => {
-    const target = event.target.closest?.("[data-tip]");
+    const target = event.target.closest?.(TOLD);
     if (target && event.target.matches(":focus-visible") && document.documentElement.dataset.by !== "hand") ask(target);
   });
   root.addEventListener("focusout", hide);

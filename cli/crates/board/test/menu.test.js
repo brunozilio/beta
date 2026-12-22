@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { attachMenu, filtered, firstAt, hiding, moved, numbered, openMenu, placed, steered, widened } from "../page/menu.js";
 import { modelGroups } from "../page/modelmenu.js";
 import { modelRows } from "../page/models.js";
-import { tipAt, watchTips, within } from "../page/tips.js";
+import { tipAt, watchTips, wholeOf, within } from "../page/tips.js";
 import { Watcher, element, fakeDom, press } from "./fakedom.js";
 
 const groups = [
@@ -260,4 +260,11 @@ test("a tooltip goes when its target leaves the page, when the page scrolls and 
   context.mock.timers.tick(1000);
   hover();
   assert.equal(tips(), 0);
+});
+
+test("a row says its whole text only while that text is cut, in width or in lines", () => {
+  const row = (sizes) => ({ dataset: { whole: ".step-name" }, querySelector: () => ({ textContent: "Validate the amount", scrollWidth: 100, clientWidth: 100, scrollHeight: 36, clientHeight: 36, ...sizes }) });
+  assert.equal(wholeOf(row({})), "");
+  assert.equal(wholeOf(row({ scrollWidth: 140 })), "Validate the amount");
+  assert.equal(wholeOf(row({ scrollHeight: 54 })), "Validate the amount");
 });

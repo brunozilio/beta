@@ -25,7 +25,7 @@ export function navOf({ card, doc, look, reading }) {
     const shown = inReview ? own : index === (doc.stage < 0 ? reach : doc.stage);
     const steps = listed
       ? reviewSteps(reading).map((each) => ({ ...each, on: inReview && each.on }))
-      : stage.steps.map((each, at) => ({ key: `step:${stage.id}:${at}`, name: each.name, title: each.name, state: each.state, at: each.item ? { item: each.item } : null, on: Boolean(each.item) && each.item === doc.picked }));
+      : stage.steps.map((each, at) => ({ key: `step:${stage.id}:${at}`, name: each.name, state: each.state, at: each.item ? { item: each.item } : null, on: Boolean(each.item) && each.item === doc.picked }));
     return {
       id: stage.id,
       name: stage.name,

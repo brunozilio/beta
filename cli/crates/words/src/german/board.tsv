@@ -220,7 +220,7 @@ Breadcrumb	Brotkrümelpfad
 Collapse sidebar	Seitenleiste einklappen
 Expand sidebar	Seitenleiste ausklappen
 Main navigation	Hauptnavigation
-Squads	Teams
+Squads	Squads
 Brief	Briefing
 Plan|stage	Plan
 Build	Umsetzung
@@ -364,7 +364,7 @@ Couldn't load these lines	Diese Zeilen konnten nicht geladen werden
 Show {}	{} anzeigen
 Show {} more lines below	{} weitere Zeilen darunter anzeigen
 Show {} more lines above	{} weitere Zeilen darüber anzeigen
-Review|view	Prüfung
+Review|view	Review
 Show stages	Phasen zeigen
 Hide stages	Phasen ausblenden
 Show changes	Änderungen zeigen
@@ -391,7 +391,7 @@ Pushed the branch	Branch gepusht
 Rebase and merge	Rebase und mergen
 Renamed	Umbenannt
 Request changes	Änderungen anfordern
-Review	Prüfung
+Review	Review
 Sending…	Wird gesendet…
 Sent	Gesendet
 Squash and merge	Squash und mergen
@@ -457,9 +457,9 @@ Search or run a command	Suchen oder Befehl ausführen
 Command menu	Befehlsmenü
 Nothing found	Nichts gefunden
 Search and commands	Suche und Befehle
-Switch squad…	Team wechseln…
-No squads yet	Noch keine Teams
-Switch squad	Team wechseln
+Switch squad…	Squad wechseln…
+No squads yet	Noch keine Squads
+Switch squad	Squad wechseln
 Note for {}	Notiz für {}
 Message {}	Nachricht an {}
 Queued for {}	Für {} eingereiht
@@ -516,7 +516,7 @@ What should change, and why?	Was soll sich ändern, und warum?
 {} s	{} s
 {}h {}m	{} Std. {} Min.
 Snoozed until tomorrow morning	Bis morgen früh zurückgestellt
-Resize the squads	Teams anpassen
+Resize the squads	Squads anpassen
 Add person…	Person hinzufügen…
 People	Personen
 Add	Hinzufügen
@@ -670,7 +670,7 @@ Usual time, last 30 days	Übliche Zeit, letzte 30 Tage
 {} left	noch {}
 Conversation	Unterhaltung
 Nothing yet	Noch nichts
-Open in review	In der Prüfung öffnen
+Open in review	Im Review öffnen
 No changes left in this file	Keine Änderungen mehr in dieser Datei
 Add a step	Schritt hinzufügen
 New step	Neuer Schritt

@@ -15,7 +15,7 @@ export function choicesOf(card) {
 function create(id) {
   const now = () => choicesOf(cardOf(id));
   const title = h("h3.tm-title");
-  const rows = ["main", ...TIERS].map((tier) => ({ tier, button: h("button.tm-row", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false" }) }));
+  const rows = ["main", ...TIERS].map((tier) => ({ tier, button: h("button.tm-row", { type: "button", "data-whole": ".tm-model", "data-side": "top", "aria-haspopup": "dialog", "aria-expanded": "false" }) }));
 
   function choose(fields) {
     const card = cardOf(id);

@@ -5,6 +5,7 @@ import { t } from "./words.js";
 
 const MARKS = { done: () => glyph("done"), need: () => glyph("wait"), work: () => working(), fail: () => glyph("fail"), todo: () => glyph("box") };
 
+const tipOf = (each) => ({ "data-side": "right", ...(each.title ? { "data-tip": each.title } : { "data-whole": ".step-name" }) });
 const TONES = { need: () => t("Waiting|state"), fail: () => t("Failed|state") };
 
 export function stageSaid(name, tone) {
@@ -24,8 +25,8 @@ function stepRow(each, onStep) {
     h("span.step-name", {}, each.name),
     each.side ? h("span.step-side", {}, each.side) : null,
   ];
-  if (!each.at) return h("li", {}, h(`div.step.${each.state}.still`, { title: each.title }, inside));
-  return h("li", {}, h(`button.step.${each.state}${each.on ? ".on" : ""}`, { type: "button", title: each.title, "data-focus": each.key, "aria-current": each.on ? "step" : null, onclick: (event) => onStep(each.at, event) }, inside));
+  if (!each.at) return h("li", {}, h(`div.step.${each.state}.still`, tipOf(each), inside));
+  return h("li", {}, h(`button.step.${each.state}${each.on ? ".on" : ""}`, { type: "button", ...tipOf(each), "data-focus": each.key, "aria-current": each.on ? "step" : null, onclick: (event) => onStep(each.at, event) }, inside));
 }
 
 export function stagesPane(stages, { onStage, onStep }) {
