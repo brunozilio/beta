@@ -41,7 +41,9 @@ export function fixingOf(card) {
   return card?.state === "failed" ? "" : card?.fixing?.what || "";
 }
 
-export const delivering = (card) => card?.column === "review" && pullsOf(card).some(isOpen);
+export const unopened = (card) => card?.column === "review" && Boolean(card.gate) && !pullsOf(card).length;
+
+export const delivering = (card) => card?.column === "review" && (unopened(card) || pullsOf(card).some(isOpen));
 
 export const readingNow = (card) => card?.state === "idle" && card.opinion?.state === "running";
 
@@ -58,7 +60,7 @@ export function doubts(card) {
 }
 
 export function passed(card, read = null) {
-  if (read?.all && read.done >= read.all) return true;
+  if (read?.all && read.done >= read.all && !unopened(card)) return true;
   if (card.gate) {
     if (card.gate.print && (card.gate.done === card.gate.print || cleared(card))) return true;
   } else if ((card.items || []).some((item) => item.kind === "pull" && item.event === "opened" && item.by)) return true;
@@ -67,13 +69,23 @@ export function passed(card, read = null) {
 
 export const inReview = (card) => delivering(card) && Boolean(card.gate) && !passed(card);
 
+function beforeOpening(card) {
+  if (!card.gate.print) return "busy";
+  if (passed(card)) return "opening";
+  return readingNow(card) ? "reading" : "review";
+}
+
 export function pullNext(card, read = null) {
-  const open = pullsOf(card).filter(isOpen);
-  if (!open.length) return "";
+  const pulls = pullsOf(card);
+  const open = pulls.filter(isOpen);
+  const missing = card.column === "review" && Boolean(card.gate?.failed);
+  if (!open.length && !missing && !unopened(card)) return "";
   if (fixingOf(card)) return "fixing";
   const trouble = troubleOf(card);
   if (trouble) return trouble;
   if (card.state === "running" || card.state === "waiting") return "busy";
+  if (missing && (pulls.length || passed(card))) return "reopen";
+  if (unopened(card)) return beforeOpening(card);
   if (open.some((pull) => pull.checks === "pending")) return "pending";
   if (open.some((pull) => pull.mergeable === "UNKNOWN")) return "unknown";
   if (passed(card, read)) return "merge";
@@ -85,13 +97,3 @@ export function failedNames(pull) {
 }
 
 export const finishing = (card) => card?.state === "idle" && Boolean(card.due || card.starting);
-
-const TURNS = new Set(["user", "verdict", "result", "error"]);
-
-export function pullDue(card) {
-  if (card?.column !== "working" || card.state !== "idle" || card.planState !== "accepted" || finishing(card)) return false;
-  if (!card.worktree || !(card.trees ? card.trees.length : card.repo) || pullsOf(card).length) return false;
-  if ((card.jobs || []).some((job) => job.state === "running")) return false;
-  const changed = Number(card.added) + Number(card.removed) > 0;
-  return changed && (card.items || []).findLast((item) => TURNS.has(item.kind))?.kind === "result";
-}

@@ -255,3 +255,5 @@ no such agent in this task	cet agent n'existe pas dans cette tâche
 that agent has left; ask the main one	cet agent est parti ; demandez au principal
 that agent is no longer running	cet agent n'est plus en cours
 the changes moved since; reload the review	les changements ont bougé depuis ; rechargez la revue
+No commits on the branch, so there is nothing to review	Aucun commit sur la branche, donc rien à relire
+there is nothing on the branch to open a pull request with	rien sur la branche pour ouvrir une pull request

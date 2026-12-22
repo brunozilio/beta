@@ -16,6 +16,7 @@ mod card;
 mod catalog;
 mod clock;
 mod company;
+mod concluding;
 mod console;
 mod delivery;
 mod deployments;

@@ -1,10 +1,12 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::concluding::concluded;
 use crate::console::offered;
 use crate::flow::Flow;
 use crate::owners::{Allowed, Owner};
 use crate::routes::{Call, Told, refuse};
 use crate::settings::own_review;
+use crate::tasks;
 use crate::value::{holds, object, set, string, text, within};
 use json::Value;
 
@@ -13,7 +15,8 @@ pub const OFF: &str = "off";
 const GATE: &str = "gate";
 pub const PRINT: &str = "print";
 pub const SEEN: &str = "read";
-const DONE: &str = "done";
+pub const FAILED: &str = "failed";
+pub const DONE: &str = "done";
 const MOVED: &str = "the changes moved since; reload the review";
 
 pub fn gated(card: &Card) -> bool {
@@ -68,7 +71,9 @@ impl Flow {
 impl Board {
     pub(crate) fn reviewed(&self, call: &Call, card: &Card) -> Told {
         let print = text(&call.body, PRINT);
-        if print.is_empty() || print != told(card, PRINT) {
+        let known = print == told(card, PRINT);
+        let now = || crate::opinion::print(&tasks::changes(&self.flow.programs, card));
+        if print.is_empty() || !gated(card) || (!known && print != now()) {
             return Err(refuse(409, MOVED));
         }
         let done = if holds(call.body.get("on")) {
@@ -76,9 +81,12 @@ impl Board {
         } else {
             ""
         };
-        self.flow
-            .store
-            .change(call.id, |card| tell(card, DONE, done));
+        let claim = self.flow.store.change(call.id, |card| {
+            tell(card, PRINT, print);
+            tell(card, DONE, done);
+            concluded(card)
+        });
+        self.flow.opening(call.id, claim.flatten());
         self.after(call, Ok(()))
     }
 }

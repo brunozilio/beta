@@ -6,6 +6,7 @@ use json::Value;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
+mod around;
 mod briefed;
 mod cutting;
 pub(crate) use cutting::left_out;
@@ -279,19 +280,6 @@ impl Showing {
         }
         if self.0 != ENGLISH {
             self.around(value);
-        }
-    }
-
-    fn around(self, value: &mut Value) {
-        reword(value, "error", &|words| self.told(words));
-        reworded(value, "problems", &|words| self.problem(words));
-        if let Some(opinion) = within(value, "opinion") {
-            reword(opinion, "error", &|words| self.told(words));
-        }
-        if let Some(menu) = within(value, "menu") {
-            each_in(menu, "entries", |entry| {
-                reword(entry, "description", &|words| self.exact(words));
-            });
         }
     }
 }

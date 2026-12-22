@@ -12,9 +12,9 @@ import { changesView, flowsView, reviewed, tabsOf, tabsView } from "./reviewmap.
 import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
 import { createPullBlock } from "./pullblock.js";
-import { FIXES, inReview, pullNext } from "./pulls.js";
-import { askFix } from "./mergeway.js";
-import { createStep, keepFocus, nextOf } from "./reviewstep.js";
+import { FIXES, doubts, inReview, pullNext, unopened } from "./pulls.js";
+import { askFix, openPull } from "./mergeway.js";
+import { createStep, keepFocus, stepsOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
 import { keepReader, keptReader, opinionView, readerPick, waitingOf } from "./opinion.js";
@@ -73,7 +73,8 @@ export function mountReview(root, id, pane, tools) {
   function marked() {
     const { done, all } = reading.counted();
     const whole = all > 0 && done >= all;
-    if (whole && inReview(current())) finish(true);
+    const held = unopened(current()) && doubts(current()) > 0;
+    if (whole && !held && inReview(current())) finish(true);
     if (!whole && current()?.gate?.done && current().gate.done === view.print) finish(false);
   }
 
@@ -275,7 +276,12 @@ export function mountReview(root, id, pane, tools) {
     const wanted = moving(current(), "done");
     if (wanted) act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
   }
-  const deliver = () => act("deliver", () => api("POST", `/api/cards/${id}/deliver`), (done) => (done.pull ? t("Pull request #{} opened", done.pull.number) : t("Pushed the branch")));
+  function conclude() {
+    const { print } = view;
+    if (!print) return;
+    const all = reading.files.map((file) => file.path);
+    act("finish", () => api("POST", `/api/cards/${id}/reviewed`, { print, on: true }), () => (reading.mark(all, true), pane.stages(), ""));
+  }
   function chooseReader(anchor) {
     const rows = modelRows(view.readers, "", keptReader(view.readers));
     const pick = (model) => (keepReader(model), paintSide(current()));
@@ -335,7 +341,7 @@ export function mountReview(root, id, pane, tools) {
       listed.viewNext();
       if (held) step.focus();
     },
-    onOpen: deliver,
+    onFinish: conclude,
     onFix: fixAll,
   });
   const pulled = createPullBlock({ id, read: () => reading.counted() });
@@ -347,7 +353,7 @@ export function mountReview(root, id, pane, tools) {
     const { done, all } = reading.counted();
     const quiet = (look, name, label, run) => h(`button.btn.ghost${look}`, { type: "button", "data-focus": `step:${name}`, onclick: run }, label);
     return [
-      card.column !== "done" && (done >= all || card.pull?.state === "MERGED") ? quiet("", "approve", t("Approve"), step.settled(approve)) : null,
+      card.column !== "done" && !unopened(card) && (done >= all || card.pull?.state === "MERGED") ? quiet("", "approve", t("Approve"), step.settled(approve)) : null,
       waiting ? quiet(".danger", "request", busy === "request" ? t("Sending…") : t("Request changes"), () => send(true)) : null,
       pulled.skip(),
     ];
@@ -363,14 +369,15 @@ export function mountReview(root, id, pane, tools) {
       next: { label: t("Next cluster"), run: nextCluster },
       view: { label: t("Mark as viewed"), run: () => listed.viewNext() },
       send: { label: many("Send {} note", "Send {} notes", notes), run: () => send(false) },
-      open: { label: t("Open pull request"), run: decide },
+      finish: { label: t("Approve and open PR"), run: conclude },
+      reopen: { label: t("Try again"), run: () => act("open", () => openPull(id), () => "") },
       merge: { label: t("Merge"), run: decide },
       conflict: { label: FIXES.conflict(), run: () => act("fix", () => askFix(id, "conflict"), () => "") },
       checks: { label: FIXES.checks(), run: () => act("fix", () => askFix(id, "checks"), () => "") },
     };
-    const own = reviewStep(nextOf({ card, may: state.may, ...reading.counted() }), Boolean(notes && state.may.drive), found());
+    const own = reviewStep(stepsOf({ card, may: state.may, ...reading.counted() })[0] || { kind: "", why: "" }, Boolean(notes && state.may.drive), found());
     const after = state.may.drive ? pullNext(card, reading.counted()) : "";
-    pane.next(steps[FIXES[after] || (after === "merge" && own !== "send") ? after : own || after]);
+    pane.next(steps[FIXES[after] || after === "reopen" || (after === "merge" && own !== "send") ? after : own || after]);
   }
 
   function paintSide(card) {
@@ -502,7 +509,7 @@ export function mountReview(root, id, pane, tools) {
     if (lastRead === "running" && opinion === "done" && !alone(card.opinion)) toast(t("Second opinion ready"));
     lastRead = opinion;
     paintBody(card);
-    if (reading.files.length && view.print === card.gate?.print && inReview(card)) marked();
+    if (reading.files.length && view.print === card.gate?.print && inReview(card) && !unopened(card)) marked();
     paintTalk();
     paintTop(card);
     paintSide(card);

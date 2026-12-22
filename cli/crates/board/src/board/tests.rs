@@ -272,6 +272,35 @@ fn started(folder: &Scratch, board: &Board) -> String {
     text(&made, "id").to_string()
 }
 
+fn built(folder: &Scratch, board: &Board) -> String {
+    let id = started(folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let line = format!("POST /api/cards/{id}/plan");
+    call(board, &admin(), (&line, r#"{"choice":"accept"}"#));
+    in_review(board, &id);
+    id
+}
+
+fn told(board: &Board, id: &str, name: &str) -> String {
+    let card = board.flow.card(id).unwrap();
+    crate::reviewing::told(&card, name).to_string()
+}
+
+fn in_review(board: &Board, id: &str) {
+    until(board, id, |card| text(card, "column") == "review");
+    waited(|| board.working() == 0 && !told(board, id, "print").is_empty());
+}
+
+fn finishes(board: &Board, id: &str) -> Value {
+    let (_, seen) = call(board, &admin(), (&format!("GET /api/cards/{id}/diff"), ""));
+    let body = format!(r#"{{"print":"{}","on":true}}"#, text(&seen, "print"));
+    let line = format!("POST /api/cards/{id}/reviewed");
+    let (status, card) = call(board, &admin(), (&line, &body));
+    assert_eq!(status, 200, "{}", card.to_json());
+    waited(|| board.working() == 0);
+    board.flow.card(id).unwrap().0
+}
+
 fn shows_what_changed(board: &Board, id: &str) {
     let (_, diff) = call(board, &admin(), (&format!("GET /api/cards/{id}/diff"), ""));
     assert!(text(&diff, "diff").contains("-one\n+two"));
@@ -285,6 +314,22 @@ fn waits_for_a_review(board: &Board, id: &str) {
     let card = board.flow.card(id).unwrap();
     assert!(!crate::reviewing::told(&card, "print").is_empty());
     assert!(card.0.get("opinion").is_none() && !crate::owing::owing(&card));
+}
+
+fn remote(folder: &Scratch) -> bool {
+    let asked = ["git", "-C", "origin", "branch", "--list", "task/*"];
+    !crate::testing::programs()
+        .run(&asked, &folder.0)
+        .out
+        .is_empty()
+}
+
+fn remembers(board: &Board) {
+    let (_, state) = call(board, &admin(), ("GET /api/state", ""));
+    assert_eq!(
+        text(&list(&state, "projects")[0], "context"),
+        "- Noted by an earlier agent: uses sh"
+    );
 }
 
 fn heard_everything(log: &str) {
@@ -317,7 +362,10 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
     );
     assert_eq!(call(board, &admin(), accept).0, 200);
     assert_eq!(call(board, &admin(), accept).0, 500);
-    let card = until(board, &id, |card| text(card, "column") == "review");
+    until(board, &id, |card| text(card, "column") == "review");
+    waits_for_a_review(board, &id);
+    assert!(!folder.read("log").contains("gh pr create") && !remote(folder));
+    let card = finishes(board, &id);
     assert_eq!(card.get("added"), Some(&Value::Number(1.0)));
     let pull = card.get("pull").unwrap();
     assert_eq!(
@@ -325,7 +373,7 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
         ("https://g/1", "passing")
     );
     assert_eq!(list(&card, "trees")[0].get("pull"), Some(pull));
-    waits_for_a_review(board, &id);
+    assert!(remote(folder));
     shows_what_changed(board, &id);
     heard_everything(&folder.read("log"));
     folder.write("log.state", "MERGED");
@@ -335,11 +383,7 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
     let stays: Vec<_> = stays.map(|stay| text(stay, "column")).collect();
     assert_eq!(stays, ["backlog", "planning", "working", "review", "done"]);
     assert!(!std::path::Path::new(text(&card, "worktree")).exists());
-    let (_, state) = call(board, &admin(), ("GET /api/state", ""));
-    assert_eq!(
-        text(&list(&state, "projects")[0], "context"),
-        "- Noted by an earlier agent: uses sh"
-    );
+    remembers(board);
     let mut said = Vec::new();
     while let Heard::Said(text) = stream.next(Duration::ZERO) {
         said.push(text);
@@ -365,11 +409,8 @@ fn a_conflict_and_a_failing_check_are_events_the_agent_settles_when_asked() {
     let bench = bench("trouble");
     let (board, folder) = (&bench.board, &bench.folder);
     folder.write("log.mergeable", "UNKNOWN");
-    let id = started(folder, board);
-    until(board, &id, |card| text(card, "state") == "waiting");
-    let accept = format!("POST /api/cards/{id}/plan");
-    call(board, &admin(), (&accept, r#"{"choice":"accept"}"#));
-    until(board, &id, |card| text(card, "column") == "review");
+    let id = built(folder, board);
+    finishes(board, &id);
     let look = || {
         let card = board.flow.card(&id).unwrap();
         board.flow.delivery.looked(&board.flow, &card);
@@ -1758,11 +1799,8 @@ fn a_task_deleted_on_purpose_ends_its_agent_before_its_folder_goes() {
 fn a_merge_made_on_github_waits_for_the_agent_before_the_folder_goes() {
     let bench = bench("merged-there");
     let (board, folder) = (&bench.board, &bench.folder);
-    let id = started(folder, board);
-    until(board, &id, |card| text(card, "state") == "waiting");
-    let line = format!("POST /api/cards/{id}/plan");
-    call(board, &admin(), (&line, r#"{"choice":"accept"}"#));
-    until(board, &id, |card| text(card, "column") == "review");
+    let id = built(folder, board);
+    finishes(board, &id);
     folder.write("log.state", "MERGED");
     let look = |state: &str| {
         board
@@ -1789,13 +1827,8 @@ fn a_merge_made_on_github_waits_for_the_agent_before_the_folder_goes() {
 }
 
 fn delivered(folder: &Scratch, board: &Board) -> String {
-    let id = started(folder, board);
-    until(board, &id, |card| text(card, "state") == "waiting");
-    let line = format!("POST /api/cards/{id}/plan");
-    call(board, &admin(), (&line, r#"{"choice":"accept"}"#));
-    until(board, &id, |card| {
-        text(card, "column") == "review" && text(card, "state") == "idle"
-    });
+    let id = built(folder, board);
+    finishes(board, &id);
     board.flow.runner.halt(&id);
     board.flow.store.change(&id, |card| {
         card.say("state", "failed");
@@ -1811,17 +1844,12 @@ fn delivered(folder: &Scratch, board: &Board) -> String {
 }
 
 fn caught(folder: &Scratch, board: Arc<Board>, change: impl Fn(&mut crate::card::Card)) -> String {
-    let id = started(folder, &board);
-    until(&board, &id, |card| text(card, "state") == "waiting");
-    let line = format!("POST /api/cards/{id}/plan");
-    call(&board, &admin(), (&line, r#"{"choice":"accept"}"#));
-    until(&board, &id, |card| text(card, "column") == "review");
-    waited(|| board.working() == 0);
+    let id = built(folder, &board);
     board.flow.store.change(&id, |card| {
         let mut trees = crate::tasks::trees_of(card);
         crate::value::set(&mut trees[0], "pull", Value::Null);
         card.set("trees", Value::Array(trees));
-        card.set("pull", Value::Null);
+        card.set("gate", Value::Null);
         card.set("added", crate::value::figure(0));
         card.set("removed", crate::value::figure(0));
         card.say("column", "working");
@@ -1837,8 +1865,12 @@ fn openings(card: &Value) -> usize {
     items.filter(|item| text(item, "event") == "opened").count()
 }
 
+fn creations(folder: &Scratch) -> usize {
+    folder.read("log").matches("gh pr create").count()
+}
+
 #[test]
-fn a_server_stopped_right_after_a_turn_opens_the_pull_request_once_when_it_starts_again() {
+fn a_server_stopped_right_after_a_turn_begins_the_review_when_it_starts_again_and_opens_nothing() {
     let Bench { folder, board } = bench("owed");
     let id = caught(&folder, board, |card| {
         let ended = crate::runner::Ended {
@@ -1848,18 +1880,116 @@ fn a_server_stopped_right_after_a_turn_opens_the_pull_request_once_when_it_start
         crate::due::owe(card, &ended);
     });
     let board = opened(&folder);
-    let card = until(&board, &id, |card| text(card, "column") == "review");
-    assert_eq!(text(card.get("pull").unwrap(), "url"), "https://g/1");
-    assert_eq!(openings(&card), 2);
-    waited(|| board.working() == 0);
-    assert_eq!(folder.read("log").matches("gh pr create").count(), 1);
+    in_review(&board, &id);
+    let card = board.flow.card(&id).unwrap();
+    assert!(crate::concluding::reviews(&card) && !crate::owing::owing(&card));
+    assert_eq!((openings(&card.0), creations(&folder)), (0, 0));
+    assert!(!remote(&folder));
+}
+
+#[test]
+fn a_server_stopped_as_the_review_ended_opens_the_pull_request_once_when_it_starts_again() {
+    let Bench { folder, board } = bench("concluded");
+    let id = built(&folder, &board);
+    let print = told(&board, &id, "print");
+    board.flow.store.change(&id, |card| {
+        crate::reviewing::tell(card, "done", &print);
+        assert!(crate::concluding::concluded(card).is_some());
+        assert!(crate::concluding::concluded(card).is_none());
+    });
     board.stop();
-    folder.write("log", "");
-    let again = opened(&folder);
+    let board = opened(&folder);
+    waited(|| board.working() == 0);
+    let card = board.flow.card(&id).unwrap();
+    assert_eq!(text(card.0.get("pull").unwrap(), "url"), "https://g/1");
+    assert_eq!((openings(&card.0), creations(&folder)), (1, 1));
+    board.stop();
+    let board = opened(&folder);
     std::thread::sleep(Duration::from_millis(200));
-    assert_eq!(folder.read("log").matches("gh pr create").count(), 0);
-    let card = until(&again, &id, |_| true);
-    assert_eq!((openings(&card), again.working()), (2, 0));
+    assert_eq!((board.working(), creations(&folder)), (0, 1));
+}
+
+#[test]
+fn a_pull_request_that_cannot_be_opened_keeps_the_review_and_is_tried_again_by_hand() {
+    let Bench { folder, board } = bench("unopened");
+    let id = built(&folder, &board);
+    let (origin, away) = (folder.0.join("origin"), folder.0.join("away"));
+    fs::rename(&origin, &away).unwrap();
+    let card = finishes(&board, &id);
+    assert_eq!((text(&card, "state"), openings(&card)), ("idle", 0));
+    assert!(!told(&board, &id, "failed").is_empty());
+    assert_eq!(told(&board, &id, "done"), told(&board, &id, "print"));
+    board.stop();
+    let board = opened(&folder);
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(board.working(), 0);
+    fs::rename(&away, &origin).unwrap();
+    let line = format!("POST /api/cards/{id}/deliver");
+    assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
+    let card = board.flow.card(&id).unwrap();
+    assert_eq!((openings(&card.0), creations(&folder)), (1, 1));
+    assert_eq!(told(&board, &id, "failed"), "");
+    assert!(!folder.read("acts").contains("review skip"));
+}
+
+#[test]
+fn a_turn_in_review_goes_back_to_reading_and_pushes_only_once_there_is_a_pull_request() {
+    let bench = bench("again");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = built(folder, board);
+    let before = told(board, &id, "print");
+    let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
+    let turns = |words: &str, left: &str| {
+        fs::write(tree.join("late.ts"), left).unwrap();
+        let line = format!("POST /api/cards/{id}/message");
+        assert_eq!(call(board, &admin(), (&line, words)).0, 200);
+        waited(|| board.working() == 0);
+        assert!(!crate::git::dirty(&board.flow.programs, &tree));
+    };
+    turns(r#"{"text":"go on"}"#, "late\n");
+    assert_ne!(told(board, &id, "print"), before);
+    assert!(!remote(folder) && creations(folder) == 0);
+    finishes(board, &id);
+    turns(r#"{"text":"go on"}"#, "later\n");
+    let pushed = crate::testing::programs().run(
+        &["git", "diff", "HEAD", "origin/task/task-000000-ship-it"],
+        &tree,
+    );
+    assert!(pushed.ok && pushed.out.is_empty(), "{}", pushed.err);
+    assert_ne!(told(board, &id, "print"), told(board, &id, "done"));
+}
+
+#[test]
+fn one_review_opens_every_pull_request_of_the_task_and_trying_again_opens_only_what_is_missing() {
+    let bench = bench("several");
+    let (board, folder) = (&bench.board, &bench.folder);
+    repository(&folder.0.join("repos/web"));
+    let origin = folder.0.join("other").to_string_lossy().into_owned();
+    for line in [
+        &["git", "clone", "-q", "--bare", "repos/web", "other"][..],
+        &["git", "-C", "repos/web", "remote", "add", "origin", &origin],
+        &["git", "-C", "repos/web", "fetch", "-q", "origin"],
+    ] {
+        assert!(crate::testing::programs().run(line, &folder.0).ok);
+    }
+    let id = built(folder, board);
+    let root = PathBuf::from(board.flow.card(&id).unwrap().text("worktree"));
+    for name in ["api", "web"] {
+        fs::write(root.join(name).join("both.ts"), "both\n").unwrap();
+    }
+    fs::rename(folder.0.join("other"), folder.0.join("away")).unwrap();
+    let card = finishes(board, &id);
+    assert_eq!((openings(&card), creations(folder)), (1, 1));
+    assert!(!told(board, &id, "failed").is_empty());
+    folder.write("log.state", "MERGED");
+    board.flow.delivery.refresh(&board.flow);
+    assert!(board.flow.card(&id).unwrap().is("column", "review"));
+    fs::rename(folder.0.join("away"), folder.0.join("other")).unwrap();
+    let line = format!("POST /api/cards/{id}/deliver");
+    assert_eq!(call(board, &admin(), (&line, "{}")).0, 200);
+    let card = board.flow.card(&id).unwrap();
+    assert_eq!((openings(&card.0), creations(folder)), (2, 2));
+    assert_eq!(told(board, &id, "failed"), "");
 }
 
 fn reopened(folder: &Scratch, board: &Arc<Board>, (id, name): (&str, &str)) -> Arc<Board> {
@@ -2017,12 +2147,8 @@ fn an_issue_left_behind_by_a_stop_is_moved_once_and_one_already_there_or_further
 }
 
 fn shipped(folder: &Scratch, board: &Arc<Board>, left: &str) -> (Arc<Board>, String, PathBuf) {
-    let id = started(folder, board);
-    until(board, &id, |card| text(card, "state") == "waiting");
-    let line = format!("POST /api/cards/{id}/plan");
-    call(board, &admin(), (&line, r#"{"choice":"accept"}"#));
-    until(board, &id, |card| text(card, "column") == "review");
-    waited(|| board.working() == 0);
+    let id = built(folder, board);
+    finishes(board, &id);
     let tree = PathBuf::from(text(&board.flow.card(&id).unwrap().0, "worktree")).join("api");
     let run = |line: &[&str]| {
         let ran = crate::testing::programs().run(line, &tree);
@@ -2076,18 +2202,26 @@ fn the_folder_of_a_merged_task_goes_after_a_stop_unless_it_holds_work_found_nowh
 }
 
 #[test]
-fn a_task_caught_before_this_was_kept_is_only_measured_and_offered_its_pull_request() {
+fn a_task_built_before_this_waits_in_review_unread_and_may_open_its_pull_request_without_one() {
     let Bench { folder, board } = bench("offered");
-    let id = caught(&folder, board, |_| {});
+    let id = caught(&folder, board, |card| {
+        card.set("tiers", parsed(r#"{"review":{"model":"b:two"}}"#));
+    });
     let board = opened(&folder);
-    let card = until(&board, &id, |card| whole(card, "added") == Some(1));
-    assert_eq!(text(&card, "column"), "working");
-    assert!(!folder.read("log").contains("gh pr create"));
+    in_review(&board, &id);
+    let card = board.flow.card(&id).unwrap();
+    assert!(card.0.get("opinion").is_none() && !crate::owing::owing(&card));
+    assert_eq!(creations(&folder), 0);
     let line = format!("POST /api/cards/{id}/deliver");
     assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
     waited(|| board.working() == 0);
-    let card = until(&board, &id, |card| text(card, "column") == "review");
-    assert_eq!(openings(&card), 2);
+    let card = board.flow.card(&id).unwrap();
+    assert_eq!((openings(&card.0), creations(&folder)), (1, 1));
+    assert!(
+        folder
+            .read("acts")
+            .contains(&format!("ana review skip task={id}"))
+    );
 }
 
 #[test]

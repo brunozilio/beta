@@ -44,7 +44,7 @@ test("each stage has the mockup's steps: the brief, drafting and approving the p
   assert.deepEqual(stages[1].steps.map((each) => [each.name, each.state, each.item]), [["Draft plan", "done", "p"], ["Approve plan", "done", "v"]]);
   assert.deepEqual(stages[2].steps.map((each) => [each.name, each.state]), [["Read", "done"], ["Fix", "work"]]);
   assert.equal(stages[2].side, "2/2");
-  assert.deepEqual(stages[3].steps.map((each) => [each.name, each.state]), [["Open pull request", "todo"], ["Review clusters", "todo"], ["Approve", "todo"]]);
+  assert.deepEqual(stages[3].steps.map((each) => [each.name, each.state]), [["Review clusters", "todo"]]);
   assert.deepEqual(stages[4].steps.map((each) => [each.name, each.state]), [["Merge", "todo"]]);
   assert.equal(stages[3].side, "");
 });
@@ -76,7 +76,7 @@ test("a plan waiting for its verdict waits on its approval, and a pull request m
   assert.deepEqual(merged.map((stage) => stage.when), ["past", "past", "past", "past", "past"]);
   assert.deepEqual(merged[4].steps.map((each) => [each.name, each.state]), [["Merge", "done"]]);
   const moved = stagesOf(card({ column: "done", pull: null }));
-  assert.deepEqual([moved[4].steps, moved[3].steps.map((each) => each.name)], [[], ["Review clusters", "Approve"]]);
+  assert.deepEqual([moved[4].steps, moved[3].steps.map((each) => each.name)], [[], ["Review clusters"]]);
   assert.deepEqual(stagesOf(card({ column: "done", pull: { number: 12, state: "OPEN" } }))[4].steps.map((each) => [each.name, each.state]), [["Merge", "todo"]]);
 });
 
