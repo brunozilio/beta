@@ -1,5 +1,8 @@
 use super::repos::named;
-use super::{Hub, clone, code_in, environment, folder, holds_in, listed, shelf, url_in, who};
+use super::{
+    Hub, SIGN_IN, clone, code_in, environment, folder, holds_in, listed, refusal, shelf, url_in,
+    who,
+};
 use crate::machine::Programs;
 use crate::owners::Owner;
 use crate::store::Listeners;
@@ -14,6 +17,7 @@ use std::time::{Duration, Instant};
 const GH: &str = r##"#!/bin/sh
 case "$1 $2" in
   "auth login")
+    [ -f "$GO.old" ] && { printf 'unknown flag: --web\n\nUsage:  gh auth login\n  \n' >&2; exit 1; }
     echo "! One-time code (AB12-CD34) copied to clipboard" >&2
     echo "Open this URL to continue in your web browser: https://github.com/login/device" >&2
     while [ ! -f "$GO" ]; do sleep 0.05; done
@@ -80,6 +84,42 @@ fn a_refused_sign_in_says_why_and_keeps_the_former_one() {
     home.write("go", "no");
     until(|| text(&hub.pending(&ana), "problem") == "access denied");
     assert_eq!(text(&who(&home.0, &ana).unwrap(), "login"), "old");
+}
+
+#[test]
+fn a_gh_too_old_to_sign_in_is_named_instead_of_leaving_the_page_waiting() {
+    let (home, programs, ana) = bench("hub-old");
+    home.write("go.old", "yes");
+    let hub = Arc::new(Hub::new(Listeners::default()));
+    hub.sign_in(&programs, &home.0, &ana).unwrap();
+    until(|| text(&hub.pending(&ana), "problem").contains("update gh"));
+}
+
+#[test]
+fn a_sign_in_that_ends_in_silence_still_says_something() {
+    let said = |lines: &[&str]| {
+        refusal(
+            &lines
+                .iter()
+                .map(|each| each.to_string())
+                .collect::<Vec<_>>(),
+        )
+    };
+    assert_eq!(said(&["access denied", "  "]), "access denied");
+    assert!(said(&["", "  "]).contains("connect again"));
+}
+
+#[test]
+fn the_sign_in_uses_only_flags_the_gh_of_linux_distributions_has() {
+    let known = [
+        "--hostname",
+        "--git-protocol",
+        "--web",
+        "--insecure-storage",
+        "--scopes",
+    ];
+    let flags = SIGN_IN.iter().filter(|each| each.starts_with("--"));
+    assert!(flags.into_iter().all(|flag| known.contains(flag)));
 }
 
 #[test]

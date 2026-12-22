@@ -66,7 +66,6 @@ Folders	Ordner
 From the server	Vom Server
 Getting the link…	Link wird geholt…
 Has a question	Hat eine Frage
-Hide done	Fertige ausblenden
 High	Hoch
 Install	Installieren
 Kept planning	Weiter geplant
@@ -453,6 +452,10 @@ Cluster reviewed	Gruppe geprüft
 Clusters	Gruppen
 Flows	Abläufe
 Mark reviewed	Als geprüft markieren
+{} of {} reviewed	{} von {} geprüft
+Next step	Nächster Schritt
+Next cluster	Nächste Gruppe
+Reply to {}	Antwort an {}
 Open {} larger	{} größer öffnen
 Other changes	Weitere Änderungen
 Preview	Vorschau
@@ -641,3 +644,22 @@ Nothing recorded yet	Noch nichts aufgezeichnet
 Open squad	Squad öffnen
 Open person	Person öffnen
 Raw record	Rohdatensatz
+Run {}	{} ausführen
+Edit {}	{} bearbeiten
+Create {}	{} anlegen
+Allow {}	{} erlauben
+Approve the plan	Plan genehmigen
+Answer a question	Eine Frage beantworten
+Review the changes	Änderungen prüfen
+Review +{} −{}	+{} −{} prüfen
+{} waits on you	{} wartet auf dich
+{} wait on you	{} warten auf dich
+Paused|group	Pausiert
+Drafts	Entwürfe
+Fix a bug	Einen Fehler beheben
+Add a feature	Eine Funktion hinzufügen
+Clean up code	Code aufräumen
+Fix|start	Behebe
+Add|start	Ergänze
+Clean up|start	Bereinige
+What should {} build first?	Was soll {} zuerst bauen?

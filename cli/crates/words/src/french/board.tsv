@@ -66,7 +66,6 @@ Folders	Dossiers
 From the server	Du serveur
 Getting the link…	Récupération du lien…
 Has a question	A une question
-Hide done	Masquer les terminées
 High	Élevé
 Install	Installer
 Kept planning	Planification poursuivie
@@ -453,6 +452,10 @@ Cluster reviewed	Groupe relu
 Clusters	Groupes
 Flows	Parcours
 Mark reviewed	Marquer comme relu
+{} of {} reviewed	{} sur {} relus
+Next step	Étape suivante
+Next cluster	Groupe suivant
+Reply to {}	Répondre à {}
 Open {} larger	Ouvrir {} en grand
 Other changes	Autres changements
 Preview	Aperçu
@@ -641,3 +644,22 @@ Nothing recorded yet	Rien n'a encore été enregistré
 Open squad	Ouvrir le squad
 Open person	Ouvrir la personne
 Raw record	Enregistrement brut
+Run {}	Exécuter {}
+Edit {}	Modifier {}
+Create {}	Créer {}
+Allow {}	Autoriser {}
+Approve the plan	Approuver le plan
+Answer a question	Répondre à une question
+Review the changes	Relire les modifications
+Review +{} −{}	Relire +{} −{}
+{} waits on you	{} vous attend
+{} wait on you	{} vous attendent
+Paused|group	En pause
+Drafts	Brouillons
+Fix a bug	Corriger un bug
+Add a feature	Ajouter une fonctionnalité
+Clean up code	Nettoyer le code
+Fix|start	Corriger
+Add|start	Ajouter
+Clean up|start	Nettoyer
+What should {} build first?	Que doit construire {} en premier ?

@@ -21,44 +21,63 @@ test("the columns carry the stage names while keeping the ids the server moves c
   );
 });
 
-test("a card that works, waits on a person or failed says so in a word or two with its glyph", () => {
+const operator = { approve: true, drive: true };
+const ana = { me: "ana", may: operator };
+const bia = { me: "bia", may: operator };
+const reason = (more, who = ana) => {
+  const view = viewOf(card({ owner: { id: "ana" }, ...more }), who);
+  return [view.kind, view.lead, view.why, view.glyph, view.needs];
+};
+const asked = (more) => ({ state: "waiting", items: [{ kind: "ask", status: "pending", ...more }] });
+
+test("a card that waits on the viewer says what to do about it, with the whole reason behind it", () => {
+  assert.deepEqual(reason(asked({ ask: "permission", tool: "Bash", input: { command: "npm test\n  -- refunds" } })), ["need", "Run npm test -- refunds", "Run npm test -- refunds", "wait", true]);
+  assert.deepEqual(reason(asked({ ask: "permission", tool: "Edit", input: { file_path: "/w/src/refund.ts" } })), ["need", "Edit refund.ts", "Edit /w/src/refund.ts", "wait", true]);
+  assert.deepEqual(reason(asked({ ask: "permission", tool: "Write", input: { file_path: "/w/a.ts" } })), ["need", "Create a.ts", "Create /w/a.ts", "wait", true]);
+  assert.deepEqual(reason(asked({ ask: "permission", tool: "WebFetch", input: { url: "https://x.example" } })), ["need", "Allow WebFetch", "Allow WebFetch", "wait", true]);
+  assert.deepEqual(reason(asked({ ask: "permission", tool: "Bash" })), ["need", "Allow Bash", "Allow Bash", "wait", true]);
+  assert.deepEqual(reason(asked({ ask: "question", questions: [{ text: "Which currency?" }] })), ["need", "Answer a question", "Answer a question: Which currency?", "ask", true]);
+  assert.deepEqual(reason(asked({ kind: "dialog", dialog: { title: "Pick a login" } })), ["need", "Pick a login", "Pick a login", "wait", true]);
+  assert.deepEqual(reason(asked({ kind: "dialog" })), ["need", "Needs your answer", "Needs your answer", "wait", true]);
+  assert.deepEqual(reason({ state: "waiting", planState: "pending" }), ["need", "Approve the plan", "Approve the plan", "wait", true]);
   assert.deepEqual(glance({ state: "running" }), ["work", "Working", "work"]);
-  assert.deepEqual(glance({ state: "waiting", items: [{ kind: "ask", ask: "permission", tool: "Bash", status: "pending" }] }), ["need", "Needs you", "wait"]);
-  assert.deepEqual(glance({ state: "waiting", items: [{ kind: "ask", ask: "question", status: "pending" }] }), ["need", "Needs you", "ask"]);
-  assert.deepEqual(glance({ state: "waiting" }), ["need", "Needs you", "wait"]);
-  assert.deepEqual(glance({ state: "failed", items: [{ kind: "error", text: "timed out" }] }), ["fail", "Failed", "fail"]);
-  assert.deepEqual(glance({ state: "failed" }), ["fail", "Stopped", "stop"]);
 });
 
-test("a card waiting on someone else says it asked or has a plan ready, with its time and without the dot", () => {
-  const operator = { approve: true, drive: true };
+test("a reason is one line and never longer than four hundred characters", () => {
+  const [, lead] = reason(asked({ ask: "permission", tool: "Bash", input: { command: "x".repeat(5000) } }));
+  assert.equal(lead.length, "Run ".length + 400);
+  assert.ok(lead.endsWith("…"));
+});
+
+test("a failed card says its error to whoever holds it and only that it failed to everyone else", () => {
+  const broken = { state: "failed", items: [{ kind: "error", text: "timed out\nafter 3 attempts" }] };
+  assert.deepEqual(reason(broken), ["fail", "timed out after 3 attempts", "Failed: timed out after 3 attempts", "fail", true]);
+  assert.deepEqual(reason({ state: "failed" }), ["fail", "Stopped", "Stopped", "stop", true]);
+  assert.deepEqual(reason(broken, bia), ["fail", "Failed", "", "fail", false]);
+  assert.deepEqual(reason(broken, { me: "ana", may: { approve: true, drive: false } }), ["fail", "Failed", "", "fail", false]);
+  assert.deepEqual(reason({ ...broken, assignee: { id: "bia", name: "Bia" } }, bia).at(-1), true);
+});
+
+test("a card waiting on someone else says it asked or has a plan ready, with its time", () => {
   const question = { state: "waiting", owner: { id: "ana" }, items: [{ kind: "ask", ask: "question", status: "pending" }] };
-  const seen = (more, me) => {
-    const view = viewOf(card({ ...question, ...more }), { me, may: operator });
-    return [view.kind, view.lead, view.glyph, view.unread, view.dated];
+  const seen = (more, who) => {
+    const view = viewOf(card({ ...question, ...more }), who);
+    return [view.kind, view.lead, view.glyph, view.needs, view.dated];
   };
-  assert.deepEqual(seen({}, "ana"), ["need", "Needs you", "ask", true, false]);
-  assert.deepEqual(seen({}, "bia"), ["idle", "Asked", "ask", false, true]);
-  assert.deepEqual(seen({ assignee: { id: "bia", name: "Bia" } }, "bia"), ["need", "Needs you", "ask", true, false]);
-  assert.deepEqual(seen({ items: [] }, "bia"), ["idle", "Plan ready", "", false, true]);
-  assert.deepEqual(seen({ items: [{ kind: "ask", ask: "permission", status: "pending" }] }, "bia"), ["idle", "Asked", "wait", false, true]);
+  assert.deepEqual(seen({}, ana), ["need", "Answer a question", "ask", true, false]);
+  assert.deepEqual(seen({}, bia), ["idle", "Asked", "ask", false, true]);
+  assert.deepEqual(seen({ assignee: { id: "bia", name: "Bia" } }, bia), ["need", "Answer a question", "ask", true, false]);
+  assert.deepEqual(seen({ items: [] }, bia), ["idle", "Plan ready", "", false, true]);
+  assert.deepEqual(seen({ items: [{ kind: "ask", ask: "permission", status: "pending" }] }, bia), ["idle", "Asked", "wait", false, true]);
   assert.equal(viewOf(card({ state: "running" })).dated, true);
 });
 
 test("a pull request ready for review needs whoever drives the task, and is in review for everyone else", () => {
-  const review = { column: "review", owner: { id: "ana" }, pull: { number: 7, state: "OPEN", checks: "passing" } };
-  const seen = (more, me) => {
-    const view = viewOf(card({ ...review, ...more }), { me, may: { approve: true, drive: true } });
-    return [view.kind, view.lead, view.glyph, view.unread];
-  };
-  assert.deepEqual(seen({}, "ana"), ["need", "Needs you", "wait", true]);
-  assert.deepEqual(seen({}, "bia"), ["idle", "In review", "pull", false]);
-  assert.deepEqual(seen({ pull: { number: 7, state: "OPEN", checks: "failing" } }, "ana"), ["idle", "Checks failing", "pull", false]);
-});
-
-test("only a card that waits on a person carries the dot for something new", () => {
-  assert.equal(viewOf(card({ state: "waiting" })).unread, true);
-  for (const state of ["running", "failed", "idle"]) assert.equal(viewOf(card({ state })).unread, false);
+  const review = { column: "review", pull: { number: 7, state: "OPEN", checks: "passing", additions: 17, deletions: 4 } };
+  assert.deepEqual(reason(review), ["need", "Review +17 −4", "Review +17 −4 · #7", "wait", true]);
+  assert.deepEqual(reason({ ...review, pull: { number: 7, state: "OPEN", checks: "passing" } }), ["need", "Review the changes", "Review the changes · #7", "wait", true]);
+  assert.deepEqual(reason(review, bia), ["idle", "In review", "", "pull", false]);
+  assert.deepEqual(reason({ ...review, pull: { number: 7, state: "OPEN", checks: "failing" } }), ["idle", "Checks failing", "", "pull", false]);
 });
 
 test("a resting card's pull request decides its glyph and tone, its checks included", () => {
@@ -114,6 +133,19 @@ test("each column counts all its cards, shows at most twenty done ones, and puts
   assert.equal(columns[4].cards.length, 20);
   assert.deepEqual(columns[2].cards.map((each) => each.id), ["w", "r", "i", "f"]);
   assert.deepEqual(columns[4].cards.slice(0, 2).map((each) => each.id), ["d0", "d1"]);
+});
+
+test("a column puts the viewer's failed cards with the ones that wait on them and counts both", () => {
+  const cards = [
+    card({ id: "run", state: "running" }),
+    card({ id: "theirs", state: "failed", owner: { id: "bia" } }),
+    card({ id: "mine", state: "failed", owner: { id: "ana" } }),
+    card({ id: "plan", state: "waiting", owner: { id: "ana" } }),
+  ];
+  const build = (who) => columnsOf(cards, who)[2];
+  assert.deepEqual(build(ana).cards.map((each) => each.id), ["mine", "plan", "run", "theirs"]);
+  assert.deepEqual([build(ana).count, build(ana).needs], [4, 2]);
+  assert.deepEqual([build(bia).count, build(bia).needs], [4, 1]);
 });
 
 test("a card is dropped only into another known column, by someone who may drive", () => {

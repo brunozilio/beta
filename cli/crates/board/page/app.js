@@ -23,6 +23,7 @@ import { learn, many, spoke, t } from "./words.js";
 export { toast };
 
 export const state = {
+  ready: false,
   cards: [],
   projects: [],
   squad: "",
@@ -38,7 +39,6 @@ export const state = {
   connections: {},
   view: { name: "board" },
   search: "",
-  hideDone: false,
   wide: wideAt(localStorage.getItem(WIDE), window.innerWidth),
   theme: localStorage.getItem("board.theme") || "dark",
   docs: {},
@@ -252,7 +252,7 @@ function paint(force) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
   }
   mounted.update();
-  mountDock(shell.main.parentNode);
+  mountDock(shell.main.parentNode, mounted.foot);
   const panel = consolePanel();
   if (panel && panel.parentNode !== document.body) document.body.append(panel);
   for (const stale of document.querySelectorAll(".console-panel")) if (stale !== panel) stale.remove();
@@ -314,6 +314,7 @@ async function load() {
   if (!data) return render();
   named(data.name);
   Object.assign(state, {
+    ready: true,
     cards: data.cards,
     projects: data.projects,
     squad: data.squad || "",

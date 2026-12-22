@@ -10,7 +10,7 @@ No runtime dependency, Node 22 or later, `typescript` as the only development de
 
 ## Install
 
-From a GitHub release: install `<name>-sdk-<version>.tgz` and the engine package for your machine, `<name>-sdk-<platform>-<version>.tgz` (`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`), side by side:
+From packages packed by hand (`scripts/npm.sh`, then `npm pack`): install `<name>-sdk-<version>.tgz` and the engine package for your machine, `<name>-sdk-<platform>-<version>.tgz` (`linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64`), side by side:
 
 ```sh
 npm install ./<name>-sdk-0.1.0.tgz ./<name>-sdk-darwin-arm64-0.1.0.tgz
@@ -167,4 +167,4 @@ Naming the session after the idempotency key keeps a step that runs again after 
 
 ## Packages
 
-`scripts/npm.sh` writes `dist/npm/sdk` (`@<name>/sdk`) and one `dist/npm/sdk-<platform>` (`@<name>/sdk-<platform>`, with `bin/<name>-engine`) per engine built; the release workflow packs them and attaches them to the GitHub release. The SDK names no platform package as a dependency, so nothing is fetched from a registry.
+`scripts/npm.sh` writes `dist/npm/sdk` (`@<name>/sdk`) and one `dist/npm/sdk-<platform>` (`@<name>/sdk-<platform>`, with `bin/<name>-engine`) per engine built; `npm pack` in each folder makes its `.tgz`, and releases carry none. The SDK names no platform package as a dependency, so nothing is fetched from a registry.
