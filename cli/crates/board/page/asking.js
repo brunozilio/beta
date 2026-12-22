@@ -1,5 +1,5 @@
 import { h, split, relative } from "./dom.js";
-import { codeCard, delta } from "./diffblock.js";
+import { codeCard, copyButton, delta } from "./diffblock.js";
 import { glyph } from "./glyphs.js";
 import { highlight, languageOf } from "./md.js";
 import { within } from "./permitted.js";
@@ -94,7 +94,7 @@ export function whyAsked(ask) {
   const [about, reason] = [said(ask.input?.description), said(ask.reason)];
   return {
     about: about ? h("p.ask-about", READ, about) : null,
-    reason: reason ? h("div.ask-reason", { role: "note" }, glyph("shield"), h("p", READ, reason)) : null,
+    reason: reason ? h("div.ask-reason", { role: "note" }, glyph("shield"), h("p", READ, reason), ask.whole ? copyButton(ask.whole) : null) : null,
   };
 }
 

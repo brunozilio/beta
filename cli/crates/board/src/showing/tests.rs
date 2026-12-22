@@ -67,7 +67,7 @@ fn why_the_program_refused_a_call_is_told_in_the_person_s_language_beside_its_ow
 }
 
 #[test]
-fn a_refusal_is_told_whole_in_one_language_or_left_as_it_was_written() {
+fn a_refusal_is_told_short_in_one_language_or_left_as_it_was_written() {
     let shown = |language: &'static str, output: &str| {
         let given = vec![
             ("kind", string("tool")),
@@ -82,7 +82,7 @@ fn a_refusal_is_told_whole_in_one_language_or_left_as_it_was_written() {
     let known = "blocked by the sandbox guardrail: /etc/x is outside the sandbox this session runs in, which holds only the workspace /w and a /tmp of its own";
     assert_eq!(
         shown("pt", known).unwrap(),
-        "Não foi feito (limites do sandbox): /etc/x fica fora do sandbox em que esta sessão roda, que contém só a área de trabalho /w e um /tmp próprio"
+        "Bloqueado: /etc/x fica fora do sandbox"
     );
     for language in ["pt", "es", "fr", "de", "it"] {
         let told = shown(language, known).unwrap();
@@ -182,7 +182,7 @@ fn outcome(language: &str, (name, status, output): (&str, &str, &str)) -> Option
 const LANGUAGES: [&str; 5] = ["pt", "es", "fr", "de", "it"];
 
 #[test]
-fn what_a_guardrail_asks_reaches_the_person_whole_in_their_language() {
+fn what_a_guardrail_asks_reaches_the_person_short_in_their_language() {
     let asked = |language: &'static str, reason: &str| {
         let given = vec![
             ("kind", string("ask")),
@@ -196,7 +196,7 @@ fn what_a_guardrail_asks_reaches_the_person_whole_in_their_language() {
     let git = "the git guardrail asks: this writes in $d/.git, inside a git folder, where a change can make later git commands run a program. Accept only if you asked for this";
     assert_eq!(
         asked("pt", git),
-        "Precisa da sua resposta (proteção das pastas do git): isto escreve em $d/.git, dentro de uma pasta do git, onde uma mudança pode fazer comandos git futuros rodarem um programa. Aceite só se você pediu isso"
+        "Escreve em $d/.git, dentro de uma pasta do git"
     );
     for language in LANGUAGES {
         for reason in [
@@ -210,7 +210,10 @@ fn what_a_guardrail_asks_reaches_the_person_whole_in_their_language() {
             }
         }
     }
-    assert_eq!(asked("en", git), git);
+    assert_eq!(
+        asked("en", git),
+        "It writes in $d/.git, inside a git folder"
+    );
 }
 
 #[test]
@@ -260,5 +263,34 @@ fn a_failure_no_one_translated_never_shows_in_english_but_for_another_service_s_
             ("ConnectorGet", "failed", "issue ABC-1 is closed"),
         );
         assert_eq!(theirs, None);
+    }
+}
+
+#[test]
+fn a_guardrail_is_told_with_short_paths_and_its_whole_words_stay_only_to_be_copied() {
+    let store = "blocked by the store guardrail: /home/ana/.app/x is inside /home/ana/.app, where the program keeps its own settings";
+    let git = "the git guardrail asks: this writes in /home/ana/w/pay/.git, inside a git folder, where a change can run a program";
+    let given = format!(
+        r#"{{"worktree":"/home/ana/w","items":[{{"kind":"tool","name":"Bash","status":"failed","output":"{store}"}},{{"kind":"ask","ask":"permission","reason":"{git}"}},{{"kind":"tool","name":"Bash","status":"done","output":"{store}"}}]}}"#
+    );
+    for (language, blocked, asked) in [
+        (
+            "pt",
+            "Bloqueado: ~/.app guarda logins e configurações do ",
+            "Escreve em pay/.git, dentro de uma pasta do git",
+        ),
+        (
+            "en",
+            "Blocked: ~/.app holds ",
+            "It writes in pay/.git, inside a git folder",
+        ),
+    ] {
+        let shown = Showing(language).shown(parsed(&given));
+        let items = list(&shown, "items");
+        assert!(text(&items[0], "told").starts_with(blocked), "{language}");
+        assert_eq!(text(&items[0], "output"), store);
+        assert_eq!(text(&items[1], "reason"), asked);
+        assert_eq!(text(&items[1], "whole"), git);
+        assert_eq!(items[2].get("told"), None);
     }
 }

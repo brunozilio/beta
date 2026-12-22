@@ -1,3 +1,4 @@
+mod briefs;
 mod catalog;
 mod fill;
 mod languages;
@@ -8,6 +9,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
+pub use briefs::brief;
 pub use catalog::parse;
 pub use fill::fill;
 pub use languages::AREAS;

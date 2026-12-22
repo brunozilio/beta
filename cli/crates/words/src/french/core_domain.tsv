@@ -391,3 +391,31 @@ you will get one letter when session {} next goes idle or exits	l'agent sera pr�
 {} works only while the {} skill runs	l'agent s'est mal servi de l'outil ; il corrige et réessaie
 {}; it printed this before:\n{}	{} ; avant cela, il affichait :\n{}
 {}; the next command starts in {}	{} ; la prochaine commande démarre dans {}
+Blocked: {}	Bloqué : {}
+Refused: {}	Refusé : {}
+the last {} calls failed	les {} derniers appels ont échoué
+this command never ends by itself	cette commande ne se termine jamais seule
+it changes {}, which can run programs	modifie {}, qui peut lancer des programmes
+it writes in {}, inside a git folder	écrit dans {}, à l'intérieur d'un dossier git
+it skips the git hooks	contourne les hooks git
+{} is shared with another file	{} est partagé avec un autre fichier
+the same call ran {} times in a row	le même appel a été lancé {} fois de suite
+the same call just failed	le même appel vient d'échouer
+the same two calls keep repeating	les deux mêmes appels se répètent
+/{} reaches outside the sandbox	/{} sort du bac à sable
+{} is outside the sandbox	{} est hors du bac à sable
+it reads all of {}, where credentials may be	lit tout {}, où il peut y avoir des identifiants
+{} usually holds credentials	{} contient souvent des identifiants
+it writes what looks like a real {} ({})	écrit ce qui semble être réel : {} ({})
+it saves what looks like a {} ({}) in memory	garde en mémoire ce qui semble être : {} ({})
+{} holds {}'s settings and sign-ins	{} contient les connexions et réglages de {}
+{} is outside the workspace	{} est hors de l'espace de travail
+the command changes folder midway	la commande change de dossier en cours de route
+{} is in the main code	{} est dans le code principal
+only reading is allowed in the main code	dans le code principal, seule la lecture est permise
+{} holds the agent's settings	{} contient les réglages de l'agent
+it changes {}, the agent's own settings	modifie {}, les réglages de l'agent lui-même
+it schedules a workflow with nobody watching	programme un workflow sans personne pour surveiller
+nothing changes before the plan is approved	rien ne change avant l'approbation du plan
+this was not allowed	cela n'a pas été autorisé
+nobody was there to allow it	personne n'était là pour l'autoriser

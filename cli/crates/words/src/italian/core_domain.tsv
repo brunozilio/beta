@@ -391,3 +391,31 @@ you will get one letter when session {} next goes idle or exits	l'agente riceve 
 {} works only while the {} skill runs	l'agente ha usato male lo strumento; corregge e riprova
 {}; it printed this before:\n{}	{}; prima ha mostrato:\n{}
 {}; the next command starts in {}	{}; il prossimo comando parte da {}
+Blocked: {}	Bloccato: {}
+Refused: {}	Rifiutato: {}
+the last {} calls failed	le ultime {} chiamate sono fallite
+this command never ends by itself	questo comando non termina mai da solo
+it changes {}, which can run programs	modifica {}, che può avviare programmi
+it writes in {}, inside a git folder	scrive in {}, dentro una cartella di git
+it skips the git hooks	salta gli hook di git
+{} is shared with another file	{} è condiviso con un altro file
+the same call ran {} times in a row	la stessa chiamata è stata eseguita {} volte di fila
+the same call just failed	la stessa chiamata è appena fallita
+the same two calls keep repeating	le stesse due chiamate si ripetono
+/{} reaches outside the sandbox	/{} esce dalla sandbox
+{} is outside the sandbox	{} è fuori dalla sandbox
+it reads all of {}, where credentials may be	legge tutto in {}, dove possono esserci credenziali
+{} usually holds credentials	{} di solito contiene credenziali
+it writes what looks like a real {} ({})	scrive ciò che sembra reale: {} ({})
+it saves what looks like a {} ({}) in memory	salva in memoria ciò che sembra: {} ({})
+{} holds {}'s settings and sign-ins	{} contiene accessi e impostazioni di {}
+{} is outside the workspace	{} è fuori dall'area di lavoro
+the command changes folder midway	il comando cambia cartella a metà
+{} is in the main code	{} è nel codice principale
+only reading is allowed in the main code	nel codice principale si può solo leggere
+{} holds the agent's settings	{} contiene le impostazioni dell'agente
+it changes {}, the agent's own settings	modifica {}, impostazioni dell'agente stesso
+it schedules a workflow with nobody watching	pianifica un workflow senza nessuno che guardi
+nothing changes before the plan is approved	nulla cambia prima che il piano sia approvato
+this was not allowed	questo non è stato consentito
+nobody was there to allow it	non c'era nessuno per consentirlo

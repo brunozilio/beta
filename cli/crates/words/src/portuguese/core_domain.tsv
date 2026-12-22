@@ -391,3 +391,31 @@ you will get one letter when session {} next goes idle or exits	o agente recebe 
 {} works only while the {} skill runs	o agente usou a ferramenta do jeito errado; ele corrige e tenta de novo
 {}; it printed this before:\n{}	{}; antes disso mostrou:\n{}
 {}; the next command starts in {}	{}; o próximo comando começa em {}
+Blocked: {}	Bloqueado: {}
+Refused: {}	Recusado: {}
+the last {} calls failed	as últimas {} chamadas falharam
+this command never ends by itself	este comando nunca termina sozinho
+it changes {}, which can run programs	muda {}, que pode rodar programas
+it writes in {}, inside a git folder	escreve em {}, dentro de uma pasta do git
+it skips the git hooks	pula os hooks do git
+{} is shared with another file	{} é compartilhado com outro arquivo
+the same call ran {} times in a row	a mesma chamada rodou {} vezes seguidas
+the same call just failed	a mesma chamada acabou de falhar
+the same two calls keep repeating	as mesmas duas chamadas ficam se repetindo
+/{} reaches outside the sandbox	/{} alcança fora do sandbox
+{} is outside the sandbox	{} fica fora do sandbox
+it reads all of {}, where credentials may be	lê tudo em {}, onde pode haver credenciais
+{} usually holds credentials	{} costuma guardar credenciais
+it writes what looks like a real {} ({})	grava o que parece ser real: {} ({})
+it saves what looks like a {} ({}) in memory	guarda na memória o que parece ser: {} ({})
+{} holds {}'s settings and sign-ins	{} guarda logins e configurações do {}
+{} is outside the workspace	{} fica fora da área de trabalho
+the command changes folder midway	o comando muda de pasta no meio
+{} is in the main code	{} fica no código principal
+only reading is allowed in the main code	no código principal só se pode ler
+{} holds the agent's settings	{} guarda as configurações do agente
+it changes {}, the agent's own settings	muda {}, configurações do próprio agente
+it schedules a workflow with nobody watching	agenda um workflow sem ninguém acompanhando
+nothing changes before the plan is approved	nada muda antes de o plano ser aprovado
+this was not allowed	isso não foi permitido
+nobody was there to allow it	não havia ninguém para permitir

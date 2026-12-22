@@ -45,6 +45,13 @@ for (const [where, draw] of [["the Inbox", inbox], ["a task", task]]) {
     assert.equal(plain.querySelector(".ask-about"), null);
   });
 
+  test(`${where} keeps the whole words of a guardrail behind copy`, () => {
+    const short = draw(ask({ reason: "It writes in .git, inside a git folder", whole: WARNING })).querySelector(".ask-reason");
+    assert.equal(short.textContent, "It writes in .git, inside a git folder");
+    assert.ok(short.querySelector(".copy"));
+    assert.equal(draw(ask()).querySelector(".ask-reason").querySelector(".copy"), null);
+  });
+
   test(`${where} shows the whole of a long warning in a box of bounded height, with any markup as text`, () => {
     const shown = draw(ask({ reason: `<b>${"x".repeat(9000)}`, tool: "WebFetch" }));
     const text = shown.querySelector(".ask-reason").textContent;
