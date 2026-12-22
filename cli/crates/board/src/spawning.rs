@@ -2,6 +2,7 @@ use crate::accounts::variable;
 use crate::events::Folded;
 use crate::flow::Flow;
 use crate::images;
+use crate::interrupted::asked_by;
 use crate::leading::built;
 use crate::reading;
 use crate::runner::{Live, Runner, Turn};
@@ -102,6 +103,8 @@ impl Flow {
             tiers: led.tiers,
             images,
         };
+        let by = self.runner.person(id);
+        self.store.edit(id, |card| asked_by(card, &by));
         self.runner.send(id, &turn)
     }
 }
