@@ -6,6 +6,7 @@ use crate::lasting::{scope, shown};
 use crate::machine::now;
 use crate::people::Person;
 use crate::projects::Project;
+use crate::review::GONE;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::trust::{self, FULL, Maker, Rule, TOO_FEW};
 use crate::value::{figure, object, string, text};
@@ -17,7 +18,6 @@ const COMPANY: &str = "sso:";
 const ONLY_OPERATORS: &str = "only an operator may make a rule; accept this one instead";
 const NOT_LASTING: &str = "this cannot become a rule; accept it instead";
 const NOT_YOURS: &str = "your rules cover only the tasks you own; accept this one instead";
-const GONE: &str = "that question was already answered or the agent stopped waiting for it";
 
 fn uuid(given: &str) -> bool {
     let plain = |byte: u8| byte.is_ascii_hexdigit() || byte == b'-';
