@@ -3,7 +3,7 @@ import { api, attempt, goTo, open, render, state, widen } from "./app.js";
 import { LOGO } from "./brand.js";
 import { toggleMenu } from "./menu.js";
 import { inboxIcon, inboxNow } from "./marks.js";
-import { avatar } from "./avatar.js";
+import { avatar, squadBadge } from "./avatar.js";
 import { squadOf } from "./squad.js";
 import { createTaskList } from "./tasklist.js";
 import { roleName } from "./users.js";
@@ -32,7 +32,7 @@ export function pickSquad(anchor) {
     placeholder: t("Switch squad…"),
     numbers: true,
     empty: t("No squads yet"),
-    groups: [{ label: t("Squads"), items: state.squads.map((each) => ({ label: each.name, icon: h("i.squad-dot"), on: each.id === state.squad, run: () => switchSquad(each.id) })) }],
+    groups: [{ label: t("Squads"), items: state.squads.map((each) => ({ label: each.name, icon: squadBadge(each.id, each.name), on: each.id === state.squad, run: () => switchSquad(each.id) })) }],
   });
 }
 

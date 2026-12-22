@@ -564,15 +564,11 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 .choice .hint.spin { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ring-strong); border-top-color: var(--text); animation: spin 0.7s linear infinite; }
 .choices.sending .choice:not(.sent) { opacity: 0.45; pointer-events: none; }
 .choices.sending .choice.sent { pointer-events: none; }
-.choice.field { cursor: text; }
-.choice.field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; padding: 0; font: inherit; color: var(--text); cursor: text; }
-.choice.field input::placeholder { color: var(--text-3); }
-.choice.field.on { background: var(--bg-page); border-color: var(--ring-focus); }
 .choice-text { display: flex; flex-direction: column; gap: 1px; padding: 6px 0; min-width: 0; }
 .choice-about { font-size: var(--type-small); color: var(--text-3); }
 .choice.on .choice-about { color: var(--text-2); }
 .question .choice { height: auto; }
-@media (prefers-reduced-motion: no-preference) { .choice:active:not(.field) { transform: scale(0.995); } }
+@media (prefers-reduced-motion: no-preference) { .choice:active { transform: scale(0.995); } }
 .choice-row { display: flex; align-items: center; gap: 4px; }
 .choice-row .choice { flex: 1; }
 .turns { display: flex; gap: 2px; }
