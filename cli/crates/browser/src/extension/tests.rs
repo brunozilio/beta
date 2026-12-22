@@ -23,7 +23,7 @@ fn the_extension_is_written_with_the_port_and_key_and_rewritten_only_when_it_cha
         Some(toolbox::brand::title().as_str())
     );
     let config = fs::read_to_string(folder.join("config.js")).unwrap();
-    assert!(config.contains("PORT = 4321;"));
+    assert!(config.contains("HOME = \"http://127.0.0.1:4321\";"));
     assert!(config.contains(&format!("LOGIC_KEY = \"{}\";", base64::encode(b"key"))));
     assert!(config.contains(&first.build));
     for (path, _) in FILES {
@@ -59,17 +59,6 @@ fn every_file_of_the_extension_folder_is_installed() {
     assert!(missing.is_empty(), "not installed: {missing:?}");
 }
 
-#[test]
-fn a_disconnect_is_remembered_until_the_reconnect_and_reconnecting_twice_is_harmless() {
-    let home = temp("pause");
-    assert!(!marked(&home));
-    mark(&home, true).unwrap();
-    assert!(marked(&home));
-    mark(&home, false).unwrap();
-    mark(&home, false).unwrap();
-    assert!(!marked(&home));
-}
-
 #[cfg(unix)]
 #[test]
 fn the_key_and_the_extension_that_carries_it_are_readable_by_their_owner_alone() {
@@ -89,4 +78,15 @@ fn the_key_and_the_extension_that_carries_it_are_readable_by_their_owner_alone()
     assert_eq!(mode(&key), 0o600);
     assert_eq!(fs::read_to_string(&key).unwrap(), "new");
     let _ = fs::remove_dir_all(&folder);
+}
+
+#[test]
+fn an_extension_for_the_web_reaches_the_site_under_the_path_of_its_person() {
+    let packed = packed("https://a.test", "/api/browser/own/tag", b"key");
+    let text = String::from_utf8_lossy(&packed);
+    assert!(text.contains(r#"HOME = "https://a.test";"#));
+    assert!(text.contains(r#"LOGIC = "https://a.test/api/browser/own/tag/logic.js";"#));
+    assert!(text.contains(r#"SOCKET = "wss://a.test/api/browser/own/tag/socket";"#));
+    assert!(text.contains(&web_build()) && from_the_web(&web_build()));
+    assert!(!text.contains("{{"));
 }

@@ -1,4 +1,4 @@
-import { BUILD, HOME, LOGIC_KEY, SOCKET, VERSION } from "../config.js";
+import { BUILD, HOME, LOGIC, LOGIC_KEY, SOCKET, VERSION } from "../config.js";
 
 const RETRY_MS = 3000;
 const SANDBOX_KINDS = new Set(["chrome", "ask", "cancel", "identity"]);
@@ -48,7 +48,7 @@ export async function verified(key, signature, code) {
 }
 
 async function loadLogic() {
-  const response = await fetch(`${HOME}/api/browser/logic.js`, { cache: "no-store" });
+  const response = await fetch(LOGIC, { cache: "no-store" });
   if (!response.ok) throw new Error(`logic ${response.status}`);
   const code = await response.text();
   if (!(await verified(LOGIC_KEY, response.headers.get("x-logic-signature"), code))) throw new Error("the served logic is not signed by the key of this install");

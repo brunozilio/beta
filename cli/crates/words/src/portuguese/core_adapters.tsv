@@ -11,6 +11,7 @@ Open a session first.	Abra uma sessão primeiro.
 That session is gone; pick another one.	Essa sessão não existe mais; escolha outra.
 The browser did not answer within {} seconds. The page may be stuck or showing a dialog; take a screenshot to check.	O navegador não respondeu em {} segundos. A página pode estar travada ou mostrando um diálogo; tire um print para conferir.
 The browser extension disconnected before it answered. Check that Chrome is still open, then call tabs_context_mcp and try again.	A extensão do navegador desconectou antes de responder. Confira se o Chrome ainda está aberto e tente de novo.
+The browser extension is not connected. Ask the user to open Settings, My account on the web page of {}, install the extension under Browser and keep Chrome open, then try again.	A extensão do navegador não está conectada. Peça ao usuário para abrir Configurações, Minha conta na página web de {}, instalar a extensão em Navegador e manter o Chrome aberto; depois tente de novo.
 The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.	A extensão do navegador não está conectada. Rode /browser, carregue no Chrome a extensão que ele indica (chrome://extensions, Modo do desenvolvedor, Carregar sem compactação), mantenha o Chrome aberto e tente de novo. O ícone dela fica sem selo quando está conectada ao {}.
 this machine gave no random token to ask you with; start the sign-in again	esta máquina não deu um token aleatório para perguntar a você; comece o login de novo
 Use the address the sign-in gave you.	Use o endereço que o login deu a você.
@@ -86,6 +87,7 @@ timed out	tempo esgotado
 wrong remote key	chave remota errada
 {} did not open ({}); open {} in it yourself	{} não abriu ({}); abra {} nele você mesmo
 {} failed; open the address by hand	{} falhou; abra o endereço manualmente
+{} is disconnected from the browser. Ask the user to open Settings, My account on its web page and choose Reconnect under Browser.	{} está desconectado do navegador. Peça ao usuário para abrir Configurações, Minha conta na página web e escolher Reconectar em Navegador.
 {} is disconnected from the browser. Ask the user to run /browser and choose Reconnect.	{} está desconectado do navegador. Rode /browser e escolha Reconectar.
 {} is not a folder on this computer; give its full path.	{} não é uma pasta deste computador; informe o caminho completo.
 {} is not a folder; run the command in an existing folder	{} não é uma pasta; rode o comando numa pasta que exista

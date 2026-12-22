@@ -16,10 +16,13 @@ Audit	Audit
 Back	Retour
 Binary file	Fichier binaire
 Board	Tableau
+Browser	Navigateur
 Cancel	Annuler
 Changes	Modifications
 Clear	Effacer
 Clear the console	Effacer la console
+Click Load unpacked and choose the unzipped folder	Cliquez sur Charger l'extension non empaquetée et choisissez le dossier décompressé
+Click the extension's reload button	Cliquez sur le bouton d'actualisation de l'extension
 Cloning…	Clonage…
 Close	Fermer
 Close the console	Fermer la console
@@ -65,6 +68,7 @@ Getting the link…	Récupération du lien…
 Has a question	A une question
 Hide done	Masquer les terminées
 High	Élevé
+Install	Installer
 Kept planning	Planification poursuivie
 Key	Clé
 Language	Langue
@@ -96,6 +100,7 @@ None connected	Rien de connecté
 Not answered	Sans réponse
 Not found	Introuvable
 Not used in 30 days	Non utilisé en 30 jours
+On this computer	Sur cet ordinateur
 Only admins can run commands	Seuls les administrateurs peuvent lancer des commandes
 Open console	Ouvrir la console
 Open diff	Ouvrir le diff
@@ -103,6 +108,7 @@ Open in editor	Ouvrir dans l'éditeur
 Open issue	Ouvrir le ticket
 Open plan	Ouvrir le plan
 Open pull request	Ouvrir une pull request
+Open the extensions page	Ouvrez la page des extensions
 Open the sign-in page	Ouvrir la page de connexion
 Open this worktree in a terminal	Ouvre ce worktree dans un terminal
 Optional	Facultatif
@@ -118,6 +124,7 @@ Pull request #{} opened	Pull request #{} ouverte
 Push the branch	Pousse la branche
 Question	Question
 Read|tool	Lire
+Reconnect	Reconnecter
 Remove	Retirer
 Remove the comment	Retirer le commentaire
 Remove this folder	Retirer ce dossier
@@ -160,13 +167,20 @@ Task of {}	Tâche de {}
 Tasks	Tâches
 The agent asks	L'agent demande
 Paste the address	Coller l'adresse
+The extension could not be downloaded; try again	L'extension n'a pas pu être téléchargée ; réessayez
 Thinking...	Réflexion...
 Toggle theme	Changer de thème
+Turn on Developer mode	Activez le mode développeur
 Type your answer	Tapez votre réponse
+Unzip the downloaded file	Décompressez le fichier téléchargé
+Unzip the downloaded file over the extension's folder	Décompressez le fichier téléchargé par-dessus le dossier de l'extension
 Up to date	À jour
+Update	Mettre à jour
+Update available	Mise à jour disponible
 Use mine	Utiliser le mien
 Use the server's accounts	Utiliser les comptes du serveur
 Use {}?	Utiliser {} ?
+Waiting for the extension	En attente de l'extension
 When	Quand
 Who	Qui
 Working	En cours

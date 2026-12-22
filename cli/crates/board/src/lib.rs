@@ -78,7 +78,7 @@ mod web;
 pub use acts::Noted;
 pub use board::{Asked, Board, Reply};
 pub use company::Company;
-pub use lending::lends;
+pub use lending::{kept_for, lends};
 pub use opening::Opening;
 pub use people::Person;
 pub use stream::{Heard, Stream};

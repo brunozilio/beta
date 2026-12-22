@@ -8,6 +8,7 @@ pub(super) fn info(device: &str) -> BrowserInfo {
         name: format!("Chrome {device}"),
         platform: "mac".into(),
         version: "1".into(),
+        build: String::new(),
     }
 }
 

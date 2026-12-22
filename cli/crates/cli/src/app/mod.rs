@@ -6,6 +6,7 @@ mod extension;
 pub(crate) mod farewell;
 pub(crate) mod front;
 pub mod gateways;
+mod guest;
 pub mod launcher;
 pub(crate) mod launching;
 pub(crate) mod machine;

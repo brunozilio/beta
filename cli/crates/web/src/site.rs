@@ -1,4 +1,5 @@
 use crate::board::Boarded;
+use crate::browsers::{self, Reaching};
 use crate::directory::Provisioned;
 use crate::door::Door;
 use crate::terminals::Terminals;
@@ -29,6 +30,7 @@ pub struct Site {
     pub noted: Noted,
     pub board: Option<Boarded>,
     pub terminals: Option<Terminals>,
+    pub browsers: Option<Reaching>,
 }
 
 pub type Noted = Box<dyn Fn(Option<&Principal>, &str) + Send + Sync>;
@@ -177,6 +179,7 @@ impl Site {
             ("POST", "/api/connect/code") => self.connected(request, responder),
             ("POST", "/api/connect/leave") => self.disconnect(request, responder),
             ("POST", "/api/terminal" | "/api/terminal/keys") => self.terminal(request, responder),
+            (_, path) if browsers::takes(path) => self.browser(request, responder),
             (_, path) if passkeys::takes(path) => self.passkey(request, responder),
             (_, path) if self.boards(path, request) => self.relay(request, responder),
             ("GET", path) => match pages::page(path) {

@@ -58,7 +58,7 @@ pub(crate) fn head(status: u16, kind: &str, length: Option<usize>) -> String {
     told
 }
 
-fn answered(mut person: TcpStream, answer: &Answer) {
+pub(crate) fn answered(mut person: TcpStream, answer: &Answer) {
     let head = head(answer.status, answer.kind, Some(answer.body.len()));
     let sent = person.write_all(head.as_bytes());
     let _ = sent.and_then(|()| person.write_all(&answer.body));
@@ -135,4 +135,4 @@ impl Site {
 pub type Boarded = Arc<dyn Board>;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

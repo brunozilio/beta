@@ -1,4 +1,5 @@
 mod board;
+mod browsers;
 mod company;
 mod directory;
 mod idp;
@@ -6,11 +7,13 @@ mod kept;
 mod ledger;
 mod pages;
 mod people;
+mod settings;
 mod site;
 
 pub use board::lends;
 pub use pages::Paged;
-pub use site::{Served, remember, team};
+pub use settings::{page, team};
+pub use site::{Served, remember};
 
 use crate::app::sandbox;
 use crate::trail::by_hand;
@@ -93,7 +96,7 @@ pub fn run(asked: Asked) -> Result<(), String> {
             local::private_folder(path)?;
             let (store, _) = crate::app::machine::stores(&home);
             let user = store.config()?.unwrap_or(Value::Null);
-            store.save_config(&site::published(user, &url))?;
+            store.save_config(&settings::published(user, &url))?;
             by_hand(path, "server url", &[("value", &url)]);
             say(&tr!(
                 "People open this server at {}; restart it to use the address.",

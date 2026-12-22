@@ -23,6 +23,8 @@ pub struct Catch {
 pub trait Extension: Send + Sync {
     fn connected(&self) -> Result<Vec<String>, String>;
 
+    fn guided(&self) -> Option<String>;
+
     fn status(&self) -> Result<String, String>;
 
     fn overview(&self) -> Result<Overview, String>;

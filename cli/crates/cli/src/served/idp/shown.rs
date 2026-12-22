@@ -1,6 +1,7 @@
 use super::super::directory::provisioning;
 use super::super::kept;
-use super::super::site::{settings, variable};
+use super::super::settings::settings;
+use super::super::site::variable;
 use json::Value;
 use std::path::Path;
 

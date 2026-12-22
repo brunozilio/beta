@@ -1,4 +1,5 @@
 mod board;
+mod browsers;
 mod connecting;
 mod directory;
 mod door;
@@ -12,6 +13,7 @@ mod terminals;
 mod wording;
 
 pub use board::{Answer, Asked, Board, Boarded, Events, Heard};
+pub use browsers::{Browsers, Reaching};
 pub use directory::Provisioned;
 pub use door::{Door, Standing};
 pub use site::{Noted, Site, serve};

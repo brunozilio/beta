@@ -25,6 +25,18 @@ impl Extension for Hub {
         browser::connected()
     }
 
+    fn guided(&self) -> Option<String> {
+        let person = super::machine::personal();
+        if person.as_ref().is_some_and(|person| !person.tools) {
+            let off = tr!("Off on this server");
+            return Some(off.to_string());
+        }
+        let (page, published) = crate::served::page(&super::startup::home().ok()?);
+        let here = browser::connected().is_ok_and(|connected| !connected.is_empty());
+        (person.is_some() || published && !here)
+            .then(|| tr!("Open {}, then Settings, My account, Browser.", page))
+    }
+
     fn status(&self) -> Result<String, String> {
         let status = browser::status()?;
         let lines: Vec<String> = status.lines().map(words::translate).collect();

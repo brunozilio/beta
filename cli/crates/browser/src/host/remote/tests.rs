@@ -1,4 +1,5 @@
 use super::*;
+use crate::home::Home;
 use crate::host::handler;
 use crate::socket;
 use crate::value::whole;
@@ -13,7 +14,16 @@ fn info(device: &str) -> BrowserInfo {
 fn another_process_reaches_the_hub_through_the_rpc_route_with_the_key() {
     let hub = Hub::default();
     let key = b"0123456789abcdef0123456789abcdef".to_vec();
-    let server = httpd::serve("127.0.0.1:0", 2, handler(hub.clone(), key.clone())).unwrap();
+    let server = httpd::serve(
+        "127.0.0.1:0",
+        2,
+        handler(
+            hub.clone(),
+            key.clone(),
+            Home::own(std::path::Path::new("/nowhere")),
+        ),
+    )
+    .unwrap();
     let (outbox, inbox) = channel();
     let linked = hub.link(info("a"), outbox);
     let answering = hub.clone();

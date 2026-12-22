@@ -11,6 +11,7 @@ Open a session first.	Apri prima una sessione.
 That session is gone; pick another one.	Quella sessione non c'è più; scegline un'altra.
 The browser did not answer within {} seconds. The page may be stuck or showing a dialog; take a screenshot to check.	Il browser non ha risposto entro {} secondi. La pagina potrebbe essere bloccata o mostrare una finestra di dialogo; fai uno screenshot per controllare.
 The browser extension disconnected before it answered. Check that Chrome is still open, then call tabs_context_mcp and try again.	L'estensione del browser si è disconnessa prima di rispondere. Controlla che Chrome sia ancora aperto, poi chiama tabs_context_mcp e riprova.
+The browser extension is not connected. Ask the user to open Settings, My account on the web page of {}, install the extension under Browser and keep Chrome open, then try again.	L'estensione del browser non è connessa. Chiedi all'utente di aprire Impostazioni, Il mio account nella pagina web di {}, installare l'estensione in Browser e tenere Chrome aperto, poi riprova.
 The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.	L'estensione del browser non è connessa. Chiedi all'utente di eseguire /browser, caricare in Chrome l'estensione indicata (chrome://extensions, Modalità sviluppatore, Carica estensione non pacchettizzata) e tenere Chrome aperto, poi riprova. La sua icona non mostra alcun badge quando è connessa a {}.
 this machine gave no random token to ask you with; start the sign-in again	questa macchina non ha dato un token casuale con cui chiedertelo; ricomincia l'accesso
 Use the address the sign-in gave you.	Usa l'indirizzo che l'accesso ti ha dato.
@@ -86,6 +87,7 @@ timed out	tempo scaduto
 wrong remote key	chiave remota errata
 {} did not open ({}); open {} in it yourself	{} non si è aperto ({}); apri tu {} al suo interno
 {} failed; open the address by hand	{} è fallito; apri l'indirizzo a mano
+{} is disconnected from the browser. Ask the user to open Settings, My account on its web page and choose Reconnect under Browser.	{} è disconnesso dal browser. Chiedi all'utente di aprire Impostazioni, Il mio account nella pagina web e scegliere Riconnetti in Browser.
 {} is disconnected from the browser. Ask the user to run /browser and choose Reconnect.	{} è disconnesso dal browser. Chiedi all'utente di eseguire /browser e scegliere Riconnetti.
 {} is not a folder on this computer; give its full path.	{} non è una cartella su questo computer; indica il percorso completo.
 {} is not a folder; run the command in an existing folder	{} non è una cartella; esegui il comando in una cartella esistente

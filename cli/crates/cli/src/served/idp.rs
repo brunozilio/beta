@@ -4,7 +4,7 @@ mod shown;
 use super::company::{self, Reach};
 use super::directory::{provisioning, token};
 use super::kept;
-use super::site::settings;
+use super::settings::settings;
 use board::Company;
 use builtin::store::Store;
 use encoding::base64;

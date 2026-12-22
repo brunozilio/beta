@@ -2,7 +2,9 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 
 use crate::extension::{self, PORT};
+use crate::home;
 use crate::host::{self, Link};
+use crate::served;
 
 pub use crate::hub::BrowserInfo;
 
@@ -14,7 +16,8 @@ pub struct Overview {
 }
 
 pub fn folder() -> Result<PathBuf, String> {
-    Ok(extension::install_now()?.folder)
+    let home = home::here()?;
+    Ok(extension::install(&home.extension(), PORT, &home.secret()?)?.folder)
 }
 
 pub fn connected() -> Result<Vec<String>, String> {
@@ -23,7 +26,7 @@ pub fn connected() -> Result<Vec<String>, String> {
 }
 
 pub fn overview() -> Result<Overview, String> {
-    let folder = extension::install_now()?.folder;
+    let folder = folder()?;
     let link = host::link()?;
     let browsers = link.browsers(&AtomicBool::new(false))?;
     let role = match link {
@@ -37,22 +40,20 @@ pub fn overview() -> Result<Overview, String> {
         role,
         folder,
         browsers,
-        paused: extension::paused(),
+        paused: home::here()?.paused(),
     })
 }
 
 pub fn disconnect() -> Result<(), String> {
-    extension::pause(true)?;
-    host::link()?.drop_all(&AtomicBool::new(false))
+    served::pause(&home::here()?, true)
 }
 
 pub fn reconnect() -> Result<(), String> {
-    extension::pause(false)?;
-    host::link()?.drop_all(&AtomicBool::new(false))
+    served::pause(&home::here()?, false)
 }
 
 pub fn status() -> Result<String, String> {
-    let first = !extension::enabled();
+    let first = !home::enabled();
     let overview = overview()?;
     let folder = overview.folder.display();
     let mut lines = vec![

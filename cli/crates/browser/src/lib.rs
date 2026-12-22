@@ -4,9 +4,11 @@ mod capture;
 mod extension;
 mod files;
 mod find;
+mod home;
 mod host;
 mod hub;
 mod logic;
+pub mod served;
 mod session;
 pub mod setup;
 mod socket;
@@ -14,9 +16,10 @@ mod spec;
 mod status;
 mod tools;
 mod value;
+mod zip;
 
 pub use capture::{Capture, capture};
-pub use extension::{configure, enabled};
+pub use home::{Home, configure, enabled};
 pub use host::{offered, start};
 pub use session::Ask;
 pub use status::{

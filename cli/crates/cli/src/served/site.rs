@@ -1,6 +1,8 @@
 use super::board::{Boarding, opened};
+use super::browsers::Browsers;
 use super::directory::{Kept, provisioning, standing, token};
 use super::ledger::Signed;
+use super::settings::{Settings, settings};
 use super::{company, kept};
 use crate::app::launcher;
 use access::Principal;
@@ -9,51 +11,14 @@ use builtin::store::Store;
 use httpd::Server;
 use json::Value;
 use remote::audit::By;
-use remote::daemon::{Team, Web};
+use remote::daemon::Web;
 use remote::{audit, files, journal, people};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use web::{Door, Provisioned, Reached, Site, Terminals};
 
 const KEPT: &str = "web.json";
-const ADDRESS: &str = "127.0.0.1:4749";
 const PROJECTS: &str = "projects";
-
-pub struct Settings {
-    pub address: String,
-    pub url: Option<String>,
-    pub team: Team,
-}
-
-pub fn settings(config: &Value) -> Settings {
-    let server = config.get("server");
-    let text = |name: &str| {
-        let found = server.and_then(|server| server.get(name));
-        let found = found.and_then(Value::as_str).map(str::trim);
-        found.filter(|text| !text.is_empty()).map(str::to_string)
-    };
-    let url = text("url").map(|url| url.trim_end_matches('/').to_string());
-    let folders = server.and_then(|server| server.get("folders"));
-    let folders = folders.and_then(Value::as_array).unwrap_or_default();
-    let signed = server.is_some_and(|server| server.get("sso").is_some());
-    let private = match text("sessions").as_deref() {
-        Some("all") => false,
-        Some(_) => true,
-        None => signed,
-    };
-    Settings {
-        team: Team {
-            private,
-            folders: folders
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_string)
-                .collect(),
-        },
-        address: text("address").unwrap_or_else(|| ADDRESS.to_string()),
-        url,
-    }
-}
 
 pub(super) fn variable(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|value| !value.is_empty())
@@ -62,22 +27,6 @@ pub(super) fn variable(name: &str) -> Option<String> {
 pub(super) fn configured(home: &Path) -> Value {
     let (store, _) = crate::app::machine::stores(&home.to_string_lossy());
     store.config().ok().flatten().unwrap_or(Value::Null)
-}
-
-pub fn team(home: &str) -> Team {
-    settings(&configured(Path::new(home))).team
-}
-
-pub fn published(user: Value, url: &str) -> Value {
-    let without = |value: &Value, name: &str| -> Vec<(String, Value)> {
-        let fields = value.as_object().unwrap_or_default().iter();
-        fields.filter(|(each, _)| each != name).cloned().collect()
-    };
-    let mut server = without(user.get("server").unwrap_or(&Value::Null), "url");
-    server.push(("url".to_string(), Value::String(url.to_string())));
-    let mut fields = without(&user, "server");
-    fields.push(("server".to_string(), Value::Object(server)));
-    Value::Object(fields)
 }
 
 pub(super) fn projects(home: &Path, own: Option<String>) -> Result<String, String> {
@@ -198,6 +147,17 @@ impl Served {
         board.map_err(noted).ok()
     }
 
+    fn browsers(&self, board: Option<Arc<Board>>, published: bool) -> Option<web::Reaching> {
+        let home = self.home.clone();
+        board.map(|board| {
+            Arc::new(Browsers {
+                home,
+                board,
+                published,
+            }) as web::Reaching
+        })
+    }
+
     pub fn open_in(&self, given: Option<Given>) -> Result<String, String> {
         let url = self.start(given)?;
         remember(&self.home, true)?;
@@ -226,6 +186,7 @@ impl Served {
         let shown = board
             .clone()
             .map(|board| Arc::new(Boarding(board)) as web::Boarded);
+        let browsers = self.browsers(board.clone(), url.is_some());
         let home = self.home.clone();
         let noted = move |who: Option<&Principal>, what: &str| match who {
             Some(who) => By {
@@ -244,6 +205,7 @@ impl Served {
             noted: Box::new(noted),
             board: shown,
             terminals: Some(self.terminals(root)),
+            browsers,
             private: team.private,
         });
         let server = match server {
@@ -274,6 +236,7 @@ impl Web for Served {
     fn close(&self) {
         if let Some(running) = self.running().take() {
             running.server.stop();
+            browser::served::close();
             if let Some(board) = running.board {
                 board.stop();
             }

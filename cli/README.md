@@ -192,7 +192,7 @@ Com `shift+tab`, o agente só lê e pensa: entende o pedido, faz as perguntas qu
 O agente entende o código como uma IDE: sabe onde cada função é definida, quem a usa e quais erros existem, em Java, Python e TypeScript. Instale com `/lsp`.
 
 ## Browser
-Com `/browser`, o agente usa o seu Chrome para validar uma tela como uma pessoa faria: navega, clica, lê a página e tira screenshots.
+Com `/browser`, o agente usa o seu Chrome para validar uma tela como uma pessoa faria: navega, clica, lê a página e tira screenshots. No web, local ou em um servidor, cada pessoa instala a extensão em Configurações, Minha conta, Navegador, e só as mensagens dela usam o Chrome dela.
 
 ## Memória
 O agente lembra das suas preferências e correções de uma sessão para outra, e organiza essa memória sozinho.
