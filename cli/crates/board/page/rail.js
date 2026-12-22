@@ -37,12 +37,9 @@ export function initials(name) {
   return (words[0][0] + words[words.length - 1][0]).toUpperCase();
 }
 
-export function visible(cards, { hideDone, search }) {
+export function visible(cards, search) {
   const query = String(search || "").trim().toLowerCase();
-  return cards.filter((item) => {
-    if (hideDone && item.column === "done") return false;
-    return !query || `${item.key || ""} ${item.title}`.toLowerCase().includes(query);
-  });
+  return cards.filter((item) => !query || `${item.key || ""} ${item.title}`.toLowerCase().includes(query));
 }
 
 export function found(items, query) {

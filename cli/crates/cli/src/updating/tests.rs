@@ -17,9 +17,16 @@ fn scratch(name: &str) -> PathBuf {
     folder
 }
 
+const LINUX: &str = "uname() { case $1 in -s) echo Linux ;; *) echo x86_64 ;; esac; }";
+const MAC: &str = "uname() { case $1 in -s) echo Darwin ;; *) echo arm64 ;; esac; }";
+
 fn sh(folder: &Path, text: &str, version: &str) -> Output {
+    on(LINUX, folder, text, version)
+}
+
+fn on(machine: &str, folder: &Path, text: &str, version: &str) -> Output {
     Command::new("sh")
-        .args(["-c", text])
+        .args(["-c", &format!("{machine}\n{text}")])
         .current_dir(folder)
         .env("INSTALL_FROM", format!("file://{}", folder.display()))
         .env("INSTALL_INTO", folder.join("bin"))
@@ -56,12 +63,7 @@ fn a_newer_version_replaces_the_program_where_it_is() {
     fs::write(&board, "a program of its own, before").unwrap();
     let release = format!(
         r#"set -eu
-        case "$(uname -s)-$(uname -m)" in
-          Linux-x86_64) on=x86_64-unknown-linux-musl ;;
-          Linux-*) on=aarch64-unknown-linux-musl ;;
-          *) on=aarch64-apple-darwin ;;
-        esac
-        built={name}-{NEWER}-$on
+        built={name}-{NEWER}-x86_64-unknown-linux-musl
         mkdir -p "$built" "download/{NEWER}"
         echo new > "$built/{name}"
         tar -czf "download/{NEWER}/$built.tar.gz" "$built"
@@ -76,5 +78,20 @@ fn a_newer_version_replaces_the_program_where_it_is() {
     let program = fs::read_to_string(folder.join("bin").join(name)).unwrap();
     assert_eq!(program, "new\n");
     assert!(!board.exists());
+    fs::remove_dir_all(folder).unwrap();
+}
+
+#[test]
+fn a_machine_with_no_build_is_told_to_build_it_and_keeps_its_program() {
+    let folder = scratch("mac");
+    let program = folder.join("bin").join(sys::brand::name());
+    fs::write(&program, "old").unwrap();
+    let ran = on(MAC, &folder, &script(), NEWER);
+    let said = String::from_utf8_lossy(&ran.stderr).into_owned();
+    assert!(
+        !ran.status.success() && said.contains("no build for Darwin arm64"),
+        "{said}"
+    );
+    assert_eq!(fs::read_to_string(program).unwrap(), "old");
     fs::remove_dir_all(folder).unwrap();
 }

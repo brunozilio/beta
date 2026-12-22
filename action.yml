@@ -63,8 +63,7 @@ runs:
         fi
         case "$RUNNER_ARCH" in
           X64) target=x86_64-unknown-linux-musl ;;
-          ARM64) target=aarch64-unknown-linux-musl ;;
-          *) echo "::error::no build for the $RUNNER_ARCH runner; use an x64 or arm64 one"; exit 1 ;;
+          *) echo "::error::no build for the $RUNNER_ARCH runner; use an x64 one"; exit 1 ;;
         esac
         name=$(sed -n 's/^name = "\(.*\)"$/\1/p' "$BRAND")
         tag=()

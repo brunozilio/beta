@@ -1,13 +1,11 @@
-import { h, icon, ago, replace } from "./dom.js";
+import { h, icon, replace } from "./dom.js";
 import { api, attempt, goTo, open, render, state, widen } from "./app.js";
 import { LOGO } from "./brand.js";
-import { rowGlyph } from "./cardglyph.js";
 import { toggleMenu } from "./menu.js";
-import { visible } from "./rail.js";
 import { inboxIcon, inboxNow } from "./marks.js";
-import { tasked } from "./layout.js";
 import { avatar } from "./avatar.js";
-import { ofSquad, squadOf } from "./squad.js";
+import { squadOf } from "./squad.js";
+import { createTaskList } from "./tasklist.js";
 import { roleName } from "./users.js";
 import { t } from "./words.js";
 
@@ -75,29 +73,13 @@ export function createSide() {
   const person = h("span.side-label");
   const me = h("button.side-item.side-me", { "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => account() }, face, person);
 
-  const hideDone = h("button.side-hide", { type: "button", role: "switch", "aria-checked": "false", onclick: () => ((state.hideDone = !state.hideDone), update()) }, t("Hide done"), h("i", { "aria-hidden": "true" }));
-  const field = h("input", {
-    placeholder: t("Search tasks"),
-    "aria-label": t("Search tasks"),
-    spellcheck: "false",
-    autocomplete: "off",
-    oninput: () => ((state.search = field.value), rows()),
-    onkeydown: (event) => event.key === "Escape" && field.value && (event.stopPropagation(), (field.value = state.search = ""), rows()),
-  });
-  const list = h("div.side-rows");
-  const tasks = h(
-    "section.side-tasks",
-    { "aria-label": t("Tasks") },
-    h("div.side-section", {}, h("h2", {}, t("Tasks")), hideDone),
-    h("label.side-search", {}, icon("search"), field),
-    list,
-  );
+  const tasks = createTaskList(go);
   const element = h(
     "nav.rail",
     { "aria-label": t("Main navigation") },
     h("div.side-head", {}, team, collapse),
     h("div.side-list", {}, places.map((each) => each.element)),
-    tasks,
+    tasks.element,
     h("div.side-list", {}, settings.element, me),
   );
 
@@ -130,26 +112,6 @@ export function createSide() {
     tipped(inbox.element, label, inbox.keys);
   }
 
-  function rows() {
-    const mine = ofSquad(state.cards, state);
-    const shown = visible(mine, { hideDone: state.hideDone, search: state.search });
-    const opened = state.view.name === "card" ? tasked(state.view).panes.map((pane) => pane.id) : [];
-    replace(
-      list,
-      shown.length
-        ? shown.map((item) =>
-            h(
-              `button.side-row${opened.includes(item.id) ? ".on" : ""}`,
-              { "data-id": item.id, onclick: () => go({ name: "card", id: item.id }), title: item.key ? `${item.key} · ${item.title}` : item.title, "aria-current": state.view.id === item.id && opened.includes(item.id) ? "page" : null },
-              rowGlyph(item),
-              h("span.name", {}, item.title),
-              h("span.age", {}, ago(item.updatedAt)),
-            ),
-          )
-        : h("div.side-empty", {}, mine.length ? t("No matches") : t("No tasks yet")),
-    );
-  }
-
   function update() {
     element.classList.toggle("wide", state.wide);
     const squad = squadOf(state);
@@ -176,10 +138,7 @@ export function createSide() {
     person.textContent = shownAs;
     me.setAttribute("aria-label", shownAs);
     tipped(me, shownAs);
-    hideDone.setAttribute("aria-checked", String(state.hideDone));
-    hideDone.classList.toggle("on", state.hideDone);
-    if (field.value !== state.search) field.value = state.search;
-    rows();
+    tasks.update();
   }
 
   return { element, update };

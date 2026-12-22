@@ -66,7 +66,6 @@ Folders	Ordner
 From the server	Vom Server
 Getting the link…	Link wird geholt…
 Has a question	Hat eine Frage
-Hide done	Fertige ausblenden
 High	Hoch
 Install	Installieren
 Kept planning	Weiter geplant
@@ -564,11 +563,8 @@ Execute model	Ausführungsmodell
 {} model	Modell {}
 Model and effort	Modell und Aufwand
 Model and effort: {}	Modell und Aufwand: {}
-Power	Leistung
 Faster	Schneller
 Smarter	Klüger
-Advanced	Erweitert
-Reset to default	Auf Standard zurücksetzen
 Managed under Server	Unter Server verwaltet
 AI providers: off on this server	KI-Anbieter: auf diesem Server aus
 Connectors: off on this server	Konnektoren: auf diesem Server aus
@@ -645,6 +641,25 @@ Nothing recorded yet	Noch nichts aufgezeichnet
 Open squad	Squad öffnen
 Open person	Person öffnen
 Raw record	Rohdatensatz
+Run {}	{} ausführen
+Edit {}	{} bearbeiten
+Create {}	{} anlegen
+Allow {}	{} erlauben
+Approve the plan	Plan genehmigen
+Answer a question	Eine Frage beantworten
+Review the changes	Änderungen prüfen
+Review +{} −{}	+{} −{} prüfen
+{} waits on you	{} wartet auf dich
+{} wait on you	{} warten auf dich
+Paused|group	Pausiert
+Drafts	Entwürfe
+Fix a bug	Einen Fehler beheben
+Add a feature	Eine Funktion hinzufügen
+Clean up code	Code aufräumen
+Fix|start	Behebe
+Add|start	Ergänze
+Clean up|start	Bereinige
+What should {} build first?	Was soll {} zuerst bauen?
 Answer|verb	Antworten
 Plan|verb	Planen
 Next cluster	Nächste Gruppe
