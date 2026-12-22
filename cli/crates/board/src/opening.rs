@@ -6,7 +6,6 @@ use crate::delivery::Delivery;
 use crate::flow::Flow;
 use crate::hub::Hub;
 use crate::jira::Tracker;
-use crate::lending::BOARD;
 use crate::machine::Programs;
 use crate::mine::Mine;
 use crate::projects::{Project, Projects, checked};
@@ -24,6 +23,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
+use toolbox::tasks::BOARD;
 
 const REFRESH: Duration = Duration::from_secs(60);
 
