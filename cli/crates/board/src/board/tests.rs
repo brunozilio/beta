@@ -253,7 +253,7 @@ fn heard_everything(log: &str) {
     assert!(log.contains("<details><summary>Plan</summary>\n\n# The plan"));
     assert!(log.contains("--permission-mode plan --effort low --trust-workspace"));
     assert!(
-        log.contains(r#"{"type":"review","verdict":"manual","id":1}"#),
+        log.contains(r#"{"type":"review","verdict":"manual","mode":"accept_edits","id":1}"#),
         "{log}"
     );
 }
@@ -850,8 +850,42 @@ fn an_approver_approves_a_plan_but_only_an_operator_turns_on_auto_mode() {
     assert_eq!(call(&board, &approver(), (&answer, manual)).0, 200);
     let other = asking(&board, "Ship that");
     let answer = format!("POST /api/cards/{other}/answer");
+    assert_ne!(call(&board, &operator(), (&answer, bypass)).0, 200);
+    folder.write("home/config.json", r#"{"sandbox":"docker"}"#);
     assert_eq!(call(&board, &operator(), (&answer, bypass)).0, 200);
     waited(|| folder.read("log").contains(r#""verdict":"bypass""#));
+    board.stop();
+}
+
+#[test]
+fn whoever_drives_moves_the_mode_of_a_task_while_it_works_and_free_only_in_a_sandbox() {
+    let Bench { folder, board } = bench("moding");
+    let id = asking(&board, "Ship it");
+    let path = format!("PATCH /api/cards/{id}");
+    let moved = |who: &Person, mode: &str| {
+        let body = format!(r#"{{"buildMode":"{mode}"}}"#);
+        call(&board, who, (&path, &body)).0
+    };
+    assert_eq!(moved(&approver(), "default"), 403);
+    assert_eq!(moved(&operator(), "plan"), 400);
+    assert_eq!(moved(&operator(), "bypass"), 409);
+    assert_eq!(moved(&operator(), "default"), 200);
+    let line = r#"{"type":"mode","mode":"#;
+    assert!(!folder.read("log").contains(line));
+    board.flow.store.change(&id, |card| {
+        card.say("column", "working");
+        card.say("planState", "accepted");
+    });
+    folder.write("home/config.json", r#"{"sandbox":"docker"}"#);
+    assert_eq!(moved(&operator(), "bypass"), 200);
+    waited(|| folder.read("log").contains(&format!(r#"{line}"bypass"}}"#)));
+    let card = board.flow.card(&id).unwrap();
+    assert_eq!(board.flow.mode(&card), "bypass");
+    folder.write("home/config.json", "{}");
+    assert_eq!(board.flow.mode(&card), "accept_edits");
+    let acts = folder.read("acts");
+    assert!(acts.contains(" mode mode=bypass"), "{acts}");
+    assert!(acts.contains("mode refused mode=default"), "{acts}");
     board.stop();
 }
 

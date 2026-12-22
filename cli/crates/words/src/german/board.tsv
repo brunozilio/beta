@@ -614,7 +614,6 @@ Usual time, last 30 days	Übliche Zeit, letzte 30 Tage
 {} left|one	noch {}
 {} left	noch {}
 Conversation	Unterhaltung
-Nothing yet	Noch nichts
 Open in review	Im Review öffnen
 No changes left in this file	Keine Änderungen mehr in dieser Datei
 Add a step	Schritt hinzufügen
@@ -906,7 +905,6 @@ Show changes	Änderungen zeigen
 Hide changes	Änderungen ausblenden
 Panel	Bereich
 Progress	Fortschritt
-Models	Modelle
 Asked for changes	Hat Änderungen verlangt
 Conflict	Konflikt
 Conflict with {}	Konflikt mit {}
@@ -980,3 +978,6 @@ Updated the steps	Schritte aktualisiert
 Updating the steps	Schritte werden aktualisiert
 Exit {}	Exit {}
 In the background	Im Hintergrund
+Ask|mode	Fragen
+Free|mode	Frei
+Mode	Modus

@@ -1,6 +1,8 @@
-use crate::card::{Card, mode_for};
+use crate::card::Card;
+use crate::moding::{ASK, EDIT, FREE};
 use crate::prompts::revising;
 use crate::replanning::Edited;
+use crate::resuming::mode_of;
 use crate::value::{list, object, said, string, text, whole};
 use json::Value;
 
@@ -43,9 +45,7 @@ pub fn halted(card: &Card) -> bool {
 pub fn allowed_already(card: &Card, ask: &Value) -> bool {
     text(ask, "ask") == "permission"
         && text(ask, "reason").is_empty()
-        && (card.allows_edits()
-            || card.is("column", "working")
-            || card.is("mode", mode_for("working")))
+        && (card.allows_edits() || [EDIT, FREE].contains(&mode_of(card)))
         && EDITS.contains(&text(ask, "tool"))
 }
 
@@ -175,13 +175,13 @@ fn review(body: &Value) -> Result<Answered, String> {
     let manual = "Yes, and manually approve edits";
     match given {
         "dismiss" => return Ok(verdict("dismissed", "Dismissed", None)),
-        "accept" => return Ok(verdict("manual", "Approved", Some("accept_edits"))),
+        "accept" => return Ok(verdict("manual", "Approved", Some(EDIT))),
         "bypass" => {
-            let mut answered = verdict("bypass", "Yes, and use auto mode", Some("bypass"));
+            let mut answered = verdict("bypass", "Yes, and use auto mode", Some(FREE));
             answered.lifts = true;
             return Ok(answered);
         }
-        "manual" => return Ok(verdict("manual", manual, Some("default"))),
+        "manual" => return Ok(verdict("manual", manual, Some(ASK))),
         _ => {}
     }
     let comments = comments_of(body.get("comments"));

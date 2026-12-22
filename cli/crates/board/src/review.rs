@@ -1,14 +1,15 @@
 use crate::asks::{
     Answered, Comment, accepted, answered, changing, comments_of, listed, pending, quoted,
 };
-use crate::card::{Card, item, mode_for, spoken};
+use crate::card::{Card, item, spoken};
 use crate::flow::Flow;
 use crate::machine::now;
+use crate::moding::{EDIT, FREE, UNBOXED, choose, chosen};
 use crate::people::Person;
 use crate::probing::STUCK;
 use crate::prompts::{implementing, planning, revising};
 use crate::replanning::{Edited, edited};
-use crate::resuming::unplanned;
+use crate::resuming::{mode_of, unplanned};
 use crate::value::{figure, object, set, string, text, whole};
 use access::Role;
 use json::Value;
@@ -116,7 +117,10 @@ fn reviewed(card: &mut Card, by: &Person, given: &Answered) {
     approved(card, (by, &given.said), edited);
     card.say("planState", "accepted");
     card.say("column", "working");
-    card.say("mode", mode_for("working"));
+    if let Some(mode) = given.mode.filter(|mode| *mode != EDIT) {
+        choose(card, mode);
+    }
+    card.say("mode", mode_of(card));
 }
 
 impl Flow {
@@ -128,7 +132,7 @@ impl Flow {
         Ok(())
     }
 
-    fn settle(&self, by: &Person, id: &str, (ask, given): (&Value, Answered)) -> Told {
+    fn settle(&self, by: &Person, id: &str, (ask, mut given): (&Value, Answered)) -> Told {
         let card = self.card(id)?;
         let asked = whole(ask, "asked").unwrap_or_default();
         if given.tells {
@@ -136,6 +140,13 @@ impl Flow {
         }
         if given.lifts && !by.is_at_least(Role::Operator) {
             return Err(ONLY_OPERATORS_LIFT.to_string());
+        }
+        if given.lifts && !self.sandboxed() {
+            return Err(UNBOXED.to_string());
+        }
+        if given.mode == Some(EDIT) {
+            let mode = chosen(&card).filter(|mode| *mode != FREE || self.sandboxed());
+            given.reply.push(("mode", string(mode.unwrap_or(EDIT))));
         }
         let item = text(ask, "id");
         let marked = |status: &str, said: Option<&str>| {

@@ -248,3 +248,5 @@ It ended with status {}:	Terminou com status {}:
 It had shown this before:	Antes disso mostrou:
 This step did not work. The agent was told why and goes on from there.	Este passo não deu certo. O agente já sabe o motivo e segue a partir daí.
 A protection of this project wants your answer first. Look at what is asked before accepting.	Uma proteção deste projeto quer a sua resposta antes. Veja o que é pedido antes de aceitar.
+choose default, accept_edits or bypass	escolha default, accept_edits ou bypass
+this server runs commands without a sandbox; turn it on first	este servidor executa comandos sem sandbox; ative-o primeiro

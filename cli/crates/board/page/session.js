@@ -9,7 +9,6 @@ import { createPullBlock } from "./pullblock.js";
 import { FIXES, fixNow } from "./pulls.js";
 import { askFix } from "./mergeway.js";
 import { createProgress } from "./taskprogress.js";
-import { createTaskModels } from "./taskmodels.js";
 import { createFollow, growth } from "./follow.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
@@ -45,7 +44,6 @@ export function mountSession(root, id, pane) {
   scroller.append(inner);
   const centre = h("section.task-centre", { tabindex: "-1", "aria-label": t("Conversation") }, scroller);
   const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, lines: linesOf(id) });
-  const models = createTaskModels(id);
   const progress = createProgress((item) => (pane.settle(), pick(item)));
   const pulled = createPullBlock({ id, read: () => pane.reading.counted(), onReview: () => pane.stage("review") });
   changes.element.append(pulled.element);
@@ -377,9 +375,8 @@ export function mountSession(root, id, pane) {
     if (card?.worktree && view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
     if (shown) {
       progress.paint(card);
-      models.paint();
       pulled.update();
-      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view) && !pulled.reviews(), lead: progress.element, foot: [models.element, summary].filter(Boolean), bare: shown !== "files" });
+      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view) && !pulled.reviews(), lead: progress.element, foot: [summary].filter(Boolean), bare: shown !== "files" });
     }
     if (changes.element.hidden === !shown) return;
     const show = () => {

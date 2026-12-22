@@ -3,6 +3,7 @@ use crate::card::{Card, mode_for, spoken};
 use crate::events::pending_dialog;
 use crate::flow::Flow;
 use crate::guarding::free;
+use crate::moding::chosen;
 use crate::people::Person;
 use crate::probing::STUCK;
 use crate::review::ONLY_OPERATORS;
@@ -33,14 +34,20 @@ pub fn building(card: &Card) -> bool {
 }
 
 pub fn mode_of(card: &Card) -> &'static str {
-    match building(card) {
-        true => mode_for("working"),
-        false => mode_for(card.text("column")),
+    let column = card.text("column");
+    let planning = matches!(column, "backlog" | "planning");
+    match chosen(card).filter(|_| !planning) {
+        Some(mode) => mode,
+        None if building(card) => mode_for("working"),
+        None => mode_for(column),
     }
 }
 
 pub fn rested(card: &mut Card) -> bool {
-    let usual = mode_for(card.text("column"));
+    let usual = match card.text("column") {
+        "working" => mode_of(card),
+        column => mode_for(column),
+    };
     let other = !card.works() && !card.is("state", "waiting") && !card.is("mode", usual);
     if other {
         card.say("mode", usual);
