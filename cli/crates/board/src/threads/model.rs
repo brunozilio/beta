@@ -18,6 +18,7 @@ pub struct Stamp {
 pub struct Comment {
     pub id: String,
     pub by: Who,
+    pub from: String,
     pub text: String,
     pub at: u64,
     pub edited: Option<u64>,
@@ -98,6 +99,7 @@ impl Comment {
         Comment {
             id: text(value, "id").to_string(),
             by: Who::read(value.get("by").unwrap_or(&Value::Null)),
+            from: text(value, "from").to_string(),
             text: text(value, "text").to_string(),
             at: number(value, "at").unwrap_or(0),
             edited: number(value, "edited"),
@@ -117,14 +119,18 @@ impl Comment {
             .iter()
             .filter(|(_, people)| !people.is_empty());
         let edited = self.edited.map_or(Value::Null, figure);
-        object(vec![
+        let mut fields = vec![
             ("id", string(&self.id)),
             ("by", self.by.value()),
             ("text", string(&self.text)),
             ("at", figure(self.at)),
             ("edited", edited),
             ("reactions", Value::Object(kept.map(each).collect())),
-        ])
+        ];
+        if !self.from.is_empty() {
+            fields.push(("from", string(&self.from)));
+        }
+        object(fields)
     }
 }
 

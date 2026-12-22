@@ -82,6 +82,7 @@ export function mountTask(main, { id, look }) {
       if (narrow) overlay(edge);
       else if (side.fold.shut()) side.fold.onShut(false);
     },
+    settle: () => over && overlay(""),
   };
 
   function overlay(edge) {

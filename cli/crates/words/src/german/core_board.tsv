@@ -192,6 +192,18 @@ the audit filter `{}` is not a time in milliseconds; pick the period again	der A
 the audit filter `{}` is too long or holds a control character; choose it again from the list	der Audit-Filter `{}` ist zu lang oder enthält ein Steuerzeichen; wähle ihn erneut aus der Liste
 the gh on the server is too old to sign in here; update gh there and connect again	das gh auf dem Server ist zu alt, um sich hier anzumelden; aktualisiere gh dort und verbinde erneut
 gh ended the sign-in without saying why; connect again	gh hat die Anmeldung ohne Angabe eines Grundes beendet; verbinde erneut
+The server stopped during the second opinion; ask again	Der Server hielt während der zweiten Meinung an; frage erneut
+a second opinion is already being read; wait for it or stop it	eine zweite Meinung läuft bereits; warte darauf oder halte sie an
+choose one of the models offered for the second opinion	wähle eines der angebotenen Modelle für die zweite Meinung
+send, ignore or bring back a point of the second opinion	sende, ignoriere oder hole einen Punkt der zweiten Meinung zurück
+that code changed since the second opinion; ask again	dieser Code hat sich seit der zweiten Meinung geändert; frage erneut
+that model gave no answer; ask again or choose another model	dieses Modell gab keine Antwort; frage erneut oder wähle ein anderes Modell
+that model's answer could not be read; ask again or choose another model	die Antwort dieses Modells war nicht lesbar; frage erneut oder wähle ein anderes Modell
+that point of the second opinion is gone; reload the review	dieser Punkt der zweiten Meinung ist weg; lade die Prüfung neu
+the second opinion took too long; ask again or choose another model	die zweite Meinung dauerte zu lange; frage erneut oder wähle ein anderes Modell
+there are no changes to read yet	es gibt noch keine Änderungen zu lesen
+these changes are too big for a second opinion; review them by hand	diese Änderungen sind zu groß für eine zweite Meinung; prüfe sie von Hand
+wait for the agent to finish, then ask for a second opinion	warte, bis der Agent fertig ist, und bitte dann um eine zweite Meinung
 Always accepted	Immer angenommen
 Accepted by a rule	Durch eine Regel angenommen
 a squad holds at most 50 rules; remove one first	ein Squad hat höchstens 50 Regeln; entfernen Sie zuerst eine

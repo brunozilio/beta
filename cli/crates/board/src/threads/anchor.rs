@@ -1,6 +1,6 @@
 use crate::threads::model::Thread;
 
-const HEAD: &str = "diff --git ";
+pub const HEAD: &str = "diff --git ";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Changed {
@@ -10,14 +10,14 @@ pub struct Changed {
     pub text: String,
 }
 
-fn named(line: &str) -> String {
+pub fn path_of(line: &str) -> String {
     match line.find(" b/") {
         Some(at) => line[at + 3..].to_string(),
         None => line.get(HEAD.len()..).unwrap_or("").to_string(),
     }
 }
 
-fn starts(line: &str) -> Option<(u64, u64)> {
+pub fn starts(line: &str) -> Option<(u64, u64)> {
     let rest = line.strip_prefix("@@ -")?;
     let (old, rest) = rest.split_once(" +")?;
     let new = rest.split(' ').next()?;
@@ -33,7 +33,7 @@ struct Reading {
 impl Reading {
     fn read(&mut self, line: &str, found: &mut Vec<Changed>) {
         if line.starts_with(HEAD) {
-            self.path = Some(named(line));
+            self.path = Some(path_of(line));
             self.at = None;
             return;
         }
@@ -84,14 +84,21 @@ pub fn find<'a>(lines: &'a [Changed], path: &str, side: &str, line: u64) -> Opti
         .find(|each| each.path == path && each.side == side && each.line == line)
 }
 
-fn moved(lines: &[Changed], thread: &Thread) -> Option<u64> {
-    if thread.code.trim().is_empty() {
+pub fn matched(
+    lines: &[Changed],
+    (path, side, code): (&str, &str, &str),
+    line: u64,
+) -> Option<u64> {
+    if find(lines, path, side, line).is_some_and(|each| each.text == code) {
+        return Some(line);
+    }
+    if code.trim().is_empty() {
         return None;
     }
-    let same = lines.iter().filter(|each| {
-        each.path == thread.path && each.side == thread.side && each.text == thread.code
-    });
-    let nearest = same.min_by_key(|each| each.line.abs_diff(thread.line));
+    let same = lines
+        .iter()
+        .filter(|each| each.path == path && each.side == side && each.text == code);
+    let nearest = same.min_by_key(|each| each.line.abs_diff(line));
     nearest.map(|each| each.line)
 }
 
@@ -99,11 +106,9 @@ pub fn anchored(threads: &mut [Thread], diff: &str) -> bool {
     let lines = changed(diff);
     let mut any = false;
     for thread in threads.iter_mut() {
-        let here = find(&lines, &thread.path, &thread.side, thread.line);
-        let (line, outdated) = match here.filter(|each| each.text == thread.code) {
-            Some(_) => (thread.line, false),
-            None => moved(&lines, thread).map_or((thread.line, true), |line| (line, false)),
-        };
+        let place = (&*thread.path, &*thread.side, &*thread.code);
+        let now = matched(&lines, place, thread.line);
+        let (line, outdated) = (now.unwrap_or(thread.line), now.is_none());
         if (line, outdated) != (thread.line, thread.outdated) {
             (thread.line, thread.outdated) = (line, outdated);
             any = true;
