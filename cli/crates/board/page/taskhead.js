@@ -5,9 +5,9 @@ import { t } from "./words.js";
 
 const item = (label, icon, run, rest = {}) => ({ label, icon, run, ...rest });
 
-export function headGroups({ views, look, onLook, sides, over, onSide, actions }) {
-  const shown = views.map((view) => item(view.title(), view.glyph, () => view.id !== look && onLook(view.id), { on: view.id === look }));
-  const panels = sides.map((side) => item(over === side.edge ? side.hide : side.show, icon("sidebar", side.edge === "end" ? "flipped" : ""), () => onSide(side.edge), side.count ? { side: side.count() } : {}));
+export function headGroups({ views, onLook, sides, over, onSide, actions }) {
+  const shown = views.map((view) => item(view.title(), view.glyph, () => onLook(view.id)));
+  const panels = sides.map((side) => item(over === side.edge ? side.hide : side.show, icon("sidebar", side.edge === "end" ? "flipped" : ""), () => onSide(side.edge), side.count?.() ? { side: side.count() } : {}));
   return [{ items: shown }, { items: panels }, ...actions].filter((group) => group.items.length);
 }
 
@@ -50,5 +50,5 @@ export function createTaskHead({ onBack, groups }) {
     step.hidden = !label;
   }
 
-  return { element, update, next };
+  return { element, update, next, focus: () => more.focus({ preventScroll: true }) };
 }

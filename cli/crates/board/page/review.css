@@ -22,6 +22,7 @@
 .rv { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 304px; min-width: 0; min-height: 0; }
 .rv.bare { grid-template-columns: minmax(0, 1fr); }
 .rv-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; padding: 24px 24px var(--dock-room); }
+.rv-main:focus { outline: none; }
 .rv.bare .rv-body { flex: 1; display: flex; }
 .rv-head { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; row-gap: 10px; max-width: 1040px; margin: 0 auto 16px; }
 .rv-title { margin: 0; font-size: var(--type-title); font-weight: 500; color: var(--text); }
@@ -201,19 +202,7 @@
   .rv-react:active, .rv-picker button:active { transform: scale(0.94); }
   @starting-style { .rv-picker { transform: scale(0.96); } }
 }
-.rv.mapped { grid-template-columns: 256px minmax(0, 1fr) 304px; }
-.rv-rail { min-height: 0; padding: 12px 8px 16px; border-right: 1px solid var(--line); overflow-y: auto; }
-.rv-rail:empty { display: none; }
 .rv-label { display: flex; align-items: center; gap: 8px; height: 32px; margin: 0; padding: 0 10px; font-size: var(--type-ui); font-weight: 500; color: var(--text-3); }
-.rv-cluster-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.rv-cluster { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; column-gap: 12px; width: 100%; height: 36px; padding: 0 10px; border-radius: var(--radius-m); font-size: var(--type-ui); color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
-.rv-cluster.on { background: var(--bg-selected); color: var(--text); font-weight: 500; transition-duration: 0s; }
-.rv-cluster:focus-visible { outline: 2px solid var(--ring-strong); outline-offset: -2px; }
-.rv-cluster-i { width: 16px; height: 16px; display: grid; place-items: center; color: var(--text-3); }
-.rv-cluster-i.done { color: var(--unread); }
-.rv-cluster-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-cluster-name.other { font-style: italic; }
-.rv-start { font-size: var(--type-small); font-weight: 400; color: var(--text-3); white-space: nowrap; }
 .rv.mapped .rv-main { padding-top: 20px; }
 .rv.mapped .rv-head { align-items: center; row-gap: 0; margin-bottom: 20px; }
 .rv.mapped .rv-title { font-size: 20px; font-weight: 600; line-height: 28px; letter-spacing: -0.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -268,7 +257,7 @@
 .rv-box-caption { font-size: var(--type-ui); color: var(--text); }
 @keyframes rv-box-in { from { opacity: 0; } }
 @media (hover: hover) {
-  .rv-cluster:not(.on):hover, .rv-tab:not(.on):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
+  .rv-tab:not(.on):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   .rv-shot-open:hover span { opacity: 1; transition-duration: 0s; }
   .rv-box-close:hover { background-color: var(--bg-selected); color: var(--text); }
 }
@@ -283,10 +272,9 @@
 @media (prefers-reduced-motion: reduce) {
   .rv-box { animation: none; }
 }
-.view-pane.narrow :is(.rv, .rv.mapped) { grid-template-columns: minmax(0, 1fr); }
-.view-pane.narrow .rv-rail, .view-pane.narrow .rv-side { display: none; }
-.view-pane.narrow :is(.rv-rail, .rv-side).over:not([hidden]) { display: flex; flex-direction: column; position: absolute; top: 0; bottom: 0; z-index: 30; max-width: calc(100% - 48px); overflow-y: auto; background: var(--bg-panel); box-shadow: var(--float-shadow); }
-.view-pane.narrow .rv-rail.over { left: 0; width: 256px; border-right: 1px solid var(--ring); }
+.view-pane.narrow .rv { grid-template-columns: minmax(0, 1fr); }
+.view-pane.narrow .rv-side { display: none; }
+.view-pane.narrow .rv-side.over:not([hidden]) { display: flex; flex-direction: column; position: absolute; top: 0; bottom: 0; z-index: 30; max-width: calc(100% - 48px); overflow-y: auto; background: var(--bg-panel); box-shadow: var(--float-shadow); }
 .view-pane.narrow .rv-side.over { right: 0; width: 304px; border-left: 1px solid var(--ring); }
 .view-pane.narrow .rv-pair { grid-template-columns: minmax(0, 1fr); }
 .view-pane.narrow .review-bar :is(.rv-pr, .rv-checks, .rv-delta, .rv-source) { display: none; }
