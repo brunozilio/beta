@@ -5,6 +5,8 @@ use std::thread;
 
 const QUIET: [&str; 2] = ["git", "--no-optional-locks"];
 const OURS: [&str; 3] = ["--", ".", ":(exclude).agents"];
+const SLUG: usize = 40;
+const BRANCH: usize = 80;
 const FRESH: usize = 200;
 const AT_ONCE: usize = 8;
 
@@ -124,14 +126,23 @@ pub fn unaccented(letter: char) -> char {
     }
 }
 
+fn shortened(name: &str, longest: usize) -> &str {
+    let Some((at, next)) = name.char_indices().nth(longest) else {
+        return name.trim_end_matches('-');
+    };
+    let kept = &name[..at];
+    let whole = next == '-';
+    let last = kept.rfind('-').filter(|_| !whole);
+    kept[..last.unwrap_or(at)].trim_end_matches('-')
+}
+
 pub fn slug(text: &str) -> String {
     let marks = |letter: &char| !('\u{300}'..='\u{36f}').contains(letter);
     let plain = text.chars().filter(marks).map(unaccented);
     let plain: String = plain.collect::<String>().to_lowercase();
     let words = plain.split(|letter: char| !letter.is_ascii_alphanumeric());
     let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
-    let whole: String = words.join("-").chars().take(40).collect();
-    whole.trim_end_matches('-').to_string()
+    shortened(&words.join("-"), SLUG).to_string()
 }
 
 pub fn branch_for(key: &str, title: &str) -> (String, String) {
@@ -144,7 +155,7 @@ pub fn branch_for(key: &str, title: &str) -> (String, String) {
     if !title.is_empty() {
         branch = format!("{branch}-{}", slug(title));
     }
-    (folder, branch.chars().take(80).collect())
+    (folder, shortened(&branch, BRANCH).to_string())
 }
 
 pub fn worktree(

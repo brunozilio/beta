@@ -1313,3 +1313,43 @@ fn the_page_is_offered_no_model_of_the_local_provider_and_a_task_is_not_set_to_o
     assert_eq!(board.chosen_model(&admin(), "local:gemma-4"), "");
     board.stop();
 }
+
+#[test]
+fn a_task_written_as_one_long_paragraph_reaches_the_card_and_the_agent_whole() {
+    let bench = bench("whole");
+    let (folder, board) = (&bench.folder, &bench.board);
+    let asked = format!(
+        "{}and the last word is xylophone",
+        "keep the filters ".repeat(9_000)
+    );
+    let body = format!(r#"{{"title":"{asked}","description":"","start":true}}"#);
+    let (status, card) = call(board, &admin(), ("POST /api/cards", &body));
+    assert_eq!(status, 200);
+    assert_eq!(text(&card, "description"), asked);
+    assert!(text(&card, "title").chars().count() <= 60);
+    assert!(text(&card, "title").ends_with('…'));
+    waited(|| {
+        folder
+            .read("log")
+            .contains("and the last word is xylophone")
+    });
+}
+
+#[test]
+fn words_too_long_for_a_message_or_a_title_are_refused_and_nothing_is_cut() {
+    let bench = bench("refused");
+    let board = &bench.board;
+    let id = asking(board, "perm");
+    let long = "a".repeat(20_001);
+    let line = format!("POST /api/cards/{id}/message");
+    let (status, told) = call(board, &admin(), (&line, &format!(r#"{{"text":"{long}"}}"#)));
+    assert_eq!(status, 400);
+    assert!(text(&told, "error").contains("20000 characters"));
+    let line = format!("PATCH /api/cards/{id}");
+    let (status, _) = call(
+        board,
+        &admin(),
+        (&line, &format!(r#"{{"title":"{long}"}}"#)),
+    );
+    assert_eq!(status, 400);
+}

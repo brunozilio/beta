@@ -37,7 +37,7 @@ function stacked(body, ...mounts) {
 
 const MOUNTS = {
   account: (body) => stacked(body, (node) => mountAccount(node, ask), (node) => mountAccounts(node, { server: false }), ...(state.may.drive ? [(node) => mountChrome(node, { ask, toast })] : [])),
-  users: (body) => stacked(body, (node) => mountUsers(node, { ask, toast }), (node) => mountPermissions(node, ask), mountIdp),
+  users: (body) => stacked(body, (node) => mountUsers(node, { ask, call: api, toast }), (node) => mountPermissions(node, ask), mountIdp),
   server: (body) => mountAccounts(body, { server: true }),
   audit: (body) => mountAudit(body, ask),
 };

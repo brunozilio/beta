@@ -6,7 +6,6 @@ use crate::delivery::Delivery;
 use crate::flow::Flow;
 use crate::hub::Hub;
 use crate::jira::Tracker;
-use crate::lending::BOARD;
 use crate::machine::Programs;
 use crate::mine::Mine;
 use crate::projects::{Project, Projects, checked};
@@ -14,6 +13,7 @@ use crate::roster::Roster;
 use crate::runner::{Ended, Heed, Runner};
 use crate::spaces::Spaces;
 use crate::store::{Listeners, Store};
+use crate::titles;
 use crate::value::{object, string};
 use access::People;
 use json::Value;
@@ -23,6 +23,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::Duration;
+use toolbox::tasks::BOARD;
 
 const REFRESH: Duration = Duration::from_secs(60);
 
@@ -159,6 +160,9 @@ impl Board {
     fn adopt(&self) -> Result<(), String> {
         let flow = &self.flow;
         for card in flow.store.all() {
+            if titles::settled(&mut card.clone()) {
+                flow.store.changed((card.id(), false), titles::settled);
+            }
             let repo = card.text("repo");
             if !card.text("project").is_empty() || repo.is_empty() || !Path::new(repo).is_dir() {
                 continue;

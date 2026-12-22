@@ -94,3 +94,6 @@ impl web::Board for Boarding {
         Box::new(move |wait| heard(&mut stream, wait))
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -160,7 +160,11 @@ fn an_invitation_gives_the_key_once_and_takes_only_a_role_people_may_have() {
     assert_eq!((text(&made, "name"), text(&made, "key").len()), ("cid", 32));
     assert_eq!(folk.all()[2].role, Role::Approver);
     let again = invited(&folk, &parsed(r#"{"name":"cid","role":"viewer"}"#));
-    assert_eq!(again.err().unwrap().0, 409);
+    let again = again.err().unwrap();
+    assert_eq!((again.0, again.1.as_str()), (409, "cid already has access"));
+    let reserved = invited(&folk, &parsed(r#"{"name":"owner","role":"viewer"}"#));
+    assert_eq!(reserved.err().unwrap().0, 409);
+    assert_eq!(folk.all().len(), 3);
     let owner = invited(&folk, &parsed(r#"{"name":"dan","role":"owner"}"#));
     assert_eq!(owner.err().unwrap().0, 400);
 }

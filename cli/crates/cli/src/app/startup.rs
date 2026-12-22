@@ -88,7 +88,7 @@ pub fn parts<'a>(
     }
 }
 
-fn veil(host: &Host, config: &json::Value) -> Option<builtin::veil::Veil> {
+pub(crate) fn veil(host: &Host, config: &json::Value) -> Option<builtin::veil::Veil> {
     let key = builtin::veil::key(host.lent.vault, host.random).ok()?;
     Some(builtin::veil::Veil::new(&key, config))
 }

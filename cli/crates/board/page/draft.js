@@ -15,7 +15,7 @@ export function replaced(text, token, caret, word) {
 
 export function titled(text) {
   const [title, ...rest] = text.split("\n");
-  return { title: title.trim(), description: rest.join("\n").trim() };
+  return { title: title.trim(), description: rest.join("\n").trimEnd() };
 }
 
 export function sendable({ text, images, titled: needsTitle }) {

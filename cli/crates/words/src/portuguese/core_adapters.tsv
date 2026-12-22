@@ -127,3 +127,4 @@ it describes another issuer	a resposta descreve outro emissor
 it names no address to sign in	a resposta não indica um endereço para entrar
 {} is listed twice; keep one role for it	{} aparece duas vezes; mantenha uma só função para esse grupo
 the client secret must be one line of up to {} characters	o segredo do cliente precisa ser uma linha de até {} caracteres
+a name is up to {} letters, digits, dots, hyphens, underscores or @	um nome tem até {} letras, dígitos, pontos, hífens, sublinhados ou @

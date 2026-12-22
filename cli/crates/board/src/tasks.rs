@@ -57,7 +57,9 @@ pub fn open(
         (key, "") => key.to_string(),
         (key, _) => format!("{key}-{short}"),
     };
-    let folder = data.join("tasks").join(git::branch_for(&key, "").0);
+    let folder = data
+        .join(toolbox::tasks::FOLDER)
+        .join(git::branch_for(&key, "").0);
     private_folder(&folder)?;
     let mut trees = Vec::new();
     for repo in repos {

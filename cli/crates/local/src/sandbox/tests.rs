@@ -1,8 +1,10 @@
-use super::places::cause;
-use super::{Sandbox, Settings, linked, under};
+use super::linked::linked;
+use super::places::{cause, under};
+use super::{Sandbox, Settings};
 use crate::shell::Shell;
 use sdk::ports::Shell as _;
 use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -151,14 +153,15 @@ fn a_worktree_brings_the_repository_it_belongs_to_and_a_forged_one_brings_nothin
         format!("gitdir: {main}/.git/worktrees/tree\n"),
     )
     .unwrap();
-    assert_eq!(linked(&tree), Some(format!("{main}/.git")));
-    assert_eq!(linked(&main), None);
+    let common = |root: &str| linked(Path::new(root)).map(|found| found.common);
+    assert_eq!(common(&tree), Some(PathBuf::from(format!("{main}/.git"))));
+    assert_eq!(common(&main), None);
     fs::write(
         format!("{tree}/.git"),
         format!("gitdir: {secret}/worktrees/tree\n"),
     )
     .unwrap();
-    assert_eq!(linked(&tree), None);
+    assert_eq!(common(&tree), None);
     let _ = fs::remove_dir_all(&root);
 }
 

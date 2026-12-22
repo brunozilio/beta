@@ -1,11 +1,10 @@
 use crate::card::Card;
 use crate::prompts::revising;
 use crate::replanning::Edited;
-use crate::value::{cut, list, object, said, string, text, whole};
+use crate::value::{list, object, said, string, text, whole};
 use json::Value;
 
 const EDITS: [&str; 4] = ["Edit", "Write", "NotebookEdit", "MultiEdit"];
-const LONGEST: usize = 20_000;
 
 type Reply = Vec<(&'static str, Value)>;
 
@@ -59,7 +58,7 @@ fn always(scope: &str) -> Answered {
 fn permission(ask: &Value, body: &Value) -> Result<Answered, String> {
     let edits = EDITS.contains(&text(ask, "tool"));
     let scope = text(ask, "always");
-    let instead = cut(said(body.get("text")).trim(), LONGEST);
+    let instead = said(body.get("text")).trim().to_string();
     let told = |allow: bool, words: &str| Answered {
         reply: allowance(allow),
         said: words.to_string(),
@@ -86,7 +85,7 @@ fn permission(ask: &Value, body: &Value) -> Result<Answered, String> {
 fn picked(picks: &Value) -> Vec<String> {
     let one = std::slice::from_ref(picks);
     let picks = picks.as_array().unwrap_or(one).iter();
-    let texts = picks.map(|pick| cut(&said(Some(pick)), 4000));
+    let texts = picks.map(|pick| said(Some(pick)));
     texts.filter(|text| !text.is_empty()).collect()
 }
 
@@ -169,7 +168,7 @@ fn review(body: &Value) -> Result<Answered, String> {
         _ => {}
     }
     let comments = comments_of(body.get("comments"));
-    let words = cut(said(body.get("text")).trim(), LONGEST);
+    let words = said(body.get("text")).trim().to_string();
     let whole = quoted(&comments, &words);
     if given != "change" || whole.is_empty() {
         return Err("choose bypass, manual or change with what to change".to_string());
@@ -218,12 +217,12 @@ pub fn changing(
 
 pub fn comments_of(given: Option<&Value>) -> Vec<Comment> {
     let given = given.and_then(Value::as_array).unwrap_or_default();
-    let part = |each: &Value, name: &str, longest: usize| cut(said(each.get(name)).trim(), longest);
+    let part = |each: &Value, name: &str| said(each.get(name)).trim().to_string();
     let each = |each: &Value| Comment {
-        quote: part(each, "quote", 2000),
-        text: part(each, "text", 4000),
+        quote: part(each, "quote"),
+        text: part(each, "text"),
     };
-    let read = given.iter().take(40).map(each);
+    let read = given.iter().map(each);
     read.filter(|comment| !comment.quote.is_empty() && !comment.text.is_empty())
         .collect()
 }

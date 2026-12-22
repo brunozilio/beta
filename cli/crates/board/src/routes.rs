@@ -1,5 +1,6 @@
 use crate::audit;
 use crate::board::Board;
+use crate::bounds;
 use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::git::counted;
 use crate::images;
@@ -12,12 +13,11 @@ use crate::review::{ONLY_OPERATORS, ONLY_OPERATORS_LIFT};
 use crate::settings::keep_query;
 use crate::showing::Showing;
 use crate::tasks;
-use crate::value::{cut, figure, holds, object, said, string, text, whole};
+use crate::titles;
+use crate::value::{figure, holds, object, said, string, text, whole};
 use crate::web::asked;
 use access::Role;
 use json::Value;
-
-const LONGEST: usize = 20_000;
 
 pub struct Refused(pub u16, pub String);
 
@@ -63,6 +63,7 @@ impl Board {
     }
 
     fn console_call(&self, call: &Call) -> Told {
+        bounds::told(&call.body).map_err(|why| refuse(400, &why))?;
         let effort = self.settings().effort;
         match call.route {
             "POST /api/console" => {
@@ -75,7 +76,7 @@ impl Board {
                     let why = "the console is still starting; wait a moment";
                     return Err(refuse(400, why));
                 }
-                self.console.run(&effort, &cut(&words, LONGEST))?;
+                self.console.run(&effort, &words)?;
             }
             "POST /api/console/dialog" => {
                 let given = dialog(&call.body)?;
@@ -157,6 +158,7 @@ impl Board {
         if !call.person.sees(&card) {
             return Err(missing());
         }
+        bounds::told(&call.body).map_err(|why| refuse(400, &why))?;
         if !call.route.starts_with("GET ") && call.person.is_at_least(Role::Operator) {
             self.flow
                 .store
@@ -166,7 +168,7 @@ impl Board {
     }
 
     pub(crate) fn patched(&self, call: &Call) -> Told {
-        let title = text(&call.body, "title").trim();
+        let title = titles::edited(text(&call.body, "title")).map_err(|why| refuse(400, &why))?;
         let model = call.body.get("model").and_then(Value::as_str);
         let model = model.map(|model| self.chosen_model(call.person, model));
         let tiers = call.body.get("tiers");
@@ -175,7 +177,8 @@ impl Board {
         self.flow.store.change(call.id, |card| {
             asked.apply(card);
             if !title.is_empty() {
-                card.say("title", title);
+                card.say("title", &title);
+                card.say(titles::BY, titles::HAND);
             }
             if let Some(effort) = effort(&call.body) {
                 card.say("effort", effort);
@@ -199,7 +202,6 @@ impl Board {
         let effort = effort(&call.body).unwrap_or(card.text("effort"));
         let shelf = (self.flow.data.as_path(), call.id);
         let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
-        let words = cut(&words, LONGEST);
         if self.flow.runner.running(call.id) {
             let waiting = Waiting {
                 text: words,
@@ -225,7 +227,7 @@ impl Board {
                     words if words.is_empty() && alone => {
                         "Keep planning: look again and improve the plan.".to_string()
                     }
-                    words => cut(&words, LONGEST),
+                    words => words,
                 };
                 flow.reconsider(call.person, call.id, (&words, body))?;
             }

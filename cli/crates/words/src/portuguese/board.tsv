@@ -320,10 +320,8 @@ Deactivated	Desativado
 Done	Concluído
 From company groups	Pelos grupos da empresa
 Invite	Convidar
-Invite a person	Convidar uma pessoa
 Light	Claro
 My account	Minha conta
-Name or email	Nome ou e-mail
 Operator	Operador
 Owner	Dono
 Passkeys	Passkeys
@@ -695,6 +693,15 @@ Small|agent	Pequeno
 Settings default	Padrão das Configurações
 Default|effort	Padrão
 Kept planning with changes	Continuou planejando, com mudanças
+Username or email, separate with commas	Usuário ou e-mail, separe com vírgulas
+Password, shown only now	Senha, mostrada só agora
+Copy the password of {}	Copiar a senha de {}
+Hide the password of {}	Ocultar a senha de {}
+Hide	Ocultar
+Everything, people and settings included	Tudo, inclusive pessoas e configurações
+Creates and runs tasks	Cria e conduz tarefas
+Answers approvals and reviews plans	Responde aprovações e avalia planos
+Only sees	Só vê
 Deployed	Implantado
 Pull request	Pull request
 Approved by	Aprovado por

@@ -320,10 +320,8 @@ Deactivated	Désactivé
 Done	Terminé
 From company groups	Selon les groupes de l'entreprise
 Invite	Inviter
-Invite a person	Inviter une personne
 Light	Clair
 My account	Mon compte
-Name or email	Nom ou e-mail
 Operator	Opérateur
 Owner	Propriétaire
 Passkeys	Clés d'accès
@@ -695,6 +693,15 @@ Small|agent	Petit
 Settings default	Défaut des réglages
 Default|effort	Défaut
 Kept planning with changes	Planification poursuivie, avec des changements
+Username or email, separate with commas	Nom d'utilisateur ou e-mail, séparés par des virgules
+Password, shown only now	Mot de passe, affiché seulement maintenant
+Copy the password of {}	Copier le mot de passe de {}
+Hide the password of {}	Masquer le mot de passe de {}
+Hide	Masquer
+Everything, people and settings included	Tout, personnes et réglages compris
+Creates and runs tasks	Crée et conduit des tâches
+Answers approvals and reviews plans	Répond aux approbations et examine les plans
+Only sees	Voit seulement
 Deployed	Déployé
 Pull request	Pull request
 Approved by	Approuvé par

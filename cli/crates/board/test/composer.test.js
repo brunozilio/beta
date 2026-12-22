@@ -22,6 +22,9 @@ test("a new task needs words for its title, an image alone is not enough", () =>
 
 test("the first line is the task's title and the rest its description", () => {
   assert.deepEqual(titled("Refund flow \nKeep the receipt\n\nand the total"), { title: "Refund flow", description: "Keep the receipt\n\nand the total" });
+  assert.equal(titled("Refund flow\n\n- one\n").description, "\n- one");
+  const long = "a word ".repeat(3000).trim();
+  assert.equal(titled(long).title, long);
   assert.deepEqual(titled("Only a title"), { title: "Only a title", description: "" });
 });
 

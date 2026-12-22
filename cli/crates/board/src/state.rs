@@ -9,7 +9,8 @@ use crate::projects::Project;
 use crate::routes::{Call, Told, effort, refuse};
 use crate::settings::{Settings, own_choice, own_review, own_tiers};
 use crate::tiers;
-use crate::value::{cut, holds, object, said, set, string, text};
+use crate::titles;
+use crate::value::{holds, object, said, set, string, text};
 use access::Role;
 use json::Value;
 
@@ -152,8 +153,9 @@ impl Board {
 
     pub(crate) fn made(&self, call: &Call) -> Told {
         let body = &call.body;
-        let title = said(body.get("title")).trim().to_string();
-        if title.is_empty() {
+        let rest = said(body.get("description"));
+        let named = titles::named(said(body.get("title")).trim(), &rest);
+        if named.title.is_empty() {
             return Err(refuse(400, "write what the task is about"));
         }
         let project = said(body.get("project"));
@@ -164,8 +166,9 @@ impl Board {
         }
         let model = self.chosen_model(call.person, text(body, "model"));
         let mut fields = vec![
-            ("title", string(cut(&title, 200))),
-            ("description", string(said(body.get("description")))),
+            ("title", string(named.title)),
+            ("description", string(named.description)),
+            (titles::BY, string(named.by)),
             ("project", string(project)),
             ("model", string(model)),
         ];
@@ -184,6 +187,7 @@ impl Board {
         call.person.takes(&mut card);
         let card = self.flow.store.add(card, true);
         self.flow.runner.acting(card.id(), call.person);
+        self.flow.titled(card.id());
         if holds(body.get("start")) {
             self.flow.start(card.id(), (String::new(), true));
         }
