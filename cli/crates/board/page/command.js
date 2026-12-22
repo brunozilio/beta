@@ -5,6 +5,7 @@ import { openConsole } from "./consolepanel.js";
 import { inboxIcon } from "./marks.js";
 import { attachMenu } from "./menu.js";
 import { found, grouped, onPhone } from "./rail.js";
+import { neighbours } from "./stages.js";
 import { t } from "./words.js";
 
 const SHOWN = 8;
@@ -21,6 +22,14 @@ function tasks() {
   return state.cards.map((card) => ({ group, card, label: card.title, key: card.key || "", side: card.key || null, run: () => open({ name: "card", id: card.id }) }));
 }
 
+function around() {
+  const { name, id, look } = state.view;
+  if (name !== "card" || onPhone()) return [];
+  const { prev, next } = neighbours(state, id);
+  const go = (card) => () => open({ name, id: card.id, look });
+  return [next && { label: t("Next task"), keys: "⇧ J", icon: "down", run: go(next) }, prev && { label: t("Previous task"), keys: "⇧ K", icon: "up", run: go(prev) }];
+}
+
 function actions() {
   const group = t("Actions");
   const drive = state.may.drive;
@@ -30,6 +39,7 @@ function actions() {
     !onPhone() && { group, label: t("Toggle sidebar"), keys: "[", icon: "sidebar", run: () => widen(!state.wide) },
     { group, label: t("Toggle theme"), icon: document.documentElement.dataset.theme === "light" ? "moon" : "sun", run: toggleTheme },
     state.may.manage && { group, label: t("Open console"), icon: "terminal", run: openConsole },
+    ...around().map((each) => each && { group, ...each }),
   ].filter(Boolean);
 }
 

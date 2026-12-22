@@ -8,8 +8,8 @@ import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js"
 import { folding, restore, sash } from "./sash.js";
 import { taskStep } from "./nextstep.js";
 import { steersItself, typing } from "./rail.js";
-import { BRIEF, anchorsOf, changed, neighbours, reachOf, stagesOf, toneOf } from "./stages.js";
-import { stageHop, stagesPane, taskHop } from "./stepper.js";
+import { BRIEF, anchorsOf, changed, neighbours, reachOf, stagesOf } from "./stages.js";
+import { stagesPane } from "./stepper.js";
 import { retry } from "./inboxitem.js";
 import { judgeable, verdictKey, verdictOf } from "./verdict.js";
 import { startTask, taskActions } from "./taskmenu.js";
@@ -25,7 +25,7 @@ function lastPlan(card) {
   return null;
 }
 
-export function mountSession(root, id, tools, pane) {
+export function mountSession(root, id, pane) {
   const view = docOf(id);
   restore("stages-w");
   const nav = h("nav.task-stages", { "aria-label": t("Stages") });
@@ -43,11 +43,10 @@ export function mountSession(root, id, tools, pane) {
     onShut: stagesFold.onShut,
   });
   const changesFold = folding("changes", () => changes.element);
-  const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, shut: changesFold.shut, onShut: changesFold.onShut, lines: linesOf(id), active: () => pane.active() });
+  const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, shut: changesFold.shut, onShut: changesFold.onShut, lines: linesOf(id) });
   stagesFold.paint();
   changesFold.paint();
   root.append(nav, stagesSash, centre, changes.sash, changes.element);
-  tools.classList.add("task-bar");
   stagesSash.dataset.show = t("Show stages");
   changes.sash.dataset.show = t("Show changes");
   pane.sides([
@@ -64,7 +63,7 @@ export function mountSession(root, id, tools, pane) {
   });
   const grow = new ResizeObserver(() => stick && !view.rewind && (scroller.scrollTop = scroller.scrollHeight));
   grow.observe(inner);
-  const fresh = () => current()?.worktree && pane.active() && loadDiff(true);
+  const fresh = () => current()?.worktree && loadDiff(true);
   window.addEventListener("focus", fresh);
   pane.menu?.(() => taskActions(id, start));
 
@@ -163,10 +162,6 @@ export function mountSession(root, id, tools, pane) {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return false;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
     const card = current();
-    if (key === "ArrowLeft" || key === "ArrowRight") {
-      stepStage(key === "ArrowLeft" ? -1 : 1);
-      return true;
-    }
     if (key === "j" || key === "k") return hopTask(key === "j" ? 1 : -1), true;
     if (key === "r" && !view.rewind && pane.stage("review")) return true;
     if (key === "Enter" && enter(card)) return true;
@@ -192,7 +187,7 @@ export function mountSession(root, id, tools, pane) {
   }
 
   function onKey(event) {
-    if (!pane.active() || steersItself(event.key, event.target)) return;
+    if (steersItself(event.key, event.target)) return;
     if (view.rewind) {
       if (event.key === "Escape") return closeRewind();
       if ((event.key === "Enter" || event.key === "1") && !event.target.closest?.("textarea, input")) return rewindNow();
@@ -281,23 +276,6 @@ export function mountSession(root, id, tools, pane) {
     node.classList.add("lit");
   }
 
-  function stepStage(by) {
-    const card = current();
-    const next = view.stage + by;
-    if (!card || next < 0 || next > reachOf(card)) return;
-    const stage = stagesOf(card)[next];
-    if (by && pane.stage(stage.id)) return;
-    view.stage = next;
-    view.open[stage.id] = true;
-    paintFrame(card);
-    const node = anchorNode(card, stage.id);
-    if (node) return scrollTo(node, "smooth");
-    if (next === reachOf(card)) {
-      lock = Date.now() + LOCK;
-      scroller.scrollTo({ top: scroller.scrollHeight, behavior: still.matches ? "auto" : "smooth" });
-    } else if (next === 0) scroller.scrollTo({ top: 0, behavior: still.matches ? "auto" : "smooth" });
-  }
-
   function anchorNode(card, stageId) {
     const itemId = anchorsOf(card)[stageId];
     return itemId ? nodeOf(itemId) : null;
@@ -317,7 +295,7 @@ export function mountSession(root, id, tools, pane) {
     if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 8) found = reach;
     if (found === view.stage) return;
     view.stage = found;
-    paintFrame(card);
+    paintNav(card);
   }
 
   function hopTask(by) {
@@ -354,19 +332,6 @@ export function mountSession(root, id, tools, pane) {
         onPick: pick,
       }),
     );
-  }
-
-  function paintBar(card) {
-    const stages = stagesOf(card);
-    const reach = reachOf(card);
-    const tone = view.stage === reach ? toneOf(card, stages[reach]) : "";
-    replace(pane.stepper, stageHop({ stages, at: view.stage, reach, tone, onStep: stepStage }));
-    replace(tools, taskHop({ ...neighbours(state, id), onHop: hopTask }));
-  }
-
-  function paintFrame(card) {
-    paintBar(card);
-    paintNav(card);
   }
 
   async function loadDiff(force = false) {
@@ -506,15 +471,6 @@ export function mountSession(root, id, tools, pane) {
     review: () => pane.stage("review"),
   };
 
-  function land(card) {
-    const wanted = view.landing;
-    if (wanted === undefined) return;
-    delete view.landing;
-    if (wanted < 0 || wanted >= reachOf(card)) return;
-    view.stage = wanted;
-    stepStage(0);
-  }
-
   let lastItems = -1;
   let lastState = "";
   function update() {
@@ -528,10 +484,9 @@ export function mountSession(root, id, tools, pane) {
     if (card.state !== lastState && card.state !== "failed") view.halted = false;
     lastItems = card.items.length;
     lastState = card.state;
-    paintFrame(card);
+    paintNav(card);
     paintStream(card);
     paintNext(card);
-    land(card);
     paintChanges(card);
   }
 

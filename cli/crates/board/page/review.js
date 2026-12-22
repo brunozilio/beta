@@ -17,7 +17,6 @@ import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { modelRows } from "./models.js";
 import { keepReader, keptReader, opinionView, readerPick } from "./opinion.js";
 import { neighbours } from "./stages.js";
-import { taskHop } from "./stepper.js";
 
 const METHOD = "board.review.method";
 const SHORT = { merge: () => t("Merge"), squash: () => t("Squash"), rebase: () => t("Rebase") };
@@ -48,7 +47,7 @@ function delta(added, removed) {
   return h("span.rv-delta", {}, h("span.d-add", {}, `+${added}`), h("span.d-del", {}, `−${removed}`));
 }
 
-export function mountReview(root, id, tools, pane = null) {
+export function mountReview(root, id, pane = null, tools = null) {
   const view = docOf(id);
   const keys = { viewed: `board.review.viewed.${id}` };
   let viewed = read(keys.viewed, {});
@@ -458,7 +457,6 @@ export function mountReview(root, id, tools, pane = null) {
       check ? h(`span.rv-checks.${pull.checks}`, { "data-tip": check[1](), "aria-label": check[1](), role: "img" }, glyph(check[0], 14)) : null,
       files.length ? progress() : null,
       pull ? h("a.btn.rv-pr", { href: pull.url, target: "_blank", rel: "noreferrer" }, t("View PR"), glyph("out", 14)) : null,
-      pane ? taskHop({ ...neighbours(state, id), onHop: hop }) : null,
     );
   }
 
@@ -545,10 +543,11 @@ export function mountReview(root, id, tools, pane = null) {
   }
 
   function onKey(event) {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target) || (pane && !pane.active()) || !files.length) return;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
     const key = event.key.toLowerCase();
     const moves = { j: 1, k: -1 };
     if (moves[key] && event.shiftKey) hop(moves[key]);
+    else if (!files.length) return;
     else if (moves[key] && clusters.length) pick(picked + moves[key]);
     else if (key === "m" && !event.shiftKey) merging();
     else if (key === "r" && !event.shiftKey && clusters.length) markCluster();

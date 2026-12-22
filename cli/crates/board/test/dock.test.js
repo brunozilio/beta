@@ -5,17 +5,16 @@ import { actionsFor, chipOf, facing, followed, marked, placeOf, placeholderOf, s
 const card = (more = {}) => ({ id: "c", key: "CHK-1", title: "Refund", column: "working", state: "idle", project: "p", worktree: "/w", repo: "/r", pull: null, items: [], ...more });
 const known = (id) => ["a", "b"].includes(id);
 
-test("on a task or its review the dock aims at that task, in a split at the pane in focus, and elsewhere at nothing", () => {
+test("on a task or its review the dock aims at that task, and elsewhere at nothing", () => {
   assert.equal(facing({ name: "board" }, known), null);
-  assert.deepEqual(facing({ name: "card", panes: [{ look: "activity", id: "a" }], at: 0 }, known), { id: "a", review: false });
-  assert.deepEqual(facing({ name: "card", panes: [{ look: "activity", id: "a" }, { look: "review", id: "b" }], at: 1 }, known), { id: "b", review: true });
-  assert.equal(facing({ name: "card", panes: [{ look: "activity", id: "a" }, { look: "", id: "" }], at: 1 }, known), null);
-  assert.equal(facing({ name: "card", panes: [{ look: "activity", id: "gone" }], at: 0 }, known), null);
+  assert.deepEqual(facing({ name: "card", id: "a" }, known), { id: "a", review: false });
+  assert.deepEqual(facing({ name: "card", id: "b", look: "review" }, known), { id: "b", review: true });
+  assert.equal(facing({ name: "card", id: "gone" }, known), null);
 });
 
 test("every screen without a task shares one place, so a task picked there stays picked while moving between them", () => {
   assert.equal(placeOf({ name: "board" }, known), placeOf({ name: "inbox" }, known));
-  assert.notEqual(placeOf({ name: "card", panes: [{ look: "activity", id: "a" }], at: 0 }, known), placeOf({ name: "card", panes: [{ look: "review", id: "a" }], at: 0 }, known));
+  assert.notEqual(placeOf({ name: "card", id: "a" }, known), placeOf({ name: "card", id: "a", look: "review" }, known));
 });
 
 test("on the inbox the dock follows the task of the selected item, and a selection with no task or a gone one follows nothing", () => {
