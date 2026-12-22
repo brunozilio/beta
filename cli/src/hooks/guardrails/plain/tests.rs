@@ -189,7 +189,17 @@ fn reading_programs_used_to_write_or_run_something_are_refused() {
         "sed -n 's/a/b/w out' a",
         "sed -n '1p;w out' a",
         "sed 10p a",
-        "awk '{print}' a",
+        "awk '{print > \"b\"}' a",
+        "awk '{print | \"sh\"}' a",
+        "awk '{system($0)}' a",
+        "awk 'BEGIN{\"rm x\" | getline}' a",
+        "awk 'BEGIN{ARGV[1]=\"/etc/x\"}{print}' a",
+        "awk -f run.awk a",
+        "awk -i inplace '{print}' a",
+        "sed -n '/a/w out' a",
+        "sed -n '/a/,/b/s/x/y/p' a",
+        "sed -n p a",
+        "make -v",
         "find . -name x -delete",
         "find . -exec rm {} ;",
         "find . -fprint out.txt",
@@ -253,7 +263,16 @@ fn a_word_the_shell_would_expand_into_something_else_is_refused() {
         "git log -1 --format=tformat:TEXT $'--output=/abs/path/.agents/settings.json'",
         "sort $'-o' out in",
         "sort $\"-o\" out in",
-        "cat a{b,c}",
+        "{cat,rm} a",
+        "cat {-n,a}",
+        "sort -{o,n}out in",
+        "sort a -o{b,c}",
+        "uniq a{b,c}",
+        "cat a{b,$(rm x)}",
+        "cat a{1..9}",
+        "cat a{b,c",
+        "cat a{b,c}>d",
+        "sed -{n,i} 1p a",
         "ls }",
         "ls ~",
         "cat ~/notes.md",
@@ -524,4 +543,19 @@ fn ls_remote_reads_only_a_configured_remote_by_name_never_an_address() {
         "git ls-remote file:///tmp/repo",
     ]);
     passes(&["git ls-remote https://github.com/o/r"]);
+}
+
+#[test]
+fn a_chain_of_readers_with_braces_ranges_and_printing_scripts_is_read() {
+    reading(&[
+        "cat src/{a,b}/m.rs | grep -n \"fn x\" -A22; sed -n 60,110p src/a/m.rs; cat x.rs 2>/dev/null | head -60",
+        "grep -n \"a\\|b\" -r page/{app,kit}.js | head -20; cat page/x.js | sed -n 30,95p",
+        "grep -rn x src --include=*.{rs,js}",
+        "git show HEAD@{1} && git diff HEAD~2 -- src/{a,b}.rs",
+        "sed -n '/^fn a/,/^}/p' a.rs",
+        "sed -n '5,+3p;$p;9q' a.rs",
+        "awk -F: 'NR>=3 && NR<=9 || /x/ {print $1}' a | sort | uniq -c",
+        "cd src && wc -l a.rs; git log --oneline -3; jq .name package.json; node -v",
+        "test -f a && cat a",
+    ]);
 }

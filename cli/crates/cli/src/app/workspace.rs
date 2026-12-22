@@ -216,6 +216,9 @@ pub(crate) fn session<'a>(
     if super::sandbox::contains(host.config.as_ref(), prepared.sandbox.as_ref()) {
         mode.contained().begin();
     }
+    if prepared.sandbox.is_some() {
+        mode.contained().enter();
+    }
     prepared.trail.contained_by(mode.contained());
     let (mut parts, languages, problems, signins) =
         everything(plugged, services, host, folders, &mode)?;

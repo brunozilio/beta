@@ -1,4 +1,5 @@
 use super::Sandbox;
+use super::frozen::shut;
 use super::linked::worktrees;
 use super::places::{bound, hidden, under};
 use std::fs;
@@ -56,6 +57,9 @@ impl Sandbox {
         mounts.extend(self.masks(task.is_some())?);
         for folder in &self.settings.mounts {
             mounts.push(bound(folder, true)?);
+        }
+        if self.frozen {
+            mounts = mounts.into_iter().map(shut).collect();
         }
         Ok((mounts, shared))
     }

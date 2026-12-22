@@ -26,11 +26,13 @@ impl Scratch {
                 "/{name} reaches outside the sandbox this session runs in; the person types it themselves when they want it"
             ));
         }
-        let inside = INSIDE.contains(&attempt.tool);
+        if INSIDE.contains(&attempt.tool) {
+            return Ok(());
+        }
         let temporary = |path: &str| scratch(&resolve(attempt.root, path));
         let outside = |path: &&String| {
             let held = within(attempt.root, &resolve(attempt.root, path));
-            !held && !(inside && temporary(path))
+            !held
         };
         match attempt.paths.iter().find(outside) {
             None => Ok(()),

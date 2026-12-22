@@ -117,7 +117,14 @@ fn history(card: &Card, plans: bool) -> String {
 
 fn place(project: Option<&Project>) -> String {
     let lead = if project.is_some() { WHERE } else { LOOSE };
-    format!("{lead} {ASK}")
+    let only = project.map(Project::repositories).unwrap_or_default();
+    match only.as_slice() {
+        [only] => format!(
+            "{lead} It holds one repository, in `{}/`: commands start inside it, and the file tools take a path from it or from the task's folder. {ASK}",
+            only.name
+        ),
+        _ => format!("{lead} {ASK}"),
+    }
 }
 
 fn finish(project: Option<&Project>) -> &'static str {

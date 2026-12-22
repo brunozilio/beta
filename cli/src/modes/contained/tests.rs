@@ -52,8 +52,6 @@ fn only_a_build_the_container_holds_runs_its_commands_without_asking() {
     }
     current.set(named("default").unwrap());
     assert!(!judged(&current, "Bash", &test, false).allow);
-    current.set(named("plan").unwrap());
-    assert!(judged(&current, "Bash", &test, false).block.is_some());
     let elsewhere = Current::default();
     elsewhere.set(named("accept_edits").unwrap());
     assert!(!judged(&elsewhere, "Bash", &test, false).allow);
@@ -127,4 +125,23 @@ fn a_command_is_marked_once_and_not_when_the_person_was_asked() {
     judged(&current, "Bash", &test, false);
     contained.asked("Bash");
     assert!(!contained.ran("Bash", &test.to_json()));
+}
+
+#[test]
+fn a_plan_runs_any_command_marked_to_see_the_task_read_only_and_a_build_takes_the_mark_away() {
+    let (current, test) = (building(), command("npm test"));
+    let contained = current.contained();
+    current.set(named("plan").unwrap());
+    assert!(judged(&current, "Bash", &test, true).allow);
+    assert!(contained.frozen("Bash", &test) && contained.frozen("Bash", &command("rm -rf dist")));
+    let write = json::parse(r#"{"file_path":"a","content":"x"}"#).unwrap();
+    assert!(judged(&current, "Write", &write, false).block.is_some());
+    let skipped = command("git commit --no-verify -m x");
+    assert!(judged(&current, "Bash", &skipped, true).block.is_some());
+    current.set(named("accept_edits").unwrap());
+    assert!(judged(&current, "Bash", &test, false).allow);
+    assert!(!contained.frozen("Bash", &test));
+    let elsewhere = Current::default();
+    elsewhere.set(named("plan").unwrap());
+    assert!(judged(&elsewhere, "Bash", &test, false).block.is_some());
 }

@@ -1,3 +1,4 @@
+use super::scratch::INSIDE;
 use sdk::ports::Files;
 use sdk::{Attempt, Past};
 use std::sync::{Mutex, PoisonError};
@@ -5,6 +6,7 @@ use std::sync::{Mutex, PoisonError};
 pub struct Workspace {
     home: String,
     added: Mutex<Vec<String>>,
+    inside: bool,
 }
 
 pub(super) const SCRATCH: [&str; 2] = ["/tmp", "/private/tmp"];
@@ -53,7 +55,12 @@ impl Workspace {
         Workspace {
             home: home.trim_end_matches('/').to_string(),
             added: Mutex::new(Vec::new()),
+            inside: false,
         }
+    }
+
+    pub(super) fn inside(self, inside: bool) -> Workspace {
+        Workspace { inside, ..self }
     }
 
     fn reached(&self, root: &str, path: &str) -> bool {
@@ -74,6 +81,9 @@ impl Workspace {
     }
 
     pub(super) fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
+        if self.inside && INSIDE.contains(&attempt.tool) {
+            return Ok(());
+        }
         match attempt
             .paths
             .iter()

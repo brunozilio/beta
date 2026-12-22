@@ -71,3 +71,19 @@ fn what_xargs_is_fed_is_judged_with_the_program_it_runs() {
         ["/work/app", "/work/app/x", "/etc"]
     );
 }
+
+#[test]
+fn every_file_braces_stand_for_is_named_and_a_script_is_not() {
+    assert_eq!(
+        read("cat ./{a,.env} src/{x,y}/{1,2}.rs"),
+        [
+            "/work/app/a",
+            "/work/app/.env",
+            "/work/app/src/x/1.rs",
+            "/work/app/src/x/2.rs",
+            "/work/app/src/y/1.rs",
+            "/work/app/src/y/2.rs"
+        ]
+    );
+    assert_eq!(read("awk -F / '{print $1}' /etc/x"), ["/etc/x"]);
+}

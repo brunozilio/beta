@@ -14,7 +14,7 @@ fn every_reminder_has_its_own_short_snake_case_name() {
         &Default::default(),
         &crate::tools::lsp::bundle::carried(),
     ));
-    reminders.push(crate::tools::monitor::pair().1);
+    reminders.push(crate::tools::monitor::pair(&Default::default()).1);
     reminders.push(crate::tools::present_plan::pair().1);
     reminders.push(crate::tools::code::pair().1);
     reminders.push(crate::tools::cron::reminder(&Default::default()));
