@@ -39,7 +39,7 @@ test("the clusters are the steps of Review in both views, ticked once viewed, an
   assert.deepEqual(seen("activity"), [["shipped"], [["Amount", "done", false], ["Tests", "todo", false]]]);
 });
 
-test("a stage away from the screen tells how far it is, and one with nothing to review says so and leads nowhere", () => {
+test("a stage away from the screen tells how far it is, and one with nothing to review says nothing and leads nowhere", () => {
   const doc = docOf({ stage: 0 });
   const away = navOf({ card: card(), doc, look: "activity", reading: readOf(doc) });
   assert.equal(stageOf(away, "brief").shown, true);
@@ -47,7 +47,7 @@ test("a stage away from the screen tells how far it is, and one with nothing to 
   const empty = docOf({ diff: "", map: null });
   const building = card({ column: "working", pull: null });
   const review = stageOf(navOf({ card: building, doc: empty, look: "activity", reading: readOf(empty, building) }), "review");
-  assert.deepEqual([review.side, review.off], ["Nothing yet", true]);
+  assert.deepEqual([review.side, review.off], ["", true]);
   assert.equal(stageOf(navOf({ card: card(), doc: empty, look: "activity", reading: readOf(empty) }), "review").off, false);
 });
 
@@ -137,4 +137,22 @@ test("a step done while its stage is open is marked once, and a plain repaint ma
   reading.pick(0);
   stages.paint();
   assert.equal(marked(), 0);
+});
+
+test("a stage shows its model beside its count, the same node in every repaint, and the modes stay at the foot", () => {
+  globalThis.localStorage = store();
+  const doc = docOf();
+  const reading = createReading("c", doc);
+  const node = document.createElement("button");
+  const modes = { element: document.createElement("div"), paint: () => {} };
+  const models = { of: (stage) => (stage === "review" ? node : null), key: () => "" };
+  const stages = createStages({ read: () => ({ card: card(), doc, look: "activity" }), reading, onStage: () => {}, onStep: () => {}, models, modes });
+  stages.paint();
+  assert.equal(node.parentNode.querySelector(".stage-side").textContent, "0/2");
+  node.focus();
+  reading.mark(PATHS.slice(0, 2), true);
+  stages.paint();
+  assert.equal(node.parentNode.querySelector(".stage-side").textContent, "1/2");
+  assert.equal(document.activeElement, node);
+  assert.equal(stages.element.children.at(-1).children[0], modes.element);
 });

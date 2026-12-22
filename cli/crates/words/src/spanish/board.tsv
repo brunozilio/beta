@@ -614,7 +614,6 @@ Usual time, last 30 days	Tiempo normal, últimos 30 días
 {} left|one	queda {}
 {} left	quedan {}
 Conversation	Conversación
-Nothing yet	Nada aún
 Open in review	Abrir en la revisión
 No changes left in this file	No quedan cambios en este archivo
 Add a step	Añadir un paso
@@ -906,7 +905,6 @@ Show changes	Mostrar cambios
 Hide changes	Ocultar cambios
 Panel	Panel
 Progress	Progreso
-Models	Modelos
 Asked for changes	Pidió cambios
 Conflict	Conflicto
 Conflict with {}	Conflicto con {}
@@ -982,3 +980,6 @@ Exit {}	Salida {}
 In the background	En segundo plano
 Cancel {}	Cancelar {}
 Earlier	Anteriores
+Ask|mode	Preguntar
+Free|mode	Libre
+Mode	Modo

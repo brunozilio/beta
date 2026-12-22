@@ -614,7 +614,6 @@ Usual time, last 30 days	Tempo normale, ultimi 30 giorni
 {} left|one	{} rimasto
 {} left	{} rimasti
 Conversation	Conversazione
-Nothing yet	Ancora niente
 Open in review	Apri nella revisione
 No changes left in this file	Nessuna modifica rimasta in questo file
 Add a step	Aggiungi un passo
@@ -906,7 +905,6 @@ Show changes	Mostra le modifiche
 Hide changes	Nascondi le modifiche
 Panel	Pannello
 Progress	Avanzamento
-Models	Modelli
 Asked for changes	Ha chiesto modifiche
 Conflict	Conflitto
 Conflict with {}	Conflitto con {}
@@ -982,3 +980,6 @@ Exit {}	Uscita {}
 In the background	In background
 Cancel {}	Annulla {}
 Earlier	Precedenti
+Ask|mode	Chiedi
+Free|mode	Libera
+Mode	Modalità

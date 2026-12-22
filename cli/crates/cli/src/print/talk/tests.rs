@@ -121,6 +121,16 @@ fn a_plan_review_is_its_own_event_and_an_approval_moves_the_mode() {
 }
 
 #[test]
+fn an_approval_may_name_the_mode_the_work_goes_on_in() {
+    let choices = [BYPASS, MANUAL].map(|label| (label.to_string(), String::new()));
+    let questions = plan_questions(&choices);
+    let (heard, inbox) = (Heard::default(), Inbox::default());
+    inbox.take(r#"{"type":"review","id":1,"verdict":"manual","mode":"accept_edits"}"#);
+    assert!(ask(&heard, &inbox, &questions).is_some());
+    assert_eq!(*heard.moved.lock().unwrap(), ["accept_edits"]);
+}
+
+#[test]
 fn a_change_asked_for_a_plan_is_handed_back_and_leaves_the_mode() {
     let choices = [BYPASS, MANUAL].map(|label| (label.to_string(), String::new()));
     let heard = Heard::default();

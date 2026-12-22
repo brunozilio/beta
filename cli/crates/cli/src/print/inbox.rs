@@ -4,6 +4,7 @@ use json::Value;
 use remote::audit::By;
 use std::collections::VecDeque;
 use std::io::BufRead;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
@@ -24,12 +25,32 @@ struct Held {
     interrupted: bool,
     closed: bool,
     trail: Option<Arc<Trail>>,
+    mode: Option<Arc<AtomicUsize>>,
+    wanted: Option<usize>,
 }
 
 #[derive(Clone, Default)]
 pub struct Inbox(Arc<(Mutex<Held>, Condvar)>);
 
 const BESIDE: [&str; 2] = ["look", "end"];
+
+impl Held {
+    fn moved(&mut self, said: &Value) {
+        let name = said.get("mode").and_then(Value::as_str).unwrap_or("");
+        let Ok(at) = builtin::modes::named(name) else {
+            return;
+        };
+        let queued = self.messages.iter_mut();
+        for message in queued.filter(|message| message.mode.is_some()) {
+            message.mode = Some(name.to_string());
+        }
+        match &self.mode {
+            Some(mode) => mode.store(at, Ordering::SeqCst),
+            None => self.wanted = Some(at),
+        }
+    }
+}
+
 const REPLIES: [&str; 4] = ["permission", "answer", "review", "console"];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -94,6 +115,7 @@ impl Inbox {
                     });
                 }
             }
+            "mode" => return held.moved(&said),
             "interrupt" => held.interrupted = true,
             "by" => {
                 if let (Some(trail), Some(by)) = (&held.trail, By::read(&said)) {
@@ -115,6 +137,14 @@ impl Inbox {
 
     pub fn trailed(&self, trail: Arc<Trail>) {
         self.held().trail = Some(trail);
+    }
+
+    pub fn follow(&self, mode: Arc<AtomicUsize>) {
+        let mut held = self.held();
+        if let Some(at) = held.wanted.take() {
+            mode.store(at, Ordering::SeqCst);
+        }
+        held.mode = Some(mode);
     }
 
     pub fn close(&self) {

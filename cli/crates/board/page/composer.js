@@ -13,6 +13,7 @@ import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, 
 import { attachMenu, toggleMenu } from "./menu.js";
 import { clearLines, defaultLines, mayDefault, runLines } from "./modeldefaults.js";
 import { chooseModels } from "./taskmodels.js";
+import { lastMode } from "./modes.js";
 import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
 import { createQueue, sendQueued, takeQueued } from "./queue.js";
@@ -98,7 +99,7 @@ function createComposer(options) {
   const context = h("div.dock-context");
   const tool = (name, tip, keys, run, extra = {}) => h("button.icon-btn", { type: "button", "data-tip": tip, "data-keys": keys, "data-side": "top", "aria-label": tip, onclick: run, ...extra }, glyph(name, 16));
   const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#")), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
-  const picker = createPicker({ now: chosen, choose: setChoice, usual: () => options.usual?.(chosen) || null });
+  const picker = createPicker({ now: chosen, choose: setChoice, usual: () => options.usual?.(chosen) || null, stands: () => (task() ? sendButton : null) });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
   const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
   const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
@@ -360,6 +361,7 @@ function createComposer(options) {
       textarea.setAttribute("aria-label", placeholder);
     }
     box.classList.toggle("plan", card?.mode === "plan");
+    picker.button.hidden = Boolean(task());
     picker.paint();
     replace(context, options.context?.() || null);
     paintThumbs();
@@ -515,7 +517,7 @@ function createDock() {
       return attempt(async () => (await api("POST", "/api/console", { text }), true));
     }
     const project = state.squad || "";
-    const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, tiers: state.picked.tiers || {}, start: true }));
+    const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, tiers: state.picked.tiers || {}, buildMode: lastMode(), start: true }));
     if (!made) return false;
     const { tiers: _, ...picked } = state.picked;
     pickDefaults(picked);

@@ -234,6 +234,7 @@
   .dock-queue, .queued { transition: opacity var(--fade) var(--ease); }
 }
 
+.drop.pick[hidden] { display: none; }
 .drop.pick { gap: 4px; padding: 0 6px 0 8px; font-size: var(--type-ui); font-weight: 400; }
 .drop.pick .pick-logo { flex: none; display: inline-flex; margin-right: 2px; color: var(--text-2); }
 .drop.pick .pick-logo .icon { width: 14px; height: 14px; }

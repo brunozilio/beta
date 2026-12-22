@@ -4,7 +4,6 @@ use crate::events::Folded;
 use crate::flow::Flow;
 use crate::images;
 use crate::reading;
-use crate::resuming::mode_of;
 use crate::runner::{Live, Runner, Turn};
 use crate::speaking;
 use crate::tiers;
@@ -104,7 +103,7 @@ impl Flow {
             false => Vec::new(),
         };
         let images = images::sent((&self.data, id), &[&opening, images].concat())?;
-        let mode = mode_of(&card);
+        let mode = self.mode(&card);
         let model = match card.text("model") {
             "" => self.default_model(&card),
             model => model.to_string(),

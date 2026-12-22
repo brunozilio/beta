@@ -1,6 +1,7 @@
 use crate::asks::pending;
 use crate::assigning::PRIORITIES;
 use crate::card::{COLUMNS, Card};
+use crate::moding::{FIELD, named};
 use crate::people::Person;
 use crate::routes::{Call, Refused, Told};
 use crate::value::{cut, list, said, text, whole};
@@ -12,14 +13,13 @@ pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
 const CHANGED: [&str; 6] = ["title", "model", "effort", "tiers", "assignee", "priority"];
-const PLAIN: [(&str, &str); 24] = [
+const PLAIN: [(&str, &str); 23] = [
     ("POST /api/github", "github connect"),
     ("POST /api/github/cancel", "cancel"),
     ("DELETE /api/github", "github disconnect"),
     ("POST /api/github/clone", "github clone"),
     ("POST /api/mine/stop", "cancel"),
     ("PUT /api/permissions", "permissions change"),
-    ("POST /api/cards", "task create"),
     ("POST /api/folders/look", "folder look"),
     ("POST /api/folders/pick", "folder pick"),
     ("POST /api/console/stop", "cancel"),
@@ -108,6 +108,12 @@ fn changed(body: &Value) -> Vec<(&'static str, String)> {
     fields
 }
 
+fn moded(body: &Value) -> Vec<(&'static str, String)> {
+    let mode = named(text(body, FIELD));
+    let mode = mode.map(|mode| ("mode", mode.to_string()));
+    mode.into_iter().collect()
+}
+
 fn access(call: &Call) -> Act {
     let body = &call.body;
     let person = ("person", cut(text(body, "name"), LONGEST));
@@ -161,7 +167,16 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             )
         }
         "POST /api/cards/:id/rewind" => act("task rewind", Vec::new()),
-        "PATCH /api/cards/:id" => act("task change", changed(&call.body)),
+        "PATCH /api/cards/:id" => {
+            let mut change = act("task change", changed(&call.body));
+            let mode = moded(&call.body);
+            if !mode.is_empty() && change.fields == [("changed", String::new())] {
+                change = act("mode", Vec::new());
+            }
+            change.fields.extend(mode);
+            change
+        }
+        "POST /api/cards" => act("task create", moded(&call.body)),
         "PUT /api/people" | "POST /api/people" => access(call),
         "POST /api/cards/:id/queued" => act("queue send", Vec::new()),
         "DELETE /api/cards/:id/queued" => act("queue remove", Vec::new()),

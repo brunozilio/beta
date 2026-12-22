@@ -1,6 +1,7 @@
 use super::args::Asked;
 use super::beside::{Beside, Over};
 use super::front::{Printer, text};
+use super::inbox::Inbox;
 use super::turn::{chosen, pinned, stop, summary, told, turn};
 use access::Permission;
 use commands::App;
@@ -37,6 +38,10 @@ fn talk<W: Write + Send>(app: &mut App, printer: &Printer<W>, asked: &Asked) -> 
     pinned(&mut app.session, &app.signins, asked)?;
     app.mode.set(chosen(&asked.mode)?);
     printer.follow(app.mode.index());
+    let inbox = printer.inbox().cloned();
+    if let Some(inbox) = &inbox {
+        inbox.follow(app.mode.index());
+    }
     printer.remember_in(app.mode.always());
     let mut running = None;
     told_model(app, printer, &mut running);
@@ -48,11 +53,8 @@ fn talk<W: Write + Send>(app: &mut App, printer: &Printer<W>, asked: &Asked) -> 
         handled(app, printer, asked, (&asked.prompt, None));
         told_model(app, printer, &mut running);
     }
-    let Some(inbox) = printer.inbox().cloned() else {
-        return Ok(());
-    };
     while !app.leaving {
-        let Some(message) = inbox.next() else {
+        let Some(message) = inbox.as_ref().and_then(Inbox::next) else {
             break;
         };
         match message.mode.as_deref().map(chosen).transpose() {

@@ -180,6 +180,18 @@ fn a_plain_message_is_a_turn_with_its_approvals_and_a_result_after_each_turn() {
 }
 
 #[test]
+fn a_mode_line_is_what_the_next_tool_call_is_judged_by() {
+    let world = World::default();
+    let events = boarded(
+        &world,
+        &asked("demo edit", "default"),
+        &[r#"{"type":"mode","mode":"bypass"}"#],
+    );
+    assert!(!kinds(&events).contains(&"permission"));
+    assert!(world.disk.exists(NOTES));
+}
+
+#[test]
 fn an_mcp_token_asked_in_a_hidden_field_is_kept_in_the_vault_and_never_said_back() {
     let world = World::default();
     world.bench.answer(
@@ -211,4 +223,15 @@ fn an_mcp_token_asked_in_a_hidden_field_is_kept_in_the_vault_and_never_said_back
     );
     let kept = world.disk.read("/home/grants.json").unwrap();
     assert!(kept.contains("s3cret-pasted"), "{kept}");
+}
+
+#[test]
+fn a_command_left_running_is_told_as_a_job_beside_the_turn() {
+    let world = World::default();
+    let allow = r#"{"type":"permission","id":1,"allow":true}"#;
+    let events = boarded(&world, &asked("demo background", "default"), &[allow]);
+    let jobs = events.iter().filter(|event| field(event, "type") == "job");
+    let jobs: Vec<&Value> = jobs.collect();
+    assert_eq!(field(jobs[0], "id"), "bg_1");
+    assert_eq!(field(jobs[0], "command"), "npm start");
 }
