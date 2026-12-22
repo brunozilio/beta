@@ -74,10 +74,9 @@
   transition: opacity var(--fade) var(--ease);
 }
 .rail:not(.wide) .side-tasks { visibility: hidden; opacity: 0; }
-.side-search { flex: none; display: flex; align-items: center; gap: 8px; height: 30px; margin: 4px 0 6px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--text-3); transition: border-color var(--fade) var(--ease); }
+.side-search { flex: none; display: flex; align-items: center; gap: 8px; height: 30px; margin: 4px 0 6px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-s); color: var(--text-3); transition: background-color var(--fade) var(--ease); }
 .side-search .icon { flex: none; width: 14px; height: 14px; }
 .side-item[hidden] { display: none; }
-.side-search:focus-within { border-color: var(--ring-focus); }
 .side-search input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; font-size: var(--type-meta); color: var(--text); }
 .side-search input::placeholder { color: var(--text-3); }
 .side-rows { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }

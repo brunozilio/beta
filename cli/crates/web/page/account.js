@@ -1,4 +1,5 @@
 import { drawing, el, field, logo } from "./dom.js";
+import { watchFocus } from "./focus.js";
 import { KEPT, speaking } from "./language.js";
 import { added, device, missing, removed } from "./passkey.js";
 
@@ -84,4 +85,5 @@ function removing(me, passkey) {
   confirming(me, { title: words.passkeyremove.replace("{}", passkey.name), fields: [], label: words.remove, work, done: words.passkeygone });
 }
 
+watchFocus();
 begin();

@@ -26,3 +26,8 @@ export function moved(ids, at, by) {
   const here = ids.indexOf(at);
   return ids[Math.min(Math.max(here + by, 0), ids.length - 1)];
 }
+
+export function initialOf(name) {
+  const [first] = new Intl.Segmenter().segment(String(name || "").trim());
+  return first ? first.segment.toLocaleUpperCase() : "";
+}

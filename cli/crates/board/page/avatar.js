@@ -1,7 +1,8 @@
-import { h, replace } from "./dom.js";
+import { h, icon, replace } from "./dom.js";
 import { hueOf } from "./cardview.js";
 import { dataOf } from "./pictures.js";
 import { initials } from "./rail.js";
+import { initialOf } from "./squads.js";
 
 const pictures = new Map();
 const PHOTO = "/api/profile/photo";
@@ -51,6 +52,10 @@ export function avatar(person, { tag = "span.card-face", people = [], label = fa
   if (kept?.data) shown(face, kept.data);
   else if (who.photo) pictureOf(who.id, who.photo).then((data) => shown(face, data));
   return face;
+}
+
+export function squadBadge(id, name) {
+  return h("span.avatar.sq-badge", { "aria-hidden": "true", style: id ? { "--hue": String(hueOf(id)) } : null }, id ? initialOf(name) : icon("plus"));
 }
 
 export const SIDE = 256;
