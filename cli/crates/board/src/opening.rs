@@ -12,8 +12,9 @@ use crate::mine::Mine;
 use crate::projects::{Project, Projects, checked};
 use crate::roster::Roster;
 use crate::runner::{Ended, Heed, Runner};
+use crate::sharing::Sharing;
 use crate::spaces::Spaces;
-use crate::store::{Listeners, Store};
+use crate::store::{Listeners, Store, Writer};
 use crate::titles;
 use crate::value::{object, string};
 use access::People;
@@ -73,6 +74,20 @@ impl Heed for Tasks {
     }
 }
 
+fn consoled(
+    (data, workspace, program): (&Path, &Path, &Path),
+    programs: Programs,
+    listeners: Listeners,
+) -> Result<(Arc<Console>, Writer), String> {
+    let place = Place {
+        folder: &data.join("console"),
+        workspace,
+        program,
+        wrapped: ("console", None),
+    };
+    Console::open(&place, programs, listeners)
+}
+
 impl Board {
     pub fn open(opening: Opening) -> Result<Arc<Board>, String> {
         let Opening {
@@ -89,13 +104,8 @@ impl Board {
         let programs = Programs::new(environment);
         let listeners = Listeners::default();
         let (store, saving) = Store::open(&data, None, listeners.clone())?;
-        let place = Place {
-            folder: &data.join("console"),
-            workspace: &workspace,
-            program: &program,
-            wrapped: ("console", None),
-        };
-        let (console, spoken) = Console::open(&place, programs.clone(), listeners.clone())?;
+        let at = (&*data, &*workspace, &*program);
+        let (console, spoken) = consoled(at, programs.clone(), listeners.clone())?;
         let roster = Arc::new(Roster::open(&data)?);
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
@@ -129,6 +139,7 @@ impl Board {
             workspace,
             listeners,
             noted,
+            sharing: Sharing::default(),
             people,
             company: OnceLock::new(),
             ledger: Ledger::default(),

@@ -13,6 +13,7 @@ import { shownImages } from "./pictures.js";
 import { avatar } from "./avatar.js";
 import { BRIEF } from "./stages.js";
 import { slot } from "./slots.js";
+import { detailOf, permitted, refused, spoken, within, wordsOf } from "./permitted.js";
 import { planDoc } from "./plandoc.js";
 import { planName } from "./planview.js";
 import { testsSaid } from "./summary.js";
@@ -126,9 +127,10 @@ function command(item, ctx, verb) {
   const input = item.input || {};
   const repl = item.name === "REPL";
   const text = String((repl ? input.code : input.command) ?? "");
+  const ask = ctx.asks?.get(item.id);
   const said = item.tests && item.status !== "running" ? testsSaid(item.tests) : outcome(item);
-  const body = () => codeCard({ className: "inset", label: item.name.toLowerCase(), copy: String(item.output ?? "").trim() || text, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), output(item, ctx)) });
-  return entry(ctx, item, { mark: item.tests ? taskMark("flask") : "terminal", tone: toneOf(item), lead: verb, code: text.split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
+  const body = () => codeCard({ className: "inset", label: item.name.toLowerCase(), copy: String(item.output ?? "").trim() || text, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, output(item, ctx)) });
+  return entry(ctx, item, { mark: item.tests ? taskMark("flask") : "terminal", tone: toneOf(item), lead: verb, code: within(text, ctx.root).split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
 }
 
 function label(item, shown) {
@@ -153,7 +155,7 @@ function tool(item, ctx, shown) {
   const verb = verbOf(item);
   if (item.status === "running" && ctx.asking === item.name) {
     if (ctx.held) return null;
-    const target = pathOf(item) ? split(relative(pathOf(item), ctx.root)).base : input.description || String(input.command ?? "").split("\n")[0];
+    const target = pathOf(item) ? split(relative(pathOf(item), ctx.root)).base : input.description || within(input.command, ctx.root).split("\n")[0];
     return step(row({ mark: "wait", tone: "wait", lead: verb, code: target }));
   }
   if (item.name === "Read" && item.status !== "failed") return step(row({ mark: "doc", tone: "quiet", lead: verb, code: fileName(String(input.file_path ?? ""), ctx) }));
@@ -290,6 +292,16 @@ function streamed(item) {
   return upto(pieces, kept.shown);
 }
 
+function answerOn(node, item, ask) {
+  const head = node.querySelector(".tl-row") || node.querySelector(".ed-fold");
+  if (!head || (isEdit(item) && !ask.choice && !refused(ask))) return;
+  const detail = detailOf(ask);
+  const words = spoken(ask) ? h("span.tl-answer-said", {}, wordsOf(ask)) : null;
+  const mark = h(`span.tl-answer${refused(ask) ? ".bad" : ""}`, { role: "img", "aria-label": detail, "data-tip": detail, "data-side": "top" }, glyph("shield", 14), words);
+  const last = head.querySelector(".tl-caret");
+  last ? last.before(mark) : head.append(mark);
+}
+
 function thought(item, card, ctx) {
   if (item.status === "running" && card.state === "running") return step(row({ mark: working(), tone: "thinking", lead: t("Thinking...") }), h("div.fold.live", {}, h("div.fold-in", {}, h("div.thought-text.inset", { "data-stream": item.id }, streamed(item)))));
   streams.delete(item.id);
@@ -385,7 +397,7 @@ function lay(card, ctx, to, planned, live = false) {
       case "result":
         return answer(item, tallyOf(items, index));
       case "ask":
-        return item.status === "pending" || item.ask === "review" ? null : asked(item, ctx);
+        return item.status === "pending" || item.ask === "review" || ctx.answered.has(item.id) ? null : asked(item, ctx);
       case "pull":
         return slot("pull", { item, ctx });
       case "note":
@@ -404,7 +416,9 @@ function lay(card, ctx, to, planned, live = false) {
     const node = made(item, index);
     if (!node) return;
     node.dataset.item ||= `${item.id}:0`;
-    drawn.push({ item, node });
+    const ask = ctx.asks.get(item.id);
+    if (ask) answerOn(node, item, ask);
+    drawn.push({ item, node, stands: Boolean(ask && spoken(ask)) });
   });
   return runsOf(drawn, { live, asking: ctx.asking }).flatMap((run) => (run.grouped ? explored(run, ctx, { entry, joined }) : run.list.map((each) => each.node)));
 }
@@ -414,6 +428,8 @@ export function timeline(card, ctx) {
   toggled = null;
   const items = card.items;
   const waiting = items.find((item) => item.kind === "ask" && item.status === "pending" && item.ask === "permission");
+  ctx.asks = permitted(items);
+  ctx.answered = new Set([...ctx.asks.values()].map((ask) => ask.id));
   ctx.asking = waiting?.tool || "";
   ctx.own = openByItself(items, ctx.near?.());
   const held = ctx.plain ? null : ctx.waiting?.(card) || null;

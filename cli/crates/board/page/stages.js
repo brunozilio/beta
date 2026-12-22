@@ -96,6 +96,11 @@ function planStage(card, when, live) {
   ];
 }
 
+export function progressOf(card) {
+  const states = { completed: "done", in_progress: liveState(card) };
+  return todosOf(card.items || []).map((todo) => step(todo.name, states[todo.status] || "todo", todo.item));
+}
+
 function buildStage(card, when, live) {
   const todos = todosOf(card.items);
   if (!todos.length) return plannedSteps(card).map((name) => step(name, when === "past" ? "done" : "todo"));

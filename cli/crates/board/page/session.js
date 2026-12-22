@@ -1,13 +1,15 @@
 import { h, icon, replace, relative } from "./dom.js";
 import { api, attempt, card as cardOf, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
-import { asideOf, slideIn } from "./aside.js";
+import { asideFold, asideOf, counter, slideIn } from "./aside.js";
+import { createLive } from "./live.js";
+import { createProgress } from "./taskprogress.js";
+import { createTaskModels } from "./taskmodels.js";
 import { createFollow, growth } from "./follow.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
-import { folding } from "./sash.js";
 import { taskStep } from "./nextstep.js";
 import { steersItself, typing } from "./rail.js";
 import { offerFor } from "./rules.js";
@@ -16,7 +18,7 @@ import { nodesByItem } from "./explored.js";
 import { retry } from "./inboxitem.js";
 import { draftOn, judge, planOf, planWaits } from "./planbar.js";
 import { annotated } from "./plandoc.js";
-import { focusDock } from "./composer.js";
+import { focusDock, refreshDock } from "./composer.js";
 import { planKey } from "./dock.js";
 import { startTask, taskActions } from "./taskmenu.js";
 import { keepPlace, nearby } from "./pinned.js";
@@ -37,14 +39,17 @@ export function mountSession(root, id, pane) {
   const inner = h("div.timeline-inner");
   scroller.append(inner);
   const centre = h("section.task-centre", { tabindex: "-1", "aria-label": t("Conversation") }, scroller);
-  const changesFold = folding("changes", () => changes.element);
+  const changesFold = asideFold(id, () => changes.element, () => asideChanged());
   const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, shut: changesFold.shut, onShut: changesFold.onShut, lines: linesOf(id) });
   changesFold.paint();
+  const models = createTaskModels(id);
+  const progress = createProgress((item) => (pane.settle(), pick(item)));
+  const figuresOf = counter();
   root.append(centre, changes.sash, changes.element);
   changes.element.hidden = true;
   changes.sash.hidden = true;
-  changes.sash.dataset.show = t("Show changes");
-  pane.side({ edge: "end", element: changes.element, fold: changesFold, show: t("Show changes"), hide: t("Hide changes") });
+  changes.sash.dataset.show = t("Show panel");
+  pane.side({ edge: "end", element: changes.element, fold: changesFold, show: t("Show panel"), hide: t("Hide panel") });
 
   const current = () => cardOf(id);
   const follow = createFollow(scroller);
@@ -61,6 +66,7 @@ export function mountSession(root, id, pane) {
   const grow = new ResizeObserver(() => view.rewind || follow.settle());
   grow.observe(inner);
   inner.addEventListener("click", (event) => event.target.closest?.(".pv-fold, .pv-more") && follow.set(false), true);
+  const live = createLive({ card: current, load: () => loadDiff(true) });
   const fresh = () => current()?.worktree && loadDiff(true);
   pane.menu(() => taskActions(id, start));
 
@@ -325,13 +331,19 @@ export function mountSession(root, id, pane) {
     paintChanges(current());
     settled = true;
     pane.stages();
+    refreshDock();
   }
 
   function paintChanges(card) {
-    const foot = card ? slot("summary", { card }) : null;
-    const shown = asideOf(card, view, Boolean(foot));
+    const summary = card ? slot("summary", { card }) : null;
+    const kind = asideOf(card, view, Boolean(summary));
+    const shown = kind || changesFold.chosen() || pane.narrow();
     if (card?.worktree && view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
-    if (shown) changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view), foot, bare: shown === "facts" });
+    if (card && shown) {
+      progress.paint(card);
+      models.paint();
+      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view), lead: progress.element, foot: [models.element, summary].filter(Boolean), bare: kind !== "files" });
+    }
     if (changes.element.hidden === !shown) return;
     const show = () => {
       changes.element.hidden = !shown;
@@ -342,6 +354,17 @@ export function mountSession(root, id, pane) {
     slideIn({ inner, side: changes.element, still: still.matches || !shown }, () => (follow.still() ? keepPlace(scroller, inner, show) : show()));
     follow.settle();
   }
+
+  function asideChanged() {
+    paintChanges(current());
+    refreshDock();
+  }
+
+  function asideOn() {
+    return pane.narrow() ? pane.over() === "end" : !changes.element.hidden && !changesFold.shut();
+  }
+
+  view.panel = () => ({ figures: figuresOf(view.diff), on: asideOn(), toggle: () => (pane.narrow() ? pane.flip("end") : changesFold.onShut(asideOn())) });
 
   function openFile(path) {
     pane.reveal("end");
@@ -510,7 +533,6 @@ export function mountSession(root, id, pane) {
     review: () => pane.stage("review"),
   };
 
-  let lastItems = -1;
   let lastState = "";
   function update() {
     const card = current();
@@ -518,10 +540,9 @@ export function mountSession(root, id, pane) {
     const reach = reachOf(card);
     if (view.stage < 0 || (view.stage === view.reach && reach !== view.reach)) view.stage = reach;
     view.reach = reach;
-    const changed = card.items.length !== lastItems || card.state !== lastState;
-    if (changed && card.worktree && (card.state === "running" || lastState === "running")) loadDiff(lastState === "running" && card.state !== "running");
+    if (card.worktree && lastState === "running" && card.state !== "running") loadDiff(true);
+    else if (card.worktree) live.heard(!lastState);
     if (card.state !== lastState && card.state !== "failed") view.halted = false;
-    lastItems = card.items.length;
     lastState = card.state;
     paintStream(card);
     paintNext(card);
@@ -529,6 +550,7 @@ export function mountSession(root, id, pane) {
   }
 
   function hide() {
+    live.stop();
     document.removeEventListener("keydown", onKey);
     window.removeEventListener("focus", fresh);
   }

@@ -64,6 +64,7 @@ mod routes;
 mod routing;
 mod runner;
 mod settings;
+mod sharing;
 mod showing;
 mod snippet;
 mod spaces;

@@ -21,7 +21,7 @@ export function quiet(item, asking = "") {
 export function runsOf(drawn, { live = false, asking = "" } = {}) {
   const runs = [];
   for (const each of drawn) {
-    const calm = quiet(each.item, asking);
+    const calm = quiet(each.item, asking) && !each.stands;
     const last = runs.at(-1);
     if (calm && last?.calm) last.list.push(each);
     else runs.push({ calm, list: [each] });

@@ -254,7 +254,8 @@ impl Board {
         if card.text("worktree").is_empty() {
             return Ok(object(vec![("diff", string(""))]));
         }
-        let diff = tasks::changes(&self.flow.programs, card);
+        let read = || tasks::changes(&self.flow.programs, card);
+        let diff = self.sharing.read(call.id, read);
         let (added, removed) = counted(&diff);
         let same = |name: &str, now: u64| whole(&card.0, name) == Some(now as i64);
         if !same("added", added) || !same("removed", removed) {
@@ -271,7 +272,7 @@ impl Board {
         };
         Ok(object(vec![
             ("print", string(opinion::print(&diff))),
-            ("diff", string(diff)),
+            ("diff", string(diff.as_str())),
             ("map", map),
             (
                 "readers",
