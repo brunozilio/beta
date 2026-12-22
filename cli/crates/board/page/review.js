@@ -18,6 +18,7 @@ import { createStep, keepFocus, stepsOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
 import { keepReader, keptReader, opinionView, readerPick, waitingOf } from "./opinion.js";
+import { splitUp } from "./reviewsteps.js";
 import { neighbours } from "./stages.js";
 
 function delta(added, removed) {
@@ -432,8 +433,7 @@ export function mountReview(root, id, pane, tools) {
   function paintTop(card) {
     if (!live || !card) return;
     const sum = totals(reading.files);
-    const own = reading.files.length && !card.pull;
-    replace(tools, own ? [h("span.rv-source", {}, icon("git"), t("Working changes")), delta(sum.added, sum.removed)] : null, reading.files.length ? progress() : null);
+    replace(tools, splitUp(reading) && !card.pull ? delta(sum.added, sum.removed) : null, reading.files.length ? progress() : null);
   }
 
   function progress() {

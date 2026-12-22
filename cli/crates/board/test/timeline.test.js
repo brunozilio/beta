@@ -158,6 +158,7 @@ globalThis.document = {
   body: new Element("body"),
   activeElement: null,
   createElement: (tag) => new Element(tag),
+  createElementNS: (_, tag) => new Element(tag),
   createTextNode: (text) => new Text(text),
   addEventListener: (name, listener) => (heard[name] ||= []).push(listener),
   querySelector: () => null,
@@ -1000,4 +1001,24 @@ test("a note with nothing for the person is not drawn, and the others take the m
   assert.ok(at(nodes, "f").querySelector(".tl-row").classList.contains("fail"));
   assert.ok(at(nodes, "u").querySelector(".tl-row").classList.contains("quiet"));
   assert.equal(at(nodes, "p").querySelector("code").textContent, "a.rs");
+});
+
+test("a wait to try again is the working row while it lasts and leaves nothing behind", () => {
+  const retry = (id) => ({ id, kind: "note", text: `The provider is busy. Trying again in ${id}s`, about: "retry" });
+  const running = (items) => timeline(card(items, { state: "running" }), context());
+  const waits = running([retry("4"), retry("8")]);
+  assert.equal(waits.filter((node) => node.textContent.includes("Trying again")).length, 1);
+  assert.ok(waits.at(-1).classList.contains("working"));
+  assert.ok(waits.at(-1).textContent.includes("in 8s"));
+  const answered = running([retry("8"), { id: "a", kind: "text", text: "Here" }]);
+  assert.equal(answered.some((node) => node.textContent.includes("Trying again")), false);
+  assert.equal(laidOut([retry("8")]).some((node) => node.textContent.includes("Trying again")), false);
+});
+
+test("what Jira refused is a failed row with its reason below", () => {
+  const nodes = timeline(card([{ id: "j", kind: "note", text: "Jira answered 404", about: "issue", tracker: { name: "Jira", mark: "M0 0" } }], { key: "PAY-1" }), context());
+  const row = at(nodes, "j").querySelector(".tl-row");
+  assert.ok(row.classList.contains("fail"));
+  assert.equal(row.querySelector(".tl-what").textContent, "JiraPAY-1");
+  assert.equal(row.querySelector(".tl-why").textContent, "Jira answered 404");
 });

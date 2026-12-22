@@ -3,6 +3,8 @@ import { reviewed } from "./reviewmap.js";
 
 export const LISTED = 12;
 
+export const splitUp = ({ clusters }) => clusters.length > 1;
+
 const partsOf = (path) => split(path).dir.split("/").filter(Boolean);
 
 function grouped(files, depth) {

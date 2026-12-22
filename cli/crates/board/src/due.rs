@@ -4,6 +4,7 @@ use crate::events::Folded;
 use crate::flow::Flow;
 use crate::owing::owing;
 use crate::runner::{Ended, Heed};
+use crate::showing::marked_note;
 use crate::starting::starts;
 use crate::tasks::trees_of;
 use crate::value::{holds, list, object, said, string, text, whole};
@@ -185,7 +186,8 @@ impl Flow {
             (TURN, _) => self.turned(id, &ended),
             (DELIVERY, "idle") => {
                 if let Err(why) = self.opens_pulls(id) {
-                    self.note(id, &why);
+                    let told = marked_note("fail", &why);
+                    self.store.change(id, |card| card.push(told));
                 }
             }
             _ => {}

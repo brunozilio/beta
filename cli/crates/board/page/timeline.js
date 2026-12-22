@@ -11,6 +11,7 @@ import { changeKept, editCard, flip, isEdit, isOpen, memoryFile, openByItself, p
 import { explored, isLive, runsOf, stepsIn, targetOf } from "./explored.js";
 import { cut, flipKey, lastLine, leftOut, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
+import { markOf } from "./logos.js";
 import { coded, memoryNote, removedBy, savedBy } from "./memory.js";
 import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
@@ -31,7 +32,10 @@ import { many, t } from "./words.js";
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
 const COMMANDS = new Set(["Bash", "REPL", "Monitor"]);
 const PER = 42;
-const NOTES = { branch: "branch", undo: "undo", new: "added", fail: "fail" };
+const NOTES = { branch: "branch", undo: "undo", new: "added", fail: "fail", done: "check", message: "message", agent: "agent", link: "out", shield: "shield" };
+const UNDRAWN = new Set(["quiet", "retry"]);
+
+const retrying = (items) => (items.at(-1)?.about === "retry" ? items.at(-1) : null);
 
 let toggled = null;
 let moving = null;
@@ -378,8 +382,9 @@ function answerOn(node, item, ask) {
   if (no && ask.choice !== "no" && why) why.replaceWith(h("span.tl-why", {}, wordsOf(ask)));
 }
 
-function noted(item, ctx) {
+function noted(item, ctx, card) {
   if (item.memory) return step(row({ mark: "memory", lead: t("Saved to memory"), note: memoryNote(item.memory), wraps: true, hint: item.memory.squad, leads: true, focus: `memory:${item.id}`, onToggle: ctx.openMemory }));
+  if (item.about === "issue") return step(row({ mark: markOf(item.tracker), tone: "fail", lead: item.tracker.name, code: card.key, fault: { text: "", why: item.text, tone: "bad" } }));
   const mark = item.about === "pull" ? taskMark("pull") : NOTES[item.about] || "info";
   return step(row({ mark, tone: item.about === "fail" ? "fail" : "quiet", lead: coded(item.text), wraps: true }));
 }
@@ -441,10 +446,12 @@ const briefKey = (card) => JSON.stringify([card.title, card.description, card.so
 
 function workingNow(card, ctx) {
   const kind = ctx.items.at(-1)?.kind;
-  return keep(ctx, "working", [kind === "tool" || kind === "agent", card.startedAt], () => workingRow(card));
+  return keep(ctx, "working", [retrying(ctx.items), kind === "tool" || kind === "agent", card.startedAt], () => workingRow(card));
 }
 
 function workingRow(card) {
+  const trying = retrying(card.items);
+  if (trying) return h("div.tl-step.working", {}, row({ mark: working(), tone: "thinking", lead: trying.text, wraps: true }));
   const last = card.items[card.items.length - 1];
   const busy = last?.kind === "tool" || last?.kind === "agent";
   if (busy && card.startedAt && !ticking) ticking = setInterval(tick, 1000);
@@ -539,7 +546,7 @@ function lay(card, ctx, to, planned, live = false) {
       case "pull":
         return kept([people, item.at ? ago(item.at) : ""], (view) => slot("pull", { item, ctx: view }));
       case "note":
-        return item.about === "quiet" ? null : kept([Boolean(ctx.openMemory)], (view) => noted(item, view));
+        return UNDRAWN.has(item.about) ? null : kept([Boolean(ctx.openMemory), card.key], (view) => noted(item, view, card));
       case "console":
         return tallyOf(items, index + 1) ? null : kept([], () => consoleOutput(item));
       case "error": {
@@ -586,7 +593,7 @@ export function timeline(card, ctx) {
     return entering(card, [draft(card, ctx)]);
   }
   const live = card.state === "running" && !held;
-  const nodes = lay(card, ctx, items.length, main ? decided(items) : -1, live);
+  const nodes = lay(card, ctx, items.length, main ? decided(items) : -1, live && !retrying(items));
   if (main) nodes.unshift(keep(ctx, BRIEF, [briefKey(card), ctx.people?.()], (view) => brief(card, view)));
   if (main) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
   if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));

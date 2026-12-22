@@ -2,6 +2,7 @@ use crate::agents::of;
 use crate::card::{item, spoken};
 use crate::exits::judge;
 use crate::machine::now;
+use crate::showing::marked_note;
 use crate::value::{figure, holds, list, said, set, string, text, whole, within};
 use json::Value;
 
@@ -213,7 +214,7 @@ fn linked(items: &mut Vec<Value>, event: &Value) -> bool {
     let (url, code) = (text(event, "url"), text(event, "code"));
     let found = items.iter_mut().rev().find(signing);
     let Some(dialog) = found.and_then(|item| within(item, "dialog")) else {
-        items.push(spoken("note", format!("{url} {code}").trim()));
+        items.push(marked_note("link", format!("{url} {code}").trim()));
         return true;
     };
     set(dialog, "url", string(url));
