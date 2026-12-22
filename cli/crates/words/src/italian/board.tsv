@@ -933,3 +933,50 @@ No other device was signed in	Nessun altro dispositivo era connesso
 signed out of their other devices	è uscito dagli altri dispositivi
 Back to delivery	Torna alla consegna
 went back to the delivery	è tornato alla consegna
+Read the output of	Ha letto l'output di
+Reading the output of	Lettura dell'output di
+Stopped|done	Ha fermato
+Stop|tool	Ferma
+Watched	Ha osservato
+Watching	Osservazione di
+Asked for advice	Ha chiesto consiglio
+Asking for advice	Richiesta di consiglio
+Asking	Domanda in corso
+Sent a file to	Ha inviato un file a
+Sending a file to	Invio di un file a
+Used	Ha usato
+Using	Uso di
+Read from	Ha letto da
+Reading from	Lettura da
+Wrote to	Ha scritto su
+Writing to	Scrittura su
+Scheduled	Ha programmato
+Scheduling	Programmazione
+Unscheduled	Ha annullato la programmazione
+Unscheduling	Annullamento della programmazione
+Listed the schedules	Ha elencato le programmazioni
+Listing the schedules	Elenco delle programmazioni
+Looked up in the code	Ha consultato nel codice
+Looking up in the code	Consultazione nel codice
+Listed the agents	Ha elencato gli agenti
+Listing the agents	Elenco degli agenti
+Sent a message	Ha inviato un messaggio
+Sending a message	Invio di un messaggio
+Presented	Ha presentato
+Presenting	Presentazione
+Mapped the review	Ha mappato la revisione
+Mapping the review	Mappatura della revisione
+Started the workflow	Ha avviato il workflow
+Starting the workflow	Avvio del workflow
+Sent a signal	Ha inviato un segnale
+Sending a signal	Invio di un segnale
+Cancelled the workflow	Ha annullato il workflow
+Cancelling the workflow	Annullamento del workflow
+Checked the workflow	Ha controllato il workflow
+Checking the workflow	Controllo del workflow
+Read the workflows	Ha letto i workflow
+Reading the workflows	Lettura dei workflow
+Updated the steps	Ha aggiornato i passi
+Updating the steps	Aggiornamento dei passi
+Exit {}	Uscita {}
+In the background	In background

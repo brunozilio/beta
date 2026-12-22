@@ -933,3 +933,50 @@ No other device was signed in	Aucun autre appareil n'était connecté
 signed out of their other devices	s'est déconnecté de ses autres appareils
 Back to delivery	Revenir à la livraison
 went back to the delivery	est revenu à la livraison
+Read the output of	A lu la sortie de
+Reading the output of	Lecture de la sortie de
+Stopped|done	A arrêté
+Stop|tool	Arrêter
+Watched	A surveillé
+Watching	Surveillance de
+Asked for advice	A demandé conseil
+Asking for advice	Demande de conseil
+Asking	Question en cours
+Sent a file to	A envoyé un fichier à
+Sending a file to	Envoi d'un fichier à
+Used	A utilisé
+Using	Utilisation de
+Read from	A lu depuis
+Reading from	Lecture depuis
+Wrote to	A écrit dans
+Writing to	Écriture dans
+Scheduled	A planifié
+Scheduling	Planification
+Unscheduled	A déplanifié
+Unscheduling	Déplanification
+Listed the schedules	A listé les planifications
+Listing the schedules	Liste des planifications
+Looked up in the code	A cherché dans le code
+Looking up in the code	Recherche dans le code
+Listed the agents	A listé les agents
+Listing the agents	Liste des agents
+Sent a message	A envoyé un message
+Sending a message	Envoi d'un message
+Presented	A présenté
+Presenting	Présentation
+Mapped the review	A cartographié la revue
+Mapping the review	Cartographie de la revue
+Started the workflow	A lancé le workflow
+Starting the workflow	Lancement du workflow
+Sent a signal	A envoyé un signal
+Sending a signal	Envoi d'un signal
+Cancelled the workflow	A annulé le workflow
+Cancelling the workflow	Annulation du workflow
+Checked the workflow	A vérifié le workflow
+Checking the workflow	Vérification du workflow
+Read the workflows	A lu les workflows
+Reading the workflows	Lecture des workflows
+Updated the steps	A mis à jour les étapes
+Updating the steps	Mise à jour des étapes
+Exit {}	Sortie {}
+In the background	En arrière-plan

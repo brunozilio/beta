@@ -10,7 +10,9 @@ export function tallyOf(items, index) {
 }
 
 export function repeated(items, index) {
-  const next = items.slice(index + 1).find((each) => each.kind !== "console");
+  let at = index + 1;
+  while (items[at]?.kind === "console") at += 1;
+  const next = items[at];
   return next?.kind === "result" && next.text.trim() === items[index].text.trim();
 }
 

@@ -1,4 +1,6 @@
-import { h, icon, replace, relative } from "./dom.js";
+import { h, icon, relative } from "./dom.js";
+import { createKept, place } from "./kept.js";
+import { createPressing } from "./pressing.js";
 import { api, attempt, card as cardOf, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
 import { asideOf, slideIn } from "./aside.js";
@@ -64,9 +66,22 @@ export function mountSession(root, id, pane) {
     follow.heard();
     spy();
   });
-  const grow = new ResizeObserver(() => view.rewind || follow.settle());
+  const grow = new ResizeObserver(() => view.rewind || pressing.down() || follow.settle());
   grow.observe(inner);
   inner.addEventListener("click", (event) => event.target.closest?.(".pv-fold, .pv-more") && follow.set(false), true);
+  const editing = () => Boolean(draftOn(current())) && current().planState === "pending";
+  const pressing = createPressing(inner, { repaint: update, editing });
+  const laid = (parent, nodes) => {
+    const stale = place(parent, nodes, pressing.holding());
+    if (stale) pressing.kept(true);
+    return stale;
+  };
+  const held = (node) => {
+    const holds = pressing.holding()?.(node) || false;
+    if (holds) pressing.kept(true);
+    return holds;
+  };
+  inner.addEventListener("animationend", (event) => settledMotion(event.target));
   const live = createLive({ card: current, load: () => loadDiff(true) });
   const fresh = () => current()?.worktree && loadDiff(true);
   pane.menu(() => taskActions(id, start));
@@ -96,6 +111,11 @@ export function mountSession(root, id, pane) {
   function adopt(changed) {
     const card = current();
     if (card && changed?.id === card.id) Object.assign(card, changed);
+  }
+
+  function settledMotion(node) {
+    node.classList.remove("enter", "lit", "opening");
+    if (node.classList.contains("closing")) node.remove();
   }
 
   function release() {
@@ -227,7 +247,10 @@ export function mountSession(root, id, pane) {
     const card = current();
     const from = card.items.findIndex((item) => item.id === itemId);
     if (from < 0) return null;
-    const drawn = nodesByItem(inner);
+    return firstOf(card, from, nodesByItem(inner));
+  }
+
+  function firstOf(card, from, drawn) {
     return card.items.slice(from).map((item) => drawn.get(item.id)).find(Boolean) || null;
   }
 
@@ -281,9 +304,14 @@ export function mountSession(root, id, pane) {
     else toEnd();
   }
 
-  function anchorNode(card, stageId) {
-    const itemId = anchorsOf(card)[stageId];
-    return itemId ? nodeOf(itemId) : null;
+  function anchorNodes(card) {
+    const anchors = anchorsOf(card);
+    const drawn = nodesByItem(inner);
+    return (stageId) => {
+      const itemId = anchors[stageId];
+      const from = itemId ? card.items.findIndex((item) => item.id === itemId) : -1;
+      return itemId === BRIEF ? drawn.get(BRIEF) : from < 0 ? null : firstOf(card, from, drawn);
+    };
   }
 
   function spy() {
@@ -293,8 +321,9 @@ export function mountSession(root, id, pane) {
     const ids = stagesOf(card).map((stage) => stage.id);
     const edge = scroller.getBoundingClientRect().top + 48;
     let found = receiptOf(card) ? reach : 0;
+    const anchorNode = anchorNodes(card);
     ids.slice(0, reach + 1).forEach((stageId, index) => {
-      const node = anchorNode(card, stageId);
+      const node = anchorNode(stageId);
       if (node && node.getBoundingClientRect().top <= edge) found = index;
     });
     if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 8) found = reach;
@@ -376,14 +405,6 @@ export function mountSession(root, id, pane) {
     openFile(path);
   }
 
-  function holding() {
-    const focused = document.activeElement;
-    if (focused?.closest?.(".cmt-pop, .bf-doc")) return true;
-    if (inner.contains(focused) && focused.closest(".pe")) return Boolean(draftOn(current())) && current().planState === "pending";
-    const selection = window.getSelection();
-    return Boolean(selection && !selection.isCollapsed && inner.contains(selection.anchorNode));
-  }
-
   function judged(card, nodes) {
     if (!planWaits(card) || !state.may.drive) return;
     const plan = planOf(card);
@@ -421,7 +442,7 @@ export function mountSession(root, id, pane) {
   }
 
   function paintStream(card, turning = false) {
-    if (holding()) return;
+    if (pressing.waits()) return;
     const rewinding = view.rewind ? [rewindCard()] : null;
     const found = rewinding ? null : receiptOf(card);
     if (!rewinding) receive(found);
@@ -429,7 +450,7 @@ export function mountSession(root, id, pane) {
     const nodes = found ? withReceipt(card, found, drawn) : drawn;
     if (!rewinding) judged(card, nodes);
     const focusedField = document.activeElement?.closest?.(".tl-ask") ? document.activeElement.selectionStart : null;
-    const paint = () => keepFocus(inner, () => replace(inner, nodes));
+    const paint = () => keepFocus(inner, () => laid(inner, nodes));
     follow.still() && !rewinding ? keepPlace(scroller, inner, paint) : paint();
     if (focusedField !== null) {
       const input = inner.querySelector(".tl-ask input");
@@ -515,10 +536,13 @@ export function mountSession(root, id, pane) {
       return current()?.worktree || current()?.repo || "";
     },
     expanded: view.expanded,
+    kept: createKept(),
+    place: laid,
+    grips: held,
     people: () => state.people,
     toggle: (itemId) => {
       view.expanded.has(itemId) ? view.expanded.delete(itemId) : view.expanded.add(itemId);
-      follow.turn(() => paintStream(current(), true), () => growth(inner));
+      pressing.turn(() => follow.turn(() => paintStream(current(), true), () => growth(inner)));
     },
     openPlan: () => {
       const plan = planOf(current());
@@ -566,6 +590,7 @@ export function mountSession(root, id, pane) {
     destroy: () => {
       hide();
       grow.disconnect();
+      pressing.stop();
       changes.destroy();
     },
   };

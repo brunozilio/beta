@@ -351,7 +351,11 @@ const NOT_A_SENTENCE: [&str; 16] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 34] = [
+const FOR_OTHERS: [&str; 38] = [
+    " in the background",
+    "(no new output)",
+    "Started ",
+    "exited with status ",
     "git lfs ",
     "git-lfs ",
     "ref: refs/heads/",
