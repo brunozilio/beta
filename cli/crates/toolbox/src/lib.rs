@@ -5,3 +5,4 @@ pub mod diff;
 pub mod figures;
 pub mod line;
 pub mod tasks;
+pub mod worktree;

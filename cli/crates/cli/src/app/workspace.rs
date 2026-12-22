@@ -60,6 +60,13 @@ pub fn repositories(files: &dyn Files, root: &str, trusted: bool) -> Vec<String>
     }
 }
 
+pub fn brought(home: &str, folders: &[String]) -> Vec<String> {
+    let home = Path::new(home);
+    let home = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
+    let written = |folder: &&String| toolbox::tasks::holding(&home, Path::new(folder)).is_none();
+    folders.iter().filter(written).cloned().collect()
+}
+
 pub fn laid(files: &dyn Files, folders: &[String], user: &Value) -> Laid {
     let Layers { found, problems } = settings::layers(files, folders);
     let only = settings::layered(&Value::Null, &found);
@@ -124,7 +131,7 @@ pub fn prepare(
         config,
         hooks,
         problems,
-    } = laid(&local::files::Files, &folders, &user);
+    } = laid(&local::files::Files, &brought(home, &folders), &user);
     let lending = lent(providers, &[&user, &config]);
     let withheld = [&lending[..], secrets].concat();
     let mut passed = environment(&config, &withheld, variables())?;
@@ -201,6 +208,10 @@ pub(crate) fn session<'a>(
 ) -> Result<Opened<'a>, String> {
     let folders = (&prepared.config, prepared.folders.as_slice());
     let mode = builtin::modes::Current::default();
+    if super::sandbox::contains(host.config.as_ref(), prepared.sandbox.as_ref()) {
+        mode.contained().begin();
+    }
+    prepared.trail.contained_by(mode.contained());
     let (mut parts, languages, problems, signins) =
         everything(plugged, services, host, folders, &mode)?;
     parts.hooks.extend(builtin::background::hooks(

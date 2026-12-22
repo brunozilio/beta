@@ -1,4 +1,5 @@
-use crate::git::{git, lines};
+use crate::apart::Apart;
+use crate::git::{STAGED, git, lines, nested};
 use crate::machine::Programs;
 use crate::value::{figure, object, string};
 use json::Value;
@@ -28,9 +29,10 @@ impl Rewound {
 }
 
 pub fn snapshot(programs: &Programs, path: &Path, name: &str) -> Result<String, String> {
+    let apart = Apart::open(programs, path)?;
     let index = std::env::temp_dir().join(format!("board-snapshot-{name}"));
     let held = index.to_string_lossy().into_owned();
-    let taken = taken(programs, path, &held);
+    let taken = taken(&apart.programs, path, &held);
     let _ = fs::remove_file(&index);
     taken
 }
@@ -47,7 +49,9 @@ fn taken(programs: &Programs, path: &Path, index: &str) -> Result<String, String
         let err = err.trim();
         format!("git {what} failed in {}: {err}", path.display())
     };
-    let added = run(&OURS);
+    let kept = nested(&run(&STAGED).out);
+    let kept: Vec<&str> = kept.iter().map(String::as_str).collect();
+    let added = run(&[&OURS[..], &kept].concat());
     if !added.ok {
         return Err(failed("add", &added.err));
     }
@@ -64,6 +68,8 @@ pub fn since(
     (tree, name): (&str, &str),
 ) -> Result<Vec<Rewound>, String> {
     let now = snapshot(programs, path, name)?;
+    let apart = Apart::open(programs, path)?;
+    let programs = &apart.programs;
     let compared = |what: &str| {
         let asked = ["diff-tree", "-r", "--no-renames", what, tree, &now];
         git(programs, path, &asked)
@@ -105,7 +111,8 @@ pub fn rewind(programs: &Programs, path: &Path, at: (&str, &str)) -> Result<(), 
         .collect();
     let mut asked = vec!["restore", source.as_str(), "--worktree", "--"];
     asked.extend(named.iter().map(String::as_str));
-    git(programs, path, &asked).map(|_| ())
+    let apart = Apart::open(programs, path)?;
+    git(&apart.programs, path, &asked).map(|_| ())
 }
 
 #[cfg(test)]

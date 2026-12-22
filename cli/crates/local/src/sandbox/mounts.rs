@@ -1,16 +1,24 @@
 use super::Sandbox;
-use super::linked::{linked, worktrees};
+use super::linked::worktrees;
 use super::places::{bound, hidden, under};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use toolbox::worktree::linked;
 
 impl Sandbox {
-    fn task(&self) -> bool {
+    fn task(&self) -> Option<PathBuf> {
         let root = Path::new(&self.root);
-        let real = fs::canonicalize(root).is_ok_and(|real| real == root);
-        real && self.hidden.iter().any(|home| {
-            fs::canonicalize(home).is_ok_and(|home| toolbox::tasks::holding(&home, root).is_some())
-        })
+        let real = fs::canonicalize(root).ok()?;
+        let mut homes = self
+            .hidden
+            .iter()
+            .filter_map(|home| fs::canonicalize(home).ok());
+        let logs = homes.find_map(|home| toolbox::tasks::logs(&home, root));
+        logs.filter(|_| real == root)
+    }
+
+    pub fn holds_task(&self) -> bool {
+        self.task().is_some()
     }
 
     fn masks(&self, task: bool) -> Result<Vec<String>, String> {
@@ -37,15 +45,15 @@ impl Sandbox {
         let root = Path::new(&self.root);
         let mut mounts = vec![bound(&self.root, false)?];
         let mut shared = String::new();
-        if task {
-            let (brought, commons) = worktrees(root)?;
+        if let Some(logs) = &task {
+            let (brought, commons) = worktrees(root, logs)?;
             mounts.extend(brought);
             let commons = commons.iter().map(|each| each.to_string_lossy());
             shared = commons.collect::<Vec<_>>().join("\n");
         } else if let Some(found) = linked(root) {
             mounts.push(bound(&found.common.to_string_lossy(), false)?);
         }
-        mounts.extend(self.masks(task)?);
+        mounts.extend(self.masks(task.is_some())?);
         for folder in &self.settings.mounts {
             mounts.push(bound(folder, true)?);
         }

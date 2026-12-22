@@ -5,6 +5,18 @@ use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+const COUNTED: &str = "GIT_CONFIG_COUNT";
+const GIT: [&str; 2] = ["git", "gh"];
+const CLOSED: [(&str, &str); 7] = [
+    ("core.hooksPath", "/dev/null"),
+    ("core.fsmonitor", "false"),
+    ("core.editor", "true"),
+    ("submodule.recurse", "false"),
+    ("fetch.recurseSubmodules", "false"),
+    ("push.recurseSubmodules", "no"),
+    ("diff.submodule", "short"),
+];
+
 static SPAWNING: Mutex<()> = Mutex::new(());
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -55,6 +67,23 @@ impl Programs {
         Programs { environment }
     }
 
+    pub fn configured(&self, pairs: &[(String, String)]) -> Programs {
+        let count = self.variable(COUNTED);
+        let count: usize = count.and_then(|count| count.parse().ok()).unwrap_or(0);
+        let mut more = vec![(COUNTED.to_string(), (count + pairs.len()).to_string())];
+        for (at, (key, value)) in pairs.iter().enumerate() {
+            let at = count + at;
+            more.push((format!("GIT_CONFIG_KEY_{at}"), key.clone()));
+            more.push((format!("GIT_CONFIG_VALUE_{at}"), value.clone()));
+        }
+        self.with(more)
+    }
+
+    fn closed(&self) -> Programs {
+        let pairs = CLOSED.map(|(key, value)| (key.to_string(), value.to_string()));
+        self.configured(&pairs)
+    }
+
     pub fn finds(&self, program: &str) -> bool {
         if program.contains('/') {
             return Path::new(program).is_file();
@@ -91,7 +120,10 @@ impl Programs {
         if !self.finds(program) {
             return failed(format!("{program} is not installed on this machine"));
         }
-        let mut command = self.command(program);
+        let mut command = match GIT.contains(program) {
+            true => self.closed().command(program),
+            false => self.command(program),
+        };
         command
             .args(arguments)
             .current_dir(folder)

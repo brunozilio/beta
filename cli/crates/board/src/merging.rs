@@ -4,7 +4,7 @@ use crate::github;
 use crate::guarding::free;
 use crate::machine::Programs;
 use crate::routes::{Call, Refused, Told, refuse};
-use crate::tasks::{path_of, trees_of};
+use crate::tasks::{home_of, trees_of};
 use crate::trouble::conflicting;
 use crate::value::{said, text};
 use json::Value;
@@ -60,8 +60,8 @@ fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refused> {
             continue;
         };
         let number = said(pull.get("number"));
-        let path = path_of(&tree);
-        let seen = github::view(programs, &path, Some(&number)).ok_or_else(|| {
+        let path = home_of(&tree);
+        let seen = github::view(programs, &path, &number).ok_or_else(|| {
             conflict(format!(
                 "gh cannot read pull request #{number}; check gh auth status and try again"
             ))

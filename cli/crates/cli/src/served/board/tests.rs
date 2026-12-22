@@ -90,8 +90,9 @@ fn started(name: &str) -> World {
     }
     let (program, told) = (base.join("agent"), base.join("told"));
     let script = format!(
-        "#!/bin/sh\ncase \"$PWD\" in */tasks/*) pwd -P > '{0}.new' && mv '{0}.new' '{0}' ;; esac\ncat > /dev/null\n",
-        told.display()
+        "#!/bin/sh\ncase \"$PWD\" in */tasks/*) printf %s \"${1}\" > '{0}.task'; pwd -P > '{0}.new' && mv '{0}.new' '{0}' ;; esac\ncat > /dev/null\n",
+        told.display(),
+        toolbox::tasks::variable()
     );
     fs::write(&program, script).unwrap();
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
@@ -258,7 +259,10 @@ fn a_task_the_board_opens_passes_every_guardrail_in_its_own_folder_alone() {
 fn the_sandbox_of_a_task_the_board_opens_holds_only_its_folder_and_its_git() {
     let world = started("mounted");
     let (home, root) = (&world.home, &world.root);
+    let named = fs::read_to_string(world.base.join("told.task")).unwrap();
+    assert!(!named.is_empty());
     let sandbox = world.sandbox(root).unwrap();
+    assert!(sandbox.holds_task());
     let (command, _) = sandbox.once("true", root, &[]).unwrap();
     let given = command.get_args().map(|each| each.to_string_lossy());
     let given: Vec<String> = given.map(|each| each.into_owned()).collect();
@@ -267,8 +271,9 @@ fn the_sandbox_of_a_task_the_board_opens_holds_only_its_folder_and_its_git() {
         rest.split(',').next()
     });
     let git = ["api", "web"].map(|repo| format!("{home}/repos/server/acme/{repo}/.git"));
+    let logs = root.replace("/board/tasks/", "/board/logs/");
     for source in sources {
-        let ours = git.iter().chain([root]).any(|each| {
+        let ours = git.iter().chain([root, &logs]).any(|each| {
             let rest = source.strip_prefix(each.as_str());
             rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
         });
@@ -280,6 +285,7 @@ fn the_sandbox_of_a_task_the_board_opens_holds_only_its_folder_and_its_git() {
     }
     for refused in ["", "/board", "/board/tasks"] {
         let refused = world.sandbox(&format!("{home}{refused}")).unwrap();
+        assert!(!refused.holds_task());
         assert!(refused.once("true", root, &[]).is_err());
     }
 }

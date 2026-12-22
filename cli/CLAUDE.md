@@ -869,6 +869,12 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   `GET /api/folders?path=`, for an administrator, lists the visible folders inside one (`folders.rs`), the home when none is named, and marks the repositories.
   `settings.rs` reads `config.json` and `grants.json` at every request, so a connector or a model set meanwhile counts at once.
   Each card has a folder `<home>/board/tasks/<key>/` with one worktree per repository of its project (`tasks.rs`, `git.rs`, `rewind.rs` for the code saved before each message).
+  The board runs git outside the container over what a task wrote, so nothing a task leaves may start a program there.
+  Every `git` and `gh` it runs (`machine.rs`, `CLOSED`) has no hooks (the repository's own included, so its `pre-commit` and `pre-push` do not run on the board's commit and push), no fsmonitor and no recursion into submodules;
+  git in a worktree goes through `Apart` (`apart.rs`): a private folder of its own as `GIT_DIR`, with `HEAD` read only as a branch or a commit, the index and `MERGE_HEAD` copied from the worktree's folder and put back by rename after a commit, so a link left there leads no write, and only when `.git` is still the file the board made, checked both ways (`toolbox::worktree::linked`);
+  a clean, smudge or process filter other than Git LFS is switched off, no textconv or external diff runs, a nested repository is left out of what the board adds (`git::nested`), and Git LFS objects are pushed by name, its hook being off.
+  `gh` runs in the repository's own folder, never in the worktree, naming the branch or the number. A rewind ends the task's session first.
+  A task's folder brings no settings, connectors, hooks, skills, agents or workflows from its own `.agents/` (`workspace::brought`), since a command could have written them.
   `runner.rs` keeps one program per card in it, `<name> -p <prompt> --input-format jsonl --output-format jsonl --permission-mode <mode> --trust-workspace [--resume <session>]`, in the mode of its column (planning `plan`, working `accept_edits`, review and done `default`; `card::mode_for`);
   `reading.rs` reads its lines, `events.rs` folds them into the timeline, and later messages, interrupts and answers (`asks.rs`, `review.rs`) go to its standard input.
   It closes after 30 idle minutes and the next message resumes the session.
@@ -1000,10 +1006,18 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   A command is ended inside too (`Beyond::end`), as killing `docker exec` leaves it running.
   A linked worktree brings the `.git` it belongs to, checked both ways (`sandbox/linked.rs`: the worktree's plain `.git` file names one folder of `<repository>/.git/worktrees`, whose `gitdir` names that file back), whole and writable, so its hooks and configuration can be changed from inside.
   In a board task folder, which holds one worktree per repository and whose git the board also runs outside, each worktree directly under it brings only what git needs (`sandbox/shared.rs`):
-  `objects`, `refs`, `logs` and its own folder of `worktrees` are the repository's and writable, with `objects/info` and that folder's `commondir`, `gitdir` and `config.worktree` and the worktree's `.git` file only readable;
+  `objects`, `refs` and its own folder of `worktrees` are the repository's and writable, `logs` is the task's own (`<home>/board/logs/<task>/<worktree>`, gone with the task, so a stash made inside is listed only there), with `objects/info` and that folder's `commondir`, `gitdir` and `config.worktree` and the worktree's `.git` file only readable;
   the rest of `.git` is an empty folder of the container over which `LAY`, before each command, links `HEAD`, `hooks` and `info` from a read-only mount (`.git/live`) and copies `config` and `packed-refs` when they changed outside, so nothing written there leaves the container.
   `packed-refs` cannot be rewritten inside (`packed-refs.new` is taken), since packing there would remove the repository's loose refs;
   `git gc` and deleting a packed branch or tag therefore fail inside.
+  In a board task's build (`accept_edits`) the commands that stay inside run without asking (`src/modes/contained.rs`): the board names the task in `<NAME>_TASK`, and `Sandbox::holds_task` itself confirms the folder (`app::sandbox::contains`).
+  Only Bash and a Monitor's `command` count; `src/modes/leaving.rs` still asks for git push, `gh`, deploy, publish and cloud programs, ssh, curl to anywhere but this machine and a command that names a credential, and `guardrails/landing.rs` for a write outside the workspace and `/tmp`.
+  It is an `allow`, which lifts only the gate's question: every guardrail still blocks or asks first, and plan mode refuses commands as before. `"sandbox_commands": "ask"` beside `sandbox` turns it off, and the audit record of each such command carries `allowed` as `container`.
+  What the container protects: the rest of the computer, the person's keys and variables, the other tasks and the repository's hooks and configuration.
+  What it does not: the network is on unless `network` is `"off"`, so a command can send the task's code out, and reading the words of a command is best effort (a script, a test or an interpreter hides what it does);
+  the network inside reaches what the server's own network reaches; a command can change the branches and objects of the task's repositories;
+  what it writes in the worktree runs later where a person, a pull request's checks or a merge runs it, and git run by hand in a task's worktree does not have the board's precautions;
+  and while a task's process still runs, it can swap a folder for a link just as the board's git reads or restores a file there.
   What the program itself starts (a background agent, a workflow run) runs outside through `shell::Grant`, which allows one exact command once;
   those processes read the same setting, and a workflow's `run` step gets a container of its own (`Sandbox::once`).
   The file tools run outside, so the `workspace` guardrail holds them to the folder and `sandbox` refuses them the computer's `/tmp`, which is not the container's, saying to use Bash there;

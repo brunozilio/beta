@@ -2,40 +2,10 @@ use super::places::placed;
 use super::shared::repository;
 use std::fs;
 use std::path::{Path, PathBuf};
+use toolbox::worktree::{Linked, POINTER, linked, plain};
 
-const POINTER: &str = ".git";
-const WORKTREES: &str = "worktrees";
 const OWN: &str = "config.worktree";
 const KEPT: [&str; 3] = ["commondir", "gitdir", OWN];
-
-pub(super) struct Linked {
-    pub(super) common: PathBuf,
-    admin: PathBuf,
-}
-
-pub(super) fn plain(path: &Path) -> bool {
-    fs::canonicalize(path).is_ok_and(|real| real == path)
-}
-
-pub(super) fn linked(root: &Path) -> Option<Linked> {
-    let pointer = root.join(POINTER);
-    if !fs::symlink_metadata(&pointer).ok()?.is_file() {
-        return None;
-    }
-    let text = fs::read_to_string(&pointer).ok()?;
-    let named = root.join(text.strip_prefix("gitdir:")?.trim());
-    let (name, holder) = (named.file_name()?, named.parent()?);
-    if holder.file_name()? != WORKTREES {
-        return None;
-    }
-    let common = fs::canonicalize(holder.parent()?).ok()?;
-    let admin = common.join(WORKTREES).join(name);
-    let back = fs::read_to_string(admin.join("gitdir")).ok()?;
-    let back = fs::canonicalize(admin.join(back.trim())).ok()?;
-    let ours = back == fs::canonicalize(&pointer).ok()?;
-    let repository = common.ends_with(POINTER) && common.join("HEAD").is_file();
-    (repository && ours && plain(&admin)).then_some(Linked { common, admin })
-}
 
 fn trees(root: &Path) -> Vec<PathBuf> {
     let inside = fs::read_dir(root).into_iter().flatten().flatten();
@@ -76,7 +46,7 @@ fn administration(admin: &Path) -> Result<Vec<String>, String> {
     Ok(mounts)
 }
 
-pub(super) fn worktrees(root: &Path) -> Result<(Vec<String>, Vec<PathBuf>), String> {
+pub(super) fn worktrees(root: &Path, logs: &Path) -> Result<(Vec<String>, Vec<PathBuf>), String> {
     let mut mounts = Vec::new();
     let mut held: Vec<PathBuf> = Vec::new();
     for tree in trees(root) {
@@ -91,7 +61,10 @@ pub(super) fn worktrees(root: &Path) -> Result<(Vec<String>, Vec<PathBuf>), Stri
         }
         mounts.push(same(&tree.join(POINTER), true)?);
         if !held.contains(&common) {
-            mounts.extend(repository(&common)?);
+            mounts.extend(repository(
+                &common,
+                &logs.join(tree.file_name().unwrap_or_default()),
+            )?);
             held.push(common);
         }
         mounts.extend(administration(&admin)?);

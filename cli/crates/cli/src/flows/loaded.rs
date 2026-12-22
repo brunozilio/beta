@@ -1,4 +1,4 @@
-use crate::app::workspace::repositories;
+use crate::app::workspace::{brought, repositories};
 use builtin::project::trust;
 use builtin::store::Store;
 use builtin::workflows::{Found, Workflow, gathered};
@@ -33,7 +33,7 @@ pub fn loaded(home: &str, folder: Option<&str>) -> Result<Loaded, String> {
     let trusted = trust::trusted(&user, &folder);
     let folders = repositories(&files, &folder, trusted);
     let refreshed = crate::app::plugins::refreshed(home);
-    let mut found = gathered(&files, &folders, &personal(), home);
+    let mut found = gathered(&files, &brought(home, &folders), &personal(), home);
     found.problems.extend(refreshed);
     Ok(Loaded {
         folder,
