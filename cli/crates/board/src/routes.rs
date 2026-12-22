@@ -231,7 +231,7 @@ impl Board {
                 flow.reconsider(call.person, call.id, (&words, comments))?;
             }
             "dismiss" => flow.dismiss(call.person, call.id)?,
-            "accept" | "auto" | "manual" => flow.accept(call.person, call.id)?,
+            "accept" | "auto" | "manual" => flow.accept(call.person, call.id, body)?,
             _ => return Err(refuse(400, "accept the plan or keep planning")),
         }
         self.shown(call.id)

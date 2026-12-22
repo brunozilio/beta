@@ -672,6 +672,15 @@ Conversation	Conversación
 Nothing yet	Nada aún
 Open in review	Abrir en la revisión
 No changes left in this file	No quedan cambios en este archivo
+Add a step	Añadir un paso
+New step	Nuevo paso
+Leave out	Dejar fuera
+Bring back	Recuperar
+Move step	Mover paso
+Step {}	Paso {}
+Accept {} step	Aceptar {} paso
+Accept {} steps	Aceptar {} pasos
+Approved with changes	Aprobado con cambios
 Always accept	Aceptar siempre
 Always accepted	Aceptado siempre
 You accepted {} {} times	Aceptaste {} {} veces

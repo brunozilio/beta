@@ -9,6 +9,8 @@ const PATHS = {
   doc: '<path d="M4 1.8h5.2L12 4.6v9.6H4zM9 1.8v3h3"/>',
   box: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="3.4"/>',
   done: '<circle cx="8" cy="8" r="6.6" fill="currentColor" stroke="none"/><path d="M5.1 8.3l2 2 3.9-4.3" stroke="var(--bg-panel)" stroke-width="1.7"/>',
+  plus: '<path d="M8 3.2v9.6M3.2 8h9.6"/>',
+  grip: '<path d="M6 4v.1M10 4v.1M6 8v.1M10 8v.1M6 12v.1M10 12v.1" stroke-width="1.8"/>',
   wait: '<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="3.4"/><path d="M6.5 6.1v3.8M9.5 6.1v3.8"/>',
 };
 

@@ -672,6 +672,15 @@ Conversation	Unterhaltung
 Nothing yet	Noch nichts
 Open in review	In der Prüfung öffnen
 No changes left in this file	Keine Änderungen mehr in dieser Datei
+Add a step	Schritt hinzufügen
+New step	Neuer Schritt
+Leave out	Weglassen
+Bring back	Zurückholen
+Move step	Schritt verschieben
+Step {}	Schritt {}
+Accept {} step	{} Schritt annehmen
+Accept {} steps	{} Schritte annehmen
+Approved with changes	Mit Änderungen genehmigt
 Always accept	Immer annehmen
 Always accepted	Immer angenommen
 You accepted {} {} times	Sie haben {} {}-mal angenommen
