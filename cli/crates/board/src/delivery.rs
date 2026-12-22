@@ -8,9 +8,10 @@ use crate::guarding::busy;
 use crate::issuing::{self, Stage};
 use crate::jira::Tracker;
 use crate::machine::now;
-use crate::owing::{FOLDER, owe};
+use crate::owing::{FOLDER, READING, owe};
 use crate::prompts::describing;
 use crate::pulls;
+use crate::reviewing::{gated, opens};
 use crate::settings::{Settings, load};
 use crate::syncing;
 use crate::tasks::{self, home_of, path_of, trees_of};
@@ -154,6 +155,12 @@ impl Delivery {
             noticed(card);
             card.say("column", "review");
             issuing::due(card, Stage::Reviewed, words);
+            if words.is_some() {
+                opens(card);
+            }
+            if gated(card) {
+                owe(card, READING, object(Vec::new()));
+            }
         });
         self.following.soon(id);
         flow.issue_moved(id, false);
@@ -196,6 +203,9 @@ impl Delivery {
             }
             learned.into_iter().for_each(|each| card.push(each));
             noticed(card);
+            if gated(card) {
+                owe(card, READING, object(Vec::new()));
+            }
         });
         self.following.soon(id);
         Ok(())
@@ -266,6 +276,7 @@ impl Delivery {
         if over {
             flow.issue_moved(id, false);
             flow.runner.close(id);
+            flow.unread(id);
             flow.cleared(id);
         }
     }

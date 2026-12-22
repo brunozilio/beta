@@ -988,5 +988,10 @@ Differs	Il y a des différences
 wrote to an agent	a écrit à un agent
 Suggested priority	Priorité suggérée
 suggested the task's priority	a suggéré la priorité de la tâche
+finished a review	a terminé une revue
+reopened a review	a rouvert une revue
+{} finding	{} constat
+{} findings	{} constats
+Reading failed	Lecture échouée
 Passed|tests	Réussis
 Failed|tests	Échoués

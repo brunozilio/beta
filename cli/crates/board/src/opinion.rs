@@ -1,4 +1,5 @@
 mod acts;
+mod alone;
 mod checked;
 mod findings;
 mod prompts;
@@ -15,7 +16,7 @@ use crate::routes::{Call, Refused, Told, refuse};
 use crate::tally;
 use crate::tasks;
 use crate::threads::changed;
-use crate::value::{cut, figure, object, string, text, within};
+use crate::value::{cut, figure, holds, object, string, text, within};
 use encoding::sha256::sha256_hex;
 use json::Value;
 
@@ -44,6 +45,7 @@ pub(crate) struct Reading {
     id: String,
     model: String,
     by: Person,
+    alone: bool,
     diff: String,
     text: String,
     skipped: Vec<String>,
@@ -67,7 +69,7 @@ fn failed(card: &mut Card, why: &str) {
         return;
     };
     let kept = |name: &'static str| (name, held.get(name).cloned().unwrap_or(Value::Null));
-    let mut fields = vec![kept("id"), kept("model"), kept("by")];
+    let mut fields = vec![kept("id"), kept("model"), kept("by"), kept("print")];
     fields.extend([
         ("state", string("failed")),
         ("at", figure(now())),
@@ -80,9 +82,19 @@ pub fn reads(card: &Card) -> bool {
     state(card) == "running"
 }
 
+fn former_alone(card: &Card) -> Option<Value> {
+    let held = card.0.get(KEY)?;
+    let alone = holds(held.get("alone"));
+    alone.then(|| held.get("former").cloned().unwrap_or(Value::Null))
+}
+
 pub fn woken(card: &mut Card) {
-    if state(card) == "running" {
-        failed(card, LEFT);
+    if state(card) != "running" {
+        return;
+    }
+    match former_alone(card) {
+        Some(former) => card.set(KEY, former),
+        None => failed(card, LEFT),
     }
 }
 
@@ -107,6 +119,8 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
             ("model", string(&reading.model)),
             ("by", who(&reading.by)),
             ("at", figure(now())),
+            ("print", string(print(&reading.diff))),
+            ("alone", Value::Bool(reading.alone)),
             ("former", former),
         ]),
     );
@@ -196,7 +210,9 @@ impl Flow {
 
     fn ended_reading(&self, ended: Vec<readers::Reading>, why: &str) {
         for (id, opinion, pid) in ended {
-            if self.reads(&id, &opinion) {
+            let alone = |card: Card| former_alone(&card).is_some();
+            let again = why == LEFT && self.store.get(&id).is_some_and(alone);
+            if !again && self.reads(&id, &opinion) {
                 self.store.change(&id, |card| failed(card, why));
             }
             self.runner.signal(pid);
@@ -241,6 +257,7 @@ impl Board {
             id: item_id(),
             model,
             by: call.person.clone(),
+            alone: false,
             diff,
             text: shown.text,
             skipped: shown.skipped,

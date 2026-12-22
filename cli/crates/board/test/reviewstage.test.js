@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { registerHooks } from "node:module";
+import { test } from "node:test";
+import { fakeDom } from "./fakedom.js";
+
+fakeDom();
+globalThis.localStorage = { getItem: () => null };
+const app = `data:text/javascript,${encodeURIComponent("export const state = { cards: [], may: {}, people: [], docs: {} }; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const open = () => {}; export const api = () => {}; export const attempt = () => {}; export const toast = () => {};")}`;
+registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
+const { state } = await import(app);
+const { inReview, pullNext } = await import("../page/pulls.js");
+const { reachOf, stagesOf, toneOf } = await import("../page/stages.js");
+const { viewOf } = await import("../page/cardview.js");
+const { groupsOf } = await import("../page/groups.js");
+const { inboxOf } = await import("../page/waiting.js");
+const { metaOf } = await import("../page/inboxitem.js");
+const { taskStep } = await import("../page/nextstep.js");
+const { createPullBlock } = await import("../page/pullblock.js");
+
+const may = { approve: true, drive: true };
+const who = { me: "ana", may };
+const found = (...states) => states.map((each, at) => ({ id: `f${at}`, state: each, title: "x", path: "a.ts", line: 1 }));
+const read = (more = {}) => ({ id: "o1", state: "done", model: "b:one", print: "p", skipped: [], left: 0, findings: [], ...more });
+const card = (more = {}) => ({ id: "c", title: "Ship", column: "review", state: "idle", planState: "accepted", worktree: "/w", owner: { id: "ana" }, updatedAt: 5, gate: { print: "p" }, items: [{ id: "v", kind: "verdict", approved: true }, { id: "p", kind: "pull", event: "opened", by: { id: "ana" } }], pull: { number: 7, state: "OPEN", mergeable: "MERGEABLE", checks: "passing", additions: 3, deletions: 1 }, ...more });
+const stage = (each) => stagesOf(each)[reachOf(each)];
+const steps = (each) => stage(each).steps.map((one) => [one.name, one.state]);
+
+test("an opened pull request leaves the task in Review until somebody or a clean reading ends it", () => {
+  const open = card();
+  assert.equal(stage(open).id, "review");
+  assert.deepEqual(steps(open), [["Open pull request", "done"], ["Review clusters", "need"], ["Approve", "todo"]]);
+  assert.equal(pullNext(open), "review");
+  for (const over of [card({ gate: { print: "p", done: "p" } }), card({ opinion: read() }), card({ opinion: read({ findings: found("ignored") }) }), card({ pull: { ...open.pull, reviews: [{ by: "bia", state: "APPROVED" }] } })]) {
+    assert.equal(stage(over).id, "shipped");
+    assert.equal(pullNext(over), "merge");
+  }
+});
+
+test("what was read of other changes, in part or with a finding ends nothing", () => {
+  for (const more of [{ opinion: read({ print: "old" }) }, { opinion: read({ skipped: ["b.ts"] }) }, { opinion: read({ left: 1 }) }, { opinion: read({ findings: found("ignored", "open") }) }, { opinion: read({ findings: found("sent") }) }, { opinion: read({ state: "failed" }) }, { gate: { print: "p", done: "old" } }, { gate: { print: "", done: "" }, opinion: read({ print: "" }) }]) assert.equal(inReview(card(more)), true, JSON.stringify(more));
+});
+
+test("a task delivered before this stays in Ship", () => {
+  const older = card({ gate: undefined });
+  assert.equal(stage(older).id, "shipped");
+  assert.equal(pullNext(older), "merge");
+});
+
+test("while a model reads the task is at work everywhere and waits on nobody", () => {
+  const each = card({ opinion: { id: "o2", state: "running", model: "b:one" } });
+  assert.deepEqual([viewOf(each, who).kind, viewOf(each, who).lead], ["work", "Reading the changes…"]);
+  assert.deepEqual(groupsOf([each], who).map((group) => group.id), ["work"]);
+  assert.equal(toneOf(each, stage(each)), "work");
+  assert.deepEqual(steps(each)[1], ["Second opinion", "work"]);
+  assert.deepEqual(inboxOf([each], { ...who, marks: null, now: 9 }).open, []);
+  assert.equal(taskStep(each, { may }), "");
+});
+
+test("findings and a failed reading wait for the person in Review, each new reading as a new item", () => {
+  const doubted = card({ opinion: read({ findings: found("open", "open", "ignored") }) });
+  assert.deepEqual([viewOf(doubted, who).needs, viewOf(doubted, who).lead], [true, "2 findings"]);
+  assert.deepEqual(steps(doubted)[1], ["Second opinion", "need"]);
+  assert.equal(taskStep(doubted, { may }), "review");
+  assert.deepEqual(inboxOf([doubted], { ...who, marks: null, now: 9 }).open.map((item) => item.key), ["c:review:7:o1"]);
+  assert.equal(metaOf({ kind: "review", card: doubted }), "2 findings");
+  assert.equal(metaOf({ kind: "review", card: card() }), "Changes ready");
+  const failed = card({ opinion: read({ state: "failed", error: "no key" }) });
+  assert.equal(viewOf(failed, who).lead, "Reading failed");
+  assert.deepEqual(steps(failed)[1], ["Second opinion", "fail"]);
+});
+
+test("Merge stays at hand in Review, never as its main action", () => {
+  state.may = may;
+  for (const [more, main] of [[{}, ["Review"]], [{ opinion: { id: "o", state: "running" } }, []], [{ gate: { print: "p", done: "p" } }, ["Merge"]]]) {
+    state.cards = [card(more)];
+    const block = createPullBlock({ id: "c", onReview: () => {} });
+    block.update();
+    assert.deepEqual(block.element.querySelectorAll(".primary").map((each) => each.textContent), main);
+    assert.equal(block.element.querySelectorAll(".pl-merge").length, 1);
+  }
+  state.cards = [card({ gate: undefined, items: [] })];
+  const older = createPullBlock({ id: "c", onReview: () => {} });
+  older.update();
+  assert.equal(older.element.querySelectorAll(".pl-merge").length, 0);
+});

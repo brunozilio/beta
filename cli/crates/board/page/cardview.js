@@ -1,5 +1,5 @@
-import { delivering, eventOf, finishing, fixingOf, passed, pullDue, pullNext, troubleOf } from "./pulls.js";
-import { asks, broke, merges, reviews, troubles } from "./reason.js";
+import { delivering, eventOf, finishing, fixingOf, passed, pullDue, pullNext, readingNow, troubleOf } from "./pulls.js";
+import { asks, broke, found, merges, troubles } from "./reason.js";
 import { waitsOn } from "./waiting.js";
 import { t } from "./words.js";
 
@@ -98,9 +98,10 @@ export function viewOf(card, who) {
   if (card.state === "running" || finishing(card)) return { ...base, kind: "work", lead: t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card, who) };
+  if (readingNow(card)) return { ...base, kind: "work", lead: t("Reading the changes…"), glyph: "work" };
   const trouble = card.pull && troubled(card, who);
   if (trouble) return { ...base, ...trouble };
-  if (card.pull && reviewing(card, who)) return { ...base, ...waitsHere("need", "wait", (passed(card) ? merges : reviews)(card.pull)) };
+  if (card.pull && reviewing(card, who)) return { ...base, ...waitsHere("need", "wait", passed(card) ? merges(card.pull) : found(card)) };
   if (card.pull) return { ...base, ...pulled(card.pull) };
   if (pullDue(card)) return { ...base, ...due(card, who) };
   return { ...base, ...resting(card) };

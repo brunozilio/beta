@@ -235,6 +235,7 @@ impl Flow {
         }
         if matches!(column, "done" | "backlog") {
             self.runner.close(id);
+            self.unread(id);
         }
         if ships {
             self.background(id, |flow, id| {

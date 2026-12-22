@@ -7,8 +7,8 @@ import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
 import { planDoc } from "./plandoc.js";
 import { askFix, openPull } from "./mergeway.js";
-import { FIXES } from "./pulls.js";
-import { troubles } from "./reason.js";
+import { FIXES, readingNow } from "./pulls.js";
+import { found, troubles, unsettled } from "./reason.js";
 import { offerFor } from "./rules.js";
 import { slot } from "./slots.js";
 import { t } from "./words.js";
@@ -49,6 +49,7 @@ export function metaOf(item) {
   if (item.kind === "question") return item.ask.questions?.[0]?.text || t("Has a question");
   if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
   if (item.kind === "plan") return t("Plan ready");
+  if (item.kind === "review" && unsettled(item.card)) return found(item.card).lead;
   if (item.kind === "review" || item.kind === "pull") return t("Changes ready");
   if (item.kind === "merge") return t("Ready to merge");
   if (FIXES[item.kind]) return troubles(item.kind, item.event).lead;
@@ -140,6 +141,7 @@ function factsOf(card) {
     pull.number ? h("span.in-pull", {}, icon("pull"), `#${pull.number}`) : null,
     added || removed ? h("span.in-delta", {}, h("span.add", {}, `+${added}`), h("span.del", {}, `−${removed}`)) : null,
     checks(pull),
+    readingNow(card) ? h("span", {}, t("Reading the changes…")) : null,
   );
 }
 

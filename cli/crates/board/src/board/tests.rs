@@ -279,6 +279,13 @@ fn shows_what_changed(board: &Board, id: &str) {
     assert_eq!(files.to_json(), r#"{"files":["api/a.ts"]}"#);
 }
 
+fn waits_for_a_review(board: &Board, id: &str) {
+    waited(|| board.working() == 0);
+    let card = board.flow.card(id).unwrap();
+    assert!(!crate::reviewing::told(&card, "print").is_empty());
+    assert!(card.0.get("opinion").is_none() && !crate::owing::owing(&card));
+}
+
 fn heard_everything(log: &str) {
     assert!(log.contains(
         "gh pr create --base main --head task/task-000000-ship-it --title Ship it --body-file -"
@@ -317,6 +324,7 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
         ("https://g/1", "passing")
     );
     assert_eq!(list(&card, "trees")[0].get("pull"), Some(pull));
+    waits_for_a_review(board, &id);
     shows_what_changed(board, &id);
     heard_everything(&folder.read("log"));
     folder.write("log.state", "MERGED");
@@ -1972,7 +1980,7 @@ fn a_task_caught_before_this_was_kept_is_only_measured_and_offered_its_pull_requ
     assert!(!folder.read("log").contains("gh pr create"));
     let line = format!("POST /api/cards/{id}/deliver");
     assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
-    assert_eq!(board.working(), 0);
+    waited(|| board.working() == 0);
     let card = until(&board, &id, |card| text(card, "column") == "review");
     assert_eq!(openings(&card), 2);
 }
