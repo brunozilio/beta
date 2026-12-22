@@ -178,18 +178,21 @@ impl<W: Write + Send> Printer<W> {
 
 fn event(show: &Show) -> Option<Value> {
     let fields = match show {
-        Show::Call { name, args, .. } => vec![
+        Show::Call { id, name, args, .. } => vec![
             ("type", text("tool_use")),
+            ("id", text(id)),
             ("name", text(name)),
             ("input", (*args).clone()),
         ],
         Show::Result {
+            id,
             name,
             ok,
             text: said,
             ..
         } => vec![
             ("type", text("tool_result")),
+            ("id", text(id)),
             ("name", text(name)),
             ("ok", Value::Bool(*ok)),
             ("text", short(said)),
