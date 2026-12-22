@@ -103,3 +103,20 @@ test("each piece fills as it is reviewed, many files share one bar, and a merged
   assert.equal(main(), null);
   assert.equal(text(".rv-merged"), "Merged#7");
 });
+
+test("the open merge method menu keeps its button over a repaint and closes when the button goes", () => {
+  const body = fakeDom();
+  const closed = [];
+  const step = createStep({ id: "m", onMethod: () => (back) => closed.push(back), clock: () => 0 });
+  body.append(step.element);
+  step.update(view(all), null);
+  const method = step.element.querySelector(".rv-method");
+  method.click();
+  method.setAttribute("aria-expanded", "true");
+  step.update(view({ ...all, card: { state: "idle", pull: pull({ checks: "failing" }) } }), null);
+  assert.equal(step.element.querySelector(".rv-method"), method);
+  assert.equal(method.getAttribute("aria-expanded"), "true");
+  assert.deepEqual(closed, []);
+  step.update(view({ ...all, card: { state: "idle", pull: pull({ state: "MERGED" }) } }), null);
+  assert.deepEqual(closed, [false]);
+});

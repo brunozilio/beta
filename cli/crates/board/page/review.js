@@ -3,7 +3,7 @@ import { api, attempt, card as cardOf, open, render, state, toast } from "./app.
 import { docOf, linesOf, loadDiff } from "./diffs.js";
 import { parse } from "./patch.js";
 import { glyph } from "./glyphs.js";
-import { openMenu } from "./menu.js";
+import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
@@ -292,7 +292,7 @@ export function mountReview(root, id, tools, pane = null) {
   const merge = () => act("merge", () => api("POST", `/api/cards/${id}/merge`, { method: method() }), (done) => t("Pull request #{} merged", done.pull?.number ?? ""));
 
   function choose(anchor) {
-    openMenu({
+    return toggleMenu({
       anchor,
       label: t("Merge method"),
       side: "top-end",
