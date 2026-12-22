@@ -9,6 +9,7 @@ use crate::value::{figure, holds, list, object, string, text};
 use captured::{Shelf, shelved};
 pub use checked::path as plain_path;
 use checked::{Capture, Cluster, Map, read};
+use completing::completed;
 use json::Value;
 use pieces::pieces;
 use std::path::Path;
@@ -83,8 +84,13 @@ pub fn pictures(card: &Card) -> Vec<String> {
     sides.flatten().cloned().collect()
 }
 
-pub fn recorded(map: Map, diff: &str, shelf: &Shelf) -> Result<(Value, Vec<String>), String> {
+pub fn recorded(
+    mut map: Map,
+    (diff, folders): (&str, &[String]),
+    shelf: &Shelf,
+) -> Result<(Value, Vec<String>), String> {
     let changed = pieces(diff);
+    completed(&mut map, &changed, folders);
     let mut notes = Vec::new();
     let mut clusters = Vec::new();
     let mut start = Value::Null;
@@ -189,16 +195,20 @@ impl Flow {
             return;
         };
         let diff = tasks::changes(&self.programs, &card);
+        let trees = tasks::trees_of(&card);
+        let folders = trees.iter().map(|tree| tasks::prefix_of(&card, tree));
+        let folders: Vec<String> = folders.collect();
         let shelf = Shelf {
             root: Path::new(card.text("worktree")),
             data: &self.data,
             id: card.id(),
             random: self.random.as_ref(),
         };
-        let (value, notes) = match read(given).and_then(|map| recorded(map, &diff, &shelf)) {
-            Ok(made) => made,
-            Err(why) => return self.note(id, &format!("The review map was not kept: {why}")),
-        };
+        let (value, notes) =
+            match read(given).and_then(|map| recorded(map, (&diff, &folders), &shelf)) {
+                Ok(made) => made,
+                Err(why) => return self.note(id, &format!("The review map was not kept: {why}")),
+            };
         let clusters = list(&value, "clusters").len().to_string();
         let before = pictures(&card);
         let after = self.store.change(id, |card| {
@@ -218,6 +228,7 @@ impl Flow {
 
 mod captured;
 mod checked;
+mod completing;
 mod pieces;
 
 #[cfg(test)]

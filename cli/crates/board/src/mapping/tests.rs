@@ -29,10 +29,14 @@ fn refused(clusters: &str) -> String {
 }
 
 fn kept(given: &Value, changes: &str, shelf: &Shelf) -> (Card, Vec<String>) {
-    let (value, notes) = recorded(read(given).unwrap(), changes, shelf).unwrap();
+    let (value, notes) = recorded(read(given).unwrap(), (changes, &folders()), shelf).unwrap();
     let mut card = Card::blank("map-1", vec![]);
     card.set("review", value);
     (card, notes)
+}
+
+fn folders() -> Vec<String> {
+    ["api", "web", ""].map(str::to_string).to_vec()
 }
 
 fn names(cluster: &Value, key: &str) -> Vec<String> {
@@ -101,7 +105,7 @@ fn only_the_task_s_changed_files_are_kept_and_the_rest_fall_into_a_last_cluster(
     assert_eq!(names(&clusters[1], "files"), ["web/list.tsx"]);
     assert_eq!(shown(&Card::blank("none", vec![]), &changes), Value::Null);
     let nothing = map_of(r#"{"name":"A","changes":["x"],"files":["z.ts"]}"#);
-    assert!(recorded(nothing, &changes, &shelf(&root, &data)).is_err());
+    assert!(recorded(nothing, (&changes, &folders()), &shelf(&root, &data)).is_err());
 }
 
 fn map_of(cluster: &str) -> super::checked::Map {
@@ -215,4 +219,23 @@ fn a_cluster_keeps_the_steps_of_its_flows_it_touches_and_a_map_without_them_stil
         text(&list(&list(&old, "clusters")[0], "flows")[0], "name"),
         "Checkout"
     );
+}
+
+#[test]
+fn a_path_that_misses_only_its_repository_s_folder_is_completed_when_one_change_fits() {
+    let (root, data) = (Scratch::new("map"), Scratch::new("map"));
+    let given = map(
+        r#"{"name":"A","changes":["x"],"files":["src/a.ts","README.md"]},
+        {"name":"B","changes":["x"],"files":["web/b.ts","b.ts","other/a.ts"]}"#,
+    );
+    let files = ["api/src/a.ts", "api/README.md", "web/README.md", "web/b.ts"];
+    let changes = diff(&files.map(|file| (file, "new")));
+    let (card, notes) = kept(&given, &changes, &shelf(&root, &data));
+    let map = shown(&card, &changes);
+    let clusters = list(&map, "clusters");
+    assert_eq!(names(&clusters[0], "files"), ["api/src/a.ts"]);
+    assert_eq!(names(&clusters[1], "files"), ["web/b.ts"]);
+    let rest = ["api/README.md", "web/README.md"];
+    assert_eq!(names(&clusters[2], "files"), rest);
+    assert_eq!(notes.len(), 2, "{notes:?}");
 }

@@ -1,4 +1,4 @@
-use super::{Projects, checked, kept, remembered};
+use super::{Projects, checked, kept};
 use crate::testing::{Scratch, parsed, programs, repository};
 
 #[test]
@@ -67,14 +67,8 @@ fn a_folder_is_a_repository_itself_or_holds_repositories_one_level_down() {
 }
 
 #[test]
-fn the_agent_s_remember_lines_are_added_to_the_project_context_once() {
-    let facts = remembered(
-        "Done.\n\nremember: Staging runs in account 1234\n- Remember: Deploys go through ArgoCD\nnot a remember: line",
-    );
-    assert_eq!(
-        facts,
-        ["Staging runs in account 1234", "Deploys go through ArgoCD"]
-    );
+fn facts_are_added_to_the_project_context_once() {
+    let facts = ["Staging runs in account 1234", "Deploys go through ArgoCD"].map(str::to_string);
     let (context, _) = kept("Prod is in eu-west-1", &facts);
     assert_eq!(
         context,

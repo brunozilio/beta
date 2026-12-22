@@ -1,12 +1,16 @@
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
-const TOOLS: [(&str, &str); 9] = [
+const TOOLS: [(&str, &str); 10] = [
     (
         "uname",
         "if [ \"$1\" = -m ]; then echo x86_64; else echo Linux; fi\n",
     ),
     ("docker", "exit 0\n"),
+    (
+        "id",
+        "case \"$*\" in -u | '-u someone') echo 1001 ;; *) exit 1 ;; esac\n",
+    ),
     (
         "sudo",
         "[ \"$1\" != -n ] || { shift; [ -e \"$ROOT/free\" ] || exit 1; }\nexec \"$@\"\n",
@@ -52,8 +56,7 @@ impl Server {
             it.program(&format!("stub/{tool}"), body);
         }
         it.program("bin/thing", installed);
-        let who = it.ran(Command::new("id").arg("-un"));
-        it.write("units/thing.service", &format!("User={who}"));
+        it.write("units/thing.service", "User=someone\n");
         it.write("busy", "0\n");
         it.write("own", "v0.2.0");
         it.release("v0.2.0");

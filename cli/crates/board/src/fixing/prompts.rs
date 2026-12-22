@@ -6,6 +6,7 @@ use crate::value::{said, text};
 use json::Value;
 
 const MERGING: &str = "The pull request of this task conflicts with its base branch.";
+const AGAIN: &str = "New commits on the base alone are no reason to merge again: the pull request only has to merge without a conflict. When the tests pass and the work is committed, fetch the base once and run `git merge-tree --write-tree HEAD origin/<base>` in each of those folders: only where it ends with status 1 is there still a conflict, so merge and resolve once more there; anywhere else, finish.";
 const FAILING: &str = "Checks of this task's pull request fail.";
 const RULES: &str = "Commit any change already in the folder first, so nothing is lost. Never rebase, never force push and never drop work from either side. Commit in Conventional Commits when the tests pass; the branch is pushed for you when you finish. If you cannot finish, say what is left.";
 
@@ -31,7 +32,7 @@ pub fn resolving(card: &Card) -> String {
     };
     let lines: Vec<String> = troubled(card, conflicting).iter().map(line).collect();
     format!(
-        "{MERGING}\n{}\nThen run the project's tests and fix what the merge broke. {RULES}",
+        "{MERGING}\n{}\nThen run the project's tests and fix what the merge broke. {AGAIN} {RULES}",
         lines.join("\n")
     )
 }

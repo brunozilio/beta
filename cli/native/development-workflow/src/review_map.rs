@@ -71,7 +71,7 @@ fn cluster() -> Schema {
         required(
             "files",
             texts(1, FILES),
-            "The changed files that belong to it, as git diff names them from the workspace",
+            "The changed files that belong to it, as git diff names them, with the repository's folder in the workspace first when it has one, such as api/src/a.ts",
         ),
         optional(
             "flows",
