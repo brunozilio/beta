@@ -6,7 +6,7 @@ import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
 import { planDoc } from "./plandoc.js";
-import { askFix } from "./mergeway.js";
+import { askFix, openPull } from "./mergeway.js";
 import { FIXES } from "./pulls.js";
 import { troubles } from "./reason.js";
 import { offerFor } from "./rules.js";
@@ -49,7 +49,7 @@ export function metaOf(item) {
   if (item.kind === "question") return item.ask.questions?.[0]?.text || t("Has a question");
   if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
   if (item.kind === "plan") return t("Plan ready");
-  if (item.kind === "review") return t("Changes ready");
+  if (item.kind === "review" || item.kind === "pull") return t("Changes ready");
   if (item.kind === "merge") return t("Ready to merge");
   if (FIXES[item.kind]) return troubles(item.kind, item.event).lead;
   return item.error ? firstLine(item.error.text) : t("Stopped|state");
@@ -111,6 +111,7 @@ function plan(item, held) {
 
 export function retry(item) {
   const card = item.card;
+  if (card.unheard) return attempt(() => api("POST", `/api/cards/${card.id}/start`));
   if (card.session || !["backlog", "planning"].includes(card.column)) return attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: t("Carry on from where you stopped") }));
   return attempt(() => api("POST", `/api/cards/${card.id}/start`));
 }
@@ -174,7 +175,7 @@ function body(item, held) {
 
   if (item.kind === "question") return [question(item, held)];
   if (item.kind === "plan") return plan(item, held);
-  if (item.kind === "review") return [factsOf(item.card), progressView(item.card)];
+  if (item.kind === "review" || item.kind === "pull") return [factsOf(item.card), progressView(item.card)];
   if (item.kind === "merge" || FIXES[item.kind]) return [factsOf(item.card), item.kind === "merge" ? null : h("p.in-line", {}, metaOf(item))];
   return [h("p.in-line", {}, item.error?.text.trim() || metaOf(item))];
 }
@@ -182,6 +183,7 @@ function body(item, held) {
 function primary(item, held) {
   if (item.done) return null;
   if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review"), key("↵"));
+  if (item.kind === "pull") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => openPull(item.card.id)) }, t("Open pull request"));
   if (FIXES[item.kind]) return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => askFix(item.card.id, item.kind)) }, FIXES[item.kind]());
   if (item.kind === "failed") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => retry(item)) }, icon("refresh"), t("Retry"), key("R"));
   return null;

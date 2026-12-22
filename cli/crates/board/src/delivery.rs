@@ -144,7 +144,12 @@ impl Delivery {
         }
         let mut opened = Vec::new();
         let opener = flow.opener(&card);
+        let mut before = false;
         for at in 0..trees.len() {
+            if pull(&trees[at]).is_some() {
+                before = true;
+                continue;
+            }
             let Some(made) = self.opened(flow, &card, (&trees[at], summary))? else {
                 continue;
             };
@@ -161,7 +166,7 @@ impl Delivery {
                 card.push(told);
             });
         }
-        if opened.is_empty() {
+        if opened.is_empty() && !before {
             flow.note(
                 id,
                 "No commits on the branch, so no pull request was opened",
@@ -174,7 +179,8 @@ impl Delivery {
         });
         self.following.soon(id);
         let words = format!("Pull request opened by the agent: {}", opened.join(" "));
-        self.track(flow, id, (&REVIEWED, Some(&words)));
+        let words = (!opened.is_empty()).then_some(words.as_str());
+        self.track(flow, id, (&REVIEWED, words));
         Ok(())
     }
 

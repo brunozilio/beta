@@ -99,8 +99,12 @@ impl Flow {
     }
 
     pub(crate) fn titled(&self, id: &str) {
+        let errand = self.errands.begin(id);
         let (flow, id) = (self.clone(), id.to_string());
-        thread::spawn(move || flow.retitled(&id, LONGEST));
+        thread::spawn(move || {
+            flow.retitled(&id, LONGEST);
+            drop(errand);
+        });
     }
 }
 

@@ -1690,6 +1690,90 @@ fn delivered(folder: &Scratch, board: &Board) -> String {
     id
 }
 
+fn caught(folder: &Scratch, board: Arc<Board>, change: impl Fn(&mut crate::card::Card)) -> String {
+    let id = started(folder, &board);
+    until(&board, &id, |card| text(card, "state") == "waiting");
+    let line = format!("POST /api/cards/{id}/plan");
+    call(&board, &admin(), (&line, r#"{"choice":"accept"}"#));
+    until(&board, &id, |card| text(card, "column") == "review");
+    waited(|| board.working() == 0);
+    board.flow.store.change(&id, |card| {
+        let mut trees = crate::tasks::trees_of(card);
+        crate::value::set(&mut trees[0], "pull", Value::Null);
+        card.set("trees", Value::Array(trees));
+        card.set("pull", Value::Null);
+        card.set("added", crate::value::figure(0));
+        card.set("removed", crate::value::figure(0));
+        card.say("column", "working");
+        change(card);
+    });
+    board.stop();
+    folder.write("log", "");
+    id
+}
+
+fn openings(card: &Value) -> usize {
+    let items = list(card, "items").iter();
+    items.filter(|item| text(item, "event") == "opened").count()
+}
+
+#[test]
+fn a_server_stopped_right_after_a_turn_opens_the_pull_request_once_when_it_starts_again() {
+    let Bench { folder, board } = bench("owed");
+    let id = caught(&folder, board, |card| {
+        let ended = crate::runner::Ended {
+            ok: true,
+            ..Default::default()
+        };
+        crate::due::owe(card, &ended);
+    });
+    let board = opened(&folder);
+    let card = until(&board, &id, |card| text(card, "column") == "review");
+    assert_eq!(text(card.get("pull").unwrap(), "url"), "https://g/1");
+    assert_eq!(openings(&card), 2);
+    waited(|| board.working() == 0);
+    assert_eq!(folder.read("log").matches("gh pr create").count(), 1);
+    board.stop();
+    folder.write("log", "");
+    let again = opened(&folder);
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(folder.read("log").matches("gh pr create").count(), 0);
+    let card = until(&again, &id, |_| true);
+    assert_eq!((openings(&card), again.working()), (2, 0));
+}
+
+#[test]
+fn a_task_caught_before_this_was_kept_is_only_measured_and_offered_its_pull_request() {
+    let Bench { folder, board } = bench("offered");
+    let id = caught(&folder, board, |_| {});
+    let board = opened(&folder);
+    let card = until(&board, &id, |card| whole(card, "added") == Some(1));
+    assert_eq!(text(&card, "column"), "working");
+    assert!(!folder.read("log").contains("gh pr create"));
+    let line = format!("POST /api/cards/{id}/deliver");
+    assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
+    assert_eq!(board.working(), 0);
+    let card = until(&board, &id, |card| text(card, "column") == "review");
+    assert_eq!(openings(&card), 2);
+}
+
+#[test]
+fn a_plan_approved_as_the_server_stopped_is_built_when_the_person_tries_again() {
+    let Bench { folder, board } = bench("approved");
+    let id = caught(&folder, board, |card| {
+        crate::starting::begin(card, ("The plan is approved: ship it", &[]));
+    });
+    let board = opened(&folder);
+    let card = until(&board, &id, |card| text(card, "state") == "failed");
+    let last = text(list(&card, "items").last().unwrap(), "text");
+    assert!(last.starts_with("The server stopped"), "{last}");
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(!folder.read("log").contains("The plan is approved"));
+    let line = format!("POST /api/cards/{id}/start");
+    assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
+    waited(|| folder.read("log").contains("The plan is approved: ship it"));
+}
+
 #[test]
 fn trying_again_goes_on_in_the_review_with_what_is_already_there_and_never_plans_again() {
     for (name, route, body) in [

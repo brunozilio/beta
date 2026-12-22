@@ -1,5 +1,6 @@
 use crate::card::{Card, LEFT, spoken};
 use crate::dialogs::{message, said_back};
+use crate::due::owe;
 use crate::events::{expire, pending_dialog};
 use crate::jobs::lost;
 use crate::runner::{Ended, Runner, commanded};
@@ -179,7 +180,12 @@ impl Runner {
         let Some((ended, more)) = taken else {
             return;
         };
+        let heed = self.heed();
+        let owes = heed.as_ref().is_some_and(|heed| heed.owes());
         self.store.change(id, |card| {
+            if owes {
+                owe(card, &ended);
+            }
             if let Some(session) = &ended.folded.session {
                 card.say("session", session);
             }
@@ -191,7 +197,7 @@ impl Runner {
             };
             card.say("state", state);
         });
-        let Some(heed) = self.heed() else {
+        let Some(heed) = heed else {
             return;
         };
         let id = id.to_string();

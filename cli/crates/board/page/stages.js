@@ -1,5 +1,5 @@
 import { FILLED, STAGES, columnsOf } from "./cardview.js";
-import { conflicted, delivering, eventOf, fixingOf, isOpen, merged, pullNext, pullsOf } from "./pulls.js";
+import { conflicted, delivering, eventOf, finishing, fixingOf, isOpen, merged, pullNext, pullsOf } from "./pulls.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
 
@@ -202,7 +202,7 @@ export function countOf(steps) {
 }
 
 export function liveState(card) {
-  if (card.state === "running") return "work";
+  if (card.state === "running" || finishing(card)) return "work";
   if (card.state === "waiting") return "need";
   if (card.state === "failed") return "fail";
   return "todo";

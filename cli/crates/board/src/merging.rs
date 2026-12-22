@@ -111,11 +111,13 @@ impl Board {
             merge(&programs, each, method).map_err(conflict)?;
         }
         let (seen, id) = (flow.clone(), call.id.to_string());
+        let errand = flow.errands.begin(call.id);
         thread::spawn(move || {
             seen.delivery.following.soon(&id);
             if let Ok(card) = seen.card(&id) {
                 seen.delivery.looked(&seen, &card);
             }
+            drop(errand);
         });
         self.after(call, Ok(()))
     }
