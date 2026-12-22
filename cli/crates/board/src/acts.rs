@@ -4,7 +4,7 @@ use crate::card::{COLUMNS, Card};
 use crate::moding::{FIELD, named};
 use crate::people::Person;
 use crate::routes::{Call, Refused, Told};
-use crate::value::{cut, list, said, text, whole};
+use crate::value::{cut, holds, list, said, text, whole};
 use json::Value;
 use std::sync::Arc;
 
@@ -145,6 +145,13 @@ fn signing(body: &Value) -> Vec<(&'static str, String)> {
     fields
 }
 
+fn reviewed(call: &Call) -> Act {
+    match holds(call.body.get("on")) {
+        true => act("review finish", Vec::new()),
+        false => act("review reopen", Vec::new()),
+    }
+}
+
 fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
     if let Some((_, did)) = PLAIN.iter().find(|(route, _)| *route == call.route) {
         return Some(act(did, Vec::new()));
@@ -202,6 +209,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "POST /api/company/test" => act("sign-in test", signing(&call.body)),
         route if crate::opinion::ROUTES.contains(&route) => crate::opinion::act(call)?,
         route if crate::threads::ROUTES.contains(&route) => crate::threads::act(call)?,
+        crate::reviewing::ROUTE => reviewed(call),
         _ => return None,
     })
 }

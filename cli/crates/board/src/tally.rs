@@ -3,7 +3,7 @@ use crate::card::Card;
 use crate::clock;
 use crate::exits;
 use crate::tested;
-use crate::value::{holds, list, object, said, set, string, text};
+use crate::value::{holds, list, object, said, set, string, text, whole};
 use json::Value;
 
 const SESSIONS: usize = 40;
@@ -35,7 +35,7 @@ fn merged(older: &Value, newer: &Value) -> Value {
     object(fields)
 }
 
-fn spent(card: &mut Card, event: &Value, whole: bool) {
+fn spent(card: &mut Card, event: &Value, all: bool) {
     let usage = event.get("usage").cloned().unwrap_or(Value::Null);
     let id = said(event.get("session"));
     let before = card.0.get("spent").cloned().unwrap_or(Value::Null);
@@ -43,7 +43,7 @@ fn spent(card: &mut Card, event: &Value, whole: bool) {
     let known = sessions.iter().position(|each| text(each, "id") == id);
     let known = known.map(|at| sessions.remove(at));
     let now = session(&id, &usage);
-    sessions.push(match known.filter(|_| !whole) {
+    sessions.push(match known.filter(|_| !all) {
         Some(known) => merged(&known, &now),
         None => now,
     });
@@ -64,46 +64,102 @@ fn ran(item: &Value) -> bool {
         && !matches!(status, "" | "running")
 }
 
-fn polled(card: &mut Card) -> bool {
-    let found = card.items_with(|items| {
-        let at = items.iter().rposition(|item| reads(item).is_some())?;
-        let (command, output, ok) = read(&items[..=at])?;
-        let ok = ok || exits::calm(&items[at]);
-        let outcome = tested::outcome(&command, &output, ok)?;
-        set(&mut items[at], "tests", outcome.clone());
-        Some(outcome)
-    });
-    let Some(outcome) = found else {
-        return false;
-    };
-    card.set("tests", outcome);
-    true
+fn best(card: &mut Card, found: Value) {
+    let before = card.0.get("tests").filter(|tests| **tests != Value::Null);
+    if before.is_none_or(|before| tested::replaces(&found, before)) {
+        card.set("tests", found);
+    }
+}
+
+fn read_of(items: &[Value]) -> Option<Value> {
+    let last = items.last()?;
+    let job = reads(last)?.to_string();
+    let (command, output, ok) = read(items)?;
+    let ok = ok || exits::calm(last);
+    let mut found = tested::outcome(&command, (&output, ok), true)?;
+    set(&mut found, "job", string(job));
+    Some(found)
+}
+
+fn run_of(item: &Value, (output, ok): (&str, bool)) -> Option<Value> {
+    let command = item.get("input").map_or("", |input| text(input, "command"));
+    tested::outcome(command, (output, ok || exits::calm(item)), true)
 }
 
 fn tested(card: &mut Card, event: &Value) -> bool {
-    match text(event, "name") {
-        "Bash" => {}
-        "TaskOutput" => {
-            card.items_with(|items| exits::polled(items));
-            return polled(card);
-        }
-        _ => return false,
-    }
     let output = said(event.get("text"));
     let ok = holds(event.get("ok"));
     let found = card.items_with(|items| {
-        let item = items.iter_mut().rev().find(|item| ran(item))?;
-        let command = item.get("input").map_or("", |input| text(input, "command"));
-        let ok = ok || exits::calm(item);
-        let outcome = tested::outcome(command, &output, ok)?;
-        set(item, "tests", outcome.clone());
-        Some(outcome)
+        let (at, found) = match text(event, "name") {
+            "Bash" => {
+                let at = items.iter().rposition(ran)?;
+                (at, run_of(&items[at], (&output, ok))?)
+            }
+            "TaskOutput" => {
+                exits::polled(items);
+                let at = items.iter().rposition(|item| reads(item).is_some())?;
+                (at, read_of(&items[..=at])?)
+            }
+            _ => return None,
+        };
+        set(&mut items[at], "tests", found.clone());
+        Some(found)
     });
-    let Some(outcome) = found else {
+    let Some(found) = found else {
         return false;
     };
-    card.set("tests", outcome);
+    best(card, found);
     true
+}
+
+pub fn apart(card: &mut Card, job: &Value) {
+    let Some(exit) = whole(job, "exit").filter(|exit| *exit >= 0) else {
+        return;
+    };
+    let ended = (text(job, "tail"), exit == 0);
+    if let Some(mut found) = tested::outcome(text(job, "command"), ended, false) {
+        set(&mut found, "job", string(text(job, "id")));
+        best(card, found);
+    }
+}
+
+pub fn stale(card: &Card) -> bool {
+    let tests = card.0.get("tests").filter(|tests| **tests != Value::Null);
+    tests.is_some_and(|tests| tests.get("wide").is_none())
+}
+
+pub fn reread(card: &mut Card) {
+    let all = card.items_with(|items| {
+        let mut all = Vec::new();
+        for at in 0..items.len() {
+            let item = &items[at];
+            let ended = (text(item, "output"), text(item, "status") == "done");
+            let found = match ran(item) {
+                true => run_of(item, ended),
+                false => read_of(&items[..=at]),
+            };
+            if found.is_some() || item.get("tests").is_some() {
+                set(
+                    &mut items[at],
+                    "tests",
+                    found.clone().unwrap_or(Value::Null),
+                );
+            }
+            all.extend(found);
+        }
+        all
+    });
+    card.set("tests", Value::Null);
+    all.into_iter().for_each(|found| best(card, found));
+    for job in list(&card.0, "jobs").to_vec() {
+        apart(card, &job);
+    }
+}
+
+pub fn settled(card: &mut Card, session: &str, usage: Value) {
+    let fields = vec![("session", string(session)), ("usage", usage)];
+    spent(card, &object(fields), true);
+    clock::billed(&mut card.0);
 }
 
 pub fn kept(card: &mut Card, event: &Value) -> bool {
@@ -114,7 +170,7 @@ pub fn kept(card: &mut Card, event: &Value) -> bool {
             true
         }
         "spent" => {
-            spent(card, event, false);
+            spent(card, event, holds(event.get("whole")));
             true
         }
         "tool_result" => tested(card, event),

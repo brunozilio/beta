@@ -503,6 +503,7 @@ export function mountSession(root, id, pane) {
     openFile,
     reviewFile,
     review: () => pane.stage("review"),
+    merge: () => pane.reveal("end"),
   };
 
   let lastState = "";

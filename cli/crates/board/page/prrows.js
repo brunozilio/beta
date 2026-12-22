@@ -64,26 +64,11 @@ export function ready(card) {
   return card?.column === "review" && card.state !== "waiting" ? pullNext(card) : "";
 }
 
-function checks(pull) {
-  const total = Number(pull.checksTotal) || 0;
-  const passed = Number(pull.checksPassed) || 0;
-  if (!total && !pull.checks) return null;
-  const tone = pull.checks === "failing" ? ".bad" : pull.checks === "passing" ? ".ok" : "";
-  const said = total ? `${passed}/${total}` : pull.checks === "failing" ? t("Checks failing") : pull.checks === "pending" ? t("Checks running") : t("Checks passing");
-  return h(`span.pr-checks${tone}`, {}, pull.checks === "passing" ? mark("check", 14) : null, said);
-}
+const ACTS = { review: () => t("Review"), merge: () => t("Merge") };
 
-export function readyRow(card, { onReview } = {}) {
+export function readyRow(card, runs = {}) {
   const next = ready(card);
   if (!READY[next]) return null;
-  const pull = card.pull;
-  const line = h(
-    "div.pr-line",
-    {},
-    h("span.pr-num", {}, mark("pull", 14), numbered(pull)),
-    delta(Number(pull.additions) || Number(card.added) || 0, Number(pull.deletions) || Number(card.removed) || 0),
-    checks(pull),
-  );
-  const review = onReview && next === "review" ? h("button.btn.primary.pr-review", { type: "button", onclick: () => onReview() }, t("Review"), h("kbd", {}, "↵")) : null;
-  return h("div.tl-step.pr-ready", { "data-item": `ready-${pull.number}:0` }, row({ glyph: "wait", tone: "wait", lead: READY[next]() }), h("div.inset.pr-body", {}, line, review ? h("div.pr-acts", {}, review) : null));
+  const acts = runs[next] ? h("div.inset.pr-acts", {}, h("button.btn.primary", { type: "button", onclick: () => runs[next]() }, ACTS[next]())) : null;
+  return h("div.tl-step.pr-ready", { "data-item": `ready-${card.pull.number}:0` }, row({ glyph: "wait", tone: "wait", lead: READY[next]() }), acts);
 }

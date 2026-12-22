@@ -100,10 +100,14 @@ export function createPullBlock({ id, read = () => null, onReview = null, opens 
       return h("button.btn", { type: "button", "data-focus": `pull:${next}`, "aria-disabled": "true", "aria-description": why, "data-tip": why, "data-side": "top" }, FIXES[next]());
     }
     if (FIXES[next]) return button(planWaits(card) ? "" : ".primary", next, () => act(next, () => askFix(id, next)), FIXES[next]());
-    if (next === "review") return onReview ? button(".primary", "review", () => onReview(), t("Review")) : null;
-    if (next !== "merge" || !isOpen(card.pull)) return null;
+    const review = next === "review" && onReview ? button(".primary", "review", () => onReview(), t("Review")) : null;
+    const skips = Boolean(card.gate) && (next === "review" || next === "reading");
+    return [review, isOpen(card.pull) && (next === "merge" || skips) ? merging(next === "merge" ? ".primary" : "") : null];
+  }
+
+  function merging(look) {
     const { short, long } = methodNow();
-    const go = button(".primary", "merge", merge, busy === "merge" ? t("Merging…") : short);
+    const go = button(look, "merge", merge, busy === "merge" ? t("Merging…") : short);
     go.setAttribute("data-tip", long);
     go.setAttribute("data-side", "top");
     return h("div.pl-merge", { role: "group", "aria-label": t("Merge") }, go, method);
@@ -121,8 +125,8 @@ export function createPullBlock({ id, read = () => null, onReview = null, opens 
     const whole = JSON.stringify([pulls, next, card.state, card.column, card.planState, card.items.filter((item) => item.status === "pending").length, card.fixing, busy, state.may.drive, methodNow().short]);
     if (whole === drawn) return;
     drawn = whole;
-    const action = actionOf(card, next);
-    keepFocus(element, () => replace(element, pulls.map((pull) => [headOf(pull), listOf(linesOf(pull, next === "fixing" ? card.fixing.what : ""))]), action ? h("div.pl-next", {}, action) : null));
+    const action = [actionOf(card, next)].flat().filter(Boolean);
+    keepFocus(element, () => replace(element, pulls.map((pull) => [headOf(pull), listOf(linesOf(pull, next === "fixing" ? card.fixing.what : ""))]), action.length ? h("div.pl-next", {}, action) : null));
     if (element.contains(method)) return;
     shut?.(false);
     shut = null;

@@ -167,6 +167,7 @@ impl Flow {
             due(card).map_or(String::new(), |due| text(due, "id").to_string())
         });
         self.turned(id, ended);
+        self.read_due(id);
         self.paid(id, &which.unwrap_or_default());
     }
 

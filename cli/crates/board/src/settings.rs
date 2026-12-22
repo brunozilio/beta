@@ -1,4 +1,5 @@
 use crate::machine::Programs;
+use crate::reviewing::OFF;
 use crate::store::write_whole;
 use crate::tiers;
 use crate::value::{list, object, string, text};
@@ -158,7 +159,7 @@ pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
     let mut models: Vec<String> = Vec::new();
     for name in MODELS {
         let model = text(&kept, name).to_string();
-        if !model.is_empty() && model != tiers::OFF && !models.contains(&model) {
+        if !model.is_empty() && model != OFF && !models.contains(&model) {
             models.push(model);
         }
     }

@@ -416,3 +416,162 @@ fn a_server_that_stops_in_the_middle_says_so_and_keeps_what_was_read() {
     assert!(text(opinion, "error").starts_with("The server stopped"));
     board.stop();
 }
+
+impl Bench {
+    fn delivered(&self) {
+        let trees = |tree: &str| {
+            format!(
+                r#"[{{"name":"","path":"{tree}","base":"HEAD","pull":{{"number":1,"state":"OPEN"}}}}]"#
+            )
+        };
+        self.board.flow.store.change(&self.id, |card| {
+            let tree = card.text("worktree").to_string();
+            card.set("trees", parsed(&trees(&tree)));
+            card.say("column", "review");
+            crate::reviewing::opens(card);
+            crate::owing::owe(card, crate::owing::READING, parsed("{}"));
+        });
+    }
+
+    fn turned(&self) {
+        self.delivered();
+        self.board.flow.read_due(&self.id);
+        waited(|| self.board.working() == 0);
+    }
+
+    fn reviewer(&self, model: &str) {
+        let tiers = format!(r#"{{"review":{{"model":"{model}"}}}}"#);
+        self.board
+            .flow
+            .store
+            .change(&self.id, |card| card.set("tiers", parsed(&tiers)));
+    }
+
+    fn readings(&self) -> usize {
+        self.folder.read("reader").lines().count()
+    }
+
+    fn writes(&self, words: &str) {
+        fs::write(self.folder.0.join("tree/a.ts"), words).unwrap();
+    }
+
+    fn gate(&self, name: &str) -> String {
+        let card = self.board.flow.store.get(&self.id).unwrap();
+        crate::reviewing::told(&card, name).to_string()
+    }
+}
+
+#[test]
+fn the_review_model_reads_alone_once_for_each_change_and_nobody_does_without_one() {
+    let bench = bench("alone");
+    bench.turned();
+    assert_eq!((bench.readings(), bench.state().as_str()), (0, ""));
+    assert!(!bench.gate("print").is_empty());
+    bench.folder.write(
+        "home/config.json",
+        r#"{"model":"a:one","review_model":"a:two"}"#,
+    );
+    bench.reviewer("off");
+    bench.turned();
+    assert_eq!(bench.readings(), 0);
+    bench.reviewer("");
+    bench.turned();
+    let opinion = bench.opinion();
+    assert_eq!(
+        (text(&opinion, "state"), text(&opinion, "model")),
+        ("done", "a:two")
+    );
+    assert_eq!(text(&opinion, "print"), bench.gate("print"));
+    bench.turned();
+    assert_eq!(bench.readings(), 1);
+    bench.reviewer("b:one");
+    bench.writes("one\nthree\n");
+    bench.turned();
+    assert_eq!(bench.readings(), 2);
+    assert_eq!(text(&bench.opinion(), "model"), "b:one");
+    let acts = bench.folder.read("acts");
+    assert_eq!(acts.matches("server second opinion task=").count(), 2);
+    bench.board.stop();
+}
+
+#[test]
+fn a_reading_that_fails_or_is_stopped_is_not_tried_again_by_itself() {
+    let bench = bench("alone-failed");
+    bench.reviewer("b:one");
+    bench.folder.write("broken", "beta: no key\n");
+    bench.turned();
+    assert_eq!(bench.state(), "failed");
+    bench.turned();
+    assert_eq!(bench.readings(), 1);
+    fs::remove_file(bench.folder.0.join("broken")).unwrap();
+    assert_eq!(text(&bench.asked(), "state"), "done");
+    bench.folder.write("hang", "");
+    bench.writes("one\nfour\n");
+    bench.delivered();
+    bench.board.flow.read_due(&bench.id);
+    waited(|| bench.board.flow.readers.of(&bench.id).is_some());
+    assert_eq!(bench.board.working(), 1);
+    let olga = person("olga", Role::Operator);
+    assert_eq!(bench.says(&olga, ("DELETE", "opinion"), "").0, 200);
+    waited(|| bench.board.working() == 0);
+    let before = bench.readings();
+    bench.turned();
+    assert_eq!(bench.readings(), before);
+    bench.board.stop();
+}
+
+#[test]
+fn a_reading_cut_by_a_stop_starts_again_when_the_server_opens() {
+    let bench = bench("alone-stop");
+    bench.reviewer("b:one");
+    bench.folder.write("hang", "");
+    bench.delivered();
+    bench.board.flow.read_due(&bench.id);
+    waited(|| bench.board.flow.readers.of(&bench.id).is_some());
+    bench.board.stop();
+    assert_ne!(bench.state(), "failed");
+    fs::remove_file(bench.folder.0.join("hang")).unwrap();
+    let board = opened(&bench.folder);
+    waited(|| board.working() == 0 && bench.readings() == 2);
+    let card = board.flow.store.get(&bench.id).unwrap();
+    assert_eq!(text(card.0.get("opinion").unwrap(), "state"), "done");
+    assert!(crate::owing::step(&card, crate::owing::READING).is_none());
+    board.stop();
+}
+
+#[test]
+fn a_task_delivered_before_this_is_never_read_by_itself() {
+    let bench = bench("alone-older");
+    bench.reviewer("b:one");
+    bench.delivered();
+    bench.board.flow.store.change(&bench.id, |card| {
+        card.set("gate", Value::Null);
+        card.set("owing", Value::Null);
+    });
+    bench.board.flow.read_due(&bench.id);
+    bench.board.stop();
+    let board = opened(&bench.folder);
+    waited(|| board.working() == 0);
+    assert_eq!(bench.readings(), 0);
+    board.stop();
+}
+
+#[test]
+fn a_person_finishes_the_review_of_the_changes_as_they_are_and_may_take_it_back() {
+    let bench = bench("alone-person");
+    bench.turned();
+    let print = bench.gate("print");
+    let says = |role, print: &str, on: bool| {
+        let body = format!(r#"{{"print":"{print}","on":{on}}}"#);
+        bench
+            .says(&person("ivo", role), ("POST", "reviewed"), &body)
+            .0
+    };
+    assert_eq!(says(Role::Viewer, &print, true), 403);
+    assert_eq!(says(Role::Approver, "older", true), 409);
+    assert_eq!(says(Role::Approver, &print, true), 200);
+    assert_eq!(bench.gate("done"), print);
+    assert_eq!(says(Role::Approver, &print, false), 200);
+    assert_eq!(bench.gate("done"), "");
+    bench.board.stop();
+}

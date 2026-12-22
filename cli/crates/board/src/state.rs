@@ -9,9 +9,9 @@ use crate::owners::{Allowed, Owner};
 use crate::people::Person;
 use crate::projects::Project;
 use crate::routes::{Call, Told, effort, refuse};
-use crate::settings::{Settings, own_review};
+use crate::settings::Settings;
 use crate::speaking;
-use crate::tiers::{self, OFF};
+use crate::tiers;
 use crate::titles;
 use crate::value::{holds, object, said, set, string, text};
 use access::Role;
@@ -49,21 +49,9 @@ impl Board {
     pub(crate) fn readers(&self, card: &Card, person: &Person) -> Vec<String> {
         let settings = self.settings();
         let owner = Owner::of(card).unwrap_or_else(|| Owner::from(person));
-        let own = match owner.runs_it {
-            true => String::new(),
-            false => own_review(&owner.folder(&self.flow.delivery.home)),
-        };
         let current = self.flow.led(card, built(card)).model;
-        let task = card.0.get("tiers").and_then(|tiers| tiers.get("review"));
-        let task = task.map_or("", |review| text(review, "model"));
-        let chosen = [task, &own, &settings.review];
-        let chosen = chosen.into_iter().find(|model| !model.is_empty());
-        let chosen = chosen.filter(|model| *model != OFF);
-        ordered(
-            self.models(&settings, &owner),
-            &current,
-            chosen.unwrap_or(""),
-        )
+        let chosen = self.flow.review_choice(card, Some(&owner));
+        ordered(self.models(&settings, &owner), &current, &chosen)
     }
 
     pub(crate) fn chosen_tiers(&self, person: &Person, given: &Value) -> Value {

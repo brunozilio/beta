@@ -988,3 +988,10 @@ Differs	Hay diferencias
 wrote to an agent	escribió a un agente
 Suggested priority	Prioridad sugerida
 suggested the task's priority	sugirió la prioridad de la tarea
+finished a review	terminó una revisión
+reopened a review	reabrió una revisión
+{} finding	{} hallazgo
+{} findings	{} hallazgos
+Reading failed	Lectura fallida
+Passed|tests	Pasaron
+Failed|tests	Fallaron

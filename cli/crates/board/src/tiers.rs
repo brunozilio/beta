@@ -1,4 +1,5 @@
 use crate::card::EFFORTS;
+use crate::reviewing::OFF;
 use crate::value::{object, set, string, text};
 use json::Value;
 
@@ -7,7 +8,6 @@ pub const REVIEW: &str = "review";
 pub const PLAN_SMALL: &str = "plan_small";
 pub const BUILD_SMALL: &str = "build_small";
 pub const SMALL: &str = "small";
-pub const OFF: &str = "off";
 const TIERS: [&str; 4] = [EXECUTE, REVIEW, PLAN_SMALL, BUILD_SMALL];
 const KEPT: [&str; 5] = [SMALL, EXECUTE, REVIEW, PLAN_SMALL, BUILD_SMALL];
 const SMALLS: [&str; 2] = [PLAN_SMALL, BUILD_SMALL];
