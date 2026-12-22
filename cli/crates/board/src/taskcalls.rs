@@ -1,5 +1,6 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::guarding::free;
 use crate::images;
 use crate::lines;
 use crate::routes::{Call, Told, dialog, refuse};
@@ -9,10 +10,6 @@ use crate::web::asked;
 use json::Value;
 
 const MOST: usize = 8;
-const WORKING: &str =
-    "the agent is still working; wait for it to finish or stop it before opening the pull request";
-const WAITING: &str =
-    "the agent is waiting for an answer; answer or stop it before opening the pull request";
 
 pub(crate) fn ranked(listed: Vec<String>, query: &str) -> Vec<Value> {
     let query = query.to_lowercase();
@@ -24,14 +21,6 @@ pub(crate) fn ranked(listed: Vec<String>, query: &str) -> Vec<Value> {
     };
     found.sort_by_key(|path| (named(path), path.chars().count()));
     found.into_iter().take(MOST).map(Value::String).collect()
-}
-
-fn busy(card: &Card) -> Option<&'static str> {
-    match card.text("state") {
-        "running" => Some(WORKING),
-        "waiting" => Some(WAITING),
-        _ => None,
-    }
 }
 
 impl Board {
@@ -48,6 +37,7 @@ impl Board {
     }
 
     fn removed(&self, call: &Call, card: &Card) -> Told {
+        self.freed(call)?;
         self.flow.runner.close(call.id);
         self.flow.unread(call.id);
         if !card.text("worktree").is_empty() {
@@ -67,9 +57,7 @@ impl Board {
     }
 
     fn delivered(&self, call: &Call, card: &Card) -> Told {
-        if let Some(why) = busy(card) {
-            return Err(refuse(409, why));
-        }
+        free(card)?;
         let mut results = card.items().iter().rev();
         let last = results.find(|item| text(item, "kind") == "result");
         let summary = last.map_or("", |item| text(item, "text"));

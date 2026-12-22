@@ -478,9 +478,10 @@ fn texts_are_read_from_the_call_as_the_compiler_reads_them() {
 
 const PAGE_WORDS: usize = 8;
 const LABEL_WORDS: usize = 6;
-const CONSEQUENCES: [&str; 3] = [
+const CONSEQUENCES: [&str; 4] = [
     "Delete “{}”? Its folders stay on disk.",
     "Delete “{}”? Unpushed work is lost.",
+    "Stop the agent and delete “{}”? Unpushed work is lost.",
     "Later edits to these files are lost. Other files stay.",
 ];
 const REMEDIES: [&str; 1] = ["Set the address people open first: {} server url https://…"];

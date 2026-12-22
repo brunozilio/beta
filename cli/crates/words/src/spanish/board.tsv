@@ -926,3 +926,5 @@ Panel	Panel
 Progress	Progreso
 Models	Modelos
 Answer the agent first	Responde primero al agente
+Stop the agent and move the task?	¿Detener el agente y mover la tarea?
+Stop the agent and delete “{}”? Unpushed work is lost.	¿Detener el agente y eliminar “{}”? Se pierde el trabajo sin enviar.
