@@ -925,3 +925,20 @@ Hide panel	Nascondi pannello
 Panel	Pannello
 Progress	Avanzamento
 Models	Modelli
+Asked for changes	Ha chiesto modifiche
+Checking for conflicts	Verifica dei conflitti
+Conflict	Conflitto
+Conflict with {}	Conflitto con {}
+Failing: {}	Non riuscito: {}
+Fix the check	Correggi il check
+Fixing the check…	Correzione del check…
+Merge #{}	Unisci #{}
+No checks	Nessun check
+Passed|checks	Superato
+Ready to merge	Pronto per il merge
+Resolve conflict	Risolvi il conflitto
+Resolving the conflict…	Risoluzione del conflitto…
+the base	la base
+{} check passed	{} check superato
+{} checks passed	{} check superati
+asked to fix the pull request	ha chiesto di correggere la pull request

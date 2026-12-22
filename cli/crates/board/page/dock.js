@@ -1,4 +1,3 @@
-import { STAGES } from "./cardview.js";
 import { reachOf, stagesOf, toneOf as stageTone } from "./stages.js";
 import { t } from "./words.js";
 
@@ -48,7 +47,7 @@ export function placeholderOf({ card, review, running, reply, plan }, name) {
 }
 
 export function stageOf(card) {
-  return STAGES[reachOf(card)]?.stage || "brief";
+  return stagesOf(card)[reachOf(card)]?.mark || "brief";
 }
 
 export function toneOf(card) {

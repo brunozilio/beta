@@ -925,3 +925,20 @@ Hide panel	Ocultar painel
 Panel	Painel
 Progress	Progresso
 Models	Modelos
+Asked for changes	Pediu mudanças
+Checking for conflicts	Conferindo conflitos
+Conflict	Conflito
+Conflict with {}	Conflito com {}
+Failing: {}	Falhou: {}
+Fix the check	Corrigir o check
+Fixing the check…	Corrigindo o check…
+Merge #{}	Mesclar #{}
+No checks	Sem checks
+Passed|checks	Passou
+Ready to merge	Pronto para mesclar
+Resolve conflict	Resolver conflito
+Resolving the conflict…	Resolvendo o conflito…
+the base	a base
+{} check passed	{} check passou
+{} checks passed	{} checks passaram
+asked to fix the pull request	pediu para corrigir o pull request

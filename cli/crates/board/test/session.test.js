@@ -67,8 +67,11 @@ test("a plan waiting for its verdict waits on its approval, and a pull request m
   const brief = stagesOf(card({ column: "backlog" }));
   assert.deepEqual(brief[0].steps.map((each) => each.state), ["need"]);
   const failing = stagesOf(card({ column: "review", pull: { number: 12, state: "OPEN", checks: "failing" } }));
-  assert.deepEqual(failing[3].steps.map((each) => each.state), ["done", "need", "fail"]);
-  assert.equal(failing[3].side, "2/3");
+  assert.deepEqual([failing[3].when, failing[4].when], ["past", "now"]);
+  assert.deepEqual(failing[4].steps.map((each) => [each.name, each.state]), [["Pull request", "done"], ["Checks", "fail"], ["Merge", "todo"], ["Deploy", "todo"]]);
+  assert.equal(failing[4].side, "2/4");
+  const clash = stagesOf(card({ column: "review", pull: { number: 12, state: "OPEN", mergeable: "CONFLICTING" }, items: [{ id: "k", kind: "pull", event: "conflict" }] }));
+  assert.deepEqual(clash[4].steps.map((each) => [each.name, each.state, each.item]), [["Pull request", "done", null], ["Conflict", "fail", "k"], ["Merge", "todo", null], ["Deploy", "todo", null]]);
   const merged = stagesOf(card({ column: "done", pull: { number: 12, state: "MERGED" } }));
   assert.deepEqual(merged.map((stage) => stage.when), ["past", "past", "past", "past", "past"]);
   assert.deepEqual(merged[4].steps.map((each) => each.state), ["done", "done"]);

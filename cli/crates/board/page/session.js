@@ -3,6 +3,9 @@ import { api, attempt, card as cardOf, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
 import { asideFold, asideOf, counter, slideIn } from "./aside.js";
 import { createLive } from "./live.js";
+import { createPullBlock } from "./pullblock.js";
+import { FIXES } from "./pulls.js";
+import { askFix } from "./mergeway.js";
 import { createProgress } from "./taskprogress.js";
 import { createTaskModels } from "./taskmodels.js";
 import { createFollow, growth } from "./follow.js";
@@ -45,6 +48,8 @@ export function mountSession(root, id, pane) {
   const models = createTaskModels(id);
   const progress = createProgress((item) => (pane.settle(), pick(item)));
   const figuresOf = counter();
+  const pulled = createPullBlock({ id, read: () => pane.reading.counted(), onReview: () => pane.stage("review") });
+  changes.element.append(pulled.element);
   root.append(centre, changes.sash, changes.element);
   changes.element.hidden = true;
   changes.sash.hidden = true;
@@ -320,9 +325,17 @@ export function mountSession(root, id, pane) {
       retry: { label: t("Retry"), run: again },
       start: { label: t("Plan|verb"), run: start },
       review: { label: t("Review"), run: () => pane.stage("review") },
+      merge: { label: t("Merge"), run: () => pane.reveal("end") },
+      conflict: { label: FIXES.conflict(), run: () => fix("conflict") },
+      checks: { label: FIXES.checks(), run: () => fix("checks") },
     };
     const waits = Boolean(pendingAsk(card) || pendingDialog(card));
-    pane.next?.(steps[taskStep(card, { may: state.may, waiting: waits, halted: view.halted, reviewable: changed(card, view) })]);
+    pane.next?.(steps[taskStep(card, { may: state.may, waiting: waits, halted: view.halted, reviewable: changed(card, view), read: pane.reading.counted() })]);
+  }
+
+  async function fix(what) {
+    adopt(await askFix(id, what));
+    update();
   }
 
   async function loadDiff(force = false) {
@@ -336,12 +349,13 @@ export function mountSession(root, id, pane) {
 
   function paintChanges(card) {
     const summary = card ? slot("summary", { card }) : null;
-    const kind = asideOf(card, view, Boolean(summary));
+    const kind = asideOf(card, view);
     const shown = kind || changesFold.chosen() || pane.narrow();
     if (card?.worktree && view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
     if (card && shown) {
       progress.paint(card);
       models.paint();
+      pulled.update();
       changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view), lead: progress.element, foot: [models.element, summary].filter(Boolean), bare: kind !== "files" });
     }
     if (changes.element.hidden === !shown) return;

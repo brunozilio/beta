@@ -925,3 +925,20 @@ Hide panel	Bereich ausblenden
 Panel	Bereich
 Progress	Fortschritt
 Models	Modelle
+Asked for changes	Hat Änderungen verlangt
+Checking for conflicts	Konflikte werden geprüft
+Conflict	Konflikt
+Conflict with {}	Konflikt mit {}
+Failing: {}	Fehlgeschlagen: {}
+Fix the check	Check beheben
+Fixing the check…	Check wird behoben…
+Merge #{}	#{} mergen
+No checks	Keine Checks
+Passed|checks	Bestanden
+Ready to merge	Bereit zum Mergen
+Resolve conflict	Konflikt lösen
+Resolving the conflict…	Konflikt wird gelöst…
+the base	der Basis
+{} check passed	{} Check bestanden
+{} checks passed	{} Checks bestanden
+asked to fix the pull request	hat die Korrektur des Pull Requests verlangt

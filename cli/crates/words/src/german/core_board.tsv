@@ -228,3 +228,10 @@ keep the title within 200 characters; write the rest as a message	halte den Tite
 that text is over {} characters; shorten it or send it in parts	dieser Text ist länger als {} Zeichen; kürze ihn oder sende ihn in Teilen
 send at most {} comments at a time	sende höchstens {} Kommentare auf einmal
 the check of the task's folder gave no answer; try again	die Prüfung des Aufgabenordners gab keine Antwort; versuche es erneut
+Resolve the conflict with the base branch	Den Konflikt mit dem Basis-Branch lösen
+Fix the failing checks	Die fehlgeschlagenen Prüfungen beheben
+pull request #{} conflicts with its base; resolve the conflict first	Pull Request #{} steht im Konflikt mit seiner Basis; löse zuerst den Konflikt
+pick what to fix: conflict or checks	wähle, was behoben werden soll: conflict oder checks
+the pull request no longer needs that	der Pull Request braucht das nicht mehr
+the agent is already on it	der Agent ist schon dabei
+The merge still has conflicts, so nothing was pushed; ask the agent to finish it	Der Merge hat noch Konflikte, daher wurde nichts gepusht; bitte den Agenten, ihn abzuschließen

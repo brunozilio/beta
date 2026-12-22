@@ -349,7 +349,8 @@ const NOT_A_SENTENCE: [&str; 16] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 28] = [
+const FOR_OTHERS: [&str; 29] = [
+    "leftover conflict marker",
     "daemon run",
     "server start",
     "issue move",

@@ -42,5 +42,5 @@ test("the Deploy step follows the deployments: done, failed, still going or as b
   assert.deepEqual([going.when, going.steps[1].state], ["now", "work"]);
   assert.deepEqual(ship({ deploying: watching() }).steps[1].state, "done");
   assert.deepEqual(ship({}).steps[1], { name: "Deploy", state: "done", item: null });
-  assert.equal(ship({ column: "review", pull: { number: 7, state: "OPEN" } }).steps[1].state, "todo");
+  assert.equal(ship({ column: "review", pull: { number: 7, state: "OPEN" } }).steps.at(-1).state, "todo");
 });

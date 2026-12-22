@@ -43,14 +43,6 @@ test("the summary shows the last test run, the time and the tokens, and the cost
   assert.deepEqual([failing[0].value, failing[0].tone], ["2 failed", "bad"]);
 });
 
-test("an open pull request with checks shows them in place of the tests", () => {
-  const pull = { state: "OPEN", checks: "passing", checksPassed: 18, checksTotal: 18 };
-  const [first] = summaryRows(card({ pull, tests: { passed: 226, failed: 0 } }));
-  assert.deepEqual([first.label, first.value, first.tone], ["Checks", "18/18", "ok"]);
-  const merged = summaryRows(card({ pull: { ...pull, state: "MERGED" }, tests: { passed: 198, failed: 0 } }));
-  assert.equal(merged[0].label, "Tests");
-});
-
 test("a task that spent nothing and ran no tests has no summary", () => {
   assert.equal(summaryCard(card()), null);
   assert.notEqual(summaryCard(card({ spent: { cost: 0.84, input: 90_000, output: 6000, worked: 720_000 } })), null);
@@ -140,17 +132,30 @@ test("each event of a pull request is a row, and an unknown one is none", () => 
   assert.equal(pullRow({ kind: "pull", event: "closed" }), null);
 });
 
-test("changes are ready for review only while the pull request is open, in review and the agent is idle", () => {
+test("an open pull request says what comes next: reviewing, or merging once the person went past it", () => {
   const pull = { number: 482, state: "OPEN", additions: 412, deletions: 96, checks: "passing", checksPassed: 18, checksTotal: 18 };
-  assert.ok(ready(card({ column: "review", pull })));
-  assert.ok(!ready(card({ column: "review", pull, state: "running" })));
-  assert.ok(!ready(card({ column: "review", pull: { ...pull, state: "MERGED" } })));
-  assert.ok(!ready(card({ column: "working", pull })));
+  const opened = { id: "o", kind: "pull", event: "opened", number: 482 };
+  const open = (more = {}) => card({ column: "review", pull, items: [opened], ...more });
+  assert.equal(ready(open()), "review");
+  assert.equal(ready(open({ items: [{ ...opened, by: { id: "ana", name: "Ana" } }] })), "merge");
+  assert.equal(ready(open({ state: "waiting" })), "");
+  assert.equal(ready(open({ column: "working" })), "");
+  for (const more of [{ state: "running" }, { pull: { ...pull, state: "MERGED" } }, { pull: { ...pull, checks: "pending" } }, { pull: { ...pull, mergeable: "CONFLICTING" } }]) assert.equal(readyRow(open(more)), null);
   let reviewed = 0;
-  const row = readyRow(card({ column: "review", pull }), { onReview: () => (reviewed += 1) });
+  const row = readyRow(open(), { onReview: () => (reviewed += 1) });
   assert.match(row.textContent, /Changes ready#482\+412−9618\/18Review↵/);
   row.querySelector(".pr-review").click();
   assert.equal(reviewed, 1);
+  const past = readyRow(open({ items: [{ ...opened, by: { id: "ana", name: "Ana" } }] }), { onReview: () => {} });
+  assert.match(past.textContent, /Ready to merge/);
+  assert.equal(past.querySelector(".pr-review"), null);
+});
+
+test("a conflict and a failing check are rows that say when they were settled", () => {
+  const conflict = { kind: "pull", event: "conflict", base: "main" };
+  assert.match(pullRow(conflict).textContent, /Conflict with main$/);
+  assert.match(pullRow({ ...conflict, settled: 5 }).textContent, /Conflict with mainResolved$/);
+  assert.match(pullRow({ kind: "pull", event: "checksFailed", checks: [{ name: "unit" }, { name: "lint" }] }).textContent, /Checks failingunit, lint$/);
 });
 
 test("a brief sends its problem and criteria trimmed, whole and without empty rows", () => {

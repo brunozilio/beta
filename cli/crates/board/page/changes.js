@@ -5,6 +5,7 @@ import { highlight, languageOf } from "./md.js";
 import { expander } from "./expand.js";
 import { gapsOf, parse } from "./patch.js";
 import { keepFocus } from "./reviewstep.js";
+import { nameOf } from "./reviewsteps.js";
 import { restore, sash } from "./sash.js";
 import { t } from "./words.js";
 
@@ -193,6 +194,7 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
 
   function rowOf(file) {
     const { base, dir } = split(file.path);
+    const shown = nameOf(file, files);
     return h(
       "li",
       {},
@@ -200,7 +202,7 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
         `button.cfile.${file.status}`,
         { type: "button", title: said(file), "aria-expanded": "false", "aria-controls": idOf(file), "data-focus": `cfile:${file.path}`, onclick: () => pick(open === file.path ? "" : file.path) },
         kindOf(file.status),
-        h("span.cfile-name", {}, h("span.name", {}, base), dir ? h("span.cfile-folder", {}, dir) : null),
+        h("span.cfile-name", {}, h("span.name", {}, shown), dir ? h("span.cfile-folder", {}, dir) : null),
         h("span.d-add", {}, file.added ? `+${file.added}` : ""),
         h("span.d-del", {}, file.removed ? `−${file.removed}` : ""),
       ),
@@ -232,7 +234,7 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
     if (!files.length) return note(t("No changes yet"));
     if (!files.some((file) => file.path === open)) open = "";
     const kept = new Map(before.map((file, at) => [file.path, at]));
-    const same = files.map((file) => (before[kept.get(file.path)]?.text === file.text ? kept.get(file.path) : -1));
+    const same = files.map((file) => (before[kept.get(file.path)]?.text === file.text && nameOf(before[kept.get(file.path)], before) === nameOf(file, files) ? kept.get(file.path) : -1));
     [rows, folds] = [files.map((file, at) => rows[same[at]] || rowOf(file)), files.map((_file, at) => folds[same[at]] || null)];
     const digits = Math.max(...files.map((file) => String(Math.max(file.added, file.removed)).length));
     list.style.setProperty("--digits", String(digits + 1));

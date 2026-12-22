@@ -1,7 +1,9 @@
 import { pendingAsk } from "./asking.js";
 import { isAgent } from "./cardview.js";
+import { delivering, eventOf, passed, pullNext } from "./pulls.js";
 import { pendingDialog } from "./dialogs.js";
 
+const DRIVEN = new Set(["review", "failed", "merge", "conflict", "checks"]);
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const RECENT = 7 * DAY;
@@ -35,14 +37,20 @@ export function waitsOf(card) {
     const last = error || card.items[card.items.length - 1];
     waits.push({ kind: "failed", key: `${card.id}:failed:${last?.id || "stopped"}`, at: last?.at || card.updatedAt, error });
   }
-  if (card.column === "review" && card.pull?.state === "OPEN" && card.state !== "failed") waits.push({ kind: "review", key: `${card.id}:review:${card.pull.number}`, at: card.updatedAt });
+  const next = delivering(card) && card.state !== "failed" ? pullNext(card) : "";
+  const kind = next === "pending" || next === "unknown" || next === "busy" ? (passed(card) ? "" : "review") : next;
+  if (kind === "review" || kind === "merge") waits.push({ kind, key: `${card.id}:${kind}:${card.pull.number}`, at: card.updatedAt });
+  if (kind === "conflict" || kind === "checks") {
+    const event = eventOf(card, kind);
+    waits.push({ kind, key: `${card.id}:${kind}:${event?.id || card.pull.number}`, at: event?.at || card.updatedAt, event });
+  }
   return waits;
 }
 
 export function waitsOn(card, wait, { me, may }) {
   const whose = responsible(card);
   const mine = Boolean(me) && (whose === me || !whose);
-  if (wait.kind === "review" || wait.kind === "failed") return Boolean(may.drive) && mine;
+  if (DRIVEN.has(wait.kind)) return Boolean(may.drive) && mine;
   return answersAll(may) || (Boolean(may.approve) && mine);
 }
 
@@ -52,7 +60,8 @@ function settled(card, kind, marker) {
     return item?.status === "expired" ? "unanswered" : "answered";
   }
   if (kind === "plan") return card.planState === "accepted" ? "accepted" : "settled";
-  if (kind === "review") return card.pull?.state === "MERGED" ? "merged" : card.pull?.state === "CLOSED" ? "closed" : "moved";
+  if (kind === "conflict" || kind === "checks") return "fixed";
+  if (kind === "review" || kind === "merge") return card.pull?.state === "MERGED" ? "merged" : card.pull?.state === "CLOSED" ? "closed" : "moved";
   return "recovered";
 }
 

@@ -63,7 +63,7 @@ const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$LOG"
 case "$2" in
   create) cat >> "$LOG" ;;
-  view) echo '{"url":"https://g/1","number":1,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"statusCheckRollup":[{"conclusion":"SUCCESS"}]}' ;;
+  view) echo '{"url":"https://g/1","number":1,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
   *) echo someone ;;
 esac
 "##;
@@ -303,6 +303,70 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
     let last = said.iter().rfind(|text| text.contains("# The plan"));
     let opened = r#""kind":"pull","event":"opened","number":1,"url":"https://g/1","repo":"api""#;
     assert!(last.unwrap().contains(opened), "{last:?}");
+}
+
+fn events(card: &Value) -> Vec<(String, bool)> {
+    let pulls = list(card, "items").iter();
+    let pulls = pulls.filter(|item| text(item, "kind") == "pull");
+    let told = |item: &Value| {
+        let settled = item.get("settled").is_some();
+        (text(item, "event").to_string(), settled)
+    };
+    pulls.map(told).collect()
+}
+
+#[test]
+fn a_conflict_and_a_failing_check_are_events_the_agent_settles_when_asked() {
+    let bench = bench("trouble");
+    let (board, folder) = (&bench.board, &bench.folder);
+    folder.write("log.mergeable", "UNKNOWN");
+    let id = started(folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let accept = format!("POST /api/cards/{id}/plan");
+    call(board, &admin(), (&accept, r#"{"choice":"accept"}"#));
+    until(board, &id, |card| text(card, "column") == "review");
+    let look = || {
+        let card = board.flow.card(&id).unwrap();
+        board.flow.delivery.looked(&board.flow, &card);
+        until(board, &id, |_| true)
+    };
+    let fix = format!("POST /api/cards/{id}/fix");
+    let resolve = (&*fix, r#"{"what":"conflict"}"#);
+    assert_eq!(events(&look()).len(), 1);
+    assert_eq!(call(board, &admin(), resolve).0, 409);
+    folder.write("log.mergeable", "CONFLICTING");
+    assert_eq!(events(&look())[1], ("conflict".to_string(), false));
+    let merge = format!("POST /api/cards/{id}/merge");
+    let (status, told) = call(board, &admin(), (&merge, r#"{"method":"merge"}"#));
+    assert_eq!(status, 409);
+    assert!(text(&told, "error").contains("resolve the conflict first"));
+    assert_eq!(call(board, &approver(), resolve).0, 403);
+    assert_eq!(call(board, &admin(), resolve).0, 200);
+    waited(|| folder.read("log").contains("git merge origin/main"));
+    let card = until(board, &id, |card| {
+        text(card, "state") == "idle" && card.get("fixing").is_none_or(|each| *each == Value::Null)
+    });
+    let asked = list(&card, "items")
+        .iter()
+        .rfind(|item| text(item, "kind") == "user");
+    assert_eq!(
+        text(asked.unwrap(), "text"),
+        "Resolve the conflict with the base branch"
+    );
+    folder.write("log.mergeable", "MERGEABLE");
+    folder.write("log.checks", r#"{"name":"unit","status":"IN_PROGRESS"}"#);
+    assert_eq!(events(&look())[1], ("conflict".to_string(), true));
+    folder.write(
+        "log.checks",
+        r#"{"name":"unit","conclusion":"FAILURE","detailsUrl":"https://ci/1"}"#,
+    );
+    assert_eq!(events(&look())[2], ("checksFailed".to_string(), false));
+    assert_eq!(call(board, &admin(), (&fix, r#"{"what":"checks"}"#)).0, 200);
+    waited(|| folder.read("log").contains("unit https://ci/1"));
+    folder.write("log.checks", r#"{"name":"unit","conclusion":"SUCCESS"}"#);
+    until(board, &id, |card| text(card, "state") == "idle");
+    assert_eq!(events(&look())[2], ("checksFailed".to_string(), true));
+    board.stop();
 }
 
 #[test]

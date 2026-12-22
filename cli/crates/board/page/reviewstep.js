@@ -1,25 +1,19 @@
 import { h, icon, replace } from "./dom.js";
-import { glyph } from "./glyphs.js";
-import { deliverBlocked, mergeBlocked } from "./reviewfiles.js";
+import { deliverBlocked } from "./reviewfiles.js";
 import { t } from "./words.js";
 
 export const PIECES = 16;
 export const SETTLE = 500;
 const REVIEWING = ["mark", "next", "view"];
-const TONES = { failing: ["stop", "fail"], pending: ["wait", "wait"] };
 
 export function nextOf({ card, may, done, all, clustered, here }) {
-  const pull = card.pull;
-  if (pull?.state === "MERGED") return { kind: "merged", why: "", tone: "" };
-  if (done < all) return { kind: clustered ? (here ? "next" : "mark") : "view", why: "", tone: "" };
-  if (!pull) return { kind: "open", why: deliverBlocked(card, may), tone: "" };
-  const why = mergeBlocked(card, may);
-  return { kind: "merge", why, tone: why && may.drive && pull.state !== "CLOSED" ? pull.checks : "" };
+  if (card.pull?.state !== "MERGED" && done < all) return { kind: clustered ? (here ? "next" : "mark") : "view", why: "" };
+  return card.pull ? { kind: "pull", why: "" } : { kind: "open", why: deliverBlocked(card, may) };
 }
 
 const keyOf = (kind) => (REVIEWING.includes(kind) ? "step:review" : `step:${kind}`);
 
-export function createStep({ id = "", onMark, onNext, onView, onOpen, onMerge, onMethod, clock = Date.now }) {
+export function createStep({ id = "", onMark, onNext, onView, onOpen, clock = Date.now }) {
   const label = h("span.rv-said");
   const undo = h("button.btn.ghost.rv-undo", { type: "button", "data-focus": "step:undo", "data-keys": "R", onclick: onMark }, t("Undo"));
   const track = h("div.rv-pieces", { "aria-hidden": "true" });
@@ -27,11 +21,10 @@ export function createStep({ id = "", onMark, onNext, onView, onOpen, onMerge, o
   const main = h("div.rv-main-step");
   const quiet = h("div.rv-verdict-row");
   const element = h("section.rv-verdict", { tabindex: "-1", "aria-label": t("Next step") }, progress, main, quiet);
-  const method = h("button.btn.rv-method", { type: "button", "data-focus": "step:method", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Merge method"), "data-tip": t("Merge method"), onclick: () => (shut = onMethod(method)) }, icon("down"));
   const whyId = `rv-why-${id}`;
   let shown = "";
   let since = 0;
-  let shut = null;
+  let quieter = false;
 
   const settled = (run) => () => clock() - since >= SETTLE && run();
 
@@ -47,45 +40,31 @@ export function createStep({ id = "", onMark, onNext, onView, onOpen, onMerge, o
   }
 
   function button(kind, blocked, run, ...inside) {
-    return h("button.btn.primary.rv-wide", { type: "button", "data-focus": keyOf(kind), "aria-disabled": blocked ? "true" : null, "aria-describedby": blocked ? whyId : null, onclick: () => !blocked && run() }, ...inside);
-  }
-
-  function mergeOf(why, { busy, method: chosen }, may) {
-    const go = button("merge", why, settled(onMerge), busy === "merge" ? t("Merging…") : [chosen.short, h("kbd", { "aria-hidden": "true" }, "M")]);
-    if (!why) go.setAttribute("data-tip", chosen.long);
-    if (!may.drive) return go;
-    method.classList.toggle("primary", !why);
-    return h("div.rv-merge", { role: "group", "aria-label": t("Merge") }, go, method);
+    return h(`button.btn.rv-wide${quieter ? "" : ".primary"}`, { type: "button", "data-focus": keyOf(kind), "aria-disabled": blocked ? "true" : null, "aria-describedby": blocked ? whyId : null, onclick: () => !blocked && run() }, ...inside);
   }
 
   function actionOf(next, view) {
-    if (next.kind === "merged") return h("div.rv-merged", { role: "status" }, icon("merged"), t("Merged"), h("span", {}, `#${view.card.pull.number}`));
+    if (next.kind === "pull") return null;
     if (next.kind === "mark") return button("mark", "", onMark, t("Mark reviewed"), h("kbd", { "aria-hidden": "true" }, "R"));
     if (next.kind === "next") return button("next", "", onNext, t("Next cluster"));
     if (next.kind === "view") return button("view", "", onView, t("Mark as viewed"));
-    if (next.kind === "open") return button("open", next.why, settled(onOpen), icon("pull"), view.busy === "deliver" ? t("Opening…") : t("Open pull request"));
-    return mergeOf(next.why, view, view.may);
+    return button("open", next.why, settled(onOpen), icon("pull"), view.busy === "deliver" ? t("Opening…") : t("Open pull request"));
   }
 
-  function whyOf({ why, tone }) {
-    if (!why) return null;
-    const [look, mark] = TONES[tone] || ["", ""];
-    return h(`p.rv-why${look ? `.${look}` : ""}`, { id: whyId }, mark ? glyph(mark, 14) : null, why);
-  }
+  const whyOf = ({ why }) => (why ? h("p.rv-why", { id: whyId }, why) : null);
 
   function update(view, actions) {
     const next = nextOf(view);
     if (REVIEWING.includes(shown) && !REVIEWING.includes(next.kind)) since = clock();
     shown = next.kind;
+    quieter = Boolean(view.quiet);
     keepFocus(element, () => {
-      paintProgress(view, next.kind === "merged");
+      paintProgress(view, view.card.pull?.state === "MERGED");
+      main.hidden = next.kind === "pull";
       replace(main, actionOf(next, view), whyOf(next));
       replace(quiet, actions);
       quiet.hidden = !actions;
     });
-    if (main.contains(method)) return;
-    shut?.(false);
-    shut = null;
   }
 
   function focus() {

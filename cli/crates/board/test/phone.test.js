@@ -36,11 +36,10 @@ test("the header of a review marks what is left, then sends the notes, then lead
   assert.equal(reviewStep({ kind: "mark", why: "" }, true), "mark");
   assert.equal(reviewStep({ kind: "next", why: "" }, false), "next");
   assert.equal(reviewStep({ kind: "view", why: "" }, false), "view");
-  assert.equal(reviewStep({ kind: "merge", why: "" }, true), "send");
+  assert.equal(reviewStep({ kind: "pull", why: "" }, true), "send");
   assert.equal(reviewStep({ kind: "open", why: "" }, false), "open");
-  assert.equal(reviewStep({ kind: "merge", why: "" }, false), "merge");
-  assert.equal(reviewStep({ kind: "merge", why: "Checks are failing" }, false), "");
-  assert.equal(reviewStep({ kind: "merged", why: "" }, false), "");
+  assert.equal(reviewStep({ kind: "open", why: "Wait" }, false), "");
+  assert.equal(reviewStep({ kind: "pull", why: "" }, false), "");
 });
 
 function menu() {

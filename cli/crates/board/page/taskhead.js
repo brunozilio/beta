@@ -28,7 +28,7 @@ export function createTaskHead({ onBack, groups, facts = () => null }) {
   }
 
   function menu() {
-    const head = [stage && [stageMark(stage.id), h("span.side-who", {}, h("b", {}, key || stage.name), key ? h("small", {}, stage.name) : null)], facts()];
+    const head = [stage && [stageMark(stage.mark || stage.id), h("span.side-who", {}, h("b", {}, key || stage.name), key ? h("small", {}, stage.name) : null)], facts()];
     toggleMenu({ anchor: more, label: t("Task actions"), side: "bottom-end", head: head.some(Boolean) ? head : null, groups: groups() });
   }
 

@@ -33,10 +33,12 @@ export function foldersOf(files) {
   return [...groups].map(([dir, held]) => ({ dir, name: tailOf(dir, dirs), files: held }));
 }
 
-function nameOf(file, files) {
-  const { base, dir } = split(file.path);
-  const alone = files.filter((each) => split(each.path).base === base).length === 1;
-  return alone || !dir ? base : `${dir.split("/").pop()}/${base}`;
+export function nameOf(file, files) {
+  const tail = (path, count) => path.split("/").slice(-count).join("/");
+  const depth = file.path.split("/").length;
+  let count = 1;
+  while (count < depth && files.some((each) => each.path !== file.path && tail(each.path, count) === tail(file.path, count))) count += 1;
+  return tail(file.path, count);
 }
 
 export function reviewSteps({ files, clusters, picked, current, viewed }) {

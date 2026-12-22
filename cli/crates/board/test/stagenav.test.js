@@ -36,7 +36,7 @@ test("the clusters are the steps of Review in both views, ticked once viewed, an
     return [stages.filter((stage) => stage.shown).map((stage) => stage.id), stageOf(stages, "review").steps.map((step) => [step.name, step.state, step.on])];
   };
   assert.deepEqual(seen("review"), [["review"], [["Amount", "done", false], ["Tests", "todo", true]]]);
-  assert.deepEqual(seen("activity"), [["review"], [["Amount", "done", false], ["Tests", "todo", false]]]);
+  assert.deepEqual(seen("activity"), [["shipped"], [["Amount", "done", false], ["Tests", "todo", false]]]);
 });
 
 test("a stage away from the screen tells how far it is, and one with nothing to review says so and leads nowhere", () => {

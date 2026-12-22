@@ -1,3 +1,4 @@
+use crate::fixing::{REPAIR, RESOLVE};
 use crate::rewording::{GAP, Work, columns, each_in, lowered, reword, reworded};
 use crate::value::{list, object, set, string, text, within};
 use crate::web::asked;
@@ -11,7 +12,9 @@ const KEPT: usize = 20_000;
 const MARKS: &[char] = &[' ', '⛁', '⛶', '⛝', '‹', '›', '●', '○', '✓', '•'];
 const BETWEEN: &str = " · ";
 const UNANSWERED: &str = ": no answer";
-const CHOSEN: [&str; 6] = [
+const CHOSEN: [&str; 8] = [
+    RESOLVE,
+    REPAIR,
     "Approved",
     "Dismissed",
     "Keep planning: look again and improve the plan.",

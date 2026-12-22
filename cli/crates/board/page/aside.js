@@ -4,11 +4,11 @@ const SLIDE = { duration: 250, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
 const KEPT = "board.aside";
 const MOST = 100;
 
-export function asideOf(card, doc, facts) {
+export function asideOf(card, doc) {
   if (!card) return "";
   if (card.worktree && doc.diff) return "files";
   if (card.worktree && doc.diff === null && (doc.diffError || Number(card.added) + Number(card.removed) > 0)) return "files";
-  return card.pull && facts ? "facts" : "";
+  return card.pull ? "facts" : "";
 }
 
 function choices(store) {

@@ -56,5 +56,6 @@ impl Heed for Flow {
         if let Err(why) = self.finished(id, ended) {
             self.fail(id, &why);
         }
+        self.tried(id, &ended.line);
     }
 }
