@@ -30,7 +30,9 @@ use hooks::Hooks;
 use linked::Linked;
 use repeat::{Cycle, Loop, Retry};
 use scratch::Scratch;
+use sdk::Attempt;
 use sdk::hook::{Event, Hook, HookCtx, HookResult};
+use sdk::ports::Files;
 use secrets::Secrets;
 use sensitive::Sensitive;
 use std::sync::Arc;
@@ -104,6 +106,24 @@ pub fn sandboxed() -> Box<dyn Hook> {
 
 pub fn store(home: &str, user: &str) -> Box<dyn Hook> {
     Guard::checking("store", Arc::new(Store::new(home, user)), Store::check)
+}
+
+pub fn kept_from(
+    (home, user): (&str, &str),
+    files: &dyn Files,
+    (root, path): (&str, &str),
+) -> Result<(), String> {
+    let attempt = Attempt {
+        tool: "Write",
+        args: &json::Value::Null,
+        read_only: false,
+        edits: true,
+        paths: &[path.to_string()],
+        root,
+        files,
+        skill: None,
+    };
+    Store::new(home, user).check(&attempt, &[])
 }
 
 pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str, store: &str) -> Guards {

@@ -9,6 +9,10 @@ export function inline(text) {
   return markdown(text).replace(/^<p>([\s\S]*)<\/p>\s*$/, "$1");
 }
 
+export function led(text) {
+  return inline(text).replace(/^<strong>(.+?):?<\/strong>:?\s*(?=\S)/, '<strong class="pv-lead">$1</strong>');
+}
+
 function turning(key, body, named) {
   const caret = h("span.tl-caret", {}, glyph("chevron", 12));
   const button = h(named ? "button.pv-fold" : "button.pv-more", { type: "button", "aria-label": named ? null : t("Details"), onclick: () => (opened.has(key) ? opened.delete(key) : opened.add(key), paint()) }, named, caret);

@@ -3,7 +3,6 @@ use crate::value::{cut, list, object, set, string, text};
 use json::Value;
 
 mod page;
-mod paths;
 mod rest;
 
 pub use page::Page;
@@ -246,9 +245,9 @@ pub fn outline_of(plan: &str, from: usize, steps: &[String]) -> Value {
 }
 
 pub fn refreshed(item: &mut Value) {
-    let old = item.get("outline").filter(|outline| {
-        text(item, "kind") == "plan" && **outline != Value::Null && outline.get("after").is_none()
-    });
+    let old = item
+        .get("outline")
+        .filter(|outline| text(item, "kind") == "plan" && **outline != Value::Null);
     let Some(old) = old else { return };
     let steps = list(old, "steps").iter().filter_map(Value::as_str);
     let steps: Vec<String> = steps.map(str::to_string).collect();

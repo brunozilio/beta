@@ -1,5 +1,7 @@
 import { h, icon, replace, split, toast } from "./dom.js";
 import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, render, state } from "./app.js";
+import { createPlanBar, judge, planWaits } from "./planbar.js";
+import { onEdited } from "./planedit.js";
 import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
 import { openConsole } from "./consolepanel.js";
@@ -95,7 +97,7 @@ function createComposer(options) {
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
   const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
   const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
-  const box = h("div.dock.composer", {}, queue.element, thumbs, h("div.dock-field", {}, mirror, textarea), bar);
+  const box = h("div.dock.composer", {}, options.head || null, queue.element, thumbs, h("div.dock-field", {}, mirror, textarea), bar);
   const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "dock-list", onEscape: back });
   const element = h("div.dock-inner", {}, context, box);
 
@@ -347,7 +349,7 @@ function createComposer(options) {
     local.model = options.model?.() ?? local.model;
     local.effort = options.effort?.() || local.effort;
     const card = task();
-    const placeholder = placeholderOf({ card, review: Boolean(options.review?.()), running: running(), reply: Boolean(options.reply?.()) }, brand.title);
+    const placeholder = placeholderOf({ card, review: Boolean(options.review?.()), running: running(), plan: planWaits(card), reply: Boolean(options.reply?.()) }, brand.title);
     if (textarea.placeholder !== placeholder) {
       textarea.placeholder = placeholder;
       textarea.setAttribute("aria-label", placeholder);
@@ -501,13 +503,20 @@ function createDock() {
     if (!card) return create(draft);
     const running = card.state === "running";
     const asking = pendingAsk(card);
+    if (planWaits(card) && draft.text && !draft.images?.length && !isCommand(draft.text)) {
+      const kept = await judge(card.id, "keep", draft.text);
+      if (kept && !face()) told(sentNote(card, false), ...opener(card));
+      return kept;
+    }
     const instead = asking?.ask === "permission" && draft.text && !draft.images?.length;
     const sent = instead ? await attempt(() => api("POST", `/api/cards/${card.id}/answer`, { asked: asking.asked, choice: "instead", text: draft.text })) : await attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: draft.text, images: draft.images, effort: draft.effort }));
     if (sent && !face()) told(sentNote(card, running), ...opener(card));
     return Boolean(sent);
   }
 
+  const plan = createPlanBar(() => composer.focus());
   const composer = createComposer({
+    head: plan.element,
     task: target,
     review: () => Boolean(face()?.review),
     reply: () => state.view.name === "inbox",
@@ -524,6 +533,7 @@ function createDock() {
   const starts = createStarts(composer);
   const element = h("div.dock-wrap", {}, starts.question, composer.element, starts.row);
   let screen = "";
+  new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--plan-bar", `${plan.element.offsetHeight}px`)).observe(plan.element);
 
   function settle() {
     const now = blank();
@@ -542,6 +552,8 @@ function createDock() {
       chosen = null;
     }
     composer.refresh();
+    const card = target();
+    plan.show(face() || (card && card.id === followed(state.view, known)) ? card : null);
     settle();
   }
 
@@ -558,6 +570,7 @@ function createDock() {
 
 const docks = new WeakMap();
 let latest = null;
+onEdited(() => latest?.update());
 
 export function mountDock(panel, foot = panel) {
   let dock = docks.get(panel);

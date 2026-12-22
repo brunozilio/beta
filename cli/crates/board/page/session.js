@@ -11,24 +11,22 @@ import { steersItself, typing } from "./rail.js";
 import { offerFor } from "./rules.js";
 import { BRIEF, anchorsOf, changed, momentOf, neighbours, reachOf, stagesOf } from "./stages.js";
 import { retry } from "./inboxitem.js";
-import { judgeable, verdictKey, verdictOf } from "./verdict.js";
+import { draftOn, judge, planOf, planWaits } from "./planbar.js";
+import { annotated } from "./plandoc.js";
+import { focusDock } from "./composer.js";
+import { planKey } from "./dock.js";
 import { startTask, taskActions } from "./taskmenu.js";
 import { keepPlace, nearby } from "./pinned.js";
 import { covered, receipt, receiptOf } from "./receipt.js";
 import { keepFocus } from "./reviewstep.js";
 import { parse } from "./patch.js";
-import { editsOf, changedPlan, emptied } from "./planedit.js";
+import { changedPlan } from "./planedit.js";
 import { many, t } from "./words.js";
 import { slot } from "./slots.js";
 import "./taskfill.js";
 
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 const LOCK = 700;
-
-function lastPlan(card) {
-  for (let index = card.items.length - 1; index >= 0; index -= 1) if (card.items[index].kind === "plan") return card.items[index];
-  return null;
-}
 
 export function mountSession(root, id, pane) {
   const view = docOf(id);
@@ -86,43 +84,9 @@ export function mountSession(root, id, pane) {
     if (card && changed?.id === card.id) Object.assign(card, changed);
   }
 
-  function draft() {
-    const plan = lastPlan(current());
-    return plan && view.planning?.item === plan.id ? view.planning : null;
-  }
-
-  async function choosePlan(choice, text = "") {
-    const card = current();
-    if (!card || card.planState !== "pending" || view.judging || (choice === "accept" && emptied(draft()))) return;
-    const comments = view.comments || [];
-    view.judging = true;
-    try {
-      if (choice === "keep") {
-        if (!text && !comments.length) return;
-        if (!(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice, feedback: text, comments, ...editsOf(draft()) })))) return;
-      } else adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice, ...(choice === "accept" ? editsOf(draft()) : {}) })));
-      view.feedback = "";
-      view.comments = [];
-      view.keeping = false;
-    } finally {
-      view.judging = false;
-      release();
-    }
-  }
-
   function release() {
     if (inner.contains(document.activeElement)) document.activeElement.blur();
     update();
-  }
-
-  function keepPlanning() {
-    view.keeping = true;
-    update();
-    inner.querySelector(".verdict-input")?.focus();
-  }
-
-  function planShown(card) {
-    return card.planState === "pending" && card.state !== "running" && !pendingAsk(card) && !pendingDialog(card);
   }
 
   function answerDialog(item, body) {
@@ -168,10 +132,10 @@ export function mountSession(root, id, pane) {
       if (choice && state.may.approve) return choose(menu, choice.id), true;
       return false;
     }
-    if (!card || !planShown(card)) return false;
-    const wanted = verdictKey(key, { approve: state.may.approve, drive: state.may.drive, keeping: view.keeping || Boolean(view.comments?.length) });
-    if (wanted === "accept") choosePlan("accept");
-    if (wanted === "keep") keepPlanning();
+    if (!card || !planWaits(card)) return false;
+    const wanted = planKey(key, state.may);
+    if (wanted === "accept") judge(id, "accept");
+    if (wanted === "keep") focusDock();
     return Boolean(wanted);
   }
 
@@ -208,7 +172,7 @@ export function mountSession(root, id, pane) {
     if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
     if (menu && !typing(event.target) && state.may.approve) return (event.preventDefault(), choose(menu, "no"));
     if (menu) return;
-    if (card && planShown(card) && !view.keeping && !typing(event.target) && state.may.approve) return draft() && changedPlan(draft()) ? undefined : choosePlan("dismiss");
+    if (planWaits(card) && !typing(event.target) && state.may.approve) return draftOn(card) && changedPlan(draftOn(card)) ? undefined : judge(id, "dismiss");
     if (card?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
   }
 
@@ -336,7 +300,7 @@ export function mountSession(root, id, pane) {
       start: { label: t("Plan|verb"), run: start },
       review: { label: t("Review"), run: () => pane.stage("review") },
     };
-    const waits = Boolean(pendingAsk(card) || pendingDialog(card) || planShown(card));
+    const waits = Boolean(pendingAsk(card) || pendingDialog(card));
     pane.next?.(steps[taskStep(card, { may: state.may, waiting: waits, halted: view.halted, reviewable: changed(card, view) })]);
   }
 
@@ -374,18 +338,16 @@ export function mountSession(root, id, pane) {
 
   function holding() {
     const focused = document.activeElement;
-    if (focused?.closest?.(".verdict, .cmt-pop, .bf-doc")) return true;
-    if (inner.contains(focused) && focused.closest(".pe")) return Boolean(draft()) && current().planState === "pending";
+    if (focused?.closest?.(".cmt-pop, .bf-doc")) return true;
+    if (inner.contains(focused) && focused.closest(".pe")) return Boolean(draftOn(current())) && current().planState === "pending";
     const selection = window.getSelection();
     return Boolean(selection && !selection.isCollapsed && inner.contains(selection.anchorNode));
   }
 
   function judged(card, nodes) {
-    if (!planShown(card) || !(state.may.approve || state.may.drive)) return;
-    const plan = lastPlan(card);
-    const node = nodes.find((each) => each.dataset.item === `${plan?.id}:0`);
-    const holder = judgeable(node, view, state.may, release);
-    holder?.after(verdictOf(view, state.may, { draft: draft(), onAccept: () => choosePlan("accept"), onKeep: (text) => choosePlan("keep", text), onOpen: keepPlanning, onClose: () => ((view.keeping = false), release()), repaint: release }));
+    if (!planWaits(card) || !state.may.drive) return;
+    const plan = planOf(card);
+    annotated(nodes.find((each) => each.dataset.item === `${plan?.id}:0`), view, release);
   }
 
   function receive(found) {
@@ -408,7 +370,7 @@ export function mountSession(root, id, pane) {
   }
 
   function begin(card) {
-    const plan = planShown(card) ? lastPlan(card) : null;
+    const plan = planWaits(card) ? planOf(card) : null;
     if (!stick || !plan || plan.id === begun || !scroller.offsetParent) return;
     begun = plan.id;
     const node = nodeOf(plan.id);
@@ -520,7 +482,7 @@ export function mountSession(root, id, pane) {
       paintStream(current());
     },
     openPlan: () => {
-      const plan = lastPlan(current());
+      const plan = planOf(current());
       if (plan) pick(plan.id);
     },
     openFile,

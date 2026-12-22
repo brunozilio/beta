@@ -1,5 +1,5 @@
 import { h } from "./dom.js";
-import { detail, inline, lead, rest } from "./planparts.js";
+import { detail, led, lead, rest } from "./planparts.js";
 import { outlineOf } from "./planview.js";
 import { mark } from "./taskmarks.js";
 import { many, t } from "./words.js";
@@ -27,6 +27,9 @@ export function editsOf(draft) {
   if (!draft || !changedPlan(draft)) return {};
   return { plan: draft.item, steps: kept(draft).map((row) => (row.from === null ? { text: flat(row.text) } : { from: row.from, text: flat(row.text) })) };
 }
+
+let heard = () => {};
+export const onEdited = (work) => (heard = work);
 
 export const emptied = (draft) => Boolean(draft) && !kept(draft).length;
 
@@ -69,13 +72,14 @@ export function planEditor(item, doc) {
   const more = h("button.pe-add", { type: "button", onclick: () => grow() }, mark("plus"), t("Add a step"));
   const root = h("div.pv-body.pe", {}, lead(outline), list, more, rest(outline, item.id));
 
-  function told() {
+  function count() {
     draft.rows.forEach((row, at) => views.get(row)?.named(at));
     more.hidden = draft.rows.length >= MOST;
-    const button = root.closest(".tl-step, .in-detail")?.querySelector(".verdict .say.yes");
-    if (!button) return;
-    button.disabled = emptied(draft);
-    button.querySelector(".say-text").textContent = acceptSaid(draft);
+  }
+
+  function told() {
+    count();
+    heard();
   }
 
   function focusAt(at) {
@@ -176,7 +180,7 @@ export function planEditor(item, doc) {
     const under = row.from === null ? "" : outline.steps.find((step) => step.from === row.from)?.detail;
     const [caret, body] = detail(`${item.id}:step:${row.from}`, under);
     const element = h("li", {}, box, field, caret, grip, body);
-    const shown = () => (field.innerHTML = inline(row.text));
+    const shown = () => (field.innerHTML = led(row.text));
     const paint = () => {
       element.classList.toggle("off", !row.on);
       box.replaceChildren(mark(row.on ? "done" : "box"));
@@ -229,6 +233,6 @@ export function planEditor(item, doc) {
     document.activeElement.blur();
   });
   draft.rows.forEach((row) => list.append(viewOf(row).element));
-  told();
+  count();
   return root;
 }

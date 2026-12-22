@@ -1,5 +1,5 @@
 import { h } from "./dom.js";
-import { detail, inline, lead, rest } from "./planparts.js";
+import { detail, led, lead, rest } from "./planparts.js";
 
 const BARE = new Set(["plan", "the plan", "implementation plan"]);
 
@@ -32,7 +32,7 @@ export function planBody(item) {
     h(
       "ol.pv-steps",
       {},
-      outline.steps.map((step, index) => h("li", {}, h("span.pv-n", {}, String(index + 1)), h("span.pv-text", { html: inline(step.text) }), detail(`${item.id}:step:${step.from}`, step.detail))),
+      outline.steps.map((step, index) => h("li", {}, h("span.pv-n", {}, String(index + 1)), h("span.pv-text", { html: led(step.text) }), detail(`${item.id}:step:${step.from}`, step.detail))),
     ),
     rest(outline, item.id),
   );

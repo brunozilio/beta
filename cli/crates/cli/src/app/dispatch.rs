@@ -32,6 +32,24 @@ pub fn run() -> Result<(), String> {
     chosen(&args).inspect_err(|_| note("run failed"))
 }
 
+type Done = Result<(), String>;
+
+fn printed(args: &[String]) -> Result<Option<Done>, String> {
+    if let Some(language) = crate::print::accounts::asked(args)? {
+        let loaded = super::plugins::added(Vec::new(), &home()?);
+        return Ok(Some(crate::print::accounts::run(loaded, &language)));
+    }
+    if let Some(asked) = crate::print::title::asked(args)? {
+        let loaded = super::plugins::added(Vec::new(), &home()?);
+        return Ok(Some(crate::print::title::run(loaded, &asked)));
+    }
+    if let Some(asked) = crate::print::probe::asked(args)? {
+        let loaded = super::plugins::added(Vec::new(), &home()?);
+        return Ok(Some(crate::print::probe::run(loaded, &asked)));
+    }
+    Ok(None)
+}
+
 fn chosen(args: &[String]) -> Result<(), String> {
     if let Some(wanted) = crate::git::asked(args)? {
         return crate::git::run(&wanted);
@@ -72,12 +90,8 @@ fn chosen(args: &[String]) -> Result<(), String> {
     if let Some(asked) = crate::service::asked(args)? {
         return crate::service::run(&asked);
     }
-    if let Some(language) = crate::print::accounts::asked(args)? {
-        let loaded = super::plugins::added(Vec::new(), &home()?);
-        return crate::print::accounts::run(loaded, &language);
-    }
-    if let Some(asked) = crate::print::title::asked(args)? {
-        return crate::print::title::run(super::plugins::added(Vec::new(), &home()?), &asked);
+    if let Some(done) = printed(args)? {
+        return done;
     }
     if let Some(provider) = crate::signin::asked(args)? {
         return crate::signin::run(&provider);

@@ -3,8 +3,8 @@
 .shots img { display: block; max-width: 220px; max-height: 160px; border-radius: var(--radius-xs); }
 
 .panel { --dock-room: 48px; }
-.panel:has(> .dock-wrap) { position: relative; --dock-room: 148px; }
-.cannot-drive .panel:has(> .dock-wrap) { --dock-room: 48px; }
+.panel:has(> .dock-wrap) { position: relative; --dock-room: calc(148px + var(--plan-bar, 0px)); }
+.cannot-drive .panel:has(> .dock-wrap) { --dock-room: calc(48px + var(--plan-bar, 0px)); }
 .dock-wrap {
   --dock-shade: rgba(0, 0, 0, 0.3);
   --dock-box: min(clamp(360px, 100% - 640px, 680px), 100% - var(--dock-before, 0px) - var(--dock-after, 0px) - 24px);
@@ -22,7 +22,8 @@
   pointer-events: none;
 }
 [data-theme="light"] .dock-wrap { --dock-shade: rgba(0, 0, 0, 0.07); }
-.cannot-drive .dock-wrap { display: none; }
+.cannot-drive .dock-wrap:not(:has(.plan-bar)), .cannot-drive .dock-context, .cannot-drive .dock > :not(.plan-slot) { display: none; }
+.cannot-drive .plan-bar { margin-bottom: -6px; border-bottom: 0; }
 @media (max-width: 700px) { .dock-wrap { width: 100%; padding: 20px 12px 12px; mask-image: none; } }
 
 .dock-context { display: flex; justify-content: flex-end; gap: 6px; padding: 0 4px 6px; }
@@ -67,6 +68,23 @@
 }
 .dock.plan { border-color: color-mix(in srgb, var(--unread) 45%, transparent); }
 .dock.over { border-color: var(--unread); }
+
+.plan-slot[hidden] { display: none; }
+.plan-bar { display: flex; align-items: center; gap: 12px; margin: -8px -8px 6px; padding: 6px 6px 6px 18px; border-bottom: 1px solid var(--line); font-size: var(--type-ui); color: var(--text-2); }
+.plan-bar .btn { height: 32px; }
+.plan-bar .btn.primary { box-shadow: none; }
+.plan-acts { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.plan-bar.stuck { display: block; padding: 12px 14px 12px 18px; border-radius: calc(var(--radius-xl) + 1px) calc(var(--radius-xl) + 1px) 0 0; background: var(--tint-red); }
+.plan-bar.stuck header { display: flex; align-items: center; gap: 10px; color: var(--text); }
+.plan-bar.stuck header .glyph { flex: none; color: var(--stop); }
+.plan-bar.stuck strong { min-width: 0; font-weight: 600; }
+.stuck-more { margin-left: auto; }
+.plan-bar.stuck p { margin: 2px 0 0 26px; line-height: 21px; }
+.stuck-raw { max-height: 140px; margin: 8px 0 0 26px; padding: 8px 10px; overflow: auto; border-radius: var(--radius-m); background: var(--bg-float); font: var(--type-small) / 1.55 var(--code); overflow-wrap: anywhere; }
+.stuck-raw[hidden] { display: none; }
+.plan-bar.stuck .stuck-raw p { margin: 0; line-height: inherit; }
+.plan-bar.stuck .stuck-raw p + p { margin-top: 8px; }
+.stuck .plan-acts { flex-wrap: wrap; margin: 10px 0 0 26px; }
 
 .dock-field { position: relative; display: flex; margin: 0 6px; }
 .dock-mirror, .dock-text { padding: 7px 4px; font-size: var(--type-base); line-height: 22px; }

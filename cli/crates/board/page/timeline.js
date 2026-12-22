@@ -12,6 +12,7 @@ import { shownImages } from "./pictures.js";
 import { avatar } from "./avatar.js";
 import { BRIEF } from "./stages.js";
 import { slot } from "./slots.js";
+import { planDoc } from "./plandoc.js";
 import { planName } from "./planview.js";
 import { testsSaid } from "./summary.js";
 import { mark as taskMark } from "./taskmarks.js";
@@ -224,11 +225,7 @@ function plan(item, items, index, card, ctx, before) {
   const after = items.slice(index + 1);
   const nextPlan = after.findIndex((each) => each.kind === "plan");
   const verdict = (nextPlan < 0 ? after : after.slice(0, nextPlan)).find((each) => each.kind === "verdict");
-  if (!verdict && nextPlan < 0 && card.planState === "pending")
-    return step(
-      row({ mark: "wait", tone: "wait", lead: t("Plan ready") }),
-      h("div.prop-card.inset", {}, h("header", {}, h("span.codecard-label", {}, t("Plan"), h("span.pv-name", {}, planName(item))), h("span.codecard-tools", {}, copyButton(item.plan))), h("div.prop-body", {}, planText(item, card, true))),
-    );
+  if (!verdict && nextPlan < 0 && card.planState === "pending") return planDoc(item, planText(item, card, true));
   const status = verdict ? "" : nextPlan >= 0 ? t("Revised") : "";
   const body = () =>
     h(

@@ -38,7 +38,14 @@ impl Flow {
     }
 
     fn asked_title(&self, id: &str, longest: Duration) -> Result<Option<Value>, String> {
-        let (command, request) = self.namer(id)?;
+        self.once(self.namer(id)?, ("result", longest))
+    }
+
+    pub(crate) fn once(
+        &self,
+        (command, request): (Command, String),
+        (kind, longest): (&str, Duration),
+    ) -> Result<Option<Value>, String> {
         let started = started(command)?;
         let _ = started.input.send(request);
         let pid = started.child.id();
@@ -51,7 +58,7 @@ impl Flow {
         });
         let mut result = None;
         followed(started, |event| {
-            if text(event, "type") == "result" {
+            if text(event, "type") == kind {
                 result = Some(event.clone());
             }
         });

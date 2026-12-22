@@ -14,6 +14,7 @@ const FINISH: &str = "Follow the repository's own instructions and checks. Write
 const DONE: &str = "End with a short summary of what you did and what the person should check.";
 const EXPLORE: &str = "Explore the code this task touches, then write a plan: what changes, in which files, how it is tested, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the change and a section named Files listing every file to change. If the person asks for changes, revise the plan and present it again.";
 const RESEARCH: &str = "Research what the task needs, then write a plan: the steps, what each produces, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the work. If the person asks for changes, revise the plan and present it again.";
+pub const FILES: &str = "Files";
 const HISTORY: usize = 12_000;
 
 fn about(project: Option<&Project>) -> String {

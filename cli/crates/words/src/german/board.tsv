@@ -287,7 +287,6 @@ No changes to the content	Keine Änderungen am Inhalt
 Couldn't load the changes	Die Änderungen konnten nicht geladen werden
 Resize the changes	Größe der Änderungen anpassen
 Accept plan	Plan annehmen
-Keep planning	Weiter planen
 Next task	Nächste Aufgabe
 Previous task	Vorherige Aufgabe
 Send {} comment	{} Kommentar senden
@@ -708,3 +707,14 @@ Approved by	Genehmigt von
 Agent time	Zeit des Agenten
 See how it was made	Entstehung anzeigen
 Hide how it was made	Entstehung ausblenden
+The plan is waiting for you	Der Plan wartet auf dich
+Ask for a change	Änderung verlangen
+The agent cannot work in this folder	Der Agent kann in diesem Ordner nicht arbeiten
+Writing files and running commands were refused	Dateien schreiben und Befehle ausführen wurde abgelehnt
+Writing files was refused	Dateien schreiben wurde abgelehnt
+Running commands was refused	Befehle ausführen wurde abgelehnt
+Accepted now, the work stops at once	Jetzt angenommen, stoppt die Arbeit sofort
+Checking…	Wird geprüft…
+Try again|verb	Erneut versuchen
+Accept anyway	Trotzdem annehmen
+The folder works now	Der Ordner funktioniert jetzt

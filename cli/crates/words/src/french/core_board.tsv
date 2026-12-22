@@ -227,3 +227,4 @@ your rules cover only the tasks you own; accept this one instead	vos règles ne 
 keep the title within 200 characters; write the rest as a message	gardez le titre sous 200 caractères ; écrivez le reste dans un message
 that text is over {} characters; shorten it or send it in parts	ce texte dépasse {} caractères ; raccourcissez-le ou envoyez-le en plusieurs fois
 send at most {} comments at a time	envoyez au plus {} commentaires à la fois
+the check of the task's folder gave no answer; try again	la vérification du dossier de la tâche n'a pas répondu ; réessayez
