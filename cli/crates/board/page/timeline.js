@@ -15,6 +15,7 @@ import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
 import { avatar } from "./avatar.js";
 import { BRIEF } from "./stages.js";
+import { verdict } from "./exits.js";
 import { fixNow } from "./pulls.js";
 import { slot } from "./slots.js";
 import { detailOf, permitted, refused, spoken, within, wordsOf } from "./permitted.js";
@@ -44,16 +45,17 @@ function side(text, tone = "") {
   return text ? h(`span.tl-side${tone ? `.${tone}` : ""}`, {}, text) : null;
 }
 
-function row({ mark, tone = "", lead, name, code, dim, count, aside, open, moved, onToggle, hint, wraps, controls, focus, leads }) {
+function row({ mark, tone = "", lead, name, code, full, dim, count, aside, open, moved, onToggle, hint, wraps, controls, focus, leads }) {
   const parts = [
     h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, typeof mark === "string" ? glyph(mark) : mark),
-    h("span.tl-what", {}, h("span.tl-lead", {}, lead), name ? h("span.tl-name", {}, name) : null, code ? h("span.code", {}, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
+    h("span.tl-what", {}, h("span.tl-lead", {}, lead), name ? h("span.tl-name", {}, name) : null, code ? h("span.code", { "data-full": full && full !== code ? full : null }, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
     aside || (count ? h("span.tl-side.count", {}, count) : null),
     onToggle ? h(`span.tl-caret${open ? ".open" : ""}${moved ? ".moved" : ""}`, {}, glyph("chevron", 12)) : null,
   ];
+  const tip = hint && hint !== code ? hint : null;
   const look = `.tl-row${tone ? `.${tone}` : ""}${wraps ? ".wraps" : ""}`;
-  if (!onToggle) return h(`div${look}`, { title: hint }, parts);
-  return h(`button${look}`, { type: "button", title: hint, "aria-expanded": leads ? null : String(Boolean(open)), "aria-controls": open || moved ? controls : null, "data-focus": focus, onclick: onToggle }, parts);
+  if (!onToggle) return h(`div${look}`, { "data-tip": tip }, parts);
+  return h(`button${look}`, { type: "button", "data-tip": tip, "aria-expanded": leads ? null : String(Boolean(open)), "aria-controls": open || moved ? controls : null, "data-focus": focus, onclick: onToggle }, parts);
 }
 
 function step(...children) {
@@ -91,7 +93,7 @@ function keep(ctx, key, deps, build, renew) {
 
 function fileName(path, ctx) {
   const shown = relative(path, ctx.root);
-  return h("button.tl-file", { type: "button", title: shown, onclick: () => ctx.openFile?.(shown) }, split(shown).base);
+  return h("button.tl-file", { type: "button", "data-tip": shown === split(shown).base ? null : shown, onclick: () => ctx.openFile?.(shown) }, split(shown).base);
 }
 
 function outputLines(lines) {
@@ -105,7 +107,7 @@ function output(item, ctx) {
   if (!lines.length) return null;
   return h(
     "div.t-output",
-    { title: item.told ? item.output : null },
+    {},
     outputLines(head),
     hidden ? moreBar(many("{} more line", "{} more lines", hidden), () => ctx.toggle(item.id)) : null,
     outputLines(tail),
@@ -167,12 +169,12 @@ function command(item, ctx, verb, card, job) {
   const text = String((repl ? input.code : input.command) ?? "");
   const ask = ctx.asks?.get(item.id);
   const tests = job ? job.tests : item.tests;
-  const said = job ? jobSaid(job, isRunning(card)) : tests && item.status !== "running" ? testsSaid(tests) : outcome(item);
+  const said = job ? jobSaid(job, isRunning(card)) : tests && item.status !== "running" && (item.status !== "failed" || tests.failed) ? testsSaid(tests) : outcome(item);
   const printed = job?.text ? { ...item, output: job.text, told: "" } : item;
   const copy = String(printed.output ?? "").trim() || text;
-  const body = () => codeCard({ className: "inset", label: labelOf(item), copy, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, output(printed, ctx)) });
+  const body = () => codeCard({ className: "inset", label: labelOf(item), copy, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, verdict(printed), output(printed, ctx)) });
   const name = item.name === "Monitor" ? String(input.description || input.command || input.ws?.url || "") : within(text, ctx.root);
-  return entry(ctx, item, { mark: tests ? taskMark("flask") : GLYPHS[item.name], tone: job?.exit ? "fail" : toneOf(item), lead: verb, code: name.split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
+  return entry(ctx, item, { mark: tests ? taskMark("flask") : GLYPHS[item.name], tone: job?.exit ? "fail" : toneOf(item), lead: verb, code: name.split("\n")[0], full: name, hint: input.description, aside: side(said.text, said.tone) }, body);
 }
 
 function polled(job, ctx, card) {
@@ -180,8 +182,8 @@ function polled(job, ctx, card) {
   const item = { id: `poll-${first.id}`, name: "TaskOutput", status: job.polling ? "running" : "done", output: job.text };
   const said = jobSaid(job, isRunning(card));
   const code = commandOf(job, ctx.root);
-  const props = { mark: job.tests ? taskMark("flask") : "terminal", tone: job.exit ? "fail" : "", lead: verbOf(item), code, hint: code, aside: side(said.text, said.tone) };
-  const node = job.text ? entry(ctx, item, props, () => codeCard({ className: "inset", label: labelOf({ name: "Bash" }), copy: job.text, body: output(item, ctx) })) : step(row(props));
+  const props = { mark: job.tests ? taskMark("flask") : "terminal", tone: job.exit ? "fail" : "", lead: verbOf(item), code, aside: side(said.text, said.tone) };
+  const node = job.text ? entry(ctx, item, props, () => codeCard({ className: "inset", label: labelOf({ name: "Bash" }), copy: job.text, body: [verdict({ ...job.polls.at(-1), name: "TaskOutput" }), output(item, ctx)] })) : step(row(props));
   node.dataset.item = `${first.id}:0`;
   node.dataset.holds = job.polls.map((each) => each.id).join(" ");
   return node;
@@ -200,7 +202,7 @@ function label(name) {
 function other(item, ctx, verb, job) {
   const input = item.input || {};
   const where = input.path && input.pattern ? relative(input.path, ctx.root) : "";
-  const props = { mark: GLYPHS[item.name] || "tool", tone: toneOf(item), lead: verb, code: job ? commandOf(job, ctx.root) : targetOf(item, ctx.root), dim: where, hint: pathOf(item), aside: item.status === "failed" ? side(t("Failed|state"), "bad") : null };
+  const props = { mark: GLYPHS[item.name] || "tool", tone: toneOf(item), lead: verb, code: job ? commandOf(job, ctx.root) : targetOf(item, ctx.root), dim: where, hint: pathOf(item), aside: item.status === "failed" ? side(outcome(item).text, "bad") : null };
   if (!String(item.output ?? "").trim()) return step(row(props));
   return entry(ctx, item, props, () => codeCard({ className: "inset", label: labelOf(item), copy: String(item.output), body: output(item, ctx) }));
 }
@@ -220,7 +222,7 @@ function tool(item, ctx, card, job) {
 }
 
 function agent(item, ctx) {
-  const status = item.status === "running" ? t("Working…") : item.status === "failed" ? t("Failed|state") : t("Finished");
+  const status = item.status === "running" ? t("Working…") : item.status === "failed" ? outcome(item).text : t("Finished");
   const stopped = item.stopped && item.status !== "running";
   const props = { mark: item.status === "running" ? working() : "spark", tone: stopped ? "" : toneOf(item), lead: t("Agent"), name: item.label, aside: stopped ? side(t("Stopped|state")) : side(status, item.status === "failed" ? "bad" : "") };
   if (item.own && ctx.openAgent) return step(row({ ...props, leads: true, focus: `agent:${item.id}`, onToggle: () => ctx.openAgent(item.call) }));

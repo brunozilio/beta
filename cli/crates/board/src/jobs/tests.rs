@@ -46,3 +46,15 @@ fn a_program_that_leaves_takes_its_jobs_with_it_and_only_ended_ones_are_forgotte
     lost(&mut card);
     assert_eq!(running(&card), 0);
 }
+
+#[test]
+fn a_search_in_the_background_that_found_nothing_is_kept_as_no_failure() {
+    let kept = |command: &str| {
+        let mut card = Card::blank("c", Vec::new());
+        let event = format!(r#"{{"id":"bg_1","command":"{command}","exit":1,"tail":""}}"#);
+        told(&mut card, &parsed(&event));
+        text(&list(&card.0, "jobs")[0], "quiet").to_string()
+    };
+    assert_eq!(kept("sleep 1; grep -r none src"), "nothing");
+    assert_eq!(kept("npm test"), "");
+}

@@ -3,9 +3,10 @@ use json::Value;
 use sdk::Show;
 
 const LONGEST_TEXT: usize = 4_000;
+const REST: &str = "the agent read the rest";
 
 fn short(value: &str) -> Value {
-    text(&value.chars().take(LONGEST_TEXT).collect::<String>())
+    text(&sdk::cut(value, LONGEST_TEXT, REST))
 }
 
 fn prompt(args: &Value) -> &str {

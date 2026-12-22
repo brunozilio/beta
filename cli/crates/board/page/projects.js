@@ -195,7 +195,7 @@ function mountSquad(root, wanted) {
       return h("div.sq-field", {}, head, still);
     }
     if (!source.spaces) {
-      const typed = h("input.input", { value, placeholder: t("Key"), title: source.problem || "", "aria-label": source.name, spellcheck: false, oninput: (event) => change(source.field, event.target.value) });
+      const typed = h("input.input", { value, placeholder: t("Key"), "data-tip": source.problem || null, "aria-label": source.name, spellcheck: false, oninput: (event) => change(source.field, event.target.value) });
       return h("label.sq-field", {}, head, typed);
     }
     const options = optionsOf(source, value);

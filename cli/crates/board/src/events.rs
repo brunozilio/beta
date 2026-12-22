@@ -1,5 +1,6 @@
 use crate::agents::of;
 use crate::card::{item, spoken};
+use crate::exits::judge;
 use crate::machine::now;
 use crate::value::{figure, holds, list, said, set, string, text, whole, within};
 use json::Value;
@@ -157,6 +158,7 @@ fn ended(found: Option<&mut Value>, event: &Value) -> bool {
     if of(found) {
         set(found, "ended", figure(now()));
     }
+    judge(found);
     true
 }
 

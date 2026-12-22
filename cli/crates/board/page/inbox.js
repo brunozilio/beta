@@ -18,7 +18,7 @@ const visit = createVisit();
 function row(item, on, pick) {
   return h(
     `button.in-row${on ? ".on" : ""}${item.done ? ".done" : ""}`,
-    { type: "button", "aria-current": on ? "true" : null, "data-key": item.key, "data-slot": `${item.done ? "done" : "open"}|${item.key}`, "data-id": item.card.id, "data-whole": ".in-title", "data-side": "right", "data-look": item.kind === "review" && !item.done ? "review" : null, onclick: () => pick(item.key) },
+    { type: "button", "aria-current": on ? "true" : null, "data-key": item.key, "data-slot": `${item.done ? "done" : "open"}|${item.key}`, "data-id": item.card.id, "data-side": "right", "data-look": item.kind === "review" && !item.done ? "review" : null, onclick: () => pick(item.key) },
     kindGlyph(item),
     h("span.in-title", {}, item.card.title),
     h("span.in-time", {}, ago(item.at)),

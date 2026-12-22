@@ -1,6 +1,7 @@
 import { jobOf } from "./apart.js";
 import { api, card as cardOf } from "./app.js";
 import { h } from "./dom.js";
+import { quietSaid } from "./exits.js";
 import { copyOf, createLog, headOf } from "./logview.js";
 import { within } from "./permitted.js";
 import { t } from "./words.js";
@@ -9,6 +10,7 @@ export const partKey = (part) => (part ? `${part.kind}:${part.id}` : "");
 
 function howEnded(job) {
   if (!job || job.state === "running") return "";
+  if (job.quiet) return quietSaid(job) || t("Exit {}", 0);
   return job.state === "stopped" ? t("Stopped|state") : t("Exit {}", job.exit ?? 0);
 }
 

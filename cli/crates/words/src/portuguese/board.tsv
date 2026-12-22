@@ -138,7 +138,6 @@ Run|tool	Rodar
 Save	Salvar
 Saving…	Salvando…
 Search	Buscar
-Search tasks	Buscar tarefas
 Search|tool	Pesquisar
 Send	Enviar
 Settings	Configurações
@@ -983,5 +982,7 @@ Earlier	Anteriores
 Ask|mode	Perguntar
 Free|mode	Livre
 Mode	Modo
+Ended with error {}	Terminou com erro {}
+Differs	Há diferenças
 {} has ended	{} terminou
 wrote to an agent	escreveu para um agente

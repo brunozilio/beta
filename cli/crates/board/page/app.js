@@ -45,7 +45,6 @@ export const state = {
   picked: JSON.parse(localStorage.getItem("board.picked") || "{}"),
   connections: {},
   view: { name: "board" },
-  search: "",
   wide: wideAt(localStorage.getItem(WIDE), window.innerWidth),
   theme: localStorage.getItem("board.theme") || "dark",
   docs: {},

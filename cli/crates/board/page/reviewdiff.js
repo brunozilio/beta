@@ -143,7 +143,7 @@ export function createFiles(ctx) {
         {},
         h(
           "button.rv-file-toggle",
-          { type: "button", title: said(file), "aria-expanded": String(shown), "aria-controls": fold, onclick: () => toggle(file.path) },
+          { type: "button", "aria-description": said(file), "aria-expanded": String(shown), "aria-controls": fold, onclick: () => toggle(file.path) },
           h("span.rv-caret", {}, glyph("chevron", 12)),
           h("span.rv-path", {}, dir ? h("span", {}, `${dir}/`) : null, base),
           file.conflict ? h("span.rv-badge.rv-stale", {}, t("Conflict")) : null,

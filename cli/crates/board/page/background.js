@@ -12,7 +12,7 @@ export function readOf(item) {
   const whole = String(item.output ?? "");
   const found = whole.match(STATE);
   const text = found ? whole.slice(found[0].length) : whole;
-  return { state: found ? (found[2] === undefined ? found[1] : "exited") : "", exit: found?.[2] === undefined ? null : Number(found[2]), text: text.trim() === NOTHING ? "" : text };
+  return { state: found ? (found[2] === undefined ? found[1] : "exited") : "", exit: found?.[2] === undefined ? null : item.quiet ? 0 : Number(found[2]), text: text.trim() === NOTHING ? "" : text };
 }
 
 function told(job) {
@@ -55,7 +55,7 @@ export function knownBy(job, record) {
   if (!job?.last || !record) return job;
   const ended = record.state !== "running";
   if (!ended && job.state) return job;
-  return { ...job, state: record.state === "ended" ? "exited" : record.state, exit: record.exit ?? null, text: job.text || record.tail || "", polling: job.polling && !ended };
+  return { ...job, state: record.state === "ended" ? "exited" : record.state, exit: record.quiet ? 0 : (record.exit ?? null), text: job.text || record.tail || "", polling: job.polling && !ended };
 }
 
 export const jobKey = (job) => (job ? [job.state, job.exit, job.text, job.polling, JSON.stringify(job.tests), job.polls.map((item) => item.id).join(" ")].join("\u0000") : "");

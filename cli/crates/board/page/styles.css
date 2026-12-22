@@ -316,9 +316,9 @@ kbd {
 }
 .input::placeholder { color: var(--text-3); }
 :is(.input:not(button), .us-names, .rv-reply, .dialog-filter, .dialog-input, .dialog-edit, .au-date, .cmt-pop textarea, .bf-doc.draft [contenteditable], .pe-text):focus { background-color: var(--bg-selected); outline: 2px solid transparent; outline-offset: -1px; }
-:is(.dock, .side-search, .set-search, .rv-note-box, .askq-opt.open):focus-within { background-color: var(--bg-selected); }
+:is(.dock, .set-search, .rv-note-box, .askq-opt.open):focus-within { background-color: var(--bg-selected); }
 :root[data-by="keys"] :is(.input:not(button), .us-names, .rv-reply, .dialog-filter, .dialog-input, .dialog-edit, .au-date, .cmt-pop textarea, .bf-doc.draft [contenteditable], .pe-text):focus { outline-color: var(--focus); }
-:root[data-by="keys"] :is(.dock, .side-search, .set-search, .rv-note-box, .askq-opt.open):has(:is(input, textarea):focus) { outline: 2px solid var(--focus); outline-offset: -1px; }
+:root[data-by="keys"] :is(.dock, .set-search, .rv-note-box, .askq-opt.open):has(:is(input, textarea):focus) { outline: 2px solid var(--focus); outline-offset: -1px; }
 .input.mono { font-family: var(--code); font-size: var(--type-meta); }
 textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: vertical; min-height: 120px; }
 .select {
@@ -437,6 +437,10 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
   transform-origin: top center;
   transition: opacity 125ms var(--ease-out), transform 125ms var(--ease-out);
 }
+.tip-in.whole { display: grid; gap: 4px; max-height: 60vh; overflow: hidden; line-height: 20px; font-weight: 400; }
+.tip-part { white-space: pre-wrap; }
+.tip-part.code { font-family: var(--code); font-size: var(--type-small); }
+.tip-part.more { color: var(--text-3); }
 .tip-in kbd { min-width: 20px; height: 20px; }
 .tip-in kbd:first-of-type { margin-left: 6px; }
 .tip-in:has(kbd) { padding-block: 5px; padding-right: 5px; }

@@ -138,7 +138,6 @@ Run|tool	Ausführen
 Save	Speichern
 Saving…	Wird gespeichert…
 Search	Suchen
-Search tasks	Aufgaben suchen
 Search|tool	Suchen
 Send	Senden
 Settings	Einstellungen
@@ -983,5 +982,7 @@ Earlier	Früher
 Ask|mode	Fragen
 Free|mode	Frei
 Mode	Modus
+Ended with error {}	Mit Fehler {} beendet
+Differs	Es gibt Unterschiede
 {} has ended	{} ist beendet
 wrote to an agent	hat einem Agenten geschrieben

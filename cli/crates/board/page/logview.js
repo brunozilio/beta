@@ -91,6 +91,10 @@ export function createLog({ read, later = setTimeout, cancel = clearTimeout, hid
     replace(lines);
   }
 
+  function hideCut() {
+    if (from > 0 && held.length > 1) held[0].node.hidden = true;
+  }
+
   function paintEdges() {
     earlier.hidden = from <= first;
   }
@@ -107,8 +111,10 @@ export function createLog({ read, later = setTimeout, cancel = clearTimeout, hid
     if (piece) {
       if (piece.kept && started) return;
       first = piece.first;
-      if (upto === null || jump || piece.from !== upto) reset(piece);
+      const anew = upto === null || jump || piece.from !== upto;
+      if (anew) reset(piece);
       append(piece.text);
+      if (anew) hideCut();
       started = true;
       upto = piece.kept ? null : piece.end;
       paintEdges();
@@ -138,6 +144,7 @@ export function createLog({ read, later = setTimeout, cancel = clearTimeout, hid
     reset(piece);
     const nodes = whole.split("\n").map(added);
     lines.append(...nodes);
+    hideCut();
     first = piece.first;
     on = false;
     paintEdges();
@@ -162,7 +169,7 @@ export function createLog({ read, later = setTimeout, cancel = clearTimeout, hid
     timer = 0;
   }
 
-  return { element, start, stop, ended, text: () => held.map((line) => painted(line.raw, PLAIN).parts.map((part) => part.text).join("")).join("\n") };
+  return { element, start, stop, ended, text: () => held.filter((line) => !line.node.hidden).map((line) => painted(line.raw, PLAIN).parts.map((part) => part.text).join("")).join("\n") };
 }
 
 export const copyOf = (log) => copyButton(() => log.text());

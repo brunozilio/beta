@@ -1,10 +1,9 @@
 use crate::card::{Card, LEFT, spoken};
-use crate::events::expire;
+use crate::exits::settled;
 use crate::fixing::dropped;
 use crate::jobs::lost;
 use crate::machine::now;
 use crate::opinion;
-use crate::outline::reread;
 use crate::value::{figure, object, string};
 use json::Value;
 use std::collections::HashMap;
@@ -116,10 +115,7 @@ fn woken(mut card: Card) -> Card {
     if card.is("state", "waiting") && !planned {
         card.say("state", "idle");
     }
-    card.items_with(|items| {
-        expire(items);
-        reread(items);
-    });
+    card.items_with(|items| settled(items));
     opinion::woken(&mut card);
     dropped(&mut card);
     lost(&mut card);

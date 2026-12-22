@@ -83,12 +83,6 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
     list.classList.toggle("below", below);
   }
 
-  function whole(line, item) {
-    const cut = [...line.querySelectorAll(".sel-label"), ...line.querySelectorAll(".sel-note"), ...line.querySelectorAll(".sel-side")].some((each) => each.scrollWidth > each.clientWidth);
-    if (cut) line.dataset.tip = [`${item.dim || ""}${item.label}`, item.note, typeof item.side === "string" ? item.side : ""].filter(Boolean).join(" · ");
-    else delete line.dataset.tip;
-  }
-
   function row(item, index) {
     const number = numbers ? kept.all.indexOf(item) : -1;
     const glyph = typeof item.icon === "string" ? icon(item.icon) : item.icon?.cloneNode(true);
@@ -100,7 +94,6 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
         "aria-selected": String(index === kept.at),
         "aria-checked": item.on === undefined ? null : String(item.on),
         "data-side": "top",
-        onpointerover: (event) => whole(event.currentTarget, item),
         onpointermove: () => index !== kept.at && mark(index),
         onpointerdown: (event) => event.preventDefault(),
         onclick: () => pick(item),
