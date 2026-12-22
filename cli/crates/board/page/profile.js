@@ -8,7 +8,7 @@ import { passkeysField } from "./passkeys.js";
 import { dataOf } from "./pictures.js";
 import { rulesField } from "./rules.js";
 import { broken, pageHead, radios, savedMark } from "./setkit.js";
-import { language, t } from "./words.js";
+import { language, many, t } from "./words.js";
 
 const LOOKS = { light: () => t("Light"), dark: () => t("Dark"), system: () => t("System") };
 
@@ -136,10 +136,19 @@ export function mountProfile(box, ctx) {
     replace(fields, line(t("Photo"), photo), line(t("Name"), name.input), line(t("Email"), email.input));
   }
 
+  async function others(event) {
+    const button = event.currentTarget;
+    button.disabled = true;
+    const told = await ctx.ask("POST", "/api/leave/others");
+    button.disabled = false;
+    if (told) ctx.toast(told.ended ? many("Signed out of {} other device", "Signed out of {} other devices", told.ended) : t("No other device was signed in"));
+  }
+
+  const devices = h("button.btn", { type: "button", onclick: others }, t("Sign out of other devices"));
   spoken.textContent = LANGUAGES[language()] || language();
   spoken.setAttribute("aria-label", `${t("Language")}: ${spoken.textContent}`);
   const rules = state.may.drive && !state.may.manage ? rulesField() : null;
-  replace(box, h("div.pro", {}, pageHead(t("Profile"), ctx.back, saved.element), fields, line(t("Language"), spoken), line(t("Theme"), looks()), line(t("Passkeys"), keys.element), rules));
+  replace(box, h("div.pro", {}, pageHead(t("Profile"), ctx.back, saved.element), fields, line(t("Language"), spoken), line(t("Theme"), looks()), line(t("Passkeys"), keys.element), line(t("Devices"), devices), rules));
   load();
   paintKeys();
   if (ctx.act === "passkey") keys.add();

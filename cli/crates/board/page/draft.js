@@ -89,6 +89,18 @@ export function createDrafts() {
       if (!waiting.text && !waiting.images.length) return null;
       return { text: draft.text.trim() ? editedText(waiting.text, draft.text) : waiting.text, images: [...waiting.images, ...draft.images] };
     },
+    texts(draft) {
+      at.draft = draft;
+      return [...slots.values()].filter((each) => each.draft.text.trim()).map((each) => [each.key, each.draft.text]);
+    },
+    fill(texts, draft) {
+      at.draft = draft;
+      for (const [key, text] of texts) {
+        const slot = slotOf(key);
+        slot.draft = { ...slot.draft, text: editedText(text, slot.draft.text) };
+      }
+      return at.draft;
+    },
     give(slot, draft, change) {
       const to = slotOf(slot.key);
       if (to === at) return change(draft);

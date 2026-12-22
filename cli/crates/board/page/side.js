@@ -1,3 +1,4 @@
+import { forgetTyped } from "/own/kept.js";
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, goTo, open, render, state, widen } from "./app.js";
 import { LOGO } from "./brand.js";
@@ -11,6 +12,7 @@ import { t } from "./words.js";
 
 async function leave() {
   await fetch("/api/leave", { method: "POST" });
+  forgetTyped();
   location.reload();
 }
 

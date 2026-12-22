@@ -31,7 +31,7 @@ impl Door {
             None => entry.until,
         };
         self.promised(Grant {
-            entry: Entry { until, ..entry },
+            entry: Entry::ending(entry.principal, entry.mark, until),
             challenge: challenge.to_string(),
             until: Instant::now() + CODE_LASTS,
         })
