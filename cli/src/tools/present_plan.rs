@@ -106,6 +106,9 @@ impl Tool for PresentPlan {
         match review(ctx.front, &[(String::new(), plan.to_string())]) {
             Verdict::Bypass => Ok("The person approved the plan and chose to go on without permission prompts for the rest of the session. Carry it out.".into()),
             Verdict::Manual => Ok("The person approved the plan and will approve each edit. Carry it out.".into()),
+            Verdict::Edited(plan) => Ok(format!(
+                "The person changed the steps of the plan and approved it as it is below; they will approve each edit. Carry out this plan and not the one you presented: leave out what is no longer in it, follow its words where they differ and do not present it again.\n\n{plan}"
+            )),
             Verdict::Change(asked) => Ok(format!(
                 "The person did not approve the plan yet and asked for this change:\n{asked}\n\nRevise the plan and present it again with ExitPlanMode."
             )),

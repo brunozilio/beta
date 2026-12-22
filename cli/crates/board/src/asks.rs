@@ -1,4 +1,5 @@
 use crate::card::Card;
+use crate::replanning::Edited;
 use crate::value::{cut, list, object, said, string, text, whole};
 use json::Value;
 
@@ -23,6 +24,7 @@ pub struct Answered {
     pub comments: Vec<Comment>,
     pub tells: bool,
     pub lifts: bool,
+    pub edited: Option<Edited>,
 }
 
 pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
@@ -180,6 +182,16 @@ fn review(body: &Value) -> Result<Answered, String> {
     answered.comments = comments;
     answered.tells = true;
     Ok(answered)
+}
+
+pub fn accepted(ask: &Value, edited: Option<Edited>) -> Result<Answered, String> {
+    let mut given = answered(ask, &object(vec![("verdict", string("accept"))]))?;
+    if let Some(edited) = &edited {
+        given.reply.push(("plan", string(&edited.plan)));
+    }
+    given.tells = edited.is_some();
+    given.edited = edited;
+    Ok(given)
 }
 
 pub fn comments_of(given: Option<&Value>) -> Vec<Comment> {

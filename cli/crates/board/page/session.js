@@ -16,6 +16,7 @@ import { startTask, taskActions } from "./taskmenu.js";
 import { keepPlace, nearby } from "./pinned.js";
 import { keepFocus } from "./reviewstep.js";
 import { parse } from "./patch.js";
+import { acceptOf, changedPlan, emptied } from "./planedit.js";
 import { many, t } from "./words.js";
 import { slot } from "./slots.js";
 import "./taskfill.js";
@@ -80,16 +81,21 @@ export function mountSession(root, id, pane) {
     if (card && changed?.id === card.id) Object.assign(card, changed);
   }
 
+  function draft() {
+    const plan = lastPlan(current());
+    return plan && view.planning?.item === plan.id ? view.planning : null;
+  }
+
   async function choosePlan(choice, text = "") {
     const card = current();
-    if (!card || card.planState !== "pending" || view.judging) return;
+    if (!card || card.planState !== "pending" || view.judging || (choice === "accept" && emptied(draft()))) return;
     const comments = view.comments || [];
     view.judging = true;
     try {
       if (choice === "keep") {
         if (!text && !comments.length) return;
         await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "keep", feedback: text, comments }));
-      } else adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice })));
+      } else adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, choice === "accept" ? acceptOf(draft()) : { choice })));
       view.feedback = "";
       view.comments = [];
       view.keeping = false;
@@ -197,7 +203,7 @@ export function mountSession(root, id, pane) {
     if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
     if (menu && !typing(event.target) && state.may.approve) return (event.preventDefault(), choose(menu, "no"));
     if (menu) return;
-    if (card && planShown(card) && !view.keeping && !typing(event.target) && state.may.approve) return choosePlan("dismiss");
+    if (card && planShown(card) && !view.keeping && !typing(event.target) && state.may.approve) return draft() && changedPlan(draft()) ? undefined : choosePlan("dismiss");
     if (card?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
   }
 
@@ -352,7 +358,9 @@ export function mountSession(root, id, pane) {
   }
 
   function holding() {
-    if (document.activeElement?.closest?.(".verdict, .cmt-pop, .bf-doc")) return true;
+    const focused = document.activeElement;
+    if (focused?.closest?.(".verdict, .cmt-pop, .bf-doc")) return true;
+    if (inner.contains(focused) && focused.closest(".pe")) return Boolean(draft()) && current().planState === "pending";
     const selection = window.getSelection();
     return Boolean(selection && !selection.isCollapsed && inner.contains(selection.anchorNode));
   }
@@ -362,7 +370,7 @@ export function mountSession(root, id, pane) {
     const plan = lastPlan(card);
     const node = nodes.find((each) => each.dataset.item === `${plan?.id}:0`);
     const holder = judgeable(node, view, state.may, release);
-    holder?.after(verdictOf(view, state.may, { onAccept: () => choosePlan("accept"), onKeep: (text) => choosePlan("keep", text), onOpen: keepPlanning, onClose: () => ((view.keeping = false), release()), repaint: release }));
+    holder?.after(verdictOf(view, state.may, { draft: draft(), onAccept: () => choosePlan("accept"), onKeep: (text) => choosePlan("keep", text), onOpen: keepPlanning, onClose: () => ((view.keeping = false), release()), repaint: release }));
   }
 
   function paintStream(card) {
