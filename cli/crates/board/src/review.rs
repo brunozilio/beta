@@ -1,12 +1,13 @@
 use crate::asks::{
-    Answered, accepted, allowance, allowed_already, answered, comments_of, listed, pending, quoted,
+    Answered, Comment, accepted, allowance, allowed_already, answered, changing, comments_of,
+    listed, pending, quoted,
 };
 use crate::card::{Card, item, mode_for, spoken};
 use crate::events::PAGES;
 use crate::flow::Flow;
 use crate::outline::planned;
 use crate::people::Person;
-use crate::prompts::{implementing, planning};
+use crate::prompts::{implementing, planning, revising};
 use crate::replanning::{Edited, edited};
 use crate::runner::{Ended, Heed};
 use crate::value::{list, object, set, string, text, whole};
@@ -64,33 +65,51 @@ fn replanned(card: &Card, body: &Value) -> Result<Option<Edited>, String> {
     edited(card.text("plan"), steps)
 }
 
+fn amended(card: &mut Card, verdict: &mut Value, changed: Option<&Edited>) {
+    let Some(changed) = changed else { return };
+    set(verdict, "edited", Value::Bool(true));
+    card.items_with(|items| {
+        if let Some(plan) = last_plan(items).and_then(|at| items.get_mut(at)) {
+            set(plan, "plan", string(&changed.plan));
+            set(plan, "outline", changed.outline.clone());
+        }
+    });
+}
+
 fn approved(card: &mut Card, (by, said): (&Person, &str), changed: Option<&Edited>) {
     let mut verdict = verdict(true, said, Value::Array(Vec::new()));
+    amended(card, &mut verdict, changed);
     if let Some(changed) = changed {
-        set(&mut verdict, "edited", Value::Bool(true));
         card.say("plan", &changed.plan);
-        card.items_with(|items| {
-            if let Some(plan) = last_plan(items).and_then(|at| items.get_mut(at)) {
-                set(plan, "plan", string(&changed.plan));
-                set(plan, "outline", changed.outline.clone());
-            }
-        });
     }
     card.push(signed(verdict, by));
 }
 
-fn reviewed(card: &mut Card, by: &Person, given: &Answered) {
-    let comments = listed(&given.comments);
-    let approved = given.mode.is_some();
-    match (approved, given.comments.is_empty()) {
-        (true, _) => self::approved(card, (by, &given.said), given.edited.as_ref()),
-        (false, false) => card.push(signed(verdict(false, &given.said, comments), by)),
-        (false, true) => card.push(spoken("user", &given.said)),
+fn kept(
+    card: &mut Card,
+    by: &Person,
+    (said, comments): (&str, &[Comment]),
+    edited: Option<&Edited>,
+) {
+    let alone = comments.is_empty();
+    if !alone || edited.is_some() {
+        let mut verdict = verdict(false, if alone { "" } else { said }, listed(comments));
+        amended(card, &mut verdict, edited);
+        card.push(signed(verdict, by));
     }
-    if !approved {
+    if alone {
+        card.push(spoken("user", said));
+    }
+}
+
+fn reviewed(card: &mut Card, by: &Person, given: &Answered) {
+    let edited = given.edited.as_ref();
+    if given.mode.is_none() {
+        kept(card, by, (&given.said, &given.comments), edited);
         card.say("planState", "none");
         return;
     }
+    approved(card, (by, &given.said), edited);
     card.say("planState", "accepted");
     card.say("column", "working");
     card.say("mode", mode_for("working"));
@@ -198,22 +217,20 @@ impl Flow {
         Ok(())
     }
 
-    pub fn reconsider(&self, by: &Person, id: &str, (words, given): (&str, &Value)) -> Told {
+    pub fn reconsider(&self, by: &Person, id: &str, (words, body): (&str, &Value)) -> Told {
         may_tell(by)?;
         let card = self.card(id)?;
+        let changed = replanned(&card, body)?;
+        let comments = comments_of(body.get("comments"));
         if let Some(asked) = self.review(&card) {
-            let body = vec![
-                ("verdict", string("change")),
-                ("text", string(words)),
-                ("comments", given.clone()),
-            ];
-            return self.judged(by, (id, asked), body);
+            let ask = pending(&card, Some(asked)).cloned().ok_or(GONE)?;
+            let given = changing(&ask, (words, &comments), changed)?;
+            return self.settle(by, id, (&ask, given));
         }
         if !card.is("planState", "pending") {
             return Err(NO_PLAN.to_string());
         }
-        let comments = comments_of(Some(given));
-        if comments.is_empty() {
+        if comments.is_empty() && changed.is_none() {
             self.start(id, (words.to_string(), true));
             return Ok(());
         }
@@ -222,9 +239,13 @@ impl Flow {
             words => words,
         };
         self.store.change(id, |card| {
-            card.push(signed(verdict(false, said, listed(&comments)), by));
+            kept(card, by, (said, &comments), changed.as_ref());
         });
-        self.start(id, (quoted(&comments, words), false));
+        let told = revising(
+            &quoted(&comments, words),
+            changed.as_ref().map(|edited| edited.plan.as_str()),
+        );
+        self.start(id, (told, false));
         Ok(())
     }
 }

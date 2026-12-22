@@ -149,6 +149,15 @@ pub fn implementing(card: &Card, project: Option<&Project>) -> String {
     )
 }
 
+pub fn revising(words: &str, plan: Option<&str>) -> String {
+    let Some(plan) = plan else {
+        return words.to_string();
+    };
+    format!(
+        "{words}\n\nThe person also changed the steps of the plan themselves. Start the next plan from the one below, with their steps as they are, and change them only where they ask for it:\n\n{plan}"
+    )
+}
+
 pub fn following(card: &Card, words: &str, project: Option<&Project>) -> String {
     if !card.text("session").is_empty() {
         return words.to_string();

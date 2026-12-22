@@ -5,7 +5,7 @@ import { docOf, loadDiff } from "./diffs.js";
 import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
-import { acceptOf, emptied } from "./planedit.js";
+import { editsOf, emptied } from "./planedit.js";
 import { offerFor } from "./rules.js";
 import { slot } from "./slots.js";
 import { verdictOf } from "./verdict.js";
@@ -107,8 +107,8 @@ function plan(item, held) {
     h("div.prop-card.in-plan", {}, h("header", {}, h("span.codecard-label", {}, t("Plan"))), outlined ? h("div.prop-body", {}, outlined) : h("div.prose.prop-body", { html: markdown(item.plan?.plan || item.card.plan || "") })),
     verdictOf(view, state.may, {
       draft: draft(),
-      onAccept: () => !emptied(draft()) && choose(acceptOf(draft())),
-      onKeep: (text) => choose({ choice: "keep", feedback: text, comments: [] }),
+      onAccept: () => !emptied(draft()) && choose({ choice: "accept", ...editsOf(draft()) }),
+      onKeep: (text) => choose({ choice: "keep", feedback: text, comments: [], ...editsOf(draft()) }),
       onOpen: () => ((view.keeping = true), held.repaint(), document.querySelector(".in-detail .verdict-input")?.focus()),
       onClose: () => ((view.keeping = false), held.repaint()),
       repaint: held.repaint,
