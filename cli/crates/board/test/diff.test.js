@@ -208,6 +208,9 @@ test("each file keeps its own patch to copy, and new, deleted and renamed files 
   assert.equal(stateOf(moved), "No changes to the content");
   const [gone] = parse("diff --git a/x b/x\ndeleted file mode 100644\n@@ -1,1 +0,0 @@\n-x\n");
   assert.equal(gone.status, "deleted");
+  const [torn, left] = parse("diff --git a/x b/x\nunmerged\n@@ -1,1 +1,2 @@\n x\n+y\ndiff --git a/z b/z\nunmerged\n");
+  assert.deepEqual([torn.conflict, torn.added, said(torn), stateOf(torn)], [true, 1, "x · modified · Conflict", ""]);
+  assert.deepEqual([left.conflict, stateOf(left), gone.conflict], [true, "Conflict", false]);
 });
 
 test("binary and very large files get one line instead of their lines", () => {

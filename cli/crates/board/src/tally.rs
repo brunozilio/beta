@@ -1,3 +1,4 @@
+use crate::background::{read, reads};
 use crate::card::Card;
 use crate::tested;
 use crate::value::{holds, list, object, said, set, string, text};
@@ -58,9 +59,26 @@ fn ran(item: &Value) -> bool {
         && !matches!(status, "" | "running")
 }
 
-fn tested(card: &mut Card, event: &Value) -> bool {
-    if text(event, "name") != "Bash" {
+fn polled(card: &mut Card) -> bool {
+    let found = card.items_with(|items| {
+        let at = items.iter().rposition(|item| reads(item).is_some())?;
+        let (command, output, ok) = read(&items[..=at])?;
+        let outcome = tested::outcome(&command, &output, ok)?;
+        set(&mut items[at], "tests", outcome.clone());
+        Some(outcome)
+    });
+    let Some(outcome) = found else {
         return false;
+    };
+    card.set("tests", outcome);
+    true
+}
+
+fn tested(card: &mut Card, event: &Value) -> bool {
+    match text(event, "name") {
+        "Bash" => {}
+        "TaskOutput" => return polled(card),
+        _ => return false,
     }
     let output = said(event.get("text"));
     let ok = holds(event.get("ok"));

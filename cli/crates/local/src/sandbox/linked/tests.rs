@@ -1,3 +1,4 @@
+use crate::sandbox::network::Network;
 use crate::sandbox::{Sandbox, Settings};
 use crate::shell::Shell;
 use sdk::ports::Shell as _;
@@ -77,7 +78,7 @@ impl Home {
         let settings = Settings {
             runtime: "docker".to_string(),
             image: IMAGE.to_string(),
-            network: false,
+            network: Network::Off,
             memory: String::new(),
             cpus: String::new(),
             mounts: Vec::new(),

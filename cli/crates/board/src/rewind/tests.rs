@@ -1,5 +1,6 @@
 use super::{Rewound, rewind, since, snapshot};
 use crate::testing::{Scratch, programs, repository};
+use std::collections::HashSet;
 
 #[test]
 fn a_rewind_lists_what_changed_and_puts_every_file_back_as_it_was() {
@@ -18,7 +19,7 @@ fn a_rewind_lists_what_changed_and_puts_every_file_back_as_it_was() {
     };
     let listed = since(&programs, path, (&tree, "r2")).unwrap();
     assert_eq!(listed, [file("a.ts", "M", 2, 2), file("b.ts", "A", 1, 0)]);
-    rewind(&programs, path, (&tree, "r3")).unwrap();
+    rewind(&programs, path, ((&tree, "r3"), &HashSet::new())).unwrap();
     assert_eq!(folder.read("a.ts"), "one\nhalf\n");
     assert!(!folder.0.join("b.ts").exists());
     assert!(since(&programs, path, (&tree, "r4")).unwrap().is_empty());

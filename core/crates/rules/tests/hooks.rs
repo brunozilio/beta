@@ -106,6 +106,14 @@ mod tests {
         command
     }
 
+    fn ready() -> bool {
+        Command::new("jq")
+            .arg("--version")
+            .stdout(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    }
+
     #[test]
     fn a_checkout_without_changes_is_not_checked() {
         let checkout = Checkout::new("clean");
@@ -115,6 +123,9 @@ mod tests {
 
     #[test]
     fn a_change_that_passed_is_not_checked_again_until_the_files_change() {
+        if !ready() {
+            return;
+        }
         let checkout = Checkout::new("once");
         checkout.edit("a", "code", "two");
         assert_eq!(checkout.stop("a"), Some(0));
@@ -130,6 +141,9 @@ mod tests {
 
     #[test]
     fn a_change_that_failed_is_checked_again() {
+        if !ready() {
+            return;
+        }
         let checkout = Checkout::new("failed");
         checkout.edit("a", "broken", "");
         assert_eq!(checkout.stop("a"), Some(2));
@@ -139,6 +153,9 @@ mod tests {
 
     #[test]
     fn a_change_another_session_made_is_left_to_that_session() {
+        if !ready() {
+            return;
+        }
         let checkout = Checkout::new("other");
         checkout.edit("a", "broken", "");
         assert_eq!(checkout.stop("b"), Some(0));
@@ -149,6 +166,9 @@ mod tests {
 
     #[test]
     fn a_change_made_by_a_command_is_checked_by_a_session_working_in_that_checkout() {
+        if !ready() {
+            return;
+        }
         let checkout = Checkout::new("inside");
         checkout.write("code", "two");
         assert_eq!(checkout.stop("a"), Some(0));

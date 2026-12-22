@@ -10,7 +10,9 @@ export function tallyOf(items, index) {
 }
 
 export function repeated(items, index) {
-  const next = items.slice(index + 1).find((each) => each.kind !== "console");
+  let at = index + 1;
+  while (items[at]?.kind === "console") at += 1;
+  const next = items[at];
   return next?.kind === "result" && next.text.trim() === items[index].text.trim();
 }
 
@@ -27,7 +29,7 @@ export function lastLine(text) {
   return lines[lines.length - 1] || "";
 }
 
-export const toldOf = (item) => String((item.status === "failed" && item.told) || (item.output ?? ""));
+export const toldOf = (item) => String(item.told || (item.output ?? ""));
 
 export function linesOf(item) {
   const text = toldOf(item).replace(/\n+$/, "");
@@ -40,7 +42,7 @@ export function linesOf(item) {
 export function outcome(item) {
   if (item.status === "running") return { text: t("Running…"), tone: "" };
   if (item.status === "failed") return { text: t("Failed|state"), tone: "bad" };
-  return { text: lastLine(item.output), tone: "" };
+  return { text: lastLine(toldOf(item)), tone: "" };
 }
 
 export function cut(lines, open) {

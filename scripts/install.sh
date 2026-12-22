@@ -3,6 +3,7 @@ set -eu
 
 name="@name@"
 repository="@repository@"
+own="@version@"
 releases="${INSTALL_FROM:-https://github.com/$repository/releases}"
 role="${1:-}"
 domain="${2:-}"
@@ -22,6 +23,9 @@ proxy="/etc/caddy/Caddyfile"
 door="127.0.0.1:4749"
 guard="$name-metadata-block.service"
 guarded="/etc/systemd/system/$guard"
+mark="/run/$name-metadata-block"
+network="$name-sandbox"
+bridge="sb-$(printf '%.12s' "$name")"
 metadata="169.254.169.254 169.254.170.2 169.254.170.23 169.254.0.23 169.254.42.42 100.100.100.200"
 metadata6="fd00:ec2::254 fd00:ec2::23 fd20:ce::254"
 
@@ -187,28 +191,37 @@ containers() {
 }
 
 guarding() {
-  cat <<'UNIT' | sed -e "s/@tool@/$name/g" -e "s/@four@/$metadata/g" -e "s/@six@/$metadata6/g"
+  cat <<'UNIT' | sed -e "s|@tool@|$name|g" -e "s|@four@|$metadata|g" -e "s|@six@|$metadata6|g" -e "s|@bridge@|$bridge|g" -e "s|@mark@|$mark|g"
 [Unit]
-Description=Keep the containers of @tool@ away from the cloud's metadata service
+Description=Keep the containers of @tool@ away from the cloud's metadata service and this machine
 After=docker.service
 PartOf=docker.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/sh -c 'for to in @four@; do for kind in tcp udp; do set -- DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; iptables -w -C "$$@" 2>/dev/null || iptables -w -I "$$@" || exit 1; done; while iptables -w -D DOCKER-USER -i docker0 -d $$to -j REJECT 2>/dev/null; do :; done; done'
-ExecStart=-/bin/sh -c 'for to in @six@; do for kind in tcp udp; do set -- DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; ip6tables -w -C "$$@" 2>/dev/null || ip6tables -w -I "$$@" || exit 1; done; done'
-ExecStop=-/bin/sh -c 'for kind in tcp udp; do for to in @four@; do iptables -w -D DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; done; for to in @six@; do ip6tables -w -D DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; done; done 2>/dev/null'
+ExecStart=/bin/sh -c 'umask 022; for on in docker0 @bridge@; do for to in @four@; do for kind in tcp udp; do set -- DOCKER-USER -i $$on -d $$to -p $$kind ! --dport 53 -j REJECT; iptables -w -C "$$@" 2>/dev/null || iptables -w -I "$$@" || { rm -f @mark@; iptables -w -C DOCKER-USER -i docker0 -d 169.254.169.254 -p tcp ! --dport 53 -j REJECT 2>/dev/null || echo none >@mark@; exit 1; }; done; done; done; while iptables -w -D DOCKER-USER -i docker0 -d 169.254.169.254 -j REJECT 2>/dev/null; do :; done; echo @bridge@ >@mark@'
+ExecStart=-/bin/sh -c 'for on in docker0 @bridge@; do for to in @six@; do for kind in tcp udp; do set -- DOCKER-USER -i $$on -d $$to -p $$kind ! --dport 53 -j REJECT; ip6tables -w -C "$$@" 2>/dev/null || ip6tables -w -I "$$@" || exit 1; done; done; done'
+ExecStart=-/bin/sh -c 'set -- INPUT -i @bridge@ -p tcp -m conntrack --ctstate NEW -m multiport ! --dports 53,80,443 -j REJECT; iptables -w -C "$$@" 2>/dev/null || iptables -w -I "$$@"; set -- INPUT -i @bridge@ -p udp ! --dport 53 -m conntrack --ctstate NEW -j REJECT; iptables -w -C "$$@" 2>/dev/null || iptables -w -I "$$@"'
 
 [Install]
 WantedBy=docker.service
 UNIT
 }
 
+guard_holds() {
+  systemctl is-active --quiet "$guard" || return 1
+  [ "$(cat "$mark" 2>/dev/null)" = "$bridge" ] || return 1
+  [ "$(id -u)" = 0 ] || sudo -n true 2>/dev/null || return 0
+  for each in docker0 "$bridge"; do
+    root iptables -w -C DOCKER-USER -i "$each" -d 169.254.169.254 -p tcp ! --dport 53 -j REJECT 2>/dev/null || return 1
+  done
+}
+
 guards() {
   draft=$(mktemp) || return 1
   guarding >"$draft"
-  if cmp -s "$draft" "$guarded" && systemctl is-active --quiet "$guard"; then
+  if cmp -s "$draft" "$guarded" && guard_holds; then
     rm -f "$draft"
     return
   fi
@@ -217,6 +230,20 @@ guards() {
   code=$?
   rm -f "$draft"
   return "$code"
+}
+
+unguarded() {
+  root systemctl disable --now "$guard"
+  root rm -f "$guarded" "$mark"
+  for kind in tcp udp; do
+    for on in docker0 "$bridge"; do
+      for to in $metadata; do root iptables -w -D DOCKER-USER -i "$on" -d "$to" -p "$kind" ! --dport 53 -j REJECT; done
+      for to in $metadata6; do root ip6tables -w -D DOCKER-USER -i "$on" -d "$to" -p "$kind" ! --dport 53 -j REJECT; done
+    done
+  done
+  root iptables -w -D INPUT -i "$bridge" -p tcp -m conntrack --ctstate NEW -m multiport ! --dports 53,80,443 -j REJECT
+  root iptables -w -D INPUT -i "$bridge" -p udp ! --dport 53 -m conntrack --ctstate NEW -j REJECT
+  root docker network rm "$network"
 }
 
 kept_away() {
@@ -413,10 +440,29 @@ wanted() {
   fi
 }
 
+ahead() {
+  [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]
+}
+
+handed() {
+  if [ "${UPDATE_HANDED:-}" = "$version" ] || ! ahead "$version" "$own"; then return; fi
+  from="$releases/download/$version/install.sh"
+  rules=$(curl -fsSL --retry 3 --proto '=https,http' "$from") || fail "cannot download $from"
+  if [ -z "${VERSION:-}" ]; then export UPDATE_NEWER=yes; fi
+  export VERSION="$version" UPDATE_HANDED="$version"
+  code=0
+  printf '%s\n' "$rules" | sh -s -- update ${now:+--now} || code=$?
+  exit "$code"
+}
+
 renewed() {
   later=$(wanted 2>/dev/null) || return 1
   [ "$later" != "$version" ] || return 1
   version="$later"
+  left=$((limit - spent))
+  if [ "$left" -lt 0 ]; then left=0; fi
+  export UPDATE_WAIT="$left"
+  handed
   fetched
 }
 
@@ -469,16 +515,34 @@ replaced() {
   up
 }
 
+strays() (
+  every="$PATH:${HOME:-}/.local/bin"
+  seen=:
+  IFS=:
+  set -f
+  for each in $every; do
+    copy="$each/$name"
+    case "$seen" in *":$copy:"*) continue ;; esac
+    seen="$seen$copy:"
+    if [ -f "$copy" ] && [ -x "$copy" ] && ! [ "$copy" -ef "/usr/local/bin/$name" ] &&
+      ! cmp -s "$copy" "/usr/local/bin/$name"; then
+      say "Another version of $name is at $copy; refresh it with: $copy update"
+    fi
+  done
+)
+
 update_server() {
   installed
   version=$(wanted)
+  handed
   fetched
+  kept_away
   if ! current; then
     settled
     replaced
   fi
-  kept_away
   say "$name $version is running."
+  strays
 }
 
 change_password() {
@@ -494,8 +558,8 @@ show_status() {
   installed
   state=$(systemctl is-active "$name" || true)
   say "$name is $state."
-  if has docker && ! systemctl is-active --quiet "$guard"; then
-    say "The agent's commands can reach this machine's cloud metadata service, if it has one; see: systemctl status $guard"
+  if has docker && ! guard_holds; then
+    say "The agent's commands may reach this machine's cloud metadata service and the containers of other sessions; run: $name cloud update, and then see: systemctl status $guard"
   fi
   say "Logs: journalctl -u $name"
 }
@@ -507,10 +571,7 @@ uninstall_server() {
   ask "This removes the server and keeps its data. Type $name to go on: "
   [ "$answer" = "$name" ] || fail "nothing was removed"
   root systemctl disable --now "$name" >/dev/null 2>&1 || true
-  if [ -f "$guarded" ]; then
-    root systemctl disable --now "$guard" >/dev/null 2>&1 || true
-    root rm -f "$guarded"
-  fi
+  if has docker; then (set +e; unguarded) >/dev/null 2>&1 || true; fi
   root rm -f "$unit" "/usr/local/bin/$name" "/usr/local/bin/$name-board"
   root systemctl daemon-reload
   if [ -f "$proxy" ] && grep -q "^# $name server$" "$proxy"; then
@@ -564,7 +625,11 @@ reach() {
 }
 
 there() {
-  if [ -n "${VERSION:-}" ]; then from="$releases/download/$VERSION"; else from="$releases/latest/download"; fi
+  from="$releases/latest/download"
+  case "$1" in
+    update*) ;;
+    *) if [ -n "${VERSION:-}" ]; then from="$releases/download/$VERSION"; fi ;;
+  esac
   given=""
   if [ -n "${INSTALL_FROM:-}" ]; then given="INSTALL_FROM=$(quoted "$INSTALL_FROM"); export INSTALL_FROM; "; fi
   if [ -n "${VERSION:-}" ]; then given="${given}VERSION=$(quoted "$VERSION"); export VERSION; "; fi

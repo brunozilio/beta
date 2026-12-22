@@ -49,11 +49,9 @@ export function changeOf(item) {
   };
 }
 
-export function changeKept(item, expanded) {
-  if (!counted.has(expanded)) counted.set(expanded, new Map());
-  const kept = counted.get(expanded);
-  if (!kept.has(item.id)) kept.set(item.id, changeOf(item));
-  return kept.get(item.id);
+export function changeKept(item) {
+  if (!counted.has(item)) counted.set(item, changeOf(item));
+  return counted.get(item);
 }
 
 export function openByItself(items, near = new Set()) {
@@ -88,7 +86,7 @@ function markOf(item) {
 export function editCard(item, ctx, { verb, onFold, opening }) {
   const shown = relative(pathOf(item), ctx.root);
   const { base, dir } = split(shown);
-  const change = changeKept(item, ctx.expanded);
+  const change = changeKept(item);
   const failed = item.status === "failed";
   const place = !failed && ctx.reviewFile;
   const head = h(

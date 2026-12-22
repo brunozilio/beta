@@ -21,7 +21,7 @@ impl Tool for TodoWrite {
             required(
                 "content",
                 Schema::String,
-                "What needs doing, in the imperative: Run the tests",
+                "What needs doing, in the imperative (Run the tests), in the person's language",
             ),
             required(
                 "status",
@@ -31,7 +31,7 @@ impl Tool for TodoWrite {
             required(
                 "activeForm",
                 Schema::String,
-                "The same task while it is done: Running the tests",
+                "The same task while it is done (Running the tests), in the person's language",
             ),
         ]);
         Schema::Object(vec![required(

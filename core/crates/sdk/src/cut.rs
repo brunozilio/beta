@@ -37,14 +37,11 @@ pub fn cut(text: &str, most: usize, hint: &str) -> String {
         middle.lines().count(),
         middle.chars().count()
     ));
-    if marked.is_empty() {
-        out.push('\n');
-    } else {
-        out.push_str(&format!(
-            "; {} of them look like errors:\n{}\n... the last lines:\n",
-            marked.len(),
-            marked.join("\n")
-        ));
+    out.push('\n');
+    if !marked.is_empty() {
+        let found = format!("... {} of them look like errors:", marked.len());
+        let shown = [&found, &marked.join("\n"), "... the last lines:", ""];
+        out.push_str(&shown.join("\n"));
     }
     out = ended(out + tail);
     out.push_str(&format!(

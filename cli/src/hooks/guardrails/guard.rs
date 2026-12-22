@@ -1,3 +1,4 @@
+use super::spelled::plain;
 use sdk::hook::{Event, Hook, HookCtx, HookResult};
 use sdk::{Attempt, Past};
 use std::sync::Arc;
@@ -53,14 +54,18 @@ impl<T: Send + Sync> Hook for Guard<T> {
         if let Err(reason) = checked {
             let name = self.name;
             return Ok(HookResult::block(format!(
-                "blocked by the {name} guardrail: {reason}"
+                "blocked by the {name} guardrail: {}",
+                plain(&reason)
             )));
         }
         let asked = self
             .confirm
             .and_then(|confirm| confirm(&self.state, attempt));
         Ok(HookResult {
-            confirm: asked.map(|reason| format!("the {} guardrail asks: {reason}", self.name)),
+            confirm: asked.map(|reason| {
+                let reason = plain(&reason);
+                format!("the {} guardrail asks: {reason}", self.name)
+            }),
             ..HookResult::default()
         })
     }

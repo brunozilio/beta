@@ -31,7 +31,7 @@ impl Tool for AgentTool<'_> {
             required(
                 "description",
                 Schema::String,
-                "A short (3 to 5 word) description of the task, shown on screen while it works",
+                "A short (3 to 5 word) description of the task, shown on screen while it works, in the person's language",
             ),
             required(
                 "prompt",

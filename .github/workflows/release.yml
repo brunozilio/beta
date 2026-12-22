@@ -45,7 +45,7 @@ jobs:
           cp cli/README.md "$stage/README.md"
           tar -czf "out/$stage.tar.gz" "$stage"
           (cd out && sha256sum "$stage.tar.gz" > "$stage.tar.gz.sha256")
-          sed -e "s|@name@|$name|g" -e "s|@repository@|$REPOSITORY|g" scripts/install.sh > out/install.sh
+          sed -e "s|@name@|$name|g" -e "s|@repository@|$REPOSITORY|g" -e "s|@version@|$TAG|g" scripts/install.sh > out/install.sh
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

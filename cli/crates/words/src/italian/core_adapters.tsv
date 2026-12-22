@@ -129,3 +129,7 @@ it names no address to sign in	la risposta non indica un indirizzo per entrare
 the client secret must be one line of up to {} characters	il segreto del client deve essere una riga di al massimo {} caratteri
 a name is up to {} letters, digits, dots, hyphens, underscores or @	un nome ha al massimo {} lettere, cifre, punti, trattini, trattini bassi o @
 {} is outside the sandbox, which holds only {}	{} è fuori dalla sandbox, che contiene solo {}
+the sandbox uses Docker's default network, where the containers of other sessions can reach it: {}	il sandbox usa la rete predefinita di Docker, dove i container di altre sessioni possono raggiungerlo: {}
+this server keeps the cloud's metadata service away only from Docker's default network; run `{} cloud update`	questo server tiene lontano il servizio di metadati del cloud solo dalla rete predefinita di Docker; esegui `{} cloud update`
+the Docker network {} is not the one this program makes; remove it with `docker network rm {}`	la rete Docker {} non è quella creata da questo programma; rimuovila con `docker network rm {}`
+the sandbox has no network of its own: {}	il sandbox non ha una rete propria: {}

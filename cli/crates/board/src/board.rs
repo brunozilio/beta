@@ -165,6 +165,7 @@ impl Board {
         let outcome = match person.may(&route) {
             true => {
                 self.acting(&call, card.as_ref());
+                self.flow.spoken(&call);
                 self.call(&call)
             }
             false => {

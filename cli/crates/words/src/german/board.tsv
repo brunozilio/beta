@@ -343,12 +343,7 @@ Show {} more lines above	{} weitere Zeilen darüber anzeigen
 Review|view	Review
 Show stages	Phasen zeigen
 Hide stages	Phasen ausblenden
-Add a note on a changed line first	Füge zuerst eine Notiz an einer geänderten Zeile hinzu
-Already done	Bereits erledigt
-Already merged	Bereits gemergt
 Back to the task	Zurück zur Aufgabe
-Checks are failing	Die Prüfungen schlagen fehl
-Checks are still running	Die Prüfungen laufen noch
 Checks passing	Prüfungen bestanden
 Deleted	Gelöscht
 Mark as viewed	Als gesehen markieren
@@ -369,16 +364,10 @@ Review	Review
 Sending…	Wird gesendet…
 Sent	Gesendet
 Squash and merge	Squash und mergen
-The pull request is closed	Der Pull Request ist geschlossen
-There is no pull request yet	Es gibt noch keinen Pull Request
 View PR	PR ansehen
 Viewed	Gesehen
 Wait for the agent to finish	Warte, bis der Agent fertig ist
 Working changes	Laufende Änderungen
-Your role may not close tasks	Deine Rolle darf keine Aufgaben schließen
-Your role may not merge	Deine Rolle darf nicht mergen
-Your role may not message the agent	Deine Rolle darf dem Agenten nicht schreiben
-Your role may not open pull requests	Deine Rolle darf keine Pull Requests öffnen
 {} note sent to the agent	{} Notiz an den Agenten gesendet
 {} notes sent to the agent	{} Notizen an den Agenten gesendet
 {} of {} viewed	{} von {} gesehen
@@ -409,7 +398,6 @@ Changed since	Seitdem geändert
 Cluster reviewed	Gruppe geprüft
 Flows	Abläufe
 Mark reviewed	Als geprüft markieren
-{} of {} reviewed	{} von {} geprüft
 Next step	Nächster Schritt
 Next cluster	Nächste Gruppe
 Reply to {}	Antwort an {}
@@ -418,10 +406,6 @@ Other changes	Weitere Änderungen
 Preview	Vorschau
 Undo	Rückgängig
 What changes	Was sich ändert
-{} cluster left	{} Gruppe übrig
-{} clusters left	{} Gruppen übrig
-{} file left	{} Datei übrig
-{} files left	{} Dateien übrig
 {} of {} clusters reviewed	{} von {} Gruppen geprüft
 Toggle sidebar	Seitenleiste ein- oder ausblenden
 Go to	Gehe zu
@@ -568,7 +552,6 @@ Send {} notes	{} Notizen senden
 Someone	Jemand
 edited	bearbeitet
 {} comments	{} Kommentare
-{} open thread	{} offene Unterhaltung
 {} open threads	{} offene Unterhaltungen
 Deployed to {}	Ausgerollt auf {}
 Deploy failed on {}	Ausrollen auf {} fehlgeschlagen
@@ -622,7 +605,6 @@ Second opinion	Zweite Meinung
 Second opinion ready	Zweite Meinung ist da
 {} file too big to read	{} Datei zu groß zum Lesen
 {} files too big to read	{} Dateien zu groß zum Lesen
-{} ignored	{} ignoriert
 {} point fell outside the changes	{} Punkt lag außerhalb der Änderungen
 {} points fell outside the changes	{} Punkte lagen außerhalb der Änderungen
 Here {}, usually {}	Hier seit {}, üblich: {}
@@ -919,20 +901,18 @@ Someone unknown	Jemand Unbekanntes
 {} records	{} Einträge
 checked the task's folder	hat den Ordner der Aufgabe geprüft
 Steps	Schritte
-Show panel	Bereich anzeigen
-Hide panel	Bereich ausblenden
+Show changes	Änderungen zeigen
+Hide changes	Änderungen ausblenden
 Panel	Bereich
 Progress	Fortschritt
 Models	Modelle
 Asked for changes	Hat Änderungen verlangt
-Checking for conflicts	Konflikte werden geprüft
 Conflict	Konflikt
 Conflict with {}	Konflikt mit {}
 Failing: {}	Fehlgeschlagen: {}
 Fix the check	Check beheben
 Fixing the check…	Check wird behoben…
 Merge #{}	#{} mergen
-No checks	Keine Checks
 Passed|checks	Bestanden
 Ready to merge	Bereit zum Mergen
 Resolve conflict	Konflikt lösen
@@ -952,3 +932,50 @@ No other device was signed in	Kein anderes Gerät war angemeldet
 signed out of their other devices	hat sich auf den anderen Geräten abgemeldet
 Back to delivery	Zurück zur Auslieferung
 went back to the delivery	kehrte zur Auslieferung zurück
+Read the output of	Ausgabe gelesen von
+Reading the output of	Ausgabe wird gelesen von
+Stopped|done	Gestoppt
+Stop|tool	Stoppen
+Watched	Beobachtet
+Watching	Wird beobachtet
+Asked for advice	Um Rat gefragt
+Asking for advice	Fragt um Rat
+Asking	Fragt
+Sent a file to	Datei gesendet an
+Sending a file to	Datei wird gesendet an
+Used	Verwendet
+Using	Wird verwendet
+Read from	Gelesen aus
+Reading from	Wird gelesen aus
+Wrote to	Geschrieben an
+Writing to	Wird geschrieben an
+Scheduled	Geplant
+Scheduling	Wird geplant
+Unscheduled	Planung entfernt
+Unscheduling	Planung wird entfernt
+Listed the schedules	Planungen aufgelistet
+Listing the schedules	Planungen werden aufgelistet
+Looked up in the code	Im Code nachgeschlagen
+Looking up in the code	Schlägt im Code nach
+Listed the agents	Agenten aufgelistet
+Listing the agents	Agenten werden aufgelistet
+Sent a message	Nachricht gesendet
+Sending a message	Nachricht wird gesendet
+Presented	Vorgestellt
+Presenting	Wird vorgestellt
+Mapped the review	Review kartiert
+Mapping the review	Review wird kartiert
+Started the workflow	Workflow gestartet
+Starting the workflow	Workflow wird gestartet
+Sent a signal	Signal gesendet
+Sending a signal	Signal wird gesendet
+Cancelled the workflow	Workflow abgebrochen
+Cancelling the workflow	Workflow wird abgebrochen
+Checked the workflow	Workflow geprüft
+Checking the workflow	Workflow wird geprüft
+Read the workflows	Workflows gelesen
+Reading the workflows	Workflows werden gelesen
+Updated the steps	Schritte aktualisiert
+Updating the steps	Schritte werden aktualisiert
+Exit {}	Exit {}
+In the background	Im Hintergrund

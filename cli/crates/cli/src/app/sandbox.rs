@@ -1,4 +1,5 @@
 use json::Value;
+use local::sandbox::network::Network;
 use local::sandbox::{Sandbox, Settings};
 
 const KEY: &str = "sandbox";
@@ -50,11 +51,12 @@ fn settings(given: &Value, variables: &[(String, String)]) -> Result<Settings, S
         ));
     }
     let network = match text("network") {
-        None | Some("on") => true,
-        Some("off") => false,
+        None | Some("on") => Network::Own,
+        Some("shared") => Network::Shared,
+        Some("off") => Network::Off,
         Some(other) => {
             return Err(format!(
-                "sandbox.network in config.json must be \"on\" or \"off\", not {other:?}"
+                "sandbox.network in config.json must be \"on\", \"shared\" or \"off\", not {other:?}"
             ));
         }
     };

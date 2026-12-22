@@ -36,8 +36,8 @@ if [ "$name" = prepare-commit-msg ] && [ -n "${{mark}:-}" ]; then
     git interpret-trailers --in-place --if-exists addIfDifferent --trailer '{trailer}' "$1" || exit 1
 fi
 here=$(cd "${0%/*}" && pwd -P)
-hooks=$(GIT_CONFIG_COUNT=$((${GIT_CONFIG_COUNT:-1} - 1)) git config --type=path --get core.hooksPath)
-[ -n "$hooks" ] || hooks=$(git rev-parse --git-common-dir)/hooks
+hooks=$(GIT_CONFIG_COUNT=$((${GIT_CONFIG_COUNT:-1} - 1)) git config --type=path --get core.hooksPath 2>/dev/null)
+[ -n "$hooks" ] || hooks=$(git rev-parse --git-common-dir 2>/dev/null)/hooks || exit 0
 [ -x "$hooks/$name" ] || exit 0
 [ "$(cd "$hooks" && pwd -P)" = "$here" ] && exit 0
 exec "$hooks/$name" "$@"

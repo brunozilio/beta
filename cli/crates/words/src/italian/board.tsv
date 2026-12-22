@@ -343,12 +343,7 @@ Show {} more lines above	Mostra altre {} righe sopra
 Review|view	Revisione
 Show stages	Mostra le fasi
 Hide stages	Nascondi le fasi
-Add a note on a changed line first	Aggiungi prima una nota su una riga modificata
-Already done	Già completata
-Already merged	Già unita
 Back to the task	Torna all'attività
-Checks are failing	I controlli non passano
-Checks are still running	I controlli sono ancora in corso
 Checks passing	Controlli superati
 Deleted	Eliminato
 Mark as viewed	Segna come visto
@@ -369,16 +364,10 @@ Review	Revisione
 Sending…	Invio…
 Sent	Inviata
 Squash and merge	Squash e unisci
-The pull request is closed	La pull request è chiusa
-There is no pull request yet	Non c'è ancora una pull request
 View PR	Vedi PR
 Viewed	Visto
 Wait for the agent to finish	Attendi che l'agente finisca
 Working changes	Modifiche in corso
-Your role may not close tasks	Il tuo ruolo non può chiudere attività
-Your role may not merge	Il tuo ruolo non può unire
-Your role may not message the agent	Il tuo ruolo non può scrivere all'agente
-Your role may not open pull requests	Il tuo ruolo non può aprire pull request
 {} note sent to the agent	{} nota inviata all'agente
 {} notes sent to the agent	{} note inviate all'agente
 {} of {} viewed	{} di {} visti
@@ -409,7 +398,6 @@ Changed since	Modificato da allora
 Cluster reviewed	Gruppo revisionato
 Flows	Flussi
 Mark reviewed	Segna come revisionato
-{} of {} reviewed	{} di {} revisionati
 Next step	Prossimo passo
 Next cluster	Gruppo successivo
 Reply to {}	Rispondi a {}
@@ -418,10 +406,6 @@ Other changes	Altre modifiche
 Preview	Anteprima
 Undo	Annulla
 What changes	Cosa cambia
-{} cluster left	Manca {} gruppo
-{} clusters left	Mancano {} gruppi
-{} file left	Manca {} file
-{} files left	Mancano {} file
 {} of {} clusters reviewed	{} di {} gruppi revisionati
 Toggle sidebar	Mostra o nascondi la barra laterale
 Go to	Vai a
@@ -568,7 +552,6 @@ Send {} notes	Invia {} note
 Someone	Qualcuno
 edited	modificato
 {} comments	{} commenti
-{} open thread	{} conversazione aperta
 {} open threads	{} conversazioni aperte
 Deployed to {}	Rilasciato su {}
 Deploy failed on {}	Rilascio non riuscito su {}
@@ -622,7 +605,6 @@ Second opinion	Secondo parere
 Second opinion ready	Secondo parere pronto
 {} file too big to read	{} file troppo grande da leggere
 {} files too big to read	{} file troppo grandi da leggere
-{} ignored	{} ignorati
 {} point fell outside the changes	{} punto fuori dalle modifiche
 {} points fell outside the changes	{} punti fuori dalle modifiche
 Here {}, usually {}	Qui da {}, normale: {}
@@ -919,20 +901,18 @@ Someone unknown	Qualcuno di sconosciuto
 {} records	{} record
 checked the task's folder	ha controllato la cartella dell'attività
 Steps	Passaggi
-Show panel	Mostra pannello
-Hide panel	Nascondi pannello
+Show changes	Mostra le modifiche
+Hide changes	Nascondi le modifiche
 Panel	Pannello
 Progress	Avanzamento
 Models	Modelli
 Asked for changes	Ha chiesto modifiche
-Checking for conflicts	Verifica dei conflitti
 Conflict	Conflitto
 Conflict with {}	Conflitto con {}
 Failing: {}	Non riuscito: {}
 Fix the check	Correggi il check
 Fixing the check…	Correzione del check…
 Merge #{}	Unisci #{}
-No checks	Nessun check
 Passed|checks	Superato
 Ready to merge	Pronto per il merge
 Resolve conflict	Risolvi il conflitto
@@ -952,3 +932,50 @@ No other device was signed in	Nessun altro dispositivo era connesso
 signed out of their other devices	è uscito dagli altri dispositivi
 Back to delivery	Torna alla consegna
 went back to the delivery	è tornato alla consegna
+Read the output of	Ha letto l'output di
+Reading the output of	Lettura dell'output di
+Stopped|done	Ha fermato
+Stop|tool	Ferma
+Watched	Ha osservato
+Watching	Osservazione di
+Asked for advice	Ha chiesto consiglio
+Asking for advice	Richiesta di consiglio
+Asking	Domanda in corso
+Sent a file to	Ha inviato un file a
+Sending a file to	Invio di un file a
+Used	Ha usato
+Using	Uso di
+Read from	Ha letto da
+Reading from	Lettura da
+Wrote to	Ha scritto su
+Writing to	Scrittura su
+Scheduled	Ha programmato
+Scheduling	Programmazione
+Unscheduled	Ha annullato la programmazione
+Unscheduling	Annullamento della programmazione
+Listed the schedules	Ha elencato le programmazioni
+Listing the schedules	Elenco delle programmazioni
+Looked up in the code	Ha consultato nel codice
+Looking up in the code	Consultazione nel codice
+Listed the agents	Ha elencato gli agenti
+Listing the agents	Elenco degli agenti
+Sent a message	Ha inviato un messaggio
+Sending a message	Invio di un messaggio
+Presented	Ha presentato
+Presenting	Presentazione
+Mapped the review	Ha mappato la revisione
+Mapping the review	Mappatura della revisione
+Started the workflow	Ha avviato il workflow
+Starting the workflow	Avvio del workflow
+Sent a signal	Ha inviato un segnale
+Sending a signal	Invio di un segnale
+Cancelled the workflow	Ha annullato il workflow
+Cancelling the workflow	Annullamento del workflow
+Checked the workflow	Ha controllato il workflow
+Checking the workflow	Controllo del workflow
+Read the workflows	Ha letto i workflow
+Reading the workflows	Lettura dei workflow
+Updated the steps	Ha aggiornato i passi
+Updating the steps	Aggiornamento dei passi
+Exit {}	Uscita {}
+In the background	In background

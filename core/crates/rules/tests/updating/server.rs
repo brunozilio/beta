@@ -7,17 +7,21 @@ const TOOLS: [(&str, &str); 9] = [
         "if [ \"$1\" = -m ]; then echo x86_64; else echo Linux; fi\n",
     ),
     ("docker", "exit 0\n"),
-    ("sudo", "exec \"$@\"\n"),
+    (
+        "sudo",
+        "[ \"$1\" != -n ] || { shift; [ -e \"$ROOT/free\" ] || exit 1; }\nexec \"$@\"\n",
+    ),
     ("flock", "echo locked >>\"$ROOT/log\"\n"),
     (
         "systemctl",
-        "case \"$*\" in *metadata-block*) echo \"$*\" >>\"$ROOT/guard\"; [ ! -e \"$ROOT/\"$1\".no\" ] ;; restart*) echo \"restart $(sed -n 's/^# //p' \"$ROOT/bin/thing\")\" >>\"$ROOT/log\" ;; esac\n",
+        "case \"$*\" in *metadata-block*) echo \"$*\" >>\"$ROOT/guard\"; [ ! -e \"$ROOT/$1.no\" ] || exit 1; case \"$1\" in restart) echo sb-thing >\"$ROOT/thing-metadata-block\" ;; esac ;; restart*) echo \"restart $(sed -n 's/^# //p' \"$ROOT/bin/thing\")\" >>\"$ROOT/log\" ;; esac\n",
     ),
     (
         "curl",
         "for each in \"$@\"; do case \"$each\" in https://*) url=$each ;; esac; done\n\
          case \"$*\" in\n\
          *url_effective*) echo \"https://x.invalid/tag/$(cat \"$ROOT/latest\")\" ;;\n\
+         *https://*/install.sh) echo handed >>\"$ROOT/log\"; url=${url%/install.sh}; cat \"$ROOT/web/${url##*/}.sh\" ;;\n\
          *https://*) while [ \"$1\" != -o ]; do shift; done; cp \"$ROOT/web/${url##*/}\" \"$2\" ;;\n\
          esac\n",
     ),
@@ -51,6 +55,7 @@ impl Server {
         let who = it.ran(Command::new("id").arg("-un"));
         it.write("units/thing.service", &format!("User={who}"));
         it.write("busy", "0\n");
+        it.write("own", "v0.2.0");
         it.release("v0.2.0");
         it
     }
@@ -80,6 +85,7 @@ impl Server {
         );
         let mut shell = Command::new("sh");
         self.ran(shell.args(["-c", &line]).current_dir(&self.root));
+        self.write(&format!("web/{version}.sh"), &self.script(version));
         self.write("latest", version);
     }
 
@@ -96,19 +102,32 @@ impl Server {
         self.asked("update", words, variables)
     }
 
-    pub fn asked(&self, verb: &str, words: &[&str], variables: &[(&str, &str)]) -> Output {
+    pub fn script(&self, version: &str) -> String {
         let root = self.root.to_string_lossy();
         let script = std::fs::read_to_string(rules::root().join("scripts/install.sh")).unwrap();
-        let script = script
+        script
+            .replace("@version@", version)
             .replace("@name@", "thing")
             .replace("@repository@", "someone/thing")
             .replace("/etc/systemd/system", &format!("{root}/units"))
             .replace("/run/systemd/system", &format!("{root}/run"))
-            .replace("/usr/local/bin", &format!("{root}/bin"));
-        self.write("install.sh", &script);
+            .replace("/run/$name-", &format!("{root}/$name-"))
+            .replace("/usr/local/bin", &format!("{root}/bin"))
+    }
+
+    pub fn asked(&self, verb: &str, words: &[&str], variables: &[(&str, &str)]) -> Output {
+        let root = self.root.to_string_lossy();
+        let own = std::fs::read_to_string(self.root.join("own")).unwrap();
+        self.write("install.sh", &self.script(&own));
         let path = std::env::var("PATH").unwrap_or_default();
         let mut command = Command::new("sh");
-        for name in ["VERSION", "UPDATE_NEWER", "UPDATE_WAIT", "UPDATE_PAUSE"] {
+        for name in [
+            "VERSION",
+            "UPDATE_NEWER",
+            "UPDATE_WAIT",
+            "UPDATE_PAUSE",
+            "UPDATE_HANDED",
+        ] {
             command.env_remove(name);
         }
         command
@@ -116,6 +135,7 @@ impl Server {
             .arg(verb)
             .args(words)
             .env("PATH", format!("{root}/stub:{path}"))
+            .env("HOME", &*root)
             .env("ROOT", &*root)
             .env("INSTALL_FROM", "https://x.invalid")
             .envs(variables.iter().copied())

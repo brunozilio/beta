@@ -1,7 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { card, goBack, open, state } from "./app.js";
 import { askedAside, taskHash } from "./address.js";
-import { refreshDock } from "./composer.js";
 import { docOf } from "./diffs.js";
 import { holdDock, roomOf } from "./dockroom.js";
 import { toggleMenu } from "./menu.js";
@@ -89,15 +88,13 @@ export function mountTask(main, { id }) {
         const side = sides().find((each) => each.edge === edge);
         if (!side || side.element.hidden) return;
         if (narrow) overlay(edge);
-        else if (side.fold.shut()) side.fold.onShut(false);
+        else if (side.fold?.shut()) side.fold.onShut(false);
       }),
       sides: mine(() => {
         if (over && !shownSides().some((side) => side.edge === over)) overlay("");
         paintToggles();
       }),
       narrow: () => narrow,
-      over: () => over,
-      flip: mine(flip),
       settle: mine(() => over && overlay("")),
     };
   }
@@ -157,7 +154,6 @@ export function mountTask(main, { id }) {
     over = edge;
     paintSides();
     paintToggles();
-    refreshDock();
     if (held) refocus(left.edge);
   }
 
@@ -172,8 +168,8 @@ export function mountTask(main, { id }) {
       const on = narrow && over === side.edge;
       side.element.classList.toggle("over", on);
       side.element.classList.toggle(`over-${side.edge}`, on);
-      if (narrow) side.element.inert = !on;
-      else side.fold.paint();
+      side.element.inert = narrow && !on;
+      if (!narrow) side.fold?.paint();
     }
   }
 

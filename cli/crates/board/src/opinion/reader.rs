@@ -4,6 +4,7 @@ use crate::flow::Flow;
 use crate::opinion::Reading;
 use crate::opinion::prompts::asking;
 use crate::reading::{followed, started};
+use crate::speaking;
 use crate::value::{object, said, string, text};
 use json::Value;
 use std::process::Command;
@@ -57,6 +58,9 @@ impl Flow {
             .args(["--setting", &format!("{MODEL}={}", reading.model)])
             .args(["--by", &object(reading.by.by()).to_json()])
             .current_dir(self.card(id)?.text("worktree"));
+        let spoken = speaking::setting(&self.card(id)?);
+        let spoken = spoken.iter().flat_map(|setting| ["--setting", setting]);
+        command.args(spoken);
         let lent = self.lent_for(id)?;
         command.envs(lent.map(|lent| (variable(), lent)));
         Ok(command)

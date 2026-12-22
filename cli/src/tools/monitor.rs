@@ -74,7 +74,7 @@ impl Tool for MonitorTool {
             required(
                 "description",
                 Schema::String,
-                "A few words saying what it watches, shown with each note",
+                "A few words saying what it watches, shown with each note. The person reads it: write it in their language",
             ),
             optional(
                 "ws",

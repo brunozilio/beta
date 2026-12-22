@@ -1,5 +1,5 @@
 import { h } from "./dom.js";
-import { many, t } from "./words.js";
+import { t } from "./words.js";
 
 export function clustersOf(map, files) {
   if (!map?.clusters?.length || !files.length) return [];
@@ -21,15 +21,6 @@ export const reviewed = (cluster, viewed) => cluster.files.every((file) => viewe
 
 export function left(clusters, viewed) {
   return clusters.filter((cluster) => !reviewed(cluster, viewed)).length;
-}
-
-export function waiting(clusters, files, viewed) {
-  if (clusters.length) {
-    const count = left(clusters, viewed);
-    return count ? many("{} cluster left", "{} clusters left", count) : "";
-  }
-  const count = files.filter((file) => !viewed(file.path)).length;
-  return count ? many("{} file left", "{} files left", count) : "";
 }
 
 export function stepped(count, at, by) {

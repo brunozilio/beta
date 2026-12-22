@@ -243,3 +243,8 @@ cannot write {} in {}: {}	não foi possível escrever {} em {}: {}
 {} is no longer the worktree this task was given, so git does not run there	{} não é mais o worktree dado a esta tarefa, então o git não roda ali
 Back to the delivery; the plan accepted before still stands	De volta à entrega; o plano aceito antes continua valendo
 this task has no open pull request to go back to	esta tarefa não tem pull request aberto para onde voltar
+Left as they are, since the base changed them too: {}	Ficaram como estão, porque a base também os mudou: {}
+It ended with status {}:	Terminou com status {}:
+It had shown this before:	Antes disso mostrou:
+This step did not work. The agent was told why and goes on from there.	Este passo não deu certo. O agente já sabe o motivo e segue a partir daí.
+A protection of this project wants your answer first. Look at what is asked before accepting.	Uma proteção deste projeto quer a sua resposta antes. Veja o que é pedido antes de aceitar.

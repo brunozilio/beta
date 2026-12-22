@@ -1,4 +1,4 @@
-use crate::card::Card;
+use crate::card::{Card, mode_for};
 use crate::prompts::revising;
 use crate::replanning::Edited;
 use crate::value::{list, object, said, string, text, whole};
@@ -43,7 +43,9 @@ pub fn halted(card: &Card) -> bool {
 pub fn allowed_already(card: &Card, ask: &Value) -> bool {
     text(ask, "ask") == "permission"
         && text(ask, "reason").is_empty()
-        && (card.allows_edits() || card.is("column", "working"))
+        && (card.allows_edits()
+            || card.is("column", "working")
+            || card.is("mode", mode_for("working")))
         && EDITS.contains(&text(ask, "tool"))
 }
 

@@ -730,3 +730,87 @@ test("an edit made by a script is a card after the script's row", () => {
   assert.equal(at(nodes, "s").querySelector(".ed-card"), null);
   assert.equal(at(nodes, "a").querySelector(".ed-name").textContent, "a.ts");
 });
+
+const bg = (id, more) => ({ id, kind: "tool", status: "done", input: {}, output: "", ...more });
+const start = (id = "b1", command = "npm test") => bg(id, { name: "Bash", input: { command, run_in_background: true }, output: "Started bg_1 in the background. Read its output with TaskOutput." });
+const poll = (id, output, more = {}) => bg(id, { name: "TaskOutput", input: { task_id: "bg_1" }, output, ...more });
+const drawnRows = (items, more = {}) => timeline({ id: "bg", column: "working", state: "idle", items, ...more }, { expanded: new Set(), toggle() {}, plain: true, ...more.ctx });
+const saidIn = (node) => node.children[0].textContent;
+
+test("a command in the background tells its own result, and every poll of it is one row naming it", () => {
+  const items = [start(), poll("t1", "running\ncompiling"), { id: "x", kind: "text", text: "Still going" }, poll("t2", "running\n(no new output)"), poll("t3", "exited with status 1\nboom\n")];
+  const nodes = drawnRows(items);
+  assert.deepEqual(nodes.map((node) => node.dataset.item), ["b1:0", "x:0", "t1:0"]);
+  assert.equal(saidIn(nodes[0]), "Rannpm testExit 1");
+  assert.equal(saidIn(nodes[2]), "Read the output ofnpm testExit 1");
+  assert.equal(nodes[2].dataset.holds, "t1 t2 t3");
+  const open = drawnRows(items, { ctx: { expanded: new Set(["poll-t1:show", "b1:show"]) } });
+  for (const node of [open[0], open[2]]) assert.ok(node.textContent.includes("compiling") && node.textContent.includes("boom"));
+  assert.ok(!open[0].textContent.includes("Started bg_1"));
+});
+
+test("while it runs it says so, and with nothing read it only says where it is", () => {
+  assert.equal(saidIn(drawnRows([start()])[0]), "Rannpm testIn the background");
+  const live = drawnRows([start(), poll("t1", "", { status: "running" })], { state: "running" });
+  assert.equal(saidIn(live[0]), "Rannpm testRunning…");
+  assert.equal(saidIn(live[1]), "Reading the output ofnpm testRunning…");
+});
+
+test("a status 0 claims nothing the command's own last line denies", () => {
+  const passed = { passed: 41, failed: 0, ok: true };
+  const said = (output, tests) => saidIn(drawnRows([start(), poll("t1", output, { tests })])[1]);
+  assert.equal(said("exited with status 0\n41 passed", passed), "Read the output ofnpm test41 passed");
+  assert.equal(said("exited with status 0\n41 passed\nexit 101", passed), "Read the output ofnpm testexit 101");
+  assert.equal(said("exited with status 0\nexit 101"), "Read the output ofnpm testexit 101");
+});
+
+test("an id used again belongs to its latest command, one never started is named by its id, and a stop is told on both", () => {
+  const again = drawnRows([start("b1", "old"), poll("t1", "exited with status 0\ndone"), start("b2", "new"), poll("t2", "stopped\n")]);
+  assert.deepEqual(again.map(saidIn), ["Ranolddone", "Read the output ofolddone", "RannewStopped", "Read the output ofnewStopped"]);
+  assert.equal(saidIn(drawnRows([poll("t1", "exited with status 0\nhi")])[0]), "Read the output ofbg_1hi");
+  const stop = bg("s", { name: "TaskStop", input: { task_id: "bg_1" }, output: "stopped\n(no new output)" });
+  assert.deepEqual(drawnRows([start(), stop]).map(saidIn), ["Rannpm testStopped", "Stoppednpm test"]);
+});
+
+test("every tool the program has says a verb of its own, and only a connector's keeps its name", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { named } = await import("../page/verbs.js");
+  const root = new URL("../../../../", import.meta.url);
+  const found = new Set();
+  const walk = (folder) => {
+    for (const each of readdirSync(folder, { withFileTypes: true })) {
+      if (each.isDirectory()) walk(new URL(`${each.name}/`, folder));
+      else if (each.name.endsWith(".rs") && each.name !== "tests.rs") for (const [, block] of readFileSync(new URL(each.name, folder), "utf8").matchAll(/impl Tool for [^{]+\{([\s\S]*?)\n\}/g)) found.add(block.match(/fn name\(&self\)[^{]*\{\s*"(\w+)"/)?.[1]);
+    }
+  };
+  for (const folder of ["cli/src/tools/", "cli/src/mail/", "cli/native/development-workflow/src/", "core/crates/harness/src/engine/"]) walk(new URL(folder, root));
+  found.delete(undefined);
+  assert.ok(found.size >= 30, String(found.size));
+  assert.deepEqual([...found].filter((name) => !named(name)), []);
+  assert.equal(named("mcp__sentry__issues"), false);
+});
+
+test("in a long task only the rows that changed are built again", async () => {
+  const { createKept } = await import("../page/kept.js");
+  const items = Array.from({ length: 300 }, (_, at) => (at % 2 ? { id: `n${at}`, kind: "thought", status: "done", text: `T${at}`, took: 1 } : { id: `n${at}`, kind: "text", text: `Say ${at}` }));
+  const ctx = { expanded: new Set(), toggle() {}, kept: createKept(), waiting: () => null };
+  const draw = (some) => timeline({ id: "long", title: "Long", column: "working", state: "idle", items: structuredClone(some) }, ctx);
+  const first = draw(items);
+  const made = document.createElement;
+  let count = 0;
+  document.createElement = (tag) => ((count += 1), made(tag));
+  assert.ok(draw(items).every((node, at) => node === first[at]));
+  assert.equal(count, 0);
+  ctx.expanded.add("n5:show");
+  const opened = draw(items);
+  assert.ok(opened.every((node, at) => node === first[at]));
+  assert.ok(opened[6].textContent.includes("T5"));
+  assert.ok(count > 0 && count < 40, String(count));
+  document.createElement = made;
+  assert.equal(draw([...items, { id: "new", kind: "text", text: "More" }]).length, first.length + 1);
+});
+
+test("what the program said of a call that worked is shown as told, and a command's own output as it is", () => {
+  assert.equal(outcome({ status: "done", output: "Started bg_1 in the background.", told: "bg_1 começou em segundo plano." }).text, "bg_1 começou em segundo plano.");
+  assert.equal(outcome({ status: "done", output: "one\ntwo" }).text, "two");
+});

@@ -126,7 +126,8 @@ fn page_texts() -> BTreeSet<String> {
     found
 }
 
-const CORE: [&str; 7] = [
+const CORE: [&str; 8] = [
+    "core/crates/sdk/src",
     "core/crates/encoding/src",
     "core/crates/providers/src",
     "core/crates/toml/src",
@@ -135,7 +136,8 @@ const CORE: [&str; 7] = [
     "core/crates/telemetry/src",
     "engine/machine/src",
 ];
-const CHANNEL: [&str; 10] = [
+const CHANNEL: [&str; 11] = [
+    "crates/words/src",
     "crates/board/src",
     "crates/saml/src",
     "crates/sso/src",
@@ -349,7 +351,11 @@ const NOT_A_SENTENCE: [&str; 16] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 34] = [
+const FOR_OTHERS: [&str; 38] = [
+    " in the background",
+    "(no new output)",
+    "Started ",
+    "exited with status ",
     "git lfs ",
     "git-lfs ",
     "ref: refs/heads/",
@@ -390,7 +396,15 @@ fn board_sentences() -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     for file in sources(&root().join("crates/board/src")) {
         let name = file.file_name().unwrap_or_default().to_string_lossy();
-        if ["acts.rs", "prompts.rs", "testing.rs", "tests.rs"].contains(&name.as_ref()) {
+        if [
+            "acts.rs",
+            "frames.rs",
+            "prompts.rs",
+            "testing.rs",
+            "tests.rs",
+        ]
+        .contains(&name.as_ref())
+        {
             continue;
         }
         let text = fs::read_to_string(&file).unwrap_or_default();
@@ -480,6 +494,135 @@ fn texts_are_read_from_the_call_as_the_compiler_reads_them() {
     );
     assert_eq!(literal("\"\\u{2192}\")").as_deref(), Some("\u{2192}"));
     assert_eq!(literal("name)"), None);
+}
+
+const SPOKEN_HERE: [&str; 38] = [
+    "src/hooks/guardrails",
+    "src/hooks/isolated.rs",
+    "src/hooks/limit.rs",
+    "src/veil/outbound.rs",
+    "src/background/launch.rs",
+    "src/background/relay.rs",
+    "src/background/task.rs",
+    "src/mail/send.rs",
+    "src/mail/mod.rs",
+    "src/tools/advisor.rs",
+    "src/tools/args.rs",
+    "src/tools/ask_user.rs",
+    "src/tools/background.rs",
+    "src/tools/bash",
+    "src/tools/code/mod.rs",
+    "src/tools/code/output.rs",
+    "src/tools/code/runner.rs",
+    "src/tools/code/script.rs",
+    "src/tools/connector/lookup.rs",
+    "src/tools/cron/mod.rs",
+    "src/tools/edit_file.rs",
+    "src/tools/find.rs",
+    "src/tools/glob.rs",
+    "src/tools/grep",
+    "src/tools/monitor.rs",
+    "src/tools/notebook.rs",
+    "src/tools/present_plan.rs",
+    "src/tools/read_file.rs",
+    "src/tools/run_command.rs",
+    "src/tools/todo_write.rs",
+    "src/tools/walk.rs",
+    "src/tools/web_fetch.rs",
+    "src/tools/web_search.rs",
+    "src/tools/write_file.rs",
+    "crates/local/src/files",
+    "crates/local/src/files.rs",
+    "crates/local/src/sandbox",
+    "crates/local/src/shell.rs",
+];
+const SPOKEN_CORE: [&str; 12] = [
+    "core/crates/runtime/src/batch.rs",
+    "core/crates/runtime/src/call.rs",
+    "core/crates/runtime/src/fold.rs",
+    "core/crates/runtime/src/grouped.rs",
+    "core/crates/runtime/src/nested.rs",
+    "core/crates/harness/src/dispatch.rs",
+    "core/crates/harness/src/gate.rs",
+    "core/crates/harness/src/notes.rs",
+    "core/crates/harness/src/engine",
+    "core/crates/sdk/src/cut.rs",
+    "core/crates/sdk/src/tool.rs",
+    "engine/machine/src/curl.rs",
+];
+const FOR_THE_MODEL: [&str; 3] = ["fn description(", "fn schema(", "fn about("];
+const NOT_SAID: [&str; 21] = [
+    "\n  done\n",
+    " != config ]",
+    " | while IFS=",
+    " || return\n",
+    "'safe.bareRepository",
+    "/*\n!/.gitignore",
+    "<page url=",
+    "Execute JavaScript",
+    "Hands a task",
+    "Run it apart",
+    "Search the web",
+    "Web search is not available",
+    "[ \"$__status",
+    "git ",
+    "if (set -o pipefail)",
+    "include\n",
+    "node -",
+    "silent\n",
+    "worktree gives the agent",
+    "{{{{.Driver",
+    "{}{}\n__status",
+];
+
+fn said_aloud(source: &str) -> BTreeSet<String> {
+    let mut kept = production(source).to_string();
+    for start in FOR_THE_MODEL {
+        while let Some(at) = kept.find(start) {
+            let end = kept[at..]
+                .find("\n    }\n")
+                .map_or(kept.len(), |end| at + end + 7);
+            kept.replace_range(at..end, "");
+        }
+    }
+    let sentence = |text: &String| {
+        let bare = text.replace("{}", " ");
+        let words = bare.split_whitespace();
+        let words = words.filter(|word| word.chars().filter(|c| c.is_alphabetic()).count() > 1);
+        words.count() > 2 && !NOT_SAID.iter().any(|start| text.starts_with(start))
+    };
+    literals(&kept).into_iter().filter(sentence).collect()
+}
+
+#[test]
+fn everything_the_program_says_of_a_call_is_translated() {
+    let mut said = BTreeSet::new();
+    let here = SPOKEN_HERE.map(|path| root().join(path));
+    let core = SPOKEN_CORE.map(|path| rules::root().join(path));
+    for place in here.into_iter().chain(core) {
+        let found = match place.is_dir() {
+            true => sources(&place),
+            false => vec![place.clone()],
+        };
+        assert!(!found.is_empty(), "{}", place.display());
+        let found = found.into_iter().filter(|file| {
+            let name = file.file_name().unwrap_or_default().to_string_lossy();
+            !["tests.rs", "testing.rs"].contains(&name.as_ref())
+        });
+        for file in found {
+            let text = fs::read_to_string(&file).unwrap();
+            said.extend(said_aloud(&text));
+        }
+    }
+    assert!(said.len() > 200, "{}", said.len());
+    for (language, keys) in entries(|area| area != PAGE_AREA) {
+        let missing: Vec<&String> = said.difference(&keys).collect();
+        assert!(
+            missing.is_empty(),
+            "add these to crates/words/src/{}/core_domain.tsv, or to NOT_SAID when no person reads them: {missing:#?}",
+            language.to_lowercase()
+        );
+    }
 }
 
 const REFUSALS: [(&str, &[&str]); 2] = [
