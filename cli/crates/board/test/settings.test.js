@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { catalogueOf } from "../page/catalogue.js";
-import { fullest, inOrder, shownOf } from "../page/providers.js";
+import { fullest, inOrder, shortOf, shownOf } from "../page/providers.js";
 import { actionOf, hubAction, ownParts, asked, busy, ended, serverName, since, stage, stepNames, stepState, tokenAnswer, toolsLine, repainted, walkedAway } from "../page/connect.js";
 import { ordered, rowState } from "../page/mcp.js";
 import { offeredTo, roleLine, titled } from "../page/roles.js";
@@ -176,6 +176,12 @@ test("Claude's row shows the weekly limit beside its fullest model limit, and th
   assert.deepEqual(labels(windows(12, 40, 100)), ["Week", "Week (Fable)"]);
   assert.deepEqual(labels(windows(12, 90, 30)), ["Week", "Week (Fable)"]);
   assert.deepEqual(labels(windows(95, 40, 60)), ["Session", "Week", "Week (Fable)"]);
+});
+
+test("a limit's short name is the model it is for, or its period without the length", () => {
+  assert.equal(shortOf({ id: "seven_day", label: "Semana" }), "Semana");
+  assert.equal(shortOf({ id: "seven_day_fable", label: "Semana (Fable)" }), "Fable");
+  assert.equal(shortOf({ id: "five_hour", label: "Sessão (5 h)" }), "Sessão");
 });
 
 test("a plan without a weekly limit of its own for a model shows only its fullest window", () => {
