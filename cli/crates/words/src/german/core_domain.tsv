@@ -7,7 +7,6 @@
 `{}` is not a session id; pick one from the list	`{}` ist keine Session-ID; wähle eine aus der Liste
 a connector is named `{}`; use lower-case letters, digits and _	ein Konnektor heißt `{}`; nutze Kleinbuchstaben, Ziffern und _
 A side question cannot use tools; ask in the main conversation for anything that needs files, commands or searches.	Eine Nebenfrage kann keine Tools nutzen; frag in der Hauptunterhaltung nach allem, was Dateien, Befehle oder Suchen braucht.
-Acts at once, keeps interruptions to a minimum and prefers doing to planning	Handelt sofort, unterbricht so wenig wie möglich und macht lieber, als zu planen
 After changing code, run it or its tests and read the output before saying it works.	Führe geänderten Code oder seine Tests aus und lies die Ausgabe, bevor du sagst, dass er funktioniert.
 Background command {} ({}) exited with status {}. Read its output with TaskOutput if needed.	Hintergrundbefehl {} ({}) endete mit Status {}. Lies seine Ausgabe bei Bedarf mit TaskOutput.
 this build bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64	dieser Build liefert für diese Plattform keinen {}-Language-Server mit; es enthält sie für darwin-arm64, darwin-x64, linux-x64 und linux-arm64
@@ -18,7 +17,6 @@ every hour	stündlich
 every minute	jede Minute
 every value under [{}] must be text between quotes	jeder Wert unter [{}] muss Text in Anführungszeichen sein
 every {} minutes	alle {} Minuten
-Explains the choices it makes and the patterns of the codebase along the way	Erklärt unterwegs seine Entscheidungen und die Muster der Codebasis
 ignored `{}` in {}: a repository sets only connectors, hooks, environment, lsp and worktree_exceptions; the rest stays in each person's own config.json	`{}` in {} ignoriert: ein Repository setzt nur connectors, hooks, environment, lsp und worktree_exceptions; der Rest bleibt in der eigenen config.json jeder Person
 ignored {}: it is not valid JSON ({})	{} ignoriert: kein gültiges JSON ({})
 ignored {}: it must be a JSON object	{} ignoriert: es muss ein JSON-Objekt sein
@@ -33,7 +31,6 @@ monitor {} ({}): {}	Monitor {} ({}): {}
 needs Java {}+, found none	braucht Java {}+, keins gefunden
 needs Java {}+, found {}	braucht Java {}+, gefunden {}
 Older tool outputs were hidden to save room; the calls and the answers stay.	Ältere Tool-Ausgaben wurden ausgeblendet, um Platz zu sparen; die Aufrufe und Antworten bleiben.
-Pauses to ask you to write small pieces of code yourself, to learn by doing	Hält an und bittet dich, kleine Codestücke selbst zu schreiben, um durch Tun zu lernen
 provider returned HTTP {}	der Anbieter lieferte HTTP {}
 provider returned HTTP {}: {}	der Anbieter lieferte HTTP {}: {}
 Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own. Use them to check a web change by hand. They are offered only after the person ran /browser.	Vor dem ersten Schritt lesen, der die Browser-Tools nutzt (tabs_context_mcp, navigate, read_page, computer, browser_batch und die übrigen), die über die Browser-Erweiterung im eigenen Chrome der Person handeln, mit ihren Anmeldungen, in einer eigenen Tab-Gruppe. Nutze sie, um eine Web-Änderung von Hand zu prüfen. Sie stehen erst zur Verfügung, nachdem die Person /browser ausgeführt hat.
@@ -44,7 +41,6 @@ Telemetry was not sent: {} answered {}; check the collector and the telemetry se
 telemetry.endpoint was refused; use https:// with a host and no user, query or fragment, or a local address such as http://localhost:4318	telemetry.endpoint wurde abgelehnt; nutze https:// mit einem Host und ohne Benutzer, Query oder Fragment, oder eine lokale Adresse wie http://localhost:4318
 telemetry.{} in the settings must be an object of texts; fix it	telemetry.{} in den Einstellungen muss ein Objekt aus Texten sein; korrigiere es
 telemetry.{}.{} in the settings must be a text; fix it	telemetry.{}.{} in den Einstellungen muss ein Text sein; korrigiere es
-Terse answers that lead with the result, without preamble or narration	Knappe Antworten, die mit dem Ergebnis beginnen, ohne Vorrede oder Erzählung
 the `connectors` setting must be a list; fix it	die Einstellung `connectors` muss eine Liste sein; korrigiere sie
 the answer of {} has no `{}`; fix `items` in the watch	die Antwort von {} hat kein `{}`; korrigiere `items` im Watch
 the answer stopped before it was complete	die Antwort brach vor dem Ende ab

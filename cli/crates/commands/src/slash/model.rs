@@ -12,9 +12,7 @@ impl Command for Model {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default, /model effort <level>, /model small effort <level>"
-        )
+        tr!("choose the models")
     }
 
     fn arguments(&self, _app: &App<'_>, models: &[String]) -> Option<Vec<Entry>> {

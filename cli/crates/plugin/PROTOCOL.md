@@ -85,7 +85,7 @@ Every path is absolute and inside the call's `root`, without `.` or `..`; anothe
 
 ## Model roles
 
-Each entry of `models` is a role the person picks a model for, `{"name", "about"}`: `name` a lowercase letter followed by lowercase letters, digits or `_`, 32 at most, and `about` what the role runs, 200 characters at most, shown in `/model`. The person chooses it with `/model <name> <provider:model>` (`off` for the default), kept as the setting `<name>_model`; an agent that says `tier: <name>` (or `model: <name>`) runs on it, then on the model a provider's `tiers` names for it, then on the main model. A role the program has (`main`, `small`, `explore`, `execute`, `plan` and the agent tool's names) or an earlier plugin took is left out and named. In print mode `--setting <name>_model=<id>` sets it for the run.
+Each entry of `models` is a role the person picks a model for, `{"name", "about"}`: `name` a lowercase letter followed by lowercase letters, digits or `_`, 32 at most, and `about` what the role runs, 200 characters at most. The person chooses it with `/model <name> <provider:model>` (`off` for the default), kept as the setting `<name>_model`; an agent that says `tier: <name>` (or `model: <name>`) runs on it, then on the model a provider's `tiers` names for it, then on the main model. A role the program has (`main`, `small`, `explore`, `execute`, `plan` and the agent tool's names) or an earlier plugin took is left out and named. In print mode `--setting <name>_model=<id>` sets it for the run.
 
 ## Texts
 

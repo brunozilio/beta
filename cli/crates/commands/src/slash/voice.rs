@@ -11,7 +11,7 @@ impl Command for Voice {
     }
 
     fn description(&self) -> &'static str {
-        tr!("talk with the agent out loud; /voice again stops")
+        tr!("talk with the agent out loud")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
@@ -26,10 +26,7 @@ impl Command for Voice {
             Place::Here => tr!("on this computer"),
             Place::Server => tr!("on the server"),
         };
-        app.console.brief(&tr!(
-            "Voice on, {0}, with {1}: speak and pause to send; speak over the answer to cut it short. /voice stops.",
-            place,
-            chosen.name
-        ))
+        app.console
+            .brief(&tr!("Voice on, {0}, with {1}.", place, chosen.name))
     }
 }

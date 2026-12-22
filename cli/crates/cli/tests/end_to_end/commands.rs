@@ -463,7 +463,7 @@ fn config_sets_the_language_by_name_and_default_returns_to_the_one_written_in() 
     let shown = world.sink.text();
     for expected in [
         "The agent replies in Japanese from the next message",
-        "The agent replies in the language you write in",
+        "The agent replies in your language",
     ] {
         assert!(shown.contains(expected), "{expected}: {shown}");
     }

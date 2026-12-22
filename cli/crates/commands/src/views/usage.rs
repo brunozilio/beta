@@ -93,11 +93,6 @@ pub fn parts(spend: &Spend) -> Vec<String> {
         lines.push(tr!("By task").to_string());
         lines.extend(table(&tasks));
     }
-    lines.push(String::new());
-    lines.push(
-        tr!("Credits are what the provider metered; the cost is estimated from its price list.")
-            .to_string(),
-    );
     lines
 }
 

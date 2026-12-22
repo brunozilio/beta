@@ -167,7 +167,7 @@ fn turn(app: &mut App, setting: Setting, step: isize) -> Result<(), String> {
             set_language(app, next)
         }
         Setting::Style => {
-            let names: Vec<&str> = styles::listed().iter().map(|(name, _)| *name).collect();
+            let names = styles::listed();
             let current = styles::current(app);
             let next = next(&names, &current, step);
             styles::open(app, next)

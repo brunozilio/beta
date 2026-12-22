@@ -75,7 +75,6 @@ fn picked(name: &str, config: &str, listed: &[&str]) -> Option<Pick> {
     let roles = [Role {
         plugin: "flow".to_string(),
         name: "audit".to_string(),
-        about: "the auditors".to_string(),
     }];
     Choices::new(tiers).with_roles(&roles).pick(name, &choosing)
 }

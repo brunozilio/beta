@@ -12,7 +12,7 @@ impl Command for Config {
     }
 
     fn description(&self) -> &'static str {
-        tr!("change the settings: language, output style, advisor, suggestions, insights")
+        tr!("change the settings")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

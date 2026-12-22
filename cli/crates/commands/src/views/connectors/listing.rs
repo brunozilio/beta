@@ -1,5 +1,5 @@
 use super::catalog::{Catalog, Preset};
-use super::{USAGE, preset, remove, server};
+use super::{preset, remove, server};
 use crate::app::App;
 use crate::slash::{CONNECTED, back};
 use crate::views::panel;
@@ -40,12 +40,8 @@ fn listed(catalog: &Catalog, services: &[Service]) -> String {
     let missing = missing(catalog, services);
     let names: Vec<&str> = missing.iter().map(|each| each.name.as_str()).collect();
     if !names.is_empty() {
-        lines.push(tr!(
-            "Not connected yet: {}. Connect one with /tools add <name>.",
-            names.join(", ")
-        ));
+        lines.push(tr!("Not connected yet: {}.", names.join(", ")));
     }
-    lines.push(tr!("Connect an MCP server with {}.", USAGE));
     lines.join("\n")
 }
 

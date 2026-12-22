@@ -597,7 +597,6 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 .console-title { color: var(--text); font-weight: 500; }
 .console-head .grow { flex: 1; }
 .console-scroll { flex: 1; overflow: auto; padding: 12px 14px; }
-.console-empty { color: var(--text-3); font-size: var(--type-meta); padding: 24px 4px; text-align: center; }
 .console-dock { border-top: 1px solid var(--line); padding: 10px; max-height: 78%; overflow: auto; }
 .console-out { white-space: pre-wrap; font-family: var(--code); font-size: var(--type-small); line-height: 1.5; color: var(--text); margin: 6px 0 10px; overflow-x: auto; }
 .console-out.notice-out { font-family: inherit; color: var(--text-3); }

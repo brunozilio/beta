@@ -66,21 +66,15 @@ fn arguments(text: &str) -> Result<String, String> {
 fn steps(event: &EventType) -> Vec<Step> {
     let fields = fields(event);
     let mut steps = vec![
-        step(
-            tr!("Name"),
-            tr!("A short name: lowercase letters, digits and dashes"),
-        ),
-        step(tr!("Every"), tr!("How many minutes between checks")),
-        step(
-            tr!("Prompt"),
-            tr!("What each run does, as you would ask it"),
-        ),
+        step(tr!("Name"), tr!("Name")),
+        step(tr!("Every"), tr!("Minutes between checks")),
+        step(tr!("Prompt"), tr!("Prompt")),
     ];
     if !fields.is_empty() {
         steps.push(step(
             tr!("Arguments"),
             &tr!(
-                "Arguments of {} as a JSON object; its fields: {}",
+                "Arguments of {}, in JSON: {}",
                 event.name,
                 fields.join(", ")
             ),

@@ -471,3 +471,75 @@ fn texts_are_read_from_the_call_as_the_compiler_reads_them() {
     assert_eq!(literal("\"\\u{2192}\")").as_deref(), Some("\u{2192}"));
     assert_eq!(literal("name)"), None);
 }
+
+const PAGE_WORDS: usize = 8;
+const LABEL_WORDS: usize = 6;
+const CONSEQUENCES: [&str; 3] = [
+    "Delete “{}”? Its folders stay on disk.",
+    "Delete “{}”? Unpushed work is lost.",
+    "Later edits to these files are lost. Other files stay.",
+];
+const REMEDIES: [&str; 1] = ["Set the address people open first: {} server url https://…"];
+const CATALOG: &str = "native/development-workflow/catalog.json";
+const LABELS: [&str; 4] = ["label", "title", "signin_label", "token_label"];
+
+fn explains(text: &str, most: usize) -> bool {
+    text.split_whitespace().count() > most || text.contains(". ")
+}
+
+fn labels(value: &json::Value, found: &mut Vec<String>) {
+    match value {
+        json::Value::Array(items) => items.iter().for_each(|item| labels(item, found)),
+        json::Value::Object(fields) => {
+            for (key, item) in fields {
+                let label = item.as_str().filter(|_| LABELS.contains(&key.as_str()));
+                found.extend(label.map(str::to_string));
+                labels(item, found);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn the_board_s_page_carries_no_explanatory_text() {
+    let mut prose = page_texts();
+    prose.retain(|text| {
+        let kept = CONSEQUENCES.contains(&text.as_str()) || REMEDIES.contains(&text.as_str());
+        explains(text, PAGE_WORDS) && !kept
+    });
+    assert!(
+        prose.is_empty(),
+        "say it in the title or the button, in {PAGE_WORDS} words at most: {prose:#?}"
+    );
+}
+
+#[test]
+fn a_slash_command_says_what_it_does_in_a_few_words() {
+    let mut seen = 0;
+    for file in sources(&root().join("crates/commands/src/slash")) {
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        let source = production(&text);
+        for (at, mark) in source.match_indices("fn description(&self) -> &'static str {") {
+            let said = called(&source[at + mark.len()..], "tr!(");
+            let said = said.first().map(String::as_str).unwrap_or_default();
+            let long = explains(said, LABEL_WORDS) || said.contains(['/', ':']);
+            assert!(!said.is_empty() && !long, "{}: {said}", file.display());
+            seen += 1;
+        }
+    }
+    assert!(seen > 0, "no command was read");
+}
+
+#[test]
+fn the_setup_of_a_tool_names_its_fields_without_explaining_them() {
+    let text = fs::read_to_string(root().join(CATALOG)).unwrap_or_default();
+    let mut found = Vec::new();
+    labels(&json::parse(&text).unwrap_or(json::Value::Null), &mut found);
+    assert!(!found.is_empty(), "no label was read from {CATALOG}");
+    found.retain(|label| explains(label, LABEL_WORDS));
+    assert!(
+        found.is_empty(),
+        "name the field, and explain it in the README: {found:#?}"
+    );
+}

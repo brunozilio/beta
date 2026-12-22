@@ -212,11 +212,6 @@ fn steps(opened: &str, folder: &str, note: &str) -> Vec<String> {
         "",
         &format!("   {folder}"),
         "",
-        &format!(
-            "   {}",
-            tr!("In the macOS file window, Cmd+Shift+G lets you paste the path.")
-        ),
-        "",
         note,
     ]
     .iter()

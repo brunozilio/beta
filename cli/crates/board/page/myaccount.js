@@ -141,8 +141,8 @@ export function mountAccount(body, ask) {
     const asked = `/api/me?language=${encodeURIComponent(language())}`;
     const [account, me, people] = await Promise.all([ask("GET", "/api/account"), fetch(asked).then((answer) => answer.json()).catch(() => null), state.may.manage ? ask("GET", "/api/people") : null]);
     if (!account || !me) return;
-    if (people?.people.find((each) => each.you)?.from === "owner") return keys.note(t("The owner enters with this computer's key and keeps no passkeys"));
-    if (account.passkeys === null) return keys.note(t("You sign in with the company account, which keeps no passkeys here"));
+    if (people?.people.find((each) => each.you)?.from === "owner") return keys.note(t("The owner keeps no passkeys"));
+    if (account.passkeys === null) return keys.note(t("The company account keeps no passkeys"));
     keys.show(account, me);
   }
 

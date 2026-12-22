@@ -1,4 +1,5 @@
 use super::Command;
+use super::menu::plain;
 use crate::app::App;
 use crate::console::Entry;
 use crate::views::styles;
@@ -12,16 +13,11 @@ impl Command for Style {
     }
 
     fn description(&self) -> &'static str {
-        tr!("choose how the agent answers: concise, proactive, explanatory, learning")
+        tr!("choose the output style")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
-        let styles = styles::listed().into_iter();
-        Some(
-            styles
-                .map(|(name, about)| Entry::new(name, about))
-                .collect(),
-        )
+        Some(plain(&styles::listed()))
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {

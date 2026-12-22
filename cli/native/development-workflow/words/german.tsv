@@ -1,26 +1,20 @@
 E-mail	E-Mail
-E-mail of the account that owns the token: the service account's e-mail in admin.atlassian.com, or your own for a personal API token	E-Mail des Kontos, dem das Token gehört: die E-Mail des Service-Accounts in admin.atlassian.com oder deine eigene für ein persönliches API-Token
+E-mail of the account	E-Mail des Kontos
 Token	Token
-Atlassian API token, kept hidden. One token reaches Jira and Confluence. In admin.atlassian.com open Directory › Service accounts, create one with the Jira and Confluence app roles and add it to the spaces it works in, then Create credentials › API token with the scopes read:jira-work write:jira-work read:jira-user read:confluence-content.all write:confluence-content read:confluence-space.summary write:confluence-file search:confluence; Atlassian shows it only once	Atlassian-API-Token, verborgen gespeichert. Ein Token erreicht Jira und Confluence. Öffne in admin.atlassian.com Directory › Service accounts, lege einen mit den App-Rollen für Jira und Confluence an und füge ihn den Bereichen hinzu, in denen er arbeitet, dann Create credentials › API token mit den Scopes read:jira-work write:jira-work read:jira-user read:confluence-content.all write:confluence-content read:confluence-space.summary write:confluence-file search:confluence; Atlassian zeigt ihn nur einmal
-Zephyr Scale API token, kept hidden. Sign in to Jira as the user it acts as, open ⚙ › Apps › Zephyr API Access Tokens and generate one	Zephyr-Scale-API-Token, verborgen gespeichert. Melde dich in Jira als der Benutzer an, für den es handelt, öffne ⚙ › Apps › Zephyr API Access Tokens und erzeuge eines
-SonarQube token, kept hidden. In SonarQube open My Account › Security and generate a user token	SonarQube-Token, verborgen gespeichert. Öffne in SonarQube My Account › Security und erzeuge ein User-Token
-Sign in with SonarQube in the browser: it hands over a user token	Im Browser bei SonarQube anmelden: es übergibt ein User-Token
-Use a user token you generate yourself	Ein selbst erzeugtes User-Token verwenden
+API token	API-Token
+User token	Benutzertoken
+Sign in with SonarQube	Mit SonarQube anmelden
 API ID	API ID
-Veracode API ID, from your account menu › API Credentials	Veracode-API-ID, aus deinem Kontomenü › API Credentials
-Veracode API key, kept hidden; it is shown with the API ID when the credentials are generated	Veracode-API-Key, verborgen gespeichert; er wird beim Erzeugen der Zugangsdaten zusammen mit der API ID gezeigt
-Figma personal access token, kept hidden. In Figma open Settings › Security › Personal access tokens and create one with the file_content:read scope	Figma-Personal-Access-Token, verborgen gespeichert. Öffne in Figma Settings › Security › Personal access tokens und erstelle eines mit dem Scope file_content:read
-Sign in with Figma: your own account, as Figma's desktop app does	Bei Figma anmelden: dein eigenes Konto, wie Figmas Desktop-App
-Use a personal access token	Ein Personal Access Token verwenden
+Personal access token	Persönliches Zugriffstoken
+Sign in with Figma	Mit Figma anmelden
 API key	API key
-Datadog API key, kept hidden. In Datadog open Organization Settings › API Keys › New Key, named after this service so it can be revoked on its own	Datadog-API-Key, verborgen gespeichert. Öffne in Datadog Organization Settings › API Keys › New Key und benenne ihn nach diesem Dienst, damit er einzeln widerrufen werden kann
 App key	App key
-Datadog application key, kept hidden. An admin creates a service account with the Datadog Read Only Role in Organization Settings › Service Accounts, then New Key in its panel; it is shown only once	Datadog-Application-Key, verborgen gespeichert. Ein Admin legt in Organization Settings › Service Accounts einen Service-Account mit der Datadog Read Only Role an, dann New Key in dessen Panel; er wird nur einmal gezeigt
+Application key	Anwendungsschlüssel
 Datadog refused the API key. Copy the key itself from Organization Settings › API Keys: 32 characters, not its Key ID and not the application key, which has 40. If it is right, the organization may take API calls only from its own network (IP allowlist): connect from there or through the VPN.	Datadog hat den API key abgelehnt. Kopiere den Schlüssel selbst aus Organization Settings › API Keys: 32 Zeichen, nicht seine Key ID und nicht den Application Key, der 40 hat. Stimmt er, nimmt die Organisation API-Aufrufe vielleicht nur aus ihrem eigenen Netz an (IP-Allowlist): verbinde dich von dort oder über das VPN.
 Datadog accepted the API key but refused the application key. Copy it again from the service account's panel (40 characters) and check that its role reads monitors (monitors_read).	Datadog hat den API key angenommen, aber den Application Key abgelehnt. Kopiere ihn erneut aus dem Panel des Service-Accounts (40 Zeichen) und prüfe, dass seine Rolle Monitore lesen darf (monitors_read).
-Sign in with Datadog in the browser: its MCP server, as you	Im Browser bei Datadog anmelden: sein MCP-Server, als du
-Use a service account: its API key and application key, the REST API	Einen Service-Account verwenden: sein API key und Application Key, die REST-API
-Datadog alerts, each investigated by the sre agent	Datadog-Alarme, jeder vom sre-Agenten untersucht
+Sign in with Datadog	Mit Datadog anmelden
+Service account	Dienstkonto
+Datadog alerts	Datadog-Alarme
 Find the open specs that touch the same things and the ones the integration branch has overtaken.	Finde die offenen Specs, die dieselben Dinge berühren, und die, die der Integrationsbranch überholt hat.
 Have the change reviewed against its spec by three independent agents, then fix and review again.	Lass die Änderung von drei unabhängigen Agenten gegen ihre Spec prüfen, dann korrigieren und erneut prüfen.
 Implement an approved change spec on the task branch, with tests and evidence.	Setze eine genehmigte Change-Spec auf dem Aufgabenbranch um, mit Tests und Nachweisen.
@@ -41,5 +35,4 @@ the three reviewers; another model than the author's catches what it misses	die 
 A command changed frozen acceptance tests: {}. They are being restored from git now, and the agent was told to restore what git cannot; check them with git before trusting a green run.	Ein Befehl hat eingefrorene Abnahmetests geändert: {}. Sie werden jetzt aus git wiederhergestellt, und der Agent wurde angewiesen, wiederherzustellen, was git nicht kann; prüfe sie mit git, bevor du einem grünen Lauf vertraust.
 A command changed frozen acceptance tests: {}. The agent was told to restore them and to tell you; check them with git before trusting a green run.	Ein Befehl hat eingefrorene Abnahmetests geändert: {}. Der Agent wurde angewiesen, sie wiederherzustellen und dir Bescheid zu geben; prüfe sie mit git, bevor du einem grünen Lauf vertraust.
 Frozen acceptance tests are back as they were: {}.	Die eingefrorenen Abnahmetests sind wieder, wie sie waren: {}.
-GitHub personal access token, kept hidden. In GitHub open Settings › Developer settings › Personal access tokens › Fine-grained tokens and create one for the repositories it works in, with read and write access to Contents, Issues, Pull requests and Actions	Persönliches GitHub-Zugriffstoken, verborgen gespeichert. Öffne in GitHub Settings › Developer settings › Personal access tokens › Fine-grained tokens und erstelle eines für die Repositorys, in denen es arbeitet, mit Lese- und Schreibzugriff auf Contents, Issues, Pull requests und Actions
-Sign in with GitHub: the account gh is signed in to	Mit GitHub anmelden: das Konto, mit dem gh angemeldet ist
+Sign in with GitHub	Mit GitHub anmelden

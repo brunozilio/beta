@@ -1,6 +1,5 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, open, render, state, toast } from "./app.js";
-import { brand } from "./brand.js";
 import { repositoriesField } from "./folders.js";
 import { openMenu, toggleMenu } from "./menu.js";
 import { face } from "./cardprops.js";
@@ -229,7 +228,7 @@ function mountSquad(root, wanted) {
     paintSpaces();
     repos.update();
     const name = h("input.input", { value: draft.name, spellcheck: false, oninput: (event) => change("name", event.target.value) });
-    const context = h("textarea.input.sq-area", { placeholder: t("What should {} know before it starts?", brand.title), oninput: (event) => change("context", event.target.value) });
+    const context = h("textarea.input.sq-area", { oninput: (event) => change("context", event.target.value) });
     context.value = draft.context;
     replace(
       body,

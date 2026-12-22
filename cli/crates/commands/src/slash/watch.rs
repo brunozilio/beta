@@ -12,7 +12,7 @@ impl Command for Watch {
     }
 
     fn description(&self) -> &'static str {
-        tr!("watch services and clocks from the daemon and open each run")
+        tr!("watch services and clocks")
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

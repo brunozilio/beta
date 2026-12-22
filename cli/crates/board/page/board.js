@@ -100,7 +100,7 @@ export function mountBoard(root) {
   const unwatch = watchCardKeys(columns);
 
   function column({ spec, count, cards }) {
-    const body = h("div.column-body", {}, cards.length ? cards.map((card) => tile(card, update)) : spec.empty && h("div.column-empty", {}, spec.empty()));
+    const body = h("div.column-body", {}, cards.map((card) => tile(card, update)));
     const element = h(
       "section.column",
       {

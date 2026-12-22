@@ -139,5 +139,4 @@ fn a_browser_that_does_not_open_keeps_the_sign_in_waiting_on_its_link() {
     let shown = theme::strip(&described(&theme, Some(&offer), 200).join(" "));
     assert!(shown.contains("Could not open a browser here"), "{shown}");
     assert!(shown.contains(url), "{shown}");
-    assert!(shown.contains("copy its address and paste it"), "{shown}");
 }

@@ -11,7 +11,7 @@ impl Command for Status {
     }
 
     fn description(&self) -> &'static str {
-        tr!("show the model, mode, session, usage and context")
+        tr!("show the session status")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {

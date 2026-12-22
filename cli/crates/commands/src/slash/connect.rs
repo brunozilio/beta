@@ -11,7 +11,7 @@ impl Command for Connect {
     }
 
     fn description(&self) -> &'static str {
-        tr!("open a session on a server, signing in through the browser: /connect <address>")
+        tr!("open a session on a server")
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {

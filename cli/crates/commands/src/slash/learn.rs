@@ -13,7 +13,7 @@ impl Command for Learn {
     }
 
     fn description(&self) -> &'static str {
-        tr!("read the last insight in full, or /learn known if you already know it")
+        tr!("read the last insight")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
@@ -39,8 +39,6 @@ impl Command for Learn {
 }
 
 fn nothing(app: &App) -> Result<(), String> {
-    let said = tr!(
-        "There is nothing to learn about yet. Turn on /insights to be told when something matters."
-    );
+    let said = tr!("There is nothing to learn about yet.");
     panel::show(app, tr!("Learn"), &[said])
 }

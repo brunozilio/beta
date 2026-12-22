@@ -13,9 +13,7 @@ impl Command for Advisor {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "let the agent consult a stronger model that reviews the whole conversation: /advisor on or off"
-        )
+        tr!("turn the advisor on or off")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
@@ -37,9 +35,7 @@ impl Command for Advisor {
         app.session
             .set_section(ADVISOR_KEY, Some(json::Value::Bool(on)))?;
         let said = if on {
-            tr!(
-                "The advisor is on: the agent can consult a stronger model, which reads the whole conversation."
-            )
+            tr!("The advisor is on.")
         } else {
             tr!("The advisor is off.")
         };

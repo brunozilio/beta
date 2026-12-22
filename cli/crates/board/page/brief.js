@@ -40,7 +40,7 @@ function criterionRow(one, drive, changed) {
     { type: "button", disabled: !drive, "aria-pressed": String(one.done), "aria-label": t("Done|criterion") },
     mark(one.done ? "done" : "box"),
   );
-  const text = h("span.bf-text", editable(drive, t("How will we know it worked?"), t("Acceptance criterion")), one.text);
+  const text = h("span.bf-text", editable(drive, t("Acceptance criterion"), t("Acceptance criterion")), one.text);
   box.addEventListener("click", () => {
     one.done = !one.done;
     box.classList.toggle("done", one.done);

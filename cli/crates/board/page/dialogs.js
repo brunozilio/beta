@@ -136,7 +136,7 @@ function form(dialog, send, kept) {
           "aria-label": step.header || step.title,
           oninput: (event) => (kept.answers[index] = event.target.value),
         });
-    return h("label.dialog-step", {}, h("span.dialog-label", {}, step.header || ""), step.title ? h("span.dialog-about", {}, step.title) : null, field);
+    return h("label.dialog-step", {}, h("span.dialog-label", {}, step.header || ""), step.title && step.title !== step.header ? h("span.dialog-about", {}, step.title) : null, field);
   });
   const submit = () => send({ value: { done: steps.map((_step, index) => (shown(steps, kept.answers, index) ? kept.answers[index] ?? "" : "")) } });
   return [
@@ -221,7 +221,7 @@ function signing(dialog, send, kept) {
     dialog.code ? h("p.sign-code", {}, t("Code"), h("code", {}, dialog.code)) : null,
     dialog.code
       ? null
-      : h("details.sign-paste", { open: Boolean(dialog.problem) }, h("summary", {}, t("The page did not load at the end?")), h("p", {}, t("Copy its address and paste it here.")), h("div.row", {}, field, h("button.btn", { onclick: deliver }, t("Send")))),
+      : h("details.sign-paste", { open: Boolean(dialog.problem) }, h("summary", {}, t("Paste the address")), h("div.row", {}, field, h("button.btn", { onclick: deliver }, t("Send")))),
     dialog.problem ? h("p.sign-problem", { role: "alert" }, dialog.problem) : null,
   ].filter(Boolean);
 }

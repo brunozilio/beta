@@ -110,11 +110,7 @@ fn edit(app: &mut App, path: &str, shown: &str) -> Result<(), String> {
         app.host.lent.files.write(path, "")?;
     }
     let editor = app.console.edit(path)?;
-    app.console.brief(&tr!(
-        "Opened {} in {} · To use a different editor, set $EDITOR or $VISUAL",
-        shown,
-        editor
-    ))
+    app.console.brief(&tr!("Opened {} in {}", shown, editor))
 }
 
 fn reveal(app: &mut App) -> Result<(), String> {

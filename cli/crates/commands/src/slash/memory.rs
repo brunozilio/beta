@@ -11,7 +11,7 @@ impl Command for Memory {
     }
 
     fn description(&self) -> &'static str {
-        tr!("edit the memory and the rules the agent reads, and turn auto memory on or off")
+        tr!("edit the memory and the rules")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {

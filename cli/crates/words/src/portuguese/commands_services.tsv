@@ -3,15 +3,12 @@
 1. Turn on Developer mode.	1. Ative o Modo do desenvolvedor.
 2. Click Load unpacked.	2. Clique em Carregar sem compactação.
 3. Pick this folder:	3. Escolha esta pasta:
-A language server gives the agent go-to-definition, references and error checking.	Um servidor de linguagem dá ao agente ir para a definição, referências e verificação de erros.
-A short name: lowercase letters, digits and dashes	Um nome curto: letras minúsculas, dígitos e hifens
 API key for {}	API key de {}
 About	Sobre
 Address	Endereço
 Address of the MCP server, such as mcp.example.com/mcp	Endereço do servidor MCP, como mcp.example.com/mcp
 Address of your {}, such as {}	Endereço do seu {}, como {}
 Another Chromium browser	Outro navegador Chromium
-Authorization: a token sent with each call	Authorization: um token enviado em cada chamada
 Browser	Navegador
 Browser · step 1 of 2: choose the browser	Navegador · passo 1 de 2: escolha o navegador
 Browser · step 2 of 2: load the extension	Navegador · passo 2 de 2: carregue a extensão
@@ -23,15 +20,13 @@ Connect	Conectar
 Connect a phone	Conectar um celular
 Connect a provider	Conectar um provedor
 Connect an MCP server	Conectar um servidor MCP
-Connect an MCP server with {}.	Conecte um servidor MCP com {}.
 Connect one with /provider <provider>.	Conecte um com /provider <provedor>.
 Connect {}	Conectar {}
 Connected {} as {}, with your own session.	{} conectado como {}, com a sua própria sessão.
 Connected {} at {}: the credentials belong there, not to {}.	{} conectado em {}: as credenciais são de lá, não de {}.
 Connected {} through the browser	{} conectado pelo navegador
-Connected {}. Choose a model with /model.	{} conectado. Escolha um modelo com /model.
-Connected {}. The agent reaches it with ConnectorGet and ConnectorPost.	{} conectado. O agente acessa com ConnectorGet e ConnectorPost.
-Connected {}: {}. The agent reaches it with ConnectorCall.	{} conectado: {}. O agente acessa com ConnectorCall.
+Connected {}.	{} conectado.
+Connected {}: {}.	{} conectado: {}.
 Connectors	Conectores
 Copied the path.	Caminho copiado.
 Copy the path	Copiar o caminho
@@ -41,24 +36,18 @@ Disable all recommendations	Desativar todas as recomendações
 Disconnect	Desconectar
 Disconnect this session	Desconectar esta sessão
 Disconnected {}.	{} desconectado.
-Each new alert starts a run that follows the prompt the plugin gave this watch.	Cada alerta novo abre uma execução que segue o prompt que o plugin deu a esta vigia.
-Each run is a session the daemon starts in this folder.	Cada execução é uma sessão que o daemon inicia nesta pasta.
 Every	A cada
-Every {} minutes the daemon asks {} which monitors are alerting, without a model.	A cada {} minutos o daemon pergunta ao {} quais monitores estão em alerta, sem usar modelo.
 Extension:	Extensão:
 Files	Arquivos
 How	Como
-How many minutes between runs	Quantos minutos entre as execuções
-How the server authenticates	Como o servidor autentica
+Minutes between runs	Minutos entre execuções
 How to connect {}	Como conectar {}
-In the macOS file window, Cmd+Shift+G lets you paste the path.	Na janela de arquivos do macOS, Cmd+Shift+G deixa você colar o caminho.
 Install	Instalar
 Install the {} language server?	Instalar o servidor de linguagem de {}?
 Installed the {} language server ({}). LSP answers for {} files now.	Servidor de linguagem de {} instalado ({}). O LSP já responde para arquivos {}.
 Installing the {} language server ({})…	Instalando o servidor de linguagem de {} ({})…
 It runs within 20 seconds.	Ele roda em até 20 segundos.
 Its runs are forgotten; their conversations stay in /resume.	As execuções dele são esquecidas; as conversas continuam no /resume.
-Its runs show in /watch.	As execuções aparecem no /watch.
 Kind	Tipo
 Language server recommendation	Recomendação de servidor de linguagem
 Language server recommendations are on again.	As recomendações de servidor de linguagem foram religadas.
@@ -73,9 +62,9 @@ No authentication	Sem autenticação
 No phone is following it now.	Nenhum celular está acompanhando agora.
 No run yet.	Nenhuma execução ainda.
 No service is connected.	Nenhum serviço conectado.
-Not connected yet: {}. Connect one with /tools add <name>.	Ainda não conectados: {}. Conecte um com /tools add <nome>.
+Not connected yet: {}.	Ainda não conectados: {}.
 Not now	Agora não
-OAuth: sign in on the browser	OAuth: entrar pelo navegador
+OAuth	OAuth
 On a clock	Num horário
 Open chrome://extensions in your browser.	Abra chrome://extensions no seu navegador.
 Pause	Pausar
@@ -108,11 +97,10 @@ This run did not start: {}	Esta execução não iniciou: {}
 This run ended before it saved a conversation.	Esta execução terminou antes de salvar uma conversa.
 This run has no session yet; try again in a moment.	Esta execução ainda não tem sessão; tente de novo daqui a pouco.
 This session is disconnected from the phone	Esta sessão foi desconectada do celular
-This session is on the phone · /remote-control connect adds another phone	Esta sessão está no celular · /remote-control connect adiciona outro celular
 This session is on the phone.	Esta sessão está no celular.
-Through the browser: your own signed-in session	Pelo navegador: a sua própria sessão logada
+Through the browser	Pelo navegador
 Token	Token
-Token of the server, kept hidden	Token do servidor, guardado oculto
+Token of the server	Token do servidor
 Tools	Ferramentas
 Triggered by: {}	Disparado por: {}
 Turn recommendations back on	Religar as recomendações
@@ -123,11 +111,10 @@ Waiting for the extension to connect…	Aguardando a extensão conectar…
 Watch its alerts	Monitorar os alertas
 Watch {} alerts?	Monitorar os alertas do {}?
 Watches	Watches
-What each run does, as you would ask it	O que cada execução faz, como você pediria
 Where	Onde
 Where your {} runs	Onde o seu {} roda
 Which browser should load the extension?	Qual navegador deve carregar a extensão?
-With a token: the REST API	Com um token: a API REST
+With a token	Com um token
 a key typed here stays on the screen; use /provider {} key and type it in the hidden field, or set {}	uma chave digitada aqui fica na tela; use /provider {} key e digite no campo oculto, ou defina {}
 a token typed here stays on the screen; give the name of the environment variable that holds it, such as JIRA_TOKEN	um token digitado aqui fica na tela; informe o nome da variável de ambiente que guarda ele, como JIRA_TOKEN
 available ({})	disponível ({})
@@ -192,10 +179,10 @@ working	trabalhando
 this screen cannot open a folder; open {} by hand	esta tela não abre pastas; abra {} manualmente
 this screen cannot open an editor; open {} by hand	esta tela não abre um editor; abra {} manualmente
 Arguments	Argumentos
-Arguments of {} as a JSON object; its fields: {}	Argumentos de {} como um objeto JSON; seus campos: {}
+Arguments of {}, in JSON: {}	Argumentos de {}, em JSON: {}
 Asking which events it sends	Perguntando quais eventos ele envia
 Events of {}	Eventos de {}
-How many minutes between checks	Quantos minutos entre as verificações
+Minutes between checks	Minutos entre verificações
 On an MCP event	Num evento MCP
 Which MCP server sends the event?	Qual servidor MCP envia o evento?
 Which event starts a run?	Qual evento começa uma execução?
@@ -203,17 +190,12 @@ give the arguments as a JSON object	informe os argumentos como um objeto JSON
 {} sends no event this program can listen for; webhooks need an address the internet reaches	{} não envia nenhum evento que este programa possa ouvir; webhooks precisam de um endereço que a internet alcance
 HMAC-SHA256 of the body	HMAC-SHA256 do corpo
 Header	Cabeçalho
-Its address shows when you open it in /watch.	O endereço aparece quando você o abre em /watch.
 New address	Novo endereço
 No signature	Sem assinatura
-No watch yet. A watch checks a service, waits for webhooks or runs on a clock while no terminal is open, and each run is a session you can open here.	Nenhum watch ainda. Um watch verifica um serviço, espera webhooks ou roda num horário enquanto nenhum terminal está aberto, e cada execução é uma sessão que você pode abrir aqui.
+No watch yet.	Nenhum watch ainda.
 On a webhook	Num webhook
 Secret	Segredo
 Signature	Assinatura
-The header the signature comes in	O cabeçalho em que vem a assinatura
-The secret the sender signs with, kept hidden	O segredo com que o remetente assina, mantido oculto
-What each run does with the event, as you would ask it	O que cada execução faz com o evento, como você pediria
-Whether the sender signs each event with a shared secret	Se o remetente assina cada evento com um segredo compartilhado
 address: {}	endereço: {}
 no public address yet: {}	ainda sem endereço público: {}
 no public address yet; the daemon opens one within 20 seconds	ainda sem endereço público; o daemon abre um em até 20 segundos
@@ -222,8 +204,8 @@ the form came back incomplete; try again	o formulário voltou incompleto; tente 
 this screen cannot copy; select the text instead	esta tela não copia; selecione o texto
 /{} changes the whole server; ask an administrator	/{} muda o servidor inteiro; peça a um administrador
 a server is connected from a terminal; run {} connect in one	um servidor se conecta por um terminal; rode {} connect em um
-open a session on a server, signing in through the browser: /connect <address>	abrir uma sessão em um servidor, entrando pelo navegador: /connect <endereço>
-leave the server this terminal is connected to and forget it	sair do servidor a que este terminal está conectado e esquecer ele
+open a session on a server	abrir uma sessão em um servidor
+leave the server	sair do servidor
 /{} changes the accounts of whoever opened this session; open one of your own	/{} muda as contas de quem abriu esta sessão; abra uma sua
 {} connects by signing in on the browser; open /tools in the terminal and pick it	{} conecta pelo login no navegador; abra /tools no terminal e escolha-o
 connect your own GitHub in My account first	conecte o seu próprio GitHub em Minha conta primeiro

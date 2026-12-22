@@ -11,7 +11,7 @@ impl Command for Disconnect {
     }
 
     fn description(&self) -> &'static str {
-        tr!("leave the server this terminal is connected to and forget it")
+        tr!("leave the server")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {

@@ -37,7 +37,6 @@ the watches are not running: {}	las vigilancias no están en marcha: {}
 There is nothing to rewind.	No hay nada que retroceder.
 this computer has no network address; join a Wi-Fi network or a VPN and try again	este equipo no tiene dirección de red; conéctate a una red Wi-Fi o a una VPN e inténtalo de nuevo
 This is the session you are in; leave it with ctrl+c.	Esta es la sesión en la que estás; sal con ctrl+c.
-This waits until you finish in the browser.	Esto espera hasta que termines en el navegador.
 waiting for your answer	esperando tu respuesta
 working	trabajando
 Yes	Sí
@@ -195,7 +194,6 @@ SSO is not set up on this server yet.	El SSO aún no está configurado en este s
 Could not open a browser here. Open this link on any device:	No se pudo abrir un navegador aquí. Abre este enlace en cualquier dispositivo:
 Paste the address	Pegar la dirección
 Address the browser ended on	Dirección en la que terminó el navegador
-If the browser ends on a page that does not load, copy its address and paste it here.	Si el navegador termina en una página que no carga, copia su dirección y pégala aquí.
 Finishing the sign-in…	Terminando el inicio de sesión…
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update lleva este programa a la última versión; para el servidor, usa {0} cloud update.
 Cannot find this program to update it: {}	No se pudo encontrar este programa para actualizarlo: {}
@@ -249,12 +247,12 @@ Listening and speaking now run {}; it takes effect from the next /voice	Escuchar
 The voice is now {}; it is heard from the next /voice	La voz ahora es {}; habla desde el próximo /voice
 Turning the voice on...	Encendiendo la voz...
 Voice	Voz
-Voice on, {0}, with {1}: speak and pause to send; speak over the answer to cut it short. /voice stops.	Voz encendida, {0}, con {1}: habla y haz una pausa para enviar; habla encima de la respuesta para cortarla. /voice la apaga.
+Voice on, {0}, with {1}.	Voz encendida, {0}, con {1}.
 Voice runs	La voz funciona
 Voice turned off.	Voz apagada.
 on the server	en el servidor
 on this computer	en este ordenador
-talk with the agent out loud; /voice again stops	habla con el agente en voz alta; /voice otra vez la apaga
+talk with the agent out loud	hablar con el agente en voz alta
 the microphone gives only silence; allow this terminal in System Settings, Privacy & Security, Microphone, and try /voice again	el micrófono solo entrega silencio; permite este terminal en Ajustes del Sistema, Privacidad y seguridad, Micrófono, y prueba /voice otra vez
 the voice is not on this computer yet; run {} voice download	la voz aún no está en este ordenador; ejecuta {} voice download
 the voice stopped while starting	la voz se detuvo mientras se encendía
