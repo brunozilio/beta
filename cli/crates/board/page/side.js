@@ -24,6 +24,18 @@ async function switchSquad(id) {
   render();
 }
 
+export function pickSquad(anchor) {
+  toggleMenu({
+    anchor,
+    label: t("Squads"),
+    search: true,
+    placeholder: t("Switch squad…"),
+    numbers: true,
+    empty: t("No squads yet"),
+    groups: [{ label: t("Squads"), items: state.squads.map((each) => ({ label: each.name, icon: h("i.squad-dot"), on: each.id === state.squad, run: () => switchSquad(each.id) })) }],
+  });
+}
+
 function tipped(element, text, keys) {
   element.toggleAttribute("data-tip", !state.wide);
   if (!state.wide) element.dataset.tip = text;
@@ -34,14 +46,13 @@ function tipped(element, text, keys) {
 
 export function createSide() {
   const go = (place) => {
-    if (window.innerWidth <= 700) widen(false, false);
     if (typeof place === "string") goTo(place);
     else open(place);
   };
   const name = h("span.side-label.side-name");
   const team = h(
     "button.side-team",
-    { "aria-expanded": "false", onclick: () => (state.wide ? squads() : widen(true)) },
+    { "aria-expanded": "false", onclick: () => (state.wide ? pickSquad(team) : widen(true)) },
     h("span.side-icon.side-mark", {}, h("img", { src: LOGO, alt: "" }), icon("sidebar")),
     name,
     h("span.side-label.side-more", { "aria-hidden": "true" }, icon("updown")),
@@ -71,18 +82,6 @@ export function createSide() {
     tasks.element,
     h("div.side-list", {}, settings.element, me),
   );
-
-  function squads() {
-    toggleMenu({
-      anchor: team,
-      label: t("Squads"),
-      search: true,
-      placeholder: t("Switch squad…"),
-      numbers: true,
-      empty: t("No squads yet"),
-      groups: [{ label: t("Squads"), items: state.squads.map((each) => ({ label: each.name, icon: h("i.squad-dot"), on: each.id === state.squad, run: () => switchSquad(each.id) })) }],
-    });
-  }
 
   function account() {
     const shownAs = state.me.name || state.person;

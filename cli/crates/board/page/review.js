@@ -11,7 +11,8 @@ import { anchorOf, approveBlocked, bubblesView, fingerprint, mergeBlocked, METHO
 import { many, t } from "./words.js";
 import { changesView, clustersOf, flowsView, left, railView, reviewed, startOf, stepped, tabsOf, tabsView, waiting } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
-import { createStep, keepFocus } from "./reviewstep.js";
+import { reviewStep } from "./nextstep.js";
+import { createStep, keepFocus, nextOf } from "./reviewstep.js";
 import { neighbours } from "./stages.js";
 import { taskHop } from "./stepper.js";
 
@@ -71,7 +72,7 @@ export function mountReview(root, id, tools, pane = null) {
   const open = (element) => ({ paint: () => (element.inert = false), shut: () => false, onShut: () => {} });
   const sides = () =>
     pane?.sides([
-      { edge: "start", element: rail, fold: open(rail), show: t("Show clusters"), hide: t("Hide clusters") },
+      { edge: "start", element: rail, fold: open(rail), show: t("Show clusters"), hide: t("Hide clusters"), count: () => `${counted().done}/${counted().all}` },
       { edge: "end", element: side, fold: open(side), show: t("Show notes"), hide: t("Hide notes") },
     ]);
   sides();
@@ -300,10 +301,12 @@ export function mountReview(root, id, tools, pane = null) {
     });
   }
 
+  const nextCluster = () => pick(clusters.findIndex((each) => !reviewed(each, isViewed)));
+
   const step = createStep({
     id,
     onMark: markCluster,
-    onNext: () => pick(clusters.findIndex((each) => !reviewed(each, isViewed))),
+    onNext: nextCluster,
     onView: () => {
       const held = step.element.contains(document.activeElement);
       listed.viewNext();
@@ -329,7 +332,23 @@ export function mountReview(root, id, tools, pane = null) {
     ];
   }
 
+  function paintNext(card) {
+    if (!card || !files.length || busy) return pane?.next?.(null);
+    const notes = openThreads(threads()).filter(pending).length;
+    const decide = () => pane.reveal("end");
+    const steps = {
+      mark: { label: t("Mark reviewed"), run: markCluster },
+      next: { label: t("Next cluster"), run: nextCluster },
+      view: { label: t("Mark as viewed"), run: () => listed.viewNext() },
+      send: { label: many("Send {} note", "Send {} notes", notes), run: () => send(false) },
+      open: { label: t("Open pull request"), run: decide },
+      merge: { label: t("Merge"), run: decide },
+    };
+    pane?.next?.(steps[reviewStep(nextOf({ card, may: state.may, ...counted() }), !sendBlocked(notes, state.may))]);
+  }
+
   function paintSide(card) {
+    paintNext(card);
     if (!card || !files.length) return replace(side);
     const open = openThreads(threads());
     const waiting = open.filter(pending);

@@ -1,20 +1,18 @@
 import { h, icon, replace, relative } from "./dom.js";
-import { api, attempt, card as cardOf, open, state, toast } from "./app.js";
-import { briefSettled } from "./brief.js";
-import { hasRepos } from "./dock.js";
+import { api, attempt, card as cardOf, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { folding, restore, sash } from "./sash.js";
-import { brand } from "./brand.js";
-import { pullTitle } from "./cardview.js";
+import { taskStep } from "./nextstep.js";
 import { steersItself, typing } from "./rail.js";
 import { BRIEF, anchorsOf, changed, neighbours, reachOf, stagesOf, toneOf } from "./stages.js";
 import { stageHop, stagesPane, taskHop } from "./stepper.js";
 import { retry } from "./inboxitem.js";
 import { judgeable, verdictKey, verdictOf } from "./verdict.js";
+import { startTask, taskActions } from "./taskmenu.js";
 import { many, t } from "./words.js";
 import { slot } from "./slots.js";
 import "./taskfill.js";
@@ -68,32 +66,11 @@ export function mountSession(root, id, tools, pane) {
   grow.observe(inner);
   const fresh = () => current()?.worktree && pane.active() && loadDiff(true);
   window.addEventListener("focus", fresh);
-  pane.menu?.(menuGroups);
-
-  function menuGroups() {
-    const card = current();
-    if (!card) return [];
-    const reach = [];
-    if (card.link) reach.push({ label: t("Open issue"), note: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
-    if (card.pull) reach.push({ label: t("Pull request #{}", card.pull.number), note: pullTitle(card.pull), icon: card.pull.state === "MERGED" ? "merged" : "pull", run: () => window.open(card.pull.url, "_blank") });
-    if (card.worktree) reach.push({ label: t("Copy terminal command"), note: t("Open this worktree in a terminal"), icon: "terminal", run: copyCommand });
-    const act = [];
-    if (state.may.drive && card.column === "backlog" && card.state !== "running" && card.project) act.push({ label: t("Start planning"), icon: "play", run: start });
-    if (state.may.drive && card.worktree && hasRepos(card) && !card.pull && card.state !== "running") act.push({ label: t("Open pull request"), note: t("Push the branch"), icon: "pull", run: deliver });
-    if (state.may.drive && card.column !== "done") act.push({ label: t("Move to done"), icon: "check", run: done });
-    const end = state.may.drive ? [{ label: t("Delete task"), icon: "trash", run: remove }] : [];
-    return [{ items: reach }, { items: act }, { items: end }].filter((group) => group.items.length);
-  }
-
-  function copyCommand() {
-    const card = current();
-    navigator.clipboard?.writeText(`cd '${card.worktree}' && ${brand.name}`).then(() => toast(t("Command copied")));
-  }
+  pane.menu?.(() => taskActions(id, start));
 
   async function start() {
     if (inner.contains(document.activeElement)) document.activeElement.blur();
-    await briefSettled(id);
-    await attempt(() => api("POST", `/api/cards/${id}/start`));
+    await startTask(id);
   }
 
   function startOf(card) {
@@ -111,22 +88,6 @@ export function mountSession(root, id, tools, pane) {
     view.halted = true;
     toast(t("Task stopped"));
     update();
-  }
-
-  async function done() {
-    await attempt(() => api("POST", `/api/cards/${id}/move`, { column: "done" }));
-  }
-
-  async function deliver() {
-    const delivered = await attempt(() => api("POST", `/api/cards/${id}/deliver`));
-    if (delivered?.pull) toast(t("Pull request #{} opened", delivered.pull.number));
-  }
-
-  async function remove() {
-    const card = current();
-    if (!window.confirm(t("Delete “{}”? Unpushed work is lost.", card.title))) return;
-    const removed = await attempt(() => api("DELETE", `/api/cards/${id}`));
-    if (removed) open({ name: "board" });
   }
 
   function adopt(changed) {
@@ -365,6 +326,23 @@ export function mountSession(root, id, tools, pane) {
     if (target) pane.show(target.id);
   }
 
+  function answerNow() {
+    stick = true;
+    lock = Date.now() + LOCK;
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior: still.matches ? "auto" : "smooth" });
+  }
+
+  function paintNext(card) {
+    const steps = {
+      answer: { label: t("Answer|verb"), run: answerNow },
+      retry: { label: t("Retry"), run: again },
+      start: { label: t("Plan|verb"), run: start },
+      review: { label: t("Review"), run: () => pane.stage("review") },
+    };
+    const waits = Boolean(pendingAsk(card) || pendingDialog(card) || planShown(card));
+    pane.next?.(steps[taskStep(card, { may: state.may, waiting: waits, halted: view.halted, reviewable: changed(card, view) })]);
+  }
+
   function paintNav(card) {
     replace(
       nav,
@@ -552,6 +530,7 @@ export function mountSession(root, id, tools, pane) {
     lastState = card.state;
     paintFrame(card);
     paintStream(card);
+    paintNext(card);
     land(card);
     paintChanges(card);
   }

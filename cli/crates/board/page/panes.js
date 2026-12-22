@@ -1,11 +1,13 @@
 import { h, icon, replace } from "./dom.js";
-import { card, open, render, state } from "./app.js";
+import { card, goBack, open, render, state } from "./app.js";
 import { docOf } from "./diffs.js";
 import { beside, chosen, closed, focused, placed, swapped, tasked } from "./layout.js";
 import { toggleMenu } from "./menu.js";
 import { restore, sash } from "./sash.js";
-import { reachOf, stagesOf, toneOf } from "./stages.js";
+import { neighbours, reachOf, stagesOf, toneOf } from "./stages.js";
 import { stageHop } from "./stepper.js";
+import { createTaskHead, headGroups } from "./taskhead.js";
+import { taskActions } from "./taskmenu.js";
 import { createTop, trail } from "./top.js";
 import { otherOf, VIEWS, viewOf } from "./views.js";
 import { t } from "./words.js";
@@ -102,7 +104,8 @@ function createSlot(pane, place) {
   const top = createTop(open, { lead: [stepper, switcher], end: [chrome] });
   top.element.classList.add("pane-top");
   const body = h("div.pane-body");
-  element.append(top.element, body);
+  const head = createTaskHead({ onBack: goBack, groups: () => phoneGroups() });
+  element.append(head.element, top.element, body);
   const entry = pane.id ? viewOf(pane.look) : null;
   const slot = { key: keyOf(pane), pane, element, at: 0, narrow: false, tight: false, over: "", sides: [] };
   const go = (next) => open(next);
@@ -132,6 +135,7 @@ function createSlot(pane, place) {
       slot.menu = groups;
       paintChrome();
     },
+    next: head.next,
     reveal: (edge) => {
       const side = slot.sides.find((each) => each.edge === edge);
       if (!side) return;
@@ -163,6 +167,24 @@ function createSlot(pane, place) {
     const more = h("button.icon-btn.pane-tool.pane-more", { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": label, "data-tip": label }, icon("more"));
     more.addEventListener("click", () => toggleMenu({ anchor: more, label, groups: groups().filter((group) => group.items.length) }));
     return more;
+  }
+
+  function phoneGroups() {
+    const view = now();
+    const { prev, next } = neighbours(state, pane.id);
+    return headGroups({
+      views: entry ? VIEWS.filter((each) => each.needs === entry.needs && each.ready(pane.id)) : [],
+      look: pane.look,
+      onLook: slot.handle.look,
+      sides: slot.sides.filter((side) => !side.element.hidden),
+      over: slot.over,
+      onSide: (edge) => overlay(slot.over === edge ? "" : edge),
+      prev,
+      next,
+      onShow: slot.handle.show,
+      actions: slot.menu?.() || taskActions(pane.id),
+      onClose: view.panes.length > 1 ? () => go(closed(view, slot.at)) : null,
+    });
   }
 
   function paintChrome() {
@@ -256,7 +278,9 @@ function createSlot(pane, place) {
     const split = now().panes.length > 1;
     element.classList.toggle("active", split && now().at === at);
     top.update(crumbs());
-    if (entry?.stage && card(pane.id)) replace(stepper, stepperOf(slot, entry));
+    const item = card(pane.id);
+    head.update(item, item ? stagesOf(item)[reachOf(item)] : null);
+    if (entry?.stage && item) replace(stepper, stepperOf(slot, entry));
     slot.mounted.update();
     paintSwitch();
     paintChrome();
