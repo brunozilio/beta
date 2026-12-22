@@ -57,8 +57,6 @@ proper() {
 target() {
   case "$(uname -s)-$(uname -m)" in
     Linux-x86_64 | Linux-amd64) echo x86_64-unknown-linux-musl ;;
-    Linux-aarch64 | Linux-arm64) echo aarch64-unknown-linux-musl ;;
-    Darwin-arm64) echo aarch64-apple-darwin ;;
     *) fail "there is no build for $(uname -s) $(uname -m); build it from https://github.com/$repository" ;;
   esac
 }

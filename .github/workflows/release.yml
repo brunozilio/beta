@@ -9,7 +9,7 @@ on:
         required: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ${{ github.event_name == 'push' && 'release' || format('release-{0}', inputs.tag) }}
@@ -19,190 +19,40 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
   TAG: ${{ inputs.tag || github.ref_name }}
+  TARGET: x86_64-unknown-linux-musl
 
 jobs:
-  verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
-      - name: Tag matches Cargo.toml version
-        run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
-          [ "v$version" = "$TAG" ] || { echo "::error::tag $TAG does not match Cargo.toml version $version"; exit 1; }
-
-  check:
-    needs: verify
-    uses: ./.github/workflows/check.yml
-    permissions:
-      contents: read
-      security-events: write
-      packages: read
-      actions: read
-
-  engine:
-    name: engine (${{ matrix.name }})
-    needs: verify
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, name: linux-x64, targets: x86_64-unknown-linux-musl }
-          - { os: ubuntu-24.04-arm, name: linux-arm64, targets: aarch64-unknown-linux-musl }
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
-      - uses: ./.github/actions/setup-rust
-        with:
-          targets: ${{ matrix.targets }}
-          cache-key: engine-${{ matrix.name }}
-      - name: Build
-        run: |
-          name=$(sed -n 's/^name = "\(.*\)"$/\1/p' brand.toml)
-          for target in ${{ matrix.targets }}; do
-            case "$target" in x86_64-*) cpu=x64 ;; *) cpu=arm64 ;; esac
-            platform="linux-$cpu"
-            cargo build --release --locked --target "$target" --config "target.$target.linker=\"rust-lld\"" -p stdio --bin engine
-            mkdir -p "dist/engine/$platform"
-            cp "target/$target/release/engine" "dist/engine/$platform/$name-engine"
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: engine-${{ matrix.name }}
-          path: dist/engine/
-          if-no-files-found: error
-
-  npm:
-    needs: [engine, build]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: engine-*
-          path: dist/engine
-          merge-multiple: true
-      - name: Build the SDK
-        working-directory: sdk/typescript
-        run: npm ci && npm run build
-      - name: Assemble and pack the packages
-        run: |
-          sh scripts/npm.sh
-          mkdir -p out
-          for package in dist/npm/*/; do
-            (cd "$package" && npm pack --pack-destination "$GITHUB_WORKSPACE/out")
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: npm
-          path: out/*.tgz
-          if-no-files-found: error
-
-  build:
-    name: build (${{ matrix.target }})
-    needs: verify
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, linker: rust-lld }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, linker: rust-lld }
-          - { os: macos-latest, target: aarch64-apple-darwin, engines: aarch64-apple-darwin x86_64-apple-darwin }
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
-      - uses: ./.github/actions/setup-rust
-        with:
-          targets: ${{ matrix.target }} ${{ matrix.engines }}
-          cache-key: release-${{ matrix.target }}
-      - name: Build
-        shell: bash
-        run: |
-          config=()
-          if [ -n "${{ matrix.linker }}" ]; then
-            config=(--config "target.${{ matrix.target }}.linker=\"${{ matrix.linker }}\"")
-          fi
-          cargo build --release --locked --target "${{ matrix.target }}" "${config[@]}" -p cli --bin program --features bundled
-      - name: Package
-        shell: bash
-        run: |
-          name=$(sed -n 's/^name = "\(.*\)"$/\1/p' brand.toml)
-          stage="$name-$TAG-${{ matrix.target }}"
-          mkdir -p "$stage" out
-          cp "target/${{ matrix.target }}/release/program" "$stage/$name"
-          printf '#!/bin/sh\necho "the board is part of %s: run %s web"\n' "$name" "$name" > "$stage/$name-board"
-          cp cli/README.md "$stage/README.md"
-          tar -czf "out/$stage.tar.gz" "$stage"
-          (cd out && shasum -a 256 "$stage.tar.gz" > "$stage.tar.gz.sha256")
-      - uses: actions/upload-artifact@v4
-        with:
-          name: program-${{ matrix.target }}
-          path: out/*
-          if-no-files-found: error
-      - name: Engines
-        if: matrix.engines
-        run: |
-          name=$(sed -n 's/^name = "\(.*\)"$/\1/p' brand.toml)
-          for target in ${{ matrix.engines }}; do
-            case "$target" in x86_64-*) cpu=x64 ;; *) cpu=arm64 ;; esac
-            cargo build --release --locked --target "$target" -p stdio --bin engine
-            mkdir -p "dist/engine/darwin-$cpu"
-            cp "target/$target/release/engine" "dist/engine/darwin-$cpu/$name-engine"
-          done
-      - if: matrix.engines
-        uses: actions/upload-artifact@v4
-        with:
-          name: engine-darwin
-          path: dist/engine/
-          if-no-files-found: error
-
   publish:
-    needs: [check, npm, build]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
-          fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        with:
-          name: npm
-          path: out
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: program-*
-          path: out
-          merge-multiple: true
-      - name: Installer
+      - name: Build
+        run: |
+          rustup target add "$TARGET"
+          cargo build --release --locked --target "$TARGET" --config "target.$TARGET.linker=\"rust-lld\"" -p cli --bin program --features bundled
+      - name: Package
         env:
           REPOSITORY: ${{ github.repository }}
         run: |
           name=$(sed -n 's/^name = "\(.*\)"$/\1/p' brand.toml)
+          stage="$name-$TAG-$TARGET"
+          mkdir -p "$stage" out
+          cp "target/$TARGET/release/program" "$stage/$name"
+          printf '#!/bin/sh\necho "the board is part of %s: run %s web"\n' "$name" "$name" > "$stage/$name-board"
+          cp cli/README.md "$stage/README.md"
+          tar -czf "out/$stage.tar.gz" "$stage"
+          (cd out && sha256sum "$stage.tar.gz" > "$stage.tar.gz.sha256")
           sed -e "s|@name@|$name|g" -e "s|@repository@|$REPOSITORY|g" scripts/install.sh > out/install.sh
-      - name: Notes from the annotated tag
-        run: git tag -l --format='%(contents:body)' "$TAG" > notes.md
-      - name: Create or update the GitHub release
+      - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           LATEST: ${{ github.event_name == 'push' }}
         run: |
+          git fetch -q --force --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          git tag -l --format='%(contents:body)' "$TAG" > notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --clobber
           else

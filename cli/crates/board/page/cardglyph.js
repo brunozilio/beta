@@ -36,10 +36,11 @@ export function stageOf(card) {
   return STAGES.find((spec) => spec.id === card.column)?.stage || "brief";
 }
 
-export function rowGlyph(card) {
-  const name = viewOf(card).glyph;
+export function rowGlyph(card, view) {
+  const name = view.glyph;
   if (name === "work") return h("span.row-glyph.g-work", {}, working());
-  if (name) return h(`span.row-glyph.g-${name}`, {}, svg(GLYPHS[name], name === "stop" ? 14 : 16));
+  const look = [`g-${name}`, `k-${view.kind}`, view.tone, view.needs ? "needs" : ""].filter(Boolean).join(" ");
+  if (name) return h("span.row-glyph", { class: look }, svg(GLYPHS[name], name === "stop" ? 14 : 16));
   return h("span.row-glyph", {}, stageMark(stageOf(card)));
 }
 

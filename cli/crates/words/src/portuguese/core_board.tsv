@@ -190,3 +190,5 @@ the audit filter `outcome` is done, refused or failed	o filtro `outcome` da audi
 the audit filter `via` is a way in such as web or terminal	o filtro `via` da auditoria é um acesso, como web ou terminal
 the audit filter `{}` is not a time in milliseconds; pick the period again	o filtro `{}` da auditoria não é um horário em milissegundos; escolha o período de novo
 the audit filter `{}` is too long or holds a control character; choose it again from the list	o filtro `{}` da auditoria é longo demais ou tem um caractere de controle; escolha-o de novo na lista
+the gh on the server is too old to sign in here; update gh there and connect again	o gh do servidor é antigo demais para entrar por aqui; atualize o gh lá e conecte de novo
+gh ended the sign-in without saying why; connect again	o gh encerrou o login sem dizer o motivo; conecte de novo

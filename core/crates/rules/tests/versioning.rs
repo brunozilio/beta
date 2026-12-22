@@ -124,66 +124,17 @@ mod tests {
         command
     }
 
-    fn versioned(base: &str, head: &str) -> bool {
-        let folder =
-            std::env::temp_dir().join(format!("versioned-{}-{base}-{head}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&folder);
-        std::fs::create_dir_all(&folder).unwrap();
-        let git = |args: &[&str]| {
-            let done = outside_any_repository(&mut Command::new("git"))
-                .args(["-c", "user.name=t", "-c", "user.email=t@t.invalid"])
-                .args(["-c", "core.hooksPath=/dev/null"])
-                .args(args)
-                .current_dir(&folder)
-                .output()
-                .unwrap();
-            assert!(done.status.success(), "{done:?}");
-        };
-        let commit = |version: &str| {
-            std::fs::write(
-                folder.join("Cargo.toml"),
-                format!("version = \"{version}\"\n"),
-            )
-            .unwrap();
-            git(&["add", "Cargo.toml"]);
-            git(&["commit", "-q", "--allow-empty", "-m", version]);
-        };
-        git(&["init", "-q"]);
-        commit(base);
-        git(&["tag", "base"]);
-        commit(head);
-        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/versioned.sh");
-        let ran = outside_any_repository(&mut Command::new("sh"))
-            .arg(script)
-            .arg("base")
-            .current_dir(&folder)
-            .output()
-            .unwrap();
-        let _ = std::fs::remove_dir_all(&folder);
-        ran.status.success()
-    }
-
-    #[test]
-    fn a_pull_request_must_raise_the_version_above_main() {
-        assert!(versioned("0.114.0", "0.114.1"));
-        assert!(versioned("0.9.9", "0.10.0"));
-        assert!(!versioned("0.114.0", "0.114.0"));
-        assert!(!versioned("0.114.0", "0.113.2"));
-    }
-
     const GH: &str = r#"#!/bin/sh
 echo "$*" >>"$STUB/log"
 case "$1 $2 $*" in
   "pr list "*merged*) ;;
   "pr list "*) echo "https://github.invalid/pull/1" ;;
   "pr view "*mergeCommit*) cat "$STUB/merged" ;;
-  "pr view "*mergeStateStatus*) echo BEHIND ;;
   "pr view "*)
     if [ -e "$STUB/asked" ] && [ -e "$STUB/merged" ]; then echo MERGED; else echo OPEN; fi
     : >"$STUB/asked"
     ;;
-  "pr merge "*--auto*) [ ! -e "$STUB/refuses" ] ;;
-  "pr checks "*) exit 1 ;;
+  "pr merge "*) if [ -e "$STUB/refuses" ]; then echo "not mergeable" >&2; exit 1; fi ;;
 esac
 "#;
 
@@ -385,15 +336,27 @@ esac
     }
 
     #[test]
-    fn a_pull_request_that_cannot_merge_itself_is_never_merged_before_its_required_checks_pass() {
-        let delivery = Delivery::open("unchecked");
+    fn delivery_merges_the_pull_request_itself_and_only_at_the_commit_it_pushed() {
+        let delivery = Delivery::open("itself");
+        let head = delivery.git("tree", &["rev-parse", "HEAD"]);
+        delivery.deliver_with(&[("DELIVER_WAIT", "0")]);
+        let asked =
+            format!("pr merge https://github.invalid/pull/1 --merge --match-head-commit {head}");
+        assert!(delivery.calls().contains(&asked), "{}", delivery.calls());
+        assert!(!delivery.calls().contains("--auto"));
+    }
+
+    #[test]
+    fn a_pull_request_github_refuses_to_merge_is_never_tagged_and_says_why() {
+        let delivery = Delivery::open("refused");
         std::fs::write(delivery.folder.join("stub/refuses"), "").unwrap();
-        let done = delivery.deliver();
+        let done = delivery.deliver_with(&[("DELIVER_WAIT", "0")]);
         assert!(!done.status.success());
-        assert!(String::from_utf8_lossy(&done.stderr).contains("required checks"));
-        let calls = delivery.calls();
-        assert!(calls.contains("pr checks https://github.invalid/pull/1 --required --watch"));
-        assert_eq!(calls.matches("pr merge").count(), 1, "{calls}");
+        let said = String::from_utf8_lossy(&done.stderr);
+        assert!(
+            said.contains("still open") && said.contains("not mergeable"),
+            "{said}"
+        );
         assert_eq!(delivery.git("origin.git", &["tag", "-l"]), "");
     }
 

@@ -10,7 +10,7 @@ As regras completas de código, marca e git estão em `CLAUDE.md`.
 - Formatar: `cargo fmt --check`
 - Lint: `cargo clippy --all-targets -- -D warnings`
 - Testes: `cargo test` (alguns do terminal usam `node` e `curl` locais; nenhum precisa de rede, banco ou contêiner)
-- Linter, formatação e testes de tudo (núcleo, engine, cli e SDK), como o job `check` do CI (`.github/workflows/check.yml`): `make check` (precisa do Node 22 para o SDK)
+- Linter, formatação e testes de tudo (núcleo, engine, cli e SDK): `make check` (precisa do Node 22 para o SDK)
 - Compilar e instalar o `<nome>`, o `<nome>-engine`, os plugins, o board e o SDK (com `npm link`): `make compile`
 - Ligar os hooks: `git config core.hooksPath .githooks`: `pre-commit` roda `make check`, `commit-msg` exige Conventional Commits, `pre-push` recusa push para `main`, que só muda por pull request.
 

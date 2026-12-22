@@ -1,10 +1,12 @@
-import { h, replace, ago } from "./dom.js";
+import { h, icon, replace, ago } from "./dom.js";
 import { api, attempt, open, projectName, state, toast } from "./app.js";
 import { columnsOf, droppable, pictures, pullTitle, said, shownPerson, viewOf } from "./cardview.js";
 import { cardProps, watchCardKeys } from "./cardprops.js";
 import { cardSvg, working } from "./cardglyph.js";
+import { fold, folded } from "./folds.js";
 import { ofSquad } from "./squad.js";
 import { stageMark } from "./stages.js";
+import { noTasks } from "./starts.js";
 import { many, t } from "./words.js";
 
 function glyphOf(card, view) {
@@ -21,6 +23,11 @@ function glyphOf(card, view) {
   return h(`span.card-glyph.g-${view.glyph}`, {}, cardSvg(view.glyph, view.glyph === "stop" ? 14 : 16));
 }
 
+function summed(spec, count, needs) {
+  const waiting = needs ? `, ${many("{} waits on you", "{} wait on you", needs)}` : "";
+  return `${spec.name()}, ${count}${waiting}`;
+}
+
 function viewer() {
   return { me: state.me.id, may: state.may };
 }
@@ -29,12 +36,12 @@ function tile(card, update) {
   const view = viewOf(card, viewer());
   const age = ago(card.updatedAt);
   const attached = pictures(card);
-  const hint = said(card);
+  const hint = view.why || said(card);
   const named = [card.key, card.title].filter(Boolean).join(" ");
   const shown = shownPerson(card);
   const who = shown.person ? `, ${shown.assigned ? shown.person.name : t("Task of {}", shown.person.name)}` : "";
   const element = h(
-    `article.card.${view.kind}`,
+    `article.card.${view.kind}${view.needs ? ".needs" : ""}`,
     {
       draggable: state.may.drive ? "true" : "false",
       "data-id": card.id,
@@ -46,7 +53,7 @@ function tile(card, update) {
       ondragend: () => element.classList.remove("dragging"),
     },
     h("button.card-open", {
-      "aria-label": `${named}, ${view.lead}, ${age}${who}`,
+      "aria-label": `${named}, ${view.why || view.lead}, ${age}${who}`,
       title: [named, projectName(card), hint].filter(Boolean).join(" · "),
       onclick: () => open({ name: "card", id: card.id }),
     }),
@@ -54,12 +61,12 @@ function tile(card, update) {
     h(
       "span.card-meta",
       {},
-      view.unread ? h("i.card-new") : null,
+      view.needs ? glyphOf(card, view) : null,
       h("span.lead", {}, view.lead),
       view.dated ? h("span.when", {}, h("i.sep"), h("span.time", {}, age)) : null,
       attached ? h("span.card-clip", { title: many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
     ),
-    glyphOf(card, view),
+    view.needs ? null : glyphOf(card, view),
     cardProps(card, update),
   );
   return element;
@@ -91,20 +98,38 @@ function glide(before) {
 
 export function mountBoard(root) {
   const columns = h("div.columns");
-  const board = h(
-    "section.board",
-    { "aria-label": t("Board") },
-    columns,
-  );
+  const none = h("h1.board-none", {}, t("No tasks yet"));
+  const board = h("section.board", { "aria-label": t("Board") }, columns, none);
+  let drawn = false;
   root.append(board);
   const unwatch = watchCardKeys(columns);
 
-  function column({ spec, count, cards }) {
-    const body = h("div.column-body", {}, cards.map((card) => tile(card, update)));
+  function turn(name, shut) {
+    fold(name, shut);
+    update();
+  }
+
+  function head({ spec, count, needs }, foldable, shut) {
+    const inner = [
+      stageMark(spec.stage),
+      h("span.cname", {}, spec.name()),
+      h("span.column-count", { "aria-hidden": "true" }, String(count)),
+      needs ? h("span.column-needs", { "aria-hidden": "true", title: t("Waiting on you") }, cardSvg("wait", 14), String(needs)) : null,
+    ];
+    if (!foldable) return h("h2.column-head", {}, inner);
+    const label = summed(spec, count, needs);
+    return h("h2.column-head", {}, h("button.column-fold", { type: "button", "aria-label": label, "aria-expanded": String(!shut), onclick: () => turn(`column:${spec.id}`, !shut) }, inner, icon(shut ? "left" : "right")));
+  }
+
+  function column(given) {
+    const { spec, count, needs, cards } = given;
+    const foldable = spec.id === "done";
+    const shut = foldable && folded(`column:${spec.id}`);
+    const body = shut ? null : h("div.column-body", {}, cards.map((card) => tile(card, update)));
     const element = h(
-      "section.column",
+      `section.column${shut ? ".shut" : ""}`,
       {
-        "aria-label": `${spec.name()}, ${count}`,
+        "aria-label": summed(spec, count, needs),
         ondragover: (event) => {
           event.preventDefault();
           element.classList.add("over");
@@ -118,12 +143,7 @@ export function mountBoard(root) {
           dropped(event.dataTransfer.getData("text/plain"), spec);
         },
       },
-      h(
-        "h2.column-head",
-        {},
-        stageMark(spec.stage),
-        h("span.cname", {}, spec.name()),
-      ),
+      head(given, foldable, shut),
       body,
     );
     return element;
@@ -146,13 +166,19 @@ export function mountBoard(root) {
   function update() {
     const scroll = [...columns.querySelectorAll(".column-body")].map((body) => body.scrollTop);
     const before = new Map([...columns.querySelectorAll(".card[data-id]")].map((element) => [element.dataset.id, element.getBoundingClientRect()]));
-    const first = !columns.childElementCount;
+    const cards = ofSquad(state.cards, state);
+    const empty = noTasks(state);
+    const turned = document.activeElement?.matches?.(".columns .column-fold");
     const held = document.activeElement?.closest?.(".columns .card");
     const part = held && [...document.activeElement.classList].filter((name) => name.startsWith("card-")).pop();
-    replace(columns, columnsOf(ofSquad(state.cards, state), viewer()).map(column));
-    if (held) columns.querySelector(`.card[data-id="${CSS.escape(held.dataset.id)}"] .${part || "card-open"}`)?.focus({ preventScroll: true });
+    columns.hidden = empty;
+    none.hidden = !empty || state.may.drive;
+    replace(columns, empty ? null : columnsOf(cards, viewer()).map(column));
+    if (turned) columns.querySelector(".column-fold")?.focus({ preventScroll: true });
+    if (held) (columns.querySelector(`.card[data-id="${CSS.escape(held.dataset.id)}"] .${part || "card-open"}`) || columns.querySelector(".shut .column-fold"))?.focus({ preventScroll: true });
     columns.querySelectorAll(".column-body").forEach((body, index) => (body.scrollTop = scroll[index] || 0));
-    if (!first) glide(before);
+    if (drawn) glide(before);
+    drawn = true;
   }
 
   return { update, destroy: unwatch };

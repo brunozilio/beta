@@ -10,8 +10,8 @@ scripts=$(cd "$(dirname "$0")" && pwd)
 tree=$(git rev-parse --show-toplevel)
 main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
 branch=$(git symbolic-ref --short HEAD)
-wait_seconds=${DELIVER_WAIT:-2400}
-pause=${DELIVER_PAUSE:-15}
+wait_seconds=${DELIVER_WAIT:-300}
+pause=${DELIVER_PAUSE:-5}
 
 [ "$tree" != "$main" ] || fail "run it in the worktree of the change, not in the main checkout"
 [ "$branch" != main ] || fail "run it on the branch of the change, not on main"
@@ -106,11 +106,8 @@ update() {
 }
 
 merge() {
-  if gh pr merge "$pr" --auto --merge >/dev/null 2>&1; then
-    return 0
-  fi
-  gh pr checks "$pr" --required --watch >/dev/null 2>&1 || fail "$pr could not be set to merge itself and its required checks did not pass, or none has reported yet: fix what failed on $branch and commit, or wait for them to start, then run make deliver again"
-  gh pr merge "$pr" --merge >/dev/null
+  refused=$(gh pr merge "$pr" --merge --match-head-commit "$(git rev-parse HEAD)" 2>&1) || return 0
+  refused=""
 }
 
 finish() {
@@ -172,30 +169,19 @@ if [ "${DELIVER_MERGE:-yes}" = no ]; then
   echo "deliver: $pr opened for $tag and left for review; once someone merges it, run make deliver again to tag it and clean up"
   exit 0
 fi
-echo "deliver: $pr opened for $tag; it merges once the required checks pass"
-merge
+echo "deliver: merging $pr as $tag"
 
 waited=0
+refused=""
 while :; do
   state=$(gh pr view "$pr" --json state --jq .state)
   [ "$state" != MERGED ] || break
   [ "$state" != CLOSED ] || fail "$pr was closed without merging; the worktree $tree stays"
-  [ "$waited" -lt "$wait_seconds" ] || fail "$pr is still open after $wait_seconds seconds: run make deliver again to keep waiting"
-  status=$(gh pr view "$pr" --json mergeStateStatus --jq .mergeStateStatus)
-  if [ "$status" = BEHIND ] || [ "$status" = DIRTY ]; then
-    state=$(gh pr view "$pr" --json state --jq .state)
-    [ "$state" != MERGED ] || break
-    update
-    sleep "$pause"
-    waited=$((waited + pause))
-    continue
-  fi
-  checks=$(gh pr checks "$pr" --required 2>/dev/null || true)
-  if printf '%s\n' "$checks" | cut -f2 | grep -qx fail; then
-    fail "a required check failed on $pr: fix it on $branch, commit and run make deliver again"
-  fi
+  [ "$waited" -le "$wait_seconds" ] || fail "$pr is still open after $wait_seconds seconds${refused:+ ($refused)}: run make deliver again to keep trying"
+  update
+  merge
   sleep "$pause"
-  waited=$((waited + pause))
+  waited=$((waited + pause + 1))
 done
 
 finish

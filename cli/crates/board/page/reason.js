@@ -1,0 +1,42 @@
+import { t } from "./words.js";
+
+const WHOLE = 400;
+const COMMANDS = { Bash: "command", REPL: "code" };
+const EDITS = new Set(["Edit", "MultiEdit", "NotebookEdit"]);
+
+function flat(text) {
+  const line = String(text ?? "").replace(/\s+/g, " ").trim();
+  return line.length > WHOLE ? `${line.slice(0, WHOLE - 1)}…` : line;
+}
+
+function permitted({ tool, input }) {
+  const command = flat(input?.[COMMANDS[tool]]);
+  if (command) return { lead: t("Run {}", command) };
+  const path = flat(input?.file_path ?? input?.notebook_path);
+  const base = path.split("/").pop();
+  if (path && EDITS.has(tool)) return { lead: t("Edit {}", base), why: t("Edit {}", path) };
+  if (path && tool === "Write") return { lead: t("Create {}", base), why: t("Create {}", path) };
+  return { lead: t("Allow {}", tool || "") };
+}
+
+export function asks(pending) {
+  if (!pending) return { lead: t("Approve the plan") };
+  if (pending.kind === "dialog") return { lead: flat(pending.dialog?.title) || t("Needs your answer") };
+  if (pending.ask === "permission") return permitted(pending);
+  if (pending.ask === "review") return { lead: t("Review the changes") };
+  const lead = t("Answer a question");
+  const question = flat(pending.questions?.[0]?.text);
+  return { lead, why: question ? `${lead}: ${question}` : lead };
+}
+
+export function reviews(pull) {
+  const counted = Number.isFinite(pull.additions) && Number.isFinite(pull.deletions);
+  const lead = counted ? t("Review +{} −{}", pull.additions, pull.deletions) : t("Review the changes");
+  return { lead, why: `${lead} · #${pull.number}` };
+}
+
+export function broke(card) {
+  const error = flat(card.items.findLast((item) => item.kind === "error")?.text);
+  const lead = error || t("Stopped|state");
+  return { lead, why: error ? `${t("Failed|state")}: ${error}` : lead };
+}
