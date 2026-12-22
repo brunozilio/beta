@@ -2,6 +2,7 @@ use crate::accounts::variable;
 use crate::assigning::answered_priority;
 use crate::card::Card;
 use crate::flow::Flow;
+use crate::owing::TITLE;
 use crate::reading::{followed, started};
 use crate::spawning::chosen;
 use crate::tally;
@@ -25,6 +26,11 @@ fn asked(card: &Card) -> String {
             .trim()
             .to_string(),
     }
+}
+
+pub fn wanted(card: &Card) -> bool {
+    let unranked = card.text("priorityBy").is_empty() && !card.is("source", "jira");
+    card.is(titles::BY, titles::REQUEST) || unranked
 }
 
 impl Flow {
@@ -78,7 +84,11 @@ impl Flow {
         Ok(result)
     }
 
-    fn retitled(&self, id: &str, longest: Duration) {
+    pub(crate) fn retitled(&self, id: &str) {
+        self.renamed(id, LONGEST);
+    }
+
+    fn renamed(&self, id: &str, longest: Duration) {
         let Ok(Some(result)) = self.asked_title(id, longest) else {
             return;
         };
@@ -100,9 +110,11 @@ impl Flow {
 
     pub(crate) fn titled(&self, id: &str) {
         let errand = self.errands.begin(id);
+        let which = self.owes(id, TITLE);
         let (flow, id) = (self.clone(), id.to_string());
         thread::spawn(move || {
-            flow.retitled(&id, LONGEST);
+            flow.retitled(&id);
+            flow.repaid(&id, (TITLE, &which));
             drop(errand);
         });
     }

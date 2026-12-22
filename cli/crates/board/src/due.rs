@@ -1,6 +1,7 @@
 use crate::card::{Card, item_id};
 use crate::events::Folded;
 use crate::flow::Flow;
+use crate::owing::owing;
 use crate::runner::{Ended, Heed};
 use crate::starting::starts;
 use crate::tasks::trees_of;
@@ -192,11 +193,12 @@ impl Flow {
 
     pub(crate) fn recover(&self) {
         let all = self.store.all();
-        for card in all.iter().filter(|card| due(card).is_some()) {
+        for card in all.iter().filter(|card| due(card).is_some() || owing(card)) {
             let (flow, errand) = (self.clone(), self.errands.begin(card.id()));
             let card = card.clone();
             thread::spawn(move || {
                 flow.recovered(&card);
+                flow.caught_up(card.id());
                 drop(errand);
             });
         }

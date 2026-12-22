@@ -186,7 +186,7 @@ fn a_model_that_fails_or_takes_too_long_leaves_the_provisional_title() {
     fs::remove_file(bench.folder.0.join("broken")).unwrap();
     bench.folder.write("hang", "");
     let start = Instant::now();
-    bench.board.flow.retitled(&id, Duration::from_millis(300));
+    bench.board.flow.renamed(&id, Duration::from_millis(300));
     assert!(start.elapsed() < Duration::from_secs(20));
     let card = bench.board.flow.card(&id).unwrap();
     assert!(card.text("title").ends_with('…'));
