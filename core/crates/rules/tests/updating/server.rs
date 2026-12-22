@@ -7,11 +7,14 @@ const TOOLS: [(&str, &str); 9] = [
         "if [ \"$1\" = -m ]; then echo x86_64; else echo Linux; fi\n",
     ),
     ("docker", "exit 0\n"),
-    ("sudo", "exec \"$@\"\n"),
+    (
+        "sudo",
+        "[ \"$1\" != -n ] || { shift; [ -e \"$ROOT/free\" ] || exit 1; }\nexec \"$@\"\n",
+    ),
     ("flock", "echo locked >>\"$ROOT/log\"\n"),
     (
         "systemctl",
-        "case \"$*\" in *metadata-block*) echo \"$*\" >>\"$ROOT/guard\"; [ ! -e \"$ROOT/\"$1\".no\" ] ;; restart*) echo \"restart $(sed -n 's/^# //p' \"$ROOT/bin/thing\")\" >>\"$ROOT/log\" ;; esac\n",
+        "case \"$*\" in *metadata-block*) echo \"$*\" >>\"$ROOT/guard\"; [ ! -e \"$ROOT/$1.no\" ] || exit 1; case \"$1\" in restart) echo sb-thing >\"$ROOT/thing-metadata-block\" ;; esac ;; restart*) echo \"restart $(sed -n 's/^# //p' \"$ROOT/bin/thing\")\" >>\"$ROOT/log\" ;; esac\n",
     ),
     (
         "curl",
@@ -104,6 +107,7 @@ impl Server {
             .replace("@repository@", "someone/thing")
             .replace("/etc/systemd/system", &format!("{root}/units"))
             .replace("/run/systemd/system", &format!("{root}/run"))
+            .replace("/run/$name-", &format!("{root}/$name-"))
             .replace("/usr/local/bin", &format!("{root}/bin"));
         self.write("install.sh", &script);
         let path = std::env::var("PATH").unwrap_or_default();

@@ -1,3 +1,4 @@
+use super::network::Network;
 use super::places::{cause, under};
 use super::{Sandbox, Settings};
 use crate::shell::Shell;
@@ -14,7 +15,7 @@ fn settings() -> Settings {
     Settings {
         runtime: "docker".to_string(),
         image: IMAGE.to_string(),
-        network: false,
+        network: Network::Off,
         memory: "256m".to_string(),
         cpus: String::new(),
         mounts: Vec::new(),

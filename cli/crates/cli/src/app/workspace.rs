@@ -148,6 +148,11 @@ pub fn prepare(
         passed.variables.push((named, home.to_string()));
     }
     let sandbox = super::sandbox::of(&user, (&root, home), &passed.variables)?;
+    let sandbox = sandbox.map(|sandbox| {
+        let (sandbox, told) = sandbox.settled();
+        problems.extend(told);
+        sandbox
+    });
     Ok(Prepared {
         trail: Trail::attached(home, &root),
         sandbox,
