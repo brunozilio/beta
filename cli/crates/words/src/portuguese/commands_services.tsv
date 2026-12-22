@@ -207,3 +207,6 @@ a server is connected from a terminal; run {} connect in one	um servidor se cone
 open a session on a server	abrir uma sessão em um servidor
 leave the server	sair do servidor
 /{} changes the accounts of whoever opened this session; open one of your own	/{} muda as contas de quem abriu esta sessão; abra uma sua
+{} connects by signing in on the browser; open /tools in the terminal and pick it	{} conecta pelo login no navegador; abra /tools no terminal e escolha-o
+connect your own GitHub in My account first	conecte o seu próprio GitHub em Minha conta primeiro
+gh is not signed in to GitHub here; install gh, run gh auth login and connect again, or use a token	o gh não está conectado ao GitHub aqui; instale o gh, rode gh auth login e conecte de novo, ou use um token

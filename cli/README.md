@@ -156,7 +156,7 @@ Ligue o agente aos serviços do seu time:
 /tools
 ```
 
-Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, ou qualquer servidor MCP) e siga os passos na tela. Os serviços do fluxo vêm junto com o programa, e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
+Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, GitHub, GitLab, AWS, Linear, Sentry, Grafana Cloud, Notion, Cloudflare, Vercel, Supabase, ou qualquer servidor MCP) e siga os passos na tela. Os serviços do fluxo vêm junto com o programa, e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
 
 Onde gerar cada credencial:
 
@@ -168,6 +168,9 @@ Onde gerar cada credencial:
 | Veracode | Menu da conta › API Credentials: gera o API ID e a API key juntos | |
 | Figma | Settings › Security › Personal access tokens | `file_content:read` |
 | Datadog | API key em Organization Settings › API Keys; application key em Organization Settings › Service Accounts, criada por um administrador | Datadog Read Only Role |
+| GitHub | A conta em que o `gh` está logado (`gh auth login`), ou Settings › Developer settings › Personal access tokens › Fine-grained tokens | Leitura e escrita em Contents, Issues, Pull requests e Actions |
+| AWS | Login no navegador, na região escolhida; vale até 12 horas e uma conta por conexão | Política `AWSMCPSignInOAuthAccessPolicy` no usuário ou role |
+| GitLab, Linear, Sentry, Grafana Cloud, Notion, Cloudflare, Vercel e Supabase | Login no navegador | |
 
 A Atlassian e o Datadog mostram a chave uma vez só.
 
@@ -313,6 +316,6 @@ O que acontece quando você envia uma mensagem:
 
 ## Fluxo agêntico
 
-O fluxo de desenvolvimento do time (da descoberta e da história até o pull request, com `/task <id da tarefa>`, os agentes que planejam, implementam e revisam, a investigação de incidentes, o `/init` que prepara cada repositório, o hook que congela os testes de aceite, a Action que revisa pull requests e os conectores do Jira, Confluence, Zephyr, SonarQube, Veracode, Figma e Datadog) vem dentro do programa, em [`native/development-workflow/`](native/development-workflow/README.md). Não precisa instalar nada.
+O fluxo de desenvolvimento do time (da descoberta e da história até o pull request, com `/task <id da tarefa>`, os agentes que planejam, implementam e revisam, a investigação de incidentes, o `/init` que prepara cada repositório, o hook que congela os testes de aceite, a Action que revisa pull requests e os conectores do Jira, Confluence, Zephyr, SonarQube, Veracode, Figma, Datadog, GitHub, AWS e outros) vem dentro do programa, em [`native/development-workflow/`](native/development-workflow/README.md). Não precisa instalar nada.
 
 O agente nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essas decisões são sempre de uma pessoa.
