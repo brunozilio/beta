@@ -5,7 +5,7 @@ import { t } from "./words.js";
 
 const MARKS = { done: () => glyph("done"), need: () => glyph("wait"), work: () => working(), fail: () => glyph("fail"), todo: () => glyph("box") };
 
-const tipOf = (each) => ({ "data-side": "right", ...(each.title ? { "data-tip": each.title } : { "data-whole": ".step-name" }) });
+const tipOf = (each) => ({ "data-side": "right", ...(each.title ? { "data-tip": each.title } : {}) });
 const TONES = { need: () => t("Waiting|state"), fail: () => t("Failed|state") };
 
 export function stageSaid(name, tone) {

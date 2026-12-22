@@ -29,7 +29,7 @@ export function createTop(go, { lead = [], end = [] } = {}) {
       steps.map((step, at) => [
         at ? h("span.crumb-sep", { "aria-hidden": "true" }, icon("right")) : null,
         step.key ? h("span.crumb-key", {}, step.key) : null,
-        step.pick ? picker(step) : step.still ? h("span.crumb.still", {}, step.label) : at === last || !step.view ? h("span.crumb-title", { "aria-current": at === last ? "page" : null, title: step.label }, step.label) : h("button.crumb", { onclick: () => go(step.view) }, step.label),
+        step.pick ? picker(step) : step.still ? h("span.crumb.still", {}, step.label) : at === last || !step.view ? h("span.crumb-title", { "aria-current": at === last ? "page" : null }, step.label) : h("button.crumb", { onclick: () => go(step.view) }, step.label),
         step.count ? h("b.count", {}, step.count) : null,
       ]),
     );

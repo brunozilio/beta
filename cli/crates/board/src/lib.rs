@@ -21,6 +21,7 @@ mod dialogs;
 mod ending;
 mod events;
 mod everyone;
+mod exits;
 mod fixing;
 mod flow;
 mod folders;

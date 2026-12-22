@@ -59,7 +59,7 @@ function tile(card, usual, update) {
     },
     h("button.card-open", {
       "aria-label": `${named}, ${view.why || view.lead}, ${late || age}${who}`,
-      title: [named, projectName(card), hint, late].filter(Boolean).join(" · "),
+      "data-tip": [hint === view.lead ? "" : hint, late].filter(Boolean).join(" · ") || null,
       onclick: () => open({ name: "card", id: card.id }),
     }),
     h("span.card-title", {}, card.title),
@@ -69,7 +69,7 @@ function tile(card, usual, update) {
       view.needs ? glyphOf(card, view) : null,
       h("span.lead", {}, view.lead),
       view.dated && !late ? h("span.when", {}, h("i.sep"), h("span.time", {}, age)) : null,
-      attached ? h("span.card-clip", { title: many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
+      attached ? h("span.card-clip", { "data-tip": many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
     ),
     view.needs ? null : glyphOf(card, view),
     cardProps(card, update),
@@ -121,8 +121,8 @@ export function mountBoard(root) {
       stageMark(spec.stage),
       h("span.cname", {}, spec.name()),
       h("span.column-count", { "aria-hidden": "true" }, String(count)),
-      usual ? h("span.column-usual", { "aria-hidden": "true", title: t("Usual time, last 30 days") }, stayed(usual)) : null,
-      needs ? h("span.column-needs", { "aria-hidden": "true", title: t("Waiting on you") }, cardSvg("wait", 14), String(needs)) : null,
+      usual ? h("span.column-usual", { "aria-hidden": "true", "data-tip": t("Usual time, last 30 days") }, stayed(usual)) : null,
+      needs ? h("span.column-needs", { "aria-hidden": "true", "data-tip": t("Waiting on you") }, cardSvg("wait", 14), String(needs)) : null,
     ];
     if (!foldable) return h("h2.column-head", {}, inner);
     const label = summed(given);

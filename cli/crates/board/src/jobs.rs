@@ -1,6 +1,7 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::dialogs::message;
+use crate::exits::quieted;
 use crate::machine::now;
 use crate::routes::{Call, Told, refuse};
 use crate::runner::Runner;
@@ -72,6 +73,8 @@ fn made(event: &Value, before: Option<&Value>) -> Value {
         fields.push(("exit", Value::Number(exit as f64)));
         fields.push(("ended", figure(now())));
         fields.push(("tail", string(text(event, "tail"))));
+        let quiet = quieted(exit, (text(event, "command"), text(event, "tail")));
+        fields.extend(quiet.map(|quiet| ("quiet", string(quiet))));
     }
     object(fields)
 }

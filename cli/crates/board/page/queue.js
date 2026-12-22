@@ -37,8 +37,8 @@ export function createQueue({ glyph, onNow, onEdit, onRemove }) {
     const now = button(t("Send now"), t("Send now: {}", label), icon("arrowUp"), onNow);
     const edit = button(t("Edit"), t("Edit queued message: {}", label), glyph("pencil", 16), onEdit);
     const remove = button(t("Remove"), t("Remove queued message: {}", label), icon("x"), onRemove);
-    const attached = files ? h("span.queued-files", { title: many("{} image attached", "{} images attached", files) }, glyph("clip", 14), String(files)) : null;
-    const inner = h("div.queued-in", {}, h("span.queued-text", { title: label }, label), attached, keys, now, edit, remove);
+    const attached = files ? h("span.queued-files", { "data-tip": many("{} image attached", "{} images attached", files) }, glyph("clip", 14), String(files)) : null;
+    const inner = h("div.queued-in", {}, h("span.queued-text", {}, label), attached, keys, now, edit, remove);
     return { element: h("li.queued.out", {}, inner), keys, now, edit };
   }
 

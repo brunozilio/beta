@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
 mod frames;
+pub(crate) use frames::EXIT;
 mod told;
 
 const ENGLISH: &str = "en";

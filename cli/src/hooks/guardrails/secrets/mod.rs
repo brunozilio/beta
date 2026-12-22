@@ -1,6 +1,6 @@
 mod beneath;
 pub(crate) mod globbed;
-pub(crate) mod lexer;
+pub(crate) use toolbox::shell::lexer;
 mod reads;
 
 use crate::hooks::guardrails::workspace::resolve;

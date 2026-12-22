@@ -19,12 +19,22 @@ struct Lexer {
     word: String,
     quoted: bool,
     tokens: Vec<Token>,
+    joins: Vec<char>,
     depth: usize,
     resume: Vec<(char, usize)>,
     pending: Vec<String>,
 }
 
 pub fn tokens(command: &str) -> Vec<Token> {
+    read(command).tokens
+}
+
+pub fn joined(command: &str) -> (Vec<Token>, Vec<char>) {
+    let lexer = read(command);
+    (lexer.tokens, lexer.joins)
+}
+
+fn read(command: &str) -> Lexer {
     let mut lexer = Lexer {
         chars: command.chars().collect(),
         ..Lexer::default()
@@ -39,7 +49,7 @@ pub fn tokens(command: &str) -> Vec<Token> {
         };
     }
     lexer.flush();
-    lexer.tokens
+    lexer
 }
 
 impl Lexer {
@@ -56,6 +66,10 @@ impl Lexer {
 
     fn cut(&mut self, token: Token) {
         self.flush();
+        if token == Token::Break {
+            let by = self.at.checked_sub(1).and_then(|at| self.chars.get(at));
+            self.joins.push(by.copied().unwrap_or(';'));
+        }
         self.tokens.push(token);
     }
 

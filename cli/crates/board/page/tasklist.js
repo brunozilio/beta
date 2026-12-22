@@ -25,10 +25,10 @@ export function createTaskList(go) {
   function row(card, who, opened) {
     const on = card.id === opened;
     const view = viewOf(card, who);
-    const title = [card.key, card.title, view.why, ago(card.updatedAt)].filter(Boolean).join(" · ");
+    const more = [card.key, view.why, ago(card.updatedAt)].filter(Boolean).join(" · ");
     return h(
       `button.side-row${on ? ".on" : ""}`,
-      { type: "button", "data-id": card.id, onclick: () => go({ name: "card", id: card.id }), title, "aria-current": on ? "page" : null },
+      { type: "button", "data-id": card.id, onclick: () => go({ name: "card", id: card.id }), "data-tip": more, "data-side": "right", "aria-current": on ? "page" : null },
       rowGlyph(card, view),
       h("span.name", {}, card.title),
     );

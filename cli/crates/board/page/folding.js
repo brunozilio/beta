@@ -1,3 +1,4 @@
+import { bared, failure } from "./exits.js";
 import { t } from "./words.js";
 
 const LONG = 8;
@@ -29,7 +30,7 @@ export function lastLine(text) {
   return lines[lines.length - 1] || "";
 }
 
-export const toldOf = (item) => String(item.told || (item.output ?? ""));
+export const toldOf = (item) => bared(item, String(item.told || (item.output ?? "")));
 
 export function linesOf(item) {
   const text = toldOf(item).replace(/\n+$/, "");
@@ -41,7 +42,7 @@ export function linesOf(item) {
 
 export function outcome(item) {
   if (item.status === "running") return { text: t("Running…"), tone: "" };
-  if (item.status === "failed") return { text: t("Failed|state"), tone: "bad" };
+  if (item.status === "failed") return failure(item);
   return { text: lastLine(toldOf(item)), tone: "" };
 }
 

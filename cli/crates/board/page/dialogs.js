@@ -61,8 +61,8 @@ function list(choices, send, kept, valueOf = (index) => index, turns) {
             ? h(
                 "span.turns",
                 {},
-                h("button.icon-btn", { title: t("Previous value"), "aria-label": t("Previous value of {}", each.label), onclick: () => send({ value: { index: each.index, delta: -1 } }) }, "‹"),
-                h("button.icon-btn", { title: t("Next value"), "aria-label": t("Next value of {}", each.label), onclick: () => send({ value: { index: each.index, delta: 1 } }) }, "›"),
+                h("button.icon-btn", { "data-tip": t("Previous value"), "aria-label": t("Previous value of {}", each.label), onclick: () => send({ value: { index: each.index, delta: -1 } }) }, "‹"),
+                h("button.icon-btn", { "data-tip": t("Next value"), "aria-label": t("Next value of {}", each.label), onclick: () => send({ value: { index: each.index, delta: 1 } }) }, "›"),
               )
             : null,
         ),

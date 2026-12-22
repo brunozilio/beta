@@ -382,7 +382,7 @@ export function mountReview(root, id, pane, tools) {
       const seenHere = now.files.filter((file) => isViewed(file.path)).length;
       return replace(
         head,
-        h("h1.rv-title", { title: now.name }, now.name),
+        h("h1.rv-title", {}, now.name),
         h("span.rv-meta", {}, many("{} file", "{} files", now.files.length), delta(sum.added, sum.removed)),
         tabsView({ cluster: now, tab, seen: seenHere, onTab: (next) => ((tab = next), showCluster(false)) }),
       );

@@ -64,3 +64,9 @@ test("a command's row knows how it ended even when the agent never read it", () 
   assert.equal(knownBy({ ...started, state: "running", text: "x" }, { state: "running" }).text, "x");
   assert.equal(knownBy(started, null), started);
 });
+
+test("a search in the background that found nothing is not a failure", () => {
+  const job = (more) => apartOf({ id: "c", jobs: [{ id: "bg_1", command: "grep a b", state: "ended", exit: 1, at: 1, ended: 2, ...more }] }, { now: 3 })[0];
+  assert.equal(job({}).failed, true);
+  assert.equal(job({ quiet: "nothing" }).failed, false);
+});
