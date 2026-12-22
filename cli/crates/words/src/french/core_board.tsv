@@ -192,3 +192,13 @@ the audit filter `{}` is not a time in milliseconds; pick the period again	le fi
 the audit filter `{}` is too long or holds a control character; choose it again from the list	le filtre `{}` de l'audit est trop long ou contient un caractère de contrôle ; choisissez-le de nouveau dans la liste
 the gh on the server is too old to sign in here; update gh there and connect again	le gh du serveur est trop ancien pour se connecter ici ; mettez gh à jour là-bas et reconnectez
 gh ended the sign-in without saying why; connect again	gh a mis fin à la connexion sans dire pourquoi ; reconnectez
+Always accepted	Toujours accepté
+Accepted by a rule	Accepté par une règle
+a squad holds at most 50 rules; remove one first	une squad garde au plus 50 règles ; retirez-en une d'abord
+accept it a few more times before making a rule of it	acceptez-le encore quelques fois avant d'en faire une règle
+it is too large	il est trop volumineux
+name the squad and the rule to remove	indiquez la squad et la règle à retirer
+only an operator may make a rule; accept this one instead	seul un opérateur peut créer une règle ; acceptez seulement celle-ci
+that rule was already removed	cette règle a déjà été retirée
+this cannot become a rule; accept it instead	ceci ne peut pas devenir une règle ; acceptez-le cette fois
+your rules cover only the tasks you own; accept this one instead	vos règles ne couvrent que vos tâches ; acceptez seulement celle-ci

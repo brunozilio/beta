@@ -5,6 +5,7 @@ import { avatar, keepPicture, pictureOf, profileChanges, squarePhoto } from "./a
 import { uploadMark } from "./logos.js";
 import { openMenu } from "./menu.js";
 import { passkeysField } from "./passkeys.js";
+import { rulesField } from "./rules.js";
 import { language, t } from "./words.js";
 
 const LOOKS = { light: { name: () => t("Light"), icon: "sun" }, dark: { name: () => t("Dark"), icon: "moon" }, system: { name: () => t("System"), icon: "monitor" } };
@@ -61,6 +62,7 @@ export function mountAccount(body, ask) {
       h("div.us-field", {}, h("span.us-label", {}, t("Passkeys")), keys.element),
       h("div.us-actions", {}, save, discard),
     ),
+    state.may.drive && !state.may.manage ? rulesField() : "",
   );
 
   function languages(anchor) {

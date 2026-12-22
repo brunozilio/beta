@@ -108,6 +108,7 @@ impl Board {
             data,
             noted: Arc::clone(&noted),
             roster,
+            people: Arc::clone(&people),
         });
         let (stopping, stopped) = channel();
         let accounts = Arc::new(Accounts::new(&program, flow.programs.clone()));

@@ -7,6 +7,7 @@ use crate::people::Person;
 use crate::projects::{Project, checked};
 use crate::roster::Known;
 use crate::routes::{Call, Refused, Told, refuse};
+use crate::trust;
 use crate::value::{cut, holds, list, object, said, set, text};
 use crate::web::asked;
 use access::Role;
@@ -124,6 +125,7 @@ impl Board {
             return Err(Refused(400, why));
         }
         self.flow.projects.remove(call.id)?;
+        let _ = trust::forget(&self.flow.data, call.id);
         Ok(object(vec![("ok", Value::Bool(true))]))
     }
 
