@@ -195,6 +195,8 @@
 }
 
 .drop.pick { gap: 4px; padding: 0 6px 0 8px; font-size: var(--type-ui); font-weight: 400; }
+.drop.pick .pick-logo { flex: none; display: inline-flex; margin-right: 2px; color: var(--text-2); }
+.drop.pick .pick-logo .icon { width: 14px; height: 14px; }
 .drop.pick .pick-model { font-weight: 500; color: var(--text); }
 .drop.pick .pick-effort { flex: none; color: var(--text-3); }
 .drop.pick .glyph { margin-left: 2px; }
@@ -202,6 +204,7 @@
 
 .sel.pick { flex-direction: column-reverse; }
 .sel.pick.at-list { flex-direction: column; }
+.sel.pick.at-list .sel-head { order: -1; }
 .sel.pick .sel-head { padding: 4px; }
 .sel.pick.at-power .sel-head { display: block; padding: 0; border: 0; }
 .sel.pick.at-advanced .sel-head { border-bottom: 0; border-top: 1px solid var(--line); }

@@ -2,10 +2,9 @@ import { sectionHead } from "./connect.js";
 import { h, icon } from "./dom.js";
 import { brandOf, logo } from "./logos.js";
 import { openMenu } from "./menu.js";
+import { MODELS_WIDTH, SEARCHED, modelGroups } from "./modelmenu.js";
 import { EFFORTS, effortLabel, modelLabel, modelRows } from "./models.js";
 import { t } from "./words.js";
-
-const SEARCHED = 8;
 
 const TITLES = {
   main: () => t("Main model"),
@@ -32,10 +31,11 @@ export function offeredTo(role, main, models) {
   return { chosen, rows: [{ value: "", title: t("Provider default"), on: !chosen }, ...modelRows(models.filter(own), "", chosen)] };
 }
 
-function picker({ keep, label, shown, items, running, wide }) {
+function picker({ keep, label, shown, groups, running, wide }) {
   const open = (event) => {
     if (running) return;
-    openMenu({ anchor: event.currentTarget, label, search: items.length > SEARCHED, placeholder: t("Search…"), side: "auto-end", groups: [{ items }] });
+    const many = groups.flatMap((group) => group.items).length > SEARCHED;
+    openMenu({ anchor: event.currentTarget, label, search: many, placeholder: t("Search…"), side: "auto-end", width: wide ? MODELS_WIDTH : 0, groups });
   };
   return h(
     `button.select.set-pick${wide ? ".wide" : ""}`,
@@ -53,15 +53,16 @@ function roleRow(role, main, models, rows) {
         keep: `role:${role.name}:effort`,
         label: `${name}, ${t("Effort")}`,
         shown: effortLabel(role.effort),
-        items: EFFORTS.map((each) => ({ label: each.label(), on: each.value === role.effort, run: () => pick("effort", each.value) })),
+        groups: [{ items: EFFORTS.map((each) => ({ label: each.label(), on: each.value === role.effort, run: () => pick("effort", each.value) })) }],
         running: rows.running,
       })
     : null;
+  const standard = offered.filter((each) => !each.value).map((each) => ({ label: each.title, on: each.on, run: () => pick("model", "") }));
   const model = picker({
     keep: `role:${role.name}:model`,
     label: name,
     shown: chosen || role.name === "main" ? modelLabel(chosen) : t("Provider default"),
-    items: offered.map((each) => ({ label: each.title, note: each.line, on: each.on, run: () => pick("model", each.value) })),
+    groups: [...(standard.length ? [{ items: standard }] : []), ...modelGroups(offered.filter((each) => each.value), (value) => pick("model", value))],
     running: rows.running,
     wide: true,
   });

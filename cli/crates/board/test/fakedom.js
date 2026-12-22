@@ -33,6 +33,15 @@ class Element extends EventTarget {
     else this.removeAttribute(name);
   }
 
+  cloneNode() {
+    const copy = new Element(this.tagName);
+    copy.className = this.className;
+    copy.text = this.text;
+    for (const [name, value] of Object.entries(this.attributes)) copy.setAttribute(name, value);
+    copy.append(...this.children.map((each) => each.cloneNode()));
+    return copy;
+  }
+
   set innerHTML(markup) {
     this.replaceChildren();
     this.append(new Element(markup.match(/^<([a-z]+)/)?.[1] || "span"));

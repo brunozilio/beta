@@ -10,9 +10,8 @@ export function modelLabel(model) {
 }
 
 export function modelChoices(ids) {
-  const many = new Set(ids.map(brandOf)).size > 1;
   const twice = (id) => ids.filter((each) => brandOf(each) === brandOf(id) && modelLabel(each) === modelLabel(id)).length > 1;
-  return ids.map((id) => ({ value: id, title: twice(id) ? id.replace(/^[^:]*:/, "") : modelLabel(id), line: many ? brandName(brandOf(id)) : "" }));
+  return ids.map((id) => ({ value: id, title: twice(id) ? id.replace(/^[^:]*:/, "") : modelLabel(id) }));
 }
 
 export const EFFORTS = [
@@ -31,6 +30,11 @@ export function modelRows(models, current, chosen) {
   const wanted = chosen || current;
   const ids = [...new Set([...models, current, chosen].filter((id) => id && brandOf(id) !== "local"))];
   return modelChoices(ids).map((row) => ({ ...row, on: row.value === wanted }));
+}
+
+export function byProvider(rows) {
+  const brands = [...new Set(rows.map((row) => brandOf(row.value)))];
+  return brands.map((brand) => ({ brand, name: brandName(brand), rows: rows.filter((row) => brandOf(row.value) === brand) }));
 }
 
 const FAMILIES = ["haiku", "sonnet", "opus", "fable"];
