@@ -1,16 +1,15 @@
-.sum { margin: 16px 8px 0; padding: 6px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); }
-.sum-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 36px; font-size: var(--type-ui); }
+.sum { margin: 16px 0 0; padding: 0 10px; }
+.sum-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 34px; font-size: var(--type-ui); }
 .sum dt { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--text-2); }
 .sum dt .glyph { flex: none; color: var(--text-3); }
-.sum dd { margin: 0; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.changes .sum dt .glyph { display: none; }
+.sum dd { margin: 0; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sum dd.ok { color: var(--pass); }
 .sum dd.bad { color: var(--stop); }
-.sum-row.sum-total { height: 44px; margin-top: 6px; border-top: 1px dashed var(--ring); font-size: var(--type-base); }
-.sum-total dt, .sum-total dd { font-weight: 600; color: var(--text); }
+.sum-total dd { color: var(--text); }
 .sel-head:has(> .sum) { flex-wrap: wrap; }
-.sel-head > .sum { flex: 1 0 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.sel-head > .sum { flex: 1 0 100%; margin: 0; padding: 0; }
 .sel-head .sum-row { height: 28px; }
-.sel-head .sum-row.sum-total { height: 28px; margin: 0; border: 0; font-size: var(--type-ui); }
 
 .tl-doc:has(> .pv-body) { max-width: 620px; }
 .plan-doc { position: relative; padding: 24px 8px 24px 40px; }
@@ -125,12 +124,13 @@
   .bf-doc.draft [contenteditable], .pe-text, .pe-grip, .pr-place { transition: none; }
 }
 
-.pl { display: grid; gap: 2px; outline: 0; }
+.pl { display: grid; gap: 2px; outline: 0; container-type: inline-size; }
 .pl[hidden] { display: none; }
 .changes.sized > .pl { position: sticky; bottom: 0; z-index: 1; margin: auto -8px 0; padding: 24px 18px 16px; background: linear-gradient(to bottom, transparent, var(--bg-panel) 16px); }
 .changes.sized:has(> .pl:not([hidden])), .view-pane.narrow .changes.sized.over:not([hidden]):has(> .pl:not([hidden])) { padding-bottom: 0; }
 .pl-head { display: flex; align-items: center; gap: 8px; min-width: 0; height: 32px; font-size: var(--type-ui); }
-.pl-lines + .pl-head { margin-top: 6px; }
+.pl-head:not(:first-child) { margin-top: 6px; }
+.pl-passed { flex: none; display: grid; color: var(--pass); }
 .pl-head b { font-weight: 500; font-variant-numeric: tabular-nums; }
 .pl-mark { flex: none; display: grid; color: var(--pass); }
 .pl-mark .icon { width: 16px; height: 16px; }
@@ -138,6 +138,7 @@
 .pl-mark.closed { color: var(--text-3); }
 .pl-state { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); }
 .pl-delta { flex: none; display: inline-flex; gap: 6px; font-size: var(--type-meta); font-weight: 500; font-variant-numeric: tabular-nums; }
+@container (max-width: 230px) { .pl-delta { display: none; } }
 .pl-view { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: -6px; border-radius: var(--radius-s); color: var(--text-3); }
 .pl-lines { display: grid; margin: 0; padding: 0; list-style: none; }
 .pl-line { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 4px 0; font-size: var(--type-meta); line-height: 20px; color: var(--text-2); }
@@ -166,7 +167,7 @@
 .changes-lead:has(> .tp[hidden]) { display: none; }
 .changes.sized > .changes-head[hidden] ~ .changes-foot > .tm:first-child { margin-top: 0; }
 .tm > .changes-label { padding: 0 10px; line-height: 32px; }
-.tp-count { padding-right: 8px; font-size: var(--type-meta); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tp-count { padding-right: 4px; font-size: var(--type-meta); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .tp .step { padding-left: 10px; }
 .tm-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border-radius: var(--radius-s); font-size: var(--type-ui); color: var(--text-2); transition: background-color var(--fade) var(--ease); }
 .tm-row[aria-expanded="true"] { background: var(--bg-hover); }

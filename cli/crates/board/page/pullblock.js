@@ -6,9 +6,7 @@ import { askFix, chooseMethod, mergePulls, methodNow } from "./mergeway.js";
 import { planWaits } from "./planbar.js";
 import { webLink } from "./prrows.js";
 import { FIXES, conflicted, failedNames, isOpen, pullNext, pullsOf, sentBack } from "./pulls.js";
-import { mergeBlocked } from "./reviewfiles.js";
 import { keepFocus } from "./reviewstep.js";
-import { agentBusy } from "./stopping.js";
 import { many, t } from "./words.js";
 
 export const SETTLE = 500;
@@ -30,29 +28,38 @@ function checkLines(pull) {
     return failed.length > NAMED ? [...shown, line("stop", null, `+${failed.length - NAMED}`)] : shown;
   }
   if (pull.checks === "pending") return [line("", working(), t("Checks running"), h("span.pl-count", {}, `${Number(pull.checksPassed) || 0}/${total}`))];
-  if (pull.checks === "passing") return [line("pass", glyph("check"), many("{} check passed", "{} checks passed", total))];
-  return [line("quiet", null, t("No checks"))];
+  return [];
 }
 
-export function linesOf(pull) {
+export function linesOf(pull, fixing = "") {
   if (!isOpen(pull)) return [];
   const reviews = (pull.reviews || []).filter((review) => REVIEWS[review.state]);
   return [
-    conflicted(pull) ? line("stop", glyph("fail"), t("Conflict with {}", pull.base || t("the base"))) : pull.mergeable === "UNKNOWN" ? line("quiet", working(), t("Checking for conflicts")) : null,
-    ...checkLines(pull),
+    ...(conflicted(pull) && fixing !== "conflict" ? [line("stop", glyph("fail"), t("Conflict with {}", pull.base || t("the base")))] : []),
+    ...(fixing === "checks" ? [] : checkLines(pull)),
     ...reviews.map((review) => line(review.state === "CHANGES_REQUESTED" ? "wait" : "", avatar({ name: review.by }, { tag: "span.avatar.pl-who", people: state.people }), `${review.by} · ${REVIEWS[review.state]()}`)),
-  ].filter(Boolean);
+  ];
+}
+
+const listOf = (lines) => (lines.length ? h("ul.pl-lines", {}, lines) : null);
+
+function passedMark(pull) {
+  if (!isOpen(pull) || pull.checks !== "passing") return null;
+  const said = many("{} check passed", "{} checks passed", Number(pull.checksTotal) || 0);
+  return h("span.pl-passed", { role: "img", "aria-label": said, "data-tip": said, "data-side": "top" }, glyph("check"));
 }
 
 function headOf(pull) {
   const href = webLink(pull.url);
   const said = STATES[pull.state]?.() || "";
+  const words = [pull.repo, pull.repo && isOpen(pull) ? "" : said].filter(Boolean).join(" · ");
   return h(
     "div.pl-head",
     {},
-    h(`span.pl-mark.${String(pull.state).toLowerCase()}`, {}, icon(pull.state === "MERGED" ? "merged" : "pull")),
+    h(`span.pl-mark.${String(pull.state).toLowerCase()}`, pull.repo ? { role: "img", "aria-label": said } : {}, icon(pull.state === "MERGED" ? "merged" : "pull")),
     h("b", {}, `#${pull.number}`),
-    h("span.pl-state", {}, [pull.repo, said].filter(Boolean).join(" · ")),
+    h("span.pl-state", { title: words }, words),
+    passedMark(pull),
     Number(pull.additions) || Number(pull.deletions) ? h("span.pl-delta", {}, h("span.d-add", {}, `+${Number(pull.additions) || 0}`), h("span.d-del", {}, `−${Number(pull.deletions) || 0}`)) : null,
     href ? h("a.pl-view", { href, target: "_blank", rel: "noopener noreferrer", "aria-label": t("View PR"), "data-tip": t("View PR"), "data-side": "top", "data-focus": `pull:${pull.number}` }, glyph("out")) : null,
   );
@@ -87,11 +94,13 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     const fixing = next === "fixing" ? card.fixing.what : "";
     if (fixing) return h("p.pl-now", { role: "status" }, working(), fixing === "conflict" ? t("Resolving the conflict…") : t("Fixing the check…"));
     if (!state.may.drive) return null;
-    if (next === "busy") return h("p.pl-now", {}, agentBusy(card));
-    if (FIXES[next] && sentBack(card) && card.items.some((item) => item.status === "pending" && (item.kind === "ask" || item.kind === "dialog"))) return h("p.pl-now", {}, t("Answer the agent first"));
+    if (FIXES[next] && sentBack(card) && card.items.some((item) => item.status === "pending" && (item.kind === "ask" || item.kind === "dialog"))) {
+      const why = t("Answer the agent first");
+      return h("button.btn", { type: "button", "data-focus": `pull:${next}`, "aria-disabled": "true", "aria-description": why, "data-tip": why, "data-side": "top" }, FIXES[next]());
+    }
     if (FIXES[next]) return button(planWaits(card) ? "" : ".primary", next, () => act(next, () => askFix(id, next)), FIXES[next]());
     if (next === "review") return onReview ? button(".primary", "review", () => onReview(), t("Review")) : null;
-    if (next !== "merge" || mergeBlocked(card, state.may)) return null;
+    if (next !== "merge" || !isOpen(card.pull)) return null;
     const { short, long } = methodNow();
     const go = button(".primary", "merge", merge, busy === "merge" ? t("Merging…") : short);
     go.setAttribute("data-tip", long);
@@ -111,11 +120,13 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     if (whole === drawn) return;
     drawn = whole;
     const action = actionOf(card, next);
-    keepFocus(element, () => replace(element, pulls.map((pull) => [headOf(pull), h("ul.pl-lines", {}, linesOf(pull))]), action ? h("div.pl-next", {}, action) : null));
+    keepFocus(element, () => replace(element, pulls.map((pull) => [headOf(pull), listOf(linesOf(pull, next === "fixing" ? card.fixing.what : ""))]), action ? h("div.pl-next", {}, action) : null));
     if (element.contains(method)) return;
     shut?.(false);
     shut = null;
   }
 
-  return { element, update, acts: () => Boolean(element.querySelector(".btn.primary")), merge: () => shown === "merge" && merge() };
+  const reviews = () => !element.hidden && shown === "review" && Boolean(onReview && state.may.drive);
+
+  return { element, update, reviews, acts: () => Boolean(element.querySelector(".btn.primary")), merge: () => shown === "merge" && merge() };
 }

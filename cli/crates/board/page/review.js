@@ -6,9 +6,9 @@ import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
-import { anchorOf, approveBlocked, bubblesView, openOn, openThreads, pending, sendBlocked, totals } from "./reviewfiles.js";
+import { anchorOf, bubblesView, openOn, openThreads, pending, totals } from "./reviewfiles.js";
 import { many, t } from "./words.js";
-import { changesView, flowsView, reviewed, tabsOf, tabsView, waiting } from "./reviewmap.js";
+import { changesView, flowsView, reviewed, tabsOf, tabsView } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
 import { createPullBlock } from "./pullblock.js";
@@ -19,10 +19,6 @@ import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { modelRows } from "./models.js";
 import { keepReader, keptReader, opinionView, readerPick } from "./opinion.js";
 import { neighbours } from "./stages.js";
-
-function gated(tag, { reason, label, run, extra = {} }, ...inside) {
-  return h(tag, { type: "button", "aria-disabled": reason ? "true" : null, "data-tip": reason || null, "aria-label": label, onclick: () => !reason && run(), ...extra }, ...inside);
-}
 
 function delta(added, removed) {
   return h("span.rv-delta", {}, h("span.d-add", {}, `+${added}`), h("span.d-del", {}, `−${removed}`));
@@ -55,7 +51,7 @@ export function mountReview(root, id, pane, tools) {
   const side = h("aside.rv-side", { "aria-label": t("Notes") });
   const frame = h("div.rv", {}, centre, side);
   root.append(frame);
-  pane.side({ edge: "end", element: side, fold: { paint: () => (side.inert = false), shut: () => false, onShut: () => {} }, show: t("Show notes"), hide: t("Hide notes") });
+  pane.side({ edge: "end", element: side, show: t("Show notes"), hide: t("Hide notes") });
 
   const current = () => cardOf(id);
   const me = () => ({ id: state.me.id, name: state.me.name || state.person, photo: state.me.photo });
@@ -63,7 +59,6 @@ export function mountReview(root, id, pane, tools) {
   const can = () => Boolean(state.may?.approve);
   const isViewed = reading.viewed;
   const cluster = reading.cluster;
-  const reasonLeft = () => waiting(reading.clusters, reading.files, isViewed);
 
   function fresh(kept) {
     const was = kept.fresh;
@@ -309,7 +304,6 @@ export function mountReview(root, id, pane, tools) {
   const nextCluster = () => pick(reading.clusters.findIndex((each) => !reviewed(each, isViewed)));
 
   const step = createStep({
-    id,
     onMark: markCluster,
     onNext: nextCluster,
     onView: () => {
@@ -324,11 +318,12 @@ export function mountReview(root, id, pane, tools) {
   const talking = h("div.rv-talking", { tabindex: "-1" });
 
   function quietActions(card, waiting) {
-    if (!state.may.drive) return null;
-    const approveWhy = approveBlocked(card, state.may) || (card.pull?.state === "MERGED" ? "" : reasonLeft());
+    if (!state.may.drive) return [];
+    const { done, all } = reading.counted();
+    const quiet = (look, name, label, run) => h(`button.btn.ghost${look}`, { type: "button", "data-focus": `step:${name}`, onclick: run }, label);
     return [
-      gated("button.btn.ghost.rv-approve", { reason: approveWhy, label: t("Approve"), run: approve, extra: { "data-focus": "step:approve" } }, icon("check"), t("Approve")),
-      gated("button.btn.ghost.danger.rv-request", { reason: sendBlocked(waiting, state.may), label: t("Request changes"), run: () => send(true), extra: { "data-focus": "step:request" } }, icon("x"), busy === "request" ? t("Sending…") : t("Request changes")),
+      card.column !== "done" && (done >= all || card.pull?.state === "MERGED") ? quiet("", "approve", t("Approve"), step.settled(approve)) : null,
+      waiting ? quiet(".danger", "request", busy === "request" ? t("Sending…") : t("Request changes"), () => send(true)) : null,
     ];
   }
 
@@ -346,7 +341,7 @@ export function mountReview(root, id, pane, tools) {
       conflict: { label: FIXES.conflict(), run: () => act("fix", () => askFix(id, "conflict"), () => "") },
       checks: { label: FIXES.checks(), run: () => act("fix", () => askFix(id, "checks"), () => "") },
     };
-    const own = reviewStep(nextOf({ card, may: state.may, ...reading.counted() }), !sendBlocked(notes, state.may));
+    const own = reviewStep(nextOf({ card, may: state.may, ...reading.counted() }), Boolean(notes && state.may.drive));
     const after = state.may.drive ? pullNext(card, reading.counted()) : "";
     pane.next(steps[FIXES[after] ? after : own || after]);
   }
@@ -363,13 +358,15 @@ export function mountReview(root, id, pane, tools) {
         talking,
         opined(card),
         changesView(cluster()),
-        h(
-          "section.rv-notes",
-          {},
-          h("header.rv-notes-head", {}, h("h2", {}, t("Notes")), h("span.rv-count", { "aria-label": many("{} open thread", "{} open threads", open.length) }, String(open.length))),
-          open.length ? bubblesView(open, { face: (by) => face(by, true), waiting: pending, onReveal: (thread) => goTo(thread.path, `rv-thread-${thread.id}`) }) : null,
-          waiting.length ? gated("button.btn.rv-send", { reason: sendBlocked(waiting.length, state.may), label: sendLabel, run: () => send(false), extra: { "data-focus": "send" } }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
-        ),
+        open.length
+          ? h(
+              "section.rv-notes",
+              {},
+              h("h2.rv-label", {}, t("Notes")),
+              bubblesView(open, { face: (by) => face(by, true), waiting: pending, onReveal: (thread) => goTo(thread.path, `rv-thread-${thread.id}`) }),
+              waiting.length && state.may.drive ? h("button.btn.rv-send", { type: "button", "data-focus": "send", onclick: () => send(false) }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
+            )
+          : null,
       ),
     );
     if (!talking.contains(readerButton)) shutReader?.(false);
