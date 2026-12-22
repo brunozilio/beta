@@ -1,6 +1,7 @@
 use crate::card::{Card, LEFT, spoken};
 use crate::events::expire;
 use crate::machine::now;
+use crate::opinion;
 use crate::value::{figure, object, string};
 use json::Value;
 use std::collections::HashMap;
@@ -112,6 +113,7 @@ fn woken(mut card: Card) -> Card {
         card.say("state", "idle");
     }
     card.items_with(|items| expire(items));
+    opinion::woken(&mut card);
     if working {
         card.push(spoken("error", LEFT));
     }
