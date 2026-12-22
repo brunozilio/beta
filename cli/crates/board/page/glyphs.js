@@ -12,6 +12,8 @@ const PATHS = {
   agent: '<path d="M8 2.6v1.6M5.2 13.6v-.8a2.8 2.8 0 0 1 5.6 0v.8"/><rect x="4.2" y="4.2" width="7.6" height="5.4" rx="2"/><path d="M6.7 6.9v.1M9.3 6.9v.1"/>',
   help: '<circle cx="8" cy="8" r="6.3"/><path d="M6.2 6.3a1.9 1.9 0 0 1 3.7.6c0 1.3-1.9 1.6-1.9 2.8M8 11.7v.1"/>',
   shield: '<path d="M8 1.8l5 1.9v4c0 3.2-2.2 5.4-5 6.5-2.8-1.1-5-3.3-5-6.5v-4z"/>',
+  memory: '<path d="M4.4 2.2h7.2a.8.8 0 0 1 .8.8v10.8L8 10.9l-4.4 2.9V3a.8.8 0 0 1 .8-.8z"/>',
+  branch: '<circle cx="4.4" cy="3.6" r="1.6"/><circle cx="4.4" cy="12.4" r="1.6"/><circle cx="11.6" cy="5.4" r="1.6"/><path d="M4.4 5.2v5.6M11.6 7c0 2.6-3 2.8-7.2 3.4"/>',
   info: '<circle cx="8" cy="8" r="6.3"/><path d="M8 7.4v3.8M8 4.9v.1"/>',
   check: '<path d="M3.2 8.4l3 3 6.6-7"/>',
   cross: '<path d="M4 4l8 8M12 4l-8 8"/>',

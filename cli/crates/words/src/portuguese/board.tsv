@@ -994,5 +994,8 @@ Reading failed	Leitura falhou
 Passed|tests	Passaram
 Failed|tests	Falharam
 Review|verb	Revisar
+Saved to memory	Salvou na memória
+Updated in memory	Atualizou na memória
+Removed from memory	Removeu da memória
 Fix all	Corrigir tudo
 sent every finding to be fixed	enviou todos os achados para corrigir
