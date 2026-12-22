@@ -1,0 +1,132 @@
+use std::path::PathBuf;
+use std::process::{Command, Output, Stdio};
+
+const TOOLS: [(&str, &str); 9] = [
+    (
+        "uname",
+        "if [ \"$1\" = -m ]; then echo x86_64; else echo Linux; fi\n",
+    ),
+    ("docker", "exit 0\n"),
+    ("sudo", "exec \"$@\"\n"),
+    ("flock", "echo locked >>\"$ROOT/log\"\n"),
+    (
+        "systemctl",
+        "case \"$*\" in *metadata-block*) echo \"$*\" >>\"$ROOT/guard\"; [ ! -e \"$ROOT/\"$1\".no\" ] ;; restart*) echo \"restart $(sed -n 's/^# //p' \"$ROOT/bin/thing\")\" >>\"$ROOT/log\" ;; esac\n",
+    ),
+    (
+        "curl",
+        "for each in \"$@\"; do case \"$each\" in https://*) url=$each ;; esac; done\n\
+         case \"$*\" in\n\
+         *url_effective*) echo \"https://x.invalid/tag/$(cat \"$ROOT/latest\")\" ;;\n\
+         *https://*) while [ \"$1\" != -o ]; do shift; done; cp \"$ROOT/web/${url##*/}\" \"$2\" ;;\n\
+         esac\n",
+    ),
+    ("sha256sum", "echo \"$(cksum <\"$1\" | tr ' ' '-')  $1\"\n"),
+    (
+        "sleep",
+        "echo \"sleep $1\" >>\"$ROOT/log\"\n[ ! -e \"$ROOT/meanwhile\" ] || . \"$ROOT/meanwhile\"\n",
+    ),
+    ("runuser", "exit 9\n"),
+];
+
+pub const KNOWS: &str =
+    "[ \"$*\" = 'daemon busy' ] || exit 1\necho asked >>\"$ROOT/log\"\ncat \"$ROOT/busy\"\n";
+
+pub struct Server {
+    pub root: PathBuf,
+}
+
+impl Server {
+    pub fn open(name: &str, installed: &str) -> Server {
+        let root = std::env::temp_dir().join(format!("update-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for folder in ["stub", "bin", "web", "units", "run"] {
+            std::fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        let it = Server { root };
+        for (tool, body) in TOOLS {
+            it.program(&format!("stub/{tool}"), body);
+        }
+        it.program("bin/thing", installed);
+        let who = it.ran(Command::new("id").arg("-un"));
+        it.write("units/thing.service", &format!("User={who}"));
+        it.write("busy", "0\n");
+        it.release("v0.2.0");
+        it
+    }
+
+    pub fn write(&self, name: &str, text: &str) {
+        std::fs::write(self.root.join(name), text).unwrap();
+    }
+
+    pub fn program(&self, name: &str, body: &str) {
+        self.write(name, &format!("#!/bin/sh\n{body}"));
+        self.ran(Command::new("chmod").arg("+x").arg(self.root.join(name)));
+    }
+
+    pub fn ran(&self, command: &mut Command) -> String {
+        let done = command.output().unwrap();
+        assert!(done.status.success(), "{command:?}: {done:?}");
+        String::from_utf8(done.stdout).unwrap()
+    }
+
+    pub fn release(&self, version: &str) {
+        let built = format!("thing-{version}-x86_64-unknown-linux-musl");
+        std::fs::create_dir_all(self.root.join("web").join(&built)).unwrap();
+        let program = format!("web/{built}/thing");
+        self.program(&program, &format!("# {version}\n{KNOWS}"));
+        let line = format!(
+            "cd web && tar -czf {built}.tar.gz {built} && cksum <{built}.tar.gz | tr ' ' '-' >{built}.tar.gz.sha256"
+        );
+        let mut shell = Command::new("sh");
+        self.ran(shell.args(["-c", &line]).current_dir(&self.root));
+        self.write("latest", version);
+    }
+
+    pub fn update(&self, words: &[&str], variables: &[(&str, &str)]) -> (String, Vec<String>) {
+        let done = self.tried(words, variables);
+        assert!(done.status.success(), "{done:?}");
+        let log = std::fs::read_to_string(self.root.join("log")).unwrap_or_default();
+        let _ = std::fs::remove_file(self.root.join("log"));
+        let log = log.lines().map(str::to_string).collect();
+        (String::from_utf8(done.stdout).unwrap(), log)
+    }
+
+    pub fn tried(&self, words: &[&str], variables: &[(&str, &str)]) -> Output {
+        self.asked("update", words, variables)
+    }
+
+    pub fn asked(&self, verb: &str, words: &[&str], variables: &[(&str, &str)]) -> Output {
+        let root = self.root.to_string_lossy();
+        let script = std::fs::read_to_string(rules::root().join("scripts/install.sh")).unwrap();
+        let script = script
+            .replace("@name@", "thing")
+            .replace("@repository@", "someone/thing")
+            .replace("/etc/systemd/system", &format!("{root}/units"))
+            .replace("/run/systemd/system", &format!("{root}/run"))
+            .replace("/usr/local/bin", &format!("{root}/bin"));
+        self.write("install.sh", &script);
+        let path = std::env::var("PATH").unwrap_or_default();
+        let mut command = Command::new("sh");
+        for name in ["VERSION", "UPDATE_NEWER", "UPDATE_WAIT", "UPDATE_PAUSE"] {
+            command.env_remove(name);
+        }
+        command
+            .arg(self.root.join("install.sh"))
+            .arg(verb)
+            .args(words)
+            .env("PATH", format!("{root}/stub:{path}"))
+            .env("ROOT", &*root)
+            .env("INSTALL_FROM", "https://x.invalid")
+            .envs(variables.iter().copied())
+            .stdin(Stdio::null())
+            .output()
+            .unwrap()
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
