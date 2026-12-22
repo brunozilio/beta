@@ -110,7 +110,7 @@
   .bf-box::after { inset: -11px -14px; }
   .dock-context .ctx { position: relative; }
 
-  .panel:has(> .dock-wrap) { --dock-room: calc(164px + var(--plan-bar, 0px)); }
+  .panel:has(> .dock-wrap) { --dock-room: calc(164px + var(--plan-bar, 0px) + var(--chips, 0px)); }
   .plan-bar:not(.stuck) > span { display: none; }
   .plan-bar:not(.stuck) .plan-acts { flex: 1; justify-content: space-between; }
   .plan-bar:not(.stuck) .plan-acts > .btn:nth-child(3) { flex: 1 0 100%; justify-content: center; }

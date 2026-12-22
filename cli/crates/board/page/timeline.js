@@ -1,6 +1,7 @@
 import { ago, h, split, relative } from "./dom.js";
 import { markdown, languageOf } from "./md.js";
-import { jobKey, jobsOf, printedExit } from "./background.js";
+import { jobOf } from "./apart.js";
+import { jobKey, jobsOf, knownBy, printedExit } from "./background.js";
 import { place } from "./kept.js";
 import { askedDetail, askedRow, commandLine } from "./asking.js";
 import { consoleOutput } from "./dialogs.js";
@@ -489,7 +490,8 @@ function lay(card, ctx, to, planned, live = false) {
         }
         if (HIDDEN.has(item.name) && !(item.name === "Agent" && !hasAgents)) return null;
         if (item.name === "AskUserQuestion" && item.status !== "failed") return null;
-        const job = jobs.get(item.id);
+        const tied = jobs.get(item.id);
+        const job = knownBy(tied, tied && jobOf(card, tied.id));
         if (job?.polls.includes(item)) return job.polls.at(-1) === item ? kept([jobKey(job), running && job.state, commandOf(job, ctx.root)], (view) => polled(job, view, card), `poll-${job.polls[0].id}`) : null;
         const held = item.status === "running" ? [ctx.asking, ctx.held] : [];
         return kept([...held, ctx.own.has(item.id), jobKey(job), Boolean(job) && running], (view) => tool(item, view, card, job));

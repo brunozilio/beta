@@ -3,7 +3,7 @@ use crate::process::Opened;
 use crate::sandbox::{Beyond, Sandbox, temporary};
 pub use crate::started::Grant;
 use crate::started::{Started, stop_group};
-use sdk::ports::{self, Job, Output, Progress, Watch};
+use sdk::ports::{self, Job, Output, Printed, Progress, Watch};
 use std::io::Read;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -262,6 +262,10 @@ impl ports::Shell for Shell {
 
     fn log(&self, id: &str) -> Result<String, String> {
         self.jobs.log(id)
+    }
+
+    fn printed(&self, id: &str, from: Option<u64>) -> Result<Printed, String> {
+        self.jobs.printed(id, from)
     }
 
     fn keep(&self, text: &str) -> Option<String> {

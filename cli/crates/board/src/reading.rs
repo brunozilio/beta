@@ -1,3 +1,4 @@
+use crate::jobs;
 use crate::machine::spawned;
 use crate::runner::Runner;
 use crate::value::{said, string, text};
@@ -113,6 +114,14 @@ fn aside(runner: &Runner, (id, number): (&str, u64), event: &Value) -> bool {
             runner.store.later(id);
         }
         "busy" => {}
+        "log" => runner.looks.found(event),
+        "job" => {
+            if runner.with_live((id, number), |_| ()).is_some() {
+                runner
+                    .store
+                    .changed((id, false), |card| jobs::told(card, event));
+            }
+        }
         "reveal" => {
             let folder = text(event, "folder");
             let opener = match cfg!(target_os = "macos") {

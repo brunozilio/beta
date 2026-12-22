@@ -1,5 +1,7 @@
 use super::args::Format;
 use super::inbox::Inbox;
+use super::named::Names;
+use super::shown::event;
 use super::talk::{self, Said};
 use super::thought::Thought;
 use crate::trail::Trail;
@@ -12,8 +14,6 @@ use std::io::{IsTerminal, Write};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
-const LONGEST_TEXT: usize = 4_000;
-
 pub fn object(fields: Vec<(&str, Value)>) -> Value {
     let owned = fields
         .into_iter()
@@ -23,10 +23,6 @@ pub fn object(fields: Vec<(&str, Value)>) -> Value {
 
 pub fn text(value: &str) -> Value {
     Value::String(value.to_string())
-}
-
-fn short(value: &str) -> Value {
-    text(&value.chars().take(LONGEST_TEXT).collect::<String>())
 }
 
 struct Printed<W> {
@@ -46,6 +42,7 @@ pub struct Printer<W: Write + Send> {
     trail: OnceLock<Arc<Trail>>,
     always: OnceLock<Always>,
     pictures: Mutex<Vec<Picture>>,
+    names: Names,
 }
 
 impl<W: Write + Send> Printer<W> {
@@ -65,6 +62,7 @@ impl<W: Write + Send> Printer<W> {
             trail: OnceLock::new(),
             always: OnceLock::new(),
             pictures: Mutex::default(),
+            names: Names::default(),
         }
     }
 
@@ -110,6 +108,14 @@ impl<W: Write + Send> Printer<W> {
         let mut printed = self.held();
         self.flush(&mut printed);
         self.emit(&mut printed, event);
+    }
+
+    pub fn tell_aside(&self, event: Value) {
+        self.emit(&mut self.held(), event);
+    }
+
+    pub fn named(&self, job: &str) -> Option<String> {
+        self.names.of(job)
     }
 
     fn held(&self) -> MutexGuard<'_, Printed<W>> {
@@ -176,51 +182,9 @@ impl<W: Write + Send> Printer<W> {
     }
 }
 
-fn event(show: &Show) -> Option<Value> {
-    let fields = match show {
-        Show::Call { id, name, args, .. } => vec![
-            ("type", text("tool_use")),
-            ("id", text(id)),
-            ("name", text(name)),
-            ("input", (*args).clone()),
-        ],
-        Show::Result {
-            id,
-            name,
-            ok,
-            text: said,
-            ..
-        } => vec![
-            ("type", text("tool_result")),
-            ("id", text(id)),
-            ("name", text(name)),
-            ("ok", Value::Bool(*ok)),
-            ("text", short(said)),
-        ],
-        Show::Note(said) => vec![("type", text("note")), ("text", short(said))],
-        Show::AgentStart {
-            id, agent, label, ..
-        } => vec![
-            ("type", text("agent_start")),
-            ("id", text(id)),
-            ("agent", text(agent)),
-            ("label", text(label)),
-        ],
-        Show::AgentDone {
-            id, ok, text: said, ..
-        } => vec![
-            ("type", text("agent_done")),
-            ("id", text(id)),
-            ("ok", Value::Bool(*ok)),
-            ("text", short(said)),
-        ],
-        _ => return None,
-    };
-    Some(object(fields))
-}
-
 impl<W: Write + Send> Front for Printer<W> {
     fn show(&self, show: &Show) {
+        self.names.show(show);
         let mut printed = self.held();
         match show {
             Show::Thinking(piece) => {

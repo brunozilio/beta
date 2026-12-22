@@ -46,8 +46,16 @@ export function jobsOf(items) {
     }
   }
   for (const job of new Set(byItem.values())) Object.assign(job, told(job));
+  for (const job of current.values()) job.last = true;
   tiedOf.set(items, byItem);
   return byItem;
+}
+
+export function knownBy(job, record) {
+  if (!job?.last || !record) return job;
+  const ended = record.state !== "running";
+  if (!ended && job.state) return job;
+  return { ...job, state: record.state === "ended" ? "exited" : record.state, exit: record.exit ?? null, text: job.text || record.tail || "", polling: job.polling && !ended };
 }
 
 export const jobKey = (job) => (job ? [job.state, job.exit, job.text, job.polling, JSON.stringify(job.tests), job.polls.map((item) => item.id).join(" ")].join("\u0000") : "");

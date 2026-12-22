@@ -6,6 +6,9 @@ import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
 import { openConsole } from "./consolepanel.js";
 import { ACTIONS, actionsFor, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
+import { apartOf, jobOf, seenIn } from "./apart.js";
+import { endPart } from "./apartview.js";
+import { createChips } from "./chips.js";
 import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
 import { clearLines, defaultLines, mayDefault, runLines } from "./modeldefaults.js";
@@ -102,7 +105,7 @@ function createComposer(options) {
   const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
   const box = h("div.dock.composer", {}, options.head || null, queue.element, thumbs, h("div.dock-field", {}, mirror, textarea), bar);
   const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "dock-list", onEscape: back });
-  const element = h("div.dock-inner", {}, context, box);
+  const element = h("div.dock-inner", {}, context, options.above || null, box);
 
   const running = () => task()?.state === "running";
   const queued = () => task()?.queued || [];
@@ -377,6 +380,7 @@ function createComposer(options) {
     if (menu.key(event)) return;
     if (event.key === "Escape") {
       event.preventDefault();
+      if (options.onEscape?.()) return;
       if (buttonOf(draft()) === "stop") return options.onStop?.();
       return textarea.blur();
     }
@@ -538,9 +542,40 @@ function createDock() {
     return Boolean(sent);
   }
 
+  const seen = seenIn(localStorage);
+  const chips = createChips({ onOpen: turnTo, onEnd: (each) => attempt(() => endPart(face().id, each.part)) });
+  let lingers = 0;
+
+  const partNow = () => (face() && !face().review ? state.view.part : null);
+
+  function turnTo(each) {
+    const same = partNow()?.id === each.part.id;
+    if (each.failed) seen.add(each.key);
+    open({ name: "card", id: face().id, look: "activity", part: same ? undefined : each.part });
+  }
+
+  function paintChips() {
+    const card = face() && cardOf(face().id);
+    const part = partNow();
+    const job = part && jobOf(card, part.id);
+    const key = job ? `${card.id}:${job.id}:${job.at}` : "";
+    const entries = state.may.drive ? apartOf(card, { seen: (each) => each !== key && seen.has(each) }) : [];
+    chips.update(entries, key);
+    clearTimeout(lingers);
+    if (entries.some((each) => !each.running && !each.failed)) lingers = setTimeout(paintChips, 1000);
+  }
+
+  function escape() {
+    if (!partNow()) return false;
+    open({ name: "card", id: face().id, look: "activity" });
+    return true;
+  }
+
   const plan = createPlanBar(() => composer.focus());
   const composer = createComposer({
     head: plan.element,
+    above: chips.element,
+    onEscape: escape,
     task: target,
     review: () => Boolean(face()?.review),
     reply: () => state.view.name === "inbox",
@@ -559,6 +594,7 @@ function createDock() {
   const element = h("div.dock-wrap", {}, starts.question, composer.element, starts.row);
   let screen = "";
   new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--plan-bar", `${plan.element.offsetHeight}px`)).observe(plan.element);
+  new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--chips", `${chips.element.offsetHeight}px`)).observe(chips.element);
 
   function settle() {
     const now = blank();
@@ -579,6 +615,7 @@ function createDock() {
     composer.refresh();
     const card = target();
     plan.show(face() || (card && card.id === followed(state.view, known)) ? card : null);
+    paintChips();
     settle();
   }
 
