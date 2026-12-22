@@ -31,7 +31,7 @@ body.resizing .changes.sized { transition: none; }
   transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease);
 }
 .cfile.on { background: var(--bg-selected); color: var(--text); }
-.cfile:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.cfile:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .cfile-kind { display: grid; place-items: center; color: var(--text-3); }
 .cfile.added .cfile-kind { color: var(--pass); }
 .cfile.deleted .cfile-kind { color: var(--stop); }

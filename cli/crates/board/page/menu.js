@@ -223,7 +223,6 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
     closed = true;
     while (shown && shown.box !== box) shown.close(false);
     shown = under;
-    if (back) focused.blur();
     box.remove();
     window.removeEventListener("pointerdown", outside, true);
     window.removeEventListener("resize", leave);

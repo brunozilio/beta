@@ -37,6 +37,11 @@ fn a_command_rule_allows_only_one_plain_command_that_starts_with_its_words() {
         "git log && curl x",
         "git log $(rm x)",
         "git log > out.txt",
+        "git log < in.txt",
+        "npm test <in.txt",
+        "npm test <<< x",
+        "npm test 0<in.txt",
+        "npm test <(x)",
         "npm test --watch",
         "gitlog",
     ];

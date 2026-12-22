@@ -59,7 +59,7 @@
   transition: background-color var(--fade) var(--ease);
 }
 .in-row.on { background: var(--bg-selected); transition-duration: 0s; }
-.in-row:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.in-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .in-glyph { display: inline-grid; place-items: center; color: var(--text-3); }
 .in-glyph .icon { width: 16px; height: 16px; }
 .in-glyph.wait { color: var(--wait); }
@@ -104,8 +104,8 @@
 .in-column { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .in-column > .dock-wrap { position: static; flex: none; width: auto; padding: 0; transform: none; background: none; mask-image: none; pointer-events: auto; }
 .in-column .dock-inner { position: relative; }
-.in-column .dock { --dock-focus: var(--bg-card); padding: 10px 40px 12px; border-width: 1px 0 0; border-color: var(--ring); border-radius: 0; background: var(--bg-card); box-shadow: none; }
-.in-column .dock:focus-within { border-color: var(--ring-focus); background: var(--bg-card); }
+.in-column .dock { padding: 10px 40px 12px; border-width: 1px 0 0; border-color: var(--ring); border-radius: 0; background: var(--bg-card); box-shadow: none; }
+.in-column .dock:focus-within { background: var(--bg-selected); }
 .in-column .dock-context { position: absolute; top: 14px; right: 44px; z-index: 1; max-width: 40%; padding: 0; pointer-events: auto; }
 .in-column .dock-context .ctx { min-width: 0; box-shadow: 0 0 0 1px var(--ring); }
 .in-column .dock-field { padding-right: 40%; }

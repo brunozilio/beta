@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { HUES } from "../page/cardview.js";
 
 const css = (name) => readFileSync(new URL(`../page/${name}.css`, import.meta.url), "utf8");
 const tokensOf = (block) => Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]));
@@ -22,6 +23,14 @@ const luminance = (rgb) => 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0
 function contrast(text, ground) {
   const [low, high] = [luminance(text), luminance(ground)].sort((a, b) => a - b);
   return (high + 0.05) / (low + 0.05);
+}
+
+function painted(hue, saturation, light) {
+  const reach = (saturation / 100) * Math.min(light / 100, 1 - light / 100);
+  return [0, 8, 4].map((at) => {
+    const step = (at + hue / 30) % 12;
+    return 255 * (light / 100 - reach * Math.max(-1, Math.min(step - 3, 9 - step, 1)));
+  });
 }
 
 for (const theme of ["dark", "light"]) {
@@ -53,5 +62,16 @@ for (const theme of ["dark", "light"]) {
     assert.ok(rules.filter((rule) => rule.includes("opacity")).every((rule) => /^\.us-row\.off \.us-face \{/.test(rule)));
     assert.ok(rules.some((rule) => rule.startsWith(".us-row.off .set-name") && rule.includes("var(--text-3)")));
     assert.ok(contrast(colour(theme, "--text-3"), colour(theme, "--bg-card")) >= 4.5);
+  });
+
+  test(`the keyboard's outline stands out on every ground and a focused field still reads in the ${theme} theme`, () => {
+    for (const ground of ["--bg-page", "--bg-panel", "--bg-card", "--bg-float", "--bg-selected"]) assert.ok(contrast(over(colour(theme, "--focus"), colour(theme, ground)), colour(theme, ground)) >= 3, ground);
+    for (const text of ["--text", "--text-3"]) assert.ok(contrast(colour(theme, text), colour(theme, "--bg-selected")) >= 4.5, text);
+  });
+
+  test(`a squad's initial reads on every colour a squad may take in the ${theme} theme`, () => {
+    const rule = css("styles").match(theme === "dark" ? /^\.avatar \{([^}]*)\}/m : /^\[data-theme="light"\] \.avatar \{([^}]*)\}/m)[1];
+    const [ground, text] = [...rule.matchAll(/hsl\(var\(--hue, 220\) (\d+)% (\d+)%\)/g)].map((found) => found.slice(1).map(Number));
+    for (const hue of HUES) assert.ok(contrast(painted(hue, ...text), painted(hue, ...ground)) >= 4.5, String(hue));
   });
 }

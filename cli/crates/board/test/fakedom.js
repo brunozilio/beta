@@ -135,10 +135,6 @@ class Element extends EventTarget {
     globalThis.document.activeElement = this;
   }
 
-  blur() {
-    if (globalThis.document.activeElement === this) globalThis.document.activeElement = globalThis.document.body;
-  }
-
   scrollIntoView() {}
 
   getBoundingClientRect() {

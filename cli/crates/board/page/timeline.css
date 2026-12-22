@@ -243,7 +243,6 @@
 }
 .askq-opt.other { min-height: 40px; }
 .askq-opt.on { background: var(--bg-selected); box-shadow: inset 0 0 0 1px var(--ring-strong); }
-.askq-opt.open:focus-within { box-shadow: inset 0 0 0 1px var(--ring-focus); }
 .askq-mark { flex: none; width: 18px; display: grid; place-items: center; color: var(--mark); transition: color var(--fade) var(--ease); }
 .askq-opt.on .askq-mark { color: var(--unread); }
 .askq-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
