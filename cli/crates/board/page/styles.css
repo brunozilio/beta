@@ -461,7 +461,7 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 }
 .toast.error { border-color: color-mix(in srgb, var(--stop) 45%, transparent); }
 .toast:has(.toast-action) { display: flex; align-items: center; gap: 12px; min-width: 280px; padding: 10px 10px 10px 16px; }
-.toast-text { flex: 1; min-width: 0; }
+.toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .toast-action { flex: none; height: 28px; padding: 0 10px; border-radius: var(--radius-s); background: var(--bg-selected); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--type-meta); font-weight: 500; color: var(--text); transition: background-color var(--fade) var(--ease); }
 @media (hover: hover) { .toast-action:hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); transition-duration: 0s; } }
 @media (prefers-reduced-motion: no-preference) { .toast-action:active { transform: scale(0.97); } }
@@ -603,7 +603,7 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 .console-head .grow { flex: 1; }
 .console-scroll { flex: 1; overflow: auto; padding: 12px 14px; }
 .console-dock { border-top: 1px solid var(--line); padding: 10px; max-height: 78%; overflow: auto; }
-.console-out { white-space: pre-wrap; font-family: var(--code); font-size: var(--type-small); line-height: 1.5; color: var(--text); margin: 6px 0 10px; overflow-x: auto; }
+.console-out { white-space: pre-wrap; font-family: var(--code); font-size: var(--type-small); line-height: 1.5; color: var(--text); margin: 6px 0 10px; overflow-x: auto; overflow-wrap: anywhere; }
 .console-out.notice-out { font-family: inherit; color: var(--text-3); }
 
 @media (prefers-reduced-motion: reduce) {

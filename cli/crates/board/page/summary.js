@@ -48,15 +48,15 @@ export function summaryRows(card) {
   return rows.filter(Boolean);
 }
 
-export function summaryCard(card) {
-  const rows = summaryRows(card);
+export function summaryCard(card, more = []) {
+  const rows = [...summaryRows(card), ...more];
   const cost = Number(card?.spent?.cost) || 0;
   if (!rows.length && !cost) return null;
   const line = (row) =>
     h(
       "div.sum-row",
       { "data-tip": row.tip || null, "data-side": row.tip ? "top" : null },
-      h("dt", {}, mark(row.icon), row.label),
+      h("dt", {}, row.icon ? mark(row.icon) : null, row.label),
       h(`dd${row.tone ? `.${row.tone}` : ""}`, {}, row.value),
     );
   const total = cost ? h("div.sum-row.sum-total", {}, h("dt", {}, t("Cost")), h("dd", {}, money(cost))) : null;

@@ -1,6 +1,7 @@
 import { h, icon, replace, relative } from "./dom.js";
 import { api, attempt, card as cardOf, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
+import { asideOf, slideIn } from "./aside.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
@@ -10,6 +11,7 @@ import { taskStep } from "./nextstep.js";
 import { steersItself, typing } from "./rail.js";
 import { offerFor } from "./rules.js";
 import { BRIEF, anchorsOf, changed, momentOf, neighbours, reachOf, stagesOf } from "./stages.js";
+import { nodesByItem } from "./explored.js";
 import { retry } from "./inboxitem.js";
 import { judgeable, verdictKey, verdictOf } from "./verdict.js";
 import { startTask, taskActions } from "./taskmenu.js";
@@ -40,6 +42,8 @@ export function mountSession(root, id, pane) {
   const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, shut: changesFold.shut, onShut: changesFold.onShut, lines: linesOf(id) });
   changesFold.paint();
   root.append(centre, changes.sash, changes.element);
+  changes.element.hidden = true;
+  changes.sash.hidden = true;
   changes.sash.dataset.show = t("Show changes");
   pane.side({ edge: "end", element: changes.element, fold: changesFold, show: t("Show changes"), hide: t("Hide changes") });
 
@@ -49,6 +53,7 @@ export function mountSession(root, id, pane) {
   let received = "";
   let painted = false;
   let rising = false;
+  let settled = view.diff !== null;
   scroller.addEventListener("scroll", () => {
     stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
     spy();
@@ -248,9 +253,8 @@ export function mountSession(root, id, pane) {
     const card = current();
     const from = card.items.findIndex((item) => item.id === itemId);
     if (from < 0) return null;
-    const drawn = new Map([...inner.querySelectorAll("[data-item]")].map((node) => [node.dataset.item, node]));
-    for (const item of card.items.slice(from)) if (drawn.has(`${item.id}:0`)) return drawn.get(`${item.id}:0`);
-    return null;
+    const drawn = nodesByItem(inner);
+    return card.items.slice(from).map((item) => drawn.get(item.id)).find(Boolean) || null;
   }
 
   function scrollTo(node, behavior) {
@@ -268,10 +272,20 @@ export function mountSession(root, id, pane) {
     paintStream(current());
   }
 
-  function pick(itemId) {
-    view.picked = itemId;
+  function reached(itemId) {
     uncover();
     const node = nodeOf(itemId);
+    const run = node?.dataset.run;
+    if (!run || view.expanded.has(run)) return node;
+    view.expanded.add(run);
+    stick = false;
+    paintStream(current());
+    return nodeOf(itemId);
+  }
+
+  function pick(itemId) {
+    view.picked = itemId;
+    const node = reached(itemId);
     pane.stages();
     if (node) light(node);
   }
@@ -287,9 +301,8 @@ export function mountSession(root, id, pane) {
     view.stage = stagesOf(current()).findIndex((stage) => stage.id === stageId);
     view.picked = null;
     pane.stages();
-    uncover();
     const moment = momentOf(current(), stageId);
-    const node = moment && nodeOf(moment);
+    const node = moment && reached(moment);
     if (node) light(node);
     else toEnd();
   }
@@ -343,19 +356,24 @@ export function mountSession(root, id, pane) {
     if (!current()?.worktree) return;
     if (!(await fetchDiff(id, force))) return;
     paintChanges(current());
+    settled = true;
     pane.stages();
   }
 
   function paintChanges(card) {
     const foot = card ? slot("summary", { card }) : null;
-    const tree = Boolean(card?.worktree);
-    const shown = tree || Boolean(foot);
-    changes.element.hidden = !shown;
-    changes.sash.hidden = !shown;
-    if (!shown) return;
-    if (!tree) return changes.update({ diff: "", foot });
-    if (view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
-    changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view), foot });
+    const shown = asideOf(card, view, Boolean(foot));
+    if (card?.worktree && view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
+    if (shown) changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view), foot, bare: shown === "facts" });
+    if (changes.element.hidden === !shown) return;
+    const show = () => {
+      changes.element.hidden = !shown;
+      changes.sash.hidden = !shown;
+      pane.sides();
+    };
+    if (!settled || !scroller.offsetParent) return show();
+    slideIn({ inner, side: changes.element, still: still.matches || !shown }, () => (stick ? show() : keepPlace(scroller, inner, show)));
+    if (stick) scroller.scrollTop = scroller.scrollHeight;
   }
 
   function openFile(path) {

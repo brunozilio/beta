@@ -29,7 +29,7 @@
 .set-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-xs); background: var(--bg-key); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-2); }
 .set-empty { padding: 14px 16px; border: 1px dashed var(--ring); border-radius: var(--radius-xl); font-size: var(--type-meta); color: var(--text-3); }
 .set-empty[hidden] { display: none; }
-.set-problem { margin: 0; font-size: var(--type-meta); line-height: 18px; color: var(--stop); text-wrap: pretty; }
+.set-problem { margin: 0; font-size: var(--type-meta); line-height: 18px; color: var(--stop); text-wrap: pretty; overflow-wrap: anywhere; }
 .set-quiet { margin: 0; font-size: var(--type-meta); line-height: 18px; color: var(--text-3); text-wrap: pretty; }
 
 .set-list { margin: 0; padding: 0 4px; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--bg-card); }
