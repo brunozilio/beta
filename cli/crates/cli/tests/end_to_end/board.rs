@@ -331,3 +331,38 @@ fn a_turn_that_touches_a_language_with_a_server_to_install_ends_without_offering
     assert_eq!(kinds.last(), Some(&"done"));
     assert!(result < kinds.len() - 1);
 }
+
+const REVIEWED: &str = "/home/board/reviewed/task-1";
+
+fn pushed(place: &'static str, mode: &str, (reviewed, allow): (bool, bool)) -> (Vec<Value>, bool) {
+    let world = World {
+        place,
+        ..World::default()
+    };
+    if reviewed {
+        world.disk.write(REVIEWED, "").unwrap();
+    }
+    let answer = format!(r#"{{"type":"permission","id":1,"allow":{allow}}}"#);
+    let events = boarded(&world, &asked("demo push", mode), &[&answer]);
+    let commands = world.disk.commands();
+    let ran = commands.iter().any(|line| line.contains("git push"));
+    let permission = |event: &Value| field(event, "type") == "permission";
+    (events.into_iter().filter(permission).collect(), ran)
+}
+
+#[test]
+fn a_push_from_a_task_whose_review_has_not_ended_is_asked_in_every_mode_and_never_blocked() {
+    let task = "/home/board/tasks/task-1";
+    for mode in ["default", "accept_edits", "bypass"] {
+        for allow in [true, false] {
+            let (asked, ran) = pushed(task, mode, (false, allow));
+            assert_eq!((asked.len(), ran), (1, allow), "{mode}");
+            let why = field(&asked[0], "reason");
+            assert!(why.contains("the review guardrail asks"), "{mode}: {why}");
+        }
+    }
+    assert_eq!(pushed(task, "bypass", (true, true)), (Vec::new(), true));
+    let (asked, _) = pushed(task, "accept_edits", (true, true));
+    assert_eq!((asked.len(), field(&asked[0], "reason")), (1, ""));
+    assert_eq!(pushed("", "bypass", (false, true)), (Vec::new(), true));
+}

@@ -11,6 +11,7 @@ mod linked;
 mod moves;
 pub(crate) mod operands;
 pub(crate) mod plain;
+mod publishing;
 mod repeat;
 mod scratch;
 pub(crate) mod secrets;
@@ -30,6 +31,7 @@ use gitdir::GitFolders;
 use guard::Guard;
 use hooks::Hooks;
 use linked::Linked;
+use publishing::Publishing;
 use repeat::{Cycle, Loop, Retry};
 use scratch::Scratch;
 use sdk::Attempt;
@@ -107,6 +109,11 @@ impl Hook for Configured {
 
 pub fn sandboxed() -> Box<dyn Hook> {
     Guard::checking("sandbox", Arc::new(Scratch), Scratch::check)
+}
+
+pub fn publishing(reviewed: String) -> Box<dyn Hook> {
+    let state = Arc::new(Publishing::new(reviewed));
+    Guard::asking("review", state, Publishing::confirm)
 }
 
 pub fn store(home: &str, user: &str, inside: bool) -> Box<dyn Hook> {

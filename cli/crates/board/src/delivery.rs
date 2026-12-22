@@ -34,7 +34,7 @@ fn pull(tree: &Value) -> Option<&Value> {
     tree.get("pull").filter(|pull| **pull != Value::Null)
 }
 
-fn keep(card: &mut Card, trees: &[Value]) {
+pub(crate) fn keep(card: &mut Card, trees: &[Value]) {
     if matches!(card.0.get("trees"), Some(Value::Array(_))) {
         card.set("trees", Value::Array(trees.to_vec()));
     }

@@ -55,6 +55,9 @@ pub fn parts<'a>(
     let guards = guardrails::held(held, config, (&user, &host.home), inside);
     let mut hooks = guards.hooks;
     hooks.push(guardrails::store(&host.home, &user, inside));
+    let reviewed = toolbox::tasks::reviewed(Path::new(&host.home), Path::new(&host.root));
+    let reviewed = reviewed.map(|path| path.to_string_lossy().into_owned());
+    hooks.extend(reviewed.map(guardrails::publishing));
     if host.config.as_ref().is_some_and(super::sandbox::on) {
         hooks.push(guardrails::sandboxed());
     }

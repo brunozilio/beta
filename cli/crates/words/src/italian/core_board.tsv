@@ -257,3 +257,4 @@ that agent is no longer running	quell'agente non è più in esecuzione
 the changes moved since; reload the review	le modifiche sono cambiate nel frattempo; ricarica la revisione
 No commits on the branch, so there is nothing to review	Nessun commit sul branch, quindi niente da revisionare
 there is nothing on the branch to open a pull request with	il branch non contiene nulla con cui aprire una pull request
+another repository of this task has no pull request yet; open it too	un altro repository di questa attività non ha ancora una pull request; apri anche quella

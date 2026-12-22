@@ -3,6 +3,7 @@ use std::path::{Component, Path, PathBuf};
 
 pub const BOARD: &str = "board";
 pub const FOLDER: &str = "tasks";
+pub const REVIEWED: &str = "reviewed";
 pub const LOGS: &str = "logs";
 
 pub fn variable() -> String {
@@ -25,6 +26,12 @@ pub fn repositories(home: &Path, root: &Path) -> Vec<String> {
     let mut trees: Vec<String> = trees.collect();
     trees.sort();
     trees
+}
+
+pub fn reviewed(home: &Path, root: &Path) -> Option<PathBuf> {
+    let real = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let task = holding(home, root).or_else(|| holding(&real(home), &real(root)))?;
+    Some(home.join(BOARD).join(REVIEWED).join(task.file_name()?))
 }
 
 pub fn holding(home: &Path, path: &Path) -> Option<PathBuf> {

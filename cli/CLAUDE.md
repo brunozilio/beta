@@ -961,7 +961,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   At the foot of that column, always in sight, is the mode the task is built in (`modes.js`, `moding.rs`): Ask (`default`), Edit (`accept_edits`, where nothing was chosen) and Free (`bypass`), kept on the card as `buildMode` by a `PATCH` of an operator, audited as `mode`.
   It never touches a turn that plans, reaches a program that works as a `{"type":"mode","mode"}` line, so its next tool call is judged by it (a background agent already started keeps its own), and is carried by the acceptance of a plan (`mode` in the review's answer);
   Ask also forgets that every edit was allowed, and the last one picked is kept in the browser and sent with a new task.
-  Free answers only the gate's question: every guardrail still blocks or asks. It needs the sandbox: without one the page only says so in its tooltip, the server refuses it with 409, and a task left on it runs as Edit.
+  Free answers only the gate's question: every guardrail still blocks or asks, a push before the review ends among them. It needs the sandbox: without one the page only says so in its tooltip, the server refuses it with 409, and a task left on it runs as Edit.
   Every list of models (the dock's and Settings') comes from `modelmenu.js`:
   one group per provider, its logo and name said once at the top and its models below, with a search past eight that also finds a provider's name.
   A permission carries `always`, the scope the answer `"always":true` allows for the session.
@@ -979,6 +979,9 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   `Open pull request` in the task's menu opens it without a review, audited as `review skip`.
   A task built before this, with changes and no pull request, waits in Review when the board opens (`waited`, `awaits_review`), read by no model until a new turn.
   Once there is a pull request every later turn is pushed to it (`Delivery::publish`). The prompts tell the agent never to push, open one or say that one was opened, whatever a skill says (`prompts.rs`).
+  A command that would publish the work before that is asked in every mode, Free included, and "always" does not lift it: the `review` guardrail (`guardrails/publishing.rs`, a `confirm`) reads `git push`, `gh pr create` and `merge`, the `gh api` calls and the GitHub connector tools that do the same, in a session of a task folder.
+  It asks until `<home>/board/reviewed/<task>` is there (`toolbox::tasks::reviewed`), a mark the board keeps with the card (`marking.rs`): once the review ended, the task has a pull request, is in Done or has no repository. What a script or an interpreter hides is not seen.
+  One the person let through is recognised when the turn ends (`recognised`, `concluding.rs`), so no second one is opened; another repository left without one is `failed`, with Try again.
   The session is known as soon as the agent keeps its first step (the `session` line, `print/told.rs`), so a first turn cut short resumes too.
   `BOARD_JQL` and `JIRA_URL`, `JIRA_USER`, `JIRA_TOKEN`, `JIRA_SITE`, `ZEPHYR_URL`, `ZEPHYR_TOKEN` come before what is kept.
 - The board's page is a sidebar and one screen. The sidebar (`side.js`) switches the current squad from its head, opens the Inbox, the Board, Squads and Settings and lists the tasks (`tasklist.js`) in groups (`groups.js`: Needs you, Working, Paused, In review, Drafts and Shipped, every task in the first one that holds it, Paused taking what was started and neither runs nor waits on the viewer), each with its count and foldable, Shipped folded at first, and nothing at all when there is no task;
