@@ -9,6 +9,7 @@ use builtin::project::{self, Found};
 use builtin::signin::Signins;
 use builtin::store::Store;
 use builtin::tools::lsp::bundle::{Bundle, Bundled};
+use builtin::tools::placed::Placed;
 use builtin::tools::{connector, lsp};
 use commands::App;
 use commands::Host;
@@ -33,11 +34,14 @@ pub fn parts<'a>(
     config: &json::Value,
     mode: &builtin::modes::Current,
 ) -> Parts<'a> {
-    let mut tools = builtin::tools::all();
+    let trees = toolbox::tasks::repositories(Path::new(&host.home), Path::new(&host.root));
+    let placed = Placed::new(&trees, mode.contained());
+    let inside = mode.contained().inside();
+    let mut tools = builtin::tools::all_in(&placed);
     let (search, searching) = builtin::tools::web_search::pair();
     tools.push(search);
     tools.extend(connector::tools(services));
-    let (more, heard) = super::paired::paired(host, config);
+    let (more, heard) = super::paired::paired(host, config, &placed);
     tools.extend(more);
     let (advisor, told) = builtin::tools::advisor::pair();
     tools.push(advisor);
@@ -48,9 +52,9 @@ pub fn parts<'a>(
     reminded.extend(heard);
     let heard = builtin::hooks::reminders::split(reminded);
     let user = host.env.var("HOME").unwrap_or_default();
-    let guards = guardrails::all(held, config, &user, &host.home);
+    let guards = guardrails::held(held, config, (&user, &host.home), inside);
     let mut hooks = guards.hooks;
-    hooks.push(guardrails::store(&host.home, &user));
+    hooks.push(guardrails::store(&host.home, &user, inside));
     if host.config.as_ref().is_some_and(super::sandbox::on) {
         hooks.push(guardrails::sandboxed());
     }
@@ -62,6 +66,7 @@ pub fn parts<'a>(
     hooks.splice(0..0, builtin::hooks::language::hooks());
     hooks.splice(0..0, builtin::hooks::widened::hooks());
     hooks.splice(0..0, builtin::hooks::system::hooks());
+    hooks.splice(0..0, builtin::hooks::housed::hook(&host.root, &trees));
     hooks.insert(0, builtin::hooks::stopped::hook());
     hooks.extend(builtin::hooks::isolated::hooks());
     hooks.extend(heard);

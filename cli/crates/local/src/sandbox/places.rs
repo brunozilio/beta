@@ -5,10 +5,6 @@ use std::thread;
 const LONGEST: usize = 400;
 pub(super) const HOME: &str = "/tmp";
 
-pub(crate) fn temporary(folder: &str) -> bool {
-    under(HOME, folder) && !folder.split('/').any(|part| part == "..")
-}
-
 pub(super) fn under(folder: &str, path: &str) -> bool {
     let folder = folder.trim_end_matches('/');
     let rest = path.strip_prefix(folder);

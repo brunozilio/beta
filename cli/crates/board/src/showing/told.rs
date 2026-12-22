@@ -1,4 +1,5 @@
 use super::AGENT;
+use super::cutting::left_out;
 use super::frames::{EXIT, PRINTED, frame};
 
 const UNSAID: &str = "This step did not work. The agent was told why and goes on from there.";
@@ -39,7 +40,7 @@ fn lined(language: &str, line: &str) -> Option<String> {
 fn framed(language: &str, words: &str, every: bool) -> Option<String> {
     let last = words.split('\n').count() - 1;
     let line = |(at, line): (usize, &str)| {
-        let ours = (every || at == 0 || at == last) && frame(line);
+        let ours = ((every || at == 0 || at == last) && frame(line)) || left_out(line);
         let said = ours.then(|| lined(language, line)).flatten();
         said.unwrap_or_else(|| line.to_string())
     };

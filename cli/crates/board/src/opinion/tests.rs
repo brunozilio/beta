@@ -13,6 +13,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const AGENT: &str = r##"#!/bin/sh
+[ "$1" = "title" ] && exec cat > /dev/null
 case "$*" in
   *"--agent quality_reviewer"*)
     printf '%s\n' "$*" >> "$DIR/reader"

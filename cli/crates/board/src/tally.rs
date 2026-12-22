@@ -35,13 +35,18 @@ fn merged(older: &Value, newer: &Value) -> Value {
     object(fields)
 }
 
-fn spent(card: &mut Card, event: &Value) {
+fn spent(card: &mut Card, event: &Value, whole: bool) {
     let usage = event.get("usage").cloned().unwrap_or(Value::Null);
     let id = said(event.get("session"));
     let before = card.0.get("spent").cloned().unwrap_or(Value::Null);
     let mut sessions: Vec<Value> = list(&before, "sessions").to_vec();
-    sessions.retain(|each| text(each, "id") != id);
-    sessions.push(session(&id, &usage));
+    let known = sessions.iter().position(|each| text(each, "id") == id);
+    let known = known.map(|at| sessions.remove(at));
+    let now = session(&id, &usage);
+    sessions.push(match known.filter(|_| !whole) {
+        Some(known) => merged(&known, &now),
+        None => now,
+    });
     if sessions.len() > SESSIONS {
         let oldest = sessions.remove(0);
         sessions[0] = merged(&oldest, &sessions[0]);
@@ -104,8 +109,12 @@ fn tested(card: &mut Card, event: &Value) -> bool {
 pub fn kept(card: &mut Card, event: &Value) -> bool {
     match text(event, "type") {
         "result" => {
-            spent(card, event);
+            spent(card, event, true);
             clock::billed(&mut card.0);
+            true
+        }
+        "spent" => {
+            spent(card, event, false);
             true
         }
         "tool_result" => tested(card, event),

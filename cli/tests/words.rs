@@ -351,7 +351,7 @@ const NOT_A_SENTENCE: [&str; 16] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 38] = [
+const FOR_OTHERS: [&str; 39] = [
     " in the background",
     "(no new output)",
     "Started ",
@@ -370,6 +370,7 @@ const FOR_OTHERS: [&str; 38] = [
     "project memory",
     "project members",
     "task title",
+    "task priority",
     "pull request merged",
     "pull request open",
     "pull request push",
@@ -726,4 +727,38 @@ fn the_setup_of_a_tool_names_its_fields_without_explaining_them() {
         found.is_empty(),
         "name the field, and explain it in the README: {found:#?}"
     );
+}
+
+#[test]
+fn every_refusal_and_question_of_a_guardrail_has_a_short_form_in_every_language() {
+    const REASON: usize = 40;
+    const PART: &str = "a ";
+    let known: BTreeSet<String> = entries(|area| area == "core_domain")
+        .into_iter()
+        .flat_map(|(_, keys)| keys)
+        .collect();
+    let mut said = BTreeSet::new();
+    for file in sources(&root().join("src/hooks/guardrails")) {
+        let text = fs::read_to_string(&file).unwrap_or_default();
+        said.extend(literals(production(&text)));
+    }
+    said.retain(|text| text.len() > REASON && known.contains(text) && !text.starts_with(PART));
+    assert!(said.len() > 20, "{said:#?}");
+    for reason in said {
+        let filled = reason.replace("{}", "x");
+        for lead in ["blocked by the git guardrail", "the git guardrail asks"] {
+            let whole = format!("{lead}: {filled}");
+            let english = words::brief("en", &whole, "App");
+            let english = english.unwrap_or_else(|| {
+                panic!("add a short form to crates/words/src/briefs.rs for: {reason}")
+            });
+            for language in ["en", "pt", "es", "fr", "de", "it"] {
+                let short = words::brief(language, &whole, "App").unwrap_or_default();
+                assert!(short.chars().count() <= 80, "{language}: {short}");
+                assert!(!short.contains([';', '\n', '`']), "{language}: {short}");
+                assert!(!short.contains(". "), "{language}: {short}");
+                assert!(language == "en" || short != english, "{language}: {short}");
+            }
+        }
+    }
 }

@@ -128,3 +128,14 @@ test("the files viewed are read from the browser under the task's id, and nothin
   assert.deepEqual(viewedOf("t2", storage), {});
   assert.deepEqual(viewedOf("t3", storage), {});
 });
+
+test("a failure that is over says what is true now", () => {
+  const now = (more) => {
+    const cards = [card({ id: "f", items: [], ...more })];
+    return inboxOf(cards, { me: "ana", may: OPERATOR, marks: { read: { "f:failed:e": NOW - 1 } }, now: NOW }).done[0].done;
+  };
+  assert.equal(now({ state: "running" }), "recovered");
+  assert.equal(now({ column: "done", state: "idle", pull: { number: 1, state: "MERGED" } }), "merged");
+  assert.equal(now({ column: "review", state: "idle", pull: { number: 1, state: "CLOSED" } }), "closed");
+  assert.equal(now({ state: "idle" }), "fixed");
+});

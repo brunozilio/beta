@@ -10,9 +10,18 @@ export function lasted(ms) {
   return t("{}h {}m", Math.floor(minutes / 60), String(minutes % 60).padStart(2, "0"));
 }
 
-export const workedOf = (card) => (card?.clock && !card.clock.lost ? Number(card.clock.worked) || 0 : 0);
+const CENT = 0.005;
 
-export const paidOf = (card) => (card?.clock && !card.clock.due && !card.clock.unbilled ? Number(card.spent?.cost) || 0 : 0);
+const running = (clock, now) => (clock.since ? Math.max(0, now - Number(clock.since)) : 0);
+
+export const workedOf = (card, now = Date.now()) => (card?.clock && !card.clock.lost ? (Number(card.clock.worked) || 0) + running(card.clock, now) : 0);
+
+const costOf = (card) => {
+  const cost = Number(card?.spent?.cost) || 0;
+  return cost < CENT ? 0 : cost;
+};
+
+export const paidOf = (card) => (card?.clock && !card.clock.due && !card.clock.unbilled ? costOf(card) : 0);
 
 export function tokens(count) {
   const whole = Math.max(0, Math.round(Number(count) || 0));
@@ -46,7 +55,7 @@ export function summaryRows(card) {
 
 export function summaryCard(card) {
   const rows = summaryRows(card);
-  const cost = Number(card?.spent?.cost) || 0;
+  const cost = costOf(card);
   if (!rows.length && !cost) return null;
   const line = (row) =>
     h(

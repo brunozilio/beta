@@ -6,6 +6,8 @@ use json::Value;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
+mod briefed;
+mod cutting;
 mod frames;
 pub(crate) use frames::EXIT;
 mod told;
@@ -245,24 +247,38 @@ impl Showing {
     }
 
     pub fn shown(self, mut value: Value) -> Value {
-        if self.0 != ENGLISH {
-            self.show(&mut value);
-        }
+        self.show(&mut value);
         value
     }
 
     fn show(self, value: &mut Value) {
-        each_in(value, "items", |item| self.item(item));
+        let root = text(value, "worktree").to_string();
+        each_in(value, "items", |item| {
+            cutting::bared(item);
+            let brief = briefed::of(self.0, item, &root);
+            if self.0 != ENGLISH {
+                self.item(item);
+            }
+            if let Some(brief) = brief {
+                brief.put(item);
+            }
+        });
         each_in(value, "cards", |card| self.show(card));
-        reword(value, "error", &|words| self.told(words));
-        reworded(value, "problems", &|words| self.problem(words));
-        if let Some(opinion) = within(value, "opinion") {
-            reword(opinion, "error", &|words| self.told(words));
-        }
         for name in ["console", "mine"] {
             if let Some(console) = within(value, name) {
                 self.show(console);
             }
+        }
+        if self.0 != ENGLISH {
+            self.around(value);
+        }
+    }
+
+    fn around(self, value: &mut Value) {
+        reword(value, "error", &|words| self.told(words));
+        reworded(value, "problems", &|words| self.problem(words));
+        if let Some(opinion) = within(value, "opinion") {
+            reword(opinion, "error", &|words| self.told(words));
         }
         if let Some(menu) = within(value, "menu") {
             each_in(menu, "entries", |entry| {

@@ -2,7 +2,7 @@ import { jobOf } from "./apart.js";
 import { api, card as cardOf } from "./app.js";
 import { h } from "./dom.js";
 import { quietSaid } from "./exits.js";
-import { copyOf, createLog, headOf } from "./logview.js";
+import { copyOf, createLog, headOf } from "./terminal.js";
 import { within } from "./permitted.js";
 import { t } from "./words.js";
 

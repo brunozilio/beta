@@ -62,7 +62,7 @@ fn the_container_gets_no_privilege_and_no_value_on_its_command_line() {
         assert!(line.contains(wanted), "{wanted}: {line}");
     }
     assert!(!line.contains("GIVEN=yes") && !line.contains("docker.sock"));
-    let refused = sandbox.command(("eval \"$1\"", "ls"), "/", &[]);
+    let refused = sandbox.once("ls", "/", &[]);
     assert!(refused.err().unwrap().contains("outside the sandbox"));
     let odd = Settings {
         mounts: vec!["/a,target=/etc".to_string()],
@@ -227,11 +227,11 @@ fn pretending(root: &str) -> (Shell, String) {
 }
 
 #[test]
-fn a_command_starts_in_a_folder_of_the_sandbox_s_own_tmp_and_nowhere_else_outside() {
+fn a_command_starts_in_any_folder_the_container_has() {
     let root = root("own-tmp");
     let (shell, log) = pretending(&root);
     let known = "/tmp/a-folder-only-the-sandbox-has";
-    for folder in ["/tmp", known, &root] {
+    for folder in ["/tmp", known, "/opt/tools", &root] {
         shell.run("ls", folder, 20_000).unwrap();
         let line = format!("exec -i -w {folder} ");
         assert!(fs::read_to_string(&log).unwrap().contains(&line));
@@ -239,11 +239,6 @@ fn a_command_starts_in_a_folder_of_the_sandbox_s_own_tmp_and_nowhere_else_outsid
     shell.start("ls", known).unwrap();
     let gone = shell.run("ls", "/tmp/gone", 20_000).unwrap_err();
     assert!(gone.contains("not a folder of the sandbox"), "{gone}");
-    for folder in ["/tmp/../etc", "/etc", "/tmp-other", "/"] {
-        assert!(shell.run("ls", folder, 20_000).is_err(), "{folder}");
-        let line = format!("-w {folder} ");
-        assert!(!fs::read_to_string(&log).unwrap().contains(&line));
-    }
     let alone = Shell::new(Vec::new()).run("ls", known, 20_000);
     assert!(alone.unwrap_err().contains("is not a folder"));
     drop(shell);

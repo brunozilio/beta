@@ -1,12 +1,13 @@
 use builtin::hooks::reminders::Reminded;
+use builtin::tools::placed::Placed;
 use builtin::tools::{code, cron, monitor, present_plan};
 use commands::Host;
 use sdk::Tool;
 
 pub type Paired = (Vec<Box<dyn Tool>>, Vec<Reminded>);
 
-pub fn paired(host: &Host, config: &json::Value) -> Paired {
-    let (monitor, heard) = monitor::pair();
+pub fn paired(host: &Host, config: &json::Value, placed: &Placed) -> Paired {
+    let (monitor, heard) = monitor::pair(placed);
     let (plan, drafted) = present_plan::pair();
     let home = host.home.clone();
     let approving: cron::Approving = std::sync::Arc::new(move |workflow: &str, folder: &str| {

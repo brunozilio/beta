@@ -1,4 +1,4 @@
-use super::{agent, asked_assignee, asked_priority, matched, priority_of};
+use super::{agent, answered_priority, asked_assignee, asked_priority, matched, priority_of};
 use crate::card::Card;
 use crate::jira::Assigned;
 use crate::roster::Known;
@@ -169,4 +169,29 @@ fn whoever_opened_the_pull_request_is_the_default_until_the_tracker_names_someon
     assert_eq!(text(card.0.get("assignee").unwrap(), "id"), "olga");
     card.tracked(known("bia", "bia").value(), "none");
     assert!(card.is("assigneeBy", "issue"));
+}
+
+#[test]
+fn a_suggested_priority_gives_way_to_the_person_and_the_tracker_and_never_replaces_theirs() {
+    assert_eq!(answered_priority(" High "), Some("high"));
+    for strange in ["none", "", "critical", "high because it said so"] {
+        assert_eq!(answered_priority(strange), None, "{strange}");
+    }
+    let read = |card: &Card| {
+        let part = |name: &str| card.text(name).to_string();
+        (part("priority"), part("priorityBy"))
+    };
+    let told = |priority: &str, by: &str| (priority.to_string(), by.to_string());
+    let mut card = Card::blank("c", Vec::new());
+    assert!(!card.suggested(None) && read(&card) == told("none", ""));
+    assert!(card.suggested(Some("high")) && read(&card) == told("high", "agent"));
+    assert!(!card.suggested(Some("low")) && read(&card) == told("high", "agent"));
+    card.tracked(Value::Null, "medium");
+    assert_eq!(read(&card), told("medium", "issue"));
+    assert!(!card.suggested(Some("urgent")));
+    card.prioritize("none", "hand");
+    assert!(!card.suggested(Some("urgent")) && read(&card) == told("none", "hand"));
+    let mut issue = Card::blank("i", Vec::new());
+    issue.say("source", "jira");
+    assert!(!issue.suggested(Some("urgent")));
 }

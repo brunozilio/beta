@@ -1,16 +1,19 @@
 mod task;
 
 use super::plain::refusal;
+use super::scratch::INSIDE;
 use super::workspace::{expanded, resolve, within};
 use super::worktrees::configured::{OWN, mentioned};
 use json::Value;
 use sdk::{Attempt, Past};
 use task::{Task, landed, words};
+use toolbox::worktree::POINTER;
 
 pub(super) struct Store {
     home: String,
     user: String,
     asked: bool,
+    inside: bool,
 }
 
 impl Store {
@@ -18,7 +21,21 @@ impl Store {
         let home = resolve(home, "");
         let user = user.trim_end_matches('/').to_string();
         let asked = !user.is_empty() && home == resolve(&user, &sys::brand::home());
-        Store { home, user, asked }
+        Store {
+            home,
+            user,
+            asked,
+            inside: false,
+        }
+    }
+
+    pub(super) fn inside(self, inside: bool) -> Store {
+        Store { inside, ..self }
+    }
+
+    fn held(&self, attempt: &Attempt, path: &str) -> bool {
+        let contained = self.inside && INSIDE.contains(&attempt.tool);
+        !contained || path.split('/').any(|part| part == POINTER)
     }
 
     fn refused(&self, homes: &[String], path: &str) -> bool {
@@ -73,8 +90,10 @@ impl Store {
             let named: Vec<String> = named.map(|word| self.whole(place, &word)).collect();
             reached.extend(named);
         }
-        let outside =
-            |path: &String| homes.iter().any(|home| within(home, path)) && !task.holds(path);
+        let outside = |path: &String| {
+            let ours = homes.iter().any(|home| within(home, path));
+            ours && !task.holds(path) && self.held(attempt, path)
+        };
         reached
             .iter()
             .flat_map(|path| [resolve(path, ""), landed(attempt.files, path)])
@@ -94,7 +113,7 @@ impl Store {
             None => self
                 .reached(attempt)
                 .into_iter()
-                .find(|path| self.refused(&homes, path)),
+                .find(|path| self.held(attempt, path) && self.refused(&homes, path)),
         };
         match found {
             None => Ok(()),

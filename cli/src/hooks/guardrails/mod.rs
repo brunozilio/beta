@@ -109,8 +109,9 @@ pub fn sandboxed() -> Box<dyn Hook> {
     Guard::checking("sandbox", Arc::new(Scratch), Scratch::check)
 }
 
-pub fn store(home: &str, user: &str) -> Box<dyn Hook> {
-    Guard::checking("store", Arc::new(Store::new(home, user)), Store::check)
+pub fn store(home: &str, user: &str, inside: bool) -> Box<dyn Hook> {
+    let store = Store::new(home, user).inside(inside);
+    Guard::checking("store", Arc::new(store), Store::check)
 }
 
 pub fn kept_from(
@@ -132,7 +133,16 @@ pub fn kept_from(
 }
 
 pub fn all(checkouts: Vec<String>, config: &json::Value, home: &str, store: &str) -> Guards {
-    let workspace = Arc::new(Workspace::new(home));
+    held(checkouts, config, (home, store), false)
+}
+
+pub fn held(
+    checkouts: Vec<String>,
+    config: &json::Value,
+    (home, store): (&str, &str),
+    inside: bool,
+) -> Guards {
+    let workspace = Arc::new(Workspace::new(home).inside(inside));
     let worktrees = Arc::new(Worktrees::new(checkouts, config, home));
     let secrets = Arc::new(Secrets {
         home: home.to_string(),

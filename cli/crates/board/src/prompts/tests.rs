@@ -61,3 +61,18 @@ fn a_brief_a_person_wrote_reaches_the_plan_and_one_from_the_issue_does_not_repea
     card.say("briefBy", "issue");
     assert!(!planning(&card, None).contains("The brief"));
 }
+
+#[test]
+fn whoever_builds_is_asked_to_load_the_steps_of_the_plan_and_to_mark_them_as_it_goes() {
+    let mut card = Card::blank("c", vec![("plan", string("# P\n\n1. One"))]);
+    let asked = [planning(&card, None), implementing(&card, None)];
+    card.say("column", "working");
+    card.say("planState", "accepted");
+    let carried = following(&card, ("go on", ""), None);
+    for asked in asked.iter().chain([&carried]) {
+        assert!(
+            asked.contains("with TodoWrite") && asked.contains("completed as soon as"),
+            "{asked}"
+        );
+    }
+}

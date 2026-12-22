@@ -19,6 +19,7 @@ pub const GUARDS: [(&str, &str); 15] = [
 ];
 
 pub(super) struct Led<'a> {
+    pub(super) asks: bool,
     pub(super) lead: &'static str,
     pub(super) guard: &'a str,
     pub(super) reason: &'a str,
@@ -36,6 +37,7 @@ pub(super) fn led(text: &str) -> Option<Led<'_>> {
     let (lead, (name, reason)) = found?;
     let known = GUARDS.iter().find(|(known, _)| *known == name);
     Some(Led {
+        asks: text.starts_with(ASKS.0),
         lead,
         guard: known.map_or(name, |(_, words)| words),
         reason,

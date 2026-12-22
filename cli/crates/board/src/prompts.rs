@@ -13,8 +13,9 @@ const WHERE: &str = "You work in a folder made for this task that holds one git 
 const LOOSE: &str = "This task belongs to no project and has no repository: you work in an empty folder made for it. Keep any file you produce there.";
 const FINISH: &str = "Follow the repository's own instructions and checks. Write or update the tests, run them and fix what fails. Commit the work in small Conventional Commits. Do not push and do not open a pull request: the board does that when you finish. Then record how to review the work with ReviewMap: every changed file in one of a few clusters grouped by intent, each with two or three short lines on what changes, the user flows it touches and, when it changed an interface, the before and after screenshots you took of it. End with a short summary of what changed and how it was verified.";
 const DONE: &str = "End with a short summary of what you did and what the person should check.";
-const EXPLORE: &str = "Explore the code this task touches, then write a plan: what changes, in which files, how it is tested, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the change, a section named Steps, a numbered list of what changes with one item per step, and a section named Files listing every file to change. If the person asks for changes, revise the plan and present it again.";
-const RESEARCH: &str = "Research what the task needs, then write a plan: the steps, what each produces, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the work and a section named Steps, a numbered list of what will be done with one item per step. If the person asks for changes, revise the plan and present it again.";
+const TRACK: &str = "Before the first change, load the steps of the plan into your list with TodoWrite: one item per step, in the plan's order, each named by a title of up to five words made from that step, in the language the plan is written in. The person follows the work by that list: mark a step in_progress when you begin it and completed as soon as it is done, never several at the end.";
+const EXPLORE: &str = "Explore the code this task touches, then write a plan: what changes, in which files, how it is tested, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the change, a section named Steps, a numbered list of what changes with one item per step, each opening with a title of up to five words in bold, and a section named Files listing every file to change. If the person asks for changes, revise the plan and present it again.";
+const RESEARCH: &str = "Research what the task needs, then write a plan: the steps, what each produces, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the work and a section named Steps, a numbered list of what will be done with one item per step, each opening with a title of up to five words in bold. If the person asks for changes, revise the plan and present it again.";
 pub const FILES: &str = "Files";
 pub const STEPS_SECTION: &str = "Steps";
 const HISTORY: usize = 12_000;
@@ -117,7 +118,14 @@ fn history(card: &Card, plans: bool) -> String {
 
 fn place(project: Option<&Project>) -> String {
     let lead = if project.is_some() { WHERE } else { LOOSE };
-    format!("{lead} {ASK}")
+    let only = project.map(Project::repositories).unwrap_or_default();
+    match only.as_slice() {
+        [only] => format!(
+            "{lead} It holds one repository, in `{}/`: commands start inside it, and the file tools take a path from it or from the task's folder. {ASK}",
+            only.name
+        ),
+        _ => format!("{lead} {ASK}"),
+    }
 }
 
 fn finish(project: Option<&Project>) -> &'static str {
@@ -127,7 +135,7 @@ fn finish(project: Option<&Project>) -> &'static str {
 pub fn planning(card: &Card, project: Option<&Project>) -> String {
     let work = if project.is_some() { EXPLORE } else { RESEARCH };
     let end = format!(
-        "Once the plan is approved, carry it out. {}",
+        "Once the plan is approved, carry it out. {TRACK} {}",
         finish(project)
     );
     let lines = [
@@ -153,7 +161,7 @@ pub fn implementing(card: &Card, project: Option<&Project>) -> String {
         false => "The plan is approved",
     };
     format!(
-        "{approved}:\n\n{}\n\nCarry it out. {}",
+        "{approved}:\n\n{}\n\nCarry it out. {TRACK} {}",
         card.text("plan"),
         finish(project)
     )
@@ -184,7 +192,7 @@ fn carrying(card: &Card, (words, standing): (&str, &str), project: Option<&Proje
     }
     parts.push(format!("The last messages:\n{}", history(card, false)));
     parts.push(format!("The person now says:\n{words}"));
-    parts.push(format!("{ONWARD} {}", finish(project)));
+    parts.push(format!("{ONWARD} {TRACK} {}", finish(project)));
     parts.retain(|part| !part.is_empty());
     parts.join("\n\n")
 }

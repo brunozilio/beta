@@ -30,7 +30,6 @@ its name `{}` must be 1 to {} lowercase letters, digits, `-` or `_`	son nom `{}`
 monitor {} ({}): {}	monitor {} ({}) : {}
 needs Java {}+, found none	nécessite Java {}+, aucun trouvé
 needs Java {}+, found {}	nécessite Java {}+, trouvé {}
-Older tool outputs were hidden to save room; the calls and the answers stay.	Les anciennes sorties d'outils ont été masquées pour gagner de la place ; les appels et les réponses restent.
 provider returned HTTP {}	le fournisseur a renvoyé HTTP {}
 provider returned HTTP {}: {}	le fournisseur a renvoyé HTTP {} : {}
 Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own. Use them to check a web change by hand. They are offered only after the person ran /browser.	À lire avant la première étape qui utilise les outils du navigateur (tabs_context_mcp, navigate, read_page, computer, browser_batch et les autres), qui agissent dans le Chrome de la personne via l'extension, avec ses connexions, dans leur propre groupe d'onglets. Utilisez-les pour vérifier à la main une modification web. Ils ne sont proposés qu'après que la personne a lancé /browser.
@@ -156,6 +155,7 @@ the person interrupted the command and it was stopped	la personne a interrompu l
 {} is outside the sandbox this session runs in, which holds only the workspace {} and a /tmp of its own	{} est en dehors du sandbox dans lequel tourne cette session, qui ne contient que l'espace de travail {} et son propre /tmp
 `{}` keeps running until it is stopped, so Bash would wait until it times out; start it with Bash and run_in_background: true, read its output with TaskOutput until it is ready, check it (curl, the tests) and stop it with TaskStop when done	`{}` tourne jusqu'à ce qu'on l'arrête, donc Bash attendrait la fin du délai ; lancez-la avec Bash et run_in_background: true, lisez sa sortie avec TaskOutput jusqu'à ce qu'elle soit prête, vérifiez-la (curl, les tests) et arrêtez-la avec TaskStop à la fin
 `{}` skips the repository's git hooks, which run its own checks; run it without `--no-verify` (whole or shortened), `-n`, another `core.hooksPath`, `--config-env` or a `GIT_CONFIG_*`, `GIT_DIR` or `GIT_EXEC_PATH` variable, and fix what the hooks report. If they cannot pass for a reason outside the task, stop and tell the person, who may run the command themselves	`{}` saute les git hooks du dépôt, qui font ses vérifications ; lancez-la sans `--no-verify` (entier ou abrégé), `-n`, un autre `core.hooksPath`, `--config-env` ni une variable `GIT_CONFIG_*`, `GIT_DIR` ou `GIT_EXEC_PATH`, et corrigez ce que les hooks signalent. S'ils ne peuvent pas passer pour une raison étrangère à la tâche, arrêtez-vous et prévenez la personne, qui peut lancer la commande elle-même
+plan mode runs commands only in a sandbox; turn the sandbox on, or wait for the approval	le mode plan n'exécute des commandes que dans un sandbox ; activez le sandbox ou attendez l'approbation
 plan mode is on: write your plan to {}<a short name>.md, in the workspace root and never inside a worktree, the one file you may change here, present it with ExitPlanMode and wait for approval before changing anything else	le mode plan est activé : écrivez votre plan dans {}<a short name>.md, à la racine de l'espace de travail et jamais dans un worktree, le seul fichier que vous pouvez modifier ici, présentez-le avec ExitPlanMode et attendez l'approbation avant de modifier quoi que ce soit d'autre
 this command changes folder in a way the worktree guardrail cannot follow: only one `cd <folder> &&` at the very start of a command is followed, so a `cd` after `;`, `||` or a new line, a second `cd`, `pushd`, `popd` or a `cd` inside a subshell or `sh -c` is refused. Run the `cd` as a command of its own (the folder is kept for the next commands) and stay inside {}/<task id>	cette commande change de dossier d'une façon que la protection de worktree ne peut pas suivre : seul un `cd <folder> &&` au tout début de la commande est suivi, donc un `cd` après `;`, `||` ou un saut de ligne, un second `cd`, `pushd`, `popd` ou un `cd` dans un sous-shell ou `sh -c` est refusé. Lancez le `cd` comme une commande à part (le dossier est gardé pour les suivantes) et restez dans {}/<task id>
 this command names {}, which is in a main checkout, and it is not one of the plain reads, so it could change the main code from outside; work on the copy inside {}/<task id>, read the main checkout with a plain command of its own (cat, grep, git -C <folder> log and the like), or ask the person	cette commande nomme {}, qui est dans un checkout principal, et ce n'est pas une des lectures simples, donc elle pourrait modifier le code principal de l'extérieur ; travaillez sur la copie dans {}/<task id>, lisez le checkout principal avec une commande simple à part (cat, grep, git -C <folder> log et similaires) ou demandez à la personne
@@ -392,3 +392,31 @@ you will get one letter when session {} next goes idle or exits	l'agent sera pr�
 {} works only while the {} skill runs	l'agent s'est mal servi de l'outil ; il corrige et réessaie
 {}; it printed this before:\n{}	{} ; avant cela, il affichait :\n{}
 {}; the next command starts in {}	{} ; la prochaine commande démarre dans {}
+Blocked: {}	Bloqué : {}
+Refused: {}	Refusé : {}
+the last {} calls failed	les {} derniers appels ont échoué
+this command never ends by itself	cette commande ne se termine jamais seule
+it changes {}, which can run programs	modifie {}, qui peut lancer des programmes
+it writes in {}, inside a git folder	écrit dans {}, à l'intérieur d'un dossier git
+it skips the git hooks	contourne les hooks git
+{} is shared with another file	{} est partagé avec un autre fichier
+the same call ran {} times in a row	le même appel a été lancé {} fois de suite
+the same call just failed	le même appel vient d'échouer
+the same two calls keep repeating	les deux mêmes appels se répètent
+/{} reaches outside the sandbox	/{} sort du bac à sable
+{} is outside the sandbox	{} est hors du bac à sable
+it reads all of {}, where credentials may be	lit tout {}, où il peut y avoir des identifiants
+{} usually holds credentials	{} contient souvent des identifiants
+it writes what looks like a real {} ({})	écrit ce qui semble être réel : {} ({})
+it saves what looks like a {} ({}) in memory	garde en mémoire ce qui semble être : {} ({})
+{} holds {}'s settings and sign-ins	{} contient les connexions et réglages de {}
+{} is outside the workspace	{} est hors de l'espace de travail
+the command changes folder midway	la commande change de dossier en cours de route
+{} is in the main code	{} est dans le code principal
+only reading is allowed in the main code	dans le code principal, seule la lecture est permise
+{} holds the agent's settings	{} contient les réglages de l'agent
+it changes {}, the agent's own settings	modifie {}, les réglages de l'agent lui-même
+it schedules a workflow with nobody watching	programme un workflow sans personne pour surveiller
+nothing changes before the plan is approved	rien ne change avant l'approbation du plan
+this was not allowed	cela n'a pas été autorisé
+nobody was there to allow it	personne n'était là pour l'autoriser

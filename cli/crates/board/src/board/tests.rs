@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 use testkit::ScriptedHttp;
 
 const AGENT: &str = r##"#!/bin/sh
+[ "$1" = "title" ] && echo "$*" >> "$LOG.title" && exec cat > /dev/null
 echo "$*" >> "$LOG"
 env | grep _PERSON= >> "$LOG.person"
 prompt="$2"
@@ -1769,10 +1770,8 @@ fn whoever_drives_a_task_decides_the_language_its_agents_write_in() {
         log.lines().filter(|line| line.contains(&wanted)).count()
     };
     waited(|| asked("Portuguese") > 0);
-    let named = |line: &&str| line.starts_with("title ");
-    waited(|| folder.read("log").lines().any(|line| named(&line)));
-    let log = folder.read("log");
-    let title = log.lines().find(named).unwrap();
+    waited(|| folder.read("log.title").starts_with("title "));
+    let title = folder.read("log.title");
     assert!(title.contains("--setting language=Portuguese"), "{title}");
     let say = format!("POST /api/cards/{id}/message?language=de");
     assert_eq!(call(&board, &admin(), (&say, r#"{"text":"go on"}"#)).0, 200);

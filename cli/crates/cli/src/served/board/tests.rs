@@ -13,6 +13,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use testkit::Rig;
 
+mod replay;
+
 const IMAGE: &str = "buildpack-deps:stable";
 
 struct World {
@@ -71,6 +73,10 @@ fn begun(board: &Board, repositories: &Path) {
 }
 
 fn started(name: &str) -> World {
+    started_with(name, &["api", "web"])
+}
+
+fn started_with(name: &str, repositories_named: &[&str]) -> World {
     let user = std::env::var("HOME").unwrap();
     let base = format!(
         "{user}/.cache/sandbox-tests/task-board-{name}-{}",
@@ -80,7 +86,7 @@ fn started(name: &str) -> World {
     let base = fs::canonicalize(&base).unwrap();
     let home = base.join(sys::brand::home());
     let repositories = home.join("repos/server/acme");
-    for repo in ["api", "web"] {
+    for repo in repositories_named {
         let at = repositories.join(repo);
         fs::create_dir_all(&at).unwrap();
         fs::write(at.join("a.ts"), "one\n").unwrap();
@@ -150,7 +156,7 @@ impl World {
         let user = self.base.to_string_lossy();
         let held = guardrails::checkouts(&local::files::Files, &self.root);
         let mut hooks = guardrails::all(held, &Value::Null, &user, &self.home).hooks;
-        hooks.push(guardrails::store(&self.home, &user));
+        hooks.push(guardrails::store(&self.home, &user, false));
         hooks.push(guardrails::sandboxed());
         hooks
     }

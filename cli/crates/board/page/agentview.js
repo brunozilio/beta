@@ -3,7 +3,7 @@ import { agentKept, loadAgent } from "./agentstore.js";
 import { createAnswering } from "./answering.js";
 import { card as cardOf, render, state } from "./app.js";
 import { h } from "./dom.js";
-import { headOf } from "./logview.js";
+import { headOf } from "./terminal.js";
 import { createStream } from "./stream.js";
 import { timeline } from "./timeline.js";
 

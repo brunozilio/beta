@@ -1,5 +1,10 @@
+mod braces;
+
+use braces::{Brace, spread};
+
 const QUIET_TARGETS: [&str; 3] = ["&1", "&2", "/dev/null"];
 const QUIET_FDS: [&str; 2] = ["1", "2"];
+const MOST: usize = 64;
 const ENDS: [char; 8] = [' ', '\t', '\n', ';', '|', '&', '<', '>'];
 
 pub struct Segment {
@@ -39,6 +44,7 @@ struct Split {
     word: Option<String>,
     patterns: Vec<(usize, usize)>,
     inputs: Vec<String>,
+    braces: Vec<Brace>,
 }
 
 impl Split {
@@ -51,8 +57,20 @@ impl Split {
     }
 
     fn flush(&mut self) {
-        if let Some(word) = self.word.take() {
-            self.words.push(word);
+        let Some(word) = self.word.take() else {
+            return;
+        };
+        let braces = std::mem::take(&mut self.braces);
+        let Some((first, _)) = braces.first() else {
+            return self.words.push(word);
+        };
+        let at = self.words.len();
+        let globs = self.patterns.iter().filter(|(word, _)| *word == at);
+        let lead = globs.map(|(_, before)| *before).fold(*first, usize::min);
+        self.patterns.retain(|(word, _)| *word != at);
+        for each in spread(&word, &braces) {
+            self.patterns.push((self.words.len(), lead));
+            self.words.push(each);
         }
     }
 
@@ -92,7 +110,8 @@ impl Split {
             '"' => self.double()?,
             '\\' => self.escaped()?,
             '$' => self.dollar(false)?,
-            '&' | '`' | '(' | ')' | '{' | '}' => return None,
+            '{' => self.brace()?,
+            '&' | '`' | '(' | ')' | '}' => return None,
             '~' if self.word.is_none() => return None,
             '*' | '?' | '[' => self.glob(c)?,
             _ => self.push(c),
@@ -100,22 +119,26 @@ impl Split {
         Some(())
     }
 
-    fn glob(&mut self, c: char) -> Option<()> {
+    fn fixed(&self) -> Option<usize> {
         let before = self.word.as_deref().unwrap_or_default();
         let fixed = match before.starts_with('-') {
             true => before.starts_with("--") && before.contains('='),
             false => !before.is_empty(),
         };
-        if !fixed {
-            return None;
-        }
-        let at = (self.words.len(), before.len());
+        fixed.then_some(before.len())
+    }
+
+    fn glob(&mut self, c: char) -> Option<()> {
+        let at = (self.words.len(), self.fixed()?);
         self.patterns.push(at);
         self.push(c);
         Some(())
     }
 
     fn quiet(&mut self, both: bool) -> Option<()> {
+        if !self.braces.is_empty() {
+            return None;
+        }
         if let Some(fd) = self.word.take()
             && (both || !QUIET_FDS.contains(&fd.as_str()))
         {

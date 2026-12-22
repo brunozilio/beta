@@ -60,21 +60,14 @@ fn a_command_reads_and_writes_the_sandbox_s_own_tmp_beside_the_workspace() {
 }
 
 #[test]
-fn a_command_reaches_nothing_else_even_beside_a_path_that_is_free() {
+fn a_command_sees_only_what_the_container_holds_so_no_path_of_it_is_refused() {
     for tool in ["Bash", "Monitor"] {
-        for paths in [
-            &["/etc/passwd"][..],
-            &["/work/app", "/tmp/check.log", "/etc/passwd"],
-            &["/tmp/../etc/passwd"],
-            &["/tmp-other/x"],
-            &["/work/app-other/x"],
-            &["../../var/tmp/x"],
-            &["/var/tmp/x"],
-        ] {
-            let refused = told(tool, paths).unwrap_err();
-            assert!(refused.contains("holds only the workspace /work/app"));
+        for path in ["/etc/passwd", "/tmp/../etc/passwd", "../../var/tmp/x"] {
+            assert_eq!(told(tool, &["/work/app", path]), Ok(()), "{tool}");
         }
     }
+    let refused = told("Read", &["/work/app-other/x"]).unwrap_err();
+    assert!(refused.contains("holds only the workspace /work/app"));
 }
 
 #[test]

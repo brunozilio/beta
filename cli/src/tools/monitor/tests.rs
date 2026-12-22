@@ -6,6 +6,7 @@ fn a_monitor_starts_its_command_in_the_folder_and_is_watched() {
     let rig = Rig::default();
     let monitors = Monitors::default();
     let tool = MonitorTool {
+        placed: Default::default(),
         monitors: monitors.clone(),
     };
     let input = args(
@@ -28,6 +29,7 @@ fn a_monitor_starts_its_command_in_the_folder_and_is_watched() {
 fn a_websocket_source_starts_a_listener_with_its_address() {
     let rig = Rig::default();
     let tool = MonitorTool {
+        placed: Default::default(),
         monitors: Monitors::default(),
     };
     let input = args(
@@ -63,6 +65,7 @@ fn a_websocket_source_starts_a_listener_with_its_address() {
 fn a_monitor_declares_the_folder_its_leading_cd_moves_into() {
     let rig = Rig::default();
     let tool = MonitorTool {
+        placed: Default::default(),
         monitors: Monitors::default(),
     };
     let ctx = rig.ctx();

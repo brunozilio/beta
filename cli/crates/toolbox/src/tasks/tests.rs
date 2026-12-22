@@ -1,4 +1,4 @@
-use super::holding;
+use super::{holding, repositories};
 use std::path::{Path, PathBuf};
 
 fn held(path: &str) -> Option<PathBuf> {
@@ -32,4 +32,27 @@ fn nothing_else_in_the_home_is_a_task_folder() {
     ] {
         assert_eq!(held(path), None, "{path}");
     }
+}
+
+#[test]
+fn only_the_worktrees_right_under_a_task_folder_are_its_repositories() {
+    let base = std::env::temp_dir().join(format!("task-trees-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    let task = base.join("board/tasks/a");
+    let admin = base.join("repos/api/.git/worktrees/api");
+    for folder in [&task.join("api"), &task.join("notes"), &admin] {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+    let put = |path: PathBuf, text: String| std::fs::write(path, text).unwrap();
+    put(base.join("repos/api/.git/HEAD"), "ref: x".to_string());
+    put(admin.join("gitdir"), format!("{}/api/.git", task.display()));
+    put(
+        task.join("api/.git"),
+        format!("gitdir: {}", admin.display()),
+    );
+    let tree = task.join("api").to_string_lossy().into_owned();
+    assert_eq!(repositories(&base, &task), [tree]);
+    assert!(repositories(&base, &task.join("api")).is_empty());
+    assert!(repositories(&base.join("other"), &task).is_empty());
+    std::fs::remove_dir_all(&base).unwrap();
 }
