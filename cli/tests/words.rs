@@ -351,7 +351,7 @@ const NOT_A_SENTENCE: [&str; 16] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 38] = [
+const FOR_OTHERS: [&str; 39] = [
     " in the background",
     "(no new output)",
     "Started ",
@@ -370,6 +370,7 @@ const FOR_OTHERS: [&str; 38] = [
     "project memory",
     "project members",
     "task title",
+    "task priority",
     "pull request merged",
     "pull request open",
     "pull request push",

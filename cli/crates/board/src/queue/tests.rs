@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 const AGENT: &str = r##"#!/bin/sh
+[ "$1" = "title" ] && exec cat > /dev/null
 said() { printf '%s\n' "$1"; }
 busy=0
 said '{"type":"menu","entries":[]}'
