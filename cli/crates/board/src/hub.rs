@@ -20,7 +20,7 @@ pub use repos::{clone, holds_in, listed, managed, shelf};
 
 const FOLDER: &str = "gh";
 const WHO: &str = "who.json";
-const SIGN_IN: [&str; 12] = [
+const SIGN_IN: [&str; 11] = [
     "gh",
     "auth",
     "login",
@@ -29,7 +29,6 @@ const SIGN_IN: [&str; 12] = [
     "--git-protocol",
     "https",
     "--web",
-    "--skip-ssh-key",
     "--insecure-storage",
     "--scopes",
     "repo,read:org",
@@ -94,6 +93,18 @@ fn learned(programs: &Programs, at: &Path) -> Result<(), String> {
         ("id", figure(id)),
     ]);
     write_whole(&at.join(WHO), &who.to_json())
+}
+
+fn refusal(said: &[String]) -> String {
+    if said.iter().any(|line| line.starts_with("unknown flag")) {
+        return "the gh on the server is too old to sign in here; update gh there and connect again"
+            .to_string();
+    }
+    let last = said.iter().rev().find(|line| !line.trim().is_empty());
+    last.map_or_else(
+        || "gh ended the sign-in without saying why; connect again".to_string(),
+        |line| line.trim().to_string(),
+    )
 }
 
 impl Hub {
@@ -185,17 +196,17 @@ impl Hub {
         thread::spawn(move || {
             let (owner, home) = own;
             let live = (owner.id.as_str(), number);
-            let mut said = String::new();
+            let mut said = Vec::new();
             if let Some(stderr) = child.stderr.take() {
                 for line in BufReader::new(stderr).lines().map_while(Result::ok) {
                     hub.heard(live, &line);
-                    said = line;
+                    said.push(line);
                 }
             }
             let ok = child.wait().is_ok_and(|status| status.success());
             let done = match ok {
                 true => kept(&programs, &draft, &folder(&home, &owner)),
-                false => Err(said),
+                false => Err(refusal(&said)),
             };
             hub.ended(live, done);
         });

@@ -349,7 +349,7 @@ const NOT_A_SENTENCE: [&str; 16] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 24] = [
+const FOR_OTHERS: [&str; 25] = [
     "issue move",
     "review map",
     "diff --git ",
@@ -368,6 +368,7 @@ const FOR_OTHERS: [&str; 24] = [
     "already exists",
     "accept edits",
     "!gh auth git-credential",
+    "unknown flag",
     ": no answer",
     "data: {}\n\n",
     ": open\n\n",
