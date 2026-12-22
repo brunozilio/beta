@@ -192,3 +192,15 @@ the audit filter `{}` is not a time in milliseconds; pick the period again	o fil
 the audit filter `{}` is too long or holds a control character; choose it again from the list	o filtro `{}` da auditoria é longo demais ou tem um caractere de controle; escolha-o de novo na lista
 the gh on the server is too old to sign in here; update gh there and connect again	o gh do servidor é antigo demais para entrar por aqui; atualize o gh lá e conecte de novo
 gh ended the sign-in without saying why; connect again	o gh encerrou o login sem dizer o motivo; conecte de novo
+The server stopped during the second opinion; ask again	O servidor parou durante a segunda opinião; peça de novo
+a second opinion is already being read; wait for it or stop it	uma segunda opinião já está em andamento; espere por ela ou pare-a
+choose one of the models offered for the second opinion	escolha um dos modelos oferecidos para a segunda opinião
+send, ignore or bring back a point of the second opinion	envie, ignore ou traga de volta um ponto da segunda opinião
+that code changed since the second opinion; ask again	esse código mudou desde a segunda opinião; peça de novo
+that model gave no answer; ask again or choose another model	esse modelo não respondeu; peça de novo ou escolha outro modelo
+that model's answer could not be read; ask again or choose another model	a resposta desse modelo não pôde ser lida; peça de novo ou escolha outro modelo
+that point of the second opinion is gone; reload the review	esse ponto da segunda opinião não existe mais; recarregue a revisão
+the second opinion took too long; ask again or choose another model	a segunda opinião demorou demais; peça de novo ou escolha outro modelo
+there are no changes to read yet	ainda não há mudanças para ler
+these changes are too big for a second opinion; review them by hand	essas mudanças são grandes demais para uma segunda opinião; revise-as à mão
+wait for the agent to finish, then ask for a second opinion	espere o agente terminar e então peça uma segunda opinião

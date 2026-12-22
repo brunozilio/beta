@@ -71,13 +71,15 @@ export function createFiles(ctx) {
 
   const changed = (token) => token && token.line.kind !== "ctx";
 
+  const atOf = (line) => (line.kind === "ctx" ? null : keyOf(anchorOf(line)));
+
   function half(file, token, side) {
     if (!token) return h("div.snip.none", { "aria-hidden": "true" });
     const { line } = token;
     const kind = line.kind === "ctx" ? "keep" : line.kind;
     return h(
       `div.snip.${kind}${changed(token) && ctx.can() ? ".can" : ""}`,
-      {},
+      { "data-at": atOf(line) },
       h("span.n", {}, String(side === "old" ? line.old : line.new)),
       h("span.s", {}, line.kind === "add" ? "+" : line.kind === "del" ? "−" : ""),
       h("span.t", { html: token.html }),
@@ -109,6 +111,7 @@ export function createFiles(ctx) {
         if (token.gap) return token.gap;
         if (!changed(token)) return token.row;
         token.row.classList.toggle("can", ctx.can());
+        token.row.dataset.at = atOf(token.line);
         token.row.querySelector(".rv-add")?.remove();
         const add = plus(file, token.line);
         if (add) token.row.append(add);
@@ -222,9 +225,17 @@ export function createFiles(ctx) {
     measure();
   }
 
-  function reveal(path, nodeId) {
+  function hit(row) {
+    for (const each of list.querySelectorAll(".rv-hit")) each.classList.remove("rv-hit");
+    row.classList.add("rv-hit");
+    row.addEventListener("animationend", () => row.classList.remove("rv-hit"), { once: true });
+  }
+
+  function reveal(path, nodeId, at = "") {
     if (!open.has(path)) toggle(path, true);
-    const node = document.getElementById(nodeId) || cards.get(path);
+    const row = at && [...(cards.get(path)?.querySelectorAll("[data-at]") || [])].find((each) => each.dataset.at === at);
+    const node = document.getElementById(nodeId) || row || cards.get(path);
+    if (row) hit(row);
     node?.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
   }
 

@@ -142,6 +142,7 @@ function createSlot(pane, place) {
       if (slot.narrow) overlay(edge);
       else if (side.fold.shut()) side.fold.onShut(false);
     },
+    settle: () => slot.over && overlay(""),
   };
 
   function overlay(edge) {

@@ -108,6 +108,7 @@ impl Board {
             data,
             noted: Arc::clone(&noted),
             roster,
+            readers: Arc::default(),
         });
         let (stopping, stopped) = channel();
         let accounts = Arc::new(Accounts::new(&program, flow.programs.clone()));
@@ -145,6 +146,7 @@ impl Board {
             let _held = heed;
             while stopped.recv_timeout(REFRESH) == Err(RecvTimeoutError::Timeout) {
                 flow.runner.rest();
+                flow.rest_readers();
                 console.runner.rest();
                 mine.rest();
                 flow.delivery.refresh(&flow);

@@ -192,3 +192,15 @@ the audit filter `{}` is not a time in milliseconds; pick the period again	le fi
 the audit filter `{}` is too long or holds a control character; choose it again from the list	le filtre `{}` de l'audit est trop long ou contient un caractère de contrôle ; choisissez-le de nouveau dans la liste
 the gh on the server is too old to sign in here; update gh there and connect again	le gh du serveur est trop ancien pour se connecter ici ; mettez gh à jour là-bas et reconnectez
 gh ended the sign-in without saying why; connect again	gh a mis fin à la connexion sans dire pourquoi ; reconnectez
+The server stopped during the second opinion; ask again	Le serveur s'est arrêté pendant le deuxième avis ; redemandez-le
+a second opinion is already being read; wait for it or stop it	un deuxième avis est déjà en cours ; attendez-le ou arrêtez-le
+choose one of the models offered for the second opinion	choisissez l'un des modèles proposés pour le deuxième avis
+send, ignore or bring back a point of the second opinion	envoyez, ignorez ou rétablissez un point du deuxième avis
+that code changed since the second opinion; ask again	ce code a changé depuis le deuxième avis ; redemandez-le
+that model gave no answer; ask again or choose another model	ce modèle n'a pas répondu ; redemandez ou choisissez un autre modèle
+that model's answer could not be read; ask again or choose another model	la réponse de ce modèle n'a pas pu être lue ; redemandez ou choisissez un autre modèle
+that point of the second opinion is gone; reload the review	ce point du deuxième avis n'existe plus ; rechargez la revue
+the second opinion took too long; ask again or choose another model	le deuxième avis a pris trop de temps ; redemandez ou choisissez un autre modèle
+there are no changes to read yet	il n'y a pas encore de changements à lire
+these changes are too big for a second opinion; review them by hand	ces changements sont trop gros pour un deuxième avis ; relisez-les à la main
+wait for the agent to finish, then ask for a second opinion	attendez que l'agent termine, puis demandez un deuxième avis

@@ -2,6 +2,8 @@ import { ago, h } from "./dom.js";
 import { glyph } from "./glyphs.js";
 import { avatar } from "./avatar.js";
 import { state } from "./app.js";
+import { brandOf, logo } from "./logos.js";
+import { modelLabel } from "./models.js";
 import { chipsOf, REACTIONS } from "./reviewfiles.js";
 import { t } from "./words.js";
 
@@ -91,7 +93,7 @@ function commentView(comment, ctx) {
     h(
       "div.rv-cm-body",
       {},
-      h("p.rv-cm-meta", {}, h("b", {}, named(comment.by)), at, comment.edited ? h("span.rv-edited", {}, t("edited")) : null, ctx.can && !editing ? picker((kind) => ctx.onReact(comment, kind)) : null, tools),
+      h("p.rv-cm-meta", {}, h("b", {}, named(comment.by)), comment.from ? h("span.rv-from", { "data-tip": modelLabel(comment.from) }, logo(brandOf(comment.from)), h("span", {}, t("Second opinion"))) : null, at, comment.edited ? h("span.rv-edited", {}, t("edited")) : null, ctx.can && !editing ? picker((kind) => ctx.onReact(comment, kind)) : null, tools),
       editing ? ctx.editor(comment) : h("p.rv-cm-text", {}, comment.text),
       chipsView(comment, ctx),
     ),

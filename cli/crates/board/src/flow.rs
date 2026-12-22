@@ -4,6 +4,7 @@ use crate::delivery::Delivery;
 use crate::events::PLANS;
 use crate::images;
 use crate::machine::{Programs, now};
+use crate::opinion::Readers;
 use crate::outline::planned;
 use crate::people::Person;
 use crate::projects::{Projects, kept, remembered};
@@ -35,6 +36,7 @@ pub struct Flow {
     pub data: PathBuf,
     pub noted: Noted,
     pub roster: Arc<Roster>,
+    pub readers: Arc<Readers>,
 }
 
 fn drafted(card: &Card, path: Option<&str>) -> String {
