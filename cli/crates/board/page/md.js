@@ -5,7 +5,7 @@ const KEYWORDS = new Set(
 );
 const TYPES = new Set("string number boolean any unknown never object bigint symbol void Date Promise Array Map Set Record Partial String Vec Option Result usize u8 u16 u32 u64 i32 i64 f32 f64 bool str int float dict list".split(" "));
 
-const TOKEN = /(\/\/[^\n]*|#(?![\[!])[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(\b\d[\d_.]*\b)|([A-Za-z_$][\w$]*)|([()[\]{}])|(\s+)|([^\sA-Za-z_$\d()[\]{}"'`]+)/g;
+const TOKEN = /(\/\/[^\n]*|#(?![\[!])[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(\b\d[\d_.]*\b)|([A-Za-z_$][\w$]*)|([()[\]{}])|(\s+)|([^\sA-Za-z_$\d()[\]{}"'`]+|["'`])/g;
 
 export function highlight(code, language = "ts", depth = { value: 0 }) {
   const hashComments = ["py", "rb", "sh", "bash", "yml", "yaml", "toml", "make"].includes(language);

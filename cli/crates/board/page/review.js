@@ -513,6 +513,15 @@ export function mountReview(root, id, pane = null, tools = null) {
     paintHead();
   }
 
+  function land() {
+    const path = view.reviewing;
+    if (!path || !files.length) return;
+    delete view.reviewing;
+    const at = clusters.findIndex((each) => each.files.some((file) => file.path === path));
+    if (at >= 0) pick(at);
+    listed.reveal(path);
+  }
+
   function update() {
     const card = current();
     if (!card) return queueMicrotask(() => open({ name: "board" }));
@@ -529,6 +538,7 @@ export function mountReview(root, id, pane = null, tools = null) {
     paintTalk();
     paintTop(card);
     paintSide(card);
+    land();
   }
 
   function hop(by) {

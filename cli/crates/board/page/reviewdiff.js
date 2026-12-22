@@ -231,12 +231,12 @@ export function createFiles(ctx) {
     row.addEventListener("animationend", () => row.classList.remove("rv-hit"), { once: true });
   }
 
-  function reveal(path, nodeId, at = "") {
+  function reveal(path, nodeId = "", at = "") {
     if (!open.has(path)) toggle(path, true);
     const row = at && [...(cards.get(path)?.querySelectorAll("[data-at]") || [])].find((each) => each.dataset.at === at);
-    const node = document.getElementById(nodeId) || row || cards.get(path);
+    const node = (nodeId && document.getElementById(nodeId)) || row;
     if (row) hit(row);
-    node?.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
+    (node || cards.get(path))?.scrollIntoView({ block: node ? "center" : "start", behavior: still() ? "auto" : "smooth" });
   }
 
   return {
