@@ -132,7 +132,7 @@ impl sdk::Models for Tiers {
         };
         let provider = choosing.provider.info().id;
         let chosen = choosing.config.get(setting).and_then(Value::as_str);
-        let chosen = chosen.filter(|id| id.starts_with(&format!("{provider}:")));
+        let chosen = chosen.filter(|id| id.contains(':'));
         let routed = TIERS
             .iter()
             .find(|(owner, each, _)| *owner == provider && *each == tier)
@@ -1474,7 +1474,7 @@ fn two_agents_asked_for_in_one_reply_both_report_back_in_threads_of_their_own() 
 }
 
 #[test]
-fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
+fn a_small_model_the_person_chose_runs_the_tiered_agents_whatever_its_provider() {
     let world = World::default();
     let host = world.host();
     let mut session = ready(&host);
@@ -1488,6 +1488,8 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     world.done();
     session.send("check", None).unwrap();
     assert!(world.bench.requests()[1].contains("\"model\":\"m9\""));
+    signins().sign("listed", tokens("t", ""));
+    world.bench.reply(200, "{}");
     chose(&mut session, "small_model", "listed:m2").unwrap();
     world.call(
         "Agent",
@@ -1496,8 +1498,12 @@ fn a_small_model_the_person_chose_runs_the_tiered_agents_of_its_provider() {
     world.done();
     world.done();
     session.send("again", None).unwrap();
-    let inner = &world.bench.requests()[4];
-    assert!(inner.contains("\"model\":\"m1\""), "{inner}");
+    let requests = world.bench.requests();
+    let inner = requests
+        .iter()
+        .filter(|each| each.contains("\"m2\""))
+        .count();
+    assert_eq!(inner, 1, "{requests:?}");
 }
 
 fn chose(session: &mut Session, key: &str, value: &str) -> Result<(), String> {
@@ -1609,16 +1615,21 @@ fn a_review_model_the_person_chose_runs_the_reviewers_and_otherwise_the_main_mod
 }
 
 #[test]
-fn an_execute_model_from_another_provider_is_ignored_for_the_provider_default() {
+fn an_execute_model_of_another_provider_runs_there_and_is_accounted_there() {
     let world = World::default();
     let saved = r#"{"model":"listed:m1","execute_model":"lines:m7"}"#;
     world.configure(saved);
     signins().sign("listed", tokens("t", ""));
+    keyed();
     let host = world.host();
     let mut session = Session::open(parts(), &host).unwrap();
     world.bench.reply(200, "{}");
-    let (_, builder) = build_once(&world, &mut session);
-    assert!(builder.contains("\"model\":\"m2\""), "{builder}");
+    let (main, builder) = build_once(&world, &mut session);
+    assert!(main.contains("\"model\":\"m1\""), "{main}");
+    assert!(builder.contains("\"model\":\"m7\""), "{builder}");
+    let spend = session.spend();
+    let models: Vec<&str> = spend.calls().iter().map(|call| &*call.model).collect();
+    assert_eq!(models, vec!["listed:m1", "lines:m7", "listed:m1"]);
 }
 
 #[test]

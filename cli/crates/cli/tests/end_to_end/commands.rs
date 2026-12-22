@@ -365,6 +365,34 @@ fn a_model_role_a_plugin_offers_is_chosen_by_its_name_and_saved_as_its_setting()
 }
 
 #[test]
+fn the_effort_of_the_execute_model_and_of_a_plugin_s_role_is_set_and_off_returns_to_the_agent_s() {
+    let world = World::default();
+    let results = played(
+        &world,
+        0,
+        &[
+            "/model execute effort xhigh",
+            "/model audit effort max",
+            "/model execute effort huge",
+            "/model audit effort off",
+            "/model small effort off",
+        ],
+    );
+    all_ok(&results[..2]);
+    assert!(results[2].as_ref().unwrap_err().contains("(not huge)"));
+    assert!(results[3].is_ok() && results[4].is_err());
+    let shown = world.sink.text();
+    assert!(
+        shown.contains("Execute model effort set to xhigh"),
+        "{shown}"
+    );
+    assert!(shown.contains("audit model effort set to max"), "{shown}");
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(saved.contains("\"execute_effort\":\"xhigh\""), "{saved}");
+    assert!(saved.contains("\"audit_effort\":\"\""), "{saved}");
+}
+
+#[test]
 fn status_shows_what_the_session_spent_in_total_and_by_part() {
     let world = World::default();
     all_ok(&played(&world, 0, &["/status", "hello", "/status"]));

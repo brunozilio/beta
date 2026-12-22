@@ -84,7 +84,7 @@ fn model(pick: Option<Pick>) -> Option<String> {
 }
 
 #[test]
-fn a_model_the_person_chose_of_the_session_s_provider_runs_its_agents() {
+fn a_model_the_person_chose_runs_its_agents_whatever_its_provider() {
     let config = r#"{"small_model":"routed:m9","execute_model":"other:m7"}"#;
     assert_eq!(
         model(picked("explore", config, &[])),
@@ -96,6 +96,10 @@ fn a_model_the_person_chose_of_the_session_s_provider_runs_its_agents() {
     );
     assert_eq!(
         model(picked("sonnet", config, &["mid"])),
+        Some("other:m7".to_string())
+    );
+    assert_eq!(
+        model(picked("sonnet", r#"{"execute_model":"other:"}"#, &["mid"])),
         Some("routed:mid".to_string())
     );
 }
@@ -119,6 +123,17 @@ fn the_small_models_think_at_the_small_effort_and_names_it_does_not_know_are_mod
     assert_eq!(pick.effort.as_deref(), Some("medium"));
     assert_eq!(picked("audit", "{}", &[]).unwrap().effort, None);
     assert_eq!(picked("routed:m3", "{}", &[]), None);
+}
+
+#[test]
+fn the_execute_model_and_a_role_think_at_the_effort_the_person_chose_or_their_agent_s_own() {
+    let effort = |name: &str, config: &str| picked(name, config, &[]).unwrap().effort;
+    let config = r#"{"execute_effort":"xhigh","audit_effort":"max"}"#;
+    assert_eq!(effort("execute", config).as_deref(), Some("xhigh"));
+    assert_eq!(effort("sonnet", config).as_deref(), Some("xhigh"));
+    assert_eq!(effort("audit", config).as_deref(), Some("max"));
+    assert_eq!(effort("execute", r#"{"execute_effort":""}"#), None);
+    assert_eq!(effort("main", config), None);
 }
 
 #[test]
@@ -157,6 +172,8 @@ fn a_plugin_s_model_role_runs_the_model_the_person_chose_for_it_or_the_provider_
 fn a_model_role_s_setting_is_its_name_and_model() {
     assert!(role_key("review_model"));
     assert!(role_key("audit_2_model"));
+    assert!(role_key("review_effort"));
+    assert!(!role_key("_effort"));
     assert!(!role_key("_model"));
     assert!(!role_key("Review_model"));
     assert!(!role_key("review"));

@@ -1,5 +1,5 @@
 use super::hooked::{Log, nothing};
-use super::{World, parts, result};
+use super::{World, parts, result, signins, tokens};
 use crate::{Host, Parts, Session};
 use sdk::Agent;
 use sdk::hook::Hook;
@@ -87,20 +87,47 @@ fn a_subagent_that_names_a_model_runs_on_it_with_its_own_effort() {
     assert!(world.bench.requests()[0].contains("\"model\":\"m1\""));
 }
 
+fn abroad() -> Parts<'static> {
+    helping(Carrier {
+        model: Some("listed:m2"),
+        ..Carrier::default()
+    })
+}
+
 #[test]
-fn an_agent_that_names_another_providers_model_is_refused_with_what_to_do() {
+fn an_agent_on_a_provider_that_is_not_connected_is_refused_with_what_to_do() {
     let world = World::default();
     let host = world.host();
-    let carrier = Carrier {
-        model: Some("listed:big"),
-        ..Carrier::default()
-    };
-    let mut session = opened(&host, helping(carrier));
+    let mut session = opened(&host, abroad());
     world.call("Agent", HANDED);
     world.done();
     session.send("hand it over", None).unwrap();
     let (text, failed) = result(&session, 2);
-    assert!(failed && text.contains("of another provider"));
+    assert!(failed && text.contains("listed is not connected"), "{text}");
+}
+
+#[test]
+fn a_sign_in_renewed_while_an_agent_runs_on_another_provider_is_kept_and_its_models_listed_once() {
+    let world = World::default();
+    let host = world.host();
+    let mut session = opened(&host, abroad());
+    signins().sign("listed", tokens("old", "again"));
+    world.call("Agent", HANDED);
+    world.bench.reply(200, "{}");
+    world.bench.answer(401, &["expired"]);
+    world.bench.reply(200, "fresh");
+    world.done();
+    world.done();
+    session.send("hand it over", None).unwrap();
+    let (text, failed) = result(&session, 2);
+    assert!(!failed && text.contains("done"), "{text}");
+    let kept = signins().get("listed").unwrap();
+    assert_eq!(kept.access_token(), "fresh");
+    world.call("Agent", HANDED);
+    world.done();
+    world.done();
+    session.send("and again", None).unwrap();
+    assert!(!result(&session, 6).1);
 }
 
 #[test]
