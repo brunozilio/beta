@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader};
+use std::io::{self, BufRead, BufReader};
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
@@ -37,11 +37,17 @@ impl Origin {
     }
 }
 
+fn unreached(problem: io::Error) -> String {
+    match problem.kind() {
+        io::ErrorKind::ConnectionRefused => NOT_RUNNING.to_string(),
+        _ => format!("the daemon did not answer: {problem}"),
+    }
+}
+
 pub fn dial(home: &Path, role: Role) -> Result<(TcpStream, String), String> {
     let ports = read_ports(home).ok_or(NOT_RUNNING)?;
     let address = SocketAddr::from(([127, 0, 0, 1], ports.agent));
-    let socket =
-        TcpStream::connect_timeout(&address, CONNECT_WAIT).map_err(|_| NOT_RUNNING.to_string())?;
+    let socket = TcpStream::connect_timeout(&address, CONNECT_WAIT).map_err(unreached)?;
     line::prompt(&socket);
     let proof = proved(&socket, home, role)?;
     Ok((socket, proof))
@@ -247,6 +253,13 @@ pub fn overview(home: &Path) -> Result<Overview, String> {
         web: text(&status, "web").to_string(),
         pages: pages.map(str::to_string).collect(),
     })
+}
+
+pub fn working(home: &Path) -> Result<u64, String> {
+    match overview(home) {
+        Err(problem) if problem == NOT_RUNNING => Ok(0),
+        found => found.map(|found| found.working),
+    }
 }
 
 pub fn phones(home: &Path, on: bool) -> Result<u16, String> {

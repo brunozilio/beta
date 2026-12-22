@@ -6,6 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use words::tr;
 
 pub const BUSY: &str = "busy";
+const UNKNOWN: &str = "unknown";
 const LINES: usize = 100;
 const MINUTE: u64 = 60_000;
 
@@ -60,8 +61,7 @@ fn told(asked: Asked, home: &Path) -> Result<String, String> {
         Asked::Run => Ok(String::new()),
         Asked::Status if remote::probe(home)?.is_none() => Ok(stopped()),
         Asked::Status => Ok(shown(&remote::overview(home)?, now())),
-        Asked::Busy if remote::probe(home)?.is_none() => Ok("0".to_string()),
-        Asked::Busy => Ok(remote::overview(home)?.working.to_string()),
+        Asked::Busy => Ok(counted(&remote::working(home))),
         Asked::Stop if remote::probe(home)?.is_none() => Ok(stopped()),
         Asked::Stop => {
             remote::stop_all(home)?;
@@ -72,6 +72,13 @@ fn told(asked: Asked, home: &Path) -> Result<String, String> {
             Ok(tr!("The daemon started again.").to_string())
         }
         Asked::Logs => Ok(journal::tail(home, LINES)),
+    }
+}
+
+fn counted(working: &Result<u64, String>) -> String {
+    match working {
+        Ok(count) => count.to_string(),
+        Err(_) => UNKNOWN.to_string(),
     }
 }
 

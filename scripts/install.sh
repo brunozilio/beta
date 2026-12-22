@@ -473,6 +473,7 @@ renewed() {
 busy() {
   count=$(as "$person" "/usr/local/bin/$name" daemon busy </dev/null 2>/dev/null) || return 1
   case "$count" in
+    unknown) tasks="an unknown number of tasks" ;;
     "" | 0 | *[!0-9]*) return 1 ;;
     1) tasks="1 task" ;;
     *) tasks="$count tasks" ;;
