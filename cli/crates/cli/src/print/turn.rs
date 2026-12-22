@@ -133,7 +133,7 @@ fn number(value: u64) -> Value {
     Value::Number(value as f64)
 }
 
-fn usage(total: &Spent) -> Value {
+pub(super) fn usage(total: &Spent) -> Value {
     let mut fields = vec![
         ("calls", number(total.calls)),
         ("input", number(total.input)),

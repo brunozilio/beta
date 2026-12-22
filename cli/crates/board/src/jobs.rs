@@ -5,6 +5,7 @@ use crate::exits::quieted;
 use crate::machine::now;
 use crate::routes::{Call, Told, refuse};
 use crate::runner::Runner;
+use crate::tally;
 use crate::value::{cut, figure, list, object, string, text, whole};
 use crate::web::asked;
 use json::Value;
@@ -86,6 +87,7 @@ pub fn told(card: &mut Card, event: &Value) {
         .iter()
         .rposition(|job| text(job, "id") == id && runs(job));
     let job = made(event, at.and_then(|at| jobs.get(at)));
+    tally::apart(card, &job);
     match at.and_then(|at| jobs.get_mut(at)) {
         Some(before) => *before = job,
         None => jobs.push(job),

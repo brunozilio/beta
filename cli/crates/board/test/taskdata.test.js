@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
 import { lasted, paidOf, summaryCard, summaryRows, testsSaid, tokens, workedOf } from "../page/summary.js";
 import { planEditor } from "../page/planedit.js";
 import { outlineOf, planBody, planName } from "../page/planview.js";
 import { learn } from "../page/words.js";
+import { taskStep } from "../page/nextstep.js";
 import { pullRow, ready, readyRow } from "../page/prrows.js";
 import { bounded, briefDoc, briefOf, same, wholeBrief } from "../page/brief.js";
 
@@ -141,14 +143,14 @@ test("an open pull request says what comes next: reviewing, or merging once the 
   assert.equal(ready(open({ state: "waiting" })), "");
   assert.equal(ready(open({ column: "working" })), "");
   for (const more of [{ state: "running" }, { pull: { ...pull, state: "MERGED" } }, { pull: { ...pull, checks: "pending" } }, { pull: { ...pull, mergeable: "CONFLICTING" } }]) assert.equal(readyRow(open(more)), null);
-  let reviewed = 0;
-  const row = readyRow(open(), { onReview: () => (reviewed += 1) });
-  assert.match(row.textContent, /Changes ready#482\+412−9618\/18Review↵/);
-  row.querySelector(".pr-review").click();
-  assert.equal(reviewed, 1);
-  const past = readyRow(open({ items: [{ ...opened, by: { id: "ana", name: "Ana" } }] }), { onReview: () => {} });
-  assert.match(past.textContent, /Ready to merge/);
-  assert.equal(past.querySelector(".pr-review"), null);
+  assert.equal(readyRow(open()).textContent, "Changes ready");
+  const past = open({ items: [{ ...opened, by: { id: "ana", name: "Ana" } }] });
+  assert.equal(readyRow(past).textContent, "Ready to merge");
+  const ran = [];
+  const runs = { review: () => ran.push("review"), merge: () => ran.push("merge") };
+  for (const each of [open(), past]) readyRow(each, runs).querySelector(".pr-acts").children[0].click();
+  assert.deepEqual(ran, ["review", "merge"]);
+  assert.deepEqual([open(), past].map((each) => taskStep(each, { may: { drive: true } })), ["review", "merge"]);
 });
 
 test("a conflict and a failing check are rows that say when they were settled", () => {
@@ -204,4 +206,27 @@ test("the time of a turn that runs counts as it goes, and a cost under a cent is
   assert.equal(summaryCard(card({ spent: { cost: 0.0049 } })), null);
   assert.equal(paidOf(card({ spent: { cost: 0.0049 }, clock: { worked: 1 } })), 0);
   assert.equal(paidOf(card({ spent: { cost: 0.02 }, clock: { worked: 1 } })), 0.02);
+});
+
+test("the tokens and the cost wait until the task's own session is in them", () => {
+  const spent = { input: 638, output: 22, cost: 0.4, sessions: [{ id: "title" }] };
+  const clock = { worked: 60_000 };
+  assert.deepEqual(summaryRows(card({ spent, clock, session: "own" })).map((row) => row.label), ["Time"]);
+  assert.equal(summaryCard(card({ spent, session: "own" })), null);
+  assert.equal(paidOf(card({ spent, clock, session: "own" })), 0);
+  const whole = { ...spent, sessions: [{ id: "title" }, { id: "own" }] };
+  assert.deepEqual(summaryRows(card({ spent: whole, clock, session: "own" })).map((row) => row.label), ["Time", "Tokens"]);
+  assert.equal(paidOf(card({ spent: whole, clock, session: "own" })), 0.4);
+});
+
+test("tests whose total is not known say only that they passed or failed", () => {
+  assert.deepEqual(testsSaid({ ok: true, command: "make check" }), { text: "Passed", tone: "ok" });
+  assert.deepEqual(testsSaid({ ok: false }), { text: "Failed", tone: "bad" });
+  assert.deepEqual(testsSaid({ ok: true, passed: 3, failed: 0 }), { text: "3 passed", tone: "ok" });
+});
+
+test("the button of the row that waits shows only in a narrow pane whose header does not offer it", () => {
+  const sheet = (name) => readFileSync(new URL(`../page/${name}`, import.meta.url), "utf8");
+  assert.match(sheet("taskdata.css"), /^\.pr-acts \{ display: none; \}\n\.view-pane\.narrow \.pr-acts \{ display: flex; \}/m);
+  assert.match(sheet("phone.css"), /\.view-pane\.narrow \.pr-acts \{ display: none; \}/);
 });

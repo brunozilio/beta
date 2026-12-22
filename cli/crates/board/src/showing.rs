@@ -8,6 +8,7 @@ use std::sync::{LazyLock, Mutex, PoisonError};
 
 mod briefed;
 mod cutting;
+pub(crate) use cutting::left_out;
 mod frames;
 pub(crate) use frames::EXIT;
 mod told;

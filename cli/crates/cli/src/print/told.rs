@@ -1,4 +1,6 @@
 use super::front::{object, text};
+use super::turn::usage;
+use harness::Spent;
 use json::Value;
 use sdk::hook::{Agents, Event, Hook, HookCtx, HookResult};
 use sdk::spend::Call;
@@ -42,6 +44,15 @@ impl<W: Write + Send> Hook for Told<W> {
         self.kept(ctx.session);
         Ok(HookResult::default())
     }
+}
+
+pub fn whole(session: &str, total: &Spent) -> Value {
+    object(vec![
+        ("type", text("spent")),
+        ("whole", Value::Bool(true)),
+        ("session", text(session)),
+        ("usage", usage(total)),
+    ])
 }
 
 pub struct Spending<W>(Mutex<W>);

@@ -72,6 +72,7 @@
   .task-name { display: flex; align-items: center; width: 100%; min-height: 44px; text-align: left; border-radius: var(--radius-s); }
   .task-name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--type-title); font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
   .task-name[aria-expanded="true"] > span { display: block; max-height: 40dvh; overflow-y: auto; }
+  .view-pane.narrow .pr-acts { display: none; }
   .task-next { flex: none; display: block; max-width: 48vw; height: 44px; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; }
   .task-next[hidden] { display: none; }
 
