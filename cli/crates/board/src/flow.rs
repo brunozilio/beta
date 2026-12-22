@@ -5,6 +5,7 @@ use crate::delivery::Delivery;
 use crate::due::Errands;
 use crate::fixing::spoken_over;
 use crate::images;
+use crate::issuing::{self, Stage};
 use crate::machine::{Programs, now};
 use crate::opinion::Readers;
 use crate::people::Person;
@@ -23,9 +24,6 @@ use json::Value;
 use sdk::ports::Random;
 use std::path::PathBuf;
 use std::sync::Arc;
-
-const STARTED: [&str; 3] = ["In Progress", "Em andamento", "Doing"];
-pub const FINISHED: [&str; 3] = ["Done", "Concluído", "Closed"];
 
 #[derive(Clone)]
 pub struct Flow {
@@ -146,7 +144,7 @@ impl Flow {
                 }
             });
             if feedback.is_empty() {
-                flow.tracked(id, &STARTED);
+                flow.tracked(id, Stage::Started);
             }
             let card = flow.card(id)?;
             let project = flow.projects.of(&card);
@@ -164,9 +162,11 @@ impl Flow {
         });
     }
 
-    pub fn tracked(&self, id: &str, names: &'static [&'static str]) {
-        self.background(id, move |flow, id| {
-            flow.delivery.track(flow, id, (names, None));
+    pub fn tracked(&self, id: &str, stage: Stage) {
+        self.store
+            .changed((id, false), |card| issuing::due(card, stage, None));
+        self.background(id, |flow, id| {
+            flow.issue_moved(id, false);
             Ok(())
         });
     }
@@ -222,9 +222,13 @@ impl Flow {
 
     pub fn move_to(&self, id: &str, column: &str) -> Result<(), String> {
         let before = self.card(id)?.text("column").to_string();
+        let ships = column == "done" && before != "done";
         self.store.change(id, |card| {
             card.say("column", column);
             card.say("mode", mode_for(column));
+            if ships {
+                issuing::due(card, Stage::Finished, None);
+            }
         });
         if before == "backlog" && column == "planning" && !self.runner.running(id) {
             self.start(id, (String::new(), true));
@@ -232,8 +236,11 @@ impl Flow {
         if matches!(column, "done" | "backlog") {
             self.runner.close(id);
         }
-        if column == "done" && before != "done" {
-            self.tracked(id, &FINISHED);
+        if ships {
+            self.background(id, |flow, id| {
+                flow.issue_moved(id, false);
+                Ok(())
+            });
         }
         Ok(())
     }

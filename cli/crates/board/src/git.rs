@@ -7,13 +7,13 @@ use std::path::{Path, PathBuf};
 use std::thread;
 
 const QUIET: [&str; 2] = ["git", "--no-optional-locks"];
-const OURS: [&str; 3] = ["--", ".", ":(exclude).agents"];
+pub const OURS: [&str; 3] = ["--", ".", ":(exclude).agents"];
 pub const SHUT: [&str; 3] = [
     "--ignore-submodules=dirty",
     "--submodule=short",
     "--no-textconv",
 ];
-const LINKED: &str = "160000 ";
+pub const LINKED: &str = "160000 ";
 const FRESH: usize = 200;
 const AT_ONCE: usize = 8;
 
