@@ -1,8 +1,35 @@
 import { drawing, el } from "./dom.js";
 
-export const KEPT = "language";
+const KEPT = "language";
+const PICKED = "language-picked";
 
 export const LANGUAGES = { de: "Deutsch", en: "English", es: "Español", fr: "Français", it: "Italiano", pt: "Português" };
+
+function chosen() {
+  const kept = localStorage.getItem(KEPT);
+  return Object.hasOwn(LANGUAGES, kept ?? "") ? kept : "";
+}
+
+export const wanted = () => chosen() || navigator.language || "";
+
+export const keep = (code) => localStorage.setItem(KEPT, code);
+
+export function choose(code) {
+  keep(code);
+  sessionStorage.setItem(PICKED, "1");
+}
+
+async function save(language) {
+  const answer = await fetch("/api/me/language", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ language }) }).catch(() => null);
+  return Boolean(answer?.ok);
+}
+
+export async function settle({ language, saved }) {
+  const code = chosen();
+  if (!code || (saved && !sessionStorage.getItem(PICKED)) || !(await save(code))) return false;
+  sessionStorage.removeItem(PICKED);
+  return code !== language;
+}
 
 export function translated(code, language) {
   const name = new Intl.DisplayNames([language], { type: "language" }).of(code) ?? "";
@@ -49,7 +76,7 @@ function listed(language, { pick, close }) {
   return { list, start: () => go(Object.keys(LANGUAGES).indexOf(language)) };
 }
 
-export function speaking({ words, language }, changed) {
+export function speaking({ words, language, name }, changed) {
   const button = el("button", { type: "button", id: "speaking", "aria-haspopup": "listbox", "aria-expanded": "false" }, drawing("globe"), `${words.language}: ${LANGUAGES[language]}`, drawing("down"));
   const footer = el("footer", {}, button);
   let list = null;
@@ -61,9 +88,9 @@ export function speaking({ words, language }, changed) {
     if (back) button.focus();
   };
   const pick = (code) => {
-    localStorage.setItem(KEPT, code);
+    choose(code);
     close(true);
-    if (code !== language) changed();
+    if (code !== language || name) changed();
   };
   button.addEventListener("click", () => {
     if (list) return close(true);

@@ -4,7 +4,7 @@ use crate::directory::Provisioned;
 use crate::door::Door;
 use crate::terminals::Terminals;
 use crate::{pages, passkeys, wording};
-use access::{Permission, Principal, SignOn};
+use access::{People, Permission, Principal, SignOn};
 use httpd::{Handler, Request, Responder, Server};
 use json::Value;
 use std::sync::{Arc, OnceLock};
@@ -29,6 +29,7 @@ pub struct Site {
     pub provisioned: Option<Provisioned>,
     pub noted: Noted,
     pub board: Option<Boarded>,
+    pub people: Option<Arc<dyn People>>,
     pub terminals: Option<Terminals>,
     pub browsers: Option<Reaching>,
 }
@@ -169,6 +170,7 @@ impl Site {
         }
         match (request.method.as_str(), request.path.as_str()) {
             ("GET", "/api/me") => self.me(request, responder),
+            ("PUT", "/api/me/language") => self.speak(request, responder),
             ("GET", "/api/sso") => self.sso(request, responder),
             ("GET", "/api/sso/back") => self.back(request, responder),
             ("GET", "/api/sso/metadata") => self.described(responder),
@@ -210,7 +212,8 @@ impl Site {
             .query
             .strip_prefix("language=")
             .and_then(words::known);
-        let language = asked.unwrap_or_else(words::code);
+        let saved = person.as_ref().and_then(|each| self.saved(each));
+        let language = saved.or(asked).unwrap_or_else(words::code);
         let told = object(vec![
             ("name", name.unwrap_or(Value::Null)),
             ("id", id.unwrap_or(Value::Null)),
@@ -220,6 +223,7 @@ impl Site {
             ("passkey", Value::Bool(self.place(request).is_some())),
             ("board", Value::Bool(person.is_some() && self.ready())),
             ("language", Value::String(language.to_string())),
+            ("saved", Value::Bool(saved.is_some())),
             ("words", wording::all(language)),
             (
                 "may",

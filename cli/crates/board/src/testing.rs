@@ -163,6 +163,11 @@ impl access::People for Folk {
         self.profiled(id, |profile, _| profile.email = email);
         Ok(())
     }
+
+    fn speak(&self, id: &str, language: &str) -> Result<(), String> {
+        self.profiled(id, |profile, _| profile.language = language.to_string());
+        Ok(())
+    }
 }
 
 impl Folk {

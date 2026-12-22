@@ -25,6 +25,7 @@ import { createStay, watchUse } from "./stay.js";
 import { gathered, handedBack } from "./typing.js";
 import { watchFocus } from "/own/focus.js";
 import { keepTyped, typedBy } from "/own/kept.js";
+import { settle } from "/own/language.js";
 
 export { toast };
 
@@ -426,7 +427,8 @@ setTimeout(async () => {
   if (data) state.connections = data.connections;
   render();
 }, 3000);
-await learn();
+const spoken = await learn();
+if (spoken && (await settle(spoken))) await learn();
 await entered();
 const used = createStay({ send: () => api("POST", "/api/stay") });
 watchUse(used);

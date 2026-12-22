@@ -12,6 +12,7 @@ export async function learn() {
   const answer = await fetch(`/api/words?language=${encodeURIComponent(kept())}`).catch(() => null);
   if (answer?.ok) spoken = await answer.json();
   document.documentElement.lang = spoken.language;
+  return answer?.ok ? spoken : null;
 }
 
 function said(text) {

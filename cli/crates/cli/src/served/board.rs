@@ -63,9 +63,7 @@ pub fn opened(
         http: Arc::new(local::http::Http),
         random: Arc::new(local::random::Random),
         noted: noted(home),
-        people: Arc::new(Roll {
-            home: home.to_path_buf(),
-        }),
+        people: Arc::new(Roll::at(home)),
     })
     .inspect(|board| {
         let random = Arc::new(local::random::Random);

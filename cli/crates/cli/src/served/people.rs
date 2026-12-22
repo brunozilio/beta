@@ -1,12 +1,18 @@
 use access::{Member, People, Profile, Role};
 use remote::people;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub struct Roll {
     pub home: PathBuf,
 }
 
 impl Roll {
+    pub fn at(home: &Path) -> Roll {
+        Roll {
+            home: home.to_path_buf(),
+        }
+    }
+
     fn cut(&self, name: &str) {
         let (home, name) = (self.home.clone(), name.to_string());
         std::thread::spawn(move || remote::dismiss(&home, &name));
@@ -67,6 +73,10 @@ impl People for Roll {
 
     fn set_email(&self, id: &str, email: &str) -> Result<(), String> {
         people::profiles::mail(&self.home, id, email)
+    }
+
+    fn speak(&self, id: &str, language: &str) -> Result<(), String> {
+        people::profiles::speak(&self.home, id, language)
     }
 }
 
