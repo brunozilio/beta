@@ -1,17 +1,10 @@
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .status-pill { font-size: 10px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; background: var(--bg-selected); color: var(--text); }
 
-.top-tools.task-bar { gap: 2px; }
-.hops { flex: none; display: inline-flex; align-items: center; }
-.hop { width: 26px; height: 28px; color: var(--text-3); }
-.hop:disabled { opacity: 0.4; pointer-events: none; }
-.stage-at { display: inline-flex; align-items: center; gap: 7px; padding: 0 3px; font-size: var(--type-ui); color: var(--text-2); white-space: nowrap; }
+.stage-at { display: inline-flex; }
 .stage-at .stage { color: var(--text-3); }
 .stage-at.need .stage { color: var(--wait); }
 .stage-at.fail .stage { color: var(--stop); }
-.stage-names { display: inline-grid; }
-.stage-names > span { grid-area: 1 / 1; visibility: hidden; }
-.stage-names > span.on { visibility: visible; }
 
 .task-stages { flex: 0 100 var(--stages-w, 256px); width: var(--stages-w, 256px); min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px 16px; border-right: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; }
 .stage-part { flex: none; }

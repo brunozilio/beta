@@ -56,6 +56,7 @@ Effort	Esfuerzo
 Esc	Esc
 Extra high	Muy alto
 Failed|state	Falló
+Waiting|state	En espera
 Fetch|tool	Obtener
 Filter folders	Filtrar carpetas
 Filter the choices	Filtrar las opciones
@@ -289,9 +290,7 @@ Couldn't load the changes	No se pudieron cargar los cambios
 Resize the changes	Cambiar el tamaño de los cambios
 Accept plan	Aceptar plan
 Keep planning	Seguir planificando
-Next stage	Siguiente etapa
 Next task	Siguiente tarea
-Previous stage	Etapa anterior
 Previous task	Tarea anterior
 Send {} comment	Enviar {} comentario
 Send {} comments	Enviar {} comentarios
@@ -370,15 +369,6 @@ Show {} more lines above	Mostrar {} líneas más arriba
 Activity|view	Actividad
 Review|view	Revisión
 Task views	Vistas de la tarea
-Choose a task	Elegir una tarea
-Open beside	Abrir al lado
-Open beside…	Abrir al lado…
-Side by side	Lado a lado
-Pane options	Opciones del panel
-Move to the other side	Mover al otro lado
-Close pane	Cerrar panel
-Split	Dividir
-Resize the panes	Cambiar el tamaño de los paneles
 Show stages	Mostrar etapas
 Hide stages	Ocultar etapas
 Show changes	Mostrar cambios

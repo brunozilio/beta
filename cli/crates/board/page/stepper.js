@@ -1,36 +1,16 @@
-import { h, icon } from "./dom.js";
+import { h } from "./dom.js";
 import { glyph, working } from "./glyphs.js";
 import { stageMark } from "./stages.js";
 import { t } from "./words.js";
 
 const MARKS = { done: () => glyph("done"), need: () => glyph("wait"), work: () => working(), fail: () => glyph("fail"), todo: () => glyph("box") };
 
-function hop(name, tip, keys, enabled, run) {
-  return h("button.icon-btn.hop", { type: "button", disabled: !enabled, "data-tip": tip, "data-keys": keys, "aria-label": tip, onclick: run }, icon(name));
-}
+const TONES = { need: () => t("Waiting|state"), fail: () => t("Failed|state") };
 
-export function stageHop({ stages, at, reach, tone, onStep }) {
-  const here = stages[at];
-  return h(
-    "span.hops.stage-hop",
-    { role: "group", "aria-label": t("Stages") },
-    hop("left", t("Previous stage"), "←", at > 0, () => onStep(-1)),
-    h(
-      `span.stage-at${tone === "need" || tone === "fail" ? `.${tone}` : ""}`,
-      { "aria-live": "polite" },
-      stageMark(here.id),
-      h(
-        "span.stage-names",
-        {},
-        stages.map((stage) => h(`span${stage.id === here.id ? ".on" : ""}`, { "aria-hidden": String(stage.id !== here.id) }, stage.name)),
-      ),
-    ),
-    hop("right", t("Next stage"), "→", at < reach, () => onStep(1)),
-  );
-}
-
-export function taskHop({ prev, next, onHop }) {
-  return h("span.hops", { role: "group", "aria-label": t("Tasks") }, hop("up", t("Previous task"), "K", Boolean(prev), () => onHop(-1)), hop("down", t("Next task"), "J", Boolean(next), () => onHop(1)));
+export function stageNow(stage, tone) {
+  const told = TONES[tone];
+  const label = told ? `${stage.name} · ${told()}` : stage.name;
+  return h(`span.stage-at${told ? `.${tone}` : ""}`, { role: "img", "aria-label": label, "data-tip": label }, stageMark(stage.id));
 }
 
 function step(each, { picked, onPick }) {

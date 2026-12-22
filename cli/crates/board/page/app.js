@@ -1,8 +1,8 @@
 import { h, replace, toast } from "./dom.js";
 import { mountBoard } from "./board.js";
 import { mountInbox } from "./inbox.js";
-import { opened, panesHash, readPanes, settled } from "./layout.js";
-import { mountPanes, watchAside } from "./panes.js";
+import { readTask, taskHash } from "./address.js";
+import { mountTask, watchNewTab } from "./taskpane.js";
 import { VIEWS } from "./views.js";
 import { mountSettings } from "./settings.js";
 import { mountSquads } from "./projects.js";
@@ -104,7 +104,7 @@ export function projectName(card) {
 }
 
 const ROUTES = [
-  { name: "card", hash: (view) => panesHash(view, VIEWS), read: (hash) => readPanes(hash, VIEWS), view: (panes) => opened(null, { panes }), mount: (main) => mountPanes(main) },
+  { name: "card", hash: (view) => taskHash(view, VIEWS), read: (hash) => readTask(hash, VIEWS), view: (found) => ({ name: "card", ...found }), mount: mountTask },
   { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSquads },
   { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => hash.match(state.may.drive ? /^#\/settings\/([a-z]+)/ : /^#\/settings\/(account)$/)?.slice(1, 2), mount: mountSettings },
   { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
@@ -113,11 +113,13 @@ const ROUTES = [
 
 const routeOf = (view) => ROUTES.find((route) => route.name === view.name) || ROUTES[ROUTES.length - 1];
 
-const staying = (before, after) => before.name === "card" && after.name === "card";
+const keyOf = (view) => (view.name === "card" ? taskHash(view, VIEWS) : view.name);
+
+const staying = (before, after) => after.name === "card" && keyOf(before) === keyOf(after);
 
 export function open(view) {
   const before = state.view;
-  state.view = view.name === "card" ? opened(before, view) : view;
+  state.view = view;
   const hash = routeOf(state.view).hash(state.view);
   if (location.hash !== hash) history.pushState({ within: true }, "", hash);
   render(!staying(before, state.view));
@@ -237,18 +239,18 @@ function paint(force) {
   }
   if (state.view.name === "card") {
     if (!loaded) return;
-    const kept = settled(state.view, card);
-    const hash = routeOf(kept).hash(kept);
-    state.view = kept;
+    const kept = Boolean(card(state.view.id));
+    if (!kept) state.view = { name: "board" };
+    const hash = routeOf(state.view).hash(state.view);
     if (location.hash !== hash) history.replaceState(history.state, "", hash);
-    if (kept.name !== "card") return paint(true);
+    if (!kept) return paint(true);
   }
   shell.side.update();
   shell.top.element.hidden = state.view.name === "card";
   const home = squadOf(state)?.name || state.workspace.split("/").filter(Boolean).pop() || brand.title;
   const squad = state.view.name === "projects" ? (state.view.id === "new" ? t("New squad") : state.projects.find((project) => project.id === (state.view.id || state.projects[0]?.id))?.name || "") : "";
   shell.top.update(trail(state.view, { workspace: home, pick: onPhone() && state.squads.length > 1 ? pickSquad : null, key: card(state.view.id)?.key || "", title: card(state.view.id)?.title || "", waiting: inboxNow().open.length, squad }));
-  const key = state.view.name;
+  const key = keyOf(state.view);
   if (force || key !== mountedKey || !mounted) {
     mounted?.destroy?.();
     replace(shell.main);
@@ -353,7 +355,7 @@ export async function respoken() {
 }
 
 hideTip = watchTips(document.body);
-watchAside(document);
+watchNewTab(document);
 const WRITES = ["board", "projects", "settings"];
 let chorded = 0;
 

@@ -63,8 +63,6 @@
   .card-prop { width: 44px; height: 44px; margin: -11px -2px; }
   .card > .card-pull { pointer-events: none; }
 
-  .main.split > .view-pane:not(.active), .main.split > .pane-sash { display: none; }
-  .main.split > .view-pane.active { flex: 1; min-width: 0; max-width: none; border: 0; }
   .view-pane > .pane-top { display: none; }
   .task-head { flex: none; display: flex; align-items: flex-start; gap: 2px; min-height: 60px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
   .task-head .icon-btn { width: 44px; height: 44px; color: var(--text-2); }
