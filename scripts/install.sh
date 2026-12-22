@@ -6,6 +6,8 @@ repository="@repository@"
 releases="${INSTALL_FROM:-https://github.com/$repository/releases}"
 role="${1:-}"
 domain="${2:-}"
+now=""
+if [ "$domain" = --now ]; then now=yes domain=""; fi
 
 say() { printf '%s\n' "$*"; }
 fail() {
@@ -26,7 +28,7 @@ root() {
 }
 
 usage() {
-  fail "use it with nothing, or with install [domain], update, start, stop, status, password or uninstall"
+  fail "use it with nothing, or with install [domain], update [--now], start, stop, status, password or uninstall"
 }
 
 talks() { (: </dev/tty) 2>/dev/null; }
@@ -96,16 +98,20 @@ checked() {
   [ "${given%% *}" = "$wanted" ] || fail "the download does not match its checksum; run this again"
 }
 
-program() {
-  version=$(newest)
+fetched() {
   built="$name-$version-$(target)"
+  [ -z "${work:-}" ] || rm -rf "$work"
   work=$(mktemp -d)
-  trap 'rm -rf "$work"' EXIT INT TERM
+  trap 'rm -rf "$work"' EXIT
+  trap 'exit 130' HUP INT TERM
   say "Downloading $name $version..."
   download "$releases/download/$version/$built.tar.gz" "$work/program.tar.gz"
   download "$releases/download/$version/$built.tar.gz.sha256" "$work/program.sha256"
   checked "$work/program.tar.gz" "$work/program.sha256"
-  tar -xzf "$work/program.tar.gz" -C "$work"
+  tar -xzf "$work/program.tar.gz" -C "$work" || fail "cannot unpack $built"
+}
+
+placed() {
   if [ -z "$role" ] && [ -n "${INSTALL_INTO:-}" ]; then
     folder="$INSTALL_INTO"
     put=""
@@ -121,6 +127,12 @@ program() {
   $put chmod 755 "$folder/.$name.new"
   $put mv -f "$folder/.$name.new" "$folder/$name"
   $put rm -f "$folder/$name-board"
+}
+
+program() {
+  version=$(newest)
+  fetched
+  placed
 }
 
 refresh() {
@@ -350,11 +362,79 @@ install_server() {
   told "$person"
 }
 
-update_server() {
-  installed
-  program
+wanted() {
+  asked=$(newest) || return 1
+  if [ -n "${VERSION:-}" ] && [ -n "${UPDATE_NEWER:-}" ] && found=$(VERSION="" newest 2>/dev/null); then
+    printf '%s\n%s\n' "$asked" "$found" | sort -V | tail -n 1
+  else
+    echo "$asked"
+  fi
+}
+
+renewed() {
+  later=$(wanted 2>/dev/null) || return 1
+  [ "$later" != "$version" ] || return 1
+  version="$later"
+  fetched
+}
+
+busy() {
+  count=$(as "$person" "/usr/local/bin/$name" daemon busy </dev/null 2>/dev/null) || return 1
+  case "$count" in
+    "" | 0 | *[!0-9]*) return 1 ;;
+    1) tasks="1 task" ;;
+    *) tasks="$count tasks" ;;
+  esac
+}
+
+quiet() {
+  while busy; do
+    if [ "$spent" -ge "$limit" ]; then
+      say "Updating with $tasks still under way."
+      return 1
+    fi
+    if [ "$spent" = 0 ]; then
+      say "Waiting up to $((limit / 60)) minutes for $tasks under way; to go at once: $name cloud update --now"
+    fi
+    sleep "$pause"
+    spent=$((spent + pause))
+  done
+}
+
+settled() {
+  person=$(account)
+  spent=0
+  limit=${UPDATE_WAIT:-1800}
+  pause=${UPDATE_PAUSE:-15}
+  if [ -n "$now" ]; then limit=0; fi
+  while quiet; do
+    if [ "$spent" = 0 ] || ! renewed; then return; fi
+  done
+  if [ "$spent" != 0 ]; then renewed || true; fi
+}
+
+current() {
+  cmp -s "$work/$built/$name" "/usr/local/bin/$name" && systemctl is-active --quiet "$name"
+}
+
+replaced() {
+  exec 9<"$unit"
+  if has flock; then flock 9; fi
+  if current; then return; fi
+  trap '' HUP INT TERM
+  placed
   root systemctl restart "$name"
   up
+}
+
+update_server() {
+  installed
+  version=$(wanted)
+  fetched
+  if ! current; then
+    settled
+    replaced
+  fi
   say "$name $version is running."
 }
 
@@ -438,6 +518,7 @@ there() {
   given=""
   if [ -n "${INSTALL_FROM:-}" ]; then given="INSTALL_FROM=$(quoted "$INSTALL_FROM"); export INSTALL_FROM; "; fi
   if [ -n "${VERSION:-}" ]; then given="${given}VERSION=$(quoted "$VERSION"); export VERSION; "; fi
+  if [ -n "${UPDATE_WAIT:-}" ]; then given="${given}UPDATE_WAIT=$(quoted "$UPDATE_WAIT"); export UPDATE_WAIT; "; fi
   order="${given}script=\$(curl -fsSL $(quoted "$from/install.sh")) && printf \"%s\\n\" \"\$script\" | sh -s -- $1"
   reach "sh -c $(quoted "$order")" -t </dev/tty
 }
@@ -701,7 +782,7 @@ elsewhere() {
     exit
   fi
   [ -n "$target" ] || fail "the machine $machine was not finished; remove it with: $name cloud uninstall"
-  there "$role"
+  there "$role${now:+ --now}"
   if [ "$role" = install ]; then from_here; fi
   exit
 }

@@ -107,6 +107,11 @@ fn aside(runner: &Runner, (id, number): (&str, u64), event: &Value) -> bool {
         }
         "mentions" => runner.offered(event),
         "model" => runner.chose((id, number), event),
+        "session" => {
+            let session = text(event, "session");
+            runner.store.edit(id, |card| card.say("session", session));
+            runner.store.later(id);
+        }
         "busy" => {}
         "reveal" => {
             let folder = text(event, "folder");

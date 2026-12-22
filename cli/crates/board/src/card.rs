@@ -1,3 +1,4 @@
+use crate::asks::halted;
 use crate::machine::now;
 use crate::stays;
 use crate::value::{figure, list, object, set, string, text, within};
@@ -116,6 +117,10 @@ impl Card {
 
     pub fn say(&mut self, name: &str, words: &str) {
         self.set(name, string(words));
+    }
+
+    pub fn works(&self) -> bool {
+        self.is("state", "running") || (self.is("state", "waiting") && halted(self))
     }
 
     pub fn allows_edits(&self) -> bool {

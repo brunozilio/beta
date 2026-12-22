@@ -136,6 +136,11 @@ impl Mine {
         console.map_or(Vec::new(), |console| console.models())
     }
 
+    pub fn all(&self) -> Vec<Arc<Console>> {
+        let held = self.held();
+        held.all.values().map(|one| one.console.clone()).collect()
+    }
+
     pub fn rest(&self) {
         for one in self.held().all.values() {
             one.console.runner.rest();

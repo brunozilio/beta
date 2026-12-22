@@ -28,6 +28,7 @@ case "$prompt" in
   "") ;;
   *"The plan is approved"* | *"changed the steps"*) said '{"type":"text","text":"working"}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
+  *yyy*) said '{"type":"session","session":"s-9"}'; said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
   *quiz*) said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
@@ -350,6 +351,29 @@ fn a_task_the_server_left_in_the_middle_says_so_and_goes_on_with_the_next_messag
     until(&board, &id, |card| text(card, "state") == "idle");
     let log = folder.read("log");
     assert!(log.contains("Conversation so far:") && log.contains("go on"));
+}
+
+#[test]
+fn a_task_stopped_in_its_first_turn_goes_on_in_the_conversation_the_agent_kept() {
+    let Bench { folder, board } = bench("kept");
+    let body = r#"{"title":"yyy here","start":true}"#;
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    until(&board, &id, |card| kinds(card).contains(&"text"));
+    assert_eq!(board.working(), 1);
+    board.stop();
+    drop(board);
+    let board = opened(&folder);
+    let card = until(&board, &id, |card| text(card, "state") == "failed");
+    assert_eq!((text(&card, "session"), board.working()), ("s-9", 0));
+    let say = (
+        &*format!("POST /api/cards/{id}/message"),
+        r#"{"text":"go on"}"#,
+    );
+    assert_eq!(call(&board, &admin(), say).0, 200);
+    until(&board, &id, |card| text(card, "state") == "idle");
+    let log = folder.read("log");
+    assert!(log.contains("--resume s-9") && !log.contains("Conversation so far:"));
 }
 
 #[test]

@@ -27,12 +27,14 @@ pub(super) fn told(agents: &Agents, hello: &Value) -> Option<Value> {
 fn status(agents: &Agents) -> Value {
     let pages = agents.pages.running().into_iter().map(string).collect();
     let web = agents.web.running().unwrap_or_default();
+    let working = agents.router.working() + (agents.working)();
     object(vec![
         ("type", string("status")),
         ("version", string(env!("CARGO_PKG_VERSION"))),
         ("pid", number(u64::from(std::process::id()))),
         ("started", number(agents.started)),
         ("sessions", number(agents.router.sessions() as u64)),
+        ("working", number(working as u64)),
         ("phone", number(u64::from(agents.gate.opened()))),
         ("pages", Value::Array(pages)),
         ("web", string(web)),

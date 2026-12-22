@@ -158,6 +158,12 @@ impl Served {
         })
     }
 
+    pub fn working(&self) -> usize {
+        let running = self.running();
+        let board = running.as_ref().and_then(|running| running.board.as_ref());
+        board.map_or(0, |board| board.working())
+    }
+
     pub fn open_in(&self, given: Option<Given>) -> Result<String, String> {
         let url = self.start(given)?;
         remember(&self.home, true)?;
