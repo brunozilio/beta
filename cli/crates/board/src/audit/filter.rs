@@ -27,6 +27,10 @@ fn plain(query: &str, name: &str) -> Result<String, String> {
     }
 }
 
+fn untimed(name: &str) -> String {
+    format!("the audit filter `{name}` is not a time in milliseconds; pick the period again")
+}
+
 fn instant(query: &str, name: &str) -> Result<Option<i64>, String> {
     let given = asked(query, name).unwrap_or_default();
     if given.is_empty() {
@@ -35,10 +39,20 @@ fn instant(query: &str, name: &str) -> Result<Option<i64>, String> {
     let digits = given.len() <= DIGITS && given.bytes().all(|byte| byte.is_ascii_digit());
     match digits.then(|| given.parse().ok()).flatten() {
         Some(at) => Ok(Some(at)),
-        None => Err(format!(
-            "the audit filter `{name}` is not a time in milliseconds; pick the period again"
-        )),
+        None => Err(untimed(name)),
     }
+}
+
+pub fn listed(query: &str, name: &str, most: usize) -> Result<Vec<i64>, String> {
+    let given = asked(query, name).unwrap_or_default();
+    let each = |at: &str| {
+        let digits = at.len() <= DIGITS && at.bytes().all(|byte| byte.is_ascii_digit());
+        digits.then(|| at.parse().ok()).flatten()
+    };
+    let parts = given.split(',').filter(|part| !part.is_empty());
+    let times: Option<Vec<i64>> = parts.map(each).collect();
+    let fits = times.filter(|times| times.len() <= most && times.is_sorted());
+    fits.ok_or_else(|| untimed(name))
 }
 
 impl Filter {

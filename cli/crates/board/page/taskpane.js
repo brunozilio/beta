@@ -6,6 +6,7 @@ import { holdDock, roomOf } from "./dockroom.js";
 import { toggleMenu } from "./menu.js";
 import { createReading } from "./reading.js";
 import { createStages, leadsToReview } from "./stagenav.js";
+import { slot } from "./slots.js";
 import { reachOf, stagesOf, toneOf } from "./stages.js";
 import { stageNow } from "./stepper.js";
 import { createTaskHead, headGroups } from "./taskhead.js";
@@ -45,7 +46,7 @@ export function mountTask(main, { id }) {
   const stage = h("span.pane-stage");
   const toggles = h("span.pane-tools");
   const more = h("button.icon-btn.pane-tool", { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Task actions"), "data-tip": t("Task actions") }, icon("more"));
-  more.addEventListener("click", () => toggleMenu({ anchor: more, label: t("Task actions"), groups: actions() }));
+  more.addEventListener("click", () => toggleMenu({ anchor: more, label: t("Task actions"), head: factsOf(), groups: actions() }));
   const top = createTop(open, { lead: [stage], end: [toggles, more] });
   top.element.classList.add("pane-top");
   const doc = docOf(id);
@@ -53,7 +54,7 @@ export function mountTask(main, { id }) {
   const looking = () => viewOf(state.view.look).id;
   const stages = createStages({ read: () => ({ card: card(id), doc, look: looking() }), reading, onStage: toStage, onStep: toStep });
   const body = h("div.pane-body", {}, stages.element, stages.sash);
-  const head = createTaskHead({ onBack: goBack, groups: phoneGroups });
+  const head = createTaskHead({ onBack: goBack, groups: phoneGroups, facts: factsOf });
   const element = h("section.view-pane", {}, head.element, top.element, body);
   main.append(element);
   const mounted = new Map();
@@ -66,6 +67,11 @@ export function mountTask(main, { id }) {
   const flip = (edge) => overlay(over === edge ? "" : edge);
   const actions = () => active?.menu?.() || taskActions(id);
   const ready = () => Boolean(card(id)) && leadsToReview(card(id), doc);
+
+  function factsOf() {
+    const item = card(id);
+    return item ? slot("facts", { card: item }) : null;
+  }
 
   function paneOf(held) {
     const mine = (run) => (...given) => (active === held ? run(...given) : undefined);
@@ -80,9 +86,13 @@ export function mountTask(main, { id }) {
       next: mine(head.next),
       reveal: mine((edge) => {
         const side = sides().find((each) => each.edge === edge);
-        if (!side) return;
+        if (!side || side.element.hidden) return;
         if (narrow) overlay(edge);
         else if (side.fold.shut()) side.fold.onShut(false);
+      }),
+      sides: mine(() => {
+        if (over && !shownSides().some((side) => side.edge === over)) overlay("");
+        paintToggles();
       }),
       settle: mine(() => over && overlay("")),
     };

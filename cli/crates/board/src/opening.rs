@@ -1,5 +1,6 @@
 use crate::accounts::Accounts;
 use crate::acts::Noted;
+use crate::audit::Ledger;
 use crate::board::Board;
 use crate::console::{Console, Place};
 use crate::delivery::Delivery;
@@ -130,6 +131,7 @@ impl Board {
             noted,
             people,
             company: OnceLock::new(),
+            ledger: Ledger::default(),
         });
         board.begin(stopped)?;
         Ok(board)

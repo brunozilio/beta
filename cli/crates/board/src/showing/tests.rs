@@ -43,6 +43,36 @@ fn what_a_person_a_model_or_a_tool_wrote_is_never_translated() {
 }
 
 #[test]
+fn why_the_program_refused_a_call_is_told_in_the_person_s_language_beside_its_own_words() {
+    let path = "/srv/app/notes.md";
+    let output = format!(
+        "old text not found in {path}; read the file again and copy the text exactly, including whitespace"
+    );
+    let shown = |status: &str, output: &str| {
+        item(&format!(
+            r#"{{"kind":"tool","name":"Edit","status":"{status}","output":"{output}"}}"#
+        ))
+    };
+    let failed = shown("failed", &output);
+    assert_eq!(text(&failed, "output"), output);
+    let told = "texto antigo não encontrado em /srv/app/notes.md; leia o arquivo de novo e copie o texto exatamente, com os espaços";
+    assert_eq!(text(&failed, "told"), told);
+    let blocked = shown(
+        "failed",
+        &format!("blocked by the edits guardrail: {output}"),
+    );
+    let told = format!("bloqueado pela proteção edits: {told}");
+    assert_eq!(text(&blocked, "told"), told);
+    for (status, output) in [
+        ("done", output.as_str()),
+        ("failed", "exit status 1:\\nYes"),
+        ("failed", "permission denied"),
+    ] {
+        assert_eq!(shown(status, output).get("told"), None, "{output}");
+    }
+}
+
+#[test]
 fn a_choice_the_board_wrote_for_the_person_is_translated() {
     let answer = |given: &str| text(&item(given), "answer").to_string();
     let always = r#"{"kind":"ask","ask":"permission","answer":"Always allow git status"}"#;

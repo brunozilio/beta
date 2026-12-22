@@ -21,6 +21,7 @@
   mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
   pointer-events: none;
 }
+.panel:has(.view-pane:not(.narrow) .pane-view:not([hidden]) > .changes[hidden]) .dock-wrap { --dock-box: min(680px, 100% - var(--dock-before, 0px) - var(--dock-after, 0px) - 24px); }
 [data-theme="light"] .dock-wrap { --dock-shade: rgba(0, 0, 0, 0.07); }
 .cannot-drive .dock-wrap:not(:has(.plan-bar)), .cannot-drive .dock-context, .cannot-drive .dock > :not(.plan-slot) { display: none; }
 .cannot-drive .plan-bar { margin-bottom: -6px; border-bottom: 0; }
@@ -228,6 +229,8 @@
 .sel.pick > .sel-head { display: block; padding: 8px; border: 0; }
 .grid-row { display: grid; grid-template: "name model dots level" 40px / minmax(76px, auto) minmax(0, 1fr) auto 76px; align-items: center; column-gap: 8px; padding: 0 6px; font-size: var(--type-ui); color: var(--text); }
 .grid-row.lead { margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.grid-keep { margin: 8px 0 2px 6px; height: 32px; }
+.grid-keep[hidden] { display: none; }
 .grid-row.shared { color: var(--text-3); }
 .grid-name { grid-area: name; color: var(--text-2); }
 .grid-model { grid-area: model; display: flex; align-items: center; gap: 8px; min-width: 0; height: 30px; padding: 0 8px; border-radius: var(--radius-s); background: var(--bg-hover); text-align: left; color: inherit; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }

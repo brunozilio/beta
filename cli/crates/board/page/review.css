@@ -284,7 +284,7 @@
 .rv-opinion .rv-op-meta { margin-top: -6px; padding-left: 24px; font-size: var(--type-meta); line-height: 18px; font-variant-numeric: tabular-nums; color: var(--text-3); }
 .rv-op-said { font-size: var(--type-ui); line-height: 20px; color: var(--text-2); }
 .rv-op-note { font-size: var(--type-meta); line-height: 18px; color: var(--text-3); }
-.rv-op-error { font-size: var(--type-meta); line-height: 20px; color: var(--stop); }
+.rv-op-error { font-size: var(--type-meta); line-height: 20px; color: var(--stop); overflow-wrap: anywhere; }
 .rv-op-error::first-letter { text-transform: uppercase; }
 .rv-op-reading { display: flex; align-items: center; gap: 10px; min-height: 32px; font-size: var(--type-ui); color: var(--text-2); }
 .rv-op-reading .btn { height: 32px; margin: 0 -8px 0 auto; padding: 0 10px; }

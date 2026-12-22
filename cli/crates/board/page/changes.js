@@ -213,8 +213,10 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
     replace(body, h("div.changes-note", {}, text, action));
   }
 
-  function update({ diff, error = "", reviewable = false, foot: below = null }) {
+  function update({ diff, error = "", reviewable = false, foot: below = null, bare = false }) {
     if (reviewing) reviewing.hidden = !reviewable;
+    head.hidden = bare;
+    body.hidden = bare;
     if (below !== foot.firstChild) replace(foot, below || []);
     const key = error ? `error:${error}` : diff ?? null;
     if (key === shown) return;

@@ -193,9 +193,21 @@ impl Showing {
         });
     }
 
+    fn refused(self, item: &mut Value) {
+        let words = text(item, "output").trim();
+        if words.is_empty() || words.contains('\n') {
+            return;
+        }
+        let said = self.told(words);
+        if said != words {
+            set(item, "told", string(said));
+        }
+    }
+
     fn item(self, item: &mut Value) {
         match text(item, "kind") {
             "note" | "error" => reword(item, "text", &|words| self.told(words)),
+            "tool" | "agent" if text(item, "status") == "failed" => self.refused(item),
             "console" => reword(item, "text", &|words| self.printed(words)),
             "user" => reword(item, "text", &|words| self.chosen(words)),
             "verdict" => reword(item, "said", &|words| self.chosen(words)),

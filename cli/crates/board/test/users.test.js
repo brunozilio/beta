@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cropOf, personOf, pictureOf, profileChanges } from "../page/avatar.js";
+import { cropOf, personOf, pictureOf } from "../page/avatar.js";
 import { ROLES, roleName } from "../page/people.js";
-import { leaders, shownName, whyAccess, whyRole } from "../page/users.js";
+import { leaders, lockedOf, shownName, whyAccess, whyRole } from "../page/users.js";
 
 const person = (id, fields = {}) => ({ id, name: id, from: "people", role: "viewer", active: true, signs: ["password"], passkeys: 0, you: false, ...fields });
 
@@ -68,12 +68,11 @@ test("a photo is cut to the square in its middle", () => {
   assert.deepEqual(cropOf(100, 300), { x: 0, y: 100, side: 100 });
 });
 
-test("saving the account sends only what changed", () => {
-  const saved = { display: "Ana", picture: "data:image/png;base64,OLD", email: "ana@example.com" };
-  assert.deepEqual(profileChanges(saved, { ...saved }), []);
-  assert.deepEqual(profileChanges(saved, { ...saved, display: " Ana L " }), [["PUT", "/api/profile", { name: "Ana L" }]]);
-  assert.deepEqual(profileChanges(saved, { ...saved, picture: "data:image/webp;base64,NEW" }), [["PUT", "/api/profile/photo", { photo: "NEW" }]]);
-  assert.deepEqual(profileChanges(saved, { ...saved, picture: "" }), [["DELETE", "/api/profile/photo"]]);
-  assert.deepEqual(profileChanges(saved, { ...saved, email: " ana@acme.dev " }), [["PUT", "/api/profile/email", { email: "ana@acme.dev" }]]);
-  assert.deepEqual(profileChanges(saved, { ...saved, email: "" }), [["PUT", "/api/profile/email", { email: "" }]]);
+test("a row stays shut for you, the owner and a company sign-in, and opens for the last administrator with why", () => {
+  const ana = person("ana", { role: "admin" });
+  assert.equal(lockedOf(ana, [ana]).whole, false);
+  assert.match(lockedOf(ana, [ana]).role, /last administrator/);
+  assert.equal(lockedOf(person("bia", { you: true }), [ana]).whole, true);
+  assert.equal(lockedOf(person("owner", { from: "owner", role: "owner" }), [ana]).whole, true);
+  assert.equal(lockedOf(person("sso:1", { from: "sso", role: null }), [ana]).whole, true);
 });

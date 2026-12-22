@@ -1,8 +1,9 @@
 import { avatar } from "./avatar.js";
 import { h, icon, replace } from "./dom.js";
 import { inviteLine, passwordRow, unseen } from "./invite.js";
-import { openMenu } from "./menu.js";
-import { roleItems, roleName } from "./people.js";
+import { ROLES, roleName, roleNote } from "./people.js";
+import { permissions } from "./permissions.js";
+import { broken, pageHead, radios, repaint, savedMark, waitingLines } from "./setkit.js";
 import { t } from "./words.js";
 
 export function leaders(people) {
@@ -32,102 +33,61 @@ export function shownName(person) {
   return person.shown || person.name;
 }
 
+const ENTER = 240;
+const SURE = 4000;
+
 function face(person) {
   return avatar({ id: person.id, name: shownName(person), photo: person.photo || "" }, { tag: "span.us-face" });
 }
 
-function picker({ label, shown, why, open }) {
-  return h(
-    "button.select.us-pick",
-    { type: "button", "aria-haspopup": "listbox", "aria-label": label, "aria-disabled": why ? "true" : null, "data-tip": why || null, "data-side": "top", onclick: (event) => !why && open(event.currentTarget) },
-    shown,
-  );
+function noteOf(person) {
+  if (person.active === false) return t("No access");
+  if (person.from === "sso") return t("Company account");
+  return (person.signs || []).map((each) => ({ password: t("Password"), passkey: t("Passkey") })[each]).filter(Boolean).join(" · ");
 }
 
-function stateOf(active) {
-  return h("span.us-state", {}, h(`i.us-dot${active ? ".on" : ""}`), active ? t("Active") : t("Deactivated"));
+export function lockedOf(person, people) {
+  return { role: whyRole(person, people), access: whyAccess(person, people), whole: Boolean(person.you) || person.from !== "people" };
 }
 
-const ENTER = 240;
-const opened = new Set();
-
-function dialog({ title, mark, body, foot, close }) {
-  const box = h("div.dlg.us-dlg", { role: "dialog", "aria-modal": "true", "aria-label": title, tabindex: "-1" });
-  const back = h("div.dlg-back", { onpointerdown: (event) => event.target === back && close() }, box);
-  replace(box, h("header.dlg-head", {}, mark, h("h2", {}, title)), body, h("footer.dlg-foot", {}, foot));
-  box.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    event.preventDefault();
-    close();
-  });
-  document.body.append(back);
-  for (const each of opened) if (!each.isConnected) opened.delete(each);
-  opened.add(back);
-  return back;
+function accessButton(person, why, { sure, change, ask }) {
+  if (why) return null;
+  const label = person.active === false ? t("Restore access") : sure ? t("Confirm") : t("Remove access");
+  const press = () => (person.active === false ? change({ active: true }) : sure ? change({ active: false }) : ask());
+  return h("div.set-doing", {}, h(`button.btn${sure ? ".sure" : ".ghost"}`, { type: "button", "data-keep": `access:${person.id}`, onclick: press }, label));
 }
 
-function confirmOff(person, anchor, sure) {
-  const close = () => {
-    back.remove();
-    if (anchor.isConnected) anchor.focus({ preventScroll: true });
-  };
-  const go = h("button.btn.sure", { type: "button", onclick: () => close() || sure() }, t("Deactivate"));
-  const back = dialog({
-    title: t("Deactivate {}'s access?", shownName(person)),
-    mark: face(person),
-    foot: [h("button.btn.ghost", { type: "button", onclick: close }, t("Cancel")), go],
-    close,
-  });
-  go.focus();
+function detail(person, locked, does) {
+  const options = ROLES.map((id) => ({ id, name: roleName(id), off: Boolean(locked.role) }));
+  const roles = radios("div.us-roles", { label: t("Role of {}", shownName(person)), options, on: person.role, choose: (role) => does.change({ role }) }, (each) => [h("i"), h("span.set-two", {}, h("strong", {}, each.name), h("small", {}, roleNote(each.id)))]);
+  return h("div.set-detail", {}, locked.role ? h("p.set-quiet", {}, locked.role) : roles, accessButton(person, locked.access, does));
 }
 
-function userRow(person, people, change, below) {
-  const access = picker({
-    label: t("Access of {}", shownName(person)),
-    shown: person.active === null ? t("Company sign-in") : stateOf(person.active),
-    why: whyAccess(person, people),
-    open: (at) =>
-      openMenu({
-        anchor: at,
-        label: t("Access of {}", shownName(person)),
-        side: "bottom",
-        groups: [
-          {
-            items: [true, false].map((on) => ({
-              label: on ? t("Active") : t("Deactivated"),
-              on: person.active === on,
-              run: () => on !== person.active && (on ? change(person, { active: true }) : confirmOff(person, at, () => change(person, { active: false }))),
-            })),
-          },
-        ],
-      }),
-  });
-  const role = picker({
-    label: t("Role of {}", shownName(person)),
-    shown: roleName(person.role),
-    why: whyRole(person, people),
-    open: (at) =>
-      openMenu({
-        anchor: at,
-        label: t("Role of {}", shownName(person)),
-        side: "bottom",
-        groups: [{ items: roleItems(person.role, (role) => change(person, { role })) }],
-      }),
-  });
-  const named = h("span.set-two", {}, h("span.set-name", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null));
-  return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, h("div.set-line", {}, face(person), named, access, role), below);
+function personRow(person, people, { on, below, open, ...does }) {
+  const locked = lockedOf(person, people);
+  const inside = [
+    face(person),
+    h("span.set-two", {}, h("strong", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null), h("small", {}, noteOf(person))),
+    h("span.set-who", {}, person.role ? roleName(person.role) : ""),
+  ];
+  const line = locked.whole ? h("div.set-line", { "data-tip": person.you ? null : locked.role, "data-side": "top" }, inside, h("i.set-gap")) : h("button.set-line.set-open", { type: "button", "aria-expanded": String(on), "data-keep": `person:${person.id}`, onclick: open }, inside, icon("down"));
+  return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, line, below, on && !locked.whole ? detail(person, locked, does) : null);
 }
 
-export function mountUsers(body, { ask, call, toast }) {
+export function mountPeople(box, { api, ask, toast, back }) {
   let people = [];
   let line = null;
-  let rows = [h("li.set-empty", {}, t("Loading…"))];
+  let rows = [];
+  let opened = "";
+  let sure = "";
+  let timer = 0;
   const invited = unseen();
   const came = new Map();
-  const list = h("ul.set-list", {}, rows);
-  const count = h("span.set-count");
-  const add = h("button.btn", { type: "button", onclick: () => (line ? close() : open()) });
-  replace(body, h("section.set-section", {}, h("div.set-head", {}, h("h2", {}, t("Users")), count, h("span.grow"), add), list));
+  const saved = savedMark();
+  const list = h("ul.set-list");
+  const add = h("button.btn", { type: "button", disabled: true, onclick: () => (line ? close() : open()) });
+  const body = h("div", {}, waitingLines(4));
+  replace(box, pageHead(t("People"), back, saved.element, add), body, permissions({ api, ask, saved }));
   relabel();
 
   function relabel() {
@@ -135,7 +95,7 @@ export function mountUsers(body, { ask, call, toast }) {
   }
 
   function open() {
-    line = inviteLine({ call, toast, accepted, closed: close });
+    line = inviteLine({ call: api, toast, accepted, closed: close });
     list.prepend(line.line);
     line.focus();
     relabel();
@@ -150,7 +110,7 @@ export function mountUsers(body, { ask, call, toast }) {
 
   function accepted(name, role) {
     invited.unshift(name);
-    people = [...people.filter((each) => each.id !== name), { id: name, name, from: "people", role, active: true }];
+    people = [...people.filter((each) => each.id !== name), { id: name, name, from: "people", role, active: true, signs: ["password"] }];
     came.set(name, performance.now());
     paint();
   }
@@ -168,38 +128,56 @@ export function mountUsers(body, { ask, call, toast }) {
     return row;
   }
 
-  function paint() {
-    count.textContent = String(people.length);
-    count.dataset.tip = t("{} active", people.filter((each) => each.active !== false).length);
+  function confirm(person) {
+    clearTimeout(timer);
+    sure = person.id;
+    timer = setTimeout(() => ((sure = ""), paint()), SURE);
+    paint();
+  }
+
+  function rowOf(person) {
     const hidden = () => (line || add).focus({ preventScroll: true });
-    for (const row of rows) row.remove();
-    rows = [...people].sort((one, other) => rank(one) - rank(other)).map((each) => entering(each, userRow(each, people, change, passwordRow(each.id, { toast, hidden }))));
-    list.append(...rows);
+    const row = personRow(person, people, {
+      on: opened === person.id,
+      sure: sure === person.id,
+      below: passwordRow(person.id, { toast, hidden }),
+      open: () => ((opened = opened === person.id ? "" : person.id), (sure = ""), paint()),
+      ask: () => confirm(person),
+      change: (wanted) => change(person, wanted),
+    });
+    return entering(person, row);
+  }
+
+  function paint() {
+    repaint(list, () => {
+      for (const row of rows) row.remove();
+      rows = [...people].sort((one, other) => rank(one) - rank(other)).map(rowOf);
+      list.append(...rows);
+    });
   }
 
   function heard(told) {
     people = told.people;
+    add.disabled = false;
+    if (!list.isConnected) replace(body, list);
     paint();
   }
 
   async function change(person, wanted) {
+    sure = "";
     const told = await ask("PUT", "/api/people", { name: person.id, ...wanted });
-    if (!told) return;
+    if (!told) return paint();
     heard(told);
-    if (wanted.role) toast(t("{} is now {}", shownName(person), roleName(wanted.role)));
-    else toast(wanted.active ? t("{} reactivated", shownName(person)) : t("{} deactivated", shownName(person)));
+    saved.say();
+    if (document.activeElement === document.body) list.querySelector(`[data-keep="person:${CSS.escape(person.id)}"]`)?.focus({ preventScroll: true });
   }
 
   async function load() {
-    const told = await ask("GET", "/api/people");
-    if (told) heard(told);
+    const told = await api("GET", "/api/people").then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
+    if (told.value) heard(told.value);
+    else replace(body, broken(told.problem, load));
   }
 
   load();
-  return {
-    destroy: () => {
-      for (const back of opened) back.remove();
-      opened.clear();
-    },
-  };
+  return { destroy: () => clearTimeout(timer) };
 }

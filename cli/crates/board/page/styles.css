@@ -230,6 +230,7 @@ a { color: var(--link); text-decoration: none; }
 @keyframes breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 .btn, .icon-btn, .chip button, .tab, .select, .input, .crumb, .side-item, .side-team, .side-row {
@@ -461,7 +462,7 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 }
 .toast.error { border-color: color-mix(in srgb, var(--stop) 45%, transparent); }
 .toast:has(.toast-action) { display: flex; align-items: center; gap: 12px; min-width: 280px; padding: 10px 10px 10px 16px; }
-.toast-text { flex: 1; min-width: 0; }
+.toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .toast-action { flex: none; height: 28px; padding: 0 10px; border-radius: var(--radius-s); background: var(--bg-selected); box-shadow: inset 0 0 0 1px var(--line); font-size: var(--type-meta); font-weight: 500; color: var(--text); transition: background-color var(--fade) var(--ease); }
 @media (hover: hover) { .toast-action:hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); transition-duration: 0s; } }
 @media (prefers-reduced-motion: no-preference) { .toast-action:active { transform: scale(0.97); } }
@@ -593,9 +594,6 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 .dialog-fields { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: var(--type-meta); margin: 4px 0 10px; }
 .dialog-field { display: contents; }
 .dialog-wait { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: var(--type-meta); margin: 6px 0 10px; }
-.set-dock { position: fixed; inset: 0; z-index: 800; display: grid; place-items: center; padding: 20px; background: var(--bg-scrim); }
-.set-dock[hidden] { display: none; }
-.set-dock .ask { width: min(520px, 100%); max-height: 80vh; overflow-y: auto; animation: rise var(--fade) var(--ease-out); }
 
 .console-panel { position: fixed; right: 16px; bottom: 16px; top: 64px; width: min(560px, calc(100vw - 32px)); display: flex; flex-direction: column; background: var(--bg-float); border: 1px solid var(--ring-strong); border-radius: var(--radius-l); box-shadow: var(--float-shadow); z-index: 40; overflow: hidden; }
 .console-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line); font-size: var(--type-meta); color: var(--text-3); }
@@ -603,7 +601,7 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 .console-head .grow { flex: 1; }
 .console-scroll { flex: 1; overflow: auto; padding: 12px 14px; }
 .console-dock { border-top: 1px solid var(--line); padding: 10px; max-height: 78%; overflow: auto; }
-.console-out { white-space: pre-wrap; font-family: var(--code); font-size: var(--type-small); line-height: 1.5; color: var(--text); margin: 6px 0 10px; overflow-x: auto; }
+.console-out { white-space: pre-wrap; font-family: var(--code); font-size: var(--type-small); line-height: 1.5; color: var(--text); margin: 6px 0 10px; overflow-x: auto; overflow-wrap: anywhere; }
 .console-out.notice-out { font-family: inherit; color: var(--text-3); }
 
 @media (prefers-reduced-motion: reduce) {

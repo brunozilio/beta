@@ -21,10 +21,10 @@ const told = {
   restart: false,
 };
 
-test("the three ways the company signs in are offered, off first", () => {
+test("the three ways the company signs in are offered, none first", () => {
   assert.deepEqual(KINDS, ["none", "oidc", "saml"]);
-  assert.equal(kindName("oidc"), "OpenID Connect");
-  assert.equal(kindName("none"), "Off");
+  assert.equal(kindName("oidc"), "Company account");
+  assert.equal(kindName("none"), "Password or passkey");
 });
 
 test("what was saved is no change, and the secret is sent only when typed or removed", () => {

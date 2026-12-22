@@ -1,5 +1,6 @@
 .timeline { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 20px 32px calc(var(--dock-room) + 16px); min-height: 0; }
 .timeline-inner { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100%; }
+.view-pane:not(.narrow) .pane-view:has(> .changes[hidden]) .timeline { padding-right: max(32px, min(32px + var(--dock-before, 0px), 100% - 712px)); }
 .plus { color: var(--pass); }
 .minus { color: var(--stop); }
 
@@ -28,6 +29,12 @@
 .tl-step.joined::before, .tl-step.links::after { content: ""; position: absolute; left: 13.5px; width: 1px; background: var(--ring-strong); }
 .tl-step.joined::before { top: 0; height: 20px; }
 .tl-step.links::after { top: 20px; bottom: 0; }
+.tl-run:has(> .fold)::after { content: ""; position: absolute; left: 13.5px; top: 20px; bottom: auto; width: 1px; height: 20px; background: var(--ring-strong); }
+.tl-run.links > .fold > .fold-in > .tl-step:last-child::after { content: ""; position: absolute; left: 13.5px; top: 20px; bottom: 0; width: 1px; background: var(--ring-strong); }
+.tl-run > .tl-row > .tl-what { flex-wrap: wrap; gap: 0 10px; }
+.tl-run > .tl-row .tl-dim { font-size: var(--type-meta); }
+.tl-run > .tl-row .tl-dim::before { content: none; }
+.tl-run > .tl-row .code { flex: 1; }
 .tl-row {
   display: flex;
   align-items: center;
@@ -58,6 +65,7 @@
 .tl-row.quiet, .tl-row.quiet .tl-what .code { color: var(--text-3); }
 .tl-row.wait .tl-what, .tl-row.fail .tl-what { color: var(--text); font-weight: 500; }
 .tl-side { flex: 0 1 auto; max-width: 42%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--type-meta); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tl-side.count { flex: none; max-width: none; }
 .tl-side.bad { color: var(--stop); font-weight: 500; }
 .tl-row .delta { flex: none; display: inline-flex; gap: 6px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .delta { display: inline-flex; gap: 6px; font-weight: 500; white-space: nowrap; }
@@ -112,6 +120,7 @@
 .t-run .cmdline { padding-bottom: 8px; }
 .t-output { overflow-x: auto; scrollbar-width: none; padding: 0 14px 12px; font: var(--type-meta) / 22px var(--code); color: var(--text-2); }
 .out-line { min-width: max-content; white-space: pre; }
+.out-line.wraps { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .snippet { padding: 0 0 10px; font: var(--type-meta) / 22px var(--code); color: var(--text-2); overflow-x: auto; scrollbar-width: none; }
 .snippet::-webkit-scrollbar { display: none; }
 .snip { display: flex; min-width: max-content; padding-right: 14px; white-space: pre; }

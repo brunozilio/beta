@@ -6,7 +6,7 @@ export function roleName(role) {
   return { owner: t("Owner"), admin: t("Administrator"), operator: t("Operator"), approver: t("Approver"), viewer: t("Viewer") }[role] || t("From company groups");
 }
 
-function roleNote(role) {
+export function roleNote(role) {
   return { admin: t("Everything, people and settings included"), operator: t("Creates and runs tasks"), approver: t("Answers approvals and reviews plans"), viewer: t("Only sees") }[role];
 }
 
