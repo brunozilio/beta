@@ -1,6 +1,18 @@
 use super::flags::{abbreviates, short_has};
+use super::scripts;
 
-const READS: [&str; 36] = [
+const READS: [&str; 47] = [
+    "arch",
+    "comm",
+    "fold",
+    "id",
+    "join",
+    "nproc",
+    "paste",
+    "rev",
+    "seq",
+    "tac",
+    "test",
     "ls",
     "cat",
     "head",
@@ -55,6 +67,7 @@ const GH: [(&str, &[&str]); 9] = [
     ("search", &["repos", "issues", "prs", "commits", "code"]),
 ];
 const GH_WRITES: [&str; 2] = ["--web", "--output"];
+const SHORT: [&str; 7] = ["node", "npm", "pnpm", "yarn", "python3", "ruby", "php"];
 const VERSIONED: [&str; 6] = ["go", "docker", "kubectl", "cargo", "terraform", "helm"];
 pub(super) const XARGS_VALUES: [&str; 8] = ["-n", "-I", "-L", "-P", "-d", "-s", "-E", "-a"];
 const XARGS_COUNTS: [&str; 4] = ["-n", "-L", "-P", "-s"];
@@ -92,13 +105,15 @@ pub fn reads(program: &str, words: &[&str]) -> bool {
         "date" => words.iter().all(|word| word.starts_with('+')),
         "command" => matches!(words, ["-v" | "-V", _, ..]),
         "cd" => words.len() <= 1,
-        "sed" => sed(words),
+        "sed" => scripts::sed(words),
+        "awk" | "gawk" | "mawk" => scripts::awk(words),
         "jq" => !words.iter().any(|word| {
             let lower = word.to_lowercase();
             short_has(word, "fL") || JQ_LOADS.iter().any(|name| lower.contains(name))
         }),
         "docker" => docker(words),
         _ if matches!(words, ["--version"]) => known(program),
+        _ if matches!(words, ["-v" | "-V"]) => SHORT.contains(&program),
         _ if matches!(words, ["version"]) => VERSIONED.contains(&program),
         _ => listed(program),
     }
@@ -134,37 +149,6 @@ pub fn gh(words: &[&str]) -> bool {
             .any(|(name, verbs)| name == group && verbs.contains(verb)),
         _ => false,
     }
-}
-
-fn sed(words: &[&str]) -> bool {
-    let mut quiet = false;
-    let mut script = false;
-    for word in words {
-        match *word {
-            "-n" | "--quiet" | "--silent" => quiet = true,
-            "-E" | "-r" => {}
-            flag if flag.starts_with('-') => return false,
-            text if !script => {
-                if !printing(text) {
-                    return false;
-                }
-                script = true;
-            }
-            _ => {}
-        }
-    }
-    quiet && script
-}
-
-fn printing(script: &str) -> bool {
-    script.split(';').all(|part| {
-        part.trim().strip_suffix('p').is_some_and(|range| {
-            !range.is_empty()
-                && range
-                    .chars()
-                    .all(|c| c.is_ascii_digit() || c == ',' || c == '$')
-        })
-    })
 }
 
 const DOCKER: [&str; 6] = ["ps", "images", "inspect", "version", "info", "history"];

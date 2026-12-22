@@ -68,8 +68,11 @@
 .tl-answer { flex: 0 1 auto; min-width: 14px; display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-meta); font-weight: 400; color: var(--mark); }
 .tl-answer .glyph { flex: none; }
 .tl-answer-said { min-width: 0; max-width: 26ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); }
-.tl-answer.bad, .tl-answer.bad .tl-answer-said { color: var(--stop); }
+.tl-answer.bad { color: var(--stop); }
 .tl-asked { margin: 0; padding: 0 14px 8px; font-size: var(--type-meta); line-height: 20px; color: var(--text-3); overflow-wrap: anywhere; }
+.tl-row.why { flex-wrap: wrap; align-content: center; row-gap: 0; padding: 6px 0 8px; }
+.tl-row.why > .tl-side.bad { max-width: none; flex: none; }
+.tl-why { flex: 0 0 100%; min-width: 0; padding-left: 40px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: var(--type-meta); line-height: 18px; color: var(--stop); }
 .tl-side.count { flex: none; max-width: none; }
 .tl-side.bad { color: var(--stop); font-weight: 500; }
 .tl-row .delta { flex: none; display: inline-flex; gap: 6px; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -208,7 +211,8 @@
 .ask-about { color: var(--text-3); }
 .ask-reason { display: flex; gap: 10px; padding: 10px 14px; border-radius: var(--radius-l); background: color-mix(in srgb, var(--wait) 12%, transparent); }
 .ask-reason p { flex: 1; min-width: 0; color: var(--text); }
-.ask-reason .glyph { flex: none; margin-top: 2px; color: var(--wait); }
+.ask-reason > .copy { flex: none; margin: -4px -8px -4px 0; }
+.ask-reason > .glyph { flex: none; margin-top: 2px; color: var(--wait); }
 .tl-ask .ask-inline .actions { margin-left: -10px; }
 .tl-ask .ask.askq, .tl-ask .ask.dialog { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 .tl-ask > .tl-doc + .actions { margin-top: 2px; }
@@ -313,5 +317,5 @@ mark.cmt { background: color-mix(in srgb, var(--unread) 35%, transparent); color
 @media (max-width: 700px) {
   .timeline { padding: 12px 14px calc(var(--dock-room) + 16px); }
   .bubble-act { right: 4px; top: 4px; }
-  .tl-answer:not(.bad) .tl-answer-said { display: none; }
+  .tl-answer-said { display: none; }
 }

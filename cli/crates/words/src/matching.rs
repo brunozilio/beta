@@ -36,7 +36,7 @@ pub fn refill(
     Some(fill(translated, &shown))
 }
 
-fn captured(template: &str, text: &str) -> Option<Vec<String>> {
+pub(super) fn captured(template: &str, text: &str) -> Option<Vec<String>> {
     let parts = solid(template);
     let mut values: Vec<(usize, String)> = Vec::new();
     let mut rest = text;

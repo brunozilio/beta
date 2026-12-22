@@ -17,6 +17,7 @@ mod judged;
 pub mod lsp;
 pub mod monitor;
 mod notebook;
+pub mod placed;
 pub mod present_plan;
 mod read_file;
 pub(crate) mod reading;
@@ -42,6 +43,10 @@ pub use repo_map::outline;
 pub use walk::{looks_binary, readable, within, workspace_files};
 
 pub fn all() -> Vec<Box<dyn Tool>> {
+    all_in(&placed::Placed::default())
+}
+
+pub fn all_in(placed: &placed::Placed) -> Vec<Box<dyn Tool>> {
     vec![
         Box::new(read_file::ReadFile),
         Box::new(write_file::WriteFile),
@@ -50,7 +55,7 @@ pub fn all() -> Vec<Box<dyn Tool>> {
         Box::new(find::Find),
         Box::new(grep::Grep),
         Box::new(repo_map::RepoMap),
-        Box::new(bash::Bash::default()),
+        Box::new(bash::Bash::placed(placed)),
         Box::new(background::TaskOutput),
         Box::new(background::TaskStop),
         Box::new(ask_user::AskUser),
@@ -66,7 +71,7 @@ pub fn with_configured() -> Vec<Box<dyn Tool>> {
     tools.extend(lsp::tools(&servers, false));
     tools.extend(connector::tools(&connector::Shared::new(Vec::new())));
     tools.extend(cron::tools(&cron::Crons::default()));
-    tools.push(monitor::pair().0);
+    tools.push(monitor::pair(&Default::default()).0);
     tools.extend(workflow::tools(&Default::default()));
     tools
 }

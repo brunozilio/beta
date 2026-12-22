@@ -155,6 +155,7 @@ the person interrupted the command and it was stopped	die Person hat den Befehl 
 {} is outside the sandbox this session runs in, which holds only the workspace {} and a /tmp of its own	{} liegt außerhalb der Sandbox, in der diese Sitzung läuft; sie enthält nur den Arbeitsbereich {} und ein eigenes /tmp
 `{}` keeps running until it is stopped, so Bash would wait until it times out; start it with Bash and run_in_background: true, read its output with TaskOutput until it is ready, check it (curl, the tests) and stop it with TaskStop when done	`{}` läuft, bis es gestoppt wird, also würde Bash bis zum Zeitlimit warten; starte es mit Bash und run_in_background: true, lies die Ausgabe mit TaskOutput, bis es bereit ist, prüfe es (curl, die Tests) und stoppe es am Ende mit TaskStop
 `{}` skips the repository's git hooks, which run its own checks; run it without `--no-verify` (whole or shortened), `-n`, another `core.hooksPath`, `--config-env` or a `GIT_CONFIG_*`, `GIT_DIR` or `GIT_EXEC_PATH` variable, and fix what the hooks report. If they cannot pass for a reason outside the task, stop and tell the person, who may run the command themselves	`{}` überspringt die Git-Hooks des Repositorys, die seine Prüfungen ausführen; führe es ohne `--no-verify` (ganz oder abgekürzt), `-n`, einen anderen `core.hooksPath`, `--config-env` oder eine Variable `GIT_CONFIG_*`, `GIT_DIR` oder `GIT_EXEC_PATH` aus und behebe, was die Hooks melden. Wenn sie aus einem Grund außerhalb der Aufgabe nicht bestehen können, hör auf und sag es der Person, die den Befehl selbst ausführen kann
+plan mode runs commands only in a sandbox; turn the sandbox on, or wait for the approval	Der Planmodus führt Befehle nur in einer Sandbox aus; schalten Sie die Sandbox ein oder warten Sie auf die Freigabe
 plan mode is on: write your plan to {}<a short name>.md, in the workspace root and never inside a worktree, the one file you may change here, present it with ExitPlanMode and wait for approval before changing anything else	der Planmodus ist an: schreib deinen Plan in {}<a short name>.md, im Stammordner des Arbeitsbereichs und nie in einem Worktree, die einzige Datei, die du hier ändern darfst, lege ihn mit ExitPlanMode vor und warte auf die Freigabe, bevor du etwas anderes änderst
 this command changes folder in a way the worktree guardrail cannot follow: only one `cd <folder> &&` at the very start of a command is followed, so a `cd` after `;`, `||` or a new line, a second `cd`, `pushd`, `popd` or a `cd` inside a subshell or `sh -c` is refused. Run the `cd` as a command of its own (the folder is kept for the next commands) and stay inside {}/<task id>	dieser Befehl wechselt den Ordner so, dass der Worktree-Schutz nicht folgen kann: nur einem `cd <folder> &&` ganz am Anfang des Befehls wird gefolgt, also wird ein `cd` nach `;`, `||` oder einem Zeilenumbruch, ein zweites `cd`, `pushd`, `popd` oder ein `cd` in einer Subshell oder `sh -c` abgelehnt. Führe das `cd` als eigenen Befehl aus (der Ordner gilt für die nächsten Befehle) und bleib in {}/<task id>
 this command names {}, which is in a main checkout, and it is not one of the plain reads, so it could change the main code from outside; work on the copy inside {}/<task id>, read the main checkout with a plain command of its own (cat, grep, git -C <folder> log and the like), or ask the person	dieser Befehl nennt {}, das in einem Haupt-Checkout liegt, und er ist keiner der einfachen Lesebefehle, könnte also den Hauptcode von außen ändern; arbeite an der Kopie in {}/<task id>, lies den Haupt-Checkout mit einem eigenen einfachen Befehl (cat, grep, git -C <folder> log und Ähnliches) oder frag die Person
@@ -391,3 +392,31 @@ you will get one letter when session {} next goes idle or exits	der Agent wird b
 {} works only while the {} skill runs	der Agent hat das Werkzeug falsch benutzt; er korrigiert es und versucht es erneut
 {}; it printed this before:\n{}	{}; davor gab es aus:\n{}
 {}; the next command starts in {}	{}; der nächste Befehl beginnt in {}
+Blocked: {}	Blockiert: {}
+Refused: {}	Abgelehnt: {}
+the last {} calls failed	die letzten {} Aufrufe sind fehlgeschlagen
+this command never ends by itself	dieser Befehl endet nie von selbst
+it changes {}, which can run programs	ändert {}, was Programme starten kann
+it writes in {}, inside a git folder	schreibt in {}, in einem Git-Ordner
+it skips the git hooks	umgeht die Git-Hooks
+{} is shared with another file	{} wird mit einer anderen Datei geteilt
+the same call ran {} times in a row	derselbe Aufruf lief {} Mal hintereinander
+the same call just failed	derselbe Aufruf ist gerade fehlgeschlagen
+the same two calls keep repeating	dieselben zwei Aufrufe wiederholen sich
+/{} reaches outside the sandbox	/{} reicht über die Sandbox hinaus
+{} is outside the sandbox	{} liegt außerhalb der Sandbox
+it reads all of {}, where credentials may be	liest alles in {}, wo Zugangsdaten liegen können
+{} usually holds credentials	{} enthält meist Zugangsdaten
+it writes what looks like a real {} ({})	schreibt etwas, das echt aussieht: {} ({})
+it saves what looks like a {} ({}) in memory	merkt sich, was so aussieht: {} ({})
+{} holds {}'s settings and sign-ins	{} enthält Anmeldungen und Einstellungen von {}
+{} is outside the workspace	{} liegt außerhalb des Arbeitsbereichs
+the command changes folder midway	der Befehl wechselt mittendrin den Ordner
+{} is in the main code	{} liegt im Hauptcode
+only reading is allowed in the main code	im Hauptcode ist nur Lesen erlaubt
+{} holds the agent's settings	{} enthält die Einstellungen des Agenten
+it changes {}, the agent's own settings	ändert {}, die eigenen Einstellungen des Agenten
+it schedules a workflow with nobody watching	plant einen Workflow, den niemand beobachtet
+nothing changes before the plan is approved	vor der Freigabe des Plans ändert sich nichts
+this was not allowed	das wurde nicht erlaubt
+nobody was there to allow it	niemand war da, um es zu erlauben

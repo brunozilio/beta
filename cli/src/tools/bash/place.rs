@@ -51,6 +51,14 @@ pub(super) fn target(command: &str) -> Option<&str> {
     }
 }
 
+pub(in crate::tools) fn ahead(command: &str) -> Option<&str> {
+    let target = target(command)?;
+    let after = command.find(target)? + target.len();
+    let rest = command[after..].trim_start_matches(['\'', '"', ' ', '\t']);
+    let known = !target.starts_with(['/', '~']) && !target.contains(['$', '`', '\\']);
+    (known && !rest.starts_with("||")).then_some(target)
+}
+
 pub(super) fn entered(current: &str, command: &str) -> String {
     match target(command) {
         None => current.to_string(),

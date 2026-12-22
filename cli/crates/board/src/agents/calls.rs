@@ -113,7 +113,9 @@ impl Board {
             let thread = asked(call.query, "agent").unwrap_or_default();
             let from = asked(call.query, "from").and_then(|from| from.parse().ok());
             let found = agents.read((call.id, &thread), from.unwrap_or(0));
-            return found.ok_or_else(|| refuse(404, MISSING));
+            let mut found = found.ok_or_else(|| refuse(404, MISSING))?;
+            set(&mut found, "worktree", string(card.text("worktree")));
+            return Ok(found);
         }
         let thread = text(&call.body, "agent");
         if agents.read((call.id, thread), u64::MAX).is_none() {
