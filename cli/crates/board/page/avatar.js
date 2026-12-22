@@ -1,7 +1,7 @@
-import { h, replace } from "./dom.js";
+import { h, icon, replace } from "./dom.js";
 import { hueOf } from "./cardview.js";
-import { dataOf } from "./pictures.js";
 import { initials } from "./rail.js";
+import { initialOf } from "./squads.js";
 
 const pictures = new Map();
 const PHOTO = "/api/profile/photo";
@@ -53,6 +53,10 @@ export function avatar(person, { tag = "span.card-face", people = [], label = fa
   return face;
 }
 
+export function squadBadge(id, name) {
+  return h("span.avatar.sq-badge", { "aria-hidden": "true", style: id ? { "--hue": String(hueOf(id)) } : null }, id ? initialOf(name) : icon("plus"));
+}
+
 export const SIDE = 256;
 
 export function cropOf(width, height) {
@@ -69,13 +73,4 @@ export async function squarePhoto(file) {
   bitmap.close?.();
   const webp = canvas.toDataURL("image/webp", 0.9);
   return webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/png");
-}
-
-export function profileChanges(saved, draft) {
-  const changes = [];
-  if (draft.display.trim() !== saved.display) changes.push(["PUT", "/api/profile", { name: draft.display.trim() }]);
-  if (draft.picture && draft.picture !== saved.picture) changes.push(["PUT", "/api/profile/photo", { photo: dataOf(draft.picture) }]);
-  else if (!draft.picture && saved.picture) changes.push(["DELETE", "/api/profile/photo"]);
-  if (draft.email.trim() !== saved.email) changes.push(["PUT", "/api/profile/email", { email: draft.email.trim() }]);
-  return changes;
 }

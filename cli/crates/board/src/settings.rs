@@ -1,5 +1,6 @@
 use crate::machine::Programs;
 use crate::store::write_whole;
+use crate::tiers;
 use crate::value::{list, object, string, text};
 use json::Value;
 use std::fs;
@@ -7,11 +8,12 @@ use std::path::{Path, PathBuf};
 
 pub const JQL: &str = "statusCategory != Done AND (assignee = currentUser() OR assignee is EMPTY) ORDER BY updated DESC";
 const KEPT: &str = "settings.json";
+const REVIEW: &str = "review_model";
 const MODELS: [&str; 5] = [
     "model",
     "large_model",
     "execute_model",
-    "review_model",
+    REVIEW,
     "small_model",
 ];
 
@@ -34,7 +36,9 @@ pub struct Zephyr {
 pub struct Settings {
     pub model: String,
     pub models: Vec<String>,
+    pub review: String,
     pub effort: String,
+    pub tiers: Value,
     pub jira: Option<Jira>,
     pub zephyr: Option<Zephyr>,
     pub jql: String,
@@ -138,6 +142,14 @@ pub fn own_choice(folder: &Path) -> (String, String) {
     (chosen("model"), chosen("effort"))
 }
 
+pub fn own_review(folder: &Path) -> String {
+    text(&read(folder.join("config.json")), REVIEW).to_string()
+}
+
+pub fn own_tiers(folder: &Path) -> Value {
+    tiers::kept(&read(folder.join("config.json")))
+}
+
 pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
     let kept = read(home.join("config.json"));
     let grants = read(home.join("grants.json"));
@@ -153,11 +165,13 @@ pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
     Settings {
         model: text(&kept, "model").to_string(),
         models,
+        review: text(&kept, REVIEW).to_string(),
         effort: match text(&kept, "effort") {
             "" => sdk::settings::DEFAULT_EFFORT,
             effort => effort,
         }
         .to_string(),
+        tiers: tiers::kept(&kept),
         jira: jira_from(programs, &kept, &grants),
         zephyr: zephyr_from(programs, &kept, &grants),
         jql: if jql.is_empty() { JQL } else { jql }.to_string(),

@@ -1,3 +1,5 @@
+use crate::asks::halted;
+use crate::fixing::settling;
 use crate::machine::now;
 use crate::stays;
 use crate::value::{figure, list, object, set, string, text, within};
@@ -118,6 +120,12 @@ impl Card {
         self.set(name, string(words));
     }
 
+    pub fn works(&self) -> bool {
+        self.is("state", "running")
+            || (self.is("state", "waiting") && halted(self))
+            || settling(self)
+    }
+
     pub fn allows_edits(&self) -> bool {
         self.0.get("allowEdits") == Some(&Value::Bool(true))
     }
@@ -154,6 +162,17 @@ impl Card {
             }
             true
         })
+    }
+
+    pub fn sign(&mut self, id: &str, fields: Vec<(&str, Value)>) {
+        self.items_with(|items| {
+            let mut own = items.iter_mut().filter(|each| text(each, "id") == id);
+            if let Some(found) = own.next() {
+                for (name, value) in fields {
+                    set(found, name, value);
+                }
+            }
+        });
     }
 
     pub fn push(&mut self, item: Value) {

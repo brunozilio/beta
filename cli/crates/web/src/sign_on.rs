@@ -7,7 +7,6 @@ const STATE: &str = "sign";
 const LASTS: u32 = 600;
 const LARGEST: usize = 1024 * 1024;
 const ELSEWHERE: &str = drawn!("This sign-in began in another browser; start again.");
-const DAY: u32 = 24 * 3600;
 const HOME: &str = "<!doctype html><meta charset=\"utf-8\"><title></title><script type=\"module\" src=\"/own/back.js\"></script><noscript><meta http-equiv=\"refresh\" content=\"0;url=/\"></noscript>";
 
 fn decoded(text: &str) -> String {
@@ -151,7 +150,7 @@ impl Site {
                     return self.failed(responder, told);
                 }
                 (self.noted)(Some(&who), "enter");
-                let cookies = [self.cookie(&entry, DAY), self.state("", 0)];
+                let cookies = [self.seat(&entry), self.state("", 0)];
                 page(responder, 200, &[&cookies[0], &cookies[1]], HOME)
             }
             Err(problem) => self.failed(responder, &problem),

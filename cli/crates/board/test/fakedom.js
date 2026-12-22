@@ -58,9 +58,15 @@ class Element extends EventTarget {
     return copy;
   }
 
+  get innerHTML() {
+    return this.markup || "";
+  }
+
   set innerHTML(markup) {
+    this.markup = markup;
     this.replaceChildren();
     this.append(new Element(markup.match(/^<([a-z]+)/)?.[1] || "span"));
+    this.children[0].text = markup.replace(/<[^>]*>/g, "");
   }
 
   get firstElementChild() {
@@ -142,6 +148,10 @@ class Element extends EventTarget {
   }
 
   get offsetWidth() {
+    return 240;
+  }
+
+  get clientWidth() {
     return 240;
   }
 

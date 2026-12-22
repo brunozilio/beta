@@ -127,3 +127,5 @@ it describes another issuer	die Antwort beschreibt einen anderen Aussteller
 it names no address to sign in	die Antwort nennt keine Adresse für die Anmeldung
 {} is listed twice; keep one role for it	{} steht zweimal da; behalte nur eine Rolle für diese Gruppe
 the client secret must be one line of up to {} characters	das Client-Geheimnis muss eine Zeile mit höchstens {} Zeichen sein
+a name is up to {} letters, digits, dots, hyphens, underscores or @	ein Name hat höchstens {} Buchstaben, Ziffern, Punkte, Bindestriche, Unterstriche oder @
+{} is outside the sandbox, which holds only {}	{} liegt außerhalb der Sandbox, die nur {} enthält

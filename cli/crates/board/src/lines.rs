@@ -1,3 +1,4 @@
+use crate::apart::Apart;
 use crate::card::Card;
 use crate::git::quiet;
 use crate::machine::Programs;
@@ -152,6 +153,8 @@ pub fn range(programs: &Programs, card: &Card, query: &str) -> Result<Value, Str
         .ok_or_else(|| format!("{} is not a file of this task's changes", wanted.path))?;
     plain(&path)?;
     let root = path_of(&tree);
+    let apart = Apart::open(programs, &root)?;
+    let programs = &apart.programs;
     let whole = match wanted.old {
         true => former(programs, &root, (text(&tree, "base"), &path))?,
         false => current(programs, &root, &path)?,

@@ -152,3 +152,16 @@ fn a_provider_s_key_and_token_variables_never_reach_a_command_even_when_listed()
         vec![("LENT_TEAM".to_string(), "payments".to_string())]
     );
 }
+
+#[test]
+fn a_task_s_folder_brings_no_settings_a_command_could_have_written_there() {
+    let home = "/home/me/.kept";
+    let given = [
+        "/home/me/.kept/board/tasks/a",
+        "/home/me/.kept/board/tasks/a/api",
+        "/home/me/.kept/repos/api",
+        "/work",
+    ]
+    .map(str::to_string);
+    assert_eq!(super::brought(home, &given), given[2..]);
+}

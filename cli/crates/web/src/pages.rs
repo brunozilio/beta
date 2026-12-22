@@ -26,10 +26,13 @@ pub fn page(path: &str) -> Option<Page> {
         "/own/passkey.js" => (SCRIPT, include_str!("../page/passkey.js")),
         "/own/style.css" => ("text/css; charset=utf-8", include_str!("../page/style.css")),
         "/own/app.js" => (SCRIPT, include_str!("../page/app.js")),
+        "/own/focus.js" => (SCRIPT, include_str!("../page/focus.js")),
         "/own/language.js" => (SCRIPT, include_str!("../page/language.js")),
         "/own/back.js" => (SCRIPT, include_str!("../page/back.js")),
         "/own/connect.js" => (SCRIPT, include_str!("../page/connect.js")),
         "/own/dom.js" => (SCRIPT, include_str!("../page/dom.js")),
+        "/own/kept.js" => (SCRIPT, include_str!("../page/kept.js")),
+        "/own/place.js" => (SCRIPT, include_str!("../page/place.js")),
         "/own/theme.js" => (SCRIPT, include_str!("../page/theme.js")),
         _ => return None,
     };

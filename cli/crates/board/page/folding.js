@@ -1,6 +1,8 @@
 import { t } from "./words.js";
 
 const LONG = 8;
+const SENTENCE = 2000;
+const ALIGNED = /\S(?: {2,}|\t)\S|^\s*\d*\s*[|│]/;
 
 export function tallyOf(items, index) {
   const before = items[index - 1];
@@ -25,9 +27,19 @@ export function lastLine(text) {
   return lines[lines.length - 1] || "";
 }
 
+export const toldOf = (item) => String((item.status === "failed" && item.told) || (item.output ?? ""));
+
+export function linesOf(item) {
+  const text = toldOf(item).replace(/\n+$/, "");
+  const lines = text ? text.split("\n") : [];
+  if (item.status !== "failed") return lines.map((text) => ({ text, wraps: false }));
+  const aligned = lines.filter((line) => ALIGNED.test(line)).length > 1;
+  return lines.map((text) => ({ text, wraps: text.length <= SENTENCE && !(aligned && ALIGNED.test(text)) }));
+}
+
 export function outcome(item) {
   if (item.status === "running") return { text: t("Running…"), tone: "" };
-  if (item.status === "failed") return { text: lastLine(item.output) || t("Failed|state"), tone: "bad" };
+  if (item.status === "failed") return { text: t("Failed|state"), tone: "bad" };
   return { text: lastLine(item.output), tone: "" };
 }
 

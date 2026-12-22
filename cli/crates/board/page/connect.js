@@ -32,42 +32,9 @@ export function tokenAnswer(now, token) {
   return asks && token.trim() ? { value: token.trim() } : null;
 }
 
-export function actionOf(account, mine) {
-  if (account.connected && (account.from === "own" || !mine)) return "disconnect";
-  return account.connected ? "use" : "connect";
-}
-
-export function ownParts({ own, providers, tools, sandboxed }) {
-  if (!own) return [{ note: t("Managed under Server") }];
-  if (!providers && !tools && !sandboxed) return [{ note: t("Needs the sandbox") }];
-  if (!providers && !tools) return [{ note: t("Off on this server") }];
-  return [
-    providers ? { part: "providers" } : { note: t("AI providers: off on this server") },
-    tools ? { part: "connectors" } : { note: t("Connectors: off on this server") },
-  ];
-}
-
-let repainting = 0;
-
-export function repainted(paint) {
-  repainting += 1;
-  try {
-    paint();
-  } finally {
-    repainting -= 1;
-  }
-}
-
-export function walkedAway() {
-  return repainting === 0;
-}
-
-export function sectionHead(title, count, ...actions) {
-  return h("div.set-head", {}, h("h2", {}, title), count ? h("span.set-count", {}, count) : null, h("span.grow"), actions);
-}
-
-export function stateOf(on, text = "") {
-  return h(`span.set-state${on ? ".on" : ""}`, {}, h("i"), text || (on ? t("Connected") : t("Not connected")));
+export function ownNotes({ providers, tools, sandboxed }) {
+  if (!providers && !tools) return [sandboxed ? t("Off on this server") : t("Needs the sandbox")];
+  return [providers ? "" : t("AI providers: off on this server"), tools ? "" : t("Connectors: off on this server")].filter(Boolean);
 }
 
 export function hubAction(now) {

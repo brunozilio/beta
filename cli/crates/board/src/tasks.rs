@@ -1,3 +1,4 @@
+use crate::branches::branch_for;
 use crate::card::Card;
 use crate::git::{self, Repository};
 use crate::machine::Programs;
@@ -30,6 +31,10 @@ pub fn path_of(tree: &Value) -> PathBuf {
     PathBuf::from(text(tree, "path"))
 }
 
+pub fn home_of(tree: &Value) -> PathBuf {
+    PathBuf::from(text(tree, "repo"))
+}
+
 pub fn prefix_of(card: &Card, tree: &Value) -> String {
     let path = path_of(tree);
     let inside = path.strip_prefix(card.text("worktree"));
@@ -57,7 +62,9 @@ pub fn open(
         (key, "") => key.to_string(),
         (key, _) => format!("{key}-{short}"),
     };
-    let folder = data.join("tasks").join(git::branch_for(&key, "").0);
+    let folder = data
+        .join(toolbox::tasks::FOLDER)
+        .join(branch_for(&key, "").0);
     private_folder(&folder)?;
     let mut trees = Vec::new();
     for repo in repos {
@@ -161,6 +168,13 @@ pub fn rewind(
     Ok(())
 }
 
+fn logs_of(folder: &Path) -> Option<PathBuf> {
+    let tasks = folder.parent()?;
+    let named = tasks.file_name()? == toolbox::tasks::FOLDER;
+    let logs = tasks.parent()?.join(toolbox::tasks::LOGS);
+    named.then_some(logs.join(folder.file_name()?))
+}
+
 pub fn drop_trees(programs: &Programs, card: &Card) {
     for tree in trees_of(card) {
         let repo = PathBuf::from(text(&tree, "repo"));
@@ -172,6 +186,9 @@ pub fn drop_trees(programs: &Programs, card: &Card) {
         return;
     }
     let alone = list(&card.0, "trees").is_empty() && folder.contains("/tasks/");
+    if let Some(logs) = logs_of(Path::new(folder)) {
+        let _ = fs::remove_dir_all(logs);
+    }
     let _ = match alone {
         true => fs::remove_dir_all(folder),
         false => fs::remove_dir(folder),

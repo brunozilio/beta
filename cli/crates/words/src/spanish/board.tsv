@@ -12,7 +12,6 @@ Answered	Respondido
 Approved	Aprobado
 Asked	Preguntó
 Asks to use {}	Pide usar {}
-Audit	Auditoría
 Back	Volver
 Binary file	Archivo binario
 Board	Tablero
@@ -44,7 +43,6 @@ Default model	Modelo predeterminado
 Delete task	Eliminar tarea
 Delete “{}”? Unpushed work is lost.	¿Eliminar “{}”? Se pierde el trabajo sin enviar.
 Describe a task	Describe una tarea
-Details	Detalles
 Discard unsaved changes?	¿Descartar los cambios sin guardar?
 Disconnect	Desconectar
 Done|button	Listo
@@ -73,7 +71,6 @@ Kept planning	Siguió planificando
 Key	Clave
 Language	Idioma
 Later edits to these files are lost. Other files stay.	Se pierden los cambios posteriores en estos archivos. Los demás se quedan como están.
-Load more	Cargar más
 Loading…	Cargando…
 Low	Bajo
 Map|tool	Mapear
@@ -103,8 +100,6 @@ Not used in 30 days	Sin uso en 30 días
 On this computer	En este equipo
 Only admins can run commands	Solo los administradores pueden ejecutar comandos
 Open console	Abrir la consola
-Open diff	Abrir el diff
-Open in editor	Abrir en el editor
 Open issue	Abrir la incidencia
 Open plan	Abrir el plan
 Open pull request	Abrir pull request
@@ -113,7 +108,6 @@ Open the sign-in page	Abrir la página de acceso
 Open this worktree in a terminal	Abre este worktree en una terminal
 Optional	Opcional
 Other	Otro
-People may	Las personas pueden
 Plan	Plan
 Plan ready	Plan listo
 Previous value	Valor anterior
@@ -144,10 +138,8 @@ Run|tool	Ejecutar
 Save	Guardar
 Saving…	Guardando…
 Search	Buscar
-Search the audit	Buscar en la auditoría
 Search|tool	Buscar
 Send	Enviar
-Server	Servidor
 Settings	Ajustes
 Show less	Mostrar menos
 Sign out	Salir
@@ -177,7 +169,6 @@ Up to date	Todo al día
 Update	Actualizar
 Update available	Actualización disponible
 Use mine	Usar la mía
-Use the server's accounts	Usar las cuentas del servidor
 Use {}?	¿Usar {}?
 Waiting for the extension	Esperando la extensión
 When	Cuándo
@@ -244,7 +235,6 @@ Attached images	Imágenes adjuntas
 Remove image {}	Quitar imagen {}
 Run a command	Ejecutar un comando
 Suggestions	Sugerencias
-AI providers	Proveedores de IA
 Add MCP server	Añadir servidor MCP
 Address of the MCP server	Dirección del servidor MCP
 Code {}	Código {}
@@ -252,7 +242,6 @@ Confirm	Confirmar
 Connect {}	Conectar {}
 Connected	Conectado
 Connecting	Conectando
-Connectors	Conectores
 Continue|step	Continuar
 Enter this code	Introduce este código
 No authentication	Sin autenticación
@@ -288,7 +277,6 @@ No changes to the content	Sin cambios en el contenido
 Couldn't load the changes	No se pudieron cargar los cambios
 Resize the changes	Cambiar el tamaño de los cambios
 Accept plan	Aceptar plan
-Keep planning	Seguir planificando
 Next task	Siguiente tarea
 Previous task	Tarea anterior
 Send {} comment	Enviar {} comentario
@@ -299,7 +287,7 @@ What should change?	¿Qué debería cambiar?
 Add person	Añadir persona
 Add repository	Añadir repositorio
 Back to the board	Volver al tablero
-Choose a folder on the server…	Elegir una carpeta en el servidor…
+Choose a folder…	Elegir una carpeta…
 Discard	Descartar
 Members	Miembros
 New squad	Nuevo squad
@@ -307,24 +295,16 @@ Only administrators manage squads	Solo los administradores gestionan squads
 Search repositories…	Buscar repositorios…
 Search…	Buscar…
 Set by the company account	Lo define la cuenta de la empresa
-Access of {}	Acceso de {}
-Active	Activo
 Added {} · Last used {}	Añadida el {} · Último uso el {}
 Added {} · Never used	Añadida el {} · Nunca usada
 Administrator	Administrador
 Approver	Aprobador
-Company sign-in	Inicio de sesión de la empresa
 Dark	Oscuro
-Deactivate	Desactivar
-Deactivate {}'s access?	¿Desactivar el acceso de {}?
-Deactivated	Desactivado
 Done	Hecho
 From company groups	Según los grupos de la empresa
 Invite	Invitar
-Invite a person	Invitar a una persona
 Light	Claro
 My account	Mi cuenta
-Name or email	Nombre o correo
 Operator	Operador
 Owner	Propietario
 Passkeys	Llaves de acceso
@@ -336,16 +316,11 @@ The owner always has access	El propietario siempre tiene acceso
 The owner keeps no passkeys	El propietario no guarda passkeys
 The owner's role cannot change	El rol del propietario no puede cambiar
 Theme	Tema
-Users	Usuarios
 Viewer	Lector
 You	Tú
 You cannot change your own role	No puedes cambiar tu propio rol
 You cannot deactivate yourself	No puedes desactivarte a ti mismo
 The company account keeps no passkeys	La cuenta de la empresa no guarda passkeys
-{} active	{} activos
-{} deactivated	{} desactivado
-{} is now {}	{} ahora es {}
-{} reactivated	{} reactivado
 Password of {}, shown only now	Contraseña de {}, se muestra solo ahora
 Resize the stages	Cambiar el tamaño de las etapas
 System	Sistema
@@ -365,13 +340,9 @@ Couldn't load these lines	No se pudieron cargar estas líneas
 Show {}	Mostrar {}
 Show {} more lines below	Mostrar {} líneas más abajo
 Show {} more lines above	Mostrar {} líneas más arriba
-Activity|view	Actividad
 Review|view	Revisión
-Task views	Vistas de la tarea
 Show stages	Mostrar etapas
 Hide stages	Ocultar etapas
-Show changes	Mostrar cambios
-Hide changes	Ocultar cambios
 Add a note on a changed line first	Añade primero una nota en una línea cambiada
 Already done	Ya está hecha
 Already merged	Ya fusionado
@@ -426,11 +397,9 @@ Running again	En marcha de nuevo
 Snooze	Posponer
 Snoozed until {}	Pospuesto hasta {}
 Unread	No leído
-Account saved	Cuenta guardada
 Paste the token	Pega el token
 That image cannot be read; choose another	No se puede leer esa imagen; elige otra
 Token of the server	Token del servidor
-Upload photo	Subir foto
 Variable	Variable
 After	Después
 Approve	Aprobar
@@ -438,7 +407,6 @@ Before	Antes
 Capture	Captura
 Changed since	Cambió desde entonces
 Cluster reviewed	Grupo revisado
-Clusters	Grupos
 Flows	Flujos
 Mark reviewed	Marcar como revisado
 {} of {} reviewed	{} de {} revisados
@@ -448,7 +416,6 @@ Reply to {}	Responder a {}
 Open {} larger	Abrir {} más grande
 Other changes	Otros cambios
 Preview	Vista previa
-Start here	Empieza aquí
 Undo	Deshacer
 What changes	Qué cambia
 {} cluster left	Falta {} grupo
@@ -506,7 +473,6 @@ Acceptance criterion	Criterio de aceptación
 Checks	Comprobaciones
 Cost	Costo
 Done|criterion	Cumplido
-Files it expects to touch	Archivos que prevé tocar
 Opened	Abierto
 Problem	Problema
 Summary	Resumen
@@ -541,24 +507,12 @@ Wants to run a command	Quiere ejecutar un comando
 Squash	Squash
 Rebase	Rebase
 Merge commit	Commit de fusión
-Show clusters	Mostrar los grupos
-Hide clusters	Ocultar los grupos
 Show notes	Mostrar las notas
 Hide notes	Ocultar las notas
 {}, changed here	{}, cambiado aquí
 Captured by {}	Capturado por {}
-Models	Modelos
-Agent's effort	Esfuerzo del agente
-Provider default	Predeterminado del proveedor
-Main model	Modelo principal
-Small model	Modelo pequeño
-Execute model	Modelo de ejecución
-{} model	Modelo {}
 Model and effort	Modelo y esfuerzo
 Model and effort: {}	Modelo y esfuerzo: {}
-Faster	Más rápido
-Smarter	Más inteligente
-Managed under Server	Se gestionan en Servidor
 AI providers: off on this server	Proveedores de IA: desactivados en este servidor
 Connectors: off on this server	Conectores: desactivados en este servidor
 Off on this server	Desactivado en este servidor
@@ -581,7 +535,6 @@ Kept on the server	Guardado en el servidor
 Metadata	Metadatos
 Missing	Falta
 No access	Sin acceso
-Off	Desactivado
 Only people in the directory may sign in	Solo las personas del directorio pueden iniciar sesión
 Reached {}	{} respondió
 Redirect URI	URI de redirección
@@ -655,8 +608,347 @@ Clean up|start	Limpiar
 What should {} build first?	¿Qué debe crear {} primero?
 Answer|verb	Responder
 Plan|verb	Planificar
+Agrees on {} of {} clusters	Coincide en {} de {} grupos
+Agrees on {} of {} files	Coincide en {} de {} archivos
+Ask again	Pedir de nuevo
+Ask {} to fix	Corregir con {}
+Ignore	Ignorar
+Ignored	Ignorado
+In the notes	En las notas
+Model for the second opinion	Modelo de la segunda opinión
+No disagreement	Ningún desacuerdo
+Reading the changes…	Leyendo los cambios…
+Second opinion	Segunda opinión
+Second opinion ready	Segunda opinión lista
+{} file too big to read	{} archivo demasiado grande para leer
+{} files too big to read	{} archivos demasiado grandes para leer
+{} ignored	{} ignorado(s)
+{} point fell outside the changes	{} punto quedó fuera de los cambios
+{} points fell outside the changes	{} puntos quedaron fuera de los cambios
 Here {}, usually {}	Aquí hace {}, normal: {}
 usually {}	normal: {}
 Usual time, last 30 days	Tiempo normal, últimos 30 días
 {} left|one	queda {}
 {} left	quedan {}
+Conversation	Conversación
+Nothing yet	Nada aún
+Open in review	Abrir en la revisión
+No changes left in this file	No quedan cambios en este archivo
+Add a step	Añadir un paso
+New step	Nuevo paso
+Leave out	Dejar fuera
+Bring back	Recuperar
+Move step	Mover paso
+Step {}	Paso {}
+Accept {} step	Aceptar {} paso
+Accept {} steps	Aceptar {} pasos
+Approved with changes	Aprobado con cambios
+Always accept	Aceptar siempre
+Always accepted	Aceptado siempre
+You accepted {} {} times	Aceptaste {} {} veces
+For every task in {}	Para todas las tareas de {}
+Only for your tasks in {}	Solo para tus tareas en {}
+Rule removed	Regla quitada
+No longer applies	Ya no se aplica
+Own tasks only	Solo en sus tareas
+{} since {}	{} desde {}
+Main|agent	Principal
+Execute|agent	Ejecución
+Small|agent	Pequeño
+Default|effort	Predet.
+Kept planning with changes	Siguió planificando, con cambios
+Username or email, separate with commas	Usuario o correo, sepáralos con comas
+Password, shown only now	Contraseña, se muestra solo ahora
+Copy the password of {}	Copiar la contraseña de {}
+Hide the password of {}	Ocultar la contraseña de {}
+Hide	Ocultar
+Everything, people and settings included	Todo, incluidas personas y ajustes
+Creates and runs tasks	Crea y dirige tareas
+Answers approvals and reviews plans	Responde aprobaciones y revisa planes
+Only sees	Solo ve
+Deployed	Desplegado
+Pull request	Pull request
+Approved by	Aprobado por
+Agent time	Tiempo del agente
+See how it was made	Ver cómo se hizo
+Hide how it was made	Ocultar cómo se hizo
+The plan is waiting for you	El plan te espera
+Ask for a change	Pedir un cambio
+The agent cannot work in this folder	El agente no puede trabajar en esta carpeta
+Writing files and running commands were refused	Se rechazó escribir archivos y ejecutar comandos
+Writing files was refused	Se rechazó escribir archivos
+Running commands was refused	Se rechazó ejecutar comandos
+Accepted now, the work stops at once	Si lo aceptas ahora, el trabajo se detiene enseguida
+Checking…	Comprobando…
+Try again|verb	Reintentar
+Accept anyway	Aceptar de todos modos
+The folder works now	La carpeta ya funciona
+Explored the code	Exploró el código
+{} search	{} búsqueda
+{} searches	{} búsquedas
+Exploring the code	Explorando el código
+Accounts	Cuentas
+Actions over time	Acciones a lo largo del tiempo
+Activity	Actividad
+Add photo	Añadir foto
+All time	Todo el período
+Back to settings	Volver a la configuración
+Between dates	Entre fechas
+Change	Cambiar
+Change photo	Cambiar foto
+Chrome disconnected	Chrome desconectado
+Clear default	Borrar el predeterminado
+Clear filters	Borrar filtros
+Company account	Cuenta de la empresa
+Connect account	Conectar cuenta
+Connect again	Conectar de nuevo
+Connect another account	Conectar otra cuenta
+Connect for everyone	Conectar para todos
+Create passkey	Crear passkey
+Day	Día
+Default	Predeterminado
+Default cleared	Predeterminado borrado
+Everyone	Todos
+Everyone may	Todos pueden
+For everyone	Para todos
+For you	Para ti
+How people sign in	Cómo entran las personas
+Install extension	Instalar extensión
+Kind	Tipo
+Let {} test screens in Chrome	Deja que {} pruebe pantallas en Chrome
+MCP server	Servidor MCP
+Needs attention	Necesita atención
+No AI connected	Ninguna IA conectada
+Not now	Ahora no
+Nothing to solve	Nada por resolver
+Nothing with these filters	Nada con estos filtros
+Only me	Solo yo
+Overview	Resumen
+Passkey	Passkey
+Password	Contraseña
+Password or passkey	Contraseña o passkey
+People with a passkey	Personas con passkey
+Photo	Foto
+Profile	Perfil
+Remove access	Quitar el acceso
+Restore access	Devolver el acceso
+Save anyway	Guardar de todos modos
+Saved	Guardado
+Search the activity	Buscar en la actividad
+Sign in without a password	Entra sin contraseña
+Sign-in|page	Entrada
+Test and save	Probar y guardar
+The Chrome extension has an update	La extensión de Chrome tiene una actualización
+To think	Para pensar
+To work	Para trabajar
+Turn off company sign-in	Desactivar el acceso de la empresa
+Use everyone's accounts	Usar las cuentas de todos
+Use in every new task	Usar en cada tarea nueva
+Used in every new task	Se usa en cada tarea nueva
+Which service?	¿Qué servicio?
+Who may use it	Quién puede usarla
+Whole record	Registro completo
+Yesterday	Ayer
+You add each person	Tú añades a cada persona
+Your own provider	Tu propio proveedor
+Your profile did not load	Tu perfil no se cargó
+{} action	{} acción
+{} actions	{} acciones
+{} can use your Chrome	{} puede usar tu Chrome
+{} is near its limit	{} está cerca de su límite
+{} needs attention	{} necesita atención
+{} not done	{} no realizadas
+{} of {}	{} de {}
+{} reached its limit	{} llegó a su límite
+{} thing to solve	{} cosa por resolver
+{} things to solve	{} cosas por resolver
+Details	Detalles
+signed in	entró
+signed in with a passkey	entró con una passkey
+signed out	salió
+confirmed the password	confirmó la contraseña
+used a passkey	usó una passkey
+called the company directory	llamó al directorio de la empresa
+connected|act	conectó
+disconnected|act	desconectó
+changed the connection of	cambió la conexión de
+opened a terminal	abrió un terminal
+sent a change	envió un cambio
+gave access to	dio acceso a
+restored the access of	devolvió el acceso de
+removed the access of	quitó el acceso de
+changed the role of	cambió el rol de
+made a new password for	creó una contraseña nueva para
+removed the passkeys of	eliminó las passkeys de
+removed the person	eliminó a la persona
+changed what everyone may do	cambió lo que todos pueden hacer
+added a passkey	añadió una passkey
+removed a passkey	eliminó una passkey
+changed their name	cambió su nombre
+changed their email	cambió su correo
+changed their photo	cambió su foto
+removed their photo	eliminó su foto
+created a squad	creó un squad
+changed a squad	cambió un squad
+removed a squad	eliminó un squad
+changed the people of a squad	cambió las personas de un squad
+added to a squad's memory	añadió algo a la memoria de un squad
+switched squad	cambió de squad
+always accepts from now on	aceptará siempre desde ahora
+removed an accept rule	eliminó una regla de aceptación
+connected GitHub	conectó GitHub
+disconnected GitHub	desconectó GitHub
+cloned a repository	clonó un repositorio
+changed which issues come in	cambió qué incidencias entran
+synced the issues	sincronizó las incidencias
+moved an issue	movió una incidencia
+signed in to	inició sesión en
+changed the company sign-in	cambió el acceso de la empresa
+tested the company sign-in	probó el acceso de la empresa
+exported a sign-in	exportó un inicio de sesión
+made a new directory token	creó un token nuevo del directorio
+changed the setting	cambió el ajuste
+trusted the folder	confió en la carpeta
+added the folder	añadió la carpeta
+looked for repositories in a folder	buscó repositorios en una carpeta
+chose a folder	eligió una carpeta
+created the watch	creó el watch
+made the address of the watch	creó la dirección del watch
+removed the watch	eliminó el watch
+asked to run the watch	pidió ejecutar el watch
+paused the watch	pausó el watch
+resumed the watch	reanudó el watch
+started its run	empezó su ejecución
+received a call	recibió una llamada
+started the workflow	inició el workflow
+installed the plugin	instaló el plugin
+updated the plugin	actualizó el plugin
+removed the plugin	eliminó el plugin
+started the server	inició el servidor
+changed the server's address	cambió la dirección del servidor
+opened the board on the web	abrió el tablero en la web
+took the board off the web	quitó el tablero de la web
+ran the program with	ejecutó el programa con
+ran the command	ejecutó el comando
+ran a shell command	ejecutó un comando de shell
+asked for a shell command	pidió un comando de shell
+sent a message	envió un mensaje
+sent a message from the phone	envió un mensaje desde el teléfono
+changed the mode to	cambió el modo a
+rewound a conversation	retrocedió una conversación
+opened the list of sessions	abrió la lista de sesiones
+took a queued message back	recuperó un mensaje en cola
+stopped the work	detuvo el trabajo
+used a dialog	usó un diálogo
+allowed	permitió
+did not allow	no permitió
+always allows	permite siempre
+answered a question	respondió una pregunta
+dismissed a question	descartó una pregunta
+replied to a request	respondió a una solicitud
+answered the plan	respondió al plan
+approved the plan	aprobó el plan
+asked for changes to the plan	pidió cambios en el plan
+dismissed the plan	descartó el plan
+sent a queued message now	envió ahora un mensaje en cola
+removed a queued message	eliminó un mensaje en cola
+read the inbox	leyó la bandeja de entrada
+snoozed something in the inbox	pospuso algo de la bandeja
+created a task	creó una tarea
+changed the task	cambió la tarea
+moved the task	movió la tarea
+started the task	inició la tarea
+asked for a pull request	pidió un pull request
+merged the task	fusionó la tarea
+removed the task	eliminó la tarea
+rewound the task	retrocedió la tarea
+edited the brief	editó el briefing
+named the task	puso nombre a la tarea
+saw a deployment	vio un despliegue
+opened a pull request	abrió un pull request
+updated the pull request	actualizó el pull request
+saw the pull request merged	vio la fusión del pull request
+gave a second opinion	dio una segunda opinión
+asked for a second opinion	pidió una segunda opinión
+cancelled the second opinion	canceló la segunda opinión
+sent a finding to be fixed	envió un hallazgo para corregir
+reopened a finding	reabrió un hallazgo
+dismissed a finding	descartó un hallazgo
+changed a finding	cambió un hallazgo
+commented on the review	comentó en la revisión
+replied in the review	respondió en la revisión
+resolved a review thread	resolvió una conversación de la revisión
+reopened a review thread	reabrió una conversación de la revisión
+edited a comment	editó un comentario
+removed a comment	eliminó un comentario
+reacted to a comment	reaccionó a un comentario
+requested changes in the review	pidió cambios en la revisión
+sent the review notes	envió las notas de la revisión
+mapped the review	organizó la revisión
+started a session	inició una sesión
+resumed a session	reanudó una sesión
+ended a session	terminó una sesión
+opened a session	abrió una sesión
+closed a session	cerró una sesión
+started a session from the phone	inició una sesión desde el teléfono
+ended a session from the phone	terminó una sesión desde el teléfono
+removed an ended session	eliminó una sesión terminada
+used	usó
+started the agent	inició el agente
+stopped an agent	detuvo un agente
+sent a message to an agent	envió un mensaje a un agente
+stopped a background command	detuvo un comando en segundo plano
+compacted a conversation	compactó una conversación
+rewrote a conversation	reescribió una conversación
+cleared the console	limpió la consola
+opened a page	abrió una página
+downloaded the Chrome extension	descargó la extensión de Chrome
+disconnected Chrome	desconectó Chrome
+reconnected Chrome	reconectó Chrome
+called the background service	llamó al servicio en segundo plano
+Terminal	Terminal
+Web	Web
+Phone	Teléfono
+Script	Script
+App	App
+Watch	Watch
+Background	Segundo plano
+Server	Servidor
+Someone unknown	Alguien desconocido
+{} record	{} registro
+{} records	{} registros
+checked the task's folder	comprobó la carpeta de la tarea
+Steps	Pasos
+Show panel	Mostrar panel
+Hide panel	Ocultar panel
+Panel	Panel
+Progress	Progreso
+Models	Modelos
+Asked for changes	Pidió cambios
+Checking for conflicts	Comprobando conflictos
+Conflict	Conflicto
+Conflict with {}	Conflicto con {}
+Failing: {}	Falló: {}
+Fix the check	Corregir el check
+Fixing the check…	Corrigiendo el check…
+Merge #{}	Fusionar #{}
+No checks	Sin checks
+Passed|checks	Pasó
+Ready to merge	Listo para fusionar
+Resolve conflict	Resolver conflicto
+Resolving the conflict…	Resolviendo el conflicto…
+the base	la base
+{} check passed	{} check pasó
+{} checks passed	{} checks pasaron
+asked to fix the pull request	pidió corregir el pull request
+Answer the agent first	Responde primero al agente
+Stop the agent and move the task?	¿Detener el agente y mover la tarea?
+Stop the agent and delete “{}”? Unpushed work is lost.	¿Detener el agente y eliminar “{}”? Se pierde el trabajo sin enviar.
+Sign out of other devices	Cerrar sesión en los otros dispositivos
+Devices	Dispositivos
+Signed out of {} other device	Sesión cerrada en {} dispositivo más
+Signed out of {} other devices	Sesión cerrada en {} dispositivos más
+No other device was signed in	Ningún otro dispositivo tenía la sesión abierta
+signed out of their other devices	cerró sesión en sus otros dispositivos
+Back to delivery	Volver a la entrega
+went back to the delivery	volvió a la entrega

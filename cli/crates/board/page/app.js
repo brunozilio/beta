@@ -5,10 +5,12 @@ import { readTask, taskHash } from "./address.js";
 import { mountTask, watchNewTab } from "./taskpane.js";
 import { VIEWS } from "./views.js";
 import { mountSettings } from "./settings.js";
+import { readSettings, settingsHash } from "./settingspages.js";
 import { mountSquads } from "./projects.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
-import { focusDock, mountDock } from "./composer.js";
+import { bringDock, dockTyped, focusDock, hideDock, mountDock } from "./composer.js";
+import { docOf } from "./diffs.js";
 import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
 import { onPhone, PHONE, shortcut, wideAt, WIDE } from "./rail.js";
@@ -19,6 +21,10 @@ import { createSide, pickSquad } from "./side.js";
 import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
+import { createStay, watchUse } from "./stay.js";
+import { gathered, handedBack } from "./typing.js";
+import { watchFocus } from "/own/focus.js";
+import { keepTyped, typedBy } from "/own/kept.js";
 
 export { toast };
 
@@ -35,6 +41,7 @@ export const state = {
   workspace: "",
   model: "",
   effort: "high",
+  tiers: {},
   picked: JSON.parse(localStorage.getItem("board.picked") || "{}"),
   connections: {},
   view: { name: "board" },
@@ -64,14 +71,31 @@ export function isCommand(text) {
   return state.menu.entries.some((entry) => entry.name === found[1]);
 }
 
+const PATIENCE = 4000;
+let who = "";
+let asking = 0;
+let ending = false;
+
+async function ended() {
+  if (ending) return;
+  ending = true;
+  const last = Date.now() + PATIENCE;
+  do await new Promise((done) => setTimeout(done, 50));
+  while (asking && Date.now() < last);
+  keepTyped(who, gathered({ docs: state.docs, dock: dockTyped() }));
+  location.reload();
+}
+
 export async function api(method, path, body) {
-  const response = await fetch(spoke(path), {
+  asking += 1;
+  const sent = fetch(spoke(path), {
     method,
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
+  const response = await sent.finally(() => (asking -= 1));
   const data = await response.json().catch(() => ({}));
-  if (response.status === 401 && state.person) location.reload();
+  if (response.status === 401 && who) ended();
   if (!response.ok) throw new Error(data.error || t("{} {} answered {}", method, path, response.status));
   return data;
 }
@@ -80,7 +104,7 @@ export async function attempt(work) {
   try {
     return await work();
   } catch (error) {
-    toast(error.message || String(error), true);
+    if (!ending) toast(error.message || String(error), true);
     return null;
   }
 }
@@ -105,16 +129,16 @@ export function projectName(card) {
 const ROUTES = [
   { name: "card", hash: (view) => taskHash(view, VIEWS), read: (hash) => readTask(hash, VIEWS), view: (found) => ({ name: "card", ...found }), mount: mountTask },
   { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSquads },
-  { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => hash.match(state.may.drive ? /^#\/settings\/([a-z]+)/ : /^#\/settings\/(account)$/)?.slice(1, 2), mount: mountSettings },
+  { name: "settings", hash: settingsHash, read: readSettings, mount: mountSettings },
   { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
   { name: "board", hash: () => "#/", read: () => [""], mount: (main) => mountBoard(main) },
 ];
 
 const routeOf = (view) => ROUTES.find((route) => route.name === view.name) || ROUTES[ROUTES.length - 1];
 
-const keyOf = (view) => (view.name === "card" ? taskHash(view, VIEWS) : view.name);
+const keyOf = (view) => (view.name === "card" ? `card:${view.id}` : view.name);
 
-const staying = (before, after) => after.name === "card" && keyOf(before) === keyOf(after);
+const staying = (before, after) => ["card", "settings"].includes(after.name) && keyOf(before) === keyOf(after);
 
 export function open(view) {
   const before = state.view;
@@ -140,6 +164,8 @@ async function entered() {
   const me = await api("GET", "/api/me").catch(() => null);
   if (!me?.name) return;
   state.person = me.name;
+  who = me.id;
+  handedBack(typedBy(who), { docOf, dock: bringDock });
   state.may = me.may;
   await learnMe();
   for (const [name, allowed] of Object.entries(me.may)) document.documentElement.classList.toggle(`cannot-${name}`, !allowed);
@@ -171,12 +197,13 @@ export function toggleTheme() {
 }
 
 export function newTask() {
-  if (state.view.name === "card") open({ name: "board" });
+  if (["card", "settings"].includes(state.view.name)) open({ name: "board" });
   focusDock(true);
 }
 
 export function goTo(place) {
-  if (place === "account" || place === "settings") return open({ name: "settings", id: "account" });
+  if (place === "account") return open({ name: "settings", id: "profile" });
+  if (place === "settings") return open({ name: "settings", id: "" });
   open({ name: place });
 }
 
@@ -259,7 +286,8 @@ function paint(force) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
   }
   mounted.update();
-  mountDock(shell.main.parentNode, mounted.foot);
+  if (state.view.name === "settings") hideDock(shell.main.parentNode);
+  else mountDock(shell.main.parentNode, mounted.foot);
   const panel = consolePanel();
   if (panel && panel.parentNode !== document.body) document.body.append(panel);
   for (const stale of document.querySelectorAll(".console-panel")) if (stale !== panel) stale.remove();
@@ -273,7 +301,7 @@ function listen() {
   const opened = source;
   source.onmessage = (event) => {
     const changed = JSON.parse(event.data);
-    if (changed.permissions) return load();
+    if (changed.permissions) return reload();
     if (changed.github) return;
     if (changed.mine || changed.accounts || changed.models) {
       if (changed.mine) state.mine = changed.mine;
@@ -308,13 +336,15 @@ function listen() {
     opened.close();
     setTimeout(async () => {
       if (opened !== source) return;
-      await load();
+      const me = who ? await api("GET", "/api/me").catch(() => null) : null;
+      if (me && me.id !== who) return ended();
+      await reload();
       listen();
     }, 2000);
   };
 }
 
-async function load() {
+export async function reload() {
   const data = await attempt(() => api("GET", "/api/state"));
   if (!data && loaded) return;
   loaded = true;
@@ -333,6 +363,7 @@ async function load() {
     workspace: data.workspace,
     model: data.model,
     effort: data.effort,
+    tiers: data.tiers || {},
     connections: data.connections,
     menu: data.menu || { entries: [], arguments: {} },
     mentions: data.mentions || { agents: [], skills: [] },
@@ -344,7 +375,7 @@ async function load() {
 
 export async function respoken() {
   await learn();
-  await load();
+  await reload();
   listen();
   const held = mounted?.keep?.();
   forgetDialogs();
@@ -354,8 +385,9 @@ export async function respoken() {
 }
 
 hideTip = watchTips(document.body);
+watchFocus();
 watchNewTab(document);
-const WRITES = ["board", "projects", "settings"];
+const WRITES = ["board", "projects"];
 let chorded = 0;
 
 function allowed(wanted) {
@@ -396,5 +428,8 @@ setTimeout(async () => {
 }, 3000);
 await learn();
 await entered();
-await load();
+const used = createStay({ send: () => api("POST", "/api/stay") });
+watchUse(used);
+used();
+await reload();
 listen();

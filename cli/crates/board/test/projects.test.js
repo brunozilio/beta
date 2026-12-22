@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { toggleMenu } from "../page/menu.js";
-import { KEPT, changed, cloneOf, moved, optionsOf, valueOf } from "../page/squads.js";
+import { squadBadge } from "../page/avatar.js";
+import { KEPT, changed, cloneOf, initialOf, moved, optionsOf, valueOf } from "../page/squads.js";
 import { element, fakeDom, press } from "./fakedom.js";
 
 const fields = [...KEPT, "issues"];
@@ -85,4 +86,40 @@ test("the squads screen renders the tracker fields the server lists and names no
   const page = readFileSync(new URL("../page/projects.js", import.meta.url), "utf8");
   assert.doesNotMatch(page, /jira|confluence|zephyr/i);
   assert.match(page, /source\.field/);
+});
+
+test("a squad's square shows the first letter of its name, whatever the script, or a whole emoji", () => {
+  assert.equal(initialOf("payments"), "P");
+  assert.equal(initialOf("  érica"), "É");
+  assert.equal(initialOf("支付"), "支");
+  assert.equal(initialOf("платежи"), "П");
+  assert.equal(initialOf("👩‍💻 Platform"), "👩‍💻");
+  assert.equal(initialOf("🇧🇷 Brasil"), "🇧🇷");
+  assert.equal(initialOf(""), "");
+});
+
+test("a squad keeps its colour when it is renamed, and the row of a new one has a plus and no colour", () => {
+  fakeDom();
+  const hue = (made) => made.style.getPropertyValue?.("--hue") ?? made.style["--hue"];
+  const [before, after] = [squadBadge("pay", "Payments"), squadBadge("pay", "Billing")];
+  assert.equal(before.textContent, "P");
+  assert.equal(after.textContent, "B");
+  assert.ok(hue(before));
+  assert.equal(hue(before), hue(after));
+  assert.equal(squadBadge("", "New squad").textContent, "");
+});
+
+test("New squad is a row like the others, with no box of its own", () => {
+  const style = readFileSync(new URL("../page/projects.css", import.meta.url), "utf8");
+  for (const rule of style.match(/^.*\.sq-new.*$/gm)) assert.doesNotMatch(rule, /border|margin|height/);
+});
+
+test("on a phone New squad stays in sight at the end of a list that scrolls sideways", () => {
+  const phone = readFileSync(new URL("../page/phone.css", import.meta.url), "utf8");
+  assert.match(phone, /\.sq-list li:has\(\.sq-new\) \{[^}]*position: sticky; right: -16px;[^}]*background: var\(--bg-panel\)/);
+});
+
+test("the squad switcher shows the square of the list", () => {
+  const side = readFileSync(new URL("../page/side.js", import.meta.url), "utf8");
+  assert.match(side, /icon: squadBadge\(each\.id, each\.name\)/);
 });

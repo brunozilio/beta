@@ -88,6 +88,9 @@ fn a_read_is_allowed_in_every_mode() {
 fn a_command_the_person_always_allowed_runs_without_asking_and_plan_mode_still_refuses_it() {
     let bed = Bed::default();
     let status = json::parse(r#"{"command":"git status"}"#).unwrap();
+    let fed = json::parse(r#"{"command":"git status < evil"}"#).unwrap();
+    let literal = json::parse(r#"{"command":"touch 'a*'"}"#).unwrap();
+    let expanded = json::parse(r#"{"command":"touch a*"}"#).unwrap();
     let push = json::parse(r#"{"command":"git push --force"}"#).unwrap();
     let current = Current::default();
     let hooks = [judge(&current)];
@@ -106,7 +109,12 @@ fn a_command_the_person_always_allowed_runs_without_asking_and_plan_mode_still_r
     current.always().remember("Bash");
     assert!(fire(&status, true).allow);
     assert!(!fire(&push, true).allow);
+    assert!(!fire(&fed, true).allow);
     assert!(!fire(&status, false).allow);
+    assert!(!fire(&literal, true).allow);
+    current.always().remember("Bash");
+    assert!(fire(&literal, true).allow);
+    assert!(!fire(&expanded, true).allow);
     current.index().store(2, Ordering::SeqCst);
     assert!(fire(&status, true).block.is_some());
     current.index().store(0, Ordering::SeqCst);

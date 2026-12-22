@@ -37,6 +37,11 @@ fn a_command_rule_allows_only_one_plain_command_that_starts_with_its_words() {
         "git log && curl x",
         "git log $(rm x)",
         "git log > out.txt",
+        "git log < in.txt",
+        "npm test <in.txt",
+        "npm test <<< x",
+        "npm test 0<in.txt",
+        "npm test <(x)",
         "npm test --watch",
         "gitlog",
     ];
@@ -61,6 +66,19 @@ fn a_command_the_shell_would_rewrite_never_fits_a_prefix_rule() {
         assert!(!check(&allowed, "Bash", &command(text), &[]), "{text}");
     }
     assert!(check(&allowed, "Bash", &command("git log -3 2>&1"), &[]));
+}
+
+#[test]
+fn a_command_rule_takes_a_pattern_the_shell_expands_as_it_takes_a_literal_word() {
+    let allowed = parse("Bash(git log:*) Bash(touch a*)").unwrap();
+    for text in [
+        "git log src/a*",
+        "git log 'src/a*'",
+        "touch a*",
+        "touch 'a*'",
+    ] {
+        assert!(check(&allowed, "Bash", &command(text), &[]), "{text}");
+    }
 }
 
 #[test]

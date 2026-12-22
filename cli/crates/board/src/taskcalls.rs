@@ -1,7 +1,10 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::guarding::free;
 use crate::images;
 use crate::lines;
+use crate::pulls;
+use crate::resuming::{CARRY_ON, building};
 use crate::routes::{Call, Told, dialog, refuse};
 use crate::tasks;
 use crate::value::{object, said, string, text, whole};
@@ -36,7 +39,9 @@ impl Board {
     }
 
     fn removed(&self, call: &Call, card: &Card) -> Told {
+        self.freed(call)?;
         self.flow.runner.close(call.id);
+        self.flow.unread(call.id);
         if !card.text("worktree").is_empty() {
             tasks::drop_trees(&self.flow.programs, card);
         }
@@ -49,21 +54,39 @@ impl Board {
         if self.flow.runner.running(call.id) {
             return Err(refuse(400, "this task is already running"));
         }
-        self.flow.start(call.id, (String::new(), true));
+        let card = self.flow.card(call.id)?;
+        match building(&card) {
+            true => {
+                let effort = card.text("effort");
+                self.flow.heard(call.id, (CARRY_ON, Vec::new()), effort);
+            }
+            false => self.flow.start(call.id, (String::new(), true)),
+        }
         self.after(call, Ok(()))
     }
 
     fn delivered(&self, call: &Call, card: &Card) -> Told {
+        free(card)?;
         let mut results = card.items().iter().rev();
         let last = results.find(|item| text(item, "kind") == "result");
-        let summary = last.map_or(card.text("title"), |item| text(item, "text"));
+        let summary = last.map_or("", |item| text(item, "text"));
         let done = self.flow.delivery.deliver(&self.flow, call.id, summary);
+        if done.is_ok() {
+            let had = card.items().len();
+            self.flow.store.change(call.id, |now| {
+                now.items_with(|items| pulls::opened_by(items, had, call.person));
+            });
+        }
         self.after(call, done)
     }
 
     fn answered(&self, call: &Call) -> Told {
         let number = whole(&call.body, "asked");
         let number = number.ok_or_else(|| refuse(400, "name the question being answered"))?;
+        if text(&call.body, "choice") == "rule" {
+            self.flow.ruled(call.person, call.id, number)?;
+            return self.after(call, Ok(()));
+        }
         let done = self.flow.answer(call.person, call.id, number, &call.body);
         self.after(call, done)
     }
@@ -76,6 +99,7 @@ impl Board {
             "POST /api/cards/:id/start" => self.started(call),
             "POST /api/cards/:id/plan" => self.planned_call(call),
             "POST /api/cards/:id/message" => self.messaged(call, card),
+            "POST /api/cards/:id/probe" => self.after(call, flow.checked(call.id)),
             "POST /api/cards/:id/stop" => {
                 let stopped = flow.stopped(call.id);
                 Ok(object(vec![("stopped", Value::Bool(stopped))]))
@@ -104,7 +128,9 @@ impl Board {
                 found.map_err(|why| refuse(400, &why))
             }
             "POST /api/cards/:id/merge" => self.merged(call, card),
+            "POST /api/cards/:id/fix" => self.fix_call(call, card),
             "PUT /api/cards/:id/brief" => self.briefed(call),
+            route if crate::opinion::ROUTES.contains(&route) => self.opinion_call(call, card),
             route if crate::threads::ROUTES.contains(&route) => self.talked(call, card),
             _ => Err(refuse(404, "no such route")),
         }

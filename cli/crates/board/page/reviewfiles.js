@@ -1,4 +1,5 @@
 import { h } from "./dom.js";
+import { agentBusy } from "./stopping.js";
 import { t } from "./words.js";
 
 export const METHODS = ["merge", "squash", "rebase"];
@@ -76,6 +77,7 @@ export function mergeBlocked(card, may) {
   if (!pull) return t("There is no pull request yet");
   if (pull.state === "MERGED") return t("Already merged");
   if (pull.state === "CLOSED") return t("The pull request is closed");
+  if (agentBusy(card)) return agentBusy(card);
   if (pull.checks === "failing") return t("Checks are failing");
   if (pull.checks === "pending") return t("Checks are still running");
   return "";
@@ -95,8 +97,7 @@ export function approveBlocked(card, may) {
 
 export function deliverBlocked(card, may) {
   if (!may.drive) return t("Your role may not open pull requests");
-  if (card?.state === "running") return t("Wait for the agent to finish");
-  return "";
+  return agentBusy(card);
 }
 
 export function bubblesView(threads, { face, waiting, onReveal }) {

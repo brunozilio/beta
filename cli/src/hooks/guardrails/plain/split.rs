@@ -4,11 +4,15 @@ const ENDS: [char; 8] = [' ', '\t', '\n', ';', '|', '&', '<', '>'];
 
 pub struct Segment {
     pub words: Vec<String>,
-    pub globbed: bool,
+    pub patterns: Vec<(usize, usize)>,
     pub inputs: Vec<String>,
 }
 
 impl Segment {
+    pub fn globbed(&self) -> bool {
+        !self.patterns.is_empty()
+    }
+
     pub fn borrowed(&self) -> Vec<&str> {
         self.words.iter().map(String::as_str).collect()
     }
@@ -33,7 +37,7 @@ struct Split {
     segments: Vec<Segment>,
     words: Vec<String>,
     word: Option<String>,
-    globbed: bool,
+    patterns: Vec<(usize, usize)>,
     inputs: Vec<String>,
 }
 
@@ -59,7 +63,7 @@ impl Split {
         }
         self.segments.push(Segment {
             words: std::mem::take(&mut self.words),
-            globbed: std::mem::take(&mut self.globbed),
+            patterns: std::mem::take(&mut self.patterns),
             inputs: std::mem::take(&mut self.inputs),
         });
         Some(())
@@ -105,7 +109,8 @@ impl Split {
         if !fixed {
             return None;
         }
-        self.globbed = true;
+        let at = (self.words.len(), before.len());
+        self.patterns.push(at);
         self.push(c);
         Some(())
     }

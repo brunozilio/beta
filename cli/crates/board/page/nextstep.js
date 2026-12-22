@@ -1,9 +1,14 @@
-export function taskStep(card, { may, waiting = false, halted = false, reviewable = false }) {
+import { fixNow, pullNext } from "./pulls.js";
+
+export function taskStep(card, { may, waiting = false, halted = false, reviewable = false, read = null }) {
   if (!card || card.column === "done") return "";
   if (waiting) return may.approve ? "answer" : "";
   if (card.state === "running" || card.state === "waiting") return "";
+  if (card.state === "failed" && may.drive && fixNow(card)) return fixNow(card);
   if (card.state === "failed") return may.drive && !halted ? "retry" : "";
   if (card.column === "backlog") return may.drive && card.project ? "start" : "";
+  const next = pullNext(card, read);
+  if (next) return may.drive && ["conflict", "checks", "merge", "review"].includes(next) ? next : "";
   return card.column === "review" && reviewable ? "review" : "";
 }
 
@@ -12,5 +17,5 @@ const READING = ["mark", "next", "view"];
 export function reviewStep({ kind, why }, noted) {
   if (READING.includes(kind)) return kind;
   if (noted) return "send";
-  return why || kind === "merged" ? "" : kind;
+  return why || kind === "pull" ? "" : kind;
 }

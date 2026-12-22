@@ -17,7 +17,7 @@ pub fn refusal(command: &str) -> Option<String> {
     };
     segments
         .iter()
-        .find(|segment| !simple(&segment.borrowed(), segment.globbed))
+        .find(|segment| !simple(&segment.borrowed(), segment.globbed()))
         .map(|segment| format!("`{}`", segment.words.join(" ")))
 }
 
@@ -25,14 +25,24 @@ pub fn reads(command: &str) -> bool {
     split::segments(command).is_some_and(|segments| {
         segments
             .iter()
-            .all(|segment| reading(&segment.borrowed(), segment.globbed))
+            .all(|segment| reading(&segment.borrowed(), segment.globbed()))
     })
 }
 
-pub fn words(command: &str) -> Option<Vec<String>> {
+fn only(command: &str) -> Option<split::Segment> {
     let mut segments = split::segments(command)?;
     let only = segments.pop().filter(|_| segments.is_empty())?;
-    Some(only.words)
+    only.inputs.is_empty().then_some(only)
+}
+
+pub fn words(command: &str) -> Option<Vec<String>> {
+    only(command).map(|only| only.words)
+}
+
+pub fn expanded(command: &str, words: usize) -> Vec<(usize, usize)> {
+    let mut found = only(command).map_or(Vec::new(), |only| only.patterns);
+    found.retain(|(word, _)| *word < words);
+    found
 }
 
 fn reading(words: &[&str], globbed: bool) -> bool {

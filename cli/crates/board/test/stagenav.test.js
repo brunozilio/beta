@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fakeDom } from "./fakedom.js";
+
+fakeDom();
+const { createReading } = await import("../page/reading.js");
+const { foldersOf, LISTED, reviewSteps } = await import("../page/reviewsteps.js");
+const { createStages, navOf, stirred } = await import("../page/stagenav.js");
+
+const DIFF = (paths) => paths.map((path) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-a\n+b\n`).join("");
+const PATHS = ["src/create.ts", "src/errors.ts", "test/create.ts"];
+const MAP = { start: 1, clusters: [{ name: "Amount", files: PATHS.slice(0, 2) }, { name: "Tests", files: PATHS.slice(2) }] };
+const card = (more = {}) => ({ id: "c", column: "review", state: "idle", items: [], pull: { number: 7, state: "OPEN" }, plan: "", planState: "none", worktree: "/w", ...more });
+const docOf = (more = {}) => ({ diff: DIFF(PATHS), map: MAP, diffError: "", stage: -1, picked: null, ...more });
+
+function store() {
+  const kept = {};
+  return { kept, getItem: (key) => kept[key] ?? null, setItem: (key, value) => (kept[key] = value), removeItem: (key) => delete kept[key] };
+}
+
+function readOf(doc, held = card(), storage = store()) {
+  const reading = createReading("c", doc, storage);
+  reading.refresh(held);
+  return reading;
+}
+
+const stageOf = (stages, id) => stages.find((stage) => stage.id === id);
+
+test("the clusters are the steps of Review in both views, ticked once viewed, and only the review marks the one on screen", () => {
+  const doc = docOf();
+  const reading = readOf(doc);
+  assert.equal(reading.picked, 1);
+  reading.mark(PATHS.slice(0, 2), true);
+  const seen = (look) => {
+    const stages = navOf({ card: card(), doc, look, reading });
+    return [stages.filter((stage) => stage.shown).map((stage) => stage.id), stageOf(stages, "review").steps.map((step) => [step.name, step.state, step.on])];
+  };
+  assert.deepEqual(seen("review"), [["review"], [["Amount", "done", false], ["Tests", "todo", true]]]);
+  assert.deepEqual(seen("activity"), [["shipped"], [["Amount", "done", false], ["Tests", "todo", false]]]);
+});
+
+test("a stage away from the screen tells how far it is, and one with nothing to review says so and leads nowhere", () => {
+  const doc = docOf({ stage: 0 });
+  const away = navOf({ card: card(), doc, look: "activity", reading: readOf(doc) });
+  assert.equal(stageOf(away, "brief").shown, true);
+  assert.equal(stageOf(away, "review").side, "0/2");
+  const empty = docOf({ diff: "", map: null });
+  const building = card({ column: "working", pull: null });
+  const review = stageOf(navOf({ card: building, doc: empty, look: "activity", reading: readOf(empty, building) }), "review");
+  assert.deepEqual([review.side, review.off], ["Nothing yet", true]);
+  assert.equal(stageOf(navOf({ card: card(), doc: empty, look: "activity", reading: readOf(empty) }), "review").off, false);
+});
+
+test("without a map the steps are the files, each told apart from one of the same name", () => {
+  const { files, viewed } = readOf(docOf({ map: null }));
+  const steps = reviewSteps({ files, clusters: [], picked: -1, current: PATHS[1], viewed });
+  assert.deepEqual(steps.map((step) => [step.name, step.title, step.on]), [["src/create.ts", PATHS[0], false], ["errors.ts", PATHS[1], true], ["test/create.ts", PATHS[2], false]]);
+  assert.deepEqual(steps[1].at, { path: PATHS[1] });
+});
+
+test("too many files are told by their folders, each leading to its first file not viewed yet", () => {
+  const paths = Array.from({ length: LISTED + 2 }, (_, at) => `app/${at % 2 ? "web/page" : "api/page"}/f${at}.ts`);
+  const reading = readOf(docOf({ map: null, diff: DIFF(paths) }));
+  reading.mark([paths[0]], true);
+  const steps = reviewSteps({ ...reading, current: paths[1] });
+  assert.deepEqual(steps.map((step) => [step.name, step.side, step.at.path, step.on]), [["api/page", "1/7", paths[2], false], ["web/page", "0/7", paths[1], true]]);
+  const deep = Array.from({ length: LISTED + 8 }, (_, at) => ({ path: `lib/${at % 4}/${at}/f.ts` }));
+  assert.deepEqual(foldersOf(deep).map((each) => each.dir), ["lib/0", "lib/1", "lib/2", "lib/3"]);
+  const flat = readOf(docOf({ map: null, diff: DIFF(Array.from({ length: LISTED + 1 }, (_, at) => `f${at}.ts`)) }));
+  assert.equal(reviewSteps(flat).length, LISTED + 1);
+});
+
+test("what was viewed is kept until the file changes, and the cluster on screen stays when the changes are read again", () => {
+  const storage = store();
+  const doc = docOf();
+  const reading = readOf(doc, card(), storage);
+  reading.mark(PATHS, true);
+  assert.deepEqual(reading.counted(), { done: 2, all: 2, clustered: true, here: true });
+  reading.pick(0);
+  const before = reading.version;
+  reading.refresh(card());
+  assert.equal(reading.version, before);
+  doc.diff = doc.diff.replace("+b\n", "+c\n");
+  reading.refresh(card());
+  assert.deepEqual([reading.version, reading.picked, reading.viewed(PATHS[0]), reading.viewed(PATHS[1])], [before + 1, 0, false, true]);
+  assert.equal(readOf(doc, card(), storage).viewed(PATHS[1]), true);
+});
+
+test("the column is drawn again only when it changed, keeps the focus, and hands over what was clicked", () => {
+  globalThis.localStorage = store();
+  const doc = docOf();
+  const reading = createReading("c", doc);
+  const went = [];
+  const stages = createStages({ read: () => ({ card: card(), doc, look: "review" }), reading, onStage: (id) => went.push(id), onStep: (at) => went.push(at) });
+  stages.paint();
+  const buttons = () => stages.element.querySelectorAll("[data-focus]");
+  const named = (key) => buttons().find((each) => each.getAttribute("data-focus") === key);
+  const first = named("cluster:0");
+  stages.paint();
+  assert.equal(named("cluster:0"), first);
+  first.focus();
+  first.click();
+  named("stage:build").click();
+  assert.deepEqual(went, [{ cluster: 0 }, "build"]);
+  reading.pick(0);
+  stages.paint();
+  assert.notEqual(named("cluster:0"), first);
+  assert.equal(document.activeElement, named("cluster:0"));
+  assert.equal(document.activeElement.getAttribute("aria-current"), "step");
+  assert.equal(stages.side.count(), "0/2");
+});
+
+test("a segment fills only when its stage or step was just done, and a branch is drawn only when its stage opens", () => {
+  const step = (name, state) => ({ key: `step:${name}`, name, state });
+  const stage = (id, when, shown, steps = []) => ({ id, when, shown, steps });
+  const before = [stage("build", "now", true, [step("a", "done"), step("b", "work"), step("c", "todo")]), stage("review", "next", false, [step("d", "todo")])];
+  const told = (was, now) => stirred(was, now).map((each) => [Boolean(each.fill), Boolean(each.grow), each.steps.map((one) => Boolean(one.fill))]);
+  const still = [[false, false, [false, false, false]], [false, false, [false]]];
+  assert.deepEqual(told([], before), still);
+  assert.deepEqual(told(before, before), still);
+  assert.deepEqual(told(before, [stage("build", "now", true, [step("a", "done"), step("b", "done"), step("other", "done")]), before[1]])[0], [false, false, [false, true, false]]);
+  assert.deepEqual(told(before, [{ ...before[0], when: "past", shown: false }, stage("review", "now", true, [step("d", "done")])]), [[true, false, [false, false, false]], [false, true, [false]]]);
+});
+
+test("a step done while its stage is open is marked once, and a plain repaint marks nothing", () => {
+  globalThis.localStorage = store();
+  const doc = docOf();
+  const reading = createReading("c", doc);
+  const stages = createStages({ read: () => ({ card: card(), doc, look: "review" }), reading, onStage: () => {}, onStep: () => {} });
+  const marked = () => stages.element.querySelectorAll(".fill").length + stages.element.querySelectorAll(".grow").length;
+  stages.paint();
+  assert.equal(marked(), 0);
+  reading.mark(PATHS.slice(0, 2), true);
+  stages.paint();
+  assert.equal(stages.element.querySelectorAll(".fill").length, 1);
+  assert.equal(stages.element.querySelectorAll(".done").length, 2);
+  reading.pick(0);
+  stages.paint();
+  assert.equal(marked(), 0);
+});

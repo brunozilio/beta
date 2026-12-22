@@ -9,8 +9,11 @@ fn words(text: &str) -> Vec<String> {
 fn cloud_takes_only_the_verbs_it_knows() {
     for verb in VERBS {
         let asked = asked(&words(&format!("cloud {verb}")));
-        assert_eq!(asked, Ok(Some(verb.to_string())));
+        assert_eq!(asked, Ok(Some(vec![verb.to_string()])));
     }
+    let now = asked(&words("cloud update --now"));
+    assert_eq!(now, Ok(Some(words("update --now"))));
+    assert!(asked(&words("cloud stop --now")).is_err());
     assert!(asked(&words("cloud")).is_err());
     assert!(asked(&words("cloud destroy")).is_err());
     assert_eq!(asked(&words("-p cloud")), Ok(None));

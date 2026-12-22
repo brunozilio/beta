@@ -12,7 +12,6 @@ Answered	Beantwortet
 Approved	Genehmigt
 Asked	Gefragt
 Asks to use {}	Möchte {} verwenden
-Audit	Audit
 Back	Zurück
 Binary file	Binärdatei
 Board	Board
@@ -44,7 +43,6 @@ Default model	Standardmodell
 Delete task	Aufgabe löschen
 Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
 Describe a task	Beschreibe eine Aufgabe
-Details	Details
 Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Disconnect	Trennen
 Done|button	Fertig
@@ -73,7 +71,6 @@ Kept planning	Weiter geplant
 Key	Schlüssel
 Language	Sprache
 Later edits to these files are lost. Other files stay.	Spätere Änderungen an diesen Dateien gehen verloren. Andere bleiben erhalten.
-Load more	Mehr laden
 Loading…	Wird geladen…
 Low	Niedrig
 Map|tool	Kartieren
@@ -103,8 +100,6 @@ Not used in 30 days	Seit 30 Tagen nicht genutzt
 On this computer	Auf diesem Computer
 Only admins can run commands	Nur Administratoren können Befehle ausführen
 Open console	Konsole öffnen
-Open diff	Diff öffnen
-Open in editor	Im Editor öffnen
 Open issue	Ticket öffnen
 Open plan	Plan öffnen
 Open pull request	Pull Request öffnen
@@ -113,7 +108,6 @@ Open the sign-in page	Anmeldeseite öffnen
 Open this worktree in a terminal	Öffnet diesen Worktree in einem Terminal
 Optional	Optional
 Other	Andere
-People may	Personen dürfen
 Plan	Plan
 Plan ready	Plan fertig
 Previous value	Vorheriger Wert
@@ -144,10 +138,8 @@ Run|tool	Ausführen
 Save	Speichern
 Saving…	Wird gespeichert…
 Search	Suchen
-Search the audit	Audit durchsuchen
 Search|tool	Suchen
 Send	Senden
-Server	Server
 Settings	Einstellungen
 Show less	Weniger anzeigen
 Sign out	Abmelden
@@ -177,7 +169,6 @@ Up to date	Auf dem neuesten Stand
 Update	Aktualisieren
 Update available	Update verfügbar
 Use mine	Meins verwenden
-Use the server's accounts	Die Konten des Servers nutzen
 Use {}?	{} verwenden?
 Waiting for the extension	Warten auf die Erweiterung
 When	Wann
@@ -221,7 +212,7 @@ Breadcrumb	Brotkrümelpfad
 Collapse sidebar	Seitenleiste einklappen
 Expand sidebar	Seitenleiste ausklappen
 Main navigation	Hauptnavigation
-Squads	Teams
+Squads	Squads
 Brief	Briefing
 Plan|stage	Plan
 Build	Umsetzung
@@ -244,7 +235,6 @@ Attached images	Angehängte Bilder
 Remove image {}	Bild {} entfernen
 Run a command	Befehl ausführen
 Suggestions	Vorschläge
-AI providers	KI-Anbieter
 Add MCP server	MCP-Server hinzufügen
 Address of the MCP server	Adresse des MCP-Servers
 Code {}	Code {}
@@ -252,7 +242,6 @@ Confirm	Bestätigen
 Connect {}	{} verbinden
 Connected	Verbunden
 Connecting	Verbinde
-Connectors	Konnektoren
 Continue|step	Weiter
 Enter this code	Diesen Code eingeben
 No authentication	Keine Authentifizierung
@@ -288,7 +277,6 @@ No changes to the content	Keine Änderungen am Inhalt
 Couldn't load the changes	Die Änderungen konnten nicht geladen werden
 Resize the changes	Größe der Änderungen anpassen
 Accept plan	Plan annehmen
-Keep planning	Weiter planen
 Next task	Nächste Aufgabe
 Previous task	Vorherige Aufgabe
 Send {} comment	{} Kommentar senden
@@ -299,7 +287,7 @@ What should change?	Was soll sich ändern?
 Add person	Person hinzufügen
 Add repository	Repository hinzufügen
 Back to the board	Zurück zum Board
-Choose a folder on the server…	Ordner auf dem Server wählen…
+Choose a folder…	Ordner wählen…
 Discard	Verwerfen
 Members	Mitglieder
 New squad	Neue Squad
@@ -307,24 +295,16 @@ Only administrators manage squads	Nur Administratoren verwalten Squads
 Search repositories…	Repositories suchen…
 Search…	Suchen…
 Set by the company account	Vom Firmenkonto festgelegt
-Access of {}	Zugang von {}
-Active	Aktiv
 Added {} · Last used {}	Hinzugefügt am {} · Zuletzt verwendet am {}
 Added {} · Never used	Hinzugefügt am {} · Nie verwendet
 Administrator	Administrator
 Approver	Genehmiger
-Company sign-in	Firmenanmeldung
 Dark	Dunkel
-Deactivate	Deaktivieren
-Deactivate {}'s access?	Zugang von {} deaktivieren?
-Deactivated	Deaktiviert
 Done	Fertig
 From company groups	Aus den Firmengruppen
 Invite	Einladen
-Invite a person	Eine Person einladen
 Light	Hell
 My account	Mein Konto
-Name or email	Name oder E-Mail
 Operator	Operator
 Owner	Eigentümer
 Passkeys	Passkeys
@@ -336,16 +316,11 @@ The owner always has access	Der Eigentümer hat immer Zugang
 The owner keeps no passkeys	Der Besitzer hat keine Passkeys
 The owner's role cannot change	Die Rolle des Eigentümers kann sich nicht ändern
 Theme	Design
-Users	Benutzer
 Viewer	Betrachter
 You	Du
 You cannot change your own role	Du kannst deine eigene Rolle nicht ändern
 You cannot deactivate yourself	Du kannst dich nicht selbst deaktivieren
 The company account keeps no passkeys	Das Firmenkonto hat keine Passkeys
-{} active	{} aktiv
-{} deactivated	{} deaktiviert
-{} is now {}	{} ist jetzt {}
-{} reactivated	{} reaktiviert
 Password of {}, shown only now	Passwort von {}, wird nur jetzt angezeigt
 Resize the stages	Größe der Phasen anpassen
 System	System
@@ -365,13 +340,9 @@ Couldn't load these lines	Diese Zeilen konnten nicht geladen werden
 Show {}	{} anzeigen
 Show {} more lines below	{} weitere Zeilen darunter anzeigen
 Show {} more lines above	{} weitere Zeilen darüber anzeigen
-Activity|view	Aktivität
-Review|view	Prüfung
-Task views	Ansichten der Aufgabe
+Review|view	Review
 Show stages	Phasen zeigen
 Hide stages	Phasen ausblenden
-Show changes	Änderungen zeigen
-Hide changes	Änderungen ausblenden
 Add a note on a changed line first	Füge zuerst eine Notiz an einer geänderten Zeile hinzu
 Already done	Bereits erledigt
 Already merged	Bereits gemergt
@@ -394,7 +365,7 @@ Pushed the branch	Branch gepusht
 Rebase and merge	Rebase und mergen
 Renamed	Umbenannt
 Request changes	Änderungen anfordern
-Review	Prüfung
+Review	Review
 Sending…	Wird gesendet…
 Sent	Gesendet
 Squash and merge	Squash und mergen
@@ -426,11 +397,9 @@ Running again	Läuft wieder
 Snooze	Zurückstellen
 Snoozed until {}	Zurückgestellt bis {}
 Unread	Ungelesen
-Account saved	Konto gespeichert
 Paste the token	Token einfügen
 That image cannot be read; choose another	Dieses Bild kann nicht gelesen werden; wähle ein anderes
 Token of the server	Token des Servers
-Upload photo	Foto hochladen
 Variable	Variable
 After	Nachher
 Approve	Genehmigen
@@ -438,7 +407,6 @@ Before	Vorher
 Capture	Aufnahme
 Changed since	Seitdem geändert
 Cluster reviewed	Gruppe geprüft
-Clusters	Gruppen
 Flows	Abläufe
 Mark reviewed	Als geprüft markieren
 {} of {} reviewed	{} von {} geprüft
@@ -448,7 +416,6 @@ Reply to {}	Antwort an {}
 Open {} larger	{} größer öffnen
 Other changes	Weitere Änderungen
 Preview	Vorschau
-Start here	Hier beginnen
 Undo	Rückgängig
 What changes	Was sich ändert
 {} cluster left	{} Gruppe übrig
@@ -462,9 +429,9 @@ Search or run a command	Suchen oder Befehl ausführen
 Command menu	Befehlsmenü
 Nothing found	Nichts gefunden
 Search and commands	Suche und Befehle
-Switch squad…	Team wechseln…
-No squads yet	Noch keine Teams
-Switch squad	Team wechseln
+Switch squad…	Squad wechseln…
+No squads yet	Noch keine Squads
+Switch squad	Squad wechseln
 Note for {}	Notiz für {}
 Message {}	Nachricht an {}
 Queued for {}	Für {} eingereiht
@@ -506,7 +473,6 @@ Acceptance criterion	Akzeptanzkriterium
 Checks	Checks
 Cost	Kosten
 Done|criterion	Erfüllt
-Files it expects to touch	Dateien, die er ändern will
 Opened	Geöffnet
 Problem	Problem
 Summary	Zusammenfassung
@@ -521,7 +487,7 @@ What should change, and why?	Was soll sich ändern, und warum?
 {} s	{} s
 {}h {}m	{} Std. {} Min.
 Snoozed until tomorrow morning	Bis morgen früh zurückgestellt
-Resize the squads	Teams anpassen
+Resize the squads	Squads anpassen
 Add person…	Person hinzufügen…
 People	Personen
 Add	Hinzufügen
@@ -541,24 +507,12 @@ Wants to run a command	Möchte einen Befehl ausführen
 Squash	Squash
 Rebase	Rebase
 Merge commit	Merge-Commit
-Show clusters	Gruppen zeigen
-Hide clusters	Gruppen ausblenden
 Show notes	Notizen zeigen
 Hide notes	Notizen ausblenden
 {}, changed here	{}, hier geändert
 Captured by {}	Aufgenommen von {}
-Models	Modelle
-Agent's effort	Aufwand des Agenten
-Provider default	Standard des Anbieters
-Main model	Hauptmodell
-Small model	Kleines Modell
-Execute model	Ausführungsmodell
-{} model	Modell {}
 Model and effort	Modell und Aufwand
 Model and effort: {}	Modell und Aufwand: {}
-Faster	Schneller
-Smarter	Klüger
-Managed under Server	Unter Server verwaltet
 AI providers: off on this server	KI-Anbieter: auf diesem Server aus
 Connectors: off on this server	Konnektoren: auf diesem Server aus
 Off on this server	Auf diesem Server aus
@@ -581,7 +535,6 @@ Kept on the server	Auf dem Server gespeichert
 Metadata	Metadaten
 Missing	Fehlt
 No access	Kein Zugriff
-Off	Aus
 Only people in the directory may sign in	Nur Personen im Verzeichnis können sich anmelden
 Reached {}	{} erreicht
 Redirect URI	Weiterleitungs-URI
@@ -655,8 +608,347 @@ Clean up|start	Bereinige
 What should {} build first?	Was soll {} zuerst bauen?
 Answer|verb	Antworten
 Plan|verb	Planen
+Agrees on {} of {} clusters	Einig bei {} von {} Gruppen
+Agrees on {} of {} files	Einig bei {} von {} Dateien
+Ask again	Erneut fragen
+Ask {} to fix	Mit {} beheben
+Ignore	Ignorieren
+Ignored	Ignoriert
+In the notes	In den Notizen
+Model for the second opinion	Modell für die zweite Meinung
+No disagreement	Kein Widerspruch
+Reading the changes…	Änderungen werden gelesen…
+Second opinion	Zweite Meinung
+Second opinion ready	Zweite Meinung ist da
+{} file too big to read	{} Datei zu groß zum Lesen
+{} files too big to read	{} Dateien zu groß zum Lesen
+{} ignored	{} ignoriert
+{} point fell outside the changes	{} Punkt lag außerhalb der Änderungen
+{} points fell outside the changes	{} Punkte lagen außerhalb der Änderungen
 Here {}, usually {}	Hier seit {}, üblich: {}
 usually {}	üblich: {}
 Usual time, last 30 days	Übliche Zeit, letzte 30 Tage
 {} left|one	noch {}
 {} left	noch {}
+Conversation	Unterhaltung
+Nothing yet	Noch nichts
+Open in review	Im Review öffnen
+No changes left in this file	Keine Änderungen mehr in dieser Datei
+Add a step	Schritt hinzufügen
+New step	Neuer Schritt
+Leave out	Weglassen
+Bring back	Zurückholen
+Move step	Schritt verschieben
+Step {}	Schritt {}
+Accept {} step	{} Schritt annehmen
+Accept {} steps	{} Schritte annehmen
+Approved with changes	Mit Änderungen genehmigt
+Always accept	Immer annehmen
+Always accepted	Immer angenommen
+You accepted {} {} times	Sie haben {} {}-mal angenommen
+For every task in {}	Für alle Aufgaben in {}
+Only for your tasks in {}	Nur für Ihre Aufgaben in {}
+Rule removed	Regel entfernt
+No longer applies	Gilt nicht mehr
+Own tasks only	Nur eigene Aufgaben
+{} since {}	{} seit {}
+Main|agent	Haupt
+Execute|agent	Ausführung
+Small|agent	Klein
+Default|effort	Standard
+Kept planning with changes	Weiter geplant, mit Änderungen
+Username or email, separate with commas	Benutzername oder E-Mail, mit Komma trennen
+Password, shown only now	Passwort, wird nur jetzt angezeigt
+Copy the password of {}	Passwort von {} kopieren
+Hide the password of {}	Passwort von {} ausblenden
+Hide	Ausblenden
+Everything, people and settings included	Alles, auch Personen und Einstellungen
+Creates and runs tasks	Erstellt und steuert Aufgaben
+Answers approvals and reviews plans	Beantwortet Genehmigungen und prüft Pläne
+Only sees	Sieht nur zu
+Deployed	Ausgerollt
+Pull request	Pull Request
+Approved by	Genehmigt von
+Agent time	Zeit des Agenten
+See how it was made	Entstehung anzeigen
+Hide how it was made	Entstehung ausblenden
+The plan is waiting for you	Der Plan wartet auf dich
+Ask for a change	Änderung verlangen
+The agent cannot work in this folder	Der Agent kann in diesem Ordner nicht arbeiten
+Writing files and running commands were refused	Dateien schreiben und Befehle ausführen wurde abgelehnt
+Writing files was refused	Dateien schreiben wurde abgelehnt
+Running commands was refused	Befehle ausführen wurde abgelehnt
+Accepted now, the work stops at once	Jetzt angenommen, stoppt die Arbeit sofort
+Checking…	Wird geprüft…
+Try again|verb	Erneut versuchen
+Accept anyway	Trotzdem annehmen
+The folder works now	Der Ordner funktioniert jetzt
+Explored the code	Code erkundet
+{} search	{} Suche
+{} searches	{} Suchen
+Exploring the code	Code wird erkundet
+Accounts	Konten
+Actions over time	Aktionen im Zeitverlauf
+Activity	Aktivität
+Add photo	Foto hinzufügen
+All time	Gesamter Zeitraum
+Back to settings	Zurück zu den Einstellungen
+Between dates	Zwischen zwei Daten
+Change	Ändern
+Change photo	Foto ändern
+Chrome disconnected	Chrome getrennt
+Clear default	Standard löschen
+Clear filters	Filter löschen
+Company account	Firmenkonto
+Connect account	Konto verbinden
+Connect again	Erneut verbinden
+Connect another account	Weiteres Konto verbinden
+Connect for everyone	Für alle verbinden
+Create passkey	Passkey erstellen
+Day	Tag
+Default	Standard
+Default cleared	Standard gelöscht
+Everyone	Alle
+Everyone may	Alle dürfen
+For everyone	Für alle
+For you	Für dich
+How people sign in	Wie sich Personen anmelden
+Install extension	Erweiterung installieren
+Kind	Art
+Let {} test screens in Chrome	Lass {} Bildschirme in Chrome testen
+MCP server	MCP-Server
+Needs attention	Braucht Aufmerksamkeit
+No AI connected	Keine KI verbunden
+Not now	Nicht jetzt
+Nothing to solve	Nichts zu erledigen
+Nothing with these filters	Nichts mit diesen Filtern
+Only me	Nur ich
+Overview	Übersicht
+Passkey	Passkey
+Password	Passwort
+Password or passkey	Passwort oder Passkey
+People with a passkey	Personen mit Passkey
+Photo	Foto
+Profile	Profil
+Remove access	Zugang entziehen
+Restore access	Zugang wiederherstellen
+Save anyway	Trotzdem speichern
+Saved	Gespeichert
+Search the activity	Aktivität durchsuchen
+Sign in without a password	Ohne Passwort anmelden
+Sign-in|page	Anmeldung
+Test and save	Testen und speichern
+The Chrome extension has an update	Update für die Chrome-Erweiterung verfügbar
+To think	Zum Denken
+To work	Zum Arbeiten
+Turn off company sign-in	Firmenanmeldung ausschalten
+Use everyone's accounts	Die Konten für alle nutzen
+Use in every new task	In jeder neuen Aufgabe verwenden
+Used in every new task	Gilt für jede neue Aufgabe
+Which service?	Welcher Dienst?
+Who may use it	Wer es nutzen darf
+Whole record	Ganzer Eintrag
+Yesterday	Gestern
+You add each person	Du fügst jede Person hinzu
+Your own provider	Eigener Anbieter
+Your profile did not load	Dein Profil wurde nicht geladen
+{} action	{} Aktion
+{} actions	{} Aktionen
+{} can use your Chrome	{} kann dein Chrome nutzen
+{} is near its limit	{} ist nahe am Limit
+{} needs attention	{} braucht Aufmerksamkeit
+{} not done	{} nicht ausgeführt
+{} of {}	{} von {}
+{} reached its limit	{} hat das Limit erreicht
+{} thing to solve	{} Sache zu erledigen
+{} things to solve	{} Dinge zu erledigen
+Details	Details
+signed in	hat sich angemeldet
+signed in with a passkey	hat sich mit Passkey angemeldet
+signed out	hat sich abgemeldet
+confirmed the password	hat das Passwort bestätigt
+used a passkey	hat einen Passkey verwendet
+called the company directory	hat das Firmenverzeichnis aufgerufen
+connected|act	hat verbunden
+disconnected|act	hat getrennt
+changed the connection of	hat die Verbindung geändert:
+opened a terminal	hat ein Terminal geöffnet
+sent a change	hat eine Änderung gesendet
+gave access to	hat Zugang gegeben an
+restored the access of	hat den Zugang wiederhergestellt von
+removed the access of	hat den Zugang entzogen von
+changed the role of	hat die Rolle geändert von
+made a new password for	hat ein neues Passwort erstellt für
+removed the passkeys of	hat die Passkeys entfernt von
+removed the person	hat die Person entfernt
+changed what everyone may do	hat geändert, was alle dürfen
+added a passkey	hat einen Passkey hinzugefügt
+removed a passkey	hat einen Passkey entfernt
+changed their name	hat den eigenen Namen geändert
+changed their email	hat die eigene E-Mail geändert
+changed their photo	hat das eigene Foto geändert
+removed their photo	hat das eigene Foto entfernt
+created a squad	hat einen Squad erstellt
+changed a squad	hat einen Squad geändert
+removed a squad	hat einen Squad entfernt
+changed the people of a squad	hat die Personen eines Squads geändert
+added to a squad's memory	hat das Gedächtnis eines Squads ergänzt
+switched squad	hat den Squad gewechselt
+always accepts from now on	akzeptiert ab jetzt immer
+removed an accept rule	hat eine Akzeptanzregel entfernt
+connected GitHub	hat GitHub verbunden
+disconnected GitHub	hat GitHub getrennt
+cloned a repository	hat ein Repository geklont
+changed which issues come in	hat geändert, welche Issues ankommen
+synced the issues	hat die Issues synchronisiert
+moved an issue	hat ein Issue verschoben
+signed in to	hat sich angemeldet bei
+changed the company sign-in	hat die Firmenanmeldung geändert
+tested the company sign-in	hat die Firmenanmeldung getestet
+exported a sign-in	hat eine Anmeldung exportiert
+made a new directory token	hat ein neues Verzeichnis-Token erstellt
+changed the setting	hat die Einstellung geändert
+trusted the folder	vertraut dem Ordner
+added the folder	hat den Ordner hinzugefügt
+looked for repositories in a folder	hat Repositorys in einem Ordner gesucht
+chose a folder	hat einen Ordner gewählt
+created the watch	hat den Watch erstellt
+made the address of the watch	hat die Adresse des Watch erstellt
+removed the watch	hat den Watch entfernt
+asked to run the watch	hat den Watch angestoßen
+paused the watch	hat den Watch pausiert
+resumed the watch	hat den Watch fortgesetzt
+started its run	hat den Lauf gestartet
+received a call	hat einen Aufruf erhalten
+started the workflow	hat den Workflow gestartet
+installed the plugin	hat das Plugin installiert
+updated the plugin	hat das Plugin aktualisiert
+removed the plugin	hat das Plugin entfernt
+started the server	hat den Server gestartet
+changed the server's address	hat die Serveradresse geändert
+opened the board on the web	hat das Board im Web geöffnet
+took the board off the web	hat das Board aus dem Web genommen
+ran the program with	hat das Programm ausgeführt mit
+ran the command	hat den Befehl ausgeführt
+ran a shell command	hat einen Shell-Befehl ausgeführt
+asked for a shell command	hat um einen Shell-Befehl gebeten
+sent a message	hat eine Nachricht gesendet
+sent a message from the phone	hat eine Nachricht vom Telefon gesendet
+changed the mode to	hat den Modus geändert zu
+rewound a conversation	hat eine Unterhaltung zurückgesetzt
+opened the list of sessions	hat die Sitzungsliste geöffnet
+took a queued message back	hat eine wartende Nachricht zurückgeholt
+stopped the work	hat die Arbeit angehalten
+used a dialog	hat einen Dialog verwendet
+allowed	hat erlaubt
+did not allow	hat nicht erlaubt
+always allows	erlaubt immer
+answered a question	hat eine Frage beantwortet
+dismissed a question	hat eine Frage verworfen
+replied to a request	hat auf eine Anfrage geantwortet
+answered the plan	hat auf den Plan geantwortet
+approved the plan	hat den Plan genehmigt
+asked for changes to the plan	hat Änderungen am Plan gewünscht
+dismissed the plan	hat den Plan verworfen
+sent a queued message now	hat eine wartende Nachricht jetzt gesendet
+removed a queued message	hat eine wartende Nachricht entfernt
+read the inbox	hat den Posteingang gelesen
+snoozed something in the inbox	hat etwas im Posteingang zurückgestellt
+created a task	hat eine Aufgabe erstellt
+changed the task	hat die Aufgabe geändert
+moved the task	hat die Aufgabe verschoben
+started the task	hat die Aufgabe gestartet
+asked for a pull request	hat einen Pull Request angefordert
+merged the task	hat die Aufgabe gemergt
+removed the task	hat die Aufgabe entfernt
+rewound the task	hat die Aufgabe zurückgesetzt
+edited the brief	hat das Briefing bearbeitet
+named the task	hat die Aufgabe benannt
+saw a deployment	hat ein Deployment gesehen
+opened a pull request	hat einen Pull Request geöffnet
+updated the pull request	hat den Pull Request aktualisiert
+saw the pull request merged	hat den Merge des Pull Requests gesehen
+gave a second opinion	hat eine zweite Meinung gegeben
+asked for a second opinion	hat eine zweite Meinung angefordert
+cancelled the second opinion	hat die zweite Meinung abgebrochen
+sent a finding to be fixed	hat einen Befund zur Behebung gesendet
+reopened a finding	hat einen Befund wieder geöffnet
+dismissed a finding	hat einen Befund verworfen
+changed a finding	hat einen Befund geändert
+commented on the review	hat das Review kommentiert
+replied in the review	hat im Review geantwortet
+resolved a review thread	hat eine Review-Unterhaltung gelöst
+reopened a review thread	hat eine Review-Unterhaltung wieder geöffnet
+edited a comment	hat einen Kommentar bearbeitet
+removed a comment	hat einen Kommentar entfernt
+reacted to a comment	hat auf einen Kommentar reagiert
+requested changes in the review	hat im Review Änderungen angefordert
+sent the review notes	hat die Review-Notizen gesendet
+mapped the review	hat das Review gegliedert
+started a session	hat eine Sitzung gestartet
+resumed a session	hat eine Sitzung fortgesetzt
+ended a session	hat eine Sitzung beendet
+opened a session	hat eine Sitzung geöffnet
+closed a session	hat eine Sitzung geschlossen
+started a session from the phone	hat eine Sitzung vom Telefon gestartet
+ended a session from the phone	hat eine Sitzung vom Telefon beendet
+removed an ended session	hat eine beendete Sitzung entfernt
+used	hat verwendet
+started the agent	hat den Agenten gestartet
+stopped an agent	hat einen Agenten angehalten
+sent a message to an agent	hat einem Agenten eine Nachricht gesendet
+stopped a background command	hat einen Hintergrundbefehl angehalten
+compacted a conversation	hat eine Unterhaltung komprimiert
+rewrote a conversation	hat eine Unterhaltung umgeschrieben
+cleared the console	hat die Konsole geleert
+opened a page	hat eine Seite geöffnet
+downloaded the Chrome extension	hat die Chrome-Erweiterung heruntergeladen
+disconnected Chrome	hat Chrome getrennt
+reconnected Chrome	hat Chrome wieder verbunden
+called the background service	hat den Hintergrunddienst aufgerufen
+Terminal	Terminal
+Web	Web
+Phone	Telefon
+Script	Skript
+App	App
+Watch	Watch
+Background	Hintergrund
+Server	Server
+Someone unknown	Jemand Unbekanntes
+{} record	{} Eintrag
+{} records	{} Einträge
+checked the task's folder	hat den Ordner der Aufgabe geprüft
+Steps	Schritte
+Show panel	Bereich anzeigen
+Hide panel	Bereich ausblenden
+Panel	Bereich
+Progress	Fortschritt
+Models	Modelle
+Asked for changes	Hat Änderungen verlangt
+Checking for conflicts	Konflikte werden geprüft
+Conflict	Konflikt
+Conflict with {}	Konflikt mit {}
+Failing: {}	Fehlgeschlagen: {}
+Fix the check	Check beheben
+Fixing the check…	Check wird behoben…
+Merge #{}	#{} mergen
+No checks	Keine Checks
+Passed|checks	Bestanden
+Ready to merge	Bereit zum Mergen
+Resolve conflict	Konflikt lösen
+Resolving the conflict…	Konflikt wird gelöst…
+the base	der Basis
+{} check passed	{} Check bestanden
+{} checks passed	{} Checks bestanden
+asked to fix the pull request	hat die Korrektur des Pull Requests verlangt
+Answer the agent first	Antworte zuerst dem Agenten
+Stop the agent and move the task?	Agenten stoppen und Aufgabe verschieben?
+Stop the agent and delete “{}”? Unpushed work is lost.	Agenten stoppen und „{}“ löschen? Nicht gepushte Arbeit geht verloren.
+Sign out of other devices	Auf anderen Geräten abmelden
+Devices	Geräte
+Signed out of {} other device	Auf {} anderem Gerät abgemeldet
+Signed out of {} other devices	Auf {} anderen Geräten abgemeldet
+No other device was signed in	Kein anderes Gerät war angemeldet
+signed out of their other devices	hat sich auf den anderen Geräten abgemeldet
+Back to delivery	Zurück zur Auslieferung
+went back to the delivery	kehrte zur Auslieferung zurück

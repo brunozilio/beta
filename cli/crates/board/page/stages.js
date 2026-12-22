@@ -1,4 +1,5 @@
 import { FILLED, STAGES, columnsOf } from "./cardview.js";
+import { conflicted, delivering, eventOf, fixingOf, isOpen, pullNext, pullsOf } from "./pulls.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
 
@@ -16,7 +17,7 @@ export function stageMark(stage, size = 16) {
 }
 
 export function reachOf(card) {
-  if (card.pull?.state === "MERGED") return STAGES.length - 1;
+  if (card.pull?.state === "MERGED" || delivering(card)) return STAGES.length - 1;
   return Math.max(0, STAGES.findIndex((spec) => spec.id === card.column));
 }
 
@@ -67,6 +68,14 @@ export function anchorsOf(card) {
   return { brief: BRIEF, plan: plan?.id || null, build: (after || building)?.id || null, review: null, shipped: null };
 }
 
+const pulled = (items, event) => lastOf(items, "pull", (item) => item.event === event)?.id || null;
+
+export function momentOf(card, stageId) {
+  const moments = { ...anchorsOf(card), review: pulled(card.items, "opened"), shipped: pulled(card.items, "merged") || (delivering(card) ? pulled(card.items, "opened") : null) };
+  const order = Object.keys(moments);
+  return order.slice(order.indexOf(stageId)).map((each) => moments[each]).find(Boolean) || null;
+}
+
 const step = (name, state, item = null) => ({ name, state, item });
 
 function briefStage(card, when, live) {
@@ -88,6 +97,11 @@ function planStage(card, when, live) {
   ];
 }
 
+export function progressOf(card) {
+  const states = { completed: "done", in_progress: liveState(card) };
+  return todosOf(card.items || []).map((todo) => step(todo.name, states[todo.status] || "todo", todo.item));
+}
+
 function buildStage(card, when, live) {
   const todos = todosOf(card.items);
   if (!todos.length) return plannedSteps(card).map((name) => step(name, when === "past" ? "done" : "todo"));
@@ -96,14 +110,15 @@ function buildStage(card, when, live) {
 
 function reviewStage(card, when, live) {
   const pull = card.pull;
+  if (delivering(card)) return [step(t("Review clusters"), "todo")];
   const merged = pull?.state === "MERGED" || when === "past";
   const opening = when === "now" && live === "work" ? "work" : "todo";
   const reading = when === "now" && pull?.state === "OPEN" ? "need" : "todo";
   const checks = when === "now" && pull?.checks === "failing" ? "fail" : "todo";
-  return [step(t("Open pull request"), pull || merged ? "done" : opening), step(t("Review clusters"), merged ? "done" : reading), step(t("Approve"), merged ? "done" : checks)];
+  return [step(t("Open pull request"), pull || merged ? "done" : opening, pulled(card.items, "opened")), step(t("Review clusters"), merged ? "done" : reading), step(t("Approve"), merged ? "done" : checks)];
 }
 
-function deploysOf(card) {
+export function deploysOf(card) {
   const last = new Map();
   for (const item of card.items || []) if (item.kind === "pull" && (item.event === "deployed" || item.event === "deployFailed")) last.set(`${item.repo || ""}/${item.environment}`, item);
   return [...last.values()];
@@ -123,10 +138,26 @@ function deployState(card) {
   return { state: card.column === "done" ? "done" : "todo", item: null };
 }
 
+function deliverySteps(card) {
+  const next = pullNext(card);
+  const open = pullsOf(card).filter(isOpen);
+  const any = (state) => open.some((pull) => pull.checks === state);
+  const checks = fixingOf(card) === "checks" ? "work" : any("failing") ? "fail" : any("pending") ? "work" : "done";
+  const conflict = fixingOf(card) === "conflict" ? "work" : open.some(conflicted) ? "fail" : "";
+  return [
+    step(t("Pull request"), "done", pulled(card.items, "opened")),
+    open.some((pull) => pull.checks) ? step(t("Checks"), checks, eventOf(card, "checks")?.id || null) : null,
+    conflict ? step(t("Conflict"), conflict, eventOf(card, "conflict")?.id || null) : null,
+    step(t("Merge"), ["merge", "review"].includes(next) ? "need" : "todo"),
+    step(t("Deploy"), "todo"),
+  ].filter(Boolean);
+}
+
 function shipStage(card, when) {
+  if (delivering(card)) return deliverySteps(card);
   const merged = card.pull?.state === "MERGED" || card.column === "done" || when === "past";
   const deploy = deployState(card);
-  return [step(t("Merge"), merged ? "done" : "todo"), step(t("Deploy"), deploy.state, deploy.item)];
+  return [step(t("Merge"), merged ? "done" : "todo", pulled(card.items, "merged")), step(t("Deploy"), deploy.state, deploy.item)];
 }
 
 function shipping(card) {
@@ -161,10 +192,11 @@ export function stagesOf(card) {
   const reach = reachOf(card);
   const live = liveState(card);
   return STAGES.map((spec, index) => {
-    const ended = index === reach && reach === STAGES.length - 1 && !shipping(card);
+    const ended = index === reach && reach === STAGES.length - 1 && !shipping(card) && !delivering(card);
     const when = index < reach || ended ? "past" : index === reach ? "now" : "next";
     const steps = STEPS[spec.stage](card, when, live);
-    return { id: spec.stage, name: (NAMES[spec.stage] || spec.name)(), when, steps, side: when === "now" ? countOf(steps) : "" };
+    const mark = when === "now" && delivering(card) ? "delivery" : spec.stage;
+    return { id: spec.stage, mark, name: (NAMES[spec.stage] || spec.name)(), when, steps, side: when === "now" ? countOf(steps) : "" };
   });
 }
 
@@ -177,4 +209,11 @@ export function neighbours(state, id) {
 
 export function changed(card, doc) {
   return Boolean(card?.worktree && doc?.diff && card.pull?.state !== "MERGED");
+}
+
+export function reviewState(card, doc) {
+  if (changed(card, doc)) return "ready";
+  if (reachOf(card) === STAGES.length - 1) return "over";
+  if (!card.worktree || typeof doc?.diff === "string") return "none";
+  return doc?.diffError ? "failed" : "loading";
 }

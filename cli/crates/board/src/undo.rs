@@ -40,6 +40,9 @@ impl Flow {
         if card.is("state", "running") {
             return Err("stop the agent before rewinding its code".to_string());
         }
+        if self.runner.alive(id) {
+            self.runner.halt(id);
+        }
         tasks::rewind(&self.programs, &card, (&at, &self.random.uuid()))?;
         self.note(id, "Code rewind successful");
         self.delivery.measure(self, id)

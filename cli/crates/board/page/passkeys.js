@@ -25,7 +25,7 @@ function secret(label) {
 }
 
 export function passkeysField(load) {
-  const element = h("div.us-passkeys", {}, h("p.set-empty", {}, t("Loading…")));
+  const element = h("div.us-passkeys", {}, h("p.set-quiet", {}, t("Loading…")));
   let me = null;
   let held = [];
   let removing = "";
@@ -34,7 +34,14 @@ export function passkeysField(load) {
   let problem = "";
 
   function line(...children) {
-    return h("div.set-line", {}, h("span.set-tile", {}, passkeyMark()), ...children);
+    return h("div.set-line", {}, passkeyMark(), ...children);
+  }
+
+  function begin() {
+    adding = true;
+    removing = "";
+    problem = "";
+    if (me) paint();
   }
 
   function failed() {
@@ -73,7 +80,7 @@ export function passkeysField(load) {
     const row = h(
       "li.set-item.us-asking",
       { onkeydown: onEnter(go) },
-      line(h("span.set-name", {}, passkey.name), password, h("button.btn.sure", { type: "button", disabled: busy, onclick: go }, t("Remove")), h("button.icon-btn", { type: "button", "aria-label": t("Cancel"), "data-tip": t("Cancel"), onclick: close }, icon("x"))),
+      line(h("span.set-two", {}, h("strong", {}, passkey.name)), password, h("button.btn.sure", { type: "button", disabled: busy, onclick: go }, t("Remove")), h("button.icon-btn", { type: "button", "aria-label": t("Cancel"), "data-tip": t("Cancel"), onclick: close }, icon("x"))),
       failed(),
     );
     requestAnimationFrame(() => !busy && password.focus({ preventScroll: true }));
@@ -82,8 +89,8 @@ export function passkeysField(load) {
 
   function keptRow(passkey) {
     if (removing === passkey.id) return removeRow(passkey);
-    const remove = h("button.btn", { type: "button", "aria-label": `${t("Remove")} ${passkey.name}`, onclick: () => ((removing = passkey.id), (adding = false), (problem = ""), paint()) }, t("Remove"));
-    return h("li.set-item", {}, line(h("span.set-name", {}, passkey.name), h("span.set-note", {}, whenOf(passkey)), remove));
+    const remove = h("button.btn.ghost", { type: "button", "aria-label": `${t("Remove")} ${passkey.name}`, onclick: () => ((removing = passkey.id), (adding = false), (problem = ""), paint()) }, t("Remove"));
+    return h("li.set-item", {}, line(h("span.set-two", {}, h("strong", {}, passkey.name), h("small", {}, whenOf(passkey))), remove));
   }
 
   function addRow() {
@@ -103,20 +110,21 @@ export function passkeysField(load) {
   function paint() {
     const why = missing(me);
     const rows = [...held.map(keptRow), adding ? addRow() : null];
-    const add = why ? h("p.set-note.us-why", {}, why) : h("button.chip.add.us-add", { type: "button", disabled: adding, onclick: () => ((adding = true), (removing = ""), (problem = ""), paint()) }, icon("plus"), t("Add a passkey"));
+    const add = why ? h("p.set-quiet", {}, why) : adding ? null : h("button.btn", { type: "button", onclick: begin }, held.length ? t("Add a passkey") : t("Create passkey"));
     const kept = h("input.us-file", { name: "username", autocomplete: "username", value: state.person, tabindex: "-1", "aria-hidden": "true", readonly: true });
-    replace(element, rows.some(Boolean) ? h("ul.set-list", {}, rows) : null, add, kept);
+    replace(element, rows.some(Boolean) ? h("ul", {}, rows) : null, add, kept);
   }
 
   return {
     element,
+    add: begin,
     show(account, told) {
       me = told;
       held = account.passkeys || [];
       paint();
     },
-    note(text) {
-      replace(element, h("div.set-empty", {}, text));
+    note(told) {
+      replace(element, typeof told === "string" ? h("p.set-quiet", {}, told) : told);
     },
   };
 }

@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 const BYTES: usize = 32;
 const CODE_LASTS: Duration = Duration::from_secs(120);
-const ENTRY_LASTS: Duration = Duration::from_secs(12 * 3600);
+const CODED_LASTS: Duration = Duration::from_secs(12 * 3600);
 const MOST: usize = 1_000;
 const SIGNING: usize = 4;
 
@@ -116,30 +116,12 @@ impl Door {
             return None;
         }
         let principal = found.principal.clone();
-        let until = now() + ENTRY_LASTS.as_secs();
-        let mark = None;
-        let entry = held.entries.put(Entry {
-            principal,
-            mark,
-            until,
-        });
+        let until = now() + CODED_LASTS.as_secs();
+        let entry = held.entries.put(Entry::ending(principal, None, until));
         if entry.is_ok() {
             held.codes.remove(credential);
         }
         Some(entry)
-    }
-
-    fn begin(
-        &self,
-        principal: Principal,
-        mark: Option<String>,
-        lasts: Duration,
-    ) -> Result<String, String> {
-        self.held().entries.put(Entry {
-            principal,
-            mark,
-            until: now() + lasts.as_secs(),
-        })
     }
 
     pub fn redeem(&self, code: &str) -> Result<Option<String>, String> {
@@ -151,7 +133,8 @@ impl Door {
         let Some((principal, mark)) = known.zip(self.identity.mark(credential)) else {
             return Ok(None);
         };
-        self.begin(principal, Some(mark), ENTRY_LASTS).map(Some)
+        let entry = Entry::renewing(principal, mark);
+        self.held().entries.put(entry).map(Some)
     }
 
     pub(crate) fn in_turn<T>(&self, work: impl FnOnce() -> T) -> Result<T, String> {
@@ -182,7 +165,9 @@ impl Door {
     }
 
     pub fn admit(&self, admitted: Admitted) -> Result<String, String> {
-        self.begin(admitted.principal, None, admitted.lasts)
+        let until = now() + admitted.lasts.as_secs();
+        let entry = Entry::ending(admitted.principal, None, until);
+        self.held().entries.put(entry)
     }
 
     pub fn inside(&self, entry: &str) -> Option<Principal> {
@@ -192,7 +177,7 @@ impl Door {
             None => Some(found.principal),
         };
         let current = current.filter(|person| (self.standing)(person));
-        if current.is_none() || found.until <= now() {
+        if current.is_none() {
             self.leave(entry);
             return None;
         }
@@ -201,6 +186,28 @@ impl Door {
 
     pub fn leave(&self, entry: &str) {
         self.held().entries.remove(entry);
+    }
+
+    pub fn left(&self, entry: &str) -> u32 {
+        self.held().entries.left(entry)
+    }
+
+    pub fn stay(&self, entry: &str) -> bool {
+        let inside = self.inside(entry).is_some();
+        if inside {
+            self.held().entries.renew(entry);
+        }
+        inside
+    }
+
+    pub fn alone(&self, entry: &str) -> Option<(Principal, usize)> {
+        let person = self.inside(entry)?;
+        let mut held = self.held();
+        held.codes.retain(|_, each| each.principal.id != person.id);
+        held.grants
+            .retain(|_, each| each.entry.principal.id != person.id);
+        let ended = held.entries.alone(entry, &person.id);
+        Some((person, ended))
     }
 }
 

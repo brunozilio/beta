@@ -2,21 +2,28 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::console::offered;
 use crate::images;
+use crate::opinion::ordered;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
 use crate::projects::Project;
 use crate::routes::{Call, Told, effort, refuse};
-use crate::settings::{Settings, own_choice};
-use crate::value::{cut, holds, object, said, set, string, text};
+use crate::settings::{Settings, own_choice, own_review, own_tiers};
+use crate::tiers;
+use crate::titles;
+use crate::value::{holds, object, said, set, string, text};
 use access::Role;
 use json::Value;
 
+fn known(settings: &Settings, models: &[String], given: &str) -> bool {
+    let listing = models.len() <= settings.models.len() && given.contains(':');
+    offered(given) && (listing || models.iter().any(|model| model == given))
+}
+
 impl Board {
-    fn models(&self, settings: &Settings, person: &Person) -> Vec<String> {
-        let owner = Owner::from(person);
-        let mut models = self.mine.models(&owner);
+    fn models(&self, settings: &Settings, owner: &Owner) -> Vec<String> {
+        let mut models = self.mine.models(owner);
         let allowed = Allowed::load(&self.flow.data);
-        let shared = allowed.is_ok_and(|allowed| allowed.to(&owner, true).shared);
+        let shared = allowed.is_ok_and(|allowed| allowed.to(owner, true).shared);
         let lent = shared.then(|| [self.console.models(), settings.models.clone()].concat());
         for model in lent.unwrap_or_default() {
             if !models.contains(&model) {
@@ -29,13 +36,39 @@ impl Board {
 
     pub(crate) fn chosen_model(&self, person: &Person, given: &str) -> String {
         let settings = self.settings_of(person);
-        let models = self.models(&settings, person);
-        let listing = models.len() <= settings.models.len() && given.contains(':');
-        let known = offered(given) && (listing || models.iter().any(|model| model == given));
-        match known && given != settings.model {
+        let models = self.models(&settings, &Owner::from(person));
+        match known(&settings, &models, given) && given != settings.model {
             true => given.to_string(),
             false => String::new(),
         }
+    }
+
+    pub(crate) fn readers(&self, card: &Card, person: &Person) -> Vec<String> {
+        let settings = self.settings();
+        let owner = Owner::of(card).unwrap_or_else(|| Owner::from(person));
+        let own = match owner.runs_it {
+            true => String::new(),
+            false => own_review(&owner.folder(&self.flow.delivery.home)),
+        };
+        let current = match card.text("model") {
+            "" => self.flow.default_model(card),
+            model => model.to_string(),
+        };
+        let task = card.0.get("tiers").and_then(|tiers| tiers.get("review"));
+        let task = task.map_or("", |review| text(review, "model"));
+        let chosen = [task, &own, &settings.review];
+        let chosen = chosen.into_iter().find(|model| !model.is_empty());
+        ordered(
+            self.models(&settings, &owner),
+            &current,
+            chosen.unwrap_or(""),
+        )
+    }
+
+    pub(crate) fn chosen_tiers(&self, person: &Person, given: &Value) -> Value {
+        let settings = self.settings_of(person);
+        let models = self.models(&settings, &Owner::from(person));
+        tiers::read(given, |model| known(&settings, &models, model))
     }
 
     fn settings_of(&self, person: &Person) -> Settings {
@@ -44,7 +77,9 @@ impl Board {
         if owner.runs_it {
             return settings;
         }
-        let (model, effort) = own_choice(&owner.folder(&self.flow.delivery.home));
+        let folder = owner.folder(&self.flow.delivery.home);
+        let (model, effort) = own_choice(&folder);
+        tiers::laid(&own_tiers(&folder), &mut settings.tiers);
         if !model.is_empty() {
             settings.model = model;
         }
@@ -91,7 +126,8 @@ impl Board {
             true => self.console.card(&settings.effort).0,
             false => Value::Null,
         };
-        let models = self.models(&settings, person).iter().map(string).collect();
+        let models = self.models(&settings, &Owner::from(person));
+        let models = models.iter().map(string).collect();
         let (squad, squads) = self.squad_of(person)?;
         Ok(object(vec![
             ("name", string(sys::brand::name())),
@@ -103,6 +139,7 @@ impl Board {
             ("model", string(&settings.model)),
             ("models", Value::Array(models)),
             ("effort", string(&settings.effort)),
+            ("tiers", settings.tiers.clone()),
             ("connections", connections),
             ("skills", Value::Array(Vec::new())),
             ("menu", self.console.menu()),
@@ -116,8 +153,9 @@ impl Board {
 
     pub(crate) fn made(&self, call: &Call) -> Told {
         let body = &call.body;
-        let title = said(body.get("title")).trim().to_string();
-        if title.is_empty() {
+        let rest = said(body.get("description"));
+        let named = titles::named(said(body.get("title")).trim(), &rest);
+        if named.title.is_empty() {
             return Err(refuse(400, "write what the task is about"));
         }
         let project = said(body.get("project"));
@@ -128,11 +166,15 @@ impl Board {
         }
         let model = self.chosen_model(call.person, text(body, "model"));
         let mut fields = vec![
-            ("title", string(cut(&title, 200))),
-            ("description", string(said(body.get("description")))),
+            ("title", string(named.title)),
+            ("description", string(named.description)),
+            (titles::BY, string(named.by)),
             ("project", string(project)),
             ("model", string(model)),
         ];
+        let tiers = body.get("tiers");
+        let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
+        fields.extend(tiers.map(|tiers| ("tiers", tiers)));
         fields.extend(effort(body).map(|effort| ("effort", string(effort))));
         let id = self.flow.random.uuid();
         let given = images::read(body).map_err(|why| refuse(400, &why))?;
@@ -145,6 +187,7 @@ impl Board {
         call.person.takes(&mut card);
         let card = self.flow.store.add(card, true);
         self.flow.runner.acting(card.id(), call.person);
+        self.flow.titled(card.id());
         if holds(body.get("start")) {
             self.flow.start(card.id(), (String::new(), true));
         }

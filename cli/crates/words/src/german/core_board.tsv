@@ -82,7 +82,7 @@ your role on this server does not allow that; ask whoever manages it	deine Rolle
 {} open tasks belong to this project; finish or delete them first	{} offene Aufgaben gehören zu diesem Projekt; schließ sie ab oder lösche sie zuerst
 GitHub did not list the repositories: {}	GitHub hat die Repositorys nicht aufgelistet: {}
 GitHub did not say who signed in: {}	GitHub hat nicht gesagt, wer sich angemeldet hat: {}
-only an administrator adds repositories to a squad; ask one	nur ein Administrator fügt einem Squad Repositorys hinzu; frag einen
+only an administrator adds repositories to a squad; ask one	nur ein Administrator fügt einer Squad Repositorys hinzu; frag einen
 cannot clone {}: {}	{} lässt sich nicht klonen: {}
 cannot keep the sign-in: {}	die Anmeldung lässt sich nicht speichern: {}
 cannot keep {}: {}	{} lässt sich nicht speichern: {}
@@ -168,8 +168,8 @@ two clusters are named {}; name each its own	zwei Gruppen heißen {}; gib jeder 
 {} is not a picture inside the task's folder	{} ist kein Bild im Ordner der Aufgabe
 {} is over 5 MB	{} ist größer als 5 MB
 {} must be one line of {} characters at most	{} muss eine Zeile mit höchstens {} Zeichen sein
-send the id of the squad to switch to	sende die ID des Teams, zu dem gewechselt werden soll
-that squad no longer exists or is not yours; choose another	dieses Team gibt es nicht mehr oder es ist nicht deins; wähle ein anderes
+send the id of the squad to switch to	sende die ID der Squad, zu der gewechselt werden soll
+that squad no longer exists or is not yours; choose another	diese Squad gibt es nicht mehr oder sie ist nicht deine; wähle eine andere
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	sende das Briefing als Problem mit höchstens 2000 Zeichen und höchstens 20 Kriterien mit je höchstens 500 Zeichen
 write an email such as ana@example.com, or leave it empty	schreib eine E-Mail wie ana@example.com oder lass das Feld leer
 a touch's flow	der Ablauf eines geänderten Schritts
@@ -181,8 +181,8 @@ only whoever wrote a comment may change or remove it	nur wer einen Kommentar ges
 react with one of the offered reactions	reagiere mit einer der angebotenen Reaktionen
 reopen the thread to reply	öffne die Unterhaltung wieder, um zu antworten
 send the path, the side (old or new) and the line of a changed line	sende den Pfad, die Seite (old oder new) und die Zeile einer geänderten Zeile
-that line is not among the task's changes; reload the review and comment on a changed line	diese Zeile gehört nicht zu den Änderungen der Aufgabe; lade die Prüfung neu und kommentiere eine geänderte Zeile
-that thread or comment is gone; reload the review	diese Unterhaltung oder dieser Kommentar ist weg; lade die Prüfung neu
+that line is not among the task's changes; reload the review and comment on a changed line	diese Zeile gehört nicht zu den Änderungen der Aufgabe; lade das Review neu und kommentiere eine geänderte Zeile
+that thread or comment is gone; reload the review	diese Unterhaltung oder dieser Kommentar ist weg; lade das Review neu
 there are too many threads or comments here; resolve some and start another	hier sind zu viele Unterhaltungen oder Kommentare; löse einige und beginne eine neue
 there is nothing new to send; comment on a changed line first	es gibt nichts Neues zu senden; kommentiere zuerst eine geänderte Zeile
 write a comment of up to 4000 characters of plain text	schreibe einen Kommentar mit höchstens 4000 Zeichen reinem Text
@@ -192,3 +192,54 @@ the audit filter `{}` is not a time in milliseconds; pick the period again	der A
 the audit filter `{}` is too long or holds a control character; choose it again from the list	der Audit-Filter `{}` ist zu lang oder enthält ein Steuerzeichen; wähle ihn erneut aus der Liste
 the gh on the server is too old to sign in here; update gh there and connect again	das gh auf dem Server ist zu alt, um sich hier anzumelden; aktualisiere gh dort und verbinde erneut
 gh ended the sign-in without saying why; connect again	gh hat die Anmeldung ohne Angabe eines Grundes beendet; verbinde erneut
+keep the plan to {} steps at most	behalte höchstens {} Schritte im Plan
+leave at least one step in the plan	lass mindestens einen Schritt im Plan
+send the plan's steps as a list, each with its text	sende die Schritte des Plans als Liste, jeden mit seinem Text
+the plan changed meanwhile; read the new one before accepting it	der Plan hat sich inzwischen geändert; lies den neuen, bevor du ihn annimmst
+these are files to approve whole; say what to change instead	das sind Dateien, die ganz genehmigt werden; sage stattdessen, was zu ändern ist
+this plan has no steps to change; say what to change instead	dieser Plan hat keine Schritte zum Ändern; sage stattdessen, was zu ändern ist
+those steps are not the plan's; open the task again	diese Schritte gehören nicht zum Plan; öffne die Aufgabe erneut
+write each step in 1 to {} characters	schreibe jeden Schritt mit 1 bis {} Zeichen
+write each step on one line of plain text	schreibe jeden Schritt in eine Zeile einfachen Text
+The server stopped during the second opinion; ask again	Der Server hielt während der zweiten Meinung an; frage erneut
+a second opinion is already being read; wait for it or stop it	eine zweite Meinung läuft bereits; warte darauf oder halte sie an
+choose one of the models offered for the second opinion	wähle eines der angebotenen Modelle für die zweite Meinung
+send, ignore or bring back a point of the second opinion	sende, ignoriere oder hole einen Punkt der zweiten Meinung zurück
+that code changed since the second opinion; ask again	dieser Code hat sich seit der zweiten Meinung geändert; frage erneut
+that model gave no answer; ask again or choose another model	dieses Modell gab keine Antwort; frage erneut oder wähle ein anderes Modell
+that model's answer could not be read; ask again or choose another model	die Antwort dieses Modells war nicht lesbar; frage erneut oder wähle ein anderes Modell
+that point of the second opinion is gone; reload the review	dieser Punkt der zweiten Meinung ist weg; lade das Review neu
+the second opinion took too long; ask again or choose another model	die zweite Meinung dauerte zu lange; frage erneut oder wähle ein anderes Modell
+there are no changes to read yet	es gibt noch keine Änderungen zu lesen
+these changes are too big for a second opinion; review them by hand	diese Änderungen sind zu groß für eine zweite Meinung; prüfe sie von Hand
+wait for the agent to finish, then ask for a second opinion	warte, bis der Agent fertig ist, und bitte dann um eine zweite Meinung
+Always accepted	Immer angenommen
+Accepted by a rule	Durch eine Regel angenommen
+a squad holds at most 50 rules; remove one first	eine Squad hat höchstens 50 Regeln; entferne zuerst eine
+accept it a few more times before making a rule of it	nehmen Sie es noch einige Male an, bevor Sie eine Regel daraus machen
+it is too large	sie ist zu groß
+name the squad and the rule to remove	nenne die Squad und die zu entfernende Regel
+only an operator may make a rule; accept this one instead	nur ein Operator darf eine Regel anlegen; nehmen Sie nur diese an
+that rule was already removed	diese Regel wurde bereits entfernt
+this cannot become a rule; accept it instead	daraus kann keine Regel werden; nehmen Sie es dieses Mal an
+your rules cover only the tasks you own; accept this one instead	Ihre Regeln gelten nur für Ihre eigenen Aufgaben; nehmen Sie nur diese an
+{} already has access	{} hat bereits Zugriff
+keep the title within 200 characters; write the rest as a message	halte den Titel unter 200 Zeichen; schreib den Rest als Nachricht
+that text is over {} characters; shorten it or send it in parts	dieser Text ist länger als {} Zeichen; kürze ihn oder sende ihn in Teilen
+send at most {} comments at a time	sende höchstens {} Kommentare auf einmal
+the check of the task's folder gave no answer; try again	die Prüfung des Aufgabenordners gab keine Antwort; versuche es erneut
+Resolve the conflict with the base branch	Den Konflikt mit dem Basis-Branch lösen
+Fix the failing checks	Die fehlgeschlagenen Prüfungen beheben
+pull request #{} conflicts with its base; resolve the conflict first	Pull Request #{} steht im Konflikt mit seiner Basis; löse zuerst den Konflikt
+pick what to fix: conflict or checks	wähle, was behoben werden soll: conflict oder checks
+the pull request no longer needs that	der Pull Request braucht das nicht mehr
+the agent is already on it	der Agent ist schon dabei
+The merge still has conflicts, so nothing was pushed; ask the agent to finish it	Der Merge hat noch Konflikte, daher wurde nichts gepusht; bitte den Agenten, ihn abzuschließen
+the agent is still working; wait for it to finish or stop it first	der Agent arbeitet noch; warte, bis er fertig ist, oder stoppe ihn zuerst
+the agent is waiting for an answer; answer it or stop it first	der Agent wartet auf eine Antwort; antworte oder stoppe ihn zuerst
+cannot make {}: {}	{} konnte nicht angelegt werden: {}
+cannot write {} in {}: {}	{} konnte in {} nicht geschrieben werden: {}
+{} has no branch git can read	{} hat keinen Branch, den git lesen kann
+{} is no longer the worktree this task was given, so git does not run there	{} ist nicht mehr der Worktree dieser Aufgabe, daher läuft git dort nicht
+Back to the delivery; the plan accepted before still stands	Zurück zur Auslieferung; der zuvor angenommene Plan gilt weiter
+this task has no open pull request to go back to	diese Aufgabe hat keinen offenen Pull Request, zu dem sie zurückkann

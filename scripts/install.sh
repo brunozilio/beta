@@ -6,6 +6,8 @@ repository="@repository@"
 releases="${INSTALL_FROM:-https://github.com/$repository/releases}"
 role="${1:-}"
 domain="${2:-}"
+now=""
+if [ "$domain" = --now ]; then now=yes domain=""; fi
 
 say() { printf '%s\n' "$*"; }
 fail() {
@@ -18,6 +20,10 @@ if [ "$(id -u)" = 0 ]; then sudo=""; else sudo="sudo"; fi
 unit="/etc/systemd/system/$name.service"
 proxy="/etc/caddy/Caddyfile"
 door="127.0.0.1:4749"
+guard="$name-metadata-block.service"
+guarded="/etc/systemd/system/$guard"
+metadata="169.254.169.254 169.254.170.2 169.254.170.23 169.254.0.23 169.254.42.42 100.100.100.200"
+metadata6="fd00:ec2::254 fd00:ec2::23 fd20:ce::254"
 
 root() {
   if [ -z "$sudo" ]; then "$@"; return; fi
@@ -26,7 +32,7 @@ root() {
 }
 
 usage() {
-  fail "use it with nothing, or with install [domain], update, start, stop, status, password or uninstall"
+  fail "use it with nothing, or with install [domain], update [--now], start, stop, status, password or uninstall"
 }
 
 talks() { (: </dev/tty) 2>/dev/null; }
@@ -96,16 +102,20 @@ checked() {
   [ "${given%% *}" = "$wanted" ] || fail "the download does not match its checksum; run this again"
 }
 
-program() {
-  version=$(newest)
+fetched() {
   built="$name-$version-$(target)"
+  [ -z "${work:-}" ] || rm -rf "$work"
   work=$(mktemp -d)
-  trap 'rm -rf "$work"' EXIT INT TERM
+  trap 'rm -rf "$work"' EXIT
+  trap 'exit 130' HUP INT TERM
   say "Downloading $name $version..."
   download "$releases/download/$version/$built.tar.gz" "$work/program.tar.gz"
   download "$releases/download/$version/$built.tar.gz.sha256" "$work/program.sha256"
   checked "$work/program.tar.gz" "$work/program.sha256"
-  tar -xzf "$work/program.tar.gz" -C "$work"
+  tar -xzf "$work/program.tar.gz" -C "$work" || fail "cannot unpack $built"
+}
+
+placed() {
   if [ -z "$role" ] && [ -n "${INSTALL_INTO:-}" ]; then
     folder="$INSTALL_INTO"
     put=""
@@ -121,6 +131,12 @@ program() {
   $put chmod 755 "$folder/.$name.new"
   $put mv -f "$folder/.$name.new" "$folder/$name"
   $put rm -f "$folder/$name-board"
+}
+
+program() {
+  version=$(newest)
+  fetched
+  placed
 }
 
 refresh() {
@@ -168,6 +184,43 @@ containers() {
   fi
   root systemctl enable --now docker >/dev/null 2>&1 || fail "Docker did not start; see: systemctl status docker"
   root usermod -aG docker "$1"
+}
+
+guarding() {
+  cat <<'UNIT' | sed -e "s/@tool@/$name/g" -e "s/@four@/$metadata/g" -e "s/@six@/$metadata6/g"
+[Unit]
+Description=Keep the containers of @tool@ away from the cloud's metadata service
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for to in @four@; do for kind in tcp udp; do set -- DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; iptables -w -C "$$@" 2>/dev/null || iptables -w -I "$$@" || exit 1; done; while iptables -w -D DOCKER-USER -i docker0 -d $$to -j REJECT 2>/dev/null; do :; done; done'
+ExecStart=-/bin/sh -c 'for to in @six@; do for kind in tcp udp; do set -- DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; ip6tables -w -C "$$@" 2>/dev/null || ip6tables -w -I "$$@" || exit 1; done; done'
+ExecStop=-/bin/sh -c 'for kind in tcp udp; do for to in @four@; do iptables -w -D DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; done; for to in @six@; do ip6tables -w -D DOCKER-USER -i docker0 -d $$to -p $$kind ! --dport 53 -j REJECT; done; done 2>/dev/null'
+
+[Install]
+WantedBy=docker.service
+UNIT
+}
+
+guards() {
+  draft=$(mktemp) || return 1
+  guarding >"$draft"
+  if cmp -s "$draft" "$guarded" && systemctl is-active --quiet "$guard"; then
+    rm -f "$draft"
+    return
+  fi
+  root install -m 644 "$draft" "$guarded" && root systemctl daemon-reload &&
+    root systemctl enable "$guard" && root systemctl restart "$guard"
+  code=$?
+  rm -f "$draft"
+  return "$code"
+}
+
+kept_away() {
+  if has docker; then (guards) >/dev/null 2>&1 || true; fi
 }
 
 service() {
@@ -340,6 +393,7 @@ install_server() {
   person=$(account)
   program
   containers "$person"
+  kept_away
   if [ -n "$domain" ]; then
     as "$person" "/usr/local/bin/$name" server url "https://$domain" >/dev/null
     published
@@ -350,11 +404,80 @@ install_server() {
   told "$person"
 }
 
-update_server() {
-  installed
-  program
+wanted() {
+  asked=$(newest) || return 1
+  if [ -n "${VERSION:-}" ] && [ -n "${UPDATE_NEWER:-}" ] && found=$(VERSION="" newest 2>/dev/null); then
+    printf '%s\n%s\n' "$asked" "$found" | sort -V | tail -n 1
+  else
+    echo "$asked"
+  fi
+}
+
+renewed() {
+  later=$(wanted 2>/dev/null) || return 1
+  [ "$later" != "$version" ] || return 1
+  version="$later"
+  fetched
+}
+
+busy() {
+  count=$(as "$person" "/usr/local/bin/$name" daemon busy </dev/null 2>/dev/null) || return 1
+  case "$count" in
+    "" | 0 | *[!0-9]*) return 1 ;;
+    1) tasks="1 task" ;;
+    *) tasks="$count tasks" ;;
+  esac
+}
+
+quiet() {
+  while busy; do
+    if [ "$spent" -ge "$limit" ]; then
+      say "Updating with $tasks still under way."
+      return 1
+    fi
+    if [ "$spent" = 0 ]; then
+      say "Waiting up to $((limit / 60)) minutes for $tasks under way; to go at once: $name cloud update --now"
+    fi
+    sleep "$pause"
+    spent=$((spent + pause))
+  done
+}
+
+settled() {
+  person=$(account)
+  spent=0
+  limit=${UPDATE_WAIT:-1800}
+  pause=${UPDATE_PAUSE:-15}
+  if [ -n "$now" ]; then limit=0; fi
+  while quiet; do
+    if [ "$spent" = 0 ] || ! renewed; then return; fi
+  done
+  if [ "$spent" != 0 ]; then renewed || true; fi
+}
+
+current() {
+  cmp -s "$work/$built/$name" "/usr/local/bin/$name" && systemctl is-active --quiet "$name"
+}
+
+replaced() {
+  exec 9<"$unit"
+  if has flock; then flock 9; fi
+  if current; then return; fi
+  trap '' HUP INT TERM
+  placed
   root systemctl restart "$name"
   up
+}
+
+update_server() {
+  installed
+  version=$(wanted)
+  fetched
+  if ! current; then
+    settled
+    replaced
+  fi
+  kept_away
   say "$name $version is running."
 }
 
@@ -371,6 +494,9 @@ show_status() {
   installed
   state=$(systemctl is-active "$name" || true)
   say "$name is $state."
+  if has docker && ! systemctl is-active --quiet "$guard"; then
+    say "The agent's commands can reach this machine's cloud metadata service, if it has one; see: systemctl status $guard"
+  fi
   say "Logs: journalctl -u $name"
 }
 
@@ -381,6 +507,10 @@ uninstall_server() {
   ask "This removes the server and keeps its data. Type $name to go on: "
   [ "$answer" = "$name" ] || fail "nothing was removed"
   root systemctl disable --now "$name" >/dev/null 2>&1 || true
+  if [ -f "$guarded" ]; then
+    root systemctl disable --now "$guard" >/dev/null 2>&1 || true
+    root rm -f "$guarded"
+  fi
   root rm -f "$unit" "/usr/local/bin/$name" "/usr/local/bin/$name-board"
   root systemctl daemon-reload
   if [ -f "$proxy" ] && grep -q "^# $name server$" "$proxy"; then
@@ -438,6 +568,7 @@ there() {
   given=""
   if [ -n "${INSTALL_FROM:-}" ]; then given="INSTALL_FROM=$(quoted "$INSTALL_FROM"); export INSTALL_FROM; "; fi
   if [ -n "${VERSION:-}" ]; then given="${given}VERSION=$(quoted "$VERSION"); export VERSION; "; fi
+  if [ -n "${UPDATE_WAIT:-}" ]; then given="${given}UPDATE_WAIT=$(quoted "$UPDATE_WAIT"); export UPDATE_WAIT; "; fi
   order="${given}script=\$(curl -fsSL $(quoted "$from/install.sh")) && printf \"%s\\n\" \"\$script\" | sh -s -- $1"
   reach "sh -c $(quoted "$order")" -t </dev/tty
 }
@@ -701,7 +832,7 @@ elsewhere() {
     exit
   fi
   [ -n "$target" ] || fail "the machine $machine was not finished; remove it with: $name cloud uninstall"
-  there "$role"
+  there "$role${now:+ --now}"
   if [ "$role" = install ]; then from_here; fi
   exit
 }

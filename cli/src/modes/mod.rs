@@ -1,14 +1,17 @@
 mod accept_edits;
 mod always;
 mod bypass;
+mod contained;
 mod default;
 mod judge;
+mod leaving;
 mod plan;
 #[cfg(test)]
 mod testing;
 mod told;
 
 pub use always::{Always, relayed_path, remember_relayed, scope};
+pub use contained::Contained;
 pub use judge::{Current, judge};
 use sdk::{Attempt, Decision};
 pub use told::told;

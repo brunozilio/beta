@@ -15,7 +15,7 @@ export function replaced(text, token, caret, word) {
 
 export function titled(text) {
   const [title, ...rest] = text.split("\n");
-  return { title: title.trim(), description: rest.join("\n").trim() };
+  return { title: title.trim(), description: rest.join("\n").trimEnd() };
 }
 
 export function sendable({ text, images, titled: needsTitle }) {
@@ -88,6 +88,18 @@ export function createDrafts() {
       slots.set(key, at);
       if (!waiting.text && !waiting.images.length) return null;
       return { text: draft.text.trim() ? editedText(waiting.text, draft.text) : waiting.text, images: [...waiting.images, ...draft.images] };
+    },
+    texts(draft) {
+      at.draft = draft;
+      return [...slots.values()].filter((each) => each.draft.text.trim()).map((each) => [each.key, each.draft.text]);
+    },
+    fill(texts, draft) {
+      at.draft = draft;
+      for (const [key, text] of texts) {
+        const slot = slotOf(key);
+        slot.draft = { ...slot.draft, text: editedText(text, slot.draft.text) };
+      }
+      return at.draft;
     },
     give(slot, draft, change) {
       const to = slotOf(slot.key);

@@ -1,23 +1,24 @@
 use crate::acts::Noted;
 use crate::card::{Card, mode_for, spoken};
 use crate::delivery::Delivery;
-use crate::events::PLANS;
+use crate::fixing::spoken_over;
 use crate::images;
 use crate::machine::{Programs, now};
-use crate::outline::planned;
+use crate::opinion::Readers;
 use crate::people::Person;
 use crate::projects::{Projects, kept, remembered};
-use crate::prompts::{LOOK, following, planning};
+use crate::prompts::{LOOK, again, following, planning};
+use crate::resuming::{building, standing};
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
 use crate::store::Store;
 use crate::tasks;
 use crate::undo::checkpointed;
 use crate::value::{figure, object, set, string, text};
+use access::People;
 use json::Value;
 use sdk::ports::Random;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::thread;
 
@@ -35,21 +36,8 @@ pub struct Flow {
     pub data: PathBuf,
     pub noted: Noted,
     pub roster: Arc<Roster>,
-}
-
-fn drafted(card: &Card, path: Option<&str>) -> String {
-    let root = Path::new(card.text("worktree"));
-    let (Some(path), true) = (path, root.is_absolute()) else {
-        return String::new();
-    };
-    let plans = fs::canonicalize(root.join(PLANS));
-    let file = fs::canonicalize(root.join(path));
-    match (plans, file) {
-        (Ok(plans), Ok(file)) if file.starts_with(&plans) && file.is_file() => {
-            fs::read_to_string(file).unwrap_or_default()
-        }
-        _ => String::new(),
-    }
+    pub readers: Arc<Readers>,
+    pub people: Arc<dyn People>,
 }
 
 impl Flow {
@@ -169,6 +157,7 @@ impl Flow {
             let plan = || planning(&card, project.as_ref());
             let prompt = match (feedback.is_empty(), card.text("session").is_empty()) {
                 (true, _) => plan(),
+                (false, false) if said => again(&feedback),
                 (false, false) => feedback,
                 (false, true) => format!(
                     "{}\n\nThe person asked for changes to the previous plan:\n{feedback}",
@@ -199,6 +188,7 @@ impl Flow {
         let item = text(&said, "id").to_string();
         self.store.change(id, |card| {
             card.push(said);
+            spoken_over(card, words);
             card.say("effort", effort);
         });
         let words = match words {
@@ -222,8 +212,14 @@ impl Flow {
                 return flow.turn(id, words, &images);
             }
             let card = flow.card(id)?;
+            let words = flow.repaired(&card, words)?;
             let project = flow.projects.of(&card);
-            flow.turn(id, following(&card, &words, project.as_ref()), &images)
+            let standing = match card.text("session").is_empty() && building(&card) {
+                true => standing(&flow.programs, &card),
+                false => String::new(),
+            };
+            let told = following(&card, (&words, &standing), project.as_ref());
+            flow.turn(id, told, &images)
         });
     }
 
@@ -257,7 +253,7 @@ impl Flow {
         }
         self.remember(id, result.unwrap_or(""))?;
         let card = self.card(id)?;
-        if !ended.ok || card.is("state", "running") {
+        if !ended.ok || matches!(card.text("state"), "running" | "waiting") {
             return Ok(());
         }
         if card.is("column", "planning") && !card.is("planState", "pending") {
@@ -265,31 +261,15 @@ impl Flow {
             return Ok(());
         }
         if card.0.get("pull").is_some_and(|pull| *pull != Value::Null) {
-            return self.delivery.publish(self, id);
+            self.delivery.publish(self, id)?;
+            if card.is("column", "working") {
+                self.store.change(id, |card| card.say("column", "review"));
+            }
+            return Ok(());
         }
         if card.is("column", "working") && card.is("planState", "accepted") {
             return self.delivery.deliver(self, id, result.unwrap_or(""));
         }
         Ok(())
     }
-
-    fn planned(&self, card: &Card, ended: &Ended) {
-        let plan = match ended.folded.plan.as_deref() {
-            Some(plan) if !plan.is_empty() => plan.to_string(),
-            _ => drafted(card, ended.folded.plan_path.as_deref()),
-        };
-        let plan = plan.trim();
-        if plan.is_empty() || card.is("plan", plan) {
-            return;
-        }
-        self.store.change(card.id(), |card| {
-            card.say("plan", plan);
-            card.say("planState", "pending");
-            card.say("state", "waiting");
-            card.push(planned(plan));
-        });
-    }
 }
-
-#[cfg(test)]
-mod tests;

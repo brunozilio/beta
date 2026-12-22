@@ -5,48 +5,57 @@ import { t } from "./words.js";
 
 const MARKS = { done: () => glyph("done"), need: () => glyph("wait"), work: () => working(), fail: () => glyph("fail"), todo: () => glyph("box") };
 
+const tipOf = (each) => ({ "data-side": "right", ...(each.title ? { "data-tip": each.title } : { "data-whole": ".step-name" }) });
 const TONES = { need: () => t("Waiting|state"), fail: () => t("Failed|state") };
 
-export function stageNow(stage, tone) {
+export function stageSaid(name, tone) {
   const told = TONES[tone];
-  const label = told ? `${stage.name} · ${told()}` : stage.name;
-  return h(`span.stage-at${told ? `.${tone}` : ""}`, { role: "img", "aria-label": label, "data-tip": label }, stageMark(stage.id));
+  return told ? `${name} · ${told()}` : name;
 }
 
-function step(each, { picked, onPick }) {
-  const inside = [h("span.step-i", {}, MARKS[each.state]()), h("span.step-name", {}, each.name)];
-  if (!each.item) return h("li", {}, h(`div.step.${each.state}.still`, { title: each.name }, inside));
-  const on = picked === each.item;
-  return h("li", {}, h(`button.step.${each.state}${on ? ".on" : ""}`, { type: "button", title: each.name, "aria-current": on ? "step" : null, onclick: () => onPick(each.item) }, inside));
+export function stageNow(stage, tone) {
+  const label = stageSaid(stage.name, tone);
+  return h(`span.stage-at${TONES[tone] ? `.${tone}` : ""}`, { role: "img", "aria-label": label, "data-tip": label }, stageMark(stage.mark || stage.id));
 }
 
-function sideOf(stage) {
-  if (stage.when === "past") return glyph("check", 12);
-  return stage.side || null;
+const done = (each) => each.state === "done";
+
+export function stepRow(each, onStep) {
+  const read = each.reading && done(each);
+  const inside = [
+    h("span.step-i", read ? { role: "img", "aria-label": t("Reviewed") } : {}, MARKS[each.state]()),
+    h("span.step-name", {}, each.name),
+    each.side ? h("span.step-side", {}, each.side) : null,
+  ];
+  const row = `li${done(each) ? ".done" : ""}${each.fill ? ".fill" : ""}`;
+  if (!each.at) return h(row, {}, h(`div.step.${each.state}.still`, tipOf(each), inside));
+  return h(row, {}, h(`button.step.${each.state}${each.on ? ".on" : ""}`, { type: "button", ...tipOf(each), "data-focus": each.key, "aria-current": each.on ? "step" : null, onclick: (event) => onStep(each.at, event) }, inside));
 }
 
-export function stagesPane(stages, { open, view, picked, onOpen, onPick }) {
-  return stages.map((stage) => {
-    const look = `section.stage-part.${stage.when}${stage.id === view ? ".in-view" : ""}`;
-    const body = stage.steps.length ? h("ol.steps", {}, stage.steps.map((each) => step(each, { picked, onPick }))) : null;
-    if (!body) return h(look, {}, h("h2", {}, h("span.stage-head.still", {}, h("span.stage-name", {}, stage.name), h("span.stage-side", {}, sideOf(stage)))));
-    const shown = open[stage.id] ?? (stage.when === "now" || stage.id === view);
-    const id = `stage-${stage.id}`;
-    return h(
-      look,
+export function stagesPane(stages, { onStage, onStep }) {
+  return stages.map((stage) =>
+    h(
+      `section.stage-part.${stage.when}${stage.shown ? ".on" : ""}${TONES[stage.tone] ? `.${stage.tone}` : ""}${stage.fill ? ".fill" : ""}`,
       {},
       h(
         "h2",
         {},
         h(
           "button.stage-head",
-          { type: "button", "aria-expanded": String(shown), "aria-controls": id, onclick: () => onOpen(stage.id, !shown) },
+          {
+            type: "button",
+            "data-focus": `stage:${stage.id}`,
+            "aria-label": [stageSaid(stage.name, stage.tone), stage.side].filter(Boolean).join(", "),
+            "aria-current": stage.shown ? "true" : null,
+            "aria-disabled": stage.off ? "true" : null,
+            onclick: (event) => stage.off || onStage(stage.id, event),
+          },
+          stageMark(stage.mark || stage.id),
           h("span.stage-name", {}, stage.name),
-          h(`span.stage-caret${shown ? ".open" : ""}`, {}, glyph("chevron", 10)),
-          h("span.stage-side", {}, sideOf(stage)),
+          stage.side ? h("span.stage-side", {}, stage.side) : null,
         ),
       ),
-      h("div.stage-fold", { id, hidden: !shown }, body),
-    );
-  });
+      stage.shown && stage.steps.length ? h(`ol.steps${stage.grow ? ".grow" : ""}`, { "aria-label": stage.name }, stage.steps.map((each) => stepRow(each, onStep))) : null,
+    ),
+  );
 }

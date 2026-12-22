@@ -1,0 +1,121 @@
+import { avatar } from "./avatar.js";
+import { card as cardOf, render, state } from "./app.js";
+import { h, icon, replace } from "./dom.js";
+import { glyph, working } from "./glyphs.js";
+import { askFix, chooseMethod, mergePulls, methodNow } from "./mergeway.js";
+import { planWaits } from "./planbar.js";
+import { webLink } from "./prrows.js";
+import { FIXES, conflicted, failedNames, isOpen, pullNext, pullsOf, sentBack } from "./pulls.js";
+import { mergeBlocked } from "./reviewfiles.js";
+import { keepFocus } from "./reviewstep.js";
+import { agentBusy } from "./stopping.js";
+import { many, t } from "./words.js";
+
+export const SETTLE = 500;
+const NAMED = 4;
+const STATES = { OPEN: () => t("open|pull"), MERGED: () => t("merged|pull"), CLOSED: () => t("closed|pull") };
+const REVIEWS = { APPROVED: () => t("Approved"), CHANGES_REQUESTED: () => t("Asked for changes"), COMMENTED: () => t("Reviewed") };
+
+const line = (look, mark, ...inside) => h(`li.pl-line${look ? `.${look}` : ""}`, {}, h("span.pl-i", {}, mark), h("span.pl-said", {}, inside));
+
+function checkLines(pull) {
+  const total = Number(pull.checksTotal) || 0;
+  if (pull.checks === "failing") {
+    const failed = failedNames(pull);
+    if (!failed.length) return [line("stop", glyph("fail"), t("Checks failing"))];
+    const shown = failed.slice(0, NAMED).map((check) => {
+      const href = webLink(check.link);
+      return line("stop", glyph("fail"), href ? h("a", { href, target: "_blank", rel: "noopener noreferrer" }, check.name) : check.name);
+    });
+    return failed.length > NAMED ? [...shown, line("stop", null, `+${failed.length - NAMED}`)] : shown;
+  }
+  if (pull.checks === "pending") return [line("", working(), t("Checks running"), h("span.pl-count", {}, `${Number(pull.checksPassed) || 0}/${total}`))];
+  if (pull.checks === "passing") return [line("pass", glyph("check"), many("{} check passed", "{} checks passed", total))];
+  return [line("quiet", null, t("No checks"))];
+}
+
+export function linesOf(pull) {
+  if (!isOpen(pull)) return [];
+  const reviews = (pull.reviews || []).filter((review) => REVIEWS[review.state]);
+  return [
+    conflicted(pull) ? line("stop", glyph("fail"), t("Conflict with {}", pull.base || t("the base"))) : pull.mergeable === "UNKNOWN" ? line("quiet", working(), t("Checking for conflicts")) : null,
+    ...checkLines(pull),
+    ...reviews.map((review) => line(review.state === "CHANGES_REQUESTED" ? "wait" : "", avatar({ name: review.by }, { tag: "span.avatar.pl-who", people: state.people }), `${review.by} · ${REVIEWS[review.state]()}`)),
+  ].filter(Boolean);
+}
+
+function headOf(pull) {
+  const href = webLink(pull.url);
+  const said = STATES[pull.state]?.() || "";
+  return h(
+    "div.pl-head",
+    {},
+    h(`span.pl-mark.${String(pull.state).toLowerCase()}`, {}, icon(pull.state === "MERGED" ? "merged" : "pull")),
+    h("b", {}, `#${pull.number}`),
+    h("span.pl-state", {}, [pull.repo, said].filter(Boolean).join(" · ")),
+    Number(pull.additions) || Number(pull.deletions) ? h("span.pl-delta", {}, h("span.d-add", {}, `+${Number(pull.additions) || 0}`), h("span.d-del", {}, `−${Number(pull.deletions) || 0}`)) : null,
+    href ? h("a.pl-view", { href, target: "_blank", rel: "noopener noreferrer", "aria-label": t("View PR"), "data-tip": t("View PR"), "data-side": "top", "data-focus": `pull:${pull.number}` }, glyph("out")) : null,
+  );
+}
+
+export function createPullBlock({ id, read = () => null, onReview = null, clock = Date.now }) {
+  const element = h("section.pl", { "aria-label": t("Pull request"), tabindex: "-1", hidden: true });
+  const method = h("button.btn.pl-method", { type: "button", "data-focus": "pull:method", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Merge method"), "data-tip": t("Merge method"), "data-side": "top", onclick: () => (shut = chooseMethod(method, update)) }, icon("down"));
+  let busy = "";
+  let shown = "";
+  let since = 0;
+  let drawn = "";
+  let shut = null;
+
+  async function act(name, work) {
+    if (busy || clock() - since < SETTLE) return;
+    busy = name;
+    update();
+    const done = await work();
+    busy = "";
+    const card = cardOf(id);
+    if (done && card && done.id === id) Object.assign(card, done);
+    drawn = "";
+    render();
+    update();
+  }
+
+  const merge = () => act("merge", () => mergePulls(id));
+  const button = (look, name, run, ...inside) => h(`button.btn${look}`, { type: "button", "data-focus": `pull:${name}`, disabled: Boolean(busy), onclick: run }, inside);
+
+  function actionOf(card, next) {
+    const fixing = next === "fixing" ? card.fixing.what : "";
+    if (fixing) return h("p.pl-now", { role: "status" }, working(), fixing === "conflict" ? t("Resolving the conflict…") : t("Fixing the check…"));
+    if (!state.may.drive) return null;
+    if (next === "busy") return h("p.pl-now", {}, agentBusy(card));
+    if (FIXES[next] && sentBack(card) && card.items.some((item) => item.status === "pending" && (item.kind === "ask" || item.kind === "dialog"))) return h("p.pl-now", {}, t("Answer the agent first"));
+    if (FIXES[next]) return button(planWaits(card) ? "" : ".primary", next, () => act(next, () => askFix(id, next)), FIXES[next]());
+    if (next === "review") return onReview ? button(".primary", "review", () => onReview(), t("Review")) : null;
+    if (next !== "merge" || mergeBlocked(card, state.may)) return null;
+    const { short, long } = methodNow();
+    const go = button(".primary", "merge", merge, busy === "merge" ? t("Merging…") : short);
+    go.setAttribute("data-tip", long);
+    go.setAttribute("data-side", "top");
+    return h("div.pl-merge", { role: "group", "aria-label": t("Merge") }, go, method);
+  }
+
+  function update() {
+    const card = cardOf(id);
+    const pulls = pullsOf(card);
+    element.hidden = !pulls.length;
+    if (!pulls.length) return;
+    const next = pullNext(card, read());
+    if (next !== shown) since = shown ? clock() : 0;
+    shown = next;
+    const whole = JSON.stringify([pulls, next, card.state, card.column, card.planState, card.items.filter((item) => item.status === "pending").length, card.fixing, busy, state.may.drive, methodNow().short]);
+    if (whole === drawn) return;
+    drawn = whole;
+    const action = actionOf(card, next);
+    keepFocus(element, () => replace(element, pulls.map((pull) => [headOf(pull), h("ul.pl-lines", {}, linesOf(pull))]), action ? h("div.pl-next", {}, action) : null));
+    if (element.contains(method)) return;
+    shut?.(false);
+    shut = null;
+  }
+
+  return { element, update, acts: () => Boolean(element.querySelector(".btn.primary")), merge: () => shown === "merge" && merge() };
+}

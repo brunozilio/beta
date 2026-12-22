@@ -264,6 +264,80 @@ fn the_sign_in_takes_the_board_s_theme_before_it_paints() {
         let theme = shown.find("/own/theme.js").unwrap();
         assert!(theme < shown.find("/own/style.css").unwrap(), "{page}");
     }
+    let place = asked(&server, "GET /own/place.js HTTP/1.1\r\nHost: localhost", "");
+    assert!(place.starts_with("HTTP/1.1 200"));
     let script = asked(&server, "GET /own/theme.js HTTP/1.1\r\nHost: localhost", "");
     assert!(script.starts_with("HTTP/1.1 200") && script.contains("board.theme"));
+}
+
+fn lasting(answer: &str) -> u64 {
+    let line = answer.lines().find(|line| line.contains("entry=")).unwrap();
+    let age = line.split("Max-Age=").nth(1).unwrap();
+    age.split(';').next().unwrap().parse().unwrap()
+}
+
+fn posting(path: &str, origin: &str, cookie: &str) -> String {
+    format!("POST {path} HTTP/1.1\r\nHost: localhost\r\nOrigin: {origin}\r\nCookie: {cookie}")
+}
+
+const HERE: &str = "http://localhost";
+
+#[test]
+fn using_the_page_gives_the_cookie_again_for_as_long_as_the_entry_lasts() {
+    let server = site(None);
+    let entered = asked(&server, &entering("localhost", HERE), ANA);
+    let days = |days: u64| days * 24 * 3600;
+    assert!(lasting(&entered).abs_diff(days(14)) <= 5, "{entered}");
+    let own = cookie(&entered);
+    let stayed = asked(&server, &posting("/api/stay", HERE, &own), "");
+    assert!(stayed.starts_with("HTTP/1.1 200") && cookie(&stayed) == own);
+    assert!(stayed.contains("HttpOnly; SameSite=Strict"));
+    assert!(lasting(&stayed).abs_diff(days(14)) <= 5, "{stayed}");
+    let foreign = asked(
+        &server,
+        &posting("/api/stay", "http://localhost:81", &own),
+        "",
+    );
+    assert!(foreign.starts_with("HTTP/1.1 403") && !foreign.contains("Set-Cookie"));
+    let outside = asked(&server, &posting("/api/stay", HERE, "entry=guess"), "");
+    assert!(outside.starts_with("HTTP/1.1 401") && !outside.contains("Set-Cookie"));
+    server.stop();
+}
+
+#[test]
+fn a_company_sign_in_keeps_the_company_s_limit_however_much_it_is_used() {
+    let door = Door::new(Arc::new(One));
+    let server = site_with(None, door.clone());
+    let head =
+        "GET /api/sso/back?state=st&code=a%20b HTTP/1.1\r\nHost: localhost\r\nCookie: sign=st";
+    let entered = asked(&server, head, "");
+    assert!(lasting(&entered) <= 60, "{entered}");
+    let own = entered
+        .lines()
+        .find(|line| line.contains("entry="))
+        .unwrap();
+    let own = own["Set-Cookie: ".len()..].split(';').next().unwrap();
+    let stayed = asked(&server, &posting("/api/stay", HERE, own), "");
+    assert!(stayed.starts_with("HTTP/1.1 200") && lasting(&stayed) <= 60);
+    server.stop();
+}
+
+#[test]
+fn a_person_signs_out_of_their_other_devices_and_stays_on_this_one() {
+    let server = site(None);
+    let enter = || cookie(&asked(&server, &entering("localhost", HERE), ANA));
+    let (here, there) = (enter(), enter());
+    let me = |cookie: &str| {
+        let head = format!("GET /api/me HTTP/1.1\r\nHost: localhost\r\nCookie: {cookie}");
+        asked(&server, &head, "")
+    };
+    let others = |origin: &str, cookie: &str| {
+        asked(&server, &posting("/api/leave/others", origin, cookie), "")
+    };
+    assert!(others("http://localhost:81", &here).starts_with("HTTP/1.1 403"));
+    assert!(me(&there).contains(r#""id":"ana""#));
+    assert!(others(HERE, &here).contains(r#"{"ended":1}"#));
+    assert!(me(&here).contains(r#""name":"ana""#) && me(&there).contains(r#""name":null"#));
+    assert!(others(HERE, &there).starts_with("HTTP/1.1 401"));
+    server.stop();
 }

@@ -2,6 +2,7 @@ use super::phone::{self, Started};
 use super::startup::{home, interactive, loaded, open};
 use crate::client::Ran;
 use crate::trail::by_hand;
+use remote::process::DAEMON;
 use std::env;
 use std::path::Path;
 use words::tr;
@@ -12,6 +13,9 @@ const VERBS: [&str; 14] = [
 ];
 
 fn named(args: &[String]) -> Option<String> {
+    if args == [DAEMON, crate::service::BUSY] {
+        return None;
+    }
     let first = args.first().filter(|each| VERBS.contains(&each.as_str()))?;
     let second = args.get(1).filter(|each| toolbox::line::plain(each));
     Some(match second {
@@ -30,6 +34,24 @@ pub fn run() -> Result<(), String> {
     };
     note("run");
     chosen(&args).inspect_err(|_| note("run failed"))
+}
+
+type Done = Result<(), String>;
+
+fn printed(args: &[String]) -> Result<Option<Done>, String> {
+    if let Some(language) = crate::print::accounts::asked(args)? {
+        let loaded = super::plugins::added(Vec::new(), &home()?);
+        return Ok(Some(crate::print::accounts::run(loaded, &language)));
+    }
+    if let Some(asked) = crate::print::title::asked(args)? {
+        let loaded = super::plugins::added(Vec::new(), &home()?);
+        return Ok(Some(crate::print::title::run(loaded, &asked)));
+    }
+    if let Some(asked) = crate::print::probe::asked(args)? {
+        let loaded = super::plugins::added(Vec::new(), &home()?);
+        return Ok(Some(crate::print::probe::run(loaded, &asked)));
+    }
+    Ok(None)
 }
 
 fn chosen(args: &[String]) -> Result<(), String> {
@@ -54,8 +76,8 @@ fn chosen(args: &[String]) -> Result<(), String> {
     if let Some(asked) = crate::access::asked(args)? {
         return crate::access::run(&asked);
     }
-    if let Some(verb) = crate::cloud::asked(args)? {
-        return crate::cloud::run(&verb);
+    if let Some(words) = crate::cloud::asked(args)? {
+        return crate::cloud::run(&words);
     }
     if let Some(asked) = crate::client::asked::asked(args)? {
         if asked != crate::client::asked::Asked::Disconnect && !interactive() {
@@ -72,9 +94,8 @@ fn chosen(args: &[String]) -> Result<(), String> {
     if let Some(asked) = crate::service::asked(args)? {
         return crate::service::run(&asked);
     }
-    if let Some(language) = crate::print::accounts::asked(args)? {
-        let loaded = super::plugins::added(Vec::new(), &home()?);
-        return crate::print::accounts::run(loaded, &language);
+    if let Some(done) = printed(args)? {
+        return done;
     }
     if let Some(provider) = crate::signin::asked(args)? {
         return crate::signin::run(&provider);

@@ -1,6 +1,6 @@
 use super::Showing;
 use crate::testing::parsed;
-use crate::value::{list, text};
+use crate::value::{list, object, string, text};
 use json::Value;
 
 fn in_portuguese(given: &str) -> Value {
@@ -40,6 +40,66 @@ fn a_stored_note_and_an_error_are_translated_when_shown_and_a_name_in_them_is_no
 fn what_a_person_a_model_or_a_tool_wrote_is_never_translated() {
     let given = r##"{"title":"New task","description":"Yes","plan":"# Plan","items":[{"kind":"user","text":"New task"},{"kind":"text","text":"Yes"},{"kind":"result","text":"No matches"},{"kind":"tool","name":"Read","output":"Yes"},{"kind":"verdict","said":"New task"},{"kind":"ask","ask":"question","questions":[{"text":"New task","options":["Yes","No"]}],"answer":"Yes: No"}]}"##;
     assert_eq!(in_portuguese(given), parsed(given));
+}
+
+#[test]
+fn why_the_program_refused_a_call_is_told_in_the_person_s_language_beside_its_own_words() {
+    let path = "/srv/app/notes.md";
+    let output = format!(
+        "old text not found in {path}; read the file again and copy the text exactly, including whitespace"
+    );
+    let shown = |status: &str, output: &str| {
+        item(&format!(
+            r#"{{"kind":"tool","name":"Edit","status":"{status}","output":"{output}"}}"#
+        ))
+    };
+    let failed = shown("failed", &output);
+    assert_eq!(text(&failed, "output"), output);
+    let told = "texto antigo não encontrado em /srv/app/notes.md; leia o arquivo de novo e copie o texto exatamente, com os espaços";
+    assert_eq!(text(&failed, "told"), told);
+    let blocked = shown(
+        "failed",
+        &format!("blocked by the edits guardrail: {output}"),
+    );
+    let told = format!("bloqueado pela proteção edits: {told}");
+    assert_eq!(text(&blocked, "told"), told);
+    for (status, output) in [
+        ("done", output.as_str()),
+        ("failed", "exit status 1:\\nYes"),
+        ("failed", "permission denied"),
+    ] {
+        assert_eq!(shown(status, output).get("told"), None, "{output}");
+    }
+}
+
+#[test]
+fn a_refusal_is_told_whole_in_one_language_or_left_as_it_was_written() {
+    let shown = |language: &'static str, output: &str| {
+        let given = vec![
+            ("kind", string("tool")),
+            ("status", string("failed")),
+            ("output", string(output)),
+        ];
+        let given = object(vec![("items", Value::Array(vec![object(given)]))]);
+        let told = Showing(language).shown(given);
+        let item = &list(&told, "items")[0];
+        item.get("told").map(|_| text(item, "told").to_string())
+    };
+    let known = "blocked by the sandbox guardrail: /etc/x is outside the sandbox this session runs in, which holds only the workspace /w and a /tmp of its own";
+    assert_eq!(
+        shown("pt", known).unwrap(),
+        "bloqueado pela proteção sandbox: /etc/x fica fora do sandbox em que esta sessão roda, que contém só a área de trabalho /w e um /tmp próprio"
+    );
+    for language in ["pt", "es", "fr", "de", "it"] {
+        let told = shown(language, known).unwrap();
+        assert!(!told.contains("outside") && !told.contains("blocked by"));
+        for unknown in [
+            "blocked by the team guardrail: ask Ana before this",
+            "blocked by the team guardrail: no",
+        ] {
+            assert_eq!(shown(language, unknown), None, "{unknown}");
+        }
+    }
 }
 
 #[test]

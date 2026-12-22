@@ -39,6 +39,30 @@ fn what_an_older_board_kept_is_read_settled_and_never_loses_a_field() {
 }
 
 #[test]
+fn a_question_the_server_left_unanswered_says_so_instead_of_looking_finished() {
+    let folder = Scratch::new("asking");
+    let ask = |ask: &str, plan: &str| {
+        format!(
+            r#"{{"id":"{ask}","state":"waiting","planState":"{plan}","session":"s","items":[{{"kind":"ask","ask":"{ask}","status":"pending"}}]}}"#
+        )
+    };
+    let cards = [
+        ask("permission", "none"),
+        ask("question", "none"),
+        ask("review", "pending"),
+    ];
+    folder.write("cards.json", &format!("[{}]", cards.join(",")));
+    let (store, ..) = opened(&folder);
+    for id in ["permission", "question"] {
+        let card = store.get(id).unwrap();
+        assert!(card.is("state", "failed") && card.is("session", "s"));
+        let last = text(card.items().last().unwrap(), "text");
+        assert!(last.starts_with("The server stopped"));
+    }
+    assert!(store.get("review").unwrap().is("state", "waiting"));
+}
+
+#[test]
 fn a_file_that_cannot_be_read_is_never_written_over() {
     let folder = Scratch::new("broken");
     folder.write("cards.json", "[{");

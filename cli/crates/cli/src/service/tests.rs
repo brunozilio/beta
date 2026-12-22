@@ -10,6 +10,7 @@ fn the_daemon_subcommand_shows_stops_restarts_and_reads_its_log() {
     for (text, wanted) in [
         ("daemon", Asked::Status),
         ("daemon status", Asked::Status),
+        ("daemon busy", Asked::Busy),
         ("daemon stop", Asked::Stop),
         ("daemon restart", Asked::Restart),
         ("daemon logs", Asked::Logs),
@@ -30,12 +31,19 @@ fn a_daemon_that_is_not_running_is_said_so() {
 }
 
 #[test]
+fn whether_it_is_busy_is_answered_with_a_number_alone() {
+    let home = std::env::temp_dir().join(format!("cli-busy-{}", std::process::id()));
+    assert_eq!(told(Asked::Busy, &home), Ok("0".to_string()));
+}
+
+#[test]
 fn the_status_names_the_process_its_time_and_what_it_holds() {
     let overview = Overview {
         version: "1.2.3".into(),
         pid: 42,
         started: 1_000,
         sessions: 2,
+        working: 1,
         phone: 0,
         web: String::new(),
         pages: vec!["http://127.0.0.1:4747".into()],

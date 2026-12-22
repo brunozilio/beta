@@ -1,7 +1,13 @@
 import { h, icon, replace } from "./dom.js";
-import { card, goBack, open } from "./app.js";
+import { card, goBack, open, state } from "./app.js";
 import { askedAside, taskHash } from "./address.js";
+import { refreshDock } from "./composer.js";
+import { docOf } from "./diffs.js";
+import { holdDock, roomOf } from "./dockroom.js";
 import { toggleMenu } from "./menu.js";
+import { createReading } from "./reading.js";
+import { createStages, leadsToReview } from "./stagenav.js";
+import { slot } from "./slots.js";
 import { reachOf, stagesOf, toneOf } from "./stages.js";
 import { stageNow } from "./stepper.js";
 import { createTaskHead, headGroups } from "./taskhead.js";
@@ -11,7 +17,8 @@ import { VIEWS, viewOf } from "./views.js";
 import { t } from "./words.js";
 
 export const NARROW = 900;
-export const TIGHT = 560;
+const FADE = { duration: 120, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" };
+const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 export function watchNewTab(root) {
   const taskOf = (target) => (target.closest?.("a[href]") ? null : target.closest?.("[data-id]"));
@@ -36,62 +43,132 @@ function sideButton(side, on, flip) {
   );
 }
 
-export function mountTask(main, { id, look }) {
-  const entry = viewOf(look);
+export function mountTask(main, { id }) {
   const stage = h("span.pane-stage");
   const toggles = h("span.pane-tools");
-  const switcher = h("span.views", { role: "tablist", "aria-label": t("Task views") });
   const more = h("button.icon-btn.pane-tool", { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Task actions"), "data-tip": t("Task actions") }, icon("more"));
-  more.addEventListener("click", () => toggleMenu({ anchor: more, label: t("Task actions"), groups: actions() }));
-  const top = createTop(open, { lead: [stage], end: [toggles, switcher, more] });
+  more.addEventListener("click", () => toggleMenu({ anchor: more, label: t("Task actions"), head: factsOf(), groups: actions() }));
+  const top = createTop(open, { lead: [stage], end: [toggles, more] });
   top.element.classList.add("pane-top");
-  const body = h("div.pane-body");
-  const head = createTaskHead({ onBack: goBack, groups: phoneGroups });
+  const doc = docOf(id);
+  const reading = createReading(id, doc);
+  const looking = () => viewOf(state.view.look).id;
+  const stages = createStages({ read: () => ({ card: card(id), doc, look: looking() }), reading, onStage: toStage, onStep: toStep });
+  const body = h("div.pane-body", {}, stages.element, stages.sash);
+  const head = createTaskHead({ onBack: goBack, groups: phoneGroups, facts: factsOf });
   const element = h("section.view-pane", {}, head.element, top.element, body);
   main.append(element);
+  const mounted = new Map();
+  let active = null;
   let narrow = false;
-  let tight = false;
   let over = "";
-  let sides = [];
-  let menu = null;
 
-  const show = (next) => open({ name: "card", id: next, look: entry.id });
-  const lookAt = (next) => open({ name: "card", id, look: next });
-  const shownSides = () => sides.filter((side) => !side.element.hidden);
+  const sides = () => [stages.side, active?.side].filter(Boolean);
+  const shownSides = () => sides().filter((side) => !side.element.hidden);
   const flip = (edge) => overlay(over === edge ? "" : edge);
-  const actions = () => menu?.() || taskActions(id);
+  const actions = () => active?.menu?.() || taskActions(id);
+  const ready = () => Boolean(card(id)) && leadsToReview(card(id), doc);
 
-  const pane = {
-    show,
-    look: lookAt,
-    stage: (wanted) => {
-      const view = VIEWS.find((each) => each.stage === wanted && each !== entry && each.ready(id));
-      if (view) lookAt(view.id);
-      return Boolean(view);
-    },
-    sides: (list) => {
-      sides = list;
-      paintSides();
-      paintToggles();
-    },
-    menu: (groups) => (menu = groups),
-    next: head.next,
-    reveal: (edge) => {
-      const side = sides.find((each) => each.edge === edge);
-      if (!side) return;
-      if (narrow) overlay(edge);
-      else if (side.fold.shut()) side.fold.onShut(false);
-    },
-  };
+  function factsOf() {
+    const item = card(id);
+    return item ? slot("facts", { card: item }) : null;
+  }
+
+  function paneOf(held) {
+    const mine = (run) => (...given) => (active === held ? run(...given) : undefined);
+    return {
+      reading,
+      stages: stages.paint,
+      show: (next) => open({ name: "card", id: next, look: held.id }),
+      look: (next) => lookAt(next),
+      stage: (wanted) => wanted === "review" && ready() && lookAt("review"),
+      side: (side) => (held.side = side),
+      menu: (groups) => (held.menu = groups),
+      next: mine(head.next),
+      reveal: mine((edge) => {
+        const side = sides().find((each) => each.edge === edge);
+        if (!side || side.element.hidden) return;
+        if (narrow) overlay(edge);
+        else if (side.fold.shut()) side.fold.onShut(false);
+      }),
+      sides: mine(() => {
+        if (over && !shownSides().some((side) => side.edge === over)) overlay("");
+        paintToggles();
+      }),
+      narrow: () => narrow,
+      over: () => over,
+      flip: mine(flip),
+      settle: mine(() => over && overlay("")),
+    };
+  }
+
+  function mountView(entry) {
+    const held = { id: entry.id, element: h("div.pane-view"), side: null, menu: null, view: null };
+    mounted.set(entry.id, held);
+    body.append(held.element);
+    held.view = entry.mount(held.element, id, paneOf(held), top.tools);
+    return held;
+  }
+
+  function turn(fade) {
+    const entry = viewOf(state.view.look);
+    if (active?.id === entry.id) return;
+    const before = active;
+    const held = before?.element.contains(document.activeElement);
+    if (over) overlay("");
+    before?.view.hide();
+    if (before) before.element.hidden = true;
+    active = mounted.get(entry.id) || mountView(entry);
+    active.element.hidden = false;
+    active.view.show();
+    if (held) active.view.centre.focus({ preventScroll: true });
+    if (fade && !still.matches) active.element.animate([{ opacity: 0 }, { opacity: 1 }], FADE);
+    paintSides();
+    beside.disconnect();
+    beside.observe(active.view.centre);
+    clearDock();
+  }
+
+  function lookAt(look, event) {
+    if (look === looking()) return true;
+    open({ name: "card", id, look });
+    turn(event?.detail > 0);
+    update();
+    return true;
+  }
+
+  function toStage(stageId, event) {
+    const review = stageId === "review" && ready();
+    lookAt(review ? "review" : "activity", event);
+    if (!review) active.view.goStage(stageId);
+    overlay("");
+  }
+
+  function toStep({ item, ...place }, event) {
+    lookAt(item ? "activity" : "review", event);
+    if (item) active.view.pick(item);
+    else active.view.go(place);
+    overlay("");
+  }
 
   function overlay(edge) {
+    const left = over && over !== edge ? sides().find((side) => side.edge === over) : null;
+    const held = left?.element.contains(document.activeElement);
     over = edge;
     paintSides();
     paintToggles();
+    refreshDock();
+    if (held) refocus(left.edge);
+  }
+
+  function refocus(edge) {
+    const back = toggles.children[shownSides().findIndex((side) => side.edge === edge)];
+    if (back?.offsetParent) back.focus({ preventScroll: true });
+    else head.focus();
   }
 
   function paintSides() {
-    for (const side of sides) {
+    for (const side of sides()) {
       const on = narrow && over === side.edge;
       side.element.classList.toggle("over", on);
       side.element.classList.toggle(`over-${side.edge}`, on);
@@ -101,33 +178,13 @@ export function mountTask(main, { id, look }) {
   }
 
   function phoneGroups() {
-    return headGroups({ views: VIEWS.filter((each) => each.ready(id)), look: entry.id, onLook: lookAt, sides: shownSides(), over, onSide: flip, actions: actions() });
+    const views = VIEWS.filter((each) => each.id !== active?.id && (each.id !== "review" || ready()));
+    return headGroups({ views, onLook: (look) => lookAt(look), sides: shownSides(), over, onSide: flip, actions: actions() });
   }
 
   function paintToggles() {
     replace(toggles, narrow ? shownSides().map((side) => sideButton(side, over === side.edge, () => flip(side.edge))) : null);
   }
-
-  function tab(each) {
-    const ready = each.ready(id);
-    const on = each === entry;
-    return h(
-      `button.view-tab${on ? ".on" : ""}`,
-      {
-        type: "button",
-        role: "tab",
-        "aria-selected": String(on),
-        "aria-disabled": ready ? null : "true",
-        "aria-label": each.title(),
-        "data-tip": ready ? (tight ? each.title() : null) : t("No changes yet"),
-        onclick: () => ready && !on && lookAt(each.id),
-      },
-      icon(each.glyph),
-      h("span.view-name", {}, each.title()),
-    );
-  }
-
-  const paintSwitch = () => replace(switcher, VIEWS.map(tab));
 
   function paintCrumbs() {
     const item = card(id);
@@ -135,26 +192,28 @@ export function mountTask(main, { id, look }) {
     top.update(narrow ? steps.slice(1) : steps);
   }
 
-  const mounted = entry.mount(body, id, pane, top.tools);
+  function clearDock() {
+    const room = active && !narrow ? roomOf(main.parentNode.getBoundingClientRect(), active.view.centre.getBoundingClientRect()) : null;
+    if (room || narrow) holdDock(main.parentNode, room);
+  }
+
+  const beside = new ResizeObserver(clearDock);
 
   const watch = new ResizeObserver(() => {
     const width = element.getBoundingClientRect().width;
-    if (width < TIGHT !== tight) {
-      tight = width < TIGHT;
-      element.classList.toggle("tight", tight);
-      paintSwitch();
-    }
     if (width < NARROW === narrow) return;
     narrow = width < NARROW;
     element.classList.toggle("narrow", narrow);
     paintCrumbs();
     overlay("");
+    active?.view.update();
+    clearDock();
   });
   watch.observe(element);
 
   const outside = (event) => {
     if (!over) return;
-    const side = sides.find((each) => each.edge === over);
+    const side = sides().find((each) => each.edge === over);
     if (side?.element.contains(event.target) || event.target.closest?.("[data-side-toggle], .sel")) return;
     overlay("");
   };
@@ -170,11 +229,12 @@ export function mountTask(main, { id, look }) {
   function update() {
     const item = card(id);
     const now = item ? stagesOf(item)[reachOf(item)] : null;
+    turn(false);
     paintCrumbs();
     head.update(item, now);
     replace(stage, now && stageNow(now, toneOf(item, now)));
-    mounted.update();
-    paintSwitch();
+    active.view.update();
+    stages.paint();
     paintToggles();
     more.hidden = !actions().length;
   }
@@ -183,9 +243,11 @@ export function mountTask(main, { id, look }) {
     update,
     destroy: () => {
       watch.disconnect();
+      beside.disconnect();
+      holdDock(main.parentNode, null);
       document.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("keydown", escape, true);
-      mounted.destroy();
+      for (const { view } of mounted.values()) view.destroy();
     },
   };
 }

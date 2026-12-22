@@ -1,4 +1,4 @@
-use super::{IMAGE, of, on, served, settings};
+use super::{IMAGE, contains, of, on, runs, served, settings};
 use json::Value;
 
 fn read(text: &str) -> Value {
@@ -67,4 +67,26 @@ fn a_setting_that_makes_no_sense_stops_the_session_instead_of_running_without_it
             "{wrong}"
         );
     }
+}
+
+#[test]
+fn commands_run_without_asking_unless_the_server_s_settings_say_ask() {
+    assert!(runs(None) && runs(Some(&read("{}"))));
+    assert!(runs(Some(&read(r#"{"sandbox_commands":"run"}"#))));
+    for asked in [r#""ask""#, r#""off""#, "false", "{}"] {
+        let given = read(&format!(r#"{{"sandbox_commands":{asked}}}"#));
+        assert!(!runs(Some(&given)), "{asked}");
+    }
+}
+
+#[test]
+fn a_session_the_board_did_not_start_is_never_taken_for_a_task() {
+    let given = of(
+        &read(r#"{"sandbox":"docker"}"#),
+        ("/work", "/home/me/.kept"),
+        &[],
+    );
+    let sandbox = given.unwrap().unwrap();
+    assert!(!sandbox.holds_task());
+    assert!(!contains(None, Some(&sandbox)) && !contains(None, None));
 }

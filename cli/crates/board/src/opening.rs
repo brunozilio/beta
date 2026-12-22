@@ -1,19 +1,22 @@
 use crate::accounts::Accounts;
 use crate::acts::Noted;
+use crate::audit::Ledger;
 use crate::board::Board;
 use crate::console::{Console, Place};
 use crate::delivery::Delivery;
 use crate::flow::Flow;
+use crate::following::{Following, TICK};
 use crate::hub::Hub;
 use crate::jira::Tracker;
-use crate::lending::BOARD;
 use crate::machine::Programs;
 use crate::mine::Mine;
 use crate::projects::{Project, Projects, checked};
 use crate::roster::Roster;
 use crate::runner::{Ended, Heed, Runner};
+use crate::sharing::Sharing;
 use crate::spaces::Spaces;
-use crate::store::{Listeners, Store};
+use crate::store::{Listeners, Store, Writer};
+use crate::titles;
 use crate::value::{object, string};
 use access::People;
 use json::Value;
@@ -22,7 +25,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+use toolbox::tasks::BOARD;
 
 const REFRESH: Duration = Duration::from_secs(60);
 
@@ -71,6 +75,20 @@ impl Heed for Tasks {
     }
 }
 
+fn consoled(
+    (data, workspace, program): (&Path, &Path, &Path),
+    programs: Programs,
+    listeners: Listeners,
+) -> Result<(Arc<Console>, Writer), String> {
+    let place = Place {
+        folder: &data.join("console"),
+        workspace,
+        program,
+        wrapped: ("console", None),
+    };
+    Console::open(&place, programs, listeners)
+}
+
 impl Board {
     pub fn open(opening: Opening) -> Result<Arc<Board>, String> {
         let Opening {
@@ -87,13 +105,8 @@ impl Board {
         let programs = Programs::new(environment);
         let listeners = Listeners::default();
         let (store, saving) = Store::open(&data, None, listeners.clone())?;
-        let place = Place {
-            folder: &data.join("console"),
-            workspace: &workspace,
-            program: &program,
-            wrapped: ("console", None),
-        };
-        let (console, spoken) = Console::open(&place, programs.clone(), listeners.clone())?;
+        let at = (&*data, &*workspace, &*program);
+        let (console, spoken) = consoled(at, programs.clone(), listeners.clone())?;
         let roster = Arc::new(Roster::open(&data)?);
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
@@ -101,6 +114,7 @@ impl Board {
             delivery: Arc::new(Delivery {
                 tracker: Tracker::new(Arc::clone(&http)),
                 home,
+                following: Following::default(),
             }),
             store,
             programs,
@@ -108,6 +122,8 @@ impl Board {
             data,
             noted: Arc::clone(&noted),
             roster,
+            readers: Arc::default(),
+            people: Arc::clone(&people),
         });
         let (stopping, stopped) = channel();
         let accounts = Arc::new(Accounts::new(&program, flow.programs.clone()));
@@ -125,8 +141,10 @@ impl Board {
             workspace,
             listeners,
             noted,
+            sharing: Sharing::default(),
             people,
             company: OnceLock::new(),
+            ledger: Ledger::default(),
         });
         board.begin(stopped)?;
         Ok(board)
@@ -143,8 +161,15 @@ impl Board {
         let mine = Arc::clone(&self.mine);
         thread::spawn(move || {
             let _held = heed;
-            while stopped.recv_timeout(REFRESH) == Err(RecvTimeoutError::Timeout) {
+            let mut beat = Instant::now();
+            while stopped.recv_timeout(TICK) == Err(RecvTimeoutError::Timeout) {
+                flow.follow();
+                if beat.elapsed() < REFRESH {
+                    continue;
+                }
+                beat = Instant::now();
                 flow.runner.rest();
+                flow.rest_readers();
                 console.runner.rest();
                 mine.rest();
                 flow.delivery.refresh(&flow);
@@ -156,6 +181,9 @@ impl Board {
     fn adopt(&self) -> Result<(), String> {
         let flow = &self.flow;
         for card in flow.store.all() {
+            if titles::settled(&mut card.clone()) {
+                flow.store.changed((card.id(), false), titles::settled);
+            }
             let repo = card.text("repo");
             if !card.text("project").is_empty() || repo.is_empty() || !Path::new(repo).is_dir() {
                 continue;

@@ -387,6 +387,34 @@ test("the expander after the last hunk shows only once the file is longer, and a
   assert.equal(broken.having("cgap")[0].tagName, "BUTTON");
 });
 
+test("files of the same name are told apart by their folder", () => {
+  const file = (name) => `diff --git a/${name} b/${name}\n--- a/${name}\n+++ b/${name}\n@@ -1,1 +1,1 @@\n-old\n+new\n`;
+  const column = createChanges({});
+  document.body.replaceChildren(column.element);
+  column.update({ diff: file("w/french/src/board.tsv") + file("w/german/src/board.tsv") + file("w/a.js") });
+  assert.deepEqual(column.element.having("name").map((each) => each.textContent), ["french/src/board.tsv", "german/src/board.tsv", "a.js"]);
+  column.destroy();
+});
+
+test("what changes while the column is read keeps the rows of the files that did not", () => {
+  const file = (name, line) => `diff --git a/${name} b/${name}\n--- a/${name}\n+++ b/${name}\n@@ -1,1 +1,1 @@\n-old\n+${line}\n`;
+  const column = createChanges({});
+  document.body.replaceChildren(column.element);
+  column.update({ diff: file("a.js", "1") + file("b.js", "1") });
+  const [first, second] = column.element.having("cfile");
+  first.click();
+  column.update({ diff: file("0.js", "1") + file("a.js", "1") + file("b.js", "2") });
+  const rows = column.element.having("cfile");
+  assert.equal(rows.length, 3);
+  assert.equal(rows[1], first);
+  assert.notEqual(rows[2], second);
+  assert.equal(rows[1].getAttribute("aria-expanded"), "true");
+  assert.equal(column.element.having("cfold").length, 1);
+  column.update({ diff: "" });
+  assert.equal(column.element.having("cfile").length, 0);
+  column.destroy();
+});
+
 test("the column hands its source of lines to the open file", async () => {
   const { asked, load } = source(70);
   const column = createChanges({ lines: load });

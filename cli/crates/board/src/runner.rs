@@ -17,6 +17,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::Instant;
 
 const PLACED: usize = 6;
+const ARGUMENT: usize = 100_000;
 
 #[derive(Debug, Clone, Default)]
 pub struct Turn {
@@ -24,6 +25,7 @@ pub struct Turn {
     pub mode: String,
     pub effort: String,
     pub model: String,
+    pub tiers: Vec<String>,
     pub images: Vec<Value>,
 }
 
@@ -75,6 +77,7 @@ pub(crate) struct Live {
     pub(crate) idle: Option<Instant>,
     pub(crate) model: String,
     pub(crate) effort: String,
+    pub(crate) tiers: Vec<String>,
     pub(crate) chosen: Option<(String, String)>,
     pub(crate) console: bool,
     pub(crate) outdated: bool,
@@ -176,7 +179,8 @@ impl Runner {
         let running = self.running(id);
         let mut live = self.live();
         let stale = live.get(id).is_some_and(|live| {
-            let other = live.model != turn.model || live.effort != turn.effort;
+            let other = (&live.model, &live.effort) != (&turn.model, &turn.effort);
+            let other = other || live.tiers != turn.tiers;
             live.input.is_none() || (!running && (other || live.outdated))
         });
         let former = if stale { live.remove(id) } else { None };
@@ -199,7 +203,7 @@ impl Runner {
         if let Some(former) = former {
             self.signal(former.pid);
         }
-        if turn.images.is_empty() {
+        if turn.images.is_empty() && turn.prompt.len() <= ARGUMENT {
             return self.spawn(id, turn, true);
         }
         let quiet = Turn {

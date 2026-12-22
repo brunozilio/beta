@@ -43,6 +43,72 @@ fn a_result_closes_the_most_recent_open_call_of_the_same_tool() {
     );
 }
 
+fn outputs(items: &[Value]) -> Vec<&str> {
+    items.iter().map(|item| text(item, "output")).collect()
+}
+
+#[test]
+fn results_of_calls_of_one_tool_running_together_go_each_to_its_own_call() {
+    let (items, _) = folded(&[
+        r#"{"type":"tool_use","id":"c1","name":"Grep","input":{"pattern":"a"}}"#,
+        r#"{"type":"tool_use","id":"c2","name":"Grep","input":{"pattern":"b"}}"#,
+        r#"{"type":"tool_result","id":"c1","name":"Grep","ok":true,"text":"found a"}"#,
+        r#"{"type":"tool_result","id":"c2","name":"Grep","ok":false,"text":"no b"}"#,
+    ]);
+    assert_eq!(outputs(&items), ["found a", "no b"]);
+    assert_eq!((status(&items[0]), status(&items[1])), ("done", "failed"));
+}
+
+#[test]
+fn a_call_id_used_again_by_a_later_script_closes_the_call_still_open() {
+    let call = r#"{"type":"tool_use","id":"REPL-1","name":"Grep","input":{}}"#;
+    let (items, _) = folded(&[
+        call,
+        r#"{"type":"tool_result","id":"REPL-1","name":"Grep","ok":true,"text":"before"}"#,
+        call,
+        r#"{"type":"tool_result","id":"REPL-1","name":"Grep","ok":true,"text":"after"}"#,
+    ]);
+    assert_eq!(outputs(&items), ["before", "after"]);
+}
+
+#[test]
+fn a_result_with_an_id_closes_a_call_kept_without_one_and_never_another_call() {
+    let (items, _) = folded(&[
+        r#"{"type":"tool_use","name":"Grep","input":{}}"#,
+        r#"{"type":"tool_use","id":"c2","name":"Grep","input":{}}"#,
+        r#"{"type":"tool_result","id":"c1","name":"Grep","ok":true,"text":"first"}"#,
+        r#"{"type":"tool_result","id":"c9","name":"Grep","ok":true,"text":"lost"}"#,
+    ]);
+    assert_eq!(outputs(&items), ["first", ""]);
+    assert_eq!(status(&items[1]), "running");
+}
+
+#[test]
+fn agents_working_together_each_get_their_own_report() {
+    let (items, _) = folded(&[
+        r#"{"type":"agent_start","id":"explore-1","agent":"explore","label":"A"}"#,
+        r#"{"type":"agent_start","id":"explore-2","agent":"explore","label":"B"}"#,
+        r#"{"type":"agent_done","id":"explore-1","ok":true,"text":"about a"}"#,
+        r#"{"type":"agent_done","id":"explore-2","ok":true,"text":"about b"}"#,
+    ]);
+    assert_eq!(outputs(&items), ["about a", "about b"]);
+}
+
+#[test]
+fn an_edit_a_script_makes_is_an_item_of_its_own_beside_the_script() {
+    let (items, _) = folded(&[
+        r#"{"type":"tool_use","name":"REPL","input":{"code":"await Edit(change)"}}"#,
+        r#"{"type":"tool_use","name":"Edit","input":{"file_path":"a.ts","old_string":"two","new_string":"three"}}"#,
+        r#"{"type":"tool_result","name":"Edit","ok":true,"text":"Replaced 1"}"#,
+        r#"{"type":"tool_result","name":"REPL","ok":true,"text":"ok"}"#,
+    ]);
+    let names: Vec<&str> = items.iter().map(|item| text(item, "name")).collect();
+    assert_eq!(names, ["REPL", "Edit"]);
+    assert!(items.iter().all(|item| status(item) == "done"));
+    let input = items[1].get("input").unwrap();
+    assert_eq!(text(input, "new_string"), "three");
+}
+
 #[test]
 fn the_plan_comes_from_its_file_unless_the_call_carries_one() {
     let written = r#"{"type":"tool_use","name":"Write","input":{"file_path":".agents/plans/free.md","content":"x"}}"#;

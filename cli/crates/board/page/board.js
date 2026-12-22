@@ -8,6 +8,7 @@ import { ofSquad } from "./squad.js";
 import { stageMark } from "./stages.js";
 import { noTasks } from "./starts.js";
 import { lateOf, lateSaid, stayed, usualOf } from "./stays.js";
+import { moving } from "./stopping.js";
 import { many, t } from "./words.js";
 
 function glyphOf(card, view) {
@@ -156,12 +157,21 @@ export function mountBoard(root) {
     return element;
   }
 
-  function moveTo(id, column) {
+  async function moveTo(id, column) {
     const card = state.cards.find((each) => each.id === id);
     if (!droppable(card, column, state.may)) return null;
+    const wanted = moving(card, column);
+    if (!wanted) return null;
+    const from = card.column;
     card.column = column;
     update();
-    return attempt(() => api("POST", `/api/cards/${id}/move`, { column }));
+    const moved = await attempt(() => api("POST", `/api/cards/${id}/move`, wanted));
+    const now = state.cards.find((each) => each.id === id);
+    if (!moved && now?.column === column) {
+      now.column = from;
+      update();
+    }
+    return moved;
   }
 
   async function dropped(id, spec) {

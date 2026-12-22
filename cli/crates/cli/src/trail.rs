@@ -6,12 +6,13 @@ pub use witness::Witness;
 
 use sdk::Hook;
 
+use builtin::modes::Contained;
 use builtin::tools::review::{self, BYPASS, MANUAL};
 use remote::audit::By;
 use sdk::front::Request;
-use sdk::{Answer, Question};
+use sdk::{Answer, Past, Question};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 const LONGEST: usize = 80;
 
@@ -26,6 +27,7 @@ pub struct Trail {
     workspace: String,
     watched: bool,
     now: Mutex<Now>,
+    contained: OnceLock<Contained>,
 }
 
 pub fn by_hand(home: &Path, did: &str, fields: &[(&str, &str)]) {
@@ -63,6 +65,7 @@ impl Trail {
                 session: String::new(),
                 asked: String::new(),
             }),
+            contained: OnceLock::new(),
         }
     }
 
@@ -141,7 +144,19 @@ impl Trail {
         self.told("always allow", &[("tool", tool)]);
     }
 
+    pub fn contained_by(&self, contained: Contained) {
+        let _ = self.contained.set(contained);
+    }
+
+    fn within(&self, past: &Past) -> bool {
+        let contained = self.contained.get();
+        contained.is_some_and(|contained| contained.ran(&past.tool, &past.args))
+    }
+
     pub fn approved(&self, request: &Request, answer: Answer) {
+        if let Some(contained) = self.contained.get() {
+            contained.asked(request.tool);
+        }
         let did = match answer {
             Answer::Yes => "approve",
             Answer::No => "deny",

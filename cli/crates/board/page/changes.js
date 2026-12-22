@@ -4,6 +4,8 @@ import { glyph } from "./glyphs.js";
 import { highlight, languageOf } from "./md.js";
 import { expander } from "./expand.js";
 import { gapsOf, parse } from "./patch.js";
+import { keepFocus } from "./reviewstep.js";
+import { nameOf } from "./reviewsteps.js";
 import { restore, sash } from "./sash.js";
 import { t } from "./words.js";
 
@@ -89,14 +91,16 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
   const body = h("div.changes-body");
   const reviewing = review ? h("button.btn.changes-review", { type: "button", hidden: true, onclick: () => review() }, t("Review|view"), h("kbd", {}, "R")) : null;
   const head = h("div.changes-head", {}, h("h2.changes-label", {}, t("Changes")), reviewing);
+  const lead = h("div.changes-lead");
   const foot = h("div.changes-foot");
-  const element = h(`section.changes${sized ? ".sized" : ""}`, { "aria-label": t("Changes") }, head, body, foot);
+  const element = h(`section.changes${sized ? ".sized" : ""}`, { "aria-label": t("Panel") }, lead, head, body, foot);
   let files = [];
   let rows = [];
   let folds = [];
   let open = "";
   let shown;
 
+  const idOf = (file) => `${prefix}-${file.path.replace(/[^\w-]/g, (each) => `_${each.charCodeAt(0)}`)}`;
   const size = () => (open ? SIZES.open : SIZES.shut);
   const border = sized
     ? sash({
@@ -111,7 +115,7 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
     : null;
   if (sized) for (const each of Object.values(SIZES)) restore(each.name);
 
-  function fold(file, index, moved) {
+  function fold(file, moved) {
     const card = h(
       "div.codecard.cviewer",
       {},
@@ -128,7 +132,7 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
       ),
       fileBody(file, lines),
     );
-    const holder = h(`div.cfold${moved && !still.matches ? ".opening" : ""}`, { id: `${prefix}-${index}` }, h("div.cfold-in", {}, card));
+    const holder = h(`div.cfold${moved && !still.matches ? ".opening" : ""}`, { id: idOf(file) }, h("div.cfold-in", {}, card));
     holder.addEventListener("animationend", () => holder.classList.remove("opening"), { once: true });
     return holder;
   }
@@ -150,7 +154,7 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
       const holder = folds[index];
       if (on && !holder) {
         for (const stale of [...row.children].slice(1)) stale.remove();
-        folds[index] = fold(files[index], index, moved);
+        folds[index] = fold(files[index], moved);
         row.append(folds[index]);
       } else if (!on && holder) {
         folds[index] = null;
@@ -188,16 +192,17 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
     }
   }
 
-  function rowOf(file, index) {
+  function rowOf(file) {
     const { base, dir } = split(file.path);
+    const shown = nameOf(file, files);
     return h(
       "li",
       {},
       h(
         `button.cfile.${file.status}`,
-        { type: "button", title: said(file), "aria-expanded": "false", "aria-controls": `${prefix}-${index}`, onclick: () => pick(open === file.path ? "" : file.path) },
+        { type: "button", title: said(file), "aria-expanded": "false", "aria-controls": idOf(file), "data-focus": `cfile:${file.path}`, onclick: () => pick(open === file.path ? "" : file.path) },
         kindOf(file.status),
-        h("span.cfile-name", {}, h("span.name", {}, base), dir ? h("span.cfile-folder", {}, dir) : null),
+        h("span.cfile-name", {}, h("span.name", {}, shown), dir ? h("span.cfile-folder", {}, dir) : null),
         h("span.d-add", {}, file.added ? `+${file.added}` : ""),
         h("span.d-del", {}, file.removed ? `−${file.removed}` : ""),
       ),
@@ -213,23 +218,30 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
     replace(body, h("div.changes-note", {}, text, action));
   }
 
-  function update({ diff, error = "", reviewable = false, foot: below = null }) {
+  function update({ diff, error = "", reviewable = false, foot: below = [], lead: above = null, bare = false }) {
     if (reviewing) reviewing.hidden = !reviewable;
-    if (below !== foot.firstChild) replace(foot, below || []);
+    head.hidden = bare;
+    body.hidden = bare;
+    if (above !== lead.firstChild) replace(lead, above);
+    if (below.some((each, at) => each !== foot.children[at]) || below.length !== foot.children.length) replace(foot, below);
     const key = error ? `error:${error}` : diff ?? null;
     if (key === shown) return;
     shown = key;
     if (error) return note(t("Couldn't load the changes"), refresh ? h("button.link", { type: "button", onclick: () => refresh() }, t("Try again")) : null);
     if (diff === null || diff === undefined) return note(t("Loading…"));
+    const before = files;
     files = parse(diff);
     if (!files.length) return note(t("No changes yet"));
     if (!files.some((file) => file.path === open)) open = "";
-    rows = files.map(rowOf);
-    folds = rows.map(() => null);
+    const kept = new Map(before.map((file, at) => [file.path, at]));
+    const same = files.map((file) => (before[kept.get(file.path)]?.text === file.text && nameOf(before[kept.get(file.path)], before) === nameOf(file, files) ? kept.get(file.path) : -1));
+    [rows, folds] = [files.map((file, at) => rows[same[at]] || rowOf(file)), files.map((_file, at) => folds[same[at]] || null)];
     const digits = Math.max(...files.map((file) => String(Math.max(file.added, file.removed)).length));
     list.style.setProperty("--digits", String(digits + 1));
-    replace(list, rows);
-    replace(body, list);
+    keepFocus(element, () => {
+      replace(list, rows);
+      if (body.firstChild !== list) replace(body, list);
+    });
     mark(false);
   }
 

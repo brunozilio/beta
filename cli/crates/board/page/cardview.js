@@ -1,4 +1,5 @@
-import { asks, broke, reviews } from "./reason.js";
+import { delivering, eventOf, fixingOf, passed, pullNext, troubleOf } from "./pulls.js";
+import { asks, broke, merges, reviews, troubles } from "./reason.js";
 import { waitsOn } from "./waiting.js";
 import { t } from "./words.js";
 
@@ -10,11 +11,11 @@ export const STAGES = [
   { id: "done", stage: "shipped", name: () => t("Shipped") },
 ];
 
-export const FILLED = { brief: 0, plan: 0, build: 0.5, review: 0.75, shipped: 1 };
+export const FILLED = { brief: 0, plan: 0, build: 0.5, review: 0.75, delivery: 0.9, shipped: 1 };
 
 const SHOWN_DONE = 20;
 const ORDER = ["need", "work", "idle", "fail"];
-const HUES = [330, 210, 265, 150, 25, 185];
+export const HUES = [330, 210, 265, 150, 25, 185];
 
 export function said(card) {
   if (card.state === "failed") {
@@ -46,12 +47,19 @@ function waitsHere(kind, glyph, { lead, why = lead }) {
   return { kind, lead, why, glyph, needs: true, dated: false };
 }
 
+function troubled(card, who) {
+  const kind = troubleOf(card);
+  if (!kind || !delivering(card) || fixingOf(card)) return null;
+  const told = troubles(kind, eventOf(card, kind));
+  return who && waitsOn(card, { kind }, who) ? waitsHere("fail", "fail", told) : { kind: "fail", lead: told.lead, glyph: "pull", tone: "failing" };
+}
+
 function waiting(card, who) {
   const pending = card.items.find((item) => item.status === "pending" && (item.kind === "dialog" || item.kind === "ask"));
   const asked = pending?.kind === "ask" ? pending.ask : pending ? "dialog" : "plan";
   const glyph = asked === "question" ? "ask" : "wait";
   if (who && !waitsOn(card, { kind: asked }, who)) return asked === "plan" ? { kind: "idle", lead: t("Plan ready"), glyph: "" } : { kind: "idle", lead: t("Asked"), glyph };
-  return waitsHere("need", glyph, asks(pending));
+  return waitsHere("need", glyph, asks(pending, card.worktree));
 }
 
 function failed(card, who) {
@@ -76,7 +84,7 @@ function resting(card) {
 }
 
 function reviewing(card, who) {
-  const ready = card.column === "review" && card.pull.state === "OPEN" && card.pull.checks !== "failing" && card.pull.checks !== "pending";
+  const ready = card.column === "review" && card.pull.state === "OPEN" && ["review", "merge"].includes(pullNext(card));
   return Boolean(who && ready && waitsOn(card, { kind: "review" }, who));
 }
 
@@ -85,7 +93,9 @@ export function viewOf(card, who) {
   if (card.state === "running") return { ...base, kind: "work", lead: t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card, who) };
-  if (card.pull && reviewing(card, who)) return { ...base, ...waitsHere("need", "wait", reviews(card.pull)) };
+  const trouble = card.pull && troubled(card, who);
+  if (trouble) return { ...base, ...trouble };
+  if (card.pull && reviewing(card, who)) return { ...base, ...waitsHere("need", "wait", (passed(card) ? merges : reviews)(card.pull)) };
   if (card.pull) return { ...base, ...pulled(card.pull) };
   return { ...base, ...resting(card) };
 }

@@ -6,11 +6,13 @@ export const LANGUAGES = { de: "Deutsch", en: "English", es: "Español", fr: "Fr
 
 export function translated(code, language) {
   const name = new Intl.DisplayNames([language], { type: "language" }).of(code) ?? "";
-  return name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
+  const named = name.charAt(0).toLocaleUpperCase(language) + name.slice(1);
+  return named === LANGUAGES[code] ? "" : named;
 }
 
 function option(code, language) {
-  const names = [el("span", { lang: code }, LANGUAGES[code]), el("small", {}, translated(code, language))];
+  const said = translated(code, language);
+  const names = [el("span", { lang: code }, LANGUAGES[code]), ...(said ? [el("small", {}, said)] : [])];
   return el("li", { role: "option", id: `language-${code}`, "data-code": code, "aria-selected": String(code === language) }, names);
 }
 

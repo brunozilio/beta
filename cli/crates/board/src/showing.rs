@@ -1,3 +1,4 @@
+use crate::fixing::{REPAIR, RESOLVE};
 use crate::rewording::{GAP, Work, columns, each_in, lowered, reword, reworded};
 use crate::value::{list, object, set, string, text, within};
 use crate::web::asked;
@@ -11,7 +12,11 @@ const KEPT: usize = 20_000;
 const MARKS: &[char] = &[' ', '⛁', '⛶', '⛝', '‹', '›', '●', '○', '✓', '•'];
 const BETWEEN: &str = " · ";
 const UNANSWERED: &str = ": no answer";
-const CHOSEN: [&str; 6] = [
+const BLOCKED: &str = "blocked by the ";
+const REASON: &str = " guardrail: ";
+const CHOSEN: [&str; 8] = [
+    RESOLVE,
+    REPAIR,
     "Approved",
     "Dismissed",
     "Keep planning: look again and improve the plan.",
@@ -193,9 +198,23 @@ impl Showing {
         });
     }
 
+    fn refused(self, item: &mut Value) {
+        let words = text(item, "output").trim();
+        if words.is_empty() || words.contains('\n') {
+            return;
+        }
+        let whole = words.strip_prefix(BLOCKED);
+        let whole = whole.and_then(|rest| rest.split_once(REASON));
+        let reason = whole.map_or(words, |(_, reason)| reason);
+        if self.told(reason) != reason {
+            set(item, "told", string(self.told(words)));
+        }
+    }
+
     fn item(self, item: &mut Value) {
         match text(item, "kind") {
             "note" | "error" => reword(item, "text", &|words| self.told(words)),
+            "tool" | "agent" if text(item, "status") == "failed" => self.refused(item),
             "console" => reword(item, "text", &|words| self.printed(words)),
             "user" => reword(item, "text", &|words| self.chosen(words)),
             "verdict" => reword(item, "said", &|words| self.chosen(words)),
@@ -228,6 +247,9 @@ impl Showing {
         each_in(value, "cards", |card| self.show(card));
         reword(value, "error", &|words| self.told(words));
         reworded(value, "problems", &|words| self.problem(words));
+        if let Some(opinion) = within(value, "opinion") {
+            reword(opinion, "error", &|words| self.told(words));
+        }
         for name in ["console", "mine"] {
             if let Some(console) = within(value, name) {
                 self.show(console);

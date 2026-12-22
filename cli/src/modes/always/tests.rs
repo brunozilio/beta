@@ -160,3 +160,83 @@ fn a_background_agent_holds_what_its_parent_always_allowed_for_the_command_it_as
     assert_eq!(files.read(&path).unwrap(), "[]");
     assert!(held(&always, &files, "git status -s"));
 }
+
+#[test]
+fn always_allow_never_covers_the_same_command_fed_from_somewhere_else() {
+    let files = Memory::default();
+    for (command, family) in [
+        ("psql", false),
+        ("npm install", false),
+        ("git commit -m x", true),
+    ] {
+        let always = Always::default();
+        allowed_always(&always, &files, command);
+        assert!(held(&always, &files, command));
+        assert_eq!(held(&always, &files, &format!("{command} -v")), family);
+        for fed in [
+            "< evil",
+            "<evil",
+            "0< evil",
+            "3<evil",
+            "<&3",
+            "<> evil",
+            "<<EOF\nx\nEOF",
+            "<<-EOF\nx\nEOF",
+            "<<< evil",
+            "<(evil)",
+            "< <(evil)",
+            "< $(evil)",
+            "< 'e vil'",
+        ] {
+            let fed = format!("{command} {fed}");
+            assert!(!held(&always, &files, &fed), "{fed}");
+            assert_eq!(scope("Bash", &args(&fed)), None, "{fed}");
+        }
+        assert!(!held(&always, &files, &format!("<evil {command}")));
+    }
+}
+
+#[test]
+fn always_allow_tells_a_literal_word_from_one_the_shell_expands() {
+    let files = Memory::default();
+    let forms = [
+        "touch 'a*'",
+        "touch a*",
+        "touch 'a*' 'b?'",
+        "touch 'a*' b?",
+        "touch a* 'b?'",
+        "touch a'*'c*",
+        "touch a*c'*'",
+        "touch 'a[b]'",
+        "touch a[b]",
+    ];
+    for allowed in forms {
+        let always = Always::default();
+        allowed_always(&always, &files, allowed);
+        for other in forms {
+            assert_eq!(
+                held(&always, &files, other),
+                allowed == other,
+                "{allowed} then {other}"
+            );
+        }
+    }
+    let always = Always::default();
+    allowed_always(&always, &files, "touch 'a*'");
+    for same in ["touch \"a*\"", "touch a\\*", "touch  a'*'"] {
+        assert!(held(&always, &files, same), "{same}");
+    }
+}
+
+#[test]
+fn an_allowed_family_still_covers_every_argument_but_not_an_expanded_subcommand() {
+    let files = Memory::default();
+    let always = Always::default();
+    allowed_always(&always, &files, "git add a.rs");
+    assert!(held(&always, &files, "git add src/*"));
+    assert!(held(&always, &files, "git add 'src/*'"));
+    let always = Always::default();
+    allowed_always(&always, &files, "git 'ad*' a.rs");
+    assert!(held(&always, &files, "git 'ad*' b*"));
+    assert!(!held(&always, &files, "git ad* a.rs"));
+}

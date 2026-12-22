@@ -41,6 +41,7 @@ export function createFiles(ctx) {
   watch?.observe(list);
 
   function measure() {
+    if (!list.clientWidth) return;
     const next = list.clientWidth >= SPLIT_AT;
     if (next === wide) return;
     wide = next;
@@ -71,13 +72,15 @@ export function createFiles(ctx) {
 
   const changed = (token) => token && token.line.kind !== "ctx";
 
+  const atOf = (line) => (line.kind === "ctx" ? null : keyOf(anchorOf(line)));
+
   function half(file, token, side) {
     if (!token) return h("div.snip.none", { "aria-hidden": "true" });
     const { line } = token;
     const kind = line.kind === "ctx" ? "keep" : line.kind;
     return h(
       `div.snip.${kind}${changed(token) && ctx.can() ? ".can" : ""}`,
-      {},
+      { "data-at": atOf(line) },
       h("span.n", {}, String(side === "old" ? line.old : line.new)),
       h("span.s", {}, line.kind === "add" ? "+" : line.kind === "del" ? "−" : ""),
       h("span.t", { html: token.html }),
@@ -109,6 +112,7 @@ export function createFiles(ctx) {
         if (token.gap) return token.gap;
         if (!changed(token)) return token.row;
         token.row.classList.toggle("can", ctx.can());
+        token.row.dataset.at = atOf(token.line);
         token.row.querySelector(".rv-add")?.remove();
         const add = plus(file, token.line);
         if (add) token.row.append(add);
@@ -178,6 +182,7 @@ export function createFiles(ctx) {
     current = path;
     cards.get(before)?.classList.remove("current");
     cards.get(path)?.classList.add("current");
+    ctx.onCurrent?.(path);
   }
 
   function toggle(path, shown = !open.has(path)) {
@@ -210,6 +215,7 @@ export function createFiles(ctx) {
     else if (first && files.length) open.add(files[0].path);
     if (opening) current = opening;
     else if (!files.some((file) => file.path === current)) current = files[0]?.path || "";
+    ctx.onCurrent?.(current);
     cards.clear();
     replace(
       list,
@@ -222,10 +228,19 @@ export function createFiles(ctx) {
     measure();
   }
 
-  function reveal(path, nodeId) {
-    if (!open.has(path)) toggle(path, true);
-    const node = document.getElementById(nodeId) || cards.get(path);
-    node?.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
+  function hit(row) {
+    for (const each of list.querySelectorAll(".rv-hit")) each.classList.remove("rv-hit");
+    row.classList.add("rv-hit");
+    row.addEventListener("animationend", () => row.classList.remove("rv-hit"), { once: true });
+  }
+
+  function reveal(path, nodeId = "", at = "") {
+    if (open.has(path)) focusOn(path);
+    else toggle(path, true);
+    const row = at && [...(cards.get(path)?.querySelectorAll("[data-at]") || [])].find((each) => each.dataset.at === at);
+    const node = (nodeId && document.getElementById(nodeId)) || row;
+    if (row) hit(row);
+    (node || cards.get(path))?.scrollIntoView({ block: node ? "center" : "start", behavior: still() ? "auto" : "smooth" });
   }
 
   return {

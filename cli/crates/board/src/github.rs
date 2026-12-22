@@ -2,11 +2,14 @@ use crate::machine::Programs;
 use crate::value::{cut, figure, list, object, string, text};
 use json::Value;
 use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 
-const SHOWN: &str =
-    "url,number,state,additions,deletions,statusCheckRollup,latestReviews,mergeCommit";
+static LOOKING: Mutex<()> = Mutex::new(());
+
+const SHOWN: &str = "url,number,state,additions,deletions,statusCheckRollup,latestReviews,mergeCommit,mergeable,mergeStateStatus,headRefOid";
 const PASSED: [&str; 3] = ["SUCCESS", "NEUTRAL", "SKIPPED"];
 const REVIEWS: usize = 20;
+const CHECKS: usize = 30;
 const FAILED: [&str; 4] = ["FAILURE", "ERROR", "CANCELLED", "TIMED_OUT"];
 const WAITING: [&str; 5] = ["PENDING", "IN_PROGRESS", "QUEUED", "EXPECTED", ""];
 
@@ -21,7 +24,7 @@ pub fn account(programs: &Programs) -> String {
 
 pub fn create(
     programs: &Programs,
-    (path, base): (&Path, &str),
+    (path, base, branch): (&Path, &str, &str),
     (title, body): (&str, &str),
 ) -> Result<Value, String> {
     let target = base.strip_prefix("origin/").unwrap_or(base);
@@ -31,6 +34,8 @@ pub fn create(
         "create",
         "--base",
         target,
+        "--head",
+        branch,
         "--title",
         title,
         "--body-file",
@@ -44,7 +49,7 @@ pub fn create(
         };
         return Err(format!("gh pr create failed: {said}; check gh auth status"));
     }
-    view(programs, path, None).ok_or_else(|| {
+    view(programs, path, branch).ok_or_else(|| {
         "the pull request was created but gh pr view cannot find it; open it with gh pr view --web"
             .to_string()
     })
@@ -93,15 +98,72 @@ pub fn merged_at(found: &Value) -> String {
     let oid = found
         .get("mergeCommit")
         .map_or("", |commit| text(commit, "oid"));
+    hex(oid)
+}
+
+fn hex(oid: &str) -> String {
     let hex = oid.len() <= 64 && oid.chars().all(|each| each.is_ascii_hexdigit());
     if hex { oid.to_string() } else { String::new() }
 }
 
-pub fn view(programs: &Programs, path: &Path, number: Option<&str>) -> Option<Value> {
-    let mut asked = vec!["gh", "pr", "view"];
-    asked.extend(number);
-    asked.extend(["--json", SHOWN]);
-    let ran = programs.run(&asked, path);
+fn named(found: &Value, name: &str) -> String {
+    let word = text(found, name);
+    let plain = word.len() <= 40 && word.chars().all(|c| c.is_ascii_uppercase() || c == '_');
+    if plain {
+        word.to_string()
+    } else {
+        String::new()
+    }
+}
+
+fn first<'a>(each: &'a Value, names: [&str; 2]) -> &'a str {
+    let found = names.map(|name| text(each, name));
+    found
+        .into_iter()
+        .find(|word| !word.is_empty())
+        .unwrap_or("")
+}
+
+pub fn listed(rollup: &[Value]) -> Value {
+    let read = |each: &Value| {
+        let state = state(each);
+        let state = match state.as_str() {
+            state if FAILED.contains(&state) => "failed",
+            state if WAITING.contains(&state) => "running",
+            _ => "passed",
+        };
+        let name = first(each, ["name", "context"]);
+        let link = first(each, ["detailsUrl", "targetUrl"]);
+        let plain = |c: char| !c.is_whitespace() && !c.is_control();
+        let link =
+            match link.starts_with("https://") && link.len() <= 500 && link.chars().all(plain) {
+                true => link,
+                false => "",
+            };
+        let name: String = name.chars().filter(|c| !c.is_control()).collect();
+        let fields = vec![
+            ("name", string(cut(&name, 100))),
+            ("state", string(state)),
+            ("link", string(link)),
+        ];
+        object(fields)
+    };
+    let mut all: Vec<Value> = rollup.iter().map(read).collect();
+    all.sort_by_key(|each| match text(each, "state") {
+        "failed" => 0,
+        "running" => 1,
+        _ => 2,
+    });
+    all.truncate(CHECKS);
+    Value::Array(all)
+}
+
+pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
+    let asked = ["gh", "pr", "view", which, "--json", SHOWN];
+    let ran = {
+        let _alone = LOOKING.lock().unwrap_or_else(PoisonError::into_inner);
+        programs.run(&asked, path)
+    };
     let found = json::parse(&ran.out).ok().filter(|_| ran.ok)?;
     let kept = |name: &str| found.get(name).cloned().unwrap_or(Value::Null);
     let rollup = list(&found, "statusCheckRollup");
@@ -116,6 +178,10 @@ pub fn view(programs: &Programs, path: &Path, number: Option<&str>) -> Option<Va
         ("checksTotal", figure(rollup.len() as u64)),
         ("reviews", reviews_of(list(&found, "latestReviews"))),
         ("commit", string(merged_at(&found))),
+        ("mergeable", string(named(&found, "mergeable"))),
+        ("mergeState", string(named(&found, "mergeStateStatus"))),
+        ("checkList", listed(rollup)),
+        ("head", string(hex(text(&found, "headRefOid")))),
     ]))
 }
 

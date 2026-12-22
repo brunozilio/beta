@@ -57,10 +57,12 @@ const PEOPLE: [(&str, u32); 10] = [
     ("profile photo", 2),
     ("profile photo remove", 2),
 ];
-const ENTITIES: [(&str, u32); 15] = [
+const ENTITIES: [(&str, u32); 17] = [
     ("project create", 1),
     ("project change", 3),
     ("project remove", 4),
+    ("rule add", 3),
+    ("rule remove", 3),
     ("github connect", 8),
     ("github disconnect", 9),
     ("jira query", 3),
@@ -202,7 +204,7 @@ pub fn classify(act: &str, fields: &[(&str, &str)]) -> (Class, u32) {
             Class::EntityManagement,
             if act == "connect" { 8 } else { 9 },
         ),
-        "leave" | "disconnect" => (Class::Authentication, 2),
+        "leave" | "leave others" | "disconnect" => (Class::Authentication, 2),
         "permissions change" => (Class::RoleManagement, 2),
         _ if SIGN_INS.contains(&act) => (Class::Authentication, 1),
         _ => match (listed(&PEOPLE), listed(&ENTITIES)) {

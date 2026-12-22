@@ -192,3 +192,54 @@ the audit filter `{}` is not a time in milliseconds; pick the period again	le fi
 the audit filter `{}` is too long or holds a control character; choose it again from the list	le filtre `{}` de l'audit est trop long ou contient un caractère de contrôle ; choisissez-le de nouveau dans la liste
 the gh on the server is too old to sign in here; update gh there and connect again	le gh du serveur est trop ancien pour se connecter ici ; mettez gh à jour là-bas et reconnectez
 gh ended the sign-in without saying why; connect again	gh a mis fin à la connexion sans dire pourquoi ; reconnectez
+keep the plan to {} steps at most	gardez {} étapes au plus dans le plan
+leave at least one step in the plan	laissez au moins une étape dans le plan
+send the plan's steps as a list, each with its text	envoyez les étapes du plan sous forme de liste, chacune avec son texte
+the plan changed meanwhile; read the new one before accepting it	le plan a changé entre-temps ; lisez le nouveau avant de l'accepter
+these are files to approve whole; say what to change instead	ce sont des fichiers à approuver en entier ; dites quoi changer
+this plan has no steps to change; say what to change instead	ce plan n'a pas d'étapes à changer ; dites quoi changer
+those steps are not the plan's; open the task again	ces étapes ne sont pas celles du plan ; rouvrez la tâche
+write each step in 1 to {} characters	écrivez chaque étape en 1 à {} caractères
+write each step on one line of plain text	écrivez chaque étape sur une ligne de texte simple
+The server stopped during the second opinion; ask again	Le serveur s'est arrêté pendant le deuxième avis ; redemandez-le
+a second opinion is already being read; wait for it or stop it	un deuxième avis est déjà en cours ; attendez-le ou arrêtez-le
+choose one of the models offered for the second opinion	choisissez l'un des modèles proposés pour le deuxième avis
+send, ignore or bring back a point of the second opinion	envoyez, ignorez ou rétablissez un point du deuxième avis
+that code changed since the second opinion; ask again	ce code a changé depuis le deuxième avis ; redemandez-le
+that model gave no answer; ask again or choose another model	ce modèle n'a pas répondu ; redemandez ou choisissez un autre modèle
+that model's answer could not be read; ask again or choose another model	la réponse de ce modèle n'a pas pu être lue ; redemandez ou choisissez un autre modèle
+that point of the second opinion is gone; reload the review	ce point du deuxième avis n'existe plus ; rechargez la revue
+the second opinion took too long; ask again or choose another model	le deuxième avis a pris trop de temps ; redemandez ou choisissez un autre modèle
+there are no changes to read yet	il n'y a pas encore de changements à lire
+these changes are too big for a second opinion; review them by hand	ces changements sont trop gros pour un deuxième avis ; relisez-les à la main
+wait for the agent to finish, then ask for a second opinion	attendez que l'agent termine, puis demandez un deuxième avis
+Always accepted	Toujours accepté
+Accepted by a rule	Accepté par une règle
+a squad holds at most 50 rules; remove one first	une squad garde au plus 50 règles ; retirez-en une d'abord
+accept it a few more times before making a rule of it	acceptez-le encore quelques fois avant d'en faire une règle
+it is too large	il est trop volumineux
+name the squad and the rule to remove	indiquez la squad et la règle à retirer
+only an operator may make a rule; accept this one instead	seul un opérateur peut créer une règle ; acceptez seulement celle-ci
+that rule was already removed	cette règle a déjà été retirée
+this cannot become a rule; accept it instead	ceci ne peut pas devenir une règle ; acceptez-le cette fois
+your rules cover only the tasks you own; accept this one instead	vos règles ne couvrent que vos tâches ; acceptez seulement celle-ci
+{} already has access	{} a déjà accès
+keep the title within 200 characters; write the rest as a message	gardez le titre sous 200 caractères ; écrivez le reste dans un message
+that text is over {} characters; shorten it or send it in parts	ce texte dépasse {} caractères ; raccourcissez-le ou envoyez-le en plusieurs fois
+send at most {} comments at a time	envoyez au plus {} commentaires à la fois
+the check of the task's folder gave no answer; try again	la vérification du dossier de la tâche n'a pas répondu ; réessayez
+Resolve the conflict with the base branch	Résoudre le conflit avec la branche de base
+Fix the failing checks	Corriger les vérifications en échec
+pull request #{} conflicts with its base; resolve the conflict first	la pull request #{} est en conflit avec sa base ; résolvez d'abord le conflit
+pick what to fix: conflict or checks	choisissez quoi corriger : conflict ou checks
+the pull request no longer needs that	la pull request n'en a plus besoin
+the agent is already on it	l'agent s'en occupe déjà
+The merge still has conflicts, so nothing was pushed; ask the agent to finish it	Le merge a encore des conflits, donc rien n'a été envoyé ; demandez à l'agent de le terminer
+the agent is still working; wait for it to finish or stop it first	l'agent travaille encore ; attendez qu'il finisse ou arrêtez-le d'abord
+the agent is waiting for an answer; answer it or stop it first	l'agent attend une réponse ; répondez ou arrêtez-le d'abord
+cannot make {}: {}	impossible de créer {} : {}
+cannot write {} in {}: {}	impossible d'écrire {} dans {} : {}
+{} has no branch git can read	{} n'a pas de branche que git puisse lire
+{} is no longer the worktree this task was given, so git does not run there	{} n'est plus le worktree donné à cette tâche, donc git n'y est pas lancé
+Back to the delivery; the plan accepted before still stands	Retour à la livraison ; le plan accepté auparavant reste valable
+this task has no open pull request to go back to	cette tâche n'a pas de pull request ouverte à laquelle revenir

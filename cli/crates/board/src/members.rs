@@ -139,6 +139,9 @@ pub(crate) fn changed(people: &dyn People, me: &Person, body: &Value) -> Result<
 
 pub(crate) fn invited(people: &dyn People, body: &Value) -> Told {
     let (name, role) = (named(body)?, role(body)?);
+    if name == Role::Owner.name() || people.all().iter().any(|each| each.name == name) {
+        return Err(conflict(format!("{name} already has access")));
+    }
     let key = people.invite(name, role).map_err(conflict)?;
     Ok(object(vec![("name", string(name)), ("key", string(key))]))
 }

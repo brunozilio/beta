@@ -2,6 +2,7 @@ import { h, split, relative } from "./dom.js";
 import { codeCard, delta } from "./diffblock.js";
 import { glyph } from "./glyphs.js";
 import { highlight, languageOf } from "./md.js";
+import { within } from "./permitted.js";
 import { around, t } from "./words.js";
 
 const EDITS = new Set(["Edit", "Write", "NotebookEdit", "MultiEdit"]);
@@ -41,13 +42,12 @@ function permissionBody(ask, root) {
   const input = ask.input || {};
   if (EDITS.has(ask.tool)) {
     const shown = relative(String(input.file_path ?? input.notebook_path ?? ""), root);
-    const { base, dir } = split(shown);
+    const { base } = split(shown);
     const removed = input.old_string ? lines(input.old_string) : [];
     const added = lines({ Write: input.content, NotebookEdit: input.new_source }[ask.tool] ?? input.new_string);
     const how = [input.edit_mode, input.cell_id, input.replace_all ? "replace_all" : ""].filter(Boolean).join(" ");
     return {
       title: ask.tool === "Write" ? around("Create {}?", h("code", {}, base)) : around("Edit {}?", h("code", {}, base)),
-      sub: dir || "./",
       card: codeCard({ className: "asked", label: [h("span.code", {}, shown), how ? h("span.code", {}, how) : null, delta(added.length, removed.length)], copy: added.join("\n"), body: diffRows(removed, added, languageOf(shown)) }),
     };
   }
@@ -55,14 +55,12 @@ function permissionBody(ask, root) {
     const command = String((ask.tool === "REPL" ? input.code : input.command) ?? "");
     return {
       title: [t("Run this command?")],
-      sub: input.description || ask.reason || "",
       card: codeCard({ className: "asked", label: ask.tool.toLowerCase(), copy: command, body: commandLine(command, ask.tool === "REPL" ? "›" : "$") }),
     };
   }
   const preview = String(ask.preview || JSON.stringify(input, null, 2));
   return {
     title: around("Use {}?", h("code", {}, ask.tool)),
-    sub: ask.reason || "",
     card: codeCard({ className: "asked", label: h("span.code", {}, ask.tool), copy: preview, body: h("pre.ask-preview", READ, preview) }),
   };
 }
@@ -91,22 +89,36 @@ export function permissionShown(ask, root) {
   return h("div.cmd", READ, commandLine(String((ask.tool === "REPL" ? input.code : input.command) ?? ""), ask.tool === "REPL" ? "›" : "$"));
 }
 
-export function permissionInline(ask, root, { choose, busy = "" }) {
+export function whyAsked(ask) {
+  const said = (text) => (typeof text === "string" ? text.trim() : "");
+  const [about, reason] = [said(ask.input?.description), said(ask.reason)];
+  return {
+    about: about ? h("p.ask-about", READ, about) : null,
+    reason: reason ? h("div.ask-reason", { role: "note" }, glyph("shield"), h("p", READ, reason)) : null,
+  };
+}
+
+export function permissionInline(ask, root, { choose, busy = "", offer = null }) {
   const body = permissionBody(ask, root);
   const always = alwaysOf(ask);
+  const why = whyAsked(ask);
   const button = (id, look, label, key, mark) =>
     h(`button.say.${look}${busy === id ? ".sent" : ""}`, { type: "button", disabled: Boolean(busy), "aria-busy": String(busy === id), "data-tip": id === "always" ? always.text : null, "data-side": "top", onclick: () => choose(id) }, mark ? glyph(mark) : null, label, key ? h("kbd", {}, key) : null);
   return h(
     "section.ask-inline",
     { "aria-label": body.title.map((part) => (typeof part === "string" ? part : part.textContent)).join("") },
+    why.about,
     body.card,
+    why.reason,
     h("div.actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), always ? button("always", "quiet.scoped", always.label, "", "") : null),
+    offer,
   );
 }
 
 export function allowedSaid(ask, choice) {
   if (choice === "no") return t("Dismissed");
   if (choice === "always") return t("Always allowed");
+  if (choice === "rule") return t("Always accepted");
   return ask.tool === "Bash" || ask.tool === "REPL" ? t("Command allowed") : t("Allowed");
 }
 
@@ -221,7 +233,7 @@ export function askedRow(item, root) {
   const input = item.input || {};
   const late = item.status === "expired";
   if (item.ask === "permission") {
-    const target = input.file_path ? relative(String(input.file_path), root) : input.command ? String(input.command).split("\n")[0] : "";
+    const target = input.file_path ? relative(String(input.file_path), root) : input.command ? within(input.command, root).split("\n")[0] : "";
     return { glyph: "shield", tone: late ? "fail" : "", lead: late ? t("Not answered") : item.answer || t("Answered"), code: [item.tool, target].filter(Boolean).join(" ") };
   }
   if (item.ask === "question") {

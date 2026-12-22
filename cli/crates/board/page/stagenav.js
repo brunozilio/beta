@@ -1,0 +1,104 @@
+import { h, replace } from "./dom.js";
+import { delivering } from "./pulls.js";
+import { keepFocus } from "./reviewstep.js";
+import { reviewSteps } from "./reviewsteps.js";
+import { folding, restore, sash } from "./sash.js";
+import { reachOf, reviewState, stagesOf, toneOf } from "./stages.js";
+import { stagesPane } from "./stepper.js";
+import { t } from "./words.js";
+
+const LEADS = ["ready", "failed"];
+const STIR = 600;
+
+export const leadsToReview = (card, doc) => LEADS.includes(reviewState(card, doc));
+
+function countSaid(reading) {
+  const { done, all } = reading.counted();
+  return `${done}/${all}`;
+}
+
+export function navOf({ card, doc, look, reading }) {
+  const reach = reachOf(card);
+  const review = reviewState(card, doc);
+  const inReview = look === "review";
+  return stagesOf(card).map((stage, index) => {
+    const own = stage.id === "review";
+    const listed = own && review === "ready" && reading.files.length > 0;
+    const shown = inReview ? own : index === (doc.stage < 0 ? reach : doc.stage);
+    const read = listed && (stage.side || delivering(card)) ? countSaid(reading) : "";
+    const steps = listed
+      ? reviewSteps(reading).map((each) => ({ ...each, on: inReview && each.on }))
+      : stage.steps.map((each, at) => ({ key: `step:${stage.id}:${at}`, name: each.name, state: each.state, at: each.item ? { item: each.item } : null, on: Boolean(each.item) && each.item === doc.picked }));
+    return {
+      id: stage.id,
+      mark: stage.mark,
+      name: stage.name,
+      when: stage.when,
+      tone: stage.when === "now" ? toneOf(card, stage) : "",
+      shown,
+      off: own && index > reach && !LEADS.includes(review),
+      side: own && review === "none" ? t("Nothing yet") : shown ? "" : read || stage.side,
+      steps,
+    };
+  });
+}
+
+export function stirred(before, stages) {
+  return stages.map((stage) => {
+    const was = before.find((each) => each.id === stage.id);
+    if (!was) return stage;
+    const steps = stage.steps.map((each) => {
+      const known = was.shown && was.steps.find((other) => other.key === each.key && other.name === each.name);
+      return { ...each, fill: each.state === "done" && Boolean(known) && known.state !== "done" };
+    });
+    return { ...stage, steps, fill: stage.when === "past" && was.when !== "past", grow: stage.shown && !was.shown };
+  });
+}
+
+export function createStages({ read, reading, onStage, onStep }) {
+  restore("stages-w");
+  const element = h("nav.task-stages", { "aria-label": t("Stages"), tabindex: "-1" });
+  const fold = folding("stages", () => element);
+  const border = sash({
+    name: "stages-w",
+    label: t("Resize the stages"),
+    measure: () => element.getBoundingClientRect().width,
+    bounds: () => ({ min: 200, max: 420 }),
+    shut: fold.shut,
+    onShut: fold.onShut,
+  });
+  border.dataset.show = t("Show stages");
+  fold.paint();
+  let drawn = "";
+  let marked = "";
+  let before = [];
+  let resting = 0;
+
+  function count() {
+    const { card, doc } = read();
+    return card && reviewState(card, doc) === "ready" ? countSaid(reading) : "";
+  }
+
+  function rest() {
+    for (const each of element.querySelectorAll(".fill, .grow")) each.classList.remove("fill", "grow");
+  }
+
+  function paint() {
+    const { card, doc, look } = read();
+    if (!card) return;
+    reading.refresh(card);
+    const stages = navOf({ card, doc, look, reading });
+    const whole = JSON.stringify(stages, (key, value) => (key === "files" ? undefined : value));
+    if (whole === drawn) return;
+    drawn = whole;
+    keepFocus(element, () => replace(element, stagesPane(stirred(before, stages), { onStage, onStep })));
+    before = stages;
+    clearTimeout(resting);
+    resting = setTimeout(rest, STIR);
+    const on = stages.flatMap((stage) => (stage.shown ? stage.steps : [])).find((each) => each.on)?.key || "";
+    if (on && on !== marked) element.querySelector(".step.on")?.scrollIntoView({ block: "nearest" });
+    marked = on;
+  }
+
+  return { element, sash: border, paint, side: { edge: "start", element, fold, show: t("Show stages"), hide: t("Hide stages"), count } };
+}

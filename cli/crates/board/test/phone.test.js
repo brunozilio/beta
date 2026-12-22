@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
 
@@ -18,6 +19,10 @@ test("a task's next step is what waits on the person, then Retry, Plan or Review
   assert.equal(step({ state: "waiting" }, { waiting: true }), "answer");
   assert.equal(step({ state: "failed" }), "retry");
   assert.equal(step({ state: "failed" }, { halted: true }), "");
+  const pull = { number: 7, state: "OPEN", mergeable: "CONFLICTING" };
+  assert.equal(step({ state: "failed", column: "review", items: [], pull }), "conflict");
+  assert.equal(step({ state: "failed", column: "review", items: [], pull: { ...pull, mergeable: "MERGEABLE", checks: "failing" } }), "checks");
+  assert.equal(step({ state: "failed", column: "review", items: [], pull: { ...pull, mergeable: "MERGEABLE" } }), "retry");
   assert.equal(step({ column: "backlog" }), "start");
   assert.equal(step({ column: "backlog", project: "" }), "");
   assert.equal(step({ state: "running" }), "");
@@ -35,21 +40,19 @@ test("the header of a review marks what is left, then sends the notes, then lead
   assert.equal(reviewStep({ kind: "mark", why: "" }, true), "mark");
   assert.equal(reviewStep({ kind: "next", why: "" }, false), "next");
   assert.equal(reviewStep({ kind: "view", why: "" }, false), "view");
-  assert.equal(reviewStep({ kind: "merge", why: "" }, true), "send");
+  assert.equal(reviewStep({ kind: "pull", why: "" }, true), "send");
   assert.equal(reviewStep({ kind: "open", why: "" }, false), "open");
-  assert.equal(reviewStep({ kind: "merge", why: "" }, false), "merge");
-  assert.equal(reviewStep({ kind: "merge", why: "Checks are failing" }, false), "");
-  assert.equal(reviewStep({ kind: "merged", why: "" }, false), "");
+  assert.equal(reviewStep({ kind: "open", why: "Wait" }, false), "");
+  assert.equal(reviewStep({ kind: "pull", why: "" }, false), "");
 });
 
 function menu() {
   const calls = [];
   const told = (name) => (value) => calls.push([name, value]);
   const groups = headGroups({
-    views: [{ id: "activity", title: () => "Activity", glyph: "lines" }, { id: "review", title: () => "Review", glyph: "diff" }],
-    look: "activity",
+    views: [{ id: "review", title: () => "Review", glyph: "diff" }],
     onLook: told("look"),
-    sides: [{ edge: "start", show: "Show stages", hide: "Hide stages" }, { edge: "end", show: "Show changes", hide: "Hide changes", count: () => "1/3" }],
+    sides: [{ edge: "start", show: "Show stages", hide: "Hide stages", count: () => "" }, { edge: "end", show: "Show changes", hide: "Hide changes", count: () => "1/3" }],
     over: "end",
     onSide: told("side"),
     actions: [{ items: [{ label: "Delete task", run: told("delete") }] }],
@@ -57,11 +60,10 @@ function menu() {
   return { calls, groups, items: groups.flatMap((group) => group.items) };
 }
 
-test("the task's menu holds its views, its side panels and its own actions", () => {
+test("the task's menu holds the other view, its side panels and its own actions", () => {
   const { calls, items } = menu();
-  assert.deepEqual(items.map((item) => item.label), ["Activity", "Review", "Show stages", "Hide changes", "Delete task"]);
-  assert.deepEqual(items.map((item) => item.on), [true, false, undefined, undefined, undefined]);
-  assert.equal(items[3].side, "1/3");
+  assert.deepEqual(items.map((item) => item.label), ["Review", "Show stages", "Hide changes", "Delete task"]);
+  assert.deepEqual(items.map((item) => item.side), [undefined, undefined, "1/3", undefined]);
   for (const item of items) item.run();
   assert.deepEqual(calls.map(([name, value]) => [name, value]), [["look", "review"], ["side", "start"], ["side", "end"], ["delete", undefined]]);
 });
@@ -110,6 +112,13 @@ test("the squad's name in the top bar opens the squads only where it is asked to
   assert.equal(top.element.querySelector(".crumb-pick"), null);
 });
 
+test("a narrow timeline keeps the room of the dock under its last answer", () => {
+  const sheet = readFileSync(new URL("../page/timeline.css", import.meta.url), "utf8");
+  const paddings = [...sheet.matchAll(/^\s*\.timeline \{([^}]*)\}/gm)].map((found) => found[1]).filter((rule) => rule.includes("padding"));
+  assert.equal(paddings.length, 2);
+  for (const rule of paddings) assert.match(rule, /var\(--dock-room\)/);
+});
+
 test("the stage in the header is its icon alone, named with its state where only the colour would tell it", () => {
   const seen = (tone) => {
     const mark = stageNow({ id: "review", name: "Review" }, tone);
@@ -122,4 +131,10 @@ test("the stage in the header is its icon alone, named with its state where only
   assert.deepEqual(seen("work"), ["Review", "stage-at"]);
   assert.deepEqual(seen("need"), ["Review · Waiting", "stage-at need"]);
   assert.deepEqual(seen("fail"), ["Review · Failed", "stage-at fail"]);
+});
+
+test("the end of a task clears the message box on a phone, so its last buttons can be reached", () => {
+  const paddings = [...readFileSync(new URL("../page/timeline.css", import.meta.url), "utf8").matchAll(/^\s*\.timeline \{[^}]*padding: ([^;]+);/gm)].map(([, padding]) => padding);
+  assert.equal(paddings.length, 2);
+  for (const padding of paddings) assert.match(padding, /var\(--dock-room\)/);
 });

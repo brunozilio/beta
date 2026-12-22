@@ -5,14 +5,30 @@ use harness::Session;
 const TITLE_CHARS: usize = 60;
 const SEEN_CHARS: usize = 1_000;
 
-fn title_of(reply: &str) -> Option<String> {
+fn line_of(reply: &str) -> Option<String> {
     let start = reply.find('{')?;
     let end = reply.rfind('}')?;
     let value = json::parse(reply.get(start..=end)?).ok()?;
     let title = value.get("title")?.as_str()?;
     let line = title.lines().next()?.trim();
-    let kept: String = line.chars().take(TITLE_CHARS).collect();
-    (!kept.is_empty()).then_some(kept)
+    (!line.is_empty()).then(|| line.to_string())
+}
+
+fn title_of(reply: &str) -> Option<String> {
+    let line = line_of(reply)?;
+    Some(line.chars().take(TITLE_CHARS).collect())
+}
+
+pub fn named(session: &mut Session, request: &str) -> Result<String, String> {
+    let request = request.replace("</session>", "");
+    let seen = format!("<session>\nperson: {}\n</session>", request.trim());
+    let reply = asked(
+        session,
+        ("title", Some(SMALL)),
+        builtin::prompts::NAMER,
+        seen,
+    )?;
+    line_of(&reply).ok_or_else(|| "the model gave no title".to_string())
 }
 
 pub fn name(session: &mut Session, kept: &JsonFiles) -> Result<String, String> {

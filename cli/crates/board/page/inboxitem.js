@@ -1,12 +1,16 @@
 import { h, icon, ago, replace } from "./dom.js";
 import { api, attempt, open, state } from "./app.js";
-import { alwaysOf, answersOf, permissionShown, questionCard } from "./asking.js";
+import { alwaysOf, answersOf, permissionShown, questionCard, whyAsked } from "./asking.js";
 import { docOf, loadDiff } from "./diffs.js";
 import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
-import { planBody } from "./planview.js";
-import { verdictOf } from "./verdict.js";
+import { planDoc } from "./plandoc.js";
+import { askFix } from "./mergeway.js";
+import { FIXES } from "./pulls.js";
+import { troubles } from "./reason.js";
+import { offerFor } from "./rules.js";
+import { slot } from "./slots.js";
 import { t } from "./words.js";
 
 function clock() {
@@ -19,7 +23,7 @@ export function kindGlyph(item) {
   if (item.done === "snoozed") return h("span.in-glyph", {}, clock());
   if (item.done === "merged") return h("span.in-glyph.merged", {}, icon("merged"));
   if (item.done) return h("span.in-glyph", {}, glyph(item.done === "unanswered" || item.done === "closed" ? "cross" : "done"));
-  if (item.kind === "failed") return h("span.in-glyph.stop", {}, glyph("fail"));
+  if (item.kind === "failed" || FIXES[item.kind]) return h("span.in-glyph.stop", {}, glyph("fail"));
   return h("span.in-glyph.wait", {}, glyph("wait"));
 }
 
@@ -35,6 +39,7 @@ const DONE = {
   merged: () => t("Merged"),
   closed: () => t("Closed"),
   moved: () => t("Reviewed"),
+  fixed: () => t("Resolved"),
   recovered: () => t("Running again"),
 };
 
@@ -45,6 +50,8 @@ export function metaOf(item) {
   if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
   if (item.kind === "plan") return t("Plan ready");
   if (item.kind === "review") return t("Changes ready");
+  if (item.kind === "merge") return t("Ready to merge");
+  if (FIXES[item.kind]) return troubles(item.kind, item.event).lead;
   return item.error ? firstLine(item.error.text) : t("Stopped|state");
 }
 
@@ -66,9 +73,13 @@ function permission(item, held) {
     h(`button.say.${look}`, { type: "button", "data-letter": letter.toLowerCase(), "data-tip": tip, "data-side": "top", disabled: held.sending, onclick: () => choose(id) }, mark ? glyph(mark) : null, label, mark ? key(letter) : null);
   const always = alwaysOf(item.ask);
   const openTask = h("button.say.quiet.in-open", { type: "button", onclick: () => open({ name: "card", id: item.card.id }) }, t("Open task"), key("↵"));
+  const why = whyAsked(item.ask);
   return [
+    why.about,
     permissionShown(item.ask, item.card.worktree || item.card.repo || ""),
+    why.reason,
     h("div.actions.in-actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), always ? button("always", "quiet.scoped", always.label, "A", "", always.text) : null, openTask),
+    offerFor(item.ask, item.card, { busy: held.sending ? "sent" : "", choose }),
   ];
 }
 
@@ -92,24 +103,15 @@ function question(item, held) {
 }
 
 function plan(item, held) {
-  const view = (held.verdict ||= { comments: [] });
-  const choose = (body) => held.settle(() => attempt(() => api("POST", `/api/cards/${item.card.id}/plan`, body)));
-  const outlined = planBody(item.plan);
-  return [
-    h("div.prop-card.in-plan", {}, h("header", {}, h("span.codecard-label", {}, t("Plan"))), outlined ? h("div.prop-body", {}, outlined) : h("div.prose.prop-body", { html: markdown(item.plan?.plan || item.card.plan || "") })),
-    verdictOf(view, state.may, {
-      onAccept: () => choose({ choice: "accept" }),
-      onKeep: (text) => choose({ choice: "keep", feedback: text, comments: [] }),
-      onOpen: () => ((view.keeping = true), held.repaint(), document.querySelector(".in-detail .verdict-input")?.focus()),
-      onClose: () => ((view.keeping = false), held.repaint()),
-      repaint: held.repaint,
-    }),
-  ];
+  const doc = docOf(item.card.id);
+  doc.settle = held.settle;
+  const shown = item.plan || { plan: item.card.plan || "" };
+  return [planDoc(shown, slot("plan", { card: item.card, item: item.plan, pending: true }) || h("div.prose", { html: markdown(shown.plan || "") }))];
 }
 
 export function retry(item) {
   const card = item.card;
-  if (card.session) return attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: t("Carry on from where you stopped") }));
+  if (card.session || !["backlog", "planning"].includes(card.column)) return attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: t("Carry on from where you stopped") }));
   return attempt(() => api("POST", `/api/cards/${card.id}/start`));
 }
 
@@ -173,12 +175,14 @@ function body(item, held) {
   if (item.kind === "question") return [question(item, held)];
   if (item.kind === "plan") return plan(item, held);
   if (item.kind === "review") return [factsOf(item.card), progressView(item.card)];
-  return [h("p.in-line", {}, metaOf(item))];
+  if (item.kind === "merge" || FIXES[item.kind]) return [factsOf(item.card), item.kind === "merge" ? null : h("p.in-line", {}, metaOf(item))];
+  return [h("p.in-line", {}, item.error?.text.trim() || metaOf(item))];
 }
 
 function primary(item, held) {
   if (item.done) return null;
   if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review"), key("↵"));
+  if (FIXES[item.kind]) return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => askFix(item.card.id, item.kind)) }, FIXES[item.kind]());
   if (item.kind === "failed") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => retry(item)) }, icon("refresh"), t("Retry"), key("R"));
   return null;
 }

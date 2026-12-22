@@ -7,7 +7,7 @@ const PROGRAM: &str = r##"#!/bin/sh
 echo x >> asked
 env | grep _PERSON= > person
 [ "$2" = bad ] && { echo no home >&2; exit 1; }
-echo '{"accounts":[{"id":"'$2'"}],"catalog":[{"name":"figma","label":"Figma","mark":"M0 0z"}],"roles":[{"name":"main"}],"models":["a:one"]}'
+echo '{"accounts":[{"id":"'$2'"}],"catalog":[{"name":"figma","label":"Figma","mark":"M0 0z"}]}'
 "##;
 
 #[test]
@@ -21,7 +21,7 @@ fn the_accounts_are_read_from_the_program_once_a_minute_for_each_language() {
         let read = accounts.read(&home.0, "pt", None).unwrap();
         assert_eq!(
             read.to_json(),
-            r#"{"accounts":[{"id":"pt"}],"tools":[],"catalog":[{"name":"figma","label":"Figma","mark":"M0 0z"}],"roles":[{"name":"main"}],"models":["a:one"]}"#
+            r#"{"accounts":[{"id":"pt"}],"tools":[],"catalog":[{"name":"figma","label":"Figma","mark":"M0 0z"}]}"#
         );
     }
     assert_eq!(home.read("asked"), "x\n");
@@ -47,6 +47,6 @@ fn the_model_that_runs_on_the_computer_is_offered_only_in_the_terminal() {
         .unwrap();
     assert_eq!(
         read.to_json(),
-        r#"{"accounts":[{"id":"claude"},{"id":"kiro"}],"tools":[],"catalog":[],"roles":[],"models":[]}"#
+        r#"{"accounts":[{"id":"claude"},{"id":"kiro"}],"tools":[],"catalog":[]}"#
     );
 }

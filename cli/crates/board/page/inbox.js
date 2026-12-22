@@ -1,13 +1,15 @@
 import { h, ago, replace, toast } from "./dom.js";
+import { focusDock } from "./composer.js";
+import { planKey } from "./dock.js";
 import { newTask, open, render, state } from "./app.js";
 import { glyph } from "./glyphs.js";
 import { detailOf, kindGlyph, metaOf, retry, reviewOf } from "./inboxitem.js";
 import { arrive, glide, placesOf } from "./inboxmotion.js";
 import { createVisit, progressLine } from "./inboxvisit.js";
+import { judge } from "./planbar.js";
 import { inboxNow, markRead, snooze } from "./marks.js";
 import { steersItself, typing } from "./rail.js";
 import { restore, sash } from "./sash.js";
-import { verdictKey } from "./verdict.js";
 import { moved, snoozeUntil } from "./waiting.js";
 import { t } from "./words.js";
 
@@ -16,7 +18,7 @@ const visit = createVisit();
 function row(item, on, pick) {
   return h(
     `button.in-row${on ? ".on" : ""}${item.done ? ".done" : ""}`,
-    { type: "button", "aria-current": on ? "true" : null, "data-key": item.key, "data-slot": `${item.done ? "done" : "open"}|${item.key}`, "data-id": item.card.id, "data-look": item.kind === "review" && !item.done ? "review" : null, onclick: () => pick(item.key) },
+    { type: "button", "aria-current": on ? "true" : null, "data-key": item.key, "data-slot": `${item.done ? "done" : "open"}|${item.key}`, "data-id": item.card.id, "data-whole": ".in-title", "data-side": "right", "data-look": item.kind === "review" && !item.done ? "review" : null, onclick: () => pick(item.key) },
     kindGlyph(item),
     h("span.in-title", {}, item.card.title),
     h("span.in-time", {}, ago(item.at)),
@@ -101,6 +103,7 @@ export function mountInbox(root) {
         if (done?.id === item.card.id) Object.assign(item.card, done);
         if (done) leave(item, at);
         update(true);
+        return done;
       },
       snooze: () => snoozed(item),
     };
@@ -170,9 +173,9 @@ export function mountInbox(root) {
       return Boolean(button);
     }
     if (item.kind === "plan") {
-      const wanted = verdictKey(key, { approve: state.may.approve, drive: state.may.drive, keeping: Boolean(kept.verdict?.keeping) });
-      if (wanted === "accept") detail.querySelector(".verdict .say.yes")?.click();
-      if (wanted === "keep") detail.querySelector(".verdict .say:not(.yes)")?.click();
+      const wanted = planKey(key, state.may);
+      if (wanted === "accept") judge(item.card.id, "accept");
+      if (wanted === "keep") focusDock();
       return Boolean(wanted);
     }
     if (item.kind === "failed" && key === "r" && state.may.drive) return kept.settle(() => retry(item)), true;

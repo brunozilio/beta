@@ -1,0 +1,93 @@
+use super::{Checked, FINDINGS, read};
+use crate::threads::{Changed, changed};
+use crate::value::{text, whole};
+
+fn lines() -> Vec<Changed> {
+    changed("diff --git a/src/a.ts b/src/a.ts\n@@ -1,2 +1,3 @@\n one\n-two\n+three\n+four\n")
+}
+
+fn found(answer: &str) -> Checked {
+    read(answer, &lines()).unwrap()
+}
+
+fn one(fields: &str) -> Checked {
+    found(&format!(r#"{{"findings":[{{{fields}}}]}}"#))
+}
+
+#[test]
+fn a_finding_on_a_changed_line_is_kept_with_the_code_it_points_at() {
+    let checked = found(
+        "```json\n{\"findings\":[{\"title\":\"Two at once\",\"detail\":\"Read before the lock\",\"file\":\"src/a.ts\",\"line\":2},{\"title\":\"Gone\",\"file\":\"src/a.ts\",\"side\":\"old\",\"line\":2}]}\n```\nVerdict: approved",
+    );
+    assert_eq!((checked.findings.len(), checked.left), (2, 0));
+    let first = &checked.findings[0];
+    assert_eq!(
+        (
+            text(first, "code"),
+            text(first, "side"),
+            whole(first, "line")
+        ),
+        ("three", "new", Some(2))
+    );
+    assert_eq!(text(&checked.findings[1], "code"), "two");
+}
+
+#[test]
+fn what_points_outside_the_changes_is_left_out_and_counted() {
+    for fields in [
+        r#""title":"T","file":"src/a.ts","line":1"#,
+        r#""title":"T","file":"src/b.ts","line":2"#,
+        r#""title":"T","file":"../src/a.ts","line":2"#,
+        r#""title":"T","file":"/etc/passwd","line":2"#,
+        r#""title":"T","file":"src/a.ts","line":-2"#,
+        r#""title":"T","file":"src/a.ts","line":2.5"#,
+        r#""title":"T","file":"src/a.ts","side":"left","line":2"#,
+        r#""title":"  ","file":"src/a.ts","line":2"#,
+        r#""title":7,"file":"src/a.ts","line":2"#,
+        r#""file":"src/a.ts","line":2"#,
+    ] {
+        let checked = one(fields);
+        assert_eq!((checked.findings.len(), checked.left), (0, 1), "{fields}");
+    }
+    let checked = found(r#"{"findings":["text",null,{}]}"#);
+    assert_eq!((checked.findings.len(), checked.left), (0, 3));
+}
+
+#[test]
+fn words_become_one_bounded_line_with_nothing_hidden_in_them() {
+    let long = "a".repeat(1_000);
+    let checked = one(&format!(
+        r#""title":"Bad\n\u202eeman\u200b \u0007 here","detail":"{long}","file":"src/a.ts","line":2"#
+    ));
+    let first = &checked.findings[0];
+    assert_eq!(text(first, "title"), "Bad eman here");
+    assert_eq!(text(first, "detail").chars().count(), 300);
+}
+
+#[test]
+fn a_flood_is_cut_and_a_repeated_finding_counts_once() {
+    let each = |at: usize| format!(r#"{{"title":"T{at}","file":"src/a.ts","line":2}}"#);
+    let many: Vec<String> = (0..500).map(each).collect();
+    let checked = found(&format!(r#"{{"findings":[{}]}}"#, many.join(",")));
+    assert_eq!(checked.findings.len(), FINDINGS);
+    assert_eq!(checked.left, 500 - FINDINGS);
+    let twice = format!(r#"{{"findings":[{},{}]}}"#, each(1), each(1));
+    assert_eq!((found(&twice).findings.len(), found(&twice).left), (1, 0));
+}
+
+#[test]
+fn an_answer_that_is_not_the_asked_object_is_an_error_and_never_an_agreement() {
+    for answer in [
+        "",
+        "Looks good to me",
+        "{}",
+        r#"{"findings":"none"}"#,
+        r#"{"findings":[}"#,
+        "} {",
+    ] {
+        assert!(read(answer, &lines()).is_err(), "{answer}");
+    }
+    let huge = format!(r#"{{"findings":[],"x":"{}"}}"#, "a".repeat(300_000));
+    assert!(read(&huge, &lines()).is_err());
+    assert_eq!(found(r#"{"findings":[]}"#), Checked::default());
+}

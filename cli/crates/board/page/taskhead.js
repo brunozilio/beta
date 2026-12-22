@@ -5,13 +5,13 @@ import { t } from "./words.js";
 
 const item = (label, icon, run, rest = {}) => ({ label, icon, run, ...rest });
 
-export function headGroups({ views, look, onLook, sides, over, onSide, actions }) {
-  const shown = views.map((view) => item(view.title(), view.glyph, () => view.id !== look && onLook(view.id), { on: view.id === look }));
-  const panels = sides.map((side) => item(over === side.edge ? side.hide : side.show, icon("sidebar", side.edge === "end" ? "flipped" : ""), () => onSide(side.edge), side.count ? { side: side.count() } : {}));
+export function headGroups({ views, onLook, sides, over, onSide, actions }) {
+  const shown = views.map((view) => item(view.title(), view.glyph, () => onLook(view.id)));
+  const panels = sides.map((side) => item(over === side.edge ? side.hide : side.show, icon("sidebar", side.edge === "end" ? "flipped" : ""), () => onSide(side.edge), side.count?.() ? { side: side.count() } : {}));
   return [{ items: shown }, { items: panels }, ...actions].filter((group) => group.items.length);
 }
 
-export function createTaskHead({ onBack, groups }) {
+export function createTaskHead({ onBack, groups, facts = () => null }) {
   let run = null;
   let stage = null;
   let key = "";
@@ -28,8 +28,8 @@ export function createTaskHead({ onBack, groups }) {
   }
 
   function menu() {
-    const head = stage ? [stageMark(stage.id), h("span.side-who", {}, h("b", {}, key || stage.name), key ? h("small", {}, stage.name) : null)] : null;
-    toggleMenu({ anchor: more, label: t("Task actions"), side: "bottom-end", head, groups: groups() });
+    const head = [stage && [stageMark(stage.mark || stage.id), h("span.side-who", {}, h("b", {}, key || stage.name), key ? h("small", {}, stage.name) : null)], facts()];
+    toggleMenu({ anchor: more, label: t("Task actions"), side: "bottom-end", head: head.some(Boolean) ? head : null, groups: groups() });
   }
 
   function update(card, at) {
@@ -50,5 +50,5 @@ export function createTaskHead({ onBack, groups }) {
     step.hidden = !label;
   }
 
-  return { element, update, next };
+  return { element, update, next, focus: () => more.focus({ preventScroll: true }) };
 }

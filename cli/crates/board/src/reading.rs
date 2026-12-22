@@ -57,6 +57,11 @@ fn last_words(err: &str, status: Option<ExitStatus>) -> String {
 }
 
 pub fn read(runner: &Runner, live: (&str, u64), started: Started) {
+    let last = followed(started, |event| heard(runner, live, event));
+    runner.gone(live, &last);
+}
+
+pub fn followed(started: Started, mut heard: impl FnMut(&Value)) -> String {
     let Started { mut child, input } = started;
     drop(input);
     let errors = child.stderr.take().map(|mut stderr| {
@@ -74,14 +79,14 @@ pub fn read(runner: &Runner, live: (&str, u64), started: Started) {
             .is_ok_and(|read| read > 0)
         {
             if let Ok(event) = json::parse(&String::from_utf8_lossy(&line)) {
-                heard(runner, live, &event);
+                heard(&event);
             }
             line.clear();
         }
     }
     let status = child.wait().ok();
     let err = errors.and_then(|errors| errors.join().ok());
-    runner.gone(live, &last_words(&err.unwrap_or_default(), status));
+    last_words(&err.unwrap_or_default(), status)
 }
 
 fn mode(named: &str) -> Option<&'static str> {
@@ -102,6 +107,11 @@ fn aside(runner: &Runner, (id, number): (&str, u64), event: &Value) -> bool {
         }
         "mentions" => runner.offered(event),
         "model" => runner.chose((id, number), event),
+        "session" => {
+            let session = text(event, "session");
+            runner.store.edit(id, |card| card.say("session", session));
+            runner.store.later(id);
+        }
         "busy" => {}
         "reveal" => {
             let folder = text(event, "folder");

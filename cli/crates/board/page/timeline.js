@@ -4,65 +4,25 @@ import { askedDetail, askedRow, commandLine } from "./asking.js";
 import { consoleOutput } from "./dialogs.js";
 import { codeCard, copyButton, delta, diffBlock, moreBar } from "./diffblock.js";
 import { commentList } from "./comments.js";
-import { cut, flipKey, opened, outcome, repeated, tallyOf } from "./folding.js";
+import { changeKept, editCard, flip, isEdit, isOpen, openByItself, pathOf, planFile } from "./edits.js";
+import { explored, isLive, runsOf, stepsIn, targetOf } from "./explored.js";
+import { cut, flipKey, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
 import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
 import { avatar } from "./avatar.js";
 import { BRIEF } from "./stages.js";
+import { fixNow } from "./pulls.js";
 import { slot } from "./slots.js";
+import { detailOf, permitted, refused, spoken, within, wordsOf } from "./permitted.js";
+import { planDoc } from "./plandoc.js";
 import { planName } from "./planview.js";
 import { testsSaid } from "./summary.js";
 import { mark as taskMark } from "./taskmarks.js";
+import { GLYPHS, verbOf } from "./verbs.js";
 import { many, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
-const DONE = {
-  Read: () => t("Read|done"),
-  Edit: () => t("Edited"),
-  Write: () => t("Wrote"),
-  Grep: () => t("Searched"),
-  Glob: () => t("Searched"),
-  Bash: () => t("Ran"),
-  REPL: () => t("Ran"),
-  Skill: () => t("Skill|tool"),
-  WebFetch: () => t("Fetched"),
-  WebSearch: () => t("Searched"),
-  RepoMap: () => t("Mapped"),
-  ServiceMap: () => t("Mapped"),
-  NotebookEdit: () => t("Edited"),
-};
-const VERBS = {
-  Read: () => t("Read|tool"),
-  Edit: () => t("Edit|tool"),
-  Write: () => t("Write|tool"),
-  Grep: () => t("Search|tool"),
-  Glob: () => t("Find|tool"),
-  Bash: () => t("Run|tool"),
-  REPL: () => t("Run|tool"),
-  Skill: () => t("Skill|tool"),
-  WebFetch: () => t("Fetch|tool"),
-  WebSearch: () => t("Search|tool"),
-  RepoMap: () => t("Map|tool"),
-  ServiceMap: () => t("Map|tool"),
-  NotebookEdit: () => t("Edit|tool"),
-};
-const GLYPHS = {
-  Read: "doc",
-  Edit: "pencil",
-  MultiEdit: "pencil",
-  NotebookEdit: "pencil",
-  Write: "added",
-  Bash: "terminal",
-  REPL: "terminal",
-  Grep: "search",
-  Glob: "search",
-  WebSearch: "search",
-  RepoMap: "search",
-  ServiceMap: "search",
-  WebFetch: "out",
-  Skill: "spark",
-};
 const PER = 42;
 
 let toggled = null;
@@ -80,16 +40,16 @@ function side(text, tone = "") {
   return text ? h(`span.tl-side${tone ? `.${tone}` : ""}`, {}, text) : null;
 }
 
-function row({ mark, tone = "", lead, name, code, dim, aside, open, moved, onToggle, hint, wraps, controls }) {
+function row({ mark, tone = "", lead, name, code, dim, count, aside, open, moved, onToggle, hint, wraps, controls, focus }) {
   const parts = [
     h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, typeof mark === "string" ? glyph(mark) : mark),
     h("span.tl-what", {}, h("span.tl-lead", {}, lead), name ? h("span.tl-name", {}, name) : null, code ? h("span.code", {}, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
-    aside || null,
+    aside || (count ? h("span.tl-side.count", {}, count) : null),
     onToggle ? h(`span.tl-caret${open ? ".open" : ""}${moved ? ".moved" : ""}`, {}, glyph("chevron", 12)) : null,
   ];
   const look = `.tl-row${tone ? `.${tone}` : ""}${wraps ? ".wraps" : ""}`;
   if (!onToggle) return h(`div${look}`, { title: hint }, parts);
-  return h(`button${look}`, { type: "button", title: hint, "aria-expanded": String(Boolean(open)), "aria-controls": open || moved ? controls : null, onclick: onToggle }, parts);
+  return h(`button${look}`, { type: "button", title: hint, "aria-expanded": String(Boolean(open)), "aria-controls": open || moved ? controls : null, "data-focus": focus, onclick: onToggle }, parts);
 }
 
 function step(...children) {
@@ -101,12 +61,12 @@ function entry(ctx, item, props, body) {
   const key = flipKey(item);
   const moved = moving === key;
   const id = `fold-${item.id}`;
-  const flip = () => {
+  const turn = () => {
     toggled = key;
     ctx.toggle(key);
   };
   const fold = open || moved ? h(`div.fold${moved ? (open ? ".opening" : ".closing") : ""}`, { id }, h("div.fold-in", {}, body())) : null;
-  return step(row({ ...props, open, moved, controls: id, onToggle: flip }), fold);
+  return step(row({ ...props, open, moved, controls: id, focus: key, onToggle: turn }), fold);
 }
 
 function fileName(path, ctx) {
@@ -115,18 +75,17 @@ function fileName(path, ctx) {
 }
 
 function outputLines(lines) {
-  return lines.map((line) => h("div.out-line", {}, line || " "));
+  return lines.map(({ text, wraps }) => h(`div.out-line${wraps ? ".wraps" : ""}`, {}, text || " "));
 }
 
 function output(item, ctx) {
-  const text = String(item.output ?? "").replace(/\n+$/, "");
-  const lines = text ? text.split("\n") : [];
+  const lines = linesOf(item);
   const more = ctx.expanded.has(item.id);
   const { head, hidden, tail } = cut(lines, more);
   if (!lines.length) return null;
   return h(
     "div.t-output",
-    {},
+    { title: item.told ? item.output : null },
     outputLines(head),
     hidden ? moreBar(many("{} more line", "{} more lines", hidden), () => ctx.toggle(item.id)) : null,
     outputLines(tail),
@@ -134,39 +93,45 @@ function output(item, ctx) {
   );
 }
 
-function edit(item, ctx, verb) {
-  const input = item.input || {};
-  const path = String(input.file_path ?? "");
-  const shown = relative(path, ctx.root);
-  const removed = item.name === "Edit" ? String(input.old_string ?? "").split("\n") : [];
-  const added = String((item.name === "Edit" ? input.new_string : input.content) ?? "").replace(/\n$/, "").split("\n");
-  const plan = path.includes(".agents/plans/");
+function planEdit(item, ctx, verb) {
+  const change = changeKept(item, ctx.expanded);
+  const shown = relative(pathOf(item), ctx.root);
   const body = () =>
     codeCard({
       className: "inset",
       label: h("span.code", {}, shown),
-      copy: added.join("\n"),
-      body: diffBlock({
-        removed,
-        added,
-        place: item.place,
-        language: languageOf(path),
-        open: ctx.expanded.has(item.id),
-        onToggle: () => ctx.toggle(item.id),
-        onOpen: plan ? () => ctx.openPlan?.() : () => ctx.openFile?.(path),
-        openLabel: plan ? t("Open plan") : item.name === "Write" ? t("Open in editor") : t("Open diff"),
-      }),
+      copy: String((item.name === "Edit" ? item.input.new_string : item.input.content) ?? ""),
+      body: diffBlock({ rows: change.rows, language: languageOf(shown), open: ctx.expanded.has(item.id), onToggle: () => ctx.toggle(item.id), onOpen: () => ctx.openPlan?.(), openLabel: t("Open plan") }),
     });
-  return entry(ctx, item, { mark: GLYPHS[item.name], tone: toneOf(item), lead: verb, code: split(shown).base, hint: shown, aside: delta(added.length, removed.length) }, body);
+  return entry(ctx, item, { mark: GLYPHS[item.name], lead: verb, code: split(shown).base, hint: shown, aside: delta(change.added, change.removed) }, body);
+}
+
+function edit(item, ctx, verb) {
+  if (planFile(item)) return planEdit(item, ctx, verb);
+  const open = isOpen(item.id, ctx.expanded, ctx.own);
+  const turn = () => {
+    toggled = item.id;
+    flip(item.id, open, ctx);
+  };
+  if (open) {
+    const node = step(editCard(item, ctx, { verb, onFold: turn, opening: moving === item.id }));
+    node.classList.add("tl-edit");
+    return node;
+  }
+  const shown = relative(pathOf(item), ctx.root);
+  const change = changeKept(item, ctx.expanded);
+  const aside = item.status === "failed" ? side(outcome(item).text, "bad") : delta(change.added, change.removed);
+  return step(row({ mark: GLYPHS[item.name], tone: toneOf(item), lead: verb, code: split(shown).base, hint: shown, aside, onToggle: turn, focus: `edit:${item.id}` }));
 }
 
 function command(item, ctx, verb) {
   const input = item.input || {};
   const repl = item.name === "REPL";
   const text = String((repl ? input.code : input.command) ?? "");
+  const ask = ctx.asks?.get(item.id);
   const said = item.tests && item.status !== "running" ? testsSaid(item.tests) : outcome(item);
-  const body = () => codeCard({ className: "inset", label: item.name.toLowerCase(), copy: String(item.output ?? "").trim() || text, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), output(item, ctx)) });
-  return entry(ctx, item, { mark: item.tests ? taskMark("flask") : "terminal", tone: toneOf(item), lead: verb, code: text.split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
+  const body = () => codeCard({ className: "inset", label: item.name.toLowerCase(), copy: String(item.output ?? "").trim() || text, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, output(item, ctx)) });
+  return entry(ctx, item, { mark: item.tests ? taskMark("flask") : "terminal", tone: toneOf(item), lead: verb, code: within(text, ctx.root).split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
 }
 
 function label(item, shown) {
@@ -180,23 +145,22 @@ function label(item, shown) {
 
 function other(item, ctx, verb) {
   const input = item.input || {};
-  const what = String(input.pattern || input.query || input.url || input.skill || input.name || input.path || input.file_path || "").slice(0, 120);
   const where = input.path && input.pattern ? relative(input.path, ctx.root) : "";
-  const props = { mark: GLYPHS[item.name] || "tool", tone: toneOf(item), lead: verb, code: what, dim: where, aside: item.status === "failed" ? side(t("Failed|state"), "bad") : null };
+  const props = { mark: GLYPHS[item.name] || "tool", tone: toneOf(item), lead: verb, code: targetOf(item, ctx.root), dim: where, hint: pathOf(item), aside: item.status === "failed" ? side(t("Failed|state"), "bad") : null };
   if (!String(item.output ?? "").trim()) return step(row(props));
   return entry(ctx, item, props, () => codeCard({ className: "inset", label: item.name.toLowerCase(), copy: String(item.output), body: output(item, ctx) }));
 }
 
 function tool(item, ctx, shown) {
   const input = item.input || {};
-  const verb = ((item.status === "running" ? VERBS : DONE)[item.name] || VERBS[item.name])?.() ?? item.name;
+  const verb = verbOf(item);
   if (item.status === "running" && ctx.asking === item.name) {
     if (ctx.held) return null;
-    const target = input.file_path ? split(relative(input.file_path, ctx.root)).base : input.description || String(input.command ?? "").split("\n")[0];
+    const target = pathOf(item) ? split(relative(pathOf(item), ctx.root)).base : input.description || within(input.command, ctx.root).split("\n")[0];
     return step(row({ mark: "wait", tone: "wait", lead: verb, code: target }));
   }
-  if (item.name === "Read") return step(row({ mark: "doc", tone: "quiet", lead: verb, code: fileName(String(input.file_path ?? ""), ctx) }));
-  if (item.name === "Edit" || item.name === "Write") return edit(item, ctx, verb);
+  if (item.name === "Read" && item.status !== "failed") return step(row({ mark: "doc", tone: "quiet", lead: verb, code: fileName(String(input.file_path ?? ""), ctx) }));
+  if (isEdit(item)) return edit(item, ctx, verb);
   if (item.name === "Bash" || item.name === "REPL") return command(item, ctx, verb);
   if (item.name === "TodoWrite") return label(item, shown);
   return other(item, ctx, verb);
@@ -206,7 +170,7 @@ function agent(item, ctx) {
   const status = item.status === "running" ? t("Working…") : item.status === "failed" ? t("Failed|state") : t("Finished");
   const props = { mark: item.status === "running" ? working() : "spark", tone: toneOf(item), lead: t("Agent"), name: item.label, aside: side(status, item.status === "failed" ? "bad" : "") };
   if (!item.output) return step(row(props));
-  return entry(ctx, item, props, () => h("div.tl-doc.inset.prose", { html: markdown(item.output) }));
+  return entry(ctx, item, props, () => h("div.tl-doc.inset.prose", { html: markdown(toldOf(item)) }));
 }
 
 function planText(item, card, pending) {
@@ -217,11 +181,7 @@ function plan(item, items, index, card, ctx, before) {
   const after = items.slice(index + 1);
   const nextPlan = after.findIndex((each) => each.kind === "plan");
   const verdict = (nextPlan < 0 ? after : after.slice(0, nextPlan)).find((each) => each.kind === "verdict");
-  if (!verdict && nextPlan < 0 && card.planState === "pending")
-    return step(
-      row({ mark: "wait", tone: "wait", lead: t("Plan ready") }),
-      h("div.prop-card.inset", {}, h("header", {}, h("span.codecard-label", {}, t("Plan")), h("span.codecard-tools", {}, copyButton(item.plan))), h("div.prop-body", {}, planText(item, card, true))),
-    );
+  if (!verdict && nextPlan < 0 && card.planState === "pending") return planDoc(item, planText(item, card, true));
   const status = verdict ? "" : nextPlan >= 0 ? t("Revised") : "";
   const body = () =>
     h(
@@ -238,14 +198,14 @@ function plan(item, items, index, card, ctx, before) {
 function history(before, ctx, item) {
   const key = `${item.id}:history`;
   const open = ctx.expanded.has(key);
-  const steps = before.filter((node) => node.classList.contains("tl-step")).length;
+  const steps = before.filter((node) => node.classList.contains("tl-step")).reduce((sum, node) => sum + stepsIn(node), 0);
   return h("button.link", { type: "button", "aria-expanded": String(open), onclick: () => ctx.toggle(key) }, open ? t("Hide how it was planned") : many("How it was planned · {} step", "How it was planned · {} steps", steps));
 }
 
 function judgedBy(item, ctx) {
-  if (!item.approved) return step(row({ mark: "list", tone: "quiet", lead: t("Kept planning"), dim: item.said || "" }));
   const by = item.by?.name ? avatar(item.by, { tag: "span.avatar.tl-who", people: ctx.people?.() || [], label: true }) : null;
-  return step(row({ mark: "check", lead: t("Approved"), aside: by }));
+  if (!item.approved) return step(row({ mark: "list", tone: "quiet", lead: item.edited ? t("Kept planning with changes") : t("Kept planning"), dim: item.said || "", aside: by }));
+  return step(row({ mark: "check", lead: item.edited ? t("Approved with changes") : t("Approved"), aside: by }));
 }
 
 function brief(card, ctx) {
@@ -277,7 +237,7 @@ function failed(card, ctx) {
   return h(
     "div.actions.tl-fail-acts",
     {},
-    h("button.btn.primary", { type: "button", onclick: ctx.retry }, t("Retry"), h("kbd", {}, "↵")),
+    fixNow(card) ? h("button.btn", { type: "button", onclick: ctx.retry }, t("Retry")) : h("button.btn.primary", { type: "button", onclick: ctx.retry }, t("Retry"), h("kbd", {}, "↵")),
     h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Stop")),
   );
 }
@@ -331,6 +291,16 @@ function streamed(item) {
   if (calm()) kept.shown = total;
   if (kept.shown < total && !kept.timer) kept.timer = setInterval(() => advance(item.id), PER);
   return upto(pieces, kept.shown);
+}
+
+function answerOn(node, item, ask) {
+  const head = node.querySelector(".tl-row") || node.querySelector(".ed-fold");
+  if (!head || (isEdit(item) && !ask.choice && !refused(ask))) return;
+  const detail = detailOf(ask);
+  const words = spoken(ask) ? h("span.tl-answer-said", {}, wordsOf(ask)) : null;
+  const mark = h(`span.tl-answer${refused(ask) ? ".bad" : ""}`, { role: "img", "aria-label": detail, "data-tip": detail, "data-side": "top" }, glyph("shield", 14), words);
+  const last = head.querySelector(".tl-caret");
+  last ? last.before(mark) : head.append(mark);
 }
 
 function thought(item, card, ctx) {
@@ -401,7 +371,7 @@ function decided(items) {
   return -1;
 }
 
-function lay(card, ctx, to, planned) {
+function lay(card, ctx, to, planned, live = false) {
   const items = card.items;
   const shown = { label: "" };
   const hasAgents = items.some((item) => item.kind === "agent");
@@ -428,7 +398,7 @@ function lay(card, ctx, to, planned) {
       case "result":
         return answer(item, tallyOf(items, index));
       case "ask":
-        return item.status === "pending" || item.ask === "review" ? null : asked(item, ctx);
+        return item.status === "pending" || item.ask === "review" || ctx.answered.has(item.id) ? null : asked(item, ctx);
       case "pull":
         return slot("pull", { item, ctx });
       case "note":
@@ -441,15 +411,17 @@ function lay(card, ctx, to, planned) {
         return null;
     }
   }
-  const nodes = [];
+  const drawn = [];
   items.slice(0, to).forEach((item, index) => {
     if (planned > 0 && index < planned) return;
     const node = made(item, index);
     if (!node) return;
     node.dataset.item ||= `${item.id}:0`;
-    nodes.push(node);
+    const ask = ctx.asks.get(item.id);
+    if (ask) answerOn(node, item, ask);
+    drawn.push({ item, node, stands: Boolean(ask && spoken(ask)) });
   });
-  return nodes;
+  return runsOf(drawn, { live, asking: ctx.asking }).flatMap((run) => (run.grouped ? explored(run, ctx, { entry, joined }) : run.list.map((each) => each.node)));
 }
 
 export function timeline(card, ctx) {
@@ -457,22 +429,26 @@ export function timeline(card, ctx) {
   toggled = null;
   const items = card.items;
   const waiting = items.find((item) => item.kind === "ask" && item.status === "pending" && item.ask === "permission");
+  ctx.asks = permitted(items);
+  ctx.answered = new Set([...ctx.asks.values()].map((ask) => ask.id));
   ctx.asking = waiting?.tool || "";
+  ctx.own = openByItself(items, ctx.near?.());
   const held = ctx.plain ? null : ctx.waiting?.(card) || null;
   ctx.held = Boolean(held);
   if (!ctx.plain && card.column === "backlog" && !items.length && card.state !== "running") return entering(card, [draft(card, ctx)]);
-  const nodes = lay(card, ctx, items.length, ctx.plain ? -1 : decided(items));
+  const live = card.state === "running" && !held;
+  const nodes = lay(card, ctx, items.length, ctx.plain ? -1 : decided(items), live);
   if (!ctx.plain) nodes.unshift(brief(card, ctx));
   if (!ctx.plain) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
   if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
   if (held) nodes.push(waitingRow(held));
   const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";
-  if (card.state === "running" && !pondering && !held) nodes.push(workingRow(card));
+  if (live && !pondering && !isLive(nodes.at(-1))) nodes.push(workingRow(card));
   return entering(card, joined(nodes));
 }
 
 function waitingRow(held) {
-  const node = step(row({ mark: "wait", tone: "wait", lead: t("Waiting on you"), hint: held.hint }), h("div.tl-ask.inset", {}, held.body));
+  const node = step(row({ mark: "wait", tone: "wait", lead: t("Waiting on you") }), h("div.tl-ask.inset", {}, held.body));
   node.dataset.item = held.key || "waiting";
   return node;
 }

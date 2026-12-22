@@ -3,11 +3,13 @@ import { api, attempt, open, render, state, toast } from "./app.js";
 import { repositoriesField } from "./folders.js";
 import { openMenu, toggleMenu } from "./menu.js";
 import { face } from "./cardprops.js";
+import { squadBadge } from "./avatar.js";
 import { toggled } from "./paths.js";
 import { steersItself, typing } from "./rail.js";
+import { rulesField } from "./rules.js";
 import { restore, sash } from "./sash.js";
 import { KEPT, changed, moved, optionsOf, valueOf } from "./squads.js";
-import { roleName } from "./users.js";
+import { roleName } from "./people.js";
 import { t } from "./words.js";
 
 function mark(source) {
@@ -189,7 +191,7 @@ function mountSquad(root, wanted) {
     const head = h("span.sq-label.sq-marked", {}, mark(source), source.name);
     const value = draft[source.field] || "";
     if (!source.connected) {
-      const still = h("div.input.sq-pick.still", {}, h("span.sq-none", {}, t("Not connected")), h("button.sq-link", { type: "button", onclick: () => open({ name: "settings", id: "server" }) }, t("Connect")));
+      const still = h("div.input.sq-pick.still", {}, h("span.sq-none", {}, t("Not connected")), h("button.sq-link", { type: "button", onclick: () => open({ name: "settings", id: "accounts" }) }, t("Connect")));
       return h("div.sq-field", {}, head, still);
     }
     if (!source.spaces) {
@@ -241,6 +243,7 @@ function mountSquad(root, wanted) {
         spaces,
         field(t("Context"), context, "label"),
         actions,
+        selected ? rulesField(selected) : null,
       ),
     );
     paintActions();
@@ -248,7 +251,7 @@ function mountSquad(root, wanted) {
 
   function row(id, label, quiet) {
     const on = id === selected;
-    const button = h(`button.sq-row${quiet ? ".sq-new" : ""}${on ? ".on" : ""}`, { type: "button", "aria-current": on ? "true" : null, onclick: () => pick(id) }, quiet ? icon("plus") : null, h("span", {}, label));
+    const button = h(`button.sq-row${quiet ? ".sq-new" : ""}${on ? ".on" : ""}`, { type: "button", "aria-current": on ? "true" : null, onclick: () => pick(id) }, squadBadge(id, label), h("span", {}, label));
     return h("li", {}, button, id ? more(id, label) : null);
   }
 

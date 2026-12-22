@@ -34,7 +34,9 @@ fn a_list_that_fails_is_named_and_the_others_are_kept_for_a_while() {
     let settings = Settings {
         model: String::new(),
         models: Vec::new(),
+        review: String::new(),
         effort: "medium".to_string(),
+        tiers: json::Value::Null,
         jira: None,
         zephyr: Some(Zephyr {
             url: "https://z.test".to_string(),

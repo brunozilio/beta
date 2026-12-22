@@ -1,9 +1,11 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::github;
+use crate::guarding::free;
 use crate::machine::Programs;
 use crate::routes::{Call, Refused, Told, refuse};
-use crate::tasks::{path_of, trees_of};
+use crate::tasks::{home_of, trees_of};
+use crate::trouble::conflicting;
 use crate::value::{said, text};
 use json::Value;
 use std::path::PathBuf;
@@ -34,6 +36,11 @@ fn mergeable(seen: &Value, number: &str) -> Result<bool, Refused> {
             return Err(conflict(why));
         }
     }
+    if conflicting(seen) {
+        return Err(conflict(format!(
+            "pull request #{number} conflicts with its base; resolve the conflict first"
+        )));
+    }
     match text(seen, "checks") {
         "failing" => Err(conflict(format!(
             "the checks of pull request #{number} are failing; fix them before merging"
@@ -53,8 +60,8 @@ fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refused> {
             continue;
         };
         let number = said(pull.get("number"));
-        let path = path_of(&tree);
-        let seen = github::view(programs, &path, Some(&number)).ok_or_else(|| {
+        let path = home_of(&tree);
+        let seen = github::view(programs, &path, &number).ok_or_else(|| {
             conflict(format!(
                 "gh cannot read pull request #{number}; check gh auth status and try again"
             ))
@@ -94,6 +101,7 @@ fn merge(programs: &Programs, open: &Open, method: &str) -> Result<(), String> {
 
 impl Board {
     pub(crate) fn merged(&self, call: &Call, card: &Card) -> Told {
+        free(card)?;
         let why = "pick how to merge: merge, squash or rebase";
         let method = method_of(&call.body).ok_or_else(|| refuse(400, why))?;
         let flow = &self.flow;
@@ -102,8 +110,13 @@ impl Board {
         for each in &open {
             merge(&programs, each, method).map_err(conflict)?;
         }
-        let seen = flow.clone();
-        thread::spawn(move || seen.delivery.refresh(&seen));
+        let (seen, id) = (flow.clone(), call.id.to_string());
+        thread::spawn(move || {
+            seen.delivery.following.soon(&id);
+            if let Ok(card) = seen.card(&id) {
+                seen.delivery.looked(&seen, &card);
+            }
+        });
         self.after(call, Ok(()))
     }
 }

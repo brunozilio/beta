@@ -12,6 +12,8 @@ const EVENTS: [&str; 7] = [
     "FolderAdded",
 ];
 
+const CONTAINER: &str = "container";
+
 struct Acts {
     trail: Arc<Trail>,
     event: &'static str,
@@ -60,6 +62,11 @@ impl Hook for Acts {
             self.trail.opened(ctx.session);
             if !ctx.main {
                 fields.push(("thread", ctx.thread));
+            }
+            if let Event::PostToolUse { past, .. } = event
+                && self.trail.within(past)
+            {
+                fields.push(("allowed", CONTAINER));
             }
             fields.push(("trace", ctx.span.trace));
             fields.push(("span", ctx.span.id));

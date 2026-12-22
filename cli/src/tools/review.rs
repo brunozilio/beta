@@ -8,6 +8,7 @@ pub const PLAN: &str = "Plan";
 pub enum Verdict {
     Bypass,
     Manual,
+    Edited(String),
     Change(String),
     Dismissed,
 }
@@ -28,14 +29,15 @@ pub fn review(front: &dyn Front, pages: &[(String, String)]) -> Verdict {
         })
         .collect();
     let picked = front.ask(&asked).unwrap_or_default();
-    match picked
+    let first: Vec<&str> = picked
         .first()
-        .and_then(|each| each.first())
-        .map(String::as_str)
-    {
-        Some(BYPASS) => Verdict::Bypass,
-        Some(MANUAL) => Verdict::Manual,
-        Some(typed) if !typed.trim().is_empty() => Verdict::Change(typed.trim().to_string()),
+        .map(|each| each.iter().map(String::as_str).collect())
+        .unwrap_or_default();
+    match (first.first().copied(), first.get(1)) {
+        (Some(BYPASS), _) => Verdict::Bypass,
+        (Some(MANUAL), Some(plan)) if !plan.trim().is_empty() => Verdict::Edited(plan.to_string()),
+        (Some(MANUAL), _) => Verdict::Manual,
+        (Some(typed), _) if !typed.trim().is_empty() => Verdict::Change(typed.trim().to_string()),
         _ => Verdict::Dismissed,
     }
 }
@@ -61,6 +63,7 @@ pub fn answer(verdict: &Verdict) -> Option<Vec<Vec<String>>> {
     let said = match verdict {
         Verdict::Bypass => BYPASS.to_string(),
         Verdict::Manual => MANUAL.to_string(),
+        Verdict::Edited(plan) => return Some(vec![vec![MANUAL.to_string(), plan.clone()]]),
         Verdict::Change(asked) => asked.clone(),
         Verdict::Dismissed => return None,
     };

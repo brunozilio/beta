@@ -26,10 +26,10 @@ fn a_task_with_a_session_hears_the_words_alone_and_one_without_hears_the_story()
     let mut card = Card::blank("c", vec![("title", string("Ship"))]);
     card.push(spoken("user", "first"));
     card.push(spoken("note", "unsaid"));
-    let told = following(&card, "go on", None);
+    let told = following(&card, ("go on", ""), None);
     assert!(told.contains("Conversation so far:\nPerson: first\n\nThe person now says:\ngo on"));
     card.say("session", "s");
-    assert_eq!(following(&card, "go on", None), "go on");
+    assert_eq!(following(&card, ("go on", ""), None), "go on");
 }
 
 #[test]
@@ -40,6 +40,7 @@ fn a_pull_request_tells_the_summary_the_plan_and_the_task() {
         describing(&card, " Done "),
         "Done\n\n<details><summary>Plan</summary>\n\n# P\n\n</details>\n\nTask: https://j/1"
     );
+    assert!(describing(&card, "").starts_with("<details>"));
 }
 
 #[test]

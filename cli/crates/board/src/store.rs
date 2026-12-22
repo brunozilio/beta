@@ -1,6 +1,9 @@
 use crate::card::{Card, LEFT, spoken};
 use crate::events::expire;
+use crate::fixing::dropped;
 use crate::machine::now;
+use crate::opinion;
+use crate::outline::reread;
 use crate::value::{figure, object, string};
 use json::Value;
 use std::collections::HashMap;
@@ -104,14 +107,20 @@ fn read(file: &Path) -> Result<Vec<Card>, String> {
 }
 
 fn woken(mut card: Card) -> Card {
-    let working = card.is("state", "running");
+    let planned = card.is("state", "waiting") && card.is("planState", "pending");
+    let working = card.works() && !planned;
     if working {
         card.say("state", "failed");
     }
-    if card.is("state", "waiting") && !card.is("planState", "pending") {
+    if card.is("state", "waiting") && !planned {
         card.say("state", "idle");
     }
-    card.items_with(|items| expire(items));
+    card.items_with(|items| {
+        expire(items);
+        reread(items);
+    });
+    opinion::woken(&mut card);
+    dropped(&mut card);
     if working {
         card.push(spoken("error", LEFT));
     }

@@ -1,4 +1,3 @@
-import { STAGES } from "./cardview.js";
 import { reachOf, stagesOf, toneOf as stageTone } from "./stages.js";
 import { t } from "./words.js";
 
@@ -34,12 +33,13 @@ export function actionsFor(card) {
   const list = [];
   if (card.column === "backlog" && !running && card.project) list.push("plan");
   if (running) list.push("stop");
-  if (card.worktree && hasRepos(card) && !card.pull && !running) list.push("pull");
+  if (card.worktree && hasRepos(card) && !card.pull && !running && card.state !== "waiting") list.push("pull");
   return list;
 }
 
-export function placeholderOf({ card, review, running, reply }, name) {
+export function placeholderOf({ card, review, running, reply, plan }, name) {
   if (!card) return t("Describe a task");
+  if (plan) return t("What should change?");
   if (reply) return t("Reply to {}", nameOf(card));
   if (review) return t("Note for {}", name);
   if (running) return t("Queue a message");
@@ -47,7 +47,7 @@ export function placeholderOf({ card, review, running, reply }, name) {
 }
 
 export function stageOf(card) {
-  return STAGES[reachOf(card)]?.stage || "brief";
+  return stagesOf(card)[reachOf(card)]?.mark || "brief";
 }
 
 export function toneOf(card) {
@@ -58,11 +58,6 @@ export function toneOf(card) {
 
 export function nameOf(card) {
   return card.key || card.title;
-}
-
-export function chipOf(card, review) {
-  if (review && card.pull) return { pull: true, label: `#${card.pull.number}` };
-  return { pull: false, label: nameOf(card) };
 }
 
 export function sentNote(card, running) {
@@ -81,4 +76,11 @@ export function marked(text, known) {
   }
   parts.push(text.slice(last));
   return parts.filter((part) => part !== "");
+}
+
+export function planKey(key, may) {
+  const pressed = key.toLowerCase();
+  if (pressed === "y" && may.approve) return "accept";
+  if (pressed === "n" && may.drive) return "keep";
+  return "";
 }

@@ -11,8 +11,8 @@ pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
-const CHANGED: [&str; 5] = ["title", "model", "effort", "assignee", "priority"];
-const PLAIN: [(&str, &str); 21] = [
+const CHANGED: [&str; 6] = ["title", "model", "effort", "tiers", "assignee", "priority"];
+const PLAIN: [(&str, &str); 23] = [
     ("POST /api/github", "github connect"),
     ("POST /api/github/cancel", "cancel"),
     ("DELETE /api/github", "github disconnect"),
@@ -33,6 +33,8 @@ const PLAIN: [(&str, &str); 21] = [
     ("DELETE /api/cards/:id", "task remove"),
     ("POST /api/cards/:id/start", "task start"),
     ("POST /api/cards/:id/deliver", "task deliver"),
+    ("POST /api/cards/:id/fix", "task fix"),
+    ("POST /api/cards/:id/probe", "task check"),
     ("PUT /api/cards/:id/brief", "task brief"),
 ];
 
@@ -51,6 +53,7 @@ fn review(choice: &str) -> &'static str {
         "accept" | "auto" | "manual" | "bypass" => "plan accept",
         "keep" | "change" => "plan change",
         "dismiss" => "plan dismiss",
+        "return" => "plan return",
         _ => "plan",
     }
 }
@@ -66,6 +69,7 @@ fn answer(call: &Call, card: Option<&Card>) -> Act {
     match (text(ask, "ask"), text(body, "choice")) {
         ("permission", "yes") => act("approve", tool()),
         ("permission", "always") => act("always allow", tool()),
+        ("permission", "rule") => act("rule add", tool()),
         ("permission", _) => act("deny", tool()),
         ("question", _) if body.get("dismiss") == Some(&json::Value::Bool(true)) => {
             act("dismiss", Vec::new())
@@ -169,6 +173,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "PUT /api/profile" => act("profile name", Vec::new()),
         "PUT /api/profile/photo" => act("profile photo", Vec::new()),
         "DELETE /api/profile/photo" => act("profile photo remove", Vec::new()),
+        "DELETE /api/rules" => act("rule remove", crate::trusting::named(&call.body)),
         "PUT /api/squad" => act(
             "squad switch",
             vec![("squad", text(&call.body, "id").to_string())],
@@ -177,6 +182,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "PUT /api/company" => act("sign-in change", signing(&call.body)),
         "POST /api/company/token" => act("directory token", Vec::new()),
         "POST /api/company/test" => act("sign-in test", signing(&call.body)),
+        route if crate::opinion::ROUTES.contains(&route) => crate::opinion::act(call)?,
         route if crate::threads::ROUTES.contains(&route) => crate::threads::act(call)?,
         _ => return None,
     })

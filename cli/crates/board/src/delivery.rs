@@ -1,23 +1,31 @@
 use crate::card::Card;
 use crate::deploys;
 use crate::flow::{FINISHED, Flow};
+use crate::following::{Following, followed};
 use crate::git;
 use crate::github;
+use crate::guarding::busy;
 use crate::jira::Tracker;
 use crate::machine::now;
 use crate::prompts::describing;
 use crate::pulls;
 use crate::settings::{Settings, load};
-use crate::tasks::{self, path_of, trees_of};
-use crate::value::{cut, figure, said, set, text};
+use crate::syncing;
+use crate::tasks::{self, home_of, path_of, trees_of};
+use crate::titles;
+use crate::trouble::{noticed, open};
+use crate::value::{figure, said, set, string, text};
 use json::Value;
 use std::path::PathBuf;
 
+const UNRESOLVED: &str =
+    "The merge still has conflicts, so nothing was pushed; ask the agent to finish it";
 const REVIEWED: [&str; 4] = ["In Review", "Code Review", "Em revisão", "Review"];
 
 pub struct Delivery {
     pub tracker: Tracker,
     pub home: PathBuf,
+    pub following: Following,
 }
 
 fn pull(tree: &Value) -> Option<&Value> {
@@ -28,6 +36,30 @@ fn keep(card: &mut Card, trees: &[Value]) {
     if matches!(card.0.get("trees"), Some(Value::Array(_))) {
         card.set("trees", Value::Array(trees.to_vec()));
     }
+}
+
+fn seen_in(card: &mut Card, looked: &[Value]) {
+    let mut trees = trees_of(card);
+    for tree in &mut trees {
+        let same = |each: &&Value| text(each, "path") == text(tree, "path");
+        if let Some(seen) = looked.iter().find(same).and_then(pull).cloned() {
+            set(tree, "pull", seen);
+        }
+    }
+    let first = trees.iter().find_map(pull).cloned();
+    keep(card, &trees);
+    if let Some(first) = first {
+        card.set("pull", first);
+    }
+}
+
+fn pushed(tree: &mut Value, mut seen: Value, head: &str) {
+    if text(&seen, "head") != head {
+        set(&mut seen, "checks", string(""));
+        set(&mut seen, "checkList", Value::Array(Vec::new()));
+    }
+    set(&mut seen, "mergeable", string("UNKNOWN"));
+    set(tree, "pull", seen);
 }
 
 impl Delivery {
@@ -82,21 +114,21 @@ impl Delivery {
     ) -> Result<Option<Value>, String> {
         let programs = &flow.programs_for(card)?;
         let path = path_of(tree);
-        let (title, base) = (card.text("title"), text(tree, "base"));
+        let (title, base) = (titles::told(card), text(tree, "base"));
         if git::dirty(programs, &path) {
-            let subject = cut(&title.to_lowercase(), 60);
-            git::commit_all(programs, &path, &format!("feat: {subject}"))?;
+            git::commit_all(programs, &path, &titles::subject(&title))?;
         }
         if git::ahead(programs, &path, base) == 0 {
             return Ok(None);
         }
-        git::push(programs, &path, text(tree, "branch"))?;
+        let branch = text(tree, "branch");
+        git::push(programs, &path, branch)?;
         let title = match (card.text("key"), card.text("source")) {
             (key, "jira") if !key.is_empty() => format!("{key}: {title}"),
-            _ => title.to_string(),
+            _ => title,
         };
         let body = describing(card, summary);
-        github::create(programs, (&path, base), (&title, &body)).map(Some)
+        github::create(programs, (&home_of(tree), base, branch), (&title, &body)).map(Some)
     }
 
     pub fn deliver(&self, flow: &Flow, id: &str, summary: &str) -> Result<(), String> {
@@ -136,7 +168,11 @@ impl Delivery {
             );
             return Ok(());
         }
-        flow.store.change(id, |card| card.say("column", "review"));
+        flow.store.change(id, |card| {
+            noticed(card);
+            card.say("column", "review");
+        });
+        self.following.soon(id);
         let words = format!("Pull request opened by the agent: {}", opened.join(" "));
         self.track(flow, id, (&REVIEWED, Some(&words)));
         Ok(())
@@ -149,6 +185,10 @@ impl Delivery {
         let mut learned = Vec::new();
         for tree in trees.iter_mut().filter(|tree| pull(tree).is_some()) {
             let path = path_of(tree);
+            if syncing::unresolved(programs, &path) {
+                flow.note(id, UNRESOLVED);
+                return Ok(());
+            }
             if git::dirty(programs, &path) {
                 let subject = "fix: address review feedback";
                 git::commit_all(programs, &path, subject)?;
@@ -156,10 +196,14 @@ impl Delivery {
             let branch = text(tree, "branch").to_string();
             git::push(programs, &path, &branch)?;
             flow.did(id, "pull request push", &[("branch", &branch)]);
-            if let Some(seen) = github::view(programs, &path, None) {
+            if let Some(seen) = github::view(programs, &home_of(tree), &branch) {
                 let known = pull(tree).cloned().unwrap_or(Value::Null);
                 learned.extend(pulls::learned(&known, &seen, tree));
-                set(tree, "pull", seen);
+                let head = syncing::head(programs, &path);
+                match open(&seen) && head != text(&known, "head") {
+                    true => pushed(tree, seen, &head),
+                    false => set(tree, "pull", seen),
+                }
             }
         }
         let first = trees.iter().find_map(pull).cloned();
@@ -169,14 +213,15 @@ impl Delivery {
                 card.set("pull", first);
             }
             learned.into_iter().for_each(|each| card.push(each));
+            noticed(card);
         });
+        self.following.soon(id);
         Ok(())
     }
 
     pub fn refresh(&self, flow: &Flow) {
         for card in flow.store.all() {
-            let open = card.0.get("pull").is_some_and(|pull| *pull != Value::Null);
-            if open && !card.is("column", "done") && !card.text("worktree").is_empty() {
+            if followed(&card) {
                 self.looked(flow, &card);
             }
             if deploys::watching(&card) {
@@ -185,21 +230,22 @@ impl Delivery {
         }
     }
 
-    fn looked(&self, flow: &Flow, card: &Card) {
+    pub(crate) fn looked(&self, flow: &Flow, card: &Card) {
         let id = card.id();
         let Ok(programs) = flow.programs_for(card) else {
             return;
         };
         let mut trees = trees_of(card);
-        let mut changed = false;
+        let (mut changed, mut read) = (false, true);
         let mut learned = Vec::new();
         let mut shipped = Vec::new();
         for tree in &mut trees {
-            let Some(known) = pull(tree).cloned() else {
+            let Some(known) = pull(tree).filter(|pull| open(pull)).cloned() else {
                 continue;
             };
             let number = said(known.get("number"));
-            let Some(seen) = github::view(&programs, &path_of(tree), Some(&number)) else {
+            let Some(seen) = github::view(&programs, &home_of(tree), &number) else {
+                read = false;
                 continue;
             };
             changed = changed || seen != known;
@@ -212,22 +258,27 @@ impl Delivery {
         }
         let pulls: Vec<&Value> = trees.iter().filter_map(pull).collect();
         let merged = |pull: &&Value| text(pull, "state") == "MERGED";
-        let over = !pulls.is_empty() && pulls.iter().all(merged);
+        let merged = !pulls.is_empty() && pulls.iter().all(merged);
+        let rests = |card: &Card| merged && busy(card).is_none();
+        let over = flow.card(id).is_ok_and(|card| rests(&card));
         if !over && !changed {
-            return;
+            return self.following.looked(card, read);
         }
-        let first = pulls.first().map(|pull| (*pull).clone());
-        flow.store.change(id, |card| {
-            keep(card, &trees);
-            if let Some(first) = first {
-                card.set("pull", first);
-            }
+        let touched = over || !learned.is_empty();
+        let now = flow.store.changed((id, touched), |card| {
+            let over = rests(card);
+            seen_in(card, &trees);
+            noticed(card);
             if over {
                 card.say("column", "done");
             }
             learned.into_iter().for_each(|each| card.push(each));
             deploys::start(card, shipped);
+            (over, card.clone())
         });
+        let over = now.as_ref().is_some_and(|(over, _)| *over);
+        let seen = now.map_or_else(|| card.clone(), |(_, seen)| seen);
+        self.following.looked(&seen, read);
         if over {
             self.track(flow, id, (&FINISHED, None));
             flow.runner.close(id);

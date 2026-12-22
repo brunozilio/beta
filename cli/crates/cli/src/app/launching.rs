@@ -57,8 +57,9 @@ pub(crate) fn offered(
     (prepared, [loaded, opened]): (&Prepared, [Vec<String>; 2]),
 ) -> Vec<String> {
     let files = app.host.lent.files;
+    let folders = super::workspace::brought(&desk.runner.home, &prepared.folders);
     app.workflows =
-        builtin::workflows::gathered(files, &prepared.folders, &desk.personal, &desk.runner.home);
+        builtin::workflows::gathered(files, &folders, &desk.personal, &desk.runner.home);
     app.desk = Arc::clone(desk);
     app.menus(&[]);
     let found = app.workflows.problems.clone();

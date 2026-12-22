@@ -1,3 +1,5 @@
+use crate::apart::{Apart, unfiltered};
+use crate::branches::{branch_for, unaccented};
 use crate::machine::{Programs, Ran};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -5,6 +7,12 @@ use std::thread;
 
 const QUIET: [&str; 2] = ["git", "--no-optional-locks"];
 const OURS: [&str; 3] = ["--", ".", ":(exclude).agents"];
+pub const SHUT: [&str; 3] = [
+    "--ignore-submodules=dirty",
+    "--submodule=short",
+    "--no-textconv",
+];
+const LINKED: &str = "160000 ";
 const FRESH: usize = 200;
 const AT_ONCE: usize = 8;
 
@@ -90,63 +98,6 @@ fn integration(programs: &Programs, repo: &Path) -> String {
     found.unwrap_or_else(|| "HEAD".to_string())
 }
 
-pub fn unaccented(letter: char) -> char {
-    match letter {
-        'À'..='Å' | 'Ā' | 'Ă' | 'Ą' => 'A',
-        'à'..='å' | 'ā' | 'ă' | 'ą' => 'a',
-        'Ç' | 'Ć' | 'Ĉ' | 'Ċ' | 'Č' => 'C',
-        'ç' | 'ć' | 'ĉ' | 'ċ' | 'č' => 'c',
-        'Ď' => 'D',
-        'ď' => 'd',
-        'È'..='Ë' | 'Ē' | 'Ĕ' | 'Ė' | 'Ę' | 'Ě' => 'E',
-        'è'..='ë' | 'ē' | 'ĕ' | 'ė' | 'ę' | 'ě' => 'e',
-        'Ĝ' | 'Ğ' | 'Ġ' | 'Ģ' => 'G',
-        'ĝ' | 'ğ' | 'ġ' | 'ģ' => 'g',
-        'Ì'..='Ï' | 'Ĩ' | 'Ī' | 'Ĭ' | 'Į' | 'İ' => 'I',
-        'ì'..='ï' | 'ĩ' | 'ī' | 'ĭ' | 'į' => 'i',
-        'Ñ' | 'Ń' | 'Ņ' | 'Ň' => 'N',
-        'ñ' | 'ń' | 'ņ' | 'ň' => 'n',
-        'Ò'..='Ö' | 'Ō' | 'Ŏ' | 'Ő' => 'O',
-        'ò'..='ö' | 'ō' | 'ŏ' | 'ő' => 'o',
-        'Ŕ' | 'Ŗ' | 'Ř' => 'R',
-        'ŕ' | 'ŗ' | 'ř' => 'r',
-        'Ś' | 'Ŝ' | 'Ş' | 'Š' | 'Ș' => 'S',
-        'ś' | 'ŝ' | 'ş' | 'š' | 'ș' => 's',
-        'Ţ' | 'Ť' | 'Ț' => 'T',
-        'ţ' | 'ť' | 'ț' => 't',
-        'Ù'..='Ü' | 'Ũ' | 'Ū' | 'Ŭ' | 'Ů' | 'Ű' | 'Ų' => 'U',
-        'ù'..='ü' | 'ũ' | 'ū' | 'ŭ' | 'ů' | 'ű' | 'ų' => 'u',
-        'Ý' | 'Ŷ' | 'Ÿ' => 'Y',
-        'ý' | 'ŷ' | 'ÿ' => 'y',
-        'Ź' | 'Ż' | 'Ž' => 'Z',
-        'ź' | 'ż' | 'ž' => 'z',
-        other => other,
-    }
-}
-
-pub fn slug(text: &str) -> String {
-    let marks = |letter: &char| !('\u{300}'..='\u{36f}').contains(letter);
-    let plain = text.chars().filter(marks).map(unaccented);
-    let plain: String = plain.collect::<String>().to_lowercase();
-    let words = plain.split(|letter: char| !letter.is_ascii_alphanumeric());
-    let words: Vec<&str> = words.filter(|word| !word.is_empty()).collect();
-    let whole: String = words.join("-").chars().take(40).collect();
-    whole.trim_end_matches('-').to_string()
-}
-
-pub fn branch_for(key: &str, title: &str) -> (String, String) {
-    let safe = |letter: char| letter.is_ascii_alphanumeric() || "._-".contains(letter);
-    let folder: String = key
-        .chars()
-        .map(|letter| if safe(letter) { letter } else { '-' })
-        .collect();
-    let mut branch = format!("task/{}", folder.to_lowercase());
-    if !title.is_empty() {
-        branch = format!("{branch}-{}", slug(title));
-    }
-    (folder, branch.chars().take(80).collect())
-}
-
 pub fn worktree(
     programs: &Programs,
     repo: &Path,
@@ -157,8 +108,10 @@ pub fn worktree(
     let path = at.to_string_lossy().into_owned();
     programs.run(&["git", "fetch", "--quiet", "origin"], repo);
     let base = integration(programs, repo);
+    let programs = &unfiltered(programs, repo);
     if at.exists() {
-        let branch = git(programs, at, &["rev-parse", "--abbrev-ref", "HEAD"])?;
+        let apart = Apart::open(programs, at)?;
+        let branch = git(&apart.programs, at, &["rev-parse", "--abbrev-ref", "HEAD"])?;
         return Ok(Worktree { path, branch, base });
     }
     let named = format!("refs/heads/{branch}");
@@ -176,6 +129,10 @@ pub fn changes(programs: &Programs, path: &Path, (base, prefix): (&str, &str)) -
     if !path.exists() {
         return String::new();
     }
+    let Ok(apart) = Apart::open(programs, path) else {
+        return String::new();
+    };
+    let programs = &apart.programs;
     let lead = match prefix {
         "" => String::new(),
         prefix => format!("{prefix}/"),
@@ -184,8 +141,15 @@ pub fn changes(programs: &Programs, path: &Path, (base, prefix): (&str, &str)) -
         format!("--src-prefix=a/{lead}"),
         format!("--dst-prefix=b/{lead}"),
     );
-    let diff = ["diff", "--no-color", "--no-ext-diff", &from, &to];
-    let tracked = [&diff[..], &["-U3", base], &OURS].concat();
+    let diff = [
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        &from,
+        &to,
+    ];
+    let tracked = [&diff[..], &SHUT, &["-U3", base], &OURS].concat();
     let tracked = quiet(programs, path, &tracked);
     let listed = [&["ls-files", "--others", "--exclude-standard"][..], &OURS].concat();
     let listed = quiet(programs, path, &listed);
@@ -231,14 +195,11 @@ pub fn files(programs: &Programs, path: &Path) -> Vec<String> {
     if !path.exists() {
         return Vec::new();
     }
-    let asked = [
-        "git",
-        "ls-files",
-        "--cached",
-        "--others",
-        "--exclude-standard",
-    ];
-    let ran = programs.run(&asked, path);
+    let asked = ["ls-files", "--cached", "--others", "--exclude-standard"];
+    let Ok(apart) = Apart::open(programs, path) else {
+        return Vec::new();
+    };
+    let ran = quiet(&apart.programs, path, &asked);
     match ran.ok {
         true => lines(&ran.out).map(str::to_string).collect(),
         false => Vec::new(),
@@ -246,23 +207,55 @@ pub fn files(programs: &Programs, path: &Path) -> Vec<String> {
 }
 
 pub fn dirty(programs: &Programs, path: &Path) -> bool {
-    let asked = [&["status", "--porcelain"][..], &OURS].concat();
-    let ran = quiet(programs, path, &asked);
+    let shut = ["status", "--porcelain", "--ignore-submodules=all"];
+    let asked = [&shut[..], &OURS].concat();
+    let Ok(apart) = Apart::open(programs, path) else {
+        return false;
+    };
+    let ran = quiet(&apart.programs, path, &asked);
     ran.ok && !ran.out.trim().is_empty()
 }
 
 pub fn ahead(programs: &Programs, path: &Path, base: &str) -> u64 {
     let range = format!("{base}..HEAD");
-    let ran = programs.run(&["git", "rev-list", "--count", &range], path);
+    let Ok(apart) = Apart::open(programs, path) else {
+        return 0;
+    };
+    let ran = quiet(&apart.programs, path, &["rev-list", "--count", &range]);
     ran.out.trim().parse().unwrap_or(0)
 }
 
 pub fn commit_all(programs: &Programs, path: &Path, message: &str) -> Result<(), String> {
-    git(programs, path, &[&["add", "--all"][..], &OURS].concat())?;
-    git(programs, path, &["commit", "--quiet", "-m", message]).map(|_| ())
+    let apart = Apart::open(programs, path)?;
+    let programs = &apart.programs;
+    let kept = nested(&quiet(programs, path, &STAGED).out);
+    let kept: Vec<&str> = kept.iter().map(String::as_str).collect();
+    git(
+        programs,
+        path,
+        &[&["add", "--all"][..], &OURS, &kept].concat(),
+    )?;
+    let asked = ["commit", "--quiet", "--no-verify", "-m", message];
+    git(programs, path, &asked)?;
+    apart.committed()
+}
+
+pub const STAGED: [&str; 3] = ["ls-files", "--stage", "-z"];
+
+pub fn nested(staged: &str) -> Vec<String> {
+    let linked = staged.split('\0').filter(|each| each.starts_with(LINKED));
+    let paths = linked.filter_map(|each| each.split_once('\t'));
+    paths
+        .map(|(_, path)| format!(":(exclude,literal){path}"))
+        .collect()
 }
 
 pub fn push(programs: &Programs, path: &Path, branch: &str) -> Result<(), String> {
+    let apart = Apart::open(programs, path)?;
+    let programs = &apart.programs;
+    if apart.large(path) {
+        git(programs, path, &["lfs", "push", "origin", branch])?;
+    }
     let asked = ["push", "--quiet", "--set-upstream", "origin", branch];
     git(programs, path, &asked).map(|_| ())
 }

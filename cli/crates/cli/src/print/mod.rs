@@ -8,10 +8,13 @@ mod filling;
 pub(crate) mod front;
 mod inbox;
 mod linked;
+pub mod probe;
 pub(crate) mod talk;
 #[cfg(test)]
 pub(crate) mod testing;
 mod thought;
+pub mod title;
+mod told;
 mod turn;
 
 pub use args::{Asked, Format, asked};
@@ -44,8 +47,12 @@ pub(crate) fn warn(problems: &[String]) {
     }
 }
 
-pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
+pub fn run(mut loaded: Loaded, asked: &Asked) -> Result<(), String> {
     let printer = printer(asked);
+    if asked.input == Format::Jsonl {
+        let told = told::Told::new(std::io::stdout());
+        loaded.brought.hooks.push(Arc::new(told));
+    }
     match asked.input {
         Format::Jsonl => hosted(
             loaded,

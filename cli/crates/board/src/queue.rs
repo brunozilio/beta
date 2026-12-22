@@ -2,10 +2,12 @@ use crate::asks::pending;
 use crate::board::Board;
 use crate::card::Card;
 use crate::dialogs::message;
+use crate::fixing::{fix, unqueued};
 use crate::flow::Flow;
 use crate::images;
 use crate::machine::now;
 use crate::people::Person;
+use crate::resuming::{back, sent_back, unplanned};
 use crate::routes::{Call, Told, refuse};
 use crate::value::{figure, holds, list, object, set, string, text};
 use access::Role;
@@ -96,8 +98,10 @@ impl Flow {
     pub(crate) fn heard(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
         self.store.edit(id, |card| {
             card.set(HELD, Value::Bool(false));
-            if card.is("planState", "pending") && pending(card, None).is_none() {
-                card.say("planState", "none");
+            if fix(words) && sent_back(card) {
+                back(card);
+            } else if card.is("planState", "pending") && pending(card, None).is_none() {
+                unplanned(card);
             }
         });
         self.say(id, (words, images), effort);
@@ -169,7 +173,11 @@ impl Board {
             }
             return Ok(object(vec![("sent", Value::Bool(true))]));
         }
-        let found = self.flow.store.change(call.id, |card| taken(card, item));
+        let found = self.flow.store.change(call.id, |card| {
+            let found = taken(card, item)?;
+            unqueued(card, &found);
+            Some(found)
+        });
         let found = found.flatten().ok_or_else(gone)?;
         let shelf = (self.flow.data.as_path(), call.id);
         let pictures = images::sent(shelf, &images::names(&found))?;

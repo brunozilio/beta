@@ -1,8 +1,9 @@
 use crate::board::Board;
+use crate::bounds;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
 use crate::routes::{Call, Told, dialog, refuse};
-use crate::value::{cut, object, said, set, string};
+use crate::value::{object, said, set, string};
 use crate::web::asked;
 use access::Role;
 use json::Value;
@@ -60,6 +61,7 @@ impl Board {
         match call.route {
             "POST /api/mine" => {
                 let words = said(call.body.get("text")).trim().to_string();
+                bounds::short(&words, LONGEST).map_err(|why| refuse(400, &why))?;
                 if !words.starts_with('/') {
                     return Err(refuse(400, "type a command first"));
                 }
@@ -68,7 +70,7 @@ impl Board {
                     return Err(refuse(400, why));
                 }
                 console.forget();
-                console.run("medium", &cut(&words, LONGEST))?;
+                console.run("medium", &words)?;
             }
             "POST /api/mine/dialog" => {
                 let given = dialog(&call.body)?;

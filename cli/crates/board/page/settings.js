@@ -1,97 +1,134 @@
-import { h, replace } from "./dom.js";
 import { mountAccounts } from "./accounts.js";
-import { api, attempt, open, state, toast } from "./app.js";
-import { mountChrome } from "./chrome.js";
+import { api, attempt, card, open, state, toast } from "./app.js";
 import { mountAudit } from "./audit.js";
+import { mountChrome } from "./chrome.js";
+import { h, icon, replace } from "./dom.js";
+import { mountHome } from "./home.js";
+import { todosNow } from "./homeview.js";
 import { mountIdp } from "./idp.js";
-import { mountPermissions } from "./permissions.js";
-import { mountAccount } from "./myaccount.js";
-import { mountUsers } from "./users.js";
+import { mountPeople } from "./users.js";
+import { mountProfile } from "./profile.js";
+import { createPulse } from "./pulse.js";
+import { onPhone } from "./rail.js";
+import { stepOf } from "./setkit.js";
+import { groupsOf, HOME, pageAt, pagesOf } from "./settingspages.js";
 import { t } from "./words.js";
 
 const ask = (method, path, body) => attempt(() => api(method, path, body));
-let stepped = false;
+const MOUNTS = { home: mountHome, profile: mountProfile, accounts: mountAccounts, browser: mountChrome, people: mountPeople, signin: mountIdp, activity: mountAudit };
+const LENT = ["home", "accounts"];
 
-function tabsOf(manages) {
-  return [
-    { id: "account", name: t("My account") },
-    manages ? { id: "users", name: t("Users") } : null,
-    manages ? { id: "server", name: t("Server") } : null,
-    manages ? { id: "audit", name: t("Audit") } : null,
-  ].filter(Boolean);
-}
+export function mountSettings(root) {
+  const pulse = createPulse();
+  const nav = h("nav.set-nav", { "aria-label": t("Settings"), onkeydown: steer });
+  const body = h("div.set-body");
+  const page = h("section.pane.set-page", {}, nav, body);
+  let drawn = "";
+  let shown = "";
+  let given = "";
+  let listed = false;
+  let heard = state.mineAt;
+  let pane = null;
+  const known = { card, squad: (id) => state.projects.some((each) => each.id === id), people: () => state.people, manages: () => state.may.manage };
+  const ctx = { api, ask, toast, known, pulse, back, visit, body };
 
-const MOVED = { accounts: "account", models: "account", connectors: "account", permissions: "users" };
-
-function stacked(body, ...mounts) {
-  const made = mounts.map((mount) => {
-    const node = h("div.set-part");
-    body.append(node);
-    return mount(node) || {};
-  });
-  return {
-    update: () => made.forEach((each) => each.update?.()),
-    destroy: () => made.forEach((each) => each.destroy?.()),
-  };
-}
-
-const MOUNTS = {
-  account: (body) => stacked(body, (node) => mountAccount(node, ask), (node) => mountAccounts(node, { server: false }), ...(state.may.drive ? [(node) => mountChrome(node, { ask, toast })] : [])),
-  users: (body) => stacked(body, (node) => mountUsers(node, { ask, toast }), (node) => mountPermissions(node, ask), mountIdp),
-  server: (body) => mountAccounts(body, { server: true }),
-  audit: (body) => mountAudit(body, ask),
-};
-
-function chosenTab(all, id) {
-  const wanted = MOVED[id] || id;
-  return all.find((each) => each.id === wanted) || all[0] || null;
-}
-
-export function mountSettings(root, view) {
-  let drawn = state.may.manage;
-  let pane = mountPane(root, view);
-  return {
-    update: () => {
-      if (drawn === state.may.manage) return pane.update?.();
-      drawn = state.may.manage;
-      pane.destroy?.();
-      replace(root);
-      pane = mountPane(root, view);
-    },
-    keep: () => pane.keep?.(),
-    take: (held) => pane.take?.(held),
-    destroy: () => pane.destroy?.(),
-  };
-}
-
-function mountPane(root, view) {
-  const all = tabsOf(state.may.manage);
-  const shown = chosenTab(all, view.id);
-  const visit = (each) => open({ name: "settings", id: each.id });
-  const tabs = h(
-    "nav.set-tabs",
-    { role: "tablist", "aria-label": t("Settings") },
-    all.map((each) =>
-      h(
-        `button.set-tab${each === shown ? ".on" : ""}`,
-        { role: "tab", "aria-selected": String(each === shown), tabindex: each === shown ? "0" : "-1", onclick: () => visit(each), onkeydown: (event) => step(event, each) },
-        each.name,
-      ),
-    ),
-  );
-
-  function step(event, each) {
-    const at = all.indexOf(each);
-    const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: all.length - 1 }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    stepped = true;
-    visit(all[(next + all.length) % all.length]);
+  function visit(id, act = "") {
+    listed = !state.view.id;
+    open({ name: "settings", id, act });
   }
 
-  if (stepped) requestAnimationFrame(() => tabs.querySelector(".set-tab.on")?.focus());
-  stepped = false;
-  const body = h("div.set-pane", { role: "tabpanel", "aria-label": shown?.name || t("Settings") });
-  root.append(h("section.pane.set-page", {}, h("div.set-scroll", {}, h("div.set-in", {}, all.length > 1 ? tabs : null, body))));
-  return (shown && MOUNTS[shown.id](body)) || {};
+  function back() {
+    if (listed && history.state?.within) return history.back();
+    open({ name: "settings", id: "" });
+  }
+
+  function steer(event) {
+    const all = [...nav.querySelectorAll("button")];
+    const next = stepOf(event.key, all.indexOf(event.target), all.length);
+    if (next < 0) return;
+    event.preventDefault();
+    all[next].focus();
+  }
+
+  function item(each) {
+    return h("button.set-go", { type: "button", "data-page": each.id, onclick: () => visit(each.id) }, icon(each.icon), h("span", {}, each.name), h("i.set-dot", { hidden: true }));
+  }
+
+  function menu() {
+    replace(
+      nav,
+      h("h1", {}, t("Settings")),
+      groupsOf(state.may).map((group) => [group.name ? h("h2", {}, group.name) : null, group.pages.map(item)]),
+    );
+  }
+
+  function mark() {
+    const waiting = new Set(todosNow(pulse, state).map((each) => each.page));
+    for (const each of nav.querySelectorAll(".set-go")) {
+      const waits = waiting.has(each.dataset.page);
+      each.querySelector(".set-dot").hidden = !waits;
+      if (waits) each.setAttribute("aria-description", t("Needs attention"));
+      else each.removeAttribute("aria-description");
+      if (each.dataset.page === shown) each.setAttribute("aria-current", "page");
+      else each.removeAttribute("aria-current");
+    }
+  }
+
+  function swap(id) {
+    const before = shown;
+    pane?.destroy?.();
+    shown = id;
+    replace(body);
+    body.scrollTop = 0;
+    body.className = `set-body at-${id}`;
+    const box = h("div.set-in");
+    body.append(box);
+    pane = MOUNTS[id](box, { ...ctx, act: state.view.act || "" }) || {};
+    if (state.view.act) state.view = { ...state.view, act: "" };
+    return before;
+  }
+
+  function settle(before) {
+    if (!before || !onPhone()) return;
+    const stop = state.view.id ? body.querySelector("h1") : nav.querySelector(`[data-page="${before}"]`);
+    stop?.focus({ preventScroll: true });
+  }
+
+  function update() {
+    const allowed = JSON.stringify(pagesOf(state.may).map((each) => each.id));
+    if (allowed !== drawn) {
+      drawn = allowed;
+      shown = "";
+      menu();
+    }
+    const lent = JSON.stringify(state.allowed);
+    if (lent !== given && LENT.includes(shown)) shown = "";
+    given = lent;
+    if (heard !== state.mineAt) {
+      heard = state.mineAt;
+      if (state.may.drive) pulse.load("accounts");
+    }
+    const wanted = state.view.id ? pageAt(state.may, state.view.id).id : HOME;
+    const chosen = page.classList.contains("chosen");
+    page.classList.toggle("chosen", Boolean(state.view.id));
+    if (wanted !== shown || state.view.act) settle(swap(wanted));
+    else {
+      pane?.update?.();
+      if (chosen !== Boolean(state.view.id)) settle(shown);
+    }
+    mark();
+  }
+
+  root.append(page);
+  const quiet = pulse.hear(mark);
+  pulse.begin();
+  return {
+    update,
+    keep: () => pane?.keep?.(),
+    take: (held) => pane?.take?.(held),
+    destroy: () => {
+      quiet();
+      pane?.destroy?.();
+    },
+  };
 }

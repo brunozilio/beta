@@ -1,12 +1,17 @@
 import { h, icon, replace, split, toast } from "./dom.js";
-import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, state } from "./app.js";
+import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, reload, render, state } from "./app.js";
+import { createPlanBar, judge, planWaits } from "./planbar.js";
+import { onEdited } from "./planedit.js";
 import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
-import { pulled } from "./cardview.js";
 import { openConsole } from "./consolepanel.js";
-import { ACTIONS, actionsFor, chipOf, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
+import { ACTIONS, actionsFor, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
 import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
+import { clearLines, defaultLines, mayDefault, runLines } from "./modeldefaults.js";
+import { docOf } from "./diffs.js";
+import { createAsideButton } from "./asidebutton.js";
+import { chooseModels } from "./taskmodels.js";
 import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
 import { createQueue, sendQueued, takeQueued } from "./queue.js";
@@ -92,11 +97,13 @@ function createComposer(options) {
   const context = h("div.dock-context");
   const tool = (name, tip, keys, run, extra = {}) => h("button.icon-btn", { type: "button", "data-tip": tip, "data-keys": keys, "data-side": "top", "aria-label": tip, onclick: run, ...extra }, glyph(name, 16));
   const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#")), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
-  const picker = createPicker({ now: chosen, choose: setChoice });
+  const aside = createAsideButton();
+  tools.append(aside.button);
+  const picker = createPicker({ now: chosen, choose: setChoice, usual: () => options.usual?.(chosen) || null });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
   const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
   const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
-  const box = h("div.dock.composer", {}, queue.element, thumbs, h("div.dock-field", {}, mirror, textarea), bar);
+  const box = h("div.dock.composer", {}, options.head || null, queue.element, thumbs, h("div.dock-field", {}, mirror, textarea), bar);
   const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "dock-list", onEscape: back });
   const element = h("div.dock-inner", {}, context, box);
 
@@ -224,7 +231,7 @@ function createComposer(options) {
   }
 
   function chosen() {
-    return { models: state.models, model: local.model || state.model, effort: local.effort };
+    return { models: state.models, model: local.model || state.model, effort: local.effort, tiers: options.tiers?.() || {}, shared: state.tiers };
   }
 
   function setChoice(given) {
@@ -348,13 +355,14 @@ function createComposer(options) {
     local.model = options.model?.() ?? local.model;
     local.effort = options.effort?.() || local.effort;
     const card = task();
-    const placeholder = placeholderOf({ card, review: Boolean(options.review?.()), running: running(), reply: Boolean(options.reply?.()) }, brand.title);
+    const placeholder = placeholderOf({ card, review: Boolean(options.review?.()), running: running(), plan: planWaits(card), reply: Boolean(options.reply?.()) }, brand.title);
     if (textarea.placeholder !== placeholder) {
       textarea.placeholder = placeholder;
       textarea.setAttribute("aria-label", placeholder);
     }
     box.classList.toggle("plan", card?.mode === "plan");
     picker.paint();
+    aside.paint(options.aside?.() || null);
     replace(context, options.context?.() || null);
     paintThumbs();
     paintSend();
@@ -416,7 +424,14 @@ function createComposer(options) {
   }).observe(textarea);
 
   paint();
-  return { element, refresh: paint, carry, focus: () => textarea.focus(), begin };
+  const texts = () => drafts.texts(typed());
+
+  function fill(kept) {
+    lay(drafts.fill(kept, typed()));
+    paint();
+  }
+
+  return { element, refresh: paint, carry, focus: () => textarea.focus(), begin, texts, fill };
 }
 
 async function filesOf(path, query) {
@@ -443,11 +458,7 @@ function createDock() {
 
   function context() {
     const card = target();
-    if (face() && card) {
-      const chip = chipOf(card, face().review);
-      return h("span.ctx.still", { "data-tip": card.title, "data-side": "top" }, chip.pull ? h(`span.dock-mark.pull.${pulled(card.pull).tone}`, {}, icon("pull")) : taskMark(card), h("span", {}, chip.label));
-    }
-    if (!card && blank()) return null;
+    if (face() || (!card && blank())) return null;
     const label = card ? card.key || card.title : t("New task");
     sendTo.setAttribute("aria-label", t("Send to: {}", label));
     replace(sendTo, taskMark(card), h("span", {}, label), glyph("chevron", 12));
@@ -480,8 +491,22 @@ function createDock() {
   function patch(fields) {
     const card = target();
     if (!card) return pickDefaults({ ...state.picked, ...fields });
-    Object.assign(card, fields);
-    attempt(() => api("PATCH", `/api/cards/${card.id}`, fields));
+    chooseModels(card.id, fields);
+  }
+
+  function usualFor(now) {
+    const root = state.allowed.own ? "/api/mine" : "/api/console";
+    const card = () => (state.allowed.own ? state.mine : state.console);
+    const lines = () => defaultLines(now(), { model: state.model, effort: state.effort });
+    const learned = state.allowed.own ? (sent) => (state.mine = sent) : null;
+    const run = async (some, done, then = () => {}) => {
+      if (!(await attempt(async () => (await runLines(some, { root, card, learned, api }), true)))) return;
+      then();
+      await reload();
+      toast(done);
+    };
+    const keep = () => run(lines(), t("Used in every new task"), () => pickDefaults({}));
+    return { lines, keep, clear: (tier) => run(clearLines(tier), t("Default cleared")) };
   }
 
   async function create({ text, title, description, images, model, effort }) {
@@ -491,10 +516,12 @@ function createDock() {
       return attempt(async () => (await api("POST", "/api/console", { text }), true));
     }
     const project = state.squad || "";
-    const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, start: true }));
+    const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, tiers: state.picked.tiers || {}, start: true }));
     if (!made) return false;
+    const { tiers: _, ...picked } = state.picked;
+    pickDefaults(picked);
     const squad = squadName(project);
-    told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`)));
+    told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`, { stop: true })));
     return true;
   }
 
@@ -503,28 +530,39 @@ function createDock() {
     if (!card) return create(draft);
     const running = card.state === "running";
     const asking = pendingAsk(card);
+    if (planWaits(card) && draft.text && !draft.images?.length && !isCommand(draft.text)) {
+      const kept = await judge(card.id, "keep", draft.text);
+      if (kept && !face()) told(sentNote(card, false), ...opener(card));
+      return kept;
+    }
     const instead = asking?.ask === "permission" && draft.text && !draft.images?.length;
     const sent = instead ? await attempt(() => api("POST", `/api/cards/${card.id}/answer`, { asked: asking.asked, choice: "instead", text: draft.text })) : await attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: draft.text, images: draft.images, effort: draft.effort }));
     if (sent && !face()) told(sentNote(card, running), ...opener(card));
     return Boolean(sent);
   }
 
+  const plan = createPlanBar(() => composer.focus());
   const composer = createComposer({
+    head: plan.element,
     task: target,
     review: () => Boolean(face()?.review),
     reply: () => state.view.name === "inbox",
     files: (query) => (target() ? filesOf(`/api/cards/${target().id}/files`, query) : state.may.drive ? filesOf("/api/squad/files", query) : []),
     model: () => (target() ? target().model : state.picked.model) || "",
     effort: () => (target() ? target().effort : state.picked.effort) || state.effort,
+    tiers: () => (target() ? target().tiers : state.picked.tiers) || {},
+    usual: (now) => (target() || !mayDefault(state.allowed, state.may) ? null : usualFor(now)),
     onChoose: patch,
     onStop: stop,
     onSend: send,
     images: true,
+    aside: () => (face() && !face().review ? docOf(face().id).panel?.() : null),
     context,
   });
   const starts = createStarts(composer);
   const element = h("div.dock-wrap", {}, starts.question, composer.element, starts.row);
   let screen = "";
+  new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--plan-bar", `${plan.element.offsetHeight}px`)).observe(plan.element);
 
   function settle() {
     const now = blank();
@@ -543,6 +581,8 @@ function createDock() {
       chosen = null;
     }
     composer.refresh();
+    const card = target();
+    plan.show(face() || (card && card.id === followed(state.view, known)) ? card : null);
     settle();
   }
 
@@ -554,22 +594,51 @@ function createDock() {
     composer.focus();
   }
 
-  return { element, update, focus };
+  function typed() {
+    const texts = composer.texts();
+    return texts.length ? { texts, place, chosen } : null;
+  }
+
+  function fill(kept) {
+    ({ place, chosen } = kept);
+    composer.fill(kept.texts);
+  }
+
+  return { element, update, focus, typed, fill };
 }
 
 const docks = new WeakMap();
 let latest = null;
+let back = null;
+onEdited(() => latest?.update());
 
 export function mountDock(panel, foot = panel) {
   let dock = docks.get(panel);
   if (!dock) {
     dock = createDock();
     docks.set(panel, dock);
+    if (back) dock.fill(back);
+    back = null;
   }
   if (dock.element.parentNode !== foot) foot.append(dock.element);
   latest = dock;
   dock.update();
   return dock;
+}
+
+export function hideDock(panel) {
+  docks.get(panel)?.element.remove();
+}
+
+export const dockTyped = () => latest?.typed() ?? back;
+
+export function bringDock(kept) {
+  if (latest) latest.fill(kept);
+  else back = kept;
+}
+
+export function refreshDock() {
+  latest?.update();
 }
 
 export function focusDock(fresh = false) {

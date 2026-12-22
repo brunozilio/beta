@@ -5,6 +5,7 @@
 .changes[hidden] { display: none; }
 body.resizing .changes.sized { transition: none; }
 .changes-head { display: flex; align-items: center; justify-content: space-between; height: 32px; margin-bottom: 4px; padding: 0 2px 0 10px; }
+.changes-head[hidden], .changes-body[hidden] { display: none; }
 .changes-label { margin: 0; font-size: var(--type-ui); font-weight: 500; color: var(--text-3); }
 .changes-review { height: 28px; gap: 6px; padding: 0 4px 0 10px; font-size: var(--type-meta); }
 .changes-review[hidden] { display: none; }
@@ -31,7 +32,7 @@ body.resizing .changes.sized { transition: none; }
   transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease);
 }
 .cfile.on { background: var(--bg-selected); color: var(--text); }
-.cfile:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.cfile:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .cfile-kind { display: grid; place-items: center; color: var(--text-3); }
 .cfile.added .cfile-kind { color: var(--pass); }
 .cfile.deleted .cfile-kind { color: var(--stop); }

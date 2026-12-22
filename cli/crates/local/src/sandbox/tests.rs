@@ -1,10 +1,12 @@
-use super::places::cause;
-use super::{Sandbox, Settings, linked, under};
+use super::places::{cause, under};
+use super::{Sandbox, Settings};
 use crate::shell::Shell;
 use sdk::ports::Shell as _;
 use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
+use toolbox::worktree::linked;
 
 const IMAGE: &str = "alpine:3";
 
@@ -151,14 +153,15 @@ fn a_worktree_brings_the_repository_it_belongs_to_and_a_forged_one_brings_nothin
         format!("gitdir: {main}/.git/worktrees/tree\n"),
     )
     .unwrap();
-    assert_eq!(linked(&tree), Some(format!("{main}/.git")));
-    assert_eq!(linked(&main), None);
+    let common = |root: &str| linked(Path::new(root)).map(|found| found.common);
+    assert_eq!(common(&tree), Some(PathBuf::from(format!("{main}/.git"))));
+    assert_eq!(common(&main), None);
     fs::write(
         format!("{tree}/.git"),
         format!("gitdir: {secret}/worktrees/tree\n"),
     )
     .unwrap();
-    assert_eq!(linked(&tree), None);
+    assert_eq!(common(&tree), None);
     let _ = fs::remove_dir_all(&root);
 }
 
@@ -202,4 +205,86 @@ fn a_workspace_that_is_the_program_s_own_folder_or_inside_it_is_refused() {
             "{given}"
         );
     }
+}
+
+fn pretending(root: &str) -> (Shell, String) {
+    use std::os::unix::fs::PermissionsExt;
+    let (runtime, log) = (format!("{root}-runtime"), format!("{root}-log"));
+    let script = format!(
+        "#!/bin/sh\necho \"$*\" >> '{log}'\n[ \"$1\" = run ] && exec cat\ncase \"$*\" in *' test -d /tmp/gone') exit 1 ;; *' eval '*) echo inside ;; esac\n"
+    );
+    fs::write(&runtime, script).unwrap();
+    fs::set_permissions(&runtime, fs::Permissions::from_mode(0o755)).unwrap();
+    let given = Settings {
+        runtime,
+        ..settings()
+    };
+    (
+        Shell::new(Vec::new()).confined(Sandbox::new(given, root)),
+        log,
+    )
+}
+
+#[test]
+fn a_command_starts_in_a_folder_of_the_sandbox_s_own_tmp_and_nowhere_else_outside() {
+    let root = root("own-tmp");
+    let (shell, log) = pretending(&root);
+    let known = "/tmp/a-folder-only-the-sandbox-has";
+    for folder in ["/tmp", known, &root] {
+        shell.run("ls", folder, 20_000).unwrap();
+        let line = format!("exec -i -w {folder} ");
+        assert!(fs::read_to_string(&log).unwrap().contains(&line));
+    }
+    shell.start("ls", known).unwrap();
+    let gone = shell.run("ls", "/tmp/gone", 20_000).unwrap_err();
+    assert!(gone.contains("not a folder of the sandbox"), "{gone}");
+    for folder in ["/tmp/../etc", "/etc", "/tmp-other", "/"] {
+        assert!(shell.run("ls", folder, 20_000).is_err(), "{folder}");
+        let line = format!("-w {folder} ");
+        assert!(!fs::read_to_string(&log).unwrap().contains(&line));
+    }
+    let alone = Shell::new(Vec::new()).run("ls", known, 20_000);
+    assert!(alone.unwrap_err().contains("is not a folder"));
+    drop(shell);
+    for path in [&log, &format!("{root}-runtime")] {
+        fs::remove_file(path).unwrap();
+    }
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_long_output_is_not_left_in_a_tmp_the_session_s_commands_cannot_read() {
+    let root = root("kept-output");
+    let (shell, _) = pretending(&root);
+    assert_eq!(shell.keep("long"), None);
+    let _ = fs::remove_file(format!("{root}-runtime"));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_granted_command_runs_outside_and_finds_no_folder_of_the_sandbox() {
+    let root = root("granted-tmp");
+    let (shell, log) = pretending(&root);
+    let known = "/tmp/a-folder-only-the-sandbox-has";
+    shell.grant().allow("ls");
+    assert!(shell.run("ls", known, 20_000).is_err());
+    assert!(!Path::new(&log).exists());
+    let _ = fs::remove_file(format!("{root}-runtime"));
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn what_one_command_leaves_in_tmp_the_next_ones_read_in_the_same_container() {
+    if !ready() {
+        return;
+    }
+    let root = root("left-in-tmp");
+    let shell = Shell::new(Vec::new()).confined(Sandbox::new(settings(), &root));
+    let ran = |command: &str, folder: &str| shell.run(command, folder, 20_000).unwrap().text;
+    ran("mkdir /tmp/made && echo ok > /tmp/made/check.log", &root);
+    assert_eq!(ran("cat /tmp/made/check.log", &root), "ok\n");
+    assert_eq!(ran("cat check.log", "/tmp/made"), "ok\n");
+    drop(shell);
+    assert!(!Path::new("/tmp/made/check.log").exists());
+    let _ = fs::remove_dir_all(&root);
 }

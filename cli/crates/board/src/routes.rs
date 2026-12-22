@@ -1,9 +1,11 @@
 use crate::audit;
 use crate::board::Board;
+use crate::bounds;
 use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::git::counted;
 use crate::images;
 use crate::mapping;
+use crate::opinion;
 use crate::owners::Owner;
 use crate::people::Person;
 use crate::queue::Waiting;
@@ -11,12 +13,11 @@ use crate::review::{ONLY_OPERATORS, ONLY_OPERATORS_LIFT};
 use crate::settings::keep_query;
 use crate::showing::Showing;
 use crate::tasks;
-use crate::value::{cut, figure, holds, object, said, string, text, whole};
+use crate::titles;
+use crate::value::{figure, holds, object, said, string, text, whole};
 use crate::web::asked;
 use access::Role;
 use json::Value;
-
-const LONGEST: usize = 20_000;
 
 pub struct Refused(pub u16, pub String);
 
@@ -62,6 +63,7 @@ impl Board {
     }
 
     fn console_call(&self, call: &Call) -> Told {
+        bounds::told(&call.body).map_err(|why| refuse(400, &why))?;
         let effort = self.settings().effort;
         match call.route {
             "POST /api/console" => {
@@ -74,7 +76,7 @@ impl Board {
                     let why = "the console is still starting; wait a moment";
                     return Err(refuse(400, why));
                 }
-                self.console.run(&effort, &cut(&words, LONGEST))?;
+                self.console.run(&effort, &words)?;
             }
             "POST /api/console/dialog" => {
                 let given = dialog(&call.body)?;
@@ -113,20 +115,23 @@ impl Board {
         ]))
     }
 
+    fn audited(&self, call: &Call) -> Told {
+        let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
+        let filter = audit::Filter::asked(call.query).map_err(|why| refuse(400, &why))?;
+        if asked(call.query, "counts").is_some() {
+            let spans = audit::Spans::asked(call.query).map_err(|why| refuse(400, &why))?;
+            return Ok(audit::counts(&self.ledger, &file, (&filter, &spans))?);
+        }
+        let before = asked(call.query, "before").and_then(|at| at.parse().ok());
+        Ok(audit::page(&self.ledger, &file, (before, &filter))?)
+    }
+
     pub(crate) fn call(&self, call: &Call) -> Told {
         match call.route {
             "GET /api/words" => Ok(Showing::asked(call.query).words()),
             "GET /api/state" => Ok(self.state(call.person)?),
             "POST /api/cards" => self.made(call),
-            "GET /api/audit" => {
-                let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
-                if asked(call.query, "facets").is_some() {
-                    return Ok(audit::facets(&file)?);
-                }
-                let before = asked(call.query, "before").and_then(|at| at.parse().ok());
-                let filter = audit::Filter::asked(call.query).map_err(|why| refuse(400, &why))?;
-                Ok(audit::page(&file, before, &filter)?)
-            }
+            "GET /api/audit" => self.audited(call),
             "GET /api/spaces" => {
                 let fresh = asked(call.query, "fresh").is_some();
                 Ok(self.spaces.all(&self.settings(), fresh))
@@ -143,6 +148,7 @@ impl Board {
             route if route.contains("/api/jira/") => self.jira_call(call),
             route if route.contains("/api/folders") => self.folder_call(call),
             route if route.contains("/api/inbox") => self.inbox_call(call),
+            "GET /api/rules" | "DELETE /api/rules" => self.rules_call(call),
             "PUT /api/squad" => self.squad_call(call),
             "GET /api/squad/files" => self.squad_files(call),
             route if route.contains("/api/company") => self.company_call(call),
@@ -155,6 +161,7 @@ impl Board {
         if !call.person.sees(&card) {
             return Err(missing());
         }
+        bounds::told(&call.body).map_err(|why| refuse(400, &why))?;
         if !call.route.starts_with("GET ") && call.person.is_at_least(Role::Operator) {
             self.flow
                 .store
@@ -164,20 +171,26 @@ impl Board {
     }
 
     pub(crate) fn patched(&self, call: &Call) -> Told {
-        let title = text(&call.body, "title").trim();
+        let title = titles::edited(text(&call.body, "title")).map_err(|why| refuse(400, &why))?;
         let model = call.body.get("model").and_then(Value::as_str);
         let model = model.map(|model| self.chosen_model(call.person, model));
+        let tiers = call.body.get("tiers");
+        let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
         let asked = self.asked(call)?;
         self.flow.store.change(call.id, |card| {
             asked.apply(card);
             if !title.is_empty() {
-                card.say("title", title);
+                card.say("title", &title);
+                card.say(titles::BY, titles::HAND);
             }
             if let Some(effort) = effort(&call.body) {
                 card.say("effort", effort);
             }
             if let Some(model) = &model {
                 card.say("model", model);
+            }
+            if let Some(tiers) = &tiers {
+                card.set("tiers", tiers.clone());
             }
         });
         self.shown(call.id)
@@ -192,7 +205,6 @@ impl Board {
         let effort = effort(&call.body).unwrap_or(card.text("effort"));
         let shelf = (self.flow.data.as_path(), call.id);
         let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
-        let words = cut(&words, LONGEST);
         if self.flow.runner.running(call.id) {
             let waiting = Waiting {
                 text: words,
@@ -212,19 +224,19 @@ impl Board {
         let (flow, body) = (&self.flow, &call.body);
         match text(body, "choice") {
             "keep" => {
-                let none = Value::Array(Vec::new());
-                let comments = body.get("comments").unwrap_or(&none);
-                let alone = comments.as_array().is_none_or(<[Value]>::is_empty);
+                let comments = body.get("comments").and_then(Value::as_array);
+                let alone = comments.is_none_or(<[Value]>::is_empty);
                 let words = match said(body.get("feedback")) {
                     words if words.is_empty() && alone => {
                         "Keep planning: look again and improve the plan.".to_string()
                     }
-                    words => cut(&words, LONGEST),
+                    words => words,
                 };
-                flow.reconsider(call.person, call.id, (&words, comments))?;
+                flow.reconsider(call.person, call.id, (&words, body))?;
             }
             "dismiss" => flow.dismiss(call.person, call.id)?,
-            "accept" | "auto" | "manual" => flow.accept(call.person, call.id)?,
+            "return" => flow.returned(call.person, call.id)?,
+            "accept" | "auto" | "manual" => flow.accept(call.person, call.id, body)?,
             _ => return Err(refuse(400, "accept the plan or keep planning")),
         }
         self.shown(call.id)
@@ -235,6 +247,9 @@ impl Board {
         if !COLUMNS.contains(&column) {
             return Err(refuse(400, "unknown column"));
         }
+        if matches!(column, "done" | "backlog") {
+            self.freed(call)?;
+        }
         self.flow.move_to(call.id, column)?;
         self.shown(call.id)
     }
@@ -243,7 +258,8 @@ impl Board {
         if card.text("worktree").is_empty() {
             return Ok(object(vec![("diff", string(""))]));
         }
-        let diff = tasks::changes(&self.flow.programs, card);
+        let read = || tasks::changes(&self.flow.programs, card);
+        let diff = self.sharing.read(call.id, read);
         let (added, removed) = counted(&diff);
         let same = |name: &str, now: u64| whole(&card.0, name) == Some(now as i64);
         if !same("added", added) || !same("removed", removed) {
@@ -254,7 +270,19 @@ impl Board {
         }
         crate::threads::refreshed(&self.flow.store, call.id, &diff);
         let map = mapping::shown(card, &diff);
-        Ok(object(vec![("diff", string(diff)), ("map", map)]))
+        let readers = match call.person.is_at_least(Role::Operator) {
+            true => self.readers(card, call.person),
+            false => Vec::new(),
+        };
+        Ok(object(vec![
+            ("print", string(opinion::print(&diff))),
+            ("diff", string(diff.as_str())),
+            ("map", map),
+            (
+                "readers",
+                Value::Array(readers.iter().map(string).collect()),
+            ),
+        ]))
     }
 
     pub(crate) fn after(&self, call: &Call, done: Result<(), String>) -> Told {
