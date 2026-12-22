@@ -1,5 +1,5 @@
-use super::paths::led;
 use super::{LONG, Page, STEPS, Step, bullet, heading, ordered};
+use crate::prompts::FILES;
 
 const GOAL: usize = 600;
 const GOALED: [&str; 6] = [
@@ -36,17 +36,6 @@ struct Piece<'a> {
 impl Piece<'_> {
     fn text(&self) -> String {
         dedented(&self.lines)
-    }
-
-    fn files(&self) -> bool {
-        let top = |line: &&&str| !line.trim().is_empty() && !line.starts_with([' ', '\t']);
-        let items = self.lines.iter().filter(top);
-        let items = items.map(|line| bullet(line).or_else(|| ordered(line).map(|(_, item)| item)));
-        let Some(items) = items.collect::<Option<Vec<_>>>() else {
-            return false;
-        };
-        let paths = items.iter().filter(|item| led(item)).count();
-        !self.title.is_empty() && paths > 0 && paths * 3 >= items.len() * 2
     }
 }
 
@@ -123,6 +112,22 @@ impl<'a> Reading<'a> {
             }
         }
         all
+    }
+}
+
+fn unlisted(pieces: &mut [Piece]) {
+    let mut within = None;
+    for piece in pieces {
+        if within.is_some_and(|level| piece.level <= level) {
+            within = None;
+        }
+        if piece.title == FILES {
+            within = Some(piece.level);
+        }
+        if within.is_some() && !piece.title.is_empty() {
+            piece.lines.clear();
+            piece.used = true;
+        }
     }
 }
 
@@ -210,10 +215,7 @@ impl Rest {
         let first = steps.first().map_or(0, |step| step.line);
         let details = reading.details(steps);
         let mut pieces = reading.pieces(first);
-        for piece in pieces.iter_mut().filter(|piece| piece.files()) {
-            piece.lines.clear();
-            piece.used = true;
-        }
+        unlisted(&mut pieces);
         let goal = goal(&mut pieces);
         let level = reading.head(first).map(|(level, _)| level);
         let heading = above(&pieces, level);

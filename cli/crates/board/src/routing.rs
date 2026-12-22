@@ -33,6 +33,7 @@ pub(crate) const ROUTES: &[&str] = &[
     "POST /api/cards/:id/start",
     "POST /api/cards/:id/plan",
     "POST /api/cards/:id/message",
+    "POST /api/cards/:id/probe",
     "POST /api/cards/:id/stop",
     "POST /api/cards/:id/answer",
     "POST /api/cards/:id/dialog",

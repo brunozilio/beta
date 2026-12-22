@@ -81,6 +81,7 @@ impl Board {
             "POST /api/cards/:id/start" => self.started(call),
             "POST /api/cards/:id/plan" => self.planned_call(call),
             "POST /api/cards/:id/message" => self.messaged(call, card),
+            "POST /api/cards/:id/probe" => self.after(call, flow.checked(call.id)),
             "POST /api/cards/:id/stop" => {
                 let stopped = flow.stopped(call.id);
                 Ok(object(vec![("stopped", Value::Bool(stopped))]))

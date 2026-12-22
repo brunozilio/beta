@@ -19,11 +19,12 @@ fn a_command_is_named_by_its_verbs_and_never_by_what_follows() {
 #[test]
 fn every_command_the_program_takes_is_one_the_audit_names() {
     let source = include_str!("../dispatch.rs");
-    let chosen = source.split("fn chosen(").nth(1).unwrap();
+    let chosen = source.split("fn printed(").nth(1).unwrap();
     let taken = chosen.matches("::asked(args)?").count();
-    let (print, accounts_only_reads, the_board_notes_title, web_and_server) = (1, 1, 1, 1);
+    let (print, accounts_only_reads, the_board_notes_title_and_probe, web_and_server) =
+        (1, 1, 2, 1);
     assert_eq!(
-        taken - print - accounts_only_reads - the_board_notes_title + web_and_server,
+        taken - print - accounts_only_reads - the_board_notes_title_and_probe + web_and_server,
         VERBS.len(),
         "name the new command in VERBS"
     );

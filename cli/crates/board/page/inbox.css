@@ -109,6 +109,9 @@
 .in-column .dock-context { position: absolute; top: 14px; right: 44px; z-index: 1; max-width: 40%; padding: 0; pointer-events: auto; }
 .in-column .dock-context .ctx { min-width: 0; box-shadow: 0 0 0 1px var(--ring); }
 .in-column .dock-field { padding-right: 40%; }
+.in-column .plan-bar { margin: -10px -40px 8px; padding: 7px 34px 7px 50px; border-radius: 0; }
+.in-column .plan-bar.stuck { padding-block: 12px; border-radius: 0; }
+.in-column .dock-inner:has(.plan-bar) .dock-context { top: calc(14px + var(--plan-bar, 0px)); }
 .in-column .dock-text::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .in-column:has(.dock-queue:not([hidden])) .dock-context { position: static; justify-content: flex-start; max-width: none; padding: 10px 44px 2px; border-top: 1px solid var(--ring); background: var(--bg-card); }
 .in-column:has(.dock-queue:not([hidden])) .dock-field { padding-right: 0; }
@@ -144,10 +147,10 @@
 .in-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--ring); overflow: hidden; }
 .in-bar i { display: block; height: 100%; border-radius: inherit; background: var(--unread); }
 .in-line { margin: 0; max-width: 56ch; font-size: var(--type-base); line-height: 22px; color: var(--text-2); text-wrap: pretty; white-space: pre-wrap; overflow-wrap: anywhere; }
-.in-detail .ask, .in-detail .in-plan, .in-detail .verdict { width: 100%; max-width: 640px; }
+.in-detail .ask, .in-detail .plan-doc { width: 100%; max-width: 640px; }
+.in-detail .plan-doc { flex: none; padding: 0; }
+.in-detail .plan-doc h2 { font-size: var(--type-base); line-height: 22px; letter-spacing: 0; }
 .in-detail .ask { margin: 0; box-shadow: none; }
-.in-detail .in-plan { flex: none; }
-.in-detail .verdict { position: sticky; bottom: calc(var(--dock-room) * -1); z-index: 1; width: calc(100% + 20px); max-width: 660px; margin: -12px -10px -8px; padding: 8px 10px; background: var(--bg-panel); box-shadow: 0 -8px 10px var(--bg-panel); }
 .in-detail > .cmd { display: flex; flex: none; width: 100%; max-width: 640px; max-height: 262px; min-width: 0; padding: 12px 14px; overflow-y: auto; border-radius: var(--radius-l); background: var(--bg-page); box-shadow: inset 0 0 0 1px var(--line); }
 .in-detail > .cmd .cmdline { padding: 0; font: var(--type-meta) / 20px var(--code); color: var(--text-2); }
 .in-detail > .cmd:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -171,6 +174,7 @@
   .inbox > .sash { display: none; }
   .in-detail { padding: 24px 20px 48px; }
   .in-column .dock { padding: 8px 10px; }
+  .in-column .plan-bar { margin: -8px -10px 6px; padding: 6px 10px 6px 14px; }
   .in-column .dock-context { top: 12px; right: 14px; }
   .in-column:has(.dock-queue:not([hidden])) .dock-context { padding: 10px 14px 2px; }
 }

@@ -38,8 +38,9 @@ export function actionsFor(card) {
   return list;
 }
 
-export function placeholderOf({ card, review, running, reply }, name) {
+export function placeholderOf({ card, review, running, reply, plan }, name) {
   if (!card) return t("Describe a task");
+  if (plan) return t("What should change?");
   if (reply) return t("Reply to {}", nameOf(card));
   if (review) return t("Note for {}", name);
   if (running) return t("Queue a message");
@@ -76,4 +77,11 @@ export function marked(text, known) {
   }
   parts.push(text.slice(last));
   return parts.filter((part) => part !== "");
+}
+
+export function planKey(key, may) {
+  const pressed = key.toLowerCase();
+  if (pressed === "y" && may.approve) return "accept";
+  if (pressed === "n" && may.drive) return "keep";
+  return "";
 }

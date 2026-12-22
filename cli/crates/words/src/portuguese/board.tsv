@@ -278,7 +278,6 @@ No changes to the content	Sem mudanças no conteúdo
 Couldn't load the changes	Não foi possível carregar as mudanças
 Resize the changes	Redimensionar as mudanças
 Accept plan	Aceitar plano
-Keep planning	Continuar planejando
 Next task	Próxima tarefa
 Previous task	Tarefa anterior
 Send {} comment	Enviar {} comentário
@@ -676,6 +675,17 @@ Approved by	Aprovado por
 Agent time	Tempo do agente
 See how it was made	Ver como foi feito
 Hide how it was made	Ocultar como foi feito
+The plan is waiting for you	O plano espera você
+Ask for a change	Pedir mudança
+The agent cannot work in this folder	O agente não consegue trabalhar nesta pasta
+Writing files and running commands were refused	Gravar arquivos e rodar comandos foram recusados
+Writing files was refused	Gravar arquivos foi recusado
+Running commands was refused	Rodar comandos foi recusado
+Accepted now, the work stops at once	Se você aceitar agora, a construção para logo
+Checking…	Conferindo…
+Try again|verb	Tentar de novo
+Accept anyway	Aceitar mesmo assim
+The folder works now	A pasta já funciona
 Explored the code	Explorou o código
 {} search	{} busca
 {} searches	{} buscas

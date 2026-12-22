@@ -8,6 +8,7 @@ mod filling;
 pub(crate) mod front;
 mod inbox;
 mod linked;
+pub mod probe;
 pub(crate) mod talk;
 #[cfg(test)]
 pub(crate) mod testing;

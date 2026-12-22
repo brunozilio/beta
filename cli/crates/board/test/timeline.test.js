@@ -395,11 +395,11 @@ test("a running task ends with the working row, and a tool waiting for an answer
 test("a plan waiting for its verdict is shown whole, and a decided one folds into a row followed by who approved it", () => {
   const plan = { id: "pl", kind: "plan", plan: "# Refund flow\n\n1. Add the endpoint" };
   const waiting = timeline(card([plan], { planState: "pending" }), context());
-  assert.equal(at(waiting, "pl").querySelector(".tl-lead").textContent, "Plan ready");
-  assert.ok(at(waiting, "pl").querySelector(".prop-card"));
+  assert.equal(at(waiting, "pl").querySelector("header").textContent, "Refund flow");
+  assert.ok(at(waiting, "pl").className.includes("plan-doc"));
   const decided = timeline(card([plan, { id: "v", kind: "verdict", approved: true, by: { id: "p1", name: "Ana Lima" } }]), context());
   assert.equal(at(decided, "pl").querySelector(".tl-name").textContent, "Refund flow");
-  assert.equal(at(decided, "pl").querySelector(".prop-card"), null);
+  assert.ok(!at(decided, "pl").className.includes("plan-doc"));
   assert.equal(at(decided, "v").querySelector(".tl-lead").textContent, "Approved");
   assert.equal(at(decided, "v").querySelector(".tl-who").getAttribute("aria-label"), "Ana Lima");
   const kept = timeline(card([plan, { id: "v", kind: "verdict", approved: false, said: "Smaller steps" }]), context());

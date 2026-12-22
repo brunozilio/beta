@@ -119,3 +119,63 @@ test("an image read late is attached to the draft it was dropped on", async () =
   show("a");
   assert.equal(images(), 1);
 });
+
+const waiting = (more = {}) => ({ ...task("a"), planState: "pending", items: [{ id: "p", kind: "plan", plan: "# X\n\n1. One\n2. Two", outline: { steps: ["One", "Two"] } }], ...more });
+
+function planned(more, may = { drive: true, approve: true }) {
+  const shown = dock();
+  state.may = may;
+  state.cards = [waiting(more)];
+  shown.show("a");
+  const asked = [];
+  const before = globalThis.fetch;
+  globalThis.fetch = (path, options = {}) => (options.method === "POST" && asked.push([path.split("?")[0], JSON.parse(options.body || "null")]), before(path, options));
+  const labels = () => (shown.show("a"), shown.panel.querySelectorAll(".plan-acts").flatMap((each) => each.children.map((button) => button.children[0]?.text || button.textContent)));
+  const press = (label) => shown.panel.querySelector(".plan-acts").children.find((button) => button.textContent.startsWith(label)).click();
+  return { ...shown, asked, labels, press, end: () => (globalThis.fetch = before) };
+}
+
+test("the answer to a waiting plan sits on the message field, and what is typed there asks for the change", async () => {
+  const { panel, type, send, asked, labels, press, field, show, end } = planned();
+  assert.deepEqual(labels(), ["Ask for a change", "Accept plan"]);
+  assert.equal(field.placeholder, "What should change?");
+  type("Smaller steps");
+  send();
+  assert.deepEqual(asked.pop(), ["/api/cards/a/plan", { choice: "keep", feedback: "Smaller steps", comments: [] }]);
+  await answer(200, { ...waiting(), planState: "none" });
+  assert.deepEqual(labels(), []);
+  Object.assign(state.cards[0], waiting());
+  show("a");
+  press("Accept plan");
+  assert.deepEqual(asked.pop(), ["/api/cards/a/plan", { choice: "accept" }]);
+  await answer(200, { ...waiting(), planState: "accepted" });
+  assert.deepEqual(labels(), []);
+  assert.equal(panel.querySelector(".plan-bar"), null);
+  end();
+});
+
+test("a task that was refused its folder says so in place of the acceptance until a new check passes", async () => {
+  const { panel, asked, labels, press, end } = planned({ stuck: { write: "blocked by the guardrail: /x", run: "no sandbox" } });
+  assert.deepEqual(labels(), ["Try again", "Accept anyway"]);
+  assert.match(panel.querySelector(".plan-bar").textContent, /Writing files and running commands were refused/);
+  const raw = panel.querySelector(".stuck-raw");
+  assert.equal(raw.hidden, true);
+  panel.querySelector(".stuck-more").click();
+  assert.equal(raw.hidden, false);
+  assert.match(raw.textContent, /blocked by the guardrail: \/x.*no sandbox/);
+  press("Try again");
+  assert.equal(asked.pop()[0], "/api/cards/a/probe");
+  assert.equal(labels()[0], "Checking…");
+  await answer(200, { ...waiting(), stuck: null });
+  assert.deepEqual(labels(), ["Ask for a change", "Accept plan"]);
+  end();
+});
+
+test("whoever only approves may accept and nothing else, and whoever watches gets no bar", () => {
+  const { labels, end } = planned({}, { drive: false, approve: true });
+  assert.deepEqual(labels(), ["Accept plan"]);
+  end();
+  const watching = planned({}, { drive: false, approve: false });
+  assert.deepEqual(watching.labels(), []);
+  watching.end();
+});

@@ -36,16 +36,8 @@
 .task-stages:focus, .task-centre:focus { outline: none; }
 
 .task-centre { flex: 1 1 0; min-width: min(440px, 100%); min-height: 0; display: flex; flex-direction: column; }
-.task-centre .prop-card { position: relative; }
 .tl-step.lit, .bubble.lit { animation: lit 1100ms var(--ease); }
 @keyframes lit { 0%, 50% { background-color: var(--bg-selected); } 100% { background-color: transparent; } }
-.verdict { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-.verdict .cmt-list { margin: 0; }
-.verdict .actions { display: flex; align-items: center; gap: 4px; margin-left: -2px; }
-.verdict .say { min-height: 34px; padding: 0 8px 0 10px; gap: 8px; border-radius: var(--radius-s); font-size: var(--type-ui); font-weight: 500; color: var(--text-2); transition: background-color var(--fade) var(--ease); }
-.verdict .say.yes { color: var(--pass); }
-.verdict-note { display: flex; align-items: center; gap: 8px; max-width: 620px; }
-.verdict-note .input { flex: 1; min-width: 0; height: 34px; }
 
 .task-stages.shut { flex-basis: 0; width: 0; padding: 0; border: 0; overflow: hidden; }
 .pane-view > .changes.sized { flex-shrink: 1; max-width: calc(100% - min(440px, 100%)); }
@@ -69,7 +61,6 @@
 @media (hover: hover) {
   .stage-part:not(.on) .stage-head:not([aria-disabled="true"]):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   button.step:not(.on):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
-  .verdict .say:hover { background-color: var(--bg-hover); transition-duration: 0s; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .cmt-pop, .cmt-add { animation: enter var(--fade) var(--ease-out); }
