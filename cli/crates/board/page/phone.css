@@ -91,6 +91,8 @@
   .cfile { height: 44px; }
   .pe-box, .pe-grip { width: 36px; height: 44px; }
   .pe-text { padding: 11px 6px; }
+  .pe .pv-more, .pv-more { width: 36px; height: 44px; }
+  .pv-fold { min-height: 44px; }
   .pe-add { height: 44px; gap: 22px; padding-left: 10px; }
   .codecard > .ed-head, .ed-card .more { height: 44px; }
   .ed-head .icon-btn { width: 44px; height: 44px; margin-right: -4px; }

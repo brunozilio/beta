@@ -49,6 +49,7 @@ export function mountSession(root, id, pane) {
   let received = "";
   let painted = false;
   let rising = false;
+  let begun = "";
   scroller.addEventListener("scroll", () => {
     stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
     spy();
@@ -406,6 +407,17 @@ export function mountSession(root, id, pane) {
     return [receipt(card, found, { open, elapsed, toggle: ctx.toggle }), ...covered(nodes, found, open)];
   }
 
+  function begin(card) {
+    const plan = planShown(card) ? lastPlan(card) : null;
+    if (!stick || !plan || plan.id === begun || !scroller.offsetParent) return;
+    begun = plan.id;
+    const node = nodeOf(plan.id);
+    if (!node || node.offsetHeight <= scroller.clientHeight - 200) return;
+    scrollTo(node, "auto");
+    const at = scroller.scrollTop;
+    document.fonts?.ready.then(() => scroller.scrollTop === at && nodeOf(plan.id) && scrollTo(nodeOf(plan.id), "auto"));
+  }
+
   function paintStream(card) {
     if (holding()) return;
     const rewinding = view.rewind ? [rewindCard()] : null;
@@ -423,6 +435,7 @@ export function mountSession(root, id, pane) {
       input?.setSelectionRange(focusedField, focusedField);
     }
     if (stick) scroller.scrollTop = scroller.scrollHeight;
+    begin(card);
     if (!rising || !scroller.offsetParent) return;
     scroller.scrollTop = 0;
     rising = false;

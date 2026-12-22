@@ -11,7 +11,7 @@ import { t } from "./words.js";
 
 async function leave() {
   await fetch("/api/leave", { method: "POST" });
-  location.replace("/");
+  location.reload();
 }
 
 async function switchSquad(id) {

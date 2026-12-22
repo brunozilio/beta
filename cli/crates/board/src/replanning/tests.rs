@@ -117,3 +117,32 @@ fn what_is_not_a_short_list_of_plain_steps_of_this_plan_is_refused() {
     }
     assert!(edited("Just words.", &given(r#"[{"text":"a"}]"#)).is_err());
 }
+
+#[test]
+fn every_other_section_goes_back_word_for_word_and_stays_in_the_outline() {
+    let plan = "# X\n\n## Bloqueio\n\nSem acesso.\n\n## O que muda\n\n1. Um\n2. Dois\n3. Tres\n\n## Files\n\n- `a/b.rs`: novo\n\n## Testes\n\n1. roda\n2. olha\n\n```sh\nmake check\n```\n\n## Fora do escopo\n\n- resto\n";
+    let edited = changed(plan, r#"[{"from":0,"text":"Um so"}]"#);
+    assert_eq!(
+        edited.plan,
+        plan.replace("1. Um\n2. Dois\n3. Tres", "1. Um so")
+            .trim_end()
+    );
+    assert_eq!(steps(&edited), ["Um so"]);
+    let titles = |name: &str| {
+        let each = list(&edited.outline, name).iter();
+        each.map(|section| text(section, "title").to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(titles("before"), ["Bloqueio"]);
+    assert_eq!(titles("after"), ["Testes", "Fora do escopo"]);
+}
+
+#[test]
+fn a_plan_down_to_one_heading_step_still_shows_that_step_and_the_rest() {
+    let plan = "# X\n\nGoal.\n\n## Step 1: Store\n\nKeep both.\n\n## Step 2: Check\n\n## Risks\n\n1. a\n2. b\n";
+    let edited = changed(plan, r#"[{"from":0,"text":"Store"}]"#);
+    assert_eq!(steps(&edited), ["Store"]);
+    let details = list(&edited.outline, "details");
+    assert_eq!(details[0].as_str(), Some("Keep both."));
+    assert_eq!(text(&list(&edited.outline, "after")[0], "title"), "Risks");
+}

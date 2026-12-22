@@ -60,11 +60,6 @@ export function nameOf(card) {
   return card.key || card.title;
 }
 
-export function chipOf(card, review) {
-  if (review && card.pull) return { pull: true, label: `#${card.pull.number}` };
-  return { pull: false, label: nameOf(card) };
-}
-
 export function sentNote(card, running) {
   return running ? t("Queued for {}", nameOf(card)) : t("Sent to {}", nameOf(card));
 }

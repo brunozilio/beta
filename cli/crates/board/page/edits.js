@@ -14,7 +14,9 @@ const counted = new WeakMap();
 
 export const pathOf = (item) => String(item.input?.file_path ?? item.input?.notebook_path ?? "");
 
-export const isPlan = (item) => pathOf(item).includes(".agents/plans/");
+const isPlan = (item) => pathOf(item).includes(".agents/plans/");
+
+export const planFile = (item) => isPlan(item) && item.status !== "failed";
 
 export const isEdit = (item) => item.kind === "tool" && EDITS.has(item.name);
 
@@ -55,7 +57,7 @@ export function changeKept(item, expanded) {
 }
 
 export function openByItself(items, near = new Set()) {
-  const edits = items.filter((item) => isEdit(item) && !isPlan(item)).map((item) => item.id);
+  const edits = items.filter((item) => isEdit(item) && !planFile(item)).map((item) => item.id);
   return new Set([...edits.slice(-RECENT), ...edits.filter((id) => near.has(id))]);
 }
 
