@@ -1,6 +1,7 @@
 use crate::card::item_id;
 use crate::mapping::plain_path;
 use crate::threads::{Changed, find};
+use crate::titles::flat;
 use crate::value::{cut, figure, object, string, text, whole};
 use json::Value;
 
@@ -17,22 +18,9 @@ pub struct Checked {
     pub left: usize,
 }
 
-fn unseen(each: char) -> bool {
-    let hidden = matches!(each, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{feff}');
-    hidden
-        || matches!(each, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}')
-        || matches!(each, '\u{2060}'..='\u{206f}' | '\u{e0000}'..='\u{e007f}')
-}
-
 fn line(value: &Value, name: &str, longest: usize) -> String {
     let given = cut(text(value, name), longest * 4);
-    let plain = |each: char| if each.is_control() { ' ' } else { each };
-    let seen: String = given
-        .chars()
-        .filter(|each| !unseen(*each))
-        .map(plain)
-        .collect();
-    let words = seen.split_whitespace().collect::<Vec<_>>().join(" ");
+    let words = flat(&given);
     match words.chars().count() > longest {
         true => format!("{}…", cut(&words, longest - 1).trim_end()),
         false => words,

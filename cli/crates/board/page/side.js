@@ -6,7 +6,7 @@ import { inboxIcon, inboxNow } from "./marks.js";
 import { avatar, squadBadge } from "./avatar.js";
 import { squadOf } from "./squad.js";
 import { createTaskList } from "./tasklist.js";
-import { roleName } from "./users.js";
+import { roleName } from "./people.js";
 import { t } from "./words.js";
 
 async function leave() {

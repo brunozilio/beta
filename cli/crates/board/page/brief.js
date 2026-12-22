@@ -1,9 +1,8 @@
 import { h } from "./dom.js";
+import { markdown } from "./md.js";
 import { mark } from "./taskmarks.js";
 import { t } from "./words.js";
 
-export const PROBLEM = 2000;
-export const CRITERION = 500;
 export const CRITERIA = 20;
 const PAUSE = 600;
 
@@ -22,8 +21,8 @@ export function briefOf(card) {
 }
 
 export function bounded(brief) {
-  const criteria = brief.criteria.map((one) => ({ text: one.text.trim().slice(0, CRITERION), done: Boolean(one.done) })).filter((one) => one.text);
-  return { problem: brief.problem.trim().slice(0, PROBLEM), criteria: criteria.slice(0, CRITERIA) };
+  const criteria = brief.criteria.map((one) => ({ text: one.text.trim(), done: Boolean(one.done) })).filter((one) => one.text);
+  return { problem: brief.problem.trim(), criteria };
 }
 
 export function same(one, other) {
@@ -106,6 +105,12 @@ export function briefDoc(card, { drive = false, onSave } = {}) {
     doc.querySelectorAll("[contenteditable]")[at + 1]?.focus();
   });
   return doc;
+}
+
+export function wholeBrief(card, options = {}) {
+  const doc = briefDoc(card, options);
+  if (!doc || !card.description || card.source === "jira") return doc;
+  return h("div.bf-whole", {}, h("div.tl-doc.prose", { html: markdown(card.description) }), doc);
 }
 
 export function briefSettled(id) {
