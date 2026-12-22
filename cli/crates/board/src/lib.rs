@@ -36,6 +36,7 @@ mod importing;
 mod inbox;
 mod inboxing;
 mod jira;
+mod jobs;
 mod lasting;
 mod lending;
 mod lines;

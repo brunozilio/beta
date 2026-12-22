@@ -1,6 +1,7 @@
 use crate::card::Card;
 use crate::dialogs::message;
 use crate::events::{Folded, fold};
+use crate::jobs::{Looks, lost};
 use crate::machine::{Programs, now};
 use crate::mapping;
 use crate::people::Person;
@@ -100,6 +101,7 @@ pub struct Runner {
     pub(crate) counter: AtomicU64,
     pub(crate) stopping: AtomicBool,
     people: Mutex<HashMap<String, Person>>,
+    pub(crate) looks: Looks,
 }
 
 fn placed(items: &mut [Value], root: &Path) {
@@ -124,6 +126,7 @@ impl Runner {
             counter: AtomicU64::new(0),
             stopping: AtomicBool::new(false),
             people: Mutex::new(HashMap::new()),
+            looks: Looks::default(),
         })
     }
 
@@ -185,6 +188,9 @@ impl Runner {
         });
         let former = if stale { live.remove(id) } else { None };
         self.store.change(id, |card| {
+            if former.is_some() {
+                lost(card);
+            }
             if !running {
                 card.set("startedAt", figure(now()));
             }

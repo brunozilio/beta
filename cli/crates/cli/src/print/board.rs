@@ -1,6 +1,6 @@
 use super::args::Asked;
+use super::beside::{Beside, Over};
 use super::front::{Printer, text};
-use super::inbox::Inbox;
 use super::turn::{chosen, pinned, stop, summary, told, turn};
 use access::Permission;
 use commands::App;
@@ -8,12 +8,32 @@ use json::Value;
 use remote::audit::By;
 use sdk::{Block, Role};
 use std::io::Write;
+use std::thread;
 
 pub fn serve<W: Write + Send>(
     app: &mut App,
     printer: &Printer<W>,
     asked: &Asked,
 ) -> Result<(), String> {
+    let shell = app.host.lent.shell;
+    let done = match printer.inbox() {
+        None => talk(app, printer, asked),
+        Some(inbox) => thread::scope(|scope| {
+            let beside = Beside {
+                shell,
+                inbox,
+                printer,
+            };
+            scope.spawn(move || beside.watch());
+            let _over = Over(inbox);
+            talk(app, printer, asked)
+        }),
+    };
+    stop(shell);
+    done
+}
+
+fn talk<W: Write + Send>(app: &mut App, printer: &Printer<W>, asked: &Asked) -> Result<(), String> {
     pinned(&mut app.session, &app.signins, asked)?;
     app.mode.set(chosen(&asked.mode)?);
     printer.follow(app.mode.index());
@@ -28,9 +48,11 @@ pub fn serve<W: Write + Send>(
         handled(app, printer, asked, (&asked.prompt, None));
         told_model(app, printer, &mut running);
     }
-    let inbox = printer.inbox().cloned();
+    let Some(inbox) = printer.inbox().cloned() else {
+        return Ok(());
+    };
     while !app.leaving {
-        let Some(message) = inbox.as_ref().and_then(Inbox::next) else {
+        let Some(message) = inbox.next() else {
             break;
         };
         match message.mode.as_deref().map(chosen).transpose() {
@@ -47,7 +69,6 @@ pub fn serve<W: Write + Send>(
             }
         }
     }
-    stop(app.host.lent.shell);
     Ok(())
 }
 

@@ -1,11 +1,12 @@
 use crate::board::Board;
+use crate::jobs::running;
 use crate::opinion;
 use crate::store::Store;
 
 fn working(store: &Store) -> usize {
     let cards = store.all().into_iter();
     cards
-        .filter(|card| card.works() || opinion::reads(card))
+        .filter(|card| card.works() || running(card) > 0 || opinion::reads(card))
         .count()
 }
 

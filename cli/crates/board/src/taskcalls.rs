@@ -128,6 +128,7 @@ impl Board {
                 found.map_err(|why| refuse(400, &why))
             }
             "POST /api/cards/:id/merge" => self.merged(call, card),
+            "GET /api/cards/:id/job" | "DELETE /api/cards/:id/job" => self.job_call(call, card),
             "POST /api/cards/:id/fix" => self.fix_call(call, card),
             "PUT /api/cards/:id/brief" => self.briefed(call),
             route if crate::opinion::ROUTES.contains(&route) => self.opinion_call(call, card),

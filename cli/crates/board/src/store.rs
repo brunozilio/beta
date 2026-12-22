@@ -1,6 +1,7 @@
 use crate::card::{Card, LEFT, spoken};
 use crate::events::expire;
 use crate::fixing::dropped;
+use crate::jobs::lost;
 use crate::machine::now;
 use crate::opinion;
 use crate::outline::reread;
@@ -121,14 +122,12 @@ fn woken(mut card: Card) -> Card {
     });
     opinion::woken(&mut card);
     dropped(&mut card);
+    lost(&mut card);
     if working {
         card.push(spoken("error", LEFT));
     }
-    if card
-        .0
-        .get("session")
-        .is_none_or(|each| *each == Value::Null)
-    {
+    let session = card.0.get("session");
+    if session.is_none_or(|each| *each == Value::Null) {
         card.say("session", "");
     }
     if !card.allows_edits() {

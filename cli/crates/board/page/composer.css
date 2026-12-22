@@ -3,7 +3,7 @@
 .shots img { display: block; max-width: 220px; max-height: 160px; border-radius: var(--radius-xs); }
 
 .panel { --dock-room: 48px; }
-.panel:has(> .dock-wrap) { position: relative; --dock-room: calc(148px + var(--plan-bar, 0px)); }
+.panel:has(> .dock-wrap) { position: relative; --dock-room: calc(148px + var(--plan-bar, 0px) + var(--chips, 0px)); }
 .cannot-drive .panel:has(> .dock-wrap) { --dock-room: calc(48px + var(--plan-bar, 0px)); }
 .dock-wrap {
   --dock-shade: rgba(0, 0, 0, 0.3);
@@ -49,6 +49,28 @@
 .dock-context .ctx span:not(.glyph):not(.dock-mark) { overflow: hidden; text-overflow: ellipsis; }
 .dock-context .ctx[aria-expanded="true"] { background: var(--bg-hover); color: var(--text); }
 .dock-context .ctx .glyph { color: var(--mark); }
+
+.apcs { position: relative; padding-bottom: 8px; pointer-events: auto; }
+.apcs[hidden], .apcs-arrow[hidden], .apc-stop[hidden] { display: none; }
+.apcs-lane { display: flex; overflow-x: auto; padding: 1px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.apcs-lane::-webkit-scrollbar { display: none; }
+.apcs[data-edge="r"] .apcs-lane { mask-image: linear-gradient(to left, transparent 32px, black 76px); }
+.apcs[data-edge="l"] .apcs-lane { mask-image: linear-gradient(to right, transparent 32px, black 76px); }
+.apcs[data-edge="lr"] .apcs-lane { mask-image: linear-gradient(to right, transparent 32px, black 76px, black calc(100% - 76px), transparent calc(100% - 32px)); }
+.apcs-arrow { position: absolute; top: 3px; right: 0; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-m); color: var(--text-3); }
+.apcs-arrow .glyph { transform: rotate(-90deg); }
+.apcs-arrow:first-child { right: auto; left: 0; }
+.apcs-arrow:first-child .glyph { transform: rotate(90deg); }
+.apc { flex: none; display: flex; align-items: center; margin-right: 6px; padding-right: 4px; border-radius: var(--radius-l); background: var(--bg-float); box-shadow: 0 0 0 1px var(--ring); color: var(--text-2); transition: background-color var(--fade) var(--ease); }
+.apc.on { background: var(--bg-selected); color: var(--text); }
+.apc-open { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 10px; border-radius: inherit; font-size: var(--type-ui); }
+.apc-i { display: grid; color: var(--text-3); }
+.apc-name { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apc time { min-width: 4ch; padding-right: 4px; font-size: var(--type-meta); color: var(--text-3); font-variant-numeric: tabular-nums; text-align: right; }
+.apc-stop { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-s); color: var(--text-3); }
+.apc.need .apc-i { color: var(--wait); }
+.apc.fail .apc-i { color: var(--stop); }
+.apc-open:focus-visible, .apc-stop:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 .dock-mark { flex: none; display: inline-grid; place-items: center; color: var(--text-3); }
 .dock-mark .stage, .dock-mark .icon { color: inherit; width: 14px; height: 14px; }

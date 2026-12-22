@@ -1,0 +1,52 @@
+use super::front::{object, text};
+use json::Value;
+use sdk::Show;
+
+const LONGEST_TEXT: usize = 4_000;
+
+fn short(value: &str) -> Value {
+    text(&value.chars().take(LONGEST_TEXT).collect::<String>())
+}
+
+pub fn event(show: &Show) -> Option<Value> {
+    let fields = match show {
+        Show::Call { id, name, args, .. } => vec![
+            ("type", text("tool_use")),
+            ("id", text(id)),
+            ("name", text(name)),
+            ("input", (*args).clone()),
+        ],
+        Show::Result {
+            id,
+            name,
+            ok,
+            text: said,
+            ..
+        } => vec![
+            ("type", text("tool_result")),
+            ("id", text(id)),
+            ("name", text(name)),
+            ("ok", Value::Bool(*ok)),
+            ("text", short(said)),
+        ],
+        Show::Note(said) => vec![("type", text("note")), ("text", short(said))],
+        Show::AgentStart {
+            id, agent, label, ..
+        } => vec![
+            ("type", text("agent_start")),
+            ("id", text(id)),
+            ("agent", text(agent)),
+            ("label", text(label)),
+        ],
+        Show::AgentDone {
+            id, ok, text: said, ..
+        } => vec![
+            ("type", text("agent_done")),
+            ("id", text(id)),
+            ("ok", Value::Bool(*ok)),
+            ("text", short(said)),
+        ],
+        _ => return None,
+    };
+    Some(object(fields))
+}
