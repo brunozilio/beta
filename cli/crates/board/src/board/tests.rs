@@ -460,6 +460,34 @@ fn a_task_given_no_effort_keeps_none_of_its_own_and_runs_on_the_configured_one()
 }
 
 #[test]
+fn a_task_runs_its_agents_on_what_was_chosen_for_it_and_starts_again_when_that_changes() {
+    let Bench { folder, board } = bench("tiers");
+    folder.write(
+        "home/config.json",
+        r#"{"model":"a:one","small_effort":"low"}"#,
+    );
+    waited(|| !board.console.models().is_empty());
+    let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
+    let shared = state.get("tiers").map(Value::to_json);
+    assert_eq!(shared.as_deref(), Some(r#"{"small":{"effort":"low"}}"#));
+    let body = r#"{"title":"go on","start":true,"tiers":{"review":{"model":"b:two","effort":"max"},"small":{"model":"c:gone"}}}"#;
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    until(&board, &id, |card| kinds(card).contains(&"result"));
+    let chosen = "--setting review_model=b:two --setting review_effort=max";
+    assert!(folder.read("log").contains(chosen));
+    assert!(!folder.read("log").contains("c:gone"));
+    let changed = r#"{"tiers":{"execute":{"effort":"high"}}}"#;
+    let route = format!("PATCH /api/cards/{id}");
+    call(&board, &admin(), (&route, changed));
+    let route = format!("POST /api/cards/{id}/message");
+    call(&board, &admin(), (&route, r#"{"text":"go on"}"#));
+    waited(|| folder.read("log").contains("--setting execute_effort=high"));
+    assert_eq!(folder.read("log").matches(chosen).count(), 1);
+    board.stop();
+}
+
+#[test]
 fn the_console_starts_with_no_effort_of_its_own_so_a_chosen_model_is_kept_as_the_default() {
     let Bench { folder, board } = bench("default");
     waited(|| folder.read("log").contains("--permission-mode"));

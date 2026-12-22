@@ -1,5 +1,5 @@
 import { h, icon, replace, split, toast } from "./dom.js";
-import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, state } from "./app.js";
+import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, render, state } from "./app.js";
 import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
 import { pulled } from "./cardview.js";
@@ -224,7 +224,7 @@ function createComposer(options) {
   }
 
   function chosen() {
-    return { models: state.models, model: local.model || state.model, effort: local.effort };
+    return { models: state.models, model: local.model || state.model, effort: local.effort, tiers: options.tiers?.() || {}, shared: state.tiers };
   }
 
   function setChoice(given) {
@@ -481,6 +481,7 @@ function createDock() {
     const card = target();
     if (!card) return pickDefaults({ ...state.picked, ...fields });
     Object.assign(card, fields);
+    render();
     attempt(() => api("PATCH", `/api/cards/${card.id}`, fields));
   }
 
@@ -491,8 +492,10 @@ function createDock() {
       return attempt(async () => (await api("POST", "/api/console", { text }), true));
     }
     const project = state.squad || "";
-    const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, start: true }));
+    const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, tiers: state.picked.tiers || {}, start: true }));
     if (!made) return false;
+    const { tiers: _, ...picked } = state.picked;
+    pickDefaults(picked);
     const squad = squadName(project);
     told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`)));
     return true;
@@ -516,6 +519,7 @@ function createDock() {
     files: (query) => (target() ? filesOf(`/api/cards/${target().id}/files`, query) : state.may.drive ? filesOf("/api/squad/files", query) : []),
     model: () => (target() ? target().model : state.picked.model) || "",
     effort: () => (target() ? target().effort : state.picked.effort) || state.effort,
+    tiers: () => (target() ? target().tiers : state.picked.tiers) || {},
     onChoose: patch,
     onStop: stop,
     onSend: send,
