@@ -38,31 +38,36 @@ function mounted(allowed) {
   state.allowed = allowed;
   const root = element("main");
   body.append(root);
-  return { root, view: mountSettings(root, { id: "account" }) };
+  state.view = { name: "settings", id: "accounts" };
+  const view = mountSettings(root);
+  view.update();
+  return { root, view };
 }
 
-const names = (root) => root.querySelectorAll(".set-name").map((each) => each.textContent);
+const names = (root) => root.querySelectorAll(".set-open").map((each) => each.getAttribute("data-keep") || each.dataset.keep);
+const button = (root) => root.querySelectorAll(".btn").find((each) => each.textContent === "Connect account");
 
-test("my account's AI providers opened by a refresh appear once the permissions arrive", async () => {
+test("the accounts opened by a refresh may be added to once the permissions arrive", async () => {
   const { root, view } = mounted({ providers: false, tools: false, shared: true, sandboxed: true, own: true });
+  state.may = { ...state.may, manage: false };
+  view.update();
   await settled();
-  assert.deepEqual(names(root), []);
+  assert.deepEqual(names(root), ["own:ai:claude"]);
+  assert.equal(button(root), undefined);
   state.allowed = { providers: true, tools: true, shared: true, sandboxed: true, own: true };
   view.update();
   await settled();
-  assert.deepEqual(names(root), ["Claude", "Grok"]);
+  assert.ok(button(root));
   view.destroy();
 });
 
-test("my account opened before the server said whose accounts they are points at the server's and asks for none", async () => {
+test("the accounts opened before the server said whose they are become everyone's", async () => {
   const { root, view } = mounted({ providers: false, tools: false, shared: true, sandboxed: true, own: true });
+  state.may = { ...state.may, manage: true };
   await settled();
-  asked.length = 0;
   state.allowed = { ...state.allowed, own: false };
   view.update();
   await settled();
-  assert.deepEqual(asked.filter((path) => path.startsWith("/api/accounts")), []);
-  assert.deepEqual(names(root), []);
-  assert.equal(root.querySelectorAll(".set-quiet").length, 1);
+  assert.deepEqual(names(root), ["server:ai:claude"]);
   view.destroy();
 });

@@ -1,11 +1,12 @@
 import { h, icon, replace, split, toast } from "./dom.js";
-import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, render, state } from "./app.js";
+import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, reload, render, state } from "./app.js";
 import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
 import { openConsole } from "./consolepanel.js";
 import { ACTIONS, actionsFor, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
 import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
+import { clearLines, defaultLines, mayDefault, runLines } from "./modeldefaults.js";
 import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
 import { createQueue, sendQueued, takeQueued } from "./queue.js";
@@ -91,7 +92,7 @@ function createComposer(options) {
   const context = h("div.dock-context");
   const tool = (name, tip, keys, run, extra = {}) => h("button.icon-btn", { type: "button", "data-tip": tip, "data-keys": keys, "data-side": "top", "aria-label": tip, onclick: run, ...extra }, glyph(name, 16));
   const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#")), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
-  const picker = createPicker({ now: chosen, choose: setChoice });
+  const picker = createPicker({ now: chosen, choose: setChoice, usual: () => options.usual?.(chosen) || null });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
   const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
   const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
@@ -480,6 +481,21 @@ function createDock() {
     attempt(() => api("PATCH", `/api/cards/${card.id}`, fields));
   }
 
+  function usualFor(now) {
+    const root = state.allowed.own ? "/api/mine" : "/api/console";
+    const card = () => (state.allowed.own ? state.mine : state.console);
+    const lines = () => defaultLines(now(), { model: state.model, effort: state.effort });
+    const learned = state.allowed.own ? (sent) => (state.mine = sent) : null;
+    const run = async (some, done, then = () => {}) => {
+      if (!(await attempt(async () => (await runLines(some, { root, card, learned, api }), true)))) return;
+      then();
+      await reload();
+      toast(done);
+    };
+    const keep = () => run(lines(), t("Used in every new task"), () => pickDefaults({}));
+    return { lines, keep, clear: (tier) => run(clearLines(tier), t("Default cleared")) };
+  }
+
   async function create({ text, title, description, images, model, effort }) {
     if (isCommand(text)) {
       if (!state.may.manage) return toast(t("Only admins can run commands"), true);
@@ -515,6 +531,7 @@ function createDock() {
     model: () => (target() ? target().model : state.picked.model) || "",
     effort: () => (target() ? target().effort : state.picked.effort) || state.effort,
     tiers: () => (target() ? target().tiers : state.picked.tiers) || {},
+    usual: (now) => (target() || !mayDefault(state.allowed, state.may) ? null : usualFor(now)),
     onChoose: patch,
     onStop: stop,
     onSend: send,
@@ -569,6 +586,10 @@ export function mountDock(panel, foot = panel) {
   latest = dock;
   dock.update();
   return dock;
+}
+
+export function hideDock(panel) {
+  docks.get(panel)?.element.remove();
 }
 
 export function focusDock(fresh = false) {

@@ -1,11 +1,17 @@
-use super::{Filter, facets, page};
+use super::{Filter, Ledger};
 use crate::testing::Scratch;
 use crate::value::{list, text, whole};
+use json::Value;
+use std::path::Path;
 
 const MODERN: &str = r#"{"resourceLogs":[{"resource":{"attributes":[]},"scopeLogs":[{"scope":{},"logRecords":[{"timeUnixNano":"1700000000000000000","severityText":"WARN","body":{"kvlistValue":{"values":[{"key":"class_name","value":{"stringValue":"API Activity"}},{"key":"activity_name","value":{"stringValue":"Update"}},{"key":"message","value":{"stringValue":"task move refused"}},{"key":"status_detail","value":{"stringValue":"refused"}},{"key":"src_endpoint","value":{"kvlistValue":{"values":[{"key":"name","value":{"stringValue":"web"}}]}}}]}},"attributes":[{"key":"user.id","value":{"stringValue":"bia"}},{"key":"user.name","value":{"stringValue":"Bia"}}]}]}]}]}"#;
 
 fn filter(query: &str) -> Filter {
     Filter::asked(query).unwrap()
+}
+
+fn page(file: &Path, before: Option<u64>, filter: &Filter) -> Result<Value, String> {
+    super::page(&Ledger::default(), file, (before, filter))
 }
 
 #[test]
@@ -16,19 +22,22 @@ fn the_audit_is_read_from_its_end_a_page_at_a_time_and_every_line_once() {
     let all: String = (0..250).map(line).collect();
     folder.write("audit.jsonl", &all);
     let file = folder.0.join("audit.jsonl");
-    let mut seen = Vec::new();
-    let mut before = None;
-    loop {
-        let read = page(&file, before, &Filter::default()).unwrap();
-        let lines = list(&read, "lines").iter();
-        seen.extend(lines.map(|line| text(line, "did").to_string()));
-        before = whole(&read, "next").map(|next| next as u64);
-        if before.is_none() {
-            break;
-        }
-    }
     let expected: Vec<String> = (0..250).rev().map(|at| format!("act {at}")).collect();
-    assert_eq!(seen, expected);
+    for ledger in [Ledger::default(), Ledger::of(700_000)] {
+        let mut seen = Vec::new();
+        let mut before = None;
+        loop {
+            let asked = (before, &Filter::default());
+            let read = super::page(&ledger, &file, asked).unwrap();
+            let lines = list(&read, "lines").iter();
+            seen.extend(lines.map(|line| text(line, "did").to_string()));
+            before = whole(&read, "next").map(|next| next as u64);
+            if before.is_none() {
+                break;
+            }
+        }
+        assert_eq!(seen, expected);
+    }
 }
 
 #[test]
@@ -42,7 +51,7 @@ fn a_search_looks_in_every_field_and_a_missing_or_broken_audit_is_no_error() {
         "not json",
         r#"{"did":"approve","name":"Bia"}"#,
     ];
-    folder.write("audit.jsonl", &lines.join("\n"));
+    folder.write("audit.jsonl", &format!("{}\n", lines.join("\n")));
     let found = page(&file, None, &filter("q=%20ANA%20")).unwrap();
     assert_eq!(list(&found, "lines").len(), 1);
     let all = page(&file, None, &Filter::default()).unwrap();
@@ -87,17 +96,14 @@ fn old_and_new_lines_are_read_together_and_filtered_alike() {
 }
 
 #[test]
-fn the_facets_name_the_people_actions_and_ways_seen() {
+fn a_filter_few_records_hold_finds_them_all_in_one_page() {
     let folder = Scratch::new("audit");
-    let old = r#"{"id":"ana","name":"Ana","via":"terminal","did":"run refused"}"#;
-    folder.write("audit.jsonl", &format!("{old}\n{MODERN}\n{old}\n"));
-    let found = facets(&folder.0.join("audit.jsonl")).unwrap();
-    let expected = concat!(
-        r#"{"people":[{"id":"ana","name":"Ana"},{"id":"bia","name":"Bia"}],"#,
-        r#""actions":[{"id":"run","name":"run"},{"id":"task move","name":"task move"}],"#,
-        r#""ways":[{"id":"terminal","name":"terminal"},{"id":"web","name":"web"}]}"#
-    );
-    assert_eq!(found.to_json(), expected);
-    let missing = facets(&folder.0.join("none.jsonl")).unwrap();
-    assert_eq!(missing.to_json(), r#"{"people":[],"actions":[],"ways":[]}"#);
+    let line = |at: usize| {
+        let who = if at.is_multiple_of(900) { "ana" } else { "bia" };
+        format!("{{\"id\":\"{who}\",\"did\":\"act {at}\"}}\n")
+    };
+    folder.write("audit.jsonl", &(0..3_000).map(line).collect::<String>());
+    let found = page(&folder.0.join("audit.jsonl"), None, &filter("who=ana")).unwrap();
+    assert_eq!(list(&found, "lines").len(), 4);
+    assert_eq!(whole(&found, "next"), None);
 }

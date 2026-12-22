@@ -191,7 +191,7 @@ function mountSquad(root, wanted) {
     const head = h("span.sq-label.sq-marked", {}, mark(source), source.name);
     const value = draft[source.field] || "";
     if (!source.connected) {
-      const still = h("div.input.sq-pick.still", {}, h("span.sq-none", {}, t("Not connected")), h("button.sq-link", { type: "button", onclick: () => open({ name: "settings", id: "server" }) }, t("Connect")));
+      const still = h("div.input.sq-pick.still", {}, h("span.sq-none", {}, t("Not connected")), h("button.sq-link", { type: "button", onclick: () => open({ name: "settings", id: "accounts" }) }, t("Connect")));
       return h("div.sq-field", {}, head, still);
     }
     if (!source.spaces) {

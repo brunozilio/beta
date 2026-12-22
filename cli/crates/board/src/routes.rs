@@ -115,20 +115,23 @@ impl Board {
         ]))
     }
 
+    fn audited(&self, call: &Call) -> Told {
+        let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
+        let filter = audit::Filter::asked(call.query).map_err(|why| refuse(400, &why))?;
+        if asked(call.query, "counts").is_some() {
+            let spans = audit::Spans::asked(call.query).map_err(|why| refuse(400, &why))?;
+            return Ok(audit::counts(&self.ledger, &file, (&filter, &spans))?);
+        }
+        let before = asked(call.query, "before").and_then(|at| at.parse().ok());
+        Ok(audit::page(&self.ledger, &file, (before, &filter))?)
+    }
+
     pub(crate) fn call(&self, call: &Call) -> Told {
         match call.route {
             "GET /api/words" => Ok(Showing::asked(call.query).words()),
             "GET /api/state" => Ok(self.state(call.person)?),
             "POST /api/cards" => self.made(call),
-            "GET /api/audit" => {
-                let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
-                if asked(call.query, "facets").is_some() {
-                    return Ok(audit::facets(&file)?);
-                }
-                let before = asked(call.query, "before").and_then(|at| at.parse().ok());
-                let filter = audit::Filter::asked(call.query).map_err(|why| refuse(400, &why))?;
-                Ok(audit::page(&file, before, &filter)?)
-            }
+            "GET /api/audit" => self.audited(call),
             "GET /api/spaces" => {
                 let fresh = asked(call.query, "fresh").is_some();
                 Ok(self.spaces.all(&self.settings(), fresh))

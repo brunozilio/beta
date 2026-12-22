@@ -22,7 +22,7 @@ export function rowState(now, opened) {
 
 export function mcpRow({ start, stop, answer, remove }) {
   const kept = { address: "", way: "none", variable: "", token: "", problem: "", running: false, opened: false, paste: { text: "" } };
-  const row = h("li.set-row.set-adding", { onkeydown: key });
+  const row = h("div.set-adding", { onkeydown: key });
   let pending = null;
   let last = [[], false];
   let drawn = "";
@@ -165,7 +165,7 @@ export function mcpRow({ start, stop, answer, remove }) {
         "div.mcp-line",
         {},
         h("span.set-tile", {}, plug()),
-        h("span.set-two", {}, h("span.set-name", {}, serverName(kept.address)), h("span.set-sub.mono", {}, kept.address.trim())),
+        h("span.set-two", {}, h("strong", {}, serverName(kept.address)), h("small", {}, kept.address.trim())),
         shown.link
           ? h("a.btn.primary", { href: shown.link, target: "_blank", rel: "noreferrer", onclick: () => {
                 kept.opened = true;
@@ -186,12 +186,4 @@ export function mcpRow({ start, stop, answer, remove }) {
   const first = edit();
   requestAnimationFrame(() => first.focus({ preventScroll: true }));
   return { element: row, follow, running: () => kept.running, name: () => serverName(kept.address) };
-}
-
-export function ordered(tools, fresh) {
-  const at = (tool) => {
-    const found = fresh.indexOf(tool.name);
-    return found < 0 ? fresh.length : found;
-  };
-  return [...tools].sort((a, b) => at(a) - at(b));
 }

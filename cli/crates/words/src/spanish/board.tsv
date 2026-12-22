@@ -12,7 +12,6 @@ Answered	Respondido
 Approved	Aprobado
 Asked	Preguntó
 Asks to use {}	Pide usar {}
-Audit	Auditoría
 Back	Volver
 Binary file	Archivo binario
 Board	Tablero
@@ -44,7 +43,6 @@ Default model	Modelo predeterminado
 Delete task	Eliminar tarea
 Delete “{}”? Unpushed work is lost.	¿Eliminar “{}”? Se pierde el trabajo sin enviar.
 Describe a task	Describe una tarea
-Details	Detalles
 Discard unsaved changes?	¿Descartar los cambios sin guardar?
 Disconnect	Desconectar
 Done|button	Listo
@@ -73,7 +71,6 @@ Kept planning	Siguió planificando
 Key	Clave
 Language	Idioma
 Later edits to these files are lost. Other files stay.	Se pierden los cambios posteriores en estos archivos. Los demás se quedan como están.
-Load more	Cargar más
 Loading…	Cargando…
 Low	Bajo
 Map|tool	Mapear
@@ -111,7 +108,6 @@ Open the sign-in page	Abrir la página de acceso
 Open this worktree in a terminal	Abre este worktree en una terminal
 Optional	Opcional
 Other	Otro
-People may	Las personas pueden
 Plan	Plan
 Plan ready	Plan listo
 Previous value	Valor anterior
@@ -143,10 +139,8 @@ Save	Guardar
 Saving…	Guardando…
 Search	Buscar
 Search tasks	Buscar tareas
-Search the audit	Buscar en la auditoría
 Search|tool	Buscar
 Send	Enviar
-Server	Servidor
 Settings	Ajustes
 Show less	Mostrar menos
 Sign out	Salir
@@ -176,7 +170,6 @@ Up to date	Todo al día
 Update	Actualizar
 Update available	Actualización disponible
 Use mine	Usar la mía
-Use the server's accounts	Usar las cuentas del servidor
 Use {}?	¿Usar {}?
 Waiting for the extension	Esperando la extensión
 When	Cuándo
@@ -243,7 +236,6 @@ Attached images	Imágenes adjuntas
 Remove image {}	Quitar imagen {}
 Run a command	Ejecutar un comando
 Suggestions	Sugerencias
-AI providers	Proveedores de IA
 Add MCP server	Añadir servidor MCP
 Address of the MCP server	Dirección del servidor MCP
 Code {}	Código {}
@@ -251,7 +243,6 @@ Confirm	Confirmar
 Connect {}	Conectar {}
 Connected	Conectado
 Connecting	Conectando
-Connectors	Conectores
 Continue|step	Continuar
 Enter this code	Introduce este código
 No authentication	Sin autenticación
@@ -306,17 +297,11 @@ Only administrators manage squads	Solo los administradores gestionan squads
 Search repositories…	Buscar repositorios…
 Search…	Buscar…
 Set by the company account	Lo define la cuenta de la empresa
-Access of {}	Acceso de {}
-Active	Activo
 Added {} · Last used {}	Añadida el {} · Último uso el {}
 Added {} · Never used	Añadida el {} · Nunca usada
 Administrator	Administrador
 Approver	Aprobador
-Company sign-in	Inicio de sesión de la empresa
 Dark	Oscuro
-Deactivate	Desactivar
-Deactivate {}'s access?	¿Desactivar el acceso de {}?
-Deactivated	Desactivado
 Done	Hecho
 From company groups	Según los grupos de la empresa
 Invite	Invitar
@@ -333,16 +318,11 @@ The owner always has access	El propietario siempre tiene acceso
 The owner keeps no passkeys	El propietario no guarda passkeys
 The owner's role cannot change	El rol del propietario no puede cambiar
 Theme	Tema
-Users	Usuarios
 Viewer	Lector
 You	Tú
 You cannot change your own role	No puedes cambiar tu propio rol
 You cannot deactivate yourself	No puedes desactivarte a ti mismo
 The company account keeps no passkeys	La cuenta de la empresa no guarda passkeys
-{} active	{} activos
-{} deactivated	{} desactivado
-{} is now {}	{} ahora es {}
-{} reactivated	{} reactivado
 Password of {}, shown only now	Contraseña de {}, se muestra solo ahora
 Resize the stages	Cambiar el tamaño de las etapas
 System	Sistema
@@ -421,11 +401,9 @@ Running again	En marcha de nuevo
 Snooze	Posponer
 Snoozed until {}	Pospuesto hasta {}
 Unread	No leído
-Account saved	Cuenta guardada
 Paste the token	Pega el token
 That image cannot be read; choose another	No se puede leer esa imagen; elige otra
 Token of the server	Token del servidor
-Upload photo	Subir foto
 Variable	Variable
 After	Después
 Approve	Aprobar
@@ -538,15 +516,8 @@ Hide notes	Ocultar las notas
 {}, changed here	{}, cambiado aquí
 Captured by {}	Capturado por {}
 Models	Modelos
-Agent's effort	Esfuerzo del agente
-Provider default	Predeterminado del proveedor
-Main model	Modelo principal
-Small model	Modelo pequeño
-Execute model	Modelo de ejecución
-{} model	Modelo {}
 Model and effort	Modelo y esfuerzo
 Model and effort: {}	Modelo y esfuerzo: {}
-Managed under Server	Se gestionan en Servidor
 AI providers: off on this server	Proveedores de IA: desactivados en este servidor
 Connectors: off on this server	Conectores: desactivados en este servidor
 Off on this server	Desactivado en este servidor
@@ -569,7 +540,6 @@ Kept on the server	Guardado en el servidor
 Metadata	Metadatos
 Missing	Falta
 No access	Sin acceso
-Off	Desactivado
 Only people in the directory may sign in	Solo las personas del directorio pueden iniciar sesión
 Reached {}	{} respondió
 Redirect URI	URI de redirección
@@ -690,7 +660,6 @@ Own tasks only	Solo en sus tareas
 Main|agent	Principal
 Execute|agent	Ejecución
 Small|agent	Pequeño
-Settings default	Predeterminado de Ajustes
 Default|effort	Predet.
 Kept planning with changes	Siguió planificando, con cambios
 Username or email, separate with commas	Usuario o correo, sepáralos con comas
@@ -708,3 +677,79 @@ Approved by	Aprobado por
 Agent time	Tiempo del agente
 See how it was made	Ver cómo se hizo
 Hide how it was made	Ocultar cómo se hizo
+Accounts	Cuentas
+Actions over time	Acciones a lo largo del tiempo
+Activity	Actividad
+Add photo	Añadir foto
+All time	Todo el período
+Back to settings	Volver a la configuración
+Between dates	Entre fechas
+Change	Cambiar
+Change photo	Cambiar foto
+Chrome disconnected	Chrome desconectado
+Clear default	Borrar el predeterminado
+Clear filters	Borrar filtros
+Company account	Cuenta de la empresa
+Connect account	Conectar cuenta
+Connect again	Conectar de nuevo
+Connect another account	Conectar otra cuenta
+Connect for everyone	Conectar para todos
+Create passkey	Crear passkey
+Day	Día
+Default	Predeterminado
+Default cleared	Predeterminado borrado
+Everyone	Todos
+Everyone may	Todos pueden
+For everyone	Para todos
+For you	Para ti
+How people sign in	Cómo entran las personas
+Install extension	Instalar extensión
+Kind	Tipo
+Let {} test screens in Chrome	Deja que {} pruebe pantallas en Chrome
+MCP server	Servidor MCP
+Needs attention	Necesita atención
+No AI connected	Ninguna IA conectada
+Not now	Ahora no
+Nothing to solve	Nada por resolver
+Nothing with these filters	Nada con estos filtros
+Only me	Solo yo
+Overview	Resumen
+Passkey	Passkey
+Password	Contraseña
+Password or passkey	Contraseña o passkey
+People with a passkey	Personas con passkey
+Photo	Foto
+Profile	Perfil
+Remove access	Quitar el acceso
+Restore access	Devolver el acceso
+Save anyway	Guardar de todos modos
+Saved	Guardado
+Search the activity	Buscar en la actividad
+Sign in without a password	Entra sin contraseña
+Sign-in|page	Entrada
+Test and save	Probar y guardar
+The Chrome extension has an update	La extensión de Chrome tiene una actualización
+To think	Para pensar
+To work	Para trabajar
+Turn off company sign-in	Desactivar el acceso de la empresa
+Use everyone's accounts	Usar las cuentas de todos
+Use in every new task	Usar en cada tarea nueva
+Used in every new task	Se usa en cada tarea nueva
+Which service?	¿Qué servicio?
+Who may use it	Quién puede usarla
+Whole record	Registro completo
+Yesterday	Ayer
+You add each person	Tú añades a cada persona
+Your own provider	Tu propio proveedor
+Your profile did not load	Tu perfil no se cargó
+{} action	{} acción
+{} actions	{} acciones
+{} can use your Chrome	{} puede usar tu Chrome
+{} is near its limit	{} está cerca de su límite
+{} needs attention	{} necesita atención
+{} not done	{} no realizadas
+{} of {}	{} de {}
+{} reached its limit	{} llegó a su límite
+{} thing to solve	{} cosa por resolver
+{} things to solve	{} cosas por resolver
+Details	Detalles
