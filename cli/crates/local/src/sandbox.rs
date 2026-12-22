@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+mod identity;
 mod linked;
 mod mounts;
 pub mod network;
@@ -135,6 +136,9 @@ impl Sandbox {
             }
         }
         let (mounts, shared) = self.mounted()?;
+        let mounts = mounts
+            .into_iter()
+            .chain(self.identified((owner.uid(), owner.gid())));
         for mount in mounts {
             given("--mount", mount);
         }

@@ -6,7 +6,7 @@ use crate::images;
 use crate::machine::{Programs, now};
 use crate::opinion::Readers;
 use crate::people::Person;
-use crate::projects::{Projects, kept, remembered};
+use crate::projects::{Projects, kept};
 use crate::prompts::{LOOK, again, following, planning};
 use crate::resuming::{building, standing};
 use crate::roster::Roster;
@@ -118,13 +118,12 @@ impl Flow {
         Ok(())
     }
 
-    fn remember(&self, id: &str, words: &str) -> Result<(), String> {
+    fn remember(&self, id: &str, facts: &[String]) -> Result<(), String> {
         let card = self.card(id)?;
-        let facts = remembered(words);
         let Some(mut project) = self.projects.of(&card).filter(|_| !facts.is_empty()) else {
             return Ok(());
         };
-        let (context, added) = kept(project.text("context"), &facts);
+        let (context, added) = kept(project.text("context"), facts);
         if added.is_empty() {
             return Ok(());
         }
@@ -245,13 +244,14 @@ impl Flow {
         self.mapped(id, ended);
         self.delivery.measure(self, id)?;
         let result = ended.folded.result.as_deref();
+        let kept = self.remember(id, &ended.folded.facts);
         if ended.ok && self.drained(id) {
-            return self.remember(id, result.unwrap_or(""));
+            return kept;
         }
         if commanded(&ended.line) && result.is_none_or(str::is_empty) {
-            return Ok(());
+            return kept;
         }
-        self.remember(id, result.unwrap_or(""))?;
+        kept?;
         let card = self.card(id)?;
         if !ended.ok || matches!(card.text("state"), "running" | "waiting") {
             return Ok(());

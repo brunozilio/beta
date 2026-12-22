@@ -64,6 +64,7 @@ mod prompts;
 mod pulls;
 mod queue;
 mod reading;
+mod remembering;
 mod replanning;
 mod resuming;
 mod review;

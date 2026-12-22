@@ -186,18 +186,6 @@ pub fn checked(
     Ok(Project(whole))
 }
 
-pub fn remembered(words: &str) -> Vec<String> {
-    let each = |line: &str| {
-        let line = line.trim();
-        let bare = line.strip_prefix(['-', '*']).unwrap_or(line).trim_start();
-        let head = bare.get(.."remember:".len())?;
-        let fact = head.eq_ignore_ascii_case("remember:");
-        let fact = fact.then(|| cut(bare[head.len()..].trim(), 500));
-        fact.filter(|fact| !fact.is_empty())
-    };
-    words.lines().filter_map(each).collect()
-}
-
 pub fn kept(context: &str, facts: &[String]) -> (String, Vec<String>) {
     let known = context.to_lowercase();
     let mut whole = context.trim_end().to_string();

@@ -104,3 +104,11 @@ fn stopping_it_while_it_waits_changes_nothing() {
     let kept = std::fs::read_to_string(server.root.join("bin/thing")).unwrap();
     assert_eq!(kept, format!("#!/bin/sh\n{KNOWS}"));
 }
+
+#[test]
+fn a_service_run_by_an_account_without_a_name_is_asked_all_the_same() {
+    let server = Server::open("nameless", KNOWS);
+    server.write("units/thing.service", "User=1001\n");
+    let (_, log) = server.update(&[], &[]);
+    assert_eq!(log, ["asked", "locked", "restart v0.2.0"]);
+}
