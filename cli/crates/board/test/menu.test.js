@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { attachMenu, filtered, firstAt, moved, numbered, openMenu, placed, steered } from "../page/menu.js";
+import { modelGroups } from "../page/modelmenu.js";
+import { modelRows } from "../page/models.js";
 import { tipAt, watchTips, within } from "../page/tips.js";
 import { Watcher, element, fakeDom, press } from "./fakedom.js";
 
@@ -132,6 +134,24 @@ test("a filtered menu shows its key in the field, numbers its rows, ticks the cu
   assert.deepEqual(picked, ["High"]);
   assert.equal(box.isConnected, false);
   assert.equal(document.activeElement, anchor);
+});
+
+test("the models of each provider sit under one heading with its logo, and searching a provider keeps its models", () => {
+  const body = fakeDom();
+  const anchor = element();
+  body.append(anchor);
+  const picked = [];
+  const rows = modelRows(["claude:claude-opus-5-5", "claude:claude-sonnet-5", "openai:gpt-6"], "claude:claude-sonnet-5", "");
+  const groups = modelGroups(rows, (value) => picked.push(value));
+  openMenu({ anchor, label: "Model", groups });
+  const headings = body.querySelectorAll(".sel-group");
+  assert.deepEqual(headings.map((each) => each.textContent), ["Claude", "ChatGPT"]);
+  assert.ok(headings.every((each) => each.children[0].tagName === "SVG"));
+  assert.deepEqual(body.querySelectorAll(".sel-row").map((each) => each.textContent), ["Opus 5.5", "Sonnet 5", "gpt-6"]);
+  assert.equal(body.querySelectorAll(".sel-note").length, 0);
+  assert.deepEqual(filtered(groups, "chatgpt").map((group) => group.items.map((item) => item.label)), [["gpt-6"]]);
+  press(body.querySelector(".sel"), "Enter");
+  assert.deepEqual(picked, ["claude:claude-sonnet-5"]);
 });
 
 test("a tooltip near an edge of the window moves back inside it, on every side", () => {

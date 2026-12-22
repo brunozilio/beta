@@ -8,7 +8,7 @@ export function filtered(groups, query) {
   const wanted = String(query || "").trim().toLowerCase();
   if (!wanted) return groups;
   return groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => `${item.dim || ""}${item.label} ${item.note || ""} ${typeof item.side === "string" ? item.side : ""}`.toLowerCase().includes(wanted)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => `${item.dim || ""}${item.label} ${item.note || ""} ${item.match || ""} ${typeof item.side === "string" ? item.side : ""}`.toLowerCase().includes(wanted)) }))
     .filter((group) => group.items.length);
 }
 
@@ -92,7 +92,7 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
     replace(
       list,
       kept.rows.length
-        ? groupsShown.map((group) => h("div", { role: "presentation" }, group.label ? h("div.sel-group", { role: "presentation" }, group.label) : null, group.items.map((item) => row(item, index++))))
+        ? groupsShown.map((group) => h("div", { role: group.label ? "group" : "presentation", "aria-label": group.label || null }, group.label ? h("div.sel-group", { role: "presentation" }, group.icon?.cloneNode(true), group.label) : null, group.items.map((item) => row(item, index++))))
         : h("p.sel-none", {}, empty || t("No matches")),
     );
     mark(kept.at);
