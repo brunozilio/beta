@@ -1,11 +1,12 @@
 import { h } from "./dom.js";
-import { glyph, working } from "./glyphs.js";
+import { glyph } from "./glyphs.js";
 import { stageMark } from "./stages.js";
 import { t } from "./words.js";
 
-const MARKS = { done: () => glyph("done"), need: () => glyph("wait"), work: () => working(), fail: () => glyph("fail"), todo: () => glyph("box"), listed: () => h("i.step-dot") };
+const MARKS = { done: () => glyph("done"), need: () => glyph("wait"), work: () => h("i.step-live"), fail: () => glyph("fail"), todo: () => glyph("box"), listed: () => h("i.step-dot") };
 
 const tipOf = (each) => ({ "data-side": "right", ...(each.title ? { "data-tip": each.title } : {}) });
+const SAID = { done: () => t("Done"), work: () => t("Working"), need: () => t("Waiting|state"), fail: () => t("Failed|state") };
 const TONES = { need: () => t("Waiting|state"), fail: () => t("Failed|state") };
 
 export function stageSaid(name, tone) {
@@ -22,8 +23,9 @@ const done = (each) => each.state === "done";
 
 export function stepRow(each, onStep) {
   const read = each.reading && done(each);
+  const said = read ? t("Reviewed") : SAID[each.state]?.();
   const inside = [
-    h("span.step-i", read ? { role: "img", "aria-label": t("Reviewed") } : {}, MARKS[each.state]()),
+    h("span.step-i", said ? { role: "img", "aria-label": said } : {}, MARKS[each.state]()),
     h("span.step-name", {}, each.name),
     each.side ? h("span.step-side", {}, each.side) : null,
   ];
