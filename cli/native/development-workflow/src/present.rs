@@ -70,7 +70,7 @@ impl Tool for Present {
         }
         match review(ctx.front, &pages) {
             Verdict::Bypass | Verdict::Manual => Ok("The person approved the proposal. Carry it out.".into()),
-            Verdict::Change(asked) => Ok(format!(
+            Verdict::Change(asked) | Verdict::Edited(asked) => Ok(format!(
                 "The person did not approve the proposal yet and asked for this change:\n{asked}\n\nRevise it and present it again with Present."
             )),
             Verdict::Dismissed => Err("the person closed the proposal without approving it; do not carry it out, and wait for what they say next".into()),
