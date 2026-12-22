@@ -67,6 +67,14 @@ export function anchorsOf(card) {
   return { brief: BRIEF, plan: plan?.id || null, build: (after || building)?.id || null, review: null, shipped: null };
 }
 
+const pulled = (items, event) => lastOf(items, "pull", (item) => item.event === event)?.id || null;
+
+export function momentOf(card, stageId) {
+  const moments = { ...anchorsOf(card), review: pulled(card.items, "opened"), shipped: pulled(card.items, "merged") };
+  const order = Object.keys(moments);
+  return order.slice(order.indexOf(stageId)).map((each) => moments[each]).find(Boolean) || null;
+}
+
 const step = (name, state, item = null) => ({ name, state, item });
 
 function briefStage(card, when, live) {
@@ -100,7 +108,7 @@ function reviewStage(card, when, live) {
   const opening = when === "now" && live === "work" ? "work" : "todo";
   const reading = when === "now" && pull?.state === "OPEN" ? "need" : "todo";
   const checks = when === "now" && pull?.checks === "failing" ? "fail" : "todo";
-  return [step(t("Open pull request"), pull || merged ? "done" : opening), step(t("Review clusters"), merged ? "done" : reading), step(t("Approve"), merged ? "done" : checks)];
+  return [step(t("Open pull request"), pull || merged ? "done" : opening, pulled(card.items, "opened")), step(t("Review clusters"), merged ? "done" : reading), step(t("Approve"), merged ? "done" : checks)];
 }
 
 function deploysOf(card) {
@@ -126,7 +134,7 @@ function deployState(card) {
 function shipStage(card, when) {
   const merged = card.pull?.state === "MERGED" || card.column === "done" || when === "past";
   const deploy = deployState(card);
-  return [step(t("Merge"), merged ? "done" : "todo"), step(t("Deploy"), deploy.state, deploy.item)];
+  return [step(t("Merge"), merged ? "done" : "todo", pulled(card.items, "merged")), step(t("Deploy"), deploy.state, deploy.item)];
 }
 
 function shipping(card) {
@@ -177,4 +185,11 @@ export function neighbours(state, id) {
 
 export function changed(card, doc) {
   return Boolean(card?.worktree && doc?.diff && card.pull?.state !== "MERGED");
+}
+
+export function reviewState(card, doc) {
+  if (changed(card, doc)) return "ready";
+  if (reachOf(card) === STAGES.length - 1) return "over";
+  if (!card.worktree || typeof doc?.diff === "string") return "none";
+  return doc?.diffError ? "failed" : "loading";
 }

@@ -5,8 +5,9 @@ import { docOf, loadDiff } from "./diffs.js";
 import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
-import { planBody } from "./planview.js";
+import { editsOf, emptied } from "./planedit.js";
 import { offerFor } from "./rules.js";
+import { slot } from "./slots.js";
 import { verdictOf } from "./verdict.js";
 import { t } from "./words.js";
 
@@ -99,12 +100,15 @@ function question(item, held) {
 function plan(item, held) {
   const view = (held.verdict ||= { comments: [] });
   const choose = (body) => held.settle(() => attempt(() => api("POST", `/api/cards/${item.card.id}/plan`, body)));
-  const outlined = planBody(item.plan);
+  const doc = docOf(item.card.id);
+  const outlined = slot("plan", { card: item.card, item: item.plan, pending: true });
+  const draft = () => (doc.planning?.item === item.plan?.id ? doc.planning : null);
   return [
     h("div.prop-card.in-plan", {}, h("header", {}, h("span.codecard-label", {}, t("Plan"))), outlined ? h("div.prop-body", {}, outlined) : h("div.prose.prop-body", { html: markdown(item.plan?.plan || item.card.plan || "") })),
     verdictOf(view, state.may, {
-      onAccept: () => choose({ choice: "accept" }),
-      onKeep: (text) => choose({ choice: "keep", feedback: text, comments: [] }),
+      draft: draft(),
+      onAccept: () => !emptied(draft()) && choose({ choice: "accept", ...editsOf(draft()) }),
+      onKeep: (text) => choose({ choice: "keep", feedback: text, comments: [], ...editsOf(draft()) }),
       onOpen: () => ((view.keeping = true), held.repaint(), document.querySelector(".in-detail .verdict-input")?.focus()),
       onClose: () => ((view.keeping = false), held.repaint()),
       repaint: held.repaint,

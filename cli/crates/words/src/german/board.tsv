@@ -364,9 +364,7 @@ Couldn't load these lines	Diese Zeilen konnten nicht geladen werden
 Show {}	{} anzeigen
 Show {} more lines below	{} weitere Zeilen darunter anzeigen
 Show {} more lines above	{} weitere Zeilen darüber anzeigen
-Activity|view	Aktivität
 Review|view	Prüfung
-Task views	Ansichten der Aufgabe
 Show stages	Phasen zeigen
 Hide stages	Phasen ausblenden
 Show changes	Änderungen zeigen
@@ -437,7 +435,6 @@ Before	Vorher
 Capture	Aufnahme
 Changed since	Seitdem geändert
 Cluster reviewed	Gruppe geprüft
-Clusters	Gruppen
 Flows	Abläufe
 Mark reviewed	Als geprüft markieren
 {} of {} reviewed	{} von {} geprüft
@@ -447,7 +444,6 @@ Reply to {}	Antwort an {}
 Open {} larger	{} größer öffnen
 Other changes	Weitere Änderungen
 Preview	Vorschau
-Start here	Hier beginnen
 Undo	Rückgängig
 What changes	Was sich ändert
 {} cluster left	{} Gruppe übrig
@@ -540,8 +536,6 @@ Wants to run a command	Möchte einen Befehl ausführen
 Squash	Squash
 Rebase	Rebase
 Merge commit	Merge-Commit
-Show clusters	Gruppen zeigen
-Hide clusters	Gruppen ausblenden
 Show notes	Notizen zeigen
 Hide notes	Notizen ausblenden
 {}, changed here	{}, hier geändert
@@ -555,8 +549,6 @@ Execute model	Ausführungsmodell
 {} model	Modell {}
 Model and effort	Modell und Aufwand
 Model and effort: {}	Modell und Aufwand: {}
-Faster	Schneller
-Smarter	Klüger
 Managed under Server	Unter Server verwaltet
 AI providers: off on this server	KI-Anbieter: auf diesem Server aus
 Connectors: off on this server	Konnektoren: auf diesem Server aus
@@ -676,8 +668,19 @@ usually {}	üblich: {}
 Usual time, last 30 days	Übliche Zeit, letzte 30 Tage
 {} left|one	noch {}
 {} left	noch {}
+Conversation	Unterhaltung
+Nothing yet	Noch nichts
 Open in review	In der Prüfung öffnen
 No changes left in this file	Keine Änderungen mehr in dieser Datei
+Add a step	Schritt hinzufügen
+New step	Neuer Schritt
+Leave out	Weglassen
+Bring back	Zurückholen
+Move step	Schritt verschieben
+Step {}	Schritt {}
+Accept {} step	{} Schritt annehmen
+Accept {} steps	{} Schritte annehmen
+Approved with changes	Mit Änderungen genehmigt
 Always accept	Immer annehmen
 Always accepted	Immer angenommen
 You accepted {} {} times	Sie haben {} {}-mal angenommen
@@ -687,3 +690,9 @@ Rule removed	Regel entfernt
 No longer applies	Gilt nicht mehr
 Own tasks only	Nur eigene Aufgaben
 {} since {}	{} seit {}
+Main|agent	Haupt
+Execute|agent	Ausführung
+Small|agent	Klein
+Settings default	Standard der Einstellungen
+Default|effort	Standard
+Kept planning with changes	Weiter geplant, mit Änderungen

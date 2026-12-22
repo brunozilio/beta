@@ -50,6 +50,7 @@ mod prompts;
 mod pulls;
 mod queue;
 mod reading;
+mod replanning;
 mod review;
 mod rewind;
 mod rewording;
@@ -74,6 +75,7 @@ mod tested;
 #[cfg(test)]
 mod testing;
 mod threads;
+mod tiers;
 mod trust;
 mod trusting;
 mod undo;

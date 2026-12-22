@@ -169,6 +169,8 @@ impl Board {
         let title = text(&call.body, "title").trim();
         let model = call.body.get("model").and_then(Value::as_str);
         let model = model.map(|model| self.chosen_model(call.person, model));
+        let tiers = call.body.get("tiers");
+        let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
         let asked = self.asked(call)?;
         self.flow.store.change(call.id, |card| {
             asked.apply(card);
@@ -180,6 +182,9 @@ impl Board {
             }
             if let Some(model) = &model {
                 card.say("model", model);
+            }
+            if let Some(tiers) = &tiers {
+                card.set("tiers", tiers.clone());
             }
         });
         self.shown(call.id)
@@ -214,19 +219,18 @@ impl Board {
         let (flow, body) = (&self.flow, &call.body);
         match text(body, "choice") {
             "keep" => {
-                let none = Value::Array(Vec::new());
-                let comments = body.get("comments").unwrap_or(&none);
-                let alone = comments.as_array().is_none_or(<[Value]>::is_empty);
+                let comments = body.get("comments").and_then(Value::as_array);
+                let alone = comments.is_none_or(<[Value]>::is_empty);
                 let words = match said(body.get("feedback")) {
                     words if words.is_empty() && alone => {
                         "Keep planning: look again and improve the plan.".to_string()
                     }
                     words => cut(&words, LONGEST),
                 };
-                flow.reconsider(call.person, call.id, (&words, comments))?;
+                flow.reconsider(call.person, call.id, (&words, body))?;
             }
             "dismiss" => flow.dismiss(call.person, call.id)?,
-            "accept" | "auto" | "manual" => flow.accept(call.person, call.id)?,
+            "accept" | "auto" | "manual" => flow.accept(call.person, call.id, body)?,
             _ => return Err(refuse(400, "accept the plan or keep planning")),
         }
         self.shown(call.id)

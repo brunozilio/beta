@@ -35,6 +35,7 @@ export const state = {
   workspace: "",
   model: "",
   effort: "high",
+  tiers: {},
   picked: JSON.parse(localStorage.getItem("board.picked") || "{}"),
   connections: {},
   view: { name: "board" },
@@ -113,7 +114,7 @@ const ROUTES = [
 
 const routeOf = (view) => ROUTES.find((route) => route.name === view.name) || ROUTES[ROUTES.length - 1];
 
-const keyOf = (view) => (view.name === "card" ? taskHash(view, VIEWS) : view.name);
+const keyOf = (view) => (view.name === "card" ? `card:${view.id}` : view.name);
 
 const staying = (before, after) => after.name === "card" && keyOf(before) === keyOf(after);
 
@@ -334,6 +335,7 @@ async function load() {
     workspace: data.workspace,
     model: data.model,
     effort: data.effort,
+    tiers: data.tiers || {},
     connections: data.connections,
     menu: data.menu || { entries: [], arguments: {} },
     mentions: data.mentions || { agents: [], skills: [] },

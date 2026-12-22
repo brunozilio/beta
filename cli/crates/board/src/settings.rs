@@ -1,5 +1,6 @@
 use crate::machine::Programs;
 use crate::store::write_whole;
+use crate::tiers;
 use crate::value::{list, object, string, text};
 use json::Value;
 use std::fs;
@@ -37,6 +38,7 @@ pub struct Settings {
     pub models: Vec<String>,
     pub review: String,
     pub effort: String,
+    pub tiers: Value,
     pub jira: Option<Jira>,
     pub zephyr: Option<Zephyr>,
     pub jql: String,
@@ -144,6 +146,10 @@ pub fn own_review(folder: &Path) -> String {
     text(&read(folder.join("config.json")), REVIEW).to_string()
 }
 
+pub fn own_tiers(folder: &Path) -> Value {
+    tiers::kept(&read(folder.join("config.json")))
+}
+
 pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
     let kept = read(home.join("config.json"));
     let grants = read(home.join("grants.json"));
@@ -165,6 +171,7 @@ pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
             effort => effort,
         }
         .to_string(),
+        tiers: tiers::kept(&kept),
         jira: jira_from(programs, &kept, &grants),
         zephyr: zephyr_from(programs, &kept, &grants),
         jql: if jql.is_empty() { JQL } else { jql }.to_string(),

@@ -364,9 +364,7 @@ Couldn't load these lines	Impossible de charger ces lignes
 Show {}	Afficher {}
 Show {} more lines below	Afficher {} lignes de plus en dessous
 Show {} more lines above	Afficher {} lignes de plus au-dessus
-Activity|view	Activité
 Review|view	Revue
-Task views	Vues de la tâche
 Show stages	Afficher les étapes
 Hide stages	Masquer les étapes
 Show changes	Afficher les modifications
@@ -437,7 +435,6 @@ Before	Avant
 Capture	Capture
 Changed since	Modifié depuis
 Cluster reviewed	Groupe relu
-Clusters	Groupes
 Flows	Parcours
 Mark reviewed	Marquer comme relu
 {} of {} reviewed	{} sur {} relus
@@ -447,7 +444,6 @@ Reply to {}	Répondre à {}
 Open {} larger	Ouvrir {} en grand
 Other changes	Autres changements
 Preview	Aperçu
-Start here	Commencez ici
 Undo	Annuler
 What changes	Ce qui change
 {} cluster left	Il reste {} groupe
@@ -540,8 +536,6 @@ Wants to run a command	Veut lancer une commande
 Squash	Squash
 Rebase	Rebase
 Merge commit	Commit de fusion
-Show clusters	Afficher les groupes
-Hide clusters	Masquer les groupes
 Show notes	Afficher les notes
 Hide notes	Masquer les notes
 {}, changed here	{}, modifié ici
@@ -555,8 +549,6 @@ Execute model	Modèle d'exécution
 {} model	Modèle {}
 Model and effort	Modèle et effort
 Model and effort: {}	Modèle et effort : {}
-Faster	Plus rapide
-Smarter	Plus intelligent
 Managed under Server	Gérés dans Serveur
 AI providers: off on this server	Fournisseurs d'IA : désactivés sur ce serveur
 Connectors: off on this server	Connecteurs : désactivés sur ce serveur
@@ -676,8 +668,19 @@ usually {}	normal : {}
 Usual time, last 30 days	Temps normal, 30 derniers jours
 {} left|one	{} restant
 {} left	{} restants
+Conversation	Conversation
+Nothing yet	Rien encore
 Open in review	Ouvrir dans la revue
 No changes left in this file	Plus de changements dans ce fichier
+Add a step	Ajouter une étape
+New step	Nouvelle étape
+Leave out	Laisser de côté
+Bring back	Remettre
+Move step	Déplacer l'étape
+Step {}	Étape {}
+Accept {} step	Accepter {} étape
+Accept {} steps	Accepter {} étapes
+Approved with changes	Approuvé avec des changements
 Always accept	Toujours accepter
 Always accepted	Toujours accepté
 You accepted {} {} times	Vous avez accepté {} {} fois
@@ -687,3 +690,9 @@ Rule removed	Règle retirée
 No longer applies	Ne s'applique plus
 Own tasks only	Ses propres tâches seulement
 {} since {}	{} depuis {}
+Main|agent	Principal
+Execute|agent	Exécution
+Small|agent	Petit
+Settings default	Défaut des réglages
+Default|effort	Défaut
+Kept planning with changes	Planification poursuivie, avec des changements
