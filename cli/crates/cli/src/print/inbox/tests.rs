@@ -19,7 +19,8 @@ fn messages_come_in_order_and_the_end_of_input_ends_the_talk() {
             text: "First".to_string(),
             mode: None,
             by: None,
-            pictures: Vec::new()
+            pictures: Vec::new(),
+            to: None,
         })
     );
     assert_eq!(

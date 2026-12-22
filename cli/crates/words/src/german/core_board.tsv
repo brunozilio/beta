@@ -251,3 +251,6 @@ A protection of this project wants your answer first. Look at what is asked befo
 that command is no longer running	dieser Befehl läuft nicht mehr
 choose default, accept_edits or bypass	wähle default, accept_edits oder bypass
 this server runs commands without a sandbox; turn it on first	dieser Server führt Befehle ohne Sandbox aus; schalte sie zuerst ein
+no such agent in this task	diesen Agenten gibt es in dieser Aufgabe nicht
+that agent has left; ask the main one	dieser Agent ist fort; frage den Hauptagenten
+that agent is no longer running	dieser Agent läuft nicht mehr

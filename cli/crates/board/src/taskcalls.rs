@@ -46,6 +46,7 @@ impl Board {
             tasks::drop_trees(&self.flow.programs, card);
         }
         self.flow.store.remove(call.id);
+        self.flow.runner.agents.forget(call.id);
         images::forget(&self.flow.data, call.id);
         Ok(object(vec![("ok", Value::Bool(true))]))
     }
@@ -128,6 +129,9 @@ impl Board {
                 found.map_err(|why| refuse(400, &why))
             }
             "POST /api/cards/:id/merge" => self.merged(call, card),
+            "GET /api/cards/:id/agent"
+            | "POST /api/cards/:id/agent"
+            | "DELETE /api/cards/:id/agent" => self.agent_call(call, card),
             "GET /api/cards/:id/job" | "DELETE /api/cards/:id/job" => self.job_call(call, card),
             "POST /api/cards/:id/fix" => self.fix_call(call, card),
             "PUT /api/cards/:id/brief" => self.briefed(call),

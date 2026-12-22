@@ -9,6 +9,11 @@ fn short(value: &str) -> Value {
     text(&sdk::cut(value, LONGEST_TEXT, REST))
 }
 
+fn prompt(args: &Value) -> &str {
+    let given = args.get("prompt").or_else(|| args.get("message"));
+    given.and_then(Value::as_str).unwrap_or_default()
+}
+
 pub fn event(show: &Show) -> Option<Value> {
     let fields = match show {
         Show::Call { id, name, args, .. } => vec![
@@ -32,12 +37,16 @@ pub fn event(show: &Show) -> Option<Value> {
         ],
         Show::Note(said) => vec![("type", text("note")), ("text", short(said))],
         Show::AgentStart {
-            id, agent, label, ..
+            id,
+            agent,
+            label,
+            args,
         } => vec![
             ("type", text("agent_start")),
             ("id", text(id)),
             ("agent", text(agent)),
             ("label", text(label)),
+            ("prompt", text(prompt(args))),
         ],
         Show::AgentDone {
             id, ok, text: said, ..

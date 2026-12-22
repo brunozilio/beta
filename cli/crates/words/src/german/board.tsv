@@ -984,3 +984,5 @@ Free|mode	Frei
 Mode	Modus
 Ended with error {}	Mit Fehler {} beendet
 Differs	Es gibt Unterschiede
+{} has ended	{} ist beendet
+wrote to an agent	hat einem Agenten geschrieben

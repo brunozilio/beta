@@ -5,12 +5,14 @@
 .apart-head > .icon-btn { flex: none; color: var(--text-3); }
 .apart-head > .icon-btn:first-child { margin-left: -8px; }
 .apart-head > .icon-btn:last-child { margin-right: -8px; }
+.apart-head > [hidden] { display: none; }
 .apart-i { flex: none; display: grid; place-items: center; height: 32px; color: var(--text-3); }
 .apart-name { flex: 1; min-width: 0; max-height: 132px; padding: 6px 0; overflow-y: auto; background: none; font-size: var(--type-ui); line-height: 20px; color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; }
 code.apart-name { font: var(--type-meta) / 20px var(--code); }
 .apart-head time { flex: none; padding: 0 2px; font-size: var(--type-meta); line-height: 32px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .apart-name:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-xs); }
 
+.apart-view .timeline:focus { outline: none; }
 .log { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 32px calc(var(--dock-room) + 16px); font: 12.5px / 20px var(--code); color: var(--text-2); }
 .log > * { max-width: 680px; margin-inline: auto; }
 .log:focus { outline: none; }

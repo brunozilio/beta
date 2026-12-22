@@ -25,6 +25,7 @@ export function createChips({ onOpen, onEnd, now = Date.now }) {
   let open = "";
   let closed = 0;
   let timer = 0;
+  let drawn = "";
 
   function edges() {
     const before = lane.scrollLeft > EDGE;
@@ -110,6 +111,9 @@ export function createChips({ onOpen, onEnd, now = Date.now }) {
   }
 
   function update(entries, opened = "") {
+    const whole = JSON.stringify([opened, entries]);
+    if (whole === drawn) return;
+    drawn = whole;
     const moved = opened !== open;
     open = opened;
     element.hidden = !entries.length && !shown.size;

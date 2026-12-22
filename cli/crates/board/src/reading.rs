@@ -114,6 +114,7 @@ fn aside(runner: &Runner, (id, number): (&str, u64), event: &Value) -> bool {
             runner.store.later(id);
         }
         "busy" => {}
+        "carrying" => runner.carrying((id, number), event),
         "log" => runner.looks.found(event),
         "job" => {
             if runner.with_live((id, number), |_| ()).is_some() {
@@ -152,6 +153,15 @@ fn heard(runner: &Runner, live: (&str, u64), event: &Value) {
         return;
     }
     let id = live.0;
+    if !text(event, "thread").is_empty() {
+        if runner.with_live(live, |_| ()).is_some() {
+            let root = runner.store.get(id);
+            let root = root.map_or_else(String::new, |card| card.text("worktree").to_string());
+            runner.agents.heard(id, event, root.as_ref());
+        }
+        return;
+    }
+    let event = &runner.apart(live, event);
     let folded = runner.with_live(live, |live| {
         let told = runner.folded(id, &mut live.folded, event);
         told.then(|| (live.folded.asked.clone(), live.console))

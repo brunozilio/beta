@@ -50,6 +50,9 @@ fn brief(args: &Value) -> String {
 
 impl Front for Inner<'_> {
     fn show(&self, event: &Show) {
+        if self.follows {
+            self.outer.within(self.id, event);
+        }
         match event {
             Show::Call { name, args, .. } => self.outer.show(&Show::AgentStep {
                 id: self.id,

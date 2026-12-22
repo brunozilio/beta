@@ -73,6 +73,7 @@ impl Runner {
             console: false,
             outdated: false,
             lines: lines.into_iter().collect(),
+            carrying: None,
         };
         self.live().insert(id.to_string(), live);
         let now = self.person(id);

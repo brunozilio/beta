@@ -1,3 +1,4 @@
+use crate::agents::Agents;
 use crate::card::Card;
 use crate::dialogs::message;
 use crate::events::{Folded, fold};
@@ -5,7 +6,7 @@ use crate::jobs::{Looks, lost};
 use crate::machine::{Programs, now};
 use crate::mapping;
 use crate::people::Person;
-use crate::snippet::place;
+use crate::snippet::placed;
 use crate::store::Store;
 use crate::tally;
 use crate::value::{figure, string, text};
@@ -17,7 +18,6 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::Instant;
 
-const PLACED: usize = 6;
 const ARGUMENT: usize = 100_000;
 
 #[derive(Debug, Clone, Default)]
@@ -83,6 +83,7 @@ pub(crate) struct Live {
     pub(crate) console: bool,
     pub(crate) outdated: bool,
     pub(crate) lines: VecDeque<String>,
+    pub(crate) carrying: Option<String>,
 }
 
 impl Live {
@@ -102,13 +103,7 @@ pub struct Runner {
     pub(crate) stopping: AtomicBool,
     people: Mutex<HashMap<String, Person>>,
     pub(crate) looks: Looks,
-}
-
-fn placed(items: &mut [Value], root: &Path) {
-    let latest = items.iter_mut().rev().take(PLACED);
-    for item in latest.filter(|item| item.get("place").is_none()) {
-        place(item, root);
-    }
+    pub(crate) agents: Agents,
 }
 
 pub fn commanded(line: &str) -> bool {
@@ -127,6 +122,7 @@ impl Runner {
             stopping: AtomicBool::new(false),
             people: Mutex::new(HashMap::new()),
             looks: Looks::default(),
+            agents: Agents::default(),
         })
     }
 
@@ -187,6 +183,9 @@ impl Runner {
             live.input.is_none() || (!running && (other || live.outdated))
         });
         let former = if stale { live.remove(id) } else { None };
+        if former.is_some() {
+            self.agents.lost(id);
+        }
         self.store.change(id, |card| {
             if former.is_some() {
                 lost(card);

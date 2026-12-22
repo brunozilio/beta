@@ -1,3 +1,4 @@
+import { pendingAsk } from "./asking.js";
 import { within } from "./permitted.js";
 
 export const LINGER = 4000;
@@ -37,12 +38,37 @@ function entryOf(card, job) {
   };
 }
 
+function agentEntry(card, item) {
+  const running = item.status === "running";
+  return {
+    key: `${card.id}:${item.call}:${item.at}`,
+    part: { kind: "agent", id: item.call },
+    name: item.label || item.call,
+    whole: item.label || item.call,
+    at: Number(item.at) || 0,
+    ended: Number(item.ended) || 0,
+    running,
+    failed: item.status === "failed" && !item.stopped,
+    waits: running && Boolean(pendingAsk(card, item.call)),
+  };
+}
+
+function agentsOf(card) {
+  const last = new Map();
+  for (const item of card.items || []) if (item.kind === "agent" && item.own && item.call) last.set(item.call, item);
+  return [...last.values()].map((item) => agentEntry(card, item));
+}
+
+export const partEntry = (card, part) => (card && part ? allOf(card).findLast((each) => each.part.kind === part.kind && each.part.id === part.id) || null : null);
+
+const allOf = (card) => [...jobsKept(card).map((job) => entryOf(card, job)), ...agentsOf(card)];
+
 const stands = (each, seen, now) => each.running || (each.failed && !seen(each.key)) || now - each.ended < LINGER;
 
 export function apartOf(card, { seen = () => false, now = Date.now() } = {}) {
   if (!card || card.column === "done") return [];
-  const all = jobsKept(card).map((job) => entryOf(card, job));
-  const first = (each) => (each.waits || each.failed ? 0 : 1);
+  const all = allOf(card);
+  const first = (each) => (each.waits ? 0 : each.failed ? 1 : 2);
   return all.filter((each) => stands(each, seen, now)).sort((a, b) => first(a) - first(b) || a.at - b.at);
 }
 

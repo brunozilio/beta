@@ -125,6 +125,7 @@ impl Board {
             readers: Arc::default(),
             people: Arc::clone(&people),
         });
+        flow.runner.agents.kept_in(flow.data.join("agents"));
         let (stopping, stopped) = channel();
         let accounts = Arc::new(Accounts::new(&program, flow.programs.clone()));
         let mine = Mine::new(flow.clone(), Arc::clone(&accounts), listeners.clone());

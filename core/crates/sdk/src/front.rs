@@ -108,4 +108,6 @@ pub trait Front: Send + Sync {
     fn heard(&self, _id: &str) -> Option<String> {
         None
     }
+
+    fn within(&self, _id: &str, _event: &Show) {}
 }

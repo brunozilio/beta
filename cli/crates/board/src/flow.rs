@@ -1,4 +1,5 @@
 use crate::acts::Noted;
+use crate::agents::CARRIED;
 use crate::card::{Card, mode_for, spoken};
 use crate::delivery::Delivery;
 use crate::fixing::spoken_over;
@@ -240,6 +241,15 @@ impl Flow {
         Ok(())
     }
 
+    fn carried(&self, id: &str) -> Result<(), String> {
+        let card = self.card(id)?;
+        let pull = card.0.get("pull").is_some_and(|pull| *pull != Value::Null);
+        match pull && card.is("state", "idle") {
+            true => self.delivery.publish(self, id),
+            false => Ok(()),
+        }
+    }
+
     pub(crate) fn finished(&self, id: &str, ended: &Ended) -> Result<(), String> {
         self.mapped(id, ended);
         self.delivery.measure(self, id)?;
@@ -247,6 +257,9 @@ impl Flow {
         let kept = self.remember(id, &ended.folded.facts);
         if ended.ok && self.drained(id) {
             return kept;
+        }
+        if ended.line == CARRIED {
+            return self.carried(id);
         }
         if commanded(&ended.line) && result.is_none_or(str::is_empty) {
             return kept;

@@ -12,6 +12,8 @@ const TAIL: u64 = 4_000;
 pub trait Telling: Sync {
     fn tell(&self, event: Value);
     fn named(&self, job: &str) -> Option<String>;
+    fn say_to(&self, thread: &str, said: &str);
+    fn halt(&self, thread: &str);
 }
 
 impl<W: Write + Send> Telling for Printer<W> {
@@ -21,6 +23,14 @@ impl<W: Write + Send> Telling for Printer<W> {
 
     fn named(&self, job: &str) -> Option<String> {
         self.named(job)
+    }
+
+    fn say_to(&self, thread: &str, said: &str) {
+        self.tell_agent(thread, said);
+    }
+
+    fn halt(&self, thread: &str) {
+        self.stop_agent(thread);
     }
 }
 
@@ -91,6 +101,8 @@ impl Beside<'_> {
         let word = |name: &str| said.get(name).and_then(Value::as_str).unwrap_or("");
         match word("type") {
             "look" => self.look(said),
+            "tell" => self.printer.say_to(word("thread"), word("text")),
+            _ if !word("thread").is_empty() => self.printer.halt(word("thread")),
             _ => {
                 let _ = self.shell.stop(word("job"));
             }
