@@ -57,10 +57,12 @@ const PEOPLE: [(&str, u32); 10] = [
     ("profile photo", 2),
     ("profile photo remove", 2),
 ];
-const ENTITIES: [(&str, u32); 15] = [
+const ENTITIES: [(&str, u32); 17] = [
     ("project create", 1),
     ("project change", 3),
     ("project remove", 4),
+    ("rule add", 3),
+    ("rule remove", 3),
     ("github connect", 8),
     ("github disconnect", 9),
     ("jira query", 3),

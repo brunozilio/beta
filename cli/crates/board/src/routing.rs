@@ -58,6 +58,8 @@ pub(crate) const ROUTES: &[&str] = &[
     "PUT /api/profile/photo",
     "DELETE /api/profile/photo",
     "PUT /api/squad",
+    "GET /api/rules",
+    "DELETE /api/rules",
     "PUT /api/cards/:id/brief",
     "PUT /api/profile/email",
     "GET /api/squad/files",

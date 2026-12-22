@@ -204,3 +204,13 @@ the second opinion took too long; ask again or choose another model	le deuxième
 there are no changes to read yet	il n'y a pas encore de changements à lire
 these changes are too big for a second opinion; review them by hand	ces changements sont trop gros pour un deuxième avis ; relisez-les à la main
 wait for the agent to finish, then ask for a second opinion	attendez que l'agent termine, puis demandez un deuxième avis
+Always accepted	Toujours accepté
+Accepted by a rule	Accepté par une règle
+a squad holds at most 50 rules; remove one first	une squad garde au plus 50 règles ; retirez-en une d'abord
+accept it a few more times before making a rule of it	acceptez-le encore quelques fois avant d'en faire une règle
+it is too large	il est trop volumineux
+name the squad and the rule to remove	indiquez la squad et la règle à retirer
+only an operator may make a rule; accept this one instead	seul un opérateur peut créer une règle ; acceptez seulement celle-ci
+that rule was already removed	cette règle a déjà été retirée
+this cannot become a rule; accept it instead	ceci ne peut pas devenir une règle ; acceptez-le cette fois
+your rules cover only the tasks you own; accept this one instead	vos règles ne couvrent que vos tâches ; acceptez seulement celle-ci

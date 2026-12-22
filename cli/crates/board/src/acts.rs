@@ -66,6 +66,7 @@ fn answer(call: &Call, card: Option<&Card>) -> Act {
     match (text(ask, "ask"), text(body, "choice")) {
         ("permission", "yes") => act("approve", tool()),
         ("permission", "always") => act("always allow", tool()),
+        ("permission", "rule") => act("rule add", tool()),
         ("permission", _) => act("deny", tool()),
         ("question", _) if body.get("dismiss") == Some(&json::Value::Bool(true)) => {
             act("dismiss", Vec::new())
@@ -169,6 +170,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
         "PUT /api/profile" => act("profile name", Vec::new()),
         "PUT /api/profile/photo" => act("profile photo", Vec::new()),
         "DELETE /api/profile/photo" => act("profile photo remove", Vec::new()),
+        "DELETE /api/rules" => act("rule remove", crate::trusting::named(&call.body)),
         "PUT /api/squad" => act(
             "squad switch",
             vec![("squad", text(&call.body, "id").to_string())],

@@ -65,6 +65,10 @@ impl Board {
     fn answered(&self, call: &Call) -> Told {
         let number = whole(&call.body, "asked");
         let number = number.ok_or_else(|| refuse(400, "name the question being answered"))?;
+        if text(&call.body, "choice") == "rule" {
+            self.flow.ruled(call.person, call.id, number)?;
+            return self.after(call, Ok(()));
+        }
         let done = self.flow.answer(call.person, call.id, number, &call.body);
         self.after(call, done)
     }

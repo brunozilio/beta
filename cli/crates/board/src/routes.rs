@@ -144,6 +144,7 @@ impl Board {
             route if route.contains("/api/jira/") => self.jira_call(call),
             route if route.contains("/api/folders") => self.folder_call(call),
             route if route.contains("/api/inbox") => self.inbox_call(call),
+            "GET /api/rules" | "DELETE /api/rules" => self.rules_call(call),
             "PUT /api/squad" => self.squad_call(call),
             "GET /api/squad/files" => self.squad_files(call),
             route if route.contains("/api/company") => self.company_call(call),
