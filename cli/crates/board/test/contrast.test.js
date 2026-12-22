@@ -34,6 +34,17 @@ function painted(hue, saturation, light) {
 }
 
 for (const theme of ["dark", "light"]) {
+  test(`what was travelled of the stages' line stands out from what is ahead, still in sight, in the ${theme} theme`, () => {
+    const sheet = css("task");
+    const line = (name) => colour(theme, sheet.match(new RegExp(`--line-${name}: var\\((--[\\w-]+)\\)`))[1]);
+    const panel = colour(theme, "--bg-panel");
+    const [done, ahead] = [line("done"), over(line("ahead"), panel)];
+    assert.ok(contrast(done, panel) >= 4.5);
+    assert.ok(contrast(ahead, panel) >= 1.4);
+    assert.ok(contrast(done, ahead) >= 3);
+    assert.match(sheet, /forced-colors: active\) \{\s*\.task-stages \{ --line-done: CanvasText; --line-ahead: GrayText; \}/);
+  });
+
   test(`an unread count reads on its own tint in the ${theme} theme`, () => {
     const text = colour(theme, "--unread");
     const tint = Number(css("inbox").match(/\.side-item\.unread \.side-count \{[^}]*var\(--unread\) (\d+)%/)[1]) / 100;

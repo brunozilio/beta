@@ -76,7 +76,8 @@
   .task-next[hidden] { display: none; }
 
   .view-pane.narrow :is(.task-stages, .changes.sized, .rv-side).over:not([hidden]) { width: calc(100% - 48px); padding-bottom: 24px; box-shadow: 0 0 0 100vmax var(--bg-scrim); }
-  .stage-head, .step { min-height: 44px; }
+  .task-stages { --stage-h: 44px; }
+  .step { min-height: 44px; }
 
   .sel { max-height: min(calc(100dvh - 88px), var(--sel-free, 100dvh)); }
   .sel-row, .sel-row.two { min-height: 44px; align-items: center; }

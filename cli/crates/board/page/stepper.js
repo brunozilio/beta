@@ -18,21 +18,24 @@ export function stageNow(stage, tone) {
   return h(`span.stage-at${TONES[tone] ? `.${tone}` : ""}`, { role: "img", "aria-label": label, "data-tip": label }, stageMark(stage.mark || stage.id));
 }
 
+const done = (each) => each.state === "done";
+
 export function stepRow(each, onStep) {
-  const done = each.reading && each.state === "done";
+  const read = each.reading && done(each);
   const inside = [
-    h("span.step-i", done ? { role: "img", "aria-label": t("Reviewed") } : {}, MARKS[each.state]()),
+    h("span.step-i", read ? { role: "img", "aria-label": t("Reviewed") } : {}, MARKS[each.state]()),
     h("span.step-name", {}, each.name),
     each.side ? h("span.step-side", {}, each.side) : null,
   ];
-  if (!each.at) return h("li", {}, h(`div.step.${each.state}.still`, tipOf(each), inside));
-  return h("li", {}, h(`button.step.${each.state}${each.on ? ".on" : ""}`, { type: "button", ...tipOf(each), "data-focus": each.key, "aria-current": each.on ? "step" : null, onclick: (event) => onStep(each.at, event) }, inside));
+  const row = `li${done(each) ? ".done" : ""}${each.fill ? ".fill" : ""}`;
+  if (!each.at) return h(row, {}, h(`div.step.${each.state}.still`, tipOf(each), inside));
+  return h(row, {}, h(`button.step.${each.state}${each.on ? ".on" : ""}`, { type: "button", ...tipOf(each), "data-focus": each.key, "aria-current": each.on ? "step" : null, onclick: (event) => onStep(each.at, event) }, inside));
 }
 
 export function stagesPane(stages, { onStage, onStep }) {
   return stages.map((stage) =>
     h(
-      `section.stage-part.${stage.when}${stage.shown ? ".on" : ""}${TONES[stage.tone] ? `.${stage.tone}` : ""}`,
+      `section.stage-part.${stage.when}${stage.shown ? ".on" : ""}${TONES[stage.tone] ? `.${stage.tone}` : ""}${stage.fill ? ".fill" : ""}`,
       {},
       h(
         "h2",
@@ -52,7 +55,7 @@ export function stagesPane(stages, { onStage, onStep }) {
           stage.side ? h("span.stage-side", {}, stage.side) : null,
         ),
       ),
-      stage.shown && stage.steps.length ? h("ol.steps", { "aria-label": stage.name }, stage.steps.map((each) => stepRow(each, onStep))) : null,
+      stage.shown && stage.steps.length ? h(`ol.steps${stage.grow ? ".grow" : ""}`, { "aria-label": stage.name }, stage.steps.map((each) => stepRow(each, onStep))) : null,
     ),
   );
 }
