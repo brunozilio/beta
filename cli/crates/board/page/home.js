@@ -55,17 +55,18 @@ export function mountHome(box, ctx) {
   function usage(account) {
     const shown = shownOf(account.windows);
     const bars = shown.map((each) => h("div.set-use", {}, h("span", {}, shortOf(each)), meter(each.used), h("em", {}, `${shareOf(each.used)}%`)));
-    return h("div.home-ai", { role: "group", "aria-label": account.label }, h("span.set-tile", {}, logo(account.id)), h("div", {}, h("strong", {}, account.label), account.error ? h("p.set-problem", {}, account.error) : bars.length ? bars : account.plan ? h("p.set-quiet", {}, account.plan) : null));
+    const quiet = account.reading ? t("Loading…") : account.plan;
+    return h("div.home-ai", { role: "group", "aria-label": account.label }, h("span.set-tile", {}, logo(account.id)), h("div", {}, h("strong", {}, account.label), account.error ? h("p.set-problem", {}, account.error) : bars.length ? bars : quiet ? h("p.set-quiet", {}, quiet) : null));
   }
 
   function paintAccounts() {
     const told = ctx.pulse.of("accounts");
-    if (told.problem) return replace(accounts.body, broken(told.problem, () => ctx.pulse.load("accounts")));
-    if (!told.value) return;
+    const failed = told.problem ? broken(told.problem, () => ctx.pulse.load("accounts")) : null;
+    if (!told.value) return failed ? replace(accounts.body, failed) : undefined;
     const { ai, tools } = connectedOf(told.value);
     const named = (tool) => (told.value.catalog || []).find((each) => each.name === tool.name);
     const marks = tools.map((tool) => h("span.set-tile", { role: "img", "aria-label": named(tool)?.label || tool.name, "data-tip": named(tool)?.label || tool.name }, named(tool) ? markOf(named(tool)) : plug()));
-    replace(accounts.body, inOrder(ai).map(usage), marks.length ? h("div.home-tools", {}, marks) : null, ai.length || tools.length ? null : h("p.set-quiet", {}, t("None connected")));
+    replace(accounts.body, inOrder(ai).map(usage), marks.length ? h("div.home-tools", {}, marks) : null, ai.length || tools.length ? null : h("p.set-quiet", {}, t("None connected")), failed);
   }
 
   function paint(name) {

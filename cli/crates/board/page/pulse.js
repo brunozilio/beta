@@ -17,7 +17,25 @@ async function chrome() {
   return answer.json();
 }
 
-const SOURCES = { keys, chrome, accounts: () => api("GET", "/api/accounts") };
+const SOURCES = { keys, chrome };
+
+const told = (asking) => asking.then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
+
+function unread(found) {
+  return { ...found, accounts: (found.accounts || []).map(({ reading, ...each }) => each) };
+}
+
+export async function accountsIn(asks, known, show) {
+  const ask = (...more) => told(api("GET", `/api/accounts${[...asks, ...more].map((each, at) => (at ? "&" : "?") + each).join("")}`));
+  let over = false;
+  const listed = known ? null : ask("listed=1").then(({ value }) => (value && !over && show(value), value));
+  const whole = await ask();
+  over = true;
+  if (!whole.problem) return whole;
+  const early = await listed;
+  const value = known || (early && unread(early));
+  return value ? { value, problem: whole.problem } : whole;
+}
 
 export function createPulse() {
   const held = {};
@@ -25,15 +43,21 @@ export function createPulse() {
   const asked = {};
   const wanted = () => (state.may.drive ? ["keys", "chrome", "accounts"] : ["keys"]);
 
-  function keep(name, told) {
-    held[name] = told;
+  function keep(name, found) {
+    held[name] = found;
     for (const hear of [...heard]) hear(name);
+  }
+
+  function accounts(last) {
+    const { value, partial } = held.accounts || {};
+    return accountsIn([], partial ? null : value, (listed) => last() && keep("accounts", { value: listed, partial: true }));
   }
 
   async function load(name) {
     const ticket = (asked[name] = (asked[name] || 0) + 1);
-    const told = await SOURCES[name]().then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
-    if (ticket === asked[name]) keep(name, told);
+    const last = () => ticket === asked[name];
+    const found = await (name === "accounts" ? accounts(last) : told(SOURCES[name]()));
+    if (last()) keep(name, found);
   }
 
   return {
@@ -44,7 +68,7 @@ export function createPulse() {
       asked[name] = (asked[name] || 0) + 1;
       keep(name, { value });
     },
-    settled: () => wanted().every((name) => held[name]),
+    settled: () => wanted().every((name) => held[name] && !held[name].partial),
     hear: (work) => (heard.add(work), () => heard.delete(work)),
   };
 }

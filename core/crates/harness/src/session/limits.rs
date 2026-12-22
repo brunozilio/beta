@@ -1,3 +1,4 @@
+use super::catalog::{Unlisted, refused, renewed};
 use super::{Host, Session, split};
 use crate::engine::ctx;
 use sdk::{Config, Plan, Provider, Settings};
@@ -17,8 +18,19 @@ impl Session<'_> {
     }
 
     pub fn plan_limits_of(&self, id: &str, language: &str) -> Result<Plan, String> {
-        self.limits_of(id)
-            .and_then(|limits| limits.read(self.host, language))
+        let mut limits = self.limits_of(id)?;
+        let unread = match limits.asked(self.host, language) {
+            Ok(plan) => return Ok(plan),
+            Err(unread) => unread,
+        };
+        let ctx = ctx(self.host, &limits.settings);
+        let provider = limits.provider.as_ref();
+        if !unread.renewable || !renewed(provider, &ctx, &mut limits.config)? {
+            return Err(unread.message);
+        }
+        let instance = self.parts.found(id)?;
+        instance.credentials.put(&limits.config)?;
+        limits.read(self.host, language)
     }
 
     pub(super) fn limits(&self) -> Result<Limits, String> {
@@ -48,9 +60,13 @@ fn silent(id: &str) -> String {
 
 impl Limits {
     pub(super) fn read(&self, host: &Host, language: &str) -> Result<Plan, String> {
+        self.asked(host, language).map_err(|unread| unread.message)
+    }
+
+    fn asked(&self, host: &Host, language: &str) -> Result<Plan, Unlisted> {
         let id = &self.id;
         let Some(limits) = self.provider.plan_limits() else {
-            return Err(silent(id));
+            return Err(silent(id).into());
         };
         let ctx = ctx(host, &self.settings);
         let call = limits
@@ -61,14 +77,18 @@ impl Limits {
             None => host.http.get(&call.url, &call.headers)?,
         };
         if reply.status >= 400 {
-            return Err(format!(
+            let message = format!(
                 "{id} refused the plan limits (HTTP {}); try again, or sign in again with /provider {id}",
                 reply.status
-            ));
+            );
+            return Err(Unlisted {
+                message,
+                ..refused(self.provider.as_ref(), reply.status, &reply.body)
+            });
         }
         let value = json::parse(&reply.body).map_err(|_| {
             format!("{id} answered the plan limits with something that is not JSON")
         })?;
-        limits.windows(&ctx, &value, language)
+        Ok(limits.windows(&ctx, &value, language)?)
     }
 }

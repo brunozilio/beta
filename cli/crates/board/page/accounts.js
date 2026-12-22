@@ -1,10 +1,11 @@
 import { createRun } from "./accountrun.js";
 import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought } from "./accountview.js";
 import { accountDetail, accountRow, markFor } from "./accountrows.js";
-import { api, state } from "./app.js";
+import { state } from "./app.js";
 import { ownNotes } from "./connect.js";
 import { h, icon, replace } from "./dom.js";
 import { githubSession } from "./hub.js";
+import { accountsIn } from "./pulse.js";
 import { broken, pageHead, repaint, scope, waitingLines } from "./setkit.js";
 import { t } from "./words.js";
 
@@ -21,6 +22,8 @@ export function mountAccounts(box, ctx) {
     server: manages ? createRun({ server: true, changed: paint, closed: refocus, finished: (made) => settled("server", made) }) : null,
   };
   let server = null;
+  let partial = false;
+  let asked = 0;
   let problem = "";
   let hub = null;
   let opened = "";
@@ -39,11 +42,16 @@ export function mountAccounts(box, ctx) {
 
   async function loadServer(fresh) {
     if (!manages || (!owns && !fresh)) return;
-    const told = await api("GET", "/api/accounts?of=server&fresh=1").then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
-    if (gone) return;
+    const ticket = (asked += 1);
+    const last = () => !gone && ticket === asked;
+    const show = (listed) => last() && ((server = listed), (partial = true), paint());
+    const known = owns ? !partial && server : ctx.pulse.of("accounts").value;
+    const told = await accountsIn(fresh ? ["of=server", "fresh=1"] : ["of=server"], known, show);
+    if (!last()) return;
     problem = told.problem || "";
     server = told.value || server;
-    if (told.value && !owns) ctx.pulse.learn("accounts", told.value);
+    partial = false;
+    if (told.value && !told.problem && !owns) ctx.pulse.learn("accounts", told.value);
     paint();
   }
 
@@ -132,7 +140,8 @@ export function mountAccounts(box, ctx) {
     const all = rows();
     const part = (name, some) => (some.length ? [h("h2.set-part", {}, name), h("ul.set-list", {}, some.map((row) => item(row, all)))] : null);
     const none = all.length ? null : h("p.set-quiet", {}, t("None connected"));
-    repaint(list, () => replace(list, part(t("To think"), all.filter((each) => each.kind === "ai")), part(t("To work"), all.filter((each) => each.kind !== "ai")), none, problem ? broken(problem, () => loadServer(true)) : null));
+    const failed = [told.problem ? broken(told.problem, () => ctx.pulse.load("accounts")) : null, problem ? broken(problem, () => loadServer(true)) : null];
+    repaint(list, () => replace(list, part(t("To think"), all.filter((each) => each.kind === "ai")), part(t("To work"), all.filter((each) => each.kind !== "ai")), none, failed));
   }
 
   function offer(each) {

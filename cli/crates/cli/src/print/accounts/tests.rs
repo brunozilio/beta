@@ -1,8 +1,12 @@
-use super::{Named, account, address, asked, catalog, spent, tools};
+use super::{Named, Wanted, account, address, asked, catalog, spent, together, tools};
 use builtin::store::Source;
 use commands::views::connectors::catalog::{Catalog, Preset};
 use sdk::spend::Call;
 use sdk::{Access, Info, Plan, Usage, Window};
+use std::sync::{Mutex, mpsc};
+use std::time::Duration;
+
+const PATIENCE: Duration = Duration::from_secs(10);
 
 fn given(line: &str) -> Vec<String> {
     line.split(' ').map(str::to_string).collect()
@@ -10,9 +14,18 @@ fn given(line: &str) -> Vec<String> {
 
 #[test]
 fn the_accounts_are_asked_by_name_in_a_language() {
-    assert_eq!(asked(&given("accounts pt")).unwrap().as_deref(), Some("pt"));
+    let wanted = |language: &str, listed| {
+        Some(Wanted {
+            language: language.to_string(),
+            listed,
+        })
+    };
+    assert_eq!(asked(&given("accounts pt")).unwrap(), wanted("pt", false));
+    let listed = asked(&given("accounts pt listed")).unwrap();
+    assert_eq!(listed, wanted("pt", true));
     assert!(asked(&given("accounts")).unwrap().is_some());
     assert!(asked(&given("accounts --all")).is_err());
+    assert!(asked(&given("accounts pt all")).is_err());
     assert_eq!(asked(&given("access list")).unwrap(), None);
 }
 
@@ -58,16 +71,62 @@ fn an_account_tells_its_plan_or_why_not_beside_only_its_own_calls() {
         from: Source::Own,
     };
     assert_eq!(
-        account(&named, &Ok(plan), &spent).to_json(),
+        account(&named, Some((&Ok(plan), &spent))).to_json(),
         r#"{"id":"a","label":"A","keyed":true,"connected":true,"from":"own","calls":2,"input":20,"output":4,"cost":1,"credits":null,"plan":"Max","windows":[{"id":"week","label":"Week","used":40,"resets":null}]}"#
     );
-    let silent = account(&named, &Err("no plan".to_string()), &spent);
+    let silent = account(&named, Some((&Err("no plan".to_string()), &spent)));
     assert!(silent.to_json().ends_with(r#""error":"no plan"}"#));
-    named.connected = false;
     assert_eq!(
-        account(&named, &Ok(Plan::default()), &spent).to_json(),
-        r#"{"id":"a","label":"A","keyed":true,"connected":false}"#
+        account(&named, None).to_json(),
+        r#"{"id":"a","label":"A","keyed":true,"connected":true,"from":"own","reading":true}"#
     );
+    named.connected = false;
+    let apart = r#"{"id":"a","label":"A","keyed":true,"connected":false}"#;
+    let read = Ok(Plan::default());
+    assert_eq!(account(&named, Some((&read, &spent))).to_json(), apart);
+    assert_eq!(account(&named, None).to_json(), apart);
+}
+
+#[test]
+fn the_accounts_are_read_at_the_same_time_in_their_order_and_fail_alone() {
+    let (met, meeting) = mpsc::channel::<()>();
+    let met = Mutex::new(met);
+    let (open, gate) = mpsc::channel::<()>();
+    let gate = Mutex::new(gate);
+    let limits = |id: &str| {
+        met.lock().unwrap().clone().send(()).unwrap();
+        let waited = gate.lock().unwrap().recv_timeout(PATIENCE);
+        waited.map_err(|_| "never let go".to_string())?;
+        match id {
+            "b" => Err("down".to_string()),
+            _ => Ok(Plan {
+                plan: Some(id.to_string()),
+                windows: Vec::new(),
+            }),
+        }
+    };
+    let ids = [Some("a"), None, Some("b"), Some("c")];
+    let (read, arrived) = together(&ids, &limits, || {
+        let all = (0..3).all(|_| meeting.recv_timeout(PATIENCE).is_ok());
+        for _ in 0..3 {
+            open.send(()).unwrap();
+        }
+        all
+    });
+    assert!(arrived, "an account waited for another");
+    let named = |plan: &str| {
+        Ok(Plan {
+            plan: Some(plan.to_string()),
+            windows: Vec::new(),
+        })
+    };
+    let expected = [
+        named("a"),
+        Ok(Plan::default()),
+        Err("down".to_string()),
+        named("c"),
+    ];
+    assert_eq!(read, expected);
 }
 
 #[test]

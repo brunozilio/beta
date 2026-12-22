@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 const LIFE: Duration = Duration::from_secs(60);
 const TERMINAL_ONLY: &str = "local";
 
-type Whose = (String, String);
+type Whose = (String, String, bool);
 
 pub struct Accounts {
     program: PathBuf,
@@ -31,7 +31,7 @@ impl Accounts {
     }
 
     pub fn forget(&self, person: &str) {
-        self.cached().retain(|(whose, _), _| whose != person);
+        self.cached().retain(|(whose, ..), _| whose != person);
     }
 
     pub fn forget_all(&self) {
@@ -41,23 +41,30 @@ impl Accounts {
     pub fn read(
         &self,
         home: &Path,
-        language: &str,
+        (language, listed): (&str, bool),
         person: Option<(&str, &str)>,
     ) -> Result<Value, String> {
         let whose = person.map_or("", |(id, _)| id).to_string();
-        let key = (whose, language.to_string());
+        let key = (whose, language.to_string(), listed);
         let young = |(at, found): &(Instant, Value)| (at.elapsed() < LIFE).then(|| found.clone());
         if let Some(found) = self.cached().get(&key).and_then(young) {
             return Ok(found);
         }
-        let found = self.asked(home, language, person.map(|(_, lent)| lent))?;
+        let lent = person.map(|(_, lent)| lent);
+        let found = self.asked(home, (language, listed), lent)?;
         self.cached().insert(key, (Instant::now(), found.clone()));
         Ok(found)
     }
 
-    fn asked(&self, home: &Path, language: &str, lent: Option<&str>) -> Result<Value, String> {
+    fn asked(
+        &self,
+        home: &Path,
+        (language, listed): (&str, bool),
+        lent: Option<&str>,
+    ) -> Result<Value, String> {
         let program = self.program.to_string_lossy();
-        let line = [&*program, "accounts", language];
+        let mut line = vec![&*program, "accounts", language];
+        line.extend(listed.then_some("listed"));
         let variable = variable();
         let extra = lent.map(|lent| (variable.as_str(), lent));
         let ran = self
