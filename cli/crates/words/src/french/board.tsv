@@ -356,7 +356,6 @@ No changes to review	Aucune modification à relire
 Notes	Notes
 Opening…	Ouverture…
 Pull request #{} merged	Pull request #{} fusionnée
-Pushed the branch	Branche envoyée
 Rebase and merge	Rebase et fusionner
 Renamed	Renommé
 Request changes	Demander des modifications
@@ -999,3 +998,6 @@ Updated in memory	Mis à jour en mémoire
 Removed from memory	Retiré de la mémoire
 Fix all	Tout corriger
 sent every finding to be fixed	a envoyé tous les constats à corriger
+Approve and open PR	Approuver et ouvrir la PR
+Pull request not opened	Pull request non ouverte
+opened a pull request without a review	a ouvert une pull request sans revue

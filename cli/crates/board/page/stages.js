@@ -1,7 +1,7 @@
 import { FILLED, STAGES, columnsOf } from "./cardview.js";
 import { brandOf } from "./logos.js";
 import { alone, readingName } from "./models.js";
-import { conflicted, delivering, eventOf, cleared, doubts, finishing, fixingOf, inReview, isOpen, merged, pullNext, pullsOf, readingNow } from "./pulls.js";
+import { conflicted, delivering, eventOf, cleared, doubts, finishing, fixingOf, inReview, isOpen, merged, pullNext, pullsOf, readingNow, unopened } from "./pulls.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
 
@@ -141,15 +141,14 @@ export function opinionStep(card) {
   return cleared(card) ? told("done") : [];
 }
 
-function reviewStage(card, when, live) {
+function reviewStage(card, when) {
   const pull = card.pull;
   if (shipping(card)) return [step(t("Review clusters"), "todo")];
   const over = pull?.state === "MERGED" || when === "past";
-  const opening = when === "now" && live === "work" ? "work" : "todo";
-  const reading = when === "now" && pull?.state === "OPEN" && !(card.gate && readingNow(card)) ? "need" : "todo";
+  const reading = when === "now" && (pull?.state === "OPEN" || unopened(card)) && !(card.gate && readingNow(card)) ? "need" : "todo";
   const checks = when === "now" && pull?.checks === "failing" ? "fail" : "todo";
-  const opened = over && !pull ? [] : [step(t("Open pull request"), pull ? "done" : opening, pulled(card.items, "opened"))];
-  return [...opened, ...opinionStep(card), step(t("Review clusters"), over ? "done" : reading), step(t("Approve"), over ? "done" : checks)];
+  const opened = pull ? [step(t("Open pull request"), "done", pulled(card.items, "opened"))] : [];
+  return [...opened, ...opinionStep(card), step(t("Review clusters"), over ? "done" : reading), ...(pull ? [step(t("Approve"), over ? "done" : checks)] : [])];
 }
 
 export function deploysOf(card) {
@@ -184,7 +183,7 @@ function deliverySteps(card) {
   const checks = fixingOf(card) === "checks" ? "work" : any("failing") ? "fail" : any("pending") ? "work" : "done";
   const conflict = fixingOf(card) === "conflict" ? "work" : open.some(conflicted) ? "fail" : "";
   return [
-    step(t("Pull request"), "done", pulled(card.items, "opened")),
+    step(t("Pull request"), { reopen: "fail", opening: "work" }[next] || "done", pulled(card.items, "opened")),
     open.some((pull) => pull.checks) ? step(t("Checks"), checks, eventOf(card, "checks")?.id || null) : null,
     conflict ? step(t("Conflict"), conflict, eventOf(card, "conflict")?.id || null) : null,
     step(t("Merge"), ["merge", "review"].includes(next) ? "need" : "todo"),

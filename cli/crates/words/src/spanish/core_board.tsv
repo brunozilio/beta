@@ -255,3 +255,5 @@ no such agent in this task	ese agente no existe en esta tarea
 that agent has left; ask the main one	ese agente ya se fue; pide al principal
 that agent is no longer running	ese agente ya no se está ejecutando
 the changes moved since; reload the review	los cambios se movieron desde entonces; recarga la revisión
+No commits on the branch, so there is nothing to review	Ningún commit en la rama, así que no hay nada que revisar
+there is nothing on the branch to open a pull request with	no hay nada en la rama para abrir un pull request

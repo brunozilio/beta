@@ -611,3 +611,37 @@ fn a_person_finishes_the_review_of_the_changes_as_they_are_and_may_take_it_back(
     assert_eq!(bench.gate("done"), "");
     bench.board.stop();
 }
+
+#[test]
+fn a_reading_that_finds_nothing_ends_the_review_and_one_that_does_waits_until_it_is_ignored() {
+    let bench = bench("alone-ends");
+    bench.reviewer("b:one");
+    bench.board.flow.store.change(&bench.id, |card| {
+        card.say("column", "review");
+        crate::reviewing::opens(card);
+        crate::owing::owe(card, crate::owing::READING, parsed("{}"));
+    });
+    answer(
+        &bench.folder,
+        r#"{\"findings\":[{\"title\":\"Two\",\"file\":\"a.ts\",\"side\":\"new\",\"line\":2}]}"#,
+    );
+    bench.board.flow.read_due(&bench.id);
+    waited(|| bench.board.working() == 0);
+    assert_eq!(
+        (bench.state().as_str(), bench.gate("failed")),
+        ("done", String::new())
+    );
+    assert_eq!(bench.act("ignore").0, 200);
+    waited(|| bench.board.working() == 0);
+    assert!(!bench.gate("failed").is_empty());
+    answer(&bench.folder, r#"{\"findings\":[]}"#);
+    bench.board.flow.store.change(&bench.id, |card| {
+        crate::reviewing::tell(card, "failed", "");
+        crate::owing::owe(card, crate::owing::READING, parsed("{}"));
+    });
+    bench.writes("one\nthree\n");
+    bench.board.flow.read_due(&bench.id);
+    waited(|| bench.board.working() == 0 && bench.readings() == 2);
+    assert!(!bench.gate("failed").is_empty());
+    bench.board.stop();
+}

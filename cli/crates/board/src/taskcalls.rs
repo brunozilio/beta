@@ -1,6 +1,7 @@
 use crate::board::Board;
 use crate::card::Card;
-use crate::due::{claimed, summary};
+use crate::concluding::skipped;
+use crate::due::claimed;
 use crate::guarding::{WORKING, free};
 use crate::images;
 use crate::lines;
@@ -75,12 +76,12 @@ impl Board {
         free(card)?;
         let claim = self.flow.store.change(call.id, claimed).flatten();
         let claim = claim.ok_or_else(|| refuse(409, WORKING))?;
-        let done = self
-            .flow
-            .delivery
-            .deliver(&self.flow, call.id, &summary(card));
-        self.flow.read_due(call.id);
+        if skipped(card) {
+            (self.noted)(call.person, "review skip", &[("task", call.id)]);
+        }
+        let done = self.flow.opens_pulls(call.id);
         self.flow.paid(call.id, &claim);
+        self.flow.read_due(call.id);
         if done.is_ok() {
             let had = card.items().len();
             self.flow.store.change(call.id, |now| {

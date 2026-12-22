@@ -1,4 +1,5 @@
-import { h, icon, replace } from "./dom.js";
+import { h, replace } from "./dom.js";
+import { passed, unopened } from "./pulls.js";
 import { agentBusy } from "./stopping.js";
 import { t } from "./words.js";
 
@@ -6,14 +7,20 @@ export const SETTLE = 500;
 const REVIEWING = ["mark", "next", "view"];
 
 export function nextOf({ card, may, done, all, clustered, here }) {
+  if (unopened(card) && passed(card)) return { kind: "pull", why: "" };
   if (card.pull?.state !== "MERGED" && done < all) return { kind: clustered ? (here ? "next" : "mark") : "view", why: "" };
-  if (card.pull) return { kind: "pull", why: "" };
-  return may.drive ? { kind: "open", why: agentBusy(card) } : { kind: "", why: "" };
+  return { kind: card.pull ? "pull" : "", why: "" };
+}
+
+export function stepsOf(view) {
+  const { card, may, found = 0 } = view;
+  const ends = unopened(card) && !passed(card) && may.approve;
+  return [found > 1 && may.drive ? { kind: "fix", why: "" } : null, ends ? { kind: "finish", why: agentBusy(card) } : null, nextOf(view)].filter((each) => each?.kind);
 }
 
 const keyOf = (kind) => (REVIEWING.includes(kind) ? "step:review" : `step:${kind}`);
 
-export function createStep({ onMark, onNext, onView, onOpen, onFix, clock = Date.now }) {
+export function createStep({ onMark, onNext, onView, onFinish, onFix, clock = Date.now }) {
   const main = h("div.rv-main-step");
   const quiet = h("div.rv-verdict-row");
   const element = h("section.rv-verdict", { tabindex: "-1", "aria-label": t("Next step") }, main, quiet);
@@ -28,7 +35,7 @@ export function createStep({ onMark, onNext, onView, onOpen, onFix, clock = Date
     if (kind === "mark") return button(onMark, t("Mark reviewed"), h("kbd", { "aria-hidden": "true" }, "R"));
     if (kind === "next") return button(onNext, t("Next cluster"));
     if (kind === "view") return button(onView, t("Mark as viewed"));
-    return kind === "open" ? button(settled(onOpen), icon("pull"), busy === "deliver" ? t("Opening…") : t("Open pull request")) : null;
+    return kind === "finish" ? button(settled(onFinish), t("Approve and open PR")) : null;
   }
 
   function undoOf({ card, here }) {
@@ -37,13 +44,12 @@ export function createStep({ onMark, onNext, onView, onOpen, onFix, clock = Date
   }
 
   function update(view, actions = []) {
-    const next = nextOf(view);
-    const first = view.may.drive && view.found > 1 ? { kind: "fix", why: "" } : next;
+    const [first = { kind: "" }, ...others] = stepsOf(view);
     if (REVIEWING.includes(shown) && !REVIEWING.includes(first.kind)) since = clock();
     shown = first.kind;
     const step = actionOf(first, view);
-    const after = first === next ? null : actionOf(next, { ...view, quiet: true });
-    const row = [view.quiet ? step : null, after, undoOf(view), ...actions].filter(Boolean);
+    const after = others.map((each) => actionOf(each, { ...view, quiet: true }));
+    const row = [view.quiet ? step : null, ...after, undoOf(view), ...actions].filter(Boolean);
     keepFocus(element, () => {
       replace(main, view.quiet ? null : step);
       replace(quiet, row);

@@ -351,7 +351,7 @@ const NOT_A_SENTENCE: [&str; 16] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 39] = [
+const FOR_OTHERS: [&str; 40] = [
     " in the background",
     "(no new output)",
     "Started ",
@@ -366,6 +366,7 @@ const FOR_OTHERS: [&str; 39] = [
     "server start",
     "issue move",
     "review map",
+    "review skip",
     "diff --git ",
     "project memory",
     "project members",

@@ -1,4 +1,5 @@
 use crate::card::{Card, item_id};
+use crate::concluding::waited;
 use crate::events::Folded;
 use crate::flow::Flow;
 use crate::owing::owing;
@@ -167,8 +168,8 @@ impl Flow {
             due(card).map_or(String::new(), |due| text(due, "id").to_string())
         });
         self.turned(id, ended);
-        self.read_due(id);
         self.paid(id, &which.unwrap_or_default());
+        self.read_due(id);
     }
 
     fn recovered(&self, card: &Card) {
@@ -183,7 +184,7 @@ impl Flow {
             }
             (TURN, _) => self.turned(id, &ended),
             (DELIVERY, "idle") => {
-                if let Err(why) = self.delivery.deliver(self, id, &summary(card)) {
+                if let Err(why) = self.opens_pulls(id) {
                     self.note(id, &why);
                 }
             }
@@ -209,6 +210,9 @@ impl Flow {
         thread::spawn(move || {
             for card in caught.iter().filter(|card| !trees_of(card).is_empty()) {
                 let _ = flow.delivery.measure(&flow, card.id());
+            }
+            for card in flow.store.all().iter().filter(|card| waited(card)) {
+                flow.awaits_review(card.id());
             }
         });
     }

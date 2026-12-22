@@ -50,7 +50,8 @@ export function metaOf(item) {
   if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
   if (item.kind === "plan") return t("Plan ready");
   if (item.kind === "review" && unsettled(item.card)) return found(item.card).lead;
-  if (item.kind === "review" || item.kind === "pull") return t("Changes ready");
+  if (item.kind === "pull") return t("Pull request not opened");
+  if (item.kind === "review") return t("Changes ready");
   if (item.kind === "merge") return t("Ready to merge");
   if (FIXES[item.kind]) return troubles(item.kind, item.event).lead;
   return item.error ? firstLine(item.error.text) : t("Stopped|state");
@@ -185,7 +186,7 @@ function body(item, held) {
 function primary(item, held) {
   if (item.done) return null;
   if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review|verb"), key("↵"));
-  if (item.kind === "pull") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => openPull(item.card.id)) }, t("Open pull request"));
+  if (item.kind === "pull") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => openPull(item.card.id)) }, t("Try again"));
   if (FIXES[item.kind]) return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => askFix(item.card.id, item.kind)) }, FIXES[item.kind]());
   if (item.kind === "failed") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => retry(item)) }, icon("refresh"), t("Retry"), key("R"));
   return null;

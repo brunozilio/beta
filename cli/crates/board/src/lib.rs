@@ -15,6 +15,7 @@ mod brief;
 mod card;
 mod clock;
 mod company;
+mod concluding;
 mod console;
 mod delivery;
 mod deployments;

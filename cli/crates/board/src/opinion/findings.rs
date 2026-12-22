@@ -1,5 +1,6 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::concluding::concluded;
 use crate::machine::now;
 use crate::opinion::KEY;
 use crate::people::Person;
@@ -156,12 +157,12 @@ impl Board {
             "restore" => ("ignored", "open"),
             _ => return Err(refuse(400, ACT)),
         };
-        let done = self
-            .flow
-            .store
-            .edit(call.id, |card| put_away(card, id, away));
-        done.ok_or_else(|| refuse(404, GONE))??;
+        let done = self.flow.store.edit(call.id, |card| {
+            put_away(card, id, away).map(|()| concluded(card))
+        });
+        let claim = done.ok_or_else(|| refuse(404, GONE))??;
         self.flow.store.put(call.id);
+        self.flow.opening(call.id, claim);
         self.after(call, Ok(()))
     }
 }

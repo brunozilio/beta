@@ -31,10 +31,11 @@ export function asks(pending, root = "") {
   return { lead, why: question ? `${lead}: ${question}` : lead };
 }
 
-export function reviews(pull) {
-  const counted = Number.isFinite(pull.additions) && Number.isFinite(pull.deletions);
-  const lead = counted ? t("Review +{} −{}", pull.additions, pull.deletions) : t("Review the changes");
-  return { lead, why: `${lead} · #${pull.number}` };
+export function reviews(card) {
+  const { additions = card.added, deletions = card.removed, number } = card.pull || {};
+  const counted = Number.isFinite(additions) && Number.isFinite(deletions);
+  const lead = counted ? t("Review +{} −{}", additions, deletions) : t("Review the changes");
+  return { lead, why: number ? `${lead} · #${number}` : lead };
 }
 
 export const unsettled = (card) => Boolean(doubts(card) || (card.gate && card.opinion?.state === "failed"));
@@ -43,7 +44,7 @@ export function found(card) {
   const count = doubts(card);
   if (count) return { lead: many("{} finding", "{} findings", count) };
   if (card.gate && card.opinion?.state === "failed") return { lead: t("Reading failed") };
-  return reviews(card.pull);
+  return reviews(card);
 }
 
 export function merges(pull) {
