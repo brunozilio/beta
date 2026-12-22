@@ -32,7 +32,7 @@ pub fn reads(command: &str) -> bool {
 pub fn words(command: &str) -> Option<Vec<String>> {
     let mut segments = split::segments(command)?;
     let only = segments.pop().filter(|_| segments.is_empty())?;
-    Some(only.words)
+    only.inputs.is_empty().then_some(only.words)
 }
 
 fn reading(words: &[&str], globbed: bool) -> bool {
