@@ -238,6 +238,18 @@ fn a_task_the_board_opens_passes_every_guardrail_in_its_own_folder_alone() {
         let told = world.judged("Bash", &[("command", &command)]).join("\n");
         assert!(told.contains("blocked by the store guardrail"), "{command}");
     }
+    for command in [
+        "make check > /tmp/check.log 2>&1",
+        "grep -n FAILED /tmp/check.log",
+        "cat api/a.ts /tmp/check.log",
+        "cd /tmp && ls",
+    ] {
+        assert_eq!(world.judged("Bash", &[("command", command)]), free);
+    }
+    let outside = "cat /tmp/check.log /etc/hosts";
+    assert!(!world.judged("Bash", &[("command", outside)]).is_empty());
+    let told = world.judged("Read", &[("file_path", "/tmp/check.log")]);
+    assert!(told.join("\n").contains("there with Bash"), "{told:?}");
     std::os::unix::fs::symlink(home, format!("{root}/out")).unwrap();
     assert!(!world.write("out/people.json").is_empty());
 }

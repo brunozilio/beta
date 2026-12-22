@@ -39,6 +39,10 @@ pub(crate) fn expanded(home: &str, root: &str, path: &str) -> Option<String> {
     Some(resolve(root, &path))
 }
 
+pub(crate) fn scratch(path: &str) -> bool {
+    SCRATCH.iter().any(|folder| within(folder, path))
+}
+
 pub(super) fn within(folder: &str, path: &str) -> bool {
     let folder = resolve(folder, "");
     path == folder || folder == "/" || path.starts_with(&format!("{folder}/"))
@@ -57,9 +61,7 @@ impl Workspace {
             return false;
         };
         let added = self.added.lock().unwrap_or_else(PoisonError::into_inner);
-        within(root, &path)
-            || SCRATCH.iter().any(|folder| within(folder, &path))
-            || added.iter().any(|folder| within(folder, &path))
+        within(root, &path) || scratch(&path) || added.iter().any(|folder| within(folder, &path))
     }
 }
 

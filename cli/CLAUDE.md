@@ -979,7 +979,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   `page/words.js` takes the texts from `GET /api/words` (`learn`), and every text of the page goes through `t("… {}", value)`, `many(one, several, count)` or `around` (nodes in the holes), where what follows a `|` (`Plan|verb`) only tells two meanings of one English word apart.
   The person changes it in the menu their name opens (`page/side.js`) or in Profile (`page/profile.js`), and `respoken` in `app.js` draws the page again with what was typed and the open task (`keep` and `take` of what is mounted).
   Every request and the stream carry `language`, and `src/showing.rs` translates each reply as it leaves:
-  errors, why the program refused a tool call (one line, kept as `told` beside the untouched `output`, which the copy button gives), notes, the board's own answers, the console's prints and dialogs.
+  errors, why the program refused a tool call (one line, kept as `told` beside the untouched `output`, which the copy button gives, and only when the reason itself is translated, never a translated `blocked by the {} guardrail` before an English one; `tests/words.rs` wants every reason of `src/hooks/guardrails` and `src/modes` in every language), notes, the board's own answers, the console's prints and dialogs.
   What a task stores stays English, what goes to a model, git, GitHub or Jira too, and what a person, a model or a tool wrote is never touched;
   a form's choices keep their value beside what is `shown`. A new kind of text the server sends the page is added there.
 - The agent's commands may run in a container. `sandbox` in the person's own `config.json` (never a repository's, so a repository cannot turn it off) is `"off"`, `"docker"`, `"podman"` or an object with `runtime`, `image` (`buildpack-deps:stable`), `network` (`"on"` or `"off"`), `memory`, `cpus`, `mounts` (read only) and `environment` (names of variables to pass);
@@ -996,7 +996,9 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   `git gc` and deleting a packed branch or tag therefore fail inside.
   What the program itself starts (a background agent, a workflow run) runs outside through `shell::Grant`, which allows one exact command once;
   those processes read the same setting, and a workflow's `run` step gets a container of its own (`Sandbox::once`).
-  The file tools run outside, so the `workspace` guardrail holds them to the folder and `sandbox` refuses the computer's `/tmp`, which is not the container's.
+  The file tools run outside, so the `workspace` guardrail holds them to the folder and `sandbox` refuses them the computer's `/tmp`, which is not the container's, saying to use Bash there;
+  Bash and Monitor run inside, so `/tmp` is the container's own: they read, write and start in it (`places::temporary`), and a folder that exists only there is kept as Bash's folder until a command cannot enter it.
+  A long output is not saved in the computer's `/tmp` then (`Shell::keep`), where neither could read it.
   Not covered: what the agent writes in the workspace and a person later runs outside, a `.git/hooks` file or a script, runs with that person's rights.
 - People may sign in with their company's account. `access::SignOn` is the port (`begin` gives the address to send the browser to, `finish` turns the answer into an `Admitted`: a principal and how long it lasts), with two implementations, chosen by `served/company.rs`:
   `crates/saml` (below) and `crates/sso`, OpenID Connect's authorization code with PKCE, a state bound to the browser by a cookie and a nonce, each used once.
