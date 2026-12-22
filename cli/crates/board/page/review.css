@@ -30,8 +30,8 @@
 .rv-file-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .rv-caret { flex: none; width: 16px; height: 16px; display: grid; place-items: center; color: var(--text-3); transform: rotate(-90deg); }
 .rv-file.open .rv-caret { transform: none; }
-.rv-path { min-width: 0; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--regular) var(--ease); }
-.rv-path > span { color: var(--text-3); }
+.rv-path { display: flex; min-width: 0; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--regular) var(--ease); }
+.rv-path > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); }
 .rv-file.viewed .rv-path { color: var(--text-3); }
 .rv-badge { flex: none; height: 20px; display: inline-flex; align-items: center; padding: 0 6px; border-radius: var(--radius-xs); box-shadow: inset 0 0 0 1px var(--ring); font: 500 var(--type-small) / 1 var(--ui); color: var(--text-3); }
 .rv-file-talk { flex: none; min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 5px; border-radius: var(--radius-xs); background: var(--bg-selected); font: 600 var(--type-small) / 1 var(--ui); color: var(--unread); }

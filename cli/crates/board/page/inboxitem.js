@@ -184,7 +184,7 @@ function body(item, held) {
 
 function primary(item, held) {
   if (item.done) return null;
-  if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review"), key("↵"));
+  if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review|verb"), key("↵"));
   if (item.kind === "pull") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => openPull(item.card.id)) }, t("Open pull request"));
   if (FIXES[item.kind]) return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => askFix(item.card.id, item.kind)) }, FIXES[item.kind]());
   if (item.kind === "failed") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => retry(item)) }, icon("refresh"), t("Retry"), key("R"));

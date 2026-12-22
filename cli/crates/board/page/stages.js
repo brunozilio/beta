@@ -130,7 +130,7 @@ function buildStage(card, when) {
   return steps.map((each) => ({ ...each, state: when === "past" ? "done" : when === "next" && each.state !== "done" ? "todo" : each.state }));
 }
 
-function opinionStep(card) {
+export function opinionStep(card) {
   if (!card.gate || !card.opinion) return [];
   if (readingNow(card)) return [step(t("Second opinion"), "work")];
   if (card.opinion.state === "failed") return [step(t("Second opinion"), "fail")];
