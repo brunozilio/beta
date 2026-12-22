@@ -154,6 +154,8 @@ export function priorityOf(card) {
   return PRIORITIES.some((each) => each.id === card?.priority) ? card.priority : "none";
 }
 
+export const priorityTip = (card) => (card.priorityBy === "agent" ? t("Suggested priority") : t("Priority"));
+
 export function priorityName(level) {
   return (PRIORITIES.find((each) => each.id === level) || PRIORITIES[0]).label();
 }
