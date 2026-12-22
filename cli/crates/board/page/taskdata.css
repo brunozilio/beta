@@ -73,8 +73,9 @@
 .tl-i.pr-bad { color: var(--stop); }
 .pr-place { color: inherit; text-decoration: underline; text-decoration-color: var(--ring); text-underline-offset: 3px; border-radius: var(--radius-xs); transition: text-decoration-color var(--fade) var(--ease); }
 .pr-place:hover { text-decoration-color: currentColor; }
+.pr-acts { display: none; }
+.view-pane.narrow .pr-acts { display: flex; }
 .tl-row .pr-who { width: 20px; height: 20px; font-size: 9px; }
-.view-pane:not(.narrow) .pane-view:has(> .changes:not([hidden])) .pr-acts { display: none; }
 
 .bf-whole { display: grid; align-self: stretch; gap: 8px; min-width: 0; }
 .bf-whole > .tl-doc { overflow-wrap: anywhere; }

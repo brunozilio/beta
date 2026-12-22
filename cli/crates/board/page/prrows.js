@@ -66,10 +66,9 @@ export function ready(card) {
 
 const ACTS = { review: () => t("Review"), merge: () => t("Merge") };
 
-export function readyRow(card, { onReview, onMerge } = {}) {
+export function readyRow(card, runs = {}) {
   const next = ready(card);
   if (!READY[next]) return null;
-  const run = { review: onReview, merge: onMerge }[next];
-  const acts = run ? h("div.inset.pr-acts", {}, h("button.btn.primary", { type: "button", onclick: () => run() }, ACTS[next]())) : null;
+  const acts = runs[next] ? h("div.inset.pr-acts", {}, h("button.btn.primary", { type: "button", onclick: () => runs[next]() }, ACTS[next]())) : null;
   return h("div.tl-step.pr-ready", { "data-item": `ready-${card.pull.number}:0` }, row({ glyph: "wait", tone: "wait", lead: READY[next]() }), acts);
 }
