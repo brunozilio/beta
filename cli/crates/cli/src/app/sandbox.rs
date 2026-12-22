@@ -2,6 +2,7 @@ use json::Value;
 use local::sandbox::{Sandbox, Settings};
 
 const KEY: &str = "sandbox";
+const COMMANDS: &str = "sandbox_commands";
 const OFF: &str = "off";
 const RUNTIMES: [&str; 2] = ["docker", "podman"];
 const IMAGE: &str = "buildpack-deps:stable";
@@ -91,6 +92,19 @@ pub fn of(
             Ok(Some(sandbox.hiding(home)))
         }
         None => Ok(None),
+    }
+}
+
+pub fn contains(user: Option<&Value>, sandbox: Option<&Sandbox>) -> bool {
+    let started = std::env::var_os(toolbox::tasks::variable()).is_some();
+    started && sandbox.is_some_and(Sandbox::holds_task) && runs(user)
+}
+
+fn runs(user: Option<&Value>) -> bool {
+    let given = user.and_then(|user| user.get(COMMANDS));
+    match given {
+        None | Some(Value::Null) => true,
+        Some(given) => given.as_str() == Some("run"),
     }
 }
 

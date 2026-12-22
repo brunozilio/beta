@@ -153,7 +153,8 @@ pub(crate) fn everything<'a>(
     let signins = Signins::load(host.config.as_ref(), host.lent.vault, host.env)?;
     let providers = signins.instances(providers)?;
     let home = host.env.var("HOME").unwrap_or_default();
-    let gathered = project::gathered(host.lent.files, folders, &home);
+    let own = super::workspace::brought(&host.home, folders);
+    let gathered = project::gathered(host.lent.files, &own, &home);
     let mut own = project::layered(project::offered(brought), gathered);
     let mut problems = std::mem::take(&mut own.problems);
     let mut parts = parts(providers, services, host, (own, brought), config, mode);

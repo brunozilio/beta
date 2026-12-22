@@ -247,7 +247,9 @@ fn shows_what_changed(board: &Board, id: &str) {
 }
 
 fn heard_everything(log: &str) {
-    assert!(log.contains("gh pr create --base main --title Ship it --body-file -"));
+    assert!(log.contains(
+        "gh pr create --base main --head task/task-000000-ship-it --title Ship it --body-file -"
+    ));
     assert!(log.contains("<details><summary>Plan</summary>\n\n# The plan"));
     assert!(log.contains("--permission-mode plan --effort low --trust-workspace"));
     assert!(
@@ -1325,6 +1327,16 @@ fn a_review_map_the_agent_records_reaches_whoever_sees_the_task_with_its_capture
     let id = text(&made, "id").to_string();
     until(&board, &id, |card| kinds(card).contains(&"result"));
     let root = text(&until(&board, &id, |_| true), "worktree").to_string();
+    let base = folder.0.join("base");
+    fs::create_dir_all(&base).unwrap();
+    for line in [
+        &["git", "init", "-q", "-b", "main"][..],
+        &["git", "commit", "-q", "--allow-empty", "-m", "start"],
+        &["git", "worktree", "add", "-q", "-b", "mapped", &root],
+    ] {
+        let ran = crate::testing::programs().run(line, &base);
+        assert!(ran.ok, "{}", ran.err);
+    }
     board.flow.store.change(&id, |card| {
         let tree = format!(r#"[{{"name":"","path":"{root}","base":"","pull":null}}]"#);
         card.set("trees", parsed(&tree));

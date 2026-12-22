@@ -1,4 +1,3 @@
-use super::linked;
 use crate::sandbox::{Sandbox, Settings};
 use crate::shell::Shell;
 use sdk::ports::Shell as _;
@@ -6,6 +5,7 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use toolbox::worktree::linked;
 
 const IMAGE: &str = "buildpack-deps:stable";
 
@@ -126,7 +126,9 @@ fn a_task_folder_brings_itself_and_only_the_git_folders_of_its_own_worktrees() {
         wanted.push(format!(
             "type=bind,source={common},target={common}/live,readonly"
         ));
-        for name in ["objects", "refs", "logs"] {
+        let logs = home.at(&format!("board/logs/a/{repo}"));
+        wanted.push(format!("type=bind,source={logs},target={common}/logs"));
+        for name in ["objects", "refs"] {
             wanted.push(write(&format!("{common}/{name}")));
         }
         wanted.push(read(&format!("{common}/objects/info")));

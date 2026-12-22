@@ -14,7 +14,7 @@ pub struct Linked {
     pub home: String,
 }
 
-fn other(name: &str, rest: &[String]) -> Vec<String> {
+pub(super) fn other(name: &str, rest: &[String]) -> Vec<String> {
     if name == "truncate" {
         return plain(rest).into_iter().cloned().collect();
     }

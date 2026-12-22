@@ -24,7 +24,7 @@ pub fn account(programs: &Programs) -> String {
 
 pub fn create(
     programs: &Programs,
-    (path, base): (&Path, &str),
+    (path, base, branch): (&Path, &str, &str),
     (title, body): (&str, &str),
 ) -> Result<Value, String> {
     let target = base.strip_prefix("origin/").unwrap_or(base);
@@ -34,6 +34,8 @@ pub fn create(
         "create",
         "--base",
         target,
+        "--head",
+        branch,
         "--title",
         title,
         "--body-file",
@@ -47,7 +49,7 @@ pub fn create(
         };
         return Err(format!("gh pr create failed: {said}; check gh auth status"));
     }
-    view(programs, path, None).ok_or_else(|| {
+    view(programs, path, branch).ok_or_else(|| {
         "the pull request was created but gh pr view cannot find it; open it with gh pr view --web"
             .to_string()
     })
@@ -156,10 +158,8 @@ pub fn listed(rollup: &[Value]) -> Value {
     Value::Array(all)
 }
 
-pub fn view(programs: &Programs, path: &Path, number: Option<&str>) -> Option<Value> {
-    let mut asked = vec!["gh", "pr", "view"];
-    asked.extend(number);
-    asked.extend(["--json", SHOWN]);
+pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
+    let asked = ["gh", "pr", "view", which, "--json", SHOWN];
     let ran = {
         let _alone = LOOKING.lock().unwrap_or_else(PoisonError::into_inner);
         programs.run(&asked, path)

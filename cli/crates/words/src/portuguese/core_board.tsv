@@ -237,3 +237,7 @@ the agent is already on it	o agente já está cuidando disso
 The merge still has conflicts, so nothing was pushed; ask the agent to finish it	O merge ainda tem conflitos, então nada foi enviado; peça ao agente para terminar
 the agent is still working; wait for it to finish or stop it first	o agente ainda está trabalhando; espere ele terminar ou pare-o primeiro
 the agent is waiting for an answer; answer it or stop it first	o agente espera uma resposta; responda ou pare-o primeiro
+cannot make {}: {}	não foi possível criar {}: {}
+cannot write {} in {}: {}	não foi possível escrever {} em {}: {}
+{} has no branch git can read	{} não tem um branch que o git consiga ler
+{} is no longer the worktree this task was given, so git does not run there	{} não é mais o worktree dado a esta tarefa, então o git não roda ali

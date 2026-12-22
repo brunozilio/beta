@@ -36,7 +36,8 @@ impl Runner {
             .args(["-p", &turn.prompt])
             .args(["--output-format", "jsonl", "--input-format", "jsonl"])
             .args(["--permission-mode", &turn.mode])
-            .current_dir(card.text("worktree"));
+            .current_dir(card.text("worktree"))
+            .env(toolbox::tasks::variable(), id);
         let session = card.text("session");
         if !session.is_empty() {
             command.args(["--resume", session]);

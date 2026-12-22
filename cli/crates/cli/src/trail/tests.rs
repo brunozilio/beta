@@ -226,3 +226,94 @@ fn what_the_agent_runs_is_an_act_and_its_arguments_are_not_told() {
     assert_eq!(act_of(&added), Some(("folder add", vec![("folder", "/x")])));
     assert_eq!(act_of(&Event::Idle), None);
 }
+
+fn marks(home: &Home) -> Vec<bool> {
+    let kept = std::fs::read_to_string(audit::path(&home.0)).unwrap();
+    let marked = kept.lines().map(|line| line.contains("container"));
+    marked.collect()
+}
+
+#[test]
+fn a_command_the_container_allowed_is_marked_in_the_record_of_its_use() {
+    use builtin::hooks::guardrails::BEFORE;
+    use sdk::hook::{By as Started, HookCtx, SpanRef, TurnRef};
+    let home = Home::new("contained");
+    let trail = Arc::new(Trail::new(&home.text(), "/work", By::owner("web")));
+    let mode = builtin::modes::Current::default();
+    mode.set(builtin::modes::named("accept_edits").unwrap());
+    mode.contained().begin();
+    trail.contained_by(mode.contained());
+    let rig = testkit::Rig::new();
+    let (tools, metadata) = (rig.ctx(), std::sync::Mutex::new(Value::Null));
+    let ctx = HookCtx {
+        session: "s",
+        metadata: &metadata,
+        turn: TurnRef::default(),
+        thread: "main",
+        main: true,
+        by: Started::Agent("main"),
+        root: "/work",
+        tools: &tools,
+        core: &Still,
+        span: SpanRef::default(),
+    };
+    let args = json::parse(r#"{"command":"npm test"}"#).unwrap();
+    let attempt = sdk::Attempt {
+        tool: "Bash",
+        args: &args,
+        read_only: false,
+        edits: false,
+        paths: &[],
+        root: "/work",
+        files: &rig.files,
+        skill: None,
+    };
+    let past = sdk::Past {
+        tool: "Bash".to_string(),
+        args: args.to_json(),
+        ok: true,
+    };
+    let before = Event::PreToolUse {
+        attempt: &attempt,
+        past: &[],
+    };
+    let after = Event::PostToolUse {
+        past: &past,
+        text: "",
+    };
+    let mut hooks = vec![builtin::modes::judge(&mode)];
+    hooks.extend(super::hooks(&trail));
+    let fired = |event: &Event, name: &str| {
+        for hook in hooks.iter().filter(|hook| hook.event() == name) {
+            hook.run(&ctx, event).unwrap();
+        }
+    };
+    fired(&before, BEFORE);
+    fired(&after, "PostToolUse");
+    fired(&after, "PostToolUse");
+    assert_eq!(marks(&home), [true, false]);
+}
+
+struct Still;
+
+impl sdk::hook::Core for Still {
+    fn messages(&self) -> Vec<sdk::Message> {
+        Vec::new()
+    }
+
+    fn skills(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn llm(&self, _request: sdk::hook::Llm) -> Result<String, String> {
+        Err("no model here".to_string())
+    }
+
+    fn tool(&self, _name: &str, _args: &Value) -> Result<String, String> {
+        Err("no tool here".to_string())
+    }
+
+    fn fire(&self, _event: &Event) -> sdk::hook::HookResult {
+        sdk::hook::HookResult::default()
+    }
+}

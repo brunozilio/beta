@@ -7,7 +7,7 @@ const ALLOWED: [&str; 9] = [
     "clear", "compact", "context", "metrics", "recap", "rename", "skills", "status", "usage",
 ];
 
-const INSIDE: [&str; 2] = ["Bash", "Monitor"];
+pub(crate) const INSIDE: [&str; 2] = ["Bash", "Monitor"];
 
 pub(super) struct Scratch;
 

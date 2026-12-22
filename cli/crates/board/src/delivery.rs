@@ -11,7 +11,7 @@ use crate::prompts::describing;
 use crate::pulls;
 use crate::settings::{Settings, load};
 use crate::syncing;
-use crate::tasks::{self, path_of, trees_of};
+use crate::tasks::{self, home_of, path_of, trees_of};
 use crate::titles;
 use crate::trouble::{noticed, open};
 use crate::value::{figure, said, set, string, text};
@@ -121,13 +121,14 @@ impl Delivery {
         if git::ahead(programs, &path, base) == 0 {
             return Ok(None);
         }
-        git::push(programs, &path, text(tree, "branch"))?;
+        let branch = text(tree, "branch");
+        git::push(programs, &path, branch)?;
         let title = match (card.text("key"), card.text("source")) {
             (key, "jira") if !key.is_empty() => format!("{key}: {title}"),
             _ => title,
         };
         let body = describing(card, summary);
-        github::create(programs, (&path, base), (&title, &body)).map(Some)
+        github::create(programs, (&home_of(tree), base, branch), (&title, &body)).map(Some)
     }
 
     pub fn deliver(&self, flow: &Flow, id: &str, summary: &str) -> Result<(), String> {
@@ -195,7 +196,7 @@ impl Delivery {
             let branch = text(tree, "branch").to_string();
             git::push(programs, &path, &branch)?;
             flow.did(id, "pull request push", &[("branch", &branch)]);
-            if let Some(seen) = github::view(programs, &path, None) {
+            if let Some(seen) = github::view(programs, &home_of(tree), &branch) {
                 let known = pull(tree).cloned().unwrap_or(Value::Null);
                 learned.extend(pulls::learned(&known, &seen, tree));
                 let head = syncing::head(programs, &path);
@@ -243,7 +244,7 @@ impl Delivery {
                 continue;
             };
             let number = said(known.get("number"));
-            let Some(seen) = github::view(&programs, &path_of(tree), Some(&number)) else {
+            let Some(seen) = github::view(&programs, &home_of(tree), &number) else {
                 read = false;
                 continue;
             };

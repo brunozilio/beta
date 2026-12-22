@@ -6,6 +6,7 @@ mod foreground;
 mod gitdir;
 mod guard;
 mod hooks;
+mod landing;
 mod linked;
 mod moves;
 pub(crate) mod operands;
@@ -41,7 +42,9 @@ use workspace::Workspace;
 use worktrees::Worktrees;
 
 pub use checkouts::checkouts;
+pub(crate) use landing::landing;
 pub(crate) use moves::pieces;
+pub(crate) use scratch::INSIDE;
 pub use secrets::globbed::alike;
 pub use secrets::lexer::LOOSE;
 pub use secrets::protected;

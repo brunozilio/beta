@@ -1,4 +1,3 @@
-use super::linked::linked;
 use super::places::{cause, under};
 use super::{Sandbox, Settings};
 use crate::shell::Shell;
@@ -7,6 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
+use toolbox::worktree::linked;
 
 const IMAGE: &str = "alpine:3";
 

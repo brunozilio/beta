@@ -142,6 +142,7 @@ fn reviewed(folder: &Scratch, board: &Board) {
         ("title", string("Ship it")),
         ("column", string("review")),
         ("worktree", string(tree.to_string_lossy())),
+        ("repo", string(tree.to_string_lossy())),
         ("pull", pull),
     ];
     board.flow.store.add(Card::blank(ID, fields), true);

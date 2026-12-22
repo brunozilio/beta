@@ -1,7 +1,9 @@
-use super::linked::{mounted, plain};
+use super::linked::mounted;
 use super::places::hidden;
 use std::fs;
+use std::os::unix::fs::DirBuilderExt;
 use std::path::Path;
+use toolbox::worktree::plain;
 
 pub(super) const VARIABLE: &str = "SHARED_GIT";
 pub(super) const LAY: &str = r#"lay() {
@@ -21,13 +23,26 @@ pub(super) const LAY: &str = r#"lay() {
 "#;
 const LIVE: &str = "live";
 const LOGS: &str = "logs";
-const WRITTEN: [&str; 5] = ["objects", "refs", LOGS, "reftable", "lfs"];
+const WRITTEN: [&str; 4] = ["objects", "refs", "reftable", "lfs"];
 const ALTERNATES: &str = "objects/info";
 
-pub(super) fn repository(common: &Path) -> Result<Vec<String>, String> {
-    let _ = fs::create_dir(common.join(LOGS));
+fn private(folder: &Path) -> Result<(), String> {
+    let made = fs::DirBuilder::new()
+        .recursive(true)
+        .mode(0o700)
+        .create(folder);
+    made.map_err(|error| format!("cannot make {}: {error}", folder.display()))
+}
+
+pub(super) fn repository(common: &Path, logs: &Path) -> Result<Vec<String>, String> {
+    let _ = fs::create_dir(common.join(ALTERNATES));
+    private(logs)?;
     let live = mounted(common, &common.join(LIVE), true)?;
-    let mut mounts = vec![hidden(&common.to_string_lossy())?, live];
+    let mut mounts = vec![
+        hidden(&common.to_string_lossy())?,
+        live,
+        mounted(logs, &common.join(LOGS), false)?,
+    ];
     for name in WRITTEN {
         let folder = common.join(name);
         if folder.is_dir() && plain(&folder) {
