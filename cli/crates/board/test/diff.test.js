@@ -48,6 +48,9 @@ class Element extends Node {
   get firstElementChild() {
     return this.children[0] ?? null;
   }
+  get lastElementChild() {
+    return this.children.at(-1) ?? null;
+  }
   get isConnected() {
     let node = this;
     while (node.parentNode) node = node.parentNode;
@@ -74,6 +77,20 @@ class Element extends Node {
     for (const child of this.childNodes) child.parentNode = null;
     this.childNodes = [];
     this.append(...nodes);
+  }
+  replaceWith(node) {
+    const parent = this.parentNode;
+    const at = parent.childNodes.indexOf(this);
+    node.remove();
+    parent.childNodes[at] = node;
+    node.parentNode = parent;
+    this.parentNode = null;
+  }
+  matches(selector) {
+    return selector === ":hover" && Boolean(this.hovered);
+  }
+  getBoundingClientRect() {
+    return { top: this.parentNode ? this.parentNode.childNodes.indexOf(this) * 28 : 0 };
   }
   remove() {
     this.parentNode?.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1);
@@ -231,16 +248,19 @@ test("a diff without a source of lines shows only its hunks, with a true minus s
   assert.equal(removed.having("n")[0].textContent, "4");
 });
 
-test("the column lists each file with its name, folder and figures, and opens one diff at a time under its row", () => {
+test("the column lists each file with its name and a bar of its size, and opens one diff at a time under its row", () => {
   const column = createChanges({ refresh() {} });
   document.body.replaceChildren(column.element);
   column.update({ diff: TWO });
   const rows = column.element.having("cfile");
   assert.equal(rows.length, 2);
   assert.equal(rows[0].having("name")[0].textContent, "signature.rs");
-  assert.equal(rows[0].having("cfile-folder")[0].textContent, "src/pay");
-  assert.deepEqual([rows[0].having("d-add")[0].textContent, rows[0].having("d-del")[0].textContent], ["+2", "−1"]);
-  assert.deepEqual([rows[1].having("d-add")[0].textContent, rows[1].having("d-del")[0].textContent], ["+2", ""]);
+  const said = ["src/pay/signature.rs · modified · +2 −1", "notes.md · added · +2"];
+  assert.deepEqual(rows.map((row) => row.getAttribute("aria-label")), said);
+  assert.deepEqual(rows.map((row) => row.attributes["data-tip"] ?? row.dataset?.tip), said);
+  assert.deepEqual(rows.map((row) => row.having("cfile-kind").length), [0, 1]);
+  const bars = rows.map((row) => row.having("cfile-bar")[0].children.map((part) => [part.className, Math.round(Number.parseFloat(part.style.width))]));
+  assert.deepEqual(bars, [[["grew", 67], ["shrank", 33]], [["grew", 67]]]);
   rows[0].click();
   assert.equal(rows[0].getAttribute("aria-expanded"), "true");
   assert.equal(rows[0].parentNode.having("cviewer").length, 1);
@@ -395,7 +415,7 @@ test("files of the same name are told apart by their folder", () => {
   const column = createChanges({});
   document.body.replaceChildren(column.element);
   column.update({ diff: file("w/french/src/board.tsv") + file("w/german/src/board.tsv") + file("w/a.js") });
-  assert.deepEqual(column.element.having("name").map((each) => each.textContent), ["french/src/board.tsv", "german/src/board.tsv", "a.js"]);
+  assert.deepEqual(column.element.having("name").map((each) => each.textContent), ["a.js", "french/src/board.tsv", "german/src/board.tsv"]);
   column.destroy();
 });
 
@@ -409,9 +429,9 @@ test("what changes while the column is read keeps the rows of the files that did
   column.update({ diff: file("0.js", "1") + file("a.js", "1") + file("b.js", "2") });
   const rows = column.element.having("cfile");
   assert.equal(rows.length, 3);
-  assert.equal(rows[1], first);
-  assert.notEqual(rows[2], second);
-  assert.equal(rows[1].getAttribute("aria-expanded"), "true");
+  assert.equal(rows[0], first);
+  assert.notEqual(rows[1], second);
+  assert.equal(rows[0].getAttribute("aria-expanded"), "true");
   assert.equal(column.element.having("cfold").length, 1);
   column.update({ diff: "" });
   assert.equal(column.element.having("cfile").length, 0);
@@ -427,5 +447,43 @@ test("the column hands its source of lines to the open file", async () => {
   await settle();
   assert.equal(column.element.having("cgap-zone").length, 3);
   assert.deepEqual(asked, [["src/long.rs", 62, 0]]);
+  column.destroy();
+});
+
+test("the biggest change comes first, and the order waits for who is on the list while the agent works", async () => {
+  const file = (name, count) => `diff --git a/${name} b/${name}\n--- a/${name}\n+++ b/${name}\n@@ -0,0 +1,${count} @@\n${"+x\n".repeat(count)}`;
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
+  const column = createChanges({});
+  document.body.replaceChildren(column.element);
+  document.activeElement = null;
+  const names = () => column.element.having("name").map((each) => each.textContent);
+  column.update({ diff: file("a.js", 1) + file("b.js", 3), live: true });
+  assert.deepEqual(names(), ["b.js", "a.js"]);
+  const [list] = column.element.having("cfiles");
+  list.hovered = true;
+  const grown = file("a.js", 5) + file("b.js", 3) + file("c.js", 9);
+  column.update({ diff: grown, live: true });
+  assert.deepEqual(names(), ["b.js", "a.js", "c.js"]);
+  const kept = list.children[0];
+  list.hovered = false;
+  list.dispatchEvent({ type: "pointerleave" });
+  await settled();
+  assert.deepEqual(names(), ["c.js", "a.js", "b.js"]);
+  assert.equal(list.children[2], kept);
+  assert.equal(kept.having("grew")[0].style.width, `${(3 / 9) * 100}%`);
+  list.hovered = true;
+  const more = grown.replace(file("b.js", 3), file("b.js", 12));
+  column.update({ diff: more, live: true });
+  assert.deepEqual(names(), ["c.js", "a.js", "b.js"]);
+  column.update({ diff: more, live: false });
+  assert.deepEqual(names(), ["b.js", "c.js", "a.js"]);
+  column.element.having("cfile")[2].click();
+  column.update({ diff: file("a.js", 20) + file("b.js", 12), live: false });
+  assert.deepEqual(names(), ["b.js", "a.js"]);
+  column.element.having("cfile")[1].click();
+  list.hovered = false;
+  document.activeElement = null;
+  await settled();
+  assert.deepEqual(names(), ["a.js", "b.js"]);
   column.destroy();
 });
