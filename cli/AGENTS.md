@@ -10,7 +10,7 @@ As regras completas de código, marca e git estão em `CLAUDE.md`.
 - Formatar: `cargo fmt --check`
 - Lint: `cargo clippy --all-targets -- -D warnings`
 - Testes: `cargo test` (alguns usam `node` e `curl` locais; nenhum precisa de rede, banco ou contêiner)
-- Tudo junto, como o CI (`.github/workflows/check.yml`): `make check`
+- Tudo junto: `make check`
 - Compilar e instalar o programa, o engine, os plugins, o board e o SDK: `make compile`
 - Ligar os hooks: `git config core.hooksPath .githooks`: `pre-commit` roda `make check`, `commit-msg` exige Conventional Commits, `pre-push` recusa push para `main`, que só muda por pull request.
 
