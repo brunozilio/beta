@@ -32,7 +32,7 @@ function align(removed, added) {
   return out;
 }
 
-function rowsOf(removed, added, place) {
+export function rowsOf(removed, added, place) {
   const start = place?.start ?? 0;
   const before = place?.before ?? [];
   const rows = before.map((line, index) => ({ kind: "ctx", n: start - before.length + index, line }));
@@ -105,12 +105,11 @@ export function delta(added, removed) {
   return h("span.delta", {}, h("span.d-add", {}, `+${added}`), removed ? h("span.d-del", {}, `−${removed}`) : null);
 }
 
-export function moreBar(label, onclick, up = false) {
-  return h("button.more", { type: "button", "aria-expanded": String(up), onclick }, h("span.more-i", {}, glyph("unfold", 14)), h("span.more-n", {}, label));
+export function moreBar(label, onclick, up = false, focus = null) {
+  return h("button.more", { type: "button", "aria-expanded": String(up), "data-focus": focus, onclick }, h("span.more-i", {}, glyph("unfold", 14)), h("span.more-n", {}, label));
 }
 
-export function diffBlock({ removed = [], added = [], place, language, open, onToggle, onOpen, openLabel = t("Open diff") }) {
-  const rows = rowsOf(removed, added, place);
+export function diffBlock({ rows, language, open, onToggle, onOpen, openLabel, focus }) {
   const shown = open ? rows : rows.slice(0, SHOWN);
   const hidden = rows.length - shown.length;
   const depth = { value: 0 };
@@ -126,7 +125,7 @@ export function diffBlock({ removed = [], added = [], place, language, open, onT
         h("span.t", { html: marked(row.line, row.other, language, depth) }),
       ),
     ),
-    hidden > 0 ? moreBar(many("{} more line", "{} more lines", hidden), onToggle) : rows.length > SHOWN ? moreBar(t("Show less"), onToggle, true) : null,
+    hidden > 0 ? moreBar(many("{} more line", "{} more lines", hidden), onToggle, false, focus) : rows.length > SHOWN ? moreBar(t("Show less"), onToggle, true, focus) : null,
     onOpen ? h("div.snippet-foot", {}, h("button.link", { type: "button", onclick: onOpen }, openLabel)) : null,
   );
 }

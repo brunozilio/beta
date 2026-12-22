@@ -222,10 +222,10 @@ export function createFiles(ctx) {
     measure();
   }
 
-  function reveal(path, nodeId) {
+  function reveal(path, nodeId = "") {
     if (!open.has(path)) toggle(path, true);
-    const node = document.getElementById(nodeId) || cards.get(path);
-    node?.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
+    const node = nodeId && document.getElementById(nodeId);
+    (node || cards.get(path))?.scrollIntoView({ block: node ? "center" : "start", behavior: still() ? "auto" : "smooth" });
   }
 
   return {
