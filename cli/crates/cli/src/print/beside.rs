@@ -40,7 +40,14 @@ pub struct Beside<'a> {
     pub printer: &'a dyn Telling,
 }
 
-pub struct Over<'a>(pub &'a Inbox);
+pub struct Over<'a>(&'a Inbox);
+
+impl<'a> Over<'a> {
+    pub fn of(inbox: &'a Inbox) -> Over<'a> {
+        inbox.watched();
+        Over(inbox)
+    }
+}
 
 impl Drop for Over<'_> {
     fn drop(&mut self) {
@@ -114,6 +121,7 @@ impl Beside<'_> {
         while !self.inbox.over() {
             if let Some(said) = self.inbox.beside(EVERY) {
                 self.heard(&said);
+                self.inbox.dealt();
             }
             for job in self.shell.jobs() {
                 let ended = job.exit.is_some();

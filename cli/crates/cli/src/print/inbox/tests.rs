@@ -1,5 +1,6 @@
 use super::{Inbox, Message};
 use std::io::Cursor;
+use std::time::Duration;
 
 fn fed(lines: &[&str]) -> Inbox {
     Inbox::reading(Cursor::new(lines.join("\n")))
@@ -84,7 +85,6 @@ fn a_reply_waits_for_the_line_that_carries_it() {
 #[test]
 fn a_console_reply_is_waited_for_a_while_and_an_interrupt_ends_the_wait() {
     use super::Waited;
-    use std::time::Duration;
     let inbox = Inbox::default();
     let short = Duration::from_millis(5);
     assert_eq!(inbox.waited(1, short), Waited::Pending);
@@ -124,4 +124,37 @@ fn a_message_may_be_only_the_images_it_brings() {
     let message = inbox.next().unwrap();
     assert_eq!(message.pictures.len(), 1);
     assert_eq!(message.pictures[0].bytes, b"one");
+}
+
+#[test]
+fn the_talk_ends_only_when_what_was_written_to_an_agent_was_dealt_with() {
+    let inbox = Inbox::default();
+    inbox.watched();
+    inbox.take(r#"{"type":"tell","thread":"explore-1","text":"and the tests?"}"#);
+    inbox.close();
+    let (told, ended) = std::sync::mpsc::channel();
+    let talk = inbox.clone();
+    std::thread::spawn(move || {
+        while let Some(message) = talk.next() {
+            told.send(Some(message)).unwrap();
+        }
+        told.send(None).unwrap();
+    });
+    let short = Duration::from_millis(100);
+    assert!(
+        ended.recv_timeout(short).is_err(),
+        "it left the line unread"
+    );
+    let said = inbox.beside(short).unwrap();
+    assert!(
+        ended.recv_timeout(short).is_err(),
+        "it left the line half done"
+    );
+    let word = |name: &str| said.get(name).and_then(json::Value::as_str).unwrap();
+    inbox.carry(word("thread"), word("text"));
+    inbox.dealt();
+    let long = Duration::from_secs(5);
+    let message = ended.recv_timeout(long).unwrap().unwrap();
+    assert_eq!(message.to.as_deref(), Some("explore-1"));
+    assert_eq!(ended.recv_timeout(long), Ok(None));
 }

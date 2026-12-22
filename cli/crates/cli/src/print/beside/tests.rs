@@ -98,7 +98,7 @@ fn a_job_is_told_when_it_starts_and_ends_and_its_log_only_when_asked() {
     };
     thread::scope(|scope| {
         scope.spawn(|| beside.watch());
-        let _over = Over(&inbox);
+        let _over = Over::of(&inbox);
         let begun = heard.after(0);
         assert_eq!(word(&begun, "type"), "job");
         assert_eq!(word(&begun, "name"), "the build");

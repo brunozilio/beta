@@ -23,6 +23,8 @@ struct Held {
     replies: Vec<(u64, Value)>,
     beside: VecDeque<Value>,
     over: bool,
+    watched: bool,
+    dealing: bool,
     interrupted: bool,
     closed: bool,
     trail: Option<Arc<Trail>>,
@@ -161,7 +163,8 @@ impl Inbox {
                 held.interrupted = false;
                 return Some(message);
             }
-            if held.closed {
+            let beside = held.watched && (held.dealing || !held.beside.is_empty());
+            if held.closed && !beside {
                 return None;
             }
             held = self.wait(held);
@@ -220,7 +223,18 @@ impl Inbox {
         let waits = |held: &mut Held| !held.over && held.beside.is_empty();
         let held = self.0.1.wait_timeout_while(held, within, waits);
         let (mut held, _) = held.unwrap_or_else(PoisonError::into_inner);
-        held.beside.pop_front()
+        let said = held.beside.pop_front();
+        held.dealing = said.is_some();
+        said
+    }
+
+    pub fn dealt(&self) {
+        self.held().dealing = false;
+        self.0.1.notify_all();
+    }
+
+    pub fn watched(&self) {
+        self.held().watched = true;
     }
 
     pub fn over(&self) -> bool {
