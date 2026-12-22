@@ -5,6 +5,7 @@ use crate::flow::Flow;
 use crate::git;
 use crate::github;
 use crate::issuing::{self, Stage};
+use crate::lanes::queued;
 use crate::machine::Programs;
 use crate::opinion::{cleared, print};
 use crate::owing::{READING, owe};
@@ -53,7 +54,7 @@ pub fn publishable(card: &Card) -> bool {
 }
 
 pub fn over(card: &Card) -> bool {
-    reviews(card) && card.is("state", "idle") && read(card)
+    reviews(card) && card.is("state", "idle") && !queued(card) && read(card)
 }
 
 pub fn unclaimed(card: &Card) -> bool {

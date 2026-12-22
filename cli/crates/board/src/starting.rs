@@ -22,9 +22,24 @@ pub fn unheard(card: &Card) -> bool {
     held(card, UNHEARD).is_some()
 }
 
-pub fn begin(card: &mut Card, (words, pictures): (&str, &[String])) {
-    let said = vec![("text", string(words)), ("images", images::named(pictures))];
+fn said(words: &str, pictures: &[String]) -> Vec<(&'static str, Value)> {
+    vec![("text", string(words)), ("images", images::named(pictures))]
+}
+
+pub fn begin(card: &mut Card, (words, pictures): (&str, &[String]), lane: &str) {
+    let mut said = said(words, pictures);
+    said.push(("lane", string(lane)));
     card.set(STARTING, object(said));
+}
+
+pub fn lane(card: &Card) -> Option<&str> {
+    held(card, STARTING).map(|held| text(held, "lane"))
+}
+
+pub fn missed(card: &mut Card, (words, pictures): (&str, &[String])) {
+    if !words.is_empty() {
+        card.set(UNHEARD, object(said(words, pictures)));
+    }
 }
 
 pub fn begun(card: &mut Card) {

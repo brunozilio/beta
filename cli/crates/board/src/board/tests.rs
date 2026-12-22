@@ -2249,7 +2249,7 @@ fn a_task_built_before_this_waits_in_review_unread_and_may_open_its_pull_request
 fn a_plan_approved_as_the_server_stopped_is_built_when_the_person_tries_again() {
     let Bench { folder, board } = bench("approved");
     let id = caught(&folder, board, |card| {
-        crate::starting::begin(card, ("The plan is approved: ship it", &[]));
+        crate::starting::begin(card, ("The plan is approved: ship it", &[]), "working");
     });
     let board = opened(&folder);
     let card = until(&board, &id, |card| text(card, "state") == "failed");

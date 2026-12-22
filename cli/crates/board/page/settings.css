@@ -85,6 +85,11 @@
 :is(.set-search, .acc-search) input::placeholder { color: var(--text-3); }
 :is(.set-search, .acc-search) input::-webkit-search-cancel-button { display: none; }
 
+.sv-step { flex: none; display: flex; align-items: center; gap: 4px; }
+.sv-step output { min-width: 84px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+.sv-step .icon-btn { width: 36px; height: 36px; background: var(--bg-button); }
+[data-theme="light"] .sv-step .icon-btn { background: var(--bg-hover); }
+
 .home-todo { margin: 0; padding: 0; list-style: none; border-radius: var(--radius-xl); background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--line); }
 .home-todo li { display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 10px 12px 10px 20px; }
 .home-todo li + li { border-top: 1px solid var(--line); }

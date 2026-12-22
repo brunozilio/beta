@@ -4,7 +4,7 @@ use crate::resuming::CARRY_ON;
 
 fn lost(words: &str) -> Card {
     let mut card = Card::blank("a", Vec::new());
-    begin(&mut card, (words, &["p.png".to_string()]));
+    begin(&mut card, (words, &["p.png".to_string()]), "working");
     assert!(starts(&card) && !unheard(&card));
     assert!(left(&mut card) && !starts(&card));
     card
@@ -27,7 +27,7 @@ fn what_the_agent_never_heard_is_said_in_place_of_carry_on_and_before_anything_e
 #[test]
 fn a_start_that_reached_the_agent_leaves_nothing_and_a_command_waits_apart() {
     let mut card = Card::blank("a", Vec::new());
-    begin(&mut card, ("go", &[]));
+    begin(&mut card, ("go", &[]), "working");
     begun(&mut card);
     assert!(!left(&mut card) && !unheard(&card));
     let mut card = lost("go");

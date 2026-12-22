@@ -1,3 +1,4 @@
+import { queued } from "./lanes.js";
 import { reachOf, stagesOf, toneOf as stageTone } from "./stages.js";
 import { t } from "./words.js";
 
@@ -32,7 +33,7 @@ export function actionsFor(card) {
   const running = card.state === "running";
   const list = [];
   if (card.column === "backlog" && !running && card.project) list.push("plan");
-  if (running) list.push("stop");
+  if (running || queued(card)) list.push("stop");
   if (card.worktree && hasRepos(card) && !card.pull && !running && card.state !== "waiting") list.push("pull");
   return list;
 }

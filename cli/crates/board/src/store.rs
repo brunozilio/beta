@@ -219,6 +219,14 @@ impl Store {
         held.cards.iter().find(|card| card.id() == id).cloned()
     }
 
+    pub fn look<T>(&self, work: impl FnOnce(&[Card]) -> T) -> T {
+        work(&self.0.held().cards)
+    }
+
+    pub fn tell(&self, event: Value) {
+        self.0.listeners.tell(event);
+    }
+
     pub fn edit<T>(&self, id: &str, work: impl FnOnce(&mut Card) -> T) -> Option<T> {
         let mut held = self.0.held();
         held.cards.iter_mut().find(|card| card.id() == id).map(work)

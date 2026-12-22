@@ -8,6 +8,7 @@ use crate::flow::Flow;
 use crate::following::{Following, TICK};
 use crate::hub::Hub;
 use crate::jira::Tracker;
+use crate::lanes::Lanes;
 use crate::machine::Programs;
 use crate::mine::Mine;
 use crate::projects::{Project, Projects, checked};
@@ -113,6 +114,7 @@ impl Board {
             store,
             programs,
             random,
+            lanes: Arc::new(Lanes::open(&data)),
             data,
             noted: Arc::clone(&noted),
             roster,
@@ -163,6 +165,7 @@ impl Board {
             let mut beat = Instant::now();
             while stopped.recv_timeout(TICK) == Err(RecvTimeoutError::Timeout) {
                 flow.follow();
+                flow.admits();
                 if beat.elapsed() < REFRESH {
                     continue;
                 }
