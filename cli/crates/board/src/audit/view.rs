@@ -7,6 +7,7 @@ const NANOS: f64 = 1e6;
 const DEEPEST: usize = 8;
 const ITSELF: [&str; 2] = ["server", "daemon"];
 const STARTED: [&str; 2] = ["server", "daemon run"];
+const NAMING: [&str; 2] = ["task title", "task priority"];
 const ENDINGS: [&str; 2] = ["refused", "failed"];
 
 pub struct Entry {
@@ -204,7 +205,7 @@ impl Entry {
         let started = self.did == "run" && STARTED.contains(&self.field("command"));
         let asked = self.did == "server start" || self.did.split(' ').next() == Some("daemon");
         let itself = ITSELF.contains(&self.who.as_str());
-        started || asked || (itself && (!about || self.did == "task title"))
+        started || asked || (itself && (!about || NAMING.contains(&self.did.as_str())))
     }
 
     pub fn searched(&self, wanted: &str) -> bool {

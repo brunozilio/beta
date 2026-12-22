@@ -2,7 +2,7 @@ import { h } from "./dom.js";
 import { api, attempt, card as cardOf, state } from "./app.js";
 import { avatar } from "./avatar.js";
 import { brand, LOGO } from "./brand.js";
-import { AGENT, isAgent, PRIORITIES, priorityMarkup, priorityName, priorityOf, shownPerson, teamOf } from "./cardview.js";
+import { AGENT, isAgent, PRIORITIES, priorityMarkup, priorityName, priorityOf, priorityTip, shownPerson, teamOf } from "./cardview.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { t } from "./words.js";
@@ -76,7 +76,7 @@ function prioritize(card, anchor, instant, update) {
     numbers: true,
     instant,
     side: "bottom-end",
-    groups: [{ items: PRIORITIES.map((each) => ({ label: each.label(), icon: glyph(each.id), on: each.id === now, run: () => change(card.id, { priority: each.id }, { priority: each.id }, update) })) }],
+    groups: [{ items: PRIORITIES.map((each) => ({ label: each.label(), icon: glyph(each.id), on: each.id === now, run: () => change(card.id, { priority: each.id }, { priority: each.id, priorityBy: "hand" }, update) })) }],
   });
 }
 
@@ -98,7 +98,7 @@ export function cardProps(card, update) {
     openers.set(element, (instant) => open(card, element, instant, update));
     return element;
   };
-  return [button("prio", prioLabel, t("Priority"), "P", prioritize, glyph(level)), button("who", whoLabel, t("Assign"), "A", assign, face(person))];
+  return [button("prio", prioLabel, priorityTip(card), "P", prioritize, glyph(level)), button("who", whoLabel, t("Assign"), "A", assign, face(person))];
 }
 
 export function watchCardKeys(columns) {
