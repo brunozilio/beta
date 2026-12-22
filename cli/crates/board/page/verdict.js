@@ -1,6 +1,7 @@
 import { h } from "./dom.js";
 import { commentable, commentList } from "./comments.js";
 import { glyph } from "./glyphs.js";
+import { acceptSaid, emptied } from "./planedit.js";
 import { many, t } from "./words.js";
 
 export function verdictKey(key, { approve, drive, keeping }) {
@@ -38,7 +39,7 @@ function form(view, { onKeep, onClose }) {
   return h("div.verdict-note", {}, field, send, comments.length ? null : h("button.say.quiet", { type: "button", onclick: onClose }, t("Cancel")));
 }
 
-export function verdictOf(view, may, { onAccept, onKeep, onOpen, onClose, repaint }) {
+export function verdictOf(view, may, { draft = null, onAccept, onKeep, onOpen, onClose, repaint }) {
   const comments = view.comments || [];
   const writing = may.drive && (view.keeping || comments.length > 0);
   return h(
@@ -55,7 +56,7 @@ export function verdictOf(view, may, { onAccept, onKeep, onOpen, onClose, repain
       : h(
           "div.actions",
           {},
-          may.approve ? h("button.say.yes", { type: "button", onclick: onAccept }, glyph("check"), t("Accept plan"), h("kbd", {}, "Y")) : null,
+          may.approve ? h("button.say.yes", { type: "button", disabled: emptied(draft), onclick: onAccept }, glyph("check"), h("span.say-text", {}, acceptSaid(draft)), h("kbd", {}, "Y")) : null,
           may.drive ? h("button.say", { type: "button", onclick: onOpen }, t("Keep planning"), h("kbd", {}, "N")) : null,
         ),
   );

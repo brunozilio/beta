@@ -129,7 +129,7 @@ impl<W: Write + Send + 'static> Screen<W> {
             read: &|reply| {
                 Some(match talk::verdict(reply) {
                     Verdict::Bypass => Reviewed::Picked(0),
-                    Verdict::Manual => Reviewed::Picked(1),
+                    Verdict::Manual | Verdict::Edited(_) => Reviewed::Picked(1),
                     Verdict::Change(change) => Reviewed::Told(change),
                     Verdict::Dismissed => Reviewed::Closed,
                 })
@@ -146,7 +146,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         };
         match verdict {
             Verdict::Bypass => self.switch_to("bypass")?,
-            Verdict::Manual => self.switch_to("default")?,
+            Verdict::Manual | Verdict::Edited(_) => self.switch_to("default")?,
             Verdict::Change(_) | Verdict::Dismissed => {}
         }
         Ok(verdict)

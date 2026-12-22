@@ -2,9 +2,9 @@ use crate::card::item;
 use crate::value::{cut, object, string};
 use json::Value;
 
-const STEPS: usize = 30;
+pub const STEPS: usize = 30;
 const FILES: usize = 24;
-const LONG: usize = 400;
+pub const LONG: usize = 400;
 const GOAL: usize = 600;
 const PATH: usize = 200;
 const STEPPED: [&str; 6] = ["step", "plan", "change", "implement", "approach", "work"];
@@ -23,18 +23,24 @@ const KINDS: [&str; 40] = [
     "graphql",
 ];
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Step {
+    pub line: usize,
+    pub text: String,
+}
+
 #[derive(Default)]
 struct Read {
     title: String,
     goals: Vec<(String, String)>,
-    lists: Vec<(String, Vec<String>)>,
-    numbered: Vec<String>,
-    bullets: Vec<(String, String)>,
+    lists: Vec<(String, Vec<Step>)>,
+    numbered: Vec<Step>,
+    bullets: Vec<(String, Step)>,
     named: Vec<String>,
     files: Vec<String>,
 }
 
-fn heading(line: &str) -> Option<(usize, &str)> {
+pub fn heading(line: &str) -> Option<(usize, &str)> {
     let level = line.bytes().take_while(|each| *each == b'#').count();
     let rest = line.get(level..)?;
     (level > 0 && rest.starts_with(' ')).then(|| (level, rest.trim()))
@@ -119,7 +125,15 @@ fn quoted(line: &str) -> Vec<String> {
 }
 
 impl Read {
-    fn line(&mut self, (section, line): (&str, &str), list: &mut Option<(String, Vec<String>)>) {
+    fn line(
+        &mut self,
+        (section, at, line): (&str, usize, &str),
+        list: &mut Option<(String, Vec<Step>)>,
+    ) {
+        let step = |text: &str| Step {
+            line: at,
+            text: text.to_string(),
+        };
         let flat = line.trim_start();
         let top = line.len() - flat.len() < 2;
         if let Some((number, text)) = ordered(flat).filter(|_| top) {
@@ -128,12 +142,12 @@ impl Read {
                 *list = Some((section.to_string(), Vec::new()));
             }
             if let Some((_, items)) = list.as_mut() {
-                items.push(text.to_string());
+                items.push(step(text));
             }
             self.goals.push((section.to_string(), String::new()));
         } else if let Some(text) = bullet(flat).filter(|_| top) {
             self.goals.push((section.to_string(), String::new()));
-            self.bullets.push((section.to_string(), text.to_string()));
+            self.bullets.push((section.to_string(), step(text)));
             if named(section, &["file"]) {
                 let found = quoted(text).into_iter().next();
                 let first = text.split_whitespace().next().and_then(path);
@@ -153,9 +167,9 @@ impl Read {
     fn of(plan: &str) -> Read {
         let mut read = Read::default();
         let mut section = String::new();
-        let mut list: Option<(String, Vec<String>)> = None;
+        let mut list: Option<(String, Vec<Step>)> = None;
         let mut fenced = false;
-        for line in plan.lines() {
+        for (at, line) in plan.lines().enumerate() {
             if line.trim_start().starts_with("```") {
                 fenced = !fenced;
                 continue;
@@ -168,7 +182,10 @@ impl Read {
                 if level == 1 && read.title.is_empty() {
                     read.title = titled(text);
                 } else if let Some(step) = numbered(text).filter(|_| level > 1) {
-                    read.numbered.push(step.to_string());
+                    read.numbered.push(Step {
+                        line: at,
+                        text: step.to_string(),
+                    });
                 }
                 section = text.to_string();
                 continue;
@@ -177,14 +194,14 @@ impl Read {
                 read.goals.push((section.clone(), String::new()));
                 continue;
             }
-            read.line((&section, line), &mut list);
+            read.line((&section, at, line), &mut list);
         }
         read.lists.extend(list);
         read
     }
 
-    fn steps(&self) -> Vec<String> {
-        let full = |(_, items): &&(String, Vec<String>)| !items.is_empty();
+    fn steps(&self) -> Vec<Step> {
+        let full = |(_, items): &&(String, Vec<Step>)| !items.is_empty();
         let stepped = self
             .lists
             .iter()
@@ -196,23 +213,18 @@ impl Read {
             .filter(full)
             .max_by_key(|(_, items)| items.len());
         let headed = (self.numbered.len() > 1).then(|| self.numbered.clone());
-        let listed = |found: Option<&(String, Vec<String>)>| found.map(|(_, items)| items.clone());
+        let listed = |found: Option<&(String, Vec<Step>)>| found.map(|(_, items)| items.clone());
         let bullets = || {
             let found = self
                 .bullets
                 .iter()
                 .filter(|(section, _)| named(section, &STEPPED));
-            found.map(|(_, text)| text.clone()).collect::<Vec<_>>()
+            found.map(|(_, step)| step.clone()).collect::<Vec<_>>()
         };
-        let steps = listed(stepped)
+        listed(stepped)
             .or(headed)
             .or_else(|| listed(longest))
-            .unwrap_or_else(bullets);
-        steps
-            .iter()
-            .take(STEPS)
-            .map(|step| cut(step, LONG))
-            .collect()
+            .unwrap_or_else(bullets)
     }
 
     fn goal(&self) -> String {
@@ -243,9 +255,18 @@ impl Read {
     }
 }
 
+pub fn stepped(plan: &str) -> Vec<Step> {
+    Read::of(plan).steps()
+}
+
+pub fn shown(steps: &[Step]) -> Vec<String> {
+    let shown = steps.iter().take(STEPS);
+    shown.map(|step| cut(&step.text, LONG)).collect()
+}
+
 pub fn outline(plan: &str) -> Value {
     let read = Read::of(plan);
-    let steps = read.steps();
+    let steps = shown(&read.steps());
     if steps.is_empty() {
         return Value::Null;
     }
