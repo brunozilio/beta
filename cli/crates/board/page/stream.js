@@ -57,7 +57,7 @@ export function createStream({ repaint, editing, still = () => false, scrolled =
     draw,
     toggles,
     waits: pressing.waits,
-    lent: { kept: createKept(), place: laid, grips, near: () => nearby(scroller, inner, ".tl-edit") },
+    lent: { kept: createKept(), place: laid, grips, near: () => nearby(scroller, inner, ".tl-edit"), reads: () => !follow.on() },
     stop: () => {
       grow.disconnect();
       pressing.stop();

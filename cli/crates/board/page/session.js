@@ -230,6 +230,7 @@ export function mountSession(root, id, pane) {
     const node = nodeOf(itemId);
     const run = node?.dataset.run;
     if (!run || view.expanded.has(run)) return node;
+    view.expanded.delete(run.replace(/:open$/, ":shut"));
     view.expanded.add(run);
     follow.set(false);
     paintStream(current());

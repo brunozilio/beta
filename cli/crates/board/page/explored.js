@@ -19,7 +19,7 @@ export function quiet(item, asking = "") {
   return item.status !== "running" || item.name !== asking;
 }
 
-export function runsOf(drawn, { live = false, asking = "" } = {}) {
+export function runsOf(drawn, { live = false, asking = "", mused = false } = {}) {
   const runs = [];
   for (const each of drawn) {
     const calm = quiet(each.item, asking) && !each.stands;
@@ -29,7 +29,8 @@ export function runsOf(drawn, { live = false, asking = "" } = {}) {
   }
   return runs.map(({ calm, list }, at) => {
     const now = live && at === runs.length - 1;
-    const grouped = calm && list.some(({ item }) => looks(item)) && (list.length > 1 || now);
+    const joins = list.some(({ item }) => looks(item)) || (mused && at === runs.length - 1);
+    const grouped = calm && joins && (list.length > 1 || (now && list.some(({ item }) => looks(item))));
     return { list, grouped, live: grouped && now };
   });
 }
@@ -53,14 +54,20 @@ function nowOf(items, root) {
   return last.kind === "thought" ? { lead: t("Thinking...") } : { lead: doing(last), code: targetOf(last, root) };
 }
 
-function facing(run, items, live, ctx) {
+function pondered(items, took) {
+  const spent = items.reduce((total, item) => total + (Number(item.took) || 0), 0);
+  return { mark: "think", tone: "quiet", lead: t("Thought"), dim: spent ? took(spent) : "" };
+}
+
+function facing(run, items, live, ctx, took) {
+  if (!items.some(looks)) return pondered(items, took);
   const said = counted(items, ctx.root);
   const open = opened(run, ctx.expanded);
   const quietly = { mark: mark("eye"), lead: live ? t("Exploring the code") : t("Explored the code"), dim: said };
   return live && !open ? { mark: working(), tone: "thinking", ...nowOf(items, ctx.root), count: items.length > 1 ? said : "" } : quietly;
 }
 
-export function explored({ list, live }, ctx, { entry, renewed, joined, keep }) {
+export function explored({ list, live }, ctx, { entry, renewed, joined, keep, took }) {
   const items = list.map((each) => each.item);
   const nodes = list.map((each) => each.node);
   const run = { id: `run-${items[0].id}`, status: "done" };
@@ -73,9 +80,9 @@ export function explored({ list, live }, ctx, { entry, renewed, joined, keep }) 
     node.dataset.holds = items.map((item) => item.id).join(" ");
     return node;
   };
-  const build = (view) => dressed(entry(view, run, facing(run, items, live, view), inside));
+  const build = (view) => dressed(entry(view, run, facing(run, items, live, view, took), inside));
   const renew = (node, view) => {
-    const done = renewed(node, view, run, facing(run, items, live, view), inside);
+    const done = renewed(node, view, run, facing(run, items, live, view, took), inside);
     if (done) dressed(node);
     return done;
   };
@@ -84,7 +91,7 @@ export function explored({ list, live }, ctx, { entry, renewed, joined, keep }) 
 
 export const stepsIn = (node) => node.dataset.holds?.split(" ").length || 1;
 
-export const isLive = (node) => Boolean(node?.classList.contains("tl-run") && node.classList.contains("live"));
+export const isLive = (node) => Boolean(["tl-run", "tl-filed"].some((name) => node?.classList.contains(name)) && node.classList.contains("live"));
 
 export function nodesByItem(inner) {
   const found = new Map();
