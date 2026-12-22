@@ -9,6 +9,10 @@ use crate::web::asked;
 use json::Value;
 
 const MOST: usize = 8;
+const WORKING: &str =
+    "the agent is still working; wait for it to finish or stop it before opening the pull request";
+const WAITING: &str =
+    "the agent is waiting for an answer; answer or stop it before opening the pull request";
 
 pub(crate) fn ranked(listed: Vec<String>, query: &str) -> Vec<Value> {
     let query = query.to_lowercase();
@@ -20,6 +24,14 @@ pub(crate) fn ranked(listed: Vec<String>, query: &str) -> Vec<Value> {
     };
     found.sort_by_key(|path| (named(path), path.chars().count()));
     found.into_iter().take(MOST).map(Value::String).collect()
+}
+
+fn busy(card: &Card) -> Option<&'static str> {
+    match card.text("state") {
+        "running" => Some(WORKING),
+        "waiting" => Some(WAITING),
+        _ => None,
+    }
 }
 
 impl Board {
@@ -55,9 +67,12 @@ impl Board {
     }
 
     fn delivered(&self, call: &Call, card: &Card) -> Told {
+        if let Some(why) = busy(card) {
+            return Err(refuse(409, why));
+        }
         let mut results = card.items().iter().rev();
         let last = results.find(|item| text(item, "kind") == "result");
-        let summary = last.map_or(card.text("title"), |item| text(item, "text"));
+        let summary = last.map_or("", |item| text(item, "text"));
         let done = self.flow.delivery.deliver(&self.flow, call.id, summary);
         self.after(call, done)
     }

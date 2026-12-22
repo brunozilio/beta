@@ -9,12 +9,11 @@ use crate::prompts::describing;
 use crate::pulls;
 use crate::settings::{Settings, load};
 use crate::tasks::{self, path_of, trees_of};
-use crate::titles::clipped;
+use crate::titles;
 use crate::value::{figure, said, set, text};
 use json::Value;
 use std::path::PathBuf;
 
-const SUBJECT: usize = 60;
 const REVIEWED: [&str; 4] = ["In Review", "Code Review", "Em revisão", "Review"];
 
 pub struct Delivery {
@@ -84,14 +83,9 @@ impl Delivery {
     ) -> Result<Option<Value>, String> {
         let programs = &flow.programs_for(card)?;
         let path = path_of(tree);
-        let (title, base) = (card.text("title"), text(tree, "base"));
+        let (title, base) = (titles::told(card), text(tree, "base"));
         if git::dirty(programs, &path) {
-            let subject = clipped(&title.to_lowercase(), SUBJECT);
-            git::commit_all(
-                programs,
-                &path,
-                &format!("feat: {}", subject.trim_end_matches('…')),
-            )?;
+            git::commit_all(programs, &path, &titles::subject(&title))?;
         }
         if git::ahead(programs, &path, base) == 0 {
             return Ok(None);
@@ -99,7 +93,7 @@ impl Delivery {
         git::push(programs, &path, text(tree, "branch"))?;
         let title = match (card.text("key"), card.text("source")) {
             (key, "jira") if !key.is_empty() => format!("{key}: {title}"),
-            _ => title.to_string(),
+            _ => title,
         };
         let body = describing(card, summary);
         github::create(programs, (&path, base), (&title, &body)).map(Some)

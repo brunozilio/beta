@@ -1364,3 +1364,36 @@ fn words_too_long_for_a_message_or_a_title_are_refused_and_nothing_is_cut() {
     );
     assert_eq!(status, 400);
 }
+
+#[test]
+fn no_pull_request_is_opened_while_the_agent_works_or_waits_for_an_answer() {
+    let bench = bench("busy");
+    let (board, log) = (&bench.board, || bench.folder.read("log"));
+    let id = started(&bench.folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let line = format!("POST /api/cards/{id}/deliver");
+    let (status, told) = call(board, &admin(), (&line, "{}"));
+    assert_eq!(status, 409);
+    assert!(text(&told, "error").contains("waiting for an answer"));
+    board
+        .flow
+        .store
+        .change(&id, |card| card.say("state", "running"));
+    let (status, told) = call(board, &admin(), (&line, "{}"));
+    assert_eq!(status, 409);
+    assert!(text(&told, "error").contains("still working"));
+    assert!(!log().contains("gh pr create"));
+    board.flow.store.change(&id, |card| {
+        card.say("state", "idle");
+        card.say("titleBy", "request");
+    });
+    let tree = bench.folder.0.join("home/board/tasks");
+    let found = crate::testing::programs().run(&["find", ".", "-name", "a.ts"], &tree);
+    fs::write(tree.join(found.out.trim()), "two\n").unwrap();
+    assert_eq!(call(board, &admin(), (&line, "{}")).0, 200);
+    assert!(
+        log().contains("--title Ship it --body-file -\n<details>"),
+        "{}",
+        log()
+    );
+}
