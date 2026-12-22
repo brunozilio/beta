@@ -111,7 +111,7 @@ function plan(item, held) {
 
 export function retry(item) {
   const card = item.card;
-  if (card.session) return attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: t("Carry on from where you stopped") }));
+  if (card.session || !["backlog", "planning"].includes(card.column)) return attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: t("Carry on from where you stopped") }));
   return attempt(() => api("POST", `/api/cards/${card.id}/start`));
 }
 

@@ -74,7 +74,7 @@
 .plan-bar { display: flex; align-items: center; gap: 12px; margin: -8px -8px 6px; padding: 6px 6px 6px 18px; border-bottom: 1px solid var(--line); font-size: var(--type-ui); color: var(--text-2); }
 .plan-bar .btn { height: 32px; }
 .plan-bar .btn.primary { box-shadow: none; }
-.plan-acts { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.plan-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; }
 .plan-bar.stuck { display: block; padding: 12px 14px 12px 18px; border-radius: calc(var(--radius-xl) + 1px) calc(var(--radius-xl) + 1px) 0 0; background: var(--tint-red); }
 .plan-bar.stuck header { display: flex; align-items: center; gap: 10px; color: var(--text); }
 .plan-bar.stuck header .glyph { flex: none; color: var(--stop); }
@@ -85,7 +85,7 @@
 .stuck-raw[hidden] { display: none; }
 .plan-bar.stuck .stuck-raw p { margin: 0; line-height: inherit; }
 .plan-bar.stuck .stuck-raw p + p { margin-top: 8px; }
-.stuck .plan-acts { flex-wrap: wrap; margin: 10px 0 0 26px; }
+.stuck .plan-acts { justify-content: flex-start; margin: 10px 0 0 26px; }
 
 .dock-field { position: relative; display: flex; margin: 0 6px; }
 .dock-mirror, .dock-text { padding: 7px 4px; font-size: var(--type-base); line-height: 22px; }

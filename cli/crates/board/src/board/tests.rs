@@ -1603,3 +1603,84 @@ fn a_merge_made_on_github_waits_for_the_agent_before_the_folder_goes() {
     assert_eq!(events(&card), 1);
     assert!(!std::path::Path::new(card.text("worktree")).exists());
 }
+
+fn delivered(folder: &Scratch, board: &Board) -> String {
+    let id = started(folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let line = format!("POST /api/cards/{id}/plan");
+    call(board, &admin(), (&line, r#"{"choice":"accept"}"#));
+    until(board, &id, |card| {
+        text(card, "column") == "review" && text(card, "state") == "idle"
+    });
+    board.flow.runner.halt(&id);
+    board.flow.store.change(&id, |card| {
+        card.say("state", "failed");
+        card.say("session", "");
+        let mut trees = crate::tasks::trees_of(card);
+        let mut pull = trees[0].get("pull").unwrap().clone();
+        crate::value::set(&mut pull, "mergeable", crate::value::string("CONFLICTING"));
+        crate::value::set(&mut trees[0], "pull", pull);
+        card.set("trees", Value::Array(trees));
+    });
+    folder.write("log", "");
+    id
+}
+
+#[test]
+fn trying_again_goes_on_in_the_review_with_what_is_already_there_and_never_plans_again() {
+    for (name, route, body) in [
+        ("retry-message", "message", r#"{"text":"go on"}"#),
+        ("retry-start", "start", "{}"),
+    ] {
+        let bench = bench(name);
+        let (board, folder) = (&bench.board, &bench.folder);
+        let id = delivered(folder, board);
+        let line = format!("POST /api/cards/{id}/{route}");
+        assert_eq!(call(board, &admin(), (&line, body)).0, 200);
+        waited(|| folder.read("log").contains("--permission-mode"));
+        let log = folder.read("log");
+        assert!(log.contains("--permission-mode default"), "{log}");
+        assert!(log.contains("The person approved this plan:\n\n# The plan"));
+        assert!(
+            log.contains("commit ") && log.contains("feat: ship it"),
+            "{log}"
+        );
+        assert!(log.contains("pull request #1 https://g/1 is open; it conflicts with main"));
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(board.flow.card(&id).unwrap().is("column", "review"));
+    }
+}
+
+#[test]
+fn a_task_sent_back_to_planning_returns_to_its_delivery_when_asked() {
+    let bench = bench("sent-back");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = delivered(folder, board);
+    let trap = |state: &str| {
+        board.flow.store.change(&id, |card| {
+            card.say("column", "planning");
+            card.say("planState", "pending");
+            card.say("plan", "# Only check");
+            card.say("state", state);
+        });
+    };
+    let line = format!("POST /api/cards/{id}/plan");
+    trap("running");
+    let give = (&*line, r#"{"choice":"return"}"#);
+    assert_eq!(call(board, &admin(), give).0, 409);
+    assert!(board.flow.card(&id).unwrap().is("column", "planning"));
+    trap("waiting");
+    assert_eq!(call(board, &approver(), give).0, 403);
+    let (status, card) = call(board, &admin(), give);
+    assert_eq!((status, text(&card, "column")), (200, "review"));
+    assert_eq!(text(&card, "plan"), "# The plan");
+    assert!(folder.read("acts").contains("ana plan return"));
+    assert_eq!(call(board, &admin(), give).0, 409);
+    trap("waiting");
+    let fix = format!("POST /api/cards/{id}/fix");
+    let (status, told) = call(board, &admin(), (&fix, r#"{"what":"conflict"}"#));
+    assert_eq!(status, 200, "{}", told.to_json());
+    waited(|| folder.read("log").contains("git merge origin/main"));
+    assert!(folder.read("log").contains("--permission-mode default"));
+    assert!(board.flow.card(&id).unwrap().is("column", "review"));
+}

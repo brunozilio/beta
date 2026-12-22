@@ -179,3 +179,27 @@ test("whoever only approves may accept and nothing else, and whoever watches get
   assert.deepEqual(watching.labels(), []);
   watching.end();
 });
+
+test("a plan asked for again after the delivery leads back to it, and the pull request leaves the main button to that", async () => {
+  const items = [{ id: "v", kind: "verdict", approved: true }, ...waiting().items];
+  const pull = { number: 7, state: "OPEN", mergeable: "CONFLICTING" };
+  const { panel, asked, labels, press, end } = planned({ column: "planning", items, pull });
+  assert.deepEqual(labels(), ["Ask for a change", "Accept plan", "Back to delivery"]);
+  assert.equal(panel.querySelector(".plan-acts").children.find((each) => each.className.includes("primary")).textContent, "Back to delivery");
+  press("Back to delivery");
+  assert.deepEqual(asked.pop(), ["/api/cards/a/plan", { choice: "return" }]);
+  await answer(200, { ...waiting({ items, pull }), column: "review", planState: "accepted", state: "idle" });
+  assert.deepEqual(labels(), []);
+  end();
+});
+
+test("retrying a built task writes to it even with no session, and only one being planned starts its plan", async () => {
+  const { retry } = await import("../page/inboxitem.js");
+  const { asked, end } = planned({});
+  retry({ card: { id: "a", column: "review", session: "" } });
+  retry({ card: { id: "a", column: "planning", session: "" } });
+  assert.deepEqual(asked.map(([path]) => path), ["/api/cards/a/message", "/api/cards/a/start"]);
+  await answer(200, {});
+  await answer(200, {});
+  end();
+});

@@ -4,6 +4,7 @@ use crate::guarding::free;
 use crate::images;
 use crate::lines;
 use crate::pulls;
+use crate::resuming::{CARRY_ON, building};
 use crate::routes::{Call, Told, dialog, refuse};
 use crate::tasks;
 use crate::value::{object, said, string, text, whole};
@@ -53,7 +54,14 @@ impl Board {
         if self.flow.runner.running(call.id) {
             return Err(refuse(400, "this task is already running"));
         }
-        self.flow.start(call.id, (String::new(), true));
+        let card = self.flow.card(call.id)?;
+        match building(&card) {
+            true => {
+                let effort = card.text("effort");
+                self.flow.heard(call.id, (CARRY_ON, Vec::new()), effort);
+            }
+            false => self.flow.start(call.id, (String::new(), true)),
+        }
         self.after(call, Ok(()))
     }
 

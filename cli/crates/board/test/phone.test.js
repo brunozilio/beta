@@ -19,6 +19,10 @@ test("a task's next step is what waits on the person, then Retry, Plan or Review
   assert.equal(step({ state: "waiting" }, { waiting: true }), "answer");
   assert.equal(step({ state: "failed" }), "retry");
   assert.equal(step({ state: "failed" }, { halted: true }), "");
+  const pull = { number: 7, state: "OPEN", mergeable: "CONFLICTING" };
+  assert.equal(step({ state: "failed", column: "review", items: [], pull }), "conflict");
+  assert.equal(step({ state: "failed", column: "review", items: [], pull: { ...pull, mergeable: "MERGEABLE", checks: "failing" } }), "checks");
+  assert.equal(step({ state: "failed", column: "review", items: [], pull: { ...pull, mergeable: "MERGEABLE" } }), "retry");
   assert.equal(step({ column: "backlog" }), "start");
   assert.equal(step({ column: "backlog", project: "" }), "");
   assert.equal(step({ state: "running" }), "");

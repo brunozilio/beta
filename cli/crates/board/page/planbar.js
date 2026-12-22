@@ -5,6 +5,7 @@ import { docOf } from "./diffs.js";
 import { h, replace, toast } from "./dom.js";
 import { glyph } from "./glyphs.js";
 import { acceptSaid, editsOf, emptied } from "./planedit.js";
+import { sentBack } from "./pulls.js";
 import { many, t } from "./words.js";
 
 export function planWaits(card) {
@@ -26,7 +27,7 @@ export async function judge(id, choice, text = "") {
   if (!planWaits(card) || doc.judging || (choice === "accept" && emptied(draftOn(card)))) return false;
   const comments = doc.comments || [];
   if (choice === "keep" && !text && !comments.length) return false;
-  const edits = choice === "dismiss" ? {} : editsOf(draftOn(card));
+  const edits = ["dismiss", "return"].includes(choice) ? {} : editsOf(draftOn(card));
   const body = choice === "keep" ? { choice, feedback: text, comments, ...edits } : { choice, ...edits };
   doc.judging = true;
   const ask = () => attempt(() => api("POST", `/api/cards/${id}/plan`, body));
@@ -98,12 +99,19 @@ function stuckBar(card, may, focus) {
       may.drive ? h("button.btn.primary", { type: "button", disabled: Boolean(doc.checking), onclick: () => check(card.id) }, doc.checking ? t("Checking…") : t("Try again|verb")) : null,
       may.approve ? acceptButton(card, "ghost", t("Accept anyway")) : null,
       may.drive && doc.comments?.length ? changeButton(card, focus) : null,
+      may.drive && sentBack(card) ? h("button.btn.ghost", { type: "button", onclick: () => judge(card.id, "return") }, t("Back to delivery")) : null,
     ),
   );
 }
 
+function returnButton(card) {
+  return h("button.btn.primary", { type: "button", onclick: () => judge(card.id, "return") }, t("Back to delivery"));
+}
+
 export function planBar(card, may, focus) {
+  const returns = may.drive && sentBack(card);
   if (stuckOf(card)) return stuckBar(card, may, focus);
+  if (returns) return h("section.plan-bar", {}, h("span", {}, t("The plan is waiting for you")), h("div.plan-acts", {}, changeButton(card, focus), may.approve ? acceptButton(card, "ghost", acceptSaid(draftOn(card))) : null, returnButton(card)));
   return h("section.plan-bar", {}, h("span", {}, t("The plan is waiting for you")), h("div.plan-acts", {}, may.drive ? changeButton(card, focus) : null, may.approve ? acceptButton(card, "primary", acceptSaid(draftOn(card))) : null));
 }
 
@@ -115,7 +123,7 @@ export function createPlanBar(focus) {
     const may = state.may;
     const waits = planWaits(card) && (may.approve || may.drive);
     const doc = waits ? docOf(card.id) : null;
-    const now = waits ? JSON.stringify([card.id, planOf(card)?.id, may, card.stuck || null, doc.checking, doc.comments?.length, acceptSaid(draftOn(card)), emptied(draftOn(card))]) : "";
+    const now = waits ? JSON.stringify([card.id, planOf(card)?.id, may, sentBack(card), card.stuck || null, doc.checking, doc.comments?.length, acceptSaid(draftOn(card)), emptied(draftOn(card))]) : "";
     if (now === painted) return;
     painted = now;
     element.hidden = !waits;

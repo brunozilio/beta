@@ -19,6 +19,12 @@ export function troubleOf(card) {
   return pulls.some(failing) ? "checks" : "";
 }
 
+export const fixNow = (card) => (FIXES[pullNext(card)] ? pullNext(card) : "");
+
+export function sentBack(card) {
+  return card?.column === "planning" && pullsOf(card).some(isOpen) && card.items.some((item) => item.kind === "verdict" && item.approved);
+}
+
 export function eventOf(card, kind) {
   const event = kind === "conflict" ? "conflict" : "checksFailed";
   return (card.items || []).findLast((item) => item.kind === "pull" && item.event === event && !item.settled) || null;

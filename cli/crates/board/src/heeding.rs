@@ -3,6 +3,7 @@ use crate::events::PAGES;
 use crate::flow::Flow;
 use crate::outline::planned;
 use crate::probing::STUCK;
+use crate::resuming::building;
 use crate::runner::{Ended, Heed};
 use crate::titles;
 use crate::value::{list, set, text, whole};
@@ -43,7 +44,9 @@ impl Heed for Flow {
             self.store.edit(id, |card| {
                 card.say("plan", &plan);
                 card.say("planState", "pending");
-                card.say("column", "planning");
+                if !building(card) {
+                    card.say("column", "planning");
+                }
                 card.set(STUCK, Value::Null);
                 titles::planned(card, shown);
             });

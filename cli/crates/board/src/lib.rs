@@ -61,6 +61,7 @@ mod pulls;
 mod queue;
 mod reading;
 mod replanning;
+mod resuming;
 mod review;
 mod rewind;
 mod rewording;

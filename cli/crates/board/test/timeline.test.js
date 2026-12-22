@@ -456,6 +456,9 @@ test("a task that failed offers Retry and Stop under the failure, and once stopp
   failed.querySelector(".say.no").click();
   assert.deepEqual(ran, ["retry", "halt"]);
   assert.equal(failed.querySelector(".btn.primary").textContent, "Retry↵");
+  const conflict = at(timeline(card(items, { state: "failed", pull: { number: 7, state: "OPEN", mergeable: "CONFLICTING" } }), ctx), "o");
+  assert.equal(conflict.querySelector(".btn.primary"), null);
+  assert.equal(conflict.querySelector(".btn").textContent, "Retry");
   assert.equal(at(timeline(card(items, { state: "idle" }), ctx), "o").querySelector(".tl-fail-acts"), null);
   assert.equal(at(timeline(card(items, { state: "failed" }), { ...ctx, halted: true }), "o").querySelector(".tl-halt").textContent, "Stopped");
   const bare = timeline(card([{ id: "n", kind: "note", text: "Stopped by a restart" }], { state: "failed" }), ctx);

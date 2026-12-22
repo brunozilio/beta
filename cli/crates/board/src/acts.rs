@@ -53,6 +53,7 @@ fn review(choice: &str) -> &'static str {
         "accept" | "auto" | "manual" | "bypass" => "plan accept",
         "keep" | "change" => "plan change",
         "dismiss" => "plan dismiss",
+        "return" => "plan return",
         _ => "plan",
     }
 }

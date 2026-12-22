@@ -2,8 +2,10 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::fixing::prompts::{repairing, resolving, was};
 use crate::flow::Flow;
+use crate::guarding::free;
 use crate::machine::now;
 use crate::queue::{QUEUED, Waiting};
+use crate::resuming::{asking, sent_back};
 use crate::routes::{Call, Told, refuse};
 use crate::syncing;
 use crate::tasks::{path_of, trees_of};
@@ -40,7 +42,7 @@ fn waits(card: &Card) -> bool {
     queued.iter().any(|each| fix(text(each, "text")))
 }
 
-fn fix(words: &str) -> bool {
+pub fn fix(words: &str) -> bool {
     words == RESOLVE || words == REPAIR
 }
 
@@ -114,11 +116,15 @@ impl Board {
         if active(card) {
             return Err(refuse(409, "the agent is already on it"));
         }
+        let sent_back = sent_back(card) && !self.flow.runner.running(call.id);
+        if sent_back && asking(card) {
+            free(card)?;
+        }
         let marked = object(vec![("what", string(what)), ("at", figure(now()))]);
         self.flow
             .store
             .change(call.id, |card| card.set(FIXING, marked));
-        if self.flow.runner.running(call.id) || card.is("state", "waiting") {
+        if self.flow.runner.running(call.id) || (card.is("state", "waiting") && !sent_back) {
             let waiting = Waiting {
                 text: words.to_string(),
                 images: Vec::new(),

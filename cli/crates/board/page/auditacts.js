@@ -91,6 +91,7 @@ const ACTS = {
   "plan accept": () => t("approved the plan"),
   "plan change": () => t("asked for changes to the plan"),
   "plan dismiss": () => t("dismissed the plan"),
+  "plan return": () => t("went back to the delivery"),
   "queue send": () => t("sent a queued message now"),
   "queue remove": () => t("removed a queued message"),
   "inbox read": () => t("read the inbox"),
