@@ -239,3 +239,23 @@ fn a_path_that_misses_only_its_repository_s_folder_is_completed_when_one_change_
     assert_eq!(names(&clusters[2], "files"), rest);
     assert_eq!(notes.len(), 2, "{notes:?}");
 }
+
+#[test]
+fn a_map_whose_files_all_miss_the_only_repository_s_folder_is_kept() {
+    let (root, data) = (Scratch::new("map"), Scratch::new("map"));
+    let given = map(
+        r#"{"name":"A","changes":["x"],"files":["cli/page/app.js","cli/page/rail.js"]},
+        {"name":"B","changes":["x"],"files":["cli/CLAUDE.md"]}"#,
+    );
+    let files = ["cli/page/app.js", "cli/page/rail.js", "cli/CLAUDE.md"];
+    let changes = files.map(|path| (format!("beta/{path}"), "new"));
+    let changes: String = changes
+        .iter()
+        .map(|(path, line)| file(path, line))
+        .collect();
+    let folders = ["beta".to_string()];
+    let shelf = shelf(&root, &data);
+    let (value, notes) = recorded(read(&given).unwrap(), (&changes, &folders), &shelf).unwrap();
+    assert!(notes.is_empty(), "{notes:?}");
+    assert_eq!(list(&value, "clusters").len(), 2);
+}

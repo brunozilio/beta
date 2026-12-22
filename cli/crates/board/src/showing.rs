@@ -11,6 +11,8 @@ mod cutting;
 pub(crate) use cutting::left_out;
 mod frames;
 pub(crate) use frames::EXIT;
+mod noting;
+pub(crate) use noting::MEMORY;
 mod told;
 
 const ENGLISH: &str = "en";
@@ -256,6 +258,7 @@ impl Showing {
         let root = text(value, "worktree").to_string();
         each_in(value, "items", |item| {
             cutting::bared(item);
+            noting::looked(item);
             let brief = briefed::of(self.0, item, &root);
             if self.0 != ENGLISH {
                 self.item(item);

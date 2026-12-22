@@ -496,6 +496,10 @@ export function mountSession(root, id, pane) {
     people: () => state.people,
     toggle: stream.toggles(view.expanded, () => paintStream(current(), true)),
     openAgent: (thread) => open({ name: "card", id, look: "activity", part: { kind: "agent", id: thread } }),
+    get openMemory() {
+      const { project } = current() || {};
+      return project && state.may.manage ? () => open({ name: "projects", id: project }) : null;
+    },
     openPlan: () => {
       const plan = planOf(current());
       if (plan) pick(plan.id);

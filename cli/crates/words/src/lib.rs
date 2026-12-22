@@ -121,6 +121,10 @@ pub fn reason(language: &str, text: &str) -> Option<String> {
     Some(fill(said(Some(catalog), led.lead), &[&guard, &reason]))
 }
 
+pub fn fits(template: &str, text: &str) -> Option<Vec<String>> {
+    matching::captured(template, text)
+}
+
 pub fn area(language: &str, name: &str) -> Vec<(String, String)> {
     let at = AREAS.iter().position(|area| *area == name);
     let files = languages::find(language).map(|at| &LANGUAGES[at].files);

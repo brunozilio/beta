@@ -18,6 +18,12 @@ const isPlan = (item) => pathOf(item).includes(".agents/plans/");
 
 export const planFile = (item) => isPlan(item) && item.status !== "failed";
 
+export const memoryFile = (item) => /(^|\/)\.agents\/memory\/[^/]/.test(pathOf(item)) && item.status !== "failed";
+
+const special = (item) => planFile(item) || memoryFile(item);
+
+export const isPlain = (item) => isEdit(item) && !special(item);
+
 export const isEdit = (item) => item.kind === "tool" && EDITS.has(item.name);
 
 function linesOf(item) {
@@ -55,7 +61,7 @@ export function changeKept(item) {
 }
 
 export function openByItself(items, near = new Set()) {
-  const edits = items.filter((item) => isEdit(item) && !planFile(item)).map((item) => item.id);
+  const edits = items.filter((item) => isPlain(item)).map((item) => item.id);
   return new Set([...edits.slice(-RECENT), ...edits.filter((id) => near.has(id))]);
 }
 

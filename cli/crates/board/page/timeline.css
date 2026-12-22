@@ -49,6 +49,12 @@
 .tl-row.wraps { align-items: flex-start; padding: 10px 0; }
 .tl-row.wraps .tl-i { margin-top: -4px; }
 .tl-row.wraps .tl-what { white-space: normal; overflow-wrap: anywhere; }
+.tl-row.wraps .tl-what.flows { display: block; }
+.tl-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); }
+.tl-row.wraps .tl-note { margin-left: 8px; }
+.tl-row.wraps .tl-note:has(.tl-fact) { margin-left: 0; }
+.tl-fact { display: block; }
+.tl-row code { font-family: var(--code); font-size: var(--type-meta); }
 .tl-i { position: relative; z-index: 1; flex: none; width: 28px; height: 28px; display: grid; place-items: center; background: var(--bg-panel); color: var(--text-3); }
 .tl-i.quiet { color: var(--mark); }
 .tl-i.wait { color: var(--wait); }
