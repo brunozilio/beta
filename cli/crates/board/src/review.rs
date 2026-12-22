@@ -85,6 +85,7 @@ impl Flow {
             let waits = pending(card, None).is_some();
             card.say("state", if waits { "waiting" } else { "running" });
         });
+        self.weighed(by, &card, (&ask, text(body, "choice")));
         if let Some(instead) = given.instead {
             self.say(id, (&instead, Vec::new()), card.text("effort"));
         }
@@ -187,6 +188,9 @@ impl Heed for Flow {
             let item = text(ask, "id");
             self.store
                 .edit(id, |card| card.mark(item, "answered", Some(said)));
+            return true;
+        }
+        if self.trusted(&card, (asked, ask)) {
             return true;
         }
         let pages = list(ask, "pages");

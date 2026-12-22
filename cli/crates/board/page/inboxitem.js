@@ -6,6 +6,7 @@ import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
 import { planBody } from "./planview.js";
+import { offerFor } from "./rules.js";
 import { verdictOf } from "./verdict.js";
 import { t } from "./words.js";
 
@@ -69,6 +70,7 @@ function permission(item, held) {
   return [
     permissionShown(item.ask, item.card.worktree || item.card.repo || ""),
     h("div.actions.in-actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), always ? button("always", "quiet", t("Always allow"), "A", "") : null, openTask),
+    offerFor(item.ask, item.card, { busy: held.sending ? "sent" : "", choose }),
   ];
 }
 

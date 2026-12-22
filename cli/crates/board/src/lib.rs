@@ -27,6 +27,7 @@ mod importing;
 mod inbox;
 mod inboxing;
 mod jira;
+mod lasting;
 mod lending;
 mod lines;
 mod machine;
@@ -71,6 +72,8 @@ mod tested;
 #[cfg(test)]
 mod testing;
 mod threads;
+mod trust;
+mod trusting;
 mod undo;
 mod value;
 mod web;

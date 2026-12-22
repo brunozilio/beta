@@ -5,6 +5,7 @@ import { openMenu, toggleMenu } from "./menu.js";
 import { face } from "./cardprops.js";
 import { toggled } from "./paths.js";
 import { steersItself, typing } from "./rail.js";
+import { rulesField } from "./rules.js";
 import { restore, sash } from "./sash.js";
 import { KEPT, changed, moved, optionsOf, valueOf } from "./squads.js";
 import { roleName } from "./users.js";
@@ -241,6 +242,7 @@ function mountSquad(root, wanted) {
         spaces,
         field(t("Context"), context, "label"),
         actions,
+        selected ? rulesField(selected) : null,
       ),
     );
     paintActions();

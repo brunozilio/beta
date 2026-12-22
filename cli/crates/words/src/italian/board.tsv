@@ -666,3 +666,12 @@ Clean up|start	Ripulisci
 What should {} build first?	Cosa deve creare {} per primo?
 Answer|verb	Rispondi
 Plan|verb	Pianifica
+Always accept	Accetta sempre
+Always accepted	Sempre accettato
+You accepted {} {} times	Hai accettato {} {} volte
+For every task in {}	Per tutte le attività di {}
+Only for your tasks in {}	Solo per le tue attività in {}
+Rule removed	Regola rimossa
+No longer applies	Non vale più
+Own tasks only	Solo le proprie attività
+{} since {}	{} dal {}

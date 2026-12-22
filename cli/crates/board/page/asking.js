@@ -81,7 +81,7 @@ export function permissionShown(ask, root) {
   return h("div.cmd", {}, commandLine(String((ask.tool === "REPL" ? input.code : input.command) ?? ""), ask.tool === "REPL" ? "›" : "$"));
 }
 
-export function permissionInline(ask, root, { choose, busy = "" }) {
+export function permissionInline(ask, root, { choose, busy = "", offer = null }) {
   const body = permissionBody(ask, root);
   const tip = EDITS.has(ask.tool) ? t("Yes, allow all edits this session") : ask.always ? t("Always allow {}", ask.always) : "";
   const button = (id, look, label, key, mark) =>
@@ -91,12 +91,14 @@ export function permissionInline(ask, root, { choose, busy = "" }) {
     { "aria-label": body.title.map((part) => (typeof part === "string" ? part : part.textContent)).join("") },
     body.card,
     h("div.actions", {}, button("yes", "yes", t("Accept"), "Y", "check"), button("no", "no", t("Dismiss"), "N", "cross"), tip ? button("always", "quiet", t("Always allow"), "", "") : null),
+    offer,
   );
 }
 
 export function allowedSaid(ask, choice) {
   if (choice === "no") return t("Dismissed");
   if (choice === "always") return t("Always allowed");
+  if (choice === "rule") return t("Always accepted");
   return ask.tool === "Bash" || ask.tool === "REPL" ? t("Command allowed") : t("Allowed");
 }
 

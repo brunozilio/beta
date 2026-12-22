@@ -666,3 +666,12 @@ Clean up|start	Limpar
 What should {} build first?	O que {} deve construir primeiro?
 Answer|verb	Responder
 Plan|verb	Planejar
+Always accept	Sempre aceitar
+Always accepted	Sempre aceito
+You accepted {} {} times	Você aceitou {} {} vezes
+For every task in {}	Para todas as tarefas de {}
+Only for your tasks in {}	Só para suas tarefas em {}
+Rule removed	Regra removida
+No longer applies	Não vale mais
+Own tasks only	Só nas próprias tarefas
+{} since {}	{} desde {}

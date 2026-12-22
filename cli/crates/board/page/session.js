@@ -8,6 +8,7 @@ import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js"
 import { folding, restore, sash } from "./sash.js";
 import { taskStep } from "./nextstep.js";
 import { steersItself, typing } from "./rail.js";
+import { offerFor } from "./rules.js";
 import { BRIEF, anchorsOf, changed, neighbours, reachOf, stagesOf, toneOf } from "./stages.js";
 import { stageHop, stagesPane, taskHop } from "./stepper.js";
 import { retry } from "./inboxitem.js";
@@ -249,8 +250,9 @@ export function mountSession(root, id, tools, pane) {
     const menu = activeMenu(card);
     if (!menu) return null;
     const busy = view.sending?.key === menu.key ? view.sending.id : "";
+    const send = (choice) => choose(menu, choice);
     const hint = asking.input?.description || asking.reason || "";
-    return { key: menu.key, hint, body: permissionInline(asking, ctx.root, { busy, choose: (choice) => choose(menu, choice) }) };
+    return { key: menu.key, hint, body: permissionInline(asking, ctx.root, { busy, choose: send, offer: offerFor(asking, card, { busy, choose: send }) }) };
   }
 
   function nodeOf(itemId) {
