@@ -27,8 +27,8 @@ pub fn serve<W: Write + Send>(
                 inbox,
                 printer,
             };
+            let _over = Over::of(inbox);
             scope.spawn(move || beside.watch());
-            let _over = Over(inbox);
             talk(app, printer, asked)
         }),
     };
