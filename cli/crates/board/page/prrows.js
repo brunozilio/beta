@@ -34,7 +34,7 @@ function numbered(item) {
 function row({ glyph, icon, tone, lead, code, dim, aside, hint }) {
   return h(
     `div.tl-row${tone === "wait" ? ".wait" : ""}`,
-    { title: hint || null },
+    { "data-tip": hint || null },
     h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, icon ? icon() : mark(glyph)),
     h("span.tl-what", {}, h("span.tl-lead", {}, lead), code ? h("span.code", {}, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
     aside || null,

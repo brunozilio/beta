@@ -1,7 +1,7 @@
 use crate::value::text;
 use json::Value;
 
-const EXITED: &str = "exited with status ";
+pub const EXITED: &str = "exited with status ";
 const NOTHING: &str = "(no new output)";
 
 fn input<'a>(item: &'a Value, name: &str) -> &'a str {

@@ -48,7 +48,7 @@ export function fateOf(finding, threads) {
 function meta(opinion) {
   const cost = Number(opinion.cost) || 0;
   const parts = [modelLabel(opinion.model), opinion.at ? ago(opinion.at) : "", cost ? money(cost) : ""];
-  return h("p.rv-op-meta", { title: opinion.by?.name || null }, parts.filter(Boolean).join(" · "));
+  return h("p.rv-op-meta", { "data-tip": opinion.by?.name || null }, parts.filter(Boolean).join(" · "));
 }
 
 export function readerPick(onPick) {

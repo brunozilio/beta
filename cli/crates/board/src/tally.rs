@@ -1,5 +1,6 @@
 use crate::background::{read, reads};
 use crate::card::Card;
+use crate::exits;
 use crate::tested;
 use crate::value::{holds, list, object, said, set, string, text};
 use json::Value;
@@ -63,6 +64,7 @@ fn polled(card: &mut Card) -> bool {
     let found = card.items_with(|items| {
         let at = items.iter().rposition(|item| reads(item).is_some())?;
         let (command, output, ok) = read(&items[..=at])?;
+        let ok = ok || exits::calm(&items[at]);
         let outcome = tested::outcome(&command, &output, ok)?;
         set(&mut items[at], "tests", outcome.clone());
         Some(outcome)
@@ -77,7 +79,10 @@ fn polled(card: &mut Card) -> bool {
 fn tested(card: &mut Card, event: &Value) -> bool {
     match text(event, "name") {
         "Bash" => {}
-        "TaskOutput" => return polled(card),
+        "TaskOutput" => {
+            card.items_with(|items| exits::polled(items));
+            return polled(card);
+        }
         _ => return false,
     }
     let output = said(event.get("text"));
@@ -85,6 +90,7 @@ fn tested(card: &mut Card, event: &Value) -> bool {
     let found = card.items_with(|items| {
         let item = items.iter_mut().rev().find(|item| ran(item))?;
         let command = item.get("input").map_or("", |input| text(input, "command"));
+        let ok = ok || exits::calm(item);
         let outcome = tested::outcome(command, &output, ok)?;
         set(item, "tests", outcome.clone());
         Some(outcome)

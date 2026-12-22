@@ -56,7 +56,7 @@ export function repositoriesField({ folders, change, near }) {
     const about = aboutOf(path);
     return h(
       `span.chip.sq-repo${about.warn ? ".warn" : ""}`,
-      { title: path },
+      { "data-tip": path },
       icon(about.mark),
       h("span.sq-code", {}, about.label),
       about.note || about.warn ? h("span.sq-note", {}, about.warn || about.note) : null,

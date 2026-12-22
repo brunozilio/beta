@@ -217,7 +217,7 @@ test("each kind of item draws its row in the timeline language", () => {
   assert.equal(ran.querySelector(".tl-lead").textContent, "Ran");
   assert.equal(ran.querySelector(".code").textContent, "cargo test -p payments");
   assert.equal(ran.querySelector(".tl-side").textContent, "test result: ok. 41 passed");
-  assert.equal(at(nodes, "f").querySelector(".tl-side.bad").textContent, "Failed");
+  assert.equal(at(nodes, "f").querySelector(".tl-side.bad").textContent, "RUN checkout");
   assert.equal(at(nodes, "t").querySelector(".tl-label").textContent, "Fix");
   assert.equal(at(nodes, "g").querySelector(".tl-dim").textContent, "src");
   assert.equal(at(nodes, "a").querySelector(".tl-name").textContent, "explore");
@@ -311,7 +311,6 @@ test("the whole of an error wraps, columns keep their own scroll, and the progra
   assert.deepEqual(lines(run("exit status 1:\nNAME    STATE\napi     down\nno pod is ready")), [true, false, false, true]);
   const told = run(why, { told: "a pasta não pode ser usada" });
   assert.equal(told.querySelector(".t-output").textContent, "a pasta não pode ser usada");
-  assert.equal(told.querySelector(".t-output").getAttribute("title"), why);
   told.querySelector(".copy").click();
   assert.equal(copied.at(-1), why);
   const done = at(timeline(card([{ id: "d", kind: "tool", name: "Bash", status: "done", input: { command: "make" }, output: why }]), { ...context(), expanded: new Set(["d:show"]) }), "d");
@@ -721,7 +720,7 @@ test("a plan's file that was refused says it failed and why, and offers no plan 
   node.querySelector(".ed-fold").click();
   const shut = at(timeline(card([plan]), ctx), "p");
   assert.equal(shut.querySelector(".tl-lead").textContent, "Write");
-  assert.match(shut.textContent, /Failed$/);
+  assert.match(shut.textContent, /blocked: that folder is protected$/);
 });
 
 test("an edit made by a script is a card after the script's row", () => {
@@ -813,4 +812,25 @@ test("in a long task only the rows that changed are built again", async () => {
 test("what the program said of a call that worked is shown as told, and a command's own output as it is", () => {
   assert.equal(outcome({ status: "done", output: "Started bg_1 in the background.", told: "bg_1 começou em segundo plano." }).text, "bg_1 começou em segundo plano.");
   assert.equal(outcome({ status: "done", output: "one\ntwo" }).text, "two");
+});
+
+test("a failed command says its status and the line that explains it, and a search that found nothing is no failure", () => {
+  const run = (more) => at(timeline(card([{ id: "x", kind: "tool", name: "Bash", input: { command: "cargo test\ncargo doc" }, ...more }]), context()), "x");
+  const failed = run({ status: "failed", exit: 101, why: "error: test failed", output: "exit status 101:\none\nerror: test failed\ntwo" });
+  assert.equal(failed.querySelector(".tl-side.bad").textContent, "Exit 101 · error: test failed");
+  assert.equal(failed.querySelector(".t-exit").textContent, "error: test failedEnded with error 101");
+  assert.deepEqual(failed.querySelectorAll(".out-line").map((line) => line.textContent), ["one", "error: test failed", "two"]);
+  assert.equal(failed.querySelector(".tl-what .code")?.dataset?.full ?? failed.querySelector(".tl-row").querySelector(".code").dataset.full, "cargo test\ncargo doc");
+  const mute = run({ status: "failed", exit: 3, output: "exit status 3:\none" });
+  assert.equal(mute.querySelector(".tl-side.bad").textContent, "Exit 3");
+  assert.equal(mute.querySelector(".t-exit").textContent, "Ended with error 3");
+  const broken = run({ status: "failed", exit: 101, tests: { passed: 4, failed: 0 }, output: "exit status 101:\n4 passed" });
+  assert.equal(broken.querySelector(".tl-side.bad").textContent, "Exit 101");
+  const ctx = context();
+  ctx.expanded.add("x:show");
+  const quiet = at(timeline(card([{ id: "x", kind: "tool", name: "Bash", input: { command: "grep a b" }, status: "done", exit: 1, quiet: "nothing", output: "exit status 1:\nmerged" }]), ctx), "x");
+  assert.equal(quiet.querySelector(".tl-side").textContent, "merged");
+  assert.equal(quiet.querySelector(".tl-side.bad"), null);
+  assert.equal(quiet.querySelector(".t-exit").textContent, "Nothing found");
+  assert.equal(quiet.querySelector(".t-output").textContent, "merged");
 });

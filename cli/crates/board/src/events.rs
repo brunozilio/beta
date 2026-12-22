@@ -1,4 +1,5 @@
 use crate::card::{item, spoken};
+use crate::exits::judge;
 use crate::value::{holds, list, said, set, string, text, whole, within};
 use json::Value;
 
@@ -151,6 +152,7 @@ fn ended(found: Option<&mut Value>, event: &Value) -> bool {
     set(found, "output", string(said(event.get("text"))));
     let status = if fine { "done" } else { "failed" };
     set(found, "status", string(status));
+    judge(found);
     true
 }
 

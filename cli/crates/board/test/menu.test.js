@@ -1,9 +1,10 @@
+import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { attachMenu, filtered, firstAt, hiding, moved, numbered, openMenu, placed, steered, widened } from "../page/menu.js";
 import { modelGroups } from "../page/modelmenu.js";
 import { modelRows } from "../page/models.js";
-import { tipAt, watchTips, wholeOf, within } from "../page/tips.js";
+import { cutBy, cutsOf, tipAt, watchTips, within } from "../page/tips.js";
 import { Watcher, element, fakeDom, press } from "./fakedom.js";
 
 const groups = [
@@ -256,15 +257,94 @@ test("a tooltip goes when its target leaves the page, when the page scrolls and 
   hover();
   target.remove();
   Watcher.changed();
+  context.mock.timers.tick(60);
   assert.equal(tips(), 0);
   context.mock.timers.tick(1000);
   hover();
   assert.equal(tips(), 0);
 });
 
-test("a row says its whole text only while that text is cut, in width or in lines", () => {
-  const row = (sizes) => ({ dataset: { whole: ".step-name" }, querySelector: () => ({ textContent: "Validate the amount", scrollWidth: 100, clientWidth: 100, scrollHeight: 36, clientHeight: 36, ...sizes }) });
-  assert.equal(wholeOf(row({})), "");
-  assert.equal(wholeOf(row({ scrollWidth: 140 })), "Validate the amount");
-  assert.equal(wholeOf(row({ scrollHeight: 54 })), "Validate the amount");
+const CUT = { textOverflow: "ellipsis", webkitLineClamp: "none", fontFamily: "Figtree" };
+
+function node(name, { style = {}, sizes = {}, control = false } = {}, ...children) {
+  const made = { name, style, control, children, dataset: {}, childNodes: children, textContent: name, scrollWidth: 100, clientWidth: 100, scrollHeight: 20, clientHeight: 20, parentElement: null, ...sizes };
+  const under = () => children.flatMap((child) => [child, ...child.querySelectorAll()]);
+  made.querySelectorAll = under;
+  made.contains = (other) => other === made || under().includes(other);
+  made.closest = () => (made.control ? made : made.parentElement?.closest() || null);
+  for (const child of children) child.parentElement = made;
+  return made;
+}
+
+test("a tooltip holds when what it is about is drawn again", (context) => {
+  context.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const body = fakeDom();
+  const drawn = () => {
+    const target = element();
+    target.dataset.tip = "Assign";
+    body.append(target);
+    const event = new Event("pointerover");
+    Object.defineProperty(event, "target", { value: { closest: () => target } });
+    body.dispatchEvent(event);
+    return target;
+  };
+  watchTips(body);
+  const first = drawn();
+  context.mock.timers.tick(300);
+  first.remove();
+  const second = drawn();
+  context.mock.timers.tick(100);
+  assert.equal(body.querySelectorAll(".tip").length, 1);
+  const tip = body.querySelector(".tip");
+  second.remove();
+  Watcher.changed();
+  const third = drawn();
+  context.mock.timers.tick(100);
+  assert.equal(body.querySelector(".tip"), tip);
+  third.remove();
+  Watcher.changed();
+  context.mock.timers.tick(60);
+  assert.equal(body.querySelectorAll(".tip").length, 0);
+});
+
+test("only a text the page cuts is said whole, where it is cut or from the control that holds it", () => {
+  globalThis.getComputedStyle = (each) => ({ textOverflow: "clip", webkitLineClamp: "none", fontFamily: "Figtree", ...each.style });
+  const long = { scrollWidth: 140 };
+  const name = node("name", { style: CUT, sizes: long });
+  const side = node("side", { style: CUT });
+  const plain = node("plain", { sizes: long });
+  const row = node("row", { control: true }, name, side, plain);
+  assert.deepEqual(cutsOf(name, null), { anchor: name, cuts: [name] });
+  assert.deepEqual(cutsOf(side, null), { anchor: row, cuts: [name] });
+  assert.deepEqual(cutsOf(row, null).cuts, [name]);
+  assert.equal(cutBy(node("fits", { style: CUT })), false);
+  assert.equal(cutBy(plain), false);
+  assert.equal(cutBy(node("lines", { style: { webkitLineClamp: "2" }, sizes: { scrollHeight: 60 } })), true);
+  const cover = node("cover", { control: true });
+  const card = node("card", { control: true }, cover, node("title", { style: CUT, sizes: long }));
+  assert.equal(cutsOf(cover, null).anchor, card);
+  assert.equal(cutsOf(cover, null).cuts[0].name, "title");
+  delete globalThis.getComputedStyle;
+});
+
+test("no class that cuts its text opts out of saying it whole", () => {
+  const folder = new URL("../page/", import.meta.url);
+  const sheets = readdirSync(folder).filter((name) => name.endsWith(".css"));
+  const cutting = [];
+  for (const sheet of sheets)
+    for (const [, selectors, body] of readFileSync(new URL(sheet, folder), "utf8").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const clamp = body.match(/-webkit-line-clamp:\s*(\w+)/)?.[1];
+      if (!/text-overflow:\s*ellipsis/.test(body) && (!clamp || clamp === "none")) continue;
+      cutting.push(...selectors.split(",").map((each) => ({ selector: each.trim(), clamp })));
+    }
+  assert.ok(cutting.length > 50);
+  globalThis.getComputedStyle = (each) => ({ textOverflow: "clip", webkitLineClamp: "none", fontFamily: "", ...each.style });
+  const pages = readdirSync(folder).filter((name) => name.endsWith(".js")).map((name) => readFileSync(new URL(name, folder), "utf8")).join("\n");
+  for (const { selector, clamp } of cutting.filter((each) => !each.selector.includes("::placeholder"))) {
+    const cut = node(selector, { style: clamp ? { webkitLineClamp: clamp } : { textOverflow: "ellipsis" }, sizes: { scrollWidth: 200, scrollHeight: 90 } });
+    const row = node("row", { control: true }, cut);
+    assert.deepEqual(cutsOf(row, null).cuts, [cut], selector);
+    for (const [, name] of selector.matchAll(/\.([\w-]+)/g)) assert.doesNotMatch(pages, new RegExp(`h\\(.[^{}\\s]*\\.${name}\\b[^{}]*\\{[^{}]*\\btitle:`), `${name} says its text twice`);
+  }
+  delete globalThis.getComputedStyle;
 });

@@ -123,6 +123,10 @@
 .cmd-prompt { flex: none; color: var(--mark); user-select: none; }
 .cmd-text { min-width: 0; }
 .t-run .cmdline { padding-bottom: 8px; }
+.t-exit { margin: 0; padding: 0 14px 8px; font-size: var(--type-meta); line-height: 20px; color: var(--text-3); }
+.t-exit p { margin: 0; }
+.t-why { display: flex; gap: 8px; color: var(--text); font-family: var(--code); overflow-wrap: anywhere; }
+.t-why .glyph { flex: none; margin-top: 3px; color: var(--stop); }
 .t-output { overflow-x: auto; scrollbar-width: none; padding: 0 14px 12px; font: var(--type-meta) / 22px var(--code); color: var(--text-2); }
 .out-line { min-width: max-content; white-space: pre; }
 .out-line.wraps { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
