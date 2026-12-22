@@ -564,11 +564,8 @@ Execute model	Ausführungsmodell
 {} model	Modell {}
 Model and effort	Modell und Aufwand
 Model and effort: {}	Modell und Aufwand: {}
-Power	Leistung
 Faster	Schneller
 Smarter	Klüger
-Advanced	Erweitert
-Reset to default	Auf Standard zurücksetzen
 Managed under Server	Unter Server verwaltet
 AI providers: off on this server	KI-Anbieter: auf diesem Server aus
 Connectors: off on this server	Konnektoren: auf diesem Server aus
