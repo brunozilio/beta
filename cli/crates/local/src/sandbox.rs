@@ -6,9 +6,13 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+mod linked;
+mod mounts;
 mod places;
+mod shared;
 
-use places::{bound, complained, drain, hidden, linked, under, unique};
+use places::{complained, drain, under, unique};
+use shared::{LAY, VARIABLE};
 
 const READY: Duration = Duration::from_secs(600);
 const POLL: Duration = Duration::from_millis(100);
@@ -92,25 +96,6 @@ impl Sandbox {
         self
     }
 
-    fn masks(&self) -> Result<Vec<String>, String> {
-        let mut masks = Vec::new();
-        for folder in &self.hidden {
-            let real = fs::canonicalize(folder).map(|real| real.to_string_lossy().into_owned());
-            for each in std::iter::once(folder.clone()).chain(real.ok()) {
-                if under(&each, &self.root) {
-                    return Err(format!(
-                        "the sandbox cannot hold {}, which is inside {each}, where the program keeps its own settings and sign-ins; open the session in a project folder",
-                        self.root
-                    ));
-                }
-                if under(&self.root, &each) && !masks.contains(&each) {
-                    masks.push(each);
-                }
-            }
-        }
-        masks.iter().map(|folder| hidden(folder)).collect()
-    }
-
     fn confined(&self) -> Result<Vec<String>, String> {
         let owner = fs::metadata(&self.root)
             .map_err(|error| format!("cannot read {}: {error}", self.root))?;
@@ -145,16 +130,11 @@ impl Sandbox {
                 given(name, value.clone());
             }
         }
-        given("--mount", bound(&self.root, false)?);
-        if let Some(folder) = linked(&self.root) {
-            given("--mount", bound(&folder, false)?);
+        let (mounts, shared) = self.mounted()?;
+        for mount in mounts {
+            given("--mount", mount);
         }
-        for mask in self.masks()? {
-            given("--mount", mask);
-        }
-        for folder in &self.settings.mounts {
-            given("--mount", bound(folder, true)?);
-        }
+        given("-e", format!("{VARIABLE}={shared}"));
         given("-e", format!("HOME={HOME}"));
         for (name, _) in &self.settings.variables {
             given("-e", name.clone());
@@ -252,7 +232,14 @@ impl Sandbox {
         for (name, value) in env {
             inside.args(["-e", name]).env(name, value);
         }
-        inside.args([&container, "sh", "-c", ENTER, script, command]);
+        inside.args([
+            &container,
+            "sh",
+            "-c",
+            &format!("{LAY}{ENTER}"),
+            script,
+            command,
+        ]);
         let beyond = Beyond {
             runtime: self.settings.runtime.clone(),
             container,
@@ -277,7 +264,8 @@ impl Sandbox {
         for (name, value) in env {
             command.args(["-e", name]).env(name, value);
         }
-        command.args(["-w", folder, &self.settings.image, "sh", "-c", line]);
+        command.args(["-w", folder, &self.settings.image, "sh", "-c"]);
+        command.arg(format!("{LAY}{line}"));
         let runtime = self.settings.runtime.clone();
         Ok((command, Single { runtime, name }))
     }

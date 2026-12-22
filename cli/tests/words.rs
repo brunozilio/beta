@@ -349,12 +349,13 @@ const NOT_A_SENTENCE: [&str; 16] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 25] = [
+const FOR_OTHERS: [&str; 26] = [
     "issue move",
     "review map",
     "diff --git ",
     "project memory",
     "project members",
+    "task title",
     "pull request merged",
     "pull request open",
     "pull request push",

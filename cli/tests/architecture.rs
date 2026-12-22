@@ -28,7 +28,10 @@ const LAYERS: [(&str, &[&str]); 23] = [
     ("httpd", &[]),
     ("toolbox", &["sys"]),
     ("ws", &["encoding"]),
-    ("local", &["machine", "rustix", "sdk", "sys", "words"]),
+    (
+        "local",
+        &["machine", "rustix", "sdk", "sys", "toolbox", "words"],
+    ),
     (
         "browser",
         &["encoding", "httpd", "json", "sdk", "sys", "toolbox", "ws"],

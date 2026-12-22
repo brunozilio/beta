@@ -9,8 +9,7 @@ use crate::people::Person;
 use crate::settings::{Jira, load, own_choice, own_jira};
 use crate::store::private_folder;
 use std::path::{Path, PathBuf};
-
-pub const BOARD: &str = "board";
+use toolbox::tasks::BOARD;
 
 pub struct Lender<'a> {
     pub programs: &'a Programs,

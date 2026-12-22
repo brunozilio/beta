@@ -224,3 +224,6 @@ that rule was already removed	esa regla ya se quitó
 this cannot become a rule; accept it instead	esto no puede ser una regla; acéptalo solo esta vez
 your rules cover only the tasks you own; accept this one instead	tus reglas valen solo para tus tareas; acepta solo esta
 {} already has access	{} ya tiene acceso
+keep the title within 200 characters; write the rest as a message	mantén el título en 200 caracteres como máximo; escribe el resto como mensaje
+that text is over {} characters; shorten it or send it in parts	ese texto supera los {} caracteres; acórtalo o envíalo por partes
+send at most {} comments at a time	envía como máximo {} comentarios a la vez

@@ -4,7 +4,7 @@ import { fakeDom } from "./fakedom.js";
 import { lasted, summaryCard, summaryRows, testsSaid, tokens } from "../page/summary.js";
 import { outlineOf, planBody, planName } from "../page/planview.js";
 import { pullRow, ready, readyRow } from "../page/prrows.js";
-import { bounded, briefDoc, briefOf, same } from "../page/brief.js";
+import { bounded, briefDoc, briefOf, same, wholeBrief } from "../page/brief.js";
 
 fakeDom();
 
@@ -94,14 +94,14 @@ test("changes are ready for review only while the pull request is open, in revie
   assert.equal(reviewed, 1);
 });
 
-test("a brief sends its problem and criteria trimmed, bounded and without empty rows", () => {
+test("a brief sends its problem and criteria trimmed, whole and without empty rows", () => {
   const brief = { problem: "  Carts look blank ", criteria: [{ text: " Says empty ", done: true }, { text: "   ", done: false }, { text: "x".repeat(600), done: false }] };
   const sent = bounded(brief);
   assert.equal(sent.problem, "Carts look blank");
   assert.deepEqual(sent.criteria[0], { text: "Says empty", done: true });
   assert.equal(sent.criteria.length, 2);
-  assert.equal(sent.criteria[1].text.length, 500);
-  assert.ok(same(brief, { problem: "Carts look blank", criteria: [{ text: "Says empty", done: true }, { text: "x".repeat(500) }] }));
+  assert.equal(sent.criteria[1].text.length, 600);
+  assert.ok(same(brief, { problem: "Carts look blank", criteria: [{ text: "Says empty", done: true }, { text: "x".repeat(600) }] }));
 });
 
 test("a brief is read from the card, and only whoever may drive gets fields to write in", () => {
@@ -119,4 +119,15 @@ test("a brief is read from the card, and only whoever may drive gets fields to w
 test("a test run says how many failed, or else how many passed", () => {
   assert.deepEqual(testsSaid({ passed: 41, failed: 0 }), { text: "41 passed", tone: "ok" });
   assert.deepEqual(testsSaid({ passed: 39, failed: 2 }), { text: "2 failed", tone: "bad" });
+});
+
+test("what the person asked for is shown whole beside the brief written later", () => {
+  const asked = `${"Keep the filters. ".repeat(400)}The last word`;
+  const draft = wholeBrief(card({ column: "backlog", source: "local", description: asked }), { drive: true, onSave: () => true });
+  assert.ok(draft.querySelector(".prose").innerHTML.includes("The last word"));
+  assert.ok(draft.querySelector(".bf-problem"));
+  const written = wholeBrief(card({ source: "local", description: asked, brief: { problem: "Carts look blank", criteria: [] } }));
+  assert.ok(written.querySelector(".prose").innerHTML.includes("The last word"));
+  assert.equal(written.querySelector(".bf-problem").textContent, "Carts look blank");
+  assert.equal(wholeBrief(card({ source: "local", description: asked })), null);
 });
