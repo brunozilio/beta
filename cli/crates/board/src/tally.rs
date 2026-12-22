@@ -1,5 +1,6 @@
 use crate::background::{read, reads};
 use crate::card::Card;
+use crate::clock;
 use crate::exits;
 use crate::tested;
 use crate::value::{holds, list, object, said, set, string, text};
@@ -46,9 +47,7 @@ fn spent(card: &mut Card, event: &Value) {
         sessions[0] = merged(&oldest, &sessions[0]);
     }
     let total = |name| Value::Number(sessions.iter().map(|each| counted(each, name)).sum());
-    let worked = counted(&before, "worked") + figure(event.get("duration_ms"));
     let mut fields: Vec<(&str, Value)> = FIGURES.map(|name| (name, total(name))).to_vec();
-    fields.push(("worked", Value::Number(worked)));
     fields.push(("sessions", Value::Array(sessions)));
     card.set("spent", object(fields));
 }
@@ -106,6 +105,7 @@ pub fn kept(card: &mut Card, event: &Value) -> bool {
     match text(event, "type") {
         "result" => {
             spent(card, event);
+            clock::billed(&mut card.0);
             true
         }
         "tool_result" => tested(card, event),

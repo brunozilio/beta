@@ -1,7 +1,7 @@
 use super::*;
 use crate::card::item;
 
-fn result(session: &str, (input, output, cost): (f64, f64, f64), took: f64) -> Value {
+fn result(session: &str, (input, output, cost): (f64, f64, f64)) -> Value {
     let usage = object(vec![
         ("input", Value::Number(input)),
         ("output", Value::Number(output)),
@@ -11,7 +11,6 @@ fn result(session: &str, (input, output, cost): (f64, f64, f64), took: f64) -> V
         ("type", string("result")),
         ("session", string(session)),
         ("usage", usage),
-        ("duration_ms", Value::Number(took)),
     ])
 }
 
@@ -45,12 +44,11 @@ fn finished(output: &str, ok: bool) -> Value {
 #[test]
 fn a_session_s_totals_count_once_however_many_turns_it_reports() {
     let mut card = Card::blank("a", Vec::new());
-    assert!(kept(&mut card, &result("s1", (100.0, 10.0, 0.5), 60_000.0)));
-    kept(&mut card, &result("s1", (300.0, 30.0, 1.5), 120_000.0));
+    assert!(kept(&mut card, &result("s1", (100.0, 10.0, 0.5))));
+    kept(&mut card, &result("s1", (300.0, 30.0, 1.5)));
     assert_eq!(spent_of(&card, "input"), 300.0);
     assert_eq!(spent_of(&card, "output"), 30.0);
     assert_eq!(spent_of(&card, "cost"), 1.5);
-    assert_eq!(spent_of(&card, "worked"), 180_000.0);
 }
 
 #[test]
@@ -87,8 +85,8 @@ fn the_tests_of_a_background_command_are_counted_when_its_last_output_is_read() 
 #[test]
 fn a_new_conversation_adds_to_what_the_earlier_ones_spent() {
     let mut card = Card::blank("a", Vec::new());
-    kept(&mut card, &result("s1", (100.0, 10.0, 0.5), 1000.0));
-    kept(&mut card, &result("s2", (50.0, 5.0, 0.25), 1000.0));
+    kept(&mut card, &result("s1", (100.0, 10.0, 0.5)));
+    kept(&mut card, &result("s2", (50.0, 5.0, 0.25)));
     assert_eq!(spent_of(&card, "input"), 150.0);
     assert_eq!(spent_of(&card, "cost"), 0.75);
 }
@@ -97,7 +95,7 @@ fn a_new_conversation_adds_to_what_the_earlier_ones_spent() {
 fn many_conversations_fold_the_oldest_without_losing_what_they_spent() {
     let mut card = Card::blank("a", Vec::new());
     for at in 0..(SESSIONS + 5) {
-        kept(&mut card, &result(&format!("s{at}"), (10.0, 1.0, 0.0), 0.0));
+        kept(&mut card, &result(&format!("s{at}"), (10.0, 1.0, 0.0)));
     }
     let sessions = list(card.0.get("spent").unwrap(), "sessions").len();
     assert_eq!(sessions, SESSIONS);
@@ -107,10 +105,9 @@ fn many_conversations_fold_the_oldest_without_losing_what_they_spent() {
 #[test]
 fn a_figure_that_is_not_a_plain_positive_number_counts_as_nothing() {
     let mut card = Card::blank("a", Vec::new());
-    kept(&mut card, &result("s1", (-5.0, f64::NAN, 1.0), -10.0));
+    kept(&mut card, &result("s1", (-5.0, f64::NAN, 1.0)));
     assert_eq!(spent_of(&card, "input"), 0.0);
     assert_eq!(spent_of(&card, "output"), 0.0);
-    assert_eq!(spent_of(&card, "worked"), 0.0);
 }
 
 #[test]

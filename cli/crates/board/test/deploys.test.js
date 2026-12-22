@@ -31,7 +31,7 @@ test("an address that is not a plain web one shows the environment without a lin
   assert.equal(row.querySelector(".pr-place"), null);
 });
 
-test("the Deploy step follows the deployments: done, failed, still going or as before without any", () => {
+test("the Deploy step follows the deployments: done, failed or still going, and none is known without one", () => {
   assert.deepEqual(ship({ items: [deployed("d", "production")] }).steps[1], { name: "Deploy", state: "done", item: "d" });
   const both = ship({ items: [deployed("d", "staging"), failed("f", "production")] });
   assert.deepEqual([both.when, both.steps[1].state, both.steps[1].item], ["now", "fail", "f"]);
@@ -40,7 +40,7 @@ test("the Deploy step follows the deployments: done, failed, still going or as b
   assert.deepEqual([again.when, again.steps[1].state], ["past", "done"]);
   const going = ship({ items: [deployed("d", "staging")], deploying: watching("deployed", "pending") });
   assert.deepEqual([going.when, going.steps[1].state], ["now", "work"]);
-  assert.deepEqual(ship({ deploying: watching() }).steps[1].state, "done");
-  assert.deepEqual(ship({}).steps[1], { name: "Deploy", state: "done", item: null });
-  assert.equal(ship({ column: "review", pull: { number: 7, state: "OPEN" } }).steps.at(-1).state, "todo");
+  assert.equal(ship({ deploying: watching() }).steps.length, 1);
+  assert.deepEqual(ship({}).steps.map((each) => each.name), ["Merge"]);
+  assert.equal(ship({ column: "review", pull: { number: 7, state: "OPEN" } }).steps.at(-1).name, "Merge");
 });

@@ -2,22 +2,17 @@ import { h, icon } from "./dom.js";
 import { delta } from "./diffblock.js";
 import { whenOf } from "./figures.js";
 import { webLink } from "./prrows.js";
+import { pullsOf } from "./pulls.js";
 import { deploysOf, liveState, stagesOf, toneOf } from "./stages.js";
 import { sinceOf } from "./stays.js";
-import { lasted } from "./summary.js";
+import { lasted, paidOf, workedOf } from "./summary.js";
 import { money, t } from "./words.js";
 
-const TITLE = 120;
 const LINE = 240;
 const WORDS = 4;
 export const SEALING = 320;
 const LATER = new Set(["pull", "note"]);
 const REFUSED = new Set(["CHANGES_REQUESTED", "DISMISSED"]);
-
-function pullsOf(card) {
-  const trees = (Array.isArray(card.trees) ? card.trees : []).filter((tree) => tree?.pull).map((tree) => ({ ...tree.pull, repo: tree.name || "" }));
-  return trees.length ? trees : [card.pull].filter(Boolean);
-}
 
 function unmerged(card) {
   const pulls = pullsOf(card);
@@ -30,10 +25,16 @@ function finishedAt(card) {
   return Math.max(0, sinceOf(card) || 0, ...merges);
 }
 
-function resultOf(items) {
+const STOPS = new Set(["user", "error"]);
+const answers = (item) => item.kind === "result" && Boolean(String(item.text || "").trim());
+
+function builtBy(items) {
   const opened = items.findIndex((item) => item.kind === "pull" && item.event === "opened");
-  const last = (some) => some.findLast((item) => item.kind === "result" && String(item.text || "").trim());
-  return (opened > 0 && last(items.slice(0, opened))) || last(items) || null;
+  const before = opened < 0 ? items : items.slice(0, opened);
+  const from = before.findLastIndex((item) => item.kind === "verdict" && item.approved);
+  if (from < 0) return "";
+  const told = before.slice(from + 1).find((item) => STOPS.has(item.kind) || answers(item));
+  return told && answers(told) ? told.text : "";
 }
 
 export function receiptOf(card) {
@@ -43,10 +44,10 @@ export function receiptOf(card) {
   const first = card.items.findIndex((item) => Number(item.at) > at);
   const before = first < 0 ? card.items : card.items.slice(0, first);
   const later = card.items.slice(before.length);
-  const result = resultOf(before);
-  if (!result || later.some((item) => !LATER.has(item.kind))) return null;
-  if (!pullsOf(card).length && before.findLast((item) => !LATER.has(item.kind) && item.kind !== "console") !== result) return null;
-  return { key: `receipt:${at}`, at, result: result.text, notes: later.filter((item) => item.kind === "note").map((item) => item.id) };
+  if (later.some((item) => !LATER.has(item.kind))) return null;
+  const last = before.findLast((item) => !LATER.has(item.kind) && item.kind !== "console");
+  if (!pullsOf(card).length && !(last && answers(last))) return null;
+  return { key: `receipt:${at}`, at, result: builtBy(before), notes: later.filter((item) => item.kind === "note").map((item) => item.id) };
 }
 
 const HEADING = /^\s*(#{1,6}\s|\*\*[^*]+\*\*:?\s*$)/;
@@ -70,22 +71,9 @@ function sentencesOf(text) {
   return parts.filter((part) => part && !part.endsWith(":"));
 }
 
-function clipped(sentences) {
-  let line = "";
-  for (const each of sentences) {
-    if (line && line.length + each.length >= LINE) break;
-    line = line ? `${line} ${each}` : each;
-  }
-  return line.length > LINE ? `${line.slice(0, LINE).replace(/\s+\S*$/, "")}…` : line;
-}
-
-export function wordsOf(card, result) {
-  const sentences = sentencesOf(plain(firstProse(result)));
-  const from = sentences.findIndex((each) => each.split(" ").length >= WORDS);
-  if (from < 0) return { title: card.title, line: "" };
-  const told = sentences.slice(from);
-  if (told[0].length > TITLE) return { title: card.title, line: clipped(told) };
-  return { title: told[0].replace(/\.$/, ""), line: clipped(told.slice(1)) };
+export function lineOf(result) {
+  const told = sentencesOf(plain(firstProse(result))).find((each) => each.split(" ").length >= WORDS) || "";
+  return told.length > LINE ? `${told.slice(0, LINE).replace(/\s+\S*$/, "")}…` : told;
 }
 
 function approversOf(card) {
@@ -119,13 +107,12 @@ function whereOf(card, at) {
 export function rowsOf(card, at) {
   const pulls = pullsOf(card);
   const approvers = approversOf(card);
-  const spent = card.spent || {};
   return [
     whereOf(card, at),
     pulls.length ? [t("Pull request"), pulls.map((pull) => pullLine(pull, pulls.length > 1, card))] : null,
     approvers.length ? [t("Approved by"), approvers.join(", ")] : null,
-    Number(spent.worked) > 0 ? [t("Agent time"), lasted(spent.worked)] : null,
-    Number(spent.cost) > 0 ? [t("Cost"), money(spent.cost)] : null,
+    workedOf(card) ? [t("Agent time"), lasted(workedOf(card))] : null,
+    paidOf(card) ? [t("Cost"), money(paidOf(card))] : null,
   ].filter(Boolean);
 }
 
@@ -135,12 +122,12 @@ function sealOf(elapsed) {
 }
 
 export function receipt(card, found, { open, elapsed = SEALING, toggle }) {
-  const { title, line } = wordsOf(card, found.result);
+  const line = lineOf(found.result);
   return h(
     "section.rc",
     { "aria-labelledby": "rc-title", "data-item": "receipt" },
     sealOf(elapsed),
-    h("h2", { id: "rc-title" }, title),
+    h("h2", { id: "rc-title" }, card.title),
     line ? h("p", {}, line) : null,
     h("dl", {}, rowsOf(card, found.at).map(([name, value]) => h("div", {}, h("dt", {}, name), h("dd", {}, value)))),
     h("button.link", { type: "button", "aria-expanded": String(open), "data-focus": "receipt", onclick: () => toggle(found.key) }, open ? t("Hide how it was made") : t("See how it was made")),

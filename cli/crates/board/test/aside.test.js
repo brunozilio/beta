@@ -5,12 +5,12 @@ import { asideOf, slideIn } from "../page/aside.js";
 const card = (more = {}) => ({ worktree: "/w/t", added: 0, removed: 0, pull: null, ...more });
 const doc = (diff, diffError = "") => ({ diff, diffError });
 
-test("the right column is there only for changes, or for a pull request", () => {
+test("the right column is there only for changes, or for a pull request, until it is merged", () => {
   assert.equal(asideOf(null, doc(null)), "");
   assert.equal(asideOf(card(), doc("")), "");
   assert.equal(asideOf(card(), doc("diff --git a/x b/x")), "files");
-  assert.equal(asideOf(card({ pull: { state: "MERGED" } }), doc("")), "facts");
-  assert.equal(asideOf(card({ pull: { state: "MERGED" } }), doc("")), "facts");
+  assert.equal(asideOf(card({ pull: { state: "OPEN" } }), doc("")), "facts");
+  assert.equal(asideOf(card({ pull: { state: "MERGED" }, added: 3 }), doc("diff --git a/x b/x")), "");
 });
 
 test("before the changes are read, the card's own figures or a failure decide", () => {

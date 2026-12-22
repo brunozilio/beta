@@ -10,6 +10,10 @@ export function lasted(ms) {
   return t("{}h {}m", Math.floor(minutes / 60), String(minutes % 60).padStart(2, "0"));
 }
 
+export const workedOf = (card) => (card?.clock && !card.clock.lost ? Number(card.clock.worked) || 0 : 0);
+
+export const paidOf = (card) => (card?.clock && !card.clock.due && !card.clock.unbilled ? Number(card.spent?.cost) || 0 : 0);
+
 export function tokens(count) {
   const whole = Math.max(0, Math.round(Number(count) || 0));
   if (whole < 1000) return String(whole);
@@ -33,7 +37,8 @@ function tested(card) {
 export function summaryRows(card) {
   const spent = card?.spent || {};
   const rows = [card ? tested(card) : null];
-  if (Number(spent.worked) > 0) rows.push({ icon: "clock", label: t("Time"), value: lasted(spent.worked) });
+  const worked = workedOf(card);
+  if (worked) rows.push({ icon: "clock", label: t("Time"), value: lasted(worked) });
   const used = (Number(spent.input) || 0) + (Number(spent.output) || 0);
   if (used > 0) rows.push({ icon: "token", label: t("Tokens"), value: tokens(used), tip: t("{} in, {} out", tokens(spent.input), tokens(spent.output)) });
   return rows.filter(Boolean);

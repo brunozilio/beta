@@ -186,7 +186,7 @@ checks passing	check superati
 checks pending	check in corso
 closed|pull	chiusa
 deleted	eliminato
-merged|pull	unita
+merged|pull	merge fatto
 now	ora
 open|pull	aperta
 {} credits	{} crediti
@@ -222,7 +222,7 @@ Paused	In pausa
 In review	In revisione
 Checks failing	Check non superati
 Checks running	Check in corso
-Merged	Unito
+Merged	Merge fatto
 Closed	Chiuso
 {} picture attached	{} immagine allegata
 {} pictures attached	{} immagini allegate
@@ -347,23 +347,23 @@ Back to the task	Torna all'attività
 Checks passing	Controlli superati
 Deleted	Eliminato
 Mark as viewed	Segna come visto
-Merge	Unisci
-Merge method	Metodo di unione
-Merging…	Unione…
+Merge	Merge
+Merge method	Metodo di merge
+Merging…	Merge in corso…
 Moved to Done	Spostata in Completate
 New	Nuovo
 No changes to review	Nessuna modifica da rivedere
 Notes	Note
 Opening…	Apertura…
-Pull request #{} merged	Pull request #{} unita
+Pull request #{} merged	Merge della pull request #{} fatto
 Pushed the branch	Branch inviato
-Rebase and merge	Rebase e unisci
+Rebase and merge	Rebase e merge
 Renamed	Rinominato
 Request changes	Richiedi modifiche
 Review	Revisione
 Sending…	Invio…
 Sent	Inviata
-Squash and merge	Squash e unisci
+Squash and merge	Squash e merge
 View PR	Vedi PR
 Viewed	Visto
 Wait for the agent to finish	Attendi che l'agente finisca
@@ -840,7 +840,7 @@ changed the task	ha modificato l'attività
 moved the task	ha spostato l'attività
 started the task	ha avviato l'attività
 asked for a pull request	ha chiesto una pull request
-merged the task	ha unito l'attività
+merged the task	ha fatto il merge dell'attività
 removed the task	ha rimosso l'attività
 rewound the task	ha riportato indietro l'attività
 edited the brief	ha modificato il brief
@@ -910,7 +910,7 @@ Conflict with {}	Conflitto con {}
 Failing: {}	Non riuscito: {}
 Fix the check	Correggi il check
 Fixing the check…	Correzione del check…
-Merge #{}	Unisci #{}
+Merge #{}	Merge #{}
 Passed|checks	Superato
 Ready to merge	Pronto per il merge
 Resolve conflict	Risolvi il conflitto
