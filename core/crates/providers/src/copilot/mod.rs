@@ -7,9 +7,10 @@ mod frames;
 pub mod prices;
 
 use crate::copilot::prices::anthropic::anthropic;
+use crate::copilot::prices::others::others;
 use crate::copilot::prices::vertex::vertex;
-use crate::prices::openai::{openai, sol_promotion};
-use crate::prices::{always, dated, merge, short_writes};
+use crate::prices::merge;
+use crate::prices::openai::openai;
 use crate::support::get;
 use crate::wires::{classify_with, encode_with, frame_with};
 use json::Value;
@@ -100,12 +101,7 @@ impl Provider for Copilot {
 
     fn pricing(&self) -> Pricing {
         Pricing {
-            prices: merge(vec![
-                openai(),
-                sdk::price::Prices(vec![dated("gpt-5.6-sol", vec![always(sol_promotion())])]),
-                short_writes(anthropic()),
-                vertex(),
-            ]),
+            prices: merge(vec![openai(), others(), anthropic(), vertex()]),
             prefixes: Vec::new(),
         }
     }

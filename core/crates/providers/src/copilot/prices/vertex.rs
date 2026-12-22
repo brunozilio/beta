@@ -32,6 +32,7 @@ pub fn vertex() -> Prices {
         dated("gemini-4-carbon", gemini_4()),
         dated("gemini-4-argon", gemini_4()),
         dated("gemini-4-hydrogen", writes_later(1.5, 7.5, 0.075, 1.875)),
+        dated("gemini-helium", writes_later(1.5, 7.5, 0.075, 1.875)),
         dated("gemini-3.8-flash", flash_row()),
         dated("gemini-3.7-flash", flash_row()),
         dated("gemini-3.6-flash", flash_row()),
