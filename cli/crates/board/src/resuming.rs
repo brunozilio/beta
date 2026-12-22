@@ -32,6 +32,22 @@ pub fn building(card: &Card) -> bool {
     past && (card.is("planState", "accepted") || accepted_plan(card).is_some())
 }
 
+pub fn mode_of(card: &Card) -> &'static str {
+    match building(card) {
+        true => mode_for("working"),
+        false => mode_for(card.text("column")),
+    }
+}
+
+pub fn rested(card: &mut Card) -> bool {
+    let usual = mode_for(card.text("column"));
+    let other = !card.works() && !card.is("state", "waiting") && !card.is("mode", usual);
+    if other {
+        card.say("mode", usual);
+    }
+    other
+}
+
 fn stands(card: &mut Card) {
     let plan = accepted_plan(card).unwrap_or_default();
     if !plan.is_empty() {

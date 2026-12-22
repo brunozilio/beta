@@ -1,4 +1,5 @@
 use crate::apart::Apart;
+use crate::basing::since;
 use crate::card::Card;
 use crate::git::quiet;
 use crate::machine::Programs;
@@ -123,7 +124,7 @@ fn former(programs: &Programs, root: &Path, (base, path): (&str, &str)) -> Resul
     if base.is_empty() || base.starts_with('-') {
         return Err("this task has no base to compare with yet".to_string());
     }
-    let named = format!("{base}:{path}");
+    let named = format!("{}:{path}", since(programs, root, base).at);
     let ran = quiet(programs, root, &["cat-file", "blob", &named]);
     if !ran.ok {
         return Err(format!("{path} is not in the code this task started from"));

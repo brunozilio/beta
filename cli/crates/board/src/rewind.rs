@@ -3,7 +3,7 @@ use crate::git::{STAGED, git, lines, nested};
 use crate::machine::Programs;
 use crate::value::{figure, object, string};
 use json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -95,8 +95,13 @@ pub fn since(
     Ok(lines(&statuses).map(each).collect())
 }
 
-pub fn rewind(programs: &Programs, path: &Path, at: (&str, &str)) -> Result<(), String> {
-    let changed = since(programs, path, at)?;
+pub fn rewind(
+    programs: &Programs,
+    path: &Path,
+    (at, spared): ((&str, &str), &HashSet<String>),
+) -> Result<(), String> {
+    let mut changed = since(programs, path, at)?;
+    changed.retain(|file| !spared.contains(&file.path));
     let (fresh, restored): (Vec<_>, Vec<_>) = changed.iter().partition(|file| file.status == "A");
     for file in fresh {
         let _ = fs::remove_file(path.join(&file.path));

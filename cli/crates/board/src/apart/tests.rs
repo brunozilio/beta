@@ -4,6 +4,7 @@ use crate::machine::Programs;
 use crate::rewind;
 use crate::syncing;
 use crate::testing::{Scratch, programs, repository};
+use std::collections::HashSet;
 use std::fs;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
@@ -103,7 +104,12 @@ impl Bench {
             head
         );
         self.folder.write("data/tasks/t/api/a.ts", "three\n");
-        rewind::rewind(programs, tree, (&before, &self.named("three"))).unwrap();
+        rewind::rewind(
+            programs,
+            tree,
+            ((&before, &self.named("three")), &HashSet::new()),
+        )
+        .unwrap();
         assert_eq!(self.folder.read("data/tasks/t/api/a.ts"), "one\n");
     }
 
@@ -222,7 +228,12 @@ fn a_repository_planted_inside_the_worktree_runs_nothing_outside() {
     git::commit_all(programs, &tree, "feat: two").unwrap();
     assert!(!git::dirty(programs, &tree));
     git::push(programs, &tree, "task/t-1-ship").unwrap();
-    rewind::rewind(programs, &tree, (&taken, &bench.named("three"))).unwrap();
+    rewind::rewind(
+        programs,
+        &tree,
+        ((&taken, &bench.named("three")), &HashSet::new()),
+    )
+    .unwrap();
     bench.untouched();
     bench.raw(&tree, &["status"]);
     assert!(bench.folder.read("ran").contains("monitor"));

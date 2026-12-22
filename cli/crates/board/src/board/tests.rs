@@ -349,6 +349,10 @@ fn a_conflict_and_a_failing_check_are_events_the_agent_settles_when_asked() {
     let card = until(board, &id, |card| {
         text(card, "state") == "idle" && card.get("fixing").is_none_or(|each| *each == Value::Null)
     });
+    let sent = folder.read("log");
+    let sent = sent.rsplit("git merge origin/main").next().unwrap();
+    assert!(sent.contains(r#""mode":"accept_edits""#), "{sent}");
+    waited(|| board.flow.card(&id).unwrap().is("mode", "default"));
     let asked = list(&card, "items")
         .iter()
         .rfind(|item| text(item, "kind") == "user");
@@ -1639,7 +1643,7 @@ fn trying_again_goes_on_in_the_review_with_what_is_already_there_and_never_plans
         assert_eq!(call(board, &admin(), (&line, body)).0, 200);
         waited(|| folder.read("log").contains("--permission-mode"));
         let log = folder.read("log");
-        assert!(log.contains("--permission-mode default"), "{log}");
+        assert!(log.contains("--permission-mode accept_edits"), "{log}");
         assert!(log.contains("The person approved this plan:\n\n# The plan"));
         assert!(
             log.contains("commit ") && log.contains("feat: ship it"),
@@ -1681,6 +1685,10 @@ fn a_task_sent_back_to_planning_returns_to_its_delivery_when_asked() {
     let (status, told) = call(board, &admin(), (&fix, r#"{"what":"conflict"}"#));
     assert_eq!(status, 200, "{}", told.to_json());
     waited(|| folder.read("log").contains("git merge origin/main"));
-    assert!(folder.read("log").contains("--permission-mode default"));
+    assert!(
+        folder
+            .read("log")
+            .contains("--permission-mode accept_edits")
+    );
     assert!(board.flow.card(&id).unwrap().is("column", "review"));
 }

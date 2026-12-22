@@ -5,6 +5,7 @@ mod asks;
 mod assignees;
 mod assigning;
 mod audit;
+mod basing;
 mod board;
 mod bounds;
 mod branches;

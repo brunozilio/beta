@@ -3,7 +3,7 @@ use crate::events::PAGES;
 use crate::flow::Flow;
 use crate::outline::planned;
 use crate::probing::STUCK;
-use crate::resuming::building;
+use crate::resuming::{building, rested};
 use crate::runner::{Ended, Heed};
 use crate::titles;
 use crate::value::{list, set, text, whole};
@@ -60,5 +60,8 @@ impl Heed for Flow {
             self.fail(id, &why);
         }
         self.tried(id, &ended.line);
+        if self.store.edit(id, rested) == Some(true) {
+            self.store.changed((id, false), |_| ());
+        }
     }
 }
