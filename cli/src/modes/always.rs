@@ -19,10 +19,16 @@ const WRAPPERS: [&str; 17] = [
 ];
 const FAMILIES: [(&str, usize); 4] = [("git", 1), ("cargo", 1), ("gh", 2), ("kubectl", 1)];
 
+#[derive(Clone, PartialEq, Eq)]
+struct Allowance {
+    scope: String,
+    expanded: Vec<(usize, usize)>,
+}
+
 #[derive(Default)]
 struct Kept {
-    scopes: Vec<String>,
-    asked: Option<(String, Option<String>)>,
+    allowed: Vec<Allowance>,
+    asked: Option<(String, Option<Allowance>)>,
     mode: Option<usize>,
 }
 
@@ -96,10 +102,25 @@ pub fn scope(tool: &str, args: &Value) -> Option<String> {
     command(&words)
 }
 
-fn covers(scope: &str, attempt: &Attempt) -> bool {
-    match scope.starts_with(&format!("{COMMANDS}(")) {
-        true => allowed::parse(scope).is_ok_and(|rules| allowed::allows(&rules, attempt)),
-        false => scope == attempt.tool,
+fn expanded(scope: &str, args: &Value) -> Vec<(usize, usize)> {
+    let command = args.get("command").and_then(Value::as_str);
+    let words = scope.split(' ').count();
+    command.map_or(Vec::new(), |command| plain::expanded(command, words))
+}
+
+impl Allowance {
+    fn of(attempt: &Attempt) -> Option<Allowance> {
+        let scope = scope(attempt.tool, attempt.args)?;
+        let expanded = expanded(&scope, attempt.args);
+        Some(Allowance { scope, expanded })
+    }
+
+    fn covers(&self, attempt: &Attempt) -> bool {
+        if !self.scope.starts_with(&format!("{COMMANDS}(")) {
+            return self.scope == attempt.tool;
+        }
+        let fits = allowed::parse(&self.scope).is_ok_and(|rules| allowed::allows(&rules, attempt));
+        fits && self.expanded == expanded(&self.scope, attempt.args)
     }
 }
 
@@ -110,11 +131,11 @@ impl Always {
 
     pub fn remember(&self, tool: &str) {
         let mut kept = self.kept();
-        let Some((_, scope)) = kept.asked.take_if(|(asked, _)| asked == tool) else {
+        let Some((_, given)) = kept.asked.take_if(|(asked, _)| asked == tool) else {
             return;
         };
-        if let Some(scope) = scope.filter(|scope| !kept.scopes.contains(scope)) {
-            kept.scopes.push(scope);
+        if let Some(given) = given.filter(|given| !kept.allowed.contains(given)) {
+            kept.allowed.push(given);
         }
     }
 
@@ -123,13 +144,13 @@ impl Always {
     }
 
     pub fn asked(&self, attempt: &Attempt) {
-        let scope = scope(attempt.tool, attempt.args);
-        self.kept().asked = Some((attempt.tool.to_string(), scope));
+        let given = Allowance::of(attempt);
+        self.kept().asked = Some((attempt.tool.to_string(), given));
     }
 
     pub fn clear(&self) {
         let mut kept = self.kept();
-        kept.scopes.clear();
+        kept.allowed.clear();
         kept.asked = None;
     }
 
@@ -161,7 +182,7 @@ impl Always {
     pub fn holds(&self, attempt: &Attempt) -> bool {
         self.relayed(attempt.files);
         let kept = self.kept();
-        kept.scopes.iter().any(|scope| covers(scope, attempt))
+        kept.allowed.iter().any(|given| given.covers(attempt))
     }
 }
 

@@ -69,6 +69,19 @@ fn a_command_the_shell_would_rewrite_never_fits_a_prefix_rule() {
 }
 
 #[test]
+fn a_command_rule_takes_a_pattern_the_shell_expands_as_it_takes_a_literal_word() {
+    let allowed = parse("Bash(git log:*) Bash(touch a*)").unwrap();
+    for text in [
+        "git log src/a*",
+        "git log 'src/a*'",
+        "touch a*",
+        "touch 'a*'",
+    ] {
+        assert!(check(&allowed, "Bash", &command(text), &[]), "{text}");
+    }
+}
+
+#[test]
 fn the_names_of_other_agents_and_the_harness_own_names_both_count() {
     let allowed = parse("Read, Grep\nconnector_get").unwrap();
     let none = Value::Null;
