@@ -1,6 +1,6 @@
 use super::Grok;
 use crate::jv::Jv;
-use crate::support::limits::{instant, number, pick, titled, window};
+use crate::support::limits::{credits, instant, number, titled, window};
 use crate::support::with_accept_json;
 use crate::wires::expect_object;
 use json::Value;
@@ -53,7 +53,7 @@ impl PlanLimits for Grok {
 
     fn windows(&self, _ctx: &Ctx, value: &Value, language: &str) -> Result<Plan, String> {
         expect_object(value, "Grok billing")?;
-        let label = pick(language, "Credits", "Créditos", "Créditos");
+        let label = credits(language);
         let found = used_of(value)
             .map(|used| window("credits", label, used, reset_of(value)))
             .into_iter()

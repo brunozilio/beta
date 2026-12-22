@@ -5,19 +5,29 @@ use crate::support::limits::{instant, monthly, number, pick, titled, window};
 use json::Value;
 use sdk::{Call, Config, Ctx, Plan, PlanLimits};
 
-const QUOTAS: [(&str, [&str; 3]); 3] = [
+const QUOTAS: [(&str, [&str; 6]); 3] = [
     (
         "premium_interactions",
         [
             "Premium requests",
             "Solicitudes premium",
             "Requisições premium",
+            "Requêtes premium",
+            "Premium-Anfragen",
+            "Richieste premium",
         ],
     ),
-    ("chat", ["Chat", "Chat", "Chat"]),
+    ("chat", ["Chat"; 6]),
     (
         "completions",
-        ["Completions", "Autocompletado", "Autocompletar"],
+        [
+            "Completions",
+            "Autocompletado",
+            "Autocompletar",
+            "Complétions",
+            "Vervollständigungen",
+            "Completamenti",
+        ],
     ),
 ];
 
@@ -36,7 +46,7 @@ impl PlanLimits for Copilot {
         let resets = instant(value.at("quota_reset_date_utc"))
             .or_else(|| instant(value.at("quota_reset_date")));
         let mut found = Vec::new();
-        for (id, [en, es, pt]) in QUOTAS {
+        for (id, said) in QUOTAS {
             let entry = value.at("quota_snapshots").at(id);
             let Some(remaining) = number(entry.at("percent_remaining")) else {
                 continue;
@@ -46,7 +56,7 @@ impl PlanLimits for Copilot {
             }
             found.push(monthly(window(
                 id,
-                pick(language, en, es, pt),
+                pick(language, said),
                 100.0 - remaining,
                 resets.clone(),
             )));

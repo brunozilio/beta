@@ -766,3 +766,158 @@ Your profile did not load	Il tuo profilo non si è caricato
 {} thing to solve	{} cosa da risolvere
 {} things to solve	{} cose da risolvere
 Details	Dettagli
+signed in	ha effettuato l'accesso
+signed in with a passkey	ha effettuato l'accesso con una passkey
+signed out	è uscito
+confirmed the password	ha confermato la password
+used a passkey	ha usato una passkey
+called the company directory	ha chiamato la directory aziendale
+connected|act	ha collegato
+disconnected|act	ha scollegato
+changed the connection of	ha cambiato il collegamento di
+opened a terminal	ha aperto un terminale
+sent a change	ha inviato una modifica
+gave access to	ha dato accesso a
+restored the access of	ha ripristinato l'accesso di
+removed the access of	ha tolto l'accesso di
+changed the role of	ha cambiato il ruolo di
+made a new password for	ha creato una nuova password per
+removed the passkeys of	ha rimosso le passkey di
+removed the person	ha rimosso la persona
+changed what everyone may do	ha cambiato ciò che tutti possono fare
+added a passkey	ha aggiunto una passkey
+removed a passkey	ha rimosso una passkey
+changed their name	ha cambiato il proprio nome
+changed their email	ha cambiato la propria email
+changed their photo	ha cambiato la propria foto
+removed their photo	ha rimosso la propria foto
+created a squad	ha creato uno squad
+changed a squad	ha modificato uno squad
+removed a squad	ha rimosso uno squad
+changed the people of a squad	ha cambiato le persone di uno squad
+added to a squad's memory	ha aggiornato la memoria di uno squad
+switched squad	ha cambiato squad
+always accepts from now on	accetta sempre da ora
+removed an accept rule	ha rimosso una regola di accettazione
+connected GitHub	ha collegato GitHub
+disconnected GitHub	ha scollegato GitHub
+cloned a repository	ha clonato un repository
+changed which issues come in	ha cambiato quali issue entrano
+synced the issues	ha sincronizzato le issue
+moved an issue	ha spostato una issue
+signed in to	ha effettuato l'accesso a
+changed the company sign-in	ha cambiato l'accesso aziendale
+tested the company sign-in	ha provato l'accesso aziendale
+exported a sign-in	ha esportato un accesso
+made a new directory token	ha creato un nuovo token della directory
+changed the setting	ha cambiato l'impostazione
+trusted the folder	ha ritenuto attendibile la cartella
+added the folder	ha aggiunto la cartella
+looked for repositories in a folder	ha cercato repository in una cartella
+chose a folder	ha scelto una cartella
+created the watch	ha creato il watch
+made the address of the watch	ha creato l'indirizzo del watch
+removed the watch	ha rimosso il watch
+asked to run the watch	ha chiesto di eseguire il watch
+paused the watch	ha messo in pausa il watch
+resumed the watch	ha ripreso il watch
+started its run	ha avviato l'esecuzione
+received a call	ha ricevuto una chiamata
+started the workflow	ha avviato il workflow
+installed the plugin	ha installato il plugin
+updated the plugin	ha aggiornato il plugin
+removed the plugin	ha rimosso il plugin
+started the server	ha avviato il server
+changed the server's address	ha cambiato l'indirizzo del server
+opened the board on the web	ha aperto la board sul web
+took the board off the web	ha tolto la board dal web
+ran the program with	ha eseguito il programma con
+ran the command	ha eseguito il comando
+ran a shell command	ha eseguito un comando di shell
+asked for a shell command	ha chiesto un comando di shell
+sent a message	ha inviato un messaggio
+sent a message from the phone	ha inviato un messaggio dal telefono
+changed the mode to	ha cambiato la modalità in
+rewound a conversation	ha riportato indietro una conversazione
+opened the list of sessions	ha aperto l'elenco delle sessioni
+took a queued message back	ha ripreso un messaggio in coda
+stopped the work	ha fermato il lavoro
+used a dialog	ha usato una finestra
+allowed	ha consentito
+did not allow	non ha consentito
+always allows	consente sempre
+answered a question	ha risposto a una domanda
+dismissed a question	ha ignorato una domanda
+replied to a request	ha risposto a una richiesta
+answered the plan	ha risposto al piano
+approved the plan	ha approvato il piano
+asked for changes to the plan	ha chiesto modifiche al piano
+dismissed the plan	ha scartato il piano
+sent a queued message now	ha inviato ora un messaggio in coda
+removed a queued message	ha rimosso un messaggio in coda
+read the inbox	ha letto la posta in arrivo
+snoozed something in the inbox	ha rimandato un elemento in arrivo
+created a task	ha creato un'attività
+changed the task	ha modificato l'attività
+moved the task	ha spostato l'attività
+started the task	ha avviato l'attività
+asked for a pull request	ha chiesto una pull request
+merged the task	ha unito l'attività
+removed the task	ha rimosso l'attività
+rewound the task	ha riportato indietro l'attività
+edited the brief	ha modificato il brief
+named the task	ha dato un nome all'attività
+saw a deployment	ha visto un deployment
+opened a pull request	ha aperto una pull request
+updated the pull request	ha aggiornato la pull request
+saw the pull request merged	ha visto il merge della pull request
+gave a second opinion	ha dato un secondo parere
+asked for a second opinion	ha chiesto un secondo parere
+cancelled the second opinion	ha annullato il secondo parere
+sent a finding to be fixed	ha inviato un rilievo da correggere
+reopened a finding	ha riaperto un rilievo
+dismissed a finding	ha ignorato un rilievo
+changed a finding	ha modificato un rilievo
+commented on the review	ha commentato la revisione
+replied in the review	ha risposto nella revisione
+resolved a review thread	ha risolto una discussione della revisione
+reopened a review thread	ha riaperto una discussione della revisione
+edited a comment	ha modificato un commento
+removed a comment	ha rimosso un commento
+reacted to a comment	ha reagito a un commento
+requested changes in the review	ha chiesto modifiche nella revisione
+sent the review notes	ha inviato le note della revisione
+mapped the review	ha mappato la revisione
+started a session	ha avviato una sessione
+resumed a session	ha ripreso una sessione
+ended a session	ha terminato una sessione
+opened a session	ha aperto una sessione
+closed a session	ha chiuso una sessione
+started a session from the phone	ha avviato una sessione dal telefono
+ended a session from the phone	ha terminato una sessione dal telefono
+removed an ended session	ha rimosso una sessione terminata
+used	ha usato
+started the agent	ha avviato l'agente
+stopped an agent	ha fermato un agente
+sent a message to an agent	ha inviato un messaggio a un agente
+stopped a background command	ha fermato un comando in background
+compacted a conversation	ha compattato una conversazione
+rewrote a conversation	ha riscritto una conversazione
+cleared the console	ha svuotato la console
+opened a page	ha aperto una pagina
+downloaded the Chrome extension	ha scaricato l'estensione di Chrome
+disconnected Chrome	ha scollegato Chrome
+reconnected Chrome	ha ricollegato Chrome
+called the background service	ha chiamato il servizio in background
+Terminal	Terminale
+Web	Web
+Phone	Telefono
+Script	Script
+App	App
+Watch	Watch
+Background	Background
+Server	Server
+Someone unknown	Qualcuno di sconosciuto
+{} record	{} record
+{} records	{} record
+checked the task's folder	ha controllato la cartella dell'attività

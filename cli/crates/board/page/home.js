@@ -55,7 +55,7 @@ export function mountHome(box, ctx) {
   function usage(account) {
     const shown = shownOf(account.windows);
     const bars = shown.map((each) => h("div.set-use", {}, h("span", {}, shortOf(each)), meter(each.used), h("em", {}, `${shareOf(each.used)}%`)));
-    return h("div.home-ai", { role: "group", "aria-label": account.label }, h("span.set-tile", {}, logo(account.id)), h("div", {}, account.error ? h("p.set-problem", {}, account.error) : bars.length ? bars : h("p.set-quiet", {}, account.plan || account.label)));
+    return h("div.home-ai", { role: "group", "aria-label": account.label }, h("span.set-tile", {}, logo(account.id)), h("div", {}, h("strong", {}, account.label), account.error ? h("p.set-problem", {}, account.error) : bars.length ? bars : account.plan ? h("p.set-quiet", {}, account.plan) : null));
   }
 
   function paintAccounts() {
@@ -95,7 +95,7 @@ export function mountHome(box, ctx) {
   paint();
   if (state.may.manage) {
     fill(people, "/api/people", team);
-    fill(acts, "/api/audit?q=", latest);
+    fill(acts, "/api/audit?q=&people=1", latest);
   }
   const quiet = ctx.pulse.hear(paint);
   return { destroy: () => ((gone = true), quiet()) };

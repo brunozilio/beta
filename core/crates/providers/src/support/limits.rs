@@ -8,35 +8,45 @@ const DAY: i64 = 24 * HOUR;
 const SESSION: i64 = 18_000;
 const WEEK: i64 = 604_800;
 
-pub fn pick<'a>(
-    language: &str,
-    english: &'a str,
-    spanish: &'a str,
-    portuguese: &'a str,
-) -> &'a str {
-    match language {
-        "en" => english,
+pub fn pick<'a>(language: &str, said: [&'a str; 6]) -> &'a str {
+    let [english, spanish, portuguese, french, german, italian] = said;
+    match language.get(..2).unwrap_or(language) {
         "es" => spanish,
-        _ => portuguese,
+        "pt" => portuguese,
+        "fr" => french,
+        "de" => german,
+        "it" => italian,
+        _ => english,
     }
+}
+
+pub fn credits(language: &str) -> &'static str {
+    let said = [
+        "Credits",
+        "Créditos",
+        "Créditos",
+        "Crédits",
+        "Credits",
+        "Crediti",
+    ];
+    pick(language, said)
+}
+
+fn days(count: i64, language: &str) -> String {
+    let said = match count {
+        1 => ["day", "día", "dia", "jour", "Tag", "giorno"],
+        _ => ["days", "días", "dias", "jours", "Tage", "giorni"],
+    };
+    format!("{count} {}", pick(language, said))
 }
 
 pub fn span(seconds: i64, language: &str) -> String {
     if seconds == WEEK {
-        return pick(language, "Week", "Semana", "Semana").to_string();
+        let said = ["Week", "Semana", "Semana", "Semaine", "Woche", "Settimana"];
+        return pick(language, said).to_string();
     }
-    if seconds == DAY {
-        return pick(language, "1 day", "1 día", "1 dia").to_string();
-    }
-    if seconds > DAY && seconds % DAY == 0 {
-        let days = seconds / DAY;
-        return pick(
-            language,
-            &format!("{days} days"),
-            &format!("{days} días"),
-            &format!("{days} dias"),
-        )
-        .to_string();
+    if seconds >= DAY && seconds % DAY == 0 {
+        return days(seconds / DAY, language);
     }
     if seconds >= HOUR {
         return format!("{} h", seconds / HOUR);
@@ -46,7 +56,10 @@ pub fn span(seconds: i64, language: &str) -> String {
 
 pub fn spanned(seconds: i64, language: &str) -> String {
     if seconds == SESSION {
-        pick(language, "Session (5 h)", "Sesión (5 h)", "Sessão (5 h)").to_string()
+        let said = [
+            "Session", "Sesión", "Sessão", "Session", "Sitzung", "Sessione",
+        ];
+        format!("{} (5 h)", pick(language, said))
     } else {
         span(seconds, language)
     }

@@ -107,3 +107,17 @@ fn a_filter_few_records_hold_finds_them_all_in_one_page() {
     assert_eq!(list(&found, "lines").len(), 4);
     assert_eq!(whole(&found, "next"), None);
 }
+
+#[test]
+fn a_page_of_what_people_did_skips_the_program_s_own_records_however_many() {
+    let folder = Scratch::new("audit");
+    let own = "{\"id\":\"server\",\"did\":\"session start\"}\n".repeat(400);
+    let ana = "{\"id\":\"ana\",\"did\":\"task create\"}\n";
+    folder.write("audit.jsonl", &format!("{ana}{own}"));
+    let file = folder.0.join("audit.jsonl");
+    let found = page(&file, None, &filter("people=1")).unwrap();
+    assert_eq!(list(&found, "lines").len(), 1);
+    assert_eq!(whole(&found, "next"), None);
+    let all = page(&file, None, &filter("")).unwrap();
+    assert_eq!(list(&all, "lines").len(), 100);
+}

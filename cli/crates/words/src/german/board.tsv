@@ -766,3 +766,158 @@ Your profile did not load	Dein Profil wurde nicht geladen
 {} thing to solve	{} Sache zu erledigen
 {} things to solve	{} Dinge zu erledigen
 Details	Details
+signed in	hat sich angemeldet
+signed in with a passkey	hat sich mit Passkey angemeldet
+signed out	hat sich abgemeldet
+confirmed the password	hat das Passwort bestätigt
+used a passkey	hat einen Passkey verwendet
+called the company directory	hat das Firmenverzeichnis aufgerufen
+connected|act	hat verbunden
+disconnected|act	hat getrennt
+changed the connection of	hat die Verbindung geändert:
+opened a terminal	hat ein Terminal geöffnet
+sent a change	hat eine Änderung gesendet
+gave access to	hat Zugang gegeben an
+restored the access of	hat den Zugang wiederhergestellt von
+removed the access of	hat den Zugang entzogen von
+changed the role of	hat die Rolle geändert von
+made a new password for	hat ein neues Passwort erstellt für
+removed the passkeys of	hat die Passkeys entfernt von
+removed the person	hat die Person entfernt
+changed what everyone may do	hat geändert, was alle dürfen
+added a passkey	hat einen Passkey hinzugefügt
+removed a passkey	hat einen Passkey entfernt
+changed their name	hat den eigenen Namen geändert
+changed their email	hat die eigene E-Mail geändert
+changed their photo	hat das eigene Foto geändert
+removed their photo	hat das eigene Foto entfernt
+created a squad	hat einen Squad erstellt
+changed a squad	hat einen Squad geändert
+removed a squad	hat einen Squad entfernt
+changed the people of a squad	hat die Personen eines Squads geändert
+added to a squad's memory	hat das Gedächtnis eines Squads ergänzt
+switched squad	hat den Squad gewechselt
+always accepts from now on	akzeptiert ab jetzt immer
+removed an accept rule	hat eine Akzeptanzregel entfernt
+connected GitHub	hat GitHub verbunden
+disconnected GitHub	hat GitHub getrennt
+cloned a repository	hat ein Repository geklont
+changed which issues come in	hat geändert, welche Issues ankommen
+synced the issues	hat die Issues synchronisiert
+moved an issue	hat ein Issue verschoben
+signed in to	hat sich angemeldet bei
+changed the company sign-in	hat die Firmenanmeldung geändert
+tested the company sign-in	hat die Firmenanmeldung getestet
+exported a sign-in	hat eine Anmeldung exportiert
+made a new directory token	hat ein neues Verzeichnis-Token erstellt
+changed the setting	hat die Einstellung geändert
+trusted the folder	vertraut dem Ordner
+added the folder	hat den Ordner hinzugefügt
+looked for repositories in a folder	hat Repositorys in einem Ordner gesucht
+chose a folder	hat einen Ordner gewählt
+created the watch	hat den Watch erstellt
+made the address of the watch	hat die Adresse des Watch erstellt
+removed the watch	hat den Watch entfernt
+asked to run the watch	hat den Watch angestoßen
+paused the watch	hat den Watch pausiert
+resumed the watch	hat den Watch fortgesetzt
+started its run	hat den Lauf gestartet
+received a call	hat einen Aufruf erhalten
+started the workflow	hat den Workflow gestartet
+installed the plugin	hat das Plugin installiert
+updated the plugin	hat das Plugin aktualisiert
+removed the plugin	hat das Plugin entfernt
+started the server	hat den Server gestartet
+changed the server's address	hat die Serveradresse geändert
+opened the board on the web	hat das Board im Web geöffnet
+took the board off the web	hat das Board aus dem Web genommen
+ran the program with	hat das Programm ausgeführt mit
+ran the command	hat den Befehl ausgeführt
+ran a shell command	hat einen Shell-Befehl ausgeführt
+asked for a shell command	hat um einen Shell-Befehl gebeten
+sent a message	hat eine Nachricht gesendet
+sent a message from the phone	hat eine Nachricht vom Telefon gesendet
+changed the mode to	hat den Modus geändert zu
+rewound a conversation	hat eine Unterhaltung zurückgesetzt
+opened the list of sessions	hat die Sitzungsliste geöffnet
+took a queued message back	hat eine wartende Nachricht zurückgeholt
+stopped the work	hat die Arbeit angehalten
+used a dialog	hat einen Dialog verwendet
+allowed	hat erlaubt
+did not allow	hat nicht erlaubt
+always allows	erlaubt immer
+answered a question	hat eine Frage beantwortet
+dismissed a question	hat eine Frage verworfen
+replied to a request	hat auf eine Anfrage geantwortet
+answered the plan	hat auf den Plan geantwortet
+approved the plan	hat den Plan genehmigt
+asked for changes to the plan	hat Änderungen am Plan gewünscht
+dismissed the plan	hat den Plan verworfen
+sent a queued message now	hat eine wartende Nachricht jetzt gesendet
+removed a queued message	hat eine wartende Nachricht entfernt
+read the inbox	hat den Posteingang gelesen
+snoozed something in the inbox	hat etwas im Posteingang zurückgestellt
+created a task	hat eine Aufgabe erstellt
+changed the task	hat die Aufgabe geändert
+moved the task	hat die Aufgabe verschoben
+started the task	hat die Aufgabe gestartet
+asked for a pull request	hat einen Pull Request angefordert
+merged the task	hat die Aufgabe gemergt
+removed the task	hat die Aufgabe entfernt
+rewound the task	hat die Aufgabe zurückgesetzt
+edited the brief	hat das Briefing bearbeitet
+named the task	hat die Aufgabe benannt
+saw a deployment	hat ein Deployment gesehen
+opened a pull request	hat einen Pull Request geöffnet
+updated the pull request	hat den Pull Request aktualisiert
+saw the pull request merged	hat den Merge des Pull Requests gesehen
+gave a second opinion	hat eine zweite Meinung gegeben
+asked for a second opinion	hat eine zweite Meinung angefordert
+cancelled the second opinion	hat die zweite Meinung abgebrochen
+sent a finding to be fixed	hat einen Befund zur Behebung gesendet
+reopened a finding	hat einen Befund wieder geöffnet
+dismissed a finding	hat einen Befund verworfen
+changed a finding	hat einen Befund geändert
+commented on the review	hat das Review kommentiert
+replied in the review	hat im Review geantwortet
+resolved a review thread	hat eine Review-Unterhaltung gelöst
+reopened a review thread	hat eine Review-Unterhaltung wieder geöffnet
+edited a comment	hat einen Kommentar bearbeitet
+removed a comment	hat einen Kommentar entfernt
+reacted to a comment	hat auf einen Kommentar reagiert
+requested changes in the review	hat im Review Änderungen angefordert
+sent the review notes	hat die Review-Notizen gesendet
+mapped the review	hat das Review gegliedert
+started a session	hat eine Sitzung gestartet
+resumed a session	hat eine Sitzung fortgesetzt
+ended a session	hat eine Sitzung beendet
+opened a session	hat eine Sitzung geöffnet
+closed a session	hat eine Sitzung geschlossen
+started a session from the phone	hat eine Sitzung vom Telefon gestartet
+ended a session from the phone	hat eine Sitzung vom Telefon beendet
+removed an ended session	hat eine beendete Sitzung entfernt
+used	hat verwendet
+started the agent	hat den Agenten gestartet
+stopped an agent	hat einen Agenten angehalten
+sent a message to an agent	hat einem Agenten eine Nachricht gesendet
+stopped a background command	hat einen Hintergrundbefehl angehalten
+compacted a conversation	hat eine Unterhaltung komprimiert
+rewrote a conversation	hat eine Unterhaltung umgeschrieben
+cleared the console	hat die Konsole geleert
+opened a page	hat eine Seite geöffnet
+downloaded the Chrome extension	hat die Chrome-Erweiterung heruntergeladen
+disconnected Chrome	hat Chrome getrennt
+reconnected Chrome	hat Chrome wieder verbunden
+called the background service	hat den Hintergrunddienst aufgerufen
+Terminal	Terminal
+Web	Web
+Phone	Telefon
+Script	Skript
+App	App
+Watch	Watch
+Background	Hintergrund
+Server	Server
+Someone unknown	Jemand Unbekanntes
+{} record	{} Eintrag
+{} records	{} Einträge
+checked the task's folder	hat den Ordner der Aufgabe geprüft

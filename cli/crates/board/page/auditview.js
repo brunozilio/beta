@@ -1,9 +1,12 @@
+import { aboutOf, knownAct, wayName, whoName } from "./auditacts.js";
 import { codeCard } from "./diffblock.js";
 import { h } from "./dom.js";
 import { detailsOf, whenOf } from "./figures.js";
+import { roleName } from "./people.js";
 import { language, t } from "./words.js";
 
 const UNMAPPED = "unmapped.";
+const SYSTEM = /^(?:server|daemon|agent|webhook|owner|watch .*)$/;
 
 export const OUTCOMES = () => ({ done: t("Done"), refused: t("Refused"), failed: t("Failed") });
 
@@ -27,19 +30,21 @@ export function linksOf(entry, known) {
   return [
     links.task && known.card(links.task) ? { label: t("Open task"), view: { name: "card", id: links.task } } : null,
     links.project && known.squad(links.project) ? { label: t("Open squad"), view: { name: "projects", id: links.project } } : null,
-    links.person && known.manages() ? { label: t("Open person"), view: { name: "settings", id: "people" } } : null,
+    links.person && !SYSTEM.test(links.person) && known.manages() ? { label: t("Open person"), view: { name: "settings", id: "people" } } : null,
   ].filter(Boolean);
 }
 
 function objectOf(entry, known) {
-  const { task, ...rest } = summaryOf(entry);
+  const summary = summaryOf(entry);
+  const { task, ...rest } = summary;
   const found = task && known.card(task);
+  if (knownAct(entry.did)) return [found ? found.key || found.title : "", ...aboutOf(entry, summary)].filter(Boolean).join(" · ");
   return [found ? found.key || found.title : "", detailsOf(found || !task ? rest : { ...rest, task })].filter(Boolean).join(" · ");
 }
 
 export function actText(entry, known) {
   const about = objectOf(entry, known);
-  return [h("strong", {}, entry.name || entry.who || "—"), ` ${entry.did || "—"}`, about ? [" ", h("b", {}, about)] : null];
+  return [h("strong", {}, entry.own ? t("Server") : whoName(entry.who, entry.name)), ` ${knownAct(entry.did) || entry.did || "—"}`, about ? [" ", h("b", {}, about)] : null];
 }
 
 export function outcomeMark(entry) {
@@ -59,7 +64,7 @@ export function dayName(at, now = new Date()) {
 export function auditDetail(entry, known, open) {
   const raw = JSON.stringify(entry.record ?? {}, null, 2);
   const pair = ([name, value]) => (value ? h("div", {}, h("dt", {}, name), h("dd", {}, value)) : null);
-  const main = [[t("Who"), entry.name || entry.who], [t("Role"), entry.role], [t("Way in"), entry.via], [t("Outcome"), OUTCOMES()[entry.outcome]], [t("When"), whenOf(entry.at)], [t("Kind"), titleOf(entry)]];
+  const main = [[t("Who"), whoName(entry.who, entry.name)], [t("Role"), entry.role ? roleName(entry.role) : ""], [t("Way in"), wayName(entry.via)], [t("Outcome"), OUTCOMES()[entry.outcome]], [t("When"), whenOf(entry.at)], [t("Action"), entry.did], [t("Kind"), entry.class ? titleOf(entry) : ""]];
   const links = linksOf(entry, known).map((each) => h("button.btn", { type: "button", onclick: () => open(each.view) }, each.label));
   return h(
     "div.au-detail",
