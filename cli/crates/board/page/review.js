@@ -2,6 +2,7 @@ import { h, icon, replace } from "./dom.js";
 import { api, attempt, card as cardOf, open, render, state, toast } from "./app.js";
 import { docOf, linesOf, loadDiff } from "./diffs.js";
 import { glyph } from "./glyphs.js";
+import { moving } from "./stopping.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
@@ -254,7 +255,10 @@ export function mountReview(root, id, pane, tools) {
     paintSide(current());
   }
 
-  const approve = () => act("approve", () => api("POST", `/api/cards/${id}/move`, { column: "done" }), () => t("Moved to Done"));
+  function approve() {
+    const wanted = moving(current(), "done");
+    if (wanted) act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
+  }
   const deliver = () => act("deliver", () => api("POST", `/api/cards/${id}/deliver`), (done) => (done.pull ? t("Pull request #{} opened", done.pull.number) : t("Pushed the branch")));
   const method = () => (METHODS.includes(localStorage.getItem(METHOD)) ? localStorage.getItem(METHOD) : "merge");
   const merge = () => act("merge", () => api("POST", `/api/cards/${id}/merge`, { method: method() }), (done) => t("Pull request #{} merged", done.pull?.number ?? ""));

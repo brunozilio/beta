@@ -510,9 +510,10 @@ fn every_reason_a_guardrail_or_a_mode_refuses_a_call_with_is_translated() {
 
 const PAGE_WORDS: usize = 8;
 const LABEL_WORDS: usize = 6;
-const CONSEQUENCES: [&str; 3] = [
+const CONSEQUENCES: [&str; 4] = [
     "Delete “{}”? Its folders stay on disk.",
     "Delete “{}”? Unpushed work is lost.",
+    "Stop the agent and delete “{}”? Unpushed work is lost.",
     "Later edits to these files are lost. Other files stay.",
 ];
 const REMEDIES: [&str; 1] = ["Set the address people open first: {} server url https://…"];

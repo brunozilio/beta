@@ -228,5 +228,5 @@ keep the title within 200 characters; write the rest as a message	mantenha o tí
 that text is over {} characters; shorten it or send it in parts	esse texto passa de {} caracteres; encurte ou envie em partes
 send at most {} comments at a time	envie no máximo {} comentários por vez
 the check of the task's folder gave no answer; try again	a checagem da pasta da tarefa não respondeu; tente de novo
-the agent is still working; wait for it to finish or stop it before opening the pull request	o agente ainda está trabalhando; espere ele terminar ou pare-o antes de abrir o pull request
-the agent is waiting for an answer; answer or stop it before opening the pull request	o agente espera uma resposta; responda ou pare-o antes de abrir o pull request
+the agent is still working; wait for it to finish or stop it first	o agente ainda está trabalhando; espere ele terminar ou pare-o primeiro
+the agent is waiting for an answer; answer it or stop it first	o agente espera uma resposta; responda ou pare-o primeiro

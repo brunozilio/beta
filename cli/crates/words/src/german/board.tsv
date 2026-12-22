@@ -926,3 +926,5 @@ Panel	Bereich
 Progress	Fortschritt
 Models	Modelle
 Answer the agent first	Antworte zuerst dem Agenten
+Stop the agent and move the task?	Agenten stoppen und Aufgabe verschieben?
+Stop the agent and delete “{}”? Unpushed work is lost.	Agenten stoppen und „{}“ löschen? Nicht gepushte Arbeit geht verloren.

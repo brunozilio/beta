@@ -246,6 +246,9 @@ impl Board {
         if !COLUMNS.contains(&column) {
             return Err(refuse(400, "unknown column"));
         }
+        if matches!(column, "done" | "backlog") {
+            self.freed(call)?;
+        }
         self.flow.move_to(call.id, column)?;
         self.shown(call.id)
     }

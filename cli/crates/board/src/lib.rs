@@ -21,6 +21,7 @@ mod flow;
 mod folders;
 mod git;
 mod github;
+mod guarding;
 mod heeding;
 mod hub;
 mod hubbing;

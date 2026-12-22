@@ -433,7 +433,13 @@ fn a_rules_file_that_cannot_be_read_allows_nothing_and_a_removed_squad_leaves_no
     bench.folder.write(file, &kept);
     assert!(bench.answered_by_rule(&own, NPM));
     assert_eq!(
-        bench.call("ana", &format!("DELETE /api/cards/{own}"), "").0,
+        bench
+            .call(
+                "ana",
+                &format!("DELETE /api/cards/{own}"),
+                r#"{"stop":true}"#
+            )
+            .0,
         200
     );
     let line = format!("DELETE /api/projects/{}", bench.squad);

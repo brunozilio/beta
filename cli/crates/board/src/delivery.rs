@@ -3,6 +3,7 @@ use crate::deploys;
 use crate::flow::{FINISHED, Flow};
 use crate::git;
 use crate::github;
+use crate::guarding::busy;
 use crate::jira::Tracker;
 use crate::machine::now;
 use crate::prompts::describing;
@@ -212,12 +213,14 @@ impl Delivery {
         }
         let pulls: Vec<&Value> = trees.iter().filter_map(pull).collect();
         let merged = |pull: &&Value| text(pull, "state") == "MERGED";
-        let over = !pulls.is_empty() && pulls.iter().all(merged);
-        if !over && !changed {
+        let merged = !pulls.is_empty() && pulls.iter().all(merged);
+        let rests = |card: &Card| merged && busy(card).is_none();
+        if !changed && !flow.card(id).is_ok_and(|card| rests(&card)) {
             return;
         }
         let first = pulls.first().map(|pull| (*pull).clone());
-        flow.store.change(id, |card| {
+        let over = flow.store.change(id, |card| {
+            let over = rests(card);
             keep(card, &trees);
             if let Some(first) = first {
                 card.set("pull", first);
@@ -227,8 +230,9 @@ impl Delivery {
             }
             learned.into_iter().for_each(|each| card.push(each));
             deploys::start(card, shipped);
+            over
         });
-        if over {
+        if over == Some(true) {
             self.track(flow, id, (&FINISHED, None));
             flow.runner.close(id);
             tasks::drop_trees(&flow.programs, card);

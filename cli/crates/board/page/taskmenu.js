@@ -4,6 +4,7 @@ import { briefSettled } from "./brief.js";
 import { pullTitle } from "./cardview.js";
 import { hasRepos } from "./dock.js";
 import { deliverBlocked } from "./reviewfiles.js";
+import { agentBusy, moving, removing } from "./stopping.js";
 import { t } from "./words.js";
 
 export async function startTask(id) {
@@ -16,7 +17,8 @@ function copyCommand(id) {
 }
 
 async function done(id) {
-  await attempt(() => api("POST", `/api/cards/${id}/move`, { column: "done" }));
+  const wanted = moving(cardOf(id), "done");
+  if (wanted) await attempt(() => api("POST", `/api/cards/${id}/move`, wanted));
 }
 
 async function deliver(id) {
@@ -25,8 +27,8 @@ async function deliver(id) {
 }
 
 async function remove(id) {
-  if (!window.confirm(t("Delete “{}”? Unpushed work is lost.", cardOf(id).title))) return;
-  if (await attempt(() => api("DELETE", `/api/cards/${id}`))) open({ name: "board" });
+  const wanted = removing(cardOf(id));
+  if (wanted && (await attempt(() => api("DELETE", `/api/cards/${id}`, wanted)))) open({ name: "board" });
 }
 
 export function taskActions(id, start = () => startTask(id)) {
@@ -40,7 +42,7 @@ export function taskActions(id, start = () => startTask(id)) {
   const act = [];
   if (drive && card.column === "backlog" && card.state !== "running" && card.project) act.push({ label: t("Start planning"), icon: "play", run: start });
   if (drive && card.worktree && hasRepos(card) && !card.pull && !deliverBlocked(card, state.may)) act.push({ label: t("Open pull request"), note: t("Push the branch"), icon: "pull", run: () => deliver(id) });
-  if (drive && card.column !== "done") act.push({ label: t("Move to done"), icon: "check", run: () => done(id) });
-  const end = drive ? [{ label: t("Delete task"), icon: "trash", run: () => remove(id) }] : [];
+  if (drive && card.column !== "done") act.push({ label: t("Move to done"), note: agentBusy(card), icon: "check", run: () => done(id) });
+  const end = drive ? [{ label: t("Delete task"), note: agentBusy(card), icon: "trash", run: () => remove(id) }] : [];
   return [{ items: reach }, { items: act }, { items: end }].filter((group) => group.items.length);
 }
