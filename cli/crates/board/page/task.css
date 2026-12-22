@@ -44,6 +44,7 @@
 .step.on { background: var(--bg-hover); color: var(--text); }
 .step-name { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 18px; overflow-wrap: anywhere; }
 .step-side { flex: none; margin-left: auto; font-size: var(--type-meta); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.step-logo { flex: none; width: 16px; height: 16px; }
 .step-i { flex: none; width: 16px; height: 16px; display: grid; place-items: center; color: var(--text-3); }
 .step.done .step-i { color: var(--unread); }
 .step.need .step-i { color: var(--wait); }

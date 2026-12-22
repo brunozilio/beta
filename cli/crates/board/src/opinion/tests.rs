@@ -300,6 +300,42 @@ fn a_finding_reaches_the_agent_only_when_an_operator_sends_it_as_a_quoted_note_o
 }
 
 #[test]
+fn every_open_finding_reaches_the_agent_in_one_message_and_nothing_else_does() {
+    let bench = bench("opinion-fix-all");
+    let point = |title: &str, line: u8| {
+        format!(r#"{{\"title\":\"{title}\",\"file\":\"a.ts\",\"side\":\"new\",\"line\":{line}}}"#)
+    };
+    let points = [point("First", 2), point("Second", 3), point("Third", 4)].join(",");
+    answer(&bench.folder, &format!(r#"{{\"findings\":[{points}]}}"#));
+    bench.writes("one\ntwo\nthree\nfour\n");
+    bench.asked();
+    let olga = person("olga", Role::Operator);
+    let own = r#"{"path":"a.ts","side":"new","line":2,"text":"Mine waits"}"#;
+    assert_eq!(bench.says(&olga, ("POST", "threads"), own).0, 200);
+    assert_eq!(bench.act("ignore").0, 200);
+    let all = r#"{"act":"fixall"}"#;
+    let ivo = person("ivo", Role::Approver);
+    assert_eq!(bench.says(&ivo, ("POST", "finding"), all).0, 403);
+    let (status, card) = bench.says(&olga, ("POST", "finding"), all);
+    assert_eq!(status, 200, "{}", card.to_json());
+    let states: Vec<&str> = list(card.get("opinion").unwrap(), "findings")
+        .iter()
+        .map(|each| text(each, "state"))
+        .collect();
+    assert_eq!(states, ["ignored", "sent", "sent"]);
+    waited(|| bench.folder.read("log").contains("2. a.ts, line 4:"));
+    let log = bench.folder.read("log");
+    assert!(log.contains("1. a.ts, line 3:"), "{log}");
+    assert!(
+        !log.contains("Mine waits") && !log.contains("First"),
+        "{log}"
+    );
+    assert_eq!(bench.says(&olga, ("POST", "finding"), all).0, 409);
+    assert!(bench.folder.read("acts").contains("olga finding send all"));
+    bench.board.stop();
+}
+
+#[test]
 fn a_finding_is_put_away_and_brought_back() {
     let bench = bench("opinion-ignore");
     bench.asked();

@@ -49,6 +49,10 @@ impl Showing {
         Showing(language.unwrap_or_else(words::code))
     }
 
+    pub fn known(language: &str) -> Option<Showing> {
+        words::known(language).map(Showing)
+    }
+
     pub fn words(self) -> Value {
         let texts = words::area(self.0, "board").into_iter();
         let texts = texts.map(|(english, said)| (english, Value::String(said)));

@@ -205,13 +205,13 @@ The server stopped during the second opinion; ask again	Der Server hielt währen
 a second opinion is already being read; wait for it or stop it	eine zweite Meinung läuft bereits; warte darauf oder halte sie an
 choose one of the models offered for the second opinion	wähle eines der angebotenen Modelle für die zweite Meinung
 send, ignore or bring back a point of the second opinion	sende, ignoriere oder hole einen Punkt der zweiten Meinung zurück
-that code changed since the second opinion; ask again	dieser Code hat sich seit der zweiten Meinung geändert; frage erneut
+that code changed since it was read; ask again	dieser Code hat sich seit dem Lesen geändert; frage erneut
 that model gave no answer; ask again or choose another model	dieses Modell gab keine Antwort; frage erneut oder wähle ein anderes Modell
 that model's answer could not be read; ask again or choose another model	die Antwort dieses Modells war nicht lesbar; frage erneut oder wähle ein anderes Modell
-that point of the second opinion is gone; reload the review	dieser Punkt der zweiten Meinung ist weg; lade das Review neu
-the second opinion took too long; ask again or choose another model	die zweite Meinung dauerte zu lange; frage erneut oder wähle ein anderes Modell
+that point is gone; reload the review	dieser Punkt ist weg; lade das Review neu
+the reading took too long; ask again or choose another model	das Lesen dauerte zu lange; frage erneut oder wähle ein anderes Modell
 there are no changes to read yet	es gibt noch keine Änderungen zu lesen
-these changes are too big for a second opinion; review them by hand	diese Änderungen sind zu groß für eine zweite Meinung; prüfe sie von Hand
+these changes are too big for a model to read; review them by hand	diese Änderungen sind zu groß, um von einem Modell gelesen zu werden; prüfe sie von Hand
 wait for the agent to finish, then ask for a second opinion	warte, bis der Agent fertig ist, und bitte dann um eine zweite Meinung
 Always accepted	Immer angenommen
 Accepted by a rule	Durch eine Regel angenommen

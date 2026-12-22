@@ -15,7 +15,8 @@ export function taskStep(card, { may, waiting = false, halted = false, reviewabl
 
 const READING = ["mark", "next", "view"];
 
-export function reviewStep({ kind, why }, noted) {
+export function reviewStep({ kind, why }, noted, found = 0) {
+  if (found > 1) return "fix";
   if (READING.includes(kind)) return kind;
   if (noted) return "send";
   return why || kind === "pull" ? "" : kind;

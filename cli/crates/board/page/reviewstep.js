@@ -13,7 +13,7 @@ export function nextOf({ card, may, done, all, clustered, here }) {
 
 const keyOf = (kind) => (REVIEWING.includes(kind) ? "step:review" : `step:${kind}`);
 
-export function createStep({ onMark, onNext, onView, onOpen, clock = Date.now }) {
+export function createStep({ onMark, onNext, onView, onOpen, onFix, clock = Date.now }) {
   const main = h("div.rv-main-step");
   const quiet = h("div.rv-verdict-row");
   const element = h("section.rv-verdict", { tabindex: "-1", "aria-label": t("Next step") }, main, quiet);
@@ -24,6 +24,7 @@ export function createStep({ onMark, onNext, onView, onOpen, clock = Date.now })
 
   function actionOf({ kind, why }, { busy, quiet: second }) {
     const button = (run, ...inside) => h(`button.btn.rv-step-go${second ? ".ghost" : ".primary"}`, { type: "button", "data-focus": keyOf(kind), "aria-disabled": why ? "true" : null, "aria-description": why || null, "data-tip": why || null, "data-side": "top", onclick: () => !why && run() }, ...inside);
+    if (kind === "fix") return button(settled(onFix), busy === "opinion:fixall" ? t("Sending…") : t("Fix all"));
     if (kind === "mark") return button(onMark, t("Mark reviewed"), h("kbd", { "aria-hidden": "true" }, "R"));
     if (kind === "next") return button(onNext, t("Next cluster"));
     if (kind === "view") return button(onView, t("Mark as viewed"));
@@ -37,10 +38,12 @@ export function createStep({ onMark, onNext, onView, onOpen, clock = Date.now })
 
   function update(view, actions = []) {
     const next = nextOf(view);
-    if (REVIEWING.includes(shown) && !REVIEWING.includes(next.kind)) since = clock();
-    shown = next.kind;
-    const step = actionOf(next, view);
-    const row = [view.quiet ? step : null, undoOf(view), ...actions].filter(Boolean);
+    const first = view.may.drive && view.found > 1 ? { kind: "fix", why: "" } : next;
+    if (REVIEWING.includes(shown) && !REVIEWING.includes(first.kind)) since = clock();
+    shown = first.kind;
+    const step = actionOf(first, view);
+    const after = first === next ? null : actionOf(next, { ...view, quiet: true });
+    const row = [view.quiet ? step : null, after, undoOf(view), ...actions].filter(Boolean);
     keepFocus(element, () => {
       replace(main, view.quiet ? null : step);
       replace(quiet, row);

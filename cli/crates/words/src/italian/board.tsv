@@ -591,8 +591,6 @@ Clean up|start	Ripulisci
 What should {} build first?	Cosa deve creare {} per primo?
 Answer|verb	Rispondi
 Plan|verb	Pianifica
-Agrees on {} of {} clusters	Concorda su {} gruppi su {}
-Agrees on {} of {} files	Concorda su {} file su {}
 Ask again	Chiedi di nuovo
 Ask {} to fix	Correggi con {}
 Ignore	Ignora
@@ -999,3 +997,5 @@ Review|verb	Rivedi
 Saved to memory	Salvato in memoria
 Updated in memory	Aggiornato in memoria
 Removed from memory	Rimosso dalla memoria
+Fix all	Correggi tutto
+sent every finding to be fixed	ha inviato tutti i rilievi da correggere

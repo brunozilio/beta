@@ -13,7 +13,7 @@ function mounted() {
   const heard = [];
   let now = 10_000;
   const note = (name) => () => heard.push(name);
-  const step = createStep({ onMark: note("mark"), onNext: note("next"), onView: note("view"), onOpen: note("open"), clock: () => now });
+  const step = createStep({ onMark: note("mark"), onNext: note("next"), onView: note("view"), onOpen: note("open"), onFix: note("fix"), clock: () => now });
   body.append(step.element);
   const main = () => step.element.querySelector(".rv-step-go");
   return { step, heard, main, pass: (time) => (now += time) };
@@ -49,6 +49,24 @@ test("one main button goes from marking to opening the pull request, never on th
   assert.deepEqual(heard, ["mark", "open"]);
   step.update(view(all));
   assert.equal(main(), null);
+});
+
+test("while two findings wait fixing them all is the one main button, and marking stands beside it", () => {
+  const { step, heard, main, pass } = mounted();
+  const shown = () => step.element.querySelectorAll(".rv-step-go").map((each) => [each.textContent, each.classList.contains("primary")]);
+  step.update(view({ found: 1 }));
+  assert.deepEqual(shown(), [["Mark reviewedR", true]]);
+  step.update(view({ found: 2 }));
+  assert.deepEqual(shown(), [["Fix all", true], ["Mark reviewedR", false]]);
+  main().click();
+  assert.deepEqual(heard, []);
+  pass(SETTLE);
+  main().click();
+  assert.deepEqual(heard, ["fix"]);
+  step.update(view({ found: 2, quiet: true }));
+  assert.deepEqual(shown().map(([, first]) => first), [false, false]);
+  step.update(view({ found: 2, may: { ...drive, drive: false } }));
+  assert.deepEqual(shown(), [["Mark reviewedR", true]]);
 });
 
 test("a step that has to wait does nothing and says why only in its tooltip and to a screen reader", () => {

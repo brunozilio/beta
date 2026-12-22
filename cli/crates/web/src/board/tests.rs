@@ -47,6 +47,7 @@ fn site(board: Option<Boarded>) -> Server {
 
 pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> Server {
     serve(Site {
+        people: None,
         browsers,
         terminals: None,
         address: "127.0.0.1:0".to_string(),

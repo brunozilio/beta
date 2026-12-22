@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
-import { agreement, fateOf, opinionView, outdated, readerOf, readerPick } from "../page/opinion.js";
+import { fateOf, opinionView, outdated, readerOf, readerPick, waitingOf } from "../page/opinion.js";
 import { named } from "../page/brand.js";
 
-const files = ["a.ts", "b.ts", "c.ts"].map((path) => ({ path }));
-const clusters = [{ files: files.slice(0, 2) }, { files: files.slice(2) }];
 const finding = (more = {}) => ({ id: "f1", state: "open", title: "Two at once", detail: "Read before the lock", path: "a.ts", side: "new", line: 15, gone: false, ...more });
 const done = (more = {}) => ({ state: "done", model: "grok:grok-4.5", at: Date.now(), cost: 0.12, print: "p", skipped: [], left: 0, findings: [finding()], ...more });
 
@@ -14,7 +12,7 @@ function shown(opinion, more = {}) {
   named("beta");
   const heard = [];
   const note = (name) => (...given) => heard.push([name, ...given]);
-  const view = opinionView({ card: { state: "idle" }, opinion, print: "p", readers: ["grok:grok-4.5", "openai:gpt-5"], reader: "grok:grok-4.5", drive: true, busy: false, threads: [], clusters, files, onAsk: note("ask"), onStop: note("stop"), pick: readerPick(note("pick")), onFinding: note("finding"), onReveal: note("reveal"), ...more });
+  const view = opinionView({ card: { state: "idle" }, opinion, print: "p", readers: ["grok:grok-4.5", "openai:gpt-5"], reader: "grok:grok-4.5", drive: true, busy: false, threads: [], onAsk: note("ask"), onStop: note("stop"), pick: readerPick(note("pick")), onFinding: note("finding"), onReveal: note("reveal"), ...more });
   const text = (name) => view?.querySelector(name)?.textContent ?? null;
   return { view, heard, text, all: (name) => view.querySelectorAll(name) };
 }
@@ -49,13 +47,37 @@ test("a reading in the middle says so and only whoever drives stops it", () => {
   assert.equal(shown(running, { drive: false }).all(".btn").length, 0);
 });
 
-test("the groups it agrees on are the ones with no finding and nothing unread", () => {
-  assert.deepEqual(agreement(done(), clusters, files), { agreed: 1, all: 2 });
-  assert.deepEqual(agreement(done(), [], files), { agreed: 2, all: 3 });
-  assert.deepEqual(agreement(done({ skipped: ["c.ts"] }), clusters, files), { agreed: 0, all: 2 });
-  assert.equal(shown(done()).text(".rv-op-said"), "Agrees on 1 of 2 clusters");
-  assert.equal(shown(done(), { clusters: [] }).text(".rv-op-said"), "Agrees on 2 of 3 files");
+test("only a reading of everything that found nothing says it does not disagree, and unread files are told", () => {
   assert.equal(shown(done({ findings: [] })).text(".rv-op-said"), "No disagreement");
+  assert.equal(shown(done()).text(".rv-op-said"), null);
+  const partial = shown(done({ findings: [], skipped: ["c.ts"] }));
+  assert.equal(partial.text(".rv-op-said"), null);
+  assert.equal(partial.text(".rv-op-note"), "1 file too big to read");
+});
+
+test("a reading the review model did by itself goes by the model's name, and one a person asked for is a second opinion", () => {
+  const server = { by: { id: "server", name: "server" }, model: "openai:gpt-5.4" };
+  for (const more of [{}, { state: "running" }, { state: "failed", error: "no key" }]) {
+    const { view, text } = shown(done({ ...server, ...more }));
+    assert.equal(view.children[0].textContent, "gpt-5.4");
+    assert.equal(view.children[0].children.length, 2);
+    assert.equal(view.getAttribute("aria-label"), "gpt-5.4");
+    assert.doesNotMatch(text(".rv-op-meta"), /gpt/);
+  }
+  for (const by of [undefined, { id: "ana", name: "Ana" }]) {
+    const { view, text } = shown(done({ ...server, by }));
+    assert.equal(view.children[0].textContent, "Second opinion");
+    assert.match(text(".rv-op-meta"), /gpt-5\.4/);
+  }
+});
+
+test("each finding's own button steps back once two of them wait", () => {
+  const fix = (...findings) => shown(done({ findings })).all(".rv-op-row").map((row) => row.children[0].classList.contains("ghost"));
+  assert.deepEqual(fix(finding()), [false]);
+  assert.deepEqual(fix(finding(), finding({ id: "f2" })), [true, true]);
+  assert.deepEqual(fix(finding(), finding({ id: "f2", state: "sent" })), [false]);
+  assert.deepEqual(waitingOf(done({ findings: [finding(), finding({ gone: true }), finding({ state: "ignored" })] })).length, 1);
+  assert.deepEqual(waitingOf({ state: "running" }), []);
 });
 
 test("points left out are said and never read as an agreement", () => {

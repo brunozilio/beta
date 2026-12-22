@@ -70,6 +70,7 @@ impl SignOn for Posting {
 
 fn site(posted: bool) -> Server {
     serve(Site {
+        people: None,
         browsers: None,
         terminals: None,
         address: "127.0.0.1:0".to_string(),
