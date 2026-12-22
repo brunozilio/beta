@@ -233,3 +233,28 @@ fn a_read_declares_every_file_it_names_so_the_workspace_holds_it_like_the_read_t
     let later = args(r#"{"command":"cat /etc/passwd","run_in_background":true}"#);
     assert!(bash.paths_in(&rig.ctx(), &later).is_empty());
 }
+
+#[test]
+fn a_folder_only_the_sandbox_s_tmp_holds_is_kept_until_a_command_cannot_enter_it() {
+    let rig = Rig::new()
+        .shell_says(ended("", "/tmp/only-inside"))
+        .shell_says(ended("built", "/tmp/only-inside"))
+        .shell_says(Err("/tmp/only-inside is not a folder".to_string()))
+        .shell_says(ended("", "/work"));
+    let bash = Bash::default();
+    let make = args(r#"{"command":"make"}"#);
+    bash.run(&rig.ctx(), &args(r#"{"command":"cd /tmp/only-inside"}"#))
+        .unwrap();
+    assert_eq!(bash.paths_in(&rig.ctx(), &make), ["/tmp/only-inside"]);
+    bash.run(&rig.ctx(), &make).unwrap();
+    let refused = bash.run(&rig.ctx(), &make).unwrap_err();
+    assert!(
+        refused.ends_with("the next command starts in /work"),
+        "{refused}"
+    );
+    bash.run(&rig.ctx(), &make).unwrap();
+    let calls = rig.shell.calls.lock().unwrap();
+    let folders: Vec<&str> = calls.iter().map(|call| call.1.as_str()).collect();
+    let inside = "/tmp/only-inside";
+    assert_eq!(folders, ["/work", inside, inside, "/work"]);
+}

@@ -135,7 +135,7 @@ mod tests {
         assert_eq!(calls[0], "make compile");
         assert!(
             calls[1]
-                .ends_with("-i /keys/one someone@server.invalid VERSION=v0.1.0 thing cloud update"),
+                .ends_with("-i /keys/one someone@server.invalid VERSION=v0.1.0 UPDATE_NEWER=yes thing cloud update"),
             "{calls:?}"
         );
         checkout.release("0.2.0");

@@ -41,6 +41,8 @@ pub type Begin = Box<dyn FnOnce(u16) + Send>;
 
 pub type Busy = Arc<dyn Fn() -> bool + Send + Sync>;
 
+pub type Working = Arc<dyn Fn() -> usize + Send + Sync>;
+
 pub struct Daemon<'a> {
     pub home: &'a Path,
     pub agent_address: &'a str,
@@ -55,6 +57,7 @@ pub struct Daemon<'a> {
     pub web: Arc<dyn Web>,
     pub begin: Begin,
     pub busy: Busy,
+    pub working: Working,
     pub idle: Duration,
 }
 
@@ -101,16 +104,15 @@ pub fn run(daemon: Daemon) -> Result<(), String> {
         pages: daemon.pages,
         web: Arc::clone(&web),
         quiet,
+        working: daemon.working,
         started: now(),
     });
     thread::spawn(move || agents::listen(listener, agents));
-    files::write_ports(
-        daemon.home,
-        Ports {
-            phone: 0,
-            agent: agent_port,
-        },
-    )?;
+    let ports = Ports {
+        phone: 0,
+        agent: agent_port,
+    };
+    files::write_ports(daemon.home, ports)?;
     journal::note(
         daemon.home,
         &format!("started {}", env!("CARGO_PKG_VERSION")),

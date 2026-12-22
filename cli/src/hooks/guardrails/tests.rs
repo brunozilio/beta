@@ -111,3 +111,35 @@ fn a_write_into_a_git_folder_is_made_only_once_the_person_confirms() {
     let asked = answered.confirm.unwrap_or_default();
     assert!(asked.starts_with("the git guardrail asks"));
 }
+
+#[test]
+fn a_refusal_as_it_is_written_is_read_whole_by_every_translation() {
+    let trees = super::Worktrees::new(vec!["/work/app".to_string()], &json::Value::Null, "/home");
+    let said = |tool: &str, args: &str, paths: &[&str]| {
+        let held = super::testing::attempt(tool, args, paths);
+        let judged = [
+            super::Hooks.check(&held.get(), &[]),
+            super::Scratch.check(&held.get(), &[]),
+            trees.check(&held.get(), &[]),
+        ];
+        judged.into_iter().find_map(Result::err).unwrap()
+    };
+    let ran = |command: &str| said("Bash", &format!(r#"{{"command":"{command}"}}"#), &[]);
+    for reason in [
+        ran("make build"),
+        ran("ls $(pwd)"),
+        ran("git commit --no-verify -m x"),
+        said("Read", "{}", &["/tmp/check.log"]),
+        said("Bash", "{}", &["/etc/hosts"]),
+        said("Write", "{}", &["src/main.rs"]),
+        said("RunSlashCommand", r#"{"command":"/config"}"#, &[]),
+    ] {
+        for language in ["pt", "es", "fr", "de", "it"] {
+            let told = words::translate_in(language, &reason);
+            assert_ne!(told, reason, "{language}");
+            for english in [" the ", " which ", "substitution, variable, subshell or"] {
+                assert!(!told.contains(english), "{language}: {told}");
+            }
+        }
+    }
+}

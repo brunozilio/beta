@@ -349,7 +349,9 @@ const NOT_A_SENTENCE: [&str; 16] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 28] = [
+const FOR_OTHERS: [&str; 30] = [
+    "blocked by the ",
+    " guardrail: ",
     "daemon run",
     "server start",
     "issue move",
@@ -474,6 +476,36 @@ fn texts_are_read_from_the_call_as_the_compiler_reads_them() {
     );
     assert_eq!(literal("\"\\u{2192}\")").as_deref(), Some("\u{2192}"));
     assert_eq!(literal("name)"), None);
+}
+
+const REFUSALS: [(&str, &[&str]); 2] = [
+    ("src/hooks/guardrails", &["Err(format!(", "Err("]),
+    ("src/modes", &["Deny(format!(", "Deny("]),
+];
+
+#[test]
+fn every_reason_a_guardrail_or_a_mode_refuses_a_call_with_is_translated() {
+    let mut said = BTreeSet::new();
+    for (folder, calls) in REFUSALS {
+        let files = sources(&root().join(folder)).into_iter();
+        for file in
+            files.filter(|file| !file.ends_with("testing.rs") && !file.ends_with("tests.rs"))
+        {
+            let text = fs::read_to_string(&file).unwrap_or_default();
+            for call in calls {
+                said.extend(called(production(&text), call).iter().map(|one| holes(one)));
+            }
+        }
+    }
+    assert!(said.len() > 15, "{said:#?}");
+    for (language, keys) in entries(|area| area.starts_with(CORE_AREA)) {
+        let missing: Vec<&String> = said.difference(&keys).collect();
+        assert!(
+            missing.is_empty(),
+            "add these to crates/words/src/{}/core_domain.tsv: {missing:#?}",
+            language.to_lowercase()
+        );
+    }
 }
 
 const PAGE_WORDS: usize = 8;

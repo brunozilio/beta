@@ -60,7 +60,7 @@ Com domínio, aponte-o para a máquina e abra as portas 80 e 443: o certificado 
 
 | Comando | O que faz |
 |---|---|
-| `<name> cloud update` | instala a versão mais nova e reinicia |
+| `<name> cloud update` | espera as tarefas em andamento (até 30 minutos), instala a versão mais nova e reinicia; `--now` não espera |
 | `<name> cloud start`, `stop`, `status` | liga, desliga e mostra o estado |
 | `<name> cloud password` | cria outro administrador ou troca a senha |
 | `<name> cloud uninstall` | remove o servidor e guarda os dados; se a máquina foi criada pelo `cloud install`, oferece apagá-la também da AWS, com tudo o que há nela |

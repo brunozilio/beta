@@ -10,6 +10,8 @@ fn a_command_is_named_by_its_verbs_and_never_by_what_follows() {
         ("plugins install owner/repo", Some("plugins install")),
         ("on ana@10.0.0.1 /srv", Some("on")),
         ("sign-in claude", Some("sign-in claude")),
+        ("daemon status", Some("daemon status")),
+        ("daemon busy", None),
         ("-p secret", None),
     ] {
         assert_eq!(named(&words(line)).as_deref(), wanted, "{line}");

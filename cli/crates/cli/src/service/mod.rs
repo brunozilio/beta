@@ -5,6 +5,7 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 use words::tr;
 
+pub const BUSY: &str = "busy";
 const LINES: usize = 100;
 const MINUTE: u64 = 60_000;
 
@@ -12,6 +13,7 @@ const MINUTE: u64 = 60_000;
 pub enum Asked {
     Run,
     Status,
+    Busy,
     Stop,
     Restart,
     Logs,
@@ -35,6 +37,7 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
     match words.as_slice() {
         [each] if *each == RUN => Ok(Some(Asked::Run)),
         [] | ["status"] => Ok(Some(Asked::Status)),
+        [each] if *each == BUSY => Ok(Some(Asked::Busy)),
         ["stop"] => Ok(Some(Asked::Stop)),
         ["restart"] => Ok(Some(Asked::Restart)),
         ["logs"] => Ok(Some(Asked::Logs)),
@@ -57,6 +60,8 @@ fn told(asked: Asked, home: &Path) -> Result<String, String> {
         Asked::Run => Ok(String::new()),
         Asked::Status if remote::probe(home)?.is_none() => Ok(stopped()),
         Asked::Status => Ok(shown(&remote::overview(home)?, now())),
+        Asked::Busy if remote::probe(home)?.is_none() => Ok("0".to_string()),
+        Asked::Busy => Ok(remote::overview(home)?.working.to_string()),
         Asked::Stop if remote::probe(home)?.is_none() => Ok(stopped()),
         Asked::Stop => {
             remote::stop_all(home)?;
