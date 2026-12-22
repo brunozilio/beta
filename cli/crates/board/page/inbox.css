@@ -41,6 +41,9 @@
   border-right: 1px solid var(--line);
   overflow: auto;
 }
+.in-left { display: flex; align-items: center; gap: 12px; margin: 4px 10px 12px; font-size: var(--type-meta); line-height: 18px; font-variant-numeric: tabular-nums; color: var(--text-2); }
+.in-left[hidden] { display: none; }
+.in-left .in-bar i { background: var(--pass); transition: width 300ms var(--ease-out); }
 .in-rows { display: flex; flex-direction: column; gap: 2px; }
 .in-row {
   display: grid;
