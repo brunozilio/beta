@@ -44,6 +44,10 @@ pub fn over(card: &Card) -> bool {
     reviews(card) && card.is("state", "idle") && !print.is_empty() && read
 }
 
+pub fn unclaimed(card: &Card) -> bool {
+    over(card) && told(card, FAILED).is_empty()
+}
+
 pub fn concluded(card: &mut Card) -> Option<String> {
     if over(card) { claimed(card) } else { None }
 }
@@ -154,6 +158,13 @@ impl Flow {
             flow.read_due(id);
             Ok(())
         });
+    }
+
+    pub(crate) fn concludes(&self, id: &str) {
+        if self.card(id).is_ok_and(|card| unclaimed(&card)) {
+            let claim = self.store.changed((id, false), concluded);
+            self.opening(id, claim.flatten());
+        }
     }
 
     pub(crate) fn awaits_review(&self, id: &str) {

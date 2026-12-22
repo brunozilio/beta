@@ -1,5 +1,5 @@
 use crate::card::{Card, item_id};
-use crate::concluding::waited;
+use crate::concluding::{unclaimed, waited};
 use crate::events::Folded;
 use crate::flow::Flow;
 use crate::owing::owing;
@@ -195,7 +195,10 @@ impl Flow {
 
     pub(crate) fn recover(&self) {
         let all = self.store.all();
-        for card in all.iter().filter(|card| due(card).is_some() || owing(card)) {
+        for card in all
+            .iter()
+            .filter(|card| due(card).is_some() || owing(card) || unclaimed(card))
+        {
             let (flow, errand) = (self.clone(), self.errands.begin(card.id()));
             let card = card.clone();
             thread::spawn(move || {

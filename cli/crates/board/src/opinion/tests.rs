@@ -613,6 +613,39 @@ fn a_person_finishes_the_review_of_the_changes_as_they_are_and_may_take_it_back(
 }
 
 #[test]
+fn a_review_finished_while_a_turn_ran_opens_the_pull_request_once_that_turn_is_over() {
+    let bench = bench("alone-late");
+    let finished = || {
+        bench.board.flow.store.change(&bench.id, |card| {
+            card.say("column", "review");
+            crate::reviewing::opens(card);
+            let print =
+                crate::opinion::print(&crate::tasks::changes(&bench.board.flow.programs, card));
+            for name in ["print", "done"] {
+                crate::reviewing::tell(card, name, &print);
+            }
+            crate::reviewing::tell(card, "failed", "");
+        });
+    };
+    finished();
+    bench.board.flow.read_due(&bench.id);
+    waited(|| bench.board.working() == 0);
+    let tried = bench.gate("failed");
+    assert!(!tried.is_empty());
+    bench.board.flow.read_due(&bench.id);
+    assert_eq!(bench.board.working(), 0);
+    finished();
+    bench.board.stop();
+    let board = opened(&bench.folder);
+    let failed = || {
+        let card = board.flow.store.get(&bench.id).unwrap();
+        crate::reviewing::told(&card, "failed").to_string()
+    };
+    waited(|| failed() == tried && board.working() == 0);
+    board.stop();
+}
+
+#[test]
 fn a_reading_that_finds_nothing_ends_the_review_and_one_that_does_waits_until_it_is_ignored() {
     let bench = bench("alone-ends");
     bench.reviewer("b:one");

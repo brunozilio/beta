@@ -41,7 +41,7 @@ impl Flow {
     pub(crate) fn read_due(&self, id: &str) {
         let due = self.card(id).ok().filter(ready);
         let Some(due) = due.and_then(|card| step(&card, READING)) else {
-            return;
+            return self.concludes(id);
         };
         let which = text(&due, "id").to_string();
         self.background(id, move |flow, id| {
