@@ -2,6 +2,7 @@ import { drawing, el, field, logo, post } from "./dom.js";
 import { watchFocus } from "./focus.js";
 import { KEPT, speaking } from "./language.js";
 import { recognized } from "./passkey.js";
+import { enterBoard, keepPlace } from "./place.js";
 import { approving, asked, remember } from "./connect.js";
 
 const root = document.getElementById("app");
@@ -22,7 +23,7 @@ async function begin(step = entering) {
   remember();
   if (me.name === null) step({ ...me, brand });
   else if (asked()) approving({ ...me, brand }, () => begin());
-  else if (me.board) location.replace("/");
+  else if (me.board) enterBoard();
   else opening(me);
 }
 
@@ -45,7 +46,7 @@ function others(me) {
       "div",
       { class: "tiles" },
       tile("Passkey", "passkey", { onclick: passkey }),
-      tile("SSO", "company", sso ? { href: "/api/sso", title: words.sso } : { onclick: tell(words.nosso) }),
+      tile("SSO", "company", sso ? { href: "/api/sso", title: words.sso, onclick: () => keepPlace() } : { onclick: tell(words.nosso) }),
     ),
     said,
   ];

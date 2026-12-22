@@ -2,9 +2,8 @@ import { h, icon, replace, split, toast } from "./dom.js";
 import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, reload, render, state } from "./app.js";
 import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
-import { pulled } from "./cardview.js";
 import { openConsole } from "./consolepanel.js";
-import { ACTIONS, actionsFor, chipOf, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
+import { ACTIONS, actionsFor, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
 import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
 import { clearLines, defaultLines, mayDefault, runLines } from "./modeldefaults.js";
@@ -444,11 +443,7 @@ function createDock() {
 
   function context() {
     const card = target();
-    if (face() && card) {
-      const chip = chipOf(card, face().review);
-      return h("span.ctx.still", { "data-tip": card.title, "data-side": "top" }, chip.pull ? h(`span.dock-mark.pull.${pulled(card.pull).tone}`, {}, icon("pull")) : taskMark(card), h("span", {}, chip.label));
-    }
-    if (!card && blank()) return null;
+    if (face() || (!card && blank())) return null;
     const label = card ? card.key || card.title : t("New task");
     sendTo.setAttribute("aria-label", t("Send to: {}", label));
     replace(sendTo, taskMark(card), h("span", {}, label), glyph("chevron", 12));

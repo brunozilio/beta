@@ -1,5 +1,5 @@
-use crate::outline::{LONG, STEPS, Step, heading, outline, shown, stepped};
-use crate::value::{set, string, whole};
+use crate::outline::{LONG, Page, STEPS, Step, outline_of, shown, stepped};
+use crate::value::whole;
 use json::Value;
 
 const SHAPE: &str = "send the plan's steps as a list, each with its text";
@@ -58,57 +58,6 @@ fn known(edits: &[Edit], steps: usize) -> Result<(), String> {
         seen.push(from);
     }
     Ok(())
-}
-
-struct Page<'a> {
-    lines: Vec<&'a str>,
-    fenced: Vec<bool>,
-}
-
-impl<'a> Page<'a> {
-    fn of(plan: &'a str) -> Page<'a> {
-        let lines: Vec<&str> = plan.lines().collect();
-        let mut open = false;
-        let fenced = lines.iter().map(|line| {
-            let edge = line.trim_start().starts_with("```");
-            open ^= edge;
-            edge || open
-        });
-        Page {
-            fenced: fenced.collect(),
-            lines,
-        }
-    }
-
-    fn ends(&self, at: usize, level: Option<usize>, last: bool) -> bool {
-        let line = self.lines[at];
-        if self.fenced[at] || line.trim().is_empty() {
-            return false;
-        }
-        match (heading(line), level) {
-            (Some((found, _)), Some(level)) => found <= level,
-            (Some(_), None) => true,
-            (None, Some(_)) => false,
-            (None, None) => last && !line.starts_with([' ', '\t']),
-        }
-    }
-
-    fn end(&self, from: usize, until: Option<usize>) -> usize {
-        let level = heading(self.lines[from]).map(|(level, _)| level);
-        let limit = until.unwrap_or(self.lines.len());
-        let mut after = from + 1..limit;
-        let stop = after.find(|at| self.ends(*at, level, until.is_none()));
-        let end = stop.unwrap_or(limit);
-        let written = |at: &usize| !self.lines[*at].trim().is_empty();
-        (from..end).rev().find(written).map_or(from, |at| at + 1)
-    }
-
-    fn between(&self, from: usize, to: usize) -> String {
-        self.lines[from..to]
-            .join("\n")
-            .trim_matches('\n')
-            .to_string()
-    }
 }
 
 fn renumbered(prefix: &str, number: usize) -> String {
@@ -205,17 +154,15 @@ pub fn edited(plan: &str, given: &Value) -> Result<Option<Edited>, String> {
     if wanted.len() == before.len() && wanted.iter().enumerate().all(same) {
         return Ok(None);
     }
-    let texts = wanted.iter().map(|edit| string(&edit.text)).collect();
     wanted.extend((before.len()..steps.len()).map(|at| Edit {
         from: Some(at),
         text: steps[at].text.clone(),
     }));
+    let head = plan.lines().take(steps[0].line).collect::<Vec<_>>();
+    let head = head.join("\n").trim_end().lines().count();
+    let texts: Vec<String> = wanted.iter().map(|edit| edit.text.clone()).collect();
     let plan = written(plan, &steps, &wanted);
-    let mut outline = outline(&plan);
-    if outline == Value::Null {
-        outline = Value::Object(Vec::new());
-    }
-    set(&mut outline, "steps", Value::Array(texts));
+    let outline = outline_of(&plan, head, &texts);
     Ok(Some(Edited { plan, outline }))
 }
 

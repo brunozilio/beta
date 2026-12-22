@@ -145,9 +145,9 @@
 .in-bar i { display: block; height: 100%; border-radius: inherit; background: var(--unread); }
 .in-line { margin: 0; max-width: 56ch; font-size: var(--type-base); line-height: 22px; color: var(--text-2); text-wrap: pretty; }
 .in-detail .ask, .in-detail .in-plan, .in-detail .verdict { width: 100%; max-width: 640px; }
-.in-plan .prop-body { max-height: 360px; overflow: auto; }
 .in-detail .ask { margin: 0; box-shadow: none; }
-.in-detail .verdict { margin-top: -4px; }
+.in-detail .in-plan { flex: none; }
+.in-detail .verdict { position: sticky; bottom: calc(var(--dock-room) * -1); z-index: 1; width: calc(100% + 20px); max-width: 660px; margin: -12px -10px -8px; padding: 8px 10px; background: var(--bg-panel); box-shadow: 0 -8px 10px var(--bg-panel); }
 .in-detail > .cmd { display: flex; flex: none; width: 100%; max-width: 640px; max-height: 262px; min-width: 0; padding: 12px 14px; overflow-y: auto; border-radius: var(--radius-l); background: var(--bg-page); box-shadow: inset 0 0 0 1px var(--line); }
 .in-detail > .cmd .cmdline { padding: 0; font: var(--type-meta) / 20px var(--code); color: var(--text-2); }
 .in-detail > .cmd:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

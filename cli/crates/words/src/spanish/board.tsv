@@ -477,7 +477,6 @@ Acceptance criterion	Criterio de aceptación
 Checks	Comprobaciones
 Cost	Costo
 Done|criterion	Cumplido
-Files it expects to touch	Archivos que prevé tocar
 Opened	Abierto
 Problem	Problema
 Summary	Resumen
@@ -753,3 +752,4 @@ Your profile did not load	Tu perfil no se cargó
 {} reached its limit	{} llegó a su límite
 {} thing to solve	{} cosa por resolver
 {} things to solve	{} cosas por resolver
+Details	Detalles

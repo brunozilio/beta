@@ -477,7 +477,6 @@ Acceptance criterion	Akzeptanzkriterium
 Checks	Checks
 Cost	Kosten
 Done|criterion	Erfüllt
-Files it expects to touch	Dateien, die er ändern will
 Opened	Geöffnet
 Problem	Problem
 Summary	Zusammenfassung
@@ -753,3 +752,4 @@ Your profile did not load	Dein Profil wurde nicht geladen
 {} reached its limit	{} hat das Limit erreicht
 {} thing to solve	{} Sache zu erledigen
 {} things to solve	{} Dinge zu erledigen
+Details	Details

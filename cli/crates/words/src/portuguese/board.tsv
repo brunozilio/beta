@@ -477,7 +477,6 @@ Acceptance criterion	Critério de aceite
 Checks	Verificações
 Cost	Custo
 Done|criterion	Atendido
-Files it expects to touch	Arquivos que pretende alterar
 Opened	Aberto
 Problem	Problema
 Summary	Resumo
@@ -753,3 +752,4 @@ Your profile did not load	Seu perfil não carregou
 {} reached its limit	{} chegou ao limite
 {} thing to solve	{} coisa para resolver
 {} things to solve	{} coisas para resolver
+Details	Detalhes

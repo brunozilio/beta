@@ -477,7 +477,6 @@ Acceptance criterion	Critère d'acceptation
 Checks	Vérifications
 Cost	Coût
 Done|criterion	Atteint
-Files it expects to touch	Fichiers qu'il prévoit de modifier
 Opened	Ouverte
 Problem	Problème
 Summary	Résumé
@@ -753,3 +752,4 @@ Your profile did not load	Votre profil ne s'est pas chargé
 {} reached its limit	{} a atteint sa limite
 {} thing to solve	{} chose à régler
 {} things to solve	{} choses à régler
+Details	Détails
