@@ -111,7 +111,7 @@ function reviewStage(card, when, live) {
   return [step(t("Open pull request"), pull || merged ? "done" : opening, pulled(card.items, "opened")), step(t("Review clusters"), merged ? "done" : reading), step(t("Approve"), merged ? "done" : checks)];
 }
 
-function deploysOf(card) {
+export function deploysOf(card) {
   const last = new Map();
   for (const item of card.items || []) if (item.kind === "pull" && (item.event === "deployed" || item.event === "deployFailed")) last.set(`${item.repo || ""}/${item.environment}`, item);
   return [...last.values()];
