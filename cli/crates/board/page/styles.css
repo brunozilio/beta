@@ -437,7 +437,12 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
   transform-origin: top center;
   transition: opacity 125ms var(--ease-out), transform 125ms var(--ease-out);
 }
-.tip-in.whole { display: grid; gap: 4px; max-height: 60vh; overflow: hidden; line-height: 20px; font-weight: 400; }
+.tip.whole { padding-top: 4px; pointer-events: auto; }
+.tip.whole.up { padding: 0 0 4px; }
+.tip.whole .tip-in { display: flex; align-items: flex-start; padding: 0; line-height: 20px; font-weight: 400; transform-origin: top left; }
+.tip.whole.up .tip-in { transform-origin: bottom left; }
+.tip-text { display: grid; gap: 4px; flex: 1; min-width: 0; max-height: min(60vh, calc(var(--tip-free, 100vh) - 6px)); padding: 6px 0 6px 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; cursor: text; user-select: text; -webkit-user-select: text; }
+.tip .copy { flex: none; outline-offset: -2px; }
 .tip-part { white-space: pre-wrap; }
 .tip-part.code { font-family: var(--code); font-size: var(--type-small); }
 .tip-part.more { color: var(--text-3); }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AGENT, PRIORITIES, STAGES, columnsOf, droppable, hueOf, isAgent, pictures, priorityMarkup, priorityName, priorityOf, pullTitle, said, shownPerson, teamOf, viewOf } from "../page/cardview.js";
+import { AGENT, PRIORITIES, STAGES, columnsOf, droppable, hueOf, isAgent, pictures, priorityMarkup, priorityName, priorityOf, priorityTip, pullTitle, said, shownPerson, teamOf, viewOf } from "../page/cardview.js";
 
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
 const glance = (each) => {
@@ -217,6 +217,8 @@ test("the priorities are the five the server takes, in order, and anything else 
   assert.equal(priorityOf(card({ priority: "high" })), "high");
   assert.equal(priorityOf(card({ priority: "blocker" })), "none");
   assert.equal(priorityOf(card()), "none");
+  assert.equal(priorityTip(card({ priority: "high", priorityBy: "agent" })), "Suggested priority");
+  assert.equal(priorityTip(card({ priority: "high", priorityBy: "hand" })), "Priority");
   assert.equal(priorityName("urgent"), "Urgent");
   assert.equal(priorityName("odd"), "No priority");
 });

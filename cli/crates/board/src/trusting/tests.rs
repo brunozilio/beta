@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 const AGENT: &str = r##"#!/bin/sh
+[ "$1" = "title" ] && exec cat > /dev/null
 exec 3<&0
 cat <&3 >> "$PWD/heard" &
 while kill -0 $! 2>/dev/null; do
