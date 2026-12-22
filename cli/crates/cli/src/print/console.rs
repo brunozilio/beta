@@ -136,17 +136,12 @@ impl<W: Write + Send> Console for Printer<W> {
 
     fn offer(
         &self,
-        title: &str,
-        body: &[&str],
-        choices: &[&str],
-        changed: &mut dyn FnMut() -> bool,
+        _title: &str,
+        _body: &[&str],
+        _choices: &[&str],
+        _changed: &mut dyn FnMut() -> bool,
     ) -> Result<Seen, String> {
-        let fields = vec![
-            ("title", text(title)),
-            ("body", texts(body)),
-            ("choices", texts(choices)),
-        ];
-        Ok(self.watched(("offer", fields), choices.len(), changed))
+        Ok(Seen::Closed)
     }
 
     fn text(&self, title: &str) -> Result<Option<String>, String> {

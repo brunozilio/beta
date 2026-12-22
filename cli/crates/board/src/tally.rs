@@ -4,10 +4,12 @@ use crate::clock;
 use crate::exits;
 use crate::tested;
 use crate::value::{holds, list, object, said, set, string, text, whole};
+use crate::verdicts;
 use json::Value;
 
 const SESSIONS: usize = 40;
-const FIGURES: [&str; 3] = ["input", "output", "cost"];
+const PROMPT: [&str; 3] = ["input", "cache_read", "cache_write"];
+const FULL: &str = "full";
 
 fn figure(value: Option<&Value>) -> f64 {
     let found = value.and_then(Value::as_f64).unwrap_or(0.0);
@@ -22,17 +24,48 @@ fn counted(value: &Value, name: &str) -> f64 {
     figure(value.get(name))
 }
 
+fn priced(value: &Value) -> bool {
+    let cost = value.get("cost").and_then(Value::as_f64).is_some();
+    cost && value.get("priced") != Some(&Value::Bool(false))
+}
+
+fn known(cost: f64, known: bool) -> Value {
+    match known {
+        true => Value::Number(cost),
+        false => Value::Null,
+    }
+}
+
 fn session(id: &str, usage: &Value) -> Value {
-    let mut fields = vec![("id", string(id))];
-    fields.extend(FIGURES.map(|name| (name, Value::Number(counted(usage, name)))));
-    object(fields)
+    let input = PROMPT.map(|name| counted(usage, name)).iter().sum();
+    object(vec![
+        ("id", string(id)),
+        ("input", Value::Number(input)),
+        ("output", Value::Number(counted(usage, "output"))),
+        ("cost", known(counted(usage, "cost"), priced(usage))),
+        (FULL, Value::Bool(true)),
+    ])
+}
+
+fn added(each: &[&Value]) -> Vec<(&'static str, Value)> {
+    let sum = |name: &str| each.iter().map(|each| counted(each, name)).sum();
+    let all = each.iter().all(|each| priced(each));
+    vec![
+        ("input", Value::Number(sum("input"))),
+        ("output", Value::Number(sum("output"))),
+        ("cost", known(sum("cost"), all)),
+    ]
 }
 
 fn merged(older: &Value, newer: &Value) -> Value {
     let mut fields = vec![("id", string(text(newer, "id")))];
-    let sum = |name| Value::Number(counted(older, name) + counted(newer, name));
-    fields.extend(FIGURES.map(|name| (name, sum(name))));
+    fields.extend(added(&[older, newer]));
+    fields.push((FULL, Value::Bool(full(older) && full(newer))));
     object(fields)
+}
+
+pub fn full(session: &Value) -> bool {
+    session.get(FULL) == Some(&Value::Bool(true))
 }
 
 fn spent(card: &mut Card, event: &Value, all: bool) {
@@ -51,8 +84,7 @@ fn spent(card: &mut Card, event: &Value, all: bool) {
         let oldest = sessions.remove(0);
         sessions[0] = merged(&oldest, &sessions[0]);
     }
-    let total = |name| Value::Number(sessions.iter().map(|each| counted(each, name)).sum());
-    let mut fields: Vec<(&str, Value)> = FIGURES.map(|name| (name, total(name))).to_vec();
+    let mut fields = added(&sessions.iter().collect::<Vec<_>>());
     fields.push(("sessions", Value::Array(sessions)));
     card.set("spent", object(fields));
 }
@@ -62,13 +94,6 @@ fn ran(item: &Value) -> bool {
     text(item, "kind") == "tool"
         && text(item, "name") == "Bash"
         && !matches!(status, "" | "running")
-}
-
-fn best(card: &mut Card, found: Value) {
-    let before = card.0.get("tests").filter(|tests| **tests != Value::Null);
-    if before.is_none_or(|before| tested::replaces(&found, before)) {
-        card.set("tests", found);
-    }
 }
 
 fn read_of(items: &[Value]) -> Option<Value> {
@@ -108,58 +133,70 @@ fn tested(card: &mut Card, event: &Value) -> bool {
     let Some(found) = found else {
         return false;
     };
-    best(card, found);
+    verdicts::told(card, found, text(event, "name") != "Bash");
     true
 }
 
-pub fn apart(card: &mut Card, job: &Value) {
-    let Some(exit) = whole(job, "exit").filter(|exit| *exit >= 0) else {
-        return;
-    };
+fn ended(job: &Value) -> Option<Value> {
+    let exit = whole(job, "exit").filter(|exit| *exit >= 0)?;
     let ended = (text(job, "tail"), exit == 0);
-    if let Some(mut found) = tested::outcome(text(job, "command"), ended, false) {
-        set(&mut found, "job", string(text(job, "id")));
-        best(card, found);
+    let mut found = tested::outcome(text(job, "command"), ended, false)?;
+    set(&mut found, "job", string(text(job, "id")));
+    Some(found)
+}
+
+pub fn apart(card: &mut Card, job: &Value) {
+    if let Some(found) = ended(job) {
+        verdicts::told(card, found, false);
     }
 }
 
 pub fn stale(card: &Card) -> bool {
-    let tests = card.0.get("tests").filter(|tests| **tests != Value::Null);
-    tests.is_some_and(|tests| tests.get("wide").is_none())
+    let none = |name: &str| card.0.get(name).is_none_or(|each| *each == Value::Null);
+    !none("tests") && none(verdicts::FIELD)
+}
+
+fn retold(items: &mut [Value], at: usize) -> Option<Value> {
+    let item = &items[at];
+    let ended = (text(item, "output"), text(item, "status") == "done");
+    let found = match ran(item) {
+        true => run_of(item, ended),
+        false => read_of(&items[..=at]),
+    };
+    if found.is_some() || item.get("tests").is_some() {
+        let told = found.clone().unwrap_or(Value::Null);
+        set(&mut items[at], "tests", told);
+    }
+    found
 }
 
 pub fn reread(card: &mut Card) {
-    let all = card.items_with(|items| {
-        let mut all = Vec::new();
-        for at in 0..items.len() {
-            let item = &items[at];
-            let ended = (text(item, "output"), text(item, "status") == "done");
-            let found = match ran(item) {
-                true => run_of(item, ended),
-                false => read_of(&items[..=at]),
-            };
-            if found.is_some() || item.get("tests").is_some() {
-                set(
-                    &mut items[at],
-                    "tests",
-                    found.clone().unwrap_or(Value::Null),
-                );
-            }
-            all.extend(found);
-        }
-        all
+    let when = |each: &Value, name: &str| whole(each, name).unwrap_or(0);
+    let mut all = card.items_with(|items| {
+        let count = items.len();
+        let each = |at: usize| {
+            let read = !ran(&items[at]);
+            retold(items, at).map(|found| (when(&items[at], "at"), found, read))
+        };
+        (0..count).filter_map(each).collect::<Vec<_>>()
     });
+    for job in list(&card.0, "jobs") {
+        all.extend(ended(job).map(|found| (when(job, "ended"), found, false)));
+    }
+    all.sort_by_key(|(at, ..)| *at);
     card.set("tests", Value::Null);
-    all.into_iter().for_each(|found| best(card, found));
-    for job in list(&card.0, "jobs").to_vec() {
-        apart(card, &job);
+    card.set(verdicts::FIELD, Value::Null);
+    for (_, found, read) in all {
+        verdicts::told(card, found, read);
     }
 }
 
 pub fn settled(card: &mut Card, session: &str, usage: Value) {
     let fields = vec![("session", string(session)), ("usage", usage)];
     spent(card, &object(fields), true);
-    clock::billed(&mut card.0);
+    if card.is("session", session) {
+        clock::billed(&mut card.0);
+    }
 }
 
 pub fn kept(card: &mut Card, event: &Value) -> bool {

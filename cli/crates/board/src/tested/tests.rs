@@ -53,7 +53,7 @@ fn the_command_kept_is_its_first_line_cut_short() {
     let long = format!("npm test {}\nsecond line", "x".repeat(400));
     let found = outcome(&long, ("5 passed", false), true).unwrap();
     assert_eq!(text(&found, "command").chars().count(), 200);
-    assert_eq!(found.get("ok"), Some(&Value::Bool(false)));
+    assert_eq!(found.get("ok"), Some(&Value::Bool(true)));
 }
 
 fn told(command: &str, output: &str, ok: bool) -> Option<(Option<f64>, Option<f64>, bool)> {
@@ -188,4 +188,11 @@ fn the_line_that_counts_suites_does_not_make_a_gate_s_total_unknown() {
         told("make test", jest, true),
         Some((Some(41.0), Some(0.0), true))
     );
+}
+
+#[test]
+fn a_call_that_failed_for_another_command_does_not_fail_the_tests_it_ran() {
+    let mixed = "node --test 2>&1 | tail -9; ls /none";
+    let said = told(mixed, "# pass 9\n# fail 0", false);
+    assert_eq!(said, Some((Some(9.0), Some(0.0), true)));
 }
