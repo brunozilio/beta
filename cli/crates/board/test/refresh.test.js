@@ -71,3 +71,16 @@ test("the accounts opened before the server said whose they are become everyone'
   assert.deepEqual(names(root), ["server:ai:claude"]);
   view.destroy();
 });
+
+test("opening the accounts takes what the server kept, for the person and for everyone", async () => {
+  asked.length = 0;
+  state.may = { ...state.may, manage: true };
+  const { root, view } = mounted({ providers: true, tools: true, shared: true, sandboxed: true, own: true });
+  await settled();
+  const about = asked.filter((path) => path.startsWith("/api/accounts"));
+  assert.ok(about.some((path) => path.includes("of=server&listed=1")));
+  assert.ok(about.some((path) => path.startsWith("/api/accounts?of=server&language")));
+  assert.ok(!about.some((path) => path.includes("fresh")), about.join(" "));
+  assert.deepEqual(names(root), ["own:ai:claude", "server:ai:claude"]);
+  view.destroy();
+});

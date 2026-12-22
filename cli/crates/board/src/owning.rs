@@ -30,13 +30,14 @@ impl Board {
 
     fn accounts_of(&self, call: &Call) -> Told {
         let language = self.language(call);
+        let wanted = (language.as_str(), asked(call.query, "listed").is_some());
         let home = &self.flow.delivery.home;
         if asked(call.query, "of").as_deref() == Some("server") {
             if asked(call.query, "fresh").is_some() {
                 self.accounts.forget("");
             }
             return match call.person.is_at_least(Role::Admin) {
-                true => Ok(self.accounts.read(home, &language, None)?),
+                true => Ok(self.accounts.read(home, wanted, None)?),
                 false => Err(refuse(
                     403,
                     "only an administrator sees the server's accounts",
@@ -46,7 +47,7 @@ impl Board {
         let owner = Owner::from(call.person);
         let lent = self.flow.lent(&owner)?;
         let person = lent.as_deref().map(|lent| (owner.id.as_str(), lent));
-        Ok(self.accounts.read(home, &language, person)?)
+        Ok(self.accounts.read(home, wanted, person)?)
     }
 
     fn mine_call(&self, call: &Call) -> Told {

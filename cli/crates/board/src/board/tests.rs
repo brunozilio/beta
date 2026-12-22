@@ -984,8 +984,12 @@ fn only_an_administrator_says_what_people_may_do() {
     let allowed = state.get("allowed").unwrap();
     assert_eq!(allowed.get("shared"), Some(&Value::Bool(false)));
     assert!(list(&state, "models").is_empty());
-    let (status, _) = call(&board, &ana, ("GET /api/accounts?of=server", ""));
-    assert_eq!(status, 403);
+    for line in [
+        "GET /api/accounts?of=server",
+        "GET /api/accounts?of=server&listed=1",
+    ] {
+        assert_eq!(call(&board, &ana, (line, "")).0, 403, "{line}");
+    }
     board.stop();
 }
 
