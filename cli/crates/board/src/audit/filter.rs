@@ -14,6 +14,7 @@ pub struct Filter {
     pub outcome: String,
     pub since: Option<i64>,
     pub until: Option<i64>,
+    pub people: bool,
 }
 
 fn plain(query: &str, name: &str) -> Result<String, String> {
@@ -73,6 +74,7 @@ impl Filter {
             outcome,
             since: instant(query, "since")?,
             until: instant(query, "until")?,
+            people: asked(query, "people").is_some(),
         })
     }
 
@@ -86,6 +88,7 @@ impl Filter {
             && same(&self.outcome, entry.outcome)
             && after
             && before
+            && !(self.people && entry.own())
             && entry.searched(&self.words)
     }
 }

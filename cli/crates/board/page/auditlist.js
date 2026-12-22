@@ -1,9 +1,10 @@
+import { folded, groupText, wayName } from "./auditacts.js";
 import { auditDetail, actText, dayName, outcomeMark } from "./auditview.js";
 import { LOGO } from "./brand.js";
 import { avatar } from "./avatar.js";
 import { h, replace } from "./dom.js";
 import { hourOf } from "./figures.js";
-import { t } from "./words.js";
+import { many, t } from "./words.js";
 
 export const BLOCK = 50;
 const NEAR = "900px 0px";
@@ -13,7 +14,7 @@ export function blocksOf(lines, size = BLOCK) {
 }
 
 function face(entry, known) {
-  if (entry.who === "agent") return h("img.au-face", { src: LOGO, alt: "" });
+  if (entry.own || ["agent", "server", "daemon"].includes(entry.who)) return h("img.au-face", { src: LOGO, alt: "" });
   return avatar({ id: entry.who, name: entry.name || entry.who || "—" }, { tag: "span.avatar.au-face", people: known.people() });
 }
 
@@ -25,6 +26,7 @@ export function auditList(root, { known, open, more }) {
   const blocks = new Map();
   const shown = new Set();
   let before = "";
+  let tail = null;
 
   function steer(event) {
     const row = event.target.closest?.(".au-row");
@@ -37,17 +39,32 @@ export function auditList(root, { known, open, more }) {
     next?.scrollIntoView({ block: "nearest" });
   }
 
-  function row({ entry, day }) {
-    const button = h("button.au-row", { type: "button", "aria-expanded": String(shown.has(entry)), onclick: () => turn(entry, button) }, h("time", { datetime: entry.at ? new Date(entry.at).toISOString() : null }, entry.at ? hourOf(entry.at) : "—"), face(entry, known), h("span", {}, actText(entry, known)), outcomeMark(entry), h("small", {}, entry.via));
-    return [day ? h("h2", {}, day) : null, button, shown.has(entry) ? auditDetail(entry, known, open) : null];
+  function line(entry) {
+    const button = h("button.au-row", { type: "button", "aria-expanded": String(shown.has(entry)), onclick: () => turn(entry, button, () => auditDetail(entry, known, open)) }, h("time", { datetime: entry.at ? new Date(entry.at).toISOString() : null }, entry.at ? hourOf(entry.at) : "—"), face(entry, known), h("span", {}, actText(entry, known)), outcomeMark(entry), h("small", {}, wayName(entry.via)));
+    return [button, shown.has(entry) ? auditDetail(entry, known, open) : null];
   }
 
-  function turn(entry, button) {
+  function inside(group) {
+    return h("div.au-group", {}, group.entries.map(line));
+  }
+
+  function gathered(group) {
+    const [newest] = group.entries;
+    const press = () => turn(group, button, () => inside(group));
+    const button = h("button.au-row", { type: "button", "aria-expanded": String(shown.has(group)), onclick: press }, h("time", { datetime: new Date(newest.at).toISOString() }, hourOf(newest.at)), face(newest, known), h("span", {}, h("strong", {}, t("Server")), ` ${groupText(group.entries)}`), h("i.au-times", { "aria-label": many("{} record", "{} records", group.entries.length) }, `${group.entries.length}×`));
+    return [button, shown.has(group) ? inside(group) : null];
+  }
+
+  function row(group) {
+    return [group.day ? h("h2", {}, group.day) : null, group.entries.length > 1 ? gathered(group) : line(group.entries[0])];
+  }
+
+  function turn(entry, button, draw) {
     const opening = !shown.has(entry);
     button.setAttribute("aria-expanded", String(opening));
     if (opening) {
       shown.add(entry);
-      return button.after(auditDetail(entry, known, open));
+      return button.after(draw());
     }
     shown.delete(entry);
     button.nextElementSibling?.remove();
@@ -70,15 +87,19 @@ export function auditList(root, { known, open, more }) {
   }
 
   function add(lines) {
-    for (const some of blocksOf(lines)) {
+    const size = tail?.group.entries.length;
+    const groups = folded(lines, tail?.group);
+    if (tail && tail.group.entries.length > size && tail.block.childNodes.length) replace(tail.block, blocks.get(tail.block).map(row));
+    for (const some of blocksOf(groups)) {
       const block = h("div.au-block");
-      const rows = some.map((entry) => {
-        const day = entry.at ? new Date(entry.at).toDateString() : "";
-        const named = day && day !== before ? dayName(entry.at) : "";
+      for (const group of some) {
+        const { at } = group.entries[0];
+        const day = at ? new Date(at).toDateString() : "";
+        group.day = day && day !== before ? dayName(at) : "";
         before = day || before;
-        return { entry, day: named };
-      });
-      blocks.set(block, rows);
+      }
+      blocks.set(block, some);
+      tail = { block, group: some.at(-1) };
       end.before(block);
       draw(block);
       near.observe(block);
@@ -96,6 +117,7 @@ export function auditList(root, { known, open, more }) {
     blocks.clear();
     shown.clear();
     before = "";
+    tail = null;
     replace(element, end);
   }
 

@@ -100,5 +100,6 @@ test("a record links only to the screens the page has for what it names", () => 
   assert.deepEqual(links.map((each) => each.label), ["Open task", "Open person"]);
   assert.deepEqual(links.map((each) => each.view), [{ name: "card", id: "t1" }, { name: "settings", id: "people" }]);
   assert.equal(linksOf({ links: { person: "ana" } }, { ...known, manages: () => false }).length, 0);
+  assert.equal(linksOf({ links: { person: "server" } }, known).length, 0);
   assert.equal(linksOf({ links: { project: "p1" } }, known)[0].label, "Open squad");
 });

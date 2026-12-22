@@ -78,3 +78,31 @@ fn a_line_that_is_no_object_is_no_entry() {
     assert!(entry(json::parse("[1]").unwrap()).is_none());
     assert!(entry(json::parse("3").unwrap()).is_none());
 }
+
+#[test]
+fn what_the_program_does_by_itself_is_told_from_what_people_and_the_agent_do() {
+    let own = |line: &str| read(line).get("own") == Some(&Value::Bool(true));
+    let program = [
+        r#"{"id":"server","did":"session start"}"#,
+        r#"{"id":"daemon","did":"run","command":"access list"}"#,
+        r#"{"id":"owner","did":"run","command":"server"}"#,
+        r#"{"id":"owner","did":"run","command":"daemon run"}"#,
+        r#"{"id":"owner","did":"server start"}"#,
+        r#"{"id":"owner","did":"daemon web on"}"#,
+        r#"{"id":"server","did":"task title","task":"t1"}"#,
+    ];
+    let people = [
+        r#"{"id":"ana","did":"session start"}"#,
+        r#"{"id":"agent","did":"tool","tool":"Bash"}"#,
+        r#"{"id":"owner","did":"run","command":"access add"}"#,
+        r#"{"id":"owner","did":"run","command":"daemon restart"}"#,
+        r#"{"id":"server","did":"pull request open","task":"t1"}"#,
+        r#"{"did":"enter refused"}"#,
+    ];
+    for line in program {
+        assert!(own(line), "{line}");
+    }
+    for line in people {
+        assert!(!own(line), "{line}");
+    }
+}

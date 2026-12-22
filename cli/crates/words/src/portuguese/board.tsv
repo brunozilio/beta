@@ -756,3 +756,157 @@ Your profile did not load	Seu perfil não carregou
 {} thing to solve	{} coisa para resolver
 {} things to solve	{} coisas para resolver
 Details	Detalhes
+signed in	entrou
+signed in with a passkey	entrou com passkey
+signed out	saiu
+confirmed the password	confirmou a senha
+used a passkey	usou uma passkey
+called the company directory	chamou o diretório da empresa
+connected|act	conectou
+disconnected|act	desconectou
+changed the connection of	mudou a conexão de
+opened a terminal	abriu um terminal
+sent a change	enviou uma mudança
+gave access to	deu acesso a
+restored the access of	devolveu o acesso de
+removed the access of	tirou o acesso de
+changed the role of	mudou o papel de
+made a new password for	criou uma senha nova para
+removed the passkeys of	removeu as passkeys de
+removed the person	removeu a pessoa
+changed what everyone may do	mudou o que todos podem fazer
+added a passkey	adicionou uma passkey
+removed a passkey	removeu uma passkey
+changed their name	mudou o próprio nome
+changed their email	mudou o próprio e-mail
+changed their photo	trocou a própria foto
+removed their photo	removeu a própria foto
+created a squad	criou um squad
+changed a squad	mudou um squad
+removed a squad	removeu um squad
+changed the people of a squad	mudou as pessoas de um squad
+added to a squad's memory	guardou algo na memória de um squad
+switched squad	trocou de squad
+always accepts from now on	passou a aceitar sempre
+removed an accept rule	removeu uma regra de aceite
+connected GitHub	conectou o GitHub
+disconnected GitHub	desconectou o GitHub
+cloned a repository	clonou um repositório
+changed which issues come in	mudou quais issues entram
+synced the issues	sincronizou as issues
+moved an issue	moveu uma issue
+signed in to	fez login em
+changed the company sign-in	mudou a entrada pela empresa
+tested the company sign-in	testou a entrada pela empresa
+exported a sign-in	exportou um login
+made a new directory token	criou um token novo do diretório
+changed the setting	mudou o ajuste
+trusted the folder	confiou na pasta
+added the folder	adicionou a pasta
+looked for repositories in a folder	procurou repositórios em uma pasta
+chose a folder	escolheu uma pasta
+created the watch	criou o watch
+made the address of the watch	criou o endereço do watch
+removed the watch	removeu o watch
+asked to run the watch	pediu para rodar o watch
+paused the watch	pausou o watch
+resumed the watch	retomou o watch
+started its run	começou a execução
+received a call	recebeu uma chamada
+started the workflow	iniciou o workflow
+installed the plugin	instalou o plugin
+updated the plugin	atualizou o plugin
+removed the plugin	removeu o plugin
+started the server	iniciou o servidor
+changed the server's address	mudou o endereço do servidor
+opened the board on the web	abriu o quadro na web
+took the board off the web	tirou o quadro da web
+ran the program with	rodou o programa com
+ran the command	rodou o comando
+ran a shell command	rodou um comando no shell
+asked for a shell command	pediu um comando de shell
+sent a message	enviou uma mensagem
+sent a message from the phone	enviou uma mensagem pelo celular
+changed the mode to	mudou o modo para
+rewound a conversation	voltou uma conversa
+opened the list of sessions	abriu a lista de sessões
+took a queued message back	tirou uma mensagem da fila
+stopped the work	parou o trabalho
+used a dialog	usou um diálogo
+allowed	permitiu
+did not allow	não permitiu
+always allows	passou a permitir sempre
+answered a question	respondeu a uma pergunta
+dismissed a question	dispensou uma pergunta
+replied to a request	respondeu a um pedido
+answered the plan	respondeu ao plano
+approved the plan	aprovou o plano
+asked for changes to the plan	pediu mudanças no plano
+dismissed the plan	dispensou o plano
+sent a queued message now	enviou agora uma mensagem da fila
+removed a queued message	removeu uma mensagem da fila
+read the inbox	leu a caixa de entrada
+snoozed something in the inbox	adiou um item da caixa de entrada
+created a task	criou uma tarefa
+changed the task	mudou a tarefa
+moved the task	moveu a tarefa
+started the task	iniciou a tarefa
+asked for a pull request	pediu um pull request
+merged the task	fez merge da tarefa
+removed the task	removeu a tarefa
+rewound the task	voltou a tarefa
+edited the brief	editou o briefing
+named the task	deu nome à tarefa
+saw a deployment	viu um deploy
+opened a pull request	abriu um pull request
+updated the pull request	atualizou o pull request
+saw the pull request merged	viu o merge do pull request
+gave a second opinion	deu uma segunda opinião
+asked for a second opinion	pediu uma segunda opinião
+cancelled the second opinion	cancelou a segunda opinião
+sent a finding to be fixed	enviou um achado para corrigir
+reopened a finding	reabriu um achado
+dismissed a finding	dispensou um achado
+changed a finding	mudou um achado
+commented on the review	comentou na revisão
+replied in the review	respondeu na revisão
+resolved a review thread	resolveu uma conversa da revisão
+reopened a review thread	reabriu uma conversa da revisão
+edited a comment	editou um comentário
+removed a comment	removeu um comentário
+reacted to a comment	reagiu a um comentário
+requested changes in the review	pediu mudanças na revisão
+sent the review notes	enviou as notas da revisão
+mapped the review	mapeou a revisão
+started a session	iniciou uma sessão
+resumed a session	retomou uma sessão
+ended a session	encerrou uma sessão
+opened a session	abriu uma sessão
+closed a session	fechou uma sessão
+started a session from the phone	iniciou uma sessão pelo celular
+ended a session from the phone	encerrou uma sessão pelo celular
+removed an ended session	removeu uma sessão encerrada
+used	usou
+started the agent	iniciou o agente
+stopped an agent	parou um agente
+sent a message to an agent	enviou uma mensagem a um agente
+stopped a background command	parou um comando em segundo plano
+compacted a conversation	compactou uma conversa
+rewrote a conversation	reescreveu uma conversa
+cleared the console	limpou o console
+opened a page	abriu uma página
+downloaded the Chrome extension	baixou a extensão do Chrome
+disconnected Chrome	desconectou o Chrome
+reconnected Chrome	reconectou o Chrome
+called the background service	chamou o serviço em segundo plano
+Terminal	Terminal
+Web	Web
+Phone	Celular
+Script	Script
+App	App
+Watch	Watch
+Background	Segundo plano
+Server	Servidor
+Someone unknown	Alguém desconhecido
+{} record	{} registro
+{} records	{} registros

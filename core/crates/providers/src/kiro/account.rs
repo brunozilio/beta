@@ -2,7 +2,7 @@ use super::Kiro;
 use super::encode::{region, signed};
 use crate::jv::{Jv, parse};
 use crate::obj;
-use crate::support::limits::{epoch, instant, monthly, number, pick, titled, window};
+use crate::support::limits::{credits, epoch, instant, monthly, number, pick, titled, window};
 use crate::support::{email, regional, text_field, with_accept_json};
 use crate::wires::expect_object;
 use json::Value;
@@ -22,12 +22,21 @@ fn amount(entry: &Value, key: &str) -> Option<f64> {
     number(entry.at(&format!("{key}WithPrecision"))).or_else(|| number(entry.at(key)))
 }
 
-fn shown(value: f64) -> String {
+fn named<'a>(given: &'a str, language: &str) -> &'a str {
+    match given.trim().to_lowercase().as_str() {
+        "" | "credit" | "credits" => credits(language),
+        _ => given,
+    }
+}
+
+fn shown(value: f64, language: &str) -> String {
     let rounded = (value * 100.0).round() / 100.0;
     if rounded.fract() == 0.0 {
         format!("{rounded:.0}")
     } else {
-        rounded.to_string()
+        rounded
+            .to_string()
+            .replace('.', pick(language, [".", ",", ",", ",", ",", ","]))
     }
 }
 
@@ -40,14 +49,9 @@ fn metered(
 ) -> Option<Window> {
     let used = amount(entry, "currentUsage")?;
     let limit = amount(entry, "usageLimit").filter(|limit| *limit > 0.0)?;
-    let (spent, most) = (shown(used), shown(limit));
-    let label = pick(
-        language,
-        &format!("{name} · {spent} of {most}"),
-        &format!("{name} · {spent} de {most}"),
-        &format!("{name} · {spent} de {most}"),
-    )
-    .to_string();
+    let (spent, most) = (shown(used, language), shown(limit, language));
+    let of = pick(language, ["of", "de", "de", "sur", "von", "di"]);
+    let label = format!("{name} · {spent} {of} {most}");
     Some(window(id, &label, used / limit * 100.0, resets))
 }
 
@@ -61,13 +65,10 @@ fn extra(kind: &str, name: &str, at: usize, bonus: &Value, language: &str) -> Op
     }
     let title = match bonus.at("displayName").as_str() {
         Some(given) => given.to_string(),
-        None => pick(
-            language,
-            &format!("{name} bonus"),
-            &format!("{name} bono"),
-            &format!("{name} bônus"),
-        )
-        .to_string(),
+        None => {
+            let said = ["bonus", "bono", "bônus", "bonus", "Bonus", "bonus"];
+            format!("{name} {}", pick(language, said))
+        }
     };
     metered(
         &format!("{kind}_bonus_{at}"),
@@ -84,28 +85,27 @@ fn breakdown(entry: &Value, reset: &Option<String>, language: &str) -> Vec<Windo
         .as_str()
         .unwrap_or("usage")
         .to_lowercase();
-    let name = entry
+    let given = entry
         .at("displayNamePlural")
         .as_str()
-        .or_else(|| entry.at("displayName").as_str())
-        .map_or_else(
-            || pick(language, "Credits", "Créditos", "Créditos").to_string(),
-            str::to_string,
-        );
+        .or_else(|| entry.at("displayName").as_str());
+    let name = named(given.unwrap_or(""), language);
     let resets = moment(entry.at("nextDateReset")).or_else(|| reset.clone());
     let mut out = Vec::new();
-    if let Some(main) = metered(&kind, &name, entry, resets, language) {
+    if let Some(main) = metered(&kind, name, entry, resets, language) {
         out.push(monthly(main));
     }
     let trial = entry.at("freeTrialInfo");
     if trial.at("freeTrialStatus").as_str() == Some("ACTIVE") {
-        let label = pick(
-            language,
-            &format!("{name} (free trial)"),
-            &format!("{name} (prueba gratuita)"),
-            &format!("{name} (teste gratuito)"),
-        )
-        .to_string();
+        let said = [
+            "free trial",
+            "prueba gratuita",
+            "teste gratuito",
+            "essai gratuit",
+            "kostenlose Testphase",
+            "prova gratuita",
+        ];
+        let label = format!("{name} ({})", pick(language, said));
         let found = metered(
             &format!("{kind}_trial"),
             &label,
@@ -116,7 +116,7 @@ fn breakdown(entry: &Value, reset: &Option<String>, language: &str) -> Vec<Windo
         out.extend(found);
     }
     for (at, bonus) in entry.list("bonuses").iter().enumerate() {
-        out.extend(extra(&kind, &name, at, bonus, language));
+        out.extend(extra(&kind, name, at, bonus, language));
     }
     out
 }

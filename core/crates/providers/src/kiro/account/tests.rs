@@ -41,13 +41,13 @@ fn credits_trial_and_bonus_each_become_a_window_with_their_own_reset() {
         vec![
             (
                 "credit",
-                "Credits · 412.5 de 2000",
+                "Créditos · 412,5 de 2000",
                 20.625,
                 Some("2026-11-23T18:00:00Z")
             ),
             (
                 "credit_trial",
-                "Credits (teste gratuito) · 50 de 500",
+                "Créditos (teste gratuito) · 50 de 500",
                 10.0,
                 Some("2026-11-28T18:00:00Z")
             ),

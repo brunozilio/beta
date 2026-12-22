@@ -1,6 +1,7 @@
 import { api, open } from "./app.js";
 import { auditChart } from "./auditchart.js";
 import { auditList } from "./auditlist.js";
+import { actName, wayName, whoName } from "./auditacts.js";
 import { countsPath, dateOf, edgesOf, filterQuery, KEYS, measured, narrowed, pagePath, periodCounts, periodName, periodOf, PERIODS, rangeOf, readFilter, sliceOf, spanName, USUAL } from "./auditquery.js";
 import { OUTCOMES } from "./auditview.js";
 import { h, icon, replace } from "./dom.js";
@@ -43,7 +44,8 @@ export function mountAudit(box, ctx) {
   }
 
   const reset = () => choose({ words: "", when: USUAL, day: "", ...Object.fromEntries(KEYS.map((key) => [key, ""])) });
-  const nameOf = (key, id) => (key === "outcome" ? OUTCOMES()[id] || id : told?.[key]?.find((each) => each.id === id)?.name || id);
+  const personOf = (id) => whoName(id, told?.who?.find((each) => each.id === id)?.name);
+  const nameOf = (key, id) => ({ outcome: () => OUTCOMES()[id] || id, did: () => actName(id), via: () => wayName(id), who: () => personOf(id) })[key]();
 
   function optionsOf(key) {
     const some = told?.[key] || [];

@@ -28,6 +28,7 @@ pub struct Wanted {
     parts: [Option<u32>; 4],
     since: i64,
     until: i64,
+    people: bool,
 }
 
 impl Wanted {
@@ -37,6 +38,7 @@ impl Wanted {
             parts: given.map(|name| kept.names.wanted(name)),
             since: filter.since.unwrap_or(i64::MIN),
             until: filter.until.unwrap_or(i64::MAX),
+            people: filter.people,
         }
     }
 
@@ -51,8 +53,12 @@ impl Wanted {
         (self.since..self.until).contains(&line.at)
     }
 
+    fn hides(&self, line: &Line) -> bool {
+        self.people && line.own
+    }
+
     pub fn holds(&self, line: &Line) -> bool {
-        self.dated(line) && !self.missed(line).contains(&true)
+        !self.hides(line) && self.dated(line) && !self.missed(line).contains(&true)
     }
 }
 
@@ -100,7 +106,7 @@ fn counted(kept: &Kept, filter: &Filter, spans: &Spans) -> Tally {
         periods: vec![0; spans.periods.len()],
     };
     for (at, line) in kept.lines.iter().enumerate() {
-        if !kept.said(at) {
+        if !kept.said(at) || wanted.hides(line) {
             continue;
         }
         let missed = wanted.missed(line);

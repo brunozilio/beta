@@ -756,3 +756,157 @@ Your profile did not load	Votre profil ne s'est pas chargé
 {} thing to solve	{} chose à régler
 {} things to solve	{} choses à régler
 Details	Détails
+signed in	s'est connecté
+signed in with a passkey	s'est connecté avec une passkey
+signed out	s'est déconnecté
+confirmed the password	a confirmé le mot de passe
+used a passkey	a utilisé une passkey
+called the company directory	a appelé l'annuaire de l'entreprise
+connected|act	a connecté
+disconnected|act	a déconnecté
+changed the connection of	a modifié la connexion de
+opened a terminal	a ouvert un terminal
+sent a change	a envoyé une modification
+gave access to	a donné l'accès à
+restored the access of	a rétabli l'accès de
+removed the access of	a retiré l'accès de
+changed the role of	a changé le rôle de
+made a new password for	a créé un nouveau mot de passe pour
+removed the passkeys of	a supprimé les passkeys de
+removed the person	a supprimé la personne
+changed what everyone may do	a changé ce que tous peuvent faire
+added a passkey	a ajouté une passkey
+removed a passkey	a supprimé une passkey
+changed their name	a changé son nom
+changed their email	a changé son e-mail
+changed their photo	a changé sa photo
+removed their photo	a supprimé sa photo
+created a squad	a créé un squad
+changed a squad	a modifié un squad
+removed a squad	a supprimé un squad
+changed the people of a squad	a changé les personnes d'un squad
+added to a squad's memory	a complété la mémoire d'un squad
+switched squad	a changé de squad
+always accepts from now on	accepte toujours désormais
+removed an accept rule	a supprimé une règle d'acceptation
+connected GitHub	a connecté GitHub
+disconnected GitHub	a déconnecté GitHub
+cloned a repository	a cloné un dépôt
+changed which issues come in	a changé les tickets importés
+synced the issues	a synchronisé les tickets
+moved an issue	a déplacé un ticket
+signed in to	s'est connecté à
+changed the company sign-in	a modifié la connexion d'entreprise
+tested the company sign-in	a testé la connexion d'entreprise
+exported a sign-in	a exporté une connexion
+made a new directory token	a créé un nouveau jeton d'annuaire
+changed the setting	a modifié le réglage
+trusted the folder	a approuvé le dossier
+added the folder	a ajouté le dossier
+looked for repositories in a folder	a cherché des dépôts dans un dossier
+chose a folder	a choisi un dossier
+created the watch	a créé le watch
+made the address of the watch	a créé l'adresse du watch
+removed the watch	a supprimé le watch
+asked to run the watch	a demandé l'exécution du watch
+paused the watch	a mis en pause le watch
+resumed the watch	a repris le watch
+started its run	a démarré son exécution
+received a call	a reçu un appel
+started the workflow	a démarré le workflow
+installed the plugin	a installé le plugin
+updated the plugin	a mis à jour le plugin
+removed the plugin	a supprimé le plugin
+started the server	a démarré le serveur
+changed the server's address	a changé l'adresse du serveur
+opened the board on the web	a ouvert le tableau sur le web
+took the board off the web	a retiré le tableau du web
+ran the program with	a lancé le programme avec
+ran the command	a lancé la commande
+ran a shell command	a lancé une commande shell
+asked for a shell command	a demandé une commande shell
+sent a message	a envoyé un message
+sent a message from the phone	a envoyé un message du téléphone
+changed the mode to	a changé le mode en
+rewound a conversation	est revenu en arrière dans une conversation
+opened the list of sessions	a ouvert la liste des sessions
+took a queued message back	a repris un message en attente
+stopped the work	a arrêté le travail
+used a dialog	a utilisé une boîte de dialogue
+allowed	a autorisé
+did not allow	n'a pas autorisé
+always allows	autorise toujours
+answered a question	a répondu à une question
+dismissed a question	a ignoré une question
+replied to a request	a répondu à une demande
+answered the plan	a répondu au plan
+approved the plan	a approuvé le plan
+asked for changes to the plan	a demandé des changements au plan
+dismissed the plan	a rejeté le plan
+sent a queued message now	a envoyé un message en attente
+removed a queued message	a supprimé un message en attente
+read the inbox	a lu la boîte de réception
+snoozed something in the inbox	a mis en veille un élément reçu
+created a task	a créé une tâche
+changed the task	a modifié la tâche
+moved the task	a déplacé la tâche
+started the task	a démarré la tâche
+asked for a pull request	a demandé une pull request
+merged the task	a fusionné la tâche
+removed the task	a supprimé la tâche
+rewound the task	est revenu en arrière dans la tâche
+edited the brief	a modifié le brief
+named the task	a nommé la tâche
+saw a deployment	a vu un déploiement
+opened a pull request	a ouvert une pull request
+updated the pull request	a mis à jour la pull request
+saw the pull request merged	a vu la fusion de la pull request
+gave a second opinion	a donné un second avis
+asked for a second opinion	a demandé un second avis
+cancelled the second opinion	a annulé le second avis
+sent a finding to be fixed	a envoyé un constat à corriger
+reopened a finding	a rouvert un constat
+dismissed a finding	a ignoré un constat
+changed a finding	a modifié un constat
+commented on the review	a commenté la revue
+replied in the review	a répondu dans la revue
+resolved a review thread	a résolu une discussion de la revue
+reopened a review thread	a rouvert une discussion de la revue
+edited a comment	a modifié un commentaire
+removed a comment	a supprimé un commentaire
+reacted to a comment	a réagi à un commentaire
+requested changes in the review	a demandé des changements dans la revue
+sent the review notes	a envoyé les notes de la revue
+mapped the review	a organisé la revue
+started a session	a démarré une session
+resumed a session	a repris une session
+ended a session	a terminé une session
+opened a session	a ouvert une session
+closed a session	a fermé une session
+started a session from the phone	a démarré une session du téléphone
+ended a session from the phone	a terminé une session du téléphone
+removed an ended session	a supprimé une session terminée
+used	a utilisé
+started the agent	a démarré l'agent
+stopped an agent	a arrêté un agent
+sent a message to an agent	a envoyé un message à un agent
+stopped a background command	a arrêté une commande en arrière-plan
+compacted a conversation	a compacté une conversation
+rewrote a conversation	a réécrit une conversation
+cleared the console	a vidé la console
+opened a page	a ouvert une page
+downloaded the Chrome extension	a téléchargé l'extension Chrome
+disconnected Chrome	a déconnecté Chrome
+reconnected Chrome	a reconnecté Chrome
+called the background service	a appelé le service en arrière-plan
+Terminal	Terminal
+Web	Web
+Phone	Téléphone
+Script	Script
+App	Application
+Watch	Watch
+Background	Arrière-plan
+Server	Serveur
+Someone unknown	Une personne inconnue
+{} record	{} enregistrement
+{} records	{} enregistrements
