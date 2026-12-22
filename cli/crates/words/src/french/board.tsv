@@ -364,9 +364,7 @@ Couldn't load these lines	Impossible de charger ces lignes
 Show {}	Afficher {}
 Show {} more lines below	Afficher {} lignes de plus en dessous
 Show {} more lines above	Afficher {} lignes de plus au-dessus
-Activity|view	Activité
 Review|view	Revue
-Task views	Vues de la tâche
 Show stages	Afficher les étapes
 Hide stages	Masquer les étapes
 Show changes	Afficher les modifications
@@ -437,7 +435,6 @@ Before	Avant
 Capture	Capture
 Changed since	Modifié depuis
 Cluster reviewed	Groupe relu
-Clusters	Groupes
 Flows	Parcours
 Mark reviewed	Marquer comme relu
 {} of {} reviewed	{} sur {} relus
@@ -447,7 +444,6 @@ Reply to {}	Répondre à {}
 Open {} larger	Ouvrir {} en grand
 Other changes	Autres changements
 Preview	Aperçu
-Start here	Commencez ici
 Undo	Annuler
 What changes	Ce qui change
 {} cluster left	Il reste {} groupe
@@ -540,8 +536,6 @@ Wants to run a command	Veut lancer une commande
 Squash	Squash
 Rebase	Rebase
 Merge commit	Commit de fusion
-Show clusters	Afficher les groupes
-Hide clusters	Masquer les groupes
 Show notes	Afficher les notes
 Hide notes	Masquer les notes
 {}, changed here	{}, modifié ici
@@ -676,6 +670,8 @@ usually {}	normal : {}
 Usual time, last 30 days	Temps normal, 30 derniers jours
 {} left|one	{} restant
 {} left	{} restants
+Conversation	Conversation
+Nothing yet	Rien encore
 Open in review	Ouvrir dans la revue
 No changes left in this file	Plus de changements dans ce fichier
 Add a step	Ajouter une étape
