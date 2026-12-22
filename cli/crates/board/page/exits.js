@@ -16,8 +16,8 @@ export function bared(item, text) {
 
 export function failure(item) {
   const first = exited(item) ? "" : String(item.told || (item.output ?? "")).split("\n").find((line) => line.trim());
-  const said = [exited(item) ? t("Exit {}", item.exit) : "", item.why || first || ""].filter(Boolean).join(" · ");
-  return { text: said || t("Failed|state"), tone: "bad" };
+  const why = item.why || first?.trim() || "";
+  return { text: exited(item) ? t("Exit {}", item.exit) : why ? "" : t("Failed|state"), tone: "bad", why, within: exited(item) };
 }
 
 export function verdict(item) {

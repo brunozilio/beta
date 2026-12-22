@@ -45,18 +45,22 @@ function side(text, tone = "") {
   return text ? h(`span.tl-side${tone ? `.${tone}` : ""}`, {}, text) : null;
 }
 
-function row({ mark, tone = "", lead, name, code, full, dim, count, aside, open, moved, onToggle, hint, wraps, controls, focus, leads }) {
+function row({ mark, tone = "", lead, name, code, full, dim, count, aside, fault, open, moved, onToggle, hint, wraps, controls, focus, leads }) {
+  const why = fault?.why && !open ? h("span.tl-why", {}, fault.why) : null;
   const parts = [
     h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, typeof mark === "string" ? glyph(mark) : mark),
     h("span.tl-what", {}, h("span.tl-lead", {}, lead), name ? h("span.tl-name", {}, name) : null, code ? h("span.code", { "data-full": full && full !== code ? full : null }, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
-    aside || (count ? h("span.tl-side.count", {}, count) : null),
+    aside || (fault && !(open && fault.within) ? side(fault.text, fault.tone) : null) || (count ? h("span.tl-side.count", {}, count) : null),
     onToggle ? h(`span.tl-caret${open ? ".open" : ""}${moved ? ".moved" : ""}`, {}, glyph("chevron", 12)) : null,
+    why,
   ];
   const tip = hint && hint !== code ? hint : null;
-  const look = `.tl-row${tone ? `.${tone}` : ""}${wraps ? ".wraps" : ""}`;
+  const look = `.tl-row${tone ? `.${tone}` : ""}${wraps ? ".wraps" : ""}${why ? ".why" : ""}`;
   if (!onToggle) return h(`div${look}`, { "data-tip": tip }, parts);
   return h(`button${look}`, { type: "button", "data-tip": tip, "aria-expanded": leads ? null : String(Boolean(open)), "aria-controls": open || moved ? controls : null, "data-focus": focus, onclick: onToggle }, parts);
 }
+
+const saidAs = (said) => (said.why === undefined ? { aside: side(said.text, said.tone) } : { fault: said });
 
 function step(...children) {
   return h("div.tl-step", {}, ...children);
@@ -142,8 +146,8 @@ function edit(item, ctx, verb) {
   }
   const shown = relative(pathOf(item), ctx.root);
   const change = changeKept(item);
-  const aside = item.status === "failed" ? side(outcome(item).text, "bad") : delta(change.added, change.removed);
-  return step(row({ mark: GLYPHS[item.name], tone: toneOf(item), lead: verb, code: split(shown).base, hint: shown, aside, onToggle: turn, focus: `edit:${item.id}` }));
+  const told = item.status === "failed" ? { fault: outcome(item) } : { aside: delta(change.added, change.removed) };
+  return step(row({ mark: GLYPHS[item.name], tone: toneOf(item), lead: verb, code: split(shown).base, hint: shown, ...told, onToggle: turn, focus: `edit:${item.id}` }));
 }
 
 function jobSaid(job, live) {
@@ -174,7 +178,7 @@ function command(item, ctx, verb, card, job) {
   const copy = String(printed.output ?? "").trim() || text;
   const body = () => codeCard({ className: "inset", label: labelOf(item), copy, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, verdict(printed), output(printed, ctx)) });
   const name = item.name === "Monitor" ? String(input.description || input.command || input.ws?.url || "") : within(text, ctx.root);
-  return entry(ctx, item, { mark: tests ? taskMark("flask") : GLYPHS[item.name], tone: job?.exit ? "fail" : toneOf(item), lead: verb, code: name.split("\n")[0], full: name, hint: input.description, aside: side(said.text, said.tone) }, body);
+  return entry(ctx, item, { mark: tests ? taskMark("flask") : GLYPHS[item.name], tone: job?.exit ? "fail" : toneOf(item), lead: verb, code: name.split("\n")[0], full: name, hint: input.description, ...saidAs(said) }, body);
 }
 
 function polled(job, ctx, card) {
@@ -202,7 +206,7 @@ function label(name) {
 function other(item, ctx, verb, job) {
   const input = item.input || {};
   const where = input.path && input.pattern ? relative(input.path, ctx.root) : "";
-  const props = { mark: GLYPHS[item.name] || "tool", tone: toneOf(item), lead: verb, code: job ? commandOf(job, ctx.root) : targetOf(item, ctx.root), dim: where, hint: pathOf(item), aside: item.status === "failed" ? side(outcome(item).text, "bad") : null };
+  const props = { mark: GLYPHS[item.name] || "tool", tone: toneOf(item), lead: verb, code: job ? commandOf(job, ctx.root) : targetOf(item, ctx.root), dim: where, hint: pathOf(item), fault: item.status === "failed" ? outcome(item) : null };
   if (!String(item.output ?? "").trim()) return step(row(props));
   return entry(ctx, item, props, () => codeCard({ className: "inset", label: labelOf(item), copy: String(item.output), body: output(item, ctx) }));
 }
@@ -222,9 +226,9 @@ function tool(item, ctx, card, job) {
 }
 
 function agent(item, ctx) {
-  const status = item.status === "running" ? t("Working…") : item.status === "failed" ? outcome(item).text : t("Finished");
+  const told = item.status === "failed" ? { fault: outcome(item) } : { aside: side(item.status === "running" ? t("Working…") : t("Finished")) };
   const stopped = item.stopped && item.status !== "running";
-  const props = { mark: item.status === "running" ? working() : "spark", tone: stopped ? "" : toneOf(item), lead: t("Agent"), name: item.label, aside: stopped ? side(t("Stopped|state")) : side(status, item.status === "failed" ? "bad" : "") };
+  const props = { mark: item.status === "running" ? working() : "spark", tone: stopped ? "" : toneOf(item), lead: t("Agent"), name: item.label, ...(stopped ? { aside: side(t("Stopped|state")) } : told) };
   if (item.own && ctx.openAgent) return step(row({ ...props, leads: true, focus: `agent:${item.id}`, onToggle: () => ctx.openAgent(item.call) }));
   if (!item.output) return step(row(props));
   return entry(ctx, item, props, () => h("div.tl-doc.inset.prose", { html: markdown(toldOf(item)) }));
@@ -356,10 +360,13 @@ function answerOn(node, item, ask) {
   const head = node.querySelector(".tl-row") || node.querySelector(".ed-fold");
   if (!head || (isEdit(item) && !ask.choice && !refused(ask))) return;
   const detail = detailOf(ask);
-  const words = spoken(ask) ? h("span.tl-answer-said", {}, wordsOf(ask)) : null;
-  const mark = h(`span.tl-answer${refused(ask) ? ".bad" : ""}`, { role: "img", "aria-label": detail, "data-tip": detail, "data-side": "top" }, glyph("shield", 14), words);
+  const no = refused(ask);
+  const words = spoken(ask) && !no ? h("span.tl-answer-said", {}, wordsOf(ask)) : null;
+  const mark = h(`span.tl-answer${no ? ".bad" : ""}`, { role: "img", "aria-label": detail, "data-tip": detail, "data-side": "top" }, glyph("shield", 14), words);
   const last = head.querySelector(".tl-caret");
-  last ? last.before(mark) : head.append(mark);
+  const why = head.querySelector(".tl-why");
+  (last || why) ? (last || why).before(mark) : head.append(mark);
+  if (no && ask.choice !== "no" && why) why.replaceWith(h("span.tl-why", {}, wordsOf(ask)));
 }
 
 function thought(item, card, ctx) {

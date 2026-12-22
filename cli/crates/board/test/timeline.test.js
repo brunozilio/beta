@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -217,7 +218,8 @@ test("each kind of item draws its row in the timeline language", () => {
   assert.equal(ran.querySelector(".tl-lead").textContent, "Ran");
   assert.equal(ran.querySelector(".code").textContent, "cargo test -p payments");
   assert.equal(ran.querySelector(".tl-side").textContent, "test result: ok. 41 passed");
-  assert.equal(at(nodes, "f").querySelector(".tl-side.bad").textContent, "RUN checkout");
+  assert.equal(at(nodes, "f").querySelector(".tl-side"), null);
+  assert.equal(at(nodes, "f").querySelector(".tl-why"), null);
   assert.equal(at(nodes, "t").querySelector(".tl-label").textContent, "Fix");
   assert.equal(at(nodes, "g").querySelector(".tl-dim").textContent, "src");
   assert.equal(at(nodes, "a").querySelector(".tl-name").textContent, "explore");
@@ -385,7 +387,10 @@ test("the answer to a permission is a mark on the command it allowed, and only a
   assert.match(at(nodes, "a").querySelector(".tl-asked").textContent, /^Yes · Ana Souza · /);
   assert.equal(at(nodes, "a").querySelector(".tl-answer-said"), null);
   assert.equal(at(nodes, "b").querySelector(".tl-answer-said").textContent, "Always allow pnpm");
-  assert.equal(at(nodes, "c").querySelector(".tl-answer.bad").textContent, "No");
+  const refusal = at(nodes, "c").querySelector(".tl-answer");
+  assert.ok(refusal.classList.contains("bad"));
+  assert.equal(refusal.textContent, "");
+  assert.match(at(nodes, "c").querySelector(".tl-asked").textContent, /^No · Ana Souza · /);
 });
 
 test("folding decides what opens by itself and what a closed command says", () => {
@@ -395,7 +400,7 @@ test("folding decides what opens by itself and what a closed command says", () =
   assert.equal(flipKey({ id: "a", status: "failed" }), "a:hide");
   expanded.add("a:show");
   assert.equal(opened({ id: "a", status: "done" }, expanded), true);
-  assert.deepEqual(outcome({ status: "failed", output: "" }), { text: "Failed", tone: "bad" });
+  assert.deepEqual(outcome({ status: "failed", output: "" }), { text: "Failed", tone: "bad", why: "", within: false });
   assert.deepEqual(outcome({ status: "running" }), { text: "Running…", tone: "" });
   const lines = Array.from({ length: 10 }, (_, index) => String(index));
   assert.deepEqual(cut(lines, false), { head: ["0", "1"], hidden: 4, tail: ["6", "7", "8", "9"] });
@@ -817,15 +822,15 @@ test("what the program said of a call that worked is shown as told, and a comman
 test("a failed command says its status and the line that explains it, and a search that found nothing is no failure", () => {
   const run = (more) => at(timeline(card([{ id: "x", kind: "tool", name: "Bash", input: { command: "cargo test\ncargo doc" }, ...more }]), context()), "x");
   const failed = run({ status: "failed", exit: 101, why: "error: test failed", output: "exit status 101:\none\nerror: test failed\ntwo" });
-  assert.equal(failed.querySelector(".tl-side.bad").textContent, "Exit 101 · error: test failed");
+  assert.equal(failed.querySelector(".tl-row").textContent, "Rancargo test");
   assert.equal(failed.querySelector(".t-exit").textContent, "error: test failedEnded with error 101");
   assert.deepEqual(failed.querySelectorAll(".out-line").map((line) => line.textContent), ["one", "error: test failed", "two"]);
   assert.equal(failed.querySelector(".tl-what .code")?.dataset?.full ?? failed.querySelector(".tl-row").querySelector(".code").dataset.full, "cargo test\ncargo doc");
   const mute = run({ status: "failed", exit: 3, output: "exit status 3:\none" });
-  assert.equal(mute.querySelector(".tl-side.bad").textContent, "Exit 3");
+  assert.equal(mute.querySelector(".tl-side"), null);
   assert.equal(mute.querySelector(".t-exit").textContent, "Ended with error 3");
   const broken = run({ status: "failed", exit: 101, tests: { passed: 4, failed: 0 }, output: "exit status 101:\n4 passed" });
-  assert.equal(broken.querySelector(".tl-side.bad").textContent, "Exit 101");
+  assert.equal(broken.querySelector(".t-exit").textContent, "Ended with error 101");
   const ctx = context();
   ctx.expanded.add("x:show");
   const quiet = at(timeline(card([{ id: "x", kind: "tool", name: "Bash", input: { command: "grep a b" }, status: "done", exit: 1, quiet: "nothing", output: "exit status 1:\nmerged" }]), ctx), "x");
@@ -833,4 +838,57 @@ test("a failed command says its status and the line that explains it, and a sear
   assert.equal(quiet.querySelector(".tl-side.bad"), null);
   assert.equal(quiet.querySelector(".t-exit").textContent, "Nothing found");
   assert.equal(quiet.querySelector(".t-output").textContent, "merged");
+});
+
+const SHORT = "Blocked: ~/.beta holds Beta's settings and sign-ins";
+const WHOLE = "blocked by the store guardrail: /home/ana/.beta is inside /home/ana/.beta, where the program keeps its own settings";
+const FAILED = [
+  ["a command", { name: "Bash", input: { command: "ls ~/.beta" } }, "ls ~/.beta"],
+  ["an edit", { name: "Edit", input: { file_path: "/w/src/a.rs", old_string: "a", new_string: "b" } }, "a.rs"],
+  ["a read", { name: "Read", input: { file_path: "/w/src/a.rs" } }, "a.rs"],
+  ["a connector", { name: "ConnectorGet", input: { service: "jira", path: "/x" } }, "jira /x"],
+  ["an agent", { kind: "agent", label: "explore", call: "c" }, "explore"],
+];
+
+for (const [what, more, target] of FAILED) {
+  test(`${what} that failed says why under its line while closed, and only in its block once open`, () => {
+    const item = { id: "x", kind: "tool", status: "failed", output: WHOLE, told: SHORT, ...more };
+    const draw = (...keys) => at(timeline(card([item]), { ...context(), expanded: new Set(keys) }), "x");
+    const shut = draw("x:hide", "x:shut").querySelector(".tl-row");
+    assert.ok(shut.classList.contains("why"));
+    assert.equal(shut.children.at(-1).className, "tl-why");
+    assert.equal(shut.querySelector(".tl-why").textContent, SHORT);
+    assert.equal(shut.querySelector(".tl-side"), null);
+    assert.ok(shut.querySelector(".tl-what").textContent.endsWith(target));
+    const open = draw();
+    assert.equal(open.querySelector(".tl-why"), null);
+    if (item.kind === "agent") assert.ok(open.querySelector(".tl-doc"));
+    else assert.equal(open.textContent.split(SHORT).length, 2);
+    assert.equal(open.textContent.includes("guardrail"), false);
+  });
+}
+
+test("the short facts of a failed command stay at the right of its line, above the reason", () => {
+  const run = (more) => at(timeline(card([{ id: "x", kind: "tool", name: "Bash", status: "failed", input: { command: "cargo test" }, ...more }]), { ...context(), expanded: new Set(["x:hide"]) }), "x");
+  const broke = run({ exit: 101, why: "error: no such crate", output: "exit status 101:\nerror: no such crate" });
+  assert.equal(broke.querySelector(".tl-side").textContent, "Exit 101");
+  assert.equal(broke.querySelector(".tl-why").textContent, "error: no such crate");
+  const mute = run({ output: "" });
+  assert.equal(mute.querySelector(".tl-side").textContent, "Failed");
+  assert.equal(mute.querySelector(".tl-why"), null);
+});
+
+test("a permission no one answered or answered in other words says so in the line under the command", () => {
+  const command = "rm -r build";
+  const draw = (ask) => at(timeline(card([{ id: "x", kind: "tool", name: "Bash", status: "failed", input: { command }, output: "raw", told: "This was not allowed" }, { id: "k", kind: "ask", ask: "permission", tool: "Bash", input: { command }, ...ask }]), { ...context(), expanded: new Set(["x:hide"]) }), "x").querySelector(".tl-why").textContent;
+  assert.equal(draw({ status: "answered", choice: "no", answer: "No" }), "This was not allowed");
+  assert.equal(draw({ status: "answered", choice: "instead", answer: "Only clean dist" }), "Only clean dist");
+  assert.equal(draw({ status: "expired" }), "Not answered");
+});
+
+test("the reason under a row wraps to two lines at most and is whole in the tooltip", () => {
+  const sheet = readFileSync(new URL("../page/timeline.css", import.meta.url), "utf8");
+  const rule = sheet.match(/\.tl-why \{([^}]*)\}/)[1];
+  assert.match(rule, /-webkit-line-clamp: 2/);
+  assert.match(rule, /flex: 0 0 100%/);
 });
