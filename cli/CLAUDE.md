@@ -1223,6 +1223,8 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   it runs `scripts/install.sh` (`crates/cli/src/installer.rs`, shared with `cloud`) with no verb, `INSTALL_INTO` the folder of the running program, links resolved, and `INSTALL_HAS` its version, so the copy in use is the one replaced and nothing is downloaded when it is already the latest.
   It refuses a folder the person cannot write in and the program a server on the machine runs, which `cloud update` replaces and restarts.
 - `<name> cloud update` waits for the work under way before it restarts the server (the root `CLAUDE.md`); `--now` goes at once.
+  On a machine with the server's unit, `start`, `stop`, `status`, `password` and `uninstall` typed on another copy of the program run the server's own, `/usr/local/bin/<name>` (`cloud::elsewhere`); `update` runs on the copy, whose script hands over to the release's.
+  Copies from before that hand-over (0.239.1 and older) still follow their own rules: refresh them with `<name> update`.
 - `<name> cloud install|update|start|stop|status|password|uninstall` (`crates/cli/src/cloud`) runs `scripts/install.sh`, compiled into the program, with that verb:
   the script is the only place that knows how a server is set up, whether it comes from `curl` or from the program.
   `install` and `update` also keep the unit `<name>-metadata-block.service` (`guarding`, part of `docker.service`), before the program is replaced, whose `iptables` rules in `DOCKER-USER` refuse what comes from `docker0` and from the sandboxes' bridge to the metadata addresses of the clouds (`metadata`, `metadata6`), except port 53, since some clouds answer DNS on the same address.

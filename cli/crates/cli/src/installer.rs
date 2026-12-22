@@ -9,6 +9,7 @@ pub(crate) fn script() -> String {
     SCRIPT
         .replace("@name@", sys::brand::name())
         .replace("@repository@", repository)
+        .replace("@version@", concat!("v", env!("CARGO_PKG_VERSION")))
 }
 
 pub(crate) fn run(words: &[&str], variables: &[(&str, &str)]) -> Result<(), String> {
