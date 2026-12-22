@@ -2,10 +2,9 @@ import { h, split, relative } from "./dom.js";
 import { codeCard, delta } from "./diffblock.js";
 import { glyph } from "./glyphs.js";
 import { highlight, languageOf } from "./md.js";
-import { around, many, t } from "./words.js";
+import { around, t } from "./words.js";
 
 const EDITS = new Set(["Edit", "Write", "NotebookEdit", "MultiEdit"]);
-const SHOWN = 18;
 
 export function pendingAsk(card) {
   for (let index = card.items.length - 1; index >= 0; index -= 1) {
@@ -14,6 +13,8 @@ export function pendingAsk(card) {
   }
   return null;
 }
+
+const READ = { tabindex: "0" };
 
 function lines(text) {
   return String(text ?? "").split("\n");
@@ -24,9 +25,8 @@ function diffRows(removed, added, language) {
   const depth = { value: 0 };
   return h(
     "div.snippet",
-    {},
-    rows.slice(0, SHOWN).map(([kind, sign, line]) => h(`div.snip.${kind}`, {}, h("span.s", {}, sign), h("span.t", { html: highlight(line, language, depth) || " " }))),
-    rows.length > SHOWN ? h("div.snippet-rest", {}, many("{} more line", "{} more lines", rows.length - SHOWN)) : null,
+    READ,
+    rows.map(([kind, sign, line]) => h(`div.snip.${kind}`, {}, h("span.s", {}, sign), h("span.t", { html: highlight(line, language, depth) || " " }))),
   );
 }
 
@@ -42,12 +42,13 @@ function permissionBody(ask, root) {
   if (EDITS.has(ask.tool)) {
     const shown = relative(String(input.file_path ?? input.notebook_path ?? ""), root);
     const { base, dir } = split(shown);
-    const removed = ask.tool === "Write" ? [] : lines(input.old_string);
-    const added = ask.tool === "Write" ? lines(input.content) : lines(input.new_string);
+    const removed = input.old_string ? lines(input.old_string) : [];
+    const added = lines({ Write: input.content, NotebookEdit: input.new_source }[ask.tool] ?? input.new_string);
+    const how = [input.edit_mode, input.cell_id, input.replace_all ? "replace_all" : ""].filter(Boolean).join(" ");
     return {
       title: ask.tool === "Write" ? around("Create {}?", h("code", {}, base)) : around("Edit {}?", h("code", {}, base)),
       sub: dir || "./",
-      card: codeCard({ label: [h("span.code", {}, shown), delta(added.length, removed.length)], copy: added.join("\n"), body: diffRows(removed, added, languageOf(shown)) }),
+      card: codeCard({ className: "asked", label: [h("span.code", {}, shown), how ? h("span.code", {}, how) : null, delta(added.length, removed.length)], copy: added.join("\n"), body: diffRows(removed, added, languageOf(shown)) }),
     };
   }
   if (ask.tool === "Bash" || ask.tool === "REPL") {
@@ -55,14 +56,14 @@ function permissionBody(ask, root) {
     return {
       title: [t("Run this command?")],
       sub: input.description || ask.reason || "",
-      card: codeCard({ label: ask.tool.toLowerCase(), copy: command, body: commandLine(command, ask.tool === "REPL" ? "›" : "$") }),
+      card: codeCard({ className: "asked", label: ask.tool.toLowerCase(), copy: command, body: commandLine(command, ask.tool === "REPL" ? "›" : "$") }),
     };
   }
-  const preview = String(ask.preview || JSON.stringify(input, null, 2)).slice(0, 4000);
+  const preview = String(ask.preview || JSON.stringify(input, null, 2));
   return {
     title: around("Use {}?", h("code", {}, ask.tool)),
     sub: ask.reason || "",
-    card: codeCard({ label: ask.tool, copy: preview, body: h("pre.ask-preview", {}, preview) }),
+    card: codeCard({ className: "asked", label: h("span.code", {}, ask.tool), copy: preview, body: h("pre.ask-preview", READ, preview) }),
   };
 }
 
@@ -78,7 +79,7 @@ export function permissionMenu(ask) {
 export function permissionShown(ask, root) {
   if (ask.tool !== "Bash" && ask.tool !== "REPL") return permissionBody(ask, root).card;
   const input = ask.input || {};
-  return h("div.cmd", {}, commandLine(String((ask.tool === "REPL" ? input.code : input.command) ?? ""), ask.tool === "REPL" ? "›" : "$"));
+  return h("div.cmd", READ, commandLine(String((ask.tool === "REPL" ? input.code : input.command) ?? ""), ask.tool === "REPL" ? "›" : "$"));
 }
 
 export function permissionInline(ask, root, { choose, busy = "" }) {
