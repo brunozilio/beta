@@ -549,8 +549,6 @@ Execute model	Ausführungsmodell
 {} model	Modell {}
 Model and effort	Modell und Aufwand
 Model and effort: {}	Modell und Aufwand: {}
-Faster	Schneller
-Smarter	Klüger
 Managed under Server	Unter Server verwaltet
 AI providers: off on this server	KI-Anbieter: auf diesem Server aus
 Connectors: off on this server	Konnektoren: auf diesem Server aus
@@ -692,3 +690,8 @@ Rule removed	Regel entfernt
 No longer applies	Gilt nicht mehr
 Own tasks only	Nur eigene Aufgaben
 {} since {}	{} seit {}
+Main|agent	Haupt
+Execute|agent	Ausführung
+Small|agent	Klein
+Settings default	Standard der Einstellungen
+Default|effort	Standard

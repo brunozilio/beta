@@ -549,8 +549,6 @@ Execute model	Modelo de ejecución
 {} model	Modelo {}
 Model and effort	Modelo y esfuerzo
 Model and effort: {}	Modelo y esfuerzo: {}
-Faster	Más rápido
-Smarter	Más inteligente
 Managed under Server	Se gestionan en Servidor
 AI providers: off on this server	Proveedores de IA: desactivados en este servidor
 Connectors: off on this server	Conectores: desactivados en este servidor
@@ -692,3 +690,8 @@ Rule removed	Regla quitada
 No longer applies	Ya no se aplica
 Own tasks only	Solo en sus tareas
 {} since {}	{} desde {}
+Main|agent	Principal
+Execute|agent	Ejecución
+Small|agent	Pequeño
+Settings default	Predeterminado de Ajustes
+Default|effort	Predet.

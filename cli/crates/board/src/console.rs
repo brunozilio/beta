@@ -156,6 +156,7 @@ impl Console {
             mode: "default".to_string(),
             effort: String::new(),
             model: String::new(),
+            tiers: Vec::new(),
             images: Vec::new(),
         }
     }
