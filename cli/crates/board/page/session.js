@@ -336,7 +336,7 @@ export function mountSession(root, id, pane) {
     if (shown) {
       progress.paint(card);
       pulled.update();
-      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view) && !pulled.reviews(), lead: progress.element, foot: [summary].filter(Boolean), bare: shown !== "files" });
+      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view) && !pulled.reviews(), lead: progress.element, foot: [summary].filter(Boolean), bare: shown !== "files", live: card.state === "running" });
     }
     if (changes.element.hidden === !shown) return;
     const show = () => {
