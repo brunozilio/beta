@@ -15,13 +15,13 @@ macro_rules! served {
 
 fn script(path: &str) -> Option<&'static str> {
     served![path; ".js";
-        "accounts", "app", "asking", "board", "brand", "comments", "composer", "consolepanel", "dialogs", "diffblock", "dom", "figures", "folders", "folding", "hub", "logos", "md", "menu", "models", "paths", "permissions", "pictures", "projects", "rail", "sash", "session", "settings", "side", "timeline", "tips", "top", "words", "cardview", "glyphs", "draft", "audit", "connect", "mcp", "cardprops", "patch", "changes", "stages", "stepper", "verdict", "squads", "users", "myaccount", "theme", "queue", "expand", "diffs", "layout", "panes", "views", "review", "reviewfiles", "reviewdiff", "thread", "waiting", "marks", "inboxitem", "inbox", "avatar", "reviewmap", "reviewshots", "command", "squad", "cardglyph", "taskfill", "dock", "slots", "taskmarks", "summary", "planview", "prrows", "brief", "inboxreview", "inboxmotion", "providers", "roles", "catalogue", "hubline", "passkeys", "picker", "modelmenu", "idp", "scim", "auditview", "chrome",
+        "accounts", "app", "asking", "board", "brand", "comments", "composer", "consolepanel", "dialogs", "diffblock", "dom", "figures", "folders", "folding", "hub", "logos", "md", "menu", "models", "paths", "permissions", "pictures", "projects", "rail", "sash", "session", "settings", "side", "timeline", "tips", "top", "words", "cardview", "glyphs", "draft", "audit", "connect", "mcp", "cardprops", "patch", "changes", "stages", "stepper", "verdict", "squads", "users", "myaccount", "theme", "queue", "expand", "diffs", "layout", "panes", "views", "review", "reviewfiles", "reviewdiff", "thread", "waiting", "marks", "inboxitem", "inbox", "avatar", "reviewmap", "reviewshots", "command", "squad", "cardglyph", "taskfill", "dock", "slots", "taskmarks", "summary", "planview", "prrows", "brief", "inboxreview", "inboxmotion", "providers", "roles", "catalogue", "hubline", "passkeys", "picker", "modelmenu", "idp", "scim", "auditview", "chrome", "nextstep", "taskhead", "taskmenu",
     ]
 }
 
 fn sheet(path: &str) -> Option<&'static str> {
     served![path; ".css";
-        "styles", "shell", "board", "inbox", "timeline", "task", "changes", "composer", "review", "projects", "settings", "users", "panes", "taskdata", "idp", "audit",
+        "styles", "shell", "board", "inbox", "timeline", "task", "changes", "composer", "review", "projects", "settings", "users", "panes", "taskdata", "idp", "audit", "phone",
     ]
 }
 

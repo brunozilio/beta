@@ -11,6 +11,7 @@ import { anchorOf, approveBlocked, bubblesView, deliverBlocked, fingerprint, mer
 import { many, t } from "./words.js";
 import { changesView, clustersOf, flowsView, railView, reviewed, startOf, stepped, tabsOf, tabsView, waiting } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
+import { reviewStep } from "./nextstep.js";
 import { neighbours } from "./stages.js";
 import { taskHop } from "./stepper.js";
 
@@ -70,7 +71,7 @@ export function mountReview(root, id, tools, pane = null) {
   const open = (element) => ({ paint: () => (element.inert = false), shut: () => false, onShut: () => {} });
   const sides = () =>
     pane?.sides([
-      { edge: "start", element: rail, fold: open(rail), show: t("Show clusters"), hide: t("Hide clusters") },
+      { edge: "start", element: rail, fold: open(rail), show: t("Show clusters"), hide: t("Hide clusters"), count: () => `${clusters.filter((each) => reviewed(each, isViewed)).length}/${clusters.length}` },
       { edge: "end", element: side, fold: open(side), show: t("Show notes"), hide: t("Hide notes") },
     ]);
   sides();
@@ -312,7 +313,30 @@ export function mountReview(root, id, tools, pane = null) {
     return h("div.rv-merge", { role: "group", "aria-label": t("Merge") }, main, chevron);
   }
 
+  function paintNext(card) {
+    if (!card || !files.length || busy) return pane?.next?.(null);
+    const notes = openThreads(threads()).filter(pending).length;
+    const steps = {
+      mark: { label: t("Mark reviewed"), run: markCluster },
+      next: { label: t("Next cluster"), run: () => pick(clusters.findIndex((each) => !reviewed(each, isViewed))) },
+      send: { label: many("Send {} note", "Send {} notes", notes), run: () => send(false) },
+      deliver: { label: t("Open pull request"), run: deliver },
+      merge: { label: t("Merge"), run: () => pane.reveal("end") },
+    };
+    const wanted = reviewStep({
+      left: Boolean(reasonLeft()),
+      here: cluster() ? reviewed(cluster(), isViewed) : null,
+      notes,
+      sendable: !sendBlocked(notes, state.may),
+      pull: card.pull,
+      deliverable: !deliverBlocked(card, state.may),
+      mergeable: !mergeBlocked(card, state.may),
+    });
+    pane?.next?.(steps[wanted]);
+  }
+
   function paintSide(card) {
+    paintNext(card);
     if (!card || !files.length) return replace(side);
     const open = openThreads(threads());
     const waiting = open.filter(pending);

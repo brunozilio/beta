@@ -1,11 +1,16 @@
 export const WIDE = "board.wide";
 export const NARROW = 700;
+export const PHONE = `(max-width: ${NARROW}px)`;
 
 export const CHORD = 1000;
 export const PLACES = { i: "inbox", b: "board", s: "projects", ",": "settings" };
 
 export function wideAt(kept, width) {
   return width > NARROW && kept === "1";
+}
+
+export function onPhone() {
+  return window.matchMedia(PHONE).matches;
 }
 
 export function typing(target) {
