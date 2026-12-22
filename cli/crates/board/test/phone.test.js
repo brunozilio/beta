@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fakeDom } from "./fakedom.js";
+
+fakeDom();
+const { reviewStep, taskStep } = await import("../page/nextstep.js");
+const { createTaskHead, headGroups } = await import("../page/taskhead.js");
+const { createTop, trail } = await import("../page/top.js");
+
+const ALL = { may: { approve: true, drive: true } };
+
+test("a task's next step is what waits on the person, then Retry, Plan or Review, and none while the agent works", () => {
+  const step = (card, more = {}) => taskStep({ column: "working", state: "idle", project: "pay", ...card }, { ...ALL, ...more });
+  assert.equal(step({ column: "review" }, { reviewable: true }), "review");
+  assert.equal(step({ column: "review" }), "");
+  assert.equal(step({ column: "review", state: "running" }, { reviewable: true }), "");
+  assert.equal(step({ state: "waiting" }, { waiting: true }), "answer");
+  assert.equal(step({ state: "failed" }), "retry");
+  assert.equal(step({ state: "failed" }, { halted: true }), "");
+  assert.equal(step({ column: "backlog" }), "start");
+  assert.equal(step({ column: "backlog", project: "" }), "");
+  assert.equal(step({ state: "running" }), "");
+  assert.equal(step({ column: "done" }, { reviewable: true }), "");
+});
+
+test("a role is offered only the steps it may take", () => {
+  const may = { approve: false, drive: false };
+  assert.equal(taskStep({ column: "working", state: "waiting" }, { may, waiting: true }), "");
+  assert.equal(taskStep({ column: "working", state: "failed" }, { may }), "");
+  assert.equal(taskStep({ column: "backlog", state: "idle", project: "pay" }, { may }), "");
+});
+
+test("the header of a review marks what is left, then sends the notes, then leads to the pull request, and never to what is blocked", () => {
+  assert.equal(reviewStep({ kind: "mark", why: "" }, true), "mark");
+  assert.equal(reviewStep({ kind: "next", why: "" }, false), "next");
+  assert.equal(reviewStep({ kind: "view", why: "" }, false), "view");
+  assert.equal(reviewStep({ kind: "merge", why: "" }, true), "send");
+  assert.equal(reviewStep({ kind: "open", why: "" }, false), "open");
+  assert.equal(reviewStep({ kind: "merge", why: "" }, false), "merge");
+  assert.equal(reviewStep({ kind: "merge", why: "Checks are failing" }, false), "");
+  assert.equal(reviewStep({ kind: "merged", why: "" }, false), "");
+});
+
+function menu(more = {}) {
+  const calls = [];
+  const told = (name) => (value) => calls.push([name, value]);
+  const groups = headGroups({
+    views: [{ id: "activity", title: () => "Activity", glyph: "lines" }, { id: "review", title: () => "Review", glyph: "diff" }],
+    look: "activity",
+    onLook: told("look"),
+    sides: [{ edge: "start", show: "Show stages", hide: "Hide stages" }, { edge: "end", show: "Show changes", hide: "Hide changes", count: () => "1/3" }],
+    over: "end",
+    onSide: told("side"),
+    prev: null,
+    next: { id: "b", title: "Next one" },
+    onShow: told("show"),
+    actions: [{ items: [{ label: "Delete task", run: told("delete") }] }],
+    onClose: null,
+    ...more,
+  });
+  return { calls, groups, items: groups.flatMap((group) => group.items) };
+}
+
+test("the task's menu holds its views, its side panels, the tasks around it and its own actions", () => {
+  const { calls, items } = menu();
+  assert.deepEqual(items.map((item) => item.label), ["Activity", "Review", "Show stages", "Hide changes", "Next task", "Delete task"]);
+  assert.deepEqual(items.map((item) => item.on), [true, false, undefined, undefined, undefined, undefined]);
+  assert.equal(items[3].side, "1/3");
+  for (const item of items) item.run();
+  assert.deepEqual(calls.map(([name, value]) => [name, value]), [["look", "review"], ["side", "start"], ["side", "end"], ["show", "b"], ["delete", undefined]]);
+  assert.equal(menu({ onClose: () => {} }).items.at(-1).label, "Close pane");
+});
+
+test("the header keeps its buttons across repaints, shows the whole title on a tap and hides an empty step", () => {
+  let went = 0;
+  const head = createTaskHead({ onBack: () => went++, groups: () => [] });
+  const title = head.element.querySelector(".task-name");
+  const step = head.element.querySelector(".task-next");
+  head.update({ key: "PAY-1", title: "Refund part of an order" }, { id: "review", name: "Review" });
+  assert.equal(title.textContent, "Refund part of an order");
+  title.click();
+  assert.equal(title.getAttribute("aria-expanded"), "true");
+  head.update({ key: "PAY-1", title: "Refund part of an order" }, { id: "review", name: "Review" });
+  assert.equal(title.getAttribute("aria-expanded"), "true");
+  assert.equal(head.element.querySelector(".task-name"), title);
+  head.update({ key: "PAY-2", title: "Another" }, { id: "plan", name: "Plan" });
+  assert.equal(title.getAttribute("aria-expanded"), "false");
+  let ran = 0;
+  head.next({ label: "Review", run: () => ran++ });
+  assert.equal(step.hidden, false);
+  step.click();
+  head.next(null);
+  assert.equal(step.hidden, true);
+  head.element.querySelector(".task-back").click();
+  assert.deepEqual([ran, went], [1, 1]);
+});
+
+test("the focus on a step that goes away moves to the task's menu", () => {
+  const head = createTaskHead({ onBack: () => {}, groups: () => [] });
+  const step = head.element.querySelector(".task-next");
+  head.next({ label: "Retry", run: () => {} });
+  step.focus();
+  head.next(null);
+  assert.equal(document.activeElement, head.element.querySelector(".task-more"));
+});
+
+test("the squad's name in the top bar opens the squads only where it is asked to", () => {
+  const picked = [];
+  const top = createTop(() => {});
+  top.update(trail({ name: "board" }, { workspace: "Payments", title: "", pick: (button) => picked.push(button) }));
+  const button = top.element.querySelector(".crumb-pick");
+  button.click();
+  assert.deepEqual(picked, [button]);
+  top.update(trail({ name: "board" }, { workspace: "Payments", title: "" }));
+  assert.equal(top.element.querySelector(".crumb-pick"), null);
+});

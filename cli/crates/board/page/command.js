@@ -4,7 +4,7 @@ import { stageGlyph } from "./cardglyph.js";
 import { openConsole } from "./consolepanel.js";
 import { inboxIcon } from "./marks.js";
 import { attachMenu } from "./menu.js";
-import { found, grouped } from "./rail.js";
+import { found, grouped, onPhone } from "./rail.js";
 import { t } from "./words.js";
 
 const SHOWN = 8;
@@ -27,7 +27,7 @@ function actions() {
   return [
     drive && { group, label: t("New task"), keys: "C", icon: "plus", run: newTask },
     drive && { group, label: t("Sync issues"), icon: "refresh", run: sync },
-    { group, label: t("Toggle sidebar"), keys: "[", icon: "sidebar", run: () => widen(!state.wide) },
+    !onPhone() && { group, label: t("Toggle sidebar"), keys: "[", icon: "sidebar", run: () => widen(!state.wide) },
     { group, label: t("Toggle theme"), icon: document.documentElement.dataset.theme === "light" ? "moon" : "sun", run: toggleTheme },
     state.may.manage && { group, label: t("Open console"), icon: "terminal", run: openConsole },
   ].filter(Boolean);

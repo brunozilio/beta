@@ -11,11 +11,11 @@ import { consolePanel } from "./consolepanel.js";
 import { focusDock, mountDock } from "./composer.js";
 import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
-import { shortcut, wideAt, WIDE } from "./rail.js";
+import { onPhone, PHONE, shortcut, wideAt, WIDE } from "./rail.js";
 import { commandField, openCommand } from "./command.js";
 import { inboxNow } from "./marks.js";
 import { squadOf } from "./squad.js";
-import { createSide } from "./side.js";
+import { createSide, pickSquad } from "./side.js";
 import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
@@ -119,8 +119,13 @@ export function open(view) {
   const before = state.view;
   state.view = view.name === "card" ? opened(before, view) : view;
   const hash = routeOf(state.view).hash(state.view);
-  if (location.hash !== hash) history.pushState(null, "", hash);
+  if (location.hash !== hash) history.pushState({ within: true }, "", hash);
   render(!staying(before, state.view));
+}
+
+export function goBack() {
+  if (history.state?.within) return history.back();
+  open({ name: "board" });
 }
 
 function fromHash() {
@@ -186,7 +191,8 @@ let loaded = false;
 
 let hideTip = () => {};
 
-export function widen(next, keep = true) {
+export function widen(wanted, keep = true) {
+  const next = wanted && !onPhone();
   state.wide = next;
   if (keep) localStorage.setItem(WIDE, next ? "1" : "0");
   hideTip();
@@ -234,14 +240,14 @@ function paint(force) {
     const kept = settled(state.view, card);
     const hash = routeOf(kept).hash(kept);
     state.view = kept;
-    if (location.hash !== hash) history.replaceState(null, "", hash);
+    if (location.hash !== hash) history.replaceState(history.state, "", hash);
     if (kept.name !== "card") return paint(true);
   }
   shell.side.update();
   shell.top.element.hidden = state.view.name === "card";
   const home = squadOf(state)?.name || state.workspace.split("/").filter(Boolean).pop() || brand.title;
   const squad = state.view.name === "projects" ? (state.view.id === "new" ? t("New squad") : state.projects.find((project) => project.id === (state.view.id || state.projects[0]?.id))?.name || "") : "";
-  shell.top.update(trail(state.view, { workspace: home, key: card(state.view.id)?.key || "", title: card(state.view.id)?.title || "", waiting: inboxNow().open.length, squad }));
+  shell.top.update(trail(state.view, { workspace: home, pick: onPhone() && state.squads.length > 1 ? pickSquad : null, key: card(state.view.id)?.key || "", title: card(state.view.id)?.title || "", waiting: inboxNow().open.length, squad }));
   const key = state.view.name;
   if (force || key !== mountedKey || !mounted) {
     mounted?.destroy?.();
@@ -376,6 +382,10 @@ window.addEventListener("popstate", () => {
   const before = state.view;
   fromHash();
   render(!staying(before, state.view));
+});
+window.matchMedia(PHONE).addEventListener("change", () => {
+  widen(wideAt(localStorage.getItem(WIDE), window.innerWidth), false);
+  render();
 });
 setInterval(() => render(), 30000);
 setTimeout(async () => {
