@@ -44,10 +44,7 @@ fn listed(app: &App) -> Result<(), String> {
         .map(|each| format!("/{:<width$}  {}", each.name, each.description))
         .collect();
     if lines.is_empty() {
-        lines.push(tr!(
-            "no workflow yet: write one in {}/workflows/<name>/",
-            toolbox::brand::folder()
-        ));
+        lines.push(tr!("no workflow yet", toolbox::brand::folder()));
     }
     lines.extend(
         found

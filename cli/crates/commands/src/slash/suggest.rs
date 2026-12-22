@@ -12,9 +12,7 @@ impl Command for Suggest {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "suggest the next prompt in the empty box after each answer, tab to use it: /suggest on or off"
-        )
+        tr!("turn the suggestions on or off")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
@@ -35,9 +33,7 @@ impl Command for Suggest {
         };
         crate::switches::set(&mut app.session, crate::switches::SUGGEST, on)?;
         let said = if on {
-            tr!(
-                "Suggestions are on: after each answer the next prompt may appear in the box; tab uses it."
-            )
+            tr!("Suggestions are on.")
         } else {
             tr!("Suggestions are off.")
         };

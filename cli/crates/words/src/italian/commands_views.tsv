@@ -9,11 +9,9 @@ off	disattivo
 Settings	Impostazioni
 {} turned {}	{}: {}
 Other	Altro
-the language you write in	la lingua in cui scrivi
   (current)	  (attuale)
-The agent replies in the language you write in	L'agente risponde nella lingua in cui scrivi
+The agent replies in your language	L'agente risponde nella tua lingua
 The agent replies in {} from the next message	L'agente risponde in {} dal prossimo messaggio
-Language of the screen and of the agent's replies	Lingua dello schermo e delle risposte dell'agente
 Back	Indietro
 (no output)	(nessun output)
 1 call	1 chiamata
@@ -24,7 +22,6 @@ Check the connection and send the message again.	Controlla la connessione e invi
 Choose a style	Scegli uno stile
 Connect again with /provider.	Riconnettiti con /provider.
 Context	Contesto
-Credits are what the provider metered; the cost is estimated from its price list.	I crediti sono quelli misurati dal provider; il costo è stimato dal suo listino.
 Current session	Sessione corrente
 Current week (all models)	Settimana corrente (tutti i modelli)
 Current week ({}	Settimana corrente ({}
@@ -32,7 +29,7 @@ Disconnect	Disconnetti
 Execute model	Modello di esecuzione
 Free room with /compact, or start over with /clear.	Libera spazio con /compact, o ricomincia con /clear.
 Insights are off.	Gli insights sono disattivati.
-Insights are on: every few answers the model checks for something you should know, and says it only when it matters.	Gli insights sono attivi: ogni tanto il modello verifica se c'è qualcosa che dovresti sapere, e lo dice solo quando conta.
+Insights are on.	Gli insights sono attivi.
 Interrupted · What should the agent do instead?	Interrotto · Cosa deve fare invece l'agente?
 It will not come up again: {}	Non verrà più proposto: {}
 Learn	Approfondisci
@@ -58,19 +55,18 @@ Started a new conversation.	Nuova conversazione avviata.
 Status	Stato
 Style set to {}	Stile impostato su {}
 Suggestions are off.	I suggerimenti sono disattivati.
-Suggestions are on: after each answer the next prompt may appear in the box; tab uses it.	I suggerimenti sono attivi: dopo ogni risposta il prossimo prompt può comparire nella casella; tab lo usa.
+Suggestions are on.	I suggerimenti sono attivi.
 System prompt	Prompt di sistema
 System tools	Strumenti di sistema
 The advisor is off.	Il consulente è disattivato.
-The advisor is on: the agent can consult a stronger model, which reads the whole conversation.	Il consulente è attivo: l'agente può consultare un modello più potente, che legge tutta la conversazione.
-The agent's own way of answering	Il modo di rispondere proprio dell'agente
+The advisor is on.	Il consulente è attivo.
 The execute model is now {}	Il modello di esecuzione ora è {}
 The model is busy; try again in a moment.	Il modello è occupato; riprova tra un momento.
 The older conversation was summarized; the latest answer stays as it was.	La parte più vecchia della conversazione è stata riassunta; l'ultima risposta resta com'era.
 The provider reports no plan limits.	Il provider non indica limiti del piano.
 The small model is now {}	Il modello piccolo ora è {}
 There is nothing to compact yet.	Non c'è ancora niente da compattare.
-There is nothing to learn about yet. Turn on /insights to be told when something matters.	Non c'è ancora niente da approfondire. Attiva /insights per sapere quando qualcosa conta.
+There is nothing to learn about yet.	Non c'è ancora niente da approfondire.
 There is nothing to move to the background yet; type /background followed by a task to start one there.	Non c'è ancora niente da spostare in background; scrivi /background seguito da un'attività per avviarne una lì.
 This conversation is now named {}.	Questa conversazione ora si chiama {}.
 Usage	Utilizzo
@@ -79,55 +75,53 @@ Which model?	Quale modello?
 `{}` is not on or off; use /insights on or /insights off	`{}` non è on né off; usa /insights on o /insights off
 `{}` is not on or off; use /suggest on or /suggest off	`{}` non è on né off; usa /suggest on o /suggest off
 already there, left as they were: {}	già presenti, lasciati com'erano: {}
-ask a side question that stays out of the conversation	fai una domanda a parte che resta fuori dalla conversazione
+ask a side question	fai una domanda a parte
 ask something: /btw <question>	chiedi qualcosa: /btw <domanda>
-change the settings: language, output style, advisor, suggestions, insights	cambia le impostazioni: lingua, stile di risposta, consulente, suggerimenti, insights
-choose how the agent answers: concise, proactive, explanatory, learning	scegli come risponde l'agente: concise, proactive, explanatory, learning
-choose the main, small and execute models, and those a plugin adds, and how hard they think: /model small <id>, /model execute <id>, /model <role> <id>, off for the default, /model effort <level>, /model small effort <level>	scegli i modelli principale, piccolo e di esecuzione, e quelli che aggiunge un plugin, e quanto pensano: /model small <id>, /model execute <id>, /model <ruolo> <id>, off per il predefinito, /model effort <level>, /model small effort <level>
-connect or disconnect a provider: /provider <provider> signs in, /provider <provider> key asks for an API key, /provider <provider> off disconnects	connetti o disconnetti un provider: /provider <provider> accede, /provider <provider> key chiede una API key, /provider <provider> off disconnette
+change the settings	cambia le impostazioni
+choose the output style	scegli lo stile di risposta
+choose the models	scegli i modelli
+connect or disconnect a provider	collega o scollega un provider
 context	contesto
 continue an earlier conversation	continua una conversazione precedente
 copied {} into {}; commit them through a pull request, and they take effect the next time the program starts	{} copiati in {}; fai il commit tramite una pull request, e avranno effetto al prossimo avvio del programma
 disconnect this session from the phone	disconnetti questa sessione dal telefono
 effort	impegno
 end the session and quit	termina la sessione ed esci
-every few answers, point out something about this session you should know: /insights on or off	ogni tanto, segnala qualcosa di questa sessione che dovresti sapere: /insights on o off
-follow and drive sessions from the phone app	segui e guida le sessioni dall'app del telefono
-install or remove the bundled language servers: /lsp <language>, /lsp remove <language>	installa o rimuovi i language server inclusi: /lsp <linguaggio>, /lsp remove <linguaggio>
-install the Chrome extension and show the connected browsers	installa l'estensione di Chrome e mostra i browser connessi
-let the agent consult a stronger model that reviews the whole conversation: /advisor on or off	lascia che l'agente consulti un modello più potente che rivede tutta la conversazione: /advisor on o off
-list the connected services and connect a known service or an MCP server: /tools add <name> [url] [TOKEN_VARIABLE]	elenca i servizi connessi e connetti un servizio noto o un server MCP: /tools add <name> [url] [TOKEN_VARIABLE]
-list the skills; copy <names> writes the named skills and agents into the workspace to change them	elenca le skill; copy <nomi> scrive le skill e gli agenti indicati nel workspace per modificarli
+turn the insights on or off	attiva o disattiva gli insights
+follow sessions from the phone	segui le sessioni dal telefono
+install or remove language servers	installa o rimuovi i server di linguaggio
+connect the Chrome extension	collega l'estensione di Chrome
+turn the advisor on or off	attiva o disattiva il consulente
+connect services and MCP servers	collega servizi e server MCP
+list the skills	elenca le skill
 name the skills or agents to copy, as in /skills copy commit plan	indica quali skill o agenti copiare, come in /skills copy commit plan
 mode	modalità
 model	modello
-move this conversation to the background, with an optional task, and list the sessions	sposta questa conversazione in background, con un'attività facoltativa, ed elenca le sessioni
-name this conversation for /resume: /rename <title>, or no title to let the model name it	dai un nome a questa conversazione per /resume: /rename <titolo>, o nessun titolo per farla nominare al modello
+move this conversation to the background	sposta questa conversazione in background
+name this conversation	dai un nome a questa conversazione
 no calls yet	ancora nessuna chiamata
 no model chosen	nessun modello scelto
 no skill or agent named {}	nessuna skill o agente chiamato {}
 provider default	predefinito del provider
 put this session on the phone	porta questa sessione sul telefono
-read the last insight in full, or /learn known if you already know it	leggi l'ultimo insight per intero, o /learn known se lo conosci già
+read the last insight	leggi l'ultimo insight
 remove an installed server	rimuovi un server installato
-say in a sentence or two where this conversation is and what comes next	riassumi in una o due frasi a che punto è la conversazione e cosa viene dopo
+recap this conversation	ricapitola questa conversazione
 session	sessione
 settings	impostazioni
-show how full the context window is	mostra quanto è piena la finestra di contesto
+show the context window	mostra la finestra di contesto
 show the QR code to connect a phone	mostra il codice QR per connettere un telefono
-show the model, mode, session, usage and context	mostra modello, modalità, sessione, utilizzo e contesto
-show the plan limits and what this session spent	mostra i limiti del piano e quanto ha speso questa sessione
+show the session status	mostra lo stato della sessione
+show the limits and the spend	mostra i limiti e la spesa
 start a new conversation	avvia una nuova conversazione
-suggest the next prompt in the empty box after each answer, tab to use it: /suggest on or off	suggerisci il prossimo prompt nella casella vuota dopo ogni risposta, tab per usarlo: /suggest on o off
-summarize the older conversation to free the context window: /compact [what to keep]	riassumi la parte più vecchia della conversazione per liberare la finestra di contesto: /compact [cosa tenere]
-the agents that ask for the execute model	gli agenti che chiedono il modello di esecuzione
+turn the suggestions on or off	attiva o disattiva i suggerimenti
+summarize the older conversation	riassumi la conversazione precedente
 the language of the screen and of the agent's replies: /config language Portuguese, or default	la lingua dello schermo e delle risposte dell'agente: /config language Italian, o default
 this screen cannot reach the sessions the background service runs	questo schermo non raggiunge le sessioni eseguite dal servizio in background
-titles, recaps, suggestions and the explore agent	titoli, riepiloghi, suggerimenti e l'agente explore
 turn remote control off	disattiva il controllo remoto
 unknown command /{}. Type / to see the commands.	comando sconosciuto /{}. Scrivi / per vedere i comandi.
 usage	utilizzo
-watch services and clocks from the daemon and open each run	sorveglia servizi e orari dal daemon e apri ogni esecuzione
+watch services and clocks	sorveglia servizi e orari
 {} credits	{} crediti
 {} from cache	{} dalla cache
 {} in	{} in ingresso
@@ -137,7 +131,7 @@ watch services and clocks from the daemon and open each run	sorveglia servizi e 
 {}, from {}	{}, da {}
 {} cached	{} in cache
 Key for the API	Chiave API
-Address of the API; type it or pick one below	Indirizzo dell'API; scrivilo o scegline uno qui sotto
+Address of the API	Indirizzo dell'API
 Key	Chiave
 use /provider {} <address> with the key in {}	usa /provider {} <indirizzo> con la chiave in {}
 Worktree guardrail	Protezione di worktree
@@ -152,8 +146,8 @@ Memory	Memoria
 Memory index	Indice della memoria
 Open memory folder	Apri la cartella della memoria
 Project rules	Regole del progetto
-Opened {} in {} · To use a different editor, set $EDITOR or $VISUAL	{} aperto in {} · Per usare un altro editor, imposta $EDITOR o $VISUAL
-edit the memory and the rules the agent reads, and turn auto memory on or off	modificare la memoria e le regole che l'agente legge, e attivare o disattivare la memoria automatica
+Opened {} in {}	{} aperto in {}
+edit the memory and the rules	modifica la memoria e le regole
 Installed the plugin {} {}; restart the program to use it.	Plugin {} {} installato; riavvia il programma per usarlo.
 Name the plugin to remove: /plugins remove <name>	Indica il plugin da rimuovere: /plugins remove <nome>
 Plugins	Plugin
@@ -162,7 +156,7 @@ Removed the plugin {}; it stops at the next start of the program.	Plugin {} rimo
 installed; starts with the program	installato; parte con il programma
 offers {}	offre {}
 remove an installed plugin	rimuovi un plugin installato
-see, install and remove plugins: AI providers, connectors, remote control, relay	vedi, installa e rimuovi plugin: provider di IA, connettori, controllo remoto, relay
+install and remove plugins	installa e rimuovi i plugin
 context up to {}	contesto fino a {}
 Acceptance rate	Tasso di accettazione
 Agent	Agente
@@ -173,7 +167,6 @@ Code smell density	Densità di code smell
 Compaction rate	Tasso di compattazione del contesto
 Cost per resolved task	Costo per attività risolta
 Delivery	Consegna
-Each message is recorded as a task from this version on.	Da questa versione, ogni messaggio viene registrato come un'attività.
 Estimated cost	Costo stimato
 Guardrails	Guardrail
 Human edit rate	Tasso di modifica umana
@@ -218,7 +211,7 @@ no connector is named {}; add it with /tools	nessun connettore si chiama {}; agg
 not set	non impostato
 provider error	errore del provider
 result delivered	risultato consegnato
-show how the agent works across sessions: tokens, tools, tasks, pull requests and code; /metrics 7d, all or session	mostra come lavora l'agente tra le sessioni: token, strumenti, attività, pull request e codice; /metrics 7d, all o session
+show the metrics	mostra le metriche
 this session	questa sessione
 {} ({} still found in git)	{} ({} ancora in git)
 {} per KLOC ({} found)	{} per KLOC ({} trovati)
@@ -228,33 +221,25 @@ this session	questa sessione
 Approvals asked	Approvazioni richieste
 Calls declined	Chiamate rifiutate
 Calls interrupted	Chiamate interrotte
-Churn counts the lines of the agent's commits.	Il churn conta le righe dei commit dell'agente.
 Churn: lines added	Churn: righe aggiunte
 Churn: lines removed	Churn: righe rimosse
 Churn: net lines	Churn: saldo righe
-Densities are per thousand lines of code.	Le densità sono per mille righe di codice.
-Human edits: commits pushed to its pull request after it opened.	Modifica umana: commit inviati alla pull request dopo l'apertura.
 Questions asked	Domande poste
-Regression: an agent commit that was reverted.	Regressione: un commit dell'agente che è stato annullato.
-Rework: a fix by someone else on its files within 14 days.	Rilavorazione: correzione di altri sui suoi file entro 14 giorni.
-Set metrics.smells and metrics.vulnerabilities in	Imposta metrics.smells e metrics.vulnerabilities in
-config.json to read them from a connector.	config.json per leggerle da un connettore.
 By subagents	Dai subagenti
 Code mode	Modalità codice
 Code mode turned {}; it takes effect when the program starts again	Modalità codice {}; vale al prossimo avvio del programma
 none	nessuno
 {} set up	{} configurati
 Hide secrets from the model	Nascondere i segreti al modello
-switch to plan mode: /plan, or /plan <task> to start planning it	passare alla modalità di pianificazione: /plan, o /plan <attività> per iniziare a pianificarla
+switch to plan mode	passa alla modalità piano
 this harness has no plan mode	questo harness non ha una modalità di pianificazione
-add a folder outside the workspace to it for this session: /add-dir <folder>	aggiunge allo spazio di lavoro, per questa sessione, una cartella esterna: /add-dir <cartella>
+add a folder to this session	aggiungi una cartella a questa sessione
 {} is now part of the workspace for this session.	{} ora fa parte dello spazio di lavoro in questa sessione.
 {} model	Modello {}
 The {} model is now {}	Il modello {} ora è {}
 Installing the plugin	Installazione del plugin
 Name the plugin to update: /plugins update <name>	Indica il plugin da aggiornare: /plugins update <nome>
 Name where the plugin comes from: /plugins install <owner/repo>[/plugin][@tag], an https:// git address or a folder	Indica da dove viene il plugin: /plugins install <proprietario/repo>[/plugin][@tag], un indirizzo git https:// o una cartella
-No plugin is installed; /plugins install <owner/repo> installs one	Nessun plugin è installato; /plugins install <proprietario/repo> ne installa uno
 The plugin was not installed.	Il plugin non è stato installato.
 The plugin was not updated.	Il plugin non è stato aggiornato.
 Updated the plugin {} to {}; restart the program to use it.	Plugin {} aggiornato a {}; riavvia il programma per usarlo.
@@ -264,8 +249,8 @@ install a plugin from GitHub, a git address or a folder	installare un plugin da 
 update a plugin to its latest release	aggiornare un plugin all'ultimo release
 Workflows	Workflow
 cancelling {}	annullamento di {}
-list the workflows and their runs; <run> shows one, signal <run> <name> and cancel <run> act on it	elenca i workflow e le loro esecuzioni; <run> ne mostra una, signal <run> <name> e cancel <run> agiscono su di essa
-no workflow yet: write one in {}/workflows/<name>/	ancora nessun workflow: scrivine uno in {}/workflows/<name>/
+list the workflows and their runs	elenca i workflow e le loro esecuzioni
+no workflow yet	ancora nessun workflow
 sent {} to {}	{} inviato a {}
 started {0} in the background; /workflows {0} shows how it goes	{0} avviato in background; /workflows {0} mostra come procede
 use /workflows, /workflows <run>, /workflows signal <run> <name> [<json>] or /workflows cancel <run>	usa /workflows, /workflows <run>, /workflows signal <run> <name> [<json>] o /workflows cancel <run>
@@ -278,7 +263,7 @@ The web page did not start.	La pagina web non è partita.
 The web page of {} is on {}	La pagina web di {} è su {}
 The web page of {} was not running.	La pagina web di {} non era attiva.
 Web	Web
-open in the browser the web page an installed plugin serves	aprire nel browser la pagina web di un plugin installato
+open a plugin's web page	apri la pagina web di un plugin
 open the web page of this plugin	aprire la pagina web di questo plugin
 stop the web page	fermare la pagina web
 Could not open a browser here. Open this address:	Impossibile aprire un browser qui. Apri questo indirizzo:

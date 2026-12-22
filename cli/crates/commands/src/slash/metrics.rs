@@ -13,9 +13,7 @@ impl Command for Metrics {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "show how the agent works across sessions: tokens, tools, tasks, pull requests and code; /metrics 7d, all or session"
-        )
+        tr!("show the metrics")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

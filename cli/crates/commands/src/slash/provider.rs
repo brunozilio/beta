@@ -12,9 +12,7 @@ impl Command for Provider {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "connect or disconnect a provider: /provider <provider> signs in, /provider <provider> key asks for an API key, /provider <provider> off disconnects"
-        )
+        tr!("connect or disconnect a provider")
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

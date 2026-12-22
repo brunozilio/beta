@@ -12,9 +12,7 @@ impl Command for Insights {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "every few answers, point out something about this session you should know: /insights on or off"
-        )
+        tr!("turn the insights on or off")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {
@@ -35,9 +33,7 @@ impl Command for Insights {
         };
         crate::switches::set(&mut app.session, crate::switches::INSIGHTS, on)?;
         let said = if on {
-            tr!(
-                "Insights are on: every few answers the model checks for something you should know, and says it only when it matters."
-            )
+            tr!("Insights are on.")
         } else {
             tr!("Insights are off.")
         };

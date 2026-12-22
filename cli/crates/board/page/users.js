@@ -19,14 +19,14 @@ function last(person, people) {
 }
 
 export function whyRole(person, people) {
-  if (person.from === "sso") return t("Roles of people who sign in with the company account come from its groups; change them there");
+  if (person.from === "sso") return t("Set by the company account");
   if (person.from === "owner") return t("The owner's role cannot change");
   if (person.you) return t("You cannot change your own role");
   return last(person, people) ? t("The last administrator stays an administrator") : "";
 }
 
 export function whyAccess(person, people) {
-  if (person.from === "sso") return t("Access of people who sign in with the company account is set by the company");
+  if (person.from === "sso") return t("Set by the company account");
   if (person.from === "owner") return t("The owner always has access");
   if (person.you) return t("You cannot deactivate yourself");
   return person.active && last(person, people) ? t("The last administrator stays active") : "";
@@ -78,7 +78,6 @@ function confirmOff(person, anchor, sure) {
   const back = dialog({
     title: t("Deactivate {}'s access?", shownName(person)),
     mark: face(person),
-    body: h("p.us-note", {}, t("{} is signed out and cannot sign in. The role and the tasks are kept.", shownName(person))),
     foot: [h("button.btn.ghost", { type: "button", onclick: close }, t("Cancel")), go],
     close,
   });
@@ -116,7 +115,7 @@ function invite({ ask, toast }, anchor, done) {
 
   function shown(made) {
     const copy = h("button.btn", { type: "button", onclick: () => navigator.clipboard?.writeText(made.key).then(() => toast(t("Copied"))) }, icon("copy"), t("Copy"));
-    replace(form, h("p.us-note", {}, t("{} signs in with this name and password, shown only now.", made.name)), h("div.us-key", {}, h("code", {}, made.key), copy));
+    replace(form, h("p.us-note", {}, t("Password of {}, shown only now", made.name)), h("div.us-key", {}, h("code", {}, made.key), copy));
     replace(back.querySelector(".dlg-foot"), h("button.btn.primary", { type: "button", onclick: close }, t("Done")));
     copy.focus();
   }

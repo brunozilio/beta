@@ -200,10 +200,7 @@ pub fn run(loaded: Loaded, language: &str) -> Result<(), String> {
             (ACCOUNTS, accounts),
             ("tools", tools(host.config.as_ref(), &source)),
             ("catalog", catalog(&loaded.catalog)),
-            (
-                "roles",
-                models::roles(&session, &loaded.brought.roles, language),
-            ),
+            ("roles", models::roles(&session, &loaded.brought.roles)),
             ("models", models::offered(&mut session)),
         ]);
         writeln!(std::io::stdout(), "{}", all.to_json()).map_err(|error| error.to_string())

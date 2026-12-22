@@ -37,7 +37,6 @@ the watches are not running: {}	les veilles ne tournent pas : {}
 There is nothing to rewind.	Il n'y a rien à annuler.
 this computer has no network address; join a Wi-Fi network or a VPN and try again	cet ordinateur n'a pas d'adresse réseau ; rejoignez un réseau Wi-Fi ou un VPN et réessayez
 This is the session you are in; leave it with ctrl+c.	C'est la session où vous êtes ; quittez-la avec ctrl+c.
-This waits until you finish in the browser.	Ceci attend que vous terminiez dans le navigateur.
 waiting for your answer	attend votre réponse
 working	en cours
 Yes	Oui
@@ -195,7 +194,6 @@ SSO is not set up on this server yet.	Le SSO n'est pas encore configuré sur ce 
 Could not open a browser here. Open this link on any device:	Impossible d'ouvrir un navigateur ici. Ouvrez ce lien sur n'importe quel appareil :
 Paste the address	Coller l'adresse
 Address the browser ended on	Adresse sur laquelle le navigateur s'est arrêté
-If the browser ends on a page that does not load, copy its address and paste it here.	Si le navigateur s'arrête sur une page qui ne se charge pas, copiez son adresse et collez-la ici.
 Finishing the sign-in…	Finalisation de la connexion…
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update met ce programme à la dernière version ; pour le serveur, utilisez {0} cloud update.
 Cannot find this program to update it: {}	Impossible de trouver ce programme pour le mettre à jour : {}
@@ -249,12 +247,12 @@ Listening and speaking now run {}; it takes effect from the next /voice	Écouter
 The voice is now {}; it is heard from the next /voice	La voix est maintenant {} ; elle parle à partir du prochain /voice
 Turning the voice on...	Activation de la voix...
 Voice	Voix
-Voice on, {0}, with {1}: speak and pause to send; speak over the answer to cut it short. /voice stops.	Voix activée, {0}, avec {1} : parlez puis faites une pause pour envoyer ; parlez par-dessus la réponse pour l'interrompre. /voice l'arrête.
+Voice on, {0}, with {1}.	Voix activée, {0}, avec {1}.
 Voice runs	La voix tourne
 Voice turned off.	Voix désactivée.
 on the server	sur le serveur
 on this computer	sur cet ordinateur
-talk with the agent out loud; /voice again stops	parler à voix haute avec l'agent ; /voice à nouveau l'arrête
+talk with the agent out loud	parler avec l'agent à voix haute
 the microphone gives only silence; allow this terminal in System Settings, Privacy & Security, Microphone, and try /voice again	le micro ne donne que du silence ; autorisez ce terminal dans Réglages Système, Confidentialité et sécurité, Microphone, puis réessayez /voice
 the voice is not on this computer yet; run {} voice download	la voix n'est pas encore sur cet ordinateur ; lancez {} voice download
 the voice stopped while starting	la voix s'est arrêtée pendant son démarrage

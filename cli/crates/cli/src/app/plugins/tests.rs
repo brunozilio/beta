@@ -333,7 +333,7 @@ fn a_plugin_lends_its_tools_hooks_and_model_roles_and_a_taken_one_is_named() {
         assert!(said.contains(named), "{named}\n{said}");
     }
     let shelf = Shelf::new("/nowhere", Vec::new(), Vec::new()).with_roles(loaded.brought.roles);
-    assert_eq!(shelf.models()[0].about, "the auditors");
+    assert_eq!(shelf.models()[0].name, "audit");
 }
 
 #[test]

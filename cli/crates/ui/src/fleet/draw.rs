@@ -135,8 +135,7 @@ impl Fleet {
         if rows.is_empty() {
             return vec![format!(
                 "{INDENT}{}",
-                view.theme
-                    .dim(tr!("No sessions yet: describe a task below to start one"))
+                view.theme.dim(tr!("No sessions yet"))
             )];
         }
         let titled = view.title_width(rows);

@@ -12,7 +12,7 @@ impl Command for Web {
     }
 
     fn description(&self) -> &'static str {
-        tr!("open in the browser the web page an installed plugin serves")
+        tr!("open a plugin's web page")
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

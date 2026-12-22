@@ -10,13 +10,13 @@
         {
           "key": "JIRA_USER",
           "header": "E-mail",
-          "title": "E-mail of the account that owns the token: the service account's e-mail in admin.atlassian.com, or your own for a personal API token",
+          "title": "E-mail of the account",
           "secret": false
         },
         {
           "key": "JIRA_TOKEN",
           "header": "Token",
-          "title": "Jira API token, kept hidden. In admin.atlassian.com open Directory › Service accounts, create one with the Jira app role and add it to the spaces it works in, then Create credentials › API token with the scopes read:jira-work write:jira-work; Atlassian shows it only once",
+          "title": "API token",
           "secret": true
         }
       ],
@@ -51,7 +51,7 @@
         {
           "key": "ZEPHYR_TOKEN",
           "header": "Token",
-          "title": "Zephyr Scale API token, kept hidden. Sign in to Jira as the user it acts as, open ⚙ › Apps › Zephyr API Access Tokens and generate one",
+          "title": "API token",
           "secret": true
         }
       ],
@@ -73,13 +73,13 @@
         {
           "key": "CONFLUENCE_USER",
           "header": "E-mail",
-          "title": "E-mail of your Atlassian account",
+          "title": "E-mail of the account",
           "secret": false
         },
         {
           "key": "CONFLUENCE_TOKEN",
           "header": "Token",
-          "title": "Confluence API token, kept hidden. Create it at id.atlassian.com › Security › API tokens; Atlassian shows it only once",
+          "title": "API token",
           "secret": true
         }
       ],
@@ -103,7 +103,7 @@
         {
           "key": "FIGMA_TOKEN",
           "header": "Token",
-          "title": "Figma personal access token, kept hidden. In Figma open Settings › Security › Personal access tokens and create one with the file_content:read scope",
+          "title": "Personal access token",
           "secret": true
         }
       ],
@@ -138,8 +138,8 @@
           "Accept": "application/json"
         }
       },
-      "signin_label": "Sign in with Figma: your own account, as Figma's desktop app does",
-      "token_label": "Use a personal access token",
+      "signin_label": "Sign in with Figma",
+      "token_label": "Personal access token",
       "probes": [
         {
           "path": "/v1/me",
@@ -171,7 +171,7 @@
         {
           "key": "SONAR_TOKEN",
           "header": "Token",
-          "title": "SonarQube token, kept hidden. In SonarQube open My Account › Security and generate a user token",
+          "title": "User token",
           "secret": true
         }
       ],
@@ -191,8 +191,8 @@
         "path": "/sonarlint/api/token",
         "field": "token"
       },
-      "signin_label": "Sign in with SonarQube in the browser: it hands over a user token",
-      "token_label": "Use a user token you generate yourself",
+      "signin_label": "Sign in with SonarQube",
+      "token_label": "User token",
       "probes": [
         {
           "path": "/api/users/current",
@@ -244,13 +244,13 @@
         {
           "key": "DD_API_KEY",
           "header": "API key",
-          "title": "Datadog API key, kept hidden. In Datadog open Organization Settings › API Keys › New Key, named after this service so it can be revoked on its own",
+          "title": "API key",
           "secret": true
         },
         {
           "key": "DD_APP_KEY",
           "header": "App key",
-          "title": "Datadog application key, kept hidden. An admin creates a service account with the Datadog Read Only Role in Organization Settings › Service Accounts, then New Key in its panel; it is shown only once",
+          "title": "Application key",
           "secret": true
         }
       ],
@@ -287,8 +287,8 @@
           }
         ]
       },
-      "signin_label": "Sign in with Datadog in the browser: its MCP server, as you",
-      "token_label": "Use a service account: its API key and application key, the REST API",
+      "signin_label": "Sign in with Datadog",
+      "token_label": "Service account",
       "probes": [
         {
           "path": "/api/v1/validate",
@@ -306,7 +306,7 @@
     {
       "service": "datadog",
       "name": "datadog-sre",
-      "label": "Datadog alerts, each investigated by the sre agent",
+      "label": "Datadog alerts",
       "path": "/api/v1/monitor/search?query=status%3Aalert&per_page=100",
       "items": "monitors",
       "key": "id",

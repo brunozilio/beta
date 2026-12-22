@@ -32,7 +32,7 @@ export function mountScim(node, { ask, took }) {
 
   function shown() {
     const copy = h("button.btn", { type: "button", onclick: () => navigator.clipboard?.writeText(token).catch(() => {}) }, icon("copy"), t("Copy"));
-    return h("li.set-item.idp-token", {}, h("p.us-note", {}, t("Shown only now. Paste it in your identity provider.")), h("div.us-key", {}, h("code", {}, token), copy));
+    return h("li.set-item.idp-token", {}, h("p.us-note", {}, t("Shown only now")), h("div.us-key", {}, h("code", {}, token), copy));
   }
 
   function endpoint(place) {
@@ -55,7 +55,7 @@ export function mountScim(node, { ask, took }) {
     if (!told) return;
     const on = told.directory.on;
     const place = told.places?.scim;
-    const sub = on ? (place ? "" : t("Set the server's address to reach it")) : t("Off");
+    const sub = on ? (place ? "" : t("No server address")) : t("Off");
     const toggle = h("input", { type: "checkbox", role: "switch", checked: on, disabled: busy, "aria-label": t("Directory (SCIM)"), onchange: (event) => turn(event.target.checked) });
     const named = h("span.set-two", {}, h("span.set-name", {}, t("Only people in the directory may sign in")), sub ? h("span.set-sub", {}, sub) : null);
     const rows = [h("li.set-item", {}, h("label.set-line.set-toggle", {}, h("span.set-tile", {}, icon("team")), named, toggle))];

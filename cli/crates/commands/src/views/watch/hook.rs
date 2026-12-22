@@ -11,33 +11,21 @@ const HEADER: &str = "X-Hub-Signature-256";
 fn steps() -> Vec<Step> {
     let signed = tr!("HMAC-SHA256 of the body").to_string();
     vec![
-        step(
-            tr!("Name"),
-            tr!("A short name: lowercase letters, digits and dashes"),
-        ),
-        step(
-            tr!("Prompt"),
-            tr!("What each run does with the event, as you would ask it"),
-        ),
+        step(tr!("Name"), tr!("Name")),
+        step(tr!("Prompt"), tr!("Prompt")),
         Step {
             choices: vec![tr!("No signature").to_string(), signed.clone()],
-            ..step(
-                tr!("Signature"),
-                tr!("Whether the sender signs each event with a shared secret"),
-            )
+            ..step(tr!("Signature"), tr!("Signature"))
         },
         Step {
             fills: vec![(HEADER.to_string(), HEADER.to_string())],
             needs: Some((2, signed.clone())),
-            ..step(tr!("Header"), tr!("The header the signature comes in"))
+            ..step(tr!("Header"), tr!("Header"))
         },
         Step {
             secret: true,
             needs: Some((2, signed)),
-            ..step(
-                tr!("Secret"),
-                tr!("The secret the sender signs with, kept hidden"),
-            )
+            ..step(tr!("Secret"), tr!("Secret"))
         },
     ]
 }
@@ -82,11 +70,7 @@ pub fn on_a_webhook(app: &mut App) -> Result<String, String> {
         return Ok(String::new());
     };
     let made = watch(app, &answers)?;
-    let said = saved(app, &made)?;
-    Ok(format!(
-        "{said} {}",
-        tr!("Its address shows when you open it in /watch.")
-    ))
+    saved(app, &made)
 }
 
 pub fn reached(app: &App, name: &str, hook: &Hook) -> String {

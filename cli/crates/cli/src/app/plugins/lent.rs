@@ -71,7 +71,6 @@ fn models(brought: &mut Brought, opened: &mut Opened, problems: &mut Vec<String>
             brought.roles.push(Role {
                 plugin: plugin.clone(),
                 name,
-                about: offered.about,
             });
         }
     }

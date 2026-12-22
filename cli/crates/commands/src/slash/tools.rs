@@ -15,9 +15,7 @@ impl Command for Tools {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "list the connected services and connect a known service or an MCP server: /tools add <name> [url] [TOKEN_VARIABLE]"
-        )
+        tr!("connect services and MCP servers")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

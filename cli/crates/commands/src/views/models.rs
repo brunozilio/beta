@@ -101,23 +101,13 @@ fn label(app: &App, role: Role) -> String {
             app.session.effort()
         ),
         Role::Small => format!(
-            "{title}  {} · {}  {}",
+            "{title}  {} · {}",
             shown(chosen(app, SMALL_MODEL)),
-            small_effort(app.session.section(SMALL_EFFORT)),
-            tr!("titles, recaps, suggestions and the explore agent")
+            small_effort(app.session.section(SMALL_EFFORT))
         ),
-        Role::Execute => format!(
-            "{title}  {}  {}",
-            shown(chosen(app, EXECUTE_MODEL)),
-            tr!("the agents that ask for the execute model")
-        ),
+        Role::Execute => format!("{title}  {}", shown(chosen(app, EXECUTE_MODEL))),
         Role::Plugged(at) => {
-            let offered = plugged(app, at);
-            format!(
-                "{title}  {}  {}",
-                shown(chosen(app, &offered.key())),
-                words::translate(&offered.about)
-            )
+            format!("{title}  {}", shown(chosen(app, &plugged(app, at).key())))
         }
     }
 }

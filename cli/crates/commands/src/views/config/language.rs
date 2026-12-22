@@ -31,16 +31,12 @@ pub(super) fn pick_language(app: &mut App) -> Result<(), String> {
 }
 
 fn language_label(name: &str, current: &str) -> String {
-    let about = match name {
-        DEFAULT => format!("  {}", tr!("the language you write in")),
-        _ => String::new(),
-    };
     let mark = if name.eq_ignore_ascii_case(current) {
         tr!("  (current)")
     } else {
         ""
     };
-    format!("{name}{about}{mark}")
+    format!("{name}{mark}")
 }
 
 fn typed_language(app: &mut App) -> Result<(), String> {
@@ -60,7 +56,7 @@ pub(super) fn set_language(app: &mut App, wanted: &str) -> Result<(), String> {
     words::choose(chosen_language(app));
     app.menus(&[]);
     let said = match chosen_language(app) {
-        DEFAULT => tr!("The agent replies in the language you write in").to_string(),
+        DEFAULT => tr!("The agent replies in your language").to_string(),
         language => tr!("The agent replies in {} from the next message", language),
     };
     app.console.brief(&said)
@@ -71,5 +67,5 @@ pub(super) fn chosen_language<'a>(app: &'a App) -> &'a str {
 }
 
 fn language_title() -> &'static str {
-    tr!("Language of the screen and of the agent's replies")
+    tr!("Language")
 }

@@ -22,10 +22,6 @@ impl Style for Concise {
         "concise"
     }
 
-    fn description(&self) -> &'static str {
-        "Terse answers that lead with the result, without preamble or narration"
-    }
-
     fn instructions(&self) -> &'static str {
         INSTRUCTIONS
     }

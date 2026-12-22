@@ -18,7 +18,7 @@ fn metrics_add_up_the_saved_sessions_tools_guardrails_and_tasks() {
         "Tool error rate           14.3%  (1/7)",
         "Pull requests opened",
         "Lines of code",
-        "metrics.smells",
+        "not set",
     ] {
         assert!(page.contains(expected), "{expected}: {page}");
     }

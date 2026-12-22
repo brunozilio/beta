@@ -11,7 +11,6 @@ fn every_style_has_a_unique_name_a_description_and_instructions() {
     names.sort_unstable();
     names.dedup();
     assert_eq!(names.len(), styles.len());
-    assert!(styles.iter().all(|style| !style.description().is_empty()));
     assert!(styles.iter().all(|style| style.instructions().len() > 200));
 }
 

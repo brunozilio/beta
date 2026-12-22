@@ -19,8 +19,6 @@ test("the columns carry the stage names while keeping the ids the server moves c
       ["done", "shipped", "Shipped"],
     ],
   );
-  assert.equal(STAGES[0].empty(), "Describe a task below");
-  assert.equal(STAGES[2].empty, undefined);
 });
 
 test("a card that works, waits on a person or failed says so in a word or two with its glyph", () => {

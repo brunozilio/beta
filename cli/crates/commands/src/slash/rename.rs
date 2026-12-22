@@ -10,9 +10,7 @@ impl Command for Rename {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "name this conversation for /resume: /rename <title>, or no title to let the model name it"
-        )
+        tr!("name this conversation")
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
