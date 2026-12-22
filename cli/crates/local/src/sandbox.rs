@@ -11,13 +11,13 @@ mod mounts;
 mod places;
 mod shared;
 
-use places::{complained, drain, under, unique};
+pub(crate) use places::temporary;
+use places::{HOME, complained, drain, under, unique};
 use shared::{LAY, VARIABLE};
 
 const READY: Duration = Duration::from_secs(600);
 const POLL: Duration = Duration::from_millis(100);
 const PROCESSES: &str = "1024";
-const HOME: &str = "/tmp";
 const ENTER: &str = "echo $$ > \"/tmp/.run-$RUN_ID\"; exec sh -c \"$0\" sh \"$1\"";
 const END: &str = "n=0; while [ ! -s \"/tmp/.run-$0\" ] && [ $n -lt 40 ]; do sleep 0.05; n=$((n+1)); done; kill -KILL -- \"-$(cat \"/tmp/.run-$0\")\" 2>/dev/null; rm -f \"/tmp/.run-$0\"";
 
@@ -164,7 +164,7 @@ impl Sandbox {
             if let Ok(Some(_)) = child.try_wait() {
                 return Err(format!("the sandbox did not start: {}", complained(child)));
             }
-            if self.answers(&name) {
+            if self.answers(&name, &["true"]) {
                 drain(&mut child);
                 return Ok(Running {
                     name,
@@ -179,9 +179,10 @@ impl Sandbox {
         Err("the sandbox took over ten minutes to start; pull its image first".to_string())
     }
 
-    fn answers(&self, name: &str) -> bool {
+    fn answers(&self, name: &str, asked: &[&str]) -> bool {
         Command::new(&self.settings.runtime)
-            .args(["exec", name, "true"])
+            .args(["exec", name])
+            .args(asked)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -223,8 +224,16 @@ impl Sandbox {
         folder: &str,
         env: &[(&str, &str)],
     ) -> Result<(Command, Beyond), String> {
-        self.holds(folder)?;
+        let own = temporary(folder);
+        if !own {
+            self.holds(folder)?;
+        }
         let container = self.container()?;
+        if own && !self.answers(&container, &["test", "-d", folder]) {
+            return Err(format!(
+                "{folder} is not a folder of the sandbox; run the command in an existing folder"
+            ));
+        }
         let run = self.runs.fetch_add(1, Ordering::SeqCst).to_string();
         let mut inside = Command::new(&self.settings.runtime);
         inside.args(["exec", "-i", "-w", folder]);
