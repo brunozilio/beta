@@ -14,6 +14,7 @@ use crate::store::Store;
 use crate::tasks;
 use crate::undo::checkpointed;
 use crate::value::{figure, object, set, string, text};
+use access::People;
 use json::Value;
 use sdk::ports::Random;
 use std::fs;
@@ -35,6 +36,7 @@ pub struct Flow {
     pub data: PathBuf,
     pub noted: Noted,
     pub roster: Arc<Roster>,
+    pub people: Arc<dyn People>,
 }
 
 fn drafted(card: &Card, path: Option<&str>) -> String {

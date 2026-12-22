@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
 
@@ -106,6 +107,13 @@ test("the squad's name in the top bar opens the squads only where it is asked to
   assert.deepEqual(picked, [button]);
   top.update(trail({ name: "board" }, { workspace: "Payments", title: "" }));
   assert.equal(top.element.querySelector(".crumb-pick"), null);
+});
+
+test("a narrow timeline keeps the room of the dock under its last answer", () => {
+  const sheet = readFileSync(new URL("../page/timeline.css", import.meta.url), "utf8");
+  const paddings = [...sheet.matchAll(/^\s*\.timeline \{([^}]*)\}/gm)].map((found) => found[1]).filter((rule) => rule.includes("padding"));
+  assert.equal(paddings.length, 2);
+  for (const rule of paddings) assert.match(rule, /var\(--dock-room\)/);
 });
 
 test("the stage in the header is its icon alone, named with its state where only the colour would tell it", () => {
