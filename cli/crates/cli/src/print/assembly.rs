@@ -26,7 +26,7 @@ pub fn served<W: Write + Send>(
     let kept = app.kept();
     resume(&mut app.session, &kept, asked.resume.as_deref())?;
     if app.session.calls() > 0 {
-        printer.tell_aside(told::whole(app.session.id(), &app.session.spend().total()));
+        printer.tell_aside(told::whole(app.session.id(), &app.session.spend()));
     }
     board::serve(&mut app, printer, asked)
 }

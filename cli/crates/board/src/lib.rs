@@ -110,6 +110,7 @@ mod trust;
 mod trusting;
 mod undo;
 mod value;
+mod verdicts;
 mod waking;
 mod web;
 mod working;

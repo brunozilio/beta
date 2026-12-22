@@ -1,7 +1,8 @@
 use crate::showing::left_out;
 use crate::value::{figure, object, string};
 use json::Value;
-use runs::{GATE, Run};
+pub use runs::GATE;
+use runs::Run;
 use sdk::cut::wrong;
 
 mod runs;
@@ -131,7 +132,7 @@ fn judged(run: &Run, (output, ok): (&str, bool), whole: bool) -> Option<(bool, O
     }
     match (known, ended) {
         (_, Some(false)) if run.known || seen.is_some() => Some((false, None)),
-        (Some(counts), _) => some(&counts).then_some((ok, known)),
+        (Some(counts), _) => some(&counts).then_some((true, known)),
         (None, Some(true)) => run.known.then_some((true, None)),
         (None, None) => {
             let clean = ok && !output.lines().any(wrong);
@@ -155,24 +156,6 @@ pub fn outcome(command: &str, (output, ok): (&str, bool), whole: bool) -> Option
         ("wide", figure(run.wide)),
     ]);
     Some(object(fields))
-}
-
-fn sum(tests: &Value) -> f64 {
-    let count = |name: &str| tests.get(name).and_then(Value::as_f64).unwrap_or(0.0);
-    count("passed") + count("failed")
-}
-
-pub fn replaces(new: &Value, kept: &Value) -> bool {
-    let wide = |tests: &Value| tests.get("wide").and_then(Value::as_f64).unwrap_or(0.0);
-    let same = |name: &str| new.get(name) == kept.get(name);
-    if same("command") {
-        let less = new.get("passed").is_none() && kept.get("passed").is_some();
-        return !(less && same("ok") && same("job") && new.get("job").is_some());
-    }
-    if wide(new) != wide(kept) {
-        return wide(new) > wide(kept);
-    }
-    wide(new) >= GATE as f64 || sum(new) >= sum(kept)
 }
 
 #[cfg(test)]

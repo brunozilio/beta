@@ -243,7 +243,6 @@ export function dialogCard(item, send) {
     switch (dialog.kind) {
       case "choose":
       case "watch":
-      case "offer":
         parts.push(head(dialog.title), body(dialog.body), ...list(dialog.choices || [], done, kept), actions(done));
         break;
       case "code":

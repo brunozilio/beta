@@ -23,6 +23,7 @@ fn each_model_call_tells_what_it_spent_as_it_ends() {
         took: 1,
         usage: sdk::Usage {
             input: Some(12),
+            cache_read: Some(900),
             output: Some(3),
             ..Default::default()
         },
@@ -33,20 +34,39 @@ fn each_model_call_tells_what_it_spent_as_it_ends() {
     let held = spending.0.into_inner().unwrap();
     assert_eq!(
         String::from_utf8(held).unwrap(),
-        "{\"type\":\"spent\",\"session\":\"one\",\"usage\":{\"input\":12,\"output\":3,\"cost\":0.5}}\n"
+        "{\"type\":\"spent\",\"session\":\"one\",\"usage\":{\"calls\":1,\"input\":12,\"output\":3,\"cache_read\":900,\"cache_write\":0,\"cost\":0.5,\"priced\":true}}\n"
     );
 }
 
 #[test]
-fn a_session_picked_up_again_tells_all_it_spent_before() {
-    let total = harness::Spent {
-        calls: 2,
-        input: 30,
-        output: 4,
-        ..Default::default()
+fn a_session_picked_up_again_tells_all_it_spent_before_and_whether_its_cost_is_known() {
+    let call = |cost: Option<f64>| Call {
+        part: "main".to_string(),
+        model: "p:m".to_string(),
+        at: 0,
+        took: 1,
+        usage: sdk::Usage {
+            input: Some(3),
+            cache_read: Some(900),
+            ..Default::default()
+        },
+        cost,
+        task: None,
     };
-    let line = super::whole("one", &total);
-    assert_eq!(line.get("whole"), Some(&json::Value::Bool(true)));
-    let usage = line.get("usage").unwrap();
-    assert_eq!(usage.get("input").and_then(json::Value::as_f64), Some(30.0));
+    let told = |calls: Vec<Call>| {
+        let line = super::whole("one", &harness::Spend::new(calls));
+        assert_eq!(line.get("whole"), Some(&json::Value::Bool(true)));
+        let usage = line.get("usage").unwrap();
+        (
+            usage.get("cache_read").cloned(),
+            usage.get("priced").cloned(),
+        )
+    };
+    let sum = Some(json::Value::Number(1800.0));
+    let known = |known: bool| Some(json::Value::Bool(known));
+    assert_eq!(
+        told(vec![call(Some(0.5)), call(Some(0.5))]),
+        (sum.clone(), known(true))
+    );
+    assert_eq!(told(vec![call(Some(0.5)), call(None)]), (sum, known(false)));
 }
