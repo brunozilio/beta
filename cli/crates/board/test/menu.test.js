@@ -136,6 +136,18 @@ test("a filtered menu shows its key in the field, numbers its rows, ticks the cu
   assert.equal(document.activeElement, anchor);
 });
 
+test("a menu goes with the screen it belongs to when the browser goes back, and leaves the focus alone", () => {
+  const body = fakeDom();
+  const anchor = element();
+  body.append(anchor);
+  openMenu({ anchor, label: "Merge method", groups });
+  const box = body.querySelector(".sel");
+  window.dispatchEvent(new Event("popstate"));
+  assert.equal(box.isConnected, false);
+  assert.equal(anchor.getAttribute("aria-expanded"), "false");
+  assert.notEqual(document.activeElement, anchor);
+});
+
 test("the models of each provider sit under one heading with its logo, and searching a provider keeps its models", () => {
   const body = fakeDom();
   const anchor = element();
