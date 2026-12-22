@@ -44,6 +44,8 @@ test("the header of a review marks what is left, then sends the notes, then lead
   assert.equal(reviewStep({ kind: "open", why: "" }, false), "open");
   assert.equal(reviewStep({ kind: "open", why: "Wait" }, false), "");
   assert.equal(reviewStep({ kind: "pull", why: "" }, false), "");
+  assert.equal(reviewStep({ kind: "mark", why: "" }, true, 2), "fix");
+  assert.equal(reviewStep({ kind: "mark", why: "" }, false, 1), "mark");
 });
 
 function menu() {

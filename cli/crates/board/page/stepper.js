@@ -1,5 +1,6 @@
 import { h } from "./dom.js";
 import { glyph } from "./glyphs.js";
+import { logo } from "./logos.js";
 import { stageMark } from "./stages.js";
 import { t } from "./words.js";
 
@@ -26,6 +27,7 @@ export function stepRow(each, onStep) {
   const said = read ? t("Reviewed") : SAID[each.state]?.();
   const inside = [
     h("span.step-i", said ? { role: "img", "aria-label": said } : {}, MARKS[each.state]()),
+    each.brand ? logo(each.brand, "step-logo") : null,
     h("span.step-name", {}, each.name),
     each.side ? h("span.step-side", {}, each.side) : null,
   ];

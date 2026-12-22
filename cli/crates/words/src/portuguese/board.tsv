@@ -591,8 +591,6 @@ Clean up|start	Limpar
 What should {} build first?	O que {} deve construir primeiro?
 Answer|verb	Responder
 Plan|verb	Planejar
-Agrees on {} of {} clusters	Concorda com {} de {} grupos
-Agrees on {} of {} files	Concorda com {} de {} arquivos
 Ask again	Pedir de novo
 Ask {} to fix	Corrigir com o {}
 Ignore	Ignorar
@@ -996,3 +994,5 @@ Reading failed	Leitura falhou
 Passed|tests	Passaram
 Failed|tests	Falharam
 Review|verb	Revisar
+Fix all	Corrigir tudo
+sent every finding to be fixed	enviou todos os achados para corrigir

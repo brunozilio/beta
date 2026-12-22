@@ -86,6 +86,7 @@ test("Merge stays at hand in Review, never as its main action", () => {
 
 test("the task tells the reading and what it found in its stages and its timeline, beside the files", async () => {
   const { navOf } = await import("../page/stagenav.js");
+  const { stepRow } = await import("../page/stepper.js");
   const { readyRow } = await import("../page/prrows.js");
   const diff = "diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-a\n+b\n";
   const { parse } = await import("../page/patch.js");
@@ -95,6 +96,9 @@ test("the task tells the reading and what it found in its stages and its timelin
   const running = card({ opinion: { id: "o", state: "running" } });
   assert.deepEqual(listed(running), [["Second opinion", "work"], ["a.ts", "todo"]]);
   assert.deepEqual(listed(card()), [["a.ts", "todo"]]);
+  const alone = navOf({ card: card({ opinion: { id: "o", state: "running", model: "openai:gpt-5.4", by: { id: "server" } } }), doc: { diff, stage: -1, picked: "" }, look: "activity", reading }).find((one) => one.id === "review").steps[0];
+  assert.deepEqual([alone.name, alone.brand], ["gpt-5.4", "openai"]);
+  assert.equal(stepRow(alone).children[0].children.length, 3);
   assert.equal(readyRow(running).textContent, "Reading the changes…");
   assert.equal(readyRow(card({ opinion: read({ findings: found("open") }) })).textContent, "1 finding");
   assert.equal(readyRow(card()).textContent, "Changes ready");
