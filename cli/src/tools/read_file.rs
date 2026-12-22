@@ -182,8 +182,9 @@ fn numbered(text: &str, offset: usize, limit: usize) -> String {
     let last = offset - 1 + shown.len();
     let mut out = shown.join("\n");
     if last < total {
+        out.push('\n');
         out.push_str(&format!(
-            "\n... {} more lines; read on with offset {}",
+            "... {} more lines; read on with offset {}",
             total - last,
             last + 1
         ));

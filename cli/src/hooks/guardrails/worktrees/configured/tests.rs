@@ -40,7 +40,7 @@ fn every_harness_file_of_a_root_that_is_no_checkout_asks_the_person_before_it_is
     ] {
         let asked = rail.confirm(&edit(&[&filled(path)]).get());
         assert!(
-            asked.is_some_and(|reason| reason.contains("allow it only if")),
+            asked.is_some_and(|reason| reason.contains("Accept only if")),
             "{path}"
         );
         assert!(
@@ -131,7 +131,7 @@ fn a_durable_schedule_that_starts_a_workflow_asks_the_person() {
     let durable = r#"{"cron":"0 9 * * *","durable":true,"workflow":"release"}"#;
     let held = read(&[]);
     let asked = rail.confirm(&held.with_args(durable).named("CronCreate").get());
-    assert!(asked.is_some_and(|reason| reason.contains("durable schedule")));
+    assert!(asked.is_some_and(|reason| reason.contains("nobody watching")));
     let session = r#"{"cron":"0 9 * * *","prompt":"check the build"}"#;
     let held = read(&[]);
     assert_eq!(

@@ -3,6 +3,7 @@ use super::{Asked, Format, args, hosted, printer, warn};
 use crate::app::plugins::Loaded;
 use crate::app::startup::veil;
 use builtin::agents::choices::Choices;
+use builtin::hooks::language::{DEFAULT_LANGUAGE, LANGUAGE_KEY};
 use builtin::signin::Signins;
 use harness::{Parts, Session};
 use std::io::{Read, Write};
@@ -22,6 +23,13 @@ pub fn asked(given: &[String]) -> Result<Option<Asked>, String> {
         format: Format::Jsonl,
         ..asked
     }))
+}
+
+fn language(asked: &Asked) -> &str {
+    let mut given = asked.settings.iter();
+    let found = given.find(|(key, _)| key == LANGUAGE_KEY);
+    let found = found.and_then(|(_, value)| value.as_str());
+    found.filter(|name| *name != DEFAULT_LANGUAGE).unwrap_or("")
 }
 
 pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
@@ -47,7 +55,7 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         };
         let mut session = Session::open(parts, &host.core)?;
         pinned(&mut session, &signins, asked)?;
-        let title = commands::side::named(&mut session, &request);
+        let title = commands::side::named(&mut session, &request, language(asked));
         let title = title.unwrap_or_else(|why| {
             warn(&[why]);
             String::new()

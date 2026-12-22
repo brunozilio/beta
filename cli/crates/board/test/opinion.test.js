@@ -36,6 +36,7 @@ test("asking waits for the agent and for the request before it", () => {
     all(".rv-op-go")[0].click();
     assert.deepEqual(heard, []);
     assert.equal(all(".rv-op-go")[0].getAttribute("aria-disabled"), "true");
+    assert.equal(all(".rv-op-go")[0].getAttribute("data-tip"), more.busy ? null : "Wait for the agent to finish");
   }
 });
 
@@ -61,6 +62,7 @@ test("points left out are said and never read as an agreement", () => {
   const { text } = shown(done({ findings: [], left: 2 }));
   assert.equal(text(".rv-op-said"), null);
   assert.equal(text(".rv-op-note"), "2 points fell outside the changes");
+  assert.equal(shown(done({ left: 2 })).text(".rv-op-note"), null);
 });
 
 test("a finding is plain text that leads to its line, and is sent or put away only by whoever drives", () => {
@@ -79,7 +81,7 @@ test("a finding is plain text that leads to its line, and is sent or put away on
   assert.equal(watching.all(".btn").length, 0);
 });
 
-test("a sent finding follows its note, an ignored one is only counted", () => {
+test("a sent finding follows its note, an ignored one leaves the list", () => {
   const sent = finding({ state: "sent", thread: "t" });
   assert.equal(fateOf(finding(), []), "");
   assert.equal(fateOf(sent, []), "Sent");
@@ -89,7 +91,7 @@ test("a sent finding follows its note, an ignored one is only counted", () => {
   const { text, all } = shown(done({ findings: [sent, finding({ id: "f2", state: "ignored" })] }));
   assert.equal(all(".rv-op-find").length, 1);
   assert.equal(all(".rv-op-row").length, 0);
-  assert.equal(text(".rv-op-note"), "1 ignored");
+  assert.equal(text(".rv-op-note"), null);
 });
 
 test("changes that moved on mark it outdated, claim no agreement and offer to ask again", () => {

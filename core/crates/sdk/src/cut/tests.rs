@@ -33,7 +33,7 @@ fn lines_that_look_like_errors_in_the_middle_are_kept_up_to_a_count() {
     text.push_str(&"thread 'main' panicked at src/lib.rs\n".repeat(30));
     text.push_str(&numbered(300, 4));
     let out = cut(&text, 5_000, "read the log");
-    assert!(out.contains("; 20 of them look like errors:\n[ERROR] Tests run: 3"));
+    assert!(out.contains("... 20 of them look like errors:\n[ERROR] Tests run: 3"));
     assert!(out.contains("Caused by: java.lang.IllegalStateException: boom\n"));
     assert_eq!(out.matches("panicked").count(), 18);
     assert!(out.contains("panicked at src/lib.rs\n... the last lines:\nline 0221\n"));

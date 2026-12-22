@@ -6,14 +6,18 @@ use json::Value;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
+mod frames;
+mod told;
+
 const ENGLISH: &str = "en";
+const AGENT: &str = "Agent";
 const CONNECTORS: &str = "Connectors";
 const KEPT: usize = 20_000;
 const MARKS: &[char] = &[' ', '⛁', '⛶', '⛝', '‹', '›', '●', '○', '✓', '•'];
 const BETWEEN: &str = " · ";
 const UNANSWERED: &str = ": no answer";
-const BLOCKED: &str = "blocked by the ";
-const REASON: &str = " guardrail: ";
+const UNKNOWN: &str =
+    "A protection of this project wants your answer first. Look at what is asked before accepting.";
 const CHOSEN: [&str; 8] = [
     RESOLVE,
     REPAIR,
@@ -67,6 +71,11 @@ impl Showing {
         let said = words::translate_in(self.0, words);
         memo.insert(key, said.clone());
         said
+    }
+
+    fn why(self, words: &str) -> String {
+        let known = words::reason(self.0, words);
+        known.unwrap_or_else(|| self.exact(UNKNOWN))
     }
 
     fn printed(self, words: &str) -> String {
@@ -148,7 +157,7 @@ impl Showing {
     }
 
     fn ask(self, item: &mut Value) {
-        reword(item, "reason", &|words| self.told(words));
+        reword(item, "reason", &|words| self.why(words));
         match text(item, "ask") {
             "permission" => reword(item, "answer", &|words| self.told(words)),
             "question" => reword(item, "answer", &|words| match words {
@@ -198,23 +207,22 @@ impl Showing {
         });
     }
 
-    fn refused(self, item: &mut Value) {
+    fn outcome(self, item: &mut Value) {
+        let name = match text(item, "kind") {
+            "agent" => AGENT,
+            _ => text(item, "name"),
+        };
         let words = text(item, "output").trim();
-        if words.is_empty() || words.contains('\n') {
-            return;
-        }
-        let whole = words.strip_prefix(BLOCKED);
-        let whole = whole.and_then(|rest| rest.split_once(REASON));
-        let reason = whole.map_or(words, |(_, reason)| reason);
-        if self.told(reason) != reason {
-            set(item, "told", string(self.told(words)));
+        let failed = text(item, "status") == "failed";
+        if let Some(said) = told::outcome(self.0, (name, words), failed) {
+            set(item, "told", string(said));
         }
     }
 
     fn item(self, item: &mut Value) {
         match text(item, "kind") {
             "note" | "error" => reword(item, "text", &|words| self.told(words)),
-            "tool" | "agent" if text(item, "status") == "failed" => self.refused(item),
+            "tool" | "agent" => self.outcome(item),
             "console" => reword(item, "text", &|words| self.printed(words)),
             "user" => reword(item, "text", &|words| self.chosen(words)),
             "verdict" => reword(item, "said", &|words| self.chosen(words)),

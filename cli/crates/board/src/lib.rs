@@ -77,6 +77,7 @@ mod showing;
 mod snippet;
 mod spaces;
 mod spawning;
+mod speaking;
 mod squad;
 mod state;
 mod stays;

@@ -95,3 +95,15 @@ fn an_area_gives_its_texts_and_those_of_the_board_s_page_are_never_templates() {
     assert!(area("en", "board").is_empty() && area("de", "nowhere").is_empty());
     assert_eq!(translate_in("de", "Ana formatting"), "Ana formatting");
 }
+
+#[test]
+fn every_guardrail_has_words_a_person_knows_in_every_language() {
+    for language in LANGUAGES {
+        let code = language.codes[0];
+        for (name, label) in crate::GUARDS {
+            assert_ne!(crate::tr_in(code, label), label, "{code} {name}");
+        }
+        let unknown = "the git guardrail asks: something no catalog holds";
+        assert_eq!(crate::reason(code, unknown), None);
+    }
+}

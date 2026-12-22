@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parse } from "../page/patch.js";
-import { clustersOf, left, reviewed, startOf, stepped, tabsOf, touched, waiting } from "../page/reviewmap.js";
+import { clustersOf, left, reviewed, startOf, stepped, tabsOf, touched } from "../page/reviewmap.js";
 import { picturesOf } from "../page/reviewshots.js";
 
 const file = (path) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-a\n+b\n`;
@@ -31,16 +31,13 @@ test("a review map becomes clusters of the files in the diff, the start one firs
   assert.deepEqual(clustersOf(MAP, []), []);
 });
 
-test("a cluster is reviewed once all its files are viewed, and what is left gates the verdict", () => {
+test("a cluster is reviewed once all its files are viewed, and what is left is counted", () => {
   const clusters = clustersOf(MAP, FILES);
   const seen = new Set(["api/vault.ts", "web/Toggle.tsx"]);
   const viewed = (path) => seen.has(path);
   assert.equal(reviewed(clusters[0], viewed), true);
   assert.equal(reviewed(clusters[1], viewed), false);
   assert.equal(left(clusters, viewed), 2);
-  assert.equal(waiting(clusters, FILES, viewed), "2 clusters left");
-  assert.equal(waiting([], FILES, viewed), "2 files left");
-  assert.equal(waiting(clusters, FILES, () => true), "");
 });
 
 test("only a cluster with captures or flows offers those tabs, and stepping stays inside the list", () => {

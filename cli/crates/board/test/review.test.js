@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parse } from "../page/patch.js";
 import { fakeDom } from "./fakedom.js";
-import { approveBlocked, bubblesView, chipsOf, deliverBlocked, fingerprint, mergeBlocked, openOn, openThreads, pending, rowsOf, sendBlocked, totals, viewedNow } from "../page/reviewfiles.js";
+import { bubblesView, chipsOf, fingerprint, openOn, openThreads, pending, rowsOf, totals, viewedNow } from "../page/reviewfiles.js";
 
 const DIFF = "diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,4 +1,5 @@\n keep\n-one\n-two\n+uno\n+dos\n+tres\n tail\ndiff --git a/b.rs b/b.rs\nnew file mode 100644\n--- /dev/null\n+++ b/b.rs\n@@ -0,0 +1 @@\n+fn b() {}\n";
 const drive = { approve: true, drive: true, manage: false };
@@ -48,29 +48,6 @@ test("reactions show as counted chips in a fixed order, marked when one is mine"
   assert.deepEqual(chips.map((chip) => [chip.kind, chip.count, chip.mine]), [["+1", 2, true], ["rocket", 1, false]]);
   assert.deepEqual(chips[0].names, ["Ana", "Ivo"]);
   assert.deepEqual(chipsOf(undefined, "ana"), []);
-});
-
-test("merging says why it cannot happen yet", () => {
-  const pull = (more) => ({ pull: { number: 4, state: "OPEN", checks: "passing", ...more } });
-  assert.equal(mergeBlocked(pull({}), drive), "");
-  assert.equal(mergeBlocked(pull({}), look), "Your role may not merge");
-  assert.equal(mergeBlocked(pull({ checks: "failing" }), drive), "Checks are failing");
-  assert.equal(mergeBlocked(pull({ checks: "pending" }), drive), "Checks are still running");
-  assert.equal(mergeBlocked(pull({ state: "CLOSED" }), drive), "The pull request is closed");
-  assert.equal(mergeBlocked(pull({ state: "MERGED" }), drive), "Already merged");
-  assert.equal(mergeBlocked({ pull: null }, drive), "There is no pull request yet");
-});
-
-test("sending, approving and opening a pull request each say why they wait", () => {
-  assert.equal(sendBlocked(0, drive), "Add a note on a changed line first");
-  assert.equal(sendBlocked(2, look), "Your role may not message the agent");
-  assert.equal(sendBlocked(2, drive), "");
-  assert.equal(approveBlocked({ column: "done" }, drive), "Already done");
-  assert.equal(approveBlocked({ column: "review" }, drive), "");
-  assert.equal(deliverBlocked({ state: "running" }, drive), "Wait for the agent to finish");
-  assert.equal(deliverBlocked({ state: "waiting" }, drive), "Answer the agent first");
-  assert.equal(deliverBlocked({ state: "idle" }, drive), "");
-  assert.equal(deliverBlocked({ state: "idle" }, look), "Your role may not open pull requests");
 });
 
 test("each open thread is a bubble beside the face of whoever opened it, a sent one quieter, and a click shows it on its line", () => {

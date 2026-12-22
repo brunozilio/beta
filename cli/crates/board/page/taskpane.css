@@ -10,11 +10,9 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 body.resizing iframe { pointer-events: none !important; }
 
 .task-stages.shut + .sash::before { left: 0; width: 10px; cursor: e-resize; }
-.sash:has(+ .changes.shut)::before { left: -10px; width: 10px; cursor: w-resize; }
-.task-stages.shut + .sash::after, .sash:has(+ .changes.shut)::after { top: 50%; bottom: auto; height: 36px; margin-top: -18px; width: 4px; border-radius: 2px; background-color: var(--ring); transition-delay: 0s; }
+.task-stages.shut + .sash::after { top: 50%; bottom: auto; height: 36px; margin-top: -18px; width: 4px; border-radius: 2px; background-color: var(--ring); transition-delay: 0s; }
 .task-stages.shut + .sash::after { left: 3px; }
-.sash:has(+ .changes.shut)::after { left: -7px; }
-.task-stages.shut + .sash:is(:hover, :focus-visible, .dragging)::after, .sash:has(+ .changes.shut):is(:hover, :focus-visible, .dragging)::after { background-color: var(--unread); height: 56px; margin-top: -28px; }
+.task-stages.shut + .sash:is(:hover, :focus-visible, .dragging)::after { background-color: var(--unread); height: 56px; margin-top: -28px; }
 
 .view-pane { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .pane-body { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; }

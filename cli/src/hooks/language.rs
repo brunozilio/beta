@@ -58,7 +58,7 @@ impl Hook for Language {
     }
 
     fn agents(&self) -> Agents {
-        Agents::Main
+        Agents::All
     }
 
     fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {

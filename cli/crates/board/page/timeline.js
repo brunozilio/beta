@@ -167,7 +167,7 @@ function command(item, ctx, verb, card, job) {
   const ask = ctx.asks?.get(item.id);
   const tests = job ? job.tests : item.tests;
   const said = job ? jobSaid(job, isRunning(card)) : tests && item.status !== "running" ? testsSaid(tests) : outcome(item);
-  const printed = job ? { ...item, output: job.text } : item;
+  const printed = job?.text ? { ...item, output: job.text, told: "" } : item;
   const copy = String(printed.output ?? "").trim() || text;
   const body = () => codeCard({ className: "inset", label: labelOf(item), copy, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, output(printed, ctx)) });
   const name = item.name === "Monitor" ? String(input.description || input.command || input.ws?.url || "") : within(text, ctx.root);

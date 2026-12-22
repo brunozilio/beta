@@ -344,12 +344,7 @@ Show {} more lines above	Afficher {} lignes de plus au-dessus
 Review|view	Revue
 Show stages	Afficher les étapes
 Hide stages	Masquer les étapes
-Add a note on a changed line first	Ajoutez d'abord une note sur une ligne modifiée
-Already done	Déjà terminée
-Already merged	Déjà fusionnée
 Back to the task	Retour à la tâche
-Checks are failing	Les vérifications échouent
-Checks are still running	Les vérifications sont encore en cours
 Checks passing	Vérifications réussies
 Deleted	Supprimé
 Mark as viewed	Marquer comme vu
@@ -370,16 +365,10 @@ Review	Relecture
 Sending…	Envoi…
 Sent	Envoyée
 Squash and merge	Squash et fusionner
-The pull request is closed	La pull request est fermée
-There is no pull request yet	Il n'y a pas encore de pull request
 View PR	Voir la PR
 Viewed	Vu
 Wait for the agent to finish	Attendez que l'agent termine
 Working changes	Modifications en cours
-Your role may not close tasks	Votre rôle ne permet pas de fermer des tâches
-Your role may not merge	Votre rôle ne permet pas de fusionner
-Your role may not message the agent	Votre rôle ne permet pas d'écrire à l'agent
-Your role may not open pull requests	Votre rôle ne permet pas d'ouvrir des pull requests
 {} note sent to the agent	{} note envoyée à l'agent
 {} notes sent to the agent	{} notes envoyées à l'agent
 {} of {} viewed	{} sur {} vus
@@ -410,7 +399,6 @@ Changed since	Modifié depuis
 Cluster reviewed	Groupe relu
 Flows	Parcours
 Mark reviewed	Marquer comme relu
-{} of {} reviewed	{} sur {} relus
 Next step	Étape suivante
 Next cluster	Groupe suivant
 Reply to {}	Répondre à {}
@@ -419,10 +407,6 @@ Other changes	Autres changements
 Preview	Aperçu
 Undo	Annuler
 What changes	Ce qui change
-{} cluster left	Il reste {} groupe
-{} clusters left	Il reste {} groupes
-{} file left	Il reste {} fichier
-{} files left	Il reste {} fichiers
 {} of {} clusters reviewed	{} sur {} groupes relus
 Toggle sidebar	Afficher ou masquer la barre latérale
 Go to	Aller à
@@ -569,7 +553,6 @@ Send {} notes	Envoyer {} notes
 Someone	Quelqu'un
 edited	modifié
 {} comments	{} commentaires
-{} open thread	{} conversation ouverte
 {} open threads	{} conversations ouvertes
 Deployed to {}	Déployé sur {}
 Deploy failed on {}	Échec du déploiement sur {}
@@ -623,7 +606,6 @@ Second opinion	Deuxième avis
 Second opinion ready	Deuxième avis prêt
 {} file too big to read	{} fichier trop gros pour être lu
 {} files too big to read	{} fichiers trop gros pour être lus
-{} ignored	{} ignoré(s)
 {} point fell outside the changes	{} point hors des changements
 {} points fell outside the changes	{} points hors des changements
 Here {}, usually {}	Ici depuis {}, normal : {}
@@ -920,20 +902,18 @@ Someone unknown	Une personne inconnue
 {} records	{} enregistrements
 checked the task's folder	a vérifié le dossier de la tâche
 Steps	Étapes
-Show panel	Afficher le panneau
-Hide panel	Masquer le panneau
+Show changes	Afficher les modifications
+Hide changes	Masquer les modifications
 Panel	Panneau
 Progress	Progression
 Models	Modèles
 Asked for changes	A demandé des modifications
-Checking for conflicts	Recherche de conflits
 Conflict	Conflit
 Conflict with {}	Conflit avec {}
 Failing: {}	Échec : {}
 Fix the check	Corriger le check
 Fixing the check…	Correction du check…
 Merge #{}	Fusionner #{}
-No checks	Aucun check
 Passed|checks	Réussi
 Ready to merge	Prêt à fusionner
 Resolve conflict	Résoudre le conflit

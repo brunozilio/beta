@@ -47,7 +47,7 @@ impl Tool for Bash {
             optional(
                 "description",
                 Schema::String,
-                "Clear, concise description of what this command does in active voice, in 5 to 10 words",
+                "Clear, concise description of what this command does in active voice, in 5 to 10 words. The person reads it: write it in their language",
             ),
             optional(
                 "timeout",

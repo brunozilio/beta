@@ -809,3 +809,8 @@ test("in a long task only the rows that changed are built again", async () => {
   document.createElement = made;
   assert.equal(draw([...items, { id: "new", kind: "text", text: "More" }]).length, first.length + 1);
 });
+
+test("what the program said of a call that worked is shown as told, and a command's own output as it is", () => {
+  assert.equal(outcome({ status: "done", output: "Started bg_1 in the background.", told: "bg_1 começou em segundo plano." }).text, "bg_1 começou em segundo plano.");
+  assert.equal(outcome({ status: "done", output: "one\ntwo" }).text, "two");
+});

@@ -29,10 +29,19 @@ fn system(main: bool) -> Option<Update> {
 }
 
 #[test]
-fn a_chosen_language_ends_the_main_prompt_only() {
+fn a_chosen_language_ends_the_prompt_of_the_main_agent_and_of_every_other() {
     let told = format!("You help.\n\n{LANGUAGE} Portuguese.");
-    assert_eq!(system(true), Some(Update::System(told)));
-    assert_eq!(system(false), None);
+    assert_eq!(system(true), Some(Update::System(told.clone())));
+    assert_eq!(system(false), Some(Update::System(told)));
+    for named in [
+        "plan",
+        "task list",
+        "agents you start",
+        "description of each command",
+        "commits",
+    ] {
+        assert!(LANGUAGE.contains(named), "{named}");
+    }
 }
 
 #[test]

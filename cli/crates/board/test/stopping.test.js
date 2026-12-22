@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mergeBlocked } from "../page/reviewfiles.js";
 import { agentBusy, moving, removing } from "../page/stopping.js";
 
 function answering(answer) {
@@ -11,13 +10,11 @@ function answering(answer) {
 
 const card = (state) => ({ state, title: "Cart", pull: { state: "OPEN", checks: "passing" } });
 
-test("an agent that works or waits holds the merge back, saying which", () => {
-  const drive = { drive: true };
+test("an agent that works or waits holds the next step back, saying which", () => {
   assert.equal(agentBusy(card("idle")), "");
-  assert.equal(mergeBlocked(card("idle"), drive), "");
   assert.equal(agentBusy({ ...card("idle"), fixing: { what: "conflict" } }), "Wait for the agent to finish");
-  assert.equal(mergeBlocked(card("running"), drive), "Wait for the agent to finish");
-  assert.equal(mergeBlocked(card("waiting"), drive), "Answer the agent first");
+  assert.equal(agentBusy(card("running")), "Wait for the agent to finish");
+  assert.equal(agentBusy(card("waiting")), "Answer the agent first");
 });
 
 test("closing a task under its agent takes one confirmation, which stops the agent", () => {

@@ -1,5 +1,4 @@
 import { h } from "./dom.js";
-import { agentBusy } from "./stopping.js";
 import { t } from "./words.js";
 
 export const METHODS = ["merge", "squash", "rebase"];
@@ -69,35 +68,6 @@ export function keyOf(anchor) {
 
 export function openOn(threads, path, anchor) {
   return (threads || []).find((thread) => !thread.outdated && !thread.resolved && thread.path === path && keyOf(thread) === keyOf(anchor)) || null;
-}
-
-export function mergeBlocked(card, may) {
-  if (!may.drive) return t("Your role may not merge");
-  const pull = card?.pull;
-  if (!pull) return t("There is no pull request yet");
-  if (pull.state === "MERGED") return t("Already merged");
-  if (pull.state === "CLOSED") return t("The pull request is closed");
-  if (agentBusy(card)) return agentBusy(card);
-  if (pull.checks === "failing") return t("Checks are failing");
-  if (pull.checks === "pending") return t("Checks are still running");
-  return "";
-}
-
-export function sendBlocked(count, may) {
-  if (!may.drive) return t("Your role may not message the agent");
-  if (!count) return t("Add a note on a changed line first");
-  return "";
-}
-
-export function approveBlocked(card, may) {
-  if (!may.drive) return t("Your role may not close tasks");
-  if (card?.column === "done") return t("Already done");
-  return "";
-}
-
-export function deliverBlocked(card, may) {
-  if (!may.drive) return t("Your role may not open pull requests");
-  return agentBusy(card);
 }
 
 export function bubblesView(threads, { face, waiting, onReveal }) {

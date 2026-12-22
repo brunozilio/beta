@@ -3,7 +3,7 @@ import { createKept, place } from "./kept.js";
 import { createPressing } from "./pressing.js";
 import { api, attempt, card as cardOf, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
-import { asideFold, asideOf, counter, slideIn } from "./aside.js";
+import { asideOf, slideIn } from "./aside.js";
 import { createLive } from "./live.js";
 import { createPullBlock } from "./pullblock.js";
 import { FIXES, fixNow } from "./pulls.js";
@@ -23,7 +23,7 @@ import { nodesByItem } from "./explored.js";
 import { retry } from "./inboxitem.js";
 import { draftOn, judge, planOf, planWaits } from "./planbar.js";
 import { annotated } from "./plandoc.js";
-import { focusDock, refreshDock } from "./composer.js";
+import { focusDock } from "./composer.js";
 import { planKey } from "./dock.js";
 import { startTask, taskActions } from "./taskmenu.js";
 import { keepPlace, nearby } from "./pinned.js";
@@ -44,19 +44,15 @@ export function mountSession(root, id, pane) {
   const inner = h("div.timeline-inner");
   scroller.append(inner);
   const centre = h("section.task-centre", { tabindex: "-1", "aria-label": t("Conversation") }, scroller);
-  const changesFold = asideFold(id, () => changes.element, () => asideChanged());
-  const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, shut: changesFold.shut, onShut: changesFold.onShut, lines: linesOf(id) });
-  changesFold.paint();
+  const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, lines: linesOf(id) });
   const models = createTaskModels(id);
   const progress = createProgress((item) => (pane.settle(), pick(item)));
-  const figuresOf = counter();
   const pulled = createPullBlock({ id, read: () => pane.reading.counted(), onReview: () => pane.stage("review") });
   changes.element.append(pulled.element);
   root.append(centre, changes.sash, changes.element);
   changes.element.hidden = true;
   changes.sash.hidden = true;
-  changes.sash.dataset.show = t("Show panel");
-  pane.side({ edge: "end", element: changes.element, fold: changesFold, show: t("Show panel"), hide: t("Hide panel") });
+  pane.side({ edge: "end", element: changes.element, show: t("Show changes"), hide: t("Hide changes") });
 
   const current = () => cardOf(id);
   const follow = createFollow(scroller);
@@ -373,19 +369,17 @@ export function mountSession(root, id, pane) {
     paintChanges(current());
     settled = true;
     pane.stages();
-    refreshDock();
   }
 
   function paintChanges(card) {
     const summary = card ? slot("summary", { card }) : null;
-    const kind = asideOf(card, view);
-    const shown = kind || changesFold.chosen() || pane.narrow();
+    const shown = asideOf(card, view);
     if (card?.worktree && view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
-    if (card && shown) {
+    if (shown) {
       progress.paint(card);
       models.paint();
       pulled.update();
-      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view), lead: progress.element, foot: [models.element, summary].filter(Boolean), bare: kind !== "files" });
+      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view) && !pulled.reviews(), lead: progress.element, foot: [models.element, summary].filter(Boolean), bare: shown !== "files" });
     }
     if (changes.element.hidden === !shown) return;
     const show = () => {
@@ -397,17 +391,6 @@ export function mountSession(root, id, pane) {
     slideIn({ inner, side: changes.element, still: still.matches || !shown }, () => (follow.still() ? keepPlace(scroller, inner, show) : show()));
     follow.settle();
   }
-
-  function asideChanged() {
-    paintChanges(current());
-    refreshDock();
-  }
-
-  function asideOn() {
-    return pane.narrow() ? pane.over() === "end" : !changes.element.hidden && !changesFold.shut();
-  }
-
-  view.panel = () => ({ figures: figuresOf(view.diff), on: asideOn(), toggle: () => (pane.narrow() ? pane.flip("end") : changesFold.onShut(asideOn())) });
 
   function openFile(path) {
     pane.reveal("end");

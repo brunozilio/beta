@@ -225,20 +225,6 @@
 .pick-others i + i { margin-left: -4px; }
 .pick-others i .icon { width: 11px; height: 11px; }
 
-.drop.aside-pick { height: 30px; margin-left: 2px; font-weight: 400; }
-.drop.aside-pick[hidden] { display: none; }
-.drop.aside-pick .icon { flex: none; width: 16px; height: 16px; }
-.drop.aside-pick[aria-expanded="true"] { background: none; }
-.aside-said { display: inline-flex; gap: 6px; font-variant-numeric: tabular-nums; }
-.aside-said:empty { display: none; }
-.drop .aside-said > span { flex: none; overflow: visible; }
-@container (max-width: 560px) { .aside-files { display: none; } }
-.drop.aside-pick { position: relative; }
-@container (max-width: 440px) {
-  .drop .aside-said > span { display: none; }
-  .drop.aside-pick .aside-said:not(:empty) { position: absolute; top: calc(50% - 12px); right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--unread); }
-}
-
 .sel.pick > .sel-list { display: none; }
 .sel.pick > .sel-head { display: block; padding: 8px; border: 0; }
 .grid-row { display: grid; grid-template: "name model dots level" 40px / minmax(76px, auto) minmax(0, 1fr) auto 76px; align-items: center; column-gap: 8px; padding: 0 6px; font-size: var(--type-ui); color: var(--text); }

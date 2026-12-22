@@ -1,8 +1,10 @@
+mod made;
 mod settings;
 
 use super::moves::pieces;
 use super::secrets::globbed::alike;
 use super::secrets::lexer::{LOOSE, Token, tokens};
+use super::spelled::every;
 use super::workspace::{expanded, resolve};
 use json::Value;
 use sdk::Attempt;
@@ -79,7 +81,7 @@ impl GitFolders {
                 key => format!("the git setting {key}"),
             };
             return Some(format!(
-                "this sets {what}, which names a program that a later git command runs, even one that only reads; allow it only if you asked for this change"
+                "this sets {what}, which makes later git commands run a program. Accept only if you asked for this"
             ));
         }
         if attempt.read_only {
@@ -94,19 +96,28 @@ impl GitFolders {
             .first()
             .cloned()
             .unwrap_or_else(|| resolve(attempt.root, ""));
-        let named = command
-            .map(mentioned)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|piece| self.placed(&place, &piece));
+        let made = command.map(made::folders).unwrap_or_default();
+        let own = |piece: &String| {
+            let written = every(command.unwrap_or_default(), piece);
+            !written.is_empty() && written.iter().all(|each| made::below(&made, each))
+        };
+        let named = command.map(mentioned).unwrap_or_default().into_iter();
+        let named = named.filter(|piece| !own(piece));
         let mut seen = Vec::new();
-        let path = declared
-            .iter()
-            .cloned()
-            .chain(named)
-            .find(|path| inside(attempt.files, path, &mut seen))?;
+        let mut held = |path: &String| inside(attempt.files, path, &mut seen);
+        let shown = match declared.iter().find(|path| held(path)) {
+            Some(path) => path.clone(),
+            None => {
+                let mut named = named.map(|piece| (self.placed(&place, &piece), piece));
+                let (path, piece) = named.find(|(path, _)| held(path))?;
+                match piece.contains(LOOSE) {
+                    true => every(command.unwrap_or_default(), &piece).join(", "),
+                    false => path,
+                }
+            }
+        };
         Some(format!(
-            "this writes {path}, inside a git folder, whose configuration, hooks and attributes name programs that a later git command runs, even one that only reads; allow it only if you asked for this change"
+            "this writes in {shown}, inside a git folder, where a change can make later git commands run a program. Accept only if you asked for this"
         ))
     }
 }
