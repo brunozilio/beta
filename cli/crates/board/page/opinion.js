@@ -132,6 +132,8 @@ export function opinionView(ctx) {
     );
   }
   const again = drive ? askRow(t("Ask again"), ctx) : null;
+  const same = ctx.readers.includes(opinion.model) ? { ...ctx, reader: opinion.model } : ctx;
+  if (opinion.state === "failed" && drive) return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), askRow(t("Try again"), same));
   if (opinion.state === "failed") return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), again);
   const stale = outdated(opinion, print);
   const said = verdictOf(opinion, { ...ctx, stale });

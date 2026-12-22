@@ -988,5 +988,10 @@ Differs	Es gibt Unterschiede
 wrote to an agent	hat einem Agenten geschrieben
 Suggested priority	Vorgeschlagene Priorität
 suggested the task's priority	hat die Priorität der Aufgabe vorgeschlagen
+finished a review	hat ein Review abgeschlossen
+reopened a review	hat ein Review wieder geöffnet
+{} finding	{} Befund
+{} findings	{} Befunde
+Reading failed	Lesen fehlgeschlagen
 Passed|tests	Bestanden
 Failed|tests	Fehlgeschlagen

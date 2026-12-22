@@ -9,6 +9,7 @@ use json::Value;
 
 const OWING: &str = "owing";
 pub const TITLE: &str = "title";
+pub const READING: &str = "reading";
 pub const FOLDER: &str = "folder";
 
 pub fn owe(card: &mut Card, name: &str, mut step: Value) {
@@ -27,7 +28,7 @@ pub fn step(card: &Card, name: &str) -> Option<Value> {
 }
 
 pub fn owing(card: &Card) -> bool {
-    [TITLE, ISSUE, FOLDER]
+    [TITLE, ISSUE, FOLDER, READING]
         .iter()
         .any(|name| step(card, name).is_some())
 }
@@ -80,6 +81,7 @@ impl Flow {
     pub(crate) fn caught_up(&self, id: &str) {
         self.issue_moved(id, true);
         self.cleared(id);
+        self.read_due(id);
         let Ok(card) = self.card(id) else {
             return;
         };

@@ -1,8 +1,10 @@
 use crate::card::EFFORTS;
+use crate::reviewing::OFF;
 use crate::value::{object, set, string, text};
 use json::Value;
 
 pub const TIERS: [&str; 3] = ["execute", "review", "small"];
+const REVIEW: &str = "review";
 const PARTS: [&str; 2] = ["model", "effort"];
 
 fn entry(model: &str, effort: &str) -> Option<Value> {
@@ -24,7 +26,8 @@ fn gathered(each: impl Fn(&str) -> Option<Value>) -> Value {
 pub fn read(given: &Value, known: impl Fn(&str) -> bool) -> Value {
     gathered(|tier| {
         let wanted = given.get(tier)?;
-        let model = Some(text(wanted, "model")).filter(|model| known(model));
+        let model = Some(text(wanted, "model"))
+            .filter(|model| known(model) || (tier == REVIEW && *model == OFF));
         let effort = Some(text(wanted, "effort")).filter(|effort| EFFORTS.contains(effort));
         entry(model.unwrap_or(""), effort.unwrap_or(""))
     })
@@ -58,7 +61,9 @@ pub fn settings(tiers: &Value) -> Vec<String> {
         .filter_map(|tier| Some((tier, tiers.get(tier)?)));
     let lines = named.flat_map(|(tier, chosen)| {
         let given = PARTS.map(|part| (part, text(chosen, part)));
-        let given = given.into_iter().filter(|(_, value)| !value.is_empty());
+        let off = move |value: &str| tier == REVIEW && value == OFF;
+        let given = given.into_iter();
+        let given = given.filter(move |(_, value)| !value.is_empty() && !off(value));
         given.map(move |(part, value)| format!("{tier}_{part}={value}"))
     });
     lines.collect()

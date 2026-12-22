@@ -41,3 +41,11 @@ fn a_person_s_own_choices_lie_over_the_server_s_part_by_part() {
         r#"{"small":{"model":"a:one","effort":"high"},"execute":{"model":"b:two"}}"#
     );
 }
+
+#[test]
+fn a_task_may_have_no_review_model_and_its_agent_is_told_nothing_of_it() {
+    let given = parsed(r#"{"review":{"model":"off"},"small":{"model":"off"}}"#);
+    let kept = read(&given, |_| false);
+    assert_eq!(kept.to_json(), r#"{"review":{"model":"off"}}"#);
+    assert!(settings(&kept).is_empty());
+}

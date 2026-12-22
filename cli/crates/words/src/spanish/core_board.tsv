@@ -254,3 +254,4 @@ this server runs commands without a sandbox; turn it on first	este servidor ejec
 no such agent in this task	ese agente no existe en esta tarea
 that agent has left; ask the main one	ese agente ya se fue; pide al principal
 that agent is no longer running	ese agente ya no se está ejecutando
+the changes moved since; reload the review	los cambios se movieron desde entonces; recarga la revisión
