@@ -66,7 +66,6 @@ Folders	Pastas
 From the server	Do servidor
 Getting the link…	Buscando o link…
 Has a question	Tem uma pergunta
-Hide done	Ocultar concluídas
 High	Alto
 Install	Instalar
 Kept planning	Continuou planejando
@@ -642,3 +641,22 @@ Nothing recorded yet	Nada registrado ainda
 Open squad	Abrir squad
 Open person	Abrir pessoa
 Raw record	Registro bruto
+Run {}	Rodar {}
+Edit {}	Editar {}
+Create {}	Criar {}
+Allow {}	Permitir {}
+Approve the plan	Aprovar o plano
+Answer a question	Responder a uma pergunta
+Review the changes	Revisar as mudanças
+Review +{} −{}	Revisar +{} −{}
+{} waits on you	{} espera por você
+{} wait on you	{} esperam por você
+Paused|group	Pausadas
+Drafts	Rascunhos
+Fix a bug	Corrigir um bug
+Add a feature	Adicionar uma funcionalidade
+Clean up code	Limpar o código
+Fix|start	Corrigir
+Add|start	Adicionar
+Clean up|start	Limpar
+What should {} build first?	O que {} deve construir primeiro?

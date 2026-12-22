@@ -1,3 +1,4 @@
+import { asks, broke, reviews } from "./reason.js";
 import { waitsOn } from "./waiting.js";
 import { t } from "./words.js";
 
@@ -41,16 +42,21 @@ export function said(card) {
   return result ? result.text.split("\n")[0] : "";
 }
 
+function waitsHere(kind, glyph, { lead, why = lead }) {
+  return { kind, lead, why, glyph, needs: true, dated: false };
+}
+
 function waiting(card, who) {
   const pending = card.items.find((item) => item.status === "pending" && (item.kind === "dialog" || item.kind === "ask"));
   const asked = pending?.kind === "ask" ? pending.ask : pending ? "dialog" : "plan";
   const glyph = asked === "question" ? "ask" : "wait";
   if (who && !waitsOn(card, { kind: asked }, who)) return asked === "plan" ? { kind: "idle", lead: t("Plan ready"), glyph: "" } : { kind: "idle", lead: t("Asked"), glyph };
-  return { kind: "need", lead: t("Needs you"), glyph, unread: true, dated: false };
+  return waitsHere("need", glyph, asks(pending));
 }
 
-function failed(card) {
+function failed(card, who) {
   const error = card.items.some((item) => item.kind === "error");
+  if (who && waitsOn(card, { kind: "failed" }, who)) return waitsHere("fail", error ? "fail" : "stop", broke(card));
   return error ? { kind: "fail", lead: t("Failed|state"), glyph: "fail" } : { kind: "fail", lead: t("Stopped|state"), glyph: "stop" };
 }
 
@@ -75,11 +81,11 @@ function reviewing(card, who) {
 }
 
 export function viewOf(card, who) {
-  const base = { unread: false, tone: "", dated: true };
+  const base = { needs: false, why: "", tone: "", dated: true };
   if (card.state === "running") return { ...base, kind: "work", lead: t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
-  if (card.state === "failed") return { ...base, ...failed(card) };
-  if (card.pull && reviewing(card, who)) return { ...base, kind: "need", lead: t("Needs you"), glyph: "wait", unread: true, dated: false };
+  if (card.state === "failed") return { ...base, ...failed(card, who) };
+  if (card.pull && reviewing(card, who)) return { ...base, ...waitsHere("need", "wait", reviews(card.pull)) };
   if (card.pull) return { ...base, ...pulled(card.pull) };
   return { ...base, ...resting(card) };
 }
@@ -104,14 +110,15 @@ export function hueOf(id) {
   return HUES[sum % HUES.length];
 }
 
-export function columnsOf(cards, who) {
+export function columnsOf(given, who) {
   return STAGES.map((spec) => {
-    const all = cards.filter((card) => card.column === spec.id);
+    const all = given.filter((card) => card.column === spec.id);
     const ranked = all
-      .map((card, at) => ({ card, at, rank: ORDER.indexOf(viewOf(card, who).kind) }))
-      .sort((one, two) => one.rank - two.rank || one.at - two.at)
-      .map((each) => each.card);
-    return { spec, count: all.length, cards: spec.id === "done" ? ranked.slice(0, SHOWN_DONE) : ranked };
+      .map((card, at) => ({ card, at, view: viewOf(card, who) }))
+      .map((each) => ({ ...each, rank: each.view.needs ? 0 : ORDER.indexOf(each.view.kind) }))
+      .sort((one, two) => one.rank - two.rank || one.at - two.at);
+    const cards = ranked.map((each) => each.card);
+    return { spec, count: all.length, needs: ranked.filter((each) => each.view.needs).length, cards: spec.id === "done" ? cards.slice(0, SHOWN_DONE) : cards };
   });
 }
 

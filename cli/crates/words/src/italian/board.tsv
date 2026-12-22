@@ -66,7 +66,6 @@ Folders	Cartelle
 From the server	Dal server
 Getting the link…	Recupero del link…
 Has a question	Ha una domanda
-Hide done	Nascondi quelle fatte
 High	Alto
 Install	Installa
 Kept planning	Ha continuato a pianificare
@@ -642,3 +641,22 @@ Nothing recorded yet	Ancora niente di registrato
 Open squad	Apri squad
 Open person	Apri persona
 Raw record	Record grezzo
+Run {}	Esegui {}
+Edit {}	Modifica {}
+Create {}	Crea {}
+Allow {}	Consenti {}
+Approve the plan	Approva il piano
+Answer a question	Rispondi a una domanda
+Review the changes	Rivedi le modifiche
+Review +{} −{}	Rivedi +{} −{}
+{} waits on you	{} aspetta te
+{} wait on you	{} aspettano te
+Paused|group	In pausa
+Drafts	Bozze
+Fix a bug	Correggi un bug
+Add a feature	Aggiungi una funzione
+Clean up code	Ripulisci il codice
+Fix|start	Correggi
+Add|start	Aggiungi
+Clean up|start	Ripulisci
+What should {} build first?	Cosa deve creare {} per primo?

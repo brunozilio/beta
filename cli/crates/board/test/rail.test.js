@@ -41,16 +41,15 @@ test("a person is drawn by the first letters of their first and last names", () 
   assert.equal(initials(""), "");
 });
 
-test("the task list shows issues and local tasks together, leaves done tasks out when asked and finds a task by key or title", () => {
+test("the task list shows issues and local tasks together and finds a task by key or title", () => {
   const cards = [
     { key: "PAY-1", title: "Refund flow", source: "jira", column: "working" },
     { title: "Local fix", source: "local", column: "done" },
   ];
-  const titles = (options) => visible(cards, { hideDone: false, search: "", ...options }).map((each) => each.title);
-  assert.deepEqual(titles({}), ["Refund flow", "Local fix"]);
-  assert.deepEqual(titles({ hideDone: true }), ["Refund flow"]);
-  assert.deepEqual(titles({ search: "pay-1" }), ["Refund flow"]);
-  assert.deepEqual(titles({ search: "undefined" }), []);
+  const titles = (search) => visible(cards, search).map((each) => each.title);
+  assert.deepEqual(titles(""), ["Refund flow", "Local fix"]);
+  assert.deepEqual(titles("pay-1"), ["Refund flow"]);
+  assert.deepEqual(titles("undefined"), []);
 });
 
 test("g and then a letter within a second goes to a place, and the letter alone does nothing", () => {
