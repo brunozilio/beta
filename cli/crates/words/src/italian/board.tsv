@@ -30,12 +30,10 @@ Comments ({})	Commenti ({})
 Connect	Connetti
 Connect their own AI accounts	Collegare i propri account di IA
 Connect their own tools	Collegare i propri strumenti
-Connecting your own accounts needs the sandbox on this server. Ask an administrator.	Per collegare i tuoi account serve la sandbox su questo server. Chiedi a un amministratore.
 Console	Console
 Context	Contesto
 Copied	Copiato
 Copy	Copia
-Copy its address and paste it here.	Copia il suo indirizzo e incollalo qui.
 Copy terminal command	Copia comando del terminale
 Create {}?	Creare {}?
 Current folder	Cartella corrente
@@ -43,13 +41,11 @@ Default model	Modello predefinito
 Delete task	Elimina attività
 Delete “{}”? Unpushed work is lost.	Eliminare “{}”? Il lavoro non inviato va perso.
 Describe a task	Descrivi un'attività
-Describe a task below	Descrivi un'attività qui sotto
 Details	Dettagli
 Discard unsaved changes?	Scartare le modifiche non salvate?
 Disconnect	Disconnetti
 Done|button	Fatto
 Done|column	Fatto
-Drag a task here	Trascina qui un'attività
 Edit	Modifica
 Edit {}?	Modificare {}?
 Edit|tool	Modifica
@@ -163,10 +159,9 @@ Sync issues	Sincronizza i ticket
 Task of {}	Attività di {}
 Tasks	Attività
 The agent asks	L'agente chiede
-The page did not load at the end?	La pagina non si è caricata alla fine?
+Paste the address	Incolla l'indirizzo
 Thinking...	Sta pensando...
 Toggle theme	Cambia tema
-Type / to run a command	Digita / per eseguire un comando
 Type your answer	Scrivi la tua risposta
 Up to date	Tutto aggiornato
 Use mine	Usa il mio
@@ -239,7 +234,6 @@ Suggestions	Suggerimenti
 AI providers	Fornitori di IA
 Add MCP server	Aggiungi server MCP
 Address of the MCP server	Indirizzo del server MCP
-Authorization: a token sent with each call	Authorization: un token inviato con ogni chiamata
 Code {}	Codice {}
 Confirm	Conferma
 Connect {}	Connetti {}
@@ -251,7 +245,6 @@ Enter this code	Inserisci questo codice
 No authentication	Nessuna autenticazione
 Not connected	Non connesso
 OAuth	OAuth
-OAuth: sign in on the browser	OAuth: accedi nel browser
 Sign in	Accedi
 Sign-in	Accesso
 Sign-in: {}	Accesso: {}
@@ -302,7 +295,7 @@ New squad	Nuova squad
 Only administrators manage squads	Solo gli amministratori gestiscono le squad
 Search repositories…	Cerca repository…
 Search…	Cerca…
-Access of people who sign in with the company account is set by the company	L'accesso di chi entra con l'account aziendale è stabilito dall'azienda
+Set by the company account	Definito dall'account aziendale
 Access of {}	Accesso di {}
 Active	Attivo
 Added {} · Last used {}	Aggiunta il {} · Ultimo uso il {}
@@ -326,11 +319,10 @@ Owner	Proprietario
 Passkeys	Passkey
 Role	Ruolo
 Role of {}	Ruolo di {}
-Roles of people who sign in with the company account come from its groups; change them there	I ruoli di chi entra con l'account aziendale vengono dai suoi gruppi; cambiali lì
 The last administrator stays active	L'ultimo amministratore resta attivo
 The last administrator stays an administrator	L'ultimo amministratore resta amministratore
 The owner always has access	Il proprietario ha sempre accesso
-The owner enters with this computer's key and keeps no passkeys	Il proprietario entra con la chiave di questo computer e non ha passkey
+The owner keeps no passkeys	Il proprietario non conserva passkey
 The owner's role cannot change	Il ruolo del proprietario non può cambiare
 Theme	Tema
 Users	Utenti
@@ -338,13 +330,12 @@ Viewer	Lettore
 You	Tu
 You cannot change your own role	Non puoi cambiare il tuo ruolo
 You cannot deactivate yourself	Non puoi disattivare te stesso
-You sign in with the company account, which keeps no passkeys here	Entri con l'account aziendale, che qui non ha passkey
+The company account keeps no passkeys	L'account aziendale non conserva passkey
 {} active	{} attivi
 {} deactivated	{} disattivato
 {} is now {}	{} ora è {}
-{} is signed out and cannot sign in. The role and the tasks are kept.	{} viene disconnesso e non può entrare. Il ruolo e le attività restano.
 {} reactivated	{} riattivato
-{} signs in with this name and password, shown only now.	{} entra con questo nome e password, mostrati solo ora.
+Password of {}, shown only now	Password di {}, mostrata solo ora
 Resize the stages	Ridimensiona le fasi
 System	Sistema
 Queued messages	Messaggi in coda
@@ -392,8 +383,6 @@ Merge	Unisci
 Merge method	Metodo di unione
 Merging…	Unione…
 Moved to Done	Spostata in Completate
-Moves the task to Done without a pull request	Sposta l'attività in Completate senza pull request
-Moves the task to Done; the pull request stays as it is on GitHub	Sposta l'attività in Completate; la pull request resta com'è su GitHub
 New	Nuovo
 No changes to review	Nessuna modifica da rivedere
 Notes	Note
@@ -405,7 +394,6 @@ Renamed	Rinominato
 Request changes	Richiedi modifiche
 Review	Revisione
 Sending…	Invio…
-Sends the notes to the agent and asks for changes	Invia le note all'agente e chiede modifiche
 Sent	Inviata
 Squash and merge	Squash e unisci
 The pull request is closed	La pull request è chiusa
@@ -437,7 +425,6 @@ Snooze	Posticipa
 Snoozed until {}	Posticipato fino a {}
 Unread	Non letto
 Account saved	Account salvato
-Authorization: a token from an environment variable	Authorization: un token da una variabile d'ambiente
 Paste the token	Incolla il token
 That image cannot be read; choose another	Impossibile leggere quell'immagine; scegline un'altra
 Token of the server	Token del server
@@ -447,7 +434,6 @@ After	Dopo
 Approve	Approva
 Before	Prima
 Capture	Cattura
-Changed after the review map was recorded	Modificato dopo la registrazione della mappa di revisione
 Changed since	Modificato da allora
 Cluster reviewed	Gruppo revisionato
 Clusters	Gruppi
@@ -516,7 +502,6 @@ Checks	Controlli
 Cost	Costo
 Done|criterion	Soddisfatto
 Files it expects to touch	File che prevede di modificare
-How will we know it worked?	Come sapremo che ha funzionato?
 Opened	Aperta
 Problem	Problema
 Summary	Riepilogo
@@ -533,7 +518,6 @@ What should change, and why?	Cosa deve cambiare, e perché?
 Snoozed until tomorrow morning	Posticipato a domani mattina
 Resize the squads	Ridimensiona le squadre
 Add person…	Aggiungi persona…
-What should {} know before it starts?	Cosa deve sapere {} prima di iniziare?
 People	Persone
 Add	Aggiungi
 Add a passkey	Aggiungi una passkey
@@ -551,7 +535,6 @@ Ship	Rilasciare
 Wants to run a command	Vuole eseguire un comando
 Squash	Squash
 Rebase	Rebase
-Send the notes to the agent	Invia le note all'agente
 Merge commit	Commit di merge
 Show clusters	Mostra i gruppi
 Hide clusters	Nascondi i gruppi
@@ -565,8 +548,6 @@ Main model	Modello principale
 Small model	Modello piccolo
 Execute model	Modello di esecuzione
 {} model	Modello {}
-titles, recaps, suggestions and the explore agent	titoli, riepiloghi, suggerimenti e l'agente explore
-the agents that ask for the execute model	gli agenti che chiedono il modello di esecuzione
 Model and effort	Modello e impegno
 Model and effort: {}	Modello e impegno: {}
 Power	Potenza
@@ -574,10 +555,10 @@ Faster	Più veloce
 Smarter	Più intelligente
 Advanced	Avanzate
 Reset to default	Ripristina predefinito
-Your AI providers and connectors are the server's; you find them under Server.	I tuoi fornitori di IA e connettori sono quelli del server; li trovi sotto Server.
-Connecting your own AI providers is off on this server. Ask an administrator.	Collegare i tuoi fornitori di IA è disattivato su questo server. Chiedi a un amministratore.
-Connecting your own connectors is off on this server. Ask an administrator.	Collegare i tuoi connettori è disattivato su questo server. Chiedi a un amministratore.
-Connecting your own AI providers and connectors is off on this server. Ask an administrator.	Collegare i tuoi fornitori di IA e connettori è disattivato su questo server. Chiedi a un amministratore.
+Managed under Server	Gestiti in Server
+AI providers: off on this server	Provider di IA: disattivati su questo server
+Connectors: off on this server	Connettori: disattivati su questo server
+Off on this server	Disattivato su questo server
 Add group	Aggiungi gruppo
 Client ID	ID client
 Client secret	Secret client
@@ -610,11 +591,10 @@ Rotate token	Rinnova il token
 Scopes	Ambiti
 Set by {}	Impostato da {}
 Set the address people open first: {} server url https://…	Imposta prima l'indirizzo che le persone aprono: {} server url https://…
-Set the server's address to reach it	Imposta l'indirizzo del server per raggiungerlo
-Shown only now. Paste it in your identity provider.	Mostrato solo ora. Incollalo nel tuo provider di identità.
+No server address	Server senza indirizzo
+Shown only now	Mostrato solo ora
 Test sign-in	Prova l'accesso
 The current token stops working	Il token attuale smette di funzionare
-The server uses these settings once it restarts	Il server usa queste impostazioni dopo il riavvio
 https:// address or file path	Indirizzo https:// o percorso di file
 Comment	Commenta
 Comment on line {}	Commenta la riga {}

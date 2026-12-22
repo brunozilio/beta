@@ -85,7 +85,6 @@
 .sign-code code { font: 600 18px / 1 var(--code); letter-spacing: 0.08em; color: var(--text); user-select: all; }
 .sign-paste { margin: 8px 0; font-size: var(--type-meta); color: var(--text-3); }
 .sign-paste summary { cursor: pointer; }
-.sign-paste p { margin: 8px 0; }
 .sign-paste .row { display: flex; gap: 8px; }
 .sign-paste .row input { flex: 1; }
 .sign-problem { margin: 6px 0; font-size: var(--type-meta); color: var(--stop); }
@@ -152,7 +151,6 @@
 .cn-wait { display: inline-flex; align-items: center; gap: 10px; font-size: var(--type-meta); color: var(--text-3); }
 .cn-paste { font-size: var(--type-meta); color: var(--text-3); }
 .cn-paste summary { cursor: pointer; width: fit-content; }
-.cn-paste p { margin: 8px 0 0; }
 .cn-paste .cn-in { padding-bottom: 0; }
 .cn-note { margin: 0; padding: 6px 12px 10px 16px; font-size: var(--type-meta); line-height: 18px; color: var(--text-3); text-wrap: pretty; }
 .cn-note.bad { color: var(--stop); }

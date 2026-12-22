@@ -12,9 +12,7 @@ impl Command for Skills {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "list the skills; copy <names> writes the named skills and agents into the workspace to change them"
-        )
+        tr!("list the skills")
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {

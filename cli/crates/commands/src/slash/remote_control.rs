@@ -12,7 +12,7 @@ impl Command for RemoteControl {
     }
 
     fn description(&self) -> &'static str {
-        tr!("follow and drive sessions from the phone app")
+        tr!("follow sessions from the phone")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

@@ -11,8 +11,6 @@ pub const DEFAULT: &str = "default";
 pub trait Style: Send + Sync {
     fn name(&self) -> &'static str;
 
-    fn description(&self) -> &'static str;
-
     fn instructions(&self) -> &'static str;
 
     fn reminder(&self) -> &'static str {

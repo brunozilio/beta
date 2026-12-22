@@ -52,9 +52,7 @@ pub(super) fn shown(state: &str) -> &'static str {
 }
 
 fn none() -> &'static str {
-    tr!(
-        "No watch yet. A watch checks a service, waits for webhooks or runs on a clock while no terminal is open, and each run is a session you can open here."
-    )
+    tr!("No watch yet.")
 }
 
 fn label(app: &App, watch: &Watch, running: &[Running]) -> String {

@@ -48,5 +48,4 @@ fn the_code_tab_shows_densities_per_thousand_lines_and_the_churn() {
         shown.contains("Churn: net lines             +100"),
         "{shown}"
     );
-    assert!(shown.contains("metrics.vulnerabilities"), "{shown}");
 }

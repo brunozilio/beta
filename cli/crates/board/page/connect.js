@@ -38,12 +38,12 @@ export function actionOf(account, mine) {
 }
 
 export function ownParts({ own, providers, tools, sandboxed }) {
-  if (!own) return [{ note: t("Your AI providers and connectors are the server's; you find them under Server.") }];
-  if (!providers && !tools && !sandboxed) return [{ note: t("Connecting your own accounts needs the sandbox on this server. Ask an administrator.") }];
-  if (!providers && !tools) return [{ note: t("Connecting your own AI providers and connectors is off on this server. Ask an administrator.") }];
+  if (!own) return [{ note: t("Managed under Server") }];
+  if (!providers && !tools && !sandboxed) return [{ note: t("Needs the sandbox") }];
+  if (!providers && !tools) return [{ note: t("Off on this server") }];
   return [
-    providers ? { part: "providers" } : { note: t("Connecting your own AI providers is off on this server. Ask an administrator.") },
-    tools ? { part: "connectors" } : { note: t("Connecting your own connectors is off on this server. Ask an administrator.") },
+    providers ? { part: "providers" } : { note: t("AI providers: off on this server") },
+    tools ? { part: "connectors" } : { note: t("Connectors: off on this server") },
   ];
 }
 
@@ -150,8 +150,7 @@ export function pasted(answer, kept) {
   return h(
     "details.cn-paste",
     { open: kept.open || null, ontoggle: (event) => (kept.open = event.target.open) },
-    h("summary", {}, t("The page did not load at the end?")),
-    h("p", {}, t("Copy its address and paste it here.")),
+    h("summary", {}, t("Paste the address")),
     h("div.cn-in", {}, field, h("button.btn", { onclick: deliver }, t("Send"))),
   );
 }

@@ -10,7 +10,7 @@ impl Command for AddDir {
     }
 
     fn description(&self) -> &'static str {
-        tr!("add a folder outside the workspace to it for this session: /add-dir <folder>")
+        tr!("add a folder to this session")
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {

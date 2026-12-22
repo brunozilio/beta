@@ -19,10 +19,6 @@ impl Style for Proactive {
         "proactive"
     }
 
-    fn description(&self) -> &'static str {
-        "Acts at once, keeps interruptions to a minimum and prefers doing to planning"
-    }
-
     fn instructions(&self) -> &'static str {
         INSTRUCTIONS
     }

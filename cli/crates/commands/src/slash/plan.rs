@@ -12,7 +12,7 @@ impl Command for Plan {
     }
 
     fn description(&self) -> &'static str {
-        tr!("switch to plan mode: /plan, or /plan <task> to start planning it")
+        tr!("switch to plan mode")
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {

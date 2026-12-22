@@ -5,7 +5,7 @@ use builtin::agents::choices::{setting, small_effort};
 use harness::Session;
 use json::Value;
 
-pub fn roles(session: &Session, plugged: &[Role], language: &str) -> Value {
+pub fn roles(session: &Session, plugged: &[Role]) -> Value {
     let chosen = |key: &str| text(setting(session.section(key)));
     let mut all = vec![
         object(vec![
@@ -27,7 +27,6 @@ pub fn roles(session: &Session, plugged: &[Role], language: &str) -> Value {
         object(vec![
             ("name", text(&role.name)),
             ("model", chosen(&role.key())),
-            ("about", text(&words::translate_in(language, &role.about))),
         ])
     }));
     Value::Array(all)

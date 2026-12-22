@@ -81,7 +81,6 @@ impl ::commands::Plugins for Unplugged {
         vec![builtin::agents::choices::Role {
             plugin: "flow".to_string(),
             name: "audit".to_string(),
-            about: "the auditors".to_string(),
         }]
     }
 }

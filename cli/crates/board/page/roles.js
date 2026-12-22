@@ -8,15 +8,15 @@ import { t } from "./words.js";
 const SEARCHED = 8;
 
 const TITLES = {
-  main: { name: () => t("Main model"), about: () => "" },
-  small: { name: () => t("Small model"), about: () => t("titles, recaps, suggestions and the explore agent") },
-  execute: { name: () => t("Execute model"), about: () => t("the agents that ask for the execute model") },
+  main: () => t("Main model"),
+  small: () => t("Small model"),
+  execute: () => t("Execute model"),
 };
 
 export function titled(role) {
-  if (Object.hasOwn(TITLES, role.name)) return { name: TITLES[role.name].name(), about: TITLES[role.name].about() };
+  if (Object.hasOwn(TITLES, role.name)) return TITLES[role.name]();
   const name = t("{} model", role.name);
-  return { name: name[0].toUpperCase() + name.slice(1), about: role.about || "" };
+  return name[0].toUpperCase() + name.slice(1);
 }
 
 export function roleLine(role, field, value) {
@@ -45,7 +45,7 @@ function picker({ keep, label, shown, items, running, wide }) {
 }
 
 function roleRow(role, main, models, rows) {
-  const { name, about } = titled(role);
+  const name = titled(role);
   const { chosen, rows: offered } = offeredTo(role, main, models);
   const pick = (field, value) => value !== (field === "model" ? chosen : role[field]) && rows.choose(role, field, value, roleLine(role, field, value));
   const effort = role.effort
@@ -72,7 +72,7 @@ function roleRow(role, main, models, rows) {
       "div.set-line.set-role",
       {},
       h("span.set-tile", {}, main ? logo(brandOf(main)) : icon("code")),
-      h("span.set-two", {}, h("span.set-name", {}, name), about ? h("span.set-sub", { title: about }, about) : null),
+      h("span.set-two", {}, h("span.set-name", {}, name)),
       h("span.set-picks", {}, effort, model),
     ),
   );

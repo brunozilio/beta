@@ -5,10 +5,6 @@ import { plug } from "./logos.js";
 import { openMenu } from "./menu.js";
 import { t } from "./words.js";
 
-function named(way) {
-  return { none: t("No authentication"), token: t("Authorization: a token sent with each call"), variable: t("Authorization: a token from an environment variable"), oauth: t("OAuth: sign in on the browser") }[way];
-}
-
 function short(way) {
   return { none: t("No authentication"), token: t("Token"), variable: t("Variable"), oauth: t("OAuth") }[way];
 }
@@ -58,7 +54,7 @@ export function mcpRow({ start, stop, answer, remove }) {
       anchor,
       label: t("Sign-in"),
       side: "bottom",
-      groups: [{ items: WAYS.map((way) => ({ label: named(way), on: way === kept.way, run: () => pick(way) })) }],
+      groups: [{ items: WAYS.map((way) => ({ label: short(way), on: way === kept.way, run: () => pick(way) })) }],
     });
   }
 

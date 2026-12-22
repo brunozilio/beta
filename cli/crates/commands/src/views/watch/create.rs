@@ -30,11 +30,8 @@ pub fn create(app: &mut App) -> Result<String, String> {
         choices.push(tr!("On an MCP event"));
     }
     choices.extend([tr!("On a webhook"), tr!("On a clock"), back()]);
-    let body = [tr!(
-        "Each run is a session the daemon starts in this folder."
-    )];
     let hooked = offered.len() + usize::from(listens);
-    match app.console.choose(tr!("New watch"), &body, &choices)? {
+    match app.console.choose(tr!("New watch"), &[], &choices)? {
         Some(at) if at < offered.len() => from_preset(app, &offered[at]),
         Some(at) if listens && at == offered.len() => {
             Ok(on_an_event(app).unwrap_or_else(|problem| problem))
@@ -79,15 +76,9 @@ pub(super) fn step(header: &str, title: &str) -> Step {
 
 fn on_a_clock(app: &mut App) -> Result<String, String> {
     let steps = [
-        step(
-            tr!("Name"),
-            tr!("A short name: lowercase letters, digits and dashes"),
-        ),
-        step(tr!("Every"), tr!("How many minutes between runs")),
-        step(
-            tr!("Prompt"),
-            tr!("What each run does, as you would ask it"),
-        ),
+        step(tr!("Name"), tr!("Name")),
+        step(tr!("Every"), tr!("Minutes between runs")),
+        step(tr!("Prompt"), tr!("Prompt")),
     ];
     let Filled::Done(answers) = app.console.form(&steps, tr!("Create"), true)? else {
         return Ok(String::new());
@@ -147,22 +138,11 @@ pub fn offer(app: &mut App, service: &str) -> Result<(), String> {
     if !app.interactive || !connected(app, service) || shelf(app).get(&preset.name).is_ok() {
         return Ok(());
     }
-    let body = [
-        tr!(
-            "Every {} minutes the daemon asks {} which monitors are alerting, without a model.",
-            ALERT_EVERY,
-            service
-        ),
-        tr!("Each new alert starts a run that follows the prompt the plugin gave this watch.")
-            .to_string(),
-    ];
-    let body: Vec<&str> = body.iter().map(String::as_str).collect();
     let title = tr!("Watch {} alerts?", service);
     let choices = [tr!("Watch its alerts"), tr!("Not now")];
-    if app.console.choose(&title, &body, &choices)? != Some(0) {
+    if app.console.choose(&title, &[], &choices)? != Some(0) {
         return Ok(());
     }
     let said = from_preset(app, &preset)?;
-    app.console
-        .brief(&format!("{said} {}", tr!("Its runs show in /watch.")))
+    app.console.brief(&said)
 }

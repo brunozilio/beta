@@ -129,8 +129,7 @@ fn signed_in(app: &mut App, args: &str, back: bool) -> Result<bool, String> {
 
 pub(super) fn announce(app: &mut App, id: &str) -> Result<(), String> {
     refresh(app);
-    app.console
-        .brief(&tr!("Connected {}. Choose a model with /model.", id))
+    app.console.brief(&tr!("Connected {}.", id))
 }
 
 pub(super) fn typed_refusal(id: &str, variable: &str) -> String {

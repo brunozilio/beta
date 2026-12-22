@@ -18,10 +18,6 @@ impl Style for Explanatory {
         "explanatory"
     }
 
-    fn description(&self) -> &'static str {
-        "Explains the choices it makes and the patterns of the codebase along the way"
-    }
-
     fn instructions(&self) -> &'static str {
         INSTRUCTIONS
     }

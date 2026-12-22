@@ -2,8 +2,8 @@ import { waitsOn } from "./waiting.js";
 import { t } from "./words.js";
 
 export const STAGES = [
-  { id: "backlog", stage: "brief", name: () => t("Brief"), empty: () => t("Describe a task below") },
-  { id: "planning", stage: "plan", name: () => t("Plan|stage"), empty: () => t("Drag a task here") },
+  { id: "backlog", stage: "brief", name: () => t("Brief") },
+  { id: "planning", stage: "plan", name: () => t("Plan|stage") },
   { id: "working", stage: "build", name: () => t("Build") },
   { id: "review", stage: "review", name: () => t("Review|column") },
   { id: "done", stage: "shipped", name: () => t("Shipped") },

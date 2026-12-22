@@ -13,11 +13,11 @@ use words::tr;
 use words::translate;
 
 fn browser_label() -> &'static str {
-    tr!("Through the browser: your own signed-in session")
+    tr!("Through the browser")
 }
 
 fn token_label() -> &'static str {
-    tr!("With a token: the REST API")
+    tr!("With a token")
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

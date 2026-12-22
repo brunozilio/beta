@@ -11,7 +11,7 @@ impl Command for Recap {
     }
 
     fn description(&self) -> &'static str {
-        tr!("say in a sentence or two where this conversation is and what comes next")
+        tr!("recap this conversation")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
