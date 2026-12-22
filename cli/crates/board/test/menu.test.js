@@ -194,6 +194,18 @@ test("a filter never changes the width of its menu, and a row reached by the key
   assert.deepEqual(box.querySelectorAll(".whole").map((each) => each.textContent), ["Another"]);
 });
 
+test("a menu goes with the screen it belongs to when the browser goes back, and leaves the focus alone", () => {
+  const body = fakeDom();
+  const anchor = element();
+  body.append(anchor);
+  openMenu({ anchor, label: "Merge method", groups });
+  const box = body.querySelector(".sel");
+  window.dispatchEvent(new Event("popstate"));
+  assert.equal(box.isConnected, false);
+  assert.equal(anchor.getAttribute("aria-expanded"), "false");
+  assert.notEqual(document.activeElement, anchor);
+});
+
 test("the models of each provider sit under one heading with its logo, and searching a provider keeps its models", () => {
   const body = fakeDom();
   const anchor = element();

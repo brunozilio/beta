@@ -227,6 +227,7 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
     box.remove();
     window.removeEventListener("pointerdown", outside, true);
     window.removeEventListener("resize", leave);
+    window.removeEventListener("popstate", leave);
     anchor.setAttribute("aria-expanded", "false");
     if (back && anchor.isConnected) anchor.focus({ preventScroll: true });
   }
@@ -246,6 +247,7 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
   anchor.setAttribute("aria-expanded", "true");
   window.addEventListener("pointerdown", outside, true);
   window.addEventListener("resize", leave);
+  window.addEventListener("popstate", leave);
   focused.focus({ preventScroll: true });
   shown = { anchor, box, close, under };
   return close;

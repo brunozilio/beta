@@ -2,6 +2,7 @@ import { h, icon, replace } from "./dom.js";
 import { card, goBack, open, state } from "./app.js";
 import { askedAside, taskHash } from "./address.js";
 import { docOf } from "./diffs.js";
+import { holdDock, roomOf } from "./dockroom.js";
 import { toggleMenu } from "./menu.js";
 import { createReading } from "./reading.js";
 import { createStages, leadsToReview } from "./stagenav.js";
@@ -109,6 +110,9 @@ export function mountTask(main, { id }) {
     if (held) active.view.centre.focus({ preventScroll: true });
     if (fade && !still.matches) active.element.animate([{ opacity: 0 }, { opacity: 1 }], FADE);
     paintSides();
+    beside.disconnect();
+    beside.observe(active.view.centre);
+    clearDock();
   }
 
   function lookAt(look, event) {
@@ -173,6 +177,13 @@ export function mountTask(main, { id }) {
     top.update(narrow ? steps.slice(1) : steps);
   }
 
+  function clearDock() {
+    const room = active && !narrow ? roomOf(main.parentNode.getBoundingClientRect(), active.view.centre.getBoundingClientRect()) : null;
+    if (room || narrow) holdDock(main.parentNode, room);
+  }
+
+  const beside = new ResizeObserver(clearDock);
+
   const watch = new ResizeObserver(() => {
     const width = element.getBoundingClientRect().width;
     if (width < NARROW === narrow) return;
@@ -180,6 +191,7 @@ export function mountTask(main, { id }) {
     element.classList.toggle("narrow", narrow);
     paintCrumbs();
     overlay("");
+    clearDock();
   });
   watch.observe(element);
 
@@ -215,6 +227,8 @@ export function mountTask(main, { id }) {
     update,
     destroy: () => {
       watch.disconnect();
+      beside.disconnect();
+      holdDock(main.parentNode, null);
       document.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("keydown", escape, true);
       for (const { view } of mounted.values()) view.destroy();
