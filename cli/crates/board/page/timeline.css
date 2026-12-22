@@ -122,6 +122,7 @@
 .snip.del { background: var(--diff-del-bg); }
 .snip.add .s, .snip.add .n { color: var(--pass); }
 .snip.del .s, .snip.del .n { color: var(--stop); }
+.snip .mark { --tok-keyword: color-mix(in srgb, var(--syn-key) 55%, var(--text)); --tok-function: color-mix(in srgb, var(--syn-fn) 55%, var(--text)); --tok-type: color-mix(in srgb, var(--syn-type) 55%, var(--text)); --tok-property: color-mix(in srgb, var(--syn-prop) 55%, var(--text)); --tok-string: color-mix(in srgb, var(--syn-str) 55%, var(--text)); --tok-comment: color-mix(in srgb, var(--syn-comment) 55%, var(--text)); --tok-bracket-1: color-mix(in srgb, var(--syn-bracket-1) 55%, var(--text)); --tok-bracket-2: color-mix(in srgb, var(--syn-bracket-2) 55%, var(--text)); --tok-bracket-3: color-mix(in srgb, var(--syn-bracket-3) 55%, var(--text)); }
 .snip.add .mark { background: var(--add-bg-strong); border-radius: 2px; }
 .snip.del .mark { background: var(--del-bg-strong); border-radius: 2px; }
 .more {

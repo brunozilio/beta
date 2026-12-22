@@ -145,6 +145,10 @@ class Element extends EventTarget {
     return 240;
   }
 
+  get clientWidth() {
+    return 240;
+  }
+
   get offsetHeight() {
     return 120;
   }
