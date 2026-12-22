@@ -2,6 +2,7 @@ import { h, icon, replace, relative } from "./dom.js";
 import { api, attempt, card as cardOf, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
 import { asideOf, slideIn } from "./aside.js";
+import { createFollow, growth } from "./follow.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
@@ -48,7 +49,7 @@ export function mountSession(root, id, pane) {
   pane.side({ edge: "end", element: changes.element, fold: changesFold, show: t("Show changes"), hide: t("Hide changes") });
 
   const current = () => cardOf(id);
-  let stick = true;
+  const follow = createFollow(scroller);
   let lock = 0;
   let received = "";
   let painted = false;
@@ -56,10 +57,10 @@ export function mountSession(root, id, pane) {
   let settled = view.diff !== null;
   let begun = "";
   scroller.addEventListener("scroll", () => {
-    stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+    follow.heard();
     spy();
   });
-  const grow = new ResizeObserver(() => stick && !view.rewind && (scroller.scrollTop = scroller.scrollHeight));
+  const grow = new ResizeObserver(() => view.rewind || follow.settle());
   grow.observe(inner);
   const fresh = () => current()?.worktree && loadDiff(true);
   pane.menu(() => taskActions(id, start));
@@ -260,7 +261,7 @@ export function mountSession(root, id, pane) {
 
   function scrollTo(node, behavior) {
     const top = scroller.scrollTop + node.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16;
-    stick = false;
+    follow.set(false);
     lock = Date.now() + LOCK;
     scroller.scrollTo({ top: Math.max(0, top), behavior: still.matches ? "auto" : behavior });
   }
@@ -269,7 +270,7 @@ export function mountSession(root, id, pane) {
     const found = receiptOf(current());
     if (!found || view.expanded.has(found.key)) return;
     view.expanded.add(found.key);
-    stick = false;
+    follow.set(false);
     paintStream(current());
   }
 
@@ -279,7 +280,7 @@ export function mountSession(root, id, pane) {
     const run = node?.dataset.run;
     if (!run || view.expanded.has(run)) return node;
     view.expanded.add(run);
-    stick = false;
+    follow.set(false);
     paintStream(current());
     return nodeOf(itemId);
   }
@@ -337,7 +338,7 @@ export function mountSession(root, id, pane) {
   }
 
   function toEnd() {
-    stick = true;
+    follow.set(true);
     lock = Date.now() + LOCK;
     scroller.scrollTo({ top: scroller.scrollHeight, behavior: still.matches ? "auto" : "smooth" });
   }
@@ -373,8 +374,8 @@ export function mountSession(root, id, pane) {
       pane.sides();
     };
     if (!settled || !scroller.offsetParent) return show();
-    slideIn({ inner, side: changes.element, still: still.matches || !shown }, () => (stick ? show() : keepPlace(scroller, inner, show)));
-    if (stick) scroller.scrollTop = scroller.scrollHeight;
+    slideIn({ inner, side: changes.element, still: still.matches || !shown }, () => (follow.still() ? keepPlace(scroller, inner, show) : show()));
+    follow.settle();
   }
 
   function openFile(path) {
@@ -408,12 +409,12 @@ export function mountSession(root, id, pane) {
 
   function receive(found) {
     const key = found?.key || "";
-    const reading = painted && !stick;
+    const reading = painted && !follow.on();
     painted = true;
     if (key === received) return;
-    if (!found) stick ||= !view.expanded.has(received);
+    if (!found) follow.on() || follow.set(!view.expanded.has(received));
     else if (reading) view.expanded.add(key);
-    else stick = false;
+    else follow.set(false);
     rising = Boolean(found) && !reading;
     received = key;
   }
@@ -427,7 +428,7 @@ export function mountSession(root, id, pane) {
 
   function begin(card) {
     const plan = planShown(card) ? lastPlan(card) : null;
-    if (!stick || !plan || plan.id === begun || !scroller.offsetParent) return;
+    if (!follow.on() || !plan || plan.id === begun || !scroller.offsetParent) return;
     begun = plan.id;
     const node = nodeOf(plan.id);
     if (!node || node.offsetHeight <= scroller.clientHeight - 200) return;
@@ -436,7 +437,7 @@ export function mountSession(root, id, pane) {
     document.fonts?.ready.then(() => scroller.scrollTop === at && nodeOf(plan.id) && scrollTo(nodeOf(plan.id), "auto"));
   }
 
-  function paintStream(card) {
+  function paintStream(card, turning = false) {
     if (holding()) return;
     const rewinding = view.rewind ? [rewindCard()] : null;
     const found = rewinding ? null : receiptOf(card);
@@ -446,13 +447,13 @@ export function mountSession(root, id, pane) {
     if (!rewinding) judged(card, nodes);
     const focusedField = document.activeElement?.closest?.(".tl-ask") ? document.activeElement.selectionStart : null;
     const paint = () => keepFocus(inner, () => replace(inner, nodes));
-    stick || rewinding ? paint() : keepPlace(scroller, inner, paint);
+    follow.still() && !rewinding ? keepPlace(scroller, inner, paint) : paint();
     if (focusedField !== null) {
       const input = inner.querySelector(".tl-ask input");
       input?.focus();
       input?.setSelectionRange(focusedField, focusedField);
     }
-    if (stick) scroller.scrollTop = scroller.scrollHeight;
+    if (!turning) follow.settle();
     begin(card);
     if (!rising || !scroller.offsetParent) return;
     scroller.scrollTop = 0;
@@ -483,7 +484,7 @@ export function mountSession(root, id, pane) {
     const rewound = await attempt(() => api("POST", `/api/cards/${card.id}/rewind`, { item: chosen.item.id }));
     if (rewound?.id === card.id) Object.assign(card, rewound);
     view.rewind = null;
-    stick = true;
+    follow.set(true);
     update();
   }
 
@@ -534,8 +535,7 @@ export function mountSession(root, id, pane) {
     people: () => state.people,
     toggle: (itemId) => {
       view.expanded.has(itemId) ? view.expanded.delete(itemId) : view.expanded.add(itemId);
-      stick = false;
-      paintStream(current());
+      follow.turn(() => paintStream(current(), true), () => growth(inner));
     },
     openPlan: () => {
       const plan = lastPlan(current());
