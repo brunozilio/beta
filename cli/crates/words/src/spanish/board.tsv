@@ -648,6 +648,23 @@ Clean up|start	Limpiar
 What should {} build first?	¿Qué debe crear {} primero?
 Answer|verb	Responder
 Plan|verb	Planificar
+Agrees on {} of {} clusters	Coincide en {} de {} grupos
+Agrees on {} of {} files	Coincide en {} de {} archivos
+Ask again	Pedir de nuevo
+Ask {} to fix	Corregir con {}
+Ignore	Ignorar
+Ignored	Ignorado
+In the notes	En las notas
+Model for the second opinion	Modelo de la segunda opinión
+No disagreement	Ningún desacuerdo
+Reading the changes…	Leyendo los cambios…
+Second opinion	Segunda opinión
+Second opinion ready	Segunda opinión lista
+{} file too big to read	{} archivo demasiado grande para leer
+{} files too big to read	{} archivos demasiado grandes para leer
+{} ignored	{} ignorado(s)
+{} point fell outside the changes	{} punto quedó fuera de los cambios
+{} points fell outside the changes	{} puntos quedaron fuera de los cambios
 Here {}, usually {}	Aquí hace {}, normal: {}
 usually {}	normal: {}
 Usual time, last 30 days	Tiempo normal, últimos 30 días

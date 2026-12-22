@@ -12,6 +12,9 @@ import { changesView, flowsView, reviewed, tabsOf, tabsView, waiting } from "./r
 import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
 import { createStep, keepFocus, nextOf } from "./reviewstep.js";
+import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
+import { modelRows } from "./models.js";
+import { keepReader, keptReader, opinionView, readerPick } from "./opinion.js";
 import { neighbours } from "./stages.js";
 
 const METHOD = "board.review.method";
@@ -37,6 +40,7 @@ export function mountReview(root, id, pane, tools) {
   let editing = null;
   let busy = "";
   let lastState = "";
+  let lastRead = "";
   let talked = new Map();
   let tab = "code";
   const drafts = new Map();
@@ -243,7 +247,8 @@ export function mountReview(root, id, pane, tools) {
     const done = await attempt(work);
     busy = "";
     if (done) {
-      toast(told(done));
+      const said = told(done);
+      if (said) toast(said);
       adopt(done);
     }
     paintSide(current());
@@ -262,6 +267,50 @@ export function mountReview(root, id, pane, tools) {
       groups: [{ items: METHODS.map((each) => ({ label: LABELS[each](), on: each === method(), run: () => (localStorage.setItem(METHOD, each), paintSide(current())) })) }],
     });
   }
+
+  function chooseReader(anchor) {
+    const rows = modelRows(view.readers, "", keptReader(view.readers));
+    const pick = (model) => (keepReader(model), paintSide(current()));
+    return toggleMenu({ anchor, label: t("Model for the second opinion"), side: "bottom-end", width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…"), groups: modelGroups(rows, pick) });
+  }
+
+  let shutReader = null;
+  const readerButton = readerPick((anchor) => (shutReader = chooseReader(anchor)));
+
+  function onFinding(finding, name) {
+    const told = {
+      fix: () => many("{} note sent to the agent", "{} notes sent to the agent", 1),
+      ignore: () => void toast(t("Ignored"), { action: { label: t("Undo"), run: () => onFinding(finding, "restore") } }),
+      restore: () => "",
+    };
+    act(`opinion:${name}`, () => api("POST", `/api/cards/${id}/finding`, { finding: finding.id, act: name }), told[name]);
+  }
+
+  function goTo(path, nodeId, at = "") {
+    const inside = reading.clusters.findIndex((each) => each.files.some((file) => file.path === path));
+    if (inside >= 0 && (inside !== reading.picked || tab !== "code")) pick(inside);
+    pane.settle();
+    listed.reveal(path, nodeId, at);
+  }
+
+  const opined = (card) =>
+    opinionView({
+      card,
+      opinion: card.opinion || null,
+      print: view.print,
+      readers: view.readers,
+      reader: keptReader(view.readers),
+      drive: Boolean(state.may.drive),
+      busy: Boolean(busy),
+      threads: threads(),
+      clusters: reading.clusters,
+      files: reading.files,
+      onAsk: (model) => act("opinion", () => api("POST", `/api/cards/${id}/opinion`, { model }), () => ""),
+      onStop: () => act("opinion", () => api("DELETE", `/api/cards/${id}/opinion`), () => ""),
+      pick: readerButton,
+      onFinding,
+      onReveal: (finding) => goTo(finding.path, "", `${finding.side}:${finding.line}`),
+    });
 
   const nextCluster = () => pick(reading.clusters.findIndex((each) => !reviewed(each, isViewed)));
 
@@ -314,16 +363,18 @@ export function mountReview(root, id, pane, tools) {
     keepFocus(talking, () =>
       replace(
         talking,
+        opined(card),
         changesView(cluster()),
         h(
           "section.rv-notes",
           {},
           h("header.rv-notes-head", {}, h("h2", {}, t("Notes")), h("span.rv-count", { "aria-label": many("{} open thread", "{} open threads", open.length) }, String(open.length))),
-          open.length ? bubblesView(open, { face: (by) => face(by, true), waiting: pending, onReveal: (thread) => listed.reveal(thread.path, `rv-thread-${thread.id}`) }) : null,
+          open.length ? bubblesView(open, { face: (by) => face(by, true), waiting: pending, onReveal: (thread) => goTo(thread.path, `rv-thread-${thread.id}`) }) : null,
           waiting.length ? gated("button.btn.rv-send", { reason: sendBlocked(waiting.length, state.may), label: sendLabel, run: () => send(false), extra: { "data-focus": "send" } }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
         ),
       ),
     );
+    if (!talking.contains(readerButton)) shutReader?.(false);
     step.update({ card, may: state.may, busy, method: { short: SHORT[method()](), long: LABELS[method()]() }, ...reading.counted() }, quietActions(card, waiting.length));
   }
 
@@ -421,6 +472,10 @@ export function mountReview(root, id, pane, tools) {
     if (card.worktree && view.diff === null && !view.diffError) load(false);
     if (lastState === "running" && card.state !== "running") load();
     lastState = card.state;
+    const opinion = card.opinion?.state || "";
+    if (lastRead === "running" && opinion !== "running") load();
+    if (lastRead === "running" && opinion === "done") toast(t("Second opinion ready"));
+    lastRead = opinion;
     paintBody(card);
     paintTalk();
     paintTop(card);

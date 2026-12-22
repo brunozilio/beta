@@ -8,6 +8,7 @@ fn said(name: &str, text: &str) -> Comment {
             id: name.into(),
             name: name.into(),
         },
+        from: String::new(),
         text: text.into(),
         at: 0,
         edited: None,

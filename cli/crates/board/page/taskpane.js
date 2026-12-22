@@ -83,6 +83,7 @@ export function mountTask(main, { id }) {
         if (narrow) overlay(edge);
         else if (side.fold.shut()) side.fold.onShut(false);
       }),
+      settle: mine(() => over && overlay("")),
     };
   }
 

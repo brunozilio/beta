@@ -32,6 +32,7 @@ fn comment(person: &Person, text: String, at: u64) -> Comment {
     Comment {
         id: item_id(),
         by: Who::of(person),
+        from: String::new(),
         text,
         at,
         edited: None,
@@ -110,6 +111,7 @@ pub fn edit(
     }
     if written.text != text {
         written.text = text;
+        written.from = String::new();
         written.edited = Some(at);
         thread.rev += 1;
     }
