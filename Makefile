@@ -5,6 +5,7 @@ NAME := $(shell sed -n 's/^name = "\(.*\)"$$/\1/p' brand.toml)
 VARIABLE := $(shell echo "$(NAME)" | tr a-z- A-Z_)
 TARGET_DIR = $(if $(CARGO_TARGET_DIR),$(CARGO_TARGET_DIR),target)
 NPM := $(shell command -v npm 2>/dev/null)
+JQ := $(shell command -v jq 2>/dev/null)
 BOARD := cli/crates/board
 SDK := sdk/typescript
 PACKAGES := { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci; }
@@ -13,6 +14,7 @@ check checks:
 	cargo fmt --check
 	cargo clippy --all-targets -- -D warnings
 	cargo test
+	$(if $(JQ),,@echo "jq is not installed; the tests of the Claude Code hooks were skipped")
 	$(if $(NPM),cd $(BOARD) && npm test,@echo "npm is not installed; the tests of the board's page were skipped")
 	$(if $(NPM),cargo build -p stdio --bin engine,@echo "npm is not installed; the SDK's checks were skipped")
 	$(if $(NPM),cd $(SDK) && $(PACKAGES) && npm run lint && $(VARIABLE)_BINARY="$(abspath $(TARGET_DIR))/debug/engine" npm test)
