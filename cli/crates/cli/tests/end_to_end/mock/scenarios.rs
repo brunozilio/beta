@@ -13,7 +13,27 @@ pub struct Scenario {
     replies: &'static [Reply],
 }
 
-pub const SCENARIOS: [Scenario; 9] = [
+pub const SCENARIOS: [Scenario; 10] = [
+    Scenario {
+        name: "pair",
+        replies: &[
+            &[
+                Part::Call(
+                    "Write",
+                    r#"{"file_path":"demo-project/one.md","content":"first\n"}"#,
+                ),
+                Part::Call(
+                    "Write",
+                    r#"{"file_path":"demo-project/two.md","content":"second\n"}"#,
+                ),
+            ],
+            &[
+                Part::Call("Read", r#"{"file_path":"demo-project/one.md"}"#),
+                Part::Call("Read", r#"{"file_path":"demo-project/two.md"}"#),
+            ],
+            &[Part::Say("Both files were read.")],
+        ],
+    },
     Scenario {
         name: "edit",
         replies: &[

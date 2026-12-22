@@ -20,13 +20,15 @@ fn is(item: &Value, kind: &str, status: &str) -> bool {
     text(item, "kind") == kind && text(item, "status") == status
 }
 
-fn open<'a>(
-    items: &'a mut [Value],
-    kind: &str,
-    matches: impl Fn(&Value) -> bool,
-) -> Option<&'a mut Value> {
-    let mut latest = items.iter_mut().rev();
-    latest.find(|item| is(item, kind, "running") && matches(item))
+fn open<'a>(items: &'a mut [Value], kind: &str, event: &Value) -> Option<&'a mut Value> {
+    let (id, name) = (text(event, "id"), event.get("name"));
+    let named = |item: &Value| kind != "tool" || item.get("name") == name;
+    let running = |item: &Value| is(item, kind, "running") && named(item);
+    let own = |item: &Value| running(item) && (id.is_empty() || text(item, "call") == id);
+    let bare = |item: &Value| running(item) && text(item, "call").is_empty();
+    let own = items.iter().rposition(own);
+    let at = own.or_else(|| items.iter().rposition(bare))?;
+    items.get_mut(at)
 }
 
 fn settle(items: &mut [Value], status: &str) {
@@ -117,6 +119,12 @@ fn streamed(items: &mut Vec<Value>, event: &Value) -> bool {
     true
 }
 
+fn begun(kind: &str, event: &Value, mut fields: Vec<(&str, Value)>) -> Value {
+    fields.push(("call", string(text(event, "id"))));
+    fields.push(("status", string("running")));
+    item(kind, fields)
+}
+
 fn used(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
     let input = given(event, "input", empty());
     let name = said(event.get("name"));
@@ -128,9 +136,8 @@ fn used(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
     if name == "ExitPlanMode" && !plan.trim().is_empty() {
         folded.plan = Some(plan.to_string());
     }
-    let running = ("status", string("running"));
-    let fields = vec![("name", string(name)), ("input", input), running];
-    items.push(item("tool", fields));
+    let fields = vec![("name", string(name)), ("input", input)];
+    items.push(begun("tool", event, fields));
     true
 }
 
@@ -153,9 +160,8 @@ fn started(items: &mut Vec<Value>, event: &Value) -> bool {
         label if label.is_empty() => agent.clone(),
         label => label,
     };
-    let running = ("status", string("running"));
-    let fields = vec![("agent", string(agent)), ("label", string(label)), running];
-    items.push(item("agent", fields));
+    let fields = vec![("agent", string(agent)), ("label", string(label))];
+    items.push(begun("agent", event, fields));
     true
 }
 
@@ -268,13 +274,9 @@ pub fn fold(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool 
         "thinking" => thought::thinking(items, event),
         "text" => streamed(items, event),
         "tool_use" => used(items, event, folded),
-        "tool_result" => {
-            let name = event.get("name");
-            let same = |item: &Value| item.get("name") == name;
-            ended(open(items, "tool", same), event)
-        }
+        "tool_result" => ended(open(items, "tool", event), event),
         "agent_start" => started(items, event),
-        "agent_done" => ended(open(items, "agent", |_| true), event),
+        "agent_done" => ended(open(items, "agent", event), event),
         "permission" | "question" | "review" => asked(items, event, folded),
         "note" | "error" => told(items, kind, &said(event.get("text"))),
         "result" => finished(items, event, folded),
