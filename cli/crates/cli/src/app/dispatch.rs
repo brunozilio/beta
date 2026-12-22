@@ -2,6 +2,7 @@ use super::phone::{self, Started};
 use super::startup::{home, interactive, loaded, open};
 use crate::client::Ran;
 use crate::trail::by_hand;
+use remote::process::DAEMON;
 use std::env;
 use std::path::Path;
 use words::tr;
@@ -12,6 +13,9 @@ const VERBS: [&str; 14] = [
 ];
 
 fn named(args: &[String]) -> Option<String> {
+    if args == [DAEMON, crate::service::BUSY] {
+        return None;
+    }
     let first = args.first().filter(|each| VERBS.contains(&each.as_str()))?;
     let second = args.get(1).filter(|each| toolbox::line::plain(each));
     Some(match second {
@@ -72,8 +76,8 @@ fn chosen(args: &[String]) -> Result<(), String> {
     if let Some(asked) = crate::access::asked(args)? {
         return crate::access::run(&asked);
     }
-    if let Some(verb) = crate::cloud::asked(args)? {
-        return crate::cloud::run(&verb);
+    if let Some(words) = crate::cloud::asked(args)? {
+        return crate::cloud::run(&words);
     }
     if let Some(asked) = crate::client::asked::asked(args)? {
         if asked != crate::client::asked::Asked::Disconnect && !interactive() {

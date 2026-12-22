@@ -88,6 +88,7 @@ mod trusting;
 mod undo;
 mod value;
 mod web;
+mod working;
 
 pub use acts::Noted;
 pub use board::{Asked, Board, Reply};

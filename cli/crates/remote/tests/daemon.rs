@@ -69,6 +69,7 @@ mod tests {
                 web: Arc::new(NoWeb),
                 begin: Box::new(|_| {}),
                 busy: Arc::new(|| false),
+                working: Arc::new(|| 2),
                 idle: Duration::from_secs(60),
             })
             .unwrap();
@@ -469,6 +470,7 @@ mod tests {
                 web: Arc::new(NoWeb),
                 begin: Box::new(|_| {}),
                 busy: Arc::new(|| false),
+                working: Arc::new(|| 2),
                 idle,
             })
             .unwrap();
@@ -524,7 +526,9 @@ mod tests {
             (found.sessions == 1).then_some(found)
         });
         assert_eq!(overview.pid, u64::from(std::process::id()));
-        assert_eq!(overview.phone, 0);
+        assert_eq!((overview.phone, overview.working), (0, 2));
+        link.busy(true);
+        until(|| (remote::overview(&home).unwrap().working == 3).then_some(()));
         remote::stop(&home).unwrap();
         running.join().unwrap();
         until(|| (!link.linked()).then_some(()));

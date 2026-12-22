@@ -39,6 +39,10 @@ pub fn daemon(home: &str, stays: bool) -> Result<(), String> {
             stays || active() || site.running().is_some() || !keeper.running().is_empty()
         })
     };
+    let working = {
+        let site = site.clone();
+        Arc::new(move || site.working())
+    };
     let served = Served {
         gateway: Arc::new(move |agent: Option<u16>| phones(&gateways, agent)),
         events: crate::watching::events(home),
@@ -50,6 +54,7 @@ pub fn daemon(home: &str, stays: bool) -> Result<(), String> {
         web: site,
         begin,
         busy,
+        working,
         lends: crate::served::lends(home),
     };
     process::serve(Path::new(home), served)

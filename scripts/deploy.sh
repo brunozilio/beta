@@ -77,9 +77,9 @@ serve() {
     waited=$((waited + pause))
   done
   say "$name cloud update to $tag on the server"
-  if connect "$server" "VERSION=$tag $name cloud update"; then
+  if connect "$server" "VERSION=$tag UPDATE_NEWER=yes $name cloud update"; then
     echo "$tag" >"$folder/deploy.served"
-    say "the server runs $tag"
+    say "the server runs $tag or a newer release"
   else
     failure "$name cloud update failed on the server; see $folder/deploy.log"
   fi

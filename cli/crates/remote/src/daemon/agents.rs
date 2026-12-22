@@ -9,7 +9,6 @@ use std::time::{Duration, Instant};
 use access::{Identity, Principal};
 use json::Value;
 
-use super::Launch;
 use super::events::{Events, delivered};
 use super::gate::Gate;
 use super::idle::{Cause, Quiet};
@@ -18,6 +17,7 @@ use super::pages::Pages;
 use super::router::Router;
 use super::watched::watch;
 use super::web::Web;
+use super::{Launch, Working};
 use crate::files;
 use crate::line;
 use crate::link::CLOSE;
@@ -94,6 +94,7 @@ pub struct Agents {
     pub pages: Arc<dyn Pages>,
     pub web: Arc<dyn Web>,
     pub quiet: Quiet,
+    pub working: Working,
     pub started: u64,
 }
 
