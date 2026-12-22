@@ -108,15 +108,24 @@ function planStage(card, when, live) {
   ];
 }
 
-export function progressOf(card) {
-  const states = { completed: "done", in_progress: liveState(card) };
-  return todosOf(card.items || []).map((todo) => step(todo.name, states[todo.status] || "todo", todo.item));
+function closing(card, todos) {
+  if (card.state !== "idle" || todos.at(-1)?.status !== "in_progress") return false;
+  const items = card.items || [];
+  const told = items.findLastIndex((item) => item.kind === "tool" && item.name === "TodoWrite");
+  const after = items.slice(told + 1).filter((item) => item.kind === "result" || item.kind === "error");
+  return after.at(-1)?.kind === "result" && todos.slice(0, -1).every((todo) => todo.status === "completed");
 }
 
-function buildStage(card, when, live) {
-  const todos = todosOf(card.items);
-  if (!todos.length) return plannedSteps(card).map((name) => step(name, when === "past" ? "done" : "listed"));
-  return todos.map((todo) => step(todo.name, when === "past" || todo.status === "completed" ? "done" : when === "next" ? "todo" : todo.status === "in_progress" ? live : "todo", todo.item));
+export function progressOf(card) {
+  const todos = todosOf(card.items || []);
+  const states = { completed: "done", in_progress: closing(card, todos) ? "done" : liveState(card) };
+  return todos.map((todo) => step(todo.name, states[todo.status] || "todo", todo.item));
+}
+
+function buildStage(card, when) {
+  const steps = progressOf(card);
+  if (!steps.length) return plannedSteps(card).map((name) => step(name, when === "past" ? "done" : "listed"));
+  return steps.map((each) => ({ ...each, state: when === "past" ? "done" : when === "next" && each.state !== "done" ? "todo" : each.state }));
 }
 
 function reviewStage(card, when, live) {
