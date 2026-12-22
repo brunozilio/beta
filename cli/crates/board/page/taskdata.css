@@ -51,6 +51,28 @@
 .bf-doc.draft [contenteditable]:empty::before { content: attr(data-hint); color: var(--text-3); }
 .bf-doc.draft [contenteditable]:focus { background: var(--bg-hover); box-shadow: 0 0 0 1px var(--ring); }
 
+.ed-head { display: flex; align-items: center; }
+.codecard > .ed-head { height: 42px; padding: 0 6px 0 0; gap: 0; }
+.ed-fold { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 6px 0 14px; border-radius: var(--radius-l); text-align: left; font-size: var(--type-meta); color: var(--text-3); }
+.ed-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ed-mark { flex: none; width: 16px; display: grid; place-items: center; }
+.ed-card.fail .ed-mark { color: var(--stop); }
+.ed-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--code); font-weight: 500; font-size: var(--type-ui); color: var(--text); }
+.ed-dir { flex: 0 99999 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-fold > :is(.delta, .tl-side) { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.ed-card .snippet { padding: 6px 0; overflow: visible; }
+.ed-card .snip { min-width: 0; }
+.ed-card .snip .n { display: none; }
+.ed-card .snip .t { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ed-card .more { min-width: 0; margin: 6px 0 -6px; height: 34px; border-bottom: 0; background: none; }
+.ed-card .more-i { width: 26px; justify-items: center; }
+.ed-card .more-n { padding-left: 0; }
+.ed-card .fold-in > .snippet { margin: 0; }
+.ed-why { margin: 0; padding: 0 14px 12px 40px; font-size: var(--type-ui); line-height: 20px; color: var(--text-2); overflow-wrap: anywhere; }
+@media (hover: hover) {
+  .ed-fold:hover .ed-dir { color: var(--text-2); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .bf-doc.draft [contenteditable], .pr-place { transition: none; }
 }

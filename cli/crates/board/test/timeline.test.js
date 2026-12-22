@@ -166,7 +166,7 @@ globalThis.clearTimeout = () => {};
 
 const { timeline } = await import("../page/timeline.js");
 const { allowedSaid, alwaysOf, answersOf, askedRow, permissionInline, permissionMenu, permissionShown, questionCard, questionKey } = await import("../page/asking.js");
-const { copyButton, diffBlock } = await import("../page/diffblock.js");
+const { copyButton, diffBlock, rowsOf } = await import("../page/diffblock.js");
 const { cut, flipKey, opened, outcome } = await import("../page/folding.js");
 
 function context() {
@@ -204,10 +204,9 @@ test("each kind of item draws its row in the timeline language", () => {
   assert.equal(read.tagName, "DIV");
   assert.ok(read.classList.contains("quiet"));
   assert.match(read.textContent, /^Readhandler\.rs$/);
-  const edit = at(nodes, "e").querySelector(".tl-row");
-  assert.equal(edit.tagName, "BUTTON");
-  assert.equal(edit.querySelector(".tl-lead").textContent, "Edited");
-  assert.equal(at(nodes, "w").querySelector(".tl-lead").textContent, "Wrote");
+  const edit = at(nodes, "e").querySelector(".ed-card");
+  assert.equal(edit.querySelector(".ed-name").textContent, "handler.rs");
+  assert.equal(edit.querySelector(".ed-dir").textContent, "src");
   assert.equal(edit.querySelector(".delta").textContent, "+2−1");
   assert.equal(at(nodes, "w").querySelector(".delta").textContent, "+1");
   const ran = at(nodes, "b").querySelector(".tl-row");
@@ -270,21 +269,21 @@ test("steps are joined by the connector and a message of the person breaks it", 
 test("a tool row opens and closes its card, and only the row just flipped moves", () => {
   const ctx = context();
   const shut = timeline(card(ITEMS), ctx);
-  assert.equal(at(shut, "e").querySelector(".fold"), null);
+  assert.equal(at(shut, "b").querySelector(".fold"), null);
   let opened = null;
   ctx.toggle = (key) => {
     ctx.toggles.push(key);
     ctx.expanded.add(key);
     opened = timeline(card(ITEMS), ctx);
   };
-  at(shut, "e").querySelector(".tl-row").click();
-  assert.deepEqual(ctx.toggles, ["e:show"]);
-  const fold = at(opened, "e").querySelector(".fold");
+  at(shut, "b").querySelector(".tl-row").click();
+  assert.deepEqual(ctx.toggles, ["b:show"]);
+  const fold = at(opened, "b").querySelector(".fold");
   assert.ok(fold.classList.contains("opening"));
-  assert.equal(at(opened, "e").querySelector(".tl-row").getAttribute("aria-expanded"), "true");
-  assert.equal(fold.querySelector(".codecard-label").textContent, "src/handler.rs");
+  assert.equal(at(opened, "b").querySelector(".tl-row").getAttribute("aria-expanded"), "true");
+  assert.equal(fold.querySelector(".codecard-label").textContent, "bash");
   const still = timeline(card(ITEMS), ctx);
-  assert.ok(!at(still, "e").querySelector(".fold").classList.contains("opening"));
+  assert.ok(!at(still, "b").querySelector(".fold").classList.contains("opening"));
 });
 
 test("a failed command shows its output until it is folded away", () => {
@@ -479,9 +478,14 @@ test("a copy button copies its text and its tooltip turns to Copied", () => {
 });
 
 test("an edit lists the lines it removes before the lines that replace them", () => {
-  const block = diffBlock({ removed: ["let a = 1;"], added: ["let a = 2;", "let b = 3;"], open: true });
+  const block = diffBlock({ rows: rowsOf(["let a = 1;"], ["let a = 2;", "let b = 3;"]), open: true });
   const kinds = block.querySelectorAll("div.snip").map((row) => [...row.classes].find((name) => name !== "snip"));
   assert.deepEqual(kinds, ["del", "add", "add"]);
+});
+
+test("a quote left open by the part that changed is still drawn", () => {
+  const block = diffBlock({ rows: rowsOf(["post('/refund', refund);"], ["post('/orders/:id', create);"]), open: true });
+  assert.deepEqual(block.querySelectorAll(".t").map((line) => line.textContent), ["post(&#39;/refund&#39;, refund);", "post(&#39;/orders/:id&#39;, create);"]);
 });
 
 test("a finished thought is a quiet folded row with how long it took, and opens to its plain text", () => {
@@ -523,4 +527,86 @@ test("a thought still streaming shows thinking with its text arriving, and no se
   const after = timeline(card([...items.slice(0, 1), { ...items[1], status: "done", took: 61000 }], { state: "running" }), context());
   assert.equal(at(after, "th").querySelector(".tl-dim").textContent, "1m 1s");
   assert.equal(after.filter((node) => node.classList.contains("working")).length, 1);
+});
+
+const edit = (id, more = {}) => ({ id, kind: "tool", name: "Edit", status: "done", input: { file_path: `/repo/src/${id}.ts`, old_string: "a", new_string: "b" }, ...more });
+const openEdits = (nodes) => nodes.filter((node) => node.querySelector(".ed-card")).map((node) => node.dataset.item.replace(":0", ""));
+
+test("an edit is an open card with its changed lines, six at most until the rest is opened in place", () => {
+  const ctx = context();
+  const input = { file_path: "/repo/src/a.ts", old_string: "same\nold\nend", new_string: `same\n${Array.from({ length: 9 }, (_, at) => `new ${at}`).join("\n")}\nend` };
+  const items = [edit("a", { input })];
+  const shut = at(timeline(card(items), ctx), "a");
+  assert.equal(shut.querySelector(".delta").textContent, "+9−1");
+  assert.deepEqual(shut.querySelectorAll(".snip").map((row) => row.textContent.replace(/^ /, "")), ["-old", "+new 0", "+new 1", "+new 2", "+new 3", "+new 4"]);
+  assert.equal(shut.querySelector(".more").textContent, "4 more lines");
+  shut.querySelector(".more").click();
+  const open = at(timeline(card(items), ctx), "a");
+  assert.equal(open.querySelectorAll(".snip").length, 10);
+  assert.equal(open.querySelector(".more").textContent, "Show less");
+});
+
+test("a huge change opened in place draws a bounded part and sends to the review for the rest", () => {
+  const seen = [];
+  const ctx = { ...context(), reviewFile: (path) => seen.push(path) };
+  ctx.expanded.add("a");
+  const content = Array.from({ length: 5000 }, (_, at) => `row ${at}`).join("\n");
+  const node = at(timeline(card([{ ...edit("a"), name: "Write", input: { file_path: "/repo/a", content } }]), ctx), "a");
+  assert.equal(node.querySelectorAll(".snip").length, 400);
+  const bars = node.querySelectorAll(".more");
+  assert.deepEqual(bars.map((bar) => bar.textContent), ["Show less", "4600 more lines"]);
+  bars[1].click();
+  assert.deepEqual(seen, ["a"]);
+});
+
+test("only the latest edits stay open by themselves, with the older ones still on screen", () => {
+  const items = Array.from({ length: 14 }, (_, at) => edit(`e${at}`));
+  const ctx = context();
+  assert.deepEqual(openEdits(timeline(card(items), ctx)), items.slice(4).map((item) => item.id));
+  assert.deepEqual(openEdits(timeline(card(items), { ...ctx, near: () => new Set(["e3"]) })), items.slice(3).map((item) => item.id));
+});
+
+test("what the person folded or opened by hand stays so as more edits come", () => {
+  const items = Array.from({ length: 12 }, (_, at) => edit(`e${at}`));
+  const ctx = context();
+  const first = timeline(card(items), ctx);
+  at(first, "e0").querySelector(".tl-row").click();
+  at(first, "e11").querySelector(".ed-fold").click();
+  const expected = ["e0", ...items.slice(2, 11).map((item) => item.id)];
+  assert.deepEqual(openEdits(timeline(card(items), ctx)), expected);
+  const later = [...items, ...Array.from({ length: 10 }, (_, at) => edit(`l${at}`))];
+  assert.deepEqual(openEdits(timeline(card(later), ctx)), ["e0", ...later.slice(12).map((item) => item.id)]);
+  at(timeline(card(items), ctx), "e0").querySelector(".ed-fold").click();
+  assert.deepEqual(openEdits(timeline(card(items), ctx)), expected.slice(1));
+});
+
+test("a running edit shows it is working, and a failed one says why and no lines", () => {
+  const items = [edit("r", { status: "running" }), edit("f", { status: "failed", output: "old text not found" })];
+  const nodes = timeline(card(items, { state: "running" }), { ...context(), reviewFile: () => {} });
+  assert.ok(at(nodes, "r").querySelector(".grid9"));
+  const failed = at(nodes, "f");
+  assert.equal(failed.querySelector(".ed-why").textContent, "old text not found");
+  assert.equal(failed.querySelector(".snip"), null);
+  assert.equal(failed.querySelector(".icon-btn"), null);
+});
+
+test("an empty or binary change is a card without lines, and a very long line is cut around what changed", () => {
+  const write = (id, content) => ({ id, kind: "tool", name: "Write", status: "done", input: { file_path: `/repo/${id}`, content } });
+  const long = "x".repeat(5000);
+  const nodes = timeline(card([write("empty", ""), write("bin", "a\0b"), edit("wide", { input: { file_path: "/repo/w", old_string: `${long}1`, new_string: `${long}2` } })]), context());
+  assert.equal(at(nodes, "empty").querySelector(".snip"), null);
+  assert.equal(at(nodes, "bin").querySelector(".snip"), null);
+  const lines = at(nodes, "wide").querySelectorAll(".snip").map((row) => row.querySelector(".t").textContent);
+  assert.deepEqual(lines.map((line) => line.length), [42, 42]);
+  assert.deepEqual(lines.map((line) => line.at(-1)), ["1", "2"]);
+});
+
+test("a card opens its file in the review, and the plan's own file keeps its row", () => {
+  const seen = [];
+  const plan = { id: "p", kind: "tool", name: "Write", status: "done", input: { file_path: "/repo/.agents/plans/x.md", content: "# Plan" } };
+  const nodes = timeline(card([edit("a"), plan]), { ...context(), reviewFile: (path) => seen.push(path) });
+  at(nodes, "a").querySelector(".icon-btn").click();
+  assert.deepEqual(seen, ["src/a.ts"]);
+  assert.equal(at(nodes, "p").querySelector(".ed-card"), null);
+  assert.equal(at(nodes, "p").querySelector(".tl-lead").textContent, "Wrote");
 });

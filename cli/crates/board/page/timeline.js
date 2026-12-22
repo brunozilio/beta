@@ -4,6 +4,7 @@ import { askedDetail, askedRow, commandLine } from "./asking.js";
 import { consoleOutput } from "./dialogs.js";
 import { codeCard, copyButton, delta, diffBlock, moreBar } from "./diffblock.js";
 import { commentList } from "./comments.js";
+import { changeKept, editCard, flip, isEdit, isOpen, isPlan, openByItself, pathOf } from "./edits.js";
 import { cut, flipKey, opened, outcome, repeated, tallyOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
 import { toggleMenu } from "./menu.js";
@@ -80,7 +81,7 @@ function side(text, tone = "") {
   return text ? h(`span.tl-side${tone ? `.${tone}` : ""}`, {}, text) : null;
 }
 
-function row({ mark, tone = "", lead, name, code, dim, aside, open, moved, onToggle, hint, wraps, controls }) {
+function row({ mark, tone = "", lead, name, code, dim, aside, open, moved, onToggle, hint, wraps, controls, focus }) {
   const parts = [
     h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, typeof mark === "string" ? glyph(mark) : mark),
     h("span.tl-what", {}, h("span.tl-lead", {}, lead), name ? h("span.tl-name", {}, name) : null, code ? h("span.code", {}, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
@@ -89,7 +90,7 @@ function row({ mark, tone = "", lead, name, code, dim, aside, open, moved, onTog
   ];
   const look = `.tl-row${tone ? `.${tone}` : ""}${wraps ? ".wraps" : ""}`;
   if (!onToggle) return h(`div${look}`, { title: hint }, parts);
-  return h(`button${look}`, { type: "button", title: hint, "aria-expanded": String(Boolean(open)), "aria-controls": open || moved ? controls : null, onclick: onToggle }, parts);
+  return h(`button${look}`, { type: "button", title: hint, "aria-expanded": String(Boolean(open)), "aria-controls": open || moved ? controls : null, "data-focus": focus, onclick: onToggle }, parts);
 }
 
 function step(...children) {
@@ -101,12 +102,12 @@ function entry(ctx, item, props, body) {
   const key = flipKey(item);
   const moved = moving === key;
   const id = `fold-${item.id}`;
-  const flip = () => {
+  const turn = () => {
     toggled = key;
     ctx.toggle(key);
   };
   const fold = open || moved ? h(`div.fold${moved ? (open ? ".opening" : ".closing") : ""}`, { id }, h("div.fold-in", {}, body())) : null;
-  return step(row({ ...props, open, moved, controls: id, onToggle: flip }), fold);
+  return step(row({ ...props, open, moved, controls: id, focus: key, onToggle: turn }), fold);
 }
 
 function fileName(path, ctx) {
@@ -134,30 +135,35 @@ function output(item, ctx) {
   );
 }
 
-function edit(item, ctx, verb) {
-  const input = item.input || {};
-  const path = String(input.file_path ?? "");
-  const shown = relative(path, ctx.root);
-  const removed = item.name === "Edit" ? String(input.old_string ?? "").split("\n") : [];
-  const added = String((item.name === "Edit" ? input.new_string : input.content) ?? "").replace(/\n$/, "").split("\n");
-  const plan = path.includes(".agents/plans/");
+function planEdit(item, ctx, verb) {
+  const change = changeKept(item, ctx.expanded);
+  const shown = relative(pathOf(item), ctx.root);
   const body = () =>
     codeCard({
       className: "inset",
       label: h("span.code", {}, shown),
-      copy: added.join("\n"),
-      body: diffBlock({
-        removed,
-        added,
-        place: item.place,
-        language: languageOf(path),
-        open: ctx.expanded.has(item.id),
-        onToggle: () => ctx.toggle(item.id),
-        onOpen: plan ? () => ctx.openPlan?.() : () => ctx.openFile?.(path),
-        openLabel: plan ? t("Open plan") : item.name === "Write" ? t("Open in editor") : t("Open diff"),
-      }),
+      copy: String((item.name === "Edit" ? item.input.new_string : item.input.content) ?? ""),
+      body: diffBlock({ rows: change.rows, language: languageOf(shown), open: ctx.expanded.has(item.id), onToggle: () => ctx.toggle(item.id), onOpen: () => ctx.openPlan?.(), openLabel: t("Open plan") }),
     });
-  return entry(ctx, item, { mark: GLYPHS[item.name], tone: toneOf(item), lead: verb, code: split(shown).base, hint: shown, aside: delta(added.length, removed.length) }, body);
+  return entry(ctx, item, { mark: GLYPHS[item.name], tone: toneOf(item), lead: verb, code: split(shown).base, hint: shown, aside: delta(change.added, change.removed) }, body);
+}
+
+function edit(item, ctx, verb) {
+  if (isPlan(item)) return planEdit(item, ctx, verb);
+  const open = isOpen(item.id, ctx.expanded, ctx.own);
+  const turn = () => {
+    toggled = item.id;
+    flip(item.id, open, ctx);
+  };
+  if (open) {
+    const node = step(editCard(item, ctx, { verb, onFold: turn, opening: moving === item.id }));
+    node.classList.add("tl-edit");
+    return node;
+  }
+  const shown = relative(pathOf(item), ctx.root);
+  const change = changeKept(item, ctx.expanded);
+  const aside = item.status === "failed" ? side(outcome(item).text, "bad") : delta(change.added, change.removed);
+  return step(row({ mark: GLYPHS[item.name], tone: toneOf(item), lead: verb, code: split(shown).base, hint: shown, aside, onToggle: turn, focus: `edit:${item.id}` }));
 }
 
 function command(item, ctx, verb) {
@@ -192,11 +198,11 @@ function tool(item, ctx, shown) {
   const verb = ((item.status === "running" ? VERBS : DONE)[item.name] || VERBS[item.name])?.() ?? item.name;
   if (item.status === "running" && ctx.asking === item.name) {
     if (ctx.held) return null;
-    const target = input.file_path ? split(relative(input.file_path, ctx.root)).base : input.description || String(input.command ?? "").split("\n")[0];
+    const target = pathOf(item) ? split(relative(pathOf(item), ctx.root)).base : input.description || String(input.command ?? "").split("\n")[0];
     return step(row({ mark: "wait", tone: "wait", lead: verb, code: target }));
   }
   if (item.name === "Read") return step(row({ mark: "doc", tone: "quiet", lead: verb, code: fileName(String(input.file_path ?? ""), ctx) }));
-  if (item.name === "Edit" || item.name === "Write") return edit(item, ctx, verb);
+  if (isEdit(item)) return edit(item, ctx, verb);
   if (item.name === "Bash" || item.name === "REPL") return command(item, ctx, verb);
   if (item.name === "TodoWrite") return label(item, shown);
   return other(item, ctx, verb);
@@ -458,6 +464,7 @@ export function timeline(card, ctx) {
   const items = card.items;
   const waiting = items.find((item) => item.kind === "ask" && item.status === "pending" && item.ask === "permission");
   ctx.asking = waiting?.tool || "";
+  ctx.own = openByItself(items, ctx.near?.());
   const held = ctx.plain ? null : ctx.waiting?.(card) || null;
   ctx.held = Boolean(held);
   if (!ctx.plain && card.column === "backlog" && !items.length && card.state !== "running") return entering(card, [draft(card, ctx)]);

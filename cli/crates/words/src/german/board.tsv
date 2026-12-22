@@ -103,8 +103,6 @@ Not used in 30 days	Seit 30 Tagen nicht genutzt
 On this computer	Auf diesem Computer
 Only admins can run commands	Nur Administratoren können Befehle ausführen
 Open console	Konsole öffnen
-Open diff	Diff öffnen
-Open in editor	Im Editor öffnen
 Open issue	Ticket öffnen
 Open plan	Plan öffnen
 Open pull request	Pull Request öffnen
@@ -661,6 +659,8 @@ usually {}	üblich: {}
 Usual time, last 30 days	Übliche Zeit, letzte 30 Tage
 {} left|one	noch {}
 {} left	noch {}
+Open in review	In der Prüfung öffnen
+No changes left in this file	Keine Änderungen mehr in dieser Datei
 Always accept	Immer annehmen
 Always accepted	Immer angenommen
 You accepted {} {} times	Sie haben {} {}-mal angenommen
