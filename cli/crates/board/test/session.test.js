@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { anchorsOf, changed, countOf, neighbours, plannedSteps, planSteps, reachOf, stagesOf, todosOf } from "../page/stages.js";
+import { anchorsOf, changed, countOf, momentOf, neighbours, plannedSteps, planSteps, reachOf, reviewState, stagesOf, todosOf } from "../page/stages.js";
 import { verdictKey } from "../page/verdict.js";
 
 const card = (more = {}) => ({ id: "c", title: "Refund", column: "working", state: "idle", items: [], pull: null, plan: "", planState: "none", ...more });
@@ -113,4 +113,21 @@ test("a task has changes to review only once its worktree holds a diff that is n
   assert.equal(changed(card({ worktree: "" }), { diff: "diff --git a/x b/x" }), false);
   assert.equal(changed(card({ worktree: "/w/t" }), undefined), false);
   assert.equal(changed(card({ worktree: "/w/t", pull: { state: "MERGED" } }), { diff: "diff --git a/x b/x" }), false);
+});
+
+test("a stage leads to its own moment, or to the next one the conversation has when it left none", () => {
+  const items = [{ id: "u", kind: "user" }, { id: "e", kind: "tool" }, { id: "o", kind: "pull", event: "opened" }, { id: "m", kind: "pull", event: "merged" }];
+  const shipped = card({ column: "done", items, pull: { number: 12, state: "MERGED" } });
+  assert.deepEqual(["brief", "plan", "build", "review", "shipped"].map((stage) => momentOf(shipped, stage)), ["brief", "u", "u", "o", "m"]);
+  assert.equal(momentOf(card({ items: items.slice(0, 2) }), "shipped"), null);
+});
+
+test("the review says whether it has changes, is still being read, could not be, or is over", () => {
+  const held = card({ worktree: "/w/t" });
+  assert.equal(reviewState(held, { diff: "diff --git a/x b/x" }), "ready");
+  assert.equal(reviewState(held, { diff: "" }), "none");
+  assert.equal(reviewState(held, { diff: null }), "loading");
+  assert.equal(reviewState(held, { diff: null, diffError: "gone" }), "failed");
+  assert.equal(reviewState(card(), { diff: null }), "none");
+  assert.equal(reviewState(card({ column: "done", worktree: "/w/t", pull: { state: "MERGED" } }), { diff: "diff --git a/x b/x" }), "over");
 });
