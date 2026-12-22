@@ -9,7 +9,8 @@ import { readSettings, settingsHash } from "./settingspages.js";
 import { mountSquads } from "./projects.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
-import { focusDock, hideDock, mountDock } from "./composer.js";
+import { bringDock, dockTyped, focusDock, hideDock, mountDock } from "./composer.js";
+import { docOf } from "./diffs.js";
 import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
 import { onPhone, PHONE, shortcut, wideAt, WIDE } from "./rail.js";
@@ -20,7 +21,10 @@ import { createSide, pickSquad } from "./side.js";
 import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
+import { createStay, watchUse } from "./stay.js";
+import { gathered, handedBack } from "./typing.js";
 import { watchFocus } from "/own/focus.js";
+import { keepTyped, typedBy } from "/own/kept.js";
 
 export { toast };
 
@@ -68,14 +72,31 @@ export function isCommand(text) {
   return state.menu.entries.some((entry) => entry.name === found[1]);
 }
 
+const PATIENCE = 4000;
+let who = "";
+let asking = 0;
+let ending = false;
+
+async function ended() {
+  if (ending) return;
+  ending = true;
+  const last = Date.now() + PATIENCE;
+  do await new Promise((done) => setTimeout(done, 50));
+  while (asking && Date.now() < last);
+  keepTyped(who, gathered({ docs: state.docs, dock: dockTyped() }));
+  location.reload();
+}
+
 export async function api(method, path, body) {
-  const response = await fetch(spoke(path), {
+  asking += 1;
+  const sent = fetch(spoke(path), {
     method,
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
+  const response = await sent.finally(() => (asking -= 1));
   const data = await response.json().catch(() => ({}));
-  if (response.status === 401 && state.person) location.reload();
+  if (response.status === 401 && who) ended();
   if (!response.ok) throw new Error(data.error || t("{} {} answered {}", method, path, response.status));
   return data;
 }
@@ -84,7 +105,7 @@ export async function attempt(work) {
   try {
     return await work();
   } catch (error) {
-    toast(error.message || String(error), true);
+    if (!ending) toast(error.message || String(error), true);
     return null;
   }
 }
@@ -144,6 +165,8 @@ async function entered() {
   const me = await api("GET", "/api/me").catch(() => null);
   if (!me?.name) return;
   state.person = me.name;
+  who = me.id;
+  handedBack(typedBy(who), { docOf, dock: bringDock });
   state.may = me.may;
   await learnMe();
   for (const [name, allowed] of Object.entries(me.may)) document.documentElement.classList.toggle(`cannot-${name}`, !allowed);
@@ -314,6 +337,8 @@ function listen() {
     opened.close();
     setTimeout(async () => {
       if (opened !== source) return;
+      const me = who ? await api("GET", "/api/me").catch(() => null) : null;
+      if (me && me.id !== who) return ended();
       await reload();
       listen();
     }, 2000);
@@ -404,5 +429,8 @@ setTimeout(async () => {
 }, 3000);
 await learn();
 await entered();
+const used = createStay({ send: () => api("POST", "/api/stay") });
+watchUse(used);
+used();
 await reload();
 listen();

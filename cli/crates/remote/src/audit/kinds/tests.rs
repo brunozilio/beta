@@ -4,12 +4,13 @@ type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], Class, u32);
 
 #[test]
 fn each_kind_of_act_maps_to_its_ocsf_class_and_activity() {
-    let cases: [Case; 26] = [
+    let cases: [Case; 27] = [
         ("enter", &[], Class::Authentication, 1),
         ("enter with a passkey", &[], Class::Authentication, 1),
         ("passkey", &[], Class::Authentication, 1),
         ("connect", &[], Class::Authentication, 1),
         ("leave", &[], Class::Authentication, 2),
+        ("leave others", &[], Class::Authentication, 2),
         ("disconnect", &[], Class::Authentication, 2),
         ("access add", &[("person", "ana")], Class::UserManagement, 1),
         ("access on", &[], Class::UserManagement, 4),

@@ -204,7 +204,7 @@ pub fn classify(act: &str, fields: &[(&str, &str)]) -> (Class, u32) {
             Class::EntityManagement,
             if act == "connect" { 8 } else { 9 },
         ),
-        "leave" | "disconnect" => (Class::Authentication, 2),
+        "leave" | "leave others" | "disconnect" => (Class::Authentication, 2),
         "permissions change" => (Class::RoleManagement, 2),
         _ if SIGN_INS.contains(&act) => (Class::Authentication, 1),
         _ => match (listed(&PEOPLE), listed(&ENTITIES)) {

@@ -1,7 +1,7 @@
 mod given;
 mod question;
 
-use crate::entering::{DAY, SLOW};
+use crate::entering::SLOW;
 use crate::site::{self, Site, authority, bare, cookie, object, refuse, reply};
 use access::{Passkey, Passkeys, Principal};
 use encoding::base64;
@@ -157,7 +157,7 @@ impl Site {
             no(401, &why)
         })?;
         (self.noted)(self.door.inside(&entry).as_ref(), "enter with a passkey");
-        let cookies = vec![self.cookie(&entry, DAY), self.asking("", 0)];
+        let cookies = vec![self.seat(&entry), self.asking("", 0)];
         Ok((cookies, object(Vec::new())))
     }
 

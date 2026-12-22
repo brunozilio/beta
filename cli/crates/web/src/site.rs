@@ -175,6 +175,8 @@ impl Site {
             ("POST", "/api/sso/saml") => self.posted(request, responder),
             ("POST", "/api/enter") => self.enter(request, responder),
             ("POST", "/api/leave") => self.leave(request, responder),
+            ("POST", "/api/leave/others") => self.alone(request, responder),
+            ("POST", "/api/stay") => self.stay(request, responder),
             ("POST", "/api/connect") => self.connect(request, responder),
             ("POST", "/api/connect/code") => self.connected(request, responder),
             ("POST", "/api/connect/leave") => self.disconnect(request, responder),
@@ -201,7 +203,9 @@ impl Site {
             let allowed = person.as_ref().is_some_and(|each| each.may(permission));
             Value::Bool(allowed)
         };
-        let name = person.as_ref().map(|each| Value::String(each.name.clone()));
+        let text = |text: &String| Value::String(text.clone());
+        let name = person.as_ref().map(|each| text(&each.name));
+        let id = person.as_ref().map(|each| text(&each.id));
         let asked = request
             .query
             .strip_prefix("language=")
@@ -209,6 +213,7 @@ impl Site {
         let language = asked.unwrap_or_else(words::code);
         let told = object(vec![
             ("name", name.unwrap_or(Value::Null)),
+            ("id", id.unwrap_or(Value::Null)),
             ("brand", Value::String(sys::brand::name().to_string())),
             ("terminals", Value::Bool(self.terminals.is_some())),
             ("sso", Value::Bool(self.sign_on.is_some())),

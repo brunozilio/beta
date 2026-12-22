@@ -1,5 +1,6 @@
 import { drawing, el, field, logo, post } from "./dom.js";
 import { watchFocus } from "./focus.js";
+import { endedNote } from "./kept.js";
 import { KEPT, speaking } from "./language.js";
 import { recognized } from "./passkey.js";
 import { enterBoard, keepPlace } from "./place.js";
@@ -54,8 +55,9 @@ function others(me) {
 
 function screen(me, again, ...children) {
   const { words, brand } = me;
+  const ended = endedNote(words);
   root.replaceChildren(
-    el("div", { class: "enter" }, logo(), el("h1", {}, words.headline, el("span", {}, words.account.replace("{}", brand))), ...children),
+    el("div", { class: "enter" }, logo(), el("h1", {}, words.headline, el("span", {}, words.account.replace("{}", brand))), ended ? el("p", { class: "ended", role: "status" }, ended) : null, ...children),
     speaking(me, () => begin(again)),
   );
 }

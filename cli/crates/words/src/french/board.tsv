@@ -945,3 +945,9 @@ asked to fix the pull request	a demandé de corriger la pull request
 Answer the agent first	Répondez d'abord à l'agent
 Stop the agent and move the task?	Arrêter l'agent et déplacer la tâche ?
 Stop the agent and delete “{}”? Unpushed work is lost.	Arrêter l'agent et supprimer « {} » ? Le travail non poussé est perdu.
+Sign out of other devices	Se déconnecter des autres appareils
+Devices	Appareils
+Signed out of {} other device	Déconnecté de {} autre appareil
+Signed out of {} other devices	Déconnecté de {} autres appareils
+No other device was signed in	Aucun autre appareil n'était connecté
+signed out of their other devices	s'est déconnecté de ses autres appareils

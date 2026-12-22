@@ -43,6 +43,11 @@ export function mountReview(root, id, pane, tools) {
   let tab = "code";
   const drafts = new Map();
   const known = new Set();
+  view.talking = () => {
+    const replies = [...drafts].filter(([, text]) => text.trim());
+    const now = { composing: composing?.text.trim() ? composing : null, editing: editing?.text.trim() ? editing : null, replies };
+    return now.composing || now.editing || replies.length ? now : null;
+  };
   let primed = false;
   const head = h("div.rv-head");
   const body = h("div.rv-body");
@@ -446,6 +451,20 @@ export function mountReview(root, id, pane, tools) {
     listed.reveal(path);
   }
 
+  function regain() {
+    const kept = view.talk;
+    if (!kept || !reading.files.length) return;
+    delete view.talk;
+    for (const [thread, text] of kept.replies) drafts.set(thread, text);
+    for (const thread of threads()) if (drafts.has(thread.id)) listed.repaint(thread.path);
+    const edited = threads().find((thread) => thread.id === kept.editing?.thread);
+    const path = kept.composing?.path || edited?.path;
+    if (!reading.files.some((file) => file.path === path)) return;
+    goTo(path);
+    if (kept.composing) compose({ ...kept.composing, fresh: true });
+    if (edited) edit({ ...kept.editing, fresh: true }, edited.path);
+  }
+
   function update() {
     const card = current();
     if (!card) return queueMicrotask(() => open({ name: "board" }));
@@ -463,6 +482,7 @@ export function mountReview(root, id, pane, tools) {
     paintTop(card);
     paintSide(card);
     land();
+    regain();
   }
 
   function hop(by) {
@@ -504,6 +524,7 @@ export function mountReview(root, id, pane, tools) {
     },
     hide,
     destroy: () => {
+      delete view.talking;
       hide();
       listed.destroy();
     },
