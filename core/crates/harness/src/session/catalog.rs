@@ -18,7 +18,7 @@ impl From<String> for Unlisted {
     }
 }
 
-pub(super) fn catalog(
+pub(crate) fn catalog(
     instance: &Instance,
     host: &Host,
     config: &mut Config,

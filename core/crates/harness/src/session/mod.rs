@@ -1,6 +1,7 @@
 mod asked;
 mod assigned;
 mod catalog;
+pub(crate) use catalog::catalog;
 mod compaction;
 pub use assigned::Assignment;
 mod engined;

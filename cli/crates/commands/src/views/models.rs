@@ -1,60 +1,38 @@
 use crate::app::App;
 use crate::slash::back;
 use crate::views::providers;
-use builtin::agents::choices::{self, EXECUTE_MODEL, SMALL_EFFORT, SMALL_MODEL, small_effort};
+use builtin::agents::choices;
 use json::Value;
 use sdk::Model;
 use words::tr;
+
+mod role;
+
+use role::{Role, named};
 
 type Listed = (Vec<Model>, Vec<(String, String)>);
 
 pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Role {
-    Main,
-    Small,
-    Execute,
-    Plugged(usize),
-}
-
-impl Role {
-    fn title(self, app: &App) -> String {
-        match self {
-            Role::Main => tr!("Main model").to_string(),
-            Role::Small => tr!("Small model").to_string(),
-            Role::Execute => tr!("Execute model").to_string(),
-            Role::Plugged(at) => tr!("{} model", plugged(app, at).name),
-        }
-    }
-}
-
-fn plugged(app: &App, at: usize) -> choices::Role {
-    app.plugins.models().get(at).cloned().unwrap_or_default()
-}
-
-fn named(app: &App, name: &str) -> Option<Role> {
-    let roles = app.plugins.models();
-    roles
-        .iter()
-        .position(|role| role.name == name)
-        .map(Role::Plugged)
-}
-
 pub fn open(app: &mut App, wanted: &str) -> Result<(), String> {
     let (first, rest) = wanted.split_once(' ').unwrap_or((wanted, ""));
     if let Some(role) = named(app, first) {
-        return set_tiered(app, role, tiered_id(rest.trim()));
+        return tiered(app, role, rest);
     }
     match (first, rest) {
         ("", _) => steps(app),
         ("effort", level) => set_effort(app, Role::Main, known(level)?),
-        ("small", rest) => match rest.trim().split_once(' ') {
-            Some(("effort", level)) => set_effort(app, Role::Small, known(level)?),
-            _ => set_tiered(app, Role::Small, tiered_id(rest.trim())),
-        },
-        ("execute", rest) => set_tiered(app, Role::Execute, tiered_id(rest.trim())),
         _ => set_main(app, wanted),
+    }
+}
+
+fn tiered(app: &mut App, role: Role, wanted: &str) -> Result<(), String> {
+    let wanted = wanted.trim();
+    let (first, level) = wanted.split_once(' ').unwrap_or((wanted, ""));
+    match (first, tiered_id(level.trim())) {
+        ("effort", "") if role != Role::Small && !level.is_empty() => set_effort(app, role, ""),
+        ("effort", _) => set_effort(app, role, known(level)?),
+        _ => set_tiered(app, role, tiered_id(wanted)),
     }
 }
 
@@ -93,35 +71,15 @@ fn steps(app: &mut App) -> Result<(), String> {
 }
 
 fn label(app: &App, role: Role) -> String {
-    let title = role.title(app);
-    match role {
-        Role::Main => format!(
-            "{title}  {} · {}",
-            app.session.model(),
-            app.session.effort()
-        ),
-        Role::Small => format!(
-            "{title}  {} · {}",
-            shown(chosen(app, SMALL_MODEL)),
-            small_effort(app.session.section(SMALL_EFFORT))
-        ),
-        Role::Execute => format!("{title}  {}", shown(chosen(app, EXECUTE_MODEL))),
-        Role::Plugged(at) => {
-            format!("{title}  {}", shown(chosen(app, &plugged(app, at).key())))
-        }
-    }
-}
-
-fn tiered(app: &App, role: Role) -> String {
-    match role {
-        Role::Execute => chosen(app, EXECUTE_MODEL).to_string(),
-        Role::Plugged(at) => chosen(app, &plugged(app, at).key()).to_string(),
-        _ => chosen(app, SMALL_MODEL).to_string(),
-    }
-}
-
-fn chosen<'a>(app: &'a App, key: &str) -> &'a str {
-    choices::setting(app.session.section(key))
+    let effort = match role.effort(app) {
+        "" => tr!("the agent's own effort"),
+        level => level,
+    };
+    let model = match role {
+        Role::Main => role.model(app),
+        _ => shown(role.model(app)),
+    };
+    format!("{}  {model} · {effort}", role.title(app))
 }
 
 fn shown(id: &str) -> &str {
@@ -133,19 +91,12 @@ fn shown(id: &str) -> &str {
 }
 
 fn step(app: &mut App, role: Role) -> Result<(), String> {
-    let chosen = match role {
-        Role::Main => pick_main(app)?,
-        _ => pick_tiered(app, role)?,
-    };
-    let Some(id) = chosen else {
+    let Some(id) = pick_model(app, role)? else {
         return Ok(());
     };
     match role {
         Role::Main => set_main(app, &id)?,
         _ => set_tiered(app, role, &id)?,
-    }
-    if matches!(role, Role::Execute | Role::Plugged(_)) {
-        return Ok(());
     }
     match pick_effort(app, role)? {
         Some(level) => set_effort(app, role, level),
@@ -153,18 +104,21 @@ fn step(app: &mut App, role: Role) -> Result<(), String> {
     }
 }
 
-fn pick_main(app: &mut App) -> Result<Option<String>, String> {
+fn pick_model(app: &mut App, role: Role) -> Result<Option<String>, String> {
+    let title = role.title(app);
     loop {
-        let title = Role::Main.title(app);
         let (models, problems) = listed(app, &title)?;
-        let ids: Vec<String> = models.iter().map(|model| model.id.clone()).collect();
+        let mut ids: Vec<String> = models.iter().map(|model| model.id.clone()).collect();
         app.menus(&ids);
-        let current = app.session.model().to_string();
+        if role != Role::Main {
+            ids.insert(0, String::new());
+        }
+        let current = role.model(app);
         let mut labels: Vec<String> = problems
             .iter()
             .map(|(id, problem)| tr!("Reconnect {}  {}", id, words::translate(problem)))
             .collect();
-        labels.extend(ids.iter().map(|id| marked(id, id, &current)));
+        labels.extend(ids.iter().map(|id| marked(shown(id), id, current)));
         labels.push(back().to_string());
         let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
         let Some(at) = app.console.pick(&title, &labels)? else {
@@ -176,29 +130,6 @@ fn pick_main(app: &mut App) -> Result<Option<String>, String> {
         }
         return Ok(ids.get(at - problems.len()).cloned());
     }
-}
-
-fn pick_tiered(app: &mut App, role: Role) -> Result<Option<String>, String> {
-    let main = app.session.model().to_string();
-    let provider = main.split(':').next().unwrap_or_default().to_string();
-    let title = tr!("{}, from {}", role.title(app), provider);
-    let (models, _) = listed(app, &title)?;
-    let current = tiered(app, role);
-    let mut ids = vec![String::new()];
-    ids.extend(
-        models
-            .iter()
-            .filter(|model| model.provider == provider)
-            .map(|model| model.id.clone()),
-    );
-    let mut labels: Vec<String> = ids
-        .iter()
-        .map(|id| marked(shown(id), id, &current))
-        .collect();
-    labels.push(back().to_string());
-    let labels: Vec<&str> = labels.iter().map(String::as_str).collect();
-    let picked = app.console.pick(&title, &labels)?;
-    Ok(picked.and_then(|at| ids.get(at).cloned()))
 }
 
 fn listed(app: &mut App, title: &str) -> Result<Listed, String> {
@@ -220,15 +151,13 @@ fn marked(name: &str, id: &str, current: &str) -> String {
 }
 
 fn pick_effort(app: &App, role: Role) -> Result<Option<&'static str>, String> {
-    let (title, current) = match role {
-        Role::Main => (tr!("Main model effort"), app.session.effort()),
-        _ => (
-            tr!("Small model effort"),
-            small_effort(app.session.section(SMALL_EFFORT)),
-        ),
+    let current = match role.effort(app) {
+        "" => app.session.effort(),
+        level => level,
     };
     let at = EFFORTS.iter().position(|level| *level == current);
-    let picked = app.console.slide(title, &EFFORTS, at.unwrap_or(1))?;
+    let title = role.effort_title(app);
+    let picked = app.console.slide(&title, &EFFORTS, at.unwrap_or(1))?;
     Ok(picked.and_then(|at| EFFORTS.get(at).copied()))
 }
 
@@ -247,21 +176,16 @@ fn set_main(app: &mut App, id: &str) -> Result<(), String> {
 }
 
 fn set_tiered(app: &mut App, role: Role, id: &str) -> Result<(), String> {
-    let key = match role {
-        Role::Execute => EXECUTE_MODEL.to_string(),
-        Role::Plugged(at) => plugged(app, at).key(),
-        _ => SMALL_MODEL.to_string(),
-    };
     let providers = app.signins.listed();
     let ids: Vec<&str> = providers.iter().map(|each| each.info.id).collect();
     choices::checked(id, &ids)?;
+    if !id.is_empty() {
+        app.signins.check(id)?;
+    }
+    let key = role.model_key(app);
     let value = Some(Value::String(id.to_string()));
     app.session.set_section(&key, value)?;
-    let said = match role {
-        Role::Execute => tr!("The execute model is now {}", shown(id)),
-        Role::Plugged(at) => tr!("The {} model is now {}", plugged(app, at).name, shown(id)),
-        _ => tr!("The small model is now {}", shown(id)),
-    };
+    let said = role.model_set(app, shown(id));
     app.console.brief(&said)
 }
 
@@ -269,13 +193,15 @@ fn set_effort(app: &mut App, role: Role, level: &str) -> Result<(), String> {
     match role {
         Role::Main => app.session.set_effort(level)?,
         _ => {
+            let key = role.effort_key(app);
             let value = Some(Value::String(level.to_string()));
-            app.session.set_section(SMALL_EFFORT, value)?
+            app.session.set_section(&key, value)?
         }
     }
-    let said = match role {
-        Role::Main => tr!("Main model effort set to {}", level),
-        _ => tr!("Small model effort set to {}", level),
+    let level = match level {
+        "" => tr!("the agent's own effort"),
+        level => level,
     };
+    let said = role.effort_set(app, level);
     app.console.brief(&said)
 }

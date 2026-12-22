@@ -1,7 +1,8 @@
+use super::choosing::Named;
 use super::{Engine, MAIN, Place, Threads};
 use runtime::held;
 use sdk::hook::Hook;
-use sdk::{Agent, Model, Refusal};
+use sdk::{Agent, Refusal};
 use std::sync::Mutex;
 
 pub(super) struct Sitting<'t> {
@@ -16,30 +17,20 @@ impl Drop for Sitting<'_> {
 }
 
 impl Engine<'_> {
-    pub(super) fn model_of(
-        &self,
-        agent: &dyn Agent,
-        place: &Place,
-    ) -> Result<(Option<&Model>, String), Refusal> {
+    pub(super) fn model_of(&self, agent: &dyn Agent, place: &Place) -> Result<Named, Refusal> {
         let name = place.model.as_deref().or(agent.model());
-        let named = self.named(name).map_err(|named| {
-            let provider = self.provider.info().id;
+        let named = self.named(name).map_err(|problem| {
+            let name = agent.name();
             Refusal::from(format!(
-                "the {} agent names the model {named}, of another provider; an agent runs on the session's provider ({provider}) for now, so name one of its models or none",
-                agent.name()
+                "the {name} agent has no model to run on: {problem}"
             ))
         })?;
-        Ok((named.model, named.id))
-    }
-
-    pub(super) fn effort_of(&self, agent: &dyn Agent, place: &Place) -> String {
-        if let Some(effort) = &place.effort {
-            return effort.clone();
-        }
-        let picked = agent.model().and_then(|name| self.pick(name));
-        let own = picked.and_then(|pick| pick.effort);
-        let own = own.or_else(|| agent.effort().map(str::to_string));
-        own.unwrap_or_else(|| self.effort.to_string())
+        let own = || agent.effort().map(str::to_string);
+        let effort = place.effort.clone().or(named.effort).or_else(own);
+        Ok(Named {
+            effort: Some(effort.unwrap_or_else(|| self.effort.to_string())),
+            ..named
+        })
     }
 
     pub(super) fn sit(&self, who: &str, agent: &str) -> Sitting<'_> {

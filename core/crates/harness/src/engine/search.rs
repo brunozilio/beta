@@ -4,14 +4,14 @@ use sdk::hook::NO_SEARCH;
 
 impl Engine<'_> {
     pub(crate) fn searches(&self) -> bool {
-        self.provider.web_search().is_some()
+        self.own.provider().web_search().is_some()
     }
 
     pub(crate) fn search(&self, query: &str) -> Result<Vec<Hit>, String> {
-        let search = self.provider.web_search().ok_or(NO_SEARCH)?;
-        let config = runtime::held(&self.config).clone();
+        let search = self.own.provider().web_search().ok_or(NO_SEARCH)?;
+        let config = runtime::held(&self.own.config).clone();
         let call = search
-            .search(&ctx(self.host, &self.settings), &config, query)
+            .search(&ctx(self.host, &self.own.settings), &config, query)
             .ok_or(NO_SEARCH)?;
         let reply = match &call.body {
             Some(body) => self.host.http.post(&call.url, &call.headers, body)?,
