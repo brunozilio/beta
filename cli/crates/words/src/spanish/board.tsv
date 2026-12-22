@@ -344,8 +344,6 @@ Show {} more lines above	Mostrar {} líneas más arriba
 Review|view	Revisión
 Show stages	Mostrar etapas
 Hide stages	Ocultar etapas
-Show changes	Mostrar cambios
-Hide changes	Ocultar cambios
 Add a note on a changed line first	Añade primero una nota en una línea cambiada
 Already done	Ya está hecha
 Already merged	Ya fusionado
@@ -922,3 +920,8 @@ Someone unknown	Alguien desconocido
 {} records	{} registros
 checked the task's folder	comprobó la carpeta de la tarea
 Steps	Pasos
+Show panel	Mostrar panel
+Hide panel	Ocultar panel
+Panel	Panel
+Progress	Progreso
+Models	Modelos

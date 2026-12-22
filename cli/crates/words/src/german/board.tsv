@@ -344,8 +344,6 @@ Show {} more lines above	{} weitere Zeilen darüber anzeigen
 Review|view	Review
 Show stages	Phasen zeigen
 Hide stages	Phasen ausblenden
-Show changes	Änderungen zeigen
-Hide changes	Änderungen ausblenden
 Add a note on a changed line first	Füge zuerst eine Notiz an einer geänderten Zeile hinzu
 Already done	Bereits erledigt
 Already merged	Bereits gemergt
@@ -922,3 +920,8 @@ Someone unknown	Jemand Unbekanntes
 {} records	{} Einträge
 checked the task's folder	hat den Ordner der Aufgabe geprüft
 Steps	Schritte
+Show panel	Bereich anzeigen
+Hide panel	Bereich ausblenden
+Panel	Bereich
+Progress	Fortschritt
+Models	Modelle

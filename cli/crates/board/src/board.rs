@@ -14,6 +14,7 @@ use crate::people::Person;
 use crate::routes::{Call, Refused, refuse};
 use crate::routing::ROUTES;
 use crate::settings::{Jira, Settings};
+use crate::sharing::Sharing;
 use crate::showing::Showing;
 use crate::spaces::Spaces;
 use crate::store::{Listeners, Writer};
@@ -58,6 +59,7 @@ pub struct Board {
     pub(crate) connected: Arc<Mutex<Connected>>,
     pub(crate) listeners: Listeners,
     pub(crate) noted: Noted,
+    pub(crate) sharing: Sharing,
     pub(crate) people: Arc<dyn People>,
     pub(crate) writers: Mutex<Vec<Writer>>,
     pub(crate) stopping: Mutex<Option<Sender<()>>>,

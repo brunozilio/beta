@@ -1,6 +1,7 @@
 import { h, icon, replace } from "./dom.js";
 import { card, goBack, open, state } from "./app.js";
 import { askedAside, taskHash } from "./address.js";
+import { refreshDock } from "./composer.js";
 import { docOf } from "./diffs.js";
 import { holdDock, roomOf } from "./dockroom.js";
 import { toggleMenu } from "./menu.js";
@@ -94,6 +95,9 @@ export function mountTask(main, { id }) {
         if (over && !shownSides().some((side) => side.edge === over)) overlay("");
         paintToggles();
       }),
+      narrow: () => narrow,
+      over: () => over,
+      flip: mine(flip),
       settle: mine(() => over && overlay("")),
     };
   }
@@ -153,6 +157,7 @@ export function mountTask(main, { id }) {
     over = edge;
     paintSides();
     paintToggles();
+    refreshDock();
     if (held) refocus(left.edge);
   }
 
@@ -201,6 +206,7 @@ export function mountTask(main, { id }) {
     element.classList.toggle("narrow", narrow);
     paintCrumbs();
     overlay("");
+    active?.view.update();
     clearDock();
   });
   watch.observe(element);

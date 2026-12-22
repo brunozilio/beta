@@ -2,6 +2,7 @@ import { h, split, relative } from "./dom.js";
 import { codeCard, delta } from "./diffblock.js";
 import { glyph } from "./glyphs.js";
 import { highlight, languageOf } from "./md.js";
+import { within } from "./permitted.js";
 import { around, t } from "./words.js";
 
 const EDITS = new Set(["Edit", "Write", "NotebookEdit", "MultiEdit"]);
@@ -232,7 +233,7 @@ export function askedRow(item, root) {
   const input = item.input || {};
   const late = item.status === "expired";
   if (item.ask === "permission") {
-    const target = input.file_path ? relative(String(input.file_path), root) : input.command ? String(input.command).split("\n")[0] : "";
+    const target = input.file_path ? relative(String(input.file_path), root) : input.command ? within(input.command, root).split("\n")[0] : "";
     return { glyph: "shield", tone: late ? "fail" : "", lead: late ? t("Not answered") : item.answer || t("Answered"), code: [item.tool, target].filter(Boolean).join(" ") };
   }
   if (item.ask === "question") {

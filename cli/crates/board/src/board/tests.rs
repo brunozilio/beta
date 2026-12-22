@@ -550,6 +550,17 @@ fn an_approver_allows_or_refuses_a_permission_but_only_an_operator_says_what_to_
     let no = r#"{"asked":2,"choice":"no"}"#;
     assert_eq!(call(&board, &approver(), (&route(&first), no)).0, 200);
     waited(|| folder.read("log").contains(r#""allow":false,"id":2"#));
+    let (_, told) = call(&board, &admin(), ("GET /api/state", ""));
+    let of = |card: &&Value| text(card, "id") == first;
+    let card = list(&told, "cards").iter().find(of).unwrap();
+    let asked = |item: &&Value| text(item, "kind") == "ask";
+    let ask = list(card, "items").iter().find(asked).unwrap();
+    assert_eq!(text(ask, "choice"), "no");
+    assert_eq!(
+        ask.get("by").map(|by| text(by, "id")),
+        Some(approver().id.as_str())
+    );
+    assert!(ask.get("settled").and_then(Value::as_f64) >= ask.get("at").and_then(Value::as_f64));
     let second = asking(&board, "perm two");
     let yes = r#"{"asked":2,"choice":"yes"}"#;
     assert_eq!(call(&board, &approver(), (&route(&second), yes)).0, 200);

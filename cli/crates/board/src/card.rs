@@ -156,6 +156,17 @@ impl Card {
         })
     }
 
+    pub fn sign(&mut self, id: &str, fields: Vec<(&str, Value)>) {
+        self.items_with(|items| {
+            let mut own = items.iter_mut().filter(|each| text(each, "id") == id);
+            if let Some(found) = own.next() {
+                for (name, value) in fields {
+                    set(found, name, value);
+                }
+            }
+        });
+    }
+
     pub fn push(&mut self, item: Value) {
         self.items_with(|items| items.push(item));
     }

@@ -116,6 +116,7 @@
   .dock-tools .icon-btn, .send { width: 44px; height: 44px; }
   .send { margin-left: 4px; }
   .drop { height: 44px; }
+  .drop.aside-pick { width: 44px; height: 44px; margin: 0; padding: 0; justify-content: center; }
   @container (max-width: 470px) {
     .drop.pick { display: grid; grid-template: "logo model others glyph" 16px "logo effort others glyph" 14px / auto minmax(0, auto) auto auto; align-content: center; text-align: left; line-height: 16px; }
     .drop.pick .pick-logo { grid-area: logo; }
@@ -125,6 +126,7 @@
     .drop.pick .glyph { grid-area: glyph; }
   }
   @container (max-width: 340px) {
+    .dock-tools .icon-btn, .drop.aside-pick { width: 33px; }
     .drop.pick { padding: 0 4px; }
     .drop.pick :is(.pick-logo, .pick-others, .glyph) { display: none; }
   }

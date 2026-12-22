@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { asideOf, slideIn } from "../page/aside.js";
+import { asideFold, asideOf, counter, slideIn } from "../page/aside.js";
 
 const card = (more = {}) => ({ worktree: "/w/t", added: 0, removed: 0, pull: null, ...more });
 const doc = (diff, diffError = "") => ({ diff, diffError });
@@ -32,4 +32,29 @@ test("the column slides in while the conversation glides from where it was, and 
   };
   assert.deepEqual(run(false), ["translateX(20px)", "side"]);
   assert.deepEqual(run(true), []);
+});
+
+test("what the person chose for a task is kept for that task alone", () => {
+  const kept = {};
+  const store = { getItem: (key) => kept[key] ?? null, setItem: (key, value) => (kept[key] = value) };
+  const look = { classList: { toggle: (name, on) => (look[name] = on) } };
+  let heard = 0;
+  const fold = (id) => asideFold(id, () => look, () => (heard += 1), store);
+  const first = fold("a");
+  assert.deepEqual([first.shut(), first.chosen()], [false, false]);
+  first.onShut(true);
+  assert.deepEqual([fold("a").shut(), fold("b").shut(), look.shut, look.inert, heard], [true, false, true, true, 1]);
+  first.onShut(false);
+  assert.deepEqual([fold("a").chosen(), fold("b").chosen()], [true, false]);
+  for (let at = 0; at < 150; at += 1) fold(`t${at}`).onShut(true);
+  assert.equal(JSON.parse(kept["board.aside"]).length, 100);
+});
+
+test("the changes are counted in files and lines, and none is nothing", () => {
+  const figures = counter();
+  const diff = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,1 +1,2 @@\n-a\n+b\n+c\n";
+  assert.deepEqual(figures(diff), { files: 1, added: 2, removed: 1 });
+  assert.equal(figures(diff), figures(diff));
+  assert.equal(figures(""), null);
+  assert.equal(figures(null), null);
 });

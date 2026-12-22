@@ -3,11 +3,12 @@ use crate::asks::{
 };
 use crate::card::{Card, item, mode_for, spoken};
 use crate::flow::Flow;
+use crate::machine::now;
 use crate::people::Person;
 use crate::probing::STUCK;
 use crate::prompts::{implementing, planning, revising};
 use crate::replanning::{Edited, edited};
-use crate::value::{object, set, string, text, whole};
+use crate::value::{figure, object, set, string, text, whole};
 use access::Role;
 use json::Value;
 
@@ -38,10 +39,14 @@ fn verdict(approved: bool, said: &str, comments: Value) -> Value {
     )
 }
 
+fn who(by: &Person) -> Option<Value> {
+    let named = || vec![("id", string(&by.id)), ("name", string(&by.name))];
+    (*by != Person::server()).then(|| object(named()))
+}
+
 fn signed(mut said: Value, by: &Person) -> Value {
-    if *by != Person::server() {
-        let who = vec![("id", string(&by.id)), ("name", string(&by.name))];
-        set(&mut said, "by", object(who));
+    if let Some(who) = who(by) {
+        set(&mut said, "by", who);
     }
     said
 }
@@ -135,6 +140,11 @@ impl Flow {
         let marked = |status: &str, said: Option<&str>| {
             self.store.edit(id, |card| card.mark(item, status, said))
         };
+        let mut fields = vec![("settled", figure(now()))];
+        fields.extend(who(by).map(|who| ("by", who)));
+        if !given.choice.is_empty() {
+            fields.push(("choice", string(&given.choice)));
+        }
         if marked("answered", Some(&given.said)) != Some(true) {
             return Err(GONE.to_string());
         }
@@ -151,6 +161,7 @@ impl Flow {
             if text(ask, "ask") == "review" {
                 reviewed(card, by, &given);
             }
+            card.sign(item, fields);
             let waits = pending(card, None).is_some();
             card.say("state", if waits { "waiting" } else { "running" });
         });

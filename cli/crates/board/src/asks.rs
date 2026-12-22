@@ -18,6 +18,7 @@ pub struct Comment {
 pub struct Answered {
     pub reply: Reply,
     pub said: String,
+    pub choice: String,
     pub mode: Option<&'static str>,
     pub allow_edits: bool,
     pub instead: Option<String>,
@@ -56,6 +57,14 @@ fn always(scope: &str) -> Answered {
 }
 
 fn permission(ask: &Value, body: &Value) -> Result<Answered, String> {
+    let choice = text(body, "choice");
+    allowed(ask, body).map(|given| Answered {
+        choice: choice.to_string(),
+        ..given
+    })
+}
+
+fn allowed(ask: &Value, body: &Value) -> Result<Answered, String> {
     let edits = EDITS.contains(&text(ask, "tool"));
     let scope = text(ask, "always");
     let instead = said(body.get("text")).trim().to_string();

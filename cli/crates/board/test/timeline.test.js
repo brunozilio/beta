@@ -93,6 +93,10 @@ class Element extends Node {
     this.childNodes = [];
     this.append(...nodes);
   }
+  before(node) {
+    node.parentNode = this.parentNode;
+    this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 0, node);
+  }
   replaceWith(node) {
     const siblings = this.parentNode.childNodes;
     node.parentNode = this.parentNode;
@@ -367,6 +371,22 @@ test("while the agent works the last run is the working row, saying what is read
   assert.ok(over.at(-1).classList.contains("working"));
   const asked = now([looked("a"), looked("b", { status: "running" }), { id: "k", kind: "ask", ask: "permission", status: "pending", tool: "Read" }]);
   assert.ok(asked[1].querySelector(".tl-row.wait"));
+});
+
+test("the answer to a permission is a mark on the command it allowed, and only a refusal or a lasting one is told", () => {
+  const command = "cd /repo/api && pnpm db:migrate";
+  const run = (id, more = {}) => ({ id, kind: "tool", name: "Bash", status: "done", input: { command }, output: "ok", ...more });
+  const answer = (id, more) => ({ id, kind: "ask", ask: "permission", tool: "Bash", input: { command }, status: "answered", by: { id: "ana", name: "Ana Souza" }, settled: 1, ...more });
+  const items = [run("a"), answer("k1", { answer: "Yes", choice: "yes" }), run("b"), answer("k2", { answer: "Always allow pnpm", choice: "always" }), run("c", { status: "failed", output: "refused" }), answer("k3", { answer: "No", choice: "no" })];
+  const nodes = timeline(card(items), { ...context(), expanded: new Set(["a:show"]) });
+  assert.deepEqual(nodes.slice(1).map((node) => node.dataset.item), ["a:0", "b:0", "c:0"]);
+  assert.equal(at(nodes, "a").querySelector(".code").textContent, "pnpm db:migrate");
+  assert.equal(at(nodes, "a").querySelector(".cmdline").textContent, `$${command}`);
+  assert.match(at(nodes, "a").querySelector(".tl-answer").dataset.tip, /^Yes · Ana Souza · /);
+  assert.match(at(nodes, "a").querySelector(".tl-asked").textContent, /^Yes · Ana Souza · /);
+  assert.equal(at(nodes, "a").querySelector(".tl-answer-said"), null);
+  assert.equal(at(nodes, "b").querySelector(".tl-answer-said").textContent, "Always allow pnpm");
+  assert.equal(at(nodes, "c").querySelector(".tl-answer.bad").textContent, "No");
 });
 
 test("folding decides what opens by itself and what a closed command says", () => {

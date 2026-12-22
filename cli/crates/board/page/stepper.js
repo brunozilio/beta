@@ -18,7 +18,7 @@ export function stageNow(stage, tone) {
   return h(`span.stage-at${TONES[tone] ? `.${tone}` : ""}`, { role: "img", "aria-label": label, "data-tip": label }, stageMark(stage.id));
 }
 
-function stepRow(each, onStep) {
+export function stepRow(each, onStep) {
   const done = each.reading && each.state === "done";
   const inside = [
     h("span.step-i", done ? { role: "img", "aria-label": t("Reviewed") } : {}, MARKS[each.state]()),
