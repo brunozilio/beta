@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { actionsFor, chipOf, facing, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "../page/dock.js";
+import { actionsFor, chipOf, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "../page/dock.js";
 
 const card = (more = {}) => ({ id: "c", key: "CHK-1", title: "Refund", column: "working", state: "idle", project: "p", worktree: "/w", repo: "/r", pull: null, items: [], ...more });
 const known = (id) => ["a", "b"].includes(id);
@@ -18,6 +18,15 @@ test("every screen without a task shares one place, so a task picked there stays
   assert.notEqual(placeOf({ name: "card", panes: [{ look: "activity", id: "a" }], at: 0 }, known), placeOf({ name: "card", panes: [{ look: "review", id: "a" }], at: 0 }, known));
 });
 
+test("on the inbox the dock follows the task of the selected item, and a selection with no task or a gone one follows nothing", () => {
+  assert.equal(followed({ name: "inbox", task: "a" }, known), "a");
+  assert.equal(followed({ name: "inbox", task: "" }, known), "");
+  assert.equal(followed({ name: "inbox", task: "gone" }, known), "");
+  assert.equal(followed({ name: "board", task: "a" }, known), "");
+  assert.notEqual(placeOf({ name: "inbox", task: "a" }, known), placeOf({ name: "inbox", task: "b" }, known));
+  assert.notEqual(placeOf({ name: "inbox", task: "a" }, known), placeOf({ name: "board" }, known));
+});
+
 test("the slash actions are only those the task can take now", () => {
   assert.deepEqual(actionsFor(null), []);
   assert.deepEqual(actionsFor(card({ column: "backlog", worktree: "" })), ["plan"]);
@@ -33,6 +42,9 @@ test("the field says what sending does: a new task, a note on a review, a queued
   assert.equal(placeholderOf({ card: card(), review: true }, "Beta"), "Note for Beta");
   assert.equal(placeholderOf({ card: card(), running: true }, "Beta"), "Queue a message");
   assert.equal(placeholderOf({ card: card() }, "Beta"), "Message Beta");
+  assert.equal(placeholderOf({ card: card(), reply: true, running: true }, "Beta"), "Reply to CHK-1");
+  assert.equal(placeholderOf({ card: card({ key: "" }), reply: true }, "Beta"), "Reply to Refund");
+  assert.equal(placeholderOf({ card: null, reply: true }, "Beta"), "Describe a task");
 });
 
 test("a task is marked by its stage and by whether it waits or failed, and named by its key", () => {

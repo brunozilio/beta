@@ -7,10 +7,11 @@ import { openMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
-import { anchorOf, approveBlocked, bubblesView, deliverBlocked, fingerprint, mergeBlocked, METHODS, openOn, openThreads, pending, sendBlocked, totals, viewedNow } from "./reviewfiles.js";
+import { anchorOf, approveBlocked, bubblesView, fingerprint, mergeBlocked, METHODS, openOn, openThreads, pending, sendBlocked, totals, viewedNow } from "./reviewfiles.js";
 import { many, t } from "./words.js";
-import { changesView, clustersOf, flowsView, railView, reviewed, startOf, stepped, tabsOf, tabsView, waiting } from "./reviewmap.js";
+import { changesView, clustersOf, flowsView, left, railView, reviewed, startOf, stepped, tabsOf, tabsView, waiting } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
+import { createStep, keepFocus } from "./reviewstep.js";
 import { neighbours } from "./stages.js";
 import { taskHop } from "./stepper.js";
 
@@ -299,57 +300,55 @@ export function mountReview(root, id, tools, pane = null) {
     });
   }
 
-  function merger(card) {
-    const pull = card.pull;
-    if (!pull) {
-      const reason = deliverBlocked(card, state.may);
-      return gated("button.btn.primary.rv-wide", { reason, label: t("Open pull request"), run: deliver }, icon("pull"), busy === "deliver" ? t("Opening…") : t("Open pull request"));
-    }
-    if (pull.state === "MERGED") return h("div.rv-merged", { role: "status" }, icon("merged"), t("Merged"), h("span", {}, `#${pull.number}`));
-    const reason = mergeBlocked(card, state.may) || reasonLeft();
-    const chevron = h(`button.btn${reason ? "" : ".primary"}.rv-method`, { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Merge method"), "data-tip": t("Merge method"), onclick: () => choose(chevron) }, icon("down"));
-    const main = gated("button.btn.primary.rv-merge-main", { reason, label: t("Merge"), run: merge, extra: reason ? {} : { "data-tip": LABELS[method()](), "data-keys": "M" } }, busy === "merge" ? t("Merging…") : [SHORT[method()](), h("kbd", { "aria-hidden": "true" }, "M")]);
-    return h("div.rv-merge", { role: "group", "aria-label": t("Merge") }, main, chevron);
+  const step = createStep({
+    id,
+    onMark: markCluster,
+    onNext: () => pick(clusters.findIndex((each) => !reviewed(each, isViewed))),
+    onView: () => {
+      const held = step.element.contains(document.activeElement);
+      listed.viewNext();
+      if (held) step.focus();
+    },
+    onOpen: deliver,
+    onMerge: merge,
+    onMethod: choose,
+  });
+  const talking = h("div.rv-talking", { tabindex: "-1" });
+
+  function counted() {
+    if (clusters.length) return { done: clusters.length - left(clusters, isViewed), all: clusters.length, clustered: true, here: Boolean(cluster() && reviewed(cluster(), isViewed)) };
+    return { done: seen(), all: files.length, clustered: false, here: false };
+  }
+
+  function quietActions(card, waiting) {
+    if (!state.may.drive) return null;
+    const approveWhy = approveBlocked(card, state.may) || (card.pull?.state === "MERGED" ? "" : reasonLeft());
+    return [
+      gated("button.btn.ghost.rv-approve", { reason: approveWhy, label: t("Approve"), run: approve, extra: { "data-focus": "step:approve" } }, icon("check"), t("Approve")),
+      gated("button.btn.ghost.danger.rv-request", { reason: sendBlocked(waiting, state.may), label: t("Request changes"), run: () => send(true), extra: { "data-focus": "step:request" } }, icon("x"), busy === "request" ? t("Sending…") : t("Request changes")),
+    ];
   }
 
   function paintSide(card) {
     if (!card || !files.length) return replace(side);
     const open = openThreads(threads());
     const waiting = open.filter(pending);
-    const blocked = sendBlocked(waiting.length, state.may);
-    const action = merger(card);
-    const approveWhy = approveBlocked(card, state.may) || reasonLeft();
-    const requestWhy = sendBlocked(waiting.length, state.may);
     const sendLabel = many("Send {} note", "Send {} notes", waiting.length);
-    replace(
-      side,
-      changesView(cluster()),
-      h(
-        "section.rv-notes",
-        {},
-        h("header.rv-notes-head", {}, h("h2", {}, t("Notes")), h("span.rv-count", { "aria-label": many("{} open thread", "{} open threads", open.length) }, String(open.length))),
-        open.length ? bubblesView(open, { face: (by) => face(by, true), waiting: pending, onReveal: (thread) => listed.reveal(thread.path, `rv-thread-${thread.id}`) }) : null,
-        waiting.length ? gated("button.btn.rv-send", { reason: blocked, label: sendLabel, run: () => send(false) }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
-      ),
-      h(
-        "div.rv-verdict",
-        {},
-        cluster() ? marker(cluster()) : null,
-        action,
+    if (step.element.parentNode !== side) replace(side, talking, step.element);
+    keepFocus(talking, () =>
+      replace(
+        talking,
+        changesView(cluster()),
         h(
-          "div.rv-verdict-row",
+          "section.rv-notes",
           {},
-          gated("button.btn.ghost.rv-approve", { reason: approveWhy, label: t("Approve"), run: approve }, icon("check"), t("Approve")),
-          gated("button.btn.ghost.danger.rv-request", { reason: requestWhy, label: t("Request changes"), run: () => send(true) }, icon("x"), busy === "request" ? t("Sending…") : t("Request changes")),
+          h("header.rv-notes-head", {}, h("h2", {}, t("Notes")), h("span.rv-count", { "aria-label": many("{} open thread", "{} open threads", open.length) }, String(open.length))),
+          open.length ? bubblesView(open, { face: (by) => face(by, true), waiting: pending, onReveal: (thread) => listed.reveal(thread.path, `rv-thread-${thread.id}`) }) : null,
+          waiting.length ? gated("button.btn.rv-send", { reason: sendBlocked(waiting.length, state.may), label: sendLabel, run: () => send(false), extra: { "data-focus": "send" } }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
         ),
       ),
     );
-  }
-
-  function marker(now) {
-    const done = reviewed(now, isViewed);
-    const tip = done ? { "data-tip": t("Undo"), "data-keys": "R" } : {};
-    return h(`button.btn${done ? "" : ".primary"}.rv-wide.rv-mark`, { type: "button", onclick: markCluster, ...tip }, done ? [icon("check"), t("Reviewed")] : [t("Mark reviewed"), h("kbd", { "aria-hidden": "true" }, "R")]);
+    step.update({ card, may: state.may, busy, method: { short: SHORT[method()](), long: LABELS[method()]() }, ...counted() }, quietActions(card, waiting.length));
   }
 
   function paintHead() {
@@ -366,13 +365,10 @@ export function mountReview(root, id, tools, pane = null) {
       );
     }
     const sum = totals(files);
-    const done = seen();
     replace(
       head,
       h("h1.rv-title", {}, t("Changes")),
       h("span.rv-meta", {}, many("{} file", "{} files", files.length), delta(sum.added, sum.removed)),
-      h(`span.rv-count-viewed${done === files.length ? ".all" : ""}`, { "aria-live": "polite" }, t("{} of {} viewed", done, files.length)),
-      h("span.rv-bar", { "aria-hidden": "true" }, h("i", { style: { width: `${files.length ? (done / files.length) * 100 : 0}%` } })),
     );
   }
 
@@ -397,8 +393,8 @@ export function mountReview(root, id, tools, pane = null) {
   }
 
   function progress() {
-    const [done, all] = clusters.length ? [clusters.filter((each) => reviewed(each, isViewed)).length, clusters.length] : [seen(), files.length];
-    const tip = clusters.length ? t("{} of {} clusters reviewed", done, all) : t("{} of {} viewed", done, all);
+    const { done, all, clustered } = counted();
+    const tip = clustered ? t("{} of {} clusters reviewed", done, all) : t("{} of {} viewed", done, all);
     return h("span.rv-progress", { "data-tip": tip }, `${done}/${all}`, h("span.rv-bar", { "aria-hidden": "true" }, h("i", { style: { width: `${(done / all) * 100}%` } })));
   }
 

@@ -112,7 +112,7 @@ export function bubblesView(threads, { face, waiting, onReveal }) {
         face(first.by),
         h(
           "button.rv-bubble",
-          { type: "button", "data-tip": `${thread.path.split("/").pop()}:${thread.line}${sent ? ` · ${t("Sent")}` : ""}`, onclick: () => onReveal(thread) },
+          { type: "button", "data-focus": `bubble:${thread.id}`, "data-tip": `${thread.path.split("/").pop()}:${thread.line}${sent ? ` · ${t("Sent")}` : ""}`, onclick: () => onReveal(thread) },
           h("span.rv-bubble-text", {}, first.text),
         ),
       );

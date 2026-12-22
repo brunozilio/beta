@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buttonOf, changedRows, commandGroups, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
+import { buttonOf, changedRows, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
 import { moved } from "../page/menu.js";
 import { effortLabel, modelRows, nearest, powerOf, rangeOf, stepped } from "../page/models.js";
 import { MOST, roomFor } from "../page/pictures.js";
@@ -128,4 +128,24 @@ test("the arrows move the power one stop and stop at both ends, and a press land
   assert.equal(nearest(0.4, 4), 1);
   assert.equal(nearest(0.9, 4), 3);
   assert.equal(nearest(-1, 4), 0);
+});
+
+test("each target keeps its own draft, so moving to another and back loses nothing and sends nothing to the wrong task", () => {
+  const drafts = createDrafts();
+  const typed = (text, images = []) => ({ text, images });
+  assert.equal(drafts.turn("", typed("new idea")), null);
+  assert.deepEqual(drafts.turn("a", typed("new idea")), typed(""));
+  assert.deepEqual(drafts.turn("b", typed("for a", ["shot"])), typed(""));
+  assert.deepEqual(drafts.turn("a", typed("for b")), typed("for a", ["shot"]));
+  assert.deepEqual(drafts.turn("", typed("")), typed("new idea"));
+  assert.deepEqual(drafts.turn("a", typed("")), typed(""));
+});
+
+test("choosing another target for what is typed takes the text along, after what already waited there", () => {
+  const drafts = createDrafts();
+  const typed = (text, images = []) => ({ text, images });
+  assert.equal(drafts.carry("a", typed("take this")), null);
+  assert.deepEqual(drafts.turn("b", typed("for a")), typed(""));
+  assert.deepEqual(drafts.carry("a", typed("and this", ["two"])), typed("for a\nand this", ["two"]));
+  assert.deepEqual(drafts.turn("b", typed("")), typed(""));
 });

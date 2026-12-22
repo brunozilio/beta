@@ -3,8 +3,8 @@ import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, s
 import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
 import { openConsole } from "./consolepanel.js";
-import { ACTIONS, actionsFor, chipOf, facing, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
-import { buttonOf, commandGroups, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
+import { ACTIONS, actionsFor, chipOf, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
+import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
 import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
@@ -81,6 +81,7 @@ function createComposer(options) {
   const task = () => options.task?.() || null;
   const local = { effort: options.effort?.() || state.effort || "high", model: options.model?.() || "", images: [] };
   const look = { token: null, shut: "", files: [] };
+  const drafts = createDrafts();
   let past = null;
   let asking = 0;
   const textarea = h("textarea.dock-text", { rows: 1, role: "combobox" });
@@ -297,11 +298,28 @@ function createComposer(options) {
     sendButton.dataset.glyph = want;
   }
 
+  const typed = () => ({ text: textarea.value, images: local.images });
+
+  function lay(draft) {
+    if (!draft) return;
+    past = null;
+    hide();
+    textarea.value = draft.text;
+    local.images = draft.images.slice(0, MOST);
+    grow();
+  }
+
+  function carry() {
+    lay(drafts.carry(task()?.id || "", typed()));
+    paint();
+  }
+
   function paint() {
+    lay(drafts.turn(task()?.id || "", typed()));
     local.model = options.model?.() ?? local.model;
     local.effort = options.effort?.() || local.effort;
     const card = task();
-    const placeholder = placeholderOf({ card, review: Boolean(options.review?.()), running: running() }, brand.title);
+    const placeholder = placeholderOf({ card, review: Boolean(options.review?.()), running: running(), reply: Boolean(options.reply?.()) }, brand.title);
     if (textarea.placeholder !== placeholder) {
       textarea.placeholder = placeholder;
       textarea.setAttribute("aria-label", placeholder);
@@ -361,8 +379,15 @@ function createComposer(options) {
     received(event, event.dataTransfer);
   });
 
+  let width = 0;
+  new ResizeObserver(() => {
+    if (textarea.clientWidth === width) return;
+    width = textarea.clientWidth;
+    grow();
+  }).observe(textarea);
+
   paint();
-  return { element, refresh: paint, focus: () => textarea.focus() };
+  return { element, refresh: paint, carry, focus: () => textarea.focus() };
 }
 
 async function filesOf(path, query) {
@@ -377,12 +402,12 @@ function squadName(id) {
 function createDock() {
   const known = (id) => Boolean(cardOf(id));
   let place = "";
-  let chosen = "";
+  let chosen = null;
   const face = () => facing(state.view, known);
   const target = () => {
     const now = face();
     if (now) return cardOf(now.id);
-    return chosen ? cardOf(chosen) || null : null;
+    return cardOf(chosen ?? followed(state.view, known)) || null;
   };
   const sendTo = h("button.ctx", { type: "button", "aria-haspopup": "dialog", onclick: () => pickTarget() });
 
@@ -407,7 +432,7 @@ function createDock() {
 
   function aim(id) {
     chosen = id;
-    composer.refresh();
+    composer.carry();
     requestAnimationFrame(() => composer.focus());
   }
 
@@ -447,14 +472,15 @@ function createDock() {
     if (!card) return create(draft);
     const running = card.state === "running";
     const asking = pendingAsk(card);
-    if (asking?.ask === "permission" && draft.text && !draft.images?.length) return attempt(() => api("POST", `/api/cards/${card.id}/answer`, { asked: asking.asked, choice: "instead", text: draft.text }));
-    const sent = await attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: draft.text, images: draft.images, effort: draft.effort }));
+    const instead = asking?.ask === "permission" && draft.text && !draft.images?.length;
+    const sent = instead ? await attempt(() => api("POST", `/api/cards/${card.id}/answer`, { asked: asking.asked, choice: "instead", text: draft.text })) : await attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: draft.text, images: draft.images, effort: draft.effort }));
     if (sent && !face()) told(sentNote(card, running), ...opener(card));
   }
 
   const composer = createComposer({
     task: target,
     review: () => Boolean(face()?.review),
+    reply: () => state.view.name === "inbox",
     files: (query) => (target() ? filesOf(`/api/cards/${target().id}/files`, query) : state.may.drive ? filesOf("/api/squad/files", query) : []),
     model: () => (target() ? target().model : state.picked.model) || "",
     effort: () => (target() ? target().effort : state.picked.effort) || state.effort,
@@ -470,7 +496,7 @@ function createDock() {
     const now = placeOf(state.view, known);
     if (now !== place) {
       place = now;
-      chosen = "";
+      chosen = null;
     }
     composer.refresh();
   }
@@ -489,13 +515,13 @@ function createDock() {
 const docks = new WeakMap();
 let latest = null;
 
-export function mountDock(panel) {
+export function mountDock(panel, foot = panel) {
   let dock = docks.get(panel);
   if (!dock) {
     dock = createDock();
     docks.set(panel, dock);
   }
-  if (dock.element.parentNode !== panel) panel.append(dock.element);
+  if (dock.element.parentNode !== foot) foot.append(dock.element);
   latest = dock;
   dock.update();
   return dock;

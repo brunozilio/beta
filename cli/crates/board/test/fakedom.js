@@ -8,6 +8,10 @@ class Element extends EventTarget {
     this.className = "";
     this.text = "";
     this.parentNode = null;
+    this.classList = {
+      contains: (name) => this.className.split(" ").includes(name),
+      toggle: (name, on) => (this.className = [...this.className.split(" ").filter((each) => each && each !== name), ...(on ? [name] : [])].join(" ")),
+    };
     this.style = { setProperty: (name, value) => (this.style[name] = value) };
   }
 
@@ -99,6 +103,7 @@ class Element extends EventTarget {
 
   matches(selector) {
     if (selector.startsWith("#")) return this.id === selector.slice(1);
+    if (selector.startsWith("[")) return this.hasAttribute(selector.slice(1, -1));
     return selector.startsWith(".") && this.className.split(" ").includes(selector.slice(1));
   }
 
