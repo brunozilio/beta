@@ -37,11 +37,6 @@ export function initials(name) {
   return (words[0][0] + words[words.length - 1][0]).toUpperCase();
 }
 
-export function visible(cards, search) {
-  const query = String(search || "").trim().toLowerCase();
-  return cards.filter((item) => !query || `${item.key || ""} ${item.title}`.toLowerCase().includes(query));
-}
-
 export function found(items, query) {
   const words = String(query || "").trim().toLowerCase();
   if (!words) return items;

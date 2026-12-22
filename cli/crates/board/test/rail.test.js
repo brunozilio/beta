@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { found, grouped, initials, shortcut, steersItself, typing, visible, wideAt } from "../page/rail.js";
+import { found, grouped, initials, shortcut, steersItself, typing, wideAt } from "../page/rail.js";
 
 test("the arrows and escape belong to the changes, a menu or a border while it holds the focus", () => {
   const inside = (selector) => ({ closest: (wanted) => (wanted.split(", ").includes(selector) ? {} : null) });
@@ -39,17 +39,6 @@ test("a person is drawn by the first letters of their first and last names", () 
   assert.equal(initials("ana.maria.souza"), "AS");
   assert.equal(initials("owner"), "OW");
   assert.equal(initials(""), "");
-});
-
-test("the task list shows issues and local tasks together and finds a task by key or title", () => {
-  const cards = [
-    { key: "PAY-1", title: "Refund flow", source: "jira", column: "working" },
-    { title: "Local fix", source: "local", column: "done" },
-  ];
-  const titles = (search) => visible(cards, search).map((each) => each.title);
-  assert.deepEqual(titles(""), ["Refund flow", "Local fix"]);
-  assert.deepEqual(titles("pay-1"), ["Refund flow"]);
-  assert.deepEqual(titles("undefined"), []);
 });
 
 test("g and then a letter within a second goes to a place, and the letter alone does nothing", () => {
