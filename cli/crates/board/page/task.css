@@ -6,12 +6,13 @@
 .stage-at.need .stage { color: var(--wait); }
 .stage-at.fail .stage { color: var(--stop); }
 
-.task-stages { flex: 0 100 var(--stages-w, 256px); width: var(--stages-w, 256px); min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px 16px; border-right: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; }
-.stage-part { flex: none; }
+.task-stages { --stage-h: 38px; --line-done: var(--text-3); --line-ahead: var(--ring-strong); --line-w: 1.5px; flex: 0 100 var(--stages-w, 256px); width: var(--stages-w, 256px); min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px 16px; border-right: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; }
+.stage-part { flex: none; position: relative; }
 .stage-part h2 { margin: 0; font: inherit; }
-.stage-head { display: flex; align-items: center; gap: 12px; width: 100%; height: 38px; padding: 0 10px; border-radius: var(--radius-m); font-size: var(--type-base); font-weight: 500; color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
-.stage-part.on .stage-head { background-color: var(--bg-selected); color: var(--text); }
-.stage-part.now .stage-head { color: var(--text); }
+.stage-head { display: flex; align-items: center; gap: 12px; width: 100%; height: var(--stage-h); padding: 0 10px; border-radius: var(--radius-m); font-size: var(--type-base); font-weight: 500; color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
+.stage-part.on .stage-head { color: var(--text); }
+.stage-part.on:not(.now) .stage-head { background-color: var(--bg-hover); }
+.stage-part.now .stage-head { font-weight: 600; color: var(--text); }
 .stage-head[aria-disabled="true"] { color: var(--text-3); cursor: default; }
 .stage-head .stage { color: var(--mark); }
 .stage-part.past .stage { color: var(--text-3); }
@@ -33,10 +34,26 @@
 .step.need .step-i { color: var(--wait); }
 .step.work .step-i { color: var(--text-2); }
 .step.fail .step-i { color: var(--stop); }
+
+@property --fill { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+.stage-part:not(:last-child)::before, .task-stages li::before, .task-stages li::after { content: ""; position: absolute; border: 0 solid var(--line-ahead); border-left-width: var(--line-w); pointer-events: none; }
+.stage-part:not(:last-child)::before { top: calc(var(--stage-h) / 2 + 12px); bottom: calc(10px - var(--stage-h) / 2); left: calc(18px - var(--line-w) / 2); }
+.task-stages .steps { margin-left: 24px; }
+.task-stages .step { padding-left: 8px; }
+.task-stages li { position: relative; }
+.task-stages li::before, .task-stages li::after { left: calc(16px - var(--line-w) / 2); }
+.task-stages li::before { top: -1px; bottom: calc(50% + 12px); }
+.task-stages li::after { top: calc(50% + 12px); bottom: -1px; }
+.task-stages li:last-child::after { content: none; }
+.task-stages li:first-child::before { top: calc(8px - var(--stage-h) / 2); bottom: calc(50% - var(--line-w) / 2); left: calc(-6px - var(--line-w) / 2); width: 11px; border-bottom-width: var(--line-w); border-bottom-left-radius: 8px; }
+.stage-part:not(.next) li:first-child::before { border-color: var(--line-done); }
+.stage-part.past::before, .task-stages li.done::after, .task-stages li.done + li::before { border-image: linear-gradient(var(--line-done) var(--fill), var(--line-ahead) 0) 1; }
 .task-stages:focus, .task-centre:focus { outline: none; }
 
 .task-centre { flex: 1 1 0; min-width: min(440px, 100%); min-height: 0; display: flex; flex-direction: column; }
 .tl-step.lit, .bubble.lit { animation: lit 1100ms var(--ease); }
+@keyframes line-fill { from { --fill: 0%; } }
+@keyframes line-draw { from { clip-path: inset(0 0 100% 0); } }
 @keyframes lit { 0%, 50% { background-color: var(--bg-selected); } 100% { background-color: transparent; } }
 
 .task-stages.shut { flex-basis: 0; width: 0; padding: 0; border: 0; overflow: hidden; }
@@ -59,10 +76,22 @@
 .comments-box .cmt-num { background: var(--bg-selected); color: var(--text); }
 
 @media (hover: hover) {
-  .stage-part:not(.on) .stage-head:not([aria-disabled="true"]):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
+  .stage-head:not([aria-disabled="true"]):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   button.step:not(.on):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
 }
+@media (forced-colors: active) {
+  .task-stages { --line-done: CanvasText; --line-ahead: GrayText; }
+  .stage-part.on:not(.now) .stage-head { outline: 1px solid CanvasText; outline-offset: -1px; }
+}
+@media (prefers-contrast: more) and (forced-colors: none) {
+  .task-stages { --line-done: var(--text); --line-ahead: var(--mark); }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .stage-part.fill::before { animation: line-fill var(--regular) var(--ease-out) backwards; }
+  .task-stages li.fill::after { animation: line-fill calc(var(--regular) / 2) linear backwards; }
+  .task-stages li.fill + li::before { animation: line-fill calc(var(--regular) / 2) linear calc(var(--regular) / 2) backwards; }
+  .task-stages .grow > li::before, .task-stages .grow > li::after { animation: line-draw var(--fade) var(--ease-out) 100ms backwards; }
+  .task-stages .grow > li:first-child::before { animation: line-draw var(--fade) var(--ease-out) backwards; }
   .cmt-pop, .cmt-add { animation: enter var(--fade) var(--ease-out); }
 }
 @media (prefers-reduced-motion: reduce) {

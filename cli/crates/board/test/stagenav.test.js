@@ -5,7 +5,7 @@ import { fakeDom } from "./fakedom.js";
 fakeDom();
 const { createReading } = await import("../page/reading.js");
 const { foldersOf, LISTED, reviewSteps } = await import("../page/reviewsteps.js");
-const { createStages, navOf } = await import("../page/stagenav.js");
+const { createStages, navOf, stirred } = await import("../page/stagenav.js");
 
 const DIFF = (paths) => paths.map((path) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-a\n+b\n`).join("");
 const PATHS = ["src/create.ts", "src/errors.ts", "test/create.ts"];
@@ -108,4 +108,33 @@ test("the column is drawn again only when it changed, keeps the focus, and hands
   assert.equal(document.activeElement, named("cluster:0"));
   assert.equal(document.activeElement.getAttribute("aria-current"), "step");
   assert.equal(stages.side.count(), "0/2");
+});
+
+test("a segment fills only when its stage or step was just done, and a branch is drawn only when its stage opens", () => {
+  const step = (name, state) => ({ key: `step:${name}`, name, state });
+  const stage = (id, when, shown, steps = []) => ({ id, when, shown, steps });
+  const before = [stage("build", "now", true, [step("a", "done"), step("b", "work"), step("c", "todo")]), stage("review", "next", false, [step("d", "todo")])];
+  const told = (was, now) => stirred(was, now).map((each) => [Boolean(each.fill), Boolean(each.grow), each.steps.map((one) => Boolean(one.fill))]);
+  const still = [[false, false, [false, false, false]], [false, false, [false]]];
+  assert.deepEqual(told([], before), still);
+  assert.deepEqual(told(before, before), still);
+  assert.deepEqual(told(before, [stage("build", "now", true, [step("a", "done"), step("b", "done"), step("other", "done")]), before[1]])[0], [false, false, [false, true, false]]);
+  assert.deepEqual(told(before, [{ ...before[0], when: "past", shown: false }, stage("review", "now", true, [step("d", "done")])]), [[true, false, [false, false, false]], [false, true, [false]]]);
+});
+
+test("a step done while its stage is open is marked once, and a plain repaint marks nothing", () => {
+  globalThis.localStorage = store();
+  const doc = docOf();
+  const reading = createReading("c", doc);
+  const stages = createStages({ read: () => ({ card: card(), doc, look: "review" }), reading, onStage: () => {}, onStep: () => {} });
+  const marked = () => stages.element.querySelectorAll(".fill").length + stages.element.querySelectorAll(".grow").length;
+  stages.paint();
+  assert.equal(marked(), 0);
+  reading.mark(PATHS.slice(0, 2), true);
+  stages.paint();
+  assert.equal(stages.element.querySelectorAll(".fill").length, 1);
+  assert.equal(stages.element.querySelectorAll(".done").length, 2);
+  reading.pick(0);
+  stages.paint();
+  assert.equal(marked(), 0);
 });

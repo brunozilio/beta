@@ -931,7 +931,9 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   an address of two side by side, which the board no longer has, opens the first.
   Its header holds the way back to the Board, the key and the title, the icon of the stage the task is in (`stageNow`, its name in the tooltip and the accessible name with Waiting or Failed, coloured then), and at the right edge the task's menu.
   The stages column (`stagenav.js`) is mounted once for both views:
-  Brief, Plan, Build, Review and Ship, each with its mark, the current one in its tone, the one on screen highlighted with its steps open below it, and one away from the screen with how far it is (n/m).
+  Brief, Plan, Build, Review and Ship, each with its mark, the current one in its tone and bold, the one on screen with its steps open below it and tinted when it is not the current one, and one away from the screen with how far it is (n/m).
+  One line joins the stages, lighter where it was travelled, and an open stage's steps leave it on a branch of their own, all drawn by `task.css` with borders of pseudo-elements placed by `--stage-h` and percentages, so no script measures anything;
+  `stirred` marks only what was just done or just opened (`fill`, `grow`, taken off after 600 ms), so a segment fills once and a plain repaint, the first load and reduced motion move nothing.
   Review shows the review and has as steps the clusters, each ticked once reviewed and the selected one marked, or without a map the files (`reviewsteps.js`; past 12 of them their folders, at most 12 where the tree allows it, each with its n/m and leading to its first file not viewed);
   every other stage or step shows the conversation at its moment (`momentOf`, the next one it has when the stage left none, else its end).
   A stage of review with nothing to review says Nothing yet and never opens an empty review;

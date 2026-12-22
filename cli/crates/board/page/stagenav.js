@@ -8,6 +8,7 @@ import { stagesPane } from "./stepper.js";
 import { t } from "./words.js";
 
 const LEADS = ["ready", "failed"];
+const STIR = 600;
 
 export const leadsToReview = (card, doc) => LEADS.includes(reviewState(card, doc));
 
@@ -42,6 +43,18 @@ export function navOf({ card, doc, look, reading }) {
   });
 }
 
+export function stirred(before, stages) {
+  return stages.map((stage) => {
+    const was = before.find((each) => each.id === stage.id);
+    if (!was) return stage;
+    const steps = stage.steps.map((each) => {
+      const known = was.shown && was.steps.find((other) => other.key === each.key && other.name === each.name);
+      return { ...each, fill: each.state === "done" && Boolean(known) && known.state !== "done" };
+    });
+    return { ...stage, steps, fill: stage.when === "past" && was.when !== "past", grow: stage.shown && !was.shown };
+  });
+}
+
 export function createStages({ read, reading, onStage, onStep }) {
   restore("stages-w");
   const element = h("nav.task-stages", { "aria-label": t("Stages"), tabindex: "-1" });
@@ -58,10 +71,16 @@ export function createStages({ read, reading, onStage, onStep }) {
   fold.paint();
   let drawn = "";
   let marked = "";
+  let before = [];
+  let resting = 0;
 
   function count() {
     const { card, doc } = read();
     return card && reviewState(card, doc) === "ready" ? countSaid(reading) : "";
+  }
+
+  function rest() {
+    for (const each of element.querySelectorAll(".fill, .grow")) each.classList.remove("fill", "grow");
   }
 
   function paint() {
@@ -72,7 +91,10 @@ export function createStages({ read, reading, onStage, onStep }) {
     const whole = JSON.stringify(stages, (key, value) => (key === "files" ? undefined : value));
     if (whole === drawn) return;
     drawn = whole;
-    keepFocus(element, () => replace(element, stagesPane(stages, { onStage, onStep })));
+    keepFocus(element, () => replace(element, stagesPane(stirred(before, stages), { onStage, onStep })));
+    before = stages;
+    clearTimeout(resting);
+    resting = setTimeout(rest, STIR);
     const on = stages.flatMap((stage) => (stage.shown ? stage.steps : [])).find((each) => each.on)?.key || "";
     if (on && on !== marked) element.querySelector(".step.on")?.scrollIntoView({ block: "nearest" });
     marked = on;
