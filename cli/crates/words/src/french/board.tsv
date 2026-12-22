@@ -12,7 +12,6 @@ Answered	Répondu
 Approved	Approuvé
 Asked	A demandé
 Asks to use {}	Demande à utiliser {}
-Audit	Audit
 Back	Retour
 Binary file	Fichier binaire
 Board	Tableau
@@ -44,7 +43,6 @@ Default model	Modèle par défaut
 Delete task	Supprimer la tâche
 Delete “{}”? Unpushed work is lost.	Supprimer « {} » ? Le travail non poussé est perdu.
 Describe a task	Décrivez une tâche
-Details	Détails
 Discard unsaved changes?	Abandonner les modifications non enregistrées ?
 Disconnect	Déconnecter
 Done|button	Terminé
@@ -73,7 +71,6 @@ Kept planning	Planification poursuivie
 Key	Clé
 Language	Langue
 Later edits to these files are lost. Other files stay.	Les modifications ultérieures de ces fichiers sont perdues. Les autres restent.
-Load more	Charger plus
 Loading…	Chargement…
 Low	Faible
 Map|tool	Cartographier
@@ -111,7 +108,6 @@ Open the sign-in page	Ouvrir la page de connexion
 Open this worktree in a terminal	Ouvre ce worktree dans un terminal
 Optional	Facultatif
 Other	Autre
-People may	Les personnes peuvent
 Plan	Plan
 Plan ready	Plan prêt
 Previous value	Valeur précédente
@@ -143,10 +139,8 @@ Save	Enregistrer
 Saving…	Enregistrement…
 Search	Rechercher
 Search tasks	Rechercher des tâches
-Search the audit	Rechercher dans l'audit
 Search|tool	Rechercher
 Send	Envoyer
-Server	Serveur
 Settings	Réglages
 Show less	Afficher moins
 Sign out	Se déconnecter
@@ -176,7 +170,6 @@ Up to date	À jour
 Update	Mettre à jour
 Update available	Mise à jour disponible
 Use mine	Utiliser le mien
-Use the server's accounts	Utiliser les comptes du serveur
 Use {}?	Utiliser {} ?
 Waiting for the extension	En attente de l'extension
 When	Quand
@@ -243,7 +236,6 @@ Attached images	Images jointes
 Remove image {}	Retirer l’image {}
 Run a command	Lancer une commande
 Suggestions	Suggestions
-AI providers	Fournisseurs d'IA
 Add MCP server	Ajouter un serveur MCP
 Address of the MCP server	Adresse du serveur MCP
 Code {}	Code {}
@@ -251,7 +243,6 @@ Confirm	Confirmer
 Connect {}	Connecter {}
 Connected	Connecté
 Connecting	Connexion en cours
-Connectors	Connecteurs
 Continue|step	Continuer
 Enter this code	Saisissez ce code
 No authentication	Sans authentification
@@ -306,17 +297,11 @@ Only administrators manage squads	Seuls les administrateurs gèrent les squads
 Search repositories…	Rechercher des dépôts…
 Search…	Rechercher…
 Set by the company account	Défini par le compte de l'entreprise
-Access of {}	Accès de {}
-Active	Actif
 Added {} · Last used {}	Ajoutée le {} · Dernière utilisation le {}
 Added {} · Never used	Ajoutée le {} · Jamais utilisée
 Administrator	Administrateur
 Approver	Approbateur
-Company sign-in	Connexion de l'entreprise
 Dark	Sombre
-Deactivate	Désactiver
-Deactivate {}'s access?	Désactiver l'accès de {} ?
-Deactivated	Désactivé
 Done	Terminé
 From company groups	Selon les groupes de l'entreprise
 Invite	Inviter
@@ -324,7 +309,7 @@ Light	Clair
 My account	Mon compte
 Operator	Opérateur
 Owner	Propriétaire
-Passkeys	Clés d'accès
+Passkeys	Passkeys
 Role	Rôle
 Role of {}	Rôle de {}
 The last administrator stays active	Le dernier administrateur reste actif
@@ -333,16 +318,11 @@ The owner always has access	Le propriétaire a toujours accès
 The owner keeps no passkeys	Le propriétaire ne garde pas de passkeys
 The owner's role cannot change	Le rôle du propriétaire ne peut pas changer
 Theme	Thème
-Users	Utilisateurs
 Viewer	Lecteur
 You	Vous
 You cannot change your own role	Vous ne pouvez pas changer votre propre rôle
 You cannot deactivate yourself	Vous ne pouvez pas vous désactiver vous-même
 The company account keeps no passkeys	Le compte de l'entreprise ne garde pas de passkeys
-{} active	{} actifs
-{} deactivated	{} désactivé
-{} is now {}	{} est maintenant {}
-{} reactivated	{} réactivé
 Password of {}, shown only now	Mot de passe de {}, affiché seulement maintenant
 Resize the stages	Redimensionner les étapes
 System	Système
@@ -421,11 +401,9 @@ Running again	Relancé
 Snooze	Reporter
 Snoozed until {}	Reporté jusqu'à {}
 Unread	Non lu
-Account saved	Compte enregistré
 Paste the token	Collez le jeton
 That image cannot be read; choose another	Cette image est illisible ; choisissez-en une autre
 Token of the server	Token du serveur
-Upload photo	Importer une photo
 Variable	Variable
 After	Après
 Approve	Approuver
@@ -539,15 +517,8 @@ Hide notes	Masquer les notes
 {}, changed here	{}, modifié ici
 Captured by {}	Capturé par {}
 Models	Modèles
-Agent's effort	Effort de l'agent
-Provider default	Défaut du fournisseur
-Main model	Modèle principal
-Small model	Petit modèle
-Execute model	Modèle d'exécution
-{} model	Modèle {}
 Model and effort	Modèle et effort
 Model and effort: {}	Modèle et effort : {}
-Managed under Server	Gérés dans Serveur
 AI providers: off on this server	Fournisseurs d'IA : désactivés sur ce serveur
 Connectors: off on this server	Connecteurs : désactivés sur ce serveur
 Off on this server	Désactivé sur ce serveur
@@ -570,7 +541,6 @@ Kept on the server	Conservé sur le serveur
 Metadata	Métadonnées
 Missing	Manquant
 No access	Aucun accès
-Off	Désactivé
 Only people in the directory may sign in	Seules les personnes de l'annuaire peuvent se connecter
 Reached {}	{} a répondu
 Redirect URI	URI de redirection
@@ -691,7 +661,6 @@ Own tasks only	Ses propres tâches seulement
 Main|agent	Principal
 Execute|agent	Exécution
 Small|agent	Petit
-Settings default	Défaut des réglages
 Default|effort	Défaut
 Kept planning with changes	Planification poursuivie, avec des changements
 Username or email, separate with commas	Nom d'utilisateur ou e-mail, séparés par des virgules
@@ -709,3 +678,78 @@ Approved by	Approuvé par
 Agent time	Temps de l'agent
 See how it was made	Voir comment c'est fait
 Hide how it was made	Masquer comment c'est fait
+Accounts	Comptes
+Actions over time	Actions dans le temps
+Activity	Activité
+Add photo	Ajouter une photo
+All time	Toute la période
+Back to settings	Retour aux paramètres
+Between dates	Entre deux dates
+Change	Changer
+Change photo	Changer la photo
+Chrome disconnected	Chrome déconnecté
+Clear default	Effacer la valeur par défaut
+Clear filters	Effacer les filtres
+Company account	Compte de l'entreprise
+Connect account	Connecter un compte
+Connect again	Reconnecter
+Connect another account	Connecter un autre compte
+Connect for everyone	Connecter pour tous
+Create passkey	Créer une passkey
+Day	Jour
+Default	Par défaut
+Default cleared	Valeur par défaut effacée
+Everyone	Tout le monde
+Everyone may	Tout le monde peut
+For everyone	Pour tous
+For you	Pour vous
+How people sign in	Comment on se connecte
+Install extension	Installer l'extension
+Kind	Type
+Let {} test screens in Chrome	Laissez {} tester des écrans dans Chrome
+MCP server	Serveur MCP
+Needs attention	Demande votre attention
+No AI connected	Aucune IA connectée
+Not now	Pas maintenant
+Nothing to solve	Rien à régler
+Nothing with these filters	Rien avec ces filtres
+Only me	Moi seulement
+Overview	Vue d'ensemble
+Passkey	Passkey
+Password	Mot de passe
+Password or passkey	Mot de passe ou passkey
+People with a passkey	Personnes avec une passkey
+Photo	Photo
+Profile	Profil
+Remove access	Retirer l'accès
+Restore access	Rétablir l'accès
+Save anyway	Enregistrer quand même
+Saved	Enregistré
+Search the activity	Rechercher dans l'activité
+Sign in without a password	Connectez-vous sans mot de passe
+Sign-in|page	Connexion
+Test and save	Tester et enregistrer
+The Chrome extension has an update	L'extension Chrome a une mise à jour
+To think	Pour réfléchir
+To work	Pour travailler
+Turn off company sign-in	Désactiver la connexion d'entreprise
+Use everyone's accounts	Utiliser les comptes de tous
+Use in every new task	Utiliser dans chaque nouvelle tâche
+Used in every new task	Utilisé dans chaque nouvelle tâche
+Which service?	Quel service ?
+Who may use it	Qui peut l'utiliser
+Whole record	Enregistrement complet
+Yesterday	Hier
+You add each person	Vous ajoutez chaque personne
+Your own provider	Votre propre fournisseur
+Your profile did not load	Votre profil ne s'est pas chargé
+{} action	{} action
+{} actions	{} actions
+{} can use your Chrome	{} peut utiliser votre Chrome
+{} is near its limit	{} approche de sa limite
+{} needs attention	{} demande votre attention
+{} not done	{} non effectuées
+{} of {}	{} sur {}
+{} reached its limit	{} a atteint sa limite
+{} thing to solve	{} chose à régler
+{} things to solve	{} choses à régler

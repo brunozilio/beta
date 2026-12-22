@@ -11,8 +11,6 @@ use sdk::{Access, Info, Plan};
 use std::io::Write;
 use words::tr;
 
-mod models;
-
 const ACCOUNTS: &str = "accounts";
 const DAYS: i64 = 30;
 const DAY: i64 = 24 * 60 * 60 * 1000;
@@ -200,8 +198,6 @@ pub fn run(loaded: Loaded, language: &str) -> Result<(), String> {
             (ACCOUNTS, accounts),
             ("tools", tools(host.config.as_ref(), &source)),
             ("catalog", catalog(&loaded.catalog)),
-            ("roles", models::roles(&session, &loaded.brought.roles)),
-            ("models", models::offered(&mut session)),
         ]);
         writeln!(std::io::stdout(), "{}", all.to_json()).map_err(|error| error.to_string())
     })

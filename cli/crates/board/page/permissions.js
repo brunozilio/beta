@@ -1,46 +1,42 @@
 import { h, replace } from "./dom.js";
+import { broken, repaint, waitingLines } from "./setkit.js";
 import { t } from "./words.js";
 
 export function toggles(now) {
   return [
     { id: "providers", name: t("Connect their own AI accounts"), sandbox: true },
     { id: "tools", name: t("Connect their own tools"), sandbox: true },
-    { id: "shared", name: t("Use the server's accounts") },
+    { id: "shared", name: t("Use everyone's accounts") },
   ].map((choice) => ({ id: choice.id, name: choice.name, on: Boolean(now[choice.id]), needs: Boolean(choice.sandbox && !now.sandboxed) }));
 }
 
-function row(choice, change) {
-  return h(
-    "li.set-item",
-    {},
-    h(
-      "label.set-line.set-toggle",
-      {},
-      h("span.set-two", {}, h("span.set-name", {}, choice.name), choice.needs ? h("span.set-sub", {}, t("Needs the sandbox")) : null),
-      h("input", { type: "checkbox", role: "switch", checked: choice.on, onchange: (event) => change(choice.id, event.target.checked) }),
-    ),
-  );
+export function toggle({ id, name, note = "", on, busy = false }, change) {
+  return h("li.set-item", {}, h("label.set-line.set-toggle", {}, h("span.set-two", {}, h("strong", {}, name), note ? h("small", {}, note) : null), h("input", { type: "checkbox", role: "switch", checked: on, disabled: busy, "data-keep": `turn:${id}`, onchange: (event) => change(event.target.checked) })));
 }
 
-export function mountPermissions(body, ask) {
-  const list = h("ul.set-list", {}, h("li.set-empty", {}, t("Loading…")));
-  replace(body, h("section.set-section", {}, h("div.set-head", {}, h("h2", {}, t("People may"))), list));
+export function permissions({ api, ask, saved }) {
+  const body = h("div", {}, waitingLines(3));
+  let now = null;
 
-  function paint(now) {
-    replace(list, toggles(now).map((choice) => row(choice, change)));
+  function paint() {
+    const line = (choice) => toggle({ ...choice, note: choice.needs ? t("Needs the sandbox") : "" }, (on) => change(choice.id, on));
+    repaint(body, () => replace(body, h("ul.set-list", {}, toggles(now).map(line))));
   }
 
   async function change(id, on) {
-    const now = await ask("PUT", "/api/permissions", { [id]: on });
-    if (now) paint(now);
-    else load();
+    const told = await ask("PUT", "/api/permissions", { [id]: on });
+    now = told || now;
+    paint();
+    if (told) saved.say();
   }
 
   async function load() {
-    const now = await ask("GET", "/api/permissions");
-    if (now) paint(now);
+    const told = await api("GET", "/api/permissions").then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
+    if (told.problem) return replace(body, broken(told.problem, load));
+    now = told.value;
+    paint();
   }
 
   load();
-  return {};
+  return h("section", { "aria-label": t("Everyone may") }, h("h2.set-part", {}, t("Everyone may")), body);
 }

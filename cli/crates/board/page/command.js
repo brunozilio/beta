@@ -50,7 +50,7 @@ function places() {
     { group, label: t("Board"), keys: "G B", icon: "board", run: () => goTo("board") },
     state.may.manage && { group, label: t("Squads"), keys: "G S", icon: "team", run: () => goTo("projects") },
     state.may.drive && { group, label: t("Settings"), keys: "G ,", icon: "gear", run: () => goTo("settings") },
-    { group, label: t("My account"), icon: "person", run: () => goTo("account") },
+    { group, label: t("Profile"), icon: "person", run: () => goTo("account") },
   ].filter(Boolean);
 }
 

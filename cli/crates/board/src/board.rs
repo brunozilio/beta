@@ -1,5 +1,6 @@
 use crate::accounts::Accounts;
 use crate::acts::{self, Noted};
+use crate::audit::Ledger;
 use crate::card::Card;
 use crate::company::Company;
 use crate::console::{self, Console};
@@ -61,6 +62,7 @@ pub struct Board {
     pub(crate) writers: Mutex<Vec<Writer>>,
     pub(crate) stopping: Mutex<Option<Sender<()>>>,
     pub(crate) company: OnceLock<Arc<dyn Company>>,
+    pub(crate) ledger: Ledger,
 }
 
 fn route(method: &str, path: &str) -> Option<(String, String)> {

@@ -74,8 +74,6 @@ impl Accounts {
             ("accounts", Value::Array(offered.cloned().collect())),
             ("tools", listed("tools")),
             ("catalog", listed("catalog")),
-            ("roles", listed("roles")),
-            ("models", listed("models")),
         ]))
     }
 }

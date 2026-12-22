@@ -5,10 +5,11 @@ import { readTask, taskHash } from "./address.js";
 import { mountTask, watchNewTab } from "./taskpane.js";
 import { VIEWS } from "./views.js";
 import { mountSettings } from "./settings.js";
+import { readSettings, settingsHash } from "./settingspages.js";
 import { mountSquads } from "./projects.js";
 import { restore, sash } from "./sash.js";
 import { consolePanel } from "./consolepanel.js";
-import { focusDock, mountDock } from "./composer.js";
+import { focusDock, hideDock, mountDock } from "./composer.js";
 import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
 import { onPhone, PHONE, shortcut, wideAt, WIDE } from "./rail.js";
@@ -108,7 +109,7 @@ export function projectName(card) {
 const ROUTES = [
   { name: "card", hash: (view) => taskHash(view, VIEWS), read: (hash) => readTask(hash, VIEWS), view: (found) => ({ name: "card", ...found }), mount: mountTask },
   { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSquads },
-  { name: "settings", hash: (view) => `#/settings/${view.id}`, read: (hash) => hash.match(state.may.drive ? /^#\/settings\/([a-z]+)/ : /^#\/settings\/(account)$/)?.slice(1, 2), mount: mountSettings },
+  { name: "settings", hash: settingsHash, read: readSettings, mount: mountSettings },
   { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
   { name: "board", hash: () => "#/", read: () => [""], mount: (main) => mountBoard(main) },
 ];
@@ -117,7 +118,7 @@ const routeOf = (view) => ROUTES.find((route) => route.name === view.name) || RO
 
 const keyOf = (view) => (view.name === "card" ? `card:${view.id}` : view.name);
 
-const staying = (before, after) => after.name === "card" && keyOf(before) === keyOf(after);
+const staying = (before, after) => ["card", "settings"].includes(after.name) && keyOf(before) === keyOf(after);
 
 export function open(view) {
   const before = state.view;
@@ -174,12 +175,13 @@ export function toggleTheme() {
 }
 
 export function newTask() {
-  if (state.view.name === "card") open({ name: "board" });
+  if (["card", "settings"].includes(state.view.name)) open({ name: "board" });
   focusDock(true);
 }
 
 export function goTo(place) {
-  if (place === "account" || place === "settings") return open({ name: "settings", id: "account" });
+  if (place === "account") return open({ name: "settings", id: "profile" });
+  if (place === "settings") return open({ name: "settings", id: "" });
   open({ name: place });
 }
 
@@ -262,7 +264,8 @@ function paint(force) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
   }
   mounted.update();
-  mountDock(shell.main.parentNode, mounted.foot);
+  if (state.view.name === "settings") hideDock(shell.main.parentNode);
+  else mountDock(shell.main.parentNode, mounted.foot);
   const panel = consolePanel();
   if (panel && panel.parentNode !== document.body) document.body.append(panel);
   for (const stale of document.querySelectorAll(".console-panel")) if (stale !== panel) stale.remove();
@@ -276,7 +279,7 @@ function listen() {
   const opened = source;
   source.onmessage = (event) => {
     const changed = JSON.parse(event.data);
-    if (changed.permissions) return load();
+    if (changed.permissions) return reload();
     if (changed.github) return;
     if (changed.mine || changed.accounts || changed.models) {
       if (changed.mine) state.mine = changed.mine;
@@ -311,13 +314,13 @@ function listen() {
     opened.close();
     setTimeout(async () => {
       if (opened !== source) return;
-      await load();
+      await reload();
       listen();
     }, 2000);
   };
 }
 
-async function load() {
+export async function reload() {
   const data = await attempt(() => api("GET", "/api/state"));
   if (!data && loaded) return;
   loaded = true;
@@ -348,7 +351,7 @@ async function load() {
 
 export async function respoken() {
   await learn();
-  await load();
+  await reload();
   listen();
   const held = mounted?.keep?.();
   forgetDialogs();
@@ -360,7 +363,7 @@ export async function respoken() {
 hideTip = watchTips(document.body);
 watchFocus();
 watchNewTab(document);
-const WRITES = ["board", "projects", "settings"];
+const WRITES = ["board", "projects"];
 let chorded = 0;
 
 function allowed(wanted) {
@@ -401,5 +404,5 @@ setTimeout(async () => {
 }, 3000);
 await learn();
 await entered();
-await load();
+await reload();
 listen();

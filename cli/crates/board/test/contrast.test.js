@@ -60,7 +60,7 @@ for (const theme of ["dark", "light"]) {
   test(`a deactivated person's name is quiet and still reads in the ${theme} theme`, () => {
     const rules = css("users").match(/\.us-row\.off[^{]*\{[^}]*\}/g);
     assert.ok(rules.filter((rule) => rule.includes("opacity")).every((rule) => /^\.us-row\.off \.us-face \{/.test(rule)));
-    assert.ok(rules.some((rule) => rule.startsWith(".us-row.off .set-name") && rule.includes("var(--text-3)")));
+    assert.ok(rules.some((rule) => rule.startsWith(".us-row.off .set-line > .set-two strong") && rule.includes("var(--text-3)")));
     assert.ok(contrast(colour(theme, "--text-3"), colour(theme, "--bg-card")) >= 4.5);
   });
 

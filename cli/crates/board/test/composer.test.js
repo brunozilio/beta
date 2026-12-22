@@ -135,7 +135,7 @@ test("a model is chosen in a list over the grid, which stays open, and the setti
   const { body, local, picker, rows, listed } = opened();
   picker.open("effort");
   body.querySelectorAll(".grid-model")[2].click();
-  assert.deepEqual(listed(), ["Settings default", "Opus 5.5", "Sonnet 5", "gpt-5"]);
+  assert.deepEqual(listed(), ["Default", "Opus 5.5", "Sonnet 5", "gpt-5"]);
   assert.equal(body.querySelectorAll(".sel").length, 2);
   body.querySelectorAll(".sel-row")[3].click();
   assert.equal(body.querySelectorAll(".sel").length, 1);

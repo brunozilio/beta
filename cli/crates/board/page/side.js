@@ -93,7 +93,7 @@ export function createSide() {
       groups: [
         {
           items: [
-            { label: t("My account"), icon: "person", run: () => go("account") },
+            { label: t("Profile"), icon: "person", run: () => go("account") },
             { label: t("Sign out"), icon: "signout", run: leave },
           ],
         },

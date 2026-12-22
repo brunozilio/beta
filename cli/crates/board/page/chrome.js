@@ -1,6 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { brand } from "./brand.js";
-import { sectionHead, stateOf } from "./connect.js";
+import { broken, pageHead, repaint, waitingLines } from "./setkit.js";
 import { spoke, t } from "./words.js";
 
 const ROOT = "/api/browser";
@@ -52,13 +52,15 @@ function saved(blob) {
   setTimeout(() => URL.revokeObjectURL(url), LATER);
 }
 
-export function mountChrome(body, { ask, toast }) {
-  let now = null;
+export function mountChrome(box, ctx) {
+  const { ask, toast, pulse } = ctx;
+  const body = h("div", { "aria-live": "polite" });
   let guiding = "";
   let busy = false;
   let timer = 0;
   let gone = false;
   let drawn = "";
+  let act = ctx.act;
 
   async function download(kind) {
     const answer = await fetch(spoke(`${ROOT}/extension`), { method: "POST" }).catch(() => null);
@@ -68,7 +70,12 @@ export function mountChrome(body, { ask, toast }) {
     }
     saved(await answer.blob());
     guiding = kind;
-    now = (await ask("GET", ROOT)) || now;
+    await learn(ask("GET", ROOT));
+  }
+
+  async function learn(asked) {
+    const told = await asked;
+    if (told) pulse.learn("chrome", told);
   }
 
   async function run(action) {
@@ -76,44 +83,46 @@ export function mountChrome(body, { ask, toast }) {
     busy = true;
     paint();
     if (action === "install" || action === "update") await download(action);
-    else now = (await ask("POST", `${ROOT}/${action}`)) || now;
+    else await learn(ask("POST", `${ROOT}/${action}`));
     busy = false;
     if (gone) return;
     paint();
     wait();
   }
 
-  function button(action) {
-    const label = { install: t("Install"), update: t("Update"), disconnect: t("Disconnect"), reconnect: t("Reconnect") }[action];
-    return h(`button.btn${action === "disconnect" ? ".ghost" : ""}`, { type: "button", disabled: busy || null, onclick: () => run(action) }, label);
+  function button(action, look = "") {
+    const label = { install: t("Install extension"), update: t("Update"), disconnect: t("Disconnect"), reconnect: t("Reconnect") }[action];
+    return h(`button.btn${look}`, { type: "button", disabled: busy, "data-keep": action, onclick: () => run(action) }, label);
+  }
+
+  function guide(now) {
+    const steps = chromeGuide(guiding, now);
+    return steps.length ? h("ol.cn-steps", {}, steps.map((each, at) => step(each, at, toast))) : null;
+  }
+
+  function blank(now, actions) {
+    const name = guiding ? t("Waiting for the extension") : now.paused ? t("Chrome disconnected") : t("{} can use your Chrome", brand.title);
+    return h("div.web-blank", {}, h("div.web-lead", {}, icon("globe"), h("h2", {}, name), actions.map((each) => button(each, ".solid"))), guide(now));
+  }
+
+  function connected(rows, actions, now) {
+    const line = (row) => h("li.set-item", {}, h("div.set-line", {}, h("span.set-tile", {}, icon("globe")), h("span.set-two", {}, h("strong", {}, row.name), h("small", {}, row.outdated ? t("Update available") : t("Connected")))));
+    const doing = actions.map((each) => button(each, each === "disconnect" ? ".ghost" : ""));
+    return [h("ul.set-list", {}, rows.map(line)), h("div.set-doing.web-doing", {}, doing), guide(now)];
   }
 
   function paint() {
-    if (!now) return;
+    const { value: now, problem } = pulse.of("chrome");
+    if (!now) return replace(body, problem ? broken(problem, () => pulse.load("chrome")) : waitingLines(2));
+    if (guidingNow(guiding, now) !== guiding) guiding = "";
     const shape = JSON.stringify([now, guiding, busy]);
     if (shape === drawn) return;
     drawn = shape;
     const { off, rows, actions } = chromeRows(now, guiding);
-    const steps = chromeGuide(guiding, now);
-    const lines = rows.map((row, index) =>
-      h(
-        `li.set-item${row.on ? "" : ".off"}`,
-        {},
-        h(
-          "div.set-line",
-          {},
-          h("span.set-tile", {}, icon("globe")),
-          h("span.set-two", {}, h("span.set-name", {}, row.name, row.outdated ? h("span.set-badge", {}, t("Update available")) : null)),
-          stateOf(row.on, guiding && !row.on ? t("Waiting for the extension") : ""),
-          index === 0 ? actions.map(button) : null,
-        ),
-        index === 0 && steps.length ? h("ol.cn-steps", {}, steps.map((each, at) => step(each, at, toast))) : null,
-      ),
-    );
-    replace(
-      body,
-      h("section.set-section", { "aria-label": t("Browser") }, sectionHead(t("Browser")), off ? h("p.set-quiet", {}, t("Off on this server")) : h("ul.set-list", { "aria-live": "polite" }, lines)),
-    );
+    if (off) return replace(body, h("p.set-quiet", {}, t("Off on this server")));
+    repaint(body, () => replace(body, rows.some((each) => each.on) ? connected(rows, actions, now) : blank(now, actions)));
+    if (act && actions.includes(act)) run(act);
+    act = "";
   }
 
   function wait() {
@@ -125,19 +134,19 @@ export function mountChrome(body, { ask, toast }) {
     if (!busy && !document.hidden) {
       const told = await fetch(spoke(ROOT)).then((answer) => (answer.ok ? answer.json() : null)).catch(() => null);
       if (gone) return;
-      if (told && !busy) {
-        now = told;
-        guiding = guidingNow(guiding, now);
-        paint();
-      }
+      if (told && !busy) pulse.learn("chrome", told);
     }
     wait();
   }
 
-  look();
+  replace(box, pageHead(t("Browser"), ctx.back), body);
+  paint();
+  wait();
+  const quiet = pulse.hear((name) => name === "chrome" && paint());
   return {
     destroy: () => {
       gone = true;
+      quiet();
       clearTimeout(timer);
     },
   };
