@@ -165,7 +165,8 @@ fn every_place_a_card_comes_in_is_translated_and_english_changes_nothing() {
     assert_eq!(shown.matches("Começou uma conversa nova").count(), 2);
     assert!(shown.contains("Jira: essa tarefa não existe"), "{shown}");
     let same = Showing::asked("language=en").shown(parsed(&given));
-    assert_eq!(same, parsed(&given));
+    let marked = given.replace("conversation\"", "conversation\",\"about\":\"new\"");
+    assert_eq!(same, parsed(&marked));
 }
 
 fn unsaid(language: &str) -> String {

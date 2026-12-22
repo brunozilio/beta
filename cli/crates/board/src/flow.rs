@@ -1,6 +1,6 @@
 use crate::acts::Noted;
 use crate::agents::CARRIED;
-use crate::card::{Card, mode_for, spoken};
+use crate::card::{Card, item, mode_for, spoken};
 use crate::delivery::Delivery;
 use crate::due::Errands;
 use crate::fixing::spoken_over;
@@ -14,6 +14,7 @@ use crate::prompts::{LOOK, again, following, planning};
 use crate::resuming::{building, standing};
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
+use crate::showing::MEMORY;
 use crate::starting;
 use crate::store::Store;
 use crate::tasks;
@@ -122,8 +123,12 @@ impl Flow {
         let name = project.text("name").to_string();
         self.projects.put(project)?;
         self.did(id, "project memory", &[("project", card.text("project"))]);
-        let added = added.join("; ");
-        self.note(id, &format!("Saved to {name}'s memory: {added}"));
+        let told = format!("Saved to {name}'s memory: {}", added.join("; "));
+        let facts = Value::Array(added.iter().map(string).collect());
+        let memory = object(vec![("squad", string(name)), ("facts", facts)]);
+        let fields = vec![("text", string(told)), (MEMORY, memory)];
+        self.store
+            .change(id, |card| card.push(item("note", fields)));
         Ok(())
     }
 

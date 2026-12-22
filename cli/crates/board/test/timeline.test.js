@@ -959,3 +959,45 @@ test("the reason under a row wraps to two lines at most and is whole in the tool
   assert.match(rule, /-webkit-line-clamp: 2/);
   assert.match(rule, /flex: 0 0 100%/);
 });
+
+const memoryPath = "/w/.agents/memory/refunds.md";
+const laidOut = (items, more = {}) => timeline(card(items), { ...context(), ...more });
+
+test("something saved to memory is told as such, its code as code, and leads to the memory of the squad", () => {
+  const opens = [];
+  const note = { id: "m", kind: "note", text: "Saved to beta's memory: x", memory: { squad: "beta", facts: ["the `rules` tests need a user"] } };
+  const row = at(laidOut([note], { openMemory: () => opens.push(1) }), "m").querySelector(".tl-row");
+  assert.equal(row.tagName, "BUTTON");
+  assert.equal(row.querySelector(".tl-lead").textContent, "Saved to memory");
+  assert.equal(row.querySelector(".tl-note").textContent, "the rules tests need a user");
+  assert.equal(row.querySelector("code").textContent, "rules");
+  row.click();
+  assert.equal(opens.length, 1);
+  assert.equal(at(laidOut([note]), "m").querySelector(".tl-row").tagName, "DIV");
+});
+
+test("a memory written, changed or forgotten by the agent or a subagent is told the same way", () => {
+  const tool = (id, name, input) => ({ id, kind: "tool", name, input, status: "done", output: "ok" });
+  const items = [
+    tool("a", "Write", { file_path: memoryPath, content: "---\nname: refunds\ndescription: Refunds need `amount`\n---\nBody" }),
+    tool("b", "Edit", { file_path: memoryPath, old_string: "old", new_string: "new" }),
+    tool("c", "Edit", { file_path: "/w/.agents/memory/MEMORY.md", old_string: "- [Refunds](refunds.md) — hook\n- [B](b.md)", new_string: "- [B](b.md)" }),
+    tool("d", "Bash", { command: `rm -f ${memoryPath}` }),
+  ];
+  for (const more of [{}, { apart: true }]) {
+    const nodes = laidOut(items, more);
+    const said = ["a", "b", "c", "d"].map((id) => [".tl-lead", ".tl-note"].map((part) => at(nodes, id).querySelector(part).textContent));
+    assert.deepEqual(said, [["Saved to memory", "Refunds need amount"], ["Updated in memory", "refunds"], ["Removed from memory", "Refunds"], ["Removed from memory", "refunds"]]);
+  }
+  const both = at(laidOut([tool("e", "Bash", { command: `rm ${memoryPath} && make` })]), "e");
+  assert.equal(both.querySelector(".tl-lead").textContent, "Ran");
+});
+
+test("a note with nothing for the person is not drawn, and the others take the mark of what they tell", () => {
+  const note = (id, about) => ({ id, kind: "note", text: "Left `a.rs` as it is", about });
+  const nodes = laidOut([note("q", "quiet"), note("u", "undo"), note("f", "fail"), note("p")]);
+  assert.equal(nodes.some((node) => node.dataset.item === "q:0"), false);
+  assert.ok(at(nodes, "f").querySelector(".tl-row").classList.contains("fail"));
+  assert.ok(at(nodes, "u").querySelector(".tl-row").classList.contains("quiet"));
+  assert.equal(at(nodes, "p").querySelector("code").textContent, "a.rs");
+});

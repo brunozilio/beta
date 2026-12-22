@@ -1485,6 +1485,20 @@ fn only_an_administrator_manages_people_and_each_change_is_noted() {
     board.stop();
 }
 
+fn maps_again(board: &Arc<Board>, id: &str) {
+    let store = &board.flow.store;
+    let kept = || store.get(id).unwrap().0.get("review").cloned();
+    store.change(id, |card| card.set("review", Value::Null));
+    until(board, id, |card| text(card, "state") == "idle");
+    let route = format!("GET /api/cards/{id}/diff");
+    let (_, again) = call(board, &admin(), (&route, ""));
+    assert_eq!(list(again.get("map").unwrap(), "clusters").len(), 2);
+    let first = kept();
+    assert!(first.as_ref().is_some_and(|kept| *kept != Value::Null));
+    call(board, &admin(), (&route, ""));
+    assert_eq!(kept(), first);
+}
+
 #[test]
 fn a_review_map_the_agent_records_reaches_whoever_sees_the_task_with_its_captures() {
     let Bench { folder, board } = bench("mapped");
@@ -1525,6 +1539,9 @@ fn a_review_map_the_agent_records_reaches_whoever_sees_the_task_with_its_capture
     assert_eq!(files(1), [Value::String("b.ts".into())]);
     let card = until(&board, &id, |card| kinds(card).contains(&"note"));
     assert!(card.to_json().contains("gone.ts, which is not among"));
+    maps_again(&board, &id);
+    let (_, seen) = looked(&ana);
+    let clusters = list(seen.get("map").unwrap(), "clusters");
     let picture = text(&list(&clusters[0], "captures")[0], "after").to_string();
     let image = |who: &Person| {
         let asked = Asked {

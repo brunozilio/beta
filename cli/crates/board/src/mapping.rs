@@ -5,7 +5,7 @@ use crate::images;
 use crate::machine::now;
 use crate::runner::Ended;
 use crate::tasks;
-use crate::value::{figure, holds, list, object, string, text};
+use crate::value::{figure, holds, list, object, string, text, whole};
 use captured::{Shelf, shelved};
 pub use checked::path as plain_path;
 use checked::{Capture, Cluster, Map, read};
@@ -189,14 +189,43 @@ pub fn shown(card: &Card, diff: &str) -> Value {
     ])
 }
 
+fn unkept(card: &Card) -> Option<&Value> {
+    let mut items = card.items().iter().rev();
+    let last = items.find(|item| {
+        text(item, "kind") == "tool" && text(item, "name") == TOOL && text(item, "status") == "done"
+    })?;
+    let kept = card.0.get(KEY).and_then(|kept| whole(kept, "at"));
+    let newer = kept.is_none_or(|kept| whole(last, "at").is_some_and(|at| at > kept));
+    newer.then(|| last.get("input")).flatten()
+}
+
 impl Flow {
     pub(crate) fn mapped(&self, id: &str, ended: &Ended) {
         let (Some(given), Ok(card)) = (&ended.folded.review, self.card(id)) else {
             return;
         };
         let diff = tasks::changes(&self.programs, &card);
-        let trees = tasks::trees_of(&card);
-        let folders = trees.iter().map(|tree| tasks::prefix_of(&card, tree));
+        match self.map_kept(&card, (given, &diff)) {
+            Ok(notes) => notes.iter().for_each(|note| self.note(id, note)),
+            Err(why) => self.note(id, &format!("The review map was not kept: {why}")),
+        }
+    }
+
+    pub(crate) fn remapped(&self, card: &Card, diff: &str) -> Value {
+        let given = unkept(card).filter(|_| card.is("state", "idle"));
+        let found = given.map(|given| self.map_kept(card, (given, diff)));
+        match found
+            .and_then(Result::ok)
+            .and_then(|_| self.store.get(card.id()))
+        {
+            Some(now) => shown(&now, diff),
+            None => shown(card, diff),
+        }
+    }
+
+    fn map_kept(&self, card: &Card, (given, diff): (&Value, &str)) -> Result<Vec<String>, String> {
+        let trees = tasks::trees_of(card);
+        let folders = trees.iter().map(|tree| tasks::prefix_of(card, tree));
         let folders: Vec<String> = folders.collect();
         let shelf = Shelf {
             root: Path::new(card.text("worktree")),
@@ -204,14 +233,10 @@ impl Flow {
             id: card.id(),
             random: self.random.as_ref(),
         };
-        let (value, notes) =
-            match read(given).and_then(|map| recorded(map, (&diff, &folders), &shelf)) {
-                Ok(made) => made,
-                Err(why) => return self.note(id, &format!("The review map was not kept: {why}")),
-            };
+        let (value, notes) = recorded(read(given)?, (diff, &folders), &shelf)?;
         let clusters = list(&value, "clusters").len().to_string();
-        let before = pictures(&card);
-        let after = self.store.change(id, |card| {
+        let before = pictures(card);
+        let after = self.store.changed((card.id(), false), |card| {
             card.set(KEY, value);
             pictures(card)
         });
@@ -219,10 +244,8 @@ impl Flow {
             .into_iter()
             .filter(|name| !after.as_ref().is_some_and(|after| after.contains(name)));
         images::dropped((&self.data, card.id()), &gone.collect::<Vec<_>>());
-        for note in notes {
-            self.note(id, &note);
-        }
-        self.did(id, "review map", &[("clusters", &clusters)]);
+        self.did(card.id(), "review map", &[("clusters", &clusters)]);
+        Ok(notes)
     }
 }
 

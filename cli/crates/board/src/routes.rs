@@ -4,7 +4,6 @@ use crate::bounds;
 use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::git::counted;
 use crate::images;
-use crate::mapping;
 use crate::opinion;
 use crate::owners::Owner;
 use crate::people::Person;
@@ -268,7 +267,7 @@ impl Board {
             });
         }
         crate::threads::refreshed(&self.flow.store, call.id, &diff);
-        let map = mapping::shown(card, &diff);
+        let map = self.flow.remapped(card, &diff);
         let readers = match call.person.is_at_least(Role::Operator) {
             true => self.readers(card, call.person),
             false => Vec::new(),

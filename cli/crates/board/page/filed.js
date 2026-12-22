@@ -1,12 +1,12 @@
 import { h, relative, split } from "./dom.js";
 import { delta } from "./diffblock.js";
-import { changeKept, fileCard, flip, isEdit, isOpen, pathOf, planFile } from "./edits.js";
+import { changeKept, fileCard, flip, isEdit, isOpen, isPlain, pathOf } from "./edits.js";
 import { quiet, runsOf } from "./explored.js";
 import { working } from "./glyphs.js";
 import { nameOf } from "./reviewsteps.js";
 import { t } from "./words.js";
 
-export const files = (item, asking = "") => isEdit(item) && !planFile(item) && item.status !== "failed" && (item.status !== "running" || item.name !== asking);
+export const files = (item, asking = "") => isPlain(item) && item.status !== "failed" && (item.status !== "running" || item.name !== asking);
 
 export function namesOf(items, root) {
   const alike = new Map();

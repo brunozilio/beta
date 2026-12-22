@@ -402,6 +402,7 @@ fn board_sentences() -> BTreeSet<String> {
         if [
             "acts.rs",
             "frames.rs",
+            "noting.rs",
             "prompts.rs",
             "testing.rs",
             "tests.rs",
@@ -733,6 +734,34 @@ fn the_setup_of_a_tool_names_its_fields_without_explaining_them() {
         found.is_empty(),
         "name the field, and explain it in the README: {found:#?}"
     );
+}
+
+#[test]
+fn every_note_the_board_tells_apart_is_one_the_sources_still_write() {
+    let noting = root().join("crates/board/src/showing/noting.rs");
+    let known = fs::read_to_string(&noting).unwrap();
+    let known = known.split("const LOOKS").nth(1).unwrap();
+    let known = literals(production(known));
+    let mut written = BTreeSet::new();
+    let core = CORE.iter().map(|folder| rules::root().join(folder));
+    for folder in core.chain(CHANNEL.iter().map(|folder| root().join(folder))) {
+        for file in sources(&folder).into_iter().filter(|file| *file != noting) {
+            let text = fs::read_to_string(&file).unwrap_or_default();
+            written.extend(literals(production(&text)));
+        }
+    }
+    let known: Vec<&String> = known.iter().filter(|text| text.contains(' ')).collect();
+    assert!(known.len() > 15, "{known:#?}");
+    for template in known {
+        let found = written.iter().any(|text| {
+            let filled = text.replace("{}", "x");
+            words::fits(template, &filled).is_some() || {
+                let start = template.split("{}").next().unwrap_or("");
+                start.len() > 12 && text.starts_with(start)
+            }
+        });
+        assert!(found, "no source writes this note any more: {template}");
+    }
 }
 
 #[test]
