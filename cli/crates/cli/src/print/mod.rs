@@ -1,6 +1,7 @@
 pub mod accounts;
 mod args;
 mod assembly;
+mod beside;
 mod board;
 mod console;
 mod dialog;
@@ -8,7 +9,9 @@ mod filling;
 pub(crate) mod front;
 mod inbox;
 mod linked;
+mod named;
 pub mod probe;
+mod shown;
 pub(crate) mod talk;
 #[cfg(test)]
 pub(crate) mod testing;

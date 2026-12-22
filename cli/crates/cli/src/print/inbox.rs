@@ -20,6 +20,8 @@ pub struct Message {
 struct Held {
     messages: VecDeque<Message>,
     replies: Vec<(u64, Value)>,
+    beside: VecDeque<Value>,
+    over: bool,
     interrupted: bool,
     closed: bool,
     trail: Option<Arc<Trail>>,
@@ -29,6 +31,8 @@ struct Held {
 
 #[derive(Clone, Default)]
 pub struct Inbox(Arc<(Mutex<Held>, Condvar)>);
+
+const BESIDE: [&str; 2] = ["look", "end"];
 
 impl Held {
     fn moved(&mut self, said: &Value) {
@@ -119,6 +123,7 @@ impl Inbox {
                 }
                 return;
             }
+            beside if BESIDE.contains(&beside) => held.beside.push_back(said),
             reply if REPLIES.contains(&reply) => {
                 if let Some(id) = said.get("id").and_then(Value::as_f64) {
                     held.replies.push((id as u64, said));
@@ -192,6 +197,23 @@ impl Inbox {
             true => Waited::Ended,
             false => Waited::Pending,
         }
+    }
+
+    pub fn beside(&self, within: Duration) -> Option<Value> {
+        let held = self.held();
+        let waits = |held: &mut Held| !held.over && held.beside.is_empty();
+        let held = self.0.1.wait_timeout_while(held, within, waits);
+        let (mut held, _) = held.unwrap_or_else(PoisonError::into_inner);
+        held.beside.pop_front()
+    }
+
+    pub fn over(&self) -> bool {
+        self.held().over
+    }
+
+    pub fn finish(&self) {
+        self.held().over = true;
+        self.0.1.notify_all();
     }
 
     pub fn interrupted(&self) -> bool {

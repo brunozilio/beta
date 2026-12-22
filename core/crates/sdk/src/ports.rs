@@ -150,6 +150,9 @@ pub trait Shell: Send + Sync {
     fn read(&self, id: &str) -> Result<Progress, String>;
     fn stop(&self, id: &str) -> Result<Progress, String>;
     fn log(&self, id: &str) -> Result<String, String>;
+    fn printed(&self, id: &str, from: Option<u64>) -> Result<Printed, String> {
+        Ok(Printed::of(self.log(id)?.as_bytes(), 0, from))
+    }
     fn jobs(&self) -> Vec<Job>;
     fn keep(&self, _text: &str) -> Option<String> {
         None
@@ -242,6 +245,10 @@ pub trait Vault: Send + Sync {
         self.put(name, Some(value))
     }
 }
+
+mod printed;
+
+pub use printed::Printed;
 
 #[cfg(test)]
 mod tests;

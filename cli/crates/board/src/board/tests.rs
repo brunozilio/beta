@@ -1,7 +1,7 @@
 use super::{Asked, ROUTES, route};
 use crate::people::Person;
 use crate::testing::{Folk, Scratch, environment, parsed, repository};
-use crate::value::{list, text};
+use crate::value::{list, text, whole};
 use crate::{Board, Heard, Opening};
 use access::Role;
 use json::Value;
@@ -28,6 +28,7 @@ case "$prompt" in
   "") ;;
   *"The plan is approved"* | *"changed the steps"*) said '{"type":"text","text":"working"}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
+  *apart*) said '{"type":"text","text":"on it"}'; said '{"type":"job","id":"bg_1","command":"make"}' ;;
   *yyy*) said '{"type":"session","session":"s-9"}'; said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
@@ -48,6 +49,10 @@ while IFS= read -r line; do
     *'/connect a'*)
       said '{"type":"dialog","id":7,"kind":"signing","title":"Connect A"}'
       said '{"type":"link","url":"https://a.test","code":"AB"}' ;;
+    *'"type":"look"'*)
+      id=$(echo "$line" | sed 's/.*"id":\([0-9]*\).*/\1/')
+      said '{"type":"log","id":'"$id"',"first":0,"from":0,"end":4,"text":"one!"}' ;;
+    *'"type":"end"'*) said '{"type":"job","id":"bg_1","command":"make","exit":-1,"tail":"one!"}' ;;
     *'"type":"console"'*) said '{"type":"done","ok":true}' ;;
     *mapped*)
       git init -q . && printf 'one\n' > a.ts && printf 'two\n' > b.ts
@@ -1751,4 +1756,44 @@ fn whoever_drives_a_task_decides_the_language_its_agents_write_in() {
     let look = format!("GET /api/cards/{id}/diff?language=fr");
     call(&board, &admin(), (&look, ""));
     assert_eq!(asked("French"), 0);
+}
+
+#[test]
+fn a_job_s_log_is_read_only_when_asked_and_whoever_drives_stops_it() {
+    let bench = bench("jobs");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let body = r#"{"title":"apart here","start":true}"#;
+    let (_, made) = call(board, &admin(), ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    until(board, &id, |card| list(card, "jobs").len() == 1);
+    assert_eq!(board.working(), 1);
+    assert!(!folder.read("log").contains("look"));
+    let path = format!("GET /api/cards/{id}/job");
+    let read = || {
+        let asked = Asked {
+            method: "GET",
+            path: &path[4..],
+            query: "job=bg_1",
+            body: b"",
+        };
+        let reply = board.answer(&asked, &person("davi", Role::Viewer, false));
+        json::parse(&String::from_utf8(reply.body).unwrap()).unwrap()
+    };
+    let log = read();
+    assert_eq!((text(&log, "text"), whole(&log, "end")), ("one!", Some(4)));
+    assert_eq!(log.get("kept"), Some(&Value::Bool(false)));
+    let stop = format!("DELETE /api/cards/{id}/job");
+    let stop = (&*stop, r#"{"job":"bg_1"}"#);
+    let viewer = person("davi", Role::Viewer, false);
+    assert_eq!(call(board, &viewer, stop).0, 403);
+    assert_eq!(call(board, &admin(), stop).0, 200);
+    until(board, &id, |card| {
+        text(&list(card, "jobs")[0], "state") == "stopped"
+    });
+    assert_eq!(call(board, &admin(), stop).0, 409);
+    assert!(folder.read("acts").contains("ana job stop"));
+    board.stop();
+    let log = read();
+    assert_eq!(text(&log, "text"), "one!");
+    assert_eq!(log.get("kept"), Some(&Value::Bool(true)));
 }

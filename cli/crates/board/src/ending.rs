@@ -1,6 +1,7 @@
 use crate::card::{Card, LEFT, spoken};
 use crate::dialogs::{message, said_back};
 use crate::events::{expire, pending_dialog};
+use crate::jobs::lost;
 use crate::runner::{Ended, Runner, commanded};
 use crate::value::{set, string, text, whole};
 use json::Value;
@@ -207,9 +208,11 @@ impl Runner {
         let state = self.store.edit(id, |card| card.text("state").to_string());
         let state = state.unwrap_or_default();
         if !matches!(state.as_str(), "running" | "waiting") && live.waiting == 0 {
+            self.store.changed((id, false), lost);
             return;
         }
         self.store.change(id, |card| {
+            lost(card);
             card.push(spoken("error", said));
             card.items_with(|items| expire(items));
             card.say("state", "failed");

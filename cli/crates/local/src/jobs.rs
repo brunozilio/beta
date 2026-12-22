@@ -1,11 +1,13 @@
 use crate::started::{Started, stop_group, stop_orphans};
-use sdk::ports::{Job, Progress};
+use sdk::ports::{Job, Printed, Progress};
 use std::io::Read;
 use std::process::ChildStdout;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
 const KEPT: usize = 100_000;
+const LOGGED: usize = 1_000_000;
+const SLACK: usize = 250_000;
 const CHUNK: usize = 4096;
 const STOPPED: i32 = -1;
 
@@ -14,7 +16,7 @@ struct Running {
     command: String,
     child: Option<Started>,
     unread: Arc<Mutex<Vec<u8>>>,
-    log: Arc<Mutex<Vec<u8>>>,
+    log: Arc<Mutex<Log>>,
     exit: Option<i32>,
 }
 
@@ -52,6 +54,23 @@ impl Running {
 }
 
 #[derive(Default)]
+struct Log {
+    first: u64,
+    bytes: Vec<u8>,
+}
+
+impl Log {
+    fn keep(&mut self, bytes: &[u8]) {
+        self.bytes.extend_from_slice(bytes);
+        if self.bytes.len() > LOGGED + SLACK {
+            let excess = self.bytes.len() - LOGGED;
+            self.bytes.drain(..excess);
+            self.first += excess as u64;
+        }
+    }
+}
+
+#[derive(Default)]
 pub struct Jobs {
     list: Mutex<Vec<Running>>,
 }
@@ -67,14 +86,15 @@ fn keep(buffer: &Mutex<Vec<u8>>, bytes: &[u8]) {
     kept.drain(..excess);
 }
 
-fn pump(mut pipe: ChildStdout, buffers: [&Mutex<Vec<u8>>; 2]) {
+fn pump(mut pipe: ChildStdout, (unread, log): (&Mutex<Vec<u8>>, &Mutex<Log>)) {
     let mut chunk = [0u8; CHUNK];
     while let Ok(count) = pipe.read(&mut chunk) {
         if count == 0 {
             return;
         }
         let bytes = chunk.get(..count).unwrap_or_default();
-        buffers.iter().for_each(|buffer| keep(buffer, bytes));
+        keep(unread, bytes);
+        held(log).keep(bytes);
     }
 }
 
@@ -93,9 +113,9 @@ impl Jobs {
             return Err("the command output could not be read; try again".to_string());
         };
         let unread = Arc::new(Mutex::new(Vec::new()));
-        let log = Arc::new(Mutex::new(Vec::new()));
+        let log = Arc::new(Mutex::new(Log::default()));
         let sinks = (Arc::clone(&unread), Arc::clone(&log));
-        thread::spawn(move || pump(pipe, [&sinks.0, &sinks.1]));
+        thread::spawn(move || pump(pipe, (&sinks.0, &sinks.1)));
         let mut list = held(&self.list);
         let id = format!("bg_{}", list.len() + 1);
         list.push(Running {
@@ -122,8 +142,17 @@ impl Jobs {
 
     pub fn log(&self, id: &str) -> Result<String, String> {
         let mut list = held(&self.list);
-        let bytes = held(&find(&mut list, id)?.log).clone();
-        Ok(String::from_utf8_lossy(&bytes).into_owned())
+        let log = Arc::clone(&find(&mut list, id)?.log);
+        let log = held(&log);
+        let last = log.bytes.len().saturating_sub(KEPT);
+        let bytes = log.bytes.get(last..).unwrap_or_default();
+        Ok(String::from_utf8_lossy(bytes).into_owned())
+    }
+
+    pub fn printed(&self, id: &str, from: Option<u64>) -> Result<Printed, String> {
+        let log = Arc::clone(&find(&mut held(&self.list), id)?.log);
+        let log = held(&log);
+        Ok(Printed::of(&log.bytes, log.first, from))
     }
 
     pub fn list(&self) -> Vec<Job> {

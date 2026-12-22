@@ -224,3 +224,14 @@ fn an_mcp_token_asked_in_a_hidden_field_is_kept_in_the_vault_and_never_said_back
     let kept = world.disk.read("/home/grants.json").unwrap();
     assert!(kept.contains("s3cret-pasted"), "{kept}");
 }
+
+#[test]
+fn a_command_left_running_is_told_as_a_job_beside_the_turn() {
+    let world = World::default();
+    let allow = r#"{"type":"permission","id":1,"allow":true}"#;
+    let events = boarded(&world, &asked("demo background", "default"), &[allow]);
+    let jobs = events.iter().filter(|event| field(event, "type") == "job");
+    let jobs: Vec<&Value> = jobs.collect();
+    assert_eq!(field(jobs[0], "id"), "bg_1");
+    assert_eq!(field(jobs[0], "command"), "npm start");
+}

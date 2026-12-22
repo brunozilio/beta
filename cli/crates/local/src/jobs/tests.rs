@@ -65,3 +65,21 @@ fn a_running_command_is_still_stopped_with_its_whole_group() {
     assert!(until(|| !alive(&inner)));
     assert!(held(&jobs.list)[0].child.is_none());
 }
+
+#[test]
+fn a_log_is_read_in_pieces_by_their_place_and_forgets_only_its_start() {
+    let jobs = Jobs::default();
+    let line = "yes 0123456789abcdef | head -n 100000";
+    let id = started(&jobs, line);
+    assert!(until(|| jobs.list()[0].exit.is_some()));
+    let total = 1_700_000;
+    assert!(until(|| jobs.printed(&id, None).unwrap().end == total));
+    let last = jobs.printed(&id, None).unwrap();
+    assert_eq!(last.text.len(), Printed::MOST);
+    assert!(last.first > 0 && last.end - last.first >= LOGGED as u64);
+    let before = jobs.printed(&id, Some(last.from / 17 * 17 - 34)).unwrap();
+    assert!(before.text.starts_with("0123456789abcdef\n0123"));
+    assert_eq!(jobs.printed(&id, Some(0)).unwrap().from, last.first);
+    assert_eq!(jobs.printed(&id, Some(total)).unwrap().text, "");
+    assert!(jobs.log(&id).unwrap().len() <= KEPT);
+}

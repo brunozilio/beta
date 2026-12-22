@@ -1,7 +1,7 @@
 import { h, icon, relative } from "./dom.js";
 import { createKept, place } from "./kept.js";
 import { createPressing } from "./pressing.js";
-import { api, attempt, card as cardOf, state, toast } from "./app.js";
+import { api, attempt, card as cardOf, open, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
 import { asideOf, slideIn } from "./aside.js";
 import { createLive } from "./live.js";
@@ -32,6 +32,8 @@ import { parse } from "./patch.js";
 import { changedPlan } from "./planedit.js";
 import { many, t } from "./words.js";
 import { slot } from "./slots.js";
+import { jobOf } from "./apart.js";
+import { endPart, jobView, partKey } from "./apartview.js";
 import "./taskfill.js";
 
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -104,6 +106,30 @@ export function mountSession(root, id, pane) {
     view.halted = true;
     toast(t("Task stopped"));
     update();
+  }
+
+  let beside = null;
+
+  const leave = () => open({ name: "card", id, look: "activity" });
+  const partOf = () => (state.view.id === id && state.view.look !== "review" ? state.view.part : null);
+
+  function turnPart(card) {
+    const part = partOf();
+    if (partKey(part) === partKey(beside?.part)) return beside?.view.update(card);
+    const held = beside?.view.element.contains(document.activeElement);
+    beside?.view.stop();
+    beside?.view.element.remove();
+    beside = null;
+    scroller.hidden = false;
+    if (!part) return held && centre.focus({ preventScroll: true });
+    if (!jobOf(card, part.id)) return void setTimeout(leave, 0);
+    const view = jobView(id, part, { onBack: leave, onEnd: () => attempt(() => endPart(id, part)) });
+    beside = { part, view };
+    scroller.hidden = true;
+    centre.append(view.element);
+    view.update(card);
+    view.start();
+    view.focus();
   }
 
   function adopt(changed) {
@@ -181,6 +207,11 @@ export function mountSession(root, id, pane) {
 
   function onKey(event) {
     if (steersItself(event.key, event.target)) return;
+    if (beside) {
+      if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
+      event.preventDefault();
+      return leave();
+    }
     if (view.rewind) {
       if (event.key === "Escape") return closeRewind();
       if ((event.key === "Enter" || event.key === "1") && !event.target.closest?.("textarea, input")) return rewindNow();
@@ -259,6 +290,12 @@ export function mountSession(root, id, pane) {
     scroller.scrollTo({ top: Math.max(0, top), behavior: still.matches ? "auto" : behavior });
   }
 
+  function back() {
+    leave();
+    turnPart(current());
+    paintStream(current());
+  }
+
   function uncover() {
     const found = receiptOf(current());
     if (!found || view.expanded.has(found.key)) return;
@@ -268,6 +305,7 @@ export function mountSession(root, id, pane) {
   }
 
   function reached(itemId) {
+    if (beside) back();
     uncover();
     const node = nodeOf(itemId);
     const run = node?.dataset.run;
@@ -293,6 +331,7 @@ export function mountSession(root, id, pane) {
   }
 
   function goStage(stageId) {
+    if (beside) back();
     view.stage = stagesOf(current()).findIndex((stage) => stage.id === stageId);
     view.picked = null;
     pane.stages();
@@ -439,7 +478,7 @@ export function mountSession(root, id, pane) {
   }
 
   function paintStream(card, turning = false) {
-    if (pressing.waits()) return;
+    if (scroller.hidden || pressing.waits()) return;
     const rewinding = view.rewind ? [rewindCard()] : null;
     const found = rewinding ? null : receiptOf(card);
     if (!rewinding) receive(found);
@@ -562,12 +601,14 @@ export function mountSession(root, id, pane) {
     else if (card.worktree) live.heard(!lastState);
     if (card.state !== lastState && card.state !== "failed") view.halted = false;
     lastState = card.state;
+    turnPart(card);
     paintStream(card);
     paintNext(card);
     paintChanges(card);
   }
 
   function hide() {
+    beside?.view.stop();
     live.stop();
     document.removeEventListener("keydown", onKey);
     window.removeEventListener("focus", fresh);
@@ -582,6 +623,7 @@ export function mountSession(root, id, pane) {
       lock = Date.now() + LOCK;
       document.addEventListener("keydown", onKey);
       window.addEventListener("focus", fresh);
+      beside?.view.start();
     },
     hide,
     destroy: () => {

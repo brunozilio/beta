@@ -2,6 +2,7 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::events::expire;
 use crate::fixing::{dropped, settling};
+use crate::jobs::lost;
 use crate::machine::now;
 use crate::routes::{Call, Refused, refuse};
 use crate::runner::Runner;
@@ -50,6 +51,7 @@ impl Runner {
             card.items_with(|items| expire(items));
             let planned = card.is("planState", "pending");
             dropped(card);
+            lost(card);
             card.say("state", if planned { "waiting" } else { "idle" });
         });
     }
