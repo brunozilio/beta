@@ -27,6 +27,50 @@ fn every_file_of_the_page_is_embedded_and_served_under_its_own_name() {
     assert!(index.contains("<div id=\"app\">"));
 }
 
+const REFUSED: [&str; 26] = [
+    "ad",
+    "ads",
+    "advert",
+    "adverts",
+    "analytics",
+    "banner",
+    "banners",
+    "beacon",
+    "beacons",
+    "counter",
+    "event",
+    "events",
+    "hit",
+    "log",
+    "logger",
+    "logging",
+    "logview",
+    "metric",
+    "metrics",
+    "pageview",
+    "pixel",
+    "stat",
+    "stats",
+    "telemetry",
+    "tracker",
+    "tracking",
+];
+
+#[test]
+fn no_file_has_a_name_that_content_blockers_refuse() {
+    let refused = |path: &PathBuf| {
+        let name = name(path).to_lowercase();
+        let stem = name.rsplit('/').next().unwrap_or(&name);
+        let stem = stem.split('.').next().unwrap_or(stem);
+        REFUSED.contains(&stem) || stem.split(['-', '_']).any(|word| REFUSED.contains(&word))
+    };
+    let found: Vec<PathBuf> = files().into_iter().filter(refused).collect();
+    assert!(
+        found.is_empty(),
+        "a content blocker refuses these names and the page stays blank: {found:?}"
+    );
+}
+
 #[test]
 fn each_file_is_served_as_what_it_is() {
     for path in files() {
