@@ -86,8 +86,9 @@ pub(super) fn signin(value: &Value) -> Result<Signin, String> {
         }
         "handed" => handed(found).map(Signin::Handed),
         "session" => session(found).map(Signin::Session),
+        "gh" => Ok(Signin::Gh),
         other => Err(format!(
-            "its sign-in is `{other}`; use mcp, handed or session"
+            "its sign-in is `{other}`; use mcp, handed, session or gh"
         )),
     }
 }

@@ -205,6 +205,14 @@ test("the connectors list every service the server knows, connected or not, then
   assert.equal(actionOf(known[1], true), "connect");
 });
 
+test("GitHub has one row: its connector shows beside the account's row only while it is connected", () => {
+  const catalog = [{ name: "github", label: "GitHub", mark: "" }];
+  const names = (found, hub) => catalogueOf(found, hub).known.map((each) => each.name);
+  assert.deepEqual(names({ catalog }, false), ["github"]);
+  assert.deepEqual(names({ catalog }, true), []);
+  assert.deepEqual(names({ catalog, tools: [{ name: "github", kind: "rest", from: "own" }] }, true), ["github"]);
+});
+
 test("the GitHub row cancels a sign-in under way, disconnects one's own and connects only who may", () => {
   assert.equal(hubAction({ pending: { url: "u" }, connected: true, from: "own" }), "cancel");
   assert.equal(hubAction({ pending: { problem: "no" }, connected: false, own: true }), "connect");

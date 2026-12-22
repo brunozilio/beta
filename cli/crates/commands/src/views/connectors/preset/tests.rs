@@ -1,5 +1,6 @@
 use super::super::catalog::testing::find;
-use super::{browser_label, cloud, elsewhere, moved, plan, restart, signs_in_at, token_label};
+use super::super::catalog::{self, Preset};
+use super::{browser_label, cloud, elsewhere, moved, plan, restart, signs_in_at, token_label, url};
 use sdk::ports::Reply;
 use std::cell::RefCell;
 
@@ -114,4 +115,26 @@ fn figma_keeps_the_browser_and_the_token_and_jira_asks_no_way() {
     );
     assert!(!token_label().is_empty());
     assert!(shown("jira").iter().all(|(header, _, _)| header != "How"));
+}
+
+fn hosted(places: &str) -> Preset {
+    let entry = r#"{"name":"cloud","label":"Cloud","url":"https://mcp.one.test/mcp",PLACES
+        "signin":{"kind":"mcp","servers":[{"api":"https://mcp.one.test/mcp","mcp":"https://mcp.one.test/mcp"},
+            {"api":"https://mcp.two.test/mcp","mcp":"https://mcp.two.test/mcp"}]}}"#;
+    catalog::preset(&json::parse(&entry.replace("PLACES", places)).unwrap()).unwrap()
+}
+
+#[test]
+fn a_service_that_only_signs_in_asks_at_most_where_and_goes_to_that_server() {
+    assert!(plan(&hosted(""), "").steps.is_empty());
+    let places = r#""places":[{"label":"One","url":"https://mcp.one.test/mcp"},{"label":"Two","url":"https://mcp.two.test/mcp"}],"#;
+    let cloud = hosted(places);
+    let headers: Vec<String> = plan(&cloud, "")
+        .steps
+        .into_iter()
+        .map(|step| step.header)
+        .collect();
+    assert_eq!(headers, ["Where"]);
+    let two = url(&cloud, "", "Two", "");
+    assert_eq!(signs_in_at(&cloud, &two), Ok("https://mcp.two.test/mcp"));
 }
