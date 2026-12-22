@@ -44,6 +44,21 @@ fn a_result_closes_the_most_recent_open_call_of_the_same_tool() {
 }
 
 #[test]
+fn an_edit_a_script_makes_is_an_item_of_its_own_beside_the_script() {
+    let (items, _) = folded(&[
+        r#"{"type":"tool_use","name":"REPL","input":{"code":"await Edit(change)"}}"#,
+        r#"{"type":"tool_use","name":"Edit","input":{"file_path":"a.ts","old_string":"two","new_string":"three"}}"#,
+        r#"{"type":"tool_result","name":"Edit","ok":true,"text":"Replaced 1"}"#,
+        r#"{"type":"tool_result","name":"REPL","ok":true,"text":"ok"}"#,
+    ]);
+    let names: Vec<&str> = items.iter().map(|item| text(item, "name")).collect();
+    assert_eq!(names, ["REPL", "Edit"]);
+    assert!(items.iter().all(|item| status(item) == "done"));
+    let input = items[1].get("input").unwrap();
+    assert_eq!(text(input, "new_string"), "three");
+}
+
+#[test]
 fn the_plan_comes_from_its_file_unless_the_call_carries_one() {
     let written = r#"{"type":"tool_use","name":"Write","input":{"file_path":".agents/plans/free.md","content":"x"}}"#;
     let (_, state) = folded(&[

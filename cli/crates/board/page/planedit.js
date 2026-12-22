@@ -22,9 +22,9 @@ export function changedPlan(draft) {
   return now.length !== draft.before.length || now.some((row, at) => row.from !== draft.before[at].from || flat(row.text) !== flat(draft.before[at].text));
 }
 
-export function acceptOf(draft) {
-  if (!draft || !changedPlan(draft)) return { choice: "accept" };
-  return { choice: "accept", plan: draft.item, steps: kept(draft).map((row) => (row.from === null ? { text: flat(row.text) } : { from: row.from, text: flat(row.text) })) };
+export function editsOf(draft) {
+  if (!draft || !changedPlan(draft)) return {};
+  return { plan: draft.item, steps: kept(draft).map((row) => (row.from === null ? { text: flat(row.text) } : { from: row.from, text: flat(row.text) })) };
 }
 
 export const emptied = (draft) => Boolean(draft) && !kept(draft).length;
