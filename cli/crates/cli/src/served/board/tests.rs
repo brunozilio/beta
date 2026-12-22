@@ -256,7 +256,7 @@ fn a_task_the_board_opens_passes_every_guardrail_in_its_own_folder_alone() {
 }
 
 #[test]
-fn the_sandbox_of_a_task_the_board_opens_holds_only_its_folder_and_its_git() {
+fn the_sandbox_of_a_task_the_board_opens_holds_only_its_folder_its_git_and_the_names() {
     let world = started("mounted");
     let (home, root) = (&world.home, &world.root);
     let named = fs::read_to_string(world.base.join("told.task")).unwrap();
@@ -266,7 +266,13 @@ fn the_sandbox_of_a_task_the_board_opens_holds_only_its_folder_and_its_git() {
     let (command, _) = sandbox.once("true", root, &[]).unwrap();
     let given = command.get_args().map(|each| each.to_string_lossy());
     let given: Vec<String> = given.map(|each| each.into_owned()).collect();
-    let sources = given.iter().filter_map(|each| {
+    let names = |each: &&String| {
+        let kept = format!("type=bind,source={home}/sandbox/");
+        let ends = ["passwd", "group"].map(|name| format!("/{name},target=/etc/{name},readonly"));
+        each.starts_with(&kept) && ends.iter().any(|end| each.ends_with(end))
+    };
+    assert_eq!(given.iter().filter(names).count(), 2, "{given:?}");
+    let sources = given.iter().filter(|each| !names(each)).filter_map(|each| {
         let (_, rest) = each.split_once("type=bind,source=")?;
         rest.split(',').next()
     });

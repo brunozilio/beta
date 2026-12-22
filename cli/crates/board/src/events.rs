@@ -12,6 +12,8 @@ pub struct Folded {
     pub plan: Option<String>,
     pub plan_path: Option<String>,
     pub result: Option<String>,
+    pub facts: Vec<String>,
+    pub held: String,
     pub session: Option<String>,
     pub asked: Option<Value>,
     pub review: Option<Value>,
@@ -107,19 +109,6 @@ fn asked(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
     true
 }
 
-fn streamed(items: &mut Vec<Value>, event: &Value) -> bool {
-    let piece = said(event.get("text"));
-    let last = items.last_mut().filter(|last| text(last, "kind") == "text");
-    match last {
-        Some(last) => {
-            let whole = format!("{}{piece}", text(last, "text"));
-            set(last, "text", string(whole));
-        }
-        None => items.push(spoken("text", &piece)),
-    }
-    true
-}
-
 fn begun(kind: &str, event: &Value, mut fields: Vec<(&str, Value)>) -> Value {
     fields.push(("call", string(text(event, "id"))));
     fields.push(("status", string("running")));
@@ -168,7 +157,7 @@ fn started(items: &mut Vec<Value>, event: &Value) -> bool {
 }
 
 fn finished(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
-    let result = said(event.get("text"));
+    let result = written::answered(&said(event.get("text")), folded);
     let session = said(event.get("session"));
     if !session.is_empty() {
         folded.session = Some(session);
@@ -272,9 +261,10 @@ fn told(items: &mut Vec<Value>, kind: &str, words: &str) -> bool {
 pub fn fold(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
     let kind = text(event, "type");
     let pondered = kind != "thinking" && thought::close(items);
+    let released = kind != "text" && written::released(items, folded);
     let changed = match kind {
         "thinking" => thought::thinking(items, event),
-        "text" => streamed(items, event),
+        "text" => written::streamed(items, event, folded),
         "tool_use" => used(items, event, folded),
         "tool_result" => ended(open(items, "tool", event), event),
         "agent_start" => started(items, event),
@@ -291,10 +281,11 @@ pub fn fold(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool 
         "done" => done(items, event),
         _ => false,
     };
-    pondered || changed
+    pondered || released || changed
 }
 
 mod thought;
+mod written;
 
 #[cfg(test)]
 mod tests;

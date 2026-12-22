@@ -275,10 +275,14 @@ UNIT
   root systemctl restart "$name"
 }
 
+is_me() {
+  [ "$1" = "$(id -u)" ] || [ "$(id -u "$1" 2>/dev/null)" = "$(id -u)" ]
+}
+
 as() {
   person=$1
   shift
-  if [ "$(id -un)" = "$person" ]; then "$@"; else root runuser -u "$person" -- env "HOME=$(getent passwd "$person" | cut -d: -f6)" "$@"; fi
+  if is_me "$person"; then "$@"; else root runuser -u "$person" -- env "HOME=$(getent passwd "$person" | cut -d: -f6)" "$@"; fi
 }
 
 taken() {
@@ -392,7 +396,7 @@ told() {
   else
     address=$(curl -fsS --max-time 5 https://checkip.amazonaws.com 2>/dev/null || echo "<this server>")
     say "Without a domain the server is reached through SSH. On your computer, leave this open:"
-    say "  ssh -L 4749:$door $(id -un)@$address"
+    say "  ssh -L 4749:$door $(id -un 2>/dev/null || echo "<user>")@$address"
     say "Open:     http://$door"
   fi
   if [ -n "$admin" ]; then

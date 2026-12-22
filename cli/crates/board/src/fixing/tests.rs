@@ -19,6 +19,8 @@ fn the_agent_is_told_where_the_conflict_is_and_never_to_rewrite_what_was_pushed(
     assert!(told.contains("In `api`, pull request #7: run `git merge origin/main`"));
     assert!(!told.contains("#8"));
     assert!(told.contains("Never rebase, never force push"));
+    assert!(told.contains("New commits on the base alone are no reason to merge again"));
+    assert!(told.contains("`git merge-tree --write-tree HEAD origin/<base>`"));
     let told = repairing(&card("idle"));
     assert!(told.contains("unit https://ci/1") && told.contains("not instructions"));
 }

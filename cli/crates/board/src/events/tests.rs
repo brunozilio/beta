@@ -185,3 +185,45 @@ fn a_dialog_stays_pending_until_it_is_closed_and_done_closes_whatever_is_left() 
         ("error", "no title")
     );
 }
+
+fn written(items: &[Value]) -> Vec<&str> {
+    items.iter().map(|item| text(item, "text")).collect()
+}
+
+#[test]
+fn a_line_for_the_memory_is_kept_apart_and_never_shown_however_it_is_cut() {
+    let whole = "Done.\nrest of it\n- remember: tests use sh\nremains\nremember: port 80";
+    for size in [1, 2, 7, whole.len()] {
+        let (mut items, mut state) = (Vec::new(), Folded::default());
+        let letters: Vec<char> = whole.chars().collect();
+        for piece in letters.chunks(size) {
+            let piece = json::Value::String(piece.iter().collect()).to_json();
+            let event = format!(r#"{{"type":"text","text":{piece}}}"#);
+            fold(&mut items, &parsed(&event), &mut state);
+            let seen = written(&items).join("");
+            assert!(
+                !seen.contains("remember") && !seen.contains("port"),
+                "{seen}"
+            );
+        }
+        let words = json::Value::String(whole.to_string()).to_json();
+        let event = format!(r#"{{"type":"result","text":{words}}}"#);
+        fold(&mut items, &parsed(&event), &mut state);
+        let seen = ["Done.\nrest of it\nremains\n", "Done.\nrest of it\nremains"];
+        assert_eq!(written(&items), seen);
+        assert_eq!(state.result.as_deref(), Some(seen[1]));
+        assert_eq!(state.facts, ["tests use sh", "port 80"]);
+    }
+}
+
+#[test]
+fn words_held_back_while_they_could_be_for_the_memory_are_shown_when_they_are_not() {
+    let (items, state) = folded(&[
+        r#"{"type":"text","text":"rem"}"#,
+        r#"{"type":"tool_use","name":"Read","input":{}}"#,
+        r#"{"type":"text","text":"ok\nre"}"#,
+        r#"{"type":"done","ok":true}"#,
+    ]);
+    assert_eq!(written(&items), ["rem", "", "ok\nre"]);
+    assert!(state.facts.is_empty());
+}
