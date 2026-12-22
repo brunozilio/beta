@@ -4,6 +4,7 @@ import { fakeDom } from "./fakedom.js";
 import { lasted, summaryCard, summaryRows, testsSaid, tokens } from "../page/summary.js";
 import { planEditor } from "../page/planedit.js";
 import { outlineOf, planBody, planName } from "../page/planview.js";
+import { learn } from "../page/words.js";
 import { pullRow, ready, readyRow } from "../page/prrows.js";
 import { bounded, briefDoc, briefOf, same, wholeBrief } from "../page/brief.js";
 
@@ -104,6 +105,21 @@ test("what the agent wrote around the steps is all there: before them open, afte
   assert.equal(text.hidden, false);
   assert.equal(folds[0].getAttribute("aria-expanded"), "true");
   assert.equal(planBody(PLAN).querySelector(".pv-shut").children[1].hidden, false);
+});
+
+test("the heading the program asks for is shown in the person's language", async () => {
+  const speaking = (language, words) => {
+    globalThis.localStorage = { getItem: () => language };
+    globalThis.document.documentElement = {};
+    globalThis.fetch = async () => ({ ok: true, json: async () => ({ language, words }) });
+    return learn();
+  };
+  await speaking("pt", { Steps: "Passos" });
+  const outline = { ...PLAN.outline, heading: "Steps", after: [{ title: "Steps", text: "mais" }, { title: "Testes", text: "a" }] };
+  const body = planBody({ ...PLAN, id: "p2", outline });
+  assert.equal(body.querySelectorAll(".pv-title")[1].textContent, "Passos");
+  assert.deepEqual(body.querySelectorAll(".pv-fold").map((fold) => fold.textContent), ["Passos", "Testes"]);
+  await speaking("en", {});
 });
 
 test("what is written under a step opens from that step alone, in the plan being edited too", () => {

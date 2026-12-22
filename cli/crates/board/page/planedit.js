@@ -11,8 +11,9 @@ const flat = (text) => text.replace(/\s+/g, " ").trim();
 const kept = (draft) => draft.rows.filter((row) => row.on && flat(row.text));
 
 export function draftOf(doc, item) {
-  if (doc.planning?.item !== item.id) {
-    const steps = (outlineOf(item)?.steps || []).map(({ from, text }) => ({ from, text, on: true }));
+  const steps = (outlineOf(item)?.steps || []).map(({ from, text }) => ({ from, text, on: true }));
+  const read = (rows) => JSON.stringify(rows.map((row) => [row.from, row.text]));
+  if (doc.planning?.item !== item.id || read(doc.planning.before) !== read(steps)) {
     doc.planning = { item: item.id, before: steps.map((row) => ({ ...row })), rows: steps };
   }
   return doc.planning;

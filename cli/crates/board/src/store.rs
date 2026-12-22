@@ -2,7 +2,7 @@ use crate::card::{Card, LEFT, spoken};
 use crate::events::expire;
 use crate::machine::now;
 use crate::opinion;
-use crate::outline::refreshed;
+use crate::outline::reread;
 use crate::value::{figure, object, string};
 use json::Value;
 use std::collections::HashMap;
@@ -115,7 +115,7 @@ fn woken(mut card: Card) -> Card {
     }
     card.items_with(|items| {
         expire(items);
-        items.iter_mut().for_each(refreshed);
+        reread(items);
     });
     opinion::woken(&mut card);
     if working {

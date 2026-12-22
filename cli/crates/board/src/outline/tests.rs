@@ -1,3 +1,4 @@
+use super::kept::refreshed;
 use super::*;
 use crate::value::{list, text};
 
@@ -139,7 +140,7 @@ fn a_plan_kept_before_its_other_sections_were_read_gets_them() {
                 .unwrap(),
         ),
     ]);
-    refreshed(&mut item);
+    refreshed(&mut item, false);
     assert_eq!(item.get("outline"), Some(&outline(BLOCKED)));
     let one = "# X\n\n## Step 1: Only\n\nbody\n\n## Risks\n\n1. a\n2. b\n";
     let mut item = object(vec![
@@ -147,13 +148,13 @@ fn a_plan_kept_before_its_other_sections_were_read_gets_them() {
         ("plan", string(one)),
         ("outline", json::parse(r#"{"steps":["Only"]}"#).unwrap()),
     ]);
-    refreshed(&mut item);
+    refreshed(&mut item, true);
     let read = item.get("outline").unwrap();
     assert_eq!(texts(read, "steps"), ["Only"]);
     assert_eq!(sections(read, "after"), [pair("Risks", "1. a\n2. b")]);
     let mut none = object(vec![("kind", string("plan")), ("outline", Value::Null)]);
     let before = none.clone();
-    refreshed(&mut none);
+    refreshed(&mut none, false);
     assert_eq!(none, before);
 }
 
@@ -180,6 +181,72 @@ fn a_heading_that_only_says_plan_gives_no_title() {
 fn the_list_under_a_steps_heading_wins_over_a_longer_one_elsewhere() {
     let plan = "# X\n\n## Risks\n\n1. a\n2. b\n3. c\n4. d\n\n## Steps\n\n1. First\n2. Second\n";
     assert_eq!(texts(&outline(plan), "steps"), ["First", "Second"]);
+}
+
+const TESTED: &str = "# Exportar pedidos\n\n## Contexto\n\nPor que.\n\n## O que muda\n\n1. Botao\n2. Arquivo\n\n## Testes\n\n1. abre\n2. clica\n3. baixa\n4. confere\n";
+
+#[test]
+fn the_first_numbered_list_is_the_steps_in_any_language_however_long_a_later_one_is() {
+    let read = outline(TESTED);
+    assert_eq!(texts(&read, "steps"), ["Botao", "Arquivo"]);
+    assert_eq!(text(&read, "heading"), "O que muda");
+    assert_eq!(sections(&read, "after")[0].0, "Testes");
+}
+
+#[test]
+fn the_section_the_prompt_names_steps_wins_over_every_other_list() {
+    let project = crate::projects::Project(object(Vec::new()));
+    let card = crate::card::Card::blank("c", Vec::new());
+    for project in [Some(&project), None] {
+        let asked = crate::prompts::planning(&card, project);
+        assert!(asked.contains(&format!("a section named {STEPS_SECTION}, a numbered list")));
+    }
+    let plan = "# X\n\n## Changes\n\n1. no\n\n## 1. Alpha\n\n## 2. Beta\n\n## Steps\n\n1. First\n2. Second\n";
+    assert_eq!(texts(&outline(plan), "steps"), ["First", "Second"]);
+    let dashed = "# X\n\n## Perguntas\n\n1. no\n\n## Steps\n\n- First\n- Second\n";
+    assert_eq!(texts(&outline(dashed), "steps"), ["First", "Second"]);
+}
+
+#[test]
+fn a_heading_about_testing_never_gives_the_steps_by_a_loose_word() {
+    for heading in [
+        "Test plan",
+        "How to verify the change",
+        "Testing approach",
+        "Changes to check",
+        "How it works",
+        "Exchange rates",
+    ] {
+        let plan = format!("# X\n\n## O que muda\n\n1. One\n\n## {heading}\n\n1. a\n2. b\n");
+        assert_eq!(texts(&outline(&plan), "steps"), ["One"], "{heading}");
+    }
+    let plan = "# X\n\n## Risks\n\n1. a\n2. b\n\n## What changes\n\n1. One\n";
+    assert_eq!(texts(&outline(plan), "steps"), ["One"]);
+}
+
+#[test]
+fn a_kept_plan_takes_the_right_steps_unless_a_person_wrote_the_ones_it_has() {
+    let old = json::parse(r#"{"steps":["abre","clica","baixa","confere"]}"#).unwrap();
+    let plan = object(vec![
+        ("kind", string("plan")),
+        ("plan", string(TESTED)),
+        ("outline", old),
+    ]);
+    let verdict = |edited: bool| {
+        object(vec![
+            ("kind", string("verdict")),
+            ("edited", Value::Bool(edited)),
+        ])
+    };
+    let steps = |items: Vec<Value>| {
+        let mut items = items;
+        reread(&mut items);
+        texts(items[0].get("outline").unwrap(), "steps").len()
+    };
+    assert_eq!(steps(vec![plan.clone()]), 2);
+    assert_eq!(steps(vec![plan.clone(), verdict(false)]), 2);
+    assert_eq!(steps(vec![plan.clone(), verdict(true)]), 4);
+    assert_eq!(steps(vec![plan.clone(), plan, verdict(true)]), 2);
 }
 
 #[test]

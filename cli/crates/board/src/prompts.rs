@@ -12,10 +12,13 @@ const WHERE: &str = "You work in a folder made for this task that holds one git 
 const LOOSE: &str = "This task belongs to no project and has no repository: you work in an empty folder made for it. Keep any file you produce there.";
 const FINISH: &str = "Follow the repository's own instructions and checks. Write or update the tests, run them and fix what fails. Commit the work in small Conventional Commits. Do not push and do not open a pull request: the board does that when you finish. Then record how to review the work with ReviewMap: every changed file in one of a few clusters grouped by intent, each with two or three short lines on what changes, the user flows it touches and, when it changed an interface, the before and after screenshots you took of it. End with a short summary of what changed and how it was verified.";
 const DONE: &str = "End with a short summary of what you did and what the person should check.";
-const EXPLORE: &str = "Explore the code this task touches, then write a plan: what changes, in which files, how it is tested, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the change and a section named Files listing every file to change. If the person asks for changes, revise the plan and present it again.";
-const RESEARCH: &str = "Research what the task needs, then write a plan: the steps, what each produces, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the work. If the person asks for changes, revise the plan and present it again.";
+const EXPLORE: &str = "Explore the code this task touches, then write a plan: what changes, in which files, how it is tested, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the change, a section named Steps, a numbered list of what changes with one item per step, and a section named Files listing every file to change. If the person asks for changes, revise the plan and present it again.";
+const RESEARCH: &str = "Research what the task needs, then write a plan: the steps, what each produces, the assumptions you made, and what stays out of scope. Write it to the plan file and present it with ExitPlanMode, in Markdown, with a level-one heading naming the work and a section named Steps, a numbered list of what will be done with one item per step. If the person asks for changes, revise the plan and present it again.";
 pub const FILES: &str = "Files";
+pub const STEPS_SECTION: &str = "Steps";
 const HISTORY: usize = 12_000;
+
+const AGAIN: &str = "When you present a plan again, keep its level-one heading and its section named Steps, a numbered list with one item per step.";
 
 fn about(project: Option<&Project>) -> String {
     let Some(project) = project else {
@@ -150,12 +153,16 @@ pub fn implementing(card: &Card, project: Option<&Project>) -> String {
     )
 }
 
+pub fn again(words: &str) -> String {
+    format!("{words}\n\n{AGAIN}")
+}
+
 pub fn revising(words: &str, plan: Option<&str>) -> String {
     let Some(plan) = plan else {
-        return words.to_string();
+        return again(words);
     };
     format!(
-        "{words}\n\nThe person also changed the steps of the plan themselves. Start the next plan from the one below, with their steps as they are, and change them only where they ask for it:\n\n{plan}"
+        "{words}\n\n{AGAIN} The person also changed the steps of the plan themselves. Start the next plan from the one below, with their steps as they are, and change them only where they ask for it:\n\n{plan}"
     )
 }
 
@@ -167,6 +174,9 @@ pub fn following(card: &Card, words: &str, project: Option<&Project>) -> String 
     let now = format!("The person now says:\n{words}");
     let mut lines = vec![task(card), String::new(), about(project), String::new()];
     lines.extend([place(project), so_far, String::new(), now]);
+    if card.is("column", "planning") {
+        lines.extend([String::new(), AGAIN.to_string()]);
+    }
     if project.is_some() {
         let commit = "Commit any change you make in Conventional Commits. Do not push.";
         lines.extend([String::new(), commit.to_string()]);
