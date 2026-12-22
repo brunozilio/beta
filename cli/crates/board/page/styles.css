@@ -493,6 +493,7 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 .sel-group { display: flex; align-items: center; height: 28px; padding: 2px 10px 0; font-size: var(--type-meta); font-weight: 500; color: var(--text-3); }
 .sel-group .icon { flex: none; width: 14px; height: 14px; margin-right: 8px; color: var(--text-2); }
 .sel-list > [role="group"] + [role="group"] { margin-top: 4px; }
+.sel-list > [role="group"] + [role="group"]:has(> .sel-group .icon), .sel-list > [role="presentation"] + [role="group"]:has(> .sel-group .icon) { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--ring-strong); }
 .sel-row { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 7px; font-size: var(--type-ui); color: var(--text); cursor: default; user-select: none; }
 .sel-row[aria-selected="true"] { background: var(--bg-button-hover); }
 .sel-row.whole { padding-block: 7px; }

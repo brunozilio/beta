@@ -24,6 +24,7 @@ pub struct Turn {
     pub mode: String,
     pub effort: String,
     pub model: String,
+    pub tiers: Vec<String>,
     pub images: Vec<Value>,
 }
 
@@ -75,6 +76,7 @@ pub(crate) struct Live {
     pub(crate) idle: Option<Instant>,
     pub(crate) model: String,
     pub(crate) effort: String,
+    pub(crate) tiers: Vec<String>,
     pub(crate) chosen: Option<(String, String)>,
     pub(crate) console: bool,
     pub(crate) outdated: bool,
@@ -176,7 +178,8 @@ impl Runner {
         let running = self.running(id);
         let mut live = self.live();
         let stale = live.get(id).is_some_and(|live| {
-            let other = live.model != turn.model || live.effort != turn.effort;
+            let other = (&live.model, &live.effort) != (&turn.model, &turn.effort);
+            let other = other || live.tiers != turn.tiers;
             live.input.is_none() || (!running && (other || live.outdated))
         });
         let former = if stale { live.remove(id) } else { None };
