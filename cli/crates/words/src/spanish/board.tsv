@@ -16,10 +16,13 @@ Audit	Auditoría
 Back	Volver
 Binary file	Archivo binario
 Board	Tablero
+Browser	Navegador
 Cancel	Cancelar
 Changes	Cambios
 Clear	Limpiar
 Clear the console	Limpiar la consola
+Click Load unpacked and choose the unzipped folder	Haz clic en Cargar descomprimida y elige la carpeta descomprimida
+Click the extension's reload button	Haz clic en el botón de recargar de la extensión
 Cloning…	Clonando…
 Close	Cerrar
 Close the console	Cerrar la consola
@@ -65,6 +68,7 @@ Getting the link…	Obteniendo el enlace…
 Has a question	Tiene una pregunta
 Hide done	Ocultar las hechas
 High	Alto
+Install	Instalar
 Kept planning	Siguió planificando
 Key	Clave
 Language	Idioma
@@ -96,6 +100,7 @@ None connected	Nada conectado
 Not answered	Sin responder
 Not found	No encontrada
 Not used in 30 days	Sin uso en 30 días
+On this computer	En este equipo
 Only admins can run commands	Solo los administradores pueden ejecutar comandos
 Open console	Abrir la consola
 Open diff	Abrir el diff
@@ -103,6 +108,7 @@ Open in editor	Abrir en el editor
 Open issue	Abrir la incidencia
 Open plan	Abrir el plan
 Open pull request	Abrir pull request
+Open the extensions page	Abre la página de extensiones
 Open the sign-in page	Abrir la página de acceso
 Open this worktree in a terminal	Abre este worktree en una terminal
 Optional	Opcional
@@ -118,6 +124,7 @@ Pull request #{} opened	Pull request #{} abierto
 Push the branch	Envía la rama
 Question	Pregunta
 Read|tool	Leer
+Reconnect	Reconectar
 Remove	Quitar
 Remove the comment	Quitar el comentario
 Remove this folder	Quitar esta carpeta
@@ -160,13 +167,20 @@ Task of {}	Tarea de {}
 Tasks	Tareas
 The agent asks	El agente pregunta
 Paste the address	Pegar la dirección
+The extension could not be downloaded; try again	No se pudo descargar la extensión; inténtalo de nuevo
 Thinking...	Pensando...
 Toggle theme	Cambiar de tema
+Turn on Developer mode	Activa el modo de desarrollador
 Type your answer	Escribe tu respuesta
+Unzip the downloaded file	Descomprime el archivo descargado
+Unzip the downloaded file over the extension's folder	Descomprime el archivo descargado sobre la carpeta de la extensión
 Up to date	Todo al día
+Update	Actualizar
+Update available	Actualización disponible
 Use mine	Usar la mía
 Use the server's accounts	Usar las cuentas del servidor
 Use {}?	¿Usar {}?
+Waiting for the extension	Esperando la extensión
 When	Cuándo
 Who	Quién
 Working	Trabajando

@@ -7,6 +7,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use json::Value;
 
+use crate::extension::from_the_web;
+use crate::home::{self, Home};
 use crate::value::{object, string, text};
 
 pub const CLOSE: &str = "\u{0}close";
@@ -18,6 +20,7 @@ pub struct BrowserInfo {
     pub name: String,
     pub platform: String,
     pub version: String,
+    pub build: String,
 }
 
 impl BrowserInfo {
@@ -27,6 +30,7 @@ impl BrowserInfo {
             ("name", string(&self.name)),
             ("platform", string(&self.platform)),
             ("version", string(&self.version)),
+            ("build", string(&self.build)),
         ])
     }
 
@@ -38,6 +42,7 @@ impl BrowserInfo {
             name: if name.is_empty() { "Chrome" } else { name }.to_string(),
             platform: text(value, "platform").trim().to_string(),
             version: text(value, "version").trim().to_string(),
+            build: text(value, "build").trim().to_string(),
         })
     }
 }
@@ -79,8 +84,15 @@ struct State {
 pub struct Hub(Arc<Mutex<State>>);
 
 pub fn no_browser() -> String {
-    if crate::extension::paused() {
+    let here = home::here();
+    if here.as_ref().is_ok_and(Home::paused) {
         return paused();
+    }
+    if here.as_ref().is_ok_and(Home::on_the_web) {
+        return format!(
+            "The browser extension is not connected. Ask the user to open Settings, My account on the web page of {}, install the extension under Browser and keep Chrome open, then try again.",
+            toolbox::brand::title()
+        );
     }
     format!(
         "The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.",
@@ -89,6 +101,12 @@ pub fn no_browser() -> String {
 }
 
 pub fn paused() -> String {
+    if home::here().is_ok_and(|home| home.is_lent()) {
+        return format!(
+            "{} is disconnected from the browser. Ask the user to open Settings, My account on its web page and choose Reconnect under Browser.",
+            toolbox::brand::title()
+        );
+    }
     format!(
         "{} is disconnected from the browser. Ask the user to run /browser and choose Reconnect.",
         toolbox::brand::title()
@@ -173,7 +191,7 @@ impl Hub {
 
     pub fn outdated(&self, build: &str) -> Option<String> {
         let state = self.state();
-        if state.builds.iter().any(|known| known == build) {
+        if from_the_web(build) || state.builds.iter().any(|known| known == build) {
             return None;
         }
         state.builds.first().cloned()

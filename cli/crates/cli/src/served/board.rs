@@ -9,7 +9,7 @@ use web::{Answer, Asked, Events, Heard};
 
 pub struct Boarding(pub Arc<Board>);
 
-fn person(principal: &Principal, alone: bool) -> Person {
+pub(super) fn person(principal: &Principal, alone: bool) -> Person {
     Person {
         id: principal.id.clone(),
         name: principal.name.clone(),

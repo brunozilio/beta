@@ -45,3 +45,18 @@ fn an_operator_in_the_session_of_whoever_manages_the_server_does_not_manage_it()
     assert_eq!(reached(None, &by("eve", Role::Admin)), (false, false));
     assert_eq!(reached(None, &By::owner("terminal")), (false, false));
 }
+
+#[test]
+fn a_person_s_session_reaches_their_own_browser_and_never_the_server_owner_s() {
+    let read = |tools: bool| {
+        let given = format!(r#"{{"id":"ana","folder":"/p/ana","tools":{tools}}}"#);
+        builtin::store::Personal::read(&given).unwrap()
+    };
+    let lent = super::browser_home(Some(&read(true)), "/home");
+    assert_eq!(lent, Some(browser::Home::lent("/p/ana".as_ref())));
+    assert_eq!(super::browser_home(Some(&read(false)), "/home"), None);
+    let unread = builtin::store::Personal::default();
+    assert_eq!(super::browser_home(Some(&unread), "/home"), None);
+    let own = Some(browser::Home::own("/home".as_ref()));
+    assert_eq!(super::browser_home(None, "/home"), own);
+}

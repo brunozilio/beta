@@ -8,8 +8,9 @@ use remote::audit::By;
 use sdk::Platform;
 use sdk::ports::{Environment, Vault};
 use std::env;
+use std::path::Path;
 
-const UNATTENDED: [&str; 3] = ["agent", "daemon", "watch"];
+pub(super) const UNATTENDED: [&str; 3] = ["agent", "daemon", "watch"];
 
 pub(crate) fn home() -> Result<String, String> {
     let variable = remote::process::home_variable();
@@ -41,6 +42,16 @@ pub(crate) fn reached(person: Option<&Personal>, by: &By) -> (bool, bool) {
     let manages = by.who.may(Permission::Manage);
     let own = person.map_or(manages, |person| person.id == by.who.id);
     (limited || !manages, !own)
+}
+
+pub(crate) fn browser_home(person: Option<&Personal>, home: &str) -> Option<browser::Home> {
+    match person {
+        None => Some(browser::Home::own(Path::new(home))),
+        Some(person) if person.tools && !person.folder.is_empty() => {
+            Some(browser::Home::lent(Path::new(&person.folder)))
+        }
+        Some(_) => None,
+    }
 }
 
 pub(crate) fn seat(app: &mut App, by: &By) {

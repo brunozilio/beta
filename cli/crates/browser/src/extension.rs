@@ -1,18 +1,14 @@
 use std::fs;
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
 use encoding::base64;
+use json::Value;
+
+use crate::home::{restrict, write_private};
+use crate::zip;
 
 pub const PORT: u16 = 47_475;
-const OFF: &str = "off";
-
-static HOME: OnceLock<PathBuf> = OnceLock::new();
-
-pub fn configure(home: &Path) {
-    let _ = HOME.set(home.join("browser"));
-}
+const WEB: &str = "web-";
 
 const FILES: [(&str, &str); 13] = [
     ("manifest.json", include_str!("../extension/manifest.json")),
@@ -58,109 +54,33 @@ pub struct Installed {
     pub build: String,
 }
 
-pub fn home() -> Result<PathBuf, String> {
-    let home = HOME.get().cloned();
-    home.ok_or_else(|| "the browser has no settings folder; start the program again".to_string())
+struct Spot {
+    home: String,
+    logic: String,
+    socket: String,
 }
 
-pub fn folder() -> Result<PathBuf, String> {
-    Ok(home()?.join("extension"))
-}
-
-pub fn enabled() -> bool {
-    folder().is_ok_and(|folder| folder.join("manifest.json").is_file())
-}
-
-pub fn paused() -> bool {
-    home().is_ok_and(|home| marked(&home))
-}
-
-pub fn pause(off: bool) -> Result<(), String> {
-    mark(&home()?, off)
-}
-
-fn marked(home: &Path) -> bool {
-    home.join(OFF).is_file()
-}
-
-fn mark(home: &Path, off: bool) -> Result<(), String> {
-    let path = home.join(OFF);
-    let done = match off {
-        true => return write_private(&path, b""),
-        false => fs::remove_file(&path),
-    };
-    match done {
-        Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-            Err(format!("{}: {error}", path.display()))
+impl Spot {
+    fn local(port: u16) -> Spot {
+        Spot {
+            home: format!("http://127.0.0.1:{port}"),
+            logic: format!("http://127.0.0.1:{port}/api/browser/logic.js"),
+            socket: format!("ws://127.0.0.1:{port}/api/browser/socket"),
         }
-        _ => Ok(()),
     }
-}
 
-pub fn install_now() -> Result<Installed, String> {
-    install(&folder()?, PORT, &secret()?)
-}
-
-pub fn secret() -> Result<Vec<u8>, String> {
-    let path = home()?.join("key");
-    if let Ok(text) = fs::read_to_string(&path)
-        && let Ok(key) = base64::decode(text.trim())
-        && key.len() == 32
-    {
-        return Ok(key);
+    fn web(origin: &str, path: &str) -> Spot {
+        let base = format!("{origin}{path}");
+        Spot {
+            home: origin.to_string(),
+            logic: format!("{base}/logic.js"),
+            socket: format!("{}/socket", base.replacen("http", "ws", 1)),
+        }
     }
-    let key = random(32)?;
-    write_private(&path, base64::encode(&key).as_bytes())?;
-    Ok(key)
-}
-
-fn random(count: usize) -> Result<Vec<u8>, String> {
-    let mut bytes = vec![0u8; count];
-    fs::File::open("/dev/urandom")
-        .and_then(|mut source| source.read_exact(&mut bytes))
-        .map_err(|e| format!("cannot read /dev/urandom for the browser key: {e}"))?;
-    Ok(bytes)
-}
-
-fn write_private(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    let failed = |e: std::io::Error| format!("{}: {e}", path.display());
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
-    }
-    let mut file = private().open(path).map_err(failed)?;
-    restrict(path)?;
-    file.write_all(bytes).map_err(failed)
-}
-
-#[cfg(unix)]
-fn private() -> fs::OpenOptions {
-    use std::os::unix::fs::OpenOptionsExt;
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true).mode(0o600);
-    options
-}
-
-#[cfg(not(unix))]
-fn private() -> fs::OpenOptions {
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
-    options
-}
-
-#[cfg(unix)]
-fn restrict(path: &Path) -> Result<(), String> {
-    use std::os::unix::fs::PermissionsExt;
-    fs::set_permissions(path, fs::Permissions::from_mode(0o600))
-        .map_err(|e| format!("{}: {e}", path.display()))
-}
-
-#[cfg(not(unix))]
-fn restrict(_path: &Path) -> Result<(), String> {
-    Ok(())
 }
 
 pub fn install(folder: &Path, port: u16, key: &[u8]) -> Result<Installed, String> {
-    let rendered = rendered(port, &base64::encode(key));
+    let rendered = rendered(&Spot::local(port), &base64::encode(key));
     let build = fingerprint(&rendered);
     let mut written = 0;
     for (path, text) in rendered {
@@ -180,13 +100,36 @@ pub fn install(folder: &Path, port: u16, key: &[u8]) -> Result<Installed, String
     })
 }
 
-fn rendered(port: u16, key: &str) -> Vec<(&'static str, String)> {
+pub fn packed(origin: &str, path: &str, key: &[u8]) -> Vec<u8> {
+    let build = web_build();
+    let folder = format!("{}-extension", sys::brand::name());
+    let rendered = rendered(&Spot::web(origin, path), &base64::encode(key)).into_iter();
+    let files = rendered.map(|(path, text)| {
+        let text = text.replace("{{BUILD}}", &build);
+        (format!("{folder}/{path}"), text.into_bytes())
+    });
+    zip::stored(&files.collect::<Vec<_>>())
+}
+
+pub fn from_the_web(build: &str) -> bool {
+    build.starts_with(WEB)
+}
+
+pub fn web_build() -> String {
+    let sources = FILES.map(|(path, source)| (path, source.to_string()));
+    format!("{WEB}{}", fingerprint(&sources))
+}
+
+fn rendered(spot: &Spot, key: &str) -> Vec<(&'static str, String)> {
+    let quoted = |text: &str| Value::String(text.to_string()).to_json();
     FILES
         .iter()
         .map(|(path, source)| {
             let text = source
                 .replace("{{NAME}}", &toolbox::brand::title())
-                .replace("{{PORT}}", &port.to_string())
+                .replace("{{HOME}}", &quoted(&spot.home))
+                .replace("{{LOGIC}}", &quoted(&spot.logic))
+                .replace("{{SOCKET}}", &quoted(&spot.socket))
                 .replace("{{LOGIC_KEY}}", key)
                 .replace("{{VERSION}}", env!("CARGO_PKG_VERSION"));
             (*path, text)

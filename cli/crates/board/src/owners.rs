@@ -88,6 +88,12 @@ impl Allowed {
     }
 }
 
+pub fn named(home: &Path, name: &str) -> Option<PathBuf> {
+    let hex = |byte: u8| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte);
+    let whole = name.len() == NAMED && name.bytes().all(hex);
+    whole.then(|| home.join(FOLDER).join(name))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Owner {
     pub id: String,

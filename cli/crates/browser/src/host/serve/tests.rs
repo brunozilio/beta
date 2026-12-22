@@ -4,7 +4,11 @@ use std::net::TcpStream;
 
 const MASK: [u8; 4] = [1, 2, 3, 4];
 
-fn handshake(port: u16, origin: &str) -> (std::net::TcpStream, String) {
+pub(crate) fn nowhere() -> Home {
+    Home::own(std::path::Path::new("/nowhere"))
+}
+
+pub(crate) fn handshake(port: u16, origin: &str) -> (std::net::TcpStream, String) {
     use std::io::{Read, Write};
     let mut client = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
     let request = format!(
@@ -25,7 +29,7 @@ fn challenged(client: &mut TcpStream) -> [u8; proof::NONCE] {
     proof::nonce_of(text(&challenge, "nonce")).unwrap()
 }
 
-fn proven(client: &mut TcpStream, device: &str) {
+pub(crate) fn proven(client: &mut TcpStream, device: &str) {
     let nonce = challenged(client);
     let socket = proof::socket_key(b"k");
     let shown = proof::signed(&socket, "extension", &[&nonce, device.as_bytes()]);
@@ -45,7 +49,12 @@ fn proven(client: &mut TcpStream, device: &str) {
 fn a_hello_without_a_proof_of_the_key_links_no_browser_and_evicts_none() {
     let hub = Hub::default();
     hub.expect("current");
-    let server = httpd::serve("127.0.0.1:0", 2, handler(hub.clone(), b"k".to_vec())).unwrap();
+    let server = httpd::serve(
+        "127.0.0.1:0",
+        2,
+        handler(hub.clone(), b"k".to_vec(), nowhere()),
+    )
+    .unwrap();
     let (mut real, _) = handshake(server.port, "chrome-extension://abc");
     proven(&mut real, "d1");
     let (mut stranger, _) = handshake(server.port, "chrome-extension://other");
@@ -70,7 +79,12 @@ fn a_hello_without_a_proof_of_the_key_links_no_browser_and_evicts_none() {
 fn an_extension_connects_over_the_socket_once_it_proves_the_key_and_answers_calls() {
     let hub = Hub::default();
     hub.expect("current");
-    let server = httpd::serve("127.0.0.1:0", 2, handler(hub.clone(), b"k".to_vec())).unwrap();
+    let server = httpd::serve(
+        "127.0.0.1:0",
+        2,
+        handler(hub.clone(), b"k".to_vec(), nowhere()),
+    )
+    .unwrap();
     let (_, refused) = handshake(server.port, "https://evil.test");
     assert!(refused.starts_with("HTTP/1.1 403"), "{refused}");
     let (mut client, head) = handshake(server.port, "chrome-extension://abc");
@@ -116,7 +130,12 @@ fn an_extension_connects_over_the_socket_once_it_proves_the_key_and_answers_call
 #[test]
 fn the_logic_is_signed_with_the_key() {
     let key = b"k".to_vec();
-    let server = httpd::serve("127.0.0.1:0", 1, handler(Hub::default(), key.clone())).unwrap();
+    let server = httpd::serve(
+        "127.0.0.1:0",
+        1,
+        handler(Hub::default(), key.clone(), nowhere()),
+    )
+    .unwrap();
     let mut stream = TcpStream::connect(("127.0.0.1", server.port)).unwrap();
     let request = format!("GET {LOGIC} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n");
     stream.write_all(request.as_bytes()).unwrap();
@@ -130,7 +149,12 @@ fn the_logic_is_signed_with_the_key() {
 #[test]
 fn an_unmasked_or_oversized_hello_is_dropped_before_any_proof_is_checked() {
     let hub = Hub::default();
-    let server = httpd::serve("127.0.0.1:0", 2, handler(hub.clone(), b"k".to_vec())).unwrap();
+    let server = httpd::serve(
+        "127.0.0.1:0",
+        2,
+        handler(hub.clone(), b"k".to_vec(), nowhere()),
+    )
+    .unwrap();
     let (mut bare, _) = handshake(server.port, "chrome-extension://abc");
     let _ = challenged(&mut bare);
     ws::write_text(&mut bare, r#"{"type":"hello","deviceId":"d1"}"#).unwrap();
@@ -144,4 +168,4 @@ fn an_unmasked_or_oversized_hello_is_dropped_before_any_proof_is_checked() {
     server.stop();
 }
 
-mod extension;
+pub(crate) mod extension;

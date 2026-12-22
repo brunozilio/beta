@@ -174,7 +174,10 @@ fn services(
     host: &Host,
     signers: Vec<Arc<dyn signing::Signer>>,
 ) -> Result<connector::Shared, String> {
-    browser::configure(Path::new(&host.home));
+    let person = super::machine::personal();
+    if let Some(home) = super::machine::browser_home(person.as_ref(), &host.home) {
+        browser::configure(home);
+    }
     let services = connector::load(&prepared.config, host.env, host.lent.vault)?;
     Ok(connector::Shared::new(services).signed_by(signers))
 }
