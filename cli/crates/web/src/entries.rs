@@ -8,12 +8,54 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const MOST: usize = 1_000;
 const EACH: usize = 10;
+const HOUR: u64 = 3_600;
+const UNUSED: u64 = 14 * 24 * HOUR;
+const WHOLE: u64 = 90 * 24 * HOUR;
+const SELDOM: u64 = HOUR;
+const BEFORE: u64 = 12 * HOUR;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Entry {
     pub principal: Principal,
     pub mark: Option<String>,
     pub until: u64,
+    pub made: u64,
+    pub renews: bool,
+}
+
+impl Entry {
+    pub fn renewing(principal: Principal, mark: String) -> Entry {
+        let made = now();
+        Entry {
+            principal,
+            mark: Some(mark),
+            until: made + UNUSED,
+            made,
+            renews: true,
+        }
+    }
+
+    pub fn ending(principal: Principal, mark: Option<String>, until: u64) -> Entry {
+        Entry {
+            principal,
+            mark,
+            until,
+            made: now(),
+            renews: false,
+        }
+    }
+
+    fn used(&self) -> u64 {
+        match self.renews {
+            true => self.until.saturating_sub(UNUSED).max(self.made),
+            false => self.made,
+        }
+    }
+
+    fn renewed(&self, now: u64) -> Option<u64> {
+        let until = (now + UNUSED).min(self.made + WHOLE);
+        (self.renews && until >= self.until + SELDOM).then_some(until)
+    }
 }
 
 #[derive(Default)]
@@ -33,15 +75,25 @@ fn text(value: &Value, name: &str) -> Option<String> {
     Some(value.get(name)?.as_str()?.to_string())
 }
 
-fn read(value: &Value) -> Option<(String, Entry)> {
+fn read(value: &Value, now: u64) -> Option<(String, Entry)> {
+    let mark = text(value, "mark");
+    let until = value.get("until")?.as_f64()? as u64;
+    let made = value.get("made").and_then(Value::as_f64);
+    let (made, renews) = match made {
+        Some(made) => (made as u64, value.get("renews") == Some(&Value::Bool(true))),
+        None if mark.is_some() && until <= now + BEFORE => (now, true),
+        None => (until.saturating_sub(WHOLE), false),
+    };
     let entry = Entry {
         principal: Principal {
             id: text(value, "id")?,
             name: text(value, "name")?,
             role: Role::named(&text(value, "role")?)?,
         },
-        mark: text(value, "mark"),
-        until: value.get("until")?.as_f64()? as u64,
+        mark,
+        until,
+        made: made.min(now),
+        renews,
     };
     Some((text(value, "entry")?, entry))
 }
@@ -54,6 +106,8 @@ fn written((digest, entry): (&String, &Entry)) -> Value {
         ("name", text(&entry.principal.name)),
         ("role", text(entry.principal.role.name())),
         ("until", Value::Number(entry.until as f64)),
+        ("made", Value::Number(entry.made as f64)),
+        ("renews", Value::Bool(entry.renews)),
     ];
     if let Some(mark) = &entry.mark {
         fields.push(("mark", text(mark)));
@@ -65,13 +119,13 @@ fn written((digest, entry): (&String, &Entry)) -> Value {
 impl Entries {
     pub fn kept_in(ledger: Arc<dyn Ledger>) -> Entries {
         let kept = ledger.read();
+        let now = now();
         let mut held: HashMap<String, Entry> = kept
             .as_array()
             .unwrap_or_default()
             .iter()
-            .filter_map(read)
+            .filter_map(|each| read(each, now))
             .collect();
-        let now = now();
         held.retain(|_, entry| entry.until > now);
         Entries {
             held,
@@ -93,7 +147,7 @@ impl Entries {
             .filter(|(_, each)| each.principal.id == principal.id);
         let made = |key: &String| self.made.get(key).copied().unwrap_or(0);
         let mut theirs: Vec<(u64, u64, String)> = theirs
-            .map(|(key, each)| (made(key), each.until, key.clone()))
+            .map(|(key, each)| (each.used(), made(key), key.clone()))
             .collect();
         theirs.sort();
         let over = (theirs.len() + 1).saturating_sub(EACH);
@@ -119,8 +173,41 @@ impl Entries {
         Ok(token)
     }
 
-    pub fn get(&self, token: &str) -> Option<Entry> {
-        self.held.get(&sha256_hex(token.as_bytes())).cloned()
+    pub fn get(&mut self, token: &str) -> Option<Entry> {
+        let key = sha256_hex(token.as_bytes());
+        let found = self.held.get(&key)?.clone();
+        if found.until > now() {
+            return Some(found);
+        }
+        self.held.remove(&key);
+        self.keep();
+        None
+    }
+
+    pub fn left(&mut self, token: &str) -> u32 {
+        let until = self.get(token).map_or(0, |entry| entry.until);
+        until.saturating_sub(now()) as u32
+    }
+
+    pub fn renew(&mut self, token: &str) {
+        let renewed = self.get(token).and_then(|entry| entry.renewed(now()));
+        let held = self.held.get_mut(&sha256_hex(token.as_bytes()));
+        if let Some((until, entry)) = renewed.zip(held) {
+            entry.until = until;
+            self.keep();
+        }
+    }
+
+    pub fn alone(&mut self, token: &str, id: &str) -> usize {
+        let own = sha256_hex(token.as_bytes());
+        let before = self.held.len();
+        self.held
+            .retain(|key, each| *key == own || each.principal.id != id);
+        let ended = before - self.held.len();
+        if ended > 0 {
+            self.keep();
+        }
+        ended
     }
 
     pub fn remove(&mut self, token: &str) {
@@ -129,3 +216,6 @@ impl Entries {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

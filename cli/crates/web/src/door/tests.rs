@@ -184,3 +184,42 @@ fn a_person_over_their_entries_loses_only_the_oldest_even_when_all_were_made_in_
         assert_eq!(door.inside(entry).unwrap().name, "ana");
     }
 }
+
+#[test]
+fn an_entry_being_used_still_ends_at_once_with_the_access_and_after_leaving() {
+    let (door, one) = door();
+    let left = door.enter("ana-key").unwrap().unwrap();
+    assert!(door.stay(&left));
+    door.leave(&left);
+    assert!(!door.stay(&left));
+    assert_eq!((door.inside(&left), door.left(&left)), (None, 0));
+    let taken = door.enter("ana-key").unwrap().unwrap();
+    one.open.store(false, Ordering::SeqCst);
+    assert!(!door.stay(&taken));
+    one.open.store(true, Ordering::SeqCst);
+    assert_eq!(door.inside(&taken), None);
+}
+
+#[test]
+fn signing_out_of_other_devices_ends_only_the_person_s_own_others_and_their_codes() {
+    let paper = Arc::new(Paper::default());
+    let (door, _) = door();
+    let door = door.remembering(paper.clone());
+    let here = door.enter("ana-key").unwrap().unwrap();
+    let there = door.enter("ana-key").unwrap().unwrap();
+    let company = door.admit(someone(1)).unwrap();
+    let owner = door.code(Principal::owner()).unwrap();
+    let digest = encoding::sha256::sha256_hex(b"mine");
+    let pending = door.grant(&there, &digest).unwrap().unwrap();
+    let (person, ended) = door.alone(&here).unwrap();
+    assert_eq!((person.name.as_str(), ended), ("ana", 1));
+    assert_eq!(door.inside(&there), None);
+    assert_eq!(door.taken(&pending, "mine"), Ok(None));
+    assert!(door.inside(&here).is_some() && door.inside(&company).is_some());
+    assert!(door.redeem(&owner).unwrap().is_some());
+    assert_eq!(door.alone(&there), None);
+    let (again, _) = self::door();
+    let again = again.remembering(paper);
+    assert_eq!(again.inside(&there), None);
+    assert!(again.inside(&here).is_some());
+}

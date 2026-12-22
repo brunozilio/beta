@@ -424,7 +424,14 @@ function createComposer(options) {
   }).observe(textarea);
 
   paint();
-  return { element, refresh: paint, carry, focus: () => textarea.focus(), begin };
+  const texts = () => drafts.texts(typed());
+
+  function fill(kept) {
+    lay(drafts.fill(kept, typed()));
+    paint();
+  }
+
+  return { element, refresh: paint, carry, focus: () => textarea.focus(), begin, texts, fill };
 }
 
 async function filesOf(path, query) {
@@ -587,11 +594,22 @@ function createDock() {
     composer.focus();
   }
 
-  return { element, update, focus };
+  function typed() {
+    const texts = composer.texts();
+    return texts.length ? { texts, place, chosen } : null;
+  }
+
+  function fill(kept) {
+    ({ place, chosen } = kept);
+    composer.fill(kept.texts);
+  }
+
+  return { element, update, focus, typed, fill };
 }
 
 const docks = new WeakMap();
 let latest = null;
+let back = null;
 onEdited(() => latest?.update());
 
 export function mountDock(panel, foot = panel) {
@@ -599,6 +617,8 @@ export function mountDock(panel, foot = panel) {
   if (!dock) {
     dock = createDock();
     docks.set(panel, dock);
+    if (back) dock.fill(back);
+    back = null;
   }
   if (dock.element.parentNode !== foot) foot.append(dock.element);
   latest = dock;
@@ -608,6 +628,13 @@ export function mountDock(panel, foot = panel) {
 
 export function hideDock(panel) {
   docks.get(panel)?.element.remove();
+}
+
+export const dockTyped = () => latest?.typed() ?? back;
+
+export function bringDock(kept) {
+  if (latest) latest.fill(kept);
+  else back = kept;
 }
 
 export function refreshDock() {

@@ -28,6 +28,7 @@ button, a.tile { cursor: pointer; }
 .logo { align-self: center; margin-bottom: 24px; }
 h1 { font-size: 1.45rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; text-align: center; text-wrap: balance; }
 h1 span { display: block; color: var(--dim); }
+.ended { margin-top: 20px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 0.93rem; text-wrap: pretty; }
 form { display: grid; gap: 14px; margin-top: 28px; }
 .field { display: grid; gap: 6px; }
 label { font-size: 0.8rem; font-weight: 500; color: var(--dim); }

@@ -8,10 +8,26 @@ const PAUSE = 600;
 
 const drafts = new Map();
 const saving = new Map();
+const writing = new Map();
+const returned = new Set();
+
+export function keptBriefs() {
+  const now = [...writing].map(([id, text]) => [id, text()]);
+  return [...new Map([...drafts, ...now])];
+}
+
+export function takeBriefs(kept) {
+  for (const [id, brief] of kept) {
+    drafts.set(id, brief);
+    returned.add(id);
+  }
+}
 
 export function briefOf(card) {
-  const kept = drafts.get(card?.id);
-  if (kept) return kept;
+  return drafts.get(card?.id) || savedOf(card);
+}
+
+function savedOf(card) {
   const brief = card?.brief || {};
   const criteria = Array.isArray(brief.criteria) ? brief.criteria : [];
   return {
@@ -61,12 +77,13 @@ export function briefDoc(card, { drive = false, onSave } = {}) {
   const criteria = brief.criteria.map((one) => ({ ...one }));
   if (drive && criteria.length < CRITERIA) criteria.push({ text: "", done: false });
   let timer = 0;
-  let last = brief;
+  let last = returned.has(card?.id) ? savedOf(card) : brief;
   const doc = h(`div.bf-doc${drive ? ".draft" : ""}`);
   const save = (now) => {
     clearTimeout(timer);
     if (!drive || !onSave) return;
     const send = () => {
+      writing.delete(card.id);
       const wanted = read(doc, criteria);
       if (same(wanted, last)) return;
       last = wanted;
@@ -78,7 +95,10 @@ export function briefDoc(card, { drive = false, onSave } = {}) {
       saving.set(card.id, sent);
     };
     if (now) send();
-    else timer = setTimeout(send, PAUSE);
+    else {
+      writing.set(card.id, () => read(doc, criteria));
+      timer = setTimeout(send, PAUSE);
+    }
   };
   const problem = h("p.bf-problem", editable(drive, t("What should change, and why?"), t("Problem")), brief.problem);
   const list = h("ul.bf-criteria", { "aria-label": t("Acceptance criteria") });
@@ -86,6 +106,7 @@ export function briefDoc(card, { drive = false, onSave } = {}) {
   criteria.forEach(add);
   doc.append(problem, list);
   if (!drive) return brief.problem || brief.criteria.length ? doc : null;
+  if (returned.delete(card.id)) save(false);
   doc.addEventListener("input", () => save(false));
   doc.addEventListener("focusout", (event) => {
     if (!doc.contains(event.relatedTarget)) save(true);

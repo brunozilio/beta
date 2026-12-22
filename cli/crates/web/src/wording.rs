@@ -1,7 +1,7 @@
 use json::Value;
 use words::drawn;
 
-const TEXTS: [(&str, &str); 39] = [
+const TEXTS: [(&str, &str); 41] = [
     ("headline", drawn!("Your AI workspace.")),
     ("account", drawn!("Log in to your {} account")),
     ("name", drawn!("Username")),
@@ -20,6 +20,16 @@ const TEXTS: [(&str, &str); 39] = [
     ),
     ("lost", drawn!("Connection lost. Trying again…")),
     ("leave", drawn!("Sign out")),
+    (
+        "ended",
+        drawn!("Your sign-in ended. Sign in again to go back to where you were."),
+    ),
+    (
+        "endedtyped",
+        drawn!(
+            "Your sign-in ended. Sign in again to go back to where you were; what you were typing is kept in this tab."
+        ),
+    ),
     ("opening", drawn!("Opening the board…")),
     (
         "missing",

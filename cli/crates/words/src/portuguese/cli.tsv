@@ -272,3 +272,5 @@ Local model runs	O modelo local roda
 The local model now runs {}; it takes effect from the next answer	O modelo local agora roda {}; vale a partir da próxima resposta
 the computer you connect from stopped answering for the local model; connect again and retry	o computador de onde você conecta parou de responder pelo modelo local; conecte de novo e tente outra vez
 the local model is not on the computer you connect from yet; run {} model download there, or choose Local model runs on the server in /config	o modelo local ainda não está no computador de onde você conecta; rode {} model download nele, ou escolha O modelo local roda no servidor em /config
+Your sign-in ended. Sign in again to go back to where you were.	Seu acesso terminou. Entre de novo para voltar aonde estava.
+Your sign-in ended. Sign in again to go back to where you were; what you were typing is kept in this tab.	Seu acesso terminou. Entre de novo para voltar aonde estava; o que você digitava está guardado nesta aba.
