@@ -50,7 +50,13 @@ function meta(opinion) {
   return h("p.rv-op-meta", { title: opinion.by?.name || null }, parts.filter(Boolean).join(" · "));
 }
 
-function askRow(label, { card, readers, reader, busy, onAsk, onPick }) {
+export function readerPick(onPick) {
+  const label = t("Model for the second opinion");
+  const pick = h("button.btn.rv-op-pick", { type: "button", "data-focus": "opinion:model", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-label": label, "data-tip": label, onclick: () => onPick(pick) }, icon("down"));
+  return pick;
+}
+
+function askRow(label, { card, readers, reader, busy, onAsk, pick }) {
   if (!reader) return null;
   const why = ["running", "waiting"].includes(card.state) ? t("Wait for the agent to finish") : "";
   const blocked = Boolean(why || busy);
@@ -62,8 +68,6 @@ function askRow(label, { card, readers, reader, busy, onAsk, onPick }) {
     h("small", {}, modelLabel(reader)),
   );
   if (readers.length < 2) return h("div.rv-op-ask", {}, go);
-  const choose = t("Model for the second opinion");
-  const pick = h("button.btn.rv-op-pick", { type: "button", "data-focus": "opinion:model", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-label": choose, "data-tip": choose, onclick: () => onPick(pick) }, icon("down"));
   return h("div.rv-op-ask", { role: "group", "aria-label": t("Second opinion") }, go, pick);
 }
 
@@ -86,9 +90,9 @@ function findingView(finding, { drive, threads, busy, onReveal, onFinding }) {
     {},
     h(
       "button.rv-op-find",
-      { type: "button", "data-focus": `opinion:${finding.id}`, "data-tip": finding.path, onclick: () => onReveal(finding) },
+      { type: "button", "data-focus": `opinion:${finding.id}`, onclick: () => onReveal(finding) },
       h("strong", {}, finding.title),
-      h("span.rv-op-at", {}, `${finding.path.split("/").pop()}:${finding.line}`),
+      h("span.rv-op-at", { "data-tip": finding.path }, `${finding.path.split("/").pop()}:${finding.line}`),
       finding.detail ? h("span", {}, finding.detail) : null,
     ),
     drive ? null : changed,

@@ -93,7 +93,7 @@ function commentView(comment, ctx) {
     h(
       "div.rv-cm-body",
       {},
-      h("p.rv-cm-meta", {}, h("b", {}, named(comment.by)), comment.from ? h("span.rv-from", { "data-tip": modelLabel(comment.from) }, logo(brandOf(comment.from)), h("span", {}, t("Second opinion"))) : null, at, comment.edited ? h("span.rv-edited", {}, t("edited")) : null, ctx.can && !editing ? picker((kind) => ctx.onReact(comment, kind)) : null, tools),
+      h("p.rv-cm-meta", {}, h("b", {}, named(comment.by)), comment.from ? h("span.rv-from", { "data-tip": t("Second opinion") }, logo(brandOf(comment.from)), h("span", {}, modelLabel(comment.from))) : null, at, comment.edited ? h("span.rv-edited", {}, t("edited")) : null, ctx.can && !editing ? picker((kind) => ctx.onReact(comment, kind)) : null, tools),
       editing ? ctx.editor(comment) : h("p.rv-cm-text", {}, comment.text),
       chipsView(comment, ctx),
     ),

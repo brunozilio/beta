@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
-import { agreement, fateOf, opinionView, outdated, readerOf } from "../page/opinion.js";
+import { agreement, fateOf, opinionView, outdated, readerOf, readerPick } from "../page/opinion.js";
 import { named } from "../page/brand.js";
 
 const files = ["a.ts", "b.ts", "c.ts"].map((path) => ({ path }));
@@ -14,7 +14,7 @@ function shown(opinion, more = {}) {
   named("beta");
   const heard = [];
   const note = (name) => (...given) => heard.push([name, ...given]);
-  const view = opinionView({ card: { state: "idle" }, opinion, print: "p", readers: ["grok:grok-4.5", "openai:gpt-5"], reader: "grok:grok-4.5", drive: true, busy: false, threads: [], clusters, files, onAsk: note("ask"), onStop: note("stop"), onPick: note("pick"), onFinding: note("finding"), onReveal: note("reveal"), ...more });
+  const view = opinionView({ card: { state: "idle" }, opinion, print: "p", readers: ["grok:grok-4.5", "openai:gpt-5"], reader: "grok:grok-4.5", drive: true, busy: false, threads: [], clusters, files, onAsk: note("ask"), onStop: note("stop"), pick: readerPick(note("pick")), onFinding: note("finding"), onReveal: note("reveal"), ...more });
   const text = (name) => view?.querySelector(name)?.textContent ?? null;
   return { view, heard, text, all: (name) => view.querySelectorAll(name) };
 }

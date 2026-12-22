@@ -15,7 +15,7 @@ import { reviewStep } from "./nextstep.js";
 import { createStep, keepFocus, nextOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { modelRows } from "./models.js";
-import { keepReader, keptReader, opinionView } from "./opinion.js";
+import { keepReader, keptReader, opinionView, readerPick } from "./opinion.js";
 import { neighbours } from "./stages.js";
 import { taskHop } from "./stepper.js";
 
@@ -309,8 +309,11 @@ export function mountReview(root, id, tools, pane = null) {
   function chooseReader(anchor) {
     const rows = modelRows(view.readers, "", keptReader(view.readers));
     const pick = (model) => (keepReader(model), paintSide(current()));
-    openMenu({ anchor, label: t("Model for the second opinion"), side: "bottom-end", width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…"), groups: modelGroups(rows, pick) });
+    return toggleMenu({ anchor, label: t("Model for the second opinion"), side: "bottom-end", width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…"), groups: modelGroups(rows, pick) });
   }
+
+  let shutReader = null;
+  const readerButton = readerPick((anchor) => (shutReader = chooseReader(anchor)));
 
   function onFinding(finding, name) {
     const told = {
@@ -342,7 +345,7 @@ export function mountReview(root, id, tools, pane = null) {
       files,
       onAsk: (model) => act("opinion", () => api("POST", `/api/cards/${id}/opinion`, { model }), () => ""),
       onStop: () => act("opinion", () => api("DELETE", `/api/cards/${id}/opinion`), () => ""),
-      onPick: chooseReader,
+      pick: readerButton,
       onFinding,
       onReveal: (finding) => goTo(finding.path, "", `${finding.side}:${finding.line}`),
     });
@@ -414,6 +417,7 @@ export function mountReview(root, id, tools, pane = null) {
         ),
       ),
     );
+    if (!talking.contains(readerButton)) shutReader?.(false);
     step.update({ card, may: state.may, busy, method: { short: SHORT[method()](), long: LABELS[method()]() }, ...counted() }, quietActions(card, waiting.length));
   }
 
