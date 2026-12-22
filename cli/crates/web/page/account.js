@@ -1,16 +1,18 @@
 import { drawing, el, field, logo } from "./dom.js";
 import { watchFocus } from "./focus.js";
-import { KEPT, speaking } from "./language.js";
+import { settle, speaking, wanted } from "./language.js";
 import { added, device, missing, removed } from "./passkey.js";
 
 const root = document.getElementById("app");
 
+const asked = () => fetch(`/api/me?language=${encodeURIComponent(wanted())}`);
+
 async function begin(said = "") {
-  const language = localStorage.getItem(KEPT) || navigator.language || "";
-  const [me, account] = await Promise.all([fetch(`/api/me?language=${encodeURIComponent(language)}`), fetch("/api/account")]);
+  const [me, account] = await Promise.all([asked(), fetch("/api/account")]);
   if (account.status === 401) return location.replace("/");
   const { passkeys } = await account.json();
-  const told = await me.json();
+  let told = await me.json();
+  if (await settle(told)) told = await (await asked()).json();
   const brand = told.brand.charAt(0).toUpperCase() + told.brand.slice(1);
   document.documentElement.lang = told.language;
   document.title = `${told.words.youraccount} · ${brand}`;
