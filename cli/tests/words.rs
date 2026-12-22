@@ -333,7 +333,8 @@ fn the_area_of_the_board_s_page_holds_each_of_its_texts_and_nothing_else() {
     }
 }
 
-const NOT_A_SENTENCE: [&str; 16] = [
+const NOT_A_SENTENCE: [&str; 17] = [
+    "M11.571 ",
     "GET ",
     "POST ",
     "PUT ",
@@ -738,7 +739,10 @@ fn every_note_the_board_tells_apart_is_one_the_sources_still_write() {
     let known = literals(production(known));
     let mut written = BTreeSet::new();
     let core = CORE.iter().map(|folder| rules::root().join(folder));
-    for folder in core.chain(CHANNEL.iter().map(|folder| root().join(folder))) {
+    for folder in core
+        .chain(CHANNEL.iter().map(|folder| root().join(folder)))
+        .chain([root().join("native/development-workflow/src")])
+    {
         for file in sources(&folder).into_iter().filter(|file| *file != noting) {
             let text = fs::read_to_string(&file).unwrap_or_default();
             written.extend(literals(production(&text)));

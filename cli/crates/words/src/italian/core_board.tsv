@@ -6,7 +6,6 @@ Branch {} from {} in {}	Branch {} da {} in {}
 Code rewind successful	Codice riavvolto
 Dismissed	Ignorato
 Dismissed without an answer	Ignorata senza risposta
-Finished. With no repository there is no pull request: check the result and move it to Done	Finito. Senza repository non c'è pull request: controlla il risultato e sposta l'attività in Fatto
 Jira answered {} on {}: {}; check the jira connector in /tools	Jira ha risposto {} su {}: {}; controlla il connettore jira in /tools
 Keep planning: look again and improve the plan.	Continua a pianificare: guarda di nuovo e migliora il piano.
 No commits on the branch, so no pull request was opened	Nessun commit sul branch, quindi nessuna pull request è stata aperta

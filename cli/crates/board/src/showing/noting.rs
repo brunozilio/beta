@@ -1,3 +1,5 @@
+use crate::card::spoken;
+use crate::jira::{MARK, NAME};
 use crate::value::{object, set, string, text};
 use json::Value;
 
@@ -5,8 +7,16 @@ pub const MEMORY: &str = "memory";
 const ABOUT: &str = "about";
 const QUIET: &str = "quiet";
 const SAVED: &str = "Saved to {}'s memory: {}";
-const BEFORE: &str = "Older tool outputs were hidden to save room{}";
-const LOOKS: [(&str, &[&str]); 6] = [
+const ISSUE: &str = "issue";
+const FINISHED: &str = "Finished";
+const BEFORE: [(&str, &str); 2] = [
+    (QUIET, "Older tool outputs were hidden to save room{}"),
+    (
+        "done",
+        "Finished. With no repository there is no pull request: {}",
+    ),
+];
+const LOOKS: [(&str, &[&str]); 12] = [
     (
         QUIET,
         &[
@@ -20,8 +30,30 @@ const LOOKS: [(&str, &[&str]); 6] = [
             "A hook's groups for these calls do not name each call exactly once{}",
             "A hook's replacement of the conversation was not used: {}",
             "The {} hook also answered messages at {}; only the first answer is used",
+            "The {} hook failed at {}: {}",
+            "The {} hook asked for work at {}, while the model answers; {}",
+            "The {} hook asked for work: {}",
+            "The {} call the {} hook asked for at {} failed: {}",
+            "The hook agent {} failed: {}",
+            "The context window was nearly full; the older conversation was summarized.",
+            "Working in a folder of its own, with no repository",
         ],
     ),
+    ("retry", &["{}. Trying again in {}s ({} of {})."]),
+    ("done", &[FINISHED]),
+    (
+        ISSUE,
+        &["Jira answered {} on {}: {}; check the jira connector in /tools"],
+    ),
+    (
+        "shield",
+        &[
+            "A command changed frozen acceptance tests: {}",
+            "Frozen acceptance tests are back as they were: {}.",
+        ],
+    ),
+    ("message", &["A message arrived from session {}"]),
+    ("agent", &["The background agent {} ({}) asks:"]),
     ("branch", &["Branch {} from {} in {}"]),
     (
         "undo",
@@ -50,11 +82,18 @@ const LOOKS: [(&str, &[&str]); 6] = [
 
 fn look(words: &str) -> Option<&'static str> {
     let fits = |template: &&str| words::fits(template, words).is_some();
-    if fits(&BEFORE) {
-        return Some(QUIET);
+    let before = BEFORE.iter().find(|(_, template)| fits(template));
+    if let Some((look, _)) = before {
+        return Some(look);
     }
     let found = LOOKS.iter().find(|(_, all)| all.iter().any(fits));
     found.map(|(look, _)| *look)
+}
+
+pub(crate) fn marked(about: &str, words: &str) -> Value {
+    let mut made = spoken("note", words);
+    set(&mut made, ABOUT, string(about));
+    made
 }
 
 fn recalled(words: &str) -> Option<Value> {
@@ -75,8 +114,18 @@ pub(super) fn looked(item: &mut Value) {
     {
         set(item, MEMORY, memory);
     }
-    if let Some(look) = look(&words) {
+    if text(item, ABOUT).is_empty()
+        && let Some(look) = look(&words)
+    {
         set(item, ABOUT, string(look));
+    }
+    match text(item, ABOUT) {
+        "done" => set(item, "text", string(FINISHED)),
+        ISSUE => {
+            let tracker = vec![("name", string(NAME)), ("mark", string(MARK))];
+            set(item, "tracker", object(tracker));
+        }
+        _ => {}
     }
 }
 

@@ -115,7 +115,7 @@ impl Delivery {
         let mut trees = trees_of(&card);
         if trees.is_empty() {
             flow.store.edit(id, |card| card.say("column", "review"));
-            flow.note(id, "Finished. With no repository there is no pull request: check the result and move it to Done");
+            flow.note(id, "Finished");
             return Ok(());
         }
         let mut opened = Vec::new();

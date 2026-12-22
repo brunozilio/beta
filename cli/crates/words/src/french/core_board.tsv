@@ -6,7 +6,6 @@ Branch {} from {} in {}	Branche {} depuis {} dans {}
 Code rewind successful	Retour en arrière effectué
 Dismissed	Ignoré
 Dismissed without an answer	Ignorée sans réponse
-Finished. With no repository there is no pull request: check the result and move it to Done	Terminé. Sans dépôt, pas de pull request : vérifiez le résultat et déplacez la tâche vers Terminé
 Jira answered {} on {}: {}; check the jira connector in /tools	Jira a répondu {} sur {} : {} ; vérifiez le connecteur jira dans /tools
 Keep planning: look again and improve the plan.	Continue à planifier : regarde encore et améliore le plan.
 No commits on the branch, so no pull request was opened	Aucun commit sur la branche, donc aucune pull request n'a été ouverte

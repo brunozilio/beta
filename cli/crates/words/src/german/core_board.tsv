@@ -6,7 +6,6 @@ Branch {} from {} in {}	Branch {} von {} in {}
 Code rewind successful	Code zurückgesetzt
 Dismissed	Verworfen
 Dismissed without an answer	Ohne Antwort verworfen
-Finished. With no repository there is no pull request: check the result and move it to Done	Fertig. Ohne Repository gibt es keinen Pull Request: Prüfe das Ergebnis und verschiebe die Aufgabe nach Fertig
 Jira answered {} on {}: {}; check the jira connector in /tools	Jira antwortete {} auf {}: {}; prüfe den jira-Konnektor in /tools
 Keep planning: look again and improve the plan.	Plane weiter: Sieh noch einmal hin und verbessere den Plan.
 No commits on the branch, so no pull request was opened	Keine Commits auf dem Branch, daher wurde kein Pull Request geöffnet
