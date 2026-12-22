@@ -57,7 +57,7 @@ export function consolePanel() {
   const running = card.state === "running" || card.state === "waiting";
   const scroller = panel?.querySelector(".console-scroll") || h("div.console-scroll");
   scroller.onscroll = () => (stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60);
-  replace(scroller, nodes.length ? h("div.timeline-inner", {}, nodes) : h("div.console-empty", {}, t("Type / to run a command")));
+  replace(scroller, h("div.timeline-inner", {}, nodes));
   const dialog = pendingDialog(card);
   const fresh =
     panel ||

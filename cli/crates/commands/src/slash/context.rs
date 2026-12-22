@@ -11,7 +11,7 @@ impl Command for Context {
     }
 
     fn description(&self) -> &'static str {
-        tr!("show how full the context window is")
+        tr!("show the context window")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {

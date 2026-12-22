@@ -12,7 +12,7 @@ impl Command for Plugins {
     }
 
     fn description(&self) -> &'static str {
-        tr!("see, install and remove plugins: AI providers, connectors, remote control, relay")
+        tr!("install and remove plugins")
     }
 
     fn arguments(&self, _app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

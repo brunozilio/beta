@@ -7,7 +7,6 @@
 `{}` is not a session id; pick one from the list	`{}` não é um id de sessão; escolha um da lista
 a connector is named `{}`; use lower-case letters, digits and _	um conector se chama `{}`; use letras minúsculas, dígitos e _
 A side question cannot use tools; ask in the main conversation for anything that needs files, commands or searches.	Uma pergunta paralela não pode usar ferramentas; peça na conversa principal o que precisar de arquivos, comandos ou buscas.
-Acts at once, keeps interruptions to a minimum and prefers doing to planning	Age logo, interrompe o mínimo e prefere fazer a planejar
 After changing code, run it or its tests and read the output before saying it works.	Depois de mudar o código, rodar o código ou os testes e ler a saída antes de dizer que funciona.
 Background command {} ({}) exited with status {}. Read its output with TaskOutput if needed.	O comando em segundo plano {} ({}) terminou com status {}. Leia a saída com TaskOutput se precisar.
 this build bundles no {} language server for this platform; it carries them for darwin-arm64, darwin-x64, linux-x64 and linux-arm64	este build não traz o servidor de linguagem de {} para esta plataforma; ele os traz para darwin-arm64, darwin-x64, linux-x64 e linux-arm64
@@ -18,7 +17,6 @@ every hour	a cada hora
 every minute	a cada minuto
 every value under [{}] must be text between quotes	todo valor em [{}] deve ser texto entre aspas
 every {} minutes	a cada {} minutos
-Explains the choices it makes and the patterns of the codebase along the way	Explica as escolhas que faz e os padrões do código ao longo do caminho
 ignored `{}` in {}: a repository sets only connectors, hooks, environment, lsp and worktree_exceptions; the rest stays in each person's own config.json	`{}` ignorado em {}: um repositório define só connectors, hooks, environment, lsp e worktree_exceptions; o resto fica no config.json de cada pessoa
 ignored {}: it is not valid JSON ({})	{} ignorado: não é um JSON válido ({})
 ignored {}: it must be a JSON object	{} ignorado: deve ser um objeto JSON
@@ -33,7 +31,6 @@ monitor {} ({}): {}	monitor {} ({}): {}
 needs Java {}+, found none	precisa de Java {}+, nenhum encontrado
 needs Java {}+, found {}	precisa de Java {}+, encontrado {}
 Older tool outputs were hidden to save room; the calls and the answers stay.	Saídas antigas de ferramentas foram ocultadas para economizar espaço; as chamadas e as respostas continuam.
-Pauses to ask you to write small pieces of code yourself, to learn by doing	Para e pede que você escreva pequenos trechos de código, para aprender fazendo
 provider returned HTTP {}	o provedor respondeu HTTP {}
 provider returned HTTP {}: {}	o provedor respondeu HTTP {}: {}
 Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own. Use them to check a web change by hand. They are offered only after the person ran /browser.	Ler antes do primeiro passo que usa as ferramentas do navegador (tabs_context_mcp, navigate, read_page, computer, browser_batch e as outras), que agem no próprio Chrome da pessoa pela extensão, com os logins dela, em um grupo de abas próprio. Use-as para conferir uma mudança web na mão. Elas só aparecem depois que a pessoa rodou /browser.
@@ -44,7 +41,6 @@ Telemetry was not sent: {} answered {}; check the collector and the telemetry se
 telemetry.endpoint was refused; use https:// with a host and no user, query or fragment, or a local address such as http://localhost:4318	telemetry.endpoint foi recusado; use https:// com um host e sem usuário, query ou fragmento, ou um endereço local como http://localhost:4318
 telemetry.{} in the settings must be an object of texts; fix it	telemetry.{} nas configurações deve ser um objeto de textos; corrija
 telemetry.{}.{} in the settings must be a text; fix it	telemetry.{}.{} nas configurações deve ser um texto; corrija
-Terse answers that lead with the result, without preamble or narration	Respostas curtas que começam pelo resultado, sem preâmbulo nem narração
 the `connectors` setting must be a list; fix it	a configuração `connectors` deve ser uma lista; corrija
 the answer of {} has no `{}`; fix `items` in the watch	a resposta de {} não tem `{}`; corrija `items` no watch
 the answer stopped before it was complete	a resposta parou antes de terminar

@@ -67,7 +67,6 @@ fn joined(loaded: &mut Loaded, plugin: &'static str, offer: Offer) -> Result<(),
         .extend(offer.models.into_iter().map(|model| Role {
             plugin: plugin.to_string(),
             name: model.name,
-            about: model.about,
         }));
     Ok(())
 }

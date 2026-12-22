@@ -12,9 +12,7 @@ impl Command for Workflows {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "list the workflows and their runs; <run> shows one, signal <run> <name> and cancel <run> act on it"
-        )
+        tr!("list the workflows and their runs")
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

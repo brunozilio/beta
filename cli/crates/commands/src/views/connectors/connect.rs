@@ -129,11 +129,7 @@ fn reached(
 ) -> Result<(String, Option<String>), String> {
     let Some(preset) = preset else {
         let tools = offered(app, probe)?;
-        let said = tr!(
-            "Connected {}: {}. The agent reaches it with ConnectorCall.",
-            name,
-            told(&tools)
-        );
+        let said = tr!("Connected {}: {}.", name, told(&tools));
         let about = format!("MCP server with {}.", summary(&tools));
         return Ok((said, Some(about)));
     };
@@ -144,10 +140,7 @@ fn reached(
         };
         connector::reach(&wire(app), probe, path).map_err(|why| refusal(name, &refused, &why))?;
     }
-    let said = tr!(
-        "Connected {}. The agent reaches it with ConnectorGet and ConnectorPost.",
-        name
-    );
+    let said = tr!("Connected {}.", name);
     Ok((said, None))
 }
 

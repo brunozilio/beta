@@ -10,7 +10,7 @@ impl Command for Btw {
     }
 
     fn description(&self) -> &'static str {
-        tr!("ask a side question that stays out of the conversation")
+        tr!("ask a side question")
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {

@@ -143,7 +143,7 @@ export function createFiles(ctx) {
           h("span.rv-caret", {}, glyph("chevron", 12)),
           h("span.rv-path", {}, dir ? h("span", {}, `${dir}/`) : null, base),
           BADGES[file.status] ? h("span.rv-badge", {}, BADGES[file.status]()) : null,
-          ctx.stale?.(file.path) ? h("span.rv-badge.rv-stale", { "data-tip": t("Changed after the review map was recorded") }, t("Changed since")) : null,
+          ctx.stale?.(file.path) ? h("span.rv-badge.rv-stale", {}, t("Changed since")) : null,
           count && !shown ? h("span.rv-file-talk", { "aria-label": t("{} open threads", count) }, String(count)) : null,
         ),
         h("span.rv-delta", {}, h("span.d-add", {}, `+${file.added}`), h("span.d-del", {}, `−${file.removed}`)),

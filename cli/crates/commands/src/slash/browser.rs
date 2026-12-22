@@ -11,7 +11,7 @@ impl Command for Browser {
     }
 
     fn description(&self) -> &'static str {
-        tr!("install the Chrome extension and show the connected browsers")
+        tr!("connect the Chrome extension")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {

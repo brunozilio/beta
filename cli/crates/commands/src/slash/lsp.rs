@@ -12,9 +12,7 @@ impl Command for Lsp {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "install or remove the bundled language servers: /lsp <language>, /lsp remove <language>"
-        )
+        tr!("install or remove language servers")
     }
 
     fn arguments(&self, app: &App<'_>, _models: &[String]) -> Option<Vec<Entry>> {

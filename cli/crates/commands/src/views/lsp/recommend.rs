@@ -24,9 +24,7 @@ pub fn offer(app: &mut App) -> Result<(), String> {
     let triggered = tr!("Triggered by: {}", offer.extension);
     let started = host.clock.now_ms();
     let mut expired = || host.clock.now_ms() - started >= WAIT_MS;
-    let why =
-        tr!("A language server gives the agent go-to-definition, references and error checking.");
-    let body = [question.as_str(), why, triggered.as_str()];
+    let body = [question.as_str(), triggered.as_str()];
     let choices = [
         tr!("Install"),
         tr!("Not now"),

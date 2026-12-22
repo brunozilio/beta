@@ -61,9 +61,7 @@ fn start(app: &mut App) -> Result<(), String> {
     let link = link(app)?;
     match opens {
         Opening::Options => options(app, &link),
-        Opening::Notice => app.console.brief(tr!(
-            "This session is on the phone · /remote-control connect adds another phone"
-        )),
+        Opening::Notice => app.console.brief(tr!("This session is on the phone.")),
         Opening::Code => code(app, &link),
     }
 }

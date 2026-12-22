@@ -28,17 +28,13 @@ impl Extension for Hub {
     fn guided(&self) -> Option<String> {
         let person = super::machine::personal();
         if person.as_ref().is_some_and(|person| !person.tools) {
-            let off = tr!("Using your own browser is off on this server. Ask an administrator.");
+            let off = tr!("Off on this server");
             return Some(off.to_string());
         }
         let (page, published) = crate::served::page(&super::startup::home().ok()?);
         let here = browser::connected().is_ok_and(|connected| !connected.is_empty());
-        (person.is_some() || published && !here).then(|| {
-            tr!(
-                "Open {} in the browser the agent should use, then Settings, My account, Browser.",
-                page
-            )
-        })
+        (person.is_some() || published && !here)
+            .then(|| tr!("Open {}, then Settings, My account, Browser.", page))
     }
 
     fn status(&self) -> Result<String, String> {

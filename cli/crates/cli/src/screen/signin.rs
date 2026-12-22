@@ -185,14 +185,6 @@ fn described(theme: &Theme, offer: Option<&Offer>, room: usize) -> Vec<String> {
     if let Some(code) = &offer.code {
         lines.push(tr!("Enter this code there: {}", theme.bold(code)));
     }
-    if !offer.opened && offer.returns_here() {
-        lines.push(
-            tr!("If the browser ends on a page that does not load, copy its address and paste it here.")
-                .to_string(),
-        );
-    }
-    lines.push(String::new());
-    lines.push(theme.dim(tr!("This waits until you finish in the browser.")));
     lines
 }
 

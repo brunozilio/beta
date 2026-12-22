@@ -17,7 +17,6 @@
 .stage { flex: none; display: block; color: var(--text-3); }
 .stage .stage-tick { stroke: var(--bg-panel); }
 .column-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: -2px -2px 0; padding: 2px 2px var(--dock-room); container-type: inline-size; }
-.column-empty { border: 1px dashed var(--ring-strong); border-radius: var(--radius-l); color: var(--text-3); font-size: var(--type-meta); padding: 14px 12px; text-align: center; }
 .card {
   position: relative;
   flex: none;

@@ -26,10 +26,6 @@ impl Style for Learning {
         "learning"
     }
 
-    fn description(&self) -> &'static str {
-        "Pauses to ask you to write small pieces of code yourself, to learn by doing"
-    }
-
     fn instructions(&self) -> &'static str {
         INSTRUCTIONS
     }

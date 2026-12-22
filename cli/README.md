@@ -158,6 +158,19 @@ Ligue o agente aos serviços do seu time:
 
 Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, ou qualquer servidor MCP) e siga os passos na tela. Os serviços do fluxo vêm junto com o programa, e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
 
+Onde gerar cada credencial:
+
+| Serviço | Onde | Permissões |
+|---|---|---|
+| Atlassian (Jira e Confluence) | admin.atlassian.com › Directory › Service accounts: crie uma com os papéis de Jira e Confluence, adicione aos espaços e use Create credentials › API token. O e-mail é o da service account | `read:jira-work write:jira-work read:jira-user read:confluence-content.all write:confluence-content read:confluence-space.summary write:confluence-file search:confluence` |
+| Zephyr Scale | No Jira, com o usuário que o agente vai usar: ⚙ › Apps › Zephyr API Access Tokens | |
+| SonarQube | My Account › Security, um user token | |
+| Veracode | Menu da conta › API Credentials: gera o API ID e a API key juntos | |
+| Figma | Settings › Security › Personal access tokens | `file_content:read` |
+| Datadog | API key em Organization Settings › API Keys; application key em Organization Settings › Service Accounts, criada por um administrador | Datadog Read Only Role |
+
+A Atlassian e o Datadog mostram a chave uma vez só.
+
 ## Revisar pull requests no CI
 
 A GitHub Action que revisa cada pull request com `<name> -p` e os revisores de qualidade e de segurança vem com o fluxo de desenvolvimento: veja o [README dele](native/development-workflow/README.md).
@@ -268,7 +281,7 @@ Com `/web`, o programa abre no navegador a página web de um plugin instalado, c
 `/status` mostra quanto cada conversa, agente e tarefa custou.
 
 ## Métricas
-`/metrics` soma todas as sessões salvas e mostra quatro abas: **Agente** (cache, tokens, passos e chamadas de ferramentas por tarefa, erros, guardrails acionados, intervenção humana, compactação e memória), **Tarefas** (resolução, custo por tarefa resolvida, tempo até resolução, tempo de planejamento e por que cada tarefa parou), **Entrega** (PRs abertos pelo agente, aceitação, tempo de revisão, edição humana, regressão e retrabalho dos commits do agente, lidos com `git` e `gh`) e **Código** (linhas de código, densidade de code smells e de vulnerabilidades SAST, churn). O período padrão é de 30 dias: `/metrics 7d`, `/metrics 48h`, `/metrics all` ou `/metrics session`.
+`/metrics` soma todas as sessões salvas e mostra quatro abas: **Agente** (cache, tokens, passos e chamadas de ferramentas por tarefa, erros, guardrails acionados, intervenção humana, compactação e memória), **Tarefas** (resolução, custo por tarefa resolvida, tempo até resolução, tempo de planejamento e por que cada tarefa parou), **Entrega** (PRs abertos pelo agente, aceitação, tempo de revisão, edição humana, regressão e retrabalho dos commits do agente, lidos com `git` e `gh`) e **Código** (linhas de código, densidade de code smells e de vulnerabilidades SAST, churn). Regressão é um commit do agente que foi revertido; retrabalho, um conserto de outra pessoa nos mesmos arquivos em até 14 dias; edição humana, os commits enviados ao PR depois de aberto. O período padrão é de 30 dias: `/metrics 7d`, `/metrics 48h`, `/metrics all` ou `/metrics session`.
 
 As chamadas de ferramentas dos subagentes entram nas contas (a linha **Por subagentes** mostra a parte deles). Todo commit que o agente faz, mesmo dentro de um script ou de um comando em segundo plano, leva o trailer `Co-authored-by: <Name> <<name>@agent.invalid>` (o nome e o e-mail vêm da linha `coauthor` do `brand.toml`): um hook `prepare-commit-msg` instalado em `~/.<name>/git-hooks/` o acrescenta e depois chama os hooks do próprio repositório, e um `!git commit` seu continua só seu; é por ele que a aba **Entrega** reconhece os commits do agente nos repositórios do workspace, mesmo os feitos com `-q`; num pull request, um commit com esse coautor também não conta como edição humana.
 

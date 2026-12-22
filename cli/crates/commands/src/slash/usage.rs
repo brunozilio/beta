@@ -11,7 +11,7 @@ impl Command for Usage {
     }
 
     fn description(&self) -> &'static str {
-        tr!("show the plan limits and what this session spent")
+        tr!("show the limits and the spend")
     }
 
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {

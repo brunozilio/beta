@@ -24,7 +24,6 @@ pub struct Tiered {
 pub struct Role {
     pub plugin: String,
     pub name: String,
-    pub about: String,
 }
 
 impl Role {

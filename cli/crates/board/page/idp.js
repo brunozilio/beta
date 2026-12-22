@@ -220,7 +220,7 @@ export function mountIdp(node) {
 
   function paint() {
     if (!told) return;
-    const restart = told.restart ? h("span.idp-restart", { "data-tip": t("The server uses these settings once it restarts"), "data-side": "top" }, t("Restart to apply")) : null;
+    const restart = told.restart ? h("span.idp-restart", {}, t("Restart to apply")) : null;
     replace(root, h("section.set-section", {}, h("div.set-head", {}, h("h2", {}, t("Company sign-in")), restart), form()), scim);
   }
 

@@ -23,7 +23,7 @@ export function chromeGuide(guiding, now) {
     { name: t("Unzip the downloaded file") },
     { name: t("Open the extensions page"), copy: PAGE },
     { name: t("Turn on Developer mode") },
-    { name: t("Click Load unpacked and choose the unzipped folder"), ...(now.folder ? { note: t("On this computer, this folder works too"), copy: now.folder } : {}) },
+    { name: t("Click Load unpacked and choose the unzipped folder"), ...(now.folder ? { note: t("On this computer"), copy: now.folder } : {}) },
   ];
 }
 
@@ -112,7 +112,7 @@ export function mountChrome(body, { ask, toast }) {
     );
     replace(
       body,
-      h("section.set-section", { "aria-label": t("Browser") }, sectionHead(t("Browser")), off ? h("p.set-quiet", {}, t("Using your own browser is off on this server. Ask an administrator.")) : h("ul.set-list", { "aria-live": "polite" }, lines)),
+      h("section.set-section", { "aria-label": t("Browser") }, sectionHead(t("Browser")), off ? h("p.set-quiet", {}, t("Off on this server")) : h("ul.set-list", { "aria-live": "polite" }, lines)),
     );
   }
 

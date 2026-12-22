@@ -33,12 +33,10 @@ Comments ({})	Comentários ({})
 Connect	Conectar
 Connect their own AI accounts	Conectar as próprias contas de IA
 Connect their own tools	Conectar as próprias ferramentas
-Connecting your own accounts needs the sandbox on this server. Ask an administrator.	Conectar contas próprias exige o sandbox ligado neste servidor. Peça a um administrador.
 Console	Console
 Context	Contexto
 Copied	Copiado
 Copy	Copiar
-Copy its address and paste it here.	Copie o endereço dela e cole aqui.
 Copy terminal command	Copiar comando do terminal
 Create {}?	Criar {}?
 Current folder	Pasta atual
@@ -46,13 +44,11 @@ Default model	Modelo padrão
 Delete task	Excluir tarefa
 Delete “{}”? Unpushed work is lost.	Excluir “{}”? O trabalho que não foi enviado se perde.
 Describe a task	Descreva uma tarefa
-Describe a task below	Descreva uma tarefa abaixo
 Details	Detalhes
 Discard unsaved changes?	Descartar as alterações não salvas?
 Disconnect	Desconectar
 Done|button	Pronto
 Done|column	Concluído
-Drag a task here	Arraste uma tarefa para cá
 Edit	Editar
 Edit {}?	Editar {}?
 Edit|tool	Editar
@@ -104,7 +100,7 @@ None connected	Nada conectado
 Not answered	Sem resposta
 Not found	Não encontrada
 Not used in 30 days	Sem uso em 30 dias
-On this computer, this folder works too	Neste computador, esta pasta também serve
+On this computer	Neste computador
 Only admins can run commands	Só administradores podem rodar comandos
 Open console	Abrir console
 Open diff	Abrir diff
@@ -170,12 +166,11 @@ Sync issues	Sincronizar issues
 Task of {}	Tarefa de {}
 Tasks	Tarefas
 The agent asks	O agente pergunta
+Paste the address	Colar o endereço
 The extension could not be downloaded; try again	Não foi possível baixar a extensão; tente de novo
-The page did not load at the end?	A página não abriu no final?
 Thinking...	Pensando...
 Toggle theme	Alternar tema
 Turn on Developer mode	Ative o modo do desenvolvedor
-Type / to run a command	Digite / para rodar um comando
 Type your answer	Digite sua resposta
 Unzip the downloaded file	Descompacte o arquivo baixado
 Unzip the downloaded file over the extension's folder	Descompacte o arquivo baixado sobre a pasta da extensão
@@ -185,7 +180,6 @@ Update available	Atualização disponível
 Use mine	Usar a minha
 Use the server's accounts	Usar as contas do servidor
 Use {}?	Usar {}?
-Using your own browser is off on this server. Ask an administrator.	Usar o seu próprio navegador está desativado neste servidor. Fale com um administrador.
 Waiting for the extension	Aguardando a extensão
 When	Quando
 Who	Quem
@@ -254,7 +248,6 @@ Suggestions	Sugestões
 AI providers	Provedores de IA
 Add MCP server	Adicionar servidor MCP
 Address of the MCP server	Endereço do servidor MCP
-Authorization: a token sent with each call	Authorization: um token enviado em cada chamada
 Code {}	Código {}
 Confirm	Confirmar
 Connect {}	Conectar {}
@@ -266,7 +259,6 @@ Enter this code	Digite este código
 No authentication	Sem autenticação
 Not connected	Não conectado
 OAuth	OAuth
-OAuth: sign in on the browser	OAuth: entrar pelo navegador
 Sign in	Entrar
 Sign-in	Login
 Sign-in: {}	Login: {}
@@ -317,7 +309,7 @@ New squad	Novo squad
 Only administrators manage squads	Só administradores gerenciam squads
 Search repositories…	Buscar repositórios…
 Search…	Buscar…
-Access of people who sign in with the company account is set by the company	O acesso de quem entra com a conta da empresa é definido pela empresa
+Set by the company account	Definido pela conta da empresa
 Access of {}	Acesso de {}
 Active	Ativo
 Added {} · Last used {}	Adicionada em {} · Usada por último em {}
@@ -341,11 +333,10 @@ Owner	Dono
 Passkeys	Passkeys
 Role	Papel
 Role of {}	Papel de {}
-Roles of people who sign in with the company account come from its groups; change them there	Os papéis de quem entra com a conta da empresa vêm dos grupos dela; mude-os lá
 The last administrator stays active	O último administrador continua ativo
 The last administrator stays an administrator	O último administrador continua administrador
 The owner always has access	O dono sempre tem acesso
-The owner enters with this computer's key and keeps no passkeys	O dono entra com a chave deste computador e não guarda passkeys
+The owner keeps no passkeys	O dono não guarda passkeys
 The owner's role cannot change	O papel do dono não muda
 Theme	Tema
 Users	Usuários
@@ -353,13 +344,12 @@ Viewer	Leitor
 You	Você
 You cannot change your own role	Você não pode mudar o seu próprio papel
 You cannot deactivate yourself	Você não pode desativar a si mesmo
-You sign in with the company account, which keeps no passkeys here	Você entra com a conta da empresa, que não guarda passkeys aqui
+The company account keeps no passkeys	A conta da empresa não guarda passkeys
 {} active	{} ativos
 {} deactivated	{} desativado
 {} is now {}	{} agora é {}
-{} is signed out and cannot sign in. The role and the tasks are kept.	{} sai e não consegue entrar. O papel e as tarefas são mantidos.
 {} reactivated	{} reativado
-{} signs in with this name and password, shown only now.	{} entra com este nome e senha, mostrados só agora.
+Password of {}, shown only now	Senha de {}, mostrada só agora
 Resize the stages	Redimensionar as etapas
 System	Sistema
 Queued messages	Mensagens na fila
@@ -407,8 +397,6 @@ Merge	Mesclar
 Merge method	Forma de mesclar
 Merging…	Mesclando…
 Moved to Done	Movida para Concluído
-Moves the task to Done without a pull request	Move a tarefa para Concluído sem pull request
-Moves the task to Done; the pull request stays as it is on GitHub	Move a tarefa para Concluído; o pull request fica como está no GitHub
 New	Novo
 No changes to review	Nenhuma mudança para revisar
 Notes	Notas
@@ -420,7 +408,6 @@ Renamed	Renomeado
 Request changes	Pedir mudanças
 Review	Revisão
 Sending…	Enviando…
-Sends the notes to the agent and asks for changes	Envia as notas ao agente e pede mudanças
 Sent	Enviada
 Squash and merge	Squash e mesclar
 The pull request is closed	O pull request está fechado
@@ -452,7 +439,6 @@ Snooze	Adiar
 Snoozed until {}	Adiado até {}
 Unread	Não lido
 Account saved	Conta salva
-Authorization: a token from an environment variable	Authorization: um token de uma variável de ambiente
 Paste the token	Cole o token
 That image cannot be read; choose another	Não foi possível ler essa imagem; escolha outra
 Token of the server	Token do servidor
@@ -462,7 +448,6 @@ After	Depois
 Approve	Aprovar
 Before	Antes
 Capture	Captura
-Changed after the review map was recorded	Mudou depois que o mapa de revisão foi registrado
 Changed since	Mudou desde então
 Cluster reviewed	Grupo revisado
 Clusters	Grupos
@@ -531,7 +516,6 @@ Checks	Verificações
 Cost	Custo
 Done|criterion	Atendido
 Files it expects to touch	Arquivos que pretende alterar
-How will we know it worked?	Como saberemos que funcionou?
 Opened	Aberto
 Problem	Problema
 Summary	Resumo
@@ -548,7 +532,6 @@ What should change, and why?	O que deve mudar, e por quê?
 Snoozed until tomorrow morning	Adiado até amanhã de manhã
 Resize the squads	Redimensionar os squads
 Add person…	Adicionar pessoa…
-What should {} know before it starts?	O que {} deve saber antes de começar?
 People	Pessoas
 Add	Adicionar
 Add a passkey	Adicionar uma passkey
@@ -566,7 +549,6 @@ Ship	Entregar
 Wants to run a command	Quer executar um comando
 Squash	Squash
 Rebase	Rebase
-Send the notes to the agent	Enviar as notas ao agente
 Merge commit	Commit de merge
 Show clusters	Mostrar os grupos
 Hide clusters	Ocultar os grupos
@@ -580,8 +562,6 @@ Main model	Modelo principal
 Small model	Modelo pequeno
 Execute model	Modelo de execução
 {} model	Modelo {}
-titles, recaps, suggestions and the explore agent	títulos, resumos, sugestões e o agente explore
-the agents that ask for the execute model	os agentes que pedem o modelo de execução
 Model and effort	Modelo e esforço
 Model and effort: {}	Modelo e esforço: {}
 Power	Potência
@@ -589,10 +569,10 @@ Faster	Mais rápido
 Smarter	Mais inteligente
 Advanced	Avançado
 Reset to default	Restaurar padrão
-Your AI providers and connectors are the server's; you find them under Server.	Seus provedores de IA e conectores são os do servidor; você os encontra em Servidor.
-Connecting your own AI providers is off on this server. Ask an administrator.	Conectar seus próprios provedores de IA está desligado neste servidor. Peça a um administrador.
-Connecting your own connectors is off on this server. Ask an administrator.	Conectar seus próprios conectores está desligado neste servidor. Peça a um administrador.
-Connecting your own AI providers and connectors is off on this server. Ask an administrator.	Conectar seus próprios provedores de IA e conectores está desligado neste servidor. Peça a um administrador.
+Managed under Server	Gerenciados em Servidor
+AI providers: off on this server	Provedores de IA: desligados neste servidor
+Connectors: off on this server	Conectores: desligados neste servidor
+Off on this server	Desligado neste servidor
 Add group	Adicionar grupo
 Client ID	ID do cliente
 Client secret	Segredo do cliente
@@ -625,11 +605,10 @@ Rotate token	Renovar token
 Scopes	Escopos
 Set by {}	Definido por {}
 Set the address people open first: {} server url https://…	Defina primeiro o endereço que as pessoas abrem: {} server url https://…
-Set the server's address to reach it	Defina o endereço do servidor para alcançá-lo
-Shown only now. Paste it in your identity provider.	Mostrado só agora. Cole-o no seu provedor de identidade.
+No server address	Servidor sem endereço
+Shown only now	Mostrado só agora
 Test sign-in	Testar login
 The current token stops working	O token atual deixa de funcionar
-The server uses these settings once it restarts	O servidor usa estas configurações depois de reiniciar
 https:// address or file path	Endereço https:// ou caminho de arquivo
 Comment	Comentar
 Comment on line {}	Comentar na linha {}

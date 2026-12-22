@@ -5,10 +5,7 @@ use words::tr;
 pub fn lines(metrics: &Metrics) -> Vec<String> {
     let turns = &metrics.turns;
     if turns.is_empty() {
-        return vec![
-            tr!("No task was recorded in this period.").to_string(),
-            tr!("Each message is recorded as a task from this version on.").to_string(),
-        ];
+        return vec![tr!("No task was recorded in this period.").to_string()];
     }
     let total = turns.len() as u64;
     let resolved: Vec<&Turn> = turns.iter().filter(|turn| turn.stop.resolved()).collect();

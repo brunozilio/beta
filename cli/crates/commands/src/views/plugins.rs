@@ -72,9 +72,7 @@ pub fn line(plugged: &Plugged) -> String {
 fn open(app: &mut App) -> Result<(), String> {
     let installed = app.plugins.installed();
     if installed.is_empty() {
-        return app.console.brief(tr!(
-            "No plugin is installed; /plugins install <owner/repo> installs one"
-        ));
+        return app.console.brief(tr!("No plugin is installed."));
     }
     let mut labels: Vec<String> = installed.iter().map(line).collect();
     labels.push(back().to_string());

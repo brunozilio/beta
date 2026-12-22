@@ -11,9 +11,7 @@ impl Command for Background {
     }
 
     fn description(&self) -> &'static str {
-        tr!(
-            "move this conversation to the background, with an optional task, and list the sessions"
-        )
+        tr!("move this conversation to the background")
     }
 
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {

@@ -329,7 +329,7 @@ export function mountReview(root, id, tools, pane = null) {
         {},
         h("header.rv-notes-head", {}, h("h2", {}, t("Notes")), h("span.rv-count", { "aria-label": many("{} open thread", "{} open threads", open.length) }, String(open.length))),
         open.length ? bubblesView(open, { face: (by) => face(by, true), waiting: pending, onReveal: (thread) => listed.reveal(thread.path, `rv-thread-${thread.id}`) }) : null,
-        waiting.length ? gated("button.btn.rv-send", { reason: blocked, label: sendLabel, run: () => send(false), extra: blocked ? {} : { "data-tip": t("Send the notes to the agent"), "data-side": "top" } }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
+        waiting.length ? gated("button.btn.rv-send", { reason: blocked, label: sendLabel, run: () => send(false) }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
       ),
       h(
         "div.rv-verdict",
@@ -339,8 +339,8 @@ export function mountReview(root, id, tools, pane = null) {
         h(
           "div.rv-verdict-row",
           {},
-          gated("button.btn.ghost.rv-approve", { reason: approveWhy, label: t("Approve"), run: approve, extra: approveWhy ? {} : { "data-tip": card.pull ? t("Moves the task to Done; the pull request stays as it is on GitHub") : t("Moves the task to Done without a pull request") } }, icon("check"), t("Approve")),
-          gated("button.btn.ghost.danger.rv-request", { reason: requestWhy, label: t("Request changes"), run: () => send(true), extra: requestWhy ? {} : { "data-tip": t("Sends the notes to the agent and asks for changes") } }, icon("x"), busy === "request" ? t("Sending…") : t("Request changes")),
+          gated("button.btn.ghost.rv-approve", { reason: approveWhy, label: t("Approve"), run: approve }, icon("check"), t("Approve")),
+          gated("button.btn.ghost.danger.rv-request", { reason: requestWhy, label: t("Request changes"), run: () => send(true) }, icon("x"), busy === "request" ? t("Sending…") : t("Request changes")),
         ),
       ),
     );

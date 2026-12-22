@@ -23,11 +23,8 @@ pub fn delivery(pulls: &Pulls, commits: &Commits) -> Vec<String> {
         ),
     ];
     let mut lines = rows(&table);
-    lines.push(String::new());
-    lines.push(tr!("Regression: an agent commit that was reverted.").to_string());
-    lines.push(tr!("Rework: a fix by someone else on its files within 14 days.").to_string());
-    lines.push(tr!("Human edits: commits pushed to its pull request after it opened.").to_string());
     if let Some(problem) = &pulls.problem {
+        lines.push(String::new());
         lines.push(tr!(
             "Some pull requests could not be read with gh: {}",
             problem
@@ -59,18 +56,7 @@ pub fn code(quality: &Quality, commits: &Commits) -> Vec<String> {
         row(tr!("Churn: lines removed"), format!("-{}", commits.removed)),
         row(tr!("Churn: net lines"), format!("{net:+}")),
     ];
-    let mut lines = rows(&table);
-    lines.push(String::new());
-    lines.push(tr!("Densities are per thousand lines of code.").to_string());
-    lines.push(tr!("Churn counts the lines of the agent's commits.").to_string());
-    let unset = [&quality.smells, &quality.vulnerabilities]
-        .into_iter()
-        .any(|measured| *measured == Measured::Unset);
-    if unset {
-        lines.push(tr!("Set metrics.smells and metrics.vulnerabilities in").to_string());
-        lines.push(tr!("config.json to read them from a connector.").to_string());
-    }
-    lines
+    rows(&table)
 }
 
 fn measured(measured: &Measured, lines: u64) -> String {

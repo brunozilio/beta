@@ -6,11 +6,7 @@ use builtin::tools::connector::grant::{self, Grant};
 use words::tr;
 
 fn authentications() -> [&'static str; 3] {
-    [
-        tr!("No authentication"),
-        tr!("Authorization: a token sent with each call"),
-        tr!("OAuth: sign in on the browser"),
-    ]
+    [tr!("No authentication"), tr!("Token"), tr!("OAuth")]
 }
 
 pub fn named(url: &str) -> String {
@@ -39,13 +35,13 @@ pub fn guided(app: &mut App) -> Result<(), String> {
         },
         Step {
             header: tr!("Sign-in").to_string(),
-            title: tr!("How the server authenticates").to_string(),
+            title: tr!("Sign-in").to_string(),
             choices: ways.iter().map(|way| way.to_string()).collect(),
             ..Step::default()
         },
         Step {
             header: tr!("Token").to_string(),
-            title: tr!("Token of the server, kept hidden").to_string(),
+            title: tr!("Token of the server").to_string(),
             secret: true,
             needs: Some((1, ways[1].to_string())),
             ..Step::default()
@@ -72,9 +68,7 @@ pub fn guided(app: &mut App) -> Result<(), String> {
 
 pub fn tokened(app: &mut App, name: &str, url: &str) -> Result<(), String> {
     let url = addressed(url);
-    let typed = app
-        .console
-        .secret(tr!("Token of the server, kept hidden"))?;
+    let typed = app.console.secret(tr!("Token of the server"))?;
     let Some(token) = typed.filter(|token| !token.trim().is_empty()) else {
         return Ok(());
     };

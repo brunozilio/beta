@@ -26,7 +26,7 @@ pub fn suggested(app: &App, id: &str) -> Vec<(String, String)> {
 fn steps(given: &str, key: &str, fills: &[(String, String)]) -> Vec<Step> {
     let address = Step {
         header: tr!("Address").to_string(),
-        title: tr!("Address of the API; type it or pick one below").to_string(),
+        title: tr!("Address of the API").to_string(),
         fills: fills.to_vec(),
         ..Step::default()
     };

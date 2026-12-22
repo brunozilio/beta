@@ -33,12 +33,10 @@ Comments ({})	Kommentare ({})
 Connect	Verbinden
 Connect their own AI accounts	Eigene KI-Konten verbinden
 Connect their own tools	Eigene Werkzeuge verbinden
-Connecting your own accounts needs the sandbox on this server. Ask an administrator.	Eigene Konten brauchen die Sandbox auf diesem Server. Frag einen Administrator.
 Console	Konsole
 Context	Kontext
 Copied	Kopiert
 Copy	Kopieren
-Copy its address and paste it here.	Kopiere ihre Adresse und füge sie hier ein.
 Copy terminal command	Terminalbefehl kopieren
 Create {}?	{} anlegen?
 Current folder	Aktueller Ordner
@@ -46,13 +44,11 @@ Default model	Standardmodell
 Delete task	Aufgabe löschen
 Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
 Describe a task	Beschreibe eine Aufgabe
-Describe a task below	Beschreibe unten eine Aufgabe
 Details	Details
 Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Disconnect	Trennen
 Done|button	Fertig
 Done|column	Fertig
-Drag a task here	Zieh eine Aufgabe hierher
 Edit	Bearbeiten
 Edit {}?	{} bearbeiten?
 Edit|tool	Bearbeiten
@@ -104,7 +100,7 @@ None connected	Nichts verbunden
 Not answered	Nicht beantwortet
 Not found	Nicht gefunden
 Not used in 30 days	Seit 30 Tagen nicht genutzt
-On this computer, this folder works too	Auf diesem Computer geht auch dieser Ordner
+On this computer	Auf diesem Computer
 Only admins can run commands	Nur Administratoren können Befehle ausführen
 Open console	Konsole öffnen
 Open diff	Diff öffnen
@@ -170,12 +166,11 @@ Sync issues	Tickets synchronisieren
 Task of {}	Aufgabe von {}
 Tasks	Aufgaben
 The agent asks	Der Agent fragt
+Paste the address	Adresse einfügen
 The extension could not be downloaded; try again	Die Erweiterung konnte nicht heruntergeladen werden; versuche es erneut
-The page did not load at the end?	Die Seite hat am Ende nicht geladen?
 Thinking...	Denkt nach...
 Toggle theme	Design wechseln
 Turn on Developer mode	Schalte den Entwicklermodus ein
-Type / to run a command	Tippe /, um einen Befehl auszuführen
 Type your answer	Gib deine Antwort ein
 Unzip the downloaded file	Entpacke die heruntergeladene Datei
 Unzip the downloaded file over the extension's folder	Entpacke die heruntergeladene Datei über den Ordner der Erweiterung
@@ -185,7 +180,6 @@ Update available	Update verfügbar
 Use mine	Meins verwenden
 Use the server's accounts	Die Konten des Servers nutzen
 Use {}?	{} verwenden?
-Using your own browser is off on this server. Ask an administrator.	Die Nutzung deines eigenen Browsers ist auf diesem Server aus. Frage einen Administrator.
 Waiting for the extension	Warten auf die Erweiterung
 When	Wann
 Who	Wer
@@ -254,7 +248,6 @@ Suggestions	Vorschläge
 AI providers	KI-Anbieter
 Add MCP server	MCP-Server hinzufügen
 Address of the MCP server	Adresse des MCP-Servers
-Authorization: a token sent with each call	Authorization: ein Token, das mit jedem Aufruf gesendet wird
 Code {}	Code {}
 Confirm	Bestätigen
 Connect {}	{} verbinden
@@ -266,7 +259,6 @@ Enter this code	Diesen Code eingeben
 No authentication	Keine Authentifizierung
 Not connected	Nicht verbunden
 OAuth	OAuth
-OAuth: sign in on the browser	OAuth: im Browser anmelden
 Sign in	Anmelden
 Sign-in	Anmeldung
 Sign-in: {}	Anmeldung: {}
@@ -317,7 +309,7 @@ New squad	Neue Squad
 Only administrators manage squads	Nur Administratoren verwalten Squads
 Search repositories…	Repositories suchen…
 Search…	Suchen…
-Access of people who sign in with the company account is set by the company	Der Zugang von Personen, die sich mit dem Firmenkonto anmelden, wird von der Firma festgelegt
+Set by the company account	Vom Firmenkonto festgelegt
 Access of {}	Zugang von {}
 Active	Aktiv
 Added {} · Last used {}	Hinzugefügt am {} · Zuletzt verwendet am {}
@@ -341,11 +333,10 @@ Owner	Eigentümer
 Passkeys	Passkeys
 Role	Rolle
 Role of {}	Rolle von {}
-Roles of people who sign in with the company account come from its groups; change them there	Die Rollen von Personen, die sich mit dem Firmenkonto anmelden, kommen aus dessen Gruppen; ändere sie dort
 The last administrator stays active	Der letzte Administrator bleibt aktiv
 The last administrator stays an administrator	Der letzte Administrator bleibt Administrator
 The owner always has access	Der Eigentümer hat immer Zugang
-The owner enters with this computer's key and keeps no passkeys	Der Eigentümer meldet sich mit dem Schlüssel dieses Computers an und hat keine Passkeys
+The owner keeps no passkeys	Der Besitzer hat keine Passkeys
 The owner's role cannot change	Die Rolle des Eigentümers kann sich nicht ändern
 Theme	Design
 Users	Benutzer
@@ -353,13 +344,12 @@ Viewer	Betrachter
 You	Du
 You cannot change your own role	Du kannst deine eigene Rolle nicht ändern
 You cannot deactivate yourself	Du kannst dich nicht selbst deaktivieren
-You sign in with the company account, which keeps no passkeys here	Du meldest dich mit dem Firmenkonto an, das hier keine Passkeys hat
+The company account keeps no passkeys	Das Firmenkonto hat keine Passkeys
 {} active	{} aktiv
 {} deactivated	{} deaktiviert
 {} is now {}	{} ist jetzt {}
-{} is signed out and cannot sign in. The role and the tasks are kept.	{} wird abgemeldet und kann sich nicht anmelden. Rolle und Aufgaben bleiben erhalten.
 {} reactivated	{} reaktiviert
-{} signs in with this name and password, shown only now.	{} meldet sich mit diesem Namen und Passwort an, die nur jetzt angezeigt werden.
+Password of {}, shown only now	Passwort von {}, wird nur jetzt angezeigt
 Resize the stages	Größe der Phasen anpassen
 System	System
 Queued messages	Wartende Nachrichten
@@ -407,8 +397,6 @@ Merge	Mergen
 Merge method	Merge-Methode
 Merging…	Wird gemergt…
 Moved to Done	Nach Erledigt verschoben
-Moves the task to Done without a pull request	Verschiebt die Aufgabe ohne Pull Request nach Erledigt
-Moves the task to Done; the pull request stays as it is on GitHub	Verschiebt die Aufgabe nach Erledigt; der Pull Request bleibt auf GitHub, wie er ist
 New	Neu
 No changes to review	Keine Änderungen zu prüfen
 Notes	Notizen
@@ -420,7 +408,6 @@ Renamed	Umbenannt
 Request changes	Änderungen anfordern
 Review	Prüfung
 Sending…	Wird gesendet…
-Sends the notes to the agent and asks for changes	Sendet die Notizen an den Agenten und fordert Änderungen an
 Sent	Gesendet
 Squash and merge	Squash und mergen
 The pull request is closed	Der Pull Request ist geschlossen
@@ -452,7 +439,6 @@ Snooze	Zurückstellen
 Snoozed until {}	Zurückgestellt bis {}
 Unread	Ungelesen
 Account saved	Konto gespeichert
-Authorization: a token from an environment variable	Authorization: ein Token aus einer Umgebungsvariable
 Paste the token	Token einfügen
 That image cannot be read; choose another	Dieses Bild kann nicht gelesen werden; wähle ein anderes
 Token of the server	Token des Servers
@@ -462,7 +448,6 @@ After	Nachher
 Approve	Genehmigen
 Before	Vorher
 Capture	Aufnahme
-Changed after the review map was recorded	Nach dem Erfassen der Review-Karte geändert
 Changed since	Seitdem geändert
 Cluster reviewed	Gruppe geprüft
 Clusters	Gruppen
@@ -531,7 +516,6 @@ Checks	Checks
 Cost	Kosten
 Done|criterion	Erfüllt
 Files it expects to touch	Dateien, die er ändern will
-How will we know it worked?	Woran erkennen wir, dass es funktioniert hat?
 Opened	Geöffnet
 Problem	Problem
 Summary	Zusammenfassung
@@ -548,7 +532,6 @@ What should change, and why?	Was soll sich ändern, und warum?
 Snoozed until tomorrow morning	Bis morgen früh zurückgestellt
 Resize the squads	Teams anpassen
 Add person…	Person hinzufügen…
-What should {} know before it starts?	Was sollte {} wissen, bevor es beginnt?
 People	Personen
 Add	Hinzufügen
 Add a passkey	Passkey hinzufügen
@@ -566,7 +549,6 @@ Ship	Ausliefern
 Wants to run a command	Möchte einen Befehl ausführen
 Squash	Squash
 Rebase	Rebase
-Send the notes to the agent	Die Notizen an den Agenten senden
 Merge commit	Merge-Commit
 Show clusters	Gruppen zeigen
 Hide clusters	Gruppen ausblenden
@@ -580,8 +562,6 @@ Main model	Hauptmodell
 Small model	Kleines Modell
 Execute model	Ausführungsmodell
 {} model	Modell {}
-titles, recaps, suggestions and the explore agent	Titel, Zusammenfassungen, Vorschläge und der Explore-Agent
-the agents that ask for the execute model	die Agenten, die das Ausführungsmodell verlangen
 Model and effort	Modell und Aufwand
 Model and effort: {}	Modell und Aufwand: {}
 Power	Leistung
@@ -589,10 +569,10 @@ Faster	Schneller
 Smarter	Klüger
 Advanced	Erweitert
 Reset to default	Auf Standard zurücksetzen
-Your AI providers and connectors are the server's; you find them under Server.	Deine KI-Anbieter und Konnektoren sind die des Servers; du findest sie unter Server.
-Connecting your own AI providers is off on this server. Ask an administrator.	Eigene KI-Anbieter zu verbinden ist auf diesem Server aus. Frag einen Administrator.
-Connecting your own connectors is off on this server. Ask an administrator.	Eigene Konnektoren zu verbinden ist auf diesem Server aus. Frag einen Administrator.
-Connecting your own AI providers and connectors is off on this server. Ask an administrator.	Eigene KI-Anbieter und Konnektoren zu verbinden ist auf diesem Server aus. Frag einen Administrator.
+Managed under Server	Unter Server verwaltet
+AI providers: off on this server	KI-Anbieter: auf diesem Server aus
+Connectors: off on this server	Konnektoren: auf diesem Server aus
+Off on this server	Auf diesem Server aus
 Add group	Gruppe hinzufügen
 Client ID	Client-ID
 Client secret	Client-Secret
@@ -625,11 +605,10 @@ Rotate token	Token erneuern
 Scopes	Bereiche
 Set by {}	Gesetzt durch {}
 Set the address people open first: {} server url https://…	Legen Sie zuerst die Adresse fest, die geöffnet wird: {} server url https://…
-Set the server's address to reach it	Legen Sie die Adresse des Servers fest, um ihn zu erreichen
-Shown only now. Paste it in your identity provider.	Nur jetzt angezeigt. Fügen Sie es in Ihren Identitätsanbieter ein.
+No server address	Server ohne Adresse
+Shown only now	Wird nur jetzt angezeigt
 Test sign-in	Anmeldung testen
 The current token stops working	Das aktuelle Token funktioniert nicht mehr
-The server uses these settings once it restarts	Der Server nutzt diese Einstellungen nach dem Neustart
 https:// address or file path	https://-Adresse oder Dateipfad
 Comment	Kommentieren
 Comment on line {}	Zeile {} kommentieren

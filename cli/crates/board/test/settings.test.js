@@ -120,18 +120,18 @@ test("my account shows my own AI providers and connectors only where the permiss
   const may = { own: true, providers: true, tools: true, sandboxed: true };
   assert.deepEqual(ownParts(may), [{ part: "providers" }, { part: "connectors" }]);
   const tools = ownParts({ ...may, providers: false });
-  assert.match(tools[0].note, /AI providers is off/);
+  assert.match(tools[0].note, /^AI providers: off/);
   assert.deepEqual(tools[1], { part: "connectors" });
-  assert.match(ownParts({ ...may, tools: false })[1].note, /connectors is off/);
+  assert.match(ownParts({ ...may, tools: false })[1].note, /^Connectors: off/);
   const neither = ownParts({ ...may, providers: false, tools: false });
   assert.equal(neither.length, 1);
-  assert.match(neither[0].note, /AI providers and connectors is off/);
+  assert.match(neither[0].note, /^Off on this server$/);
   const unsandboxed = ownParts({ own: true, providers: false, tools: false, sandboxed: false });
   assert.equal(unsandboxed.length, 1);
   assert.match(unsandboxed[0].note, /sandbox/);
   const owner = ownParts({ ...may, own: false });
   assert.equal(owner.length, 1);
-  assert.match(owner[0].note, /server's/);
+  assert.match(owner[0].note, /under Server/);
 });
 
 test("Disconnect waits for its confirm when the repaint that shows Confirm takes the pressed button away", () => {
@@ -232,7 +232,7 @@ test("every role but the main one offers the main model's provider only, and its
   assert.deepEqual(values(offeredTo({ name: "small", model: "" }, "", models)), [["", true]]);
 });
 
-test("a role a plugin adds is titled by its name with what the plugin says of it", () => {
-  assert.deepEqual(titled({ name: "review", about: "the three reviewers" }), { name: "Review model", about: "the three reviewers" });
-  assert.equal(titled({ name: "small" }).name, "Small model");
+test("a role a plugin adds is titled by its name alone", () => {
+  assert.equal(titled({ name: "review" }), "Review model");
+  assert.equal(titled({ name: "small" }), "Small model");
 });

@@ -19,7 +19,8 @@ Error	Fehler
 error: {}	Fehler: {}
 new session	neue Session
 No	Nein
-Open {} in the browser the agent should use, then Settings, My account, Browser.	Öffne {} in dem Browser, den der Agent nutzen soll, dann Einstellungen, Mein Konto, Browser.
+Off on this server	Auf diesem Server aus
+Open {}, then Settings, My account, Browser.	Öffne {}, dann Einstellungen, Mein Konto, Browser.
 Opening the browser to sign in:	Öffne den Browser zur Anmeldung:
 Remote control	Fernsteuerung
 Removed {}	{} entfernt
@@ -38,8 +39,6 @@ the watches are not running: {}	die Watches laufen nicht: {}
 There is nothing to rewind.	Es gibt nichts zum Zurückspulen.
 this computer has no network address; join a Wi-Fi network or a VPN and try again	dieser Computer hat keine Netzwerkadresse; verbinde dich mit einem WLAN oder VPN und versuch es erneut
 This is the session you are in; leave it with ctrl+c.	Das ist deine aktuelle Session; verlasse sie mit ctrl+c.
-This waits until you finish in the browser.	Das wartet, bis du im Browser fertig bist.
-Using your own browser is off on this server. Ask an administrator.	Die Nutzung deines eigenen Browsers ist auf diesem Server aus. Frage einen Administrator.
 waiting for your answer	wartet auf deine Antwort
 working	arbeitet
 Yes	Ja
@@ -197,7 +196,6 @@ SSO is not set up on this server yet.	SSO ist auf diesem Server noch nicht einge
 Could not open a browser here. Open this link on any device:	Hier ließ sich kein Browser öffnen. Öffne diesen Link auf einem beliebigen Gerät:
 Paste the address	Adresse einfügen
 Address the browser ended on	Adresse, auf der der Browser gelandet ist
-If the browser ends on a page that does not load, copy its address and paste it here.	Wenn der Browser auf einer Seite landet, die nicht lädt, kopiere ihre Adresse und füge sie hier ein.
 Finishing the sign-in…	Anmeldung wird abgeschlossen…
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update bringt dieses Programm auf die neueste Version; für den Server nutze {0} cloud update.
 Cannot find this program to update it: {}	Dieses Programm wurde nicht gefunden, um es zu aktualisieren: {}
@@ -251,12 +249,12 @@ Listening and speaking now run {}; it takes effect from the next /voice	Zuhören
 The voice is now {}; it is heard from the next /voice	Die Stimme ist jetzt {}; sie spricht ab dem nächsten /voice
 Turning the voice on...	Stimme wird eingeschaltet...
 Voice	Stimme
-Voice on, {0}, with {1}: speak and pause to send; speak over the answer to cut it short. /voice stops.	Stimme an, {0}, mit {1}: sprich und mach eine Pause zum Senden; sprich in die Antwort hinein, um sie abzubrechen. /voice schaltet sie aus.
+Voice on, {0}, with {1}.	Stimme an, {0}, mit {1}.
 Voice runs	Stimme läuft
 Voice turned off.	Stimme ausgeschaltet.
 on the server	auf dem Server
 on this computer	auf diesem Computer
-talk with the agent out loud; /voice again stops	laut mit dem Agenten sprechen; /voice noch einmal schaltet aus
+talk with the agent out loud	laut mit dem Agenten sprechen
 the microphone gives only silence; allow this terminal in System Settings, Privacy & Security, Microphone, and try /voice again	das Mikrofon liefert nur Stille; erlaube dieses Terminal in Systemeinstellungen, Datenschutz & Sicherheit, Mikrofon, und versuche /voice erneut
 the voice is not on this computer yet; run {} voice download	die Stimme ist noch nicht auf diesem Computer; führe {} voice download aus
 the voice stopped while starting	die Stimme hat beim Einschalten aufgehört

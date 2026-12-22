@@ -19,7 +19,8 @@ Error	Errore
 error: {}	errore: {}
 new session	nuova sessione
 No	No
-Open {} in the browser the agent should use, then Settings, My account, Browser.	Apri {} nel browser che l'agente deve usare, poi Impostazioni, Il mio account, Browser.
+Off on this server	Disattivato su questo server
+Open {}, then Settings, My account, Browser.	Apri {}, poi Impostazioni, Il mio account, Browser.
 Opening the browser to sign in:	Apro il browser per l'accesso:
 Remote control	Controllo remoto
 Removed {}	Rimossa: {}
@@ -38,8 +39,6 @@ the watches are not running: {}	i watch non sono in esecuzione: {}
 There is nothing to rewind.	Non c'è niente da annullare.
 this computer has no network address; join a Wi-Fi network or a VPN and try again	questo computer non ha un indirizzo di rete; collegati a una rete Wi-Fi o a una VPN e riprova
 This is the session you are in; leave it with ctrl+c.	Questa è la sessione in cui ti trovi; esci con ctrl+c.
-This waits until you finish in the browser.	Attende che tu finisca nel browser.
-Using your own browser is off on this server. Ask an administrator.	L'uso del tuo browser è disattivato su questo server. Chiedi a un amministratore.
 waiting for your answer	in attesa della tua risposta
 working	in corso
 Yes	Sì
@@ -197,7 +196,6 @@ SSO is not set up on this server yet.	L'SSO non è ancora configurato su questo 
 Could not open a browser here. Open this link on any device:	Impossibile aprire un browser qui. Apri questo link su qualsiasi dispositivo:
 Paste the address	Incolla l'indirizzo
 Address the browser ended on	Indirizzo su cui si è fermato il browser
-If the browser ends on a page that does not load, copy its address and paste it here.	Se il browser si ferma su una pagina che non si carica, copia il suo indirizzo e incollalo qui.
 Finishing the sign-in…	Completamento dell'accesso…
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update porta questo programma all'ultima versione; per il server usa {0} cloud update.
 Cannot find this program to update it: {}	Impossibile trovare questo programma per aggiornarlo: {}
@@ -251,12 +249,12 @@ Listening and speaking now run {}; it takes effect from the next /voice	Ascoltar
 The voice is now {}; it is heard from the next /voice	La voce ora è {}; parla dal prossimo /voice
 Turning the voice on...	Accensione della voce...
 Voice	Voce
-Voice on, {0}, with {1}: speak and pause to send; speak over the answer to cut it short. /voice stops.	Voce accesa, {0}, con {1}: parla e fai una pausa per inviare; parla sopra la risposta per interromperla. /voice la spegne.
+Voice on, {0}, with {1}.	Voce accesa, {0}, con {1}.
 Voice runs	La voce funziona
 Voice turned off.	Voce spenta.
 on the server	sul server
 on this computer	su questo computer
-talk with the agent out loud; /voice again stops	parla con l'agente ad alta voce; /voice di nuovo la spegne
+talk with the agent out loud	parla con l'agente ad alta voce
 the microphone gives only silence; allow this terminal in System Settings, Privacy & Security, Microphone, and try /voice again	il microfono dà solo silenzio; consenti questo terminale in Impostazioni di Sistema, Privacy e sicurezza, Microfono, e riprova /voice
 the voice is not on this computer yet; run {} voice download	la voce non è ancora su questo computer; esegui {} voice download
 the voice stopped while starting	la voce si è fermata durante l'accensione
