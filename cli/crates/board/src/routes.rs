@@ -169,6 +169,8 @@ impl Board {
         let title = text(&call.body, "title").trim();
         let model = call.body.get("model").and_then(Value::as_str);
         let model = model.map(|model| self.chosen_model(call.person, model));
+        let tiers = call.body.get("tiers");
+        let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
         let asked = self.asked(call)?;
         self.flow.store.change(call.id, |card| {
             asked.apply(card);
@@ -180,6 +182,9 @@ impl Board {
             }
             if let Some(model) = &model {
                 card.say("model", model);
+            }
+            if let Some(tiers) = &tiers {
+                card.set("tiers", tiers.clone());
             }
         });
         self.shown(call.id)

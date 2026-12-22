@@ -555,8 +555,6 @@ Execute model	Modello di esecuzione
 {} model	Modello {}
 Model and effort	Modello e impegno
 Model and effort: {}	Modello e impegno: {}
-Faster	Più veloce
-Smarter	Più intelligente
 Managed under Server	Gestiti in Server
 AI providers: off on this server	Provider di IA: disattivati su questo server
 Connectors: off on this server	Connettori: disattivati su questo server
@@ -687,3 +685,8 @@ Rule removed	Regola rimossa
 No longer applies	Non vale più
 Own tasks only	Solo le proprie attività
 {} since {}	{} dal {}
+Main|agent	Principale
+Execute|agent	Esecuzione
+Small|agent	Piccolo
+Settings default	Predefinito delle impostazioni
+Default|effort	Predef.

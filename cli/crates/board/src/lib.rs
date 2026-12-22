@@ -74,6 +74,7 @@ mod tested;
 #[cfg(test)]
 mod testing;
 mod threads;
+mod tiers;
 mod trust;
 mod trusting;
 mod undo;

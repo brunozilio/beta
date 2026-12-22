@@ -4,6 +4,7 @@ import { planBody } from "./planview.js";
 import { pullRow, readyRow } from "./prrows.js";
 import { fill } from "./slots.js";
 import { summaryCard } from "./summary.js";
+import { taskFoot } from "./taskmodels.js";
 
 const save = (id) => (told) => attempt(() => api("PUT", `/api/cards/${id}/brief`, told));
 
@@ -11,4 +12,4 @@ fill("brief", ({ card, draft }) => briefDoc(card, draft ? { drive: state.may.dri
 fill("plan", ({ item }) => planBody(item));
 fill("pull", ({ item, ctx }) => pullRow(item, ctx));
 fill("ready", ({ card, ctx }) => readyRow(card, { onReview: ctx.review }));
-fill("summary", ({ card }) => summaryCard(card));
+fill("summary", ({ card }) => taskFoot(card, summaryCard(card)));
