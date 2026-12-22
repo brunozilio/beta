@@ -1,8 +1,11 @@
+mod task;
+
 use super::plain::refusal;
 use super::workspace::{expanded, resolve, within};
 use super::worktrees::configured::{OWN, mentioned};
 use json::Value;
 use sdk::{Attempt, Past};
+use task::{Task, landed, words};
 
 pub(super) struct Store {
     home: String,
@@ -50,6 +53,34 @@ impl Store {
         std::iter::once(current.clone()).chain(named).collect()
     }
 
+    fn whole(&self, base: &str, path: &str) -> String {
+        let below = path.strip_prefix('~');
+        match below.filter(|rest| rest.is_empty() || rest.starts_with('/')) {
+            Some(rest) => format!("{}{rest}", self.user),
+            None if path.starts_with('/') => path.to_string(),
+            None => format!("{base}/{path}"),
+        }
+    }
+
+    fn strayed(&self, attempt: &Attempt, homes: &[String], task: &Task) -> Option<String> {
+        let declared = attempt.paths.iter();
+        let mut reached: Vec<String> = declared
+            .map(|path| self.whole(attempt.root, path))
+            .collect();
+        if let Some(command) = attempt.args.get("command").and_then(Value::as_str) {
+            let place = reached.first().map_or(attempt.root, String::as_str);
+            let named = words(command).into_iter();
+            let named: Vec<String> = named.map(|word| self.whole(place, &word)).collect();
+            reached.extend(named);
+        }
+        let outside =
+            |path: &String| homes.iter().any(|home| within(home, path)) && !task.holds(path);
+        reached
+            .iter()
+            .flat_map(|path| [resolve(path, ""), landed(attempt.files, path)])
+            .find(outside)
+    }
+
     pub(super) fn check(&self, attempt: &Attempt, _past: &[Past]) -> Result<(), String> {
         if attempt.read_only || self.home == "/" {
             return Ok(());
@@ -58,11 +89,14 @@ impl Store {
             self.home.clone(),
             resolve(&attempt.files.real(&self.home), ""),
         ];
-        match self
-            .reached(attempt)
-            .into_iter()
-            .find(|path| self.refused(&homes, path))
-        {
+        let found = match Task::of(attempt.files, &homes, attempt.root) {
+            Some(task) => self.strayed(attempt, &homes, &task),
+            None => self
+                .reached(attempt)
+                .into_iter()
+                .find(|path| self.refused(&homes, path)),
+        };
+        match found {
             None => Ok(()),
             Some(path) => Err(format!(
                 "{path} is inside {}, where the program keeps its own settings, sign-ins, people and records, which nothing a session runs may change; leave it alone, or tell the person what to change there so they do it themselves",

@@ -10,18 +10,6 @@ pub(super) fn under(folder: &str, path: &str) -> bool {
     rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
-pub(super) fn linked(root: &str) -> Option<String> {
-    let text = fs::read_to_string(format!("{root}/.git")).ok()?;
-    let named = text.strip_prefix("gitdir:")?.trim();
-    let (common, _) = named.rsplit_once("/worktrees/")?;
-    let common = fs::canonicalize(common).ok()?;
-    let back = fs::read_to_string(format!("{named}/gitdir")).ok()?;
-    let back = fs::canonicalize(back.trim()).ok()?;
-    let ours = fs::canonicalize(format!("{root}/.git")).ok()?;
-    let repository = common.ends_with(".git") && common.join("HEAD").is_file();
-    (repository && back == ours).then(|| common.to_string_lossy().into_owned())
-}
-
 pub(super) fn unique() -> Result<String, String> {
     use std::io::Read;
     let mut bytes = [0u8; 6];
@@ -32,13 +20,17 @@ pub(super) fn unique() -> Result<String, String> {
 }
 
 pub(super) fn bound(folder: &str, only_read: bool) -> Result<String, String> {
+    placed((folder, folder), only_read)
+}
+
+pub(super) fn placed((folder, target): (&str, &str), only_read: bool) -> Result<String, String> {
     if folder.contains(',') || !folder.starts_with('/') {
         return Err(format!(
             "{folder} cannot enter the sandbox: give an absolute path with no comma"
         ));
     }
     let end = if only_read { ",readonly" } else { "" };
-    Ok(format!("type=bind,source={folder},target={folder}{end}"))
+    Ok(format!("type=bind,source={folder},target={target}{end}"))
 }
 
 pub(super) fn hidden(folder: &str) -> Result<String, String> {
