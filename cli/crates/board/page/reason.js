@@ -1,5 +1,6 @@
 import { within } from "./permitted.js";
-import { t } from "./words.js";
+import { doubts } from "./pulls.js";
+import { many, t } from "./words.js";
 
 const WHOLE = 400;
 const COMMANDS = { Bash: "command", REPL: "code" };
@@ -34,6 +35,15 @@ export function reviews(pull) {
   const counted = Number.isFinite(pull.additions) && Number.isFinite(pull.deletions);
   const lead = counted ? t("Review +{} −{}", pull.additions, pull.deletions) : t("Review the changes");
   return { lead, why: `${lead} · #${pull.number}` };
+}
+
+export const unsettled = (card) => Boolean(doubts(card) || (card.gate && card.opinion?.state === "failed"));
+
+export function found(card) {
+  const count = doubts(card);
+  if (count) return { lead: many("{} finding", "{} findings", count) };
+  if (card.gate && card.opinion?.state === "failed") return { lead: t("Reading failed") };
+  return reviews(card.pull);
 }
 
 export function merges(pull) {

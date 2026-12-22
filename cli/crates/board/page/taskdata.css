@@ -73,14 +73,9 @@
 .tl-i.pr-bad { color: var(--stop); }
 .pr-place { color: inherit; text-decoration: underline; text-decoration-color: var(--ring); text-underline-offset: 3px; border-radius: var(--radius-xs); transition: text-decoration-color var(--fade) var(--ease); }
 .pr-place:hover { text-decoration-color: currentColor; }
+.pr-acts { display: none; }
+.view-pane.narrow .pr-acts { display: flex; }
 .tl-row .pr-who { width: 20px; height: 20px; font-size: 9px; }
-.pr-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.pr-line { display: flex; align-items: center; gap: 14px; height: 28px; font-size: var(--type-ui); color: var(--text-2); }
-.pr-num { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text); }
-.pr-num .glyph { color: var(--pass); }
-.pr-checks { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.pr-checks.ok { color: var(--pass); }
-.pr-checks.bad { color: var(--stop); }
 
 .bf-whole { display: grid; align-self: stretch; gap: 8px; min-width: 0; }
 .bf-whole > .tl-doc { overflow-wrap: anywhere; }
@@ -108,6 +103,8 @@
 .ed-dir { flex: 0 99999 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-fold > :is(.delta, .tl-side) { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
 .ed-card .snippet { padding: 6px 0; overflow: visible; }
+.ed-part + .ed-part { border-top: 1px solid var(--line); }
+.ed-head > .ed-dir { flex: 1; padding-left: 14px; font-size: var(--type-meta); color: var(--text-3); }
 .ed-card .snip { min-width: 0; }
 .ed-card .snip .n { display: none; }
 .ed-card .snip .t { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -151,7 +148,7 @@
 .pl-line.wait { color: var(--wait); }
 .pl-line.quiet { color: var(--text-3); }
 .pl-who { width: 16px; height: 16px; font-size: 8px; }
-.pl-next { margin-top: 6px; }
+.pl-next { display: grid; gap: 6px; margin-top: 6px; }
 .pl-next > .btn, .pl-merge { width: 100%; }
 .pl-merge { display: flex; }
 .pl-merge > .btn:first-child { flex: 1; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }

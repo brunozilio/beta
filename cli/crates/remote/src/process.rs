@@ -27,6 +27,7 @@ const SIGNED: [&str; 6] = [
 ];
 const AGENT_ADDRESS: &str = "127.0.0.1:0";
 const START_WAIT: Duration = Duration::from_secs(5);
+const STOP_WAIT: Duration = Duration::from_secs(30);
 const IDLE: Duration = Duration::from_secs(60);
 const POLL: Duration = Duration::from_millis(100);
 
@@ -110,7 +111,7 @@ pub fn build() -> u64 {
 fn retire(home: &Path) {
     let _ = stop(home);
     let start = Instant::now();
-    while running(home) && start.elapsed() < START_WAIT {
+    while running(home) && start.elapsed() < STOP_WAIT {
         thread::sleep(POLL);
     }
 }

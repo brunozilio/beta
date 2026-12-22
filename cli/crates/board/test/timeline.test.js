@@ -172,6 +172,7 @@ globalThis.clearTimeout = () => {};
 const { timeline } = await import("../page/timeline.js");
 const { allowedSaid, alwaysOf, answersOf, askedRow, permissionInline, permissionMenu, permissionShown, questionCard, questionKey } = await import("../page/asking.js");
 const { copyButton, diffBlock, rowsOf } = await import("../page/diffblock.js");
+const { createKept } = await import("../page/kept.js");
 const { cut, flipKey, lastLine, leftOut, opened, outcome } = await import("../page/folding.js");
 
 function context() {
@@ -209,10 +210,11 @@ test("each kind of item draws its row in the timeline language", () => {
   assert.equal(read.tagName, "DIV");
   assert.ok(read.classList.contains("quiet"));
   assert.match(read.textContent, /^Readhandler\.rs$/);
-  const edit = at(nodes, "e").querySelector(".ed-card");
-  assert.equal(edit.querySelector(".ed-name").textContent, "handler.rs");
-  assert.equal(edit.querySelector(".ed-dir").textContent, "src");
-  assert.equal(edit.querySelector(".delta").textContent, "+2−1");
+  const edited = at(nodes, "e").querySelector(".tl-row");
+  assert.equal(edited.querySelector(".code").textContent, "handler.rs");
+  assert.equal(edited.getAttribute("aria-label"), "Edited src/handler.rs +2 −1");
+  assert.equal(edited.querySelector(".delta").textContent, "+2−1");
+  assert.equal(at(nodes, "e").querySelector(".ed-card"), null);
   assert.equal(at(nodes, "w").querySelector(".delta").textContent, "+1");
   const ran = at(nodes, "b").querySelector(".tl-row");
   assert.equal(ran.querySelector(".tl-lead").textContent, "Ran");
@@ -350,7 +352,7 @@ test("what the person must see breaks a run, and one alone or only reasoning sta
   const say = { id: "x", kind: "text", text: "Found it." };
   const done = { id: "todo", kind: "tool", name: "TodoWrite", status: "done", input: { todos: [] } };
   const items = [looked("a"), looked("b"), say, looked("c"), looked("gone", { status: "failed", output: "no such file" }), looked("d"), done, sought("s"), edit("e"), mused("h1"), mused("h2")];
-  assert.deepEqual(drawn(timeline(card(items), context())), [["a:0", "a b"], ["x:0", ""], ["c:0", ""], ["gone:0", ""], ["d:0", "d s"], ["e:0", ""], ["h1:0", ""], ["h2:0", ""]]);
+  assert.deepEqual(drawn(timeline(card(items), context())), [["a:0", "a b"], ["x:0", ""], ["c:0", ""], ["gone:0", ""], ["d:0", "d s"], ["e:0", "e"], ["h1:0", ""], ["h2:0", ""]]);
 });
 
 test("while the agent works the last run is the working row, saying what is read now and counting", () => {
@@ -629,14 +631,18 @@ test("a thought still streaming shows thinking with its text arriving, and no se
 });
 
 const edit = (id, more = {}) => ({ id, kind: "tool", name: "Edit", status: "done", input: { file_path: `/repo/src/${id}.ts`, old_string: "a", new_string: "b" }, ...more });
-const openEdits = (nodes) => nodes.filter((node) => node.querySelector(".ed-card")).map((node) => node.dataset.item.replace(":0", ""));
 
-test("an edit is an open card with its changed lines, six at most until the rest is opened in place", () => {
+test("an edited file opens to its changed lines, six at most until the rest is opened in place", () => {
   const ctx = context();
   const input = { file_path: "/repo/src/a.ts", old_string: "same\nold\nend", new_string: `same\n${Array.from({ length: 9 }, (_, at) => `new ${at}`).join("\n")}\nend` };
   const items = [edit("a", { input })];
+  const line = at(timeline(card(items), ctx), "a");
+  assert.equal(line.querySelector(".delta").textContent, "+9−1");
+  assert.equal(line.querySelector(".tl-dim"), null);
+  line.querySelector(".tl-row").click();
   const shut = at(timeline(card(items), ctx), "a");
-  assert.equal(shut.querySelector(".delta").textContent, "+9−1");
+  assert.equal(shut.querySelector(".tl-row").getAttribute("aria-expanded"), "true");
+  assert.equal(shut.querySelector(".ed-dir").textContent, "src");
   assert.deepEqual(shut.querySelectorAll(".snip").map((row) => row.textContent.replace(/^ /, "")), ["-old", "+new 0", "+new 1", "+new 2", "+new 3", "+new 4"]);
   assert.equal(shut.querySelector(".more").textContent, "4 more lines");
   shut.querySelector(".more").click();
@@ -658,31 +664,84 @@ test("a huge change opened in place draws a bounded part and sends to the review
   assert.deepEqual(seen, ["a"]);
 });
 
-test("only the latest edits stay open by themselves, with the older ones still on screen", () => {
-  const items = Array.from({ length: 14 }, (_, at) => edit(`e${at}`));
-  const ctx = context();
-  assert.deepEqual(openEdits(timeline(card(items), ctx)), items.slice(4).map((item) => item.id));
-  assert.deepEqual(openEdits(timeline(card(items), { ...ctx, near: () => new Set(["e3"]) })), items.slice(3).map((item) => item.id));
+const again = (id, path, more = {}) => edit(id, { input: { file_path: `/repo/${path}`, old_string: "a", new_string: `${id}\nb` }, ...more });
+const lines = (nodes) => nodes.filter((node) => node.classList.contains("tl-filed")).map((node) => [node.querySelector(".tl-what").textContent, node.dataset.holds]);
+
+test("a stretch of edits is one line per file, and the reads and reasoning between them are one row before it", () => {
+  const items = [mused("h"), again("e1", "core/tests.rs"), again("e2", "core/tests.rs"), looked("r"), mused("h2"), again("e3", "page/tests.rs"), sought("s"), again("e4", "a.ts"), again("e5", "core/tests.rs")];
+  const nodes = timeline(card(items), context()).slice(1);
+  assert.deepEqual(nodes.map((node) => node.dataset.item), ["h:0", "e3:0", "e4:0", "e1:0"]);
+  assert.equal(nodes[0].dataset.holds, "h r h2 s");
+  assert.deepEqual(lines(nodes), [["page/tests.rs", "e3"], ["a.ts", "e4"], ["core/tests.rs3×", "e1 e2 e5"]]);
+  assert.equal(nodes[3].querySelector(".delta").textContent, "+6−3");
+  assert.equal(nodes[3].querySelector(".tl-row").getAttribute("aria-label"), "Edited core/tests.rs 3× +6 −3");
+  const thoughts = timeline(card([mused("h"), again("e1", "a.ts"), mused("h2"), again("e2", "b.ts")]), context()).slice(1);
+  assert.deepEqual(thoughts.map((node) => [node.dataset.item, node.dataset.holds]), [["h:0", "h h2"], ["e1:0", "e1"], ["e2:0", "e2"]]);
+  assert.equal(thoughts[0].querySelector(".tl-lead").textContent, "Thought");
 });
 
-test("what the person folded or opened by hand stays so as more edits come", () => {
-  const items = Array.from({ length: 12 }, (_, at) => edit(`e${at}`));
-  const ctx = context();
-  const first = timeline(card(items), ctx);
-  at(first, "e0").querySelector(".tl-row").click();
-  at(first, "e11").querySelector(".ed-fold").click();
-  const expected = ["e0", ...items.slice(2, 11).map((item) => item.id)];
-  assert.deepEqual(openEdits(timeline(card(items), ctx)), expected);
-  const later = [...items, ...Array.from({ length: 10 }, (_, at) => edit(`l${at}`))];
-  assert.deepEqual(openEdits(timeline(card(later), ctx)), ["e0", ...later.slice(12).map((item) => item.id)]);
-  at(timeline(card(items), ctx), "e0").querySelector(".ed-fold").click();
-  assert.deepEqual(openEdits(timeline(card(items), ctx)), expected.slice(1));
+test("a text, a command, a failed edit and a plan's file end a stretch, and the failed one stays with its reason", () => {
+  const say = { id: "x", kind: "text", text: "Now the page." };
+  const ran = { id: "b", kind: "tool", name: "Bash", status: "done", input: { command: "ls" }, output: "" };
+  const plan = again("p", ".agents/plans/x.md");
+  const lost = again("f", "a.ts", { status: "failed", output: "old text not found" });
+  const items = [again("e1", "a.ts"), say, again("e2", "a.ts"), ran, again("e3", "a.ts"), lost, again("e4", "a.ts"), plan, again("e5", "a.ts"), looked("r")];
+  const nodes = timeline(card(items), context()).slice(1);
+  assert.deepEqual(nodes.map((node) => node.dataset.item.replace(":0", "")), ["e1", "x", "e2", "b", "e3", "f", "e4", "p", "e5", "r"]);
+  assert.match(at(nodes, "f").textContent, /old text not found/);
 });
 
-test("a running edit shows it is working, and a failed one says why and no lines", () => {
+test("the file being edited is the last line, open on its latest change, and closes when another begins", () => {
+  const now = (items, ctx = context(), more = {}) => timeline(card(items, { state: "running", ...more }), ctx).slice(1);
+  const first = [again("e1", "a.ts"), again("e2", "a.ts")];
+  const one = now(first);
+  assert.equal(one.length, 1);
+  assert.ok(one[0].classList.contains("live") && one[0].querySelector(".grid9"));
+  assert.deepEqual(one[0].querySelectorAll(".snip").map((row) => row.textContent), ["-a", "+e2", "+b"]);
+  const next = now([...first, again("e3", "b.ts", { status: "running" })]);
+  assert.deepEqual(next.map((node) => Boolean(node.querySelector(".ed-card"))), [false, true]);
+  const reading = now([...first, looked("r", { status: "running" })]);
+  assert.deepEqual(reading.map((node) => [node.dataset.item, node.classList.contains("live")]), [["e1:0", false], ["r:0", true]]);
+  assert.ok(reading[0].querySelector(".ed-card"));
+  const said = now([...first, { id: "x", kind: "text", text: "Done with it." }]);
+  assert.equal(said[0].querySelector(".ed-card"), null);
+  assert.equal(now(first, context(), { state: "idle" })[0].querySelector(".ed-card"), null);
+  const held = { ...context(), near: () => new Set(["e1"]) };
+  assert.equal(now([...first, again("e3", "b.ts")], held)[0].querySelector(".ed-card"), null);
+  assert.ok(now([...first, again("e3", "b.ts")], { ...held, reads: () => true })[0].querySelector(".ed-card"));
+  const asked = now([...first, again("e3", "b.ts", { status: "running" }), { id: "k", kind: "ask", ask: "permission", status: "pending", tool: "Edit" }]);
+  assert.ok(at(asked, "e3").querySelector(".tl-row.wait"));
+});
+
+test("what the person opened or closed by hand stays so, and shows every edit of the file in order", () => {
+  const ctx = context();
+  const items = [again("e1", "a.ts"), again("e2", "a.ts")];
+  const open = (more, list = items) => (timeline(card(list, more), ctx), at(timeline(card(list, more), ctx), "e1"));
+  open({ state: "running" }).querySelector(".tl-row").click();
+  assert.equal(open({ state: "running" }).querySelector(".ed-card"), null);
+  open({ state: "running" }).querySelector(".tl-row").click();
+  assert.deepEqual(open({ state: "running" }).querySelectorAll(".ed-part").map((part) => part.querySelectorAll(".snip")[1].textContent), ["+e1", "+e2"]);
+  assert.equal(open({}, [...items, again("e3", "b.ts")]).querySelectorAll(".ed-part").length, 2);
+  open({}).querySelector(".tl-row").click();
+  assert.equal(open({}).querySelector(".ed-card"), null);
+});
+
+test("a line keeps its element while its file is edited again, and the others are not built anew", () => {
+  const ctx = { ...context(), kept: createKept() };
+  const items = [again("e1", "a.ts"), again("e2", "b.ts")];
+  const [, a, b] = timeline(card(items), ctx);
+  const inside = a.children[0];
+  const [, a2, b2] = timeline(card([...items, again("e3", "b.ts")]), ctx);
+  assert.equal(a2, a);
+  assert.equal(a2.children[0], inside);
+  assert.equal(b2, b);
+  assert.equal(b2.querySelector(".tl-dim").textContent, "2×");
+});
+
+test("a failed edit says why and shows no lines", () => {
   const items = [edit("r", { status: "running" }), edit("f", { status: "failed", output: "old text not found" })];
   const nodes = timeline(card(items, { state: "running" }), { ...context(), reviewFile: () => {} });
-  assert.ok(at(nodes, "r").querySelector(".grid9"));
+  assert.equal(at(nodes, "r").querySelector(".ed-card"), null);
   const failed = at(nodes, "f");
   assert.equal(failed.querySelector(".ed-why").textContent, "old text not found");
   assert.equal(failed.querySelector(".snip"), null);
@@ -693,10 +752,10 @@ test("a running edit shows it is working, and a failed one says why and no lines
   assert.equal(copied.at(-1), "old text\nnot found");
 });
 
-test("an empty or binary change is a card without lines, and a very long line is cut around what changed", () => {
+test("an empty or binary change has no lines, and a very long line is cut around what changed", () => {
   const write = (id, content) => ({ id, kind: "tool", name: "Write", status: "done", input: { file_path: `/repo/${id}`, content } });
   const long = "x".repeat(5000);
-  const nodes = timeline(card([write("empty", ""), write("bin", "a\0b"), edit("wide", { input: { file_path: "/repo/w", old_string: `${long}1`, new_string: `${long}2` } })]), context());
+  const nodes = timeline(card([write("empty", ""), write("bin", "a\0b"), edit("wide", { input: { file_path: "/repo/w", old_string: `${long}1`, new_string: `${long}2` } })]), { ...context(), expanded: new Set(["empty:open", "bin:open", "wide:open"]) });
   assert.equal(at(nodes, "empty").querySelector(".snip"), null);
   assert.equal(at(nodes, "bin").querySelector(".snip"), null);
   const lines = at(nodes, "wide").querySelectorAll(".snip").map((row) => row.querySelector(".t").textContent);
@@ -704,10 +763,10 @@ test("an empty or binary change is a card without lines, and a very long line is
   assert.deepEqual(lines.map((line) => line.at(-1)), ["1", "2"]);
 });
 
-test("a card opens its file in the review, and the plan's own file keeps its row", () => {
+test("an open file leads to its place in the review, and the plan's own file keeps its row", () => {
   const seen = [];
   const plan = { id: "p", kind: "tool", name: "Write", status: "done", input: { file_path: "/repo/.agents/plans/x.md", content: "# Plan" } };
-  const nodes = timeline(card([edit("a"), plan]), { ...context(), reviewFile: (path) => seen.push(path) });
+  const nodes = timeline(card([edit("a"), plan]), { ...context(), expanded: new Set(["a:open"]), reviewFile: (path) => seen.push(path) });
   at(nodes, "a").querySelector(".icon-btn").click();
   assert.deepEqual(seen, ["src/a.ts"]);
   assert.equal(at(nodes, "p").querySelector(".ed-card"), null);
@@ -728,11 +787,11 @@ test("a plan's file that was refused says it failed and why, and offers no plan 
   assert.match(shut.textContent, /blocked: that folder is protected$/);
 });
 
-test("an edit made by a script is a card after the script's row", () => {
+test("an edit made by a script is a line after the script's row", () => {
   const script = { id: "s", kind: "tool", name: "REPL", status: "running", input: { code: "await Edit(change)" } };
   const nodes = timeline(card([script, edit("a")], { state: "running" }), context());
   assert.equal(at(nodes, "s").querySelector(".ed-card"), null);
-  assert.equal(at(nodes, "a").querySelector(".ed-name").textContent, "a.ts");
+  assert.equal(at(nodes, "a").querySelector(".code").textContent, "a.ts");
 });
 
 const bg = (id, more) => ({ id, kind: "tool", status: "done", input: {}, output: "", ...more });

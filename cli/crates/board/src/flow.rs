@@ -2,8 +2,10 @@ use crate::acts::Noted;
 use crate::agents::CARRIED;
 use crate::card::{Card, mode_for, spoken};
 use crate::delivery::Delivery;
+use crate::due::Errands;
 use crate::fixing::spoken_over;
 use crate::images;
+use crate::issuing::{self, Stage};
 use crate::machine::{Programs, now};
 use crate::opinion::Readers;
 use crate::people::Person;
@@ -12,6 +14,7 @@ use crate::prompts::{LOOK, again, following, planning};
 use crate::resuming::{building, standing};
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
+use crate::starting;
 use crate::store::Store;
 use crate::tasks;
 use crate::undo::checkpointed;
@@ -21,10 +24,6 @@ use json::Value;
 use sdk::ports::Random;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::thread;
-
-const STARTED: [&str; 3] = ["In Progress", "Em andamento", "Doing"];
-pub const FINISHED: [&str; 3] = ["Done", "Concluído", "Closed"];
 
 #[derive(Clone)]
 pub struct Flow {
@@ -38,6 +37,7 @@ pub struct Flow {
     pub noted: Noted,
     pub roster: Arc<Roster>,
     pub readers: Arc<Readers>,
+    pub errands: Arc<Errands>,
     pub people: Arc<dyn People>,
 }
 
@@ -59,21 +59,9 @@ impl Flow {
 
     pub(crate) fn fail(&self, id: &str, why: &str) {
         self.store.change(id, |card| {
+            starting::begun(card);
             card.say("state", "failed");
             card.push(spoken("error", why));
-        });
-    }
-
-    pub(crate) fn background(
-        &self,
-        id: &str,
-        work: impl FnOnce(&Flow, &str) -> Result<(), String> + Send + 'static,
-    ) {
-        let (flow, id) = (self.clone(), id.to_string());
-        thread::spawn(move || {
-            if let Err(why) = work(&flow, &id) {
-                flow.fail(&id, &why);
-            }
         });
     }
 
@@ -140,6 +128,12 @@ impl Flow {
     }
 
     pub fn start(&self, id: &str, (feedback, said): (String, bool)) {
+        let words = match said && !feedback.is_empty() {
+            true => again(&feedback),
+            false => feedback.clone(),
+        };
+        self.store
+            .change(id, |card| starting::begin(card, (&words, &[])));
         self.background(id, move |flow, id| {
             flow.prepare(id)?;
             flow.store.change(id, |card| {
@@ -150,7 +144,7 @@ impl Flow {
                 }
             });
             if feedback.is_empty() {
-                flow.tracked(id, &STARTED);
+                flow.tracked(id, Stage::Started);
             }
             let card = flow.card(id)?;
             let project = flow.projects.of(&card);
@@ -168,9 +162,11 @@ impl Flow {
         });
     }
 
-    pub fn tracked(&self, id: &str, names: &'static [&'static str]) {
-        self.background(id, move |flow, id| {
-            flow.delivery.track(flow, id, (names, None));
+    pub fn tracked(&self, id: &str, stage: Stage) {
+        self.store
+            .changed((id, false), |card| issuing::due(card, stage, None));
+        self.background(id, |flow, id| {
+            flow.issue_moved(id, false);
             Ok(())
         });
     }
@@ -186,15 +182,16 @@ impl Flow {
             set(&mut said, "images", images::named(&images));
         }
         let item = text(&said, "id").to_string();
-        self.store.change(id, |card| {
+        let words = if words.is_empty() { LOOK } else { words };
+        let given = self.store.change(id, |card| {
             card.push(said);
+            let given = starting::joined(card, (words.to_string(), images.clone()));
+            starting::begin(card, (&given.0, &given.1));
             spoken_over(card, words);
             card.say("effort", effort);
+            given
         });
-        let words = match words {
-            "" => LOOK.to_string(),
-            words => words.to_string(),
-        };
+        let (words, images) = given.unwrap_or((words.to_string(), images));
         self.background(id, move |flow, id| {
             flow.prepare(id)?;
             let card = flow.card(id)?;
@@ -225,18 +222,26 @@ impl Flow {
 
     pub fn move_to(&self, id: &str, column: &str) -> Result<(), String> {
         let before = self.card(id)?.text("column").to_string();
+        let ships = column == "done" && before != "done";
         self.store.change(id, |card| {
             card.say("column", column);
             card.say("mode", mode_for(column));
+            if ships {
+                issuing::due(card, Stage::Finished, None);
+            }
         });
         if before == "backlog" && column == "planning" && !self.runner.running(id) {
             self.start(id, (String::new(), true));
         }
         if matches!(column, "done" | "backlog") {
             self.runner.close(id);
+            self.unread(id);
         }
-        if column == "done" && before != "done" {
-            self.tracked(id, &FINISHED);
+        if ships {
+            self.background(id, |flow, id| {
+                flow.issue_moved(id, false);
+                Ok(())
+            });
         }
         Ok(())
     }
@@ -275,10 +280,10 @@ impl Flow {
         }
         if card.0.get("pull").is_some_and(|pull| *pull != Value::Null) {
             self.delivery.publish(self, id)?;
-            if card.is("column", "working") {
-                self.store.change(id, |card| card.say("column", "review"));
-            }
-            return Ok(());
+            return match card.is("column", "working") {
+                true => self.delivery.deliver(self, id, result.unwrap_or("")),
+                false => Ok(()),
+            };
         }
         if card.is("column", "working") && card.is("planState", "accepted") {
             return self.delivery.deliver(self, id, result.unwrap_or(""));

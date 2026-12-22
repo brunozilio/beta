@@ -9,12 +9,13 @@ use sdk::ports::Http;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use testkit::ScriptedHttp;
 
 const AGENT: &str = r##"#!/bin/sh
-[ "$1" = "title" ] && echo "$*" >> "$LOG.title" && exec cat > /dev/null
+[ "$1" = "title" ] && echo "$*" >> "$LOG.title" && { cat "$LOG.named" 2>/dev/null; exec cat > /dev/null; }
 echo "$*" >> "$LOG"
 env | grep _PERSON= >> "$LOG.person"
 prompt="$2"
@@ -131,10 +132,10 @@ fn noted(folder: &Scratch) -> crate::Noted {
 }
 
 fn opened(folder: &Scratch) -> Arc<Board> {
-    opened_with(folder, Arc::default())
+    opened_with(folder, Arc::new(ScriptedHttp::default()))
 }
 
-fn opened_with(folder: &Scratch, http: Arc<ScriptedHttp>) -> Arc<Board> {
+fn opened_with(folder: &Scratch, http: Arc<dyn Http>) -> Arc<Board> {
     for (name, script) in [("bin/agent", AGENT), ("bin/gh", GH)] {
         folder.write(name, script);
         let mode = fs::Permissions::from_mode(0o755);
@@ -146,6 +147,12 @@ fn opened_with(folder: &Scratch, http: Arc<ScriptedHttp>) -> Arc<Board> {
     environment.push(("PATH".to_string(), path));
     let log = folder.0.join("log").to_string_lossy().into_owned();
     environment.push(("LOG".to_string(), log));
+    for name in ["URL", "USER", "TOKEN"] {
+        let kept = folder.read(&format!("jira.{name}"));
+        if !kept.is_empty() {
+            environment.push((format!("JIRA_{name}"), kept));
+        }
+    }
     Board::open(Opening {
         home: folder.0.join("home"),
         program,
@@ -272,6 +279,13 @@ fn shows_what_changed(board: &Board, id: &str) {
     assert_eq!(files.to_json(), r#"{"files":["api/a.ts"]}"#);
 }
 
+fn waits_for_a_review(board: &Board, id: &str) {
+    waited(|| board.working() == 0);
+    let card = board.flow.card(id).unwrap();
+    assert!(!crate::reviewing::told(&card, "print").is_empty());
+    assert!(card.0.get("opinion").is_none() && !crate::owing::owing(&card));
+}
+
 fn heard_everything(log: &str) {
     assert!(log.contains(
         "gh pr create --base main --head task/task-000000-ship-it --title Ship it --body-file -"
@@ -310,6 +324,7 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
         ("https://g/1", "passing")
     );
     assert_eq!(list(&card, "trees")[0].get("pull"), Some(pull));
+    waits_for_a_review(board, &id);
     shows_what_changed(board, &id);
     heard_everything(&folder.read("log"));
     folder.write("log.state", "MERGED");
@@ -573,9 +588,8 @@ fn a_task_given_no_effort_keeps_none_of_its_own_and_runs_on_the_configured_one()
     assert!(
         folder
             .read("log")
-            .contains("--permission-mode plan --trust-workspace")
+            .contains("--permission-mode plan --effort low --trust-workspace")
     );
-    assert!(!folder.read("log").contains("--effort"));
     board.stop();
 }
 
@@ -604,6 +618,90 @@ fn a_task_runs_its_agents_on_what_was_chosen_for_it_and_starts_again_when_that_c
     call(&board, &admin(), (&route, r#"{"text":"go on"}"#));
     waited(|| folder.read("log").contains("--setting execute_effort=high"));
     assert_eq!(folder.read("log").matches(chosen).count(), 1);
+    board.stop();
+}
+
+fn accepted(name: &str, tiers: &str) -> (Bench, Value, usize) {
+    let bench = bench(name);
+    let (folder, board) = (&bench.folder, &bench.board);
+    folder.write("home/config.json", r#"{"model":"a:one","effort":"low"}"#);
+    waited(|| !board.console.models().is_empty());
+    let body = format!(r#"{{"title":"Save","start":true,"tiers":{tiers}}}"#);
+    let (_, made) = call(board, &admin(), ("POST /api/cards", &body));
+    let id = text(&made, "id").to_string();
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let before = folder.read("log").matches("-p ").count();
+    let route = format!("POST /api/cards/{id}/plan");
+    let (status, _) = call(board, &admin(), (&route, r#"{"choice":"accept"}"#));
+    assert_eq!(status, 200);
+    let card = until(board, &id, |card| {
+        text(card, "column") == "working" && text(card, "state") == "running"
+            || text(card, "column") == "review"
+    });
+    waited(|| {
+        let log = folder.read("log");
+        log.contains("\"verdict\"") || log.contains("The plan is approved")
+    });
+    let started = folder.read("log").matches("-p ").count() - before;
+    (bench, card, started)
+}
+
+#[test]
+fn a_plan_accepted_is_built_by_the_model_of_the_build_when_it_is_another() {
+    let tiers = r#"{"execute":{"model":"b:two","effort":"max"},"build_small":{"model":"b:two"}}"#;
+    let (bench, card, started) = accepted("handed", tiers);
+    assert_eq!(started, 1);
+    assert_eq!(text(&card, "planState"), "accepted");
+    let log = bench.folder.read("log");
+    let last = &log[log.rfind("-p ").unwrap()..];
+    assert!(last.contains("The plan is approved"), "{log}");
+    assert!(
+        log.contains("--model b:two") && log.contains("--effort max"),
+        "{log}"
+    );
+    assert!(log.contains("small_model=b:two") && !log.contains("\"verdict\""));
+    let verdicts = kinds(&card)
+        .iter()
+        .filter(|kind| **kind == "verdict")
+        .count();
+    assert_eq!(verdicts, 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_plan_accepted_goes_on_in_the_same_session_when_the_build_has_the_same_models() {
+    let same = r#"{"execute":{"model":"a:one","effort":"low"},"review":{"model":"off"}}"#;
+    let (bench, _, started) = accepted("same", same);
+    assert_eq!(started, 0);
+    let log = bench.folder.read("log");
+    assert!(log.contains("\"verdict\"") && !log.contains("=off"));
+    bench.board.stop();
+}
+
+#[test]
+fn a_model_chosen_with_a_command_while_building_is_the_build_s() {
+    let Bench { folder, board } = bench("built-model");
+    waited(|| !board.console.models().is_empty());
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", r#"{"title":"x"}"#));
+    let id = text(&made, "id").to_string();
+    board.flow.store.change(&id, |card| {
+        card.say("column", "review");
+        card.say("planState", "accepted");
+    });
+    let route = format!("POST /api/cards/{id}/message");
+    call(&board, &admin(), (&route, r#"{"text":"go on"}"#));
+    until(&board, &id, |card| kinds(card).contains(&"result"));
+    call(&board, &admin(), (&route, r#"{"text":"/model b:two"}"#));
+    let card = until(&board, &id, |card| {
+        let tiers = card.get("tiers").and_then(|tiers| tiers.get("execute"));
+        tiers.is_some_and(|build| text(build, "model") == "b:two")
+    });
+    assert_eq!(text(&card, "model"), "");
+    let before = folder.read("log").matches("-p ").count();
+    until(&board, &id, |card| text(card, "state") == "idle");
+    call(&board, &admin(), (&route, r#"{"text":"and more"}"#));
+    waited(|| folder.read("log").contains("and more"));
+    assert_eq!(folder.read("log").matches("-p ").count(), before);
     board.stop();
 }
 
@@ -1692,6 +1790,303 @@ fn delivered(folder: &Scratch, board: &Board) -> String {
     });
     folder.write("log", "");
     id
+}
+
+fn caught(folder: &Scratch, board: Arc<Board>, change: impl Fn(&mut crate::card::Card)) -> String {
+    let id = started(folder, &board);
+    until(&board, &id, |card| text(card, "state") == "waiting");
+    let line = format!("POST /api/cards/{id}/plan");
+    call(&board, &admin(), (&line, r#"{"choice":"accept"}"#));
+    until(&board, &id, |card| text(card, "column") == "review");
+    waited(|| board.working() == 0);
+    board.flow.store.change(&id, |card| {
+        let mut trees = crate::tasks::trees_of(card);
+        crate::value::set(&mut trees[0], "pull", Value::Null);
+        card.set("trees", Value::Array(trees));
+        card.set("pull", Value::Null);
+        card.set("added", crate::value::figure(0));
+        card.set("removed", crate::value::figure(0));
+        card.say("column", "working");
+        change(card);
+    });
+    board.stop();
+    folder.write("log", "");
+    id
+}
+
+fn openings(card: &Value) -> usize {
+    let items = list(card, "items").iter();
+    items.filter(|item| text(item, "event") == "opened").count()
+}
+
+#[test]
+fn a_server_stopped_right_after_a_turn_opens_the_pull_request_once_when_it_starts_again() {
+    let Bench { folder, board } = bench("owed");
+    let id = caught(&folder, board, |card| {
+        let ended = crate::runner::Ended {
+            ok: true,
+            ..Default::default()
+        };
+        crate::due::owe(card, &ended);
+    });
+    let board = opened(&folder);
+    let card = until(&board, &id, |card| text(card, "column") == "review");
+    assert_eq!(text(card.get("pull").unwrap(), "url"), "https://g/1");
+    assert_eq!(openings(&card), 2);
+    waited(|| board.working() == 0);
+    assert_eq!(folder.read("log").matches("gh pr create").count(), 1);
+    board.stop();
+    folder.write("log", "");
+    let again = opened(&folder);
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(folder.read("log").matches("gh pr create").count(), 0);
+    let card = until(&again, &id, |_| true);
+    assert_eq!((openings(&card), again.working()), (2, 0));
+}
+
+fn reopened(folder: &Scratch, board: &Arc<Board>, (id, name): (&str, &str)) -> Arc<Board> {
+    board.flow.store.change(id, |card| {
+        crate::owing::owe(card, name, crate::value::object(Vec::new()));
+    });
+    board.stop();
+    opened(folder)
+}
+
+fn paid_up(board: &Board, id: &str) -> crate::card::Card {
+    waited(|| board.working() == 0);
+    let card = board.flow.card(id).unwrap();
+    assert!(!crate::owing::owing(&card), "{}", card.0.to_json());
+    card
+}
+
+#[test]
+fn a_title_and_a_priority_asked_for_as_the_server_stopped_are_asked_again_and_never_replace_the_person_s()
+ {
+    use crate::value::string;
+    let Bench { folder, board } = bench("untitled");
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", r#"{"title":"Ship"}"#));
+    let id = text(&made, "id").to_string();
+    waited(|| board.working() == 0);
+    folder.write(
+        "log.named",
+        "{\"type\":\"result\",\"text\":\"Free shipping\",\"priority\":\"high\"}\n",
+    );
+    let given = |board: &Board, by: &str, ranked: (&str, &str)| {
+        board.flow.store.change(&id, |card| {
+            for (name, value) in [("title", "Ship"), ("titleBy", by)] {
+                card.set(name, string(value));
+            }
+            card.prioritize(ranked.0, ranked.1);
+        });
+    };
+    let told =
+        |card: &crate::card::Card| ["title", "priority"].map(|name| card.text(name).to_string());
+    given(&board, "request", ("none", ""));
+    let board = reopened(&folder, &board, (&id, crate::owing::TITLE));
+    assert_eq!(told(&paid_up(&board, &id)), ["Free shipping", "high"]);
+    given(&board, "hand", ("low", "hand"));
+    folder.write("log.title", "");
+    let board = reopened(&folder, &board, (&id, crate::owing::TITLE));
+    assert_eq!(told(&paid_up(&board, &id)), ["Ship", "low"]);
+    assert_eq!(folder.read("log.title"), "");
+    given(&board, "request", ("low", "hand"));
+    let board = reopened(&folder, &board, (&id, crate::owing::TITLE));
+    assert_eq!(told(&paid_up(&board, &id)), ["Free shipping", "low"]);
+    board.stop();
+}
+
+struct Tracked {
+    standing: String,
+    sent: std::sync::Mutex<Vec<(String, String)>>,
+}
+
+impl Tracked {
+    fn posts(&self, part: &str) -> usize {
+        let sent = self.sent.lock().unwrap();
+        let sent = sent.iter().filter(|(_, body)| !body.is_empty());
+        sent.filter(|(url, _)| url.ends_with(part)).count()
+    }
+}
+
+impl Http for Tracked {
+    fn post(
+        &self,
+        url: &str,
+        _: &sdk::ports::Headers,
+        body: &str,
+    ) -> Result<sdk::ports::Reply, String> {
+        let mut sent = self.sent.lock().unwrap();
+        sent.push((url.to_string(), body.to_string()));
+        let body = match url {
+            url if url.contains("fields=status,comment") => &self.standing,
+            url if url.ends_with("/transitions") && body.is_empty() => {
+                r#"{"transitions":[{"id":"4","name":"Go","to":{"name":"In Review"}}]}"#
+            }
+            _ => "{}",
+        };
+        Ok(sdk::ports::Reply {
+            status: 200,
+            body: body.to_string(),
+        })
+    }
+
+    fn get(&self, url: &str, headers: &sdk::ports::Headers) -> Result<sdk::ports::Reply, String> {
+        self.post(url, headers, "")
+    }
+
+    fn stream(
+        &self,
+        _: &str,
+        _: &sdk::ports::Headers,
+        _: &str,
+        _: sdk::ports::Chunks,
+    ) -> Result<sdk::ports::Head, String> {
+        Err("no stream".to_string())
+    }
+}
+
+const OPENED: &str = "Pull request opened by the agent: https://g/1";
+
+fn on_jira((status, category): (&str, &str), said: &str) -> (Arc<Tracked>, String) {
+    use crate::value::string;
+    let folder = Scratch::new("issue");
+    for (name, value) in [("URL", "https://jira.test"), ("USER", "u"), ("TOKEN", "t")] {
+        folder.write(&format!("jira.{name}"), value);
+    }
+    let http = Arc::new(Tracked {
+        standing: format!(
+            r#"{{"fields":{{"status":{{"name":"{status}","statusCategory":{{"key":"{category}"}}}},"comment":{{"comments":[{{"body":"{said}"}}]}}}}}}"#
+        ),
+        sent: std::sync::Mutex::default(),
+    });
+    let board = opened_with(&folder, http.clone());
+    let fields = vec![
+        ("source", string("jira")),
+        ("key", string("A-1")),
+        ("column", string("review")),
+        ("jiraStatus", string("In Progress")),
+    ];
+    let mut card = crate::card::Card::blank("a", fields);
+    crate::issuing::due(&mut card, crate::issuing::Stage::Reviewed, Some(OPENED));
+    board.flow.store.add(card, true);
+    board.stop();
+    assert_eq!(http.posts(""), 0);
+    let board = opened_with(&folder, http.clone());
+    let status = paid_up(&board, "a").text("jiraStatus").to_string();
+    board.stop();
+    let again = (http.posts("/transitions"), http.posts("/comment"));
+    let board = opened_with(&folder, http.clone());
+    paid_up(&board, "a");
+    board.stop();
+    assert_eq!((http.posts("/transitions"), http.posts("/comment")), again);
+    (http, status)
+}
+
+#[test]
+fn an_issue_left_behind_by_a_stop_is_moved_once_and_one_already_there_or_further_on_is_left() {
+    let (http, status) = on_jira(("In Progress", "indeterminate"), OPENED);
+    assert_eq!((http.posts("/transitions"), http.posts("/comment")), (1, 0));
+    assert_eq!(status, "In Review");
+    for there in [
+        ("In Review", "indeterminate"),
+        ("Released", "done"),
+        ("QA", "indeterminate"),
+    ] {
+        let (http, status) = on_jira(there, "something else");
+        assert_eq!((http.posts("/transitions"), http.posts("/comment")), (0, 1));
+        assert_eq!(status, there.0);
+    }
+}
+
+fn shipped(folder: &Scratch, board: &Arc<Board>, left: &str) -> (Arc<Board>, String, PathBuf) {
+    let id = started(folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let line = format!("POST /api/cards/{id}/plan");
+    call(board, &admin(), (&line, r#"{"choice":"accept"}"#));
+    until(board, &id, |card| text(card, "column") == "review");
+    waited(|| board.working() == 0);
+    let tree = PathBuf::from(text(&board.flow.card(&id).unwrap().0, "worktree")).join("api");
+    let run = |line: &[&str]| {
+        let ran = crate::testing::programs().run(line, &tree);
+        assert!(ran.ok, "{}", ran.err);
+    };
+    let head = crate::testing::programs().run(&["git", "rev-parse", "HEAD"], &tree);
+    let head = head.out.trim().to_string();
+    match left {
+        "uncommitted" => fs::write(tree.join("late.ts"), "late\n").unwrap(),
+        "unpushed" => {
+            fs::write(tree.join("late.ts"), "late\n").unwrap();
+            run(&["git", "add", "late.ts"]);
+            run(&["git", "commit", "-q", "-m", "late"]);
+        }
+        "squashed" => {
+            let branch = "task/task-000000-ship-it";
+            run(&["git", "push", "-q", "origin", "--delete", branch]);
+        }
+        _ => {}
+    }
+    board.flow.store.change(&id, |card| {
+        let mut trees = crate::tasks::trees_of(card);
+        let mut pull = trees[0].get("pull").unwrap().clone();
+        crate::value::set(&mut pull, "state", crate::value::string("MERGED"));
+        if left == "squashed" {
+            crate::value::set(&mut pull, "head", crate::value::string(&head));
+        }
+        crate::value::set(&mut trees[0], "pull", pull);
+        card.set("trees", Value::Array(trees));
+        card.say("column", "done");
+    });
+    let board = reopened(folder, board, (&id, crate::owing::FOLDER));
+    (board, id, tree)
+}
+
+#[test]
+fn the_folder_of_a_merged_task_goes_after_a_stop_unless_it_holds_work_found_nowhere_else() {
+    for (left, kept) in [
+        ("clean", false),
+        ("squashed", false),
+        ("uncommitted", true),
+        ("unpushed", true),
+    ] {
+        let Bench { folder, board } = bench(left);
+        let (board, id, tree) = shipped(&folder, &board, left);
+        paid_up(&board, &id);
+        assert_eq!(tree.exists(), kept, "{left}");
+        assert_eq!(tree.join("late.ts").exists(), kept, "{left}");
+        board.stop();
+    }
+}
+
+#[test]
+fn a_task_caught_before_this_was_kept_is_only_measured_and_offered_its_pull_request() {
+    let Bench { folder, board } = bench("offered");
+    let id = caught(&folder, board, |_| {});
+    let board = opened(&folder);
+    let card = until(&board, &id, |card| whole(card, "added") == Some(1));
+    assert_eq!(text(&card, "column"), "working");
+    assert!(!folder.read("log").contains("gh pr create"));
+    let line = format!("POST /api/cards/{id}/deliver");
+    assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
+    waited(|| board.working() == 0);
+    let card = until(&board, &id, |card| text(card, "column") == "review");
+    assert_eq!(openings(&card), 2);
+}
+
+#[test]
+fn a_plan_approved_as_the_server_stopped_is_built_when_the_person_tries_again() {
+    let Bench { folder, board } = bench("approved");
+    let id = caught(&folder, board, |card| {
+        crate::starting::begin(card, ("The plan is approved: ship it", &[]));
+    });
+    let board = opened(&folder);
+    let card = until(&board, &id, |card| text(card, "state") == "failed");
+    let last = text(list(&card, "items").last().unwrap(), "text");
+    assert!(last.starts_with("The server stopped"), "{last}");
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(!folder.read("log").contains("The plan is approved"));
+    let line = format!("POST /api/cards/{id}/start");
+    assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
+    waited(|| folder.read("log").contains("The plan is approved: ship it"));
 }
 
 #[test]

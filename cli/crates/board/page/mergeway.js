@@ -29,6 +29,12 @@ export async function mergePulls(id) {
   return done;
 }
 
+export async function openPull(id) {
+  const done = await attempt(() => api("POST", `/api/cards/${id}/deliver`));
+  if (done?.pull) toast(t("Pull request #{} opened", done.pull.number));
+  return done;
+}
+
 export function askFix(id, what) {
   return attempt(() => api("POST", `/api/cards/${id}/fix`, { what }));
 }

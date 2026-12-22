@@ -1,6 +1,6 @@
 use super::args::Asked;
 use super::front::{Printer, object, text};
-use harness::{Session, Spent};
+use harness::{Session, Spend};
 use json::Value;
 use sdk::ports::{Clock, Shell};
 use std::io::Write;
@@ -133,7 +133,8 @@ fn number(value: u64) -> Value {
     Value::Number(value as f64)
 }
 
-fn usage(total: &Spent) -> Value {
+pub(super) fn usage(spend: &Spend) -> Value {
+    let total = spend.total();
     let mut fields = vec![
         ("calls", number(total.calls)),
         ("input", number(total.input)),
@@ -141,6 +142,10 @@ fn usage(total: &Spent) -> Value {
         ("cache_read", number(total.cache_read)),
         ("cache_write", number(total.cache_write)),
         ("cost", Value::Number(total.cost.unwrap_or(0.0))),
+        (
+            "priced",
+            Value::Bool(spend.calls().iter().all(|call| call.cost.is_some())),
+        ),
     ];
     fields.extend(
         total
@@ -167,7 +172,7 @@ pub(super) fn summary(
         ("text", text(answer)),
         ("session", text(session.id())),
         ("duration_ms", Value::Number(took as f64)),
-        ("usage", usage(&spend.total())),
+        ("usage", usage(&spend)),
         (
             "models",
             counted(models.map(|spent| (spent.part, spent.calls))),

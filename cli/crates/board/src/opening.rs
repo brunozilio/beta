@@ -49,7 +49,11 @@ impl Heed for Tasks {
     }
 
     fn turned(&self, id: &str, ended: &Ended) {
-        self.0.turned(id, ended);
+        self.0.followed_up(id, ended);
+    }
+
+    fn owes(&self) -> bool {
+        true
     }
 
     fn offered(&self, event: &Value) {
@@ -60,18 +64,8 @@ impl Heed for Tasks {
         self.0.lent_for(id)
     }
 
-    fn chose(&self, id: &str, (model, effort): (&str, &str)) -> bool {
-        let card = self.0.store.get(id);
-        let usual = card.map(|card| self.0.default_model(&card));
-        let model = match usual.as_deref() == Some(model) {
-            true => "",
-            false => model,
-        };
-        self.0.store.change(id, |card| {
-            card.say("model", model);
-            card.say("effort", effort);
-        });
-        true
+    fn chose(&self, id: &str, chosen: (&str, &str)) -> Option<Vec<String>> {
+        self.0.chose(id, chosen)
     }
 }
 
@@ -123,6 +117,7 @@ impl Board {
             noted: Arc::clone(&noted),
             roster,
             readers: Arc::default(),
+            errands: Arc::default(),
             people: Arc::clone(&people),
         });
         flow.runner.agents.kept_in(flow.data.join("agents"));
@@ -153,11 +148,14 @@ impl Board {
 
     fn begin(self: &Arc<Self>, stopped: Receiver<()>) -> Result<(), String> {
         self.adopt()?;
+        self.flow.staged();
         let heed: Arc<dyn Heed> = Arc::new(Tasks(self.flow.clone(), self.console.clone()));
         self.flow.runner.heeded_by(Arc::downgrade(&heed));
         let settings = self.settings();
         self.connect(settings.jira.clone());
         self.console.start(&settings.effort)?;
+        self.flow.reckon();
+        self.flow.recover();
         let (flow, console) = (self.flow.clone(), self.console.clone());
         let mine = Arc::clone(&self.mine);
         thread::spawn(move || {

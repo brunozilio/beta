@@ -15,13 +15,14 @@ import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
 import { avatar } from "./avatar.js";
 import { BRIEF } from "./stages.js";
+import { fileLine, files, namesOf, stretchesOf } from "./filed.js";
 import { verdict } from "./exits.js";
 import { fixNow } from "./pulls.js";
 import { slot } from "./slots.js";
 import { detailOf, permitted, refused, spoken, within, wordsOf } from "./permitted.js";
 import { planDoc } from "./plandoc.js";
 import { planName } from "./planview.js";
-import { testsSaid } from "./summary.js";
+import { broke, testsSaid } from "./summary.js";
 import { mark as taskMark } from "./taskmarks.js";
 import { GLYPHS, labelOf, verbOf } from "./verbs.js";
 import { many, t } from "./words.js";
@@ -49,7 +50,7 @@ function row({ mark, tone = "", lead, name, code, full, dim, count, aside, fault
   const why = fault?.why && !open ? h("span.tl-why", {}, fault.why) : null;
   const parts = [
     h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, typeof mark === "string" ? glyph(mark) : mark),
-    h("span.tl-what", {}, h("span.tl-lead", {}, lead), name ? h("span.tl-name", {}, name) : null, code ? h("span.code", { "data-full": full && full !== code ? full : null }, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
+    h("span.tl-what", {}, lead ? h("span.tl-lead", {}, lead) : null, name ? h("span.tl-name", {}, name) : null, code ? h("span.code", { "data-full": full && full !== code ? full : null }, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
     aside || (fault && !(open && fault.within) ? side(fault.text, fault.tone) : null) || (count ? h("span.tl-side.count", {}, count) : null),
     onToggle ? h(`span.tl-caret${open ? ".open" : ""}${moved ? ".moved" : ""}`, {}, glyph("chevron", 12)) : null,
     why,
@@ -154,8 +155,8 @@ function jobSaid(job, live) {
   const last = lastLine(job.text);
   if (job.polling || (job.state === "running" && live)) return { text: t("Running…"), tone: "" };
   if (job.state === "stopped") return { text: t("Stopped|state"), tone: "" };
-  if (job.exit && !job.tests?.failed) return { text: t("Exit {}", job.exit), tone: "bad" };
-  if (job.tests && !(printedExit(last) && !job.tests.failed)) return testsSaid(job.tests);
+  if (job.exit && !(job.tests && broke(job.tests))) return { text: t("Exit {}", job.exit), tone: "bad" };
+  if (job.tests && !(printedExit(last) && !broke(job.tests))) return testsSaid(job.tests);
   return { text: job.state ? last : t("In the background"), tone: "" };
 }
 
@@ -173,7 +174,7 @@ function command(item, ctx, verb, card, job) {
   const text = String((repl ? input.code : input.command) ?? "");
   const ask = ctx.asks?.get(item.id);
   const tests = job ? job.tests : item.tests;
-  const said = job ? jobSaid(job, isRunning(card)) : tests && item.status !== "running" && (item.status !== "failed" || tests.failed) ? testsSaid(tests) : outcome(item);
+  const said = job ? jobSaid(job, isRunning(card)) : tests && item.status !== "running" && (item.status !== "failed" || broke(tests)) ? testsSaid(tests) : outcome(item);
   const printed = job?.text ? { ...item, output: job.text, told: "" } : item;
   const copy = String(printed.output ?? "").trim() || text;
   const body = () => codeCard({ className: "inset", label: labelOf(item), copy, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, verdict(printed), output(printed, ctx)) });
@@ -539,12 +540,15 @@ function lay(card, ctx, to, planned, live = false) {
   const drawn = [];
   items.slice(0, to).forEach((item, index) => {
     if (planned > 0 && index < planned) return;
+    const given = ctx.asks.get(item.id);
+    if (files(item, ctx.asking) && !(given && (spoken(given) || refused(given)))) return void drawn.push({ item, path: relative(pathOf(item), ctx.root) });
     const node = made(item, index);
     if (!node) return;
     const ask = ctx.asks.get(item.id);
     drawn.push({ item, node, stands: Boolean(ask && spoken(ask)) });
   });
-  return runsOf(drawn, { live, asking: ctx.asking }).flatMap((run) => (run.grouped ? explored(run, ctx, { entry, renewed, joined, keep }) : run.list.map((each) => each.node)));
+  const tools = { entry, renewed, joined, keep, took, row, step, moves: (id) => moving === id, turned: (id) => (toggled = id) };
+  return stretchesOf(drawn, { live, asking: ctx.asking }).flatMap((run) => (run.items ? fileLine(run, ctx, tools) : run.grouped ? explored(run, ctx, tools) : run.list.map((each) => each.node)));
 }
 
 export function timeline(card, ctx) {
@@ -556,7 +560,10 @@ export function timeline(card, ctx) {
   ctx.asks = permitted(items);
   ctx.answered = new Set([...ctx.asks.values()].map((ask) => ask.id));
   ctx.asking = waiting?.tool || "";
-  ctx.own = openByItself(items, ctx.near?.());
+  const near = ctx.near?.();
+  ctx.own = openByItself(items.filter((item) => !files(item)), near);
+  ctx.beheld = ctx.reads?.() ? near : null;
+  ctx.names = namesOf(items, ctx.root);
   const held = ctx.plain ? null : ctx.waiting?.(card) || null;
   ctx.held = Boolean(held);
   const main = !ctx.plain && !ctx.apart;

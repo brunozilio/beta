@@ -1,10 +1,10 @@
-use super::{kept, laid, read, settings};
+use super::{kept, laid, read, settings, split};
 use crate::testing::parsed;
 
 #[test]
-fn a_task_keeps_only_known_agents_models_and_efforts() {
+fn a_task_keeps_only_known_stages_models_and_efforts() {
     let given = parsed(
-        r#"{"review":{"model":"b:two","effort":"max"},"small":{"model":"c:gone","effort":"huge"},"execute":{"effort":"low"},"main":{"model":"b:two"}}"#,
+        r#"{"review":{"model":"b:two","effort":"max"},"plan_small":{"model":"c:gone","effort":"huge"},"execute":{"effort":"low"},"main":{"model":"b:two"}}"#,
     );
     assert_eq!(
         read(&given, |model| model == "b:two").to_json(),
@@ -14,23 +14,26 @@ fn a_task_keeps_only_known_agents_models_and_efforts() {
 }
 
 #[test]
-fn what_a_task_chose_reaches_the_agent_as_settings_of_that_run() {
-    let tiers = parsed(r#"{"review":{"model":"b:two","effort":"max"},"execute":{"effort":"low"}}"#);
+fn only_the_review_may_go_without_a_model() {
+    let off = r#"{"review":{"model":"off"},"execute":{"model":"off"}}"#;
+    let kept = read(&parsed(off), |_| false).to_json();
+    assert_eq!(kept, r#"{"review":{"model":"off"}}"#);
+    assert_eq!(settings("review", ("off", "high")), ["review_effort=high"]);
+}
+
+#[test]
+fn the_one_small_model_of_before_serves_both_stages_until_each_has_its_own() {
+    let old = r#"{"small":{"model":"a:one","effort":"low"},"build_small":{"model":"b:two"}}"#;
     assert_eq!(
-        settings(&tiers),
-        [
-            "execute_effort=low",
-            "review_model=b:two",
-            "review_effort=max"
-        ]
+        split(&parsed(old)).to_json(),
+        r#"{"plan_small":{"model":"a:one","effort":"low"},"build_small":{"model":"b:two","effort":"low"}}"#
     );
-    assert!(settings(&parsed("null")).is_empty());
 }
 
 #[test]
 fn a_person_s_own_choices_lie_over_the_server_s_part_by_part() {
     let mut shared = kept(&parsed(
-        r#"{"small_model":"a:one","small_effort":"low","review_model":""}"#,
+        r#"{"small_model":"a:one","small_effort":"low","review_model":"","plan_small_model":"a:one"}"#,
     ));
     let own = kept(&parsed(
         r#"{"small_effort":"high","execute_model":"b:two"}"#,
@@ -38,6 +41,6 @@ fn a_person_s_own_choices_lie_over_the_server_s_part_by_part() {
     laid(&own, &mut shared);
     assert_eq!(
         shared.to_json(),
-        r#"{"small":{"model":"a:one","effort":"high"},"execute":{"model":"b:two"}}"#
+        r#"{"small":{"model":"a:one","effort":"high"},"plan_small":{"model":"a:one","effort":"high"},"execute":{"model":"b:two"}}"#
     );
 }

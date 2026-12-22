@@ -1,6 +1,7 @@
 use crate::asks::halted;
 use crate::clock;
 use crate::fixing::settling;
+use crate::leading::STAGED;
 use crate::machine::now;
 use crate::stays;
 use crate::value::{figure, list, object, set, string, text, within};
@@ -86,6 +87,7 @@ impl Card {
             empty("priorityBy"),
             ("items", Value::Array(Vec::new())),
             (clock::FIELD, clock::first()),
+            (STAGED, Value::Bool(true)),
             ("added", figure(0)),
             ("removed", figure(0)),
             ("createdAt", at.clone()),

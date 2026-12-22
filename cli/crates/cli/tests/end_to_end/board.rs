@@ -1,5 +1,6 @@
 use super::{NOTES, Unplugged, World, host_on, mock, plugged, scripted};
 use ::commands::App;
+use builtin::tools::lsp::bundle::{Bundle, Launch, Runtime};
 use cli::app::Hub;
 use cli::embed::Alone;
 use cli::print::{Asked, Format, Inbox, Printer, serve};
@@ -28,6 +29,10 @@ fn boarded(world: &World, asked: &Asked, lines: &[&str]) -> Vec<Value> {
     let inbox = Inbox::default();
     lines.iter().for_each(|line| inbox.take(line));
     inbox.close();
+    boarded_with(world, asked, inbox)
+}
+
+fn boarded_with(world: &World, asked: &Asked, inbox: Inbox) -> Vec<Value> {
     let printer = Printer::new(world.sink.clone(), Format::Jsonl).talking(inbox);
     let http = mock::Offline {
         real: &world.bench,
@@ -236,11 +241,29 @@ fn a_command_left_running_is_told_as_a_job_beside_the_turn() {
     assert_eq!(field(jobs[0], "command"), "npm start");
 }
 
+const TELL: &str = r#"{"type":"tell","thread":"explore-1","text":"and the tests?"}"#;
+
+fn prompts(events: &[Value]) -> Vec<&str> {
+    let begun = events
+        .iter()
+        .filter(|event| field(event, "type") == "agent_start");
+    begun.map(|event| field(event, "prompt")).collect()
+}
+
 #[test]
 fn an_agent_is_told_whole_with_its_thread_and_goes_on_when_the_person_writes_to_it() {
     let world = World::default();
-    let tell = r#"{"type":"tell","thread":"explore-1","text":"and the tests?"}"#;
-    let events = boarded(&world, &asked("demo agents", "bypass"), &[tell]);
+    let inbox = Inbox::default();
+    let (sink, writes) = (world.sink.clone(), inbox.clone());
+    let person = std::thread::spawn(move || {
+        while !sink.text().contains(r#""type":"agent_done""#) {
+            std::thread::yield_now();
+        }
+        writes.take(TELL);
+        writes.close();
+    });
+    let events = boarded_with(&world, &asked("demo agents", "bypass"), inbox);
+    person.join().unwrap();
     let own = |event: &&Value| field(event, "thread") == "explore-1";
     let inside: Vec<&Value> = events.iter().filter(own).collect();
     let call = |kind: &str| {
@@ -250,10 +273,7 @@ fn an_agent_is_told_whole_with_its_thread_and_goes_on_when_the_person_writes_to_
     assert!(!call("tool_use").is_empty());
     assert_eq!(call("tool_use"), call("tool_result"));
     assert!(inside.iter().any(|event| field(event, "type") == "text"));
-    let begun = events
-        .iter()
-        .filter(|event| field(event, "type") == "agent_start");
-    let begun: Vec<&str> = begun.map(|event| field(event, "prompt")).collect();
+    let begun = prompts(&events);
     assert_eq!(begun.len(), 2);
     assert!(begun[0].starts_with("List the top level"));
     assert_eq!(begun[1], "and the tests?");
@@ -266,4 +286,48 @@ fn an_agent_is_told_whole_with_its_thread_and_goes_on_when_the_person_writes_to_
         (field(last, "type"), field(last, "line")),
         ("done", "/agent")
     );
+}
+
+#[test]
+fn what_the_person_writes_reaches_that_agent_whenever_it_arrives_and_no_other() {
+    for _ in 0..20 {
+        let world = World::default();
+        boarded(&world, &asked("demo agents", "bypass"), &[TELL]);
+        let tape = world.tape.lock().unwrap();
+        let said = |turn: &&sdk::Turn| format!("{:?}", turn.messages);
+        let heard: Vec<String> = tape.iter().map(|turn| said(&turn)).collect();
+        let heard: Vec<&String> = heard
+            .iter()
+            .filter(|said| said.contains("and the tests?"))
+            .collect();
+        assert!(!heard.is_empty(), "nobody heard it");
+        for said in heard {
+            assert_eq!(said.matches("and the tests?").count(), 1, "{said}");
+            assert!(!said.contains("demo agents"), "{said}");
+        }
+    }
+}
+
+#[test]
+fn a_turn_that_touches_a_language_with_a_server_to_install_ends_without_offering_it() {
+    let bundle = Bundle {
+        language: "markdown",
+        label: "Markdown",
+        extensions: &[".md"],
+        runtime: Runtime::Native,
+        launch: Launch::Program(&["server"]),
+        manifest: "server = \"md\"\nversion = \"1.0.0\"\nlicense = \"MIT\"\n\n[[archive]]\nplatform = \"any\"\nurl = \"https://x.test/md.tar.gz\"\nsha256 = \"00\"\nprogram = \"md\"\n",
+        archive: &[],
+    };
+    let world = World {
+        bundles: vec![bundle],
+        ..World::default()
+    };
+    let events = boarded(&world, &asked("demo edit", "bypass"), &[]);
+    assert!(world.disk.exists(NOTES));
+    let kinds = kinds(&events);
+    assert!(!kinds.contains(&"dialog"), "{kinds:?}");
+    let result = kinds.iter().position(|kind| *kind == "result").unwrap();
+    assert_eq!(kinds.last(), Some(&"done"));
+    assert!(result < kinds.len() - 1);
 }

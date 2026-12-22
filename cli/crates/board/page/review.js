@@ -12,7 +12,7 @@ import { changesView, flowsView, reviewed, tabsOf, tabsView } from "./reviewmap.
 import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
 import { createPullBlock } from "./pullblock.js";
-import { FIXES, pullNext } from "./pulls.js";
+import { FIXES, inReview, pullNext } from "./pulls.js";
 import { askFix } from "./mergeway.js";
 import { createStep, keepFocus, nextOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
@@ -59,6 +59,23 @@ export function mountReview(root, id, pane, tools) {
   const can = () => Boolean(state.may?.approve);
   const isViewed = reading.viewed;
   const cluster = reading.cluster;
+  let finishing = "";
+
+  async function finish(on) {
+    const card = current();
+    const print = view.print;
+    if (!can() || !print || card?.gate?.print !== print || finishing === `${print}:${on}`) return;
+    finishing = `${print}:${on}`;
+    const done = await attempt(() => api("POST", `/api/cards/${id}/reviewed`, { print, on }));
+    if (done) adopt(done);
+  }
+
+  function marked() {
+    const { done, all } = reading.counted();
+    const whole = all > 0 && done >= all;
+    if (whole && inReview(current())) finish(true);
+    if (!whole && current()?.gate?.done && current().gate.done === view.print) finish(false);
+  }
 
   function fresh(kept) {
     const was = kept.fresh;
@@ -126,6 +143,7 @@ export function mountReview(root, id, pane, tools) {
     stale: (path) => Boolean(cluster()?.stale.includes(path)),
     setViewed: (path, on) => {
       reading.mark([path], on);
+      marked();
       pane.stages();
       paintHead();
       paintTop(current());
@@ -172,6 +190,7 @@ export function mountReview(root, id, pane, tools) {
     const paths = now.files.map((file) => file.path);
     const undo = reviewed(now, isViewed);
     reading.mark(paths, !undo);
+    marked();
     if (undo) return showCluster(true);
     if (tab === "code") listed.shut(paths);
     const next = reading.clusters.findIndex((each) => !reviewed(each, isViewed));
@@ -475,6 +494,7 @@ export function mountReview(root, id, pane, tools) {
     if (lastRead === "running" && opinion === "done") toast(t("Second opinion ready"));
     lastRead = opinion;
     paintBody(card);
+    if (reading.files.length && view.print === card.gate?.print && inReview(card)) marked();
     paintTalk();
     paintTop(card);
     paintSide(card);

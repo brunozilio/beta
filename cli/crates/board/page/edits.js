@@ -78,6 +78,18 @@ function linesView(item, rows, shown, ctx) {
   ];
 }
 
+export function fileCard({ path, items }, ctx) {
+  const { dir } = split(path);
+  const out = ctx.reviewFile ? h("button.icon-btn", { type: "button", "aria-label": t("Open in review"), "data-tip": t("Open in review"), "data-side": "top", "data-focus": `out:${items[0].id}`, onclick: () => ctx.reviewFile(path) }, glyph("out")) : null;
+  const parts = items.map((item) => [item, changeKept(item).rows]).filter(([, rows]) => rows.length);
+  return h(
+    "section.codecard.inset.ed-card",
+    { "aria-label": path },
+    dir || out ? h("header.ed-head", {}, h("span.ed-dir", {}, dir), out) : null,
+    parts.map(([item, rows]) => h("div.ed-part", {}, linesView(item, rows, path, ctx))),
+  );
+}
+
 function markOf(item) {
   if (item.status === "running") return working();
   return glyph(item.status === "failed" ? "fail" : "doc");

@@ -28,7 +28,6 @@
 .stage-model:focus-visible, .mode:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .stage-model[aria-expanded="true"] { background: var(--bg-selected); color: var(--text); }
 .stage-model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.stage-beside { flex: none; display: inline-flex; }
 .stages-foot { position: sticky; bottom: -16px; z-index: 1; margin: auto -8px -16px; padding: 24px 10px 14px; background: linear-gradient(to bottom, transparent, var(--bg-panel) 16px); }
 .modes { display: grid; grid-template-columns: repeat(3, auto); padding: 3px; border-radius: 11px; background: var(--bg-selected); }
 .mode { min-width: 0; height: 28px; padding: 0 4px; border-radius: 8px; font-size: var(--type-meta); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
@@ -48,7 +47,10 @@
 .step-i { flex: none; width: 16px; height: 16px; display: grid; place-items: center; color: var(--text-3); }
 .step.done .step-i { color: var(--unread); }
 .step.need .step-i { color: var(--wait); }
-.step.work .step-i { color: var(--text-2); }
+.step.work .step-i { color: var(--unread); }
+.step-live { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) { .step-live { animation: breathe 1.6s ease-in-out infinite; } }
+@media (forced-colors: active) { .step-live, .step-dot { forced-color-adjust: none; background: CanvasText; } }
 .step.fail .step-i { color: var(--stop); }
 
 @property --fill { syntax: "<percentage>"; inherits: false; initial-value: 100%; }

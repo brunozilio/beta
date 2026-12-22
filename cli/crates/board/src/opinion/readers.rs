@@ -56,6 +56,10 @@ impl Readers {
         self.taken(|live| live.until <= now)
     }
 
+    pub fn closing(&self) -> bool {
+        self.closing.load(Ordering::SeqCst)
+    }
+
     pub fn close(&self) -> Vec<Reading> {
         self.closing.store(true, Ordering::SeqCst);
         self.taken(|_| true)

@@ -7,6 +7,7 @@ use crate::machine::{Programs, now};
 use crate::mapping;
 use crate::people::Person;
 use crate::snippet::placed;
+use crate::starting::begun;
 use crate::store::Store;
 use crate::tally;
 use crate::value::{figure, string, text};
@@ -58,14 +59,18 @@ pub trait Heed: Send + Sync {
 
     fn turned(&self, _id: &str, _ended: &Ended) {}
 
+    fn owes(&self) -> bool {
+        false
+    }
+
     fn offered(&self, _event: &Value) {}
 
     fn person(&self, _id: &str) -> Result<Option<String>, String> {
         Ok(None)
     }
 
-    fn chose(&self, _id: &str, _chosen: (&str, &str)) -> bool {
-        false
+    fn chose(&self, _id: &str, _chosen: (&str, &str)) -> Option<Vec<String>> {
+        None
     }
 }
 
@@ -193,6 +198,7 @@ impl Runner {
             if !running {
                 card.set("startedAt", figure(now()));
             }
+            begun(card);
             card.say("state", "running");
             card.say("mode", &turn.mode);
         });
@@ -243,9 +249,9 @@ impl Runner {
         let Some(heed) = self.heed() else {
             return;
         };
-        if heed.chose(live.0, (&now.0, &now.1)) {
+        if let Some(tiers) = heed.chose(live.0, (&now.0, &now.1)) {
             self.with_live(live, |live| {
-                (live.model, live.effort) = now;
+                (live.model, live.effort, live.tiers) = (now.0, now.1, tiers);
             });
         }
     }

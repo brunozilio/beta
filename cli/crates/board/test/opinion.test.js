@@ -110,7 +110,7 @@ test("changes that moved on mark it outdated, claim no agreement and offer to as
 test("a failure says why and offers to ask again", () => {
   const { text } = shown({ state: "failed", model: "grok:grok-4.5", at: Date.now(), error: "sign in first" });
   assert.equal(text(".rv-op-error"), "sign in first");
-  assert.match(text(".rv-op-go"), /Ask again/);
+  assert.match(text(".rv-op-go"), /Try again/);
 });
 
 test("the model chosen before reads again only while it is still offered", () => {

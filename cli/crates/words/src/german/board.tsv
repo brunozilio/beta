@@ -634,7 +634,7 @@ No longer applies	Gilt nicht mehr
 Own tasks only	Nur eigene Aufgaben
 {} since {}	{} seit {}
 Main|agent	Haupt
-Execute|agent	Ausführung
+No model	Kein Modell
 Small|agent	Klein
 Default|effort	Standard
 Kept planning with changes	Weiter geplant, mit Änderungen
@@ -988,3 +988,10 @@ Differs	Es gibt Unterschiede
 wrote to an agent	hat einem Agenten geschrieben
 Suggested priority	Vorgeschlagene Priorität
 suggested the task's priority	hat die Priorität der Aufgabe vorgeschlagen
+finished a review	hat ein Review abgeschlossen
+reopened a review	hat ein Review wieder geöffnet
+{} finding	{} Befund
+{} findings	{} Befunde
+Reading failed	Lesen fehlgeschlagen
+Passed|tests	Bestanden
+Failed|tests	Fehlgeschlagen

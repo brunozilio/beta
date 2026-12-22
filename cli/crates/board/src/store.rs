@@ -1,11 +1,7 @@
-use crate::card::{Card, LEFT, spoken};
-use crate::clock;
-use crate::exits::settled;
-use crate::fixing::dropped;
-use crate::jobs::lost;
+use crate::card::Card;
 use crate::machine::now;
-use crate::opinion;
 use crate::value::{figure, object, string};
+use crate::waking::woken;
 use json::Value;
 use std::collections::HashMap;
 use std::fs::{self, DirBuilder, OpenOptions};
@@ -105,33 +101,6 @@ fn read(file: &Path) -> Result<Vec<Card>, String> {
         return Err(unread("it is not a list".to_string()));
     };
     Ok(cards.into_iter().map(Card).map(woken).collect())
-}
-
-fn woken(mut card: Card) -> Card {
-    clock::woken(&mut card.0);
-    let planned = card.is("state", "waiting") && card.is("planState", "pending");
-    let working = card.works() && !planned;
-    if working {
-        card.say("state", "failed");
-    }
-    if card.is("state", "waiting") && !planned {
-        card.say("state", "idle");
-    }
-    card.items_with(|items| settled(items));
-    opinion::woken(&mut card);
-    dropped(&mut card);
-    lost(&mut card);
-    if working {
-        card.push(spoken("error", LEFT));
-    }
-    let session = card.0.get("session");
-    if session.is_none_or(|each| *each == Value::Null) {
-        card.say("session", "");
-    }
-    if !card.allows_edits() {
-        card.set("allowEdits", Value::Bool(false));
-    }
-    card
 }
 
 fn sorted(cards: &[Card]) -> Vec<Card> {

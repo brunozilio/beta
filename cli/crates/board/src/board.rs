@@ -206,6 +206,7 @@ impl Board {
             return;
         }
         self.flow.close_readers();
+        self.flow.settled();
         self.flow.runner.stop();
         self.console.close();
         self.mine.close();

@@ -1,26 +1,28 @@
 use crate::card::Card;
 use crate::deploys;
-use crate::flow::{FINISHED, Flow};
+use crate::flow::Flow;
 use crate::following::{Following, followed};
 use crate::git;
 use crate::github;
 use crate::guarding::busy;
+use crate::issuing::{self, Stage};
 use crate::jira::Tracker;
 use crate::machine::now;
+use crate::owing::{FOLDER, READING, owe};
 use crate::prompts::describing;
 use crate::pulls;
+use crate::reviewing::{gated, opens};
 use crate::settings::{Settings, load};
 use crate::syncing;
 use crate::tasks::{self, home_of, path_of, trees_of};
 use crate::titles;
 use crate::trouble::{noticed, open};
-use crate::value::{figure, said, set, string, text};
+use crate::value::{figure, object, said, set, string, text};
 use json::Value;
 use std::path::PathBuf;
 
 const UNRESOLVED: &str =
     "The merge still has conflicts, so nothing was pushed; ask the agent to finish it";
-const REVIEWED: [&str; 4] = ["In Review", "Code Review", "Em revisão", "Review"];
 
 pub struct Delivery {
     pub tracker: Tracker,
@@ -65,32 +67,6 @@ fn pushed(tree: &mut Value, mut seen: Value, head: &str) {
 impl Delivery {
     pub fn settings(&self, flow: &Flow) -> Settings {
         load(&flow.programs, &self.home, &flow.data)
-    }
-
-    pub fn track(&self, flow: &Flow, id: &str, (names, words): (&[&str], Option<&str>)) {
-        let Ok(card) = flow.card(id) else {
-            return;
-        };
-        if !card.is("source", "jira") {
-            return;
-        }
-        let jira = match flow.issues_for(&card) {
-            Ok(Some(jira)) => jira,
-            Ok(None) => return,
-            Err(why) => return flow.note(id, &why),
-        };
-        let key = card.text("key");
-        let said = words.map_or(Ok(()), |words| self.tracker.comment(&jira, key, words));
-        let moved = said.and_then(|()| self.tracker.transition(&jira, key, names));
-        match moved {
-            Ok(Some(status)) => {
-                flow.did(id, "issue move", &[("issue", key), ("status", &status)]);
-                flow.store
-                    .change(id, |card| card.say("jiraStatus", &status));
-            }
-            Ok(None) => {}
-            Err(why) => flow.note(id, &why),
-        }
     }
 
     pub fn measure(&self, flow: &Flow, id: &str) -> Result<(), String> {
@@ -144,7 +120,12 @@ impl Delivery {
         }
         let mut opened = Vec::new();
         let opener = flow.opener(&card);
+        let mut before = false;
         for at in 0..trees.len() {
+            if pull(&trees[at]).is_some() {
+                before = true;
+                continue;
+            }
             let Some(made) = self.opened(flow, &card, (&trees[at], summary))? else {
                 continue;
             };
@@ -161,20 +142,28 @@ impl Delivery {
                 card.push(told);
             });
         }
-        if opened.is_empty() {
+        if opened.is_empty() && !before {
             flow.note(
                 id,
                 "No commits on the branch, so no pull request was opened",
             );
             return Ok(());
         }
+        let words = format!("Pull request opened by the agent: {}", opened.join(" "));
+        let words = (!opened.is_empty()).then_some(words.as_str());
         flow.store.change(id, |card| {
             noticed(card);
             card.say("column", "review");
+            issuing::due(card, Stage::Reviewed, words);
+            if words.is_some() {
+                opens(card);
+            }
+            if gated(card) {
+                owe(card, READING, object(Vec::new()));
+            }
         });
         self.following.soon(id);
-        let words = format!("Pull request opened by the agent: {}", opened.join(" "));
-        self.track(flow, id, (&REVIEWED, Some(&words)));
+        flow.issue_moved(id, false);
         Ok(())
     }
 
@@ -214,6 +203,9 @@ impl Delivery {
             }
             learned.into_iter().for_each(|each| card.push(each));
             noticed(card);
+            if gated(card) {
+                owe(card, READING, object(Vec::new()));
+            }
         });
         self.following.soon(id);
         Ok(())
@@ -271,6 +263,8 @@ impl Delivery {
             noticed(card);
             if over {
                 card.say("column", "done");
+                issuing::due(card, Stage::Finished, None);
+                owe(card, FOLDER, object(Vec::new()));
             }
             learned.into_iter().for_each(|each| card.push(each));
             deploys::start(card, shipped);
@@ -280,9 +274,10 @@ impl Delivery {
         let seen = now.map_or_else(|| card.clone(), |(_, seen)| seen);
         self.following.looked(&seen, read);
         if over {
-            self.track(flow, id, (&FINISHED, None));
+            flow.issue_moved(id, false);
             flow.runner.close(id);
-            tasks::drop_trees(&flow.programs, card);
+            flow.unread(id);
+            flow.cleared(id);
         }
     }
 }
