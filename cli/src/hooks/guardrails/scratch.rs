@@ -1,4 +1,4 @@
-use super::workspace::{resolve, within};
+use super::workspace::{resolve, scratch, within};
 use json::Value;
 use sdk::{Attempt, Past};
 
@@ -6,6 +6,8 @@ const COMMAND: &str = "RunSlashCommand";
 const ALLOWED: [&str; 9] = [
     "clear", "compact", "context", "metrics", "recap", "rename", "skills", "status", "usage",
 ];
+
+const INSIDE: [&str; 2] = ["Bash", "Monitor"];
 
 pub(super) struct Scratch;
 
@@ -24,11 +26,20 @@ impl Scratch {
                 "/{name} reaches outside the sandbox this session runs in; the person types it themselves when they want it"
             ));
         }
-        let outside = |path: &&String| !within(attempt.root, &resolve(attempt.root, path));
+        let inside = INSIDE.contains(&attempt.tool);
+        let temporary = |path: &str| scratch(&resolve(attempt.root, path));
+        let outside = |path: &&String| {
+            let held = within(attempt.root, &resolve(attempt.root, path));
+            !held && !(inside && temporary(path))
+        };
         match attempt.paths.iter().find(outside) {
             None => Ok(()),
+            Some(path) if temporary(path) => Err(format!(
+                "{path} is in the computer's /tmp, which this session does not reach: its commands run in a sandbox with a /tmp of its own; read or write it there with Bash, or keep the file in the workspace {}",
+                attempt.root
+            )),
             Some(path) => Err(format!(
-                "{path} is outside the sandbox this session runs in, which holds only the workspace {}; its /tmp is another one",
+                "{path} is outside the sandbox this session runs in, which holds only the workspace {} and a /tmp of its own",
                 attempt.root
             )),
         }

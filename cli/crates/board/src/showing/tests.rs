@@ -1,6 +1,6 @@
 use super::Showing;
 use crate::testing::parsed;
-use crate::value::{list, text};
+use crate::value::{list, object, string, text};
 use json::Value;
 
 fn in_portuguese(given: &str) -> Value {
@@ -69,6 +69,36 @@ fn why_the_program_refused_a_call_is_told_in_the_person_s_language_beside_its_ow
         ("failed", "permission denied"),
     ] {
         assert_eq!(shown(status, output).get("told"), None, "{output}");
+    }
+}
+
+#[test]
+fn a_refusal_is_told_whole_in_one_language_or_left_as_it_was_written() {
+    let shown = |language: &'static str, output: &str| {
+        let given = vec![
+            ("kind", string("tool")),
+            ("status", string("failed")),
+            ("output", string(output)),
+        ];
+        let given = object(vec![("items", Value::Array(vec![object(given)]))]);
+        let told = Showing(language).shown(given);
+        let item = &list(&told, "items")[0];
+        item.get("told").map(|_| text(item, "told").to_string())
+    };
+    let known = "blocked by the sandbox guardrail: /etc/x is outside the sandbox this session runs in, which holds only the workspace /w and a /tmp of its own";
+    assert_eq!(
+        shown("pt", known).unwrap(),
+        "bloqueado pela proteção sandbox: /etc/x fica fora do sandbox em que esta sessão roda, que contém só a área de trabalho /w e um /tmp próprio"
+    );
+    for language in ["pt", "es", "fr", "de", "it"] {
+        let told = shown(language, known).unwrap();
+        assert!(!told.contains("outside") && !told.contains("blocked by"));
+        for unknown in [
+            "blocked by the team guardrail: ask Ana before this",
+            "blocked by the team guardrail: no",
+        ] {
+            assert_eq!(shown(language, unknown), None, "{unknown}");
+        }
     }
 }
 

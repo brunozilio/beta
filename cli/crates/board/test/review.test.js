@@ -68,6 +68,8 @@ test("sending, approving and opening a pull request each say why they wait", () 
   assert.equal(approveBlocked({ column: "done" }, drive), "Already done");
   assert.equal(approveBlocked({ column: "review" }, drive), "");
   assert.equal(deliverBlocked({ state: "running" }, drive), "Wait for the agent to finish");
+  assert.equal(deliverBlocked({ state: "waiting" }, drive), "Answer the agent first");
+  assert.equal(deliverBlocked({ state: "idle" }, drive), "");
   assert.equal(deliverBlocked({ state: "idle" }, look), "Your role may not open pull requests");
 });
 

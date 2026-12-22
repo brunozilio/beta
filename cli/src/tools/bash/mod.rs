@@ -4,7 +4,7 @@ mod place;
 use super::args;
 use super::reading::reads_only;
 use crate::hooks::guardrails::plain::named;
-use crate::hooks::guardrails::resolve;
+use crate::hooks::guardrails::{resolve, scratch};
 use json::Value;
 use json::schema::{Schema, optional, required};
 use sdk::front::Show;
@@ -128,9 +128,17 @@ impl Bash {
     fn kept(&self, ctx: &ToolCtx) -> Option<String> {
         let held = self.held(ctx.agent)?;
         match ctx.files.list(&held) {
-            Ok(_) => Some(held),
-            Err(_) => Some(ctx.root.to_string()),
+            Err(_) if !scratch(&held) => Some(ctx.root.to_string()),
+            _ => Some(held),
         }
+    }
+
+    fn left(&self, ctx: &ToolCtx, folder: &str, error: String) -> String {
+        if !scratch(folder) || ctx.files.list(folder).is_ok() {
+            return error;
+        }
+        self.keep(ctx.agent, ctx.root.to_string());
+        format!("{error}; the next command starts in {}", ctx.root)
     }
 
     fn folder(&self, ctx: &ToolCtx) -> String {
@@ -148,7 +156,8 @@ impl Bash {
         let given = given(ctx, input);
         let folder = given.clone().unwrap_or_else(|| self.folder(ctx));
         if args::flag(input, "run_in_background") {
-            let id = ctx.shell.start_with(command, &folder, &[(&mark, "1")])?;
+            let id = ctx.shell.start_with(command, &folder, &[(&mark, "1")]);
+            let id = id.map_err(|error| self.left(ctx, &folder, error))?;
             return Ok(format!(
                 "Started {id} in the background. Read its output with TaskOutput and stop it with TaskStop."
             ));
@@ -176,7 +185,7 @@ impl Bash {
                 &variables(command, &mark),
                 &watch,
             )
-            .map_err(|error| shown(&error))?;
+            .map_err(|error| shown(&self.left(ctx, &folder, error)))?;
         let (printed, ended) = place::split(&output.text);
         if ctx.front.cancelled() {
             return Err(interrupted(&shown(&printed)));
