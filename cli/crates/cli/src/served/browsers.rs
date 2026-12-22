@@ -4,11 +4,14 @@ use board::{Board, kept_for};
 use browser::{Home, served};
 use httpd::{Request, Responder};
 use json::Value;
+use remote::audit::By;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 const ROOT: &str = "/api/browser";
 const OWN: &str = "own";
+const INSTALL: &str =
+    "no browser is connected; the person installs the extension in Settings, Browser";
 const OFF: &str = "using your own browser is off on this server; ask an administrator";
 
 pub struct Browsers {
@@ -23,7 +26,26 @@ fn object(fields: Vec<(&str, Value)>) -> Value {
 }
 
 impl Browsers {
-    fn of(&self, principal: &Principal) -> Result<Option<(Home, String)>, String> {
+    pub(super) fn call(
+        &self,
+        principal: &Principal,
+        client: &str,
+        asked: (&str, &Value),
+    ) -> Result<Value, String> {
+        let (home, _) = self.of(principal)?.ok_or(OFF)?;
+        if !home.enabled() || home.paused() {
+            return Err(INSTALL.to_string());
+        }
+        let fields = [("tool", asked.0), ("client", client)];
+        let by = By {
+            who: principal.clone(),
+            via: "mcp",
+        };
+        by.note(&self.home, "tool", &fields);
+        served::call(&home, &format!("mcp-{}-{client}", principal.id), asked)
+    }
+
+    pub(super) fn of(&self, principal: &Principal) -> Result<Option<(Home, String)>, String> {
         let folder = self.board.own_folder(&person(principal, false))?;
         Ok(folder.map(|folder| match principal.role {
             Role::Owner => (Home::own(&folder), OWN.to_string()),

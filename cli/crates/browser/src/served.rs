@@ -2,9 +2,16 @@ use std::sync::atomic::AtomicBool;
 
 use httpd::{Request, Responder};
 
+use json::Value;
+use std::path::Path;
+
 use crate::extension::{self, from_the_web, web_build};
 use crate::home::Home;
 use crate::host::{self, proof};
+use crate::session::{CONNECT_WAIT, Session};
+use crate::spec;
+use crate::tools::{read_only, uploads};
+use crate::value::{is_true, list, text};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Chrome {
@@ -69,6 +76,64 @@ pub fn pause(home: &Home, off: bool) -> Result<(), String> {
 
 pub fn close() {
     host::drop_every_browser();
+}
+
+const FILES: [&str; 3] = ["file_upload", "upload_image", "switch_browser"];
+const NO_FILES: &str =
+    "a connected app cannot send or keep files through the browser; ask the person to do it";
+
+fn files(name: &str, input: &Value) -> bool {
+    let nested = list(input, "actions").iter().any(|action| {
+        let input = action.get("input").unwrap_or(&Value::Null);
+        files(text(action, "name"), input)
+    });
+    let keeps = is_true(input, "save_to_disk") || !uploads(name, input).is_empty();
+    FILES.contains(&name) || keeps || nested
+}
+
+pub fn offered() -> Vec<Value> {
+    let all = spec::tools().iter();
+    let fit = all.filter(|tool| !FILES.contains(&text(tool, "name")));
+    fit.map(|tool| {
+        let name = text(tool, "name");
+        let field = |from: &str, to: &str| {
+            let value = tool.get(from).cloned().unwrap_or(Value::Null);
+            (to.to_string(), value)
+        };
+        let looks = Value::Bool(name != "tabs_context_mcp" && read_only(name, &Value::Null));
+        Value::Object(vec![
+            field("name", "name"),
+            field("description", "description"),
+            field("inputSchema", "inputSchema"),
+            (
+                "annotations".to_string(),
+                Value::Object(vec![
+                    ("readOnlyHint".to_string(), looks),
+                    ("openWorldHint".to_string(), Value::Bool(true)),
+                ]),
+            ),
+        ])
+    })
+    .collect()
+}
+
+pub fn offers(name: &str) -> bool {
+    spec::known(name) && !FILES.contains(&name)
+}
+
+pub fn call(home: &Home, key: &str, (name, input): (&str, &Value)) -> Result<Value, String> {
+    if files(name, input) {
+        return Err(NO_FILES.to_string());
+    }
+    let session = Session {
+        key,
+        link: host::host(home)?,
+        root: Path::new("/"),
+        ask: None,
+        cancel: &AtomicBool::new(false),
+        connect_wait: CONNECT_WAIT,
+    };
+    Ok(session.call(name, input))
 }
 
 #[cfg(test)]

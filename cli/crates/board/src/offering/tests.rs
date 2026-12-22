@@ -1,0 +1,45 @@
+use super::{checked, cut, paged, shapes};
+use crate::catalog::{Kind, may, must};
+use crate::value::{figure, list, object, string, text, whole};
+use json::Value;
+
+fn read(text: &str) -> Value {
+    json::parse(text).unwrap()
+}
+
+#[test]
+fn a_call_with_a_wrong_missing_or_unknown_field_is_refused_with_its_name() {
+    let fields = [must("a", Kind::Text, "A"), may("b", Kind::Flag, "B")];
+    let told = |given: &str| checked(&fields, &read(given));
+    assert_eq!(told(r#"{"a":"x","b":true}"#), Ok(()));
+    assert_eq!(told("{}"), Err("give a".to_string()));
+    assert_eq!(told(r#"{"a":1}"#), Err("a: send it as text".to_string()));
+    let unknown = Err("c is not a field of this tool".to_string());
+    assert_eq!(told(r#"{"a":"x","c":1}"#), unknown);
+}
+
+#[test]
+fn a_long_answer_is_cut_and_a_diff_comes_in_pages() {
+    let long = object(vec![("text", string("x".repeat(70_000)))]);
+    assert_eq!(cut(long).get("cut"), Some(&Value::Bool(true)));
+    let diff = || object(vec![("diff", string("y".repeat(30_001)))]);
+    let last = paged(diff(), 2);
+    assert_eq!((text(&last, "diff"), whole(&last, "pages")), ("y", Some(2)));
+    assert_eq!(whole(&paged(diff(), 9), "page"), Some(2));
+}
+
+#[test]
+fn a_task_is_told_briefly_with_what_it_waits_for() {
+    let card = read(
+        r#"{"id":"1","title":"T","column":"working","plan":"p","items":[{"kind":"text","text":"a"},{"kind":"ask","status":"pending","asked":2}]}"#,
+    );
+    assert!(shapes::is_task(&card));
+    let brief = shapes::brief(&card);
+    assert!(brief.get("items").is_none() && brief.get("plan").is_none());
+    assert_eq!(whole(&list(&brief, "waitingFor")[0], "asked"), Some(2));
+    let whole_task = shapes::whole(&card, (None, 1));
+    assert_eq!(list(&whole_task, "conversation").len(), 1);
+    assert_eq!(whole(&whole_task, "before"), Some(1));
+    let page = shapes::page(vec![figure(1), figure(2)], (0, 1));
+    assert_eq!(whole(&page, "next"), Some(1));
+}

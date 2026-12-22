@@ -1,6 +1,7 @@
 use super::Cloud;
 use crate::screen::{Announced, Screen, Signing, signing};
-use encoding::sha256::sha256_hex;
+use encoding::base64::encode_url;
+use encoding::sha256::sha256;
 use json::Value;
 use local::callback::Callback;
 use machine::random::Random;
@@ -35,23 +36,59 @@ fn known(http: &dyn Http, address: &str) -> Result<(), String> {
     }
 }
 
-fn exchanged(with: &With, address: &str, (code, verifier): (&str, &str)) -> Result<Cloud, String> {
-    let text = |text: &str| Value::String(text.to_string());
+fn failed() -> String {
+    tr!("the server did not accept the sign-in; run /connect again").to_string()
+}
+
+fn registered(http: &dyn Http, address: &str, redirect: &str) -> Result<String, String> {
+    let text = |text: String| Value::String(text);
+    let name = format!(
+        "{} · {}",
+        toolbox::brand::title(),
+        remote::address::computer()
+    );
     let body = Value::Object(vec![
-        ("code".to_string(), text(code)),
-        ("verifier".to_string(), text(verifier)),
+        ("client_name".to_string(), text(name)),
+        (
+            "redirect_uris".to_string(),
+            Value::Array(vec![text(redirect.to_string())]),
+        ),
     ]);
     let headers = [("Content-Type".to_string(), "application/json".to_string())];
-    let url = format!("{address}/api/connect/code");
-    let reply = with.http.post(&url, &headers, &body.to_json())?;
-    let answer = read(&reply.body);
-    let token = answer.get("token").and_then(Value::as_str);
-    let token = token.ok_or_else(|| {
-        tr!("the server did not accept the sign-in; run /connect again").to_string()
-    })?;
+    let url = format!("{address}/oauth/register");
+    let answer = read(&http.post(&url, &headers, &body.to_json())?.body);
+    let client = answer.get("client_id").and_then(Value::as_str);
+    client.map(str::to_string).ok_or_else(|| {
+        tr!(
+            "{0} is not a {1} server that takes terminals; check the address, or update the {1} there",
+            address,
+            sys::brand::name()
+        )
+    })
+}
+
+struct Asked<'a> {
+    client: &'a str,
+    redirect: &'a str,
+    verifier: &'a str,
+}
+
+fn exchanged(with: &With, address: &str, (asked, code): (&Asked, &str)) -> Result<Cloud, String> {
+    let body = form(&[
+        ("grant_type", "authorization_code"),
+        ("client_id", asked.client),
+        ("redirect_uri", asked.redirect),
+        ("code_verifier", asked.verifier),
+        ("code", code),
+    ]);
+    let kind = "application/x-www-form-urlencoded".to_string();
+    let headers = [("Content-Type".to_string(), kind)];
+    let url = format!("{address}/oauth/token");
+    let answer = read(&with.http.post(&url, &headers, &body)?.body);
+    let token = answer.get("access_token").and_then(Value::as_str);
     Ok(Cloud {
         address: address.to_string(),
-        token: token.to_string(),
+        token: token.ok_or_else(failed)?.to_string(),
     })
 }
 
@@ -62,19 +99,28 @@ fn signed(with: &With, address: &str) -> Result<Cloud, String> {
     if state.len() != 32 || verifier.len() != 64 {
         return Err(tr!("this machine gave no random token; try again").to_string());
     }
+    let client = registered(with.http, address, &listened.redirect)?;
+    let given = Asked {
+        client: &client,
+        redirect: &listened.redirect,
+        verifier: &verifier,
+    };
     let asked = form(&[
-        ("redirect", listened.redirect.as_str()),
+        ("response_type", "code"),
+        ("client_id", given.client),
+        ("redirect_uri", given.redirect),
+        ("scope", "terminal"),
         ("state", state.as_str()),
-        ("challenge", sha256_hex(verifier.as_bytes()).as_str()),
-        ("device", remote::address::computer().as_str()),
+        ("code_challenge", &encode_url(&sha256(verifier.as_bytes()))),
+        ("code_challenge_method", "S256"),
     ]);
-    let page = format!("{address}/own/connect?{asked}");
-    with.browser.open(&page, None)?;
+    with.browser
+        .open(&format!("{address}/own/authorize?{asked}"), None)?;
     let arrived = with.callback.next(listened.listener, &state, &[])?;
     let done = with
         .callback
         .code(arrived.answer)
-        .and_then(|code| exchanged(with, address, (&code, &verifier)));
+        .and_then(|code| exchanged(with, address, (&given, &code)));
     let problem = done.as_ref().err().map(String::as_str);
     with.callback.finish(arrived.answer, problem)?;
     done

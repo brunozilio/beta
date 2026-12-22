@@ -7,6 +7,7 @@ export function groupsOf(may) {
   const own = [
     { id: "profile", name: t("Profile"), icon: "person" },
     may.drive && { id: "accounts", name: t("Accounts"), icon: "link" },
+    { id: "apps", name: t("Connected apps"), icon: "sparkle" },
     may.drive && { id: "browser", name: t("Browser"), icon: "globe" },
   ].filter(Boolean);
   const all = [

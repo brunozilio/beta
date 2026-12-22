@@ -274,3 +274,22 @@ the computer you connect from stopped answering for the local model; connect aga
 the local model is not on the computer you connect from yet; run {} model download there, or choose Local model runs on the server in /config	el modelo local aún no está en el ordenador desde el que te conectas; ejecuta allí {} model download, o elige El modelo local funciona en el servidor en /config
 Your sign-in ended. Sign in again to go back to where you were.	Tu sesión terminó. Vuelve a entrar para regresar a donde estabas.
 Your sign-in ended. Sign in again to go back to where you were; what you were typing is kept in this tab.	Tu sesión terminó. Vuelve a entrar para regresar a donde estabas; lo que escribías queda guardado en esta pestaña.
+Connect {0} to {1}	Conectar {0} a {1}
+{0} will act as {1} on this server.	{0} actuará como {1} en este servidor.
+You go back to {} when you approve.	Vuelves a {} al aprobar.
+What {0} can access	A qué puede acceder {0}
+This connection is not valid. Start again from the app you are connecting.	Esta conexión no es válida. Empieza de nuevo desde la aplicación que estás conectando.
+Squad	Squad
+All squads	Todos los squads
+Use this server from the terminal	Usar este servidor desde la terminal
+Everything you can do on this server, for 90 days	Todo lo que puedes hacer en este servidor, durante 90 días
+View tasks	Ver tareas
+Read the board, conversations and changes	Leer el tablero, las conversaciones y los cambios
+Work on tasks	Trabajar en tareas
+Create, move and message tasks	Crear, mover y enviar mensajes a tareas
+Approve and deliver	Aprobar y entregar
+Accept plans, allow commands, open and merge pull requests	Aceptar planes, permitir comandos, abrir y fusionar pull requests
+See and connect AI providers, GitHub and services	Ver y conectar proveedores de IA, GitHub y servicios
+Use your Chrome, where you are signed in	Usar tu Chrome, donde ya has iniciado sesión
+Manage the server	Administrar el servidor
+Change squads, people, permissions and the console	Cambiar squads, personas, permisos y la consola

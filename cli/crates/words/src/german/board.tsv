@@ -993,6 +993,18 @@ reopened a review	hat ein Review wieder geöffnet
 Reading failed	Lesen fehlgeschlagen
 Passed|tests	Bestanden
 Failed|tests	Fehlgeschlagen
+Connected apps	Verbundene Apps
+Address	Adresse
+No app is connected yet	Noch keine App verbunden
+Your connected apps did not load	Deine verbundenen Apps wurden nicht geladen
+{} disconnected	{} getrennt
+Disconnect {}	{} trennen
+View tasks	Aufgaben ansehen
+Work on tasks	An Aufgaben arbeiten
+Approve and deliver	Genehmigen und ausliefern
+Manage the server	Den Server verwalten
+connected an app	hat eine App verbunden
+disconnected an app	hat eine App getrennt
 Review|verb	Prüfen
 Saved to memory	Im Gedächtnis gespeichert
 Updated in memory	Im Gedächtnis aktualisiert

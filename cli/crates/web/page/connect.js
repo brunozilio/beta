@@ -5,7 +5,7 @@ export const NEXT = "next";
 
 const LOCAL = ["localhost", "127.0.0.1"];
 
-export const asked = () => location.pathname === "/own/connect";
+export const asked = () => ["/own/connect", "/own/authorize"].includes(location.pathname);
 
 export function remember() {
   if (asked()) sessionStorage.setItem(NEXT, location.pathname + location.search);

@@ -393,6 +393,8 @@ const FOR_OTHERS: [&str; 39] = [
     "- {}\n",
 ];
 
+const NOT_FOR_THE_PERSON: [&str; 3] = ["catalog", "offering", "tests"];
+
 fn board_sentences() -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     for file in sources(&root().join("crates/board/src")) {
@@ -406,6 +408,10 @@ fn board_sentences() -> BTreeSet<String> {
             "tests.rs",
         ]
         .contains(&name.as_ref())
+            || file.iter().any(|part| {
+                let part = part.to_string_lossy();
+                NOT_FOR_THE_PERSON.contains(&part.trim_end_matches(".rs"))
+            })
         {
             continue;
         }

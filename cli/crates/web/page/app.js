@@ -4,7 +4,8 @@ import { endedNote } from "./kept.js";
 import { settle, speaking, wanted } from "./language.js";
 import { recognized } from "./passkey.js";
 import { enterBoard, keepPlace } from "./place.js";
-import { approving, asked, remember } from "./connect.js";
+import { asksAccess, permitting } from "./authorize.js";
+import { NEXT, approving, asked, remember } from "./connect.js";
 
 const root = document.getElementById("app");
 
@@ -25,7 +26,10 @@ async function begin(step = entering) {
   document.title = brand;
   remember();
   if (me.name === null) step({ ...me, brand });
-  else if (asked()) approving({ ...me, brand }, () => begin());
+  else if (asksAccess(location.pathname)) {
+    sessionStorage.removeItem(NEXT);
+    permitting({ ...me, brand }, () => begin());
+  } else if (asked()) approving({ ...me, brand }, () => begin());
   else if (me.board) enterBoard();
   else opening(me);
 }
