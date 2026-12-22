@@ -343,6 +343,7 @@ export function mountReview(root, id, pane, tools) {
     return [
       card.column !== "done" && (done >= all || card.pull?.state === "MERGED") ? quiet("", "approve", t("Approve"), step.settled(approve)) : null,
       waiting ? quiet(".danger", "request", busy === "request" ? t("Sending…") : t("Request changes"), () => send(true)) : null,
+      pulled.skip(),
     ];
   }
 
@@ -362,7 +363,7 @@ export function mountReview(root, id, pane, tools) {
     };
     const own = reviewStep(nextOf({ card, may: state.may, ...reading.counted() }), Boolean(notes && state.may.drive));
     const after = state.may.drive ? pullNext(card, reading.counted()) : "";
-    pane.next(steps[FIXES[after] ? after : own || after]);
+    pane.next(steps[FIXES[after] || (after === "merge" && own !== "send") ? after : own || after]);
   }
 
   function paintSide(card) {

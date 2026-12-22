@@ -90,6 +90,9 @@
   .side-who { gap: 1px; }
   .toast-stack { inset: calc(env(safe-area-inset-top) + 68px) 12px auto; }
   .console-panel { inset: env(safe-area-inset-top) 0 0; width: auto; border: 0; border-radius: 0; z-index: 60; }
+  .rv-viewed-key { display: none; }
+  .rv-file-head { height: auto; min-height: 44px; }
+  .rv-path { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; text-align: left; }
   .rv-box-panel img { max-height: calc(100dvh - 220px); }
 
   .btn, .input, .select, .say, button.tl-row, .sq-row, .sq-quiet, .sq-add, .rv-tab, .rv-file-toggle, .rv-viewed, .changes-review, .toast-action { min-height: 44px; }

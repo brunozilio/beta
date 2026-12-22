@@ -83,3 +83,32 @@ test("Merge stays at hand in Review, never as its main action", () => {
   older.update();
   assert.equal(older.element.querySelectorAll(".pl-merge").length, 0);
 });
+
+test("the task tells the reading and what it found in its stages and its timeline, beside the files", async () => {
+  const { navOf } = await import("../page/stagenav.js");
+  const { readyRow } = await import("../page/prrows.js");
+  const diff = "diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-a\n+b\n";
+  const { parse } = await import("../page/patch.js");
+  const files = parse(diff);
+  const reading = { files, clusters: [], picked: -1, current: "", viewed: () => false, counted: () => ({ done: 0, all: 1 }) };
+  const listed = (each) => navOf({ card: each, doc: { diff, stage: -1, picked: "" }, look: "activity", reading }).find((one) => one.id === "review").steps.map((one) => [one.name, one.state]);
+  const running = card({ opinion: { id: "o", state: "running" } });
+  assert.deepEqual(listed(running), [["Second opinion", "work"], ["a.ts", "todo"]]);
+  assert.deepEqual(listed(card()), [["a.ts", "todo"]]);
+  assert.equal(readyRow(running).textContent, "Reading the changes…");
+  assert.equal(readyRow(card({ opinion: read({ findings: found("open") }) })).textContent, "1 finding");
+  assert.equal(readyRow(card()).textContent, "Changes ready");
+});
+
+test("in the review itself Merge is handed over to stand after the review's own step", () => {
+  state.may = may;
+  state.cards = [card()];
+  const block = createPullBlock({ id: "c" });
+  block.update();
+  assert.equal(block.element.querySelectorAll(".pl-merge").length, 0);
+  assert.equal(block.skip().querySelectorAll(".ghost").length, 2);
+  state.cards = [card({ gate: { print: "p", done: "p" } })];
+  block.update();
+  assert.equal(block.skip(), null);
+  assert.equal(block.element.querySelectorAll(".primary").length, 1);
+});
