@@ -665,6 +665,50 @@ fn an_operator_edits_the_plan_while_accepting_it_and_the_agent_gets_the_edited_o
 }
 
 #[test]
+fn comments_take_the_edited_steps_along_for_the_next_plan_to_start_from() {
+    let Bench { folder, board } = bench("replan-comments");
+    let id = asking(&board, "Ship plansteps");
+    let route = format!("POST /api/cards/{id}/plan");
+    let shown = until(&board, &id, |card| text(card, "planState") == "pending");
+    let plan = text(&plan_of(&shown), "id").to_string();
+    let body = |plan: &str, steps: &str| {
+        format!(
+            r#"{{"choice":"keep","feedback":"Be brief","comments":[{{"quote":"One","text":"Why?"}}],"plan":"{plan}","steps":{steps}}}"#
+        )
+    };
+    let steps = r#"[{"from":2,"text":"Three"},{"text":"Four"}]"#;
+    for refused in [body("old", steps), body(&plan, "[]")] {
+        assert_eq!(call(&board, &operator(), (&route, &refused)).0, 500);
+    }
+    assert!(!folder.read("log").contains(r#""type":"review""#));
+    let sent = body(&plan, steps);
+    assert_eq!(call(&board, &approver(), (&route, &sent)).0, 403);
+    let (status, card) = call(&board, &operator(), (&route, &sent));
+    assert_eq!(status, 200);
+    assert_eq!(text(&card, "planState"), "none");
+    assert_eq!(
+        text(&plan_of(&card), "plan"),
+        "# Refunds\n\n1. Three\n2. Four"
+    );
+    let verdict = list(&card, "items").last().unwrap();
+    assert_eq!(verdict.get("edited"), Some(&Value::Bool(true)));
+    assert_eq!(text(verdict, "said"), "Be brief");
+    assert_eq!(list(verdict, "comments").len(), 1);
+    waited(|| folder.read("log").contains("2. Four"));
+    let log = folder.read("log");
+    for told in [
+        r#""verdict":"change""#,
+        "Why?",
+        "Be brief",
+        "Start the next plan from the one below",
+        "1. Three",
+    ] {
+        assert!(log.contains(told), "{told} in {log}");
+    }
+    board.stop();
+}
+
+#[test]
 fn files_shown_for_approval_are_not_edited_as_a_plan() {
     let Bench { folder, board } = bench("replan-files");
     let id = asking(&board, "Set up planfiles");

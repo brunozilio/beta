@@ -16,7 +16,7 @@ import { startTask, taskActions } from "./taskmenu.js";
 import { keepPlace, nearby } from "./pinned.js";
 import { keepFocus } from "./reviewstep.js";
 import { parse } from "./patch.js";
-import { acceptOf, changedPlan, emptied } from "./planedit.js";
+import { editsOf, changedPlan, emptied } from "./planedit.js";
 import { many, t } from "./words.js";
 import { slot } from "./slots.js";
 import "./taskfill.js";
@@ -94,8 +94,8 @@ export function mountSession(root, id, pane) {
     try {
       if (choice === "keep") {
         if (!text && !comments.length) return;
-        await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice: "keep", feedback: text, comments }));
-      } else adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, choice === "accept" ? acceptOf(draft()) : { choice })));
+        if (!(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice, feedback: text, comments, ...editsOf(draft()) })))) return;
+      } else adopt(await attempt(() => api("POST", `/api/cards/${id}/plan`, { choice, ...(choice === "accept" ? editsOf(draft()) : {}) })));
       view.feedback = "";
       view.comments = [];
       view.keeping = false;
