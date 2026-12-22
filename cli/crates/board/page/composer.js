@@ -12,6 +12,7 @@ import { endPart } from "./apartview.js";
 import { createChips } from "./chips.js";
 import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
+import { openPull } from "./mergeway.js";
 import { clearLines, defaultLines, mayDefault, runLines } from "./modeldefaults.js";
 import { chooseModels } from "./taskmodels.js";
 import { lastMode } from "./modes.js";
@@ -83,8 +84,7 @@ function knownWord(word) {
 async function act(id, card, stop) {
   if (id === "stop") return stop();
   if (id === "plan") return attempt(() => api("POST", `/api/cards/${card.id}/start`));
-  const delivered = await attempt(() => api("POST", `/api/cards/${card.id}/deliver`));
-  if (delivered?.pull) toast(t("Pull request #{} opened", delivered.pull.number));
+  return openPull(card.id);
 }
 
 function createComposer(options) {

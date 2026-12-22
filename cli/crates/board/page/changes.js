@@ -1,4 +1,5 @@
-import { escape, h, replace, split } from "./dom.js";
+import { asBefore, bar, bulkOf, bySize, figuresOf, slid } from "./bulk.js";
+import { escape, h, replace } from "./dom.js";
 import { copyButton } from "./diffblock.js";
 import { glyph } from "./glyphs.js";
 import { highlight, languageOf } from "./md.js";
@@ -101,6 +102,8 @@ export function createChanges({ refresh = null, review = null, sized = false, li
   let folds = [];
   let open = "";
   let shown;
+  let most = 1;
+  let ordered = true;
 
   const idOf = (file) => `${prefix}-${file.path.replace(/[^\w-]/g, (each) => `_${each.charCodeAt(0)}`)}`;
   const size = () => (open ? SIZES.open : SIZES.list);
@@ -173,6 +176,7 @@ export function createChanges({ refresh = null, review = null, sized = false, li
     const at = files.findIndex((file) => file.path === (path || before));
     const row = rows[at];
     if (focus || (!path && row?.contains(document.activeElement))) row?.firstElementChild.focus();
+    if (!path) left();
     if (path && row) setTimeout(() => row.isConnected && row.scrollIntoView({ block: "nearest", behavior: still.matches ? "auto" : "smooth" }), 260);
   }
 
@@ -193,18 +197,17 @@ export function createChanges({ refresh = null, review = null, sized = false, li
   }
 
   function rowOf(file) {
-    const { base, dir } = split(file.path);
     const shown = nameOf(file, files);
+    const status = file.conflict ? "conflict" : file.status;
+    const told = [said(file), figuresOf(file)].filter(Boolean).join(" · ");
     return h(
       "li",
       {},
       h(
-        `button.cfile.${file.conflict ? "conflict" : file.status}`,
-        { type: "button", "aria-description": said(file), "aria-expanded": "false", "aria-controls": idOf(file), "data-focus": `cfile:${file.path}`, onclick: () => pick(open === file.path ? "" : file.path) },
-        kindOf(file.conflict ? "conflict" : file.status),
-        h("span.cfile-name", {}, h("span.name", {}, shown), dir ? h("span.cfile-folder", {}, dir) : null),
-        h("span.d-add", {}, file.added ? `+${file.added}` : ""),
-        h("span.d-del", {}, file.removed ? `−${file.removed}` : ""),
+        `button.cfile.${status}`,
+        { type: "button", "aria-label": told, "data-tip": told, "data-side": "top", "aria-expanded": "false", "aria-controls": idOf(file), "data-focus": `cfile:${file.path}`, onclick: () => pick(open === file.path ? "" : file.path) },
+        h("span.cfile-name", {}, h("span.name", {}, shown), status === "modified" ? null : kindOf(status)),
+        bar(file, most),
       ),
     );
   }
@@ -218,32 +221,58 @@ export function createChanges({ refresh = null, review = null, sized = false, li
     replace(body, h("div.changes-note", {}, text, action));
   }
 
-  function update({ diff, error = "", reviewable = false, foot: below = [], lead: above = null, bare = false }) {
+  function update({ diff, error = "", reviewable = false, foot: below = [], lead: above = null, bare = false, live = false }) {
     if (reviewing) reviewing.hidden = !reviewable;
     head.hidden = bare;
     body.hidden = bare;
     if (above !== lead.firstChild) replace(lead, above);
     if (below.some((each, at) => each !== foot.children[at]) || below.length !== foot.children.length) replace(foot, below);
     const key = error ? `error:${error}` : diff ?? null;
-    if (key === shown) return;
+    if (key === shown) return ordered || open || (live && read()) || resort();
     shown = key;
     if (error) return note(t("Couldn't load the changes"), refresh ? h("button.link", { type: "button", onclick: () => refresh() }, t("Try again")) : null);
     if (diff === null || diff === undefined) return note(t("Loading…"));
     const before = files;
-    files = parse(diff);
+    files = placed(parse(diff), before, live);
     if (!files.length) return note(t("No changes yet"));
     if (!files.some((file) => file.path === open)) open = "";
     const kept = new Map(before.map((file, at) => [file.path, at]));
     const same = files.map((file) => (before[kept.get(file.path)]?.text === file.text && nameOf(before[kept.get(file.path)], before) === nameOf(file, files) ? kept.get(file.path) : -1));
     [rows, folds] = [files.map((file, at) => rows[same[at]] || rowOf(file)), files.map((_file, at) => folds[same[at]] || null)];
-    const digits = Math.max(...files.map((file) => String(Math.max(file.added, file.removed)).length));
-    list.style.setProperty("--digits", String(digits + 1));
-    keepFocus(element, () => {
-      replace(list, rows);
-      if (body.firstChild !== list) replace(body, list);
-    });
+    settle();
     mark(false);
   }
+
+  const read = () => list.matches(":hover") || list.contains(document.activeElement);
+
+  function placed(found, before, live) {
+    ordered = !before.length || !(open || (live && read()));
+    return ordered ? bySize(found) : asBefore(found, before.map((file) => file.path));
+  }
+
+  function settle() {
+    most = Math.max(1, ...files.map(bulkOf));
+    files.forEach((file, at) => rows[at].firstElementChild.lastElementChild.replaceWith(bar(file, most)));
+    keepFocus(element, () =>
+      slid(rows, still.matches, () => {
+        replace(list, rows);
+        if (body.firstChild !== list) replace(body, list);
+      }),
+    );
+  }
+
+  function resort() {
+    const wanted = bySize(files);
+    ordered = true;
+    if (wanted.every((file, at) => file === files[at])) return;
+    const at = wanted.map((file) => files.indexOf(file));
+    [files, rows, folds] = [wanted, at.map((each) => rows[each]), at.map((each) => folds[each])];
+    settle();
+  }
+
+  const left = () => setTimeout(() => ordered || open || read() || !list.isConnected || resort(), 0);
+  list.addEventListener("pointerleave", left);
+  list.addEventListener("focusout", left);
 
   function show(path) {
     if (files.some((file) => file.path === path)) pick(path, true);

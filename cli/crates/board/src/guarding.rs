@@ -1,17 +1,20 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::due::{self, owed};
 use crate::events::expire;
 use crate::fixing::{dropped, settling};
 use crate::jobs::lost;
 use crate::machine::now;
 use crate::routes::{Call, Refused, refuse};
 use crate::runner::Runner;
+use crate::starting::begun;
 use crate::value::holds;
 use std::path::Path;
 use std::thread;
 use std::time::Duration;
 
-const WORKING: &str = "the agent is still working; wait for it to finish or stop it first";
+pub(crate) const WORKING: &str =
+    "the agent is still working; wait for it to finish or stop it first";
 const WAITING: &str = "the agent is waiting for an answer; answer it or stop it first";
 const ENDING: u64 = 5_000;
 
@@ -19,7 +22,7 @@ pub(crate) fn busy(card: &Card) -> Option<&'static str> {
     match card.text("state") {
         "running" => Some(WORKING),
         "waiting" => Some(WAITING),
-        _ => settling(card).then_some(WORKING),
+        _ => (settling(card) || owed(card)).then_some(WORKING),
     }
 }
 
@@ -52,6 +55,8 @@ impl Runner {
             card.items_with(|items| expire(items));
             let planned = card.is("planState", "pending");
             dropped(card);
+            due::dropped(card);
+            begun(card);
             lost(card);
             card.say("state", if planned { "waiting" } else { "idle" });
         });

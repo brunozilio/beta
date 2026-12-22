@@ -1,11 +1,13 @@
 use crate::board::Board;
 use crate::card::Card;
-use crate::guarding::free;
+use crate::due::{claimed, summary};
+use crate::guarding::{WORKING, free};
 use crate::images;
 use crate::lines;
 use crate::pulls;
 use crate::resuming::{CARRY_ON, building};
 use crate::routes::{Call, Told, dialog, refuse};
+use crate::starting::{starts, unheard};
 use crate::tasks;
 use crate::value::{object, said, string, text, whole};
 use crate::web::asked;
@@ -56,7 +58,10 @@ impl Board {
             return Err(refuse(400, "this task is already running"));
         }
         let card = self.flow.card(call.id)?;
-        match building(&card) {
+        if starts(&card) {
+            return Err(refuse(400, "this task is already running"));
+        }
+        match building(&card) || unheard(&card) {
             true => {
                 let effort = card.text("effort");
                 self.flow.heard(call.id, (CARRY_ON, Vec::new()), effort);
@@ -68,10 +73,13 @@ impl Board {
 
     fn delivered(&self, call: &Call, card: &Card) -> Told {
         free(card)?;
-        let mut results = card.items().iter().rev();
-        let last = results.find(|item| text(item, "kind") == "result");
-        let summary = last.map_or("", |item| text(item, "text"));
-        let done = self.flow.delivery.deliver(&self.flow, call.id, summary);
+        let claim = self.flow.store.change(call.id, claimed).flatten();
+        let claim = claim.ok_or_else(|| refuse(409, WORKING))?;
+        let done = self
+            .flow
+            .delivery
+            .deliver(&self.flow, call.id, &summary(card));
+        self.flow.paid(call.id, &claim);
         if done.is_ok() {
             let had = card.items().len();
             self.flow.store.change(call.id, |now| {

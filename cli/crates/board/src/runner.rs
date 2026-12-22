@@ -7,6 +7,7 @@ use crate::machine::{Programs, now};
 use crate::mapping;
 use crate::people::Person;
 use crate::snippet::placed;
+use crate::starting::begun;
 use crate::store::Store;
 use crate::tally;
 use crate::value::{figure, string, text};
@@ -57,6 +58,10 @@ pub trait Heed: Send + Sync {
     }
 
     fn turned(&self, _id: &str, _ended: &Ended) {}
+
+    fn owes(&self) -> bool {
+        false
+    }
 
     fn offered(&self, _event: &Value) {}
 
@@ -193,6 +198,7 @@ impl Runner {
             if !running {
                 card.set("startedAt", figure(now()));
             }
+            begun(card);
             card.say("state", "running");
             card.say("mode", &turn.mode);
         });

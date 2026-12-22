@@ -64,3 +64,15 @@ export function pullNext(card, read = null) {
 export function failedNames(pull) {
   return (pull.checkList || []).filter((check) => check.state === "failed");
 }
+
+export const finishing = (card) => card?.state === "idle" && Boolean(card.due || card.starting);
+
+const TURNS = new Set(["user", "verdict", "result", "error"]);
+
+export function pullDue(card) {
+  if (card?.column !== "working" || card.state !== "idle" || card.planState !== "accepted" || finishing(card)) return false;
+  if (!card.worktree || !(card.trees ? card.trees.length : card.repo) || pullsOf(card).length) return false;
+  if ((card.jobs || []).some((job) => job.state === "running")) return false;
+  const changed = Number(card.added) + Number(card.removed) > 0;
+  return changed && (card.items || []).findLast((item) => TURNS.has(item.kind))?.kind === "result";
+}

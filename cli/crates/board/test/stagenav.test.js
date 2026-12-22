@@ -6,6 +6,7 @@ fakeDom();
 const { createReading } = await import("../page/reading.js");
 const { foldersOf, LISTED, reviewSteps } = await import("../page/reviewsteps.js");
 const { createStages, navOf, stirred } = await import("../page/stagenav.js");
+const { stepRow } = await import("../page/stepper.js");
 
 const DIFF = (paths) => paths.map((path) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-a\n+b\n`).join("");
 const PATHS = ["src/create.ts", "src/errors.ts", "test/create.ts"];
@@ -155,4 +156,9 @@ test("a stage shows its model beside its count, the same node in every repaint, 
   assert.equal(node.parentNode.querySelector(".stage-side").textContent, "1/2");
   assert.equal(document.activeElement, node);
   assert.equal(stages.element.children.at(-1).children[0], modes.element);
+});
+
+test("a step's state is said in words to who cannot see its mark", () => {
+  const said = (state) => stepRow({ name: "Read", state }).querySelector(".step-i").getAttribute("aria-label");
+  assert.deepEqual([said("work"), said("done"), said("todo"), said("listed")], ["Working", "Done", null, null]);
 });
