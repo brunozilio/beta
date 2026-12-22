@@ -10,6 +10,7 @@ import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
 import { createQueue, sendQueued, takeQueued } from "./queue.js";
 import { stageMark } from "./stages.js";
+import { createStarts, noTasks } from "./starts.js";
 import { t } from "./words.js";
 
 const HISTORY = "board.history";
@@ -124,6 +125,11 @@ function createComposer(options) {
     grow();
     paint();
     lookUp();
+  }
+
+  function begin(change) {
+    const text = change(textarea.value);
+    write(text, text.length);
   }
 
   function start(sign) {
@@ -362,7 +368,7 @@ function createComposer(options) {
   });
 
   paint();
-  return { element, refresh: paint, focus: () => textarea.focus() };
+  return { element, refresh: paint, focus: () => textarea.focus(), begin };
 }
 
 async function filesOf(path, query) {
@@ -384,6 +390,7 @@ function createDock() {
     if (now) return cardOf(now.id);
     return chosen ? cardOf(chosen) || null : null;
   };
+  const blank = () => state.view.name === "board" && state.may.drive && noTasks(state);
   const sendTo = h("button.ctx", { type: "button", "aria-haspopup": "dialog", onclick: () => pickTarget() });
 
   function context() {
@@ -392,6 +399,7 @@ function createDock() {
       const chip = chipOf(card, face().review);
       return h("span.ctx.still", { "data-tip": card.title, "data-side": "top" }, chip.pull ? h("span.dock-mark.pull", {}, icon("pull")) : taskMark(card), h("span", {}, chip.label));
     }
+    if (!card && blank()) return null;
     const label = card ? card.key || card.title : t("New task");
     sendTo.setAttribute("aria-label", t("Send to: {}", label));
     replace(sendTo, taskMark(card), h("span", {}, label), glyph("chevron", 12));
@@ -464,7 +472,19 @@ function createDock() {
     images: true,
     context,
   });
-  const element = h("div.dock-wrap", {}, composer.element);
+  const starts = createStarts(composer);
+  const element = h("div.dock-wrap", {}, starts.question, composer.element, starts.row);
+  let screen = "";
+
+  function settle() {
+    const now = blank();
+    const moves = screen === state.view.name && element.classList.contains("blank") !== now && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const from = moves ? composer.element.getBoundingClientRect().bottom : 0;
+    screen = state.view.name;
+    element.classList.toggle("blank", now);
+    starts.show(now);
+    if (moves) element.animate([{ translate: `0 ${from - composer.element.getBoundingClientRect().bottom}px` }, { translate: "0 0" }], { duration: 250, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+  }
 
   function update() {
     const now = placeOf(state.view, known);
@@ -473,6 +493,7 @@ function createDock() {
       chosen = "";
     }
     composer.refresh();
+    settle();
   }
 
   function focus(fresh) {

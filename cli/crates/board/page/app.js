@@ -23,6 +23,7 @@ import { learn, many, spoke, t } from "./words.js";
 export { toast };
 
 export const state = {
+  ready: false,
   cards: [],
   projects: [],
   squad: "",
@@ -38,7 +39,6 @@ export const state = {
   connections: {},
   view: { name: "board" },
   search: "",
-  hideDone: false,
   wide: wideAt(localStorage.getItem(WIDE), window.innerWidth),
   theme: localStorage.getItem("board.theme") || "dark",
   docs: {},
@@ -314,6 +314,7 @@ async function load() {
   if (!data) return render();
   named(data.name);
   Object.assign(state, {
+    ready: true,
     cards: data.cards,
     projects: data.projects,
     squad: data.squad || "",
