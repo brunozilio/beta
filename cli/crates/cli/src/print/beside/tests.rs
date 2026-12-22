@@ -64,6 +64,10 @@ impl Telling for Heard {
     fn named(&self, _job: &str) -> Option<String> {
         Some("the build".to_string())
     }
+
+    fn say_to(&self, _thread: &str, _said: &str) {}
+
+    fn halt(&self, _thread: &str) {}
 }
 
 impl Heard {

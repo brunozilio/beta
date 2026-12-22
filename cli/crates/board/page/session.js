@@ -1,6 +1,8 @@
 import { h, icon, relative } from "./dom.js";
-import { createKept, place } from "./kept.js";
-import { createPressing } from "./pressing.js";
+import { createStream } from "./stream.js";
+import { createAnswering } from "./answering.js";
+import { agentRows } from "./agentitems.js";
+import { agentView } from "./agentview.js";
 import { api, attempt, card as cardOf, open, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
 import { asideOf, slideIn } from "./aside.js";
@@ -9,14 +11,12 @@ import { createPullBlock } from "./pullblock.js";
 import { FIXES, fixNow } from "./pulls.js";
 import { askFix } from "./mergeway.js";
 import { createProgress } from "./taskprogress.js";
-import { createFollow, growth } from "./follow.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
-import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
+import { pendingAsk } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { taskStep } from "./nextstep.js";
 import { steersItself, typing } from "./rail.js";
-import { offerFor } from "./rules.js";
 import { BRIEF, anchorsOf, changed, momentOf, neighbours, reachOf, stagesOf } from "./stages.js";
 import { nodesByItem } from "./explored.js";
 import { retry } from "./inboxitem.js";
@@ -25,9 +25,8 @@ import { annotated } from "./plandoc.js";
 import { focusDock } from "./composer.js";
 import { planKey } from "./dock.js";
 import { startTask, taskActions } from "./taskmenu.js";
-import { keepPlace, nearby } from "./pinned.js";
+import { keepPlace } from "./pinned.js";
 import { covered, receipt, receiptOf } from "./receipt.js";
-import { keepFocus } from "./reviewstep.js";
 import { parse } from "./patch.js";
 import { changedPlan } from "./planedit.js";
 import { many, t } from "./words.js";
@@ -41,9 +40,9 @@ const LOCK = 700;
 
 export function mountSession(root, id, pane) {
   const view = docOf(id);
-  const scroller = h("div.timeline");
-  const inner = h("div.timeline-inner");
-  scroller.append(inner);
+  const editing = () => Boolean(draftOn(current())) && current().planState === "pending";
+  const stream = createStream({ repaint: () => update(), editing, still: () => view.rewind, scrolled: () => spy() });
+  const { scroller, inner, follow } = stream;
   const centre = h("section.task-centre", { tabindex: "-1", "aria-label": t("Conversation") }, scroller);
   const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, lines: linesOf(id) });
   const progress = createProgress((item) => (pane.settle(), pick(item)));
@@ -55,33 +54,12 @@ export function mountSession(root, id, pane) {
   pane.side({ edge: "end", element: changes.element, show: t("Show changes"), hide: t("Hide changes") });
 
   const current = () => cardOf(id);
-  const follow = createFollow(scroller);
   let lock = 0;
   let received = "";
   let painted = false;
   let rising = false;
   let settled = view.diff !== null;
   let begun = "";
-  scroller.addEventListener("scroll", () => {
-    follow.heard();
-    spy();
-  });
-  const grow = new ResizeObserver(() => view.rewind || pressing.down() || follow.settle());
-  grow.observe(inner);
-  inner.addEventListener("click", (event) => event.target.closest?.(".pv-fold, .pv-more") && follow.set(false), true);
-  const editing = () => Boolean(draftOn(current())) && current().planState === "pending";
-  const pressing = createPressing(inner, { repaint: update, editing });
-  const laid = (parent, nodes) => {
-    const stale = place(parent, nodes, pressing.holding());
-    if (stale) pressing.kept(true);
-    return stale;
-  };
-  const held = (node) => {
-    const holds = pressing.holding()?.(node) || false;
-    if (holds) pressing.kept(true);
-    return holds;
-  };
-  inner.addEventListener("animationend", (event) => settledMotion(event.target));
   const live = createLive({ card: current, load: () => loadDiff(true) });
   const fresh = () => current()?.worktree && loadDiff(true);
   pane.menu(() => taskActions(id, start));
@@ -108,6 +86,7 @@ export function mountSession(root, id, pane) {
     update();
   }
 
+  const answers = createAnswering({ id, view, current, root: () => ctx.root, update: () => update(), paint: () => paintStream(current()) });
   let beside = null;
 
   const leave = () => open({ name: "card", id, look: "activity" });
@@ -118,12 +97,14 @@ export function mountSession(root, id, pane) {
     if (partKey(part) === partKey(beside?.part)) return beside?.view.update(card);
     const held = beside?.view.element.contains(document.activeElement);
     beside?.view.stop();
+    beside?.view.destroy?.();
     beside?.view.element.remove();
     beside = null;
     scroller.hidden = false;
     if (!part) return held && centre.focus({ preventScroll: true });
-    if (!jobOf(card, part.id)) return void setTimeout(leave, 0);
-    const view = jobView(id, part, { onBack: leave, onEnd: () => attempt(() => endPart(id, part)) });
+    const agent = part.kind === "agent";
+    if (agent ? !agentRows(card, part.id).length : !jobOf(card, part.id)) return void setTimeout(leave, 0);
+    const view = (agent ? agentView : jobView)(id, part, { onBack: leave, onEnd: () => attempt(() => endPart(id, part)), lent: ctx });
     beside = { part, view };
     scroller.hidden = true;
     centre.append(view.element);
@@ -137,11 +118,6 @@ export function mountSession(root, id, pane) {
     if (card && changed?.id === card.id) Object.assign(card, changed);
   }
 
-  function settledMotion(node) {
-    node.classList.remove("enter", "lit", "opening");
-    if (node.classList.contains("closing")) node.remove();
-  }
-
   function release() {
     if (inner.contains(document.activeElement)) document.activeElement.blur();
     update();
@@ -151,32 +127,6 @@ export function mountSession(root, id, pane) {
     attempt(() => api("POST", `/api/cards/${id}/dialog`, { asked: item.asked, ...body }));
   }
 
-  async function reply(asked, body) {
-    view.feedback = "";
-    const asking = pendingAsk(current());
-    const answered = await attempt(() => api("POST", `/api/cards/${id}/answer`, { asked, ...body }));
-    adopt(answered);
-    if (answered && asking?.ask === "permission" && body.choice !== "instead") toast(allowedSaid(asking, body.choice));
-  }
-
-  function activeMenu(card) {
-    const asking = card ? pendingAsk(card) : null;
-    if (asking?.ask !== "permission") return null;
-    return { key: `ask-${asking.asked}`, ask: asking, choices: permissionMenu(asking) };
-  }
-
-  async function choose(menu, choice) {
-    if (view.sending) return;
-    view.sending = { key: menu.key, id: choice };
-    update();
-    try {
-      await reply(menu.ask.asked, { choice });
-    } finally {
-      view.sending = null;
-      update();
-    }
-  }
-
   function lettered(event) {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return false;
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
@@ -184,12 +134,7 @@ export function mountSession(root, id, pane) {
     if (key === "j" || key === "k") return hopTask(key === "j" ? 1 : -1), true;
     if (key === "r" && !view.rewind && pane.stage("review")) return true;
     if (key === "Enter" && enter(card)) return true;
-    const menu = activeMenu(card);
-    if (menu && !pendingDialog(card)) {
-      const choice = menu.choices.find((each) => each.key.toLowerCase() === key);
-      if (choice && state.may.approve) return choose(menu, choice.id), true;
-      return false;
-    }
+    if (answers.menuOf(card) && !pendingDialog(card)) return answers.pressed(key, card);
     if (!card || !planWaits(card)) return false;
     const wanted = planKey(key, state.may);
     if (wanted === "accept") judge(id, "accept");
@@ -208,9 +153,10 @@ export function mountSession(root, id, pane) {
   function onKey(event) {
     if (steersItself(event.key, event.target)) return;
     if (beside) {
-      if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === "Escape" ? event.target.closest?.(".composer") : typing(event.target) || !beside.view.key?.(event.key.toLowerCase())) return;
       event.preventDefault();
-      return leave();
+      return event.key === "Escape" && leave();
     }
     if (view.rewind) {
       if (event.key === "Escape") return closeRewind();
@@ -228,47 +174,21 @@ export function mountSession(root, id, pane) {
     const asking = pendingAsk(current());
     if (asking?.ask === "question" && event.key === "Escape" && !event.target.closest?.(".composer")) {
       event.preventDefault();
-      return reply(asking.asked, { dismiss: true });
+      return answers.reply(asking.asked, { dismiss: true });
     }
     const card = current();
-    const menu = activeMenu(card);
+    const menu = answers.menuOf(card);
     if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
-    if (menu && !typing(event.target) && state.may.approve) return (event.preventDefault(), choose(menu, "no"));
+    if (menu && !typing(event.target) && state.may.approve) return (event.preventDefault(), answers.choose(menu, "no"));
     if (menu) return;
     if (planWaits(card) && !typing(event.target) && state.may.approve) return draftOn(card) && changedPlan(draftOn(card)) ? undefined : judge(id, "dismiss");
     if (card?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
   }
 
-  function questionOf(item) {
-    const kept = (view.questions ||= {});
-    const held = (kept[item.asked] ||= { picked: [], others: [] });
-    const submit = () => reply(item.asked, { answers: answersOf(item, held.picked, held.others) });
-    return questionCard(
-      item,
-      held.picked,
-      held.others,
-      (index, label, single) => {
-        const chosen = (held.picked[index] ||= new Set());
-        if (single) return reply(item.asked, { answers: [[label]] });
-        if (!item.questions[index].multi) chosen.clear();
-        chosen.has(label) ? chosen.delete(label) : chosen.add(label);
-        paintStream(current());
-      },
-      state.may.drive ? (index, text) => (held.others[index] = text) : null,
-      submit,
-    );
-  }
-
   function waiting(card) {
     const dialog = pendingDialog(card);
     if (dialog) return { key: `dialog-${dialog.asked}`, body: dialogCard(dialog, (body) => answerDialog(dialog, body)) };
-    const asking = pendingAsk(card);
-    if (asking?.ask === "question") return { key: `ask-${asking.asked}`, body: questionOf(asking) };
-    const menu = activeMenu(card);
-    if (!menu) return null;
-    const busy = view.sending?.key === menu.key ? view.sending.id : "";
-    const send = (choice) => choose(menu, choice);
-    return { key: menu.key, body: permissionInline(asking, ctx.root, { busy, choose: send, offer: offerFor(asking, card, { busy, choose: send }) }) };
+    return answers.waiting(card);
   }
 
   function nodeOf(itemId) {
@@ -376,6 +296,7 @@ export function mountSession(root, id, pane) {
   }
 
   function toEnd() {
+    if (scroller.hidden) return;
     follow.set(true);
     lock = Date.now() + LOCK;
     scroller.scrollTo({ top: scroller.scrollHeight, behavior: still.matches ? "auto" : "smooth" });
@@ -478,22 +399,14 @@ export function mountSession(root, id, pane) {
   }
 
   function paintStream(card, turning = false) {
-    if (scroller.hidden || pressing.waits()) return;
+    if (scroller.hidden || stream.waits()) return;
     const rewinding = view.rewind ? [rewindCard()] : null;
     const found = rewinding ? null : receiptOf(card);
     if (!rewinding) receive(found);
     const drawn = rewinding || timeline(card, ctx);
     const nodes = found ? withReceipt(card, found, drawn) : drawn;
     if (!rewinding) judged(card, nodes);
-    const focusedField = document.activeElement?.closest?.(".tl-ask") ? document.activeElement.selectionStart : null;
-    const paint = () => keepFocus(inner, () => laid(inner, nodes));
-    follow.still() && !rewinding ? keepPlace(scroller, inner, paint) : paint();
-    if (focusedField !== null) {
-      const input = inner.querySelector(".tl-ask input");
-      input?.focus();
-      input?.setSelectionRange(focusedField, focusedField);
-    }
-    if (!turning) follow.settle();
+    stream.draw(nodes, { turning, fixed: Boolean(rewinding) });
     begin(card);
     if (!rising || !scroller.offsetParent) return;
     scroller.scrollTop = 0;
@@ -572,21 +485,16 @@ export function mountSession(root, id, pane) {
       return current()?.worktree || current()?.repo || "";
     },
     expanded: view.expanded,
-    kept: createKept(),
-    place: laid,
-    grips: held,
+    ...stream.lent,
     people: () => state.people,
-    toggle: (itemId) => {
-      view.expanded.has(itemId) ? view.expanded.delete(itemId) : view.expanded.add(itemId);
-      pressing.turn(() => follow.turn(() => paintStream(current(), true), () => growth(inner)));
-    },
+    toggle: stream.toggles(view.expanded, () => paintStream(current(), true)),
+    openAgent: (thread) => open({ name: "card", id, look: "activity", part: { kind: "agent", id: thread } }),
     openPlan: () => {
       const plan = planOf(current());
       if (plan) pick(plan.id);
     },
     openFile,
     reviewFile,
-    near: () => nearby(scroller, inner, ".tl-edit"),
     review: () => pane.stage("review"),
   };
 
@@ -628,8 +536,8 @@ export function mountSession(root, id, pane) {
     hide,
     destroy: () => {
       hide();
-      grow.disconnect();
-      pressing.stop();
+      beside?.view.destroy?.();
+      stream.stop();
       changes.destroy();
     },
   };

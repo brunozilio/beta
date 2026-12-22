@@ -3,7 +3,7 @@ import { t } from "./words.js";
 
 const PLAIN = new Set(["", "yes"]);
 const REFUSED = new Set(["no", "instead"]);
-const settled = (item) => item.kind === "ask" && item.ask === "permission" && (item.status === "answered" || item.status === "expired");
+const settled = (item) => !item.from && item.kind === "ask" && item.ask === "permission" && (item.status === "answered" || item.status === "expired");
 
 function targetOf(name, input) {
   const { command, code, file_path: file, notebook_path: notebook } = input || {};

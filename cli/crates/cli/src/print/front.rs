@@ -1,15 +1,16 @@
 use super::args::Format;
 use super::inbox::Inbox;
 use super::named::Names;
-use super::shown::event;
+use super::steering::Steering;
 use super::talk::{self, Said};
-use super::thought::Thought;
+use super::voice::Voice;
 use crate::trail::Trail;
 use builtin::modes::Always;
 use commands::Picture;
 use json::Value;
 use sdk::front::Request;
 use sdk::{Answer, Front, Question, Show};
+use std::collections::HashMap;
 use std::io::{IsTerminal, Write};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -25,10 +26,17 @@ pub fn text(value: &str) -> Value {
     Value::String(value.to_string())
 }
 
+fn threaded(mut event: Value, id: &str) -> Value {
+    if let Value::Object(fields) = &mut event {
+        fields.push(("thread".to_string(), text(id)));
+    }
+    event
+}
+
 struct Printed<W> {
     out: W,
-    said: String,
-    thought: Thought,
+    voice: Voice,
+    threads: HashMap<String, Voice>,
     tools: Vec<(String, u64)>,
 }
 
@@ -43,6 +51,7 @@ pub struct Printer<W: Write + Send> {
     always: OnceLock<Always>,
     pictures: Mutex<Vec<Picture>>,
     names: Names,
+    steering: Steering,
 }
 
 impl<W: Write + Send> Printer<W> {
@@ -52,8 +61,8 @@ impl<W: Write + Send> Printer<W> {
             terminal: std::io::stdout().is_terminal(),
             printed: Mutex::new(Printed {
                 out,
-                said: String::new(),
-                thought: Thought::default(),
+                voice: Voice::default(),
+                threads: HashMap::new(),
                 tools: Vec::new(),
             }),
             inbox: None,
@@ -63,6 +72,7 @@ impl<W: Write + Send> Printer<W> {
             always: OnceLock::new(),
             pictures: Mutex::default(),
             names: Names::default(),
+            steering: Steering::default(),
         }
     }
 
@@ -149,29 +159,38 @@ impl<W: Write + Send> Printer<W> {
         }
     }
 
-    fn thought(&self, printed: &mut Printed<W>, piece: Option<&str>) {
-        let (said, last) = match piece {
-            Some(piece) => (printed.thought.push(piece), false),
-            None => (printed.thought.close(), true),
-        };
-        if let Some(said) = said {
-            let mut fields = vec![("type", text("thinking")), ("text", text(&said))];
-            fields.extend(last.then_some(("last", Value::Bool(true))));
-            self.emit(printed, object(fields));
-        }
-    }
-
     fn flush(&self, printed: &mut Printed<W>) {
-        self.thought(printed, None);
-        self.spoken(printed);
-    }
-
-    fn spoken(&self, printed: &mut Printed<W>) {
-        let said = std::mem::take(&mut printed.said);
-        if !said.trim().is_empty() {
-            let event = object(vec![("type", text("text")), ("text", text(&said))]);
+        for event in printed.voice.flush() {
             self.emit(printed, event);
         }
+    }
+
+    fn silenced(&self, printed: &mut Printed<W>, id: &str) {
+        let voice = printed.threads.remove(id);
+        for event in voice.unwrap_or_default().flush() {
+            self.emit(printed, threaded(event, id));
+        }
+    }
+
+    fn told_later(&self, thread: &str) {
+        let Some(inbox) = &self.inbox else {
+            return;
+        };
+        for said in self.steering.ended(thread) {
+            inbox.carry(thread, &said);
+        }
+    }
+
+    pub fn tell_agent(&self, thread: &str, said: &str) {
+        if !self.steering.tell(thread, said)
+            && let Some(inbox) = &self.inbox
+        {
+            inbox.carry(thread, said);
+        }
+    }
+
+    pub fn stop_agent(&self, thread: &str) {
+        self.steering.stop(thread);
     }
 
     fn count(printed: &mut Printed<W>, tool: &str) {
@@ -185,24 +204,40 @@ impl<W: Write + Send> Printer<W> {
 impl<W: Write + Send> Front for Printer<W> {
     fn show(&self, show: &Show) {
         self.names.show(show);
-        let mut printed = self.held();
-        match show {
-            Show::Thinking(piece) => {
-                self.spoken(&mut printed);
-                return self.thought(&mut printed, Some(piece));
-            }
-            Show::Text(said) => {
-                self.thought(&mut printed, None);
-                return printed.said.push_str(said);
-            }
-            Show::Call { name, .. } => Self::count(&mut printed, name),
-            Show::AgentStep { tool, .. } => Self::count(&mut printed, tool),
-            _ => {}
+        if let Show::AgentStart { id, .. } = show {
+            self.steering.begun(id);
         }
-        self.flush(&mut printed);
-        if let Some(event) = event(show) {
+        let mut printed = self.held();
+        if let Show::Call { name: tool, .. } | Show::AgentStep { tool, .. } = show {
+            Self::count(&mut printed, tool);
+        }
+        if let Show::AgentDone { id, .. } = show {
+            self.silenced(&mut printed, id);
+        }
+        for event in printed.voice.hear(show) {
             self.emit(&mut printed, event);
         }
+        drop(printed);
+        if let Show::AgentDone { id, .. } = show {
+            self.told_later(id);
+        }
+    }
+
+    fn within(&self, id: &str, show: &Show) {
+        self.names.show(show);
+        let mut printed = self.held();
+        let voice = printed.threads.entry(id.to_string()).or_default();
+        for event in voice.hear(show) {
+            self.emit(&mut printed, threaded(event, id));
+        }
+    }
+
+    fn stopped(&self, id: &str) -> bool {
+        self.steering.stopped(id)
+    }
+
+    fn heard(&self, id: &str) -> Option<String> {
+        self.steering.heard(id)
     }
 
     fn approve(&self, request: &Request) -> Answer {

@@ -1,5 +1,7 @@
+use crate::agents::of;
 use crate::card::{item, spoken};
-use crate::value::{holds, list, said, set, string, text, whole, within};
+use crate::machine::now;
+use crate::value::{figure, holds, list, said, set, string, text, whole, within};
 use json::Value;
 
 const QUIET: &str = "Telemetry was not sent";
@@ -88,6 +90,7 @@ fn asked(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
             ("preview", given(event, "preview", Value::Null)),
             ("reason", given(event, "reason", Value::Null)),
             ("always", given(event, "always", Value::Null)),
+            ("from", given(event, "from", Value::Null)),
         ]),
         "question" => {
             let questions = list(event, "questions").to_vec();
@@ -151,17 +154,9 @@ fn ended(found: Option<&mut Value>, event: &Value) -> bool {
     set(found, "output", string(said(event.get("text"))));
     let status = if fine { "done" } else { "failed" };
     set(found, "status", string(status));
-    true
-}
-
-fn started(items: &mut Vec<Value>, event: &Value) -> bool {
-    let agent = said(event.get("agent"));
-    let label = match said(event.get("label")) {
-        label if label.is_empty() => agent.clone(),
-        label => label,
-    };
-    let fields = vec![("agent", string(agent)), ("label", string(label))];
-    items.push(begun("agent", event, fields));
+    if of(found) {
+        set(found, "ended", figure(now()));
+    }
     true
 }
 
@@ -292,7 +287,10 @@ pub fn fold(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool 
     pondered || changed
 }
 
+mod started;
 mod thought;
+
+use started::started;
 
 #[cfg(test)]
 mod tests;

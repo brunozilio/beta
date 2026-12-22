@@ -6,7 +6,8 @@ import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
 import { openConsole } from "./consolepanel.js";
 import { ACTIONS, actionsFor, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
-import { apartOf, jobOf, seenIn } from "./apart.js";
+import { agentKept, loadAgent } from "./agentstore.js";
+import { apartOf, partEntry, seenIn } from "./apart.js";
 import { endPart } from "./apartview.js";
 import { createChips } from "./chips.js";
 import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
@@ -88,6 +89,8 @@ async function act(id, card, stop) {
 
 function createComposer(options) {
   const task = () => options.task?.() || null;
+  const beside = () => options.beside?.() || null;
+  const slotNow = () => beside()?.key || task()?.id || "";
   const local = { effort: options.effort?.() || state.effort || "high", model: options.model?.() || "", images: [] };
   const look = { token: null, shut: "", files: [] };
   const drafts = createDrafts();
@@ -98,7 +101,7 @@ function createComposer(options) {
   const thumbs = h("ul.dock-files", { "aria-label": t("Attached images") });
   const context = h("div.dock-context");
   const tool = (name, tip, keys, run, extra = {}) => h("button.icon-btn", { type: "button", "data-tip": tip, "data-keys": keys, "data-side": "top", "aria-label": tip, onclick: run, ...extra }, glyph(name, 16));
-  const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#")), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
+  const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#"), { "data-mention": "" }), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
   const picker = createPicker({ now: chosen, choose: setChoice, usual: () => options.usual?.(chosen) || null, stands: () => (task() ? sendButton : null) });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
   const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
@@ -107,8 +110,8 @@ function createComposer(options) {
   const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "dock-list", onEscape: back });
   const element = h("div.dock-inner", {}, context, options.above || null, box);
 
-  const running = () => task()?.state === "running";
-  const queued = () => task()?.queued || [];
+  const running = () => (beside() || { running: task()?.state === "running" }).running;
+  const queued = () => (beside() ? [] : task()?.queued || []);
   const draft = () => ({ text: textarea.value, images: local.images.length, titled: !task(), running: running() });
 
   function grow() {
@@ -269,7 +272,7 @@ function createComposer(options) {
   }
 
   async function lookUp() {
-    const signs = ["#", "@", "/"];
+    const signs = beside() ? ["#"] : ["#", "@", "/"];
     const token = tokenAt(textarea.value, textarea.selectionStart, signs);
     const key = token ? `${token.sign}:${token.start}` : "";
     if (!token) look.shut = "";
@@ -323,7 +326,7 @@ function createComposer(options) {
 
   function paintSend() {
     const kind = buttonOf(draft());
-    const tip = kind === "stop" ? t("Stop") : running() ? t("Queue") : t("Send");
+    const tip = kind === "stop" ? t("Stop") : running() && !beside() ? t("Queue") : t("Send");
     sendButton.classList.toggle("stop", kind === "stop");
     sendButton.disabled = kind === "off";
     sendButton.dataset.tip = tip;
@@ -346,21 +349,24 @@ function createComposer(options) {
   }
 
   function carry() {
-    lay(drafts.carry(task()?.id || "", typed()));
+    lay(drafts.carry(slotNow(), typed()));
     paint();
   }
 
   function paint() {
-    lay(drafts.turn(task()?.id || "", typed()));
+    lay(drafts.turn(slotNow(), typed()));
     local.model = options.model?.() ?? local.model;
     local.effort = options.effort?.() || local.effort;
     const card = task();
-    const placeholder = placeholderOf({ card, review: Boolean(options.review?.()), running: running(), plan: planWaits(card), reply: Boolean(options.reply?.()) }, brand.title);
+    const agent = beside();
+    const placeholder = agent ? (agent.gone ? t("{} has ended", agent.name) : t("Message {}", agent.name)) : placeholderOf({ card, review: Boolean(options.review?.()), running: running(), plan: planWaits(card), reply: Boolean(options.reply?.()) }, brand.title);
     if (textarea.placeholder !== placeholder) {
       textarea.placeholder = placeholder;
       textarea.setAttribute("aria-label", placeholder);
     }
-    box.classList.toggle("plan", card?.mode === "plan");
+    textarea.disabled = Boolean(agent?.gone);
+    for (const button of tools.children) button.hidden = Boolean(agent) && !("mention" in button.dataset);
+    box.classList.toggle("plan", card?.mode === "plan" && !agent);
     picker.button.hidden = Boolean(task());
     picker.paint();
     replace(context, options.context?.() || null);
@@ -400,7 +406,7 @@ function createComposer(options) {
   textarea.addEventListener("focus", () => ((look.shut = ""), lookUp()));
   textarea.addEventListener("blur", hide);
   const received = (event, transfer) => {
-    const files = options.images ? imagesIn(transfer) : [];
+    const files = options.images && !beside() ? imagesIn(transfer) : [];
     if (!files.length) return;
     event.preventDefault();
     attach(files);
@@ -484,6 +490,7 @@ function createDock() {
   }
 
   async function stop() {
+    if (agentNow()) return attempt(() => endPart(face().id, partNow()));
     const card = target();
     if (!card || !(await attempt(() => api("POST", `/api/cards/${card.id}/stop`)))) return;
     if (!face()) told(t("Stopped {}", card.key || card.title), ...opener(card));
@@ -526,7 +533,24 @@ function createDock() {
     return true;
   }
 
+  function agentNow() {
+    const part = partNow();
+    if (part?.kind !== "agent") return null;
+    const { id } = face();
+    const entry = partEntry(cardOf(id), part);
+    const kept = agentKept(id, part.id);
+    return entry && { key: `${id}/${part.id}`, name: entry.name, running: entry.running, gone: Boolean(kept?.record.gone) };
+  }
+
+  async function sayTo(text) {
+    const [{ id }, part] = [face(), partNow()];
+    const sent = text && (await attempt(() => api("POST", `/api/cards/${id}/agent`, { agent: part.id, text })));
+    if (sent) await loadAgent(id, part.id).then(render);
+    return Boolean(sent);
+  }
+
   async function send(draft) {
+    if (agentNow()) return sayTo(draft.text);
     const card = target();
     if (!card) return create(draft);
     const running = card.state === "running";
@@ -549,7 +573,7 @@ function createDock() {
   const partNow = () => (face() && !face().review ? state.view.part : null);
 
   function turnTo(each) {
-    const same = partNow()?.id === each.part.id;
+    const same = partNow()?.kind === each.part.kind && partNow().id === each.part.id;
     if (each.failed) seen.add(each.key);
     open({ name: "card", id: face().id, look: "activity", part: same ? undefined : each.part });
   }
@@ -557,8 +581,7 @@ function createDock() {
   function paintChips() {
     const card = face() && cardOf(face().id);
     const part = partNow();
-    const job = part && jobOf(card, part.id);
-    const key = job ? `${card.id}:${job.id}:${job.at}` : "";
+    const key = partEntry(card, part)?.key || "";
     const entries = state.may.drive ? apartOf(card, { seen: (each) => each !== key && seen.has(each) }) : [];
     chips.update(entries, key);
     clearTimeout(lingers);
@@ -576,6 +599,7 @@ function createDock() {
     head: plan.element,
     above: chips.element,
     onEscape: escape,
+    beside: () => agentNow(),
     task: target,
     review: () => Boolean(face()?.review),
     reply: () => state.view.name === "inbox",

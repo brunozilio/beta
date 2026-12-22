@@ -12,6 +12,7 @@ mod linked;
 mod named;
 pub mod probe;
 mod shown;
+mod steering;
 pub(crate) mod talk;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -19,6 +20,7 @@ mod thought;
 pub mod title;
 mod told;
 mod turn;
+mod voice;
 
 pub use args::{Asked, Format, asked};
 pub use board::serve;

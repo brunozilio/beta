@@ -7,10 +7,10 @@ import { around, t } from "./words.js";
 
 const EDITS = new Set(["Edit", "Write", "NotebookEdit", "MultiEdit"]);
 
-export function pendingAsk(card) {
+export function pendingAsk(card, from = null) {
   for (let index = card.items.length - 1; index >= 0; index -= 1) {
     const item = card.items[index];
-    if (item.kind === "ask" && item.status === "pending" && item.ask !== "review") return item;
+    if (item.kind === "ask" && item.status === "pending" && item.ask !== "review" && (!from || item.from === from)) return item;
   }
   return null;
 }

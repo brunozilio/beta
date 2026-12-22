@@ -202,6 +202,7 @@ impl Runner {
         let Some(live) = self.forget((id, number)) else {
             return;
         };
+        self.agents.lost(id);
         if self.stopping.load(Ordering::SeqCst) {
             return;
         }

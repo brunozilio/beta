@@ -14,6 +14,7 @@ pub struct Message {
     pub mode: Option<String>,
     pub by: Option<By>,
     pub pictures: Vec<Picture>,
+    pub to: Option<String>,
 }
 
 #[derive(Default)]
@@ -32,7 +33,7 @@ struct Held {
 #[derive(Clone, Default)]
 pub struct Inbox(Arc<(Mutex<Held>, Condvar)>);
 
-const BESIDE: [&str; 2] = ["look", "end"];
+const BESIDE: [&str; 3] = ["look", "end", "tell"];
 
 impl Held {
     fn moved(&mut self, said: &Value) {
@@ -112,6 +113,7 @@ impl Inbox {
                         mode: mode.map(str::to_string),
                         by,
                         pictures,
+                        to: None,
                     });
                 }
             }
@@ -197,6 +199,20 @@ impl Inbox {
             true => Waited::Ended,
             false => Waited::Pending,
         }
+    }
+
+    pub fn carry(&self, thread: &str, said: &str) {
+        let mut held = self.held();
+        let by = held.trail.as_ref().map(|trail| trail.by());
+        held.messages.push_back(Message {
+            text: said.to_string(),
+            mode: None,
+            by,
+            pictures: Vec::new(),
+            to: Some(thread.to_string()),
+        });
+        drop(held);
+        self.0.1.notify_all();
     }
 
     pub fn beside(&self, within: Duration) -> Option<Value> {

@@ -235,3 +235,35 @@ fn a_command_left_running_is_told_as_a_job_beside_the_turn() {
     assert_eq!(field(jobs[0], "id"), "bg_1");
     assert_eq!(field(jobs[0], "command"), "npm start");
 }
+
+#[test]
+fn an_agent_is_told_whole_with_its_thread_and_goes_on_when_the_person_writes_to_it() {
+    let world = World::default();
+    let tell = r#"{"type":"tell","thread":"explore-1","text":"and the tests?"}"#;
+    let events = boarded(&world, &asked("demo agents", "bypass"), &[tell]);
+    let own = |event: &&Value| field(event, "thread") == "explore-1";
+    let inside: Vec<&Value> = events.iter().filter(own).collect();
+    let call = |kind: &str| {
+        let found = inside.iter().find(|event| field(event, "type") == kind);
+        found.map_or("", |event| field(event, "id"))
+    };
+    assert!(!call("tool_use").is_empty());
+    assert_eq!(call("tool_use"), call("tool_result"));
+    assert!(inside.iter().any(|event| field(event, "type") == "text"));
+    let begun = events
+        .iter()
+        .filter(|event| field(event, "type") == "agent_start");
+    let begun: Vec<&str> = begun.map(|event| field(event, "prompt")).collect();
+    assert_eq!(begun.len(), 2);
+    assert!(begun[0].starts_with("List the top level"));
+    assert_eq!(begun[1], "and the tests?");
+    let kinds = kinds(&events);
+    let carrying = kinds.iter().position(|kind| *kind == "carrying").unwrap();
+    let first = kinds.iter().position(|kind| *kind == "result").unwrap();
+    assert!(first < carrying, "{kinds:?}");
+    let last = events.last().unwrap();
+    assert_eq!(
+        (field(last, "type"), field(last, "line")),
+        ("done", "/agent")
+    );
+}

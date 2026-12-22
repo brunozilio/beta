@@ -37,3 +37,47 @@ fn an_approval_a_thread_asks_for_names_the_thread_that_made_the_call() {
         ["note from explore-1", "look from explore-2"]
     );
 }
+
+#[derive(Default)]
+struct Whole(std::sync::Mutex<Vec<String>>);
+
+impl Front for Whole {
+    fn show(&self, _event: &Show) {}
+
+    fn approve(&self, _request: &Request) -> sdk::Answer {
+        sdk::Answer::No
+    }
+
+    fn ask(&self, _questions: &[sdk::Question]) -> Option<Vec<Vec<String>>> {
+        None
+    }
+
+    fn cancelled(&self) -> bool {
+        false
+    }
+
+    fn within(&self, id: &str, event: &Show) {
+        let mut told = self.0.lock().unwrap();
+        told.push(match event {
+            Show::Call { id: call, name, .. } => format!("{id} {call} {name}"),
+            Show::Thinking(piece) => format!("{id} thinks {piece}"),
+            _ => format!("{id} other"),
+        });
+    }
+}
+
+#[test]
+fn a_front_that_wants_the_whole_of_a_thread_gets_every_event_with_its_id() {
+    let whole = Whole::default();
+    let thread = Inner::thread(&whole, "explore-1", "Look around");
+    thread.show(&Show::Thinking("hm"));
+    thread.show(&Show::Call {
+        id: "c1",
+        name: "Read",
+        args: &Value::Null,
+        preview: None,
+    });
+    Inner::new(&whole, "title").show(&Show::Thinking("no"));
+    let told = whole.0.lock().unwrap().clone();
+    assert_eq!(told, ["explore-1 thinks hm", "explore-1 c1 Read"]);
+}

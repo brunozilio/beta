@@ -28,6 +28,10 @@ case "$prompt" in
   "") ;;
   *"The plan is approved"* | *"changed the steps"*) said '{"type":"text","text":"working"}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
+  *helper*)
+    said '{"type":"agent_start","id":"explore-1","agent":"explore","label":"Look","prompt":"Look around"}'
+    said '{"type":"tool_use","id":"c1","name":"Bash","input":{"command":"ls"},"thread":"explore-1"}'
+    said '{"type":"permission","id":4,"tool":"Bash","input":{"command":"ls"},"from":"explore-1"}' ;;
   *apart*) said '{"type":"text","text":"on it"}'; said '{"type":"job","id":"bg_1","command":"make"}' ;;
   *yyy*) said '{"type":"session","session":"s-9"}'; said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
@@ -49,6 +53,22 @@ while IFS= read -r line; do
     *'/connect a'*)
       said '{"type":"dialog","id":7,"kind":"signing","title":"Connect A"}'
       said '{"type":"link","url":"https://a.test","code":"AB"}' ;;
+    *'"type":"permission"'*'"id":4'* | *'"id":4'*'"type":"permission"'*)
+      said '{"type":"tool_result","id":"c1","name":"Bash","ok":true,"text":"a.ts","thread":"explore-1"}'
+      said '{"type":"text","text":"Found it","thread":"explore-1"}'
+      said '{"type":"agent_done","id":"explore-1","ok":true,"text":"Found it"}'
+      finish ;;
+    *'"type":"tell"'*)
+      said '{"type":"carrying","thread":"explore-1"}'
+      said '{"type":"agent_start","id":"explore-1","agent":"explore","label":"Look","prompt":"and there?"}'
+      case "$line" in *wait*) ;; *)
+        said '{"type":"text","text":"There too","thread":"explore-1"}'
+        said '{"type":"agent_done","id":"explore-1","ok":true,"text":"There too"}'
+        said '{"type":"done","line":"/agent","ok":true}' ;;
+      esac ;;
+    *'"thread":"explore-1"'*)
+      said '{"type":"agent_done","id":"explore-1","ok":false,"text":"stopped"}'
+      said '{"type":"done","line":"/agent","ok":true}' ;;
     *'"type":"look"'*)
       id=$(echo "$line" | sed 's/.*"id":\([0-9]*\).*/\1/')
       said '{"type":"log","id":'"$id"',"first":0,"from":0,"end":4,"text":"one!"}' ;;
@@ -1796,4 +1816,89 @@ fn a_job_s_log_is_read_only_when_asked_and_whoever_drives_stops_it() {
     let log = read();
     assert_eq!(text(&log, "text"), "one!");
     assert_eq!(log.get("kept"), Some(&Value::Bool(true)));
+}
+
+fn helped(board: &Board) -> String {
+    let body = r#"{"title":"helper here","start":true}"#;
+    let (_, made) = call(board, &admin(), ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    until(board, &id, |card| text(card, "state") == "waiting");
+    id
+}
+
+fn agent_of(board: &Board, id: &str) -> Value {
+    let asked = Asked {
+        method: "GET",
+        path: &format!("/api/cards/{id}/agent"),
+        query: "agent=explore-1",
+        body: b"",
+    };
+    let reply = board.answer(&asked, &person("davi", Role::Viewer, false));
+    parsed(&String::from_utf8(reply.body).unwrap())
+}
+
+fn row_of(card: &Value) -> Value {
+    let items = list(card, "items").iter();
+    let rows: Vec<&Value> = items.filter(|item| text(item, "kind") == "agent").collect();
+    assert_eq!(rows.len(), 1);
+    rows[0].clone()
+}
+
+fn allowed_on(board: &Board, id: &str) -> Value {
+    let answer = format!("POST /api/cards/{id}/answer");
+    let yes = (&*answer, r#"{"asked":4,"choice":"yes"}"#);
+    assert_eq!(call(board, &admin(), yes).0, 200);
+    until(board, id, |card| text(card, "state") == "idle")
+}
+
+#[test]
+fn a_person_follows_an_agent_answers_it_and_writes_to_it() {
+    let bench = bench("helper");
+    let board = &bench.board;
+    let id = helped(board);
+    let last = || {
+        let found = agent_of(board, &id);
+        text(list(&found, "items").last().unwrap(), "text").to_string()
+    };
+    let card = board.flow.card(&id).unwrap();
+    assert_eq!(text(card.items().last().unwrap(), "from"), "explore-1");
+    assert_eq!(kinds(&agent_of(board, &id)), ["user", "tool"]);
+    let card = allowed_on(board, &id);
+    assert_eq!(text(&row_of(&card), "status"), "done");
+    assert_eq!(kinds(&agent_of(board, &id)).last(), Some(&"result"));
+    assert_eq!(last(), "Found it");
+    let tell = format!("POST /api/cards/{id}/agent");
+    let there = (&*tell, r#"{"agent":"explore-1","text":"and there?"}"#);
+    let viewer = person("davi", Role::Viewer, false);
+    assert_eq!(call(board, &viewer, there).0, 403);
+    assert_eq!(call(board, &admin(), there).0, 200);
+    waited(|| last() == "There too");
+    row_of(&until(board, &id, |card| text(card, "state") == "idle"));
+    let nobody = (&*tell, r#"{"agent":"explore-9","text":"hi"}"#);
+    assert_eq!(call(board, &admin(), nobody).0, 404);
+    assert!(bench.folder.read("acts").contains("ana agent message"));
+    board.stop();
+    assert_eq!(call(board, &admin(), there).0, 409);
+}
+
+#[test]
+fn a_person_stops_one_agent_and_only_while_it_runs() {
+    let bench = bench("helper-stop");
+    let board = &bench.board;
+    let id = helped(board);
+    allowed_on(board, &id);
+    let tell = format!("POST /api/cards/{id}/agent");
+    let wait = (&*tell, r#"{"agent":"explore-1","text":"wait for me"}"#);
+    assert_eq!(call(board, &admin(), wait).0, 200);
+    until(board, &id, |card| text(card, "state") == "running");
+    waited(|| text(&agent_of(board, &id), "state") == "running");
+    let stop = format!("DELETE /api/cards/{id}/agent");
+    let stop = (&*stop, r#"{"agent":"explore-1"}"#);
+    assert_eq!(call(board, &admin(), stop).0, 200);
+    let card = until(board, &id, |card| text(card, "state") == "idle");
+    assert_eq!(row_of(&card).get("stopped"), Some(&Value::Bool(true)));
+    assert_eq!(text(&agent_of(board, &id), "state"), "stopped");
+    assert_eq!(call(board, &admin(), stop).0, 409);
+    assert!(bench.folder.read("acts").contains("ana agent stop"));
+    board.stop();
 }

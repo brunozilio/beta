@@ -5,6 +5,7 @@ use std::path::Path;
 
 const BEFORE: usize = 2;
 const AFTER: usize = 3;
+const PLACED: usize = 6;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Place {
@@ -66,6 +67,13 @@ pub fn place(item: &mut Value, root: &Path) {
         ("after", lines(&found.after)),
     ]);
     set(item, "place", placed);
+}
+
+pub fn placed(items: &mut [Value], root: &Path) {
+    let latest = items.iter_mut().rev().take(PLACED);
+    for item in latest.filter(|item| item.get("place").is_none()) {
+        place(item, root);
+    }
 }
 
 #[cfg(test)]

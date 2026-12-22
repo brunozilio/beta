@@ -44,7 +44,7 @@ function side(text, tone = "") {
   return text ? h(`span.tl-side${tone ? `.${tone}` : ""}`, {}, text) : null;
 }
 
-function row({ mark, tone = "", lead, name, code, dim, count, aside, open, moved, onToggle, hint, wraps, controls, focus }) {
+function row({ mark, tone = "", lead, name, code, dim, count, aside, open, moved, onToggle, hint, wraps, controls, focus, leads }) {
   const parts = [
     h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, typeof mark === "string" ? glyph(mark) : mark),
     h("span.tl-what", {}, h("span.tl-lead", {}, lead), name ? h("span.tl-name", {}, name) : null, code ? h("span.code", {}, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
@@ -53,7 +53,7 @@ function row({ mark, tone = "", lead, name, code, dim, count, aside, open, moved
   ];
   const look = `.tl-row${tone ? `.${tone}` : ""}${wraps ? ".wraps" : ""}`;
   if (!onToggle) return h(`div${look}`, { title: hint }, parts);
-  return h(`button${look}`, { type: "button", title: hint, "aria-expanded": String(Boolean(open)), "aria-controls": open || moved ? controls : null, "data-focus": focus, onclick: onToggle }, parts);
+  return h(`button${look}`, { type: "button", title: hint, "aria-expanded": leads ? null : String(Boolean(open)), "aria-controls": open || moved ? controls : null, "data-focus": focus, onclick: onToggle }, parts);
 }
 
 function step(...children) {
@@ -221,7 +221,9 @@ function tool(item, ctx, card, job) {
 
 function agent(item, ctx) {
   const status = item.status === "running" ? t("Working…") : item.status === "failed" ? t("Failed|state") : t("Finished");
-  const props = { mark: item.status === "running" ? working() : "spark", tone: toneOf(item), lead: t("Agent"), name: item.label, aside: side(status, item.status === "failed" ? "bad" : "") };
+  const stopped = item.stopped && item.status !== "running";
+  const props = { mark: item.status === "running" ? working() : "spark", tone: stopped ? "" : toneOf(item), lead: t("Agent"), name: item.label, aside: stopped ? side(t("Stopped|state")) : side(status, item.status === "failed" ? "bad" : "") };
+  if (item.own && ctx.openAgent) return step(row({ ...props, leads: true, focus: `agent:${item.id}`, onToggle: () => ctx.openAgent(item.call) }));
   if (!item.output) return step(row(props));
   return entry(ctx, item, props, () => h("div.tl-doc.inset.prose", { html: markdown(toldOf(item)) }));
 }
@@ -509,7 +511,7 @@ function lay(card, ctx, to, planned, live = false) {
         return kept([tally], () => answer(item, tally));
       }
       case "ask":
-        return item.status === "pending" || item.ask === "review" || ctx.answered.has(item.id) ? null : kept([], (view) => asked(item, view));
+        return item.status === "pending" || item.from || item.ask === "review" || ctx.answered.has(item.id) ? null : kept([], (view) => asked(item, view));
       case "pull":
         return kept([people, item.at ? ago(item.at) : ""], (view) => slot("pull", { item, ctx: view }));
       case "note":
@@ -548,14 +550,15 @@ export function timeline(card, ctx) {
   ctx.own = openByItself(items, ctx.near?.());
   const held = ctx.plain ? null : ctx.waiting?.(card) || null;
   ctx.held = Boolean(held);
-  if (!ctx.plain && card.column === "backlog" && !items.length && card.state !== "running") {
+  const main = !ctx.plain && !ctx.apart;
+  if (main && card.column === "backlog" && !items.length && card.state !== "running") {
     ctx.kept?.finish();
     return entering(card, [draft(card, ctx)]);
   }
   const live = card.state === "running" && !held;
-  const nodes = lay(card, ctx, items.length, ctx.plain ? -1 : decided(items), live);
-  if (!ctx.plain) nodes.unshift(keep(ctx, BRIEF, [briefKey(card), ctx.people?.()], (view) => brief(card, view)));
-  if (!ctx.plain) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
+  const nodes = lay(card, ctx, items.length, main ? decided(items) : -1, live);
+  if (main) nodes.unshift(keep(ctx, BRIEF, [briefKey(card), ctx.people?.()], (view) => brief(card, view)));
+  if (main) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
   if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
   if (held) nodes.push(waitingRow(held));
   const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";

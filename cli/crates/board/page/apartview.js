@@ -13,7 +13,7 @@ function howEnded(job) {
 }
 
 export function endPart(id, part) {
-  return api("DELETE", `/api/cards/${id}/job`, { job: part.id });
+  return api("DELETE", `/api/cards/${id}/${part.kind}`, { [part.kind]: part.id });
 }
 
 export function jobView(id, part, { onBack, onEnd }) {

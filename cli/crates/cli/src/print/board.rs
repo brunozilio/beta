@@ -11,6 +11,8 @@ use sdk::{Block, Role};
 use std::io::Write;
 use std::thread;
 
+pub const CARRIED: &str = "/agent";
+
 pub fn serve<W: Write + Send>(
     app: &mut App,
     printer: &Printer<W>,
@@ -61,7 +63,10 @@ fn talk<W: Write + Send>(app: &mut App, printer: &Printer<W>, asked: &Asked) -> 
             Ok(at) => {
                 at.into_iter().for_each(|at| app.mode.set(at));
                 printer.shown(message.pictures);
-                handled(app, printer, asked, (&message.text, message.by.as_ref()));
+                match &message.to {
+                    Some(thread) => carried(app, printer, (thread, &message.text)),
+                    None => handled(app, printer, asked, (&message.text, message.by.as_ref())),
+                }
                 printer.shown(Vec::new());
                 told_model(app, printer, &mut running);
             }
@@ -127,6 +132,13 @@ fn handled<W: Write + Send>(
     told(printer, outcome.clone());
     printer.busy(false, Vec::new());
     done(printer, line, outcome);
+}
+
+fn carried<W: Write + Send>(app: &mut App, printer: &Printer<W>, (thread, said): (&str, &str)) {
+    let about = vec![("thread", text(thread))];
+    let _ = printer.event("carrying", about);
+    let outcome = app.session.carry_on(printer, thread, said);
+    done(printer, CARRIED, outcome.map(|_| ()));
 }
 
 fn handled_by_commands<W: Write + Send>(

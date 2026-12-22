@@ -251,3 +251,6 @@ A protection of this project wants your answer first. Look at what is asked befo
 that command is no longer running	ese comando ya no se está ejecutando
 choose default, accept_edits or bypass	elige default, accept_edits o bypass
 this server runs commands without a sandbox; turn it on first	este servidor ejecuta comandos sin sandbox; actívalo primero
+no such agent in this task	ese agente no existe en esta tarea
+that agent has left; ask the main one	ese agente ya se fue; pide al principal
+that agent is no longer running	ese agente ya no se está ejecutando

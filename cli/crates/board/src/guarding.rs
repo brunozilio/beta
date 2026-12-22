@@ -47,6 +47,7 @@ impl Runner {
                 thread::sleep(Duration::from_millis(20));
             }
         }
+        self.agents.lost(id);
         self.store.change(id, |card| {
             card.items_with(|items| expire(items));
             let planned = card.is("planState", "pending");
