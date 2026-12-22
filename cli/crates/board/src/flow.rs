@@ -13,6 +13,7 @@ use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
 use crate::store::Store;
 use crate::tasks;
+use crate::titles;
 use crate::undo::checkpointed;
 use crate::value::{figure, object, set, string, text};
 use access::People;
@@ -290,7 +291,7 @@ impl Flow {
             card.say("plan", plan);
             card.say("planState", "pending");
             card.say("state", "waiting");
-            card.push(planned(plan));
+            titles::planned(card, planned(plan));
         });
     }
 }

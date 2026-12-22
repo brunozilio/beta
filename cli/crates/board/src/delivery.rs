@@ -9,10 +9,12 @@ use crate::prompts::describing;
 use crate::pulls;
 use crate::settings::{Settings, load};
 use crate::tasks::{self, path_of, trees_of};
-use crate::value::{cut, figure, said, set, text};
+use crate::titles::clipped;
+use crate::value::{figure, said, set, text};
 use json::Value;
 use std::path::PathBuf;
 
+const SUBJECT: usize = 60;
 const REVIEWED: [&str; 4] = ["In Review", "Code Review", "Em revisão", "Review"];
 
 pub struct Delivery {
@@ -84,8 +86,12 @@ impl Delivery {
         let path = path_of(tree);
         let (title, base) = (card.text("title"), text(tree, "base"));
         if git::dirty(programs, &path) {
-            let subject = cut(&title.to_lowercase(), 60);
-            git::commit_all(programs, &path, &format!("feat: {subject}"))?;
+            let subject = clipped(&title.to_lowercase(), SUBJECT);
+            git::commit_all(
+                programs,
+                &path,
+                &format!("feat: {}", subject.trim_end_matches('…')),
+            )?;
         }
         if git::ahead(programs, &path, base) == 0 {
             return Ok(None);

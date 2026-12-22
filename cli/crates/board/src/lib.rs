@@ -36,6 +36,7 @@ mod mapping;
 mod members;
 mod merging;
 mod mine;
+mod naming;
 mod opening;
 mod opinion;
 mod outline;
