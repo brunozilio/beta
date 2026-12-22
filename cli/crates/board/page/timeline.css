@@ -218,8 +218,6 @@
 .say.no { color: var(--stop); }
 .ask.permission .choice:has(.say.always) { order: 5; margin-left: auto; color: var(--text-3); font-weight: 400; }
 .ask.permission .choice:has(.say.always) .num { background: none; box-shadow: none; color: var(--mark); }
-.ask.permission .choice.field { flex-basis: 100%; order: 9; margin-top: 4px; border: 1px solid var(--ring); background: var(--bg-panel); font-weight: 400; }
-.ask.permission .choice.field .num { order: 0; background: none; box-shadow: none; }
 
 .askq .question { display: flex; flex-direction: column; gap: 10px; }
 .askq .question + .question { margin-top: 6px; }

@@ -113,3 +113,13 @@ test("New squad is a row like the others, with no box of its own", () => {
   const style = readFileSync(new URL("../page/projects.css", import.meta.url), "utf8");
   for (const rule of style.match(/^.*\.sq-new.*$/gm)) assert.doesNotMatch(rule, /border|margin|height/);
 });
+
+test("on a phone New squad stays in sight at the end of a list that scrolls sideways", () => {
+  const phone = readFileSync(new URL("../page/phone.css", import.meta.url), "utf8");
+  assert.match(phone, /\.sq-list li:has\(\.sq-new\) \{[^}]*position: sticky; right: -16px;[^}]*background: var\(--bg-panel\)/);
+});
+
+test("the squad switcher shows the square of the list", () => {
+  const side = readFileSync(new URL("../page/side.js", import.meta.url), "utf8");
+  assert.match(side, /icon: squadBadge\(each\.id, each\.name\)/);
+});
