@@ -24,7 +24,7 @@ export function kindGlyph(item) {
   return h("span.in-glyph.wait", {}, glyph("wait"));
 }
 
-export const reviewOf = (item) => ({ name: "card", panes: [{ look: "review", id: item.card.id }] });
+export const reviewOf = (item) => ({ name: "card", look: "review", id: item.card.id });
 
 const firstLine = (text) => String(text || "").split("\n")[0];
 

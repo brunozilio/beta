@@ -12,13 +12,8 @@ function ready(id) {
 }
 
 export const VIEWS = [
-  { id: "activity", route: "task", title: () => t("Activity|view"), glyph: "lines", needs: "task", talks: true, ready: () => true, mount: mountSession },
-  { id: "review", route: "review", title: () => t("Review|view"), glyph: "diff", needs: "task", stage: "review", ready, mount: mountReview },
+  { id: "activity", route: "task", title: () => t("Activity|view"), glyph: "lines", ready: () => true, mount: mountSession },
+  { id: "review", route: "review", title: () => t("Review|view"), glyph: "diff", stage: "review", ready, mount: mountReview },
 ];
 
-export const viewOf = (id) => VIEWS.find((view) => view.id === id) || null;
-
-export function otherOf(look, id) {
-  const now = viewOf(look);
-  return VIEWS.find((view) => view !== now && view.needs === now?.needs && view.ready(id)) || null;
-}
+export const viewOf = (id) => VIEWS.find((view) => view.id === id) || VIEWS[0];

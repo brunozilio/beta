@@ -6,6 +6,7 @@ import { fakeDom } from "./fakedom.js";
 fakeDom();
 const { reviewStep, taskStep } = await import("../page/nextstep.js");
 const { createTaskHead, headGroups } = await import("../page/taskhead.js");
+const { stageNow } = await import("../page/stepper.js");
 const { createTop, trail } = await import("../page/top.js");
 
 const ALL = { may: { approve: true, drive: true } };
@@ -42,7 +43,7 @@ test("the header of a review marks what is left, then sends the notes, then lead
   assert.equal(reviewStep({ kind: "merged", why: "" }, false), "");
 });
 
-function menu(more = {}) {
+function menu() {
   const calls = [];
   const told = (name) => (value) => calls.push([name, value]);
   const groups = headGroups({
@@ -52,24 +53,18 @@ function menu(more = {}) {
     sides: [{ edge: "start", show: "Show stages", hide: "Hide stages" }, { edge: "end", show: "Show changes", hide: "Hide changes", count: () => "1/3" }],
     over: "end",
     onSide: told("side"),
-    prev: null,
-    next: { id: "b", title: "Next one" },
-    onShow: told("show"),
     actions: [{ items: [{ label: "Delete task", run: told("delete") }] }],
-    onClose: null,
-    ...more,
   });
   return { calls, groups, items: groups.flatMap((group) => group.items) };
 }
 
-test("the task's menu holds its views, its side panels, the tasks around it and its own actions", () => {
+test("the task's menu holds its views, its side panels and its own actions", () => {
   const { calls, items } = menu();
-  assert.deepEqual(items.map((item) => item.label), ["Activity", "Review", "Show stages", "Hide changes", "Next task", "Delete task"]);
-  assert.deepEqual(items.map((item) => item.on), [true, false, undefined, undefined, undefined, undefined]);
+  assert.deepEqual(items.map((item) => item.label), ["Activity", "Review", "Show stages", "Hide changes", "Delete task"]);
+  assert.deepEqual(items.map((item) => item.on), [true, false, undefined, undefined, undefined]);
   assert.equal(items[3].side, "1/3");
   for (const item of items) item.run();
-  assert.deepEqual(calls.map(([name, value]) => [name, value]), [["look", "review"], ["side", "start"], ["side", "end"], ["show", "b"], ["delete", undefined]]);
-  assert.equal(menu({ onClose: () => {} }).items.at(-1).label, "Close pane");
+  assert.deepEqual(calls.map(([name, value]) => [name, value]), [["look", "review"], ["side", "start"], ["side", "end"], ["delete", undefined]]);
 });
 
 test("the header keeps its buttons across repaints, shows the whole title on a tap and hides an empty step", () => {
@@ -121,4 +116,18 @@ test("a narrow timeline keeps the room of the dock under its last answer", () =>
   const paddings = [...sheet.matchAll(/^\s*\.timeline \{([^}]*)\}/gm)].map((found) => found[1]).filter((rule) => rule.includes("padding"));
   assert.equal(paddings.length, 2);
   for (const rule of paddings) assert.match(rule, /var\(--dock-room\)/);
+});
+
+test("the stage in the header is its icon alone, named with its state where only the colour would tell it", () => {
+  const seen = (tone) => {
+    const mark = stageNow({ id: "review", name: "Review" }, tone);
+    assert.equal(mark.textContent, "");
+    assert.equal(mark.getAttribute("role"), "img");
+    assert.equal(mark.getAttribute("data-tip"), mark.getAttribute("aria-label"));
+    return [mark.getAttribute("aria-label"), mark.className];
+  };
+  assert.deepEqual(seen(""), ["Review", "stage-at"]);
+  assert.deepEqual(seen("work"), ["Review", "stage-at"]);
+  assert.deepEqual(seen("need"), ["Review · Waiting", "stage-at need"]);
+  assert.deepEqual(seen("fail"), ["Review · Failed", "stage-at fail"]);
 });

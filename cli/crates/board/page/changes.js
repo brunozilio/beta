@@ -82,7 +82,7 @@ function typing(target) {
   return Boolean(target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
 }
 
-export function createChanges({ refresh = null, review = null, sized = false, shut, onShut, lines = null, active = () => true } = {}) {
+export function createChanges({ refresh = null, review = null, sized = false, shut, onShut, lines = null } = {}) {
   const prefix = `cfile-${++made}`;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const list = h("ul.cfiles");
@@ -174,7 +174,7 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
 
   function keys(event) {
     if (!element.isConnected) return document.removeEventListener("keydown", keys);
-    if (!open || !active() || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
+    if (!open || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
     const at = files.findIndex((file) => file.path === open);
     if (event.key === "Escape") {
       event.preventDefault();

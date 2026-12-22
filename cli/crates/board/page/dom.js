@@ -95,7 +95,6 @@ const PATHS = {
   stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
   trash: '<path d="M4.5 6.5h15M9.5 6.5V4.5h5v2M6.5 6.5l1 13h9l1-13"/>',
   more: '<circle cx="5.5" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="18.5" cy="12" r="1.1" fill="currentColor"/>',
-  split: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M12 4.5v15"/>',
   sidebar: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M9 4.5v15"/>',
   gear: '<path d="M12 2.55l8.1 4.65v9.6L12 21.45l-8.1-4.65V7.2L12 2.55z"/><circle cx="12" cy="12" r="3.15"/>',
   team: '<circle cx="9" cy="8.25" r="3.4"/><path d="M2.6 19.5c.45-3.45 3-5.4 6.4-5.4s5.95 1.95 6.4 5.4"/><path d="M15.75 5.4a3.15 3.15 0 0 1 0 5.85M18 14.55c1.95.75 3.15 2.4 3.45 4.95"/>',

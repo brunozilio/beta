@@ -56,6 +56,7 @@ Effort	Impegno
 Esc	Esc
 Extra high	Molto alto
 Failed|state	Non riuscito
+Waiting|state	In attesa
 Fetch|tool	Recupera
 Filter folders	Filtra le cartelle
 Filter the choices	Filtra le opzioni
@@ -289,9 +290,7 @@ Couldn't load the changes	Impossibile caricare le modifiche
 Resize the changes	Ridimensiona le modifiche
 Accept plan	Accetta il piano
 Keep planning	Continua a pianificare
-Next stage	Fase successiva
 Next task	Attività successiva
-Previous stage	Fase precedente
 Previous task	Attività precedente
 Send {} comment	Invia {} commento
 Send {} comments	Invia {} commenti
@@ -370,15 +369,6 @@ Show {} more lines above	Mostra altre {} righe sopra
 Activity|view	Attività
 Review|view	Revisione
 Task views	Viste dell'attività
-Choose a task	Scegli un'attività
-Open beside	Apri accanto
-Open beside…	Apri accanto…
-Side by side	Affiancati
-Pane options	Opzioni del riquadro
-Move to the other side	Sposta dall'altro lato
-Close pane	Chiudi riquadro
-Split	Dividi
-Resize the panes	Ridimensiona i riquadri
 Show stages	Mostra le fasi
 Hide stages	Nascondi le fasi
 Show changes	Mostra le modifiche
