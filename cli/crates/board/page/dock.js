@@ -34,7 +34,7 @@ export function actionsFor(card) {
   const list = [];
   if (card.column === "backlog" && !running && card.project) list.push("plan");
   if (running) list.push("stop");
-  if (card.worktree && hasRepos(card) && !card.pull && !running) list.push("pull");
+  if (card.worktree && hasRepos(card) && !card.pull && !running && card.state !== "waiting") list.push("pull");
   return list;
 }
 

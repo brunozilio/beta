@@ -96,6 +96,7 @@ export function approveBlocked(card, may) {
 export function deliverBlocked(card, may) {
   if (!may.drive) return t("Your role may not open pull requests");
   if (card?.state === "running") return t("Wait for the agent to finish");
+  if (card?.state === "waiting") return t("Answer the agent first");
   return "";
 }
 

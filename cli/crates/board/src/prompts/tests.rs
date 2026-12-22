@@ -40,6 +40,7 @@ fn a_pull_request_tells_the_summary_the_plan_and_the_task() {
         describing(&card, " Done "),
         "Done\n\n<details><summary>Plan</summary>\n\n# P\n\n</details>\n\nTask: https://j/1"
     );
+    assert!(describing(&card, "").starts_with("<details>"));
 }
 
 #[test]
