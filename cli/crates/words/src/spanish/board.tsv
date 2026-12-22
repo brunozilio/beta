@@ -320,10 +320,8 @@ Deactivated	Desactivado
 Done	Hecho
 From company groups	Según los grupos de la empresa
 Invite	Invitar
-Invite a person	Invitar a una persona
 Light	Claro
 My account	Mi cuenta
-Name or email	Nombre o correo
 Operator	Operador
 Owner	Propietario
 Passkeys	Llaves de acceso
@@ -696,6 +694,15 @@ Small|agent	Pequeño
 Settings default	Predeterminado de Ajustes
 Default|effort	Predet.
 Kept planning with changes	Siguió planificando, con cambios
+Username or email, separate with commas	Usuario o correo, sepáralos con comas
+Password, shown only now	Contraseña, se muestra solo ahora
+Copy the password of {}	Copiar la contraseña de {}
+Hide the password of {}	Ocultar la contraseña de {}
+Hide	Ocultar
+Everything, people and settings included	Todo, incluidas personas y ajustes
+Creates and runs tasks	Crea y dirige tareas
+Answers approvals and reviews plans	Responde aprobaciones y revisa planes
+Only sees	Solo ve
 Deployed	Desplegado
 Pull request	Pull request
 Approved by	Aprobado por
