@@ -159,7 +159,7 @@
 .command-list .sel-group { height: 32px; padding: 0 14px; }
 .command-list .sel-row { min-height: 44px; gap: 14px; padding: 0 10px 0 14px; border-radius: var(--radius-m); font-size: var(--type-base); color: var(--text-2); }
 .command-list .sel-row[aria-selected="true"] { color: var(--text); }
-.command-list .sel-side { display: inline-flex; gap: 3px; padding-right: 4px; }
+.command-list .sel-side { flex: none; display: inline-flex; gap: 3px; padding-right: 4px; }
 .command-list .stage-tick { stroke: var(--bg-float); }
 .crumbs { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .crumb {

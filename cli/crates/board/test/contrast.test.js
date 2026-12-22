@@ -36,7 +36,21 @@ function painted(hue, saturation, light) {
 for (const theme of ["dark", "light"]) {
   test(`an unread count reads on its own tint in the ${theme} theme`, () => {
     const text = colour(theme, "--unread");
-    for (const ground of ["--bg-panel", "--bg-page"]) assert.ok(contrast(text, over([...text, 0.18], colour(theme, ground))) >= 4.5, ground);
+    const tint = Number(css("inbox").match(/\.side-item\.unread \.side-count \{[^}]*var\(--unread\) (\d+)%/)[1]) / 100;
+    for (const ground of ["--bg-panel", "--bg-page", "--bg-selected"]) assert.ok(contrast(text, over([...text, tint], colour(theme, ground))) >= 4.5, ground);
+  });
+
+  test(`code reads inside the stronger highlight of a changed word in the ${theme} theme`, () => {
+    const rule = css("timeline").match(/\.snip \.mark \{([^}]*)\}/)[1];
+    const mixes = [...rule.matchAll(/--tok-[\w-]+: color-mix\(in srgb, var\((--syn-[\w-]+)\) (\d+)%, var\(--text\)\)/g)];
+    assert.equal(mixes.length, 9);
+    for (const [, name, share] of mixes) {
+      const text = over([...colour(theme, name), Number(share) / 100], colour(theme, "--text"));
+      for (const side of ["add", "del"]) for (const ground of ["--bg-card", "--bg-panel"]) {
+        const line = over(colour(theme, `--${side}-bg`), colour(theme, ground));
+        assert.ok(contrast(text, over(colour(theme, `--${side}-bg-strong`), line)) >= 4.5, `${name} ${side} ${ground}`);
+      }
+    }
   });
 
   test(`a function's name reads on added and removed lines in the ${theme} theme`, () => {

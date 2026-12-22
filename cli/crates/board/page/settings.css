@@ -55,8 +55,8 @@
 .set-line > .set-name { flex: none; width: 168px; }
 .set-line > .btn.ghost { border-color: var(--ring); }
 .set-picks { flex: none; display: flex; align-items: center; gap: 8px; }
-.set-pick { width: 116px; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
-.set-pick.wide { width: 200px; }
+.set-pick { width: 184px; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+.set-pick.wide { width: 236px; }
 .set-pick[aria-disabled="true"] { color: var(--text-3); cursor: default; }
 @media (max-width: 720px) {
   .set-in { padding: 24px 16px var(--dock-room); }
@@ -125,7 +125,7 @@
 .mcp-line .input { flex: 1; min-width: 0; height: 36px; }
 .mcp-line .mcp-variable { flex: 0 1 150px; }
 .mcp-line:has(.mcp-variable) .select { width: 132px; }
-.mcp-line .select { flex: none; width: 164px; height: 36px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-line .select { flex: none; width: 192px; height: 36px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mcp-line .input[aria-invalid="true"] { border-color: color-mix(in srgb, var(--stop) 50%, transparent); }
 .mcp-state { flex: none; display: inline-flex; align-items: center; gap: 10px; margin-right: 8px; font-size: var(--type-meta); color: var(--text-3); white-space: nowrap; }
 .mcp-note { margin: 0; padding: 0 12px 12px 56px; font-size: var(--type-meta); line-height: 18px; color: var(--text-3); text-wrap: pretty; }

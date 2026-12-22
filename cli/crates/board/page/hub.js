@@ -39,19 +39,26 @@ export function githubSession(show) {
   return { run, stop };
 }
 
-export function githubRow(element) {
+export function githubRow(element, connected) {
+  let outside = false;
+
   function signing(pending) {
     if (pending.problem) return h("p.sign-problem", { role: "alert" }, pending.problem);
     return h(
       "div.sign-row",
       {},
       h("a.btn.primary.sign-link", { href: pending.url, target: "_blank", rel: "noreferrer" }, t("Open the sign-in page"), icon("external")),
-      h("p.sign-code", {}, t("Code"), h("code", {}, pending.code)),
+      pending.code ? h("p.sign-code", {}, t("Code"), h("code", {}, pending.code)) : null,
     );
   }
 
   function paint(now) {
     if (!element.isConnected) return session.stop();
+    if (now.connected && outside) {
+      session.stop();
+      return connected();
+    }
+    outside = !now.connected;
     const action = hubAction(now);
     const own = action === "disconnect";
     const label = { cancel: t("Cancel"), disconnect: t("Disconnect"), use: t("Use mine"), connect: t("Connect") }[action];

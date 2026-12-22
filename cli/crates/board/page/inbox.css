@@ -29,7 +29,7 @@
   color: var(--text-2);
 }
 .rail.wide .side-item.waits .side-count { display: inline-grid; }
-.side-item.unread .side-count { background: color-mix(in srgb, var(--unread) 18%, transparent); color: var(--unread); }
+.side-item.unread .side-count { background: color-mix(in srgb, var(--unread) 12%, transparent); color: var(--unread); }
 
 .inbox { flex: 1; min-height: 0; display: flex; }
 .in-list {

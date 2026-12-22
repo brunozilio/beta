@@ -171,7 +171,7 @@
   .dock-context .ctx, .drop { transition-property: background-color, color; }
 }
 
-.sel.dock-list { max-height: 340px; }
+.sel.dock-list { max-height: min(340px, var(--sel-free, 340px)); }
 .dock-list .sel-note { display: inline; margin-left: 10px; font-family: var(--ui); font-size: var(--type-meta); }
 
 .dock-queue { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--regular) var(--ease), opacity var(--regular) var(--ease); }
