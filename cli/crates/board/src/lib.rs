@@ -74,6 +74,7 @@ mod remembering;
 mod replanning;
 mod resuming;
 mod review;
+mod reviewing;
 mod rewind;
 mod rewording;
 mod roster;

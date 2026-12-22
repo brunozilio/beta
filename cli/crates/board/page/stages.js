@@ -1,5 +1,5 @@
 import { FILLED, STAGES, columnsOf } from "./cardview.js";
-import { conflicted, delivering, eventOf, finishing, fixingOf, isOpen, merged, pullNext, pullsOf } from "./pulls.js";
+import { conflicted, delivering, eventOf, cleared, doubts, finishing, fixingOf, inReview, isOpen, merged, pullNext, pullsOf, readingNow } from "./pulls.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
 
@@ -16,8 +16,10 @@ export function stageMark(stage, size = 16) {
   return holder.firstElementChild;
 }
 
+const shipping = (card) => delivering(card) && !inReview(card);
+
 export function reachOf(card) {
-  if (card.pull?.state === "MERGED" || delivering(card)) return STAGES.length - 1;
+  if (card.pull?.state === "MERGED" || shipping(card)) return STAGES.length - 1;
   return Math.max(0, STAGES.findIndex((spec) => spec.id === card.column));
 }
 
@@ -82,7 +84,7 @@ export function anchorsOf(card) {
 const pulled = (items, event) => lastOf(items, "pull", (item) => item.event === event)?.id || null;
 
 export function momentOf(card, stageId) {
-  const moments = { ...anchorsOf(card), review: pulled(card.items, "opened"), shipped: pulled(card.items, "merged") || (delivering(card) ? pulled(card.items, "opened") : null) };
+  const moments = { ...anchorsOf(card), review: pulled(card.items, "opened"), shipped: pulled(card.items, "merged") || (shipping(card) ? pulled(card.items, "opened") : null) };
   const order = Object.keys(moments);
   return order.slice(order.indexOf(stageId)).map((each) => moments[each]).find(Boolean) || null;
 }
@@ -128,15 +130,23 @@ function buildStage(card, when) {
   return steps.map((each) => ({ ...each, state: when === "past" ? "done" : when === "next" && each.state !== "done" ? "todo" : each.state }));
 }
 
+function opinionStep(card) {
+  if (!card.gate || !card.opinion) return [];
+  if (readingNow(card)) return [step(t("Second opinion"), "work")];
+  if (card.opinion.state === "failed") return [step(t("Second opinion"), "fail")];
+  if (doubts(card)) return [step(t("Second opinion"), "need")];
+  return cleared(card) ? [step(t("Second opinion"), "done")] : [];
+}
+
 function reviewStage(card, when, live) {
   const pull = card.pull;
-  if (delivering(card)) return [step(t("Review clusters"), "todo")];
+  if (shipping(card)) return [step(t("Review clusters"), "todo")];
   const over = pull?.state === "MERGED" || when === "past";
   const opening = when === "now" && live === "work" ? "work" : "todo";
-  const reading = when === "now" && pull?.state === "OPEN" ? "need" : "todo";
+  const reading = when === "now" && pull?.state === "OPEN" && !(card.gate && readingNow(card)) ? "need" : "todo";
   const checks = when === "now" && pull?.checks === "failing" ? "fail" : "todo";
   const opened = over && !pull ? [] : [step(t("Open pull request"), pull ? "done" : opening, pulled(card.items, "opened"))];
-  return [...opened, step(t("Review clusters"), over ? "done" : reading), step(t("Approve"), over ? "done" : checks)];
+  return [...opened, ...opinionStep(card), step(t("Review clusters"), over ? "done" : reading), step(t("Approve"), over ? "done" : checks)];
 }
 
 export function deploysOf(card) {
@@ -180,14 +190,14 @@ function deliverySteps(card) {
 }
 
 function shipStage(card, when) {
-  if (delivering(card)) return deliverySteps(card);
+  if (shipping(card)) return deliverySteps(card);
   const item = pulled(card.items, "merged");
   const proved = merged(card) || Boolean(item);
   const none = when !== "next" && !pullsOf(card).length && !proved;
   return [...(none ? [] : [step(t("Merge"), proved ? "done" : "todo", item)]), ...deploySteps(card)];
 }
 
-function shipping(card) {
+function deployed(card) {
   return ["work", "fail"].includes(deployState(card).state);
 }
 
@@ -202,7 +212,7 @@ export function countOf(steps) {
 }
 
 export function liveState(card) {
-  if (card.state === "running" || finishing(card)) return "work";
+  if (card.state === "running" || finishing(card) || (card.gate && readingNow(card))) return "work";
   if (card.state === "waiting") return "need";
   if (card.state === "failed") return "fail";
   return "todo";
@@ -219,10 +229,10 @@ export function stagesOf(card) {
   const reach = reachOf(card);
   const live = liveState(card);
   return STAGES.map((spec, index) => {
-    const ended = index === reach && reach === STAGES.length - 1 && !shipping(card) && !delivering(card);
+    const ended = index === reach && reach === STAGES.length - 1 && !deployed(card) && !shipping(card);
     const when = index < reach || ended ? "past" : index === reach ? "now" : "next";
     const steps = STEPS[spec.stage](card, when, live);
-    const mark = when === "now" && delivering(card) ? "delivery" : spec.stage;
+    const mark = when === "now" && shipping(card) ? "delivery" : spec.stage;
     return { id: spec.stage, mark, name: (NAMES[spec.stage] || spec.name)(), when, steps, side: when === "now" ? countOf(steps) : "" };
   });
 }

@@ -79,6 +79,7 @@ impl Board {
             .flow
             .delivery
             .deliver(&self.flow, call.id, &summary(card));
+        self.flow.read_due(call.id);
         self.flow.paid(call.id, &claim);
         if done.is_ok() {
             let had = card.items().len();
@@ -136,6 +137,7 @@ impl Board {
                 let found = lines::range(&flow.programs, card, call.query);
                 found.map_err(|why| refuse(400, &why))
             }
+            "POST /api/cards/:id/reviewed" => self.reviewed(call, card),
             "POST /api/cards/:id/merge" => self.merged(call, card),
             "GET /api/cards/:id/agent"
             | "POST /api/cards/:id/agent"

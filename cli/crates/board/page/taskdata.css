@@ -153,7 +153,7 @@
 .pl-line.wait { color: var(--wait); }
 .pl-line.quiet { color: var(--text-3); }
 .pl-who { width: 16px; height: 16px; font-size: 8px; }
-.pl-next { margin-top: 6px; }
+.pl-next { display: grid; gap: 6px; margin-top: 6px; }
 .pl-next > .btn, .pl-merge { width: 100%; }
 .pl-merge { display: flex; }
 .pl-merge > .btn:first-child { flex: 1; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
