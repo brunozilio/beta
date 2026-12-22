@@ -1,4 +1,4 @@
-use super::Engine;
+use super::{Account, Engine};
 use runtime::{Answered, Reply, held};
 use sdk::price::day;
 use sdk::spend::Call;
@@ -7,46 +7,52 @@ use sdk::{Refusal, Turn, Usage};
 impl Engine<'_> {
     pub(crate) fn called(
         &self,
-        part: &str,
+        (part, account): (&str, &Account),
         turn: &Turn,
         ask: impl FnOnce() -> Answered,
     ) -> Result<(Reply, Call), Refusal> {
         let started = self.host.clock.now_ms();
         let answered = ask();
-        self.chat(part, started, turn, &answered);
+        self.chat((part, account), started, turn, &answered);
         let reply = answered.reply?;
-        let call = self.spent(part, &turn.model, started, &reply.usage);
+        let call = self.spent((part, account), &turn.model, started, &reply.usage);
         Ok((reply, call))
     }
 
     pub(crate) fn metered(
         &self,
-        part: &str,
+        (part, account): (&str, &Account),
         started_ms: i64,
         turn: &Turn,
         answered: &Answered,
     ) -> Option<Call> {
-        self.chat(part, started_ms, turn, answered);
+        self.chat((part, account), started_ms, turn, answered);
         let reply = answered.reply.as_ref().ok()?;
-        Some(self.spent(part, &turn.model, started_ms, &reply.usage))
+        Some(self.spent((part, account), &turn.model, started_ms, &reply.usage))
     }
 
-    pub(crate) fn priced(&self, model: &str, usage: &Usage) -> Option<f64> {
+    pub(crate) fn priced(&self, account: &Account, model: &str, usage: &Usage) -> Option<f64> {
         let at = self.host.clock.now_ms();
-        let pricing = || self.provider.pricing().cost(model, &day(at), usage);
+        let pricing = || account.provider().pricing().cost(model, &day(at), usage);
         usage.credits.is_none().then(pricing).flatten()
     }
 
-    fn spent(&self, part: &str, model: &str, started_ms: i64, usage: &Usage) -> Call {
+    fn spent(
+        &self,
+        (part, account): (&str, &Account),
+        model: &str,
+        started_ms: i64,
+        usage: &Usage,
+    ) -> Call {
         let at = self.host.clock.now_ms();
         let took = u64::try_from(at.saturating_sub(started_ms)).unwrap_or(0);
         let call = Call {
             part: part.to_string(),
-            model: format!("{}:{model}", self.provider.info().id),
+            model: format!("{}:{model}", account.id()),
             at,
             took,
             usage: usage.clone(),
-            cost: self.priced(model, usage),
+            cost: self.priced(account, model, usage),
             task: crate::dispatch::task(self.task),
         };
         held(self.spend).record(call.clone());

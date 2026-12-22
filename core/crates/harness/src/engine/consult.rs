@@ -1,9 +1,10 @@
+use super::choosing::Named;
 use super::{Engine, Inner, Place, Seat, side};
 use crate::dispatch::Started;
 use runtime::{Link, Reply, Shape, ask};
 use sdk::hook::{Llm, Prefix};
 use sdk::spend::Call;
-use sdk::{Cache, Intent, Message, Model, Refusal, Turn};
+use sdk::{Cache, Intent, Message, Refusal, Turn};
 
 pub(super) struct Bare<'b> {
     pub(super) label: &'b str,
@@ -15,11 +16,13 @@ pub(super) struct Bare<'b> {
 impl Engine<'_> {
     pub(super) fn bare(
         &self,
-        (model, model_id): (Option<&Model>, &str),
+        named: &Named,
         bare: &Bare,
         messages: Vec<Message>,
     ) -> Result<(Turn, Reply, Call), Refusal> {
-        let ctx = super::ctx(self.host, &self.settings);
+        let account = named.account.as_ref();
+        let model = named.model.as_ref();
+        let ctx = super::ctx(self.host, &account.settings);
         let seat = Seat {
             thread: bare.label,
             main: false,
@@ -30,18 +33,18 @@ impl Engine<'_> {
         };
         let shaping = self.shaping(seat);
         let link = Link {
-            provider: self.provider,
+            provider: account.provider(),
             ctx: &ctx,
             model,
             shape: shaping.as_ref().map(|shaping| shaping as &dyn Shape),
         };
         let turn = Turn {
-            model: model_id.to_string(),
+            model: named.id.clone(),
             system: bare.system.to_string(),
             messages,
             tools: Vec::new(),
             effort: bare.effort.to_string(),
-            max_tokens: self.output_limit(model)?,
+            max_tokens: Self::output_limit(account, model)?,
             intent: Some(Intent {
                 cache: Some(Cache::None),
                 key: None,
@@ -49,8 +52,8 @@ impl Engine<'_> {
             conversation: String::new(),
         };
         let quiet = Inner::new(self.host.front, bare.label);
-        let (reply, call) = self.called(bare.label, &turn, || {
-            ask(&link, &self.config, &turn, &quiet)
+        let (reply, call) = self.called((bare.label, account), &turn, || {
+            ask(&link, &account.config, &turn, &quiet)
         })?;
         Ok((turn, reply, call))
     }
@@ -76,15 +79,14 @@ impl Engine<'_> {
             }
             Prefix::None => {
                 let named = self.named(request.model).unwrap_or_else(|_| self.main());
-                let effort = request.effort.map(str::to_string).or(named.effort);
+                let effort = request.effort.map(str::to_string).or(named.effort.clone());
                 let bare = Bare {
                     label: request.label,
                     effort: effort.as_deref().unwrap_or(self.effort),
                     system: request.system.unwrap_or_default(),
                     started,
                 };
-                let model = (named.model, named.id.as_str());
-                self.bare(model, &bare, request.messages)?
+                self.bare(&named, &bare, request.messages)?
             }
         };
         let by_hook = Seat {

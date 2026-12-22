@@ -1,6 +1,6 @@
 mod fired;
 
-use super::{Engine, Place};
+use super::{Account, Engine, Place};
 use json::Value;
 use runtime::{Answered, Control, Ran, held};
 use sdk::hook::{Event, HookResult, Update};
@@ -8,6 +8,7 @@ use sdk::{Agent, Attempt, Decision, Front, Message, Past, Turn};
 
 pub struct Rules<'a> {
     engine: &'a Engine<'a>,
+    account: &'a Account,
     front: &'a dyn Front,
     main: bool,
     agent: &'a dyn Agent,
@@ -22,7 +23,7 @@ pub struct Rules<'a> {
 
 impl<'a> Rules<'a> {
     pub fn new(
-        engine: &'a Engine<'a>,
+        (engine, account): (&'a Engine<'a>, &'a Account),
         front: &'a dyn Front,
         main: bool,
         agent: &'a dyn Agent,
@@ -31,6 +32,7 @@ impl<'a> Rules<'a> {
     ) -> Self {
         Rules {
             engine,
+            account,
             front,
             main,
             agent,
@@ -157,7 +159,8 @@ impl Control for Rules<'_> {
     }
 
     fn spent(&mut self, started_ms: i64, turn: &Turn, answered: &Answered) {
-        let call = self.engine.metered(self.who, started_ms, turn, answered);
+        let who = (self.who, self.account);
+        let call = self.engine.metered(who, started_ms, turn, answered);
         if let (Ok(reply), Some(call)) = (&answered.reply, call) {
             let seat = self.seat();
             self.engine.answered(&seat, (self.who, turn, reply), &call);

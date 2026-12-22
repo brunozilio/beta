@@ -1,6 +1,6 @@
 use super::text;
 use crate::print::front::object;
-use builtin::agents::choices::{EXECUTE_MODEL, Role, SMALL_EFFORT, SMALL_MODEL};
+use builtin::agents::choices::{EXECUTE_EFFORT, EXECUTE_MODEL, Role, SMALL_EFFORT, SMALL_MODEL};
 use builtin::agents::choices::{setting, small_effort};
 use harness::Session;
 use json::Value;
@@ -21,12 +21,14 @@ pub fn roles(session: &Session, plugged: &[Role]) -> Value {
         object(vec![
             ("name", text("execute")),
             ("model", chosen(EXECUTE_MODEL)),
+            ("effort", chosen(EXECUTE_EFFORT)),
         ]),
     ];
     all.extend(plugged.iter().map(|role| {
         object(vec![
             ("name", text(&role.name)),
             ("model", chosen(&role.key())),
+            ("effort", chosen(&role.effort_key())),
         ])
     }));
     Value::Array(all)

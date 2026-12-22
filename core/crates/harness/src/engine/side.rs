@@ -20,10 +20,18 @@ impl Engine<'_> {
         place: &Place,
     ) -> Result<(Turn, Reply, Call), Refusal> {
         let main = self.parts.agents[0].as_ref();
-        self.with_job(main, front, (Part::Main, super::MAIN), place, |job| {
-            let turn = job.turn(messages);
-            let called = self.called(label, &turn, || ask(&job.link, &self.config, &turn, front));
-            called.map(|(reply, call)| (turn, reply, call))
-        })?
+        self.with_job(
+            main,
+            front,
+            (Part::Main, super::MAIN),
+            place,
+            |job, account| {
+                let turn = job.turn(messages);
+                let called = self.called((label, account), &turn, || {
+                    ask(&job.link, &account.config, &turn, front)
+                });
+                called.map(|(reply, call)| (turn, reply, call))
+            },
+        )?
     }
 }

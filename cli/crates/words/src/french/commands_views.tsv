@@ -128,7 +128,6 @@ watch services and clocks	surveiller des services et des horaires
 {} out	{} en sortie
 {} · {} · /learn reads more	{} · {} · /learn en dit plus
 {}% used	{}% utilisé
-{}, from {}	{}, de {}
 {} cached	{} en cache
 Key for the API	Clé d'API
 Address of the API	Adresse de l'API
@@ -277,3 +276,8 @@ Address of the server	Adresse du serveur
 The agent asks to send the value of the variable {} to {}.	L'agent demande d'envoyer la valeur de la variable {} à {}.
 Continue only if you trust that address with it.	Continuez seulement si vous confiez cette valeur à cette adresse.
 the effort is one of: {} (not {})	l'effort est l'un de : {} (pas {})
+Execute model effort	Effort du modèle d'exécution
+Execute model effort set to {}	Effort du modèle d'exécution réglé sur {}
+{} model effort	Effort du modèle {}
+{} model effort set to {}	Effort du modèle {} réglé sur {}
+the agent's own effort	l'effort propre à l'agent

@@ -49,7 +49,7 @@ export interface Agent extends Extension {
   description: string;
   /** Its system prompt, before `SystemPrompt` hooks add the rest. */
   instructions: string;
-  /** The model it runs on; a subagent on another provider than the session's is refused. */
+  /** The model it runs on; a subagent may run on another provider than the session's. */
   model: LanguageModel;
   /** The tools it may call. */
   tools?: Tool<any>[];
