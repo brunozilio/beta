@@ -6,6 +6,7 @@ import { money, t } from "./words.js";
 
 const ORDER = ["claude", "openai", "copilot", "antigravity", "grok", "kiro"];
 const WEEK = "seven_day";
+const MODEL = `${WEEK}_`;
 
 export function inOrder(accounts) {
   const at = (account) => {
@@ -27,9 +28,14 @@ export function shownOf(windows) {
   const all = windows || [];
   const most = fullest(all);
   const week = all.find((each) => each.id === WEEK);
-  const model = fullest(all.filter((each) => each.id?.startsWith(`${WEEK}_`)));
+  const model = fullest(all.filter((each) => each.id?.startsWith(MODEL)));
   if (!week || !model) return most ? [most] : [];
   return all.filter((each) => each === week || each === model || each === most);
+}
+
+export function shortOf(each) {
+  const [period, inside] = each.label.split(" (");
+  return inside && each.id?.startsWith(MODEL) ? inside.replace(")", "") : period;
 }
 
 function spentOf(account) {
@@ -47,20 +53,15 @@ function windowLine(each) {
   return each.resets ? `${used} · ${t("Resets {}", whenOf(each.resets))}` : used;
 }
 
-function bar(each) {
+function share(each) {
   const used = shareOf(each.used);
-  return [
-    h("span.set-bar", { role: "meter", "aria-label": each.label, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": used }, h(`i${used >= 90 ? ".high" : ""}`, { style: { width: `${used}%` } })),
-    h("span.set-share", {}, `${used}%`),
-  ];
+  return h("span.set-share", {}, h("span.set-of", {}, shortOf(each)), h(`b${used >= 90 ? ".high" : ""}`, {}, `${used}%`));
 }
 
 function usage(account) {
   const shown = shownOf(account.windows);
-  const about = [...(account.windows || []).map(windowLine), spentOf(account)].join(" · ");
-  const props = { "data-tip": about, "data-side": "top", tabindex: "0" };
-  if (shown.length > 1) return h("span.set-usage.many", props, shown.map((each) => h("span.set-window", {}, h("span.set-of", {}, each.label), bar(each))));
-  return h("span.set-usage", props, h("span.set-plan", {}, account.plan || ""), shown.map(bar));
+  const about = [account.plan, ...(account.windows || []).map(windowLine), spentOf(account)].filter(Boolean).join(" · ");
+  return h("span.set-usage", { "data-tip": about, "data-side": "top", tabindex: "0" }, shown.length ? shown.map(share) : account.plan);
 }
 
 function accountRow(account, rows) {
