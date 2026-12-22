@@ -320,10 +320,8 @@ Deactivated	Deaktiviert
 Done	Fertig
 From company groups	Aus den Firmengruppen
 Invite	Einladen
-Invite a person	Eine Person einladen
 Light	Hell
 My account	Mein Konto
-Name or email	Name oder E-Mail
 Operator	Operator
 Owner	Eigentümer
 Passkeys	Passkeys
@@ -696,3 +694,12 @@ Small|agent	Klein
 Settings default	Standard der Einstellungen
 Default|effort	Standard
 Kept planning with changes	Weiter geplant, mit Änderungen
+Username or email, separate with commas	Benutzername oder E-Mail, mit Komma trennen
+Password, shown only now	Passwort, wird nur jetzt angezeigt
+Copy the password of {}	Passwort von {} kopieren
+Hide the password of {}	Passwort von {} ausblenden
+Hide	Ausblenden
+Everything, people and settings included	Alles, auch Personen und Einstellungen
+Creates and runs tasks	Erstellt und steuert Aufgaben
+Answers approvals and reviews plans	Beantwortet Genehmigungen und prüft Pläne
+Only sees	Sieht nur zu

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cropOf, personOf, pictureOf, profileChanges } from "../page/avatar.js";
-import { leaders, ROLES, roleName, shownName, whyAccess, whyRole } from "../page/users.js";
+import { ROLES, roleName } from "../page/people.js";
+import { leaders, shownName, whyAccess, whyRole } from "../page/users.js";
 
 const person = (id, fields = {}) => ({ id, name: id, from: "people", role: "viewer", active: true, signs: ["password"], passkeys: 0, you: false, ...fields });
 

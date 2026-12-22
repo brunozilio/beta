@@ -320,10 +320,8 @@ Deactivated	Disattivato
 Done	Fatto
 From company groups	Dai gruppi aziendali
 Invite	Invita
-Invite a person	Invita una persona
 Light	Chiaro
 My account	Il mio account
-Name or email	Nome o email
 Operator	Operatore
 Owner	Proprietario
 Passkeys	Passkey
@@ -696,3 +694,12 @@ Small|agent	Piccolo
 Settings default	Predefinito delle impostazioni
 Default|effort	Predef.
 Kept planning with changes	Pianificazione continuata, con modifiche
+Username or email, separate with commas	Nome utente o email, separati da virgole
+Password, shown only now	Password, mostrata solo ora
+Copy the password of {}	Copia la password di {}
+Hide the password of {}	Nascondi la password di {}
+Hide	Nascondi
+Everything, people and settings included	Tutto, incluse persone e impostazioni
+Creates and runs tasks	Crea e conduce attività
+Answers approvals and reviews plans	Risponde alle approvazioni e valuta i piani
+Only sees	Vede soltanto

@@ -2,7 +2,7 @@ import { brand } from "./brand.js";
 import { h, icon, replace } from "./dom.js";
 import { openMenu } from "./menu.js";
 import { mountScim } from "./scim.js";
-import { ROLES, roleName } from "./users.js";
+import { ROLES, roleName } from "./people.js";
 import { t } from "./words.js";
 
 export const KINDS = ["none", "oidc", "saml"];

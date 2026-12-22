@@ -1,13 +1,9 @@
 import { avatar } from "./avatar.js";
 import { h, icon, replace } from "./dom.js";
+import { inviteLine, passwordRow, unseen } from "./invite.js";
 import { openMenu } from "./menu.js";
+import { roleItems, roleName } from "./people.js";
 import { t } from "./words.js";
-
-export const ROLES = ["admin", "operator", "approver", "viewer"];
-
-export function roleName(role) {
-  return { owner: t("Owner"), admin: t("Administrator"), operator: t("Operator"), approver: t("Approver"), viewer: t("Viewer") }[role] || t("From company groups");
-}
 
 export function leaders(people) {
   return people.filter((each) => each.from === "people" && each.role === "admin" && each.active);
@@ -52,6 +48,7 @@ function stateOf(active) {
   return h("span.us-state", {}, h(`i.us-dot${active ? ".on" : ""}`), active ? t("Active") : t("Deactivated"));
 }
 
+const ENTER = 240;
 const opened = new Set();
 
 function dialog({ title, mark, body, foot, close }) {
@@ -84,44 +81,7 @@ function confirmOff(person, anchor, sure) {
   go.focus();
 }
 
-function invite({ ask, toast }, anchor, done) {
-  let role = "viewer";
-  const close = () => {
-    back.remove();
-    if (anchor.isConnected) anchor.focus({ preventScroll: true });
-  };
-  const name = h("input.input", { "aria-label": t("Name"), placeholder: t("Name or email"), maxlength: 64, spellcheck: "false", autocomplete: "off" });
-  const chosen = h("button.select.us-pick", { type: "button", "aria-haspopup": "listbox", "aria-label": t("Role"), onclick: (event) => choose(event.currentTarget) }, roleName(role));
-  const problem = h("p.set-problem", { role: "alert" });
-  const go = h("button.btn.primary", { type: "submit" }, t("Invite"));
-  const form = h("form.us-invite", { onsubmit: send }, name, chosen, problem);
-  const back = dialog({ title: t("Invite a person"), mark: h("span.set-tile", {}, icon("person")), body: form, foot: [h("button.btn.ghost", { type: "button", onclick: close }, t("Cancel")), go], close });
-  go.setAttribute("form", (form.id = "us-invite"));
-  name.focus();
-
-  function choose(at) {
-    openMenu({ anchor: at, label: t("Role"), groups: [{ items: ROLES.map((each) => ({ label: roleName(each), on: each === role, run: () => replace(at, roleName((role = each))) })) }] });
-  }
-
-  async function send(event) {
-    event.preventDefault();
-    go.disabled = true;
-    const made = await ask("POST", "/api/people", { name: name.value.trim(), role });
-    go.disabled = false;
-    if (!made) return name.focus();
-    done();
-    shown(made);
-  }
-
-  function shown(made) {
-    const copy = h("button.btn", { type: "button", onclick: () => navigator.clipboard?.writeText(made.key).then(() => toast(t("Copied"))) }, icon("copy"), t("Copy"));
-    replace(form, h("p.us-note", {}, t("Password of {}, shown only now", made.name)), h("div.us-key", {}, h("code", {}, made.key), copy));
-    replace(back.querySelector(".dlg-foot"), h("button.btn.primary", { type: "button", onclick: close }, t("Done")));
-    copy.focus();
-  }
-}
-
-function userRow(person, people, change) {
+function userRow(person, people, change, below) {
   const access = picker({
     label: t("Access of {}", shownName(person)),
     shown: person.active === null ? t("Company sign-in") : stateOf(person.active),
@@ -151,38 +111,88 @@ function userRow(person, people, change) {
         anchor: at,
         label: t("Role of {}", shownName(person)),
         side: "bottom",
-        groups: [{ items: ROLES.map((each) => ({ label: roleName(each), on: each === person.role, run: () => each !== person.role && change(person, { role: each }) })) }],
+        groups: [{ items: roleItems(person.role, (role) => change(person, { role })) }],
       }),
   });
   const named = h("span.set-two", {}, h("span.set-name", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null));
-  return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, h("div.set-line", {}, face(person), named, access, role));
+  return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, h("div.set-line", {}, face(person), named, access, role), below);
 }
 
-export function mountUsers(body, { ask, toast }) {
+export function mountUsers(body, { ask, call, toast }) {
   let people = [];
-  const list = h("ul.set-list", {}, h("li.set-empty", {}, t("Loading…")));
+  let line = null;
+  let rows = [h("li.set-empty", {}, t("Loading…"))];
+  const invited = unseen();
+  const came = new Map();
+  const list = h("ul.set-list", {}, rows);
   const count = h("span.set-count");
-  const add = h("button.btn", { type: "button", onclick: (event) => invite({ ask, toast }, event.currentTarget, load) }, icon("plus"), t("Invite"));
+  const add = h("button.btn", { type: "button", onclick: () => (line ? close() : open()) });
   replace(body, h("section.set-section", {}, h("div.set-head", {}, h("h2", {}, t("Users")), count, h("span.grow"), add), list));
+  relabel();
 
-  function paint(told) {
-    people = told.people;
+  function relabel() {
+    replace(add, line ? t("Close") : [icon("plus"), t("Invite")]);
+  }
+
+  function open() {
+    line = inviteLine({ call, toast, accepted, closed: close });
+    list.prepend(line.line);
+    line.focus();
+    relabel();
+  }
+
+  function close() {
+    line.line.remove();
+    line = null;
+    relabel();
+    add.focus({ preventScroll: true });
+  }
+
+  function accepted(name, role) {
+    invited.unshift(name);
+    people = [...people.filter((each) => each.id !== name), { id: name, name, from: "people", role, active: true }];
+    came.set(name, performance.now());
+    paint();
+  }
+
+  function rank(person) {
+    const at = invited.indexOf(person.id);
+    return at < 0 ? invited.length : at;
+  }
+
+  function entering(person, row) {
+    const since = performance.now() - (came.get(person.id) ?? -ENTER);
+    if (since >= ENTER) return row;
+    row.classList.add("us-came");
+    row.style.animationDelay = `-${Math.round(since)}ms`;
+    return row;
+  }
+
+  function paint() {
     count.textContent = String(people.length);
     count.dataset.tip = t("{} active", people.filter((each) => each.active !== false).length);
-    replace(list, people.map((each) => userRow(each, people, change)));
+    const hidden = () => (line || add).focus({ preventScroll: true });
+    for (const row of rows) row.remove();
+    rows = [...people].sort((one, other) => rank(one) - rank(other)).map((each) => entering(each, userRow(each, people, change, passwordRow(each.id, { toast, hidden }))));
+    list.append(...rows);
+  }
+
+  function heard(told) {
+    people = told.people;
+    paint();
   }
 
   async function change(person, wanted) {
     const told = await ask("PUT", "/api/people", { name: person.id, ...wanted });
     if (!told) return;
-    paint(told);
+    heard(told);
     if (wanted.role) toast(t("{} is now {}", shownName(person), roleName(wanted.role)));
     else toast(wanted.active ? t("{} reactivated", shownName(person)) : t("{} deactivated", shownName(person)));
   }
 
   async function load() {
     const told = await ask("GET", "/api/people");
-    if (told) paint(told);
+    if (told) heard(told);
   }
 
   load();

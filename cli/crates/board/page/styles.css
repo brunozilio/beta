@@ -314,9 +314,9 @@ kbd {
   font-size: var(--type-ui);
 }
 .input::placeholder { color: var(--text-3); }
-:is(.input:not(button), .rv-reply, .dialog-filter, .dialog-input, .dialog-edit, .au-date, .cmt-pop textarea, .bf-doc.draft [contenteditable], .pe-text):focus { background-color: var(--bg-selected); outline: 2px solid transparent; outline-offset: -1px; }
+:is(.input:not(button), .us-names, .rv-reply, .dialog-filter, .dialog-input, .dialog-edit, .au-date, .cmt-pop textarea, .bf-doc.draft [contenteditable], .pe-text):focus { background-color: var(--bg-selected); outline: 2px solid transparent; outline-offset: -1px; }
 :is(.dock, .side-search, .set-search, .rv-note-box, .askq-opt.open):focus-within { background-color: var(--bg-selected); }
-:root[data-by="keys"] :is(.input:not(button), .rv-reply, .dialog-filter, .dialog-input, .dialog-edit, .au-date, .cmt-pop textarea, .bf-doc.draft [contenteditable], .pe-text):focus { outline-color: var(--focus); }
+:root[data-by="keys"] :is(.input:not(button), .us-names, .rv-reply, .dialog-filter, .dialog-input, .dialog-edit, .au-date, .cmt-pop textarea, .bf-doc.draft [contenteditable], .pe-text):focus { outline-color: var(--focus); }
 :root[data-by="keys"] :is(.dock, .side-search, .set-search, .rv-note-box, .askq-opt.open):has(:is(input, textarea):focus) { outline: 2px solid var(--focus); outline-offset: -1px; }
 .input.mono { font-family: var(--code); font-size: var(--type-meta); }
 textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: vertical; min-height: 120px; }

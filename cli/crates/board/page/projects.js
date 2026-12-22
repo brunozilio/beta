@@ -9,7 +9,7 @@ import { steersItself, typing } from "./rail.js";
 import { rulesField } from "./rules.js";
 import { restore, sash } from "./sash.js";
 import { KEPT, changed, moved, optionsOf, valueOf } from "./squads.js";
-import { roleName } from "./users.js";
+import { roleName } from "./people.js";
 import { t } from "./words.js";
 
 function mark(source) {
