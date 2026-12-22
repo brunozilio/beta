@@ -23,11 +23,11 @@
 .pe-grip { color: var(--mark); opacity: 0; cursor: grab; touch-action: none; transition: opacity var(--fade) var(--ease); }
 .pe-steps li:is(:hover, :focus-within, .moving) .pe-grip { opacity: 1; }
 .moving .pe-grip { cursor: grabbing; }
-.pe-text { flex: 1; min-width: 0; padding: 6px 8px; border-radius: var(--radius-s); outline: none; overflow-wrap: anywhere; white-space: pre-wrap; cursor: text; transition: background-color var(--fade) var(--ease), box-shadow var(--fade) var(--ease); }
+.pe-text { flex: 1; min-width: 0; padding: 6px 8px; border-radius: var(--radius-s); overflow-wrap: anywhere; white-space: pre-wrap; cursor: text; transition: background-color var(--fade) var(--ease); }
 .pe-text code { font-family: var(--code); font-size: var(--type-meta); }
 .pe-text strong { font-weight: 600; color: var(--text); }
 .pe-text:empty::before { content: attr(data-hint); color: var(--text-3); }
-.pe-text:focus { background: var(--bg-page); box-shadow: 0 0 0 1px var(--ring-focus); color: var(--text); }
+.pe-text:focus { color: var(--text); }
 .pe-steps .off .pe-box { color: var(--text-3); }
 .pe-steps .off .pe-text { color: var(--text-3); text-decoration: line-through; cursor: default; }
 .pe-add { display: flex; align-items: center; gap: 20px; height: 38px; margin-left: -6px; padding: 0 12px 0 6px; border-radius: var(--radius-s); font-size: var(--type-ui); color: var(--text-2); }
@@ -69,10 +69,9 @@
 .bf-box:disabled { cursor: default; }
 .bf-box.done { color: var(--pass); }
 .bf-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.bf-doc.draft [contenteditable] { margin: 0 -6px; padding: 0 6px; border-radius: var(--radius-xs); outline: none; cursor: text; transition: background-color var(--fade) var(--ease), box-shadow var(--fade) var(--ease); }
+.bf-doc.draft [contenteditable] { margin: 0 -6px; padding: 0 6px; border-radius: var(--radius-xs); cursor: text; transition: background-color var(--fade) var(--ease); }
 .bf-doc.draft .bf-text[contenteditable] { margin: 0; }
 .bf-doc.draft [contenteditable]:empty::before { content: attr(data-hint); color: var(--text-3); }
-.bf-doc.draft [contenteditable]:focus { background: var(--bg-hover); box-shadow: 0 0 0 1px var(--ring); }
 
 .ed-head { display: flex; align-items: center; }
 .codecard > .ed-head { height: 42px; padding: 0 6px 0 0; gap: 0; }
