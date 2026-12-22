@@ -4,7 +4,6 @@ import { rowGlyph } from "./cardglyph.js";
 import { viewOf } from "./cardview.js";
 import { fold, folded } from "./folds.js";
 import { groupsOf } from "./groups.js";
-import { visible } from "./rail.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
 
@@ -20,20 +19,8 @@ function regain(list, { id, group }, groups) {
 }
 
 export function createTaskList(go) {
-  const search = (text) => {
-    state.search = text;
-    update();
-  };
-  const field = h("input", {
-    placeholder: t("Search tasks"),
-    "aria-label": t("Search tasks"),
-    spellcheck: "false",
-    autocomplete: "off",
-    oninput: () => search(field.value),
-    onkeydown: (event) => event.key === "Escape" && field.value && (event.stopPropagation(), search("")),
-  });
   const list = h("div.side-rows");
-  const element = h("section.side-tasks", { "aria-label": t("Tasks") }, h("label.side-search", {}, icon("search"), field), list);
+  const element = h("section.side-tasks", { "aria-label": t("Tasks") }, list);
 
   function row(card, who, opened) {
     const on = card.id === opened;
@@ -49,7 +36,6 @@ export function createTaskList(go) {
 
   function group({ id, name, cards }, who, opened) {
     const count = h("span.side-tally", {}, String(cards.length));
-    if (state.search.trim()) return h("section", { "aria-label": name }, h("h2.side-group", {}, name, count), cards.map((card) => row(card, who, opened)));
     const kept = `tasks:${id}`;
     const shut = folded(kept);
     const turn = () => {
@@ -62,13 +48,11 @@ export function createTaskList(go) {
   }
 
   function update() {
-    if (field.value !== state.search) field.value = state.search;
-    const mine = ofSquad(state.cards, state);
     const who = { me: state.me.id, may: state.may };
     const opened = state.view.name === "card" ? state.view.id : "";
-    const groups = groupsOf(visible(mine, state.search), who);
+    const groups = groupsOf(ofSquad(state.cards, state), who);
     const held = heldIn(list);
-    replace(list, groups.length ? groups.map((each) => group(each, who, opened)) : h("div.side-empty", {}, mine.length ? t("No matches") : t("No tasks yet")));
+    replace(list, groups.map((each) => group(each, who, opened)));
     if (held) regain(list, held, groups);
   }
 
