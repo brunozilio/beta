@@ -15,8 +15,14 @@ export function facing(view, known) {
   return { id: pane.id, review: pane.look === "review" };
 }
 
+export function followed(view, known) {
+  return view?.name === "inbox" && view.task && known(view.task) ? view.task : "";
+}
+
 export function placeOf(view, known) {
   const face = facing(view, known);
+  const task = followed(view, known);
+  if (task) return `inbox:${task}`;
   return face ? `${face.review ? "review" : "task"}:${face.id}` : "new";
 }
 
@@ -34,8 +40,9 @@ export function actionsFor(card) {
   return list;
 }
 
-export function placeholderOf({ card, review, running }, name) {
+export function placeholderOf({ card, review, running, reply }, name) {
   if (!card) return t("Describe a task");
+  if (reply) return t("Reply to {}", nameOf(card));
   if (review) return t("Note for {}", name);
   if (running) return t("Queue a message");
   return t("Message {}", name);

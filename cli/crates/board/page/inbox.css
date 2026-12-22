@@ -98,9 +98,22 @@
 .in-pile b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in srgb, var(--pass) 18%, transparent); color: var(--pass); }
 .in-pile u { flex: 1; height: 20px; border-radius: var(--radius-xs); background: var(--bg-hover); }
 
+.in-column { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.in-column > .dock-wrap { position: static; flex: none; width: auto; padding: 0; transform: none; background: none; mask-image: none; pointer-events: auto; }
+.in-column .dock-inner { position: relative; }
+.in-column .dock { --dock-focus: var(--bg-card); padding: 10px 40px 12px; border-width: 1px 0 0; border-color: var(--ring); border-radius: 0; background: var(--bg-card); box-shadow: none; }
+.in-column .dock:focus-within { border-color: var(--ring-focus); background: var(--bg-card); }
+.in-column .dock-context { position: absolute; top: 14px; right: 44px; z-index: 1; max-width: 40%; padding: 0; pointer-events: auto; }
+.in-column .dock-context .ctx { min-width: 0; box-shadow: 0 0 0 1px var(--ring); }
+.in-column .dock-field { padding-right: 40%; }
+.in-column .dock-text::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.in-column:has(.dock-queue:not([hidden])) .dock-context { position: static; justify-content: flex-start; max-width: none; padding: 10px 44px 2px; border-top: 1px solid var(--ring); background: var(--bg-card); }
+.in-column:has(.dock-queue:not([hidden])) .dock-field { padding-right: 0; }
+.in-column:has(.dock-queue:not([hidden])) .dock { border-top-color: transparent; }
 .in-detail {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -152,4 +165,7 @@
   .in-list { width: auto; max-height: 45%; border-right: 0; border-bottom: 1px solid var(--line); }
   .inbox > .sash { display: none; }
   .in-detail { padding: 24px 20px 48px; }
+  .in-column .dock { padding: 8px 10px; }
+  .in-column .dock-context { top: 12px; right: 14px; }
+  .in-column:has(.dock-queue:not([hidden])) .dock-context { padding: 10px 14px 2px; }
 }

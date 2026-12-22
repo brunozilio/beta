@@ -63,6 +63,38 @@ export function editedText(taken, typed) {
   return typed.trim() ? `${taken}\n${typed}` : taken;
 }
 
+export function createDrafts() {
+  const kept = new Map();
+  let at = "";
+
+  function keep(key, draft) {
+    if (draft.text || draft.images.length) kept.set(key, draft);
+    else kept.delete(key);
+  }
+
+  function take(key) {
+    const draft = kept.get(key) || { text: "", images: [] };
+    kept.delete(key);
+    return draft;
+  }
+
+  return {
+    turn(key, draft) {
+      if (key === at) return null;
+      keep(at, draft);
+      at = key;
+      return take(key);
+    },
+    carry(key, draft) {
+      if (key === at) return null;
+      at = key;
+      const waiting = take(key);
+      if (!waiting.text && !waiting.images.length) return null;
+      return { text: draft.text.trim() ? editedText(waiting.text, draft.text) : waiting.text, images: [...waiting.images, ...draft.images] };
+    },
+  };
+}
+
 export function pictured(images) {
   return (images || []).map((image) => `data:${image.type};base64,${image.data}`);
 }

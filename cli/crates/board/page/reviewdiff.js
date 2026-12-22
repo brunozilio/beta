@@ -192,7 +192,7 @@ export function createFiles(ctx) {
     open.delete(path);
     repaint(path);
     const at = files.findIndex((file) => file.path === path);
-    const next = files.slice(at + 1).find((file) => !ctx.viewed(file.path));
+    const next = [...files.slice(at + 1), ...files.slice(0, at)].find((file) => !ctx.viewed(file.path));
     if (!next) return;
     open.add(next.path);
     focusOn(next.path);
@@ -233,6 +233,10 @@ export function createFiles(ctx) {
     update,
     repaint,
     reveal,
+    viewNext: () => {
+      const path = ctx.viewed(current) ? files.find((file) => !ctx.viewed(file.path))?.path : current;
+      if (path) mark(path, true);
+    },
     flip: () => current && mark(current, !ctx.viewed(current)),
     shut: (paths) => {
       for (const path of paths) open.delete(path);

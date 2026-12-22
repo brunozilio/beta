@@ -115,6 +115,7 @@ class Element extends EventTarget {
 
   matches(selector) {
     if (selector.startsWith("#")) return this.id === selector.slice(1);
+    if (selector.startsWith("[")) return this.hasAttribute(selector.slice(1, -1));
     return selector.startsWith(".") && this.className.split(" ").includes(selector.slice(1));
   }
 
