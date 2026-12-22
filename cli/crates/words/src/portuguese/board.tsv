@@ -613,7 +613,6 @@ Usual time, last 30 days	Tempo normal, últimos 30 dias
 {} left|one	falta {}
 {} left	faltam {}
 Conversation	Conversa
-Nothing yet	Nada ainda
 Open in review	Abrir na revisão
 No changes left in this file	Não restam mudanças neste arquivo
 Add a step	Adicionar um passo
@@ -905,7 +904,6 @@ Show changes	Mostrar alterações
 Hide changes	Ocultar alterações
 Panel	Painel
 Progress	Progresso
-Models	Modelos
 Asked for changes	Pediu mudanças
 Conflict	Conflito
 Conflict with {}	Conflito com {}
@@ -979,3 +977,6 @@ Updated the steps	Atualizou os passos
 Updating the steps	Atualizando os passos
 Exit {}	Saída {}
 In the background	Em segundo plano
+Ask|mode	Perguntar
+Free|mode	Livre
+Mode	Modo

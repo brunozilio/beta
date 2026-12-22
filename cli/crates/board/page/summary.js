@@ -39,8 +39,8 @@ export function summaryRows(card) {
   return rows.filter(Boolean);
 }
 
-export function summaryCard(card, more = []) {
-  const rows = [...summaryRows(card), ...more];
+export function summaryCard(card) {
+  const rows = summaryRows(card);
   const cost = Number(card?.spent?.cost) || 0;
   if (!rows.length && !cost) return null;
   const line = (row) =>

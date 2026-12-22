@@ -30,6 +30,24 @@ fn messages_come_in_order_and_the_end_of_input_ends_the_talk() {
 }
 
 #[test]
+fn a_mode_line_moves_the_session_at_once_and_the_messages_that_wait_with_it() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let inbox = Inbox::default();
+    inbox.take(r#"{"type":"mode","mode":"bypass"}"#);
+    let mode = Arc::new(AtomicUsize::new(0));
+    inbox.follow(Arc::clone(&mode));
+    assert_eq!(mode.load(Ordering::SeqCst), 3);
+    inbox.take(r#"{"type":"message","text":"Go on","mode":"bypass"}"#);
+    inbox.take(r#"{"type":"mode","mode":"careful"}"#);
+    assert_eq!(mode.load(Ordering::SeqCst), 3);
+    inbox.take(r#"{"type":"mode","mode":"default"}"#);
+    assert_eq!(mode.load(Ordering::SeqCst), 0);
+    let waited = inbox.next().and_then(|message| message.mode);
+    assert_eq!(waited.as_deref(), Some("default"));
+}
+
+#[test]
 fn a_reply_is_taken_by_its_id_whatever_came_first() {
     let inbox = fed(&[
         r#"{"type":"answer","id":2,"answers":[["B"]]}"#,

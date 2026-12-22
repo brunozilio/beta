@@ -122,12 +122,12 @@ pub fn questions_of(number: u64, questions: &[Question]) -> Value {
 fn reviewed(said: &dyn Said, inbox: &Inbox, pages: &[(String, String)]) -> Verdict {
     let number = said.number();
     said.say(review_of(number, pages));
-    let verdict = inbox
-        .reply(number)
-        .map_or(Verdict::Dismissed, |reply| judged(&reply));
+    let reply = inbox.reply(number).unwrap_or(Value::Null);
+    let mode = reply.get("mode").and_then(Value::as_str);
+    let verdict = judged(&reply);
     match verdict {
         Verdict::Bypass => said.moved("bypass"),
-        Verdict::Manual | Verdict::Edited(_) => said.moved("default"),
+        Verdict::Manual | Verdict::Edited(_) => said.moved(mode.unwrap_or("default")),
         Verdict::Change(_) | Verdict::Dismissed => {}
     }
     verdict

@@ -17,6 +17,10 @@ pub fn serve<W: Write + Send>(
     pinned(&mut app.session, &app.signins, asked)?;
     app.mode.set(chosen(&asked.mode)?);
     printer.follow(app.mode.index());
+    let inbox = printer.inbox().cloned();
+    if let Some(inbox) = &inbox {
+        inbox.follow(app.mode.index());
+    }
     printer.remember_in(app.mode.always());
     let mut running = None;
     told_model(app, printer, &mut running);
@@ -28,7 +32,6 @@ pub fn serve<W: Write + Send>(
         handled(app, printer, asked, (&asked.prompt, None));
         told_model(app, printer, &mut running);
     }
-    let inbox = printer.inbox().cloned();
     while !app.leaving {
         let Some(message) = inbox.as_ref().and_then(Inbox::next) else {
             break;
