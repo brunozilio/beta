@@ -2,13 +2,16 @@ import { h, ago, replace, toast } from "./dom.js";
 import { newTask, open, render, state } from "./app.js";
 import { glyph } from "./glyphs.js";
 import { detailOf, kindGlyph, metaOf, retry, reviewOf } from "./inboxitem.js";
-import { glide, placesOf } from "./inboxmotion.js";
+import { arrive, glide, placesOf } from "./inboxmotion.js";
+import { createVisit, progressLine } from "./inboxvisit.js";
 import { inboxNow, markRead, snooze } from "./marks.js";
 import { steersItself, typing } from "./rail.js";
 import { restore, sash } from "./sash.js";
 import { verdictKey } from "./verdict.js";
 import { moved, snoozeUntil } from "./waiting.js";
 import { t } from "./words.js";
+
+const visit = createVisit();
 
 function row(item, on, pick) {
   return h(
@@ -34,7 +37,9 @@ function clear() {
 
 export function mountInbox(root) {
   restore("inbox-w");
-  const list = h("section.in-list", { "aria-label": t("Inbox") });
+  const progress = progressLine();
+  const rows = h("div.in-all");
+  const list = h("section.in-list", { "aria-label": t("Inbox") }, progress.element, rows);
   const detail = h("section.in-detail", { "aria-live": "polite" });
   const border = sash({ name: "inbox-w", label: t("Resize the inbox"), measure: () => list.getBoundingClientRect().width, bounds: () => ({ min: 300, max: Math.min(640, window.innerWidth * 0.5) }) });
   const foot = h("div.in-column", {}, detail);
@@ -44,6 +49,8 @@ export function mountInbox(root) {
   let shown = { open: [], done: [] };
   let painted = "";
   let laid = false;
+  let met = false;
+  let decided = false;
 
   const all = () => [...shown.open, ...shown.done];
   const current = () => all().find((item) => item.key === picked);
@@ -56,10 +63,13 @@ export function mountInbox(root) {
     list.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" });
   }
 
-  function leave(item) {
-    const at = shown.open.findIndex((each) => each.key === item.key);
+  const placed = (item) => shown.open.findIndex((each) => each.key === item.key);
+
+  function leave(item, at) {
+    if (picked !== item.key) return;
     const rest = shown.open.filter((each) => each.key !== item.key);
     picked = (rest[at] || rest[at - 1] || rest[rest.length - 1])?.key || item.key;
+    decided = picked !== item.key;
   }
 
   async function wake(item) {
@@ -69,10 +79,11 @@ export function mountInbox(root) {
   }
 
   async function snoozed(item) {
+    const at = placed(item);
     if (!(await snooze(item.key, snoozeUntil(Date.now())))) return;
     toast(t("Snoozed until tomorrow morning"), { action: { label: t("Undo"), run: () => wake(item) } });
-    leave(item);
-    update();
+    leave(item, at);
+    update(true);
   }
 
   function heldOf(item) {
@@ -83,12 +94,13 @@ export function mountInbox(root) {
       settle: async (work) => {
         if (kept.sending) return;
         kept.sending = true;
+        const at = placed(item);
         paint(true);
         const done = await work();
         kept.sending = false;
         if (done?.id === item.card.id) Object.assign(item.card, done);
-        if (done) leave(item);
-        update();
+        if (done) leave(item, at);
+        update(true);
       },
       snooze: () => snoozed(item),
     };
@@ -109,7 +121,7 @@ export function mountInbox(root) {
     const before = placesOf(list);
     const held = document.activeElement?.closest?.(".in-rows > .in-row")?.dataset.slot;
     replace(
-      list,
+      rows,
       shown.open.length ? h("div.in-rows", {}, shown.open.map((each) => row(each, each.key === picked, pick))) : clear(),
       shown.done.length ? [h("h2.in-label", {}, t("Done|column")), h("div.in-rows", {}, shown.done.map((each) => row(each, each.key === picked, pick)))] : null,
     );
@@ -123,14 +135,25 @@ export function mountInbox(root) {
     if (detail.contains(document.activeElement) && !force && same) return;
     replace(detail, item ? detailOf(item, heldOf(item)) : []);
     detail.setAttribute("aria-label", item?.card.title || t("Inbox"));
+    if (decided) arrive(detail);
+    decided = false;
   }
 
-  function update() {
+  function follow() {
+    if (!shown.ready) return;
+    const keys = shown.open.map((item) => item.key);
+    if (!met) visit.opened(keys);
+    met = true;
+    progress.update(visit.seen(keys));
+  }
+
+  function update(force = false) {
     shown = inboxNow();
+    follow();
     if (!current()) picked = all()[0]?.key || "";
     const item = current();
     if (item?.unread) markRead([item.key]);
-    paint(false);
+    paint(force);
   }
 
   function ready(item) {

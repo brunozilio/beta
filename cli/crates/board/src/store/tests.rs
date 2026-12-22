@@ -1,7 +1,7 @@
 use super::{Listeners, Store};
 use crate::card::Card;
 use crate::testing::{Scratch, parsed};
-use crate::value::{string, text};
+use crate::value::{list, string, text};
 use std::time::Duration;
 
 const OLD: &str = r#"[{"id":"a","title":"A","state":"running","column":"planning","planState":"none","items":[{"id":"1","kind":"tool","status":"running"},{"id":"2","kind":"dialog","status":"pending"}],"updatedAt":5,"later":{"x":1}},{"id":"b","title":"B","state":"waiting","planState":"pending","session":"s","allowEdits":true,"items":[],"updatedAt":9}]"#;
@@ -27,12 +27,15 @@ fn what_an_older_board_kept_is_read_settled_and_never_loses_a_field() {
     let last = text(a.items().last().unwrap(), "text");
     assert!(last.starts_with("The server stopped"));
     store.change("a", |card| card.say("title", "A2"));
+    store.change("a", |card| card.say("column", "working"));
     store.close();
     writer.join().unwrap();
     let (again, ..) = opened(&folder);
     let a = again.get("a").unwrap();
     assert_eq!(a.0.get("later"), Some(&parsed(r#"{"x":1}"#)));
     assert!(a.is("title", "A2") && a.updated() > 9.0);
+    let stays = list(&a.0, "stays");
+    assert_eq!((stays.len(), text(&stays[0], "column")), (1, "working"));
 }
 
 #[test]
