@@ -1056,8 +1056,10 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   The card keeps it as `opinion` (`state`, `running`, `done` or `failed` with the `error`; the model, who asked, when, the cost, the `print` of the diff it read, the findings with the code of their line, which follow that code as the threads do or are marked `gone`), its spending goes into the task's `spent`, and it is audited (`second opinion`, with the model, the cost and how many findings, never the words).
   `DELETE` on the same route stops it and brings back the one before, whose spending a stopped reading does not report;
   one reading past 20 minutes, or caught by the server's stop, says to ask again.
-  The page counts the clusters (files without a map) with no finding and nothing unread as agreed, says Outdated with Ask again once `print` differs from the diff's, and leads a click to the finding's line, in its cluster.
+  A reading the review model does by itself (`by` the server) goes by the model's name everywhere; "Second opinion" is only one a person asked for.
+  The page says Outdated with Ask again once `print` differs from the diff's, and leads a click to the finding's line, in its cluster.
   `POST /api/cards/:id/finding` with `act` `fix` turns a finding into a review thread on its line, written by whoever pressed the button and marked with the model it is `from`, and sends that thread alone to the agent as a claim to check, never an instruction;
+  `fixall` does it for every open finding whose code is still there, in one message, and with two or more it is the review's main button (`waitingOf`);
   `ignore` and `restore` put it away and back. All of it is an operator's, everyone who sees the task reads it, and nothing in it blocks Merge or Approve or approves on GitHub.
 - At 700 pixels wide or less (`rail.js`: `NARROW`, `onPhone`) the page is laid out for a phone, by `phone.css` and three small modules;
   the desktop never changes with them. The sidebar is a bar at the foot, above the safe area, with the Inbox and its unread mark, the Board, Squads, Settings and the person's menu;

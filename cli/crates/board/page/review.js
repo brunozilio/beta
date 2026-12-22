@@ -16,8 +16,8 @@ import { FIXES, inReview, pullNext } from "./pulls.js";
 import { askFix } from "./mergeway.js";
 import { createStep, keepFocus, nextOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
-import { modelRows } from "./models.js";
-import { keepReader, keptReader, opinionView, readerPick } from "./opinion.js";
+import { alone, modelRows } from "./models.js";
+import { keepReader, keptReader, opinionView, readerPick, waitingOf } from "./opinion.js";
 import { neighbours } from "./stages.js";
 
 function delta(added, removed) {
@@ -294,6 +294,13 @@ export function mountReview(root, id, pane, tools) {
     act(`opinion:${name}`, () => api("POST", `/api/cards/${id}/finding`, { finding: finding.id, act: name }), told[name]);
   }
 
+  const found = () => (state.may.drive ? waitingOf(current()?.opinion).length : 0);
+
+  function fixAll() {
+    const count = found();
+    act("opinion:fixall", () => api("POST", `/api/cards/${id}/finding`, { act: "fixall" }), () => many("{} note sent to the agent", "{} notes sent to the agent", count));
+  }
+
   function goTo(path, nodeId, at = "") {
     const inside = reading.clusters.findIndex((each) => each.files.some((file) => file.path === path));
     if (inside >= 0 && (inside !== reading.picked || tab !== "code")) pick(inside);
@@ -311,8 +318,6 @@ export function mountReview(root, id, pane, tools) {
       drive: Boolean(state.may.drive),
       busy: Boolean(busy),
       threads: threads(),
-      clusters: reading.clusters,
-      files: reading.files,
       onAsk: (model) => act("opinion", () => api("POST", `/api/cards/${id}/opinion`, { model }), () => ""),
       onStop: () => act("opinion", () => api("DELETE", `/api/cards/${id}/opinion`), () => ""),
       pick: readerButton,
@@ -331,6 +336,7 @@ export function mountReview(root, id, pane, tools) {
       if (held) step.focus();
     },
     onOpen: deliver,
+    onFix: fixAll,
   });
   const pulled = createPullBlock({ id, read: () => reading.counted() });
   step.element.prepend(pulled.element);
@@ -352,6 +358,7 @@ export function mountReview(root, id, pane, tools) {
     const notes = openThreads(threads()).filter(pending).length;
     const decide = () => pane.reveal("end");
     const steps = {
+      fix: { label: t("Fix all"), run: fixAll },
       mark: { label: t("Mark reviewed"), run: markCluster },
       next: { label: t("Next cluster"), run: nextCluster },
       view: { label: t("Mark as viewed"), run: () => listed.viewNext() },
@@ -361,7 +368,7 @@ export function mountReview(root, id, pane, tools) {
       conflict: { label: FIXES.conflict(), run: () => act("fix", () => askFix(id, "conflict"), () => "") },
       checks: { label: FIXES.checks(), run: () => act("fix", () => askFix(id, "checks"), () => "") },
     };
-    const own = reviewStep(nextOf({ card, may: state.may, ...reading.counted() }), Boolean(notes && state.may.drive));
+    const own = reviewStep(nextOf({ card, may: state.may, ...reading.counted() }), Boolean(notes && state.may.drive), found());
     const after = state.may.drive ? pullNext(card, reading.counted()) : "";
     pane.next(steps[FIXES[after] || (after === "merge" && own !== "send") ? after : own || after]);
   }
@@ -391,7 +398,7 @@ export function mountReview(root, id, pane, tools) {
     );
     if (!talking.contains(readerButton)) shutReader?.(false);
     pulled.update();
-    step.update({ card, may: state.may, busy, quiet: pulled.acts(), ...reading.counted() }, quietActions(card, waiting.length));
+    step.update({ card, may: state.may, busy, found: found(), quiet: pulled.acts(), ...reading.counted() }, quietActions(card, waiting.length));
   }
 
   function paintHead() {
@@ -492,7 +499,7 @@ export function mountReview(root, id, pane, tools) {
     lastState = card.state;
     const opinion = card.opinion?.state || "";
     if (lastRead === "running" && opinion !== "running") load();
-    if (lastRead === "running" && opinion === "done") toast(t("Second opinion ready"));
+    if (lastRead === "running" && opinion === "done" && !alone(card.opinion)) toast(t("Second opinion ready"));
     lastRead = opinion;
     paintBody(card);
     if (reading.files.length && view.print === card.gate?.print && inReview(card)) marked();

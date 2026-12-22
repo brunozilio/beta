@@ -591,8 +591,6 @@ Clean up|start	Bereinige
 What should {} build first?	Was soll {} zuerst bauen?
 Answer|verb	Antworten
 Plan|verb	Planen
-Agrees on {} of {} clusters	Einig bei {} von {} Gruppen
-Agrees on {} of {} files	Einig bei {} von {} Dateien
 Ask again	Erneut fragen
 Ask {} to fix	Mit {} beheben
 Ignore	Ignorieren
@@ -996,3 +994,5 @@ Reading failed	Lesen fehlgeschlagen
 Passed|tests	Bestanden
 Failed|tests	Fehlgeschlagen
 Review|verb	Prüfen
+Fix all	Alle beheben
+sent every finding to be fixed	hat alle Befunde zur Behebung gesendet

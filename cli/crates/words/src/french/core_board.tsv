@@ -205,13 +205,13 @@ The server stopped during the second opinion; ask again	Le serveur s'est arrêt�
 a second opinion is already being read; wait for it or stop it	un deuxième avis est déjà en cours ; attendez-le ou arrêtez-le
 choose one of the models offered for the second opinion	choisissez l'un des modèles proposés pour le deuxième avis
 send, ignore or bring back a point of the second opinion	envoyez, ignorez ou rétablissez un point du deuxième avis
-that code changed since the second opinion; ask again	ce code a changé depuis le deuxième avis ; redemandez-le
+that code changed since it was read; ask again	ce code a changé depuis la lecture ; redemandez-la
 that model gave no answer; ask again or choose another model	ce modèle n'a pas répondu ; redemandez ou choisissez un autre modèle
 that model's answer could not be read; ask again or choose another model	la réponse de ce modèle n'a pas pu être lue ; redemandez ou choisissez un autre modèle
-that point of the second opinion is gone; reload the review	ce point du deuxième avis n'existe plus ; rechargez la revue
-the second opinion took too long; ask again or choose another model	le deuxième avis a pris trop de temps ; redemandez ou choisissez un autre modèle
+that point is gone; reload the review	ce point n'existe plus ; rechargez la revue
+the reading took too long; ask again or choose another model	la lecture a pris trop de temps ; redemandez ou choisissez un autre modèle
 there are no changes to read yet	il n'y a pas encore de changements à lire
-these changes are too big for a second opinion; review them by hand	ces changements sont trop gros pour un deuxième avis ; relisez-les à la main
+these changes are too big for a model to read; review them by hand	ces changements sont trop gros pour qu'un modèle les lise ; relisez-les à la main
 wait for the agent to finish, then ask for a second opinion	attendez que l'agent termine, puis demandez un deuxième avis
 Always accepted	Toujours accepté
 Accepted by a rule	Accepté par une règle
