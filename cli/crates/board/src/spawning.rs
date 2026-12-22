@@ -5,6 +5,7 @@ use crate::flow::Flow;
 use crate::images;
 use crate::reading;
 use crate::runner::{Live, Runner, Turn};
+use crate::tiers;
 use crate::value::object;
 use std::path::Path;
 use std::sync::Arc;
@@ -48,6 +49,9 @@ impl Runner {
         if !turn.model.is_empty() {
             command.args(["--model", &turn.model]);
         }
+        for setting in &turn.tiers {
+            command.args(["--setting", setting]);
+        }
         let lent = self.heed().map_or(Ok(None), |heed| heed.person(id))?;
         command.envs(lent.map(|lent| (variable(), lent)));
         let started = reading::started(command)?;
@@ -62,6 +66,7 @@ impl Runner {
             idle: None,
             model: turn.model.clone(),
             effort: turn.effort.clone(),
+            tiers: turn.tiers.clone(),
             chosen: None,
             console: false,
             outdated: false,
@@ -96,6 +101,7 @@ impl Flow {
             mode: mode.to_string(),
             effort: card.text("effort").to_string(),
             model,
+            tiers: card.0.get("tiers").map(tiers::settings).unwrap_or_default(),
             images,
         };
         self.runner.send(id, &turn)
