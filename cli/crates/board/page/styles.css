@@ -349,7 +349,8 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 }
 .chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chip .icon { color: var(--text-3); width: 14px; height: 14px; }
-.chip button { display: grid; place-items: center; width: 20px; height: 20px; color: var(--text-3); border-radius: var(--radius-xs); }
+.chip button { position: relative; flex: none; display: grid; place-items: center; width: 20px; height: 20px; color: var(--text-3); border-radius: var(--radius-xs); }
+.chip button::after { content: ""; position: absolute; inset: -2px; }
 .chip.shot { padding-left: 3px; }
 .chip.shot img { width: 20px; height: 20px; border-radius: var(--radius-xs); object-fit: cover; }
 .pill { height: 22px; display: inline-flex; align-items: center; padding: 0 7px; border-radius: var(--radius-xs); background: var(--bg-hover); color: var(--text-3); font-size: var(--type-small); font-weight: 500; white-space: nowrap; }
