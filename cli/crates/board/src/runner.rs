@@ -17,6 +17,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 use std::time::Instant;
 
 const PLACED: usize = 6;
+const ARGUMENT: usize = 100_000;
 
 #[derive(Debug, Clone, Default)]
 pub struct Turn {
@@ -202,7 +203,7 @@ impl Runner {
         if let Some(former) = former {
             self.signal(former.pid);
         }
-        if turn.images.is_empty() {
+        if turn.images.is_empty() && turn.prompt.len() <= ARGUMENT {
             return self.spawn(id, turn, true);
         }
         let quiet = Turn {
