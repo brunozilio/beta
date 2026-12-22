@@ -14,6 +14,10 @@ const MARKS: [&str; 9] = [
     "fatal:",
 ];
 
+pub fn wrong(line: &str) -> bool {
+    MARKS.iter().any(|mark| line.contains(mark))
+}
+
 pub fn cut(text: &str, most: usize, hint: &str) -> String {
     if text.chars().count() <= most {
         return text.to_string();
@@ -27,7 +31,7 @@ pub fn cut(text: &str, most: usize, hint: &str) -> String {
     );
     let marked: Vec<String> = middle
         .lines()
-        .filter(|line| MARKS.iter().any(|mark| line.contains(mark)))
+        .filter(|line| wrong(line))
         .take(MARKED_LINES)
         .map(|line| line.chars().take(MARKED_CHARS).collect())
         .collect();

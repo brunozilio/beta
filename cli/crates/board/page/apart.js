@@ -32,7 +32,7 @@ function entryOf(card, job) {
     at: Number(job.at) || 0,
     ended: Number(job.ended) || 0,
     running: job.state === "running",
-    failed: job.state === "ended" && Number(job.exit) > 0,
+    failed: job.state === "ended" && Number(job.exit) > 0 && !job.quiet,
     waits: false,
   };
 }

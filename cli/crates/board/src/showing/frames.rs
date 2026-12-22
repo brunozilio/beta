@@ -1,4 +1,4 @@
-pub(super) const EXIT: &str = "exit status ";
+pub(crate) const EXIT: &str = "exit status ";
 pub(super) const PRINTED: &str = "; it printed this before:";
 const FRAMES: [&str; 18] = [
     "Started ",

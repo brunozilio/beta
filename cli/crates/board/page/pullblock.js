@@ -58,7 +58,7 @@ function headOf(pull) {
     {},
     h(`span.pl-mark.${String(pull.state).toLowerCase()}`, pull.repo ? { role: "img", "aria-label": said } : {}, icon(pull.state === "MERGED" ? "merged" : "pull")),
     h("b", {}, `#${pull.number}`),
-    h("span.pl-state", { title: words }, words),
+    h("span.pl-state", {}, words),
     passedMark(pull),
     Number(pull.additions) || Number(pull.deletions) ? h("span.pl-delta", {}, h("span.d-add", {}, `+${Number(pull.additions) || 0}`), h("span.d-del", {}, `−${Number(pull.deletions) || 0}`)) : null,
     href ? h("a.pl-view", { href, target: "_blank", rel: "noopener noreferrer", "aria-label": t("View PR"), "data-tip": t("View PR"), "data-side": "top", "data-focus": `pull:${pull.number}` }, glyph("out")) : null,

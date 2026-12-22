@@ -94,7 +94,7 @@ export function editCard(item, ctx, { verb, onFold, opening }) {
     {},
     h(
       "button.ed-fold",
-      { type: "button", title: `${verb} ${shown}`, "aria-expanded": "true", "data-focus": `edit:${item.id}`, onclick: onFold },
+      { type: "button", "aria-label": `${verb} ${shown}`, "aria-expanded": "true", "data-focus": `edit:${item.id}`, onclick: onFold },
       h("span.ed-mark", {}, markOf(item)),
       h("span.ed-name", {}, base),
       dir ? h("span.ed-dir", {}, dir) : null,
@@ -105,7 +105,7 @@ export function editCard(item, ctx, { verb, onFold, opening }) {
   );
   const why = failed ? toldOf(item).trim() : "";
   const body = failed
-    ? why && h("p.ed-why", { title: item.told ? item.output : null }, why)
+    ? why && h("p.ed-why", {}, why)
     : change.rows.length
       ? linesView(item, change.rows, shown, ctx)
       : null;

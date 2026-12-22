@@ -43,15 +43,16 @@ export function createChips({ onOpen, onEnd, now = Date.now }) {
   function chipOf(each) {
     const time = h("time");
     const stop = h("button.apc-stop", { type: "button", tabindex: "-1", "aria-label": t("Cancel {}", each.name), "data-tip": t("Cancel"), "data-side": "top", onclick: () => end(shown.get(each.key).each) }, glyph("cross", 13));
-    const go = h("button.apc-open", { type: "button", onclick: () => onOpen(shown.get(each.key).each) }, h("span.apc-i", {}, glyph(MARKS[each.part.kind])), h("span.apc-name", {}, each.name), time);
-    return { element: h("div.apc", {}, go, stop), go, stop, time };
+    const name = h("span.apc-name", {}, each.name);
+    const go = h("button.apc-open", { type: "button", onclick: () => onOpen(shown.get(each.key).each) }, h("span.apc-i", {}, glyph(MARKS[each.part.kind])), name, time);
+    return { element: h("div.apc", {}, go, stop), go, name, stop, time };
   }
 
   function dress(chip, each) {
     chip.each = each;
     chip.element.className = `apc${tone(each).replace(".", " ")}${each.key === open ? " on" : ""}`;
     chip.go.setAttribute("aria-pressed", String(each.key === open));
-    chip.go.title = each.whole;
+    chip.name.dataset.full = each.whole;
     const said = each.waits ? t("Waiting|state") : each.failed ? t("Failed|state") : "";
     chip.go.setAttribute("aria-label", said ? `${each.name} · ${said}` : each.name);
     chip.stop.hidden = !each.running;

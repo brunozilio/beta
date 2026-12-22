@@ -107,7 +107,7 @@ export function commentList(comments, onRemove) {
         {},
         h("span.cmt-num", {}, String(index + 1)),
         h("div.cmt-body", {}, h("div.cmt-said", {}, `“${comment.quote}”`), h("div", {}, comment.text)),
-        onRemove ? h("button.icon-btn", { title: t("Remove the comment"), "aria-label": t("Remove the comment"), onclick: () => onRemove(index) }, icon("x")) : null,
+        onRemove ? h("button.icon-btn", { "data-tip": t("Remove the comment"), "aria-label": t("Remove the comment"), onclick: () => onRemove(index) }, icon("x")) : null,
       ),
     ),
   );

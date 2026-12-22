@@ -1,27 +1,13 @@
 use super::secrets::lexer::{Token, tokens};
 
+pub use toolbox::shell::{base, program, verb};
+
 const SHELLS: [&str; 5] = ["sh", "bash", "zsh", "dash", "ksh"];
 const DEPTH: usize = 3;
-const PREFIXES: [&str; 17] = [
-    "{", "then", "do", "else", "elif", "if", "while", "until", "!", "time", "command", "builtin",
-    "exec", "sudo", "env", "nohup", "nice",
-];
 const WRAPPERS: [&str; 17] = [
     "time", "command", "builtin", "exec", "sudo", "doas", "env", "nohup", "nice", "xargs",
     "timeout", "stdbuf", "setsid", "ionice", "chronic", "flock", "taskset",
 ];
-
-fn assignment(word: &str) -> bool {
-    word.split_once('=').is_some_and(|(name, _)| {
-        !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-    })
-}
-
-pub fn program(words: &[String]) -> Option<(&str, &[String])> {
-    let named = |word: &String| !PREFIXES.contains(&word.as_str()) && !assignment(word);
-    let at = words.iter().position(named)?;
-    Some((base(&words[at]), &words[at + 1..]))
-}
 
 pub fn launched(words: &[String]) -> Vec<(&str, &[String])> {
     let Some((name, rest)) = program(words) else {
@@ -37,24 +23,6 @@ pub fn launched(words: &[String]) -> Vec<(&str, &[String])> {
         found.extend(named.map(|(at, word)| (base(word), &rest[at + 1..])));
     }
     found
-}
-
-pub fn base(word: &str) -> &str {
-    word.rsplit('/').next().unwrap_or(word)
-}
-
-pub fn verb(rest: &[String]) -> Option<&str> {
-    let mut words = rest.iter();
-    while let Some(word) = words.next() {
-        match word.as_str() {
-            "-C" | "-c" => {
-                words.next();
-            }
-            flag if flag.starts_with('-') => {}
-            verb => return Some(verb),
-        }
-    }
-    None
 }
 
 pub fn all(command: &str) -> Vec<Vec<String>> {

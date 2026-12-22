@@ -200,7 +200,7 @@ export function createChanges({ refresh = null, review = null, sized = false, li
       {},
       h(
         `button.cfile.${file.conflict ? "conflict" : file.status}`,
-        { type: "button", title: said(file), "aria-expanded": "false", "aria-controls": idOf(file), "data-focus": `cfile:${file.path}`, onclick: () => pick(open === file.path ? "" : file.path) },
+        { type: "button", "aria-description": said(file), "aria-expanded": "false", "aria-controls": idOf(file), "data-focus": `cfile:${file.path}`, onclick: () => pick(open === file.path ? "" : file.path) },
         kindOf(file.conflict ? "conflict" : file.status),
         h("span.cfile-name", {}, h("span.name", {}, shown), dir ? h("span.cfile-folder", {}, dir) : null),
         h("span.d-add", {}, file.added ? `+${file.added}` : ""),
