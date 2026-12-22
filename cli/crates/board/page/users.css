@@ -4,8 +4,8 @@
 
 .us-account { display: flex; flex-direction: column; gap: 24px; max-width: 560px; }
 .us-account > .set-head { margin-bottom: -4px; }
-.us-photo { display: flex; align-items: center; gap: 16px; }
-.us-actions { display: flex; align-items: center; gap: 8px; }
+.us-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.us-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .us-actions .btn .icon { width: 14px; height: 14px; }
 .us-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .us-account .input { height: 40px; }
@@ -63,4 +63,12 @@
 }
 @media (forced-colors: active) {
   .us-seg-item.on { outline: 1px solid CanvasText; }
+}
+@media (max-width: 720px) {
+  .us-row .set-two { flex-basis: calc(100% - 40px); }
+  .us-row .set-line { column-gap: 8px; }
+  .us-row .us-pick { flex: 1 1 124px; width: auto; }
+  .us-passkeys .set-name { flex: 1 1 100px; width: auto; }
+  .us-passkeys .set-note { flex-basis: 100px; }
+  .us-asking .set-line .input, .us-asking .set-line .us-key-name { flex: 1 1 calc(100% - 44px); }
 }
