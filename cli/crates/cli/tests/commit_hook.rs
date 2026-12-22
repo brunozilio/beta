@@ -103,4 +103,33 @@ mod tests {
         let message = run(&shell, &repo, "git log -1 --format=%B", false);
         assert!(message.contains(&sys::brand::trailer()), "{message}");
     }
+
+    #[test]
+    fn a_repository_made_with_the_hooks_on_is_a_plain_one_and_nothing_complains() {
+        let home = folder("home-made");
+        let repo = folder("repo-made");
+        let shell = shell(&home);
+        let said = run(
+            &shell,
+            &repo,
+            "git init -q && git init -q --bare inner",
+            true,
+        );
+        assert_eq!(said, "");
+        assert_eq!(
+            run(&shell, &repo, "git clone -q . copy 2>&1", true),
+            "warning: You appear to have cloned an empty repository.\n"
+        );
+        let own = "#!/bin/sh\necho pre >> \"$(git rev-parse --git-dir)/ran\"\nexit 1\n";
+        std::fs::write(format!("{repo}/.git/hooks/pre-commit"), own).unwrap();
+        run(&shell, &repo, "chmod +x .git/hooks/pre-commit", false);
+        let refused = "echo a > a && git add a && ! git commit -qm 'feat: a'";
+        run(&shell, &repo, refused, true);
+        let off = "git -c core.hooksPath=/dev/null commit -qm 'feat: a'";
+        run(&shell, &repo, off, true);
+        let message = run(&shell, &repo, "git log -1 --format=%B", false);
+        assert_eq!(message.trim(), "feat: a");
+        let ran = std::fs::read_to_string(format!("{repo}/.git/ran")).unwrap();
+        assert_eq!(ran, "pre\n");
+    }
 }
