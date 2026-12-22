@@ -35,7 +35,7 @@ body.resizing .changes.sized { transition: none; }
 .cfile:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .cfile-kind { display: grid; place-items: center; color: var(--text-3); }
 .cfile.added .cfile-kind { color: var(--pass); }
-.cfile.deleted .cfile-kind { color: var(--stop); }
+.cfile.conflict .cfile-kind, .cfile.deleted .cfile-kind { color: var(--stop); }
 .cfile-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
 .cfile-name .name { flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; font: var(--type-meta) / 1 var(--code); }
 .cfile.deleted .name { text-decoration: line-through; text-decoration-color: var(--text-3); }

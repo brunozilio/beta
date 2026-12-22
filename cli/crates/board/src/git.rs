@@ -1,4 +1,5 @@
 use crate::apart::{Apart, unfiltered};
+use crate::basing;
 use crate::branches::{branch_for, unaccented};
 use crate::machine::{Programs, Ran};
 use std::fs;
@@ -133,6 +134,7 @@ pub fn changes(programs: &Programs, path: &Path, (base, prefix): (&str, &str)) -
         return String::new();
     };
     let programs = &apart.programs;
+    let since = basing::since(programs, path, base);
     let lead = match prefix {
         "" => String::new(),
         prefix => format!("{prefix}/"),
@@ -149,7 +151,7 @@ pub fn changes(programs: &Programs, path: &Path, (base, prefix): (&str, &str)) -
         &from,
         &to,
     ];
-    let tracked = [&diff[..], &SHUT, &["-U3", base], &OURS].concat();
+    let tracked = [&diff[..], &SHUT, &["-U3", &since.at], &OURS].concat();
     let tracked = quiet(programs, path, &tracked);
     let listed = [&["ls-files", "--others", "--exclude-standard"][..], &OURS].concat();
     let listed = quiet(programs, path, &listed);
@@ -161,10 +163,10 @@ pub fn changes(programs: &Programs, path: &Path, (base, prefix): (&str, &str)) -
         let one = [&diff[..], &["--no-index", "--", "/dev/null", file]].concat();
         quiet(programs, path, &one).out
     };
-    let mut whole = if tracked.ok {
-        tracked.out
-    } else {
-        String::new()
+    let mut whole = match (tracked.ok, since.merging) {
+        (true, true) => basing::marked(programs, path, (tracked.out, &lead)),
+        (true, false) => tracked.out,
+        (false, _) => String::new(),
     };
     for some in files.chunks(AT_ONCE) {
         thread::scope(|scope| {

@@ -1,3 +1,4 @@
+use crate::basing::{self, Theirs};
 use crate::branches::branch_for;
 use crate::card::Card;
 use crate::git::{self, Repository};
@@ -120,10 +121,20 @@ pub fn files(programs: &Programs, card: &Card) -> Vec<String> {
 pub fn snapshot(programs: &Programs, card: &Card, name: &str) -> Result<String, String> {
     let mut taken = Vec::new();
     for tree in trees_of(card) {
-        let tree_at = rewind::snapshot(programs, &path_of(&tree), name)?;
-        taken.push((text(&tree, "path").to_string(), string(tree_at)));
+        let path = path_of(&tree);
+        let tree_at = rewind::snapshot(programs, &path, name)?;
+        let base = basing::at(programs, &path, text(&tree, "base"));
+        let kept = format!("{tree_at} {base}");
+        taken.push((text(&tree, "path").to_string(), string(kept.trim())));
     }
     Ok(Value::Object(taken).to_json())
+}
+
+fn compared(programs: &Programs, tree: &Value, checkpoint: &str) -> (String, Theirs) {
+    let (at, before) = checkpoint.split_once(' ').unwrap_or((checkpoint, ""));
+    let given = (at, before, text(tree, "base"));
+    let theirs = basing::theirs(programs, &path_of(tree), given);
+    (at.to_string(), theirs)
 }
 
 fn checkpoints(card: &Card, checkpoint: &str) -> Vec<(Value, String)> {
@@ -148,7 +159,9 @@ pub fn since(
     let mut all = Vec::new();
     for (tree, at) in checkpoints(card, checkpoint) {
         let prefix = prefix_of(card, &tree);
-        let found = rewind::since(programs, &path_of(&tree), (&at, name))?;
+        let (at, theirs) = compared(programs, &tree, &at);
+        let mut found = rewind::since(programs, &path_of(&tree), (&at, name))?;
+        found.retain(|file| !theirs.moved.contains(&file.path));
         all.extend(found.into_iter().map(|file| Rewound {
             path: joined(&prefix, &file.path),
             ..file
@@ -161,11 +174,21 @@ pub fn rewind(
     programs: &Programs,
     card: &Card,
     (checkpoint, name): (&str, &str),
-) -> Result<(), String> {
+) -> Result<Vec<String>, String> {
+    let mut kept = Vec::new();
     for (tree, at) in checkpoints(card, checkpoint) {
-        rewind::rewind(programs, &path_of(&tree), (&at, name))?;
+        let (at, theirs) = compared(programs, &tree, &at);
+        let given = ((&*at, name), &theirs.moved);
+        let path = path_of(&tree);
+        let changed = rewind::since(programs, &path, given.0)?;
+        let shared = changed
+            .iter()
+            .filter(|file| theirs.shared.contains(&file.path));
+        let prefix = prefix_of(card, &tree);
+        kept.extend(shared.map(|file| joined(&prefix, &file.path)));
+        rewind::rewind(programs, &path, given)?;
     }
-    Ok(())
+    Ok(kept)
 }
 
 fn logs_of(folder: &Path) -> Option<PathBuf> {

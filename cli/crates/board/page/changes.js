@@ -15,6 +15,7 @@ const KINDS = {
   added: '<path d="M8 5.6v4.8M5.6 8h4.8"/>',
   modified: '<circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/>',
   deleted: '<path d="M5.6 8h4.8"/>',
+  conflict: '<path d="M8 5v3.6M8 11v.1"/>',
   renamed: '<path d="M5.4 8h5M8.6 5.8 10.8 8l-2.2 2.2"/>',
 };
 const SIZES = { shut: { name: "changes-w", min: 240, max: 520 }, open: { name: "changes-open-w", min: 400, max: 800 } };
@@ -34,13 +35,14 @@ function statusOf(file) {
 }
 
 export function said(file) {
-  const status = statusOf(file);
+  const status = file.conflict ? `${statusOf(file)} · ${t("Conflict")}` : statusOf(file);
   return file.from ? `${file.from} → ${file.path} · ${status}` : `${file.path} · ${status}`;
 }
 
 export function stateOf(file) {
   if (file.binary) return t("Binary file");
   if (file.added + file.removed > LARGE) return t("Too large to show here");
+  if (!file.hunks.length && file.conflict) return t("Conflict");
   if (!file.hunks.length) return t("No changes to the content");
   return "";
 }
@@ -199,9 +201,9 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
       "li",
       {},
       h(
-        `button.cfile.${file.status}`,
+        `button.cfile.${file.conflict ? "conflict" : file.status}`,
         { type: "button", title: said(file), "aria-expanded": "false", "aria-controls": idOf(file), "data-focus": `cfile:${file.path}`, onclick: () => pick(open === file.path ? "" : file.path) },
-        kindOf(file.status),
+        kindOf(file.conflict ? "conflict" : file.status),
         h("span.cfile-name", {}, h("span.name", {}, shown), dir ? h("span.cfile-folder", {}, dir) : null),
         h("span.d-add", {}, file.added ? `+${file.added}` : ""),
         h("span.d-del", {}, file.removed ? `−${file.removed}` : ""),

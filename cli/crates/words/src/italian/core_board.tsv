@@ -243,3 +243,4 @@ cannot write {} in {}: {}	impossibile scrivere {} in {}: {}
 {} is no longer the worktree this task was given, so git does not run there	{} non è più il worktree dato a questa attività, quindi git non viene eseguito lì
 Back to the delivery; the plan accepted before still stands	Di nuovo alla consegna; il piano accettato prima resta valido
 this task has no open pull request to go back to	questa attività non ha una pull request aperta a cui tornare
+Left as they are, since the base changed them too: {}	Lasciati come sono, perché anche la base li ha modificati: {}

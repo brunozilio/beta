@@ -43,8 +43,15 @@ impl Flow {
         if self.runner.alive(id) {
             self.runner.halt(id);
         }
-        tasks::rewind(&self.programs, &card, (&at, &self.random.uuid()))?;
+        let kept = tasks::rewind(&self.programs, &card, (&at, &self.random.uuid()))?;
         self.note(id, "Code rewind successful");
+        if !kept.is_empty() {
+            let kept = kept.join(", ");
+            self.note(
+                id,
+                &format!("Left as they are, since the base changed them too: {kept}"),
+            );
+        }
         self.delivery.measure(self, id)
     }
 }

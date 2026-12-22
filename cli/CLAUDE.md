@@ -889,7 +889,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   a clean, smudge or process filter other than Git LFS is switched off, no textconv or external diff runs, a nested repository is left out of what the board adds (`git::nested`), and Git LFS objects are pushed by name, its hook being off.
   `gh` runs in the repository's own folder, never in the worktree, naming the branch or the number. A rewind ends the task's session first.
   A task's folder brings no settings, connectors, hooks, skills, agents or workflows from its own `.agents/` (`workspace::brought`), since a command could have written them.
-  `runner.rs` keeps one program per card in it, `<name> -p <prompt> --input-format jsonl --output-format jsonl --permission-mode <mode> --trust-workspace [--resume <session>]`, in the mode of its column (planning `plan`, working `accept_edits`, review and done `default`; `card::mode_for`);
+  `runner.rs` keeps one program per card in it, `<name> -p <prompt> --input-format jsonl --output-format jsonl --permission-mode <mode> --trust-workspace [--resume <session>]`, in the mode of its column (planning `plan`, working `accept_edits`, review and done `default`; `card::mode_for`), except that every turn after the plan was accepted (Retry, a message, a fix, a change asked in the review) runs as a build, `accept_edits`, wherever the task is, and the card goes back to its column's mode when the turn ends (`resuming::mode_of`, `rested`);
   `reading.rs` reads its lines, `events.rs` folds them into the timeline, and later messages, interrupts and answers (`asks.rs`, `review.rs`) go to its standard input.
   It closes after 30 idle minutes and the next message resumes the session.
   The program tells its model and effort in a `model` event when it starts and whenever a command changed them (`print/board.rs`):
@@ -974,6 +974,8 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   a capture is served by the card's image route, since the card names it.
   `POST /api/cards/:id/merge` (`merging.rs`, audited with the method) merges every open pull request of the task with `gh pr merge` and `merge`, `squash` or `rebase`, refused while one is closed, its checks fail or still run, and the page names those reasons under the disabled button.
   Both diffs expand the unchanged lines between hunks twenty at a time, or all when few are left (`expand.js`), read from `GET /api/cards/:id/lines?path=&from=&count=&side=` (`lines.rs`: a file of the task's changes, the new side from the worktree and the old from the base it started from, 400 lines at most a call, with the file's total).
+  What a task changed is always told from one place (`basing::since`): the commit its branch and its base share, or, while the base is being merged, the commit being merged, so what the base gained never shows as the task's;
+  it costs one `git rev-parse` a reading and a `git merge-base` only when `HEAD` or the base moved, a file left in conflict carries the line `unmerged` under its `diff --git` and is marked Conflict in both lists, and a rewind past a merge leaves the files the base changed, naming in a note those the task had changed too.
 - Each card keeps the stages it went through in `stays` (`stays.rs`):
   `{column, at, left}` per stay, the last one open, 20 at most.
   `Card::set` records it whenever `column` changes, so every way a card moves counts, and a move taken back within a minute, as Undo does, restores the stay it left.

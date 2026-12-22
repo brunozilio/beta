@@ -1,9 +1,9 @@
 use crate::accounts::variable;
-use crate::card::mode_for;
 use crate::events::Folded;
 use crate::flow::Flow;
 use crate::images;
 use crate::reading;
+use crate::resuming::mode_of;
 use crate::runner::{Live, Runner, Turn};
 use crate::tiers;
 use crate::value::object;
@@ -92,7 +92,7 @@ impl Flow {
             false => Vec::new(),
         };
         let images = images::sent((&self.data, id), &[&opening, images].concat())?;
-        let mode = mode_for(card.text("column"));
+        let mode = mode_of(&card);
         let model = match card.text("model") {
             "" => self.default_model(&card),
             model => model.to_string(),

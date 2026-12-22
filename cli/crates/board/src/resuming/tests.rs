@@ -1,4 +1,4 @@
-use super::{accepted_plan, back, building, sent_back, unplanned};
+use super::{accepted_plan, back, building, mode_of, rested, sent_back, unplanned};
 use crate::card::Card;
 use crate::prompts::following;
 use crate::testing::parsed;
@@ -81,4 +81,27 @@ fn a_built_task_without_a_session_goes_on_from_where_it_stands() {
     set(&mut planning.0, "session", Value::Null);
     let told = following(&planning, ("go on", ""), None);
     assert!(told.contains("present a plan again") && !told.contains("do not plan again"));
+}
+
+#[test]
+fn every_turn_after_the_plan_is_accepted_is_a_build_and_the_card_rests_in_the_mode_of_its_column() {
+    for (column, mode) in [
+        ("planning", "plan"),
+        ("working", "accept_edits"),
+        ("review", "accept_edits"),
+        ("done", "accept_edits"),
+    ] {
+        assert_eq!(mode_of(&card(column, "idle")), mode, "{column}");
+    }
+    let mut never = card("review", "idle");
+    never.set("items", parsed("[]"));
+    assert_eq!(mode_of(&never), "default");
+    let mut sent = card("review", "running");
+    sent.say("mode", "accept_edits");
+    assert!(!rested(&mut sent) && sent.is("mode", "accept_edits"));
+    sent.say("state", "waiting");
+    assert!(!rested(&mut sent));
+    sent.say("state", "idle");
+    assert!(rested(&mut sent) && sent.is("mode", "default"));
+    assert!(!rested(&mut sent) && !sent.allows_edits());
 }

@@ -146,6 +146,7 @@ export function createFiles(ctx) {
           { type: "button", title: said(file), "aria-expanded": String(shown), "aria-controls": fold, onclick: () => toggle(file.path) },
           h("span.rv-caret", {}, glyph("chevron", 12)),
           h("span.rv-path", {}, dir ? h("span", {}, `${dir}/`) : null, base),
+          file.conflict ? h("span.rv-badge.rv-stale", {}, t("Conflict")) : null,
           BADGES[file.status] ? h("span.rv-badge", {}, BADGES[file.status]()) : null,
           ctx.stale?.(file.path) ? h("span.rv-badge.rv-stale", {}, t("Changed since")) : null,
           count && !shown ? h("span.rv-file-talk", { "aria-label": t("{} open threads", count) }, String(count)) : null,

@@ -2,11 +2,12 @@ const HUNK = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/;
 
 function begin(line) {
   const found = line.match(/ b\/(.+)$/);
-  return { path: found ? found[1] : line.slice(11), from: "", hunks: [], added: 0, removed: 0, binary: false, status: "", text: [line] };
+  return { path: found ? found[1] : line.slice(11), from: "", hunks: [], added: 0, removed: 0, binary: false, conflict: false, status: "", text: [line] };
 }
 
 function header(file, line) {
-  if (line.startsWith("new file")) file.status = "added";
+  if (line === "unmerged") file.conflict = true;
+  else if (line.startsWith("new file")) file.status = "added";
   else if (line.startsWith("deleted file")) file.status = "deleted";
   else if (line.startsWith("rename from ")) {
     file.from = line.slice(12);
