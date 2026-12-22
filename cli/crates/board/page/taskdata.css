@@ -1,6 +1,6 @@
 .sum { margin: 16px 8px 0; padding: 6px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); }
 .sum-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 36px; font-size: var(--type-ui); }
-.sum dt { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text-2); }
+.sum dt { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--text-2); }
 .sum dt .glyph { flex: none; color: var(--text-3); }
 .sum dd { margin: 0; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sum dd.ok { color: var(--pass); }

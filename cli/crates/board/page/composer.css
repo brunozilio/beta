@@ -8,11 +8,13 @@
 .dock-wrap {
   --dock-focus: var(--bg-selected);
   --dock-shade: rgba(0, 0, 0, 0.3);
+  --dock-box: min(clamp(360px, 100% - 640px, 680px), 100% - var(--dock-before, 0px) - var(--dock-after, 0px) - 24px);
+  --dock-half: calc(var(--dock-box) / 2 + 12px);
   position: absolute;
-  left: 50%;
+  left: clamp(var(--dock-before, 0px) + var(--dock-half), 50%, 100% - var(--dock-after, 0px) - var(--dock-half));
   bottom: 0;
   z-index: 20;
-  width: calc(clamp(360px, 100% - 640px, 680px) + 56px);
+  width: calc(var(--dock-box) + 56px);
   max-width: 100%;
   padding: 28px 28px 16px;
   transform: translateX(-50%);
