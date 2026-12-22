@@ -103,8 +103,6 @@ Not used in 30 days	Non utilisé en 30 jours
 On this computer	Sur cet ordinateur
 Only admins can run commands	Seuls les administrateurs peuvent lancer des commandes
 Open console	Ouvrir la console
-Open diff	Ouvrir le diff
-Open in editor	Ouvrir dans l'éditeur
 Open issue	Ouvrir le ticket
 Open plan	Ouvrir le plan
 Open pull request	Ouvrir une pull request
@@ -657,3 +655,5 @@ Usual time, last 30 days	Temps normal, 30 derniers jours
 {} left	{} restants
 Conversation	Conversation
 Nothing yet	Rien encore
+Open in review	Ouvrir dans la revue
+No changes left in this file	Plus de changements dans ce fichier

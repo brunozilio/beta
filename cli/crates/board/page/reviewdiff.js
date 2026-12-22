@@ -225,22 +225,17 @@ export function createFiles(ctx) {
     measure();
   }
 
-  function go(path) {
-    toggle(path, true);
-    cards.get(path)?.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
-  }
-
-  function reveal(path, nodeId) {
-    if (!open.has(path)) toggle(path, true);
-    const node = document.getElementById(nodeId) || cards.get(path);
-    node?.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
+  function reveal(path, nodeId = "") {
+    if (open.has(path)) focusOn(path);
+    else toggle(path, true);
+    const node = nodeId && document.getElementById(nodeId);
+    (node || cards.get(path))?.scrollIntoView({ block: node ? "center" : "start", behavior: still() ? "auto" : "smooth" });
   }
 
   return {
     element: list,
     update,
     repaint,
-    go,
     reveal,
     viewNext: () => {
       const path = ctx.viewed(current) ? files.find((file) => !ctx.viewed(file.path))?.path : current;
