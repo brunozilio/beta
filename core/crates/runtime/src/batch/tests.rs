@@ -134,6 +134,7 @@ struct Open {
     judged: Vec<String>,
     replaced: Option<&'static str>,
     heard: Vec<String>,
+    shown: Vec<String>,
 }
 
 impl Control for Open {
@@ -235,6 +236,7 @@ fn controlled(
         &mut open,
     )
     .unwrap();
+    open.shown = screen.calls();
     (results(&messages[2]), open)
 }
 
@@ -304,6 +306,18 @@ fn a_script_calls_tools_through_the_same_path_and_never_itself() {
         "meet | together | a script cannot start another script; call the tools it needs directly | together"
     );
     assert_eq!(past, vec!["meet", "meet", "script"]);
+}
+
+#[test]
+fn each_call_a_script_makes_is_shown_under_its_own_name() {
+    let arrived = AtomicUsize::new(0);
+    let meet = Meet {
+        name: "meet",
+        read_only: true,
+        arrived: &arrived,
+    };
+    let (_, open) = controlled(&[&meet, &Script], &["script"], Open::default());
+    assert_eq!(open.shown, ["script", "meet", "meet"]);
 }
 
 #[test]

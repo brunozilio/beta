@@ -610,3 +610,10 @@ test("a card opens its file in the review, and the plan's own file keeps its row
   assert.equal(at(nodes, "p").querySelector(".ed-card"), null);
   assert.equal(at(nodes, "p").querySelector(".tl-lead").textContent, "Wrote");
 });
+
+test("an edit made by a script is a card after the script's row", () => {
+  const script = { id: "s", kind: "tool", name: "REPL", status: "running", input: { code: "await Edit(change)" } };
+  const nodes = timeline(card([script, edit("a")], { state: "running" }), context());
+  assert.equal(at(nodes, "s").querySelector(".ed-card"), null);
+  assert.equal(at(nodes, "a").querySelector(".ed-name").textContent, "a.ts");
+});

@@ -117,12 +117,14 @@ function put(box, anchor, side, fit) {
 }
 
 export function toggleMenu(options) {
-  if (shown && shown.anchor === options.anchor) return shown.close(true);
+  for (let at = shown; at; at = at.under) if (at.anchor === options.anchor) return at.close(true);
   return openMenu(options);
 }
 
-export function openMenu({ anchor, label, groups: given, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false, keep = false, width = 0 }) {
-  shown?.close(false);
+export function openMenu({ anchor, label, groups: given, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false, keep = false, width = 0, className = "" }) {
+  while (shown && !shown.box.contains(anchor)) shown.close(false);
+  const under = shown;
+  let closed = false;
   let query = "";
   const groups = () => (typeof given === "function" ? given() : given);
   const menu = lister({ label, numbers, empty, owner: () => focused, pick, many: keep });
@@ -143,7 +145,7 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
       })
     : null;
   const field = input && h("div.sel-field", {}, input, keycap ? h("kbd.sel-key", { "aria-hidden": "true" }, keycap) : null);
-  const box = h(`div.sel${instant ? ".now" : ""}`, { role: "dialog", "aria-label": label, onkeydown: key }, field, head && h("div.sel-head", {}, head), menu.list);
+  const box = h(`div.sel${instant ? ".now" : ""}${className ? `.${className}` : ""}`, { role: "dialog", "aria-label": label, onkeydown: key }, field, head && h("div.sel-head", {}, head), menu.list);
   const focused = input || menu.list;
   if (width) box.style.width = `${width}px`;
 
@@ -176,12 +178,15 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
   }
 
   function outside(event) {
-    if (!box.contains(event.target) && !anchor.contains(event.target)) close(false);
+    for (let at = shown; at && at !== under; at = at.under) if (at.box.contains(event.target)) return;
+    if (!anchor.contains(event.target)) close(false);
   }
 
   function close(back) {
-    if (shown?.box !== box) return;
-    shown = null;
+    if (closed) return;
+    closed = true;
+    while (shown && shown.box !== box) shown.close(false);
+    shown = under;
     box.remove();
     window.removeEventListener("pointerdown", outside, true);
     window.removeEventListener("resize", leave);
@@ -202,7 +207,7 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
   window.addEventListener("resize", leave);
   window.addEventListener("popstate", leave);
   focused.focus({ preventScroll: true });
-  shown = { anchor, box, close };
+  shown = { anchor, box, close, under };
   return close;
 }
 

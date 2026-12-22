@@ -235,6 +235,14 @@ fn the_diff_names_who_may_read_and_whether_it_moved_only_to_whoever_may_ask() {
     assert_eq!(readers, ["b:one", "a:two"]);
     assert_eq!(text(&seen, "print"), text(&opinion, "print"));
     assert!(list(&look(Role::Approver), "readers").is_empty());
+    let own = json::parse(r#"{"review":{"model":"a:two"}}"#).unwrap();
+    let store = &bench.board.flow.store;
+    store.change(&bench.id, |card| {
+        card.say("model", "c:other");
+        card.set("tiers", own.clone());
+    });
+    let first = list(&look(Role::Operator), "readers")[0].clone();
+    assert_eq!(first.as_str(), Some("a:two"));
     let tree = bench.folder.0.join("tree/a.ts");
     fs::write(&tree, "zero\none\ntwo\n").unwrap();
     assert_ne!(text(&look(Role::Viewer), "print"), text(&opinion, "print"));

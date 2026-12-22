@@ -460,6 +460,34 @@ fn a_task_given_no_effort_keeps_none_of_its_own_and_runs_on_the_configured_one()
 }
 
 #[test]
+fn a_task_runs_its_agents_on_what_was_chosen_for_it_and_starts_again_when_that_changes() {
+    let Bench { folder, board } = bench("tiers");
+    folder.write(
+        "home/config.json",
+        r#"{"model":"a:one","small_effort":"low"}"#,
+    );
+    waited(|| !board.console.models().is_empty());
+    let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
+    let shared = state.get("tiers").map(Value::to_json);
+    assert_eq!(shared.as_deref(), Some(r#"{"small":{"effort":"low"}}"#));
+    let body = r#"{"title":"go on","start":true,"tiers":{"review":{"model":"b:two","effort":"max"},"small":{"model":"c:gone"}}}"#;
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    until(&board, &id, |card| kinds(card).contains(&"result"));
+    let chosen = "--setting review_model=b:two --setting review_effort=max";
+    assert!(folder.read("log").contains(chosen));
+    assert!(!folder.read("log").contains("c:gone"));
+    let changed = r#"{"tiers":{"execute":{"effort":"high"}}}"#;
+    let route = format!("PATCH /api/cards/{id}");
+    call(&board, &admin(), (&route, changed));
+    let route = format!("POST /api/cards/{id}/message");
+    call(&board, &admin(), (&route, r#"{"text":"go on"}"#));
+    waited(|| folder.read("log").contains("--setting execute_effort=high"));
+    assert_eq!(folder.read("log").matches(chosen).count(), 1);
+    board.stop();
+}
+
+#[test]
 fn the_console_starts_with_no_effort_of_its_own_so_a_chosen_model_is_kept_as_the_default() {
     let Bench { folder, board } = bench("default");
     waited(|| folder.read("log").contains("--permission-mode"));
@@ -633,6 +661,50 @@ fn an_operator_edits_the_plan_while_accepting_it_and_the_agent_gets_the_edited_o
         "{log}"
     );
     assert!(log.contains("1. Three") && !log.contains("1. One"), "{log}");
+    board.stop();
+}
+
+#[test]
+fn comments_take_the_edited_steps_along_for_the_next_plan_to_start_from() {
+    let Bench { folder, board } = bench("replan-comments");
+    let id = asking(&board, "Ship plansteps");
+    let route = format!("POST /api/cards/{id}/plan");
+    let shown = until(&board, &id, |card| text(card, "planState") == "pending");
+    let plan = text(&plan_of(&shown), "id").to_string();
+    let body = |plan: &str, steps: &str| {
+        format!(
+            r#"{{"choice":"keep","feedback":"Be brief","comments":[{{"quote":"One","text":"Why?"}}],"plan":"{plan}","steps":{steps}}}"#
+        )
+    };
+    let steps = r#"[{"from":2,"text":"Three"},{"text":"Four"}]"#;
+    for refused in [body("old", steps), body(&plan, "[]")] {
+        assert_eq!(call(&board, &operator(), (&route, &refused)).0, 500);
+    }
+    assert!(!folder.read("log").contains(r#""type":"review""#));
+    let sent = body(&plan, steps);
+    assert_eq!(call(&board, &approver(), (&route, &sent)).0, 403);
+    let (status, card) = call(&board, &operator(), (&route, &sent));
+    assert_eq!(status, 200);
+    assert_eq!(text(&card, "planState"), "none");
+    assert_eq!(
+        text(&plan_of(&card), "plan"),
+        "# Refunds\n\n1. Three\n2. Four"
+    );
+    let verdict = list(&card, "items").last().unwrap();
+    assert_eq!(verdict.get("edited"), Some(&Value::Bool(true)));
+    assert_eq!(text(verdict, "said"), "Be brief");
+    assert_eq!(list(verdict, "comments").len(), 1);
+    waited(|| folder.read("log").contains("2. Four"));
+    let log = folder.read("log");
+    for told in [
+        r#""verdict":"change""#,
+        "Why?",
+        "Be brief",
+        "Start the next plan from the one below",
+        "1. Three",
+    ] {
+        assert!(log.contains(told), "{told} in {log}");
+    }
     board.stop();
 }
 
