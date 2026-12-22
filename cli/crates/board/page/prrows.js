@@ -14,7 +14,7 @@ const EVENTS = {
   deployFailed: { icon: () => glyph("fail"), tone: "pr-bad", lead: (item) => around("Deploy failed on {}", place(item)) },
 };
 
-function webLink(url) {
+export function webLink(url) {
   return typeof url === "string" && /^https?:\/\/[^\s"<>\\`]+$/.test(url) ? url : "";
 }
 

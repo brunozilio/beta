@@ -14,6 +14,7 @@ import { retry } from "./inboxitem.js";
 import { judgeable, verdictKey, verdictOf } from "./verdict.js";
 import { startTask, taskActions } from "./taskmenu.js";
 import { keepPlace, nearby } from "./pinned.js";
+import { covered, receipt, receiptOf } from "./receipt.js";
 import { keepFocus } from "./reviewstep.js";
 import { parse } from "./patch.js";
 import { editsOf, changedPlan, emptied } from "./planedit.js";
@@ -45,6 +46,9 @@ export function mountSession(root, id, pane) {
   const current = () => cardOf(id);
   let stick = true;
   let lock = 0;
+  let received = "";
+  let painted = false;
+  let rising = false;
   scroller.addEventListener("scroll", () => {
     stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
     spy();
@@ -256,8 +260,17 @@ export function mountSession(root, id, pane) {
     scroller.scrollTo({ top: Math.max(0, top), behavior: still.matches ? "auto" : behavior });
   }
 
+  function uncover() {
+    const found = receiptOf(current());
+    if (!found || view.expanded.has(found.key)) return;
+    view.expanded.add(found.key);
+    stick = false;
+    paintStream(current());
+  }
+
   function pick(itemId) {
     view.picked = itemId;
+    uncover();
     const node = nodeOf(itemId);
     pane.stages();
     if (node) light(node);
@@ -274,6 +287,7 @@ export function mountSession(root, id, pane) {
     view.stage = stagesOf(current()).findIndex((stage) => stage.id === stageId);
     view.picked = null;
     pane.stages();
+    uncover();
     const moment = momentOf(current(), stageId);
     const node = moment && nodeOf(moment);
     if (node) light(node);
@@ -291,7 +305,7 @@ export function mountSession(root, id, pane) {
     const reach = reachOf(card);
     const ids = stagesOf(card).map((stage) => stage.id);
     const edge = scroller.getBoundingClientRect().top + 48;
-    let found = 0;
+    let found = receiptOf(card) ? reach : 0;
     ids.slice(0, reach + 1).forEach((stageId, index) => {
       const node = anchorNode(card, stageId);
       if (node && node.getBoundingClientRect().top <= edge) found = index;
@@ -373,10 +387,32 @@ export function mountSession(root, id, pane) {
     holder?.after(verdictOf(view, state.may, { draft: draft(), onAccept: () => choosePlan("accept"), onKeep: (text) => choosePlan("keep", text), onOpen: keepPlanning, onClose: () => ((view.keeping = false), release()), repaint: release }));
   }
 
+  function receive(found) {
+    const key = found?.key || "";
+    const reading = painted && !stick;
+    painted = true;
+    if (key === received) return;
+    if (!found) stick ||= !view.expanded.has(received);
+    else if (reading) view.expanded.add(key);
+    else stick = false;
+    rising = Boolean(found) && !reading;
+    received = key;
+  }
+
+  function withReceipt(card, found, nodes) {
+    if (view.sealed?.key !== found.key && inner.offsetParent) view.sealed = { key: found.key, at: Date.now() };
+    const open = view.expanded.has(found.key);
+    const elapsed = view.sealed?.key === found.key ? Date.now() - view.sealed.at : undefined;
+    return [receipt(card, found, { open, elapsed, toggle: ctx.toggle }), ...covered(nodes, found, open)];
+  }
+
   function paintStream(card) {
     if (holding()) return;
     const rewinding = view.rewind ? [rewindCard()] : null;
-    const nodes = rewinding || timeline(card, ctx);
+    const found = rewinding ? null : receiptOf(card);
+    if (!rewinding) receive(found);
+    const drawn = rewinding || timeline(card, ctx);
+    const nodes = found ? withReceipt(card, found, drawn) : drawn;
     if (!rewinding) judged(card, nodes);
     const focusedField = document.activeElement?.closest?.(".tl-ask") ? document.activeElement.selectionStart : null;
     const paint = () => keepFocus(inner, () => replace(inner, nodes));
@@ -387,6 +423,9 @@ export function mountSession(root, id, pane) {
       input?.setSelectionRange(focusedField, focusedField);
     }
     if (stick) scroller.scrollTop = scroller.scrollHeight;
+    if (!rising || !scroller.offsetParent) return;
+    scroller.scrollTop = 0;
+    rising = false;
   }
 
   function closeRewind() {
