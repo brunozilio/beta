@@ -21,12 +21,12 @@
 .stage-name { flex: none; }
 .stage-side { min-width: 0; margin-left: auto; font-size: var(--type-meta); font-weight: 400; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .steps { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 4px 0 8px; list-style: none; }
-.step { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-s); font-size: var(--type-ui); color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--regular) var(--ease); }
+.step { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 6px 10px 6px 14px; border-radius: var(--radius-s); font-size: var(--type-ui); color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--regular) var(--ease); }
 .step.still { cursor: default; }
 .step.still.todo { color: var(--text-3); }
 .step.need, .step.work, .step.fail { color: var(--text); font-weight: 500; }
 .step.on { background: var(--bg-hover); color: var(--text); }
-.step-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step-name { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 18px; overflow-wrap: anywhere; }
 .step-side { flex: none; margin-left: auto; font-size: var(--type-meta); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .step-i { flex: none; width: 16px; height: 16px; display: grid; place-items: center; color: var(--text-3); }
 .step.done .step-i { color: var(--unread); }

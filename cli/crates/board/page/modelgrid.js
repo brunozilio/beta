@@ -5,7 +5,7 @@ import { MODELS_WIDTH, SEARCHED, modelGroups } from "./modelmenu.js";
 import { EFFORTS, effortLabel, modelLabel, modelRows, nearest, stepped } from "./models.js";
 import { t } from "./words.js";
 
-const WIDTH = 440;
+const WIDTH = 500;
 const EDGE = 16;
 const SMALL_EFFORT = "low";
 const NAMES = { main: () => t("Main|agent"), execute: () => t("Execute|agent"), review: () => t("Review"), small: () => t("Small|agent") };

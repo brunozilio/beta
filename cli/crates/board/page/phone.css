@@ -72,7 +72,7 @@
   .task-name { display: flex; align-items: center; width: 100%; min-height: 44px; text-align: left; border-radius: var(--radius-s); }
   .task-name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--type-title); font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
   .task-name[aria-expanded="true"] > span { display: block; max-height: 40dvh; overflow-y: auto; }
-  .task-next { flex: none; display: block; max-width: 46vw; height: 44px; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; }
+  .task-next { flex: none; display: block; max-width: 48vw; height: 44px; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; }
   .task-next[hidden] { display: none; }
 
   .view-pane.narrow :is(.task-stages, .changes.sized, .rv-side).over:not([hidden]) { width: calc(100% - 48px); padding-bottom: 24px; box-shadow: 0 0 0 100vmax var(--bg-scrim); }
@@ -113,6 +113,18 @@
   .dock-tools .icon-btn, .send { width: 44px; height: 44px; }
   .send { margin-left: 4px; }
   .drop { height: 44px; }
+  @container (max-width: 470px) {
+    .drop.pick { display: grid; grid-template: "logo model others glyph" 16px "logo effort others glyph" 14px / auto minmax(0, auto) auto auto; align-content: center; text-align: left; line-height: 16px; }
+    .drop.pick .pick-logo { grid-area: logo; }
+    .drop.pick .pick-model { grid-area: model; }
+    .drop.pick .pick-effort { display: block; grid-area: effort; font-size: var(--type-small); line-height: 14px; }
+    .drop.pick .pick-others { grid-area: others; }
+    .drop.pick .glyph { grid-area: glyph; }
+  }
+  @container (max-width: 340px) {
+    .drop.pick { padding: 0 4px; }
+    .drop.pick :is(.pick-logo, .pick-others, .glyph) { display: none; }
+  }
   .queued-in { height: 44px; }
   .queued .icon-btn { width: 44px; height: 44px; }
 
