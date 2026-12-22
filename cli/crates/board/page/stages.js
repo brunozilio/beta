@@ -26,13 +26,24 @@ export function planSteps(plan) {
     .split("\n")
     .map((line) => line.match(/^(?:\d+[.)]|[-*])\s+(.+)$/)?.[1])
     .filter(Boolean)
-    .map((text) => text.replace(/\*\*|__|`/g, "").trim());
+    .map(stepTitle);
+}
+
+const TITLE = 60;
+
+export function stepTitle(text) {
+  const bold = text.match(/^(\*\*|__)(.+?)\1/)?.[2];
+  const before = text.match(/^([^:`]+):\s/)?.[1];
+  const title = bold || (before?.length <= TITLE ? before : "") || text;
+  const plain = title.replace(/\*\*|__|`/g, "").trim();
+  if (!bold && title === text) return plain;
+  return plain.replace(/[.:;,]+$/, "").replace(/\s*\([^()]*\)$/, "").trim() || plain;
 }
 
 export function plannedSteps(card) {
   const steps = lastOf(card.items || [], "plan")?.outline?.steps;
   const outlined = Array.isArray(steps) ? steps.filter((each) => typeof each === "string" && each.trim()) : [];
-  return outlined.length ? outlined.map((text) => text.replace(/\*\*|__|`/g, "").trim()) : planSteps(card.plan);
+  return outlined.length ? outlined.map((text) => stepTitle(text.trim())) : planSteps(card.plan);
 }
 
 export function todosOf(items) {
@@ -104,7 +115,7 @@ export function progressOf(card) {
 
 function buildStage(card, when, live) {
   const todos = todosOf(card.items);
-  if (!todos.length) return plannedSteps(card).map((name) => step(name, when === "past" ? "done" : "todo"));
+  if (!todos.length) return plannedSteps(card).map((name) => step(name, when === "past" ? "done" : "listed"));
   return todos.map((todo) => step(todo.name, when === "past" || todo.status === "completed" ? "done" : when === "next" ? "todo" : todo.status === "in_progress" ? live : "todo", todo.item));
 }
 
@@ -176,7 +187,7 @@ const STEPS = { brief: briefStage, plan: planStage, build: buildStage, review: r
 const NAMES = { shipped: () => t("Ship") };
 
 export function countOf(steps) {
-  if (steps.length < 2) return "";
+  if (steps.length < 2 || steps.some((each) => each.state === "listed")) return "";
   const at = steps.findIndex((each) => each.state !== "done");
   return `${at < 0 ? steps.length : at + 1}/${steps.length}`;
 }

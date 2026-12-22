@@ -62,7 +62,8 @@ function settled(card, kind, marker) {
   if (kind === "plan") return card.planState === "accepted" ? "accepted" : "settled";
   if (kind === "conflict" || kind === "checks") return "fixed";
   if (kind === "review" || kind === "merge") return card.pull?.state === "MERGED" ? "merged" : card.pull?.state === "CLOSED" ? "closed" : "moved";
-  return "recovered";
+  if (card.state === "running") return "recovered";
+  return { MERGED: "merged", CLOSED: "closed" }[card.pull?.state] || "fixed";
 }
 
 function earlier(cards, waiting, read, now) {

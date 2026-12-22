@@ -9,7 +9,7 @@ import { codeCard, copyButton, delta, diffBlock, moreBar } from "./diffblock.js"
 import { commentList } from "./comments.js";
 import { changeKept, editCard, flip, isEdit, isOpen, openByItself, pathOf, planFile } from "./edits.js";
 import { explored, isLive, runsOf, stepsIn, targetOf } from "./explored.js";
-import { cut, flipKey, lastLine, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
+import { cut, flipKey, lastLine, leftOut, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
 import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
@@ -101,7 +101,7 @@ function fileName(path, ctx) {
 }
 
 function outputLines(lines) {
-  return lines.map(({ text, wraps }) => h(`div.out-line${wraps ? ".wraps" : ""}`, {}, text || " "));
+  return lines.map(({ text, wraps }) => h(`div.out-line${wraps ? ".wraps" : ""}${leftOut(text) ? ".left-out" : ""}`, {}, text || " "));
 }
 
 function output(item, ctx) {

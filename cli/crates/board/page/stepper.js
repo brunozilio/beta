@@ -3,7 +3,7 @@ import { glyph, working } from "./glyphs.js";
 import { stageMark } from "./stages.js";
 import { t } from "./words.js";
 
-const MARKS = { done: () => glyph("done"), need: () => glyph("wait"), work: () => working(), fail: () => glyph("fail"), todo: () => glyph("box") };
+const MARKS = { done: () => glyph("done"), need: () => glyph("wait"), work: () => working(), fail: () => glyph("fail"), todo: () => glyph("box"), listed: () => h("i.step-dot") };
 
 const tipOf = (each) => ({ "data-side": "right", ...(each.title ? { "data-tip": each.title } : {}) });
 const TONES = { need: () => t("Waiting|state"), fail: () => t("Failed|state") };

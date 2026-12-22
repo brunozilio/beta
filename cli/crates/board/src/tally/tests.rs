@@ -143,3 +143,30 @@ fn a_command_that_runs_no_tests_leaves_the_last_run_alone() {
     let tests = card.0.get("tests").unwrap();
     assert_eq!(tests.get("passed").and_then(Value::as_f64), Some(12.0));
 }
+
+#[test]
+fn a_turn_s_calls_are_counted_as_they_end_and_its_result_settles_the_total() {
+    let mut card = Card::blank("c", vec![]);
+    let call = |session: &str, figures| {
+        let mut event = result(session, figures);
+        set(&mut event, "type", string("spent"));
+        event
+    };
+    kept(&mut card, &result("title", (600.0, 20.0, 0.0)));
+    card.say("state", "running");
+    kept(&mut card, &call("one", (100.0, 10.0, 0.5)));
+    kept(&mut card, &call("one", (200.0, 20.0, 0.25)));
+    assert_eq!(spent_of(&card, "input"), 900.0);
+    assert_eq!(spent_of(&card, "cost"), 0.75);
+    let due = |card: &Card| {
+        card.0
+            .get("clock")
+            .and_then(|clock| clock.get("due"))
+            .is_some()
+    };
+    assert!(due(&card));
+    kept(&mut card, &result("one", (310.0, 30.0, 0.8)));
+    assert_eq!(spent_of(&card, "input"), 910.0);
+    assert_eq!(spent_of(&card, "cost"), 0.8);
+    assert!(!due(&card));
+}

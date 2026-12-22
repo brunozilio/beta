@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { anchorsOf, changed, countOf, momentOf, neighbours, plannedSteps, planSteps, reachOf, reviewState, stagesOf, todosOf } from "../page/stages.js";
+import { anchorsOf, changed, countOf, momentOf, neighbours, plannedSteps, planSteps, reachOf, reviewState, stagesOf, stepTitle, todosOf } from "../page/stages.js";
 import { planKey } from "../page/dock.js";
 
 const card = (more = {}) => ({ id: "c", title: "Refund", column: "working", state: "idle", items: [], pull: null, plan: "", planState: "none", ...more });
@@ -51,8 +51,8 @@ test("each stage has the mockup's steps: the brief, drafting and approving the p
 
 test("the build takes the plan's lines as its steps until the agent reports todos", () => {
   const stages = stagesOf(card({ plan: "1. Read\n2. Fix\n3. Test", planState: "accepted" }));
-  assert.deepEqual(stages[2].steps.map((each) => [each.name, each.state, each.item]), [["Read", "todo", null], ["Fix", "todo", null], ["Test", "todo", null]]);
-  assert.equal(stages[2].side, "1/3");
+  assert.deepEqual(stages[2].steps.map((each) => [each.name, each.state, each.item]), [["Read", "listed", null], ["Fix", "listed", null], ["Test", "listed", null]]);
+  assert.equal(stages[2].side, "");
   assert.equal(countOf([{ state: "done" }, { state: "done" }]), "2/2");
   assert.equal(countOf([{ state: "need" }]), "");
 });
@@ -135,4 +135,12 @@ test("the review says whether it has changes, is still being read, could not be,
   assert.equal(reviewState(held, { diff: null, diffError: "gone" }), "failed");
   assert.equal(reviewState(card(), { diff: null }), "none");
   assert.equal(reviewState(card({ column: "done", worktree: "/w/t", pull: { state: "MERGED" } }), { diff: "diff --git a/x b/x" }), "over");
+});
+
+test("a step is named by its bold lead or by what comes before its colon, else by its own words", () => {
+  assert.equal(stepTitle("**Read the stock once (core).** `Stock::read` asks the shelf directly."), "Read the stock once");
+  assert.equal(stepTitle("Read the stock once: ask the shelf directly"), "Read the stock once");
+  assert.equal(stepTitle("Record `refunds` in the ledger."), "Record refunds in the ledger.");
+  assert.equal(stepTitle("Run `a: b` and see"), "Run a: b and see");
+  assert.equal(stepTitle("When the shelf is empty and nobody has answered for a whole minute or more: say so"), "When the shelf is empty and nobody has answered for a whole minute or more: say so");
 });

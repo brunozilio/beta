@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
 mod briefed;
+mod cutting;
 mod frames;
 pub(crate) use frames::EXIT;
 mod told;
@@ -253,6 +254,7 @@ impl Showing {
     fn show(self, value: &mut Value) {
         let root = text(value, "worktree").to_string();
         each_in(value, "items", |item| {
+            cutting::bared(item);
             let brief = briefed::of(self.0, item, &root);
             if self.0 != ENGLISH {
                 self.item(item);

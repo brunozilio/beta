@@ -1,5 +1,7 @@
 use super::front::{object, text};
+use json::Value;
 use sdk::hook::{Agents, Event, Hook, HookCtx, HookResult};
+use sdk::spend::Call;
 use std::io::Write;
 use std::sync::{Mutex, PoisonError};
 
@@ -38,6 +40,48 @@ impl<W: Write + Send> Hook for Told<W> {
 
     fn run(&self, ctx: &HookCtx, _event: &Event) -> Result<HookResult, String> {
         self.kept(ctx.session);
+        Ok(HookResult::default())
+    }
+}
+
+pub struct Spending<W>(Mutex<W>);
+
+impl<W: Write + Send> Spending<W> {
+    pub fn new(out: W) -> Spending<W> {
+        Spending(Mutex::new(out))
+    }
+
+    fn told(&self, session: &str, call: &Call) {
+        let count = |tokens: Option<u64>| Value::Number(tokens.unwrap_or(0) as f64);
+        let usage = object(vec![
+            ("input", count(call.usage.input)),
+            ("output", count(call.usage.output)),
+            ("cost", Value::Number(call.cost.unwrap_or(0.0))),
+        ]);
+        let line = object(vec![
+            ("type", text("spent")),
+            ("session", text(session)),
+            ("usage", usage),
+        ]);
+        let mut out = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let _ = writeln!(out, "{}", line.to_json());
+        let _ = out.flush();
+    }
+}
+
+impl<W: Write + Send> Hook for Spending<W> {
+    fn name(&self) -> &str {
+        "spending_told"
+    }
+
+    fn event(&self) -> &str {
+        "PostModelCall"
+    }
+
+    fn run(&self, ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+        if let Event::PostModelCall { call, .. } = event {
+            self.told(ctx.session, call);
+        }
         Ok(HookResult::default())
     }
 }
