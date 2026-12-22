@@ -89,6 +89,14 @@ pub fn verdict(reply: &Value) -> Verdict {
     }
 }
 
+fn judged(reply: &Value) -> Verdict {
+    let plan = reply.get("plan").and_then(Value::as_str).unwrap_or("");
+    match verdict(reply) {
+        Verdict::Manual if !plan.trim().is_empty() => Verdict::Edited(plan.trim().to_string()),
+        verdict => verdict,
+    }
+}
+
 pub fn review_of(number: u64, pages: &[(String, String)]) -> Value {
     let shown = pages
         .iter()
@@ -116,10 +124,10 @@ fn reviewed(said: &dyn Said, inbox: &Inbox, pages: &[(String, String)]) -> Verdi
     said.say(review_of(number, pages));
     let verdict = inbox
         .reply(number)
-        .map_or(Verdict::Dismissed, |reply| verdict(&reply));
+        .map_or(Verdict::Dismissed, |reply| judged(&reply));
     match verdict {
         Verdict::Bypass => said.moved("bypass"),
-        Verdict::Manual => said.moved("default"),
+        Verdict::Manual | Verdict::Edited(_) => said.moved("default"),
         Verdict::Change(_) | Verdict::Dismissed => {}
     }
     verdict

@@ -192,6 +192,15 @@ the audit filter `{}` is not a time in milliseconds; pick the period again	o fil
 the audit filter `{}` is too long or holds a control character; choose it again from the list	o filtro `{}` da auditoria é longo demais ou tem um caractere de controle; escolha-o de novo na lista
 the gh on the server is too old to sign in here; update gh there and connect again	o gh do servidor é antigo demais para entrar por aqui; atualize o gh lá e conecte de novo
 gh ended the sign-in without saying why; connect again	o gh encerrou o login sem dizer o motivo; conecte de novo
+keep the plan to {} steps at most	deixe o plano com no máximo {} passos
+leave at least one step in the plan	deixe pelo menos um passo no plano
+send the plan's steps as a list, each with its text	envie os passos do plano como uma lista, cada um com o seu texto
+the plan changed meanwhile; read the new one before accepting it	o plano mudou nesse meio-tempo; leia o novo antes de aceitar
+these are files to approve whole; say what to change instead	estes são arquivos para aprovar por inteiro; diga o que mudar
+this plan has no steps to change; say what to change instead	este plano não tem passos para mudar; diga o que mudar
+those steps are not the plan's; open the task again	esses passos não são os do plano; abra a tarefa de novo
+write each step in 1 to {} characters	escreva cada passo com 1 a {} caracteres
+write each step on one line of plain text	escreva cada passo em uma linha de texto simples
 The server stopped during the second opinion; ask again	O servidor parou durante a segunda opinião; peça de novo
 a second opinion is already being read; wait for it or stop it	uma segunda opinião já está em andamento; espere por ela ou pare-a
 choose one of the models offered for the second opinion	escolha um dos modelos oferecidos para a segunda opinião
