@@ -18,7 +18,7 @@ const KINDS = {
   conflict: '<path d="M8 5v3.6M8 11v.1"/>',
   renamed: '<path d="M5.4 8h5M8.6 5.8 10.8 8l-2.2 2.2"/>',
 };
-const SIZES = { shut: { name: "changes-w", min: 240, max: 520 }, open: { name: "changes-open-w", min: 400, max: 800 } };
+const SIZES = { list: { name: "changes-w", min: 240, max: 520 }, open: { name: "changes-open-w", min: 400, max: 800 } };
 let made = 0;
 
 function kindOf(status) {
@@ -86,12 +86,12 @@ function typing(target) {
   return Boolean(target?.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])"));
 }
 
-export function createChanges({ refresh = null, review = null, sized = false, shut, onShut, lines = null } = {}) {
+export function createChanges({ refresh = null, review = null, sized = false, lines = null } = {}) {
   const prefix = `cfile-${++made}`;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)");
   const list = h("ul.cfiles");
   const body = h("div.changes-body");
-  const reviewing = review ? h("button.btn.changes-review", { type: "button", hidden: true, onclick: () => review() }, t("Review|view"), h("kbd", {}, "R")) : null;
+  const reviewing = review ? h("button.btn.ghost.changes-review", { type: "button", hidden: true, onclick: () => review() }, t("Review|view"), h("kbd", {}, "R")) : null;
   const head = h("div.changes-head", {}, h("h2.changes-label", {}, t("Changes")), reviewing);
   const lead = h("div.changes-lead");
   const foot = h("div.changes-foot");
@@ -103,7 +103,7 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
   let shown;
 
   const idOf = (file) => `${prefix}-${file.path.replace(/[^\w-]/g, (each) => `_${each.charCodeAt(0)}`)}`;
-  const size = () => (open ? SIZES.open : SIZES.shut);
+  const size = () => (open ? SIZES.open : SIZES.list);
   const border = sized
     ? sash({
         name: () => size().name,
@@ -111,8 +111,6 @@ export function createChanges({ refresh = null, review = null, sized = false, sh
         invert: true,
         measure: () => element.getBoundingClientRect().width,
         bounds: () => ({ min: size().min, max: element.parentElement ? Math.min(size().max, element.parentElement.getBoundingClientRect().width - 360) : size().max }),
-        shut,
-        onShut,
       })
     : null;
   if (sized) for (const each of Object.values(SIZES)) restore(each.name);

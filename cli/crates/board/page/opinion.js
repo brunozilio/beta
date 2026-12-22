@@ -3,6 +3,7 @@ import { working } from "./glyphs.js";
 import { brand } from "./brand.js";
 import { brandOf, logo } from "./logos.js";
 import { modelLabel } from "./models.js";
+import { agentBusy } from "./stopping.js";
 import { many, money, t } from "./words.js";
 
 const READER = "board.review.reader";
@@ -52,17 +53,17 @@ function meta(opinion) {
 
 export function readerPick(onPick) {
   const label = t("Model for the second opinion");
-  const pick = h("button.btn.rv-op-pick", { type: "button", "data-focus": "opinion:model", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-label": label, "data-tip": label, onclick: () => onPick(pick) }, icon("down"));
+  const pick = h("button.btn.ghost.rv-op-pick", { type: "button", "data-focus": "opinion:model", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-label": label, "data-tip": label, onclick: () => onPick(pick) }, icon("down"));
   return pick;
 }
 
 function askRow(label, { card, readers, reader, busy, onAsk, pick }) {
   if (!reader) return null;
-  const why = ["running", "waiting"].includes(card.state) ? t("Wait for the agent to finish") : "";
+  const why = agentBusy(card);
   const blocked = Boolean(why || busy);
   const go = h(
-    "button.btn.rv-op-go",
-    { type: "button", "data-focus": "opinion:ask", "aria-disabled": blocked ? "true" : null, "data-tip": why || null, onclick: () => !blocked && onAsk(reader) },
+    "button.btn.ghost.rv-op-go",
+    { type: "button", "data-focus": "opinion:ask", "aria-disabled": blocked ? "true" : null, "aria-description": why || null, "data-tip": why || null, onclick: () => !blocked && onAsk(reader) },
     logo(brandOf(reader)),
     h("span", {}, label),
     h("small", {}, modelLabel(reader)),
@@ -102,13 +103,11 @@ function findingView(finding, { drive, threads, busy, onReveal, onFinding }) {
 }
 
 function notes(opinion) {
-  const left = Number(opinion.left) || 0;
+  const left = opinion.findings?.length ? 0 : Number(opinion.left) || 0;
   const skipped = opinion.skipped || [];
-  const ignored = (opinion.findings || []).filter((each) => each.state === "ignored").length;
   return [
     left ? h("p.rv-op-note", {}, many("{} point fell outside the changes", "{} points fell outside the changes", left)) : null,
     skipped.length ? h("p.rv-op-note", { "data-tip": skipped.slice(0, 8).join("\n") }, many("{} file too big to read", "{} files too big to read", skipped.length)) : null,
-    ignored ? h("p.rv-op-note", {}, many("{} ignored", "{} ignored", ignored)) : null,
   ];
 }
 

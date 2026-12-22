@@ -9,8 +9,6 @@ import { ACTIONS, actionsFor, facing, followed, marked, placeOf, placeholderOf, 
 import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
 import { clearLines, defaultLines, mayDefault, runLines } from "./modeldefaults.js";
-import { docOf } from "./diffs.js";
-import { createAsideButton } from "./asidebutton.js";
 import { chooseModels } from "./taskmodels.js";
 import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
@@ -97,8 +95,6 @@ function createComposer(options) {
   const context = h("div.dock-context");
   const tool = (name, tip, keys, run, extra = {}) => h("button.icon-btn", { type: "button", "data-tip": tip, "data-keys": keys, "data-side": "top", "aria-label": tip, onclick: run, ...extra }, glyph(name, 16));
   const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#")), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
-  const aside = createAsideButton();
-  tools.append(aside.button);
   const picker = createPicker({ now: chosen, choose: setChoice, usual: () => options.usual?.(chosen) || null });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
   const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
@@ -362,7 +358,6 @@ function createComposer(options) {
     }
     box.classList.toggle("plan", card?.mode === "plan");
     picker.paint();
-    aside.paint(options.aside?.() || null);
     replace(context, options.context?.() || null);
     paintThumbs();
     paintSend();
@@ -556,7 +551,6 @@ function createDock() {
     onStop: stop,
     onSend: send,
     images: true,
-    aside: () => (face() && !face().review ? docOf(face().id).panel?.() : null),
     context,
   });
   const starts = createStarts(composer);
@@ -635,10 +629,6 @@ export const dockTyped = () => latest?.typed() ?? back;
 export function bringDock(kept) {
   if (latest) latest.fill(kept);
   else back = kept;
-}
-
-export function refreshDock() {
-  latest?.update();
 }
 
 export function focusDock(fresh = false) {

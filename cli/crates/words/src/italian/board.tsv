@@ -344,12 +344,7 @@ Show {} more lines above	Mostra altre {} righe sopra
 Review|view	Revisione
 Show stages	Mostra le fasi
 Hide stages	Nascondi le fasi
-Add a note on a changed line first	Aggiungi prima una nota su una riga modificata
-Already done	Già completata
-Already merged	Già unita
 Back to the task	Torna all'attività
-Checks are failing	I controlli non passano
-Checks are still running	I controlli sono ancora in corso
 Checks passing	Controlli superati
 Deleted	Eliminato
 Mark as viewed	Segna come visto
@@ -370,16 +365,10 @@ Review	Revisione
 Sending…	Invio…
 Sent	Inviata
 Squash and merge	Squash e unisci
-The pull request is closed	La pull request è chiusa
-There is no pull request yet	Non c'è ancora una pull request
 View PR	Vedi PR
 Viewed	Visto
 Wait for the agent to finish	Attendi che l'agente finisca
 Working changes	Modifiche in corso
-Your role may not close tasks	Il tuo ruolo non può chiudere attività
-Your role may not merge	Il tuo ruolo non può unire
-Your role may not message the agent	Il tuo ruolo non può scrivere all'agente
-Your role may not open pull requests	Il tuo ruolo non può aprire pull request
 {} note sent to the agent	{} nota inviata all'agente
 {} notes sent to the agent	{} note inviate all'agente
 {} of {} viewed	{} di {} visti
@@ -410,7 +399,6 @@ Changed since	Modificato da allora
 Cluster reviewed	Gruppo revisionato
 Flows	Flussi
 Mark reviewed	Segna come revisionato
-{} of {} reviewed	{} di {} revisionati
 Next step	Prossimo passo
 Next cluster	Gruppo successivo
 Reply to {}	Rispondi a {}
@@ -419,10 +407,6 @@ Other changes	Altre modifiche
 Preview	Anteprima
 Undo	Annulla
 What changes	Cosa cambia
-{} cluster left	Manca {} gruppo
-{} clusters left	Mancano {} gruppi
-{} file left	Manca {} file
-{} files left	Mancano {} file
 {} of {} clusters reviewed	{} di {} gruppi revisionati
 Toggle sidebar	Mostra o nascondi la barra laterale
 Go to	Vai a
@@ -569,7 +553,6 @@ Send {} notes	Invia {} note
 Someone	Qualcuno
 edited	modificato
 {} comments	{} commenti
-{} open thread	{} conversazione aperta
 {} open threads	{} conversazioni aperte
 Deployed to {}	Rilasciato su {}
 Deploy failed on {}	Rilascio non riuscito su {}
@@ -623,7 +606,6 @@ Second opinion	Secondo parere
 Second opinion ready	Secondo parere pronto
 {} file too big to read	{} file troppo grande da leggere
 {} files too big to read	{} file troppo grandi da leggere
-{} ignored	{} ignorati
 {} point fell outside the changes	{} punto fuori dalle modifiche
 {} points fell outside the changes	{} punti fuori dalle modifiche
 Here {}, usually {}	Qui da {}, normale: {}
@@ -920,20 +902,18 @@ Someone unknown	Qualcuno di sconosciuto
 {} records	{} record
 checked the task's folder	ha controllato la cartella dell'attività
 Steps	Passaggi
-Show panel	Mostra pannello
-Hide panel	Nascondi pannello
+Show changes	Mostra le modifiche
+Hide changes	Nascondi le modifiche
 Panel	Pannello
 Progress	Avanzamento
 Models	Modelli
 Asked for changes	Ha chiesto modifiche
-Checking for conflicts	Verifica dei conflitti
 Conflict	Conflitto
 Conflict with {}	Conflitto con {}
 Failing: {}	Non riuscito: {}
 Fix the check	Correggi il check
 Fixing the check…	Correzione del check…
 Merge #{}	Unisci #{}
-No checks	Nessun check
 Passed|checks	Superato
 Ready to merge	Pronto per il merge
 Resolve conflict	Risolvi il conflitto
