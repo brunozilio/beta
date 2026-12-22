@@ -7,6 +7,7 @@ import { fold, folded } from "./folds.js";
 import { ofSquad } from "./squad.js";
 import { stageMark } from "./stages.js";
 import { noTasks } from "./starts.js";
+import { lateOf, lateSaid, stayed, usualOf } from "./stays.js";
 import { many, t } from "./words.js";
 
 function glyphOf(card, view) {
@@ -23,17 +24,20 @@ function glyphOf(card, view) {
   return h(`span.card-glyph.g-${view.glyph}`, {}, cardSvg(view.glyph, view.glyph === "stop" ? 14 : 16));
 }
 
-function summed(spec, count, needs) {
+function summed({ spec, count, needs, usual }) {
   const waiting = needs ? `, ${many("{} waits on you", "{} wait on you", needs)}` : "";
-  return `${spec.name()}, ${count}${waiting}`;
+  const time = usual ? `, ${t("usually {}", stayed(usual))}` : "";
+  return `${spec.name()}, ${count}${waiting}${time}`;
 }
 
 function viewer() {
   return { me: state.me.id, may: state.may };
 }
 
-function tile(card, update) {
+function tile(card, usual, update) {
   const view = viewOf(card, viewer());
+  const over = lateOf(card, view, usual, Date.now());
+  const late = over ? lateSaid(over) : "";
   const age = ago(card.updatedAt);
   const attached = pictures(card);
   const hint = view.why || said(card);
@@ -53,8 +57,8 @@ function tile(card, update) {
       ondragend: () => element.classList.remove("dragging"),
     },
     h("button.card-open", {
-      "aria-label": `${named}, ${view.why || view.lead}, ${age}${who}`,
-      title: [named, projectName(card), hint].filter(Boolean).join(" · "),
+      "aria-label": `${named}, ${view.why || view.lead}, ${late || age}${who}`,
+      title: [named, projectName(card), hint, late].filter(Boolean).join(" · "),
       onclick: () => open({ name: "card", id: card.id }),
     }),
     h("span.card-title", {}, card.title),
@@ -63,11 +67,12 @@ function tile(card, update) {
       {},
       view.needs ? glyphOf(card, view) : null,
       h("span.lead", {}, view.lead),
-      view.dated ? h("span.when", {}, h("i.sep"), h("span.time", {}, age)) : null,
+      view.dated && !late ? h("span.when", {}, h("i.sep"), h("span.time", {}, age)) : null,
       attached ? h("span.card-clip", { title: many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
     ),
     view.needs ? null : glyphOf(card, view),
     cardProps(card, update),
+    late ? h("span.card-late", {}, late) : null,
   );
   return element;
 }
@@ -109,27 +114,29 @@ export function mountBoard(root) {
     update();
   }
 
-  function head({ spec, count, needs }, foldable, shut) {
+  function head(given, foldable, shut) {
+    const { spec, count, needs, usual } = given;
     const inner = [
       stageMark(spec.stage),
       h("span.cname", {}, spec.name()),
       h("span.column-count", { "aria-hidden": "true" }, String(count)),
+      usual ? h("span.column-usual", { "aria-hidden": "true", title: t("Usual time, last 30 days") }, stayed(usual)) : null,
       needs ? h("span.column-needs", { "aria-hidden": "true", title: t("Waiting on you") }, cardSvg("wait", 14), String(needs)) : null,
     ];
     if (!foldable) return h("h2.column-head", {}, inner);
-    const label = summed(spec, count, needs);
+    const label = summed(given);
     return h("h2.column-head", {}, h("button.column-fold", { type: "button", "aria-label": label, "aria-expanded": String(!shut), onclick: () => turn(`column:${spec.id}`, !shut) }, inner, icon(shut ? "left" : "right")));
   }
 
-  function column(given) {
-    const { spec, count, needs, cards } = given;
+  function column(given, times) {
+    const { spec, cards } = given;
     const foldable = spec.id === "done";
     const shut = foldable && folded(`column:${spec.id}`);
-    const body = shut ? null : h("div.column-body", {}, cards.map((card) => tile(card, update)));
+    const body = shut ? null : h("div.column-body", {}, cards.map((card) => tile(card, times, update)));
     const element = h(
       `section.column${shut ? ".shut" : ""}`,
       {
-        "aria-label": summed(spec, count, needs),
+        "aria-label": summed(given),
         ondragover: (event) => {
           event.preventDefault();
           element.classList.add("over");
@@ -173,7 +180,8 @@ export function mountBoard(root) {
     const part = held && [...document.activeElement.classList].filter((name) => name.startsWith("card-")).pop();
     columns.hidden = empty;
     none.hidden = !empty || state.may.drive;
-    replace(columns, empty ? null : columnsOf(cards, viewer()).map(column));
+    const times = usualOf(cards, Date.now());
+    replace(columns, empty ? null : columnsOf(cards, viewer()).map((each) => column({ ...each, usual: times.get(each.spec.id) }, times)));
     if (turned) columns.querySelector(".column-fold")?.focus({ preventScroll: true });
     if (held) (columns.querySelector(`.card[data-id="${CSS.escape(held.dataset.id)}"] .${part || "card-open"}`) || columns.querySelector(".shut .column-fold"))?.focus({ preventScroll: true });
     columns.querySelectorAll(".column-body").forEach((body, index) => (body.scrollTop = scroll[index] || 0));

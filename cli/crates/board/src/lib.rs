@@ -62,6 +62,7 @@ mod spaces;
 mod spawning;
 mod squad;
 mod state;
+mod stays;
 mod store;
 mod stream;
 mod tally;

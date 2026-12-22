@@ -284,6 +284,9 @@ fn a_task_is_planned_approved_worked_on_and_shown_as_it_goes() {
     folder.write("log.state", "MERGED");
     board.flow.delivery.refresh(&board.flow);
     let card = until(board, &id, |card| text(card, "column") == "done");
+    let stays = list(&card, "stays").iter();
+    let stays: Vec<_> = stays.map(|stay| text(stay, "column")).collect();
+    assert_eq!(stays, ["backlog", "planning", "working", "review", "done"]);
     assert!(!std::path::Path::new(text(&card, "worktree")).exists());
     let (_, state) = call(board, &admin(), ("GET /api/state", ""));
     assert_eq!(
