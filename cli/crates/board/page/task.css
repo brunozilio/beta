@@ -39,7 +39,8 @@
 .steps { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 4px 0 8px; list-style: none; }
 .step { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 6px 10px 6px 14px; border-radius: var(--radius-s); font-size: var(--type-ui); color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--regular) var(--ease); }
 .step.still { cursor: default; }
-.step.still.todo { color: var(--text-3); }
+.step.still.todo, .step.still.listed { color: var(--text-3); }
+.step-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
 .step.need, .step.work, .step.fail { color: var(--text); font-weight: 500; }
 .step.on { background: var(--bg-hover); color: var(--text); }
 .step-name { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 18px; overflow-wrap: anywhere; }

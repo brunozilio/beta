@@ -129,6 +129,7 @@
 .t-why .glyph { flex: none; margin-top: 3px; color: var(--stop); }
 .t-output { overflow-x: auto; scrollbar-width: none; padding: 0 14px 12px; font: var(--type-meta) / 22px var(--code); color: var(--text-2); }
 .out-line { min-width: max-content; white-space: pre; }
+.out-line.left-out { font-family: var(--ui); color: var(--text-3); }
 .out-line.wraps { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .snippet { padding: 0 0 10px; font: var(--type-meta) / 22px var(--code); color: var(--text-2); overflow-x: auto; scrollbar-width: none; }
 .snippet::-webkit-scrollbar { display: none; }

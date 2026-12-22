@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
-import { lasted, summaryCard, summaryRows, testsSaid, tokens } from "../page/summary.js";
+import { lasted, paidOf, summaryCard, summaryRows, testsSaid, tokens, workedOf } from "../page/summary.js";
 import { planEditor } from "../page/planedit.js";
 import { outlineOf, planBody, planName } from "../page/planview.js";
 import { learn } from "../page/words.js";
@@ -194,4 +194,14 @@ test("what the person asked for is shown whole beside the brief written later", 
   assert.ok(written.querySelector(".prose").innerHTML.includes("The last word"));
   assert.equal(written.querySelector(".bf-problem").textContent, "Carts look blank");
   assert.equal(wholeBrief(card({ source: "local", description: asked })), null);
+});
+
+test("the time of a turn that runs counts as it goes, and a cost under a cent is not shown", () => {
+  const clock = { worked: 2 * 60_000, since: 1_000_000 };
+  assert.equal(workedOf({ clock }, 1_000_000 + 7 * 60_000), 9 * 60_000);
+  assert.equal(workedOf({ clock }, 0), 2 * 60_000);
+  assert.equal(workedOf({ clock: { ...clock, lost: true } }, 9e9), 0);
+  assert.equal(summaryCard(card({ spent: { cost: 0.0049 } })), null);
+  assert.equal(paidOf(card({ spent: { cost: 0.0049 }, clock: { worked: 1 } })), 0);
+  assert.equal(paidOf(card({ spent: { cost: 0.02 }, clock: { worked: 1 } })), 0.02);
 });

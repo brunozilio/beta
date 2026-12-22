@@ -262,3 +262,42 @@ fn a_failure_no_one_translated_never_shows_in_english_but_for_another_service_s_
         assert_eq!(theirs, None);
     }
 }
+
+#[test]
+fn a_cut_output_shows_one_line_where_the_cut_is_and_never_the_note_kept_for_the_agent() {
+    let printed = "a\n... 9 lines (99 characters) left out here\n... 1 of them look like errors:\nerror: b\n... the last lines:\nc\n... only the first and last lines were kept; the agent read the rest";
+    let left = |language: &str| {
+        words::tr_in(
+            words::known(language).unwrap(),
+            "... {} lines ({} characters) left out here",
+        )
+        .replacen("{}", "9", 1)
+        .replacen("{}", "99", 1)
+    };
+    for language in LANGUAGES.into_iter().chain(["en"]) {
+        for name in ["Bash", "Read"] {
+            let item = object(vec![
+                ("kind", string("tool")),
+                ("name", string(name)),
+                ("status", string("done")),
+                ("output", string(printed)),
+            ]);
+            let shown = Showing(words::known(language).unwrap())
+                .shown(object(vec![("items", Value::Array(vec![item]))]));
+            let item = &list(&shown, "items")[0];
+            assert_eq!(
+                text(item, "output"),
+                "a\n... 9 lines (99 characters) left out here\nerror: b\nc"
+            );
+            let told = item
+                .get("told")
+                .and_then(Value::as_str)
+                .unwrap_or(text(item, "output"));
+            assert_eq!(
+                told,
+                format!("a\n{}\nerror: b\nc", left(language)),
+                "{language} {name}"
+            );
+        }
+    }
+}

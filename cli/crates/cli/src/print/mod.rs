@@ -57,6 +57,8 @@ pub fn run(mut loaded: Loaded, asked: &Asked) -> Result<(), String> {
     if asked.input == Format::Jsonl {
         let told = told::Told::new(std::io::stdout());
         loaded.brought.hooks.push(Arc::new(told));
+        let spending = told::Spending::new(std::io::stdout());
+        loaded.brought.hooks.push(Arc::new(spending));
     }
     match asked.input {
         Format::Jsonl => hosted(

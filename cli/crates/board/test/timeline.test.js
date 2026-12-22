@@ -171,7 +171,7 @@ globalThis.clearTimeout = () => {};
 const { timeline } = await import("../page/timeline.js");
 const { allowedSaid, alwaysOf, answersOf, askedRow, permissionInline, permissionMenu, permissionShown, questionCard, questionKey } = await import("../page/asking.js");
 const { copyButton, diffBlock, rowsOf } = await import("../page/diffblock.js");
-const { cut, flipKey, opened, outcome } = await import("../page/folding.js");
+const { cut, flipKey, lastLine, leftOut, opened, outcome } = await import("../page/folding.js");
 
 function context() {
   const toggles = [];
@@ -833,4 +833,12 @@ test("a failed command says its status and the line that explains it, and a sear
   assert.equal(quiet.querySelector(".tl-side.bad"), null);
   assert.equal(quiet.querySelector(".t-exit").textContent, "Nothing found");
   assert.equal(quiet.querySelector(".t-output").textContent, "merged");
+});
+
+test("a row says the last line that means something, never where an output was cut", () => {
+  assert.equal(lastLine("built\n}\n---\n"), "built");
+  assert.equal(lastLine("built\n... 880 linhas (10560 caracteres) omitidas aqui"), "built");
+  assert.equal(lastLine("}\n"), "");
+  assert.ok(leftOut("... 880 linhas (10560 caracteres) omitidas aqui") && leftOut("... 9 lines (99 characters) left out here"));
+  assert.ok(!leftOut("... 7 more declarations") && !leftOut("test a ... ok"));
 });

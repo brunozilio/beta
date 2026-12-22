@@ -3,6 +3,7 @@ import { t } from "./words.js";
 
 const LONG = 8;
 const SENTENCE = 2000;
+const LEFT_OUT = /^\.\.\. \d+ \S+ \(\d+ [^)]+\) \S/;
 const ALIGNED = /\S(?: {2,}|\t)\S|^\s*\d*\s*[|│]/;
 
 export function tallyOf(items, index) {
@@ -26,8 +27,8 @@ export function opened(item, expanded) {
 }
 
 export function lastLine(text) {
-  const lines = String(text ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
-  return lines[lines.length - 1] || "";
+  const lines = String(text ?? "").split("\n").map((line) => line.trim());
+  return lines.findLast((line) => /[\p{L}\p{N}]/u.test(line) && !/^\.\.\. \d/.test(line)) || "";
 }
 
 export const toldOf = (item) => bared(item, String(item.told || (item.output ?? "")));
@@ -45,6 +46,8 @@ export function outcome(item) {
   if (item.status === "failed") return failure(item);
   return { text: lastLine(toldOf(item)), tone: "" };
 }
+
+export const leftOut = (line) => LEFT_OUT.test(line);
 
 export function cut(lines, open) {
   if (open || lines.length <= LONG) return { head: lines, hidden: 0, tail: [] };
