@@ -164,6 +164,25 @@ fn print_mode_streams_jsonl_events_and_ends_with_the_result_of_the_turn() {
     assert_eq!(field(&config, "model"), "");
 }
 
+#[test]
+fn two_calls_of_one_tool_in_a_reply_each_name_the_call_their_result_answers() {
+    let events = events(&World::default(), &asked("demo pair", "bypass"));
+    let reads = |kind: &str| -> Vec<&Value> {
+        let of = |event: &&Value| field(event, "type") == kind && field(event, "name") == "Read";
+        events.iter().filter(of).collect()
+    };
+    let (calls, results) = (reads("tool_use"), reads("tool_result"));
+    assert_eq!((calls.len(), results.len()), (2, 2));
+    assert_ne!(field(calls[0], "id"), field(calls[1], "id"));
+    for (call, said) in calls.iter().zip(["first", "second"]) {
+        let answers = |result: &&&Value| field(result, "id") == field(call, "id");
+        let result = results.iter().find(answers).unwrap();
+        assert!(field(result, "text").contains(said), "{}", result.to_json());
+    }
+    let place = |event: &Value| events.iter().position(|each| std::ptr::eq(each, event));
+    assert!(place(calls[1]) < place(results[0]));
+}
+
 fn store(world: &World) -> builtin::store::JsonFiles<'_> {
     builtin::store::JsonFiles {
         files: &world.disk,

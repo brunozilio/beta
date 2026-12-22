@@ -48,8 +48,8 @@ fn jsonl_prints_each_event_as_it_happens_and_the_result_last() {
         lines(&printer),
         vec![
             r#"{"type":"text","text":"I will read it."}"#,
-            r#"{"type":"tool_use","name":"Read","input":{"path":"notes.md"}}"#,
-            r##"{"type":"tool_result","name":"Read","ok":true,"text":"Notes"}"##,
+            r#"{"type":"tool_use","id":"c1","name":"Read","input":{"path":"notes.md"}}"#,
+            r##"{"type":"tool_result","id":"c1","name":"Read","ok":true,"text":"Notes"}"##,
             r#"{"type":"text","text":"Done."}"#,
             r#"{"type":"result"}"#,
         ]
