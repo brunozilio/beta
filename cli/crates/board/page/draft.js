@@ -64,33 +64,36 @@ export function editedText(taken, typed) {
 }
 
 export function createDrafts() {
-  const kept = new Map();
-  let at = "";
+  const slots = new Map();
+  let at = slotOf("");
 
-  function keep(key, draft) {
-    if (draft.text || draft.images.length) kept.set(key, draft);
-    else kept.delete(key);
-  }
-
-  function take(key) {
-    const draft = kept.get(key) || { text: "", images: [] };
-    kept.delete(key);
-    return draft;
+  function slotOf(key) {
+    if (!slots.has(key)) slots.set(key, { key, draft: { text: "", images: [] } });
+    return slots.get(key);
   }
 
   return {
+    held: () => at,
     turn(key, draft) {
-      if (key === at) return null;
-      keep(at, draft);
-      at = key;
-      return take(key);
+      if (key === at.key) return null;
+      at.draft = draft;
+      at = slotOf(key);
+      return at.draft;
     },
     carry(key, draft) {
-      if (key === at) return null;
-      at = key;
-      const waiting = take(key);
+      if (key === at.key) return null;
+      const waiting = slotOf(key).draft;
+      slots.delete(at.key);
+      at.key = key;
+      slots.set(key, at);
       if (!waiting.text && !waiting.images.length) return null;
       return { text: draft.text.trim() ? editedText(waiting.text, draft.text) : waiting.text, images: [...waiting.images, ...draft.images] };
+    },
+    give(slot, draft, change) {
+      const to = slotOf(slot.key);
+      if (to === at) return change(draft);
+      to.draft = change(to.draft);
+      return null;
     },
   };
 }
