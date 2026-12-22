@@ -258,6 +258,7 @@ function mountSquad(root, wanted) {
 
   function paint() {
     paintList();
+    list.querySelector(".sq-row.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
     paintForm();
   }
 

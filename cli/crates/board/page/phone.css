@@ -60,6 +60,7 @@
   .card.needs > .card-meta { height: auto; min-height: 22px; align-items: flex-start; }
   .card.needs .lead { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 20px; padding-top: 1px; white-space: normal; overflow-wrap: anywhere; }
   .dock-starts button { height: 44px; border-radius: 22px; }
+  .card-late { margin-right: 6px; }
   .card-prop { width: 44px; height: 44px; margin: -11px -2px; }
   .card > .card-pull { pointer-events: none; }
 

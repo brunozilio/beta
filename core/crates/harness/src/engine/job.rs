@@ -1,4 +1,4 @@
-use super::{Engine, MAIN, Part, Place, Seat, ctx, kit, lent, placed};
+use super::{Account, Engine, MAIN, Part, Place, Seat, ctx, kit, lent, placed};
 use runtime::{Job, Link, Shape};
 use sdk::hook::{Event, Update};
 use sdk::{Agent, Front, Refusal, ToolCtx};
@@ -10,7 +10,7 @@ impl Engine<'_> {
         front: &dyn Front,
         (part, who): (Part, &str),
         place: &Place,
-        work: impl FnOnce(&Job) -> T,
+        work: impl FnOnce(&Job, &Account) -> T,
     ) -> Result<T, Refusal> {
         let main = part == Part::Main;
         let host = self.host;
@@ -57,11 +57,14 @@ impl Engine<'_> {
         (part, who): (Part, &str),
         place: &Place,
         system: &str,
-        work: impl FnOnce(&Job) -> T,
+        work: impl FnOnce(&Job, &Account) -> T,
     ) -> Result<T, Refusal> {
         let main = part == Part::Main;
         let host = self.host;
-        let ctx = ctx(host, &self.settings);
+        let named = self.model_of(agent, place)?;
+        let account = named.account.as_ref();
+        let model = named.model.as_ref();
+        let ctx = ctx(host, &account.settings);
         let root = place.root.as_deref().unwrap_or(&host.root);
         let caller = if main { MAIN } else { who };
         let lent = lent::Lent {
@@ -80,8 +83,6 @@ impl Engine<'_> {
         let mut tools = self.parts.offered(agent);
         kit.add(&mut tools, part, self);
         let conversation = part.key(self.conversation, agent.name());
-        let (model, model_id) = self.model_of(agent, place)?;
-        let effort = self.effort_of(agent, place);
         let seat = Seat {
             thread: caller,
             main,
@@ -93,20 +94,20 @@ impl Engine<'_> {
         let shaping = self.shaping(seat);
         let job = Job {
             link: Link {
-                provider: self.provider,
+                provider: account.provider(),
                 ctx: &ctx,
                 model,
                 shape: shaping.as_ref().map(|shaping| shaping as &dyn Shape),
             },
-            model: &model_id,
+            model: &named.id,
             system,
-            effort: &effort,
-            max_tokens: self.output_limit(model)?,
+            effort: named.effort.as_deref().unwrap_or(self.effort),
+            max_tokens: Self::output_limit(account, model)?,
             conversation: &conversation,
             cache: part.cache(),
             tools: &tools,
             ctx: &tool_ctx,
         };
-        Ok(work(&job))
+        Ok(work(&job, account))
     }
 }

@@ -1,10 +1,10 @@
 use super::{Session, effort_of, split};
-use crate::engine::{Activity, Begun, Engine};
+use crate::engine::{Account, Activity, Begun, Engine, Renewed};
 use crate::trace::Trail;
-use runtime::{held, inner};
+use runtime::held;
 use sdk::{Config, Refusal};
-use std::sync::Mutex;
 use std::sync::atomic::AtomicUsize;
+use std::sync::{Arc, Mutex};
 
 impl<'a> Session<'a> {
     pub(super) fn with_engine<T>(&mut self, work: impl FnOnce(&Engine) -> T) -> Result<T, Refusal> {
@@ -13,8 +13,10 @@ impl<'a> Session<'a> {
         let mut config = self.connected(id)?;
         self.learn(id, &mut config);
         let (done, renewed) = self.engine_for(config, work)?;
-        if let Some(renewed) = renewed {
-            self.parts.found(id)?.credentials.put(&renewed)?;
+        for each in renewed {
+            if !self.models.iter().any(|model| model.provider == each.id) {
+                self.models.extend(each.models);
+            }
         }
         Ok(done)
     }
@@ -29,11 +31,11 @@ impl<'a> Session<'a> {
         &self,
         config: Config,
         work: impl FnOnce(&Engine) -> T,
-    ) -> Result<(T, Option<Config>), Refusal> {
+    ) -> Result<(T, Vec<Renewed>), Refusal> {
         let chosen = &self.saved.model;
         let (id, model_id) = split(chosen)?;
         let instance = self.parts.found(id)?;
-        let provider = instance.provider.as_ref();
+        let own = Arc::new(Account::new(instance, config, &self.models));
         let begun = Begun {
             at_ms: self.host.clock.now_ms(),
             from: held(&self.spend).count(),
@@ -43,16 +45,14 @@ impl<'a> Session<'a> {
             parts: &self.parts,
             begun,
             host: self.host,
-            provider,
-            settings: instance.settings.clone(),
-            model: self.models.iter().find(|model| model.id == *chosen),
+            own,
+            others: Mutex::new(Vec::new()),
             model_id,
             models: &self.models,
             effort: effort_of(&self.saved),
             configuration: self.saved.value(),
             conversation: &self.id,
             gate: &self.gate,
-            config: Mutex::new(config.clone()),
             threads: &self.threads,
             spend: &self.spend,
             seen: Mutex::new(self.messages.clone()),
@@ -65,7 +65,21 @@ impl<'a> Session<'a> {
             turn: self.hooked.turns,
         };
         let done = work(&engine);
-        let renewed = inner(engine.config);
-        Ok((done, (renewed != config).then_some(renewed)))
+        let mut used = vec![engine.own.renewed()];
+        used.extend(held(&engine.others).iter().map(|each| each.renewed()));
+        self.put_back(&used)?;
+        Ok((done, used))
+    }
+
+    fn put_back(&self, used: &[Renewed]) -> Result<(), String> {
+        let mut problem = None;
+        for each in used {
+            let Some(config) = &each.config else {
+                continue;
+            };
+            let put = self.parts.found(each.id)?.credentials.put(config);
+            problem = problem.or(put.err());
+        }
+        problem.map_or(Ok(()), Err)
     }
 }

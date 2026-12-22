@@ -10,13 +10,15 @@ use entries::{Entries, fields, named};
 const PROVIDER: &str = "provider:";
 const PROVIDERS: &str = "providers";
 const CONNECTORS: &str = "connectors";
-const OWN: [&str; 11] = [
+const OWN: [&str; 13] = [
     "model",
     "effort",
     "small_model",
     "small_effort",
     "execute_model",
+    "execute_effort",
     "review_model",
+    "review_effort",
     "language",
     "style",
     "suggest",

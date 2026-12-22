@@ -3,7 +3,7 @@ import { api, attempt, card as cardOf, open, render, state, toast } from "./app.
 import { docOf, linesOf, loadDiff } from "./diffs.js";
 import { parse } from "./patch.js";
 import { glyph } from "./glyphs.js";
-import { openMenu } from "./menu.js";
+import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
@@ -298,7 +298,7 @@ export function mountReview(root, id, tools, pane = null) {
   const merge = () => act("merge", () => api("POST", `/api/cards/${id}/merge`, { method: method() }), (done) => t("Pull request #{} merged", done.pull?.number ?? ""));
 
   function choose(anchor) {
-    openMenu({
+    return toggleMenu({
       anchor,
       label: t("Merge method"),
       side: "top-end",
@@ -454,7 +454,7 @@ export function mountReview(root, id, tools, pane = null) {
       check ? h(`span.rv-checks.${pull.checks}`, { "data-tip": check[1](), "aria-label": check[1](), role: "img" }, glyph(check[0], 14)) : null,
       files.length ? progress() : null,
       pull ? h("a.btn.rv-pr", { href: pull.url, target: "_blank", rel: "noreferrer" }, t("View PR"), glyph("out", 14)) : null,
-      pane ? taskHop({ ...neighbours(state.cards, id), onHop: hop }) : null,
+      pane ? taskHop({ ...neighbours(state, id), onHop: hop }) : null,
     );
   }
 
@@ -530,7 +530,7 @@ export function mountReview(root, id, tools, pane = null) {
   }
 
   function hop(by) {
-    const { prev, next } = neighbours(state.cards, id);
+    const { prev, next } = neighbours(state, id);
     const target = by < 0 ? prev : next;
     if (target && pane) pane.show(target.id);
   }

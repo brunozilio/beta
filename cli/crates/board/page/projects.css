@@ -57,6 +57,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .sq-add:active, .sq-quiet:active { transform: scale(0.97); }
 }
+@media (hover: none) { .sq-more { opacity: 1; } }
 @media (max-width: 860px) {
   .sq-list { width: 220px; }
   .sq > .sash { display: none; }

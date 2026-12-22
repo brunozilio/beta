@@ -492,7 +492,6 @@ Agents	Agentes
 Team members	Membros da equipe
 Moved to {}	Movida para {}
 Allowed	Permitido
-Always allow	Sempre permitir
 Always allowed	Sempre permitido
 Approve plan	Aprovar o plano
 Command allowed	Comando permitido
@@ -560,6 +559,7 @@ Hide notes	Ocultar as notas
 {}, changed here	{}, alterado aqui
 Captured by {}	Capturado por {}
 Models	Modelos
+Agent's effort	Esforço do agente
 Provider default	Padrão do provedor
 Main model	Modelo principal
 Small model	Modelo pequeno
@@ -683,3 +683,8 @@ Second opinion ready	Segunda opinião pronta
 {} ignored	{} ignorado(s)
 {} point fell outside the changes	{} ponto ficou fora das mudanças
 {} points fell outside the changes	{} pontos ficaram fora das mudanças
+Here {}, usually {}	Aqui há {}, normal: {}
+usually {}	normal: {}
+Usual time, last 30 days	Tempo normal, últimos 30 dias
+{} left|one	falta {}
+{} left	faltam {}

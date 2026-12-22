@@ -51,14 +51,11 @@ impl Reach for Resting<'_, '_> {
         let (id, _) = split(&session.saved.model)?;
         let config = session.connected(id).map_err(|refusal| refusal.message)?;
         let messages = &session.messages;
-        let (said, renewed) = session
+        let (said, _) = session
             .engine_for(config, |engine| {
                 engine.consult(&engine.seat(messages), started, request)
             })
             .map_err(|refusal| refusal.message)?;
-        if let Some(renewed) = renewed {
-            session.parts.found(id)?.credentials.put(&renewed)?;
-        }
         said.map_err(|refusal| refusal.message)
     }
 

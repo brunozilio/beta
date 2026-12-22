@@ -27,9 +27,11 @@ export function createStep({ id = "", onMark, onNext, onView, onOpen, onMerge, o
   const main = h("div.rv-main-step");
   const quiet = h("div.rv-verdict-row");
   const element = h("section.rv-verdict", { tabindex: "-1", "aria-label": t("Next step") }, progress, main, quiet);
+  const method = h("button.btn.rv-method", { type: "button", "data-focus": "step:method", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Merge method"), "data-tip": t("Merge method"), onclick: () => (shut = onMethod(method)) }, icon("down"));
   const whyId = `rv-why-${id}`;
   let shown = "";
   let since = 0;
+  let shut = null;
 
   const settled = (run) => () => clock() - since >= SETTLE && run();
 
@@ -48,12 +50,12 @@ export function createStep({ id = "", onMark, onNext, onView, onOpen, onMerge, o
     return h("button.btn.primary.rv-wide", { type: "button", "data-focus": keyOf(kind), "aria-disabled": blocked ? "true" : null, "aria-describedby": blocked ? whyId : null, onclick: () => !blocked && run() }, ...inside);
   }
 
-  function mergeOf(why, { busy, method }, may) {
-    const go = button("merge", why, settled(onMerge), busy === "merge" ? t("Merging…") : [method.short, h("kbd", { "aria-hidden": "true" }, "M")]);
-    if (!why) go.setAttribute("data-tip", method.long);
+  function mergeOf(why, { busy, method: chosen }, may) {
+    const go = button("merge", why, settled(onMerge), busy === "merge" ? t("Merging…") : [chosen.short, h("kbd", { "aria-hidden": "true" }, "M")]);
+    if (!why) go.setAttribute("data-tip", chosen.long);
     if (!may.drive) return go;
-    const pick = h(`button.btn${why ? "" : ".primary"}.rv-method`, { type: "button", "data-focus": "step:method", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": t("Merge method"), "data-tip": t("Merge method"), onclick: () => onMethod(pick) }, icon("down"));
-    return h("div.rv-merge", { role: "group", "aria-label": t("Merge") }, go, pick);
+    method.classList.toggle("primary", !why);
+    return h("div.rv-merge", { role: "group", "aria-label": t("Merge") }, go, method);
   }
 
   function actionOf(next, view) {
@@ -81,6 +83,9 @@ export function createStep({ id = "", onMark, onNext, onView, onOpen, onMerge, o
       replace(quiet, actions);
       quiet.hidden = !actions;
     });
+    if (main.contains(method)) return;
+    shut?.(false);
+    shut = null;
   }
 
   function focus() {
