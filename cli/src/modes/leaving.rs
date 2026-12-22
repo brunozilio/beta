@@ -1,4 +1,4 @@
-use crate::hooks::guardrails::commands::{all, base, launched, verb};
+use crate::hooks::guardrails::commands::{all, base, runs, verb};
 use crate::hooks::guardrails::protected;
 
 const OUTSIDE: [&str; 41] = [
@@ -143,12 +143,7 @@ fn run<'a>(name: &str, rest: &'a [String]) -> Option<(&'a str, &'a [String])> {
 }
 
 fn started(words: &[String]) -> bool {
-    let found = launched(words).into_iter();
-    let after = words.iter().enumerate();
-    let after = after.filter(|(_, word)| ["-exec", "-execdir", "-ok"].contains(&word.as_str()));
-    let after = after.filter_map(|(at, _)| Some((base(words.get(at + 1)?), &words[at + 2..])));
-    let mut whole = found.chain(after);
-    whole.any(|(name, rest)| {
+    runs(words).into_iter().any(|(name, rest)| {
         away(name, rest) || run(name, rest).is_some_and(|(name, rest)| away(name, rest))
     })
 }

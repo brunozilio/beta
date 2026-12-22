@@ -51,6 +51,7 @@ mod lending;
 mod lines;
 mod machine;
 mod mapping;
+mod marking;
 mod members;
 mod merging;
 mod mine;

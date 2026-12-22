@@ -70,7 +70,7 @@ fn skipping(word: &str) -> bool {
     word.len() >= SHORTEST && SKIP.starts_with(word)
 }
 
-fn split(after: &[String]) -> (&[String], &[String]) {
+pub(super) fn split(after: &[String]) -> (&[String], &[String]) {
     let mut at = 0;
     while let Some(word) = after.get(at) {
         match word.as_str() {

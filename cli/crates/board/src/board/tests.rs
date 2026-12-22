@@ -91,8 +91,8 @@ done
 const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$LOG"
 case "$2" in
-  create) cat >> "$LOG" ;;
-  view) echo '{"url":"https://g/1","number":1,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
+  create) cat >> "$LOG"; touch "$LOG.created" ;;
+  view) [ -f "$LOG.created" ] || exit 1; echo '{"url":"https://g/1","number":1,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
   *) echo someone ;;
 esac
 "##;
@@ -1957,6 +1957,27 @@ fn a_turn_in_review_goes_back_to_reading_and_pushes_only_once_there_is_a_pull_re
     );
     assert!(pushed.ok && pushed.out.is_empty(), "{}", pushed.err);
     assert_ne!(told(board, &id, "print"), told(board, &id, "done"));
+}
+
+#[test]
+fn a_pull_request_the_person_let_the_agent_open_is_recognised_and_no_other_is_opened() {
+    let bench = bench("allowed");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = built(folder, board);
+    let mark = folder.0.join("home/board/reviewed");
+    let marked = || fs::read_dir(&mark).is_ok_and(|all| all.count() > 0);
+    assert!(!marked());
+    folder.write("log.created", "");
+    let line = format!("POST /api/cards/{id}/message");
+    assert_eq!(call(board, &admin(), (&line, r#"{"text":"go on"}"#)).0, 200);
+    waited(|| board.working() == 0);
+    let card = board.flow.card(&id).unwrap();
+    assert_eq!(text(card.0.get("pull").unwrap(), "url"), "https://g/1");
+    assert_eq!((openings(&card.0), creations(folder)), (1, 0));
+    assert!(marked() && card.is("column", "review"));
+    finishes(board, &id);
+    let card = board.flow.card(&id).unwrap();
+    assert_eq!((openings(&card.0), creations(folder)), (1, 0));
 }
 
 #[test]

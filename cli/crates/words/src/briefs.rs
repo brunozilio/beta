@@ -9,7 +9,12 @@ const PROGRAM: usize = 2;
 
 type Brief = (&'static str, &'static str, &'static [usize]);
 
-const REASONS: [Brief; 27] = [
+const REASONS: [Brief; 28] = [
+    (
+        "this publishes work whose review has not ended. {}",
+        "it publishes the work before the review ends",
+        &[],
+    ),
     (
         "the last {} calls all failed; {}",
         "the last {} calls failed",

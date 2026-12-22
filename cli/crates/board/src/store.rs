@@ -1,5 +1,6 @@
 use crate::card::Card;
 use crate::machine::now;
+use crate::marking::Marks;
 use crate::value::{figure, object, string};
 use crate::waking::woken;
 use json::Value;
@@ -49,6 +50,7 @@ struct Held {
     shown: HashMap<String, Instant>,
     saved: Option<Instant>,
     ended: bool,
+    marks: Marks,
 }
 
 struct Shelf {
@@ -125,9 +127,13 @@ impl Shelf {
     }
 
     fn publish(&self, held: &mut Held, (id, touched): (&str, bool)) {
-        let Some(card) = held.cards.iter_mut().find(|card| card.id() == id) else {
+        let Held { cards, marks, .. } = held;
+        let Some(card) = cards.iter_mut().find(|card| card.id() == id) else {
             return;
         };
+        if self.wrapped.is_none() {
+            marks.keep(card);
+        }
         if touched {
             card.set("updatedAt", figure(now()));
         }
@@ -179,8 +185,12 @@ impl Store {
     ) -> Result<(Store, Writer), String> {
         private_folder(folder)?;
         let file = folder.join("cards.json");
+        let cards = read(&file)?;
+        let mut marks = Marks::new(folder);
+        cards.iter().for_each(|card| marks.keep(card));
         let held = Held {
-            cards: read(&file)?,
+            cards,
+            marks,
             ..Held::default()
         };
         let shelf = Arc::new(Shelf {
@@ -253,7 +263,11 @@ impl Store {
 
     pub fn remove(&self, id: &str) {
         let mut held = self.0.held();
-        held.cards.retain(|each| each.id() != id);
+        let Held { cards, marks, .. } = &mut *held;
+        if let Some(card) = cards.iter().find(|card| card.id() == id) {
+            marks.drop(card);
+        }
+        cards.retain(|each| each.id() != id);
         held.shown.remove(id);
         held.saved.get_or_insert_with(|| Instant::now() + SAVED);
         let gone = vec![("id", string(id)), ("gone", Value::Bool(true))];

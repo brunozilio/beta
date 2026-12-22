@@ -1,18 +1,23 @@
 use crate::card::Card;
+use crate::delivery::keep;
 use crate::due::{claimed, summary};
 use crate::flow::Flow;
 use crate::git;
+use crate::github;
 use crate::issuing::{self, Stage};
+use crate::machine::Programs;
 use crate::opinion::{cleared, print};
 use crate::owing::{READING, owe};
+use crate::pulls;
 use crate::reviewing::{DONE, FAILED, PRINT, SEEN, gated, opens, tell, told};
-use crate::tasks::{self, path_of, trees_of};
+use crate::tasks::{self, home_of, path_of, trees_of};
 use crate::titles;
-use crate::value::{cut, holds, list, object, text, whole};
+use crate::value::{cut, holds, list, object, set, text, whole};
 use json::Value;
 
 const EMPTY: &str = "No commits on the branch, so there is nothing to review";
 const UNOPENED: &str = "there is nothing on the branch to open a pull request with";
+const MISSING: &str = "another repository of this task has no pull request yet; open it too";
 const WHY: usize = 400;
 const TURNS: [&str; 4] = ["user", "verdict", "result", "error"];
 
@@ -38,10 +43,17 @@ pub fn skipped(card: &Card) -> bool {
     alone(card) && !over(card)
 }
 
-pub fn over(card: &Card) -> bool {
+fn read(card: &Card) -> bool {
     let print = told(card, PRINT);
-    let read = told(card, DONE) == print || cleared(card);
-    reviews(card) && card.is("state", "idle") && !print.is_empty() && read
+    !print.is_empty() && (told(card, DONE) == print || cleared(card))
+}
+
+pub fn publishable(card: &Card) -> bool {
+    !alone(card) || card.is("column", "done") || read(card)
+}
+
+pub fn over(card: &Card) -> bool {
+    reviews(card) && card.is("state", "idle") && read(card)
 }
 
 pub fn unclaimed(card: &Card) -> bool {
@@ -91,6 +103,38 @@ impl Flow {
         }
     }
 
+    fn recognised(&self, programs: &Programs, card: &Card) -> bool {
+        let (id, mut trees) = (card.id(), trees_of(card));
+        let mut found = Vec::new();
+        for tree in &mut trees {
+            let seen = github::view(programs, &home_of(tree), text(tree, "branch"));
+            if let Some(seen) = seen.filter(|seen| text(seen, "state") != "CLOSED") {
+                found.push((pulls::opened(&seen, tree), seen.clone()));
+                set(tree, "pull", seen);
+            }
+        }
+        let Some((_, first)) = found.first().cloned() else {
+            return false;
+        };
+        let missing = trees.iter().any(|tree| {
+            bare(tree.get("pull")) && git::ahead(programs, &path_of(tree), text(tree, "base")) > 0
+        });
+        let urls: Vec<&str> = found.iter().map(|(_, seen)| text(seen, "url")).collect();
+        let words = format!("Pull request opened by the agent: {}", urls.join(" "));
+        let again = gated(card);
+        self.store.change(id, |card| {
+            keep(card, &trees);
+            card.set("pull", first);
+            card.say("column", "review");
+            opens(card);
+            tell(card, FAILED, if missing { MISSING } else { "" });
+            issuing::due(card, Stage::Reviewed, Some(&words));
+            found.into_iter().for_each(|(told, _)| card.push(told));
+        });
+        self.issue_moved(id, again);
+        true
+    }
+
     pub(crate) fn begin_review(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         let trees = trees_of(&card);
@@ -98,6 +142,9 @@ impl Flow {
             return self.delivery.deliver(self, id, &summary(&card));
         }
         let programs = &self.programs_for(&card)?;
+        if alone(&card) && self.recognised(programs, &card) {
+            return self.delivery.publish(self, id);
+        }
         let subject = titles::subject(&titles::told(&card));
         let mut ahead = 0;
         for tree in &trees {

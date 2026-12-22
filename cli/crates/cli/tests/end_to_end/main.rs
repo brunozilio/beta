@@ -94,6 +94,7 @@ struct World {
     collector: ScriptedHttp,
     bundles: Vec<builtin::tools::lsp::bundle::Bundle>,
     watched: bool,
+    place: &'static str,
 }
 
 fn watched() -> World {
@@ -172,7 +173,10 @@ fn host_on<'a>(
                 os: "macos".to_string(),
                 arch: "aarch64".to_string(),
             },
-            root: "/work".to_string(),
+            root: match world.place {
+                "" => "/work".to_string(),
+                place => place.to_string(),
+            },
             lent: harness::Lent {
                 files: &world.disk,
                 shell: &world.disk,

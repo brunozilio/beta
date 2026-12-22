@@ -1,6 +1,6 @@
 const ASKS: (&str, &str) = ("the ", " guardrail asks: ");
 const BLOCKED: (&str, &str) = ("blocked by the ", " guardrail: ");
-pub const GUARDS: [(&str, &str); 15] = [
+pub const GUARDS: [(&str, &str); 16] = [
     ("workspace", "protection of the workspace"),
     ("secrets", "protection of credentials"),
     ("links", "protection of linked files"),
@@ -15,6 +15,7 @@ pub const GUARDS: [(&str, &str); 15] = [
     ("configuration", "protection of the configuration"),
     ("worktree", "protection of the main code"),
     ("sandbox", "limits of the sandbox"),
+    ("review", "protection of the review"),
     ("store", "protection of the program's data"),
 ];
 
