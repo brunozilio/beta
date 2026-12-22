@@ -13,6 +13,9 @@ import { stagesPane } from "./stepper.js";
 import { retry } from "./inboxitem.js";
 import { judgeable, verdictKey, verdictOf } from "./verdict.js";
 import { startTask, taskActions } from "./taskmenu.js";
+import { keepPlace, nearby } from "./pinned.js";
+import { keepFocus } from "./reviewstep.js";
+import { parse } from "./patch.js";
 import { many, t } from "./words.js";
 import { slot } from "./slots.js";
 import "./taskfill.js";
@@ -356,6 +359,14 @@ export function mountSession(root, id, pane) {
     changes.show(relative(String(path || ""), ctx.root));
   }
 
+  function reviewFile(path) {
+    if (!parse(view.diff || "").some((file) => file.path === path)) return toast(t("No changes left in this file"));
+    view.reviewing = path;
+    if (pane.stage("review")) return;
+    delete view.reviewing;
+    openFile(path);
+  }
+
   function holding() {
     if (document.activeElement?.closest?.(".verdict, .cmt-pop, .bf-doc")) return true;
     const selection = window.getSelection();
@@ -376,7 +387,8 @@ export function mountSession(root, id, pane) {
     const nodes = rewinding || timeline(card, ctx);
     if (!rewinding) judged(card, nodes);
     const focusedField = document.activeElement?.closest?.(".tl-ask") ? document.activeElement.selectionStart : null;
-    replace(inner, nodes);
+    const paint = () => keepFocus(inner, () => replace(inner, nodes));
+    stick || rewinding ? paint() : keepPlace(scroller, inner, paint);
     if (focusedField !== null) {
       const input = inner.querySelector(".tl-ask input");
       input?.focus();
@@ -468,6 +480,8 @@ export function mountSession(root, id, pane) {
       if (plan) pick(plan.id);
     },
     openFile,
+    reviewFile,
+    near: () => nearby(scroller, inner, ".tl-edit"),
     review: () => pane.stage("review"),
   };
 
