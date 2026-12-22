@@ -2,7 +2,7 @@ use super::hook::on_a_webhook;
 use super::listen::{on_an_event, servers};
 use super::shelf;
 use crate::app::App;
-use crate::console::{Filled, Step};
+use crate::console::{Filled, Seen, Step};
 use crate::slash::back;
 use crate::views::connectors::catalog::Watching;
 use builtin::tools::connector::{Kind, Service};
@@ -140,7 +140,7 @@ pub fn offer(app: &mut App, service: &str) -> Result<(), String> {
     }
     let title = tr!("Watch {} alerts?", service);
     let choices = [tr!("Watch its alerts"), tr!("Not now")];
-    if app.console.choose(&title, &[], &choices)? != Some(0) {
+    if app.console.offer(&title, &[], &choices, &mut || false)? != Seen::Picked(0) {
         return Ok(());
     }
     let said = from_preset(app, &preset)?;

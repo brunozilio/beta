@@ -10,11 +10,10 @@ pub(super) enum Role {
     Small,
     Execute,
     Plugged(usize),
+    Stage(&'static str),
 }
 
-fn plugged(app: &App, at: usize) -> choices::Role {
-    app.plugins.models().get(at).cloned().unwrap_or_default()
-}
+const STAGES: [&str; 2] = ["plan_small", "build_small"];
 
 pub(super) fn named(app: &App, name: &str) -> Option<Role> {
     let mut roles = app.plugins.models().into_iter();
@@ -22,17 +21,32 @@ pub(super) fn named(app: &App, name: &str) -> Option<Role> {
     found.map(Role::Plugged).or(match name {
         "small" => Some(Role::Small),
         "execute" => Some(Role::Execute),
-        _ => None,
+        _ => STAGES
+            .into_iter()
+            .find(|stage| *stage == name)
+            .map(Role::Stage),
     })
 }
 
 impl Role {
+    fn other(self, app: &App) -> choices::Role {
+        let named = |name: &str| choices::Role {
+            name: name.to_string(),
+            ..choices::Role::default()
+        };
+        match self {
+            Role::Plugged(at) => app.plugins.models().get(at).cloned().unwrap_or_default(),
+            Role::Stage(name) => named(name),
+            Role::Main | Role::Small | Role::Execute => choices::Role::default(),
+        }
+    }
+
     pub(super) fn title(self, app: &App) -> String {
         match self {
             Role::Main => tr!("Main model").to_string(),
             Role::Small => tr!("Small model").to_string(),
             Role::Execute => tr!("Execute model").to_string(),
-            Role::Plugged(at) => tr!("{} model", plugged(app, at).name),
+            _ => tr!("{} model", self.other(app).name),
         }
     }
 
@@ -41,7 +55,7 @@ impl Role {
             Role::Main => tr!("Main model effort").to_string(),
             Role::Small => tr!("Small model effort").to_string(),
             Role::Execute => tr!("Execute model effort").to_string(),
-            Role::Plugged(at) => tr!("{} model effort", plugged(app, at).name),
+            _ => tr!("{} model effort", self.other(app).name),
         }
     }
 
@@ -50,7 +64,7 @@ impl Role {
             Role::Main => "model".to_string(),
             Role::Small => SMALL_MODEL.to_string(),
             Role::Execute => EXECUTE_MODEL.to_string(),
-            Role::Plugged(at) => plugged(app, at).key(),
+            _ => self.other(app).key(),
         }
     }
 
@@ -59,7 +73,7 @@ impl Role {
             Role::Main => "effort".to_string(),
             Role::Small => SMALL_EFFORT.to_string(),
             Role::Execute => EXECUTE_EFFORT.to_string(),
-            Role::Plugged(at) => plugged(app, at).effort_key(),
+            _ => self.other(app).effort_key(),
         }
     }
 
@@ -84,7 +98,7 @@ impl Role {
             Role::Main => tr!("Model set to {}", model),
             Role::Small => tr!("The small model is now {}", model),
             Role::Execute => tr!("The execute model is now {}", model),
-            Role::Plugged(at) => tr!("The {} model is now {}", plugged(app, at).name, model),
+            _ => tr!("The {} model is now {}", self.other(app).name, model),
         }
     }
 
@@ -93,7 +107,7 @@ impl Role {
             Role::Main => tr!("Main model effort set to {}", level),
             Role::Small => tr!("Small model effort set to {}", level),
             Role::Execute => tr!("Execute model effort set to {}", level),
-            Role::Plugged(at) => tr!("{} model effort set to {}", plugged(app, at).name, level),
+            _ => tr!("{} model effort set to {}", self.other(app).name, level),
         }
     }
 }

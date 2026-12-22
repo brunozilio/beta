@@ -1,27 +1,44 @@
 use super::front::{object, text};
 use super::{Asked, Format, hosted, printer};
 use crate::app::plugins::Loaded;
-use builtin::signin::Signins;
+use builtin::signin::{Listed, Signins};
 use builtin::store::{JsonFiles, Source};
+use commands::Host;
 use commands::views::connectors::catalog::Catalog;
 use harness::{Parts, Session, Spent};
 use json::Value;
 use sdk::spend::{Call, Spend};
 use sdk::{Access, Info, Plan};
 use std::io::Write;
+use std::thread;
 use words::tr;
 
 const ACCOUNTS: &str = "accounts";
+const LISTED: &str = "listed";
+const STOPPED: &str = "reading the plan stopped unexpectedly; try again";
 const DAYS: i64 = 30;
 const DAY: i64 = 24 * 60 * 60 * 1000;
 
-pub fn asked(args: &[String]) -> Result<Option<String>, String> {
+#[derive(Debug, PartialEq, Eq)]
+pub struct Wanted {
+    language: String,
+    listed: bool,
+}
+
+pub fn asked(args: &[String]) -> Result<Option<Wanted>, String> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let wanted = |language: &str, listed| {
+        Ok(Some(Wanted {
+            language: language.to_string(),
+            listed,
+        }))
+    };
     match words.as_slice() {
-        [ACCOUNTS] => Ok(Some(words::code().to_string())),
-        [ACCOUNTS, language] if !language.starts_with('-') => Ok(Some(language.to_string())),
+        [ACCOUNTS] => wanted(words::code(), false),
+        [ACCOUNTS, language] if !language.starts_with('-') => wanted(language, false),
+        [ACCOUNTS, language, LISTED] if !language.starts_with('-') => wanted(language, true),
         [ACCOUNTS, ..] => Err(tr!(
-            "{} accounts [language] prints, as JSON, how much of its plan each connected account used and what it spent in the last 30 days.",
+            "{} accounts [language] [listed] prints, as JSON, how much of its plan each connected account used and what it spent in the last 30 days; with listed, only which accounts and tools are connected, without asking any provider.",
             sys::brand::name()
         )),
         _ => Ok(None),
@@ -48,6 +65,8 @@ fn windows(plan: &Plan) -> Value {
     Value::Array(each.collect())
 }
 
+type Limits = Result<Plan, String>;
+
 struct Named<'a> {
     info: &'a Info,
     connected: bool,
@@ -61,7 +80,7 @@ fn from(source: Source) -> Value {
     })
 }
 
-fn account(named: &Named, read: &Result<Plan, String>, spent: &Spent) -> Value {
+fn account(named: &Named, read: Option<(&Limits, &Spent)>) -> Value {
     let mut fields = vec![
         ("id", text(named.info.id)),
         ("label", text(named.info.label)),
@@ -71,8 +90,12 @@ fn account(named: &Named, read: &Result<Plan, String>, spent: &Spent) -> Value {
     if !named.connected {
         return object(fields);
     }
+    fields.push(("from", from(named.from)));
+    let Some((read, spent)) = read else {
+        fields.push(("reading", Value::Bool(true)));
+        return object(fields);
+    };
     fields.extend([
-        ("from", from(named.from)),
         ("calls", number(spent.calls as f64)),
         ("input", number(spent.prompt() as f64)),
         ("output", number(spent.output as f64)),
@@ -146,12 +169,49 @@ fn spent(calls: &[Call], id: &str) -> Spent {
     spend.total()
 }
 
-fn limits(session: &mut Session, id: &str, language: &str) -> Result<Plan, String> {
-    session.relist(id)?;
-    session.plan_limits_of(id, language)
+fn together<T>(
+    ids: &[Option<&str>],
+    limits: &(dyn Fn(&str) -> Limits + Sync),
+    beside: impl FnOnce() -> T,
+) -> (Vec<Limits>, T) {
+    thread::scope(|scope| {
+        let started: Vec<_> = ids
+            .iter()
+            .map(|id| id.map(|id| scope.spawn(move || limits(id))))
+            .collect();
+        let done = beside();
+        let read = started.into_iter().map(|handle| match handle {
+            Some(handle) => handle.join().unwrap_or_else(|_| Err(STOPPED.to_string())),
+            None => Ok(Plan::default()),
+        });
+        (read.collect(), done)
+    })
 }
 
-pub fn run(loaded: Loaded, language: &str) -> Result<(), String> {
+fn read(
+    parts: Parts,
+    host: &Host,
+    (signins, listed): (&Signins, &[Listed]),
+    language: &str,
+) -> Result<Vec<(Limits, Spent)>, String> {
+    let session = Session::open(parts, &host.core)?;
+    let kept = builtin::store::kept(host.lent.files, &host.home);
+    let asks = |each: &Listed| {
+        let provider = signins.provider(each.info.id);
+        let silent = provider.is_ok_and(|each| each.plan_limits().is_none());
+        (each.connected && !silent).then_some(each.info.id)
+    };
+    let ids: Vec<Option<&str>> = listed.iter().map(asks).collect();
+    let limits = |id: &str| session.plan_limits_of(id, language);
+    let since = host.clock.now_ms() - DAYS * DAY;
+    let (plans, calls) = together(&ids, &limits, || calls(&kept, since));
+    let each = listed.iter().zip(plans);
+    Ok(each
+        .map(|(each, plan)| (plan, spent(&calls, each.info.id)))
+        .collect())
+}
+
+pub fn run(loaded: Loaded, wanted: &Wanted) -> Result<(), String> {
     let quiet = Asked {
         format: Format::Jsonl,
         ..Asked::default()
@@ -169,29 +229,25 @@ pub fn run(loaded: Loaded, language: &str) -> Result<(), String> {
             agent_about: None,
             hooks: Vec::new(),
         };
-        let mut session = Session::open(parts, &host.core)?;
-        let kept = builtin::store::kept(host.lent.files, &host.home);
-        let calls = calls(&kept, host.clock.now_ms() - DAYS * DAY);
+        let listed = signins.listed();
+        let read = match wanted.listed {
+            true => None,
+            false => Some(read(parts, host, (&signins, &listed), &wanted.language)?),
+        };
         let person = crate::app::machine::personal();
         let store = person.map(|person| person.store(host.lent.files, &host.home));
         let source = |kind: &str, name: &str| {
             let found = store.as_ref().map(|store| store.source(kind, name));
             found.and_then(Result::ok).unwrap_or(Source::Server)
         };
-        let each = signins.listed().into_iter().map(|each| {
-            let id = each.info.id;
-            let provider = signins.provider(id);
-            let silent = provider.is_ok_and(|each| each.plan_limits().is_none());
-            let read = match silent || !each.connected {
-                true => Ok(Plan::default()),
-                false => limits(&mut session, id, language),
-            };
+        let each = listed.iter().enumerate().map(|(at, each)| {
             let named = Named {
                 info: &each.info,
                 connected: each.connected,
-                from: source("providers", id),
+                from: source("providers", each.info.id),
             };
-            account(&named, &read, &spent(&calls, id))
+            let read = read.as_ref().and_then(|read| read.get(at));
+            account(&named, read.map(|(plan, spent)| (plan, spent)))
         });
         let accounts = Value::Array(each.collect());
         let all = object(vec![

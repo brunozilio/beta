@@ -102,7 +102,7 @@ function createComposer(options) {
   const context = h("div.dock-context");
   const tool = (name, tip, keys, run, extra = {}) => h("button.icon-btn", { type: "button", "data-tip": tip, "data-keys": keys, "data-side": "top", "aria-label": tip, onclick: run, ...extra }, glyph(name, 16));
   const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#"), { "data-mention": "" }), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
-  const picker = createPicker({ now: chosen, choose: setChoice, usual: () => options.usual?.(chosen) || null, stands: () => (task() ? sendButton : null) });
+  const picker = createPicker({ now: chosen, choose: setChoice, usual: () => options.usual?.(chosen) || null, stands: () => (task() ? sendButton : null), leads: () => (task() && !["backlog", "planning"].includes(task().column) ? "execute" : "main") });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
   const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
   const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
@@ -234,7 +234,7 @@ function createComposer(options) {
   }
 
   function chosen() {
-    return { models: state.models, model: local.model || state.model, effort: local.effort, tiers: options.tiers?.() || {}, shared: state.tiers };
+    return { models: state.models, model: local.model || state.model, effort: local.effort, tiers: options.tiers?.() || {}, shared: state.tiers, base: { model: state.model, effort: state.effort } };
   }
 
   function setChoice(given) {
@@ -505,7 +505,7 @@ function createDock() {
   function usualFor(now) {
     const root = state.allowed.own ? "/api/mine" : "/api/console";
     const card = () => (state.allowed.own ? state.mine : state.console);
-    const lines = () => defaultLines(now(), { model: state.model, effort: state.effort });
+    const lines = () => defaultLines(now());
     const learned = state.allowed.own ? (sent) => (state.mine = sent) : null;
     const run = async (some, done, then = () => {}) => {
       if (!(await attempt(async () => (await runLines(some, { root, card, learned, api }), true)))) return;

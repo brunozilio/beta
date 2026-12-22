@@ -16,7 +16,7 @@ const running = (clock, now) => (clock.since ? Math.max(0, now - Number(clock.si
 
 export const workedOf = (card, now = Date.now()) => (card?.clock && !card.clock.lost ? (Number(card.clock.worked) || 0) + running(card.clock, now) : 0);
 
-const whole = (card) => !card?.session || (card.spent?.sessions || []).some((each) => each.id === card.session);
+const whole = (card) => !card?.session || (card.spent?.sessions || []).some((each) => each.id === card.session && each.full);
 
 const costOf = (card) => {
   const cost = whole(card) ? Number(card?.spent?.cost) || 0 : 0;

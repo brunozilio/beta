@@ -1,5 +1,6 @@
 use super::{NOTES, Unplugged, World, host_on, mock, plugged, scripted};
 use ::commands::App;
+use builtin::tools::lsp::bundle::{Bundle, Launch, Runtime};
 use cli::app::Hub;
 use cli::embed::Alone;
 use cli::print::{Asked, Format, Inbox, Printer, serve};
@@ -305,4 +306,28 @@ fn what_the_person_writes_reaches_that_agent_whenever_it_arrives_and_no_other() 
             assert!(!said.contains("demo agents"), "{said}");
         }
     }
+}
+
+#[test]
+fn a_turn_that_touches_a_language_with_a_server_to_install_ends_without_offering_it() {
+    let bundle = Bundle {
+        language: "markdown",
+        label: "Markdown",
+        extensions: &[".md"],
+        runtime: Runtime::Native,
+        launch: Launch::Program(&["server"]),
+        manifest: "server = \"md\"\nversion = \"1.0.0\"\nlicense = \"MIT\"\n\n[[archive]]\nplatform = \"any\"\nurl = \"https://x.test/md.tar.gz\"\nsha256 = \"00\"\nprogram = \"md\"\n",
+        archive: &[],
+    };
+    let world = World {
+        bundles: vec![bundle],
+        ..World::default()
+    };
+    let events = boarded(&world, &asked("demo edit", "bypass"), &[]);
+    assert!(world.disk.exists(NOTES));
+    let kinds = kinds(&events);
+    assert!(!kinds.contains(&"dialog"), "{kinds:?}");
+    let result = kinds.iter().position(|kind| *kind == "result").unwrap();
+    assert_eq!(kinds.last(), Some(&"done"));
+    assert!(result < kinds.len() - 1);
 }

@@ -3,15 +3,14 @@ use crate::asks::{
 };
 use crate::card::{Card, item, spoken};
 use crate::flow::Flow;
-use crate::machine::now;
+use crate::handing::settled;
 use crate::moding::{EDIT, FREE, UNBOXED, choose, chosen};
 use crate::people::Person;
 use crate::probing::STUCK;
-use crate::prompts::{implementing, planning, revising};
+use crate::prompts::revising;
 use crate::replanning::{Edited, edited};
 use crate::resuming::{mode_of, unplanned};
-use crate::starting::begin;
-use crate::value::{figure, object, set, string, text, whole};
+use crate::value::{object, set, string, text, whole};
 use access::Role;
 use json::Value;
 
@@ -42,7 +41,7 @@ fn verdict(approved: bool, said: &str, comments: Value) -> Value {
     )
 }
 
-fn who(by: &Person) -> Option<Value> {
+pub(crate) fn who(by: &Person) -> Option<Value> {
     let named = || vec![("id", string(&by.id)), ("name", string(&by.name))];
     (*by != Person::server()).then(|| object(named()))
 }
@@ -108,7 +107,7 @@ fn kept(
     }
 }
 
-fn reviewed(card: &mut Card, by: &Person, given: &Answered) {
+pub(crate) fn reviewed(card: &mut Card, by: &Person, given: &Answered) {
     let edited = given.edited.as_ref();
     if given.mode.is_none() {
         kept(card, by, (&given.said, &given.comments), edited);
@@ -149,12 +148,15 @@ impl Flow {
             let mode = chosen(&card).filter(|mode| *mode != FREE || self.sandboxed());
             given.reply.push(("mode", string(mode.unwrap_or(EDIT))));
         }
+        if given.mode.is_some() && text(ask, "ask") == "review" && self.hands_over(&card) {
+            self.handed(by, id, (ask, &given));
+            return Ok(());
+        }
         let item = text(ask, "id");
         let marked = |status: &str, said: Option<&str>| {
             self.store.edit(id, |card| card.mark(item, status, said))
         };
-        let mut fields = vec![("settled", figure(now()))];
-        fields.extend(who(by).map(|who| ("by", who)));
+        let mut fields = settled(by);
         if !given.choice.is_empty() {
             fields.push(("choice", string(&given.choice)));
         }
@@ -206,23 +208,10 @@ impl Flow {
         if !card.is("planState", "pending") {
             return Err(NO_PLAN.to_string());
         }
-        let project = self.projects.of(&card);
-        let work = self.store.change(id, |card| {
+        self.build(id, |card| {
             card.say("planState", "accepted");
             card.say("column", "working");
             approved(card, (by, "Approved"), changed.as_ref());
-            let work = implementing(card, project.as_ref());
-            begin(card, (&work, &[]));
-            work
-        });
-        let work = work.ok_or("no such task")?;
-        self.background(id, move |flow, id| {
-            let card = flow.card(id)?;
-            let prompt = match card.text("session") {
-                "" => format!("{}\n\n{work}", planning(&card, project.as_ref())),
-                _ => work,
-            };
-            flow.turn(id, prompt, &[])
         });
         Ok(())
     }

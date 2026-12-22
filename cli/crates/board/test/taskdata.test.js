@@ -214,7 +214,10 @@ test("the tokens and the cost wait until the task's own session is in them", () 
   assert.deepEqual(summaryRows(card({ spent, clock, session: "own" })).map((row) => row.label), ["Time"]);
   assert.equal(summaryCard(card({ spent, session: "own" })), null);
   assert.equal(paidOf(card({ spent, clock, session: "own" })), 0);
-  const whole = { ...spent, sessions: [{ id: "title" }, { id: "own" }] };
+  const whole = { ...spent, sessions: [{ id: "title" }, { id: "own", full: true }] };
+  const measured = { ...whole, sessions: [{ id: "own" }] };
+  assert.deepEqual(summaryRows(card({ spent: measured, clock, session: "own" })).map((row) => row.label), ["Time"]);
+  assert.equal(paidOf(card({ spent: { ...whole, cost: null }, clock, session: "own" })), 0);
   assert.deepEqual(summaryRows(card({ spent: whole, clock, session: "own" })).map((row) => row.label), ["Time", "Tokens"]);
   assert.equal(paidOf(card({ spent: whole, clock, session: "own" })), 0.4);
 });

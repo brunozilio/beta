@@ -1,6 +1,6 @@
 use super::front::{object, text};
 use super::turn::usage;
-use harness::Spent;
+use harness::Spend;
 use json::Value;
 use sdk::hook::{Agents, Event, Hook, HookCtx, HookResult};
 use sdk::spend::Call;
@@ -46,12 +46,12 @@ impl<W: Write + Send> Hook for Told<W> {
     }
 }
 
-pub fn whole(session: &str, total: &Spent) -> Value {
+pub fn whole(session: &str, spend: &Spend) -> Value {
     object(vec![
         ("type", text("spent")),
         ("whole", Value::Bool(true)),
         ("session", text(session)),
-        ("usage", usage(total)),
+        ("usage", usage(spend)),
     ])
 }
 
@@ -63,12 +63,7 @@ impl<W: Write + Send> Spending<W> {
     }
 
     fn told(&self, session: &str, call: &Call) {
-        let count = |tokens: Option<u64>| Value::Number(tokens.unwrap_or(0) as f64);
-        let usage = object(vec![
-            ("input", count(call.usage.input)),
-            ("output", count(call.usage.output)),
-            ("cost", Value::Number(call.cost.unwrap_or(0.0))),
-        ]);
+        let usage = usage(&Spend::new(vec![call.clone()]));
         let line = object(vec![
             ("type", text("spent")),
             ("session", text(session)),

@@ -116,7 +116,7 @@ const MODELS = ["claude:claude-opus-5-5", "claude:claude-sonnet-5", "openai:gpt-
 
 function opened(more = {}) {
   const body = fakeDom();
-  const local = { models: MODELS, model: MODELS[0], effort: "high", tiers: {}, shared: { small: { model: MODELS[1] } }, ...more };
+  const local = { models: MODELS, model: MODELS[0], effort: "high", tiers: {}, shared: { small: { model: MODELS[1] } }, base: { model: MODELS[0], effort: "high" }, ...more };
   const picker = createPicker({ now: () => local, choose: (fields) => Object.assign(local, fields) });
   body.append(picker.button);
   const rows = () => body.querySelectorAll(".grid-row").map((each) => [".grid-model", ".grid-level"].map((part) => each.querySelector(part).textContent));
@@ -127,8 +127,9 @@ function opened(more = {}) {
 test("the picker shows every agent's model and effort at once, what the settings give told apart from what was chosen", () => {
   const { body, picker, rows } = opened({ tiers: { review: { model: MODELS[2], effort: "max" } } });
   picker.open("effort");
-  assert.deepEqual(rows(), [["Opus 5.5", "High"], ["Default model", "Default"], ["gpt-5", "Max"], ["Sonnet 5", "Low"]]);
-  assert.deepEqual(body.querySelectorAll(".grid-row").map((row) => row.classList.contains("shared")), [false, true, false, true]);
+  assert.deepEqual(rows(), [["Opus 5.5", "High"], ["Sonnet 5", "Low"], ["Opus 5.5", "High"], ["Sonnet 5", "Low"], ["gpt-5", "Max"]]);
+  assert.deepEqual(body.querySelectorAll(".grid-row").map((row) => row.classList.contains("shared")), [false, true, true, true, false]);
+  assert.deepEqual(body.querySelectorAll(".grid-stage").map((each) => each.textContent), ["Plan", "Build"]);
   picker.paint();
   assert.equal(picker.button.querySelectorAll(".pick-others")[0].children.length, 1);
   assert.equal(picker.button.dataset.tip, "Review: gpt-5 Max");
@@ -137,14 +138,14 @@ test("the picker shows every agent's model and effort at once, what the settings
 test("a model is chosen in a list over the grid, which stays open, and the settings' default clears the choice", () => {
   const { body, local, picker, rows, listed } = opened();
   picker.open("effort");
-  body.querySelectorAll(".grid-model")[2].click();
-  assert.deepEqual(listed(), ["Default", "Opus 5.5", "Sonnet 5", "gpt-5"]);
+  body.querySelectorAll(".grid-model")[4].click();
+  assert.deepEqual(listed(), ["Default", "No model", "Opus 5.5", "Sonnet 5", "gpt-5"]);
   assert.equal(body.querySelectorAll(".sel").length, 2);
-  body.querySelectorAll(".sel-row")[3].click();
+  body.querySelectorAll(".sel-row")[4].click();
   assert.equal(body.querySelectorAll(".sel").length, 1);
   assert.deepEqual(local.tiers, { review: { model: MODELS[2] } });
-  assert.equal(rows()[2][0], "gpt-5");
-  body.querySelectorAll(".grid-model")[2].click();
+  assert.equal(rows()[4][0], "gpt-5");
+  body.querySelectorAll(".grid-model")[4].click();
   body.querySelectorAll(".sel-row")[0].click();
   assert.deepEqual(local.tiers, {});
   picker.open("model");
@@ -164,9 +165,9 @@ test("leaving the list keeps the grid, and closing the grid closes the list over
 test("the dots of an agent move with the arrows, and an effort equal to the settings' is no choice", () => {
   const { body, local, picker } = opened();
   picker.open("effort");
-  const small = body.querySelectorAll(".grid-dots")[3];
+  const small = body.querySelectorAll(".grid-dots")[1];
   press(small, "ArrowRight");
-  assert.deepEqual(local.tiers, { small: { effort: "medium" } });
+  assert.deepEqual(local.tiers, { plan_small: { effort: "medium" } });
   press(small, "Home");
   assert.deepEqual(local.tiers, {});
   press(body.querySelectorAll(".grid-dots")[0], "End");
