@@ -14,6 +14,7 @@ pub fn openai() -> Prices {
         usd(i, o, r, written(i)).over(272_000, ti, to, tr, written(ti))
     };
     let mut table = vec![
+        one("gpt-6.3-astra", tiered(8.0, 40.0, 0.4, 16.0, 60.0, 0.8)),
         one("gpt-6.2-astra", tiered(8.0, 40.0, 0.4, 16.0, 60.0, 0.8)),
         one("gpt-6.2-sol", tiered(2.0, 10.0, 0.1, 4.0, 15.0, 0.2)),
         one("gpt-6-astra", tiered(10.0, 50.0, 1.0, 20.0, 75.0, 2.0)),

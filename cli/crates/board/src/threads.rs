@@ -132,10 +132,11 @@ impl Board {
         &self,
         call: &Call,
         card: &Card,
-        (only, requested): (Option<&str>, bool),
+        (only, requested): (Option<&[String]>, bool),
     ) -> Told {
         let threads = read_all(&card.0);
-        let wanted = |each: &&Thread| each.pending() && only.is_none_or(|only| only == each.id);
+        let wanted =
+            |each: &&Thread| each.pending() && only.is_none_or(|only| only.contains(&each.id));
         let pending: Vec<&Thread> = threads.iter().filter(wanted).collect();
         if pending.is_empty() {
             return Err(refuse(400, NOTHING));

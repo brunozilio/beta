@@ -6,12 +6,12 @@ use crate::people::Person;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks;
 use crate::threads::{Changed, changed, matched, raised};
-use crate::value::{figure, list, set, string, text, whole, within};
+use crate::value::{figure, holds, list, set, string, text, whole, within};
 use json::Value;
 
 const ID: usize = 64;
-const GONE: &str = "that point of the second opinion is gone; reload the review";
-const MOVED: &str = "that code changed since the second opinion; ask again";
+const GONE: &str = "that point is gone; reload the review";
+const MOVED: &str = "that code changed since it was read; ask again";
 const ACT: &str = "send, ignore or bring back a point of the second opinion";
 
 fn within_findings<T>(card: &mut Card, work: impl FnOnce(&mut Vec<Value>) -> T) -> Option<T> {
@@ -93,6 +93,32 @@ fn raise(card: &mut Card, id: &str, lines: &[Changed], person: &Person) -> Resul
     Ok(thread)
 }
 
+fn raise_open(
+    card: &mut Card,
+    diff: &str,
+    lines: &[Changed],
+    person: &Person,
+) -> Result<Vec<String>, Refused> {
+    let mut changed = card.clone();
+    followed(&mut changed, diff);
+    let held = changed.0.get(KEY);
+    let open: Vec<String> = held
+        .map_or(&[][..], |held| list(held, "findings"))
+        .iter()
+        .filter(|each| text(each, "state") == "open" && !holds(each.get("gone")))
+        .map(|each| text(each, "id").to_string())
+        .collect();
+    if open.is_empty() {
+        return Err(refuse(409, MOVED));
+    }
+    let raised = open
+        .iter()
+        .map(|id| raise(&mut changed, id, lines, person))
+        .collect::<Result<Vec<String>, Refused>>()?;
+    *card = changed;
+    Ok(raised)
+}
+
 fn put_away(card: &mut Card, id: &str, (from, to): (&str, &str)) -> Result<(), Refused> {
     finding(card, id, |found| {
         if text(found, "state") == from {
@@ -102,23 +128,30 @@ fn put_away(card: &mut Card, id: &str, (from, to): (&str, &str)) -> Result<(), R
 }
 
 impl Board {
-    fn fixed(&self, call: &Call, card: &Card, id: &str) -> Told {
-        let lines = changed(&tasks::changes(&self.flow.programs, card));
+    fn fixed(&self, call: &Call, card: &Card, id: Option<&str>) -> Told {
+        let diff = tasks::changes(&self.flow.programs, card);
+        let lines = changed(&diff);
         let store = &self.flow.store;
-        let raised = store.edit(call.id, |card| raise(card, id, &lines, call.person));
-        let thread = raised.ok_or_else(|| refuse(404, GONE))??;
+        let raised = store.edit(call.id, |card| match id {
+            Some(id) => raise(card, id, &lines, call.person).map(|thread| vec![thread]),
+            None => raise_open(card, &diff, &lines, call.person),
+        });
+        let threads = raised.ok_or_else(|| refuse(404, GONE))??;
         store.put(call.id);
         let card = store.get(call.id).ok_or_else(|| refuse(404, GONE))?;
-        self.sent_threads(call, &card, (Some(&thread), false))
+        self.sent_threads(call, &card, (Some(&threads), false))
     }
 
     pub(super) fn found_call(&self, call: &Call, card: &Card) -> Told {
+        if text(&call.body, "act") == "fixall" {
+            return self.fixed(call, card, None);
+        }
         let id = text(&call.body, "finding");
         if id.is_empty() || id.len() > ID {
             return Err(refuse(400, GONE));
         }
         let away = match text(&call.body, "act") {
-            "fix" => return self.fixed(call, card, id),
+            "fix" => return self.fixed(call, card, Some(id)),
             "ignore" => ("open", "ignored"),
             "restore" => ("ignored", "open"),
             _ => return Err(refuse(400, ACT)),

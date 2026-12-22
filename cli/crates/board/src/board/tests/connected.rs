@@ -47,7 +47,10 @@ fn squad(folder: &crate::testing::Scratch, board: &Board, name: &str) -> String 
 
 #[test]
 fn an_app_gets_only_what_was_granted_and_what_the_person_s_role_allows() {
-    let Bench { board, .. } = bench("granted");
+    let Bench {
+        board,
+        folder: _kept,
+    } = bench("granted");
     let all = names(&board, &admin(), &scope(&GROUPS, None));
     assert!(all.contains(&"merge_task".to_string()) && all.contains(&"list_people".to_string()));
     let seen = names(&board, &admin(), &scope(&[Group::See], None));
@@ -111,7 +114,10 @@ fn what_an_app_does_is_noted_with_its_name() {
 
 #[test]
 fn what_is_used_less_is_found_by_its_words_and_run_by_what_it_does() {
-    let Bench { board, .. } = bench("found");
+    let Bench {
+        board,
+        folder: _kept,
+    } = bench("found");
     let whole = scope(&GROUPS, None);
     let few = board.tools(&admin(), &whole);
     assert!(few.len() < 30, "{}", few.len());
@@ -141,5 +147,23 @@ fn what_is_used_less_is_found_by_its_words_and_run_by_what_it_does() {
         ),
     );
     assert!(refused.unwrap_err().contains("was not allowed"));
+    board.stop();
+}
+
+#[test]
+fn a_task_an_app_creates_is_worked_on_in_the_person_s_language() {
+    let Bench {
+        board,
+        folder: _kept,
+    } = bench("app tongue");
+    let whole = scope(&GROUPS, None);
+    let make = || {
+        let made = used(&board, &whole, ("create_task", r#"{"description":"x"}"#)).unwrap();
+        let card = board.flow.store.get(text(&made, "id")).unwrap();
+        card.text("language").to_string()
+    };
+    assert_eq!(make(), "");
+    board.people.speak("ana", "pt").unwrap();
+    assert_eq!(make(), "pt");
     board.stop();
 }

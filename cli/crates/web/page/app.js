@@ -1,7 +1,7 @@
 import { drawing, el, field, logo, post } from "./dom.js";
 import { watchFocus } from "./focus.js";
 import { endedNote } from "./kept.js";
-import { KEPT, speaking } from "./language.js";
+import { settle, speaking, wanted } from "./language.js";
 import { recognized } from "./passkey.js";
 import { enterBoard, keepPlace } from "./place.js";
 import { asksAccess, permitting } from "./authorize.js";
@@ -11,14 +11,16 @@ const root = document.getElementById("app");
 
 let tries = 0;
 
+const told = async () => (await fetch(`/api/me?language=${encodeURIComponent(wanted())}`)).json();
+
 async function begin(step = entering) {
   const code = new URLSearchParams(location.hash.slice(1)).get("code");
   if (code) {
     history.replaceState(null, "", location.pathname + location.search);
     await post("/api/enter", { code });
   }
-  const language = localStorage.getItem(KEPT) || navigator.language || "";
-  const me = await (await fetch(`/api/me?language=${encodeURIComponent(language)}`)).json();
+  let me = await told();
+  if (me.name !== null && (await settle(me))) me = await told();
   const brand = me.brand.charAt(0).toUpperCase() + me.brand.slice(1);
   document.documentElement.lang = me.language;
   document.title = brand;

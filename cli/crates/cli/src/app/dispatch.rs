@@ -39,9 +39,9 @@ pub fn run() -> Result<(), String> {
 type Done = Result<(), String>;
 
 fn printed(args: &[String]) -> Result<Option<Done>, String> {
-    if let Some(language) = crate::print::accounts::asked(args)? {
+    if let Some(wanted) = crate::print::accounts::asked(args)? {
         let loaded = super::plugins::added(Vec::new(), &home()?);
-        return Ok(Some(crate::print::accounts::run(loaded, &language)));
+        return Ok(Some(crate::print::accounts::run(loaded, &wanted)));
     }
     if let Some(asked) = crate::print::title::asked(args)? {
         let loaded = super::plugins::added(Vec::new(), &home()?);

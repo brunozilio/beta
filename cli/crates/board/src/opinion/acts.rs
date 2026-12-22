@@ -12,6 +12,7 @@ pub fn of(call: &Call) -> Option<Act> {
         ("POST /api/cards/:id/opinion", _) => ("second opinion request", vec![named("model")]),
         ("DELETE /api/cards/:id/opinion", _) => ("second opinion cancel", Vec::new()),
         (_, "fix") => ("finding send", vec![named("finding")]),
+        (_, "fixall") => ("finding send all", Vec::new()),
         (_, "restore") => ("finding reopen", vec![named("finding")]),
         (_, "ignore") => ("finding dismiss", vec![named("finding")]),
         _ => ("finding change", vec![named("finding")]),

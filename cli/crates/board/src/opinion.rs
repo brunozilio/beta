@@ -34,11 +34,11 @@ const KEY: &str = "opinion";
 const PRINT: usize = 16;
 const ERROR: usize = 400;
 const LEFT: &str = "The server stopped during the second opinion; ask again";
-const LATE: &str = "the second opinion took too long; ask again or choose another model";
+const LATE: &str = "the reading took too long; ask again or choose another model";
 const BUSY: &str = "a second opinion is already being read; wait for it or stop it";
 const WORKING: &str = "wait for the agent to finish, then ask for a second opinion";
 const UNCHANGED: &str = "there are no changes to read yet";
-const HUGE: &str = "these changes are too big for a second opinion; review them by hand";
+const HUGE: &str = "these changes are too big for a model to read; review them by hand";
 const UNKNOWN: &str = "choose one of the models offered for the second opinion";
 
 pub(crate) struct Reading {

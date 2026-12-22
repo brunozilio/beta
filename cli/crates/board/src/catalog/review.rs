@@ -221,13 +221,17 @@ pub const ALL: &[Action] = &[
         "POST /api/cards/:id/finding",
         "settle_finding",
         (Group::Work, Effect::Changes),
-        "Send a finding of the second opinion to the agent, ignore it or bring it back.",
+        "Send a finding of the second opinion to the agent, or all of them, ignore one or bring it back.",
         &[
             TASK,
-            must("finding", Kind::Text, "The finding's id"),
+            may(
+                "finding",
+                Kind::Text,
+                "The finding's id; not needed with fixall",
+            ),
             must(
                 "act",
-                Kind::Pick(&["fix", "ignore", "restore"]),
+                Kind::Pick(&["fix", "fixall", "ignore", "restore"]),
                 "What to do with it",
             ),
         ],

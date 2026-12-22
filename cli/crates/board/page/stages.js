@@ -1,4 +1,6 @@
 import { FILLED, STAGES, columnsOf } from "./cardview.js";
+import { brandOf } from "./logos.js";
+import { alone, readingName } from "./models.js";
 import { conflicted, delivering, eventOf, cleared, doubts, finishing, fixingOf, inReview, isOpen, merged, pullNext, pullsOf, readingNow } from "./pulls.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
@@ -130,12 +132,13 @@ function buildStage(card, when) {
   return steps.map((each) => ({ ...each, state: when === "past" ? "done" : when === "next" && each.state !== "done" ? "todo" : each.state }));
 }
 
-function opinionStep(card) {
+export function opinionStep(card) {
   if (!card.gate || !card.opinion) return [];
-  if (readingNow(card)) return [step(t("Second opinion"), "work")];
-  if (card.opinion.state === "failed") return [step(t("Second opinion"), "fail")];
-  if (doubts(card)) return [step(t("Second opinion"), "need")];
-  return cleared(card) ? [step(t("Second opinion"), "done")] : [];
+  const told = (state) => [{ ...step(readingName(card.opinion), state), brand: alone(card.opinion) ? brandOf(card.opinion.model) : "" }];
+  if (readingNow(card)) return told("work");
+  if (card.opinion.state === "failed") return told("fail");
+  if (doubts(card)) return told("need");
+  return cleared(card) ? told("done") : [];
 }
 
 function reviewStage(card, when, live) {

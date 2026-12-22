@@ -100,9 +100,14 @@ export function createPullBlock({ id, read = () => null, onReview = null, opens 
       return h("button.btn", { type: "button", "data-focus": `pull:${next}`, "aria-disabled": "true", "aria-description": why, "data-tip": why, "data-side": "top" }, FIXES[next]());
     }
     if (FIXES[next]) return button(planWaits(card) ? "" : ".primary", next, () => act(next, () => askFix(id, next)), FIXES[next]());
-    const review = next === "review" && onReview ? button(".primary", "review", () => onReview(), t("Review")) : null;
-    const skips = Boolean(card.gate) && (next === "review" || next === "reading");
-    return [review, isOpen(card.pull) && (next === "merge" || skips) ? merging(next === "merge" ? ".primary" : "") : null];
+    const review = next === "review" && onReview ? button(".primary", "review", () => onReview(), t("Review|verb")) : null;
+    if (next === "merge" && isOpen(card.pull)) return merging(".primary");
+    return [review, onReview ? skip(card, next) : null];
+  }
+
+  function skip(card = cardOf(id), next = shown) {
+    const skips = card?.gate && isOpen(card.pull) && (next === "review" || next === "reading");
+    return skips && state.may.drive ? merging(".ghost") : null;
   }
 
   function merging(look) {
@@ -110,6 +115,7 @@ export function createPullBlock({ id, read = () => null, onReview = null, opens 
     const go = button(look, "merge", merge, busy === "merge" ? t("Merging…") : short);
     go.setAttribute("data-tip", long);
     go.setAttribute("data-side", "top");
+    method.classList.toggle("ghost", look === ".ghost");
     return h("div.pl-merge", { role: "group", "aria-label": t("Merge") }, go, method);
   }
 
@@ -127,12 +133,12 @@ export function createPullBlock({ id, read = () => null, onReview = null, opens 
     drawn = whole;
     const action = [actionOf(card, next)].flat().filter(Boolean);
     keepFocus(element, () => replace(element, pulls.map((pull) => [headOf(pull), listOf(linesOf(pull, next === "fixing" ? card.fixing.what : ""))]), action.length ? h("div.pl-next", {}, action) : null));
-    if (element.contains(method)) return;
+    if (method.isConnected) return;
     shut?.(false);
     shut = null;
   }
 
   const reviews = () => !element.hidden && shown === "review" && Boolean(onReview && state.may.drive);
 
-  return { element, update, reviews, acts: () => Boolean(element.querySelector(".btn.primary")), merge: () => shown === "merge" && merge() };
+  return { element, update, reviews, skip: () => skip(), acts: () => Boolean(element.querySelector(".btn.primary")), merge: () => shown === "merge" && merge() };
 }

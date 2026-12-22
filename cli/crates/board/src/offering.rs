@@ -196,8 +196,10 @@ impl Board {
             let fields = tool.fields.iter().filter(move |field| field.place == place);
             fields.filter_map(|field| Some((field.name, given.get(field.name)?.clone())))
         };
+        let language = Some(self.people.language(&person.id));
+        let language = language.filter(|language| !language.is_empty());
         let query = of(Place::Query)
-            .chain([("language", string("en"))])
+            .chain(language.map(|language| ("language", string(language))))
             .map(|(name, value)| format!("{name}={}", encoded(&said(Some(&value)))));
         let mut body = object(of(Place::Body).collect());
         if let Some(squad) = scope.squad.as_ref().filter(|_| tool.name == CREATE) {

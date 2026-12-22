@@ -3,6 +3,7 @@ use super::browsers::Browsers;
 use super::directory::{Kept, provisioning, standing, token};
 use super::documents::Documents;
 use super::ledger::Signed;
+use super::people::Roll;
 use super::settings::{Settings, settings};
 use super::{company, kept};
 use crate::app::launcher;
@@ -214,6 +215,7 @@ impl Served {
             provisioned,
             noted: self.noted(),
             board: shown,
+            people: Some(Arc::new(Roll::at(&self.home))),
             terminals: Some(self.terminals(root)),
             browsers,
             documents: Some(Arc::new(Documents)),

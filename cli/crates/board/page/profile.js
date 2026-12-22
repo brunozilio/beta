@@ -1,4 +1,4 @@
-import { KEPT, LANGUAGES, translated } from "/own/language.js";
+import { keep, LANGUAGES, translated } from "/own/language.js";
 import { learnMe, respoken, setTheme, state, THEMES } from "./app.js";
 import { avatar, keepPicture, pictureOf, squarePhoto } from "./avatar.js";
 import { h, replace } from "./dom.js";
@@ -61,8 +61,9 @@ export function mountProfile(box, ctx) {
   }
 
   async function speak(code) {
-    if (code === language()) return;
-    localStorage.setItem(KEPT, code);
+    if (!(await ctx.ask("PUT", "/api/me/language", { language: code }))) return;
+    keep(code);
+    if (code === language()) return saved.say();
     await respoken();
   }
 

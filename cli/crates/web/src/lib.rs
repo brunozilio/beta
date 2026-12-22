@@ -12,6 +12,7 @@ mod pages;
 mod passkeys;
 mod sign_on;
 mod site;
+mod speaking;
 mod terminals;
 mod wording;
 

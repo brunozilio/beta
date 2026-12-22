@@ -591,8 +591,6 @@ Clean up|start	Ripulisci
 What should {} build first?	Cosa deve creare {} per primo?
 Answer|verb	Rispondi
 Plan|verb	Pianifica
-Agrees on {} of {} clusters	Concorda su {} gruppi su {}
-Agrees on {} of {} files	Concorda su {} file su {}
 Ask again	Chiedi di nuovo
 Ask {} to fix	Correggi con {}
 Ignore	Ignora
@@ -1007,3 +1005,6 @@ Approve and deliver	Approvare e consegnare
 Manage the server	Gestire il server
 connected an app	ha collegato un’app
 disconnected an app	ha scollegato un’app
+Review|verb	Rivedi
+Fix all	Correggi tutto
+sent every finding to be fixed	ha inviato tutti i rilievi da correggere

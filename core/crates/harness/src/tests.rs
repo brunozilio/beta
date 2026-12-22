@@ -2000,6 +2000,50 @@ fn the_plan_limits_of_the_current_provider_are_read_in_the_language_asked_or_the
     );
 }
 
+fn access_kept() -> Option<String> {
+    let auth = signins().get("listed").and_then(|config| config.auth);
+    auth.map(|auth| auth.access_token)
+}
+
+#[test]
+fn the_plan_limits_of_a_provider_renew_an_expired_sign_in_once_and_save_it() {
+    let world = World::default();
+    signins().sign("listed", tokens("old", "r"));
+    let host = world.host();
+    let session = Session::open(parts(), &host).unwrap();
+    world.bench.reply(401, "expired");
+    world.bench.reply(200, "fresh");
+    world.bench.reply(200, r#"{"week":12.0}"#);
+    let plan = session.plan_limits_of("listed", "en").unwrap();
+    assert_eq!(plan.windows[0].used_percent, 12.0);
+    assert_eq!(access_kept().as_deref(), Some("fresh"));
+    signins().sign("listed", tokens("old", "r"));
+    world.bench.reply(401, "expired");
+    world.bench.reply(200, "newer");
+    world.bench.reply(401, "still refused");
+    let refused = session.plan_limits_of("listed", "en").unwrap_err();
+    assert!(refused.contains("HTTP 401"), "{refused}");
+    assert_eq!(access_kept().as_deref(), Some("newer"));
+}
+
+#[test]
+fn the_plan_limits_of_a_provider_renew_nothing_when_the_sign_in_is_not_what_failed() {
+    let world = World::default();
+    signins().sign("listed", tokens("old", "r"));
+    let host = world.host();
+    let session = Session::open(parts(), &host).unwrap();
+    world.bench.reply(500, "down");
+    world.bench.reply(200, r#"{"week":12.0}"#);
+    let refused = session.plan_limits_of("listed", "en").unwrap_err();
+    assert!(refused.contains("HTTP 500"), "{refused}");
+    assert!(session.plan_limits_of("listed", "en").is_ok());
+    assert_eq!(access_kept().as_deref(), Some("old"));
+    world.bench.reply(401, "expired");
+    let lost = session.plan_limits_of("listed", "en").unwrap_err();
+    assert!(lost.contains("sign in again"), "{lost}");
+    assert_eq!(access_kept().as_deref(), Some("old"));
+}
+
 struct Drive;
 
 impl Tool for Drive {

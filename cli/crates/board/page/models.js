@@ -9,6 +9,10 @@ export function modelLabel(model) {
   return `${name} ${found[2]}${found[3] ? `.${found[3]}` : ""}`;
 }
 
+export const alone = (opinion) => opinion?.by?.id === "server";
+
+export const readingName = (opinion) => (alone(opinion) ? modelLabel(opinion.model) : t("Second opinion"));
+
 export function modelChoices(ids) {
   const twice = (id) => ids.filter((each) => brandOf(each) === brandOf(id) && modelLabel(each) === modelLabel(id)).length > 1;
   return ids.map((id) => ({ value: id, title: twice(id) ? id.replace(/^[^:]*:/, "") : modelLabel(id) }));

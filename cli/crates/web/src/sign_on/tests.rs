@@ -72,6 +72,7 @@ fn site(posted: bool) -> Server {
     serve(Site {
         documents: None,
         calls: crate::Calls::default(),
+        people: None,
         browsers: None,
         terminals: None,
         address: "127.0.0.1:0".to_string(),

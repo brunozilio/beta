@@ -15,6 +15,7 @@ export function markFor(each) {
 function noteOf(row) {
   if (row.kind === "hub") return { text: row.hub.pending && !row.hub.pending.problem ? t("Waiting for approval") : row.hub.login || "" };
   if (row.kind === "tool") return { text: row.tool.address || "" };
+  if (row.account.reading) return { text: t("Loading…") };
   if (row.account.error) return { text: row.account.error, look: ".bad" };
   const most = fullest(row.account.windows);
   if (most && nearLimit(most.used)) return { text: `${most.label}: ${shareOf(most.used)}%`, look: ".hot" };
@@ -53,8 +54,13 @@ function signing(pending, does) {
   ];
 }
 
+function summed(account) {
+  if (account.reading) return t("Loading…");
+  return [account.plan, account.calls === undefined ? "" : spentOf(account)].filter(Boolean).join(" · ");
+}
+
 export function accountDetail(row, can, does) {
   if (row.hub?.pending) return h("div.set-detail", {}, signing(row.hub.pending, does));
   const account = row.account;
-  return h("div.set-detail", {}, account ? [(account.windows || []).map(windowRow), h("p.set-quiet", {}, [account.plan, spentOf(account)].filter(Boolean).join(" · "))] : null, doing(row, can, does));
+  return h("div.set-detail", {}, account ? [(account.windows || []).map(windowRow), h("p.set-quiet", {}, summed(account))] : null, doing(row, can, does));
 }

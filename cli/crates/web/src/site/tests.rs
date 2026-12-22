@@ -1,11 +1,11 @@
 use super::{POLICY, Site, serve};
 use crate::directory::Provisioned;
 use crate::door::Door;
-use access::{Admitted, Begun, Identity, Principal, Role, SignOn};
+use access::{Admitted, Begun, Identity, Member, People, Principal, Profile, Role, SignOn};
 use httpd::Server;
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 struct One;
@@ -95,6 +95,7 @@ fn site_with(url: Option<&str>, door: Door) -> Server {
         }),
         noted: Box::new(|_, _| {}),
         board: None,
+        people: Some(Arc::new(Spoken::default())),
         terminals: None,
     });
     server.unwrap()
@@ -341,5 +342,98 @@ fn a_person_signs_out_of_their_other_devices_and_stays_on_this_one() {
     assert!(others(HERE, &here).contains(r#"{"ended":1}"#));
     assert!(me(&here).contains(r#""name":"ana""#) && me(&there).contains(r#""name":null"#));
     assert!(others(HERE, &there).starts_with("HTTP/1.1 401"));
+    server.stop();
+}
+
+#[derive(Default)]
+struct Spoken(Mutex<Vec<(String, String)>>);
+
+impl People for Spoken {
+    fn all(&self) -> Vec<Member> {
+        Vec::new()
+    }
+
+    fn assign(&self, _: &str, _: Role) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn admit(&self, _: &str, _: bool) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn invite(&self, _: &str, _: Role) -> Result<String, String> {
+        Ok(String::new())
+    }
+
+    fn profiles(&self) -> Vec<Profile> {
+        let kept = self.0.lock().unwrap();
+        let each = |(id, language): &(String, String)| Profile {
+            id: id.clone(),
+            language: language.clone(),
+            ..Profile::default()
+        };
+        kept.iter().map(each).collect()
+    }
+
+    fn present(&self, _: &str, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn photo(&self, _: &str) -> Option<Vec<u8>> {
+        None
+    }
+
+    fn portray(&self, _: &str, _: Option<(&[u8], &str)>) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn set_email(&self, _: &str, _: &str) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn speak(&self, id: &str, language: &str) -> Result<(), String> {
+        let mut kept = self.0.lock().unwrap();
+        kept.retain(|(each, _)| each != id);
+        kept.push((id.to_string(), language.to_string()));
+        Ok(())
+    }
+}
+
+#[test]
+fn a_person_s_saved_language_wins_over_the_browser_s_and_only_they_change_it() {
+    let server = site(None);
+    let origin = format!("http://127.0.0.1:{}", server.port);
+    let host = format!("127.0.0.1:{}", server.port);
+    let me = |cookie: &str| {
+        let head = format!("GET /api/me?language=en HTTP/1.1\r\nHost: {host}\r\nCookie: {cookie}");
+        asked(&server, &head, "")
+    };
+    let put = |cookie: &str, origin: &str, body: &str| {
+        let head = format!(
+            "PUT /api/me/language HTTP/1.1\r\nHost: {host}\r\nOrigin: {origin}\r\nCookie: {cookie}"
+        );
+        asked(&server, &head, body)
+    };
+    let cookie = cookie(&asked(&server, &entering(&host, &origin), ANA));
+    let before = me(&cookie);
+    assert!(before.contains(r#""language":"en""#) && before.contains(r#""saved":false"#));
+    assert!(put("", &origin, r#"{"language":"pt"}"#).starts_with("HTTP/1.1 401"));
+    let evil = put(&cookie, "https://evil.example", r#"{"language":"pt"}"#);
+    assert!(evil.starts_with("HTTP/1.1 403"));
+    for wrong in [
+        r#"{"language":"tlh"}"#,
+        r#"{"language":"pt-BR"}"#,
+        "{}",
+        "x",
+    ] {
+        let told = put(&cookie, &origin, wrong);
+        assert!(told.starts_with("HTTP/1.1 400"), "{wrong} {told}");
+    }
+    assert!(me(&cookie).contains(r#""saved":false"#));
+    assert!(put(&cookie, &origin, r#"{"language":"pt"}"#).starts_with("HTTP/1.1 200"));
+    let after = me(&cookie);
+    assert!(after.contains(r#""language":"pt""#) && after.contains(r#""saved":true"#));
+    let outside = me("");
+    assert!(outside.contains(r#""language":"en""#) && outside.contains(r#""saved":false"#));
     server.stop();
 }

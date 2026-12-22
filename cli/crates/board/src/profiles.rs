@@ -2,6 +2,7 @@ use crate::board::Board;
 use crate::people::Person;
 use crate::portrait::{self, LARGEST};
 use crate::routes::{Call, Refused, Told, refuse};
+use crate::showing::Showing;
 use crate::value::{object, string, text};
 use crate::web::asked;
 use access::{People, Profile};
@@ -72,6 +73,15 @@ fn conflict(why: String) -> Refused {
 }
 
 impl Board {
+    pub(crate) fn spoken(&self, call: &Call) -> Value {
+        let saved = Showing::known(&self.people.language(&call.person.id));
+        let mut told = saved.unwrap_or_else(|| Showing::asked(call.query)).words();
+        if let Value::Object(fields) = &mut told {
+            fields.push(("saved".to_string(), Value::Bool(saved.is_some())));
+        }
+        told
+    }
+
     fn photo_call(&self, call: &Call) -> Told {
         let id = asked(call.query, "id").unwrap_or_default();
         if call.person.alone && id != call.person.id {

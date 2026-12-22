@@ -118,3 +118,6 @@ impl Provider for Kiro {
 
 #[cfg(test)]
 mod testing;
+
+#[cfg(test)]
+mod tests;

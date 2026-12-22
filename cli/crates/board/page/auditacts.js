@@ -124,6 +124,7 @@ const ACTS = {
   "second opinion request": () => t("asked for a second opinion"),
   "second opinion cancel": () => t("cancelled the second opinion"),
   "finding send": () => t("sent a finding to be fixed"),
+  "finding send all": () => t("sent every finding to be fixed"),
   "finding reopen": () => t("reopened a finding"),
   "finding dismiss": () => t("dismissed a finding"),
   "finding change": () => t("changed a finding"),

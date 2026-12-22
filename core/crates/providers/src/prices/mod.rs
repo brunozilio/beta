@@ -79,25 +79,6 @@ pub fn merge(parts: Vec<Prices>) -> Prices {
     Prices(merged)
 }
 
-pub fn short_writes(prices: Prices) -> Prices {
-    let short = |rates: &mut Rates| {
-        if let CacheWrite::Timed { short, .. } = rates.cache_write {
-            rates.cache_write = CacheWrite::Flat(short);
-        }
-    };
-    let mut prices = prices;
-    for (_, dated) in &mut prices.0 {
-        for each in dated {
-            short(&mut each.price.rates);
-            each.price
-                .tiers
-                .iter_mut()
-                .for_each(|tier| short(&mut tier.rates));
-        }
-    }
-    prices
-}
-
 pub fn with_suffixes(prices: Prices, suffixes: &[&str]) -> Prices {
     let mut out = Vec::new();
     for (model, dated) in prices.0 {

@@ -34,6 +34,7 @@ pub fn page(path: &str) -> Option<Page> {
         "/own/dom.js" => (SCRIPT, include_str!("../page/dom.js")),
         "/own/kept.js" => (SCRIPT, include_str!("../page/kept.js")),
         "/own/place.js" => (SCRIPT, include_str!("../page/place.js")),
+        "/own/storage.js" => (SCRIPT, include_str!("../page/storage.js")),
         "/own/theme.js" => (SCRIPT, include_str!("../page/theme.js")),
         _ => return None,
     };
