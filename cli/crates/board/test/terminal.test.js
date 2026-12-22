@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createLog } from "../page/logview.js";
+import { createLog } from "../page/terminal.js";
 import { fakeDom } from "./fakedom.js";
 
 fakeDom();
