@@ -59,5 +59,6 @@ export function stayed(ms) {
 
 export function lateSaid({ spent, typical }) {
   const hours = spent >= HOUR && spent < 2 * DAY;
-  return t("Here {}, usually {}", hours ? t("{}h", Math.floor(spent / HOUR)) : stayed(spent), stayed(typical));
+  const whole = (time) => time.replaceAll(" ", "\u00a0");
+  return t("Here {}, usually {}", whole(hours ? t("{}h", Math.floor(spent / HOUR)) : stayed(spent)), whole(stayed(typical)));
 }

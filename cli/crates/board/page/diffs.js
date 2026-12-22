@@ -1,14 +1,24 @@
 import { api, state } from "./app.js";
 
 const FRESH = 2500;
+const asking = new Map();
 
 export function docOf(id) {
   return state.docs[id] || (state.docs[id] = { expanded: new Set(), diff: null, map: null, diffError: "", diffAt: 0, hot: 0, feedback: "", open: {}, stage: -1, reach: -1, picked: null });
 }
 
-export async function loadDiff(id, force = false) {
+export function loadDiff(id, force = false) {
+  const waiting = asking.get(id);
+  if (waiting && !force) return waiting.work;
+  if (waiting) return (waiting.next ||= waiting.work.then(() => loadDiff(id, true)));
+  if (!force && Date.now() - docOf(id).diffAt < FRESH) return Promise.resolve(false);
+  const work = fetched(id).finally(() => asking.delete(id));
+  asking.set(id, { work, next: null });
+  return work;
+}
+
+async function fetched(id) {
   const doc = docOf(id);
-  if (!force && Date.now() - doc.diffAt < FRESH) return false;
   doc.diffAt = Date.now();
   const found = await api("GET", `/api/cards/${id}/diff`).then(
     (answer) => ({ diff: answer.diff ?? "", map: answer.map ?? null }),

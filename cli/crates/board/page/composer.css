@@ -52,6 +52,9 @@
 .dock-mark.need { color: var(--wait); }
 .dock-mark.fail { color: var(--stop); }
 .dock-mark.pull { color: var(--pass); }
+.dock-mark.pull.failing { color: var(--stop); }
+.dock-mark.pull.pending, .dock-mark.pull.closed { color: var(--text-3); }
+.dock-mark.pull.merged { color: var(--merged); }
 
 .dock {
   position: relative;

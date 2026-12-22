@@ -171,7 +171,7 @@ function createSlot(pane, place) {
 
   function phoneGroups() {
     const view = now();
-    const { prev, next } = neighbours(state.cards, pane.id);
+    const { prev, next } = neighbours(state, pane.id);
     return headGroups({
       views: entry ? VIEWS.filter((each) => each.needs === entry.needs && each.ready(pane.id)) : [],
       look: pane.look,

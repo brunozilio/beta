@@ -321,7 +321,7 @@ export function mountSession(root, id, tools, pane) {
   }
 
   function hopTask(by) {
-    const { prev, next } = neighbours(state.cards, id);
+    const { prev, next } = neighbours(state, id);
     const target = by < 0 ? prev : next;
     if (target) pane.show(target.id);
   }
@@ -361,7 +361,7 @@ export function mountSession(root, id, tools, pane) {
     const reach = reachOf(card);
     const tone = view.stage === reach ? toneOf(card, stages[reach]) : "";
     replace(pane.stepper, stageHop({ stages, at: view.stage, reach, tone, onStep: stepStage }));
-    replace(tools, taskHop({ ...neighbours(state.cards, id), onHop: hopTask }));
+    replace(tools, taskHop({ ...neighbours(state, id), onHop: hopTask }));
   }
 
   function paintFrame(card) {

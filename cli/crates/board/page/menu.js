@@ -118,7 +118,7 @@ function put(box, anchor, side, fit) {
 
 export function toggleMenu(options) {
   if (shown && shown.anchor === options.anchor) return shown.close(true);
-  openMenu(options);
+  return openMenu(options);
 }
 
 export function openMenu({ anchor, label, groups: given, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false, keep = false, width = 0 }) {

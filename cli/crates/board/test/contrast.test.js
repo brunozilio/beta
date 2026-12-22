@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const css = (name) => readFileSync(new URL(`../page/${name}.css`, import.meta.url), "utf8");
+const tokensOf = (block) => Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]));
+const [dark, light] = [/:root \{([^}]*)\}/, /\[data-theme="light"\] \{([^}]*)\}/].map((block) => tokensOf(css("styles").match(block)[1]));
+const themes = { dark, light: { ...dark, ...light } };
+
+function colour(theme, name) {
+  const value = themes[theme][name];
+  const named = value.match(/^var\((--[\w-]+)\)$/);
+  if (named) return colour(theme, named[1]);
+  if (value.startsWith("#")) return [1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16));
+  return value.match(/[\d.]+/g).map(Number);
+}
+
+const over = ([r, g, b, a = 1], under) => [r, g, b].map((part, at) => part * a + under[at] * (1 - a));
+const linear = (part) => (part / 255 <= 0.04045 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4);
+const luminance = (rgb) => 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
+
+function contrast(text, ground) {
+  const [low, high] = [luminance(text), luminance(ground)].sort((a, b) => a - b);
+  return (high + 0.05) / (low + 0.05);
+}
+
+for (const theme of ["dark", "light"]) {
+  test(`an unread count reads on its own tint in the ${theme} theme`, () => {
+    const text = colour(theme, "--unread");
+    for (const ground of ["--bg-panel", "--bg-page"]) assert.ok(contrast(text, over([...text, 0.18], colour(theme, ground))) >= 4.5, ground);
+  });
+
+  test(`a function's name reads on added and removed lines in the ${theme} theme`, () => {
+    for (const line of ["--diff-add-bg", "--diff-del-bg"]) for (const ground of ["--bg-card", "--bg-panel"]) assert.ok(contrast(colour(theme, "--syn-fn"), over(colour(theme, line), colour(theme, ground))) >= 4.5, `${line} ${ground}`);
+  });
+
+  test(`a deactivated person's name is quiet and still reads in the ${theme} theme`, () => {
+    const rules = css("users").match(/\.us-row\.off[^{]*\{[^}]*\}/g);
+    assert.ok(rules.filter((rule) => rule.includes("opacity")).every((rule) => /^\.us-row\.off \.us-face \{/.test(rule)));
+    assert.ok(rules.some((rule) => rule.startsWith(".us-row.off .set-name") && rule.includes("var(--text-3)")));
+    assert.ok(contrast(colour(theme, "--text-3"), colour(theme, "--bg-card")) >= 4.5);
+  });
+}

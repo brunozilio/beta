@@ -90,6 +90,7 @@
 .card-glyph.g-merged { color: var(--merged); }
 .card-glyph.g-closed { color: var(--text-3); }
 .card-pull { position: relative; z-index: 1; justify-self: center; width: 22px; border-radius: var(--radius-xs); color: var(--pass); transition: background-color var(--fade) var(--ease); }
+.card-pull::after { content: ""; position: absolute; inset: -1px; }
 .card-pull.failing { color: var(--stop); }
 .card-pull.pending { color: var(--text-3); }
 .card-work { display: inline-grid; grid-template-columns: repeat(3, 3px); gap: 3px; padding: 0.5px; color: var(--text-2); }

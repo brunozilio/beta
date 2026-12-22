@@ -1,4 +1,5 @@
 import { FILLED, STAGES, columnsOf } from "./cardview.js";
+import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
 
 const PIE = 2 * Math.PI * 2;
@@ -167,8 +168,8 @@ export function stagesOf(card) {
   });
 }
 
-export function neighbours(cards, id) {
-  const order = columnsOf(cards).flatMap((column) => column.cards);
+export function neighbours(state, id) {
+  const order = columnsOf(ofSquad(state.cards, state), { me: state.me.id, may: state.may }).flatMap((column) => column.cards);
   const at = order.findIndex((each) => each.id === id);
   if (at < 0) return { prev: null, next: null };
   return { prev: order[at - 1] || null, next: order[at + 1] || null };
