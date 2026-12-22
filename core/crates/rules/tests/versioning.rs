@@ -128,7 +128,8 @@ mod tests {
 echo "$*" >>"$STUB/log"
 case "$1 $2 $*" in
   "pr list "*merged*) ;;
-  "pr list "*) echo "https://github.invalid/pull/1" ;;
+  "pr list "*) if [ ! -e "$STUB/unopened" ]; then echo "https://github.invalid/pull/1"; fi ;;
+  "pr create "*) echo "https://github.invalid/pull/1" ;;
   "pr view "*mergeCommit*) cat "$STUB/merged" ;;
   "pr view "*)
     if [ -e "$STUB/asked" ] && [ -e "$STUB/merged" ]; then echo MERGED; else echo OPEN; fi
@@ -216,6 +217,10 @@ esac
         }
 
         fn deliver_with(&self, settings: &[(&str, &str)]) -> Output {
+            self.delivery(settings).output().unwrap()
+        }
+
+        fn delivery(&self, settings: &[(&str, &str)]) -> Command {
             let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scripts/deliver.sh");
             let stub = self.folder.join("stub");
             let path = format!(
@@ -242,7 +247,7 @@ esac
             for (key, value) in settings {
                 command.env(key, value);
             }
-            command.output().unwrap()
+            command
         }
 
         fn calls(&self) -> String {
@@ -358,6 +363,75 @@ esac
             "{said}"
         );
         assert_eq!(delivery.git("origin.git", &["tag", "-l"]), "");
+    }
+
+    fn unopened(name: &str) -> Delivery {
+        let delivery = Delivery::open(name);
+        delivery.git("tree", &["reset", "-q", "--hard", "HEAD~1"]);
+        delivery.git("tree", &["push", "-q", "origin", "--delete", "change"]);
+        std::fs::write(delivery.folder.join("stub/unopened"), "").unwrap();
+        delivery
+    }
+
+    #[test]
+    fn a_first_delivery_behind_main_takes_main_in_and_versions_above_it() {
+        let delivery = unopened("behind");
+        delivery.commit(
+            "main",
+            "Cargo.toml",
+            "version = \"0.2.0\"\n",
+            "chore(release): v0.2.0",
+        );
+        delivery.git("main", &["push", "-q", "origin", "main"]);
+        let done = delivery.deliver_with(&[("DELIVER_MERGE", "no")]);
+        assert!(done.status.success(), "{done:?}");
+        let kept = delivery.git("tree", &["show", "HEAD:Cargo.toml"]);
+        assert_eq!(kept, "version = \"0.2.1\"");
+        assert!(
+            delivery
+                .calls()
+                .contains("--title fix: one --body - fix: one")
+        );
+    }
+
+    #[test]
+    fn a_delivery_waits_for_the_one_running_on_this_machine() {
+        let delivery = unopened("queued");
+        let queue = delivery.folder.join("main/.git/deliver.lock");
+        let held = delivery.folder.join("held");
+        let tool = if std::path::Path::new("/usr/bin/lockf").exists() {
+            vec!["lockf", "-k"]
+        } else {
+            vec!["flock"]
+        };
+        let mut running = Command::new(tool[0])
+            .args(&tool[1..])
+            .arg(&queue)
+            .args(["sh", "-c", ": >\"$0\"; read -r _"])
+            .arg(&held)
+            .stdin(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        while !held.exists() {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let mut waiting = delivery
+            .delivery(&[("DELIVER_MERGE", "no")])
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        let early = waiting.try_wait().unwrap();
+        let asked = delivery.calls();
+        drop(running.stdin.take());
+        running.wait().unwrap();
+        let done = waiting.wait_with_output().unwrap();
+        assert!(early.is_none() && asked.is_empty(), "{early:?} {asked}");
+        assert!(done.status.success(), "{done:?}");
+        let said = String::from_utf8_lossy(&done.stdout);
+        assert!(said.contains("change goes next"), "{said}");
+        assert!(delivery.calls().contains("pr create"));
     }
 
     fn pinned(used: &str) -> bool {

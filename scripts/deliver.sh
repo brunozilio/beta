@@ -20,6 +20,16 @@ pause=${DELIVER_PAUSE:-5}
 [ -z "$(git -C "$main" status --porcelain --untracked-files=no)" ] || fail "the main checkout has uncommitted changes"
 command -v gh >/dev/null || fail "install the GitHub CLI (gh) and sign in with gh auth login"
 
+if [ "${1:-}" != alone ]; then
+  queue="$(git -C "$main" rev-parse --absolute-git-dir)/deliver.lock"
+  if command -v lockf >/dev/null; then
+    lockf -s -t 0 -k "$queue" true || echo "deliver: another delivery is running on this machine; $branch goes next"
+    exec lockf -k "$queue" sh "$scripts/deliver.sh" alone
+  fi
+  flock -n -o "$queue" true || echo "deliver: another delivery is running on this machine; $branch goes next"
+  exec flock -o "$queue" sh "$scripts/deliver.sh" alone
+fi
+
 fetch() {
   for _ in 1 2 3 4 5; do
     git fetch -q "$@" origin main && return 0
@@ -73,17 +83,22 @@ settle() {
   fi
 }
 
+follow() {
+  if git merge-base --is-ancestor origin/main HEAD; then
+    return 0
+  fi
+  if ! git merge -q --no-edit -m "chore: merge origin/main" origin/main; then
+    settle
+    git commit -q --no-edit -m "chore: merge origin/main"
+  fi
+}
+
 refresh() {
   fetch --tags
   if landed; then
     return 0
   fi
-  if ! git merge-base --is-ancestor origin/main HEAD; then
-    if ! git merge -q --no-edit -m "chore: merge origin/main" origin/main; then
-      settle
-      git commit -q --no-edit -m "chore: merge origin/main"
-    fi
-  fi
+  follow
   base=$(git show origin/main:Cargo.toml | version_of)
   ours=$(version_of <Cargo.toml)
   newer=$(printf '%s\n%s\n' "$base" "$ours" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
@@ -142,15 +157,15 @@ fi
 pr=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
 
 if [ -z "$pr" ]; then
-  git merge-base --is-ancestor origin/main HEAD || fail "rebase $branch on origin/main first"
-  commits=$(git log --format='%x1f%s%n%b' origin/main..HEAD)
+  follow
+  commits=$(git log --no-merges --format='%x1f%s%n%b' origin/main..HEAD)
   [ -n "$commits" ] || fail "$branch has nothing to deliver"
   current=$(git show origin/main:Cargo.toml | sed -n 's/^version = "\(.*\)"$/\1/p')
   next=$(printf '%s\n' "$commits" | sh "$scripts/version.sh" "$current")
   tag="v$next"
   ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null || fail "tag $tag already exists"
-  notes=$(git log --format='- %s' origin/main..HEAD)
-  subjects=$(git log --format='%s' origin/main..HEAD)
+  notes=$(git log --no-merges --format='- %s' origin/main..HEAD)
+  subjects=$(git log --no-merges --format='%s' origin/main..HEAD)
   sed "s/^version = \".*\"$/version = \"$next\"/" Cargo.toml >Cargo.toml.next
   mv Cargo.toml.next Cargo.toml
   cargo update --workspace --offline --quiet
