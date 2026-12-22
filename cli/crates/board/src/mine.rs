@@ -65,10 +65,10 @@ impl Heed for Own {
         }
     }
 
-    fn chose(&self, _id: &str, (model, effort): (&str, &str)) -> bool {
+    fn chose(&self, _id: &str, (model, effort): (&str, &str)) -> Option<Vec<String>> {
         let chosen = vec![("model", string(model)), ("effort", string(effort))];
         self.tell("chosen", object(chosen));
-        false
+        None
     }
 }
 

@@ -277,9 +277,12 @@ test("what the server keeps off is said in a line, and nothing when all is allow
 });
 
 test("the choice in the message field becomes everyone task's default by the terminal's own commands", () => {
-  const chosen = { model: "a:one", effort: "high", tiers: { execute: { model: "b:two" }, small: { effort: "medium" } } };
-  assert.deepEqual(defaultLines(chosen, { model: "a:one", effort: "low" }), ["/model effort high", "/model execute b:two", "/model small effort medium"]);
-  assert.deepEqual(defaultLines({ model: "a:one", effort: "high", tiers: {} }, { model: "a:one", effort: "high" }), []);
+  const base = { model: "a:one", effort: "low" };
+  const chosen = { model: "a:one", effort: "high", base, shared: {}, tiers: { execute: { model: "b:two", effort: "max" }, plan_small: { effort: "medium" }, review: { model: "off" } } };
+  assert.deepEqual(defaultLines(chosen), ["/model effort high", "/model execute b:two", "/model execute effort max", "/model review none", "/model plan_small effort medium"]);
+  assert.deepEqual(defaultLines({ ...base, base, tiers: {} }), []);
+  assert.deepEqual(defaultLines({ model: "b:two", effort: "low", base, tiers: {} }), ["/model execute a:one", "/model b:two"]);
+  assert.deepEqual(defaultLines({ model: "b:two", effort: "low", base, shared: { execute: { model: "c:three" } } }), ["/model b:two"]);
   assert.deepEqual(clearLines("review"), ["/model review off", "/model review effort off"]);
   assert.equal(mayDefault({ own: true, providers: false }, ALL), false);
   assert.equal(mayDefault({ own: false }, { drive: true, manage: false }), false);

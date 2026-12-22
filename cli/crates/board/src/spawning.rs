@@ -1,12 +1,10 @@
 use crate::accounts::variable;
-use crate::card::Card;
 use crate::events::Folded;
 use crate::flow::Flow;
 use crate::images;
+use crate::leading::built;
 use crate::reading;
 use crate::runner::{Live, Runner, Turn};
-use crate::speaking;
-use crate::tiers;
 use crate::value::object;
 use std::path::Path;
 use std::sync::Arc;
@@ -86,16 +84,6 @@ impl Runner {
     }
 }
 
-pub(crate) fn chosen(card: &Card) -> Vec<String> {
-    let tiers = card.0.get("tiers").map(tiers::settings);
-    let spoken = speaking::setting(card);
-    tiers
-        .unwrap_or_default()
-        .into_iter()
-        .chain(spoken)
-        .collect()
-}
-
 impl Flow {
     pub(crate) fn turn(&self, id: &str, prompt: String, images: &[String]) -> Result<(), String> {
         let card = self.card(id)?;
@@ -105,16 +93,13 @@ impl Flow {
         };
         let images = images::sent((&self.data, id), &[&opening, images].concat())?;
         let mode = self.mode(&card);
-        let model = match card.text("model") {
-            "" => self.default_model(&card),
-            model => model.to_string(),
-        };
+        let led = self.led(&card, built(&card));
         let turn = Turn {
             prompt,
             mode: mode.to_string(),
-            effort: card.text("effort").to_string(),
-            model,
-            tiers: chosen(&card),
+            effort: led.effort,
+            model: led.model,
+            tiers: led.tiers,
             images,
         };
         self.runner.send(id, &turn)
