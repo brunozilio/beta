@@ -61,6 +61,7 @@ class Element extends EventTarget {
   set innerHTML(markup) {
     this.replaceChildren();
     this.append(new Element(markup.match(/^<([a-z]+)/)?.[1] || "span"));
+    this.children[0].text = markup.replace(/<[^>]*>/g, "");
   }
 
   get firstElementChild() {

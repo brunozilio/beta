@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
 import { lasted, summaryCard, summaryRows, testsSaid, tokens } from "../page/summary.js";
+import { planEditor } from "../page/planedit.js";
 import { outlineOf, planBody, planName } from "../page/planview.js";
 import { pullRow, ready, readyRow } from "../page/prrows.js";
 import { bounded, briefDoc, briefOf, same } from "../page/brief.js";
@@ -62,15 +63,57 @@ test("a plan named only Plan gives no name, so its row does not say it twice", (
   assert.equal(planName({ plan: "no heading" }), "");
 });
 
-test("a plan's outline is used only when it has steps, and lists its goal, steps and files", () => {
+test("a plan's outline is used only when it has steps, and lists its goal and steps", () => {
   assert.equal(outlineOf({ outline: null }), null);
   assert.equal(outlineOf({ outline: { steps: ["", 3] } }), null);
   const outline = outlineOf({ outline: { goal: "Refund in full.", steps: ["Endpoint", "Ledger"], files: ["src/a.rs", 7] } });
-  assert.deepEqual(outline.files, ["src/a.rs"]);
+  assert.deepEqual(outline.steps.map((step) => step.text), ["Endpoint", "Ledger"]);
   assert.equal(planBody({ plan: "# Plan\n\nprose" }), null);
   const body = planBody({ outline: { goal: "Refund in full.", steps: ["Endpoint", "Ledger"], files: ["src/a.rs"] } });
   assert.equal(body.querySelector(".pv-steps").children.length, 2);
-  assert.equal(body.querySelector(".pv-files").textContent, "src/a.rs");
+  assert.doesNotMatch(body.textContent, /src/);
+});
+
+const PLAN = {
+  id: "p1",
+  kind: "plan",
+  outline: {
+    goal: "",
+    before: [{ title: "Antes de executar", text: "Sem **acesso** ao banco." }, { title: "", text: "Falta decidir." }, 7],
+    heading: "O que muda",
+    steps: ["Endpoint", "", "Ledger"],
+    details: ["", "", "one line each"],
+    files: ["shop/src/api/a.rs"],
+    after: [{ title: "", text: "Atras de uma flag." }, { title: "Como testar", text: "- make check" }, { title: "Fora do escopo", text: "" }],
+  },
+};
+
+test("what the agent wrote around the steps is all there: before them open, after them under headings that open", () => {
+  const body = planBody(PLAN);
+  const parts = body.querySelectorAll(".pv-part");
+  assert.deepEqual(parts.map((part) => part.textContent), ["Antes de executarSem acesso ao banco.", "Falta decidir.", "Atras de uma flag.", "Fora do escopo"]);
+  assert.deepEqual(body.querySelectorAll(".pv-title").map((title) => title.textContent), ["Antes de executar", "O que muda", "Fora do escopo"]);
+  const folds = body.querySelectorAll(".pv-fold");
+  assert.deepEqual(folds.map((fold) => fold.textContent), ["Como testar"]);
+  assert.doesNotMatch(body.textContent, /a\.rs/);
+  const shut = body.querySelector(".pv-shut");
+  const text = shut.children[1];
+  assert.equal(text.hidden, true);
+  assert.equal(folds[0].getAttribute("aria-expanded"), "false");
+  folds[0].click();
+  assert.equal(text.hidden, false);
+  assert.equal(folds[0].getAttribute("aria-expanded"), "true");
+  assert.equal(planBody(PLAN).querySelector(".pv-shut").children[1].hidden, false);
+});
+
+test("what is written under a step opens from that step alone, in the plan being edited too", () => {
+  for (const view of [planBody(PLAN), planEditor(PLAN, {})]) {
+    const more = view.querySelectorAll(".pv-more");
+    assert.equal(more.length, 1);
+    assert.equal(view.querySelector(".pv-detail").textContent, "one line each");
+    assert.match(view.textContent, /Sem acesso ao banco/);
+    assert.match(view.textContent, /make check/);
+  }
 });
 
 test("each event of a pull request is a row, and an unknown one is none", () => {

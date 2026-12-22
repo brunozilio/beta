@@ -12,7 +12,7 @@ fn texts(value: &Value, name: &str) -> Vec<String> {
 }
 
 #[test]
-fn a_plan_gives_its_goal_its_numbered_steps_and_the_files_it_names() {
+fn a_plan_gives_its_goal_and_its_numbered_steps() {
     let read = outline(PIX);
     assert_eq!(text(&read, "title"), "Pix refund flow");
     assert_eq!(
@@ -21,15 +21,130 @@ fn a_plan_gives_its_goal_its_numbered_steps_and_the_files_it_names() {
     );
     assert_eq!(texts(&read, "steps").len(), 3);
     assert_eq!(texts(&read, "steps")[2], "Show **Refund** on a paid order.");
+    assert_eq!(sections(&read, "after"), []);
+}
+
+fn sections(value: &Value, name: &str) -> Vec<(String, String)> {
+    let each = list(value, name).iter();
+    each.map(|section| {
+        let read = |name| text(section, name).to_string();
+        (read("title"), read("text"))
+    })
+    .collect()
+}
+
+fn pair(title: &str, text: &str) -> (String, String) {
+    (title.to_string(), text.to_string())
+}
+
+const BLOCKED: &str = "# Export orders\n\n## Antes de executar\n\nO banco recusou:\n\n- **a leitura**: sem acesso\n\nSem isso, paro.\n\n## Contexto\n\nSupport exports orders by hand (`menu.js`).\n\n## O que muda\n\n1. Add `export.js`\n   - quote commas\n2. Link it from `/srv/app/.shop` and `~/.shop`\n\nShip behind a flag.\n\n## Files\n\n- `shop/page/export.js`: new\n- `shop/CLAUDE.md`\n- the usual build files\n\n## Como testar\n\n- `make check`\n\n### Manual\n\n```sh\n## not a heading\n```\n\n## Fora do escopo\n\n- Invoices, `CLAUDE.md`\n";
+
+#[test]
+fn what_stands_before_the_steps_and_after_them_comes_with_the_outline_in_order() {
+    let read = outline(BLOCKED);
+    assert_eq!(text(&read, "goal"), "");
     assert_eq!(
-        texts(&read, "files"),
+        sections(&read, "before"),
         [
-            "orders/OrderActions.tsx",
-            "emails/refund.mjml",
-            "pix/client.rs",
-            "src/ledger.rs"
+            pair(
+                "Antes de executar",
+                "O banco recusou:\n\n- **a leitura**: sem acesso\n\nSem isso, paro."
+            ),
+            pair("Contexto", "Support exports orders by hand (`menu.js`).")
         ]
     );
+    assert_eq!(text(&read, "heading"), "O que muda");
+    assert_eq!(texts(&read, "details"), ["- quote commas", ""]);
+    assert_eq!(
+        sections(&read, "after"),
+        [
+            pair("", "Ship behind a flag."),
+            pair(
+                "Como testar",
+                "- `make check`\n\n### Manual\n\n```sh\n## not a heading\n```"
+            ),
+            pair("Fora do escopo", "- Invoices, `CLAUDE.md`")
+        ]
+    );
+}
+
+#[test]
+fn no_word_of_a_plan_but_its_list_of_files_is_missing_from_its_outline() {
+    let long = "word ".repeat(200);
+    let many: String = (1..=40).map(|at| format!("{at}. step{at}\n")).collect();
+    let plans = [
+        BLOCKED.to_string(),
+        format!("# Big\n\n## Context\n\n{long}tail\n\n1. {long}ending\n"),
+        format!("Intro.\n\nSecond paragraph.\n\n# Late title\n\n{many}\nafterword\n"),
+        "# X\n\n## Cannot start\n\n## 1. One\n\nbody one\n\n## Between\n\nmiddle\n\n## 2. Two\n\nbody two\n\n## Empty end\n".to_string(),
+        "# X\n\n## Goal\n\nFirst.\n\n> quoted\n\n| a | b |\n\n## Plan\n\n### Steps\n\nwhy\n\n- alpha\n- beta\n\n### Notes\n\ngamma\n".to_string(),
+        "# X\n\n## Goals\n\nFirst.\n\n1. alpha\n2. beta\n\n## Files\n\nthese two:\n\n- `a/b.rs`: one\n  under it\n- `a/b.rs`: twice\n- Makefile\n".to_string(),
+    ];
+    for plan in &plans {
+        let shown = outline(plan).to_json();
+        let listed = "- `shop/page/export.js`: new\n- `shop/CLAUDE.md`\n- the usual build files\n";
+        let read = plan.replace(listed, "");
+        let words = read.split(|each: char| !each.is_alphanumeric());
+        let structure = ["Files", "Goal", "Plan", "Context"];
+        for word in words.filter(|word| word.len() > 2 && !structure.contains(word)) {
+            assert!(shown.contains(word), "{word} of {plan}");
+        }
+    }
+}
+
+#[test]
+fn a_heading_right_above_the_first_step_is_said_once() {
+    let headed =
+        outline("# X\n\n## Goal\n\nWhy.\n\n## Cannot start\n\n## 1. One\n\na\n\n## 2. Two\n");
+    assert_eq!(text(&headed, "goal"), "Why.");
+    assert_eq!(text(&headed, "heading"), "");
+    assert_eq!(sections(&headed, "before"), [pair("Cannot start", "")]);
+    assert_eq!(texts(&headed, "details"), ["a", ""]);
+    let said = outline("# X\n\nWhy.\n\n## Approach\n\nSlowly.\n\n1. One\n2. Two\n");
+    assert_eq!(text(&said, "heading"), "");
+    assert_eq!(sections(&said, "before"), [pair("Approach", "Slowly.")]);
+}
+
+#[test]
+fn a_section_that_only_lists_files_is_left_out_by_its_shape_in_any_language() {
+    let plan = "# X\n\nWhy.\n\n## Arquivos\n\n- `shop/a.rs`: novo\n  com testes\n- shop/b.rs\n- Makefile e afins\n\n## O que muda\n\n1. One\n2. Two\n\n## Dateien\n\n1. `src/c.rs`\n\n## Rotas\n\n- `/api/refund` muda\n\n## Testes\n\n- `make check` passa\n- `shop/a.rs` aberto na tela\n\n## Recusados\n\nNada disto foi gravado:\n\n- `shop/a.rs`\n";
+    let read = outline(plan);
+    let titles = |name: &str| {
+        let each = sections(&read, name).into_iter();
+        each.map(|(title, _)| title).collect::<Vec<_>>()
+    };
+    assert_eq!(titles("before"), Vec::<String>::new());
+    assert_eq!(titles("after"), ["Rotas", "Testes", "Recusados"]);
+    assert!(read.get("files").is_none());
+}
+
+#[test]
+fn a_plan_kept_before_its_other_sections_were_read_gets_them() {
+    let mut item = object(vec![
+        ("kind", string("plan")),
+        ("plan", string(BLOCKED)),
+        (
+            "outline",
+            json::parse(r#"{"title":"Export orders","goal":"","steps":["Add `export.js`","Link it from `/srv/app/.shop` and `~/.shop`"],"files":[]}"#)
+                .unwrap(),
+        ),
+    ]);
+    refreshed(&mut item);
+    assert_eq!(item.get("outline"), Some(&outline(BLOCKED)));
+    let one = "# X\n\n## Step 1: Only\n\nbody\n\n## Risks\n\n1. a\n2. b\n";
+    let mut item = object(vec![
+        ("kind", string("plan")),
+        ("plan", string(one)),
+        ("outline", json::parse(r#"{"steps":["Only"]}"#).unwrap()),
+    ]);
+    refreshed(&mut item);
+    let read = item.get("outline").unwrap();
+    assert_eq!(texts(read, "steps"), ["Only"]);
+    assert_eq!(sections(read, "after"), [pair("Risks", "1. a\n2. b")]);
+    let mut none = object(vec![("kind", string("plan")), ("outline", Value::Null)]);
+    let before = none.clone();
+    refreshed(&mut none);
+    assert_eq!(none, before);
 }
 
 #[test]
@@ -85,11 +200,10 @@ fn a_plan_without_steps_has_no_outline() {
 }
 
 #[test]
-fn code_blocks_and_words_that_are_not_paths_stay_out() {
+fn what_a_code_block_numbers_is_no_step() {
     let plan = "# X\n\n```\n1. not a step\n```\n\n1. Call `card.items` and `cargo test` in `src/a.rs:12`\n2. Visit `https://a.example/b.rs`";
     let read = outline(plan);
     assert_eq!(texts(&read, "steps").len(), 2);
-    assert_eq!(texts(&read, "files"), ["src/a.rs"]);
 }
 
 #[test]

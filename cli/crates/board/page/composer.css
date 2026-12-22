@@ -26,6 +26,7 @@
 @media (max-width: 700px) { .dock-wrap { width: 100%; padding: 20px 12px 12px; mask-image: none; } }
 
 .dock-context { display: flex; justify-content: flex-end; gap: 6px; padding: 0 4px 6px; }
+.dock-context:empty { display: none; }
 .dock-context .ctx {
   display: inline-flex;
   align-items: center;
@@ -45,17 +46,12 @@
 }
 .dock-context .ctx span:not(.glyph):not(.dock-mark) { overflow: hidden; text-overflow: ellipsis; }
 .dock-context .ctx[aria-expanded="true"] { background: var(--bg-hover); color: var(--text); }
-.dock-context .ctx.still { cursor: default; }
 .dock-context .ctx .glyph { color: var(--mark); }
 
 .dock-mark { flex: none; display: inline-grid; place-items: center; color: var(--text-3); }
 .dock-mark .stage, .dock-mark .icon { color: inherit; width: 14px; height: 14px; }
 .dock-mark.need { color: var(--wait); }
 .dock-mark.fail { color: var(--stop); }
-.dock-mark.pull { color: var(--pass); }
-.dock-mark.pull.failing { color: var(--stop); }
-.dock-mark.pull.pending, .dock-mark.pull.closed { color: var(--text-3); }
-.dock-mark.pull.merged { color: var(--merged); }
 
 .dock {
   position: relative;
@@ -159,12 +155,12 @@
 @container (max-width: 470px) { .drop.pick .pick-effort { display: none; } }
 .dock-wrap { container-type: inline-size; }
 @media (hover: hover) and (pointer: fine) {
-  .dock-context .ctx:not(.still):hover, .drop:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
+  .dock-context .ctx:hover, .drop:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   .send:not(:disabled):hover { background-color: var(--text-2); }
   .dock-thumb button:hover { background-color: var(--bg-primary-hover); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .dock-context .ctx:not(.still):active { transform: scale(0.95); }
+  .dock-context .ctx:active { transform: scale(0.95); }
   .drop:active { transform: scale(0.97); }
 }
 @media (prefers-reduced-motion: reduce) {
