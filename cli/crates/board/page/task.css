@@ -6,12 +6,13 @@
 .stage-at.need .stage { color: var(--wait); }
 .stage-at.fail .stage { color: var(--stop); }
 
-.task-stages { --stage-h: 38px; --line-done: var(--text-3); --line-ahead: var(--ring-strong); --line-w: 1.5px; flex: 0 100 var(--stages-w, 256px); width: var(--stages-w, 256px); min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px 16px; border-right: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; }
+.task-stages { container: stages / inline-size; --stage-h: 38px; --line-done: var(--text-3); --line-ahead: var(--ring-strong); --line-w: 1.5px; flex: 0 100 var(--stages-w, 256px); width: var(--stages-w, 256px); min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px 16px; border-right: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; }
 .stage-part { flex: none; position: relative; }
-.stage-part h2 { margin: 0; font: inherit; }
+.stage-row { display: flex; align-items: center; gap: 2px; border-radius: var(--radius-m); transition: background-color var(--fade) var(--ease); }
+.stage-row h2 { flex: 1 0 auto; margin: 0; font: inherit; }
 .stage-head { display: flex; align-items: center; gap: 12px; width: 100%; height: var(--stage-h); padding: 0 10px; border-radius: var(--radius-m); font-size: var(--type-base); font-weight: 500; color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
 .stage-part.on .stage-head { color: var(--text); }
-.stage-part.on:not(.now) .stage-head { background-color: var(--bg-hover); }
+.stage-part.on:not(.now) .stage-row { background-color: var(--bg-hover); }
 .stage-part.now .stage-head { font-weight: 600; color: var(--text); }
 .stage-head[aria-disabled="true"] { color: var(--text-3); cursor: default; }
 .stage-head .stage { color: var(--mark); }
@@ -21,6 +22,20 @@
 .stage-part.now.fail .stage { color: var(--stop); }
 .stage-name { flex: none; }
 .stage-side { min-width: 0; margin-left: auto; font-size: var(--type-meta); font-weight: 400; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-row:has(> .stage-model) .stage-head { padding-right: 2px; }
+.stage-model { flex: 0 1 auto; min-width: 30px; display: flex; align-items: center; gap: 6px; height: 30px; margin-right: 2px; padding: 0 8px 0 6px; border-radius: var(--radius-s); font-size: var(--type-meta); color: var(--text-3); white-space: nowrap; overflow: hidden; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
+.stage-model .icon { flex: none; width: 14px; height: 14px; }
+.stage-model:focus-visible, .mode:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.stage-model[aria-expanded="true"] { background: var(--bg-selected); color: var(--text); }
+.stage-model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.stage-beside { flex: none; display: inline-flex; }
+.stages-foot { position: sticky; bottom: -16px; z-index: 1; margin: auto -8px -16px; padding: 24px 10px 14px; background: linear-gradient(to bottom, transparent, var(--bg-panel) 16px); }
+.modes { display: grid; grid-template-columns: repeat(3, auto); padding: 3px; border-radius: 11px; background: var(--bg-selected); }
+.mode { min-width: 0; height: 28px; padding: 0 4px; border-radius: 8px; font-size: var(--type-meta); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
+.mode.on { background: var(--bg-panel); color: var(--text); }
+.mode[aria-disabled="true"] { cursor: default; }
+.mode[aria-disabled="true"]:not(.on) { opacity: 0.5; }
+@container stages (max-width: 204px) { .stage-model-name { display: none; } }
 .steps { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 4px 0 8px; list-style: none; }
 .step { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 6px 10px 6px 14px; border-radius: var(--radius-s); font-size: var(--type-ui); color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--regular) var(--ease); }
 .step.still { cursor: default; }
@@ -36,8 +51,8 @@
 .step.fail .step-i { color: var(--stop); }
 
 @property --fill { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
-.stage-part:not(:last-child)::before, .task-stages li::before, .task-stages li::after { content: ""; position: absolute; border: 0 solid var(--line-ahead); border-left-width: var(--line-w); pointer-events: none; }
-.stage-part:not(:last-child)::before { top: calc(var(--stage-h) / 2 + 12px); bottom: calc(10px - var(--stage-h) / 2); left: calc(18px - var(--line-w) / 2); }
+.stage-part:has(+ .stage-part)::before, .task-stages li::before, .task-stages li::after { content: ""; position: absolute; border: 0 solid var(--line-ahead); border-left-width: var(--line-w); pointer-events: none; }
+.stage-part:has(+ .stage-part)::before { top: calc(var(--stage-h) / 2 + 12px); bottom: calc(10px - var(--stage-h) / 2); left: calc(18px - var(--line-w) / 2); }
 .task-stages .steps { margin-left: 24px; }
 .task-stages .step { padding-left: 8px; }
 .task-stages li { position: relative; }
@@ -76,12 +91,15 @@
 .comments-box .cmt-num { background: var(--bg-selected); color: var(--text); }
 
 @media (hover: hover) {
-  .stage-head:not([aria-disabled="true"]):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
+  .stage-row:has(> h2 > .stage-head:not([aria-disabled="true"]):hover) { background-color: var(--bg-hover); transition-duration: 0s; }
+  .stage-head:not([aria-disabled="true"]):hover { color: var(--text); transition-duration: 0s; }
+  button.stage-model:hover { background-color: var(--bg-selected); color: var(--text); transition-duration: 0s; }
+  .mode:not(.on, [aria-disabled="true"]):hover { color: var(--text); }
   button.step:not(.on):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
 }
 @media (forced-colors: active) {
   .task-stages { --line-done: CanvasText; --line-ahead: GrayText; }
-  .stage-part.on:not(.now) .stage-head { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .stage-part.on:not(.now) .stage-row { outline: 1px solid CanvasText; outline-offset: -1px; }
 }
 @media (prefers-contrast: more) and (forced-colors: none) {
   .task-stages { --line-done: var(--text); --line-ahead: var(--mark); }

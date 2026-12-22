@@ -7,7 +7,7 @@ import { t } from "./words.js";
 
 const SIDE = "top-end";
 
-export function createPicker({ now, choose, usual = () => null }) {
+export function createPicker({ now, choose, usual = () => null, stands = () => null }) {
   const button = h("button.drop.pick", { type: "button", "aria-haspopup": "dialog", "data-side": "top", onclick: () => toggle() });
 
   function paint() {
@@ -27,7 +27,7 @@ export function createPicker({ now, choose, usual = () => null }) {
     button.setAttribute("aria-label", t("Model and effort: {}", [saidOf({ model, effort }), ...told].join(" · ")));
   }
 
-  const grid = (listing) => openGrid({ anchor: button, side: SIDE, now, choose, usual: usual(), listing });
+  const grid = (listing) => openGrid({ anchor: stands() || button, side: SIDE, now, choose, usual: usual(), listing });
 
   function toggle() {
     if (button.getAttribute("aria-expanded") === "true") return toggleMenu({ anchor: button });

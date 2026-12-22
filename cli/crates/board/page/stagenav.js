@@ -37,7 +37,7 @@ export function navOf({ card, doc, look, reading }) {
       tone: stage.when === "now" ? toneOf(card, stage) : "",
       shown,
       off: own && index > reach && !LEADS.includes(review),
-      side: own && review === "none" ? t("Nothing yet") : shown ? "" : read || stage.side,
+      side: (own && review === "none") || shown ? "" : read || stage.side,
       steps,
     };
   });
@@ -55,7 +55,7 @@ export function stirred(before, stages) {
   });
 }
 
-export function createStages({ read, reading, onStage, onStep }) {
+export function createStages({ read, reading, onStage, onStep, models = null, modes = null }) {
   restore("stages-w");
   const element = h("nav.task-stages", { "aria-label": t("Stages"), tabindex: "-1" });
   const fold = folding("stages", () => element);
@@ -88,10 +88,14 @@ export function createStages({ read, reading, onStage, onStep }) {
     if (!card) return;
     reading.refresh(card);
     const stages = navOf({ card, doc, look, reading });
-    const whole = JSON.stringify(stages, (key, value) => (key === "files" ? undefined : value));
+    modes?.paint();
+    const beside = new Map(stages.map((stage) => [stage.id, models?.of(stage.id) || null]));
+    const whole = (models?.key() || "") + JSON.stringify(stages, (key, value) => (key === "files" ? undefined : value));
     if (whole === drawn) return;
     drawn = whole;
-    keepFocus(element, () => replace(element, stagesPane(stirred(before, stages), { onStage, onStep })));
+    const held = document.activeElement;
+    keepFocus(element, () => replace(element, stagesPane(stirred(before, stages), { onStage, onStep, beside }), modes ? h("div.stages-foot", {}, modes.element) : null));
+    if (held !== document.activeElement && element.contains(held)) held.focus({ preventScroll: true });
     before = stages;
     clearTimeout(resting);
     resting = setTimeout(rest, STIR);

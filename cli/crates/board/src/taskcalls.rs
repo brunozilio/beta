@@ -94,7 +94,7 @@ impl Board {
     pub(crate) fn task_call(&self, call: &Call, card: &Card) -> Told {
         let flow = &self.flow;
         match call.route {
-            "PATCH /api/cards/:id" => self.patched(call),
+            "PATCH /api/cards/:id" => self.moded(call).and_then(|()| self.patched(call)),
             "DELETE /api/cards/:id" => self.removed(call, card),
             "POST /api/cards/:id/start" => self.started(call),
             "POST /api/cards/:id/plan" => self.planned_call(call),

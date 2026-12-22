@@ -2,6 +2,7 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::console::offered;
 use crate::images;
+use crate::moding;
 use crate::opinion::ordered;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
@@ -177,6 +178,7 @@ impl Board {
         let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
         fields.extend(tiers.map(|tiers| ("tiers", tiers)));
         fields.extend(speaking::of(call.query).map(|code| (speaking::FIELD, string(code))));
+        fields.extend(moding::started(body, self.flow.sandboxed()));
         fields.extend(effort(body).map(|effort| ("effort", string(effort))));
         let id = self.flow.random.uuid();
         let given = images::read(body).map_err(|why| refuse(400, &why))?;

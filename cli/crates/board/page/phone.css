@@ -77,6 +77,9 @@
 
   .view-pane.narrow :is(.task-stages, .changes.sized, .rv-side).over:not([hidden]) { width: calc(100% - 48px); padding-bottom: 24px; box-shadow: 0 0 0 100vmax var(--bg-scrim); }
   .task-stages { --stage-h: 44px; }
+  .stage-model { height: 44px; }
+  .mode { height: 40px; }
+  .stages-foot { bottom: -24px; margin-bottom: -24px; }
   .step { min-height: 44px; }
 
   .sel { max-height: min(calc(100dvh - 88px), var(--sel-free, 100dvh)); }
