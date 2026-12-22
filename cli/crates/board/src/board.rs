@@ -2,6 +2,7 @@ use crate::accounts::Accounts;
 use crate::acts::{self, Noted};
 use crate::audit::Ledger;
 use crate::card::Card;
+use crate::catalog;
 use crate::company::Company;
 use crate::console::{self, Console};
 use crate::flow::Flow;
@@ -12,7 +13,6 @@ use crate::owners::Owner;
 use crate::page::page;
 use crate::people::Person;
 use crate::routes::{Call, Refused, refuse};
-use crate::routing::ROUTES;
 use crate::settings::{Jira, Settings};
 use crate::sharing::Sharing;
 use crate::showing::Showing;
@@ -129,7 +129,7 @@ impl Board {
         if let Some(reply) = self.pictured(asked, person) {
             return reply;
         }
-        let (status, told) = match self.told(asked, person) {
+        let (status, told) = match self.told(asked, person, Vec::new()) {
             Ok(told) => (200, told),
             Err(Refused(status, why)) => (status, failed(&why)),
         };
@@ -141,9 +141,14 @@ impl Board {
         }
     }
 
-    fn told(&self, asked: &Asked, person: &Person) -> Result<Value, Refused> {
+    pub(crate) fn told(
+        &self,
+        asked: &Asked,
+        person: &Person,
+        about: Vec<(&'static str, String)>,
+    ) -> Result<Value, Refused> {
         let found = route(asked.method, asked.path);
-        let found = found.filter(|(route, _)| ROUTES.contains(&route.as_str()));
+        let found = found.filter(|(route, _)| catalog::holds(route));
         let (route, id) = found.ok_or_else(|| refuse(404, "no such route"))?;
         self.flow.roster.meet(person);
         let body = json::parse(&String::from_utf8_lossy(asked.body));
@@ -174,7 +179,8 @@ impl Board {
             }
         };
         let peeked = || matches!(outcome, Err(Refused(403, _))).then(acts::look);
-        if let Some(act) = act.or_else(peeked) {
+        if let Some(mut act) = act.or_else(peeked) {
+            act.fields.extend(about);
             acts::noted(&self.noted, person, act, &outcome);
         }
         outcome

@@ -191,6 +191,15 @@ Com `shift+tab`, o agente só lê e pensa: entende o pedido, faz as perguntas qu
 ## Navegação de código (LSP)
 O agente entende o código como uma IDE: sabe onde cada função é definida, quem a usa e quais erros existem, em Java, Python e TypeScript. Instale com `/lsp`.
 
+## Aplicativos conectados (MCP)
+O servidor é também um servidor MCP: Claude, ChatGPT, Gemini, Claude Code ou qualquer cliente abre tarefas, manda mensagens, aprova planos, cuida do board e das contas por você. Em Configurações, Aplicativos conectados, copie o endereço e adicione no aplicativo; ele abre uma página aqui, você entra, escolhe o squad e o que ele pode acessar, e aprova. Não há chave para gerar. Na mesma página você desconecta cada um.
+
+```
+claude mcp add --transport http <name> https://<seu servidor>/mcp
+```
+
+Claude na web, ChatGPT e Gemini precisam que o servidor tenha um endereço `https://` público.
+
 ## Browser
 Com `/browser`, o agente usa o seu Chrome para validar uma tela como uma pessoa faria: navega, clica, lê a página e tira screenshots. No web, local ou em um servidor, cada pessoa instala a extensão em Configurações, Minha conta, Navegador, e só as mensagens dela usam o Chrome dela.
 

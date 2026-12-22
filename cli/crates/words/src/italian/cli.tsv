@@ -274,3 +274,22 @@ the computer you connect from stopped answering for the local model; connect aga
 the local model is not on the computer you connect from yet; run {} model download there, or choose Local model runs on the server in /config	il modello locale non è ancora sul computer da cui ti colleghi; esegui lì {} model download, o scegli Il modello locale funziona sul server in /config
 Your sign-in ended. Sign in again to go back to where you were.	Il tuo accesso è terminato. Accedi di nuovo per tornare dov'eri.
 Your sign-in ended. Sign in again to go back to where you were; what you were typing is kept in this tab.	Il tuo accesso è terminato. Accedi di nuovo per tornare dov'eri; quello che scrivevi è conservato in questa scheda.
+Connect {0} to {1}	Collegare {0} a {1}
+{0} will act as {1} on this server.	{0} agirà come {1} su questo server.
+You go back to {} when you approve.	Torni a {} quando approvi.
+What {0} can access	A cosa può accedere {0}
+This connection is not valid. Start again from the app you are connecting.	Questa connessione non è valida. Ricomincia dall’app che stai collegando.
+Squad	Squad
+All squads	Tutti gli squad
+Use this server from the terminal	Usare questo server dal terminale
+Everything you can do on this server, for 90 days	Tutto ciò che puoi fare su questo server, per 90 giorni
+View tasks	Vedere le attività
+Read the board, conversations and changes	Leggere la board, le conversazioni e le modifiche
+Work on tasks	Lavorare sulle attività
+Create, move and message tasks	Creare, spostare le attività e scrivere loro
+Approve and deliver	Approvare e consegnare
+Accept plans, allow commands, open and merge pull requests	Accettare piani, consentire comandi, aprire e unire pull request
+See and connect AI providers, GitHub and services	Vedere e collegare provider di IA, GitHub e servizi
+Use your Chrome, where you are signed in	Usare il tuo Chrome, dove hai effettuato l’accesso
+Manage the server	Gestire il server
+Change squads, people, permissions and the console	Modificare squad, persone, permessi e la console

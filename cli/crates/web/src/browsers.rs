@@ -51,7 +51,7 @@ fn told(browsers: &dyn Browsers, path: &str, person: &Principal, origin: &str) -
 }
 
 impl Site {
-    fn origin(&self, request: &Request) -> String {
+    pub(crate) fn origin(&self, request: &Request) -> String {
         let host = request.header("host").unwrap_or_default();
         let public = self.url.as_deref().and_then(|url| {
             let (scheme, _) = url.split_once("://")?;

@@ -1,5 +1,6 @@
 import { mountAccounts } from "./accounts.js";
 import { api, attempt, card, open, state, toast } from "./app.js";
+import { mountApps } from "./apps.js";
 import { mountAudit } from "./audit.js";
 import { mountChrome } from "./chrome.js";
 import { h, icon, replace } from "./dom.js";
@@ -15,7 +16,7 @@ import { groupsOf, HOME, pageAt, pagesOf } from "./settingspages.js";
 import { t } from "./words.js";
 
 const ask = (method, path, body) => attempt(() => api(method, path, body));
-const MOUNTS = { home: mountHome, profile: mountProfile, accounts: mountAccounts, browser: mountChrome, people: mountPeople, signin: mountIdp, activity: mountAudit };
+const MOUNTS = { home: mountHome, profile: mountProfile, accounts: mountAccounts, apps: mountApps, browser: mountChrome, people: mountPeople, signin: mountIdp, activity: mountAudit };
 const LENT = ["home", "accounts"];
 
 export function mountSettings(root) {
@@ -29,7 +30,7 @@ export function mountSettings(root) {
   let listed = false;
   let heard = state.mineAt;
   let pane = null;
-  const known = { card, squad: (id) => state.projects.some((each) => each.id === id), people: () => state.people, manages: () => state.may.manage };
+  const known = { card, squads: () => state.projects, squad: (id) => state.projects.some((each) => each.id === id), people: () => state.people, manages: () => state.may.manage };
   const ctx = { api, ask, toast, known, pulse, back, visit, body };
 
   function visit(id, act = "") {

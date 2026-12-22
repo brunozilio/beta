@@ -108,6 +108,8 @@ fn site() -> Told {
     let noted = Arc::new(Mutex::new(Vec::new()));
     let kept = Arc::clone(&noted);
     let server = serve(Site {
+        documents: None,
+        calls: crate::Calls::default(),
         people: None,
         browsers: None,
         terminals: None,

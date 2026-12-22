@@ -1,6 +1,7 @@
 use crate::site::{GUARDS, Site, entry, refuse};
 use access::{Permission, Principal};
 use httpd::{Request, Responder};
+use json::Value;
 use std::io::Write;
 use std::net::TcpStream;
 use std::sync::Arc;
@@ -28,7 +29,26 @@ pub enum Heard {
 
 pub type Events = Box<dyn FnMut(Duration) -> Heard + Send>;
 
+pub struct Allowance {
+    pub scopes: Vec<String>,
+    pub squad: Option<String>,
+    pub address: String,
+    pub client: String,
+}
+
 pub trait Board: Send + Sync {
+    fn squads(&self, person: &Principal, alone: bool) -> Value;
+
+    fn tools(&self, person: &Principal, alone: bool, allowance: &Allowance) -> Vec<Value>;
+
+    fn used(
+        &self,
+        person: &Principal,
+        alone: bool,
+        allowance: &Allowance,
+        asked: (&str, &Value),
+    ) -> Result<Value, String>;
+
     fn answer(&self, asked: &Asked, person: &Principal, alone: bool) -> Answer;
 
     fn listen(&self, person: &Principal, alone: bool, query: &str) -> Events;

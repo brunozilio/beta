@@ -2,6 +2,7 @@ mod board;
 mod browsers;
 mod company;
 mod directory;
+mod documents;
 mod idp;
 mod kept;
 mod ledger;

@@ -1,6 +1,7 @@
 use super::board::{Boarding, opened};
 use super::browsers::Browsers;
 use super::directory::{Kept, provisioning, standing, token};
+use super::documents::Documents;
 use super::ledger::Signed;
 use super::people::Roll;
 use super::settings::{Settings, settings};
@@ -148,14 +149,11 @@ impl Served {
         board.map_err(noted).ok()
     }
 
-    fn browsers(&self, board: Option<Arc<Board>>, published: bool) -> Option<web::Reaching> {
-        let home = self.home.clone();
-        board.map(|board| {
-            Arc::new(Browsers {
-                home,
-                board,
-                published,
-            }) as web::Reaching
+    fn browsers(&self, board: &Arc<Board>, published: bool) -> Arc<Browsers> {
+        Arc::new(Browsers {
+            home: self.home.clone(),
+            board: Arc::clone(board),
+            published,
         })
     }
 
@@ -170,6 +168,18 @@ impl Served {
         remember(&self.home, true)?;
         let code = self.door.code(Principal::owner())?;
         Ok(format!("{url}/#code={code}"))
+    }
+
+    fn noted(&self) -> web::Noted {
+        let home = self.home.clone();
+        Box::new(move |who: Option<&Principal>, what: &str| match who {
+            Some(who) => By {
+                who: who.clone(),
+                via: "web",
+            }
+            .note(&home, what, &[]),
+            None => audit::note(&home, ("", ""), what, &[("via", "web")]),
+        })
     }
 
     fn start(&self, given: Option<Given>) -> Result<String, String> {
@@ -190,30 +200,26 @@ impl Served {
         let root = given.0.clone();
         let provisioned = self.provisioned(&user)?;
         let board = self.boarded(given);
-        let shown = board
+        let reached = board
+            .as_ref()
+            .map(|board| (Arc::clone(board), self.browsers(board, url.is_some())));
+        let shown = reached
             .clone()
-            .map(|board| Arc::new(Boarding(board)) as web::Boarded);
-        let browsers = self.browsers(board.clone(), url.is_some());
-        let home = self.home.clone();
-        let noted = move |who: Option<&Principal>, what: &str| match who {
-            Some(who) => By {
-                who: who.clone(),
-                via: "web",
-            }
-            .note(&home, what, &[]),
-            None => audit::note(&home, ("", ""), what, &[("via", "web")]),
-        };
+            .map(|(board, browsers)| Arc::new(Boarding { board, browsers }) as web::Boarded);
+        let browsers = reached.map(|(_, browsers)| browsers as web::Reaching);
         let server = web::serve(Site {
             address,
             url: url.clone(),
             door: self.door.clone(),
             sign_on,
             provisioned,
-            noted: Box::new(noted),
+            noted: self.noted(),
             board: shown,
             people: Some(Arc::new(Roll::at(&self.home))),
             terminals: Some(self.terminals(root)),
             browsers,
+            documents: Some(Arc::new(Documents)),
+            calls: web::Calls::default(),
             private: team.private,
         });
         let server = match server {

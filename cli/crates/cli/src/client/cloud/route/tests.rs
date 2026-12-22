@@ -53,6 +53,8 @@ fn site(door: Door, daemon: std::net::SocketAddr) -> httpd::Server {
         })
     };
     web::serve(Site {
+        documents: None,
+        calls: web::Calls::default(),
         people: None,
         browsers: None,
         address: "127.0.0.1:0".to_string(),

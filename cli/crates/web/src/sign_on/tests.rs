@@ -70,6 +70,8 @@ impl SignOn for Posting {
 
 fn site(posted: bool) -> Server {
     serve(Site {
+        documents: None,
+        calls: crate::Calls::default(),
         people: None,
         browsers: None,
         terminals: None,

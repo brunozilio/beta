@@ -992,6 +992,18 @@ reopened a review	ha riaperto una revisione
 Reading failed	Lettura non riuscita
 Passed|tests	Superati
 Failed|tests	Falliti
+Connected apps	App collegate
+Address	Indirizzo
+No app is connected yet	Nessuna app ancora collegata
+Your connected apps did not load	Le tue app collegate non si sono caricate
+{} disconnected	{} scollegato
+Disconnect {}	Scollega {}
+View tasks	Vedere le attività
+Work on tasks	Lavorare sulle attività
+Approve and deliver	Approvare e consegnare
+Manage the server	Gestire il server
+connected an app	ha collegato un’app
+disconnected an app	ha scollegato un’app
 Review|verb	Rivedi
 Saved to memory	Salvato in memoria
 Updated in memory	Aggiornato in memoria
