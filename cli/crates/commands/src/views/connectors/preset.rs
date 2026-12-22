@@ -1,7 +1,7 @@
 use super::catalog::{Preset, Signin};
 use super::connect::{self, Secret};
 use super::server::{self, addressed};
-use super::{app_session, connecting, filled, handed, save, text};
+use super::{app_session, connecting, filled, gh, handed, save, text};
 use crate::app::App;
 use crate::console::Step;
 use crate::views::{browser, panel};
@@ -35,6 +35,9 @@ fn ways(preset: &Preset) -> Vec<(Way, String)> {
     if !preset.browser.is_empty() {
         ways.push((Way::Browser, browser_label().to_string()));
     }
+    if preset.hosted() {
+        return ways;
+    }
     let token = match preset.token_label.as_str() {
         "" => token_label().to_string(),
         label => translate(label),
@@ -64,7 +67,12 @@ pub fn steps(app: &mut App, preset: &Preset, given: &str) -> Result<(), String> 
         .into_iter()
         .find(|(_, label)| label == picked(plan.how));
     let url = url(preset, given, picked(plan.place), picked(plan.address));
-    match way.map_or(Way::Token, |(way, _)| way) {
+    let only = if preset.hosted() {
+        Way::Signin
+    } else {
+        Way::Token
+    };
+    match way.map_or(only, |(way, _)| way) {
         Way::Browser => return through_browser(app, preset),
         Way::Signin => return signed(app, preset, &url),
         Way::Token => {}
@@ -240,6 +248,7 @@ fn signed(app: &mut App, preset: &Preset, place: &str) -> Result<(), String> {
     match &preset.signin {
         Signin::Handed(handed) => handed::signed(app, preset, handed, &addressed(place)),
         Signin::Session(session) => app_session::signed(app, preset, session),
+        Signin::Gh => gh::signed(app, preset),
         _ => server::signed(app, &preset.name, signs_in_at(preset, place)?),
     }
 }

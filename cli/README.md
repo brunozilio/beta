@@ -156,7 +156,7 @@ Ligue o agente aos serviços do seu time:
 /tools
 ```
 
-Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, ou qualquer servidor MCP) e siga os passos na tela. Os serviços do fluxo vêm junto com o programa, e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
+Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, GitHub, GitLab, AWS, Linear, Sentry, Grafana Cloud, Notion, Cloudflare, Vercel, Supabase, ou qualquer servidor MCP) e siga os passos na tela. Os serviços do fluxo vêm junto com o programa, e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
 
 ## Revisar pull requests no CI
 
@@ -300,6 +300,6 @@ O que acontece quando você envia uma mensagem:
 
 ## Fluxo agêntico
 
-O fluxo de desenvolvimento do time (da descoberta e da história até o pull request, com `/task <id da tarefa>`, os agentes que planejam, implementam e revisam, a investigação de incidentes, o `/init` que prepara cada repositório, o hook que congela os testes de aceite, a Action que revisa pull requests e os conectores do Jira, Confluence, Zephyr, SonarQube, Veracode, Figma e Datadog) vem dentro do programa, em [`native/development-workflow/`](native/development-workflow/README.md). Não precisa instalar nada.
+O fluxo de desenvolvimento do time (da descoberta e da história até o pull request, com `/task <id da tarefa>`, os agentes que planejam, implementam e revisam, a investigação de incidentes, o `/init` que prepara cada repositório, o hook que congela os testes de aceite, a Action que revisa pull requests e os conectores do Jira, Confluence, Zephyr, SonarQube, Veracode, Figma, Datadog, GitHub, AWS e outros) vem dentro do programa, em [`native/development-workflow/`](native/development-workflow/README.md). Não precisa instalar nada.
 
 O agente nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essas decisões são sempre de uma pessoa.

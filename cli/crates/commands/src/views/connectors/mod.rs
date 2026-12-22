@@ -1,6 +1,7 @@
 mod app_session;
 pub mod catalog;
 mod connect;
+mod gh;
 mod handed;
 mod listing;
 mod preset;
@@ -36,6 +37,12 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
 
 fn added(app: &mut App, name: &str, url: &str) -> Result<(), String> {
     match app.catalog.find(name) {
+        Some(preset) if preset.hosted() && !app.interactive => {
+            return Err(tr!(
+                "{} connects by signing in on the browser; open /tools in the terminal and pick it",
+                preset.label
+            ));
+        }
         Some(preset) => preset::steps(app, &preset, url)?,
         None => connect::add(app, name, url, "")?,
     }
@@ -43,6 +50,9 @@ fn added(app: &mut App, name: &str, url: &str) -> Result<(), String> {
 }
 
 fn filled(app: &mut App, steps: &[Step]) -> Result<Option<Vec<String>>, String> {
+    if steps.is_empty() {
+        return Ok(Some(Vec::new()));
+    }
     match app.console.form(steps, tr!("Connect"), true)? {
         Filled::Done(answers) => Ok(Some(answers)),
         Filled::Back => listing::choose(app).map(|()| None),

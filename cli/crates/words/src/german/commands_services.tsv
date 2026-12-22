@@ -225,3 +225,6 @@ a server is connected from a terminal; run {} connect in one	ein Server wird aus
 open a session on a server, signing in through the browser: /connect <address>	eine Sitzung auf einem Server öffnen, mit Anmeldung im Browser: /connect <Adresse>
 leave the server this terminal is connected to and forget it	den Server verlassen, mit dem dieses Terminal verbunden ist, und ihn vergessen
 /{} changes the accounts of whoever opened this session; open one of your own	/{} ändert die Konten der Person, die diese Sitzung geöffnet hat; öffne eine eigene
+{} connects by signing in on the browser; open /tools in the terminal and pick it	{} wird über die Anmeldung im Browser verbunden; öffne /tools im Terminal und wähle es aus
+connect your own GitHub in My account first	verbinde zuerst dein eigenes GitHub unter Mein Konto
+gh is not signed in to GitHub here; install gh, run gh auth login and connect again, or use a token	gh ist hier nicht bei GitHub angemeldet; installiere gh, führe gh auth login aus und verbinde erneut, oder nutze ein Token

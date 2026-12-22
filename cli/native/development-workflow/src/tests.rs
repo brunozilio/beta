@@ -2,13 +2,23 @@ use super::offer;
 use commands::views::connectors::catalog::{preset, watching};
 use json::Value;
 
-const SERVICES: [&str; 6] = [
+const SERVICES: [&str; 16] = [
     "atlassian",
     "zephyr",
     "sonarqube",
     "veracode",
     "figma",
     "datadog",
+    "github",
+    "gitlab",
+    "aws",
+    "linear",
+    "sentry",
+    "grafana",
+    "notion",
+    "cloudflare",
+    "vercel",
+    "supabase",
 ];
 
 #[test]
@@ -20,6 +30,23 @@ fn every_service_is_one_the_program_takes() {
         .map(|each| preset(each).unwrap().name)
         .collect();
     assert_eq!(names, SERVICES);
+}
+
+#[test]
+fn every_service_brings_its_own_mark() {
+    let offer = offer().unwrap();
+    for each in &offer.connectors {
+        let read = preset(each).unwrap();
+        assert!(!read.mark.is_empty(), "{}", read.name);
+    }
+}
+
+#[test]
+fn github_never_takes_the_variable_gh_itself_reads_from_the_commands() {
+    let offer = offer().unwrap();
+    let github = offer.connectors.iter().map(|each| preset(each).unwrap());
+    let github = github.into_iter().find(|each| each.name == "github");
+    assert_eq!(github.unwrap().token, "GITHUB_CONNECTOR_TOKEN");
 }
 
 #[test]

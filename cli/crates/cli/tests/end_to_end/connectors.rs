@@ -1,4 +1,4 @@
-use super::{World, all_ok, played};
+use super::{World, all_ok, handle, played, with_app};
 use sdk::ports::Files;
 
 const MCP_UNKNOWN: &str =
@@ -217,6 +217,32 @@ fn jira_through_the_atlassian_gateway_also_sends_wiki_paths_to_confluence_of_the
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(
         saved.contains("corp.atlassian.net") && !saved.contains("routes"),
+        "{saved}"
+    );
+}
+
+const HOSTED: &str = r#"{"name":"board","label":"Board","url":"https://mcp.board.test/mcp",
+    "signin":{"kind":"mcp","servers":[{"api":"https://mcp.board.test/mcp","mcp":"https://mcp.board.test/mcp"}]}}"#;
+
+#[test]
+fn a_service_that_only_signs_in_asks_for_the_terminal_or_takes_a_variable_at_its_own_server() {
+    let world = World::default();
+    world.disk.set_var("DEMO_TEST_TOKEN", "s3cret");
+    world.bench.answer(404, &[MCP_UNKNOWN]);
+    world.bench.answer(200, &[MCP_READY]);
+    world.bench.answer(202, &[]);
+    world.bench.answer(200, &[MCP_TOOLS]);
+    let (alone, given) = with_app(&world, 0, true, |app| {
+        let read = ::commands::views::connectors::catalog::preset(&json::parse(HOSTED).unwrap());
+        app.catalog.add(read.unwrap()).unwrap();
+        let alone = handle(app, "/tools add board");
+        (alone, handle(app, "/tools add board DEMO_TEST_TOKEN"))
+    });
+    assert!(alone.unwrap_err().contains("signing in on the browser"));
+    assert_eq!(given, Ok(()));
+    let saved = world.disk.read("/home/config.json").unwrap();
+    assert!(
+        saved.contains(r#""kind":"mcp","url":"https://mcp.board.test/mcp""#),
         "{saved}"
     );
 }

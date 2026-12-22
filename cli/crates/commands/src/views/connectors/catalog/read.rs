@@ -106,6 +106,30 @@ fn places(preset: &Preset) -> Result<(), String> {
     )
 }
 
+fn hosted(preset: &Preset) -> Result<(), String> {
+    let Signin::Mcp(servers) = &preset.signin else {
+        return Ok(());
+    };
+    check(
+        servers.iter().any(|(api, _)| *api == preset.url),
+        "a service with no token has an MCP server for its url",
+    )?;
+    let sent = [
+        &preset.user,
+        &preset.header,
+        &preset.scheme,
+        &preset.browser,
+    ];
+    let bare = sent.iter().all(|each| each.is_empty())
+        && preset.asks.is_empty()
+        && preset.headers.is_empty()
+        && preset.probes.is_empty();
+    check(
+        bare,
+        "a service with no token only signs in: leave out its user, header, headers, scheme, browser, asks and probes",
+    )
+}
+
 fn asked(preset: &Preset) -> Result<(), String> {
     let asks = |key: &str| preset.asks.iter().any(|ask| ask.key == key);
     let hidden = |key: &str| preset.asks.iter().any(|ask| ask.key == key && ask.secret);
@@ -159,6 +183,11 @@ fn checked(preset: &Preset) -> Result<(), String> {
         preset.site.is_empty() || secure(&preset.site),
         "its site starts with https://",
     )?;
+    places(preset)?;
+    routed(preset)?;
+    if preset.hosted() {
+        return hosted(preset);
+    }
     let probed = preset.probes.iter().all(|(path, _)| path.starts_with('/'));
     check(
         !preset.probes.is_empty() && probed,
@@ -167,8 +196,6 @@ fn checked(preset: &Preset) -> Result<(), String> {
     let labelled = matches!(preset.signin, Signin::None) == preset.signin_label.is_empty();
     check(labelled, "a sign-in has a label and only a sign-in")?;
     check(!preset.about.is_empty(), "it says how to call the service")?;
-    places(preset)?;
-    routed(preset)?;
     asked(preset)
 }
 
