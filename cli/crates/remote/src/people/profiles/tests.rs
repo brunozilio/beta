@@ -1,4 +1,4 @@
-use super::{all, forget, mail, photo, portray, present};
+use super::{all, forget, mail, photo, portray, present, speak};
 use crate::people::{add, remove};
 use access::Role;
 use std::os::unix::fs::PermissionsExt;
@@ -90,4 +90,23 @@ fn what_is_not_an_email_is_refused_and_the_one_kept_stays() {
     assert!(mail(&home, "ana", "not an email").is_err());
     assert!(mail(&home, "", "ana@example.com").is_err());
     assert_eq!(all(&home)[0].email, "ana@example.com");
+}
+
+#[test]
+fn a_person_keeps_the_language_they_chose_and_only_a_code_is_kept() {
+    let home = scratch("language");
+    speak(&home, "sso:x1", "pt").unwrap();
+    speak(&home, "owner", "fr").unwrap();
+    let kept = all(&home);
+    let kept: Vec<_> = kept
+        .iter()
+        .map(|each| (each.id.as_str(), each.language.as_str()))
+        .collect();
+    assert_eq!(kept, [("sso:x1", "pt"), ("owner", "fr")]);
+    present(&home, "sso:x1", "Ana").unwrap();
+    assert_eq!(all(&home)[0].language, "pt");
+    for wrong in ["", "portuguese", "p1", "../x", "PT"] {
+        assert!(speak(&home, "owner", wrong).is_err(), "{wrong}");
+    }
+    assert_eq!(all(&home)[1].language, "fr");
 }

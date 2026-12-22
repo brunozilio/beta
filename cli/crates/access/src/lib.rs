@@ -170,6 +170,7 @@ pub struct Profile {
     pub name: String,
     pub photo: String,
     pub email: String,
+    pub language: String,
 }
 
 pub trait People: Send + Sync {
@@ -190,6 +191,13 @@ pub trait People: Send + Sync {
     fn portray(&self, id: &str, photo: Option<(&[u8], &str)>) -> Result<(), String>;
 
     fn set_email(&self, id: &str, email: &str) -> Result<(), String>;
+
+    fn speak(&self, id: &str, language: &str) -> Result<(), String>;
+
+    fn language(&self, id: &str) -> String {
+        let found = self.profiles().into_iter().find(|each| each.id == id);
+        found.map(|each| each.language).unwrap_or_default()
+    }
 }
 
 #[cfg(test)]

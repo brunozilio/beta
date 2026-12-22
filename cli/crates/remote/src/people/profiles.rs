@@ -22,13 +22,20 @@ fn read(value: &Value) -> Option<Profile> {
         name: name.to_string(),
         photo: photo.to_string(),
         email: email.to_string(),
+        language: text(value, "language").to_string(),
     };
     let kept = photo.is_empty() || stamped(photo);
     (!id.is_empty() && held(&found) && kept).then_some(found)
 }
 
 fn held(profile: &Profile) -> bool {
-    !profile.name.is_empty() || !profile.photo.is_empty() || !profile.email.is_empty()
+    let kept = [
+        &profile.name,
+        &profile.photo,
+        &profile.email,
+        &profile.language,
+    ];
+    kept.iter().any(|each| !each.is_empty())
 }
 
 fn value(profile: &Profile) -> Value {
@@ -37,6 +44,7 @@ fn value(profile: &Profile) -> Value {
         ("name", string(profile.name.as_str())),
         ("photo", string(profile.photo.as_str())),
         ("email", string(profile.email.as_str())),
+        ("language", string(profile.language.as_str())),
     ])
 }
 
@@ -103,6 +111,13 @@ pub fn mail(home: &Path, id: &str, email: &str) -> Result<(), String> {
     changed(home, id, |profile| profile.email = email).map(|_| ())
 }
 
+pub fn speak(home: &Path, id: &str, language: &str) -> Result<(), String> {
+    if language.len() != 2 || !language.bytes().all(|each| each.is_ascii_lowercase()) {
+        return Err("a language is a code of two letters, such as en".to_string());
+    }
+    changed(home, id, |profile| profile.language = language.to_string()).map(|_| ())
+}
+
 fn written(home: &Path, bytes: &[u8], kind: &str) -> Result<String, String> {
     if bytes.is_empty() || bytes.len() > LARGEST || !KINDS.contains(&kind) {
         return Err("a photo is a PNG, JPEG or WebP image of 1 MB at most".to_string());
@@ -151,6 +166,7 @@ pub fn forget(home: &Path, id: &str) -> Result<(), String> {
         profile.name.clear();
         profile.photo.clear();
         profile.email.clear();
+        profile.language.clear();
     })?;
     drop_photo(home, &before);
     Ok(())

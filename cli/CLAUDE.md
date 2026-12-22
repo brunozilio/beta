@@ -801,7 +801,9 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   The sign-in asks for the username first and the password on the next step, whether the name exists or not, and offers the company account (`/api/sso`, which says it is not set up when `server.sso` is missing) and a passkey.
   Whoever arrives on a link of the board (`/#/task/<id>`) lands on it after any of the three, and after signing out and in:
   `place.js` keeps the hash alone, only when it is a plain place of the board, in the browser's session storage across the company's sign-in.
-  Its texts are `drawn!` in `wording.rs`, said by `words::tr_in` in the language the page asks for (`/api/me?language=`, the one picked in the menu at its foot, `language.js`, else the browser's), else the server's.
+  Its texts are `drawn!` in `wording.rs`, said by `words::tr_in` in the language the page asks for (`/api/me?language=`, the one picked in the menu at its foot, `language.js`, else the browser's), else the server's; for a person signed in, the language kept with their profile wins (`saved` in the answer, `speaking.rs`).
+  `PUT /api/me/language` keeps it, for any role and only one the program speaks: `settle` in `language.js` sends what was picked on the sign-in, or, for a person with none kept, an earlier choice of this browser, never the browser's own language, before the first paint of either page.
+  `storage.js`, the first script of every page, stands in for a browser storage that refuses.
 - Who is inside the web survives a restart. `crates/web/src/entries.rs` hands the entries to the `access::Ledger` port, kept by `crates/cli/src/served/ledger.rs` in `<home>/remote/entries.json` (mode 0600), each as the SHA-256 of the browser's entry, the person, when it was made, when it ends, whether it renews and a mark (`Identity::mark`, an HMAC of what they entered with, which opens nothing itself);
   `Identity::marked` finds the person again only while that password, key or passkey still holds.
   One-time codes are never kept. A person holds at most ten entries, a new one replacing the one unused the longest, so nobody fills the site's thousand;
@@ -1070,7 +1072,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   on Review, what `nextOf` of `reviewstep.js` says (Mark reviewed, Next cluster, Mark as viewed, Open pull request, Merge, the last two only opening the panel where they are confirmed), with the notes to send before the pull request and nothing while it is blocked.
   Back is the browser's own when the page was reached from inside it (`goBack` in `app.js`, by the mark `open` leaves in the history), else the Board.
   The controls are 44 pixels to the touch, save the plus on a line of a diff, and a touch screen of any width shows no keyboard hints.
-- The board speaks the language picked on the sign-in (`language` in the browser's storage, shared with `web/page/language.js`; the browser's when none was picked, else the server's `language`), before its first paint:
+- The board speaks the language kept with the person's profile, on every device, before its first paint; with none kept, the one picked in this browser (`language` in its storage, shared with `web/page/language.js`), else the browser's, else the server's `language`:
   `page/words.js` takes the texts from `GET /api/words` (`learn`), and every text of the page goes through `t("… {}", value)`, `many(one, several, count)` or `around` (nodes in the holes), where what follows a `|` (`Plan|verb`) only tells two meanings of one English word apart.
   The person changes it in the menu their name opens (`page/side.js`) or in Profile (`page/profile.js`), and `respoken` in `app.js` draws the page again with what was typed and the open task (`keep` and `take` of what is mounted).
   Every request and the stream carry `language`, and `src/showing.rs` translates each reply as it leaves:
@@ -1182,7 +1184,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   an account that did not answer, a plan window at 90% or more, no AI connected, no passkey, no extension or an old one, and never what the person could not solve;
   what they put off is kept in the browser (`board.hushed`), a limit until it renews.
   Below are the use of the accounts, the people and the latest acts of people and of the agent for them, each loaded and failing alone.
-  Profile (`profile.js`) is the photo, the name, the email, the language, spoken at once without reloading, the theme, the passkeys, added and removed in place through the site's passkey routes (`passkeys.js`), and an operator's own rules.
+  Profile (`profile.js`) is the photo, the name, the email, the language, kept with the profile and spoken at once without reloading, the theme, the passkeys, added and removed in place through the site's passkey routes (`passkeys.js`), and an operator's own rules.
   Accounts (`accounts.js`, `accountview.js` for what each row may do, `accountrows.js`) lists in one place the person's own accounts (Only me, `/api/mine`) and the server's (Everyone, `/api/console` for an administrator), the AI ones apart from the tools, a row opening to its plan's windows with when each renews, what it spent in 30 days and Connect again, Use mine, Connect for everyone and Disconnect, confirmed once;
   one search connects any provider, service, GitHub (whose sign-in `hub.js` shares with Squads) or MCP server, for the person or, by an administrator, for everyone, and says what the server keeps off (`ownNotes` in `connect.js`).
   `accountrun.js` runs the console's command of each scope and follows its dialogs.

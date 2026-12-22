@@ -182,3 +182,29 @@ fn each_person_keeps_an_email_only_they_see_and_a_wrong_one_is_refused() {
     assert!(!acts.contains("example.com"));
     board.stop();
 }
+
+#[test]
+fn the_page_speaks_the_language_its_person_saved_whatever_the_browser_asks() {
+    let (folder, folk) = (
+        Scratch::new("spoken"),
+        Arc::new(Folk::with(&[("ana", Role::Admin)])),
+    );
+    let board = opened(&folder, folk.clone());
+    let words = |id: &str| {
+        let who = person(id, Role::Viewer);
+        let (status, told) = call(&board, &who, ("GET /api/words?language=en", ""));
+        assert_eq!(status, 200);
+        (
+            text(&told, "language").to_string(),
+            told.get("saved") == Some(&Value::Bool(true)),
+        )
+    };
+    assert_eq!(words("ana"), ("en".to_string(), false));
+    for id in ["ana", "sso:1", "owner"] {
+        access::People::speak(&*folk, id, "pt").unwrap();
+        assert_eq!(words(id), ("pt".to_string(), true), "{id}");
+    }
+    access::People::speak(&*folk, "ana", "tlh").unwrap();
+    assert_eq!(words("ana"), ("en".to_string(), false));
+    board.stop();
+}
