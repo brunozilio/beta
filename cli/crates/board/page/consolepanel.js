@@ -1,5 +1,7 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, render, state } from "./app.js";
+import { createKept, place } from "./kept.js";
+import { createPressing } from "./pressing.js";
 import { timeline } from "./timeline.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { t } from "./words.js";
@@ -7,6 +9,9 @@ import { t } from "./words.js";
 const expanded = new Set();
 let panel = null;
 let stick = true;
+let inner = null;
+let pressing = null;
+let kept = null;
 
 function answer(item, body) {
   attempt(() => api("POST", "/api/console/dialog", { asked: item.asked, ...body }));
@@ -41,13 +46,21 @@ document.addEventListener("keydown", onKey);
 export function consolePanel() {
   const card = state.console;
   if (!state.consoleOpen || !card) {
-    panel = null;
+    pressing?.stop();
+    panel = inner = pressing = null;
     return null;
+  }
+  if (panel && pressing.waits()) return panel;
+  if (!inner) {
+    inner = h("div.timeline-inner");
+    pressing = createPressing(inner, { repaint: render });
+    kept = createKept();
   }
   const ctx = {
     plain: true,
     root: state.workspace,
     expanded,
+    kept,
     toggle: (id) => {
       expanded.has(id) ? expanded.delete(id) : expanded.add(id);
       render();
@@ -57,7 +70,8 @@ export function consolePanel() {
   const running = card.state === "running" || card.state === "waiting";
   const scroller = panel?.querySelector(".console-scroll") || h("div.console-scroll");
   scroller.onscroll = () => (stick = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 60);
-  replace(scroller, h("div.timeline-inner", {}, nodes));
+  place(inner, nodes, pressing.holding());
+  if (inner.parentNode !== scroller) replace(scroller, inner);
   const dialog = pendingDialog(card);
   const fresh =
     panel ||

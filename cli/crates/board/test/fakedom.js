@@ -69,6 +69,10 @@ class Element extends EventTarget {
     this.children[0].text = markup.replace(/<[^>]*>/g, "");
   }
 
+  get childNodes() {
+    return [...this.children];
+  }
+
   get firstElementChild() {
     return this.children[0] || null;
   }

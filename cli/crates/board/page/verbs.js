@@ -14,6 +14,33 @@ const DONE = {
   RepoMap: () => t("Mapped"),
   ServiceMap: () => t("Mapped"),
   NotebookEdit: () => t("Edited"),
+  TaskOutput: () => t("Read the output of"),
+  TaskStop: () => t("Stopped|done"),
+  Monitor: () => t("Watched"),
+  Advisor: () => t("Asked for advice"),
+  AskUserQuestion: () => t("Asked"),
+  ConnectorAttach: () => t("Sent a file to"),
+  ConnectorCall: () => t("Used"),
+  ConnectorGet: () => t("Read from"),
+  ConnectorPost: () => t("Wrote to"),
+  CronCreate: () => t("Scheduled"),
+  CronDelete: () => t("Unscheduled"),
+  CronList: () => t("Listed the schedules"),
+  LSP: () => t("Looked up in the code"),
+  ListAgents: () => t("Listed the agents"),
+  SendMessage: () => t("Sent a message"),
+  Agent: () => t("Agent"),
+  Present: () => t("Presented"),
+  ReviewMap: () => t("Mapped the review"),
+  RunSlashCommand: () => t("Ran"),
+  WorkflowRun: () => t("Started the workflow"),
+  WorkflowSignal: () => t("Sent a signal"),
+  WorkflowCancel: () => t("Cancelled the workflow"),
+  WorkflowCheck: () => t("Checked the workflow"),
+  WorkflowStatus: () => t("Read the workflows"),
+  MultiEdit: () => t("Edited"),
+  ExitPlanMode: () => t("Presented"),
+  TodoWrite: () => t("Updated the steps"),
 };
 const DOING = {
   Read: () => t("Read|tool"),
@@ -29,8 +56,36 @@ const DOING = {
   RepoMap: () => t("Map|tool"),
   ServiceMap: () => t("Map|tool"),
   NotebookEdit: () => t("Edit|tool"),
+  TaskOutput: () => t("Reading the output of"),
+  TaskStop: () => t("Stop|tool"),
+  Monitor: () => t("Watching"),
+  Advisor: () => t("Asking for advice"),
+  AskUserQuestion: () => t("Asking"),
+  ConnectorAttach: () => t("Sending a file to"),
+  ConnectorCall: () => t("Using"),
+  ConnectorGet: () => t("Reading from"),
+  ConnectorPost: () => t("Writing to"),
+  CronCreate: () => t("Scheduling"),
+  CronDelete: () => t("Unscheduling"),
+  CronList: () => t("Listing the schedules"),
+  LSP: () => t("Looking up in the code"),
+  ListAgents: () => t("Listing the agents"),
+  SendMessage: () => t("Sending a message"),
+  Agent: () => t("Agent"),
+  Present: () => t("Presenting"),
+  ReviewMap: () => t("Mapping the review"),
+  RunSlashCommand: () => t("Run|tool"),
+  WorkflowRun: () => t("Starting the workflow"),
+  WorkflowSignal: () => t("Sending a signal"),
+  WorkflowCancel: () => t("Cancelling the workflow"),
+  WorkflowCheck: () => t("Checking the workflow"),
+  WorkflowStatus: () => t("Reading the workflows"),
+  MultiEdit: () => t("Edit|tool"),
+  ExitPlanMode: () => t("Presenting"),
+  TodoWrite: () => t("Updating the steps"),
 };
 const RUNS = new Set(["Bash", "REPL"]);
+const PLAIN = new Set(["Bash", "REPL", "Grep", "Glob", "Read", "Edit", "Write", "Skill"]);
 
 export const GLYPHS = {
   Read: "doc",
@@ -47,6 +102,9 @@ export const GLYPHS = {
   ServiceMap: "search",
   WebFetch: "out",
   Skill: "spark",
+  Monitor: "terminal",
+  LSP: "search",
+  Advisor: "help",
 };
 
 export const doing = (item) => DOING[item.name]?.() ?? item.name;
@@ -55,3 +113,7 @@ export function verbOf(item) {
   const undone = item.status === "running" || (item.status === "failed" && !RUNS.has(item.name));
   return undone ? doing(item) : (DONE[item.name]?.() ?? doing(item));
 }
+
+export const named = (name) => name in DOING;
+
+export const labelOf = (item) => (PLAIN.has(item.name) || !named(item.name) ? item.name.toLowerCase() : verbOf(item));

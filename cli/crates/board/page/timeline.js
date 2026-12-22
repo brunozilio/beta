@@ -1,12 +1,14 @@
-import { h, split, relative } from "./dom.js";
+import { ago, h, split, relative } from "./dom.js";
 import { markdown, languageOf } from "./md.js";
+import { jobKey, jobsOf, printedExit } from "./background.js";
+import { place } from "./kept.js";
 import { askedDetail, askedRow, commandLine } from "./asking.js";
 import { consoleOutput } from "./dialogs.js";
 import { codeCard, copyButton, delta, diffBlock, moreBar } from "./diffblock.js";
 import { commentList } from "./comments.js";
 import { changeKept, editCard, flip, isEdit, isOpen, openByItself, pathOf, planFile } from "./edits.js";
 import { explored, isLive, runsOf, stepsIn, targetOf } from "./explored.js";
-import { cut, flipKey, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
+import { cut, flipKey, lastLine, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
 import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
@@ -19,10 +21,11 @@ import { planDoc } from "./plandoc.js";
 import { planName } from "./planview.js";
 import { testsSaid } from "./summary.js";
 import { mark as taskMark } from "./taskmarks.js";
-import { GLYPHS, verbOf } from "./verbs.js";
+import { GLYPHS, labelOf, verbOf } from "./verbs.js";
 import { many, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
+const COMMANDS = new Set(["Bash", "REPL", "Monitor"]);
 const PER = 42;
 
 let toggled = null;
@@ -58,15 +61,31 @@ function step(...children) {
 
 function entry(ctx, item, props, body) {
   const open = opened(item, ctx.expanded);
+  const moved = moving === flipKey(item);
+  const fold = open || moved ? h(`div.fold${moved ? (open ? ".opening" : ".closing") : ""}`, { id: `fold-${item.id}` }, h("div.fold-in", {}, body())) : null;
+  return step(headOf(ctx, item, props, { open, moved }), fold);
+}
+
+function headOf(ctx, item, props, { open, moved }) {
   const key = flipKey(item);
-  const moved = moving === key;
-  const id = `fold-${item.id}`;
   const turn = () => {
     toggled = key;
     ctx.toggle(key);
   };
-  const fold = open || moved ? h(`div.fold${moved ? (open ? ".opening" : ".closing") : ""}`, { id }, h("div.fold-in", {}, body())) : null;
-  return step(row({ ...props, open, moved, controls: id, focus: key, onToggle: turn }), fold);
+  return row({ ...props, open, moved, controls: `fold-${item.id}`, focus: key, onToggle: turn });
+}
+
+function renewed(node, ctx, item, props, body) {
+  const open = opened(item, ctx.expanded);
+  const [head, fold] = node.children;
+  const shown = Boolean(fold) && !fold.classList.contains("closing");
+  if (moving === flipKey(item) || open !== shown) return null;
+  head.replaceWith(headOf(ctx, item, props, { open, moved: false }));
+  return { stale: open ? (ctx.place || place)(fold.firstElementChild, body()) : false };
+}
+
+function keep(ctx, key, deps, build, renew) {
+  return ctx.kept ? ctx.kept.row(ctx, key, deps, build, renew) : build(ctx);
 }
 
 function fileName(path, ctx) {
@@ -94,7 +113,7 @@ function output(item, ctx) {
 }
 
 function planEdit(item, ctx, verb) {
-  const change = changeKept(item, ctx.expanded);
+  const change = changeKept(item);
   const shown = relative(pathOf(item), ctx.root);
   const body = () =>
     codeCard({
@@ -119,39 +138,73 @@ function edit(item, ctx, verb) {
     return node;
   }
   const shown = relative(pathOf(item), ctx.root);
-  const change = changeKept(item, ctx.expanded);
+  const change = changeKept(item);
   const aside = item.status === "failed" ? side(outcome(item).text, "bad") : delta(change.added, change.removed);
   return step(row({ mark: GLYPHS[item.name], tone: toneOf(item), lead: verb, code: split(shown).base, hint: shown, aside, onToggle: turn, focus: `edit:${item.id}` }));
 }
 
-function command(item, ctx, verb) {
+function jobSaid(job, live) {
+  const last = lastLine(job.text);
+  if (job.polling || (job.state === "running" && live)) return { text: t("Running…"), tone: "" };
+  if (job.state === "stopped") return { text: t("Stopped|state"), tone: "" };
+  if (job.exit && !job.tests?.failed) return { text: t("Exit {}", job.exit), tone: "bad" };
+  if (job.tests && !(printedExit(last) && !job.tests.failed)) return testsSaid(job.tests);
+  return { text: job.state ? last : t("In the background"), tone: "" };
+}
+
+function commandOf(job, root) {
+  const input = job.start?.input || {};
+  if (!job.start) return job.id;
+  return String(job.start.name === "Bash" ? within(input.command, root) : input.description || input.workflow || input.name || input.run || job.id).split("\n")[0];
+}
+
+const isRunning = (card) => card.state === "running";
+
+function command(item, ctx, verb, card, job) {
   const input = item.input || {};
   const repl = item.name === "REPL";
   const text = String((repl ? input.code : input.command) ?? "");
   const ask = ctx.asks?.get(item.id);
-  const said = item.tests && item.status !== "running" ? testsSaid(item.tests) : outcome(item);
-  const body = () => codeCard({ className: "inset", label: item.name.toLowerCase(), copy: String(item.output ?? "").trim() || text, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, output(item, ctx)) });
-  return entry(ctx, item, { mark: item.tests ? taskMark("flask") : "terminal", tone: toneOf(item), lead: verb, code: within(text, ctx.root).split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
+  const tests = job ? job.tests : item.tests;
+  const said = job ? jobSaid(job, isRunning(card)) : tests && item.status !== "running" ? testsSaid(tests) : outcome(item);
+  const printed = job ? { ...item, output: job.text } : item;
+  const copy = String(printed.output ?? "").trim() || text;
+  const body = () => codeCard({ className: "inset", label: labelOf(item), copy, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, output(printed, ctx)) });
+  const name = item.name === "Monitor" ? String(input.description || input.command || input.ws?.url || "") : within(text, ctx.root);
+  return entry(ctx, item, { mark: tests ? taskMark("flask") : GLYPHS[item.name], tone: job?.exit ? "fail" : toneOf(item), lead: verb, code: name.split("\n")[0], hint: input.description || text, aside: side(said.text, said.tone) }, body);
 }
 
-function label(item, shown) {
+function polled(job, ctx, card) {
+  const first = job.polls[0];
+  const item = { id: `poll-${first.id}`, name: "TaskOutput", status: job.polling ? "running" : "done", output: job.text };
+  const said = jobSaid(job, isRunning(card));
+  const code = commandOf(job, ctx.root);
+  const props = { mark: job.tests ? taskMark("flask") : "terminal", tone: job.exit ? "fail" : "", lead: verbOf(item), code, hint: code, aside: side(said.text, said.tone) };
+  const node = job.text ? entry(ctx, item, props, () => codeCard({ className: "inset", label: labelOf({ name: "Bash" }), copy: job.text, body: output(item, ctx) })) : step(row(props));
+  node.dataset.item = `${first.id}:0`;
+  node.dataset.holds = job.polls.map((each) => each.id).join(" ");
+  return node;
+}
+
+function labelled(item) {
   const list = Array.isArray(item.input?.todos) ? item.input.todos : [];
   const now = list.find((todo) => todo.status === "in_progress");
-  const name = now ? now.content || now.activeForm || "" : "";
-  if (!name || name === shown.label) return null;
-  shown.label = name;
+  return now ? now.content || now.activeForm || "" : "";
+}
+
+function label(name) {
   return h("div.tl-step.tl-mark", {}, h("div.tl-label", {}, name));
 }
 
-function other(item, ctx, verb) {
+function other(item, ctx, verb, job) {
   const input = item.input || {};
   const where = input.path && input.pattern ? relative(input.path, ctx.root) : "";
-  const props = { mark: GLYPHS[item.name] || "tool", tone: toneOf(item), lead: verb, code: targetOf(item, ctx.root), dim: where, hint: pathOf(item), aside: item.status === "failed" ? side(t("Failed|state"), "bad") : null };
+  const props = { mark: GLYPHS[item.name] || "tool", tone: toneOf(item), lead: verb, code: job ? commandOf(job, ctx.root) : targetOf(item, ctx.root), dim: where, hint: pathOf(item), aside: item.status === "failed" ? side(t("Failed|state"), "bad") : null };
   if (!String(item.output ?? "").trim()) return step(row(props));
-  return entry(ctx, item, props, () => codeCard({ className: "inset", label: item.name.toLowerCase(), copy: String(item.output), body: output(item, ctx) }));
+  return entry(ctx, item, props, () => codeCard({ className: "inset", label: labelOf(item), copy: String(item.output), body: output(item, ctx) }));
 }
 
-function tool(item, ctx, shown) {
+function tool(item, ctx, card, job) {
   const input = item.input || {};
   const verb = verbOf(item);
   if (item.status === "running" && ctx.asking === item.name) {
@@ -161,9 +214,8 @@ function tool(item, ctx, shown) {
   }
   if (item.name === "Read" && item.status !== "failed") return step(row({ mark: "doc", tone: "quiet", lead: verb, code: fileName(String(input.file_path ?? ""), ctx) }));
   if (isEdit(item)) return edit(item, ctx, verb);
-  if (item.name === "Bash" || item.name === "REPL") return command(item, ctx, verb);
-  if (item.name === "TodoWrite") return label(item, shown);
-  return other(item, ctx, verb);
+  if (COMMANDS.has(item.name)) return command(item, ctx, verb, card, job);
+  return other(item, ctx, verb, job);
 }
 
 function agent(item, ctx) {
@@ -279,7 +331,9 @@ function advance(id) {
     return;
   }
   kept.shown += Math.max(1, Math.ceil((kept.total - kept.shown) / 12));
-  for (const node of nodes) node.textContent = upto(kept.pieces, kept.shown);
+  const selection = globalThis.getSelection?.();
+  const chosen = (node) => selection && !selection.isCollapsed && node.contains(selection.anchorNode);
+  for (const node of nodes) if (!chosen(node)) node.textContent = upto(kept.pieces, kept.shown);
 }
 
 function streamed(item) {
@@ -356,6 +410,13 @@ function entering(card, nodes) {
   return nodes;
 }
 
+const briefKey = (card) => JSON.stringify([card.title, card.description, card.source, card.brief, card.author]);
+
+function workingNow(card, ctx) {
+  const kind = ctx.items.at(-1)?.kind;
+  return keep(ctx, "working", [kind === "tool" || kind === "agent", card.startedAt], () => workingRow(card));
+}
+
 function workingRow(card) {
   const last = card.items[card.items.length - 1];
   const busy = last?.kind === "tool" || last?.kind === "agent";
@@ -371,42 +432,93 @@ function decided(items) {
   return -1;
 }
 
+function repeatedNow(item, index, items) {
+  return item.kind === "text" && repeated(items, index);
+}
+
+function planDeps(items, index, card) {
+  let verdict = null;
+  for (let at = index + 1; at < items.length; at += 1) {
+    if (items[at].kind === "plan") return [verdict, true];
+    if (items[at].kind === "verdict") verdict ||= items[at];
+  }
+  return [verdict, false, card.planState, pendingPlan(verdict, false, card) ? {} : null];
+}
+
+const pendingPlan = (verdict, revised, card) => !verdict && !revised && card.planState === "pending";
+
 function lay(card, ctx, to, planned, live = false) {
-  const items = card.items;
-  const shown = { label: "" };
+  const items = ctx.items;
+  const people = ctx.people?.() || [];
+  const jobs = jobsOf(items);
   const hasAgents = items.some((item) => item.kind === "agent");
   const lastError = items.findLastIndex((item) => item.kind === "error");
+  const planAt = items.findIndex((item) => item.kind === "plan");
+  const running = isRunning(card);
+  let labelNow = "";
+
   function made(item, index) {
+    const ask = ctx.asks.get(item.id);
+    const kept = (deps, build, key = item.id) =>
+      keep(ctx, key, [item, ctx.root, ask, ...deps], (view) => {
+        const node = build(view);
+        if (!node) return null;
+        node.dataset.item ||= `${item.id}:0`;
+        if (ask) answerOn(node, item, ask);
+        return node;
+      });
     switch (item.kind) {
-      case "user": {
-        const bubble = h("div.bubble", {}, item.text, shownImages(card, item.images, !item.text), item.checkpoint && ctx.rewindTo ? rewinder(item, ctx) : null);
-        return item.by?.name ? h("div.bubble-row", {}, avatar(item.by, { tag: "span.avatar", people: ctx.people?.() || [], label: true }), bubble) : bubble;
-      }
+      case "user":
+        return kept([people, Boolean(ctx.rewindTo)], (view) => {
+          const bubble = h("div.bubble", {}, item.text, shownImages(card, item.images, !item.text), item.checkpoint && view.rewindTo ? rewinder(item, ctx) : null);
+          return item.by?.name ? h("div.bubble-row", {}, avatar(item.by, { tag: "span.avatar", people, label: true }), bubble) : bubble;
+        });
       case "thought":
-        return thought(item, card, ctx);
-      case "text":
-        if (repeated(items, index)) return null;
-        return h(`div.tl-step.tl-say${card.state === "running" && index === items.length - 1 ? ".live" : ""}`, {}, h("div.prose.tl-prose", { html: markdown(item.text) }));
-      case "tool":
-        return HIDDEN.has(item.name) && !(item.name === "Agent" && !hasAgents) ? null : tool(item, ctx, shown);
+        return kept([item.status === "running" && running], (view) => thought(item, card, view));
+      case "text": {
+        if (repeatedNow(item, index, items)) return null;
+        const last = running && index === items.length - 1;
+        return kept([last], () => h(`div.tl-step.tl-say${last ? ".live" : ""}`, {}, h("div.prose.tl-prose", { html: markdown(item.text) })));
+      }
+      case "tool": {
+        if (item.name === "TodoWrite") {
+          const name = labelled(item);
+          if (!name || name === labelNow) return null;
+          labelNow = name;
+          return kept([name], () => label(name));
+        }
+        if (HIDDEN.has(item.name) && !(item.name === "Agent" && !hasAgents)) return null;
+        if (item.name === "AskUserQuestion" && item.status !== "failed") return null;
+        const job = jobs.get(item.id);
+        if (job?.polls.includes(item)) return job.polls.at(-1) === item ? kept([jobKey(job), running && job.state, commandOf(job, ctx.root)], (view) => polled(job, view, card), `poll-${job.polls[0].id}`) : null;
+        const held = item.status === "running" ? [ctx.asking, ctx.held] : [];
+        return kept([...held, ctx.own.has(item.id), jobKey(job), Boolean(job) && running], (view) => tool(item, view, card, job));
+      }
       case "agent":
-        return agent(item, ctx);
-      case "plan":
-        return plan(item, items, index, card, ctx, index === planned ? joined(lay(card, ctx, planned, -1)) : []);
+        return kept([], (view) => agent(item, view));
+      case "plan": {
+        const before = index === planned ? joined(lay(card, ctx, planned, -1)) : [];
+        return kept([...planDeps(items, index, card), ...before], (view) => plan(item, items, index, card, view, before));
+      }
       case "verdict":
-        return items.slice(0, index).some((each) => each.kind === "plan") ? judgedBy(item, ctx) : h("div.bubble", {}, item.said);
-      case "result":
-        return answer(item, tallyOf(items, index));
+        return kept([people, planAt >= 0 && planAt < index], (view) => (planAt >= 0 && planAt < index ? judgedBy(item, view) : h("div.bubble", {}, item.said)));
+      case "result": {
+        const tally = tallyOf(items, index);
+        return kept([tally], () => answer(item, tally));
+      }
       case "ask":
-        return item.status === "pending" || item.ask === "review" || ctx.answered.has(item.id) ? null : asked(item, ctx);
+        return item.status === "pending" || item.ask === "review" || ctx.answered.has(item.id) ? null : kept([], (view) => asked(item, view));
       case "pull":
-        return slot("pull", { item, ctx });
+        return kept([people, item.at ? ago(item.at) : ""], (view) => slot("pull", { item, ctx: view }));
       case "note":
-        return step(row({ mark: "info", tone: "quiet", lead: item.text, wraps: true }));
+        return kept([], () => step(row({ mark: "info", tone: "quiet", lead: item.text, wraps: true })));
       case "console":
-        return tallyOf(items, index + 1) ? null : consoleOutput(item);
-      case "error":
-        return step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), h("pre.tl-error.inset", {}, item.text), index === lastError ? failed(card, ctx) : null);
+        return tallyOf(items, index + 1) ? null : kept([], () => consoleOutput(item));
+      case "error": {
+        const last = index === lastError;
+        const acts = last && card.state === "failed" ? [Boolean(ctx.retry), Boolean(ctx.halted), Boolean(fixNow(card))] : [last];
+        return kept(acts, (view) => step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), h("pre.tl-error.inset", {}, item.text), last ? failed(card, view) : null));
+      }
       default:
         return null;
     }
@@ -416,18 +528,17 @@ function lay(card, ctx, to, planned, live = false) {
     if (planned > 0 && index < planned) return;
     const node = made(item, index);
     if (!node) return;
-    node.dataset.item ||= `${item.id}:0`;
     const ask = ctx.asks.get(item.id);
-    if (ask) answerOn(node, item, ask);
     drawn.push({ item, node, stands: Boolean(ask && spoken(ask)) });
   });
-  return runsOf(drawn, { live, asking: ctx.asking }).flatMap((run) => (run.grouped ? explored(run, ctx, { entry, joined }) : run.list.map((each) => each.node)));
+  return runsOf(drawn, { live, asking: ctx.asking }).flatMap((run) => (run.grouped ? explored(run, ctx, { entry, renewed, joined, keep }) : run.list.map((each) => each.node)));
 }
 
 export function timeline(card, ctx) {
   moving = toggled;
   toggled = null;
-  const items = card.items;
+  const items = ctx.kept ? ctx.kept.shared(card.items) : card.items;
+  ctx.items = items;
   const waiting = items.find((item) => item.kind === "ask" && item.status === "pending" && item.ask === "permission");
   ctx.asks = permitted(items);
   ctx.answered = new Set([...ctx.asks.values()].map((ask) => ask.id));
@@ -435,15 +546,19 @@ export function timeline(card, ctx) {
   ctx.own = openByItself(items, ctx.near?.());
   const held = ctx.plain ? null : ctx.waiting?.(card) || null;
   ctx.held = Boolean(held);
-  if (!ctx.plain && card.column === "backlog" && !items.length && card.state !== "running") return entering(card, [draft(card, ctx)]);
+  if (!ctx.plain && card.column === "backlog" && !items.length && card.state !== "running") {
+    ctx.kept?.finish();
+    return entering(card, [draft(card, ctx)]);
+  }
   const live = card.state === "running" && !held;
   const nodes = lay(card, ctx, items.length, ctx.plain ? -1 : decided(items), live);
-  if (!ctx.plain) nodes.unshift(brief(card, ctx));
+  if (!ctx.plain) nodes.unshift(keep(ctx, BRIEF, [briefKey(card), ctx.people?.()], (view) => brief(card, view)));
   if (!ctx.plain) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
   if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
   if (held) nodes.push(waitingRow(held));
   const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";
-  if (live && !pondering && !isLive(nodes.at(-1))) nodes.push(workingRow(card));
+  if (live && !pondering && !isLive(nodes.at(-1))) nodes.push(workingNow(card, ctx));
+  ctx.kept?.finish();
   return entering(card, joined(nodes));
 }
 
@@ -453,16 +568,18 @@ function waitingRow(held) {
   return node;
 }
 
+function flag(node, name, on) {
+  if (node.classList.contains(name) !== on) node.classList.toggle(name, on);
+}
+
 function joined(nodes) {
   let previous = null;
   for (const node of nodes) {
     const steps = node.classList.contains("tl-step");
-    node.classList.remove("joined", "links");
-    if (steps && previous) {
-      node.classList.add("joined");
-      previous.classList.add("links");
-    }
+    if (previous) flag(previous, "links", steps);
+    flag(node, "joined", Boolean(steps && previous));
     previous = steps ? node : null;
   }
+  if (previous) flag(previous, "links", false);
   return [...nodes];
 }

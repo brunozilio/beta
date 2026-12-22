@@ -54,6 +54,37 @@ fn a_session_s_totals_count_once_however_many_turns_it_reports() {
 }
 
 #[test]
+fn the_tests_of_a_background_command_are_counted_when_its_last_output_is_read() {
+    let mut card = Card::blank("a", Vec::new());
+    let tool = |name: &str, given: (&str, &str), output: &str| {
+        let fields = vec![
+            ("name", string(name)),
+            ("input", object(vec![(given.0, string(given.1))])),
+            ("output", string(output)),
+            ("status", string("done")),
+        ];
+        item("tool", fields)
+    };
+    let started = "Started bg_1 in the background. Read its output with TaskOutput.";
+    card.push(tool("Bash", ("command", "cargo test"), started));
+    let event = object(vec![
+        ("type", string("tool_result")),
+        ("name", string("TaskOutput")),
+    ]);
+    let poll = |output: &str| tool("TaskOutput", ("task_id", "bg_1"), output);
+    card.push(poll("running\ntest result: ok. 2 passed; 0 failed"));
+    assert!(!kept(&mut card, &event));
+    card.push(poll(
+        "exited with status 101\ntest result: FAILED. 1 passed; 1 failed",
+    ));
+    assert!(kept(&mut card, &event));
+    let tests = card.items().last().unwrap().get("tests").unwrap();
+    assert_eq!(counted(tests, "passed"), 3.0);
+    assert_eq!(counted(tests, "failed"), 1.0);
+    assert_eq!(card.0.get("tests"), Some(tests));
+}
+
+#[test]
 fn a_new_conversation_adds_to_what_the_earlier_ones_spent() {
     let mut card = Card::blank("a", Vec::new());
     kept(&mut card, &result("s1", (100.0, 10.0, 0.5), 1000.0));
