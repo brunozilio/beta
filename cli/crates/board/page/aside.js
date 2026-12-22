@@ -1,19 +1,12 @@
+import { merged } from "./pulls.js";
+
 const SLIDE = { duration: 250, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
 
 export function asideOf(card, doc) {
-  if (!card) return "";
+  if (!card || merged(card)) return "";
   if (card.worktree && doc.diff) return "files";
   if (card.worktree && doc.diff === null && (doc.diffError || Number(card.added) + Number(card.removed) > 0)) return "files";
   return card.pull ? "facts" : "";
-}
-
-function choices(store) {
-  try {
-    const read = JSON.parse(store.getItem(KEPT) || "[]");
-    return Array.isArray(read) ? read.filter(Array.isArray) : [];
-  } catch {
-    return [];
-  }
 }
 
 export function slideIn({ inner, side, still }, show) {

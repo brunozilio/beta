@@ -1,4 +1,5 @@
 use crate::card::{Card, LEFT, spoken};
+use crate::clock;
 use crate::exits::settled;
 use crate::fixing::dropped;
 use crate::jobs::lost;
@@ -107,6 +108,7 @@ fn read(file: &Path) -> Result<Vec<Card>, String> {
 }
 
 fn woken(mut card: Card) -> Card {
+    clock::woken(&mut card.0);
     let planned = card.is("state", "waiting") && card.is("planState", "pending");
     let working = card.works() && !planned;
     if working {

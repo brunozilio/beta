@@ -4,13 +4,13 @@ import { fakeDom } from "./fakedom.js";
 import { speak } from "../page/words.js";
 
 fakeDom();
-const { covered, receipt, receiptOf, rowsOf, wordsOf } = await import("../page/receipt.js");
+const { covered, receipt, receiptOf, rowsOf, lineOf } = await import("../page/receipt.js");
 
 const AT = Date.UTC(2026, 5, 10, 12);
 const item = (id, kind, more = {}) => ({ id, kind, at: AT - 1000, ...more });
 const pulled = (id, event, more = {}) => item(id, "pull", { event, number: 7, ...more });
 const RESULT = "Support can refund part of an order. The amount is checked against what was paid.";
-const built = [item("u", "user", { text: "Refund part" }), item("r", "result", { text: RESULT }), pulled("o", "opened")];
+const built = [item("u", "user", { text: "Refund part" }), item("v", "verdict", { approved: true }), item("r", "result", { text: RESULT }), pulled("o", "opened")];
 const pull = { number: 7, state: "MERGED", url: "https://github.com/acme/shop/pull/7", additions: 17, deletions: 4 };
 const card = (more = {}) => ({ id: "c", title: "Partial refunds", column: "done", state: "idle", planState: "accepted", items: [...built, pulled("m", "merged", { at: AT })], pull, ...more });
 const later = (...items) => card({ items: [...card().items, ...items.map((each) => ({ ...each, at: AT + 5 }))] });
@@ -47,33 +47,55 @@ test("a deployment that failed is no delivery until a later one works", () => {
 });
 
 test("a task without a pull request is delivered when moved to Done with its build answered and nothing left unmerged", () => {
-  const alone = (more = {}) => card({ pull: null, stays: [{ column: "done", at: AT }], items: built.slice(0, 2), ...more });
+  const alone = (more = {}) => card({ pull: null, stays: [{ column: "done", at: AT }], items: built.slice(0, 3), ...more });
   assert.equal(said(rowsOf(alone(), receiptOf(alone()).at))[0][0], "Done");
   assert.equal(receiptOf(alone({ added: 3, removed: 0 })), null);
   assert.equal(receiptOf(alone({ planState: "none" })), null);
   assert.equal(receiptOf(alone({ stays: [] })), null);
-  assert.equal(receiptOf(alone({ items: [...built.slice(0, 2), item("u2", "user", { text: "wait" })] })), null);
+  assert.equal(receiptOf(alone({ items: [...built.slice(0, 3), item("u2", "user", { text: "wait" })] })), null);
 });
 
-test("the title and the line are the answer the pull request was opened with", () => {
-  const items = [...built, item("r2", "result", { text: "I fixed the lint comment of the review." }), pulled("m", "merged", { at: AT })];
-  assert.equal(receiptOf(card({ items })).result, RESULT);
-  assert.deepEqual(wordsOf(card(), RESULT), { title: "Support can refund part of an order", line: "The amount is checked against what was paid." });
+test("the receipt is titled by the task and tells only what the turn that built it answered", () => {
+  const found = receiptOf(card());
+  const node = receipt(card(), found, { open: false, toggle() {} });
+  assert.equal(node.children[1].textContent, "Partial refunds");
+  assert.equal(node.children[2].textContent, "Support can refund part of an order.");
 });
 
-test("an answer that opens with a heading, a short word or a list falls back to what it does say, or to the task's title", () => {
-  assert.equal(wordsOf(card(), "## Summary\n\nDone. The **refund** now takes an [amount](https://x.io).\n- one").title, "The refund now takes an amount");
-  assert.deepEqual(wordsOf(card(), "Done."), { title: "Partial refunds", line: "" });
-  assert.deepEqual(wordsOf(card(), "Here is what changed:\n\n- a\n- b"), { title: "Partial refunds", line: "" });
-  const long = wordsOf(card(), `The endpoint ${"takes an amount and ".repeat(30)}ends.`);
-  assert.equal(long.title, "Partial refunds");
-  assert.ok(long.line.length <= 241 && long.line.endsWith("…"));
+test("a fix, a retry, a stopped build or a message never speaks for the delivery, which then has only its title", () => {
+  const [asked, verdict, answer, opened] = built;
+  const merged = pulled("m", "merged", { at: AT });
+  const fix = [item("f", "user", { text: "Resolve the conflict" }), item("r2", "result", { text: "The conflicts are solved but 22 tests still fail." })];
+  const line = (...items) => receiptOf(card({ items: [...items, merged] })).result;
+  assert.equal(line(asked, verdict, answer, opened, ...fix), RESULT);
+  assert.equal(line(asked, verdict, opened, ...fix), "");
+  assert.equal(line(asked, verdict, item("e", "error", { text: "stopped" }), ...fix, opened), "");
+  assert.equal(line(asked, verdict, ...fix, opened), "");
+  assert.equal(line(asked, answer, opened), "");
+  const node = receipt(card(), { ...receiptOf(card()), result: "" }, { open: false, toggle() {} });
+  assert.equal(node.children[2].tagName, "DL");
+});
+
+test("the line is one whole sentence of prose, never a heading, a short word or a list", () => {
+  assert.equal(lineOf("## Summary\n\nDone. The **refund** now takes an [amount](https://x.io).\n- one"), "The refund now takes an amount.");
+  assert.deepEqual(["Done.", "Here is what changed:\n\n- a\n- b", ""].map(lineOf), ["", "", ""]);
+  const long = lineOf(`The endpoint ${"takes an amount and ".repeat(30)}ends.`);
+  assert.ok(long.length <= 241 && long.endsWith("…"));
+});
+
+test("the time and the cost are told only when every turn was recorded", () => {
+  const names = (more) => said(rowsOf(card(more), AT)).map(([name]) => name).slice(2);
+  const spent = { cost: 3.42 };
+  assert.deepEqual(names({ spent, clock: { worked: 60000 } }), ["Agent time", "Cost"]);
+  assert.deepEqual(names({ spent: { ...spent, worked: 60000 } }), []);
+  assert.deepEqual(names({ spent, clock: { worked: 60000, lost: true } }), ["Cost"]);
+  for (const missing of ["due", "unbilled"]) assert.deepEqual(names({ spent, clock: { worked: 60000, [missing]: true } }), ["Agent time"]);
 });
 
 test("only the rows the task has something to say about are drawn", () => {
   assert.deepEqual(said(rowsOf(card({ pull: { number: 7, state: "MERGED" } }), AT)).map(([name]) => name), ["Merged", "Pull request"]);
   const reviews = [{ by: "bia", state: "APPROVED" }, { by: "caio", state: "CHANGES_REQUESTED" }];
-  const rows = said(rowsOf(card({ pull: { ...pull, reviews }, spent: { worked: 23 * 60000, cost: 3.42 } }), AT));
+  const rows = said(rowsOf(card({ pull: { ...pull, reviews }, spent: { cost: 3.42 }, clock: { worked: 23 * 60000 } }), AT));
   assert.deepEqual(rows.slice(1), [["Pull request", "#7+17−4"], ["Approved by", "bia"], ["Agent time", "23 min"], ["Cost", "$3.42"]]);
 });
 

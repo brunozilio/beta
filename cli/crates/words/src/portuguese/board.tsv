@@ -186,7 +186,7 @@ checks passing	checks passando
 checks pending	checks em andamento
 closed|pull	fechado
 deleted	excluído
-merged|pull	mergeado
+merged|pull	merge feito
 now	agora
 open|pull	aberto
 {} credits	{} créditos
@@ -222,7 +222,7 @@ Paused	Pausada
 In review	Em revisão
 Checks failing	Checks falhando
 Checks running	Checks rodando
-Merged	Mesclado
+Merged	Merge feito
 Closed	Fechado
 {} picture attached	{} imagem anexada
 {} pictures attached	{} imagens anexadas
@@ -347,23 +347,23 @@ Back to the task	Voltar à tarefa
 Checks passing	Verificações passando
 Deleted	Removido
 Mark as viewed	Marcar como visto
-Merge	Mesclar
-Merge method	Forma de mesclar
-Merging…	Mesclando…
+Merge	Merge
+Merge method	Forma de merge
+Merging…	Fazendo merge…
 Moved to Done	Movida para Concluído
 New	Novo
 No changes to review	Nenhuma mudança para revisar
 Notes	Notas
 Opening…	Abrindo…
-Pull request #{} merged	Pull request #{} mergeado
+Pull request #{} merged	Merge do pull request #{} feito
 Pushed the branch	Branch enviado
-Rebase and merge	Rebase e mesclar
+Rebase and merge	Rebase e merge
 Renamed	Renomeado
 Request changes	Pedir mudanças
 Review	Revisão
 Sending…	Enviando…
 Sent	Enviada
-Squash and merge	Squash e mesclar
+Squash and merge	Squash e merge
 View PR	Ver PR
 Viewed	Visto
 Wait for the agent to finish	Espere o agente terminar
@@ -910,9 +910,9 @@ Conflict with {}	Conflito com {}
 Failing: {}	Falhou: {}
 Fix the check	Corrigir o check
 Fixing the check…	Corrigindo o check…
-Merge #{}	Mesclar #{}
+Merge #{}	Merge #{}
 Passed|checks	Passou
-Ready to merge	Pronto para mesclar
+Ready to merge	Pronto para merge
 Resolve conflict	Resolver conflito
 Resolving the conflict…	Resolvendo o conflito…
 the base	a base

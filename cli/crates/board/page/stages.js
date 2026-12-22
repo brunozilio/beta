@@ -1,5 +1,5 @@
 import { FILLED, STAGES, columnsOf } from "./cardview.js";
-import { conflicted, delivering, eventOf, fixingOf, isOpen, pullNext, pullsOf } from "./pulls.js";
+import { conflicted, delivering, eventOf, fixingOf, isOpen, merged, pullNext, pullsOf } from "./pulls.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
 
@@ -111,11 +111,12 @@ function buildStage(card, when, live) {
 function reviewStage(card, when, live) {
   const pull = card.pull;
   if (delivering(card)) return [step(t("Review clusters"), "todo")];
-  const merged = pull?.state === "MERGED" || when === "past";
+  const over = pull?.state === "MERGED" || when === "past";
   const opening = when === "now" && live === "work" ? "work" : "todo";
   const reading = when === "now" && pull?.state === "OPEN" ? "need" : "todo";
   const checks = when === "now" && pull?.checks === "failing" ? "fail" : "todo";
-  return [step(t("Open pull request"), pull || merged ? "done" : opening, pulled(card.items, "opened")), step(t("Review clusters"), merged ? "done" : reading), step(t("Approve"), merged ? "done" : checks)];
+  const opened = over && !pull ? [] : [step(t("Open pull request"), pull ? "done" : opening, pulled(card.items, "opened"))];
+  return [...opened, step(t("Review clusters"), over ? "done" : reading), step(t("Approve"), over ? "done" : checks)];
 }
 
 export function deploysOf(card) {
@@ -135,7 +136,12 @@ function deployState(card) {
   if (deploying(card)) return { state: "work", item };
   if (failed) return { state: "fail", item };
   if (item) return { state: "done", item };
-  return { state: card.column === "done" ? "done" : "todo", item: null };
+  return { state: "todo", item: null };
+}
+
+function deploySteps(card) {
+  const { state, item } = deployState(card);
+  return state === "todo" ? [] : [step(t("Deploy"), state, item)];
 }
 
 function deliverySteps(card) {
@@ -149,15 +155,16 @@ function deliverySteps(card) {
     open.some((pull) => pull.checks) ? step(t("Checks"), checks, eventOf(card, "checks")?.id || null) : null,
     conflict ? step(t("Conflict"), conflict, eventOf(card, "conflict")?.id || null) : null,
     step(t("Merge"), ["merge", "review"].includes(next) ? "need" : "todo"),
-    step(t("Deploy"), "todo"),
+    ...deploySteps(card),
   ].filter(Boolean);
 }
 
 function shipStage(card, when) {
   if (delivering(card)) return deliverySteps(card);
-  const merged = card.pull?.state === "MERGED" || card.column === "done" || when === "past";
-  const deploy = deployState(card);
-  return [step(t("Merge"), merged ? "done" : "todo", pulled(card.items, "merged")), step(t("Deploy"), deploy.state, deploy.item)];
+  const item = pulled(card.items, "merged");
+  const proved = merged(card) || Boolean(item);
+  const none = when !== "next" && !pullsOf(card).length && !proved;
+  return [...(none ? [] : [step(t("Merge"), proved ? "done" : "todo", item)]), ...deploySteps(card)];
 }
 
 function shipping(card) {

@@ -1,4 +1,5 @@
 use crate::asks::halted;
+use crate::clock;
 use crate::fixing::settling;
 use crate::machine::now;
 use crate::stays;
@@ -84,6 +85,7 @@ impl Card {
             ("priority", string("none")),
             empty("priorityBy"),
             ("items", Value::Array(Vec::new())),
+            (clock::FIELD, clock::first()),
             ("added", figure(0)),
             ("removed", figure(0)),
             ("createdAt", at.clone()),
@@ -112,6 +114,9 @@ impl Card {
     pub fn set(&mut self, name: &str, value: Value) {
         if name == "column" {
             stays::moved(&mut self.0, value.as_str().unwrap_or(""), now());
+        }
+        if name == "state" {
+            clock::turned(&mut self.0, value.as_str().unwrap_or(""), now());
         }
         set(&mut self.0, name, value);
     }

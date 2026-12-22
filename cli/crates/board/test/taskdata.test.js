@@ -28,8 +28,8 @@ test("token counts shorten to thousands and millions", () => {
 });
 
 test("the summary shows the last test run, the time and the tokens, and the cost apart", () => {
-  const spent = { input: 412_000, output: 18_000, cost: 3.18, worked: 14 * 60_000 };
-  const rows = summaryRows(card({ spent, tests: { passed: 41, failed: 0, command: "cargo test" } }));
+  const spent = { input: 412_000, output: 18_000, cost: 3.18 };
+  const rows = summaryRows(card({ spent, clock: { worked: 14 * 60_000 }, tests: { passed: 41, failed: 0, command: "cargo test" } }));
   assert.deepEqual(
     rows.map((row) => [row.label, row.value, row.tone || ""]),
     [
@@ -45,7 +45,7 @@ test("the summary shows the last test run, the time and the tokens, and the cost
 
 test("a task that spent nothing and ran no tests has no summary", () => {
   assert.equal(summaryCard(card()), null);
-  assert.notEqual(summaryCard(card({ spent: { cost: 0.84, input: 90_000, output: 6000, worked: 720_000 } })), null);
+  assert.notEqual(summaryCard(card({ spent: { cost: 0.84, input: 90_000, output: 6000 } })), null);
 });
 
 test("a plan named only Plan gives no name, so its row does not say it twice", () => {

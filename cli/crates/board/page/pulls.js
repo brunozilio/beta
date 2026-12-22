@@ -13,6 +13,13 @@ export const isOpen = (pull) => pull?.state === "OPEN";
 export const conflicted = (pull) => isOpen(pull) && pull.mergeable === "CONFLICTING";
 export const failing = (pull) => isOpen(pull) && pull.checks === "failing";
 
+export function merged(card) {
+  const pulls = pullsOf(card);
+  return pulls.length > 0 && pulls.every((pull) => pull.state === "MERGED");
+}
+
+export const settled = (card) => merged(card) || (card?.column === "done" && !pullsOf(card).length);
+
 export function troubleOf(card) {
   const pulls = pullsOf(card);
   if (pulls.some(conflicted)) return "conflict";
