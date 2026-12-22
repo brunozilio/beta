@@ -195,3 +195,48 @@ fn always_allow_never_covers_the_same_command_fed_from_somewhere_else() {
         assert!(!held(&always, &files, &format!("<evil {command}")));
     }
 }
+
+#[test]
+fn always_allow_tells_a_literal_word_from_one_the_shell_expands() {
+    let files = Memory::default();
+    let forms = [
+        "touch 'a*'",
+        "touch a*",
+        "touch 'a*' 'b?'",
+        "touch 'a*' b?",
+        "touch a* 'b?'",
+        "touch a'*'c*",
+        "touch a*c'*'",
+        "touch 'a[b]'",
+        "touch a[b]",
+    ];
+    for allowed in forms {
+        let always = Always::default();
+        allowed_always(&always, &files, allowed);
+        for other in forms {
+            assert_eq!(
+                held(&always, &files, other),
+                allowed == other,
+                "{allowed} then {other}"
+            );
+        }
+    }
+    let always = Always::default();
+    allowed_always(&always, &files, "touch 'a*'");
+    for same in ["touch \"a*\"", "touch a\\*", "touch  a'*'"] {
+        assert!(held(&always, &files, same), "{same}");
+    }
+}
+
+#[test]
+fn an_allowed_family_still_covers_every_argument_but_not_an_expanded_subcommand() {
+    let files = Memory::default();
+    let always = Always::default();
+    allowed_always(&always, &files, "git add a.rs");
+    assert!(held(&always, &files, "git add src/*"));
+    assert!(held(&always, &files, "git add 'src/*'"));
+    let always = Always::default();
+    allowed_always(&always, &files, "git 'ad*' a.rs");
+    assert!(held(&always, &files, "git 'ad*' b*"));
+    assert!(!held(&always, &files, "git ad* a.rs"));
+}
