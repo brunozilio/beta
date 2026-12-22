@@ -7,9 +7,10 @@ export function taskStep(card, { may, waiting = false, halted = false, reviewabl
   return card.column === "review" && reviewable ? "review" : "";
 }
 
-export function reviewStep({ left, here, notes, sendable, pull, deliverable, mergeable }) {
-  if (left) return here === null ? "" : here ? "next" : "mark";
-  if (notes && sendable) return "send";
-  if (!pull) return deliverable ? "deliver" : "";
-  return mergeable ? "merge" : "";
+const READING = ["mark", "next", "view"];
+
+export function reviewStep({ kind, why }, noted) {
+  if (READING.includes(kind)) return kind;
+  if (noted) return "send";
+  return why || kind === "merged" ? "" : kind;
 }

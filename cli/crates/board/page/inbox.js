@@ -1,5 +1,5 @@
 import { h, ago, replace, toast } from "./dom.js";
-import { newTask, open, state } from "./app.js";
+import { newTask, open, render, state } from "./app.js";
 import { glyph } from "./glyphs.js";
 import { detailOf, kindGlyph, metaOf, retry, reviewOf } from "./inboxitem.js";
 import { glide, placesOf } from "./inboxmotion.js";
@@ -37,7 +37,8 @@ export function mountInbox(root) {
   const list = h("section.in-list", { "aria-label": t("Inbox") });
   const detail = h("section.in-detail", { "aria-live": "polite" });
   const border = sash({ name: "inbox-w", label: t("Resize the inbox"), measure: () => list.getBoundingClientRect().width, bounds: () => ({ min: 300, max: Math.min(640, window.innerWidth * 0.5) }) });
-  root.append(h("div.inbox", {}, list, border, detail));
+  const foot = h("div.in-column", {}, detail);
+  root.append(h("div.inbox", {}, list, border, foot));
   const held = new Map();
   let picked = "";
   let shown = { open: [], done: [] };
@@ -95,8 +96,16 @@ export function mountInbox(root) {
     return kept;
   }
 
+  function aim(item) {
+    const task = item?.card.id || "";
+    if ((state.view.task || "") === task) return;
+    state.view = { ...state.view, task };
+    render();
+  }
+
   function paint(force) {
     const item = current();
+    aim(item);
     const before = placesOf(list);
     const held = document.activeElement?.closest?.(".in-rows > .in-row")?.dataset.slot;
     replace(
@@ -170,6 +179,7 @@ export function mountInbox(root) {
   document.addEventListener("keydown", onKey);
   update();
   return {
+    foot,
     update,
     destroy: () => document.removeEventListener("keydown", onKey),
   };

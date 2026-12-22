@@ -452,6 +452,10 @@ Cluster reviewed	Grupo revisado
 Clusters	Grupos
 Flows	Flujos
 Mark reviewed	Marcar como revisado
+{} of {} reviewed	{} de {} revisados
+Next step	Siguiente paso
+Next cluster	Grupo siguiente
+Reply to {}	Responder a {}
 Open {} larger	Abrir {} más grande
 Other changes	Otros cambios
 Preview	Vista previa
@@ -662,4 +666,3 @@ Clean up|start	Limpiar
 What should {} build first?	¿Qué debe crear {} primero?
 Answer|verb	Responder
 Plan|verb	Planificar
-Next cluster	Siguiente grupo

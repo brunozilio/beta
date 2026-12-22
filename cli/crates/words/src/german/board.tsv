@@ -452,6 +452,10 @@ Cluster reviewed	Gruppe geprüft
 Clusters	Gruppen
 Flows	Abläufe
 Mark reviewed	Als geprüft markieren
+{} of {} reviewed	{} von {} geprüft
+Next step	Nächster Schritt
+Next cluster	Nächste Gruppe
+Reply to {}	Antwort an {}
 Open {} larger	{} größer öffnen
 Other changes	Weitere Änderungen
 Preview	Vorschau
@@ -662,4 +666,3 @@ Clean up|start	Bereinige
 What should {} build first?	Was soll {} zuerst bauen?
 Answer|verb	Antworten
 Plan|verb	Planen
-Next cluster	Nächste Gruppe

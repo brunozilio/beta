@@ -30,17 +30,15 @@ test("a role is offered only the steps it may take", () => {
   assert.equal(taskStep({ column: "backlog", state: "idle", project: "pay" }, { may }), "");
 });
 
-test("a review's next step marks what is left, then sends the notes, then opens or merges the pull request", () => {
-  const ready = { left: false, here: true, notes: 0, sendable: false, pull: { number: 1 }, deliverable: true, mergeable: true };
-  const step = (more) => reviewStep({ ...ready, ...more });
-  assert.equal(step({ left: true, here: false }), "mark");
-  assert.equal(step({ left: true, here: true }), "next");
-  assert.equal(step({ left: true, here: null }), "");
-  assert.equal(step({ notes: 2, sendable: true }), "send");
-  assert.equal(step({ pull: null }), "deliver");
-  assert.equal(step({ pull: null, deliverable: false }), "");
-  assert.equal(step({}), "merge");
-  assert.equal(step({ mergeable: false }), "");
+test("the header of a review marks what is left, then sends the notes, then leads to the pull request, and never to what is blocked", () => {
+  assert.equal(reviewStep({ kind: "mark", why: "" }, true), "mark");
+  assert.equal(reviewStep({ kind: "next", why: "" }, false), "next");
+  assert.equal(reviewStep({ kind: "view", why: "" }, false), "view");
+  assert.equal(reviewStep({ kind: "merge", why: "" }, true), "send");
+  assert.equal(reviewStep({ kind: "open", why: "" }, false), "open");
+  assert.equal(reviewStep({ kind: "merge", why: "" }, false), "merge");
+  assert.equal(reviewStep({ kind: "merge", why: "Checks are failing" }, false), "");
+  assert.equal(reviewStep({ kind: "merged", why: "" }, false), "");
 });
 
 function menu(more = {}) {

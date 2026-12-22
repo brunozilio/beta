@@ -258,7 +258,7 @@ function paint(force) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
   }
   mounted.update();
-  mountDock(shell.main.parentNode);
+  mountDock(shell.main.parentNode, mounted.foot);
   const panel = consolePanel();
   if (panel && panel.parentNode !== document.body) document.body.append(panel);
   for (const stale of document.querySelectorAll(".console-panel")) if (stale !== panel) stale.remove();
