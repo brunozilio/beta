@@ -9,29 +9,31 @@
 .task-stages { flex: 0 100 var(--stages-w, 256px); width: var(--stages-w, 256px); min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px 16px; border-right: 1px solid var(--line); overflow-x: hidden; overflow-y: auto; }
 .stage-part { flex: none; }
 .stage-part h2 { margin: 0; font: inherit; }
-.stage-head { display: flex; align-items: center; gap: 6px; width: 100%; height: 32px; padding: 0 10px; border-radius: var(--radius-s); font-size: var(--type-ui); font-weight: 500; color: var(--text-3); text-align: left; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
-.stage-head.still { cursor: default; }
-.stage-part.past .stage-head { color: var(--text-2); }
-.stage-part.now .stage-head, .stage-part.in-view .stage-name { color: var(--text); }
-.stage-part.in-view > h2 > .stage-head { background-color: var(--bg-hover); }
-.stage-caret { display: inline-flex; color: var(--text-3); }
-.stage-caret svg { transform: rotate(-90deg); }
-.stage-caret.open svg { transform: none; }
-.stage-side { margin-left: auto; display: inline-flex; align-items: center; font-size: var(--type-meta); font-weight: 400; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.stage-part.past .stage-side { color: var(--unread); }
-.stage-fold[hidden] { display: none; }
-.steps { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0 0 8px; list-style: none; }
-.step { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 0 10px; border-radius: var(--radius-s); font-size: var(--type-ui); color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--regular) var(--ease); }
+.stage-head { display: flex; align-items: center; gap: 12px; width: 100%; height: 38px; padding: 0 10px; border-radius: var(--radius-m); font-size: var(--type-base); font-weight: 500; color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
+.stage-part.on .stage-head { background-color: var(--bg-selected); color: var(--text); }
+.stage-part.now .stage-head { color: var(--text); }
+.stage-head[aria-disabled="true"] { color: var(--text-3); cursor: default; }
+.stage-head .stage { color: var(--mark); }
+.stage-part.past .stage { color: var(--text-3); }
+.stage-part.now .stage { color: var(--text-2); }
+.stage-part.now.need .stage { color: var(--wait); }
+.stage-part.now.fail .stage { color: var(--stop); }
+.stage-name { flex: none; }
+.stage-side { min-width: 0; margin-left: auto; font-size: var(--type-meta); font-weight: 400; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.steps { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 4px 0 8px; list-style: none; }
+.step { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-s); font-size: var(--type-ui); color: var(--text-2); text-align: left; transition: background-color var(--fade) var(--ease), color var(--regular) var(--ease); }
 .step.still { cursor: default; }
-.step.todo { color: var(--text-3); }
+.step.still.todo { color: var(--text-3); }
 .step.need, .step.work, .step.fail { color: var(--text); font-weight: 500; }
-.step.on { background: var(--bg-selected); color: var(--text); }
+.step.on { background: var(--bg-hover); color: var(--text); }
 .step-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step-side { flex: none; margin-left: auto; font-size: var(--type-meta); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .step-i { flex: none; width: 16px; height: 16px; display: grid; place-items: center; color: var(--text-3); }
 .step.done .step-i { color: var(--unread); }
 .step.need .step-i { color: var(--wait); }
 .step.work .step-i { color: var(--text-2); }
 .step.fail .step-i { color: var(--stop); }
+.task-stages:focus, .task-centre:focus { outline: none; }
 
 .task-centre { flex: 1 1 0; min-width: min(520px, 100%); min-height: 0; display: flex; flex-direction: column; }
 .task-centre .prop-card { position: relative; }
@@ -46,7 +48,7 @@
 .verdict-note .input { flex: 1; min-width: 0; height: 34px; }
 
 .task-stages.shut { flex-basis: 0; width: 0; padding: 0; border: 0; overflow: hidden; }
-.pane-body > .changes.sized { flex-shrink: 1; max-width: calc(100% - min(520px, 100%)); }
+.pane-view > .changes.sized { flex-shrink: 1; max-width: calc(100% - min(520px, 100%)); }
 
 .cmt-layer { position: absolute; inset: 0 auto auto 0; width: 100%; height: 0; z-index: 5; }
 .cmt-add { position: absolute; height: 24px; padding: 0 10px; border-radius: var(--radius-xs); background: var(--bg-primary); color: var(--on-primary); font-size: var(--type-small); font-weight: 500; box-shadow: var(--float-shadow); }
@@ -65,12 +67,11 @@
 .comments-box .cmt-num { background: var(--bg-selected); color: var(--text); }
 
 @media (hover: hover) {
-  .stage-head:not(.still):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
+  .stage-part:not(.on) .stage-head:not([aria-disabled="true"]):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   button.step:not(.on):hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   .verdict .say:hover { background-color: var(--bg-hover); transition-duration: 0s; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .stage-caret svg { transition: transform var(--fade) var(--ease-out); }
   .cmt-pop, .cmt-add { animation: enter var(--fade) var(--ease-out); }
 }
 @media (prefers-reduced-motion: reduce) {

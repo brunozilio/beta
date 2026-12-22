@@ -1,5 +1,4 @@
 import { h } from "./dom.js";
-import { glyph } from "./glyphs.js";
 import { many, t } from "./words.js";
 
 export function clustersOf(map, files) {
@@ -42,32 +41,6 @@ export function tabsOf(cluster) {
   if (cluster?.captures.length) tabs.push(["preview", () => t("Preview")]);
   if (cluster?.flows.length) tabs.push(["flows", () => t("Flows")]);
   return tabs;
-}
-
-export function railView({ clusters, picked, start, viewed, onPick }) {
-  return h(
-    "nav.rv-clusters",
-    { "aria-label": t("Clusters") },
-    h("h2.rv-label", {}, t("Clusters")),
-    h(
-      "ol.rv-cluster-list",
-      {},
-      clusters.map((cluster, index) => {
-        const done = reviewed(cluster, viewed);
-        return h(
-          "li",
-          {},
-          h(
-            `button.rv-cluster${index === picked ? ".on" : ""}`,
-            { type: "button", title: cluster.name, "aria-current": index === picked ? "true" : null, onclick: () => onPick(index) },
-            h(`span.rv-cluster-i${done ? ".done" : ""}`, { "aria-label": done ? t("Reviewed") : null }, glyph(done ? "done" : "box", 16)),
-            h(`span.rv-cluster-name${cluster.other ? ".other" : ""}`, {}, cluster.name),
-            index === start && clusters.length > 1 ? h("span.rv-start", {}, t("Start here")) : null,
-          ),
-        );
-      }),
-    ),
-  );
 }
 
 export function changesView(cluster) {
