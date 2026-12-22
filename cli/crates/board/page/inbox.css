@@ -143,7 +143,7 @@
 .in-progress.waiting { visibility: hidden; }
 .in-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--ring); overflow: hidden; }
 .in-bar i { display: block; height: 100%; border-radius: inherit; background: var(--unread); }
-.in-line { margin: 0; max-width: 56ch; font-size: var(--type-base); line-height: 22px; color: var(--text-2); text-wrap: pretty; }
+.in-line { margin: 0; max-width: 56ch; font-size: var(--type-base); line-height: 22px; color: var(--text-2); text-wrap: pretty; white-space: pre-wrap; overflow-wrap: anywhere; }
 .in-detail .ask, .in-detail .in-plan, .in-detail .verdict { width: 100%; max-width: 640px; }
 .in-detail .ask { margin: 0; box-shadow: none; }
 .in-detail .in-plan { flex: none; }

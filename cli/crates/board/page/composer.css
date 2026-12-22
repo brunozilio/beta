@@ -21,6 +21,7 @@
   mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
   pointer-events: none;
 }
+.panel:has(.view-pane:not(.narrow) .pane-view:not([hidden]) > .changes[hidden]) .dock-wrap { --dock-box: min(680px, 100% - var(--dock-before, 0px) - var(--dock-after, 0px) - 24px); }
 [data-theme="light"] .dock-wrap { --dock-shade: rgba(0, 0, 0, 0.07); }
 .cannot-drive .dock-wrap { display: none; }
 @media (max-width: 700px) { .dock-wrap { width: 100%; padding: 20px 12px 12px; mask-image: none; } }

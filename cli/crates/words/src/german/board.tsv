@@ -515,7 +515,6 @@ Show notes	Notizen zeigen
 Hide notes	Notizen ausblenden
 {}, changed here	{}, hier geändert
 Captured by {}	Aufgenommen von {}
-Models	Modelle
 Model and effort	Modell und Aufwand
 Model and effort: {}	Modell und Aufwand: {}
 AI providers: off on this server	KI-Anbieter: auf diesem Server aus
@@ -677,6 +676,10 @@ Approved by	Genehmigt von
 Agent time	Zeit des Agenten
 See how it was made	Entstehung anzeigen
 Hide how it was made	Entstehung ausblenden
+Explored the code	Code erkundet
+{} search	{} Suche
+{} searches	{} Suchen
+Exploring the code	Code wird erkundet
 Accounts	Konten
 Actions over time	Aktionen im Zeitverlauf
 Activity	Aktivität

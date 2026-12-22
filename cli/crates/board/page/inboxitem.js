@@ -183,7 +183,7 @@ function body(item, held) {
   if (item.kind === "question") return [question(item, held)];
   if (item.kind === "plan") return plan(item, held);
   if (item.kind === "review") return [factsOf(item.card), progressView(item.card)];
-  return [h("p.in-line", {}, metaOf(item))];
+  return [h("p.in-line", {}, item.error?.text.trim() || metaOf(item))];
 }
 
 function primary(item, held) {

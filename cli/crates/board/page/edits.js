@@ -1,6 +1,6 @@
 import { h, relative, split } from "./dom.js";
-import { delta, diffBlock, moreBar, rowsOf } from "./diffblock.js";
-import { lastLine } from "./folding.js";
+import { copyButton, delta, diffBlock, moreBar, rowsOf } from "./diffblock.js";
+import { toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
 import { languageOf } from "./md.js";
 import { many, t } from "./words.js";
@@ -102,11 +102,12 @@ export function editCard(item, ctx, { verb, onFold, opening }) {
       dir ? h("span.ed-dir", {}, dir) : null,
       failed ? h("span.tl-side.bad", {}, t("Failed|state")) : change.rows.length ? delta(change.added, change.removed) : null,
     ),
+    failed && item.told ? copyButton(item.output) : null,
     place ? h("button.icon-btn", { type: "button", "aria-label": t("Open in review"), "data-tip": t("Open in review"), "data-side": "top", "data-focus": `out:${item.id}`, onclick: () => ctx.reviewFile(shown) }, glyph("out")) : null,
   );
-  const why = failed ? lastLine(item.output) : "";
+  const why = failed ? toldOf(item).trim() : "";
   const body = failed
-    ? why && h("p.ed-why", {}, why)
+    ? why && h("p.ed-why", { title: item.told ? item.output : null }, why)
     : change.rows.length
       ? linesView(item, change.rows, shown, ctx)
       : null;

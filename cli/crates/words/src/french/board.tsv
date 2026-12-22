@@ -515,7 +515,6 @@ Show notes	Afficher les notes
 Hide notes	Masquer les notes
 {}, changed here	{}, modifié ici
 Captured by {}	Capturé par {}
-Models	Modèles
 Model and effort	Modèle et effort
 Model and effort: {}	Modèle et effort : {}
 AI providers: off on this server	Fournisseurs d'IA : désactivés sur ce serveur
@@ -677,6 +676,10 @@ Approved by	Approuvé par
 Agent time	Temps de l'agent
 See how it was made	Voir comment c'est fait
 Hide how it was made	Masquer comment c'est fait
+Explored the code	Code exploré
+{} search	{} recherche
+{} searches	{} recherches
+Exploring the code	Exploration du code
 Accounts	Comptes
 Actions over time	Actions dans le temps
 Activity	Activité
