@@ -10,6 +10,7 @@ use crate::probing::STUCK;
 use crate::prompts::{implementing, planning, revising};
 use crate::replanning::{Edited, edited};
 use crate::resuming::{mode_of, unplanned};
+use crate::starting::begin;
 use crate::value::{figure, object, set, string, text, whole};
 use access::Role;
 use json::Value;
@@ -205,15 +206,18 @@ impl Flow {
         if !card.is("planState", "pending") {
             return Err(NO_PLAN.to_string());
         }
-        self.store.change(id, |card| {
+        let project = self.projects.of(&card);
+        let work = self.store.change(id, |card| {
             card.say("planState", "accepted");
             card.say("column", "working");
             approved(card, (by, "Approved"), changed.as_ref());
+            let work = implementing(card, project.as_ref());
+            begin(card, (&work, &[]));
+            work
         });
-        self.background(id, |flow, id| {
+        let work = work.ok_or("no such task")?;
+        self.background(id, move |flow, id| {
             let card = flow.card(id)?;
-            let project = flow.projects.of(&card);
-            let work = implementing(&card, project.as_ref());
             let prompt = match card.text("session") {
                 "" => format!("{}\n\n{work}", planning(&card, project.as_ref())),
                 _ => work,

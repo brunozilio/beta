@@ -1,4 +1,4 @@
-import { fixNow, pullNext } from "./pulls.js";
+import { fixNow, pullDue, pullNext } from "./pulls.js";
 
 export function taskStep(card, { may, waiting = false, halted = false, reviewable = false, read = null }) {
   if (!card || card.column === "done") return "";
@@ -7,6 +7,7 @@ export function taskStep(card, { may, waiting = false, halted = false, reviewabl
   if (card.state === "failed" && may.drive && fixNow(card)) return fixNow(card);
   if (card.state === "failed") return may.drive && !halted ? "retry" : "";
   if (card.column === "backlog") return may.drive && card.project ? "start" : "";
+  if (pullDue(card)) return may.drive ? "pull" : "";
   const next = pullNext(card, read);
   if (next) return may.drive && ["conflict", "checks", "merge", "review"].includes(next) ? next : "";
   return card.column === "review" && reviewable ? "review" : "";

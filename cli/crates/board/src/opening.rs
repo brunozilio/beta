@@ -49,7 +49,11 @@ impl Heed for Tasks {
     }
 
     fn turned(&self, id: &str, ended: &Ended) {
-        self.0.turned(id, ended);
+        self.0.followed_up(id, ended);
+    }
+
+    fn owes(&self) -> bool {
+        true
     }
 
     fn offered(&self, event: &Value) {
@@ -123,6 +127,7 @@ impl Board {
             noted: Arc::clone(&noted),
             roster,
             readers: Arc::default(),
+            errands: Arc::default(),
             people: Arc::clone(&people),
         });
         flow.runner.agents.kept_in(flow.data.join("agents"));
@@ -158,6 +163,7 @@ impl Board {
         let settings = self.settings();
         self.connect(settings.jira.clone());
         self.console.start(&settings.effort)?;
+        self.flow.recover();
         let (flow, console) = (self.flow.clone(), self.console.clone());
         let mine = Arc::clone(&self.mine);
         thread::spawn(move || {

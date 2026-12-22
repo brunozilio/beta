@@ -1,9 +1,9 @@
 import { pendingAsk } from "./asking.js";
 import { isAgent } from "./cardview.js";
-import { delivering, eventOf, passed, pullNext } from "./pulls.js";
+import { delivering, eventOf, passed, pullDue, pullNext } from "./pulls.js";
 import { pendingDialog } from "./dialogs.js";
 
-const DRIVEN = new Set(["review", "failed", "merge", "conflict", "checks"]);
+const DRIVEN = new Set(["pull", "review", "failed", "merge", "conflict", "checks"]);
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const RECENT = 7 * DAY;
@@ -37,6 +37,10 @@ export function waitsOf(card) {
     const last = error || card.items[card.items.length - 1];
     waits.push({ kind: "failed", key: `${card.id}:failed:${last?.id || "stopped"}`, at: last?.at || card.updatedAt, error });
   }
+  if (pullDue(card)) {
+    const result = lastOf(card.items, "result");
+    waits.push({ kind: "pull", key: `${card.id}:pull:${result.id}`, at: result.at || card.updatedAt });
+  }
   const next = delivering(card) && card.state !== "failed" ? pullNext(card) : "";
   const kind = next === "pending" || next === "unknown" || next === "busy" ? (passed(card) ? "" : "review") : next;
   if (kind === "review" || kind === "merge") waits.push({ kind, key: `${card.id}:${kind}:${card.pull.number}`, at: card.updatedAt });
@@ -60,7 +64,7 @@ function settled(card, kind, marker) {
     return item?.status === "expired" ? "unanswered" : "answered";
   }
   if (kind === "plan") return card.planState === "accepted" ? "accepted" : "settled";
-  if (kind === "conflict" || kind === "checks") return "fixed";
+  if (["conflict", "checks", "pull"].includes(kind)) return "fixed";
   if (kind === "review" || kind === "merge") return card.pull?.state === "MERGED" ? "merged" : card.pull?.state === "CLOSED" ? "closed" : "moved";
   if (card.state === "running") return "recovered";
   return { MERGED: "merged", CLOSED: "closed" }[card.pull?.state] || "fixed";

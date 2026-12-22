@@ -9,7 +9,7 @@ import { asideOf, slideIn } from "./aside.js";
 import { createLive } from "./live.js";
 import { createPullBlock } from "./pullblock.js";
 import { FIXES, fixNow } from "./pulls.js";
-import { askFix } from "./mergeway.js";
+import { askFix, openPull } from "./mergeway.js";
 import { createProgress } from "./taskprogress.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
@@ -46,7 +46,7 @@ export function mountSession(root, id, pane) {
   const centre = h("section.task-centre", { tabindex: "-1", "aria-label": t("Conversation") }, scroller);
   const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, lines: linesOf(id) });
   const progress = createProgress((item) => (pane.settle(), pick(item)));
-  const pulled = createPullBlock({ id, read: () => pane.reading.counted(), onReview: () => pane.stage("review") });
+  const pulled = createPullBlock({ id, read: () => pane.reading.counted(), onReview: () => pane.stage("review"), opens: true });
   changes.element.append(pulled.element);
   root.append(centre, changes.sash, changes.element);
   changes.element.hidden = true;
@@ -307,6 +307,7 @@ export function mountSession(root, id, pane) {
       answer: { label: t("Answer|verb"), run: toEnd },
       retry: { label: t("Retry"), run: again },
       start: { label: t("Plan|verb"), run: start },
+      pull: { label: t("Open pull request"), run: ship },
       review: { label: t("Review"), run: () => pane.stage("review") },
       merge: { label: t("Merge"), run: () => pane.reveal("end") },
       conflict: { label: FIXES.conflict(), run: () => fix("conflict") },
@@ -314,6 +315,11 @@ export function mountSession(root, id, pane) {
     };
     const waits = Boolean(pendingAsk(card) || pendingDialog(card));
     pane.next?.(steps[taskStep(card, { may: state.may, waiting: waits, halted: view.halted, reviewable: changed(card, view), read: pane.reading.counted() })]);
+  }
+
+  async function ship() {
+    adopt(await openPull(id));
+    update();
   }
 
   async function fix(what) {

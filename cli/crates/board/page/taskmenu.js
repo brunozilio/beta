@@ -3,6 +3,7 @@ import { brand } from "./brand.js";
 import { briefSettled } from "./brief.js";
 import { pullTitle } from "./cardview.js";
 import { hasRepos } from "./dock.js";
+import { openPull } from "./mergeway.js";
 import { agentBusy, moving, removing } from "./stopping.js";
 import { t } from "./words.js";
 
@@ -20,11 +21,6 @@ async function done(id) {
   if (wanted) await attempt(() => api("POST", `/api/cards/${id}/move`, wanted));
 }
 
-async function deliver(id) {
-  const delivered = await attempt(() => api("POST", `/api/cards/${id}/deliver`));
-  if (delivered?.pull) toast(t("Pull request #{} opened", delivered.pull.number));
-}
-
 async function remove(id) {
   const wanted = removing(cardOf(id));
   if (wanted && (await attempt(() => api("DELETE", `/api/cards/${id}`, wanted)))) open({ name: "board" });
@@ -40,7 +36,7 @@ export function taskActions(id, start = () => startTask(id)) {
   if (card.worktree) reach.push({ label: t("Copy terminal command"), note: t("Open this worktree in a terminal"), icon: "terminal", run: () => copyCommand(id) });
   const act = [];
   if (drive && card.column === "backlog" && card.state !== "running" && card.project) act.push({ label: t("Start planning"), icon: "play", run: start });
-  if (drive && card.worktree && hasRepos(card) && !card.pull && !agentBusy(card)) act.push({ label: t("Open pull request"), note: t("Push the branch"), icon: "pull", run: () => deliver(id) });
+  if (drive && card.worktree && hasRepos(card) && !card.pull && !agentBusy(card)) act.push({ label: t("Open pull request"), note: t("Push the branch"), icon: "pull", run: () => openPull(id) });
   if (drive && card.column !== "done") act.push({ label: t("Move to done"), icon: "check", run: () => done(id) });
   const end = drive ? [{ label: t("Delete task"), icon: "trash", run: () => remove(id) }] : [];
   return [{ items: reach }, { items: act }, { items: end }].filter((group) => group.items.length);

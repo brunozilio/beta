@@ -75,7 +75,11 @@ impl Flow {
     pub(crate) fn doubted(&self, card: &Card) {
         if refused(card) {
             let (flow, id) = (self.clone(), card.id().to_string());
-            thread::spawn(move || flow.checked(&id));
+            let errand = self.errands.begin(&id);
+            thread::spawn(move || {
+                let _ = flow.checked(&id);
+                drop(errand);
+            });
         }
     }
 }
