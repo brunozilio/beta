@@ -3,6 +3,7 @@ set -eu
 
 name="@name@"
 repository="@repository@"
+own="@version@"
 releases="${INSTALL_FROM:-https://github.com/$repository/releases}"
 role="${1:-}"
 domain="${2:-}"
@@ -439,10 +440,29 @@ wanted() {
   fi
 }
 
+ahead() {
+  [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]
+}
+
+handed() {
+  if [ "${UPDATE_HANDED:-}" = "$version" ] || ! ahead "$version" "$own"; then return; fi
+  from="$releases/download/$version/install.sh"
+  rules=$(curl -fsSL --retry 3 --proto '=https,http' "$from") || fail "cannot download $from"
+  if [ -z "${VERSION:-}" ]; then export UPDATE_NEWER=yes; fi
+  export VERSION="$version" UPDATE_HANDED="$version"
+  code=0
+  printf '%s\n' "$rules" | sh -s -- update ${now:+--now} || code=$?
+  exit "$code"
+}
+
 renewed() {
   later=$(wanted 2>/dev/null) || return 1
   [ "$later" != "$version" ] || return 1
   version="$later"
+  left=$((limit - spent))
+  if [ "$left" -lt 0 ]; then left=0; fi
+  export UPDATE_WAIT="$left"
+  handed
   fetched
 }
 
@@ -495,9 +515,26 @@ replaced() {
   up
 }
 
+strays() (
+  every="$PATH:${HOME:-}/.local/bin"
+  seen=:
+  IFS=:
+  set -f
+  for each in $every; do
+    copy="$each/$name"
+    case "$seen" in *":$copy:"*) continue ;; esac
+    seen="$seen$copy:"
+    if [ -f "$copy" ] && [ -x "$copy" ] && ! [ "$copy" -ef "/usr/local/bin/$name" ] &&
+      ! cmp -s "$copy" "/usr/local/bin/$name"; then
+      say "Another version of $name is at $copy; refresh it with: $copy update"
+    fi
+  done
+)
+
 update_server() {
   installed
   version=$(wanted)
+  handed
   fetched
   kept_away
   if ! current; then
@@ -505,6 +542,7 @@ update_server() {
     replaced
   fi
   say "$name $version is running."
+  strays
 }
 
 change_password() {
@@ -587,7 +625,11 @@ reach() {
 }
 
 there() {
-  if [ -n "${VERSION:-}" ]; then from="$releases/download/$VERSION"; else from="$releases/latest/download"; fi
+  from="$releases/latest/download"
+  case "$1" in
+    update*) ;;
+    *) if [ -n "${VERSION:-}" ]; then from="$releases/download/$VERSION"; fi ;;
+  esac
   given=""
   if [ -n "${INSTALL_FROM:-}" ]; then given="INSTALL_FROM=$(quoted "$INSTALL_FROM"); export INSTALL_FROM; "; fi
   if [ -n "${VERSION:-}" ]; then given="${given}VERSION=$(quoted "$VERSION"); export VERSION; "; fi

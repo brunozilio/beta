@@ -1,3 +1,6 @@
+use std::os::unix::process::CommandExt;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use words::tr;
 
 const CLOUD: &str = "cloud";
@@ -29,7 +32,23 @@ pub fn asked(args: &[String]) -> Result<Option<Vec<String>>, String> {
     }
 }
 
+fn elsewhere(verb: &str, own: &Path, (server, unit): (&Path, &Path)) -> bool {
+    let (Ok(own), Ok(server)) = (own.canonicalize(), server.canonicalize()) else {
+        return false;
+    };
+    !["install", "update"].contains(&verb) && unit.exists() && own != server
+}
+
 pub fn run(words: &[String]) -> Result<(), String> {
+    let name = sys::brand::name();
+    let server = PathBuf::from(format!("/usr/local/bin/{name}"));
+    let unit = PathBuf::from(format!("/etc/systemd/system/{name}.service"));
+    let verb = words.first().map_or("", String::as_str);
+    let own = std::env::current_exe().unwrap_or_default();
+    if elsewhere(verb, &own, (&server, &unit)) {
+        let failed = Command::new(&server).arg(CLOUD).args(words).exec();
+        return Err(format!("cannot run {}: {failed}", server.display()));
+    }
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     crate::installer::run(&words, &[])
 }
