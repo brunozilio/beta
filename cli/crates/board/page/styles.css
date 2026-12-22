@@ -145,7 +145,7 @@
 [data-theme="light"] {
   --green: #1a7538;
   --red: #b8322b;
-  --blue: #1866b4;
+  --blue: #14599e;
   --purple: #7444c4;
   --orange: #9c4c0b;
   --yellow: #7a5c00;
@@ -178,7 +178,7 @@
   --diff-del-bg: rgba(184, 50, 43, 0.1);
   --add-bg-strong: rgba(26, 117, 56, 0.2);
   --del-bg-strong: rgba(184, 50, 43, 0.2);
-  --tint-blue: rgba(24, 102, 180, 0.12);
+  --tint-blue: rgba(20, 89, 158, 0.12);
   --tint-red: rgba(184, 50, 43, 0.12);
   --accent-soft: rgba(156, 76, 11, 0.12);
 
@@ -187,7 +187,7 @@
 
   --syn-key: #7b3fc4;
   --syn-str: #1a7538;
-  --syn-fn: #1f6fb5;
+  --syn-fn: #1c68aa;
   --syn-type: #13786a;
   --syn-prop: #9c4c0b;
 
