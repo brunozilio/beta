@@ -34,6 +34,12 @@ pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
     waiting.find(|item| asked.is_none_or(|asked| whole(item, "asked") == Some(asked)))
 }
 
+pub fn halted(card: &Card) -> bool {
+    let waits = |item: &Value| text(item, "kind") == "ask" && text(item, "status") == "pending";
+    let mut items = card.items().iter();
+    items.any(|item| waits(item) && text(item, "ask") != "review")
+}
+
 pub fn allowed_already(card: &Card, ask: &Value) -> bool {
     text(ask, "ask") == "permission"
         && text(ask, "reason").is_empty()

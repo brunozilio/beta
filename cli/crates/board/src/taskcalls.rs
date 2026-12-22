@@ -1,5 +1,6 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::guarding::free;
 use crate::images;
 use crate::lines;
 use crate::pulls;
@@ -37,6 +38,7 @@ impl Board {
     }
 
     fn removed(&self, call: &Call, card: &Card) -> Told {
+        self.freed(call)?;
         self.flow.runner.close(call.id);
         self.flow.unread(call.id);
         if !card.text("worktree").is_empty() {
@@ -56,9 +58,10 @@ impl Board {
     }
 
     fn delivered(&self, call: &Call, card: &Card) -> Told {
+        free(card)?;
         let mut results = card.items().iter().rev();
         let last = results.find(|item| text(item, "kind") == "result");
-        let summary = last.map_or(card.text("title"), |item| text(item, "text"));
+        let summary = last.map_or("", |item| text(item, "text"));
         let done = self.flow.delivery.deliver(&self.flow, call.id, summary);
         if done.is_ok() {
             let had = card.items().len();

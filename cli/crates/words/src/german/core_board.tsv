@@ -235,3 +235,5 @@ pick what to fix: conflict or checks	wähle, was behoben werden soll: conflict o
 the pull request no longer needs that	der Pull Request braucht das nicht mehr
 the agent is already on it	der Agent ist schon dabei
 The merge still has conflicts, so nothing was pushed; ask the agent to finish it	Der Merge hat noch Konflikte, daher wurde nichts gepusht; bitte den Agenten, ihn abzuschließen
+the agent is still working; wait for it to finish or stop it first	der Agent arbeitet noch; warte, bis er fertig ist, oder stoppe ihn zuerst
+the agent is waiting for an answer; answer it or stop it first	der Agent wartet auf eine Antwort; antworte oder stoppe ihn zuerst

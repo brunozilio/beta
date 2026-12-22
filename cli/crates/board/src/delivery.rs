@@ -4,6 +4,7 @@ use crate::flow::{FINISHED, Flow};
 use crate::following::{Following, followed};
 use crate::git;
 use crate::github;
+use crate::guarding::busy;
 use crate::jira::Tracker;
 use crate::machine::now;
 use crate::prompts::describing;
@@ -11,7 +12,7 @@ use crate::pulls;
 use crate::settings::{Settings, load};
 use crate::syncing;
 use crate::tasks::{self, path_of, trees_of};
-use crate::titles::clipped;
+use crate::titles;
 use crate::trouble::{noticed, open};
 use crate::value::{figure, said, set, string, text};
 use json::Value;
@@ -19,7 +20,6 @@ use std::path::PathBuf;
 
 const UNRESOLVED: &str =
     "The merge still has conflicts, so nothing was pushed; ask the agent to finish it";
-const SUBJECT: usize = 60;
 const REVIEWED: [&str; 4] = ["In Review", "Code Review", "Em revisão", "Review"];
 
 pub struct Delivery {
@@ -114,14 +114,9 @@ impl Delivery {
     ) -> Result<Option<Value>, String> {
         let programs = &flow.programs_for(card)?;
         let path = path_of(tree);
-        let (title, base) = (card.text("title"), text(tree, "base"));
+        let (title, base) = (titles::told(card), text(tree, "base"));
         if git::dirty(programs, &path) {
-            let subject = clipped(&title.to_lowercase(), SUBJECT);
-            git::commit_all(
-                programs,
-                &path,
-                &format!("feat: {}", subject.trim_end_matches('…')),
-            )?;
+            git::commit_all(programs, &path, &titles::subject(&title))?;
         }
         if git::ahead(programs, &path, base) == 0 {
             return Ok(None);
@@ -129,7 +124,7 @@ impl Delivery {
         git::push(programs, &path, text(tree, "branch"))?;
         let title = match (card.text("key"), card.text("source")) {
             (key, "jira") if !key.is_empty() => format!("{key}: {title}"),
-            _ => title.to_string(),
+            _ => title,
         };
         let body = describing(card, summary);
         github::create(programs, (&path, base), (&title, &body)).map(Some)
@@ -262,12 +257,15 @@ impl Delivery {
         }
         let pulls: Vec<&Value> = trees.iter().filter_map(pull).collect();
         let merged = |pull: &&Value| text(pull, "state") == "MERGED";
-        let over = !pulls.is_empty() && pulls.iter().all(merged);
+        let merged = !pulls.is_empty() && pulls.iter().all(merged);
+        let rests = |card: &Card| merged && busy(card).is_none();
+        let over = flow.card(id).is_ok_and(|card| rests(&card));
         if !over && !changed {
             return self.following.looked(card, read);
         }
         let touched = over || !learned.is_empty();
         let now = flow.store.changed((id, touched), |card| {
+            let over = rests(card);
             seen_in(card, &trees);
             noticed(card);
             if over {
@@ -275,10 +273,11 @@ impl Delivery {
             }
             learned.into_iter().for_each(|each| card.push(each));
             deploys::start(card, shipped);
-            card.clone()
+            (over, card.clone())
         });
-        self.following
-            .looked(&now.unwrap_or_else(|| card.clone()), read);
+        let over = now.as_ref().is_some_and(|(over, _)| *over);
+        let seen = now.map_or_else(|| card.clone(), |(_, seen)| seen);
+        self.following.looked(&seen, read);
         if over {
             self.track(flow, id, (&FINISHED, None));
             flow.runner.close(id);

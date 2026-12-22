@@ -14,6 +14,7 @@ use json::Value;
 pub const FIXING: &str = "fixing";
 pub const RESOLVE: &str = "Resolve the conflict with the base branch";
 pub const REPAIR: &str = "Fix the failing checks";
+
 fn troubled(card: &Card, bad: fn(&Value) -> bool) -> Vec<(Value, Value)> {
     let with = |wanted: fn(&Value) -> bool| -> Vec<(Value, Value)> {
         let trees = trees_of(card).into_iter();
@@ -54,6 +55,22 @@ fn text_of(card: &Card) -> &str {
 pub fn spoken_over(card: &mut Card, words: &str) {
     if !fix(words) && !waits(card) && !text_of(card).is_empty() {
         card.set(FIXING, Value::Null);
+    }
+}
+
+pub fn settling(card: &Card) -> bool {
+    card.is("state", "idle") && !waits(card) && !text_of(card).is_empty()
+}
+
+pub fn dropped(card: &mut Card) {
+    if !waits(card) {
+        card.set(FIXING, Value::Null);
+    }
+}
+
+pub fn unqueued(card: &mut Card, item: &Value) {
+    if fix(text(item, "text")) {
+        dropped(card);
     }
 }
 

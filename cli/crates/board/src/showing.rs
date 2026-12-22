@@ -12,6 +12,8 @@ const KEPT: usize = 20_000;
 const MARKS: &[char] = &[' ', '⛁', '⛶', '⛝', '‹', '›', '●', '○', '✓', '•'];
 const BETWEEN: &str = " · ";
 const UNANSWERED: &str = ": no answer";
+const BLOCKED: &str = "blocked by the ";
+const REASON: &str = " guardrail: ";
 const CHOSEN: [&str; 8] = [
     RESOLVE,
     REPAIR,
@@ -201,9 +203,11 @@ impl Showing {
         if words.is_empty() || words.contains('\n') {
             return;
         }
-        let said = self.told(words);
-        if said != words {
-            set(item, "told", string(said));
+        let whole = words.strip_prefix(BLOCKED);
+        let whole = whole.and_then(|rest| rest.split_once(REASON));
+        let reason = whole.map_or(words, |(_, reason)| reason);
+        if self.told(reason) != reason {
+            set(item, "told", string(self.told(words)));
         }
     }
 

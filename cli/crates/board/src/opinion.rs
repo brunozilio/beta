@@ -76,6 +76,10 @@ fn failed(card: &mut Card, why: &str) {
     *held = object(fields);
 }
 
+pub fn reads(card: &Card) -> bool {
+    state(card) == "running"
+}
+
 pub fn woken(card: &mut Card) {
     if state(card) == "running" {
         failed(card, LEFT);

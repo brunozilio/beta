@@ -942,3 +942,6 @@ the base	la base
 {} check passed	{} check superato
 {} checks passed	{} check superati
 asked to fix the pull request	ha chiesto di correggere la pull request
+Answer the agent first	Rispondi prima all'agente
+Stop the agent and move the task?	Fermare l'agente e spostare l'attività?
+Stop the agent and delete “{}”? Unpushed work is lost.	Fermare l'agente ed eliminare “{}”? Il lavoro non inviato va perso.

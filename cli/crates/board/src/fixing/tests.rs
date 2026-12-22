@@ -1,6 +1,7 @@
 use super::prompts::{repairing, resolving};
-use super::{REPAIR, RESOLVE, active, spoken_over};
+use super::{REPAIR, RESOLVE, active, dropped, settling, spoken_over, unqueued};
 use crate::card::Card;
+use crate::guarding::busy;
 use crate::testing::parsed;
 use json::Value;
 
@@ -39,4 +40,21 @@ fn a_fix_is_under_way_while_it_waits_or_runs_and_no_longer_once_something_else_i
     card.set("fixing", parsed(r#"{"what":"checks"}"#));
     card.say("state", "failed");
     assert!(!active(&card));
+}
+
+#[test]
+fn a_fix_counts_as_work_until_it_is_pushed_and_is_let_go_when_taken_back() {
+    let mut card = card("idle");
+    assert!(!card.works() && busy(&card).is_none());
+    card.set("fixing", parsed(r#"{"what":"conflict"}"#));
+    assert!(settling(&card) && card.works() && busy(&card).is_some());
+    let queued = format!(r#"[{{"text":"{RESOLVE}"}}]"#);
+    card.set("queued", parsed(&queued));
+    dropped(&mut card);
+    assert!(active(&card) && !card.works() && busy(&card).is_none());
+    card.set("queued", Value::Null);
+    unqueued(&mut card, &parsed(r#"{"text":"and rename it"}"#));
+    assert!(active(&card));
+    unqueued(&mut card, &parsed(&format!(r#"{{"text":"{RESOLVE}"}}"#)));
+    assert!(!active(&card) && !card.works());
 }

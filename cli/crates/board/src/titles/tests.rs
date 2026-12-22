@@ -1,5 +1,6 @@
 use super::{
     BY, HAND, REQUEST, clipped, edited, made, named, planned, provisional, renamed, settled,
+    shortened, subject, told,
 };
 use crate::card::Card;
 use crate::outline;
@@ -7,6 +8,7 @@ use crate::value::string;
 
 const STEPS: &str = "# Client list filter\n\n1. One\n2. Two";
 
+const LONG: &str = "Remover a busca de tarefas do sidebar e o texto da lista vazia";
 const ASKED: &str = "Na tela de clientes o filtro perde o que foi digitado quando a pessoa volta da ficha. Quero que ele guarde a busca, a ordem e a página, também no celular, e que o botão de limpar volte tudo ao começo sem recarregar.";
 
 #[test]
@@ -40,11 +42,20 @@ fn a_short_first_line_is_the_title_as_it_was_written() {
 
 #[test]
 fn a_title_is_never_cut_inside_a_word() {
-    assert_eq!(clipped("one two three", 13), "one two three");
-    assert_eq!(clipped("one two three", 12), "one two…");
-    assert_eq!(clipped("one two three", 8), "one two…");
-    assert_eq!(clipped("one, two", 7), "one…");
-    assert_eq!(clipped(&"á".repeat(90), 10), format!("{}…", "á".repeat(9)));
+    assert_eq!(shortened("one two three", 13), "one two three");
+    assert_eq!(shortened("one two three", 12), "one two");
+    assert_eq!(shortened("one two three", 7), "one two");
+    assert_eq!(shortened("one, two", 6), "one");
+    assert_eq!(
+        shortened("Save the cart and the total", 24),
+        "Save the cart"
+    );
+    assert_eq!(
+        shortened("Remover a busca (do sidebar)", 19),
+        "Remover a busca"
+    );
+    assert_eq!(shortened(&"á".repeat(90), 10), "á".repeat(10));
+    assert_eq!(clipped(&"á".repeat(90)), format!("{}…", "á".repeat(59)));
 }
 
 #[test]
@@ -88,7 +99,10 @@ fn a_model_s_answer_becomes_one_short_plain_line() {
     );
     assert_eq!(is("**Cart\u{7}\u{202e} total**"), "Cart total");
     assert_eq!(is("Bump to v1.2"), "Bump to v1.2");
-    assert!(is(&"many words ".repeat(20)).chars().count() <= 60);
+    assert_eq!(is(LONG), LONG);
+    assert_eq!(is(&format!("{LONG}…")), LONG);
+    let longest = is(&"many words ".repeat(20));
+    assert!(longest.chars().count() <= 120 && longest.ends_with("words"));
     assert_eq!(made(" \n\"\" "), None);
 }
 
@@ -132,4 +146,63 @@ fn a_task_from_before_keeps_its_words_and_takes_its_plan_s_title() {
     assert!(!settled(&mut issue));
     assert!(!settled(&mut card("Fix the login button", "", "")));
     assert!(!settled(&mut card(&long[..90], "typed on purpose", "")));
+}
+
+fn planned_as(title: &str, by: &str) -> Card {
+    let mut card = card(title, ASKED, by);
+    card.push(outline::planned(&format!("# {LONG}\n\n1. One\n2. Two")));
+    card
+}
+
+#[test]
+fn a_plan_s_title_is_kept_whole() {
+    let mut waiting = card("Na tela…", ASKED, REQUEST);
+    planned(
+        &mut waiting,
+        outline::planned(&format!("# {LONG}\n\n1. One\n2. Two")),
+    );
+    assert_eq!(waiting.text("title"), LONG);
+}
+
+#[test]
+fn a_title_stored_cut_is_repaired_from_its_plan() {
+    let cut = "Remover a busca de tarefas do sidebar e o texto da lista…";
+    for by in ["plan", "model"] {
+        let mut old = planned_as(cut, by);
+        assert!(settled(&mut old));
+        assert_eq!(old.text("title"), LONG);
+        assert!(!settled(&mut old));
+    }
+    let mut alone = card(cut, ASKED, "model");
+    assert!(settled(&mut alone));
+    assert_eq!(alone.text("title"), cut.trim_end_matches('…'));
+    let mut mine = planned_as("Wait…", HAND);
+    assert!(!settled(&mut mine));
+}
+
+#[test]
+fn a_pull_request_is_never_named_with_a_provisional_title() {
+    assert_eq!(told(&planned_as("Na tela…", REQUEST)), LONG);
+    let sentence =
+        "Na tela de clientes o filtro perde o que foi digitado quando a pessoa volta da ficha";
+    assert_eq!(told(&card("Na tela…", ASKED, REQUEST)), sentence);
+    let endless = "palavra ".repeat(100);
+    let long = told(&card("palavra…", &endless, REQUEST));
+    assert!(long.chars().count() <= 240 && long.ends_with("palavra"));
+    assert_eq!(told(&card("Mine", ASKED, HAND)), "Mine");
+}
+
+#[test]
+fn a_commit_s_subject_is_conventional_and_leaves_nothing_dangling() {
+    assert_eq!(subject(LONG), format!("feat: {}", LONG.to_lowercase()));
+    assert_eq!(
+        subject("fix(cart): Keep the total"),
+        "fix(cart): Keep the total"
+    );
+    assert_eq!(subject("Note: Keep it"), "feat: note: keep it");
+    let long = subject("Remover a busca de tarefas do sidebar e tirar todo o texto da lista");
+    assert_eq!(
+        long,
+        "feat: remover a busca de tarefas do sidebar e tirar todo o texto"
+    );
 }

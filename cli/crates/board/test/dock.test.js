@@ -32,6 +32,7 @@ test("the slash actions are only those the task can take now", () => {
   assert.deepEqual(actionsFor(card({ column: "backlog", project: "", worktree: "" })), []);
   assert.deepEqual(actionsFor(card({ state: "running" })), ["stop"]);
   assert.deepEqual(actionsFor(card()), ["pull"]);
+  assert.deepEqual(actionsFor(card({ state: "waiting" })), []);
   assert.deepEqual(actionsFor(card({ pull: { number: 4 } })), []);
   assert.deepEqual(actionsFor(card({ trees: [] })), []);
 });

@@ -46,6 +46,7 @@ pub use secrets::globbed::alike;
 pub use secrets::lexer::LOOSE;
 pub use secrets::protected;
 pub use workspace::resolve;
+pub(crate) use workspace::scratch;
 pub use worktrees::{
     IGNORED, SWITCH as WORKTREE_GUARDRAIL, keep_out_of_git, switched_on as worktree_guardrail,
     worktrees,

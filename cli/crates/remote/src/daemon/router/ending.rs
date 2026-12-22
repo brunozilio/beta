@@ -17,6 +17,12 @@ impl Router {
         }
     }
 
+    pub fn working(&self) -> usize {
+        let state = self.state();
+        let ours = state.agents.iter().filter(|each| each.origin == "phone");
+        ours.filter(|each| each.shown != "idle").count()
+    }
+
     pub fn end_all(&self) {
         let state = self.state();
         let end = object(vec![("type", string("end"))]);

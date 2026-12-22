@@ -23,6 +23,7 @@ mod folders;
 mod following;
 mod git;
 mod github;
+mod guarding;
 mod heeding;
 mod hub;
 mod hubbing;
@@ -92,6 +93,7 @@ mod trusting;
 mod undo;
 mod value;
 mod web;
+mod working;
 
 pub use acts::Noted;
 pub use board::{Asked, Board, Reply};

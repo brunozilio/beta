@@ -28,6 +28,7 @@ case "$prompt" in
   "") ;;
   *"The plan is approved"* | *"changed the steps"*) said '{"type":"text","text":"working"}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
+  *yyy*) said '{"type":"session","session":"s-9"}'; said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
   *quiz*) said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
@@ -414,6 +415,29 @@ fn a_task_the_server_left_in_the_middle_says_so_and_goes_on_with_the_next_messag
     until(&board, &id, |card| text(card, "state") == "idle");
     let log = folder.read("log");
     assert!(log.contains("Conversation so far:") && log.contains("go on"));
+}
+
+#[test]
+fn a_task_stopped_in_its_first_turn_goes_on_in_the_conversation_the_agent_kept() {
+    let Bench { folder, board } = bench("kept");
+    let body = r#"{"title":"yyy here","start":true}"#;
+    let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    until(&board, &id, |card| kinds(card).contains(&"text"));
+    assert_eq!(board.working(), 1);
+    board.stop();
+    drop(board);
+    let board = opened(&folder);
+    let card = until(&board, &id, |card| text(card, "state") == "failed");
+    assert_eq!((text(&card, "session"), board.working()), ("s-9", 0));
+    let say = (
+        &*format!("POST /api/cards/{id}/message"),
+        r#"{"text":"go on"}"#,
+    );
+    assert_eq!(call(&board, &admin(), say).0, 200);
+    until(&board, &id, |card| text(card, "state") == "idle");
+    let log = folder.read("log");
+    assert!(log.contains("--resume s-9") && !log.contains("Conversation so far:"));
 }
 
 #[test]
@@ -1427,4 +1451,143 @@ fn words_too_long_for_a_message_or_a_title_are_refused_and_nothing_is_cut() {
         (&line, &format!(r#"{{"title":"{long}"}}"#)),
     );
     assert_eq!(status, 400);
+}
+
+#[test]
+fn no_pull_request_is_opened_while_the_agent_works_or_waits_for_an_answer() {
+    let bench = bench("busy");
+    let (board, log) = (&bench.board, || bench.folder.read("log"));
+    let id = started(&bench.folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let line = format!("POST /api/cards/{id}/deliver");
+    let (status, told) = call(board, &admin(), (&line, "{}"));
+    assert_eq!(status, 409);
+    assert!(text(&told, "error").contains("waiting for an answer"));
+    board
+        .flow
+        .store
+        .change(&id, |card| card.say("state", "running"));
+    let (status, told) = call(board, &admin(), (&line, "{}"));
+    assert_eq!(status, 409);
+    assert!(text(&told, "error").contains("still working"));
+    assert!(!log().contains("gh pr create"));
+    board.flow.store.change(&id, |card| {
+        card.say("state", "idle");
+        card.say("titleBy", "request");
+    });
+    let tree = bench.folder.0.join("home/board/tasks");
+    let found = crate::testing::programs().run(&["find", ".", "-name", "a.ts"], &tree);
+    fs::write(tree.join(found.out.trim()), "two\n").unwrap();
+    assert_eq!(call(board, &admin(), (&line, "{}")).0, 200);
+    assert!(
+        log().contains("--title Ship it --body-file -\n<details>"),
+        "{}",
+        log()
+    );
+}
+
+fn alive(board: &Board, id: &str) -> Option<u32> {
+    board.flow.runner.live().get(id).map(|live| live.pid)
+}
+
+fn breathes(pid: u32) -> bool {
+    let asked = ["kill", "-0", &pid.to_string()];
+    let found = crate::testing::programs().run(&asked, std::path::Path::new("/"));
+    found.ok
+}
+
+#[test]
+fn a_task_is_not_closed_under_its_agent_until_somebody_stops_it_on_purpose() {
+    let bench = bench("closing");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let waiting = asking(board, "perm");
+    let (_, made) = call(
+        board,
+        &admin(),
+        ("POST /api/cards", r#"{"title":"zzz","start":true}"#),
+    );
+    let running = text(&made, "id").to_string();
+    until(board, &running, |card| kinds(card).contains(&"text"));
+    for (id, why) in [
+        (&waiting, "waiting for an answer"),
+        (&running, "still working"),
+    ] {
+        let line = |verb: &str| format!("{verb} /api/cards/{id}");
+        for (address, body) in [
+            (format!("{}/move", line("POST")), r#"{"column":"done"}"#),
+            (format!("{}/move", line("POST")), r#"{"column":"backlog"}"#),
+            (format!("{}/merge", line("POST")), r#"{"method":"merge"}"#),
+            (line("DELETE"), "{}"),
+        ] {
+            let (status, told) = call(board, &admin(), (&address, body));
+            assert_eq!(status, 409, "{address}");
+            assert!(text(&told, "error").contains(why), "{}", told.to_json());
+        }
+        let pid = alive(board, id).unwrap();
+        assert!(breathes(pid));
+        let stopped = r#"{"column":"done","stop":true}"#;
+        let (status, card) = call(
+            board,
+            &admin(),
+            (&format!("{}/move", line("POST")), stopped),
+        );
+        assert_eq!((status, text(&card, "column")), (200, "done"));
+        assert_eq!(text(&card, "state"), "idle");
+        assert!(!breathes(pid) && alive(board, id).is_none());
+        assert!(
+            folder
+                .read("acts")
+                .contains(&format!("ana cancel task={id}"))
+        );
+        assert_eq!(call(board, &admin(), (&line("DELETE"), "{}")).0, 200);
+    }
+}
+
+#[test]
+fn a_task_deleted_on_purpose_ends_its_agent_before_its_folder_goes() {
+    let bench = bench("deleting");
+    let board = &bench.board;
+    let id = started(&bench.folder, board);
+    let card = until(board, &id, |card| text(card, "state") == "waiting");
+    let pid = alive(board, &id).unwrap();
+    let line = format!("DELETE /api/cards/{id}");
+    assert_eq!(call(board, &admin(), (&line, "")).0, 409);
+    assert!(std::path::Path::new(text(&card, "worktree")).exists());
+    assert_eq!(call(board, &admin(), (&line, r#"{"stop":true}"#)).0, 200);
+    assert!(!breathes(pid));
+    assert!(!std::path::Path::new(text(&card, "worktree")).exists());
+}
+
+#[test]
+fn a_merge_made_on_github_waits_for_the_agent_before_the_folder_goes() {
+    let bench = bench("merged-there");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = started(folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let line = format!("POST /api/cards/{id}/plan");
+    call(board, &admin(), (&line, r#"{"choice":"accept"}"#));
+    until(board, &id, |card| text(card, "column") == "review");
+    folder.write("log.state", "MERGED");
+    let look = |state: &str| {
+        board
+            .flow
+            .store
+            .change(&id, |card| card.say("state", state));
+        board.flow.delivery.refresh(&board.flow);
+        board.flow.card(&id).unwrap()
+    };
+    for state in ["running", "waiting"] {
+        let card = look(state);
+        assert!(card.is("column", "review") && card.is("state", state));
+        assert_eq!(text(card.0.get("pull").unwrap(), "state"), "MERGED");
+        assert!(std::path::Path::new(card.text("worktree")).exists());
+    }
+    let events = |card: &crate::card::Card| {
+        let merged = |item: &&Value| text(item, "event") == "merged";
+        card.items().iter().filter(merged).count()
+    };
+    let card = look("idle");
+    assert!(card.is("column", "done"));
+    assert_eq!(events(&card), 1);
+    assert!(!std::path::Path::new(card.text("worktree")).exists());
 }

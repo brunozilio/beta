@@ -1,6 +1,6 @@
 use crate::jobs::Jobs;
 use crate::process::Opened;
-use crate::sandbox::{Beyond, Sandbox};
+use crate::sandbox::{Beyond, Sandbox, temporary};
 pub use crate::started::Grant;
 use crate::started::{Started, stop_group};
 use sdk::ports::{self, Job, Output, Progress, Watch};
@@ -89,7 +89,7 @@ impl Shell {
         if command.trim().is_empty() || command.contains('\0') {
             return Err("the command is empty or has a NUL byte; give a command line".to_string());
         }
-        if !Path::new(folder).is_dir() {
+        if !Path::new(folder).is_dir() && !(self.sandbox.is_some() && temporary(folder)) {
             return Err(format!(
                 "{folder} is not a folder; run the command in an existing folder"
             ));
@@ -265,7 +265,10 @@ impl ports::Shell for Shell {
     }
 
     fn keep(&self, text: &str) -> Option<String> {
-        crate::kept::keep(text)
+        match self.sandbox {
+            Some(_) => None,
+            None => crate::kept::keep(text),
+        }
     }
 
     fn jobs(&self) -> Vec<Job> {

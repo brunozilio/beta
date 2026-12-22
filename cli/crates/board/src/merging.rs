@@ -1,6 +1,7 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::github;
+use crate::guarding::free;
 use crate::machine::Programs;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks::{path_of, trees_of};
@@ -100,6 +101,7 @@ fn merge(programs: &Programs, open: &Open, method: &str) -> Result<(), String> {
 
 impl Board {
     pub(crate) fn merged(&self, call: &Call, card: &Card) -> Told {
+        free(card)?;
         let why = "pick how to merge: merge, squash or rebase";
         let method = method_of(&call.body).ok_or_else(|| refuse(400, why))?;
         let flow = &self.flow;

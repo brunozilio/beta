@@ -514,7 +514,7 @@ function createDock() {
     const { tiers: _, ...picked } = state.picked;
     pickDefaults(picked);
     const squad = squadName(project);
-    told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`)));
+    told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`, { stop: true })));
     return true;
   }
 

@@ -7,6 +7,7 @@ import { webLink } from "./prrows.js";
 import { FIXES, conflicted, failedNames, isOpen, pullNext, pullsOf } from "./pulls.js";
 import { mergeBlocked } from "./reviewfiles.js";
 import { keepFocus } from "./reviewstep.js";
+import { agentBusy } from "./stopping.js";
 import { many, t } from "./words.js";
 
 export const SETTLE = 500;
@@ -85,6 +86,7 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     const fixing = next === "fixing" ? card.fixing.what : "";
     if (fixing) return h("p.pl-now", { role: "status" }, working(), fixing === "conflict" ? t("Resolving the conflict…") : t("Fixing the check…"));
     if (!state.may.drive) return null;
+    if (next === "busy") return h("p.pl-now", {}, agentBusy(card));
     if (FIXES[next]) return button(".primary", next, () => act(next, () => askFix(id, next)), FIXES[next]());
     if (next === "review") return onReview ? button(".primary", "review", () => onReview(), t("Review")) : null;
     if (next !== "merge" || mergeBlocked(card, state.may)) return null;
@@ -103,7 +105,7 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     const next = pullNext(card, read());
     if (next !== shown) since = shown ? clock() : 0;
     shown = next;
-    const whole = JSON.stringify([pulls, next, card.fixing, busy, state.may.drive, methodNow().short]);
+    const whole = JSON.stringify([pulls, next, card.state, card.fixing, busy, state.may.drive, methodNow().short]);
     if (whole === drawn) return;
     drawn = whole;
     const action = actionOf(card, next);

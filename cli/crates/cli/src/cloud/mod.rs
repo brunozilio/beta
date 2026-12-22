@@ -1,6 +1,7 @@
 use words::tr;
 
 const CLOUD: &str = "cloud";
+const NOW: &str = "--now";
 const VERBS: [&str; 7] = [
     "install",
     "update",
@@ -18,17 +19,19 @@ fn help() -> String {
     )
 }
 
-pub fn asked(args: &[String]) -> Result<Option<String>, String> {
+pub fn asked(args: &[String]) -> Result<Option<Vec<String>>, String> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words.as_slice() {
-        [CLOUD, verb] if VERBS.contains(verb) => Ok(Some((*verb).to_string())),
+        [CLOUD, verb] if VERBS.contains(verb) => Ok(Some(vec![(*verb).to_string()])),
+        [CLOUD, "update", NOW] => Ok(Some(vec!["update".to_string(), NOW.to_string()])),
         [CLOUD, ..] => Err(help()),
         _ => Ok(None),
     }
 }
 
-pub fn run(verb: &str) -> Result<(), String> {
-    crate::installer::run(&[verb], &[])
+pub fn run(words: &[String]) -> Result<(), String> {
+    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+    crate::installer::run(&words, &[])
 }
 
 #[cfg(test)]

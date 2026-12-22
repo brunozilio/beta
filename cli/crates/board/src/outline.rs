@@ -200,6 +200,10 @@ impl Read {
     }
 }
 
+pub fn title_of(plan: &str) -> String {
+    Read::of(plan).title
+}
+
 pub fn stepped(plan: &str) -> Vec<Step> {
     Read::of(plan).steps()
 }
