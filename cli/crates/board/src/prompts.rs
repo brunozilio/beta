@@ -195,7 +195,7 @@ pub fn describing(card: &Card, summary: &str) -> String {
     if !card.text("link").is_empty() {
         lines.push(format!("\nTask: {}", card.text("link")));
     }
-    lines.join("\n")
+    lines.join("\n").trim().to_string()
 }
 
 #[cfg(test)]

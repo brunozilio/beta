@@ -228,3 +228,5 @@ keep the title within 200 characters; write the rest as a message	halte den Tite
 that text is over {} characters; shorten it or send it in parts	dieser Text ist länger als {} Zeichen; kürze ihn oder sende ihn in Teilen
 send at most {} comments at a time	sende höchstens {} Kommentare auf einmal
 the check of the task's folder gave no answer; try again	die Prüfung des Aufgabenordners gab keine Antwort; versuche es erneut
+the agent is still working; wait for it to finish or stop it before opening the pull request	der Agent arbeitet noch; warte, bis er fertig ist, oder stoppe ihn, bevor du den Pull Request öffnest
+the agent is waiting for an answer; answer or stop it before opening the pull request	der Agent wartet auf eine Antwort; antworte oder stoppe ihn, bevor du den Pull Request öffnest

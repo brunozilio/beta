@@ -244,7 +244,7 @@ impl Flow {
         }
         self.remember(id, result.unwrap_or(""))?;
         let card = self.card(id)?;
-        if !ended.ok || card.is("state", "running") {
+        if !ended.ok || matches!(card.text("state"), "running" | "waiting") {
             return Ok(());
         }
         if card.is("column", "planning") && !card.is("planState", "pending") {
