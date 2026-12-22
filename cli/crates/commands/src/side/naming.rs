@@ -19,15 +19,17 @@ fn title_of(reply: &str) -> Option<String> {
     Some(line.chars().take(TITLE_CHARS).collect())
 }
 
-pub fn named(session: &mut Session, request: &str) -> Result<String, String> {
+pub fn named(session: &mut Session, request: &str, language: &str) -> Result<String, String> {
+    let system = match language {
+        "" => builtin::prompts::NAMER.to_string(),
+        language => format!(
+            "{}\n\nWhatever language the request is written in, write the title in {language}.",
+            builtin::prompts::NAMER
+        ),
+    };
     let request = request.replace("</session>", "");
     let seen = format!("<session>\nperson: {}\n</session>", request.trim());
-    let reply = asked(
-        session,
-        ("title", Some(SMALL)),
-        builtin::prompts::NAMER,
-        seen,
-    )?;
+    let reply = asked(session, ("title", Some(SMALL)), &system, seen)?;
     line_of(&reply).ok_or_else(|| "the model gave no title".to_string())
 }
 

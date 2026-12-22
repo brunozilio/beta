@@ -58,13 +58,13 @@ pub fn refusal(tool: &str, code: &str) -> String {
 
 pub fn question(code: &str, via: &str) -> String {
     format!(
-        "this command holds the hidden value {code} and reaches the network through {via}; allow it only if that server is meant to receive the value"
+        "this command sends the hidden value {code} over the network through {via}. Accept only if that server is meant to receive it"
     )
 }
 
 pub fn sent(path: &str, code: &str, via: &str) -> String {
     format!(
-        "this command reaches the network through {via} and names {path}, where an earlier call of this session wrote the hidden value {code}; allow it only if that server is meant to receive the value"
+        "this command reaches the network through {via} and names {path}, which holds the hidden value {code}. Accept only if that server is meant to receive it"
     )
 }
 
@@ -76,7 +76,7 @@ pub fn attached(tool: &str, path: &str, code: &str) -> String {
 
 pub fn later(code: &str, to: &str, via: &str) -> String {
     format!(
-        "this command reaches the network through {via}, and an earlier call of this session handed the hidden value {code} to `{to}`, which may have kept it or written it anywhere in another form; allow it only if what this command sends may hold the value"
+        "this command reaches the network through {via}, and may send the hidden value {code}, which `{to}` was given earlier. Accept only if that is fine"
     )
 }
 

@@ -53,7 +53,7 @@ fn command(attempt: &Attempt) -> Option<String> {
     }
     let found = credential(command).or_else(|| pii::card(command))?;
     Some(format!(
-        "this command writes what looks like a real {} ({}) to a file or a commit; allow it only if the value is meant to be there, otherwise the agent should use the name of an environment variable",
+        "this command writes what looks like a real {} ({}) to a file or a commit. Accept only if the value is meant to be there",
         found.label, found.shown
     ))
 }
@@ -72,13 +72,13 @@ impl Sensitive {
             .and_then(Value::as_str)?;
         if let Some(found) = credential(written) {
             return Some(format!(
-                "this writes what looks like a real {} ({}) to a file; allow it only if the value is meant to be there, otherwise the agent should write a placeholder or the name of an environment variable",
+                "this writes what looks like a real {} ({}) to a file. Accept only if the value is meant to be there",
                 found.label, found.shown
             ));
         }
         if let Some(found) = pii::card(written) {
             return Some(format!(
-                "this writes what looks like a real {} ({}) to a file; allow it only if it is test data",
+                "this writes what looks like a real {} ({}) to a file. Accept only if it is test data",
                 found.label, found.shown
             ));
         }
@@ -86,7 +86,7 @@ impl Sensitive {
         let remembered = attempt.paths.iter().any(|path| path.starts_with(&folder));
         let found = remembered.then(|| personal(written)).flatten()?;
         Some(format!(
-            "this saves what looks like a {} ({}) to the agent's memory; allow it only if it must be kept",
+            "this saves what looks like a {} ({}) in the agent's memory. Accept only if it must be kept",
             found.label, found.shown
         ))
     }

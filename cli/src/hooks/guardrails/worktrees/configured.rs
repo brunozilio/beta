@@ -104,7 +104,7 @@ impl Worktrees {
     pub(in crate::hooks::guardrails) fn confirm(&self, attempt: &Attempt) -> Option<String> {
         if scheduled(attempt) {
             return Some(
-                "this arms a durable schedule that starts a workflow with no one attending, whose steps may run shell commands; allow it only if you asked for this schedule".to_string(),
+                "this schedules a workflow that runs with nobody watching and may run commands. Accept only if you asked for this".to_string(),
             );
         }
         if attempt.read_only {
@@ -120,7 +120,7 @@ impl Worktrees {
             .collect();
         let path = self.reached_by(attempt, &paths)?;
         Some(format!(
-            "this changes {path}, the harness's own configuration (settings, hooks, skills, agents, workflows, or your config.json, plugins and watches), which later sessions and runs load as trusted and may run without asking; allow it only if you asked for this change"
+            "this changes {path}, the agent's own configuration, which later sessions trust and may run without asking. Accept only if you asked for this"
         ))
     }
 }

@@ -1,8 +1,8 @@
 use crate::accounts::variable;
 use crate::flow::Flow;
 use crate::reading::{followed, started};
+use crate::spawning::chosen;
 use crate::tally;
-use crate::tiers;
 use crate::titles;
 use crate::value::{cut, text};
 use json::Value;
@@ -28,8 +28,7 @@ impl Flow {
         if !model.is_empty() {
             command.args(["--model", &model]);
         }
-        let chosen = card.0.get("tiers").map(tiers::settings);
-        for setting in chosen.unwrap_or_default() {
+        for setting in chosen(&card) {
             command.args(["--setting", &setting]);
         }
         let lent = self.lent_for(id)?;

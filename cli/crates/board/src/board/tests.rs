@@ -1692,3 +1692,29 @@ fn a_task_sent_back_to_planning_returns_to_its_delivery_when_asked() {
     );
     assert!(board.flow.card(&id).unwrap().is("column", "review"));
 }
+
+#[test]
+fn whoever_drives_a_task_decides_the_language_its_agents_write_in() {
+    let Bench { folder, board } = bench("spoken");
+    let body = r#"{"title":"go on\nwith it","start":true}"#;
+    let (_, made) = call(&board, &admin(), ("POST /api/cards?language=pt-BR", body));
+    let id = text(&made, "id").to_string();
+    until(&board, &id, |card| kinds(card).contains(&"result"));
+    let asked = |language: &str| {
+        let log = folder.read("log");
+        let wanted = format!("--setting language={language}");
+        log.lines().filter(|line| line.contains(&wanted)).count()
+    };
+    waited(|| asked("Portuguese") > 0);
+    let named = |line: &&str| line.starts_with("title ");
+    waited(|| folder.read("log").lines().any(|line| named(&line)));
+    let log = folder.read("log");
+    let title = log.lines().find(named).unwrap();
+    assert!(title.contains("--setting language=Portuguese"), "{title}");
+    let say = format!("POST /api/cards/{id}/message?language=de");
+    assert_eq!(call(&board, &admin(), (&say, r#"{"text":"go on"}"#)).0, 200);
+    waited(|| asked("German") > 0);
+    let look = format!("GET /api/cards/{id}/diff?language=fr");
+    call(&board, &admin(), (&look, ""));
+    assert_eq!(asked("French"), 0);
+}

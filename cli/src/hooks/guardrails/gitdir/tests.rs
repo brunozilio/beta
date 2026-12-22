@@ -113,9 +113,38 @@ fn setting_a_git_key_that_names_a_program_asks_wherever_it_runs() {
     ] {
         let asked = ran(command, "/work/app");
         assert!(
-            asked.is_some_and(|reason| reason.contains("names a program")),
+            asked.is_some_and(|reason| reason.contains("run a program")),
             "{command}"
         );
     }
     assert_eq!(ran("git config --get core.pager", "/work/app"), None);
+}
+
+#[test]
+fn a_folder_only_the_shell_knows_is_shown_as_the_command_wrote_it() {
+    let asked = ran("rm -rf $d/.git \"${other}/.git\" $d/.git", "/work/app").unwrap();
+    assert!(
+        asked.starts_with("this writes in $d/.git, ${other}/.git, inside"),
+        "{asked}"
+    );
+    let both = ran("rm -rf $a/.git $b/.git", "/work/app").unwrap();
+    assert!(
+        both.starts_with("this writes in $a/.git, $b/.git, inside"),
+        "{both}"
+    );
+}
+
+#[test]
+fn a_repository_made_in_a_fresh_temporary_folder_is_no_one_s_but_the_task_s_own_still_asks() {
+    let probe = "d=$(mktemp -d /tmp/probe-XXXX); cd $d; git init -q; ls $d/.git; echo x > $d/.git/hooks/a; rm -rf $d";
+    assert_eq!(ran(probe, "/work/app"), None);
+    for real in [
+        "echo x > api/.git/hooks/a",
+        "cd $d; echo x > .git/hooks/a",
+        "echo x > $other/.git/hooks/a",
+        "cp a /work/app/api/.git/config",
+    ] {
+        let command = format!("d=$(mktemp -d); touch $d/.git/x; {real}");
+        assert!(ran(&command, "/work/app").is_some(), "{command}");
+    }
 }

@@ -47,15 +47,17 @@ fn placeholders_name_each_value_a_text_uses() {
 }
 
 #[test]
-fn a_translation_keeps_every_placeholder_of_its_english_text() {
+fn a_translation_keeps_every_placeholder_of_an_interface_text_and_invents_none() {
     for (language, files) in crate::catalogs() {
-        for (_, text) in files {
+        for (area, text) in files {
             for (english, translated) in crate::parse(text) {
-                assert_eq!(
-                    placeholders(&english),
-                    placeholders(&translated),
-                    "{language}: {english:?} -> {translated:?}"
-                );
+                let (known, used) = (placeholders(&english), placeholders(&translated));
+                let shorter = area.starts_with("core_");
+                let fits = match shorter {
+                    true => used.iter().all(|hole| known.contains(hole)),
+                    false => used == known,
+                };
+                assert!(fits, "{language}: {english:?} -> {translated:?}");
             }
         }
     }

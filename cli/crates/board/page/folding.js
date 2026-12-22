@@ -27,7 +27,7 @@ export function lastLine(text) {
   return lines[lines.length - 1] || "";
 }
 
-export const toldOf = (item) => String((item.status === "failed" && item.told) || (item.output ?? ""));
+export const toldOf = (item) => String(item.told || (item.output ?? ""));
 
 export function linesOf(item) {
   const text = toldOf(item).replace(/\n+$/, "");
@@ -40,7 +40,7 @@ export function linesOf(item) {
 export function outcome(item) {
   if (item.status === "running") return { text: t("Running…"), tone: "" };
   if (item.status === "failed") return { text: t("Failed|state"), tone: "bad" };
-  return { text: lastLine(item.output), tone: "" };
+  return { text: lastLine(toldOf(item)), tone: "" };
 }
 
 export function cut(lines, open) {
