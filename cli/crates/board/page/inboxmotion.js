@@ -35,6 +35,11 @@ function leave(list, { element, at }, timing) {
   );
 }
 
+export function arrive(detail) {
+  if (still.matches) return;
+  detail.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: token("--ease-out", "ease-out") });
+}
+
 export function glide(list, before) {
   const easing = token("--ease-out", "ease-out");
   const regular = { duration: parseFloat(token("--regular", "250")) || 250, easing };

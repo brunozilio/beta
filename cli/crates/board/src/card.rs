@@ -1,4 +1,5 @@
 use crate::machine::now;
+use crate::stays;
 use crate::value::{figure, list, object, set, string, text, within};
 use json::Value;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -89,6 +90,8 @@ impl Card {
         for (name, value) in fields {
             card.set(name, value);
         }
+        let stays = stays::first(card.text("column"), now());
+        card.set("stays", stays);
         card
     }
 
@@ -105,6 +108,9 @@ impl Card {
     }
 
     pub fn set(&mut self, name: &str, value: Value) {
+        if name == "column" {
+            stays::moved(&mut self.0, value.as_str().unwrap_or(""), now());
+        }
         set(&mut self.0, name, value);
     }
 

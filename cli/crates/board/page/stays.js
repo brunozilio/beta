@@ -1,0 +1,64 @@
+import { lasted } from "./summary.js";
+import { t } from "./words.js";
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+const BRIEF = MINUTE;
+const RECENT = 30 * DAY;
+const ENOUGH = 5;
+const TIMES = 2;
+const PAST = 30 * MINUTE;
+const LAST = "done";
+
+function staysOf(card) {
+  return Array.isArray(card.stays) ? card.stays.filter((stay) => stay && Number.isFinite(stay.at)) : [];
+}
+
+function middle(sorted) {
+  const half = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+}
+
+export function usualOf(cards, now) {
+  const spent = new Map();
+  for (const stay of cards.flatMap(staysOf)) {
+    const time = stay.left - stay.at;
+    if (stay.column === LAST || !(time >= BRIEF) || now - stay.left > RECENT) continue;
+    spent.set(stay.column, [...(spent.get(stay.column) || []), time]);
+  }
+  const enough = [...spent].filter(([, times]) => times.length >= ENOUGH);
+  return new Map(enough.map(([column, times]) => [column, middle(times.sort((one, two) => one - two))]));
+}
+
+export function sinceOf(card) {
+  const stay = staysOf(card).at(-1);
+  return stay && stay.column === card.column && stay.left === undefined ? stay.at : null;
+}
+
+function still(card, view) {
+  if (view.needs) return true;
+  const checking = card.pull?.state === "OPEN" && card.pull.checks === "pending";
+  return card.state !== "waiting" && card.pull?.state !== "MERGED" && !checking;
+}
+
+export function lateOf(card, view, usual, now) {
+  const typical = usual.get(card.column);
+  const since = sinceOf(card);
+  if (!typical || since === null || card.column === LAST || card.state === "running" || !still(card, view)) return null;
+  const spent = now - since;
+  return spent >= typical * TIMES && spent >= typical + PAST ? { spent, typical } : null;
+}
+
+export function stayed(ms) {
+  if (ms >= 2 * DAY) return t("{}d", Math.floor(ms / DAY));
+  const minutes = Math.round(ms / MINUTE);
+  if (minutes >= 600 || (minutes >= 60 && minutes % 60 === 0)) return t("{}h", Math.floor(minutes / 60));
+  return lasted(ms);
+}
+
+export function lateSaid({ spent, typical }) {
+  const hours = spent >= HOUR && spent < 2 * DAY;
+  const whole = (time) => time.replaceAll(" ", "\u00a0");
+  return t("Here {}, usually {}", whole(hours ? t("{}h", Math.floor(spent / HOUR)) : stayed(spent)), whole(stayed(typical)));
+}
