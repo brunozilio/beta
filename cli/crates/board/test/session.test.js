@@ -83,8 +83,18 @@ test("a stage is reached in the timeline at its first plan or after the plan was
 
 test("the previous and next task follow the board's columns", () => {
   const cards = [card({ id: "b", column: "working" }), card({ id: "a", column: "backlog" }), card({ id: "c", column: "review" })];
-  assert.deepEqual(Object.values(neighbours(cards, "b")).map((each) => each?.id), ["a", "c"]);
-  assert.deepEqual(Object.values(neighbours(cards, "a")).map((each) => each?.id), [undefined, "b"]);
+  const state = { cards, me: { id: "ana" }, may: {}, squad: "", squads: [] };
+  assert.deepEqual(Object.values(neighbours(state, "b")).map((each) => each?.id), ["a", "c"]);
+  assert.deepEqual(Object.values(neighbours(state, "a")).map((each) => each?.id), [undefined, "b"]);
+});
+
+test("the next task is the one the board shows next: what waits on the viewer first, and only the current squad's", () => {
+  const failed = (id, assignee, project = "pay") => card({ id, column: "working", state: "failed", project, assignee: { id: assignee } });
+  const cards = [failed("other", "bia"), failed("web", "ana", "web"), failed("mine", "ana")];
+  const state = { cards, me: { id: "ana" }, may: { approve: true, drive: true }, squad: "pay", squads: [{ id: "pay" }, { id: "web" }] };
+  assert.equal(neighbours(state, "mine").next.id, "other");
+  assert.equal(neighbours(state, "mine").prev, null);
+  assert.equal(neighbours(state, "other").next, null);
 });
 
 test("Y accepts and N keeps planning only for whoever may, and neither while writing", () => {

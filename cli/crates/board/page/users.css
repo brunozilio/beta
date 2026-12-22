@@ -4,15 +4,15 @@
 
 .us-account { display: flex; flex-direction: column; gap: 24px; max-width: 560px; }
 .us-account > .set-head { margin-bottom: -4px; }
-.us-photo { display: flex; align-items: center; gap: 16px; }
-.us-actions { display: flex; align-items: center; gap: 8px; }
+.us-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.us-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .us-actions .btn .icon { width: 14px; height: 14px; }
 .us-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .us-account .input { height: 40px; }
 .us-actions .btn[hidden] { display: none; }
 
-.us-row .set-two { transition: opacity var(--fade) var(--ease); }
-.us-row.off .us-face, .us-row.off .set-two { opacity: 0.45; }
+.us-row.off .us-face { opacity: 0.45; }
+.us-row.off .set-name { font-weight: 400; color: var(--text-3); }
 .us-row.off .us-pick:last-child { color: var(--text-3); }
 .us-row .us-pick { border-color: transparent; background-color: transparent; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
 .us-row .us-pick[aria-disabled="true"] { padding-right: 12px; }
@@ -59,8 +59,13 @@
 @media (hover: hover) { .us-add:not(:disabled):hover { border-color: var(--text-3); color: var(--text); } }
 @media (prefers-reduced-motion: no-preference) { .us-add:not(:disabled):active { transform: scale(0.97); } }
 @media (prefers-reduced-motion: reduce) {
-  .us-face, .us-row .set-two, .us-dot, .us-seg-item { transition: none; }
+  .us-face, .us-dot, .us-seg-item { transition: none; }
 }
 @media (forced-colors: active) {
   .us-seg-item.on { outline: 1px solid CanvasText; }
+}
+@media (max-width: 720px) {
+  .us-passkeys .set-name { flex: 1 1 100px; width: auto; }
+  .us-passkeys .set-note { flex-basis: 100px; }
+  .us-asking .set-line .input, .us-asking .set-line .us-key-name { flex: 1 1 calc(100% - 44px); }
 }

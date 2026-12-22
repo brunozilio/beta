@@ -41,7 +41,8 @@
 .bf-problem { margin: 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .bf-criteria { display: flex; flex-direction: column; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
 .bf-criteria li { display: flex; align-items: flex-start; gap: 10px; }
-.bf-box { flex: none; width: 16px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text-3); cursor: pointer; }
+.bf-box { position: relative; flex: none; width: 16px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text-3); cursor: pointer; }
+.bf-box::after { content: ""; position: absolute; inset: -1px -4px; }
 .bf-box:disabled { cursor: default; }
 .bf-box.done { color: var(--pass); }
 .bf-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }

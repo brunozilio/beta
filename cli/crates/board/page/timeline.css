@@ -98,6 +98,14 @@
 .copy .swap-b { color: var(--pass); opacity: 0; }
 .copy.done .swap-a { opacity: 0; }
 .copy.done .swap-b { opacity: 1; }
+.codecard.asked > header { height: auto; min-height: 38px; }
+.asked .codecard-label { flex-wrap: wrap; gap: 0 12px; padding: 8px 0; }
+.asked .codecard-label .code { white-space: normal; overflow-wrap: anywhere; }
+.asked .snippet { max-height: 275px; overflow-y: auto; scrollbar-width: thin; }
+.asked .snip { min-width: 0; }
+.asked .snip .t { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.asked .ask-preview { max-height: 262px; margin: 0 8px 8px; line-height: 20px; }
+.asked > [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .cmdline { display: flex; gap: 10px; min-width: 0; padding: 2px 14px 12px; font: var(--type-ui) / 22px var(--code); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cmd-prompt { flex: none; color: var(--mark); user-select: none; }
 .cmd-text { min-width: 0; }
@@ -116,7 +124,6 @@
 .snip.del .s, .snip.del .n { color: var(--stop); }
 .snip.add .mark { background: var(--add-bg-strong); border-radius: 2px; }
 .snip.del .mark { background: var(--del-bg-strong); border-radius: 2px; }
-.snippet-rest { padding: 6px 14px 0 26px; font: var(--type-small) / 1 var(--ui); color: var(--text-3); }
 .more {
   display: flex;
   align-items: center;
@@ -184,6 +191,9 @@
 .say kbd { margin-left: 2px; }
 .say.quiet { color: var(--text-3); font-weight: 400; }
 .tl-ask .say.quiet { margin-left: auto; }
+.say.scoped { height: auto; min-height: 34px; min-width: 0; padding: 7px 10px; text-align: left; white-space: normal; }
+.scope { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 20px; overflow-wrap: anywhere; }
+.scope code { font: var(--type-meta) / 20px var(--code); color: var(--text-2); }
 .say:disabled:not(.sent) { opacity: 0.45; }
 .tl-fail-acts { margin: 2px 0 12px 40px; }
 .tl-halt { margin-top: -6px; }

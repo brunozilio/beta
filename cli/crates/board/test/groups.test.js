@@ -70,7 +70,7 @@ test("the board is empty only once it is known, by the current squad's tasks", (
   assert.equal(noTasks({ ready: true, cards: [{ project: "pay" }], squad: "pay", squads }), false);
 });
 
-test("a pull request has the same tones in the sidebar and on the board", async () => {
+test("a pull request has the same tones in the sidebar, on the board and in the dock", async () => {
   fakeDom();
   const { rowGlyph } = await import("../page/cardglyph.js");
   const { viewOf } = await import("../page/cardview.js");
@@ -84,5 +84,6 @@ test("a pull request has the same tones in the sidebar and on the board", async 
     const side = tone(sheet("shell"), `.row-glyph.g-pull.${view.tone}`) ?? tone(sheet("shell"), `.row-glyph.g-${view.glyph}`);
     const board = tone(sheet("board"), `.card-pull.${view.tone}`) ?? tone(sheet("board"), `.card-glyph.g-${view.glyph}`) ?? tone(sheet("board"), ".card-pull");
     assert.equal(side, board, view.tone);
+    assert.equal(tone(sheet("composer"), `.dock-mark.pull.${view.tone}`) ?? tone(sheet("composer"), ".dock-mark.pull"), board, view.tone);
   }
 });

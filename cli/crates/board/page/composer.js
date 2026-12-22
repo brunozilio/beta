@@ -2,6 +2,7 @@ import { h, icon, replace, split, toast } from "./dom.js";
 import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, state } from "./app.js";
 import { pendingAsk } from "./asking.js";
 import { brand } from "./brand.js";
+import { pulled } from "./cardview.js";
 import { openConsole } from "./consolepanel.js";
 import { ACTIONS, actionsFor, chipOf, facing, followed, marked, placeOf, placeholderOf, sentNote, stageOf, toneOf } from "./dock.js";
 import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
@@ -140,27 +141,48 @@ function createComposer(options) {
     write(`${textarea.value.slice(0, from)}${gap}${sign}${textarea.value.slice(textarea.selectionEnd ?? from)}`, from + gap.length + 1);
   }
 
-  function send() {
-    const text = textarea.value.trim();
+  function bring(slot, change) {
+    const next = drafts.give(slot, typed(), change);
+    if (!next) return false;
+    local.images = next.images.slice(0, MOST);
+    if (next.text !== textarea.value) {
+      const after = textarea.value.length - textarea.selectionEnd;
+      textarea.value = next.text;
+      if (document.activeElement === textarea) textarea.setSelectionRange(next.text.length - after, next.text.length - after);
+      grow();
+    }
+    paint();
+    return true;
+  }
+
+  const before = (kept) => (now) => ({ text: editedText(kept.text, now.text), images: [...kept.images, ...now.images] });
+
+  async function send() {
+    const kept = typed();
+    const text = kept.text.trim();
     if (!sendable(draft())) return;
-    const images = local.images.map(dataOf);
+    const images = kept.images.map(dataOf);
     if (text) remember(text);
     past = null;
-    options.onSend({ text, images, effort: local.effort, model: local.model, ...(task() ? {} : titled(text)) });
+    const slot = drafts.held();
+    const sent = options.onSend({ text, images, effort: local.effort, model: local.model, ...(task() ? {} : titled(text)) });
     textarea.value = "";
     local.images = [];
     hide();
     grow();
     paint();
+    if (!(await sent)) bring(slot, before(kept));
   }
 
   async function takeBack(entry, editing) {
     const id = task()?.id;
+    const slot = drafts.held();
     const taken = id && (await takeQueued(id, entry.id));
-    textarea.focus();
+    if (drafts.held() === slot) textarea.focus();
     if (!taken || !editing) return;
-    local.images = [...pictured(taken.images), ...local.images].slice(0, MOST);
-    write(editedText(taken.text, textarea.value), taken.text.length);
+    if (!bring(slot, before({ text: taken.text, images: pictured(taken.images) }))) return;
+    textarea.setSelectionRange(taken.text.length, taken.text.length);
+    lookUp();
   }
 
   function edit(entry) {
@@ -174,17 +196,18 @@ function createComposer(options) {
   }
 
   async function attach(files) {
+    const slot = drafts.held();
     const room = roomFor(local.images.length, files.length);
     if (room < files.length) toast(t("{} images at most", MOST), true);
     for (const file of files.slice(0, room)) {
       try {
-        local.images.push(await pictureOf(file));
+        const url = await pictureOf(file);
+        bring(slot, (now) => ({ ...now, images: [...now.images, url].slice(0, MOST) }));
       } catch {
         toast(t("Unable to read {}", file.name), true);
       }
-      paint();
     }
-    textarea.focus();
+    if (drafts.held() === slot) textarea.focus();
   }
 
   function recall(step) {
@@ -422,7 +445,7 @@ function createDock() {
     const card = target();
     if (face() && card) {
       const chip = chipOf(card, face().review);
-      return h("span.ctx.still", { "data-tip": card.title, "data-side": "top" }, chip.pull ? h("span.dock-mark.pull", {}, icon("pull")) : taskMark(card), h("span", {}, chip.label));
+      return h("span.ctx.still", { "data-tip": card.title, "data-side": "top" }, chip.pull ? h(`span.dock-mark.pull.${pulled(card.pull).tone}`, {}, icon("pull")) : taskMark(card), h("span", {}, chip.label));
     }
     if (!card && blank()) return null;
     const label = card ? card.key || card.title : t("New task");
@@ -465,14 +488,14 @@ function createDock() {
     if (isCommand(text)) {
       if (!state.may.manage) return toast(t("Only admins can run commands"), true);
       openConsole();
-      await attempt(() => api("POST", "/api/console", { text }));
-      return;
+      return attempt(async () => (await api("POST", "/api/console", { text }), true));
     }
     const project = state.squad || "";
     const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, start: true }));
-    if (!made) return;
+    if (!made) return false;
     const squad = squadName(project);
     told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`)));
+    return true;
   }
 
   async function send(draft) {
@@ -483,6 +506,7 @@ function createDock() {
     const instead = asking?.ask === "permission" && draft.text && !draft.images?.length;
     const sent = instead ? await attempt(() => api("POST", `/api/cards/${card.id}/answer`, { asked: asking.asked, choice: "instead", text: draft.text })) : await attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: draft.text, images: draft.images, effort: draft.effort }));
     if (sent && !face()) told(sentNote(card, running), ...opener(card));
+    return Boolean(sent);
   }
 
   const composer = createComposer({

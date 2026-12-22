@@ -299,7 +299,7 @@ export function mountSession(root, id, pane) {
   }
 
   function hopTask(by) {
-    const { prev, next } = neighbours(state.cards, id);
+    const { prev, next } = neighbours(state, id);
     const target = by < 0 ? prev : next;
     if (target) pane.show(target.id);
   }
