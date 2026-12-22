@@ -200,6 +200,7 @@ impl Board {
         if stopping.take().is_none() {
             return;
         }
+        self.flow.close_readers();
         self.flow.runner.stop();
         self.console.close();
         self.mine.close();

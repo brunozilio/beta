@@ -4,6 +4,7 @@ use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::git::counted;
 use crate::images;
 use crate::mapping;
+use crate::opinion;
 use crate::owners::Owner;
 use crate::people::Person;
 use crate::queue::Waiting;
@@ -255,7 +256,19 @@ impl Board {
         }
         crate::threads::refreshed(&self.flow.store, call.id, &diff);
         let map = mapping::shown(card, &diff);
-        Ok(object(vec![("diff", string(diff)), ("map", map)]))
+        let readers = match call.person.is_at_least(Role::Operator) {
+            true => self.readers(card, call.person),
+            false => Vec::new(),
+        };
+        Ok(object(vec![
+            ("print", string(opinion::print(&diff))),
+            ("diff", string(diff)),
+            ("map", map),
+            (
+                "readers",
+                Value::Array(readers.iter().map(string).collect()),
+            ),
+        ]))
     }
 
     pub(crate) fn after(&self, call: &Call, done: Result<(), String>) -> Told {

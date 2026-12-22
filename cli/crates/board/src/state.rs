@@ -2,21 +2,21 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::console::offered;
 use crate::images;
+use crate::opinion::ordered;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
 use crate::projects::Project;
 use crate::routes::{Call, Told, effort, refuse};
-use crate::settings::{Settings, own_choice};
+use crate::settings::{Settings, own_choice, own_review};
 use crate::value::{cut, holds, object, said, set, string, text};
 use access::Role;
 use json::Value;
 
 impl Board {
-    fn models(&self, settings: &Settings, person: &Person) -> Vec<String> {
-        let owner = Owner::from(person);
-        let mut models = self.mine.models(&owner);
+    fn models(&self, settings: &Settings, owner: &Owner) -> Vec<String> {
+        let mut models = self.mine.models(owner);
         let allowed = Allowed::load(&self.flow.data);
-        let shared = allowed.is_ok_and(|allowed| allowed.to(&owner, true).shared);
+        let shared = allowed.is_ok_and(|allowed| allowed.to(owner, true).shared);
         let lent = shared.then(|| [self.console.models(), settings.models.clone()].concat());
         for model in lent.unwrap_or_default() {
             if !models.contains(&model) {
@@ -29,13 +29,32 @@ impl Board {
 
     pub(crate) fn chosen_model(&self, person: &Person, given: &str) -> String {
         let settings = self.settings_of(person);
-        let models = self.models(&settings, person);
+        let models = self.models(&settings, &Owner::from(person));
         let listing = models.len() <= settings.models.len() && given.contains(':');
         let known = offered(given) && (listing || models.iter().any(|model| model == given));
         match known && given != settings.model {
             true => given.to_string(),
             false => String::new(),
         }
+    }
+
+    pub(crate) fn readers(&self, card: &Card, person: &Person) -> Vec<String> {
+        let settings = self.settings();
+        let owner = Owner::of(card).unwrap_or_else(|| Owner::from(person));
+        let own = match owner.runs_it {
+            true => String::new(),
+            false => own_review(&owner.folder(&self.flow.delivery.home)),
+        };
+        let current = match card.text("model") {
+            "" => self.flow.default_model(card),
+            model => model.to_string(),
+        };
+        let chosen = if own.is_empty() {
+            &settings.review
+        } else {
+            &own
+        };
+        ordered(self.models(&settings, &owner), &current, chosen)
     }
 
     fn settings_of(&self, person: &Person) -> Settings {
@@ -91,7 +110,8 @@ impl Board {
             true => self.console.card(&settings.effort).0,
             false => Value::Null,
         };
-        let models = self.models(&settings, person).iter().map(string).collect();
+        let models = self.models(&settings, &Owner::from(person));
+        let models = models.iter().map(string).collect();
         let (squad, squads) = self.squad_of(person)?;
         Ok(object(vec![
             ("name", string(sys::brand::name())),
