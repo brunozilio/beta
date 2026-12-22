@@ -178,6 +178,7 @@ impl Board {
             asked.apply(card);
             if !title.is_empty() {
                 card.say("title", &title);
+                card.say(titles::BY, titles::HAND);
             }
             if let Some(effort) = effort(&call.body) {
                 card.say("effort", effort);

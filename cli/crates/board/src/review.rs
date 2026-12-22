@@ -286,7 +286,7 @@ impl Heed for Flow {
                 card.say("plan", &plan);
                 card.say("planState", "pending");
                 card.say("column", "planning");
-                card.push(shown);
+                crate::titles::planned(card, shown);
             });
         }
         false

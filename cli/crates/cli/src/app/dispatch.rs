@@ -76,6 +76,9 @@ fn chosen(args: &[String]) -> Result<(), String> {
         let loaded = super::plugins::added(Vec::new(), &home()?);
         return crate::print::accounts::run(loaded, &language);
     }
+    if let Some(asked) = crate::print::title::asked(args)? {
+        return crate::print::title::run(super::plugins::added(Vec::new(), &home()?), &asked);
+    }
     if let Some(provider) = crate::signin::asked(args)? {
         return crate::signin::run(&provider);
     }

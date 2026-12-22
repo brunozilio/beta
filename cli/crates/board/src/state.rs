@@ -168,6 +168,7 @@ impl Board {
         let mut fields = vec![
             ("title", string(named.title)),
             ("description", string(named.description)),
+            (titles::BY, string(named.by)),
             ("project", string(project)),
             ("model", string(model)),
         ];
@@ -186,6 +187,7 @@ impl Board {
         call.person.takes(&mut card);
         let card = self.flow.store.add(card, true);
         self.flow.runner.acting(card.id(), call.person);
+        self.flow.titled(card.id());
         if holds(body.get("start")) {
             self.flow.start(card.id(), (String::new(), true));
         }

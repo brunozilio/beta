@@ -12,6 +12,7 @@ pub(crate) mod talk;
 #[cfg(test)]
 pub(crate) mod testing;
 mod thought;
+pub mod title;
 mod turn;
 
 pub use args::{Asked, Format, asked};
