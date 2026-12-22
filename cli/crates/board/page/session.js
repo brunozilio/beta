@@ -309,7 +309,7 @@ export function mountSession(root, id, pane) {
       retry: { label: t("Retry"), run: again },
       start: { label: t("Plan|verb"), run: start },
       pull: { label: t("Open pull request"), run: ship },
-      review: { label: t("Review"), run: () => pane.stage("review") },
+      review: { label: t("Review|verb"), run: () => pane.stage("review") },
       merge: { label: t("Merge"), run: () => pane.reveal("end") },
       conflict: { label: FIXES.conflict(), run: () => fix("conflict") },
       checks: { label: FIXES.checks(), run: () => fix("checks") },

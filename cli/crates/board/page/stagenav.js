@@ -3,7 +3,7 @@ import { delivering } from "./pulls.js";
 import { keepFocus } from "./reviewstep.js";
 import { reviewSteps } from "./reviewsteps.js";
 import { folding, restore, sash } from "./sash.js";
-import { reachOf, reviewState, stagesOf, toneOf } from "./stages.js";
+import { opinionStep, reachOf, reviewState, stagesOf, toneOf } from "./stages.js";
 import { stagesPane } from "./stepper.js";
 import { t } from "./words.js";
 
@@ -27,7 +27,7 @@ export function navOf({ card, doc, look, reading }) {
     const shown = inReview ? own : index === (doc.stage < 0 ? reach : doc.stage);
     const read = listed && (stage.side || delivering(card)) ? countSaid(reading) : "";
     const steps = listed
-      ? reviewSteps(reading).map((each) => ({ ...each, on: inReview && each.on }))
+      ? [...opinionStep(card).map((each) => ({ key: "opinion", name: each.name, state: each.state, at: null, on: false })), ...reviewSteps(reading).map((each) => ({ ...each, on: inReview && each.on }))]
       : stage.steps.map((each, at) => ({ key: `step:${stage.id}:${at}`, name: each.name, state: each.state, at: each.item ? { item: each.item } : null, on: Boolean(each.item) && each.item === doc.picked }));
     return {
       id: stage.id,

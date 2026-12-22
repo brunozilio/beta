@@ -151,6 +151,8 @@
 .pl-next { display: grid; gap: 6px; margin-top: 6px; }
 .pl-next > .btn, .pl-merge { width: 100%; }
 .pl-merge { display: flex; }
+.rv-verdict-row .pl-merge { width: auto; margin-left: auto; }
+.rv-verdict-row .pl-method { width: 28px; }
 .pl-merge > .btn:first-child { flex: 1; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .pl-method { width: 34px; margin-left: 1px; padding: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .pl-method .icon { margin: 0; }
