@@ -1,10 +1,12 @@
 use crate::accounts::variable;
+use crate::card::Card;
 use crate::events::Folded;
 use crate::flow::Flow;
 use crate::images;
 use crate::reading;
 use crate::resuming::mode_of;
 use crate::runner::{Live, Runner, Turn};
+use crate::speaking;
 use crate::tiers;
 use crate::value::object;
 use std::path::Path;
@@ -84,6 +86,16 @@ impl Runner {
     }
 }
 
+pub(crate) fn chosen(card: &Card) -> Vec<String> {
+    let tiers = card.0.get("tiers").map(tiers::settings);
+    let spoken = speaking::setting(card);
+    tiers
+        .unwrap_or_default()
+        .into_iter()
+        .chain(spoken)
+        .collect()
+}
+
 impl Flow {
     pub(crate) fn turn(&self, id: &str, prompt: String, images: &[String]) -> Result<(), String> {
         let card = self.card(id)?;
@@ -102,7 +114,7 @@ impl Flow {
             mode: mode.to_string(),
             effort: card.text("effort").to_string(),
             model,
-            tiers: card.0.get("tiers").map(tiers::settings).unwrap_or_default(),
+            tiers: chosen(&card),
             images,
         };
         self.runner.send(id, &turn)

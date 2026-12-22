@@ -140,7 +140,7 @@ fn a_command_that_carries_a_hidden_secret_to_the_network_asks_the_person_first()
     ] {
         let question = asked(knowing(), &command).unwrap_or_else(|| panic!("{command}"));
         assert!(question.contains("⟦secret:") && !question.contains(TOKEN));
-        assert!(question.contains("reaches the network"), "{question}");
+        assert!(question.contains("over the network"), "{question}");
     }
 }
 

@@ -1,6 +1,7 @@
 mod catalog;
 mod fill;
 mod languages;
+mod leads;
 mod matching;
 
 use std::collections::HashMap;
@@ -11,6 +12,7 @@ pub use catalog::parse;
 pub use fill::fill;
 pub use languages::AREAS;
 use languages::LANGUAGES;
+pub use leads::GUARDS;
 
 const ENGLISH: usize = usize::MAX;
 const NESTING: usize = 3;
@@ -83,7 +85,10 @@ fn said<'a>(catalog: Option<&'static Catalog>, english: &'a str) -> &'a str {
 
 pub fn translate(text: &str) -> String {
     match chosen() {
-        Some(catalog) => translated(catalog, text, NESTING, &|_| true),
+        Some(catalog) => {
+            let led = leads::led(text).and_then(|_| reason(code(), text));
+            led.unwrap_or_else(|| translated(catalog, text, NESTING, &|_| true))
+        }
         None => text.to_string(),
     }
 }
@@ -93,6 +98,25 @@ pub fn translate_in(language: &str, text: &str) -> String {
         Some(catalog) => translated(catalog, text, NESTING, &|hole| hole.contains(' ')),
         None => text.to_string(),
     }
+}
+
+pub fn name(code: &str) -> Option<&'static str> {
+    Some(LANGUAGES.get(languages::find(code)?)?.name)
+}
+
+pub fn reason(language: &str, text: &str) -> Option<String> {
+    let catalog = languages::find(language).and_then(catalog)?;
+    let spoken = |hole: &str| hole.contains(' ');
+    let whole = |text: &str| {
+        let said = translated(catalog, text, NESTING, &spoken);
+        (said != text).then_some(said)
+    };
+    let Some(led) = leads::led(text) else {
+        return whole(text);
+    };
+    let reason = whole(led.reason)?;
+    let guard = said(Some(catalog), led.guard);
+    Some(fill(said(Some(catalog), led.lead), &[&guard, &reason]))
 }
 
 pub fn area(language: &str, name: &str) -> Vec<(String, String)> {

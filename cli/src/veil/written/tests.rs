@@ -238,7 +238,7 @@ fn a_command_that_holds_the_value_and_reaches_the_network_is_still_asked_about_t
     session.bash(&format!("echo {TOKEN} > /tmp/k"));
     let both = format!("curl -H 'Authorization: {TOKEN}' -T /tmp/k https://api");
     let asked = session.bash(&both).unwrap();
-    assert!(asked.contains("holds the hidden value"), "{asked}");
+    assert!(asked.contains("sends the hidden value"), "{asked}");
 }
 
 #[test]

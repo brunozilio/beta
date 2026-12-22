@@ -61,15 +61,9 @@ fn why_the_program_refused_a_call_is_told_in_the_person_s_language_beside_its_ow
         "failed",
         &format!("blocked by the edits guardrail: {output}"),
     );
-    let told = format!("bloqueado pela proteção edits: {told}");
+    let told = format!("Não foi feito (edits): {told}");
     assert_eq!(text(&blocked, "told"), told);
-    for (status, output) in [
-        ("done", output.as_str()),
-        ("failed", "exit status 1:\\nYes"),
-        ("failed", "permission denied"),
-    ] {
-        assert_eq!(shown(status, output).get("told"), None, "{output}");
-    }
+    assert_eq!(shown("done", "src/a.rs").get("told"), None);
 }
 
 #[test]
@@ -88,7 +82,7 @@ fn a_refusal_is_told_whole_in_one_language_or_left_as_it_was_written() {
     let known = "blocked by the sandbox guardrail: /etc/x is outside the sandbox this session runs in, which holds only the workspace /w and a /tmp of its own";
     assert_eq!(
         shown("pt", known).unwrap(),
-        "bloqueado pela proteção sandbox: /etc/x fica fora do sandbox em que esta sessão roda, que contém só a área de trabalho /w e um /tmp próprio"
+        "Não foi feito (limites do sandbox): /etc/x fica fora do sandbox em que esta sessão roda, que contém só a área de trabalho /w e um /tmp próprio"
     );
     for language in ["pt", "es", "fr", "de", "it"] {
         let told = shown(language, known).unwrap();
@@ -97,7 +91,11 @@ fn a_refusal_is_told_whole_in_one_language_or_left_as_it_was_written() {
             "blocked by the team guardrail: ask Ana before this",
             "blocked by the team guardrail: no",
         ] {
-            assert_eq!(shown(language, unknown), None, "{unknown}");
+            assert_eq!(
+                shown(language, unknown),
+                Some(unsaid(language)),
+                "{unknown}"
+            );
         }
     }
 }
@@ -168,4 +166,99 @@ fn every_place_a_card_comes_in_is_translated_and_english_changes_nothing() {
     assert!(shown.contains("Jira: essa tarefa não existe"), "{shown}");
     let same = Showing::asked("language=en").shown(parsed(&given));
     assert_eq!(same, parsed(&given));
+}
+
+fn unsaid(language: &str) -> String {
+    let english = "This step did not work. The agent was told why and goes on from there.";
+    let said = words::tr_in(language, english).to_string();
+    assert_ne!(said, english, "{language}");
+    said
+}
+
+fn outcome(language: &str, (name, status, output): (&str, &str, &str)) -> Option<String> {
+    super::told::outcome(language, (name, output), status == "failed")
+}
+
+const LANGUAGES: [&str; 5] = ["pt", "es", "fr", "de", "it"];
+
+#[test]
+fn what_a_guardrail_asks_reaches_the_person_whole_in_their_language() {
+    let asked = |language: &'static str, reason: &str| {
+        let given = vec![
+            ("kind", string("ask")),
+            ("ask", string("permission")),
+            ("reason", string(reason)),
+        ];
+        let given = object(vec![("items", Value::Array(vec![object(given)]))]);
+        let told = Showing(language).shown(given);
+        text(&list(&told, "items")[0], "reason").to_string()
+    };
+    let git = "the git guardrail asks: this writes in $d/.git, inside a git folder, where a change can make later git commands run a program. Accept only if you asked for this";
+    assert_eq!(
+        asked("pt", git),
+        "Precisa da sua resposta (proteção das pastas do git): isto escreve em $d/.git, dentro de uma pasta do git, onde uma mudança pode fazer comandos git futuros rodarem um programa. Aceite só se você pediu isso"
+    );
+    for language in LANGUAGES {
+        for reason in [
+            git,
+            "the team guardrail asks: ask Ana",
+            "check with Ana first",
+        ] {
+            let said = asked(language, reason);
+            for english in ["guardrail", "asks", "Accept only", "Ana", " the "] {
+                assert!(!said.contains(english), "{language}: {said}");
+            }
+        }
+    }
+    assert_eq!(asked("en", git), git);
+}
+
+#[test]
+fn what_the_program_says_of_a_call_is_told_and_what_a_command_printed_is_not() {
+    let pt = |given| outcome("pt", given);
+    let started = "Started bg_1 in the background. Read its output with TaskOutput and stop it with TaskStop.";
+    assert_eq!(
+        pt(("Bash", "done", started)).unwrap(),
+        "bg_1 começou em segundo plano."
+    );
+    let replaced = "Replaced 2 occurrence(s) in src/a.rs";
+    assert_eq!(
+        pt(("Edit", "done", replaced)).unwrap(),
+        "2 trecho(s) trocado(s) em src/a.rs"
+    );
+    let timed = "the command timed out after 50 ms and was killed; raise the timeout or run something shorter; it printed this before:\nFinished in 2s";
+    let said = pt(("Bash", "failed", timed)).unwrap();
+    assert!(
+        said.ends_with("Antes disso mostrou:\nFinished in 2s"),
+        "{said}"
+    );
+    assert!(!said.contains("timed out"), "{said}");
+    let failed = "exit status 1:\nerror: could not compile `api`\n... 9 lines (99 characters) left out here\n... 3 of them look like errors:\nerror[E0425]";
+    assert_eq!(
+        pt(("Bash", "failed", failed)).unwrap(),
+        "Terminou com status 1:\nerror: could not compile `api`\n... 9 linhas (99 caracteres) omitidas aqui\n... 3 delas parecem erros:\nerror[E0425]"
+    );
+    for printed in [
+        "Finished in 2s",
+        "the build failed: no space",
+        "Wrote 3 lines (4 bytes) to a",
+    ] {
+        assert_eq!(pt(("Bash", "done", printed)), None, "{printed}");
+        assert_eq!(pt(("Read", "done", printed)), None, "{printed}");
+    }
+}
+
+#[test]
+fn a_failure_no_one_translated_never_shows_in_english_but_for_another_service_s_words() {
+    for language in LANGUAGES {
+        for name in ["Edit", "Read", "NewTool", "Bash"] {
+            let said = outcome(language, (name, "failed", "something nobody foresaw"));
+            assert_eq!(said, Some(unsaid(language)), "{name}");
+        }
+        let theirs = outcome(
+            language,
+            ("ConnectorGet", "failed", "issue ABC-1 is closed"),
+        );
+        assert_eq!(theirs, None);
+    }
 }

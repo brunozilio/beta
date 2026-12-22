@@ -8,6 +8,7 @@ use crate::people::Person;
 use crate::projects::Project;
 use crate::routes::{Call, Told, effort, refuse};
 use crate::settings::{Settings, own_choice, own_review, own_tiers};
+use crate::speaking;
 use crate::tiers;
 use crate::titles;
 use crate::value::{holds, object, said, set, string, text};
@@ -175,6 +176,7 @@ impl Board {
         let tiers = body.get("tiers");
         let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
         fields.extend(tiers.map(|tiers| ("tiers", tiers)));
+        fields.extend(speaking::of(call.query).map(|code| (speaking::FIELD, string(code))));
         fields.extend(effort(body).map(|effort| ("effort", string(effort))));
         let id = self.flow.random.uuid();
         let given = images::read(body).map_err(|why| refuse(400, &why))?;

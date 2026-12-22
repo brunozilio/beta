@@ -244,3 +244,7 @@ cannot write {} in {}: {}	impossible d'écrire {} dans {} : {}
 Back to the delivery; the plan accepted before still stands	Retour à la livraison ; le plan accepté auparavant reste valable
 this task has no open pull request to go back to	cette tâche n'a pas de pull request ouverte à laquelle revenir
 Left as they are, since the base changed them too: {}	Laissés tels quels, car la base les a modifiés aussi : {}
+It ended with status {}:	Terminé avec le statut {} :
+It had shown this before:	Avant cela, il affichait :
+This step did not work. The agent was told why and goes on from there.	Cette étape n'a pas abouti. L'agent sait pourquoi et continue à partir de là.
+A protection of this project wants your answer first. Look at what is asked before accepting.	Une protection de ce projet attend d'abord votre réponse. Regardez ce qui est demandé avant d'accepter.

@@ -730,3 +730,8 @@ test("an edit made by a script is a card after the script's row", () => {
   assert.equal(at(nodes, "s").querySelector(".ed-card"), null);
   assert.equal(at(nodes, "a").querySelector(".ed-name").textContent, "a.ts");
 });
+
+test("what the program said of a call that worked is shown as told, and a command's own output as it is", () => {
+  assert.equal(outcome({ status: "done", output: "Started bg_1 in the background.", told: "bg_1 começou em segundo plano." }).text, "bg_1 começou em segundo plano.");
+  assert.equal(outcome({ status: "done", output: "one\ntwo" }).text, "two");
+});

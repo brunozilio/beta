@@ -15,6 +15,7 @@ mod repeat;
 mod scratch;
 pub(crate) mod secrets;
 pub(crate) mod sensitive;
+mod spelled;
 mod store;
 #[cfg(test)]
 mod testing;
