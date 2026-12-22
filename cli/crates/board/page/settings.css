@@ -234,6 +234,13 @@
   .at-activity { padding: 0 24px 60px; }
   .home-glance { gap: 34px 32px; }
 }
+@media (max-width: 900px) {
+  .set-page { grid-template-columns: 188px minmax(0, 1fr); }
+  .set-body { padding-inline: 20px; }
+  .home-glance { grid-template-columns: minmax(0, 1fr); }
+  .pro-line, .pro > .rules { grid-template-columns: minmax(0, 110px) minmax(0, 1fr); gap: 16px; }
+  .au-bar .set-top { flex-wrap: wrap; }
+}
 @media (max-width: 720px) {
   .mcp-line { flex-wrap: wrap; padding: 10px 8px 10px 12px; }
   .mcp-line .input { flex: 1 1 140px; }

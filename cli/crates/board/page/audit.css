@@ -1,6 +1,6 @@
 .au-bar { position: sticky; top: 0; z-index: 5; margin: 0 -12px; padding: 26px 12px 12px; background: var(--bg-panel); }
 .au-bar .set-top { margin-bottom: 0; }
-.au-bar h1 { margin-right: 0; }
+.au-bar h1 { margin-right: 0; overflow-wrap: normal; }
 .au-bar .grow { flex: 1; }
 .au-sum { color: var(--text-3); white-space: nowrap; }
 
