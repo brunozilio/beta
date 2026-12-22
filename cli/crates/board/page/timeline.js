@@ -12,6 +12,7 @@ import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
 import { avatar } from "./avatar.js";
 import { BRIEF } from "./stages.js";
+import { fixNow } from "./pulls.js";
 import { slot } from "./slots.js";
 import { detailOf, permitted, refused, spoken, within, wordsOf } from "./permitted.js";
 import { planDoc } from "./plandoc.js";
@@ -236,7 +237,7 @@ function failed(card, ctx) {
   return h(
     "div.actions.tl-fail-acts",
     {},
-    h("button.btn.primary", { type: "button", onclick: ctx.retry }, t("Retry"), h("kbd", {}, "↵")),
+    fixNow(card) ? h("button.btn", { type: "button", onclick: ctx.retry }, t("Retry")) : h("button.btn.primary", { type: "button", onclick: ctx.retry }, t("Retry"), h("kbd", {}, "↵")),
     h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Stop")),
   );
 }

@@ -4,7 +4,7 @@ import { timeline } from "./timeline.js";
 import { asideFold, asideOf, counter, slideIn } from "./aside.js";
 import { createLive } from "./live.js";
 import { createPullBlock } from "./pullblock.js";
-import { FIXES } from "./pulls.js";
+import { FIXES, fixNow } from "./pulls.js";
 import { askFix } from "./mergeway.js";
 import { createProgress } from "./taskprogress.js";
 import { createTaskModels } from "./taskmodels.js";
@@ -159,7 +159,7 @@ export function mountSession(root, id, pane) {
 
   function enter(card) {
     if (!card || document.activeElement?.closest?.("button, a, [role='tab']")) return false;
-    if (card.state === "failed" && state.may.drive && !view.halted && !pendingAsk(card)) return again(), true;
+    if (card.state === "failed" && state.may.drive && !view.halted && !pendingAsk(card) && !fixNow(card)) return again(), true;
     const begin = !card.items.length && startOf(card);
     if (begin && !begin.disabled) return begin.run(), true;
     return false;

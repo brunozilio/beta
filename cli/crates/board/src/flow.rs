@@ -8,6 +8,7 @@ use crate::opinion::Readers;
 use crate::people::Person;
 use crate::projects::{Projects, kept, remembered};
 use crate::prompts::{LOOK, again, following, planning};
+use crate::resuming::{building, standing};
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
 use crate::store::Store;
@@ -213,7 +214,12 @@ impl Flow {
             let card = flow.card(id)?;
             let words = flow.repaired(&card, words)?;
             let project = flow.projects.of(&card);
-            flow.turn(id, following(&card, &words, project.as_ref()), &images)
+            let standing = match card.text("session").is_empty() && building(&card) {
+                true => standing(&flow.programs, &card),
+                false => String::new(),
+            };
+            let told = following(&card, (&words, &standing), project.as_ref());
+            flow.turn(id, told, &images)
         });
     }
 
@@ -255,7 +261,11 @@ impl Flow {
             return Ok(());
         }
         if card.0.get("pull").is_some_and(|pull| *pull != Value::Null) {
-            return self.delivery.publish(self, id);
+            self.delivery.publish(self, id)?;
+            if card.is("column", "working") {
+                self.store.change(id, |card| card.say("column", "review"));
+            }
+            return Ok(());
         }
         if card.is("column", "working") && card.is("planState", "accepted") {
             return self.delivery.deliver(self, id, result.unwrap_or(""));

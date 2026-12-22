@@ -8,6 +8,7 @@ use crate::people::Person;
 use crate::probing::STUCK;
 use crate::prompts::{implementing, planning, revising};
 use crate::replanning::{Edited, edited};
+use crate::resuming::unplanned;
 use crate::value::{figure, object, set, string, text, whole};
 use access::Role;
 use json::Value;
@@ -109,7 +110,7 @@ fn reviewed(card: &mut Card, by: &Person, given: &Answered) {
     let edited = given.edited.as_ref();
     if given.mode.is_none() {
         kept(card, by, (&given.said, &given.comments), edited);
-        card.say("planState", "none");
+        unplanned(card);
         return;
     }
     approved(card, (by, &given.said), edited);
@@ -220,7 +221,7 @@ impl Flow {
             return Err(NO_PLAN.to_string());
         }
         self.store.change(id, |card| {
-            card.say("planState", "none");
+            unplanned(card);
             card.push(spoken("user", "Dismissed"));
         });
         Ok(())

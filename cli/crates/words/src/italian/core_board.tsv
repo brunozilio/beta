@@ -241,3 +241,5 @@ cannot make {}: {}	impossibile creare {}: {}
 cannot write {} in {}: {}	impossibile scrivere {} in {}: {}
 {} has no branch git can read	{} non ha un branch che git possa leggere
 {} is no longer the worktree this task was given, so git does not run there	{} non è più il worktree dato a questa attività, quindi git non viene eseguito lì
+Back to the delivery; the plan accepted before still stands	Di nuovo alla consegna; il piano accettato prima resta valido
+this task has no open pull request to go back to	questa attività non ha una pull request aperta a cui tornare

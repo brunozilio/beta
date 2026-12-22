@@ -1,9 +1,10 @@
-import { pullNext } from "./pulls.js";
+import { fixNow, pullNext } from "./pulls.js";
 
 export function taskStep(card, { may, waiting = false, halted = false, reviewable = false, read = null }) {
   if (!card || card.column === "done") return "";
   if (waiting) return may.approve ? "answer" : "";
   if (card.state === "running" || card.state === "waiting") return "";
+  if (card.state === "failed" && may.drive && fixNow(card)) return fixNow(card);
   if (card.state === "failed") return may.drive && !halted ? "retry" : "";
   if (card.column === "backlog") return may.drive && card.project ? "start" : "";
   const next = pullNext(card, read);
