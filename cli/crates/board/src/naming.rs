@@ -1,4 +1,6 @@
 use crate::accounts::variable;
+use crate::assigning::answered_priority;
+use crate::card::Card;
 use crate::flow::Flow;
 use crate::reading::{followed, started};
 use crate::spawning::chosen;
@@ -14,6 +16,16 @@ use std::time::Duration;
 const VERB: &str = "title";
 const SEEN: usize = 4_000;
 const LONGEST: Duration = Duration::from_secs(60);
+
+fn asked(card: &Card) -> String {
+    let request = card.text("description");
+    match card.is(titles::BY, titles::REQUEST) {
+        true => request.to_string(),
+        false => format!("{}\n\n{request}", card.text("title"))
+            .trim()
+            .to_string(),
+    }
+}
 
 impl Flow {
     fn namer(&self, id: &str) -> Result<(Command, String), String> {
@@ -33,7 +45,7 @@ impl Flow {
         }
         let lent = self.lent_for(id)?;
         command.envs(lent.map(|lent| (variable(), lent)));
-        Ok((command, cut(card.text("description"), SEEN)))
+        Ok((command, cut(&asked(&card), SEEN)))
     }
 
     fn asked_title(&self, id: &str, longest: Duration) -> Result<Option<Value>, String> {
@@ -71,24 +83,24 @@ impl Flow {
             return;
         };
         let title = titles::made(text(&result, "text"));
-        let named = self.store.changed((id, false), |card| {
+        let priority = answered_priority(text(&result, "priority"));
+        let done = self.store.changed((id, false), |card| {
             tally::kept(card, &result);
-            title.is_some_and(|title| titles::renamed(card, &title))
+            let named = title.is_some_and(|title| titles::renamed(card, &title));
+            (named, card.suggested(priority))
         });
-        if named == Some(true) {
+        let (named, suggested) = done.unwrap_or_default();
+        if named {
             self.did(id, "task title", &[]);
+        }
+        if let Some(priority) = priority.filter(|_| suggested) {
+            self.did(id, "task priority", &[("priority", priority)]);
         }
     }
 
     pub(crate) fn titled(&self, id: &str) {
-        let waits = self
-            .store
-            .get(id)
-            .is_some_and(|card| card.is(titles::BY, titles::REQUEST));
-        if waits {
-            let (flow, id) = (self.clone(), id.to_string());
-            thread::spawn(move || flow.retitled(&id, LONGEST));
-        }
+        let (flow, id) = (self.clone(), id.to_string());
+        thread::spawn(move || flow.retitled(&id, LONGEST));
     }
 }
 

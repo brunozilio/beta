@@ -63,6 +63,7 @@ export function rowsOf(removed, added, place) {
 function retip(button, text) {
   button.dataset.tip = text;
   button.setAttribute("aria-label", text);
+  if (button.closest(".tip")) return;
   const hovered = button.matches(":hover");
   if (!hovered && document.activeElement !== button) return;
   const shown = document.querySelector(".tip .tip-in");

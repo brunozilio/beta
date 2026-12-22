@@ -30,7 +30,6 @@ its name `{}` must be 1 to {} lowercase letters, digits, `-` or `_`	o nome `{}` 
 monitor {} ({}): {}	monitor {} ({}): {}
 needs Java {}+, found none	precisa de Java {}+, nenhum encontrado
 needs Java {}+, found {}	precisa de Java {}+, encontrado {}
-Older tool outputs were hidden to save room; the calls and the answers stay.	Saídas antigas de ferramentas foram ocultadas para economizar espaço; as chamadas e as respostas continuam.
 provider returned HTTP {}	o provedor respondeu HTTP {}
 provider returned HTTP {}: {}	o provedor respondeu HTTP {}: {}
 Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own. Use them to check a web change by hand. They are offered only after the person ran /browser.	Ler antes do primeiro passo que usa as ferramentas do navegador (tabs_context_mcp, navigate, read_page, computer, browser_batch e as outras), que agem no próprio Chrome da pessoa pela extensão, com os logins dela, em um grupo de abas próprio. Use-as para conferir uma mudança web na mão. Elas só aparecem depois que a pessoa rodou /browser.

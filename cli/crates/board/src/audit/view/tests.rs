@@ -90,6 +90,7 @@ fn what_the_program_does_by_itself_is_told_from_what_people_and_the_agent_do() {
         r#"{"id":"owner","did":"server start"}"#,
         r#"{"id":"owner","did":"daemon web on"}"#,
         r#"{"id":"server","did":"task title","task":"t1"}"#,
+        r#"{"id":"server","did":"task priority","task":"t1","priority":"high"}"#,
     ];
     let people = [
         r#"{"id":"ana","did":"session start"}"#,

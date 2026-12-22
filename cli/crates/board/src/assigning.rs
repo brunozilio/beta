@@ -42,6 +42,12 @@ pub fn asked_priority(body: &Value) -> Result<Option<&'static str>, String> {
     found.map(Some).ok_or_else(|| why.to_string())
 }
 
+pub fn answered_priority(answer: &str) -> Option<&'static str> {
+    let answer = answer.trim().to_lowercase();
+    let mut named = PRIORITIES.into_iter().filter(|each| *each != "none");
+    named.find(|priority| *priority == answer)
+}
+
 fn tracked_one(given: &Value, tracked: &[String]) -> Result<Option<Value>, String> {
     let name = text(given, "name");
     match tracked.iter().find(|each| *each == name) {
@@ -126,6 +132,15 @@ impl Card {
     pub fn prioritize(&mut self, priority: &str, by: &str) {
         self.say("priority", priority);
         self.say("priorityBy", by);
+    }
+
+    pub fn suggested(&mut self, priority: Option<&str>) -> bool {
+        let free = self.text("priorityBy").is_empty() && !self.is("source", "jira");
+        let priority = priority.filter(|_| free);
+        if let Some(priority) = priority {
+            self.prioritize(priority, AGENT);
+        }
+        priority.is_some()
     }
 
     pub fn tracked(&mut self, assignee: Value, priority: &str) {

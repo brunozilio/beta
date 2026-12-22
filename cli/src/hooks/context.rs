@@ -2,15 +2,12 @@ mod mask;
 
 use super::compaction::{compacted, full};
 use mask::Plan;
+use sdk::Message;
 use sdk::hook::{Agents, Event, Hook, HookCtx, HookResult, Replace, Room};
-use sdk::{Message, Show};
 
 const LIMIT_SHARE: u64 = 90;
 const MASK_SHARE: u64 = 50;
 const GAIN_SHARE: u64 = 10;
-
-pub const MASKED: &str =
-    "Older tool outputs were hidden to save room; the calls and the answers stay.";
 
 pub const HIDDEN: &str = "hidden to save room; run the call again if you need it";
 
@@ -58,9 +55,6 @@ impl Hook for Context {
         let before = ctx.core.messages();
         let mut messages = before.clone();
         let freed = masked(&mut messages, room, limit);
-        if freed > 0 {
-            ctx.tools.front.show(&Show::Note(MASKED));
-        }
         let mut answer = HookResult::default();
         if room.used.saturating_sub(freed) >= limit {
             answer = compacted(ctx, &messages, &full(room.window));

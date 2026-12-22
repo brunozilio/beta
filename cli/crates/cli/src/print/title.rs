@@ -1,3 +1,4 @@
+use super::front::text;
 use super::turn::{pinned, summary};
 use super::{Asked, Format, args, hosted, printer, warn};
 use crate::app::plugins::Loaded;
@@ -5,7 +6,9 @@ use crate::app::startup::veil;
 use builtin::agents::choices::Choices;
 use builtin::hooks::language::{DEFAULT_LANGUAGE, LANGUAGE_KEY};
 use builtin::signin::Signins;
+use commands::side::Named;
 use harness::{Parts, Session};
+use json::Value;
 use std::io::{Read, Write};
 
 const TITLE: &str = "title";
@@ -55,12 +58,15 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         };
         let mut session = Session::open(parts, &host.core)?;
         pinned(&mut session, &signins, asked)?;
-        let title = commands::side::named(&mut session, &request, language(asked));
-        let title = title.unwrap_or_else(|why| {
+        let named = commands::side::named(&mut session, &request, language(asked));
+        let named = named.unwrap_or_else(|why| {
             warn(&[why]);
-            String::new()
+            Named::default()
         });
-        let told = summary(&session, &title, 0, Vec::new());
+        let mut told = summary(&session, &named.title, 0, Vec::new());
+        if let Value::Object(fields) = &mut told {
+            fields.push(("priority".to_string(), text(&named.priority)));
+        }
         writeln!(std::io::stdout(), "{}", told.to_json()).map_err(|error| error.to_string())
     })
 }
