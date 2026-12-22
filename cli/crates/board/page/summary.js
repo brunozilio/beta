@@ -16,21 +16,28 @@ const running = (clock, now) => (clock.since ? Math.max(0, now - Number(clock.si
 
 export const workedOf = (card, now = Date.now()) => (card?.clock && !card.clock.lost ? (Number(card.clock.worked) || 0) + running(card.clock, now) : 0);
 
+const whole = (card) => !card?.session || (card.spent?.sessions || []).some((each) => each.id === card.session);
+
 const costOf = (card) => {
-  const cost = Number(card?.spent?.cost) || 0;
+  const cost = whole(card) ? Number(card?.spent?.cost) || 0 : 0;
   return cost < CENT ? 0 : cost;
 };
 
 export const paidOf = (card) => (card?.clock && !card.clock.due && !card.clock.unbilled ? costOf(card) : 0);
 
 export function tokens(count) {
-  const whole = Math.max(0, Math.round(Number(count) || 0));
-  if (whole < 1000) return String(whole);
-  if (whole < 999500) return `${Math.round(whole / 1000)}k`;
-  return `${(whole / 1e6).toFixed(1)}M`;
+  const all = Math.max(0, Math.round(Number(count) || 0));
+  if (all < 1000) return String(all);
+  if (all < 999500) return `${Math.round(all / 1000)}k`;
+  return `${(all / 1e6).toFixed(1)}M`;
 }
 
+const known = (tests) => Number.isFinite(tests?.passed) || Number.isFinite(tests?.failed);
+
+export const broke = (tests) => (known(tests) ? Number(tests.failed) > 0 : tests?.ok === false);
+
 export function testsSaid(tests) {
+  if (!known(tests)) return broke(tests) ? { text: t("Failed|tests"), tone: "bad" } : { text: t("Passed|tests"), tone: "ok" };
   const failed = Number(tests?.failed) || 0;
   const passed = Number(tests?.passed) || 0;
   if (failed) return { text: many("{} failed", "{} failed", failed), tone: "bad" };
@@ -48,7 +55,7 @@ export function summaryRows(card) {
   const rows = [card ? tested(card) : null];
   const worked = workedOf(card);
   if (worked) rows.push({ icon: "clock", label: t("Time"), value: lasted(worked) });
-  const used = (Number(spent.input) || 0) + (Number(spent.output) || 0);
+  const used = whole(card) ? (Number(spent.input) || 0) + (Number(spent.output) || 0) : 0;
   if (used > 0) rows.push({ icon: "token", label: t("Tokens"), value: tokens(used), tip: t("{} in, {} out", tokens(spent.input), tokens(spent.output)) });
   return rows.filter(Boolean);
 }

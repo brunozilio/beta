@@ -74,13 +74,7 @@
 .pr-place { color: inherit; text-decoration: underline; text-decoration-color: var(--ring); text-underline-offset: 3px; border-radius: var(--radius-xs); transition: text-decoration-color var(--fade) var(--ease); }
 .pr-place:hover { text-decoration-color: currentColor; }
 .tl-row .pr-who { width: 20px; height: 20px; font-size: 9px; }
-.pr-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.pr-line { display: flex; align-items: center; gap: 14px; height: 28px; font-size: var(--type-ui); color: var(--text-2); }
-.pr-num { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text); }
-.pr-num .glyph { color: var(--pass); }
-.pr-checks { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text-3); font-variant-numeric: tabular-nums; }
-.pr-checks.ok { color: var(--pass); }
-.pr-checks.bad { color: var(--stop); }
+.view-pane:not(.narrow) .pane-view:has(> .changes:not([hidden])) .pr-acts { display: none; }
 
 .bf-whole { display: grid; align-self: stretch; gap: 8px; min-width: 0; }
 .bf-whole > .tl-doc { overflow-wrap: anywhere; }

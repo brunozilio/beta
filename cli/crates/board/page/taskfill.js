@@ -13,7 +13,7 @@ const save = (id) => (told) => attempt(() => api("PUT", `/api/cards/${id}/brief`
 fill("brief", ({ card, draft }) => wholeBrief(card, draft ? { drive: state.may.drive, onSave: save(card.id) } : {}));
 fill("plan", ({ card, item, pending }) => (pending && state.may.drive && planEditor(item, docOf(card.id))) || planBody(item));
 fill("pull", ({ item, ctx }) => pullRow(item, ctx));
-fill("ready", ({ card, ctx }) => readyRow(card, { onReview: ctx.review }));
+fill("ready", ({ card, ctx }) => readyRow(card, { onReview: ctx.review, onMerge: state.may.drive ? ctx.merge : null }));
 const figures = ({ card }) => (settled(card) ? null : summaryCard(card));
 fill("summary", figures);
 fill("facts", figures);

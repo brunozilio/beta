@@ -8,7 +8,7 @@ fn numbered(line: &str, end: &str) -> bool {
     rest.is_some_and(|rest| rest.starts_with(|each: char| each.is_ascii_digit()))
 }
 
-pub(super) fn left_out(line: &str) -> bool {
+pub(crate) fn left_out(line: &str) -> bool {
     numbered(line, LEFT)
 }
 

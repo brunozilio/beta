@@ -111,7 +111,7 @@ fn a_figure_that_is_not_a_plain_positive_number_counts_as_nothing() {
 }
 
 #[test]
-fn the_last_test_run_is_kept_with_its_counts() {
+fn the_widest_test_run_is_kept_and_a_narrower_one_stays_on_its_own_row() {
     let mut card = Card::blank("a", Vec::new());
     ran(&mut card, "cargo test", "done");
     assert!(kept(
@@ -124,10 +124,14 @@ fn the_last_test_run_is_kept_with_its_counts() {
         &finished("test result: FAILED. 39 passed; 2 failed", false),
     );
     let tests = card.0.get("tests").unwrap();
-    assert_eq!(tests.get("passed").and_then(Value::as_f64), Some(39.0));
-    assert_eq!(tests.get("failed").and_then(Value::as_f64), Some(2.0));
-    assert_eq!(text(tests, "command"), "cargo test -p payments");
-    assert_eq!(card.items().last().unwrap().get("tests"), Some(tests));
+    assert_eq!(counted(tests, "passed"), 12.0);
+    assert_eq!(text(tests, "command"), "cargo test");
+    let last = card.items().last().unwrap().get("tests").unwrap();
+    assert_eq!(counted(last, "failed"), 2.0);
+    ran(&mut card, "cargo test", "failed");
+    let again = finished("test result: FAILED. 11 passed; 1 failed", false);
+    kept(&mut card, &again);
+    assert_eq!(counted(card.0.get("tests").unwrap(), "failed"), 1.0);
 }
 
 #[test]
@@ -169,4 +173,85 @@ fn a_turn_s_calls_are_counted_as_they_end_and_its_result_settles_the_total() {
     assert_eq!(spent_of(&card, "input"), 910.0);
     assert_eq!(spent_of(&card, "cost"), 0.8);
     assert!(!due(&card));
+}
+
+fn job(command: &str, tail: &str, exit: f64) -> Value {
+    object(vec![
+        ("id", string("bg_1")),
+        ("command", string(command)),
+        ("tail", string(tail)),
+        ("exit", Value::Number(exit)),
+    ])
+}
+
+#[test]
+fn a_background_run_counts_when_it_ends_and_its_read_only_adds_the_number() {
+    let mut card = Card::blank("a", Vec::new());
+    ran(&mut card, "node --test test/a.test.js", "done");
+    kept(&mut card, &finished("# pass 5\n# fail 0", true));
+    let command = "make check > /tmp/a.log 2>&1; echo exit $?; tail -5 /tmp/a.log";
+    apart(&mut card, &job(command, "exit 0\nfail 0", 0.0));
+    let tests = card.0.get("tests").unwrap();
+    assert_eq!(text(tests, "command"), "make check");
+    assert_eq!(tests.get("ok"), Some(&Value::Bool(true)));
+    assert_eq!(tests.get("passed"), None);
+    apart(&mut card, &job("make check", "", -1.0));
+    assert_eq!(
+        card.0.get("tests").unwrap().get("ok"),
+        Some(&Value::Bool(true))
+    );
+    apart(&mut card, &job("make check", "", 2.0));
+    assert_eq!(
+        card.0.get("tests").unwrap().get("ok"),
+        Some(&Value::Bool(false))
+    );
+}
+
+#[test]
+fn a_card_told_the_wrong_run_is_read_again_from_what_it_kept() {
+    let mut card = Card::blank("a", Vec::new());
+    let run = |command: &str, output: &str| {
+        let input = object(vec![("command", string(command))]);
+        item(
+            "tool",
+            vec![
+                ("name", string("Bash")),
+                ("input", input),
+                ("output", string(output)),
+                ("status", string("done")),
+            ],
+        )
+    };
+    card.push(run("make test", "# pass 40\n# fail 0"));
+    card.push(run(
+        "cat > a.py <<'E'\ncheck\nE\nnode --test a.test.js",
+        "# pass 5\n# fail 0",
+    ));
+    let wrong =
+        [("passed", 5.0), ("failed", 0.0)].map(|(name, count)| (name, Value::Number(count)));
+    card.set("tests", object(wrong.to_vec()));
+    assert!(stale(&card));
+    reread(&mut card);
+    assert!(!stale(&card));
+    assert_eq!(counted(card.0.get("tests").unwrap(), "passed"), 40.0);
+    let last = card.items().last().unwrap().get("tests").unwrap();
+    assert_eq!(text(last, "command"), "node --test a.test.js");
+    let mut bare = Card::blank("b", vec![("tests", object(wrong.to_vec()))]);
+    reread(&mut bare);
+    assert_eq!(bare.0.get("tests"), Some(&Value::Null));
+}
+
+#[test]
+fn a_resumed_session_tells_its_whole_figure_and_the_calls_after_it_add_up() {
+    let mut card = Card::blank("a", Vec::new());
+    let told = |figures, whole| {
+        let mut event = result("s1", figures);
+        set(&mut event, "type", string("spent"));
+        set(&mut event, "whole", Value::Bool(whole));
+        event
+    };
+    kept(&mut card, &told((900.0, 90.0, 2.0), true));
+    kept(&mut card, &told((100.0, 10.0, 0.5), false));
+    assert_eq!(spent_of(&card, "input"), 1000.0);
+    assert_eq!(spent_of(&card, "cost"), 2.5);
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
 import { lasted, paidOf, summaryCard, summaryRows, testsSaid, tokens, workedOf } from "../page/summary.js";
@@ -143,12 +144,14 @@ test("an open pull request says what comes next: reviewing, or merging once the 
   for (const more of [{ state: "running" }, { pull: { ...pull, state: "MERGED" } }, { pull: { ...pull, checks: "pending" } }, { pull: { ...pull, mergeable: "CONFLICTING" } }]) assert.equal(readyRow(open(more)), null);
   let reviewed = 0;
   const row = readyRow(open(), { onReview: () => (reviewed += 1) });
-  assert.match(row.textContent, /Changes ready#482\+412−9618\/18Review↵/);
-  row.querySelector(".pr-review").click();
+  assert.equal(row.textContent, "Changes readyReview");
+  row.querySelector(".pr-acts").children[0].click();
   assert.equal(reviewed, 1);
-  const past = readyRow(open({ items: [{ ...opened, by: { id: "ana", name: "Ana" } }] }), { onReview: () => {} });
-  assert.match(past.textContent, /Ready to merge/);
-  assert.equal(past.querySelector(".pr-review"), null);
+  const past = readyRow(open({ items: [{ ...opened, by: { id: "ana", name: "Ana" } }] }), { onReview: () => {}, onMerge: () => (reviewed += 10) });
+  assert.equal(past.textContent, "Ready to mergeMerge");
+  past.querySelector(".pr-acts").children[0].click();
+  assert.equal(reviewed, 11);
+  assert.equal(readyRow(open()).querySelector(".pr-acts"), null);
 });
 
 test("a conflict and a failing check are rows that say when they were settled", () => {
@@ -204,4 +207,26 @@ test("the time of a turn that runs counts as it goes, and a cost under a cent is
   assert.equal(summaryCard(card({ spent: { cost: 0.0049 } })), null);
   assert.equal(paidOf(card({ spent: { cost: 0.0049 }, clock: { worked: 1 } })), 0);
   assert.equal(paidOf(card({ spent: { cost: 0.02 }, clock: { worked: 1 } })), 0.02);
+});
+
+test("the tokens and the cost wait until the task's own session is in them", () => {
+  const spent = { input: 638, output: 22, cost: 0.4, sessions: [{ id: "title" }] };
+  const clock = { worked: 60_000 };
+  assert.deepEqual(summaryRows(card({ spent, clock, session: "own" })).map((row) => row.label), ["Time"]);
+  assert.equal(summaryCard(card({ spent, session: "own" })), null);
+  assert.equal(paidOf(card({ spent, clock, session: "own" })), 0);
+  const whole = { ...spent, sessions: [{ id: "title" }, { id: "own" }] };
+  assert.deepEqual(summaryRows(card({ spent: whole, clock, session: "own" })).map((row) => row.label), ["Time", "Tokens"]);
+  assert.equal(paidOf(card({ spent: whole, clock, session: "own" })), 0.4);
+});
+
+test("tests whose total is not known say only that they passed or failed", () => {
+  assert.deepEqual(testsSaid({ ok: true, command: "make check" }), { text: "Passed", tone: "ok" });
+  assert.deepEqual(testsSaid({ ok: false }), { text: "Failed", tone: "bad" });
+  assert.deepEqual(testsSaid({ ok: true, passed: 3, failed: 0 }), { text: "3 passed", tone: "ok" });
+});
+
+test("the action of the row that waits shows only where the right column does not", () => {
+  const sheet = readFileSync(new URL("../page/taskdata.css", import.meta.url), "utf8");
+  assert.match(sheet, /\.view-pane:not\(\.narrow\) \.pane-view:has\(> \.changes:not\(\[hidden\]\)\) \.pr-acts \{ display: none; \}/);
 });

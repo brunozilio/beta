@@ -22,7 +22,7 @@ import { slot } from "./slots.js";
 import { detailOf, permitted, refused, spoken, within, wordsOf } from "./permitted.js";
 import { planDoc } from "./plandoc.js";
 import { planName } from "./planview.js";
-import { testsSaid } from "./summary.js";
+import { broke, testsSaid } from "./summary.js";
 import { mark as taskMark } from "./taskmarks.js";
 import { GLYPHS, labelOf, verbOf } from "./verbs.js";
 import { many, t } from "./words.js";
@@ -155,8 +155,8 @@ function jobSaid(job, live) {
   const last = lastLine(job.text);
   if (job.polling || (job.state === "running" && live)) return { text: t("Running…"), tone: "" };
   if (job.state === "stopped") return { text: t("Stopped|state"), tone: "" };
-  if (job.exit && !job.tests?.failed) return { text: t("Exit {}", job.exit), tone: "bad" };
-  if (job.tests && !(printedExit(last) && !job.tests.failed)) return testsSaid(job.tests);
+  if (job.exit && !(job.tests && broke(job.tests))) return { text: t("Exit {}", job.exit), tone: "bad" };
+  if (job.tests && !(printedExit(last) && !broke(job.tests))) return testsSaid(job.tests);
   return { text: job.state ? last : t("In the background"), tone: "" };
 }
 
@@ -174,7 +174,7 @@ function command(item, ctx, verb, card, job) {
   const text = String((repl ? input.code : input.command) ?? "");
   const ask = ctx.asks?.get(item.id);
   const tests = job ? job.tests : item.tests;
-  const said = job ? jobSaid(job, isRunning(card)) : tests && item.status !== "running" && (item.status !== "failed" || tests.failed) ? testsSaid(tests) : outcome(item);
+  const said = job ? jobSaid(job, isRunning(card)) : tests && item.status !== "running" && (item.status !== "failed" || broke(tests)) ? testsSaid(tests) : outcome(item);
   const printed = job?.text ? { ...item, output: job.text, told: "" } : item;
   const copy = String(printed.output ?? "").trim() || text;
   const body = () => codeCard({ className: "inset", label: labelOf(item), copy, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, verdict(printed), output(printed, ctx)) });
