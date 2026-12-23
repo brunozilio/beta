@@ -36,6 +36,10 @@ fn pull(tree: &Value) -> Option<&Value> {
     tree.get("pull").filter(|pull| **pull != Value::Null)
 }
 
+fn pushes(tree: &Value) -> bool {
+    pull(tree).is_some() && path_of(tree).exists()
+}
+
 pub(crate) fn keep(card: &mut Card, trees: &[Value]) {
     if matches!(card.0.get("trees"), Some(Value::Array(_))) {
         card.set("trees", Value::Array(trees.to_vec()));
@@ -180,7 +184,7 @@ impl Delivery {
         let programs = &flow.programs_for(&card)?;
         let mut trees = trees_of(&card);
         let mut learned = Vec::new();
-        for tree in trees.iter_mut().filter(|tree| pull(tree).is_some()) {
+        for tree in trees.iter_mut().filter(|tree| pushes(tree)) {
             let path = path_of(tree);
             if syncing::unresolved(programs, &path) {
                 flow.note(id, UNRESOLVED);

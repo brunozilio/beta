@@ -27,6 +27,8 @@ pub trait Heed: Send + Sync {
 
     fn offered(&self, _event: &Value) {}
 
+    fn consulted(&self, _id: &str, _event: &Value) {}
+
     fn person(&self, _id: &str) -> Result<Option<String>, String> {
         Ok(None)
     }

@@ -47,7 +47,6 @@ Copy terminal command	Copier la commande du terminal
 CPU	CPU
 Create {}?	Créer {} ?
 Current folder	Dossier actuel
-Default model	Modèle par défaut
 Delete task	Supprimer la tâche
 Delete “{}”? Unpushed work is lost.	Supprimer « {} » ? Le travail non poussé est perdu.
 Describe a task	Décrivez une tâche
@@ -218,7 +217,6 @@ Waiting for the extension	En attente de l'extension
 When	Quand
 Who	Qui
 Working	En cours
-Working now	Au travail maintenant
 Working...	En cours...
 Working…	En cours…
 Write|tool	Écrire
@@ -626,8 +624,6 @@ Approve the plan	Approuver le plan
 Answer a question	Répondre à une question
 Review the changes	Relire les modifications
 Review +{} −{}	Relire +{} −{}
-{} waits on you	{} vous attend
-{} wait on you	{} vous attendent
 Paused|group	En pause
 Drafts	Brouillons
 Fix a bug	Corriger un bug
@@ -652,8 +648,6 @@ Second opinion ready	Deuxième avis prêt
 {} point fell outside the changes	{} point hors des changements
 {} points fell outside the changes	{} points hors des changements
 Idle for {}	À l'arrêt depuis {}
-usually {}	normal : {}
-Usual time, last 30 days	Temps normal, 30 derniers jours
 {} left|one	{} restant
 {} left	{} restants
 Conversation	Conversation
@@ -680,7 +674,6 @@ Own tasks only	Ses propres tâches seulement
 Main|agent	Principal
 No model	Aucun modèle
 Small|agent	Petit
-Default|effort	Défaut
 Kept planning with changes	Planification poursuivie, avec des changements
 Username or email, separate with commas	Nom d'utilisateur ou e-mail, séparés par des virgules
 Password, shown only now	Mot de passe, affiché seulement maintenant
@@ -722,7 +715,6 @@ Between dates	Entre deux dates
 Change	Changer
 Change photo	Changer la photo
 Chrome disconnected	Chrome déconnecté
-Clear default	Effacer la valeur par défaut
 Clear filters	Effacer les filtres
 Company account	Compte de l'entreprise
 Connect account	Connecter un compte
@@ -731,8 +723,6 @@ Connect another account	Connecter un autre compte
 Connect for everyone	Connecter pour tous
 Create passkey	Créer une passkey
 Day	Jour
-Default	Par défaut
-Default cleared	Valeur par défaut effacée
 Everyone	Tout le monde
 Everyone may	Tout le monde peut
 For everyone	Pour tous
@@ -768,8 +758,6 @@ To think	Pour réfléchir
 To work	Pour travailler
 Turn off company sign-in	Désactiver la connexion d'entreprise
 Use everyone's accounts	Utiliser les comptes de tous
-Use in every new task	Utiliser dans chaque nouvelle tâche
-Used in every new task	Utilisé dans chaque nouvelle tâche
 Which service?	Quel service ?
 Who may use it	Qui peut l'utiliser
 Whole record	Enregistrement complet
@@ -1000,6 +988,10 @@ Listing the schedules	Liste des planifications
 Looked up in the code	A cherché dans le code
 Looking up in the code	Recherche dans le code
 Listed the agents	A listé les agents
+Read the board	A lu le tableau
+Changed the board	A modifié le tableau
+Reading the board	Lit le tableau
+Changing the board	Modifie le tableau
 Listing the agents	Liste des agents
 Sent a message	A envoyé un message
 Sending a message	Envoi d'un message
@@ -1131,3 +1123,9 @@ Screen	Écran
 Drew the screen	A dessiné l'écran
 Drawing the screen	Dessine l'écran
 picked in a drawing	a choisi dans un dessin
+Choose a model	Choisissez un modèle
+Choose another model	Choisir un autre modèle
+{} is disconnected	{} est déconnecté
+Now on the server's {} account	Maintenant sur le compte {} du serveur
+{} open task uses it	{} tâche ouverte l'utilise
+{} open tasks use it	{} tâches ouvertes l'utilisent

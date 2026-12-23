@@ -132,6 +132,24 @@ fn unstarted(card: &Card) -> bool {
 }
 
 impl Flow {
+    pub(crate) fn asking_now(&self, card: &Card) -> Option<Person> {
+        let given = asker(card);
+        let acting = self.runner.person(card.id());
+        if given.id == Person::server().id {
+            return None;
+        }
+        let role = self.role_now((&given.id, given.role))?;
+        let alone = match acting.id == given.id {
+            true => acting.alone,
+            false => role < Role::Admin,
+        };
+        Some(Person {
+            role,
+            alone,
+            ..given
+        })
+    }
+
     pub(crate) fn resumes(&self) -> bool {
         let text = fs::read_to_string(self.data.join(KEPT)).unwrap_or_default();
         let kept = json::parse(&text).unwrap_or(Value::Null);

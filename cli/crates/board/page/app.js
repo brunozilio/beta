@@ -44,9 +44,9 @@ export const state = {
   skills: [],
   models: [],
   workspace: "",
-  model: "",
   effort: "high",
-  tiers: {},
+  listing: false,
+  smalls: {},
   picked: JSON.parse(localStorage.getItem("board.picked") || "{}"),
   connections: {},
   view: { name: "board" },
@@ -319,27 +319,25 @@ function listen() {
       updates.show();
       return render();
     }
-    if (changed.permissions) return reload();
+    if (changed.permissions || changed.accounts) {
+      if (changed.accounts) state.mineAt++;
+      return reload();
+    }
     if (changed.github) return;
     if (changed.lanes) {
       state.lanes = changed.lanes;
       return render();
     }
-    if (changed.mine || changed.accounts || changed.models) {
+    if (changed.mine || changed.models) {
       if (changed.mine) state.mine = changed.mine;
-      if (changed.accounts) state.mineAt++;
       if (changed.models) state.models = [...new Set([...changed.models, ...state.models])];
       return render();
     }
-    if (changed.menu || changed.mentions || changed.console || changed.chosen) {
+    if (changed.menu || changed.mentions || changed.console) {
       if (changed.menu) {
         state.menu = changed.menu;
         const listed = (changed.menu.arguments?.model || []).map((each) => each.name);
         state.models = [...new Set([...listed, ...state.models])];
-      }
-      if (changed.chosen) {
-        Object.assign(state, changed.chosen);
-        pickDefaults({});
       }
       if (changed.mentions) state.mentions = changed.mentions;
       if (changed.console) state.console = changed.console;
@@ -385,9 +383,9 @@ export async function reload() {
     skills: data.skills,
     models: data.models || [],
     workspace: data.workspace,
-    model: data.model,
+    listing: Boolean(data.listing),
+    smalls: data.smalls || {},
     effort: data.effort,
-    tiers: data.tiers || {},
     connections: data.connections,
     menu: data.menu || { entries: [], arguments: {} },
     mentions: data.mentions || { agents: [], skills: [] },

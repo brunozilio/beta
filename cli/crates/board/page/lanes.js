@@ -34,11 +34,6 @@ export function placeSaid(card, now = Date.now()) {
   return place ? t("In the queue, #{}", place) : t("In the queue");
 }
 
-export function fullOf(lanes, column) {
-  const lane = lanes?.[column];
-  return lane?.limit ? t("{} of {}", lane.busy, lane.limit) : "";
-}
-
 export function lined(cards) {
   const first = cards.findIndex(queued);
   return first < 0 ? { free: cards, line: [] } : { free: cards.slice(0, first), line: cards.slice(first) };

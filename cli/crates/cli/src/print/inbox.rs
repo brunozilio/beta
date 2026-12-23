@@ -21,6 +21,7 @@ pub struct Message {
 struct Held {
     messages: VecDeque<Message>,
     replies: Vec<(u64, Value)>,
+    told: Vec<(u64, Value)>,
     beside: VecDeque<Value>,
     over: bool,
     watched: bool,
@@ -133,6 +134,11 @@ impl Inbox {
                     held.replies.push((id as u64, said));
                 }
             }
+            "board" => {
+                if let Some(id) = said.get("id").and_then(Value::as_f64) {
+                    held.told.push((id as u64, said));
+                }
+            }
             _ => return,
         }
         drop(held);
@@ -172,10 +178,23 @@ impl Inbox {
     }
 
     pub fn reply(&self, id: u64) -> Option<Value> {
+        self.answered(id, |held| &mut held.replies)
+    }
+
+    pub fn told(&self, id: u64) -> Option<Value> {
+        self.answered(id, |held| &mut held.told)
+    }
+
+    fn answered(
+        &self,
+        id: u64,
+        among: impl Fn(&mut Held) -> &mut Vec<(u64, Value)>,
+    ) -> Option<Value> {
         let mut held = self.held();
         loop {
-            if let Some(at) = held.replies.iter().position(|(each, _)| *each == id) {
-                return Some(held.replies.remove(at).1);
+            let all = among(&mut held);
+            if let Some(at) = all.iter().position(|(each, _)| *each == id) {
+                return Some(all.remove(at).1);
             }
             if held.closed || held.interrupted {
                 return None;
