@@ -236,7 +236,7 @@
 .say:disabled:not(.sent) { opacity: 0.45; }
 .tl-fail-acts { margin: 2px 0 12px 40px; }
 .tl-halt { margin-top: -6px; }
-.cannot-approve .tl-ask, .cannot-drive .tl-fail-acts { display: none; }
+.cannot-approve .tl-ask:not(.tl-draft), .cannot-drive .tl-fail-acts { display: none; }
 
 .ask.permission, .ask.askq { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 12px; border-color: var(--ring); background: var(--bg-card); box-shadow: var(--float-shadow); }
 .ask.permission .ask-head { gap: 10px; }

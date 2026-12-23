@@ -4,11 +4,12 @@ import { createStream } from "./stream.js";
 import { createAnswering } from "./answering.js";
 import { agentRows } from "./agentitems.js";
 import { agentView } from "./agentview.js";
-import { api, attempt, card as cardOf, hopTask, open, state, toast } from "./app.js";
+import { api, attempt, card as cardOf, hopTask, mayOn, open, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
 import { asideOf, slideIn } from "./aside.js";
 import { createLive } from "./live.js";
 import { createPullBlock } from "./pullblock.js";
+import { said } from "./cardview.js";
 import { approvable, made } from "./made.js";
 import { createPiece } from "./piece.js";
 import { FIXES, fixNow } from "./pulls.js";
@@ -28,6 +29,7 @@ import { drawingKey } from "./drawing.js";
 import { draftOn, judge, planOf, planWaits } from "./planbar.js";
 import { annotated } from "./plandoc.js";
 import { askModel } from "./askmodel.js";
+import { investigate } from "./investigating.js";
 import { focusDock } from "./composer.js";
 import { planKey } from "./dock.js";
 import { done, startTask, taskActions } from "./taskmenu.js";
@@ -74,6 +76,7 @@ export function mountSession(root, id, pane, tools) {
   });
 
   const current = () => cardOf(id);
+  const may = () => mayOn(current());
   let lock = 0;
   let received = "";
   let painted = false;
@@ -90,12 +93,12 @@ export function mountSession(root, id, pane, tools) {
   }
 
   function startOf(card) {
-    if (!state.may.drive || card.column !== "backlog") return null;
+    if (!may().drive || card.column !== "backlog") return null;
     return { run: start, disabled: !card.project || card.state === "running" };
   }
 
   function lack(card) {
-    const found = state.may.drive ? lacking(card, state) : null;
+    const found = may().drive ? lacking(card, state) : null;
     if (!found) return null;
     const connects = found.kind === "account" && (state.allowed.own ? state.allowed.providers : state.may.manage);
     const connect = connects ? () => open({ name: "settings", id: "accounts", act: `connect:${found.provider}` }) : null;
@@ -167,7 +170,7 @@ export function mountSession(root, id, pane, tools) {
     if (card && drawingKey(card, key, view.expanded)) return true;
     if (answers.menuOf(card) && !pendingDialog(card)) return answers.pressed(key, card);
     if (!card || !planWaits(card)) return false;
-    const wanted = planKey(key, state.may);
+    const wanted = planKey(key, may());
     if (wanted === "accept") judge(id, "accept");
     if (wanted === "keep") focusDock();
     return Boolean(wanted);
@@ -175,7 +178,7 @@ export function mountSession(root, id, pane, tools) {
 
   function enter(card) {
     if (!card || document.activeElement?.closest?.("button, a, [role='tab']")) return false;
-    if (card.state === "failed" && state.may.drive && !view.halted && !pendingAsk(card) && !fixNow(card)) return again(), true;
+    if (card.state === "failed" && may().drive && !view.halted && !pendingAsk(card) && !fixNow(card)) return again(), true;
     const begin = !card.items.length && startOf(card);
     if (begin && !begin.disabled) return begin.run(), true;
     return false;
@@ -210,14 +213,15 @@ export function mountSession(root, id, pane, tools) {
     const card = current();
     const menu = answers.menuOf(card);
     if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
-    if (menu && !typing(event.target) && state.may.approve) return (event.preventDefault(), answers.choose(menu, "no"));
+    if (menu && !typing(event.target) && may().approve) return (event.preventDefault(), answers.choose(menu, "no"));
     if (menu) return;
-    if (planWaits(card) && !typing(event.target) && state.may.approve) return draftOn(card) && changedPlan(draftOn(card)) ? undefined : judge(id, "dismiss");
+    if (planWaits(card) && !typing(event.target) && may().approve) return draftOn(card) && changedPlan(draftOn(card)) ? undefined : judge(id, "dismiss");
     if (card?.state === "running" || queued(card)) attempt(() => api("POST", `/api/cards/${id}/stop`));
   }
 
   function waiting(card) {
     const dialog = pendingDialog(card);
+    if (!may().approve && (dialog || pendingAsk(card))) return { key: "asked", lead: said(card) };
     if (dialog) return { key: `dialog-${dialog.asked}`, body: dialogCard(dialog, (body) => answerDialog(dialog, body)) };
     return answers.waiting(card);
   }
@@ -341,7 +345,7 @@ export function mountSession(root, id, pane, tools) {
       checks: { label: FIXES.checks(), run: () => fix("checks") },
     };
     const waits = Boolean(pendingAsk(card) || pendingDialog(card));
-    pane.next?.(steps[taskStep(card, { may: state.may, waiting: waits, halted: view.halted, reviewable: changed(card, view), read: pane.reading.counted() })]);
+    pane.next?.(steps[taskStep(card, { may: may(), waiting: waits, halted: view.halted, reviewable: changed(card, view), read: pane.reading.counted() })]);
   }
 
   async function ship() {
@@ -363,7 +367,7 @@ export function mountSession(root, id, pane, tools) {
   }
 
   function paintApproval(card) {
-    approval.hidden = !(state.may.drive && approvable(card)) || !scroller.isConnected || state.view.look === "review";
+    approval.hidden = !(may().drive && approvable(card)) || !scroller.isConnected || state.view.look === "review";
   }
 
   function paintPiece(card) {
@@ -422,7 +426,7 @@ export function mountSession(root, id, pane, tools) {
       threads: card.threads || [],
       latest: card.opinion?.id === item.opinion,
       running: card.state === "running",
-      drive: Boolean(state.may.drive),
+      drive: Boolean(may().drive),
       busy: Boolean(acting),
       onFinding: found.run,
       onAll: found.all,
@@ -439,7 +443,7 @@ export function mountSession(root, id, pane, tools) {
   }
 
   function judged(card, nodes) {
-    if (!planWaits(card) || !state.may.drive) return;
+    if (!planWaits(card) || !may().drive) return;
     const plan = planOf(card);
     annotated(nodes.find((each) => each.dataset.item === `${plan?.id}:0`), view, release);
   }
@@ -547,16 +551,18 @@ export function mountSession(root, id, pane, tools) {
     waiting,
     start: startOf,
     get retry() {
-      return state.may.drive ? again : null;
+      return may().drive ? again : null;
     },
     lack,
+    choose: () => askModel(id, again),
+    investigate: () => investigate(current()),
     halt: () => halt(),
     get halted() {
       return Boolean(view.halted);
     },
     get rewindTo() {
       const card = current();
-      return state.may.drive && !made(card) && card?.worktree && card.state !== "running" ? rewindTo : null;
+      return may().drive && !made(card) && card?.worktree && card.state !== "running" ? rewindTo : null;
     },
     get root() {
       return current()?.worktree || current()?.repo || "";

@@ -353,7 +353,10 @@ const NOT_A_SENTENCE: [&str; 18] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 46] = [
+const FOR_OTHERS: [&str; 49] = [
+    "agent start",
+    "conversation compact",
+    "conversation rewrite",
     "Something went wrong while executing your query",
     "Base branch was modified",
     "could not read Username",

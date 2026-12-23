@@ -1,4 +1,4 @@
-import { api, attempt, card as cardOf, render, state } from "./app.js";
+import { api, attempt, card as cardOf, mayOn, render, state } from "./app.js";
 import { pendingAsk } from "./asking.js";
 import { pendingDialog } from "./dialogs.js";
 import { docOf } from "./diffs.js";
@@ -123,7 +123,7 @@ export function createPlanBar(focus) {
   let painted = "";
 
   function show(card) {
-    const may = state.may;
+    const may = mayOn(card);
     const waits = planWaits(card) && (may.approve || may.drive);
     const doc = waits ? docOf(card.id) : null;
     const now = waits ? JSON.stringify([card.id, planOf(card)?.id, may, sentBack(card), card.stuck || null, doc.checking, doc.comments?.length, acceptSaid(draftOn(card)), unready(card)]) : "";

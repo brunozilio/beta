@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { registerHooks } from "node:module";
 import { fakeDom } from "./fakedom.js";
 
-const app = `data:text/javascript,${encodeURIComponent("export const state = { people: [] };")}`;
+const app = `data:text/javascript,${encodeURIComponent("export const state = { people: [] }; export const mayOn = () => state.may || {};")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 
 fakeDom();

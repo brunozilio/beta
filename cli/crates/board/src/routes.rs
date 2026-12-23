@@ -1,3 +1,4 @@
+use crate::assigning::{HAND, asked_priority};
 use crate::board::Board;
 use crate::bounds;
 use crate::card::{COLUMNS, Card, EFFORTS};
@@ -43,7 +44,7 @@ pub fn refuse(status: u16, why: &str) -> Refused {
     Refused(status, why.to_string())
 }
 
-fn missing() -> Refused {
+pub(crate) fn missing() -> Refused {
     refuse(404, "no such task")
 }
 
@@ -153,11 +154,6 @@ impl Board {
             return Err(missing());
         }
         bounds::told(&call.body).map_err(|why| refuse(400, &why))?;
-        if !call.route.starts_with("GET ") && call.person.is_at_least(Role::Operator) {
-            self.flow
-                .store
-                .edit(call.id, |card| call.person.takes(card));
-        }
         self.task_call(call, &card)
     }
 
@@ -168,9 +164,11 @@ impl Board {
         let model = model.transpose()?;
         let tiers = call.body.get("tiers");
         let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
-        let asked = self.asked(call)?;
+        let priority = asked_priority(&call.body).map_err(|why| refuse(400, &why))?;
         self.flow.store.change(call.id, |card| {
-            asked.apply(card);
+            if let Some(priority) = priority {
+                card.prioritize(priority, HAND);
+            }
             if !title.is_empty() {
                 card.say("title", &title);
                 card.say(titles::BY, titles::HAND);

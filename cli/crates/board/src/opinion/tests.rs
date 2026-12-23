@@ -598,6 +598,8 @@ fn a_person_finishes_the_review_of_the_changes_as_they_are_and_may_take_it_back(
     let print = bench.gate("print");
     let says = |role, print: &str, on: bool| {
         let body = format!(r#"{{"print":"{print}","on":{on}}}"#);
+        let store = &bench.board.flow.store;
+        store.edit(&bench.id, |card| card.set("owner", Value::Null));
         bench
             .says(&person("ivo", role), ("POST", "reviewed"), &body)
             .0

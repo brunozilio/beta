@@ -192,27 +192,3 @@ export function priorityMarkup(level) {
     .map(([x, y, height], at) => `<rect x="${x}" y="${y}" width="3" height="${height}" rx="1"${at < lit ? "" : ' opacity="0.3"'}/>`)
     .join("");
 }
-
-export const AGENT = "agent";
-
-export function isAgent(person) {
-  return person?.id === AGENT;
-}
-
-function squadMembers({ projects = [], squad = "" }) {
-  const found = projects.find((each) => each.id === squad);
-  return Array.isArray(found?.members) && found.members.length ? found.members : null;
-}
-
-export function teamOf(now, { people = [], ...rest } = {}) {
-  const members = squadMembers(rest);
-  const listed = people.filter((each) => each.id && each.name && !isAgent(each) && (!members || members.includes(each.id)));
-  const held = now?.name && !isAgent(now) && !listed.some((each) => each.id === now.id);
-  return held ? [...listed, { id: now.id || "", name: now.name }] : listed;
-}
-
-export function shownPerson(card) {
-  const assignee = card?.assignee?.name ? card.assignee : null;
-  if (assignee) return { person: assignee, assigned: true };
-  return { person: card?.owner?.name ? card.owner : null, assigned: false };
-}

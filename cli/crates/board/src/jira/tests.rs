@@ -80,36 +80,17 @@ fn a_transition_is_found_by_the_status_it_leads_to_and_a_refusal_says_where() {
 }
 
 #[test]
-fn an_issue_brings_its_assignee_and_priority_from_the_cloud_or_a_server() {
+fn an_issue_brings_its_priority_and_nobody_s_name() {
     let http = Arc::new(ScriptedHttp::default());
     http.says(200, r#"{"baseUrl":"https://acme.atlassian.net"}"#, &[]);
     http.says(
         200,
-        r#"{"issues":[{"key":"A-1","fields":{"assignee":{"accountId":"acc-1","displayName":"Ana","emailAddress":"ana@acme.test"},"priority":{"name":"High"}}},{"key":"A-2","fields":{"assignee":{"key":"JIRAUSER1","name":"bia","displayName":"Bia"}}},{"key":"A-3","fields":{"assignee":null}}]}"#,
+        r#"{"issues":[{"key":"A-1","fields":{"priority":{"name":"High"}}},{"key":"A-3","fields":{}}]}"#,
         &[],
     );
-    http.says(200, r#"{"accountId":"acc-1"}"#, &[]);
-    let tracker = Tracker::new(http.clone());
-    let found = tracker.search(&jira(), "x").unwrap();
-    let first = &found[0].assignee;
-    assert_eq!(
-        (
-            first.account.as_str(),
-            first.name.as_str(),
-            first.email.as_str()
-        ),
-        ("acc-1", "Ana", "ana@acme.test")
-    );
+    let found = Tracker::new(http.clone()).search(&jira(), "x").unwrap();
     assert_eq!(found[0].priority, "High");
-    assert_eq!(found[1].assignee.account, "JIRAUSER1");
-    assert_eq!(
-        (found[2].assignee.name.as_str(), found[2].priority.as_str()),
-        ("", "")
-    );
-    assert_eq!(tracker.account(&jira()), Ok("acc-1".to_string()));
-    assert!(
-        http.calls.lock().unwrap()[1]
-            .0
-            .contains("assignee,priority")
-    );
+    assert_eq!(found[1].priority, "");
+    let asked = http.calls.lock().unwrap()[1].0.clone();
+    assert!(asked.contains("updated,priority") && !asked.contains("fields=assignee"));
 }

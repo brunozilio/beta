@@ -1,4 +1,4 @@
-import { api, attempt, state, toast } from "./app.js";
+import { api, attempt, mayOn, toast } from "./app.js";
 import { allowedSaid, answersOf, pendingAsk, permissionInline, permissionMenu, questionCard } from "./asking.js";
 import { offerFor } from "./rules.js";
 
@@ -52,7 +52,7 @@ export function createAnswering({ id, view, current, root, update, paint, from =
         chosen.has(label) ? chosen.delete(label) : chosen.add(label);
         paint();
       },
-      state.may.drive ? (index, text) => (held.others[index] = text) : null,
+      mayOn(current()).drive ? (index, text) => (held.others[index] = text) : null,
       submit,
       sent(`ask-${item.asked}`),
     );
@@ -72,7 +72,7 @@ export function createAnswering({ id, view, current, root, update, paint, from =
   function pressed(key, card) {
     const menu = menuOf(card);
     const choice = menu?.choices.find((each) => each.key.toLowerCase() === key);
-    if (!choice || !state.may.approve) return false;
+    if (!choice || !mayOn(card).approve) return false;
     choose(menu, choice.id);
     return true;
   }
