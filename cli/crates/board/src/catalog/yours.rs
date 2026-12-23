@@ -106,6 +106,20 @@ pub const ALL: &[Action] = &[
         )],
     ),
     tool(
+        "GET /api/usage",
+        "get_usage",
+        LOOKS,
+        "Read what the AI used: the tokens and the estimated cost by account, model, squad and task; an administrator reads everyone's.",
+        &[
+            query("who", Kind::Text, "A person's id, for an administrator"),
+            query("squad", Kind::Text, "A squad's id"),
+            query("account", Kind::Text, "An account, as this answers it"),
+            query("model", Kind::Text, "A model, as this answers it"),
+            query("since", Kind::Whole, "From this time on, in milliseconds"),
+            query("until", Kind::Whole, "Before this time, in milliseconds"),
+        ],
+    ),
+    tool(
         "GET /api/github",
         "get_github",
         LOOKS,

@@ -130,6 +130,7 @@ impl Board {
             "GET /api/state" => Ok(self.state(call.person)?),
             "POST /api/cards" => self.made(call),
             "GET /api/audit" => self.audited(call),
+            "GET /api/usage" => self.spending(call),
             "GET /api/spaces" => {
                 let fresh = asked(call.query, "fresh").is_some();
                 Ok(self.spaces.all(&self.settings(), fresh))

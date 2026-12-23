@@ -3,7 +3,7 @@ mod ledger;
 mod tally;
 mod view;
 
-pub use filter::Filter;
+pub use filter::{Filter, instant as timed, listed};
 pub use ledger::Ledger;
 pub use tally::{Spans, counts};
 

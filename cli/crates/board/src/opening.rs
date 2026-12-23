@@ -16,6 +16,7 @@ use crate::roster::Roster;
 use crate::runner::{Ended, Heed, Runner};
 use crate::sharing::Sharing;
 use crate::spaces::Spaces;
+use crate::spending::Shelf;
 use crate::store::{Listeners, Store, Writer};
 use crate::titles;
 use crate::value::{object, string};
@@ -110,7 +111,6 @@ impl Board {
         let (store, saving) = Store::open(&data, None, listeners.clone())?;
         let at = (&*data, &*workspace, &*program);
         let (console, spoken) = consoled(at, programs.clone(), listeners.clone())?;
-        let roster = Arc::new(Roster::open(&data)?);
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
             projects: Arc::new(Projects::open(&data)?),
@@ -119,9 +119,9 @@ impl Board {
             programs,
             random,
             lanes: Arc::new(Lanes::open(&data)),
+            roster: Arc::new(Roster::open(&data)?),
             data,
             noted: Arc::clone(&noted),
-            roster,
             readers: Arc::default(),
             errands: Arc::default(),
             people: Arc::clone(&people),
@@ -147,6 +147,7 @@ impl Board {
             people,
             company: OnceLock::new(),
             ledger: Ledger::default(),
+            shelf: Shelf::default(),
             usage: Arc::default(),
         });
         board.begin(stopped)?;

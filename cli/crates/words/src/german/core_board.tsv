@@ -191,7 +191,8 @@ there is nothing new to send; comment on a changed line first	es gibt nichts Neu
 write a comment of up to 4000 characters of plain text	schreibe einen Kommentar mit höchstens 4000 Zeichen reinem Text
 the audit filter `outcome` is done, refused or failed	der Audit-Filter `outcome` ist done, refused oder failed
 the audit filter `via` is a way in such as web or terminal	der Audit-Filter `via` ist ein Zugang wie web oder terminal
-the audit filter `{}` is not a time in milliseconds; pick the period again	der Audit-Filter `{}` ist keine Zeit in Millisekunden; wähle den Zeitraum erneut
+the filter `{}` is not a time in milliseconds; pick the period again	der Filter `{}` ist keine Zeit in Millisekunden; wähle den Zeitraum erneut
+the usage filter `{}` is too long or holds a control character; choose it again from the list	der Nutzungsfilter `{}` ist zu lang oder enthält ein Steuerzeichen; wähle ihn erneut aus der Liste
 the audit filter `{}` is too long or holds a control character; choose it again from the list	der Audit-Filter `{}` ist zu lang oder enthält ein Steuerzeichen; wähle ihn erneut aus der Liste
 the gh on the server is too old to sign in here; update gh there and connect again	das gh auf dem Server ist zu alt, um sich hier anzumelden; aktualisiere gh dort und verbinde erneut
 gh ended the sign-in without saying why; connect again	gh hat die Anmeldung ohne Angabe eines Grundes beendet; verbinde erneut

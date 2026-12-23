@@ -2661,3 +2661,42 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 }
 
 mod connected;
+
+#[test]
+fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {
+    let bench = bench("usage");
+    let board = &bench.board;
+    for (id, who) in [("1-ana", "ana"), ("2-bia", "bia")] {
+        let line = format!(
+            r#"{{"model":"claude:claude-opus-5-6","at":1000,"input":5,"cost":0.5,"from":"server","by":"{who}"}}"#
+        );
+        bench
+            .folder
+            .write(&format!("home/sessions/{id}.usage"), &format!("{line}\n"));
+    }
+    let read = |who: &Person, query: &str| {
+        let line = format!("GET /api/usage?{query}");
+        let (status, told) = call(board, who, (&line, ""));
+        assert_eq!(status, 200, "{}", told.to_json());
+        told
+    };
+    let calls = |told: &Value| whole(told, "calls").unwrap();
+    let bia = person("bia", Role::Viewer, true);
+    assert_eq!(calls(&read(&admin(), "")), 2);
+    let told = read(&admin(), "edges=0,86400000");
+    let bar = list(&told, "bars").first().cloned().unwrap();
+    assert_eq!(
+        bar.to_json(),
+        r#"{"server:claude":[1,10]}"#,
+        "cost and tokens"
+    );
+    for name in ["tasks", "series", "who", "squad", "account", "model"] {
+        assert!(told.get(name).and_then(Value::as_array).is_some(), "{name}");
+    }
+    assert_eq!(calls(&read(&admin(), "who=bia")), 1);
+    assert_eq!(calls(&read(&bia, "")), 1);
+    let other = read(&bia, "who=ana");
+    assert_eq!((calls(&other), list(&other, "who").len()), (0, 1));
+    assert!(!other.to_json().contains("ana"));
+    assert_eq!(call(board, &bia, ("GET /api/usage?since=x", "")).0, 400);
+}
