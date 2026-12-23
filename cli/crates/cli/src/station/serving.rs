@@ -8,6 +8,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const SCREEN: &str = ":99";
+const SOCKET: &str = "/tmp/.X11-unix/X99";
 const UP: Duration = Duration::from_secs(60);
 const LOOK: Duration = Duration::from_millis(200);
 
@@ -66,14 +67,15 @@ fn answered(home: &Home, line: &str) -> Value {
     answer.unwrap_or_else(|problem| told(&problem))
 }
 
-fn waited() {
+pub(super) fn waited(what: &str, within: Duration, ready: &dyn Fn() -> bool) -> Result<(), String> {
     let since = Instant::now();
-    while since.elapsed() < UP {
-        if browser::connected().is_ok_and(|each| !each.is_empty()) {
-            return;
+    while !ready() {
+        if since.elapsed() >= within {
+            return Err(format!("the station's {what} did not come up"));
         }
         thread::sleep(LOOK);
     }
+    Ok(())
 }
 
 pub fn serve() -> Result<(), String> {
@@ -93,9 +95,11 @@ pub fn serve() -> Result<(), String> {
         "local",
     ];
     let _screen = spawned("Xvfb", &screen.map(str::to_string))?;
-    thread::sleep(LOOK);
+    waited("screen", UP, &|| Path::new(SOCKET).exists())?;
     let _browser = spawned("chromium", &chromium(&folder, &home.extension()))?;
-    waited();
+    waited("browser", UP, &|| {
+        browser::connected().is_ok_and(|each| !each.is_empty())
+    })?;
     let mut output = std::io::stdout().lock();
     for line in std::io::stdin().lock().lines() {
         let line = line.map_err(|error| error.to_string())?;

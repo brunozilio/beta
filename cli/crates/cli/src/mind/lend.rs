@@ -219,6 +219,13 @@ impl Lender {
         }
     }
 
+    pub fn halt(&mut self) {
+        for (_, stop) in self.stops().drain() {
+            stop.store(true, Ordering::SeqCst);
+        }
+        (self.to, self.from) = mpsc::channel();
+    }
+
     pub fn answers(&self) -> Vec<Answer> {
         let answers: Vec<Answer> = self.from.try_iter().collect();
         let mut stops = self.stops();

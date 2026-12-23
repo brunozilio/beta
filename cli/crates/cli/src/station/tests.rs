@@ -5,6 +5,15 @@ use json::Value;
 use std::sync::Mutex;
 
 #[test]
+fn a_station_that_never_comes_up_ends_instead_of_serving() {
+    use super::serving::waited;
+    use std::time::Duration;
+    let failed = waited("screen", Duration::ZERO, &|| false);
+    assert!(failed.unwrap_err().contains("screen"));
+    assert!(waited("screen", Duration::ZERO, &|| true).is_ok());
+}
+
+#[test]
 fn a_person_left_without_tools_by_a_missing_sandbox_is_still_told_why() {
     let person = Personal {
         id: "p".to_string(),

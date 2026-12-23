@@ -23,6 +23,23 @@ fn whole(lender: &Lender) -> Vec<Answer> {
 }
 
 #[test]
+fn leaving_stops_what_still_runs_and_keeps_its_answer_from_the_next_view() {
+    let (ran, seen) = std::sync::mpsc::channel();
+    let mut lender = Lender::default().computing(Arc::new(move |_, _, stop| {
+        while !stop.load(std::sync::atomic::Ordering::SeqCst) {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let _ = ran.send(());
+        (200, String::new())
+    }));
+    lender.ask(asked("/computer/wait"));
+    lender.halt();
+    assert!(seen.recv_timeout(Duration::from_secs(5)).is_ok());
+    std::thread::sleep(Duration::from_millis(50));
+    assert!(lender.answers().is_empty());
+}
+
+#[test]
 fn only_the_model_and_known_shapes_of_tool_paths_are_served() {
     assert_eq!(route("GET", "/v1/models"), Route::Model);
     let shot = route("POST", "/computer/screenshot");
