@@ -82,6 +82,8 @@ pub fn opened(
     })
     .inspect(|board| {
         let random = Arc::new(local::random::Random);
+        board.updated_by(Arc::new(super::updates::Releases::here()));
+        board.gauged(Arc::new(super::gauges::Meters::at(home)));
         board.sign_ons(Arc::new(super::idp::Idp::new(home, random)));
     })
 }
@@ -149,6 +151,10 @@ impl web::Board for Boarding {
             kind: reply.kind,
             body: reply.body,
         }
+    }
+
+    fn locked(&self) -> bool {
+        self.board.locked()
     }
 
     fn listen(&self, principal: &Principal, alone: bool, query: &str) -> Events {

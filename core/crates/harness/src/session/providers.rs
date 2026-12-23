@@ -43,13 +43,7 @@ impl<'a> Session<'a> {
     }
 
     pub(super) fn listed(&mut self, id: &str, config: &mut Config) -> Result<Vec<Model>, String> {
-        let instance = self.parts.found(id)?;
-        let before = config.clone();
-        let found = catalog(instance, self.host, config);
-        if *config != before {
-            instance.credentials.put(config)?;
-        }
-        found
+        catalog(self.parts.found(id)?, self.host, config)
     }
 
     pub(super) fn learn(&mut self, id: &str, config: &mut Config) {

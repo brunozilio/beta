@@ -74,7 +74,7 @@ pub fn parts<'a>(
     hooks.extend(builtin::hooks::isolated::hooks());
     hooks.extend(heard);
     hooks.extend([prompted(), compaction()].into_iter().flatten());
-    hooks.extend(builtin::store::hooks(&host.home));
+    hooks.extend(super::machine::stored(&host.home));
     hooks.push(builtin::hooks::limit::hook());
     if let Some(veil) = veil(host, config) {
         hooks.extend(builtin::veil::hooks(veil));

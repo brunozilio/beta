@@ -17,6 +17,8 @@
 .column-head .cname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .column-count, .column-needs { flex: none; font-variant-numeric: tabular-nums; }
 .column-count { color: var(--text-3); font-weight: 400; }
+.column-line { flex: none; display: flex; align-items: center; gap: 8px; margin: 10px 6px 2px; font-size: var(--type-meta); font-weight: 500; line-height: 18px; color: var(--text-3); }
+.column-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .column-usual { flex: none; margin-left: auto; font-size: var(--type-meta); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--text-3); }
 .column-needs { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--wait); font-size: var(--type-meta); }
 .column-fold { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; gap: 10px; margin: 0 -6px; padding: 0 6px; border-radius: var(--radius-s); font: inherit; color: inherit; text-align: left; }

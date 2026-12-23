@@ -4,6 +4,7 @@ Actions	Aktionen
 Add comment	Kommentar hinzufügen
 Add this folder	Diesen Ordner hinzufügen
 Address the page ended on	Adresse, auf der die Seite endete
+After a restart	Nach einem Neustart
 Agent	Agent
 Agent {}	Agent {}
 Always allow {}	{} immer erlauben
@@ -17,6 +18,11 @@ Binary file	Binärdatei
 Board	Board
 Browser	Browser
 Cancel	Abbrechen
+cancelled the update	hat das Update abgebrochen
+Cannot look for a newer version	Neue Version konnte nicht gesucht werden
+changed how many tasks run at once	hat die Zahl gleichzeitiger Aufgaben geändert
+changed what happens after a restart	hat geändert, was nach einem Neustart geschieht
+changed when the server updates	hat geändert, wann der Server aktualisiert
 Changes	Änderungen
 Clear	Leeren
 Clear the console	Konsole leeren
@@ -33,18 +39,24 @@ Connect	Verbinden
 Connect their own AI accounts	Eigene KI-Konten verbinden
 Connect their own tools	Eigene Werkzeuge verbinden
 Console	Konsole
+Containers could not be read	Container nicht lesbar
 Context	Kontext
 Copied	Kopiert
 Copy	Kopieren
 Copy terminal command	Terminalbefehl kopieren
+CPU	CPU
 Create {}?	{} anlegen?
 Current folder	Aktueller Ordner
 Default model	Standardmodell
 Delete task	Aufgabe löschen
 Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
 Describe a task	Beschreibe eine Aufgabe
+did not wait for the tasks	hat nicht auf die Aufgaben gewartet
 Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Disconnect	Trennen
+Disk	Festplatte
+Disk could not be read	Festplatte nicht lesbar
+Don't wait	Nicht warten
 Done|button	Fertig
 Done|column	Fertig
 Edit	Bearbeiten
@@ -54,6 +66,38 @@ Effort	Aufwand
 Esc	Esc
 Extra high	Sehr hoch
 Failed|state	Fehlgeschlagen
+Fewer tasks	Weniger Aufgaben
+From 3 to 5 am	Von 3 bis 5 Uhr
+In the queue	In der Warteschlange
+In the queue, #{}	In der Warteschlange, Nr. {}
+Memory|server	Speicher
+Memory could not be read	Speicher nicht lesbar
+More tasks	Mehr Aufgaben
+No limit	Ohne Limit
+No tasks	Ohne Aufgaben
+of {}	von {}
+of {} cores	von {} Kernen
+Other services	Andere Dienste
+Overnight	Nachts
+Processor	Prozessor
+Processor could not be read	Prozessor nicht lesbar
+Resume tasks by itself	Aufgaben selbst fortsetzen
+Resumed, working	Fortgesetzt, arbeitet
+Resumes at {}	Geht um {} weiter
+started an update	hat ein Update gestartet
+Tasks at the same time	Aufgaben gleichzeitig
+The server has not come back yet.	Der Server ist noch nicht zurück.
+Nothing can change until the update ends.	Bis zum Ende des Updates lässt sich nichts ändern.
+Update by itself	Selbst aktualisieren
+Update it on the server	Auf dem Server aktualisieren
+Update now	Jetzt aktualisieren
+Update on the way.	Update unterwegs.
+Updated	Aktuell
+Updating	Wird aktualisiert
+Use now	Nutzung jetzt
+Version	Version
+Waiting for {} task to finish.	Wartet auf das Ende von {} Aufgabe.
+Waiting for {} tasks to finish.	Wartet auf das Ende von {} Aufgaben.
 Waiting|state	Wartet
 Fetch|tool	Abrufen
 Filter folders	Ordner filtern
@@ -174,10 +218,12 @@ Waiting for the extension	Warten auf die Erweiterung
 When	Wann
 Who	Wer
 Working	Arbeite
+Working now	Arbeitet gerade
 Working...	Arbeitet...
 Working…	Arbeitet…
 Write|tool	Schreiben
 Yes, allow all edits this session	Ja, alle Änderungen in dieser Sitzung erlauben
+You can look, but not change anything.	Du kannst vorerst alles ansehen, aber nichts ändern.
 Your comment	Dein Kommentar
 Your feedback	Dein Feedback
 added	hinzugefügt
@@ -189,13 +235,17 @@ deleted	gelöscht
 merged|pull	gemergt
 now	jetzt
 open|pull	offen
+{} available	{} verfügbar
 {} credits	{} Credits
 {} file	{} Datei
 {} files	{} Dateien
+{} in the last hour: {} to {}	{} in der letzten Stunde: {} bis {}
+{} min ago	vor {} Min.
 {} more line	{} weitere Zeile
 {} more lines	{} weitere Zeilen
 {} new task	{} neue Aufgabe
 {} new tasks	{} neue Aufgaben
+{} now	{} gerade
 {} repositories	{} Repositorys
 {} repository	{} Repository
 {} saved	{} gespeichert
@@ -366,7 +416,6 @@ Squash and merge	Squash und mergen
 View PR	PR ansehen
 Viewed	Gesehen
 Wait for the agent to finish	Warte, bis der Agent fertig ist
-Working changes	Laufende Änderungen
 {} note sent to the agent	{} Notiz an den Agenten gesendet
 {} notes sent to the agent	{} Notizen an den Agenten gesendet
 {} of {} viewed	{} von {} gesehen
@@ -1013,3 +1062,33 @@ sent every finding to be fixed	hat alle Befunde zur Behebung gesendet
 Approve and open PR	Freigeben und PR öffnen
 Pull request not opened	Pull Request nicht geöffnet
 opened a pull request without a review	hat einen Pull Request ohne Review geöffnet
+Person	Person
+Squad|one	Squad
+Account	Konto
+Not recorded	Nicht erfasst
+Model not recorded	Modell nicht erfasst
+Account not recorded	Konto nicht erfasst
+No squad	Ohne Squad
+Deleted squad	Gelöschte Squad
+Nothing used yet	Noch keine Nutzung
+Cost per day	Kosten pro Tag
+Estimated cost over time	Geschätzte Kosten im Zeitverlauf
+Tokens over time	Tokens im Zeitverlauf
+Tasks that used most	Aufgaben mit der meisten Nutzung
+{} call with no known price	{} Aufruf ohne bekannten Preis
+{} calls with no known price	{} Aufrufe ohne bekannten Preis
+Per task	Pro Aufgabe
+Untitled	Ohne Titel
+Deleted tasks	Gelöschte Aufgaben
+Their sessions are kept, their names are not	Ihre Sitzungen bleiben erhalten, ihre Namen nicht
+Outside a task	Außerhalb einer Aufgabe
+The settings, the terminal and other sessions	Die Einstellungen, das Terminal und andere Sitzungen
+Show more	Mehr anzeigen
+Whose account was used: recorded since {}	Wessen Konto genutzt wurde: erfasst seit {}
+Whose account was used: not recorded	Wessen Konto genutzt wurde: nicht erfasst
+Estimated at API prices, not what was billed	Nach API-Preisen geschätzt, nicht der berechnete Betrag
+The oldest usage was not read	Die älteste Nutzung wurde nicht gelesen
+{} task	{} Aufgabe
+{} tasks	{} Aufgaben
+Usage	Nutzung
+Estimated cost	Geschätzte Kosten

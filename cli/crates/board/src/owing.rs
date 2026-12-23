@@ -2,13 +2,13 @@ use crate::card::{Card, item_id};
 use crate::flow::Flow;
 use crate::guarding::busy;
 use crate::issuing::ISSUE;
-use crate::naming::wanted;
 use crate::tasks::{self, trees_of};
 use crate::value::{object, set, string, text, within};
 use json::Value;
 
 const OWING: &str = "owing";
 pub const TITLE: &str = "title";
+pub const UNDERSTOOD: &str = "understood";
 pub const READING: &str = "reading";
 pub const FOLDER: &str = "folder";
 
@@ -28,7 +28,7 @@ pub fn step(card: &Card, name: &str) -> Option<Value> {
 }
 
 pub fn owing(card: &Card) -> bool {
-    [TITLE, ISSUE, FOLDER, READING]
+    [TITLE, UNDERSTOOD, ISSUE, FOLDER, READING]
         .iter()
         .any(|name| step(card, name).is_some())
 }
@@ -86,9 +86,7 @@ impl Flow {
             return;
         };
         if let Some(due) = step(&card, TITLE) {
-            if wanted(&card) {
-                self.retitled(id);
-            }
+            self.retitled(id);
             self.repaid(id, (TITLE, text(&due, "id")));
         }
     }

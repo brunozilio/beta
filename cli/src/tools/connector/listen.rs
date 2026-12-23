@@ -1,7 +1,7 @@
-use super::lookup::fresh;
+use super::lookup::renewed;
 use super::mcp::{Conn, EVENTS};
 use super::wire::{Wire, signed};
-use super::{Kind, Service, grant};
+use super::{Kind, Service};
 use sdk::ports::Vault;
 
 pub use super::mcp::{EventType, Heard, Listening};
@@ -14,9 +14,8 @@ fn reached(wire: &Wire, vault: &dyn Vault, service: &Service) -> Result<Service,
         ));
     }
     let mut service = service.clone();
-    if let Some(renewed) = fresh(wire.http, &service, wire.clock.now_ms())? {
-        grant::renew(vault, &service.name, &renewed)?;
-        service.grant = Some(renewed);
+    if let Some(grant) = renewed((wire.http, vault), &service, wire.clock.now_ms())? {
+        service.grant = Some(grant);
     }
     Ok(service)
 }

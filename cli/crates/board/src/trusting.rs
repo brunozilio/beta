@@ -38,17 +38,17 @@ fn owns(card: &Card, id: &str) -> bool {
 }
 
 impl Flow {
-    fn standing(&self, by: &Maker) -> Option<Role> {
+    pub(crate) fn role_now(&self, (id, role): (&str, Role)) -> Option<Role> {
         let members = self.people.all();
-        if let Some(member) = members.iter().find(|member| member.name == by.id) {
-            return member.active.then_some(member.role.min(by.role));
+        if let Some(member) = members.iter().find(|member| member.name == id) {
+            return member.active.then_some(member.role.min(role));
         }
-        let elsewhere = by.role == Role::Owner || by.id.starts_with(COMPANY);
-        elsewhere.then_some(by.role)
+        let elsewhere = role == Role::Owner || id.starts_with(COMPANY);
+        elsewhere.then_some(role)
     }
 
     fn reaches(&self, by: &Maker, card: &Card) -> bool {
-        self.standing(by).is_some_and(|role| {
+        self.role_now((&by.id, by.role)).is_some_and(|role| {
             role >= Role::Admin || (role >= Role::Operator && owns(card, &by.id))
         })
     }
@@ -173,7 +173,7 @@ impl Board {
                 if !person.is_at_least(Role::Admin) && rule.by.id != person.id {
                     continue;
                 }
-                let standing = self.flow.standing(&rule.by);
+                let standing = self.flow.role_now((&rule.by.id, rule.by.role));
                 let by = vec![("id", string(&rule.by.id)), ("name", string(&rule.by.name))];
                 all.push(object(vec![
                     ("id", string(&rule.id)),

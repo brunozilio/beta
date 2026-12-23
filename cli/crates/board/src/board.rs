@@ -17,8 +17,11 @@ use crate::settings::{Jira, Settings};
 use crate::sharing::Sharing;
 use crate::showing::Showing;
 use crate::spaces::Spaces;
+use crate::spending::Shelf;
 use crate::store::{Listeners, Writer};
 use crate::taskcalls::failed;
+use crate::updating::{Updating, held_back};
+use crate::usage::Usage;
 use access::People;
 use json::Value;
 use std::path::PathBuf;
@@ -65,6 +68,9 @@ pub struct Board {
     pub(crate) stopping: Mutex<Option<Sender<()>>>,
     pub(crate) company: OnceLock<Arc<dyn Company>>,
     pub(crate) ledger: Ledger,
+    pub(crate) shelf: Shelf,
+    pub(crate) usage: Arc<Usage>,
+    pub(crate) updating: Updating,
 }
 
 fn route(method: &str, path: &str) -> Option<(String, String)> {
@@ -150,6 +156,7 @@ impl Board {
         let found = route(asked.method, asked.path);
         let found = found.filter(|(route, _)| catalog::holds(route));
         let (route, id) = found.ok_or_else(|| refuse(404, "no such route"))?;
+        held_back(self, &route)?;
         self.flow.roster.meet(person);
         let body = json::parse(&String::from_utf8_lossy(asked.body));
         let call = Call {
@@ -211,6 +218,7 @@ impl Board {
         if stopping.take().is_none() {
             return;
         }
+        self.flow.lanes.close();
         self.flow.close_readers();
         self.flow.settled();
         self.flow.runner.stop();

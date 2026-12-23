@@ -4,6 +4,7 @@ mod lent;
 mod proved;
 mod relink;
 pub mod route;
+pub mod standing;
 pub mod viewer;
 mod voiced;
 

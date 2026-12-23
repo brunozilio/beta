@@ -1,3 +1,4 @@
+import { queued } from "./lanes.js";
 import { h, icon, relative } from "./dom.js";
 import { createStream } from "./stream.js";
 import { createAnswering } from "./answering.js";
@@ -182,7 +183,7 @@ export function mountSession(root, id, pane) {
     if (menu && !typing(event.target) && state.may.approve) return (event.preventDefault(), answers.choose(menu, "no"));
     if (menu) return;
     if (planWaits(card) && !typing(event.target) && state.may.approve) return draftOn(card) && changedPlan(draftOn(card)) ? undefined : judge(id, "dismiss");
-    if (card?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
+    if (card?.state === "running" || queued(card)) attempt(() => api("POST", `/api/cards/${id}/stop`));
   }
 
   function waiting(card) {

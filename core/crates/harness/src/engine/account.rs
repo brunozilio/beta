@@ -9,12 +9,10 @@ pub struct Account {
     pub(crate) settings: Settings,
     pub(crate) config: Mutex<Config>,
     pub(crate) models: Vec<Model>,
-    before: Config,
 }
 
-pub struct Renewed {
+pub struct Learned {
     pub id: &'static str,
-    pub config: Option<Config>,
     pub models: Vec<Model>,
 }
 
@@ -24,9 +22,8 @@ impl Account {
         Account {
             provider: Arc::clone(&instance.provider),
             settings: instance.settings.clone(),
-            config: Mutex::new(config.clone()),
+            config: Mutex::new(config),
             models: own.cloned().collect(),
-            before: config,
         }
     }
 
@@ -46,11 +43,9 @@ impl Account {
         self.provider.info().id
     }
 
-    pub fn renewed(&self) -> Renewed {
-        let config = held(&self.config).clone();
-        Renewed {
+    pub fn learned(&self) -> Learned {
+        Learned {
             id: self.id(),
-            config: (config != self.before).then_some(config),
             models: self.models.clone(),
         }
     }
