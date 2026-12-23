@@ -17,6 +17,8 @@ import { askFix, openPull } from "./mergeway.js";
 import { createStep, keepFocus, stepsOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
+import { byModel, findingView, threadsOf } from "./findings.js";
+import { findingActs } from "./findingacts.js";
 import { keepReader, keptReader, opinionView, readerPick, waitingOf } from "./opinion.js";
 import { splitUp } from "./reviewsteps.js";
 
@@ -56,6 +58,7 @@ export function mountReview(root, id, pane, tools) {
   const current = () => cardOf(id);
   const me = () => ({ id: state.me.id, name: state.me.name || state.person, photo: state.me.photo });
   const threads = () => current()?.threads || [];
+  const talks = () => threadsOf(current());
   const can = () => Boolean(state.may?.approve);
   const isViewed = reading.viewed;
   const cluster = reading.cluster;
@@ -99,6 +102,7 @@ export function mountReview(root, id, pane, tools) {
   };
 
   function threadOf(thread) {
+    if (thread.finding) return findingView(thread, { drafts, drive: Boolean(state.may.drive), busy: Boolean(busy), onFinding: answered });
     return threadView(thread, {
       me: talk.me(),
       can: can(),
@@ -116,7 +120,7 @@ export function mountReview(root, id, pane, tools) {
 
   const listed = createFiles({
     lines: linesOf(id),
-    threads,
+    threads: talks,
     can,
     thread: threadOf,
     composing: () => composing,
@@ -132,7 +136,7 @@ export function mountReview(root, id, pane, tools) {
       }),
     compose: (file, line) => {
       const anchor = anchorOf(line);
-      const found = openOn(threads(), file.path, anchor);
+      const found = openOn(talks(), file.path, anchor);
       if (!found) return compose({ path: file.path, ...anchor, text: "", fresh: true });
       focusReply(found);
     },
@@ -228,7 +232,7 @@ export function mountReview(root, id, pane, tools) {
 
   function paintTalk() {
     const now = new Map();
-    for (const thread of threads()) now.set(thread.path, `${now.get(thread.path) || ""}${JSON.stringify(thread)}`);
+    for (const thread of talks()) now.set(thread.path, `${now.get(thread.path) || ""}${JSON.stringify(thread)}`);
     const paths = new Set([...now.keys(), ...talked.keys()]);
     for (const path of paths) if (now.get(path) !== talked.get(path)) listed.repaint(path);
     talked = now;
@@ -291,20 +295,15 @@ export function mountReview(root, id, pane, tools) {
   let shutReader = null;
   const readerButton = readerPick((anchor) => (shutReader = chooseReader(anchor)));
 
-  function onFinding(finding, name) {
-    const told = {
-      fix: () => many("{} note sent to the agent", "{} notes sent to the agent", 1),
-      ignore: () => void toast(t("Ignored"), { action: { label: t("Undo"), run: () => onFinding(finding, "restore") } }),
-      restore: () => "",
-    };
-    act(`opinion:${name}`, () => api("POST", `/api/cards/${id}/finding`, { finding: finding.id, act: name }), told[name]);
-  }
-
   const found = () => (state.may.drive ? waitingOf(current()?.opinion).length : 0);
 
-  function fixAll() {
-    const count = found();
-    act("opinion:fixall", () => api("POST", `/api/cards/${id}/finding`, { act: "fixall" }), () => many("{} note sent to the agent", "{} notes sent to the agent", count));
+  const settling = findingActs({ id, act, count: found });
+  const fixAll = settling.all;
+
+  async function answered(finding, name, text) {
+    const key = `finding:${finding.id}`;
+    await settling.run(finding, name, text);
+    if (!talks().some((thread) => thread.id === key)) drafts.delete(key);
   }
 
   function goTo(path, nodeId, at = "") {
@@ -323,12 +322,9 @@ export function mountReview(root, id, pane, tools) {
       reader: keptReader(view.readers),
       drive: Boolean(state.may.drive),
       busy: Boolean(busy),
-      threads: threads(),
       onAsk: (model) => act("opinion", () => api("POST", `/api/cards/${id}/opinion`, { model }), () => ""),
       onStop: () => act("opinion", () => api("DELETE", `/api/cards/${id}/opinion`), () => ""),
       pick: readerButton,
-      onFinding,
-      onReveal: (finding) => goTo(finding.path, "", `${finding.side}:${finding.line}`),
     });
 
   const nextCluster = () => pick(reading.clusters.findIndex((each) => !reviewed(each, isViewed)));
@@ -383,8 +379,8 @@ export function mountReview(root, id, pane, tools) {
   function paintSide(card) {
     paintNext(card);
     if (!card || !reading.files.length) return replace(side);
-    const open = openThreads(threads());
-    const waiting = open.filter(pending);
+    const waiting = openThreads(threads()).filter(pending);
+    const open = openThreads(threads()).filter((thread) => pending(thread) || !byModel(thread.comments[0]));
     const sendLabel = many("Send {} note", "Send {} notes", waiting.length);
     if (step.element.parentNode !== side) replace(side, talking, step.element);
     keepFocus(talking, () =>
@@ -474,12 +470,12 @@ export function mountReview(root, id, pane, tools) {
   }
 
   function land() {
-    const path = view.reviewing;
+    const { path, node = "", at: line = "" } = view.reviewing || {};
     if (!path || !reading.files.length) return;
     delete view.reviewing;
     const at = reading.clusters.findIndex((each) => each.files.some((file) => file.path === path));
     if (at >= 0) pick(at);
-    listed.reveal(path);
+    listed.reveal(path, node, line);
   }
 
   function regain() {
@@ -487,7 +483,7 @@ export function mountReview(root, id, pane, tools) {
     if (!kept || !reading.files.length) return;
     delete view.talk;
     for (const [thread, text] of kept.replies) drafts.set(thread, text);
-    for (const thread of threads()) if (drafts.has(thread.id)) listed.repaint(thread.path);
+    for (const thread of talks()) if (drafts.has(thread.id)) listed.repaint(thread.path);
     const edited = threads().find((thread) => thread.id === kept.editing?.thread);
     const path = kept.composing?.path || edited?.path;
     if (!reading.files.some((file) => file.path === path)) return;

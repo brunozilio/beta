@@ -11,7 +11,7 @@ import { money, t } from "./words.js";
 const LINE = 240;
 const WORDS = 4;
 export const SEALING = 320;
-const LATER = new Set(["pull", "note"]);
+const LATER = new Set(["pull", "note", "review"]);
 const REFUSED = new Set(["CHANGES_REQUESTED", "DISMISSED"]);
 
 function unmerged(card) {

@@ -1,0 +1,38 @@
+.fc { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 12px; padding: 10px 0 14px; font-size: var(--type-ui); line-height: 20px; color: var(--text); }
+.fc p, .rv-thread .fc-detail, .fc-thread p, .fc-title { margin: 0; overflow-wrap: anywhere; }
+.fc-face { position: relative; z-index: 1; background: var(--bg-button-hover); color: var(--text); }
+.fc-face[data-brand="claude"] { background: #d97757; color: #fff; }
+.fc > .fc-face { width: 28px; height: 28px; }
+.fc-face .icon { width: 15px; height: 15px; }
+.fc-face img { width: 17px; height: 17px; }
+.fc-face.small { width: 22px; height: 22px; }
+.fc-face.small .icon { width: 13px; height: 13px; }
+.fc-face.small img { width: 14px; height: 14px; }
+.fc-who { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 28px; font-size: var(--type-meta); color: var(--text-3); }
+.fc-who b { font-size: var(--type-ui); font-weight: 600; color: var(--text); }
+.fc .fc-lead { margin: 2px 0 10px; font-size: var(--type-base); line-height: 23px; }
+.fc-set { border: 1px solid var(--ring); border-radius: var(--radius-l); background: var(--bg-card); overflow: hidden; }
+.fc-set ul { margin: 0; padding: 0; list-style: none; }
+.fc-point { padding: 14px 16px; }
+.fc-point + .fc-point, .fc-foot { border-top: 1px solid var(--line); }
+.fc-title { font-size: var(--type-ui); font-weight: 600; line-height: 20px; text-wrap: pretty; }
+.fc-point .fc-detail, .rv-thread .fc-detail { max-width: 68ch; margin-top: 4px; line-height: 21px; color: var(--text-2); text-wrap: pretty; }
+.fc-point.off .fc-title, .fc-point.off .fc-detail { color: var(--text-3); }
+.fc-point.off .fc-title { text-decoration: line-through; }
+.fc code, .rv-thread code { font-family: var(--code); font-size: 0.92em; }
+.fc-at { margin-top: 6px; font: var(--type-small) / 20px var(--code); color: var(--unread); text-align: left; overflow-wrap: anywhere; }
+.fc-at:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.fc-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.fc-acts .btn { height: 32px; padding: 0 12px; }
+.fc-acts > .btn.ghost:first-child { margin-left: -12px; }
+.fc-acts .rv-reply { min-width: 140px; }
+.fc-foot { padding: 12px 16px; }
+.fc .fc-state, .fc-thread .fc-state { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: var(--type-meta); color: var(--text-3); }
+.fc-acts .fc-state { margin-top: 0; }
+.fc-ok { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--pass); }
+.fc-re { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 10px; margin-top: 12px; }
+.fc-re .fc-who { min-height: 22px; }
+.fc-thread { gap: 0; }
+@media (hover: hover) {
+  .fc-at:hover { text-decoration: underline; text-underline-offset: 3px; }
+}

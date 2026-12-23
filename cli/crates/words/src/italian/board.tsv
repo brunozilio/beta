@@ -640,12 +640,10 @@ What should {} build first?	Cosa deve creare {} per primo?
 Answer|verb	Rispondi
 Plan|verb	Pianifica
 Ask again	Chiedi di nuovo
-Ask {} to fix	Correggi con {}
 Ignore	Ignora
 Ignored	Ignorato
 In the notes	Nelle note
 Model for the second opinion	Modello per il secondo parere
-No disagreement	Nessun disaccordo
 Reading the changes…	Lettura delle modifiche…
 Second opinion	Secondo parere
 Second opinion ready	Secondo parere pronto
@@ -1119,3 +1117,12 @@ Versions	Versioni
 delivered a result	ha consegnato un risultato
 Show result	Mostra risultato
 Hide result	Nascondi risultato
+Reviewer	Revisore
+Fixing…	Correzione…
+Fix|verb	Correggi
+Fix all {}	Correggi tutti e {}
+answered a finding	ha risposto a un rilievo
+I found {} point in the changes	Ho trovato {} punto nelle modifiche
+I found {} points in the changes	Ho trovato {} punti nelle modifiche
+I found nothing to fix	Non ho trovato nulla da correggere
+I read only part of the changes	Ho letto solo parte delle modifiche
