@@ -7,14 +7,16 @@ mod grouped;
 mod held;
 mod listed;
 mod nested;
+mod renewal;
 mod run;
 mod shape;
 pub mod workflow;
 
-pub use ask::{Answered, Link, ask, renewed};
+pub use ask::{Answered, Link, ask};
 pub use batch::single;
 pub use fold::Reply;
 pub use frames::Framer;
 pub use held::{held, inner};
+pub use renewal::{Renewals, unkept};
 pub use run::{Control, Job, Outcome, Ran, run};
 pub use shape::{Piece, Shape, Stream};
