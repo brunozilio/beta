@@ -2,14 +2,19 @@ pub(crate) mod fields;
 mod helper;
 mod transcript;
 mod turn;
+mod used;
 
 pub use helper::{Helped, helped_from, helped_json};
 
 pub use transcript::{Commit, Seen};
 pub use turn::{Ended, RECORD, Stop, Turn, turn_from, turn_json};
+pub use used::{Use, use_from, use_json};
 
 use crate::store::JsonFiles;
+use json::Value;
+use sdk::Message;
 use sdk::spend::{Call, Spend, Spent};
+use used::History;
 
 const COMPACT: &str = "compact";
 const MAIN: &str = "main";
@@ -28,6 +33,7 @@ pub struct Metrics {
     pub compactions: u64,
     pub seen: Seen,
     pub helpers: Seen,
+    pub agents: Vec<(String, u64)>,
     pub turns: Vec<Turn>,
 }
 
@@ -70,24 +76,15 @@ pub fn gather(store: &JsonFiles, scope: &Scope) -> Metrics {
         let mut made = store.calls(&id);
         made.retain(|call| call.at >= scope.since);
         let records = store.records(&id);
-        let turns = records.iter().filter_map(turn_from);
-        let turns: Vec<Turn> = turns.filter(|turn| turn.at >= scope.since).collect();
-        let helped = records.iter().filter_map(helped_from);
-        let helped: Vec<Helped> = helped.filter(|done| done.at >= scope.since).collect();
-        let quiet = made.is_empty() && turns.is_empty() && helped.is_empty();
-        if quiet && began(&id) < scope.since {
+        let kept = Kept::read(&records);
+        if made.is_empty() && kept.quiet(scope.since) && began(&id) < scope.since {
             continue;
         }
-        if let Ok(messages) = store.load(&id) {
-            metrics.sessions += 1;
-            metrics.seen.merge(Seen::read(&messages));
-        }
-        for done in helped {
-            metrics.helpers.merge(done.seen.clone());
-            metrics.seen.merge(done.seen);
-        }
+        let messages = store.load(&id);
+        metrics.sessions += u64::from(messages.is_ok());
+        let messages = messages.unwrap_or_default();
+        metrics.take(&kept, (began(&id), &messages), scope.since);
         metrics.compactions += compactions(&made);
-        metrics.turns.extend(turns);
         calls.extend(made);
     }
     let main = calls.iter().filter(|call| call.part == MAIN);
@@ -96,7 +93,64 @@ pub fn gather(store: &JsonFiles, scope: &Scope) -> Metrics {
     metrics
 }
 
+struct Kept {
+    turns: Vec<Turn>,
+    helped: Vec<Helped>,
+    uses: Vec<Use>,
+}
+
+impl Kept {
+    fn read(records: &[Value]) -> Kept {
+        Kept {
+            turns: records.iter().filter_map(turn_from).collect(),
+            helped: records.iter().filter_map(helped_from).collect(),
+            uses: records.iter().filter_map(use_from).collect(),
+        }
+    }
+
+    fn quiet(&self, since: i64) -> bool {
+        let turns = self.turns.iter().map(|turn| turn.at);
+        let helped = self.helped.iter().map(|done| done.at);
+        let uses = self.uses.iter().map(|used| used.at);
+        turns.chain(helped).chain(uses).all(|at| at < since)
+    }
+}
+
+impl Metrics {
+    fn take(&mut self, kept: &Kept, (began, messages): (i64, &[Message]), since: i64) {
+        let history = History {
+            began,
+            messages,
+            turns: &kept.turns,
+            helped: &kept.helped,
+            uses: &kept.uses,
+        };
+        self.seen.resources(history.used(since));
+        self.seen.merge(Seen::read(messages).without_resources());
+        for done in kept.helped.iter().filter(|done| done.at >= since) {
+            added(&mut self.agents, vec![(done.agent.clone(), 1)]);
+            self.helpers.merge(done.seen.clone());
+            self.seen.merge(done.seen.clone().without_resources());
+        }
+        let turns = kept.turns.iter().filter(|turn| turn.at >= since);
+        self.turns.extend(turns.cloned());
+    }
+}
+
 impl Seen {
+    fn resources(&mut self, other: Seen) {
+        added(&mut self.tools, other.tools);
+        added(&mut self.skills, other.skills);
+    }
+
+    fn without_resources(self) -> Seen {
+        Seen {
+            tools: Vec::new(),
+            skills: Vec::new(),
+            ..self
+        }
+    }
+
     pub fn merge(&mut self, other: Seen) {
         let sums = [
             (&mut self.turns, other.turns),
@@ -116,6 +170,7 @@ impl Seen {
             *sum += more;
         }
         added(&mut self.tools, other.tools);
+        added(&mut self.skills, other.skills);
         added(&mut self.blocked, other.blocked);
         self.commits.extend(other.commits);
         self.pulls.extend(other.pulls);

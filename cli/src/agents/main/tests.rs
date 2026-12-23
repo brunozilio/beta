@@ -31,7 +31,16 @@ fn the_prompt_sends_every_file_change_through_the_file_tools_so_the_diff_shows()
 fn the_prompt_hands_a_step_to_an_offered_agent_and_verifies_it() {
     assert!(INSTRUCTIONS.contains("When an agent offered to you fits a step"));
     assert!(INSTRUCTIONS.contains("run the tests yourself before you trust its report"));
-    assert!(INSTRUCTIONS.contains("Do a small or unclear task yourself."));
+    assert!(INSTRUCTIONS.contains("Do yourself a task that is small"));
+    assert!(!INSTRUCTIONS.contains("small or unclear task"));
+}
+
+#[test]
+fn the_prompt_says_when_to_map_grep_or_hand_a_search_to_an_agent() {
+    assert!(INSTRUCTIONS.contains("In code you do not know, start with RepoMap."));
+    assert!(INSTRUCTIONS.contains("go straight to Grep or Glob"));
+    assert!(INSTRUCTIONS.contains("hand it to a searching agent offered to you"));
+    assert!(!INSTRUCTIONS.contains("explore"));
 }
 
 #[test]

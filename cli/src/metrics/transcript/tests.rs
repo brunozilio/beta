@@ -142,3 +142,21 @@ fn only_the_shapes_git_and_gh_print_are_taken() {
     assert_eq!(pull("https://github.com/o/r/pulls"), None);
     assert_eq!(pull("http://github.com/o/r/pull/7"), None);
 }
+
+#[test]
+fn skills_are_counted_by_name_when_they_load() {
+    let seen = Seen::read(&[
+        person("ship it"),
+        calls(&[
+            ("1", "Skill", r#"{"skill":"commit"}"#),
+            ("2", "Skill", r#"{"skill":"commit"}"#),
+            ("3", "Skill", r#"{"skill":"missing"}"#),
+        ]),
+        results(&[
+            ("1", "loaded", false),
+            ("2", "loaded", false),
+            ("3", "no such skill", true),
+        ]),
+    ]);
+    assert_eq!(seen.skills, vec![("commit".to_string(), 2)]);
+}
