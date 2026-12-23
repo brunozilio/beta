@@ -155,7 +155,7 @@ fn a_task_commits_as_the_agent_when_nobody_said_who_signs() {
     let owner = person("root", Role::Owner);
     let card = bench.task(&owner);
     assert_eq!(bench.commits(&card), None);
-    bench.board.flow.signed(&card);
+    bench.board.flow.signed(&card).unwrap();
     let agent = sys::brand::coauthor();
     assert_eq!(bench.commits(&card), Some(format!("{agent}|{agent}")));
     let repo = bench.folder.0.join("repos/api");
@@ -169,11 +169,47 @@ fn a_change_of_author_reaches_the_task_that_is_already_open() {
     let ana = person("ana", Role::Operator);
     bench.connects(&ana);
     let card = bench.task(&ana);
-    bench.board.flow.signed(&card);
+    bench.board.flow.signed(&card).unwrap();
     assert_eq!(bench.commits(&card), Some(format!("{HERS}|{HERS}")));
     let body = r#"{"name":"Ana Lima","email":"ana@example.com"}"#;
     assert_eq!(bench.call(&ana, (WRITES, body)).0, 200);
-    bench.board.flow.signed(&card);
+    bench.board.flow.signed(&card).unwrap();
+    let now = "Ana Lima <ana@example.com>";
+    assert_eq!(bench.commits(&card), Some(format!("{now}|{now}")));
+}
+
+#[test]
+fn an_author_git_cannot_write_stops_the_turn_and_never_mixes_two_people() {
+    let bench = bench("signing-fails");
+    repository(&bench.folder.0.join("repos/api"));
+    let ana = person("ana", Role::Operator);
+    bench.connects(&ana);
+    let card = bench.task(&ana);
+    let refuses = |line: &str| {
+        let stub = format!(
+            "#!/bin/sh\ncase \"$*\" in {line}) echo \"no room\" >&2; exit 1 ;; esac\nPATH=\"${{PATH#*:}}\" exec git \"$@\"\n"
+        );
+        bench.folder.write("bin/git", &stub);
+        let git = bench.folder.0.join("bin/git");
+        fs::set_permissions(git, fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    let email = "\"config --worktree user.email \"*";
+    let signed = || bench.board.flow.signed(&card);
+    refuses("\"config --local extensions\"*");
+    assert!(signed().unwrap_err().contains("no room"));
+    refuses(email);
+    let why = signed().unwrap_err();
+    assert!(why.starts_with("git could not set the author of the commits in "));
+    assert_eq!(bench.commits(&card), None);
+    refuses("nothing");
+    signed().unwrap();
+    let body = r#"{"name":"Ana Lima","email":"ana@example.com"}"#;
+    assert_eq!(bench.call(&ana, (WRITES, body)).0, 200);
+    refuses(email);
+    signed().unwrap_err();
+    assert_eq!(bench.commits(&card), Some(format!("{HERS}|{HERS}")));
+    refuses("nothing");
+    signed().unwrap();
     let now = "Ana Lima <ana@example.com>";
     assert_eq!(bench.commits(&card), Some(format!("{now}|{now}")));
 }
@@ -187,7 +223,7 @@ fn a_repository_with_an_author_of_its_own_keeps_it() {
         assert!(bench.git(&["config", key, value], &repo).0);
     }
     let card = bench.task(&person("root", Role::Owner));
-    bench.board.flow.signed(&card);
+    bench.board.flow.signed(&card).unwrap();
     let team = "Team <team@example.com>";
     assert_eq!(bench.commits(&card), Some(format!("{team}|{team}")));
     let apart = ["config", "extensions.worktreeConfig"];
@@ -203,7 +239,7 @@ fn a_repository_that_names_its_folder_or_a_link_in_the_way_is_left_alone() {
     let at = path_of(&trees_of(&card)[0]);
     let named = repo.to_string_lossy().into_owned();
     assert!(bench.git(&["config", "core.worktree", &named], &repo).0);
-    bench.board.flow.signed(&card);
+    bench.board.flow.signed(&card).unwrap();
     let top = bench.git(&["rev-parse", "--show-toplevel"], &at).1;
     assert_eq!(top, at.to_string_lossy());
     assert!(bench.git(&["config", "--unset", "core.worktree"], &repo).0);
@@ -214,7 +250,7 @@ fn a_repository_that_names_its_folder_or_a_link_in_the_way_is_left_alone() {
         admin.join("config.worktree"),
     )
     .unwrap();
-    bench.board.flow.signed(&card);
+    bench.board.flow.signed(&card).unwrap();
     assert_eq!(bench.folder.read("elsewhere"), "");
 }
 
@@ -353,6 +389,24 @@ fn a_network_that_fails_keeps_the_github_that_was_known() {
 }
 
 #[test]
+fn what_was_written_waits_for_the_account_to_be_known_after_a_restart() {
+    let bench = bench("signing-restart");
+    let owner = person("root", Role::Owner);
+    let at = hub::folder(&bench.folder.0.join("home"), &Owner::from(&owner));
+    fs::create_dir_all(&at).unwrap();
+    let kept = r#"{"name":"Root","email":"root@example.com","account":"1"}"#;
+    fs::write(at.join("author.json"), kept).unwrap();
+    bench.folder.write("token", "");
+    bench
+        .folder
+        .write("why", "error connecting to api.github.com");
+    assert_eq!(bench.author(&owner), sys::brand::coauthor());
+    bench.folder.write("server.json", SERVER);
+    bench.call(&owner, ("GET /api/github", ""));
+    assert_eq!(bench.author(&owner), "Root <root@example.com>");
+}
+
+#[test]
 fn another_github_on_the_server_never_signs_with_what_was_written_for_the_first() {
     let bench = bench("signing-switched");
     let owner = person("root", Role::Owner);
@@ -399,4 +453,7 @@ fn whoever_runs_the_server_writes_an_author_over_its_github() {
     let (status, told) = bench.call(&owner, (WRITES, body));
     assert_eq!((status, text(&told, "login")), (200, "boss"));
     assert_eq!(bench.author(&owner), "Root <root@example.com>");
+    let log = bench.folder.read("log");
+    let asked = log.lines().filter(|line| *line == "gh api user");
+    assert_eq!(asked.count(), 2, "once for each of the two calls");
 }

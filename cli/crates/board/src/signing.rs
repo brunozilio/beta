@@ -10,6 +10,8 @@ use crate::value::{object, said, set, string, text};
 use json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::thread;
+use std::time::Duration;
 use toolbox::worktree::linked;
 
 mod known;
@@ -20,6 +22,8 @@ const WRITTEN: &str = "author.json";
 const OWN: &str = "config.worktree";
 const APART: &str = "extensions.worktreeConfig";
 const LONGEST: usize = 64;
+const TRIES: usize = 3;
+const PAUSE: Duration = Duration::from_millis(100);
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Author {
@@ -78,8 +82,7 @@ fn written(home: &Path, owner: &Owner, account: impl FnOnce() -> Account) -> Aut
     let read = read.and_then(|read| json::parse(&read).ok());
     let same = |read: &Value| match account() {
         Account::In(who) => said(who.get("id")) == text(read, "account"),
-        Account::Out => false,
-        Account::Unsure => true,
+        Account::Out | Account::Unsure => false,
     };
     let read = read.filter(same);
     read.map_or_else(Author::default, |read| Author {
@@ -179,13 +182,30 @@ impl Flow {
         }
     }
 
-    fn signs(&self, tree: &Value) -> bool {
+    fn sets(&self, path: &Path, line: &[&str]) -> Result<(), String> {
+        let line = [&["git", "config"], line].concat();
+        let mut ran = self.programs.run(&line, path);
+        for _ in 1..TRIES {
+            if ran.ok {
+                break;
+            }
+            thread::sleep(PAUSE);
+            ran = self.programs.run(&line, path);
+        }
+        let why = ran.err.trim();
+        let at = path.display();
+        ran.ok
+            .then_some(())
+            .ok_or_else(|| format!("git could not set the author of the commits in {at}: {why}"))
+    }
+
+    fn signs(&self, tree: &Value) -> Result<bool, String> {
         let path = path_of(tree);
         let Some(found) = linked(&path) else {
-            return false;
+            return Ok(false);
         };
         if found.admin.join(OWN).is_symlink() {
-            return false;
+            return Ok(false);
         }
         let local = |key: &str| {
             let asked = ["git", "config", "--local", "--get", key];
@@ -193,34 +213,51 @@ impl Flow {
         };
         let ours = hub::managed(&self.delivery.home, text(tree, "repo"));
         if !ours && !local("user.email").is_empty() {
-            return false;
+            return Ok(false);
         }
         if local(APART) == "true" {
-            return true;
+            return Ok(true);
         }
-        let shared = local("core.worktree").is_empty() && local("core.bare") != "true";
-        let asked = ["git", "config", "--local", APART, "true"];
-        shared && self.programs.run(&asked, &path).ok
+        if !local("core.worktree").is_empty() || local("core.bare") == "true" {
+            return Ok(false);
+        }
+        self.sets(&path, &["--local", APART, "true"])?;
+        Ok(true)
     }
 
-    pub(crate) fn signed(&self, card: &Card) {
-        let trees = trees_of(card);
-        let signs: Vec<&Value> = trees.iter().filter(|tree| self.signs(tree)).collect();
-        if signs.is_empty() {
-            return;
+    fn signs_as(&self, path: &Path, author: &Author) -> Result<(), String> {
+        let asked = ["git", "config", "--worktree", "--get", "user.name"];
+        let before = self.programs.run(&asked, path).out;
+        self.sets(path, &["--worktree", "user.name", &author.name])?;
+        let email = self.sets(path, &["--worktree", "user.email", &author.email]);
+        if email.is_err() {
+            let _ = match before.trim() {
+                "" => self.sets(path, &["--worktree", "--unset", "user.name"]),
+                name => self.sets(path, &["--worktree", "user.name", name]),
+            };
         }
-        let author = self.author(Owner::of(card).as_ref());
-        for tree in signs {
-            for (key, value) in [("user.name", &author.name), ("user.email", &author.email)] {
-                let line = ["git", "config", "--worktree", key, value];
-                self.programs.run(&line, &path_of(tree));
+        email
+    }
+
+    pub(crate) fn signed(&self, card: &Card) -> Result<(), String> {
+        let mut signs = Vec::new();
+        for tree in trees_of(card) {
+            if self.signs(&tree)? {
+                signs.push(path_of(&tree));
             }
         }
+        if signs.is_empty() {
+            return Ok(());
+        }
+        let author = self.author(Owner::of(card).as_ref());
+        signs
+            .iter()
+            .try_for_each(|path| self.signs_as(path, &author))
     }
 }
 
 impl Board {
-    pub(crate) fn authored(&self, call: &Call, owner: &Owner) -> Result<(), Refused> {
+    pub(crate) fn authored(&self, call: &Call, owner: &Owner) -> Result<Account, Refused> {
         let author = asked(&call.body)?;
         let flow = &self.flow;
         let Account::In(who) = flow.account_now(owner) else {
@@ -228,7 +265,7 @@ impl Board {
         };
         let author = author.beyond(&flow.unwritten(Some(owner)));
         write(&flow.delivery.home, owner, (&author, &who))?;
-        Ok(())
+        Ok(Account::In(who))
     }
 }
 

@@ -28,11 +28,10 @@ impl Flow {
 }
 
 impl Board {
-    fn github_state(&self, owner: &Owner) -> Value {
+    fn github_state(&self, owner: &Owner, account: &Account) -> Value {
         let own = self.flow.own_account(owner).is_some();
         let from = if own { "own" } else { "server" };
-        let account = self.flow.account_now(owner);
-        let login = match &account {
+        let login = match account {
             Account::In(who) => text(who, "login"),
             Account::Out | Account::Unsure => "",
         };
@@ -66,6 +65,7 @@ impl Board {
         let may = |name: &str| allowed.get(name) == Some(&Value::Bool(true));
         let home = &self.flow.delivery.home;
         let programs = &self.flow.programs;
+        let mut asked = None;
         match call.route {
             "POST /api/github" if owner.runs_it => {
                 let why = "sign in on the server with gh auth login";
@@ -78,7 +78,7 @@ impl Board {
             "POST /api/github" => self.hub.sign_in(programs, home, &owner)?,
             "POST /api/github/cancel" => self.hub.cancel(programs, &owner),
             "DELETE /api/github" => self.hub.forget(programs, home, &owner)?,
-            "PUT /api/github/author" => self.authored(call, &owner)?,
+            "PUT /api/github/author" => asked = Some(self.authored(call, &owner)?),
             "GET /api/github/repos" | "POST /api/github/clone" if !owner.manages => {
                 let why = "only an administrator adds repositories to a squad; ask one";
                 return Err(refuse(403, why));
@@ -90,7 +90,8 @@ impl Board {
             "POST /api/github/clone" => return self.cloned(call, &owner),
             _ => {}
         }
-        let mut told = self.github_state(&owner);
+        let account = asked.unwrap_or_else(|| self.flow.account_now(&owner));
+        let mut told = self.github_state(&owner, &account);
         set(&mut told, "own", Value::Bool(!owner.runs_it));
         Ok(told)
     }

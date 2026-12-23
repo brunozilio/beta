@@ -101,6 +101,7 @@ GitHub did not list the repositories: {}	GitHub hat die Repositorys nicht aufgel
 GitHub did not say who signed in: {}	GitHub hat nicht gesagt, wer sich angemeldet hat: {}
 only an administrator adds repositories to a squad; ask one	nur ein Administrator fügt einer Squad Repositorys hinzu; frag einen
 cannot clone {}: {}	{} lässt sich nicht klonen: {}
+git could not set the author of the commits in {}: {}	git konnte den Autor der Commits in {} nicht festlegen: {}
 cannot keep the sign-in: {}	die Anmeldung lässt sich nicht speichern: {}
 cannot keep {}: {}	{} lässt sich nicht speichern: {}
 cannot remove {}: {}	{} lässt sich nicht entfernen: {}
