@@ -14,10 +14,11 @@ import { onPhone } from "./rail.js";
 import { stepOf } from "./setkit.js";
 import { mountServer } from "./server.js";
 import { groupsOf, HOME, pageAt, pagesOf } from "./settingspages.js";
+import { mountUsage } from "./spending.js";
 import { t } from "./words.js";
 
 const ask = (method, path, body) => attempt(() => api(method, path, body));
-const MOUNTS = { home: mountHome, profile: mountProfile, accounts: mountAccounts, apps: mountApps, browser: mountChrome, people: mountPeople, signin: mountIdp, server: mountServer, activity: mountAudit };
+const MOUNTS = { home: mountHome, profile: mountProfile, accounts: mountAccounts, apps: mountApps, browser: mountChrome, people: mountPeople, signin: mountIdp, server: mountServer, activity: mountAudit, usage: mountUsage };
 const LENT = ["home", "accounts"];
 
 export function mountSettings(root) {

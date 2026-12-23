@@ -47,6 +47,9 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         let brought = &loaded.brought;
         let choices = Choices::new(brought.tiers.clone()).with_roles(&brought.roles);
         let hidden = veil(host, &prepared.config).map(builtin::veil::hooks);
+        let person = crate::app::machine::personal();
+        let mut hooks = builtin::store::usage(&host.home, person.as_ref());
+        hooks.extend(hidden.unwrap_or_default());
         let parts = Parts {
             providers: signins.instances(loaded.providers)?,
             agents: builtin::agents::all(),
@@ -55,7 +58,7 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
             models: Some(Box::new(choices)),
             agent_options: Vec::new(),
             agent_about: None,
-            hooks: hidden.unwrap_or_default(),
+            hooks,
         };
         let mut session = Session::open(parts, &host.core)?;
         pinned(&mut session, &signins, asked)?;

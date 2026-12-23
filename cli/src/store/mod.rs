@@ -71,9 +71,9 @@ pub fn location(home: &str) -> String {
     format!("{home}/{CONFIG}")
 }
 
-pub fn hooks(home: &str) -> Vec<Box<dyn sdk::Hook>> {
+pub fn hooks(home: &str, person: Option<&Personal>) -> Vec<Box<dyn sdk::Hook>> {
     let mut hooks = saving(home);
-    hooks.extend(usage(home));
+    hooks.extend(usage(home, person));
     hooks
 }
 

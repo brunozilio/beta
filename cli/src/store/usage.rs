@@ -1,8 +1,10 @@
 use super::records::fingerprint;
-use super::{JsonFiles, kept};
+use super::{JsonFiles, Personal, Source, kept};
 use crate::hooks::limit::TURNS;
 use crate::metrics::{Ended, Helped, Seen, Stop, Turn, helped_json, turn_json};
+use json::Value;
 use sdk::hook::{Agents, Ending, Event, Hook, HookCtx, HookResult};
+use sdk::ports::Files;
 use sdk::spend::{Call, Spend, call_json};
 use std::sync::{Mutex, PoisonError};
 
@@ -14,17 +16,31 @@ const EVENTS: [&str; 5] = [
     "TurnEnd",
 ];
 const MAIN: &str = "main";
+const FROM: &str = "from";
+const BY: &str = "by";
+const PROVIDERS: &str = "providers";
+
+impl Source {
+    pub fn name(self) -> &'static str {
+        match self {
+            Source::Own => "own",
+            Source::Server => "server",
+        }
+    }
+}
 
 struct Usage {
     home: String,
+    person: Option<Personal>,
     event: &'static str,
     placed: Mutex<String>,
 }
 
-pub fn usage(home: &str) -> Vec<Box<dyn Hook>> {
+pub fn usage(home: &str, person: Option<&Personal>) -> Vec<Box<dyn Hook>> {
     let made = |event| -> Box<dyn Hook> {
         Box::new(Usage {
             home: home.to_string(),
+            person: person.cloned(),
             event,
             placed: Mutex::new(String::new()),
         })
@@ -50,6 +66,32 @@ struct Closing<'e> {
 }
 
 impl Usage {
+    fn whose(&self, files: &dyn Files, model: &str) -> Option<Source> {
+        let Some(person) = &self.person else {
+            return Some(Source::Server);
+        };
+        let provider = model.split(':').next().unwrap_or_default();
+        let store = person.store(files, &self.home);
+        store.source(PROVIDERS, provider).ok()
+    }
+
+    fn told(&self, files: &dyn Files, call: &Call) -> Value {
+        let mut line = call_json(call);
+        let Value::Object(fields) = &mut line else {
+            return line;
+        };
+        let mut say = |name: &str, value: &str| {
+            fields.push((name.to_string(), Value::String(value.to_string())));
+        };
+        if let Some(source) = self.whose(files, &call.model) {
+            say(FROM, source.name());
+        }
+        if let Some(person) = self.person.as_ref().filter(|person| !person.id.is_empty()) {
+            say(BY, &person.id);
+        }
+        line
+    }
+
     fn turn(&self, ctx: &HookCtx, ended: &Closing) -> Turn {
         let now = ctx.tools.clock.now_ms();
         let since = |at: i64| u64::try_from(at.saturating_sub(ended.began_ms)).unwrap_or(0);
@@ -88,7 +130,7 @@ impl Usage {
     fn noted(&self, ctx: &HookCtx, store: &JsonFiles, event: &Event) -> Result<(), String> {
         let id = ctx.session;
         match event {
-            Event::PostModelCall { call, .. } => store.spend(id, &call_json(call)),
+            Event::PostModelCall { call, .. } => store.spend(id, &self.told(ctx.tools.files, call)),
             Event::SubagentStop {
                 agent, messages, ..
             } => {

@@ -1212,7 +1212,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   on the squad's page for an administrator, all of them, and in Profile for an operator, their own.
   A permission shows the agent's description above what it asks and the `reason` of a guardrail or a hook as text right before Accept, on the task and in the Inbox (`whyAsked`).
 - Settings on the board (`page/settings.js`, its pages in `settingspages.js`, their shared pieces in `setkit.js`) is a menu beside a page:
-  the overview first, For you (Profile, and for an operator Accounts and Browser) and, for an administrator alone, For everyone (People, Sign-in, Server and Activity).
+  the overview first, For you (Profile, Usage, and for an operator Accounts and Browser) and, for an administrator alone, For everyone (People, Sign-in, Server and Activity).
   `#/settings` is the overview, and on a phone the menu itself, each page opening over it with a way back;
   an address of an older tab (`account`, `accounts`, `models`, `connectors`, `users`, `permissions`, `audit`) opens the page that holds it now, and one the person may not see the overview.
   There is no message box there and no Save: a change is kept at once, with Saved beside the title, and one refused puts the former value back and says why;
@@ -1230,6 +1230,16 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   People (`users.js`) holds the people, a row opening to the four roles with what each may do and Remove access, confirmed once, the line that invites (below) and what everyone may do (`permissions.js`).
   Sign-in (`idp.js`, `scim.js`) offers a password or passkey, the company account or SAML:
   Test and save keeps the form only when its test passed, Save anyway when it did not, and below are the roles by group, the addresses the provider needs and the directory.
+  Usage (`spending.js`, its rows in `spendingparts.js`, its chart in `spendingchart.js`, what it says in `spendingview.js`, its address and questions in `spendingquery.js`) reads `GET /api/usage` (`crates/board/src/spending.rs` and `spending/`): the estimated cost, the tokens and the cost per task, the cost of each day by account, each account with its fullest plan window, and the tasks that used most.
+  Everything follows the chips (person, squad, account, model and period, in Activity's look and kept in the address as Activity's are), whose menus always have the search field, and a bar of the chart narrows the page to its day.
+  An administrator reads everyone's; anybody else only their own, cut by the server before any figure is made, so no name or total of another person reaches them, and has no Person chip.
+  A model is one whatever account it ran on (`models.rs`: the name without its provider, its dots and its date), and its menu groups them by the company that makes them (`makers.js`), never by the account.
+  The three accounts that cost most over all the time keep a colour of their own whatever the filters leave, and the others are one, Other.
+  `spending/shelf.rs` reads `sessions/*.usage` and keeps them added up by quarter of an hour, model and account, reading only what was added since and 256 MB at most each time, the newest first (`whole` false, and the page asks again).
+  `spending/ties.rs` says whose each session is and never guesses: the card that names it in `spent` or `session`, else the one whose folder it ran in, else a deleted task, else outside a task; the person is the task's owner, else the `by` of the call, else the owner of the personal console it ran in, else nobody.
+  Since the CLI's `usage` hook writes on each call whose account it ran on (`from`, `own` or `server`) and for whom (`by`), an older call says so only when its task is the server owner's, who has none but the server's; the page says from when it is recorded.
+  A task's title is named by a program that keeps no conversation and writes only its `.usage`; one from before that is counted from the card, with no model.
+  A call with no known price counts in tokens and is never shown as costing nothing.
   Server (`server.js`) sets how many tasks plan and build at the same time and, below, shows what the server uses (`usage.js`, `GET /api/server/usage`, an administrator's, read every 5 seconds only while the page is open and in sight):
   memory and processor with their last hour, the disk, each task with the memory and the CPU of its sandboxes, and the other containers by name.
   Between them, After a restart is the one switch over the tasks a stop cut.

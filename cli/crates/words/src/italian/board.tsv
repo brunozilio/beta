@@ -1040,3 +1040,33 @@ sent every finding to be fixed	ha inviato tutti i rilievi da correggere
 Approve and open PR	Approva e apri la PR
 Pull request not opened	Pull request non aperta
 opened a pull request without a review	ha aperto una pull request senza revisione
+Person	Persona
+Squad|one	Squad
+Account	Account
+Not recorded	Non registrato
+Model not recorded	Modello non registrato
+Account not recorded	Account non registrato
+No squad	Nessuna squad
+Deleted squad	Squad eliminata
+Nothing used yet	Ancora nessun uso
+Cost per day	Costo al giorno
+Estimated cost over time	Costo stimato nel tempo
+Tokens over time	Token nel tempo
+Tasks that used most	Attività che hanno usato di più
+{} call with no known price	{} chiamata senza prezzo noto
+{} calls with no known price	{} chiamate senza prezzo noto
+Per task	Per attività
+Untitled	Senza titolo
+Deleted tasks	Attività eliminate
+Their sessions are kept, their names are not	Le sessioni restano, i nomi no
+Outside a task	Fuori da un'attività
+The settings, the terminal and other sessions	Le impostazioni, il terminale e altre sessioni
+Show more	Mostra altro
+Whose account was used: recorded since {}	Di chi è l'account usato: registrato dal {}
+Whose account was used: not recorded	Di chi è l'account usato: non registrato
+Estimated at API prices, not what was billed	Stimato ai prezzi API, non l'importo addebitato
+The oldest usage was not read	L'uso più vecchio non è stato letto
+{} task	{} attività
+{} tasks	{} attività
+Usage	Utilizzo
+Estimated cost	Costo stimato
