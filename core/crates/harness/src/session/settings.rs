@@ -25,6 +25,19 @@ impl<'a> Session<'a> {
         names
     }
 
+    pub fn absorbed(&self) -> Vec<&str> {
+        let Some(main) = self.parts.agents.first() else {
+            return Vec::new();
+        };
+        let offered = self.parts.offered(main.as_ref());
+        let inside = |name: &str| {
+            let mut others = offered.iter().filter(|other| other.name() != name);
+            others.any(|other| other.absorbs(name))
+        };
+        let names = offered.iter().map(|tool| tool.name());
+        names.filter(|name| inside(name)).collect()
+    }
+
     pub fn loadable(&self) -> Vec<&str> {
         let Some(main) = self.parts.agents.first() else {
             return Vec::new();

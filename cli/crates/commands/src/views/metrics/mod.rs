@@ -106,6 +106,7 @@ fn offered(app: &App) -> resources::Offered {
             .map(|(name, _)| owned(name))
             .collect(),
         skills: session.loadable().into_iter().map(owned).collect(),
+        scripted: session.absorbed().into_iter().map(owned).collect(),
     }
 }
 

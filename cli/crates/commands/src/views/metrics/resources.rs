@@ -7,30 +7,46 @@ pub struct Offered {
     pub tools: Vec<String>,
     pub agents: Vec<String>,
     pub skills: Vec<String>,
+    pub scripted: Vec<String>,
 }
 
+const SCRIPTS: &str = "REPL";
+
 pub fn lines(metrics: &Metrics, offered: &Offered) -> Vec<String> {
-    let mut lines = section(tr!("Tools"), &metrics.seen.tools, &offered.tools);
+    let tools = &metrics.seen.tools;
+    let mut lines = section(tr!("Tools"), tools, &offered.tools, &offered.scripted);
     lines.push(String::new());
-    lines.extend(section(tr!("Agents"), &metrics.agents, &offered.agents));
+    let agents = section(tr!("Agents"), &metrics.agents, &offered.agents, &[]);
+    lines.extend(agents);
     lines.push(String::new());
-    lines.extend(section(
-        tr!("Skills"),
-        &metrics.seen.skills,
-        &offered.skills,
-    ));
+    let skills = section(tr!("Skills"), &metrics.seen.skills, &offered.skills, &[]);
+    lines.extend(skills);
     lines.push(String::new());
     lines.push(tr!("Agents run in the background are not counted").to_string());
+    if !offered.scripted.is_empty() || tools.iter().any(|(name, _)| name == SCRIPTS) {
+        lines.push(tr!("Calls made inside REPL scripts are not counted").to_string());
+    }
     lines
 }
 
-fn section(title: &str, used: &[(String, u64)], offered: &[String]) -> Vec<String> {
+fn section(
+    title: &str,
+    used: &[(String, u64)],
+    offered: &[String],
+    scripted: &[String],
+) -> Vec<String> {
     let counted = used.iter().map(|(name, n)| row(name, n.to_string()));
     let mut table: Vec<Row> = counted.collect();
     let unused = offered
         .iter()
         .filter(|name| !used.iter().any(|(known, _)| known == *name));
-    table.extend(unused.map(|name| row(name, tr!("not used").to_string())));
+    table.extend(unused.map(|name| {
+        let said = match scripted.contains(name) {
+            true => tr!("not known"),
+            false => tr!("not used"),
+        };
+        row(name, said.to_string())
+    }));
     if table.is_empty() {
         table.push(row(&none(), String::new()));
     }

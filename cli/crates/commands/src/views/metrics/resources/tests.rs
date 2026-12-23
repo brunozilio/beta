@@ -19,6 +19,7 @@ fn what_was_used_is_counted_and_what_is_offered_and_was_not_is_said() {
         tools: named(&["Grep", "RepoMap"]),
         agents: named(&["explore", "plan"]),
         skills: named(&["commit"]),
+        scripted: Vec::new(),
     };
     let shown = lines(&metrics, &offered).join("\n");
     for expected in [
@@ -38,4 +39,17 @@ fn what_was_used_is_counted_and_what_is_offered_and_was_not_is_said() {
 fn a_section_with_nothing_to_name_shows_a_dash() {
     let shown = lines(&Metrics::default(), &Offered::default());
     assert_eq!(shown.iter().filter(|line| *line == "  —").count(), 3);
+}
+
+#[test]
+fn a_tool_that_scripts_call_is_never_said_to_be_unused() {
+    let offered = Offered {
+        tools: named(&["REPL", "RepoMap"]),
+        scripted: named(&["RepoMap"]),
+        ..Offered::default()
+    };
+    let shown = lines(&Metrics::default(), &offered).join("\n");
+    assert!(shown.contains("RepoMap   not known"), "{shown}");
+    assert!(shown.contains("REPL      not used"), "{shown}");
+    assert!(shown.contains("inside REPL scripts"), "{shown}");
 }

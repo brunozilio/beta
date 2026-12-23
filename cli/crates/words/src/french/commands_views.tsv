@@ -284,3 +284,5 @@ the agent's own effort	l'effort propre à l'agent
 Resources	Ressources
 not used	non utilisé
 Agents run in the background are not counted	Les agents exécutés en arrière-plan ne sont pas comptés
+not known	inconnu
+Calls made inside REPL scripts are not counted	Les appels faits dans les scripts du REPL ne sont pas comptés
