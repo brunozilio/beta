@@ -241,6 +241,14 @@ pub const ALL: &[Action] = &[
         "a dialog may ask for a password or a token, which never goes through another AI",
     ),
     apart(
+        "GET /api/connections",
+        "it names the server's own accounts for the page; get_options reads what a task needs",
+    ),
+    apart(
+        "GET /api/search",
+        "it searches for the page; list_tasks finds tasks by their words",
+    ),
+    apart(
         "GET /api/state",
         "it is the whole board at once; list_tasks, get_task, list_squads and get_options read it in parts",
     ),
