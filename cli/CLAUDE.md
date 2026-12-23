@@ -1336,7 +1336,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   `print/linked.rs` tells it as a `link` event, the board puts it on the `signing` dialog, and an answer to that dialog is the address the browser ended on (`Callback::pasted`), never kept.
 - GitHub is each person's too (`crates/board/src/hub.rs`): `gh auth login` with a `GH_CONFIG_DIR` inside their folder, its code and page read from what `gh` says.
   `Flow::programs_for` gives the `git` and `gh` of a card its owner's sign-in and name through variables;
-  without one, the server's when `shared` allows. A repository chosen on the page is cloned into `<home>/repos/<person, or server for an administrator>/<owner>/<name>` (`hub/repos.rs`), where its worktrees also carry the person's name and address.
+  without one, the server's when `shared` allows, where `git` also asks the server's `gh` for the sign-in, after any helper the server's `git` already has (`hub::server`). A repository chosen on the page is cloned into `<home>/repos/<person, or server for an administrator>/<owner>/<name>` (`hub/repos.rs`), where its worktrees also carry the person's name and address.
   Only an administrator adds, changes or removes a project and its members (`people.rs`, `projecting.rs`);
   whoever creates tasks reads the projects as before, and one an operator added under an earlier version stays seen only by them and the administrators.
 - What is done is kept in `<home>/logs/audit.jsonl` (`remote::audit`, mode 0600, never moved or cut), by people and by the agent.
