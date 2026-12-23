@@ -3,13 +3,12 @@ use crate::jira::{MARK, NAME};
 use crate::value::{object, set, string, text};
 use json::Value;
 
-pub const MEMORY: &str = "memory";
 const ABOUT: &str = "about";
 const QUIET: &str = "quiet";
-const SAVED: &str = "Saved to {}'s memory: {}";
 const ISSUE: &str = "issue";
 const FINISHED: &str = "Finished";
-const BEFORE: [(&str, &str); 2] = [
+const BEFORE: [(&str, &str); 3] = [
+    (QUIET, "Saved to {}'s memory: {}"),
     (QUIET, "Older tool outputs were hidden to save room{}"),
     (
         "done",
@@ -99,24 +98,11 @@ pub(crate) fn marked(about: &str, words: &str) -> Value {
     made
 }
 
-fn recalled(words: &str) -> Option<Value> {
-    let mut found = words::fits(SAVED, words)?;
-    let fact = found.pop()?;
-    let facts = Value::Array(vec![string(fact)]);
-    let squad = found.pop()?;
-    Some(object(vec![("squad", string(squad)), ("facts", facts)]))
-}
-
 pub(super) fn looked(item: &mut Value) {
     if text(item, "kind") != "note" {
         return;
     }
     let words = text(item, "text").to_string();
-    if item.get(MEMORY).is_none()
-        && let Some(memory) = recalled(&words)
-    {
-        set(item, MEMORY, memory);
-    }
     if text(item, ABOUT).is_empty()
         && let Some(look) = look(&words)
     {

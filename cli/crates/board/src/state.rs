@@ -4,6 +4,7 @@ use crate::console::offered;
 use crate::images;
 use crate::leading::{Led, built};
 use crate::moding;
+use crate::notes::hidden;
 use crate::opinion::ordered;
 use crate::owners::{Allowed, Owner};
 use crate::people::Person;
@@ -88,7 +89,7 @@ impl Board {
                 ])
             });
             let repos = Value::Array(repos.collect());
-            let mut shown = project.0;
+            let mut shown = hidden(project.0);
             let own = holds(shown.get("owner"));
             if !own && !person.is_at_least(Role::Admin) {
                 set(&mut shown, "context", string(""));

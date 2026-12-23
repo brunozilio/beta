@@ -1,6 +1,7 @@
 use super::{Errands, claimed, kept, owe, owed, read, summary};
 use crate::card::{Card, item};
 use crate::events::Folded;
+use crate::remembering::Fact;
 use crate::runner::Ended;
 use crate::testing::parsed;
 use crate::value::string;
@@ -11,7 +12,13 @@ fn an_ended_turn_is_kept_whole_enough_to_finish_later() {
     let ended = Ended {
         folded: Folded {
             result: Some("Done".to_string()),
-            facts: vec!["uses sh".to_string()],
+            facts: vec![
+                Fact::new("uses sh"),
+                Fact {
+                    note: Some(3),
+                    text: String::new(),
+                },
+            ],
             plan: Some("# Plan".to_string()),
             review: Some(parsed(r#"{"clusters":[]}"#)),
             ..Folded::default()

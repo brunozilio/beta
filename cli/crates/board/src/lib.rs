@@ -63,6 +63,7 @@ mod merging;
 mod mine;
 mod moding;
 mod naming;
+mod notes;
 mod offering;
 mod opening;
 mod opinion;
