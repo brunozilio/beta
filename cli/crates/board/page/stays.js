@@ -10,6 +10,7 @@ const ENOUGH = 5;
 const TIMES = 2;
 const PAST = 30 * MINUTE;
 const LAST = "done";
+const KEPT = 20;
 
 function staysOf(card) {
   return Array.isArray(card.stays) ? card.stays.filter((stay) => stay && Number.isFinite(stay.at)) : [];
@@ -34,6 +35,25 @@ export function usualOf(cards, now) {
 export function sinceOf(card) {
   const stay = staysOf(card).at(-1);
   return stay && stay.column === card.column && stay.left === undefined ? stay.at : null;
+}
+
+function reopened(stays, from, column, now) {
+  const [before, open] = stays.slice(-2);
+  if (!open || !(now - open.at < BRIEF) || open.column !== from || before.column !== column || before.left !== open.at) return null;
+  const { left: _left, ...rest } = before;
+  return [...stays.slice(0, -2), rest];
+}
+
+function closed(stays, from, now) {
+  const last = stays.at(-1);
+  if (!last || last.left !== undefined) return stays;
+  return last.column === from ? [...stays.slice(0, -1), { ...last, left: now }] : stays.slice(0, -1);
+}
+
+export function movedStays(card, column, now) {
+  const stays = staysOf(card);
+  if (card.column === column) return stays;
+  return reopened(stays, card.column, column, now) ?? [...closed(stays, card.column, now), { column, at: now }].slice(-KEPT);
 }
 
 const placedAt = (card) => sinceOf(card) ?? (Number(card.createdAt) || 0);

@@ -1079,6 +1079,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   `Card::set` records it whenever `column` changes, so every way a card moves counts, and a move taken back within a minute, as Undo does, restores the stay it left.
   A card from before the record, or one an older version moved without recording it, has no time of its own until its next move.
   The page (`stays.js`) reads them from the cards the server let that person see, so nobody is shown a figure fed by a task they may not see.
+  A card the person drags is placed before the server answers by the same rule written in the page (`movedStays`), so one put back by Undo returns to its old place at once; a change to one side is made in both.
   A stage's usual time, quiet in its column's head, is the median of the squad's finished passes that ended in the last 30 days, shown from 5 passes on;
   a pass under a minute does not count and Shipped has none. Time is clock time on both sides, nights and weekends included.
   A card says `Here 3h, usually 40 min` on a line of its own, in place of its age, once it has been in its stage twice the usual time and at least 30 minutes past it, only when it waits on the viewer or nobody is moving it:

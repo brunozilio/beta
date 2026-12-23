@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { viewOf } from "../page/cardview.js";
-import { lateOf, lateSaid, sinceOf, stayed, usualOf } from "../page/stays.js";
+import { lateOf, lateSaid, movedStays, settled, sinceOf, stayed, usualOf } from "../page/stays.js";
 
 const NOW = 1_800_000_000_000;
 const MINUTE = 60_000;
@@ -65,4 +65,42 @@ test("times are said in the largest units that still tell them apart", () => {
   assert.deepEqual([40 * MINUTE, 2 * HOUR, 99 * MINUTE, 14.4 * HOUR, 47 * HOUR, 60 * HOUR].map(stayed), ["40 min", "2h", "1h 39m", "14h", "47h", "2d"]);
   assert.equal(lateSaid(late()), "Here 3h, usually 40\u00a0min");
   assert.equal(lateSaid({ spent: 33 * MINUTE, typical: 3 * MINUTE }), "Here 33\u00a0min, usually 3\u00a0min");
+});
+
+const move = (given, column, now) => ({ ...given, column, stays: movedStays(given, column, now) });
+
+test("a move closes the open stay and opens the next one at the top", () => {
+  const given = card({ stays: [{ column: "review", at: 1000 }] });
+  assert.deepEqual(movedStays(given, "working", 5000), [{ column: "review", at: 1000, left: 5000 }, { column: "working", at: 5000 }]);
+  assert.deepEqual(given.stays, [{ column: "review", at: 1000 }]);
+  assert.deepEqual(movedStays(card({ stays: undefined }), "working", 5000), [{ column: "working", at: 5000 }]);
+  assert.deepEqual(movedStays(given, "review", 5000), given.stays);
+});
+
+test("a move taken back within a minute puts the card back in its old place at once", () => {
+  const old = card({ id: "old", stays: [{ column: "review", at: 1000 }] });
+  const newer = card({ id: "newer", stays: [{ column: "review", at: 2000 }] });
+  const away = move(old, "working", 100_000);
+  const back = move(away, "review", 100_000 + MINUTE - 1);
+  assert.deepEqual(back.stays, old.stays);
+  assert.deepEqual(settled([back, newer]).map((each) => each.id), ["newer", "old"]);
+  const late = move(away, "review", 100_000 + MINUTE);
+  assert.equal(sinceOf(late), 100_000 + MINUTE);
+  assert.deepEqual(settled([newer, late]).map((each) => each.id), ["old", "newer"]);
+});
+
+test("only the way back to the stage just left reopens its stay", () => {
+  const away = move(card({ stays: [{ column: "review", at: 1000 }] }), "working", 100_000);
+  assert.equal(sinceOf(move(away, "done", 101_000)), 101_000);
+  const gap = { ...away, stays: [{ column: "review", at: 1000, left: 90_000 }, away.stays[1]] };
+  assert.equal(sinceOf(move(gap, "review", 101_000)), 101_000);
+});
+
+test("the page's record forgets a stay in another stage and is bounded as the server's", () => {
+  const strayed = card({ column: "working", stays: [{ column: "review", at: 1000 }] });
+  assert.deepEqual(movedStays(strayed, "done", 5000), [{ column: "done", at: 5000 }]);
+  let given = card({ stays: [{ column: "review", at: 0 }] });
+  for (let turn = 1; turn <= 30; turn += 1) given = move(given, turn % 2 ? "working" : "review", turn * HOUR);
+  assert.equal(given.stays.length, 20);
+  assert.equal(sinceOf(given), 30 * HOUR);
 });
