@@ -2147,6 +2147,102 @@ fn a_turn_in_review_goes_back_to_reading_and_pushes_only_once_there_is_a_pull_re
 }
 
 #[test]
+fn a_task_counts_as_working_until_the_reading_its_turn_owes_has_begun() {
+    let bench = bench("between");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = built(folder, board);
+    let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
+    fs::write(tree.join("late.ts"), "late\n").unwrap();
+    let ended = crate::runner::Ended {
+        ok: true,
+        ..Default::default()
+    };
+    board
+        .flow
+        .store
+        .change(&id, |card| crate::due::owe(card, &ended));
+    let (flow, named) = (board.flow.clone(), id.clone());
+    let mut follows = None;
+    let held = board.flow.builds_now(&id, || {
+        follows = Some(std::thread::spawn(move || flow.followed_up(&named, &ended)));
+        waited(|| {
+            let card = board.flow.card(&id).unwrap();
+            crate::owing::owing(&card) && !crate::due::owed(&card)
+        });
+        match board.working() {
+            0 => Err("the task counts as finished".to_string()),
+            _ => Ok(()),
+        }
+    });
+    follows.unwrap().join().unwrap();
+    assert_eq!(held, Some(Ok(())));
+    waited(|| board.working() == 0);
+    assert!(!crate::owing::owing(&board.flow.card(&id).unwrap()));
+}
+
+fn ends_the_review(board: &Board, id: &str) -> Option<String> {
+    let print = told(board, id, "print");
+    let claim = board.flow.store.change(id, |card| {
+        crate::reviewing::tell(card, "done", &print);
+        crate::concluding::concluded(card)
+    });
+    let claim = claim.flatten();
+    assert!(claim.is_some());
+    claim
+}
+
+#[test]
+fn a_message_sent_as_the_review_ends_waits_for_the_pull_request_and_changes_nothing_in_it() {
+    let bench = bench("overtaken");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = built(folder, board);
+    let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
+    let head = || crate::syncing::head(&board.flow.programs, &tree);
+    let reviewed = head();
+    let claim = ends_the_review(board, &id);
+    let line = format!("POST /api/cards/{id}/message");
+    let words = r#"{"text":"zzafter the review"}"#;
+    assert_eq!(call(board, &admin(), (&line, words)).0, 200);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(!folder.read("log").contains("zzafter"));
+    assert_eq!(head(), reviewed);
+    board.flow.opening(&id, claim);
+    waited(|| folder.read("log").contains("zzafter") && board.working() == 0);
+    let log = folder.read("log");
+    assert_eq!(creations(folder), 1);
+    assert!(log.find("gh pr create").unwrap() < log.find("zzafter").unwrap());
+}
+
+#[test]
+fn nothing_is_published_when_the_task_moved_on_after_its_review_ended() {
+    let bench = bench("moved-on");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = built(folder, board);
+    let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
+    let claim = ends_the_review(board, &id);
+    fs::write(tree.join("late.ts"), "late\n").unwrap();
+    board
+        .flow
+        .store
+        .change(&id, |card| card.say("state", "running"));
+    board.flow.opening(&id, claim);
+    waited(|| !board.flow.errands.on(&id));
+    assert!(!remote(folder) && creations(folder) == 0);
+    fs::remove_file(tree.join("late.ts")).unwrap();
+    board
+        .flow
+        .store
+        .change(&id, |card| card.say("state", "idle"));
+    let claim = ends_the_review(board, &id);
+    let line = format!("POST /api/cards/{id}/reviewed");
+    let undone = format!(r#"{{"print":"{}","on":false}}"#, told(board, &id, "print"));
+    assert_eq!(call(board, &admin(), (&line, &undone)).0, 200);
+    board.flow.opening(&id, claim);
+    waited(|| board.working() == 0);
+    assert!(!remote(folder) && creations(folder) == 0);
+}
+
+#[test]
 fn a_pull_request_the_person_let_the_agent_open_is_recognised_and_no_other_is_opened() {
     let bench = bench("allowed");
     let (board, folder) = (&bench.board, &bench.folder);

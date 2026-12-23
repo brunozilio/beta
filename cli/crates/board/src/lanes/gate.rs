@@ -4,6 +4,7 @@ use super::{
 };
 use crate::begins::{Kind, Work};
 use crate::card::Card;
+use crate::due::delivering;
 use crate::flow::Flow;
 use crate::machine::now;
 use crate::queue::authored;
@@ -81,7 +82,7 @@ impl Flow {
             let load = loads[usize::from(lane == BUILD)];
             let fits = held.fits(lane, load) && load.queued == 0;
             let fits = fits || (!held.closed && (answers || own == Some(lane)));
-            if fits && work.after <= now() {
+            if fits && !delivering(card) && work.after <= now() {
                 starting::begin(card, (&work.words(), &work.images), lane);
                 return Some(work);
             }
