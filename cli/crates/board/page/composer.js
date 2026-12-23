@@ -360,7 +360,7 @@ function createComposer(options) {
     local.effort = options.effort?.() || local.effort;
     const card = task();
     const agent = beside();
-    const placeholder = agent ? (agent.gone ? t("{} has ended", agent.name) : t("Message {}", agent.name)) : placeholderOf({ card, review: Boolean(options.review?.()), running: running(), plan: planWaits(card), reply: Boolean(options.reply?.()) }, brand.title);
+    const placeholder = agent ? (agent.gone ? t("{} has ended", agent.name) : t("Message {}", agent.name)) : placeholderOf({ card, review: Boolean(options.review?.()), running: running(), plan: planWaits(card), draws: Boolean(card && pendingAsk(card)?.drawing), reply: Boolean(options.reply?.()) }, brand.title);
     if (textarea.placeholder !== placeholder) {
       textarea.placeholder = placeholder;
       textarea.setAttribute("aria-label", placeholder);

@@ -15,6 +15,12 @@ export function pendingAsk(card, from = null) {
   return null;
 }
 
+export function questionOf(card, ask) {
+  const drawn = ask.drawing ? card.items.find((item) => item.id === ask.drawing)?.input : null;
+  const open = drawn?.decisions?.[drawn.picks.indexOf(null)]?.name;
+  return open || ask.questions?.[0]?.text || t("Has a question");
+}
+
 const READ = { tabindex: "0" };
 
 function lines(text) {

@@ -38,8 +38,9 @@ export function actionsFor(card) {
   return list;
 }
 
-export function placeholderOf({ card, review, running, reply, plan }, name) {
+export function placeholderOf({ card, review, running, reply, plan, draws = false }, name) {
   if (!card) return t("Describe a task");
+  if (draws) return t("Ask for another idea");
   if (plan) return t("What should change?");
   if (reply) return t("Reply to {}", nameOf(card));
   if (review) return t("Note for {}", name);

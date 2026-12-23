@@ -1,5 +1,6 @@
 use crate::card::{Card, LEFT, spoken};
 use crate::clock;
+use crate::drawing;
 use crate::exits::settled;
 use crate::fixing::dropped;
 use crate::jobs::lost;
@@ -10,6 +11,7 @@ use json::Value;
 pub fn woken(mut card: Card) -> Card {
     clock::woken(&mut card.0);
     let planned = card.is("state", "waiting") && card.is("planState", "pending");
+    let planned = planned || drawing::rests(&card);
     let unheard = starting::left(&mut card);
     let working = (card.works() && !planned) || unheard;
     if working {
@@ -18,7 +20,10 @@ pub fn woken(mut card: Card) -> Card {
     if card.is("state", "waiting") && !planned && !working {
         card.say("state", "idle");
     }
-    card.items_with(|items| settled(items));
+    match drawing::rests(&card) {
+        true => drawing::woken(&mut card, |items| settled(items)),
+        false => card.items_with(|items| settled(items)),
+    }
     opinion::woken(&mut card);
     dropped(&mut card);
     lost(&mut card);

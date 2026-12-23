@@ -78,6 +78,44 @@ pub const ALL: &[Action] = &[
         ],
     ),
     tool(
+        "POST /api/cards/:id/drawing",
+        "pick_in_drawing",
+        APPROVES,
+        "Pick an option of the screen a task's agent drew while planning. The last pick answers it.",
+        &[
+            TASK,
+            must(
+                "item",
+                Kind::Text,
+                "The id of the DrawScreen item, from get_task",
+            ),
+            must(
+                "decision",
+                Kind::Whole,
+                "The decision's place in it, from 0",
+            ),
+            must(
+                "option",
+                Kind::Whole,
+                "The option's place in that decision, from 0",
+            ),
+        ],
+    ),
+    tool(
+        "GET /api/cards/:id/drawing",
+        "get_drawing",
+        READS,
+        "Read the HTML of a screen a task's agent drew while planning.",
+        &[
+            TASK,
+            query(
+                "name",
+                Kind::Text,
+                "The drawing named in the item, from get_task",
+            ),
+        ],
+    ),
+    tool(
         "POST /api/cards/:id/deliver",
         "open_pull_request",
         APPROVES,

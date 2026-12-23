@@ -1,3 +1,4 @@
+import { questionOf } from "./asking.js";
 import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, troubleOf } from "./pulls.js";
 import { placeOf, placeSaid, queued, resumed } from "./lanes.js";
 import { awaited, made } from "./made.js";
@@ -29,7 +30,7 @@ export function said(card) {
     if (dialog) return dialog.dialog?.title || t("Needs your answer");
     const asked = [...card.items].reverse().find((item) => item.kind === "ask" && item.status === "pending");
     if (asked?.ask === "permission") return t("Asks to use {}", asked.tool);
-    if (asked?.ask === "question") return asked.questions?.[0]?.text || t("Has a question");
+    if (asked?.ask === "question") return questionOf(card, asked);
     return t("Plan ready");
   }
   if (card.state === "running") {

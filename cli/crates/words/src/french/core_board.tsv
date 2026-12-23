@@ -280,3 +280,9 @@ its files are over 60 MB together	ses fichiers dépassent 60 Mo au total
 {} is not a file of the task's results	{} n'est pas un fichier des résultats de la tâche
 {} is too big	{} est trop volumineux
 this task delivers a finished piece, not a change to the application	cette tâche livre une pièce finie, pas une modification de l'application
+pick what is still open in the drawing before accepting the plan	choisissez ce qui reste ouvert dans le dessin avant d'approuver le plan
+that drawing was already replaced or its plan is being built	ce dessin a déjà été remplacé ou son plan est en construction
+name the decision and the option	indiquez la décision et l'option
+no such drawing	ce dessin n'existe pas
+name a decision of the drawing	indiquez une décision du dessin
+name one of the options of that decision	indiquez une des options de cette décision

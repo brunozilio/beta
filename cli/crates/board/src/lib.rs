@@ -23,6 +23,7 @@ mod delivery;
 mod deployments;
 mod deploys;
 mod dialogs;
+mod drawing;
 mod due;
 mod ending;
 mod events;

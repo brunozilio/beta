@@ -51,10 +51,11 @@ const ANYONE: [&str; 7] = [
     "PUT /api/squad",
     "PUT /api/profile/email",
 ];
-const APPROVER: [&str; 9] = [
+const APPROVER: [&str; 10] = [
     "POST /api/cards/:id/reviewed",
     "POST /api/cards/:id/plan",
     "POST /api/cards/:id/answer",
+    "POST /api/cards/:id/drawing",
     "POST /api/cards/:id/threads",
     "POST /api/cards/:id/comments",
     "PATCH /api/cards/:id/comments",

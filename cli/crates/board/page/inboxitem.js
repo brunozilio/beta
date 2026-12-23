@@ -1,7 +1,8 @@
 import { h, icon, ago, replace } from "./dom.js";
 import { api, attempt, open, state } from "./app.js";
-import { alwaysOf, answersOf, permissionShown, questionCard, whyAsked } from "./asking.js";
+import { alwaysOf, answersOf, permissionShown, questionCard, questionOf, whyAsked } from "./asking.js";
 import { docOf, loadDiff } from "./diffs.js";
+import { drawingOf, drawingView } from "./drawing.js";
 import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
@@ -48,7 +49,7 @@ const DONE = {
 export function metaOf(item) {
   if (item.done === "snoozed") return t("Snoozed until {}", new Date(item.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }));
   if (item.done) return DONE[item.done]();
-  if (item.kind === "question") return item.ask.questions?.[0]?.text || t("Has a question");
+  if (item.kind === "question") return questionOf(item.card, item.ask);
   if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
   if (item.kind === "plan") return t("Plan ready");
   if (item.kind === "result") return awaited(item.card) === "approve" ? t("Ready to approve") : t("Needs your answer");
@@ -89,6 +90,8 @@ function permission(item, held) {
 }
 
 function question(item, held) {
+  const drawn = item.ask.drawing && drawingOf(item.card);
+  if (drawn) return drawingView(item.card, drawn, { again: (held.again ||= new Set()), settle: held.settle });
   const kept = (held.question ||= { picked: [], others: [] });
   const submit = () => held.settle(() => answer(item, { answers: answersOf(item.ask, kept.picked, kept.others) }));
   return questionCard(

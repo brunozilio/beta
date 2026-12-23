@@ -14,7 +14,7 @@ pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
 const CHANGED: [&str; 6] = ["title", "model", "effort", "tiers", "assignee", "priority"];
-const PLAIN: [(&str, &str); 28] = [
+const PLAIN: [(&str, &str); 29] = [
     ("POST /api/server/update", "update start"),
     ("POST /api/server/update/now", "update hurry"),
     ("DELETE /api/server/update", "update cancel"),
@@ -41,6 +41,7 @@ const PLAIN: [(&str, &str); 28] = [
     ("DELETE /api/cards/:id/job", "job stop"),
     ("POST /api/cards/:id/agent", "agent message"),
     ("DELETE /api/cards/:id/agent", "agent stop"),
+    ("POST /api/cards/:id/drawing", "drawing pick"),
     ("POST /api/cards/:id/probe", "task check"),
     ("PUT /api/cards/:id/brief", "task brief"),
 ];

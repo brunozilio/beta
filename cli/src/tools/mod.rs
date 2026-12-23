@@ -7,6 +7,7 @@ pub mod coauthor;
 pub mod code;
 pub mod connector;
 pub mod cron;
+pub mod draw_screen;
 mod edit_file;
 pub mod environment;
 mod find;

@@ -191,6 +191,9 @@ impl Board {
         if words.is_empty() && images.is_empty() {
             return Err(refuse(400, "write a message first"));
         }
+        if self.redraws(call, card, &words) && images.is_empty() {
+            return self.shown(call.id);
+        }
         let effort = effort(&call.body).unwrap_or(card.text("effort"));
         let shelf = (self.flow.data.as_path(), call.id);
         let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
