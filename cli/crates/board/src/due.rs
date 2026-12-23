@@ -66,6 +66,10 @@ pub fn turning(card: &Card) -> bool {
     due(card).is_some_and(|due| text(due, "kind") == TURN)
 }
 
+pub fn delivering(card: &Card) -> bool {
+    due(card).is_some_and(|due| text(due, "kind") == DELIVERY)
+}
+
 pub fn owed(card: &Card) -> bool {
     due(card).is_some() || (card.is("state", "idle") && starts(card))
 }
@@ -166,15 +170,16 @@ impl Flow {
                 dropped(card);
             }
         });
+        self.admits();
     }
 
     pub(crate) fn followed_up(&self, id: &str, ended: &Ended) {
+        let _errand = self.errands.begin(id);
         let which = self.store.edit(id, |card| {
             due(card).map_or(String::new(), |due| text(due, "id").to_string())
         });
         self.turned(id, ended);
         self.paid(id, &which.unwrap_or_default());
-        self.admits();
         self.read_due(id);
     }
 

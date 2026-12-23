@@ -179,7 +179,8 @@ impl Flow {
     pub(crate) fn opens_pulls(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         let now = print(&tasks::changes(&self.programs, &card));
-        if over(&card) && now != told(&card, PRINT) {
+        let works = matches!(card.text("state"), "running" | "waiting");
+        if unopened(&card) && read(&card) && (works || now != told(&card, PRINT)) {
             self.store
                 .changed((id, false), |card| owe(card, READING, object(Vec::new())));
             return Ok(());
@@ -202,7 +203,9 @@ impl Flow {
         };
         self.store.put(id);
         self.background(id, move |flow, id| {
-            let _ = flow.opens_pulls(id);
+            if flow.card(id).is_ok_and(|card| publishable(&card)) {
+                let _ = flow.opens_pulls(id);
+            }
             flow.paid(id, &which);
             flow.read_due(id);
             Ok(())

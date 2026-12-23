@@ -1,6 +1,7 @@
 use crate::asks::pending;
 use crate::begins::Work;
 use crate::card::Card;
+use crate::due::delivering;
 use crate::events::pending_dialog;
 use crate::machine::now;
 use crate::people::Person;
@@ -54,7 +55,8 @@ fn due(held: &Value) -> bool {
 }
 
 fn waiting_in(card: &Card, lane: &str) -> bool {
-    waits(card).is_some_and(|held| text(held, "name") == lane && due(held))
+    let waits = waits(card).is_some_and(|held| text(held, "name") == lane && due(held));
+    waits && !delivering(card)
 }
 
 pub fn left(card: &mut Card) -> bool {
