@@ -1,6 +1,6 @@
 use crate::keys::{Chord, Modifier};
 use crate::port::{Pointer, Target};
-use apple::quartz::{self, Point, Sent};
+use apple::quartz::{self, Point, Rect, Sent};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -8,6 +8,9 @@ const RETURN: u16 = 36;
 const TAB: u16 = 48;
 const DOUBLE: Duration = Duration::from_millis(500);
 const BETWEEN: Duration = Duration::from_millis(3);
+const SWITCH: Duration = Duration::from_secs(1);
+const LOOK: Duration = Duration::from_millis(10);
+const NOT_IN_FRONT: &str = "that application did not come to the front, so nothing more was sent";
 
 const LETTERS: &str = "asdfghjklqwertyuiopzxcvbnm1234567890-=[]\\;',./`";
 const CODES: [u16; 47] = [
@@ -68,10 +71,33 @@ fn receiver(target: Target) -> Option<i32> {
     (!target.foreground).then(|| i32::try_from(target.window.pid).unwrap_or(0))
 }
 
-fn front(target: Target) {
-    if target.foreground {
-        quartz::activate(i32::try_from(target.window.pid).unwrap_or(0));
+fn leads(target: Target, at: Option<Point>) -> bool {
+    let holds = |bounds: Rect| {
+        at.is_none_or(|at| {
+            let (x, y) = (at.x - bounds.origin.x, at.y - bounds.origin.y);
+            (0.0..bounds.width).contains(&x) && (0.0..bounds.height).contains(&y)
+        })
+    };
+    let listed = quartz::windows();
+    let first = listed
+        .iter()
+        .find(|each| each.layer == 0 && holds(each.bounds));
+    first.is_some_and(|each| each.pid.unsigned_abs() == target.window.pid)
+}
+
+fn front(target: Target) -> Result<(), String> {
+    if !target.foreground {
+        return Ok(());
     }
+    quartz::activate(i32::try_from(target.window.pid).unwrap_or(0));
+    let since = Instant::now();
+    while !leads(target, None) {
+        if since.elapsed() > SWITCH {
+            return Err(NOT_IN_FRONT.to_string());
+        }
+        thread::sleep(LOOK);
+    }
+    Ok(())
 }
 
 fn button(number: u8) -> (u32, [u32; 3]) {
@@ -88,11 +114,15 @@ pub fn pointed(
     at: (i32, i32),
     (act, held): (Pointer, &[Modifier]),
 ) -> Result<(), String> {
-    front(target);
+    front(target)?;
     let point = Point {
         x: f64::from(at.0),
         y: f64::from(at.1),
     };
+    let aimed = matches!(act, Pointer::Press(_) | Pointer::Scroll(..));
+    if target.foreground && aimed && !leads(target, Some(point)) {
+        return Err("another window covers that point, so nothing was sent".to_string());
+    }
     let to = receiver(target);
     let window = u32::try_from(target.window.id).unwrap_or(0);
     let mouse = |kind, number, clicks| Sent::Mouse {
@@ -145,7 +175,7 @@ fn code(name: &str) -> Option<(u16, bool)> {
 
 pub fn keyed(target: Target, chord: &Chord, down: bool) -> Result<(), String> {
     if down {
-        front(target);
+        front(target)?;
     }
     let (code, spelled) =
         code(&chord.key).ok_or_else(|| format!("there is no key named {:?}", chord.key))?;
@@ -158,10 +188,13 @@ pub fn keyed(target: Target, chord: &Chord, down: bool) -> Result<(), String> {
 }
 
 pub fn typed(target: Target, text: &str) -> Result<(), String> {
-    front(target);
+    front(target)?;
     let to = receiver(target);
     let mut room = [0; 4];
     for letter in text.chars().filter(|each| *each != '\r') {
+        if target.foreground && !leads(target, None) {
+            return Err(NOT_IN_FRONT.to_string());
+        }
         let (code, spelled) = match letter {
             '\n' => (RETURN, None),
             '\t' => (TAB, None),

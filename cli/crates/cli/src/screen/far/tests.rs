@@ -89,6 +89,19 @@ fn the_computer_is_the_one_of_who_commands_and_follows_that_person_back() {
 }
 
 #[test]
+fn who_commands_and_drops_before_a_first_call_reaches_nobody() {
+    let screen = screen();
+    let far = knowing(&screen);
+    joined(&screen, 1, true);
+    joined(&screen, 11, true);
+    screen.command_from(Some(1));
+    assert_eq!(far.whose(Can::Compute), Whose::Phone(1));
+    screen.command_from(Some(11));
+    screen.mirrors.heard(Phone::Left { phone: 11 });
+    assert_eq!(far.whose(Can::Compute), Whose::Nobody);
+}
+
+#[test]
 fn a_person_without_a_computer_never_borrows_another_ones() {
     let screen = screen();
     let far = knowing(&screen);

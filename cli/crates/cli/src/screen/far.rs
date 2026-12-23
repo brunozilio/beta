@@ -122,8 +122,8 @@ impl<W: Write + Send + 'static> Far<W> {
 
     fn returned(&self, commander: u64, can: Can) -> Option<u64> {
         let last = lock(&self.last).clone()?;
-        let (_, person) = last;
-        if self.mirrors.find(commander).is_some() {
+        let (known, person) = last;
+        if known != commander || self.mirrors.find(commander).is_some() {
             return None;
         }
         let mut same = self.mirrors.ready().into_iter().map(|each| each.phone);

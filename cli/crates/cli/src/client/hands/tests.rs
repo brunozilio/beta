@@ -59,6 +59,17 @@ impl Desktop for Bare {
 }
 
 #[test]
+fn a_cancelled_browser_question_is_asked_again() {
+    let hands = Hands::default();
+    let hand = hands.browsing(&std::env::temp_dir().join("hands-browser-never-made"));
+    let gone = AtomicBool::new(true);
+    for _ in 0..2 {
+        assert_eq!(hand("tabs_context_mcp", "{}", &gone).0, 403);
+        assert!(hands.pending().is_some(), "the person was not asked");
+    }
+}
+
+#[test]
 fn approval_waits_for_this_terminal_and_a_withdrawn_request_is_denied() {
     let hands = Hands::default();
     let hand = hands.computing_with(|| Ok(Desk::new(Box::new(Bare))));

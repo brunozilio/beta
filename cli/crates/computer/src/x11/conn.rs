@@ -21,6 +21,7 @@ pub struct Conn {
     made: u32,
     sequence: u16,
     pub events: VecDeque<[u8; 32]>,
+    pub borrowed: Vec<u8>,
     atoms: HashMap<String, u32>,
     extensions: HashMap<&'static str, Option<u8>>,
 }
@@ -105,6 +106,7 @@ impl Conn {
             made: 0,
             sequence: 0,
             events: VecDeque::new(),
+            borrowed: Vec::new(),
             atoms: HashMap::new(),
             extensions: HashMap::new(),
         })

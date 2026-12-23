@@ -8,6 +8,7 @@ const RETURN: u32 = 0xff0d;
 const TAB: u32 = 0xff09;
 const UNICODE: u32 = 0x0100_0000;
 const REMAPPED: Duration = Duration::from_millis(20);
+const SETTLED: Duration = Duration::from_millis(200);
 
 const NAMED: [(&str, u32); 22] = [
     ("return", RETURN),
@@ -93,16 +94,37 @@ pub fn code(conn: &mut Conn, symbol: u32) -> Result<Code, String> {
     let spare = (0..usize::from(count))
         .rev()
         .find(|at| symbols(*at).all(|offset| u32_at(&reply, offset) == 0));
-    let spare = spare
-        .map(key)
-        .ok_or("the keyboard map has no free key for that character")?;
-    let mut change = Request::new(100, 1);
-    change.u8(spare).u8(2).u16(0).u32(symbol).u32(symbol);
-    conn.send(change)?;
+    let Some(spare) = spare.map(key) else {
+        if conn.borrowed.is_empty() {
+            return Err("the keyboard map has no free key for that character".to_string());
+        }
+        restore(conn)?;
+        return code(conn, symbol);
+    };
+    mapped(conn, spare, symbol)?;
+    conn.borrowed.push(spare);
     conn.flush()?;
     thread::sleep(REMAPPED);
     Ok(Code {
         key: spare,
         shifted: false,
     })
+}
+
+fn mapped(conn: &mut Conn, key: u8, symbol: u32) -> Result<(), String> {
+    let mut change = Request::new(100, 1);
+    change.u8(key).u8(2).u16(0).u32(symbol).u32(symbol);
+    conn.send(change)
+}
+
+pub fn restore(conn: &mut Conn) -> Result<(), String> {
+    if conn.borrowed.is_empty() {
+        return Ok(());
+    }
+    conn.flush()?;
+    thread::sleep(SETTLED);
+    for key in std::mem::take(&mut conn.borrowed) {
+        mapped(conn, key, 0)?;
+    }
+    conn.flush()
 }

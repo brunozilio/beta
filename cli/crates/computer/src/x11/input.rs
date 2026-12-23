@@ -4,6 +4,12 @@ use super::windows::translated;
 use super::wire::Request;
 use crate::keys::{Chord, Modifier};
 use crate::port::{Pointer, Target};
+use std::thread;
+use std::time::{Duration, Instant};
+
+const SWITCH: Duration = Duration::from_secs(1);
+const LOOK: Duration = Duration::from_millis(10);
+const NOT_IN_FRONT: &str = "that application did not come to the front, so nothing more was sent";
 
 const KEY_PRESS: u8 = 2;
 const KEY_RELEASE: u8 = 3;
@@ -83,7 +89,34 @@ fn activate(conn: &mut Conn, window: u32) -> Result<(), String> {
     request.u32(window).u32(active);
     request.u32(2).u32(0).u32(0).u32(0).u32(0);
     conn.send(request)?;
-    conn.flush()
+    conn.flush()?;
+    let since = Instant::now();
+    while !active_is(conn, window)? {
+        if since.elapsed() > SWITCH {
+            return Err(NOT_IN_FRONT.to_string());
+        }
+        thread::sleep(LOOK);
+    }
+    Ok(())
+}
+
+fn active_is(conn: &mut Conn, window: u32) -> Result<bool, String> {
+    let root = conn.root;
+    let active = conn.numbers(root, "_NET_ACTIVE_WINDOW")?;
+    Ok(active.first() == Some(&window))
+}
+
+fn under(conn: &mut Conn, window: u32, at: (i32, i32)) -> Result<bool, String> {
+    let root = conn.root;
+    let mut found = root;
+    for _ in 0..DEPTH {
+        let (_, child) = translated(conn, (root, found), at)?;
+        if child == 0 || child == window {
+            return Ok(child == window);
+        }
+        found = child;
+    }
+    Ok(false)
 }
 
 fn buttons(act: Pointer) -> Vec<(u8, u8)> {
@@ -110,6 +143,10 @@ pub fn pointed(
     let window = target.window.id as u32;
     if target.foreground {
         activate(conn, window)?;
+        let aimed = matches!(act, Pointer::Press(_) | Pointer::Scroll(..));
+        if aimed && !under(conn, window, at)? {
+            return Err("another window covers that point, so nothing was sent".to_string());
+        }
         let keys = modifier_codes(conn, held)?;
         for code in &keys {
             fake(conn, (KEY_PRESS, *code), at)?;
@@ -187,15 +224,27 @@ pub fn keyed(conn: &mut Conn, target: Target, chord: &Chord, down: bool) -> Resu
     let symbol = keysyms::named(&chord.key)
         .ok_or_else(|| format!("there is no key named {:?}", chord.key))?;
     let code = keysyms::code(conn, symbol)?;
-    tapped(conn, target, (code, &chord.held), down)?;
-    conn.flush()
+    let sent = tapped(conn, target, (code, &chord.held), down).and_then(|()| conn.flush());
+    if !down || sent.is_err() {
+        keysyms::restore(conn)?;
+    }
+    sent
 }
 
 pub fn typed(conn: &mut Conn, target: Target, text: &str) -> Result<(), String> {
     if target.foreground {
         activate(conn, target.window.id as u32)?;
     }
+    let sent = spelled(conn, target, text);
+    keysyms::restore(conn)?;
+    sent
+}
+
+fn spelled(conn: &mut Conn, target: Target, text: &str) -> Result<(), String> {
     for letter in text.chars().filter(|each| *each != '\r') {
+        if target.foreground && !active_is(conn, target.window.id as u32)? {
+            return Err(NOT_IN_FRONT.to_string());
+        }
         let code = keysyms::code(conn, keysyms::of(letter))?;
         tapped(conn, target, (code, &[]), true)?;
         tapped(conn, target, (code, &[]), false)?;

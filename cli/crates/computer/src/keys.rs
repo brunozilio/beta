@@ -54,9 +54,15 @@ pub fn chord(text: &str) -> Result<Chord, String> {
 impl Chord {
     pub fn system(&self) -> bool {
         let has = |wanted| self.held.contains(&wanted);
-        let key = self.key.to_ascii_lowercase();
-        if has(Modifier::Super) {
-            return matches!(key.as_str(), "q" | "tab" | "space" | "h" | "m" | "`" | "l");
+        let key = match self.key.to_ascii_lowercase().as_str() {
+            " " => "space".to_string(),
+            "esc" => "escape".to_string(),
+            other => other.to_string(),
+        };
+        let leaves = matches!(key.as_str(), "q" | "tab" | "space" | "h" | "m" | "`" | "l");
+        let forces = has(Modifier::Alt) && key == "escape";
+        if has(Modifier::Super) && (leaves || forces) {
+            return true;
         }
         if has(Modifier::Alt) && matches!(key.as_str(), "tab" | "f4" | "f2") {
             return true;

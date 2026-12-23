@@ -21,6 +21,9 @@ fn keys_that_leave_the_application_are_system_keys() {
         "ctrl+alt+Delete",
         "ctrl+alt+F2",
         "super+l",
+        "ctrl+alt+esc",
+        "super+ ",
+        "cmd+alt+escape",
     ] {
         assert!(chord(each).unwrap().system(), "{each}");
     }

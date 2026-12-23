@@ -107,8 +107,11 @@ impl Hands {
         Arc::new(move |name, body, stop| {
             let input = json::parse(body).unwrap_or(Value::Null);
             let mut allowed = allowed.lock().unwrap_or_else(PoisonError::into_inner);
-            let yes = *allowed
-                .get_or_insert_with(|| put(&to, desktop::browser_question(), stop) == Some(0));
+            if allowed.is_none() {
+                let picked = put(&to, desktop::browser_question(), stop);
+                *allowed = picked.map(|at| at == 0);
+            }
+            let yes = *allowed == Some(true);
             drop(allowed);
             if !yes {
                 return refused("the person did not allow their browser on this computer");

@@ -31,6 +31,7 @@ fn answered(request: &[u8]) -> Option<Vec<u8>> {
         20 => reply(32, &[]),
         40 | 98 => reply(1, &[]),
         73 => reply(24, &[1, 2, 3, 0, 4, 5, 6, 0]),
+        101 => reply(2, &[0x61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
         _ => return None,
     };
     match request[0] {
@@ -131,6 +132,33 @@ fn a_background_click_goes_to_the_window_and_never_moves_the_real_pointer() {
             .iter()
             .all(|request| !matches!(request[0], 41 | 42))
     );
+}
+
+#[test]
+fn a_borrowed_key_is_given_back_after_the_text() {
+    let (mut conn, seen) = server();
+    let target = Target {
+        window: &window(),
+        foreground: false,
+    };
+    input::typed(&mut conn, target, "é").unwrap();
+    let requests = seen.lock().unwrap().clone();
+    let changes: Vec<&Vec<u8>> = requests.iter().filter(|each| each[0] == 100).collect();
+    assert_eq!(changes.len(), 2);
+    assert_eq!((changes[0][4], u32_at(changes[0], 8)), (9, 0xe9));
+    assert_eq!((changes[1][4], u32_at(changes[1], 8)), (9, 0));
+}
+
+#[test]
+fn nothing_is_typed_when_the_window_does_not_come_to_the_front() {
+    let (mut conn, seen) = server();
+    let target = Target {
+        window: &window(),
+        foreground: true,
+    };
+    assert!(input::typed(&mut conn, target, "a").is_err());
+    let requests = seen.lock().unwrap().clone();
+    assert!(requests.iter().all(|each| each[0] != 101));
 }
 
 #[test]
