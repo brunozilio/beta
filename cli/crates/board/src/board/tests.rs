@@ -2651,8 +2651,15 @@ fn shipped(folder: &Scratch, board: &Arc<Board>, left: &str) -> (Arc<Board>, Str
             run(&["git", "commit", "-q", "-m", "late"]);
         }
         "squashed" => {
-            let branch = "task/task-000000-ship-it";
-            run(&["git", "push", "-q", "origin", "--delete", branch]);
+            let card = board.flow.card(&id).unwrap();
+            run(&[
+                "git",
+                "push",
+                "-q",
+                "origin",
+                "--delete",
+                card.text("branch"),
+            ]);
         }
         _ => {}
     }
