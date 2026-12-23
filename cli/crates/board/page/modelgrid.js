@@ -24,9 +24,9 @@ export function wholeName(tier) {
   return [...new Set([STAGE_NAMES[stage](), tierName(tier)])].join(", ");
 }
 
-function usualFor({ shared, base }, tier) {
+function usualFor({ model, shared, base }, tier) {
   if (tier === "review") return [shared?.review, { model: OFF }];
-  if (tier === "execute") return [shared?.execute, base];
+  if (tier === "execute") return [shared?.execute, base, { model }];
   return [shared?.[tier], shared?.small, { effort: SMALL_EFFORT }];
 }
 
@@ -119,7 +119,7 @@ function createRow(tier, now, choose, usual) {
 
   function list() {
     const chosen = chosenFor(now(), tier);
-    const given = chosenFor({ shared: now().shared, base: now().base }, tier).model;
+    const given = chosenFor({ ...now(), tiers: {} }, tier).model;
     const standard = { label: t("Default"), side: given === OFF ? t("No model") : given ? modelLabel(given) : "", on: !chosen.own, run: () => pick({ model: "", effort: "" }) };
     const forget = { label: t("Clear default"), run: () => usual.clear(tier) };
     const none = { label: t("No model"), on: chosen.own && chosen.model === OFF, run: () => pick({ model: OFF, effort: "" }) };

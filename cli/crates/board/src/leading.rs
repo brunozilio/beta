@@ -40,7 +40,11 @@ impl Led {
         let build = |name: &str, main: &str| {
             first([part(own, EXECUTE, name), part(shared, EXECUTE, name), main])
         };
-        let execute = (build("model", &usual.model), build("effort", &usual.effort));
+        let main = match usual.model.as_str() {
+            "" => card.text("model"),
+            model => model,
+        };
+        let execute = (build("model", main), build("effort", &usual.effort));
         let (model, effort) = match built {
             true => execute.clone(),
             false => (
