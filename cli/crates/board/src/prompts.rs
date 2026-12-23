@@ -5,6 +5,7 @@ use crate::resuming::building;
 use crate::value::text;
 use json::Value;
 
+pub const AFTER: &str = "The server restarted while you were working and cut your turn. Check how things really are before you continue: look at the files you were changing, since an edit or a command may have stopped halfway, and count every background command you had started as gone, starting again only what is still needed. A permission or a question left without an answer was not granted: ask again. Then carry on from where you stopped, without repeating what is already done.";
 pub const NOTED: &str = "- Noted by an earlier agent: ";
 pub const LOOK: &str = "Look at the attached image.";
 const REMEMBER: &str = "When you learn a lasting fact about the project that the next task will need (an AWS account or profile, an environment, a service address, a convention), write it on its own line as `remember: <fact>` in your final answer; the board saves it to the project. Never write a secret there.";

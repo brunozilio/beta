@@ -118,6 +118,7 @@ impl Board {
             roster,
             readers: Arc::default(),
             errands: Arc::default(),
+            interrupted: Arc::default(),
             people: Arc::clone(&people),
         });
         flow.runner.agents.kept_in(flow.data.join("agents"));
@@ -155,7 +156,9 @@ impl Board {
         self.connect(settings.jira.clone());
         self.console.start(&settings.effort)?;
         self.flow.reckon();
+        let cut = self.flow.interrupted();
         self.flow.recover();
+        self.flow.carries_on(cut);
         let (flow, console) = (self.flow.clone(), self.console.clone());
         let mine = Arc::clone(&self.mine);
         thread::spawn(move || {
@@ -163,6 +166,7 @@ impl Board {
             let mut beat = Instant::now();
             while stopped.recv_timeout(TICK) == Err(RecvTimeoutError::Timeout) {
                 flow.follow();
+                flow.carry_on();
                 if beat.elapsed() < REFRESH {
                     continue;
                 }

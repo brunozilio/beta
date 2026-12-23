@@ -232,3 +232,9 @@ test("the priority glyph is three dashes for none, a filled mark for urgent and 
   assert.equal(lit("medium"), 2);
   assert.equal(lit("low"), 1);
 });
+
+test("a task the restart cut and that waits for its turn is queued, not failed nor paused", () => {
+  const view = viewOf(card({ column: "working", state: "idle", interrupted: { note: "n" } }));
+  assert.deepEqual([view.kind, view.lead, view.needs], ["idle", "Queued", false]);
+  assert.equal(viewOf(card({ column: "working", state: "running", interrupted: { note: "n" } })).kind, "work");
+});
