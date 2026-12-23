@@ -96,6 +96,22 @@ test("trying again takes the model chosen last: the arrow's, then the review mod
   assert.equal(againWith(card("kiro:auto", failed({ id: "o2" })), picked), "kiro:auto");
 });
 
+test("the model picked with the arrow is forgotten once it may no longer read, and the review model that wrote the task is not", () => {
+  const opinion = { id: "o1", state: "failed", model: "kiro:auto", by: { id: "ana" } };
+  const picked = (review, model) => {
+    const card = { opinion, tiers: { review: { model: review } } };
+    const doc = { diff: "x", readers: ["kiro:auto", "grok:grok-4.5"] };
+    keepAgain(card, doc, model);
+    assert.equal(againWith(card, doc), model);
+    return (readers) => againWith(card, Object.assign(doc, { readers }));
+  };
+  const other = picked("off", "grok:grok-4.5");
+  assert.equal(other(["kiro:auto"]), "kiro:auto");
+  assert.equal(other(["kiro:auto", "grok:grok-4.5"]), "kiro:auto");
+  assert.equal(picked("off", "grok:grok-4.5")(["openai:gpt-5"]), "");
+  assert.equal(picked("a:wrote", "a:wrote")(["kiro:auto"]), "a:wrote");
+});
+
 test("a failed reading may go to the review model that wrote the task or to the only other one, and back", () => {
   globalThis.localStorage = { getItem: () => null };
   const opinion = { id: "o1", state: "failed", model: "a:wrote", by: { id: "server" }, error: "busy" };

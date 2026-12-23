@@ -32,8 +32,9 @@ export function keepAgain(card, doc, model) {
 export function againWith(card, doc) {
   const { opinion } = card;
   const reviewer = reviewerOf(card);
-  if (doc.again?.opinion !== opinion.id || doc.again.reviewer !== reviewer) doc.again = null;
-  if (doc.again) return doc.again.model;
+  const { again } = doc;
+  if (again?.opinion === opinion.id && again.reviewer === reviewer && offeredTo(card, doc).includes(again.model)) return again.model;
+  doc.again = null;
   if (reviewer && (alone(opinion) || opinion.review)) return reviewer;
   return doc.readers.includes(opinion.model) ? opinion.model : "";
 }
