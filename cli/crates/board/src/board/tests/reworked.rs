@@ -233,6 +233,15 @@ fn an_agent_cut_off_after_changing_code_leaves_a_done_task_in_done() {
 }
 
 #[test]
+fn a_failed_agent_that_is_cut_off_leaves_the_task_where_it_was() {
+    let task = Task::delivered("reworked-halted-failed");
+    task.told("stumble");
+    task.reaches("working", "failed");
+    task.board.flow.runner.halt(&task.id);
+    assert!(task.card().is("column", "review"));
+}
+
+#[test]
 fn a_background_agent_that_resumes_takes_the_task_to_build_and_back() {
     let task = Task::delivered("reworked-carried");
     task.told("/reawaken");
