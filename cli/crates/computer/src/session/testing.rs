@@ -73,6 +73,9 @@ impl Desktop for Fake {
             menu.owner = Some(2);
             open.push(menu);
         }
+        if lines.iter().any(|line| line == "shown") {
+            open.push(window(5, "Bank", (0, 0)));
+        }
         Ok(open)
     }
 

@@ -84,6 +84,26 @@ fn an_open_menu_is_on_top_of_its_window_and_the_keys_stay_there() {
 }
 
 #[test]
+fn an_opened_application_gets_the_keys_and_its_new_window_is_on_top() {
+    let (mut desk, log) = desk();
+    let apps = r#"{"apps":["Editor","Bank"],"reason":"x"}"#;
+    call(&mut desk, "request_access", apps).unwrap();
+    call(&mut desk, "left_click", r#"{"coordinate":[10,10]}"#).unwrap();
+    desk.grants.iter_mut().for_each(|grant| {
+        grant.app.id = grant.app.id.to_uppercase();
+    });
+    desk.focus = Some(2);
+    desk.opening = Some("BANK".to_string());
+    taken(&log);
+    let early = call(&mut desk, "type", r#"{"text":"a"}"#);
+    assert!(early.unwrap_err().contains("no window yet"));
+    log.lock().unwrap().push("shown".to_string());
+    call(&mut desk, "type", r#"{"text":"b"}"#).unwrap();
+    assert!(taken(&log).contains(&"text 5 b".to_string()));
+    assert_eq!(desk.order[0], 5);
+}
+
+#[test]
 fn a_batch_runs_in_order_and_stops_at_the_first_failure() {
     let (mut desk, log) = approved(r#"["Editor"]"#);
     let input = r#"{"actions":[{"action":"type","text":"a"},{"action":"left_click","coordinate":[300,200]},{"action":"type","text":"b"}]}"#;

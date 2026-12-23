@@ -28,6 +28,7 @@ pub struct Desk {
     cursor: (i32, i32),
     pressed: Option<u64>,
     focus: Option<u64>,
+    opening: Option<String>,
     display: Option<String>,
 }
 
@@ -63,6 +64,7 @@ impl Desk {
             cursor: (0, 0),
             pressed: None,
             focus: None,
+            opening: None,
             display: None,
         }
     }
@@ -150,17 +152,34 @@ impl Desk {
         let mut windows = self.desktop.windows()?;
         windows.retain(|window| self.grant(&window.app).is_some());
         self.order.retain(|id| windows.iter().any(|w| w.id == *id));
-        for window in &windows {
-            if !self.order.contains(&window.id) {
-                self.order.push(window.id);
-            }
-        }
+        let new: Vec<u64> = windows
+            .iter()
+            .map(|window| window.id)
+            .filter(|id| !self.order.contains(id))
+            .collect();
+        self.focus_opened(&windows, &new);
+        self.order.splice(0..0, new);
         let order = &self.order;
         windows.sort_by_key(|window| {
             let place = order.iter().position(|id| *id == window.id);
             (window.owner.is_none(), place)
         });
         Ok(windows)
+    }
+
+    fn focus_opened(&mut self, windows: &[Window], new: &[u64]) {
+        let Some(app) = &self.opening else {
+            return;
+        };
+        let opened = windows.iter().find(|window| {
+            window.owner.is_none()
+                && new.contains(&window.id)
+                && window.app.eq_ignore_ascii_case(app)
+        });
+        if let Some(window) = opened {
+            self.focus = Some(window.id);
+            self.opening = None;
+        }
     }
 
     fn raise(&mut self, window: u64) {

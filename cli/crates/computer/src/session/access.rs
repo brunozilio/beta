@@ -39,7 +39,9 @@ fn named<'a>(apps: &'a [App], name: &str) -> Option<&'a App> {
 
 impl Desk {
     pub(super) fn grant(&self, app: &str) -> Option<&Grant> {
-        self.grants.iter().find(|grant| grant.app.id == app)
+        self.grants
+            .iter()
+            .find(|grant| grant.app.id.eq_ignore_ascii_case(app))
     }
 
     pub(super) fn approved(&self, name: &str) -> Result<App, String> {
@@ -151,11 +153,16 @@ impl Desk {
         let name = input.get("app").and_then(Value::as_str);
         let app = self.approved(name.ok_or("app is missing")?)?;
         let windows = self.visible()?;
-        let found = windows.iter().find(|window| window.app == app.id);
+        let found = windows
+            .iter()
+            .find(|window| window.app.eq_ignore_ascii_case(&app.id));
         let Some(window) = found else {
             self.desktop.launch(&app)?;
+            self.focus = None;
+            self.opening = Some(app.id);
             return said(format!("opening {}; take a screenshot shortly", app.name));
         };
+        self.opening = None;
         self.raise(window.id);
         self.focus = Some(window.id);
         said(format!("{} is in front for this session", app.name))

@@ -174,12 +174,12 @@ pub fn pointed(
         }
         return conn.flush();
     }
-    let (child, inside) = match conn.dragged {
-        Some((child, _)) => {
-            let root = conn.root;
-            (child, translated(conn, (root, child), at)?.0)
+    let (child, inside) = match held_window(conn, at) {
+        Some(kept) => kept,
+        None => {
+            conn.dragged = None;
+            deepest(conn, window, at)?
         }
-        None => deepest(conn, window, at)?,
     };
     for (kind, button) in buttons(act) {
         let down = conn.dragged.map_or(0, |(_, down)| down);
@@ -201,6 +201,13 @@ pub fn pointed(
         conn.dragged = (down != 0).then_some((child, down));
     }
     conn.flush()
+}
+
+fn held_window(conn: &mut Conn, at: (i32, i32)) -> Option<(u32, (i32, i32))> {
+    let (child, _) = conn.dragged?;
+    let root = conn.root;
+    let (inside, _) = translated(conn, (root, child), at).ok()?;
+    Some((child, inside))
 }
 
 fn modifier_codes(conn: &mut Conn, held: &[Modifier]) -> Result<Vec<u8>, String> {

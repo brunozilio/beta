@@ -54,8 +54,13 @@ impl Desk {
     }
 
     fn keyed(&mut self) -> Result<Window, String> {
-        let focus = self.focus;
         let windows = self.visible()?;
+        if self.opening.is_some() {
+            return Err(
+                "the application just opened has no window yet; take a screenshot shortly".into(),
+            );
+        }
+        let focus = self.focus;
         let found = windows.iter().find(|window| Some(window.id) == focus);
         let first = || windows.iter().find(|window| window.owner.is_none());
         found.or_else(first).cloned().ok_or_else(|| {
@@ -134,6 +139,7 @@ impl Desk {
         }
         self.raise(window.id);
         self.focus = Some(window.id);
+        self.opening = None;
         let how = match self.foreground(&window) {
             true => "done",
             false => {

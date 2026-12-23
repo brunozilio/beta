@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 const ROOT: u32 = 0x100;
+const GONE: u32 = 0xdead;
 
 type Seen = Arc<Mutex<Vec<Vec<u8>>>>;
 
@@ -24,6 +25,9 @@ fn set(reply: &mut [u8], at: usize, value: u32) {
 }
 
 fn answered(request: &[u8]) -> Option<Vec<u8>> {
+    if request[0] == 40 && u32_at(request, 8) == GONE {
+        return Some(vec![0; 32]);
+    }
     let mut made = match request[0] {
         3 => reply(0, &[0; 12]),
         14 => reply(24, &[]),
@@ -180,6 +184,20 @@ fn a_background_drag_moves_with_the_button_held() {
         .map(|each| (u32_at(each, 8), u16_at(each, 40)))
         .collect();
     assert_eq!(told, [(4, 0), (0x2140, 0x100), (8, 0x100), (0x40, 0)]);
+}
+
+#[test]
+fn a_window_destroyed_under_the_button_does_not_keep_the_next_click() {
+    let (mut conn, seen) = server();
+    conn.dragged = Some((GONE, 0x100));
+    let target = Target {
+        window: &window(),
+        foreground: false,
+    };
+    input::pointed(&mut conn, target, (10, 20), (Pointer::Press(1), &[])).unwrap();
+    let requests = seen.lock().unwrap().clone();
+    let sent = requests.iter().find(|each| each[0] == 25).unwrap();
+    assert_eq!((u32_at(sent, 4), u16_at(sent, 40)), (0x200, 0));
 }
 
 #[test]
