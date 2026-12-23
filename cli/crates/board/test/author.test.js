@@ -99,6 +99,22 @@ test("a refused value goes back to the one before", async () => {
   pane.destroy();
 });
 
+test("a refusal that arrives late never takes what is being written in the same field", async () => {
+  let refuse;
+  const { pane, open, fields } = await opened(() => new Promise((done) => (refuse = () => done(null))));
+  open();
+  const [, email] = fields();
+  email.value = "nowhere";
+  email.dispatchEvent(new Event("change"));
+  await settled();
+  email.focus();
+  email.value = "nowhere@exam";
+  refuse();
+  await settled();
+  assert.equal(email.value, "nowhere@exam");
+  pane.destroy();
+});
+
 test("two fields left one after the other never undo each other", async () => {
   const answers = [];
   const { pane, sent, open, fields } = await opened((given) => new Promise((done) => answers.push(() => done({ ...connected, author: given }))));

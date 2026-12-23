@@ -26,7 +26,7 @@ export function kept(name, { type = "text", autocomplete, most, save }) {
     input.setAttribute("aria-busy", "true");
     const done = await save(wanted);
     input.removeAttribute("aria-busy");
-    if (!done) input.value = saved;
+    if (!done && input.value.trim() === wanted) input.value = saved;
   }
   return { input, learn: (value) => ((saved = value), document.activeElement === input && input.value.trim() !== value ? null : (input.value = value)) };
 }
