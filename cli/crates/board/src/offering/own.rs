@@ -167,8 +167,8 @@ impl Board {
         ]))
     }
 
-    fn options(&self, person: &Person) -> Value {
-        let models = self.models_for(person).into_iter().map(string).collect();
+    fn options(&self) -> Value {
+        let models = self.models_for().into_iter().map(string).collect();
         let apart = catalog::kept_apart().into_iter().map(string).collect();
         object(vec![
             ("models", Value::Array(models)),
@@ -191,7 +191,7 @@ impl Board {
             }
             "wait_for_task" => self.waited(person, scope, given),
             "list_squads" => self.squads_told(person, scope),
-            "get_options" => Ok(self.options(person)),
+            "get_options" => Ok(self.options()),
             _ => {
                 let page = format!("{}/#/settings/accounts", scope.address);
                 let mut told = object(vec![("page", string(page))]);

@@ -114,12 +114,8 @@ pub(crate) fn kept(home: &str) -> JsonFiles<'static> {
 pub(crate) fn unlent<'a>(real: &'a dyn Environment, prepared: &Prepared) -> Unlent<'a> {
     let person = personal().filter(|person| !person.manages);
     let lent = person.map(|person| {
-        let providers = person.shared && !person.providers;
         let tools = person.shared && !person.tools;
-        let mut names = Vec::new();
-        if providers {
-            names.extend(prepared.lending.iter().cloned());
-        }
+        let mut names = prepared.lending.to_vec();
         if tools {
             let listed = prepared.config.get("connectors").and_then(Value::as_array);
             names.extend(listed.unwrap_or_default().iter().flat_map(variables));

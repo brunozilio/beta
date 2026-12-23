@@ -163,10 +163,10 @@ impl Board {
     pub(crate) fn patched(&self, call: &Call) -> Told {
         let title = titles::edited(text(&call.body, "title")).map_err(|why| refuse(400, &why))?;
         let model = call.body.get("model").and_then(Value::as_str);
-        let model = model.map(|model| self.chosen_model(call.person, model));
+        let model = model.map(|model| self.chosen_model(model));
         let model = model.transpose()?;
         let tiers = call.body.get("tiers");
-        let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
+        let tiers = tiers.map(|given| self.chosen_tiers(given));
         let priority = asked_priority(&call.body).map_err(|why| refuse(400, &why))?;
         self.flow.store.change(call.id, |card| {
             if let Some(priority) = priority {
@@ -270,7 +270,7 @@ impl Board {
         crate::threads::refreshed(&self.flow.store, call.id, &diff);
         let map = self.flow.remapped(card, &diff);
         let readers = match call.person.is_at_least(Role::Operator) {
-            true => self.readers(card, call.person),
+            true => self.readers(card),
             false => Vec::new(),
         };
         Ok(object(vec![

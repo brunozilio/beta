@@ -234,7 +234,7 @@ impl Flow {
 
 impl Board {
     fn asked_opinion(&self, call: &Call, card: &Card) -> Told {
-        let offered = self.readers(card, call.person);
+        let offered = self.readers(card);
         let given = text(&call.body, "model");
         let model = match given {
             "" => offered.first(),

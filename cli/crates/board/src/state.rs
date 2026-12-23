@@ -7,7 +7,6 @@ use crate::leading::{Led, built};
 use crate::moding;
 use crate::notes::hidden;
 use crate::opinion::ordered;
-use crate::owners::{Allowed, Owner};
 use crate::people::Person;
 use crate::projects::Project;
 use crate::reviewing::review_choice;
@@ -42,28 +41,22 @@ impl Board {
         let _ = self.smalls.set(Value::Object(all.collect()));
     }
 
-    fn known(&self, owner: &Owner) -> Known {
-        let mut models = self.mine.models(owner);
-        let mut listing = models.is_empty() && self.mine.connects(owner);
-        let allowed = Allowed::load(&self.flow.data);
-        if allowed.is_ok_and(|allowed| allowed.to(owner, true).shared) {
-            let lent = self.console.models();
-            listing |= lent.is_empty();
-            models.extend(lent);
-        }
+    fn known(&self) -> Known {
+        let mut models = self.console.models();
+        let listing = models.is_empty();
         let mut seen = HashSet::new();
         models.retain(|model| offered(model) && seen.insert(model.clone()));
         Known { models, listing }
     }
 
-    pub(crate) fn models_for(&self, person: &Person) -> Vec<String> {
-        self.known(&Owner::from(person)).models
+    pub(crate) fn models_for(&self) -> Vec<String> {
+        self.known().models
     }
 
-    pub(crate) fn chosen_model(&self, person: &Person, given: &str) -> Result<String, Refused> {
+    pub(crate) fn chosen_model(&self, given: &str) -> Result<String, Refused> {
         match given {
             "" => Err(refuse(400, NO_MODEL)),
-            given if self.known(&Owner::from(person)).has(given) => Ok(given.to_string()),
+            given if self.known().has(given) => Ok(given.to_string()),
             given => Err(refuse(
                 400,
                 &format!("{given} is not offered by a connected account; choose another model"),
@@ -71,14 +64,13 @@ impl Board {
         }
     }
 
-    pub(crate) fn readers(&self, card: &Card, person: &Person) -> Vec<String> {
-        let owner = Owner::of(card).unwrap_or_else(|| Owner::from(person));
+    pub(crate) fn readers(&self, card: &Card) -> Vec<String> {
         let current = Led::of(card, built(card)).model;
-        ordered(self.known(&owner).models, &current, review_choice(card))
+        ordered(self.known().models, &current, review_choice(card))
     }
 
-    pub(crate) fn chosen_tiers(&self, person: &Person, given: &Value) -> Value {
-        let known = self.known(&Owner::from(person));
+    pub(crate) fn chosen_tiers(&self, given: &Value) -> Value {
+        let known = self.known();
         tiers::read(given, |model| known.has(model))
     }
 
@@ -132,7 +124,7 @@ impl Board {
             true => self.console.card(&settings.effort).0,
             false => Value::Null,
         };
-        let known = self.known(&Owner::from(person));
+        let known = self.known();
         let models = known.models.iter().map(string).collect();
         let (squad, squads) = self.squad_of(person)?;
         let mut told = object(vec![
@@ -175,7 +167,7 @@ impl Board {
             let why = "that project no longer exists; choose another";
             return Err(refuse(400, why));
         }
-        let model = self.chosen_model(call.person, text(body, "model"))?;
+        let model = self.chosen_model(text(body, "model"))?;
         let mut fields = vec![
             ("title", string(named.title)),
             ("description", string(named.description)),
@@ -184,7 +176,7 @@ impl Board {
             ("model", string(model)),
         ];
         let tiers = body.get("tiers");
-        let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
+        let tiers = tiers.map(|given| self.chosen_tiers(given));
         fields.extend(tiers.map(|tiers| ("tiers", tiers)));
         fields.extend(speaking::of(call.query).map(|code| (speaking::FIELD, string(code))));
         fields.extend(moding::started(body, self.flow.sandboxed()));

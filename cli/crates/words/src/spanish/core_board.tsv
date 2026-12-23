@@ -113,7 +113,7 @@ only an administrator sees the server's accounts	solo un administrador ve las cu
 sign in on the server with gh auth login	inicia sesión en el servidor con gh auth login
 your accounts are the server's; use the console	tus cuentas son las del servidor; usa la consola
 this account belongs to the server; only an administrator disconnects it	esta cuenta es del servidor; solo un administrador la desconecta
-connecting your own AI accounts is off on this server; ask an administrator	conectar cuentas de IA propias está desactivado en este servidor; pídeselo a un administrador
+AI accounts belong to everyone on this server; ask an administrator to connect one	las cuentas de IA son de todos en este servidor; pide a un administrador que conecte una
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	solo un operador puede decirle al agente qué hacer: permite, rechaza o elige una de las respuestas ofrecidas, o pide a un operador que la escriba
 only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator	solo un operador puede aprobar un plan en modo automático: apruébalo sin el modo automático, o pide a un operador
 send {} images at most	envía {} imágenes como máximo

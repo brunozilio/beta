@@ -36,7 +36,6 @@ Command copied	Commande copiée
 Commands	Commandes
 Comments ({})	Commentaires ({})
 Connect	Connecter
-Connect their own AI accounts	Connecter leurs propres comptes d'IA
 Connect their own tools	Connecter leurs propres outils
 Console	Console
 Containers could not be read	Conteneurs illisibles
@@ -541,9 +540,7 @@ Hide notes	Masquer les notes
 Captured by {}	Capturé par {}
 Model and effort	Modèle et effort
 Model and effort: {}	Modèle et effort : {}
-AI providers: off on this server	Fournisseurs d'IA : désactivés sur ce serveur
 Connectors: off on this server	Connecteurs : désactivés sur ce serveur
-Off on this server	Désactivé sur ce serveur
 Add group	Ajouter un groupe
 Client ID	ID client
 Client secret	Secret client
@@ -754,7 +751,6 @@ The Chrome extension has an update	L'extension Chrome a une mise à jour
 To think	Pour réfléchir
 To work	Pour travailler
 Turn off company sign-in	Désactiver la connexion d'entreprise
-Use everyone's accounts	Utiliser les comptes de tous
 Which service?	Quel service ?
 Who may use it	Qui peut l'utiliser
 Whole record	Enregistrement complet
@@ -1133,3 +1129,8 @@ Same error {} times	Même erreur {} fois
 Task	Tâche
 {} not found	{} introuvable
 Conversations	Conversations
+Use everyone's tools	Utiliser les outils de tous
+Only {} may change this task	Seul {} peut modifier cette tâche
+Take over task	Reprendre la tâche
+took over the task	a repris la tâche
+Off on this server	Désactivé sur ce serveur

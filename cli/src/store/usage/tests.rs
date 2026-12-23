@@ -122,11 +122,6 @@ fn a_call_says_whose_account_it_ran_on_and_for_whom() {
     };
     let told = lines(&files, Some(&ana), "claude:m");
     assert!(
-        told.ends_with("\"from\":\"own\",\"by\":\"ana\"}\n"),
-        "{told}"
-    );
-    let told = lines(&files, Some(&ana), "kiro:m");
-    assert!(
         told.ends_with("\"from\":\"server\",\"by\":\"ana\"}\n"),
         "{told}"
     );

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { owns, rightsOn } from "../page/rights.js";
+import { heldBy, owns, rightsOn } from "../page/rights.js";
 
 const people = [{ id: "ana" }, { id: "bia" }];
 const operator = { approve: true, drive: true, manage: false };
@@ -26,4 +26,15 @@ test("a task of nobody is open to who may act, and one left behind to an adminis
   assert.equal(rightsOn(task("gone"), { me: "bia", may: admin, people: [] }).drive, false);
   assert.equal(owns(task("gone"), "bia"), false);
   assert.equal(owns(task(""), ""), false);
+});
+
+test("whoever could act but for the owner is told whose the task is, until it is done", () => {
+  const named = [{ id: "ana", name: "Ana" }, { id: "bia" }];
+  const held = (card, me, may) => heldBy(card, { me, may, people: named });
+  assert.equal(held(task("ana"), "bia", operator), "Ana");
+  assert.equal(held(task("ana"), "bia", admin), "Ana");
+  assert.equal(held(task("ana"), "ana", operator), "");
+  assert.equal(held({ ...task("ana"), column: "done" }, "bia", operator), "");
+  assert.equal(held(task("ana"), "bia", { approve: false, drive: false }), "");
+  assert.equal(held(task(""), "bia", operator), "");
 });

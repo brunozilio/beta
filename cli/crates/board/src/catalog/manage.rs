@@ -176,9 +176,8 @@ pub const ALL: &[Action] = &[
         SETS,
         "Change what people may connect of their own on this server.",
         &[
-            may("providers", Kind::Flag, "Their own AI providers"),
             may("tools", Kind::Flag, "Their own services"),
-            may("shared", Kind::Flag, "The server's accounts"),
+            may("shared", Kind::Flag, "The server's services"),
         ],
     ),
     tool(

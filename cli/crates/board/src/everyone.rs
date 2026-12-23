@@ -3,13 +3,14 @@ use crate::card::Card;
 use crate::people::{Person, owner_of};
 use crate::profiles::{photo_of, shown};
 use crate::roster::Known;
-use crate::routes::{Call, Refused, missing, refuse};
+use crate::routes::{Call, Refused, Told, missing, refuse};
 use crate::value::{object, string};
 use access::{Member, Profile, Role};
 use json::Value;
 
 const SIGNED: &str = "sso:";
 const TASK: &str = "/api/cards/:id";
+pub const TAKES: &str = "POST /api/cards/:id/owner";
 const ANOTHER: &str =
     "only the person who created this task may change it; create a task of your own";
 
@@ -67,11 +68,23 @@ impl Board {
         let card = card.filter(|card| call.person.sees(card));
         let gone = self.gone(card.as_ref().ok_or_else(missing)?);
         let store = &self.flow.store;
-        let claim = store.edit(call.id, |card| call.person.claims(card, gone.as_deref()));
+        let claim = store.edit(call.id, |card| match call.route {
+            TAKES => {
+                call.person.owns(card);
+                true
+            }
+            _ => call.person.claims(card, gone.as_deref()),
+        });
         match claim.ok_or_else(missing)? {
             true => Ok(()),
             false => Err(refuse(403, ANOTHER)),
         }
+    }
+
+    pub(crate) fn taken(&self, call: &Call) -> Told {
+        self.flow.store.put(call.id);
+        self.flow.runner.renewed(|id| id == call.id);
+        self.after(call, Ok(()))
     }
 
     pub(crate) fn drawn(&self, person: &Person) -> Value {

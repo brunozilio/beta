@@ -957,7 +957,7 @@ fn the_console_starts_with_no_effort_and_a_task_takes_only_a_model_that_is_offer
     let Bench { folder, board } = bench("default");
     waited(|| folder.read("log").contains("--permission-mode"));
     assert!(!folder.read("log").contains("--effort"));
-    let patch = |model: &str| board.chosen_model(&admin(), model).ok();
+    let patch = |model: &str| board.chosen_model(model).ok();
     waited(|| !board.console.models().is_empty());
     assert_eq!(
         (patch("b:two"), patch("c:gone")),
@@ -1373,7 +1373,7 @@ fn each_person_s_tasks_run_with_their_own_accounts_and_nobody_else_s() {
     let lent = given.lines().last().unwrap().split_once('=').unwrap().1;
     let lent = parsed(lent);
     assert_eq!(lent.get("manages"), Some(&Value::Bool(false)));
-    assert_eq!(lent.get("providers"), Some(&Value::Bool(false)));
+    assert_eq!(lent.get("tools"), Some(&Value::Bool(false)));
     assert_eq!(lent.get("shared"), Some(&Value::Bool(true)));
     let at = text(&lent, "folder");
     assert!(at.contains("/home/accounts/") && !at.contains("ana"));
@@ -1602,6 +1602,32 @@ fn only_who_created_a_task_changes_it_and_everyone_else_still_reads_it() {
         acts.contains(&format!(
             "bia task change changed=priority priority=high task={id}"
         )),
+        "{acts}"
+    );
+    board.stop();
+}
+
+#[test]
+fn an_administrator_takes_over_another_person_s_task_and_nobody_else_does() {
+    let bench = bench("taken");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let bia = person("bia", Role::Operator, false);
+    let (_, made) = call(board, &bia, ("POST /api/cards", r#"{"title":"Ship"}"#));
+    let id = text(&made, "id").to_string();
+    let take = format!("POST /api/cards/{id}/owner");
+    let change = format!("PATCH /api/cards/{id}");
+    let high = r#"{"priority":"high"}"#;
+    assert_eq!(call(board, &operator(), (&take, "")).0, 403);
+    assert_eq!(call(board, &admin(), (&change, high)).0, 403);
+    let (status, card) = call(board, &admin(), (&take, ""));
+    assert_eq!((status, owner_id(&card)), (200, "ana"));
+    assert_eq!(call(board, &admin(), (&change, high)).0, 200);
+    assert_eq!(call(board, &bia, (&change, high)).0, 403);
+    let gone = "POST /api/cards/00000000-0000-4000-8000-00000000dead/owner";
+    assert_eq!(call(board, &admin(), (gone, "")).0, 404);
+    let acts = folder.read("acts");
+    assert!(
+        acts.contains(&format!("ana task take over task={id}")),
         "{acts}"
     );
     board.stop();
@@ -1853,7 +1879,7 @@ fn whoever_drives_a_task_writes_its_brief_and_it_is_noted_without_its_words() {
 }
 
 #[test]
-fn the_page_is_offered_no_model_of_the_local_provider_and_a_task_is_not_set_to_one() {
+fn the_page_is_offered_no_local_nor_automatic_model_and_a_task_is_not_set_to_one() {
     let Bench { folder, board } = bench("local-models");
     let kept = r#"{"model":"a:one","small_model":"local:gemma-4","execute_model":"b:two"}"#;
     folder.write("home/config.json", kept);
@@ -1864,7 +1890,11 @@ fn the_page_is_offered_no_model_of_the_local_provider_and_a_task_is_not_set_to_o
         .filter_map(Value::as_str)
         .collect();
     assert!(offered.contains(&"b:two") && !offered.contains(&"local:gemma-4"));
-    assert!(board.chosen_model(&admin(), "local:gemma-4").is_err());
+    for model in ["local:gemma-4", "kiro:auto"] {
+        assert!(!crate::console::offered(model), "{model}");
+        assert!(board.chosen_model(model).is_err(), "{model}");
+    }
+    assert!(crate::console::offered("kiro:auto-1"));
     board.stop();
 }
 

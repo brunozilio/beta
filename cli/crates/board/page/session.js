@@ -101,7 +101,7 @@ export function mountSession(root, id, pane, tools) {
   function lack(card) {
     const found = may().drive ? lacking(card, state) : null;
     if (!found) return null;
-    const connects = found.kind === "account" && (state.allowed.own ? state.allowed.providers : state.may.manage);
+    const connects = found.kind === "account" && state.may.manage;
     const connect = connects ? () => open({ name: "settings", id: "accounts", act: `connect:${found.provider}` }) : null;
     return { ...found, connect, choose: () => askModel(id, again) };
   }

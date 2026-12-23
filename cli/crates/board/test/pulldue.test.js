@@ -20,6 +20,7 @@ const { agentBusy } = await import("../page/stopping.js");
 const { detailOf } = await import("../page/inboxitem.js");
 const { createPullBlock } = await import("../page/pullblock.js");
 
+state.me = { id: "ana" };
 const may = { approve: true, drive: true };
 const who = { me: "ana", may };
 const PRINT = { print: "p" };

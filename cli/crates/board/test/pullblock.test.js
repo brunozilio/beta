@@ -62,3 +62,21 @@ test("the block says when it offers the review itself, so nothing else offers it
   assert.equal(shown({}, alone).block.reviews(), false);
   assert.equal(shown({}, {}, () => {}).block.reviews(), false);
 });
+
+test("another person's task says whose it is where its button was, and an administrator may take it over", () => {
+  state.me = { id: "bia" };
+  state.people = [{ id: "ana", name: "Ana" }];
+  const look = (manage) => {
+    state.cards = [{ id: "c", column: "review", state: "idle", base: "origin/main", items: [opened], owner: { id: "ana" }, pull: { number: 7, state: "OPEN", mergeable: "CONFLICTING", checks: "" } }];
+    state.may = { approve: true, drive: true, manage };
+    const block = createPullBlock({ id: "c" });
+    block.update();
+    return block.element;
+  };
+  const operator = look(false);
+  assert.equal(operator.querySelector(".pl-now").textContent, "Only Ana may change this task");
+  assert.ok(!operator.textContent.includes("Take over task"));
+  assert.ok(look(true).textContent.includes("Take over task"));
+  state.me = undefined;
+  state.people = [];
+});
