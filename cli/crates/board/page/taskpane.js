@@ -84,7 +84,6 @@ export function mountTask(main, { id }) {
     return {
       reading,
       stages: stages.paint,
-      show: (next) => open({ name: "card", id: next, look: held.id }),
       look: (next) => lookAt(next),
       stage: (wanted) => wanted === "review" && ready() && lookAt("review"),
       side: (side) => (held.side = side),

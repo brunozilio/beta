@@ -4,7 +4,7 @@ import { createStream } from "./stream.js";
 import { createAnswering } from "./answering.js";
 import { agentRows } from "./agentitems.js";
 import { agentView } from "./agentview.js";
-import { api, attempt, card as cardOf, open, state, toast } from "./app.js";
+import { api, attempt, card as cardOf, hopTask, open, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
 import { asideOf, slideIn } from "./aside.js";
 import { createLive } from "./live.js";
@@ -18,7 +18,7 @@ import { pendingAsk } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { taskStep } from "./nextstep.js";
 import { steersItself, typing } from "./rail.js";
-import { BRIEF, anchorsOf, changed, momentOf, neighbours, reachOf, stagesOf } from "./stages.js";
+import { BRIEF, anchorsOf, changed, momentOf, reachOf, stagesOf } from "./stages.js";
 import { nodesByItem } from "./explored.js";
 import { retry } from "./inboxitem.js";
 import { draftOn, judge, planOf, planWaits } from "./planbar.js";
@@ -289,12 +289,6 @@ export function mountSession(root, id, pane) {
     if (found === view.stage) return;
     view.stage = found;
     pane.stages();
-  }
-
-  function hopTask(by) {
-    const { prev, next } = neighbours(state, id);
-    const target = by < 0 ? prev : next;
-    if (target) pane.show(target.id);
   }
 
   function toEnd() {
