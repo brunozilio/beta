@@ -232,6 +232,15 @@ test("the pointer never scrolls a list, and the keys bring their row into view b
   assert.equal(list.scrollTop, 0);
 });
 
+test("a row tapped in a menu that stays open keeps the focus of the list, so it does not scroll back up", () => {
+  const body = fakeDom();
+  const anchor = element();
+  body.append(anchor);
+  openMenu({ anchor, label: "People", keep: true, groups: () => [{ items: ["Ana", "Bia", "Caio"].map((label) => ({ label, run() {} })) }] });
+  body.querySelectorAll(".sel-row")[2].click();
+  assert.deepEqual(body.querySelectorAll(".sel-row").map((row) => row.getAttribute("aria-selected")), ["false", "false", "true"]);
+});
+
 test("the models of each provider sit under one heading with its logo, and searching a provider keeps its models", () => {
   const body = fakeDom();
   const anchor = element();

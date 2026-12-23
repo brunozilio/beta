@@ -203,7 +203,7 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
       close(true);
       return item.run();
     }
-    const at = menu.kept.at;
+    const at = menu.kept.rows.indexOf(item);
     item.run();
     if (shown?.box !== box) return;
     if (!anchor.isConnected) return close(false);
