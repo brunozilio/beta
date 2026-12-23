@@ -16,7 +16,7 @@ impl Command for Rename {
     fn run(&self, app: &mut App<'_>, args: &str) -> Result<(), String> {
         let kept = app.kept();
         let title = match args.trim() {
-            "" => crate::side::name(&mut app.session, &kept)?,
+            "" => crate::side::name(&mut app.session, &kept, &app.host.root)?,
             given => kept.set_title(app.session.id(), given)?,
         };
         app.console

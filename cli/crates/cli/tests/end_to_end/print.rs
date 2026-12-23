@@ -85,6 +85,7 @@ fn talked(world: &World, asked: &Asked, inbox: Option<Inbox>) -> Result<(), Stri
         clock: host.clock,
         shell: host.lent.shell,
         kept: builtin::store::kept(host.lent.files, &host.home),
+        root: &host.root,
     };
     once(&mut session, asked, &printer, (&machine, &mode))
 }

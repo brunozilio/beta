@@ -2,7 +2,7 @@ use crate::card::{Card, item_id};
 use crate::concluding::{unclaimed, waited};
 use crate::events::Folded;
 use crate::flow::Flow;
-use crate::owing::owing;
+use crate::owing::{UNDERSTOOD, owing, step};
 use crate::runner::{Ended, Heed};
 use crate::showing::marked_note;
 use crate::starting::starts;
@@ -211,6 +211,9 @@ impl Flow {
             thread::spawn(move || {
                 flow.recovered(&card);
                 flow.caught_up(card.id());
+                if let Some(owed) = step(&card, UNDERSTOOD) {
+                    flow.agreed(card.id(), text(&owed, "id"));
+                }
                 drop(errand);
             });
         }
