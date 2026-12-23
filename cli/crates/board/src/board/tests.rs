@@ -35,6 +35,7 @@ case "$prompt" in
     said '{"type":"tool_result","id":"r1","name":"Bash","ok":true,"text":"clean"}'
     [ -f "$LOG.hold" ] && exec sleep 60
     finish ;;
+  *consult*) said '{"type":"board","id":1,"kind":"read","tool":"list_tasks","arguments":{"words":"consult"}}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
   *helper*)
     said '{"type":"agent_start","id":"explore-1","agent":"explore","label":"Look","prompt":"Look around"}'
@@ -94,7 +95,7 @@ while IFS= read -r line; do
     *'"id":5'*)
       said '{"type":"tool_result","id":"d1","name":"DrawScreen","ok":true,"text":"picked"}'
       said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
-    *'"type":"message"'*) finish ;;
+    *'"type":"board"'* | *'"type":"message"'*) finish ;;
   esac
 done
 "##;
@@ -2870,7 +2871,9 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 }
 
 mod connected;
+mod consulting;
 mod drawing;
+mod reviving;
 
 #[test]
 fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {

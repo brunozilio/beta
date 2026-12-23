@@ -83,7 +83,7 @@ pub fn repositories(workspace: &Path) -> Vec<Repository> {
     found
 }
 
-fn integration(programs: &Programs, repo: &Path) -> String {
+pub(crate) fn integration(programs: &Programs, repo: &Path) -> String {
     let asked = ["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"];
     let head = programs.run(&asked, repo);
     let named = head.out.trim();

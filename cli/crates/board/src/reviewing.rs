@@ -13,7 +13,7 @@ use json::Value;
 
 pub const ROUTE: &str = "POST /api/cards/:id/reviewed";
 pub const OFF: &str = "off";
-const GATE: &str = "gate";
+pub const GATE: &str = "gate";
 pub const PRINT: &str = "print";
 pub const SEEN: &str = "read";
 pub const FAILED: &str = "failed";
