@@ -3,6 +3,7 @@ use crate::clock;
 use crate::fixing::settling;
 use crate::lanes;
 use crate::machine::now;
+use crate::repeating::{FIELD, repeats};
 use crate::settling::{NAMED, STAGED};
 use crate::stays;
 use crate::value::{figure, list, object, set, string, text, within};
@@ -82,8 +83,6 @@ impl Card {
             empty("session"),
             ("allowEdits", Value::Bool(false)),
             ("pull", Value::Null),
-            ("assignee", Value::Null),
-            empty("assigneeBy"),
             ("priority", string("none")),
             empty("priorityBy"),
             ("items", Value::Array(Vec::new())),
@@ -158,6 +157,9 @@ impl Card {
             _ => Vec::new(),
         };
         let done = work(&mut items);
+        if let Some(count) = repeats(&items) {
+            self.set(FIELD, figure(count));
+        }
         self.set("items", Value::Array(items));
         done
     }
