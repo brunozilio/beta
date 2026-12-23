@@ -641,10 +641,9 @@ Ignored	Ignoriert
 In the notes	In den Notizen
 Model for the second opinion	Modell für die zweite Meinung
 Reading the changes…	Änderungen werden gelesen…
+Reading part {} of {}…	Teil {} von {} wird gelesen…
 Second opinion	Zweite Meinung
 Second opinion ready	Zweite Meinung ist da
-{} file too big to read	{} Datei zu groß zum Lesen
-{} files too big to read	{} Dateien zu groß zum Lesen
 {} point fell outside the changes	{} Punkt lag außerhalb der Änderungen
 {} points fell outside the changes	{} Punkte lagen außerhalb der Änderungen
 Idle for {}	Steht seit {}
@@ -1044,9 +1043,6 @@ Manage the server	Den Server verwalten
 connected an app	hat eine App verbunden
 disconnected an app	hat eine App getrennt
 Review|verb	Prüfen
-Saved to memory	Im Gedächtnis gespeichert
-Updated in memory	Im Gedächtnis aktualisiert
-Removed from memory	Aus dem Gedächtnis entfernt
 Fix all	Alle beheben
 sent every finding to be fixed	hat alle Befunde zur Behebung gesendet
 Approve and open PR	Freigeben und PR öffnen

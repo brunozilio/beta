@@ -231,7 +231,6 @@ that model's answer could not be read; ask again or choose another model	la risp
 that point is gone; reload the review	quel punto non c'è più; ricarica la revisione
 the reading took too long; ask again or choose another model	la lettura ha richiesto troppo tempo; chiedi di nuovo o scegli un altro modello
 there are no changes to read yet	non ci sono ancora modifiche da leggere
-these changes are too big for a model to read; review them by hand	queste modifiche sono troppo grandi perché un modello le legga; revisionale a mano
 wait for the agent to finish, then ask for a second opinion	attendi che l'agente finisca, poi chiedi un secondo parere
 Always accepted	Sempre accettato
 Accepted by a rule	Accettato da una regola

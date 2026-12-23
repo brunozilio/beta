@@ -2,7 +2,7 @@ import { h, ago } from "./dom.js";
 import { avatar } from "./avatar.js";
 import { delta } from "./diffblock.js";
 import { glyph, working } from "./glyphs.js";
-import { doubts, pullNext } from "./pulls.js";
+import { doubts, pullNext, readingSaid } from "./pulls.js";
 import { found, unsettled } from "./reason.js";
 import { mark } from "./taskmarks.js";
 import { around, t } from "./words.js";
@@ -61,7 +61,7 @@ export function pullRow(item, ctx = {}) {
 
 const READY = { review: (card) => (unsettled(card) ? found(card).lead : t("Changes ready")), merge: () => t("Ready to merge"), reopen: () => t("Pull request not opened") };
 
-const WORKS = { reading: () => t("Reading the changes…"), opening: () => t("Opening…") };
+const WORKS = { reading: (card) => readingSaid(card.opinion), opening: () => t("Opening…") };
 
 export function ready(card) {
   return card?.column === "review" && card.state !== "waiting" ? pullNext(card) : "";
@@ -72,7 +72,7 @@ const ACTS = { review: () => t("Review|verb"), merge: () => t("Merge") };
 export function readyRow(card, runs = {}) {
   const next = ready(card);
   const item = { "data-item": `ready-${card.pull?.number ?? ""}:0` };
-  if (WORKS[next]) return h("div.tl-step.pr-ready", item, row({ icon: working, tone: "", lead: WORKS[next]() }));
+  if (WORKS[next]) return h("div.tl-step.pr-ready", item, row({ icon: working, tone: "", lead: WORKS[next](card) }));
   if (!READY[next] || (next === "review" && doubts(card))) return null;
   const acts = runs[next] ? h("div.inset.pr-acts", {}, h("button.btn.primary", { type: "button", onclick: () => runs[next]() }, ACTS[next]())) : null;
   return h("div.tl-step.pr-ready", item, row(next === "reopen" ? { icon: () => glyph("fail"), tone: "pr-bad", lead: READY[next]() } : { glyph: "wait", tone: "wait", lead: READY[next](card) }), acts);
