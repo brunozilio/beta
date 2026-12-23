@@ -12,7 +12,7 @@ pub struct Chord {
     pub key: String,
 }
 
-fn modifier(name: &str) -> Option<Modifier> {
+pub(crate) fn modifier(name: &str) -> Option<Modifier> {
     Some(match name.to_ascii_lowercase().as_str() {
         "ctrl" | "control" => Modifier::Ctrl,
         "shift" => Modifier::Shift,
@@ -61,7 +61,8 @@ impl Chord {
         };
         let leaves = matches!(key.as_str(), "q" | "tab" | "space" | "h" | "m" | "`" | "l");
         let forces = has(Modifier::Alt) && key == "escape";
-        if has(Modifier::Super) && (leaves || forces) {
+        let alone = modifier(&key) == Some(Modifier::Super);
+        if alone || has(Modifier::Super) && (leaves || forces) {
             return true;
         }
         if has(Modifier::Alt) && matches!(key.as_str(), "tab" | "f4" | "f2") {

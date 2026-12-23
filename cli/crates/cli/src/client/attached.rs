@@ -18,6 +18,13 @@ use words::tr;
 
 const REVIVE_AFTER: Duration = Duration::from_secs(4);
 
+fn turned((session, hands): (&mut String, &mut Option<Hands>), to: String) {
+    if *session != to {
+        *hands = None;
+        *session = to;
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ended {
     Over,
@@ -94,7 +101,8 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
             };
             drive(self.screen, &mut self.viewer, &mut size, &mut driving)
         });
-        self.session = self.viewer.session().to_string();
+        let session = self.viewer.session().to_string();
+        self.turned(session);
         driven
     }
 
@@ -143,7 +151,7 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
             ..Status::default()
         };
         if let Some(picked) = crate::fleet::pick(self.screen, self.place.connect()?, &status)? {
-            self.session = picked;
+            self.turned(picked);
         }
         Ok(())
     }
@@ -151,7 +159,7 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
     fn visit(&mut self, workspace: &str, session: &str) -> Result<(), String> {
         let live = self.place.connect()?.sessions()?;
         if live.iter().any(|each| each.id == session) {
-            self.session = session.to_string();
+            self.turned(session.to_string());
             return Ok(());
         }
         self.viewer.start(&Task {
@@ -160,8 +168,13 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
             prompt: "",
             held: true,
         })?;
-        self.session = self.viewer.started()?;
+        let started = self.viewer.started()?;
+        self.turned(started);
         Ok(())
+    }
+
+    fn turned(&mut self, session: String) {
+        turned((&mut self.session, &mut self.hands), session);
     }
 
     fn found_again(&mut self) -> Result<bool, String> {
@@ -216,3 +229,6 @@ pub fn finished<W: Write + Send + 'static>(attached: &Attached<W>, ended: Ended)
     };
     attached.screen.farewell(shown);
 }
+
+#[cfg(test)]
+mod tests;

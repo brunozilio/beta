@@ -202,6 +202,12 @@ fn a_window_destroyed_under_the_button_does_not_keep_the_next_click() {
 }
 
 #[test]
+fn a_modifier_alone_is_a_key() {
+    assert_eq!(super::keysyms::named("shift"), Some(0xffe1));
+    assert_eq!(super::keysyms::named("cmd"), Some(0xffeb));
+}
+
+#[test]
 fn a_borrowed_key_is_given_back_after_the_text() {
     let (mut conn, seen) = server();
     let target = Target {

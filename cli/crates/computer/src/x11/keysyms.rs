@@ -65,6 +65,9 @@ pub fn named(name: &str) -> Option<u32> {
         return Some(of(only));
     }
     let lower = name.to_ascii_lowercase();
+    if let Some(held) = crate::keys::modifier(&lower) {
+        return Some(modifier(held));
+    }
     if let Some((_, symbol)) = NAMED.iter().find(|(each, _)| *each == lower) {
         return Some(*symbol);
     }

@@ -1,4 +1,4 @@
-use crate::keys::{Chord, Modifier};
+use crate::keys::{Chord, Modifier, modifier};
 use crate::port::{Pointer, Target, halted};
 use apple::quartz::{self, Point, Rect, Sent};
 use std::sync::atomic::AtomicBool;
@@ -164,6 +164,15 @@ pub fn pointed(
 
 fn code(name: &str) -> Option<(u16, bool)> {
     let lower = name.to_lowercase();
+    if let Some(held) = modifier(&lower) {
+        let code = match held {
+            Modifier::Shift => 56,
+            Modifier::Ctrl => 59,
+            Modifier::Alt => 58,
+            Modifier::Super => 55,
+        };
+        return Some((code, false));
+    }
     if let Some((_, code)) = NAMED.iter().find(|(each, _)| *each == lower) {
         return Some((*code, false));
     }
@@ -195,6 +204,7 @@ pub fn keyed(target: Target, chord: &Chord, down: bool) -> Result<(), String> {
     if capital && !held.contains(&Modifier::Shift) {
         held.push(Modifier::Shift);
     }
+    held.extend(modifier(&chord.key).filter(|_| down));
     quartz::post(receiver(target), sent, flags(&held))
 }
 

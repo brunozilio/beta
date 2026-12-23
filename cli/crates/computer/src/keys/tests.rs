@@ -24,10 +24,20 @@ fn keys_that_leave_the_application_are_system_keys() {
         "ctrl+alt+esc",
         "super+ ",
         "cmd+alt+escape",
+        "super",
+        "shift+cmd",
     ] {
         assert!(chord(each).unwrap().system(), "{each}");
     }
-    for each in ["ctrl+s", "cmd+a", "Tab", "F4", "ctrl+alt+a"] {
+    for each in [
+        "ctrl+s",
+        "cmd+a",
+        "Tab",
+        "F4",
+        "ctrl+alt+a",
+        "shift",
+        "ctrl",
+    ] {
         assert!(!chord(each).unwrap().system(), "{each}");
     }
 }

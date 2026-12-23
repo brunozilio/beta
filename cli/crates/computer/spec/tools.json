@@ -234,7 +234,8 @@
               "duration": {"type": "number"},
               "scroll_direction": {"type": "string"},
               "scroll_amount": {"type": "integer"},
-              "app": {"type": "string"}
+              "app": {"type": "string"},
+              "display": {"type": "string"}
             },
             "required": ["action"]
           }
