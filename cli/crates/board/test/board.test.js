@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { fullOf, lined, placeSaid } from "../page/lanes.js";
 import { AGENT, PRIORITIES, STAGES, columnsOf, droppable, hueOf, isAgent, pictures, priorityMarkup, priorityName, priorityOf, priorityTip, pullTitle, said, shownPerson, teamOf, viewOf } from "../page/cardview.js";
 
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
@@ -233,8 +234,20 @@ test("the priority glyph is three dashes for none, a filled mark for urgent and 
   assert.equal(lit("low"), 1);
 });
 
-test("a task the restart cut and that waits for its turn is queued, not failed nor paused", () => {
-  const view = viewOf(card({ column: "working", state: "idle", interrupted: { note: "n" } }));
-  assert.deepEqual([view.kind, view.lead, view.needs], ["idle", "Queued", false]);
-  assert.equal(viewOf(card({ column: "working", state: "running", interrupted: { note: "n" } })).kind, "work");
+test("a task in the queue says its place and stands last in its column, in the order it starts", () => {
+  const line = (id, place, more = {}) => card({ id, lane: { name: "working", place }, ...more });
+  const cards = [line("second", 2), card({ id: "broken", state: "failed" }), line("first", 1), card({ id: "runs", state: "running" })];
+  const build = columnsOf(cards, ana).find((each) => each.spec.id === "working");
+  assert.deepEqual(build.cards.map((each) => each.id).slice(-2), ["first", "second"]);
+  const { free, line: waiting } = lined(build.cards);
+  assert.deepEqual([free.length, waiting.map((each) => each.id)], [2, ["first", "second"]]);
+  assert.deepEqual(glance({ lane: { place: 2 } }), ["line", "In the queue, #2", ""]);
+  assert.equal(placeSaid({ lane: {} }), "In the queue");
+  assert.deepEqual(lined([card()]).line, []);
+});
+
+test("a column says how many work of how many may only while it has a limit", () => {
+  const lanes = { planning: { limit: null, busy: 1 }, working: { limit: 4, busy: 4 } };
+  assert.deepEqual(["planning", "working", "review"].map((column) => fullOf(lanes, column)), ["", "4 of 4", ""]);
+  assert.equal(fullOf(undefined, "working"), "");
 });

@@ -60,6 +60,23 @@ pub const ALL: &[Action] = &[
         &[SQUAD],
     ),
     tool(
+        "GET /api/server",
+        "get_server",
+        READS,
+        "Read how many tasks may plan and build at the same time, and how many do.",
+        &[],
+    ),
+    tool(
+        "PUT /api/server",
+        "set_task_limit",
+        SETS,
+        "Change how many tasks may plan or build at the same time on this server.",
+        &[
+            must("lane", Kind::Pick(&["planning", "working"]), "Which limit"),
+            must("limit", Kind::Whole, "From 1 to 8, or 0 for no limit"),
+        ],
+    ),
+    tool(
         "GET /api/people",
         "list_people",
         READS,

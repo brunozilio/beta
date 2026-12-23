@@ -62,6 +62,10 @@ fn due(card: &Card) -> Option<&Value> {
     card.0.get(DUE).filter(|due| **due != Value::Null)
 }
 
+pub fn turning(card: &Card) -> bool {
+    due(card).is_some_and(|due| text(due, "kind") == TURN)
+}
+
 pub fn owed(card: &Card) -> bool {
     due(card).is_some() || (card.is("state", "idle") && starts(card))
 }
@@ -170,6 +174,7 @@ impl Flow {
         });
         self.turned(id, ended);
         self.paid(id, &which.unwrap_or_default());
+        self.admits();
         self.read_due(id);
     }
 

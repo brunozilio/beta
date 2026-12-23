@@ -1,3 +1,4 @@
+import { queued as inLine } from "./lanes.js";
 import { h, icon, replace, split, toast } from "./dom.js";
 import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, reload, render, state } from "./app.js";
 import { createPlanBar, judge, planWaits } from "./planbar.js";
@@ -112,7 +113,7 @@ function createComposer(options) {
 
   const running = () => (beside() || { running: task()?.state === "running" }).running;
   const queued = () => (beside() ? [] : task()?.queued || []);
-  const draft = () => ({ text: textarea.value, images: local.images.length, titled: !task(), running: running() });
+  const draft = () => ({ text: textarea.value, images: local.images.length, titled: !task(), running: running() || (!beside() && inLine(task())) });
 
   function grow() {
     textarea.style.height = "auto";

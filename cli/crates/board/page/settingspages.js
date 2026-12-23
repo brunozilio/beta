@@ -1,7 +1,7 @@
 import { t } from "./words.js";
 
 export const HOME = "home";
-const MOVED = { account: "profile", models: "accounts", connectors: "accounts", server: "accounts", users: "people", permissions: "people", audit: "activity" };
+const MOVED = { account: "profile", models: "accounts", connectors: "accounts", users: "people", permissions: "people", audit: "activity" };
 
 export function groupsOf(may) {
   const own = [
@@ -13,6 +13,7 @@ export function groupsOf(may) {
   const all = [
     { id: "people", name: t("People"), icon: "team" },
     { id: "signin", name: t("Sign-in|page"), icon: "lock" },
+    { id: "server", name: t("Server"), icon: "monitor" },
     { id: "activity", name: t("Activity"), icon: "history" },
   ];
   return [{ pages: [{ id: HOME, name: t("Overview"), icon: "home" }] }, { name: t("For you"), pages: own }, ...(may.manage ? [{ name: t("For everyone"), pages: all }] : [])];

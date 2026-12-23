@@ -1,6 +1,7 @@
 use crate::asks::pending;
 use crate::assigning::PRIORITIES;
 use crate::card::{COLUMNS, Card};
+use crate::lanes::LANES;
 use crate::moding::{FIELD, named};
 use crate::people::Person;
 use crate::routes::{Call, Refused, Told};
@@ -116,6 +117,12 @@ fn moded(body: &Value) -> Vec<(&'static str, String)> {
     mode.into_iter().collect()
 }
 
+fn limited(body: &Value) -> Vec<(&'static str, String)> {
+    let lane = LANES.into_iter().find(|lane| *lane == text(body, "lane"));
+    let limit = whole(body, "limit").unwrap_or(0).to_string();
+    vec![("lane", lane.unwrap_or("").to_string()), ("limit", limit)]
+}
+
 fn access(call: &Call) -> Act {
     let body = &call.body;
     let person = ("person", cut(text(body, "name"), LONGEST));
@@ -186,6 +193,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             change
         }
         "POST /api/cards" => act("task create", moded(&call.body)),
+        "PUT /api/server" => act("limit change", limited(&call.body)),
         "PUT /api/people" | "POST /api/people" => access(call),
         "POST /api/cards/:id/queued" => act("queue send", Vec::new()),
         "DELETE /api/cards/:id/queued" => act("queue remove", Vec::new()),

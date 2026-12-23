@@ -587,12 +587,14 @@ fn a_task_that_moved_on_since_the_last_restart_goes_on_after_the_next_one_too() 
 }
 
 #[test]
-fn two_interrupted_tasks_go_on_at_once_and_the_others_wait_without_counting_as_work() {
+fn interrupted_tasks_go_on_up_to_the_limit_and_the_others_wait_without_counting_as_work() {
     let Bench { folder, board } = bench("several");
     folder.write("log.hold", "");
     let ids: Vec<String> = (0..4)
         .map(|at| begun(&board, &format!("yyy {at}")))
         .collect();
+    let limit = r#"{"lane":"planning","limit":2}"#;
+    assert_eq!(call(&board, &admin(), ("PUT /api/server", limit)).0, 200);
     let board = restarted(&folder, board);
     let count = |board: &Board, wanted: &str| {
         let cards = ids.iter().map(|id| board.flow.card(id).unwrap());
@@ -604,7 +606,7 @@ fn two_interrupted_tasks_go_on_at_once_and_the_others_wait_without_counting_as_w
     assert_eq!(board.working(), 2);
     let queued = |id: &&String| {
         let card = board.flow.card(id).unwrap();
-        crate::interrupted::waits(&card)
+        crate::lanes::queued(&card)
     };
     let waiting: Vec<&String> = ids.iter().filter(queued).collect();
     assert_eq!(waiting.len(), 2);
@@ -618,7 +620,7 @@ fn two_interrupted_tasks_go_on_at_once_and_the_others_wait_without_counting_as_w
     call(&board, &admin(), (&stop, "{}"));
     until(&board, waiting[1], |card| kinds(card).contains(&"result"));
     let moved = board.flow.card(waiting[0]).unwrap();
-    assert!(!crate::interrupted::waits(&moved) && !kinds(&moved.0).contains(&"tool"));
+    assert!(!crate::lanes::queued(&moved) && !kinds(&moved.0).contains(&"tool"));
     let board = restarted(&folder, board);
     let left = until(&board, stopped[1], |card| kinds(card).contains(&"result"));
     assert_eq!(restarts(&left), 2);
@@ -2437,7 +2439,7 @@ fn a_task_built_before_this_waits_in_review_unread_and_may_open_its_pull_request
 fn a_plan_approved_as_the_server_stopped_is_built_when_it_starts_again() {
     let Bench { folder, board } = bench("approved");
     let id = caught(&folder, board, |card| {
-        crate::starting::begin(card, ("The plan is approved: ship it", &[]));
+        crate::starting::begin(card, ("The plan is approved: ship it", &[]), "working");
     });
     let board = opened(&folder);
     waited(|| folder.read("log").contains("The plan is approved: ship it"));

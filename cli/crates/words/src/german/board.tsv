@@ -17,6 +17,7 @@ Binary file	Binärdatei
 Board	Board
 Browser	Browser
 Cancel	Abbrechen
+changed how many tasks run at once	hat die Zahl gleichzeitiger Aufgaben geändert
 Changes	Änderungen
 Clear	Leeren
 Clear the console	Konsole leeren
@@ -54,6 +55,12 @@ Effort	Aufwand
 Esc	Esc
 Extra high	Sehr hoch
 Failed|state	Fehlgeschlagen
+Fewer tasks	Weniger Aufgaben
+In the queue	In der Warteschlange
+In the queue, #{}	In der Warteschlange, Nr. {}
+More tasks	Mehr Aufgaben
+No limit	Ohne Limit
+Tasks at the same time	Aufgaben gleichzeitig
 Waiting|state	Wartet
 Fetch|tool	Abrufen
 Filter folders	Ordner filtern
@@ -174,6 +181,7 @@ Waiting for the extension	Warten auf die Erweiterung
 When	Wann
 Who	Wer
 Working	Arbeite
+Working now	Arbeitet gerade
 Working...	Arbeitet...
 Working…	Arbeitet…
 Write|tool	Schreiben
@@ -196,6 +204,7 @@ open|pull	offen
 {} more lines	{} weitere Zeilen
 {} new task	{} neue Aufgabe
 {} new tasks	{} neue Aufgaben
+{} now	{} gerade
 {} repositories	{} Repositorys
 {} repository	{} Repository
 {} saved	{} gespeichert
