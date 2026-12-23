@@ -17,6 +17,7 @@ use crate::showing::MEMORY;
 use crate::starting;
 use crate::store::Store;
 use crate::tasks;
+use crate::tidying::Tidy;
 use crate::value::{figure, object, set, string};
 use access::People;
 use json::Value;
@@ -39,6 +40,7 @@ pub struct Flow {
     pub errands: Arc<Errands>,
     pub lanes: Arc<Lanes>,
     pub people: Arc<dyn People>,
+    pub tidy: Arc<Tidy>,
 }
 
 impl Flow {

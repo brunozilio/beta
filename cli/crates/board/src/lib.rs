@@ -13,6 +13,7 @@ mod board;
 mod bounds;
 mod branches;
 mod brief;
+mod builds;
 mod card;
 mod catalog;
 mod clock;
@@ -119,6 +120,7 @@ mod tested;
 #[cfg(test)]
 mod testing;
 mod threads;
+mod tidying;
 mod tiers;
 mod titles;
 mod trouble;

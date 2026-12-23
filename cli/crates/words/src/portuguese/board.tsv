@@ -55,6 +55,9 @@ Discard unsaved changes?	Descartar as alterações não salvas?
 Disconnect	Desconectar
 Disk	Disco
 Disk could not be read	Não deu para ler o disco
+Waiting for disk space	Esperando espaço em disco
+Tasks wait for disk space	Tarefas esperam espaço em disco
+cleared the build files of	limpou a compilação de
 Don't wait	Não esperar
 Done|button	Pronto
 Done|column	Concluído

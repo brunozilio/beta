@@ -55,6 +55,9 @@ Discard unsaved changes?	Abandonner les modifications non enregistrées ?
 Disconnect	Déconnecter
 Disk	Disque
 Disk could not be read	Disque illisible
+Waiting for disk space	En attente d'espace disque
+Tasks wait for disk space	Les tâches attendent de l'espace disque
+cleared the build files of	a nettoyé la compilation de
 Don't wait	Ne pas attendre
 Done|button	Terminé
 Done|column	Terminé
