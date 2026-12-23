@@ -63,8 +63,8 @@ test("only a card the viewer can act on or nobody is moving is late", () => {
 
 test("times are said in the largest units that still tell them apart", () => {
   assert.deepEqual([40 * MINUTE, 2 * HOUR, 99 * MINUTE, 14.4 * HOUR, 47 * HOUR, 60 * HOUR].map(stayed), ["40 min", "2h", "1h 39m", "14h", "47h", "2d"]);
-  assert.equal(lateSaid(late()), "Here 3h, usually 40\u00a0min");
-  assert.equal(lateSaid({ spent: 33 * MINUTE, typical: 3 * MINUTE }), "Here 33\u00a0min, usually 3\u00a0min");
+  assert.equal(lateSaid(late()), "Idle for 3h");
+  assert.equal(lateSaid(33 * MINUTE), "Idle for 33 min");
 });
 
 const move = (given, column, now) => ({ ...given, column, stays: movedStays(given, column, now) });
