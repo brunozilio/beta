@@ -207,6 +207,31 @@ test("a menu goes with the screen it belongs to when the browser goes back, and 
   assert.notEqual(document.activeElement, anchor);
 });
 
+test("the pointer never scrolls a list, and the keys bring their row into view by moving the list alone", () => {
+  const body = fakeDom();
+  const anchor = element();
+  body.append(anchor);
+  openMenu({ anchor, label: "Model", groups: [{ items: ["One", "Two", "Three"].map((label) => ({ label, run() {} })) }] });
+  const list = body.querySelector(".sel-list");
+  const rows = body.querySelectorAll(".sel-row");
+  list.scrollTop = 0;
+  list.getBoundingClientRect = () => ({ top: 0, bottom: 40 });
+  rows.forEach((row, index) => {
+    row.getBoundingClientRect = () => ({ top: index * 30 - list.scrollTop, bottom: index * 30 + 30 - list.scrollTop });
+    row.scrollIntoView = () => assert.fail("scrolling a row into view moves the page too");
+  });
+  const over = (row, pointerType) => row.dispatchEvent(Object.assign(new Event("pointermove"), { pointerType }));
+  over(rows[2], "touch");
+  assert.equal(rows[2].getAttribute("aria-selected"), "false");
+  over(rows[2], "mouse");
+  assert.equal(rows[2].getAttribute("aria-selected"), "true");
+  assert.equal(list.scrollTop, 0);
+  press(body.querySelector(".sel"), "End");
+  assert.equal(list.scrollTop, 50);
+  press(body.querySelector(".sel"), "Home");
+  assert.equal(list.scrollTop, 0);
+});
+
 test("the models of each provider sit under one heading with its logo, and searching a provider keeps its models", () => {
   const body = fakeDom();
   const anchor = element();

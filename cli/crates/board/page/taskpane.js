@@ -215,7 +215,7 @@ export function mountTask(main, { id }) {
   const outside = (event) => {
     if (!over) return;
     const side = sides().find((each) => each.edge === over);
-    if (side?.element.contains(event.target) || event.target.closest?.("[data-side-toggle], .sel")) return;
+    if (side?.element.contains(event.target) || event.target.closest?.("[data-side-toggle], .sel, .sheet-scrim")) return;
     overlay("");
   };
   const escape = (event) => {
