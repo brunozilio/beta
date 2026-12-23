@@ -3,6 +3,7 @@ use crate::lanes::{BUILD, queued};
 use crate::machine::Programs;
 use crate::opinion::print;
 use crate::resuming::building;
+use crate::reviving::outgrown;
 use crate::starting::starts;
 use crate::store::Store;
 use crate::tasks::{self, trees_of};
@@ -128,7 +129,10 @@ pub fn returns(store: &Store, programs: &Programs, id: &str) -> bool {
         }
         match back {
             Some(column) => card.say("column", column),
-            None => forgotten(card),
+            None => {
+                forgotten(card);
+                outgrown(card);
+            }
         }
         true
     });

@@ -107,9 +107,12 @@ impl Flow {
             git::dirty(&programs, &path) || git::ahead(&programs, &path, text(tree, "base")) > 0
         });
         if grew {
-            self.store
-                .edit(card.id(), |card| card.set(REVIVED, Value::Null));
+            self.store.edit(card.id(), outgrown);
         }
         grew
     }
+}
+
+pub fn outgrown(card: &mut Card) {
+    card.set(REVIVED, Value::Null);
 }

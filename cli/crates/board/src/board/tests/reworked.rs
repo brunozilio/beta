@@ -249,6 +249,22 @@ fn a_plan_built_after_a_stop_takes_the_task_back_to_review() {
 }
 
 #[test]
+fn a_reopened_task_whose_new_code_was_taken_on_stays_done_after_a_question() {
+    let task = Task::delivered("reworked-revived");
+    task.moved("done");
+    task.board
+        .flow
+        .store
+        .change(&task.id, |card| card.set("revived", Value::Bool(true)));
+    task.told("dawdle");
+    task.reaches_while_running("working");
+    task.edits();
+    task.released();
+    task.reaches("review", "idle");
+    assert_eq!(task.card().0.get("revived"), Some(&Value::Null));
+}
+
+#[test]
 fn a_command_moves_nothing() {
     let task = Task::delivered("reworked-command");
     task.told("/dawdle");
