@@ -500,6 +500,7 @@ impl Bench {
 #[test]
 fn the_review_model_reads_alone_once_for_each_change_and_nobody_does_without_one() {
     let bench = bench("alone");
+    bench.holds_back();
     bench.turned();
     assert_eq!((bench.readings(), bench.state().as_str()), (0, ""));
     assert!(!bench.gate("print").is_empty());
@@ -559,6 +560,7 @@ fn a_reading_that_fails_or_is_stopped_is_not_tried_again_by_itself() {
 #[test]
 fn a_reading_cut_by_a_stop_starts_again_when_the_server_opens() {
     let bench = bench("alone-stop");
+    bench.holds_back();
     bench.reviewer("b:one");
     bench.folder.write("hang", "");
     bench.delivered();
@@ -648,6 +650,7 @@ fn a_review_finished_while_a_turn_ran_opens_the_pull_request_once_that_turn_is_o
 #[test]
 fn a_reading_that_finds_nothing_ends_the_review_and_one_that_does_waits_until_it_is_ignored() {
     let bench = bench("alone-ends");
+    bench.holds_back();
     bench.reviewer("b:one");
     bench.board.flow.store.change(&bench.id, |card| {
         card.say("column", "review");
@@ -676,5 +679,145 @@ fn a_reading_that_finds_nothing_ends_the_review_and_one_that_does_waits_until_it
     bench.board.flow.read_due(&bench.id);
     waited(|| bench.board.working() == 0 && bench.readings() == 2);
     assert!(!bench.gate("failed").is_empty());
+    bench.board.stop();
+}
+
+fn point(title: &str, line: u8) -> String {
+    format!(
+        r#"{{\"findings\":[{{\"title\":\"{title}\",\"file\":\"a.ts\",\"side\":\"new\",\"line\":{line}}}]}}"#
+    )
+}
+
+impl Bench {
+    fn card(&self) -> crate::card::Card {
+        self.board.flow.store.get(&self.id).unwrap()
+    }
+
+    fn finding(&self) -> String {
+        text(&list(&self.opinion(), "findings")[0], "state").to_string()
+    }
+
+    fn holds_back(&self) {
+        let round = r#"{"id":"r","kind":"review","alone":true}"#;
+        self.board.flow.store.change(&self.id, |card| {
+            for _ in 0..crate::opinion::mending::ROUNDS {
+                card.push(parsed(round));
+            }
+        });
+    }
+
+    fn rests(&self) {
+        self.board
+            .flow
+            .store
+            .change(&self.id, |card| card.say("state", "idle"));
+    }
+}
+
+#[test]
+fn the_agent_gets_what_the_review_model_found_by_itself_twice_and_then_waits_for_the_person() {
+    let bench = bench("alone-mends");
+    bench.reviewer("b:one");
+    for (round, words) in ["one\ntwo\n", "one\nthree\n"].iter().enumerate() {
+        bench.writes(words);
+        answer(&bench.folder, &point(&format!("Round {round}"), 2));
+        bench.delivered();
+        bench.board.flow.read_due(&bench.id);
+        waited(|| bench.folder.read("log").contains(&format!("Round {round}")));
+        assert_eq!(bench.finding(), "sent");
+        bench.rests();
+    }
+    let card = bench.card();
+    let threads = list(&card.0, "threads");
+    let first = &list(&threads[0], "comments")[0];
+    assert_eq!(text(first, "from"), "b:one");
+    assert_eq!(text(first.get("by").unwrap(), "id"), "server");
+    assert_eq!(whole(&threads[0], "sent"), Some(1));
+    let kinds = |kind: &str| {
+        let items = card.items().iter();
+        items.filter(|item| text(item, "kind") == kind).count()
+    };
+    assert_eq!((kinds("review"), kinds("user")), (2, 0));
+    bench.writes("one\nfour\n");
+    answer(&bench.folder, &point("Round last", 2));
+    bench.turned();
+    assert_eq!((bench.readings(), bench.finding().as_str()), (3, "open"));
+    assert!(bench.card().is("state", "idle"));
+    assert!(!bench.folder.read("log").contains("Round last"));
+    bench.board.stop();
+}
+
+#[test]
+fn a_reading_a_person_asked_for_sends_nothing_by_itself_and_is_shown_in_the_conversation() {
+    let bench = bench("asked-mends");
+    bench.asked();
+    assert_eq!(bench.finding(), "open");
+    let card = bench.card();
+    let shown = card.items().last().unwrap();
+    assert_eq!(text(shown, "kind"), "review");
+    assert_eq!(text(&list(shown, "findings")[0], "title"), "Two at once");
+    assert_eq!(bench.act("ignore").0, 200);
+    let card = bench.card();
+    let shown = card.items().last().unwrap();
+    assert_eq!(text(&list(shown, "findings")[0], "state"), "ignored");
+    bench.board.stop();
+}
+
+#[test]
+fn a_person_answers_a_finding_on_its_line_and_the_answer_waits_to_be_sent() {
+    let bench = bench("opinion-reply");
+    bench.asked();
+    let opinion = bench.opinion();
+    let finding = text(&list(&opinion, "findings")[0], "id");
+    let says = |words: &str| {
+        let body = format!(r#"{{"finding":"{finding}","act":"reply","text":"{words}"}}"#);
+        let olga = person("olga", Role::Operator);
+        bench.says(&olga, ("POST", "finding"), &body)
+    };
+    assert_eq!(says(" ").0, 400);
+    assert_eq!(bench.finding(), "open");
+    assert_eq!(says("Only the first call").0, 200);
+    let card = bench.card();
+    let thread = &list(&card.0, "threads")[0];
+    let said = list(thread, "comments").iter();
+    let said: Vec<&str> = said.map(|each| text(each, "text")).collect();
+    assert_eq!(said[1], "Only the first call");
+    assert_eq!(
+        (whole(thread, "rev"), whole(thread, "sent")),
+        (Some(2), Some(0))
+    );
+    assert!(!bench.folder.read("log").contains("Only the first call"));
+    bench.board.stop();
+}
+
+#[test]
+fn what_the_agent_answers_when_its_turn_ends_stands_under_the_point_it_fixed() {
+    let bench = bench("alone-answers");
+    bench.reviewer("b:one");
+    bench.delivered();
+    bench.board.flow.read_due(&bench.id);
+    let sent = || {
+        let card = bench.card();
+        let first = list(&card.0, "threads").first().cloned();
+        first.filter(|thread| whole(thread, "sent") == Some(1))
+    };
+    waited(|| sent().is_some());
+    let id = text(&sent().unwrap(), "id").to_string();
+    bench.rests();
+    let mut ended = crate::runner::Ended {
+        folded: crate::events::Folded::default(),
+        ok: true,
+        line: String::new(),
+    };
+    ended.folded.replies = vec![(id, "fixed: Read inside the lock".to_string())];
+    let _ = bench.board.flow.finished(&bench.id, &ended);
+    let card = bench.card();
+    let thread = &list(&card.0, "threads")[0];
+    let answer = &list(thread, "comments")[1];
+    assert_eq!(
+        (text(answer, "from"), text(answer, "text")),
+        ("agent", "Read inside the lock")
+    );
+    assert!(thread.get("resolved").is_some_and(|by| *by != Value::Null));
     bench.board.stop();
 }

@@ -1,5 +1,5 @@
 import { queued } from "./lanes.js";
-import { h, icon, relative } from "./dom.js";
+import { ago, h, icon, relative } from "./dom.js";
 import { createStream } from "./stream.js";
 import { createAnswering } from "./answering.js";
 import { agentRows } from "./agentitems.js";
@@ -32,6 +32,8 @@ import { parse } from "./patch.js";
 import { changedPlan } from "./planedit.js";
 import { many, t } from "./words.js";
 import { slot } from "./slots.js";
+import { findingActs } from "./findingacts.js";
+import { waitingOf } from "./opinion.js";
 import { jobOf } from "./apart.js";
 import { endPart, jobView, partKey } from "./apartview.js";
 import "./taskfill.js";
@@ -356,9 +358,41 @@ export function mountSession(root, id, pane) {
     changes.show(relative(String(path || ""), ctx.root));
   }
 
-  function reviewFile(path) {
+  let acting = "";
+  async function act(name, work, told) {
+    if (acting) return;
+    acting = name;
+    paintStream(current());
+    const done = await attempt(work);
+    acting = "";
+    const said = done && told();
+    if (said) toast(said);
+    if (done?.id === id) Object.assign(current(), done);
+    update();
+  }
+
+  const found = findingActs({ id, act, count: () => waitingOf(current()?.opinion).length });
+  const finding = {
+    deps: (item) => {
+      const { threads, opinion, state: now } = current();
+      const own = new Set((item.findings || []).map((each) => each.thread));
+      return [JSON.stringify((threads || []).filter((each) => own.has(each.id))), opinion?.id === item.opinion, now === "running", acting, item.at ? ago(item.at) : ""];
+    },
+    of: (item, card) => ({
+      threads: card.threads || [],
+      latest: card.opinion?.id === item.opinion,
+      running: card.state === "running",
+      drive: Boolean(state.may.drive),
+      busy: Boolean(acting),
+      onFinding: found.run,
+      onAll: found.all,
+      onReveal: (each) => reviewFile(each.path, { node: `rv-thread-${each.thread || `finding:${each.id}`}`, at: `${each.side}:${each.line}` }),
+    }),
+  };
+
+  function reviewFile(path, place = {}) {
     if (!parse(view.diff || "").some((file) => file.path === path)) return toast(t("No changes left in this file"));
-    view.reviewing = path;
+    view.reviewing = { path, ...place };
     if (pane.stage("review")) return;
     delete view.reviewing;
     openFile(path);
@@ -500,7 +534,8 @@ export function mountSession(root, id, pane) {
       if (plan) pick(plan.id);
     },
     openFile,
-    reviewFile,
+    reviewFile: (path) => reviewFile(path),
+    finding,
     review: () => pane.stage("review"),
     merge: () => pane.reveal("end"),
   };

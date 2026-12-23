@@ -1,10 +1,9 @@
 import { ago, h, icon } from "./dom.js";
 import { working } from "./glyphs.js";
-import { brand } from "./brand.js";
 import { brandOf, logo } from "./logos.js";
 import { alone, modelLabel, readingName } from "./models.js";
 import { agentBusy } from "./stopping.js";
-import { many, money, t } from "./words.js";
+import { money, t } from "./words.js";
 
 const READER = "board.review.reader";
 
@@ -25,13 +24,6 @@ export function outdated(opinion, print) {
 }
 
 export const waitingOf = (opinion) => (opinion?.state === "done" ? (opinion.findings || []).filter((each) => each.state === "open" && !each.gone) : []);
-
-export function fateOf(finding, threads) {
-  if (finding.state !== "sent") return "";
-  const thread = threads.find((each) => each.id === finding.thread);
-  if (thread?.resolved) return t("Resolved");
-  return thread && Number(thread.rev) > Number(thread.sent || 0) ? t("In the notes") : t("Sent");
-}
 
 function meta(opinion) {
   const cost = Number(opinion.cost) || 0;
@@ -60,46 +52,6 @@ function askRow(label, { card, readers, reader, busy, onAsk, pick }) {
   return h("div.rv-op-ask", { role: "group", "aria-label": t("Second opinion") }, go, pick);
 }
 
-function findingView(finding, { opinion, drive, threads, busy, onReveal, onFinding }) {
-  const fate = fateOf(finding, threads);
-  const open = finding.state === "open";
-  const act = (name) => () => !busy && onFinding(finding, name);
-  const gone = finding.gone && open;
-  const quiet = waitingOf(opinion).length > 1 ? ".ghost" : "";
-  const changed = gone ? h("span.rv-badge.rv-stale", {}, t("Changed since")) : null;
-  const row = drive && open
-    ? h(
-        "div.rv-op-row",
-        {},
-        changed || h(`button.btn${quiet}`, { type: "button", "data-focus": `opinion:fix:${finding.id}`, "aria-disabled": busy ? "true" : null, onclick: act("fix") }, t("Ask {} to fix", brand.title)),
-        h("button.btn.ghost", { type: "button", "data-focus": `opinion:ignore:${finding.id}`, "aria-disabled": busy ? "true" : null, onclick: act("ignore") }, t("Ignore")),
-      )
-    : null;
-  return h(
-    `li.rv-op-item${open && !gone ? ".open" : ""}`,
-    {},
-    h(
-      "button.rv-op-find",
-      { type: "button", "data-focus": `opinion:${finding.id}`, onclick: () => onReveal(finding) },
-      h("strong", {}, finding.title),
-      h("span.rv-op-at", { "data-tip": finding.path }, `${finding.path.split("/").pop()}:${finding.line}`),
-      finding.detail ? h("span", {}, finding.detail) : null,
-    ),
-    drive ? null : changed,
-    fate ? h("p.rv-op-fate", {}, icon("check"), fate) : null,
-    row,
-  );
-}
-
-function notes(opinion) {
-  const left = opinion.findings?.length ? 0 : Number(opinion.left) || 0;
-  const skipped = opinion.skipped || [];
-  return [
-    left ? h("p.rv-op-note", {}, many("{} point fell outside the changes", "{} points fell outside the changes", left)) : null,
-    skipped.length ? h("p.rv-op-note", { "data-tip": skipped.slice(0, 8).join("\n") }, many("{} file too big to read", "{} files too big to read", skipped.length)) : null,
-  ];
-}
-
 function frame(opinion, stale, ...inside) {
   return h(
     "section.rv-opinion",
@@ -125,14 +77,6 @@ export function opinionView(ctx) {
   if (opinion.state === "failed" && drive) return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), askRow(t("Try again"), same));
   if (opinion.state === "failed") return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), again);
   const stale = outdated(opinion, print);
-  const agrees = !stale && !opinion.left && !opinion.skipped?.length && !opinion.findings?.length;
-  const found = (opinion.findings || []).filter((each) => each.state !== "ignored");
-  return frame(
-    opinion,
-    stale,
-    agrees ? h("p.rv-op-said", {}, t("No disagreement")) : null,
-    found.length ? h("ul.rv-op-list", {}, found.map((each) => findingView(each, ctx))) : null,
-    notes(opinion),
-    stale ? again : null,
-  );
+  if (!stale) return null;
+  return frame(opinion, true, again);
 }

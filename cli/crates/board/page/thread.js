@@ -2,8 +2,7 @@ import { ago, h } from "./dom.js";
 import { glyph } from "./glyphs.js";
 import { avatar } from "./avatar.js";
 import { state } from "./app.js";
-import { brandOf, logo } from "./logos.js";
-import { modelLabel } from "./models.js";
+import { byAgent, writerFace, writerName, writerText } from "./findings.js";
 import { chipsOf, REACTIONS } from "./reviewfiles.js";
 import { t } from "./words.js";
 
@@ -89,12 +88,12 @@ function commentView(comment, ctx) {
   return h(
     `li.rv-cm${ctx.fresh?.(comment) ? ".rv-fresh" : ""}`,
     { id: `rv-cm-${comment.id}` },
-    face(comment.by),
+    comment.from ? writerFace(comment) : face(comment.by),
     h(
       "div.rv-cm-body",
       {},
-      h("p.rv-cm-meta", {}, h("b", {}, named(comment.by)), comment.from ? h("span.rv-from", {}, logo(brandOf(comment.from)), h("span", {}, modelLabel(comment.from))) : null, at, comment.edited ? h("span.rv-edited", {}, t("edited")) : null, ctx.can && !editing ? picker((kind) => ctx.onReact(comment, kind)) : null, tools),
-      editing ? ctx.editor(comment) : h("p.rv-cm-text", {}, comment.text),
+      h("p.rv-cm-meta", {}, h("b", {}, comment.from ? writerName(comment) : named(comment.by)), comment.from && !byAgent(comment) ? h("span.rv-from", {}, t("Reviewer")) : null, at, comment.edited ? h("span.rv-edited", {}, t("edited")) : null, ctx.can && !editing ? picker((kind) => ctx.onReact(comment, kind)) : null, tools),
+      editing ? ctx.editor(comment) : comment.from ? writerText(comment) : h("p.rv-cm-text", {}, comment.text),
       chipsView(comment, ctx),
     ),
   );

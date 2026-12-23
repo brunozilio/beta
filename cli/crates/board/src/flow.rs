@@ -175,6 +175,7 @@ impl Flow {
         self.mapped(id, ended);
         self.delivery.measure(self, id)?;
         let result = ended.folded.result.as_deref();
+        self.noted_replies(id, &ended.folded.replies);
         let kept = self.remember(id, &ended.folded.facts);
         if ended.ok && self.drained(id) {
             return kept;

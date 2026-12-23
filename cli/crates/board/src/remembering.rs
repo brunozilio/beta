@@ -1,6 +1,9 @@
+use crate::threads::Reply;
 use crate::value::cut;
 
 const MARK: &str = "remember:";
+const NOTE: &str = "note-";
+const ID: usize = 64;
 const LONGEST: usize = 500;
 const FENCES: [&str; 2] = ["```", "~~~"];
 
@@ -9,6 +12,20 @@ pub struct Passed {
     pub shown: String,
     pub held: String,
     pub facts: Vec<String>,
+    pub replies: Vec<Reply>,
+}
+
+impl Passed {
+    fn takes(&mut self, line: &str) -> bool {
+        if let Some(fact) = fact(line) {
+            noted(&mut self.facts, fact);
+            return true;
+        }
+        let reply = reply(line);
+        let found = reply.is_some();
+        self.replies.extend(reply);
+        found
+    }
 }
 
 fn bare(line: &str) -> &str {
@@ -23,9 +40,24 @@ pub fn fact(line: &str) -> Option<String> {
         .then(|| cut(bare[head.len()..].trim(), LONGEST))
 }
 
+pub fn reply(line: &str) -> Option<Reply> {
+    let bare = bare(line).trim_start_matches('`');
+    let head = bare.get(..NOTE.len())?;
+    let (id, words) = bare[head.len()..].split_once(':')?;
+    let fits = |each: char| each.is_ascii_alphanumeric() || each == '-';
+    let named = head.eq_ignore_ascii_case(NOTE)
+        && (1..=ID).contains(&id.len())
+        && id.contains('-')
+        && id.chars().all(fits);
+    let words = words.trim().trim_end_matches('`');
+    named.then(|| (id.to_string(), cut(words, LONGEST)))
+}
+
 fn may(line: &str) -> bool {
     let bare = bare(line).to_ascii_lowercase();
-    MARK.starts_with(&bare) || bare.starts_with(MARK)
+    let bare = bare.trim_start_matches('`');
+    let begins = |mark: &str| mark.starts_with(bare) || bare.starts_with(mark);
+    begins(MARK) || begins(NOTE)
 }
 
 fn fenced(words: &str) -> bool {
@@ -53,8 +85,7 @@ pub fn passed(before: &str, fresh: &str) -> Passed {
                 passed.held = line.to_string();
                 break;
             }
-            if let Some(fact) = fact(line) {
-                noted(&mut passed.facts, fact);
+            if passed.takes(line) {
                 continue;
             }
         }
@@ -64,16 +95,16 @@ pub fn passed(before: &str, fresh: &str) -> Passed {
     passed
 }
 
-pub fn parted(words: &str) -> (String, Vec<String>) {
+pub fn parted(words: &str) -> Passed {
     let mut passed = passed("", words);
-    match fact(&passed.held) {
-        Some(fact) => noted(&mut passed.facts, fact),
-        None => passed.shown.push_str(&passed.held),
+    let held = std::mem::take(&mut passed.held);
+    if !passed.takes(&held) {
+        passed.shown.push_str(&held);
     }
-    if passed.shown.len() == words.len() {
-        return (passed.shown, passed.facts);
+    if passed.shown.len() != words.len() {
+        passed.shown.truncate(passed.shown.trim_end().len());
     }
-    (passed.shown.trim_end().to_string(), passed.facts)
+    passed
 }
 
 #[cfg(test)]

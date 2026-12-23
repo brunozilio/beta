@@ -7,6 +7,7 @@ use crate::threads::model::{Comment, Stamp, Thread, Who};
 pub const LONGEST: usize = 4_000;
 pub const THREADS: usize = 300;
 pub const COMMENTS: usize = 100;
+pub const AGENT: &str = "agent";
 pub const REACTED: usize = 200;
 pub const KINDS: [&str; 5] = ["+1", "eyes", "heart", "hooray", "rocket"];
 
@@ -95,6 +96,25 @@ pub fn reply(
     thread.comments.push(comment(person, text, at));
     thread.rev += 1;
     Ok(())
+}
+
+pub fn answer(thread: &mut Thread, said: String, fixed: bool, at: u64) -> bool {
+    if thread.comments.len() >= COMMENTS {
+        return false;
+    }
+    let server = Person::server();
+    let read = thread.comments.first();
+    let read = read.is_some_and(|first| !first.from.is_empty());
+    let settled = thread.sent >= thread.rev;
+    let mut words = comment(&server, said, at);
+    words.from = AGENT.to_string();
+    thread.comments.push(words);
+    thread.rev += 1;
+    if settled {
+        thread.sent = thread.rev;
+        thread.resolved = (read && fixed).then(|| Stamp::now(&server, at));
+    }
+    true
 }
 
 pub fn edit(

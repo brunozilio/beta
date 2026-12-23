@@ -2,6 +2,7 @@ mod acts;
 mod alone;
 mod checked;
 mod findings;
+mod mending;
 mod prompts;
 mod reader;
 mod readers;
@@ -145,14 +146,6 @@ fn finished(reading: &Reading, found: checked::Checked, cost: f64) -> Value {
     ])
 }
 
-fn cost(result: Option<&Value>) -> f64 {
-    let usage = result.and_then(|result| result.get("usage"));
-    let cost = usage.and_then(|usage| usage.get("cost"));
-    let cost = cost.and_then(Value::as_f64);
-    cost.filter(|cost| cost.is_finite() && *cost > 0.0)
-        .unwrap_or(0.0)
-}
-
 impl Flow {
     fn reads(&self, id: &str, opinion: &str) -> bool {
         let card = self.store.get(id);
@@ -163,7 +156,7 @@ impl Flow {
         let (answer, result) = self.read(id, reading);
         let lines = changed(&reading.diff);
         let found = answer.and_then(|answer| checked::read(&answer, &lines));
-        let cost = cost(result.as_ref());
+        let cost = tally::cost(result.as_ref());
         let told = [
             ("model", reading.model.clone()),
             ("cost", format!("{cost:.4}")),
@@ -178,6 +171,8 @@ impl Flow {
             true => acts::READ,
             false => acts::UNREAD,
         };
+        let mut threads = Vec::new();
+        let closing = self.readers.closing();
         let current = self.store.change(id, |card| {
             if let Some(result) = &result {
                 tally::kept(card, result);
@@ -186,7 +181,13 @@ impl Flow {
                 return None;
             }
             match found {
-                Ok(found) => card.set(KEY, finished(reading, found, cost)),
+                Ok(found) => {
+                    card.set(KEY, finished(reading, found, cost));
+                    if !closing {
+                        mending::told(card);
+                        threads = alone::mends(card, reading, &lines);
+                    }
+                }
                 Err(why) => failed(card, &why),
             }
             Some(concluded(card))
@@ -195,6 +196,9 @@ impl Flow {
             self.opening(id, claim);
             let told = told.each_ref().map(|(name, value)| (*name, value.as_str()));
             self.did(id, did, &told);
+            if !threads.is_empty() {
+                self.mended_alone(id, &threads);
+            }
         }
     }
 
