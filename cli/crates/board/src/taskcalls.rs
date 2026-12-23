@@ -10,6 +10,7 @@ use crate::making::{self, made};
 use crate::pulls;
 use crate::resuming::{CARRY_ON, building};
 use crate::routes::{Call, Told, dialog, refuse};
+use crate::serving::modeled;
 use crate::starting::{starts, unheard};
 use crate::tasks;
 use crate::value::{object, said, string, text, whole};
@@ -68,6 +69,7 @@ impl Board {
         if queued(&card) {
             return Err(refuse(409, "this task is already in the queue"));
         }
+        modeled(&card)?;
         match building(&card) || unheard(&card) {
             true => {
                 let effort = card.text("effort");

@@ -1,5 +1,5 @@
 import { createRun } from "./accountrun.js";
-import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought } from "./accountview.js";
+import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought, usersOf } from "./accountview.js";
 import { accountDetail, accountRow, markFor } from "./accountrows.js";
 import { state } from "./app.js";
 import { ownNotes } from "./connect.js";
@@ -123,6 +123,7 @@ export function mountAccounts(box, ctx) {
     const does = {
       busy: running(),
       sure: sure === row.key,
+      uses: usersOf(row, state.cards, state.me?.id),
       off: () => leave(row),
       use: () => (row.kind === "hub" ? session.run("use") : connect(row, "own")),
       share: () => connect(row, "server"),
@@ -193,7 +194,9 @@ export function mountAccounts(box, ctx) {
     const wanted = act;
     act = "";
     if (wanted === "add") return start();
-    const row = rows().find((each) => each.kind === "ai" && wanted === `again:${each.id}`);
+    const row = rows().find((each) => each.kind === "ai" && [`again:${each.id}`, `connect:${each.id}`].includes(wanted));
+    const fresh = !row && (found().accounts || []).find((each) => wanted === `connect:${each.id}`);
+    if (fresh) return connect({ kind: "ai", id: fresh.id, name: fresh.label });
     if (!row) return;
     opened = row.key;
     paintList();

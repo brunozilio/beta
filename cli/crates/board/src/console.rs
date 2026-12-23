@@ -1,14 +1,15 @@
 use crate::card::{Card, spoken};
 use crate::machine::Programs;
-use crate::runner::{Heed, Runner, Turn};
+use crate::runner::{Ended, Heed, Runner, Turn};
 use crate::store::{Listeners, Store, Wrapped, Writer};
-use crate::value::{list, object, set, string, text};
+use crate::value::{list, object, set, string, text, within};
 use json::Value;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 pub const ID: &str = "00000000-0000-4000-8000-000000000000";
 const KEPT: usize = 400;
+const PROVIDER: &str = "/provider";
 
 struct Offers {
     menu: Value,
@@ -21,6 +22,7 @@ pub struct Console {
     workspace: PathBuf,
     listeners: Listeners,
     offers: Mutex<Offers>,
+    after: OnceLock<Box<dyn Fn() + Send + Sync>>,
 }
 
 pub struct Place<'a> {
@@ -78,6 +80,7 @@ impl Console {
             workspace: place.workspace.to_path_buf(),
             listeners,
             offers: Mutex::new(offers),
+            after: OnceLock::new(),
         });
         if place.wrapped.1.is_none() {
             let heed: Arc<dyn Heed> = console.clone();
@@ -133,6 +136,24 @@ impl Console {
             }
             _ => None,
         }
+    }
+
+    pub fn left(&self, line: &str) {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let [PROVIDER, gone, "off"] = words[..] else {
+            return;
+        };
+        let lead = format!("{gone}:");
+        let mut offers = self.offers();
+        if let Some(arguments) = within(&mut offers.menu, "arguments") {
+            let kept = models(arguments).into_iter();
+            let kept = kept.filter(|each| !text(each, "name").starts_with(&lead));
+            set(arguments, "model", Value::Array(kept.collect()));
+        }
+    }
+
+    pub fn after_accounts(&self, work: impl Fn() + Send + Sync + 'static) {
+        let _ = self.after.set(Box::new(work));
     }
 
     pub fn card(&self, effort: &str) -> Card {
@@ -206,17 +227,23 @@ impl Console {
 }
 
 impl Heed for Console {
+    fn turned(&self, _id: &str, ended: &Ended) {
+        self.left(&ended.line);
+        if ended.line.starts_with(PROVIDER)
+            && let Some(after) = self.after.get()
+        {
+            after();
+        }
+    }
+
     fn offered(&self, event: &Value) {
         if let Some(told) = self.learn(event) {
             self.listeners.tell(told);
         }
     }
 
-    fn chose(&self, _id: &str, (model, effort): (&str, &str)) -> Option<Vec<String>> {
+    fn chose(&self, _id: &str, (_, effort): (&str, &str)) -> Option<Vec<String>> {
         self.store.edit(ID, |card| card.say("effort", effort));
-        let chosen = vec![("model", string(model)), ("effort", string(effort))];
-        self.listeners
-            .tell(object(vec![("chosen", object(chosen))]));
         None
     }
 }

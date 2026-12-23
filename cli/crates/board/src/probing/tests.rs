@@ -87,6 +87,7 @@ impl Bench {
     fn call(&self, line: &str, body: &str) -> (u16, Value) {
         let (method, path) = line.split_once(' ').unwrap();
         let path = path.replace(":id", &self.id);
+        let body = crate::testing::modeled((method, &path), body);
         let asked = Asked {
             method,
             path: &path,

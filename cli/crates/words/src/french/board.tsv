@@ -47,7 +47,6 @@ Copy terminal command	Copier la commande du terminal
 CPU	CPU
 Create {}?	Créer {} ?
 Current folder	Dossier actuel
-Default model	Modèle par défaut
 Delete task	Supprimer la tâche
 Delete “{}”? Unpushed work is lost.	Supprimer « {} » ? Le travail non poussé est perdu.
 Describe a task	Décrivez une tâche
@@ -675,7 +674,6 @@ Own tasks only	Ses propres tâches seulement
 Main|agent	Principal
 No model	Aucun modèle
 Small|agent	Petit
-Default|effort	Défaut
 Kept planning with changes	Planification poursuivie, avec des changements
 Username or email, separate with commas	Nom d'utilisateur ou e-mail, séparés par des virgules
 Password, shown only now	Mot de passe, affiché seulement maintenant
@@ -717,7 +715,6 @@ Between dates	Entre deux dates
 Change	Changer
 Change photo	Changer la photo
 Chrome disconnected	Chrome déconnecté
-Clear default	Effacer la valeur par défaut
 Clear filters	Effacer les filtres
 Company account	Compte de l'entreprise
 Connect account	Connecter un compte
@@ -726,8 +723,6 @@ Connect another account	Connecter un autre compte
 Connect for everyone	Connecter pour tous
 Create passkey	Créer une passkey
 Day	Jour
-Default	Par défaut
-Default cleared	Valeur par défaut effacée
 Everyone	Tout le monde
 Everyone may	Tout le monde peut
 For everyone	Pour tous
@@ -763,8 +758,6 @@ To think	Pour réfléchir
 To work	Pour travailler
 Turn off company sign-in	Désactiver la connexion d'entreprise
 Use everyone's accounts	Utiliser les comptes de tous
-Use in every new task	Utiliser dans chaque nouvelle tâche
-Used in every new task	Utilisé dans chaque nouvelle tâche
 Which service?	Quel service ?
 Who may use it	Qui peut l'utiliser
 Whole record	Enregistrement complet
@@ -1126,3 +1119,9 @@ Screen	Écran
 Drew the screen	A dessiné l'écran
 Drawing the screen	Dessine l'écran
 picked in a drawing	a choisi dans un dessin
+Choose a model	Choisissez un modèle
+Choose another model	Choisir un autre modèle
+{} is disconnected	{} est déconnecté
+Now on the server's {} account	Maintenant sur le compte {} du serveur
+{} open task uses it	{} tâche ouverte l'utilise
+{} open tasks use it	{} tâches ouvertes l'utilisent

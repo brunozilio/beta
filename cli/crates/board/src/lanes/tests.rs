@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 const AGENT: &str = r##"#!/bin/sh
-[ "$1" = "title" ] && exec cat > /dev/null
+case "$1" in title | priority | kind) exec cat > /dev/null ;; esac
 said() { printf '%s\n' "$1"; }
 said '{"type":"menu","entries":[]}'
 said '{"type":"session","session":"s-1"}'
@@ -84,6 +84,7 @@ pub(crate) fn who(id: &str, role: Role) -> Person {
 
 pub(crate) fn asked(board: &Board, person: &Person, (line, body): (&str, &str)) -> (u16, Value) {
     let (method, path) = line.split_once(' ').unwrap();
+    let body = crate::testing::modeled((method, path), body);
     let asked = Asked {
         method,
         path,

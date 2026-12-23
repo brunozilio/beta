@@ -6,7 +6,7 @@ use crate::hub;
 use crate::machine::Programs;
 use crate::owners::{self, Allowed, Owner};
 use crate::people::Person;
-use crate::settings::{Jira, load, own_choice, own_jira};
+use crate::settings::{Jira, load, own_jira};
 use crate::store::private_folder;
 use std::path::{Path, PathBuf};
 use toolbox::tasks::BOARD;
@@ -139,14 +139,6 @@ impl Flow {
     pub fn lent_for(&self, id: &str) -> Result<Option<String>, String> {
         let owner = self.store.get(id).as_ref().and_then(Owner::of);
         owner.map_or(Ok(None), |owner| self.lent(&owner))
-    }
-
-    pub(crate) fn default_model(&self, card: &Card) -> String {
-        let owner = Owner::of(card);
-        let own = owner.filter(|owner| !owner.runs_it);
-        let own = own.map(|owner| own_choice(&owner.folder(&self.delivery.home)).0);
-        let own = own.filter(|model| !model.is_empty());
-        own.unwrap_or_else(|| self.delivery.settings(self).model)
     }
 
     pub fn renewed(&self, whose: Option<&str>) {

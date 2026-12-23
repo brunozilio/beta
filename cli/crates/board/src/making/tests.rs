@@ -99,6 +99,7 @@ fn person(id: &str, role: Role, alone: bool) -> Person {
 fn reply(board: &Board, who: &Person, (line, body): (&str, &str)) -> Reply {
     let (method, address) = line.split_once(' ').unwrap();
     let (path, query) = address.split_once('?').unwrap_or((address, ""));
+    let body = crate::testing::modeled((method, path), body);
     let asked = Asked {
         method,
         path,

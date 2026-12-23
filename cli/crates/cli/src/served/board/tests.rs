@@ -68,7 +68,7 @@ fn begun(board: &Board, repositories: &Path) {
     );
     let project = call(board, "POST /api/projects", &body);
     let id = project.get("id").and_then(Value::as_str).unwrap();
-    let body = format!(r#"{{"title":"Ship it","project":"{id}","start":true}}"#);
+    let body = format!(r#"{{"title":"Ship it","project":"{id}","model":"a:one","start":true}}"#);
     call(board, "POST /api/cards", &body);
 }
 

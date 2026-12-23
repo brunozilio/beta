@@ -44,7 +44,7 @@ pub struct Opening {
     pub people: Arc<dyn People>,
 }
 
-struct Tasks(Arc<Flow>, Arc<Console>);
+struct Tasks(Arc<Flow>);
 
 impl Heed for Tasks {
     fn asked(&self, id: &str, ask: &Value) -> bool {
@@ -61,10 +61,6 @@ impl Heed for Tasks {
 
     fn owes(&self) -> bool {
         true
-    }
-
-    fn offered(&self, event: &Value) {
-        self.1.learn(event);
     }
 
     fn person(&self, id: &str) -> Result<Option<String>, String> {
@@ -139,6 +135,7 @@ impl Board {
         let board = Arc::new(Board {
             accounts,
             mine: Arc::new(mine),
+            smalls: OnceLock::new(),
             hub: Arc::new(Hub::new(listeners.clone())),
             spaces: Spaces::new(http),
             connected: Arc::default(),
@@ -163,9 +160,10 @@ impl Board {
 
     fn begin(self: &Arc<Self>, stopped: Receiver<()>) -> Result<(), String> {
         self.adopt()?;
-        self.flow.staged();
-        let heed: Arc<dyn Heed> = Arc::new(Tasks(self.flow.clone(), self.console.clone()));
+        self.flow.filled();
+        let heed: Arc<dyn Heed> = Arc::new(Tasks(self.flow.clone()));
         self.flow.runner.heeded_by(Arc::downgrade(&heed));
+        self.accounted();
         let settings = self.settings();
         self.connect(settings.jira.clone());
         self.console.start(&settings.effort)?;
@@ -198,6 +196,21 @@ impl Board {
             }
         });
         Ok(())
+    }
+
+    fn accounted(&self) {
+        let (flow, accounts) = (Arc::downgrade(&self.flow), Arc::clone(&self.accounts));
+        let (mine, listeners) = (Arc::downgrade(&self.mine), self.listeners.clone());
+        self.console.after_accounts(move || {
+            accounts.forget_all();
+            if let Some(flow) = flow.upgrade() {
+                flow.renewed(None);
+            }
+            if let Some(mine) = mine.upgrade() {
+                mine.renewed();
+            }
+            listeners.tell(object(vec![("accounts", Value::Bool(true))]));
+        });
     }
 
     fn adopt(&self) -> Result<(), String> {

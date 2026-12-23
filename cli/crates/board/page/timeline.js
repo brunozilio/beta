@@ -13,7 +13,7 @@ import { changeKept, editCard, flip, isEdit, isOpen, memoryFile, openByItself, p
 import { explored, isLive, runsOf, stepsIn, targetOf } from "./explored.js";
 import { cut, flipKey, lastLine, leftOut, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
-import { markOf } from "./logos.js";
+import { brandName, markOf } from "./logos.js";
 import { coded, memoryNote, removedBy, savedBy } from "./memory.js";
 import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
@@ -22,6 +22,7 @@ import { BRIEF } from "./stages.js";
 import { fileLine, files, namesOf, stretchesOf } from "./filed.js";
 import { verdict } from "./exits.js";
 import { fixNow } from "./pulls.js";
+import { needed } from "./reason.js";
 import { slot } from "./slots.js";
 import { detailOf, permitted, refused, spoken, within, wordsOf } from "./permitted.js";
 import { planDoc } from "./plandoc.js";
@@ -310,6 +311,17 @@ function draft(card, ctx) {
 function failed(card, ctx) {
   if (card.state !== "failed" || !ctx.retry) return null;
   if (ctx.halted) return h("div.tl-halt", {}, row({ mark: "cross", tone: "quiet", lead: t("Stopped|state") }));
+  const lack = ctx.lack?.(card);
+  if (lack) {
+    const other = lack.kind === "model" ? t("Choose a model") : t("Choose another model");
+    return h(
+      "div.actions.tl-fail-acts",
+      {},
+      lack.connect ? h("button.btn.primary", { type: "button", onclick: lack.connect }, t("Connect again"), h("kbd", {}, "↵")) : null,
+      h(`button.btn${lack.connect ? "" : ".primary"}`, { type: "button", onclick: lack.choose }, other, lack.connect ? null : h("kbd", {}, "↵")),
+      h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Stop")),
+    );
+  }
   return h(
     "div.actions.tl-fail-acts",
     {},
@@ -387,6 +399,7 @@ function answerOn(node, item, ask) {
 function noted(item, ctx, card) {
   if (item.memory) return step(row({ mark: "memory", lead: t("Saved to memory"), note: memoryNote(item.memory), wraps: true, hint: item.memory.squad, leads: true, focus: `memory:${item.id}`, onToggle: ctx.openMemory }));
   if (item.about === "issue") return step(row({ mark: markOf(item.tracker), tone: "fail", lead: item.tracker.name, code: card.key, fault: { text: "", why: item.text, tone: "bad" } }));
+  if (item.about === "account") return step(row({ mark: "info", tone: "quiet", lead: t("Now on the server's {} account", brandName(item.provider)), wraps: true }));
   const mark = item.about === "pull" ? taskMark("pull") : NOTES[item.about] || "info";
   return step(row({ mark, tone: item.about === "fail" ? "fail" : "quiet", lead: coded(item.text), wraps: true }));
 }
@@ -556,8 +569,10 @@ function lay(card, ctx, to, planned, live = false) {
         return tallyOf(items, index + 1) ? null : kept([], () => consoleOutput(item));
       case "error": {
         const last = index === lastError;
-        const acts = last && card.state === "failed" ? [Boolean(ctx.retry), Boolean(ctx.halted), Boolean(fixNow(card))] : [last];
-        return kept(acts, (view) => step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), h("pre.tl-error.inset", {}, item.text), last ? failed(card, view) : null));
+        const lack = last ? ctx.lack?.(card) : null;
+        const acts = last && card.state === "failed" ? [Boolean(ctx.retry), Boolean(ctx.halted), Boolean(fixNow(card)), lack?.provider ?? null, Boolean(lack?.connect)] : [last];
+        const lead = (lack && needed(card)) || t("Failed|state");
+        return kept(acts, (view) => step(row({ mark: "fail", tone: "fail", lead }), lack ? null : h("pre.tl-error.inset", {}, item.text), last ? failed(card, view) : null));
       }
       default:
         return null;

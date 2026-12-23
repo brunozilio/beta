@@ -1,3 +1,4 @@
+import { runsOn } from "./lastmodels.js";
 import { inOrder } from "./providers.js";
 
 const EVERY = [];
@@ -39,6 +40,11 @@ export function doingOf(row, rows, { manages, owns, may }) {
     share: known && row.who === "own" && manages && !has("server"),
     again: row.kind === "ai" && Boolean(row.account.error) && (row.who === "own" || manages),
   };
+}
+
+export function usersOf(row, cards, me) {
+  if (row.kind !== "ai") return 0;
+  return cards.filter((card) => (row.who === "server" || card.owner?.id === me) && runsOn(card, row.id, row.who)).length;
 }
 
 export function offersOf(found, who, { providers, tools }, hub) {
