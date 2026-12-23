@@ -64,7 +64,7 @@ impl Runner {
             cut
         });
         if cut == Some(true) {
-            rework::returns(&self.store, &self.programs, id);
+            rework::restores(&self.store, id);
         }
     }
 }

@@ -207,6 +207,17 @@ fn an_agent_cut_off_leaves_the_task_where_it_was() {
 }
 
 #[test]
+fn an_agent_cut_off_after_changing_code_leaves_a_done_task_in_done() {
+    let task = Task::delivered("reworked-halted-done");
+    task.moved("done");
+    task.told("dawdle");
+    task.reaches_while_running("working");
+    task.edits();
+    task.board.flow.runner.halt(&task.id);
+    assert!(task.card().is("column", "done"));
+}
+
+#[test]
 fn a_background_agent_that_resumes_takes_the_task_to_build_and_back() {
     let task = Task::delivered("reworked-carried");
     task.told("/reawaken");

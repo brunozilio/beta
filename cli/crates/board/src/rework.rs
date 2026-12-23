@@ -109,5 +109,17 @@ pub fn returns(store: &Store, programs: &Programs, id: &str) -> bool {
     done == Some(true)
 }
 
+pub fn restores(store: &Store, id: &str) {
+    store.change(id, |card| {
+        if !returning(card) {
+            return;
+        }
+        let from = record(card).map(|held| text(held, "from").to_string());
+        if let Some(from) = from {
+            card.say("column", &from);
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests;
