@@ -7,6 +7,7 @@ import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
 import { anchorOf, bubblesView, openOn, openThreads, pending, totals } from "./reviewfiles.js";
+import { partly } from "./tasksync.js";
 import { many, t } from "./words.js";
 import { changesView, flowsView, reviewed, tabsOf, tabsView, uncapturedView } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
@@ -495,6 +496,7 @@ export function mountReview(root, id, pane, tools) {
   function update() {
     const card = current();
     if (!card) return queueMicrotask(() => open({ name: "board" }));
+    if (partly(card)) return;
     if (!primed) for (const thread of card.threads || []) for (const comment of thread.comments || []) known.add(comment.id);
     primed = true;
     if (card.worktree && view.diff === null && !view.diffError) load(false);

@@ -2973,3 +2973,45 @@ fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {
     assert!(!other.to_json().contains("ana"));
     assert_eq!(call(board, &bia, ("GET /api/usage?since=x", "")).0, 400);
 }
+
+#[test]
+fn a_page_hears_every_task_in_brief_and_only_what_changed_in_the_one_it_shows() {
+    let bench = bench("brief");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = started(folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let mut following = board.listen(admin(), &format!("brief=1&task={id}"));
+    let mut others = board.listen(admin(), "brief=1");
+    let change = (&*format!("PATCH /api/cards/{id}"), r#"{"title":"Renamed"}"#);
+    assert_eq!(call(board, &admin(), change).0, 200);
+    let heard = heard_all(&mut following);
+    let whole = heard.find(r#""whole":{"id""#).unwrap();
+    let patch = heard.find(r#""patch":{"set""#).unwrap();
+    assert!(whole < patch && heard[patch..].contains("Renamed"));
+    assert!(!heard[patch..].contains(r#""kind":"note""#));
+    let heard = heard_all(&mut others);
+    assert!(heard.contains(r#""glimpse":true"#) && !heard.contains(r#""patch""#));
+    let (_, told) = call(board, &admin(), ("GET /api/state?brief=1", ""));
+    assert!(told.to_json().contains(r#""glimpse":true"#));
+    board.stop();
+}
+
+#[test]
+fn a_person_neither_follows_nor_finds_a_task_they_may_not_see() {
+    let bench = bench("unseen");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = started(folder, board);
+    let bia = person("bia", Role::Operator, true);
+    let mut hers = board.listen(bia.clone(), &format!("brief=1&task={id}"));
+    let heard = heard_all(&mut hers);
+    assert!(!heard.contains("whole"), "{heard}");
+    let search = ("GET /api/search?words=ship", "");
+    assert_eq!(list(&call(board, &bia, search).1, "found").len(), 0);
+    let (_, told) = call(board, &admin(), search);
+    assert_eq!(text(&list(&told, "found")[0], "id"), id);
+    assert_eq!(
+        call(board, &admin(), ("GET /api/search?words=s", "")).0,
+        400
+    );
+    board.stop();
+}

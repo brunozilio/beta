@@ -11,6 +11,7 @@ use crate::queue::Waiting;
 use crate::review::{ONLY_OPERATORS, ONLY_OPERATORS_LIFT};
 use crate::serving::{modeled, placeable};
 use crate::settings::keep_query;
+use crate::stream::brief;
 use crate::tasks;
 use crate::titles;
 use crate::value::{figure, holds, object, said, string, text, whole};
@@ -117,7 +118,9 @@ impl Board {
     pub(crate) fn call(&self, call: &Call) -> Told {
         match call.route {
             "GET /api/words" => Ok(self.spoken(call)),
-            "GET /api/state" => Ok(self.state(call.person)?),
+            "GET /api/state" => Ok(self.state(call.person, brief(call.query))?),
+            "GET /api/connections" => Ok(self.connections(&self.settings())),
+            "GET /api/search" => self.searched(call),
             "POST /api/cards" => self.made(call),
             "GET /api/audit" => self.audited(call),
             "GET /api/usage" => self.spending(call),
