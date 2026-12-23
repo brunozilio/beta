@@ -2,14 +2,16 @@ import { createRun } from "./accountrun.js";
 import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought, usersOf } from "./accountview.js";
 import { accountDetail, accountRow, markFor } from "./accountrows.js";
 import { state } from "./app.js";
+import { commitAuthor } from "./author.js";
 import { ownNotes } from "./connect.js";
 import { h, icon, replace } from "./dom.js";
 import { githubSession } from "./hub.js";
 import { accountsIn } from "./pulse.js";
-import { broken, pageHead, repaint, scope, waitingLines } from "./setkit.js";
+import { broken, pageHead, repaint, savedMark, scope, waitingLines } from "./setkit.js";
 import { t } from "./words.js";
 
 const SURE = 4000;
+const LATE = 200;
 
 export function mountAccounts(box, ctx) {
   const manages = Boolean(state.may.manage);
@@ -32,13 +34,16 @@ export function mountAccounts(box, ctx) {
   let picking = false;
   let whose = owns ? "own" : "server";
   let gone = false;
+  let late = false;
   let act = ctx.act;
 
   const may = () => (owns ? state.allowed : { providers: manages, tools: manages });
   const hubbed = () => (owns ? state.allowed.tools : manages);
   const found = () => (whose === "server" && owns ? server : ctx.pulse.of("accounts").value);
   const running = () => Boolean(runs.own?.running() || runs.server?.running());
-  const session = hubbed() ? githubSession((now) => ((hub = now), paint())) : null;
+  const saved = savedMark();
+  const author = commitAuthor({ ask: ctx.ask, learned: (now) => ((hub = now), saved.say()), left: () => late && setTimeout(paint, LATE) });
+  const session = hubbed() ? githubSession((now) => ((hub = now), author.learn(now.author), paint())) : null;
 
   async function loadServer(fresh) {
     if (!manages || (!owns && !fresh)) return;
@@ -130,12 +135,15 @@ export function mountAccounts(box, ctx) {
       again: () => connect(row, row.who),
       cancel: () => session.run("cancel"),
       retry: () => session.run("connect"),
+      author: author.element,
     };
     const on = opened === row.key || Boolean(row.hub?.pending);
     return h("li.set-item", {}, accountRow(row, on, () => open(row), owns), on ? accountDetail(row, can, does) : null);
   }
 
   function paintList() {
+    late = author.writing();
+    if (late) return;
     const told = ctx.pulse.of("accounts");
     if (!told.value) return replace(list, told.problem ? broken(told.problem, () => ctx.pulse.load("accounts")) : waitingLines(3));
     const all = rows();
@@ -210,7 +218,7 @@ export function mountAccounts(box, ctx) {
     intend();
   }
 
-  replace(box, pageHead(t("Accounts"), ctx.back), list, adder);
+  replace(box, pageHead(t("Accounts"), ctx.back, saved.element), list, adder);
   paint();
   loadServer(false);
   const quiet = ctx.pulse.hear((name) => name === "accounts" && paint());

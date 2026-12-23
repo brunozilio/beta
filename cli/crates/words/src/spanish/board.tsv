@@ -811,6 +811,9 @@ always accepts from now on	aceptará siempre desde ahora
 removed an accept rule	eliminó una regla de aceptación
 connected GitHub	conectó GitHub
 disconnected GitHub	desconectó GitHub
+changed the author of their commits	cambió el autor de sus commits
+Name on commits	Nombre en los commits
+Email on commits	Correo en los commits
 cloned a repository	clonó un repositorio
 changed which issues come in	cambió qué incidencias entran
 synced the issues	sincronizó las incidencias

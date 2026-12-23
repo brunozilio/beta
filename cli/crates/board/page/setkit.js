@@ -17,6 +17,20 @@ export function savedMark() {
   };
 }
 
+export function kept(name, { type = "text", autocomplete, most, save }) {
+  let saved = "";
+  const input = h("input.input", { type, "aria-label": name, maxlength: most, autocomplete, spellcheck: "false", onchange: change, onkeydown: (event) => (event.key === "Enter" ? input.blur() : event.key === "Escape" && ((input.value = saved), input.blur())) });
+  async function change() {
+    const wanted = input.value.trim();
+    if (wanted === saved) return void (input.value = saved);
+    input.setAttribute("aria-busy", "true");
+    const done = await save(wanted);
+    input.removeAttribute("aria-busy");
+    if (!done) input.value = saved;
+  }
+  return { input, learn: (value) => ((saved = value), document.activeElement === input && input.value.trim() !== value ? null : (input.value = value)) };
+}
+
 export function pageHead(title, back, ...rest) {
   return h("header.set-top", {}, h("button.icon-btn.set-back", { type: "button", "aria-label": t("Back to settings"), onclick: back }, icon("left")), h("h1", { tabindex: "-1" }, title), rest);
 }

@@ -63,5 +63,5 @@ function summed(account) {
 export function accountDetail(row, can, does) {
   if (row.hub?.pending) return h("div.set-detail", {}, signing(row.hub.pending, does));
   const account = row.account;
-  return h("div.set-detail", {}, account ? [(account.windows || []).map(windowRow), h("p.set-quiet", {}, summed(account))] : null, doing(row, can, does));
+  return h("div.set-detail", {}, account ? [(account.windows || []).map(windowRow), h("p.set-quiet", {}, summed(account))] : null, row.hub?.author ? does.author : null, doing(row, can, does));
 }

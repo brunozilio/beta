@@ -47,6 +47,7 @@ const ACTS = {
   "rule remove": () => t("removed an accept rule"),
   "github connect": () => t("connected GitHub"),
   "github disconnect": () => t("disconnected GitHub"),
+  "github author": () => t("changed the author of their commits"),
   "github clone": () => t("cloned a repository"),
   "jira query": () => t("changed which issues come in"),
   "jira sync": () => t("synced the issues"),
