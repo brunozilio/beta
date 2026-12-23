@@ -1228,7 +1228,11 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   People (`users.js`) holds the people, a row opening to the four roles with what each may do and Remove access, confirmed once, the line that invites (below) and what everyone may do (`permissions.js`).
   Sign-in (`idp.js`, `scim.js`) offers a password or passkey, the company account or SAML:
   Test and save keeps the form only when its test passed, Save anyway when it did not, and below are the roles by group, the addresses the provider needs and the directory.
-  Server (`server.js`) sets how many tasks plan and build at the same time.
+  Server (`server.js`) sets how many tasks plan and build at the same time and, below, shows what the server uses (`usage.js`, `GET /api/server/usage`, an administrator's, read every 5 seconds only while the page is open and in sight):
+  memory and processor with their last hour, the disk, each task with the memory and the CPU of its sandboxes, and the other containers by name.
+  `usage.rs` asks the `Gauges` port (`Board::gauged`), implemented by `crates/cli/src/served/gauges.rs` over `local::gauges`, which reads `/proc`, the disk of the home folder and `<runtime> ps` and `stats` of the sandbox's runtime, once for whoever looks within 4 seconds;
+  a sandbox carries its task in the label `<name>.task`. The hour is one light sample a minute, 61 at most, kept in memory alone.
+  What cannot be read (another system than Linux, no container runtime) says so in its own place and leaves the rest.
   Activity is the record described below. The model that runs on the computer (the `local` provider) is the terminal's alone:
   `accounts.rs` leaves it out of `GET /api/accounts` and the page lists no `local:` model.
   Squads (`#/projects`, `page/projects.js`, its top bar reading Squads and the squad's name) is a screen of the sidebar, shown to an administrator only, where each squad row has a small square with the first letter (or emoji) of its name, in the colour `hueOf` gives its id (`squadBadge` in `avatar.js`, which the squad switcher shows too), and a quiet menu to delete it, confirmed once;

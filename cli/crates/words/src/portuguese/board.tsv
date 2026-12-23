@@ -34,10 +34,12 @@ Connect	Conectar
 Connect their own AI accounts	Conectar as próprias contas de IA
 Connect their own tools	Conectar as próprias ferramentas
 Console	Console
+Containers could not be read	Não deu para ler os containers
 Context	Contexto
 Copied	Copiado
 Copy	Copiar
 Copy terminal command	Copiar comando do terminal
+CPU	CPU
 Create {}?	Criar {}?
 Current folder	Pasta atual
 Default model	Modelo padrão
@@ -46,6 +48,8 @@ Delete “{}”? Unpushed work is lost.	Excluir “{}”? O trabalho que não fo
 Describe a task	Descreva uma tarefa
 Discard unsaved changes?	Descartar as alterações não salvas?
 Disconnect	Desconectar
+Disk	Disco
+Disk could not be read	Não deu para ler o disco
 Done|button	Pronto
 Done|column	Concluído
 Edit	Editar
@@ -58,9 +62,17 @@ Failed|state	Falhou
 Fewer tasks	Menos tarefas
 In the queue	Na fila
 In the queue, #{}	Na fila, {}ª
+Memory|server	Memória
+Memory could not be read	Não deu para ler a memória
 More tasks	Mais tarefas
 No limit	Sem limite
+of {}	de {}
+of {} cores	de {} núcleos
+Other services	Outros serviços
+Processor	Processador
+Processor could not be read	Não deu para ler o processador
 Tasks at the same time	Tarefas ao mesmo tempo
+Use now	Uso agora
 Waiting|state	Aguardando
 Fetch|tool	Buscar
 Filter folders	Filtrar pastas
@@ -200,6 +212,8 @@ open|pull	aberto
 {} credits	{} créditos
 {} file	{} arquivo
 {} files	{} arquivos
+{} in the last hour: {} to {}	{} na última hora: de {} a {}
+{} min ago	há {} min
 {} more line	mais {} linha
 {} more lines	mais {} linhas
 {} new task	{} tarefa nova

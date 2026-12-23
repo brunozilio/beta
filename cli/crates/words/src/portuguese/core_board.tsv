@@ -16,6 +16,7 @@ Saved to {}'s memory: {}	Salvo na memória de {}: {}
 Started a new conversation	Começou uma conversa nova
 Stayed in plan mode	Continuou no modo de planejamento
 The server stopped while the agent was working; send a message to carry on	O servidor parou enquanto o agente trabalhava; envie uma mensagem para continuar
+this server does not measure its use	este servidor não mede o próprio uso
 this task is already in the queue	esta tarefa já está na fila
 Working in a folder of its own, with no repository	Trabalhando em uma pasta própria, sem repositório
 Yes, allow all edits this session	Sim, permitir todas as edições nesta sessão

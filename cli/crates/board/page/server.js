@@ -2,6 +2,7 @@ import { state } from "./app.js";
 import { h, icon, replace } from "./dom.js";
 import { stepped } from "./lanes.js";
 import { pageHead, repaint, savedMark } from "./setkit.js";
+import { usagePart } from "./usage.js";
 import { t } from "./words.js";
 
 const LANES = [
@@ -47,10 +48,12 @@ export function limits({ ask, saved }) {
 export function mountServer(box, ctx) {
   const saved = savedMark();
   const lanes = limits({ ask: ctx.ask, saved });
+  const usage = usagePart({ api: ctx.api });
   const drawn = () => JSON.stringify(state.lanes);
   let shown = drawn();
-  replace(box, pageHead(t("Server"), ctx.back, saved.element), h("section", { "aria-label": t("Tasks at the same time") }, h("h2.set-part", {}, t("Tasks at the same time")), lanes.element));
+  replace(box, pageHead(t("Server"), ctx.back, saved.element), h("section", { "aria-label": t("Tasks at the same time") }, h("h2.set-part", {}, t("Tasks at the same time")), lanes.element), usage.element);
   return {
+    destroy: usage.destroy,
     update: () => {
       if (shown === drawn()) return;
       shown = drawn();
