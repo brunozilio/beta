@@ -178,6 +178,21 @@ fn a_background_agent_that_fails_leaves_the_task_in_build() {
 }
 
 #[test]
+fn a_late_end_of_the_turn_before_does_not_return_a_failed_background_agent() {
+    let task = Task::delivered("reworked-carried-late");
+    task.told("/collapse");
+    task.reaches("working", "failed");
+    crate::rework::worked(&task.board.flow.store, &task.id, true);
+    let failed = crate::runner::Ended {
+        folded: Default::default(),
+        ok: false,
+        line: crate::agents::CARRIED.to_string(),
+    };
+    task.board.flow.finished(&task.id, &failed).unwrap();
+    assert!(task.card().is("column", "working"));
+}
+
+#[test]
 fn a_command_moves_nothing() {
     let task = Task::delivered("reworked-command");
     task.told("/dawdle");
