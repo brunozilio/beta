@@ -1,7 +1,9 @@
 use super::desktop;
 use super::phone::Started;
 use crate::screen::{Can, Far, Screen, Unanswered, Whose};
+use browser::relayed::Elsewhere;
 use computer::{Consent, Decision, Desk, Wanted};
+use harness::Parts;
 use json::Value;
 use sdk::{Front, Output, Question};
 use std::io::Write;
@@ -12,6 +14,8 @@ use std::time::Duration;
 
 const LOOK: Duration = Duration::from_millis(100);
 const NOBODY: &str = "the computer of whoever sent this message cannot be driven from here: it needs their terminal, connected with a current version, on macOS or Linux with X11. Go on without the computer, or ask them to connect that way.";
+
+const STOPPED: &str = "the computer stopped answering; ask the person to connect again";
 
 struct Here<'a>(&'a dyn Front);
 
@@ -42,12 +46,66 @@ pub struct Reacher<W: Write> {
     own: Mutex<Option<Desk>>,
 }
 
-pub fn computer_for<W: Write + Send + 'static>(
-    screen: &Screen<W>,
-    started: Started,
-) -> Option<Arc<dyn computer::Hands>> {
-    let reached = desktop::present() || started == Started::Phone;
-    reached.then(|| Arc::new(Reacher::new(screen.far())) as Arc<dyn computer::Hands>)
+#[derive(Default)]
+pub struct Reaching {
+    pub computer: Option<Arc<dyn computer::Hands>>,
+    pub browser: Option<Arc<dyn Elsewhere>>,
+}
+
+impl Reaching {
+    pub fn fit(&self, parts: &mut Parts) {
+        if let Some(hands) = &self.computer {
+            parts.tools.extend(computer::tools(hands));
+        }
+        if let Some(far) = &self.browser {
+            let reaching = browser::tools_reaching(far);
+            parts
+                .tools
+                .retain(|tool| reaching.iter().all(|each| each.name() != tool.name()));
+            parts.tools.extend(reaching);
+        }
+    }
+}
+
+pub fn reaching<W: Write + Send + 'static>(screen: &Screen<W>, started: Started) -> Reaching {
+    let served = started == Started::Phone;
+    let computed = desktop::present() || served;
+    Reaching {
+        computer: computed
+            .then(|| Arc::new(Reacher::new(screen.far())) as Arc<dyn computer::Hands>),
+        browser: served.then(|| Arc::new(Reacher::new(screen.far())) as Arc<dyn Elsewhere>),
+    }
+}
+
+impl<W: Write + Send + 'static> Elsewhere for Reacher<W> {
+    fn call(
+        &self,
+        name: &str,
+        input: &Value,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Option<Result<Value, String>> {
+        let Whose::Phone(phone) = self.far.whose(Can::Browse) else {
+            return None;
+        };
+        let path = format!("/browser/{name}");
+        let answered = self.far.ask(phone, (&path, &input.to_json()), cancelled);
+        Some(match answered {
+            Ok((status, told)) => browsed(status, &told),
+            Err(Unanswered::Cancelled) => Err("cancelled".to_string()),
+            Err(Unanswered::Stopped) => Err(STOPPED.to_string()),
+        })
+    }
+}
+
+fn browsed(status: u16, told: &str) -> Result<Value, String> {
+    let body = json::parse(told)
+        .map_err(|_| "the computer sent an answer that cannot be read".to_string())?;
+    if status == 200 {
+        return Ok(body);
+    }
+    let problem = body.get("error").and_then(|error| error.get("message"));
+    let problem = problem.and_then(Value::as_str);
+    Err(problem.unwrap_or("the browser there refused").to_string())
 }
 
 impl<W: Write> Reacher<W> {
@@ -92,9 +150,7 @@ impl<W: Write + Send + 'static> computer::Hands for Reacher<W> {
         match answered {
             Ok((_, told)) => computer::decode(&told),
             Err(Unanswered::Cancelled) => Err("cancelled".to_string()),
-            Err(Unanswered::Stopped) => {
-                Err("the computer stopped answering; ask the person to connect again".to_string())
-            }
+            Err(Unanswered::Stopped) => Err(STOPPED.to_string()),
         }
     }
 }

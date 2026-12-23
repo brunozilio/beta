@@ -58,6 +58,7 @@ fn session<'a>(
         ask,
         cancel,
         connect_wait: Duration::ZERO,
+        relayed: false,
     }
 }
 

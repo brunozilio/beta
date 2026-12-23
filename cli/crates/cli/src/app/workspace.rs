@@ -206,14 +206,14 @@ impl<'a> Opened<'a> {
 pub(crate) type Launched<'p> = (
     &'p Prepared,
     Option<&'p super::launching::Launchers>,
-    Option<Arc<dyn computer::Hands>>,
+    super::reacher::Reaching,
 );
 
 pub(crate) fn session<'a>(
     plugged: (Vec<Arc<dyn Provider>>, &builtin::project::Brought),
     services: &connector::Shared,
     host: &'a Host<'a>,
-    (prepared, launchers, computer): Launched,
+    (prepared, launchers, reaching): Launched,
 ) -> Result<Opened<'a>, String> {
     let folders = (&prepared.config, prepared.folders.as_slice());
     let mode = builtin::modes::Current::default();
@@ -231,9 +231,7 @@ pub(crate) fn session<'a>(
         &host.home,
     ));
     parts.agent_options.push(builtin::background::option());
-    if let Some(hands) = computer {
-        parts.tools.extend(computer::tools(&hands));
-    }
+    reaching.fit(&mut parts);
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
     if let Some((_, desk)) = launchers {

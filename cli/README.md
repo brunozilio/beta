@@ -206,6 +206,8 @@ Com `/browser`, o agente usa o seu Chrome para validar uma tela como uma pessoa 
 ## Computador
 O agente vê e usa os aplicativos do computador onde você digita, em macOS ou Linux com X11 (Wayland não). Antes de tocar em qualquer um, ele pede sua aprovação no seu próprio terminal, aplicativo por aplicativo. Por padrão trabalha em segundo plano, sem mover o seu cursor nem tirar o foco; há aplicativos que ignoram esse tipo de entrada, e para eles você pode liberar o cursor e o teclado na aprovação. Em uma sessão aberta com `connect`, o computador usado é o seu, nunca o do servidor. `/computer` explica.
 
+Do mesmo modo, se você já ligou o navegador na sua máquina (`/browser`), a sessão aberta com `connect` usa o seu Chrome, depois de perguntar no seu terminal; sem isso, continua o navegador que o servidor alcançava antes.
+
 ## Memória
 O agente lembra das suas preferências e correções de uma sessão para outra, e organiza essa memória sozinho.
 

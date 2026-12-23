@@ -5,12 +5,14 @@ use json::schema::Schema;
 use sdk::front::Front;
 use sdk::{Image, Output, Tool, ToolCtx};
 use std::path::Path;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
 use crate::batch;
 use crate::host;
+use crate::relayed::{self, Elsewhere};
 use crate::session::{Ask, CONNECT_WAIT, Session};
 use crate::spec;
 use crate::value::{is_true, list, text, texts};
@@ -29,6 +31,7 @@ const READ_ONLY: [&str; 8] = [
 pub struct BrowserTool {
     declared: &'static Value,
     ask: Option<Ask>,
+    far: Option<Arc<dyn Elsewhere>>,
 }
 
 const CANCEL_POLL: Duration = Duration::from_millis(100);
@@ -41,12 +44,21 @@ fn watch(front: &dyn Front, cancel: &AtomicBool, done: &AtomicBool) {
 }
 
 pub fn tools(ask: Option<Ask>) -> Vec<Box<dyn Tool>> {
+    made(ask, None)
+}
+
+pub fn tools_reaching(far: &Arc<dyn Elsewhere>) -> Vec<Box<dyn Tool>> {
+    made(None, Some(far))
+}
+
+fn made(ask: Option<Ask>, far: Option<&Arc<dyn Elsewhere>>) -> Vec<Box<dyn Tool>> {
     spec::tools()
         .iter()
         .map(|declared| {
             Box::new(BrowserTool {
                 declared,
                 ask: ask.clone(),
+                far: far.cloned(),
             }) as Box<dyn Tool>
         })
         .collect()
@@ -81,6 +93,20 @@ pub fn uploads(name: &str, input: &Value) -> Vec<String> {
             .flat_map(|action| action.get("input").map(listed).unwrap_or_default())
             .collect(),
         _ => Vec::new(),
+    }
+}
+
+impl BrowserTool {
+    fn relayed(&self, ctx: &ToolCtx, args: &Value) -> Option<Result<Value, String>> {
+        let far = self.far.as_ref()?;
+        let root = Path::new(ctx.root);
+        let cancelled = || ctx.front.cancelled();
+        let sent = match relayed::prepared(root, self.name(), args) {
+            Ok(input) => input,
+            Err(problem) => return Some(Err(problem)),
+        };
+        let answered = far.call(self.name(), &sent, &cancelled)?;
+        Some(answered.map(|answer| relayed::settled(root, (self.name(), args), answer)))
     }
 }
 
@@ -137,6 +163,9 @@ impl Tool for BrowserTool {
     }
 
     fn run_output(&self, ctx: &ToolCtx, args: &Value) -> Result<Output, String> {
+        if let Some(answer) = self.relayed(ctx, args) {
+            return output(&answer?);
+        }
         let link = host::link()?;
         let (cancel, done) = (AtomicBool::new(false), AtomicBool::new(false));
         let answer = thread::scope(|scope| {
@@ -148,6 +177,7 @@ impl Tool for BrowserTool {
                 ask: self.ask.as_ref(),
                 cancel: &cancel,
                 connect_wait: CONNECT_WAIT,
+                relayed: false,
             };
             let answer = session.call(self.name(), args);
             done.store(true, Ordering::SeqCst);

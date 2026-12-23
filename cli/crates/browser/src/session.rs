@@ -25,6 +25,7 @@ pub struct Session<'a> {
     pub ask: Option<&'a Ask>,
     pub cancel: &'a AtomicBool,
     pub connect_wait: Duration,
+    pub relayed: bool,
 }
 
 impl Session<'_> {
@@ -75,14 +76,16 @@ impl Session<'_> {
         standalone: bool,
     ) -> Result<Value, String> {
         let input = match name {
-            "file_upload" => files::attach(input, self.root, files::UPLOAD_LIMIT)?,
+            "file_upload" if !self.relayed => files::attach(input, self.root, files::UPLOAD_LIMIT)?,
             _ => input.clone(),
         };
         let answer = self.ask(device, name, &input, standalone)?;
         Ok(match name {
             "find" if is_true(&answer, "isError") => answer,
             "find" => find::answer(text(&input, "query"), &answer, self.ask),
-            "computer" if is_true(&input, "save_to_disk") => files::save_images(answer, self.root),
+            "computer" if is_true(&input, "save_to_disk") && !self.relayed => {
+                files::save_images(answer, self.root)
+            }
             _ => well_formed(answer),
         })
     }

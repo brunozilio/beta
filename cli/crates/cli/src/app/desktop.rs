@@ -36,7 +36,18 @@ pub fn desk() -> Result<Desk, String> {
 pub struct Question {
     pub title: String,
     pub body: Vec<String>,
-    pub choices: [String; 3],
+    pub choices: Vec<String>,
+}
+
+pub fn browser_question() -> Question {
+    Question {
+        title: tr!("Let the agent use your Chrome on this computer?").to_string(),
+        body: vec![
+            tr!("It would act in your browser, signed in to your accounts, until you disconnect.")
+                .to_string(),
+        ],
+        choices: vec![tr!("Yes").to_string(), tr!("No").to_string()],
+    }
 }
 
 pub fn question(wanted: &Wanted) -> Question {
@@ -62,7 +73,7 @@ pub fn question(wanted: &Wanted) -> Question {
     Question {
         title: tr!("Let the agent use these applications on this computer?").to_string(),
         body,
-        choices: [
+        choices: vec![
             tr!("Yes, in the background").to_string(),
             tr!("Yes, and use my pointer and keyboard when needed").to_string(),
             tr!("No").to_string(),

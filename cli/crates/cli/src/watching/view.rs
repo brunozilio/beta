@@ -1,4 +1,3 @@
-use crate::app::desktop;
 use crate::client::{Hands, Pending};
 use crate::mind::Lender;
 use crate::screen::Screen;
@@ -26,11 +25,10 @@ pub struct Driving<'a> {
 
 fn consent<W: Write + Send + 'static>(screen: &Screen<W>, pending: Pending) -> Result<(), String> {
     screen.take_back()?;
-    let asked = desktop::question(&pending.wanted);
+    let asked = &pending.asked;
     let picked = screen.consented(&asked.title, &asked.body, &asked.choices);
     screen.lend()?;
-    let picked = picked?;
-    pending.answer(desktop::decided(picked));
+    pending.answer(picked?);
     screen.lent_write(CLEAR)
 }
 

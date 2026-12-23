@@ -2,7 +2,7 @@ use super::begin::{begin, proxy_note, shown};
 use super::front::{front, opened};
 use super::launching::{launchers, offered};
 use super::phone::{Phone, Started};
-use super::reacher::computer_for;
+use super::reacher::reaching;
 use super::workspace::{Prepared, session};
 use super::{Hub, Repl};
 use builtin::hooks::{compaction, guardrails, prompted};
@@ -251,7 +251,7 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
     };
     let services = services(&prepared, &host, loaded.signers)?;
     let plugged = (loaded.providers, &loaded.brought);
-    let kept = (&prepared, Some(&launchers), computer_for(&screen, started));
+    let kept = (&prepared, Some(&launchers), reaching(&screen, started));
     let opened = session(plugged, &services, &host, kept)?;
     screen.follow(opened.mode.index());
     screen.remember_in(opened.mode.always(), &host.home);

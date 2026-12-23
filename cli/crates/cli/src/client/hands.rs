@@ -1,7 +1,8 @@
-use crate::app::desktop;
+use crate::app::desktop::{self, Question};
 use crate::mind::Hand;
 use computer::{Consent, Decision, Desk, Wanted};
 use json::Value;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -10,40 +11,43 @@ use std::time::Duration;
 const LOOK: Duration = Duration::from_millis(100);
 
 pub struct Pending {
-    pub wanted: Wanted,
-    reply: Sender<Decision>,
+    pub asked: Question,
+    reply: Sender<Option<usize>>,
 }
 
 impl Pending {
-    pub fn answer(self, decision: Decision) {
-        let _ = self.reply.send(decision);
+    pub fn answer(self, picked: Option<usize>) {
+        let _ = self.reply.send(picked);
+    }
+}
+
+type Asks = Arc<Mutex<Sender<Pending>>>;
+
+fn put(to: &Asks, asked: Question, stop: &AtomicBool) -> Option<usize> {
+    let (reply, answer) = mpsc::channel();
+    let pending = Pending { asked, reply };
+    let sent = to
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .send(pending);
+    sent.ok()?;
+    loop {
+        match answer.recv_timeout(LOOK) {
+            Ok(picked) => return picked,
+            Err(RecvTimeoutError::Timeout) if !stop.load(Ordering::SeqCst) => {}
+            Err(_) => return None,
+        }
     }
 }
 
 struct Asking<'a> {
-    to: &'a Mutex<Sender<Pending>>,
+    to: &'a Asks,
     stop: &'a AtomicBool,
 }
 
 impl Consent for Asking<'_> {
     fn ask(&self, wanted: &Wanted) -> Decision {
-        let (reply, answer) = mpsc::channel();
-        let pending = Pending {
-            wanted: wanted.clone(),
-            reply,
-        };
-        let to = self.to.lock().unwrap_or_else(PoisonError::into_inner);
-        if to.send(pending).is_err() {
-            return Decision::Deny;
-        }
-        drop(to);
-        loop {
-            match answer.recv_timeout(LOOK) {
-                Ok(decision) => return decision,
-                Err(RecvTimeoutError::Timeout) if !self.stop.load(Ordering::SeqCst) => {}
-                Err(_) => return Decision::Deny,
-            }
-        }
+        desktop::decided(put(self.to, desktop::question(wanted), self.stop))
     }
 }
 
@@ -51,7 +55,8 @@ type Held = Arc<Mutex<Option<Desk>>>;
 
 pub struct Hands {
     desk: Held,
-    to: Arc<Mutex<Sender<Pending>>>,
+    browsed: Arc<Mutex<Option<bool>>>,
+    to: Asks,
     asked: Receiver<Pending>,
 }
 
@@ -60,6 +65,7 @@ impl Default for Hands {
         let (to, asked) = mpsc::channel();
         Hands {
             desk: Held::default(),
+            browsed: Arc::default(),
             to: Arc::new(Mutex::new(to)),
             asked,
         }
@@ -94,6 +100,32 @@ impl Hands {
             (200, computer::encode(&outcome))
         })
     }
+
+    pub fn browsing(&self, home: &Path) -> Hand {
+        let home = browser::Home::own(home);
+        let (allowed, to) = (Arc::clone(&self.browsed), Arc::clone(&self.to));
+        Arc::new(move |name, body, stop| {
+            let input = json::parse(body).unwrap_or(Value::Null);
+            let mut allowed = allowed.lock().unwrap_or_else(PoisonError::into_inner);
+            let yes = *allowed
+                .get_or_insert_with(|| put(&to, desktop::browser_question(), stop) == Some(0));
+            drop(allowed);
+            if !yes {
+                return refused("the person did not allow their browser on this computer");
+            }
+            match browser::relayed::run(&home, (name, &input), stop) {
+                Ok(answer) => (200, answer.to_json()),
+                Err(problem) => refused(&problem),
+            }
+        })
+    }
+}
+
+fn refused(problem: &str) -> (u16, String) {
+    let message = Value::String(problem.to_string());
+    let error = Value::Object(vec![("message".to_string(), message)]);
+    let body = Value::Object(vec![("error".to_string(), error)]);
+    (403, body.to_json())
 }
 
 #[cfg(test)]

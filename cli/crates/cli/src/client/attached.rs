@@ -68,13 +68,18 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
         }
         if self.hands.is_none() {
             let hands = Hands::default();
-            self.lender = Some(Lender::default().computing(hands.computing()));
+            let lender = Lender::default().computing(hands.computing());
+            self.lender = Some(match self.place.far() {
+                true => lender.browsing(hands.browsing(home)),
+                false => lender,
+            });
             self.hands = Some(hands);
         }
+        let browses = browser::relayed::ready(&browser::Home::own(home));
         let seat = self.place.seat(
             self.screen,
             (present(home), crate::mind::present(home)),
-            desktop::present(),
+            (desktop::present(), browses),
         );
         let opened = self.viewer.open(&self.session, size, &seat);
         let driven = opened.and_then(|()| {

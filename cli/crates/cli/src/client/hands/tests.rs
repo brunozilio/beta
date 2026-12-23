@@ -1,6 +1,6 @@
 use super::Hands;
 use computer::{App, Desk, Desktop, Display, Picture, Pointer, Target, Window};
-use computer::{Chord, Decision, Modifier};
+use computer::{Chord, Modifier};
 use std::sync::atomic::AtomicBool;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -74,8 +74,8 @@ fn approval_waits_for_this_terminal_and_a_withdrawn_request_is_denied() {
             assert!(started.elapsed() < Duration::from_secs(5), "timed out");
             thread::sleep(Duration::from_millis(5));
         };
-        assert_eq!(pending.wanted.apps[0].name, "Editor");
-        pending.answer(Decision::Background);
+        assert!(pending.asked.body[1].contains("Editor"));
+        pending.answer(Some(0));
         asked.join().unwrap()
     });
     assert!(told.1.contains("in the background"), "{}", told.1);

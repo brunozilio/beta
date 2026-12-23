@@ -1,0 +1,90 @@
+use std::path::Path;
+use std::sync::atomic::AtomicBool;
+
+use json::Value;
+
+use crate::files;
+use crate::home::Home;
+use crate::host;
+use crate::session::{CONNECT_WAIT, Session};
+use crate::tools::session_key;
+use crate::value::{is_true, list, set, text};
+
+const UPLOAD_LIMIT: u64 = 5 * 1024 * 1024;
+
+pub trait Elsewhere: Send + Sync {
+    fn call(
+        &self,
+        name: &str,
+        input: &Value,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Option<Result<Value, String>>;
+}
+
+pub fn prepared(root: &Path, name: &str, input: &Value) -> Result<Value, String> {
+    match name {
+        "file_upload" => files::attach(input, root, UPLOAD_LIMIT),
+        "browser_batch" => {
+            let mut actions = list(input, "actions").to_vec();
+            for action in &mut actions {
+                if text(action, "name") != "file_upload" {
+                    continue;
+                }
+                let given = action.get("input").unwrap_or(&Value::Null);
+                let attached = files::attach(given, root, UPLOAD_LIMIT)?;
+                set(action, "input", attached);
+            }
+            let mut input = input.clone();
+            if !actions.is_empty() {
+                set(&mut input, "actions", Value::Array(actions));
+            }
+            Ok(input)
+        }
+        _ => Ok(input.clone()),
+    }
+}
+
+fn keeps(name: &str, input: &Value) -> bool {
+    match name {
+        "computer" => is_true(input, "save_to_disk"),
+        "browser_batch" => list(input, "actions").iter().any(|action| {
+            let given = action.get("input").unwrap_or(&Value::Null);
+            text(action, "name") == "computer" && is_true(given, "save_to_disk")
+        }),
+        _ => false,
+    }
+}
+
+pub fn settled(root: &Path, (name, input): (&str, &Value), answer: Value) -> Value {
+    match keeps(name, input) {
+        true => files::save_images(answer, root),
+        false => answer,
+    }
+}
+
+pub fn ready(home: &Home) -> bool {
+    home.enabled() && !home.paused()
+}
+
+pub fn run(
+    home: &Home,
+    (name, input): (&str, &Value),
+    cancel: &AtomicBool,
+) -> Result<Value, String> {
+    if home.paused() {
+        return Err("the browser is turned off on this computer".to_string());
+    }
+    let session = Session {
+        key: session_key(),
+        link: host::host(home)?,
+        root: Path::new("/"),
+        ask: None,
+        cancel,
+        connect_wait: CONNECT_WAIT,
+        relayed: true,
+    };
+    Ok(session.call(name, input))
+}
+
+#[cfg(test)]
+mod tests;

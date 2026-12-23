@@ -94,10 +94,11 @@ impl Place<'_> {
         &self,
         screen: &Screen<W>,
         (speaks, thinks): (bool, bool),
-        computes: bool,
+        (computes, browses): (bool, bool),
     ) -> Seat {
         Seat {
             computes,
+            browses: self.far() && browses,
             echoes: self.far(),
             speaks: self.far() && speaks,
             thinks: self.far() && thinks,
