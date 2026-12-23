@@ -65,7 +65,8 @@ fn a_cancelled_browser_question_is_asked_again() {
     let gone = AtomicBool::new(true);
     for _ in 0..2 {
         assert_eq!(hand("tabs_context_mcp", "{}", &gone).0, 403);
-        assert!(hands.pending().is_some(), "the person was not asked");
+        let asked = hands.pending().expect("the person was not asked");
+        assert!(asked.withdrawn(), "the dialog would stay open");
     }
 }
 
@@ -85,7 +86,7 @@ fn approval_waits_for_this_terminal_and_a_withdrawn_request_is_denied() {
             assert!(started.elapsed() < Duration::from_secs(5), "timed out");
             thread::sleep(Duration::from_millis(5));
         };
-        assert!(pending.asked.body[1].contains("Editor"));
+        assert!(pending.asked.body[0].contains("Editor"));
         pending.answer(Some(0));
         asked.join().unwrap()
     });

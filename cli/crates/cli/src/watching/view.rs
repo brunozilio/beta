@@ -23,13 +23,52 @@ pub struct Driving<'a> {
     pub hands: Option<&'a Hands>,
 }
 
-fn consent<W: Write + Send + 'static>(screen: &Screen<W>, pending: Pending) -> Result<(), String> {
+fn listen(viewer: &mut Viewer, driving: &mut Driving, later: &mut Vec<Seen>) -> bool {
+    let mut ended = false;
+    loop {
+        match viewer.next(Duration::ZERO) {
+            Seen::Quiet => break,
+            Seen::Ask(asked) => driving.lender.iter().for_each(|by| by.ask(asked.clone())),
+            Seen::Unask(id) => driving.lender.iter().for_each(|by| by.unask(id)),
+            seen => {
+                ended = matches!(seen, Seen::Closed | Seen::Lost | Seen::Problem(_));
+                later.push(seen);
+                if ended {
+                    break;
+                }
+            }
+        }
+    }
+    for answer in driving.lender.map(Lender::answers).unwrap_or_default() {
+        if let Err(problem) = viewer.answer(&answer) {
+            later.push(Seen::Problem(problem));
+            return true;
+        }
+    }
+    ended
+}
+
+fn consent<W: Write + Send + 'static>(
+    screen: &Screen<W>,
+    viewer: &mut Viewer,
+    driving: &mut Driving,
+    pending: Pending,
+) -> Result<Option<Driven>, String> {
     screen.take_back()?;
     let asked = &pending.asked;
-    let picked = screen.consented(&asked.title, &asked.body, &asked.choices);
+    let mut later = Vec::new();
+    let picked = screen.consented(&asked.title, &asked.body, &asked.choices, &mut || {
+        listen(viewer, driving, &mut later) || pending.withdrawn()
+    });
     screen.lend()?;
     pending.answer(picked?);
-    screen.lent_write(CLEAR)
+    screen.lent_write(CLEAR)?;
+    for seen in later {
+        if let Some(driven) = took(screen, viewer, driving, seen)? {
+            return Ok(Some(driven));
+        }
+    }
+    Ok(None)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,30 +161,46 @@ fn heard<W: Write + Send + 'static>(
 ) -> Result<Option<Driven>, String> {
     loop {
         match viewer.next(Duration::ZERO) {
-            Seen::Screen(data) => match &mut driving.echo {
-                Some(echo) => screen.lent_write(&echo.shown(&data))?,
-                None => screen.lent_write(&data)?,
-            },
-            Seen::Sessions(listed) => (driving.listed)(listed),
-            Seen::Back => return Ok(Some(Driven::Back)),
-            Seen::Connect(address) => return Ok(Some(Driven::Connect(address))),
-            Seen::Disconnect => return Ok(Some(Driven::Disconnect)),
-            Seen::Closed => return Ok(Some(Driven::Closed)),
-            Seen::Lost => return Ok(Some(Driven::Lost)),
-            Seen::Visit { workspace, session } => {
-                return Ok(Some(Driven::Visit { workspace, session }));
-            }
-            Seen::Moved(_) => {}
-            Seen::Problem(problem) => return Err(problem),
             Seen::Quiet => {
                 aside(screen, viewer, driving, Seen::Quiet)?;
                 return Ok(None);
             }
-            seen @ (Seen::Voice(_) | Seen::Spoken { .. } | Seen::Ask(_) | Seen::Unask(_)) => {
-                aside(screen, viewer, driving, seen)?
+            seen => {
+                if let Some(driven) = took(screen, viewer, driving, seen)? {
+                    return Ok(Some(driven));
+                }
             }
         }
     }
+}
+
+fn took<W: Write + Send + 'static>(
+    screen: &Screen<W>,
+    viewer: &mut Viewer,
+    driving: &mut Driving,
+    seen: Seen,
+) -> Result<Option<Driven>, String> {
+    match seen {
+        Seen::Screen(data) => match &mut driving.echo {
+            Some(echo) => screen.lent_write(&echo.shown(&data))?,
+            None => screen.lent_write(&data)?,
+        },
+        Seen::Sessions(listed) => (driving.listed)(listed),
+        Seen::Back => return Ok(Some(Driven::Back)),
+        Seen::Connect(address) => return Ok(Some(Driven::Connect(address))),
+        Seen::Disconnect => return Ok(Some(Driven::Disconnect)),
+        Seen::Closed => return Ok(Some(Driven::Closed)),
+        Seen::Lost => return Ok(Some(Driven::Lost)),
+        Seen::Visit { workspace, session } => {
+            return Ok(Some(Driven::Visit { workspace, session }));
+        }
+        Seen::Moved(_) | Seen::Quiet => {}
+        Seen::Problem(problem) => return Err(problem),
+        seen @ (Seen::Voice(_) | Seen::Spoken { .. } | Seen::Ask(_) | Seen::Unask(_)) => {
+            aside(screen, viewer, driving, seen)?
+        }
+    }
+    Ok(None)
 }
 
 pub fn drive<W: Write + Send + 'static>(
@@ -159,7 +214,9 @@ pub fn drive<W: Write + Send + 'static>(
             return Ok(driven);
         }
         if let Some(pending) = driving.hands.and_then(Hands::pending) {
-            consent(screen, pending)?;
+            if let Some(driven) = consent(screen, viewer, driving, pending)? {
+                return Ok(driven);
+            }
             *size = (0, 0);
         }
         let now = screen.lent_size();

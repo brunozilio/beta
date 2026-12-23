@@ -1,5 +1,5 @@
 use super::wire::{Request, u16_at, u32_at};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 use std::time::Duration;
@@ -22,6 +22,9 @@ pub struct Conn {
     sequence: u16,
     pub events: VecDeque<[u8; 32]>,
     pub borrowed: Vec<u8>,
+    pub dragged: Option<(u32, u16)>,
+    pub redirected: HashSet<u32>,
+    pub clean: HashMap<u32, ((u32, u32), Vec<u32>)>,
     atoms: HashMap<String, u32>,
     extensions: HashMap<&'static str, Option<u8>>,
 }
@@ -107,6 +110,9 @@ impl Conn {
             sequence: 0,
             events: VecDeque::new(),
             borrowed: Vec::new(),
+            dragged: None,
+            redirected: HashSet::new(),
+            clean: HashMap::new(),
             atoms: HashMap::new(),
             extensions: HashMap::new(),
         })

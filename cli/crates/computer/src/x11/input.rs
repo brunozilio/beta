@@ -19,6 +19,8 @@ const MOTION: u8 = 6;
 const CLIENT_MESSAGE: u8 = 33;
 const ROOT_MASK: u32 = 0x18_0000;
 const DEPTH: usize = 32;
+const BUTTONS: u16 = 0x1f00;
+const BUTTON_MOTION: u32 = 0x2000;
 
 fn mask(kind: u8) -> u32 {
     match kind {
@@ -60,8 +62,13 @@ fn event(
     (window, at, inside): (u32, (i32, i32), (i32, i32)),
     state: u16,
 ) -> Result<(), String> {
+    let buttons = state & BUTTONS;
+    let dragging = match kind == MOTION && buttons != 0 {
+        true => BUTTON_MOTION | u32::from(buttons),
+        false => 0,
+    };
     let mut request = Request::new(25, 1);
-    request.u32(window).u32(mask(kind));
+    request.u32(window).u32(mask(kind) | dragging);
     request.u8(kind).u8(detail).u16(0).u32(0);
     request.u32(conn.root).u32(window).u32(0);
     request.i16(at.0).i16(at.1).i16(inside.0).i16(inside.1);
@@ -167,14 +174,31 @@ pub fn pointed(
         }
         return conn.flush();
     }
-    let (child, inside) = deepest(conn, window, at)?;
+    let (child, inside) = match conn.dragged {
+        Some((child, _)) => {
+            let root = conn.root;
+            (child, translated(conn, (root, child), at)?.0)
+        }
+        None => deepest(conn, window, at)?,
+    };
     for (kind, button) in buttons(act) {
-        let pressed = match kind {
-            BUTTON_RELEASE if button <= 3 => 1 << (7 + button),
+        let down = conn.dragged.map_or(0, |(_, down)| down);
+        event(
+            conn,
+            (kind, button),
+            (child, at, inside),
+            state(held) | down,
+        )?;
+        let bit = match button {
+            1..=3 => 1 << (7 + button),
             _ => 0,
         };
-        let state = state(held) | pressed;
-        event(conn, (kind, button), (child, at, inside), state)?;
+        let down = match kind {
+            BUTTON_PRESS => down | bit,
+            BUTTON_RELEASE => down & !bit,
+            _ => down,
+        };
+        conn.dragged = (down != 0).then_some((child, down));
     }
     conn.flush()
 }

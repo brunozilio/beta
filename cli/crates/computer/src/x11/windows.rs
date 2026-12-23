@@ -1,4 +1,5 @@
 use super::conn::Conn;
+use super::fresh;
 use super::wire::{Request, i16_at, u16_at, u32_at};
 use crate::port::{Display, Frame, Picture, Window};
 
@@ -17,7 +18,7 @@ pub fn translated(
     Ok((at, u32_at(&reply, 8)))
 }
 
-fn children(conn: &mut Conn, window: u32) -> Result<Vec<u32>, String> {
+pub fn children(conn: &mut Conn, window: u32) -> Result<Vec<u32>, String> {
     let mut request = Request::new(15, 0);
     request.u32(window);
     let reply = conn.ask(request)?;
@@ -152,9 +153,11 @@ fn composited(conn: &mut Conn, window: u32) -> Result<Option<u32>, String> {
     let mut version = Request::new(composite, 0);
     version.u32(0).u32(4);
     conn.ask(version)?;
-    let mut redirect = Request::new(composite, 1);
-    redirect.u32(window).u8(0);
-    conn.send(redirect)?;
+    if conn.redirected.insert(window) {
+        let mut redirect = Request::new(composite, 1);
+        redirect.u32(window).u8(0);
+        conn.send(redirect)?;
+    }
     let pixmap = conn.new_id();
     let mut name = Request::new(composite, 6);
     name.u32(window).u32(pixmap);
@@ -197,6 +200,7 @@ pub fn captured(conn: &mut Conn, window: &Window) -> Result<Picture, String> {
     let pixmap = composited(conn, id)?.ok_or(
         "this X server has no Composite extension, so one window cannot be captured without showing the others",
     )?;
+    fresh::repainted(conn, window)?;
     let taken = image(conn, pixmap, frame);
     let mut free = Request::new(54, 0);
     free.u32(pixmap);

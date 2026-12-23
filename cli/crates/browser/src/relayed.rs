@@ -14,6 +14,10 @@ use crate::value::{is_true, list, set, text};
 const UPLOAD_LIMIT: u64 = 5 * 1024 * 1024;
 
 pub trait Elsewhere: Send + Sync {
+    fn takes(&self) -> bool {
+        true
+    }
+
     fn call(
         &self,
         name: &str,

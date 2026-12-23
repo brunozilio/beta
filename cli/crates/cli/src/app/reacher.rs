@@ -60,6 +60,10 @@ struct Guarded {
 }
 
 impl Elsewhere for Guarded {
+    fn takes(&self) -> bool {
+        self.to.takes() || (self.visiting)()
+    }
+
     fn call(
         &self,
         name: &str,
@@ -112,6 +116,10 @@ pub fn reaching<W: Write + Send + 'static>(screen: &Screen<W>, started: Started)
 }
 
 impl<W: Write + Send + 'static> Elsewhere for Reacher<W> {
+    fn takes(&self) -> bool {
+        matches!(self.far.whose(Can::Browse), Whose::Phone(_))
+    }
+
     fn call(
         &self,
         name: &str,

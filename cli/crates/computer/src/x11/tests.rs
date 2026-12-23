@@ -28,6 +28,7 @@ fn answered(request: &[u8]) -> Option<Vec<u8>> {
         3 => reply(0, &[0; 12]),
         14 => reply(24, &[]),
         16 | 43 => reply(0, &[]),
+        15 | 23 => reply(0, &[]),
         20 => reply(32, &[]),
         40 | 98 => reply(1, &[]),
         130 if request[1] == 0 => reply(0, &[]),
@@ -148,6 +149,37 @@ fn a_background_click_goes_to_the_window_and_never_moves_the_real_pointer() {
             .iter()
             .all(|request| !matches!(request[0], 41 | 42))
     );
+}
+
+#[test]
+fn without_a_compositor_a_window_is_blanked_and_repainted_before_its_first_reading() {
+    let (mut conn, seen) = server();
+    windows::captured(&mut conn, &window()).unwrap();
+    windows::captured(&mut conn, &window()).unwrap();
+    let requests = seen.lock().unwrap().clone();
+    let at = |code: u8| requests.iter().position(|each| each[0] == code).unwrap();
+    assert!(at(70) < at(61) && at(61) < at(73));
+    assert_eq!(requests.iter().filter(|each| each[0] == 70).count(), 1);
+}
+
+#[test]
+fn a_background_drag_moves_with_the_button_held() {
+    let (mut conn, seen) = server();
+    let target = Target {
+        window: &window(),
+        foreground: false,
+    };
+    for act in [Pointer::Press(1), Pointer::Move, Pointer::Release(1)] {
+        input::pointed(&mut conn, target, (10, 20), (act, &[])).unwrap();
+    }
+    input::pointed(&mut conn, target, (10, 20), (Pointer::Move, &[])).unwrap();
+    let requests = seen.lock().unwrap().clone();
+    let sent: Vec<&Vec<u8>> = requests.iter().filter(|each| each[0] == 25).collect();
+    let told: Vec<(u32, u16)> = sent
+        .iter()
+        .map(|each| (u32_at(each, 8), u16_at(each, 40)))
+        .collect();
+    assert_eq!(told, [(4, 0), (0x2140, 0x100), (8, 0x100), (0x40, 0)]);
 }
 
 #[test]

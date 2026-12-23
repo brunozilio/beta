@@ -1,6 +1,7 @@
 mod apps;
 mod clipboard;
 mod conn;
+mod fresh;
 mod input;
 mod keysyms;
 mod windows;

@@ -98,7 +98,7 @@ pub fn uploads(name: &str, input: &Value) -> Vec<String> {
 
 impl BrowserTool {
     fn relayed(&self, ctx: &ToolCtx, args: &Value) -> Option<Result<Value, String>> {
-        let far = self.far.as_ref()?;
+        let far = self.far.as_ref().filter(|far| far.takes())?;
         let root = Path::new(ctx.root);
         let cancelled = || ctx.front.cancelled();
         let sent = match relayed::prepared(root, self.name(), args) {

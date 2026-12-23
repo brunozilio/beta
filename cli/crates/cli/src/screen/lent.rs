@@ -56,12 +56,12 @@ impl<W: Write + Send + 'static> Screen<W> {
         title: &str,
         body: &[String],
         choices: &[String],
+        changed: &mut dyn FnMut() -> bool,
     ) -> Result<Option<usize>, String> {
         let body: Vec<&str> = body.iter().map(String::as_str).collect();
         let choices: Vec<&str> = choices.iter().map(String::as_str).collect();
         let shown = (0..body.len(), CONSENT_ROWS);
-        let picked =
-            lock(&self.ui).approve(title, &body, shown, (&choices, GRACE), &mut || false)?;
+        let picked = lock(&self.ui).approve(title, &body, shown, (&choices, GRACE), changed)?;
         Ok(match picked {
             Watched::Picked(at) => Some(at),
             _ => None,

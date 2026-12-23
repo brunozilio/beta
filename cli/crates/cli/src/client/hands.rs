@@ -13,9 +13,14 @@ const LOOK: Duration = Duration::from_millis(100);
 pub struct Pending {
     pub asked: Question,
     reply: Sender<Option<usize>>,
+    withdrawn: Arc<AtomicBool>,
 }
 
 impl Pending {
+    pub fn withdrawn(&self) -> bool {
+        self.withdrawn.load(Ordering::SeqCst)
+    }
+
     pub fn answer(self, picked: Option<usize>) {
         let _ = self.reply.send(picked);
     }
@@ -25,7 +30,12 @@ type Asks = Arc<Mutex<Sender<Pending>>>;
 
 fn put(to: &Asks, asked: Question, stop: &AtomicBool) -> Option<usize> {
     let (reply, answer) = mpsc::channel();
-    let pending = Pending { asked, reply };
+    let withdrawn = Arc::new(AtomicBool::new(false));
+    let pending = Pending {
+        asked,
+        reply,
+        withdrawn: Arc::clone(&withdrawn),
+    };
     let sent = to
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -35,7 +45,10 @@ fn put(to: &Asks, asked: Question, stop: &AtomicBool) -> Option<usize> {
         match answer.recv_timeout(LOOK) {
             Ok(picked) => return picked,
             Err(RecvTimeoutError::Timeout) if !stop.load(Ordering::SeqCst) => {}
-            Err(_) => return None,
+            Err(_) => {
+                withdrawn.store(true, Ordering::SeqCst);
+                return None;
+            }
         }
     }
 }

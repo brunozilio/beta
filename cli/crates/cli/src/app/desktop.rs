@@ -61,10 +61,17 @@ pub fn browser_question() -> Question {
     }
 }
 
+const REASON: usize = 240;
+
+fn shortened(reason: &str) -> String {
+    let line = reason.split_whitespace().collect::<Vec<_>>().join(" ");
+    match line.char_indices().nth(REASON) {
+        Some((end, _)) => format!("{}…", &line[..end]),
+        None => line,
+    }
+}
+
 pub fn question(wanted: &Wanted) -> Question {
-    let mut body = vec![wanted.reason.clone()];
-    let apps = wanted.apps.iter();
-    body.extend(apps.map(|app| format!("• {} ({})", app.name, app.id)));
     let extras = [
         (
             wanted.clipboard_read,
@@ -80,7 +87,10 @@ pub fn question(wanted: &Wanted) -> Question {
         ),
     ];
     let asked = extras.into_iter().filter(|(asked, _)| *asked);
-    body.extend(asked.map(|(_, told)| told.to_string()));
+    let mut body: Vec<String> = asked.map(|(_, told)| told.to_string()).collect();
+    let apps = wanted.apps.iter();
+    body.extend(apps.map(|app| format!("• {} ({})", app.name, app.id)));
+    body.push(shortened(&wanted.reason));
     Question {
         title: tr!("Let the agent use these applications on this computer?").to_string(),
         body,
