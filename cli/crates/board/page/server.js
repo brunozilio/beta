@@ -4,6 +4,7 @@ import { stepped } from "./lanes.js";
 import { toggle } from "./permissions.js";
 import { broken, pageHead, repaint, savedMark, waitingLines } from "./setkit.js";
 import { usagePart } from "./usage.js";
+import { versionPart } from "./version.js";
 import { t } from "./words.js";
 
 const LANES = [
@@ -72,13 +73,15 @@ function recovery({ api, ask, saved }) {
 export function mountServer(box, ctx) {
   const saved = savedMark();
   const lanes = limits({ ask: ctx.ask, saved });
+  const version = versionPart({ ...ctx, saved });
   const usage = usagePart({ api: ctx.api });
   const drawn = () => JSON.stringify(state.lanes);
   let shown = drawn();
-  replace(box, pageHead(t("Server"), ctx.back, saved.element), h("section", { "aria-label": t("Tasks at the same time") }, h("h2.set-part", {}, t("Tasks at the same time")), lanes.element), recovery({ ...ctx, saved }), usage.element);
+  replace(box, pageHead(t("Server"), ctx.back, saved.element), version.element, h("section", { "aria-label": t("Tasks at the same time") }, h("h2.set-part", {}, t("Tasks at the same time")), lanes.element), recovery({ ...ctx, saved }), usage.element);
   return {
     destroy: usage.destroy,
     update: () => {
+      version.update();
       if (shown === drawn()) return;
       shown = drawn();
       lanes.paint();

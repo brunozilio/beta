@@ -19,6 +19,7 @@ use crate::spaces::Spaces;
 use crate::spending::Shelf;
 use crate::store::{Listeners, Store, Writer};
 use crate::titles;
+use crate::updating::Updating;
 use crate::value::{object, string};
 use access::People;
 use json::Value;
@@ -111,6 +112,7 @@ impl Board {
         let (store, saving) = Store::open(&data, None, listeners.clone())?;
         let at = (&*data, &*workspace, &*program);
         let (console, spoken) = consoled(at, programs.clone(), listeners.clone())?;
+        let updating = Updating::open(&data);
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
             projects: Arc::new(Projects::open(&data)?),
@@ -149,6 +151,7 @@ impl Board {
             ledger: Ledger::default(),
             shelf: Shelf::default(),
             usage: Arc::default(),
+            updating,
         });
         board.begin(stopped)?;
         Ok(board)
@@ -168,12 +171,16 @@ impl Board {
         self.flow.carries_on(cut);
         let (flow, console) = (self.flow.clone(), self.console.clone());
         let (mine, usage) = (Arc::clone(&self.mine), Arc::clone(&self.usage));
+        let board = Arc::downgrade(self);
         thread::spawn(move || {
             let _held = heed;
             let mut beat = Instant::now();
             while stopped.recv_timeout(TICK) == Err(RecvTimeoutError::Timeout) {
                 flow.follow();
                 flow.admits();
+                if let Some(board) = board.upgrade() {
+                    board.turned_to_updates();
+                }
                 if beat.elapsed() < REFRESH {
                     continue;
                 }

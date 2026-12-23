@@ -18,8 +18,11 @@ Binary file	Fichier binaire
 Board	Tableau
 Browser	Navigateur
 Cancel	Annuler
+cancelled the update	a annulé la mise à jour
+Cannot look for a newer version	Impossible de chercher une nouvelle version
 changed how many tasks run at once	a changé le nombre de tâches simultanées
 changed what happens after a restart	a changé ce qui suit un redémarrage
+changed when the server updates	a changé quand le serveur se met à jour
 Changes	Modifications
 Clear	Effacer
 Clear the console	Effacer la console
@@ -48,10 +51,12 @@ Default model	Modèle par défaut
 Delete task	Supprimer la tâche
 Delete “{}”? Unpushed work is lost.	Supprimer « {} » ? Le travail non poussé est perdu.
 Describe a task	Décrivez une tâche
+did not wait for the tasks	n’a pas attendu les tâches
 Discard unsaved changes?	Abandonner les modifications non enregistrées ?
 Disconnect	Déconnecter
 Disk	Disque
 Disk could not be read	Disque illisible
+Don't wait	Ne pas attendre
 Done|button	Terminé
 Done|column	Terminé
 Edit	Modifier
@@ -62,22 +67,37 @@ Esc	Échap
 Extra high	Très élevé
 Failed|state	Échec
 Fewer tasks	Moins de tâches
+From 3 to 5 am	De 3 h à 5 h
 In the queue	Dans la file
 In the queue, #{}	Dans la file, n° {}
 Memory|server	Mémoire
 Memory could not be read	Mémoire illisible
 More tasks	Plus de tâches
 No limit	Sans limite
+No tasks	Sans tâches
 of {}	sur {}
 of {} cores	sur {} cœurs
 Other services	Autres services
+Overnight	La nuit
 Processor	Processeur
 Processor could not be read	Processeur illisible
 Resume tasks by itself	Reprendre les tâches seul
 Resumed, working	Reprise, au travail
 Resumes at {}	Reprend à {}
+started an update	a lancé une mise à jour
 Tasks at the same time	Tâches en même temps
+The server has not come back yet.	Le serveur n’est pas encore revenu.
+Nothing can change until the update ends.	Rien ne peut changer avant la fin de la mise à jour.
+Update by itself	Mettre à jour tout seul
+Update it on the server	Mettez à jour sur le serveur
+Update now	Mettre à jour
+Update on the way.	Mise à jour en route.
+Updated	À jour
+Updating	Mise à jour
 Use now	Utilisation actuelle
+Version	Version
+Waiting for {} task to finish.	En attente de la fin de {} tâche.
+Waiting for {} tasks to finish.	En attente de la fin de {} tâches.
 Waiting|state	En attente
 Fetch|tool	Récupérer
 Filter folders	Filtrer les dossiers
@@ -203,6 +223,7 @@ Working...	En cours...
 Working…	En cours…
 Write|tool	Écrire
 Yes, allow all edits this session	Oui, autoriser toutes les modifications de cette session
+You can look, but not change anything.	Pour l’instant, vous pouvez regarder sans rien changer.
 Your comment	Votre commentaire
 Your feedback	Vos remarques
 added	ajouté
@@ -214,6 +235,7 @@ deleted	supprimé
 merged|pull	fusionnée
 now	maintenant
 open|pull	ouverte
+{} available	{} disponible
 {} credits	{} crédits
 {} file	{} fichier
 {} files	{} fichiers

@@ -69,6 +69,7 @@ pub(crate) struct Told {
     heard: Mutex<Vec<String>>,
     silent: AtomicBool,
     over: Arc<AtomicBool>,
+    locked: AtomicBool,
 }
 
 pub(crate) fn board() -> Arc<Told> {
@@ -111,6 +112,10 @@ impl Board for Told {
             kind: "text/x",
             body: b"the board".to_vec(),
         }
+    }
+
+    fn locked(&self) -> bool {
+        self.locked.load(Ordering::SeqCst)
     }
 
     fn listen(&self, person: &Principal, _: bool, query: &str) -> Events {
@@ -184,6 +189,43 @@ fn whoever_enters_reaches_the_board_as_themselves() {
         *board.heard.lock().unwrap(),
         ["GET /api/state?x=1 ana false ", "GET /? bia true "]
     );
+    server.stop();
+}
+
+#[test]
+fn while_the_server_is_about_to_update_people_only_look_and_sign_in() {
+    let board = board();
+    let server = site(Some(board.clone() as Boarded));
+    let admin = entered(&server, "ana");
+    board.locked.store(true, Ordering::SeqCst);
+    let sent = |line: &str| {
+        let own = format!("{line} HTTP/1.1\r\nCookie: {admin}\r\nOrigin: http://localhost");
+        asked(&server, &own, "{}")
+    };
+    for line in [
+        "POST /api/cards",
+        "PUT /api/me/language",
+        "POST /api/passkey/remove",
+        "POST /api/leave/others",
+        "POST /api/terminal",
+        "POST /api/connect",
+        "PUT /scim/v2/Users/1",
+        "DELETE /api/server/updates",
+    ] {
+        let refused = sent(line).starts_with("HTTP/1.1 423");
+        assert_eq!(refused, !line.contains("/server/"), "{line}");
+    }
+    for line in [
+        "GET /api/state",
+        "POST /api/server/update/now",
+        "DELETE /api/server/update",
+        "POST /api/stay",
+    ] {
+        assert!(!sent(line).starts_with("HTTP/1.1 423"), "{line}");
+    }
+    assert!(signed(&server, "bia", "right").starts_with("HTTP/1.1 200"));
+    board.locked.store(false, Ordering::SeqCst);
+    assert!(sent("POST /api/cards").ends_with("the board"));
     server.stop();
 }
 

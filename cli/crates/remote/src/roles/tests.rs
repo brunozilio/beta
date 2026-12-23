@@ -6,7 +6,9 @@ fn scratch(name: &str) -> std::path::PathBuf {
     path
 }
 
-const KINDS: [&str; 6] = ["ping", "stop", "phones", "register", "view", "phone"];
+const KINDS: [&str; 7] = [
+    "ping", "stop", "phones", "update", "register", "view", "phone",
+];
 
 fn allowed(keys: &Keys, given: &str) -> Vec<&'static str> {
     let kinds = KINDS.into_iter();
@@ -36,7 +38,10 @@ fn a_key_opens_only_what_its_role_may_do() {
     let session = Role::Session.held(&home).unwrap();
     assert_eq!(allowed(&keys, &session), ["ping", "register"]);
     let control = Role::Control.held(&home).unwrap();
-    assert_eq!(allowed(&keys, &control), ["ping", "stop", "phones"]);
+    assert_eq!(
+        allowed(&keys, &control),
+        ["ping", "stop", "phones", "update"]
+    );
 }
 
 #[test]

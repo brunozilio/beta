@@ -108,7 +108,7 @@ impl Board {
         let models = self.models(&settings, &Owner::from(person));
         let models = models.iter().map(string).collect();
         let (squad, squads) = self.squad_of(person)?;
-        Ok(object(vec![
+        let mut told = object(vec![
             ("name", string(sys::brand::name())),
             ("allowed", self.allowed(person)?),
             ("cards", Value::Array(cards.collect())),
@@ -128,7 +128,11 @@ impl Board {
             ("squad", squad),
             ("squads", squads),
             ("lanes", self.flow.lanes_told()),
-        ]))
+        ]);
+        for (name, value) in self.versioned() {
+            set(&mut told, name, value);
+        }
+        Ok(told)
     }
 
     pub(crate) fn made(&self, call: &Call) -> Told {
