@@ -1,5 +1,6 @@
 import { placeSaid, queued } from "./lanes.js";
 import { ago, h, split, relative } from "./dom.js";
+import { made as makes } from "./made.js";
 import { markdown, languageOf } from "./md.js";
 import { jobOf } from "./apart.js";
 import { jobKey, jobsOf, knownBy, printedExit } from "./background.js";
@@ -549,7 +550,7 @@ function lay(card, ctx, to, planned, live = false) {
       case "pull":
         return kept([people, item.at ? ago(item.at) : ""], (view) => slot("pull", { item, ctx: view }));
       case "note":
-        return UNDRAWN.has(item.about) ? null : kept([Boolean(ctx.openMemory), card.key], (view) => noted(item, view, card));
+        return UNDRAWN.has(item.about) || (makes(card) && item.about === "branch") ? null : kept([Boolean(ctx.openMemory), card.key], (view) => noted(item, view, card));
       case "console":
         return tallyOf(items, index + 1) ? null : kept([], () => consoleOutput(item));
       case "error": {

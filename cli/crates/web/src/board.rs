@@ -64,7 +64,7 @@ pub(crate) const STUCK: Duration = Duration::from_secs(30);
 const OWN: &str = "/own/";
 const EVENTS: &str = "/api/events";
 const LASTING: &str = "private, max-age=31536000, immutable";
-const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const POLICY: &str = "default-src 'none'; script-src 'self' 'sha256-iHy2MHQ+uPuJ6Db0VEwixNQDVlrnuM2cWIqrBfniAhU='; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 pub(crate) fn head(status: u16, kind: &str, length: Option<usize>) -> String {
     let mut told = format!("HTTP/1.1 {status} Answer\r\nContent-Type: {kind}\r\n");

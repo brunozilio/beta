@@ -99,12 +99,13 @@ fn kept(ended: &Ended) -> Value {
         ("facts", Value::Array(facts)),
         ("replies", Value::Array(replies)),
         ("review", ended.folded.review.clone().unwrap_or(Value::Null)),
+        ("made", ended.folded.made.clone().unwrap_or(Value::Null)),
     ])
 }
 
 fn read(kept: &Value) -> Ended {
     let told = |name: &str| kept.get(name).and_then(Value::as_str).map(str::to_string);
-    let review = kept.get("review").filter(|review| **review != Value::Null);
+    let given = |name: &str| kept.get(name).filter(|given| **given != Value::Null);
     let facts = list(kept, "facts").iter().map(|fact| said(Some(fact)));
     let reply = |reply: &Value| {
         (
@@ -119,8 +120,9 @@ fn read(kept: &Value) -> Ended {
             plan: told("plan"),
             plan_path: told("planPath"),
             facts: facts.collect(),
+            review: given("review").cloned(),
+            made: given("made").cloned(),
             replies: replies.collect(),
-            review: review.cloned(),
             ..Folded::default()
         },
         ok: holds(kept.get("ok")),
@@ -203,6 +205,7 @@ impl Flow {
         match (text(due, "kind"), card.text("state")) {
             (TURN, "failed") => {
                 self.mapped(id, &ended);
+                self.shelved(id, &ended);
                 let _ = self.delivery.measure(self, id);
             }
             (TURN, _) => self.turned(id, &ended),

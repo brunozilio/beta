@@ -1,5 +1,5 @@
 use super::{SMALL, asked, spoken};
-use builtin::prompts::{NAMER, PRIORITIZER};
+use builtin::prompts::{NAMER, PRIORITIZER, SORTER};
 use builtin::store::JsonFiles;
 use harness::Session;
 use json::Value;
@@ -9,6 +9,7 @@ const TITLE_CHARS: usize = 60;
 const SEEN_CHARS: usize = 1_000;
 const TITLE: &str = "title";
 const PRIORITY: &str = "priority";
+const KIND: &str = "kind";
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct About {
@@ -105,6 +106,12 @@ pub fn ranked(session: &mut Session, given: &Asked) -> Result<String, String> {
     let seen = seen(&About::default(), &given.told());
     let reply = asked(session, (PRIORITY, Some(SMALL)), PRIORITIZER, seen)?;
     read(&reply, PRIORITY).ok_or_else(|| "the model gave no priority".to_string())
+}
+
+pub fn sorted(session: &mut Session, given: &Asked) -> Result<String, String> {
+    let seen = seen(&given.about, &given.told());
+    let reply = asked(session, (KIND, Some(SMALL)), SORTER, seen)?;
+    read(&reply, KIND).ok_or_else(|| "the model gave no kind".to_string())
 }
 
 fn within(root: &str) -> About {

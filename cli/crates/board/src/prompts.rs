@@ -1,5 +1,6 @@
 use crate::brief::{HAND, criteria};
 use crate::card::Card;
+use crate::making::made;
 use crate::projects::Project;
 use crate::resuming::building;
 use crate::value::text;
@@ -145,6 +146,8 @@ pub fn planning(card: &Card, project: Option<&Project>) -> String {
         &about(project),
         "",
         &place(project),
+        SWITCH,
+        "",
         work,
         "",
         &end,
@@ -206,6 +209,9 @@ pub fn following(
     if !card.text("session").is_empty() {
         return words.to_string();
     }
+    if made(card).is_some() {
+        return creating(card, words, project);
+    }
     if building(card) {
         return carrying(card, (words, standing), project);
     }
@@ -236,6 +242,11 @@ pub fn describing(card: &Card, summary: &str) -> String {
     }
     lines.join("\n").trim().to_string()
 }
+
+mod making;
+
+use making::SWITCH;
+pub use making::creating;
 
 #[cfg(test)]
 mod tests;

@@ -274,3 +274,9 @@ No commits on the branch, so there is nothing to review	Nenhum commit no branch,
 there is nothing on the branch to open a pull request with	não há nada no branch para abrir um pull request
 another repository of this task has no pull request yet; open it too	outro repositório desta tarefa ainda não tem pull request; abra também
 The server restarted	O servidor reiniciou
+The result was not kept: {}	O resultado não foi guardado: {}
+it named more than {} files	indicou mais de {} arquivos
+its files are over 60 MB together	os arquivos passam de 60 MB somados
+{} is not a file of the task's results	{} não é um arquivo dos resultados da tarefa
+{} is too big	{} é grande demais
+this task delivers a finished piece, not a change to the application	esta tarefa entrega uma peça pronta, não uma mudança na aplicação

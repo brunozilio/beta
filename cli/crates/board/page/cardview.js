@@ -1,5 +1,6 @@
 import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, troubleOf } from "./pulls.js";
 import { placeOf, placeSaid, queued, resumed } from "./lanes.js";
+import { awaited, made } from "./made.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
 import { settled } from "./stays.js";
 import { waitsOn } from "./waiting.js";
@@ -77,6 +78,12 @@ export function pulled(pull) {
   return { kind: "idle", lead: t("In review"), glyph: "pull", tone: "passing" };
 }
 
+function presented(card, who) {
+  const ready = awaited(card) === "approve";
+  const lead = ready ? t("Ready to approve") : t("Needs your answer");
+  return who && waitsOn(card, { kind: "result" }, who) ? waitsHere("need", ready ? "wait" : "ask", { lead }) : { kind: "idle", lead, glyph: "" };
+}
+
 function resting(card) {
   if (card.column === "backlog") return { kind: "idle", lead: t("Draft"), glyph: "draft" };
   if (card.column === "review") return { kind: "idle", lead: t("In review"), glyph: "" };
@@ -98,9 +105,10 @@ export function viewOf(card, who) {
   const base = { needs: false, why: "", tone: "", dated: true };
   if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeSaid(card), glyph: "" };
   if (resumed(card)) return { ...base, kind: "work", lead: t("Resumed, working"), glyph: "work" };
-  if (card.state === "running" || finishing(card)) return { ...base, kind: "work", lead: t("Working"), glyph: "work" };
+  if (card.state === "running" || finishing(card)) return { ...base, kind: "work", lead: made(card) ? t("Creating") : t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card, who) };
+  if (awaited(card)) return { ...base, ...presented(card, who) };
   if (readingNow(card)) return { ...base, kind: "work", lead: t("Reading the changes…"), glyph: "work" };
   const trouble = card.pull && troubled(card, who);
   if (trouble) return { ...base, ...trouble };

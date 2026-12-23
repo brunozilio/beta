@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use testkit::ScriptedHttp;
 
 const AGENT: &str = r##"#!/bin/sh
-case "$1" in title | priority) cat > /dev/null; echo "$*" >> "$LOG.$1"; cat "$LOG.$1d" 2>/dev/null; exit ;; esac
+case "$1" in title | priority | kind) cat > /dev/null; echo "$*" >> "$LOG.$1"; cat "$LOG.$1d" 2>/dev/null; exit ;; esac
 echo "$*" >> "$LOG"
 env | grep _PERSON= >> "$LOG.person"
 prompt="$2"

@@ -9,6 +9,8 @@ import { timeline } from "./timeline.js";
 import { asideOf, slideIn } from "./aside.js";
 import { createLive } from "./live.js";
 import { createPullBlock } from "./pullblock.js";
+import { approvable, made } from "./made.js";
+import { createPiece } from "./piece.js";
 import { FIXES, fixNow } from "./pulls.js";
 import { askFix, openPull } from "./mergeway.js";
 import { createProgress } from "./taskprogress.js";
@@ -25,7 +27,7 @@ import { draftOn, judge, planOf, planWaits } from "./planbar.js";
 import { annotated } from "./plandoc.js";
 import { focusDock } from "./composer.js";
 import { planKey } from "./dock.js";
-import { startTask, taskActions } from "./taskmenu.js";
+import { done, startTask, taskActions } from "./taskmenu.js";
 import { keepPlace } from "./pinned.js";
 import { covered, receipt, receiptOf } from "./receipt.js";
 import { parse } from "./patch.js";
@@ -41,7 +43,7 @@ import "./taskfill.js";
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 const LOCK = 700;
 
-export function mountSession(root, id, pane) {
+export function mountSession(root, id, pane, tools) {
   const view = docOf(id);
   const editing = () => Boolean(draftOn(current())) && current().planState === "pending";
   const stream = createStream({ repaint: () => update(), editing, still: () => view.rewind, scrolled: () => spy() });
@@ -49,12 +51,24 @@ export function mountSession(root, id, pane) {
   const centre = h("section.task-centre", { tabindex: "-1", "aria-label": t("Conversation") }, scroller);
   const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, lines: linesOf(id) });
   const progress = createProgress((item) => (pane.settle(), pick(item)));
+  const piece = createPiece({ id });
+  const approval = h("button.btn.primary.piece-approve", { type: "button", hidden: true, onclick: () => done(id) }, t("Approve"));
+  tools.append(approval);
   const pulled = createPullBlock({ id, read: () => pane.reading.counted(), onReview: () => pane.stage("review") });
   changes.element.append(pulled.element);
   root.append(centre, changes.sash, changes.element);
   changes.element.hidden = true;
   changes.sash.hidden = true;
-  pane.side({ edge: "end", element: changes.element, show: t("Show changes"), hide: t("Hide changes") });
+  pane.side({
+    edge: "end",
+    element: changes.element,
+    get show() {
+      return made(current()) ? t("Show result") : t("Show changes");
+    },
+    get hide() {
+      return made(current()) ? t("Hide result") : t("Hide changes");
+    },
+  });
 
   const current = () => cardOf(id);
   let lock = 0;
@@ -303,6 +317,7 @@ export function mountSession(root, id, pane) {
   function paintNext(card) {
     const steps = {
       answer: { label: t("Answer|verb"), run: toEnd },
+      approve: { label: t("Approve"), run: () => done(id) },
       retry: { label: t("Retry"), run: again },
       start: { label: t("Plan|verb"), run: start },
       reopen: { label: t("Try again"), run: ship },
@@ -326,18 +341,29 @@ export function mountSession(root, id, pane) {
   }
 
   async function loadDiff(force = false) {
-    if (!current()?.worktree) return;
+    if (!current()?.worktree || made(current())) return;
     if (!(await fetchDiff(id, force))) return;
     paintChanges(current());
     settled = true;
     pane.stages();
   }
 
+  function paintApproval(card) {
+    approval.hidden = !(state.may.drive && approvable(card)) || !scroller.isConnected || state.view.look === "review";
+  }
+
+  function paintPiece(card) {
+    piece.update(card);
+    changes.update({ diff: view.diff, lead: piece.element, bare: true, wide: true });
+  }
+
   function paintChanges(card) {
     const summary = card ? slot("summary", { card }) : null;
     const shown = asideOf(card, view);
-    if (card?.worktree && view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
-    if (shown) {
+    if (shown === "piece") settled = true;
+    if (card?.worktree && !made(card) && view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
+    if (shown === "piece") paintPiece(card);
+    else if (shown) {
       progress.paint(card);
       pulled.update();
       changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view) && !pulled.reviews(), lead: progress.element, foot: [summary].filter(Boolean), bare: shown !== "files", live: card.state === "running" });
@@ -515,7 +541,7 @@ export function mountSession(root, id, pane) {
     },
     get rewindTo() {
       const card = current();
-      return state.may.drive && card?.worktree && card.state !== "running" ? rewindTo : null;
+      return state.may.drive && !made(card) && card?.worktree && card.state !== "running" ? rewindTo : null;
     },
     get root() {
       return current()?.worktree || current()?.repo || "";
@@ -554,11 +580,13 @@ export function mountSession(root, id, pane) {
     turnPart(card);
     paintStream(card);
     paintNext(card);
+    paintApproval(card);
     paintChanges(card);
   }
 
   function hide() {
     beside?.view.stop();
+    approval.hidden = true;
     live.stop();
     document.removeEventListener("keydown", onKey);
     window.removeEventListener("focus", fresh);
@@ -581,6 +609,8 @@ export function mountSession(root, id, pane) {
       beside?.view.destroy?.();
       stream.stop();
       changes.destroy();
+      piece.end();
+      approval.remove();
     },
   };
 }

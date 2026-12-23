@@ -4,6 +4,7 @@ use crate::concluding::unopened;
 use crate::events::pending_dialog;
 use crate::flow::Flow;
 use crate::guarding::free;
+use crate::making::made;
 use crate::moding::chosen;
 use crate::people::Person;
 use crate::probing::STUCK;
@@ -31,15 +32,17 @@ fn accepted_plan(card: &Card) -> Option<String> {
 
 pub fn building(card: &Card) -> bool {
     let past = !matches!(card.text("column"), "backlog" | "planning");
-    past && (card.is("planState", "accepted") || accepted_plan(card).is_some())
+    made(card).is_none()
+        && past
+        && (card.is("planState", "accepted") || accepted_plan(card).is_some())
 }
 
 pub fn mode_of(card: &Card) -> &'static str {
     let column = card.text("column");
-    let planning = matches!(column, "backlog" | "planning");
+    let planning = made(card).is_none() && matches!(column, "backlog" | "planning");
     match chosen(card).filter(|_| !planning) {
         Some(mode) => mode,
-        None if building(card) => mode_for("working"),
+        None if building(card) || made(card).is_some() => mode_for("working"),
         None => mode_for(column),
     }
 }
