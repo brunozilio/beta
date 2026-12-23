@@ -6,6 +6,7 @@ mod background;
 mod console;
 mod editor;
 mod events;
+mod far;
 mod followed;
 mod forms;
 mod keys;
@@ -25,6 +26,7 @@ pub(crate) mod zone;
 
 pub use background::{Halted, Told, Work};
 pub use console::{POLL, gauged};
+pub use far::{Can, Far, Unanswered, Whose};
 pub use mirrors::{Board, Outlet};
 pub(crate) use ops::header;
 pub use phone::PhoneOut;
@@ -67,7 +69,7 @@ type Queued = (Option<u64>, String, By);
 pub struct Screen<W: Write> {
     ui: Ui<W>,
     mirrors: Arc<Mirrors<W>>,
-    commanding: Mutex<Option<u64>>,
+    commanding: Arc<Mutex<Option<u64>>>,
     cancel: AtomicBool,
     moving: AtomicBool,
     signing: Mutex<Option<Option<Offer>>>,
@@ -87,7 +89,7 @@ impl<W: Write + Send + 'static> Screen<W> {
         Screen {
             ui,
             mirrors: Arc::new(Mirrors::default()),
-            commanding: Mutex::new(None),
+            commanding: Arc::default(),
             cancel: AtomicBool::new(false),
             moving: AtomicBool::new(false),
             signing: Mutex::new(None),

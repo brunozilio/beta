@@ -1,14 +1,9 @@
 use super::Screen;
+use super::far::exchange;
 use commands::voice::Place;
-use remote::{Answer, Asked};
 use sdk::ports::{Chunks, Head, Headers, Http, Reply};
 use std::io::Write;
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
-use std::time::{Duration, Instant};
 use words::tr;
-
-const SILENT: Duration = Duration::from_secs(600);
-const LOOK: Duration = Duration::from_secs(1);
 
 pub type Runs<'s> = Box<dyn Fn() -> Place + Send + Sync + 's>;
 
@@ -25,17 +20,6 @@ fn base() -> String {
 fn stopped() -> String {
     tr!("the computer you connect from stopped answering for the local model; connect again and retry")
         .to_string()
-}
-
-fn head(status: u16) -> Head {
-    let kind = match status {
-        200 => "text/event-stream",
-        _ => "application/json",
-    };
-    Head {
-        status,
-        headers: vec![("content-type".to_string(), kind.to_string())],
-    }
 }
 
 impl<'s, W: Write + Send + 'static> Reach<'s, W> {
@@ -70,52 +54,10 @@ impl<'s, W: Write + Send + 'static> Reach<'s, W> {
         asked: (&str, String, &str),
         chunks: Chunks,
     ) -> Result<Head, String> {
-        let asks = &self.screen.mirrors.asks;
-        let (id, answers) = asks.open(phone);
         let (method, path, body) = asked;
-        self.screen.remote.ask_to(
-            phone,
-            &Asked {
-                id,
-                method: method.to_string(),
-                path,
-                body: body.to_string(),
-            },
-        );
-        let answered = self.answered((phone, id), &answers, chunks);
-        asks.close(id);
-        answered
-    }
-
-    fn answered(
-        &self,
-        (phone, id): (u64, u64),
-        answers: &Receiver<Answer>,
-        chunks: Chunks,
-    ) -> Result<Head, String> {
-        let (mut first, mut heard) = (None, Instant::now());
-        loop {
-            match answers.recv_timeout(LOOK) {
-                Ok(answer) => {
-                    heard = Instant::now();
-                    let head = first.get_or_insert_with(|| head(answer.status));
-                    let data = answer.data.as_bytes();
-                    if !data.is_empty() && !chunks(head, data) {
-                        self.screen.remote.unask_to(phone, id);
-                        return Ok(head.clone());
-                    }
-                    if answer.done {
-                        return Ok(head.clone());
-                    }
-                }
-                Err(RecvTimeoutError::Timeout)
-                    if self.screen.mirrors.find(phone).is_some() && heard.elapsed() < SILENT => {}
-                Err(_) => {
-                    self.screen.remote.unask_to(phone, id);
-                    return Err(stopped());
-                }
-            }
-        }
+        let link = (&self.screen.remote, &*self.screen.mirrors);
+        let asked = (method, path.as_str(), body);
+        exchange(link, phone, asked, chunks, &|| false).map_err(|_| stopped())
     }
 
     fn whole(&self, phone: u64, asked: (&str, String, &str)) -> Result<Reply, String> {
