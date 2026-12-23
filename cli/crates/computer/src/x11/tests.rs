@@ -268,3 +268,26 @@ fn names_keys_displays_cookies_and_applications_are_read() {
     assert_eq!(merged[0].name, "edit");
     assert_eq!(merged[1].name, "Editor");
 }
+
+#[test]
+fn a_window_takes_the_id_of_the_shortcut_that_opens_it() {
+    let shortcut = |stem: &str, exec: &str| {
+        let text = format!("[Desktop Entry]\nName=x\nExec={exec}\n");
+        apps::entry(stem, &text).unwrap()
+    };
+    let installed = [
+        shortcut("org.gnome.gedit", "gedit %U"),
+        shortcut("org.a.term", "one"),
+        shortcut("org.b.term", "two"),
+    ];
+    let named = |class: &str| {
+        let open = Window {
+            app: class.to_string(),
+            ..window()
+        };
+        super::classes::named(vec![open], &installed)[0].app.clone()
+    };
+    assert_eq!(named("Gedit"), "org.gnome.gedit");
+    assert_eq!(named("Term"), "Term");
+    assert_eq!(named("Other"), "Other");
+}

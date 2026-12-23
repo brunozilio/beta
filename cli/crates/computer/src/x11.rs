@@ -1,4 +1,5 @@
 mod apps;
+mod classes;
 mod clipboard;
 mod conn;
 mod fresh;
@@ -77,12 +78,13 @@ impl Desktop for X11 {
     }
 
     fn apps(&mut self) -> Result<Vec<App>, String> {
-        let open = windows::listed(&mut self.conn)?;
+        let open = self.windows()?;
         Ok(apps::merged(&open, &apps::installed(&self.session.home)))
     }
 
     fn windows(&mut self) -> Result<Vec<Window>, String> {
-        windows::listed(&mut self.conn)
+        let open = windows::listed(&mut self.conn)?;
+        Ok(classes::named(open, &apps::installed(&self.session.home)))
     }
 
     fn capture(&mut self, window: &Window) -> Result<Picture, String> {

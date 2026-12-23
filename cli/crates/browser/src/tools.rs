@@ -99,15 +99,24 @@ pub fn uploads(name: &str, input: &Value) -> Vec<String> {
 impl BrowserTool {
     fn relayed(&self, ctx: &ToolCtx, args: &Value) -> Option<Result<Value, String>> {
         let far = self.far.as_ref().filter(|far| far.takes())?;
-        let root = Path::new(ctx.root);
         let cancelled = || ctx.front.cancelled();
-        let sent = match relayed::prepared(root, self.name(), args) {
-            Ok(input) => input,
-            Err(problem) => return Some(Err(problem)),
-        };
-        let answered = far.call(self.name(), &sent, &cancelled)?;
-        Some(answered.map(|answer| relayed::settled(root, (self.name(), args), answer)))
+        let call = (self.name(), args);
+        sent(far.as_ref(), Path::new(ctx.root), call, &cancelled)
     }
+}
+
+fn sent(
+    far: &dyn Elsewhere,
+    root: &Path,
+    (name, args): (&str, &Value),
+    cancelled: &dyn Fn() -> bool,
+) -> Option<Result<Value, String>> {
+    let input = match relayed::prepared(root, name, args) {
+        Ok(input) => input,
+        Err(problem) => return Some(Err(problem)),
+    };
+    let answered = far.call(name, &input, cancelled)?;
+    Some(answered.map(|answer| relayed::settled(root, (name, args), answer)))
 }
 
 pub fn output(answer: &Value) -> Result<Output, String> {
@@ -171,7 +180,8 @@ impl Tool for BrowserTool {
             Err(problem) => {
                 let far = relayed::fallback().ok_or(problem)?;
                 let cancelled = || ctx.front.cancelled();
-                let answer = far.call(self.name(), args, &cancelled);
+                let call = (self.name(), args);
+                let answer = sent(far.as_ref(), Path::new(ctx.root), call, &cancelled);
                 return output(&answer.ok_or("no browser is available here")??);
             }
         };
