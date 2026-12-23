@@ -138,6 +138,13 @@ pub const ALL: &[Action] = &[
         ],
     ),
     tool(
+        "POST /api/cards/:id/owner",
+        "take_task",
+        WORKS,
+        "Take over another person's task, as an administrator; it is yours from then on.",
+        &[TASK],
+    ),
+    tool(
         "POST /api/cards/:id/queued",
         "send_queued_message",
         WORKS,

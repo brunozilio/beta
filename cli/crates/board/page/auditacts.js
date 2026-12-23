@@ -119,6 +119,7 @@ const ACTS = {
   "agent message": () => t("wrote to an agent"),
   "agent stop": () => t("stopped an agent"),
   "job stop": () => t("stopped a background command"),
+  "task take over": () => t("took over the task"),
   "task fix": () => t("asked to fix the pull request"),
   "task title": () => t("named the task"),
   "task priority": () => t("suggested the task's priority"),

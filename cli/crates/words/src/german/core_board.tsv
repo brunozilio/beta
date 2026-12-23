@@ -113,7 +113,7 @@ only an administrator sees the server's accounts	nur ein Administrator sieht die
 sign in on the server with gh auth login	melde dich auf dem Server mit gh auth login an
 your accounts are the server's; use the console	deine Konten sind die des Servers; nutze die Konsole
 this account belongs to the server; only an administrator disconnects it	dieses Konto gehört dem Server; nur ein Administrator trennt es
-connecting your own AI accounts is off on this server; ask an administrator	eigene KI-Konten zu verbinden ist auf diesem Server aus; frag einen Administrator
+AI accounts belong to everyone on this server; ask an administrator to connect one	KI-Konten gehören auf diesem Server allen; bitten Sie einen Administrator, eines zu verbinden
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	nur ein Operator kann dem Agenten sagen, was er tun soll: erlauben, ablehnen oder eine der angebotenen Antworten wählen, oder einen Operator bitten, sie zu schreiben
 only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator	nur ein Operator kann einen Plan im automatischen Modus genehmigen: genehmigen Sie ihn ohne automatischen Modus, oder bitten Sie einen Operator
 send {} images at most	sende höchstens {} Bilder
@@ -294,3 +294,5 @@ GitHub is not connected for the owner of this task; they connect it in Settings,
 only the person who created this task may change it; create a task of your own	nur wer diese Aufgabe erstellt hat, kann sie ändern; erstellen Sie eine eigene Aufgabe
 the audit filter `by` is people or agents	der Filter `by` des Audits ist people oder agents
 search for {} to {} characters	suche mit {} bis {} Zeichen
+write the month's limit in whole dollars, up to 1,000,000	geben Sie das Monatslimit in ganzen Dollar an, höchstens 1.000.000
+that squad no longer exists; reload the page	dieses Squad gibt es nicht mehr; laden Sie die Seite neu

@@ -36,7 +36,6 @@ Command copied	Comando copiado
 Commands	Comandos
 Comments ({})	Comentários ({})
 Connect	Conectar
-Connect their own AI accounts	Conectar as próprias contas de IA
 Connect their own tools	Conectar as próprias ferramentas
 Console	Console
 Containers could not be read	Não deu para ler os containers
@@ -541,9 +540,7 @@ Hide notes	Ocultar as notas
 Captured by {}	Capturado por {}
 Model and effort	Modelo e esforço
 Model and effort: {}	Modelo e esforço: {}
-AI providers: off on this server	Provedores de IA: desligados neste servidor
 Connectors: off on this server	Conectores: desligados neste servidor
-Off on this server	Desligado neste servidor
 Add group	Adicionar grupo
 Client ID	ID do cliente
 Client secret	Segredo do cliente
@@ -754,7 +751,6 @@ The Chrome extension has an update	A extensão do Chrome tem uma atualização
 To think	Para pensar
 To work	Para trabalhar
 Turn off company sign-in	Desligar a entrada pela empresa
-Use everyone's accounts	Usar as contas de todos
 Which service?	Qual serviço?
 Who may use it	Quem pode usar
 Whole record	Registro completo
@@ -1133,3 +1129,16 @@ Same error {} times	Mesmo erro {} vezes
 Task	Tarefa
 {} not found	{} não encontrado
 Conversations	Conversas
+Use everyone's tools	Usar as ferramentas de todos
+Only {} may change this task	Só {} pode mexer nesta tarefa
+Take over task	Assumir tarefa
+took over the task	assumiu a tarefa
+Off on this server	Desligado neste servidor
+{} of {} this month	{} de {} neste mês
+{} this month	{} neste mês
+{} reached the month's limit	{} chegou no limite do mês
+{} used {}% of the month's limit	{} usou {}% do limite do mês
+Who used it	Quem usou
+Usage limit	Limite de uso
+per month	por mês
+Nobody	Ninguém

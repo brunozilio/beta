@@ -86,3 +86,34 @@ fn the_notes_agents_left_in_the_context_are_kept_apart_once_and_stay_through_an_
     assert_eq!(edited.text("context"), "Prod is in eu-west-1");
     assert_eq!(listed(&edited), "1. uses sh");
 }
+
+#[test]
+fn a_squad_s_monthly_limit_is_whole_dollars_and_nothing_or_zero_is_no_limit() {
+    let folder = Scratch::new("limit");
+    let path = folder.text();
+    let asked = |limit: &str| {
+        let body = format!(r#"{{"name":"Shop","folders":["{path}"]{limit}}}"#);
+        checked(&programs(), &parsed(&body), ("p", None))
+    };
+    let kept = |limit: &str| asked(limit).unwrap().0.get("limit").cloned().unwrap();
+    assert_eq!(kept(r#","limit":"500""#), json::Value::Number(500.0));
+    assert_eq!(kept(r#","limit":500"#), json::Value::Number(500.0));
+    for none in ["", r#","limit":"""#, r#","limit":0"#, r#","limit":null"#] {
+        assert_eq!(kept(none), json::Value::Null, "{none}");
+    }
+    for bad in [
+        r#","limit":-1"#,
+        r#","limit":1.5"#,
+        r#","limit":"a lot""#,
+        r#","limit":1000001"#,
+    ] {
+        assert!(asked(bad).unwrap_err().contains("whole dollars"), "{bad}");
+    }
+    let before = asked(r#","limit":500"#).unwrap();
+    let left = |body: &str| {
+        let made = checked(&programs(), &parsed(body), ("p", Some(&before)));
+        made.unwrap().0.get("limit").cloned().unwrap()
+    };
+    assert_eq!(left(r#"{"name":"Shop"}"#), json::Value::Number(500.0));
+    assert_eq!(left(r#"{"limit":""}"#), json::Value::Null);
+}

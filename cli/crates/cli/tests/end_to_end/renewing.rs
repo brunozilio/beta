@@ -233,7 +233,6 @@ fn a_person_s_task_and_the_server_renew_the_account_it_lends_once_and_where_it_l
     let person = Personal {
         id: "ana".to_string(),
         folder: home.at("ana"),
-        providers: true,
         tools: true,
         shared: true,
         manages: false,

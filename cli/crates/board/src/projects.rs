@@ -3,7 +3,7 @@ use crate::git::{Repository, by_name, repositories};
 use crate::machine::{Programs, now};
 use crate::notes;
 use crate::store::write_whole;
-use crate::value::{cut, figure, list, object, said, set, string, text};
+use crate::value::{cut, figure, list, object, said, set, string, text, whole};
 use json::Value;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -11,6 +11,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 const MOST: usize = 30;
 const CONTEXT: usize = 20_000;
+const LIMIT: i64 = 1_000_000;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Project(pub Value);
@@ -76,6 +77,19 @@ fn key(given: Option<&Value>, what: &str) -> Result<String, String> {
     match what {
         "the Confluence space" => Ok(words),
         _ => Ok(words.to_uppercase()),
+    }
+}
+
+fn limit(given: Option<&Value>) -> Result<Value, String> {
+    let blank = |value: &&Value| **value != Value::Null && !said(Some(value)).trim().is_empty();
+    let Some(given) = given.filter(blank) else {
+        return Ok(Value::Null);
+    };
+    let read = whole(&object(vec![("limit", given.clone())]), "limit");
+    match read.filter(|limit| (0..=LIMIT).contains(limit)) {
+        Some(0) => Ok(Value::Null),
+        Some(limit) => Ok(Value::Number(limit as f64)),
+        None => Err("write the month's limit in whole dollars, up to 1,000,000".to_string()),
     }
 }
 
@@ -176,6 +190,7 @@ pub fn checked(
             string(key(given("zephyr"), "the Zephyr project")?),
         ),
         ("context", string(context)),
+        ("limit", limit(given("limit"))?),
         ("createdAt", created),
         ("updatedAt", at),
     ];

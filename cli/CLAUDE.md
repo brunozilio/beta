@@ -948,7 +948,8 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   A task belongs to who created it, its `owner`, and only that person changes it, an administrator included:
   `Board::claimed` (`everyone.rs`) judges every route on `/api/cards/:id` that is not a `GET`, the page's, an app's and an agent's alike, before anything is done for it, and answers 403 to anyone else, who still reads it (`Person::acts_on`, `claims`).
   A task of nobody (an issue brought in with the server's account, an older one) goes to the first operator who acts on it, an approver acting without taking it, and one whose owner is no longer among the people of the server (`everyone::offered`: the active people of the `access::People` port, the owner and those the company sign-in brought to the board, `roster.rs`) goes to the first administrator who does;
-  the page holds the same rule in `rights.js` (`mayOn` in `app.js`), hiding the composer, the buttons and the menus of a task that is somebody else's.
+  the page holds the same rule in `rights.js` (`mayOn` in `app.js`), hiding the composer, the buttons and the menus of a task that is somebody else's;
+  until the task is done the pull request's block says whose it is (`heldBy`), and an administrator takes it over there (`POST /api/cards/:id/owner`, `everyone::TAKES`), which makes it theirs, has its program start again with their accounts at the next message and is audited (`task take over`).
   Those people, each by the name they chose and with their photo's stamp, are the `people` of `GET /api/state`, only the person themself when they work alone.
   A card has a `priority`, `none`, `urgent`, `high`, `medium` or `low` (`assigning.rs`):
   an imported issue takes the tracker's, mapped to those five, and what someone sets on the page (`PATCH /api/cards/<id>`) stays, never replaced by the tracker. Who an issue is assigned to is not read; an older card's `assignee` is ignored.
@@ -982,7 +983,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   The program tells its model and effort in a `model` event when it starts and whenever a command changed them (`print/board.rs`):
   a task keeps them as its own, and the console starts with neither `--model` nor `--effort` so that `/model` there is saved, for the terminal alone: the board has no default model.
   When it starts on a model it also tells whose account serves it in an `account` event (`provider`, and `from`: `own`, `server` or `none`): the card keeps it as `served`, a note says when the server's took over from the person's own, and `none` leaves `needs` (`account:<provider>`) on the card (`serving.rs`).
-  Opened with no prompt it also lists the account's models in the `model` arguments of its `menu`, which the page's picker offers, never a model of the local provider (`local:`, the terminal's alone: `console::offered` drops them from the menu, `GET /api/state` and a task's `PATCH`).
+  Opened with no prompt it also lists the account's models in the `model` arguments of its `menu`, which the page's picker offers, never a model of the local provider (`local:`, the terminal's alone) nor one that picks a model by itself (`:auto`, as Kiro's): `console::offered` drops them from the menu, `GET /api/state` and a task's `PATCH`.
   The dock's picker (`picker.js`, the efforts in `models.js`) is one control showing the main model and its effort, with the logo of each other model the task changed.
   It opens a grid (`modelgrid.js`) grouped by stage (`STAGES`): Plan and Build, each with a main and a small model, and Review with one, each row with its model, whose list opens over the grid (a menu whose anchor sits in another menu stacks on it, `menu.js`), and its effort, five dots moved by dragging, the arrows, Home and End;
   `/` → model or effort opens it. Build follows Plan's main model and effort until it has its own, pinned once the task is past its plan (`leading::pinned`), so a later change of Plan's leaves it alone.
@@ -1152,7 +1153,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   The points of every part are one answer, a repeated one kept once, the costs added up; a part that fails fails the reading, and while it runs the `opinion` says `part` of `parts`, which the page shows.
   A reading kept from before with files in `skipped` still says it read only part and never clears a review.
   Its answer is untrusted text (`checked.rs`): one JSON object with at most 8 findings a part, a title of 90 and a detail of 300 characters on one line with control and invisible characters taken out, each on a plain relative path, side and line that is among the changes;
-  anything else is dropped and counted in `left`, and an answer that is not that object is a failure, never an agreement.
+  anything else is dropped and counted in `left`, and an answer that is not that object is never an agreement: the model is asked once more, apart and without the changes, to put what it said in that form (`prompts::asking_again`, both calls spent), and when that cannot be read either the reading fails and the `opinion` keeps the first 4,000 characters of the first answer as `answer`, to be looked into and shown nowhere.
   The card keeps it as `opinion` (`state`, `running`, `done` or `failed` with the `error`; the model, who asked, when, the cost, the `print` of the diff it read, the findings with the code of their line, which follow that code as the threads do or are marked `gone`), its spending goes into the task's `spent`, and it is audited (`second opinion`, with the model, the cost and how many findings, never the words).
   `DELETE` on the same route stops it and brings back the one before, whose spending a stopped reading does not report;
   one part past 20 minutes, or caught by the server's stop, says to ask again.
@@ -1289,8 +1290,8 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   what they put off is kept in the browser (`board.hushed`), a limit until it renews.
   Below are the use of the accounts, the people and the latest acts of people and of the agent for them, each loaded and failing alone.
   Profile (`profile.js`) is the photo, the name, the email, the language, kept with the profile and spoken at once without reloading, the theme, the passkeys, added and removed in place through the site's passkey routes (`passkeys.js`), and an operator's own rules.
-  Accounts (`accounts.js`, `accountview.js` for what each row may do, `accountrows.js`) lists in one place the person's own accounts (Only me, `/api/mine`) and the server's (Everyone, `/api/console` for an administrator), the AI ones apart from the tools, a row opening to its plan's windows with when each renews, what it spent in 30 days and Connect again, Use mine, Connect for everyone and Disconnect, confirmed once;
-  one search connects any provider, service, GitHub (whose sign-in `hub.js` shares with Squads) or MCP server, for the person or, by an administrator, for everyone, and says what the server keeps off (`ownNotes` in `connect.js`).
+  Accounts (`accounts.js`, `accountview.js` for what each row may do, `accountrows.js`) lists in one place the person's own tools (Only me, `/api/mine`) and the server's accounts (Everyone, `/api/console` for an administrator), the AI ones, always everyone's, apart from the tools, a row opening to its plan's windows with when each renews, what it spent in 30 days and Connect again, Use mine, Connect for everyone and Disconnect, confirmed once;
+  one search connects any provider (by an administrator, always for everyone), service, GitHub (whose sign-in `hub.js` shares with Squads) or MCP server, for the person or, by an administrator, for everyone, and says what the server keeps off (`ownNotes` in `connect.js`).
   `accountrun.js` runs the console's command of each scope and follows its dialogs.
   Browser is `chrome.js`. No model is chosen in Settings: each task has its own, chosen in the message field.
   People (`users.js`) holds the people, a row opening to the four roles with what each may do and Remove access, confirmed once, the line that invites (below) and what everyone may do (`permissions.js`).
@@ -1314,6 +1315,8 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   What cannot be read (another system than Linux, no container runtime) says so in its own place and leaves the rest.
   Activity is the record described below. The model that runs on the computer (the `local` provider) is the terminal's alone:
   `accounts.rs` leaves it out of `GET /api/accounts` and the page lists no `local:` model.
+  A squad may have a monthly limit in whole US dollars (`limit`, `projects::checked`), which only warns and stops nothing: `GET /api/projects/:id/spent?since=` (`spending/squad.rs`) adds up the estimated cost of its tasks since the start of the month where the person is, with who spent it for an administrator alone, and for anybody else only when there is a limit.
+  The squad's page shows the month, its bar and who spent it under the field, and the message field warns from 80% on (`page/limits.js`), asked at most once a minute.
   Squads (`#/projects`, `page/projects.js`, its top bar reading Squads and the squad's name) is a screen of the sidebar, shown to an administrator only, where each squad row has a small square with the first letter (or emoji) of its name, in the colour `hueOf` gives its id (`squadBadge` in `avatar.js`, which the squad switcher shows too), and a quiet menu to delete it, confirmed once;
   New squad is the last row, alike but muted and with a plus in the square, and on a phone, where the list scrolls sideways, it stays in sight at the end.
   An administrator manages people in People (`page/users.js`) as with `<name> access`:
@@ -1337,15 +1340,15 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   a chip for whose acts are listed, People at first, Agents or Everything, an agent's said as its own with the task and whose task it is (`actText`), and a chip each for who, action, way in, outcome and period (today, 7 or 30 days, all or between two dates), each option with its count;
   and the records by day, each said by a short phrase (`auditacts.js`, the raw name kept in the opened record and in the search of the filter; `test/auditacts.test.js` reads the Rust sources and fails when an act they note has none, and an act a plugin brings shows its name), the program's own ones that are alike or within two minutes folded in one row with their count, loaded while scrolling, in blocks of 50 that leave the page when far from the screen.
   Every filter lives in the address. A row opens in place to who, the role, the way in, the outcome, when and its class and activity, the task, squad or person it names when the page has a screen for them, and the whole record with its raw form to copy.
-- Each person may have accounts of their own, in `<home>/accounts/<hash of their id>/` (0700, `crates/board/src/owners.rs`):
-  `config.json` with their providers, connectors and choices (`OWN`) and `grants.json`.
+- The AI accounts are the server's, connected by an administrator and used by everyone (`Personal::connects` refuses one of a person's, whatever `shared` says). Each person may have tools of their own, in `<home>/accounts/<hash of their id>/` (0700, `crates/board/src/owners.rs`):
+  `config.json` with their connectors and choices (`OWN`) and `grants.json`.
   `builtin::store::Personal` lays them over the server's: a person's account comes first, what they connect or change is written only there, every other setting is the server's and is never saved by them, and a renewed sign-in goes back to where it lives (`Vault::renew`, apart from `put`, which connects).
   The board hands it to the programs it starts in `<NAME>_PERSON` (`Owner::lent`, by the card's `owner`, whoever writes to it later), `app::machine::stores` reads it everywhere a session opens, and a value it cannot read allows nothing.
   A name the person took over never falls back to the server's secret, and somebody who may connect accounts sees none of the server's environment variables (`Unlent`), since an address of their own would receive them:
   an account lent to people is connected on the page, not given by a variable.
   Such a program, when the person does not manage the server, refuses every slash command that reaches the whole server (`slash/limits.rs`).
-  What people may do is `board/permissions.json` (`Allowed`: `providers`, `tools`, `shared`; only an administrator lists and clones repositories for a squad);
-  their own accounts also need the sandbox on, since without it an agent reads what the server's account reads.
+  What people may do is `board/permissions.json` (`Allowed`: `tools`, `shared`; only an administrator lists and clones repositories for a squad);
+  their own tools also need the sandbox on, since without it an agent reads what the server's account reads.
   The server's owner (`Role::Owner`) has no accounts apart: theirs are the server's.
 - A session opened on the server from a terminal or a phone runs with the accounts of whoever opened it, as their tasks do:
   the daemon's launcher asks `remote::process::Lends` (`board::lends`, `crates/board/src/lending.rs`) for the variables of that `Principal` (`<NAME>_PERSON` and, when they signed in, their GitHub) and refuses to start a session when the permissions cannot be read;

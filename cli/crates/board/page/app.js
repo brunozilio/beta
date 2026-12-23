@@ -61,7 +61,7 @@ export const state = {
   consoleOpen: false,
   mine: null,
   mineAt: 0,
-  allowed: { providers: false, tools: false, shared: true, sandboxed: true, own: true },
+  allowed: { tools: false, shared: true, sandboxed: true, own: true },
   person: "",
   me: { id: "", name: "", photo: "" },
   may: { approve: true, drive: true, manage: true },
@@ -345,9 +345,8 @@ function listen() {
       state.lanes = changed.lanes;
       return render();
     }
-    if (changed.mine || changed.models) {
-      if (changed.mine) state.mine = changed.mine;
-      if (changed.models) state.models = [...new Set([...changed.models, ...state.models])];
+    if (changed.mine) {
+      state.mine = changed.mine;
       return render();
     }
     if (changed.menu || changed.mentions || changed.console) {

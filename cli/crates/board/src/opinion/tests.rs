@@ -24,6 +24,7 @@ case "$*" in
     [ -f "$DIR/hang" ] && exec sleep 60
     [ -f "$DIR/late" ] && [ "$(wc -l < "$DIR/asked")" -ge 2 ] && exec sleep 60
     [ -f "$DIR/short" ] && [ "$(wc -l < "$DIR/asked")" -ge 2 ] && exit 0
+    [ -f "$DIR/again" ] && [ "$(wc -l < "$DIR/asked")" -ge 2 ] && exec cat "$DIR/again"
     sed "s/r-1/r-$$/" "$DIR/answer"
     exit 0 ;;
 esac
@@ -87,11 +88,15 @@ fn opened(folder: &Scratch) -> Arc<Board> {
 }
 
 fn answer(folder: &Scratch, said: &str) {
+    answered(folder, "answer", said);
+}
+
+fn answered(folder: &Scratch, file: &str, said: &str) {
     let result = format!(
         r#"{{"type":"result","text":"{said}","session":"r-1","usage":{{"input":10,"output":5,"cost":0.25}},"duration_ms":7}}"#
     );
     folder.write(
-        "answer",
+        file,
         &format!("{result}\n{{\"type\":\"done\",\"ok\":true}}\n"),
     );
 }
@@ -416,7 +421,7 @@ fn a_failure_says_what_to_do_and_its_cost_still_counts() {
     assert!(text(&opinion, "error").contains("ask again or choose another model"));
     let card = bench.board.flow.store.get(&bench.id).unwrap();
     let spent = card.0.get("spent").unwrap();
-    assert_eq!(spent.get("cost"), Some(&Value::Number(0.25)));
+    assert_eq!(spent.get("cost"), Some(&Value::Number(0.5)));
     assert!(card.is("state", "idle"));
     let refused = r#"{"type":"error","text":"sign in to b first"}"#;
     bench.folder.write("answer", refused);
@@ -428,6 +433,45 @@ fn a_failure_says_what_to_do_and_its_cost_still_counts() {
     assert_eq!(text(&bench.asked(), "error"), "b is not connected yet");
     let acts = bench.folder.read("acts");
     assert!(acts.contains("server second opinion failed"), "{acts}");
+    bench.board.stop();
+}
+
+const VERDICT: &str = "a.ts:2 - must fix - Two at once\\nVerdict: needs fixes";
+
+#[test]
+fn an_answer_in_another_form_is_asked_once_more_as_the_object_and_read() {
+    let bench = bench("opinion-again");
+    answer(&bench.folder, VERDICT);
+    answered(&bench.folder, "again", SAID);
+    let opinion = bench.asked();
+    assert_eq!(text(&opinion, "state"), "done");
+    assert_eq!(list(&opinion, "findings").len(), 1);
+    assert_eq!(opinion.get("cost"), Some(&Value::Number(0.5)));
+    assert_eq!((bench.readings(), bench.cost()), (2, Some(0.5)));
+    let asked = bench.folder.read("asked");
+    let second = parsed(asked.lines().nth(1).unwrap());
+    let second = text(&second, "text");
+    assert!(second.contains("a.ts:2 - must fix - Two at once"));
+    assert!(second.contains(r#"{"findings":null}"#));
+    assert!(!second.contains("The changes, with the number of each line"));
+    bench.board.stop();
+}
+
+#[test]
+fn an_answer_unread_twice_fails_and_keeps_what_the_model_first_said() {
+    let bench = bench("opinion-unread");
+    answer(&bench.folder, VERDICT);
+    answered(&bench.folder, "again", r#"{\"findings\":null}"#);
+    let opinion = bench.asked();
+    assert_eq!(text(&opinion, "state"), "failed");
+    assert!(text(&opinion, "error").contains("could not be read"));
+    assert!(text(&opinion, "answer").contains("Verdict: needs fixes"));
+    assert_eq!(bench.readings(), 2);
+    fs::remove_file(bench.folder.0.join("again")).unwrap();
+    answer(&bench.folder, "");
+    let opinion = bench.asked();
+    assert_eq!(text(&opinion, "state"), "failed");
+    assert_eq!((opinion.get("answer"), bench.readings()), (None, 3));
     bench.board.stop();
 }
 
