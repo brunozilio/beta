@@ -13,8 +13,10 @@ Keep planning: look again and improve the plan.	Continua a pianificare: guarda d
 No commits on the branch, so no pull request was opened	Nessun commit sul branch, quindi nessuna pull request è stata aperta
 No, and told the agent what to do instead	No, e ha detto all'agente cosa fare invece
 Saved to {}'s memory: {}	Salvato nella memoria di {}: {}
+say whether tasks resume by themselves: true or false	indica se le attività riprendono da sole: true o false
 Started a new conversation	Iniziata una nuova conversazione
 Stayed in plan mode	È rimasto in modalità piano
+The server stopped again after {} tries to carry on; send a message to go on	Il server si è fermato di nuovo dopo {} tentativi di continuare; invia un messaggio per proseguire
 The server stopped while the agent was working; send a message to carry on	Il server si è fermato mentre l'agente lavorava; invia un messaggio per continuare
 this server does not measure its use	questo server non misura il proprio uso
 this task is already in the queue	questa attività è già in coda

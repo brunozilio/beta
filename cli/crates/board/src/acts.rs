@@ -123,6 +123,17 @@ fn limited(body: &Value) -> Vec<(&'static str, String)> {
     vec![("lane", lane.unwrap_or("").to_string()), ("limit", limit)]
 }
 
+fn server(call: &Call) -> Act {
+    let on = holds(call.body.get("resume"));
+    match call.route {
+        "PUT /api/server/restart" => {
+            let on = if on { "on" } else { "off" };
+            act("resume change", vec![("resume", on.to_string())])
+        }
+        _ => act("limit change", limited(&call.body)),
+    }
+}
+
 fn access(call: &Call) -> Act {
     let body = &call.body;
     let person = ("person", cut(text(body, "name"), LONGEST));
@@ -193,7 +204,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             change
         }
         "POST /api/cards" => act("task create", moded(&call.body)),
-        "PUT /api/server" => act("limit change", limited(&call.body)),
+        route if route.starts_with("PUT /api/server") => server(call),
         "PUT /api/people" | "POST /api/people" => access(call),
         "POST /api/cards/:id/queued" => act("queue send", Vec::new()),
         "DELETE /api/cards/:id/queued" => act("queue remove", Vec::new()),

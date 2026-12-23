@@ -519,26 +519,91 @@ fn last(card: &Value) -> &str {
     text(list(card, "items").last().unwrap(), "text")
 }
 
+fn hurry(board: &Board, id: &str) -> u64 {
+    let lane = |card: &Value| card.get("lane").cloned().unwrap_or(Value::Null);
+    let card = until(board, id, |card| whole(&lane(card), "after") > Some(0));
+    let wait = whole(&lane(&card), "after").unwrap() as u64 - crate::machine::now();
+    std::thread::sleep(Duration::from_millis(1200));
+    assert!(board.flow.card(id).unwrap().is("state", "idle"));
+    assert_eq!(board.working(), 0);
+    board.flow.store.edit(id, |card| {
+        let mut lane = lane(&card.0);
+        crate::value::set(&mut lane, "after", Value::Number(0.0));
+        card.set("lane", lane);
+    });
+    wait
+}
+
 #[test]
-fn a_task_cut_before_its_conversation_was_kept_starts_again_once_and_not_a_second_time() {
+fn a_task_cut_again_and_again_waits_longer_each_time_and_stops_after_three_tries() {
     let Bench { folder, board } = bench("middle");
     let id = begun(&board, "zzz here");
     let before = runs(&folder);
+    let mut board = restarted(&folder, board);
+    let resumed = |board: &Board, count: usize| {
+        let card = until(board, &id, |card| {
+            text(card, "state") == "running" && kinds(card).last() == Some(&"text")
+        });
+        assert!(restarts(&card) == count && !kinds(&card).contains(&"error"));
+        assert!(
+            folder
+                .read("home/board/cards.json")
+                .matches(r#""about":"restart""#)
+                .count()
+                >= count
+        );
+        assert_eq!((runs(&folder), board.working()), (before + count, 1));
+    };
+    resumed(&board, 1);
+    let mut waits = Vec::new();
+    for count in 2..=3 {
+        board = restarted(&folder, board);
+        waits.push(hurry(&board, &id));
+        resumed(&board, count);
+    }
+    assert!(waits[0] > 50_000 && waits[1] > waits[0] * 4);
     let board = restarted(&folder, board);
-    let card = until(&board, &id, |card| {
-        text(card, "state") == "running" && kinds(card).last() == Some(&"text")
-    });
-    assert!(restarts(&card) == 1 && !kinds(&card).contains(&"error"));
-    assert_eq!((runs(&folder), board.working()), (before + 1, 1));
-    let board = restarted(&folder, board);
-    let card = until(&board, &id, |card| text(card, "state") == "failed");
-    assert!(last(&card).starts_with("The server stopped"));
-    std::thread::sleep(Duration::from_millis(1500));
-    assert_eq!((runs(&folder), board.working()), (before + 1, 0));
+    let card = until(&board, &id, |card| last(card).contains("3 tries"));
+    assert_eq!((text(&card, "state"), restarts(&card)), ("failed", 3));
     let say = format!("POST /api/cards/{id}/message");
     call(&board, &admin(), (&say, r#"{"text":"go on"}"#));
     until(&board, &id, |card| text(card, "state") == "idle");
     assert!(folder.read("log").contains("Conversation so far:"));
+}
+
+#[test]
+fn a_task_that_waits_to_resume_goes_on_at_once_when_the_person_writes() {
+    let Bench { folder, board } = bench("sooner");
+    let id = begun(&board, "zzz here");
+    let board = restarted(&folder, board);
+    until(&board, &id, |card| text(card, "state") == "running");
+    let board = restarted(&folder, board);
+    until(&board, &id, |card| {
+        card.get("lane").is_some_and(|lane| *lane != Value::Null)
+    });
+    let say = format!("POST /api/cards/{id}/message");
+    call(&board, &admin(), (&say, r#"{"text":"go on"}"#));
+    until(&board, &id, |card| kinds(card).contains(&"result"));
+}
+
+#[test]
+fn with_the_switch_off_a_cut_task_waits_for_the_person_and_only_an_administrator_turns_it() {
+    let Bench { folder, board } = bench("switch");
+    let id = begun(&board, "yyy here");
+    let off = ("PUT /api/server/restart", r#"{"resume":false}"#);
+    assert_eq!(call(&board, &operator(), off).0, 403);
+    assert_eq!(
+        call(&board, &admin(), ("PUT /api/server/restart", "{}")).0,
+        400
+    );
+    let told = call(&board, &admin(), off).1;
+    assert_eq!(told.get("resume"), Some(&Value::Bool(false)));
+    let board = restarted(&folder, board);
+    std::thread::sleep(Duration::from_millis(1500));
+    let card = board.flow.card(&id).unwrap();
+    assert!(card.is("state", "failed") && last(&card.0).starts_with("The server stopped"));
+    assert!(!folder.read("log").contains("--resume"));
+    assert!(folder.read("acts").contains("resume change"));
 }
 
 #[test]
@@ -557,32 +622,6 @@ fn a_task_cut_mid_turn_goes_on_by_itself_in_the_conversation_the_agent_kept() {
     assert!(line.contains("-p The server restarted") && line.contains("background command"));
     assert!(line.contains("--permission-mode plan") && line.contains(r#""id":"ana""#));
     waited(|| board.working() == 0);
-    board.stop();
-}
-
-#[test]
-fn a_task_that_moved_on_since_the_last_restart_goes_on_after_the_next_one_too() {
-    let Bench { folder, board } = bench("again");
-    folder.write("log.hold", "");
-    let id = begun(&board, "yyy here");
-    let mut board = restarted(&folder, board);
-    let resumed = |board: &Board, count: usize| {
-        until(board, &id, |card| {
-            restarts(card) == count && kinds(card).last() == Some(&"tool")
-        });
-        waited(|| {
-            let card = board.flow.card(&id).unwrap();
-            text(card.items().last().unwrap(), "status") == "done"
-        });
-    };
-    resumed(&board, 1);
-    for count in 2..=5 {
-        board = restarted(&folder, board);
-        resumed(&board, count);
-    }
-    let board = restarted(&folder, board);
-    let card = until(&board, &id, |card| text(card, "state") == "failed");
-    assert!(last(&card).starts_with("The server stopped") && restarts(&card) == 5);
     board.stop();
 }
 
@@ -622,6 +661,7 @@ fn interrupted_tasks_go_on_up_to_the_limit_and_the_others_wait_without_counting_
     let moved = board.flow.card(waiting[0]).unwrap();
     assert!(!crate::lanes::queued(&moved) && !kinds(&moved.0).contains(&"tool"));
     let board = restarted(&folder, board);
+    hurry(&board, stopped[1]);
     let left = until(&board, stopped[1], |card| kinds(card).contains(&"result"));
     assert_eq!(restarts(&left), 2);
     board.stop();

@@ -11,7 +11,8 @@ pub struct Person {
     pub alone: bool,
 }
 
-const ADMIN: [&str; 23] = [
+const ADMIN: [&str; 24] = [
+    "PUT /api/server/restart",
     "GET /api/server/usage",
     "GET /api/server",
     "PUT /api/server",
