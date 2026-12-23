@@ -11,7 +11,7 @@ pub const STEPS: usize = 12;
 pub const CAPTURES: usize = 4;
 pub const TOUCHES: usize = FLOWS * STEPS;
 const PATH: usize = 1024;
-const PICTURES: [&str; 5] = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
+const PICTURES: [&str; 7] = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".webm"];
 
 #[derive(Debug, Default, PartialEq)]
 pub struct Counted {
@@ -72,7 +72,7 @@ fn picture(value: Option<&Value>, what: &str) -> Result<Option<String>, String> 
     match PICTURES.iter().any(|ending| lower.ends_with(ending)) {
         true => Ok(Some(found)),
         false => Err(format!(
-            "{what} \"{found}\" must be a PNG, JPEG, GIF or WebP screenshot"
+            "{what} \"{found}\" must be a PNG, JPEG, GIF or WebP screenshot, or an MP4 or WebM recording"
         )),
     }
 }
@@ -154,6 +154,10 @@ fn cluster(
     }
     touches(cluster, &flows)?;
     captures(cluster, counted)?;
+    let why = cluster.get("uncaptured");
+    if !matches!(why, None | Some(Value::Null)) && why.and_then(Value::as_str) != Some("") {
+        line(why, "uncaptured", LINE)?;
+    }
     Ok(name)
 }
 

@@ -40,3 +40,24 @@ fn an_image_is_kept_for_its_task_alone_and_goes_with_it() {
     forget(&data.0, "t");
     assert!(!file.exists());
 }
+
+const MP4: &[u8] = b"\0\0\0\x18ftypisomrest";
+const WEBM: &[u8] = b"\x1a\x45\xdf\xa3\x42\x82\x84webmrest";
+
+#[test]
+fn a_recording_is_a_capture_up_to_25_mb_and_never_an_image_of_a_message() {
+    for (bytes, kind) in [(MP4, "video/mp4"), (WEBM, "video/webm")] {
+        assert!(super::capture(bytes.to_vec()).is_ok());
+        assert!(read(&given(&[bytes])).is_err());
+        let data = Scratch::new("images");
+        let names = keep((&data.0, "t"), &testkit::Fixed, &[bytes.to_vec()]).unwrap();
+        assert_eq!(media(&names[0]), kind);
+    }
+    let still = b"\0\0\0\x18ftypheicrest".to_vec();
+    assert!(super::capture(still).is_err());
+    let matroska = b"\x1a\x45\xdf\xa3\x42\x82\x88matroska".to_vec();
+    assert!(super::capture(matroska).is_err());
+    let mut long = MP4.to_vec();
+    long.resize(super::LONGEST + 1, 0);
+    assert!(super::capture(long).unwrap_err().contains("over 25 MB"));
+}

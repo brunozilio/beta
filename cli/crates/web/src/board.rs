@@ -1,3 +1,4 @@
+use crate::ranged;
 use crate::site::{GUARDS, Site, entry, refuse};
 use access::{Permission, Principal};
 use httpd::{Request, Responder};
@@ -63,7 +64,7 @@ pub(crate) const STUCK: Duration = Duration::from_secs(30);
 const OWN: &str = "/own/";
 const EVENTS: &str = "/api/events";
 const LASTING: &str = "private, max-age=31536000, immutable";
-const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 pub(crate) fn head(status: u16, kind: &str, length: Option<usize>) -> String {
     let mut told = format!("HTTP/1.1 {status} Answer\r\nContent-Type: {kind}\r\n");
@@ -151,7 +152,11 @@ impl Site {
             query: request.query.clone(),
             body: request.body.clone(),
         };
-        thread::spawn(move || answered(person, &board.answer(&asked, &who, alone)));
+        let range = request.header("range").map(str::to_string);
+        thread::spawn(move || {
+            let answer = board.answer(&asked, &who, alone);
+            ranged::sent(person, &answer, range.as_deref());
+        });
         Ok(())
     }
 }

@@ -55,6 +55,7 @@ pub fn helped_json(helped: &Helped) -> Value {
         fields.push((key, Value::Number(count as f64)));
     }
     fields.push(("tools", counts(&seen.tools)));
+    fields.push(("skills", counts(&seen.skills)));
     fields.push(("blocked", counts(&seen.blocked)));
     let commit = |commit: &Commit| {
         object(vec![
@@ -93,6 +94,7 @@ pub fn helped_from(value: &Value) -> Option<Helped> {
         *field = whole(key).max(0.0) as u64;
     }
     seen.tools = counts_from(value.get("tools"));
+    seen.skills = counts_from(value.get("skills"));
     seen.blocked = counts_from(value.get("blocked"));
     let commit = |commit: &Value| Commit {
         folder: text(commit, "folder").to_string(),

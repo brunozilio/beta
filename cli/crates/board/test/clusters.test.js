@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parse } from "../page/patch.js";
 import { clustersOf, left, reviewed, startOf, stepped, tabsOf, touched } from "../page/reviewmap.js";
-import { picturesOf } from "../page/reviewshots.js";
+import { isVideo, picturesOf } from "../page/reviewshots.js";
 
 const file = (path) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-a\n+b\n`;
 const FILES = parse(["api/vault.ts", "web/Toggle.tsx", "web/Step.tsx", "README.md"].map(file).join(""));
@@ -58,4 +58,10 @@ test("a cluster highlights the steps of its flows it touches, and a map recorded
   const [, before] = clustersOf(MAP, FILES);
   assert.deepEqual(before.touches, []);
   assert.deepEqual(flow.steps.map((_, at) => touched(before, flow, at)), [false, false]);
+});
+
+test("a recording is told from a picture by its name, and a screen without a capture keeps its reason", () => {
+  assert.deepEqual(["a.mp4", "b.WEBM", "c.png", "mp4.gif"].map(isVideo), [true, true, false, false]);
+  const missing = { ...MAP, clusters: MAP.clusters.map((each, at) => (at === 0 ? { ...each, uncaptured: "" } : each)) };
+  assert.deepEqual(clustersOf(missing, FILES).map((each) => each.uncaptured), ["", null, null]);
 });
