@@ -86,24 +86,26 @@ fn a_reading_is_due_only_in_a_resting_task_still_in_review_that_nobody_finished(
     assert!(!due(&|card| card.say("column", "done")));
     assert!(!due(&|card| tell(card, "done", "p")));
     assert!(!due(&|card| card.set(KEY, Value::Null)));
+    assert!(!due(&|card| owe(card, READING, parsed("{}"))));
     let mut early = card("");
     missed(&mut early, &reading(true, 0), &busy(true));
     assert!(owed(&early, now).is_none());
 }
 
 #[test]
-fn what_is_owed_counts_the_tries_of_those_changes_alone_and_is_taken_once() {
+fn what_is_owed_names_the_failure_it_answers_and_is_taken_once() {
     let mut card = waiting(1);
     let now = now();
     assert!(takes(&mut card, now));
     assert!(!takes(&mut card, now));
     assert_eq!(crate::reviewing::told(&card, SEEN), "");
     let step = crate::owing::step(&card, READING).unwrap();
-    assert_eq!((tried(&step, "p"), tried(&step, "other")), (2, 0));
-    assert_eq!(tried(&parsed("{}"), "p"), 0);
-    assert!(answers(&card, &step));
-    if let Some(held) = within(&mut card.0, KEY) {
-        set(held, "id", string("newer"));
-    }
-    assert!(!answers(&card, &step));
+    assert_eq!((tried(&step), text(&step, PRINT)), (2, "p"));
+    assert_eq!(tried(&parsed("{}")), 0);
+    let mut newer = Card(card.0.clone());
+    set(within(&mut newer.0, KEY).unwrap(), "id", string("newer"));
+    assert!(answers(&card, &step) && !answers(&newer, &step));
+    lapsed(&mut newer, &step);
+    lapsed(&mut card, &step);
+    assert!(again(&newer).is_some() && again(&card).is_none());
 }

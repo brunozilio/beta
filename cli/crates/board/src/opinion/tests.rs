@@ -694,6 +694,101 @@ fn a_try_already_told_failed_is_not_made_again_by_what_was_owed_before_a_crash()
 }
 
 #[test]
+fn a_try_of_changes_that_are_no_longer_there_is_dropped_and_the_next_turn_reads_the_new_ones() {
+    let bench = bench("again-moved");
+    bench.reviewer("b:one");
+    bench.refuses();
+    bench.turned();
+    bench.writes("one\nfive\n");
+    bench.waits_out(&bench.board);
+    assert_eq!((bench.readings(), bench.state()), (1, "failed".into()));
+    assert!(!bench.scheduled());
+    assert!(crate::owing::step(&bench.card(), crate::owing::READING).is_none());
+    bench.turned();
+    assert_eq!(bench.readings(), 2);
+    bench.board.stop();
+}
+
+impl Bench {
+    fn trying_again(&self) -> String {
+        self.holds_back();
+        self.reviewer("b:one");
+        self.refuses();
+        self.turned();
+        let failed = text(&self.opinion(), "id").to_string();
+        self.folder.write("hang", "");
+        self.board.flow.store.change(&self.id, |card| {
+            let held = crate::value::within(&mut card.0, "opinion").unwrap();
+            let again = crate::value::within(held, "again").unwrap();
+            crate::value::set(again, "at", crate::value::figure(1));
+        });
+        self.board.flow.reads_again();
+        waited(|| self.board.flow.readers.of(&self.id).is_some() && self.readings() == 2);
+        failed
+    }
+
+    fn reopened(&self) -> (Arc<Board>, Value) {
+        fs::remove_file(self.folder.0.join("hang")).unwrap();
+        answer(&self.folder, SAID);
+        let board = opened(&self.folder);
+        waited(|| board.working() == 0);
+        let card = board.flow.store.get(&self.id).unwrap();
+        let opinion = card.0.get("opinion").cloned().unwrap_or(Value::Null);
+        assert!(crate::owing::step(&card, crate::owing::READING).is_none());
+        (board, opinion)
+    }
+}
+
+#[test]
+fn a_try_cut_by_a_stop_keeps_the_failure_it_answers_and_starts_over_when_the_server_opens() {
+    let bench = bench("again-cut");
+    let failed = bench.trying_again();
+    bench.board.stop();
+    let opinion = bench.opinion();
+    assert_eq!(
+        (text(&opinion, "state"), text(&opinion, "id")),
+        ("failed", failed.as_str())
+    );
+    let (board, opinion) = bench.reopened();
+    assert_eq!((text(&opinion, "state"), bench.readings()), ("done", 3));
+    board.stop();
+}
+
+#[test]
+fn a_try_cut_by_a_stop_is_not_made_once_a_person_finished_the_review() {
+    let bench = bench("again-finished");
+    let failed = bench.trying_again();
+    bench.board.flow.store.change(&bench.id, |card| {
+        let print = crate::reviewing::told(card, "print").to_string();
+        crate::reviewing::tell(card, "done", &print);
+        let mut trees = crate::tasks::trees_of(card);
+        crate::value::set(&mut trees[0], "pull", parsed(r#"{"state":"OPEN"}"#));
+        card.set("trees", Value::Array(trees));
+    });
+    bench.board.stop();
+    let (board, opinion) = bench.reopened();
+    assert_eq!(
+        (text(&opinion, "state"), text(&opinion, "id")),
+        ("failed", failed.as_str())
+    );
+    assert_eq!(bench.readings(), 2);
+    board.stop();
+}
+
+#[test]
+fn a_try_a_person_stops_is_not_made_again() {
+    let bench = bench("again-stopped");
+    bench.trying_again();
+    let olga = person("olga", Role::Operator);
+    assert_eq!(bench.says(&olga, ("DELETE", "opinion"), "").0, 200);
+    waited(|| bench.board.working() == 0);
+    bench.board.flow.reads_again();
+    waited(|| bench.board.working() == 0);
+    assert_eq!((bench.state().as_str(), bench.readings()), ("", 2));
+    bench.board.stop();
+}
+
+#[test]
 fn a_person_may_ask_the_review_model_even_when_it_wrote_the_task() {
     let bench = bench("again-own");
     let olga = person("olga", Role::Operator);

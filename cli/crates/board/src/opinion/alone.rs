@@ -1,10 +1,10 @@
 use crate::card::{Card, item_id};
 use crate::concluding::{concluded, read, reviews};
 use crate::flow::Flow;
-use crate::opinion::again::{answers, failed, named, tried};
+use crate::opinion::again::{answers, failed, lapsed, named, tried};
 use crate::opinion::findings::raise_open;
 use crate::opinion::mending;
-use crate::opinion::{HUGE, KEY, Reading, begun, print, shown, state};
+use crate::opinion::{HUGE, KEY, Reading, begun, former_alone, print, shown, state};
 use crate::owing::{READING, step};
 use crate::people::Person;
 use crate::reviewing::{PRINT, SEEN, tell, told};
@@ -48,19 +48,14 @@ pub fn mends(card: &mut Card, reading: &Reading, lines: &[Changed]) -> Vec<Strin
     raised
 }
 
-fn former(card: &Card) -> Value {
-    let held = card.0.get(KEY).filter(|held| text(held, "state") == "done");
-    held.cloned().unwrap_or(Value::Null)
-}
-
-fn starts(card: &mut Card, reading: &Reading, seen: &str) -> Result<Value, bool> {
-    if reading.tries > 0 && (named(card) != seen || read(card)) {
+fn starts(card: &mut Card, reading: &Reading, owed: &Value) -> Result<Value, bool> {
+    if reading.tries > 0 && (!answers(card, owed) || read(card)) {
         return Err(true);
     }
-    let before = former(card);
     if !ready(card) || begun(card, reading).is_err() {
         return Err(false);
     }
+    let before = former_alone(card).unwrap_or(Value::Null);
     if reading.text.is_empty() {
         failed(card, HUGE);
     }
@@ -86,7 +81,7 @@ impl Flow {
         let card = self.card(id)?;
         let diff = tasks::changes(&self.programs, &card);
         let now = print(&diff);
-        let tries = tried(owed, &now);
+        let tries = tried(owed);
         let claim = self.store.changed((id, false), |card| {
             tell(card, PRINT, &now);
             concluded(card)
@@ -95,7 +90,11 @@ impl Flow {
             self.opening(id, Some(claim));
             return Ok(true);
         }
-        if diff.is_empty() || known(&card, &now, tries > 0 && answers(&card, owed)) {
+        if tries > 0 && (text(owed, PRINT) != now || !answers(&card, owed)) {
+            self.store.changed((id, false), |card| lapsed(card, owed));
+            return Ok(true);
+        }
+        if diff.is_empty() || known(&card, &now, tries > 0) {
             return Ok(true);
         }
         let Some(model) = self.reviewer(&card) else {
@@ -115,8 +114,7 @@ impl Flow {
             text: shown.text,
             skipped: shown.skipped,
         };
-        let seen = named(&card);
-        let begun = self.store.change(id, |card| starts(card, &reading, seen));
+        let begun = self.store.change(id, |card| starts(card, &reading, owed));
         let before = match begun.unwrap_or(Err(false)) {
             Ok(before) => before,
             Err(over) => return Ok(over),

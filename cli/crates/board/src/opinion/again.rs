@@ -4,7 +4,7 @@ use crate::flow::Flow;
 use crate::machine::now;
 use crate::opinion::alone::ready;
 use crate::opinion::{KEY, Reading, state};
-use crate::owing::{READING, owe};
+use crate::owing::{READING, owe, step};
 use crate::reviewing::{FAILED, PRINT, SEEN, tell};
 use crate::value::{cut, figure, object, set, string, text, whole, within};
 use json::Value;
@@ -58,10 +58,8 @@ pub fn missed(card: &mut Card, reading: &Reading, missed: &Missed) {
     }
 }
 
-pub fn tried(owed: &Value, print: &str) -> usize {
-    let same = text(owed, PRINT) == print;
-    let tries = whole(owed, TRIES).filter(|_| same);
-    tries.map_or(0, |tries| usize::try_from(tries).unwrap_or(0))
+pub fn tried(owed: &Value) -> usize {
+    whole(owed, TRIES).map_or(0, |tries| usize::try_from(tries).unwrap_or(0))
 }
 
 pub fn named(card: &Card) -> &str {
@@ -72,7 +70,19 @@ pub fn answers(card: &Card, owed: &Value) -> bool {
     state(card) == "failed" && named(card) == text(owed, FAILED)
 }
 
+pub fn lapsed(card: &mut Card, owed: &Value) {
+    if !answers(card, owed) {
+        return;
+    }
+    if let Some(Value::Object(fields)) = within(&mut card.0, KEY) {
+        fields.retain(|(name, _)| name != AGAIN);
+    }
+}
+
 fn owed(card: &Card, now: u64) -> Option<Value> {
+    if step(card, READING).is_some_and(|step| tried(&step) == 0) {
+        return None;
+    }
     let held = card.0.get(KEY).filter(|_| state(card) == "failed")?;
     let again = held.get(AGAIN)?;
     let at = whole(again, AT).and_then(|at| u64::try_from(at).ok())?;

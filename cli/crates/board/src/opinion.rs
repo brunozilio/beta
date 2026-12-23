@@ -37,6 +37,7 @@ pub const ROUTES: [&str; 3] = [
 ];
 
 const KEY: &str = "opinion";
+const RETRIED: &str = "retried";
 const DIGITS: usize = 16;
 const LEFT: &str = "The server stopped during the second opinion; ask again";
 const LATE: &str = "the reading took too long; ask again or choose another model";
@@ -77,7 +78,9 @@ pub fn reads(card: &Card) -> bool {
 fn former_alone(card: &Card) -> Option<Value> {
     let held = card.0.get(KEY)?;
     let alone = holds(held.get("alone"));
-    alone.then(|| held.get("former").cloned().unwrap_or(Value::Null))
+    let retried = held.get(RETRIED).filter(|each| **each != Value::Null);
+    let former = retried.or_else(|| held.get("former"));
+    alone.then(|| former.cloned().unwrap_or(Value::Null))
 }
 
 pub fn woken(card: &mut Card) {
@@ -101,8 +104,9 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
     if state(card) == "running" {
         return Err(refuse(409, BUSY));
     }
-    let former = card.0.get(KEY).filter(|held| text(held, "state") == "done");
-    let former = former.cloned().unwrap_or(Value::Null);
+    let held = |kept: bool| card.0.get(KEY).filter(|_| kept).cloned();
+    let former = held(state(card) == "done").unwrap_or(Value::Null);
+    let retried = held(reading.tries > 0).unwrap_or(Value::Null);
     let review = review_choice(card) == reading.model;
     card.set(
         KEY,
@@ -116,6 +120,7 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
             ("alone", Value::Bool(reading.alone)),
             ("review", Value::Bool(review)),
             ("former", former),
+            (RETRIED, retried),
         ]),
     );
     Ok(())
