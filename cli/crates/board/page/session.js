@@ -193,7 +193,7 @@ export function mountSession(root, id, pane, tools) {
     const asking = pendingAsk(current());
     if (asking?.ask === "question" && !asking.drawing && event.key === "Escape" && !event.target.closest?.(".composer")) {
       event.preventDefault();
-      return answers.reply(asking.asked, { dismiss: true });
+      return answers.dismiss(asking.asked);
     }
     const card = current();
     const menu = answers.menuOf(card);
