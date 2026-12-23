@@ -8,6 +8,7 @@ use crate::images;
 use crate::machine::now;
 use crate::people::Person;
 use crate::resuming::{back, sent_back, unplanned};
+use crate::rework;
 use crate::routes::{Call, Told, refuse};
 use crate::value::{figure, holds, list, object, set, string, text};
 use access::Role;
@@ -144,6 +145,7 @@ impl Flow {
         }
         self.store
             .edit(id, |card| card.set(HELD, Value::Bool(true)));
+        rework::stopped(&self.store, id);
         self.runner.interrupt(id)
     }
 

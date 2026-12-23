@@ -193,6 +193,20 @@ fn a_late_end_of_the_turn_before_does_not_return_a_failed_background_agent() {
 }
 
 #[test]
+fn a_task_stopped_by_the_person_stays_in_build_until_a_later_turn_goes_well() {
+    let task = Task::delivered("reworked-stopped");
+    task.told("dawdle");
+    task.reaches_while_running("working");
+    assert!(task.board.flow.stopped(&task.id));
+    task.released();
+    task.reaches("working", "idle");
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(task.card().is("column", "working"));
+    task.told("go on");
+    task.reaches("review", "idle");
+}
+
+#[test]
 fn a_command_moves_nothing() {
     let task = Task::delivered("reworked-command");
     task.told("/dawdle");

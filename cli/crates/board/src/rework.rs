@@ -11,6 +11,7 @@ use json::Value;
 
 const KEPT: &str = "rework";
 const WORKED: &str = "worked";
+const STOPPED: &str = "stopped";
 const REVIEW: &str = "review";
 const DONE: &str = "done";
 
@@ -47,12 +48,29 @@ fn merged(card: &Card) -> bool {
     pulls.peek().is_some() && pulls.all(|pull| text(pull, "state") == "MERGED")
 }
 
-pub fn worked(store: &Store, id: &str, well: bool) {
+fn noted(store: &Store, id: &str, (name, value): (&str, bool)) {
     store.changed((id, false), |card| {
         if let Some(held) = within(&mut card.0, KEPT).filter(|held| **held != Value::Null) {
-            set(held, WORKED, Value::Bool(well));
+            set(held, name, Value::Bool(value));
         }
     });
+}
+
+pub fn worked(store: &Store, id: &str, well: bool) {
+    noted(store, id, (WORKED, well));
+}
+
+pub fn stopped(store: &Store, id: &str) {
+    noted(store, id, (STOPPED, true));
+}
+
+pub fn cut_short(store: &Store, id: &str) -> bool {
+    let held = |card: Card| record(&card).is_some_and(|held| holds(held.get(STOPPED)));
+    let stopped = store.get(id).is_some_and(held);
+    if stopped {
+        worked(store, id, false);
+    }
+    stopped
 }
 
 fn has_worked(card: &Card) -> bool {
@@ -66,6 +84,7 @@ pub fn ended(store: &Store, programs: &Programs, id: &str) -> bool {
 
 pub fn departs(store: &Store, programs: &Programs, id: &str) {
     worked(store, id, false);
+    noted(store, id, (STOPPED, false));
     let Some(card) = store.get(id).filter(leaves) else {
         return;
     };

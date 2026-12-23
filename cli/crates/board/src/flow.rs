@@ -185,6 +185,9 @@ impl Flow {
         }
         if ended.line == CARRIED || !commanded(&ended.line) {
             rework::worked(&self.store, id, ended.ok);
+            if rework::cut_short(&self.store, id) {
+                return kept;
+            }
         }
         if ended.ok && self.drained(id) {
             return kept;
