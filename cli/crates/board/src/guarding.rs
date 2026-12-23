@@ -55,7 +55,8 @@ impl Runner {
         let cut = self.store.change(id, |card| {
             card.items_with(|items| expire(items));
             let planned = card.is("planState", "pending");
-            let cut = !planned && matches!(card.text("state"), "running" | "waiting" | "failed");
+            let unfinished = matches!(card.text("state"), "running" | "waiting" | "failed");
+            let cut = !planned && (unfinished || rework::was_stopped(card));
             dropped(card);
             due::dropped(card);
             begun(card);

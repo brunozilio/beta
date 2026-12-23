@@ -64,9 +64,16 @@ pub fn stopped(store: &Store, id: &str) {
     noted(store, id, (STOPPED, true));
 }
 
+pub fn resumed(store: &Store, id: &str) {
+    noted(store, id, (STOPPED, false));
+}
+
+pub fn was_stopped(card: &Card) -> bool {
+    record(card).is_some_and(|held| holds(held.get(STOPPED)))
+}
+
 pub fn cut_short(store: &Store, id: &str) -> bool {
-    let held = |card: Card| record(&card).is_some_and(|held| holds(held.get(STOPPED)));
-    let stopped = store.get(id).is_some_and(held);
+    let stopped = store.get(id).is_some_and(|card| was_stopped(&card));
     if stopped {
         worked(store, id, false);
     }

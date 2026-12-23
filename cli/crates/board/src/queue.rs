@@ -172,6 +172,7 @@ impl Flow {
             return false;
         };
         if running {
+            rework::resumed(&self.store, id);
             self.interjected(id);
             return true;
         }

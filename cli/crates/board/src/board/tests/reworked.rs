@@ -207,6 +207,36 @@ fn a_task_stopped_by_the_person_stays_in_build_until_a_later_turn_goes_well() {
 }
 
 #[test]
+fn a_message_sent_now_right_after_a_stop_is_still_delivered() {
+    let task = Task::delivered("reworked-stopped-now");
+    task.told("dawdle");
+    task.reaches_while_running("working");
+    task.told("go on");
+    assert!(task.board.flow.stopped(&task.id));
+    let items = crate::value::list(&task.card().0, crate::queue::QUEUED).to_vec();
+    let item = text(&items[0], "id");
+    let line = format!("POST /api/cards/{}/queued", task.id);
+    let body = format!(r#"{{"item":"{item}"}}"#);
+    let (status, told) = call(&task.board, &admin(), (&line, &body));
+    assert_eq!(status, 200, "{}", told.to_json());
+    task.released();
+    task.reaches("review", "idle");
+    assert!(task.folder.read("log").contains("go on"));
+}
+
+#[test]
+fn a_stopped_agent_that_is_cut_off_leaves_the_task_where_it_was() {
+    let task = Task::delivered("reworked-stopped-halted");
+    task.told("dawdle");
+    task.reaches_while_running("working");
+    assert!(task.board.flow.stopped(&task.id));
+    task.released();
+    task.reaches("working", "idle");
+    task.board.flow.runner.halt(&task.id);
+    assert!(task.card().is("column", "review"));
+}
+
+#[test]
 fn a_command_moves_nothing() {
     let task = Task::delivered("reworked-command");
     task.told("/dawdle");
