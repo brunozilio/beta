@@ -613,6 +613,9 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 .console-out { white-space: pre-wrap; font-family: var(--code); font-size: var(--type-small); line-height: 1.5; color: var(--text); margin: 6px 0 10px; overflow-x: auto; overflow-wrap: anywhere; }
 .console-out.notice-out { font-family: inherit; color: var(--text-3); }
 
+.preview { display: block; position: relative; width: 100%; overflow: hidden; border-radius: var(--radius-s); background: #fff; }
+.preview iframe { position: absolute; inset: 0 auto auto 0; border: 0; pointer-events: none; transform: scale(var(--scale, 0)); transform-origin: 0 0; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
