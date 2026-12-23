@@ -133,14 +133,14 @@ impl Board {
             readers: Arc::default(),
             errands: Arc::default(),
             people: Arc::clone(&people),
+            tidy: Arc::default(),
         });
         flow.runner.agents.kept_in(flow.data.join("agents"));
         let (stopping, stopped) = channel();
         let accounts = Arc::new(Accounts::new(&program, flow.programs.clone()));
-        let mine = Mine::new(flow.clone(), Arc::clone(&accounts), listeners.clone());
         let board = Arc::new(Board {
+            mine: Arc::new(Mine::new(flow.clone(), accounts.clone(), listeners.clone())),
             accounts,
-            mine: Arc::new(mine),
             smalls: OnceLock::new(),
             hub: Arc::new(Hub::new(listeners.clone())),
             spaces: Spaces::new(http),
@@ -186,6 +186,7 @@ impl Board {
             while stopped.recv_timeout(TICK) == Err(RecvTimeoutError::Timeout) {
                 flow.follow();
                 flow.admits();
+                flow.tidies();
                 if let Some(board) = board.upgrade() {
                     board.turned_to_updates();
                 }

@@ -228,7 +228,6 @@ that model's answer could not be read; ask again or choose another model	la risp
 that point is gone; reload the review	quel punto non c'è più; ricarica la revisione
 the reading took too long; ask again or choose another model	la lettura ha richiesto troppo tempo; chiedi di nuovo o scegli un altro modello
 there are no changes to read yet	non ci sono ancora modifiche da leggere
-these changes are too big for a model to read; review them by hand	queste modifiche sono troppo grandi perché un modello le legga; revisionale a mano
 wait for the agent to finish, then ask for a second opinion	attendi che l'agente finisca, poi chiedi un secondo parere
 Always accepted	Sempre accettato
 Accepted by a rule	Accettato da una regola
@@ -294,3 +293,4 @@ choose a model for this task first	scegli prima un modello per questa attività
 GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again	GitHub non è connesso per il proprietario di questa attività; lo connette in Impostazioni, Account, e poi riprova
 only the person who created this task may change it; create a task of your own	solo chi ha creato questa attività può modificarla; crea un'attività tua
 the audit filter `by` is people or agents	il filtro `by` dell'audit è people o agents
+search for {} to {} characters	cerca da {} a {} caratteri

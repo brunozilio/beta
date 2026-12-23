@@ -9,7 +9,7 @@ import { markdown } from "./md.js";
 import { planDoc } from "./plandoc.js";
 import { awaited } from "./made.js";
 import { askFix, openPull } from "./mergeway.js";
-import { FIXES, readingNow } from "./pulls.js";
+import { FIXES, readingNow, readingSaid } from "./pulls.js";
 import { lacking } from "./lastmodels.js";
 import { askModel } from "./askmodel.js";
 import { investigate } from "./investigating.js";
@@ -153,7 +153,7 @@ function factsOf(card) {
     pull.number ? h("span.in-pull", {}, icon("pull"), `#${pull.number}`) : null,
     added || removed ? h("span.in-delta", {}, h("span.add", {}, `+${added}`), h("span.del", {}, `−${removed}`)) : null,
     checks(pull),
-    readingNow(card) ? h("span", {}, t("Reading the changes…")) : null,
+    readingNow(card) ? h("span", {}, readingSaid(card.opinion)) : null,
   );
 }
 

@@ -77,7 +77,7 @@ function mountSquad(root, wanted) {
   }
 
   async function reload() {
-    const now = await api("GET", "/api/state").catch(() => null);
+    const now = await api("GET", "/api/state?brief=1").catch(() => null);
     if (!now) return;
     state.projects = now.projects;
     if (Array.isArray(now.people)) state.people = now.people;

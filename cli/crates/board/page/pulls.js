@@ -47,6 +47,11 @@ export const delivering = (card) => card?.column === "review" && (unopened(card)
 
 export const readingNow = (card) => card?.state === "idle" && card.opinion?.state === "running";
 
+export function readingSaid(opinion) {
+  const { part = 1, parts = 1 } = opinion || {};
+  return parts > 1 ? t("Reading part {} of {}…", part, parts) : t("Reading the changes…");
+}
+
 export function cleared(card) {
   const { opinion, gate } = card;
   if (opinion?.state !== "done" || opinion.print !== gate?.print) return false;

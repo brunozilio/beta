@@ -22,7 +22,9 @@ case "$*" in
     printf '%s\n' "$line" >> "$DIR/asked"
     [ -f "$DIR/broken" ] && cat "$DIR/broken" >&2 && exit 1
     [ -f "$DIR/hang" ] && exec sleep 60
-    cat "$DIR/answer"
+    [ -f "$DIR/late" ] && [ "$(wc -l < "$DIR/asked")" -ge 2 ] && exec sleep 60
+    [ -f "$DIR/short" ] && [ "$(wc -l < "$DIR/asked")" -ge 2 ] && exit 0
+    sed "s/r-1/r-$$/" "$DIR/answer"
     exit 0 ;;
 esac
 echo '{"type":"menu","entries":[],"arguments":{"model":[{"name":"a:one"},{"name":"a:two"},{"name":"b:one"},{"name":"local:x"}]}}'
@@ -426,6 +428,74 @@ fn a_failure_says_what_to_do_and_its_cost_still_counts() {
     assert_eq!(text(&bench.asked(), "error"), "b is not connected yet");
     let acts = bench.folder.read("acts");
     assert!(acts.contains("server second opinion failed"), "{acts}");
+    bench.board.stop();
+}
+
+impl Bench {
+    fn long(&self) {
+        let line = |at: usize| format!("line {at} {}\n", "x".repeat(90));
+        self.writes(&(2..=4_000).map(line).collect::<String>());
+    }
+
+    fn cost(&self) -> Option<f64> {
+        self.card().0.get("spent")?.get("cost")?.as_f64()
+    }
+}
+
+#[test]
+fn changes_too_long_for_one_reading_are_read_in_parts_and_told_as_one() {
+    let bench = bench("opinion-parts");
+    bench.long();
+    let opinion = bench.asked();
+    assert_eq!(text(&opinion, "state"), "done");
+    assert_eq!(bench.readings(), 2);
+    assert_eq!(list(&opinion, "findings").len(), 1);
+    assert_eq!(whole(&opinion, "left"), Some(2));
+    assert_eq!(opinion.get("cost"), Some(&Value::Number(0.5)));
+    assert_eq!(bench.cost(), Some(0.5));
+    assert_eq!(opinion.get("skipped"), None);
+    let asked = bench.folder.read("asked");
+    let asked: Vec<Value> = asked.lines().map(parsed).collect();
+    let said: Vec<&str> = asked.iter().map(|each| text(each, "text")).collect();
+    assert!(said[0].contains("this is part 1") && said[1].contains("this is part 2"));
+    let lines = said.iter().flat_map(|each| each.lines());
+    let lines = lines.filter_map(|line| line.split_once("| line ")?.1.split(' ').next());
+    let lines: Vec<usize> = lines.map(|at| at.parse().unwrap()).collect();
+    assert_eq!(lines, (2..=4_000).collect::<Vec<_>>());
+    let items = bench.card();
+    let reviews = items.items().iter();
+    let reviews = reviews.filter(|item| text(item, "kind") == "review");
+    assert_eq!(reviews.count(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_part_that_fails_fails_the_whole_reading_and_what_it_spent_counts() {
+    let bench = bench("opinion-short");
+    bench.long();
+    bench.folder.write("short", "");
+    let opinion = bench.asked();
+    assert_eq!(text(&opinion, "state"), "failed");
+    assert!(text(&opinion, "error").contains("gave no answer"));
+    assert!(list(&opinion, "findings").is_empty());
+    assert_eq!(bench.cost(), Some(0.25));
+    bench.board.stop();
+}
+
+#[test]
+fn the_part_being_read_is_told_and_a_stop_there_reads_no_more() {
+    let bench = bench("opinion-late");
+    bench.long();
+    bench.folder.write("late", "");
+    let olga = person("olga", Role::Operator);
+    assert_eq!(bench.says(&olga, ("POST", "opinion"), "{}").0, 200);
+    let at = |name: &str| whole(&bench.opinion(), name);
+    waited(|| at("part") == Some(2));
+    assert_eq!(at("parts"), Some(2));
+    waited(|| bench.board.flow.readers.of(&bench.id).is_some());
+    assert_eq!(bench.says(&olga, ("DELETE", "opinion"), "").0, 200);
+    waited(|| bench.board.flow.readers.of(&bench.id).is_none());
+    assert_eq!((bench.opinion(), bench.readings()), (Value::Null, 2));
     bench.board.stop();
 }
 

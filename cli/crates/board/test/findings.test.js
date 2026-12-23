@@ -85,7 +85,7 @@ test("only a reading of everything that found nothing says there is nothing to f
   assert.equal(shown(item({ findings: [] })).text(".fc-lead"), "I found nothing to fix");
   const partial = shown(item({ findings: [], skipped: 1, left: 2 }));
   assert.equal(partial.text(".fc-lead"), "I read only part of the changes");
-  assert.deepEqual(partial.all(".fc-state").map((each) => each.textContent), ["2 points fell outside the changes", "1 file too big to read"]);
+  assert.deepEqual(partial.all(".fc-state").map((each) => each.textContent), ["2 points fell outside the changes"]);
 });
 
 test("a reading kept before the conversation told them is still shown, once", () => {

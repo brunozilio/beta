@@ -107,7 +107,7 @@ impl Terminals {
 }
 
 fn told(mut person: TcpStream, linked: &str, socket: TcpStream, stays: impl Fn() -> bool) {
-    let begun = head(200, "text/event-stream", None);
+    let begun = head(200, ("text/event-stream", false), None);
     let first = format!("{begun}data: {linked}\n\n");
     let timed = socket.set_read_timeout(Some(CHECKED));
     if timed.is_err() || person.write_all(first.as_bytes()).is_err() {

@@ -131,6 +131,7 @@ impl Site {
                     status,
                     kind: JSON,
                     body,
+                    lasting: false,
                 },
             );
         });

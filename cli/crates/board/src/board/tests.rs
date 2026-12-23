@@ -346,10 +346,11 @@ fn remote(folder: &Scratch) -> bool {
 
 fn remembers(board: &Board) {
     let (_, state) = call(board, &admin(), ("GET /api/state", ""));
-    assert_eq!(
-        text(&list(&state, "projects")[0], "context"),
-        "- Noted by an earlier agent: uses sh"
-    );
+    let shown = &list(&state, "projects")[0];
+    assert_eq!(text(shown, "context"), "");
+    assert!(!state.to_json().contains("uses sh"));
+    let project = board.flow.projects.get(text(shown, "id")).unwrap();
+    assert_eq!(crate::notes::listed(&project), "1. uses sh");
 }
 
 fn heard_everything(log: &str) {
@@ -2457,24 +2458,22 @@ fn the_first_plan_or_the_end_of_a_first_turn_names_a_task_again_and_a_stop_leave
         let (_, made) = call(board, &admin(), ("POST /api/cards", &body));
         text(&made, "id").to_string()
     };
-    folder.write(
-        "log.titled",
-        "{\"type\":\"result\",\"text\":\"Kept filters\"}\n",
-    );
-    for words in ["Ship plansteps", "Then go on"] {
+    let titled = |title: &str| format!("{{\"type\":\"result\",\"text\":\"{title}\"}}\n");
+    for (words, title) in [
+        ("Ship plansteps", "Kept filters"),
+        ("Then go on", "Kept order"),
+    ] {
+        folder.write("log.titled", &titled(title));
         folder.write("log.title", "");
         let id = asks(&board, words);
         waited(|| !crate::owing::owing(&board.flow.card(&id).unwrap()));
         waited(|| folder.read("log.title").lines().count() == 2);
-        waited(|| board.flow.card(&id).unwrap().is("title", "Kept filters"));
+        waited(|| board.flow.card(&id).unwrap().is("title", title));
     }
     let id = asks(&board, "Ship plansteps");
     waited(|| folder.read("log.title").lines().count() == 4);
     waited(|| !crate::owing::owing(&board.flow.card(&id).unwrap()));
-    folder.write(
-        "log.titled",
-        "{\"type\":\"result\",\"text\":\"Late name\"}\n",
-    );
+    folder.write("log.titled", &titled("Late name"));
     let board = reopened(&folder, &board, (&id, crate::owing::UNDERSTOOD));
     waited(|| board.flow.card(&id).unwrap().is("title", "Late name"));
     board.flow.store.change(&id, |card| {
@@ -2935,4 +2934,54 @@ fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {
     assert_eq!((calls(&other), list(&other, "who").len()), (0, 1));
     assert!(!other.to_json().contains("ana"));
     assert_eq!(call(board, &bia, ("GET /api/usage?since=x", "")).0, 400);
+}
+
+fn heard_all(stream: &mut crate::Stream) -> String {
+    let mut heard = String::new();
+    while let Heard::Said(text) = stream.next(Duration::from_millis(200)) {
+        heard.push_str(&text);
+    }
+    heard
+}
+
+#[test]
+fn a_page_hears_every_task_in_brief_and_only_what_changed_in_the_one_it_shows() {
+    let bench = bench("brief");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = started(folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let mut following = board.listen(admin(), &format!("brief=1&task={id}"));
+    let mut others = board.listen(admin(), "brief=1");
+    let change = (&*format!("PATCH /api/cards/{id}"), r#"{"title":"Renamed"}"#);
+    assert_eq!(call(board, &admin(), change).0, 200);
+    let heard = heard_all(&mut following);
+    let whole = heard.find(r#""whole":{"id""#).unwrap();
+    let patch = heard.find(r#""patch":{"set""#).unwrap();
+    assert!(whole < patch && heard[patch..].contains("Renamed"));
+    assert!(!heard[patch..].contains(r#""kind":"note""#));
+    let heard = heard_all(&mut others);
+    assert!(heard.contains(r#""glimpse":true"#) && !heard.contains(r#""patch""#));
+    let (_, told) = call(board, &admin(), ("GET /api/state?brief=1", ""));
+    assert!(told.to_json().contains(r#""glimpse":true"#));
+    board.stop();
+}
+
+#[test]
+fn a_person_neither_follows_nor_finds_a_task_they_may_not_see() {
+    let bench = bench("unseen");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = started(folder, board);
+    let bia = person("bia", Role::Operator, true);
+    let mut hers = board.listen(bia.clone(), &format!("brief=1&task={id}"));
+    let heard = heard_all(&mut hers);
+    assert!(!heard.contains("whole"), "{heard}");
+    let search = ("GET /api/search?words=ship", "");
+    assert_eq!(list(&call(board, &bia, search).1, "found").len(), 0);
+    let (_, told) = call(board, &admin(), search);
+    assert_eq!(text(&list(&told, "found")[0], "id"), id);
+    assert_eq!(
+        call(board, &admin(), ("GET /api/search?words=s", "")).0,
+        400
+    );
+    board.stop();
 }

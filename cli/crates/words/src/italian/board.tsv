@@ -55,6 +55,9 @@ Discard unsaved changes?	Scartare le modifiche non salvate?
 Disconnect	Disconnetti
 Disk	Disco
 Disk could not be read	Disco non leggibile
+Waiting for disk space	In attesa di spazio su disco
+Tasks wait for disk space	Le attività attendono spazio su disco
+cleared the build files of	ha pulito la compilazione di
 Don't wait	Non aspettare
 Done|button	Fatto
 Done|column	Fatto
@@ -636,10 +639,9 @@ Ignored	Ignorato
 In the notes	Nelle note
 Model for the second opinion	Modello per il secondo parere
 Reading the changes…	Lettura delle modifiche…
+Reading part {} of {}…	Lettura della parte {} di {}…
 Second opinion	Secondo parere
 Second opinion ready	Secondo parere pronto
-{} file too big to read	{} file troppo grande da leggere
-{} files too big to read	{} file troppo grandi da leggere
 {} point fell outside the changes	{} punto fuori dalle modifiche
 {} points fell outside the changes	{} punti fuori dalle modifiche
 Idle for {}	Fermo da {}
@@ -1039,9 +1041,6 @@ Manage the server	Gestire il server
 connected an app	ha collegato un’app
 disconnected an app	ha scollegato un’app
 Review|verb	Rivedi
-Saved to memory	Salvato in memoria
-Updated in memory	Aggiornato in memoria
-Removed from memory	Rimosso dalla memoria
 Fix all	Correggi tutto
 sent every finding to be fixed	ha inviato tutti i rilievi da correggere
 Approve and open PR	Approva e apri la PR
@@ -1133,3 +1132,4 @@ Same error {} time	Stesso errore {} volta
 Same error {} times	Stesso errore {} volte
 Task	Attività
 {} not found	{} non trovato
+Conversations	Conversazioni

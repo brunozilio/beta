@@ -20,3 +20,8 @@ test("a task the restart cut says when it resumes, and that it resumed until its
   assert.equal(resumed({ state: "failed", items: [note] }), false);
   assert.equal(resumed({ state: "running" }), false);
 });
+
+test("a task held for want of disk says so in place of its number in the queue", () => {
+  assert.equal(placeSaid({ lane: { place: 2, full: true } }), "Waiting for disk space");
+  assert.equal(placeSaid({ lane: { place: 2, full: false } }), "In the queue, #2");
+});

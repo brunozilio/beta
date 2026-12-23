@@ -1,5 +1,5 @@
 import { questionOf } from "./asking.js";
-import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, troubleOf } from "./pulls.js";
+import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, readingSaid, troubleOf } from "./pulls.js";
 import { placeOf, placeSaid, queued, resumed } from "./lanes.js";
 import { awaited, made } from "./made.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
@@ -110,7 +110,7 @@ export function viewOf(card, who) {
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card, who) };
   if (awaited(card)) return { ...base, ...presented(card, who) };
-  if (readingNow(card)) return { ...base, kind: "work", lead: t("Reading the changes…"), glyph: "work" };
+  if (readingNow(card)) return { ...base, kind: "work", lead: readingSaid(card.opinion), glyph: "work" };
   const trouble = card.pull && troubled(card, who);
   if (trouble) return { ...base, ...trouble };
   const next = pullNext(card);

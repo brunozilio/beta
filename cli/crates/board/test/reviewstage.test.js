@@ -49,6 +49,8 @@ test("a task delivered before this stays in Ship", () => {
 test("while a model reads the task is at work everywhere and waits on nobody", () => {
   const each = card({ opinion: { id: "o2", state: "running", model: "b:one" } });
   assert.deepEqual([viewOf(each, who).kind, viewOf(each, who).lead], ["work", "Reading the changes…"]);
+  const parted = { ...each, opinion: { ...each.opinion, part: 2, parts: 3 } };
+  assert.equal(viewOf(parted, who).lead, "Reading part 2 of 3…");
   assert.deepEqual(groupsOf([each], who).map((group) => group.id), ["work"]);
   assert.equal(toneOf(each, stage(each)), "work");
   assert.deepEqual(steps(each)[1], ["Second opinion", "work"]);
