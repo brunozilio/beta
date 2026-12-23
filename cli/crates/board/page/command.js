@@ -27,7 +27,7 @@ function around() {
   if (name !== "card" || onPhone()) return [];
   const { prev, next } = neighbours(state, id);
   const go = (card) => () => open({ name, id: card.id, look });
-  return [next && { label: t("Next task"), keys: "⇧ J", icon: "down", run: go(next) }, prev && { label: t("Previous task"), keys: "⇧ K", icon: "up", run: go(prev) }];
+  return [next && { label: t("Next task"), keys: "⇧ →", icon: "down", run: go(next) }, prev && { label: t("Previous task"), keys: "⇧ ←", icon: "up", run: go(prev) }];
 }
 
 function actions() {

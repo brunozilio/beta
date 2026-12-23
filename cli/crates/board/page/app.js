@@ -17,6 +17,7 @@ import { onPhone, PHONE, shortcut, wideAt, WIDE } from "./rail.js";
 import { commandField, openCommand } from "./command.js";
 import { inboxNow } from "./marks.js";
 import { squadOf } from "./squad.js";
+import { neighbours } from "./stages.js";
 import { createSide, pickSquad } from "./side.js";
 import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
@@ -213,6 +214,12 @@ export async function sync() {
   if (done) toast(done.added ? many("{} new task", "{} new tasks", done.added) : t("Up to date"));
 }
 
+export function hopTask(by) {
+  const { prev, next } = neighbours(state, state.view.id);
+  const target = by < 0 ? prev : next;
+  if (target) open({ name: "card", id: target.id, look: state.view.look });
+}
+
 let shell = null;
 let mounted = null;
 let mountedKey = "";
@@ -396,6 +403,7 @@ function allowed(wanted) {
   if (wanted === "write") return state.may.drive && WRITES.includes(state.view.name);
   if (wanted === "go:projects") return state.may.manage;
   if (wanted === "go:settings") return state.may.drive;
+  if (wanted.startsWith("task:")) return state.view.name === "card";
   return true;
 }
 
@@ -407,6 +415,7 @@ window.addEventListener("keydown", (event) => {
   if (wanted === "command") openCommand();
   else if (wanted === "rail") widen(!state.wide);
   else if (wanted.startsWith("go:")) goTo(wanted.slice(3));
+  else if (wanted.startsWith("task:")) hopTask(wanted === "task:next" ? 1 : -1);
   else newTask();
 });
 restore("side-w");

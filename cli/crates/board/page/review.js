@@ -1,5 +1,5 @@
 import { h, icon, replace } from "./dom.js";
-import { api, attempt, card as cardOf, open, render, state, toast } from "./app.js";
+import { api, attempt, card as cardOf, hopTask, open, render, state, toast } from "./app.js";
 import { docOf, linesOf, loadDiff } from "./diffs.js";
 import { moving } from "./stopping.js";
 import { toggleMenu } from "./menu.js";
@@ -18,7 +18,6 @@ import { createStep, keepFocus, stepsOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
 import { keepReader, keptReader, opinionView, readerPick, waitingOf } from "./opinion.js";
-import { neighbours } from "./stages.js";
 
 function delta(added, removed) {
   return h("span.rv-delta", {}, h("span.d-add", {}, `+${added}`), h("span.d-del", {}, `−${removed}`));
@@ -517,17 +516,11 @@ export function mountReview(root, id, pane, tools) {
     regain();
   }
 
-  function hop(by) {
-    const { prev, next } = neighbours(state, id);
-    const target = by < 0 ? prev : next;
-    if (target) pane.show(target.id);
-  }
-
   function onKey(event) {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
     const key = event.key.toLowerCase();
     const moves = { j: 1, k: -1 };
-    if (moves[key] && event.shiftKey) hop(moves[key]);
+    if (moves[key] && event.shiftKey) hopTask(moves[key]);
     else if (!reading.files.length) return;
     else if (moves[key] && reading.clusters.length) pick(reading.picked + moves[key]);
     else if (key === "m" && !event.shiftKey) pulled.merge();
