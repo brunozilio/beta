@@ -353,9 +353,10 @@ const NOT_A_SENTENCE: [&str; 18] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 45] = [
+const FOR_OTHERS: [&str; 46] = [
     "Something went wrong while executing your query",
     "Base branch was modified",
+    "could not read Username",
     "update start",
     "{} cloud update",
     " in the background",

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought } from "../page/accountview.js";
 import { hush, hushed, todosOf } from "../page/homeview.js";
-import { defaultLines, clearLines, mayDefault, runLines } from "../page/modeldefaults.js";
 import { nearLimit, stepOf } from "../page/setkit.js";
 import { groupsOf, pageAt, readSettings, settingsHash } from "../page/settingspages.js";
 import { fullest, inOrder, shortOf, shownOf } from "../page/providers.js";
@@ -276,29 +275,3 @@ test("what the server keeps off is said in a line, and nothing when all is allow
   assert.match(ownNotes({ sandboxed: false })[0], /sandbox/);
 });
 
-test("the choice in the message field becomes everyone task's default by the terminal's own commands", () => {
-  const base = { model: "a:one", effort: "low" };
-  const chosen = { model: "a:one", effort: "high", base, shared: {}, tiers: { execute: { model: "b:two", effort: "max" }, plan_small: { effort: "medium" }, review: { model: "off" } } };
-  assert.deepEqual(defaultLines(chosen), ["/model effort high", "/model execute b:two", "/model execute effort max", "/model review none", "/model plan_small effort medium"]);
-  assert.deepEqual(defaultLines({ ...base, base, tiers: {} }), []);
-  assert.deepEqual(defaultLines({ model: "b:two", effort: "low", base, tiers: {} }), ["/model execute a:one", "/model b:two"]);
-  assert.deepEqual(defaultLines({ model: "b:two", effort: "low", base, shared: { execute: { model: "c:three" } } }), ["/model b:two"]);
-  assert.deepEqual(clearLines("review"), ["/model review off", "/model review effort off"]);
-  assert.equal(mayDefault({ own: true, providers: false }, ALL), false);
-  assert.equal(mayDefault({ own: false }, { drive: true, manage: false }), false);
-  assert.equal(mayDefault({ own: false }, ALL), true);
-});
-
-test("the commands run one at a time and the first refusal stops them with its reason", async () => {
-  const sent = [];
-  let card = null;
-  const api = async (_method, _root, { text }) => {
-    sent.push(text);
-    return (card = { state: "idle", items: [{ kind: "user", text }, text.includes("bad") ? { kind: "error", text: "no such model" } : { kind: "console", text: "ok" }] });
-  };
-  const how = { root: "/api/mine", card: () => card, learned: (told) => (card = told), api, pause: async () => {} };
-  await runLines(["/model a", "/model a"], how);
-  assert.deepEqual(sent, ["/model a", "/model a"]);
-  await assert.rejects(runLines(["/model bad", "/model c"], how), /no such model/);
-  assert.equal(sent.length, 3);
-});

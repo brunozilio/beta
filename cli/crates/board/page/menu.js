@@ -168,7 +168,7 @@ export function toggleMenu(options) {
   return openMenu(options);
 }
 
-export function openMenu({ anchor, label, groups: given, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false, keep = false, width = 0, className = "", title = label }) {
+export function openMenu({ anchor, label, groups: given, head = null, search = false, placeholder = "", side = "bottom", empty = "", keycap = "", numbers = false, instant = false, keep = false, width = 0, className = "", title = label, left = null }) {
   while (shown && !shown.box.contains(anchor)) shown.close(false);
   const under = shown;
   let closed = false;
@@ -244,6 +244,7 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
     window.removeEventListener("popstate", leave);
     anchor.setAttribute("aria-expanded", "false");
     if (back && anchor.isConnected) anchor.focus({ preventScroll: true });
+    left?.();
   }
 
   function leave() {

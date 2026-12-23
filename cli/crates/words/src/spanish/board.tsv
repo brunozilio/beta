@@ -47,7 +47,6 @@ Copy terminal command	Copiar comando de terminal
 CPU	CPU
 Create {}?	¿Crear {}?
 Current folder	Carpeta actual
-Default model	Modelo predeterminado
 Delete task	Eliminar tarea
 Delete “{}”? Unpushed work is lost.	¿Eliminar “{}”? Se pierde el trabajo sin enviar.
 Describe a task	Describe una tarea
@@ -218,7 +217,6 @@ Waiting for the extension	Esperando la extensión
 When	Cuándo
 Who	Quién
 Working	Trabajando
-Working now	Trabajando ahora
 Working...	Trabajando...
 Working…	Trabajando…
 Write|tool	Escribir
@@ -626,8 +624,6 @@ Approve the plan	Aprobar el plan
 Answer a question	Responder una pregunta
 Review the changes	Revisar los cambios
 Review +{} −{}	Revisar +{} −{}
-{} waits on you	{} te espera
-{} wait on you	{} te esperan
 Paused|group	En pausa
 Drafts	Borradores
 Fix a bug	Corregir un error
@@ -652,8 +648,6 @@ Second opinion ready	Segunda opinión lista
 {} point fell outside the changes	{} punto quedó fuera de los cambios
 {} points fell outside the changes	{} puntos quedaron fuera de los cambios
 Here {}, usually {}	Aquí hace {}, normal: {}
-usually {}	normal: {}
-Usual time, last 30 days	Tiempo normal, últimos 30 días
 {} left|one	queda {}
 {} left	quedan {}
 Conversation	Conversación
@@ -680,7 +674,6 @@ Own tasks only	Solo en sus tareas
 Main|agent	Principal
 No model	Sin modelo
 Small|agent	Pequeño
-Default|effort	Predet.
 Kept planning with changes	Siguió planificando, con cambios
 Username or email, separate with commas	Usuario o correo, sepáralos con comas
 Password, shown only now	Contraseña, se muestra solo ahora
@@ -722,7 +715,6 @@ Between dates	Entre fechas
 Change	Cambiar
 Change photo	Cambiar foto
 Chrome disconnected	Chrome desconectado
-Clear default	Borrar el predeterminado
 Clear filters	Borrar filtros
 Company account	Cuenta de la empresa
 Connect account	Conectar cuenta
@@ -731,8 +723,6 @@ Connect another account	Conectar otra cuenta
 Connect for everyone	Conectar para todos
 Create passkey	Crear passkey
 Day	Día
-Default	Predeterminado
-Default cleared	Predeterminado borrado
 Everyone	Todos
 Everyone may	Todos pueden
 For everyone	Para todos
@@ -768,8 +758,6 @@ To think	Para pensar
 To work	Para trabajar
 Turn off company sign-in	Desactivar el acceso de la empresa
 Use everyone's accounts	Usar las cuentas de todos
-Use in every new task	Usar en cada tarea nueva
-Used in every new task	Se usa en cada tarea nueva
 Which service?	¿Qué servicio?
 Who may use it	Quién puede usarla
 Whole record	Registro completo
@@ -1000,6 +988,10 @@ Listing the schedules	Listando las programaciones
 Looked up in the code	Consultó en el código
 Looking up in the code	Consultando en el código
 Listed the agents	Listó los agentes
+Read the board	Leyó el tablero
+Changed the board	Cambió el tablero
+Reading the board	Leyendo el tablero
+Changing the board	Cambiando el tablero
 Listing the agents	Listando los agentes
 Sent a message	Envió un mensaje
 Sending a message	Enviando un mensaje
@@ -1131,3 +1123,9 @@ Screen	Pantalla
 Drew the screen	Dibujó la pantalla
 Drawing the screen	Dibujando la pantalla
 picked in a drawing	eligió en un dibujo
+Choose a model	Elige un modelo
+Choose another model	Elegir otro modelo
+{} is disconnected	{} está desconectado
+Now on the server's {} account	Ahora en la cuenta {} del servidor
+{} open task uses it	{} tarea abierta la usa
+{} open tasks use it	{} tareas abiertas la usan

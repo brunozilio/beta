@@ -6,7 +6,7 @@ import { element, fakeDom } from "./fakedom.js";
 const body = fakeDom();
 const late = [];
 const shape = Object.getPrototypeOf(element());
-Object.assign(shape, { setSelectionRange() {}, insertBefore(child) { this.append(child); }, animate() {} });
+Object.assign(shape, { value: "", setSelectionRange() {}, insertBefore(child) { this.append(child); }, animate() {} });
 Object.assign(globalThis.document, { documentElement: element("html"), addEventListener() {}, removeEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] });
 globalThis.window.matchMedia = () => ({ matches: true, addEventListener() {} });
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
@@ -35,13 +35,14 @@ registerHooks({
 
 const { state } = await import("../page/app.js");
 const { mountDock } = await import("../page/composer.js");
+const { startTask } = await import("../page/taskmenu.js");
 const settled = () => new Promise((done) => setImmediate(done));
 const answer = async (status, given) => {
   late.shift()({ ok: status === 200, status, json: async () => given, text: async () => JSON.stringify(given) });
   await settled();
 };
 
-const task = (id) => ({ id, key: id.toUpperCase(), title: id, column: "working", state: "idle", items: [], queued: [], pull: null });
+const task = (id) => ({ id, key: id.toUpperCase(), title: id, column: "working", state: "idle", items: [], queued: [], pull: null, model: "a:one" });
 const facing = (id) => ({ name: "card", id });
 
 function dock() {
@@ -202,4 +203,38 @@ test("retrying a built task writes to it even with no session, and only one bein
   await answer(200, {});
   await answer(200, {});
   end();
+});
+
+const lists = () => body.querySelectorAll(".sel-row").map((row) => row.querySelector(".sel-label").textContent);
+
+test("a new task with no model chosen asks for one and keeps what was typed", () => {
+  const { panel, field, type, send } = dock();
+
+  Object.assign(state, { view: { name: "board" }, cards: [], models: ["a:one", "b:two"], picked: {} });
+  mountDock(panel);
+  type("Save the cart");
+  send();
+  assert.equal(field.value, "Save the cart");
+  assert.equal(late.length, 0);
+  assert.deepEqual(lists(), ["one", "two"]);
+  body.querySelectorAll(".sel-row")[1].click();
+  assert.equal(state.picked.model, "b:two");
+  send();
+  assert.equal(field.value, "");
+  assert.equal(late.length, 1);
+});
+
+test("a task that came with no model asks for one and then begins", async () => {
+  const { panel, type } = dock();
+
+  Object.assign(state, { view: { name: "board" }, models: ["a:one", "b:two"], cards: [{ ...task("a"), column: "backlog", model: "" }] });
+  mountDock(panel);
+  await startTask("a");
+  assert.equal(late.length, 0);
+  body.querySelectorAll(".sel-row")[1].click();
+  assert.equal(state.cards[0].model, "b:two");
+  await answer(200, state.cards[0]);
+  await settled();
+  assert.equal(late.length, 1);
+  assert.equal(body.querySelectorAll(".sel").length, 0);
 });

@@ -1,3 +1,4 @@
+import { brandName } from "./logos.js";
 import { within } from "./permitted.js";
 import { doubts } from "./pulls.js";
 import { many, t } from "./words.js";
@@ -58,7 +59,14 @@ export function troubles(kind, event) {
   return { lead: names ? t("Failing: {}", flat(names)) : t("Checks failing") };
 }
 
+export function needed(card) {
+  if (card.needs === "model") return t("Choose a model");
+  return card.needs ? t("{} is disconnected", brandName(card.needs.replace(/^account:/, ""))) : "";
+}
+
 export function broke(card) {
+  const needs = needed(card);
+  if (needs) return { lead: needs, why: needs };
   const error = flat(card.items.findLast((item) => item.kind === "error")?.text);
   const lead = error || t("Stopped|state");
   return { lead, why: error ? `${t("Failed|state")}: ${error}` : lead };

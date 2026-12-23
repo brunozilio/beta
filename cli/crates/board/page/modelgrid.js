@@ -24,32 +24,34 @@ export function wholeName(tier) {
   return [...new Set([STAGE_NAMES[stage](), tierName(tier)])].join(", ");
 }
 
-function usualFor({ shared, base }, tier) {
-  if (tier === "review") return [shared?.review, { model: OFF }];
-  if (tier === "execute") return [shared?.execute, base];
-  return [shared?.[tier], shared?.small, { effort: SMALL_EFFORT }];
+export function smallOf(lead, { smalls, models }) {
+  const small = smalls?.[brandOf(lead)];
+  return small && (!models?.length || models.includes(small)) ? small : lead;
+}
+
+function usualFor(now, tier) {
+  const { model, effort } = now;
+  if (tier === "review") return { model: OFF, effort };
+  if (tier === "execute") return { model, effort };
+  const lead = tier === "plan_small" ? model : chosenFor(now, "execute").model;
+  return { model: smallOf(lead, now), effort: SMALL_EFFORT };
 }
 
 export function chosenFor(now, tier) {
   if (tier === "main") return { model: now.model, effort: now.effort, own: true };
   const own = now.tiers?.[tier] || {};
-  const from = [own, ...usualFor(now, tier)];
-  const part = (name) => from.map((each) => each?.[name]).find(Boolean) || "";
-  return { model: part("model"), effort: part("effort"), own: Boolean(own.model || own.effort) };
-}
-
-export function levelLabel(effort) {
-  return effort ? effortLabel(effort) : t("Default|effort");
+  const usual = usualFor(now, tier);
+  return { model: own.model || usual.model || "", effort: own.effort || usual.effort || "", own: Boolean(own.model || own.effort) };
 }
 
 export function saidOf({ model, effort }) {
   if (model === OFF) return t("No model");
-  return `${modelLabel(model)} ${levelLabel(effort)}`;
+  return `${modelLabel(model)} ${effortLabel(effort)}`;
 }
 
 export function changedFor(now, tier, fields) {
   if (tier === "main") return fields;
-  const usual = chosenFor({ shared: now.shared, base: now.base }, tier);
+  const usual = usualFor(now, tier);
   const next = Object.entries({ ...now.tiers?.[tier], ...fields }).filter(([part, value]) => value && (value === OFF || value !== usual[part]));
   const { [tier]: _, ...rest } = now.tiers || {};
   return { tiers: next.length ? { ...rest, [tier]: Object.fromEntries(next) } : rest };
@@ -64,7 +66,7 @@ function createDots(label, choose) {
     at = EFFORTS.findIndex((each) => each.value === effort);
     dots.forEach((dot, index) => dot.classList.toggle("on", index <= at));
     element.setAttribute("aria-valuenow", String(Math.max(at, 0) + 1));
-    element.setAttribute("aria-valuetext", levelLabel(effort));
+    element.setAttribute("aria-valuetext", effortLabel(effort));
   }
 
   function go(next) {
@@ -93,7 +95,7 @@ function createDots(label, choose) {
   return { element, show };
 }
 
-function createRow(tier, now, choose, usual) {
+function createRow(tier, now, choose) {
   const name = wholeName(tier);
   const level = h("span.grid-level");
   const model = h("button.grid-model", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", onclick: () => list() });
@@ -111,7 +113,7 @@ function createRow(tier, now, choose, usual) {
     const said = off ? t("No model") : modelLabel(chosen.model);
     replace(model, off ? icon("person") : logo(brandOf(chosen.model || now().model)), h("span", {}, said), icon("down"));
     model.setAttribute("aria-label", `${name}, ${t("Model")}: ${said}`);
-    level.textContent = off ? "" : levelLabel(chosen.effort);
+    level.textContent = off ? "" : effortLabel(chosen.effort);
     element.classList.toggle("off", off);
     dots.show(chosen.effort);
     element.classList.toggle("shared", !chosen.own);
@@ -119,13 +121,9 @@ function createRow(tier, now, choose, usual) {
 
   function list() {
     const chosen = chosenFor(now(), tier);
-    const given = chosenFor({ shared: now().shared, base: now().base }, tier).model;
-    const standard = { label: t("Default"), side: given === OFF ? t("No model") : given ? modelLabel(given) : "", on: !chosen.own, run: () => pick({ model: "", effort: "" }) };
-    const forget = { label: t("Clear default"), run: () => usual.clear(tier) };
-    const none = { label: t("No model"), on: chosen.own && chosen.model === OFF, run: () => pick({ model: OFF, effort: "" }) };
-    const first = [standard, ...(tier === "review" ? [none] : []), ...(usual && now().shared?.[tier] ? [forget] : [])];
-    const rows = modelRows(now().models, chosen.model === OFF ? "" : chosen.model, "").map((row) => ({ ...row, on: row.on && chosen.own }));
-    const groups = [...(tier === "main" ? [] : [{ items: first }]), ...modelGroups(rows, (value) => pick({ model: value }))];
+    const none = { label: t("No model"), on: chosen.model === OFF, run: () => pick({ model: OFF, effort: "" }) };
+    const rows = modelRows(now().models, chosen.model === OFF ? "" : chosen.model, "");
+    const groups = [...(tier === "review" ? [{ items: [none] }] : []), ...modelGroups(rows, (value) => pick({ model: value }))];
     toggleMenu({ anchor: model, side: "auto", label: `${name}, ${t("Model")}`, title: `${t("Model")} · ${name}`, width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…"), groups });
   }
 
@@ -138,18 +136,12 @@ function createGroup(stage, rows, alone) {
   return h("div.grid-group", { role: "group", "aria-label": STAGE_NAMES[stage]() }, headed ? h("p.grid-stage", { "aria-hidden": "true" }, STAGE_NAMES[stage]()) : null, STAGES[stage].map((tier) => rows[tier].element));
 }
 
-export function openGrid({ anchor, side, now, choose, usual = null, stages = Object.keys(STAGES), listing = "" }) {
-  const changed = (fields) => {
-    choose(fields);
-    settle();
-  };
-  const rows = Object.fromEntries(stages.flatMap((stage) => STAGES[stage]).map((each) => [each, createRow(each, now, changed, usual)]));
+export function openGrid({ anchor, side, now, choose, stages = Object.keys(STAGES), listing = "", left = null }) {
+  const rows = Object.fromEntries(stages.flatMap((stage) => STAGES[stage]).map((each) => [each, createRow(each, now, choose)]));
   const kept = (event) => event.key !== "Escape" && event.stopPropagation();
-  const keep = h("button.btn.grid-keep", { type: "button", onclick: () => (toggleMenu({ anchor }), usual.keep()) }, t("Use in every new task"));
-  const settle = () => (keep.hidden = !usual?.lines().length);
-  settle();
-  const head = h("div.grid", { onkeydown: kept }, stages.map((stage) => createGroup(stage, rows, stages.length === 1)), keep);
-  openMenu({ anchor, label: t("Model and effort"), side, width: Math.min(WIDTH, window.innerWidth - EDGE), head, groups: [], className: "pick" });
+  const head = h("div.grid", { onkeydown: kept }, stages.map((stage) => createGroup(stage, rows, stages.length === 1)));
+  const close = openMenu({ anchor, left, label: t("Model and effort"), side, width: Math.min(WIDTH, window.innerWidth - EDGE), head, groups: [], className: "pick" });
   rows[listing || STAGES[stages[0]][0]].focus();
   if (listing) rows[listing].list();
+  return close;
 }

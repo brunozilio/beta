@@ -130,6 +130,16 @@ impl Board {
         own.chain(routed).map(listed).collect()
     }
 
+    pub(crate) fn changing(
+        &self,
+        person: &Person,
+        scope: &Scope,
+        fits: fn(&Tool) -> bool,
+    ) -> Vec<Value> {
+        let tools = self.routed_tools(person, scope);
+        tools.filter(|tool| fits(tool)).map(listed).collect()
+    }
+
     pub fn used(
         &self,
         person: &Person,

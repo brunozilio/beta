@@ -35,6 +35,7 @@ case "$prompt" in
     said '{"type":"tool_result","id":"r1","name":"Bash","ok":true,"text":"clean"}'
     [ -f "$LOG.hold" ] && exec sleep 60
     finish ;;
+  *consult*) said '{"type":"board","id":1,"kind":"read","tool":"list_tasks","arguments":{"words":"consult"}}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
   *helper*)
     said '{"type":"agent_start","id":"explore-1","agent":"explore","label":"Look","prompt":"Look around"}'
@@ -94,7 +95,7 @@ while IFS= read -r line; do
     *'"id":5'*)
       said '{"type":"tool_result","id":"d1","name":"DrawScreen","ok":true,"text":"picked"}'
       said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
-    *'"type":"message"'*) finish ;;
+    *'"type":"board"'* | *'"type":"message"'*) finish ;;
   esac
 done
 "##;
@@ -200,6 +201,7 @@ fn admin() -> Person {
 fn call(board: &Board, who: &Person, (line, body): (&str, &str)) -> (u16, Value) {
     let (method, address) = line.split_once(' ').unwrap();
     let (path, query) = address.split_once('?').unwrap_or((address, ""));
+    let body = crate::testing::modeled((method, path), body);
     let asked = Asked {
         method,
         path,
@@ -837,8 +839,7 @@ fn a_task_runs_its_agents_on_what_was_chosen_for_it_and_starts_again_when_that_c
     );
     waited(|| !board.console.models().is_empty());
     let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
-    let shared = state.get("tiers").map(Value::to_json);
-    assert_eq!(shared.as_deref(), Some(r#"{"small":{"effort":"low"}}"#));
+    assert!(state.get("tiers").is_none() && state.get("model").is_none());
     let body = r#"{"title":"go on","start":true,"tiers":{"review":{"model":"b:two","effort":"max"},"small":{"model":"c:gone"}}}"#;
     let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
     let id = text(&made, "id").to_string();
@@ -931,7 +932,7 @@ fn a_model_chosen_with_a_command_while_building_is_the_build_s() {
         let tiers = card.get("tiers").and_then(|tiers| tiers.get("execute"));
         tiers.is_some_and(|build| text(build, "model") == "b:two")
     });
-    assert_eq!(text(&card, "model"), "");
+    assert_eq!(text(&card, "model"), "a:one");
     let before = folder.read("log").matches("-p ").count();
     until(&board, &id, |card| text(card, "state") == "idle");
     call(&board, &admin(), (&route, r#"{"text":"and more"}"#));
@@ -941,16 +942,76 @@ fn a_model_chosen_with_a_command_while_building_is_the_build_s() {
 }
 
 #[test]
-fn the_console_starts_with_no_effort_of_its_own_so_a_chosen_model_is_kept_as_the_default() {
+fn the_console_starts_with_no_effort_and_a_task_takes_only_a_model_that_is_offered() {
     let Bench { folder, board } = bench("default");
     waited(|| folder.read("log").contains("--permission-mode"));
     assert!(!folder.read("log").contains("--effort"));
-    let patch = |model: &str| board.chosen_model(&admin(), model);
+    let patch = |model: &str| board.chosen_model(&admin(), model).ok();
     waited(|| !board.console.models().is_empty());
     assert_eq!(
         (patch("b:two"), patch("c:gone")),
-        ("b:two".to_string(), String::new())
+        (Some("b:two".to_string()), None)
     );
+    board.stop();
+}
+
+#[test]
+fn a_task_is_made_with_a_model_that_is_offered_or_not_at_all() {
+    let bench = bench("modelless");
+    let board = &bench.board;
+    waited(|| !board.console.models().is_empty());
+    for (model, why) in [("", "choose a model"), ("c:gone", "c:gone is not offered")] {
+        let body = format!(r#"{{"title":"x","model":"{model}"}}"#);
+        let (status, told) = call(board, &admin(), ("POST /api/cards", &body));
+        assert_eq!(status, 400);
+        assert!(text(&told, "error").contains(why), "{}", told.to_json());
+    }
+    assert!(board.flow.store.all().is_empty());
+    board.stop();
+}
+
+#[test]
+fn a_task_that_came_with_no_model_begins_only_once_it_has_one() {
+    let bench = bench("asks-model");
+    let board = &bench.board;
+    waited(|| !board.console.models().is_empty());
+    let (_, made) = call(board, &admin(), ("POST /api/cards", r#"{"title":"x"}"#));
+    let id = text(&made, "id").to_string();
+    board.flow.store.change(&id, |card| card.say("model", ""));
+    let at = |act: &str| format!("POST /api/cards/{id}/{act}");
+    for (act, body) in [
+        ("start", ""),
+        ("message", r#"{"text":"go"}"#),
+        ("move", r#"{"column":"planning"}"#),
+    ] {
+        let (status, told) = call(board, &admin(), (&at(act), body));
+        assert_eq!(status, 400, "{act}");
+        assert!(text(&told, "error").contains("choose a model"));
+    }
+    let card = board.flow.store.get(&id).unwrap();
+    assert_eq!(
+        (card.text("column"), card.text("state")),
+        ("backlog", "idle")
+    );
+    let patch = format!("PATCH /api/cards/{id}");
+    call(board, &admin(), (&patch, r#"{"model":"b:two"}"#));
+    assert_eq!(call(board, &admin(), (&at("start"), "")).0, 200);
+    until(board, &id, |card| text(card, "column") == "planning");
+    waited(|| bench.folder.read("log").contains("--model b:two"));
+    board.stop();
+}
+
+#[test]
+fn an_account_that_left_takes_its_models_out_of_the_list_and_only_its() {
+    let bench = bench("left-models");
+    let board = &bench.board;
+    waited(|| board.console.models() == ["a:one", "b:two"]);
+    board.console.left("/provider a");
+    assert_eq!(board.console.models(), ["a:one", "b:two"]);
+    board.console.left("/provider a off");
+    assert_eq!(board.console.models(), ["b:two"]);
+    board.console.left("/provider b off");
+    assert!(board.console.models().is_empty());
     board.stop();
 }
 
@@ -1839,7 +1900,7 @@ fn the_page_is_offered_no_model_of_the_local_provider_and_a_task_is_not_set_to_o
         .filter_map(Value::as_str)
         .collect();
     assert!(offered.contains(&"b:two") && !offered.contains(&"local:gemma-4"));
-    assert_eq!(board.chosen_model(&admin(), "local:gemma-4"), "");
+    assert!(board.chosen_model(&admin(), "local:gemma-4").is_err());
     board.stop();
 }
 
@@ -2870,7 +2931,9 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 }
 
 mod connected;
+mod consulting;
 mod drawing;
+mod reviving;
 
 #[test]
 fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {

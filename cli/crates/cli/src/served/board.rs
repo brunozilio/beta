@@ -2,6 +2,7 @@ use super::browsers::Browsers;
 use super::people::Roll;
 use access::{Permission, Principal};
 use board::{Board, Group, Opening, Person, Scope, Stream};
+use builtin::agents::choices::SMALL;
 use json::Value;
 use remote::audit::By;
 use std::path::Path;
@@ -61,6 +62,12 @@ pub fn lends(home: &str) -> remote::process::Lends {
     })
 }
 
+fn smalls() -> impl Iterator<Item = (String, String)> {
+    let tiers = providers::all().into_iter().flat_map(|each| each.tiers);
+    let small = tiers.filter(|[_, tier, _]| *tier == SMALL);
+    small.map(|[provider, _, model]| (provider.to_string(), format!("{provider}:{model}")))
+}
+
 pub fn opened(
     home: &Path,
     workspace: &str,
@@ -81,6 +88,7 @@ pub fn opened(
         people: Arc::new(Roll::at(home)),
     })
     .inspect(|board| {
+        board.sized(smalls());
         let random = Arc::new(local::random::Random);
         board.updated_by(Arc::new(super::updates::Releases::here()));
         board.gauged(Arc::new(super::gauges::Meters::at(home)));

@@ -68,7 +68,7 @@ impl Flow {
     pub(crate) fn prepare(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         if !card.text("worktree").is_empty() {
-            return Ok(());
+            return self.revived(&card);
         }
         let project = self.projects.of(&card);
         if project.is_none() && !card.text("project").is_empty() {
@@ -212,7 +212,7 @@ impl Flow {
             };
         }
         let builds = card.is("column", "working") && card.is("planState", "accepted");
-        if builds || reviews(&card) {
+        if builds || reviews(&card) || self.regrown(&card) {
             return self.begin_review(id);
         }
         Ok(())

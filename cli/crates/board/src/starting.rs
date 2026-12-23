@@ -2,6 +2,7 @@ use crate::card::Card;
 use crate::images;
 use crate::resuming::CARRY_ON;
 use crate::runner::commanded;
+use crate::serving::NEEDS;
 use crate::value::{object, string, text};
 use json::Value;
 
@@ -30,6 +31,9 @@ pub fn begin(card: &mut Card, (words, pictures): (&str, &[String]), lane: &str) 
     let mut said = said(words, pictures);
     said.push(("lane", string(lane)));
     card.set(STARTING, object(said));
+    if !card.text(NEEDS).is_empty() {
+        card.say(NEEDS, "");
+    }
 }
 
 pub fn lane(card: &Card) -> Option<&str> {

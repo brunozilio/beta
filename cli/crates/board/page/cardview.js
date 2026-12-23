@@ -148,7 +148,7 @@ export function columnsOf(given, who) {
     const calm = all.filter((card) => !needing.includes(card));
     const line = calm.filter(queued).sort((one, two) => placeOf(one) - placeOf(two));
     const cards = [...needing, ...calm.filter((card) => !queued(card)), ...line];
-    return { spec, count: all.length, needs: needing.length, cards: spec.id === "done" ? cards.slice(0, SHOWN_DONE) : cards };
+    return { spec, cards: spec.id === "done" ? cards.slice(0, SHOWN_DONE) : cards };
   });
 }
 

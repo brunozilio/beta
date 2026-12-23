@@ -4,6 +4,10 @@ Always allow {}	Consenti sempre {}
 An update is already under way.	Un aggiornamento è già in corso.
 Approved	Approvato
 Branch {} from {} in {}	Branch {} da {} in {}
+Branch {} from {}, in a new folder	Branch {} da {}, in una nuova cartella
+is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	non è una che un agente può usare qui; ometti tool per elencare quelle che può, e chiedi alla persona di fare il resto sulla bacheca
+nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	nessuno che abbia ancora accesso ha chiesto questo turno, quindi la bacheca non gli dice nulla; la persona può inviare un messaggio all'attività e chiedere di nuovo
+this is the task you are working on; the person changes it on the board	questa è l'attività su cui stai lavorando; la persona la modifica sulla bacheca
 choose a limit from 1 to {}, or 0 for none	scegli un limite da 1 a {}, o 0 per nessuno
 choose which limit to change: planning or working	scegli quale limite cambiare: planning o working
 Code rewind successful	Codice riavvolto
@@ -287,3 +291,7 @@ name the decision and the option	indica la decisione e l'opzione
 no such drawing	quel disegno non esiste
 name a decision of the drawing	indica una decisione del disegno
 name one of the options of that decision	indica una delle opzioni di quella decisione
+Now on the server's account	Ora sull'account del server
+choose a model for this task first	scegli prima un modello per questa attività
+{} is not offered by a connected account; choose another model	{} non è offerto da nessun account connesso; scegli un altro modello
+GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again	GitHub non è connesso per il proprietario di questa attività; lo connette in Impostazioni, Account, e poi riprova

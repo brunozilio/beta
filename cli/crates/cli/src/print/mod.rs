@@ -3,6 +3,7 @@ mod args;
 mod assembly;
 mod beside;
 mod board;
+mod boarded;
 mod console;
 mod dialog;
 mod filling;
@@ -59,6 +60,11 @@ pub fn run(mut loaded: Loaded, asked: &Asked) -> Result<(), String> {
         loaded.brought.hooks.push(Arc::new(told));
         let spending = told::Spending::new(std::io::stdout());
         loaded.brought.hooks.push(Arc::new(spending));
+        let task = std::env::var_os(toolbox::tasks::variable()).is_some();
+        if let Some(inbox) = printer.inbox().filter(|_| task) {
+            let tools = boarded::tools(std::io::stdout(), inbox.clone());
+            loaded.brought.tools.extend(tools);
+        }
     }
     match asked.input {
         Format::Jsonl => hosted(

@@ -3,11 +3,13 @@ use crate::bounds;
 use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::git::counted;
 use crate::images;
+use crate::leading::pinned;
 use crate::opinion;
 use crate::owners::Owner;
 use crate::people::Person;
 use crate::queue::Waiting;
 use crate::review::{ONLY_OPERATORS, ONLY_OPERATORS_LIFT};
+use crate::serving::{modeled, placeable};
 use crate::settings::keep_query;
 use crate::tasks;
 use crate::titles;
@@ -163,6 +165,7 @@ impl Board {
         let title = titles::edited(text(&call.body, "title")).map_err(|why| refuse(400, &why))?;
         let model = call.body.get("model").and_then(Value::as_str);
         let model = model.map(|model| self.chosen_model(call.person, model));
+        let model = model.transpose()?;
         let tiers = call.body.get("tiers");
         let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
         let asked = self.asked(call)?;
@@ -172,6 +175,7 @@ impl Board {
                 card.say("title", &title);
                 card.say(titles::BY, titles::HAND);
             }
+            pinned(card);
             if let Some(effort) = effort(&call.body) {
                 card.say("effort", effort);
             }
@@ -197,6 +201,7 @@ impl Board {
         let effort = effort(&call.body).unwrap_or(card.text("effort"));
         let shelf = (self.flow.data.as_path(), call.id);
         let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
+        modeled(card)?;
         if self.flow.runner.running(call.id) {
             let waiting = Waiting {
                 text: words,
@@ -242,6 +247,7 @@ impl Board {
         if matches!(column, "done" | "backlog") {
             self.freed(call)?;
         }
+        placeable(&self.flow.card(call.id)?, column)?;
         self.flow.move_to(call.id, column)?;
         self.shown(call.id)
     }
