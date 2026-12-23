@@ -2,6 +2,7 @@ use super::{RUNNING, STOPPED};
 use crate::board::Board;
 use crate::card::Card;
 use crate::dialogs::message;
+use crate::rework;
 use crate::routes::{Call, Told, refuse};
 use crate::runner::Runner;
 use crate::value::{figure, list, object, said, set, string, text, whole};
@@ -75,6 +76,7 @@ impl Runner {
                 card.set("startedAt", figure(crate::machine::now()));
                 card.say("state", RUNNING);
             });
+            rework::departs(&self.store, &self.programs, live.0);
         }
     }
 }

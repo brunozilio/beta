@@ -37,6 +37,7 @@ case "$prompt" in
     finish ;;
   *consult*) said '{"type":"board","id":1,"kind":"read","tool":"list_tasks","arguments":{"words":"consult"}}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
+  *dawdle*) while [ ! -f "$LOG.go" ]; do sleep 0.02; done; finish ;;
   *helper*)
     said '{"type":"agent_start","id":"explore-1","agent":"explore","label":"Look","prompt":"Look around"}'
     said '{"type":"tool_use","id":"c1","name":"Bash","input":{"command":"ls"},"thread":"explore-1"}'
@@ -86,6 +87,19 @@ while IFS= read -r line; do
       said '{"type":"log","id":'"$id"',"first":0,"from":0,"end":4,"text":"one!"}' ;;
     *'"type":"end"'*) said '{"type":"job","id":"bg_1","command":"make","exit":-1,"tail":"one!"}' ;;
     *'"type":"console"'*) said '{"type":"done","ok":true}' ;;
+    *collapse*)
+      said '{"type":"done","ok":true}'
+      said '{"type":"carrying","thread":"explore-1"}'
+      said '{"type":"done","line":"/agent","ok":false}' ;;
+    *reawaken*)
+      said '{"type":"done","ok":true}'
+      said '{"type":"carrying","thread":"explore-1"}'
+      while [ ! -f "$LOG.go" ]; do sleep 0.02; done
+      said '{"type":"done","line":"/agent","ok":true}' ;;
+    *dawdle*)
+      while [ ! -f "$LOG.go" ]; do sleep 0.02; done
+      finish ;;
+    *stumble*) said '{"type":"done","ok":false}' ;;
     *mapped*)
       git init -q . && printf 'one\n' > a.ts && printf 'two\n' > b.ts
       mkdir -p .agents/browser && printf '\211PNG\r\n\032\nrest' > .agents/browser/after.png
@@ -2637,8 +2651,15 @@ fn shipped(folder: &Scratch, board: &Arc<Board>, left: &str) -> (Arc<Board>, Str
             run(&["git", "commit", "-q", "-m", "late"]);
         }
         "squashed" => {
-            let branch = "task/task-000000-ship-it";
-            run(&["git", "push", "-q", "origin", "--delete", branch]);
+            let card = board.flow.card(&id).unwrap();
+            run(&[
+                "git",
+                "push",
+                "-q",
+                "origin",
+                "--delete",
+                card.text("branch"),
+            ]);
         }
         _ => {}
     }
@@ -2730,8 +2751,11 @@ fn trying_again_goes_on_in_the_review_with_what_is_already_there_and_never_plans
             "{log}"
         );
         assert!(log.contains("pull request #1 https://g/1 is open; it conflicts with main"));
-        std::thread::sleep(Duration::from_millis(100));
-        assert!(board.flow.card(&id).unwrap().is("column", "review"));
+        let column = match name {
+            "retry-message" => "review",
+            _ => "working",
+        };
+        until(board, &id, |card| text(card, "column") == column);
     }
 }
 
@@ -2770,7 +2794,7 @@ fn a_task_sent_back_to_planning_returns_to_its_delivery_when_asked() {
             .read("log")
             .contains("--permission-mode accept_edits")
     );
-    assert!(board.flow.card(&id).unwrap().is("column", "review"));
+    assert!(board.flow.card(&id).unwrap().is("column", "working"));
 }
 
 #[test]
@@ -2926,6 +2950,7 @@ mod connected;
 mod consulting;
 mod drawing;
 mod reviving;
+mod reworked;
 
 #[test]
 fn a_squad_s_month_is_told_to_whoever_works_in_it_and_who_spent_it_only_to_an_administrator() {

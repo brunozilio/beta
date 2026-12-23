@@ -13,6 +13,7 @@ use crate::opinion::Readers;
 use crate::people::Person;
 use crate::projects::Projects;
 use crate::remembering::Fact;
+use crate::rework;
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
 use crate::starting;
@@ -173,18 +174,27 @@ impl Flow {
         if ended.ok && self.resorted(id, ended) {
             return kept;
         }
+        if ended.line == CARRIED || !commanded(&ended.line) {
+            rework::worked(&self.store, id, ended.ok);
+            if rework::cut_short(&self.store, id) {
+                self.drained(id);
+                return kept;
+            }
+        }
         if ended.ok && self.drained(id) {
             return kept;
         }
+        let over = ended.ok || (commanded(&ended.line) && ended.line != CARRIED);
+        let back = over && rework::ended(&self.store, &self.programs, id);
         if ended.line == CARRIED {
             return self.carried(id);
         }
-        if commanded(&ended.line) && result.is_none_or(str::is_empty) {
+        if !back && commanded(&ended.line) && result.is_none_or(str::is_empty) {
             return kept;
         }
         kept?;
         let card = self.card(id)?;
-        if !ended.ok || matches!(card.text("state"), "running" | "waiting") {
+        if !(ended.ok || back) || matches!(card.text("state"), "running" | "waiting") {
             return Ok(());
         }
         if made(&card).is_some() {

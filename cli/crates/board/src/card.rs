@@ -4,6 +4,7 @@ use crate::fixing::settling;
 use crate::lanes;
 use crate::machine::now;
 use crate::repeating::{FIELD, repeats};
+use crate::rework;
 use crate::settling::{NAMED, STAGED};
 use crate::stays;
 use crate::value::{figure, list, object, set, string, text, within};
@@ -117,7 +118,12 @@ impl Card {
     pub fn set(&mut self, name: &str, value: Value) {
         if name == "column" && value.as_str() != Some(self.text("column")) {
             lanes::left(self);
+            rework::forgotten(self);
         }
+        self.kept_waiting(name, value);
+    }
+
+    pub fn kept_waiting(&mut self, name: &str, value: Value) {
         if name == "column" {
             stays::moved(&mut self.0, value.as_str().unwrap_or(""), now());
         }
