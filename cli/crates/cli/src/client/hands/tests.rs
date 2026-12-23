@@ -41,7 +41,7 @@ impl Desktop for Bare {
         Ok(())
     }
 
-    fn text(&mut self, _: Target, _: &str) -> Result<(), String> {
+    fn text(&mut self, _: Target, _: &str, _: &AtomicBool) -> Result<(), String> {
         Ok(())
     }
 

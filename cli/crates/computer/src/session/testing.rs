@@ -103,7 +103,7 @@ impl Desktop for Fake {
         self.note(format!("key {} {} {down}", target.window.id, chord.key))
     }
 
-    fn text(&mut self, target: Target, text: &str) -> Result<(), String> {
+    fn text(&mut self, target: Target, text: &str, _: &AtomicBool) -> Result<(), String> {
         self.note(format!("text {} {text}", target.window.id))
     }
 

@@ -3,7 +3,8 @@ use super::keysyms::{self, Code};
 use super::windows::translated;
 use super::wire::Request;
 use crate::keys::{Chord, Modifier};
-use crate::port::{Pointer, Target};
+use crate::port::{Pointer, Target, halted};
+use std::sync::atomic::AtomicBool;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -269,17 +270,23 @@ pub fn keyed(conn: &mut Conn, target: Target, chord: &Chord, down: bool) -> Resu
     sent
 }
 
-pub fn typed(conn: &mut Conn, target: Target, text: &str) -> Result<(), String> {
+pub fn typed(
+    conn: &mut Conn,
+    target: Target,
+    text: &str,
+    cancel: &AtomicBool,
+) -> Result<(), String> {
     if target.foreground {
         activate(conn, leading(target))?;
     }
-    let sent = spelled(conn, target, text);
+    let sent = spelled(conn, target, text, cancel);
     keysyms::restore(conn)?;
     sent
 }
 
-fn spelled(conn: &mut Conn, target: Target, text: &str) -> Result<(), String> {
+fn spelled(conn: &mut Conn, target: Target, text: &str, cancel: &AtomicBool) -> Result<(), String> {
     for letter in text.chars().filter(|each| *each != '\r') {
+        halted(cancel)?;
         if target.foreground && !active_is(conn, leading(target))? {
             return Err(NOT_IN_FRONT.to_string());
         }

@@ -15,6 +15,7 @@ use crate::port::{App, Desktop, Display, Picture, Pointer, Target, Window};
 use conn::Conn;
 use std::fs;
 use std::os::unix::net::UnixStream;
+use std::sync::atomic::AtomicBool;
 
 #[derive(Debug, Clone, Default)]
 pub struct Session {
@@ -102,8 +103,8 @@ impl Desktop for X11 {
         input::keyed(&mut self.conn, target, chord, down)
     }
 
-    fn text(&mut self, target: Target, text: &str) -> Result<(), String> {
-        input::typed(&mut self.conn, target, text)
+    fn text(&mut self, target: Target, text: &str, cancel: &AtomicBool) -> Result<(), String> {
+        input::typed(&mut self.conn, target, text, cancel)
     }
 
     fn launch(&mut self, app: &App) -> Result<(), String> {

@@ -1,4 +1,12 @@
 use crate::keys::{Chord, Modifier};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+pub(crate) fn halted(cancel: &AtomicBool) -> Result<(), String> {
+    match cancel.load(Ordering::SeqCst) {
+        true => Err("cancelled".to_string()),
+        false => Ok(()),
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Frame {
@@ -80,7 +88,7 @@ pub trait Desktop: Send {
 
     fn key(&mut self, target: Target, chord: &Chord, down: bool) -> Result<(), String>;
 
-    fn text(&mut self, target: Target, text: &str) -> Result<(), String>;
+    fn text(&mut self, target: Target, text: &str, cancel: &AtomicBool) -> Result<(), String>;
 
     fn launch(&mut self, app: &App) -> Result<(), String>;
 

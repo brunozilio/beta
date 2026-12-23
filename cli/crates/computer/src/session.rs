@@ -7,7 +7,7 @@ pub(crate) mod testing;
 #[cfg(test)]
 mod tests;
 
-use crate::port::{Desktop, Display, Window};
+use crate::port::{Desktop, Display, Window, halted};
 use json::Value;
 use sdk::Output;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -102,8 +102,8 @@ impl Desk {
             "open_application" => self.open(input),
             "read_clipboard" => self.read_clipboard(),
             "write_clipboard" => self.write_clipboard(input),
-            "type" => self.typed(input),
-            "key" => self.pressed_key(input),
+            "type" => self.typed(input, cancel),
+            "key" => self.pressed_key(input, cancel),
             "hold_key" => self.held_key(input, cancel),
             _ => self.pointed(name, input),
         }
@@ -121,6 +121,7 @@ impl Desk {
         let mut whole = Output::default();
         for (at, each) in actions.iter().enumerate() {
             let action = each.get("action").and_then(Value::as_str).unwrap_or("");
+            halted(cancel)?;
             let nests = matches!(action, "computer_batch" | "request_access");
             let outcome = match crate::spec::known(action) && !nests {
                 true => self.call(action, each, consent, cancel),

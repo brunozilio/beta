@@ -115,4 +115,9 @@ fn a_batch_runs_in_order_and_stops_at_the_first_failure() {
     let cancel = AtomicBool::new(true);
     let allow = Says(Decision::Background);
     assert!(desk.call("wait", &Value::Null, &allow, &cancel).is_err());
+    taken(&log);
+    let again = json::parse(r#"{"text":"Return","repeat":3}"#).unwrap();
+    let stopped = desk.call("key", &again, &allow, &cancel);
+    assert_eq!(stopped.unwrap_err(), "cancelled");
+    assert!(taken(&log).is_empty());
 }

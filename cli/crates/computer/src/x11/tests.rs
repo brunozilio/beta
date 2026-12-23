@@ -4,6 +4,7 @@ use super::{apps, input, keysyms, number, windows};
 use crate::port::{Frame, Pointer, Target, Window};
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -207,7 +208,11 @@ fn a_borrowed_key_is_given_back_after_the_text() {
         window: &window(),
         foreground: false,
     };
-    input::typed(&mut conn, target, "é").unwrap();
+    let stopped = AtomicBool::new(true);
+    assert!(input::typed(&mut conn, target, "abc", &stopped).is_err());
+    let sent = seen.lock().unwrap().clone();
+    assert!(sent.iter().all(|each| each[0] != 25));
+    input::typed(&mut conn, target, "é", &AtomicBool::new(false)).unwrap();
     let requests = seen.lock().unwrap().clone();
     let changes: Vec<&Vec<u8>> = requests.iter().filter(|each| each[0] == 100).collect();
     assert_eq!(changes.len(), 2);
@@ -222,7 +227,7 @@ fn nothing_is_typed_when_the_window_does_not_come_to_the_front() {
         window: &window(),
         foreground: true,
     };
-    assert!(input::typed(&mut conn, target, "a").is_err());
+    assert!(input::typed(&mut conn, target, "a", &AtomicBool::new(false)).is_err());
     let requests = seen.lock().unwrap().clone();
     assert!(requests.iter().all(|each| each[0] != 101));
 }

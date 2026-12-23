@@ -1,7 +1,7 @@
 use super::view::scale;
 use super::{Desk, paused, said, seconds};
 use crate::keys::{Chord, Modifier, chord, modifiers};
-use crate::port::{Pointer, Target, Window};
+use crate::port::{Pointer, Target, Window, halted};
 use json::Value;
 use sdk::Output;
 use std::sync::atomic::AtomicBool;
@@ -178,10 +178,15 @@ impl Desk {
         self.desktop.key(Target { window, foreground }, chord, down)
     }
 
-    pub(super) fn pressed_key(&mut self, input: &Value) -> Result<Output, String> {
+    pub(super) fn pressed_key(
+        &mut self,
+        input: &Value,
+        cancel: &AtomicBool,
+    ) -> Result<Output, String> {
         let (chord, window) = self.allowed(input)?;
         let repeat = input.get("repeat").and_then(Value::as_f64).unwrap_or(1.0);
         for _ in 0..(repeat as u64).clamp(1, MOST_REPEATS) {
+            halted(cancel)?;
             self.stroke(&window, &chord, true)?;
             self.stroke(&window, &chord, false)?;
         }
@@ -202,7 +207,7 @@ impl Desk {
         said("held")
     }
 
-    pub(super) fn typed(&mut self, input: &Value) -> Result<Output, String> {
+    pub(super) fn typed(&mut self, input: &Value, cancel: &AtomicBool) -> Result<Output, String> {
         let text = text_of(input)?;
         let window = self.keyed()?;
         let foreground = self.foreground(&window);
@@ -210,7 +215,7 @@ impl Desk {
             window: &window,
             foreground,
         };
-        self.desktop.text(target, text)?;
+        self.desktop.text(target, text, cancel)?;
         said("typed")
     }
 }

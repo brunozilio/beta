@@ -1,6 +1,7 @@
 use crate::keys::{Chord, Modifier};
-use crate::port::{Pointer, Target};
+use crate::port::{Pointer, Target, halted};
 use apple::quartz::{self, Point, Rect, Sent};
+use std::sync::atomic::AtomicBool;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -197,11 +198,12 @@ pub fn keyed(target: Target, chord: &Chord, down: bool) -> Result<(), String> {
     quartz::post(receiver(target), sent, flags(&held))
 }
 
-pub fn typed(target: Target, text: &str) -> Result<(), String> {
+pub fn typed(target: Target, text: &str, cancel: &AtomicBool) -> Result<(), String> {
     front(target)?;
     let to = receiver(target);
     let mut room = [0; 4];
     for letter in text.chars().filter(|each| *each != '\r') {
+        halted(cancel)?;
         if target.foreground && !leads(target, None) {
             return Err(NOT_IN_FRONT.to_string());
         }

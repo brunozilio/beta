@@ -9,6 +9,7 @@ use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use std::sync::atomic::AtomicBool;
 
 const MENUS: i64 = 101;
 
@@ -174,8 +175,8 @@ impl Desktop for Mac {
         events::keyed(target, chord, down)
     }
 
-    fn text(&mut self, target: Target, text: &str) -> Result<(), String> {
-        events::typed(target, text)
+    fn text(&mut self, target: Target, text: &str, cancel: &AtomicBool) -> Result<(), String> {
+        events::typed(target, text, cancel)
     }
 
     fn launch(&mut self, app: &App) -> Result<(), String> {
