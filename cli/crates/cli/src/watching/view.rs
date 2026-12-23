@@ -40,6 +40,8 @@ pub fn seat<W: Write + Send + 'static>(screen: &Screen<W>, holds: bool) -> Seat 
         echoes: false,
         speaks: false,
         thinks: false,
+        computes: false,
+        browses: false,
         level: level.to_string(),
         shade: shade.to_string(),
     }
