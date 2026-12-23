@@ -56,6 +56,20 @@ fn a_turn_names_the_bare_model_and_the_account() {
 }
 
 #[test]
+fn a_turn_keeps_the_one_content_type_the_service_asks_for() {
+    let turn = turn_of("kiro:claude-sonnet-4.5", "high");
+    let request =
+        encode(&Kiro, &env(), &turn, None, &signed_in(ARN)).unwrap_or_else(|e| panic!("{e}"));
+    let declared: Vec<&str> = request
+        .headers
+        .iter()
+        .filter(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+        .map(|(_, value)| value.as_str())
+        .collect();
+    assert_eq!(declared, ["application/x-amz-json-1.0"]);
+}
+
+#[test]
 fn it_is_served_from_the_profiles_region_with_its_token() {
     let env = env();
     let config = signed_in(ARN);
