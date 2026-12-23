@@ -14,7 +14,7 @@ use access::Role;
 use json::Value;
 
 pub const QUEUED: &str = "queued";
-const HELD: &str = "queueHeld";
+pub const HELD: &str = "queueHeld";
 const MOST: usize = 20;
 
 pub struct Waiting {

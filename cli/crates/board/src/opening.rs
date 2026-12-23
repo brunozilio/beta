@@ -157,7 +157,9 @@ impl Board {
         self.connect(settings.jira.clone());
         self.console.start(&settings.effort)?;
         self.flow.reckon();
+        let cut = self.flow.interrupted();
         self.flow.recover();
+        self.flow.carries_on(cut);
         let (flow, console) = (self.flow.clone(), self.console.clone());
         let mine = Arc::clone(&self.mine);
         thread::spawn(move || {

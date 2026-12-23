@@ -87,6 +87,7 @@ pub fn waited(card: &Card) -> bool {
         && card.is("planState", "accepted")
         && !card.text("worktree").is_empty()
         && !gated(card)
+        && !queued(card)
         && alone(card)
         && last.is_some_and(|item| text(item, "kind") == "result")
         && !list(&card.0, "jobs").iter().any(runs)

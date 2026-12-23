@@ -43,6 +43,7 @@ mod images;
 mod importing;
 mod inbox;
 mod inboxing;
+mod interrupted;
 mod issuing;
 mod jira;
 mod jobs;

@@ -6,6 +6,7 @@ use crate::issuing::Stage;
 use crate::lanes::{PLAN, lane_of};
 use crate::people::Person;
 use crate::prompts::{LOOK, again, following, implementing, planning};
+use crate::queue::HELD;
 use crate::resuming::{building, standing};
 use crate::runner::commanded;
 use crate::starting;
@@ -86,9 +87,12 @@ impl Work {
 
 impl Flow {
     pub fn start(&self, id: &str, (feedback, said): (String, bool)) {
-        self.begins(id, Kind::Start, |_| Work {
-            said,
-            ..Work::new(Kind::Start, feedback)
+        self.begins(id, Kind::Start, |card| {
+            card.set(HELD, Value::Bool(false));
+            Work {
+                said,
+                ..Work::new(Kind::Start, feedback)
+            }
         });
     }
 
@@ -102,10 +106,20 @@ impl Flow {
         if !images.is_empty() {
             set(&mut said, "images", images::named(&images));
         }
-        let item = text(&said, "id").to_string();
+        self.speak(id, (words, images), (effort, Some(said)));
+    }
+
+    pub(crate) fn speak(
+        &self,
+        id: &str,
+        (words, images): (&str, Vec<String>),
+        (effort, said): (&str, Option<Value>),
+    ) {
+        let item = said.as_ref().map_or("", |said| text(said, "id"));
+        let item = item.to_string();
         let words = if words.is_empty() { LOOK } else { words };
         self.begins(id, Kind::Say, |card| {
-            card.push(said);
+            card.items_with(|items| items.extend(said));
             let (text, images) = starting::joined(card, (words.to_string(), images));
             spoken_over(card, words);
             card.say("effort", effort);
