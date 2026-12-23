@@ -2,7 +2,7 @@ import { api, open } from "./app.js";
 import { auditChart } from "./auditchart.js";
 import { auditList } from "./auditlist.js";
 import { actName, wayName, whoName } from "./auditacts.js";
-import { countsPath, dateOf, edgesOf, filterQuery, KEYS, measured, narrowed, pagePath, periodCounts, periodName, periodOf, PERIODS, rangeOf, readFilter, sliceOf, spanName, USUAL } from "./auditquery.js";
+import { BY, countsPath, dateOf, edgesOf, filterQuery, KEYS, measured, narrowed, pagePath, periodCounts, periodName, periodOf, PERIODS, rangeOf, readFilter, sliceOf, spanName, USUAL } from "./auditquery.js";
 import { OUTCOMES } from "./auditview.js";
 import { h, icon, replace } from "./dom.js";
 import { countOf } from "./figures.js";
@@ -12,6 +12,7 @@ import { many, t } from "./words.js";
 
 const SEARCHED = 8;
 const TYPING = 300;
+const SIDES = { people: () => t("People"), agents: () => t("Agents"), all: () => t("Everything") };
 const NAMES = { who: () => t("Who"), did: () => t("Action"), via: () => t("Way in"), outcome: () => t("Outcome") };
 
 export function mountAudit(box, ctx) {
@@ -43,7 +44,7 @@ export function mountAudit(box, ctx) {
     load();
   }
 
-  const reset = () => choose({ words: "", when: USUAL, day: "", ...Object.fromEntries(KEYS.map((key) => [key, ""])) });
+  const reset = () => choose({ words: "", by: BY[0], when: USUAL, day: "", ...Object.fromEntries(KEYS.map((key) => [key, ""])) });
   const personOf = (id) => whoName(id, told?.who?.find((each) => each.id === id)?.name);
   const nameOf = (key, id) => ({ outcome: () => OUTCOMES()[id] || id, did: () => actName(id), via: () => wayName(id), who: () => personOf(id) })[key]();
 
@@ -56,6 +57,11 @@ export function mountAudit(box, ctx) {
   function facet(key, anchor) {
     const items = optionsOf(key);
     openMenu({ anchor, label: NAMES[key](), groups: [{ items }], search: items.length > SEARCHED, placeholder: NAMES[key](), empty: t("No matches") });
+  }
+
+  function sides(anchor) {
+    const items = BY.map((id) => ({ label: SIDES[id](), on: filter.by === id, run: () => choose({ by: id, did: "" }) }));
+    openMenu({ anchor, label: t("Done by"), groups: [{ items }] });
   }
 
   function dates(anchor) {
@@ -87,7 +93,7 @@ export function mountAudit(box, ctx) {
     const slice = sliceOf(filter, edges);
     const facets = KEYS.map((key) => chip(key, NAMES[key](), filter[key] ? nameOf(key, filter[key]) : "", (at) => facet(key, at), filter[key] ? () => choose({ [key]: "" }) : null));
     const day = slice ? chip("day", t("Day"), spanName(edges, edges.indexOf(slice.since)), null, () => choose({ day: "" })) : null;
-    replace(chips, facets, day, narrowed(filter) ? h("button.au-reset", { type: "button", onclick: reset }, t("Clear")) : null, h("span.grow"), chip("when", t("Period"), periodName(filter.when), period, null));
+    replace(chips, chip("by", t("Done by"), SIDES[filter.by](), sides, null), facets, day, narrowed(filter) ? h("button.au-reset", { type: "button", onclick: reset }, t("Clear")) : null, h("span.grow"), chip("when", t("Period"), periodName(filter.when), period, null));
     if (focused) chips.querySelector(`[data-keep="${focused}"]`)?.focus({ preventScroll: true });
   }
 

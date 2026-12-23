@@ -164,13 +164,12 @@ fn a_message_sent_while_the_agent_works_waits_and_goes_after_the_turn_in_order()
     let board = opened(&folder);
     let id = task(&board);
     working(&folder, &board, &id);
-    let rui = who("rui", Role::Operator);
-    assert_eq!(say(&board, &rui, &id, r#"{"text":"second"}"#).0, 200);
+    assert_eq!(say(&board, &ana(), &id, r#"{"text":"second"}"#).0, 200);
     say(&board, &ana(), &id, r#"{"text":"third"}"#);
     let found = card(&board, &id);
     assert_eq!(queued(&found), ["second", "third"]);
     let head = &list(&found, "queued")[0];
-    assert_eq!(text(head.get("by").unwrap(), "name"), "rui");
+    assert_eq!(text(head.get("by").unwrap(), "name"), "ana");
     assert_eq!(first(&folder, "second"), usize::MAX);
     let line = format!("POST /api/cards/{id}/stop");
     assert_eq!(call(&board, &ana(), (&line, "")).0, 200);
@@ -278,7 +277,10 @@ fn each_message_in_the_timeline_names_the_person_who_wrote_it_queued_or_not() {
     let id = task(&board);
     working(&folder, &board, &id);
     let rui = who("rui", Role::Operator);
+    let given = |to: Value| board.flow.store.edit(&id, |card| card.set("owner", to));
+    given(Value::Null);
     say(&board, &rui, &id, r#"{"text":"from rui"}"#);
+    given(Value::Null);
     let line = format!("POST /api/cards/{id}/stop");
     call(&board, &ana(), (&line, ""));
     until(&board, &id, |card| text(card, "state") == "idle");

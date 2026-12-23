@@ -41,6 +41,15 @@ fn a_short_first_line_is_the_title_as_it_was_written() {
 }
 
 #[test]
+fn a_request_with_no_title_waits_for_one_however_short_it_is() {
+    let made = named("", "RETIRE ESSA PALAVRA NORMAL: X MIN..\n");
+    assert_eq!(made.title, "RETIRE ESSA PALAVRA NORMAL: X MIN.");
+    assert_eq!(made.description, "RETIRE ESSA PALAVRA NORMAL: X MIN..");
+    assert_eq!(made.by, REQUEST);
+    assert_eq!(named(" ", "\n").title, "");
+}
+
+#[test]
 fn a_title_is_never_cut_inside_a_word() {
     assert_eq!(shortened("one two three", 13), "one two three");
     assert_eq!(shortened("one two three", 12), "one two");

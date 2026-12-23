@@ -32,9 +32,9 @@ export function tokenAnswer(now, token) {
   return asks && token.trim() ? { value: token.trim() } : null;
 }
 
-export function ownNotes({ providers, tools, sandboxed }) {
-  if (!providers && !tools) return [sandboxed ? t("Off on this server") : t("Needs the sandbox")];
-  return [providers ? "" : t("AI providers: off on this server"), tools ? "" : t("Connectors: off on this server")].filter(Boolean);
+export function ownNotes({ tools, sandboxed }) {
+  if (tools) return [];
+  return [sandboxed ? t("Connectors: off on this server") : t("Needs the sandbox")];
 }
 
 export function hubAction(now) {

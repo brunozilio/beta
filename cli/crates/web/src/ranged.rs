@@ -48,7 +48,7 @@ pub(crate) fn sent(mut person: TcpStream, answer: &Answer, range: Option<&str>) 
         return answered(person, answer);
     }
     let (status, told, body) = part(answer, range);
-    let head = head(status, answer.kind, Some(body.len()));
+    let head = head(status, (answer.kind, false), Some(body.len()));
     let head = head.replacen("\r\n", &format!("\r\nAccept-Ranges: bytes\r\n{told}"), 1);
     let begun = person.write_all(head.as_bytes());
     let _ = begun.and_then(|()| person.write_all(body));

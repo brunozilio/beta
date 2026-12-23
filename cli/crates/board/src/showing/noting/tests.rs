@@ -37,27 +37,14 @@ fn what_the_person_can_do_nothing_about_is_marked_quiet_and_the_rest_by_what_it_
 }
 
 #[test]
-fn a_memory_kept_as_text_before_is_told_as_one_in_every_language_and_its_words_stay() {
-    let given = r#"{"items":[{"kind":"note","text":"Saved to beta's memory: the `rules` tests need a user"},{"kind":"text","text":"Saved to beta's memory: no"}]}"#;
+fn what_agents_kept_for_themselves_before_is_quiet_and_only_a_note_is() {
+    let given = r#"{"items":[{"kind":"note","text":"Saved to beta's memory: a; b","memory":{"squad":"beta","facts":["a","b"]}},{"kind":"text","text":"Saved to beta's memory: no"}]}"#;
     for language in ["language=en", "language=pt"] {
         let shown = Showing::asked(language).shown(parsed(given));
         let items = list(&shown, "items");
-        let memory = items[0].get("memory").unwrap();
-        assert_eq!(text(memory, "squad"), "beta");
-        assert_eq!(
-            list(memory, "facts"),
-            [Value::String("the `rules` tests need a user".into())]
-        );
-        assert_eq!(items[1].get("memory"), None);
+        assert_eq!(text(&items[0], "about"), "quiet");
+        assert_eq!(items[1].get("about"), None);
     }
-}
-
-#[test]
-fn a_memory_that_carries_its_facts_keeps_them() {
-    let given = r#"{"kind":"note","text":"Saved to beta's memory: a; b","memory":{"squad":"beta","facts":["a","b"]}}"#;
-    let mut item = parsed(given);
-    looked(&mut item);
-    assert_eq!(list(item.get("memory").unwrap(), "facts").len(), 2);
 }
 
 #[test]

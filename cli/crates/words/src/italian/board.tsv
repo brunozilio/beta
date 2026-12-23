@@ -36,7 +36,6 @@ Command copied	Comando copiato
 Commands	Comandi
 Comments ({})	Commenti ({})
 Connect	Connetti
-Connect their own AI accounts	Collegare i propri account di IA
 Connect their own tools	Collegare i propri strumenti
 Console	Console
 Containers could not be read	Container non leggibili
@@ -55,6 +54,9 @@ Discard unsaved changes?	Scartare le modifiche non salvate?
 Disconnect	Disconnetti
 Disk	Disco
 Disk could not be read	Disco non leggibile
+Waiting for disk space	In attesa di spazio su disco
+Tasks wait for disk space	Le attività attendono spazio su disco
+cleared the build files of	ha pulito la compilazione di
 Don't wait	Non aspettare
 Done|button	Fatto
 Done|column	Fatto
@@ -310,11 +312,7 @@ High|priority	Alta
 Medium|priority	Media
 Low|priority	Bassa
 Priority: {}	Priorità: {}
-Assignee: {}	Assegnatario: {}
-No assignee	Nessun assegnatario
-Assign to…	Assegna a…
 Change priority…	Cambia priorità…
-Assign	Assegna
 Priority	Priorità
 modified	modificato
 renamed	rinominato
@@ -475,7 +473,6 @@ Stopped {}	Fermato: {}
 Task created in {}	Attività creata in {}
 Task created	Attività creata
 Agents	Agenti
-Team members	Membri del team
 Moved to {}	Spostata in {}
 Allowed	Consentito
 Always allowed	Sempre consentito
@@ -543,9 +540,7 @@ Hide notes	Nascondi le note
 Captured by {}	Catturato da {}
 Model and effort	Modello e impegno
 Model and effort: {}	Modello e impegno: {}
-AI providers: off on this server	Provider di IA: disattivati su questo server
 Connectors: off on this server	Connettori: disattivati su questo server
-Off on this server	Disattivato su questo server
 Add group	Aggiungi gruppo
 Client ID	ID client
 Client secret	Secret client
@@ -641,10 +636,9 @@ Ignored	Ignorato
 In the notes	Nelle note
 Model for the second opinion	Modello per il secondo parere
 Reading the changes…	Lettura delle modifiche…
+Reading part {} of {}…	Lettura della parte {} di {}…
 Second opinion	Secondo parere
 Second opinion ready	Secondo parere pronto
-{} file too big to read	{} file troppo grande da leggere
-{} files too big to read	{} file troppo grandi da leggere
 {} point fell outside the changes	{} punto fuori dalle modifiche
 {} points fell outside the changes	{} punti fuori dalle modifiche
 Idle for {}	Fermo da {}
@@ -757,7 +751,6 @@ The Chrome extension has an update	L'estensione di Chrome ha un aggiornamento
 To think	Per pensare
 To work	Per lavorare
 Turn off company sign-in	Disattiva l'accesso aziendale
-Use everyone's accounts	Usare gli account di tutti
 Which service?	Quale servizio?
 Who may use it	Chi può usarlo
 Whole record	Registro completo
@@ -1044,9 +1037,6 @@ Manage the server	Gestire il server
 connected an app	ha collegato un’app
 disconnected an app	ha scollegato un’app
 Review|verb	Rivedi
-Saved to memory	Salvato in memoria
-Updated in memory	Aggiornato in memoria
-Removed from memory	Rimosso dalla memoria
 Fix all	Correggi tutto
 sent every finding to be fixed	ha inviato tutti i rilievi da correggere
 Approve and open PR	Approva e apri la PR
@@ -1129,3 +1119,26 @@ Choose another model	Scegli un altro modello
 Now on the server's {} account	Ora sull'account {} del server
 {} open task uses it	{} attività aperta lo usa
 {} open tasks use it	{} attività aperte lo usano
+Attempts	Tentativi
+Done by	Fatto da
+Everything	Tutto
+Investigate in another task	Indaga in un'altra attività
+Investigate: {}	Indaga: {}
+Same error {} time	Stesso errore {} volta
+Same error {} times	Stesso errore {} volte
+Task	Attività
+{} not found	{} non trovato
+Conversations	Conversazioni
+Use everyone's tools	Usare gli strumenti di tutti
+Only {} may change this task	Solo {} può modificare questa attività
+Take over task	Prendi in carico l'attività
+took over the task	ha preso in carico l'attività
+Off on this server	Disattivato su questo server
+{} of {} this month	{} di {} questo mese
+{} this month	{} questo mese
+{} reached the month's limit	{} ha raggiunto il limite del mese
+{} used {}% of the month's limit	{} ha usato il {}% del limite del mese
+Who used it	Chi l'ha usato
+Usage limit	Limite di utilizzo
+per month	al mese
+Nobody	Nessuno

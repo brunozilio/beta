@@ -144,6 +144,7 @@ const LAYERS: [(&str, &[&str]); 23] = [
             "telemetry",
             "testkit",
             "think",
+            "toml",
             "toolbox",
             "ui",
             "web",

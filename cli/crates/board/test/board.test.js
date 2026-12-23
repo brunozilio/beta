@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lined, placeSaid } from "../page/lanes.js";
-import { AGENT, PRIORITIES, STAGES, columnsOf, droppable, hueOf, isAgent, pictures, priorityMarkup, priorityName, priorityOf, priorityTip, pullTitle, said, shownPerson, teamOf, viewOf } from "../page/cardview.js";
+import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, pictures, priorityMarkup, priorityName, priorityOf, priorityTip, pullTitle, said, viewOf } from "../page/cardview.js";
 
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
 const glance = (each) => {
@@ -56,7 +56,6 @@ test("a failed card says its error to whoever holds it and only that it failed t
   assert.deepEqual(reason({ state: "failed" }), ["fail", "Stopped", "Stopped", "stop", true]);
   assert.deepEqual(reason(broken, bia), ["fail", "Failed", "", "fail", false]);
   assert.deepEqual(reason(broken, { me: "ana", may: { approve: true, drive: false } }), ["fail", "Failed", "", "fail", false]);
-  assert.deepEqual(reason({ ...broken, assignee: { id: "bia", name: "Bia" } }, bia).at(-1), true);
 });
 
 test("a card waiting on someone else says it asked or has a plan ready, with its time", () => {
@@ -67,7 +66,6 @@ test("a card waiting on someone else says it asked or has a plan ready, with its
   };
   assert.deepEqual(seen({}, ana), ["need", "Answer a question", "ask", true, false]);
   assert.deepEqual(seen({}, bia), ["idle", "Asked", "ask", false, true]);
-  assert.deepEqual(seen({ assignee: { id: "bia", name: "Bia" } }, bia), ["need", "Answer a question", "ask", true, false]);
   assert.deepEqual(seen({ items: [] }, bia), ["idle", "Plan ready", "", false, true]);
   assert.deepEqual(seen({ items: [{ kind: "ask", ask: "permission", status: "pending" }] }, bia), ["idle", "Asked", "wait", false, true]);
   assert.equal(viewOf(card({ state: "running" })).dated, true);
@@ -187,44 +185,6 @@ test("a card is dropped only into another known column, by someone who may drive
   assert.equal(droppable(card(), "elsewhere", may), false);
   assert.equal(droppable(undefined, "review", may), false);
   assert.equal(droppable(card(), "review", { drive: false }), false);
-});
-
-test("the agent is an assignee of its own, told apart by its id", () => {
-  assert.equal(isAgent({ id: AGENT, name: "Beta" }), true);
-  assert.equal(isAgent({ id: "ana", name: "Agent" }), false);
-  assert.equal(isAgent(null), false);
-  assert.deepEqual(shownPerson(card({ assignee: { id: AGENT, name: "Beta" } })), { person: { id: AGENT, name: "Beta" }, assigned: true });
-});
-
-test("the team offered is the current squad's members, everyone when it has none, and always whoever holds the task", () => {
-  const people = [
-    { id: "ana", name: "Ana" },
-    { id: "bia", name: "Bia" },
-    { id: "cid", name: "Cid" },
-    { id: AGENT, name: "Someone" },
-    { id: "", name: "Nameless" },
-  ];
-  const projects = [
-    { id: "pay", name: "Payments", members: ["bia", "cid"] },
-    { id: "empty", name: "Empty", members: [] },
-  ];
-  const ids = (now, squad) => teamOf(now, { people, projects, squad }).map((each) => each.id || each.name);
-  assert.deepEqual(ids(null, "pay"), ["bia", "cid"]);
-  assert.deepEqual(ids(null, "empty"), ["ana", "bia", "cid"]);
-  assert.deepEqual(ids(null, ""), ["ana", "bia", "cid"]);
-  assert.deepEqual(ids({ id: "ana", name: "Ana" }, "pay"), ["bia", "cid", "ana"]);
-  assert.deepEqual(ids({ id: "", name: "Marina" }, "pay"), ["bia", "cid", "Marina"]);
-  assert.deepEqual(ids({ id: AGENT, name: "Beta" }, "pay"), ["bia", "cid"]);
-  assert.deepEqual(teamOf(null), []);
-});
-
-test("a card's avatar is its assignee, its owner when nobody is assigned, and nobody when it has neither", () => {
-  const ana = { id: "1", name: "Ana Souza" };
-  const bruno = { id: "2", name: "Bruno" };
-  assert.deepEqual(shownPerson(card({ assignee: ana, owner: bruno })), { person: ana, assigned: true });
-  assert.deepEqual(shownPerson(card({ assignee: null, owner: bruno })), { person: bruno, assigned: false });
-  assert.deepEqual(shownPerson(card({ assignee: { id: "", name: "Someone from the tracker" } })), { person: { id: "", name: "Someone from the tracker" }, assigned: true });
-  assert.deepEqual(shownPerson(card()), { person: null, assigned: false });
 });
 
 test("the priorities are the five the server takes, in order, and anything else reads as none", () => {

@@ -1,4 +1,6 @@
 import { aboutOf, knownAct, wayName, whoName } from "./auditacts.js";
+import { personOf } from "./avatar.js";
+import { brand } from "./brand.js";
 import { codeCard } from "./diffblock.js";
 import { h } from "./dom.js";
 import { detailsOf, whenOf } from "./figures.js";
@@ -42,9 +44,23 @@ function objectOf(entry, known) {
   return [found ? found.key || found.title : "", detailsOf(found || !task ? rest : { ...rest, task })].filter(Boolean).join(" · ");
 }
 
+function cardOf(entry, known) {
+  if (entry.links?.task) return known.card(entry.links.task);
+  return known.worked?.(entry.links?.session || "", String(summaryOf(entry).workspace || ""));
+}
+
+function workedOn(entry, known) {
+  const card = cardOf(entry, known);
+  const about = [objectOf(entry, known), entry.links?.task || !card ? "" : card.key || card.title].filter(Boolean).join(" · ");
+  const person = personOf({ id: entry.who, name: entry.name }, known.people?.());
+  const whose = entry.who && entry.who !== "agent" ? t("Task of {}", whoName(person.id, person.name)) : "";
+  return { about, whose };
+}
+
 export function actText(entry, known) {
-  const about = objectOf(entry, known);
-  return [h("strong", {}, entry.own ? t("Server") : whoName(entry.who, entry.name)), ` ${knownAct(entry.did) || entry.did || "—"}`, about ? [" ", h("b", {}, about)] : null];
+  const { about, whose } = entry.agent ? workedOn(entry, known) : { about: objectOf(entry, known), whose: "" };
+  const who = entry.own ? t("Server") : entry.agent ? brand.title : whoName(entry.who, entry.name);
+  return [h("strong", {}, who), ` ${knownAct(entry.did) || entry.did || "—"}`, about ? [" ", h("b", {}, about)] : null, whose ? ` · ${whose}` : null];
 }
 
 export function outcomeMark(entry) {

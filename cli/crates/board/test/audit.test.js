@@ -1,17 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { workedCard } from "../page/auditacts.js";
+import { brand } from "../page/brand.js";
+import { fakeDom } from "./fakedom.js";
 import { barName } from "../page/auditchart.js";
 import { blocksOf } from "../page/auditlist.js";
 import { countsPath, dateOf, edgesOf, filterQuery, narrowed, pagePath, periodCounts, periodOf, rangeOf, readFilter, sliceOf } from "../page/auditquery.js";
-import { dayName, linksOf, summaryOf, titleOf } from "../page/auditview.js";
+import { actText, dayName, linksOf, summaryOf, titleOf } from "../page/auditview.js";
 
+fakeDom();
 const noon = new Date(2026, 11, 21, 12, 30);
 const day = (month, date) => new Date(2026, month, date).getTime();
 const blank = readFilter("#/settings/activity");
 
 test("the filters live in the address and come back from it, a wrong one left out", () => {
   const filter = readFilter("#/settings/activity?q=sign+in&who=sso%3A1&outcome=refused&when=7&day=2026-12-20");
-  assert.deepEqual(filter, { words: "sign in", who: "sso:1", did: "", via: "", outcome: "refused", when: "7", day: "2026-12-20" });
+  assert.deepEqual(filter, { words: "sign in", by: "people", who: "sso:1", did: "", via: "", outcome: "refused", when: "7", day: "2026-12-20" });
   assert.deepEqual(readFilter(`#/settings/activity?${filterQuery(filter)}`), filter);
   assert.equal(filterQuery(blank), "");
   assert.deepEqual(readFilter("#/settings/activity?when=soon&day=x"), blank);
@@ -20,8 +24,8 @@ test("the filters live in the address and come back from it, a wrong one left ou
 });
 
 test("a page is asked with its words, filters, period and the record before it", () => {
-  assert.equal(pagePath({ ...blank, words: " sign in " }, {}, null), "/api/audit?q=sign+in");
-  assert.equal(pagePath({ ...blank, who: "sso:1", did: "task move" }, { since: 5, until: 9 }, 4096), "/api/audit?q=&who=sso%3A1&did=task+move&since=5&until=9&before=4096");
+  assert.equal(pagePath({ ...blank, words: " sign in " }, {}, null), "/api/audit?q=sign+in&by=people");
+  assert.equal(pagePath({ ...blank, who: "sso:1", did: "task move" }, { since: 5, until: 9 }, 4096), "/api/audit?q=&who=sso%3A1&did=task+move&by=people&since=5&until=9&before=4096");
 });
 
 test("the counts are asked with the bars of the chart and the start of each period, the oldest first", () => {
@@ -102,4 +106,25 @@ test("a record links only to the screens the page has for what it names", () => 
   assert.equal(linksOf({ links: { person: "ana" } }, { ...known, manages: () => false }).length, 0);
   assert.equal(linksOf({ links: { person: "server" } }, known).length, 0);
   assert.equal(linksOf({ links: { project: "p1" } }, known)[0].label, "Open squad");
+});
+
+test("the activity opens on what people did, and an agent's tool use is one choice away", () => {
+  assert.equal(blank.by, "people");
+  assert.equal(readFilter("#/settings/activity?by=robots").by, "people");
+  const agents = readFilter("#/settings/activity?by=agents");
+  assert.equal(filterQuery(agents), "by=agents");
+  assert.equal(narrowed(agents), true);
+  assert.equal(pagePath(agents, {}, null), "/api/audit?q=&by=agents");
+  assert.equal(pagePath({ ...blank, by: "all" }, {}, null), "/api/audit?q=");
+});
+
+test("what an agent did reads as its own, on the task and for the person it worked for", () => {
+  const cards = [{ id: "a1b2c3d4-0", session: "s1", title: "Refund flow" }];
+  const known = { card: () => undefined, people: () => [{ id: "ana", name: "Ana Souza" }], worked: (session, folder) => workedCard(cards, session, folder) };
+  const entry = { agent: true, who: "ana", name: "ana", did: "tool", class: "", record: { did: "tool", tool: "Read" }, links: { session: "s1" } };
+  const read = (more = {}) => actText({ ...entry, ...more }, known).flat(3).filter(Boolean).map((each) => each.textContent ?? each).join("");
+  assert.equal(read(), `${brand.title} used Read · Refund flow · Task of Ana Souza`);
+  assert.equal(read({ links: {}, record: { did: "tool", tool: "Read", workspace: "/home/x/.beta/board/tasks/task-a1b2c3/pay" } }), `${brand.title} used Read · Refund flow · Task of Ana Souza`);
+  assert.equal(read({ links: { session: "gone" } }), `${brand.title} used Read · Task of Ana Souza`);
+  assert.equal(actText({ who: "ana", name: "Ana", did: "task create", class: "", record: {}, links: {} }, known)[0].textContent, "Ana");
 });

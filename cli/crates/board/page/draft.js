@@ -13,11 +13,6 @@ export function replaced(text, token, caret, word) {
   return { text: head + text.slice(caret), caret: head.length };
 }
 
-export function titled(text) {
-  const [title, ...rest] = text.split("\n");
-  return { title: title.trim(), description: rest.join("\n").trimEnd() };
-}
-
 export function sendable({ text, images, titled: needsTitle }) {
   return Boolean(text.trim() || (images && !needsTitle));
 }

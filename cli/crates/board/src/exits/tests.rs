@@ -82,3 +82,18 @@ fn a_command_read_from_the_background_is_judged_the_same_way() {
     polled(&mut fine);
     assert_eq!(fine[1].get("exit"), None);
 }
+
+#[test]
+fn a_command_that_went_on_without_a_program_is_done_and_names_it() {
+    let mut item = ran("gh pr list | cat", "sh: line 1: gh: command not found");
+    crate::value::set(&mut item, "status", string("done"));
+    judge(&mut item);
+    assert_eq!(
+        (text(&item, "status"), text(&item, "missing")),
+        ("done", "gh")
+    );
+    let mut plain = ran("ls", "a.rs");
+    crate::value::set(&mut plain, "status", string("done"));
+    judge(&mut plain);
+    assert_eq!(plain.get("missing"), None);
+}

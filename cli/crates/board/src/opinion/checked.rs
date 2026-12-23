@@ -18,6 +18,17 @@ pub struct Checked {
     pub left: usize,
 }
 
+impl Checked {
+    pub fn join(&mut self, other: Checked) {
+        self.left += other.left;
+        for one in other.findings {
+            if !self.findings.iter().any(|kept| same(kept, &one)) {
+                self.findings.push(one);
+            }
+        }
+    }
+}
+
 fn line(value: &Value, name: &str, longest: usize) -> String {
     let given = cut(text(value, name), longest * 4);
     let words = flat(&given);

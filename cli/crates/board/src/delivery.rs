@@ -131,7 +131,6 @@ impl Delivery {
         let again = gated(&card);
         let failed = !told(&card, FAILED).is_empty();
         let mut opened = Vec::new();
-        let opener = flow.opener(&card);
         let mut before = false;
         for at in 0..trees.len() {
             if let Some(pull) = pull(&trees[at]) {
@@ -148,7 +147,6 @@ impl Delivery {
             set(&mut trees[at], "pull", made.clone());
             flow.store.change(id, |card| {
                 keep(card, &trees);
-                card.opened_by(opener.clone());
                 if card.0.get("pull").is_none_or(|pull| *pull == Value::Null) {
                     card.set("pull", made);
                 }

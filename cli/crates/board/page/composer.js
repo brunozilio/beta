@@ -1,6 +1,6 @@
 import { queued as inLine } from "./lanes.js";
 import { h, icon, replace, split, toast } from "./dom.js";
-import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, render, state } from "./app.js";
+import { api, attempt, card as cardOf, isCommand, isSkill, mayOn, open, pickDefaults, render, state } from "./app.js";
 import { createPlanBar, judge, planWaits } from "./planbar.js";
 import { askedBy } from "./askmodel.js";
 import { onEdited } from "./planedit.js";
@@ -12,12 +12,13 @@ import { agentKept, loadAgent } from "./agentstore.js";
 import { apartOf, partEntry, seenIn } from "./apart.js";
 import { endPart } from "./apartview.js";
 import { createChips } from "./chips.js";
-import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
+import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
 import { openPull } from "./mergeway.js";
 import { lastPicked } from "./lastmodels.js";
 import { chooseModels } from "./taskmodels.js";
 import { startTask } from "./taskmenu.js";
+import { createLimitNotice } from "./limits.js";
 import { lastMode } from "./modes.js";
 import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
@@ -179,7 +180,7 @@ function createComposer(options) {
     if (text) remember(text);
     past = null;
     const slot = drafts.held();
-    const sent = options.onSend({ text, images, effort: local.effort, model: local.model, ...(task() ? {} : titled(text)) });
+    const sent = options.onSend({ text, images, effort: local.effort, model: local.model });
     textarea.value = "";
     local.images = [];
     hide();
@@ -481,7 +482,7 @@ function createDock() {
   function pickTarget() {
     const card = target();
     const fresh = { label: t("New task"), icon: taskMark(null), on: !card, run: () => aim("") };
-    const tasks = state.cards.map((each) => ({ label: each.title, side: each.key || "", icon: taskMark(each), on: each.id === card?.id, run: () => aim(each.id) }));
+    const tasks = state.cards.filter((each) => mayOn(each).drive).map((each) => ({ label: each.title, side: each.key || "", icon: taskMark(each), on: each.id === card?.id, run: () => aim(each.id) }));
     toggleMenu({ anchor: sendTo, label: t("Send to"), search: true, placeholder: t("Send to…"), side: "top-end", width: 340, groups: [{ items: [fresh] }, { label: t("Tasks"), items: tasks }] });
   }
 
@@ -519,14 +520,14 @@ function createDock() {
     wanted = { id, then, close };
   }
 
-  async function create({ text, title, description, images, model, effort }) {
+  async function create({ text, images, model, effort }) {
     if (isCommand(text)) {
       if (!state.may.manage) return toast(t("Only admins can run commands"), true);
       openConsole();
       return attempt(async () => (await api("POST", "/api/console", { text }), true));
     }
     const project = state.squad || "";
-    const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, tiers: picked().tiers, buildMode: lastMode(), start: true }));
+    const made = await attempt(() => api("POST", "/api/cards", { description: text, project, images, model, effort, tiers: picked().tiers, buildMode: lastMode(), start: true }));
     if (!made) return false;
     const squad = squadName(project);
     told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`, { stop: true })));
@@ -582,7 +583,7 @@ function createDock() {
     const card = face() && cardOf(face().id);
     const part = partNow();
     const key = partEntry(card, part)?.key || "";
-    const entries = state.may.drive ? apartOf(card, { seen: (each) => each !== key && seen.has(each) }) : [];
+    const entries = mayOn(card).drive ? apartOf(card, { seen: (each) => each !== key && seen.has(each) }) : [];
     chips.update(entries, key);
     clearTimeout(lingers);
     if (entries.some((each) => !each.running && !each.failed)) lingers = setTimeout(paintChips, 1000);
@@ -595,9 +596,11 @@ function createDock() {
   }
 
   const plan = createPlanBar(() => composer.focus());
+  const limit = createLimitNotice();
+  const above = h("div.dock-above", {}, limit.element, chips.element);
   const composer = createComposer({
     head: plan.element,
-    above: chips.element,
+    above,
     onEscape: escape,
     beside: () => agentNow(),
     task: target,
@@ -617,7 +620,7 @@ function createDock() {
   const element = h("div.dock-wrap", {}, starts.question, composer.element, starts.row);
   let screen = "";
   new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--plan-bar", `${plan.element.offsetHeight}px`)).observe(plan.element);
-  new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--chips", `${chips.element.offsetHeight}px`)).observe(chips.element);
+  new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--chips", `${above.offsetHeight}px`)).observe(above);
 
   function settle() {
     const now = blank();
@@ -638,6 +641,7 @@ function createDock() {
     composer.refresh();
     const card = target();
     plan.show(face() || (card && card.id === followed(state.view, known)) ? card : null);
+    limit.show(card ? card.project : state.view.name === "projects" ? "" : state.squad);
     paintChips();
     settle();
   }

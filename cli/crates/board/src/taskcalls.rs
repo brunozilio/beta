@@ -118,6 +118,7 @@ impl Board {
         match call.route {
             "PATCH /api/cards/:id" => self.moded(call).and_then(|()| self.patched(call)),
             "DELETE /api/cards/:id" => self.removed(call, card),
+            crate::everyone::TAKES => self.taken(call),
             "POST /api/cards/:id/start" => self.started(call),
             "POST /api/cards/:id/plan" => self.planned_call(call),
             "POST /api/cards/:id/message" => self.messaged(call, card),

@@ -7,7 +7,7 @@ fakeDom();
 globalThis.ResizeObserver = class {
   observe() {}
 };
-const app = `data:text/javascript,${encodeURIComponent("export const state = { may: {}, sent: [], drawing: null }; export const render = () => {}; export const attempt = (work) => Promise.resolve().then(work); export const api = async (method, path, body) => { if (method === 'GET') return state.drawing; state.sent.push(body); return null; };")}`;
+const app = `data:text/javascript,${encodeURIComponent("export const state = { may: {}, sent: [], drawing: null }; export const mayOn = () => state.may || {}; export const render = () => {}; export const attempt = (work) => Promise.resolve().then(work); export const api = async (method, path, body) => { if (method === 'GET') return state.drawing; state.sent.push(body); return null; };")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { state } = await import(app);
 const { composed, drawingKey, drawingOf, drawingOpen, drawingView } = await import("../page/drawing.js");

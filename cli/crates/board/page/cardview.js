@@ -1,5 +1,5 @@
 import { questionOf } from "./asking.js";
-import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, troubleOf } from "./pulls.js";
+import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, readingSaid, troubleOf } from "./pulls.js";
 import { placeOf, placeSaid, queued, resumed } from "./lanes.js";
 import { awaited, made } from "./made.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
@@ -110,7 +110,7 @@ export function viewOf(card, who) {
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card, who) };
   if (awaited(card)) return { ...base, ...presented(card, who) };
-  if (readingNow(card)) return { ...base, kind: "work", lead: t("Reading the changes…"), glyph: "work" };
+  if (readingNow(card)) return { ...base, kind: "work", lead: readingSaid(card.opinion), glyph: "work" };
   const trouble = card.pull && troubled(card, who);
   if (trouble) return { ...base, ...trouble };
   const next = pullNext(card);
@@ -191,28 +191,4 @@ export function priorityMarkup(level) {
   ]
     .map(([x, y, height], at) => `<rect x="${x}" y="${y}" width="3" height="${height}" rx="1"${at < lit ? "" : ' opacity="0.3"'}/>`)
     .join("");
-}
-
-export const AGENT = "agent";
-
-export function isAgent(person) {
-  return person?.id === AGENT;
-}
-
-function squadMembers({ projects = [], squad = "" }) {
-  const found = projects.find((each) => each.id === squad);
-  return Array.isArray(found?.members) && found.members.length ? found.members : null;
-}
-
-export function teamOf(now, { people = [], ...rest } = {}) {
-  const members = squadMembers(rest);
-  const listed = people.filter((each) => each.id && each.name && !isAgent(each) && (!members || members.includes(each.id)));
-  const held = now?.name && !isAgent(now) && !listed.some((each) => each.id === now.id);
-  return held ? [...listed, { id: now.id || "", name: now.name }] : listed;
-}
-
-export function shownPerson(card) {
-  const assignee = card?.assignee?.name ? card.assignee : null;
-  if (assignee) return { person: assignee, assigned: true };
-  return { person: card?.owner?.name ? card.owner : null, assigned: false };
 }

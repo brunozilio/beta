@@ -333,7 +333,8 @@ fn the_area_of_the_board_s_page_holds_each_of_its_texts_and_nothing_else() {
     }
 }
 
-const NOT_A_SENTENCE: [&str; 18] = [
+const NOT_A_SENTENCE: [&str; 19] = [
+    "<link rel=",
     "M11.571 ",
     "HTTP 50",
     "GET ",
@@ -353,7 +354,10 @@ const NOT_A_SENTENCE: [&str; 18] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 46] = [
+const FOR_OTHERS: [&str; 51] = [
+    "agent start",
+    "conversation compact",
+    "conversation rewrite",
     "Something went wrong while executing your query",
     "Base branch was modified",
     "could not read Username",
@@ -381,6 +385,8 @@ const FOR_OTHERS: [&str; 46] = [
     "task priority",
     "task result",
     "pull request merged",
+    "build clear",
+    "Signature: 8a477f597d28d172789f06886806bc55",
     "pull request open",
     "pull request push",
     "In Review",

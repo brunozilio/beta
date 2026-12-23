@@ -1,8 +1,8 @@
 import { pendingAsk } from "./asking.js";
-import { isAgent } from "./cardview.js";
 import { awaited, roundsOf } from "./made.js";
 import { delivering, eventOf, passed, pullNext, readingNow, unopened } from "./pulls.js";
 import { pendingDialog } from "./dialogs.js";
+import { owns } from "./rights.js";
 
 const DRIVEN = new Set(["result", "pull", "review", "failed", "merge", "conflict", "checks"]);
 const HOUR = 60 * 60 * 1000;
@@ -14,15 +14,6 @@ const EARLY = 5;
 function lastOf(items, kind) {
   for (let index = items.length - 1; index >= 0; index -= 1) if (items[index].kind === kind) return items[index];
   return null;
-}
-
-export function responsible(card) {
-  const assigned = isAgent(card.assignee) ? "" : card.assignee?.id;
-  return assigned || card.owner?.id || "";
-}
-
-export function answersAll(may) {
-  return Boolean(may.approve && !may.drive);
 }
 
 export function waitsOf(card) {
@@ -53,10 +44,7 @@ export function waitsOf(card) {
 }
 
 export function waitsOn(card, wait, { me, may }) {
-  const whose = responsible(card);
-  const mine = Boolean(me) && (whose === me || !whose);
-  if (DRIVEN.has(wait.kind)) return Boolean(may.drive) && mine;
-  return answersAll(may) || (Boolean(may.approve) && mine);
+  return owns(card, me) && Boolean(DRIVEN.has(wait.kind) ? may.drive : may.approve);
 }
 
 function settled(card, kind, marker) {
@@ -72,13 +60,13 @@ function settled(card, kind, marker) {
   return { MERGED: "merged", CLOSED: "closed" }[card.pull?.state] || "fixed";
 }
 
-function earlier(cards, waiting, read, now) {
+function earlier(cards, waiting, read, { me, now }) {
   const found = [];
   for (const [key, at] of Object.entries(read)) {
     if (waiting.has(key) || now - at > RECENT) continue;
     const [id, kind, ...rest] = key.split(":");
     const card = cards.find((each) => each.id === id);
-    if (!card) continue;
+    if (!card || !owns(card, me)) continue;
     found.push({ key, card, kind, at, done: settled(card, kind, rest.join(":")) });
   }
   return found;
@@ -93,7 +81,7 @@ export function inboxOf(cards, { me, may, marks, now }) {
   const all = [...waiting.values()];
   const open = all.filter((item) => !(snoozed[item.key] > now)).sort((one, two) => two.at - one.at);
   const resting = all.filter((item) => snoozed[item.key] > now).map((item) => ({ ...item, unread: false, done: "snoozed", until: snoozed[item.key] }));
-  const recent = earlier(cards, waiting, read, now).sort((one, two) => two.at - one.at);
+  const recent = earlier(cards, waiting, read, { me, now }).sort((one, two) => two.at - one.at);
   return { open, done: [...resting, ...recent].slice(0, SETTLED) };
 }
 

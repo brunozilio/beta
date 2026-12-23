@@ -4,7 +4,8 @@ import { t } from "./words.js";
 
 const GROUPS = [
   { id: "need", name: () => t("Needs you"), holds: (_card, view) => view.needs },
-  { id: "work", name: () => t("Working"), holds: (_card, view) => ["work", "line"].includes(view.kind) },
+  { id: "work", name: () => t("Working"), holds: (_card, view) => view.kind === "work" },
+  { id: "line", name: () => t("In the queue"), holds: (_card, view) => view.kind === "line" },
   { id: "paused", name: () => t("Paused|group"), holds: (card) => !["review", "backlog", "done"].includes(card.column) },
   { id: "review", name: () => t("In review"), holds: (card) => card.column === "review" },
   { id: "drafts", name: () => t("Drafts"), holds: (card) => card.column === "backlog" },

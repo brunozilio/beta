@@ -96,7 +96,7 @@ test("the previous and next task follow the board's columns", () => {
 });
 
 test("the next task is the one the board shows next: what waits on the viewer first, and only the current squad's", () => {
-  const failed = (id, assignee, project = "pay") => card({ id, column: "working", state: "failed", project, assignee: { id: assignee } });
+  const failed = (id, owner, project = "pay") => card({ id, column: "working", state: "failed", project, owner: { id: owner } });
   const cards = [failed("other", "bia"), failed("web", "ana", "web"), failed("mine", "ana")];
   const state = { cards, me: { id: "ana" }, may: { approve: true, drive: true }, squad: "pay", squads: [{ id: "pay" }, { id: "web" }] };
   assert.equal(neighbours(state, "mine").next.id, "other");

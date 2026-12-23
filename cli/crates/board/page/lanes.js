@@ -30,6 +30,7 @@ export function resumed(card) {
 export function placeSaid(card, now = Date.now()) {
   const later = laterOf(card, now);
   if (later) return t("Resumes at {}", clockOf(later));
+  if (card.lane?.full) return t("Waiting for disk space");
   const place = placeOf(card);
   return place ? t("In the queue, #{}", place) : t("In the queue");
 }
