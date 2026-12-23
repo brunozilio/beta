@@ -19,9 +19,27 @@ fn metrics_add_up_the_saved_sessions_tools_guardrails_and_tasks() {
         "Pull requests opened",
         "Lines of code",
         "not set",
+        "Resources",
+        "RepoMap",
+        "not used",
     ] {
         assert!(page.contains(expected), "{expected}: {page}");
     }
+}
+
+#[test]
+fn what_was_used_before_a_compaction_stays_in_the_resources() {
+    let world = World::default();
+    all_ok(&played(
+        &world,
+        BYPASS,
+        &["demo edit", "hello", "/compact", "/metrics all"],
+    ));
+    let shown = world.sink.text();
+    let resources = &shown[shown.rfind("Resources").unwrap()..];
+    let write = resources.lines().find(|line| line.contains("Write"));
+    let write = write.unwrap();
+    assert!(!write.contains("not used"), "{write}");
 }
 
 #[test]

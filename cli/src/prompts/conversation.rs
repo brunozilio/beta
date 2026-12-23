@@ -38,10 +38,10 @@ pub fn continued(report: &str, thread: &str) -> String {
 
 pub const STOPPED: &str = "The person stopped this agent before it finished. Do not start it again unless they ask; what it said before stopping follows, if anything.\n\n";
 
-pub const AGENTS_HEADING: &str = "Agents you can hand a task to with the `agent` tool:";
+pub const AGENTS_HEADING: &str = "Agents you can hand a task to with the `Agent` tool:";
 
 pub const SKILLS_HEADING: &str =
-    "Skills: load one with the `skill` tool before doing the task it describes:";
+    "Skills: load one with the `Skill` tool before doing the task it describes:";
 
 #[cfg(test)]
 mod tests;

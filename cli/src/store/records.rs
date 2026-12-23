@@ -82,7 +82,7 @@ impl JsonFiles<'_> {
         let spend = Spend::new(self.calls(id));
         let mut kept: Vec<Tally> = Vec::new();
         for turn in self.records(id).iter().filter_map(turn_from) {
-            let Some(after) = placed(&turn, messages) else {
+            let Some(after) = turn.place(messages) else {
                 continue;
             };
             let began = turn
@@ -100,11 +100,13 @@ impl JsonFiles<'_> {
     }
 }
 
-fn placed(turn: &Turn, messages: &[Message]) -> Option<usize> {
-    let ended = turn.ended.as_ref()?;
-    let after = usize::try_from(ended.messages).ok()?.checked_sub(1)?;
-    let last = messages.get(after)?;
-    (fingerprint(last) == ended.last).then_some(after)
+impl Turn {
+    pub(crate) fn place(&self, messages: &[Message]) -> Option<usize> {
+        let ended = self.ended.as_ref()?;
+        let after = usize::try_from(ended.messages).ok()?.checked_sub(1)?;
+        let last = messages.get(after)?;
+        (fingerprint(last) == ended.last).then_some(after)
+    }
 }
 
 #[cfg(test)]

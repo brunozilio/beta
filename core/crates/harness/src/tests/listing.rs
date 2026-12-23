@@ -89,3 +89,26 @@ fn a_catalog_or_a_finish_that_fails_is_reported_instead_of_an_empty_list() {
         Err("the account lists no plan; renew it and list again".to_string())
     );
 }
+
+#[test]
+fn the_session_names_the_tools_the_main_agent_is_offered() {
+    let world = World::default();
+    let host = world.host();
+    let mut alone = parts();
+    alone.agents.truncate(1);
+    alone.skills.clear();
+    let bare = Session::open(alone, &host).unwrap();
+    let whole = Session::open(parts(), &host).unwrap();
+    let mut with_engine = bare.tools();
+    with_engine.extend(["Agent", "Skill"]);
+    assert_eq!(whole.tools(), with_engine);
+    assert!(!bare.tools().is_empty());
+}
+
+#[test]
+fn the_session_names_every_skill_the_main_agent_may_load() {
+    let world = World::default();
+    let host = world.host();
+    let session = Session::open(parts(), &host).unwrap();
+    assert_eq!(session.loadable().len(), 1);
+}
