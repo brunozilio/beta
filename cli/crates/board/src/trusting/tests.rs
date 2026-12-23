@@ -112,6 +112,7 @@ fn bench(name: &str) -> Bench {
 impl Bench {
     fn call(&self, who: &str, line: &str, body: &str) -> (u16, Value) {
         let (method, path) = line.split_once(' ').unwrap();
+        let body = crate::testing::modeled((method, path), body);
         let asked = Asked {
             method,
             path,

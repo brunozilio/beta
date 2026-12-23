@@ -1,6 +1,7 @@
 use crate::jobs;
 use crate::machine::spawned;
 use crate::runner::Runner;
+use crate::serving;
 use crate::value::{said, string, text};
 use json::Value;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -114,6 +115,11 @@ fn aside(runner: &Runner, (id, number): (&str, u64), event: &Value) -> bool {
             runner.store.later(id);
         }
         "busy" => {}
+        "account" => {
+            runner
+                .store
+                .changed((id, false), |card| serving::told(card, event));
+        }
         "carrying" => runner.carrying((id, number), event),
         "log" => runner.looks.found(event),
         "job" => {

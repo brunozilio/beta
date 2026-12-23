@@ -125,6 +125,7 @@ fn placed(board: &Board, id: &str, tree: &Path) {
 
 fn call(board: &Board, who: &Person, (line, body): (&str, &str)) -> (u16, Value) {
     let (method, path) = line.split_once(' ').unwrap();
+    let body = crate::testing::modeled((method, path), body);
     let asked = Asked {
         method,
         path,
@@ -504,14 +505,10 @@ fn the_review_model_reads_alone_once_for_each_change_and_nobody_does_without_one
     bench.turned();
     assert_eq!((bench.readings(), bench.state().as_str()), (0, ""));
     assert!(!bench.gate("print").is_empty());
-    bench.folder.write(
-        "home/config.json",
-        r#"{"model":"a:one","review_model":"a:two"}"#,
-    );
     bench.reviewer("off");
     bench.turned();
     assert_eq!(bench.readings(), 0);
-    bench.reviewer("");
+    bench.reviewer("a:two");
     bench.turned();
     let opinion = bench.opinion();
     assert_eq!(

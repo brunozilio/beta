@@ -1,6 +1,7 @@
 import { api, attempt, card as cardOf, open, state, toast } from "./app.js";
 import { brand } from "./brand.js";
 import { briefSettled } from "./brief.js";
+import { askModel } from "./askmodel.js";
 import { pullTitle } from "./cardview.js";
 import { hasRepos } from "./dock.js";
 import { approvable, made } from "./made.js";
@@ -10,6 +11,7 @@ import { t } from "./words.js";
 
 export async function startTask(id) {
   await briefSettled(id);
+  if (!cardOf(id)?.model) return askModel(id, () => startTask(id));
   await attempt(() => api("POST", `/api/cards/${id}/start`));
 }
 

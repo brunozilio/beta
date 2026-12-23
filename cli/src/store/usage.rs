@@ -30,6 +30,18 @@ impl Source {
     }
 }
 
+pub fn whose(
+    (files, home): (&dyn Files, &str),
+    person: Option<&Personal>,
+    model: &str,
+) -> Option<Source> {
+    let Some(person) = person else {
+        return Some(Source::Server);
+    };
+    let provider = model.split(':').next().unwrap_or_default();
+    person.store(files, home).source(PROVIDERS, provider).ok()
+}
+
 struct Usage {
     home: String,
     person: Option<Personal>,
@@ -68,12 +80,7 @@ struct Closing<'e> {
 
 impl Usage {
     fn whose(&self, files: &dyn Files, model: &str) -> Option<Source> {
-        let Some(person) = &self.person else {
-            return Some(Source::Server);
-        };
-        let provider = model.split(':').next().unwrap_or_default();
-        let store = person.store(files, &self.home);
-        store.source(PROVIDERS, provider).ok()
+        whose((files, &self.home), self.person.as_ref(), model)
     }
 
     fn told(&self, files: &dyn Files, call: &Call) -> Value {

@@ -3,7 +3,7 @@ import { whenOf } from "./figures.js";
 import { logo, markOf, plug } from "./logos.js";
 import { fullest, spentOf } from "./providers.js";
 import { meter, nearLimit, shareOf } from "./setkit.js";
-import { t } from "./words.js";
+import { many, t } from "./words.js";
 
 export function markFor(each) {
   if (each.kind === "ai") return logo(each.id);
@@ -44,7 +44,8 @@ function doing(row, can, does) {
   const button = (name, label, look = "") => (can[name] ? h(`button.btn${look}`, { type: "button", "data-keep": `${row.key}:${name}`, disabled: does.busy, onclick: does[name] }, label) : null);
   const off = can.off ? button("off", does.sure ? t("Confirm") : t("Disconnect"), does.sure ? ".sure" : ".ghost") : null;
   const all = [button("again", t("Connect again")), button("use", t("Use mine")), button("share", t("Connect for everyone")), off];
-  return all.some(Boolean) ? h("div.set-doing", {}, all) : null;
+  const uses = does.sure && does.uses ? h("p.set-quiet", { role: "status" }, many("{} open task uses it", "{} open tasks use it", does.uses)) : null;
+  return all.some(Boolean) ? [uses, h("div.set-doing", {}, all)] : null;
 }
 
 function signing(pending, does) {
