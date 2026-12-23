@@ -1,14 +1,15 @@
 use crate::card::{Card, spoken};
-use crate::fixing::spoken_over;
+use crate::fixing::{fix, spoken_over};
 use crate::flow::Flow;
 use crate::images;
 use crate::issuing::Stage;
 use crate::lanes::{BUILD, PLAN, lane_of};
 use crate::making::made;
 use crate::people::Person;
-use crate::prompts::{LOOK, again, following, implementing, planning};
+use crate::prompts::{AFTER, LOOK, again, following, implementing, planning};
 use crate::queue::HELD;
 use crate::resuming::{building, standing};
+use crate::returning::informed;
 use crate::runner::commanded;
 use crate::starting;
 use crate::tasks;
@@ -198,9 +199,12 @@ impl Flow {
             ..
         } = work;
         self.readied(id)?;
+        let commands = commanded(&words);
+        if !commands && !fix(&words) && words != AFTER {
+            self.leaves(id)?;
+        }
         let card = self.card(id)?;
         let taken = tasks::snapshot(&self.programs, &card, &self.random.uuid());
-        let commands = commanded(&words);
         self.store.edit(id, |card| {
             if let Ok(taken) = taken {
                 checkpointed(card, &item, &taken);
@@ -228,7 +232,9 @@ impl Flow {
             String::new()
         };
         let told = following(&card, (&words, &standing), project.as_ref());
-        self.turn(id, told + &drawn, &images)
+        self.turn(id, informed(&card, told) + &drawn, &images)?;
+        self.heeded(id);
+        Ok(())
     }
 
     fn builds(&self, id: &str, work: &str) -> Result<(), String> {

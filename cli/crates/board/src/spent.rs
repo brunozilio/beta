@@ -13,6 +13,19 @@ fn nesting(programs: &Programs, path: &Path) -> bool {
     !staged.ok || paths.any(|(_, inside)| path.join(inside).join(".git").exists())
 }
 
+pub fn unsent(programs: &Programs, path: &Path, head: &str) -> bool {
+    let none = |asked: &[&str]| {
+        let ran = quiet(
+            programs,
+            path,
+            &[&["rev-list", "--count", "HEAD"], asked].concat(),
+        );
+        ran.ok && ran.out.trim() == "0"
+    };
+    let merged = format!("^{head}");
+    (head.is_empty() || !none(&[&merged])) && !none(&["--not", "--remotes"])
+}
+
 pub fn spent(programs: &Programs, path: &Path, head: &str) -> bool {
     let Ok(apart) = Apart::open(programs, path) else {
         return false;
@@ -23,14 +36,5 @@ pub fn spent(programs: &Programs, path: &Path, head: &str) -> bool {
     if !status.ok || !status.out.trim().is_empty() || nesting(programs, path) {
         return false;
     }
-    let none = |asked: &[&str]| {
-        let ran = quiet(
-            programs,
-            path,
-            &[&["rev-list", "--count", "HEAD"], asked].concat(),
-        );
-        ran.ok && ran.out.trim() == "0"
-    };
-    let merged = format!("^{head}");
-    (!head.is_empty() && none(&[&merged])) || none(&["--not", "--remotes"])
+    !unsent(programs, path, head)
 }

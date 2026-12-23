@@ -10,7 +10,9 @@ use crate::machine::Programs;
 use crate::opinion::{cleared, print};
 use crate::owing::{READING, owe};
 use crate::pulls;
+use crate::returning::LAP;
 use crate::reviewing::{DONE, FAILED, MOVED, PRINT, SEEN, gated, opens, tell, told};
+use crate::stays::had;
 use crate::tasks::{self, home_of, path_of, trees_of};
 use crate::titles;
 use crate::value::{cut, holds, list, object, set, text, whole};
@@ -18,7 +20,7 @@ use json::Value;
 
 const EMPTY: &str = "No commits on the branch, so there is nothing to review";
 const UNOPENED: &str = "there is nothing on the branch to open a pull request with";
-const MISSING: &str = "another repository of this task has no pull request yet; open it too";
+pub const MISSING: &str = "another repository of this task has no pull request yet; open it too";
 const WHY: usize = 400;
 const TURNS: [&str; 4] = ["user", "verdict", "result", "error"];
 
@@ -67,7 +69,9 @@ pub fn concluded(card: &mut Card) -> Option<String> {
 
 pub fn built(card: &Card) -> String {
     let approved = |item: &Value| text(item, "kind") == "verdict" && holds(item.get("approved"));
-    let from = card.items().iter().rposition(approved);
+    let lap = card.text(LAP);
+    let starts = |item: &Value| approved(item) || (!lap.is_empty() && text(item, "id") == lap);
+    let from = card.items().iter().rposition(starts);
     let mut after = card
         .items()
         .iter()
@@ -123,7 +127,7 @@ impl Flow {
         });
         let urls: Vec<&str> = found.iter().map(|(_, seen)| text(seen, "url")).collect();
         let words = format!("Pull request opened by the agent: {}", urls.join(" "));
-        let again = gated(card);
+        let again = gated(card) || had(&card.0, "review");
         self.store.change(id, |card| {
             keep(card, &trees);
             card.set("pull", first);
@@ -157,7 +161,7 @@ impl Flow {
             ahead += git::ahead(programs, &path, text(tree, "base"));
         }
         let begins = !card.is("column", "review") || !gated(&card);
-        if begins && ahead == 0 {
+        if !gated(&card) && ahead == 0 {
             self.note(id, EMPTY);
             return Ok(());
         }
@@ -171,7 +175,7 @@ impl Flow {
             }
         });
         if begins {
-            self.issue_moved(id, false);
+            self.issue_moved(id, gated(&card) || had(&card.0, "review"));
         }
         Ok(())
     }

@@ -11,6 +11,7 @@ use crate::making::made;
 use crate::opinion::Readers;
 use crate::people::Person;
 use crate::projects::{Projects, kept};
+use crate::returning::returned;
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
 use crate::showing::MEMORY;
@@ -143,6 +144,7 @@ impl Flow {
     pub fn move_to(&self, id: &str, column: &str) -> Result<(), String> {
         let before = self.card(id)?.text("column").to_string();
         let ships = column == "done" && before != "done";
+        self.moved_by_hand(id, column)?;
         self.store.change(id, |card| {
             card.say("column", column);
             card.say("mode", mode_for(column));
@@ -166,6 +168,7 @@ impl Flow {
         if ships {
             self.background(id, |flow, id| {
                 flow.issue_moved(id, false);
+                flow.cleared(id);
                 Ok(())
             });
         }
@@ -203,6 +206,9 @@ impl Flow {
         if card.is("column", "planning") && !card.is("planState", "pending") {
             self.planned(&card, ended);
             return Ok(());
+        }
+        if card.is("column", "working") && returned(&card) {
+            return self.returns(id);
         }
         if card.0.get("pull").is_some_and(|pull| *pull != Value::Null) {
             self.delivery.publish(self, id)?;

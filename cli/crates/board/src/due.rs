@@ -194,6 +194,7 @@ impl Flow {
         });
         self.turned(id, ended);
         self.paid(id, &which.unwrap_or_default());
+        self.cleared(id);
         self.read_due(id);
     }
 

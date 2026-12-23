@@ -30,6 +30,11 @@ pub fn opens(card: &mut Card) {
     }
 }
 
+pub fn clears(card: &mut Card) {
+    card.set(GATE, Value::Null);
+    card.set(crate::opinion::KEY, Value::Null);
+}
+
 pub fn told<'a>(card: &'a Card, name: &str) -> &'a str {
     card.0.get(GATE).map_or("", |gate| text(gate, name))
 }
