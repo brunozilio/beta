@@ -244,3 +244,11 @@ export function groupText(entries) {
   const names = [...new Set(entries.map((entry) => knownAct(entry.did) || entry.did))];
   return names.slice(0, 2).join(" · ") + (names.length > 2 ? " …" : "");
 }
+
+const FOLDER = /\/tasks\/task-([0-9a-f]{6})(?:\/|$)/;
+
+export function workedCard(cards, session, folder) {
+  const own = session && cards.find((card) => card.session === session);
+  const start = folder.match(FOLDER)?.[1];
+  return own || (start && cards.find((card) => card.id.startsWith(start))) || undefined;
+}

@@ -1,4 +1,4 @@
-use super::filter::{Filter, listed};
+use super::filter::{By, Filter, listed};
 use super::ledger::{Kept, Ledger, Line};
 use crate::value::{figure, object, string};
 use json::Value;
@@ -28,7 +28,7 @@ pub struct Wanted {
     parts: [Option<u32>; 4],
     since: i64,
     until: i64,
-    people: bool,
+    by: By,
 }
 
 impl Wanted {
@@ -38,7 +38,7 @@ impl Wanted {
             parts: given.map(|name| kept.names.wanted(name)),
             since: filter.since.unwrap_or(i64::MIN),
             until: filter.until.unwrap_or(i64::MAX),
-            people: filter.people,
+            by: filter.by,
         }
     }
 
@@ -54,7 +54,7 @@ impl Wanted {
     }
 
     fn hides(&self, line: &Line) -> bool {
-        self.people && line.own
+        !self.by.holds(line.own, line.agent)
     }
 
     pub fn holds(&self, line: &Line) -> bool {
