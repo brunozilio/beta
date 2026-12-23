@@ -1,6 +1,7 @@
 use super::*;
 use crate::store::tests::{Fired, store};
 use sdk::ports::Files;
+use sdk::{Block, Role};
 use testkit::{Memory, said};
 
 #[test]
@@ -80,4 +81,47 @@ fn a_conversation_another_session_took_is_not_saved_and_the_person_is_told_why()
         assert!(told.contains("/resume 0001-a"), "{told}");
     }
     assert_eq!(store(&files).load("0001-a").unwrap(), first.to_vec());
+}
+
+#[test]
+fn what_a_compaction_drops_is_still_counted() {
+    let files = Memory::default();
+    let kept_store = store(&files);
+    let block = |role, block| Message {
+        role,
+        blocks: vec![block],
+    };
+    let load = Block::ToolUse {
+        id: "1".to_string(),
+        name: "Skill".to_string(),
+        input: json::parse(r#"{"skill":"commit"}"#).unwrap(),
+    };
+    let done = Block::ToolResult {
+        id: "1".to_string(),
+        content: "loaded".to_string(),
+        is_error: false,
+        images: None,
+    };
+    let old = [
+        said("ship it"),
+        block(Role::Assistant, load),
+        block(Role::User, done),
+        said("thanks"),
+    ];
+    kept_store.append("0001-a", &old).unwrap();
+    let new = [said("summary"), said("thanks")];
+    let event = Event::ConversationRewritten {
+        messages: &new,
+        by: "compaction",
+    };
+    let hooks = saving("/home");
+    let fired = Fired::new(&files, "0001-a", "/work");
+    fired.run(hooks[1].as_ref(), &event);
+    let scope = crate::metrics::Scope {
+        since: 0,
+        only: None,
+    };
+    let seen = crate::metrics::gather(&kept_store, &scope).seen;
+    assert_eq!(seen.tools, vec![("Skill".to_string(), 1)]);
+    assert_eq!(seen.skills, vec![("commit".to_string(), 1)]);
 }

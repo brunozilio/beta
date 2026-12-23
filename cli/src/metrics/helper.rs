@@ -4,6 +4,7 @@ use super::transcript::{Commit, Seen};
 use json::Value;
 
 const HELPER: &str = "helper";
+const DROPPED: &str = "dropped";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Helped {
@@ -45,12 +46,25 @@ fn numbers(seen: &Seen) -> [(&'static str, u64); 10] {
 }
 
 pub fn helped_json(helped: &Helped) -> Value {
-    let seen = &helped.seen;
-    let mut fields = vec![
+    let head = vec![
         (RECORD, string(HELPER)),
         ("at", Value::Number(helped.at as f64)),
         ("agent", string(&helped.agent)),
     ];
+    seen_json(head, &helped.seen)
+}
+
+pub fn dropped_json(at: i64, seen: &Seen) -> Value {
+    let head = vec![
+        (RECORD, string(DROPPED)),
+        ("at", Value::Number(at as f64)),
+        ("turns", Value::Number(seen.turns as f64)),
+        ("intervened", Value::Number(seen.intervened as f64)),
+    ];
+    seen_json(head, seen)
+}
+
+fn seen_json(mut fields: Vec<(&str, Value)>, seen: &Seen) -> Value {
     for (key, count) in numbers(seen) {
         fields.push((key, Value::Number(count as f64)));
     }
@@ -70,11 +84,29 @@ pub fn helped_json(helped: &Helped) -> Value {
     object(fields)
 }
 
+fn number(value: &Value, key: &str) -> f64 {
+    value.get(key).and_then(Value::as_f64).unwrap_or(0.0)
+}
+
 pub fn helped_from(value: &Value) -> Option<Helped> {
-    if text(value, RECORD) != HELPER {
-        return None;
-    }
-    let whole = |key: &str| value.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+    (text(value, RECORD) == HELPER).then(|| Helped {
+        at: number(value, "at") as i64,
+        agent: text(value, "agent").to_string(),
+        seen: seen_from(value),
+    })
+}
+
+pub fn dropped_from(value: &Value) -> Option<(i64, Seen)> {
+    let read = || {
+        let mut seen = seen_from(value);
+        seen.turns = number(value, "turns").max(0.0) as u64;
+        seen.intervened = number(value, "intervened").max(0.0) as u64;
+        (number(value, "at") as i64, seen)
+    };
+    (text(value, RECORD) == DROPPED).then(read)
+}
+
+fn seen_from(value: &Value) -> Seen {
     let listed = |key: &str| value.get(key).and_then(Value::as_array).unwrap_or_default();
     let mut seen = Seen::default();
     let keys: Vec<&str> = numbers(&seen).iter().map(|(key, _)| *key).collect();
@@ -91,7 +123,7 @@ pub fn helped_from(value: &Value) -> Option<Helped> {
         &mut seen.visible,
     ];
     for (field, key) in fields.into_iter().zip(keys) {
-        *field = whole(key).max(0.0) as u64;
+        *field = number(value, key).max(0.0) as u64;
     }
     seen.tools = counts_from(value.get("tools"));
     seen.skills = counts_from(value.get("skills"));
@@ -103,11 +135,7 @@ pub fn helped_from(value: &Value) -> Option<Helped> {
     seen.commits = listed("commits").iter().map(commit).collect();
     let pulls = listed("pulls").iter().filter_map(Value::as_str);
     seen.pulls = pulls.map(str::to_string).collect();
-    Some(Helped {
-        at: whole("at") as i64,
-        agent: text(value, "agent").to_string(),
-        seen,
-    })
+    seen
 }
 
 #[cfg(test)]

@@ -1,9 +1,11 @@
+mod dropped;
 pub(crate) mod fields;
 mod helper;
 mod transcript;
 mod turn;
 
-pub use helper::{Helped, helped_from, helped_json};
+pub use dropped::dropped;
+pub use helper::{Helped, dropped_from, dropped_json, helped_from, helped_json};
 
 pub use transcript::{Commit, Seen};
 pub use turn::{Ended, RECORD, Stop, Turn, turn_from, turn_json};
@@ -75,7 +77,9 @@ pub fn gather(store: &JsonFiles, scope: &Scope) -> Metrics {
         let turns: Vec<Turn> = turns.filter(|turn| turn.at >= scope.since).collect();
         let helped = records.iter().filter_map(helped_from);
         let helped: Vec<Helped> = helped.filter(|done| done.at >= scope.since).collect();
-        let quiet = made.is_empty() && turns.is_empty() && helped.is_empty();
+        let lost = records.iter().filter_map(dropped_from);
+        let lost: Vec<(i64, Seen)> = lost.filter(|(at, _)| *at >= scope.since).collect();
+        let quiet = made.is_empty() && turns.is_empty() && helped.is_empty() && lost.is_empty();
         if quiet && began(&id) < scope.since {
             continue;
         }
@@ -83,6 +87,9 @@ pub fn gather(store: &JsonFiles, scope: &Scope) -> Metrics {
             metrics.sessions += 1;
             let older = store.before(&id, &messages, scope.since);
             metrics.seen.merge(Seen::read(&messages[older..]));
+        }
+        for (_, seen) in lost {
+            metrics.seen.merge(seen);
         }
         for done in helped {
             added(&mut metrics.agents, vec![(done.agent, 1)]);

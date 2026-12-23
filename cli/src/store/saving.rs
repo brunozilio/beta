@@ -1,4 +1,5 @@
 use super::JsonFiles;
+use crate::metrics::{dropped, dropped_json};
 use sdk::Message;
 use sdk::hook::{Agents, Event, Hook, HookCtx, HookResult};
 use std::sync::{Mutex, PoisonError};
@@ -23,14 +24,22 @@ pub fn saving(home: &str) -> Vec<Box<dyn Hook>> {
     vec![made(APPENDED), made(REWRITTEN)]
 }
 
-fn saved(store: &JsonFiles, id: &str, event: &Event) -> Result<(), String> {
-    let write = |messages: &[Message], whole: bool| match whole {
-        true => store.rewrite(id, messages),
-        false => store.append(id, messages),
+fn counted(store: &JsonFiles, id: &str, messages: &[Message], now: i64) {
+    let Ok(old) = store.load(id) else {
+        return;
     };
+    for (at, seen) in dropped(&old, messages, &store.ends(id, &old), now) {
+        let _ = store.spend(id, &dropped_json(at, &seen));
+    }
+}
+
+fn saved(store: &JsonFiles, id: &str, event: &Event, now: i64) -> Result<(), String> {
     match event {
-        Event::MessagesAppended { messages } => write(messages, false),
-        Event::ConversationRewritten { messages, .. } => write(messages, true),
+        Event::MessagesAppended { messages } => store.append(id, messages),
+        Event::ConversationRewritten { messages, .. } => {
+            counted(store, id, messages, now);
+            store.rewrite(id, messages)
+        }
         _ => Ok(()),
     }
 }
@@ -69,7 +78,7 @@ impl Hook for Saving {
         if self.event == APPENDED {
             self.mend(&store, ctx.session);
         }
-        match saved(&store, ctx.session, event) {
+        match saved(&store, ctx.session, event, ctx.tools.clock.now_ms()) {
             Ok(()) => Ok(HookResult::default()),
             Err(problem) => Ok(HookResult::block(format!(
                 "the conversation could not be saved: {problem}"
