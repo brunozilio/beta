@@ -19,7 +19,7 @@ const KINDS = {
   conflict: '<path d="M8 5v3.6M8 11v.1"/>',
   renamed: '<path d="M5.4 8h5M8.6 5.8 10.8 8l-2.2 2.2"/>',
 };
-const SIZES = { list: { name: "changes-w", min: 240, max: 520 }, open: { name: "changes-open-w", min: 400, max: 800 } };
+const SIZES = { piece: { name: "piece-w", min: 280, max: 720 }, list: { name: "changes-w", min: 240, max: 520 }, open: { name: "changes-open-w", min: 400, max: 800 } };
 let made = 0;
 
 function kindOf(status) {
@@ -104,9 +104,10 @@ export function createChanges({ refresh = null, review = null, sized = false, li
   let shown;
   let most = 1;
   let ordered = true;
+  let large = false;
 
   const idOf = (file) => `${prefix}-${file.path.replace(/[^\w-]/g, (each) => `_${each.charCodeAt(0)}`)}`;
-  const size = () => (open ? SIZES.open : SIZES.list);
+  const size = () => (large ? SIZES.piece : open ? SIZES.open : SIZES.list);
   const border = sized
     ? sash({
         name: () => size().name,
@@ -221,7 +222,9 @@ export function createChanges({ refresh = null, review = null, sized = false, li
     replace(body, h("div.changes-note", {}, text, action));
   }
 
-  function update({ diff, error = "", reviewable = false, foot: below = [], lead: above = null, bare = false, live = false }) {
+  function update({ diff, error = "", reviewable = false, foot: below = [], lead: above = null, bare = false, live = false, wide = false }) {
+    large = wide;
+    element.classList.toggle("wide", wide);
     if (reviewing) reviewing.hidden = !reviewable;
     head.hidden = bare;
     body.hidden = bare;

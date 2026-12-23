@@ -132,7 +132,8 @@ impl Board {
                 body: bytes.to_vec(),
             };
         }
-        if let Some(reply) = self.pictured(asked, person) {
+        let kept = self.pictured(asked, person);
+        if let Some(reply) = kept.or_else(|| self.pieced(asked, person)) {
             return reply;
         }
         let (status, told) = match self.told(asked, person, Vec::new()) {

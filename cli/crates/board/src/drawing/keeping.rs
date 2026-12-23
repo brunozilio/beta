@@ -34,13 +34,13 @@ impl Flow {
         let mut told = event.clone();
         let input = event.get("input").unwrap_or(&Value::Null);
         let input = self
-            .shelved(id, input)
+            .sketched(id, input)
             .unwrap_or_else(|_| object(Vec::new()));
         set(&mut told, "input", input);
         Some(told)
     }
 
-    fn shelved(&self, id: &str, given: &Value) -> Result<Value, String> {
+    fn sketched(&self, id: &str, given: &Value) -> Result<Value, String> {
         let card = self.card(id)?;
         let mut drawing = read(given)?;
         let settled: Vec<bool> = drawing.decisions.iter().map(|each| !each.open()).collect();

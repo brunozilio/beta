@@ -274,6 +274,12 @@ No commits on the branch, so there is nothing to review	Aucun commit sur la bran
 there is nothing on the branch to open a pull request with	rien sur la branche pour ouvrir une pull request
 another repository of this task has no pull request yet; open it too	un autre dépôt de cette tâche n'a pas encore de pull request ; ouvrez-la aussi
 The server restarted	Le serveur a redémarré
+The result was not kept: {}	Le résultat n'a pas été conservé : {}
+it named more than {} files	il a indiqué plus de {} fichiers
+its files are over 60 MB together	ses fichiers dépassent 60 Mo au total
+{} is not a file of the task's results	{} n'est pas un fichier des résultats de la tâche
+{} is too big	{} est trop volumineux
+this task delivers a finished piece, not a change to the application	cette tâche livre une pièce finie, pas une modification de l'application
 pick what is still open in the drawing before accepting the plan	choisissez ce qui reste ouvert dans le dessin avant d'approuver le plan
 that drawing was already replaced or its plan is being built	ce dessin a déjà été remplacé ou son plan est en construction
 name the decision and the option	indiquez la décision et l'option

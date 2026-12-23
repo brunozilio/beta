@@ -13,9 +13,10 @@ use std::io::{Read, Write};
 
 const TITLE: &str = "title";
 const PRIORITY: &str = "priority";
+const KIND: &str = "kind";
 
 pub fn asked(given: &[String]) -> Result<Option<Asked>, String> {
-    let Some((verb @ (TITLE | PRIORITY), rest)) = given
+    let Some((verb @ (TITLE | PRIORITY | KIND), rest)) = given
         .split_first()
         .map(|(verb, rest)| (verb.as_str(), rest))
     else {
@@ -63,21 +64,22 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         let mut session = Session::open(parts, &host.core)?;
         pinned(&mut session, &signins, asked)?;
         let given = side::Asked::read(&request);
-        let ranks = asked.prompt == PRIORITY;
-        let answer = match ranks {
-            true => side::ranked(&mut session, &given),
-            false => side::named(&mut session, &given, language(asked)),
+        let verb = asked.prompt.as_str();
+        let answer = match verb {
+            PRIORITY => side::ranked(&mut session, &given),
+            KIND => side::sorted(&mut session, &given),
+            _ => side::named(&mut session, &given, language(asked)),
         };
         let answer = answer.unwrap_or_else(|why| {
             warn(&[why]);
             String::new()
         });
-        let title = if ranks { "" } else { &answer };
+        let title = if verb == TITLE { &answer } else { "" };
         let mut told = summary(&session, title, 0, Vec::new());
         if let Value::Object(fields) = &mut told
-            && ranks
+            && verb != TITLE
         {
-            fields.push((PRIORITY.to_string(), text(&answer)));
+            fields.push((verb.to_string(), text(&answer)));
         }
         writeln!(std::io::stdout(), "{}", told.to_json()).map_err(|error| error.to_string())
     })

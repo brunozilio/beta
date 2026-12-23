@@ -5,6 +5,7 @@ pub mod diff;
 pub mod drawing;
 pub mod figures;
 pub mod line;
+pub mod pieces;
 pub mod preview;
 pub mod screens;
 pub mod shell;

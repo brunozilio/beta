@@ -3,7 +3,8 @@ use crate::fixing::spoken_over;
 use crate::flow::Flow;
 use crate::images;
 use crate::issuing::Stage;
-use crate::lanes::{PLAN, lane_of};
+use crate::lanes::{BUILD, PLAN, lane_of};
+use crate::making::made;
 use crate::people::Person;
 use crate::prompts::{LOOK, again, following, implementing, planning};
 use crate::queue::HELD;
@@ -39,7 +40,7 @@ pub struct Work {
 }
 
 impl Work {
-    fn new(kind: Kind, text: String) -> Work {
+    pub(crate) fn new(kind: Kind, text: String) -> Work {
         Work {
             kind,
             text,
@@ -159,7 +160,11 @@ impl Flow {
     }
 
     fn plans(&self, id: &str, (feedback, said): (String, bool)) -> Result<(), String> {
-        self.prepare(id)?;
+        self.readied(id)?;
+        if made(&self.card(id)?).is_some() {
+            self.creates(id, &feedback);
+            return Ok(());
+        }
         self.store.change(id, |card| {
             card.say("column", PLAN);
             card.say("planState", "none");
@@ -192,7 +197,7 @@ impl Flow {
             item,
             ..
         } = work;
-        self.prepare(id)?;
+        self.readied(id)?;
         let card = self.card(id)?;
         let taken = tasks::snapshot(&self.programs, &card, &self.random.uuid());
         let commands = commanded(&words);
@@ -200,7 +205,9 @@ impl Flow {
             if let Ok(taken) = taken {
                 checkpointed(card, &item, &taken);
             }
-            if !commands && card.is("column", "backlog") {
+            if !commands && made(card).is_some() {
+                card.say("column", BUILD);
+            } else if !commands && card.is("column", "backlog") {
                 card.say("column", PLAN);
             }
         });
@@ -228,7 +235,9 @@ impl Flow {
         let card = self.card(id)?;
         let project = self.projects.of(&card);
         let prompt = match card.text("session") {
-            "" => format!("{}\n\n{work}", planning(&card, project.as_ref())),
+            "" if made(&card).is_none() => {
+                format!("{}\n\n{work}", planning(&card, project.as_ref()))
+            }
             _ => work.to_string(),
         };
         self.turn(id, prompt + &self.drawn(&card), &[])

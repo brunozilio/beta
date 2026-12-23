@@ -18,14 +18,20 @@ use toolbox::screens::screen;
 pub const TOOL: &str = "ReviewMap";
 const KEY: &str = "review";
 
-pub fn heard(items: &[Value], event: &Value, folded: &mut Folded) {
-    if text(event, "name") != TOOL || !holds(event.get("ok")) {
-        return;
+pub fn given(items: &[Value], event: &Value, name: &str) -> Option<Value> {
+    if text(event, "name") != name || !holds(event.get("ok")) {
+        return None;
     }
     let tool = items.iter().rev().find(|item| {
-        text(item, "kind") == "tool" && text(item, "name") == TOOL && text(item, "status") == "done"
+        text(item, "kind") == "tool" && text(item, "name") == name && text(item, "status") == "done"
     });
-    folded.review = tool.and_then(|tool| tool.get("input")).cloned();
+    tool.and_then(|tool| tool.get("input")).cloned()
+}
+
+pub fn heard(items: &[Value], event: &Value, folded: &mut Folded) {
+    if let Some(given) = given(items, event, TOOL) {
+        folded.review = Some(given);
+    }
 }
 
 fn texts(all: &[String]) -> Value {

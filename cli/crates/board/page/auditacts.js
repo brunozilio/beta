@@ -147,6 +147,7 @@ const ACTS = {
   "review request changes": () => t("requested changes in the review"),
   "review notes send": () => t("sent the review notes"),
   "review map": () => t("mapped the review"),
+  "task result": () => t("delivered a result"),
   "session start": () => t("started a session"),
   "session resume": () => t("resumed a session"),
   "session end": () => t("ended a session"),

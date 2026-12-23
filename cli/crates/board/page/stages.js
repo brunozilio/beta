@@ -2,6 +2,7 @@ import { FILLED, STAGES, columnsOf } from "./cardview.js";
 import { brandOf } from "./logos.js";
 import { alone, readingName } from "./models.js";
 import { conflicted, delivering, eventOf, cleared, doubts, finishing, fixingOf, inReview, isOpen, merged, pullNext, pullsOf, readingNow, unopened } from "./pulls.js";
+import { made, madeAnchors, madeReach, madeStages } from "./made.js";
 import { ofSquad } from "./squad.js";
 import { t } from "./words.js";
 
@@ -21,6 +22,7 @@ export function stageMark(stage, size = 16) {
 const shipping = (card) => delivering(card) && !inReview(card);
 
 export function reachOf(card) {
+  if (made(card)) return madeReach(card);
   if (card.pull?.state === "MERGED" || shipping(card)) return STAGES.length - 1;
   return Math.max(0, STAGES.findIndex((spec) => spec.id === card.column));
 }
@@ -75,6 +77,7 @@ function lastOf(items, kind, wanted = () => true) {
 export const BRIEF = "brief";
 
 export function anchorsOf(card) {
+  if (made(card)) return madeAnchors(card);
   const items = card.items;
   const plan = items.find((item) => item.kind === "plan");
   const approved = lastOf(items, "verdict", (item) => item.approved);
@@ -86,6 +89,7 @@ export function anchorsOf(card) {
 const pulled = (items, event) => lastOf(items, "pull", (item) => item.event === event)?.id || null;
 
 export function momentOf(card, stageId) {
+  if (made(card)) return madeAnchors(card)[stageId];
   const moments = { ...anchorsOf(card), review: pulled(card.items, "opened"), shipped: pulled(card.items, "merged") || (shipping(card) ? pulled(card.items, "opened") : null) };
   const order = Object.keys(moments);
   return order.slice(order.indexOf(stageId)).map((each) => moments[each]).find(Boolean) || null;
@@ -228,6 +232,7 @@ export function toneOf(card, stage) {
 }
 
 export function stagesOf(card) {
+  if (made(card)) return madeStages(card);
   const reach = reachOf(card);
   const live = liveState(card);
   return STAGES.map((spec, index) => {
@@ -247,10 +252,11 @@ export function neighbours(state, id) {
 }
 
 export function changed(card, doc) {
-  return Boolean(card?.worktree && doc?.diff && card.pull?.state !== "MERGED");
+  return Boolean(!made(card) && card?.worktree && doc?.diff && card.pull?.state !== "MERGED");
 }
 
 export function reviewState(card, doc) {
+  if (made(card)) return "none";
   if (changed(card, doc)) return "ready";
   if (reachOf(card) === STAGES.length - 1) return "over";
   if (!card.worktree || typeof doc?.diff === "string") return "none";

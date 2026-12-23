@@ -1,0 +1,42 @@
+import { h, icon } from "./dom.js";
+import { t } from "./words.js";
+
+export function openBox({ label, move = () => null, gone = () => null }) {
+  const before = document.activeElement;
+  const panel = h("div.rv-box-panel");
+  const bar = h("div.rv-box-bar");
+  const close = h("button.icon-btn.rv-box-close", { type: "button", "aria-label": t("Close"), "data-tip": t("Close"), "data-keys": "Esc", onclick: () => shut() }, icon("x"));
+  const box = h("div.rv-box", { role: "dialog", "aria-modal": "true", "aria-label": label }, close, panel, bar);
+  box.addEventListener("pointerdown", (event) => event.target === box && shut());
+
+  function key(event) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const moves = { ArrowLeft: -1, ArrowRight: 1 };
+    if (moves[event.key] && document.activeElement?.tagName === "VIDEO") return;
+    if (event.key === "Escape") shut();
+    else if (moves[event.key]) move(moves[event.key]);
+    else if (event.key === "Tab") {
+      const stops = [...box.querySelectorAll("button, video")];
+      const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (document.activeElement !== edge && box.contains(document.activeElement)) return;
+      stops[event.shiftKey ? stops.length - 1 : 0].focus();
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  function shut() {
+    window.removeEventListener("keydown", key, true);
+    box.remove();
+    gone();
+    if (before?.isConnected) before.focus({ preventScroll: true });
+  }
+
+  function show() {
+    window.addEventListener("keydown", key, true);
+    document.body.append(box);
+    close.focus();
+  }
+
+  return { panel, bar, show, shut };
+}

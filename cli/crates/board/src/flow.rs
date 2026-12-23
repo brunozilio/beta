@@ -7,6 +7,7 @@ use crate::due::Errands;
 use crate::issuing::{self, Stage};
 use crate::lanes::Lanes;
 use crate::machine::{Programs, now};
+use crate::making::made;
 use crate::opinion::Readers;
 use crate::people::Person;
 use crate::projects::{Projects, kept};
@@ -173,10 +174,14 @@ impl Flow {
 
     pub(crate) fn finished(&self, id: &str, ended: &Ended) -> Result<(), String> {
         self.mapped(id, ended);
+        self.shelved(id, ended);
         self.delivery.measure(self, id)?;
         let result = ended.folded.result.as_deref();
         self.noted_replies(id, &ended.folded.replies);
         let kept = self.remember(id, &ended.folded.facts);
+        if ended.ok && self.resorted(id, ended) {
+            return kept;
+        }
         if ended.ok && self.drained(id) {
             return kept;
         }
@@ -189,6 +194,10 @@ impl Flow {
         kept?;
         let card = self.card(id)?;
         if !ended.ok || matches!(card.text("state"), "running" | "waiting") {
+            return Ok(());
+        }
+        if made(&card).is_some() {
+            self.presented(&card);
             return Ok(());
         }
         if card.is("column", "planning") && !card.is("planState", "pending") {

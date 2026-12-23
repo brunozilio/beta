@@ -1,4 +1,5 @@
 import { h, replace } from "./dom.js";
+import { made } from "./made.js";
 import { delivering } from "./pulls.js";
 import { keepFocus } from "./reviewstep.js";
 import { reviewSteps } from "./reviewsteps.js";
@@ -89,7 +90,7 @@ export function createStages({ read, reading, onStage, onStep, models = null, mo
     reading.refresh(card);
     const stages = navOf({ card, doc, look, reading });
     modes?.paint();
-    const beside = new Map(stages.map((stage) => [stage.id, models?.of(stage.id) || null]));
+    const beside = new Map(stages.map((stage) => [stage.id, (made(card) && stage.id !== "build" ? null : models?.of(stage.id)) || null]));
     const whole = (models?.key() || "") + JSON.stringify(stages, (key, value) => (key === "files" ? undefined : value));
     if (whole === drawn) return;
     drawn = whole;

@@ -1,4 +1,4 @@
-use super::{About, Asked, NAMER, PRIORITIZER, asking, read, seen, within};
+use super::{About, Asked, NAMER, PRIORITIZER, SORTER, asking, read, seen, within};
 
 fn about(project: &str, repositories: &[&str]) -> About {
     About {
@@ -28,6 +28,14 @@ fn the_title_and_the_priority_are_asked_for_apart() {
     assert_eq!(asking(""), NAMER);
     assert!(asking("Portuguese").contains("write the title in Portuguese"));
     assert!(!NAMER.contains("priority") && !PRIORITIZER.contains("title"));
+}
+
+#[test]
+fn what_a_task_asks_for_is_a_question_of_its_own_that_leans_to_code() {
+    assert!(SORTER.contains("not sure, answer code"));
+    assert!(!SORTER.contains("title") && !SORTER.contains("priority"));
+    let kind = read(r#"{"kind": "video"}"#, "kind");
+    assert_eq!(kind.as_deref(), Some("video"));
 }
 
 #[test]

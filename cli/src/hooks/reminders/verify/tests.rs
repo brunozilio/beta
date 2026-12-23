@@ -39,6 +39,16 @@ fn a_command_run_after_the_last_change_is_enough() {
 }
 
 #[test]
+fn a_result_the_board_checked_as_it_was_delivered_needs_no_build() {
+    let bed = Bed::default();
+    let ctx = bed.ctx();
+    let verify = Verify::default();
+    verify.after(&ctx, &past("Write", "{}", true), true);
+    verify.after(&ctx, &past("TaskResult", "{}", true), true);
+    assert_eq!(verify.stopping(&ctx, "Done."), None);
+}
+
+#[test]
 fn nothing_changed_by_the_main_agent_is_never_sent_back() {
     let bed = Bed::default();
     let ctx = bed.ctx();

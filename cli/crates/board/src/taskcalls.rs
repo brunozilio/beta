@@ -6,6 +6,7 @@ use crate::guarding::{WORKING, free};
 use crate::images;
 use crate::lanes::queued;
 use crate::lines;
+use crate::making::{self, made};
 use crate::pulls;
 use crate::resuming::{CARRY_ON, building};
 use crate::routes::{Call, Told, dialog, refuse};
@@ -52,6 +53,7 @@ impl Board {
         self.flow.store.remove(call.id);
         self.flow.runner.agents.forget(call.id);
         images::forget(&self.flow.data, call.id);
+        making::forget(&self.flow.data, call.id);
         Ok(object(vec![("ok", Value::Bool(true))]))
     }
 
@@ -78,6 +80,9 @@ impl Board {
 
     fn delivered(&self, call: &Call, card: &Card) -> Told {
         free(card)?;
+        if made(card).is_some() {
+            return Err(refuse(409, making::NO_PULL));
+        }
         let claim = self.flow.store.change(call.id, claimed).flatten();
         let claim = claim.ok_or_else(|| refuse(409, WORKING))?;
         if skipped(card) {

@@ -1,8 +1,10 @@
+import { made, roundsOf } from "./made.js";
 import { merged } from "./pulls.js";
 
 const SLIDE = { duration: 250, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
 
 export function asideOf(card, doc) {
+  if (made(card)) return roundsOf(card).length ? "piece" : "";
   if (!card || merged(card)) return "";
   if (card.worktree && doc.diff) return "files";
   if (card.worktree && doc.diff === null && (doc.diffError || Number(card.added) + Number(card.removed) > 0)) return "files";
