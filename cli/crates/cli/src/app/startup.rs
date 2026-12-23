@@ -1,7 +1,8 @@
-use super::begin::{begin, shown};
+use super::begin::{begin, proxy_note, shown};
 use super::front::{front, opened};
 use super::launching::{launchers, offered};
 use super::phone::{Phone, Started};
+use super::reacher::computer_for;
 use super::workspace::{Prepared, session};
 use super::{Hub, Repl};
 use builtin::hooks::{compaction, guardrails, prompted};
@@ -20,7 +21,6 @@ use std::io::IsTerminal;
 use std::path::Path;
 use std::sync::Arc;
 use telemetry::Exporter;
-use words::tr;
 
 pub(crate) use super::machine::{home, platform, speak, stores};
 
@@ -117,29 +117,6 @@ pub fn languages(parts: &mut Parts, servers: lsp::Servers, bundles: Vec<Bundle>)
     languages
 }
 
-fn proxy_note(held: &[String], home: &str) -> Option<String> {
-    let names = held.join(", ");
-    let quoted: Vec<String> = held.iter().map(|name| format!("\"{name}\"")).collect();
-    let quoted = quoted.join(", ");
-    (!held.is_empty()).then(|| {
-        if held.len() == 1 {
-            tr!(
-                "commands start without {} because its address holds a user and password; list {} under \"environment\" in {}/config.json to pass it",
-                names,
-                quoted,
-                home
-            )
-        } else {
-            tr!(
-                "commands start without {} because their addresses hold a user and password; list {} under \"environment\" in {}/config.json to pass them",
-                names,
-                quoted,
-                home
-            )
-        }
-    })
-}
-
 pub fn tracer<'a>(
     store: &dyn Store,
     http: &'a dyn Http,
@@ -214,12 +191,12 @@ fn trusting(
 fn reached<'s>(
     screen: &'s crate::screen::Screen<ui::terminal::Out>,
     machine: &'s local::Machine,
-    home: &str,
+    home_at: &str,
 ) -> (
     crate::screen::Announced<'s, ui::terminal::Out>,
     crate::screen::Reach<'s, ui::terminal::Out>,
 ) {
-    let home = home.to_string();
+    let home = home_at.to_string();
     let reach = screen.reach(
         &machine.http,
         Box::new(move || {
@@ -230,6 +207,7 @@ fn reached<'s>(
             commands::mind::runs(section)
         }),
     );
+    crate::mind::begin(Path::new(home_at));
     (screen.announced(&machine.browser), reach)
 }
 
@@ -273,7 +251,8 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
     };
     let services = services(&prepared, &host, loaded.signers)?;
     let plugged = (loaded.providers, &loaded.brought);
-    let opened = session(plugged, &services, &host, (&prepared, Some(&launchers)))?;
+    let kept = (&prepared, Some(&launchers), computer_for(&screen, started));
+    let opened = session(plugged, &services, &host, kept)?;
     screen.follow(opened.mode.index());
     screen.remember_in(opened.mode.always(), &host.home);
     let remote = Phone::new(&screen, &host.home, started);
@@ -283,7 +262,6 @@ pub(super) fn open(loaded: super::plugins::Loaded, started: Started) -> Result<(
     let problems = [loaded.problems, opened.problems.clone()];
     let opened = opened.started(services, loaded.catalog);
     let voice = screen.voice(&host.home);
-    crate::mind::begin(Path::new(&host.home));
     let mut app = App::new(&screen, &host, (&Hub, &remote, &shelf), opened, interactive);
     app.voice = &voice;
     let problems = offered(&mut app, &launchers.1, (&prepared, problems));

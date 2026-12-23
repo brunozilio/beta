@@ -281,3 +281,5 @@ Execute model effort set to {}	Impegno del modello di esecuzione impostato su {}
 {} model effort	Impegno del modello {}
 {} model effort set to {}	Impegno del modello {} impostato su {}
 the agent's own effort	l'impegno proprio dell'agente
+The agent can see and drive applications on the computer you type from, on macOS or Linux with X11. It asks you, application by application, on your own terminal, and works in the background unless you allow your pointer and keyboard.	L’agente può vedere e usare le applicazioni del computer da cui scrivi, su macOS o Linux con X11. Ti chiede il permesso, applicazione per applicazione, nel tuo terminale, e lavora in background a meno che tu non consenta puntatore e tastiera.
+how the agent uses your computer	come l’agente usa il tuo computer

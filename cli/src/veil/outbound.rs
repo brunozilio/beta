@@ -15,6 +15,7 @@ const SERVICES: [&str; 4] = [
     "ConnectorAttach",
 ];
 const BATCH: &str = "browser_batch";
+const TYPED: [&str; 4] = ["type", "key", "write_clipboard", "computer_batch"];
 const SHELL: &str = "Bash";
 const WRITERS: [&str; 3] = ["Write", "Edit", "NotebookEdit"];
 
@@ -165,6 +166,7 @@ impl Hook for Outbound {
         };
         let network = attempt.tool == BATCH
             || WEB.contains(&attempt.tool)
+            || TYPED.contains(&attempt.tool)
             || SERVICES.contains(&attempt.tool);
         Ok(match attempt.tool {
             SHELL => shelled(&self.0, attempt),

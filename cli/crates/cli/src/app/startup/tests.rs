@@ -1,4 +1,4 @@
-use super::proxy_note;
+use crate::app::begin::proxy_note;
 use crate::app::workspace::environment;
 use sdk::ports::Shell;
 

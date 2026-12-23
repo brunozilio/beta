@@ -51,5 +51,38 @@ impl Hook for Guest {
     }
 }
 
+const ALONE: &str = "The computer is only driven while the person asks: nothing that starts by itself may use it. Go on without the computer.";
+
+struct Unattended(Arc<Trail>);
+
+pub fn unattended(trail: &Arc<Trail>) -> Box<dyn Hook> {
+    Box::new(Unattended(Arc::clone(trail)))
+}
+
+fn alone(by: &By) -> Option<&'static str> {
+    UNATTENDED.contains(&by.via).then_some(ALONE)
+}
+
+impl Hook for Unattended {
+    fn name(&self) -> &str {
+        "computer unattended"
+    }
+
+    fn event(&self) -> &str {
+        "PreToolUse"
+    }
+
+    fn tools(&self) -> Option<Vec<&str>> {
+        Some(computer::NAMES.to_vec())
+    }
+
+    fn run(&self, _ctx: &HookCtx, _event: &Event) -> Result<HookResult, String> {
+        Ok(HookResult {
+            block: alone(&self.0.by()).map(str::to_string),
+            ..HookResult::default()
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests;

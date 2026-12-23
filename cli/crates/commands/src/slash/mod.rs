@@ -5,6 +5,7 @@ mod browser;
 mod btw;
 mod clear;
 mod compact;
+mod computer;
 mod config;
 mod connect;
 mod consent;

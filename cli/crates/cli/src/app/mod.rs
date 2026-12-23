@@ -14,6 +14,7 @@ pub(crate) mod machine;
 mod paired;
 pub(crate) mod phone;
 pub mod plugins;
+mod reacher;
 mod relayed;
 mod repl;
 pub mod sandbox;

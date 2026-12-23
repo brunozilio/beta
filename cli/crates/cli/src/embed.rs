@@ -84,7 +84,7 @@ pub(crate) fn assembled<'a>(
         (loaded.providers.clone(), &loaded.brought),
         &services,
         host,
-        (prepared, None),
+        (prepared, None, None),
     )?;
     let shelf = Shelf::new(&host.home, loaded.plugged.clone(), loaded.sign_ins.clone())
         .with_roles(loaded.brought.roles.clone())

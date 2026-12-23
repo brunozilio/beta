@@ -3,7 +3,11 @@ use crate::hooks::guardrails::commands::{all, program, verb};
 use json::Value;
 use sdk::{Past, ToolCtx};
 
-const OUTSIDE: [&str; 11] = [
+const OUTSIDE: [&str; 15] = [
+    "screenshot",
+    "zoom",
+    "read_clipboard",
+    "computer_batch",
     "ConnectorGet",
     "WebFetch",
     "WebSearch",

@@ -2,6 +2,30 @@ use super::Repl;
 use super::farewell;
 use super::phone::{self, Phone, Started};
 use ui::terminal::Out;
+use words::tr;
+
+pub(super) fn proxy_note(held: &[String], home: &str) -> Option<String> {
+    let names = held.join(", ");
+    let quoted: Vec<String> = held.iter().map(|name| format!("\"{name}\"")).collect();
+    let quoted = quoted.join(", ");
+    (!held.is_empty()).then(|| {
+        if held.len() == 1 {
+            tr!(
+                "commands start without {} because its address holds a user and password; list {} under \"environment\" in {}/config.json to pass it",
+                names,
+                quoted,
+                home
+            )
+        } else {
+            tr!(
+                "commands start without {} because their addresses hold a user and password; list {} under \"environment\" in {}/config.json to pass them",
+                names,
+                quoted,
+                home
+            )
+        }
+    })
+}
 
 pub(super) fn shown(started: Started, proxy: Option<String>, problems: Vec<String>) -> Vec<String> {
     let held = phone::held();

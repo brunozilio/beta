@@ -8,6 +8,12 @@ fn by(id: &str, via: &'static str) -> By {
 }
 
 #[test]
+fn nothing_that_starts_by_itself_drives_the_computer() {
+    assert!(super::alone(&By::itself("agent", "agent")).is_some());
+    assert!(super::alone(&By::owner("web")).is_none());
+}
+
+#[test]
 fn only_the_person_whose_browser_it_is_has_the_agent_use_it() {
     assert_eq!(refused("ana", &by("ana", "web")), None);
     assert!(refused("ana", &by("bia", "web")).is_some());
