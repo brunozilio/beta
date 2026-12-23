@@ -104,6 +104,14 @@ fn an_opened_application_gets_the_keys_and_its_new_window_is_on_top() {
 }
 
 #[test]
+fn opening_an_application_raises_its_window_and_not_its_menu() {
+    let (mut desk, _log) = approved(r#"["Editor"]"#);
+    call(&mut desk, "right_click", r#"{"coordinate":[10,10]}"#).unwrap();
+    call(&mut desk, "open_application", r#"{"app":"Editor"}"#).unwrap();
+    assert_eq!(desk.focus, Some(2));
+}
+
+#[test]
 fn a_batch_runs_in_order_and_stops_at_the_first_failure() {
     let (mut desk, log) = approved(r#"["Editor"]"#);
     let input = r#"{"actions":[{"action":"type","text":"a"},{"action":"left_click","coordinate":[300,200]},{"action":"type","text":"b"}]}"#;

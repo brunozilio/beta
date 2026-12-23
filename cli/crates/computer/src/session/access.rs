@@ -155,7 +155,7 @@ impl Desk {
         let windows = self.visible()?;
         let found = windows
             .iter()
-            .find(|window| window.app.eq_ignore_ascii_case(&app.id));
+            .find(|window| window.owner.is_none() && window.app.eq_ignore_ascii_case(&app.id));
         let Some(window) = found else {
             self.desktop.launch(&app)?;
             self.focus = None;
