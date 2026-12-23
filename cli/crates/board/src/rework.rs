@@ -6,10 +6,11 @@ use crate::resuming::building;
 use crate::starting::starts;
 use crate::store::Store;
 use crate::tasks::{self, trees_of};
-use crate::value::{object, set, string, text};
+use crate::value::{holds, object, set, string, text, within};
 use json::Value;
 
 const KEPT: &str = "rework";
+const WORKED: &str = "worked";
 const REVIEW: &str = "review";
 const DONE: &str = "done";
 
@@ -46,7 +47,25 @@ fn merged(card: &Card) -> bool {
     pulls.peek().is_some() && pulls.all(|pull| text(pull, "state") == "MERGED")
 }
 
+pub fn worked(store: &Store, id: &str, well: bool) {
+    store.changed((id, false), |card| {
+        if let Some(held) = within(&mut card.0, KEPT).filter(|held| **held != Value::Null) {
+            set(held, WORKED, Value::Bool(well));
+        }
+    });
+}
+
+fn has_worked(card: &Card) -> bool {
+    record(card).is_some_and(|held| holds(held.get(WORKED)))
+}
+
+pub fn ended(store: &Store, programs: &Programs, id: &str) -> bool {
+    let due = store.get(id).is_some_and(|card| has_worked(&card));
+    due && returns(store, programs, id)
+}
+
 pub fn departs(store: &Store, programs: &Programs, id: &str) {
+    worked(store, id, false);
     let Some(card) = store.get(id).filter(leaves) else {
         return;
     };
@@ -65,9 +84,9 @@ pub fn departs(store: &Store, programs: &Programs, id: &str) {
     });
 }
 
-pub fn returns(store: &Store, programs: &Programs, id: &str) {
+pub fn returns(store: &Store, programs: &Programs, id: &str) -> bool {
     let Some(card) = store.get(id).filter(returning) else {
-        return;
+        return false;
     };
     let back = match left_done(&card) {
         false => Some(REVIEW),
@@ -77,15 +96,17 @@ pub fn returns(store: &Store, programs: &Programs, id: &str) {
             (print(&tasks::changes(programs, &card)) == seen).then_some(DONE)
         }
     };
-    store.change(id, |card| {
+    let done = store.change(id, |card| {
         if !returning(card) {
-            return;
+            return false;
         }
         match back {
             Some(column) => card.say("column", column),
             None => forgotten(card),
         }
+        true
     });
+    done == Some(true)
 }
 
 #[cfg(test)]

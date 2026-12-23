@@ -124,6 +124,42 @@ fn a_message_queued_meanwhile_is_worked_on_before_the_task_goes_back() {
 }
 
 #[test]
+fn a_command_queued_meanwhile_does_not_keep_the_task_in_build() {
+    let task = Task::delivered("reworked-queued-command");
+    task.told("dawdle");
+    task.reaches_while_running("working");
+    task.told("/model b:two");
+    task.released();
+    task.reaches("review", "idle");
+    assert!(task.folder.read("log").contains("/model b:two"));
+}
+
+#[test]
+fn a_command_after_a_failed_turn_leaves_the_task_in_build() {
+    let task = Task::delivered("reworked-failed-command");
+    task.told("stumble");
+    task.reaches("working", "failed");
+    task.told("/model b:two");
+    task.reaches("working", "idle");
+}
+
+#[test]
+fn a_background_agent_that_changes_a_done_task_with_no_pull_request_takes_it_to_review() {
+    let Bench { folder, board } = bench("reworked-carried-done");
+    let id = built(&folder, &board);
+    board
+        .flow
+        .store
+        .change(&id, |card| card.say("column", "done"));
+    let task = Task { folder, board, id };
+    task.told("/reawaken");
+    task.reaches_while_running("working");
+    task.edits();
+    task.released();
+    task.reaches("review", "idle");
+}
+
+#[test]
 fn a_command_moves_nothing() {
     let task = Task::delivered("reworked-command");
     task.told("/dawdle");

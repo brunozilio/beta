@@ -183,16 +183,17 @@ impl Flow {
         if ended.ok && self.resorted(id, ended) {
             return kept;
         }
+        if ended.ok && (ended.line == CARRIED || !commanded(&ended.line)) {
+            rework::worked(&self.store, id, true);
+        }
         if ended.ok && self.drained(id) {
             return kept;
         }
-        if ended.ok && (ended.line == CARRIED || !commanded(&ended.line)) {
-            rework::returns(&self.store, &self.programs, id);
-        }
+        let back = ended.ok && rework::ended(&self.store, &self.programs, id);
         if ended.line == CARRIED {
             return self.carried(id);
         }
-        if commanded(&ended.line) && result.is_none_or(str::is_empty) {
+        if !back && commanded(&ended.line) && result.is_none_or(str::is_empty) {
             return kept;
         }
         kept?;

@@ -106,8 +106,13 @@ impl Flow {
                     false => Ok(()),
                 }
             }
-            false if reviews(&card) && card.is("state", "idle") => self.begin_review(id),
-            false => Ok(()),
+            false => {
+                let built = card.is("column", "working") && card.is("planState", "accepted");
+                match card.is("state", "idle") && (built || reviews(&card)) {
+                    true => self.begin_review(id),
+                    false => Ok(()),
+                }
+            }
         }
     }
 
