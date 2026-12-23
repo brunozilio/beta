@@ -78,6 +78,11 @@ pub trait Files: Send + Sync {
     fn real(&self, path: &str) -> String {
         path.to_string()
     }
+    fn alone(&self, path: &str, _wait_ms: u64, _work: &mut dyn FnMut()) -> Result<bool, String> {
+        Err(format!(
+            "this file system cannot hold {path} for one program at a time; use one that stores files on this machine"
+        ))
+    }
     fn links(&self, path: &str) -> Result<u64, String> {
         Err(format!(
             "this file system cannot say how many names {path} has; use one that stores files on this machine"
@@ -243,6 +248,11 @@ pub trait Vault: Send + Sync {
 
     fn renew(&self, name: &str, value: &json::Value) -> Result<(), String> {
         self.put(name, Some(value))
+    }
+
+    fn alone(&self, _name: &str, work: &mut dyn FnMut()) -> Result<(), String> {
+        work();
+        Ok(())
     }
 }
 

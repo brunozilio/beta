@@ -2,9 +2,12 @@ use super::codec::{config_json, holds_secret};
 use super::lent::{KEY_VARIABLE, TOKEN_VARIABLE};
 use super::{Listed, kept, lent, stored};
 use json::Value;
+use sdk::credentials::renewed;
 use sdk::ports::{Environment, Vault};
-use sdk::{Config, Credentials, Instance, Provider, Settings};
+use sdk::{Config, Credentials, Instance, Provider, Renew, Renewal, Settings};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+const UNRUN: &str = "the sign-in was not renewed; try again";
 
 #[derive(Clone)]
 pub struct Signins<'a> {
@@ -17,6 +20,7 @@ struct Held<'a> {
     settings: Option<Value>,
     migrated: bool,
     state: Mutex<State>,
+    renewing: Mutex<()>,
 }
 
 #[derive(Default)]
@@ -60,6 +64,7 @@ impl<'a> Signins<'a> {
                 stored,
                 ..State::default()
             }),
+            renewing: Mutex::new(()),
         };
         Ok(Signins {
             held: Arc::new(held),
@@ -247,5 +252,18 @@ impl Credentials for Signed<'_> {
 
     fn put(&self, config: &Config) -> Result<(), String> {
         self.signins.keep(&self.id, config)
+    }
+
+    fn renewed(&self, refused: &Config, renew: Renew) -> Result<Renewal, String> {
+        let held = &self.signins.held;
+        if self.signins.lent(&self.id) {
+            let _one = held.renewing.lock().unwrap_or_else(PoisonError::into_inner);
+            return renewed(self, refused, renew);
+        }
+        let mut done = None;
+        kept::alone(held.vault, &self.id, &mut || {
+            done = Some(renewed(self, refused, renew));
+        })?;
+        done.unwrap_or_else(|| Err(UNRUN.to_string()))
     }
 }

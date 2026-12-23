@@ -48,3 +48,8 @@ name the folder to add: /add-dir <folder>	informe a pasta a adicionar: /add-dir 
 {} is not a folder; name a folder that exists	{} não é uma pasta; informe uma pasta que exista
 {} is already inside the workspace {}	{} já está dentro do workspace {}
 {} is already part of the workspace	{} já faz parte do workspace
+The sign-in could not be renewed: {}	Não foi possível renovar o acesso: {}
+The sign-in was renewed but could not be kept, so another session may ask you to sign in again: {}	O acesso foi renovado, mas não foi possível guardá-lo; outra sessão pode pedir para você entrar de novo: {}
+this account was disconnected meanwhile; connect it again	esta conta foi desconectada enquanto isso; conecte-a de novo
+another session has been renewing this sign-in for too long; try again	outra sessão está renovando este acesso há tempo demais; tente de novo
+the sign-in was not renewed; try again	o acesso não foi renovado; tente de novo

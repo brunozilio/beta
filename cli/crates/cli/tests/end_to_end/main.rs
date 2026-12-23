@@ -14,6 +14,7 @@ mod metrics;
 mod mock;
 mod print;
 mod records;
+mod renewing;
 mod resuming;
 mod scenarios;
 mod telemetry;

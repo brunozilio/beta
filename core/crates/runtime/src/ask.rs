@@ -1,22 +1,23 @@
 use crate::fold::{Fold, Reply};
 use crate::frames::Framer;
 use crate::held::held;
+use crate::renewal::{Renewals, unkept};
 use crate::shape::{Shape, sent};
 use sdk::ports::Head;
 use sdk::{
-    Config, Ctx, EncodeInput, Front, Kind, Model, Provider, Refusal, Refused, Request, Retry, Show,
-    State, TokenAnswer, Tokens, Turn,
+    Config, Credentials, Ctx, EncodeInput, Front, Kind, Model, Provider, Refusal, Refused, Request,
+    Retry, Show, State, Turn,
 };
 use std::sync::Mutex;
 
 const RETRIES: u32 = 3;
 const LONGEST_WAIT: u64 = 30;
 const REFUSED_BODY: usize = 64 * 1024;
-const NO_RENEWAL: &str = "this sign-in cannot be renewed; sign in again";
 const ENDED_EARLY: &str = "the answer stopped before it finished; send the message again";
 
 pub struct Link<'a> {
     pub provider: &'a dyn Provider,
+    pub credentials: &'a dyn Credentials,
     pub ctx: &'a Ctx<'a>,
     pub model: Option<&'a Model>,
     pub shape: Option<&'a dyn Shape>,
@@ -39,7 +40,7 @@ pub fn ask(link: &Link, config: &Mutex<Config>, turn: &Turn, front: &dyn Front) 
         Err(reason) => return answered(Err(Refusal::from(reason)), Vec::new()),
     };
     let mut waits = 0;
-    let mut renewed = false;
+    let mut renewals = Renewals::default();
     let mut retries = Vec::new();
     loop {
         let current = held(config).clone();
@@ -50,9 +51,8 @@ pub fn ask(link: &Link, config: &Mutex<Config>, turn: &Turn, front: &dyn Front) 
         let refusal = failure.refusal;
         let at_ms = link.ctx.clock.now_ms();
         let again = match refusal.kind {
-            Kind::Unauthorized if !renewed => {
-                renewed = true;
-                renew(link, config).is_ok()
+            Kind::Unauthorized if renewals.open() => {
+                renew(link, (config, &current), &mut renewals, front)
             }
             Kind::Overloaded | Kind::Network if !failure.streamed && waits < RETRIES => {
                 waits += 1;
@@ -95,26 +95,30 @@ fn pause(link: &Link, refusal: &Refusal, waits: u32, front: &dyn Front) -> bool 
     true
 }
 
-fn renew(link: &Link, config: &Mutex<Config>) -> Result<(), String> {
-    let previous = held(config).auth.clone().ok_or(NO_RENEWAL)?;
-    let tokens = renewed(link.provider, link.ctx, &previous)?;
-    held(config).auth = Some(tokens);
-    Ok(())
-}
-
-pub fn renewed(provider: &dyn Provider, ctx: &Ctx, previous: &Tokens) -> Result<Tokens, String> {
-    let session = provider.session().ok_or(NO_RENEWAL)?;
-    let form = session.refresh(ctx, previous).ok_or(NO_RENEWAL)?;
-    let mut headers = vec![("content-type".to_string(), form.content_type.to_string())];
-    headers.extend(form.headers.iter().cloned());
-    let reply = ctx.http.post(&form.url, &headers, &form.body)?;
-    let answer = TokenAnswer {
-        status: reply.status,
-        body: &reply.body,
-        previous: Some(previous),
-        now_ms: ctx.clock.now_ms(),
-    };
-    session.tokens(ctx, &answer)
+fn renew(
+    link: &Link,
+    (config, refused): (&Mutex<Config>, &Config),
+    renewals: &mut Renewals,
+    front: &dyn Front,
+) -> bool {
+    if refused.auth.is_none() {
+        return false;
+    }
+    match renewals.renew((link.provider, link.credentials), link.ctx, refused) {
+        Ok(renewal) => {
+            if let Some(why) = &renewal.unkept {
+                front.show(&Show::Note(&unkept(why)));
+            }
+            *held(config) = renewal.config;
+            true
+        }
+        Err(why) => {
+            front.show(&Show::Note(&format!(
+                "The sign-in could not be renewed: {why}"
+            )));
+            false
+        }
+    }
 }
 
 fn base_of(link: &Link, config: &Config) -> String {

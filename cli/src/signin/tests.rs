@@ -172,3 +172,28 @@ fn a_token_renewed_by_another_session_is_the_one_the_next_call_uses() {
         "r2"
     );
 }
+
+#[test]
+fn a_lent_sign_in_is_renewed_once_by_many_threads_and_only_in_memory() {
+    let (vault, env) = (Shelf::default(), Memory::default());
+    env.set_var("LINES_TOKEN", "old");
+    let config = parsed(r#"{"settings":{"lines":{"token_variable":"LINES_TOKEN"}}}"#);
+    let signins = Signins::load(config.as_ref(), &vault, &env).unwrap();
+    let lines = signins.instance(Arc::new(Lines)).unwrap();
+    let renewals = std::sync::atomic::AtomicUsize::new(0);
+    let renew = |_: &Config| {
+        renewals.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        Ok(token("new"))
+    };
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                let found = lines.credentials.renewed(&token("old"), &renew);
+                assert!(found.is_ok_and(|found| found.config.access_token() == "new"));
+            });
+        }
+    });
+    assert_eq!(renewals.into_inner(), 1);
+    assert_eq!(vault.get("provider:lines"), Ok(None));
+}

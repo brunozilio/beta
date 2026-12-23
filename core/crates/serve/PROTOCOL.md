@@ -161,7 +161,7 @@ Each provider instance is called as the wire protocol calls a provider (`core/cr
 
 ### `credentials.get`, `credentials.put`
 
-`{"session", "provider"}` answers the provider's sign-in (`Config`: `api_key`, `base_url`, `method`, `auth`) or null; `put` adds `config` after the engine renewed it. A provider declared with `session` renews an expired sign-in: on the first refusal as unauthorized (or a status `session.retries_after_refresh` names) the engine asks `session.refresh` (`{"previous": Tokens}`, answered with the `Form` to post, or null when it cannot), posts it itself, hands the answer to `session.tokens` (`{"status", "body", "previous", "now_ms"}`, answered with the new `Tokens`), sends the turn again with them and keeps them with `credentials.put`.
+`{"session", "provider"}` answers the provider's sign-in (`Config`: `api_key`, `base_url`, `method`, `auth`) or null; `put` adds `config` as soon as the engine renewed it. Before renewing, the engine asks `get` again and uses what it answers when the token changed meanwhile, so a channel whose sessions share an account answers the newest one. A provider declared with `session` renews an expired sign-in: on the first refusal as unauthorized (or a status `session.retries_after_refresh` names) the engine asks `session.refresh` (`{"previous": Tokens}`, answered with the `Form` to post, or null when it cannot), posts it itself, hands the answer to `session.tokens` (`{"status", "body", "previous", "now_ms"}`, answered with the new `Tokens`), sends the turn again with them and keeps them with `credentials.put`.
 
 ### `approve`
 
