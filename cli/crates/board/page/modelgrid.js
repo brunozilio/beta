@@ -126,7 +126,7 @@ function createRow(tier, now, choose, usual) {
     const first = [standard, ...(tier === "review" ? [none] : []), ...(usual && now().shared?.[tier] ? [forget] : [])];
     const rows = modelRows(now().models, chosen.model === OFF ? "" : chosen.model, "").map((row) => ({ ...row, on: row.on && chosen.own }));
     const groups = [...(tier === "main" ? [] : [{ items: first }]), ...modelGroups(rows, (value) => pick({ model: value }))];
-    toggleMenu({ anchor: model, side: "auto", label: `${name}, ${t("Model")}`, width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…"), groups });
+    toggleMenu({ anchor: model, side: "auto", label: `${name}, ${t("Model")}`, title: `${t("Model")} · ${name}`, width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…"), groups });
   }
 
   paint();
