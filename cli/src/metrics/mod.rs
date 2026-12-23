@@ -28,6 +28,7 @@ pub struct Metrics {
     pub compactions: u64,
     pub seen: Seen,
     pub helpers: Seen,
+    pub agents: Vec<(String, u64)>,
     pub turns: Vec<Turn>,
 }
 
@@ -83,6 +84,7 @@ pub fn gather(store: &JsonFiles, scope: &Scope) -> Metrics {
             metrics.seen.merge(Seen::read(&messages));
         }
         for done in helped {
+            added(&mut metrics.agents, vec![(done.agent, 1)]);
             metrics.helpers.merge(done.seen.clone());
             metrics.seen.merge(done.seen);
         }
@@ -116,6 +118,7 @@ impl Seen {
             *sum += more;
         }
         added(&mut self.tools, other.tools);
+        added(&mut self.skills, other.skills);
         added(&mut self.blocked, other.blocked);
         self.commits.extend(other.commits);
         self.pulls.extend(other.pulls);

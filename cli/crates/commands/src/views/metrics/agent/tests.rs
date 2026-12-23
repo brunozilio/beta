@@ -34,6 +34,7 @@ fn the_agent_tab_shows_rates_over_the_tasks_and_calls_it_counted() {
             visible: 100,
             ..Seen::default()
         },
+        agents: Vec::new(),
         turns: Vec::new(),
     };
     let shown = lines(&metrics).join("\n");
