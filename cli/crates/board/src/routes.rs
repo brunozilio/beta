@@ -1,4 +1,3 @@
-use crate::audit;
 use crate::board::Board;
 use crate::bounds;
 use crate::card::{COLUMNS, Card, EFFORTS};
@@ -111,17 +110,6 @@ impl Board {
             ("jql", string(self.settings().jql)),
             ("added", figure(added)),
         ]))
-    }
-
-    fn audited(&self, call: &Call) -> Told {
-        let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
-        let filter = audit::Filter::asked(call.query).map_err(|why| refuse(400, &why))?;
-        if asked(call.query, "counts").is_some() {
-            let spans = audit::Spans::asked(call.query).map_err(|why| refuse(400, &why))?;
-            return Ok(audit::counts(&self.ledger, &file, (&filter, &spans))?);
-        }
-        let before = asked(call.query, "before").and_then(|at| at.parse().ok());
-        Ok(audit::page(&self.ledger, &file, (before, &filter))?)
     }
 
     pub(crate) fn call(&self, call: &Call) -> Told {
