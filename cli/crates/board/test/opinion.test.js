@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
-import { opinionView, outdated, readerOf, readerPick, waitingOf } from "../page/opinion.js";
+import { againWith, keepAgain, opinionView, outdated, readerOf, readerPick, waitingOf } from "../page/opinion.js";
 import { named } from "../page/brand.js";
 
 const finding = (more = {}) => ({ id: "f1", state: "open", title: "Two at once", detail: "Read before the lock", path: "a.ts", side: "new", line: 15, gone: false, ...more });
@@ -63,9 +63,35 @@ test("a reading the review model did by itself goes by the model's name, and one
 });
 
 test("a failure says why and offers to ask again", () => {
-  const { text } = shown({ state: "failed", model: "grok:grok-4.5", at: Date.now(), error: "sign in first" });
+  const { heard, text, all } = shown({ state: "failed", model: "grok:grok-4.5", at: Date.now(), error: "sign in first" }, { again: "openai:gpt-5" });
   assert.equal(text(".rv-op-error"), "sign in first");
-  assert.match(text(".rv-op-go"), /Try again/);
+  assert.match(text(".rv-op-go"), /Try again.*gpt-5/);
+  all(".rv-op-go")[0].click();
+  assert.deepEqual(heard, [["ask", "openai:gpt-5"]]);
+});
+
+test("trying again takes the model chosen last: the arrow's, then the review model where it was the one reading, else the one that failed", () => {
+  globalThis.localStorage = { getItem: () => null };
+  const failed = (more = {}) => ({ id: "o1", state: "failed", model: "kiro:auto", by: { id: "server" }, ...more });
+  const card = (review, opinion = failed()) => ({ opinion, tiers: review ? { review: { model: review } } : {} });
+  const doc = (more = {}) => ({ diff: "x", readers: ["kiro:auto", "grok:grok-4.5"], ...more });
+  assert.equal(againWith(card("openai:gpt-5"), doc()), "openai:gpt-5");
+  assert.equal(againWith(card("kiro:auto"), doc()), "kiro:auto");
+  for (const none of ["", "off"]) assert.equal(againWith(card(none), doc()), "kiro:auto");
+  const asked = failed({ by: { id: "ana" } });
+  assert.equal(againWith(card("openai:gpt-5", asked), doc()), "kiro:auto");
+  assert.equal(againWith(card("openai:gpt-5", { ...asked, review: true }), doc()), "openai:gpt-5");
+  const gone = failed({ model: "a:gone", by: { id: "ana" } });
+  assert.equal(againWith(card("", gone), doc()), "kiro:auto");
+  assert.equal(againWith(card("", gone), doc({ readers: [] })), "");
+  assert.equal(againWith(card("", gone), doc({ diff: null, readers: [] })), "a:gone");
+  const picked = doc();
+  keepAgain(card("kiro:auto"), picked, "grok:grok-4.5");
+  assert.equal(againWith(card("kiro:auto"), picked), "grok:grok-4.5");
+  assert.equal(againWith(card("openai:gpt-5"), picked), "openai:gpt-5");
+  assert.equal(againWith(card("kiro:auto"), picked), "kiro:auto");
+  keepAgain(card("kiro:auto"), picked, "grok:grok-4.5");
+  assert.equal(againWith(card("kiro:auto", failed({ id: "o2" })), picked), "kiro:auto");
 });
 
 test("the model chosen before reads again only while it is still offered", () => {

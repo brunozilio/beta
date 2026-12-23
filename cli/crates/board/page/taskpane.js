@@ -1,5 +1,5 @@
 import { h, icon, replace } from "./dom.js";
-import { api, attempt, card, goBack, open, state } from "./app.js";
+import { api, attempt, card, goBack, open, render, state } from "./app.js";
 import { askedAside, taskHash } from "./address.js";
 import { docOf } from "./diffs.js";
 import { holdDock, roomOf } from "./dockroom.js";
@@ -58,7 +58,7 @@ export function mountTask(main, { id }) {
   const drives = () => Boolean(state.may.drive);
   const models = createStageModels({ now: () => choicesOf(card(id)), may: drives, choose: (fields) => chooseModels(id, fields) });
   const modes = createModes({ card: () => card(id), may: drives, sandboxed: () => Boolean(state.allowed.sandboxed), send: (buildMode) => attempt(() => api("PATCH", `/api/cards/${id}`, { buildMode })) });
-  const stages = createStages({ read: () => ({ card: card(id), doc, look: looking() }), reading, onStage: toStage, onStep: toStep, models, modes });
+  const stages = createStages({ read: () => ({ card: card(id), doc, look: looking(), drive: drives() }), reading, onStage: toStage, onStep: toStep, onAgain: readAgain, models, modes });
   const body = h("div.pane-body", {}, stages.element, stages.sash);
   const head = createTaskHead({ onBack: goBack, groups: phoneGroups, facts: factsOf });
   const element = h("section.view-pane", {}, head.element, top.element, body);
@@ -151,6 +151,16 @@ export function mountTask(main, { id }) {
     if (item) active.view.pick(item);
     else active.view.go(place);
     overlay("");
+  }
+
+  async function readAgain(model) {
+    doc.asked = true;
+    stages.paint();
+    const done = await attempt(() => api("POST", `/api/cards/${id}/opinion`, { model }));
+    doc.asked = false;
+    if (done && card(id)) Object.assign(card(id), done);
+    render();
+    stages.paint();
   }
 
   function overlay(edge) {

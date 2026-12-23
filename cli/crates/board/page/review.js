@@ -19,7 +19,7 @@ import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
 import { byModel, findingView, threadsOf } from "./findings.js";
 import { findingActs } from "./findingacts.js";
-import { keepReader, keptReader, opinionView, readerPick, waitingOf } from "./opinion.js";
+import { againWith, keepAgain, keepReader, keptReader, opinionView, readerPick, waitingOf } from "./opinion.js";
 import { splitUp } from "./reviewsteps.js";
 
 function delta(added, removed) {
@@ -287,8 +287,15 @@ export function mountReview(root, id, pane, tools) {
     act("finish", () => api("POST", `/api/cards/${id}/reviewed`, { print, on: true }), () => (reading.mark(all, true), pane.stages(), ""));
   }
   function chooseReader(anchor) {
-    const rows = modelRows(view.readers, "", keptReader(view.readers));
-    const pick = (model) => (keepReader(model), paintSide(current()));
+    const card = current();
+    const missed = card.opinion?.state === "failed";
+    const rows = modelRows(view.readers, "", missed ? againWith(card, view) : keptReader(view.readers));
+    const pick = (model) => {
+      keepReader(model);
+      if (missed) keepAgain(current(), view, model);
+      paintSide(current());
+      pane.stages();
+    };
     return toggleMenu({ anchor, label: t("Model for the second opinion"), side: "bottom-end", width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…"), groups: modelGroups(rows, pick) });
   }
 
@@ -320,6 +327,7 @@ export function mountReview(root, id, pane, tools) {
       print: view.print,
       readers: view.readers,
       reader: keptReader(view.readers),
+      again: card.opinion?.state === "failed" ? againWith(card, view) : "",
       drive: Boolean(state.may.drive),
       busy: Boolean(busy),
       onAsk: (model) => act("opinion", () => api("POST", `/api/cards/${id}/opinion`, { model }), () => ""),

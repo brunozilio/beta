@@ -1,6 +1,7 @@
 import { ago, h, icon } from "./dom.js";
 import { working } from "./glyphs.js";
 import { brandOf, logo } from "./logos.js";
+import { OFF } from "./modelgrid.js";
 import { alone, modelLabel, readingName } from "./models.js";
 import { agentBusy } from "./stopping.js";
 import { money, t } from "./words.js";
@@ -17,6 +18,25 @@ export function keptReader(readers) {
 
 export function keepReader(model) {
   localStorage.setItem(READER, model);
+}
+
+function reviewerOf(card) {
+  const chosen = card.tiers?.review?.model || "";
+  return chosen === OFF ? "" : chosen;
+}
+
+export function keepAgain(card, doc, model) {
+  doc.again = { opinion: card.opinion?.id, reviewer: reviewerOf(card), model };
+}
+
+export function againWith(card, doc) {
+  const { opinion } = card;
+  const reviewer = reviewerOf(card);
+  const { readers } = doc;
+  if (doc.again?.opinion !== opinion.id || doc.again.reviewer !== reviewer) doc.again = null;
+  if (doc.again) return doc.again.model;
+  if (reviewer && (alone(opinion) || opinion.review)) return reviewer;
+  return doc.diff === null || readers.includes(opinion.model) ? opinion.model : keptReader(readers);
 }
 
 export function outdated(opinion, print) {
@@ -73,8 +93,7 @@ export function opinionView(ctx) {
     );
   }
   const again = drive ? askRow(t("Ask again"), ctx) : null;
-  const same = ctx.readers.includes(opinion.model) ? { ...ctx, reader: opinion.model } : ctx;
-  if (opinion.state === "failed" && drive) return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), askRow(t("Try again"), same));
+  if (opinion.state === "failed" && drive) return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), askRow(t("Try again"), { ...ctx, reader: ctx.again }));
   if (opinion.state === "failed") return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), again);
   const stale = outdated(opinion, print);
   if (!stale) return null;

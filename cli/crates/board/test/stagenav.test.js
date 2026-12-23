@@ -158,6 +158,32 @@ test("a stage shows its model beside its count, the same node in every repaint, 
   assert.equal(stages.element.children.at(-1).children[0], modes.element);
 });
 
+test("a reading that failed is tried again from its step, with the review model as it is now, by whoever drives and while the agent rests", () => {
+  globalThis.localStorage = store();
+  const failed = (more = {}) => card({ gate: { print: "p" }, opinion: { id: "o", state: "failed", model: "kiro:auto", by: { id: "server" }, error: "Too many requests" }, tiers: { review: { model: "kiro:auto" } }, ...more });
+  const drawn = (held, { drive = true, doc = docOf(), look = "review" } = {}) => {
+    const asked = [];
+    const stages = createStages({ read: () => ({ card: held, doc, look, drive }), reading: createReading("c", doc), onStage: () => {}, onStep: () => {}, onAgain: (model) => asked.push(model) });
+    stages.paint();
+    const again = () => stages.element.querySelector(".step-again");
+    return { stages, again, press: () => (again().click(), asked) };
+  };
+  const held = failed();
+  const { stages, again, press } = drawn(held);
+  assert.deepEqual([again().textContent, again().getAttribute("data-tip")], ["Try again", "auto"]);
+  assert.deepEqual(press(), ["kiro:auto"]);
+  held.tiers = { review: { model: "openai:gpt-5" } };
+  stages.paint();
+  assert.equal(again().getAttribute("data-tip"), "gpt-5");
+  assert.deepEqual(press(), ["kiro:auto", "openai:gpt-5"]);
+  assert.deepEqual(drawn(failed(), { doc: docOf({ diff: null, map: null, stage: 3 }), look: "activity" }).press(), ["kiro:auto"]);
+  assert.equal(drawn(failed(), { drive: false }).again(), null);
+  for (const state of ["running", "done"]) assert.equal(drawn(failed({ opinion: { ...held.opinion, state } })).again(), null);
+  const busy = drawn(failed({ state: "running" }));
+  assert.deepEqual([busy.press(), busy.again().getAttribute("data-tip")], [[], "Wait for the agent to finish"]);
+  assert.deepEqual(drawn(failed(), { doc: docOf({ asked: true }) }).press(), []);
+});
+
 test("a step's state is said in words to who cannot see its mark", () => {
   const said = (state) => stepRow({ name: "Read", state }).querySelector(".step-i").getAttribute("aria-label");
   assert.deepEqual([said("work"), said("done"), said("todo"), said("listed")], ["Working", "Done", null, null]);
