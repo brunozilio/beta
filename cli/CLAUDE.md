@@ -1154,7 +1154,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   those processes read the same setting, and a workflow's `run` step gets a container of its own (`Sandbox::once`).
   A sandboxed command is not judged by the paths it names (`Contained::inside`): `workspace` and `sandbox` leave it alone, since what it could reach is not there, and `store` still refuses one that names a `.git` inside the program's home, which the container shares.
   The file tools run outside, so the `workspace` guardrail holds them to the folder and `sandbox` refuses them the computer's `/tmp`, which is not the container's, saying to use Bash there;
-  Bash and Monitor run inside, so `/tmp` is the container's own: they read, write and start in it (`places::temporary`), and a folder that exists only there is kept as Bash's folder until a command cannot enter it.
+  Bash and Monitor run inside, so `/tmp` is the container's own: they read, write and start in it (`places::temporary`), and a folder that exists only there is kept as Bash's folder until a command cannot enter it; a workspace that is itself under `/tmp` is judged like any other (`workspace::apart`).
   A long output is not saved in the computer's `/tmp` then (`Shell::keep`), where neither could read it.
   Not covered: what the agent writes in the workspace and a person later runs outside, a `.git/hooks` file or a script, runs with that person's rights.
 - People may sign in with their company's account. `access::SignOn` is the port (`begin` gives the address to send the browser to, `finish` turns the answer into an `Admitted`: a principal and how long it lasts), with two implementations, chosen by `served/company.rs`:

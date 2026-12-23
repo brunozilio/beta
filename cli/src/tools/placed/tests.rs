@@ -1,7 +1,7 @@
 use super::super::bash::Bash;
 use super::{ONLY_READ, Placed, explained};
 use crate::modes::Contained;
-use sdk::Tool;
+use sdk::{Tool, ToolCtx};
 use testkit::{Rig, args};
 
 fn bash() -> Bash {
@@ -52,6 +52,29 @@ fn a_folder_already_entered_can_be_entered_again() {
     assert_eq!(judged[0], "/work/api/lib");
     assert_eq!(starts("cd lib || mkdir lib", &bash, &rig), "/work/api/src");
     assert_eq!(starts("cd nowhere && ls", &bash, &rig), "/work/api/src");
+}
+
+#[test]
+fn a_workspace_inside_tmp_is_entered_again_like_any_other() {
+    let rig = Rig::new()
+        .with_file("/tmp/work/api/lib/b.rs", "x")
+        .shell_says(ended("/tmp/work/api"))
+        .shell_says(ended("/tmp/work/gone"));
+    let ctx = ToolCtx {
+        root: "/tmp/work",
+        ..rig.ctx()
+    };
+    let bash = Bash::default();
+    for (command, start) in [
+        ("cd api && ls", "/tmp/work"),
+        ("cd api && ls", "/tmp/work"),
+        ("ls", "/tmp/work"),
+    ] {
+        let input = args(&format!(r#"{{"command":"{command}"}}"#));
+        let _ = bash.run(&ctx, &input);
+        let calls = rig.shell.calls.lock().unwrap();
+        assert_eq!(calls.last().unwrap().1, start, "{command}");
+    }
 }
 
 #[test]
