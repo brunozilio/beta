@@ -1264,6 +1264,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   Below are the use of the accounts, the people and the latest acts of people and of the agent for them, each loaded and failing alone.
   Profile (`profile.js`) is the photo, the name, the email, the language, kept with the profile and spoken at once without reloading, the theme, the passkeys, added and removed in place through the site's passkey routes (`passkeys.js`), and an operator's own rules.
   Accounts (`accounts.js`, `accountview.js` for what each row may do, `accountrows.js`) lists in one place the person's own accounts (Only me, `/api/mine`) and the server's (Everyone, `/api/console` for an administrator), the AI ones apart from the tools, a row opening to its plan's windows with when each renews, what it spent in 30 days and Connect again, Use mine, Connect for everyone and Disconnect, confirmed once;
+  GitHub's opens to the name and the email of the person's commits (`author.js`), saved when a field is left, and the list waits to be drawn again while one is being written;
   one search connects any provider, service, GitHub (whose sign-in `hub.js` shares with Squads) or MCP server, for the person or, by an administrator, for everyone, and says what the server keeps off (`ownNotes` in `connect.js`).
   `accountrun.js` runs the console's command of each scope and follows its dialogs.
   Browser is `chrome.js`. No model is chosen in Settings: each task has its own, chosen in the message field.
@@ -1338,7 +1339,12 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   `print/linked.rs` tells it as a `link` event, the board puts it on the `signing` dialog, and an answer to that dialog is the address the browser ended on (`Callback::pasted`), never kept.
 - GitHub is each person's too (`crates/board/src/hub.rs`): `gh auth login` with a `GH_CONFIG_DIR` inside their folder, its code and page read from what `gh` says.
   `Flow::programs_for` gives the `git` and `gh` of a card its owner's sign-in and name through variables;
-  without one, the server's when `shared` allows. A repository chosen on the page is cloned into `<home>/repos/<person, or server for an administrator>/<owner>/<name>` (`hub/repos.rs`), where its worktrees also carry the person's name and address.
+  without one, the server's when `shared` allows. A repository chosen on the page is cloned into `<home>/repos/<person, or server for an administrator>/<owner>/<name>` (`hub/repos.rs`).
+- Every task has an author for its commits, so its agent never asks for one (`signing.rs`, and a line of `prompts.rs` says so).
+  It is the first there is of: the name and the email written in Accounts (`PUT /api/github/author`, an empty one is the account's), the person's own GitHub, for the owner and the administrators the server's `git config` and then its GitHub (asked once and kept in memory, `Known`), and the agent of `brand.toml`.
+  Whoever does not manage the server never signs with its name. What is written is `author.json` in the person's `gh` folder, so it goes away when they disconnect or sign in again, and the audit notes only that it changed.
+  `Flow::signed` writes it before each turn in the configuration of the task's worktree (`extensions.worktreeConfig`), never in the repository's, so a change reaches an open task with its next message.
+  It leaves alone a repository from outside the board that has a `user.email` of its own, one that sets `core.worktree` or `core.bare` (the extension would make them count in every worktree) and a `config.worktree` that is a link.
   Only an administrator adds, changes or removes a project and its members (`people.rs`, `projecting.rs`);
   whoever creates tasks reads the projects as before, and one an operator added under an earlier version stays seen only by them and the administrators.
 - What is done is kept in `<home>/logs/audit.jsonl` (`remote::audit`, mode 0600, never moved or cut), by people and by the agent.
