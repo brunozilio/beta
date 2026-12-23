@@ -860,8 +860,8 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   A new field joins the lists after `.input` in `styles.css`. `theme.js`, a plain script in the head, applies the theme kept in the browser's storage (light, dark or the system's) before the first paint.
   The board (`board.js`, `cardview.js`, its glyphs in `cardglyph.js`) shows the cards of the person's current squad (`squad.js`) in their columns, each by when it entered the column, the last first (`settled` in `stays.js`, by `createdAt` without that record), so activity and state never move a card and only one that waits on the viewer goes up, and a card dragged to another column says so with Undo;
   a card that waits on the viewer, or that failed and is theirs (`waitsOn`), stands at the top of its column with the reason in place of its state (`reason.js`: the command to run, a question, the plan, a review with its figures, the error), whole in its accessible name and title, while someone else's keeps its state and time;
-  each column's head shows its total and how many wait on the viewer, and Shipped is folded to a strip that still takes a dropped card, until the person opens it (`folds.js` keeps each choice in the browser);
-  a stage with a limit says how many work of how many may (`4 of 4`) in place of its total, which its accessible name keeps, and its tasks in the queue stand last under In the queue, each with its place (`lanes.js`);
+  each column's head shows its stage's mark and name alone, with no figure, and Shipped is folded to a strip that still takes a dropped card, until the person opens it (`folds.js` keeps each choice in the browser);
+  the tasks a stage's limit holds in the queue stand last under In the queue, each with its place (`lanes.js`);
   a squad with no task has no columns: the dock itself moves to the centre under one question with three starts that begin the text (`starts.js`), and whoever may not drive reads that there are no tasks;
   a card shows its assignee and priority and changes them from its menus (`cardprops.js`);
   a task is its stages (`stages.js`, `stepper.js`, `stagenav.js`, each with its steps, the Build stage taking them from the plan's outline) beside its conversation (`session.js`):
@@ -1107,7 +1107,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   A card from before the record, or one an older version moved without recording it, has no time of its own until its next move.
   The page (`stays.js`) reads them from the cards the server let that person see, so nobody is shown a figure fed by a task they may not see.
   A card the person drags is placed before the server answers by the same rule written in the page (`movedStays`), so one put back by Undo returns to its old place at once; a change to one side is made in both.
-  A stage's usual time, quiet in its column's head, is the median of the squad's finished passes that ended in the last 30 days, shown from 5 passes on;
+  A stage's usual time, said only by a late card, is the median of the squad's finished passes that ended in the last 30 days, known from 5 passes on;
   a pass under a minute does not count and Shipped has none. Time is clock time on both sides, nights and weekends included.
   A card says `Here 3h, usually 40 min` on a line of its own, in place of its age, once it has been in its stage twice the usual time and at least 30 minutes past it, only when it waits on the viewer or nobody is moving it:
   never while the agent works, checks run, it waits on someone else's answer or its pull request is merged.
