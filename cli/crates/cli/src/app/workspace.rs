@@ -224,7 +224,8 @@ pub(crate) fn session<'a>(
         mode.contained().enter();
     }
     prepared.trail.contained_by(mode.contained());
-    crate::station::offer(prepared.sandbox.as_ref());
+    crate::station::offer(prepared.sandbox.as_ref(), &host.home);
+    let reaching = reaching.guarded(super::guest::visiting(&prepared.trail));
     let (mut parts, languages, problems, signins) =
         everything(plugged, services, host, folders, &mode)?;
     parts.hooks.extend(builtin::background::hooks(
@@ -246,7 +247,9 @@ pub(crate) fn session<'a>(
         prepared.given.clone(),
     ));
     parts.hooks.extend(crate::trail::hooks(&prepared.trail));
-    parts.hooks.push(super::guest::hook(&prepared.trail));
+    parts
+        .hooks
+        .push(super::guest::hook(&prepared.trail, reaching.own_browser()));
     parts.hooks.push(super::guest::unattended(&prepared.trail));
     let user = host.config.as_ref().and_then(|config| config.get("hooks"));
     let hooked = builtin::hooks::commands::hooks(&host.home, user, &prepared.hooks)?;

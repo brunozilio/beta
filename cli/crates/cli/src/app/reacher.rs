@@ -1,4 +1,5 @@
 use super::desktop;
+use super::guest::{Flag, REFUSED};
 use super::phone::Started;
 use crate::screen::{Can, Far, Screen, Unanswered, Whose};
 use browser::relayed::Elsewhere;
@@ -50,9 +51,38 @@ pub struct Reacher<W: Write> {
 pub struct Reaching {
     pub computer: Option<Arc<dyn computer::Hands>>,
     pub browser: Option<Arc<dyn Elsewhere>>,
+    own: Option<Flag>,
+}
+
+struct Guarded {
+    to: Arc<dyn Elsewhere>,
+    visiting: Flag,
+}
+
+impl Elsewhere for Guarded {
+    fn call(
+        &self,
+        name: &str,
+        input: &Value,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Option<Result<Value, String>> {
+        let answered = self.to.call(name, input, cancelled);
+        answered.or_else(|| (self.visiting)().then(|| Err(REFUSED.to_string())))
+    }
 }
 
 impl Reaching {
+    pub fn guarded(mut self, visiting: Flag) -> Reaching {
+        self.browser = self
+            .browser
+            .map(|to| Arc::new(Guarded { to, visiting }) as Arc<dyn Elsewhere>);
+        self
+    }
+
+    pub fn own_browser(&self) -> Flag {
+        self.own.clone().unwrap_or_else(|| Arc::new(|| false))
+    }
+
     pub fn fit(&self, parts: &mut Parts) {
         if let Some(hands) = &self.computer {
             parts.tools.extend(computer::tools(hands));
@@ -74,6 +104,10 @@ pub fn reaching<W: Write + Send + 'static>(screen: &Screen<W>, started: Started)
         computer: computed
             .then(|| Arc::new(Reacher::new(screen.far())) as Arc<dyn computer::Hands>),
         browser: served.then(|| Arc::new(Reacher::new(screen.far())) as Arc<dyn Elsewhere>),
+        own: served.then(|| {
+            let far = screen.far();
+            Arc::new(move || matches!(far.whose(Can::Browse), Whose::Phone(_))) as Flag
+        }),
     }
 }
 

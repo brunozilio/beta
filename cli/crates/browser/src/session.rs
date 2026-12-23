@@ -53,11 +53,12 @@ impl Session<'_> {
         name: &str,
         input: &Value,
     ) -> Option<Result<Value, String>> {
+        let cancelled = || self.cancel.load(Ordering::SeqCst);
         match self.link.resolve(self.key, self.cancel) {
             Ok(Resolved::NoneConnected) => {}
+            Err(_) if !cancelled() => {}
             _ => return None,
         }
-        let cancelled = || self.cancel.load(Ordering::SeqCst);
         let sent = match relayed::prepared(self.root, name, input) {
             Ok(sent) => sent,
             Err(problem) => return Some(Err(problem)),

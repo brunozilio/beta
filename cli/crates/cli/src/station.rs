@@ -2,7 +2,9 @@ mod serving;
 
 pub use serving::serve;
 
+use crate::app::machine::{browser_home, personal};
 use browser::relayed::Elsewhere;
+use builtin::store::Personal;
 use json::Value;
 use local::sandbox::Sandbox;
 use local::station::{self, Station};
@@ -32,8 +34,8 @@ pub struct Served {
     running: Mutex<Option<Running>>,
 }
 
-fn started(sandbox: &Sandbox) -> Result<Running, String> {
-    let mut station = station::start(sandbox)?;
+fn started(sandbox: &Sandbox, cancelled: &dyn Fn() -> bool) -> Result<Running, String> {
+    let mut station = station::start(sandbox, cancelled)?;
     let (Some(input), Some(output)) = (station.child.stdin.take(), station.child.stdout.take())
     else {
         return Err(STOPPED.to_string());
@@ -89,7 +91,7 @@ impl Elsewhere for Served {
         };
         let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
         if running.is_none() {
-            match started(sandbox) {
+            match started(sandbox, cancelled) {
                 Ok(made) => *running = Some(made),
                 Err(problem) => return Some(Err(problem)),
             }
@@ -103,9 +105,16 @@ impl Elsewhere for Served {
     }
 }
 
-pub fn offer(sandbox: Option<&Sandbox>) {
-    let served = browser::here().is_ok_and(|home| home.is_lent());
-    if served && sandbox.is_some() {
+fn lent(person: Option<&Personal>, home: &str) -> Option<browser::Home> {
+    browser_home(person, home).filter(browser::Home::is_lent)
+}
+
+pub fn offer(sandbox: Option<&Sandbox>, home: &str) {
+    let Some(lent) = lent(personal().as_ref(), home) else {
+        return;
+    };
+    if sandbox.is_some() {
+        browser::configure(lent);
         browser::relayed::fall_back(Arc::new(Served {
             sandbox: sandbox.cloned(),
             running: Mutex::new(None),

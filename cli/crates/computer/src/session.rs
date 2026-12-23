@@ -156,7 +156,10 @@ impl Desk {
             }
         }
         let order = &self.order;
-        windows.sort_by_key(|window| order.iter().position(|id| *id == window.id));
+        windows.sort_by_key(|window| {
+            let place = order.iter().position(|id| *id == window.id);
+            (window.owner.is_none(), place)
+        });
         Ok(windows)
     }
 

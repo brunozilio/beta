@@ -10,6 +10,8 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
+const MENUS: i64 = 101;
+
 pub struct Mac {
     home: PathBuf,
     held: Held,
@@ -107,15 +109,28 @@ impl Desktop for Mac {
     }
 
     fn windows(&mut self) -> Result<Vec<Window>, String> {
-        let listed = quartz::windows().into_iter();
-        let normal = listed.filter(|each| each.layer == 0);
-        let windows = normal.filter_map(|each| {
+        let listed = quartz::windows();
+        let owners: Vec<(i32, u32)> = listed
+            .iter()
+            .filter(|each| each.layer == 0)
+            .map(|each| (each.pid, each.id))
+            .collect();
+        let windows = listed.into_iter().filter_map(|each| {
+            let owner = match each.layer {
+                0 => None,
+                1..=MENUS => {
+                    let found = owners.iter().find(|(pid, _)| *pid == each.pid)?;
+                    Some(u64::from(found.1))
+                }
+                _ => return None,
+            };
             let bundle = quartz::bundle_of(each.pid);
             let app = match bundle.is_empty() {
                 true => each.owner.clone(),
                 false => bundle,
             };
             (!app.is_empty()).then(|| Window {
+                owner,
                 id: u64::from(each.id),
                 pid: each.pid.unsigned_abs(),
                 app,

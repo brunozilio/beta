@@ -19,6 +19,7 @@ fn app(id: &str, name: &str) -> App {
 
 fn window(id: u64, app: &str, (x, y): (i32, i32)) -> Window {
     Window {
+        owner: None,
         id,
         pid: id as u32,
         app: app.to_string(),
@@ -61,11 +62,18 @@ impl Desktop for Fake {
     }
 
     fn windows(&mut self) -> Result<Vec<Window>, String> {
-        Ok(vec![
+        let mut open = vec![
             window(1, "bank", (0, 0)),
             window(2, "edit", (0, 0)),
             window(3, "calc", (50, 50)),
-        ])
+        ];
+        let lines = self.0.lock().unwrap();
+        if lines.iter().any(|line| line.starts_with("Press(3)")) {
+            let mut menu = window(4, "edit", (20, 20));
+            menu.owner = Some(2);
+            open.push(menu);
+        }
+        Ok(open)
     }
 
     fn capture(&mut self, window: &Window) -> Result<Picture, String> {

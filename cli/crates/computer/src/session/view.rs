@@ -102,13 +102,24 @@ impl Desk {
             height,
             rgb: vec![EMPTY; size],
         };
+        let (mut drawn, mut refused) = (false, None);
         for window in windows.iter().rev() {
-            let picture = self.desktop.capture(window)?;
+            let picture = match self.desktop.capture(window) {
+                Ok(picture) => picture,
+                Err(problem) => {
+                    refused = Some(problem);
+                    continue;
+                }
+            };
+            drawn = true;
             let left = i64::from(window.frame.x) - i64::from(display.frame.x);
             let top = i64::from(window.frame.y) - i64::from(display.frame.y);
             paste(&mut canvas, &picture, (left, top));
         }
-        Ok((display, canvas))
+        match refused.filter(|_| !drawn) {
+            Some(problem) => Err(problem),
+            None => Ok((display, canvas)),
+        }
     }
 
     pub(super) fn screenshot(&mut self) -> Result<Output, String> {

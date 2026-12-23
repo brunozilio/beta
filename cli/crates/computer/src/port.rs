@@ -32,6 +32,7 @@ pub struct App {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Window {
+    pub owner: Option<u64>,
     pub id: u64,
     pub pid: u32,
     pub app: String,

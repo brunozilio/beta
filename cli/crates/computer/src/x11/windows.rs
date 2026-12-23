@@ -25,10 +25,11 @@ fn children(conn: &mut Conn, window: u32) -> Result<Vec<u32>, String> {
     Ok((0..count).map(|at| u32_at(&reply, 32 + at * 4)).collect())
 }
 
-fn viewable(conn: &mut Conn, window: u32) -> Result<bool, String> {
+fn attributes(conn: &mut Conn, window: u32) -> Result<(bool, bool), String> {
     let mut request = Request::new(3, 0);
     request.u32(window);
-    Ok(conn.ask(request)?.get(26) == Some(&VIEWABLE))
+    let reply = conn.ask(request)?;
+    Ok((reply.get(26) == Some(&VIEWABLE), reply.get(27) == Some(&1)))
 }
 
 fn frame(conn: &mut Conn, window: u32) -> Result<Frame, String> {
@@ -57,7 +58,7 @@ fn class(conn: &mut Conn, window: u32) -> Result<String, String> {
 }
 
 fn window(conn: &mut Conn, id: u32) -> Result<Option<Window>, String> {
-    if !viewable(conn, id)? {
+    if !attributes(conn, id)?.0 {
         return Ok(None);
     }
     let app = class(conn, id)?;
@@ -70,6 +71,7 @@ fn window(conn: &mut Conn, id: u32) -> Result<Option<Window>, String> {
     }
     let pid = conn.numbers(id, "_NET_WM_PID")?;
     Ok(Some(Window {
+        owner: None,
         id: u64::from(id),
         pid: pid.first().copied().unwrap_or(0),
         app,
@@ -87,6 +89,56 @@ pub fn listed(conn: &mut Conn) -> Result<Vec<Window>, String> {
     let mut found = Vec::new();
     for id in ids.into_iter().rev() {
         if let Ok(Some(window)) = window(conn, id) {
+            found.push(window);
+        }
+    }
+    let mut popups = popups(conn, &found)?;
+    popups.append(&mut found);
+    Ok(popups)
+}
+
+fn popup(conn: &mut Conn, id: u32, owners: &[Window]) -> Result<Option<Window>, String> {
+    if attributes(conn, id)? != (true, true) {
+        return Ok(None);
+    }
+    let pid = conn.numbers(id, "_NET_WM_PID")?.first().copied();
+    let parent = conn.numbers(id, "WM_TRANSIENT_FOR")?.first().copied();
+    let app = class(conn, id)?;
+    let owner = owners
+        .iter()
+        .find(|each| parent.map(u64::from) == Some(each.id))
+        .or_else(|| {
+            owners
+                .iter()
+                .find(|each| each.pid != 0 && pid == Some(each.pid))
+        })
+        .or_else(|| {
+            owners
+                .iter()
+                .find(|each| !app.is_empty() && each.app == app)
+        });
+    let Some(owner) = owner else {
+        return Ok(None);
+    };
+    Ok(Some(Window {
+        owner: Some(owner.id),
+        id: u64::from(id),
+        pid: owner.pid,
+        app: owner.app.clone(),
+        title: String::new(),
+        frame: frame(conn, id)?,
+    }))
+}
+
+fn popups(conn: &mut Conn, owners: &[Window]) -> Result<Vec<Window>, String> {
+    let root = conn.root;
+    let mut found = Vec::new();
+    for id in children(conn, root)?.into_iter().rev() {
+        let known = owners.iter().any(|each| each.id == u64::from(id));
+        if known {
+            continue;
+        }
+        if let Ok(Some(window)) = popup(conn, id, owners) {
             found.push(window);
         }
     }
@@ -142,16 +194,14 @@ fn image(conn: &mut Conn, drawable: u32, frame: Frame) -> Result<Picture, String
 pub fn captured(conn: &mut Conn, window: &Window) -> Result<Picture, String> {
     let id = window.id as u32;
     let frame = window.frame;
-    if let Some(pixmap) = composited(conn, id)? {
-        let taken = image(conn, pixmap, frame);
-        let mut free = Request::new(54, 0);
-        free.u32(pixmap);
-        conn.send(free)?;
-        if taken.is_ok() {
-            return taken;
-        }
-    }
-    image(conn, id, frame)
+    let pixmap = composited(conn, id)?.ok_or(
+        "this X server has no Composite extension, so one window cannot be captured without showing the others",
+    )?;
+    let taken = image(conn, pixmap, frame);
+    let mut free = Request::new(54, 0);
+    free.u32(pixmap);
+    conn.send(free)?;
+    taken
 }
 
 pub fn displays(conn: &mut Conn) -> Result<Vec<Display>, String> {

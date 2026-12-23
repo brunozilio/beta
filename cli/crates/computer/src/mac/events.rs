@@ -79,10 +79,11 @@ fn leads(target: Target, at: Option<Point>) -> bool {
         })
     };
     let listed = quartz::windows();
+    let ours = |pid: i32| pid.unsigned_abs() == target.window.pid;
     let first = listed
         .iter()
-        .find(|each| each.layer == 0 && holds(each.bounds));
-    first.is_some_and(|each| each.pid.unsigned_abs() == target.window.pid)
+        .find(|each| (each.layer == 0 || at.is_some() && ours(each.pid)) && holds(each.bounds));
+    first.is_some_and(|each| ours(each.pid))
 }
 
 fn front(target: Target) -> Result<(), String> {

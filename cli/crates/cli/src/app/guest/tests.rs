@@ -8,6 +8,15 @@ fn by(id: &str, via: &'static str) -> By {
 }
 
 #[test]
+fn a_visitor_passes_only_toward_a_browser_of_their_own() {
+    let visitor = By::owner("web");
+    let none: super::Flag = std::sync::Arc::new(|| false);
+    let own: super::Flag = std::sync::Arc::new(|| true);
+    assert!(super::blocked("someone-else", &visitor, &none).is_some());
+    assert!(super::blocked("someone-else", &visitor, &own).is_none());
+}
+
+#[test]
 fn nothing_that_starts_by_itself_drives_the_computer() {
     assert!(super::alone(&By::itself("agent", "agent")).is_some());
     assert!(super::alone(&By::owner("web")).is_none());

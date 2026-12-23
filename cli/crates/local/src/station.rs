@@ -1,7 +1,11 @@
-use std::io::Write;
+use std::io::{Read, Write};
 use std::process::{Child, Command, Stdio};
+use std::thread;
+use std::time::Duration;
 
 use crate::sandbox::Sandbox;
+
+const LOOK: Duration = Duration::from_millis(100);
 
 const DOCKERFILE: &str = include_str!("station/Dockerfile");
 const PROGRAM: &str = "/usr/local/bin/station-program";
@@ -33,7 +37,34 @@ pub fn image() -> String {
     format!("{}-station", sys::brand::name())
 }
 
-fn built(runtime: &str) -> Result<(), String> {
+fn waited(mut child: Child, cancelled: &dyn Fn() -> bool) -> Result<(bool, String), String> {
+    let errors = child.stderr.take();
+    let reading = thread::spawn(move || {
+        let mut told = String::new();
+        if let Some(mut errors) = errors {
+            let _ = errors.read_to_string(&mut told);
+        }
+        told
+    });
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                return Ok((status.success(), reading.join().unwrap_or_default()));
+            }
+            Ok(None) if !cancelled() => thread::sleep(LOOK),
+            ended => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(match ended {
+                    Err(error) => format!("cannot build the browser image: {error}"),
+                    _ => "cancelled".to_string(),
+                });
+            }
+        }
+    }
+}
+
+fn built(runtime: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
     let image = image();
     let found = Command::new(runtime)
         .args(["image", "inspect", &image])
@@ -57,17 +88,11 @@ fn built(runtime: &str) -> Result<(), String> {
             .write_all(DOCKERFILE.as_bytes())
             .map_err(|error| format!("cannot build the browser image: {error}"))?;
     }
-    let output = child
-        .wait_with_output()
-        .map_err(|error| format!("cannot build the browser image: {error}"))?;
-    match output.status.success() {
-        true => Ok(()),
-        false => Err(format!(
+    match waited(child, cancelled)? {
+        (true, _) => Ok(()),
+        (false, told) => Err(format!(
             "cannot build the browser image, which needs the internet the first time: {}",
-            String::from_utf8_lossy(&output.stderr)
-                .lines()
-                .last()
-                .unwrap_or_default()
+            told.lines().last().unwrap_or_default()
         )),
     }
 }
@@ -111,9 +136,9 @@ pub fn arguments(name: &str, sandboxed: &str, program: &str, user: (u32, u32)) -
     .to_vec()
 }
 
-pub fn start(sandbox: &Sandbox) -> Result<Station, String> {
+pub fn start(sandbox: &Sandbox, cancelled: &dyn Fn() -> bool) -> Result<Station, String> {
     let (runtime, sandboxed, user) = sandbox.housed()?;
-    built(&runtime)?;
+    built(&runtime, cancelled)?;
     let program =
         std::env::current_exe().map_err(|error| format!("cannot find this program: {error}"))?;
     let program = program.to_string_lossy();

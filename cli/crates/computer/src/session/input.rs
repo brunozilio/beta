@@ -57,7 +57,8 @@ impl Desk {
         let focus = self.focus;
         let windows = self.visible()?;
         let found = windows.iter().find(|window| Some(window.id) == focus);
-        found.or_else(|| windows.first()).cloned().ok_or_else(|| {
+        let first = || windows.iter().find(|window| window.owner.is_none());
+        found.or_else(first).cloned().ok_or_else(|| {
             "no approved application has a window; open one with open_application".to_string()
         })
     }

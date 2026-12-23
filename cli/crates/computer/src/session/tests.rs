@@ -70,6 +70,20 @@ fn a_held_button_drags_within_its_window_and_flags_guard_the_rest() {
 }
 
 #[test]
+fn an_open_menu_is_on_top_of_its_window_and_the_keys_stay_there() {
+    let (mut desk, log) = approved(r#"["Editor"]"#);
+    call(&mut desk, "right_click", r#"{"coordinate":[10,10]}"#).unwrap();
+    call(&mut desk, "type", r#"{"text":"a"}"#).unwrap();
+    call(&mut desk, "left_click", r#"{"coordinate":[30,30]}"#).unwrap();
+    let sent = taken(&log);
+    assert!(sent.contains(&"text 2 a".to_string()), "{sent:?}");
+    assert!(
+        sent.iter().any(|line| line.starts_with("Press(1) 4 ")),
+        "{sent:?}"
+    );
+}
+
+#[test]
 fn a_batch_runs_in_order_and_stops_at_the_first_failure() {
     let (mut desk, log) = approved(r#"["Editor"]"#);
     let input = r#"{"actions":[{"action":"type","text":"a"},{"action":"left_click","coordinate":[300,200]},{"action":"type","text":"b"}]}"#;

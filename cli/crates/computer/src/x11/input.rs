@@ -81,7 +81,14 @@ fn fake(conn: &mut Conn, (kind, detail): (u8, u8), at: (i32, i32)) -> Result<(),
     conn.send(request)
 }
 
+fn leading(target: Target) -> u32 {
+    target.window.owner.unwrap_or(target.window.id) as u32
+}
+
 fn activate(conn: &mut Conn, window: u32) -> Result<(), String> {
+    if active_is(conn, window)? {
+        return Ok(());
+    }
     let active = conn.atom("_NET_ACTIVE_WINDOW")?;
     let mut request = Request::new(25, 0);
     request.u32(conn.root).u32(ROOT_MASK);
@@ -142,7 +149,7 @@ pub fn pointed(
 ) -> Result<(), String> {
     let window = target.window.id as u32;
     if target.foreground {
-        activate(conn, window)?;
+        activate(conn, leading(target))?;
         let aimed = matches!(act, Pointer::Press(_) | Pointer::Scroll(..));
         if aimed && !under(conn, window, at)? {
             return Err("another window covers that point, so nothing was sent".to_string());
@@ -219,7 +226,7 @@ fn tapped(
 
 pub fn keyed(conn: &mut Conn, target: Target, chord: &Chord, down: bool) -> Result<(), String> {
     if target.foreground && down {
-        activate(conn, target.window.id as u32)?;
+        activate(conn, leading(target))?;
     }
     let symbol = keysyms::named(&chord.key)
         .ok_or_else(|| format!("there is no key named {:?}", chord.key))?;
@@ -233,7 +240,7 @@ pub fn keyed(conn: &mut Conn, target: Target, chord: &Chord, down: bool) -> Resu
 
 pub fn typed(conn: &mut Conn, target: Target, text: &str) -> Result<(), String> {
     if target.foreground {
-        activate(conn, target.window.id as u32)?;
+        activate(conn, leading(target))?;
     }
     let sent = spelled(conn, target, text);
     keysyms::restore(conn)?;
@@ -242,7 +249,7 @@ pub fn typed(conn: &mut Conn, target: Target, text: &str) -> Result<(), String> 
 
 fn spelled(conn: &mut Conn, target: Target, text: &str) -> Result<(), String> {
     for letter in text.chars().filter(|each| *each != '\r') {
-        if target.foreground && !active_is(conn, target.window.id as u32)? {
+        if target.foreground && !active_is(conn, leading(target))? {
             return Err(NOT_IN_FRONT.to_string());
         }
         let code = keysyms::code(conn, keysyms::of(letter))?;

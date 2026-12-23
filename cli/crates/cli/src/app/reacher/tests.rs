@@ -1,5 +1,6 @@
-use super::{Here, NOBODY, Reacher};
+use super::{Here, NOBODY, Reacher, Reaching};
 use crate::screen::Screen;
+use browser::relayed::Elsewhere;
 use computer::{App, Consent, Decision, Hands, Wanted};
 use json::Value;
 use sdk::front::Request;
@@ -26,6 +27,30 @@ impl Front for Picks {
     }
 }
 
+struct Absent;
+
+impl Elsewhere for Absent {
+    fn call(&self, _: &str, _: &Value, _: &dyn Fn() -> bool) -> Option<Result<Value, String>> {
+        None
+    }
+}
+
+#[test]
+fn a_visitor_whose_browser_is_gone_never_falls_to_the_owners() {
+    let fitted = |visitor: bool| {
+        let reaching = Reaching {
+            browser: Some(Arc::new(Absent)),
+            ..Reaching::default()
+        };
+        let guarded = reaching.guarded(Arc::new(move || visitor));
+        guarded
+            .browser
+            .and_then(|to| to.call("navigate", &Value::Null, &|| false))
+    };
+    assert!(fitted(false).is_none());
+    assert!(fitted(true).is_some_and(|answer| answer.is_err()));
+}
+
 #[test]
 fn consent_at_this_terminal_is_only_what_was_picked() {
     let wanted = Wanted {
@@ -47,6 +72,6 @@ fn a_session_nobody_sits_at_reaches_no_computer() {
     let main = Terminal::new(Vec::new(), Vec::new(), false);
     let screen = Screen::new(Arc::new(Mutex::new(main)));
     let reacher = Reacher::new(screen.far());
-    let refused = reacher.call("screenshot", &Value::Null, &Picks(None));
+    let refused = Hands::call(&reacher, "screenshot", &Value::Null, &Picks(None));
     assert_eq!(refused, Err(NOBODY.to_string()));
 }

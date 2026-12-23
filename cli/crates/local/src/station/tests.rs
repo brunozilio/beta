@@ -1,4 +1,21 @@
-use super::{arguments, image};
+use super::{arguments, image, waited};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+#[test]
+fn a_cancel_ends_the_build_and_a_failure_keeps_what_it_said() {
+    let shell = |line: &str| {
+        let mut command = Command::new("sh");
+        command.args(["-c", line]).stderr(Stdio::piped());
+        command.spawn().unwrap()
+    };
+    let started = Instant::now();
+    let cancelled = waited(shell("exec sleep 30"), &|| true);
+    assert_eq!(cancelled, Err("cancelled".to_string()));
+    assert!(started.elapsed() < Duration::from_secs(10));
+    let failed = waited(shell("echo no >&2; exit 1"), &|| false);
+    assert_eq!(failed, Ok((false, "no\n".to_string())));
+}
 
 #[test]
 fn the_station_shares_the_sandbox_network_and_holds_no_project_file() {

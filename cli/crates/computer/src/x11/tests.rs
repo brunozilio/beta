@@ -30,6 +30,7 @@ fn answered(request: &[u8]) -> Option<Vec<u8>> {
         16 | 43 => reply(0, &[]),
         20 => reply(32, &[]),
         40 | 98 => reply(1, &[]),
+        130 if request[1] == 0 => reply(0, &[]),
         73 => reply(24, &[1, 2, 3, 0, 4, 5, 6, 0]),
         101 => reply(2, &[0x61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
         _ => return None,
@@ -45,7 +46,7 @@ fn answered(request: &[u8]) -> Option<Vec<u8>> {
     Some(made)
 }
 
-fn serve(mut stream: UnixStream, seen: Seen) {
+fn serve(mut stream: UnixStream, seen: Seen, composite: bool) {
     let mut hello = [0; 12];
     stream.read_exact(&mut hello).unwrap();
     let mut body = vec![0; 72];
@@ -71,6 +72,9 @@ fn serve(mut stream: UnixStream, seen: Seen) {
         sequence += 1;
         seen.lock().unwrap().push(request.clone());
         if let Some(mut made) = answered(&request) {
+            if composite && request[0] == 98 && request[8..].starts_with(b"Composite") {
+                (made[8], made[9]) = (1, 130);
+            }
             made[2..4].copy_from_slice(&sequence.to_le_bytes());
             let words = ((made.len() - 32) / 4) as u32;
             set(&mut made, 4, words);
@@ -80,15 +84,20 @@ fn serve(mut stream: UnixStream, seen: Seen) {
 }
 
 fn server() -> (Conn, Seen) {
+    served(true)
+}
+
+fn served(composite: bool) -> (Conn, Seen) {
     let (near, far) = UnixStream::pair().unwrap();
     let seen = Seen::default();
     let heard = Arc::clone(&seen);
-    thread::spawn(move || serve(far, heard));
+    thread::spawn(move || serve(far, heard, composite));
     (Conn::open(near, b"").unwrap(), seen)
 }
 
 fn window() -> Window {
     Window {
+        owner: None,
         id: 0x200,
         pid: 1,
         app: "edit".to_string(),
@@ -112,6 +121,13 @@ fn the_screen_and_the_pixels_are_read_from_the_server() {
     );
     let picture = windows::captured(&mut conn, &window()).unwrap();
     assert_eq!(picture.rgb, [3, 2, 1, 6, 5, 4]);
+}
+
+#[test]
+fn without_composite_a_window_is_refused_instead_of_read_from_the_screen() {
+    let (mut conn, seen) = served(false);
+    assert!(windows::captured(&mut conn, &window()).is_err());
+    assert!(seen.lock().unwrap().iter().all(|request| request[0] != 73));
 }
 
 #[test]
