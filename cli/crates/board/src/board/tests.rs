@@ -339,10 +339,11 @@ fn remote(folder: &Scratch) -> bool {
 
 fn remembers(board: &Board) {
     let (_, state) = call(board, &admin(), ("GET /api/state", ""));
-    assert_eq!(
-        text(&list(&state, "projects")[0], "context"),
-        "- Noted by an earlier agent: uses sh"
-    );
+    let shown = &list(&state, "projects")[0];
+    assert_eq!(text(shown, "context"), "");
+    assert!(!state.to_json().contains("uses sh"));
+    let project = board.flow.projects.get(text(shown, "id")).unwrap();
+    assert_eq!(crate::notes::listed(&project), "1. uses sh");
 }
 
 fn heard_everything(log: &str) {
@@ -2494,24 +2495,22 @@ fn the_first_plan_or_the_end_of_a_first_turn_names_a_task_again_and_a_stop_leave
         let (_, made) = call(board, &admin(), ("POST /api/cards", &body));
         text(&made, "id").to_string()
     };
-    folder.write(
-        "log.titled",
-        "{\"type\":\"result\",\"text\":\"Kept filters\"}\n",
-    );
-    for words in ["Ship plansteps", "Then go on"] {
+    let titled = |title: &str| format!("{{\"type\":\"result\",\"text\":\"{title}\"}}\n");
+    for (words, title) in [
+        ("Ship plansteps", "Kept filters"),
+        ("Then go on", "Kept order"),
+    ] {
+        folder.write("log.titled", &titled(title));
         folder.write("log.title", "");
         let id = asks(&board, words);
         waited(|| !crate::owing::owing(&board.flow.card(&id).unwrap()));
         waited(|| folder.read("log.title").lines().count() == 2);
-        waited(|| board.flow.card(&id).unwrap().is("title", "Kept filters"));
+        waited(|| board.flow.card(&id).unwrap().is("title", title));
     }
     let id = asks(&board, "Ship plansteps");
     waited(|| folder.read("log.title").lines().count() == 4);
     waited(|| !crate::owing::owing(&board.flow.card(&id).unwrap()));
-    folder.write(
-        "log.titled",
-        "{\"type\":\"result\",\"text\":\"Late name\"}\n",
-    );
+    folder.write("log.titled", &titled("Late name"));
     let board = reopened(&folder, &board, (&id, crate::owing::UNDERSTOOD));
     waited(|| board.flow.card(&id).unwrap().is("title", "Late name"));
     board.flow.store.change(&id, |card| {

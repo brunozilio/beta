@@ -107,6 +107,13 @@ pub fn provisional(text: &str) -> String {
 }
 
 pub fn named(first: &str, rest: &str) -> Named {
+    if first.trim().is_empty() {
+        return Named {
+            title: provisional(rest),
+            description: rest.trim().to_string(),
+            by: REQUEST,
+        };
+    }
     let described = !rest.trim().is_empty();
     let line = flat(first);
     let longest = if described { TYPED } else { LINE };
