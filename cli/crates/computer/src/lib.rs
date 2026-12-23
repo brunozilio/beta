@@ -5,6 +5,8 @@ mod session;
 mod spec;
 mod tools;
 mod wire;
+#[cfg(unix)]
+mod x11;
 
 pub use keys::{Chord, Modifier, chord, modifiers};
 pub use png::png;
@@ -13,3 +15,5 @@ pub use session::{Consent, Decision, Desk, Wanted};
 pub use spec::{NAMES, known, read_only};
 pub use tools::{Hands, tools};
 pub use wire::{decode, encode};
+#[cfg(unix)]
+pub use x11::{Session, X11};

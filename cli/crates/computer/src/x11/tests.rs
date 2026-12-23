@@ -1,0 +1,158 @@
+use super::conn::{Conn, cookie};
+use super::wire::{u16_at, u32_at};
+use super::{apps, input, keysyms, number, windows};
+use crate::port::{Frame, Pointer, Target, Window};
+use std::io::{Read, Write};
+use std::os::unix::net::UnixStream;
+use std::sync::{Arc, Mutex};
+use std::thread;
+
+const ROOT: u32 = 0x100;
+
+type Seen = Arc<Mutex<Vec<Vec<u8>>>>;
+
+fn reply(detail: u8, extra: &[u8]) -> Vec<u8> {
+    let mut reply = vec![0; 32];
+    reply[0] = 1;
+    reply[1] = detail;
+    reply.extend_from_slice(extra);
+    reply
+}
+
+fn set(reply: &mut [u8], at: usize, value: u32) {
+    reply[at..at + 4].copy_from_slice(&value.to_le_bytes());
+}
+
+fn answered(request: &[u8]) -> Option<Vec<u8>> {
+    let mut made = match request[0] {
+        3 => reply(0, &[0; 12]),
+        14 => reply(24, &[]),
+        16 | 43 => reply(0, &[]),
+        20 => reply(32, &[]),
+        40 | 98 => reply(1, &[]),
+        73 => reply(24, &[1, 2, 3, 0, 4, 5, 6, 0]),
+        _ => return None,
+    };
+    match request[0] {
+        3 => made[26] = 2,
+        14 => set(&mut made, 16, 2 | (1 << 16)),
+        16 => set(&mut made, 8, 77),
+        40 => set(&mut made, 12, 5 | (6 << 16)),
+        98 => made[8] = 0,
+        _ => {}
+    }
+    Some(made)
+}
+
+fn serve(mut stream: UnixStream, seen: Seen) {
+    let mut hello = [0; 12];
+    stream.read_exact(&mut hello).unwrap();
+    let mut body = vec![0; 72];
+    set(&mut body, 8, 0x001f_ffff);
+    body[20] = 1;
+    body[26] = 8;
+    body[27] = 9;
+    set(&mut body, 32, ROOT);
+    body[52..56].copy_from_slice(&[0x80, 0x07, 0x38, 0x04]);
+    let mut head = vec![1, 0, 11, 0, 0, 0];
+    head.extend_from_slice(&18u16.to_le_bytes());
+    stream.write_all(&head).unwrap();
+    stream.write_all(&body).unwrap();
+    let mut sequence = 0u16;
+    loop {
+        let mut start = [0; 4];
+        if stream.read_exact(&mut start).is_err() {
+            return;
+        }
+        let mut request = start.to_vec();
+        request.resize(usize::from(u16_at(&start, 2)) * 4, 0);
+        stream.read_exact(&mut request[4..]).unwrap();
+        sequence += 1;
+        seen.lock().unwrap().push(request.clone());
+        if let Some(mut made) = answered(&request) {
+            made[2..4].copy_from_slice(&sequence.to_le_bytes());
+            let words = ((made.len() - 32) / 4) as u32;
+            set(&mut made, 4, words);
+            stream.write_all(&made).unwrap();
+        }
+    }
+}
+
+fn server() -> (Conn, Seen) {
+    let (near, far) = UnixStream::pair().unwrap();
+    let seen = Seen::default();
+    let heard = Arc::clone(&seen);
+    thread::spawn(move || serve(far, heard));
+    (Conn::open(near, b"").unwrap(), seen)
+}
+
+fn window() -> Window {
+    Window {
+        id: 0x200,
+        pid: 1,
+        app: "edit".to_string(),
+        title: String::new(),
+        frame: Frame {
+            x: 0,
+            y: 0,
+            width: 2,
+            height: 1,
+        },
+    }
+}
+
+#[test]
+fn the_screen_and_the_pixels_are_read_from_the_server() {
+    let (mut conn, _) = server();
+    let screen = windows::displays(&mut conn).unwrap();
+    assert_eq!(
+        (screen[0].frame.width, screen[0].frame.height),
+        (1920, 1080)
+    );
+    let picture = windows::captured(&mut conn, &window()).unwrap();
+    assert_eq!(picture.rgb, [3, 2, 1, 6, 5, 4]);
+}
+
+#[test]
+fn a_background_click_goes_to_the_window_and_never_moves_the_real_pointer() {
+    let (mut conn, seen) = server();
+    let target = Target {
+        window: &window(),
+        foreground: false,
+    };
+    input::pointed(&mut conn, target, (10, 20), (Pointer::Press(1), &[])).unwrap();
+    let requests = seen.lock().unwrap().clone();
+    let sent = requests.iter().find(|request| request[0] == 25).unwrap();
+    assert_eq!(u32_at(sent, 4), 0x200);
+    assert_eq!((sent[12], sent[13]), (4, 1));
+    assert_eq!((u16_at(sent, 32), u16_at(sent, 36)), (10, 5));
+    assert!(
+        requests
+            .iter()
+            .all(|request| !matches!(request[0], 41 | 42))
+    );
+}
+
+#[test]
+fn names_keys_displays_cookies_and_applications_are_read() {
+    assert_eq!(number(":0").unwrap(), "0");
+    assert_eq!(number("unix:12.0").unwrap(), "12");
+    assert!(number("host:0").is_err() && number("").is_err());
+    assert_eq!(keysyms::named("Return"), Some(0xff0d));
+    assert_eq!(keysyms::named("F5"), Some(0xffc2));
+    assert_eq!(keysyms::named("é"), Some(0xe9));
+    assert_eq!(keysyms::of('€'), 0x0100_20ac);
+    assert_eq!(keysyms::named("nope"), None);
+    let mut authority = vec![1, 0, 0, 1, b'h', 0, 1, b'0', 0, 18];
+    authority.extend_from_slice(b"MIT-MAGIC-COOKIE-1");
+    authority.extend_from_slice(&[0, 2, 9, 8]);
+    assert_eq!(cookie(&authority, "0"), [9, 8]);
+    assert!(cookie(&authority, "1").is_empty() && cookie(&[1], "0").is_empty());
+    let text = "[Desktop Entry]\nName=Editor\nExec=edit --new \"a b\" %U\n[Other]\nName=No\n";
+    let entry = apps::entry("org.edit", text).unwrap();
+    assert_eq!(entry.app.id, "org.edit");
+    assert_eq!(entry.command, ["edit", "--new", "a b"]);
+    let merged = apps::merged(&[window()], &[entry]);
+    assert_eq!(merged[0].name, "edit");
+    assert_eq!(merged[1].name, "Editor");
+}
