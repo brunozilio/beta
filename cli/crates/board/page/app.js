@@ -202,8 +202,10 @@ export function toggleTheme() {
   setTheme(shownTheme() === "dark" ? "light" : "dark");
 }
 
+const nothingPicked = () => state.view.name === "inbox" && !state.view.task;
+
 export function newTask() {
-  if (["card", "settings"].includes(state.view.name)) open({ name: "board" });
+  if (["card", "settings"].includes(state.view.name) || nothingPicked()) open({ name: "board" });
   focusDock(true);
 }
 
@@ -298,7 +300,7 @@ function paint(force) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
   }
   mounted.update();
-  if (state.view.name === "settings") hideDock(shell.main.parentNode);
+  if (state.view.name === "settings" || mounted.foot === null) hideDock(shell.main.parentNode);
   else mountDock(shell.main.parentNode, mounted.foot);
   const panel = consolePanel();
   if (panel && panel.parentNode !== document.body) document.body.append(panel);
@@ -418,7 +420,7 @@ let chorded = 0;
 
 function allowed(wanted) {
   if (wanted === "compose") return state.may.drive;
-  if (wanted === "write") return state.may.drive && WRITES.includes(state.view.name);
+  if (wanted === "write") return state.may.drive && (WRITES.includes(state.view.name) || nothingPicked());
   if (wanted === "go:projects") return state.may.manage;
   if (wanted === "go:settings") return state.may.drive;
   if (wanted.startsWith("task:")) return state.view.name === "card";
