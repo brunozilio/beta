@@ -170,8 +170,14 @@ fn a_screen_without_a_capture_is_marked_with_the_reason_given_for_it() {
         {"name":"C","changes":["x"],"files":["web/c.css"],"uncaptured":"No browser here"},
         {"name":"D","changes":["x"],"files":["api/d.ts"]}"#,
     );
-    let changes =
-        ["web/a.tsx", "web/b.tsx", "web/c.css", "api/d.ts", "web/e.vue"].map(|path| (path, "x"));
+    let changes = [
+        "web/a.tsx",
+        "web/b.tsx",
+        "web/c.css",
+        "api/d.ts",
+        "web/e.vue",
+    ]
+    .map(|path| (path, "x"));
     let changes = diff(&changes);
     let (card, _) = kept(&given, &changes, &shelf(&root, &data));
     let map = shown(&card, &changes);
@@ -189,7 +195,10 @@ fn a_screen_without_a_capture_is_marked_with_the_reason_given_for_it() {
         (false, ""),
         (true, ""),
     ];
-    assert_eq!(seen, expected.map(|(unseen, why)| (unseen, why.to_string())));
+    assert_eq!(
+        seen,
+        expected.map(|(unseen, why)| (unseen, why.to_string()))
+    );
 }
 
 #[test]

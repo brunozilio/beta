@@ -48,8 +48,8 @@ fn film(bytes: &[u8]) -> Option<&'static str> {
         return Some("mp4");
     }
     let head = bytes.get(..64).unwrap_or(bytes);
-    let webm = head.starts_with(&[0x1a, 0x45, 0xdf, 0xa3])
-        && head.windows(4).any(|each| each == b"webm");
+    let webm =
+        head.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) && head.windows(4).any(|each| each == b"webm");
     webm.then_some("webm")
 }
 
@@ -102,7 +102,11 @@ pub fn keep(
         private_folder(&folder)?;
     }
     let each = |bytes: &Vec<u8>| {
-        let name = format!("{}.{}", random.uuid(), kind(bytes).or_else(|| film(bytes)).unwrap_or("bin"));
+        let name = format!(
+            "{}.{}",
+            random.uuid(),
+            kind(bytes).or_else(|| film(bytes)).unwrap_or("bin")
+        );
         let file = folder.join(&name);
         let mut options = OpenOptions::new();
         let opened = options.write(true).create_new(true).mode(0o600).open(&file);
