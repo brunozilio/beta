@@ -1038,6 +1038,10 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   a review shows the pull request's checks, its figures and how many clusters are reviewed;
   a plan is whole in the detail's own scroll; Snooze puts an item away until the next morning in one click, with Undo;
   its count shows in the sidebar, `j` and `k` move through it, and enter opens the item.
+  What waits no more leaves the list, whoever settled it, and the selection goes to the next item, or the one before the last (`nextOf` in `waiting.js`);
+  for a second after an item left that way the keys that decide do nothing, so a key meant for it never decides the next one.
+  While a message or an answer is being written the item leaves the list but stays selected, its detail inert, until the message is sent or the focus leaves the field.
+  What is snoozed is one line under the list with how many, which opens to each with when it comes back and Bring back.
   Above the list, `inboxvisit.js` says how many are left with a bar of the visit:
   the part that waits no more (answered, settled elsewhere or snoozed) of everything that waited when the visit began or arrived since;
   the visit goes on when the Inbox is opened again and starts over when it is opened after being empty, and an empty Inbox shows neither.
@@ -1064,7 +1068,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   over the panel, where every scrolling area leaves `--dock-room` under it (on a task it stays within the centre, never over a side column: `dockroom.js` tells it what stands on each side), or, on the Inbox, inside the detail column that screen offers as its `foot`, in the flow and as wide as it, so nothing is behind it.
   Each target keeps its own draft, text and images (`createDrafts` in `draft.js`):
   moving to another task brings that one's, and what is typed goes along only when Send to picks another target.
-  On the Inbox it replies to the task of the selected item (`state.view.task`), a message sent saying so with Open, until Send to, `c` or `n` picks another target, and with nothing selected it is a new task;
+  On the Inbox it replies to the task of the selected item (`state.view.task`), a message sent saying so with Open, until Send to or `c` picks another target, and with nothing selected there is no dock (the screen's `foot` is null) and New task, `c` and `n` open the Board with the focus in its dock;
   on a task or its review it writes to that task, naming no target above the field, with the queue it shows, and takes what is typed while a permission waits as what to do instead;
   elsewhere Send to picks New task or any task, a message sent to a task from another screen says so with Open, and a new task goes to the current squad with Undo.
   A message sent while the agent works waits in the card's `queued` list, 20 at most (`queue.rs`), and goes after the turn in order;
