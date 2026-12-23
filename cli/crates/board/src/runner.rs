@@ -2,6 +2,7 @@ use crate::agents::Agents;
 use crate::card::Card;
 use crate::dialogs::message;
 use crate::events::{Folded, fold};
+pub use crate::heeding::Heed;
 use crate::jobs::{Looks, lost};
 use crate::machine::{Programs, now};
 use crate::mapping;
@@ -50,28 +51,6 @@ pub struct Ended {
     pub folded: Folded,
     pub ok: bool,
     pub line: String,
-}
-
-pub trait Heed: Send + Sync {
-    fn asked(&self, _id: &str, _ask: &Value) -> bool {
-        false
-    }
-
-    fn turned(&self, _id: &str, _ended: &Ended) {}
-
-    fn owes(&self) -> bool {
-        false
-    }
-
-    fn offered(&self, _event: &Value) {}
-
-    fn person(&self, _id: &str) -> Result<Option<String>, String> {
-        Ok(None)
-    }
-
-    fn chose(&self, _id: &str, _chosen: (&str, &str)) -> Option<Vec<String>> {
-        None
-    }
 }
 
 pub(crate) struct Live {

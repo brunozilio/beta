@@ -1,5 +1,6 @@
 use crate::agents::of;
 use crate::card::{item, spoken};
+use crate::drawing;
 use crate::exits::judge;
 use crate::machine::now;
 use crate::showing::marked_note;
@@ -99,6 +100,7 @@ fn asked(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
         "question" => {
             let questions = list(event, "questions").to_vec();
             fields.push(("questions", Value::Array(questions)));
+            fields.extend(drawing::asked(items).map(|item| ("drawing", item)));
         }
         _ => {
             let pages = list(event, "pages");

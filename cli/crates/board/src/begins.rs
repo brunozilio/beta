@@ -210,12 +210,18 @@ impl Flow {
         let card = self.card(id)?;
         let words = self.repaired(&card, words)?;
         let project = self.projects.of(&card);
-        let standing = match card.text("session").is_empty() && building(&card) {
+        let fresh = card.text("session").is_empty();
+        let standing = match fresh && building(&card) {
             true => standing(&self.programs, &card),
             false => String::new(),
         };
+        let drawn = if fresh {
+            self.drawn(&card)
+        } else {
+            String::new()
+        };
         let told = following(&card, (&words, &standing), project.as_ref());
-        self.turn(id, told, &images)
+        self.turn(id, told + &drawn, &images)
     }
 
     fn builds(&self, id: &str, work: &str) -> Result<(), String> {
@@ -225,7 +231,7 @@ impl Flow {
             "" => format!("{}\n\n{work}", planning(&card, project.as_ref())),
             _ => work.to_string(),
         };
-        self.turn(id, prompt, &[])
+        self.turn(id, prompt + &self.drawn(&card), &[])
     }
 }
 

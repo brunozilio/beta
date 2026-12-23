@@ -45,6 +45,9 @@ case "$prompt" in
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
   *quiz*) said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
+  *sketch*)
+    said '{"type":"tool_use","id":"d1","name":"DrawScreen","input":{"screen":"<main>{{Filter}}{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"Table","html":"<table></table>"},{"name":"By day","html":"<ol></ol>"}]},{"name":"Filter","options":[{"name":"Tabs","html":"<nav></nav>"},{"name":"Search","html":"<b></b>"}]}]}}'
+    said '{"type":"question","id":5,"questions":[{"header":"List","text":"List","choices":[{"label":"Table"},{"label":"By day"}],"multi":false},{"header":"Filter","text":"Filter","choices":[{"label":"Tabs"},{"label":"Search"}],"multi":false}]}' ;;
   *plansteps*) said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# Refunds\n\n1. One\n2. Two\n3. Three"}]}' ;;
   *planfiles*) said '{"type":"review","id":1,"pages":[{"name":"a/AGENTS.md","text":"1. One\n2. Two"}]}' ;;
   *) said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
@@ -88,6 +91,9 @@ while IFS= read -r line; do
       said '{"type":"tool_use","name":"ReviewMap","input":{"clusters":[{"name":"Save","changes":["Saves the card"],"files":["a.ts","gone.ts"],"captures":[{"after":".agents/browser/after.png"}]}]}}'
       said '{"type":"tool_result","name":"ReviewMap","ok":true,"text":"Recorded"}'
       finish ;;
+    *'"id":5'*)
+      said '{"type":"tool_result","id":"d1","name":"DrawScreen","ok":true,"text":"picked"}'
+      said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
     *'"type":"message"'*) finish ;;
   esac
 done
@@ -2864,6 +2870,7 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 }
 
 mod connected;
+mod drawing;
 
 #[test]
 fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {

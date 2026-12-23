@@ -54,6 +54,7 @@ export function createAnswering({ id, view, current, root, update, paint, from =
 
   function waiting(card) {
     const ask = asking(card);
+    if (ask?.drawing) return null;
     if (ask?.ask === "question") return { key: `ask-${ask.asked}`, body: questionOf(ask) };
     const menu = menuOf(card);
     if (!menu) return null;

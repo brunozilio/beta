@@ -524,6 +524,7 @@ function lay(card, ctx, to, planned, live = false) {
         }
         if (HIDDEN.has(item.name) && !(item.name === "Agent" && !hasAgents)) return null;
         if (item.name === "AskUserQuestion" && item.status !== "failed") return null;
+        if (item.name === "DrawScreen" && (item.status !== "failed" || item.ok !== false)) return kept([slot("drawing-key", { card, item })], (view) => slot("drawing", { card, item, again: view.expanded }));
         const tied = jobs.get(item.id);
         const job = knownBy(tied, tied && jobOf(card, tied.id));
         if (job?.polls.includes(item)) return job.polls.at(-1) === item ? kept([jobKey(job), running && job.state, commandOf(job, ctx.root)], (view) => polled(job, view, card), `poll-${job.polls[0].id}`) : null;
@@ -543,7 +544,7 @@ function lay(card, ctx, to, planned, live = false) {
         return kept([tally], () => answer(item, tally));
       }
       case "ask":
-        return item.status === "pending" || item.from || item.ask === "review" || ctx.answered.has(item.id) ? null : kept([], (view) => asked(item, view));
+        return item.status === "pending" || item.drawing || item.from || item.ask === "review" || ctx.answered.has(item.id) ? null : kept([], (view) => asked(item, view));
       case "pull":
         return kept([people, item.at ? ago(item.at) : ""], (view) => slot("pull", { item, ctx: view }));
       case "note":
@@ -567,7 +568,7 @@ function lay(card, ctx, to, planned, live = false) {
     const node = made(item, index);
     if (!node) return;
     const ask = ctx.asks.get(item.id);
-    drawn.push({ item, node, stands: Boolean(ask && spoken(ask)) });
+    drawn.push({ item, node, stands: node.classList.contains("drawing") || Boolean(ask && spoken(ask)) });
   });
   const tools = { entry, renewed, joined, keep, took, row, step, moves: (id) => moving === id, turned: (id) => (toggled = id) };
   return stretchesOf(drawn, { live, asking: ctx.asking }).flatMap((run) => (run.items ? fileLine(run, ctx, tools) : run.grouped ? explored(run, ctx, tools) : run.list.map((each) => each.node)));

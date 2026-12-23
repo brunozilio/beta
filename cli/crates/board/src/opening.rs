@@ -51,6 +51,10 @@ impl Heed for Tasks {
         self.0.asked(id, ask)
     }
 
+    fn drawn(&self, id: &str, event: &Value) -> Option<Value> {
+        self.0.draws(id, event)
+    }
+
     fn turned(&self, id: &str, ended: &Ended) {
         self.0.followed_up(id, ended);
     }

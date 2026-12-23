@@ -26,7 +26,7 @@ const LAYERS: [(&str, &[&str]); 23] = [
     ("signing", &[]),
     ("words", &[]),
     ("httpd", &[]),
-    ("toolbox", &["sys"]),
+    ("toolbox", &["json", "sys"]),
     ("ws", &["encoding"]),
     (
         "local",

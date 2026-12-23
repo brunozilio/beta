@@ -2,6 +2,7 @@ use crate::asks::{
     Answered, Comment, accepted, answered, changing, comments_of, listed, pending, quoted,
 };
 use crate::card::{Card, item, spoken};
+use crate::drawing::{self, OPEN};
 use crate::flow::Flow;
 use crate::handing::settled;
 use crate::moding::{EDIT, FREE, UNBOXED, choose, chosen};
@@ -140,6 +141,9 @@ impl Flow {
         if given.lifts && !by.is_at_least(Role::Operator) {
             return Err(ONLY_OPERATORS_LIFT.to_string());
         }
+        if given.mode.is_some() && drawing::open(&card) {
+            return Err(OPEN.to_string());
+        }
         if given.lifts && !self.sandboxed() {
             return Err(UNBOXED.to_string());
         }
@@ -187,6 +191,7 @@ impl Flow {
             if text(ask, "ask") == "review" {
                 reviewed(card, by, &given);
             }
+            drawing::answered(card, ask, &given.reply);
             card.sign(item, fields);
             let waits = pending(card, None).is_some();
             card.say("state", if waits { "waiting" } else { "running" });
@@ -218,6 +223,9 @@ impl Flow {
         }
         if !card.is("planState", "pending") {
             return Err(NO_PLAN.to_string());
+        }
+        if drawing::open(&card) {
+            return Err(OPEN.to_string());
         }
         self.build(id, |card| {
             card.say("planState", "accepted");

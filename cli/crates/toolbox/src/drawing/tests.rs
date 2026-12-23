@@ -1,0 +1,58 @@
+use super::{Drawing, read};
+use crate::preview::LARGEST;
+
+fn drawn(screen: &str, decisions: &str) -> Result<Drawing, String> {
+    let screen = json::Value::String(screen.to_string()).to_json();
+    let text =
+        format!(r#"{{"screen":{screen},"width":1280,"height":800,"decisions":{decisions}}}"#);
+    read(&json::parse(&text).unwrap())
+}
+
+const LIST: &str = r#"{"name":"List","options":[{"name":"Table","html":"<table></table>"},{"name":"By day","html":"<ol></ol>"}]}"#;
+
+#[test]
+fn the_picked_options_take_their_places_and_the_first_one_stands_until_then() {
+    let filter = r#"{"name":"Filter","options":[{"name":"Tabs","html":"<nav></nav>"}]}"#;
+    let page = "<style>p{}</style>{{Filter}}<main>{{List}}</main>";
+    let drawing = drawn(page, &format!("[{LIST},{filter}]")).unwrap();
+    assert!(drawing.decisions[0].open() && !drawing.decisions[1].open());
+    let by_day = "<style>p{}</style><nav></nav><main><ol></ol></main>";
+    assert_eq!(drawing.composed(&[1, 0]), by_day);
+    assert!(drawing.composed(&[]).contains("<table>"));
+    assert_eq!(read(&drawing.value()), Ok(drawing));
+}
+
+#[test]
+fn a_decision_drawn_again_as_picked_keeps_the_options_it_had() {
+    let before = drawn("{{List}}", &format!("[{LIST}]")).unwrap();
+    let again = r#"[{"name":"List","options":[{"name":"By day","html":"<ul></ul>"}]}]"#;
+    let now = drawn("<p>{{List}}", again).unwrap().carrying(&before);
+    let names: Vec<&str> = now.decisions[0]
+        .options
+        .iter()
+        .map(|idea| &*idea.name)
+        .collect();
+    assert_eq!(names, ["By day", "Table"]);
+    assert_eq!(now.composed(&[0]), "<p><ul></ul>");
+}
+
+#[test]
+fn a_drawing_that_is_wrong_says_what_to_change() {
+    let why = |screen: &str, decisions: &str| drawn(screen, decisions).unwrap_err();
+    assert!(why("<p>", &format!("[{LIST}]")).contains("screen has no {{List}}"));
+    assert!(why("{{List}}", "[]").contains("one to 6 decisions"));
+    assert!(why("{{List}}", &format!("[{LIST},{LIST}]")).contains("named List"));
+    let one = |name: &str, html: &str| {
+        format!(r#"[{{"name":"{name}","options":[{{"name":"A","html":"{html}"}}]}}]"#)
+    };
+    assert!(why("{{List}}", &one("List", "<script>")).contains("A: a preview holds <script>"));
+    assert!(why("<scr{{List}}", &one("List", "ipt>")).contains("<script>"));
+    assert!(why("{{List}}", &one("a: b", "x")).contains("without a colon"));
+    assert!(why("{{List}}", r#"[{"name":"List","options":[]}]"#).contains("one to 3 options"));
+    let long = "a".repeat(LARGEST - 4);
+    assert!(why("{{List}}<p>", &one("List", &long)).contains("the drawing is over"));
+    let small = r#"{"screen":"{{List}}","width":20,"height":800,"decisions":[]}"#;
+    let small = small.replace("[]", &format!("[{LIST}]"));
+    let why = read(&json::parse(&small).unwrap()).unwrap_err();
+    assert_eq!(why, "width is the size of the screen, 320 to 1600 pixels");
+}

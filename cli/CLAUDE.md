@@ -114,7 +114,7 @@ Dependencies point inward: adapters and the core depend on the contracts, never 
 | Layer | Crates | May depend on |
 |---|---|---|
 | Core (the repository's `core/crates/` and `engine/`) | `json`, `sys`, `sdk`, `runtime`, `harness`, `telemetry`, `wire`, `machine`, `testkit`, `rules`, `serve` | the core's own layers |
-| Leaves | `encoding`, `regex`, `signing`, `words`, `httpd`, `ws`, `toml`, `toolbox` | nothing; `ws` on `encoding`, `toml` on `json`, `toolbox` on `sys` |
+| Leaves | `encoding`, `regex`, `signing`, `words`, `httpd`, `ws`, `toml`, `toolbox` | nothing; `ws` on `encoding`, `toml` on `json`, `toolbox` on `json` and `sys` |
 | Adapters | `local`, `browser`, `remote`, `plugin`, `ui` | `sdk`, `sys`, `json` and leaves (`browser` and `ui` also `toolbox`): `local` also on `machine`, `toolbox` and `words`, `plugin` also on `signing`, `toml`, `wire` and `testkit`, `remote` on `access` and `telemetry` (its audit records are the core's log records), `ui` on `words` |
 | Domain | `src/` (`builtin`) | `sdk`, `json`, `sys`, `encoding`, `regex`, `signing`, `toml`, `toolbox`, `words`; `rules`, `testkit` and `ui` only in its tests |
 | Commands | `commands` | `builtin`, `harness`, `sdk`, `json`, `sys`, `encoding`, `toolbox`, `words`; never `ui` or an adapter |
@@ -173,9 +173,10 @@ A page or a phone speaks each person's own language, never the program's:
 `area(language, "board")` gives the texts of the board's page, which no template is made of.
 
 `sys` is the core's: the brand (the name in `brand.toml`, `home`, `variable`, `coauthor`, `email`, `trailer`, see Brand) and `calendar::civil_from_days`.
-`toolbox` (`crates/toolbox`, on `sys` alone) is this repository's small text toolbox every layer above the leaves may share, with no state beyond the program name:
+`toolbox` (`crates/toolbox`, on `json` and `sys` alone) is this repository's small text toolbox every layer above the leaves may share, with no state beyond the program name:
 the brand's helpers (`brand.rs`: `title`, the unbranded `FOLDER` and `folder`, `fill` and `filled`), stripping ANSI sequences (`ansi.rs`), the line diff behind `Edit`, `Write` and the diff view (`diff.rs`), the civil calendar (`calendar.rs`: days from a date, an ISO instant in seconds, a moment said as `Dec 10 at 10pm`), the number formats any front shows the same way (`figures.rs`: token counts, plurals, percentages), used by `ui` and `commands`,
-and the check of a page written by a model before it is kept or shown (`preview.rs`: 200,000 bytes at most and none of the tags that run, load, send or leave, `script`, `link`, `meta`, `iframe`, `form` and the like).
+and the check of a page written by a model before it is kept or shown (`preview.rs`: 200,000 bytes at most and none of the tags that run, load, send or leave, `script`, `link`, `meta`, `iframe`, `form` and the like),
+and a screen drawn with the person (`drawing.rs`: a page with a `{{Name}}` for each of up to 6 decisions, 1 to 3 options each, one alone being already picked; `read` checks it, the pieces and the page they make, `composed` puts the picks in their places), which the `DrawScreen` tool and the board both read.
 
 `src/` is the domain (`builtin`): the implementations of the `sdk`, with no screen, no terminal and no machine access. It has one folder per concern and no loose file besides `lib.rs`:
 
@@ -839,6 +840,11 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   `styles.css` holds the tokens and the shared pieces and each screen has a stylesheet of its own after it (`shell.css`, `board.css`, `inbox.css`, `timeline.css`, `task.css`, `changes.css`, `composer.css`, `review.css`, `projects.css`, `settings.css`, `users.css`, `taskpane.css`, `taskdata.css`, `idp.css`, `audit.css`, `trust.css`, and `phone.css` last, which holds every rule of a phone);
   HTML written by a model is drawn only by `preview.js` (`preview(html, { label, width, height })`), never put in the page: an `iframe` with an empty `sandbox`, inert, whose `srcdoc` opens with a policy of its own that allows inline styles and `data:` pictures and fonts alone, drawn at the size it was made for and scaled to the room it gets.
   Whoever keeps such HTML checks it first with `toolbox::preview::checked`;
+  While a task is planned, a change of what a person sees is drawn with them: `DrawScreen` (`src/tools/draw_screen.rs`, offered only in a session the board started, `<NAME>_TASK`, and to the main agent) asks its open decisions through `Front::ask`, as `AskUserQuestion` does, so with no one to answer it tells the model to decide.
+  `prompts::DRAW` says when to call it; there is no switch. The board (`src/drawing.rs`) takes the HTML out of the `tool_use` before it reaches the card, checks it again, keeps it as `images/<task>/<uuid>.json` (`GET /api/cards/:id/drawing`) and leaves in the item only the names and the `picks`; a decision drawn again with its picked option alone gets back the options it had.
+  `POST /api/cards/:id/drawing` keeps each pick at once and the last one answers the question; a pick changed later goes to the agent as a message, or as a change to the plan that waits; a message typed while it asks is the answer, sent with the picks made so far, and puts that drawing aside (`left`).
+  A drawing that waits still waits after a restart, with no process, and its last pick wakes the agent. While a decision is open the plan cannot be accepted, on the page (`drawingOpen`) and on the server. The composed page goes with the prompt that begins the build and with the first one of a conversation that was lost.
+  `drawing.js` draws it, in the conversation and in the Inbox: one decision at a time, A, B and C pick, a picked one is a line that opens again, and the whole screen at the end.
   every list and select is `menu.js` (beside a field that keeps the focus too, as the dock's `#`, `@` and `/` lists; one that `keep`s stays open while picking, as the squads' checklists, and its filter also reads the text beside each row, such as a task's key), every tooltip `tips.js` and every resizable border `sash.js`, whose left panels snap closed below their minimum and stay so (the sidebar to its rail).
   a text the page cuts, by `text-overflow` or a line clamp, is said whole on hover and on keyboard focus by the one listener of `tips.js` (`cutsOf`), with nothing to declare, code in its own font, never while it fits nor on touch;
   that tooltip (`cuttip.js`) touches the row the text is in, never covering it, opens at the pointer and stays while the pointer is on either, 150 ms more to cross, so its text can be selected, a long one scrolling inside, and copied exactly by the code blocks' button (`copyButton`), which Tab reaches when it came by focus;

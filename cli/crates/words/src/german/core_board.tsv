@@ -274,3 +274,9 @@ No commits on the branch, so there is nothing to review	Keine Commits auf dem Br
 there is nothing on the branch to open a pull request with	der Branch enthält nichts, womit sich ein Pull Request öffnen lässt
 another repository of this task has no pull request yet; open it too	ein weiteres Repository dieser Aufgabe hat noch keinen Pull Request; öffne ihn auch
 The server restarted	Der Server wurde neu gestartet
+pick what is still open in the drawing before accepting the plan	wähle erst, was in der Zeichnung noch offen ist, bevor du den Plan genehmigst
+that drawing was already replaced or its plan is being built	diese Zeichnung wurde schon ersetzt oder ihr Plan wird gerade umgesetzt
+name the decision and the option	nenne die Entscheidung und die Option
+no such drawing	diese Zeichnung gibt es nicht
+name a decision of the drawing	nenne eine Entscheidung der Zeichnung
+name one of the options of that decision	nenne eine der Optionen dieser Entscheidung

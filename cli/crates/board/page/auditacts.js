@@ -95,6 +95,7 @@ const ACTS = {
   "answer": () => t("answered a question"),
   "dismiss": () => t("dismissed a question"),
   "reply": () => t("replied to a request"),
+  "drawing pick": () => t("picked in a drawing"),
   "plan": () => t("answered the plan"),
   "plan accept": () => t("approved the plan"),
   "plan change": () => t("asked for changes to the plan"),

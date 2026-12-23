@@ -120,6 +120,9 @@ impl Board {
                 Ok(object(vec![("stopped", Value::Bool(stopped))]))
             }
             "POST /api/cards/:id/answer" => self.answered(call),
+            "GET /api/cards/:id/drawing" | "POST /api/cards/:id/drawing" => {
+                self.drawing_call(call, card)
+            }
             "POST /api/cards/:id/dialog" => {
                 let (number, given) = dialog(&call.body)?;
                 match flow.runner.dialog(call.id, number, given) {

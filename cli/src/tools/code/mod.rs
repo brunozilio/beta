@@ -22,9 +22,10 @@ const DEFAULT_MS: usize = 30_000;
 const MAX_MS: usize = 600_000;
 const ALONE: &str =
     "a script runs only from a conversation that lends it the other tools; call the tools directly";
-const DIRECT: [&str; 10] = [
+const DIRECT: [&str; 11] = [
     "REPL",
     "AskUserQuestion",
+    toolbox::drawing::TOOL,
     "ExitPlanMode",
     "TodoWrite",
     "Agent",

@@ -21,6 +21,7 @@ import { steersItself, typing } from "./rail.js";
 import { BRIEF, anchorsOf, changed, momentOf, reachOf, stagesOf } from "./stages.js";
 import { nodesByItem } from "./explored.js";
 import { retry } from "./inboxitem.js";
+import { drawingKey } from "./drawing.js";
 import { draftOn, judge, planOf, planWaits } from "./planbar.js";
 import { annotated } from "./plandoc.js";
 import { focusDock } from "./composer.js";
@@ -135,6 +136,7 @@ export function mountSession(root, id, pane) {
     if (key === "j" || key === "k") return hopTask(key === "j" ? 1 : -1), true;
     if (key === "r" && !view.rewind && pane.stage("review")) return true;
     if (key === "Enter" && enter(card)) return true;
+    if (card && drawingKey(card, key, view.expanded)) return true;
     if (answers.menuOf(card) && !pendingDialog(card)) return answers.pressed(key, card);
     if (!card || !planWaits(card)) return false;
     const wanted = planKey(key, state.may);
@@ -173,7 +175,7 @@ export function mountSession(root, id, pane) {
     if (dialog && pickByKey(event)) return;
     if (lettered(event)) return event.preventDefault();
     const asking = pendingAsk(current());
-    if (asking?.ask === "question" && event.key === "Escape" && !event.target.closest?.(".composer")) {
+    if (asking?.ask === "question" && !asking.drawing && event.key === "Escape" && !event.target.closest?.(".composer")) {
       event.preventDefault();
       return answers.reply(asking.asked, { dismiss: true });
     }

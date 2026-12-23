@@ -1,0 +1,35 @@
+.timeline { container: timeline / inline-size; }
+.drawing { display: grid; gap: 14px; margin: 10px 0 16px; }
+.drawing.wide { margin-inline: calc((100% - min(860px, 100cqw)) / 2); }
+.in-detail .drawing.wide { flex: none; width: 100%; max-width: 860px; margin: 0; }
+.draw-lines { display: grid; }
+.draw-done { display: flex; align-items: center; gap: 10px; min-height: 36px; margin: 0; text-align: left; font-size: var(--type-ui); color: var(--text-2); }
+.draw-done b { font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+.draw-done .glyph { flex: none; color: var(--pass); }
+.draw-ask { display: grid; gap: 12px; min-width: 0; }
+.draw-ask > p { margin: 0; font-size: var(--type-base); line-height: 23px; color: var(--text); }
+.draw-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.draw-opt { display: block; min-width: 0; text-align: left; border-radius: var(--radius-l); }
+.drawing .preview { border-radius: 10px; box-shadow: 0 0 0 1px var(--ring); transition: box-shadow var(--fade) var(--ease); }
+.drawing .preview.blank { background: var(--bg-card); }
+.draw-opt > b { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: var(--type-ui); font-weight: 500; line-height: 20px; color: var(--text-2); }
+.draw-opt.on .preview { box-shadow: 0 0 0 2px var(--text); }
+.draw-opt.on > b { color: var(--text); }
+.draw-opt:focus-visible, .draw-whole:focus-visible, button.draw-done:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.draw-whole { display: block; width: 100%; border-radius: 10px; cursor: zoom-in; }
+.draw-large { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 24px; border: 0; overflow: auto; background: none; }
+.draw-large[open] { display: grid; place-items: center; }
+.draw-large::backdrop { background: rgba(0, 0, 0, 0.72); }
+.draw-large > button { display: block; width: min(1180px, 100%, max(320px, (100dvh - 48px) * var(--ratio))); cursor: zoom-out; outline: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .draw-opt:hover:not(.on) .preview, .draw-whole:hover .preview { box-shadow: 0 0 0 1px var(--ring-strong); }
+  .draw-opt:hover > b, button.draw-done:hover { color: var(--text); }
+}
+@media (max-width: 700px) {
+  .draw-three { display: flex; gap: 12px; margin: 0 -16px; padding: 2px 16px 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; }
+  .draw-opt { flex: 0 0 min(248px, 72vw); scroll-snap-align: start; }
+  .draw-done { min-height: 44px; }
+  .draw-large { padding: 12px; }
+  .draw-large[open] { justify-items: start; }
+  .draw-large > button { width: max(100%, min(760px, (100dvh - 24px) * var(--ratio))); }
+}

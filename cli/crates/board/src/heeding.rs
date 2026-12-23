@@ -5,10 +5,36 @@ use crate::flow::Flow;
 use crate::outline::planned;
 use crate::probing::STUCK;
 use crate::resuming::{building, rested};
-use crate::runner::{Ended, Heed, commanded};
+use crate::runner::{Ended, commanded};
 use crate::titles;
 use crate::value::{list, set, text, whole};
 use json::Value;
+
+pub trait Heed: Send + Sync {
+    fn asked(&self, _id: &str, _ask: &Value) -> bool {
+        false
+    }
+
+    fn drawn(&self, _id: &str, _event: &Value) -> Option<Value> {
+        None
+    }
+
+    fn turned(&self, _id: &str, _ended: &Ended) {}
+
+    fn owes(&self) -> bool {
+        false
+    }
+
+    fn offered(&self, _event: &Value) {}
+
+    fn person(&self, _id: &str) -> Result<Option<String>, String> {
+        Ok(None)
+    }
+
+    fn chose(&self, _id: &str, _chosen: (&str, &str)) -> Option<Vec<String>> {
+        None
+    }
+}
 
 impl Heed for Flow {
     fn asked(&self, id: &str, ask: &Value) -> bool {

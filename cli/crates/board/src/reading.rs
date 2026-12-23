@@ -161,7 +161,8 @@ fn heard(runner: &Runner, live: (&str, u64), event: &Value) {
         }
         return;
     }
-    let event = &runner.apart(live, event);
+    let drawn = runner.heed().and_then(|heed| heed.drawn(id, event));
+    let event = &runner.apart(live, drawn.as_ref().unwrap_or(event));
     let folded = runner.with_live(live, |live| {
         let told = runner.folded(id, &mut live.folded, event);
         told.then(|| (live.folded.asked.clone(), live.console))

@@ -1,6 +1,7 @@
 import { h, ago, replace, toast } from "./dom.js";
 import { focusDock } from "./composer.js";
 import { planKey } from "./dock.js";
+import { drawingKey } from "./drawing.js";
 import { newTask, open, render, state } from "./app.js";
 import { glyph } from "./glyphs.js";
 import { detailOf, kindGlyph, metaOf, retry, reviewOf } from "./inboxitem.js";
@@ -178,6 +179,7 @@ export function mountInbox(root) {
       if (wanted === "keep") focusDock();
       return Boolean(wanted);
     }
+    if (item.kind === "question" && item.ask.drawing) return drawingKey(item.card, key, (kept.again ||= new Set()), kept.settle);
     if (item.kind === "failed" && key === "r" && state.may.drive) return kept.settle(() => retry(item)), true;
     return false;
   }

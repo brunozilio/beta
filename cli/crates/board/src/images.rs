@@ -59,7 +59,7 @@ fn media(name: &str) -> &'static str {
     found.map_or("application/octet-stream", |(_, media)| *media)
 }
 
-fn shelf(data: &Path, id: &str) -> PathBuf {
+pub(crate) fn shelf(data: &Path, id: &str) -> PathBuf {
     data.join(FOLDER).join(id)
 }
 
