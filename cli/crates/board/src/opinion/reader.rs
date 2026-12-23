@@ -70,10 +70,10 @@ impl Flow {
         &self,
         id: &str,
         reading: &Reading,
+        at: usize,
     ) -> (Result<String, String>, Option<Value>) {
         let asked = || {
-            let shown = (reading.text.as_str(), reading.skipped.as_slice());
-            let words = asking(&self.card(id)?, shown, &self.random.uuid());
+            let words = asking(&self.card(id)?, (&reading.parts, at), &self.random.uuid());
             Ok::<_, String>((started(self.reader(id, reading)?)?, words))
         };
         let (started, words) = match asked() {

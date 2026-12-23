@@ -9,12 +9,12 @@ import { askedDetail, askedRow, commandLine } from "./asking.js";
 import { consoleOutput } from "./dialogs.js";
 import { codeCard, copyButton, delta, diffBlock, moreBar } from "./diffblock.js";
 import { commentList } from "./comments.js";
-import { changeKept, editCard, flip, isEdit, isOpen, memoryFile, openByItself, pathOf, planFile } from "./edits.js";
+import { changeKept, editCard, flip, isEdit, isOpen, openByItself, pathOf, planFile } from "./edits.js";
 import { explored, isLive, runsOf, stepsIn, targetOf } from "./explored.js";
 import { cut, flipKey, lastLine, leftOut, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
 import { brandName, markOf } from "./logos.js";
-import { coded, memoryNote, removedBy, savedBy } from "./memory.js";
+import { coded, remembers } from "./memory.js";
 import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
 import { avatar } from "./avatar.js";
@@ -55,11 +55,11 @@ function side(text, tone = "") {
   return text ? h(`span.tl-side${tone ? `.${tone}` : ""}`, {}, text) : null;
 }
 
-function row({ mark, tone = "", lead, name, code, full, dim, note, count, aside, fault, open, moved, onToggle, hint, wraps, controls, focus, leads }) {
+function row({ mark, tone = "", lead, name, code, full, dim, count, aside, fault, open, moved, onToggle, hint, wraps, controls, focus, leads }) {
   const why = fault?.why && !open ? h("span.tl-why", {}, fault.why) : null;
   const parts = [
     h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, typeof mark === "string" ? glyph(mark) : mark),
-    h(`span.tl-what${note ? ".flows" : ""}`, {}, lead ? h("span.tl-lead", {}, lead) : null, name ? h("span.tl-name", {}, name) : null, code ? h("span.code", { "data-full": full && full !== code ? full : null }, code) : null, dim ? h("span.tl-dim", {}, dim) : null, note),
+    h("span.tl-what", {}, lead ? h("span.tl-lead", {}, lead) : null, name ? h("span.tl-name", {}, name) : null, code ? h("span.code", { "data-full": full && full !== code ? full : null }, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
     aside || (fault && !(open && fault.within) ? side(fault.text, fault.tone) : null) || (count ? h("span.tl-side.count", {}, count) : null),
     onToggle ? h(`span.tl-caret${open ? ".open" : ""}${moved ? ".moved" : ""}`, {}, glyph("chevron", 12)) : null,
     why,
@@ -144,10 +144,6 @@ function slimEdit(item, ctx, told, onOpen = null) {
 
 function edit(item, ctx, verb) {
   if (planFile(item)) return slimEdit(item, ctx, { mark: GLYPHS[item.name], lead: verb, code: split(pathOf(item)).base, aside: delta(changeKept(item).added, changeKept(item).removed) }, () => ctx.openPlan?.());
-  if (memoryFile(item)) {
-    const { lead, text } = savedBy(item);
-    return slimEdit(item, ctx, { mark: "memory", lead: item.status === "running" ? verb : lead, note: memoryNote({ facts: [text] }) });
-  }
   const open = isOpen(item.id, ctx.expanded, ctx.own);
   const turn = () => {
     toggled = item.id;
@@ -192,8 +188,6 @@ function command(item, ctx, verb, card, job) {
   const copy = String(printed.output ?? "").trim() || text;
   const body = () => codeCard({ className: "inset", label: labelOf(item), copy, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, verdict(printed), output(printed, ctx)) });
   const name = item.name === "Monitor" ? String(input.description || input.command || input.ws?.url || "") : within(text, ctx.root);
-  const gone = item.name === "Bash" ? removedBy(item, name) : "";
-  if (gone) return entry(ctx, item, { mark: "memory", lead: t("Removed from memory"), note: memoryNote({ facts: [gone] }), hint: input.description }, body);
   return entry(ctx, item, { mark: tests ? taskMark("flask") : GLYPHS[item.name], tone: job?.exit ? "fail" : toneOf(item), lead: verb, code: name.split("\n")[0], full: name, hint: input.description, ...saidAs(said) }, body);
 }
 
@@ -397,7 +391,6 @@ function answerOn(node, item, ask) {
 }
 
 function noted(item, ctx, card) {
-  if (item.memory) return step(row({ mark: "memory", lead: t("Saved to memory"), note: memoryNote(item.memory), wraps: true, hint: item.memory.squad, leads: true, focus: `memory:${item.id}`, onToggle: ctx.openMemory }));
   if (item.about === "issue") return step(row({ mark: markOf(item.tracker), tone: "fail", lead: item.tracker.name, code: card.key, fault: { text: "", why: item.text, tone: "bad" } }));
   if (item.about === "account") return step(row({ mark: "info", tone: "quiet", lead: t("Now on the server's {} account", brandName(item.provider)), wraps: true }));
   const mark = item.about === "pull" ? taskMark("pull") : NOTES[item.about] || "info";
@@ -536,6 +529,7 @@ function lay(card, ctx, to, planned, live = false) {
           labelNow = name;
           return kept([name], () => label(name));
         }
+        if (remembers(item)) return null;
         if (HIDDEN.has(item.name) && !(item.name === "Agent" && !hasAgents)) return null;
         if (item.name === "AskUserQuestion" && item.status !== "failed") return null;
         if (item.name === "DrawScreen" && (item.status !== "failed" || item.ok !== false)) return kept([slot("drawing-key", { card, item })], (view) => slot("drawing", { card, item, again: view.expanded }));
@@ -564,7 +558,7 @@ function lay(card, ctx, to, planned, live = false) {
       case "pull":
         return kept([people, item.at ? ago(item.at) : ""], (view) => slot("pull", { item, ctx: view }));
       case "note":
-        return UNDRAWN.has(item.about) || (makes(card) && item.about === "branch") ? null : kept([Boolean(ctx.openMemory), card.key], (view) => noted(item, view, card));
+        return UNDRAWN.has(item.about) || (makes(card) && item.about === "branch") ? null : kept([card.key], (view) => noted(item, view, card));
       case "console":
         return tallyOf(items, index + 1) ? null : kept([], () => consoleOutput(item));
       case "error": {

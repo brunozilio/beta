@@ -1,24 +1,24 @@
 use crate::acts::Noted;
 use crate::agents::CARRIED;
-use crate::card::{Card, item, mode_for, spoken};
+use crate::card::{Card, mode_for, spoken};
 use crate::concluding::reviews;
 use crate::delivery::Delivery;
 use crate::due::Errands;
 use crate::issuing::{self, Stage};
 use crate::lanes::Lanes;
-use crate::machine::{Programs, now};
+use crate::machine::Programs;
 use crate::making::made;
+use crate::notes;
 use crate::opinion::Readers;
 use crate::people::Person;
-use crate::projects::{Projects, kept};
+use crate::projects::Projects;
+use crate::remembering::Fact;
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
-use crate::showing::MEMORY;
 use crate::starting;
 use crate::store::Store;
 use crate::tasks;
 use crate::tidying::Tidy;
-use crate::value::{figure, object, set, string};
 use access::People;
 use json::Value;
 use sdk::ports::Random;
@@ -109,27 +109,16 @@ impl Flow {
         Ok(())
     }
 
-    fn remember(&self, id: &str, facts: &[String]) -> Result<(), String> {
+    fn remember(&self, id: &str, facts: &[Fact]) -> Result<(), String> {
         let card = self.card(id)?;
-        let Some(mut project) = self.projects.of(&card).filter(|_| !facts.is_empty()) else {
-            return Ok(());
-        };
-        let (context, added) = kept(project.text("context"), facts);
-        if added.is_empty() {
-            return Ok(());
+        let project = card.text("project");
+        let changed = !facts.is_empty()
+            && self
+                .projects
+                .change(project, |project| notes::settled(project, facts))?;
+        if changed {
+            self.did(id, "project memory", &[("project", project)]);
         }
-        set(&mut project.0, "context", string(context));
-        let at = figure(now());
-        set(&mut project.0, "updatedAt", at);
-        let name = project.text("name").to_string();
-        self.projects.put(project)?;
-        self.did(id, "project memory", &[("project", card.text("project"))]);
-        let told = format!("Saved to {name}'s memory: {}", added.join("; "));
-        let facts = Value::Array(added.iter().map(string).collect());
-        let memory = object(vec![("squad", string(name)), ("facts", facts)]);
-        let fields = vec![("text", string(told)), (MEMORY, memory)];
-        self.store
-            .change(id, |card| card.push(item("note", fields)));
         Ok(())
     }
 

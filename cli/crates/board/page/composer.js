@@ -12,7 +12,7 @@ import { agentKept, loadAgent } from "./agentstore.js";
 import { apartOf, partEntry, seenIn } from "./apart.js";
 import { endPart } from "./apartview.js";
 import { createChips } from "./chips.js";
-import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
+import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
 import { openPull } from "./mergeway.js";
 import { lastPicked } from "./lastmodels.js";
@@ -179,7 +179,7 @@ function createComposer(options) {
     if (text) remember(text);
     past = null;
     const slot = drafts.held();
-    const sent = options.onSend({ text, images, effort: local.effort, model: local.model, ...(task() ? {} : titled(text)) });
+    const sent = options.onSend({ text, images, effort: local.effort, model: local.model });
     textarea.value = "";
     local.images = [];
     hide();
@@ -519,14 +519,14 @@ function createDock() {
     wanted = { id, then, close };
   }
 
-  async function create({ text, title, description, images, model, effort }) {
+  async function create({ text, images, model, effort }) {
     if (isCommand(text)) {
       if (!state.may.manage) return toast(t("Only admins can run commands"), true);
       openConsole();
       return attempt(async () => (await api("POST", "/api/console", { text }), true));
     }
     const project = state.squad || "";
-    const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, tiers: picked().tiers, buildMode: lastMode(), start: true }));
+    const made = await attempt(() => api("POST", "/api/cards", { description: text, project, images, model, effort, tiers: picked().tiers, buildMode: lastMode(), start: true }));
     if (!made) return false;
     const squad = squadName(project);
     told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`, { stop: true })));
