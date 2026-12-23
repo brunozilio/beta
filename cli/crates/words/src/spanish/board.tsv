@@ -423,13 +423,12 @@ Changes ready	Cambios listos
 Inbox	Bandeja de entrada
 Inbox, {} waiting	Bandeja de entrada, {} pendientes
 Open task	Abrir tarea
-Plan approved	Plan aprobado
-Plan settled	Plan resuelto
 Resize the inbox	Redimensionar la bandeja de entrada
 Retry	Reintentar
 Reviewed	Revisado
-Running again	En marcha de nuevo
 Snooze	Posponer
+{} snoozed|one	{} pospuesto
+{} snoozed	{} pospuestos
 Snoozed until {}	Pospuesto hasta {}
 Unread	No leído
 Paste the token	Pega el token

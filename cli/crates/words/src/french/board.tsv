@@ -423,13 +423,12 @@ Changes ready	Modifications prêtes
 Inbox	Boîte de réception
 Inbox, {} waiting	Boîte de réception, {} en attente
 Open task	Ouvrir la tâche
-Plan approved	Plan approuvé
-Plan settled	Plan traité
 Resize the inbox	Redimensionner la boîte de réception
 Retry	Réessayer
 Reviewed	Revu
-Running again	Relancé
 Snooze	Reporter
+{} snoozed|one	{} reporté
+{} snoozed	{} reportés
 Snoozed until {}	Reporté jusqu'à {}
 Unread	Non lu
 Paste the token	Collez le jeton

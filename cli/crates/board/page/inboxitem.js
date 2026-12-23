@@ -1,4 +1,4 @@
-import { h, icon, ago, replace } from "./dom.js";
+import { h, icon, replace } from "./dom.js";
 import { api, attempt, open, state } from "./app.js";
 import { alwaysOf, answersOf, permissionShown, questionCard, questionOf, whyAsked } from "./asking.js";
 import { docOf, loadDiff } from "./diffs.js";
@@ -16,16 +16,13 @@ import { offerFor } from "./rules.js";
 import { slot } from "./slots.js";
 import { t } from "./words.js";
 
-function clock() {
+export function clock() {
   const holder = document.createElement("span");
   holder.innerHTML = '<svg class="glyph" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.6V8l2.3 1.4"/></svg>';
   return holder.firstElementChild;
 }
 
 export function kindGlyph(item) {
-  if (item.done === "snoozed") return h("span.in-glyph", {}, clock());
-  if (item.done === "merged") return h("span.in-glyph.merged", {}, icon("merged"));
-  if (item.done) return h("span.in-glyph", {}, glyph(item.done === "unanswered" || item.done === "closed" ? "cross" : "done"));
   if (item.kind === "failed" || FIXES[item.kind]) return h("span.in-glyph.stop", {}, glyph("fail"));
   return h("span.in-glyph.wait", {}, glyph("wait"));
 }
@@ -34,22 +31,7 @@ export const reviewOf = (item) => ({ name: "card", look: "review", id: item.card
 
 const firstLine = (text) => String(text || "").split("\n")[0];
 
-const DONE = {
-  answered: () => t("Answered"),
-  unanswered: () => t("Not answered"),
-  accepted: () => t("Plan approved"),
-  settled: () => t("Plan settled"),
-  approved: () => t("Approved"),
-  merged: () => t("Merged"),
-  closed: () => t("Closed"),
-  moved: () => t("Reviewed"),
-  fixed: () => t("Resolved"),
-  recovered: () => t("Running again"),
-};
-
 export function metaOf(item) {
-  if (item.done === "snoozed") return t("Snoozed until {}", new Date(item.until).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }));
-  if (item.done) return DONE[item.done]();
   if (item.kind === "question") return questionOf(item.card, item.ask);
   if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
   if (item.kind === "plan") return t("Plan ready");
@@ -176,14 +158,12 @@ function progressView(card) {
 const key = (letter) => h("kbd", {}, letter);
 
 function actions(item, held, more) {
-  const openTask = item.kind === "review" && !item.done ? null : h("button.btn", { type: "button", onclick: () => open({ name: "card", id: item.card.id }) }, t("Open task"), more.primary ? null : key("↵"));
-  const later = item.done ? null : h("button.btn.ghost.in-snooze", { type: "button", onclick: () => held.snooze() }, clock(), t("Snooze"));
+  const openTask = item.kind === "review" ? null : h("button.btn", { type: "button", onclick: () => open({ name: "card", id: item.card.id }) }, t("Open task"), more.primary ? null : key("↵"));
+  const later = h("button.btn.ghost.in-snooze", { type: "button", onclick: () => held.snooze() }, clock(), t("Snooze"));
   return h("div.actions.in-actions", {}, more.primary || null, openTask, later);
 }
 
 function body(item, held) {
-  if (item.done) return [h("p.in-facts", {}, kindGlyph(item), metaOf(item), h("i.sep"), ago(item.at))];
-
   if (item.kind === "question") return [question(item, held)];
   if (item.kind === "plan") return plan(item, held);
   if (item.kind === "review" || item.kind === "pull") return [factsOf(item.card), progressView(item.card)];
@@ -192,7 +172,6 @@ function body(item, held) {
 }
 
 function primary(item, held) {
-  if (item.done) return null;
   if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review|verb"), key("↵"));
   if (item.kind === "pull") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => openPull(item.card.id)) }, t("Try again"));
   if (FIXES[item.kind]) return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => askFix(item.card.id, item.kind)) }, FIXES[item.kind]());
@@ -201,6 +180,6 @@ function primary(item, held) {
 }
 
 export function detailOf(item, held) {
-  if (item.kind === "permission" && !item.done) return [...head(item), ...permission(item, held)];
+  if (item.kind === "permission") return [...head(item), ...permission(item, held)];
   return [...head(item), ...body(item, held), actions(item, held, { primary: primary(item, held) })];
 }

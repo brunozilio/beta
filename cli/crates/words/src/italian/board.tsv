@@ -423,13 +423,12 @@ Changes ready	Modifiche pronte
 Inbox	Posta in arrivo
 Inbox, {} waiting	Posta in arrivo, {} in attesa
 Open task	Apri l'attività
-Plan approved	Piano approvato
-Plan settled	Piano gestito
 Resize the inbox	Ridimensiona la posta in arrivo
 Retry	Riprova
 Reviewed	Revisionato
-Running again	Di nuovo in corso
 Snooze	Posticipa
+{} snoozed|one	{} posticipato
+{} snoozed	{} posticipati
 Snoozed until {}	Posticipato fino a {}
 Unread	Non letto
 Paste the token	Incolla il token

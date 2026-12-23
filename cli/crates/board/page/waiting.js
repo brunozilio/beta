@@ -5,10 +5,6 @@ import { delivering, eventOf, passed, pullNext, readingNow, unopened } from "./p
 import { pendingDialog } from "./dialogs.js";
 
 const DRIVEN = new Set(["result", "pull", "review", "failed", "merge", "conflict", "checks"]);
-const HOUR = 60 * 60 * 1000;
-const DAY = 24 * HOUR;
-const RECENT = 7 * DAY;
-const SETTLED = 12;
 const EARLY = 5;
 
 function lastOf(items, kind) {
@@ -59,48 +55,33 @@ export function waitsOn(card, wait, { me, may }) {
   return answersAll(may) || (Boolean(may.approve) && mine);
 }
 
-function settled(card, kind, marker) {
-  if (kind === "question" || kind === "permission") {
-    const item = card.items.find((each) => each.id === marker);
-    return item?.status === "expired" ? "unanswered" : "answered";
-  }
-  if (kind === "plan") return card.planState === "accepted" ? "accepted" : "settled";
-  if (["conflict", "checks", "pull"].includes(kind)) return "fixed";
-  if (kind === "review" || kind === "merge") return card.pull?.state === "MERGED" ? "merged" : card.pull?.state === "CLOSED" ? "closed" : "moved";
-  if (kind === "result" && card.column === "done") return "approved";
-  if (card.state === "running") return "recovered";
-  return { MERGED: "merged", CLOSED: "closed" }[card.pull?.state] || "fixed";
-}
-
-function earlier(cards, waiting, read, now) {
-  const found = [];
-  for (const [key, at] of Object.entries(read)) {
-    if (waiting.has(key) || now - at > RECENT) continue;
-    const [id, kind, ...rest] = key.split(":");
-    const card = cards.find((each) => each.id === id);
-    if (!card) continue;
-    found.push({ key, card, kind, at, done: settled(card, kind, rest.join(":")) });
-  }
-  return found;
-}
-
 export function inboxOf(cards, { me, may, marks, now }) {
   const read = marks?.read || {};
-  const snoozed = marks?.snoozed || {};
+  const until = marks?.snoozed || {};
   const waiting = new Map();
   for (const card of cards)
     for (const wait of waitsOf(card)) if (waitsOn(card, wait, { me, may })) waiting.set(wait.key, { ...wait, card, unread: !(wait.key in read) });
   const all = [...waiting.values()];
-  const open = all.filter((item) => !(snoozed[item.key] > now)).sort((one, two) => two.at - one.at);
-  const resting = all.filter((item) => snoozed[item.key] > now).map((item) => ({ ...item, unread: false, done: "snoozed", until: snoozed[item.key] }));
-  const recent = earlier(cards, waiting, read, now).sort((one, two) => two.at - one.at);
-  return { open, done: [...resting, ...recent].slice(0, SETTLED) };
+  const open = all.filter((item) => !(until[item.key] > now)).sort((one, two) => two.at - one.at);
+  const snoozed = all
+    .filter((item) => until[item.key] > now)
+    .map((item) => ({ ...item, until: until[item.key] }))
+    .sort((one, two) => one.until - two.until || two.at - one.at);
+  return { open, snoozed };
 }
 
 export function snoozeUntil(now) {
   const day = new Date(now);
   const days = day.getHours() < EARLY ? 0 : 1;
   return new Date(day.getFullYear(), day.getMonth(), day.getDate() + days, 9).getTime();
+}
+
+export function nextOf(before, after, key) {
+  const still = new Set(after.map((item) => item.key));
+  if (still.has(key)) return key;
+  const at = before.findIndex((item) => item.key === key);
+  const near = at < 0 ? [] : [...before.slice(at + 1), ...before.slice(0, at).reverse()];
+  return (near.find((item) => still.has(item.key)) || after[0])?.key || "";
 }
 
 export function moved(items, key, by) {
