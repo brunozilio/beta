@@ -59,29 +59,40 @@ function naps(items, unfolded, { turn, wake }) {
 }
 
 function watchField(foot, changed) {
-  let pressing = false;
+  let down = false;
+  let inside = false;
+  let late = false;
   let erased = false;
   const inDock = (target) => Boolean(foot.querySelector(".dock-wrap")?.contains(target));
   const written = () => Boolean(foot.querySelector(".dock-text")?.value.trim() || foot.querySelector(".dock-thumb"));
   const answering = (target) => typing(target) && foot.contains(target) && Boolean(String(target.value || "").trim());
+  const waits = () => down && (late = true);
+  const check = () => waits() || changed();
   const press = (event) => {
-    pressing = inDock(event.target);
-    changed();
+    down = event.button === 0;
+    inside = inDock(event.target);
   };
+  const release = () =>
+    setTimeout(() => {
+      down = false;
+      if (late) changed();
+      late = false;
+    }, 0);
+  const ends = ["pointerup", "pointercancel", "blur"];
   foot.addEventListener("input", () => (erased = !written()));
-  foot.addEventListener("focusout", changed);
-  foot.addEventListener("keyup", changed);
-  foot.addEventListener("click", () => {
-    pressing = false;
-    changed();
-  });
+  for (const name of ["focusout", "keyup", "click"]) foot.addEventListener(name, check);
   document.addEventListener("pointerdown", press, true);
+  for (const name of ends) window.addEventListener(name, release);
   return {
+    waits,
     busy: (already) => {
       const target = document.activeElement;
-      return pressing || inDock(target) ? written() || (already && erased) : answering(target);
+      return (down && inside) || inDock(target) ? written() || (already && erased) : answering(target);
     },
-    destroy: () => document.removeEventListener("pointerdown", press, true),
+    destroy: () => {
+      document.removeEventListener("pointerdown", press, true);
+      for (const name of ends) window.removeEventListener(name, release);
+    },
   };
 }
 
@@ -211,6 +222,7 @@ export function mountInbox(root) {
   }
 
   function update(force = false) {
+    if (frozen && !force && field.waits()) return;
     const was = current();
     shown = inboxNow();
     follow();

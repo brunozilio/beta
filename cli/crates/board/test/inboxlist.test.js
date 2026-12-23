@@ -7,6 +7,7 @@ const body = fakeDom();
 const app = element("div");
 body.append(app);
 const heard = new Set();
+const pressed = new Set();
 const asked = [];
 const posted = [];
 const marks = { id: "ana", read: {}, snoozed: {} };
@@ -15,8 +16,8 @@ let frames = [];
 Object.assign(Object.getPrototypeOf(element()), { value: "", setSelectionRange() {}, blur() {}, insertBefore(child) { this.append(child); }, animate: () => ({ finished: Promise.resolve() }) });
 Object.assign(globalThis.document, {
   documentElement: element("html"),
-  addEventListener: (kind, run) => kind === "keydown" && heard.add(run),
-  removeEventListener: (kind, run) => heard.delete(run),
+  addEventListener: (kind, run) => ({ keydown: heard, pointerdown: pressed })[kind]?.add(run),
+  removeEventListener: (kind, run) => ({ keydown: heard, pointerdown: pressed })[kind]?.delete(run),
   getElementById: () => app,
   querySelector: () => null,
   querySelectorAll: () => [],
@@ -29,7 +30,7 @@ globalThis.history = { pushState() {}, replaceState() {} };
 globalThis.CSS = { escape: (text) => text };
 globalThis.requestAnimationFrame = (run) => frames.push(run);
 globalThis.setInterval = () => 1;
-globalThis.setTimeout = () => 1;
+globalThis.setTimeout = (run, wait) => (wait === 0 ? frames.push(run) : 1);
 globalThis.ResizeObserver = class {
   observe() {}
 };
@@ -77,6 +78,15 @@ function type(text) {
   field().focus();
   field().value = text;
   field().dispatchEvent(new Event("input"));
+}
+
+function pointerDown(target) {
+  for (const run of [...pressed]) run({ target, button: 0 });
+}
+
+function leaveField() {
+  globalThis.document.activeElement = body;
+  one(".in-column").dispatchEvent(new Event("focusout"));
 }
 
 async function repaint() {
@@ -219,6 +229,53 @@ test("while a message is written the item leaves the list, but the field and its
   one(".in-column").dispatchEvent(new Event("focusout"));
   await settled();
   assert.deepEqual([state.view.task, on(), field().value, one(".in-detail").inert], ["a", "Task a", "", false]);
+});
+
+test("a press on the list that leaves a message keeps its row until the click, however long it is held", async () => {
+  await inbox([task("a", 1), task("b", 2), task("c", 3)]);
+  rows()[1].click();
+  await settled();
+  type("wait, use the other");
+  await settle("b");
+  const target = rows()[0];
+  pointerDown(target);
+  leaveField();
+  await settled();
+  await repaint();
+  assert.equal(rows()[0], target);
+  assert.equal(state.view.task, "b");
+  window.dispatchEvent(new Event("pointerup"));
+  target.click();
+  await settled();
+  assert.deepEqual([state.view.task, on(), one(".in-detail").inert], ["c", "Task c", false]);
+});
+
+test("a press that lands on nothing still lets the settled item go when it ends", async () => {
+  await inbox([task("a", 1), task("b", 2)]);
+  type("wait, use the other");
+  await settle("b");
+  pointerDown(one(".in-list"));
+  leaveField();
+  await settled();
+  assert.equal(state.view.task, "b");
+  window.dispatchEvent(new Event("pointerup"));
+  await settled();
+  assert.deepEqual([state.view.task, on()], ["a", "Task a"]);
+});
+
+test("a press that starts in the field and ends outside its column protects the message no longer than the focus", async () => {
+  for (const end of ["pointerup", "pointercancel", "blur"]) {
+    await inbox([task("a", 1), task("b", 2)]);
+    type("wait, use the other");
+    await settle("b");
+    pointerDown(field());
+    window.dispatchEvent(new Event(end));
+    await settled();
+    assert.equal(state.view.task, "b", end);
+    leaveField();
+    await settled();
+    assert.deepEqual([state.view.task, on()], ["a", "Task a"], end);
+  }
 });
 
 test("a message written to an item that was settled goes to its task, and then the next one is selected", async () => {
