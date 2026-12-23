@@ -55,6 +55,9 @@ Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Disconnect	Trennen
 Disk	Festplatte
 Disk could not be read	Festplatte nicht lesbar
+Waiting for disk space	Wartet auf Speicherplatz
+Tasks wait for disk space	Aufgaben warten auf Speicherplatz
+cleared the build files of	hat die Build-Dateien gelöscht von
 Don't wait	Nicht warten
 Done|button	Fertig
 Done|column	Fertig
@@ -1125,3 +1128,4 @@ Choose another model	Anderes Modell wählen
 Now on the server's {} account	Jetzt über das {}-Konto des Servers
 {} open task uses it	{} offene Aufgabe nutzt es
 {} open tasks use it	{} offene Aufgaben nutzen es
+Conversations	Gespräche

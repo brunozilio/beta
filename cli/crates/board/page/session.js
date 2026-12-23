@@ -35,6 +35,7 @@ import { keepPlace } from "./pinned.js";
 import { covered, receipt, receiptOf } from "./receipt.js";
 import { parse } from "./patch.js";
 import { changedPlan } from "./planedit.js";
+import { partly } from "./tasksync.js";
 import { many, t } from "./words.js";
 import { slot } from "./slots.js";
 import { findingActs } from "./findingacts.js";
@@ -580,7 +581,7 @@ export function mountSession(root, id, pane, tools) {
   let lastState = "";
   function update() {
     const card = current();
-    if (!card) return;
+    if (partly(card)) return;
     const reach = reachOf(card);
     if (view.stage < 0 || (view.stage === view.reach && reach !== view.reach)) view.stage = reach;
     view.reach = reach;

@@ -3,7 +3,7 @@ use crate::machine::now;
 use crate::people::Person;
 use crate::routes::{Told, refuse};
 use crate::store::Store;
-use crate::value::{figure, object, set, string};
+use crate::value::{figure, object, set, string, within};
 use json::Value;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
@@ -175,6 +175,7 @@ impl Usage {
 
 impl Board {
     pub fn gauged(&self, gauges: Arc<dyn Gauges>) {
+        self.flow.tidy.gauged(Arc::clone(&gauges));
         let _ = self.usage.gauges.set(gauges);
         self.usage.sample();
     }
@@ -190,6 +191,11 @@ impl Board {
             ("disk", amount(gauges.disk())),
             ("history", self.usage.history()),
         ]);
+        if self.flow.lanes.full()
+            && let Some(disk) = within(&mut told, "disk")
+        {
+            set(disk, "low", Value::Bool(true));
+        }
         let found = gauges.containers();
         if let Err(why) = &found {
             set(&mut told, "containers", problem(why));

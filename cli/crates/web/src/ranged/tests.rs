@@ -8,6 +8,7 @@ fn video() -> Answer {
         status: 200,
         kind: "video/mp4",
         body: b"0123456789".to_vec(),
+        lasting: false,
     }
 }
 

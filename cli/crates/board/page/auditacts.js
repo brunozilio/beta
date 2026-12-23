@@ -25,6 +25,7 @@ const ACTS = {
   "access passkey remove": () => t("removed the passkeys of"),
   "access remove": () => t("removed the person"),
   "permissions change": () => t("changed what everyone may do"),
+  "build clear": () => t("cleared the build files of"),
   "limit change": () => t("changed how many tasks run at once"),
   "update change": () => t("changed when the server updates"),
   "update start": () => t("started an update"),

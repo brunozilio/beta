@@ -18,6 +18,7 @@ use crate::runner::{Ended, Runner, commanded};
 use crate::starting;
 use crate::store::Store;
 use crate::tasks;
+use crate::tidying::Tidy;
 use access::People;
 use json::Value;
 use sdk::ports::Random;
@@ -39,6 +40,7 @@ pub struct Flow {
     pub errands: Arc<Errands>,
     pub lanes: Arc<Lanes>,
     pub people: Arc<dyn People>,
+    pub tidy: Arc<Tidy>,
 }
 
 impl Flow {

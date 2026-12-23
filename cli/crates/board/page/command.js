@@ -5,6 +5,7 @@ import { openConsole } from "./consolepanel.js";
 import { inboxIcon } from "./marks.js";
 import { attachMenu } from "./menu.js";
 import { found, grouped, onPhone } from "./rail.js";
+import { createSearch } from "./search.js";
 import { neighbours } from "./stages.js";
 import { t } from "./words.js";
 
@@ -54,7 +55,15 @@ function places() {
   ].filter(Boolean);
 }
 
-function listed(query, done) {
+function talked(shown, hits) {
+  const group = t("Conversations");
+  const here = new Set(shown.map((item) => item.card.id));
+  const known = new Map(state.cards.map((card) => [card.id, card]));
+  const fresh = hits.filter((hit) => known.has(hit.id) && !here.has(hit.id));
+  return fresh.map((hit) => ({ group, card: known.get(hit.id), label: known.get(hit.id).title, note: hit.said, run: () => open({ name: "card", id: hit.id }) }));
+}
+
+function listed(query, hits, done) {
   const cards = found(tasks(), query).slice(0, query.trim() ? FOUND : SHOWN);
   const rest = found([...actions(), ...places()], query);
   const finished = (item) => ({
@@ -63,7 +72,7 @@ function listed(query, done) {
     side: item.keys ? keycaps(item.keys) : item.side,
     run: () => (done(), item.run()),
   });
-  return grouped([...cards, ...rest].map(finished));
+  return grouped([...cards, ...talked(cards, hits), ...rest].map(finished));
 }
 
 let shown = null;
@@ -76,17 +85,22 @@ export function openCommand() {
   const back = h("div.command-back", { onpointerdown: (event) => event.target === back && close() }, box);
   document.body.append(back);
   const menu = attachMenu({ field: input, anchor: box, label: t("Command menu"), side: "bottom", fit: true, empty: t("Nothing found"), className: "command-list", onEscape: close });
-  const paint = () => menu.show(listed(input.value, close));
+  const search = createSearch(() => paint());
+  const paint = () => menu.show(listed(input.value, search.of(input.value), close));
 
   function close() {
     if (shown !== close) return;
     shown = null;
+    search.stop();
     menu.hide();
     back.remove();
     if (before?.isConnected) before.focus({ preventScroll: true });
   }
 
-  input.addEventListener("input", paint);
+  input.addEventListener("input", () => {
+    search.look(input.value);
+    paint();
+  });
   input.addEventListener("keydown", (event) => {
     if (event.key === "Tab") return event.preventDefault();
     if (!menu.key(event) && event.key === "Escape") close();

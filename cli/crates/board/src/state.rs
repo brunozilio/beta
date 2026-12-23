@@ -1,6 +1,7 @@
 use crate::board::Board;
 use crate::card::Card;
 use crate::console::offered;
+use crate::glimpse::glimpse;
 use crate::images;
 use crate::leading::{Led, built};
 use crate::moding;
@@ -12,6 +13,7 @@ use crate::projects::Project;
 use crate::reviewing::review_choice;
 use crate::routes::{Call, Refused, Told, effort, refuse};
 use crate::serving::NO_MODEL;
+use crate::settings::Settings;
 use crate::speaking;
 use crate::tiers;
 use crate::titles;
@@ -102,17 +104,30 @@ impl Board {
         Value::Array(found.map(each).collect())
     }
 
-    pub(crate) fn state(&self, person: &Person) -> Result<Value, String> {
-        let settings = self.settings();
-        let cards = self.flow.store.all().into_iter();
-        let cards = cards.filter(|card| person.sees(card)).map(|card| card.0);
-        let (jira, github) = self.connected(&settings);
-        let connections = object(vec![
+    pub(crate) fn connections(&self, settings: &Settings) -> Value {
+        let (jira, github) = self.connected(settings);
+        object(vec![
             ("jira", string(jira)),
             ("github", string(github)),
             ("jiraConfigured", Value::Bool(settings.jira.is_some())),
             ("jql", string(&settings.jql)),
-        ]);
+        ])
+    }
+
+    fn cards(&self, person: &Person, brief: bool) -> Value {
+        self.flow.store.look(|cards| {
+            let mut seen: Vec<&Card> = cards.iter().filter(|card| person.sees(card)).collect();
+            seen.sort_by(|one, two| two.updated().total_cmp(&one.updated()));
+            let each = |card: &Card| match brief {
+                true => glimpse(&card.0),
+                false => card.0.clone(),
+            };
+            Value::Array(seen.into_iter().map(each).collect())
+        })
+    }
+
+    pub(crate) fn state(&self, person: &Person, brief: bool) -> Result<Value, String> {
+        let settings = self.settings();
         let console = match person.is_at_least(Role::Admin) {
             true => self.console.card(&settings.effort).0,
             false => Value::Null,
@@ -123,7 +138,7 @@ impl Board {
         let mut told = object(vec![
             ("name", string(sys::brand::name())),
             ("allowed", self.allowed(person)?),
-            ("cards", Value::Array(cards.collect())),
+            ("cards", self.cards(person, brief)),
             ("projects", self.projects(person)),
             ("people", self.drawn(person)),
             ("workspace", string(self.workspace.to_string_lossy())),
@@ -131,7 +146,7 @@ impl Board {
             ("listing", Value::Bool(known.listing)),
             ("smalls", self.smalls.get().cloned().unwrap_or(Value::Null)),
             ("effort", string(DEFAULT_EFFORT)),
-            ("connections", connections),
+            ("connections", self.connections(&settings)),
             ("skills", Value::Array(Vec::new())),
             ("menu", self.console.menu()),
             ("mentions", self.console.mentions()),
