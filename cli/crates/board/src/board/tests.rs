@@ -2242,14 +2242,81 @@ fn nothing_is_published_when_the_task_moved_on_after_its_review_ended() {
     assert!(!remote(folder) && creations(folder) == 0);
 }
 
+fn lifted(folder: &Scratch) -> bool {
+    let marks = fs::read_dir(folder.0.join("home/board/reviewed"));
+    marks.is_ok_and(|all| all.count() > 0)
+}
+
+fn approves(board: &Board, id: &str, print: &str) -> u16 {
+    let line = format!("POST /api/cards/{id}/reviewed");
+    let body = format!(r#"{{"print":"{print}","on":true}}"#);
+    call(board, &admin(), (&line, &body)).0
+}
+
+#[test]
+fn an_approval_counts_only_for_the_changes_as_they_are_once_the_agent_rests() {
+    let bench = bench("resting");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = built(folder, board);
+    let print = told(board, &id, "print");
+    let state = |state: &str| {
+        let store = &board.flow.store;
+        store.change(&id, |card| card.say("state", state));
+    };
+    for busy in ["running", "waiting"] {
+        state(busy);
+        assert_eq!(approves(board, &id, &print), 409, "{busy}");
+        assert!(told(board, &id, "done").is_empty() && !lifted(folder));
+    }
+    state("idle");
+    let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
+    fs::write(tree.join("late.ts"), "late\n").unwrap();
+    assert_eq!(approves(board, &id, &print), 409);
+    let line = format!("POST /api/cards/{id}/reviewed");
+    let undone = format!(r#"{{"print":"{print}","on":false}}"#);
+    assert_eq!(call(board, &admin(), (&line, &undone)).0, 200);
+    fs::remove_file(tree.join("late.ts")).unwrap();
+    assert_eq!(approves(board, &id, &print), 200);
+    waited(|| board.working() == 0);
+    assert!(lifted(folder) && creations(folder) == 1);
+    state("running");
+    assert_eq!(approves(board, &id, &told(board, &id, "print")), 200);
+}
+
+#[test]
+fn a_turn_after_a_pull_request_that_failed_to_open_is_still_asked_before_it_publishes() {
+    let bench = bench("refailed");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = built(folder, board);
+    fs::rename(folder.0.join("origin"), folder.0.join("away")).unwrap();
+    finishes(board, &id);
+    assert!(!told(board, &id, "failed").is_empty());
+    assert_eq!(told(board, &id, "done"), told(board, &id, "print"));
+    assert!(!lifted(folder));
+    let store = &board.flow.store;
+    store.change(&id, |card| card.say("state", "running"));
+    assert!(!lifted(folder));
+}
+
+#[test]
+fn what_changes_between_the_last_look_and_the_commit_is_not_published() {
+    let bench = bench("slipped");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = built(folder, board);
+    ends_the_review(board, &id);
+    let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
+    fs::write(tree.join("late.ts"), "late\n").unwrap();
+    let done = board.flow.delivery.deliver(&board.flow, &id, "Built");
+    assert!(done.is_err());
+    assert!(!remote(folder) && creations(folder) == 0);
+}
+
 #[test]
 fn a_pull_request_the_person_let_the_agent_open_is_recognised_and_no_other_is_opened() {
     let bench = bench("allowed");
     let (board, folder) = (&bench.board, &bench.folder);
     let id = built(folder, board);
-    let mark = folder.0.join("home/board/reviewed");
-    let marked = || fs::read_dir(&mark).is_ok_and(|all| all.count() > 0);
-    assert!(!marked());
+    assert!(!lifted(folder));
     folder.write("log.created", "");
     let line = format!("POST /api/cards/{id}/message");
     assert_eq!(call(board, &admin(), (&line, r#"{"text":"go on"}"#)).0, 200);
@@ -2257,7 +2324,7 @@ fn a_pull_request_the_person_let_the_agent_open_is_recognised_and_no_other_is_op
     let card = board.flow.card(&id).unwrap();
     assert_eq!(text(card.0.get("pull").unwrap(), "url"), "https://g/1");
     assert_eq!((openings(&card.0), creations(folder)), (1, 0));
-    assert!(marked() && card.is("column", "review"));
+    assert!(lifted(folder) && card.is("column", "review"));
     finishes(board, &id);
     let card = board.flow.card(&id).unwrap();
     assert_eq!((openings(&card.0), creations(folder)), (1, 0));

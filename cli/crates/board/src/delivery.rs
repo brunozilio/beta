@@ -1,4 +1,5 @@
 use crate::card::Card;
+use crate::concluding::read;
 use crate::deploys;
 use crate::flow::Flow;
 use crate::following::{Following, followed};
@@ -8,10 +9,11 @@ use crate::guarding::busy;
 use crate::issuing::{self, Stage};
 use crate::jira::Tracker;
 use crate::machine::now;
+use crate::opinion::print;
 use crate::owing::{FOLDER, READING, owe};
 use crate::prompts::describing;
 use crate::pulls;
-use crate::reviewing::{FAILED, gated, opens, told};
+use crate::reviewing::{FAILED, MOVED, PRINT, gated, opens, told};
 use crate::settings::{Settings, load};
 use crate::syncing;
 use crate::tasks::{self, home_of, path_of, trees_of};
@@ -96,6 +98,9 @@ impl Delivery {
         }
         if git::ahead(programs, &path, base) == 0 {
             return Ok(None);
+        }
+        if read(card) && print(&tasks::changes(&flow.programs, card)) != told(card, PRINT) {
+            return Err(MOVED.to_string());
         }
         let branch = text(tree, "branch");
         git::push(programs, &path, branch)?;

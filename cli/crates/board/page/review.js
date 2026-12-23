@@ -1,7 +1,7 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, card as cardOf, open, render, state, toast } from "./app.js";
 import { docOf, linesOf, loadDiff } from "./diffs.js";
-import { moving } from "./stopping.js";
+import { agentBusy, moving } from "./stopping.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
@@ -74,7 +74,7 @@ export function mountReview(root, id, pane, tools) {
   function marked() {
     const { done, all } = reading.counted();
     const whole = all > 0 && done >= all;
-    const held = unopened(current()) && doubts(current()) > 0;
+    const held = unopened(current()) && (doubts(current()) > 0 || agentBusy(current()));
     if (whole && !held && inReview(current())) finish(true);
     if (!whole && current()?.gate?.done && current().gate.done === view.print) finish(false);
   }
@@ -376,7 +376,7 @@ export function mountReview(root, id, pane, tools) {
       conflict: { label: FIXES.conflict(), run: () => act("fix", () => askFix(id, "conflict"), () => "") },
       checks: { label: FIXES.checks(), run: () => act("fix", () => askFix(id, "checks"), () => "") },
     };
-    const own = reviewStep(stepsOf({ card, may: state.may, ...reading.counted() })[0] || { kind: "", why: "" }, Boolean(notes && state.may.drive), found());
+    const own = reviewStep(stepsOf({ card, may: state.may, ...reading.counted() })[0] || { kind: "" }, Boolean(notes && state.may.drive), found());
     const after = state.may.drive ? pullNext(card, reading.counted()) : "";
     pane.next(steps[FIXES[after] || after === "reopen" || (after === "merge" && own !== "send") ? after : own || after]);
   }

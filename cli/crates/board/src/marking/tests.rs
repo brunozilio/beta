@@ -25,12 +25,12 @@ fn a_task_is_marked_only_while_its_work_may_be_published_without_asking() {
         ("column", r#""review""#),
         ("gate", r#"{"print":"p"}"#)
     ]));
-    assert!(look(&[("gate", r#"{"print":"p","done":"p"}"#)]));
-    assert!(look(&[("state", r#""running""#)]));
-    assert!(!look(&[("gate", r#"{"print":"new","done":"p"}"#)]));
+    assert!(!look(&[("gate", r#"{"print":"p","done":"p"}"#)]));
+    assert!(!look(&[("state", r#""running""#)]));
     assert!(look(&[("pull", r#"{"state":"OPEN"}"#)]));
     assert!(!look(&[("pull", "null")]));
-    assert!(look(&[("column", r#""done""#)]));
+    assert!(!look(&[("column", r#""done""#)]));
+    assert!(look(&[("pull", r#"{"state":"MERGED"}"#)]));
     marks.drop(&card);
     assert!(!mark.exists());
 }
