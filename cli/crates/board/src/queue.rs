@@ -14,7 +14,7 @@ use access::Role;
 use json::Value;
 
 pub const QUEUED: &str = "queued";
-const HELD: &str = "queueHeld";
+pub const HELD: &str = "queueHeld";
 const MOST: usize = 20;
 
 pub struct Waiting {
@@ -24,34 +24,41 @@ pub struct Waiting {
     pub by: Person,
 }
 
+pub fn author(by: &Person) -> Value {
+    object(vec![
+        ("id", string(&by.id)),
+        ("name", string(&by.name)),
+        ("role", string(by.role.name())),
+    ])
+}
+
+pub fn authored(entry: &Value) -> Person {
+    let by = entry.get("by").unwrap_or(&Value::Null);
+    Person {
+        id: text(by, "id").to_string(),
+        name: text(by, "name").to_string(),
+        role: Role::named(text(by, "role")).unwrap_or(Role::Viewer),
+        alone: false,
+    }
+}
+
 fn entry(id: String, waiting: &Waiting) -> Value {
-    let by = object(vec![
-        ("id", string(&waiting.by.id)),
-        ("name", string(&waiting.by.name)),
-        ("role", string(waiting.by.role.name())),
-    ]);
     object(vec![
         ("id", string(id)),
         ("text", string(&waiting.text)),
         ("images", images::named(&waiting.images)),
         ("effort", string(&waiting.effort)),
-        ("by", by),
+        ("by", author(&waiting.by)),
         ("at", figure(now())),
     ])
 }
 
 fn waiting(entry: &Value) -> Waiting {
-    let by = entry.get("by").unwrap_or(&Value::Null);
     Waiting {
         text: text(entry, "text").to_string(),
         images: images::names(entry),
         effort: text(entry, "effort").to_string(),
-        by: Person {
-            id: text(by, "id").to_string(),
-            name: text(by, "name").to_string(),
-            role: Role::named(text(by, "role")).unwrap_or(Role::Viewer),
-            alone: false,
-        },
+        by: authored(entry),
     }
 }
 
@@ -123,6 +130,9 @@ impl Flow {
     }
 
     pub(crate) fn stopped(&self, id: &str) -> bool {
+        if self.unqueued(id) {
+            return true;
+        }
         self.store
             .edit(id, |card| card.set(HELD, Value::Bool(true)));
         self.runner.interrupt(id)

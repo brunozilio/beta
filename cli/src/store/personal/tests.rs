@@ -1,5 +1,6 @@
-use super::{Personal, Source, Unlent};
+use super::{Personal, Source};
 use crate::store::Store;
+use crate::store::Unlent;
 use json::Value;
 use sdk::ports::{Environment, Files, Vault};
 use testkit::Memory;

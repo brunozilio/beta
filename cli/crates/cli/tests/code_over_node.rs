@@ -121,6 +121,7 @@ mod tests {
         let job = Job {
             link: Link {
                 provider: &Lines,
+                credentials: &testkit::Unsigned,
                 ctx: &ctx,
                 model: None,
                 shape: None,

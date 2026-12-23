@@ -1,71 +1,129 @@
 use super::{SMALL, asked, spoken};
-use builtin::prompts::{NAMER, ONLY_TITLE, PRIORITIZER};
+use builtin::prompts::{NAMER, PRIORITIZER};
 use builtin::store::JsonFiles;
 use harness::Session;
+use json::Value;
+use std::path::Path;
 
 const TITLE_CHARS: usize = 60;
 const SEEN_CHARS: usize = 1_000;
+const TITLE: &str = "title";
+const PRIORITY: &str = "priority";
 
 #[derive(Debug, Default, PartialEq, Eq)]
-pub struct Named {
-    pub title: String,
-    pub priority: String,
+pub struct About {
+    pub project: String,
+    pub repositories: Vec<String>,
 }
 
-fn read(reply: &str) -> Option<Named> {
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Asked {
+    pub person: String,
+    pub agent: String,
+    pub about: About,
+}
+
+impl Asked {
+    pub fn read(given: &str) -> Asked {
+        let plain = || Asked {
+            person: given.to_string(),
+            ..Asked::default()
+        };
+        let Some(value) = json::parse(given).ok() else {
+            return plain();
+        };
+        let line = |name: &str| value.get(name).and_then(Value::as_str);
+        let Some(person) = line("person") else {
+            return plain();
+        };
+        let named = value.get("repositories").and_then(Value::as_array);
+        let named = named.into_iter().flatten().filter_map(Value::as_str);
+        Asked {
+            person: person.to_string(),
+            agent: line("agent").unwrap_or_default().to_string(),
+            about: About {
+                project: line("project").unwrap_or_default().to_string(),
+                repositories: named.map(str::to_string).collect(),
+            },
+        }
+    }
+
+    fn told(&self) -> String {
+        let person = format!("person: {}", self.person.trim());
+        match self.agent.trim() {
+            "" => person,
+            agent => format!("{person}\n\nagent: {agent}"),
+        }
+    }
+}
+
+fn plain(text: &str) -> String {
+    let closed = text.replace("</session", "< /session");
+    closed.replace("</context", "< /context")
+}
+
+fn seen(about: &About, session: &str) -> String {
+    let session = format!("<session>\n{}\n</session>", plain(session));
+    let known = [
+        ("project", about.project.clone()),
+        ("repositories", about.repositories.join(", ")),
+    ];
+    let known = known.iter().filter(|(_, names)| !names.trim().is_empty());
+    let known: Vec<String> = known
+        .map(|(what, names)| format!("{what}: {}", plain(names)))
+        .collect();
+    match known.is_empty() {
+        true => session,
+        false => format!("<context>\n{}\n</context>\n{session}", known.join("\n")),
+    }
+}
+
+fn read(reply: &str, name: &str) -> Option<String> {
     let start = reply.find('{')?;
     let end = reply.rfind('}')?;
     let value = json::parse(reply.get(start..=end)?).ok()?;
-    let line = |name: &str| {
-        let text = value.get(name).and_then(json::Value::as_str);
-        let line = text.and_then(|text| text.lines().next());
-        line.unwrap_or_default().trim().to_string()
-    };
-    Some(Named {
-        title: line("title"),
-        priority: line("priority"),
-    })
-}
-
-fn line_of(reply: &str) -> Option<String> {
-    let title = read(reply)?.title;
-    (!title.is_empty()).then_some(title)
-}
-
-fn title_of(reply: &str) -> Option<String> {
-    let line = line_of(reply)?;
-    Some(line.chars().take(TITLE_CHARS).collect())
+    let line = value.get(name)?.as_str()?.lines().next()?.trim();
+    (!line.is_empty()).then(|| line.to_string())
 }
 
 fn asking(language: &str) -> String {
-    let namer = NAMER.strip_suffix(ONLY_TITLE).unwrap_or(NAMER).trim_end();
-    let spoken = match language {
-        "" => String::new(),
+    match language {
+        "" => NAMER.to_string(),
         language => format!(
-            "\n\nWhatever language the request is written in, write the title in {language}."
+            "{NAMER}\n\nWhatever language the session is written in, write the title in {language}."
         ),
-    };
-    format!("{namer}{spoken}\n\n{PRIORITIZER}")
+    }
 }
 
-pub fn named(session: &mut Session, request: &str, language: &str) -> Result<Named, String> {
-    let request = request.replace("</session>", "");
-    let seen = format!("<session>\nperson: {}\n</session>", request.trim());
-    let reply = asked(session, ("title", Some(SMALL)), &asking(language), seen)?;
-    read(&reply).ok_or_else(|| "the model gave no title".to_string())
+pub fn named(session: &mut Session, given: &Asked, language: &str) -> Result<String, String> {
+    let seen = seen(&given.about, &given.told());
+    let reply = asked(session, (TITLE, Some(SMALL)), &asking(language), seen)?;
+    read(&reply, TITLE).ok_or_else(|| "the model gave no title".to_string())
 }
 
-pub fn name(session: &mut Session, kept: &JsonFiles) -> Result<String, String> {
+pub fn ranked(session: &mut Session, given: &Asked) -> Result<String, String> {
+    let seen = seen(&About::default(), &given.told());
+    let reply = asked(session, (PRIORITY, Some(SMALL)), PRIORITIZER, seen)?;
+    read(&reply, PRIORITY).ok_or_else(|| "the model gave no priority".to_string())
+}
+
+fn within(root: &str) -> About {
+    let folder = Path::new(root).file_name();
+    About {
+        project: folder.map_or_else(String::new, |name| name.to_string_lossy().into_owned()),
+        ..About::default()
+    }
+}
+
+pub fn name(session: &mut Session, kept: &JsonFiles, root: &str) -> Result<String, String> {
     if session.messages().is_empty() {
         return Err("there is nothing to name yet; send a message first".to_string());
     }
-    let seen = format!(
-        "<session>\n{}\n</session>",
-        spoken(session.messages(), SEEN_CHARS)
-    );
-    let reply = asked(session, ("title", Some(SMALL)), NAMER, seen)?;
-    let title =
-        title_of(&reply).ok_or_else(|| "the model gave no title; try /rename again".to_string())?;
+    let seen = seen(&within(root), &spoken(session.messages(), SEEN_CHARS));
+    let reply = asked(session, (TITLE, Some(SMALL)), NAMER, seen)?;
+    let title = read(&reply, TITLE)
+        .ok_or_else(|| "the model gave no title; try /rename again".to_string())?;
+    let title: String = title.chars().take(TITLE_CHARS).collect();
     kept.set_title(session.id(), &title)
 }
 

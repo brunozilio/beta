@@ -94,7 +94,9 @@ impl Keys {
             "ping" => [&self.control, &self.session, &self.viewer, &self.phone]
                 .into_iter()
                 .fold(false, |any, key| any | fits(key)),
-            "stop" | "phones" | "status" | "page" | "web" | "dismiss" => fits(&self.control),
+            "stop" | "phones" | "status" | "page" | "web" | "dismiss" | "update" => {
+                fits(&self.control)
+            }
             "register" => fits(&self.session),
             "view" => fits(&self.viewer),
             _ => false,

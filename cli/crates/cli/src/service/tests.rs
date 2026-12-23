@@ -11,6 +11,8 @@ fn the_daemon_subcommand_shows_stops_restarts_and_reads_its_log() {
         ("daemon", Asked::Status),
         ("daemon status", Asked::Status),
         ("daemon busy", Asked::Busy),
+        ("daemon update waiting", Asked::Update("waiting")),
+        ("daemon update failed", Asked::Update("failed")),
         ("daemon stop", Asked::Stop),
         ("daemon restart", Asked::Restart),
         ("daemon logs", Asked::Logs),
@@ -19,6 +21,7 @@ fn the_daemon_subcommand_shows_stops_restarts_and_reads_its_log() {
         assert_eq!(asked(&words(text)), Ok(Some(wanted)), "{text}");
     }
     assert_eq!(asked(&words("-p daemon")), Ok(None));
+    assert!(asked(&words("daemon update sideways")).is_err());
     assert!(asked(&words("daemon fly")).unwrap_err().contains("status"));
 }
 
@@ -34,6 +37,20 @@ fn a_daemon_that_is_not_running_is_said_so() {
 fn whether_it_is_busy_is_answered_with_a_number_alone() {
     let home = std::env::temp_dir().join(format!("cli-busy-{}", std::process::id()));
     assert_eq!(told(Asked::Busy, &home), Ok("0".to_string()));
+    let waits = told(Asked::Update("waiting"), &home);
+    assert_eq!(waits, Ok("0".to_string()));
+}
+
+#[test]
+fn a_daemon_that_does_not_answer_is_never_said_to_be_idle() {
+    let home = std::env::temp_dir().join(format!("cli-mute-{}", std::process::id()));
+    let mute = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let agent = mute.local_addr().unwrap().port();
+    remote::files::write_ports(&home, remote::files::Ports { phone: 0, agent }).unwrap();
+    assert_eq!(told(Asked::Busy, &home), Ok("unknown".to_string()));
+    drop(mute);
+    assert_eq!(told(Asked::Busy, &home), Ok("0".to_string()));
+    let _ = std::fs::remove_dir_all(&home);
 }
 
 #[test]

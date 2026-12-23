@@ -4,6 +4,7 @@ Actions	Actions
 Add comment	Ajouter un commentaire
 Add this folder	Ajouter ce dossier
 Address the page ended on	Adresse où la page s'est arrêtée
+After a restart	Après un redémarrage
 Agent	Agent
 Agent {}	Agent {}
 Always allow {}	Toujours autoriser {}
@@ -17,6 +18,11 @@ Binary file	Fichier binaire
 Board	Tableau
 Browser	Navigateur
 Cancel	Annuler
+cancelled the update	a annulé la mise à jour
+Cannot look for a newer version	Impossible de chercher une nouvelle version
+changed how many tasks run at once	a changé le nombre de tâches simultanées
+changed what happens after a restart	a changé ce qui suit un redémarrage
+changed when the server updates	a changé quand le serveur se met à jour
 Changes	Modifications
 Clear	Effacer
 Clear the console	Effacer la console
@@ -33,18 +39,24 @@ Connect	Connecter
 Connect their own AI accounts	Connecter leurs propres comptes d'IA
 Connect their own tools	Connecter leurs propres outils
 Console	Console
+Containers could not be read	Conteneurs illisibles
 Context	Contexte
 Copied	Copié
 Copy	Copier
 Copy terminal command	Copier la commande du terminal
+CPU	CPU
 Create {}?	Créer {} ?
 Current folder	Dossier actuel
 Default model	Modèle par défaut
 Delete task	Supprimer la tâche
 Delete “{}”? Unpushed work is lost.	Supprimer « {} » ? Le travail non poussé est perdu.
 Describe a task	Décrivez une tâche
+did not wait for the tasks	n’a pas attendu les tâches
 Discard unsaved changes?	Abandonner les modifications non enregistrées ?
 Disconnect	Déconnecter
+Disk	Disque
+Disk could not be read	Disque illisible
+Don't wait	Ne pas attendre
 Done|button	Terminé
 Done|column	Terminé
 Edit	Modifier
@@ -54,6 +66,38 @@ Effort	Effort
 Esc	Échap
 Extra high	Très élevé
 Failed|state	Échec
+Fewer tasks	Moins de tâches
+From 3 to 5 am	De 3 h à 5 h
+In the queue	Dans la file
+In the queue, #{}	Dans la file, n° {}
+Memory|server	Mémoire
+Memory could not be read	Mémoire illisible
+More tasks	Plus de tâches
+No limit	Sans limite
+No tasks	Sans tâches
+of {}	sur {}
+of {} cores	sur {} cœurs
+Other services	Autres services
+Overnight	La nuit
+Processor	Processeur
+Processor could not be read	Processeur illisible
+Resume tasks by itself	Reprendre les tâches seul
+Resumed, working	Reprise, au travail
+Resumes at {}	Reprend à {}
+started an update	a lancé une mise à jour
+Tasks at the same time	Tâches en même temps
+The server has not come back yet.	Le serveur n’est pas encore revenu.
+Nothing can change until the update ends.	Rien ne peut changer avant la fin de la mise à jour.
+Update by itself	Mettre à jour tout seul
+Update it on the server	Mettez à jour sur le serveur
+Update now	Mettre à jour
+Update on the way.	Mise à jour en route.
+Updated	À jour
+Updating	Mise à jour
+Use now	Utilisation actuelle
+Version	Version
+Waiting for {} task to finish.	En attente de la fin de {} tâche.
+Waiting for {} tasks to finish.	En attente de la fin de {} tâches.
 Waiting|state	En attente
 Fetch|tool	Récupérer
 Filter folders	Filtrer les dossiers
@@ -174,10 +218,12 @@ Waiting for the extension	En attente de l'extension
 When	Quand
 Who	Qui
 Working	En cours
+Working now	Au travail maintenant
 Working...	En cours...
 Working…	En cours…
 Write|tool	Écrire
 Yes, allow all edits this session	Oui, autoriser toutes les modifications de cette session
+You can look, but not change anything.	Pour l’instant, vous pouvez regarder sans rien changer.
 Your comment	Votre commentaire
 Your feedback	Vos remarques
 added	ajouté
@@ -189,13 +235,17 @@ deleted	supprimé
 merged|pull	fusionnée
 now	maintenant
 open|pull	ouverte
+{} available	{} disponible
 {} credits	{} crédits
 {} file	{} fichier
 {} files	{} fichiers
+{} in the last hour: {} to {}	{} sur la dernière heure : de {} à {}
+{} min ago	il y a {} min
 {} more line	{} ligne de plus
 {} more lines	{} lignes de plus
 {} new task	{} nouvelle tâche
 {} new tasks	{} nouvelles tâches
+{} now	{} maintenant
 {} repositories	{} dépôts
 {} repository	{} dépôt
 {} saved	{} enregistré
@@ -366,7 +416,6 @@ Squash and merge	Squash et fusionner
 View PR	Voir la PR
 Viewed	Vu
 Wait for the agent to finish	Attendez que l'agent termine
-Working changes	Modifications en cours
 {} note sent to the agent	{} note envoyée à l'agent
 {} notes sent to the agent	{} notes envoyées à l'agent
 {} of {} viewed	{} sur {} vus
@@ -1013,3 +1062,33 @@ sent every finding to be fixed	a envoyé tous les constats à corriger
 Approve and open PR	Approuver et ouvrir la PR
 Pull request not opened	Pull request non ouverte
 opened a pull request without a review	a ouvert une pull request sans revue
+Person	Personne
+Squad|one	Squad
+Account	Compte
+Not recorded	Non enregistré
+Model not recorded	Modèle non enregistré
+Account not recorded	Compte non enregistré
+No squad	Sans squad
+Deleted squad	Squad supprimée
+Nothing used yet	Aucune utilisation pour l'instant
+Cost per day	Coût par jour
+Estimated cost over time	Coût estimé au fil du temps
+Tokens over time	Tokens au fil du temps
+Tasks that used most	Tâches les plus gourmandes
+{} call with no known price	{} appel sans prix connu
+{} calls with no known price	{} appels sans prix connu
+Per task	Par tâche
+Untitled	Sans titre
+Deleted tasks	Tâches supprimées
+Their sessions are kept, their names are not	Leurs sessions sont conservées, leurs noms non
+Outside a task	Hors d'une tâche
+The settings, the terminal and other sessions	Les réglages, le terminal et d'autres sessions
+Show more	Afficher plus
+Whose account was used: recorded since {}	Propriétaire du compte utilisé : enregistré depuis le {}
+Whose account was used: not recorded	Propriétaire du compte utilisé : non enregistré
+Estimated at API prices, not what was billed	Estimé au prix de l'API, pas le montant facturé
+The oldest usage was not read	L'utilisation la plus ancienne n'a pas été lue
+{} task	{} tâche
+{} tasks	{} tâches
+Usage	Utilisation
+Estimated cost	Coût estimé

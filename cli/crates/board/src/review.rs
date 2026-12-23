@@ -134,7 +134,6 @@ impl Flow {
 
     fn settle(&self, by: &Person, id: &str, (ask, mut given): (&Value, Answered)) -> Told {
         let card = self.card(id)?;
-        let asked = whole(ask, "asked").unwrap_or_default();
         if given.tells {
             may_tell(by)?;
         }
@@ -148,10 +147,22 @@ impl Flow {
             let mode = chosen(&card).filter(|mode| *mode != FREE || self.sandboxed());
             given.reply.push(("mode", string(mode.unwrap_or(EDIT))));
         }
-        if given.mode.is_some() && text(ask, "ask") == "review" && self.hands_over(&card) {
-            self.handed(by, id, (ask, &given));
-            return Ok(());
+        if given.mode.is_none() || text(ask, "ask") != "review" {
+            return self.replied(by, &card, (ask, given));
         }
+        let goes_on = || self.replied(by, &card, (ask, given.clone()));
+        let went = match self.hands_over(&card) {
+            true => None,
+            false => self.builds_now(id, goes_on),
+        };
+        went.unwrap_or_else(|| {
+            self.handed(by, id, (ask, &given));
+            Ok(())
+        })
+    }
+
+    fn replied(&self, by: &Person, card: &Card, (ask, given): (&Value, Answered)) -> Told {
+        let (id, asked) = (card.id(), whole(ask, "asked").unwrap_or_default());
         let item = text(ask, "id");
         let marked = |status: &str, said: Option<&str>| {
             self.store.edit(id, |card| card.mark(item, status, said))

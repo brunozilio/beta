@@ -3,6 +3,7 @@ use crate::card::Card;
 use crate::fixing::prompts::{repairing, resolving, was};
 use crate::flow::Flow;
 use crate::guarding::free;
+use crate::lanes;
 use crate::machine::now;
 use crate::queue::{QUEUED, Waiting};
 use crate::resuming::{asking, sent_back};
@@ -39,7 +40,7 @@ fn needed(card: &Card, bad: fn(&Value) -> bool) -> bool {
 
 fn waits(card: &Card) -> bool {
     let queued = list(&card.0, QUEUED);
-    queued.iter().any(|each| fix(text(each, "text")))
+    lanes::queued(card) || queued.iter().any(|each| fix(text(each, "text")))
 }
 
 pub fn fix(words: &str) -> bool {

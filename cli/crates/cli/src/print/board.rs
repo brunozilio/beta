@@ -124,7 +124,7 @@ fn handled<W: Write + Send>(
         (Err(why), _) => Err(why),
         (Ok(()), Some(agent)) if plain(line) => {
             let kept = app.kept();
-            let used = (app.host.clock, &kept);
+            let used = (app.host.clock, &kept, app.host.root.as_str());
             turn(&mut app.session, Some(agent), line, printer, used)
         }
         _ => handled_by_commands(app, printer, line),

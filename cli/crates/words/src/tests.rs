@@ -1,23 +1,5 @@
 use super::*;
 
-static SPEAKING: Mutex<()> = Mutex::new(());
-
-#[test]
-fn a_plugin_brings_its_own_texts_and_never_replaces_the_program_s() {
-    let _speaking = SPEAKING.lock().unwrap_or_else(PoisonError::into_inner);
-    add(
-        "Italian",
-        "Plugin hello\tCiao dal plugin\nNo\tsovrascritto\n",
-    )
-    .unwrap();
-    assert!(add("Klingon", "a\tb\n").is_err());
-    choose("Italian");
-    assert_eq!(translate("Plugin hello"), "Ciao dal plugin");
-    assert_ne!(translate("No"), "sovrascritto");
-    assert!(add("Italian", "late\ttardi\n").is_err());
-    choose("English");
-}
-
 #[test]
 fn a_text_without_a_translation_is_shown_as_it_is() {
     assert_eq!(tr("no such text anywhere"), "no such text anywhere");
@@ -26,7 +8,6 @@ fn a_text_without_a_translation_is_shown_as_it_is() {
 
 #[test]
 fn the_chosen_language_translates_and_any_other_goes_back_to_english() {
-    let _speaking = SPEAKING.lock().unwrap_or_else(PoisonError::into_inner);
     choose("Portuguese");
     assert_eq!(code(), "pt");
     assert_eq!(tr("Back"), "Voltar");

@@ -74,10 +74,7 @@ struct Named<'a> {
 }
 
 fn from(source: Source) -> Value {
-    text(match source {
-        Source::Own => "own",
-        Source::Server => "server",
-    })
+    text(source.name())
 }
 
 fn account(named: &Named, read: Option<(&Limits, &Spent)>) -> Value {

@@ -1,4 +1,4 @@
-use super::catalog::{Unlisted, refused, renewed};
+use super::catalog::{Unlisted, refused, signed};
 use super::{Host, Session, split};
 use crate::engine::ctx;
 use sdk::{Config, Plan, Provider, Settings};
@@ -18,19 +18,14 @@ impl Session<'_> {
     }
 
     pub fn plan_limits_of(&self, id: &str, language: &str) -> Result<Plan, String> {
-        let mut limits = self.limits_of(id)?;
-        let unread = match limits.asked(self.host, language) {
-            Ok(plan) => return Ok(plan),
-            Err(unread) => unread,
-        };
+        let limits = self.limits_of(id)?;
         let ctx = ctx(self.host, &limits.settings);
-        let provider = limits.provider.as_ref();
-        if !unread.renewable || !renewed(provider, &ctx, &mut limits.config)? {
-            return Err(unread.message);
-        }
-        let instance = self.parts.found(id)?;
-        instance.credentials.put(&limits.config)?;
-        limits.read(self.host, language)
+        let mut config = limits.config.clone();
+        signed(
+            (self.parts.found(id)?, self.host, &ctx),
+            &mut config,
+            |config| limits.asked(self.host, config, language),
+        )
     }
 
     pub(super) fn limits(&self) -> Result<Limits, String> {
@@ -60,17 +55,18 @@ fn silent(id: &str) -> String {
 
 impl Limits {
     pub(super) fn read(&self, host: &Host, language: &str) -> Result<Plan, String> {
-        self.asked(host, language).map_err(|unread| unread.message)
+        self.asked(host, &self.config, language)
+            .map_err(|unread| unread.message)
     }
 
-    fn asked(&self, host: &Host, language: &str) -> Result<Plan, Unlisted> {
+    fn asked(&self, host: &Host, config: &Config, language: &str) -> Result<Plan, Unlisted> {
         let id = &self.id;
         let Some(limits) = self.provider.plan_limits() else {
             return Err(silent(id).into());
         };
         let ctx = ctx(host, &self.settings);
         let call = limits
-            .limits(&ctx, &self.config)
+            .limits(&ctx, config)
             .ok_or_else(|| format!("{id} reports plan limits only for a subscription sign-in"))?;
         let reply = match &call.body {
             Some(body) => host.http.post(&call.url, &call.headers, body)?,

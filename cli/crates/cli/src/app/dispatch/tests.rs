@@ -12,6 +12,7 @@ fn a_command_is_named_by_its_verbs_and_never_by_what_follows() {
         ("sign-in claude", Some("sign-in claude")),
         ("daemon status", Some("daemon status")),
         ("daemon busy", None),
+        ("daemon update waiting", None),
         ("-p secret", None),
     ] {
         assert_eq!(named(&words(line)).as_deref(), wanted, "{line}");

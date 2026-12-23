@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 const AGENT: &str = r##"#!/bin/sh
-[ "$1" = "title" ] && exec cat > /dev/null
+case "$1" in title | priority) exec cat > /dev/null ;; esac
 said() { printf '%s\n' "$1"; }
 busy=0
 said '{"type":"menu","entries":[]}'
@@ -283,7 +283,13 @@ fn each_message_in_the_timeline_names_the_person_who_wrote_it_queued_or_not() {
     until(&board, &id, |card| text(card, "state") == "idle");
     say(&board, &ana(), &id, r#"{"text":"from ana"}"#);
     let done = until(&board, &id, |card| {
-        queued(card).is_empty() && text(card, "state") == "idle"
+        let told = |words| {
+            list(card, "items")
+                .iter()
+                .any(|item| text(item, "text") == words)
+        };
+        let all = told("from rui") && told("from ana");
+        all && queued(card).is_empty() && text(card, "state") == "idle"
     });
     let writer = |words: &str| {
         let items = list(&done, "items");

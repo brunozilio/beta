@@ -37,15 +37,14 @@ test("a role is offered only the steps it may take", () => {
 });
 
 test("the header of a review marks what is left, then sends the notes, then leads to the pull request, and never to what is blocked", () => {
-  assert.equal(reviewStep({ kind: "mark", why: "" }, true), "mark");
-  assert.equal(reviewStep({ kind: "next", why: "" }, false), "next");
-  assert.equal(reviewStep({ kind: "view", why: "" }, false), "view");
-  assert.equal(reviewStep({ kind: "pull", why: "" }, true), "send");
-  assert.equal(reviewStep({ kind: "open", why: "" }, false), "open");
-  assert.equal(reviewStep({ kind: "open", why: "Wait" }, false), "");
-  assert.equal(reviewStep({ kind: "pull", why: "" }, false), "");
-  assert.equal(reviewStep({ kind: "mark", why: "" }, true, 2), "fix");
-  assert.equal(reviewStep({ kind: "mark", why: "" }, false, 1), "mark");
+  assert.equal(reviewStep({ kind: "mark" }, true), "mark");
+  assert.equal(reviewStep({ kind: "next" }, false), "next");
+  assert.equal(reviewStep({ kind: "view" }, false), "view");
+  assert.equal(reviewStep({ kind: "pull" }, true), "send");
+  assert.equal(reviewStep({ kind: "open" }, false), "open");
+  assert.equal(reviewStep({ kind: "pull" }, false), "");
+  assert.equal(reviewStep({ kind: "mark" }, true, 2), "fix");
+  assert.equal(reviewStep({ kind: "mark" }, false, 1), "mark");
 });
 
 function menu() {
