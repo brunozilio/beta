@@ -45,6 +45,7 @@ pub fn environment() -> Vec<(String, String)> {
         }
     }
     given.push(("GIT_CONFIG_GLOBAL".to_string(), "/dev/null".to_string()));
+    given.push(("GIT_CONFIG_NOSYSTEM".to_string(), "1".to_string()));
     given
 }
 
