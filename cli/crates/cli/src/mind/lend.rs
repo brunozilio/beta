@@ -7,10 +7,93 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 
+const PIECE: usize = 128 * 1024;
+
+pub type Hand = Arc<dyn Fn(&str, &str, &AtomicBool) -> (u16, String) + Send + Sync>;
+
 pub struct Lender {
     to: Sender<Answer>,
     from: Receiver<Answer>,
     stops: Mutex<HashMap<u64, Arc<AtomicBool>>>,
+    computer: Option<Hand>,
+    browser: Option<Hand>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Route<'a> {
+    Model,
+    Computer(&'a str),
+    Browser(&'a str),
+    Unknown,
+}
+
+fn route<'a>(method: &str, path: &'a str) -> Route<'a> {
+    let tool = |name: &str| {
+        let plain = |byte: u8| byte.is_ascii_lowercase() || byte == b'_';
+        !name.is_empty() && name.bytes().all(plain)
+    };
+    let posted = method == "POST";
+    if path.starts_with("/v1/") && !path.contains("..") {
+        return Route::Model;
+    }
+    if let Some(name) = path.strip_prefix("/computer/")
+        && posted
+        && tool(name)
+    {
+        return Route::Computer(name);
+    }
+    if let Some(name) = path.strip_prefix("/browser/")
+        && posted
+        && tool(name)
+    {
+        return Route::Browser(name);
+    }
+    Route::Unknown
+}
+
+fn pieces(id: u64, status: u16, mut told: &str, to: &Sender<Answer>) -> Answer {
+    while told.len() > PIECE {
+        let mut cut = PIECE;
+        while !told.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        let (data, rest) = told.split_at(cut);
+        let _ = to.send(Answer {
+            id,
+            status,
+            data: data.to_string(),
+            done: false,
+        });
+        told = rest;
+    }
+    Answer {
+        id,
+        status,
+        data: told.to_string(),
+        done: true,
+    }
+}
+
+fn handed(
+    hand: Option<&Hand>,
+    asked: &Asked,
+    name: &str,
+    (to, stop): (&Sender<Answer>, &AtomicBool),
+) -> Answer {
+    let Some(hand) = hand else {
+        return refused(asked.id, "this computer does not offer that");
+    };
+    let (status, told) = hand(name, &asked.body, stop);
+    pieces(asked.id, status, &told, to)
+}
+
+fn refused(id: u64, problem: &str) -> Answer {
+    Answer {
+        id,
+        status: 404,
+        data: failed(problem),
+        done: true,
+    }
 }
 
 fn url(path: &str) -> String {
@@ -92,11 +175,23 @@ impl Default for Lender {
             to,
             from,
             stops: Mutex::default(),
+            computer: None,
+            browser: None,
         }
     }
 }
 
 impl Lender {
+    pub fn computing(mut self, hand: Hand) -> Self {
+        self.computer = Some(hand);
+        self
+    }
+
+    pub fn browsing(mut self, hand: Hand) -> Self {
+        self.browser = Some(hand);
+        self
+    }
+
     fn stops(&self) -> std::sync::MutexGuard<'_, HashMap<u64, Arc<AtomicBool>>> {
         self.stops.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -105,10 +200,14 @@ impl Lender {
         let stop = Arc::new(AtomicBool::new(false));
         self.stops().insert(asked.id, Arc::clone(&stop));
         let to = self.to.clone();
+        let (computer, browser) = (self.computer.clone(), self.browser.clone());
         thread::spawn(move || {
-            let last = match asked.method.as_str() {
-                "GET" => fetched(&asked),
-                _ => streamed(&asked, &to, &stop),
+            let last = match route(&asked.method, &asked.path) {
+                Route::Model if asked.method == "GET" => fetched(&asked),
+                Route::Model => streamed(&asked, &to, &stop),
+                Route::Computer(name) => handed(computer.as_ref(), &asked, name, (&to, &stop)),
+                Route::Browser(name) => handed(browser.as_ref(), &asked, name, (&to, &stop)),
+                Route::Unknown => refused(asked.id, "nothing on this computer answers that"),
             };
             let _ = to.send(last);
         });
