@@ -23,7 +23,10 @@ const BARE: &str = r#"{"name":"Toggle","files":["web/Toggle.tsx"]}"#;
 fn a_screen_without_a_capture_is_named_and_the_answer_is_sent_back_only_once() {
     let evidence = evidence();
     let told = evidence.after("s", &mapped(BARE)).context.unwrap();
-    assert!(told.contains("Toggle") && told.contains("uncaptured"), "{told}");
+    assert!(
+        told.contains("Toggle") && told.contains("uncaptured"),
+        "{told}"
+    );
     assert!(evidence.stopping("other").block.is_none());
     assert!(evidence.stopping("s").block.unwrap().contains("Toggle"));
     assert!(evidence.stopping("s").block.is_none());
@@ -36,7 +39,10 @@ fn a_capture_a_reason_or_no_screen_says_nothing() {
         r#"{"name":"A","files":["web/Toggle.tsx"],"uncaptured":"No browser here"}"#,
         r#"{"name":"A","files":["api/vault.ts"]}"#,
     ] {
-        assert!(evidence().after("s", &mapped(cluster)).is_empty(), "{cluster}");
+        assert!(
+            evidence().after("s", &mapped(cluster)).is_empty(),
+            "{cluster}"
+        );
     }
 }
 

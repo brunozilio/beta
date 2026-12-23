@@ -8,7 +8,7 @@ import { composerView, face, threadView } from "./thread.js";
 import { createFiles } from "./reviewdiff.js";
 import { anchorOf, bubblesView, openOn, openThreads, pending, totals } from "./reviewfiles.js";
 import { many, t } from "./words.js";
-import { changesView, flowsView, reviewed, tabsOf, tabsView } from "./reviewmap.js";
+import { changesView, flowsView, reviewed, tabsOf, tabsView, uncapturedView } from "./reviewmap.js";
 import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
 import { createPullBlock } from "./pullblock.js";
@@ -393,6 +393,7 @@ export function mountReview(root, id, pane, tools) {
         talking,
         opined(card),
         changesView(cluster()),
+        uncapturedView(cluster()),
         open.length
           ? h(
               "section.rv-notes",

@@ -27,7 +27,7 @@ const KINDS: [(&str, &str); 6] = [
     ("webm", "video/webm"),
 ];
 const MP4: [&[u8]; 9] = [
-    b"isom", b"iso2", b"iso4", b"iso5", b"iso6", b"mp41", b"mp42", b"avc1", b"M4V ",
+    b"isom", b"iso2", b"iso4", b"iso5", b"iso6", b"mp41", b"mp42", b"avc1", b"M4V\x20",
 ];
 
 fn kind(bytes: &[u8]) -> Option<&'static str> {
@@ -48,8 +48,8 @@ fn film(bytes: &[u8]) -> Option<&'static str> {
         return Some("mp4");
     }
     let head = bytes.get(..64).unwrap_or(bytes);
-    let webm = head.starts_with(&[0x1a, 0x45, 0xdf, 0xa3])
-        && head.windows(4).any(|each| each == b"webm");
+    let webm =
+        head.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) && head.windows(4).any(|each| each == b"webm");
     webm.then_some("webm")
 }
 
@@ -102,7 +102,11 @@ pub fn keep(
         private_folder(&folder)?;
     }
     let each = |bytes: &Vec<u8>| {
-        let name = format!("{}.{}", random.uuid(), kind(bytes).or_else(|| film(bytes)).unwrap_or("bin"));
+        let name = format!(
+            "{}.{}",
+            random.uuid(),
+            kind(bytes).or_else(|| film(bytes)).unwrap_or("bin")
+        );
         let file = folder.join(&name);
         let mut options = OpenOptions::new();
         let opened = options.write(true).create_new(true).mode(0o600).open(&file);

@@ -23,10 +23,7 @@ fn a_whole_map_is_recorded_with_its_flows_and_the_screenshots_that_exist() {
         "captures":[{"before":".agents/browser/before.png","after":".agents/browser/after.png","caption":"The toggle"}]}"#;
     let input = format!(r#"{{"start":"Save card toggle","clusters":[{VAULT},{toggle}]}}"#);
     let said = recorded(&rig, &input).unwrap();
-    assert!(
-        said.contains("2 clusters, 3 files, 2 captures"),
-        "{said}"
-    );
+    assert!(said.contains("2 clusters, 3 files, 2 captures"), "{said}");
     assert!(ReviewMap.read_only() && ReviewMap.main_only() && !ReviewMap.edits());
     assert!(ReviewMap.schema().validate(&args(&input)).is_ok());
 }

@@ -259,3 +259,50 @@ fn a_map_whose_files_all_miss_the_only_repository_s_folder_is_kept() {
     assert!(notes.is_empty(), "{notes:?}");
     assert_eq!(list(&value, "clusters").len(), 2);
 }
+
+fn whys(shown: &Value) -> Vec<Option<&str>> {
+    let each = list(shown, "clusters").iter();
+    each.map(|one| one.get("uncaptured").and_then(Value::as_str))
+        .collect()
+}
+
+#[test]
+fn a_screen_left_without_a_capture_is_shown_with_the_reason_given_for_it() {
+    let (root, data) = (Scratch::new("map"), Scratch::new("map"));
+    let changes = diff(&[
+        ("web/a.tsx", "one"),
+        ("b.ts", "two"),
+        ("page.js", "three"),
+        ("web/c.css", "four"),
+    ]);
+    let given = map(
+        r#"{"name":"A","changes":["x"],"files":["web/a.tsx"],"uncaptured":"No browser here"},
+        {"name":"B","changes":["y"],"files":["b.ts"]},
+        {"name":"C","changes":["z"],"files":["page.js"],"uncaptured":"Needs a phone"}"#,
+    );
+    let (card, _) = kept(&given, &changes, &shelf(&root, &data));
+    let found = shown(&card, &changes);
+    let expected = [
+        Some("No browser here"),
+        None,
+        Some("Needs a phone"),
+        Some(""),
+    ];
+    assert_eq!(whys(&found), expected);
+}
+
+#[test]
+fn a_recording_is_kept_as_a_capture_and_a_refused_one_leaves_its_screen_without() {
+    let (root, data) = (Scratch::new("map"), Scratch::new("map"));
+    fs::write(root.0.join("flow.mp4"), b"\0\0\0\x18ftypisomrest").unwrap();
+    fs::write(root.0.join("false.mp4"), b"<script>").unwrap();
+    let changes = diff(&[("web/a.tsx", "one"), ("web/b.tsx", "two")]);
+    let given = map(
+        r#"{"name":"A","changes":["x"],"files":["web/a.tsx"],"captures":[{"after":"flow.mp4"}]},
+        {"name":"B","changes":["y"],"files":["web/b.tsx"],"captures":[{"after":"false.mp4"}]}"#,
+    );
+    let (card, notes) = kept(&given, &changes, &shelf(&root, &data));
+    assert!(pictures(&card)[0].ends_with(".mp4"));
+    assert_eq!((pictures(&card).len(), notes.len()), (1, 1));
+    assert_eq!(whys(&shown(&card, &changes)), [None, Some("")]);
+}
