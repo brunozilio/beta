@@ -13,6 +13,11 @@ test("each stage names the model that leads it, its small one told beside it", (
   assert.deepEqual(roleOf("build", now({ shared: { execute: { model: "openai:gpt-6.3", effort: "low" } } })), { model: "openai:gpt-6.3", tip: "Main: gpt-6.3 Low" });
 });
 
+test("a build with no default model names the one that planned", () => {
+  const chosen = now({ base: { model: "", effort: "medium" } });
+  assert.deepEqual(roleOf("build", chosen), { model: OPUS, tip: "Main: Opus 5.6 Medium" });
+});
+
 test("the review is read by its own model, and by nobody while none was chosen", () => {
   assert.deepEqual(roleOf("review", now()), { model: "", tip: "Review: No model" });
   assert.deepEqual(roleOf("review", now({ tiers: { review: { model: "openai:gpt-6.3" } } })), { model: "openai:gpt-6.3", tip: "Review: gpt-6.3 High" });

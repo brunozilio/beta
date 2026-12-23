@@ -69,6 +69,15 @@ fn what_was_not_chosen_follows_the_settings_and_a_choice_for_the_plan_leaves_the
 }
 
 #[test]
+fn a_build_with_no_model_chosen_anywhere_goes_on_with_the_one_that_planned() {
+    let planned = card(r#"{"column":"working","model":"p:main","effort":"medium"}"#);
+    let unset = r#"{"model":"","effort":""}"#;
+    let (model, _, tiers) = told(&planned, unset, true);
+    assert_eq!(model, "p:main");
+    assert!(tiers.contains("execute_model=p:main"), "{tiers}");
+}
+
+#[test]
 fn an_execute_model_chosen_before_leads_the_build_of_a_task_still_planning() {
     let given = r#"{"column":"planning","model":"p:main","effort":"high","tiers":{"execute":{"model":"b:two"}}}"#;
     let card = old(given, PLAIN);
