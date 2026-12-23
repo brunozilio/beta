@@ -30,6 +30,11 @@ said '{"type":"menu","entries":[{"name":"model","description":"d"}],"arguments":
 case "$prompt" in
   "") ;;
   *"The plan is approved"* | *"changed the steps"*) said '{"type":"text","text":"working"}' ;;
+  *"The server restarted"*)
+    said '{"type":"tool_use","id":"r1","name":"Bash","input":{"command":"git status"}}'
+    said '{"type":"tool_result","id":"r1","name":"Bash","ok":true,"text":"clean"}'
+    [ -f "$LOG.hold" ] && exec sleep 60
+    finish ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
   *helper*)
     said '{"type":"agent_start","id":"explore-1","agent":"explore","label":"Look","prompt":"Look around"}'
@@ -483,50 +488,190 @@ fn whoever_may_not_is_told_so_and_another_s_task_does_not_exist() {
     assert_eq!(state.get("console"), Some(&Value::Null));
 }
 
-#[test]
-fn a_task_the_server_left_in_the_middle_says_so_and_goes_on_with_the_next_message() {
-    let Bench { folder, board } = bench("middle");
-    let body = r#"{"title":"zzz here","start":true}"#;
-    let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
-    let id = text(&made, "id").to_string();
-    until(&board, &id, |card| kinds(card).contains(&"text"));
+fn restarted(folder: &Scratch, board: Arc<Board>) -> Arc<Board> {
     board.stop();
     drop(board);
-    let board = opened(&folder);
-    let card = until(&board, &id, |card| text(card, "state") == "failed");
-    let last = text(list(&card, "items").last().unwrap(), "text");
-    assert!(last.starts_with("The server stopped"), "{last}");
-    let say = (
-        &*format!("POST /api/cards/{id}/message"),
-        r#"{"text":"go on"}"#,
-    );
-    assert_eq!(call(&board, &admin(), say).0, 200);
-    until(&board, &id, |card| text(card, "state") == "idle");
+    opened(folder)
+}
+
+fn begun(board: &Board, title: &str) -> String {
+    let body = format!(r#"{{"title":"{title}","start":true}}"#);
+    let (_, made) = call(board, &admin(), ("POST /api/cards", &body));
+    let id = text(&made, "id").to_string();
+    until(board, &id, |card| kinds(card).contains(&"text"));
+    id
+}
+
+fn runs(folder: &Scratch) -> usize {
     let log = folder.read("log");
-    assert!(log.contains("Conversation so far:") && log.contains("go on"));
+    let prompted = |line: &&str| line.starts_with("-p ") && !line.starts_with("-p  ");
+    log.lines().filter(prompted).count()
+}
+
+fn restarts(card: &Value) -> usize {
+    let items = list(card, "items").iter();
+    items
+        .filter(|item| text(item, "about") == "restart")
+        .count()
+}
+
+fn last(card: &Value) -> &str {
+    text(list(card, "items").last().unwrap(), "text")
 }
 
 #[test]
-fn a_task_stopped_in_its_first_turn_goes_on_in_the_conversation_the_agent_kept() {
-    let Bench { folder, board } = bench("kept");
-    let body = r#"{"title":"yyy here","start":true}"#;
-    let (_, made) = call(&board, &admin(), ("POST /api/cards", body));
-    let id = text(&made, "id").to_string();
-    until(&board, &id, |card| kinds(card).contains(&"text"));
-    assert_eq!(board.working(), 1);
-    board.stop();
-    drop(board);
-    let board = opened(&folder);
+fn a_task_cut_before_its_conversation_was_kept_starts_again_once_and_not_a_second_time() {
+    let Bench { folder, board } = bench("middle");
+    let id = begun(&board, "zzz here");
+    let before = runs(&folder);
+    let board = restarted(&folder, board);
+    let card = until(&board, &id, |card| {
+        text(card, "state") == "running" && kinds(card).last() == Some(&"text")
+    });
+    assert!(restarts(&card) == 1 && !kinds(&card).contains(&"error"));
+    assert_eq!((runs(&folder), board.working()), (before + 1, 1));
+    let board = restarted(&folder, board);
     let card = until(&board, &id, |card| text(card, "state") == "failed");
-    assert_eq!((text(&card, "session"), board.working()), ("s-9", 0));
-    let say = (
-        &*format!("POST /api/cards/{id}/message"),
-        r#"{"text":"go on"}"#,
-    );
-    assert_eq!(call(&board, &admin(), say).0, 200);
+    assert!(last(&card).starts_with("The server stopped"));
+    std::thread::sleep(Duration::from_millis(1500));
+    assert_eq!((runs(&folder), board.working()), (before + 1, 0));
+    let say = format!("POST /api/cards/{id}/message");
+    call(&board, &admin(), (&say, r#"{"text":"go on"}"#));
     until(&board, &id, |card| text(card, "state") == "idle");
+    assert!(folder.read("log").contains("Conversation so far:"));
+}
+
+#[test]
+fn a_task_cut_mid_turn_goes_on_by_itself_in_the_conversation_the_agent_kept() {
+    let Bench { folder, board } = bench("kept");
+    let id = begun(&board, "yyy here");
+    assert_eq!(board.working(), 1);
+    let board = restarted(&folder, board);
+    let card = until(&board, &id, |card| kinds(card).contains(&"result"));
+    let said = kinds(&card);
+    assert!(!said.contains(&"error") && !said.contains(&"user"));
+    assert_eq!(restarts(&card), 1);
     let log = folder.read("log");
-    assert!(log.contains("--resume s-9") && !log.contains("Conversation so far:"));
+    let line = log.lines().find(|line| line.contains("--resume s-9"));
+    let line = line.unwrap();
+    assert!(line.contains("-p The server restarted") && line.contains("background command"));
+    assert!(line.contains("--permission-mode plan") && line.contains(r#""id":"ana""#));
+    waited(|| board.working() == 0);
+    board.stop();
+}
+
+#[test]
+fn a_task_that_moved_on_since_the_last_restart_goes_on_after_the_next_one_too() {
+    let Bench { folder, board } = bench("again");
+    folder.write("log.hold", "");
+    let id = begun(&board, "yyy here");
+    let mut board = restarted(&folder, board);
+    let resumed = |board: &Board, count: usize| {
+        until(board, &id, |card| {
+            restarts(card) == count && kinds(card).last() == Some(&"tool")
+        });
+        waited(|| {
+            let card = board.flow.card(&id).unwrap();
+            text(card.items().last().unwrap(), "status") == "done"
+        });
+    };
+    resumed(&board, 1);
+    for count in 2..=5 {
+        board = restarted(&folder, board);
+        resumed(&board, count);
+    }
+    let board = restarted(&folder, board);
+    let card = until(&board, &id, |card| text(card, "state") == "failed");
+    assert!(last(&card).starts_with("The server stopped") && restarts(&card) == 5);
+    board.stop();
+}
+
+#[test]
+fn two_interrupted_tasks_go_on_at_once_and_the_others_wait_without_counting_as_work() {
+    let Bench { folder, board } = bench("several");
+    folder.write("log.hold", "");
+    let ids: Vec<String> = (0..4)
+        .map(|at| begun(&board, &format!("yyy {at}")))
+        .collect();
+    let board = restarted(&folder, board);
+    let count = |board: &Board, wanted: &str| {
+        let cards = ids.iter().map(|id| board.flow.card(id).unwrap());
+        cards.filter(|card| card.is("state", wanted)).count()
+    };
+    waited(|| count(&board, "running") == 2);
+    std::thread::sleep(Duration::from_millis(1500));
+    assert_eq!((count(&board, "running"), count(&board, "idle")), (2, 2));
+    assert_eq!(board.working(), 2);
+    let queued = |id: &&String| {
+        let card = board.flow.card(id).unwrap();
+        crate::interrupted::waits(&card)
+    };
+    let waiting: Vec<&String> = ids.iter().filter(queued).collect();
+    assert_eq!(waiting.len(), 2);
+    let say = format!("POST /api/cards/{}/move", waiting[0]);
+    let (status, _) = call(&board, &admin(), (&say, r#"{"column":"done"}"#));
+    assert_eq!(status, 200);
+    let running = ids.iter().filter(|id| board.flow.runner.running(id));
+    let stopped: Vec<&String> = running.collect();
+    fs::remove_file(folder.0.join("log.hold")).unwrap();
+    let stop = format!("POST /api/cards/{}/stop", stopped[0]);
+    call(&board, &admin(), (&stop, "{}"));
+    until(&board, waiting[1], |card| kinds(card).contains(&"result"));
+    let moved = board.flow.card(waiting[0]).unwrap();
+    assert!(!crate::interrupted::waits(&moved) && !kinds(&moved.0).contains(&"tool"));
+    let board = restarted(&folder, board);
+    let left = until(&board, stopped[1], |card| kinds(card).contains(&"result"));
+    assert_eq!(restarts(&left), 2);
+    board.stop();
+}
+
+#[test]
+fn a_task_that_waited_on_the_person_is_asked_about_again_and_never_goes_on_alone() {
+    let Bench { folder, board } = bench("asked");
+    let ids: Vec<String> = ["perm it", "quiz it"]
+        .iter()
+        .map(|title| {
+            let body = format!(r#"{{"title":"{title}","start":true}}"#);
+            let (_, made) = call(&board, &admin(), ("POST /api/cards", &body));
+            let id = text(&made, "id").to_string();
+            until(&board, &id, |card| text(card, "state") == "waiting");
+            id
+        })
+        .collect();
+    let before = runs(&folder);
+    let board = restarted(&folder, board);
+    std::thread::sleep(Duration::from_millis(1500));
+    for id in &ids {
+        let card = board.flow.card(id).unwrap();
+        assert!(card.is("state", "failed"), "{}", card.0.to_json());
+        assert!(last(&card.0).starts_with("The server stopped"));
+    }
+    assert_eq!(runs(&folder), before);
+    board.stop();
+}
+
+#[test]
+fn a_task_without_its_folder_or_its_person_says_the_server_stopped_as_before() {
+    for name in ["folder", "person"] {
+        let Bench { folder, board } = bench(name);
+        let id = begun(&board, "yyy here");
+        if name == "folder" {
+            let tree = board.flow.card(&id).unwrap();
+            let tree = tree.text("worktree").to_string();
+            board.stop();
+            fs::remove_dir_all(tree).unwrap();
+        } else {
+            let gone = person("gone", Role::Operator, false);
+            let gone = crate::queue::author(&gone);
+            board.flow.store.edit(&id, |card| card.set("owner", gone));
+        }
+        let board = restarted(&folder, board);
+        let card = board.flow.card(&id).unwrap();
+        assert!(card.is("state", "failed") && restarts(&card.0) == 0);
+        assert!(last(&card.0).starts_with("The server stopped"));
+        assert!(!folder.read("log").contains("--resume"));
+        board.stop();
+    }
 }
 
 #[test]
@@ -2246,20 +2391,16 @@ fn a_task_built_before_this_waits_in_review_unread_and_may_open_its_pull_request
 }
 
 #[test]
-fn a_plan_approved_as_the_server_stopped_is_built_when_the_person_tries_again() {
+fn a_plan_approved_as_the_server_stopped_is_built_when_it_starts_again() {
     let Bench { folder, board } = bench("approved");
     let id = caught(&folder, board, |card| {
         crate::starting::begin(card, ("The plan is approved: ship it", &[]));
     });
     let board = opened(&folder);
-    let card = until(&board, &id, |card| text(card, "state") == "failed");
-    let last = text(list(&card, "items").last().unwrap(), "text");
-    assert!(last.starts_with("The server stopped"), "{last}");
-    std::thread::sleep(Duration::from_millis(100));
-    assert!(!folder.read("log").contains("The plan is approved"));
-    let line = format!("POST /api/cards/{id}/start");
-    assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
     waited(|| folder.read("log").contains("The plan is approved: ship it"));
+    let card = board.flow.card(&id).unwrap();
+    assert!(restarts(&card.0) == 1 && !kinds(&card.0).contains(&"error"));
+    board.stop();
 }
 
 #[test]

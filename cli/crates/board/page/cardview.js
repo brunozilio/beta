@@ -98,6 +98,7 @@ export function viewOf(card, who) {
   if (card.state === "running" || finishing(card)) return { ...base, kind: "work", lead: t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card, who) };
+  if (card.interrupted) return { ...base, kind: "idle", lead: t("Queued"), glyph: "" };
   if (readingNow(card)) return { ...base, kind: "work", lead: t("Reading the changes…"), glyph: "work" };
   const trouble = card.pull && troubled(card, who);
   if (trouble) return { ...base, ...trouble };
