@@ -225,6 +225,25 @@ fn a_message_sent_now_right_after_a_stop_is_still_delivered() {
 }
 
 #[test]
+fn a_command_sent_now_leaves_the_interrupted_task_in_build() {
+    let task = Task::delivered("reworked-command-now");
+    task.told("dawdle");
+    task.reaches_while_running("working");
+    task.told("/model b:two");
+    let items = crate::value::list(&task.card().0, crate::queue::QUEUED).to_vec();
+    let item = text(&items[0], "id");
+    let line = format!("POST /api/cards/{}/queued", task.id);
+    let body = format!(r#"{{"item":"{item}"}}"#);
+    let (status, told) = call(&task.board, &admin(), (&line, &body));
+    assert_eq!(status, 200, "{}", told.to_json());
+    task.released();
+    waited(|| task.folder.read("log").contains("/model b:two"));
+    task.reaches("working", "idle");
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(task.card().is("column", "working"));
+}
+
+#[test]
 fn a_stopped_agent_that_is_cut_off_leaves_the_task_where_it_was() {
     let task = Task::delivered("reworked-stopped-halted");
     task.told("dawdle");

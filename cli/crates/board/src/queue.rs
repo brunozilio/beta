@@ -10,6 +10,7 @@ use crate::people::Person;
 use crate::resuming::{back, sent_back, unplanned};
 use crate::rework;
 use crate::routes::{Call, Told, refuse};
+use crate::runner::commanded;
 use crate::value::{figure, holds, list, object, set, string, text};
 use access::Role;
 use json::Value;
@@ -172,7 +173,10 @@ impl Flow {
             return false;
         };
         if running {
-            rework::resumed(&self.store, id);
+            match commanded(text(&found, "text")) {
+                true => rework::stopped(&self.store, id),
+                false => rework::resumed(&self.store, id),
+            }
             self.interjected(id);
             return true;
         }
