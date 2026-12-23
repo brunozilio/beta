@@ -5,8 +5,9 @@ use rules::manifests::{LINTS_OPT_IN, dependency_lines, dependency_name, shared_d
 use rules::placement::{FILE_LINES, holds_tests_inline, test_only};
 use std::path::{Path, PathBuf};
 
-const LAYERS: [(&str, &[&str]); 23] = [
+const LAYERS: [(&str, &[&str]); 24] = [
     ("access", &["json"]),
+    ("computer", &["encoding", "json", "sdk"]),
     (
         "board",
         &[
@@ -122,6 +123,7 @@ const LAYERS: [(&str, &[&str]); 23] = [
             "browser",
             "builtin",
             "commands",
+            "computer",
             "development-workflow",
             "encoding",
             "harness",

@@ -87,6 +87,7 @@ dependencies = [
  "browser",
  "builtin",
  "commands",
+ "computer",
  "development-workflow",
  "encoding",
  "harness",
@@ -130,6 +131,15 @@ dependencies = [
  "testkit",
  "toolbox",
  "words",
+]
+
+[[package]]
+name = "computer"
+version = "0.256.0"
+dependencies = [
+ "encoding",
+ "json",
+ "sdk",
 ]
 
 [[package]]

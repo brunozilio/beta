@@ -24,6 +24,7 @@ think = { workspace = true }
 access = { path = "../access" }
 board = { path = "../board" }
 browser = { path = "../browser" }
+computer = { path = "../computer" }
 builtin = { path = "../..", default-features = false }
 commands = { path = "../commands" }
 development-workflow = { path = "../../native/development-workflow" }

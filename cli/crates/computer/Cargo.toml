@@ -1,0 +1,12 @@
+[package]
+name = "computer"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+encoding = { workspace = true }
+json = { workspace = true }
+sdk = { workspace = true }
+
+[lints]
+workspace = true
