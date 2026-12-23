@@ -1,4 +1,5 @@
 mod acts;
+mod again;
 mod alone;
 mod checked;
 mod findings;
@@ -13,12 +14,14 @@ use crate::card::{Card, item_id};
 use crate::concluding::concluded;
 use crate::flow::Flow;
 use crate::machine::now;
+use crate::opinion::again::failed;
 use crate::people::Person;
+use crate::reviewing::review_choice;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tally;
 use crate::tasks;
 use crate::threads::changed;
-use crate::value::{cut, figure, holds, object, string, text, within};
+use crate::value::{cut, figure, holds, object, string, text};
 use encoding::sha256::sha256_hex;
 use json::Value;
 
@@ -35,7 +38,6 @@ pub const ROUTES: [&str; 3] = [
 
 const KEY: &str = "opinion";
 const DIGITS: usize = 16;
-const ERROR: usize = 400;
 const LEFT: &str = "The server stopped during the second opinion; ask again";
 const LATE: &str = "the reading took too long; ask again or choose another model";
 const BUSY: &str = "a second opinion is already being read; wait for it or stop it";
@@ -49,6 +51,7 @@ pub(crate) struct Reading {
     model: String,
     by: Person,
     alone: bool,
+    tries: usize,
     diff: String,
     text: String,
     skipped: Vec<String>,
@@ -65,20 +68,6 @@ fn state(card: &Card) -> &str {
 fn is_reading(card: &Card, opinion: &str) -> bool {
     let held = card.0.get(KEY);
     state(card) == "running" && held.is_some_and(|held| text(held, "id") == opinion)
-}
-
-fn failed(card: &mut Card, why: &str) {
-    let Some(held) = within(&mut card.0, KEY) else {
-        return;
-    };
-    let kept = |name: &'static str| (name, held.get(name).cloned().unwrap_or(Value::Null));
-    let mut fields = vec![kept("id"), kept("model"), kept("by"), kept("print")];
-    fields.extend([
-        ("state", string("failed")),
-        ("at", figure(now())),
-        ("error", string(cut(why, ERROR))),
-    ]);
-    *held = object(fields);
 }
 
 pub fn reads(card: &Card) -> bool {
@@ -114,6 +103,7 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
     }
     let former = card.0.get(KEY).filter(|held| text(held, "state") == "done");
     let former = former.cloned().unwrap_or(Value::Null);
+    let review = review_choice(card) == reading.model;
     card.set(
         KEY,
         object(vec![
@@ -124,6 +114,7 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
             ("at", figure(now())),
             ("print", string(print(&reading.diff))),
             ("alone", Value::Bool(reading.alone)),
+            ("review", Value::Bool(review)),
             ("former", former),
         ]),
     );
@@ -155,7 +146,7 @@ impl Flow {
     fn opined(&self, id: &str, reading: &Reading) {
         let (answer, result) = self.read(id, reading);
         let lines = changed(&reading.diff);
-        let found = answer.and_then(|answer| checked::read(&answer, &lines));
+        let found = answer.and_then(|answer| Ok(checked::read(&answer, &lines)?));
         let cost = tally::cost(result.as_ref());
         let told = [
             ("model", reading.model.clone()),
@@ -188,7 +179,7 @@ impl Flow {
                         threads = alone::mends(card, reading, &lines);
                     }
                 }
-                Err(why) => failed(card, &why),
+                Err(missed) => again::missed(card, reading, &missed),
             }
             Some(concluded(card))
         });
@@ -238,10 +229,10 @@ impl Flow {
 impl Board {
     fn asked_opinion(&self, call: &Call, card: &Card) -> Told {
         let offered = self.readers(card, call.person);
-        let given = text(&call.body, "model");
-        let model = match given {
+        let own = self.flow.reviewer(card);
+        let model = match text(&call.body, "model") {
             "" => offered.first(),
-            given => offered.iter().find(|each| *each == given),
+            given => offered.iter().chain(&own).find(|each| *each == given),
         };
         let model = model.ok_or_else(|| refuse(400, UNKNOWN))?.clone();
         if matches!(card.text("state"), "running" | "waiting") {
@@ -265,6 +256,7 @@ impl Board {
             model,
             by: call.person.clone(),
             alone: false,
+            tries: 0,
             diff,
             text: shown.text,
             skipped: shown.skipped,

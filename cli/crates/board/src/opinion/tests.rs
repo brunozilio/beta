@@ -554,6 +554,172 @@ fn a_reading_that_fails_or_is_stopped_is_not_tried_again_by_itself() {
     bench.board.stop();
 }
 
+const BUSY: &str = "Too many requests, please wait before trying again.";
+
+impl Bench {
+    fn refuses(&self) {
+        let note = |wait: u8, at: u8| {
+            format!(
+                r#"{{"type":"note","text":"{BUSY}. Trying again in {wait}s ({at} of 3).","thread":"t"}}"#
+            )
+        };
+        let error = format!(r#"{{"type":"error","text":"{BUSY}"}}"#);
+        let said = [note(1, 1), note(2, 2), note(4, 3), error].join("\n");
+        self.folder.write("answer", &format!("{said}\n"));
+    }
+
+    fn scheduled(&self) -> bool {
+        self.opinion().get("again").is_some()
+    }
+
+    fn waits_out(&self, board: &Board) {
+        board.flow.store.change(&self.id, |card| {
+            let held = crate::value::within(&mut card.0, "opinion").unwrap();
+            let again = crate::value::within(held, "again").unwrap();
+            crate::value::set(again, "at", crate::value::figure(1));
+        });
+        board.flow.reads_again();
+        waited(|| board.working() == 0);
+    }
+}
+
+#[test]
+fn a_reading_the_provider_was_too_busy_for_is_done_again_with_the_review_model_of_then() {
+    let bench = bench("again-busy");
+    bench.holds_back();
+    bench.reviewer("b:one");
+    bench.refuses();
+    bench.turned();
+    let opinion = bench.opinion();
+    assert_eq!(
+        (text(&opinion, "state"), text(&opinion, "error")),
+        ("failed", BUSY)
+    );
+    assert!(bench.scheduled());
+    bench.board.flow.reads_again();
+    bench.turned();
+    assert_eq!(bench.readings(), 1);
+    bench.reviewer("off");
+    bench.waits_out(&bench.board);
+    assert_eq!(bench.readings(), 1);
+    bench.reviewer("a:two");
+    answer(&bench.folder, SAID);
+    bench.waits_out(&bench.board);
+    let opinion = bench.opinion();
+    assert_eq!(
+        (text(&opinion, "state"), text(&opinion, "model")),
+        ("done", "a:two")
+    );
+    assert_eq!(bench.readings(), 2);
+    assert!(crate::owing::step(&bench.card(), crate::owing::READING).is_none());
+    bench.board.stop();
+}
+
+#[test]
+fn a_provider_that_stays_busy_is_asked_three_times_more_and_new_changes_count_anew() {
+    let bench = bench("again-ends");
+    bench.reviewer("b:one");
+    bench.refuses();
+    bench.turned();
+    for readings in 2..=4 {
+        assert!(bench.scheduled());
+        bench.waits_out(&bench.board);
+        assert_eq!(
+            (bench.readings(), bench.state()),
+            (readings, "failed".into())
+        );
+    }
+    assert!(!bench.scheduled());
+    bench.turned();
+    assert_eq!(bench.readings(), 4);
+    bench.writes("one\nfive\n");
+    bench.turned();
+    let opinion = bench.opinion();
+    let tries = opinion.get("again").and_then(|again| whole(again, "tries"));
+    assert_eq!((bench.readings(), tries), (5, Some(1)));
+    bench.board.stop();
+}
+
+#[test]
+fn a_lasting_failure_or_one_a_person_asked_for_is_left_to_the_person() {
+    let bench = bench("again-person");
+    bench.reviewer("b:one");
+    let refused = r#"{"type":"error","text":"sign in to b first"}"#;
+    bench.folder.write("answer", refused);
+    bench.turned();
+    assert_eq!(bench.state(), "failed");
+    assert!(!bench.scheduled());
+    bench.refuses();
+    let error = text(&bench.asked(), "error").to_string();
+    assert_eq!((error.as_str(), bench.scheduled()), (BUSY, false));
+    bench.board.stop();
+}
+
+#[test]
+fn a_reading_that_waits_for_its_time_is_done_after_the_server_opens_again() {
+    let bench = bench("again-restart");
+    bench.holds_back();
+    bench.reviewer("b:one");
+    bench.refuses();
+    bench.turned();
+    bench.board.stop();
+    let board = opened(&bench.folder);
+    waited(|| board.working() == 0);
+    assert_eq!(bench.readings(), 1);
+    answer(&bench.folder, SAID);
+    bench.waits_out(&board);
+    let card = board.flow.store.get(&bench.id).unwrap();
+    assert_eq!(text(card.0.get("opinion").unwrap(), "state"), "done");
+    assert_eq!(bench.readings(), 2);
+    board.stop();
+}
+
+#[test]
+fn a_try_already_told_failed_is_not_made_again_by_what_was_owed_before_a_crash() {
+    let bench = bench("again-crash");
+    bench.reviewer("b:one");
+    bench.refuses();
+    bench.turned();
+    bench.waits_out(&bench.board);
+    let print = text(&bench.opinion(), "print").to_string();
+    let owed = format!(r#"{{"tries":1,"print":"{print}","failed":"the one before"}}"#);
+    bench.board.flow.store.change(&bench.id, |card| {
+        crate::reviewing::tell(card, "read", "");
+        crate::owing::owe(card, crate::owing::READING, parsed(&owed));
+    });
+    bench.board.flow.read_due(&bench.id);
+    waited(|| bench.board.working() == 0);
+    assert_eq!((bench.readings(), bench.scheduled()), (2, true));
+    bench.board.stop();
+}
+
+#[test]
+fn a_person_may_ask_the_review_model_even_when_it_wrote_the_task() {
+    let bench = bench("again-own");
+    let olga = person("olga", Role::Operator);
+    let own = r#"{"model":"a:one"}"#;
+    assert_eq!(bench.says(&olga, ("POST", "opinion"), own).0, 400);
+    bench.reviewer("a:one");
+    assert_eq!(
+        bench
+            .says(&olga, ("POST", "opinion"), r#"{"model":"z:none"}"#)
+            .0,
+        400
+    );
+    assert_eq!(bench.says(&olga, ("POST", "opinion"), own).0, 200);
+    waited(|| bench.state() != "running");
+    let opinion = bench.opinion();
+    assert_eq!(
+        (text(&opinion, "state"), text(&opinion, "model")),
+        ("done", "a:one")
+    );
+    bench.folder.write("answer", "");
+    let _ = bench.says(&olga, ("POST", "opinion"), own);
+    waited(|| bench.state() == "failed");
+    assert_eq!(bench.opinion().get("review"), Some(&Value::Bool(true)));
+    bench.board.stop();
+}
+
 #[test]
 fn a_reading_cut_by_a_stop_starts_again_when_the_server_opens() {
     let bench = bench("alone-stop");

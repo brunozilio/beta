@@ -2,8 +2,10 @@ use crate::accounts::variable;
 use crate::dialogs::message;
 use crate::flow::Flow;
 use crate::opinion::Reading;
+use crate::opinion::again::Missed;
 use crate::opinion::prompts::asking;
 use crate::reading::{followed, started};
+use crate::showing::RETRY;
 use crate::speaking;
 use crate::value::{object, said, string, text};
 use json::Value;
@@ -20,10 +22,15 @@ fn fatal(last: &str) -> Option<&str> {
     (head.split_whitespace().count() == 1).then_some(why)
 }
 
+fn retried(note: &str) -> Option<String> {
+    words::fits(RETRY, note)?.into_iter().next()
+}
+
 #[derive(Default)]
 struct Heard {
     result: Option<Value>,
     error: String,
+    retried: String,
 }
 
 impl Heard {
@@ -31,17 +38,23 @@ impl Heard {
         match text(event, "type") {
             "result" => self.result = Some(event.clone()),
             "error" => self.error = said(event.get("text")),
+            "note" => {
+                if let Some(refusal) = retried(text(event, "text")) {
+                    self.retried = refusal;
+                }
+            }
             _ => {}
         }
     }
 
-    fn answer(&self, last: &str) -> Result<String, String> {
+    fn answer(&self, last: &str) -> Result<String, Missed> {
         if !self.error.is_empty() {
-            return Err(self.error.clone());
+            let (why, passing) = (self.error.clone(), self.error == self.retried);
+            return Err(Missed { why, passing });
         }
         match &self.result {
             Some(result) => Ok(text(result, "text").to_string()),
-            None => Err(fatal(last).unwrap_or(SILENT).to_string()),
+            None => Err(fatal(last).unwrap_or(SILENT).to_string().into()),
         }
     }
 }
@@ -70,7 +83,7 @@ impl Flow {
         &self,
         id: &str,
         reading: &Reading,
-    ) -> (Result<String, String>, Option<Value>) {
+    ) -> (Result<String, Missed>, Option<Value>) {
         let asked = || {
             let shown = (reading.text.as_str(), reading.skipped.as_slice());
             let words = asking(&self.card(id)?, shown, &self.random.uuid());
@@ -78,7 +91,7 @@ impl Flow {
         };
         let (started, words) = match asked() {
             Ok(asked) => asked,
-            Err(why) => return (Err(why), None),
+            Err(why) => return (Err(why.into()), None),
         };
         let line = vec![("type", string("message")), ("text", string(words))];
         let _ = started.input.send(message(line));

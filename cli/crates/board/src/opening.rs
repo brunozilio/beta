@@ -196,6 +196,7 @@ impl Board {
                 usage.sample();
                 flow.runner.rest();
                 flow.rest_readers();
+                flow.reads_again();
                 console.runner.rest();
                 mine.rest();
                 flow.delivery.refresh(&flow);
