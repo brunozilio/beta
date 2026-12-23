@@ -8,7 +8,7 @@ mod suggest;
 pub use aside::aside;
 pub use command::command_for;
 pub use insights::{Insight, Insights};
-pub use naming::{Named, name, named};
+pub use naming::{About, Asked, name, named, ranked};
 pub use recap::recap;
 pub use suggest::suggest;
 

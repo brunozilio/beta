@@ -4,6 +4,7 @@ Actions	Azioni
 Add comment	Aggiungi commento
 Add this folder	Aggiungi questa cartella
 Address the page ended on	Indirizzo su cui si è fermata la pagina
+After a restart	Dopo un riavvio
 Agent	Agente
 Agent {}	Agente {}
 Always allow {}	Consenti sempre {}
@@ -17,6 +18,11 @@ Binary file	File binario
 Board	Bacheca
 Browser	Browser
 Cancel	Annulla
+cancelled the update	ha annullato l’aggiornamento
+Cannot look for a newer version	Impossibile cercare una nuova versione
+changed how many tasks run at once	ha cambiato quante attività girano insieme
+changed what happens after a restart	ha cambiato cosa succede dopo un riavvio
+changed when the server updates	ha cambiato quando il server si aggiorna
 Changes	Modifiche
 Clear	Svuota
 Clear the console	Svuota la console
@@ -33,18 +39,24 @@ Connect	Connetti
 Connect their own AI accounts	Collegare i propri account di IA
 Connect their own tools	Collegare i propri strumenti
 Console	Console
+Containers could not be read	Container non leggibili
 Context	Contesto
 Copied	Copiato
 Copy	Copia
 Copy terminal command	Copia comando del terminale
+CPU	CPU
 Create {}?	Creare {}?
 Current folder	Cartella corrente
 Default model	Modello predefinito
 Delete task	Elimina attività
 Delete “{}”? Unpushed work is lost.	Eliminare “{}”? Il lavoro non inviato va perso.
 Describe a task	Descrivi un'attività
+did not wait for the tasks	non ha aspettato le attività
 Discard unsaved changes?	Scartare le modifiche non salvate?
 Disconnect	Disconnetti
+Disk	Disco
+Disk could not be read	Disco non leggibile
+Don't wait	Non aspettare
 Done|button	Fatto
 Done|column	Fatto
 Edit	Modifica
@@ -54,6 +66,38 @@ Effort	Impegno
 Esc	Esc
 Extra high	Molto alto
 Failed|state	Non riuscito
+Fewer tasks	Meno attività
+From 3 to 5 am	Dalle 3 alle 5
+In the queue	In coda
+In the queue, #{}	In coda, n. {}
+Memory|server	Memoria
+Memory could not be read	Memoria non leggibile
+More tasks	Più attività
+No limit	Senza limite
+No tasks	Senza attività
+of {}	di {}
+of {} cores	di {} core
+Other services	Altri servizi
+Overnight	Di notte
+Processor	Processore
+Processor could not be read	Processore non leggibile
+Resume tasks by itself	Riprendere le attività da solo
+Resumed, working	Ripresa, al lavoro
+Resumes at {}	Riprende alle {}
+started an update	ha avviato un aggiornamento
+Tasks at the same time	Attività contemporanee
+The server has not come back yet.	Il server non è ancora tornato.
+Nothing can change until the update ends.	Nulla può cambiare finché l’aggiornamento non finisce.
+Update by itself	Aggiornare da solo
+Update it on the server	Aggiornalo sul server
+Update now	Aggiorna ora
+Update on the way.	Aggiornamento in arrivo.
+Updated	Aggiornato
+Updating	Aggiornamento in corso
+Use now	Uso attuale
+Version	Versione
+Waiting for {} task to finish.	In attesa che finisca {} attività.
+Waiting for {} tasks to finish.	In attesa che finiscano {} attività.
 Waiting|state	In attesa
 Fetch|tool	Recupera
 Filter folders	Filtra le cartelle
@@ -174,10 +218,12 @@ Waiting for the extension	In attesa dell'estensione
 When	Quando
 Who	Chi
 Working	In corso
+Working now	Al lavoro ora
 Working...	Al lavoro...
 Working…	Al lavoro…
 Write|tool	Scrivi
 Yes, allow all edits this session	Sì, consenti tutte le modifiche in questa sessione
+You can look, but not change anything.	Per ora puoi guardare, ma non cambiare nulla.
 Your comment	Il tuo commento
 Your feedback	Le tue osservazioni
 added	aggiunto
@@ -189,13 +235,17 @@ deleted	eliminato
 merged|pull	merge fatto
 now	ora
 open|pull	aperta
+{} available	{} disponibile
 {} credits	{} crediti
 {} file	{} file
 {} files	{} file
+{} in the last hour: {} to {}	{} nell’ultima ora: da {} a {}
+{} min ago	{} min fa
 {} more line	{} altra riga
 {} more lines	altre {} righe
 {} new task	{} nuova attività
 {} new tasks	{} nuove attività
+{} now	{} ora
 {} repositories	{} repository
 {} repository	{} repository
 {} saved	{} salvato
@@ -1012,3 +1062,33 @@ sent every finding to be fixed	ha inviato tutti i rilievi da correggere
 Approve and open PR	Approva e apri la PR
 Pull request not opened	Pull request non aperta
 opened a pull request without a review	ha aperto una pull request senza revisione
+Person	Persona
+Squad|one	Squad
+Account	Account
+Not recorded	Non registrato
+Model not recorded	Modello non registrato
+Account not recorded	Account non registrato
+No squad	Nessuna squad
+Deleted squad	Squad eliminata
+Nothing used yet	Ancora nessun uso
+Cost per day	Costo al giorno
+Estimated cost over time	Costo stimato nel tempo
+Tokens over time	Token nel tempo
+Tasks that used most	Attività che hanno usato di più
+{} call with no known price	{} chiamata senza prezzo noto
+{} calls with no known price	{} chiamate senza prezzo noto
+Per task	Per attività
+Untitled	Senza titolo
+Deleted tasks	Attività eliminate
+Their sessions are kept, their names are not	Le sessioni restano, i nomi no
+Outside a task	Fuori da un'attività
+The settings, the terminal and other sessions	Le impostazioni, il terminale e altre sessioni
+Show more	Mostra altro
+Whose account was used: recorded since {}	Di chi è l'account usato: registrato dal {}
+Whose account was used: not recorded	Di chi è l'account usato: non registrato
+Estimated at API prices, not what was billed	Stimato ai prezzi API, non l'importo addebitato
+The oldest usage was not read	L'uso più vecchio non è stato letto
+{} task	{} attività
+{} tasks	{} attività
+Usage	Utilizzo
+Estimated cost	Costo stimato

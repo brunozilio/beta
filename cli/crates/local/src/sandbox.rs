@@ -15,6 +15,7 @@ pub mod network;
 mod places;
 mod shared;
 
+use crate::gauges::label;
 pub use ending::{Beyond, Single};
 use network::{Block, Network};
 use places::{HOME, complained, drain, under, unique};
@@ -92,6 +93,10 @@ impl Sandbox {
             arguments.push(name.to_string());
             arguments.push(value);
         };
+        let task = std::env::var(toolbox::tasks::variable()).unwrap_or_default();
+        if !task.is_empty() {
+            given("--label", format!("{}={task}", label()));
+        }
         given("--user", format!("{}:{}", owner.uid(), owner.gid()));
         if self.settings.runtime.ends_with("podman") {
             given("--userns", "keep-id".to_string());

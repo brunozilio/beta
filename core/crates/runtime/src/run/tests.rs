@@ -7,7 +7,7 @@ use sdk::{
     Usage,
 };
 use std::sync::Mutex;
-use testkit::{Bench, Lines, Memory, Screen, Shelf, said};
+use testkit::{Bench, Lines, Memory, Screen, Shelf, Unsigned, said};
 
 struct Shout;
 
@@ -100,6 +100,7 @@ fn job<'a>(
     Job {
         link: Link {
             provider: &Lines,
+            credentials: &Unsigned,
             ctx,
             model: None,
             shape: None,

@@ -1,6 +1,6 @@
 use super::args;
 use super::bash::place;
-use crate::hooks::guardrails::scratch;
+use crate::hooks::guardrails::apart;
 use crate::modes::Contained;
 use json::Value;
 use sdk::ToolCtx;
@@ -61,7 +61,7 @@ pub(super) fn base<const N: usize>(
     command: &str,
     (current, others): (String, [Option<String>; N]),
 ) -> String {
-    let Some(target) = place::ahead(command).filter(|_| !scratch(&current)) else {
+    let Some(target) = place::ahead(command).filter(|_| !apart(ctx.root, &current)) else {
         return current;
     };
     let leads = |base: &String| ctx.files.list(&args::resolve(base, target)).is_ok();

@@ -5,7 +5,7 @@ use super::args;
 use super::placed::{Placed, background, base, explained};
 use super::reading::reads_only;
 use crate::hooks::guardrails::plain::named;
-use crate::hooks::guardrails::{resolve, scratch};
+use crate::hooks::guardrails::{apart, resolve};
 use json::Value;
 use json::schema::{Schema, optional, required};
 use sdk::front::Show;
@@ -151,13 +151,13 @@ impl Bash {
             return self.placed.start(ctx);
         };
         match ctx.files.list(&held) {
-            Err(_) if !scratch(&held) => Some(self.home(ctx)),
+            Err(_) if !apart(ctx.root, &held) => Some(self.home(ctx)),
             _ => Some(held),
         }
     }
 
     fn left(&self, ctx: &ToolCtx, folder: &str, error: String) -> String {
-        if !scratch(folder) || ctx.files.list(folder).is_ok() {
+        if !apart(ctx.root, folder) || ctx.files.list(folder).is_ok() {
             return error;
         }
         let home = self.home(ctx);

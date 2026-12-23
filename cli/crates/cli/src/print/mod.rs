@@ -83,6 +83,7 @@ pub fn run(mut loaded: Loaded, asked: &Asked) -> Result<(), String> {
                 clock: host.clock,
                 shell: host.lent.shell,
                 kept: builtin::store::kept(host.lent.files, &host.home),
+                root: &host.root,
             };
             resume(&mut session, &used.kept, asked.resume.as_deref())?;
             once(&mut session, asked, &printer, (&used, &mode))

@@ -1,3 +1,4 @@
+mod alone;
 mod held;
 mod issued;
 mod listed;
@@ -111,6 +112,16 @@ impl ports::Files for Files {
             fs::remove_file(target)
         };
         result.map_err(|error| failed("remove", path, &error))
+    }
+
+    fn alone(&self, path: &str, wait_ms: u64, work: &mut dyn FnMut()) -> Result<bool, String> {
+        let target = plain(path, "hold")?;
+        let found = alone::held(target, wait_ms).map_err(|error| failed("hold", path, &error))?;
+        let ran = found.is_some();
+        if ran {
+            work();
+        }
+        Ok(ran)
     }
 
     fn links(&self, path: &str) -> Result<u64, String> {

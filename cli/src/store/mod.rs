@@ -7,6 +7,7 @@ mod owned;
 mod personal;
 mod records;
 mod saving;
+mod unlent;
 mod usage;
 mod vault;
 
@@ -18,9 +19,10 @@ use sdk::{Block, Message};
 pub use configured::{configured, configured_for};
 pub use listing::Summary;
 pub use overlay::Overlaid;
-pub use personal::{Personal, PersonalStore, PersonalVault, Source, Unlent};
+pub use personal::{Personal, PersonalStore, PersonalVault, Source};
 pub use records::{Tally, fingerprint};
 pub use saving::saving;
+pub use unlent::Unlent;
 pub use usage::usage;
 pub use vault::JsonVault;
 
@@ -69,9 +71,9 @@ pub fn location(home: &str) -> String {
     format!("{home}/{CONFIG}")
 }
 
-pub fn hooks(home: &str) -> Vec<Box<dyn sdk::Hook>> {
+pub fn hooks(home: &str, person: Option<&Personal>) -> Vec<Box<dyn sdk::Hook>> {
     let mut hooks = saving(home);
-    hooks.extend(usage(home));
+    hooks.extend(usage(home, person));
     hooks
 }
 

@@ -1,19 +1,33 @@
 1 open task belongs to this project; finish or delete them first	1 tarea abierta es de este proyecto; termínala o elimínala primero
 Allowed: all edits are allowed this session	Permitido: todas las ediciones están permitidas en esta sesión
 Always allow {}	Permitir siempre {}
+An update is already under way.	Ya hay una actualización en curso.
 Approved	Aprobado
 Branch {} from {} in {}	Rama {} desde {} en {}
+choose a limit from 1 to {}, or 0 for none	elige un límite de 1 a {}, o 0 para ninguno
+choose which limit to change: planning or working	elige qué límite cambiar: planning o working
 Code rewind successful	Código rebobinado
 Dismissed	Descartado
 Dismissed without an answer	Descartada sin respuesta
 Jira answered {} on {}: {}; check the jira connector in /tools	Jira respondió {} en {}: {}; revisa el conector jira en /tools
 Keep planning: look again and improve the plan.	Sigue planificando: revísalo de nuevo y mejora el plan.
 No commits on the branch, so no pull request was opened	No hay commits en la rama, así que no se abrió ningún pull request
+No update is waiting.	No hay ninguna actualización en espera.
 No, and told the agent what to do instead	No, y le dijo al agente qué hacer en su lugar
 Saved to {}'s memory: {}	Guardado en la memoria de {}: {}
+say whether tasks resume by themselves: true or false	di si las tareas se retoman solas: true o false
+say whether the server updates by itself, and when: idle or night	di si el servidor se actualiza solo y cuándo: idle o night
 Started a new conversation	Empezó una conversación nueva
 Stayed in plan mode	Siguió en modo de planificación
+The last update did not finish.	La última actualización no terminó.
+the latest release has no version	la última publicación no tiene versión
+The server is about to update; nothing can be changed for now.	El servidor va a actualizarse; por ahora no se puede cambiar nada.
+The server stopped again after {} tries to carry on; send a message to go on	El servidor se detuvo otra vez tras {} intentos de continuar; envía un mensaje para seguir
 The server stopped while the agent was working; send a message to carry on	El servidor se detuvo mientras el agente trabajaba; envía un mensaje para continuar
+this server does not measure its use	este servidor no mide su uso
+This server is already up to date.	Este servidor ya está actualizado.
+This server updates from its own terminal.	Este servidor se actualiza desde su propia terminal.
+this task is already in the queue	esta tarea ya está en la cola
 Working in a folder of its own, with no repository	Trabajando en una carpeta propia, sin repositorio
 Yes, allow all edits this session	Sí, permitir todas las ediciones en esta sesión
 Yes, and manually approve edits	Sí, y aprobar las ediciones a mano
@@ -187,7 +201,8 @@ there is nothing new to send; comment on a changed line first	no hay nada nuevo 
 write a comment of up to 4000 characters of plain text	escribe un comentario de hasta 4000 caracteres de texto plano
 the audit filter `outcome` is done, refused or failed	el filtro `outcome` de la auditoría es done, refused o failed
 the audit filter `via` is a way in such as web or terminal	el filtro `via` de la auditoría es una vía de acceso, como web o terminal
-the audit filter `{}` is not a time in milliseconds; pick the period again	el filtro `{}` de la auditoría no es una hora en milisegundos; elige el período de nuevo
+the filter `{}` is not a time in milliseconds; pick the period again	el filtro `{}` no es una hora en milisegundos; elige el período de nuevo
+the usage filter `{}` is too long or holds a control character; choose it again from the list	el filtro `{}` del uso es demasiado largo o tiene un carácter de control; elígelo de nuevo en la lista
 the audit filter `{}` is too long or holds a control character; choose it again from the list	el filtro `{}` de la auditoría es demasiado largo o tiene un carácter de control; elígelo de nuevo en la lista
 the gh on the server is too old to sign in here; update gh there and connect again	el gh del servidor es demasiado antiguo para iniciar sesión aquí; actualiza gh allí y conecta de nuevo
 gh ended the sign-in without saying why; connect again	gh terminó el inicio de sesión sin decir el motivo; conecta de nuevo
@@ -257,3 +272,4 @@ the changes moved since; reload the review	los cambios se movieron desde entonce
 No commits on the branch, so there is nothing to review	Ningún commit en la rama, así que no hay nada que revisar
 there is nothing on the branch to open a pull request with	no hay nada en la rama para abrir un pull request
 another repository of this task has no pull request yet; open it too	otro repositorio de esta tarea aún no tiene pull request; ábrelo también
+The server restarted	El servidor se reinició

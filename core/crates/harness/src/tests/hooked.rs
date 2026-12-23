@@ -852,3 +852,26 @@ fn messages_a_turn_could_not_save_end_the_turn_all_the_same_and_are_offered_agai
     assert_eq!(session.messages().len(), 4);
     assert_eq!(*runtime::held(&saved), session.messages());
 }
+
+#[test]
+fn a_sign_in_renewed_in_a_turn_is_kept_at_once_and_a_later_one_is_never_written_over() {
+    use crate::tests::{signins, tokens};
+    let log = Log::default();
+    let hooks = vec![log.hook("other", "PreToolUse", |_, _| {
+        let kept = signins().get("lines").unwrap();
+        assert_eq!(kept.access_token(), "fresh");
+        signins().sign("lines", tokens("theirs", "next"));
+        Ok(HookResult::default())
+    })];
+    let world = World::default();
+    let host = world.host();
+    let mut session = hooked(&host, hooks);
+    signins().sign("lines", tokens("old", "again"));
+    world.bench.answer(401, &["expired"]);
+    world.bench.reply(200, "fresh");
+    world.call("look", "{}");
+    world.done();
+    session.send("go on", None).unwrap();
+    assert_eq!(log.seen(), ["other:PreToolUselook"]);
+    assert_eq!(signins().get("lines").unwrap().access_token(), "theirs");
+}

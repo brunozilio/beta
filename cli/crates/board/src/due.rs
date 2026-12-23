@@ -2,7 +2,7 @@ use crate::card::{Card, item_id};
 use crate::concluding::{unclaimed, waited};
 use crate::events::Folded;
 use crate::flow::Flow;
-use crate::owing::owing;
+use crate::owing::{UNDERSTOOD, owing, step};
 use crate::runner::{Ended, Heed};
 use crate::showing::marked_note;
 use crate::starting::starts;
@@ -60,6 +60,14 @@ impl Drop for Errand {
 
 fn due(card: &Card) -> Option<&Value> {
     card.0.get(DUE).filter(|due| **due != Value::Null)
+}
+
+pub fn turning(card: &Card) -> bool {
+    due(card).is_some_and(|due| text(due, "kind") == TURN)
+}
+
+pub fn delivering(card: &Card) -> bool {
+    due(card).is_some_and(|due| text(due, "kind") == DELIVERY)
 }
 
 pub fn owed(card: &Card) -> bool {
@@ -162,9 +170,11 @@ impl Flow {
                 dropped(card);
             }
         });
+        self.admits();
     }
 
     pub(crate) fn followed_up(&self, id: &str, ended: &Ended) {
+        let _errand = self.errands.begin(id);
         let which = self.store.edit(id, |card| {
             due(card).map_or(String::new(), |due| text(due, "id").to_string())
         });
@@ -206,6 +216,9 @@ impl Flow {
             thread::spawn(move || {
                 flow.recovered(&card);
                 flow.caught_up(card.id());
+                if let Some(owed) = step(&card, UNDERSTOOD) {
+                    flow.agreed(card.id(), text(&owed, "id"));
+                }
                 drop(errand);
             });
         }

@@ -30,6 +30,23 @@ fn a_busy_server_is_waited_for_and_said_once_with_the_count_alone() {
 }
 
 #[test]
+fn a_server_too_loaded_to_answer_is_waited_for_as_a_busy_one() {
+    let server = Server::open("unanswered", KNOWS);
+    server.write("busy", "unknown\n");
+    server.write(
+        "meanwhile",
+        "[ \"$(grep -c sleep \"$ROOT/log\")\" -lt 2 ] || echo 0 >\"$ROOT/busy\"\n",
+    );
+    let (said, log) = server.update(&[], &[]);
+    assert_eq!(count(&log, "sleep 15"), 2, "{log:?}");
+    assert!(
+        said.contains("an unknown number of tasks under way"),
+        "{said}"
+    );
+    assert_eq!(log[log.len() - 3..], ["asked", "locked", "restart v0.2.0"]);
+}
+
+#[test]
 fn when_the_time_is_over_it_updates_anyway_and_says_so() {
     let server = Server::open("over", KNOWS);
     server.write("busy", "1\n");

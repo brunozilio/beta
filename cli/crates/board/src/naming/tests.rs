@@ -11,13 +11,17 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const PROGRAM: &str = r##"#!/bin/sh
-[ "$1" = "title" ] || exec cat > /dev/null
+case "$1" in title | priority) ;; *) exec cat > /dev/null ;; esac
 printf '%s\n' "$*" >> "$DIR/line"
-cat >> "$DIR/request"
-[ -f "$DIR/broken" ] && echo "no model" >&2 && exit 1
+cat > "$DIR/given.$1"
+echo "$1" >> "$DIR/calls"
+[ -f "$DIR/broken.$1" ] && echo "no model" >&2 && exit 1
 [ -f "$DIR/hang" ] && exec sleep 60
 while [ ! -f "$DIR/go" ]; do sleep 0.02; done
-echo '{"type":"result","text":"\"Client list filter.\"","session":"t-1","usage":{"input":10,"output":5,"cost":0.25},"duration_ms":0,"priority":"'$(cat "$DIR/priority" 2>/dev/null)'"}'
+case "$1" in
+  title) echo '{"type":"result","text":"\"'"$(cat "$DIR/named" 2>/dev/null || echo "Client list filter.")"'\"","session":"t-'$$'","usage":{"input":10,"output":5,"cost":0.25},"duration_ms":0}' ;;
+  priority) echo '{"type":"result","text":"","session":"p-'$$'","usage":{"input":4,"output":1,"cost":0.5},"duration_ms":0,"priority":"'$(cat "$DIR/priority" 2>/dev/null)'"}' ;;
+esac
 "##;
 const ASKED: &str = "The client list loses its filter when somebody comes back from a client. Keep the search, the order and the page";
 
@@ -99,6 +103,20 @@ fn title(board: &Board, id: &str) -> String {
     board.flow.card(id).unwrap().text("title").to_string()
 }
 
+fn rested(board: &Board) {
+    waited(|| board.working() == 0);
+}
+
+fn given(bench: &Bench, verb: &str, name: &str) -> String {
+    let said = parsed(&bench.folder.read(&format!("given.{verb}")));
+    text(&said, name).to_string()
+}
+
+fn cost(board: &Board, id: &str) -> Option<f64> {
+    let card = board.flow.card(id).unwrap();
+    card.0.get("spent")?.get("cost")?.as_f64()
+}
+
 #[test]
 fn a_task_appears_at_once_and_takes_the_small_model_s_title_when_it_is_ready() {
     let bench = bench("named");
@@ -106,12 +124,109 @@ fn a_task_appears_at_once_and_takes_the_small_model_s_title_when_it_is_ready() {
     assert!(title(&bench.board, &id).ends_with('…'));
     bench.folder.write("go", "");
     waited(|| title(&bench.board, &id) == "Client list filter");
+    rested(&bench.board);
     let card = bench.board.flow.card(&id).unwrap();
     assert_eq!(card.text("description"), ASKED);
-    let spent = card.0.get("spent").unwrap();
-    assert_eq!(spent.get("cost").and_then(Value::as_f64), Some(0.25));
-    assert_eq!(bench.folder.read("request"), ASKED);
-    assert_eq!(bench.folder.read("line").trim(), "title --model a:one");
+    assert_eq!(cost(&bench.board, &id), Some(0.75));
+    for verb in ["title", "priority"] {
+        assert_eq!(given(&bench, verb, "person"), ASKED);
+        assert_eq!(given(&bench, verb, "agent"), "");
+    }
+    assert_eq!(
+        bench.folder.read("line"),
+        "title --model a:one\npriority --model a:one\n"
+    );
+}
+
+#[test]
+fn a_title_and_a_priority_are_two_calls_and_either_may_fail_alone() {
+    let bench = bench("apart");
+    bench.folder.write("go", "");
+    bench.folder.write("priority", "high");
+    let both = |id: &str| {
+        let card = bench.board.flow.card(id).unwrap();
+        let named = card.text("title") == "Client list filter";
+        (named, card.text("priority").to_string())
+    };
+    bench.folder.write("broken.title", "");
+    let id = made(&bench.board, ASKED, "");
+    rested(&bench.board);
+    assert_eq!(both(&id), (false, "high".to_string()));
+    assert_eq!(cost(&bench.board, &id), Some(0.5));
+    fs::remove_file(bench.folder.0.join("broken.title")).unwrap();
+    bench.folder.write("broken.priority", "");
+    let id = made(&bench.board, ASKED, "");
+    rested(&bench.board);
+    assert_eq!(both(&id), (true, "none".to_string()));
+    assert_eq!(cost(&bench.board, &id), Some(0.25));
+}
+
+#[test]
+fn a_title_is_asked_with_the_names_of_the_project_and_its_repositories() {
+    let bench = bench("context");
+    bench.folder.write("go", "");
+    fs::create_dir_all(bench.folder.0.join("shop-web/.git")).unwrap();
+    let folder = format!("{}/shop-web", bench.folder.text());
+    let body = format!(r#"{{"name":"Shop","folders":["{folder}"]}}"#);
+    let project = call(&bench.board, ("POST /api/projects", &body));
+    let project = text(&project, "id");
+    let body = format!(r#"{{"title":"{ASKED}","project":"{project}"}}"#);
+    call(&bench.board, ("POST /api/cards", &body));
+    rested(&bench.board);
+    assert_eq!(given(&bench, "title", "project"), "Shop");
+    let said = bench.folder.read("given.title");
+    assert!(said.contains(r#""repositories":["shop-web"]"#), "{said}");
+    assert!(!bench.folder.read("given.priority").contains("Shop"));
+}
+
+fn tells(bench: &Bench, id: &str, plan: &str) {
+    bench.board.flow.store.change(id, |card| {
+        card.say("plan", plan);
+        crate::titles::planned(card, crate::outline::planned(plan));
+    });
+    bench.board.flow.understood(id);
+    rested(&bench.board);
+}
+
+#[test]
+fn a_task_is_named_once_more_from_the_first_plan_and_never_again() {
+    let bench = bench("understood");
+    bench.folder.write("go", "");
+    let id = made(&bench.board, ASKED, "");
+    rested(&bench.board);
+    bench.folder.write("named", "Kept list filter");
+    bench.board.flow.understood(&id);
+    rested(&bench.board);
+    assert_eq!(title(&bench.board, &id), "Client list filter");
+    tells(&bench, &id, "# The filter that stays");
+    assert_eq!(title(&bench.board, &id), "Kept list filter");
+    assert_eq!(given(&bench, "title", "person"), ASKED);
+    assert_eq!(given(&bench, "title", "agent"), "# The filter that stays");
+    assert_eq!(cost(&bench.board, &id), Some(1.0));
+    bench.folder.write("named", "Another name");
+    tells(&bench, &id, "# Something else");
+    assert_eq!(title(&bench.board, &id), "Kept list filter");
+    assert_eq!(bench.folder.read("calls"), "title\npriority\ntitle\n");
+}
+
+#[test]
+fn a_title_the_person_typed_or_edited_is_never_named_from_the_plan() {
+    let bench = bench("typed");
+    bench.folder.write("go", "");
+    let typed = made(&bench.board, "Client filter", "");
+    rested(&bench.board);
+    bench.folder.write("calls", "");
+    tells(&bench, &typed, "# The plan of it");
+    assert_eq!(title(&bench.board, &typed), "Client filter");
+    assert_eq!(bench.folder.read("calls"), "");
+    let edited = made(&bench.board, ASKED, "");
+    rested(&bench.board);
+    let line = format!("PATCH /api/cards/{edited}");
+    call(&bench.board, (&line, r#"{"title":"Mine"}"#));
+    bench.folder.write("calls", "");
+    tells(&bench, &edited, "# The plan of it");
+    assert_eq!(title(&bench.board, &edited), "Mine");
+    assert_eq!(bench.folder.read("calls"), "");
 }
 
 #[test]
@@ -125,32 +240,26 @@ fn a_title_edited_meanwhile_stays_and_a_typed_one_is_only_classified() {
         (&line, r#"{"title":"Mine","priority":"none"}"#),
     );
     bench.folder.write("go", "");
-    waited(|| bench.board.flow.card(&id).unwrap().0.get("spent").is_some());
+    rested(&bench.board);
     let card = bench.board.flow.card(&id).unwrap();
     assert_eq!(card.text("title"), "Mine");
     assert_eq!(
         (card.text("priority"), card.text("priorityBy")),
         ("none", "hand")
     );
-    bench.folder.write("request", "");
+    bench.folder.write("calls", "");
     let typed = made(&bench.board, "Client filter", "It loses the search");
-    waited(|| {
-        bench
-            .board
-            .flow
-            .card(&typed)
-            .unwrap()
-            .is("priorityBy", "agent")
-    });
+    rested(&bench.board);
     let card = bench.board.flow.card(&typed).unwrap();
     assert_eq!(
         (card.text("title"), card.text("priority")),
         ("Client filter", "high")
     );
     assert_eq!(
-        bench.folder.read("request"),
+        given(&bench, "priority", "person"),
         "Client filter\n\nIt loses the search"
     );
+    assert_eq!(bench.folder.read("calls"), "priority\n");
 }
 
 #[test]
@@ -165,28 +274,31 @@ fn a_short_request_is_classified_and_an_answer_nobody_offers_is_none() {
     ] {
         bench.folder.write("priority", answer);
         let id = made(&bench.board, "Checkout is down", "");
-        waited(|| bench.board.flow.card(&id).unwrap().0.get("spent").is_some());
+        rested(&bench.board);
         let card = bench.board.flow.card(&id).unwrap();
         assert_eq!(card.text("title"), "Checkout is down");
         assert_eq!(
             (card.text("priority"), card.text("priorityBy")),
             (priority, by)
         );
-        assert_eq!(bench.folder.read("request"), "Checkout is down");
-        bench.folder.write("request", "");
+        assert_eq!(given(&bench, "priority", "person"), "Checkout is down");
     }
 }
 
 #[test]
 fn a_model_that_fails_or_takes_too_long_leaves_the_provisional_title() {
     let bench = bench("silent");
-    bench.folder.write("broken", "");
+    for verb in ["title", "priority"] {
+        bench.folder.write(&format!("broken.{verb}"), "");
+    }
     let id = made(&bench.board, ASKED, "");
-    waited(|| !bench.folder.read("request").is_empty());
-    fs::remove_file(bench.folder.0.join("broken")).unwrap();
+    rested(&bench.board);
+    fs::remove_file(bench.folder.0.join("broken.title")).unwrap();
     bench.folder.write("hang", "");
     let start = Instant::now();
-    bench.board.flow.renamed(&id, Duration::from_millis(300));
+    let card = bench.board.flow.card(&id).unwrap();
+    let short = Duration::from_millis(300);
+    bench.board.flow.renamed(&card, ("", short));
     assert!(start.elapsed() < Duration::from_secs(20));
     let card = bench.board.flow.card(&id).unwrap();
     assert!(card.text("title").ends_with('…'));

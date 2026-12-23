@@ -258,6 +258,14 @@ impl Web for Served {
         }
     }
 
+    fn updates(&self, step: &str, sessions: usize) -> String {
+        let board = self.running().as_ref().and_then(|each| each.board.clone());
+        board.map_or_else(
+            || sessions.to_string(),
+            |board| board.updates(step, sessions),
+        )
+    }
+
     fn running(&self) -> Option<String> {
         self.running().as_ref().map(|running| running.url.clone())
     }
