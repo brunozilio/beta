@@ -20,7 +20,7 @@ mod value;
 mod zip;
 
 pub use capture::{Capture, capture};
-pub use home::{Home, configure, enabled};
+pub use home::{Home, configure, enabled, here};
 pub use host::{offered, start};
 pub use session::Ask;
 pub use status::{

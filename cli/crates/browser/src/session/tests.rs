@@ -79,6 +79,27 @@ fn without_a_browser_every_page_tool_says_how_to_connect_one() {
     assert!(is_true(&listed, "isError"));
 }
 
+struct Station;
+
+impl crate::relayed::Elsewhere for Station {
+    fn call(&self, name: &str, _: &Value, _: &dyn Fn() -> bool) -> Option<Result<Value, String>> {
+        Some(Ok(text_result(format!("station ran {name}"), false)))
+    }
+}
+
+#[test]
+fn the_server_browser_is_used_only_when_no_browser_is_connected() {
+    let (hub, cancel, root) = (Hub::default(), AtomicBool::new(false), root("fallback"));
+    let nothing = object(vec![]);
+    let alone = session(&hub, &root, None, &cancel).through(&Station, "navigate", &nothing);
+    let text = output(&alone.unwrap().unwrap()).unwrap().text;
+    assert!(text.contains("station ran navigate"), "{text}");
+    let (outbox, _inbox) = channel::<String>();
+    hub.link(browser("a"), outbox);
+    let connected = session(&hub, &root, None, &cancel).through(&Station, "navigate", &nothing);
+    assert!(connected.is_none());
+}
+
 #[test]
 fn a_call_reaches_the_extension_and_comes_back_with_its_images() {
     let (hub, cancel, root) = (Hub::default(), AtomicBool::new(false), root("call"));

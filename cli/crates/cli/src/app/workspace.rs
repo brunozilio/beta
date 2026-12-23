@@ -224,6 +224,7 @@ pub(crate) fn session<'a>(
         mode.contained().enter();
     }
     prepared.trail.contained_by(mode.contained());
+    crate::station::offer(prepared.sandbox.as_ref());
     let (mut parts, languages, problems, signins) =
         everything(plugged, services, host, folders, &mode)?;
     parts.hooks.extend(builtin::background::hooks(

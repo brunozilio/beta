@@ -9,7 +9,7 @@ use json::Value;
 use crate::host::Link;
 use crate::hub::{BrowserInfo, Resolved, no_browser};
 use crate::value::{is_true, object, string, take, text, text_result};
-use crate::{batch, files, find, spec};
+use crate::{batch, files, find, relayed, spec};
 
 pub type Ask = Arc<dyn Fn(&str, &str) -> Option<String> + Send + Sync>;
 
@@ -33,10 +33,37 @@ impl Session<'_> {
         if !spec::known(name) {
             return text_result(format!("Unknown browser tool \"{name}\"."), true);
         }
+        if let Some(answer) = self.fallen_back(name, input) {
+            return answer.unwrap_or_else(|message| text_result(message, true));
+        }
         match name {
             "browser_batch" => batch::run(self, input),
             _ => self.dispatch(name, input, true),
         }
+    }
+
+    fn fallen_back(&self, name: &str, input: &Value) -> Option<Result<Value, String>> {
+        let far = relayed::fallback().filter(|_| !self.relayed)?;
+        self.through(far.as_ref(), name, input)
+    }
+
+    fn through(
+        &self,
+        far: &dyn relayed::Elsewhere,
+        name: &str,
+        input: &Value,
+    ) -> Option<Result<Value, String>> {
+        match self.link.resolve(self.key, self.cancel) {
+            Ok(Resolved::NoneConnected) => {}
+            _ => return None,
+        }
+        let cancelled = || self.cancel.load(Ordering::SeqCst);
+        let sent = match relayed::prepared(self.root, name, input) {
+            Ok(sent) => sent,
+            Err(problem) => return Some(Err(problem)),
+        };
+        let answered = far.call(name, &sent, &cancelled)?;
+        Some(answered.map(|answer| relayed::settled(self.root, (name, input), answer)))
     }
 
     pub fn dispatch(&self, name: &str, input: &Value, standalone: bool) -> Value {

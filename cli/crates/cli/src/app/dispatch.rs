@@ -55,6 +55,9 @@ fn printed(args: &[String]) -> Result<Option<Done>, String> {
 }
 
 fn chosen(args: &[String]) -> Result<(), String> {
+    if args == ["station"] {
+        return crate::station::serve();
+    }
     if let Some(wanted) = crate::git::asked(args)? {
         return crate::git::run(&wanted);
     }

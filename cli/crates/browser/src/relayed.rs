@@ -1,5 +1,6 @@
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, OnceLock};
 
 use json::Value;
 
@@ -19,6 +20,16 @@ pub trait Elsewhere: Send + Sync {
         input: &Value,
         cancelled: &dyn Fn() -> bool,
     ) -> Option<Result<Value, String>>;
+}
+
+static FALLBACK: OnceLock<Arc<dyn Elsewhere>> = OnceLock::new();
+
+pub fn fall_back(to: Arc<dyn Elsewhere>) {
+    let _ = FALLBACK.set(to);
+}
+
+pub(crate) fn fallback() -> Option<&'static Arc<dyn Elsewhere>> {
+    FALLBACK.get()
 }
 
 pub fn prepared(root: &Path, name: &str, input: &Value) -> Result<Value, String> {

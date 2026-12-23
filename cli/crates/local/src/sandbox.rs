@@ -183,6 +183,13 @@ impl Sandbox {
         Ok(name)
     }
 
+    pub fn housed(&self) -> Result<(String, String, (u32, u32)), String> {
+        let owner = fs::metadata(&self.root)
+            .map_err(|error| format!("cannot read {}: {error}", self.root))?;
+        let runtime = self.settings.runtime.clone();
+        Ok((runtime, self.container()?, (owner.uid(), owner.gid())))
+    }
+
     fn holds(&self, folder: &str) -> Result<(), String> {
         let folder = fs::canonicalize(folder)
             .map_err(|error| format!("cannot enter {folder}: {error}"))?

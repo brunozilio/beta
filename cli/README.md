@@ -208,6 +208,8 @@ O agente vê e usa os aplicativos do computador onde você digita, em macOS ou L
 
 Do mesmo modo, se você já ligou o navegador na sua máquina (`/browser`), a sessão aberta com `connect` usa o seu Chrome, depois de perguntar no seu terminal; sem isso, continua o navegador que o servidor alcançava antes.
 
+No servidor, quando não há navegador nenhum conectado, o agente abre um Chromium próprio num contêiner à parte, limpo a cada sessão, que enxerga o `localhost` da tarefa e não os arquivos do projeto. Precisa do sandbox ligado (Docker ou Podman); no primeiro uso a imagem é montada, o que exige internet e leva alguns minutos.
+
 ## Memória
 O agente lembra das suas preferências e correções de uma sessão para outra, e organiza essa memória sozinho.
 
