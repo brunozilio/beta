@@ -152,6 +152,8 @@
   .set-back .icon { width: 20px; height: 20px; }
   .set-top h1 { font-size: 22px; line-height: 28px; }
   .set-line { padding: 8px 12px; }
+  .us-cols { padding: 0 12px; }
+  .us-stat { padding: 14px 12px; }
   .set-detail { padding: 4px 12px 14px; }
   .set-use.whole { grid-template-columns: minmax(0, 1fr) 40px; gap: 4px 12px; }
   .set-use.whole > span { grid-column: 1 / -1; }

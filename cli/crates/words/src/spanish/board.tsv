@@ -17,6 +17,7 @@ Binary file	Archivo binario
 Board	Tablero
 Browser	Navegador
 Cancel	Cancelar
+changed how many tasks run at once	cambió cuántas tareas corren a la vez
 Changes	Cambios
 Clear	Limpiar
 Clear the console	Limpiar la consola
@@ -33,10 +34,12 @@ Connect	Conectar
 Connect their own AI accounts	Conectar sus propias cuentas de IA
 Connect their own tools	Conectar sus propias herramientas
 Console	Consola
+Containers could not be read	No se pudieron leer los contenedores
 Context	Contexto
 Copied	Copiado
 Copy	Copiar
 Copy terminal command	Copiar comando de terminal
+CPU	CPU
 Create {}?	¿Crear {}?
 Current folder	Carpeta actual
 Default model	Modelo predeterminado
@@ -45,6 +48,8 @@ Delete “{}”? Unpushed work is lost.	¿Eliminar “{}”? Se pierde el trabaj
 Describe a task	Describe una tarea
 Discard unsaved changes?	¿Descartar los cambios sin guardar?
 Disconnect	Desconectar
+Disk	Disco
+Disk could not be read	No se pudo leer el disco
 Done|button	Listo
 Done|column	Hecho
 Edit	Editar
@@ -54,6 +59,20 @@ Effort	Esfuerzo
 Esc	Esc
 Extra high	Muy alto
 Failed|state	Falló
+Fewer tasks	Menos tareas
+In the queue	En la cola
+In the queue, #{}	En la cola, n.º {}
+Memory|server	Memoria
+Memory could not be read	No se pudo leer la memoria
+More tasks	Más tareas
+No limit	Sin límite
+of {}	de {}
+of {} cores	de {} núcleos
+Other services	Otros servicios
+Processor	Procesador
+Processor could not be read	No se pudo leer el procesador
+Tasks at the same time	Tareas al mismo tiempo
+Use now	Uso ahora
 Waiting|state	En espera
 Fetch|tool	Obtener
 Filter folders	Filtrar carpetas
@@ -174,6 +193,7 @@ Waiting for the extension	Esperando la extensión
 When	Cuándo
 Who	Quién
 Working	Trabajando
+Working now	Trabajando ahora
 Working...	Trabajando...
 Working…	Trabajando…
 Write|tool	Escribir
@@ -192,10 +212,13 @@ open|pull	abierto
 {} credits	{} créditos
 {} file	{} archivo
 {} files	{} archivos
+{} in the last hour: {} to {}	{} en la última hora: de {} a {}
+{} min ago	hace {} min
 {} more line	{} línea más
 {} more lines	{} líneas más
 {} new task	{} tarea nueva
 {} new tasks	{} tareas nuevas
+{} now	{} ahora
 {} repositories	{} repositorios
 {} repository	{} repositorio
 {} saved	{} guardado

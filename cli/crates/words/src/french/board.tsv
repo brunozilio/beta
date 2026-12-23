@@ -17,6 +17,7 @@ Binary file	Fichier binaire
 Board	Tableau
 Browser	Navigateur
 Cancel	Annuler
+changed how many tasks run at once	a changé le nombre de tâches simultanées
 Changes	Modifications
 Clear	Effacer
 Clear the console	Effacer la console
@@ -33,10 +34,12 @@ Connect	Connecter
 Connect their own AI accounts	Connecter leurs propres comptes d'IA
 Connect their own tools	Connecter leurs propres outils
 Console	Console
+Containers could not be read	Conteneurs illisibles
 Context	Contexte
 Copied	Copié
 Copy	Copier
 Copy terminal command	Copier la commande du terminal
+CPU	CPU
 Create {}?	Créer {} ?
 Current folder	Dossier actuel
 Default model	Modèle par défaut
@@ -45,6 +48,8 @@ Delete “{}”? Unpushed work is lost.	Supprimer « {} » ? Le travail non pous
 Describe a task	Décrivez une tâche
 Discard unsaved changes?	Abandonner les modifications non enregistrées ?
 Disconnect	Déconnecter
+Disk	Disque
+Disk could not be read	Disque illisible
 Done|button	Terminé
 Done|column	Terminé
 Edit	Modifier
@@ -54,6 +59,20 @@ Effort	Effort
 Esc	Échap
 Extra high	Très élevé
 Failed|state	Échec
+Fewer tasks	Moins de tâches
+In the queue	Dans la file
+In the queue, #{}	Dans la file, n° {}
+Memory|server	Mémoire
+Memory could not be read	Mémoire illisible
+More tasks	Plus de tâches
+No limit	Sans limite
+of {}	sur {}
+of {} cores	sur {} cœurs
+Other services	Autres services
+Processor	Processeur
+Processor could not be read	Processeur illisible
+Tasks at the same time	Tâches en même temps
+Use now	Utilisation actuelle
 Waiting|state	En attente
 Fetch|tool	Récupérer
 Filter folders	Filtrer les dossiers
@@ -174,6 +193,7 @@ Waiting for the extension	En attente de l'extension
 When	Quand
 Who	Qui
 Working	En cours
+Working now	Au travail maintenant
 Working...	En cours...
 Working…	En cours…
 Write|tool	Écrire
@@ -192,10 +212,13 @@ open|pull	ouverte
 {} credits	{} crédits
 {} file	{} fichier
 {} files	{} fichiers
+{} in the last hour: {} to {}	{} sur la dernière heure : de {} à {}
+{} min ago	il y a {} min
 {} more line	{} ligne de plus
 {} more lines	{} lignes de plus
 {} new task	{} nouvelle tâche
 {} new tasks	{} nouvelles tâches
+{} now	{} maintenant
 {} repositories	{} dépôts
 {} repository	{} dépôt
 {} saved	{} enregistré

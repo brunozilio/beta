@@ -1,4 +1,4 @@
-use super::{AFTER, goes_on, marked, untouched, waits};
+use super::{AFTER, goes_on, marked, parked};
 use crate::card::{Card, LEFT, item, spoken};
 use crate::queue::HELD;
 use crate::resuming::CARRY_ON;
@@ -97,33 +97,23 @@ fn a_turn_cut_again_goes_on_only_when_it_moved_on_and_five_times_at_most() {
 }
 
 #[test]
-fn a_waiting_task_is_let_go_once_the_person_acts_on_it() {
-    let queued = || {
-        let mut card = cut(Vec::new());
-        marked(&mut card);
-        card
-    };
-    let card = queued();
-    assert!(waits(&card) && untouched(&card) && card.is("state", "idle"));
+fn the_error_gives_way_to_one_quiet_note() {
+    let mut card = cut(vec![tool("done")]);
+    marked(&mut card);
     let note = card.items().last().unwrap();
     assert_eq!(text(note, "text"), "The server restarted");
-    assert_eq!(list(&card.0, "items").len(), 1);
-    let mut seen = queued();
-    seen.push(item("pull", vec![("event", string("reviewed"))]));
-    assert!(untouched(&seen));
-    let mut said = queued();
-    said.push(spoken("user", "wait"));
-    let mut opened = queued();
-    opened.push(item("pull", vec![("event", string("opened"))]));
-    let mut moved = queued();
-    moved.say("column", "review");
-    let mut held = queued();
-    held.set(HELD, Value::Bool(true));
-    let mut rewound = queued();
-    rewound.items_with(Vec::clear);
-    for card in [said, opened, moved, held, rewound] {
-        assert!(!untouched(&card), "{}", card.0.to_json());
-    }
+    assert_eq!(list(&card.0, "items").len(), 2);
+}
+
+#[test]
+fn a_task_an_older_version_left_waiting_its_turn_goes_on_unless_the_person_stopped_it() {
+    let mut card = cut(Vec::new());
+    assert!(!parked(&card));
+    card.say("state", "idle");
+    card.set("interrupted", object(vec![("note", string("n"))]));
+    assert!(parked(&card));
+    card.set(HELD, Value::Bool(true));
+    assert!(!parked(&card));
 }
 
 #[test]

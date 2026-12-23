@@ -127,6 +127,7 @@ impl Board {
             ("role", string(person.role.name())),
             ("squad", squad),
             ("squads", squads),
+            ("lanes", self.flow.lanes_told()),
         ]))
     }
 

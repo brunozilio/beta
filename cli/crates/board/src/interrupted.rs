@@ -1,4 +1,4 @@
-use crate::card::{Card, LEFT, spoken};
+use crate::card::{Card, LEFT};
 use crate::due::owed;
 use crate::flow::Flow;
 use crate::people::Person;
@@ -7,33 +7,21 @@ use crate::queue::{HELD, author, authored};
 use crate::resuming::CARRY_ON;
 use crate::runner::commanded;
 use crate::showing::marked_note;
-use crate::starting::{starts, unheard};
-use crate::value::{holds, list, object, string, text};
+use crate::starting::unheard;
+use crate::value::{holds, list, object, text};
 use access::Role;
 use json::Value;
 use std::path::Path;
 use std::sync::atomic::Ordering;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::thread;
+use std::time::Duration;
 
 const ASKED: &str = "askedBy";
-const FIELD: &str = "interrupted";
+const PARKED: &str = "interrupted";
+const PAUSE: Duration = Duration::from_millis(50);
 const ABOUT: &str = "restart";
 const RESTARTED: &str = "The server restarted";
-const AT_ONCE: usize = 2;
 const IN_A_ROW: usize = 5;
-
-#[derive(Default)]
-pub struct Interrupted(Mutex<Vec<String>>);
-
-impl Interrupted {
-    fn held(&self) -> MutexGuard<'_, Vec<String>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
-pub fn waits(card: &Card) -> bool {
-    card.0.get(FIELD).is_some_and(|held| *held != Value::Null)
-}
 
 pub fn asked_by(card: &mut Card, by: &Person) {
     card.set(ASKED, object(vec![("by", author(by))]));
@@ -94,6 +82,10 @@ fn fresh(items: &[Value]) -> bool {
     resumed == 0 || (resumed < IN_A_ROW && worked(since(turn, restart)))
 }
 
+fn parked(card: &Card) -> bool {
+    holds(card.0.get(PARKED)) && card.is("state", "idle") && !stopped(card)
+}
+
 fn goes_on(card: &Card) -> bool {
     let Some((cut, before)) = card.items().split_last() else {
         return false;
@@ -106,36 +98,10 @@ fn goes_on(card: &Card) -> bool {
 
 fn marked(card: &mut Card) {
     let note = marked_note(ABOUT, RESTARTED);
-    let held = vec![
-        ("note", string(text(&note, "id"))),
-        ("column", string(card.text("column"))),
-    ];
     card.items_with(|items| {
         items.pop();
         items.push(note);
     });
-    card.set(FIELD, object(held));
-    card.say("state", "idle");
-}
-
-fn untouched(card: &Card) -> bool {
-    let held = card.0.get(FIELD).unwrap_or(&Value::Null);
-    let named = |item: &Value| text(item, "id") == text(held, "note");
-    let seen = |item: &Value| is(item, "pull") && text(item, "event") != "opened";
-    card.items().iter().any(named)
-        && since(card.items(), named).iter().all(seen)
-        && card.is("state", "idle")
-        && card.is("column", text(held, "column"))
-        && !stopped(card)
-}
-
-fn given_up(card: &mut Card) {
-    let held = card.0.get(FIELD).cloned().unwrap_or(Value::Null);
-    let note = text(&held, "note");
-    card.items_with(|items| items.retain(|item| text(item, "id") != note));
-    card.set(FIELD, Value::Null);
-    card.say("state", "failed");
-    card.push(spoken("error", LEFT));
 }
 
 fn owned(card: &Card) -> Option<Person> {
@@ -159,24 +125,23 @@ fn unstarted(card: &Card) -> bool {
 impl Flow {
     pub(crate) fn interrupted(&self) -> Vec<String> {
         let all = self.store.all().into_iter();
-        let found = all.filter(|card| waits(card) || goes_on(card));
+        let found = all.filter(|card| parked(card) || goes_on(card));
         found.map(|card| card.id().to_string()).collect()
     }
 
     pub(crate) fn carries_on(&self, cut: Vec<String>) {
-        for id in cut {
-            let Ok(card) = self.card(&id) else {
-                continue;
-            };
-            if !waits(&card) {
-                if self.carrier(&card).is_none() {
-                    continue;
+        let flow = self.clone();
+        thread::spawn(move || {
+            for id in cut {
+                while flow.card(&id).is_ok_and(|card| owed(&card)) || flow.errands.on(&id) {
+                    thread::sleep(PAUSE);
                 }
-                self.store.changed((&id, false), marked);
+                if flow.runner.stopping.load(Ordering::SeqCst) {
+                    return;
+                }
+                flow.carried_on(&id);
             }
-            self.interrupted.held().push(id);
-        }
-        self.carry_on();
+        });
     }
 
     fn carrier(&self, card: &Card) -> Option<Person> {
@@ -196,49 +161,24 @@ impl Flow {
         now(asker(card))
     }
 
-    pub(crate) fn carry_on(&self) {
-        let mut held = self.interrupted.held();
-        if held.is_empty() || self.runner.stopping.load(Ordering::SeqCst) {
+    fn carried_on(&self, id: &str) {
+        let card = self.card(id).ok();
+        let Some(card) = card.filter(|card| parked(card) || goes_on(card)) else {
             return;
-        }
-        let works = |card: &&Card| card.is("state", "running") || starts(card);
-        let count = |cards: &[Card]| cards.iter().filter(works).count();
-        let mut room = AT_ONCE.saturating_sub(self.store.look(count));
-        held.retain(|id| {
-            let Ok(card) = self.card(id) else {
-                return false;
-            };
-            if owed(&card) || self.errands.on(id) {
-                return true;
-            }
-            if !untouched(&card) {
-                self.store
-                    .changed((id, false), |card| card.set(FIELD, Value::Null));
-                return false;
-            }
-            if room == 0 {
-                return true;
-            }
-            room -= usize::from(self.carried_on(&card));
-            false
-        });
-    }
-
-    fn carried_on(&self, card: &Card) -> bool {
-        let id = card.id();
-        let Some(by) = self.carrier(card) else {
-            self.store.change(id, given_up);
-            return false;
         };
-        self.store.edit(id, |card| card.set(FIELD, Value::Null));
+        let Some(by) = self.carrier(&card) else {
+            return;
+        };
+        self.store.edit(id, |card| match parked(card) {
+            true => card.set(PARKED, Value::Null),
+            false => marked(card),
+        });
         self.runner.acting(id, &by);
-        if unstarted(card) {
-            self.start(id, (String::new(), true));
-            return true;
+        if unstarted(&card) {
+            return self.start(id, (String::new(), true));
         }
-        let words = if unheard(card) { CARRY_ON } else { AFTER };
+        let words = if unheard(&card) { CARRY_ON } else { AFTER };
         self.speak(id, (words, Vec::new()), (card.text("effort"), None));
-        true
     }
 }
 

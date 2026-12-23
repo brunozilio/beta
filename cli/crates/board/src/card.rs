@@ -1,6 +1,7 @@
 use crate::asks::halted;
 use crate::clock;
 use crate::fixing::settling;
+use crate::lanes;
 use crate::leading::STAGED;
 use crate::machine::now;
 use crate::stays;
@@ -114,6 +115,9 @@ impl Card {
     }
 
     pub fn set(&mut self, name: &str, value: Value) {
+        if name == "column" && value.as_str() != Some(self.text("column")) {
+            lanes::left(self);
+        }
         if name == "column" {
             stays::moved(&mut self.0, value.as_str().unwrap_or(""), now());
         }

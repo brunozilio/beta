@@ -130,6 +130,9 @@ impl Flow {
     }
 
     pub(crate) fn stopped(&self, id: &str) -> bool {
+        if self.unqueued(id) {
+            return true;
+        }
         self.store
             .edit(id, |card| card.set(HELD, Value::Bool(true)));
         self.runner.interrupt(id)

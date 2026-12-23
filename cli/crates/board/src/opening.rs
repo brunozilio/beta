@@ -8,6 +8,7 @@ use crate::flow::Flow;
 use crate::following::{Following, TICK};
 use crate::hub::Hub;
 use crate::jira::Tracker;
+use crate::lanes::Lanes;
 use crate::machine::Programs;
 use crate::mine::Mine;
 use crate::projects::{Project, Projects, checked};
@@ -83,6 +84,14 @@ fn consoled(
     Console::open(&place, programs, listeners)
 }
 
+fn delivering(home: PathBuf, http: &Arc<dyn Http>) -> Delivery {
+    Delivery {
+        tracker: Tracker::new(Arc::clone(http)),
+        home,
+        following: Following::default(),
+    }
+}
+
 impl Board {
     pub fn open(opening: Opening) -> Result<Arc<Board>, String> {
         let Opening {
@@ -105,20 +114,16 @@ impl Board {
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
             projects: Arc::new(Projects::open(&data)?),
-            delivery: Arc::new(Delivery {
-                tracker: Tracker::new(Arc::clone(&http)),
-                home,
-                following: Following::default(),
-            }),
+            delivery: Arc::new(delivering(home, &http)),
             store,
             programs,
             random,
+            lanes: Arc::new(Lanes::open(&data)),
             data,
             noted: Arc::clone(&noted),
             roster,
             readers: Arc::default(),
             errands: Arc::default(),
-            interrupted: Arc::default(),
             people: Arc::clone(&people),
         });
         flow.runner.agents.kept_in(flow.data.join("agents"));
@@ -142,6 +147,7 @@ impl Board {
             people,
             company: OnceLock::new(),
             ledger: Ledger::default(),
+            usage: Arc::default(),
         });
         board.begin(stopped)?;
         Ok(board)
@@ -160,17 +166,18 @@ impl Board {
         self.flow.recover();
         self.flow.carries_on(cut);
         let (flow, console) = (self.flow.clone(), self.console.clone());
-        let mine = Arc::clone(&self.mine);
+        let (mine, usage) = (Arc::clone(&self.mine), Arc::clone(&self.usage));
         thread::spawn(move || {
             let _held = heed;
             let mut beat = Instant::now();
             while stopped.recv_timeout(TICK) == Err(RecvTimeoutError::Timeout) {
                 flow.follow();
-                flow.carry_on();
+                flow.admits();
                 if beat.elapsed() < REFRESH {
                     continue;
                 }
                 beat = Instant::now();
+                usage.sample();
                 flow.runner.rest();
                 flow.rest_readers();
                 console.runner.rest();

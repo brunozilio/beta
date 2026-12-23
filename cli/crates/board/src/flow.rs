@@ -4,14 +4,12 @@ use crate::card::{Card, item, mode_for, spoken};
 use crate::concluding::reviews;
 use crate::delivery::Delivery;
 use crate::due::Errands;
-use crate::interrupted::Interrupted;
 use crate::issuing::{self, Stage};
+use crate::lanes::Lanes;
 use crate::machine::{Programs, now};
 use crate::opinion::Readers;
 use crate::people::Person;
 use crate::projects::{Projects, kept};
-use crate::prompts::{again, planning};
-use crate::queue::HELD;
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
 use crate::showing::MEMORY;
@@ -38,7 +36,7 @@ pub struct Flow {
     pub roster: Arc<Roster>,
     pub readers: Arc<Readers>,
     pub errands: Arc<Errands>,
-    pub interrupted: Arc<Interrupted>,
+    pub lanes: Arc<Lanes>,
     pub people: Arc<dyn People>,
 }
 
@@ -130,43 +128,6 @@ impl Flow {
         self.store
             .change(id, |card| card.push(item("note", fields)));
         Ok(())
-    }
-
-    pub fn start(&self, id: &str, (feedback, said): (String, bool)) {
-        let words = match said && !feedback.is_empty() {
-            true => again(&feedback),
-            false => feedback.clone(),
-        };
-        self.store
-            .change(id, |card| starting::begin(card, (&words, &[])));
-        self.store
-            .edit(id, |card| card.set(HELD, Value::Bool(false)));
-        self.background(id, move |flow, id| {
-            flow.prepare(id)?;
-            flow.store.change(id, |card| {
-                card.say("column", "planning");
-                card.say("planState", "none");
-                if !feedback.is_empty() && said {
-                    card.push(spoken("user", &feedback));
-                }
-            });
-            if feedback.is_empty() {
-                flow.tracked(id, Stage::Started);
-            }
-            let card = flow.card(id)?;
-            let project = flow.projects.of(&card);
-            let plan = || planning(&card, project.as_ref());
-            let prompt = match (feedback.is_empty(), card.text("session").is_empty()) {
-                (true, _) => plan(),
-                (false, false) if said => again(&feedback),
-                (false, false) => feedback,
-                (false, true) => format!(
-                    "{}\n\nThe person asked for changes to the previous plan:\n{feedback}",
-                    plan()
-                ),
-            };
-            flow.turn(id, prompt, &[])
-        });
     }
 
     pub fn tracked(&self, id: &str, stage: Stage) {

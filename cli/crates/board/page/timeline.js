@@ -1,3 +1,4 @@
+import { placeSaid, queued } from "./lanes.js";
 import { ago, h, split, relative } from "./dom.js";
 import { markdown, languageOf } from "./md.js";
 import { jobOf } from "./apart.js";
@@ -598,6 +599,7 @@ export function timeline(card, ctx) {
   if (main) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
   if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
   if (held) nodes.push(waitingRow(held));
+  if (main && queued(card)) nodes.push(step(row({ mark: "wait", lead: placeSaid(card) })));
   const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";
   if (live && !pondering && !isLive(nodes.at(-1))) nodes.push(workingNow(card, ctx));
   ctx.kept?.finish();

@@ -304,6 +304,10 @@ function listen() {
     const changed = JSON.parse(event.data);
     if (changed.permissions) return reload();
     if (changed.github) return;
+    if (changed.lanes) {
+      state.lanes = changed.lanes;
+      return render();
+    }
     if (changed.mine || changed.accounts || changed.models) {
       if (changed.mine) state.mine = changed.mine;
       if (changed.accounts) state.mineAt++;
@@ -370,6 +374,7 @@ export async function reload() {
     mentions: data.mentions || { agents: [], skills: [] },
     console: data.console || null,
     allowed: data.allowed || state.allowed,
+    lanes: data.lanes || {},
   });
   render();
 }

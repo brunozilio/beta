@@ -3,6 +3,8 @@ Allowed: all edits are allowed this session	Permitido: todas as edições estão
 Always allow {}	Sempre permitir {}
 Approved	Aprovado
 Branch {} from {} in {}	Branch {} a partir de {} em {}
+choose a limit from 1 to {}, or 0 for none	escolha um limite de 1 a {}, ou 0 para nenhum
+choose which limit to change: planning or working	escolha qual limite mudar: planning ou working
 Code rewind successful	O código voltou
 Dismissed	Dispensado
 Dismissed without an answer	Dispensada sem resposta
@@ -14,6 +16,8 @@ Saved to {}'s memory: {}	Salvo na memória de {}: {}
 Started a new conversation	Começou uma conversa nova
 Stayed in plan mode	Continuou no modo de planejamento
 The server stopped while the agent was working; send a message to carry on	O servidor parou enquanto o agente trabalhava; envie uma mensagem para continuar
+this server does not measure its use	este servidor não mede o próprio uso
+this task is already in the queue	esta tarefa já está na fila
 Working in a folder of its own, with no repository	Trabalhando em uma pasta própria, sem repositório
 Yes, allow all edits this session	Sim, permitir todas as edições nesta sessão
 Yes, and manually approve edits	Sim, e aprovar as edições manualmente

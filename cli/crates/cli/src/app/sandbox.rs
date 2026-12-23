@@ -5,7 +5,7 @@ use local::sandbox::{Sandbox, Settings};
 const KEY: &str = "sandbox";
 const COMMANDS: &str = "sandbox_commands";
 const OFF: &str = "off";
-const RUNTIMES: [&str; 2] = ["docker", "podman"];
+pub const RUNTIMES: [&str; 2] = ["docker", "podman"];
 const IMAGE: &str = "buildpack-deps:stable";
 const GIT: &str = "GIT_CONFIG_";
 

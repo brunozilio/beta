@@ -4,6 +4,7 @@ use crate::concluding::skipped;
 use crate::due::claimed;
 use crate::guarding::{WORKING, free};
 use crate::images;
+use crate::lanes::queued;
 use crate::lines;
 use crate::pulls;
 use crate::resuming::{CARRY_ON, building};
@@ -61,6 +62,9 @@ impl Board {
         let card = self.flow.card(call.id)?;
         if starts(&card) {
             return Err(refuse(400, "this task is already running"));
+        }
+        if queued(&card) {
+            return Err(refuse(409, "this task is already in the queue"));
         }
         match building(&card) || unheard(&card) {
             true => {

@@ -17,6 +17,7 @@ Binary file	File binario
 Board	Bacheca
 Browser	Browser
 Cancel	Annulla
+changed how many tasks run at once	ha cambiato quante attività girano insieme
 Changes	Modifiche
 Clear	Svuota
 Clear the console	Svuota la console
@@ -33,10 +34,12 @@ Connect	Connetti
 Connect their own AI accounts	Collegare i propri account di IA
 Connect their own tools	Collegare i propri strumenti
 Console	Console
+Containers could not be read	Container non leggibili
 Context	Contesto
 Copied	Copiato
 Copy	Copia
 Copy terminal command	Copia comando del terminale
+CPU	CPU
 Create {}?	Creare {}?
 Current folder	Cartella corrente
 Default model	Modello predefinito
@@ -45,6 +48,8 @@ Delete “{}”? Unpushed work is lost.	Eliminare “{}”? Il lavoro non inviat
 Describe a task	Descrivi un'attività
 Discard unsaved changes?	Scartare le modifiche non salvate?
 Disconnect	Disconnetti
+Disk	Disco
+Disk could not be read	Disco non leggibile
 Done|button	Fatto
 Done|column	Fatto
 Edit	Modifica
@@ -54,6 +59,20 @@ Effort	Impegno
 Esc	Esc
 Extra high	Molto alto
 Failed|state	Non riuscito
+Fewer tasks	Meno attività
+In the queue	In coda
+In the queue, #{}	In coda, n. {}
+Memory|server	Memoria
+Memory could not be read	Memoria non leggibile
+More tasks	Più attività
+No limit	Senza limite
+of {}	di {}
+of {} cores	di {} core
+Other services	Altri servizi
+Processor	Processore
+Processor could not be read	Processore non leggibile
+Tasks at the same time	Attività contemporanee
+Use now	Uso attuale
 Waiting|state	In attesa
 Fetch|tool	Recupera
 Filter folders	Filtra le cartelle
@@ -174,6 +193,7 @@ Waiting for the extension	In attesa dell'estensione
 When	Quando
 Who	Chi
 Working	In corso
+Working now	Al lavoro ora
 Working...	Al lavoro...
 Working…	Al lavoro…
 Write|tool	Scrivi
@@ -192,10 +212,13 @@ open|pull	aperta
 {} credits	{} crediti
 {} file	{} file
 {} files	{} file
+{} in the last hour: {} to {}	{} nell’ultima ora: da {} a {}
+{} min ago	{} min fa
 {} more line	{} altra riga
 {} more lines	altre {} righe
 {} new task	{} nuova attività
 {} new tasks	{} nuove attività
+{} now	{} ora
 {} repositories	{} repository
 {} repository	{} repository
 {} saved	{} salvato

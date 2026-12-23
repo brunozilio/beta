@@ -19,6 +19,7 @@ use crate::showing::Showing;
 use crate::spaces::Spaces;
 use crate::store::{Listeners, Writer};
 use crate::taskcalls::failed;
+use crate::usage::Usage;
 use access::People;
 use json::Value;
 use std::path::PathBuf;
@@ -65,6 +66,7 @@ pub struct Board {
     pub(crate) stopping: Mutex<Option<Sender<()>>>,
     pub(crate) company: OnceLock<Arc<dyn Company>>,
     pub(crate) ledger: Ledger,
+    pub(crate) usage: Arc<Usage>,
 }
 
 fn route(method: &str, path: &str) -> Option<(String, String)> {
@@ -211,6 +213,7 @@ impl Board {
         if stopping.take().is_none() {
             return;
         }
+        self.flow.lanes.close();
         self.flow.close_readers();
         self.flow.settled();
         self.flow.runner.stop();
