@@ -239,7 +239,9 @@ export function mountReview(root, id, pane, tools) {
   }
 
   async function load(force = true) {
-    if (await loadDiff(id, force)) update();
+    if (!(await loadDiff(id, force))) return;
+    update();
+    pane.stages();
   }
 
   function adopt(changed) {

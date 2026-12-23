@@ -84,7 +84,9 @@ test("trying again takes the model chosen last: the arrow's, then the review mod
   const gone = failed({ model: "a:gone", by: { id: "ana" } });
   assert.equal(againWith(card("", gone), doc()), "");
   assert.equal(againWith(card("off", failed({ model: "a:wrote" })), doc()), "");
-  assert.equal(againWith(card("", gone), doc({ diff: null, readers: [] })), "a:gone");
+  const unread = () => doc({ diff: null, readers: [] });
+  for (const none of ["", "off"]) assert.equal(againWith(card(none), unread()), "");
+  assert.equal(againWith(card("kiro:auto"), unread()), "kiro:auto");
   const picked = doc();
   keepAgain(card("kiro:auto"), picked, "grok:grok-4.5");
   assert.equal(againWith(card("kiro:auto"), picked), "grok:grok-4.5");

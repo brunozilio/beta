@@ -179,6 +179,12 @@ test("a reading that failed is tried again from its step, with the review model 
   assert.deepEqual(drawn(failed(), { doc: docOf({ diff: null, map: null, stage: 3 }), look: "activity" }).press(), ["kiro:auto"]);
   assert.equal(drawn(failed(), { drive: false }).again(), null);
   assert.equal(drawn(failed({ tiers: { review: { model: "off" } } }), { doc: docOf({ readers: ["openai:gpt-5"] }) }).again(), null);
+  const opening = docOf({ diff: null, map: null, readers: [] });
+  const unread = drawn(failed({ tiers: { review: { model: "off" } } }), { doc: opening });
+  assert.equal(unread.again(), null);
+  Object.assign(opening, { diff: DIFF(PATHS), map: MAP, readers: ["kiro:auto"] });
+  unread.stages.paint();
+  assert.deepEqual(unread.press(), ["kiro:auto"]);
   for (const state of ["running", "done"]) assert.equal(drawn(failed({ opinion: { ...held.opinion, state } })).again(), null);
   const busy = drawn(failed({ state: "running" }));
   assert.deepEqual([busy.press(), busy.again().getAttribute("data-tip")], [[], "Wait for the agent to finish"]);
