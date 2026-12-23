@@ -640,12 +640,10 @@ What should {} build first?	Was soll {} zuerst bauen?
 Answer|verb	Antworten
 Plan|verb	Planen
 Ask again	Erneut fragen
-Ask {} to fix	Mit {} beheben
 Ignore	Ignorieren
 Ignored	Ignoriert
 In the notes	In den Notizen
 Model for the second opinion	Modell für die zweite Meinung
-No disagreement	Kein Widerspruch
 Reading the changes…	Änderungen werden gelesen…
 Second opinion	Zweite Meinung
 Second opinion ready	Zweite Meinung ist da
@@ -1093,6 +1091,15 @@ The oldest usage was not read	Die älteste Nutzung wurde nicht gelesen
 Usage	Nutzung
 Estimated cost	Geschätzte Kosten
 No capture of this screen	Keine Aufnahme dieses Bildschirms
+Reviewer	Prüfer
+Fixing…	Wird behoben…
+Fix|verb	Beheben
+Fix all {}	Alle {} beheben
+answered a finding	hat auf einen Befund geantwortet
+I found {} point in the changes	Ich habe {} Punkt in den Änderungen gefunden
+I found {} points in the changes	Ich habe {} Punkte in den Änderungen gefunden
+I found nothing to fix	Ich habe nichts zu beheben gefunden
+I read only part of the changes	Ich habe nur einen Teil der Änderungen gelesen
 Ask for another idea	Andere Idee erbitten
 Screen	Bildschirm
 Drew the screen	Bildschirm gezeichnet

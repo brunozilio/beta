@@ -640,12 +640,10 @@ What should {} build first?	Que doit construire {} en premier ?
 Answer|verb	Répondre
 Plan|verb	Planifier
 Ask again	Redemander
-Ask {} to fix	Corriger avec {}
 Ignore	Ignorer
 Ignored	Ignoré
 In the notes	Dans les notes
 Model for the second opinion	Modèle du deuxième avis
-No disagreement	Aucun désaccord
 Reading the changes…	Lecture des changements…
 Second opinion	Deuxième avis
 Second opinion ready	Deuxième avis prêt
@@ -1093,6 +1091,15 @@ The oldest usage was not read	L'utilisation la plus ancienne n'a pas été lue
 Usage	Utilisation
 Estimated cost	Coût estimé
 No capture of this screen	Aucune capture de cet écran
+Reviewer	Relecteur
+Fixing…	Correction…
+Fix|verb	Corriger
+Fix all {}	Corriger les {}
+answered a finding	a répondu à un constat
+I found {} point in the changes	J’ai trouvé {} point dans les changements
+I found {} points in the changes	J’ai trouvé {} points dans les changements
+I found nothing to fix	Je n’ai rien trouvé à corriger
+I read only part of the changes	Je n’ai lu qu’une partie des changements
 Ask for another idea	Demander une autre idée
 Screen	Écran
 Drew the screen	A dessiné l'écran

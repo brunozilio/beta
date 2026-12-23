@@ -545,6 +545,8 @@ function lay(card, ctx, to, planned, live = false) {
       }
       case "ask":
         return item.status === "pending" || item.drawing || item.from || item.ask === "review" || ctx.answered.has(item.id) ? null : kept([], (view) => asked(item, view));
+      case "review":
+        return kept(ctx.finding?.deps(item) || [], (view) => slot("review", { item, card, ctx: view }));
       case "pull":
         return kept([people, item.at ? ago(item.at) : ""], (view) => slot("pull", { item, ctx: view }));
       case "note":
@@ -597,6 +599,7 @@ export function timeline(card, ctx) {
   const live = card.state === "running" && !held;
   const nodes = lay(card, ctx, items.length, main ? decided(items) : -1, live && !retrying(items));
   if (main) nodes.unshift(keep(ctx, BRIEF, [briefKey(card), ctx.people?.()], (view) => brief(card, view)));
+  if (main) nodes.push(...[slot("reviewed", { card, ctx })].filter(Boolean));
   if (main) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
   if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
   if (held) nodes.push(waitingRow(held));

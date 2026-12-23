@@ -102,7 +102,7 @@ impl Flow {
         }
     }
 
-    pub(crate) fn heard(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
+    fn unheld(&self, id: &str, words: &str) {
         self.store.edit(id, |card| {
             card.set(HELD, Value::Bool(false));
             if fix(words) && sent_back(card) {
@@ -111,7 +111,16 @@ impl Flow {
                 unplanned(card);
             }
         });
+    }
+
+    pub(crate) fn heard(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
+        self.unheld(id, words);
         self.say(id, (words, images), effort);
+    }
+
+    pub(crate) fn unsaid(&self, id: &str, said: &Waiting) {
+        self.unheld(id, &said.text);
+        self.speak(id, (&said.text, Vec::new()), (&said.effort, None), 0);
     }
 
     pub(crate) fn drained(&self, id: &str) -> bool {

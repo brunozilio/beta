@@ -133,6 +133,7 @@ const ACTS = {
   "review skip": () => t("opened a pull request without a review"),
   "finding send": () => t("sent a finding to be fixed"),
   "finding send all": () => t("sent every finding to be fixed"),
+  "finding reply": () => t("answered a finding"),
   "finding reopen": () => t("reopened a finding"),
   "finding dismiss": () => t("dismissed a finding"),
   "finding change": () => t("changed a finding"),

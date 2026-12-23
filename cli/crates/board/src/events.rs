@@ -4,6 +4,7 @@ use crate::drawing;
 use crate::exits::judge;
 use crate::machine::now;
 use crate::showing::marked_note;
+use crate::threads::Reply;
 use crate::value::{figure, holds, list, said, set, string, text, whole, within};
 use json::Value;
 
@@ -17,6 +18,7 @@ pub struct Folded {
     pub plan_path: Option<String>,
     pub result: Option<String>,
     pub facts: Vec<String>,
+    pub replies: Vec<Reply>,
     pub held: String,
     pub session: Option<String>,
     pub asked: Option<Value>,

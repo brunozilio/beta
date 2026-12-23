@@ -3,6 +3,7 @@ mod anchor;
 mod edits;
 mod model;
 mod prompts;
+mod replies;
 
 use crate::board::Board;
 use crate::card::Card;
@@ -18,6 +19,7 @@ use model::{Thread, read_all, values};
 pub use acts::of as act;
 pub use anchor::{Changed, HEAD, changed, find, matched, path_of, starts};
 pub use edits::KINDS;
+pub use replies::{Reply, earlier};
 
 pub const ROUTES: [&str; 7] = [
     "POST /api/cards/:id/threads",
@@ -95,6 +97,13 @@ pub fn raised(
     Ok(id)
 }
 
+pub fn added(card: &mut Card, person: &Person, id: &str, said: &str) -> Result<(), Refused> {
+    let mut threads = read_all(&card.0);
+    edits::reply(&mut threads, person, id, edits::plain(said)?, now())?;
+    card.set("threads", values(&threads));
+    Ok(())
+}
+
 impl Board {
     fn threaded(
         &self,
@@ -128,16 +137,9 @@ impl Board {
         })
     }
 
-    pub(crate) fn sent_threads(
-        &self,
-        call: &Call,
-        card: &Card,
-        (only, requested): (Option<&[String]>, bool),
-    ) -> Told {
+    pub(crate) fn sent_threads(&self, call: &Call, card: &Card, requested: bool) -> Told {
         let threads = read_all(&card.0);
-        let wanted =
-            |each: &&Thread| each.pending() && only.is_none_or(|only| only.contains(&each.id));
-        let pending: Vec<&Thread> = threads.iter().filter(wanted).collect();
+        let pending: Vec<&Thread> = threads.iter().filter(|each| each.pending()).collect();
         if pending.is_empty() {
             return Err(refuse(400, NOTHING));
         }
@@ -169,7 +171,7 @@ impl Board {
             "POST /api/cards/:id/threads" => self.opened(call, card),
             "POST /api/cards/:id/notes" => {
                 let requested = body.get("requested") == Some(&Value::Bool(true));
-                self.sent_threads(call, card, (None, requested))
+                self.sent_threads(call, card, requested)
             }
             "POST /api/cards/:id/comments" => {
                 let (id, said) = (named(body, "thread")?, words(body)?);

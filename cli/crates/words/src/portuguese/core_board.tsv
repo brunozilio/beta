@@ -219,7 +219,7 @@ write each step on one line of plain text	escreva cada passo em uma linha de tex
 The server stopped during the second opinion; ask again	O servidor parou durante a segunda opinião; peça de novo
 a second opinion is already being read; wait for it or stop it	uma segunda opinião já está em andamento; espere por ela ou pare-a
 choose one of the models offered for the second opinion	escolha um dos modelos oferecidos para a segunda opinião
-send, ignore or bring back a point of the second opinion	envie, ignore ou traga de volta um ponto da segunda opinião
+send, answer, ignore or bring back a point of the second opinion	envie, responda, ignore ou traga de volta um ponto da segunda opinião
 that code changed since it was read; ask again	esse código mudou desde a leitura; peça de novo
 that model gave no answer; ask again or choose another model	esse modelo não respondeu; peça de novo ou escolha outro modelo
 that model's answer could not be read; ask again or choose another model	a resposta desse modelo não pôde ser lida; peça de novo ou escolha outro modelo
