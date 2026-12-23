@@ -19,7 +19,7 @@ import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
 import { byModel, findingView, threadsOf } from "./findings.js";
 import { findingActs } from "./findingacts.js";
-import { againWith, keepAgain, keepReader, keptReader, opinionView, readerPick, waitingOf } from "./opinion.js";
+import { againWith, keepAgain, keepReader, keptReader, offeredTo, opinionView, readerPick, waitingOf } from "./opinion.js";
 import { splitUp } from "./reviewsteps.js";
 
 function delta(added, removed) {
@@ -289,7 +289,8 @@ export function mountReview(root, id, pane, tools) {
   function chooseReader(anchor) {
     const card = current();
     const missed = card.opinion?.state === "failed";
-    const rows = modelRows(view.readers, "", missed ? againWith(card, view) : keptReader(view.readers));
+    const readers = offeredTo(card, view);
+    const rows = modelRows(readers, "", (missed && againWith(card, view)) || keptReader(readers));
     const pick = (model) => {
       keepReader(model);
       if (missed) keepAgain(current(), view, model);
@@ -325,8 +326,8 @@ export function mountReview(root, id, pane, tools) {
       card,
       opinion: card.opinion || null,
       print: view.print,
-      readers: view.readers,
-      reader: keptReader(view.readers),
+      readers: offeredTo(card, view),
+      reader: keptReader(offeredTo(card, view)),
       again: card.opinion?.state === "failed" ? againWith(card, view) : "",
       drive: Boolean(state.may.drive),
       busy: Boolean(busy),

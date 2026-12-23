@@ -36,7 +36,12 @@ export function againWith(card, doc) {
   if (doc.again?.opinion !== opinion.id || doc.again.reviewer !== reviewer) doc.again = null;
   if (doc.again) return doc.again.model;
   if (reviewer && (alone(opinion) || opinion.review)) return reviewer;
-  return doc.diff === null || readers.includes(opinion.model) ? opinion.model : keptReader(readers);
+  return doc.diff === null || readers.includes(opinion.model) ? opinion.model : "";
+}
+
+export function offeredTo(card, doc) {
+  const reviewer = card.opinion?.state === "failed" ? reviewerOf(card) : "";
+  return reviewer && !doc.readers.includes(reviewer) ? [...doc.readers, reviewer] : doc.readers;
 }
 
 export function outdated(opinion, print) {
@@ -93,8 +98,10 @@ export function opinionView(ctx) {
     );
   }
   const again = drive ? askRow(t("Ask again"), ctx) : null;
-  if (opinion.state === "failed" && drive) return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), askRow(t("Try again"), { ...ctx, reader: ctx.again }));
-  if (opinion.state === "failed") return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), again);
+  if (opinion.state === "failed") {
+    const row = ctx.again ? askRow(t("Try again"), { ...ctx, reader: ctx.again }) : askRow(t("Second opinion"), ctx);
+    return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), drive ? row : null);
+  }
   const stale = outdated(opinion, print);
   if (!stale) return null;
   return frame(opinion, true, again);
