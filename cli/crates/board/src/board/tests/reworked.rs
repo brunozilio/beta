@@ -135,6 +135,17 @@ fn a_command_queued_meanwhile_does_not_keep_the_task_in_build() {
 }
 
 #[test]
+fn a_queued_command_that_fails_does_not_keep_the_task_in_build() {
+    let task = Task::delivered("reworked-queued-failure");
+    task.told("dawdle");
+    task.reaches_while_running("working");
+    task.told("/stumble");
+    task.released();
+    task.reaches("review", "idle");
+    assert!(task.folder.read("log").contains("/stumble"));
+}
+
+#[test]
 fn a_command_after_a_failed_turn_leaves_the_task_in_build() {
     let task = Task::delivered("reworked-failed-command");
     task.told("stumble");

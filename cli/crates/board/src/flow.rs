@@ -189,7 +189,8 @@ impl Flow {
         if ended.ok && self.drained(id) {
             return kept;
         }
-        let back = ended.ok && rework::ended(&self.store, &self.programs, id);
+        let over = ended.ok || commanded(&ended.line);
+        let back = over && rework::ended(&self.store, &self.programs, id);
         if ended.line == CARRIED {
             return self.carried(id);
         }
@@ -198,7 +199,7 @@ impl Flow {
         }
         kept?;
         let card = self.card(id)?;
-        if !ended.ok || matches!(card.text("state"), "running" | "waiting") {
+        if !(ended.ok || back) || matches!(card.text("state"), "running" | "waiting") {
             return Ok(());
         }
         if made(&card).is_some() {
