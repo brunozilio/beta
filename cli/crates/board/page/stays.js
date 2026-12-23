@@ -73,7 +73,7 @@ export function lateOf(card, view, usual, now) {
   const since = sinceOf(card);
   if (!typical || since === null || card.column === LAST || card.state === "running" || !still(card, view)) return null;
   const spent = now - since;
-  return spent >= typical * TIMES && spent >= typical + PAST ? { spent, typical } : null;
+  return spent >= typical * TIMES && spent >= typical + PAST ? spent : null;
 }
 
 export function stayed(ms) {
@@ -83,8 +83,7 @@ export function stayed(ms) {
   return lasted(ms);
 }
 
-export function lateSaid({ spent, typical }) {
+export function lateSaid(spent) {
   const hours = spent >= HOUR && spent < 2 * DAY;
-  const whole = (time) => time.replaceAll(" ", "\u00a0");
-  return t("Here {}, usually {}", whole(hours ? t("{}h", Math.floor(spent / HOUR)) : stayed(spent)), whole(stayed(typical)));
+  return t("Idle for {}", hours ? t("{}h", Math.floor(spent / HOUR)) : stayed(spent));
 }

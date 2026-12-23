@@ -40,8 +40,8 @@ function viewer() {
 
 function tile(card, usual, update) {
   const view = viewOf(card, viewer());
-  const over = lateOf(card, view, usual, Date.now());
-  const late = over ? lateSaid(over) : "";
+  const spent = lateOf(card, view, usual, Date.now());
+  const late = spent ? lateSaid(spent) : "";
   const age = ago(card.updatedAt);
   const attached = pictures(card);
   const hint = view.why || said(card);
@@ -71,12 +71,11 @@ function tile(card, usual, update) {
       {},
       view.needs ? glyphOf(card, view) : null,
       h("span.lead", {}, view.lead),
-      view.dated && !late ? h("span.when", {}, h("i.sep"), h("span.time", {}, age)) : null,
+      late || view.dated ? h(`span.when${late ? ".late" : ""}`, {}, h("i.sep"), h("span.time", {}, late || age)) : null,
       attached ? h("span.card-clip", { "data-tip": many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
     ),
     view.needs ? null : glyphOf(card, view),
     cardProps(card, update),
-    late ? h("span.card-late", {}, late) : null,
   );
   return element;
 }

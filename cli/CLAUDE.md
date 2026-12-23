@@ -1106,7 +1106,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   A card the person drags is placed before the server answers by the same rule written in the page (`movedStays`), so one put back by Undo returns to its old place at once; a change to one side is made in both.
   A stage's usual time, quiet in its column's head, is the median of the squad's finished passes that ended in the last 30 days, shown from 5 passes on;
   a pass under a minute does not count and Shipped has none. Time is clock time on both sides, nights and weekends included.
-  A card says `Here 3h, usually 40 min` on a line of its own, in place of its age, once it has been in its stage twice the usual time and at least 30 minutes past it, only when it waits on the viewer or nobody is moving it:
+  A card says `Idle for 3h` beside its state, in place of its age, once it has been in its stage twice the usual time and at least 30 minutes past it, only when it waits on the viewer or nobody is moving it:
   never while the agent works, checks run, it waits on someone else's answer or its pull request is merged.
 - A second model may read a task's changes before the person does (`crates/board/src/opinion.rs` and `opinion/`, `page/opinion.js`, the block at the top of the review's right column that asks for a reading, stops one and says it failed or is outdated), by itself with the task's review model when the build ends, else only when whoever drives asks, since it costs money.
   The review model is `Flow::reviewer` (`reviewing.rs`): the task's own (`tiers.review.model`), else the owner's or the server's `review_model`; `off` at any of them is none, none is never replaced by the main model, and then a person reviews.
