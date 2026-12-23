@@ -86,7 +86,7 @@ impl Elsewhere for Served {
     ) -> Option<Result<Value, String>> {
         let Some(sandbox) = &self.sandbox else {
             return Some(Err(
-                "the browser on the server needs the sandbox, which is off here".to_string(),
+                "the browser on the server needs the sandbox, which is off here; turn the sandbox on, or connect a browser of your own with the extension".to_string(),
             ));
         };
         let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
@@ -113,13 +113,11 @@ pub fn offer(sandbox: Option<&Sandbox>, home: &str) {
     let Some(lent) = lent(personal().as_ref(), home) else {
         return;
     };
-    if sandbox.is_some() {
-        browser::configure(lent);
-        browser::relayed::fall_back(Arc::new(Served {
-            sandbox: sandbox.cloned(),
-            running: Mutex::new(None),
-        }));
-    }
+    browser::configure(lent);
+    browser::relayed::fall_back(Arc::new(Served {
+        sandbox: sandbox.cloned(),
+        running: Mutex::new(None),
+    }));
 }
 
 #[cfg(test)]

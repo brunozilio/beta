@@ -41,12 +41,18 @@ pub fn prepared(root: &Path, name: &str, input: &Value) -> Result<Value, String>
         "file_upload" => files::attach(input, root, UPLOAD_LIMIT),
         "browser_batch" => {
             let mut actions = list(input, "actions").to_vec();
+            let mut encoded = 0;
             for action in &mut actions {
                 if text(action, "name") != "file_upload" {
                     continue;
                 }
                 let given = action.get("input").unwrap_or(&Value::Null);
                 let attached = files::attach(given, root, UPLOAD_LIMIT)?;
+                let files = list(&attached, "files").iter();
+                encoded += files.map(|file| text(file, "data").len()).sum::<usize>();
+                if encoded as u64 > UPLOAD_LIMIT.div_ceil(3) * 4 {
+                    return Err("The files of this batch add up to more than 5 MB; upload them in separate calls.".to_string());
+                }
                 set(action, "input", attached);
             }
             let mut input = input.clone();

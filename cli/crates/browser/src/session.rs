@@ -44,18 +44,44 @@ impl Session<'_> {
 
     fn fallen_back(&self, name: &str, input: &Value) -> Option<Result<Value, String>> {
         let far = relayed::fallback().filter(|_| !self.relayed)?;
-        self.through(far.as_ref(), name, input)
+        static ALONE: AtomicBool = AtomicBool::new(false);
+        self.through((far.as_ref(), &ALONE), name, input)
+    }
+
+    fn settled_on(&self, alone: &AtomicBool) -> Result<Resolved, String> {
+        let wait = match alone.load(Ordering::SeqCst) {
+            true => Duration::ZERO,
+            false => self.connect_wait,
+        };
+        let resolved = self.resolved_within(wait);
+        if let Ok(found) = &resolved {
+            alone.store(*found == Resolved::NoneConnected, Ordering::SeqCst);
+        }
+        resolved
+    }
+
+    fn resolved_within(&self, wait: Duration) -> Result<Resolved, String> {
+        let deadline = Instant::now() + wait;
+        let mut resolved = self.link.resolve(self.key, self.cancel)?;
+        while resolved == Resolved::NoneConnected
+            && Instant::now() < deadline
+            && !self.cancel.load(Ordering::SeqCst)
+        {
+            thread::sleep(CONNECT_POLL);
+            resolved = self.link.resolve(self.key, self.cancel)?;
+        }
+        Ok(resolved)
     }
 
     fn through(
         &self,
-        far: &dyn relayed::Elsewhere,
+        (far, alone): (&dyn relayed::Elsewhere, &AtomicBool),
         name: &str,
         input: &Value,
     ) -> Option<Result<Value, String>> {
         let cancelled = || self.cancel.load(Ordering::SeqCst);
-        match self.link.resolve(self.key, self.cancel) {
-            Ok(Resolved::NoneConnected) => {}
+        match self.settled_on(alone) {
+            Ok(Resolved::NoneConnected) if !cancelled() => {}
             Err(_) if !cancelled() => {}
             _ => return None,
         }
@@ -80,16 +106,7 @@ impl Session<'_> {
     }
 
     pub(crate) fn device(&self) -> Result<String, String> {
-        let deadline = Instant::now() + self.connect_wait;
-        let mut resolved = self.link.resolve(self.key, self.cancel)?;
-        while resolved == Resolved::NoneConnected
-            && Instant::now() < deadline
-            && !self.cancel.load(Ordering::SeqCst)
-        {
-            thread::sleep(CONNECT_POLL);
-            resolved = self.link.resolve(self.key, self.cancel)?;
-        }
-        match resolved {
+        match self.resolved_within(self.connect_wait)? {
             Resolved::Browser(device) => Ok(device),
             Resolved::NoneConnected => Err(no_browser()),
             Resolved::Several(browsers) => Err(several(&browsers)),

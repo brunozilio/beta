@@ -195,6 +195,17 @@ fn image(conn: &mut Conn, drawable: u32, frame: Frame) -> Result<Picture, String
 }
 
 pub fn captured(conn: &mut Conn, window: &Window) -> Result<Picture, String> {
+    taken(conn, window).or_else(|problem| {
+        let id = window.id as u32;
+        if !conn.redirected.remove(&id) {
+            return Err(problem);
+        }
+        conn.clean.remove(&id);
+        taken(conn, window)
+    })
+}
+
+fn taken(conn: &mut Conn, window: &Window) -> Result<Picture, String> {
     let id = window.id as u32;
     let frame = window.frame;
     let pixmap = composited(conn, id)?.ok_or(
