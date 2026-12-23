@@ -175,10 +175,8 @@ export function questionCard(ask, picked, others, onPick, onOther, onSubmit, sen
     const writing = others[index] !== undefined || !count;
     const text = others[index] || "";
     const filled = Boolean(text.trim()) && clicked === undefined;
-    const filled = Boolean(text.trim()) && clicked === undefined;
     const input = h("input.askq-input", {
       value: text,
-      readOnly: busy,
       readOnly: busy,
       placeholder: t("Type your answer"),
       "aria-label": question.header || question.text,
