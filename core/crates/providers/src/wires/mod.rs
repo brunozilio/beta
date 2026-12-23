@@ -9,6 +9,7 @@ pub mod plan;
 pub mod responses;
 
 use crate::jv::Jv;
+use crate::support::pair;
 use json::Value;
 use sdk::ports::Random;
 use sdk::{
@@ -210,6 +211,12 @@ pub fn encode_with(
     let body = hooks.bind(input.config, body);
     let mut headers = hooks.headers(input.config);
     headers.extend(extra);
+    if !headers
+        .iter()
+        .any(|(name, _)| name.eq_ignore_ascii_case("content-type"))
+    {
+        headers.push(pair("content-type", "application/json"));
+    }
     Ok(Request {
         url,
         headers,
