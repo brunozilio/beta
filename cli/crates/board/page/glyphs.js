@@ -33,6 +33,7 @@ const PATHS = {
   down: '<path d="M8 3.5v9M4.5 9L8 12.5 11.5 9"/>',
   camera: '<path d="M2.3 5.7a1.4 1.4 0 0 1 1.4-1.4h1.6l1-1.5h3.4l1 1.5h1.6a1.4 1.4 0 0 1 1.4 1.4v5.6a1.4 1.4 0 0 1-1.4 1.4H3.7a1.4 1.4 0 0 1-1.4-1.4V5.7z"/><circle cx="8" cy="8.4" r="2.2"/>',
   expand: '<path d="M9.6 2.8h3.6v3.6M6.4 13.2H2.8V9.6M13 3L9.2 6.8M3 13l3.8-3.8"/>',
+  play: '<path d="M5 3.4v9.2L12.4 8 5 3.4z"/>',
 };
 
 export function glyph(name, size = 16) {

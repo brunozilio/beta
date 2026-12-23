@@ -161,6 +161,38 @@ fn a_capture_is_kept_only_when_it_is_a_picture_inside_the_task_s_folder() {
 }
 
 #[test]
+fn a_screen_without_a_capture_is_marked_with_the_reason_given_for_it() {
+    let (root, data) = (Scratch::new("map"), Scratch::new("map"));
+    fs::write(root.0.join("after.png"), PNG).unwrap();
+    let given = map(
+        r#"{"name":"A","changes":["x"],"files":["web/a.tsx"],"captures":[{"after":"missing.png"}]},
+        {"name":"B","changes":["x"],"files":["web/b.tsx"],"captures":[{"after":"after.png"}]},
+        {"name":"C","changes":["x"],"files":["web/c.css"],"uncaptured":"No browser here"},
+        {"name":"D","changes":["x"],"files":["api/d.ts"]}"#,
+    );
+    let changes =
+        ["web/a.tsx", "web/b.tsx", "web/c.css", "api/d.ts", "web/e.vue"].map(|path| (path, "x"));
+    let changes = diff(&changes);
+    let (card, _) = kept(&given, &changes, &shelf(&root, &data));
+    let map = shown(&card, &changes);
+    let seen: Vec<_> = list(&map, "clusters")
+        .iter()
+        .map(|each| {
+            let unseen = each.get("unseen") == Some(&Value::Bool(true));
+            (unseen, text(each, "uncaptured").to_string())
+        })
+        .collect();
+    let expected = [
+        (true, ""),
+        (false, ""),
+        (true, "No browser here"),
+        (false, ""),
+        (true, ""),
+    ];
+    assert_eq!(seen, expected.map(|(unseen, why)| (unseen, why.to_string())));
+}
+
+#[test]
 fn only_a_review_map_the_tool_accepted_is_taken_from_the_timeline() {
     let input = map(r#"{"name":"A","changes":["x"],"files":["a.ts"]}"#);
     let tool = |status: &str| {

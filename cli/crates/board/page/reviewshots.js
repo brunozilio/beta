@@ -22,12 +22,21 @@ function captured(at) {
   return h("p.rv-capture", {}, glyph("camera", 14), t("Captured by {}", brand.title), at ? h("time", { datetime: new Date(at).toISOString() }, whenOf(at)) : null);
 }
 
-function frame(id, picture) {
+export const filmed = (name) => /\.(mp4|webm)$/.test(name);
+
+function shown(id, picture, playing) {
+  const src = sourceOf(id, picture.name);
+  const label = SIDES[picture.side]();
+  if (!filmed(picture.name)) return h("img", { src, alt: label, loading: "lazy", decoding: "async" });
+  return h("video", { src, "aria-label": label, controls: playing, muted: true, playsinline: true, preload: "metadata" });
+}
+
+function frame(id, picture, playing = false) {
   return h(
     "figure.rv-shot-frame",
     {},
     h("div.rv-screen-bar", { "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("span.rv-screen-url")),
-    h("img", { src: sourceOf(id, picture.name), alt: SIDES[picture.side](), loading: "lazy", decoding: "async" }),
+    shown(id, picture, playing),
     h("figcaption.rv-shot-name", {}, SIDES[picture.side]()),
   );
 }
@@ -44,7 +53,7 @@ function lightbox(id, pictures, at, start) {
   function paint() {
     const picture = pictures[shown];
     const pair = pictures.filter((each) => each.index === picture.index);
-    replace(panel, frame(id, picture));
+    replace(panel, frame(id, picture, true));
     replace(
       bar,
       pair.length > 1
@@ -62,10 +71,11 @@ function lightbox(id, pictures, at, start) {
   function key(event) {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const moves = { ArrowLeft: -1, ArrowRight: 1 };
+    if (moves[event.key] && event.target.tagName === "VIDEO") return;
     if (event.key === "Escape") shut();
     else if (moves[event.key]) shown = Math.min(Math.max(shown + moves[event.key], 0), pictures.length - 1), paint();
     else if (event.key === "Tab") {
-      const stops = [...box.querySelectorAll("button")];
+      const stops = [...box.querySelectorAll("button, video[controls]")];
       const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
       if (document.activeElement !== edge && box.contains(document.activeElement)) return;
       stops[event.shiftKey ? stops.length - 1 : 0].focus();
@@ -108,6 +118,7 @@ export function shotsView(id, cluster, at) {
               {},
               frame(id, picture),
               h("button.rv-shot-open", { type: "button", "aria-label": t("Open {} larger", SIDES[picture.side]()), onclick: () => open(picture) }, h("span", {}, glyph("expand", 14))),
+              filmed(picture.name) ? h("i.rv-shot-play", { "aria-hidden": "true" }, glyph("play", 18)) : null,
             ),
           ),
         ),

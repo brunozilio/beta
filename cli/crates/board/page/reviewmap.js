@@ -1,4 +1,5 @@
 import { h } from "./dom.js";
+import { glyph } from "./glyphs.js";
 import { t } from "./words.js";
 
 export function clustersOf(map, files) {
@@ -34,9 +35,18 @@ export function tabsOf(cluster) {
   return tabs;
 }
 
+export function uncapturedOf(cluster) {
+  if (!cluster?.unseen) return null;
+  return cluster.uncaptured || t("The agent did not say why");
+}
+
 export function changesView(cluster) {
-  if (!cluster?.changes.length) return null;
-  return h("section.rv-changes", {}, h("h2.rv-label", {}, t("What changes")), h("ul.rv-bullets", {}, cluster.changes.map((line) => h("li", {}, line))));
+  const changes = cluster?.changes.length
+    ? h("section.rv-changes", {}, h("h2.rv-label", {}, t("What changes")), h("ul.rv-bullets", {}, cluster.changes.map((line) => h("li", {}, line))))
+    : null;
+  const why = uncapturedOf(cluster);
+  const warning = why ? h("section.rv-unseen", {}, h("h2.rv-label", {}, glyph("camera", 14), t("No capture of this screen")), h("p", {}, why)) : null;
+  return [changes, warning];
 }
 
 export function touched(cluster, flow, step) {

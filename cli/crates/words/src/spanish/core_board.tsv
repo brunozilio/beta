@@ -164,8 +164,9 @@ two clusters are named {}; name each its own	dos grupos se llaman {}; dale a cad
 {} "{}" is not a path inside the task's folder	{} "{}" no es una ruta dentro de la carpeta de la tarea
 {} is in two clusters; put each file in one	{} está en dos grupos; pon cada archivo en uno solo
 {} is missing; give it as text	falta {}; indícalo como texto
-{} is not a picture inside the task's folder	{} no es una imagen dentro de la carpeta de la tarea
-{} is over 5 MB	{} supera los 5 MB
+{} is not a capture inside the task's folder	{} no es una captura dentro de la carpeta de la tarea
+{} is over 25 MB	{} supera los 25 MB
+that video is over 25 MB; record a shorter one	ese video supera los 25 MB; graba uno más corto
 {} must be one line of {} characters at most	{} debe ser una línea de {} caracteres como máximo
 send the id of the squad to switch to	envía el id del equipo al que cambiar
 that squad no longer exists or is not yours; choose another	ese equipo ya no existe o no es tuyo; elige otro

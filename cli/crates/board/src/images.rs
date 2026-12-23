@@ -26,8 +26,8 @@ const KINDS: [(&str, &str); 6] = [
     ("mp4", "video/mp4"),
     ("webm", "video/webm"),
 ];
-const MP4: [&[u8]; 9] = [
-    b"isom", b"iso2", b"iso4", b"iso5", b"iso6", b"mp41", b"mp42", b"avc1", b"M4V ",
+const MP4: [&[u8]; 8] = [
+    b"isom", b"iso2", b"iso4", b"iso5", b"iso6", b"mp41", b"mp42", b"avc1",
 ];
 
 fn kind(bytes: &[u8]) -> Option<&'static str> {

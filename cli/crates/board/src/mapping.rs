@@ -13,6 +13,7 @@ use completing::completed;
 use json::Value;
 use pieces::pieces;
 use std::path::Path;
+use toolbox::screens::screen;
 
 pub const TOOL: &str = "ReviewMap";
 const KEY: &str = "review";
@@ -65,6 +66,7 @@ fn cluster(cluster: &Cluster, extra: Vec<(&str, Value)>) -> Value {
             "captures",
             Value::Array(cluster.captures.iter().map(capture).collect()),
         ),
+        ("uncaptured", string(&cluster.uncaptured)),
     ];
     fields.extend(extra);
     object(fields)
@@ -128,6 +130,10 @@ pub fn recorded(
     Ok((value, notes))
 }
 
+fn unseen(cluster: &Cluster) -> bool {
+    cluster.captures.is_empty() && cluster.files.iter().any(|file| screen(file))
+}
+
 pub fn shown(card: &Card, diff: &str) -> Value {
     let Some((map, kept)) = stored(card) else {
         return Value::Null;
@@ -154,7 +160,11 @@ pub fn shown(card: &Card, diff: &str) -> Value {
         if index == map.start {
             start = clusters.len();
         }
-        let extra = vec![("stale", texts(&stale)), ("other", Value::Bool(false))];
+        let extra = vec![
+            ("stale", texts(&stale)),
+            ("other", Value::Bool(false)),
+            ("unseen", Value::Bool(unseen(&each))),
+        ];
         clusters.push(cluster(&each, extra));
         placed.extend(
             changed
@@ -173,10 +183,12 @@ pub fn shown(card: &Card, diff: &str) -> Value {
             files: rest,
             ..Cluster::default()
         };
-        clusters.push(cluster(
-            &other,
-            vec![("stale", texts(&[])), ("other", Value::Bool(true))],
-        ));
+        let extra = vec![
+            ("stale", texts(&[])),
+            ("other", Value::Bool(true)),
+            ("unseen", Value::Bool(unseen(&other))),
+        ];
+        clusters.push(cluster(&other, extra));
     }
     if clusters.is_empty() {
         return Value::Null;

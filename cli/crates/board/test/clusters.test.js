@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parse } from "../page/patch.js";
-import { clustersOf, left, reviewed, startOf, stepped, tabsOf, touched } from "../page/reviewmap.js";
-import { picturesOf } from "../page/reviewshots.js";
+import { clustersOf, left, reviewed, startOf, stepped, tabsOf, touched, uncapturedOf } from "../page/reviewmap.js";
+import { filmed, picturesOf } from "../page/reviewshots.js";
 
 const file = (path) => `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-a\n+b\n`;
 const FILES = parse(["api/vault.ts", "web/Toggle.tsx", "web/Step.tsx", "README.md"].map(file).join(""));
@@ -48,6 +48,14 @@ test("only a cluster with captures or flows offers those tabs, and stepping stay
   assert.equal(stepped(3, 2, 1), 2);
   assert.equal(stepped(3, 0, -1), 0);
   assert.equal(stepped(3, 1, 1), 2);
+});
+
+test("a recording is told apart from a picture, and a screen nobody captured says why", () => {
+  assert.deepEqual(["a.mp4", "b.webm", "c.png", "mp4.gif"].map(filmed), [true, true, false, false]);
+  assert.equal(uncapturedOf({ unseen: true, uncaptured: "No browser here" }), "No browser here");
+  assert.equal(uncapturedOf({ unseen: true, uncaptured: "" }), "The agent did not say why");
+  assert.equal(uncapturedOf({ unseen: false, uncaptured: "No browser here" }), null);
+  assert.equal(uncapturedOf(undefined), null);
 });
 
 test("a cluster highlights the steps of its flows it touches, and a map recorded without them highlights none", () => {
