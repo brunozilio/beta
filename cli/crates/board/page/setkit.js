@@ -19,16 +19,28 @@ export function savedMark() {
 
 export function kept(name, { type = "text", autocomplete, most, save }) {
   let saved = "";
-  const input = h("input.input", { type, "aria-label": name, maxlength: most, autocomplete, spellcheck: "false", onchange: change, onkeydown: (event) => (event.key === "Enter" ? input.blur() : event.key === "Escape" && ((input.value = saved), input.blur())) });
+  let last = null;
+  let turn = Promise.resolve();
+  const current = () => (last ? last.wanted : saved);
+  const input = h("input.input", { type, "aria-label": name, maxlength: most, autocomplete, spellcheck: "false", onchange: change, onkeydown: (event) => (event.key === "Enter" ? input.blur() : event.key === "Escape" && ((input.value = current()), input.blur())) });
   async function change() {
     const wanted = input.value.trim();
-    if (wanted === saved) return void (input.value = saved);
+    if (wanted === current()) return void (input.value = wanted);
+    const mine = (last = { wanted });
     input.setAttribute("aria-busy", "true");
-    const done = await save(wanted);
+    turn = turn.then(() => save(wanted));
+    await turn;
+    if (last !== mine) return;
+    last = null;
     input.removeAttribute("aria-busy");
-    if (!done && input.value.trim() === wanted) input.value = saved;
+    if (document.activeElement !== input || input.value.trim() === wanted) input.value = saved;
   }
-  return { input, learn: (value) => ((saved = value), document.activeElement === input && input.value.trim() !== value ? null : (input.value = value)) };
+  function learn(value) {
+    saved = value;
+    if (last || (document.activeElement === input && input.value.trim() !== value)) return;
+    input.value = value;
+  }
+  return { input, learn };
 }
 
 export function pageHead(title, back, ...rest) {

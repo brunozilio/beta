@@ -115,6 +115,37 @@ test("a refusal that arrives late never takes what is being written in the same 
   pane.destroy();
 });
 
+test("going back to the first value while a save is on its way is saved too", async () => {
+  const answers = [];
+  const { pane, sent, open, fields, write } = await opened((given) => new Promise((done) => answers.push(() => done({ ...connected, author: given }))));
+  open();
+  await write(0, "Bia");
+  await write(0, "Ana");
+  answers.shift()();
+  await settled();
+  assert.equal(fields()[0].value, "Ana");
+  answers.shift()();
+  await settled();
+  assert.deepEqual(sent.map(([, , given]) => given.name), ["Bia", "Ana"]);
+  assert.equal(fields()[0].value, "Ana");
+  assert.equal(fields()[0].getAttribute("aria-busy"), null);
+  pane.destroy();
+});
+
+test("when the way back is refused the field shows what the server kept", async () => {
+  const answers = [];
+  const { pane, open, fields, write } = await opened((given) => new Promise((done) => answers.push((kept) => done(kept ? { ...connected, author: given } : null))));
+  open();
+  await write(0, "Bia");
+  await write(0, "Ana");
+  answers.shift()(true);
+  await settled();
+  answers.shift()(false);
+  await settled();
+  assert.equal(fields()[0].value, "Bia");
+  pane.destroy();
+});
+
 test("two fields left one after the other never undo each other", async () => {
   const answers = [];
   const { pane, sent, open, fields } = await opened((given) => new Promise((done) => answers.push(() => done({ ...connected, author: given }))));
