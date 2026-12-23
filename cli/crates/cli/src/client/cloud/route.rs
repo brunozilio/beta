@@ -15,6 +15,7 @@ const LOOK: Duration = Duration::from_millis(100);
 const TRIES: u32 = 5;
 const AGAIN: Duration = Duration::from_millis(300);
 const SECONDS: u64 = 15;
+const MOST_POSTED: usize = 256 * 1024;
 
 pub struct Linked {
     pub viewer: Viewer,
@@ -120,12 +121,22 @@ fn listening(cloud: &Cloud, after: &str, pieces: &Sender<Vec<u8>>, over: &Atomic
     let _ = pieces.send(problem);
 }
 
+fn batched(mut body: String, lines: &Receiver<String>) -> String {
+    while body.len() < MOST_POSTED {
+        let Ok(line) = lines.try_recv() else {
+            break;
+        };
+        body.push_str(&line);
+    }
+    body
+}
+
 fn posting(cloud: &Cloud, link: &str, lines: &Receiver<String>, over: &AtomicBool) {
     let headers = cloud.headers();
     let mut turn = 0;
     while let Ok(first) = lines.recv() {
         turn += 1;
-        let body: String = std::iter::once(first).chain(lines.try_iter()).collect();
+        let body = batched(first, lines);
         let url = format!(
             "{}/api/terminal/keys?link={link}&turn={turn}",
             cloud.address

@@ -97,7 +97,9 @@ pub(super) fn run(
 }
 
 fn listed(calls: &dyn Calls) -> Value {
-    let tools = calls.tools().into_iter().map(|tool| {
+    let scripted = calls.tools().into_iter();
+    let scripted = scripted.filter(|tool| !super::SCREEN.contains(&tool.name()));
+    let tools = scripted.map(|tool| {
         obj! {
             "name" => tool.name(),
             "about" => tool.description(),

@@ -23,10 +23,15 @@ pub struct Reached {
 
 pub type Reach = Arc<dyn Fn(&Principal) -> Result<Reached, String> + Send + Sync>;
 
+struct Writer {
+    socket: TcpStream,
+    last: u64,
+}
+
 struct Link {
     person: Principal,
     socket: TcpStream,
-    last: u64,
+    writer: Arc<Mutex<Writer>>,
 }
 
 #[derive(Clone)]
@@ -63,10 +68,14 @@ impl Terminals {
         let socket = reached.socket.try_clone().map_err(failed)?;
         socket.set_write_timeout(Some(BUSY)).map_err(failed)?;
         let id = token()?;
+        let writer = Writer {
+            socket: socket.try_clone().map_err(failed)?,
+            last: 0,
+        };
         let link = Link {
             person: person.clone(),
             socket,
-            last: 0,
+            writer: Arc::new(Mutex::new(writer)),
         };
         self.links().insert(id.clone(), link);
         Ok((id, reached))
@@ -74,17 +83,22 @@ impl Terminals {
 
     fn typed(&self, person: &Principal, query: &str, body: &[u8]) -> Result<(), String> {
         let gone = || "that terminal is no longer connected".to_string();
-        let mut links = self.links();
-        let link = links.get_mut(field(query, "link")).ok_or_else(gone)?;
+        let writer = self
+            .links()
+            .get(field(query, "link"))
+            .filter(|link| link.person == *person)
+            .map(|link| Arc::clone(&link.writer))
+            .ok_or_else(gone)?;
         let turn: u64 = field(query, "turn").parse().map_err(|_| gone())?;
-        if link.person != *person || turn > link.last + 1 {
+        let mut writer = writer.lock().unwrap_or_else(PoisonError::into_inner);
+        if turn > writer.last + 1 {
             return Err(gone());
         }
-        if turn <= link.last {
+        if turn <= writer.last {
             return Ok(());
         }
-        link.socket.write_all(body).map_err(|_| gone())?;
-        link.last = turn;
+        writer.socket.write_all(body).map_err(|_| gone())?;
+        writer.last = turn;
         Ok(())
     }
 

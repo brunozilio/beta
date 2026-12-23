@@ -34,6 +34,32 @@ const DIRECT: [&str; 10] = [
     "Skill",
     "WebSearch",
 ];
+const SCREEN: [&str; 24] = [
+    "request_access",
+    "list_granted_applications",
+    "screenshot",
+    "zoom",
+    "left_click",
+    "double_click",
+    "triple_click",
+    "right_click",
+    "middle_click",
+    "left_click_drag",
+    "mouse_move",
+    "left_mouse_down",
+    "left_mouse_up",
+    "cursor_position",
+    "scroll",
+    "type",
+    "key",
+    "hold_key",
+    "wait",
+    "open_application",
+    "switch_display",
+    "read_clipboard",
+    "write_clipboard",
+    "computer_batch",
+];
 
 const DESCRIPTION: &str = "Execute JavaScript to read, write and edit files, run shell commands and call the other tools, so several steps take one call and only what the script returns reaches you. Use it to look in several places at once, to filter or count a long output, to make the same change in many files, or to chain steps where one result feeds the next.
 
@@ -141,7 +167,7 @@ impl Tool for Code {
     }
 
     fn absorbs(&self, name: &str) -> bool {
-        !DIRECT.contains(&name)
+        !DIRECT.contains(&name) && !SCREEN.contains(&name)
     }
 
     fn preview(&self, _ctx: &ToolCtx, args: &Value) -> Option<String> {

@@ -171,6 +171,7 @@ fn the_tool_reads_runs_only_with_lent_calls_and_stays_with_the_main_agent() {
     assert!(code.read_only() && code.calls_tools() && !code.edits());
     assert!(code.absorbs("Read") && code.absorbs("Bash") && code.absorbs("LSP"));
     assert!(!code.absorbs("AskUserQuestion") && !code.absorbs("Agent") && !code.absorbs("REPL"));
+    assert!(super::SCREEN.iter().all(|name| !code.absorbs(name)));
     let said = code.run(&Rig::new().ctx(), &args(r#"{"code":"1"}"#));
     assert!(said.unwrap_err().contains("call the tools directly"));
     assert!(super::switched_on(None));

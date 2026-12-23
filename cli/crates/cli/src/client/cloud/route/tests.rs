@@ -71,6 +71,19 @@ fn site(door: Door, daemon: std::net::SocketAddr) -> httpd::Server {
 }
 
 #[test]
+fn what_waits_goes_in_posts_of_a_bounded_size_and_in_order() {
+    let (lines, typed) = channel();
+    for letter in ["b", "c", "d"] {
+        lines.send(letter.repeat(100 * 1024)).unwrap();
+    }
+    let first = super::batched("a".repeat(100 * 1024), &typed);
+    assert_eq!(first.len(), 300 * 1024);
+    assert!(first.starts_with('a') && first.ends_with('c'));
+    let second = super::batched(typed.recv().unwrap(), &typed);
+    assert_eq!(second, "d".repeat(100 * 1024));
+}
+
+#[test]
 fn a_terminal_types_and_sees_through_the_web_until_its_access_ends() {
     let door = Door::new(Arc::new(Nobody));
     let token = door

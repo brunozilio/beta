@@ -25,6 +25,26 @@ fn terminals() -> (Terminals, TcpListener) {
 }
 
 #[test]
+fn a_terminal_nobody_reads_does_not_hold_the_others() {
+    let (terminals, listener) = terminals();
+    let (stuck, _first) = terminals.opened(&person("ana")).unwrap();
+    let (_unread, _) = listener.accept().unwrap();
+    let (free, _second) = terminals.opened(&person("bia")).unwrap();
+    let (_other, _) = listener.accept().unwrap();
+    let held = terminals.clone();
+    let slow = std::thread::spawn(move || {
+        let body = vec![b'x'; 64 * 1024 * 1024];
+        held.typed(&person("ana"), &format!("link={stuck}&turn=1"), &body)
+    });
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let started = std::time::Instant::now();
+    let typed = terminals.typed(&person("bia"), &format!("link={free}&turn=1"), b"a\n");
+    assert_eq!(typed, Ok(()));
+    assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    assert!(slow.join().unwrap().is_err());
+}
+
+#[test]
 fn keys_arrive_in_order_once_and_only_from_their_own_person() {
     let (terminals, listener) = terminals();
     let (link, _reached) = terminals.opened(&person("ana")).unwrap();
