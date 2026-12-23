@@ -1068,7 +1068,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   over the panel, where every scrolling area leaves `--dock-room` under it (on a task it stays within the centre, never over a side column: `dockroom.js` tells it what stands on each side), or, on the Inbox, inside the detail column that screen offers as its `foot`, in the flow and as wide as it, so nothing is behind it.
   Each target keeps its own draft, text and images (`createDrafts` in `draft.js`):
   moving to another task brings that one's, and what is typed goes along only when Send to picks another target.
-  On the Inbox it replies to the task of the selected item (`state.view.task`), a message sent saying so with Open, until Send to or `c` picks another target, and with nothing selected there is no dock (the screen's `foot` is null) and New task, `c` and `n` open the Board with the focus in its dock;
+  On the Inbox it replies to the task of the selected item (`state.view.task`), a message sent saying so with Open, until Send to or `c` picks another target, and with nothing selected there is no dock (the screen's `foot` is null); then, and whenever nothing waits, New task, `c` and `n` open the Board with the focus in its dock;
   on a task or its review it writes to that task, naming no target above the field, with the queue it shows, and takes what is typed while a permission waits as what to do instead;
   elsewhere Send to picks New task or any task, a message sent to a task from another screen says so with Open, and a new task goes to the current squad with Undo.
   A message sent while the agent works waits in the card's `queued` list, 20 at most (`queue.rs`), and goes after the turn in order;

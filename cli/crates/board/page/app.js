@@ -202,10 +202,10 @@ export function toggleTheme() {
   setTheme(shownTheme() === "dark" ? "light" : "dark");
 }
 
-const nothingPicked = () => state.view.name === "inbox" && !state.view.task;
+const allClear = () => state.view.name === "inbox" && (!state.view.task || !inboxNow().open.length);
 
 export function newTask() {
-  if (["card", "settings"].includes(state.view.name) || nothingPicked()) open({ name: "board" });
+  if (["card", "settings"].includes(state.view.name) || allClear()) open({ name: "board" });
   focusDock(true);
 }
 
@@ -420,7 +420,7 @@ let chorded = 0;
 
 function allowed(wanted) {
   if (wanted === "compose") return state.may.drive;
-  if (wanted === "write") return state.may.drive && (WRITES.includes(state.view.name) || nothingPicked());
+  if (wanted === "write") return state.may.drive && (WRITES.includes(state.view.name) || allClear());
   if (wanted === "go:projects") return state.may.manage;
   if (wanted === "go:settings") return state.may.drive;
   if (wanted.startsWith("task:")) return state.view.name === "card";

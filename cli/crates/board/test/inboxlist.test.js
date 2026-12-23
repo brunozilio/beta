@@ -263,6 +263,26 @@ test("a press that lands on nothing still lets the settled item go when it ends"
   assert.deepEqual([state.view.task, on()], ["a", "Task a"]);
 });
 
+test("New task opens the Board when the last item was settled while its message was written, and the draft stays with its task", async () => {
+  await inbox([task("a", 1)]);
+  type("wait, use the other");
+  await settle("a");
+  assert.equal(state.view.task, "a");
+  const button = one(".in-clear").querySelector(".btn");
+  pointerDown(button);
+  leaveField();
+  await settled();
+  window.dispatchEvent(new Event("pointerup"));
+  button.click();
+  await settled();
+  assert.equal(state.view.name, "board");
+  assert.equal(globalThis.document.activeElement, one(".dock-text"));
+  assert.equal(one(".dock-text").value, "");
+  await inbox([task("a", 1)]);
+  assert.equal(field().value, "wait, use the other");
+  type("");
+});
+
 test("a press that starts in the field and ends outside its column protects the message no longer than the focus", async () => {
   for (const end of ["pointerup", "pointercancel", "blur"]) {
     await inbox([task("a", 1), task("b", 2)]);
