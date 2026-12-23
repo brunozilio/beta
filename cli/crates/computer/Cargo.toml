@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+apple = { workspace = true }
 encoding = { workspace = true }
 json = { workspace = true }
 sdk = { workspace = true }

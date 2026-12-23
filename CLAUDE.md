@@ -46,7 +46,7 @@ Enforced by the tools:
 | `sdk`, `runtime`, `harness`, `telemetry`, `wire`, `serve` and `providers` never use `std::fs`, `std::process`, `std::net`, `std::env`, stdin, stdout or stderr | `core/crates/rules/tests/architecture.rs` (`CORE`) |
 | The mechanism (`harness`, `runtime`) never calls the ports it lends to tools and providers | `core/crates/rules/tests/architecture.rs` (`MECHANISM`) |
 | No `unsafe` anywhere in the core | `core/crates/rules/tests/architecture.rs` |
-| `local/` (models that run on the Mac): its crates use only `json` and each other, `unsafe` only in the four files of `local/apple` that call the system, no comment in Rust or `.metal`, at most 300 lines a file | `core/crates/rules/tests/local.rs` |
+| `local/` (models that run on the Mac): its crates use only `json` and each other, `unsafe` only in the five files of `local/apple` that call the system, no comment in Rust or `.metal`, at most 300 lines a file | `core/crates/rules/tests/local.rs` |
 | No `#[allow]` or `#[expect]`: fix the code | `core/crates/rules/tests/architecture.rs` |
 | No comments in code, manifests, `.cargo/config.toml`, the Makefile, scripts, git and Claude Code hooks or workflows, or the TypeScript SDK (`src/`, `test/`, `example/`, `scripts/`); only `sdk/typescript/src/types/` and `sdk/typescript/src/flow/types/` may carry JSDoc (`/** ... */`, never `//` or `/* */`) on its exported types, fields and methods, what a developer reads in the editor | `core/crates/rules/tests/architecture.rs` (`rules::comments::script_comment`) |
 | The version `make deliver` computes follows Conventional Commits | `core/crates/rules/tests/versioning.rs` (`scripts/version.sh`) |

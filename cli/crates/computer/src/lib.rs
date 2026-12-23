@@ -1,4 +1,8 @@
+#[cfg(any(test, target_os = "macos"))]
+mod bmp;
 mod keys;
+#[cfg(target_os = "macos")]
+mod mac;
 mod png;
 mod port;
 mod session;
@@ -9,6 +13,8 @@ mod wire;
 mod x11;
 
 pub use keys::{Chord, Modifier, chord, modifiers};
+#[cfg(target_os = "macos")]
+pub use mac::Mac;
 pub use png::png;
 pub use port::{App, Desktop, Display, Frame, Picture, Pointer, Target, Window};
 pub use session::{Consent, Decision, Desk, Wanted};

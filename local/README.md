@@ -4,7 +4,7 @@ Modelos que rodam no próprio Mac, em Rust e na GPU, sem internet e sem crate ex
 
 | Crate | O que faz |
 |---|---|
-| `apple` | a única que chama o sistema: a GPU (Metal), o alto-falante e o microfone com cancelamento de eco (AudioToolbox). Todo `unsafe` fica em `objc.rs`, `gpu/metal.rs`, `audio/queue.rs` e `audio/unit.rs` |
+| `apple` | a única que chama o sistema: a GPU (Metal), o alto-falante e o microfone com cancelamento de eco (AudioToolbox), e a tela, as janelas e a entrada (CoreGraphics e AppKit, em `quartz.rs`), que o `computer` do terminal usa. Todo `unsafe` fica em `objc.rs`, `gpu/metal.rs`, `audio/queue.rs`, `audio/unit.rs` e `quartz.rs` |
 | `speech` | a voz e a audição: a pronúncia do português do Brasil, a rede que vira som e a rede que transcreve o que se diz |
 | `think` | o modelo de linguagem: lê o arquivo GGUF, roda as 40 camadas na GPU, separa o texto em tokens e monta o prompt do chat |
 

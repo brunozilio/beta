@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 const LAYERS: [(&str, &[&str]); 24] = [
     ("access", &["json"]),
-    ("computer", &["encoding", "json", "sdk"]),
+    ("computer", &["apple", "encoding", "json", "sdk"]),
     (
         "board",
         &[

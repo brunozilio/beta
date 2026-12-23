@@ -137,6 +137,7 @@ dependencies = [
 name = "computer"
 version = "0.256.0"
 dependencies = [
+ "apple",
  "encoding",
  "json",
  "sdk",

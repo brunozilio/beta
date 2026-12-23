@@ -11,11 +11,12 @@ const LAYERS: [(&str, &[&str]); 3] = [
     ("speech", &["apple", "json"]),
     ("think", &["apple", "json"]),
 ];
-const UNSAFE_FILES: [&str; 4] = [
+const UNSAFE_FILES: [&str; 5] = [
     "local/apple/src/audio/queue.rs",
     "local/apple/src/audio/unit.rs",
     "local/apple/src/gpu/metal.rs",
     "local/apple/src/objc.rs",
+    "local/apple/src/quartz.rs",
 ];
 const UNSAFE_MARKS: [&str; 5] = [
     "unsafe {",

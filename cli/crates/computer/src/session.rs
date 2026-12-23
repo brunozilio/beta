@@ -15,6 +15,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 pub use access::{Consent, Decision, Wanted};
+#[cfg(target_os = "macos")]
+pub(crate) use view::shrunk;
 
 const LONGEST_WAIT: f64 = 100.0;
 const SLICE: Duration = Duration::from_millis(50);

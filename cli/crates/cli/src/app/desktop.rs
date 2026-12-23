@@ -23,12 +23,23 @@ pub fn desk() -> Result<Desk, String> {
     Ok(Desk::new(Box::new(computer::X11::open(session())?)))
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
+pub fn present() -> bool {
+    std::env::var_os("SSH_CONNECTION").is_none()
+}
+
+#[cfg(target_os = "macos")]
+pub fn desk() -> Result<Desk, String> {
+    let home = std::env::var_os("HOME").unwrap_or_default();
+    Ok(Desk::new(Box::new(computer::Mac::open(home.into())?)))
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub fn present() -> bool {
     false
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 pub fn desk() -> Result<Desk, String> {
     Err("computer use works on macOS and on Linux with X11".to_string())
 }

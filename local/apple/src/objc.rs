@@ -28,6 +28,10 @@ macro_rules! send {
 }
 pub(crate) use send;
 
+pub fn class(name: &CStr) -> Id {
+    unsafe { objc_getClass(name.as_ptr()) }
+}
+
 pub fn selector(name: &CStr) -> Id {
     unsafe { sel_registerName(name.as_ptr()) }
 }

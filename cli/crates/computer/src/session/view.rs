@@ -36,7 +36,7 @@ fn paste(canvas: &mut Picture, picture: &Picture, (left, top): (i64, i64)) {
     }
 }
 
-fn shrunk(picture: &Picture, (width, height): (u32, u32)) -> Picture {
+pub(crate) fn shrunk(picture: &Picture, (width, height): (u32, u32)) -> Picture {
     let edge =
         |at: u32, of: u32, from: u32| (u64::from(at) * u64::from(from) / u64::from(of)) as usize;
     let mut rgb = Vec::with_capacity((width * height * 3) as usize);
