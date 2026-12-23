@@ -78,7 +78,7 @@ pub fn departs(store: &Store, programs: &Programs, id: &str) {
             return;
         }
         let from = card.text("column").to_string();
-        card.say("column", BUILD);
+        card.kept_waiting("column", string(BUILD));
         let held = vec![("from", string(from)), ("print", string(&seen))];
         card.set(KEPT, object(held));
     });

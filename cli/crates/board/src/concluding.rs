@@ -97,6 +97,9 @@ pub fn waited(card: &Card) -> bool {
 impl Flow {
     pub(crate) fn carried(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
+        if queued(&card) {
+            return Ok(());
+        }
         let pull = card.0.get("pull").is_some_and(|pull| *pull != Value::Null);
         match pull && card.is("state", "idle") {
             true => {

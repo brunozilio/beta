@@ -120,6 +120,10 @@ impl Card {
             lanes::left(self);
             rework::forgotten(self);
         }
+        self.kept_waiting(name, value);
+    }
+
+    pub fn kept_waiting(&mut self, name: &str, value: Value) {
         if name == "column" {
             stays::moved(&mut self.0, value.as_str().unwrap_or(""), now());
         }

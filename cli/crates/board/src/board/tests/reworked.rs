@@ -242,6 +242,23 @@ fn a_failed_agent_that_is_cut_off_leaves_the_task_where_it_was() {
 }
 
 #[test]
+fn a_message_waiting_for_a_place_survives_a_background_agent_resuming() {
+    let task = Task::delivered("reworked-carried-lane");
+    let flow = &task.board.flow;
+    flow.store.change(&task.id, |card| {
+        let held = vec![
+            ("name", crate::value::string("working")),
+            ("text", crate::value::string("go on")),
+        ];
+        card.set("lane", crate::value::object(held));
+    });
+    crate::rework::departs(&flow.store, &flow.programs, &task.id);
+    flow.carried(&task.id).unwrap();
+    let card = task.card();
+    assert!(card.is("column", "working") && crate::lanes::queued(&card));
+}
+
+#[test]
 fn a_background_agent_that_resumes_takes_the_task_to_build_and_back() {
     let task = Task::delivered("reworked-carried");
     task.told("/reawaken");
