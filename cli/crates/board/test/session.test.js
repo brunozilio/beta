@@ -10,6 +10,7 @@ test("the stage in reach follows the column, and a merged pull request reaches t
   assert.equal(reachOf(card({ column: "backlog" })), 0);
   assert.equal(reachOf(card({ column: "planning" })), 1);
   assert.equal(reachOf(card({ column: "review", pull: { state: "MERGED" } })), 4);
+  assert.equal(reachOf(card({ column: "working", pull: { state: "MERGED" } })), 2);
 });
 
 test("the plan's steps are its numbered and bulleted lines without their emphasis", () => {
