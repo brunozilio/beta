@@ -220,7 +220,7 @@ test("each kind of item draws its row in the timeline language", () => {
   const ran = at(nodes, "b").querySelector(".tl-row");
   assert.equal(ran.querySelector(".tl-lead").textContent, "Ran");
   assert.equal(ran.querySelector(".code").textContent, "cargo test -p payments");
-  assert.equal(ran.querySelector(".tl-side").textContent, "test result: ok. 41 passed");
+  assert.equal(ran.querySelector(".tl-side"), null);
   assert.equal(at(nodes, "f").querySelector(".tl-side"), null);
   assert.equal(at(nodes, "f").querySelector(".tl-why"), null);
   assert.equal(at(nodes, "t").querySelector(".tl-label").textContent, "Fix");
@@ -456,13 +456,14 @@ test("once a plan is approved, the planning before it folds into the plan row, s
 
 test("a task that failed offers Retry and Stop under the failure, and once stopped says so", () => {
   const ran = [];
-  const ctx = { ...context(), retry: () => ran.push("retry"), halt: () => ran.push("halt") };
+  const ctx = { ...context(), retry: () => ran.push("retry"), choose: () => ran.push("choose"), halt: () => ran.push("halt") };
   const items = [{ id: "o", kind: "error", text: "overloaded" }];
   const failed = at(timeline(card(items, { state: "failed" }), ctx), "o");
   failed.querySelector(".btn.primary").click();
   failed.querySelector(".say.no").click();
   assert.deepEqual(ran, ["retry", "halt"]);
   assert.equal(failed.querySelector(".btn.primary").textContent, "Retry↵");
+  assert.equal(failed.querySelector(".btn.ghost").textContent, "Choose another model");
   const conflict = at(timeline(card(items, { state: "failed", pull: { number: 7, state: "OPEN", mergeable: "CONFLICTING" } }), ctx), "o");
   assert.equal(conflict.querySelector(".btn.primary"), null);
   assert.equal(conflict.querySelector(".btn").textContent, "Retry");
@@ -853,8 +854,8 @@ test("a status 0 claims nothing the command's own last line denies", () => {
 
 test("an id used again belongs to its latest command, one never started is named by its id, and a stop is told on both", () => {
   const again = drawnRows([start("b1", "old"), poll("t1", "exited with status 0\ndone"), start("b2", "new"), poll("t2", "stopped\n")]);
-  assert.deepEqual(again.map(saidIn), ["Ranolddone", "Read the output ofolddone", "RannewStopped", "Read the output ofnewStopped"]);
-  assert.equal(saidIn(drawnRows([poll("t1", "exited with status 0\nhi")])[0]), "Read the output ofbg_1hi");
+  assert.deepEqual(again.map(saidIn), ["Ranold", "Read the output ofold", "RannewStopped", "Read the output ofnewStopped"]);
+  assert.equal(saidIn(drawnRows([poll("t1", "exited with status 0\nhi")])[0]), "Read the output ofbg_1");
   const stop = bg("s", { name: "TaskStop", input: { task_id: "bg_1" }, output: "stopped\n(no new output)" });
   assert.deepEqual(drawnRows([start(), stop]).map(saidIn), ["Rannpm testStopped", "Stoppednpm test"]);
 });
@@ -897,9 +898,40 @@ test("in a long task only the rows that changed are built again", async () => {
   assert.equal(draw([...items, { id: "new", kind: "text", text: "More" }]).length, first.length + 1);
 });
 
-test("what the program said of a call that worked is shown as told, and a command's own output as it is", () => {
-  assert.equal(outcome({ status: "done", output: "Started bg_1 in the background.", told: "bg_1 começou em segundo plano." }).text, "bg_1 começou em segundo plano.");
-  assert.equal(outcome({ status: "done", output: "one\ntwo" }).text, "two");
+test("a command that worked says nothing beside its row, never the last line it printed", () => {
+  const said = (more) => outcome({ name: "Bash", status: "done", ...more });
+  assert.equal(said({ output: "one\ntwo" }).text, "");
+  assert.equal(said({ output: "}\n" }).text, "");
+  assert.deepEqual(said({ output: "built\nexit 2" }), { text: "exit 2", tone: "bad" });
+  assert.deepEqual(said({ output: "sh: line 1: gh: command not found", missing: "gh" }), { text: "gh not found", tone: "bad" });
+  assert.equal(outcome({ name: "Grep", status: "done", output: "exit 2" }).text, "");
+});
+
+test("a command is named by what it is for, with the command itself a click away", () => {
+  const item = { id: "x", kind: "tool", name: "Bash", status: "done", input: { command: "cat rail.js | head -170", description: "Read the sidebar" }, output: "}" };
+  const shut = at(timeline(card([item]), context()), "x").querySelector(".tl-row");
+  assert.equal(shut.textContent, "Read the sidebar");
+  assert.equal(shut.dataset.tip, "cat rail.js | head -170");
+  const ctx = context();
+  ctx.expanded.add("x:show");
+  const open = at(timeline(card([item]), ctx), "x");
+  assert.match(open.querySelector(".t-run").textContent, /cat rail\.js \| head -170/);
+  const gone = at(timeline(card([{ ...item, missing: "gh" }]), context()), "x").querySelector(".tl-row");
+  assert.ok(gone.classList.contains("fail"));
+  assert.equal(gone.querySelector(".tl-side.bad").textContent, "gh not found");
+});
+
+test("the brief carries who wrote it, the one place that names the person of a task", () => {
+  const [first] = timeline(card(ITEMS, { owner: { id: "ana", name: "ana" } }), { ...context(), people: () => [{ id: "ana", name: "Ana Souza", photo: "" }] });
+  assert.equal(first.querySelector(".tl-dim").textContent, "Ana Souza");
+  assert.equal(first.querySelector(".tl-who").getAttribute("aria-label"), "Ana Souza");
+});
+
+test("what somebody else's task asks is read without a way to answer it", () => {
+  const nodes = timeline(card([], { state: "waiting", column: "working" }), { ...context(), waiting: () => ({ key: "asked", lead: "Asks to use Bash" }) });
+  const last = nodes.at(-1);
+  assert.equal(last.textContent, "Asks to use Bash");
+  assert.equal(last.querySelector(".tl-ask"), null);
 });
 
 test("a failed command says its status and the line that explains it, and a search that found nothing is no failure", () => {
@@ -917,8 +949,7 @@ test("a failed command says its status and the line that explains it, and a sear
   const ctx = context();
   ctx.expanded.add("x:show");
   const quiet = at(timeline(card([{ id: "x", kind: "tool", name: "Bash", input: { command: "grep a b" }, status: "done", exit: 1, quiet: "nothing", output: "exit status 1:\nmerged" }]), ctx), "x");
-  assert.equal(quiet.querySelector(".tl-side").textContent, "merged");
-  assert.equal(quiet.querySelector(".tl-side.bad"), null);
+  assert.equal(quiet.querySelector(".tl-side"), null);
   assert.equal(quiet.querySelector(".t-exit").textContent, "Nothing found");
   assert.equal(quiet.querySelector(".t-output").textContent, "merged");
 });
