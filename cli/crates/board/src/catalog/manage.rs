@@ -63,7 +63,7 @@ pub const ALL: &[Action] = &[
         "GET /api/server",
         "get_server",
         READS,
-        "Read how many tasks may plan and build at the same time, and how many do.",
+        "Read how many tasks may plan and build at the same time, how many do, and whether tasks resume after a restart.",
         &[],
     ),
     tool(
@@ -82,6 +82,13 @@ pub const ALL: &[Action] = &[
             must("lane", Kind::Pick(&["planning", "working"]), "Which limit"),
             must("limit", Kind::Whole, "From 1 to 8, or 0 for no limit"),
         ],
+    ),
+    tool(
+        "PUT /api/server/restart",
+        "set_task_recovery",
+        SETS,
+        "Say whether tasks cut by a restart of the server carry on by themselves.",
+        &[must("resume", Kind::Flag, "Whether they carry on")],
     ),
     tool(
         "GET /api/people",

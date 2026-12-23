@@ -97,6 +97,7 @@ mod snippet;
 mod spaces;
 mod spawning;
 mod speaking;
+mod spending;
 mod spent;
 mod squad;
 mod starting;

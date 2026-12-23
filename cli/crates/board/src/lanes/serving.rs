@@ -4,6 +4,7 @@ use crate::routes::{Call, Refused, Told, refuse};
 use crate::value::{object, text, whole};
 use json::Value;
 
+const UNSAID: &str = "say whether tasks resume by themselves: true or false";
 const UNKNOWN: &str = "choose which limit to change: planning or working";
 
 fn asked(body: &Value) -> Result<(&'static str, Option<usize>), String> {
@@ -35,9 +36,19 @@ impl Board {
     }
 
     pub(crate) fn server_call(&self, call: &Call) -> Told {
-        if call.route.starts_with("PUT ") {
-            self.limited(&call.body)?;
+        match call.route {
+            "PUT /api/server" => self.limited(&call.body)?,
+            "PUT /api/server/restart" => {
+                let Some(Value::Bool(on)) = call.body.get("resume") else {
+                    return Err(refuse(400, UNSAID));
+                };
+                self.flow.keep_resuming(*on)?;
+            }
+            _ => {}
         }
-        Ok(object(vec![("lanes", self.flow.lanes_told())]))
+        Ok(object(vec![
+            ("lanes", self.flow.lanes_told()),
+            ("resume", Value::Bool(self.flow.resumes())),
+        ]))
     }
 }

@@ -4,6 +4,7 @@ Actions	Aktionen
 Add comment	Kommentar hinzufügen
 Add this folder	Diesen Ordner hinzufügen
 Address the page ended on	Adresse, auf der die Seite endete
+After a restart	Nach einem Neustart
 Agent	Agent
 Agent {}	Agent {}
 Always allow {}	{} immer erlauben
@@ -18,6 +19,7 @@ Board	Board
 Browser	Browser
 Cancel	Abbrechen
 changed how many tasks run at once	hat die Zahl gleichzeitiger Aufgaben geändert
+changed what happens after a restart	hat geändert, was nach einem Neustart geschieht
 Changes	Änderungen
 Clear	Leeren
 Clear the console	Konsole leeren
@@ -71,6 +73,9 @@ of {} cores	von {} Kernen
 Other services	Andere Dienste
 Processor	Prozessor
 Processor could not be read	Prozessor nicht lesbar
+Resume tasks by itself	Aufgaben selbst fortsetzen
+Resumed, working	Fortgesetzt, arbeitet
+Resumes at {}	Geht um {} weiter
 Tasks at the same time	Aufgaben gleichzeitig
 Use now	Nutzung jetzt
 Waiting|state	Wartet
@@ -1035,3 +1040,33 @@ sent every finding to be fixed	hat alle Befunde zur Behebung gesendet
 Approve and open PR	Freigeben und PR öffnen
 Pull request not opened	Pull Request nicht geöffnet
 opened a pull request without a review	hat einen Pull Request ohne Review geöffnet
+Person	Person
+Squad|one	Squad
+Account	Konto
+Not recorded	Nicht erfasst
+Model not recorded	Modell nicht erfasst
+Account not recorded	Konto nicht erfasst
+No squad	Ohne Squad
+Deleted squad	Gelöschte Squad
+Nothing used yet	Noch keine Nutzung
+Cost per day	Kosten pro Tag
+Estimated cost over time	Geschätzte Kosten im Zeitverlauf
+Tokens over time	Tokens im Zeitverlauf
+Tasks that used most	Aufgaben mit der meisten Nutzung
+{} call with no known price	{} Aufruf ohne bekannten Preis
+{} calls with no known price	{} Aufrufe ohne bekannten Preis
+Per task	Pro Aufgabe
+Untitled	Ohne Titel
+Deleted tasks	Gelöschte Aufgaben
+Their sessions are kept, their names are not	Ihre Sitzungen bleiben erhalten, ihre Namen nicht
+Outside a task	Außerhalb einer Aufgabe
+The settings, the terminal and other sessions	Die Einstellungen, das Terminal und andere Sitzungen
+Show more	Mehr anzeigen
+Whose account was used: recorded since {}	Wessen Konto genutzt wurde: erfasst seit {}
+Whose account was used: not recorded	Wessen Konto genutzt wurde: nicht erfasst
+Estimated at API prices, not what was billed	Nach API-Preisen geschätzt, nicht der berechnete Betrag
+The oldest usage was not read	Die älteste Nutzung wurde nicht gelesen
+{} task	{} Aufgabe
+{} tasks	{} Aufgaben
+Usage	Nutzung
+Estimated cost	Geschätzte Kosten

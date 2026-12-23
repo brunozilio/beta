@@ -34,6 +34,10 @@ pub(crate) fn personal() -> Option<Personal> {
     Some(read.unwrap_or_default())
 }
 
+pub(crate) fn stored(home: &str) -> Vec<Box<dyn sdk::Hook>> {
+    builtin::store::hooks(home, personal().as_ref())
+}
+
 pub(crate) fn reached(person: Option<&Personal>, by: &By) -> (bool, bool) {
     let limited = person.is_some_and(|person| !person.manages);
     if UNATTENDED.contains(&by.via) {
