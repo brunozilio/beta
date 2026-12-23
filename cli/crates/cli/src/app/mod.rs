@@ -9,6 +9,7 @@ pub mod gateways;
 mod guest;
 pub mod launcher;
 pub(crate) mod launching;
+mod lighter;
 pub(crate) mod machine;
 mod paired;
 pub(crate) mod phone;
