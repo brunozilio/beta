@@ -19,6 +19,9 @@ fn metrics_add_up_the_saved_sessions_tools_guardrails_and_tasks() {
         "Pull requests opened",
         "Lines of code",
         "not set",
+        "Resources",
+        "RepoMap",
+        "not used",
     ] {
         assert!(page.contains(expected), "{expected}: {page}");
     }

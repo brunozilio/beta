@@ -4,6 +4,7 @@ mod commits;
 mod delivered;
 mod git;
 mod pulls;
+mod resources;
 mod shown;
 mod tasks;
 
@@ -91,6 +92,21 @@ struct Found {
     pulls: pulls::Pulls,
     commits: commits::Commits,
     quality: Quality,
+    offered: resources::Offered,
+}
+
+fn offered(app: &App) -> resources::Offered {
+    let session = &app.session;
+    let owned = |name: &str| name.to_string();
+    resources::Offered {
+        tools: session.tools().into_iter().map(owned).collect(),
+        agents: session
+            .agents()
+            .iter()
+            .map(|(name, _)| owned(name))
+            .collect(),
+        skills: session.loadable().into_iter().map(owned).collect(),
+    }
 }
 
 pub fn show(app: &mut App, args: &str) -> Result<(), String> {
@@ -144,6 +160,7 @@ fn measured(app: &App, period: Period, settings: Option<&Value>) -> Found {
         pulls,
         commits,
         quality,
+        offered: offered(app),
     }
 }
 
@@ -183,6 +200,10 @@ fn tabs(found: &Found, period: &str) -> Vec<Tab> {
         (
             tr!("Code").to_string(),
             page(delivered::code(&found.quality, &found.commits)),
+        ),
+        (
+            tr!("Resources").to_string(),
+            page(resources::lines(metrics, &found.offered)),
         ),
     ]
 }
