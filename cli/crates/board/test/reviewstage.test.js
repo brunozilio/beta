@@ -100,7 +100,7 @@ test("the task tells the reading and what it found in its stages and its timelin
   assert.deepEqual([alone.name, alone.brand], ["gpt-5.4", "openai"]);
   assert.equal(stepRow(alone).children[0].children.length, 3);
   assert.equal(readyRow(running).textContent, "Reading the changes…");
-  assert.equal(readyRow(card({ opinion: read({ findings: found("open") }) })).textContent, "1 finding");
+  assert.equal(readyRow(card({ opinion: read({ findings: found("open") }) })), null);
   assert.equal(readyRow(card()).textContent, "Changes ready");
 });
 

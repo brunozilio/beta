@@ -1,8 +1,19 @@
 use super::Folded;
 use crate::card::spoken;
-use crate::remembering::{fact, noted, parted, passed};
+use crate::remembering::{Passed, fact, noted, parted, passed, reply};
 use crate::value::{said, set, string, text};
 use json::Value;
+
+fn kept(folded: &mut Folded, passed: &mut Passed) {
+    for fact in passed.facts.drain(..) {
+        noted(&mut folded.facts, fact);
+    }
+    for reply in passed.replies.drain(..) {
+        if !folded.replies.contains(&reply) {
+            folded.replies.push(reply);
+        }
+    }
+}
 
 fn last(items: &mut [Value]) -> Option<&mut Value> {
     items.last_mut().filter(|last| text(last, "kind") == "text")
@@ -12,11 +23,9 @@ pub fn streamed(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> b
     let fresh = format!("{}{}", folded.held, said(event.get("text")));
     let last = last(items);
     let before = last.as_ref().map_or("", |last| text(last, "text"));
-    let passed = passed(before, &fresh);
+    let mut passed = passed(before, &fresh);
+    kept(folded, &mut passed);
     folded.held = passed.held;
-    for fact in passed.facts {
-        noted(&mut folded.facts, fact);
-    }
     if passed.shown == before {
         return false;
     }
@@ -33,6 +42,10 @@ pub fn released(items: &mut Vec<Value>, folded: &mut Folded) -> bool {
         noted(&mut folded.facts, fact);
         return false;
     }
+    if let Some(reply) = reply(&held) {
+        folded.replies.push(reply);
+        return false;
+    }
     if held.trim().is_empty() {
         return false;
     }
@@ -47,9 +60,7 @@ pub fn released(items: &mut Vec<Value>, folded: &mut Folded) -> bool {
 }
 
 pub fn answered(words: &str, folded: &mut Folded) -> String {
-    let (shown, facts) = parted(words);
-    for fact in facts {
-        noted(&mut folded.facts, fact);
-    }
-    shown
+    let mut passed = parted(words);
+    kept(folded, &mut passed);
+    passed.shown
 }

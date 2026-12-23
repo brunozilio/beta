@@ -7,6 +7,7 @@ use crate::runner::{Ended, Heed};
 use crate::showing::marked_note;
 use crate::starting::starts;
 use crate::tasks::trees_of;
+use crate::threads::Reply;
 use crate::value::{holds, list, object, said, string, text, whole};
 use json::Value;
 use std::collections::HashMap;
@@ -87,6 +88,8 @@ fn marked(kind: &str, ended: Value) -> (String, Value) {
 fn kept(ended: &Ended) -> Value {
     let told = |text: &Option<String>| text.as_ref().map_or(Value::Null, string);
     let facts = ended.folded.facts.iter().map(string).collect();
+    let reply = |(id, words): &Reply| object(vec![("id", string(id)), ("text", string(words))]);
+    let replies = ended.folded.replies.iter().map(reply).collect();
     object(vec![
         ("ok", Value::Bool(ended.ok)),
         ("line", string(&ended.line)),
@@ -94,6 +97,7 @@ fn kept(ended: &Ended) -> Value {
         ("plan", told(&ended.folded.plan)),
         ("planPath", told(&ended.folded.plan_path)),
         ("facts", Value::Array(facts)),
+        ("replies", Value::Array(replies)),
         ("review", ended.folded.review.clone().unwrap_or(Value::Null)),
     ])
 }
@@ -102,12 +106,20 @@ fn read(kept: &Value) -> Ended {
     let told = |name: &str| kept.get(name).and_then(Value::as_str).map(str::to_string);
     let review = kept.get("review").filter(|review| **review != Value::Null);
     let facts = list(kept, "facts").iter().map(|fact| said(Some(fact)));
+    let reply = |reply: &Value| {
+        (
+            text(reply, "id").to_string(),
+            text(reply, "text").to_string(),
+        )
+    };
+    let replies = list(kept, "replies").iter().map(reply);
     Ended {
         folded: Folded {
             result: told("result"),
             plan: told("plan"),
             plan_path: told("planPath"),
             facts: facts.collect(),
+            replies: replies.collect(),
             review: review.cloned(),
             ..Folded::default()
         },
