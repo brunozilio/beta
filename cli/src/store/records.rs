@@ -78,6 +78,14 @@ impl JsonFiles<'_> {
         added.map(|each| text(each, PATH).to_string()).collect()
     }
 
+    pub fn before(&self, id: &str, messages: &[Message], since: i64) -> usize {
+        let records = self.records(id);
+        let turns = records.iter().filter_map(turn_from);
+        let older = turns.filter(|turn| turn.at < since);
+        let ends = older.filter_map(|turn| placed(&turn, messages));
+        ends.max().map_or(0, |after| after + 1)
+    }
+
     pub fn tallies(&self, id: &str, messages: &[Message]) -> Vec<Tally> {
         let spend = Spend::new(self.calls(id));
         let mut kept: Vec<Tally> = Vec::new();

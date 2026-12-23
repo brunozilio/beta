@@ -122,3 +122,27 @@ fn each_agent_counts_its_runs_inside_the_period() {
     assert_eq!(runs(0), vec![named("explore", 2), named("plan", 1)]);
     assert_eq!(runs(5_000), vec![named("explore", 1)]);
 }
+
+#[test]
+fn a_resumed_session_leaves_out_what_was_said_before_the_period() {
+    let files = Memory::default();
+    let store = crate::store::kept(&files, "/home");
+    let old = [said("old"), reply("x")];
+    let new = [said("new"), reply("y")];
+    store.append("0001000-s", &old).unwrap();
+    let ended = super::Ended {
+        messages: 2,
+        last: crate::store::fingerprint(&old[1]),
+    };
+    let first = Turn {
+        ended: Some(ended),
+        ..turn(1_500, Stop::Done)
+    };
+    store.spend("0001000-s", &turn_json(&first)).unwrap();
+    store.append("0001000-s", &new).unwrap();
+    store
+        .spend("0001000-s", &turn_json(&turn(9_000, Stop::Done)))
+        .unwrap();
+    let steps = |since| gather(&store, &Scope { since, only: None }).seen.steps;
+    assert_eq!((steps(0), steps(5_000)), (2, 1));
+}

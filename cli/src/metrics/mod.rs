@@ -81,7 +81,8 @@ pub fn gather(store: &JsonFiles, scope: &Scope) -> Metrics {
         }
         if let Ok(messages) = store.load(&id) {
             metrics.sessions += 1;
-            metrics.seen.merge(Seen::read(&messages));
+            let older = store.before(&id, &messages, scope.since);
+            metrics.seen.merge(Seen::read(&messages[older..]));
         }
         for done in helped {
             added(&mut metrics.agents, vec![(done.agent, 1)]);
