@@ -1,5 +1,5 @@
 import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, troubleOf } from "./pulls.js";
-import { placeOf, placeSaid, queued } from "./lanes.js";
+import { placeOf, placeSaid, queued, resumed } from "./lanes.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
 import { waitsOn } from "./waiting.js";
 import { t } from "./words.js";
@@ -97,6 +97,7 @@ function reviewing(card, who) {
 export function viewOf(card, who) {
   const base = { needs: false, why: "", tone: "", dated: true };
   if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeSaid(card), glyph: "" };
+  if (resumed(card)) return { ...base, kind: "work", lead: t("Resumed, working"), glyph: "work" };
   if (card.state === "running" || finishing(card)) return { ...base, kind: "work", lead: t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card, who) };

@@ -59,6 +59,7 @@ struct Shelf {
     listeners: Listeners,
     held: Mutex<Held>,
     woken: Condvar,
+    writing: Mutex<()>,
 }
 
 #[derive(Clone)]
@@ -142,10 +143,13 @@ impl Shelf {
         self.woken.notify_all();
     }
 
-    fn write(&self, mut held: MutexGuard<'_, Held>) {
-        held.saved = None;
-        let cards = sorted(&held.cards);
-        drop(held);
+    fn write(&self) {
+        let _alone = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+        let cards = {
+            let mut held = self.held();
+            held.saved = None;
+            sorted(&held.cards)
+        };
         let cards = cards.into_iter().map(|card| card.0).collect();
         let _ = write_whole(&self.file, &Value::Array(cards).to_json());
     }
@@ -160,11 +164,13 @@ impl Shelf {
             self.publish(&mut held, (&id, true));
         }
         if held.ended {
-            self.write(held);
+            drop(held);
+            self.write();
             return false;
         }
         if held.saved.is_some_and(|due| due <= at) {
-            self.write(held);
+            drop(held);
+            self.write();
             return true;
         }
         let next = held.shown.values().chain(held.saved.iter()).min().copied();
@@ -199,6 +205,7 @@ impl Store {
             listeners,
             held: Mutex::new(held),
             woken: Condvar::new(),
+            writing: Mutex::new(()),
         });
         let turning = Arc::clone(&shelf);
         let writer = thread::spawn(move || while turning.turn() {});
@@ -208,6 +215,10 @@ impl Store {
     pub fn close(&self) {
         self.0.held().ended = true;
         self.0.woken.notify_all();
+    }
+
+    pub fn save(&self) {
+        self.0.write();
     }
 
     pub fn all(&self) -> Vec<Card> {
