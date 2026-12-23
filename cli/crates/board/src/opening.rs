@@ -84,6 +84,14 @@ fn consoled(
     Console::open(&place, programs, listeners)
 }
 
+fn delivering(home: PathBuf, http: &Arc<dyn Http>) -> Delivery {
+    Delivery {
+        tracker: Tracker::new(Arc::clone(http)),
+        home,
+        following: Following::default(),
+    }
+}
+
 impl Board {
     pub fn open(opening: Opening) -> Result<Arc<Board>, String> {
         let Opening {
@@ -106,11 +114,7 @@ impl Board {
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
             projects: Arc::new(Projects::open(&data)?),
-            delivery: Arc::new(Delivery {
-                tracker: Tracker::new(Arc::clone(&http)),
-                home,
-                following: Following::default(),
-            }),
+            delivery: Arc::new(delivering(home, &http)),
             store,
             programs,
             random,
@@ -143,6 +147,7 @@ impl Board {
             people,
             company: OnceLock::new(),
             ledger: Ledger::default(),
+            usage: Arc::default(),
         });
         board.begin(stopped)?;
         Ok(board)
@@ -161,7 +166,7 @@ impl Board {
         self.flow.recover();
         self.flow.carries_on(cut);
         let (flow, console) = (self.flow.clone(), self.console.clone());
-        let mine = Arc::clone(&self.mine);
+        let (mine, usage) = (Arc::clone(&self.mine), Arc::clone(&self.usage));
         thread::spawn(move || {
             let _held = heed;
             let mut beat = Instant::now();
@@ -172,6 +177,7 @@ impl Board {
                     continue;
                 }
                 beat = Instant::now();
+                usage.sample();
                 flow.runner.rest();
                 flow.rest_readers();
                 console.runner.rest();

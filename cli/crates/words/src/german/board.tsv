@@ -34,10 +34,12 @@ Connect	Verbinden
 Connect their own AI accounts	Eigene KI-Konten verbinden
 Connect their own tools	Eigene Werkzeuge verbinden
 Console	Konsole
+Containers could not be read	Container nicht lesbar
 Context	Kontext
 Copied	Kopiert
 Copy	Kopieren
 Copy terminal command	Terminalbefehl kopieren
+CPU	CPU
 Create {}?	{} anlegen?
 Current folder	Aktueller Ordner
 Default model	Standardmodell
@@ -46,6 +48,8 @@ Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit
 Describe a task	Beschreibe eine Aufgabe
 Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Disconnect	Trennen
+Disk	Festplatte
+Disk could not be read	Festplatte nicht lesbar
 Done|button	Fertig
 Done|column	Fertig
 Edit	Bearbeiten
@@ -58,9 +62,17 @@ Failed|state	Fehlgeschlagen
 Fewer tasks	Weniger Aufgaben
 In the queue	In der Warteschlange
 In the queue, #{}	In der Warteschlange, Nr. {}
+Memory|server	Speicher
+Memory could not be read	Speicher nicht lesbar
 More tasks	Mehr Aufgaben
 No limit	Ohne Limit
+of {}	von {}
+of {} cores	von {} Kernen
+Other services	Andere Dienste
+Processor	Prozessor
+Processor could not be read	Prozessor nicht lesbar
 Tasks at the same time	Aufgaben gleichzeitig
+Use now	Nutzung jetzt
 Waiting|state	Wartet
 Fetch|tool	Abrufen
 Filter folders	Ordner filtern
@@ -200,6 +212,8 @@ open|pull	offen
 {} credits	{} Credits
 {} file	{} Datei
 {} files	{} Dateien
+{} in the last hour: {} to {}	{} in der letzten Stunde: {} bis {}
+{} min ago	vor {} Min.
 {} more line	{} weitere Zeile
 {} more lines	{} weitere Zeilen
 {} new task	{} neue Aufgabe

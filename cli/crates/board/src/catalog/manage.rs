@@ -67,6 +67,13 @@ pub const ALL: &[Action] = &[
         &[],
     ),
     tool(
+        "GET /api/server/usage",
+        "get_server_usage",
+        READS,
+        "Read the memory, processor and disk the server uses, and what each task and container takes.",
+        &[],
+    ),
+    tool(
         "PUT /api/server",
         "set_task_limit",
         SETS,

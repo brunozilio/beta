@@ -82,6 +82,7 @@ pub fn opened(
     })
     .inspect(|board| {
         let random = Arc::new(local::random::Random);
+        board.gauged(Arc::new(super::gauges::Meters::at(home)));
         board.sign_ons(Arc::new(super::idp::Idp::new(home, random)));
     })
 }
