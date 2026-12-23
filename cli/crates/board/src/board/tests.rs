@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use testkit::ScriptedHttp;
 
 const AGENT: &str = r##"#!/bin/sh
-[ "$1" = "title" ] && echo "$*" >> "$LOG.title" && { cat "$LOG.named" 2>/dev/null; exec cat > /dev/null; }
+case "$1" in title | priority) cat > /dev/null; echo "$*" >> "$LOG.$1"; cat "$LOG.$1d" 2>/dev/null; exit ;; esac
 echo "$*" >> "$LOG"
 env | grep _PERSON= >> "$LOG.person"
 prompt="$2"
@@ -2182,8 +2182,12 @@ fn a_title_and_a_priority_asked_for_as_the_server_stopped_are_asked_again_and_ne
     let id = text(&made, "id").to_string();
     waited(|| board.working() == 0);
     folder.write(
-        "log.named",
-        "{\"type\":\"result\",\"text\":\"Free shipping\",\"priority\":\"high\"}\n",
+        "log.titled",
+        "{\"type\":\"result\",\"text\":\"Free shipping\"}\n",
+    );
+    folder.write(
+        "log.priorityd",
+        "{\"type\":\"result\",\"text\":\"\",\"priority\":\"high\"}\n",
     );
     let given = |board: &Board, by: &str, ranked: (&str, &str)| {
         board.flow.store.change(&id, |card| {
@@ -2206,6 +2210,45 @@ fn a_title_and_a_priority_asked_for_as_the_server_stopped_are_asked_again_and_ne
     given(&board, "request", ("low", "hand"));
     let board = reopened(&folder, &board, (&id, crate::owing::TITLE));
     assert_eq!(told(&paid_up(&board, &id)), ["Free shipping", "low"]);
+    board.stop();
+}
+
+#[test]
+fn the_first_plan_or_the_end_of_a_first_turn_names_a_task_again_and_a_stop_leaves_it_owed() {
+    let Bench { folder, board } = bench("understood");
+    let asks = |board: &Board, words: &str| {
+        let long = format!("{words} {}", "and keep every filter of the list ".repeat(3));
+        let body = format!(r#"{{"title":"{long}","start":true}}"#);
+        let (_, made) = call(board, &admin(), ("POST /api/cards", &body));
+        text(&made, "id").to_string()
+    };
+    folder.write(
+        "log.titled",
+        "{\"type\":\"result\",\"text\":\"Kept filters\"}\n",
+    );
+    for words in ["Ship plansteps", "Then go on"] {
+        folder.write("log.title", "");
+        let id = asks(&board, words);
+        waited(|| !crate::owing::owing(&board.flow.card(&id).unwrap()));
+        waited(|| folder.read("log.title").lines().count() == 2);
+        waited(|| board.flow.card(&id).unwrap().is("title", "Kept filters"));
+    }
+    let id = asks(&board, "Ship plansteps");
+    waited(|| folder.read("log.title").lines().count() == 4);
+    waited(|| !crate::owing::owing(&board.flow.card(&id).unwrap()));
+    folder.write(
+        "log.titled",
+        "{\"type\":\"result\",\"text\":\"Late name\"}\n",
+    );
+    let board = reopened(&folder, &board, (&id, crate::owing::UNDERSTOOD));
+    waited(|| board.flow.card(&id).unwrap().is("title", "Late name"));
+    board.flow.store.change(&id, |card| {
+        card.set("title", crate::value::string("Mine"));
+        card.set("titleBy", crate::value::string("hand"));
+    });
+    waited(|| board.working() == 0);
+    let board = reopened(&folder, &board, (&id, crate::owing::UNDERSTOOD));
+    assert_eq!(paid_up(&board, &id).text("title"), "Mine");
     board.stop();
 }
 

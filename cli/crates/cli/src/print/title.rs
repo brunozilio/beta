@@ -6,21 +6,22 @@ use crate::app::startup::veil;
 use builtin::agents::choices::Choices;
 use builtin::hooks::language::{DEFAULT_LANGUAGE, LANGUAGE_KEY};
 use builtin::signin::Signins;
-use commands::side::Named;
+use commands::side;
 use harness::{Parts, Session};
 use json::Value;
 use std::io::{Read, Write};
 
 const TITLE: &str = "title";
+const PRIORITY: &str = "priority";
 
 pub fn asked(given: &[String]) -> Result<Option<Asked>, String> {
-    let Some((TITLE, rest)) = given
+    let Some((verb @ (TITLE | PRIORITY), rest)) = given
         .split_first()
         .map(|(verb, rest)| (verb.as_str(), rest))
     else {
         return Ok(None);
     };
-    let printed = ["-p", TITLE].map(str::to_string);
+    let printed = ["-p", verb].map(str::to_string);
     let asked = args::asked(&[&printed[..], rest].concat())?;
     Ok(asked.map(|asked| Asked {
         format: Format::Jsonl,
@@ -58,14 +59,22 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         };
         let mut session = Session::open(parts, &host.core)?;
         pinned(&mut session, &signins, asked)?;
-        let named = commands::side::named(&mut session, &request, language(asked));
-        let named = named.unwrap_or_else(|why| {
+        let given = side::Asked::read(&request);
+        let ranks = asked.prompt == PRIORITY;
+        let answer = match ranks {
+            true => side::ranked(&mut session, &given),
+            false => side::named(&mut session, &given, language(asked)),
+        };
+        let answer = answer.unwrap_or_else(|why| {
             warn(&[why]);
-            Named::default()
+            String::new()
         });
-        let mut told = summary(&session, &named.title, 0, Vec::new());
-        if let Value::Object(fields) = &mut told {
-            fields.push(("priority".to_string(), text(&named.priority)));
+        let title = if ranks { "" } else { &answer };
+        let mut told = summary(&session, title, 0, Vec::new());
+        if let Value::Object(fields) = &mut told
+            && ranks
+        {
+            fields.push((PRIORITY.to_string(), text(&answer)));
         }
         writeln!(std::io::stdout(), "{}", told.to_json()).map_err(|error| error.to_string())
     })

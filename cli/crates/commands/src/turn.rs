@@ -41,7 +41,7 @@ impl<'a> App<'a> {
             cancelled = outcome.cancelled;
             finished = interactive && !outcome.cancelled;
             if !finished && headless && first {
-                let _ = crate::side::name(session, &saved);
+                let _ = crate::side::name(session, &saved, &host.root);
             }
             Ok(outcome)
         })?;
@@ -51,7 +51,12 @@ impl<'a> App<'a> {
             let mut insights = std::mem::take(&mut self.insights);
             let shelled = self.shelled.untold();
             let ran = self.run(|session| {
-                later = afterwards(session, (&saved, &shelled), &mut insights, first);
+                later = afterwards(
+                    session,
+                    (&saved, &shelled, &host.root),
+                    &mut insights,
+                    first,
+                );
                 Ok(Outcome::default())
             });
             self.insights = insights;
@@ -147,12 +152,12 @@ struct Later {
 
 fn afterwards(
     session: &mut Session,
-    (saved, shelled): (&builtin::store::JsonFiles, &[String]),
+    (saved, shelled, root): (&builtin::store::JsonFiles, &[String], &str),
     insights: &mut Insights,
     first: bool,
 ) -> Later {
     if first {
-        let _ = crate::side::name(session, saved);
+        let _ = crate::side::name(session, saved, root);
     }
     let asked = session.messages().iter().filter(|message| {
         let mut blocks = message.blocks.iter();
