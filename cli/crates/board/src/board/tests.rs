@@ -105,6 +105,7 @@ echo "gh $*" >> "$LOG"
 case "$2" in
   create) cat >> "$LOG"; touch "$LOG.created" ;;
   view) [ -f "$LOG.created" ] || exit 1; echo '{"url":"https://g/1","number":1,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
+  user) [ "$3" = "--jq" ] && echo someone || echo '{"login":"someone","name":"Someone","id":5}' ;;
   *) echo someone ;;
 esac
 "##;

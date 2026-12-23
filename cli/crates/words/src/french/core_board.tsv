@@ -189,6 +189,7 @@ two clusters are named {}; name each its own	deux groupes s'appellent {} ; donne
 send the id of the squad to switch to	envoyez l'id de l'équipe à afficher
 that squad no longer exists or is not yours; choose another	cette équipe n'existe plus ou n'est pas la vôtre ; choisissez-en une autre
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	envoyez le brief comme un problème de 2000 caractères au plus et au plus 20 critères de 500 caractères chacun au plus
+write a name of up to 64 characters on one line, without < or >, or leave it empty	écrivez un nom de 64 caractères au plus sur une ligne, sans < ni >, ou laissez-le vide
 write an email such as ana@example.com, or leave it empty	écrivez un e-mail comme ana@example.com, ou laissez vide
 a touch's flow	le parcours d'une étape modifiée
 a touch names {}, which is none of its flows	une étape modifiée nomme {}, qui n'est aucun de ses parcours

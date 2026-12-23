@@ -99,6 +99,7 @@ mod settings;
 mod settling;
 mod sharing;
 mod showing;
+mod signing;
 mod snippet;
 mod spaces;
 mod spawning;

@@ -15,6 +15,7 @@ use crate::projects::{Project, Projects, checked};
 use crate::roster::Roster;
 use crate::runner::{Ended, Heed, Runner};
 use crate::sharing::Sharing;
+use crate::signing::Known;
 use crate::spaces::Spaces;
 use crate::spending::Shelf;
 use crate::store::{Listeners, Store, Writer};
@@ -97,6 +98,7 @@ fn delivering(home: PathBuf, http: &Arc<dyn Http>) -> Delivery {
         tracker: Tracker::new(Arc::clone(http)),
         home,
         following: Following::default(),
+        server: Known::default(),
     }
 }
 

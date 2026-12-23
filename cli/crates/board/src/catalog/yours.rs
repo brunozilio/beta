@@ -148,6 +148,20 @@ pub const ALL: &[Action] = &[
         &[],
     ),
     tool(
+        "PUT /api/github/author",
+        "set_commit_author",
+        LINKS,
+        "Change the name and the email that sign the commits of the person's tasks.",
+        &[
+            must(
+                "name",
+                Kind::Text,
+                "Up to 64 characters; empty for the account's",
+            ),
+            must("email", Kind::Text, "The email, or empty for the account's"),
+        ],
+    ),
+    tool(
         "GET /api/github/repos",
         "list_repositories",
         LOOKS,
