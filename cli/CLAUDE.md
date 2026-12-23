@@ -37,7 +37,7 @@ A plugin in a repository of its own takes the crates of `cli/` (`plugin`, `built
   `error` the refused and failed ones with what came back, `info` one line per exchange (method, address, status, time), `debug` also the headers and the first 4 KB of each answer.
   Values of credential headers, cookies, secret query and form fields and secret JSON keys are written `[hidden]`;
   a `debug` log still holds what the model answered, so delete it when done.
-- `.github/workflows/release.yml` (the repository's, its only workflow) builds, for a tag, this program for Linux musl `x86_64` alone and attaches its `.tar.gz`, with `cli/README.md`, to the GitHub release;
+- `.github/workflows/release.yml` (the repository's) builds, for a tag, this program for Linux musl `x86_64` alone and attaches its `.tar.gz`, with `cli/README.md`, to the GitHub release;
   it runs no check. The browser tests that run the extension as installed against the hub (`crates/browser/src/host/serve/tests/extension.rs`) need Node 22 and are skipped without it.
 
 ## Brand
