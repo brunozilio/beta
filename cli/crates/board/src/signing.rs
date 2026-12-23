@@ -2,17 +2,19 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::flow::Flow;
 use crate::hub;
-use crate::machine::Programs;
 use crate::owners::Owner;
 use crate::routes::{Call, Refused, refuse};
 use crate::store::{private_folder, write_whole};
 use crate::tasks::{path_of, trees_of};
-use crate::value::{object, said, string, text};
+use crate::value::{object, said, set, string, text};
 use json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
 use toolbox::worktree::linked;
+
+mod known;
+
+pub use known::{Account, Known};
 
 const WRITTEN: &str = "author.json";
 const OWN: &str = "config.worktree";
@@ -23,27 +25,6 @@ const LONGEST: usize = 64;
 pub struct Author {
     pub name: String,
     pub email: String,
-}
-
-#[derive(Default)]
-pub struct Known(Mutex<Option<Value>>);
-
-impl Known {
-    fn kept(&self) -> Option<Value> {
-        let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        kept.clone()
-    }
-
-    pub fn renewed(&self, programs: &Programs) -> Option<Value> {
-        let found = hub::user(programs).ok()?;
-        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        *kept = Some(found.clone());
-        Some(found)
-    }
-
-    fn found(&self, programs: &Programs) -> Option<Value> {
-        self.kept().or_else(|| self.renewed(programs))
-    }
 }
 
 impl Author {
@@ -92,20 +73,28 @@ fn file(home: &Path, owner: &Owner) -> PathBuf {
     hub::folder(home, owner).join(WRITTEN)
 }
 
-fn written(home: &Path, owner: &Owner) -> Author {
+fn written(home: &Path, owner: &Owner, account: impl FnOnce() -> Account) -> Author {
     let read = fs::read_to_string(file(home, owner)).ok();
     let read = read.and_then(|read| json::parse(&read).ok());
+    let same = |read: &Value| match account() {
+        Account::In(who) => said(who.get("id")) == text(read, "account"),
+        Account::Out => false,
+        Account::Unsure => true,
+    };
+    let read = read.filter(same);
     read.map_or_else(Author::default, |read| Author {
         name: text(&read, "name").to_string(),
         email: text(&read, "email").to_string(),
     })
 }
 
-fn write(home: &Path, owner: &Owner, author: &Author) -> Result<(), String> {
+fn write(home: &Path, owner: &Owner, (author, who): (&Author, &Value)) -> Result<(), String> {
     let at = file(home, owner);
     if *author != Author::default() {
         private_folder(&hub::folder(home, owner))?;
-        return write_whole(&at, &author.value().to_json());
+        let mut kept = author.value();
+        set(&mut kept, "account", string(said(who.get("id"))));
+        return write_whole(&at, &kept.to_json());
     }
     match at.exists() {
         true => {
@@ -117,7 +106,8 @@ fn write(home: &Path, owner: &Owner, author: &Author) -> Result<(), String> {
 
 pub fn own(home: &Path, owner: &Owner) -> Option<Author> {
     let who = hub::who(home, owner)?;
-    Some(written(home, owner).or(Author::of(&who)))
+    let usual = Author::of(&who);
+    Some(written(home, owner, || Account::In(who)).or(usual))
 }
 
 fn asked(body: &Value) -> Result<Author, Refused> {
@@ -145,14 +135,31 @@ impl Flow {
         };
         let git = read("user.name").zip(read("user.email"));
         let git = git.map(|(name, email)| Author { name, email });
-        let github = || self.delivery.server.found(&self.programs);
-        git.or_else(|| github().as_ref().map(Author::of))
+        git.or_else(|| match self.delivery.server.found(&self.programs) {
+            Account::In(who) => Some(Author::of(&who)),
+            Account::Out | Account::Unsure => None,
+        })
+    }
+
+    pub(crate) fn own_account(&self, owner: &Owner) -> Option<Value> {
+        let who = || hub::who(&self.delivery.home, owner);
+        (!owner.runs_it).then(who).flatten()
+    }
+
+    fn account(&self, owner: &Owner, server: impl FnOnce() -> Account) -> Account {
+        match self.own_account(owner) {
+            Some(who) => Account::In(who),
+            None if owner.manages => server(),
+            None => Account::Out,
+        }
+    }
+
+    pub(crate) fn account_now(&self, owner: &Owner) -> Account {
+        self.account(owner, || self.delivery.server.renewed(&self.programs))
     }
 
     fn unwritten(&self, owner: Option<&Owner>) -> Author {
-        let own = owner
-            .filter(|owner| !owner.runs_it)
-            .and_then(|owner| hub::who(&self.delivery.home, owner));
+        let own = owner.and_then(|owner| self.own_account(owner));
         let served = owner.is_none_or(|owner| owner.manages);
         own.as_ref()
             .map(Author::of)
@@ -161,7 +168,11 @@ impl Flow {
     }
 
     pub(crate) fn author(&self, owner: Option<&Owner>) -> Author {
-        let written = owner.map(|owner| written(&self.delivery.home, owner));
+        let server = || self.delivery.server.found(&self.programs);
+        let written = owner.map(|owner| {
+            let account = || self.account(owner, server);
+            written(&self.delivery.home, owner, account)
+        });
         match written {
             Some(whole) if !whole.name.is_empty() && !whole.email.is_empty() => whole,
             some => some.unwrap_or_default().or(self.unwritten(owner)),
@@ -212,13 +223,11 @@ impl Board {
     pub(crate) fn authored(&self, call: &Call, owner: &Owner) -> Result<(), Refused> {
         let author = asked(&call.body)?;
         let flow = &self.flow;
-        let home = &flow.delivery.home;
-        let own = !owner.runs_it && hub::who(home, owner).is_some();
-        let server = || owner.manages && flow.delivery.server.found(&flow.programs).is_some();
-        if !own && !server() {
+        let Account::In(who) = flow.account_now(owner) else {
             return Err(refuse(400, "connect your GitHub first"));
-        }
-        write(home, owner, &author.beyond(&flow.unwritten(Some(owner))))?;
+        };
+        let author = author.beyond(&flow.unwritten(Some(owner)));
+        write(&flow.delivery.home, owner, (&author, &who))?;
         Ok(())
     }
 }

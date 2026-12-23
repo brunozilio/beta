@@ -1,4 +1,4 @@
-use super::{Author, own};
+use super::{Account, Author, own};
 use crate::board::Asked;
 use crate::card::Card;
 use crate::hub;
@@ -16,10 +16,14 @@ use std::io::Write;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$DIR/log"
-[ "$*" = "api user" ] && cat "$DIR/server.json" 2>/dev/null
+case "$*" in
+  "api user") cat "$DIR/server.json" 2>/dev/null || { cat "$DIR/why" >&2; exit 1; } ;;
+  "auth token --hostname github.com") [ -f "$DIR/token" ] ;;
+esac
 "##;
 const SERVER: &str = r#"{"login":"boss","name":"Boss","id":1}"#;
 const ANA: &str = r#"{"login":"ana","name":"Ana","id":7}"#;
@@ -276,7 +280,7 @@ fn the_author_is_written_put_back_and_never_told_to_the_audit() {
     assert_eq!(own(&home, &owner).unwrap().name, "Ana Lima");
     let file = hub::folder(&home, &owner).join("author.json");
     let written = fs::read_to_string(&file).unwrap();
-    assert_eq!(written, r#"{"name":"Ana Lima","email":""}"#);
+    assert_eq!(written, r#"{"name":"Ana Lima","email":"","account":"7"}"#);
     let long = format!(r#"{{"name":"{}","email":""}}"#, "a".repeat(65));
     for wrong in [
         r#"{"name":"Ana <x>","email":""}"#,
@@ -307,6 +311,82 @@ fn what_was_written_goes_away_with_the_github_it_was_written_for() {
     assert_eq!(told.get("author"), Some(&Value::Null));
     bench.connects(&ana);
     assert_eq!(bench.author(&ana), HERS);
+}
+
+#[test]
+fn a_github_that_left_the_server_signs_nothing_and_lets_nobody_write() {
+    let bench = bench("signing-left");
+    let owner = person("root", Role::Owner);
+    let body = r#"{"name":"Root","email":"root@example.com"}"#;
+    for (at, why) in ["run gh auth login", "gh: Bad credentials (HTTP 401)"]
+        .iter()
+        .enumerate()
+    {
+        bench.folder.write("server.json", SERVER);
+        assert_eq!(bench.call(&owner, (WRITES, body)).0, 200);
+        assert_eq!(bench.author(&owner), "Root <root@example.com>");
+        fs::remove_file(bench.folder.0.join("server.json")).unwrap();
+        bench.folder.write("why", why);
+        if at == 1 {
+            bench.folder.write("token", "");
+        }
+        assert_eq!(bench.call(&owner, (WRITES, body)).0, 400, "{why}");
+        assert_eq!(bench.author(&owner), sys::brand::coauthor(), "{why}");
+    }
+}
+
+#[test]
+fn a_network_that_fails_keeps_the_github_that_was_known() {
+    let bench = bench("signing-network");
+    let owner = person("root", Role::Owner);
+    bench.folder.write("server.json", SERVER);
+    let boss = "Boss <1+boss@users.noreply.github.com>";
+    assert_eq!(bench.author(&owner), boss);
+    fs::remove_file(bench.folder.0.join("server.json")).unwrap();
+    bench.folder.write("token", "");
+    bench
+        .folder
+        .write("why", "error connecting to api.github.com");
+    let (_, told) = bench.call(&owner, ("GET /api/github", ""));
+    assert_eq!(text(&told, "login"), "boss");
+    assert_eq!(bench.author(&owner), boss);
+}
+
+#[test]
+fn another_github_on_the_server_never_signs_with_what_was_written_for_the_first() {
+    let bench = bench("signing-switched");
+    let owner = person("root", Role::Owner);
+    bench.folder.write("server.json", SERVER);
+    let body = r#"{"name":"Root","email":"root@example.com"}"#;
+    assert_eq!(bench.call(&owner, (WRITES, body)).0, 200);
+    bench.folder.write("server.json", ANA);
+    let (_, told) = bench.call(&owner, ("GET /api/github", ""));
+    assert_eq!(text(told.get("author").unwrap(), "name"), "Ana");
+    assert_eq!(bench.author(&owner), HERS);
+}
+
+#[test]
+fn a_server_without_github_is_asked_again_only_after_a_while() {
+    let bench = bench("signing-asked");
+    let owner = person("root", Role::Owner);
+    let asked = || {
+        let log = bench.folder.read("log");
+        log.lines().filter(|line| *line == "gh api user").count()
+    };
+    for _ in 0..3 {
+        assert_eq!(bench.author(&owner), sys::brand::coauthor());
+    }
+    assert_eq!(asked(), 1);
+    bench.folder.write("server.json", SERVER);
+    let flow = &bench.board.flow;
+    let server = &flow.delivery.server;
+    let found = server.found_within(&flow.programs, Duration::ZERO);
+    assert!(matches!(found, Account::In(_)));
+    assert_eq!(asked(), 2);
+    assert_eq!(
+        bench.author(&owner),
+        "Boss <1+boss@users.noreply.github.com>"
+    );
 }
 
 #[test]

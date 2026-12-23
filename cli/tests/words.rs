@@ -352,7 +352,7 @@ const NOT_A_SENTENCE: [&str; 17] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 44] = [
+const FOR_OTHERS: [&str; 45] = [
     "could not read Username",
     "update start",
     "{} cloud update",
@@ -391,6 +391,7 @@ const FOR_OTHERS: [&str; 44] = [
     "accept edits",
     "!gh auth git-credential",
     "unknown flag",
+    "HTTP 401",
     ": no answer",
     "data: {}\n\n",
     ": open\n\n",

@@ -1,11 +1,11 @@
 use crate::board::Board;
 use crate::card::Card;
-use crate::delivery::Delivery;
 use crate::flow::Flow;
 use crate::hub;
 use crate::machine::Programs;
 use crate::owners::Owner;
 use crate::routes::{Call, Told, refuse};
+use crate::signing::Account;
 use crate::value::{object, set, string, text};
 use json::Value;
 
@@ -29,12 +29,13 @@ impl Flow {
 
 impl Board {
     fn github_state(&self, owner: &Owner) -> Value {
-        let Delivery { home, server, .. } = &*self.flow.delivery;
-        let own = hub::who(home, owner).filter(|_| !owner.runs_it);
-        let from = if own.is_some() { "own" } else { "server" };
-        let served = || server.renewed(&self.flow.programs);
-        let who = own.or_else(|| owner.manages.then(served).flatten());
-        let login = who.as_ref().map_or("", |who| text(who, "login"));
+        let own = self.flow.own_account(owner).is_some();
+        let from = if own { "own" } else { "server" };
+        let account = self.flow.account_now(owner);
+        let login = match &account {
+            Account::In(who) => text(who, "login"),
+            Account::Out | Account::Unsure => "",
+        };
         let author = match login.is_empty() {
             true => Value::Null,
             false => self.flow.author(Some(owner)).value(),
