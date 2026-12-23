@@ -55,6 +55,9 @@ Discard unsaved changes?	Scartare le modifiche non salvate?
 Disconnect	Disconnetti
 Disk	Disco
 Disk could not be read	Disco non leggibile
+Waiting for disk space	In attesa di spazio su disco
+Tasks wait for disk space	Le attività attendono spazio su disco
+cleared the build files of	ha pulito la compilazione di
 Don't wait	Non aspettare
 Done|button	Fatto
 Done|column	Fatto

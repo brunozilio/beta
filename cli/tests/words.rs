@@ -354,7 +354,7 @@ const NOT_A_SENTENCE: [&str; 19] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 46] = [
+const FOR_OTHERS: [&str; 48] = [
     "Something went wrong while executing your query",
     "Base branch was modified",
     "could not read Username",
@@ -382,6 +382,8 @@ const FOR_OTHERS: [&str; 46] = [
     "task priority",
     "task result",
     "pull request merged",
+    "build clear",
+    "Signature: 8a477f597d28d172789f06886806bc55",
     "pull request open",
     "pull request push",
     "In Review",
