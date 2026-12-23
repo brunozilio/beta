@@ -1,4 +1,3 @@
-use crate::audit;
 use crate::board::Board;
 use crate::bounds;
 use crate::card::{COLUMNS, Card, EFFORTS};
@@ -113,23 +112,13 @@ impl Board {
         ]))
     }
 
-    fn audited(&self, call: &Call) -> Told {
-        let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
-        let filter = audit::Filter::asked(call.query).map_err(|why| refuse(400, &why))?;
-        if asked(call.query, "counts").is_some() {
-            let spans = audit::Spans::asked(call.query).map_err(|why| refuse(400, &why))?;
-            return Ok(audit::counts(&self.ledger, &file, (&filter, &spans))?);
-        }
-        let before = asked(call.query, "before").and_then(|at| at.parse().ok());
-        Ok(audit::page(&self.ledger, &file, (before, &filter))?)
-    }
-
     pub(crate) fn call(&self, call: &Call) -> Told {
         match call.route {
             "GET /api/words" => Ok(self.spoken(call)),
             "GET /api/state" => Ok(self.state(call.person)?),
             "POST /api/cards" => self.made(call),
             "GET /api/audit" => self.audited(call),
+            "GET /api/usage" => self.spending(call),
             "GET /api/spaces" => {
                 let fresh = asked(call.query, "fresh").is_some();
                 Ok(self.spaces.all(&self.settings(), fresh))
@@ -137,6 +126,8 @@ impl Board {
             "GET /api/accounts" | "GET /api/permissions" | "PUT /api/permissions" => {
                 self.own_call(call)
             }
+            "GET /api/server/usage" => self.measured(call.person),
+            route if route.contains("/api/server") => self.server_call(call),
             "GET /api/people" | "PUT /api/people" | "POST /api/people" => self.people_call(call),
             route if route.contains("/api/profile") => self.profile_call(call),
             route if route.contains("/api/github") => self.github_call(call),

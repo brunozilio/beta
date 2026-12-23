@@ -20,7 +20,7 @@ pub mod turn;
 pub mod workflow;
 
 pub use choose::{Choosing, Models, Offered, Pick};
-pub use credentials::{Credentials, Instance};
+pub use credentials::{Credentials, Instance, Renew, Renewal};
 pub use cut::cut;
 pub use estimate::estimate;
 pub use event::{CacheWrites, Event, Frame, Framing, Kind, Refusal, State, StopReason, Usage};

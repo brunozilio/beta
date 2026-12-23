@@ -37,6 +37,11 @@ fn a_task_is_told_briefly_with_what_it_waits_for() {
     let brief = shapes::brief(&card);
     assert!(brief.get("items").is_none() && brief.get("plan").is_none());
     assert_eq!(whole(&list(&brief, "waitingFor")[0], "asked"), Some(2));
+    assert!(brief.get("queue").is_none());
+    let queued = read(r#"{"id":"1","items":[],"lane":{"text":"long words","place":2}}"#);
+    let told = shapes::brief(&queued);
+    assert_eq!(whole(&told, "queue"), Some(2));
+    assert!(!told.to_json().contains("long words"));
     let whole_task = shapes::whole(&card, (None, 1));
     assert_eq!(list(&whole_task, "conversation").len(), 1);
     assert_eq!(whole(&whole_task, "before"), Some(1));

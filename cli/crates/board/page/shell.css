@@ -193,3 +193,19 @@
 .sel-num { flex: none; width: 10px; font-size: var(--type-small); text-align: center; font-variant-numeric: tabular-nums; color: var(--mark); }
 .sel-icon .card-face.small { width: 18px; height: 18px; }
 .sel-icon .sq-badge { width: 18px; height: 18px; font-size: 10px; }
+.lock { position: fixed; inset: 0; z-index: 960; display: grid; place-items: center; padding: 20px; background: color-mix(in srgb, var(--bg-page) 86%, transparent); outline: 0; }
+.lock-in { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.lock-in .working-mark { transform: scale(2); margin-bottom: 8px; }
+.lock-in strong { font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -0.015em; }
+.lock-in p { min-height: 20px; margin: 0; color: var(--text-2); }
+.lock-line { position: fixed; inset: 0 0 auto 0; z-index: 700; box-sizing: border-box; display: flex; align-items: center; gap: 12px; height: var(--lock-h); padding: 6px 12px 6px 20px; background: var(--bg-selected); border-bottom: 1px solid var(--ring-strong); color: var(--text-2); }
+.lock-line p { flex: 1; min-width: 0; margin: 0; text-wrap: pretty; }
+.lock-line strong { font-weight: 600; color: var(--text); }
+.lock-acts { flex: none; display: flex; gap: 8px; }
+.has-line { --lock-h: 48px; }
+.has-line body { box-sizing: border-box; padding-top: var(--lock-h); }
+.has-line #app { box-sizing: border-box; height: calc(100dvh - var(--lock-h)); }
+#app [data-held] { opacity: 0.45; pointer-events: none; }
+#app [data-held] [data-held] { opacity: 1; }
+@media (max-width: 720px) { .has-line { --lock-h: 104px; } .lock-line { flex-wrap: wrap; align-content: center; gap: 4px 10px; padding: 6px 12px; font-size: var(--type-meta); } .lock-line .lock-acts { width: 100%; justify-content: flex-end; } }
+@media (prefers-reduced-motion: no-preference) { .lock { animation: fade 200ms var(--ease-out); } }

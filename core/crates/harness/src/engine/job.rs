@@ -95,6 +95,7 @@ impl Engine<'_> {
         let job = Job {
             link: Link {
                 provider: account.provider(),
+                credentials: self.parts.found(account.id())?.credentials.as_ref(),
                 ctx: &ctx,
                 model,
                 shape: shaping.as_ref().map(|shaping| shaping as &dyn Shape),

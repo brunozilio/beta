@@ -3,7 +3,7 @@ use crate::tools::connector::grant::{self, Grant};
 use crate::tools::connector::mcp::union;
 use crate::tools::connector::oauth;
 use sdk::ToolCtx;
-use sdk::ports::Http;
+use sdk::ports::{Http, Vault};
 
 pub fn listing(services: &[Service]) -> String {
     if services.is_empty() {
@@ -39,15 +39,74 @@ fn kept(
     fresh: Grant,
 ) -> Result<(), String> {
     grant::renew(ctx.vault, &service.name, &fresh)?;
+    known(services, service, fresh);
+    Ok(())
+}
+
+fn known(services: &Shared, service: &mut Service, fresh: Grant) {
     service.grant = Some(fresh);
     let mut all = services.held();
     if let Some(found) = all.iter_mut().find(|each| each.name == service.name) {
         *found = service.clone();
     }
-    Ok(())
 }
 
-pub fn fresh(http: &dyn Http, service: &Service, now: i64) -> Result<Option<Grant>, String> {
+fn due(service: &Service, now: i64) -> bool {
+    match &service.grant {
+        Some(held) if service.machine.is_some() => {
+            held.access.is_empty() || grant::ended(held, now)
+        }
+        Some(held) => grant::stale(held, now),
+        None => service.machine.is_some(),
+    }
+}
+
+fn settled(
+    (http, vault): (&dyn Http, &dyn Vault),
+    service: &Service,
+    now: i64,
+) -> Result<Option<Grant>, String> {
+    let other = |held: &Option<Grant>| {
+        let kept = grant::of(vault, &service.name).ok().flatten()?;
+        let same = held.as_ref().is_some_and(|held| held.access == kept.access);
+        (!same && !kept.access.is_empty()).then_some(kept)
+    };
+    let mut service = service.clone();
+    if let Some(kept) = other(&service.grant) {
+        service.grant = Some(kept);
+        if !due(&service, now) {
+            return Ok(service.grant);
+        }
+    }
+    match fresh(http, &service, now) {
+        Ok(Some(renewed)) => {
+            grant::renew(vault, &service.name, &renewed)?;
+            Ok(Some(renewed))
+        }
+        Err(why) => match other(&service.grant).filter(|kept| !grant::ended(kept, now)) {
+            Some(kept) => Ok(Some(kept)),
+            None => Err(why),
+        },
+        none => none,
+    }
+}
+
+pub fn renewed(
+    (http, vault): (&dyn Http, &dyn Vault),
+    service: &Service,
+    now: i64,
+) -> Result<Option<Grant>, String> {
+    if !due(service, now) {
+        return Ok(None);
+    }
+    let mut done = Ok(None);
+    vault.alone(&service.name, &mut || {
+        done = settled((http, vault), service, now);
+    })?;
+    done
+}
+
+fn fresh(http: &dyn Http, service: &Service, now: i64) -> Result<Option<Grant>, String> {
     let held = service.grant.clone().unwrap_or_default();
     if let Some(machine) = &service.machine {
         if !held.access.is_empty() && !grant::ended(&held, now) {
@@ -79,8 +138,8 @@ pub fn current(
     if service.headers.is_err() {
         return Ok(service);
     }
-    if let Some(renewed) = fresh(ctx.http, &service, ctx.clock.now_ms())? {
-        kept(ctx, services, &mut service, renewed)?;
+    if let Some(renewed) = renewed((ctx.http, ctx.vault), &service, ctx.clock.now_ms())? {
+        known(services, &mut service, renewed);
     }
     Ok(service)
 }

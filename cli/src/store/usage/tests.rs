@@ -1,7 +1,10 @@
 use super::{stop, usage};
 use crate::metrics::Stop;
+use crate::store::Personal;
 use crate::store::tests::{Fired, store};
 use sdk::hook::{Ending, Event, Hook};
+use sdk::ports::Files;
+use sdk::spend::Call;
 use testkit::{Memory, said};
 
 fn hook<'h>(hooks: &'h [Box<dyn Hook>], event: &str) -> &'h dyn Hook {
@@ -25,7 +28,7 @@ fn a_turn_stops_as_its_ending_and_its_last_marked_line_say() {
 #[test]
 fn a_session_is_listed_in_its_folder_from_its_first_saved_message() {
     let files = Memory::default();
-    let hooks = usage("/home");
+    let hooks = usage("/home", None);
     let fired = Fired::new(&files, "0001-a", "/work");
     let messages = [said("a long first turn")];
     let event = Event::MessagesAppended {
@@ -44,7 +47,7 @@ fn a_session_is_listed_in_its_folder_from_its_first_saved_message() {
 #[test]
 fn a_helper_working_in_another_folder_does_not_move_the_session() {
     let files = Memory::default();
-    let hooks = usage("/home");
+    let hooks = usage("/home", None);
     let mut fired = Fired::new(&files, "0001-a", "/elsewhere");
     fired.main = false;
     let messages = [said("x")];
@@ -58,7 +61,7 @@ fn a_helper_working_in_another_folder_does_not_move_the_session() {
 #[test]
 fn a_folder_added_in_one_session_is_not_recorded_in_the_next() {
     let files = Memory::default();
-    let hooks = usage("/home");
+    let hooks = usage("/home", None);
     let first = Fired::new(&files, "0001-a", "/work");
     first.run(
         hook(&hooks, "FolderAdded"),
@@ -76,4 +79,54 @@ fn a_folder_added_in_one_session_is_not_recorded_in_the_next() {
     second.run(hook(&hooks, "TurnEnd"), &ended);
     assert!(store(&files).folders("0002-b").is_empty());
     assert_eq!(store(&files).placed("0002-b").as_deref(), Some("/work"));
+}
+
+fn call(model: &str) -> Call {
+    Call {
+        part: "main".into(),
+        model: model.into(),
+        at: 7,
+        took: 0,
+        usage: sdk::Usage::default(),
+        cost: Some(0.5),
+        task: None,
+    }
+}
+
+fn lines(files: &Memory, person: Option<&Personal>, model: &str) -> String {
+    let hooks = usage("/home", person);
+    let fired = Fired::new(files, "0001-a", "/work");
+    let call = call(model);
+    let event = Event::PostModelCall {
+        call: &call,
+        label: "main",
+        model: "m",
+        reply: &said("x"),
+        stop: sdk::StopReason::EndTurn,
+    };
+    fired.run(hook(&hooks, "PostModelCall"), &event);
+    files.read("/home/sessions/0001-a.usage").unwrap()
+}
+
+#[test]
+fn a_call_says_whose_account_it_ran_on_and_for_whom() {
+    let files = Memory::default();
+    let own = r#"{"providers":{"claude":{"method":"oauth"}}}"#;
+    files.write("/own/config.json", own).unwrap();
+    assert!(lines(&files, None, "claude:m").ends_with("\"from\":\"server\"}\n"));
+    let ana = Personal {
+        id: "ana".into(),
+        folder: "/own".into(),
+        ..Personal::default()
+    };
+    let told = lines(&files, Some(&ana), "claude:m");
+    assert!(
+        told.ends_with("\"from\":\"own\",\"by\":\"ana\"}\n"),
+        "{told}"
+    );
+    let told = lines(&files, Some(&ana), "kiro:m");
+    assert!(
+        told.ends_with("\"from\":\"server\",\"by\":\"ana\"}\n"),
+        "{told}"
+    );
 }

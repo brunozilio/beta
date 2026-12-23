@@ -3,6 +3,7 @@ mod browsers;
 mod company;
 mod directory;
 mod documents;
+mod gauges;
 mod idp;
 mod kept;
 mod ledger;
@@ -10,6 +11,7 @@ mod pages;
 mod people;
 mod settings;
 mod site;
+mod updates;
 
 pub use board::lends;
 pub use pages::Paged;

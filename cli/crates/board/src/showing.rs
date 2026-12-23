@@ -13,7 +13,7 @@ pub(crate) use cutting::left_out;
 mod frames;
 pub(crate) use frames::EXIT;
 mod noting;
-pub(crate) use noting::MEMORY;
+pub(crate) use noting::{MEMORY, marked as marked_note};
 mod told;
 
 const ENGLISH: &str = "en";

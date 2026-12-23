@@ -13,6 +13,7 @@ const card = (state) => ({ state, title: "Cart", pull: { state: "OPEN", checks: 
 test("an agent that works or waits holds the next step back, saying which", () => {
   assert.equal(agentBusy(card("idle")), "");
   assert.equal(agentBusy({ ...card("idle"), fixing: { what: "conflict" } }), "Wait for the agent to finish");
+  assert.equal(agentBusy({ ...card("idle"), fixing: { what: "conflict" }, lane: { place: 1 } }), "");
   assert.equal(agentBusy(card("running")), "Wait for the agent to finish");
   assert.equal(agentBusy(card("waiting")), "Answer the agent first");
 });

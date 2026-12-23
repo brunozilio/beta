@@ -165,13 +165,13 @@ const ALL = { approve: true, drive: true, manage: true };
 const pages = (may) => groupsOf(may).map((group) => group.pages.map((page) => page.id));
 
 test("the menu has a part for you and one for everyone, which only an administrator sees", () => {
-  assert.deepEqual(pages(ALL), [["home"], ["profile", "accounts", "apps", "browser"], ["people", "signin", "activity"]]);
-  assert.deepEqual(pages({ drive: true }), [["home"], ["profile", "accounts", "apps", "browser"]]);
-  assert.deepEqual(pages({}), [["home"], ["profile", "apps"]]);
+  assert.deepEqual(pages(ALL), [["home"], ["profile", "accounts", "usage", "apps", "browser"], ["people", "signin", "server", "activity"]]);
+  assert.deepEqual(pages({ drive: true }), [["home"], ["profile", "accounts", "usage", "apps", "browser"]]);
+  assert.deepEqual(pages({}), [["home"], ["profile", "usage", "apps"]]);
 });
 
 test("every address Settings ever had opens the page that holds it now, or the overview", () => {
-  const moved = { account: "profile", accounts: "accounts", models: "accounts", connectors: "accounts", server: "accounts", users: "people", permissions: "people", audit: "activity", activity: "activity", gone: "home", "": "home" };
+  const moved = { account: "profile", accounts: "accounts", models: "accounts", connectors: "accounts", server: "server", users: "people", permissions: "people", audit: "activity", activity: "activity", gone: "home", "": "home" };
   for (const [old, now] of Object.entries(moved)) assert.equal(pageAt(ALL, old).id, now, old);
   assert.equal(pageAt({ drive: true }, "audit").id, "home");
   assert.deepEqual(readSettings("#/settings/activity?who=ana"), ["activity"]);

@@ -17,6 +17,7 @@ pub(super) fn told(agents: &Agents, hello: &Value) -> Option<Value> {
             agents.router.dismiss(text(hello, "person"));
             object(vec![("type", string("dismissed"))])
         }
+        "update" => web::updated(agents.web.as_ref(), hello, agents.router.working()),
         "web" => web::answered(agents.web.as_ref(), hello),
         "page" => answered(agents.pages.as_ref(), hello),
         "phones" => phones(&agents.gate, hello),

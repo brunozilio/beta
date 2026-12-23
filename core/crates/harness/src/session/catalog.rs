@@ -1,6 +1,7 @@
 use super::Host;
 use crate::engine::ctx;
-use sdk::{Config, Ctx, Instance, Kind, Model, Provider, Refused};
+use runtime::{Renewals, unkept};
+use sdk::{Config, Ctx, Instance, Kind, Model, Provider, Refused, Show};
 
 const PAGES: usize = 20;
 
@@ -25,29 +26,34 @@ pub(crate) fn catalog(
 ) -> Result<Vec<Model>, String> {
     let provider = instance.provider.as_ref();
     let ctx = ctx(host, &instance.settings);
-    let unlisted = match pages(provider, host, &ctx, config) {
-        Ok(models) => return Ok(models),
-        Err(unlisted) => unlisted,
-    };
-    if !unlisted.renewable || !renewed(provider, &ctx, config)? {
-        return Err(unlisted.message);
-    }
-    pages(provider, host, &ctx, config).map_err(|unlisted| unlisted.message)
+    signed((instance, host, &ctx), config, |config| {
+        pages(provider, host, &ctx, config)
+    })
 }
 
-pub(super) fn renewed(
-    provider: &dyn Provider,
-    ctx: &Ctx,
+pub(super) fn signed<T>(
+    (instance, host, ctx): (&Instance, &Host, &Ctx),
     config: &mut Config,
-) -> Result<bool, String> {
-    let Some(previous) = &config.auth else {
-        return Ok(false);
-    };
-    let tokens = runtime::renewed(provider, ctx, previous).map_err(|error| {
-        format!("the sign-in expired and could not be renewed ({error}); sign in again")
-    })?;
-    config.auth = Some(tokens);
-    Ok(true)
+    ask: impl Fn(&Config) -> Result<T, Unlisted>,
+) -> Result<T, String> {
+    let mut renewals = Renewals::default();
+    loop {
+        let unlisted = match ask(config) {
+            Ok(found) => return Ok(found),
+            Err(unlisted) => unlisted,
+        };
+        if !unlisted.renewable || config.auth.is_none() || !renewals.open() {
+            return Err(unlisted.message);
+        }
+        let from = (instance.provider.as_ref(), instance.credentials.as_ref());
+        let renewal = renewals.renew(from, ctx, config).map_err(|error| {
+            format!("the sign-in expired and could not be renewed ({error}); sign in again")
+        })?;
+        if let Some(why) = &renewal.unkept {
+            host.front.show(&Show::Note(&unkept(why)));
+        }
+        *config = renewal.config;
+    }
 }
 
 fn pages(

@@ -34,6 +34,7 @@ impl Engine<'_> {
         let shaping = self.shaping(seat);
         let link = Link {
             provider: account.provider(),
+            credentials: self.parts.found(account.id())?.credentials.as_ref(),
             ctx: &ctx,
             model,
             shape: shaping.as_ref().map(|shaping| shaping as &dyn Shape),

@@ -41,8 +41,12 @@ pub(crate) fn expanded(home: &str, root: &str, path: &str) -> Option<String> {
     Some(resolve(root, &path))
 }
 
-pub(crate) fn scratch(path: &str) -> bool {
+pub(super) fn scratch(path: &str) -> bool {
     SCRATCH.iter().any(|folder| within(folder, path))
+}
+
+pub(crate) fn apart(root: &str, path: &str) -> bool {
+    scratch(path) && !within(root, path)
 }
 
 pub(super) fn within(folder: &str, path: &str) -> bool {
