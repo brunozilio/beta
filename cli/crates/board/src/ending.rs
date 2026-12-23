@@ -1,3 +1,4 @@
+use crate::agents::CARRIED;
 use crate::card::{Card, LEFT, spoken};
 use crate::dialogs::{message, said_back};
 use crate::drawing;
@@ -193,7 +194,7 @@ impl Runner {
             if let Some(session) = &ended.folded.session {
                 card.say("session", session);
             }
-            let fine = ok || commanded(&ended.line);
+            let fine = ok || (commanded(&ended.line) && ended.line != CARRIED);
             let state = match (more, fine) {
                 (true, _) => "running",
                 (false, true) => "idle",

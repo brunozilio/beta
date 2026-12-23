@@ -86,6 +86,10 @@ while IFS= read -r line; do
       said '{"type":"log","id":'"$id"',"first":0,"from":0,"end":4,"text":"one!"}' ;;
     *'"type":"end"'*) said '{"type":"job","id":"bg_1","command":"make","exit":-1,"tail":"one!"}' ;;
     *'"type":"console"'*) said '{"type":"done","ok":true}' ;;
+    *collapse*)
+      said '{"type":"done","ok":true}'
+      said '{"type":"carrying","thread":"explore-1"}'
+      said '{"type":"done","line":"/agent","ok":false}' ;;
     *reawaken*)
       said '{"type":"done","ok":true}'
       said '{"type":"carrying","thread":"explore-1"}'

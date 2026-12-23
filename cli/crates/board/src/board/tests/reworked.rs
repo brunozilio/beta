@@ -171,6 +171,13 @@ fn a_background_agent_that_changes_a_done_task_with_no_pull_request_takes_it_to_
 }
 
 #[test]
+fn a_background_agent_that_fails_leaves_the_task_in_build() {
+    let task = Task::delivered("reworked-carried-failed");
+    task.told("/collapse");
+    task.reaches("working", "failed");
+}
+
+#[test]
 fn a_command_moves_nothing() {
     let task = Task::delivered("reworked-command");
     task.told("/dawdle");
