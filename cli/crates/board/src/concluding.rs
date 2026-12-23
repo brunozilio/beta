@@ -10,7 +10,7 @@ use crate::machine::Programs;
 use crate::opinion::{cleared, print};
 use crate::owing::{READING, owe};
 use crate::pulls;
-use crate::reviewing::{DONE, FAILED, PRINT, SEEN, gated, opens, tell, told};
+use crate::reviewing::{DONE, FAILED, MOVED, PRINT, SEEN, gated, opens, tell, told};
 use crate::tasks::{self, home_of, path_of, trees_of};
 use crate::titles;
 use crate::value::{cut, holds, list, object, set, text, whole};
@@ -44,13 +44,13 @@ pub fn skipped(card: &Card) -> bool {
     alone(card) && !over(card)
 }
 
-fn read(card: &Card) -> bool {
+pub fn read(card: &Card) -> bool {
     let print = told(card, PRINT);
     !print.is_empty() && (told(card, DONE) == print || cleared(card))
 }
 
 pub fn publishable(card: &Card) -> bool {
-    !alone(card) || card.is("column", "done") || read(card)
+    !alone(card)
 }
 
 pub fn over(card: &Card) -> bool {
@@ -186,6 +186,11 @@ impl Flow {
             return Ok(());
         }
         let done = self.delivery.deliver(self, id, &built(&card));
+        if done.as_ref().is_err_and(|why| why == MOVED) {
+            self.store
+                .changed((id, false), |card| owe(card, READING, object(Vec::new())));
+            return Ok(());
+        }
         self.store.change(id, |card| {
             let why = match &done {
                 Err(why) => why,
@@ -203,7 +208,10 @@ impl Flow {
         };
         self.store.put(id);
         self.background(id, move |flow, id| {
-            if flow.card(id).is_ok_and(|card| publishable(&card)) {
+            if flow
+                .card(id)
+                .is_ok_and(|card| publishable(&card) || read(&card))
+            {
                 let _ = flow.opens_pulls(id);
             }
             flow.paid(id, &which);

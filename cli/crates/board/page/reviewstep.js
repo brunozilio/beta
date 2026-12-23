@@ -7,15 +7,15 @@ export const SETTLE = 500;
 const REVIEWING = ["mark", "next", "view"];
 
 export function nextOf({ card, may, done, all, clustered, here }) {
-  if (unopened(card) && passed(card)) return { kind: "pull", why: "" };
-  if (card.pull?.state !== "MERGED" && done < all) return { kind: clustered ? (here ? "next" : "mark") : "view", why: "" };
-  return { kind: card.pull ? "pull" : "", why: "" };
+  if (unopened(card) && passed(card)) return { kind: "pull" };
+  if (card.pull?.state !== "MERGED" && done < all) return { kind: clustered ? (here ? "next" : "mark") : "view" };
+  return { kind: card.pull ? "pull" : "" };
 }
 
 export function stepsOf(view) {
   const { card, may, found = 0 } = view;
-  const ends = unopened(card) && !passed(card) && may.approve;
-  return [found > 1 && may.drive ? { kind: "fix", why: "" } : null, ends ? { kind: "finish", why: agentBusy(card) } : null, nextOf(view)].filter((each) => each?.kind);
+  const ends = unopened(card) && !passed(card) && may.approve && !agentBusy(card);
+  return [found > 1 && may.drive ? { kind: "fix" } : null, ends ? { kind: "finish" } : null, nextOf(view)].filter((each) => each?.kind);
 }
 
 const keyOf = (kind) => (REVIEWING.includes(kind) ? "step:review" : `step:${kind}`);
@@ -29,8 +29,8 @@ export function createStep({ onMark, onNext, onView, onFinish, onFix, clock = Da
 
   const settled = (run) => () => clock() - since >= SETTLE && run();
 
-  function actionOf({ kind, why }, { busy, quiet: second }) {
-    const button = (run, ...inside) => h(`button.btn.rv-step-go${second ? ".ghost" : ".primary"}`, { type: "button", "data-focus": keyOf(kind), "aria-disabled": why ? "true" : null, "aria-description": why || null, "data-tip": why || null, "data-side": "top", onclick: () => !why && run() }, ...inside);
+  function actionOf({ kind }, { busy, quiet: second }) {
+    const button = (run, ...inside) => h(`button.btn.rv-step-go${second ? ".ghost" : ".primary"}`, { type: "button", "data-focus": keyOf(kind), onclick: () => run() }, ...inside);
     if (kind === "fix") return button(settled(onFix), busy === "opinion:fixall" ? t("Sending…") : t("Fix all"));
     if (kind === "mark") return button(onMark, t("Mark reviewed"), h("kbd", { "aria-hidden": "true" }, "R"));
     if (kind === "next") return button(onNext, t("Next cluster"));
