@@ -4,11 +4,11 @@ import { columnsOf, droppable, pictures, pullTitle, said, shownPerson, viewOf } 
 import { cardProps, watchCardKeys } from "./cardprops.js";
 import { cardSvg, working } from "./cardglyph.js";
 import { fold, folded } from "./folds.js";
-import { fullOf, lined } from "./lanes.js";
+import { lined } from "./lanes.js";
 import { ofSquad } from "./squad.js";
 import { stageMark } from "./stages.js";
 import { noTasks } from "./starts.js";
-import { lateOf, lateSaid, movedStays, stayed, usualOf } from "./stays.js";
+import { lateOf, lateSaid, movedStays, usualOf } from "./stays.js";
 import { moving } from "./stopping.js";
 import { many, t } from "./words.js";
 
@@ -24,14 +24,6 @@ function glyphOf(card, view) {
     );
   }
   return h(`span.card-glyph.g-${view.glyph}`, {}, cardSvg(view.glyph, view.glyph === "stop" ? 14 : 16));
-}
-
-function summed({ spec, count, needs, usual }) {
-  const full = fullOf(state.lanes, spec.id);
-  const working = full ? `, ${t("Working now")}: ${full}` : "";
-  const waiting = needs ? `, ${many("{} waits on you", "{} wait on you", needs)}` : "";
-  const time = usual ? `, ${t("usually {}", stayed(usual))}` : "";
-  return `${spec.name()}, ${count}${working}${waiting}${time}`;
 }
 
 function viewer() {
@@ -118,19 +110,10 @@ export function mountBoard(root) {
     update();
   }
 
-  function head(given, foldable, shut) {
-    const { spec, count, needs, usual } = given;
-    const full = fullOf(state.lanes, spec.id);
-    const inner = [
-      stageMark(spec.stage),
-      h("span.cname", {}, spec.name()),
-      h("span.column-count", { "aria-hidden": "true", "data-tip": full ? t("Working now") : null }, full || String(count)),
-      usual ? h("span.column-usual", { "aria-hidden": "true", "data-tip": t("Usual time, last 30 days") }, stayed(usual)) : null,
-      needs ? h("span.column-needs", { "aria-hidden": "true", "data-tip": t("Waiting on you") }, cardSvg("wait", 14), String(needs)) : null,
-    ];
+  function head(spec, foldable, shut) {
+    const inner = [stageMark(spec.stage), h("span.cname", {}, spec.name())];
     if (!foldable) return h("h2.column-head", {}, inner);
-    const label = summed(given);
-    return h("h2.column-head", {}, h("button.column-fold", { type: "button", "aria-label": label, "aria-expanded": String(!shut), onclick: () => turn(`column:${spec.id}`, !shut) }, inner, icon(shut ? "left" : "right")));
+    return h("h2.column-head", {}, h("button.column-fold", { type: "button", "aria-label": spec.name(), "aria-expanded": String(!shut), onclick: () => turn(`column:${spec.id}`, !shut) }, inner, icon(shut ? "left" : "right")));
   }
 
   function column(given, times) {
@@ -143,7 +126,7 @@ export function mountBoard(root) {
     const element = h(
       `section.column${shut ? ".shut" : ""}`,
       {
-        "aria-label": summed(given),
+        "aria-label": spec.name(),
         ondragover: (event) => {
           event.preventDefault();
           element.classList.add("over");
@@ -157,7 +140,7 @@ export function mountBoard(root) {
           dropped(event.dataTransfer.getData("text/plain"), spec);
         },
       },
-      head(given, foldable, shut),
+      head(spec, foldable, shut),
       body,
     );
     return element;
@@ -199,7 +182,7 @@ export function mountBoard(root) {
     columns.hidden = empty;
     none.hidden = !empty || state.may.drive;
     const times = usualOf(cards, Date.now());
-    replace(columns, empty ? null : columnsOf(cards, viewer()).map((each) => column({ ...each, usual: times.get(each.spec.id) }, times)));
+    replace(columns, empty ? null : columnsOf(cards, viewer()).map((each) => column(each, times)));
     if (turned) columns.querySelector(".column-fold")?.focus({ preventScroll: true });
     if (held) (columns.querySelector(`.card[data-id="${CSS.escape(held.dataset.id)}"] .${part || "card-open"}`) || columns.querySelector(".shut .column-fold"))?.focus({ preventScroll: true });
     columns.querySelectorAll(".column-body").forEach((body, index) => (body.scrollTop = scroll[index] || 0));

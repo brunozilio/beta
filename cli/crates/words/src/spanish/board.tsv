@@ -218,7 +218,6 @@ Waiting for the extension	Esperando la extensión
 When	Cuándo
 Who	Quién
 Working	Trabajando
-Working now	Trabajando ahora
 Working...	Trabajando...
 Working…	Trabajando…
 Write|tool	Escribir
@@ -626,8 +625,6 @@ Approve the plan	Aprobar el plan
 Answer a question	Responder una pregunta
 Review the changes	Revisar los cambios
 Review +{} −{}	Revisar +{} −{}
-{} waits on you	{} te espera
-{} wait on you	{} te esperan
 Paused|group	En pausa
 Drafts	Borradores
 Fix a bug	Corregir un error
@@ -652,8 +649,6 @@ Second opinion ready	Segunda opinión lista
 {} point fell outside the changes	{} punto quedó fuera de los cambios
 {} points fell outside the changes	{} puntos quedaron fuera de los cambios
 Here {}, usually {}	Aquí hace {}, normal: {}
-usually {}	normal: {}
-Usual time, last 30 days	Tiempo normal, últimos 30 días
 {} left|one	queda {}
 {} left	quedan {}
 Conversation	Conversación

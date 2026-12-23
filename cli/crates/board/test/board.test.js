@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fullOf, lined, placeSaid } from "../page/lanes.js";
+import { lined, placeSaid } from "../page/lanes.js";
 import { AGENT, PRIORITIES, STAGES, columnsOf, droppable, hueOf, isAgent, pictures, priorityMarkup, priorityName, priorityOf, priorityTip, pullTitle, said, shownPerson, teamOf, viewOf } from "../page/cardview.js";
 
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
@@ -137,17 +137,16 @@ test("a person keeps one tint wherever their tasks are, and different people may
   assert.ok(new Set(["ana", "bruno", "carla", "davi", "eva", "fabio"].map(hueOf)).size > 1);
 });
 
-test("each column counts all its cards, shows at most twenty done ones, and puts what needs a person first", () => {
+test("each column shows at most twenty done cards and puts what needs a person first", () => {
   const done = Array.from({ length: 25 }, (_, at) => card({ id: `d${at}`, column: "done" }));
   const working = [card({ id: "f", state: "failed" }), card({ id: "i" }), card({ id: "r", state: "running" }), card({ id: "w", state: "waiting" })];
   const columns = columnsOf([...done, ...working, card({ id: "b", column: "backlog" })]);
-  assert.deepEqual(columns.map((each) => each.count), [1, 0, 4, 0, 25]);
   assert.equal(columns[4].cards.length, 20);
   assert.deepEqual(columns[2].cards.map((each) => each.id), ["w", "f", "i", "r"]);
   assert.deepEqual(columns[4].cards.slice(0, 2).map((each) => each.id), ["d0", "d1"]);
 });
 
-test("a column puts the viewer's failed cards with the ones that wait on them and counts both", () => {
+test("a column puts the viewer's failed cards with the ones that wait on them", () => {
   const cards = [
     card({ id: "run", state: "running" }),
     card({ id: "theirs", state: "failed", owner: { id: "bia" } }),
@@ -156,8 +155,7 @@ test("a column puts the viewer's failed cards with the ones that wait on them an
   ];
   const build = (who) => columnsOf(cards, who)[2];
   assert.deepEqual(build(ana).cards.map((each) => each.id), ["mine", "plan", "run", "theirs"]);
-  assert.deepEqual([build(ana).count, build(ana).needs], [4, 2]);
-  assert.deepEqual([build(bia).count, build(bia).needs], [4, 1]);
+  assert.deepEqual(build(bia).cards.map((each) => each.id), ["theirs", "mine", "plan", "run"]);
 });
 
 test("a card keeps its place while its activity, state and arrival order change, until it changes column", () => {
@@ -266,10 +264,4 @@ test("a task in the queue says its place and stands last in its column, in the o
   assert.deepEqual(glance({ lane: { place: 2 } }), ["line", "In the queue, #2", ""]);
   assert.equal(placeSaid({ lane: {} }), "In the queue");
   assert.deepEqual(lined([card()]).line, []);
-});
-
-test("a column says how many work of how many may only while it has a limit", () => {
-  const lanes = { planning: { limit: null, busy: 1 }, working: { limit: 4, busy: 4 } };
-  assert.deepEqual(["planning", "working", "review"].map((column) => fullOf(lanes, column)), ["", "4 of 4", ""]);
-  assert.equal(fullOf(undefined, "working"), "");
 });
