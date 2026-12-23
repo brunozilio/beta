@@ -1,10 +1,11 @@
+use crate::agents::CARRIED;
 use crate::asks::{allowance, allowed_already};
 use crate::events::PAGES;
 use crate::flow::Flow;
 use crate::outline::planned;
 use crate::probing::STUCK;
 use crate::resuming::{building, rested};
-use crate::runner::{Ended, Heed};
+use crate::runner::{Ended, Heed, commanded};
 use crate::titles;
 use crate::value::{list, set, text, whole};
 use json::Value;
@@ -50,6 +51,7 @@ impl Heed for Flow {
                 card.set(STUCK, Value::Null);
                 titles::planned(card, shown);
             });
+            self.understood(id);
             self.doubted(&card);
         }
         false
@@ -58,6 +60,9 @@ impl Heed for Flow {
     fn turned(&self, id: &str, ended: &Ended) {
         if let Err(why) = self.finished(id, ended) {
             self.fail(id, &why);
+        }
+        if ended.ok && !commanded(&ended.line) && ended.line != CARRIED {
+            self.understood(id);
         }
         self.tried(id, &ended.line);
         if self.store.edit(id, rested) == Some(true) {
