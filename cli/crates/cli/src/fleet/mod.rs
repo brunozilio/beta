@@ -275,6 +275,7 @@ impl<W: Write + Send + 'static> Board<'_, W> {
             echo: None,
             voice: None,
             lender: None,
+            hands: None,
         };
         let driven = drive(self.screen, &mut self.viewer, &mut self.size, &mut driving);
         self.viewer.close()?;

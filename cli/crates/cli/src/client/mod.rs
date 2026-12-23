@@ -2,9 +2,11 @@ pub mod asked;
 mod attached;
 mod begun;
 mod cloud;
+mod hands;
 mod place;
 
 pub use begun::begun;
+pub use hands::{Hands, Pending};
 
 use crate::app::{farewell, front, launcher, machine, trust, workspace};
 use crate::screen::Screen;
@@ -89,6 +91,7 @@ pub fn run(home: &str) -> Result<Ran, String> {
         root,
         voice: None,
         lender: None,
+        hands: None,
     };
     let ended = attached.run();
     match ended? {

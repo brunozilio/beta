@@ -1,5 +1,6 @@
 mod begin;
 pub(crate) mod by_hand;
+pub(crate) mod desktop;
 pub mod detached;
 mod dispatch;
 mod extension;

@@ -293,3 +293,9 @@ See and connect AI providers, GitHub and services	KI-Anbieter, GitHub und Dienst
 Use your Chrome, where you are signed in	Dein Chrome nutzen, in dem du angemeldet bist
 Manage the server	Den Server verwalten
 Change squads, people, permissions and the console	Squads, Personen, Berechtigungen und die Konsole ändern
+It also asks to read the clipboard.	Außerdem möchte er die Zwischenablage lesen.
+It also asks to send system key combinations.	Außerdem möchte er System-Tastenkombinationen senden.
+It also asks to write the clipboard.	Außerdem möchte er in die Zwischenablage schreiben.
+Let the agent use these applications on this computer?	Darf der Agent diese Programme auf diesem Computer verwenden?
+Yes, and use my pointer and keyboard when needed	Ja, und bei Bedarf meinen Zeiger und meine Tastatur verwenden
+Yes, in the background	Ja, im Hintergrund

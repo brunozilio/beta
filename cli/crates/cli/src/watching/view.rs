@@ -1,3 +1,5 @@
+use crate::app::desktop;
+use crate::client::{Hands, Pending};
 use crate::mind::Lender;
 use crate::screen::Screen;
 use crate::voice::live::Relay;
@@ -19,6 +21,17 @@ pub struct Driving<'a> {
     pub echo: Option<Echo>,
     pub voice: Option<&'a Relay>,
     pub lender: Option<&'a Lender>,
+    pub hands: Option<&'a Hands>,
+}
+
+fn consent<W: Write + Send + 'static>(screen: &Screen<W>, pending: Pending) -> Result<(), String> {
+    screen.take_back()?;
+    let asked = desktop::question(&pending.wanted);
+    let picked = screen.consented(&asked.title, &asked.body, &asked.choices);
+    screen.lend()?;
+    let picked = picked?;
+    pending.answer(desktop::decided(picked));
+    screen.lent_write(CLEAR)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -67,6 +80,7 @@ pub fn view<W: Write + Send + 'static>(
         echo: None,
         voice: None,
         lender: None,
+        hands: None,
     };
     let driven = viewer
         .open(&session, size, &seat(screen, false))
@@ -145,6 +159,10 @@ pub fn drive<W: Write + Send + 'static>(
     loop {
         if let Some(driven) = heard(screen, viewer, driving)? {
             return Ok(driven);
+        }
+        if let Some(pending) = driving.hands.and_then(Hands::pending) {
+            consent(screen, pending)?;
+            *size = (0, 0);
         }
         let now = screen.lent_size();
         if now != *size {

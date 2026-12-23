@@ -1,6 +1,7 @@
+use super::Hands;
 use super::cloud::{self, ENDED, Reached};
 use super::place::{Place, begun, resumed};
-use crate::app::farewell;
+use crate::app::{desktop, farewell};
 use crate::mind::Lender;
 use crate::screen::Screen;
 use crate::voice::live::{Relay, present};
@@ -33,6 +34,7 @@ pub struct Attached<'a, W: Write + Send + 'static> {
     pub root: String,
     pub voice: Option<Relay>,
     pub lender: Option<Lender>,
+    pub hands: Option<Hands>,
 }
 
 impl<W: Write + Send + 'static> Attached<'_, W> {
@@ -62,12 +64,18 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
         let home = Path::new(self.home);
         if self.place.far() && self.voice.is_none() {
             self.voice = Some(Relay::new(home.to_path_buf()));
-            self.lender = Some(Lender::default());
             crate::mind::begin(home);
         }
-        let seat = self
-            .place
-            .seat(self.screen, (present(home), crate::mind::present(home)));
+        if self.hands.is_none() {
+            let hands = Hands::default();
+            self.lender = Some(Lender::default().computing(hands.computing()));
+            self.hands = Some(hands);
+        }
+        let seat = self.place.seat(
+            self.screen,
+            (present(home), crate::mind::present(home)),
+            desktop::present(),
+        );
         let opened = self.viewer.open(&self.session, size, &seat);
         let driven = opened.and_then(|()| {
             let mut driving = Driving {
@@ -77,6 +85,7 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
                 echo: self.place.echo(),
                 voice: self.voice.as_ref(),
                 lender: self.lender.as_ref(),
+                hands: self.hands.as_ref(),
             };
             drive(self.screen, &mut self.viewer, &mut size, &mut driving)
         });
@@ -107,6 +116,7 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
         self.viewer = linked.viewer;
         self.root = linked.root;
         self.place = Place::Cloud(cloud, linked.link);
+        self.hands = None;
         Ok(())
     }
 

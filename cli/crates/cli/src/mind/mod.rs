@@ -6,7 +6,7 @@ mod serve;
 mod worker;
 
 pub use args::{Asked, asked};
-pub use lend::Lender;
+pub use lend::{Hand, Lender};
 pub use serve::begin;
 
 pub fn present(home: &Path) -> bool {
