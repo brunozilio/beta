@@ -1,4 +1,5 @@
 import { viewOf } from "./cardview.js";
+import { settled } from "./stays.js";
 import { t } from "./words.js";
 
 const GROUPS = [
@@ -12,7 +13,7 @@ const GROUPS = [
 
 export function groupsOf(cards, who) {
   const placed = new Map(GROUPS.map((group) => [group, []]));
-  for (const card of cards) {
+  for (const card of settled(cards)) {
     const view = viewOf(card, who);
     placed.get(GROUPS.find((group) => group.holds(card, view))).push(card);
   }

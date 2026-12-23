@@ -23,7 +23,7 @@ impl Agent for Explore {
     }
 
     fn description(&self) -> &'static str {
-        "Fast search on a small model, reading only: finds files by pattern, greps for symbols or keywords, answers where X is defined or which files use Y. Say the breadth: quick, medium or very thorough. It locates code; it does not review or audit it."
+        "Fast search on a small model, reading only: finds files by pattern, greps for symbols or keywords, answers where X is defined or which files use Y. Use it when the answer takes several searches or covers several areas, not when one Grep or one read settles it. Say the breadth: quick, medium or very thorough. It locates code; it does not review or audit it."
     }
 
     fn instructions(&self) -> &'static str {

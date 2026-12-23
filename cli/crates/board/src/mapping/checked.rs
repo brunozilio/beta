@@ -28,6 +28,7 @@ pub struct Cluster {
     pub flows: Vec<(String, Vec<String>)>,
     pub touches: Vec<(String, usize)>,
     pub captures: Vec<Capture>,
+    pub uncaptured: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -108,6 +109,13 @@ fn touch(value: &Value, flows: &[(String, Vec<String>)]) -> Result<(String, usiz
     Ok((flow, step as usize))
 }
 
+fn optional(value: &Value, key: &str, what: &str) -> Result<String, String> {
+    match value.get(key).and_then(Value::as_str) {
+        None | Some("") => Ok(String::new()),
+        Some(_) => line(value.get(key), what, LINE),
+    }
+}
+
 fn capture(value: &Value) -> Result<Capture, String> {
     let side = |key: &str| match value.get(key) {
         None | Some(Value::Null) => Ok(None),
@@ -117,14 +125,10 @@ fn capture(value: &Value) -> Result<Capture, String> {
     if before.is_none() && after.is_none() {
         return Err("a capture names a before or an after picture, or both".to_string());
     }
-    let caption = match value.get("caption").and_then(Value::as_str) {
-        None | Some("") => String::new(),
-        Some(_) => line(value.get("caption"), "a caption", LINE)?,
-    };
     Ok(Capture {
         before,
         after,
-        caption,
+        caption: optional(value, "caption", "a caption")?,
     })
 }
 
@@ -143,6 +147,7 @@ fn cluster(value: &Value) -> Result<Cluster, String> {
         touches: touches.collect::<Result<_, _>>()?,
         flows,
         captures: captures.map(capture).collect::<Result<_, _>>()?,
+        uncaptured: optional(value, "uncaptured", "uncaptured")?,
         name,
     })
 }

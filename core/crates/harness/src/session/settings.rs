@@ -10,6 +10,29 @@ impl<'a> Session<'a> {
             .collect()
     }
 
+    pub fn tools(&self) -> Vec<&str> {
+        let Some(main) = self.parts.agents.first() else {
+            return Vec::new();
+        };
+        let offered = self.parts.offered(main.as_ref()).into_iter();
+        let mut names: Vec<&str> = offered.map(|tool| tool.name()).collect();
+        if !self.parts.helpers().is_empty() {
+            names.push("Agent");
+        }
+        if !self.parts.skills_for(main.as_ref()).is_empty() {
+            names.push("Skill");
+        }
+        names
+    }
+
+    pub fn loadable(&self) -> Vec<&str> {
+        let Some(main) = self.parts.agents.first() else {
+            return Vec::new();
+        };
+        let skills = self.parts.skills_for(main.as_ref()).into_iter();
+        skills.map(|skill| skill.name()).collect()
+    }
+
     pub fn agents(&self) -> Vec<(&str, &str)> {
         self.parts
             .agents

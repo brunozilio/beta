@@ -1,6 +1,7 @@
 import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, troubleOf } from "./pulls.js";
 import { placeOf, placeSaid, queued, resumed } from "./lanes.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
+import { settled } from "./stays.js";
 import { waitsOn } from "./waiting.js";
 import { t } from "./words.js";
 
@@ -15,7 +16,6 @@ export const STAGES = [
 export const FILLED = { brief: 0, plan: 0, build: 0.5, review: 0.75, delivery: 0.9, shipped: 1 };
 
 const SHOWN_DONE = 20;
-const ORDER = ["need", "work", "idle", "fail", "line"];
 export const HUES = [330, 210, 265, 150, 25, 185];
 
 export function said(card) {
@@ -134,13 +134,12 @@ export function hueOf(id) {
 
 export function columnsOf(given, who) {
   return STAGES.map((spec) => {
-    const all = given.filter((card) => card.column === spec.id);
-    const ranked = all
-      .map((card, at) => ({ card, at, view: viewOf(card, who) }))
-      .map((each) => ({ ...each, rank: each.view.needs ? 0 : ORDER.indexOf(each.view.kind) }))
-      .sort((one, two) => one.rank - two.rank || placeOf(one.card) - placeOf(two.card) || one.at - two.at);
-    const cards = ranked.map((each) => each.card);
-    return { spec, count: all.length, needs: ranked.filter((each) => each.view.needs).length, cards: spec.id === "done" ? cards.slice(0, SHOWN_DONE) : cards };
+    const all = settled(given.filter((card) => card.column === spec.id));
+    const needing = all.filter((card) => viewOf(card, who).needs);
+    const calm = all.filter((card) => !needing.includes(card));
+    const line = calm.filter(queued).sort((one, two) => placeOf(one) - placeOf(two));
+    const cards = [...needing, ...calm.filter((card) => !queued(card)), ...line];
+    return { spec, count: all.length, needs: needing.length, cards: spec.id === "done" ? cards.slice(0, SHOWN_DONE) : cards };
   });
 }
 

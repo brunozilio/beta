@@ -16,12 +16,18 @@ use std::path::{Path, PathBuf};
 const FOLDER: &str = "images";
 const MOST: usize = 5;
 const LARGEST: usize = 5 * 1024 * 1024;
+const LONGEST: usize = 25 * 1024 * 1024;
 const ROUTE: &str = "/image";
-const KINDS: [(&str, &str); 4] = [
+const KINDS: [(&str, &str); 6] = [
     ("png", "image/png"),
     ("jpg", "image/jpeg"),
     ("gif", "image/gif"),
     ("webp", "image/webp"),
+    ("mp4", "video/mp4"),
+    ("webm", "video/webm"),
+];
+const MP4: [&[u8]; 9] = [
+    b"isom", b"iso2", b"iso4", b"iso5", b"iso6", b"mp41", b"mp42", b"avc1", b"M4V\x20",
 ];
 
 fn kind(bytes: &[u8]) -> Option<&'static str> {
@@ -33,6 +39,18 @@ fn kind(bytes: &[u8]) -> Option<&'static str> {
         _ if webp => Some("webp"),
         _ => None,
     }
+}
+
+fn film(bytes: &[u8]) -> Option<&'static str> {
+    let boxed = bytes.get(4..8) == Some(b"ftyp");
+    let brand = bytes.get(8..12).unwrap_or_default();
+    if boxed && MP4.contains(&brand) {
+        return Some("mp4");
+    }
+    let head = bytes.get(..64).unwrap_or(bytes);
+    let webm =
+        head.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) && head.windows(4).any(|each| each == b"webm");
+    webm.then_some("webm")
 }
 
 fn media(name: &str) -> &'static str {
@@ -55,6 +73,16 @@ pub fn checked(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
     }
 }
 
+pub fn capture(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
+    if film(&bytes).is_none() {
+        return checked(bytes);
+    }
+    match bytes.len() > LONGEST {
+        true => Err("that video is over 25 MB; record a shorter one".to_string()),
+        false => Ok(bytes),
+    }
+}
+
 pub fn read(body: &Value) -> Result<Vec<Vec<u8>>, String> {
     let given = list(body, "images");
     if given.len() > MOST {
@@ -74,7 +102,11 @@ pub fn keep(
         private_folder(&folder)?;
     }
     let each = |bytes: &Vec<u8>| {
-        let name = format!("{}.{}", random.uuid(), kind(bytes).unwrap_or("bin"));
+        let name = format!(
+            "{}.{}",
+            random.uuid(),
+            kind(bytes).or_else(|| film(bytes)).unwrap_or("bin")
+        );
         let file = folder.join(&name);
         let mut options = OpenOptions::new();
         let opened = options.write(true).create_new(true).mode(0o600).open(&file);

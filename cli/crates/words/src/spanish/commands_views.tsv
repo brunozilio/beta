@@ -281,3 +281,6 @@ Execute model effort set to {}	Esfuerzo del modelo de ejecución: {}
 {} model effort	Esfuerzo del modelo {}
 {} model effort set to {}	Esfuerzo del modelo {}: {}
 the agent's own effort	el esfuerzo del propio agente
+Resources	Recursos
+not used	sin usar
+Agents run in the background are not counted	Los agentes ejecutados en segundo plano no se cuentan

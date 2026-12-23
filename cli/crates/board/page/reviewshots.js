@@ -14,6 +14,8 @@ export function picturesOf(cluster) {
   return all;
 }
 
+export const isVideo = (name) => /\.(mp4|webm)$/i.test(name);
+
 export function sourceOf(id, name) {
   return spoke(`/api/cards/${id}/image?name=${encodeURIComponent(name)}`);
 }
@@ -22,12 +24,19 @@ function captured(at) {
   return h("p.rv-capture", {}, glyph("camera", 14), t("Captured by {}", brand.title), at ? h("time", { datetime: new Date(at).toISOString() }, whenOf(at)) : null);
 }
 
-function frame(id, picture) {
+function media(id, { name, side }, playing) {
+  const src = sourceOf(id, name);
+  if (!isVideo(name)) return h("img", { src, alt: SIDES[side](), loading: "lazy", decoding: "async" });
+  if (playing) return h("video", { src, "aria-label": SIDES[side](), playsinline: true, controls: true, autoplay: true });
+  return h("video", { src: `${src}#t=0.001`, "aria-label": SIDES[side](), playsinline: true, preload: "metadata", muted: true, tabindex: "-1" });
+}
+
+function frame(id, picture, playing = false) {
   return h(
     "figure.rv-shot-frame",
     {},
     h("div.rv-screen-bar", { "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("span.rv-screen-url")),
-    h("img", { src: sourceOf(id, picture.name), alt: SIDES[picture.side](), loading: "lazy", decoding: "async" }),
+    media(id, picture, playing),
     h("figcaption.rv-shot-name", {}, SIDES[picture.side]()),
   );
 }
@@ -44,7 +53,7 @@ function lightbox(id, pictures, at, start) {
   function paint() {
     const picture = pictures[shown];
     const pair = pictures.filter((each) => each.index === picture.index);
-    replace(panel, frame(id, picture));
+    replace(panel, frame(id, picture, true));
     replace(
       bar,
       pair.length > 1
@@ -62,10 +71,11 @@ function lightbox(id, pictures, at, start) {
   function key(event) {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const moves = { ArrowLeft: -1, ArrowRight: 1 };
+    if (moves[event.key] && document.activeElement?.tagName === "VIDEO") return;
     if (event.key === "Escape") shut();
     else if (moves[event.key]) shown = Math.min(Math.max(shown + moves[event.key], 0), pictures.length - 1), paint();
     else if (event.key === "Tab") {
-      const stops = [...box.querySelectorAll("button")];
+      const stops = [...box.querySelectorAll("button, video")];
       const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
       if (document.activeElement !== edge && box.contains(document.activeElement)) return;
       stops[event.shiftKey ? stops.length - 1 : 0].focus();
@@ -107,7 +117,7 @@ export function shotsView(id, cluster, at) {
               "div.rv-shot",
               {},
               frame(id, picture),
-              h("button.rv-shot-open", { type: "button", "aria-label": t("Open {} larger", SIDES[picture.side]()), onclick: () => open(picture) }, h("span", {}, glyph("expand", 14))),
+              h(`button.rv-shot-open${isVideo(picture.name) ? ".film" : ""}`, { type: "button", "aria-label": t("Open {} larger", SIDES[picture.side]()), onclick: () => open(picture) }, h("span", {}, glyph(isVideo(picture.name) ? "play" : "expand", 14))),
             ),
           ),
         ),

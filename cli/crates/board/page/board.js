@@ -8,7 +8,7 @@ import { fullOf, lined } from "./lanes.js";
 import { ofSquad } from "./squad.js";
 import { stageMark } from "./stages.js";
 import { noTasks } from "./starts.js";
-import { lateOf, lateSaid, stayed, usualOf } from "./stays.js";
+import { lateOf, lateSaid, movedStays, stayed, usualOf } from "./stays.js";
 import { moving } from "./stopping.js";
 import { many, t } from "./words.js";
 
@@ -168,13 +168,15 @@ export function mountBoard(root) {
     if (!droppable(card, column, state.may)) return null;
     const wanted = moving(card, column);
     if (!wanted) return null;
-    const from = card.column;
+    const { column: from, stays } = card;
+    card.stays = movedStays(card, column, Date.now());
     card.column = column;
     update();
     const moved = await attempt(() => api("POST", `/api/cards/${id}/move`, wanted));
     const now = state.cards.find((each) => each.id === id);
     if (!moved && now?.column === column) {
       now.column = from;
+      now.stays = stays;
       update();
     }
     return moved;

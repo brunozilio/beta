@@ -114,6 +114,7 @@ only an operator may tell the agent what to do: allow, refuse or pick one of the
 only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator	nur ein Operator kann einen Plan im automatischen Modus genehmigen: genehmigen Sie ihn ohne automatischen Modus, oder bitten Sie einen Operator
 send {} images at most	sende höchstens {} Bilder
 that image is over 5 MB; send a smaller one	dieses Bild ist größer als 5 MB; sende ein kleineres
+that video is over 25 MB; record a shorter one	dieses Video ist größer als 25 MB; nimm ein kürzeres auf
 send a PNG, JPEG, GIF or WebP image	sende ein PNG-, JPEG-, GIF- oder WebP-Bild
 cannot read the image {}: {}	das Bild {} kann nicht gelesen werden: {}
 cannot read {}: {}; fix or remove it	{} kann nicht gelesen werden: {}; korrigieren oder entfernen Sie die Datei
@@ -178,8 +179,8 @@ two clusters are named {}; name each its own	zwei Gruppen heißen {}; gib jeder 
 {} "{}" is not a path inside the task's folder	{} "{}" ist kein Pfad im Ordner der Aufgabe
 {} is in two clusters; put each file in one	{} steht in zwei Gruppen; ordne jede Datei genau einer zu
 {} is missing; give it as text	{} fehlt; gib es als Text an
-{} is not a picture inside the task's folder	{} ist kein Bild im Ordner der Aufgabe
-{} is over 5 MB	{} ist größer als 5 MB
+{} is not a capture inside the task's folder	{} ist keine Aufnahme im Ordner der Aufgabe
+{} is over 25 MB	{} ist größer als 25 MB
 {} must be one line of {} characters at most	{} muss eine Zeile mit höchstens {} Zeichen sein
 send the id of the squad to switch to	sende die ID der Squad, zu der gewechselt werden soll
 that squad no longer exists or is not yours; choose another	diese Squad gibt es nicht mehr oder sie ist nicht deine; wähle eine andere
