@@ -3,7 +3,7 @@ use crate::assigning::answered_priority;
 use crate::card::Card;
 use crate::due::summary;
 use crate::flow::Flow;
-use crate::leading::built;
+use crate::leading::{Led, built};
 use crate::owing::{TITLE, UNDERSTOOD, owe, step};
 use crate::reading::{followed, started};
 use crate::tally;
@@ -48,7 +48,7 @@ impl Flow {
         (card, verb): (&Card, &str),
         said: Value,
     ) -> Result<(Command, String), String> {
-        let led = self.led(card, built(card));
+        let led = Led::of(card, built(card));
         let program = self.runner.program().to_string_lossy();
         let mut command = self.programs.command(&program);
         command.arg(verb).current_dir(&self.data);

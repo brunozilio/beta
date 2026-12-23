@@ -4,6 +4,10 @@ Always allow {}	{} immer erlauben
 An update is already under way.	Ein Update läuft bereits.
 Approved	Genehmigt
 Branch {} from {} in {}	Branch {} von {} in {}
+Branch {} from {}, in a new folder	Branch {} von {}, in einem neuen Ordner
+is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	darf ein Agent hier nicht verwenden; lass tool weg, um die erlaubten aufzulisten, und bitte die Person, den Rest auf dem Board zu erledigen
+nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	niemand mit weiterhin gültigem Zugriff hat diesen Durchgang angefragt, daher teilt das Board ihm nichts mit; die Person kann der Aufgabe eine Nachricht senden und erneut fragen
+this is the task you are working on; the person changes it on the board	das ist die Aufgabe, an der du arbeitest; die Person ändert sie auf dem Board
 choose a limit from 1 to {}, or 0 for none	wähle ein Limit von 1 bis {} oder 0 für keins
 choose which limit to change: planning or working	wähle, welches Limit geändert wird: planning oder working
 Code rewind successful	Code zurückgesetzt
@@ -145,6 +149,7 @@ this task has no base to compare with yet	diese Aufgabe hat noch keine Basis zum
 {} is too large to show here	{} ist zu groß, um hier angezeigt zu werden
 gh cannot read pull request #{}; check gh auth status and try again	gh kann Pull Request #{} nicht lesen; prüfe gh auth status und versuche es erneut
 gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} ist fehlgeschlagen: {}; prüfe gh auth status
+GitHub failed to merge pull request #{}: {}; try again in a minute	GitHub konnte Pull Request #{} nicht mergen: {}; versuche es in einer Minute erneut
 pick how to merge: merge, squash or rebase	wähle, wie gemergt wird: merge, squash oder rebase
 pull request #{} is already merged	Pull Request #{} ist bereits gemergt
 pull request #{} is closed; reopen it on GitHub first	Pull Request #{} ist geschlossen; öffne ihn zuerst auf GitHub wieder
@@ -286,3 +291,7 @@ name the decision and the option	nenne die Entscheidung und die Option
 no such drawing	diese Zeichnung gibt es nicht
 name a decision of the drawing	nenne eine Entscheidung der Zeichnung
 name one of the options of that decision	nenne eine der Optionen dieser Entscheidung
+Now on the server's account	Jetzt über das Konto des Servers
+choose a model for this task first	wähle zuerst ein Modell für diese Aufgabe
+{} is not offered by a connected account; choose another model	{} wird von keinem verbundenen Konto angeboten; wähle ein anderes Modell
+GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again	GitHub ist für den Besitzer dieser Aufgabe nicht verbunden; er verbindet es unter Einstellungen, Konten, und versucht es dann erneut

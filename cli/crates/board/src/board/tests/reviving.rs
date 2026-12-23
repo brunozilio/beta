@@ -1,0 +1,69 @@
+use super::{Bench, admin, bench, built, call, finishes, waited};
+use crate::Board;
+use crate::card::Card;
+use crate::tasks::{path_of, trees_of};
+use crate::testing::Scratch;
+use crate::value::text;
+use json::Value;
+use std::fs;
+
+fn merged(folder: &Scratch, board: &Board) -> String {
+    let id = built(folder, board);
+    finishes(board, &id);
+    folder.write("log.state", "MERGED");
+    board.flow.delivery.refresh(&board.flow);
+    let card = board.flow.card(&id).unwrap();
+    assert!(card.is("column", "done") && !path_of(&trees_of(&card)[0]).exists());
+    fs::remove_file(folder.0.join("log.created")).unwrap();
+    fs::remove_file(folder.0.join("log.state")).unwrap();
+    id
+}
+
+fn says(board: &Board, id: &str) -> Card {
+    let results = || {
+        let card = board.flow.card(id).unwrap();
+        let results = card.items().iter();
+        results
+            .filter(|item| text(item, "kind") == "result")
+            .count()
+    };
+    let before = results();
+    let line = format!("POST /api/cards/{id}/message");
+    let (status, _) = call(board, &admin(), (&line, r#"{"text":"go on"}"#));
+    assert_eq!(status, 200);
+    waited(|| results() > before && board.working() == 0);
+    board.flow.card(id).unwrap()
+}
+
+#[test]
+fn a_message_to_a_merged_task_gives_its_agent_the_code_back_on_a_new_branch() {
+    let Bench { folder, board } = bench("revived");
+    let id = merged(&folder, &board);
+    let card = says(&board, &id);
+    let tree = trees_of(&card)[0].clone();
+    assert!(path_of(&tree).join("a.ts").exists());
+    assert_eq!(text(&tree, "branch"), "task/task-000000-ship-it-2");
+    assert!(card.is("branch", "task/task-000000-ship-it-2"));
+    assert_eq!(card.0.get("pull"), Some(&Value::Null));
+    assert!(card.is("column", "done"));
+    let said = Value::Array(card.items().to_vec()).to_json();
+    assert!(!said.contains("still has conflicts"), "{said}");
+    board.stop();
+}
+
+#[test]
+fn work_done_after_the_merge_goes_to_a_review_of_its_own() {
+    let Bench { folder, board } = bench("regrown");
+    let id = merged(&folder, &board);
+    let card = says(&board, &id);
+    let path = path_of(&trees_of(&card)[0]);
+    fs::write(path.join("more.ts"), "more\n").unwrap();
+    says(&board, &id);
+    waited(|| board.flow.card(&id).unwrap().is("column", "review"));
+    waited(|| board.working() == 0);
+    let card = finishes(&board, &id);
+    assert_eq!(text(card.get("pull").unwrap(), "state"), "OPEN");
+    let log = folder.read("log");
+    assert!(log.contains("--head task/task-000000-ship-it-2"), "{log}");
+    board.stop();
+}

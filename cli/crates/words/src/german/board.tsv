@@ -47,7 +47,6 @@ Copy terminal command	Terminalbefehl kopieren
 CPU	CPU
 Create {}?	{} anlegen?
 Current folder	Aktueller Ordner
-Default model	Standardmodell
 Delete task	Aufgabe löschen
 Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
 Describe a task	Beschreibe eine Aufgabe
@@ -218,7 +217,6 @@ Waiting for the extension	Warten auf die Erweiterung
 When	Wann
 Who	Wer
 Working	Arbeite
-Working now	Arbeitet gerade
 Working...	Arbeitet...
 Working…	Arbeitet…
 Write|tool	Schreiben
@@ -626,8 +624,6 @@ Approve the plan	Plan genehmigen
 Answer a question	Eine Frage beantworten
 Review the changes	Änderungen prüfen
 Review +{} −{}	+{} −{} prüfen
-{} waits on you	{} wartet auf dich
-{} wait on you	{} warten auf dich
 Paused|group	Pausiert
 Drafts	Entwürfe
 Fix a bug	Einen Fehler beheben
@@ -651,9 +647,7 @@ Second opinion ready	Zweite Meinung ist da
 {} files too big to read	{} Dateien zu groß zum Lesen
 {} point fell outside the changes	{} Punkt lag außerhalb der Änderungen
 {} points fell outside the changes	{} Punkte lagen außerhalb der Änderungen
-Here {}, usually {}	Hier seit {}, üblich: {}
-usually {}	üblich: {}
-Usual time, last 30 days	Übliche Zeit, letzte 30 Tage
+Idle for {}	Steht seit {}
 {} left|one	noch {}
 {} left	noch {}
 Conversation	Unterhaltung
@@ -680,7 +674,6 @@ Own tasks only	Nur eigene Aufgaben
 Main|agent	Haupt
 No model	Kein Modell
 Small|agent	Klein
-Default|effort	Standard
 Kept planning with changes	Weiter geplant, mit Änderungen
 Username or email, separate with commas	Benutzername oder E-Mail, mit Komma trennen
 Password, shown only now	Passwort, wird nur jetzt angezeigt
@@ -722,7 +715,6 @@ Between dates	Zwischen zwei Daten
 Change	Ändern
 Change photo	Foto ändern
 Chrome disconnected	Chrome getrennt
-Clear default	Standard löschen
 Clear filters	Filter löschen
 Company account	Firmenkonto
 Connect account	Konto verbinden
@@ -731,8 +723,6 @@ Connect another account	Weiteres Konto verbinden
 Connect for everyone	Für alle verbinden
 Create passkey	Passkey erstellen
 Day	Tag
-Default	Standard
-Default cleared	Standard gelöscht
 Everyone	Alle
 Everyone may	Alle dürfen
 For everyone	Für alle
@@ -768,8 +758,6 @@ To think	Zum Denken
 To work	Zum Arbeiten
 Turn off company sign-in	Firmenanmeldung ausschalten
 Use everyone's accounts	Die Konten für alle nutzen
-Use in every new task	In jeder neuen Aufgabe verwenden
-Used in every new task	Gilt für jede neue Aufgabe
 Which service?	Welcher Dienst?
 Who may use it	Wer es nutzen darf
 Whole record	Ganzer Eintrag
@@ -1000,6 +988,10 @@ Listing the schedules	Planungen werden aufgelistet
 Looked up in the code	Im Code nachgeschlagen
 Looking up in the code	Schlägt im Code nach
 Listed the agents	Agenten aufgelistet
+Read the board	Board gelesen
+Changed the board	Board geändert
+Reading the board	Board wird gelesen
+Changing the board	Board wird geändert
 Listing the agents	Agenten werden aufgelistet
 Sent a message	Nachricht gesendet
 Sending a message	Nachricht wird gesendet
@@ -1131,3 +1123,9 @@ Screen	Bildschirm
 Drew the screen	Bildschirm gezeichnet
 Drawing the screen	Zeichnet den Bildschirm
 picked in a drawing	hat in einer Zeichnung gewählt
+Choose a model	Modell wählen
+Choose another model	Anderes Modell wählen
+{} is disconnected	{} ist getrennt
+Now on the server's {} account	Jetzt über das {}-Konto des Servers
+{} open task uses it	{} offene Aufgabe nutzt es
+{} open tasks use it	{} offene Aufgaben nutzen es

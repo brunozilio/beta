@@ -6,6 +6,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::thread;
 
+const UNSIGNED: &str = "could not read Username";
+const CONNECT: &str = "GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again";
 const QUIET: [&str; 2] = ["git", "--no-optional-locks"];
 pub const OURS: [&str; 3] = ["--", ".", ":(exclude).agents"];
 pub const SHUT: [&str; 3] = [
@@ -83,7 +85,7 @@ pub fn repositories(workspace: &Path) -> Vec<Repository> {
     found
 }
 
-fn integration(programs: &Programs, repo: &Path) -> String {
+pub(crate) fn integration(programs: &Programs, repo: &Path) -> String {
     let asked = ["git", "symbolic-ref", "--short", "refs/remotes/origin/HEAD"];
     let head = programs.run(&asked, repo);
     let named = head.out.trim();
@@ -259,7 +261,12 @@ pub fn push(programs: &Programs, path: &Path, branch: &str) -> Result<(), String
         git(programs, path, &["lfs", "push", "origin", branch])?;
     }
     let asked = ["push", "--quiet", "--set-upstream", "origin", branch];
-    git(programs, path, &asked).map(|_| ())
+    git(programs, path, &asked)
+        .map(|_| ())
+        .map_err(|why| match why.contains(UNSIGNED) {
+            true => CONNECT.to_string(),
+            false => why,
+        })
 }
 
 pub fn drop_worktree(programs: &Programs, repo: &Path, path: &str) {

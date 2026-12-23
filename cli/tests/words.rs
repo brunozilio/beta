@@ -333,8 +333,9 @@ fn the_area_of_the_board_s_page_holds_each_of_its_texts_and_nothing_else() {
     }
 }
 
-const NOT_A_SENTENCE: [&str; 17] = [
+const NOT_A_SENTENCE: [&str; 18] = [
     "M11.571 ",
+    "HTTP 50",
     "GET ",
     "POST ",
     "PUT ",
@@ -352,7 +353,10 @@ const NOT_A_SENTENCE: [&str; 17] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 43] = [
+const FOR_OTHERS: [&str; 46] = [
+    "Something went wrong while executing your query",
+    "Base branch was modified",
+    "could not read Username",
     "update start",
     "{} cloud update",
     " in the background",

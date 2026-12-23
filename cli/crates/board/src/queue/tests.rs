@@ -80,6 +80,7 @@ fn who(id: &str, role: Role) -> Person {
 
 fn call(board: &Board, person: &Person, (line, body): (&str, &str)) -> (u16, Value) {
     let (method, path) = line.split_once(' ').unwrap();
+    let body = crate::testing::modeled((method, path), body);
     let asked = Asked {
         method,
         path,

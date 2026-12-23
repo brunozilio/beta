@@ -57,6 +57,7 @@ pub struct Board {
     pub(crate) spaces: Spaces,
     pub(crate) accounts: Arc<Accounts>,
     pub(crate) mine: Arc<Mine>,
+    pub(crate) smalls: OnceLock<Value>,
     pub(crate) hub: Arc<Hub>,
     pub(crate) workspace: PathBuf,
     pub(crate) connected: Arc<Mutex<Connected>>,

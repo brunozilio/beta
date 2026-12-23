@@ -4,6 +4,10 @@ Always allow {}	Toujours autoriser {}
 An update is already under way.	Une mise à jour est déjà en cours.
 Approved	Approuvé
 Branch {} from {} in {}	Branche {} depuis {} dans {}
+Branch {} from {}, in a new folder	Branche {} depuis {}, dans un nouveau dossier
+is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	n'est pas une action qu'un agent peut utiliser ici ; omettez tool pour lister celles qu'il peut, et demandez à la personne de faire le reste sur le tableau
+nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	personne ayant encore accès n'a demandé ce tour, le tableau ne lui dit donc rien ; la personne peut envoyer un message à la tâche et redemander
+this is the task you are working on; the person changes it on the board	c'est la tâche sur laquelle vous travaillez ; la personne la modifie sur le tableau
 choose a limit from 1 to {}, or 0 for none	choisissez une limite de 1 à {}, ou 0 pour aucune
 choose which limit to change: planning or working	choisissez la limite à changer : planning ou working
 Code rewind successful	Retour en arrière effectué
@@ -145,6 +149,7 @@ this task has no base to compare with yet	cette tâche n'a pas encore de base de
 {} is too large to show here	{} est trop volumineux pour être affiché ici
 gh cannot read pull request #{}; check gh auth status and try again	gh ne peut pas lire la pull request #{} ; vérifiez gh auth status et réessayez
 gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} a échoué : {} ; vérifiez gh auth status
+GitHub failed to merge pull request #{}: {}; try again in a minute	GitHub n'a pas réussi à fusionner la pull request #{} : {} ; réessayez dans une minute
 pick how to merge: merge, squash or rebase	choisissez comment fusionner : merge, squash ou rebase
 pull request #{} is already merged	la pull request #{} est déjà fusionnée
 pull request #{} is closed; reopen it on GitHub first	la pull request #{} est fermée ; rouvrez-la d'abord sur GitHub
@@ -286,3 +291,7 @@ name the decision and the option	indiquez la décision et l'option
 no such drawing	ce dessin n'existe pas
 name a decision of the drawing	indiquez une décision du dessin
 name one of the options of that decision	indiquez une des options de cette décision
+Now on the server's account	Maintenant sur le compte du serveur
+choose a model for this task first	choisissez d'abord un modèle pour cette tâche
+{} is not offered by a connected account; choose another model	{} n'est proposé par aucun compte connecté ; choisissez un autre modèle
+GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again	GitHub n'est pas connecté pour le propriétaire de cette tâche ; il le connecte dans Réglages, Comptes, puis réessaie

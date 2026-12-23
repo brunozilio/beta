@@ -2,9 +2,9 @@ use crate::asks::halted;
 use crate::clock;
 use crate::fixing::settling;
 use crate::lanes;
-use crate::leading::STAGED;
 use crate::machine::now;
 use crate::rework;
+use crate::settling::{NAMED, STAGED};
 use crate::stays;
 use crate::value::{figure, list, object, set, string, text, within};
 use json::Value;
@@ -90,6 +90,7 @@ impl Card {
             ("items", Value::Array(Vec::new())),
             (clock::FIELD, clock::first()),
             (STAGED, Value::Bool(true)),
+            (NAMED, Value::Bool(true)),
             ("added", figure(0)),
             ("removed", figure(0)),
             ("createdAt", at.clone()),

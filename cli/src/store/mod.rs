@@ -23,7 +23,7 @@ pub use personal::{Personal, PersonalStore, PersonalVault, Source};
 pub use records::{Tally, fingerprint};
 pub use saving::saving;
 pub use unlent::Unlent;
-pub use usage::usage;
+pub use usage::{usage, whose};
 pub use vault::JsonVault;
 
 const CONFIG: &str = "config.json";

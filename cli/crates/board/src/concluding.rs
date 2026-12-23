@@ -26,7 +26,7 @@ fn bare(pull: Option<&Value>) -> bool {
     pull.is_none_or(|pull| *pull == Value::Null)
 }
 
-fn alone(card: &Card) -> bool {
+pub(crate) fn alone(card: &Card) -> bool {
     let trees = trees_of(card);
     let bares = trees.iter().all(|tree| bare(tree.get("pull")));
     !trees.is_empty() && bares && bare(card.0.get("pull"))

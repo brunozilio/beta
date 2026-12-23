@@ -569,6 +569,29 @@ test("the question's keys pick by number, open Other after the choices and submi
   assert.deepEqual(answersOf(ask, [new Set(["Each"])], [" more "]), [["Each", "more"]]);
 });
 
+test("a question card being sent marks what goes and takes no other answer", () => {
+  const ask = { questions: [{ header: "Rounding", text: "Round each?", choices: [{ label: "Only the total" }, { label: "Each" }] }] };
+  const picks = [];
+  const card = (sending) => questionCard(ask, [], [], (index, label) => picks.push(label), () => {}, () => picks.push("sent"), sending);
+
+  const idle = card();
+  assert.equal(idle.getAttribute("aria-busy"), null);
+  assert.equal(idle.querySelector(".askq-sending"), null);
+
+  const clicked = card({ label: "Each" });
+  assert.equal(clicked.getAttribute("aria-busy"), "true");
+  assert.equal(clicked.querySelector(".askq-opt.on").textContent, "EachSending…");
+
+  const submitted = card({ submit: true });
+  assert.equal(submitted.querySelector(".btn").textContent, "Sending…");
+  assert.equal(submitted.querySelector(".askq-sending"), null);
+
+  document.body.append(submitted);
+  heard.keydown.forEach((listener) => listener({ key: "2", target: document.body, preventDefault() {} }));
+  assert.deepEqual(picks, []);
+  submitted.remove();
+});
+
 test("a copy button copies its text and its tooltip turns to Copied", () => {
   const button = copyButton("cargo test");
   assert.equal(button.dataset.tip, "Copy");
