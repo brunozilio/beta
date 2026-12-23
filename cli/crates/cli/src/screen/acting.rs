@@ -14,6 +14,12 @@ impl<W: Write + Send + 'static> Screen<W> {
         self.trail.get()
     }
 
+    pub fn woken(&self, by_itself: bool) {
+        if let Some(trail) = self.trail() {
+            trail.woken(by_itself);
+        }
+    }
+
     pub(super) fn person(&self, who: Option<u64>) -> By {
         let known = who.and_then(|phone| self.remote.person(phone));
         known.unwrap_or_else(|| By::owner("terminal"))

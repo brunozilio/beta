@@ -20,6 +20,7 @@ struct Now {
     by: By,
     session: String,
     asked: String,
+    woken: bool,
 }
 
 pub struct Trail {
@@ -62,6 +63,7 @@ impl Trail {
             watched: false,
             now: Mutex::new(Now {
                 by,
+                woken: false,
                 session: String::new(),
                 asked: String::new(),
             }),
@@ -89,6 +91,14 @@ impl Trail {
 
     pub fn acting(&self, by: By) {
         self.now().by = by;
+    }
+
+    pub fn woken(&self, by_itself: bool) {
+        self.now().woken = by_itself;
+    }
+
+    pub fn is_woken(&self) -> bool {
+        self.now().woken
     }
 
     pub fn opened(&self, session: &str) {

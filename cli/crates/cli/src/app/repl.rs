@@ -155,6 +155,7 @@ impl<W: Write + Send + 'static> Repl<'_, W> {
         if !self.app.session.waiting() {
             return Ok(Some(Instant::now()));
         }
+        self.screen.woken(true);
         let woken = self.app.wake();
         self.prompt()?;
         match woken.or_else(|problem| commands::failed(&self.app, tr!("Error"), &problem)) {

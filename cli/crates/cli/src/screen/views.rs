@@ -89,6 +89,7 @@ impl<W: Write + Send + 'static> Screen<W> {
 
     pub fn command_from(&self, who: Option<u64>) {
         *lock(&self.commanding) = who;
+        self.woken(false);
     }
 
     pub fn poll(&self, main: bool) -> Result<Option<(Option<u64>, Event)>, String> {

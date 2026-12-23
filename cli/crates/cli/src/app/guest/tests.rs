@@ -18,8 +18,12 @@ fn a_visitor_passes_only_toward_a_browser_of_their_own() {
 
 #[test]
 fn nothing_that_starts_by_itself_drives_the_computer() {
-    assert!(super::alone(&By::itself("agent", "agent")).is_some());
-    assert!(super::alone(&By::owner("web")).is_none());
+    assert!(super::alone(&By::itself("agent", "agent"), false).is_some());
+    assert!(super::alone(&By::owner("web"), false).is_none());
+    let trail = crate::trail::Trail::new("/nonexistent", "w", By::owner("web"));
+    trail.woken(true);
+    assert!(super::alone(&trail.by(), trail.is_woken()).is_some());
+    assert_eq!(trail.by().via, "web");
 }
 
 #[test]

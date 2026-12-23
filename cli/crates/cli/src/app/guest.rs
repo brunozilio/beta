@@ -75,8 +75,8 @@ pub fn unattended(trail: &Arc<Trail>) -> Box<dyn Hook> {
     Box::new(Unattended(Arc::clone(trail)))
 }
 
-fn alone(by: &By) -> Option<&'static str> {
-    UNATTENDED.contains(&by.via).then_some(ALONE)
+fn alone(by: &By, woken: bool) -> Option<&'static str> {
+    (woken || UNATTENDED.contains(&by.via)).then_some(ALONE)
 }
 
 impl Hook for Unattended {
@@ -94,7 +94,7 @@ impl Hook for Unattended {
 
     fn run(&self, _ctx: &HookCtx, _event: &Event) -> Result<HookResult, String> {
         Ok(HookResult {
-            block: alone(&self.0.by()).map(str::to_string),
+            block: alone(&self.0.by(), self.0.is_woken()).map(str::to_string),
             ..HookResult::default()
         })
     }
