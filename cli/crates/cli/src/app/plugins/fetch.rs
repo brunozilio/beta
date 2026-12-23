@@ -1,7 +1,7 @@
 mod archive;
 mod built;
 mod machine;
-mod release;
+pub(crate) mod release;
 mod source;
 
 use plugin::manifest::{self, FILE, Manifest};

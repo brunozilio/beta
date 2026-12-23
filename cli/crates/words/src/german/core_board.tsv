@@ -1,6 +1,7 @@
 1 open task belongs to this project; finish or delete them first	1 offene Aufgabe gehört zu diesem Projekt; schließ sie ab oder lösche sie zuerst
 Allowed: all edits are allowed this session	Erlaubt: Alle Änderungen sind in dieser Sitzung erlaubt
 Always allow {}	{} immer erlauben
+An update is already under way.	Ein Update läuft bereits.
 Approved	Genehmigt
 Branch {} from {} in {}	Branch {} von {} in {}
 choose a limit from 1 to {}, or 0 for none	wähle ein Limit von 1 bis {} oder 0 für keins
@@ -11,14 +12,21 @@ Dismissed without an answer	Ohne Antwort verworfen
 Jira answered {} on {}: {}; check the jira connector in /tools	Jira antwortete {} auf {}: {}; prüfe den jira-Konnektor in /tools
 Keep planning: look again and improve the plan.	Plane weiter: Sieh noch einmal hin und verbessere den Plan.
 No commits on the branch, so no pull request was opened	Keine Commits auf dem Branch, daher wurde kein Pull Request geöffnet
+No update is waiting.	Es wartet kein Update.
 No, and told the agent what to do instead	Nein, und dem Agenten gesagt, was er stattdessen tun soll
 Saved to {}'s memory: {}	Im Gedächtnis von {} gespeichert: {}
 say whether tasks resume by themselves: true or false	sage, ob Aufgaben von selbst weitergehen: true oder false
+say whether the server updates by itself, and when: idle or night	sag, ob der Server sich selbst aktualisiert und wann: idle oder night
 Started a new conversation	Neue Unterhaltung begonnen
 Stayed in plan mode	Im Planmodus geblieben
+The last update did not finish.	Das letzte Update wurde nicht fertig.
+the latest release has no version	die neueste Veröffentlichung hat keine Version
+The server is about to update; nothing can be changed for now.	Der Server wird gleich aktualisiert; vorerst lässt sich nichts ändern.
 The server stopped again after {} tries to carry on; send a message to go on	Der Server hielt nach {} Versuchen weiterzumachen erneut an; sende eine Nachricht, um fortzufahren
 The server stopped while the agent was working; send a message to carry on	Der Server wurde beendet, während der Agent arbeitete; sende eine Nachricht, um weiterzumachen
 this server does not measure its use	dieser Server misst seine Nutzung nicht
+This server is already up to date.	Dieser Server ist bereits aktuell.
+This server updates from its own terminal.	Dieser Server wird über sein eigenes Terminal aktualisiert.
 this task is already in the queue	diese Aufgabe ist schon in der Warteschlange
 Working in a folder of its own, with no repository	Arbeitet in einem eigenen Ordner, ohne Repository
 Yes, allow all edits this session	Ja, alle Änderungen in dieser Sitzung erlauben

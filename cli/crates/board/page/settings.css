@@ -85,6 +85,10 @@
 :is(.set-search, .acc-search) input::placeholder { color: var(--text-3); }
 :is(.set-search, .acc-search) input::-webkit-search-cancel-button { display: none; }
 
+.up-now { flex: none; display: inline-flex; align-items: center; gap: 7px; font-size: var(--type-ui); color: var(--text-2); }
+.up-now .icon { width: 16px; height: 16px; color: var(--pass); }
+.up-problem { color: var(--stop); }
+.up-code { flex: none; padding: 4px 8px; border-radius: var(--radius-s); background: var(--bg-field); font-family: var(--code); font-size: var(--type-small); user-select: all; }
 .sv-step { flex: none; display: flex; align-items: center; gap: 4px; }
 .sv-step output { min-width: 84px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
 .sv-step .icon-btn { width: 36px; height: 36px; background: var(--bg-button); }

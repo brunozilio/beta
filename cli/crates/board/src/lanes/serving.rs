@@ -17,11 +17,6 @@ fn asked(body: &Value) -> Result<(&'static str, Option<usize>), String> {
 }
 
 impl Board {
-    pub fn pause(&self, on: bool) {
-        self.flow.lanes.pause(on);
-        self.flow.admits();
-    }
-
     fn limited(&self, body: &Value) -> Result<(), Refused> {
         let (lane, limit) = asked(body).map_err(|why| refuse(400, &why))?;
         let lanes = &self.flow.lanes;
@@ -37,6 +32,9 @@ impl Board {
 
     pub(crate) fn server_call(&self, call: &Call) -> Told {
         match call.route {
+            route if route.contains("/api/server/upd") || route.contains("/version") => {
+                return self.update_call(call);
+            }
             "PUT /api/server" => self.limited(&call.body)?,
             "PUT /api/server/restart" => {
                 let Some(Value::Bool(on)) = call.body.get("resume") else {

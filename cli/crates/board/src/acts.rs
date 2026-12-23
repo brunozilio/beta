@@ -14,7 +14,10 @@ pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
 const CHANGED: [&str; 6] = ["title", "model", "effort", "tiers", "assignee", "priority"];
-const PLAIN: [(&str, &str); 25] = [
+const PLAIN: [(&str, &str); 28] = [
+    ("POST /api/server/update", "update start"),
+    ("POST /api/server/update/now", "update hurry"),
+    ("DELETE /api/server/update", "update cancel"),
     ("POST /api/github", "github connect"),
     ("POST /api/github/cancel", "cancel"),
     ("DELETE /api/github", "github disconnect"),
@@ -129,6 +132,14 @@ fn server(call: &Call) -> Act {
         "PUT /api/server/restart" => {
             let on = if on { "on" } else { "off" };
             act("resume change", vec![("resume", on.to_string())])
+        }
+        "PUT /api/server/version" => {
+            let on = if holds(call.body.get("on")) {
+                "on"
+            } else {
+                "off"
+            };
+            act("update change", vec![("update", on.to_string())])
         }
         _ => act("limit change", limited(&call.body)),
     }
