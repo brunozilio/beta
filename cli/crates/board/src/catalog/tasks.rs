@@ -8,11 +8,7 @@ const CLEARS: (Group, Effect) = (Group::Work, Effect::Destroys);
 const PRIORITIES: Kind = Kind::Pick(&crate::assigning::PRIORITIES);
 const MODES: Kind = Kind::Pick(&["default", "accept_edits", "bypass"]);
 const EFFORT: Field = may("effort", Kind::Pick(&EFFORTS), "How hard the model thinks");
-const MODEL: Field = may(
-    "model",
-    Kind::Text,
-    "A model from get_options; empty for the default",
-);
+const MODEL: Field = may("model", Kind::Text, "Another model from get_options");
 const MODE: Field = may(
     "buildMode",
     MODES,
@@ -48,8 +44,8 @@ pub const ALL: &[Action] = &[
                 "A short title; written from the description when missing",
             ),
             may("project", Kind::Text, "The squad's id, from list_squads"),
+            must("model", Kind::Text, "A model from get_options"),
             may("start", Kind::Flag, "Start working on it now"),
-            MODEL,
             EFFORT,
             MODE,
         ],

@@ -254,8 +254,6 @@
 .grid-group + .grid-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
 .grid-stage { margin: 0; padding: 6px 6px 2px; font-size: var(--type-meta); color: var(--text-3); }
 .grid-row.off .grid-dots { visibility: hidden; }
-.grid-keep { margin: 8px 0 2px 6px; height: 32px; }
-.grid-keep[hidden] { display: none; }
 .grid-row.shared { color: var(--text-3); }
 .grid-name { grid-area: name; color: var(--text-2); }
 .grid-model { grid-area: model; display: flex; align-items: center; gap: 8px; min-width: 0; height: 30px; padding: 0 8px; border-radius: var(--radius-s); background: var(--bg-hover); text-align: left; color: inherit; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }

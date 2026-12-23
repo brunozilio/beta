@@ -69,6 +69,25 @@ pub fn parsed(text: &str) -> json::Value {
     json::parse(text).unwrap()
 }
 
+pub fn card(fields: &str) -> crate::card::Card {
+    let mut card = crate::card::Card::blank("c", Vec::new());
+    if let json::Value::Object(fields) = parsed(fields) {
+        for (name, value) in fields {
+            card.set(&name, value);
+        }
+    }
+    card
+}
+
+pub fn modeled(line: (&str, &str), body: &str) -> String {
+    let mut body_now = match json::parse(body) {
+        Ok(value) if line == ("POST", "/api/cards") && value.get("model").is_none() => value,
+        _ => return body.to_string(),
+    };
+    crate::value::set(&mut body_now, "model", crate::value::string("a:one"));
+    body_now.to_json()
+}
+
 #[derive(Default)]
 pub struct Folk(
     pub std::sync::Mutex<Vec<access::Member>>,

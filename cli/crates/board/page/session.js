@@ -19,6 +19,7 @@ import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { pendingAsk } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { taskStep } from "./nextstep.js";
+import { lacking } from "./lastmodels.js";
 import { steersItself, typing } from "./rail.js";
 import { BRIEF, anchorsOf, changed, momentOf, reachOf, stagesOf } from "./stages.js";
 import { nodesByItem } from "./explored.js";
@@ -26,6 +27,7 @@ import { retry } from "./inboxitem.js";
 import { drawingKey } from "./drawing.js";
 import { draftOn, judge, planOf, planWaits } from "./planbar.js";
 import { annotated } from "./plandoc.js";
+import { askModel } from "./askmodel.js";
 import { focusDock } from "./composer.js";
 import { planKey } from "./dock.js";
 import { done, startTask, taskActions } from "./taskmenu.js";
@@ -92,7 +94,17 @@ export function mountSession(root, id, pane, tools) {
     return { run: start, disabled: !card.project || card.state === "running" };
   }
 
+  function lack(card) {
+    const found = state.may.drive ? lacking(card, state) : null;
+    if (!found) return null;
+    const connects = found.kind === "account" && (state.allowed.own ? state.allowed.providers : state.may.manage);
+    const connect = connects ? () => open({ name: "settings", id: "accounts", act: `connect:${found.provider}` }) : null;
+    return { ...found, connect, choose: () => askModel(id, again) };
+  }
+
   async function again() {
+    const needs = lack(current());
+    if (needs) return (needs.connect || needs.choose)();
     view.halted = false;
     if (await retry({ card: current() })) toast(t("Retrying"));
   }
@@ -537,6 +549,7 @@ export function mountSession(root, id, pane, tools) {
     get retry() {
       return state.may.drive ? again : null;
     },
+    lack,
     halt: () => halt(),
     get halted() {
       return Boolean(view.halted);

@@ -1,6 +1,7 @@
 import { h, icon, replace, ago } from "./dom.js";
 import { api, attempt, open, projectName, state, toast } from "./app.js";
 import { columnsOf, droppable, pictures, pullTitle, said, shownPerson, viewOf } from "./cardview.js";
+import { askModel } from "./askmodel.js";
 import { cardProps, watchCardKeys } from "./cardprops.js";
 import { cardSvg, working } from "./cardglyph.js";
 import { fold, folded } from "./folds.js";
@@ -149,6 +150,7 @@ export function mountBoard(root) {
   async function moveTo(id, column) {
     const card = state.cards.find((each) => each.id === id);
     if (!droppable(card, column, state.may)) return null;
+    if (column === "planning" && card.column === "backlog" && !card.model) return askModel(id, () => moveTo(id, column)), null;
     const wanted = moving(card, column);
     if (!wanted) return null;
     const { column: from, stays } = card;

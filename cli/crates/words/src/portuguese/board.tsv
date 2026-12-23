@@ -47,7 +47,6 @@ Copy terminal command	Copiar comando do terminal
 CPU	CPU
 Create {}?	Criar {}?
 Current folder	Pasta atual
-Default model	Modelo padrão
 Delete task	Excluir tarefa
 Delete “{}”? Unpushed work is lost.	Excluir “{}”? O trabalho que não foi enviado se perde.
 Describe a task	Descreva uma tarefa
@@ -675,7 +674,6 @@ Own tasks only	Só nas próprias tarefas
 Main|agent	Principal
 No model	Sem modelo
 Small|agent	Pequeno
-Default|effort	Padrão
 Kept planning with changes	Continuou planejando, com mudanças
 Username or email, separate with commas	Usuário ou e-mail, separe com vírgulas
 Password, shown only now	Senha, mostrada só agora
@@ -717,7 +715,6 @@ Between dates	Entre datas
 Change	Trocar
 Change photo	Trocar foto
 Chrome disconnected	Chrome desconectado
-Clear default	Limpar padrão
 Clear filters	Limpar filtros
 Company account	Conta da empresa
 Connect account	Conectar conta
@@ -726,8 +723,6 @@ Connect another account	Conectar outra conta
 Connect for everyone	Conectar para todos
 Create passkey	Criar passkey
 Day	Dia
-Default	Padrão
-Default cleared	Padrão removido
 Everyone	Todos
 Everyone may	Todos podem
 For everyone	Para todos
@@ -763,8 +758,6 @@ To think	Para pensar
 To work	Para trabalhar
 Turn off company sign-in	Desligar a entrada pela empresa
 Use everyone's accounts	Usar as contas de todos
-Use in every new task	Usar em toda tarefa nova
-Used in every new task	Usado em toda tarefa nova
 Which service?	Qual serviço?
 Who may use it	Quem pode usar
 Whole record	Registro completo
@@ -1130,3 +1123,9 @@ Screen	Tela
 Drew the screen	Desenhou a tela
 Drawing the screen	Desenhando a tela
 picked in a drawing	escolheu em um desenho
+Choose a model	Escolha um modelo
+Choose another model	Escolher outro modelo
+{} is disconnected	{} está desconectado
+Now on the server's {} account	Agora na conta {} do servidor
+{} open task uses it	{} tarefa aberta usa esta conta
+{} open tasks use it	{} tarefas abertas usam esta conta

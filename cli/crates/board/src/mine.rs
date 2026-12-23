@@ -49,7 +49,10 @@ impl Heed for Own {
         self.flow.lent(&self.owner)
     }
 
-    fn turned(&self, _id: &str, _ended: &Ended) {
+    fn turned(&self, _id: &str, ended: &Ended) {
+        if let Some(console) = self.console.upgrade() {
+            console.left(&ended.line);
+        }
         self.accounts.forget(&self.owner.id);
         self.flow.renewed(Some(&self.owner.id));
         self.tell("accounts", Value::Bool(true));
@@ -63,12 +66,6 @@ impl Heed for Own {
             let models = console.models().iter().map(string).collect();
             self.tell("models", Value::Array(models));
         }
-    }
-
-    fn chose(&self, _id: &str, (model, effort): (&str, &str)) -> Option<Vec<String>> {
-        let chosen = vec![("model", string(model)), ("effort", string(effort))];
-        self.tell("chosen", object(chosen));
-        None
     }
 }
 
@@ -128,12 +125,16 @@ impl Mine {
     }
 
     pub fn models(&self, owner: &Owner) -> Vec<String> {
-        let home = &self.flow.delivery.home;
-        if owner.runs_it || !owner.folder(home).join("config.json").exists() {
+        if !self.connects(owner) {
             return Vec::new();
         }
         let console = self.opened(owner);
         console.map_or(Vec::new(), |console| console.models())
+    }
+
+    pub fn connects(&self, owner: &Owner) -> bool {
+        let home = &self.flow.delivery.home;
+        !owner.runs_it && owner.folder(home).join("config.json").exists()
     }
 
     pub fn all(&self) -> Vec<Arc<Console>> {

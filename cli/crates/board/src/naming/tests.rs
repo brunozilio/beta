@@ -68,6 +68,7 @@ fn bench(name: &str) -> Bench {
 
 fn call(board: &Board, (line, body): (&str, &str)) -> Value {
     let (method, path) = line.split_once(' ').unwrap();
+    let body = crate::testing::modeled((method, path), body);
     let asked = Asked {
         method,
         path,
@@ -134,7 +135,11 @@ fn a_task_appears_at_once_and_takes_the_small_model_s_title_when_it_is_ready() {
     }
     assert_eq!(
         bench.folder.read("line"),
-        "title --model a:one\npriority --model a:one\n"
+        ["title", "priority"]
+            .map(|verb| {
+                format!("{verb} --model a:one --setting small_model= --setting small_effort=low\n")
+            })
+            .concat()
     );
 }
 

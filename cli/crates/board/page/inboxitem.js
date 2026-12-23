@@ -10,7 +10,8 @@ import { planDoc } from "./plandoc.js";
 import { awaited } from "./made.js";
 import { askFix, openPull } from "./mergeway.js";
 import { FIXES, readingNow } from "./pulls.js";
-import { found, troubles, unsettled } from "./reason.js";
+import { lacking } from "./lastmodels.js";
+import { found, needed, troubles, unsettled } from "./reason.js";
 import { offerFor } from "./rules.js";
 import { slot } from "./slots.js";
 import { t } from "./words.js";
@@ -119,6 +120,7 @@ function plan(item, held) {
 
 export function retry(item) {
   const card = item.card;
+  if (lacking(card, state)) return open({ name: "card", id: card.id });
   if (card.unheard) return attempt(() => api("POST", `/api/cards/${card.id}/start`));
   if (card.session || !["backlog", "planning"].includes(card.column)) return attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: t("Carry on from where you stopped") }));
   return attempt(() => api("POST", `/api/cards/${card.id}/start`));
@@ -186,7 +188,7 @@ function body(item, held) {
   if (item.kind === "plan") return plan(item, held);
   if (item.kind === "review" || item.kind === "pull") return [factsOf(item.card), progressView(item.card)];
   if (item.kind === "merge" || FIXES[item.kind]) return [factsOf(item.card), item.kind === "merge" ? null : h("p.in-line", {}, metaOf(item))];
-  return [h("p.in-line", {}, item.error?.text.trim() || metaOf(item))];
+  return [h("p.in-line", {}, (item.kind === "failed" && needed(item.card)) || item.error?.text.trim() || metaOf(item))];
 }
 
 function primary(item, held) {
