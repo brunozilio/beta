@@ -1009,7 +1009,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   each row carries its task's id and is marked while that task is open, and stays in sight in a folded group;
   it is resized by its border and folded to a rail with `[`. `⌘K`, or the search field of the top bar, opens the command menu (`command.js`):
   the tasks by title or key, then actions (New task, Sync issues, the sidebar, the theme, the console and, on a task, the next and the previous one) and places;
-  `c` and `n` put the focus in the dock on a new task, and `g` then `i`, `b`, `s` or `,` goes to the Inbox, the Board, Squads or Settings.
+  on a task, shift and the right or left arrow open the next or the previous one in the board's order, in the same view (`hopTask` in `app.js`), except while a field other than an empty composer, selected text, a menu, a picker or a border holds the arrows; `c` and `n` put the focus in the dock on a new task, and `g` then `i`, `b`, `s` or `,` goes to the Inbox, the Board, Squads or Settings.
   The Inbox (`#/inbox`, `inbox.js`, `inboxitem.js`, `waiting.js`, `marks.js`) gathers from the cards the page already holds what waits on the signed-in person, on tasks assigned to them, theirs or nobody's (a task assigned to the agent waits on its owner):
   a permission or a question to answer and a plan to settle, answered in place, and, for whoever drives, a pull request to review and a task that failed;
   a review shows the pull request's checks, its figures and how many clusters are reviewed;
