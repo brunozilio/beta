@@ -237,6 +237,18 @@ fn a_stopped_agent_that_is_cut_off_leaves_the_task_where_it_was() {
 }
 
 #[test]
+fn a_plan_built_after_a_stop_takes_the_task_back_to_review() {
+    let task = Task::delivered("reworked-stopped-built");
+    task.told("dawdle");
+    task.reaches_while_running("working");
+    assert!(task.board.flow.stopped(&task.id));
+    task.released();
+    task.reaches("working", "idle");
+    task.board.flow.build(&task.id, |_| {});
+    task.reaches("review", "idle");
+}
+
+#[test]
 fn a_command_moves_nothing() {
     let task = Task::delivered("reworked-command");
     task.told("/dawdle");

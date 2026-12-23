@@ -234,6 +234,7 @@ impl Flow {
     }
 
     fn builds(&self, id: &str, work: &str) -> Result<(), String> {
+        rework::resumed(&self.store, id);
         let card = self.card(id)?;
         let project = self.projects.of(&card);
         let prompt = match card.text("session") {
