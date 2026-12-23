@@ -158,6 +158,7 @@ impl web::Board for Boarding {
             status: reply.status,
             kind: reply.kind,
             body: reply.body,
+            lasting: reply.lasting,
         }
     }
 

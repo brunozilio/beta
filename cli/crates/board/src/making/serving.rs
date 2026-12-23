@@ -24,6 +24,7 @@ impl Board {
             status: 200,
             kind: if drawn(ending) { WORDS } else { media(ending) },
             body,
+            lasting: false,
         })
     }
 }
