@@ -43,7 +43,7 @@ fn unranked(card: &Card) -> bool {
 }
 
 impl Flow {
-    fn helper(
+    pub(crate) fn helper(
         &self,
         (card, verb): (&Card, &str),
         said: Value,
@@ -63,7 +63,7 @@ impl Flow {
         Ok((command, said.to_json()))
     }
 
-    fn said(&self, card: &Card, agent: &str) -> Value {
+    pub(crate) fn said(&self, card: &Card, agent: &str) -> Value {
         let project = self.projects.of(card);
         let name = project.as_ref().map_or("", |project| project.text("name"));
         let repos = project.as_ref().map(|project| project.repositories());
@@ -105,7 +105,7 @@ impl Flow {
         Ok(result)
     }
 
-    fn helped<T>(
+    pub(crate) fn helped<T>(
         &self,
         id: &str,
         (asking, longest): ((Command, String), Duration),

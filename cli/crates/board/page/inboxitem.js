@@ -6,6 +6,7 @@ import { glyph } from "./glyphs.js";
 import { progressOf, viewedOf } from "./inboxreview.js";
 import { markdown } from "./md.js";
 import { planDoc } from "./plandoc.js";
+import { awaited } from "./made.js";
 import { askFix, openPull } from "./mergeway.js";
 import { FIXES, readingNow } from "./pulls.js";
 import { found, troubles, unsettled } from "./reason.js";
@@ -36,6 +37,7 @@ const DONE = {
   unanswered: () => t("Not answered"),
   accepted: () => t("Plan approved"),
   settled: () => t("Plan settled"),
+  approved: () => t("Approved"),
   merged: () => t("Merged"),
   closed: () => t("Closed"),
   moved: () => t("Reviewed"),
@@ -49,6 +51,7 @@ export function metaOf(item) {
   if (item.kind === "question") return item.ask.questions?.[0]?.text || t("Has a question");
   if (item.kind === "permission") return item.ask.tool === "Bash" ? t("Wants to run a command") : t("Asks to use {}", item.ask.tool);
   if (item.kind === "plan") return t("Plan ready");
+  if (item.kind === "result") return awaited(item.card) === "approve" ? t("Ready to approve") : t("Needs your answer");
   if (item.kind === "review" && unsettled(item.card)) return found(item.card).lead;
   if (item.kind === "pull") return t("Pull request not opened");
   if (item.kind === "review") return t("Changes ready");

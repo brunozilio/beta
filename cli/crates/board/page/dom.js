@@ -73,6 +73,7 @@ const PATHS = {
   up: '<path d="m6 15 6-6 6 6"/>',
   right: '<path d="m9 6 6 6-6 6"/>',
   left: '<path d="m15 6-6 6 6 6"/>',
+  save: '<path d="M12 4.5v10.5M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   file: '<path d="M6.5 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5Z"/><path d="M13.5 3.5v4h4"/>',
   lines: '<path d="M4.5 7h15M4.5 12h15M4.5 17h10"/>',

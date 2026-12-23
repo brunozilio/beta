@@ -13,6 +13,8 @@ fn a_title_is_asked_with_the_models_of_the_task() {
     assert_eq!(found.prompt, "title");
     let ranks = asked(&given("priority --model a:one")).unwrap().unwrap();
     assert_eq!(ranks.prompt, "priority");
+    let sorts = asked(&given("kind --model a:one")).unwrap().unwrap();
+    assert_eq!(sorts.prompt, "kind");
     assert_eq!(asked(&given("access list")).unwrap(), None);
     assert!(asked(&given("title --nothing x")).is_err());
 }

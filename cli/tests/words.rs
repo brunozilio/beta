@@ -352,7 +352,7 @@ const NOT_A_SENTENCE: [&str; 17] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 42] = [
+const FOR_OTHERS: [&str; 43] = [
     "update start",
     "{} cloud update",
     " in the background",
@@ -375,6 +375,7 @@ const FOR_OTHERS: [&str; 42] = [
     "project members",
     "task title",
     "task priority",
+    "task result",
     "pull request merged",
     "pull request open",
     "pull request push",
@@ -397,7 +398,7 @@ const FOR_OTHERS: [&str; 42] = [
     "- {}\n",
 ];
 
-const NOT_FOR_THE_PERSON: [&str; 3] = ["catalog", "offering", "tests"];
+const NOT_FOR_THE_PERSON: [&str; 4] = ["catalog", "offering", "prompts", "tests"];
 
 fn board_sentences() -> BTreeSet<String> {
     let mut found = BTreeSet::new();
@@ -407,7 +408,6 @@ fn board_sentences() -> BTreeSet<String> {
             "acts.rs",
             "frames.rs",
             "noting.rs",
-            "prompts.rs",
             "testing.rs",
             "tests.rs",
         ]

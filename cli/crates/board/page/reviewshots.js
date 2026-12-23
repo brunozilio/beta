@@ -1,7 +1,8 @@
-import { h, icon, replace } from "./dom.js";
+import { h, replace } from "./dom.js";
 import { whenOf } from "./figures.js";
 import { brand } from "./brand.js";
 import { glyph } from "./glyphs.js";
+import { openBox } from "./lightbox.js";
 import { spoke, t } from "./words.js";
 
 const SIDES = { before: () => t("Before"), after: () => t("After") };
@@ -43,12 +44,7 @@ function frame(id, picture, playing = false) {
 
 function lightbox(id, pictures, at, start) {
   let shown = start;
-  const before = document.activeElement;
-  const panel = h("div.rv-box-panel");
-  const bar = h("div.rv-box-bar");
-  const close = h("button.icon-btn.rv-box-close", { type: "button", "aria-label": t("Close"), "data-tip": t("Close"), "data-keys": "Esc", onclick: () => shut() }, icon("x"));
-  const box = h("div.rv-box", { role: "dialog", "aria-modal": "true", "aria-label": t("Captured by {}", brand.title) }, close, panel, bar);
-  box.addEventListener("pointerdown", (event) => event.target === box && shut());
+  const { panel, bar, show } = openBox({ label: t("Captured by {}", brand.title), move: (by) => ((shown = Math.min(Math.max(shown + by, 0), pictures.length - 1)), paint()) });
 
   function paint() {
     const picture = pictures[shown];
@@ -68,32 +64,8 @@ function lightbox(id, pictures, at, start) {
     );
   }
 
-  function key(event) {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const moves = { ArrowLeft: -1, ArrowRight: 1 };
-    if (moves[event.key] && document.activeElement?.tagName === "VIDEO") return;
-    if (event.key === "Escape") shut();
-    else if (moves[event.key]) shown = Math.min(Math.max(shown + moves[event.key], 0), pictures.length - 1), paint();
-    else if (event.key === "Tab") {
-      const stops = [...box.querySelectorAll("button, video")];
-      const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
-      if (document.activeElement !== edge && box.contains(document.activeElement)) return;
-      stops[event.shiftKey ? stops.length - 1 : 0].focus();
-    } else return;
-    event.preventDefault();
-    event.stopPropagation();
-  }
-
-  function shut() {
-    window.removeEventListener("keydown", key, true);
-    box.remove();
-    if (before?.isConnected) before.focus({ preventScroll: true });
-  }
-
-  window.addEventListener("keydown", key, true);
   paint();
-  document.body.append(box);
-  close.focus();
+  show();
 }
 
 export function shotsView(id, cluster, at) {

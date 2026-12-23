@@ -1,5 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { brand } from "./brand.js";
+import { saved } from "./saving.js";
 import { broken, pageHead, repaint, waitingLines } from "./setkit.js";
 import { spoke, t } from "./words.js";
 
@@ -43,15 +44,6 @@ function step(each, index, toast) {
   return h("li.cn-step.now", {}, h("span.cn-n", {}, String(index + 1)), h("div.cn-body", {}, h("p.cn-name", {}, each.name), each.note ? h("p.set-quiet", {}, each.note) : null, copy));
 }
 
-function saved(blob) {
-  const url = URL.createObjectURL(blob);
-  const link = h("a", { href: url, download: `${brand.name}-extension.zip` });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), LATER);
-}
-
 export function mountChrome(box, ctx) {
   const { ask, toast, pulse } = ctx;
   const body = h("div", { "aria-live": "polite" });
@@ -68,7 +60,7 @@ export function mountChrome(box, ctx) {
       const told = await answer?.json().catch(() => null);
       return toast(told?.error || t("The extension could not be downloaded; try again"), true);
     }
-    saved(await answer.blob());
+    saved(await answer.blob(), `${brand.name}-extension.zip`);
     guiding = kind;
     await learn(ask("GET", ROOT));
   }

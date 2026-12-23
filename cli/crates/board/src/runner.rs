@@ -4,13 +4,13 @@ use crate::dialogs::message;
 use crate::events::{Folded, fold};
 use crate::jobs::{Looks, lost};
 use crate::machine::{Programs, now};
-use crate::mapping;
 use crate::people::Person;
 use crate::snippet::placed;
 use crate::starting::begun;
 use crate::store::Store;
 use crate::tally;
 use crate::value::{figure, string, text};
+use crate::{making, mapping};
 use json::Value;
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -286,6 +286,7 @@ impl Runner {
                 if told && text(event, "type") == "tool_result" {
                     placed(items, &root);
                     mapping::heard(items, event, folded);
+                    making::heard(items, event, folded);
                 }
                 told
             });
