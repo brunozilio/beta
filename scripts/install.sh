@@ -26,6 +26,10 @@ guarded="/etc/systemd/system/$guard"
 mark="/run/$name-metadata-block"
 network="$name-sandbox"
 bridge="sb-$(printf '%.12s' "$name")"
+asker="$name-update.path"
+updater="$name-update.service"
+desk="/var/lib/$name-update"
+holding=""
 metadata="169.254.169.254 169.254.170.2 169.254.170.23 169.254.0.23 169.254.42.42 100.100.100.200"
 metadata6="fd00:ec2::254 fd00:ec2::23 fd20:ce::254"
 
@@ -106,11 +110,21 @@ checked() {
   [ "${given%% *}" = "$wanted" ] || fail "the download does not match its checksum; run this again"
 }
 
+ended() {
+  code=$?
+  trap - EXIT
+  if [ -n "${work:-}" ]; then rm -rf "$work"; fi
+  if [ -n "$holding" ]; then
+    if [ "$code" = 0 ]; then tells over; else tells failed; fi >/dev/null || true
+  fi
+  exit "$code"
+}
+
 fetched() {
   built="$name-$version-$(target)"
   [ -z "${work:-}" ] || rm -rf "$work"
   work=$(mktemp -d)
-  trap 'rm -rf "$work"' EXIT
+  trap ended EXIT
   trap 'exit 130' HUP INT TERM
   say "Downloading $name $version..."
   download "$releases/download/$version/$built.tar.gz" "$work/program.tar.gz"
@@ -244,6 +258,62 @@ unguarded() {
   root iptables -w -D INPUT -i "$bridge" -p tcp -m conntrack --ctstate NEW -m multiport ! --dports 53,80,443 -j REJECT
   root iptables -w -D INPUT -i "$bridge" -p udp ! --dport 53 -m conntrack --ctstate NEW -j REJECT
   root docker network rm "$network"
+}
+
+asking() {
+  cat <<UNIT
+[Unit]
+Description=Update the $name server when its page asks
+
+[Path]
+PathChanged=$desk/ask
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+}
+
+updating() {
+  cat <<UNIT
+[Unit]
+Description=Update the $name server to its latest release
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/usr/local/bin/$name cloud update
+UNIT
+}
+
+placed_unit() {
+  draft=$(mktemp) || return 1
+  "$1" >"$draft"
+  code=0
+  if ! cmp -s "$draft" "/etc/systemd/system/$2"; then
+    fresh=yes
+    root install -m 644 "$draft" "/etc/systemd/system/$2" || code=1
+  fi
+  rm -f "$draft"
+  return "$code"
+}
+
+askable() {
+  root install -d -m 755 "$desk" || return 1
+  fresh=""
+  if [ -z "$(find "$desk/ask" -user "$1" 2>/dev/null)" ]; then
+    fresh=yes
+    root systemctl stop "$asker" 2>/dev/null || true
+    root install -m 600 /dev/null "$desk/ask" && root chown "$1" "$desk/ask" || return 1
+  fi
+  placed_unit updating "$updater" && placed_unit asking "$asker" || return 1
+  if [ -z "$fresh" ] && systemctl is-active --quiet "$asker"; then return; fi
+  root systemctl daemon-reload && root systemctl enable "$asker" && root systemctl restart "$asker"
+}
+
+unasked() {
+  root systemctl disable --now "$asker"
+  root rm -f "/etc/systemd/system/$asker" "/etc/systemd/system/$updater"
+  root rm -rf "$desk"
 }
 
 kept_away() {
@@ -431,6 +501,7 @@ install_server() {
   fi
   if [ -n "$admin" ]; then keep_password "$person"; fi
   service "$person"
+  (askable "$person") >/dev/null 2>&1 || true
   up
   told "$person"
 }
@@ -470,9 +541,13 @@ renewed() {
   fetched
 }
 
+tells() { as "$person" "/usr/local/bin/$name" daemon update "$1" </dev/null 2>/dev/null; }
+
 busy() {
-  count=$(as "$person" "/usr/local/bin/$name" daemon busy </dev/null 2>/dev/null) || return 1
+  count=$(tells waiting) ||
+    count=$(as "$person" "/usr/local/bin/$name" daemon busy </dev/null 2>/dev/null) || return 1
   case "$count" in
+    cancelled) fail "$cancelled" ;;
     unknown) tasks="an unknown number of tasks" ;;
     "" | 0 | *[!0-9]*) return 1 ;;
     1) tasks="1 task" ;;
@@ -495,7 +570,6 @@ quiet() {
 }
 
 settled() {
-  person=$(account)
   spent=0
   limit=${UPDATE_WAIT:-1800}
   pause=${UPDATE_PAUSE:-15}
@@ -515,6 +589,7 @@ replaced() {
   if has flock; then flock 9; fi
   if current; then return; fi
   trap '' HUP INT TERM
+  if [ "$(tells installing)" = cancelled ]; then fail "$cancelled"; fi
   placed
   root systemctl restart "$name"
   up
@@ -538,10 +613,16 @@ strays() (
 
 update_server() {
   installed
+  person=$(account)
+  holding=yes
+  cancelled="an administrator cancelled this update on the page"
+  trap ended EXIT
+  trap 'exit 130' HUP INT TERM
   version=$(wanted)
   handed
   fetched
   kept_away
+  (askable "$person") >/dev/null 2>&1 || true
   if ! current; then
     settled
     replaced
@@ -576,6 +657,7 @@ uninstall_server() {
   ask "This removes the server and keeps its data. Type $name to go on: "
   [ "$answer" = "$name" ] || fail "nothing was removed"
   root systemctl disable --now "$name" >/dev/null 2>&1 || true
+  (set +e; unasked) >/dev/null 2>&1 || true
   if has docker; then (set +e; unguarded) >/dev/null 2>&1 || true; fi
   root rm -f "$unit" "/usr/local/bin/$name" "/usr/local/bin/$name-board"
   root systemctl daemon-reload

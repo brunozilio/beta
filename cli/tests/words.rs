@@ -352,7 +352,9 @@ const NOT_A_SENTENCE: [&str; 17] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 40] = [
+const FOR_OTHERS: [&str; 42] = [
+    "update start",
+    "{} cloud update",
     " in the background",
     "(no new output)",
     "Started ",

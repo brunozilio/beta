@@ -11,6 +11,7 @@ mod pages;
 mod people;
 mod settings;
 mod site;
+mod updates;
 
 pub use board::lends;
 pub use pages::Paged;

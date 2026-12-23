@@ -83,6 +83,57 @@ pub const ALL: &[Action] = &[
             must("limit", Kind::Whole, "From 1 to 8, or 0 for no limit"),
         ],
     ),
+    apart(
+        "GET /api/server/updating",
+        "Read by the page while the server updates, to know when it is back",
+    ),
+    tool(
+        "GET /api/server/version",
+        "get_server_version",
+        READS,
+        "Read which version the server runs, whether a newer one is out and when it updates by itself.",
+        &[],
+    ),
+    tool(
+        "PUT /api/server/version",
+        "set_server_updates",
+        SETS,
+        "Say whether the server updates by itself, and when.",
+        &[
+            must("on", Kind::Flag, "Whether it updates by itself"),
+            may(
+                "when",
+                Kind::Pick(&["idle", "night"]),
+                "With no task running, or from 3 to 5 in the morning",
+            ),
+            may(
+                "offset",
+                Kind::Whole,
+                "Minutes from the local time to UTC, for the night",
+            ),
+        ],
+    ),
+    tool(
+        "POST /api/server/update",
+        "update_server",
+        SETS,
+        "Update the server to the latest version once what runs finishes; nobody can change anything meanwhile.",
+        &[],
+    ),
+    tool(
+        "POST /api/server/update/now",
+        "hurry_server_update",
+        SETS,
+        "Stop waiting for the tasks and update now; the ones cut carry on after it.",
+        &[],
+    ),
+    tool(
+        "DELETE /api/server/update",
+        "cancel_server_update",
+        (Group::Manage, Effect::Destroys),
+        "Cancel the update that is waiting for the tasks to finish.",
+        &[],
+    ),
     tool(
         "PUT /api/server/restart",
         "set_task_recovery",

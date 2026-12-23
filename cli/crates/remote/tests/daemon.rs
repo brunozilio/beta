@@ -529,6 +529,8 @@ mod tests {
         assert_eq!((overview.phone, overview.working), (0, 2));
         link.busy(true);
         until(|| (remote::overview(&home).unwrap().working == 3).then_some(()));
+        let waits = remote::updates(&home, "waiting");
+        assert_eq!(waits, Ok("1".to_string()));
         remote::stop(&home).unwrap();
         running.join().unwrap();
         until(|| (!link.linked()).then_some(()));

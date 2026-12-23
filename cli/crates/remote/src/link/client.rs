@@ -15,12 +15,12 @@ use crate::daemon::pages::Page;
 use crate::files::read_ports;
 use crate::line;
 use crate::roles::Role;
-use crate::value::{kind, object, string, text, whole};
+use crate::value::{kind, object, string, text};
 
 const CONNECT_WAIT: Duration = Duration::from_millis(500);
-const REPLY_WAIT: Duration = Duration::from_secs(3);
+pub(super) const REPLY_WAIT: Duration = Duration::from_secs(3);
 const PAGE_WAIT: Duration = Duration::from_secs(45);
-const NOT_RUNNING: &str = "the daemon is not running";
+pub(super) const NOT_RUNNING: &str = "the daemon is not running";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
@@ -183,7 +183,7 @@ fn read(link: &Link, reader: BufReader<TcpStream>, generation: u64) {
     link.lost(generation);
 }
 
-fn asked(
+pub(super) fn asked(
     home: &Path,
     (kind, given): (&str, Vec<(&str, Value)>),
     within: Duration,
@@ -194,7 +194,11 @@ fn asked(
     exchange_within(&socket, &object(fields), within).map(|(reply, _)| reply)
 }
 
-fn control(home: &Path, kind: &str, given: Option<(&str, bool)>) -> Result<Value, String> {
+pub(super) fn control(
+    home: &Path,
+    kind: &str,
+    given: Option<(&str, bool)>,
+) -> Result<Value, String> {
     let given = given.map(|(name, on)| (name, Value::Bool(on)));
     asked(home, (kind, given.into_iter().collect()), REPLY_WAIT)
 }
@@ -224,42 +228,6 @@ pub fn stop(home: &Path) -> Result<(), String> {
 pub fn stop_all(home: &Path) -> Result<(), String> {
     let given = vec![("all", Value::Bool(true))];
     asked(home, ("stop", given), PAGE_WAIT).map(|_| ())
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Overview {
-    pub version: String,
-    pub pid: u64,
-    pub started: u64,
-    pub sessions: u64,
-    pub working: u64,
-    pub phone: u64,
-    pub pages: Vec<String>,
-    pub web: String,
-}
-
-pub fn overview(home: &Path) -> Result<Overview, String> {
-    let status = control(home, "status", None)?;
-    let pages = status.get("pages").and_then(Value::as_array);
-    let pages = pages.unwrap_or_default().iter().filter_map(Value::as_str);
-    let figure = |key: &str| whole(&status, key).unwrap_or(0);
-    Ok(Overview {
-        version: text(&status, "version").to_string(),
-        pid: figure("pid"),
-        started: figure("started"),
-        sessions: figure("sessions"),
-        working: figure("working"),
-        phone: figure("phone"),
-        web: text(&status, "web").to_string(),
-        pages: pages.map(str::to_string).collect(),
-    })
-}
-
-pub fn working(home: &Path) -> Result<u64, String> {
-    match overview(home) {
-        Err(problem) if problem == NOT_RUNNING => Ok(0),
-        found => found.map(|found| found.working),
-    }
 }
 
 pub fn phones(home: &Path, on: bool) -> Result<u16, String> {

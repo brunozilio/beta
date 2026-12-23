@@ -49,7 +49,7 @@ impl sdk::ports::Random for Ids {
     }
 }
 
-fn opened(folder: &Scratch) -> Arc<Board> {
+pub(crate) fn opened(folder: &Scratch) -> Arc<Board> {
     folder.write("bin/agent", AGENT);
     let mode = fs::Permissions::from_mode(0o755);
     fs::set_permissions(folder.0.join("bin/agent"), mode).unwrap();
@@ -73,7 +73,7 @@ fn opened(folder: &Scratch) -> Arc<Board> {
     .unwrap()
 }
 
-fn who(id: &str, role: Role) -> Person {
+pub(crate) fn who(id: &str, role: Role) -> Person {
     Person {
         id: id.to_string(),
         name: id.to_string(),
@@ -82,7 +82,7 @@ fn who(id: &str, role: Role) -> Person {
     }
 }
 
-fn asked(board: &Board, person: &Person, (line, body): (&str, &str)) -> (u16, Value) {
+pub(crate) fn asked(board: &Board, person: &Person, (line, body): (&str, &str)) -> (u16, Value) {
     let (method, path) = line.split_once(' ').unwrap();
     let asked = Asked {
         method,
@@ -97,26 +97,26 @@ fn asked(board: &Board, person: &Person, (line, body): (&str, &str)) -> (u16, Va
     )
 }
 
-fn call(board: &Board, line: &str, body: &str) -> Value {
+pub(crate) fn call(board: &Board, line: &str, body: &str) -> Value {
     let (status, told) = asked(board, &who("ana", Role::Admin), (line, body));
     assert_eq!(status, 200, "{line} {}", told.to_json());
     told
 }
 
-fn limit(board: &Board, lane: &str, limit: usize) {
+pub(crate) fn limit(board: &Board, lane: &str, limit: usize) {
     let body = format!(r#"{{"lane":"{lane}","limit":{limit}}}"#);
     call(board, "PUT /api/server", &body);
 }
 
-fn on(board: &Board, id: &str, action: &str, body: &str) -> Value {
+pub(crate) fn on(board: &Board, id: &str, action: &str, body: &str) -> Value {
     call(board, &format!("POST /api/cards/{id}/{action}"), body)
 }
 
-fn card(board: &Board, id: &str) -> Value {
+pub(crate) fn card(board: &Board, id: &str) -> Value {
     board.flow.store.get(id).unwrap().0
 }
 
-fn until(board: &Board, id: &str, ready: impl Fn(&Value) -> bool) -> Value {
+pub(crate) fn until(board: &Board, id: &str, ready: impl Fn(&Value) -> bool) -> Value {
     let start = Instant::now();
     loop {
         let found = card(board, id);
@@ -133,20 +133,20 @@ fn until(board: &Board, id: &str, ready: impl Fn(&Value) -> bool) -> Value {
     }
 }
 
-fn is<'a>(state: &'a str) -> impl Fn(&Value) -> bool + 'a {
+pub(crate) fn is<'a>(state: &'a str) -> impl Fn(&Value) -> bool + 'a {
     move |card| {
         text(card, "state") == state && card.get("starting").is_none_or(|s| *s == Value::Null)
     }
 }
 
-fn at(place: i64) -> impl Fn(&Value) -> bool {
+pub(crate) fn at(place: i64) -> impl Fn(&Value) -> bool {
     move |card| {
         let lane = card.get("lane").unwrap_or(&Value::Null);
         whole(lane, "place") == Some(place) && text(card, "state") == "idle"
     }
 }
 
-fn task(board: &Board, title: &str) -> String {
+pub(crate) fn task(board: &Board, title: &str) -> String {
     let body = format!(r#"{{"title":"{title}","start":true}}"#);
     text(&call(board, "POST /api/cards", &body), "id").to_string()
 }
@@ -161,7 +161,7 @@ fn accept(board: &Board, id: &str) {
     on(board, id, "plan", r#"{"choice":"accept"}"#);
 }
 
-fn logged(folder: &Scratch, words: &str) {
+pub(crate) fn logged(folder: &Scratch, words: &str) {
     let start = Instant::now();
     while !folder.read("log").contains(words) {
         assert!(start.elapsed() < Duration::from_secs(20), "{words}");
@@ -301,25 +301,6 @@ fn a_task_stopped_or_moved_leaves_the_queue_and_retry_says_its_words_again() {
         .lines()
         .filter(|line| line.contains("The plan is approved"));
     assert_eq!(approved.count(), 1);
-}
-
-#[test]
-fn a_paused_queue_starts_nothing_new_while_what_runs_goes_on() {
-    let folder = Scratch::new("lanes-paused");
-    let board = opened(&folder);
-    let (runs, asks) = (task(&board, "hold"), task(&board, "quiz"));
-    until(&board, &runs, is("running"));
-    until(&board, &asks, is("waiting"));
-    board.pause(true);
-    let late = task(&board, "hold too");
-    until(&board, &late, at(1));
-    on(&board, &asks, "answer", r#"{"asked":2,"choice":"yes"}"#);
-    until(&board, &asks, is("running"));
-    assert_eq!(text(&card(&board, &runs), "state"), "running");
-    limit(&board, PLAN, 8);
-    assert!(at(1)(&card(&board, &late)));
-    board.pause(false);
-    until(&board, &late, is("running"));
 }
 
 #[test]

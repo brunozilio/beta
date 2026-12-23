@@ -13,10 +13,11 @@ mod value;
 
 pub use daemon::pages::Page;
 pub use link::client::{
-    Joining, Overview, built, close_page, dismiss, open_page, overview, phones, probe, running,
-    seated, stop, stop_all, web, working,
+    Joining, built, close_page, dismiss, open_page, phones, probe, running, seated, stop, stop_all,
+    web,
 };
 pub use link::route::Route;
+pub use link::standing::{Overview, overview, updates, working};
 pub use link::viewer::{Listed, Seen, Task, Viewer};
 pub use link::{Answer, Asked, Link, Origin, Phone, Status, Watcher};
 pub use seat::Seat;

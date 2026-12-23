@@ -154,7 +154,7 @@ fn a_server_where_it_cannot_be_done_is_updated_all_the_same_and_status_says_so()
 #[test]
 fn the_guard_reaches_the_new_bridge_before_the_program_that_uses_it_starts() {
     let server = guarded("guard-order");
-    let order = "case \"$*\" in *metadata-block*) what=guard ;; restart*) what=program ;; *) exit 0 ;; esac\n\
+    let order = "case \"$*\" in *metadata-block*) what=guard ;; *thing-update*) exit 0 ;; restart*) what=program ;; *) exit 0 ;; esac\n\
         case \"$1\" in restart) echo \"$what\" >>\"$ROOT/log\" ;; esac\n";
     server.program("stub/systemctl", order);
     let (_, log) = server.update(&[], &[]);

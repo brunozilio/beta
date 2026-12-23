@@ -13,7 +13,8 @@ const VERBS: [&str; 14] = [
 ];
 
 fn named(args: &[String]) -> Option<String> {
-    if args == [DAEMON, crate::service::BUSY] {
+    let asks = |word: &String| [crate::service::BUSY, crate::service::UPDATE].contains(&&**word);
+    if args.first().is_some_and(|first| first == DAEMON) && args.get(1).is_some_and(asks) {
         return None;
     }
     let first = args.first().filter(|each| VERBS.contains(&each.as_str()))?;

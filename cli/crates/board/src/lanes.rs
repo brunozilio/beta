@@ -123,8 +123,8 @@ impl Lanes {
         self.held.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    pub fn pause(&self, on: bool) {
-        self.held().paused = on;
+    pub fn pause(&self, on: bool) -> bool {
+        std::mem::replace(&mut self.held().paused, on)
     }
 
     pub fn close(&self) {
@@ -143,4 +143,4 @@ impl Held {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

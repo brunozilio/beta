@@ -21,6 +21,7 @@ import { createSide, pickSquad } from "./side.js";
 import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
+import { createUpdating, heldBack } from "./updating.js";
 import { createStay, watchUse } from "./stay.js";
 import { gathered, handedBack } from "./typing.js";
 import { watchFocus } from "/own/focus.js";
@@ -31,6 +32,8 @@ export { toast };
 
 export const state = {
   ready: false,
+  version: "",
+  updating: null,
   cards: [],
   projects: [],
   squad: "",
@@ -88,6 +91,7 @@ async function ended() {
 }
 
 export async function api(method, path, body) {
+  if (heldBack(state.updating, method, path)) throw new Error(t("Nothing can change until the update ends."));
   asking += 1;
   const sent = fetch(spoke(path), {
     method,
@@ -295,6 +299,7 @@ function paint(force) {
 }
 
 let source = null;
+const updates = createUpdating({ state, ask: (method, path) => attempt(() => api(method, path)), again: ended, lifted: () => reload() });
 
 function listen() {
   source?.close();
@@ -302,6 +307,11 @@ function listen() {
   const opened = source;
   source.onmessage = (event) => {
     const changed = JSON.parse(event.data);
+    if ("updating" in changed) {
+      state.updating = changed.updating;
+      updates.show();
+      return render();
+    }
     if (changed.permissions) return reload();
     if (changed.github) return;
     if (changed.lanes) {
@@ -341,6 +351,7 @@ function listen() {
     opened.close();
     setTimeout(async () => {
       if (opened !== source) return;
+      if (updates.covered()) return listen();
       const me = who ? await api("GET", "/api/me").catch(() => null) : null;
       if (me && me.id !== who) return ended();
       await reload();
@@ -354,6 +365,7 @@ export async function reload() {
   if (!data && loaded) return;
   loaded = true;
   if (!data) return render();
+  if (state.version && data.version !== state.version) return ended();
   named(data.name);
   Object.assign(state, {
     ready: true,
@@ -375,7 +387,10 @@ export async function reload() {
     console: data.console || null,
     allowed: data.allowed || state.allowed,
     lanes: data.lanes || {},
+    version: data.version || "",
+    updating: data.updating || null,
   });
+  updates.show();
   render();
 }
 
