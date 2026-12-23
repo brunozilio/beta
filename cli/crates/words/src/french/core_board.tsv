@@ -4,6 +4,10 @@ Always allow {}	Toujours autoriser {}
 An update is already under way.	Une mise à jour est déjà en cours.
 Approved	Approuvé
 Branch {} from {} in {}	Branche {} depuis {} dans {}
+Branch {} from {}, in a new folder	Branche {} depuis {}, dans un nouveau dossier
+is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	n'est pas une action qu'un agent peut utiliser ici ; omettez tool pour lister celles qu'il peut, et demandez à la personne de faire le reste sur le tableau
+nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	personne ayant encore accès n'a demandé ce tour, le tableau ne lui dit donc rien ; la personne peut envoyer un message à la tâche et redemander
+this is the task you are working on; the person changes it on the board	c'est la tâche sur laquelle vous travaillez ; la personne la modifie sur le tableau
 choose a limit from 1 to {}, or 0 for none	choisissez une limite de 1 à {}, ou 0 pour aucune
 choose which limit to change: planning or working	choisissez la limite à changer : planning ou working
 Code rewind successful	Retour en arrière effectué

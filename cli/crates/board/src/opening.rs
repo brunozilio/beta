@@ -26,7 +26,7 @@ use json::Value;
 use sdk::ports::{Http, Random};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 use toolbox::tasks::BOARD;
@@ -44,7 +44,7 @@ pub struct Opening {
     pub people: Arc<dyn People>,
 }
 
-struct Tasks(Arc<Flow>);
+struct Tasks(Arc<Flow>, Weak<Board>);
 
 impl Heed for Tasks {
     fn asked(&self, id: &str, ask: &Value) -> bool {
@@ -61,6 +61,12 @@ impl Heed for Tasks {
 
     fn owes(&self) -> bool {
         true
+    }
+
+    fn consulted(&self, id: &str, event: &Value) {
+        if let Some(board) = self.1.upgrade() {
+            board.consulted(id, event);
+        }
     }
 
     fn person(&self, id: &str) -> Result<Option<String>, String> {
@@ -161,7 +167,7 @@ impl Board {
     fn begin(self: &Arc<Self>, stopped: Receiver<()>) -> Result<(), String> {
         self.adopt()?;
         self.flow.filled();
-        let heed: Arc<dyn Heed> = Arc::new(Tasks(self.flow.clone()));
+        let heed: Arc<dyn Heed> = Arc::new(Tasks(self.flow.clone(), Arc::downgrade(self)));
         self.flow.runner.heeded_by(Arc::downgrade(&heed));
         self.accounted();
         let settings = self.settings();

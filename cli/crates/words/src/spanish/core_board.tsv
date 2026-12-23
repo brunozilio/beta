@@ -4,6 +4,10 @@ Always allow {}	Permitir siempre {}
 An update is already under way.	Ya hay una actualización en curso.
 Approved	Aprobado
 Branch {} from {} in {}	Rama {} desde {} en {}
+Branch {} from {}, in a new folder	Rama {} desde {}, en una carpeta nueva
+is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	no es una que un agente pueda usar aquí; deja tool fuera para listar las que puede, y pide a la persona que haga el resto en el tablero
+nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	nadie que aún tenga acceso pidió este turno, así que el tablero no le cuenta nada; la persona puede enviar un mensaje a la tarea y pedirlo de nuevo
+this is the task you are working on; the person changes it on the board	esta es la tarea en la que estás trabajando; la persona la cambia en el tablero
 choose a limit from 1 to {}, or 0 for none	elige un límite de 1 a {}, o 0 para ninguno
 choose which limit to change: planning or working	elige qué límite cambiar: planning o working
 Code rewind successful	Código rebobinado
