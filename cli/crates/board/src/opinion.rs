@@ -182,7 +182,10 @@ impl Flow {
                         threads = alone::mends(card, reading, &lines);
                     }
                 }
-                Err(why) => failed(card, &why),
+                Err(unread) => {
+                    failed(card, &unread.why);
+                    unread.kept(card);
+                }
             }
             Some(concluded(card))
         });
