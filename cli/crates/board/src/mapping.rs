@@ -130,8 +130,14 @@ pub fn recorded(
     Ok((value, notes))
 }
 
-fn unseen(cluster: &Cluster) -> bool {
-    cluster.captures.is_empty() && cluster.files.iter().any(|file| screen(file))
+fn answered(each: &Cluster, stale: &[String], other: bool) -> Value {
+    let unseen = each.captures.is_empty() && each.files.iter().any(|file| screen(file));
+    let extra = vec![
+        ("stale", texts(stale)),
+        ("other", Value::Bool(other)),
+        ("unseen", Value::Bool(unseen)),
+    ];
+    cluster(each, extra)
 }
 
 pub fn shown(card: &Card, diff: &str) -> Value {
@@ -160,12 +166,7 @@ pub fn shown(card: &Card, diff: &str) -> Value {
         if index == map.start {
             start = clusters.len();
         }
-        let extra = vec![
-            ("stale", texts(&stale)),
-            ("other", Value::Bool(false)),
-            ("unseen", Value::Bool(unseen(&each))),
-        ];
-        clusters.push(cluster(&each, extra));
+        clusters.push(answered(&each, &stale, false));
         placed.extend(
             changed
                 .iter()
@@ -183,12 +184,7 @@ pub fn shown(card: &Card, diff: &str) -> Value {
             files: rest,
             ..Cluster::default()
         };
-        let extra = vec![
-            ("stale", texts(&[])),
-            ("other", Value::Bool(true)),
-            ("unseen", Value::Bool(unseen(&other))),
-        ];
-        clusters.push(cluster(&other, extra));
+        clusters.push(answered(&other, &[], true));
     }
     if clusters.is_empty() {
         return Value::Null;
