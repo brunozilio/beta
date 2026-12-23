@@ -5,6 +5,7 @@ use crate::events::expire;
 use crate::fixing::{dropped, settling};
 use crate::jobs::lost;
 use crate::machine::now;
+use crate::rework;
 use crate::routes::{Call, Refused, refuse};
 use crate::runner::Runner;
 use crate::starting::begun;
@@ -51,15 +52,20 @@ impl Runner {
             }
         }
         self.agents.lost(id);
-        self.store.change(id, |card| {
+        let cut = self.store.change(id, |card| {
             card.items_with(|items| expire(items));
             let planned = card.is("planState", "pending");
+            let cut = !planned && matches!(card.text("state"), "running" | "waiting");
             dropped(card);
             due::dropped(card);
             begun(card);
             lost(card);
             card.say("state", if planned { "waiting" } else { "idle" });
+            cut
         });
+        if cut == Some(true) {
+            rework::returns(&self.store, &self.programs, id);
+        }
     }
 }
 

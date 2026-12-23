@@ -11,6 +11,7 @@ use crate::making::made;
 use crate::opinion::Readers;
 use crate::people::Person;
 use crate::projects::{Projects, kept};
+use crate::rework;
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
 use crate::showing::MEMORY;
@@ -184,6 +185,9 @@ impl Flow {
         }
         if ended.ok && self.drained(id) {
             return kept;
+        }
+        if ended.ok && (ended.line == CARRIED || !commanded(&ended.line)) {
+            rework::returns(&self.store, &self.programs, id);
         }
         if ended.line == CARRIED {
             return self.carried(id);

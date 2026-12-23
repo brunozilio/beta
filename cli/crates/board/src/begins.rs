@@ -9,6 +9,7 @@ use crate::people::Person;
 use crate::prompts::{LOOK, again, following, implementing, planning};
 use crate::queue::HELD;
 use crate::resuming::{building, standing};
+use crate::rework;
 use crate::runner::commanded;
 use crate::starting;
 use crate::tasks;
@@ -214,6 +215,7 @@ impl Flow {
         if commands {
             return self.turn(id, words, &images);
         }
+        rework::departs(&self.store, &self.programs, id);
         let card = self.card(id)?;
         let words = self.repaired(&card, words)?;
         let project = self.projects.of(&card);

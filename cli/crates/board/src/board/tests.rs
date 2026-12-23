@@ -36,6 +36,7 @@ case "$prompt" in
     [ -f "$LOG.hold" ] && exec sleep 60
     finish ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
+  *dawdle*) while [ ! -f "$LOG.go" ]; do sleep 0.02; done; finish ;;
   *helper*)
     said '{"type":"agent_start","id":"explore-1","agent":"explore","label":"Look","prompt":"Look around"}'
     said '{"type":"tool_use","id":"c1","name":"Bash","input":{"command":"ls"},"thread":"explore-1"}'
@@ -85,6 +86,15 @@ while IFS= read -r line; do
       said '{"type":"log","id":'"$id"',"first":0,"from":0,"end":4,"text":"one!"}' ;;
     *'"type":"end"'*) said '{"type":"job","id":"bg_1","command":"make","exit":-1,"tail":"one!"}' ;;
     *'"type":"console"'*) said '{"type":"done","ok":true}' ;;
+    *reawaken*)
+      said '{"type":"done","ok":true}'
+      said '{"type":"carrying","thread":"explore-1"}'
+      while [ ! -f "$LOG.go" ]; do sleep 0.02; done
+      said '{"type":"done","line":"/agent","ok":true}' ;;
+    *dawdle*)
+      while [ ! -f "$LOG.go" ]; do sleep 0.02; done
+      finish ;;
+    *stumble*) said '{"type":"done","ok":false}' ;;
     *mapped*)
       git init -q . && printf 'one\n' > a.ts && printf 'two\n' > b.ts
       mkdir -p .agents/browser && printf '\211PNG\r\n\032\nrest' > .agents/browser/after.png
@@ -2677,8 +2687,11 @@ fn trying_again_goes_on_in_the_review_with_what_is_already_there_and_never_plans
             "{log}"
         );
         assert!(log.contains("pull request #1 https://g/1 is open; it conflicts with main"));
-        std::thread::sleep(Duration::from_millis(100));
-        assert!(board.flow.card(&id).unwrap().is("column", "review"));
+        let column = match name {
+            "retry-message" => "review",
+            _ => "working",
+        };
+        until(board, &id, |card| text(card, "column") == column);
     }
 }
 
@@ -2717,7 +2730,7 @@ fn a_task_sent_back_to_planning_returns_to_its_delivery_when_asked() {
             .read("log")
             .contains("--permission-mode accept_edits")
     );
-    assert!(board.flow.card(&id).unwrap().is("column", "review"));
+    assert!(board.flow.card(&id).unwrap().is("column", "working"));
 }
 
 #[test]
@@ -2871,6 +2884,7 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 
 mod connected;
 mod drawing;
+mod reworked;
 
 #[test]
 fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {

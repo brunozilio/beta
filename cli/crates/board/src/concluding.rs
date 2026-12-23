@@ -99,7 +99,13 @@ impl Flow {
         let card = self.card(id)?;
         let pull = card.0.get("pull").is_some_and(|pull| *pull != Value::Null);
         match pull && card.is("state", "idle") {
-            true => self.delivery.publish(self, id),
+            true => {
+                self.delivery.publish(self, id)?;
+                match self.card(id)?.is("column", "working") {
+                    true => self.delivery.deliver(self, id, &built(&card)),
+                    false => Ok(()),
+                }
+            }
             false if reviews(&card) && card.is("state", "idle") => self.begin_review(id),
             false => Ok(()),
         }

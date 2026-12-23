@@ -4,6 +4,7 @@ use crate::fixing::settling;
 use crate::lanes;
 use crate::leading::STAGED;
 use crate::machine::now;
+use crate::rework;
 use crate::stays;
 use crate::value::{figure, list, object, set, string, text, within};
 use json::Value;
@@ -117,6 +118,7 @@ impl Card {
     pub fn set(&mut self, name: &str, value: Value) {
         if name == "column" && value.as_str() != Some(self.text("column")) {
             lanes::left(self);
+            rework::forgotten(self);
         }
         if name == "column" {
             stays::moved(&mut self.0, value.as_str().unwrap_or(""), now());
