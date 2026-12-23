@@ -197,7 +197,7 @@ impl Board {
             fields.push(("images", images::named(&names)));
         }
         let mut card = Card::blank(&id, fields);
-        call.person.takes(&mut card);
+        call.person.owns(&mut card);
         let card = self.flow.store.add(card, true);
         self.flow.runner.acting(card.id(), call.person);
         self.flow.titled(card.id());

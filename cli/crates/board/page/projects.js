@@ -2,8 +2,7 @@ import { h, icon, replace } from "./dom.js";
 import { api, attempt, open, render, state, toast } from "./app.js";
 import { repositoriesField } from "./folders.js";
 import { openMenu, toggleMenu } from "./menu.js";
-import { face } from "./cardprops.js";
-import { squadBadge } from "./avatar.js";
+import { avatar, squadBadge } from "./avatar.js";
 import { toggled } from "./paths.js";
 import { steersItself, typing } from "./rail.js";
 import { rulesField } from "./rules.js";
@@ -11,6 +10,8 @@ import { restore, sash } from "./sash.js";
 import { KEPT, changed, moved, optionsOf, valueOf } from "./squads.js";
 import { roleName } from "./people.js";
 import { t } from "./words.js";
+
+const FACE = () => ({ tag: "span.sq-face", people: state.people });
 
 function mark(source) {
   if (!source.mark) return h("span.sq-mark.letter", { "aria-hidden": "true" }, source.name.slice(0, 1));
@@ -161,7 +162,7 @@ function mountSquad(root, wanted) {
           h(
             "span.chip.sq-person",
             {},
-            face({ id, name: nameOf(id) }, ".small"),
+            avatar({ id, name: nameOf(id) }, FACE()),
             h("span", {}, nameOf(id)),
             h("button", { type: "button", "data-tip": t("Remove"), "data-side": "top", "aria-label": t("Remove {}", nameOf(id)), onclick: () => (change("members", draft.members.filter((one) => one !== id)), paint()) }, icon("x")),
           ),
@@ -176,7 +177,7 @@ function mountSquad(root, wanted) {
         people.map((each) => ({
           label: each.name || each.id,
           side: sides[each.id],
-          icon: face({ id: each.id, name: each.name || each.id }, ".small"),
+          icon: avatar({ id: each.id, name: each.name || each.id }, FACE()),
           on: draft.members.includes(each.id),
           run: () => (change("members", toggled(draft.members, each.id)), paint()),
         }));

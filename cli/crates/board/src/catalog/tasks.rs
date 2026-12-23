@@ -54,15 +54,10 @@ pub const ALL: &[Action] = &[
         "PATCH /api/cards/:id",
         "update_task",
         WORKS,
-        "Change a task's title, assignee, priority, model, effort or build mode.",
+        "Change a task's title, priority, model, effort or build mode.",
         &[
             TASK,
             may("title", Kind::Text, "The new title"),
-            may(
-                "assignee",
-                Kind::Text,
-                "A person's id from get_options, agent, or empty for nobody",
-            ),
             may("priority", PRIORITIES, "The new priority"),
             MODEL,
             EFFORT,

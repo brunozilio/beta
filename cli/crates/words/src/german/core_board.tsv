@@ -123,8 +123,6 @@ send a PNG, JPEG, GIF or WebP image	sende ein PNG-, JPEG-, GIF- oder WebP-Bild
 cannot read the image {}: {}	das Bild {} kann nicht gelesen werden: {}
 cannot read {}: {}; fix or remove it	{} kann nicht gelesen werden: {}; korrigieren oder entfernen Sie die Datei
 choose a priority: none, urgent, high, medium or low	wählen Sie eine Priorität: none, urgent, high, medium oder low
-send the assignee as a person's id, or an empty text to leave the task unassigned	senden Sie die zuständige Person als ID einer Person oder einen leeren Text, damit die Aufgabe niemandem zugewiesen ist
-that person is not one you can assign on this board; choose someone from the list	diese Person können Sie auf diesem Board nicht zuweisen; wählen Sie jemanden aus der Liste
 members must be a list of the ids of people this board knows	Mitglieder müssen eine Liste der IDs von Personen sein, die dieses Board kennt
 a squad holds at most {} members	eine Squad hat höchstens {} Mitglieder
 {} is not someone this board knows; they appear once they sign in	{} ist niemand, den dieses Board kennt; Personen erscheinen, sobald sie sich anmelden
@@ -164,7 +162,6 @@ snooze it until a time ahead, at most 30 days from now	stelle es bis zu einem k�
 no photo for that person	kein Foto für diese Person
 send a PNG, JPEG or WebP photo	sende ein PNG-, JPEG- oder WebP-Foto
 send the photo as base64	sende das Foto als base64
-that name is no longer on an issue; choose someone from the list	dieser Name steht auf keinem Issue mehr; wähle jemanden aus der Liste
 that photo cannot be read; save it again and send it	dieses Foto kann nicht gelesen werden; speichere es neu und sende es
 that photo is over 1 MB; send a smaller one	dieses Foto ist größer als 1 MB; sende ein kleineres
 that photo is {}×{} pixels; send one of 1024×1024 at most	dieses Foto hat {}×{} Pixel; sende eines mit höchstens 1024×1024
@@ -294,4 +291,6 @@ Now on the server's account	Jetzt über das Konto des Servers
 choose a model for this task first	wähle zuerst ein Modell für diese Aufgabe
 {} is not offered by a connected account; choose another model	{} wird von keinem verbundenen Konto angeboten; wähle ein anderes Modell
 GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again	GitHub ist für den Besitzer dieser Aufgabe nicht verbunden; er verbindet es unter Einstellungen, Konten, und versucht es dann erneut
+only the person who created this task may change it; create a task of your own	nur wer diese Aufgabe erstellt hat, kann sie ändern; erstellen Sie eine eigene Aufgabe
+the audit filter `by` is people or agents	der Filter `by` des Audits ist people oder agents
 search for {} to {} characters	suche mit {} bis {} Zeichen

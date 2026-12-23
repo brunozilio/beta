@@ -13,6 +13,7 @@ import { bringDock, dockTyped, focusDock, hideDock, mountDock } from "./composer
 import { docOf } from "./diffs.js";
 import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
+import { rightsOn } from "./rights.js";
 import { onPhone, PHONE, shortcut, wideAt, WIDE } from "./rail.js";
 import { commandField, openCommand } from "./command.js";
 import { inboxNow } from "./marks.js";
@@ -119,6 +120,8 @@ export async function attempt(work) {
 export function card(id) {
   return state.cards.find((each) => each.id === id);
 }
+
+export const mayOn = (card) => rightsOn(card, { me: state.me.id, may: state.may, people: state.people });
 
 export function pickDefaults(picked) {
   state.picked = picked;
@@ -238,6 +241,8 @@ export function widen(wanted, keep = true) {
   if (keep) localStorage.setItem(WIDE, next ? "1" : "0");
   hideTip();
   if (!shell) return;
+  const facing = card(state.view.name === "card" ? state.view.id : state.view.task);
+  document.documentElement.classList.toggle("reads-only", !mayOn(facing).approve);
   shell.side.update();
   document.documentElement.style.setProperty("--rail-now", next ? "var(--side-w, 232px)" : "56px");
 }
@@ -284,6 +289,8 @@ function paint(force) {
     if (location.hash !== hash) history.replaceState(history.state, "", hash);
     if (!kept) return paint(true);
   }
+  const facing = card(state.view.name === "card" ? state.view.id : state.view.task);
+  document.documentElement.classList.toggle("reads-only", !mayOn(facing).approve);
   shell.side.update();
   shell.top.element.hidden = state.view.name === "card";
   const home = squadOf(state)?.name || state.workspace.split("/").filter(Boolean).pop() || brand.title;

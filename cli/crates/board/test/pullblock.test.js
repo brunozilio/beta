@@ -5,7 +5,7 @@ import { fakeDom } from "./fakedom.js";
 
 fakeDom();
 globalThis.localStorage = { getItem: () => null };
-const app = `data:text/javascript,${encodeURIComponent("export const state = { cards: [], may: {}, people: [], docs: {} }; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const api = () => {}; export const attempt = () => {}; export const toast = () => {};")}`;
+const app = `data:text/javascript,${encodeURIComponent("export const state = { cards: [], may: {}, people: [], docs: {} }; export const mayOn = () => state.may || {}; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const api = () => {}; export const attempt = () => {}; export const toast = () => {};")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { state } = await import(app);
 const { createPullBlock } = await import("../page/pullblock.js");

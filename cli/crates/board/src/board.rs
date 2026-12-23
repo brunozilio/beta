@@ -180,11 +180,11 @@ impl Board {
         };
         let act = acts::of(&call, card.as_ref());
         let outcome = match person.may(&route) {
-            true => {
+            true => self.claimed(&call).and_then(|()| {
                 self.acting(&call, card.as_ref());
                 self.flow.spoken(&call);
                 self.call(&call)
-            }
+            }),
             false => {
                 let why = "your role on this server does not allow that; ask whoever manages it";
                 Err(refuse(403, why))

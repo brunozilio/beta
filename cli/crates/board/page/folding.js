@@ -1,3 +1,4 @@
+import { printedExit } from "./background.js";
 import { bared, failure } from "./exits.js";
 import { t } from "./words.js";
 
@@ -44,7 +45,9 @@ export function linesOf(item) {
 export function outcome(item) {
   if (item.status === "running") return { text: t("Running…"), tone: "" };
   if (item.status === "failed") return failure(item);
-  return { text: lastLine(toldOf(item)), tone: "" };
+  if (item.missing) return { text: t("{} not found", item.missing), tone: "bad" };
+  const last = item.name === "Bash" && !item.quiet ? lastLine(toldOf(item)) : "";
+  return { text: printedExit(last) ? last : "", tone: "bad" };
 }
 
 export const leftOut = (line) => LEFT_OUT.test(line);

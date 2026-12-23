@@ -1,6 +1,6 @@
 import { queued as inLine } from "./lanes.js";
 import { h, icon, replace, split, toast } from "./dom.js";
-import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, render, state } from "./app.js";
+import { api, attempt, card as cardOf, isCommand, isSkill, mayOn, open, pickDefaults, render, state } from "./app.js";
 import { createPlanBar, judge, planWaits } from "./planbar.js";
 import { askedBy } from "./askmodel.js";
 import { onEdited } from "./planedit.js";
@@ -481,7 +481,7 @@ function createDock() {
   function pickTarget() {
     const card = target();
     const fresh = { label: t("New task"), icon: taskMark(null), on: !card, run: () => aim("") };
-    const tasks = state.cards.map((each) => ({ label: each.title, side: each.key || "", icon: taskMark(each), on: each.id === card?.id, run: () => aim(each.id) }));
+    const tasks = state.cards.filter((each) => mayOn(each).drive).map((each) => ({ label: each.title, side: each.key || "", icon: taskMark(each), on: each.id === card?.id, run: () => aim(each.id) }));
     toggleMenu({ anchor: sendTo, label: t("Send to"), search: true, placeholder: t("Send to…"), side: "top-end", width: 340, groups: [{ items: [fresh] }, { label: t("Tasks"), items: tasks }] });
   }
 
@@ -582,7 +582,7 @@ function createDock() {
     const card = face() && cardOf(face().id);
     const part = partNow();
     const key = partEntry(card, part)?.key || "";
-    const entries = state.may.drive ? apartOf(card, { seen: (each) => each !== key && seen.has(each) }) : [];
+    const entries = mayOn(card).drive ? apartOf(card, { seen: (each) => each !== key && seen.has(each) }) : [];
     chips.update(entries, key);
     clearTimeout(lingers);
     if (entries.some((each) => !each.running && !each.failed)) lingers = setTimeout(paintChips, 1000);

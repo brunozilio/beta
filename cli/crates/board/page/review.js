@@ -1,5 +1,5 @@
 import { h, icon, replace } from "./dom.js";
-import { api, attempt, card as cardOf, hopTask, open, render, state, toast } from "./app.js";
+import { api, attempt, card as cardOf, hopTask, mayOn, open, render, state, toast } from "./app.js";
 import { docOf, linesOf, loadDiff } from "./diffs.js";
 import { agentBusy, moving } from "./stopping.js";
 import { toggleMenu } from "./menu.js";
@@ -60,7 +60,7 @@ export function mountReview(root, id, pane, tools) {
   const me = () => ({ id: state.me.id, name: state.me.name || state.person, photo: state.me.photo });
   const threads = () => current()?.threads || [];
   const talks = () => threadsOf(current());
-  const can = () => Boolean(state.may?.approve);
+  const can = () => Boolean(mayOn(current()).approve);
   const isViewed = reading.viewed;
   const cluster = reading.cluster;
   let finishing = "";
@@ -103,7 +103,7 @@ export function mountReview(root, id, pane, tools) {
   };
 
   function threadOf(thread) {
-    if (thread.finding) return findingView(thread, { drafts, drive: Boolean(state.may.drive), busy: Boolean(busy), onFinding: answered });
+    if (thread.finding) return findingView(thread, { drafts, drive: Boolean(mayOn(current()).drive), busy: Boolean(busy), onFinding: answered });
     return threadView(thread, {
       me: talk.me(),
       can: can(),
@@ -296,7 +296,7 @@ export function mountReview(root, id, pane, tools) {
   let shutReader = null;
   const readerButton = readerPick((anchor) => (shutReader = chooseReader(anchor)));
 
-  const found = () => (state.may.drive ? waitingOf(current()?.opinion).length : 0);
+  const found = () => (mayOn(current()).drive ? waitingOf(current()?.opinion).length : 0);
 
   const settling = findingActs({ id, act, count: found });
   const fixAll = settling.all;
@@ -321,7 +321,7 @@ export function mountReview(root, id, pane, tools) {
       print: view.print,
       readers: view.readers,
       reader: keptReader(view.readers),
-      drive: Boolean(state.may.drive),
+      drive: Boolean(mayOn(current()).drive),
       busy: Boolean(busy),
       onAsk: (model) => act("opinion", () => api("POST", `/api/cards/${id}/opinion`, { model }), () => ""),
       onStop: () => act("opinion", () => api("DELETE", `/api/cards/${id}/opinion`), () => ""),
@@ -346,7 +346,7 @@ export function mountReview(root, id, pane, tools) {
   const talking = h("div.rv-talking", { tabindex: "-1" });
 
   function quietActions(card, waiting) {
-    if (!state.may.drive) return [];
+    if (!mayOn(current()).drive) return [];
     const { done, all } = reading.counted();
     const quiet = (look, name, label, run) => h(`button.btn.ghost${look}`, { type: "button", "data-focus": `step:${name}`, onclick: run }, label);
     return [
@@ -372,8 +372,8 @@ export function mountReview(root, id, pane, tools) {
       conflict: { label: FIXES.conflict(), run: () => act("fix", () => askFix(id, "conflict"), () => "") },
       checks: { label: FIXES.checks(), run: () => act("fix", () => askFix(id, "checks"), () => "") },
     };
-    const own = reviewStep(stepsOf({ card, may: state.may, ...reading.counted() })[0] || { kind: "" }, Boolean(notes && state.may.drive), found());
-    const after = state.may.drive ? pullNext(card, reading.counted()) : "";
+    const own = reviewStep(stepsOf({ card, may: mayOn(current()), ...reading.counted() })[0] || { kind: "" }, Boolean(notes && mayOn(current()).drive), found());
+    const after = mayOn(current()).drive ? pullNext(card, reading.counted()) : "";
     pane.next(steps[FIXES[after] || after === "reopen" || (after === "merge" && own !== "send") ? after : own || after]);
   }
 
@@ -396,14 +396,14 @@ export function mountReview(root, id, pane, tools) {
               {},
               h("h2.rv-label", {}, t("Notes")),
               bubblesView(open, { face: (by) => face(by, true), waiting: pending, onReveal: (thread) => goTo(thread.path, `rv-thread-${thread.id}`) }),
-              waiting.length && state.may.drive ? h("button.btn.rv-send", { type: "button", "data-focus": "send", onclick: () => send(false) }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
+              waiting.length && mayOn(current()).drive ? h("button.btn.rv-send", { type: "button", "data-focus": "send", onclick: () => send(false) }, icon("arrowUp"), busy === "send" ? t("Sending…") : sendLabel) : null,
             )
           : null,
       ),
     );
     if (!talking.contains(readerButton)) shutReader?.(false);
     pulled.update();
-    step.update({ card, may: state.may, busy, found: found(), quiet: pulled.acts(), ...reading.counted() }, quietActions(card, waiting.length));
+    step.update({ card, may: mayOn(current()), busy, found: found(), quiet: pulled.acts(), ...reading.counted() }, quietActions(card, waiting.length));
   }
 
   function paintHead() {

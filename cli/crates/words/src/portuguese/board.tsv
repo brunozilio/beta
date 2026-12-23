@@ -313,11 +313,7 @@ High|priority	Alta
 Medium|priority	Média
 Low|priority	Baixa
 Priority: {}	Prioridade: {}
-Assignee: {}	Responsável: {}
-No assignee	Sem responsável
-Assign to…	Atribuir a…
 Change priority…	Alterar prioridade…
-Assign	Atribuir
 Priority	Prioridade
 modified	modificado
 renamed	renomeado
@@ -478,7 +474,6 @@ Stopped {}	Parado: {}
 Task created in {}	Tarefa criada em {}
 Task created	Tarefa criada
 Agents	Agentes
-Team members	Membros da equipe
 Moved to {}	Movida para {}
 Allowed	Permitido
 Always allowed	Sempre permitido
@@ -1128,4 +1123,13 @@ Choose another model	Escolher outro modelo
 Now on the server's {} account	Agora na conta {} do servidor
 {} open task uses it	{} tarefa aberta usa esta conta
 {} open tasks use it	{} tarefas abertas usam esta conta
+Attempts	Tentativas
+Done by	Feito por
+Everything	Tudo
+Investigate in another task	Investigar em outra tarefa
+Investigate: {}	Investigar: {}
+Same error {} time	Mesmo erro {} vez
+Same error {} times	Mesmo erro {} vezes
+Task	Tarefa
+{} not found	{} não encontrado
 Conversations	Conversas

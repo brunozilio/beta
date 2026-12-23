@@ -1,5 +1,5 @@
 import { avatar } from "./avatar.js";
-import { card as cardOf, render, state } from "./app.js";
+import { card as cardOf, mayOn, render, state } from "./app.js";
 import { h, icon, replace } from "./dom.js";
 import { glyph, working } from "./glyphs.js";
 import { askFix, chooseMethod, mergePulls, methodNow, openPull } from "./mergeway.js";
@@ -94,7 +94,7 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     const fixing = next === "fixing" ? card.fixing.what : "";
     if (fixing) return h("p.pl-now", { role: "status" }, working(), fixing === "conflict" ? t("Resolving the conflict…") : t("Fixing the check…"));
     if (next === "opening" || busy === "open") return h("p.pl-now", { role: "status" }, working(), t("Opening…"));
-    if (!state.may.drive) return null;
+    if (!mayOn(cardOf(id)).drive) return null;
     if (next === "reopen") return button(".primary", "open", () => act("open", () => openPull(id)), t("Try again"));
     if (FIXES[next] && sentBack(card) && card.items.some((item) => item.status === "pending" && (item.kind === "ask" || item.kind === "dialog"))) {
       const why = t("Answer the agent first");
@@ -108,7 +108,7 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
 
   function skip(card = cardOf(id), next = shown) {
     const skips = card?.gate && isOpen(card.pull) && (next === "review" || next === "reading");
-    return skips && state.may.drive ? merging(".ghost") : null;
+    return skips && mayOn(cardOf(id)).drive ? merging(".ghost") : null;
   }
 
   function merging(look) {
@@ -124,11 +124,11 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     const card = cardOf(id);
     const pulls = pullsOf(card);
     const next = pullNext(card, read());
-    element.hidden = !pulls.length && !["opening", "reopen", ...(onReview && state.may.drive ? ["review"] : [])].includes(next);
+    element.hidden = !pulls.length && !["opening", "reopen", ...(onReview && mayOn(cardOf(id)).drive ? ["review"] : [])].includes(next);
     if (element.hidden) return;
     if (next !== shown) since = shown ? clock() : 0;
     shown = next;
-    const whole = JSON.stringify([pulls, next, card.state, card.column, card.planState, card.items.filter((item) => item.status === "pending").length, card.fixing, card.gate?.failed, busy, state.may.drive, methodNow().short]);
+    const whole = JSON.stringify([pulls, next, card.state, card.column, card.planState, card.items.filter((item) => item.status === "pending").length, card.fixing, card.gate?.failed, busy, mayOn(cardOf(id)).drive, methodNow().short]);
     if (whole === drawn) return;
     drawn = whole;
     const action = [actionOf(card, next)].flat().filter(Boolean);
@@ -139,7 +139,7 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     shut = null;
   }
 
-  const reviews = () => !element.hidden && shown === "review" && Boolean(onReview && state.may.drive);
+  const reviews = () => !element.hidden && shown === "review" && Boolean(onReview && mayOn(cardOf(id)).drive);
 
   return { element, update, reviews, skip: () => skip(), acts: () => Boolean(element.querySelector(".btn.primary")), merge: () => shown === "merge" && merge() };
 }
