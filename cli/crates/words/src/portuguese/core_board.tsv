@@ -145,6 +145,7 @@ this task has no base to compare with yet	esta tarefa ainda não tem uma base pa
 {} is too large to show here	{} é grande demais para mostrar aqui
 gh cannot read pull request #{}; check gh auth status and try again	o gh não consegue ler o pull request #{}; confira gh auth status e tente de novo
 gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} falhou: {}; confira gh auth status
+GitHub failed to merge pull request #{}: {}; try again in a minute	o GitHub falhou ao fazer o merge do pull request #{}: {}; tente de novo em um minuto
 pick how to merge: merge, squash or rebase	escolha a forma de merge: merge, squash ou rebase
 pull request #{} is already merged	o merge do pull request #{} já foi feito
 pull request #{} is closed; reopen it on GitHub first	o pull request #{} está fechado; reabra-o no GitHub primeiro
