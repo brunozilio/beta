@@ -36,6 +36,12 @@ export function sinceOf(card) {
   return stay && stay.column === card.column && stay.left === undefined ? stay.at : null;
 }
 
+const placedAt = (card) => sinceOf(card) ?? (Number(card.createdAt) || 0);
+
+export function settled(cards) {
+  return [...cards].sort((one, two) => placedAt(two) - placedAt(one) || String(one.id).localeCompare(String(two.id)));
+}
+
 function still(card, view) {
   if (view.needs) return true;
   const checking = card.pull?.state === "OPEN" && card.pull.checks === "pending";

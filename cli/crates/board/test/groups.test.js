@@ -22,12 +22,19 @@ test("the task list puts each task in one group, in the order a person looks for
     card("broken", "done", { state: "failed" }),
   ];
   assert.deepEqual(named(cards), [
-    ["need", ["reviewed", "plan", "broken"]],
+    ["need", ["broken", "plan", "reviewed"]],
     ["work", ["running"]],
     ["paused", ["idle"]],
     ["drafts", ["draft"]],
     ["shipped", ["shipped"]],
   ]);
+});
+
+test("a group keeps its order while the tasks' activity and arrival order change", () => {
+  const entered = (id, at, more = {}) => card(id, "working", { stays: [{ column: "working", at }], ...more });
+  const tasks = [entered("one", 1, { state: "running" }), entered("two", 2, { state: "running" })];
+  assert.deepEqual(named(tasks), [["work", ["two", "one"]]]);
+  assert.deepEqual(named([{ ...tasks[0], updatedAt: 9 }, tasks[1]].reverse()), [["work", ["two", "one"]]]);
 });
 
 test("no task vanishes from the list, whatever its state, its column and whoever it waits on", () => {
