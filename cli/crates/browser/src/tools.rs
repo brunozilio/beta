@@ -166,7 +166,15 @@ impl Tool for BrowserTool {
         if let Some(answer) = self.relayed(ctx, args) {
             return output(&answer?);
         }
-        let link = host::link()?;
+        let link = match host::link() {
+            Ok(link) => link,
+            Err(problem) => {
+                let far = relayed::fallback().ok_or(problem)?;
+                let cancelled = || ctx.front.cancelled();
+                let answer = far.call(self.name(), args, &cancelled);
+                return output(&answer.ok_or("no browser is available here")??);
+            }
+        };
         let (cancel, done) = (AtomicBool::new(false), AtomicBool::new(false));
         let answer = thread::scope(|scope| {
             scope.spawn(|| watch(ctx.front, &cancel, &done));

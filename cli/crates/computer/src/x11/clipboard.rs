@@ -40,8 +40,16 @@ pub fn read(conn: &mut Conn) -> Result<String, String> {
         if u32_at(&event, 20) == 0 {
             return Err("the clipboard holds no text".to_string());
         }
-        let value = conn.property(asker, "_COMPUTER_PASTE")?;
-        return Ok(String::from_utf8_lossy(&value).into_owned());
+        let (kind, value) = conn.typed_property(asker, "_COMPUTER_PASTE")?;
+        let parts = conn.atom("INCR")?;
+        return received(kind == parts, &value);
+    }
+}
+
+pub fn received(in_parts: bool, value: &[u8]) -> Result<String, String> {
+    match in_parts {
+        true => Err("the clipboard text is too large to be read here".to_string()),
+        false => Ok(String::from_utf8_lossy(value).into_owned()),
     }
 }
 

@@ -185,7 +185,16 @@ pub fn keyed(target: Target, chord: &Chord, down: bool) -> Result<(), String> {
         down,
         text: spelled.then_some(chord.key.as_str()),
     };
-    quartz::post(receiver(target), sent, flags(&chord.held))
+    let mut letters = chord.key.chars();
+    let capital = matches!(
+        (letters.next(), letters.next()),
+        (Some(only), None) if only.is_ascii_uppercase()
+    );
+    let mut held = chord.held.clone();
+    if capital && !held.contains(&Modifier::Shift) {
+        held.push(Modifier::Shift);
+    }
+    quartz::post(receiver(target), sent, flags(&held))
 }
 
 pub fn typed(target: Target, text: &str) -> Result<(), String> {

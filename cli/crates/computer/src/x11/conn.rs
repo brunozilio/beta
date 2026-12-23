@@ -205,6 +205,10 @@ impl Conn {
     }
 
     pub fn property(&mut self, window: u32, name: &str) -> Result<Vec<u8>, String> {
+        Ok(self.typed_property(window, name)?.1)
+    }
+
+    pub fn typed_property(&mut self, window: u32, name: &str) -> Result<(u32, Vec<u8>), String> {
         let property = self.atom(name)?;
         let mut request = Request::new(20, 0);
         request.u32(window).u32(property).u32(0).u32(0).u32(1 << 20);
@@ -212,7 +216,7 @@ impl Conn {
         let unit = usize::from(reply.get(1).copied().unwrap_or(0)) / 8;
         let length = u32_at(&reply, 16) as usize * unit;
         let value = reply.get(32..32 + length).unwrap_or_default();
-        Ok(value.to_vec())
+        Ok((u32_at(&reply, 8), value.to_vec()))
     }
 
     pub fn numbers(&mut self, window: u32, name: &str) -> Result<Vec<u32>, String> {

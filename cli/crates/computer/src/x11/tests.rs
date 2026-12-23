@@ -228,6 +228,13 @@ fn nothing_is_typed_when_the_window_does_not_come_to_the_front() {
 }
 
 #[test]
+fn a_clipboard_sent_in_parts_is_refused_instead_of_read_as_its_size() {
+    let refused = super::clipboard::received(true, &[0, 0, 16, 0]);
+    assert!(refused.unwrap_err().contains("too large"));
+    assert_eq!(super::clipboard::received(false, b"hi").unwrap(), "hi");
+}
+
+#[test]
 fn names_keys_displays_cookies_and_applications_are_read() {
     assert_eq!(number(":0").unwrap(), "0");
     assert_eq!(number("unix:12.0").unwrap(), "12");

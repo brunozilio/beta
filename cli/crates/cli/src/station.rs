@@ -109,11 +109,19 @@ fn lent(person: Option<&Personal>, home: &str) -> Option<browser::Home> {
     browser_home(person, home).filter(browser::Home::is_lent)
 }
 
+fn unsandboxed(person: Option<&Personal>, sandbox: bool) -> bool {
+    !sandbox && person.is_some_and(|person| !person.tools)
+}
+
 pub fn offer(sandbox: Option<&Sandbox>, home: &str) {
-    let Some(lent) = lent(personal().as_ref(), home) else {
+    let person = personal();
+    let lent = lent(person.as_ref(), home);
+    if lent.is_none() && !unsandboxed(person.as_ref(), sandbox.is_some()) {
         return;
-    };
-    browser::configure(lent);
+    }
+    if let Some(lent) = lent {
+        browser::configure(lent);
+    }
     browser::relayed::fall_back(Arc::new(Served {
         sandbox: sandbox.cloned(),
         running: Mutex::new(None),
