@@ -1,16 +1,17 @@
 use super::records::fingerprint;
 use super::{JsonFiles, Personal, Source, kept};
 use crate::hooks::limit::TURNS;
-use crate::metrics::{Ended, Helped, Seen, Stop, Turn, helped_json, turn_json};
+use crate::metrics::{Ended, Helped, Seen, Stop, Turn, Use, helped_json, turn_json, use_json};
 use json::Value;
-use sdk::hook::{Agents, Ending, Event, Hook, HookCtx, HookResult};
+use sdk::hook::{Agents, By, Ending, Event, Hook, HookCtx, HookResult};
 use sdk::ports::Files;
 use sdk::spend::{Call, Spend, call_json};
 use std::sync::{Mutex, PoisonError};
 
-const EVENTS: [&str; 5] = [
+const EVENTS: [&str; 6] = [
     "MessagesAppended",
     "PostModelCall",
+    "PostToolUse",
     "SubagentStop",
     "FolderAdded",
     "TurnEnd",
@@ -131,6 +132,12 @@ impl Usage {
         let id = ctx.session;
         match event {
             Event::PostModelCall { call, .. } => store.spend(id, &self.told(ctx.tools.files, call)),
+            Event::PostToolUse { past, .. } => {
+                if ctx.main && matches!(ctx.by, By::Hook { .. }) {
+                    return Ok(());
+                }
+                store.spend(id, &use_json(&Use::of(past, ctx.tools.clock.now_ms())))
+            }
             Event::SubagentStop {
                 agent, messages, ..
             } => {

@@ -1,8 +1,9 @@
 use super::{stop, usage};
-use crate::metrics::Stop;
+use crate::metrics::{Stop, use_from};
 use crate::store::Personal;
 use crate::store::tests::{Fired, store};
-use sdk::hook::{Ending, Event, Hook};
+use sdk::Past;
+use sdk::hook::{By, Ending, Event, Hook};
 use sdk::ports::Files;
 use sdk::spend::Call;
 use testkit::{Memory, said};
@@ -129,4 +130,39 @@ fn a_call_says_whose_account_it_ran_on_and_for_whom() {
         told.ends_with("\"from\":\"server\",\"by\":\"ana\"}\n"),
         "{told}"
     );
+}
+
+#[test]
+fn every_tool_an_agent_runs_is_recorded_and_one_a_hook_runs_for_itself_is_not() {
+    let files = Memory::default();
+    let hooks = usage("/home", None);
+    let mut fired = Fired::new(&files, "0001-a", "/work");
+    let used = |fired: &Fired, tool: &str, args: &str| {
+        let past = Past {
+            tool: tool.into(),
+            args: args.into(),
+            ok: true,
+        };
+        let event = Event::PostToolUse {
+            past: &past,
+            text: "done",
+        };
+        fired.run(hook(&hooks, "PostToolUse"), &event);
+    };
+    used(&fired, "Skill", r#"{"skill":"commit"}"#);
+    used(&fired, "Grep", "{}");
+    fired.main = false;
+    used(&fired, "Read", "{}");
+    fired.main = true;
+    fired.by = By::Hook {
+        hook: "guard",
+        event: "Stop",
+    };
+    used(&fired, "Bash", "{}");
+    let records = store(&files).records("0001-a");
+    let uses: Vec<_> = records.iter().filter_map(use_from).collect();
+    let tools: Vec<&str> = uses.iter().map(|used| used.tool.as_str()).collect();
+    assert_eq!(tools, ["Skill", "Grep", "Read"]);
+    assert_eq!(uses[0].skill.as_deref(), Some("commit"));
+    assert!(store(&files).calls("0001-a").is_empty());
 }

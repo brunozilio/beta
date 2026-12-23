@@ -28,6 +28,21 @@ fn metrics_add_up_the_saved_sessions_tools_guardrails_and_tasks() {
 }
 
 #[test]
+fn what_was_used_before_a_compaction_stays_in_the_resources() {
+    let world = World::default();
+    all_ok(&played(
+        &world,
+        BYPASS,
+        &["demo edit", "hello", "/compact", "/metrics all"],
+    ));
+    let shown = world.sink.text();
+    let resources = &shown[shown.rfind("Resources").unwrap()..];
+    let write = resources.lines().find(|line| line.contains("Write"));
+    let write = write.unwrap();
+    assert!(!write.contains("not used"), "{write}");
+}
+
+#[test]
 fn a_period_that_is_not_one_says_how_to_write_it() {
     let world = World::default();
     let results = played(&world, 0, &["/metrics week"]);
