@@ -39,6 +39,7 @@ pub fn offer() -> Result<Offer, String> {
     offer.agents = written::all(AGENTS, fill);
     offer.tools = vec![Arc::new(ServiceMap), Arc::new(Present), Arc::new(ReviewMap)];
     offer.hooks = frozen::hooks();
+    offer.hooks.extend(review_map::evidence::hooks());
     offer.models = vec![Model::new(REVIEW, REVIEWERS)];
     Ok(offer)
 }

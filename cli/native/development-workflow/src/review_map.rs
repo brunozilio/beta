@@ -41,17 +41,17 @@ fn capture() -> Schema {
         optional(
             "before",
             Schema::String,
-            "A screenshot of the interface before the change, relative to the workspace",
+            "A screenshot, or an MP4 or WebM recording, of the interface before the change, relative to the workspace",
         ),
         optional(
             "after",
             Schema::String,
-            "A screenshot of the interface after the change, relative to the workspace",
+            "A screenshot, or an MP4 or WebM recording, of the interface after the change, relative to the workspace; record when the change is motion, a transition or a sequence of steps",
         ),
         optional(
             "caption",
             Schema::String,
-            "What the pictures show, one short line",
+            "What the capture shows, one short line",
         ),
     ])
 }
@@ -86,7 +86,12 @@ fn cluster() -> Schema {
         optional(
             "captures",
             Schema::List(Box::new(capture()), 0, CAPTURES),
-            "Before and after screenshots you took of an interface it changed; never invent one",
+            "Before and after screenshots or recordings you took of an interface it changed; never invent one",
+        ),
+        optional(
+            "uncaptured",
+            Schema::String,
+            "Only when it changed an interface you could not capture: why, in one line the reviewer reads",
         ),
     ])
 }
@@ -97,7 +102,7 @@ impl Tool for ReviewMap {
     }
 
     fn description(&self) -> &'static str {
-        "When the work of a task is ready for review, record how a person should review it: the changes as an ordered list of clusters, each a unit of intent with a short name, two or three short lines on what changes, the changed files that belong to it (every changed file in exactly one cluster), the user flows it affects with the steps it changes and, when it changed an interface, the before and after screenshots you took with the browser tools. Name the cluster to start with in start. The board checks the files against the task's changes when the turn ends, puts any file you left out in a last cluster of its own and shows the map to whoever reviews the task; calling it again replaces the map. Everything is shown as plain text."
+        "When the work of a task is ready for review, record how a person should review it: the changes as an ordered list of clusters, each a unit of intent with a short name, two or three short lines on what changes, the changed files that belong to it (every changed file in exactly one cluster), the user flows it affects with the steps it changes and, when it changed an interface, the before and after screenshots you took with the browser tools, or recordings made with what the project has when the change is motion or a sequence of steps; when you could not capture it, say why in uncaptured. Name the cluster to start with in start. The board checks the files against the task's changes when the turn ends, puts any file you left out in a last cluster of its own and shows the map to whoever reviews the task; calling it again replaces the map. Everything is shown as plain text."
     }
 
     fn schema(&self) -> Schema {
@@ -128,12 +133,12 @@ impl Tool for ReviewMap {
         for picture in &counted.pictures {
             if !ctx.files.exists(&resolve(ctx.root, picture)) {
                 return Err(format!(
-                    "{picture} does not exist; take the screenshot with the browser tools and keep it in the workspace, or leave that capture out"
+                    "{picture} does not exist; take the screenshot with the browser tools or record it and keep it in the workspace, or leave that capture out"
                 ));
             }
         }
         Ok(format!(
-            "Recorded the review map: {} clusters, {} files, {} screenshots. The board checks the files against the task's changes when this turn ends and shows the map to whoever reviews the task.",
+            "Recorded the review map: {} clusters, {} files, {} captures. The board checks the files against the task's changes when this turn ends and shows the map to whoever reviews the task.",
             counted.clusters,
             counted.files,
             counted.pictures.len()
@@ -142,6 +147,7 @@ impl Tool for ReviewMap {
 }
 
 mod checked;
+pub mod evidence;
 
 #[cfg(test)]
 mod tests;
