@@ -143,7 +143,7 @@ test("each column counts all its cards, shows at most twenty done ones, and puts
   const columns = columnsOf([...done, ...working, card({ id: "b", column: "backlog" })]);
   assert.deepEqual(columns.map((each) => each.count), [1, 0, 4, 0, 25]);
   assert.equal(columns[4].cards.length, 20);
-  assert.deepEqual(columns[2].cards.map((each) => each.id), ["w", "r", "i", "f"]);
+  assert.deepEqual(columns[2].cards.map((each) => each.id), ["w", "f", "i", "r"]);
   assert.deepEqual(columns[4].cards.slice(0, 2).map((each) => each.id), ["d0", "d1"]);
 });
 
@@ -158,6 +158,28 @@ test("a column puts the viewer's failed cards with the ones that wait on them an
   assert.deepEqual(build(ana).cards.map((each) => each.id), ["mine", "plan", "run", "theirs"]);
   assert.deepEqual([build(ana).count, build(ana).needs], [4, 2]);
   assert.deepEqual([build(bia).count, build(bia).needs], [4, 1]);
+});
+
+test("a card keeps its place while its activity, state and arrival order change, until it changes column", () => {
+  const entered = (id, at, more = {}) => card({ id, column: "working", stays: [{ column: "working", at }], ...more });
+  const places = (cards, column = 2) => columnsOf(cards, ana)[column].cards.map((each) => each.id);
+  const one = entered("one", 1, { updatedAt: 1 });
+  const two = entered("two", 2, { updatedAt: 2 });
+  const three = entered("three", 3, { updatedAt: 3 });
+  assert.deepEqual(places([one, two, three]), ["three", "two", "one"]);
+  const busy = [{ ...one, state: "running", updatedAt: 90 }, { ...three, state: "failed", owner: { id: "bia" } }, { ...two, updatedAt: 50 }];
+  assert.deepEqual(places(busy), ["three", "two", "one"]);
+  assert.deepEqual(places([{ ...one, state: "waiting", owner: { id: "ana" } }, two, three]), ["one", "three", "two"]);
+  assert.deepEqual(places([two, three, one]), ["three", "two", "one"]);
+  const back = { ...one, column: "review", stays: [...one.stays, { column: "review", at: 4 }] };
+  assert.deepEqual(places([entered("old", 3, { column: "review", stays: [{ column: "review", at: 3 }] }), back], 3), ["one", "old"]);
+});
+
+test("cards with no record of entering the column stand by creation, then by id", () => {
+  const cards = [card({ id: "b", createdAt: 5 }), card({ id: "c", createdAt: 9 }), card({ id: "a", createdAt: 5 }), card({ id: "d", createdAt: 1, stays: [{ column: "backlog", at: 7 }] })];
+  const placed = (given) => columnsOf(given.map((each) => ({ ...each, column: "working" })), ana)[2].cards.map((each) => each.id);
+  assert.deepEqual(placed(cards), ["c", "a", "b", "d"]);
+  assert.deepEqual(placed([...cards].reverse()), ["c", "a", "b", "d"]);
 });
 
 test("a card is dropped only into another known column, by someone who may drive", () => {
