@@ -60,6 +60,8 @@ export function escape(text) {
 
 const PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
+  chart: '<path d="M5.5 19v-6M12 19V5M18.5 19v-9"/>',
+  minus: '<path d="M5 12h14"/>',
   history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4h4"/><path d="M12 8v4.5l3 1.8"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   bookmark: '<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1Z"/>',

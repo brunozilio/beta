@@ -1,4 +1,5 @@
 import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, troubleOf } from "./pulls.js";
+import { placeOf, placeSaid, queued, resumed } from "./lanes.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
 import { settled } from "./stays.js";
 import { waitsOn } from "./waiting.js";
@@ -95,6 +96,8 @@ function reviewing(card, who) {
 
 export function viewOf(card, who) {
   const base = { needs: false, why: "", tone: "", dated: true };
+  if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeSaid(card), glyph: "" };
+  if (resumed(card)) return { ...base, kind: "work", lead: t("Resumed, working"), glyph: "work" };
   if (card.state === "running" || finishing(card)) return { ...base, kind: "work", lead: t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card, who) };
@@ -132,9 +135,11 @@ export function hueOf(id) {
 export function columnsOf(given, who) {
   return STAGES.map((spec) => {
     const all = settled(given.filter((card) => card.column === spec.id));
-    const needing = new Set(all.filter((card) => viewOf(card, who).needs));
-    const cards = [...needing, ...all.filter((card) => !needing.has(card))];
-    return { spec, count: all.length, needs: needing.size, cards: spec.id === "done" ? cards.slice(0, SHOWN_DONE) : cards };
+    const needing = all.filter((card) => viewOf(card, who).needs);
+    const calm = all.filter((card) => !needing.includes(card));
+    const line = calm.filter(queued).sort((one, two) => placeOf(one) - placeOf(two));
+    const cards = [...needing, ...calm.filter((card) => !queued(card)), ...line];
+    return { spec, count: all.length, needs: needing.length, cards: spec.id === "done" ? cards.slice(0, SHOWN_DONE) : cards };
   });
 }
 

@@ -50,6 +50,7 @@
 .tl-row.wraps .tl-i { margin-top: -4px; }
 .tl-row.wraps .tl-what { white-space: normal; overflow-wrap: anywhere; }
 .tl-row.wraps .tl-what.flows { display: block; }
+.tl-i > .icon { width: 16px; height: 16px; }
 .tl-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); }
 .tl-row.wraps .tl-note { margin-left: 8px; }
 .tl-row.wraps .tl-note:has(.tl-fact) { margin-left: 0; }

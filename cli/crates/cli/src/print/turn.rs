@@ -11,6 +11,7 @@ pub struct Machine<'a> {
     pub clock: &'a dyn Clock,
     pub shell: &'a dyn Shell,
     pub kept: builtin::store::JsonFiles<'a>,
+    pub root: &'a str,
 }
 
 pub fn once<W: Write + Send>(
@@ -22,7 +23,7 @@ pub fn once<W: Write + Send>(
     pinned(session, machine.signins, asked)?;
     mode.set(chosen(&asked.mode)?);
     printer.follow(mode.index());
-    let used = (machine.clock, &machine.kept);
+    let used = (machine.clock, &machine.kept, machine.root);
     let agent = asked.agent.as_deref();
     let first = turn(session, agent, &asked.prompt, printer, used);
     let Some(inbox) = printer.inbox() else {
@@ -70,14 +71,14 @@ pub(super) fn told<W: Write + Send>(printer: &Printer<W>, outcome: Result<(), St
     }
 }
 
-pub(super) type Used<'u> = (&'u dyn Clock, &'u builtin::store::JsonFiles<'u>);
+pub(super) type Used<'u> = (&'u dyn Clock, &'u builtin::store::JsonFiles<'u>, &'u str);
 
 pub(super) fn turn<W: Write + Send>(
     session: &mut Session,
     agent: Option<&str>,
     prompt: &str,
     printer: &Printer<W>,
-    (clock, kept): Used,
+    (clock, kept, root): Used,
 ) -> Result<(), String> {
     let begun = clock.now_ms();
     printer.begin();
@@ -88,7 +89,7 @@ pub(super) fn turn<W: Write + Send>(
         Some(agent) => session
             .delegate(printer, (agent, agent), prompt)
             .map(|(_, report)| report),
-        None => sent(session, prompt, kept),
+        None => sent(session, prompt, (kept, root)),
     };
     let answer = answered?;
     let took = clock.now_ms().saturating_sub(begun).max(0);
@@ -100,11 +101,11 @@ pub(super) fn turn<W: Write + Send>(
 fn sent(
     session: &mut Session,
     prompt: &str,
-    kept: &builtin::store::JsonFiles,
+    (kept, root): (&builtin::store::JsonFiles, &str),
 ) -> Result<String, String> {
     let sent = session.send(prompt, None);
     if sent.is_ok() {
-        let _ = commands::side::name(session, kept);
+        let _ = commands::side::name(session, kept, root);
     }
     sent.map(|outcome| outcome.text)
         .map_err(|refusal| refusal.to_string())

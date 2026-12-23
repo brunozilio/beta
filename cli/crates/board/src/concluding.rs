@@ -5,11 +5,12 @@ use crate::flow::Flow;
 use crate::git;
 use crate::github;
 use crate::issuing::{self, Stage};
+use crate::lanes::queued;
 use crate::machine::Programs;
 use crate::opinion::{cleared, print};
 use crate::owing::{READING, owe};
 use crate::pulls;
-use crate::reviewing::{DONE, FAILED, PRINT, SEEN, gated, opens, tell, told};
+use crate::reviewing::{DONE, FAILED, MOVED, PRINT, SEEN, gated, opens, tell, told};
 use crate::tasks::{self, home_of, path_of, trees_of};
 use crate::titles;
 use crate::value::{cut, holds, list, object, set, text, whole};
@@ -43,17 +44,17 @@ pub fn skipped(card: &Card) -> bool {
     alone(card) && !over(card)
 }
 
-fn read(card: &Card) -> bool {
+pub fn read(card: &Card) -> bool {
     let print = told(card, PRINT);
     !print.is_empty() && (told(card, DONE) == print || cleared(card))
 }
 
 pub fn publishable(card: &Card) -> bool {
-    !alone(card) || card.is("column", "done") || read(card)
+    !alone(card)
 }
 
 pub fn over(card: &Card) -> bool {
-    reviews(card) && card.is("state", "idle") && read(card)
+    reviews(card) && card.is("state", "idle") && !queued(card) && read(card)
 }
 
 pub fn unclaimed(card: &Card) -> bool {
@@ -86,6 +87,7 @@ pub fn waited(card: &Card) -> bool {
         && card.is("planState", "accepted")
         && !card.text("worktree").is_empty()
         && !gated(card)
+        && !queued(card)
         && alone(card)
         && last.is_some_and(|item| text(item, "kind") == "result")
         && !list(&card.0, "jobs").iter().any(runs)
@@ -177,12 +179,18 @@ impl Flow {
     pub(crate) fn opens_pulls(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         let now = print(&tasks::changes(&self.programs, &card));
-        if over(&card) && now != told(&card, PRINT) {
+        let works = matches!(card.text("state"), "running" | "waiting");
+        if unopened(&card) && read(&card) && (works || now != told(&card, PRINT)) {
             self.store
                 .changed((id, false), |card| owe(card, READING, object(Vec::new())));
             return Ok(());
         }
         let done = self.delivery.deliver(self, id, &built(&card));
+        if done.as_ref().is_err_and(|why| why == MOVED) {
+            self.store
+                .changed((id, false), |card| owe(card, READING, object(Vec::new())));
+            return Ok(());
+        }
         self.store.change(id, |card| {
             let why = match &done {
                 Err(why) => why,
@@ -200,7 +208,12 @@ impl Flow {
         };
         self.store.put(id);
         self.background(id, move |flow, id| {
-            let _ = flow.opens_pulls(id);
+            if flow
+                .card(id)
+                .is_ok_and(|card| publishable(&card) || read(&card))
+            {
+                let _ = flow.opens_pulls(id);
+            }
             flow.paid(id, &which);
             flow.read_due(id);
             Ok(())

@@ -51,6 +51,10 @@ pub trait Board: Send + Sync {
 
     fn answer(&self, asked: &Asked, person: &Principal, alone: bool) -> Answer;
 
+    fn locked(&self) -> bool {
+        false
+    }
+
     fn listen(&self, person: &Principal, alone: bool, query: &str) -> Events;
 }
 

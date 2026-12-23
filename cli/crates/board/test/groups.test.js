@@ -92,3 +92,7 @@ test("a pull request has the same tones in the sidebar and on the board", async 
     assert.equal(side, board, view.tone);
   }
 });
+
+test("a task in the queue stands with the ones that work, since it starts by itself", () => {
+  assert.deepEqual(named([card("queued", "working", { lane: { place: 1 } })]), [["work", ["queued"]]]);
+});

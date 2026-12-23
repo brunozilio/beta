@@ -1,6 +1,7 @@
 use crate::asks::pending;
 use crate::assigning::PRIORITIES;
 use crate::card::{COLUMNS, Card};
+use crate::lanes::LANES;
 use crate::moding::{FIELD, named};
 use crate::people::Person;
 use crate::routes::{Call, Refused, Told};
@@ -13,7 +14,10 @@ pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
 const CHANGED: [&str; 6] = ["title", "model", "effort", "tiers", "assignee", "priority"];
-const PLAIN: [(&str, &str); 25] = [
+const PLAIN: [(&str, &str); 28] = [
+    ("POST /api/server/update", "update start"),
+    ("POST /api/server/update/now", "update hurry"),
+    ("DELETE /api/server/update", "update cancel"),
     ("POST /api/github", "github connect"),
     ("POST /api/github/cancel", "cancel"),
     ("DELETE /api/github", "github disconnect"),
@@ -116,6 +120,31 @@ fn moded(body: &Value) -> Vec<(&'static str, String)> {
     mode.into_iter().collect()
 }
 
+fn limited(body: &Value) -> Vec<(&'static str, String)> {
+    let lane = LANES.into_iter().find(|lane| *lane == text(body, "lane"));
+    let limit = whole(body, "limit").unwrap_or(0).to_string();
+    vec![("lane", lane.unwrap_or("").to_string()), ("limit", limit)]
+}
+
+fn server(call: &Call) -> Act {
+    let on = holds(call.body.get("resume"));
+    match call.route {
+        "PUT /api/server/restart" => {
+            let on = if on { "on" } else { "off" };
+            act("resume change", vec![("resume", on.to_string())])
+        }
+        "PUT /api/server/version" => {
+            let on = if holds(call.body.get("on")) {
+                "on"
+            } else {
+                "off"
+            };
+            act("update change", vec![("update", on.to_string())])
+        }
+        _ => act("limit change", limited(&call.body)),
+    }
+}
+
 fn access(call: &Call) -> Act {
     let body = &call.body;
     let person = ("person", cut(text(body, "name"), LONGEST));
@@ -186,6 +215,7 @@ fn told(call: &Call, card: Option<&Card>) -> Option<Act> {
             change
         }
         "POST /api/cards" => act("task create", moded(&call.body)),
+        route if route.starts_with("PUT /api/server") => server(call),
         "PUT /api/people" | "POST /api/people" => access(call),
         "POST /api/cards/:id/queued" => act("queue send", Vec::new()),
         "DELETE /api/cards/:id/queued" => act("queue remove", Vec::new()),

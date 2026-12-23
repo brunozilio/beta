@@ -2,10 +2,23 @@ use json::Value;
 use sdk::ports::{Files, Vault};
 
 const GRANTS: &str = "grants.json";
+const RENEWING_MS: u64 = 90_000;
+const RENEWING: &str = "another session has been renewing this sign-in for too long; try again";
 
 pub struct JsonVault<'a> {
     pub files: &'a dyn Files,
     pub home: String,
+}
+
+fn plain(name: &str) -> String {
+    let kept = |each: char| {
+        if each.is_ascii_alphanumeric() {
+            each
+        } else {
+            '-'
+        }
+    };
+    name.chars().map(kept).take(100).collect()
 }
 
 impl JsonVault<'_> {
@@ -43,6 +56,23 @@ impl Vault for JsonVault<'_> {
             self.files
                 .write_private(&path, &Value::Object(all).to_json())
         })
+    }
+
+    fn alone(&self, name: &str, work: &mut dyn FnMut()) -> Result<(), String> {
+        let path = format!("{}.{}.renewing", self.path(), plain(name));
+        let mut ran = false;
+        let mut once = || {
+            ran = true;
+            work();
+        };
+        match self.files.alone(&path, RENEWING_MS, &mut once) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(RENEWING.to_string()),
+            Err(_) => {
+                once();
+                Ok(())
+            }
+        }
     }
 }
 

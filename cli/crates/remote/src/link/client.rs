@@ -1,4 +1,4 @@
-use std::io::{BufRead, BufReader};
+use std::io::{self, BufRead, BufReader};
 use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
@@ -15,12 +15,12 @@ use crate::daemon::pages::Page;
 use crate::files::read_ports;
 use crate::line;
 use crate::roles::Role;
-use crate::value::{kind, object, string, text, whole};
+use crate::value::{kind, object, string, text};
 
 const CONNECT_WAIT: Duration = Duration::from_millis(500);
-const REPLY_WAIT: Duration = Duration::from_secs(3);
+pub(super) const REPLY_WAIT: Duration = Duration::from_secs(3);
 const PAGE_WAIT: Duration = Duration::from_secs(45);
-const NOT_RUNNING: &str = "the daemon is not running";
+pub(super) const NOT_RUNNING: &str = "the daemon is not running";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
@@ -37,11 +37,17 @@ impl Origin {
     }
 }
 
+fn unreached(problem: io::Error) -> String {
+    match problem.kind() {
+        io::ErrorKind::ConnectionRefused => NOT_RUNNING.to_string(),
+        _ => format!("the daemon did not answer: {problem}"),
+    }
+}
+
 pub fn dial(home: &Path, role: Role) -> Result<(TcpStream, String), String> {
     let ports = read_ports(home).ok_or(NOT_RUNNING)?;
     let address = SocketAddr::from(([127, 0, 0, 1], ports.agent));
-    let socket =
-        TcpStream::connect_timeout(&address, CONNECT_WAIT).map_err(|_| NOT_RUNNING.to_string())?;
+    let socket = TcpStream::connect_timeout(&address, CONNECT_WAIT).map_err(unreached)?;
     line::prompt(&socket);
     let proof = proved(&socket, home, role)?;
     Ok((socket, proof))
@@ -177,7 +183,7 @@ fn read(link: &Link, reader: BufReader<TcpStream>, generation: u64) {
     link.lost(generation);
 }
 
-fn asked(
+pub(super) fn asked(
     home: &Path,
     (kind, given): (&str, Vec<(&str, Value)>),
     within: Duration,
@@ -188,7 +194,11 @@ fn asked(
     exchange_within(&socket, &object(fields), within).map(|(reply, _)| reply)
 }
 
-fn control(home: &Path, kind: &str, given: Option<(&str, bool)>) -> Result<Value, String> {
+pub(super) fn control(
+    home: &Path,
+    kind: &str,
+    given: Option<(&str, bool)>,
+) -> Result<Value, String> {
     let given = given.map(|(name, on)| (name, Value::Bool(on)));
     asked(home, (kind, given.into_iter().collect()), REPLY_WAIT)
 }
@@ -218,35 +228,6 @@ pub fn stop(home: &Path) -> Result<(), String> {
 pub fn stop_all(home: &Path) -> Result<(), String> {
     let given = vec![("all", Value::Bool(true))];
     asked(home, ("stop", given), PAGE_WAIT).map(|_| ())
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Overview {
-    pub version: String,
-    pub pid: u64,
-    pub started: u64,
-    pub sessions: u64,
-    pub working: u64,
-    pub phone: u64,
-    pub pages: Vec<String>,
-    pub web: String,
-}
-
-pub fn overview(home: &Path) -> Result<Overview, String> {
-    let status = control(home, "status", None)?;
-    let pages = status.get("pages").and_then(Value::as_array);
-    let pages = pages.unwrap_or_default().iter().filter_map(Value::as_str);
-    let figure = |key: &str| whole(&status, key).unwrap_or(0);
-    Ok(Overview {
-        version: text(&status, "version").to_string(),
-        pid: figure("pid"),
-        started: figure("started"),
-        sessions: figure("sessions"),
-        working: figure("working"),
-        phone: figure("phone"),
-        web: text(&status, "web").to_string(),
-        pages: pages.map(str::to_string).collect(),
-    })
 }
 
 pub fn phones(home: &Path, on: bool) -> Result<u16, String> {

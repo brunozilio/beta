@@ -12,6 +12,17 @@ use json::Value;
 use std::sync::{Arc, OnceLock};
 
 const WORKERS: usize = 8;
+const HELD: &str = "the server is about to update; nothing can be changed for now";
+const UPDATE: &str = "/api/server/update";
+const APPS: &str = "/oauth/";
+const SIGNS: [&str; 6] = [
+    "/api/enter",
+    "/api/leave",
+    "/api/stay",
+    "/api/sso/saml",
+    "/api/passkey/ask",
+    "/api/passkey/enter",
+];
 const COOKIE: &str = "entry";
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 pub(crate) const GUARDS: [(&str, &str); 5] = [
@@ -111,6 +122,14 @@ pub(crate) fn cookie<'a>(request: &'a Request, wanted: &str) -> Option<&'a str> 
 }
 
 impl Site {
+    fn held_back(&self, request: &Request) -> bool {
+        let path = request.path.as_str();
+        let asks = matches!(request.method.as_str(), "GET" | "HEAD");
+        let signs = SIGNS.contains(&path) || path.starts_with(APPS) || path == oauth::RESOURCE;
+        let own = path.starts_with(UPDATE);
+        !asks && !signs && !own && self.board.as_ref().is_some_and(|board| board.locked())
+    }
+
     fn known(&self, host: &str) -> bool {
         let public = self.url.as_deref().and_then(authority);
         let local = matches!(bare(host), "127.0.0.1" | "localhost" | "::1");
@@ -168,6 +187,9 @@ impl Site {
                 403,
                 "this address is not the server's; set server.url",
             );
+        }
+        if self.held_back(request) {
+            return refuse(responder, 423, HELD);
         }
         if request.path.starts_with("/scim/v2/") {
             return self.scim(request, responder);

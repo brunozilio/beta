@@ -3,6 +3,7 @@ use crate::flow::Flow;
 use crate::jira::Standing;
 use crate::owing::{owe, step};
 use crate::settings::Jira;
+use crate::showing::marked_note;
 use crate::value::{object, string, text};
 use json::Value;
 
@@ -79,13 +80,18 @@ impl Flow {
         match (self.issues_for(&card), stage) {
             (Ok(Some(jira)), Some(stage)) => {
                 if let Err(why) = self.moved(&card, &jira, (&due, stage, again)) {
-                    self.note(id, &why);
+                    self.untracked(id, &why);
                 }
             }
-            (Err(why), _) => self.note(id, &why),
+            (Err(why), _) => self.untracked(id, &why),
             _ => {}
         }
         self.repaid(id, (ISSUE, text(&due, "id")));
+    }
+
+    fn untracked(&self, id: &str, why: &str) {
+        self.store
+            .change(id, |card| card.push(marked_note("issue", why)));
     }
 
     fn moved(

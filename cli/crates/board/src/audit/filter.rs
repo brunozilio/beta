@@ -29,10 +29,10 @@ fn plain(query: &str, name: &str) -> Result<String, String> {
 }
 
 fn untimed(name: &str) -> String {
-    format!("the audit filter `{name}` is not a time in milliseconds; pick the period again")
+    format!("the filter `{name}` is not a time in milliseconds; pick the period again")
 }
 
-fn instant(query: &str, name: &str) -> Result<Option<i64>, String> {
+pub fn instant(query: &str, name: &str) -> Result<Option<i64>, String> {
     let given = asked(query, name).unwrap_or_default();
     if given.is_empty() {
         return Ok(None);

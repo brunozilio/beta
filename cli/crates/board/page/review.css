@@ -2,8 +2,6 @@
 .top:has(.review-bar) .crumbs { flex: 0 1 auto; }
 .top:has(.review-bar) .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top:has(.review-bar) .crumb-title, .top:has(.review-bar) .crumb:first-child { flex: none; }
-.rv-source { display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-ui); font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
-.rv-source .icon { width: 16px; height: 16px; color: var(--text-3); }
 .rv-delta { display: inline-flex; gap: 6px; font-size: var(--type-meta); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .review-bar .rv-delta { font-size: var(--type-ui); }
 .view-pane:not(.narrow, :has(> .pane-body > .task-stages.shut)) .rv-progress { display: none; }
@@ -240,7 +238,7 @@
 .view-pane.narrow .rv-side.over:not([hidden]) { display: flex; flex-direction: column; position: absolute; top: 0; bottom: 0; z-index: 30; max-width: calc(100% - 48px); overflow-y: auto; background: var(--bg-panel); box-shadow: var(--float-shadow); }
 .view-pane.narrow .rv-side.over { right: 0; width: 304px; border-left: 1px solid var(--ring); }
 .view-pane.narrow .rv-pair { grid-template-columns: minmax(0, 1fr); }
-.view-pane.narrow .review-bar :is(.rv-delta, .rv-source) { display: none; }
+.view-pane.narrow .review-bar .rv-delta { display: none; }
 .rv-opinion { display: flex; flex-direction: column; gap: 8px; }
 .rv-opinion p { margin: 0; overflow-wrap: anywhere; }
 .rv-opinion h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--type-ui); font-weight: 500; line-height: 32px; color: var(--text); }

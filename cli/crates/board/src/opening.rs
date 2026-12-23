@@ -8,6 +8,7 @@ use crate::flow::Flow;
 use crate::following::{Following, TICK};
 use crate::hub::Hub;
 use crate::jira::Tracker;
+use crate::lanes::Lanes;
 use crate::machine::Programs;
 use crate::mine::Mine;
 use crate::projects::{Project, Projects, checked};
@@ -15,8 +16,10 @@ use crate::roster::Roster;
 use crate::runner::{Ended, Heed, Runner};
 use crate::sharing::Sharing;
 use crate::spaces::Spaces;
+use crate::spending::Shelf;
 use crate::store::{Listeners, Store, Writer};
 use crate::titles;
+use crate::updating::Updating;
 use crate::value::{object, string};
 use access::People;
 use json::Value;
@@ -83,6 +86,14 @@ fn consoled(
     Console::open(&place, programs, listeners)
 }
 
+fn delivering(home: PathBuf, http: &Arc<dyn Http>) -> Delivery {
+    Delivery {
+        tracker: Tracker::new(Arc::clone(http)),
+        home,
+        following: Following::default(),
+    }
+}
+
 impl Board {
     pub fn open(opening: Opening) -> Result<Arc<Board>, String> {
         let Opening {
@@ -101,21 +112,18 @@ impl Board {
         let (store, saving) = Store::open(&data, None, listeners.clone())?;
         let at = (&*data, &*workspace, &*program);
         let (console, spoken) = consoled(at, programs.clone(), listeners.clone())?;
-        let roster = Arc::new(Roster::open(&data)?);
+        let updating = Updating::open(&data);
         let flow = Arc::new(Flow {
             runner: Runner::new(store.clone(), &program, programs.clone()),
             projects: Arc::new(Projects::open(&data)?),
-            delivery: Arc::new(Delivery {
-                tracker: Tracker::new(Arc::clone(&http)),
-                home,
-                following: Following::default(),
-            }),
+            delivery: Arc::new(delivering(home, &http)),
             store,
             programs,
             random,
+            lanes: Arc::new(Lanes::open(&data)),
+            roster: Arc::new(Roster::open(&data)?),
             data,
             noted: Arc::clone(&noted),
-            roster,
             readers: Arc::default(),
             errands: Arc::default(),
             people: Arc::clone(&people),
@@ -141,6 +149,9 @@ impl Board {
             people,
             company: OnceLock::new(),
             ledger: Ledger::default(),
+            shelf: Shelf::default(),
+            usage: Arc::default(),
+            updating,
         });
         board.begin(stopped)?;
         Ok(board)
@@ -155,18 +166,26 @@ impl Board {
         self.connect(settings.jira.clone());
         self.console.start(&settings.effort)?;
         self.flow.reckon();
+        let cut = self.flow.interrupted();
         self.flow.recover();
+        self.flow.carries_on(cut);
         let (flow, console) = (self.flow.clone(), self.console.clone());
-        let mine = Arc::clone(&self.mine);
+        let (mine, usage) = (Arc::clone(&self.mine), Arc::clone(&self.usage));
+        let board = Arc::downgrade(self);
         thread::spawn(move || {
             let _held = heed;
             let mut beat = Instant::now();
             while stopped.recv_timeout(TICK) == Err(RecvTimeoutError::Timeout) {
                 flow.follow();
+                flow.admits();
+                if let Some(board) = board.upgrade() {
+                    board.turned_to_updates();
+                }
                 if beat.elapsed() < REFRESH {
                     continue;
                 }
                 beat = Instant::now();
+                usage.sample();
                 flow.runner.rest();
                 flow.rest_readers();
                 console.runner.rest();

@@ -22,7 +22,7 @@ mod skill_tool;
 mod subagents;
 mod threads;
 
-pub use account::{Account, Renewed};
+pub use account::{Account, Learned};
 pub(crate) use firing::Seat;
 pub use inner::Inner;
 pub use part::Part;

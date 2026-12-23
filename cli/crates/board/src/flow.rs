@@ -4,23 +4,19 @@ use crate::card::{Card, item, mode_for, spoken};
 use crate::concluding::reviews;
 use crate::delivery::Delivery;
 use crate::due::Errands;
-use crate::fixing::spoken_over;
-use crate::images;
 use crate::issuing::{self, Stage};
+use crate::lanes::Lanes;
 use crate::machine::{Programs, now};
 use crate::opinion::Readers;
 use crate::people::Person;
 use crate::projects::{Projects, kept};
-use crate::prompts::{LOOK, again, following, planning};
-use crate::resuming::{building, standing};
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
 use crate::showing::MEMORY;
 use crate::starting;
 use crate::store::Store;
 use crate::tasks;
-use crate::undo::checkpointed;
-use crate::value::{figure, object, set, string, text};
+use crate::value::{figure, object, set, string};
 use access::People;
 use json::Value;
 use sdk::ports::Random;
@@ -40,6 +36,7 @@ pub struct Flow {
     pub roster: Arc<Roster>,
     pub readers: Arc<Readers>,
     pub errands: Arc<Errands>,
+    pub lanes: Arc<Lanes>,
     pub people: Arc<dyn People>,
 }
 
@@ -67,7 +64,7 @@ impl Flow {
         });
     }
 
-    fn prepare(&self, id: &str) -> Result<(), String> {
+    pub(crate) fn prepare(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         if !card.text("worktree").is_empty() {
             return Ok(());
@@ -133,96 +130,12 @@ impl Flow {
         Ok(())
     }
 
-    pub fn start(&self, id: &str, (feedback, said): (String, bool)) {
-        let words = match said && !feedback.is_empty() {
-            true => again(&feedback),
-            false => feedback.clone(),
-        };
-        self.store
-            .change(id, |card| starting::begin(card, (&words, &[])));
-        self.background(id, move |flow, id| {
-            flow.prepare(id)?;
-            flow.store.change(id, |card| {
-                card.say("column", "planning");
-                card.say("planState", "none");
-                if !feedback.is_empty() && said {
-                    card.push(spoken("user", &feedback));
-                }
-            });
-            if feedback.is_empty() {
-                flow.tracked(id, Stage::Started);
-            }
-            let card = flow.card(id)?;
-            let project = flow.projects.of(&card);
-            let plan = || planning(&card, project.as_ref());
-            let prompt = match (feedback.is_empty(), card.text("session").is_empty()) {
-                (true, _) => plan(),
-                (false, false) if said => again(&feedback),
-                (false, false) => feedback,
-                (false, true) => format!(
-                    "{}\n\nThe person asked for changes to the previous plan:\n{feedback}",
-                    plan()
-                ),
-            };
-            flow.turn(id, prompt, &[])
-        });
-    }
-
     pub fn tracked(&self, id: &str, stage: Stage) {
         self.store
             .changed((id, false), |card| issuing::due(card, stage, None));
         self.background(id, |flow, id| {
             flow.issue_moved(id, false);
             Ok(())
-        });
-    }
-
-    pub fn say(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
-        let mut said = spoken("user", words);
-        let by = self.runner.person(id);
-        if by != Person::server() {
-            let who = vec![("id", string(&by.id)), ("name", string(&by.name))];
-            set(&mut said, "by", object(who));
-        }
-        if !images.is_empty() {
-            set(&mut said, "images", images::named(&images));
-        }
-        let item = text(&said, "id").to_string();
-        let words = if words.is_empty() { LOOK } else { words };
-        let given = self.store.change(id, |card| {
-            card.push(said);
-            let given = starting::joined(card, (words.to_string(), images.clone()));
-            starting::begin(card, (&given.0, &given.1));
-            spoken_over(card, words);
-            card.say("effort", effort);
-            given
-        });
-        let (words, images) = given.unwrap_or((words.to_string(), images));
-        self.background(id, move |flow, id| {
-            flow.prepare(id)?;
-            let card = flow.card(id)?;
-            let taken = tasks::snapshot(&flow.programs, &card, &flow.random.uuid());
-            let commands = commanded(&words);
-            flow.store.edit(id, |card| {
-                if let Ok(taken) = taken {
-                    checkpointed(card, &item, &taken);
-                }
-                if !commands && card.is("column", "backlog") {
-                    card.say("column", "planning");
-                }
-            });
-            if commands {
-                return flow.turn(id, words, &images);
-            }
-            let card = flow.card(id)?;
-            let words = flow.repaired(&card, words)?;
-            let project = flow.projects.of(&card);
-            let standing = match card.text("session").is_empty() && building(&card) {
-                true => standing(&flow.programs, &card),
-                false => String::new(),
-            };
-            let told = following(&card, (&words, &standing), project.as_ref());
-            flow.turn(id, told, &images)
         });
     }
 

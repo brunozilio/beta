@@ -1,12 +1,25 @@
 use super::{Link, ask};
 use sdk::{Block, Config, Kind, Tokens};
 use std::sync::Mutex;
-use testkit::{Bench, Lines, Screen, turn};
+use testkit::{Bench, Lines, Screen, Signins, Unsigned, turn};
 
 fn asked(bench: &Bench, screen: &Screen, config: &Mutex<Config>) -> Result<Vec<Block>, Kind> {
+    let signins = Signins::default();
+    signins.sign("lines", config.lock().unwrap().clone());
+    asked_with(bench, screen, config, &signins)
+}
+
+fn asked_with(
+    bench: &Bench,
+    screen: &Screen,
+    config: &Mutex<Config>,
+    signins: &Signins,
+) -> Result<Vec<Block>, Kind> {
+    let credentials = signins.credentials("lines");
     let ctx = bench.ctx();
     let link = Link {
         provider: &Lines,
+        credentials: credentials.as_ref(),
         ctx: &ctx,
         model: None,
         shape: None,
@@ -77,6 +90,7 @@ fn every_attempt_tried_again_is_kept_with_its_refusal() {
     let ctx = bench.ctx();
     let link = Link {
         provider: &Lines,
+        credentials: &Unsigned,
         ctx: &ctx,
         model: None,
         shape: None,
@@ -104,6 +118,7 @@ fn a_refusal_given_up_on_keeps_only_the_attempts_tried_again() {
     let ctx = bench.ctx();
     let link = Link {
         provider: &Lines,
+        credentials: &Unsigned,
         ctx: &ctx,
         model: None,
         shape: None,
@@ -150,6 +165,7 @@ fn a_refusal_never_carries_the_request_headers() {
     let ctx = bench.ctx();
     let link = Link {
         provider: &Lines,
+        credentials: &Unsigned,
         ctx: &ctx,
         model: None,
         shape: None,
@@ -217,6 +233,7 @@ fn shaped(bench: &Bench, stamping: &Stamping) -> crate::Answered {
     let ctx = bench.ctx();
     let link = Link {
         provider: &Lines,
+        credentials: &Unsigned,
         ctx: &ctx,
         model: None,
         shape: Some(stamping),
@@ -243,4 +260,41 @@ fn a_shape_that_refuses_the_request_sends_nothing() {
     let refusal = answered.reply.map(|_| ()).unwrap_err();
     assert_eq!(refusal.message, "the request names a secret");
     assert!(bench.requests().is_empty());
+}
+
+const OK: &str = "{\"text\":\"ok\"}\n{\"done\":true}\n";
+
+fn access(token: &str) -> Config {
+    let mut config = signed_in().into_inner().unwrap();
+    if let Some(auth) = &mut config.auth {
+        auth.access_token = token.to_string();
+    }
+    config
+}
+
+#[test]
+fn a_refused_sign_in_another_session_renewed_is_read_again_and_never_renewed() {
+    let (bench, signins) = (Bench::default(), Signins::default());
+    signins.sign("lines", access("theirs"));
+    bench.answer(401, &["revoked"]);
+    bench.answer(200, &[OK]);
+    let config = signed_in();
+    assert!(asked_with(&bench, &Screen::default(), &config, &signins).is_ok());
+    assert_eq!(config.lock().unwrap().access_token(), "theirs");
+    assert_eq!(bench.requests().len(), 2);
+}
+
+#[test]
+fn a_sign_in_read_again_that_is_refused_too_is_renewed_and_only_once() {
+    let (bench, signins) = (Bench::default(), Signins::default());
+    signins.sign("lines", access("theirs"));
+    bench.answer(401, &["revoked"]);
+    bench.answer(401, &["revoked"]);
+    bench.reply(200, "fresh");
+    bench.answer(401, &["revoked"]);
+    let config = signed_in();
+    let refused = asked_with(&bench, &Screen::default(), &config, &signins);
+    assert_eq!(refused, Err(Kind::Unauthorized));
+    assert_eq!(signins.get("lines").unwrap().access_token(), "fresh");
+    assert_eq!(bench.requests().len(), 3);
 }

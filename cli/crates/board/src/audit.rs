@@ -3,11 +3,14 @@ mod ledger;
 mod tally;
 mod view;
 
-pub use filter::Filter;
+pub use filter::{Filter, instant as timed, listed};
 pub use ledger::Ledger;
 pub use tally::{Spans, counts};
 
+use crate::board::Board;
+use crate::routes::{Call, Told, refuse};
 use crate::value::{figure, object};
+use crate::web::asked;
 use json::Value;
 use ledger::Kept;
 use std::fs::File;
@@ -114,6 +117,19 @@ pub fn page(
     };
     let next = if rest == 0 { Value::Null } else { figure(rest) };
     Ok(object(vec![("lines", Value::Array(lines)), ("next", next)]))
+}
+
+impl Board {
+    pub(crate) fn audited(&self, call: &Call) -> Told {
+        let file = self.flow.delivery.home.join("logs").join("audit.jsonl");
+        let filter = Filter::asked(call.query).map_err(|why| refuse(400, &why))?;
+        if asked(call.query, "counts").is_some() {
+            let spans = Spans::asked(call.query).map_err(|why| refuse(400, &why))?;
+            return Ok(counts(&self.ledger, &file, (&filter, &spans))?);
+        }
+        let before = asked(call.query, "before").and_then(|at| at.parse().ok());
+        Ok(page(&self.ledger, &file, (before, &filter))?)
+    }
 }
 
 #[cfg(test)]
