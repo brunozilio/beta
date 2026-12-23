@@ -23,10 +23,7 @@ fn a_whole_map_is_recorded_with_its_flows_and_the_screenshots_that_exist() {
         "captures":[{"before":".agents/browser/before.png","after":".agents/browser/after.png","caption":"The toggle"}]}"#;
     let input = format!(r#"{{"start":"Save card toggle","clusters":[{VAULT},{toggle}]}}"#);
     let said = recorded(&rig, &input).unwrap();
-    assert!(
-        said.contains("2 clusters, 3 files, 2 screenshots"),
-        "{said}"
-    );
+    assert!(said.contains("2 clusters, 3 files, 2 captures"), "{said}");
     assert!(ReviewMap.read_only() && ReviewMap.main_only() && !ReviewMap.edits());
     assert!(ReviewMap.schema().validate(&args(&input)).is_ok());
 }
@@ -99,4 +96,19 @@ fn a_cluster_names_the_steps_of_its_flows_it_changes_and_nothing_else() {
             .contains("two flows are named Checkout")
     );
     assert!(with(&twice, "").is_ok());
+}
+
+#[test]
+fn a_recording_is_a_capture_and_a_missing_one_says_why_in_one_line() {
+    let rig = Rig::new()
+        .with_file("/work/flow.mp4", "mp4")
+        .with_file("/work/flow.webm", "webm");
+    let with = |extra: &str| {
+        let cluster = VAULT.replace(r#""files""#, &format!(r#"{extra},"files""#));
+        recorded(&rig, &map(&cluster))
+    };
+    assert!(with(r#""captures":[{"before":"flow.webm","after":"flow.mp4"}]"#).is_ok());
+    assert!(with(r#""uncaptured":"No browser on this machine""#).is_ok());
+    let long = format!(r#""uncaptured":"{}""#, "n".repeat(141));
+    assert!(with(&long).unwrap_err().contains("140 characters"));
 }

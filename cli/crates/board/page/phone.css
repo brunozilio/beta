@@ -93,7 +93,7 @@
   .rv-viewed-key { display: none; }
   .rv-file-head { height: auto; min-height: 44px; }
   .rv-path { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; text-align: left; }
-  .rv-box-panel img { max-height: calc(100dvh - 220px); }
+  .rv-box-panel :is(img, video) { max-height: calc(100dvh - 220px); }
 
   .btn, .input, .select, .say, button.tl-row, .sq-row, .sq-quiet, .sq-add, .rv-tab, .rv-file-toggle, .rv-viewed, .changes-review, .toast-action { min-height: 44px; }
   .cfile { height: 44px; }

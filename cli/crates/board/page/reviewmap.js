@@ -6,7 +6,7 @@ export function clustersOf(map, files) {
   const present = new Map(files.map((file) => [file.path, file]));
   const each = (cluster) => {
     const own = (cluster.files || []).filter((path) => present.has(path)).map((path) => present.get(path));
-    return { ...cluster, name: cluster.other ? t("Other changes") : cluster.name, files: own, stale: cluster.stale || [], flows: cluster.flows || [], touches: cluster.touches || [], captures: cluster.captures || [], changes: cluster.changes || [] };
+    return { ...cluster, name: cluster.other ? t("Other changes") : cluster.name, files: own, stale: cluster.stale || [], flows: cluster.flows || [], touches: cluster.touches || [], captures: cluster.captures || [], changes: cluster.changes || [], uncaptured: cluster.uncaptured ?? null };
   };
   return map.clusters.map(each).filter((cluster) => cluster.files.length);
 }
@@ -37,6 +37,11 @@ export function tabsOf(cluster) {
 export function changesView(cluster) {
   if (!cluster?.changes.length) return null;
   return h("section.rv-changes", {}, h("h2.rv-label", {}, t("What changes")), h("ul.rv-bullets", {}, cluster.changes.map((line) => h("li", {}, line))));
+}
+
+export function uncapturedView(cluster) {
+  if (typeof cluster?.uncaptured !== "string") return null;
+  return h("section.rv-uncaptured", {}, h("h2.rv-label", {}, t("No capture of this screen")), cluster.uncaptured ? h("p", {}, cluster.uncaptured) : null);
 }
 
 export function touched(cluster, flow, step) {

@@ -10,6 +10,7 @@ mod mcp;
 mod oauth;
 mod pages;
 mod passkeys;
+mod ranged;
 mod sign_on;
 mod site;
 mod speaking;

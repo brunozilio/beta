@@ -13,6 +13,7 @@ use completing::completed;
 use json::Value;
 use pieces::pieces;
 use std::path::Path;
+use toolbox::screens::screen;
 
 pub const TOOL: &str = "ReviewMap";
 const KEY: &str = "review";
@@ -75,6 +76,23 @@ fn stored(card: &Card) -> Option<(Map, &Value)> {
     Some((read(kept).ok()?, kept))
 }
 
+fn missing(cluster: &Cluster) -> Value {
+    let owed = !cluster.uncaptured.is_empty() || cluster.files.iter().any(|file| screen(file));
+    match owed && cluster.captures.is_empty() {
+        true => string(&cluster.uncaptured),
+        false => Value::Null,
+    }
+}
+
+fn seen(each: &Cluster, stale: &[String], other: bool) -> Value {
+    let extra = vec![
+        ("stale", texts(stale)),
+        ("other", Value::Bool(other)),
+        ("uncaptured", missing(each)),
+    ];
+    cluster(each, extra)
+}
+
 pub fn pictures(card: &Card) -> Vec<String> {
     let Some((map, _)) = stored(card) else {
         return Vec::new();
@@ -111,7 +129,8 @@ pub fn recorded(
         }
         each.files = inside;
         each.captures = shelved(shelf, &each.captures, &mut notes);
-        clusters.push(cluster(&each, Vec::new()));
+        let why = vec![("uncaptured", string(&each.uncaptured))];
+        clusters.push(cluster(&each, why));
     }
     if clusters.is_empty() {
         return Err("none of the files it named is among the task's changes".to_string());
@@ -154,8 +173,7 @@ pub fn shown(card: &Card, diff: &str) -> Value {
         if index == map.start {
             start = clusters.len();
         }
-        let extra = vec![("stale", texts(&stale)), ("other", Value::Bool(false))];
-        clusters.push(cluster(&each, extra));
+        clusters.push(seen(&each, &stale, false));
         placed.extend(
             changed
                 .iter()
@@ -173,10 +191,7 @@ pub fn shown(card: &Card, diff: &str) -> Value {
             files: rest,
             ..Cluster::default()
         };
-        clusters.push(cluster(
-            &other,
-            vec![("stale", texts(&[])), ("other", Value::Bool(true))],
-        ));
+        clusters.push(seen(&other, &[], true));
     }
     if clusters.is_empty() {
         return Value::Null;
