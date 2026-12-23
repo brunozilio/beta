@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
-use testkit::{Bench, Lines, Memory, Screen, Shelf, said};
+use testkit::{Bench, Lines, Memory, Screen, Shelf, Unsigned, said};
 
 const PATIENCE: Duration = Duration::from_millis(300);
 
@@ -215,6 +215,7 @@ fn controlled(
     let job = Job {
         link: Link {
             provider: &Lines,
+            credentials: &Unsigned,
             ctx: &ctx,
             model: None,
             shape: None,

@@ -25,6 +25,13 @@ impl Signins {
         self.held().get(id).cloned()
     }
 
+    pub fn credentials(&self, id: &str) -> Arc<dyn Credentials> {
+        Arc::new(Signed {
+            signins: self.clone(),
+            id: id.to_string(),
+        })
+    }
+
     pub fn instance(&self, provider: Arc<dyn Provider>) -> Instance<'static> {
         let settings = Settings::from_defaults(provider.settings());
         self.instance_with(provider, settings)
@@ -35,10 +42,7 @@ impl Signins {
         provider: Arc<dyn Provider>,
         settings: Settings,
     ) -> Instance<'static> {
-        let credentials = Arc::new(Signed {
-            signins: self.clone(),
-            id: provider.info().id.to_string(),
-        });
+        let credentials = self.credentials(provider.info().id);
         Instance {
             provider,
             credentials,
@@ -54,6 +58,18 @@ impl Credentials for Signed {
 
     fn put(&self, config: &Config) -> Result<(), String> {
         self.signins.sign(&self.id, config.clone());
+        Ok(())
+    }
+}
+
+pub struct Unsigned;
+
+impl Credentials for Unsigned {
+    fn get(&self) -> Result<Option<Config>, String> {
+        Ok(None)
+    }
+
+    fn put(&self, _config: &Config) -> Result<(), String> {
         Ok(())
     }
 }

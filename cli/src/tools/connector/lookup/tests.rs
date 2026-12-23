@@ -167,3 +167,29 @@ fn a_program_account_without_its_secret_is_named_at_the_call() {
         ["OPS_ID", "OPS_SECRET"]
     );
 }
+
+#[test]
+fn a_sign_in_another_session_renewed_is_taken_from_where_it_is_kept() {
+    let config = r#"{"connectors":[{"name":"docs","kind":"mcp","url":"https://mcp.test/mcp","auth":"grant"}]}"#;
+    let config = json::parse(config).unwrap();
+    let rig = Rig::new();
+    let grant = |access: &str, expires_ms: i64| Grant {
+        access: access.to_string(),
+        refresh: format!("{access}-refresh"),
+        expires_ms,
+        token_url: "https://as.test/token".to_string(),
+        client_id: "c1".to_string(),
+        ..Grant::default()
+    };
+    grant::keep(&rig.vault, "docs", Some(&grant("old", 1))).unwrap();
+    let services = load(&config, &variable(), &rig.vault).unwrap();
+    let now = 1_000_000;
+    let taken = || super::renewed((&rig.http, &rig.vault), &services[0], now);
+    grant::keep(&rig.vault, "docs", Some(&grant("theirs", 9_000_000))).unwrap();
+    assert!(
+        taken()
+            .unwrap()
+            .is_some_and(|taken| taken.access == "theirs")
+    );
+    assert!(rig.http.calls.lock().unwrap().is_empty());
+}

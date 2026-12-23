@@ -1,7 +1,6 @@
 use super::{JsonFiles, JsonVault, Store};
-use crate::tools::environment::harmless;
 use json::Value;
-use sdk::ports::{Environment, Files, Vault};
+use sdk::ports::{Files, Vault};
 
 mod entries;
 
@@ -170,6 +169,13 @@ impl Vault for PersonalVault<'_> {
             None => Ok(()),
         }
     }
+
+    fn alone(&self, name: &str, work: &mut dyn FnMut()) -> Result<(), String> {
+        match self.owned(name)? {
+            None if self.lent(name)?.is_some() => self.shared.alone(name, work),
+            _ => self.own.alone(name, work),
+        }
+    }
 }
 
 pub struct PersonalStore<'a> {
@@ -276,21 +282,6 @@ impl Store for PersonalStore<'_> {
 
     fn location(&self) -> String {
         self.own.location()
-    }
-}
-
-pub struct Unlent<'a> {
-    pub real: &'a dyn Environment,
-    pub lent: Option<Vec<String>>,
-}
-
-impl Environment for Unlent<'_> {
-    fn var(&self, name: &str) -> Option<String> {
-        let open = self
-            .lent
-            .as_ref()
-            .is_none_or(|lent| harmless(name) || lent.iter().any(|each| each == name));
-        self.real.var(name).filter(|_| open)
     }
 }
 

@@ -1,5 +1,5 @@
 use super::{Session, effort_of, split};
-use crate::engine::{Account, Activity, Begun, Engine, Renewed};
+use crate::engine::{Account, Activity, Begun, Engine, Learned};
 use crate::trace::Trail;
 use runtime::held;
 use sdk::{Config, Refusal};
@@ -12,8 +12,8 @@ impl<'a> Session<'a> {
         let (id, _) = split(&chosen)?;
         let mut config = self.connected(id)?;
         self.learn(id, &mut config);
-        let (done, renewed) = self.engine_for(config, work)?;
-        for each in renewed {
+        let (done, learned) = self.engine_for(config, work)?;
+        for each in learned {
             if !self.models.iter().any(|model| model.provider == each.id) {
                 self.models.extend(each.models);
             }
@@ -31,7 +31,7 @@ impl<'a> Session<'a> {
         &self,
         config: Config,
         work: impl FnOnce(&Engine) -> T,
-    ) -> Result<(T, Vec<Renewed>), Refusal> {
+    ) -> Result<(T, Vec<Learned>), Refusal> {
         let chosen = &self.saved.model;
         let (id, model_id) = split(chosen)?;
         let instance = self.parts.found(id)?;
@@ -65,21 +65,8 @@ impl<'a> Session<'a> {
             turn: self.hooked.turns,
         };
         let done = work(&engine);
-        let mut used = vec![engine.own.renewed()];
-        used.extend(held(&engine.others).iter().map(|each| each.renewed()));
-        self.put_back(&used)?;
+        let mut used = vec![engine.own.learned()];
+        used.extend(held(&engine.others).iter().map(|each| each.learned()));
         Ok((done, used))
-    }
-
-    fn put_back(&self, used: &[Renewed]) -> Result<(), String> {
-        let mut problem = None;
-        for each in used {
-            let Some(config) = &each.config else {
-                continue;
-            };
-            let put = self.parts.found(each.id)?.credentials.put(config);
-            problem = problem.or(put.err());
-        }
-        problem.map_or(Ok(()), Err)
     }
 }
