@@ -2928,6 +2928,51 @@ mod drawing;
 mod reviving;
 
 #[test]
+fn a_squad_s_month_is_told_to_whoever_works_in_it_and_who_spent_it_only_to_an_administrator() {
+    let bench = bench("squad-spent");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let path = folder.text();
+    let squad = format!(r#"{{"name":"Shop","folders":["{path}"]}}"#);
+    let (status, made) = call(board, &admin(), ("POST /api/projects", &squad));
+    assert_eq!(status, 200, "{}", made.to_json());
+    let squad = text(&made, "id").to_string();
+    let bia = person("bia", Role::Operator, false);
+    for (who, session) in [(&admin(), "1-ana"), (&bia, "2-bia")] {
+        let task = format!(r#"{{"title":"Ship","project":"{squad}"}}"#);
+        let (_, card) = call(board, who, ("POST /api/cards", &task));
+        let id = text(&card, "id").to_string();
+        let set = |card: &mut crate::card::Card| card.say("session", session);
+        board.flow.store.change(&id, set);
+        let line = |at: u64, cost: &str| {
+            format!(r#"{{"model":"claude:m","at":{at},"input":5,"cost":{cost},"from":"server"}}"#)
+        };
+        let kept = format!("{}\n{}\n", line(900_000, "9"), line(9_000_000, "2.5"));
+        folder.write(&format!("home/sessions/{session}.usage"), &kept);
+    }
+    let read = |who: &Person| {
+        let line = format!("GET /api/projects/{squad}/spent?since=1800000");
+        call(board, who, (&line, ""))
+    };
+    let (_, told) = read(&admin());
+    assert_eq!(told.get("spent"), Some(&Value::Number(5.0)));
+    let who = list(&told, "who").iter().map(|each| text(each, "id"));
+    assert_eq!(who.collect::<Vec<_>>(), ["ana", "bia"]);
+    assert_eq!(read(&bia).1.to_json(), r#"{"limit":null}"#);
+    let limit = format!("PUT /api/projects/{squad}");
+    assert_eq!(call(board, &bia, (&limit, r#"{"limit":4}"#)).0, 403);
+    assert_eq!(call(board, &admin(), (&limit, r#"{"limit":4}"#)).0, 200);
+    let (_, told) = read(&bia);
+    assert_eq!(told.get("spent"), Some(&Value::Number(5.0)));
+    assert_eq!(told.get("limit"), Some(&Value::Number(4.0)));
+    assert!(told.get("who").is_none());
+    let gone = "GET /api/projects/00000000-0000-4000-8000-00000000dead/spent";
+    assert_eq!(call(board, &bia, (gone, "")).0, 404);
+    let bad = format!("GET /api/projects/{squad}/spent?since=soon");
+    assert_eq!(call(board, &bia, (&bad, "")).0, 400);
+    board.stop();
+}
+
+#[test]
 fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {
     let bench = bench("usage");
     let board = &bench.board;

@@ -125,6 +125,7 @@ impl Board {
             "POST /api/cards" => self.made(call),
             "GET /api/audit" => self.audited(call),
             "GET /api/usage" => self.spending(call),
+            "GET /api/projects/:id/spent" => self.squad_spent(call),
             "GET /api/spaces" => {
                 let fresh = asked(call.query, "fresh").is_some();
                 Ok(self.spaces.all(&self.settings(), fresh))

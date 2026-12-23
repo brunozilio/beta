@@ -1315,6 +1315,8 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   What cannot be read (another system than Linux, no container runtime) says so in its own place and leaves the rest.
   Activity is the record described below. The model that runs on the computer (the `local` provider) is the terminal's alone:
   `accounts.rs` leaves it out of `GET /api/accounts` and the page lists no `local:` model.
+  A squad may have a monthly limit in whole US dollars (`limit`, `projects::checked`), which only warns and stops nothing: `GET /api/projects/:id/spent?since=` (`spending/squad.rs`) adds up the estimated cost of its tasks since the start of the month where the person is, with who spent it for an administrator alone, and for anybody else only when there is a limit.
+  The squad's page shows the month, its bar and who spent it under the field, and the message field warns from 80% on (`page/limits.js`), asked at most once a minute.
   Squads (`#/projects`, `page/projects.js`, its top bar reading Squads and the squad's name) is a screen of the sidebar, shown to an administrator only, where each squad row has a small square with the first letter (or emoji) of its name, in the colour `hueOf` gives its id (`squadBadge` in `avatar.js`, which the squad switcher shows too), and a quiet menu to delete it, confirmed once;
   New squad is the last row, alike but muted and with a plus in the square, and on a phone, where the list scrolls sideways, it stays in sight at the end.
   An administrator manages people in People (`page/users.js`) as with `<name> access`:

@@ -18,6 +18,7 @@ import { openPull } from "./mergeway.js";
 import { lastPicked } from "./lastmodels.js";
 import { chooseModels } from "./taskmodels.js";
 import { startTask } from "./taskmenu.js";
+import { createLimitNotice } from "./limits.js";
 import { lastMode } from "./modes.js";
 import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
@@ -595,9 +596,11 @@ function createDock() {
   }
 
   const plan = createPlanBar(() => composer.focus());
+  const limit = createLimitNotice();
+  const above = h("div.dock-above", {}, limit.element, chips.element);
   const composer = createComposer({
     head: plan.element,
-    above: chips.element,
+    above,
     onEscape: escape,
     beside: () => agentNow(),
     task: target,
@@ -617,7 +620,7 @@ function createDock() {
   const element = h("div.dock-wrap", {}, starts.question, composer.element, starts.row);
   let screen = "";
   new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--plan-bar", `${plan.element.offsetHeight}px`)).observe(plan.element);
-  new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--chips", `${chips.element.offsetHeight}px`)).observe(chips.element);
+  new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--chips", `${above.offsetHeight}px`)).observe(above);
 
   function settle() {
     const now = blank();
@@ -638,6 +641,7 @@ function createDock() {
     composer.refresh();
     const card = target();
     plan.show(face() || (card && card.id === followed(state.view, known)) ? card : null);
+    limit.show(card ? card.project : state.view.name === "projects" ? "" : state.squad);
     paintChips();
     settle();
   }

@@ -19,6 +19,11 @@ const MEMBERS: Field = may(
 const JIRA: Field = may("jira", Kind::Text, "The key of its Jira space");
 const CONFLUENCE: Field = may("confluence", Kind::Text, "The key of its Confluence space");
 const ZEPHYR: Field = may("zephyr", Kind::Text, "The key of its Zephyr project");
+const LIMIT: Field = may(
+    "limit",
+    Kind::Whole,
+    "What it means to spend in a month, in whole US dollars, or 0 for no limit; it only warns",
+);
 
 pub const ALL: &[Action] = &[
     tool(
@@ -34,6 +39,7 @@ pub const ALL: &[Action] = &[
             JIRA,
             CONFLUENCE,
             ZEPHYR,
+            LIMIT,
         ],
     ),
     tool(
@@ -50,6 +56,21 @@ pub const ALL: &[Action] = &[
             JIRA,
             CONFLUENCE,
             ZEPHYR,
+            LIMIT,
+        ],
+    ),
+    tool(
+        "GET /api/projects/:id/spent",
+        "get_squad_spending",
+        READS,
+        "Read what a squad spent since a moment, its monthly limit and, for an administrator, who spent it.",
+        &[
+            SQUAD,
+            query(
+                "since",
+                Kind::Whole,
+                "Milliseconds since 1970, the start of the month",
+            ),
         ],
     ),
     tool(
