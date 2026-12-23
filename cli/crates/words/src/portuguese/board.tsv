@@ -4,6 +4,7 @@ Actions	Ações
 Add comment	Adicionar comentário
 Add this folder	Adicionar esta pasta
 Address the page ended on	Endereço em que a página parou
+After a restart	Depois de um reinício
 Agent	Agente
 Agent {}	Agente {}
 Always allow {}	Sempre permitir {}
@@ -18,6 +19,7 @@ Board	Quadro
 Browser	Navegador
 Cancel	Cancelar
 changed how many tasks run at once	mudou quantas tarefas rodam ao mesmo tempo
+changed what happens after a restart	mudou o que acontece depois de um reinício
 Changes	Alterações
 Clear	Limpar
 Clear the console	Limpar o console
@@ -71,6 +73,9 @@ of {} cores	de {} núcleos
 Other services	Outros serviços
 Processor	Processador
 Processor could not be read	Não deu para ler o processador
+Resume tasks by itself	Retomar tarefas sozinho
+Resumed, working	Retomada, trabalhando
+Resumes at {}	Retoma às {}
 Tasks at the same time	Tarefas ao mesmo tempo
 Use now	Uso agora
 Waiting|state	Aguardando

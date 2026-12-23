@@ -1,4 +1,4 @@
-use super::{AFTER, goes_on, marked, parked};
+use super::{AFTER, given_up, goes_on, marked, parked, tried};
 use crate::card::{Card, LEFT, item, spoken};
 use crate::queue::HELD;
 use crate::resuming::CARRY_ON;
@@ -81,19 +81,23 @@ fn a_turn_that_waited_on_the_person_or_only_ran_a_command_does_not_go_on() {
 }
 
 #[test]
-fn a_turn_cut_again_goes_on_only_when_it_moved_on_and_five_times_at_most() {
+fn the_tries_in_a_row_are_counted_until_a_turn_ends_or_the_person_writes() {
     let mut card = cut(vec![tool("done")]);
-    again(&mut card, vec![tool("failed"), spoken("text", "hm")]);
-    assert!(!goes_on(&card));
-    let mut card = cut(Vec::new());
-    for _ in 0..4 {
-        again(&mut card, vec![tool("done")]);
+    assert_eq!(tried(card.items()), 0);
+    for count in 1..=3 {
+        again(&mut card, vec![tool("failed")]);
+        assert_eq!(tried(card.items()), count);
         assert!(goes_on(&card));
     }
-    again(&mut card, vec![tool("done")]);
+    for kind in ["user", "result"] {
+        let mut card = card.clone();
+        card.push(spoken(kind, "done"));
+        assert_eq!(tried(card.items()), 0, "{kind}");
+    }
+    given_up(&mut card);
+    let last = text(card.items().last().unwrap(), "text");
+    assert!(last.contains("3 tries") && last.contains("send a message"));
     assert!(!goes_on(&card));
-    card.items_with(|items| items.insert(items.len() - 1, spoken("user", "once more")));
-    assert!(goes_on(&card));
 }
 
 #[test]

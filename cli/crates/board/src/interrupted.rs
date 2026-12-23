@@ -1,6 +1,7 @@
-use crate::card::{Card, LEFT};
+use crate::card::{Card, LEFT, spoken};
 use crate::due::owed;
 use crate::flow::Flow;
+use crate::machine::now;
 use crate::people::Person;
 use crate::prompts::AFTER;
 use crate::queue::{HELD, author, authored};
@@ -8,9 +9,11 @@ use crate::resuming::CARRY_ON;
 use crate::runner::commanded;
 use crate::showing::marked_note;
 use crate::starting::unheard;
+use crate::store::write_whole;
 use crate::value::{holds, list, object, text};
 use access::Role;
 use json::Value;
+use std::fs;
 use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::thread;
@@ -21,7 +24,9 @@ const PARKED: &str = "interrupted";
 const PAUSE: Duration = Duration::from_millis(50);
 const ABOUT: &str = "restart";
 const RESTARTED: &str = "The server restarted";
-const IN_A_ROW: usize = 5;
+const KEPT: &str = "restart.json";
+const MINUTE: u64 = 60_000;
+const WAITS: [u64; 3] = [0, MINUTE, 5 * MINUTE];
 
 pub fn asked_by(card: &mut Card, by: &Person) {
     card.set(ASKED, object(vec![("by", author(by))]));
@@ -71,15 +76,14 @@ fn commands(items: &[Value]) -> bool {
     command && !since(items, told).iter().any(works)
 }
 
-fn worked(items: &[Value]) -> bool {
-    let done = |item: &Value| is(item, "tool") && text(item, "status") == "done";
-    items.iter().any(done)
+fn tried(items: &[Value]) -> usize {
+    let turn = since(items, |item| told(item) || is(item, "result"));
+    turn.iter().filter(|item| restart(item)).count()
 }
 
-fn fresh(items: &[Value]) -> bool {
-    let turn = since(items, |item| told(item) || is(item, "result"));
-    let resumed = turn.iter().filter(|item| restart(item)).count();
-    resumed == 0 || (resumed < IN_A_ROW && worked(since(turn, restart)))
+fn exhausted() -> String {
+    let times = WAITS.len();
+    format!("The server stopped again after {times} tries to carry on; send a message to go on")
 }
 
 fn parked(card: &Card) -> bool {
@@ -93,7 +97,7 @@ fn goes_on(card: &Card) -> bool {
     let left = card.is("state", "failed") && is(cut, "error") && text(cut, "text") == LEFT;
     let person = stopped(card) || put_away(card) || moved(card, cut);
     let waited = since(before, told).iter().any(asks) || commands(before);
-    left && !person && !waited && fresh(before)
+    left && !person && !waited
 }
 
 fn marked(card: &mut Card) {
@@ -102,6 +106,11 @@ fn marked(card: &mut Card) {
         items.pop();
         items.push(note);
     });
+}
+
+fn given_up(card: &mut Card) {
+    card.items_with(|items| items.pop());
+    card.push(spoken("error", &exhausted()));
 }
 
 fn owned(card: &Card) -> Option<Person> {
@@ -123,7 +132,21 @@ fn unstarted(card: &Card) -> bool {
 }
 
 impl Flow {
+    pub(crate) fn resumes(&self) -> bool {
+        let text = fs::read_to_string(self.data.join(KEPT)).unwrap_or_default();
+        let kept = json::parse(&text).unwrap_or(Value::Null);
+        kept.get("resume") != Some(&Value::Bool(false))
+    }
+
+    pub(crate) fn keep_resuming(&self, on: bool) -> Result<(), String> {
+        let kept = object(vec![("resume", Value::Bool(on))]);
+        write_whole(&self.data.join(KEPT), &kept.to_json())
+    }
+
     pub(crate) fn interrupted(&self) -> Vec<String> {
+        if !self.resumes() {
+            return Vec::new();
+        }
         let all = self.store.all().into_iter();
         let found = all.filter(|card| parked(card) || goes_on(card));
         found.map(|card| card.id().to_string()).collect()
@@ -166,6 +189,10 @@ impl Flow {
         let Some(card) = card.filter(|card| parked(card) || goes_on(card)) else {
             return;
         };
+        let Some(wait) = WAITS.get(tried(card.items())) else {
+            self.store.change(id, given_up);
+            return;
+        };
         let Some(by) = self.carrier(&card) else {
             return;
         };
@@ -173,12 +200,14 @@ impl Flow {
             true => card.set(PARKED, Value::Null),
             false => marked(card),
         });
+        self.store.save();
         self.runner.acting(id, &by);
+        let after = if *wait == 0 { 0 } else { now() + wait };
         if unstarted(&card) {
-            return self.start(id, (String::new(), true));
+            return self.start_after(id, (String::new(), true), after);
         }
         let words = if unheard(&card) { CARRY_ON } else { AFTER };
-        self.speak(id, (words, Vec::new()), (card.text("effort"), None));
+        self.speak(id, (words, Vec::new()), (card.text("effort"), None), after);
     }
 }
 

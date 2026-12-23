@@ -12,7 +12,7 @@ use crate::runner::commanded;
 use crate::starting;
 use crate::tasks;
 use crate::undo::checkpointed;
-use crate::value::{holds, object, set, string, text};
+use crate::value::{figure, holds, object, set, string, text, whole};
 use json::Value;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +35,7 @@ pub struct Work {
     pub images: Vec<String>,
     pub item: String,
     pub said: bool,
+    pub after: u64,
 }
 
 impl Work {
@@ -45,6 +46,7 @@ impl Work {
             images: Vec::new(),
             item: String::new(),
             said: false,
+            after: 0,
         }
     }
 
@@ -56,6 +58,7 @@ impl Work {
             images: images::names(held),
             item: text(held, "item").to_string(),
             said: holds(held.get("said")),
+            after: whole(held, "after").map_or(0, |after| after as u64),
         }
     }
 
@@ -67,6 +70,7 @@ impl Work {
             ("images", images::named(&self.images)),
             ("item", string(&self.item)),
             ("said", Value::Bool(self.said)),
+            ("after", figure(self.after)),
         ])
     }
 
@@ -87,10 +91,15 @@ impl Work {
 
 impl Flow {
     pub fn start(&self, id: &str, (feedback, said): (String, bool)) {
+        self.start_after(id, (feedback, said), 0);
+    }
+
+    pub(crate) fn start_after(&self, id: &str, (feedback, said): (String, bool), after: u64) {
         self.begins(id, Kind::Start, |card| {
             card.set(HELD, Value::Bool(false));
             Work {
                 said,
+                after,
                 ..Work::new(Kind::Start, feedback)
             }
         });
@@ -106,7 +115,7 @@ impl Flow {
         if !images.is_empty() {
             set(&mut said, "images", images::named(&images));
         }
-        self.speak(id, (words, images), (effort, Some(said)));
+        self.speak(id, (words, images), (effort, Some(said)), 0);
     }
 
     pub(crate) fn speak(
@@ -114,6 +123,7 @@ impl Flow {
         id: &str,
         (words, images): (&str, Vec<String>),
         (effort, said): (&str, Option<Value>),
+        after: u64,
     ) {
         let item = said.as_ref().map_or("", |said| text(said, "id"));
         let item = item.to_string();
@@ -126,6 +136,7 @@ impl Flow {
             Work {
                 images,
                 item,
+                after,
                 ..Work::new(Kind::Say, text)
             }
         });

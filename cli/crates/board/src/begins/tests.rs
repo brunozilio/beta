@@ -9,6 +9,7 @@ fn work_that_waits_is_read_back_as_it_was() {
             images: vec!["a.png".to_string()],
             item: "i-1".to_string(),
             said: true,
+            after: 7,
         };
         assert_eq!(Work::read(&work.value()), work);
     }

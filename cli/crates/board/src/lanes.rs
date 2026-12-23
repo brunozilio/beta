@@ -2,6 +2,7 @@ use crate::asks::pending;
 use crate::begins::Work;
 use crate::card::Card;
 use crate::events::pending_dialog;
+use crate::machine::now;
 use crate::people::Person;
 use crate::queue::author;
 use crate::starting;
@@ -48,8 +49,12 @@ fn since(card: &Card) -> Option<i64> {
     waits(card).and_then(|held| whole(held, "at"))
 }
 
+fn due(held: &Value) -> bool {
+    whole(held, "after").is_none_or(|after| after as u64 <= now())
+}
+
 fn waiting_in(card: &Card, lane: &str) -> bool {
-    waits(card).is_some_and(|held| text(held, "name") == lane)
+    waits(card).is_some_and(|held| text(held, "name") == lane && due(held))
 }
 
 pub fn left(card: &mut Card) -> bool {

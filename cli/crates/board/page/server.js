@@ -1,7 +1,8 @@
 import { state } from "./app.js";
 import { h, icon, replace } from "./dom.js";
 import { stepped } from "./lanes.js";
-import { pageHead, repaint, savedMark } from "./setkit.js";
+import { toggle } from "./permissions.js";
+import { broken, pageHead, repaint, savedMark, waitingLines } from "./setkit.js";
 import { usagePart } from "./usage.js";
 import { t } from "./words.js";
 
@@ -45,13 +46,36 @@ export function limits({ ask, saved }) {
   return { element: body, paint };
 }
 
+function recovery({ api, ask, saved }) {
+  const body = h("ul.set-list", {}, waitingLines(1));
+
+  function paint(on) {
+    repaint(body, () => replace(body, toggle({ id: "resume", name: t("Resume tasks by itself"), on }, change)));
+  }
+
+  async function change(on) {
+    const told = await ask("PUT", "/api/server/restart", { resume: on });
+    paint(told ? told.resume : !on);
+    if (told) saved.say();
+  }
+
+  async function load() {
+    const told = await api("GET", "/api/server").then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
+    if (told.problem) return replace(body, broken(told.problem, load));
+    paint(told.value.resume);
+  }
+
+  load();
+  return h("section", { "aria-label": t("After a restart") }, h("h2.set-part", {}, t("After a restart")), body);
+}
+
 export function mountServer(box, ctx) {
   const saved = savedMark();
   const lanes = limits({ ask: ctx.ask, saved });
   const usage = usagePart({ api: ctx.api });
   const drawn = () => JSON.stringify(state.lanes);
   let shown = drawn();
-  replace(box, pageHead(t("Server"), ctx.back, saved.element), h("section", { "aria-label": t("Tasks at the same time") }, h("h2.set-part", {}, t("Tasks at the same time")), lanes.element), usage.element);
+  replace(box, pageHead(t("Server"), ctx.back, saved.element), h("section", { "aria-label": t("Tasks at the same time") }, h("h2.set-part", {}, t("Tasks at the same time")), lanes.element), recovery({ ...ctx, saved }), usage.element);
   return {
     destroy: usage.destroy,
     update: () => {

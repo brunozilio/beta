@@ -1,3 +1,4 @@
+import { clockOf } from "./figures.js";
 import { t } from "./words.js";
 
 const MOST = 8;
@@ -16,7 +17,19 @@ export function placeOf(card) {
   return card.lane?.place || 0;
 }
 
-export function placeSaid(card) {
+export function laterOf(card, now) {
+  const after = card.lane?.after || 0;
+  return after > now ? after : 0;
+}
+
+export function resumed(card) {
+  const last = (card.items || []).findLast((item) => ["user", "verdict", "result"].includes(item.kind) || (item.kind === "note" && item.about === "restart"));
+  return card.state === "running" && last?.about === "restart";
+}
+
+export function placeSaid(card, now = Date.now()) {
+  const later = laterOf(card, now);
+  if (later) return t("Resumes at {}", clockOf(later));
   const place = placeOf(card);
   return place ? t("In the queue, #{}", place) : t("In the queue");
 }

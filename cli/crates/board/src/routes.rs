@@ -139,7 +139,9 @@ impl Board {
                 self.own_call(call)
             }
             "GET /api/server/usage" => self.measured(call.person),
-            "GET /api/server" | "PUT /api/server" => self.server_call(call),
+            "GET /api/server" | "PUT /api/server" | "PUT /api/server/restart" => {
+                self.server_call(call)
+            }
             "GET /api/people" | "PUT /api/people" | "POST /api/people" => self.people_call(call),
             route if route.contains("/api/profile") => self.profile_call(call),
             route if route.contains("/api/github") => self.github_call(call),

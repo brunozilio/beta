@@ -80,7 +80,8 @@ impl Flow {
             let lane = work.lane(card);
             let load = loads[usize::from(lane == BUILD)];
             let fits = held.fits(lane, load) && load.queued == 0;
-            if fits || (!held.closed && (answers || own == Some(lane))) {
+            let fits = fits || (!held.closed && (answers || own == Some(lane)));
+            if fits && work.after <= now() {
                 starting::begin(card, (&work.words(), &work.images), lane);
                 return Some(work);
             }
