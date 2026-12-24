@@ -9,6 +9,7 @@ use crate::due::delivering;
 use crate::flow::Flow;
 use crate::machine::now;
 use crate::queue::authored;
+use crate::rework;
 use crate::starting;
 use crate::value::{figure, object, set, string, within};
 use json::Value;
@@ -19,7 +20,18 @@ impl Flow {
             .look(|cards| LANES.map(|lane| load(cards, lane, but)))
     }
 
+    fn departed(&self) {
+        let leaving = |card: &&Card| waiting_in(card, BUILD) && rework::awaits(card);
+        let named = |card: &Card| card.id().to_string();
+        let find = |cards: &[Card]| cards.iter().filter(leaving).map(named).collect();
+        let all: Vec<String> = self.store.look(find);
+        for id in all {
+            self.store.changed((&id, false), rework::left);
+        }
+    }
+
     fn arranged(&self, held: &mut Held) {
+        self.departed();
         for lane in LANES {
             let mut all: Vec<(i64, String, Standing)> = self.store.look(|cards| {
                 let own = cards.iter().filter(|card| waiting_in(card, lane));
@@ -174,6 +186,7 @@ impl Flow {
             self.store.change(id, |card| {
                 if left(card) {
                     card.say("state", "failed");
+                    rework::unwaited(card);
                 }
             });
             self.admits();
