@@ -1471,6 +1471,54 @@ fn a_fix_that_waited_its_turn_begins_only_while_it_is_allowed_and_needed() {
 }
 
 #[test]
+fn a_fix_that_waited_does_not_begin_over_a_commit_nobody_sent() {
+    let bench = bench("alone-line-local", FIXES, HIGH);
+    let holder = crowded(&bench.board);
+    bench
+        .folder
+        .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
+    let store = &bench.board.flow.store;
+    let before = parsed(r#"{"text":"Keep the label","images":[]}"#);
+    store.change(ID, |card| card.set("unheard", before));
+    bench.looks();
+    assert!(crate::lanes::queued(&bench.card()));
+    let line = ["git", "commit", "--quiet", "--allow-empty", "-m", "late"];
+    bench.runs("tree", &line);
+    emptied(&bench.board, &holder);
+    bench.rests();
+    let card = bench.card();
+    assert!(!crate::lanes::queued(&card) && !crate::fixing::alone(&card));
+    assert!(!crate::starting::starts(&card) && crate::starting::unheard(&card));
+    assert!(card.is("column", "review") && card.is("state", "idle"));
+    assert_eq!(tries(&card, CHECKS), 0);
+    let log = fs::read_to_string(bench.folder.0.join("agent.log")).unwrap_or_default();
+    assert!(!log.contains("pull request fail."), "{log}");
+    bench.looks();
+    bench.hears(&["Keep the label", "pull request fail. The names"]);
+    assert_eq!(bench.notes(CHECKS).len(), 2);
+    bench.board.stop();
+}
+
+#[test]
+fn a_message_does_not_ask_again_for_a_merge_github_still_holds() {
+    let bench = bench("alone-queued-talk", MERGES, LOW);
+    bench.folder.write("queue", "");
+    bench.looks();
+    bench.rests();
+    let store = &bench.board.flow.store;
+    store.change(ID, |card| card.push(spoken("user", "Is it in yet?")));
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 1);
+    bench.folder.write("state.7", "MERGED");
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 1);
+    assert_eq!(bench.acts("task merge").len(), 1);
+    bench.board.stop();
+}
+
+#[test]
 fn a_fix_that_waited_for_one_pull_request_is_not_spent_on_another() {
     let bench = Bench::paired("alone-line-other");
     let flow = &bench.board.flow;

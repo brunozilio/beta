@@ -22,7 +22,7 @@ pub(super) fn name(each: &Open) -> String {
     named(each.place(), each.seen())
 }
 
-fn pending(item: &Value) -> bool {
+pub(super) fn pending(item: &Value) -> bool {
     item.get(TAKEN).is_some_and(|taken| *taken != Value::Null)
 }
 

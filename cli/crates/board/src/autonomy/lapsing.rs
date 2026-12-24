@@ -1,15 +1,16 @@
-use super::{ALONE, OFF, PULL, TRIED, noted, waiting, wanted};
+use super::{ALONE, OFF, PULL, TRIED, noted, stale, waiting, wanted};
 use crate::begins::Work;
 use crate::card::Card;
 use crate::fixing::{lapsed, waits_alone};
 use crate::flow::Flow;
+use crate::rework::unwaited;
+use crate::starting::begun;
 use crate::trouble::since;
 use crate::value::{list, set, string, text};
 use json::Value;
 
 const SEEN: &str = "seen";
-const LAPSED: &str =
-    "The fix left the queue: the squad turned it off or the pull request changed meanwhile";
+const LAPSED: &str = "The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile";
 
 fn noted_for(item: &Value, what: &str) -> bool {
     text(item, "kind") == "note" && text(item, ALONE) == what
@@ -58,10 +59,34 @@ impl Flow {
         if self.autonomy(card) != OFF && wanted(card, what) && same(card, what) {
             return false;
         }
+        self.leaves(card, work, what);
+        true
+    }
+
+    fn leaves(&self, card: &mut Card, work: &Work, what: &str) {
         lapsed(card, work);
         untried(card, what);
         card.push(noted((PULL, LAPSED), "", &[]));
         self.delivery.following.soon(card.id());
-        true
+    }
+
+    pub(crate) fn lapses_late(&self, id: &str, work: &Work) -> bool {
+        let card = self.store.get(id);
+        let card = card.filter(|card| waits_alone(card, work).is_some());
+        if !card.is_some_and(|card| stale(&self.programs, &card)) {
+            return false;
+        }
+        let left = self.store.change(id, |card| {
+            let what = waits_alone(card, work)?;
+            self.leaves(card, work, what);
+            begun(card);
+            unwaited(card);
+            Some(())
+        });
+        let left = left.flatten().is_some();
+        if left {
+            self.admits();
+        }
+        left
     }
 }

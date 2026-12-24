@@ -207,6 +207,9 @@ impl Flow {
     }
 
     fn tells(&self, id: &str, work: Work) -> Result<(), String> {
+        if self.lapses_late(id, &work) {
+            return Ok(());
+        }
         let Work {
             text: words,
             images,

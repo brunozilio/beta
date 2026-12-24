@@ -159,7 +159,7 @@ Fixing the failing checks on its own, try {} of {}	Behebt die fehlgeschlagenen C
 Resolving the conflict on its own, try {} of {}, risk {}	Löst den Konflikt selbstständig, Versuch {} von {}, Risiko {}
 Fixing the failing checks on its own, try {} of {}, risk {}	Behebt die fehlgeschlagenen Checks selbstständig, Versuch {} von {}, Risiko {}
 The merge waits for you, it failed on its own: {}	Der Merge wartet auf dich, automatisch ist er fehlgeschlagen: {}
-The fix left the queue: the squad turned it off or the pull request changed meanwhile	Die Korrektur hat die Warteschlange verlassen: Das Squad hat sie abgeschaltet oder der Pull Request hat sich inzwischen geändert
+The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile	Die Korrektur hat die Warteschlange verlassen: Das Squad hat sie abgeschaltet, oder der Pull Request oder sein Branch hat sich inzwischen geändert
 GitHub took pull request #{} to merge, but did not confirm it yet	GitHub hat den Merge von Pull Request #{} angenommen, aber noch nicht bestätigt
 Pull request #{} is already merged; the server's own try was not confirmed	Pull Request #{} ist bereits gemergt; der Versuch des Servers wurde nicht bestätigt
 Pull request #{} merged without a review, the risk is low: {}	Pull Request #{} ohne Prüfung gemergt, das Risiko ist gering: {}
