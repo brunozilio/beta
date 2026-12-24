@@ -54,14 +54,6 @@ fn noted(home: &Path) -> board::Noted {
     })
 }
 
-pub fn lends(home: &str) -> remote::process::Lends {
-    let home = std::path::PathBuf::from(home);
-    Arc::new(move |who| {
-        let environment = crate::app::launcher::inherited();
-        board::lends(&home, environment, &person(who, false))
-    })
-}
-
 fn smalls() -> impl Iterator<Item = (String, String)> {
     let tiers = providers::all().into_iter().flat_map(|each| each.tiers);
     let small = tiers.filter(|[_, tier, _]| *tier == SMALL);

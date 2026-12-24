@@ -84,7 +84,7 @@ pub const ALL: &[Action] = &[
         "GET /api/server",
         "get_server",
         READS,
-        "Read how many tasks may plan and build at the same time, how many do, and whether tasks resume after a restart.",
+        "Read how many tasks may plan and build at the same time, how many do, whether the queue of each is paused and whether tasks resume after a restart.",
         &[],
     ),
     tool(

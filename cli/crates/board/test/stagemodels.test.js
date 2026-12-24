@@ -39,23 +39,27 @@ function opened(stage, held) {
   button.click();
   const names = () => body.querySelectorAll(".grid-name").map((each) => each.textContent);
   const listed = () => body.querySelectorAll(".sel-row").map((each) => each.querySelector(".sel-label").textContent);
-  return { body, button, models, names, listed };
+  const whole = () => body.querySelectorAll(".sel-row").at(-1).click();
+  return { body, button, models, names, listed, whole };
 }
 
 test("the button beside a stage opens that stage's rows and no other", () => {
-  assert.deepEqual(opened("plan", now()).names(), ["Main", "Small"]);
-  assert.deepEqual(opened("build", now()).names(), ["Main", "Small"]);
-  assert.deepEqual(opened("review", now()).names(), ["Review"]);
+  const rows = (stage) => {
+    const { names, whole } = opened(stage, now());
+    whole();
+    return names();
+  };
+  assert.deepEqual([rows("plan"), rows("build"), rows("review")], [["Main", "Small"], ["Main", "Small"], ["Review"]]);
 });
 
 test("a choice for the plan is the build's too until the build has its own", () => {
   const held = now({ models: [OPUS, "openai:gpt-6.3"] });
   const plan = opened("plan", held);
-  plan.body.querySelectorAll(".grid-model")[0].click();
-  plan.body.querySelectorAll(".sel-row").at(-1).click();
+  plan.body.querySelectorAll(".sel-row")[1].click();
   assert.deepEqual([held.model, held.tiers], ["openai:gpt-6.3", {}]);
   assert.equal(roleOf("build", held).model, "openai:gpt-6.3");
   const build = opened("build", held);
+  build.whole();
   build.body.querySelectorAll(".grid-model")[1].click();
   build.body.querySelectorAll(".sel-row")[0].click();
   assert.deepEqual(held.tiers, { build_small: { model: OPUS } });
@@ -65,14 +69,13 @@ test("a choice for the plan is the build's too until the build has its own", () 
 test("a review left to a person keeps a mark that opens the same menu", () => {
   const held = now({ models: [OPUS] });
   const { body, button, models, listed } = opened("review", held);
-  body.querySelectorAll(".grid-model")[0].click();
-  assert.deepEqual(listed(), ["No model", "Opus 5.6"]);
+  assert.deepEqual(listed(), ["No model", "Opus 5.6", "More options"]);
   body.querySelectorAll(".sel-row")[0].click();
   assert.deepEqual(held.tiers, { review: { model: "off" } });
   assert.equal(models.of("review"), button);
   assert.deepEqual([button.tagName, button.textContent, button.getAttribute("aria-label")], ["BUTTON", "", "Review: No model"]);
   assert.equal(button.children.length, 1);
-  body.querySelectorAll(".grid-model")[0].click();
+  button.click();
   body.querySelectorAll(".sel-row")[1].click();
   assert.deepEqual(held.tiers, { review: { model: OPUS } });
 });

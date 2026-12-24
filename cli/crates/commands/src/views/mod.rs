@@ -1,9 +1,7 @@
 mod addressed;
 pub(crate) mod browser;
-pub mod cloud;
 pub(crate) mod config;
 pub mod connectors;
-pub mod fleet;
 pub(crate) mod lsp;
 pub(crate) mod memory;
 pub(crate) mod metrics;
@@ -12,7 +10,6 @@ pub(crate) mod panel;
 pub mod plugins;
 pub(crate) mod providers;
 pub(crate) mod reminders;
-pub mod remote;
 pub(crate) mod status;
 pub(crate) mod styles;
 mod usage;

@@ -3,14 +3,12 @@ use crate::board::Board;
 use crate::bounds;
 use crate::card::{COLUMNS, Card, EFFORTS};
 use crate::git::counted;
-use crate::images;
 use crate::leading::pinned;
 use crate::opinion;
 use crate::owners::Owner;
 use crate::people::Person;
-use crate::queue::Waiting;
 use crate::review::{ONLY_OPERATORS, ONLY_OPERATORS_LIFT};
-use crate::serving::{modeled, placeable};
+use crate::serving::placeable;
 use crate::settings::keep_query;
 use crate::stream::brief;
 use crate::tasks;
@@ -55,7 +53,7 @@ pub fn effort(body: &Value) -> Option<&'static str> {
 }
 
 impl Board {
-    fn shown(&self, id: &str) -> Told {
+    pub(crate) fn shown(&self, id: &str) -> Told {
         self.flow
             .store
             .get(id)
@@ -169,6 +167,7 @@ impl Board {
         let tiers = call.body.get("tiers");
         let tiers = tiers.map(|given| self.chosen_tiers(given));
         let priority = asked_priority(&call.body).map_err(|why| refuse(400, &why))?;
+        self.crew_chosen(call)?;
         self.flow.store.change(call.id, |card| {
             if let Some(priority) = priority {
                 card.prioritize(priority, HAND);
@@ -188,30 +187,6 @@ impl Board {
                 card.set("tiers", tiers.clone());
             }
         });
-        self.shown(call.id)
-    }
-
-    pub(crate) fn messaged(&self, call: &Call, card: &Card) -> Told {
-        let words = said(call.body.get("text")).trim().to_string();
-        let images = images::read(&call.body).map_err(|why| refuse(400, &why))?;
-        if words.is_empty() && images.is_empty() {
-            return Err(refuse(400, "write a message first"));
-        }
-        if self.redraws(call, card, &words) && images.is_empty() {
-            return self.shown(call.id);
-        }
-        let effort = effort(&call.body).unwrap_or(card.text("effort"));
-        let shelf = (self.flow.data.as_path(), call.id);
-        let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
-        modeled(card)?;
-        let said = Waiting {
-            text: words,
-            images,
-            effort: effort.to_string(),
-            by: call.person.clone(),
-        };
-        let queued = self.flow.queues(call.id, said);
-        queued.map_err(|why| refuse(400, &why))?;
         self.shown(call.id)
     }
 

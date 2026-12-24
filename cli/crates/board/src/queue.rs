@@ -1,10 +1,13 @@
+mod naming;
 mod placing;
 mod sending;
 
+pub use naming::{has, named};
 pub use sending::Sending;
 
 use crate::asks::pending;
 use crate::board::Board;
+use crate::card::Card;
 use crate::dialogs::message;
 use crate::fixing::{fix, unqueued};
 use crate::flow::Flow;
@@ -13,10 +16,11 @@ use crate::machine::now;
 use crate::people::Person;
 use crate::resuming::{back, sent_back, unplanned};
 use crate::rework;
-use crate::routes::{Call, Told, refuse};
+use crate::routes::{Call, Told, effort, refuse};
 use crate::runner::commanded;
+use crate::serving::modeled;
 use crate::starting::starts;
-use crate::value::{figure, holds, object, set, string, text};
+use crate::value::{figure, holds, object, said, set, string, text};
 use access::Role;
 use json::Value;
 use placing::{Place, add, ahead, asks, first, put, taken};
@@ -25,10 +29,23 @@ pub const QUEUED: &str = "queued";
 pub const HELD: &str = "queueHeld";
 
 pub struct Waiting {
+    pub id: String,
     pub text: String,
     pub images: Vec<String>,
     pub effort: String,
     pub by: Person,
+}
+
+impl Waiting {
+    pub fn of(words: &str, effort: &str, by: &Person) -> Waiting {
+        Waiting {
+            id: String::new(),
+            text: words.to_string(),
+            images: Vec::new(),
+            effort: effort.to_string(),
+            by: by.clone(),
+        }
+    }
 }
 
 pub fn author(by: &Person) -> Value {
@@ -49,7 +66,11 @@ pub fn authored(entry: &Value) -> Person {
     }
 }
 
-fn entry(id: String, waiting: &Waiting) -> Value {
+fn entry(uuid: String, waiting: &Waiting) -> Value {
+    let id = match waiting.id.is_empty() {
+        true => uuid,
+        false => waiting.id.clone(),
+    };
     object(vec![
         ("id", string(id)),
         ("text", string(&waiting.text)),
@@ -62,6 +83,7 @@ fn entry(id: String, waiting: &Waiting) -> Value {
 
 fn waiting(entry: &Value) -> Waiting {
     Waiting {
+        id: text(entry, "id").to_string(),
         text: text(entry, "text").to_string(),
         images: images::names(entry),
         effort: text(entry, "effort").to_string(),
@@ -87,9 +109,9 @@ impl Flow {
         });
     }
 
-    pub(crate) fn heard(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
-        self.unheld(id, words);
-        self.say(id, (words, images), effort);
+    pub(crate) fn heard(&self, id: &str, said: Waiting) {
+        self.unheld(id, &said.text);
+        self.say(id, (&said.text, said.images), (&said.effort, &said.id));
     }
 
     pub(crate) fn unsaid(&self, id: &str, said: &Waiting) {
@@ -114,7 +136,7 @@ impl Flow {
         self.store.put(id);
         let next = waiting(&next);
         self.runner.acting(id, &next.by);
-        self.heard(id, (&next.text, next.images), &next.effort);
+        self.heard(id, next);
         true
     }
 
@@ -155,7 +177,7 @@ impl Flow {
 
     fn goes(&self, id: &str, said: Waiting) -> Result<(), String> {
         match self.placed(id, entry(self.random.uuid(), &said))? {
-            Place::Straight => self.heard(id, (&said.text, said.images), &said.effort),
+            Place::Straight => self.heard(id, said),
             Place::Answer => self.interjected(id, &said.text),
             Place::Behind => {
                 self.goes_next(id);
@@ -186,13 +208,41 @@ impl Flow {
             self.interjected(id, text(&found, "text"));
             return true;
         }
-        let found = waiting(&found);
-        self.heard(id, (&found.text, found.images), &found.effort);
+        self.heard(id, waiting(&found));
         true
     }
 }
 
 impl Board {
+    pub(crate) fn messaged(&self, call: &Call, card: &Card) -> Told {
+        let words = said(call.body.get("text")).trim().to_string();
+        let images = images::read(&call.body).map_err(|why| refuse(400, &why))?;
+        if words.is_empty() && images.is_empty() {
+            return Err(refuse(400, "write a message first"));
+        }
+        let name = named(&call.body).map_err(|why| refuse(400, &why))?;
+        if has(card, name) {
+            return self.shown(call.id);
+        }
+        if self.redraws(call, card, &words) && images.is_empty() {
+            return self.shown(call.id);
+        }
+        let effort = effort(&call.body).unwrap_or(card.text("effort"));
+        let shelf = (self.flow.data.as_path(), call.id);
+        let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
+        modeled(card)?;
+        let waiting = Waiting {
+            id: name.to_string(),
+            text: words,
+            images,
+            effort: effort.to_string(),
+            by: call.person.clone(),
+        };
+        let queued = self.flow.queues(call.id, waiting);
+        queued.map_err(|why| refuse(400, &why))?;
+        self.shown(call.id)
+    }
+
     pub(crate) fn queued_call(&self, call: &Call) -> Told {
         let item = text(&call.body, "item");
         if item.is_empty() || item.len() > 64 {

@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="1024" alt="O agente de IA no terminal" src="assets/banner.png" />
+  <img width="1024" alt="O agente de IA" src="assets/banner.png" />
 </p>
 
 <p align="center">
@@ -14,31 +14,23 @@
   <a href="#fluxo-agêntico">Fluxo agêntico</a>
 </p>
 
-# Canal de terminal
+# O servidor
 
-**O agente de IA no seu terminal, com você no controle de cada decisão.**
+**O agente de IA do seu time, no navegador, com você no controle de cada decisão.**
 
-O programa é um agente que trabalha no seu terminal: lê o código, conversa com você, planeja, edita, roda comandos e testes, e para e espera a sua aprovação antes do que importa. Ele já traz o fluxo de desenvolvimento que leva a tarefa da ideia até o pull request, com os conectores das ferramentas da empresa (tracker, wiki, design, testes, observabilidade). Os provedores de IA vêm de plugins, instalados com `<name> plugins install`.
+O programa roda em um servidor e é usado no navegador: o agente lê o código, conversa com você, planeja, edita, roda comandos e testes, e para e espera a sua aprovação antes do que importa. Ele já traz o fluxo de desenvolvimento que leva a tarefa da ideia até o pull request, com os conectores das ferramentas da empresa (tracker, wiki, design, testes, observabilidade). Os provedores de IA já vêm nele.
 
 - **Agêntico de verdade**: um agente principal planeja e coordena agentes especialistas que pesquisam e trabalham em paralelo.
 - **Humano no comando**: nada vai para o código ou para produção sem a aprovação de quem é responsável.
-- **Extensível por plugins**: fluxo de desenvolvimento, provedores e conectores entram com um comando (veja [Plugins com um comando](#plugins-com-um-comando)).
+- **Extensível por plugins**: outros provedores e conectores entram com um comando (veja [Plugins de outros](#plugins-de-outros)).
 - **Seguro por padrão**: o código principal nunca é alterado direto, segredos nunca aparecem na conversa e conteúdo de terceiros nunca vira instrução.
-- **Escolha o seu modelo**: cada provedor é um plugin: qualquer API compatível com a da OpenAI, Claude, Kiro, ChatGPT, Grok, GitHub Copilot e Antigravity (veja [Provedores](#provedores)).
+- **Escolha o seu modelo**: qualquer API compatível com a da OpenAI, Claude, Kiro, ChatGPT, Grok, GitHub Copilot e Antigravity (veja [Provedores](#provedores)).
 
 ---
 
 # Como instalar
 
 Neste README, `<name>` é o nome do programa no `brand.toml`, `~/.<name>` a pasta dele e `<NAME>_*` as variáveis dele.
-
-## No seu computador (macOS com Apple Silicon ou Linux)
-
-```sh
-curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh
-```
-
-Pronto: abra a pasta do seu projeto, rode `<name>` e use `/provider` para entrar na sua IA. Para atualizar, rode `<name> update`; o servidor tem o comando dele, `<name> cloud update`.
 
 ## Em um servidor (VPS, Amazon Lightsail, EC2)
 
@@ -65,13 +57,24 @@ Com domínio, aponte-o para a máquina e abra as portas 80 e 443: o certificado 
 | `<name> cloud password` | cria outro administrador ou troca a senha |
 | `<name> cloud uninstall` | remove o servidor e guarda os dados; se a máquina foi criada pelo `cloud install`, oferece apagá-la também da AWS, com tudo o que há nela |
 
+## No seu computador
+
+O mesmo programa roda no seu computador e abre no navegador dele. No Linux:
+
+```sh
+curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh
+<name> web
+```
+
+No Mac, instale [do código](#do-código). `<name> web` sobe o servidor em segundo plano e abre a página; `<name> web stop` a fecha. Para atualizar, rode `<name> update`; o servidor tem o comando dele, `<name> cloud update`.
+
 ## Do código
 
-Com o [Rust](https://rustup.rs) e o `git`, rode `git clone https://github.com/brunozilio/beta.git`, entre na pasta e rode `make compile`. Ele instala o programa em `~/.local/bin`.
+Com o [Rust](https://rustup.rs) e o `git`, rode `git clone https://github.com/brunozilio/beta.git`, entre na pasta e rode `make compile`. Ele instala o programa em `~/.local/bin`; `<name>` sozinho diz o que ele faz.
 
 ## Provedores
 
-Todos vêm dentro do programa, sem nada a instalar: Claude, ChatGPT, GitHub Copilot, Antigravity, Grok, Kiro e qualquer API compatível com a da OpenAI (OpenRouter, Ollama, LM Studio…). `/provider` conecta o que você usa. O time `agency` e o fluxo de desenvolvimento também já vêm. Se você tinha esses plugins instalados em `~/.<name>/plugins/`, pode apagar as pastas: o programa usa os dele e ignora as antigas.
+Todos vêm dentro do programa, sem nada a instalar: Claude, ChatGPT, GitHub Copilot, Antigravity, Grok, Kiro e qualquer API compatível com a da OpenAI (OpenRouter, Ollama, LM Studio…). Em **Contas**, conecte o que você usa. O time `agency` e o fluxo de desenvolvimento também já vêm. Se você tinha esses plugins instalados em `~/.<name>/plugins/`, pode apagar as pastas: o programa usa os dele e ignora as antigas.
 
 ## Plugins de outros
 
@@ -81,28 +84,11 @@ Todos vêm dentro do programa, sem nada a instalar: Claude, ChatGPT, GitHub Copi
 
 # Como usar
 
-Abra o terminal na pasta do seu projeto e digite:
-
-```sh
-<name>
-```
-
-Escreva o que você precisa em linguagem natural. Digite `/` a qualquer momento para ver todos os comandos.
-
-## Clonar repositórios
-
-Sem abrir uma sessão, o programa clona do GitHub para a pasta atual. Com `*` no nome, ele clona todos os repositórios do dono que casam com o padrão:
-
-```sh
-<name> git clone repo/sigla-*
-<name> git clone myorg/repo
-```
-
-Quando mais de um repositório casa com o padrão, abre uma lista com todos marcados: desmarque com espaço ou enter os que você não quer e escolha **Clone**. Ele usa o `gh` (faça `gh auth login` uma vez) e pula as pastas que já existem. No zsh, ponha o padrão entre aspas ou use `alias <name>='noglob <name>'`.
+Abra a página do servidor, entre e crie uma tarefa: escreva o que você precisa em linguagem natural e escolha o squad. O agente planeja, espera a sua aprovação e trabalha em uma cópia separada do repositório; você acompanha, responde e revisa na mesma página. Na conversa de uma tarefa, digite `/` para ver os comandos.
 
 ## Falar com as sessões de fora
 
-Um agente de outro programa, ou você num terminal, fala com as sessões do programa sem abrir uma sessão. A carta chega mesmo a uma sessão fechada: o programa avisa ao abrir o workspace e a entrega no `/resume`.
+Um agente de outro programa, ou um script, fala com as sessões do programa. A carta espera uma sessão fechada e é entregue quando ela continua.
 
 ```sh
 <name> mail list --here                           # sessões daqui: estado, tarefa, workspace e título
@@ -112,51 +98,13 @@ Um agente de outro programa, ou você num terminal, fala com as sessões do prog
 
 `<name> mail --help` explica cada comando. Quem chega de fora não precisa conhecer o programa: cada pasta `.agents/worktrees/` ganha um `README.md` dizendo de quem são os worktrees e como falar com a sessão, e o `AGENTS.md` que o `/init` escreve traz os mesmos comandos. `--to <id>` manda para uma sessão pelo id; `--json` em `list` e `read` dá uma linha JSON por item. O agente da sessão lê a carta como vinda de outro agente, nunca como aprovação sua, e responde com `send_message` para o nome de quem mandou.
 
-## Falar e ouvir
-
-Num Mac com Apple silicon, o programa lê textos em voz alta em português do Brasil e ouve o que você diz, na própria máquina e sem internet:
-
-```sh
-<name> voice download                             # baixa as vozes e a audição uma vez, cerca de 2,9 GB
-<name> voice say "Os testes passaram."            # fala o texto
-git log -1 --format=%s | <name> voice say -       # fala o que vem de outro comando
-<name> voice say --voice pf_dora --to aviso.wav "Bom dia"
-```
-
-As vozes são `pm_santa` (a usada quando nenhuma é indicada), `pm_alex` e `pf_dora`.
-
-Numa conversa, `/voice` liga a conversa por voz: fale e faça uma pausa para enviar, e o agente responde em voz alta enquanto escreve. Falar por cima da resposta a interrompe; `/voice` de novo desliga. Na primeira vez, o macOS pede para o terminal usar o microfone. Em `/config`, **Voz** escolhe a voz e **A voz roda** escolhe onde ouvir e falar. Conectado a um servidor (`/connect`), **neste computador** ouve e fala no Mac de onde você conectou, e só o texto vai ao servidor e volta dele; **no servidor** usa o microfone e o alto-falante da máquina que roda a sessão. Para ouvir e falar no Mac, a voz precisa estar baixada nele (`voice download`).
-
-## Modelo local
-
-No mesmo Mac, o programa roda um modelo de linguagem inteiro na GPU, sem internet, como o provedor `local`:
-
-```sh
-<name> model download                             # baixa o modelo e o rascunho uma vez, cerca de 36 GB
-<name> model serve                                # serve a API Chat Completions da OpenAI para outros programas
-```
-
-Numa conversa, `/provider local` o conecta e `/model` o escolhe; o programa o serve sozinho em `127.0.0.1:47811` e carrega o modelo na primeira pergunta, soltando a memória depois de 15 minutos sem uso. Com o rascunho baixado, ele propõe vários tokens de uma vez e o modelo os confere, o que quase dobra a velocidade em texto previsível sem mudar a resposta. `/voice` conversa com o provedor escolhido, seja ele qual for. Conectado a um servidor, o provedor `local` usa por padrão o modelo do Mac de onde você conectou: o servidor manda cada pergunta por essa mesma conexão e o Mac responde, sem abrir porta nenhuma. Em `/config`, **O modelo local roda** troca para **no servidor**, quando é ele quem tem o modelo; os outros provedores sempre rodam no servidor.
-
 ## Conectar um provedor
 
-Na primeira vez, escolha qual IA o agente vai usar:
-
-```
-/provider
-```
-
-Escolha o provedor, faça o login com a sua conta e depois escolha o modelo com `/model`.
+Na primeira vez, abra **Contas**, escolha o provedor e entre com a sua conta. O modelo se escolhe em cada tarefa, ou com `/model` na conversa.
 
 ## Conectar uma ferramenta
 
-Ligue o agente aos serviços do seu time:
-
-```
-/tools
-```
-
-Escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, GitHub, GitLab, AWS, Linear, Sentry, Grafana Cloud, Notion, Cloudflare, Vercel, Supabase, ou qualquer servidor MCP) e siga os passos na tela. Os serviços do fluxo vêm junto com o programa, e `/plugins` mostra os plugins instalados. As credenciais ficam guardadas só na sua máquina.
+Ligue o agente aos serviços do seu time, também em **Contas**: escolha o serviço (Jira, Confluence, Zephyr, Figma, SonarQube, Datadog, Veracode, GitHub, GitLab, AWS, Linear, Sentry, Grafana Cloud, Notion, Cloudflare, Vercel, Supabase, ou qualquer servidor MCP) e siga os passos. Os serviços do fluxo vêm junto com o programa. As credenciais ficam guardadas só no servidor.
 
 Onde gerar cada credencial:
 
@@ -186,7 +134,7 @@ A GitHub Action que revisa cada pull request com `<name> -p` e os revisores de q
 Um agente principal coordena especialistas: um que explora o código e um de propósito geral, e os que os plugins acrescentam (o do fluxo de desenvolvimento traz quem planeja, implementa e revisa a especificação, a qualidade e a segurança, e o de SRE). Eles trabalham em paralelo e você acompanha cada um.
 
 ## Modo plano
-Com `shift+tab`, o agente só lê e pensa: entende o pedido, faz as perguntas que faltam e apresenta um plano para você aprovar antes de mexer em qualquer coisa.
+No modo plano, o agente só lê e pensa: entende o pedido, faz as perguntas que faltam e apresenta um plano para você aprovar antes de mexer em qualquer coisa.
 
 ## Navegação de código (LSP)
 O agente entende o código como uma IDE: sabe onde cada função é definida, quem a usa e quais erros existem, em Java, Python e TypeScript. Instale com `/lsp`.
@@ -201,28 +149,16 @@ claude mcp add --transport http <name> https://<seu servidor>/mcp
 Claude na web, ChatGPT e Gemini precisam que o servidor tenha um endereço `https://` público.
 
 ## Browser
-Com `/browser`, o agente usa o seu Chrome para validar uma tela como uma pessoa faria: navega, clica, lê a página e tira screenshots. No web, local ou em um servidor, cada pessoa instala a extensão em Configurações, Minha conta, Navegador, e só as mensagens dela usam o Chrome dela.
+O agente usa o seu Chrome para validar uma tela como uma pessoa faria: navega, clica, lê a página e tira screenshots. Cada pessoa instala a extensão em Configurações, Minha conta, Navegador, e só as mensagens dela usam o Chrome dela.
 
 ## Memória
-O agente lembra das suas preferências e correções de uma sessão para outra, e organiza essa memória sozinho.
+O agente lembra das suas preferências e correções de uma sessão para outra.
 
 ## Habilidades do time
 Cada time ensina o agente do seu jeito, com skills e agentes próprios guardados no repositório e compartilhados com todos.
 
 ## Vigias
-Com `/watch`, o agente acompanha alertas e eventos mesmo com o terminal fechado, e investiga cada um sozinho.
-
-## Sessões em segundo plano
-As sessões rodam no daemon do `<name>`, e o terminal é só a janela delas: feche a janela e o agente continua; `<name> --resume <id>` volta para ela. `/exit` ou `ctrl+c` no campo vazio encerram a sessão.
-
-Para usar o `<name>` de um servidor sem sentir a distância, digite `/connect` e o endereço dele (ou rode `<name> connect https://beta.suaempresa.com`). O navegador abre para você entrar e autorizar este terminal, e a sessão do servidor aparece no lugar da sua. A sessão, os arquivos e os comandos ficam no servidor; o que você digita aparece na hora e, se a conexão cair, ele volta sozinho de onde estava. Depois da primeira vez, `<name> connect` basta. `/disconnect` sai do servidor e apaga o acesso. `--resume <id>` continua uma sessão.
-
-O `<name>` precisa estar atualizado no seu computador e no servidor.
-
-Mande uma conversa para o fundo com `/background` e continue trabalhando em outra. A lista de sessões mostra o que está rodando, o que terminou e o que precisa de você.
-
-## Controle remoto
-Com `/remote-control`, acompanhe e conduza as sessões pelo celular.
+Com `/watch`, o agente acompanha alertas e eventos e investiga cada um sozinho, no servidor. Ninguém acompanha essas execuções, então o que pede aprovação é recusado; `/watch` mostra a resposta de cada uma, e `/resume <id>` continua a conversa.
 
 ## No navegador
 `<name> web` abre o quadro de tarefas no navegador: descreva uma tarefa, aprove o plano e acompanhe o que o agente faz. Uma tarefa também pode pedir um post, um vídeo ou um documento: o resultado aparece pronto ao lado da conversa, para aprovar e baixar em PNG, MP4 (sem som) ou PDF. No servidor, entra-se com usuário e senha, e cada um faz o que o papel permite: `viewer` acompanha, `approver` também aprova planos e responde perguntas das tarefas sem dono, `operator` cria e conduz as próprias tarefas, e `admin` também cuida dos projetos, dos conectores e do console. Com `"sessions": "own"` em `server` (o padrão com login da empresa), cada pessoa vê só as próprias tarefas e as que ainda não têm dono. Para dar acesso a alguém, use `<name> access add <nome> viewer|approver|operator|admin`, que mostra uma senha pronta, ou `<name> access password <nome> <papel>` para escolher a senha.
@@ -243,7 +179,7 @@ O servidor aceita a conta da empresa por OpenID Connect: Entra ID (Azure AD), AD
   "roles": {"<grupo dos devs>": "operator", "<grupo dos líderes>": "admin"}}}}
 ```
 
-`secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações (no web, no terminal, no celular e com `-p`) ficam em `~/.<name>/logs/audit.jsonl`: quem (pessoa, agente ou o próprio servidor), quando, por onde e o quê, inclusive cada ferramenta que o agente executa, nunca o texto escrito.
+`secret` é o nome da variável de ambiente que guarda o segredo. Quem não está em nenhum grupo da lista não entra. Para LDAP, ponha um Keycloak ou Dex no meio. Entradas e ações (no web, no terminal do servidor e com `-p`) ficam em `~/.<name>/logs/audit.jsonl`: quem (pessoa, agente ou o próprio servidor), quando, por onde e o quê, inclusive cada ferramenta que o agente executa, nunca o texto escrito.
 
 #### Por SAML
 Se a empresa usa SAML 2.0, aponte os metadados do provedor, por endereço `https://` ou pelo caminho completo de um arquivo no servidor:
@@ -283,19 +219,33 @@ Cada pessoa vê só as próprias sessões e só trabalha em `folders`; um `admin
 
 Os segredos (`SSO_SECRET`, `SCIM_TOKEN`) ficam em `/etc/<name>.env`, uma linha `NOME=valor` para cada, em um arquivo que só o root lê. `sudo systemctl restart <name>` aplica as mudanças.
 
+## Trabalhadores
+
+Outra máquina pode rodar os comandos das tarefas (compilar, testar) no lugar do servidor. Nela, com o Docker ou o Podman ligado:
+
+```sh
+<name> worker connect https://beta.exemplo.com
+```
+
+O navegador abre, um administrador aprova e ela aparece em Configurações, Servidor, onde se escolhe quantas tarefas ela faz ao mesmo tempo. Em um servidor sem navegador, crie uma chave em Configurações, Chaves de API, e use `--key <chave>`.
+
+A tarefa vai para a máquina mais livre, ou para a que você escolher ao criá-la. O agente, a conversa, os arquivos e as contas ficam no servidor: se o trabalhador cair, a tarefa espera 15 minutos por ele e continua em outro, ou na hora se você mandar. Os comandos rodam em contêineres, sem acesso às pastas da máquina. Se o `image` do sandbox foi montado no servidor (`localhost/...`), monte a mesma imagem em cada máquina: sem ela, a máquina não recebe tarefas.
+
 ## Sandbox
-Com `"sandbox": "docker"` no `config.json`, os comandos do agente rodam em um container que só enxerga a pasta do projeto: sem acesso ao resto do computador, às suas variáveis nem às chaves. Precisa do Docker (ou `"podman"`). Para ajustar, use um objeto: `{"runtime": "docker", "image": "node:24", "network": "off", "memory": "4g", "environment": ["CI"]}`. No computador ele vem desligado; o `<name> server` liga o Docker se você ainda não escolheu.
+Com `"sandbox": "docker"` no `config.json`, os comandos do agente rodam em um container que só enxerga a pasta do projeto: sem acesso ao resto do computador, às suas variáveis nem às chaves. Precisa do Docker (ou `"podman"`). Para ajustar, use um objeto: `{"runtime": "docker", "image": "node:24", "network": "off", "memory": "4g", "environment": ["CI"]}`. O `<name> server` liga o Docker se você ainda não escolheu.
 
 Em uma tarefa do quadro, os comandos que ficam dentro do container rodam sem pedir aprovação durante a construção; `git push`, pull requests, deploys e comandos que citam uma credencial continuam pedindo. A rede do container vem ligada, então um comando pode enviar o código da tarefa para fora: use `"network": "off"` para impedir. Os containers das sessões não alcançam uns aos outros; `"network": "shared"` volta à rede padrão do Docker. Para aprovar cada comando, ponha `"sandbox_commands": "ask"` no `config.json`.
 
-## Página web
-Com `/web`, o programa abre no navegador a página web de um plugin instalado, como o quadro de tarefas do fluxo de desenvolvimento. A página roda em segundo plano, só neste computador, e volta sozinha se cair; `/web stop` a encerra. `<name> daemon status` mostra o que roda em segundo plano, e `<name> daemon stop`, `restart` e `logs` o encerram, reiniciam e mostram o registro dele.
+Com o sandbox ligado em um servidor Linux, o agente também tem uma tela própria no servidor, em outro container: um Chromium, sem nenhuma conta logada, usado quando você não conectou o seu Chrome ou quando o agente precisa abrir uma página que ele mesmo serve, e um desktop onde ele abre e usa programas com janela. O primeiro uso baixa cerca de 400 MB. A tela fecha com a sessão ou após dez minutos sem uso, usa até 900 MB de memória e não abre com menos de 500 MB livres.
+
+## O que roda em segundo plano
+`<name> daemon status` mostra o que roda em segundo plano, e `<name> daemon stop`, `restart` e `logs` o encerram, reiniciam e mostram o registro dele. Com `/web`, abre a página web de um plugin instalado que tenha uma.
 
 ## Custo sob controle
 `/status` mostra quanto cada conversa, agente e tarefa custou.
 
 ## Métricas
-`/metrics` soma todas as sessões salvas e mostra cinco abas: **Recursos** (cada ferramenta, agente e skill usado, com a contagem, e os oferecidos na sessão atual que não foram usados no período; agentes rodados em segundo plano não entram na contagem, nem as skills chamadas pela pessoa com `/nome`), **Agente** (cache, tokens, passos e chamadas de ferramentas por tarefa, erros, guardrails acionados, intervenção humana, compactação e memória), **Tarefas** (resolução, custo por tarefa resolvida, tempo até resolução, tempo de planejamento e por que cada tarefa parou), **Entrega** (PRs abertos pelo agente, aceitação, tempo de revisão, edição humana, regressão e retrabalho dos commits do agente, lidos com `git` e `gh`) e **Código** (linhas de código, densidade de code smells e de vulnerabilidades SAST, churn). Regressão é um commit do agente que foi revertido; retrabalho, um conserto de outra pessoa nos mesmos arquivos em até 14 dias; edição humana, os commits enviados ao PR depois de aberto. O período padrão é de 30 dias: `/metrics 7d`, `/metrics 48h`, `/metrics all` ou `/metrics session`.
+`/metrics` soma todas as sessões salvas e mostra cinco abas: **Recursos** (cada ferramenta, agente e skill usado, com a contagem, e os oferecidos na sessão atual que não foram usados no período; as skills chamadas pela pessoa com `/nome`), **Agente** (cache, tokens, passos e chamadas de ferramentas por tarefa, erros, guardrails acionados, intervenção humana, compactação e memória), **Tarefas** (resolução, custo por tarefa resolvida, tempo até resolução, tempo de planejamento e por que cada tarefa parou), **Entrega** (PRs abertos pelo agente, aceitação, tempo de revisão, edição humana, regressão e retrabalho dos commits do agente, lidos com `git` e `gh`) e **Código** (linhas de código, densidade de code smells e de vulnerabilidades SAST, churn). Regressão é um commit do agente que foi revertido; retrabalho, um conserto de outra pessoa nos mesmos arquivos em até 14 dias; edição humana, os commits enviados ao PR depois de aberto. O período padrão é de 30 dias: `/metrics 7d`, `/metrics 48h`, `/metrics all` ou `/metrics session`.
 
 As chamadas de ferramentas dos subagentes entram nas contas (a linha **Por subagentes** mostra a parte deles). Todo commit que o agente faz, mesmo dentro de um script ou de um comando em segundo plano, leva o trailer `Co-authored-by: <Name> <<name>@agent.invalid>` (o nome e o e-mail vêm da linha `coauthor` do `brand.toml`): um hook `prepare-commit-msg` instalado em `~/.<name>/git-hooks/` o acrescenta e depois chama os hooks do próprio repositório, e um `!git commit` seu continua só seu; é por ele que a aba **Entrega** reconhece os commits do agente nos repositórios do workspace, mesmo os feitos com `-q`; num pull request, um commit com esse coautor também não conta como edição humana.
 
@@ -309,7 +259,7 @@ As densidades vêm de um conector configurado em `/tools`. Diga ao `config.json`
 ```
 
 ## Log
-Para investigar uma conexão que falhou, inicie com `<NAME>_LOG_LEVEL=debug <name>` e veja `~/.<name>/logs/<name>.log`. Os níveis são `error` (só as chamadas recusadas ou com falha), `info` (uma linha por chamada) e `debug` (também os headers e o começo de cada resposta). Tokens, cookies e senhas aparecem como `[hidden]`. Apague o arquivo quando terminar.
+Para investigar uma conexão que falhou, inicie com `<NAME>_LOG_LEVEL=debug <name> server` e veja `~/.<name>/logs/<name>.log`. Os níveis são `error` (só as chamadas recusadas ou com falha), `info` (uma linha por chamada) e `debug` (também os headers e o começo de cada resposta). Tokens, cookies e senhas aparecem como `[hidden]`. Apague o arquivo quando terminar.
 
 ---
 

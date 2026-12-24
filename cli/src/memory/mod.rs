@@ -1,14 +1,10 @@
 mod consolidate;
-mod due;
 mod text;
 
 use crate::hooks::guardrails::sensitive::{credential, personal};
 use json::Value;
 
-pub use due::{Due, due};
-
 pub const AUTO_MEMORY: &str = "auto_memory";
-pub const AUTO_CONSOLIDATE: &str = "auto_consolidate";
 pub const INDEX: &str = "MEMORY.md";
 pub const MAX_LINES: usize = 200;
 const MAX_CHARS: usize = 25_000;
@@ -54,15 +50,6 @@ pub fn skill(folder: &str) -> String {
 
 pub fn skill_description() -> &'static str {
     consolidate::SKILL_DESCRIPTION
-}
-
-pub fn background(folder: &str) -> String {
-    format!(
-        "{}\n\n{}\n\n{}",
-        fill(consolidate::BACKGROUND, folder),
-        instructions(folder),
-        skill(folder)
-    )
 }
 
 fn quoted(index: &str) -> String {

@@ -1,7 +1,7 @@
 use super::copy::{copied, replaced};
 use super::fetch::{self, Reach, ran};
 use super::page;
-use super::{BOARD, FILE, described, folder, installed, plugged};
+use super::{FILE, described, folder, installed, plugged};
 use crate::trail::{Trail, by_hand};
 use builtin::agents::choices::Role;
 use commands::{Plugged, Plugins};
@@ -129,9 +129,7 @@ impl Plugins for Shelf {
     }
 
     fn pages(&self) -> Vec<String> {
-        let mut all = vec![BOARD.to_string()];
-        all.extend(page::offered(&self.home));
-        all
+        page::offered(&self.home)
     }
 
     fn page(&self, plugin: &str, folder: &str) -> Result<String, String> {
@@ -151,10 +149,6 @@ impl Plugins for Shelf {
         let home = Path::new(&self.home);
         match remote::running(home) {
             true => remote::close_page(home, plugin),
-            false if plugin == BOARD => {
-                crate::served::remember(home, false)?;
-                Ok(false)
-            }
             false => page::Keeper::new(&self.home).close(plugin),
         }
     }

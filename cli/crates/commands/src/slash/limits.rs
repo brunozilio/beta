@@ -2,10 +2,10 @@ use super::registry;
 use crate::app::App;
 use words::tr;
 
-const FREE: [&str; 21] = [
-    "advisor", "btw", "clear", "compact", "context", "exit", "insights", "learn", "metrics",
-    "model", "plan", "provider", "recap", "rename", "skills", "status", "style", "suggest",
-    "tools", "usage", "voice",
+const FREE: [&str; 19] = [
+    "advisor", "btw", "clear", "compact", "context", "insights", "learn", "metrics", "model",
+    "plan", "provider", "recap", "rename", "skills", "status", "style", "suggest", "tools",
+    "usage",
 ];
 
 const ACCOUNTS: [&str; 2] = ["provider", "tools"];

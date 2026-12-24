@@ -1,4 +1,5 @@
 import { viewOf } from "./cardview.js";
+import { lineOf } from "./lanes.js";
 import { settled } from "./stays.js";
 import { t } from "./words.js";
 
@@ -18,5 +19,5 @@ export function groupsOf(cards, who) {
     const view = viewOf(card, who);
     placed.get(GROUPS.find((group) => group.holds(card, view))).push(card);
   }
-  return [...placed].filter(([, held]) => held.length).map(([group, held]) => ({ id: group.id, name: group.name(), cards: held }));
+  return [...placed].filter(([, held]) => held.length).map(([group, held]) => ({ id: group.id, name: group.name(), cards: group.id === "line" ? lineOf(held) : held }));
 }

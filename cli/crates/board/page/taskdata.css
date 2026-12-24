@@ -14,7 +14,12 @@
 .tl-doc:has(> .pv-body) { max-width: 620px; }
 .plan-doc { position: relative; padding: 24px 8px 24px 40px; }
 .plan-doc > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.plan-doc h2 { min-width: 0; margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); text-wrap: balance; overflow-wrap: anywhere; }
+.plan-doc > header h2 { min-width: 0; margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); text-wrap: balance; overflow-wrap: anywhere; }
+.plan-doc .plan-text > .prose { font-size: var(--type-base); line-height: 24px; }
+.plan-doc .plan-text > .prose :is(h1, h2) { margin: 20px 0 6px; font-size: var(--type-title); line-height: 24px; }
+.plan-doc .plan-text > .prose h3 { margin: 16px 0 4px; font-size: var(--type-base); line-height: 24px; }
+.plan-doc .plan-text > .prose > :first-child { margin-top: 0; }
+.plan-doc .plan-text > .prose li { margin: 4px 0; }
 .plan-doc > .cmt-list { margin-top: 16px; }
 .plan-doc .pv-fold { justify-content: space-between; width: 100%; min-height: 42px; border-top: 1px solid var(--line); border-radius: 0; }
 .plan-doc .pv-rest { margin-top: 16px; }
@@ -144,6 +149,13 @@
 .pl-said a { min-width: 0; color: inherit; text-decoration: underline; text-decoration-color: var(--ring-strong); text-underline-offset: 3px; }
 .pl-count { margin-left: auto; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .pl-line.stop { color: var(--stop); }
+.pl-steps .pl-line { color: var(--text-3); }
+.pl-steps .pl-line.ok { color: var(--text-2); }
+.pl-steps .pl-line.ok .pl-i { color: var(--pass); }
+.pl-steps .pl-line.now { color: var(--text); }
+.pl-steps .pl-line.stop { color: var(--stop); }
+.pl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+.pl-why { margin: 2px 0 0; padding: 8px 10px; max-height: 160px; overflow: auto; border-radius: var(--radius-s); background: var(--bg-page); box-shadow: inset 0 0 0 1px var(--line); font: var(--type-small) / 1.5 var(--code); color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pl-line.pass .pl-i { color: var(--pass); }
 .pl-line.wait { color: var(--wait); }
 .pl-line.quiet { color: var(--text-3); }

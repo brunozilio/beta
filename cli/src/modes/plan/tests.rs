@@ -36,7 +36,6 @@ fn the_plan_file_is_the_one_edit_plan_mode_allows() {
 #[test]
 fn tells_the_model_it_is_in_plan_mode() {
     assert!(Plan.instructions().contains("plan mode"));
-    assert_eq!(Plan.footer(), "⏸ plan mode on");
 }
 
 #[test]

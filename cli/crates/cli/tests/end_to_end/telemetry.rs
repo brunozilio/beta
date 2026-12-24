@@ -61,7 +61,7 @@ fn a_collector_that_cannot_be_reached_leaves_one_note_and_the_answer_stands() {
     let config = r#"{"telemetry":{"endpoint":"http://localhost:4318"}}"#;
     world.disk.write(CONFIG, config).unwrap();
     all_ok(&played(&world, BYPASS, &["demo edit"]));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("Done: the file was created"), "{shown}");
     assert_eq!(
         shown.matches("Telemetry was not sent").count(),

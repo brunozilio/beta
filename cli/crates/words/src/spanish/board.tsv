@@ -32,7 +32,6 @@ Cloning…	Clonando…
 Close	Cerrar
 Close the console	Cerrar la consola
 Code	Código
-Command copied	Comando copiado
 Commands	Comandos
 Comments ({})	Comentarios ({})
 Connect	Conectar
@@ -42,15 +41,12 @@ Containers could not be read	No se pudieron leer los contenedores
 Context	Contexto
 Copied	Copiado
 Copy	Copiar
-Copy terminal command	Copiar comando de terminal
 CPU	CPU
 Create {}?	¿Crear {}?
 Current folder	Carpeta actual
 Delete task	Eliminar tarea
-Delete “{}”? Unpushed work is lost.	¿Eliminar “{}”? Se pierde el trabajo sin enviar.
 Describe a task	Describe una tarea
 did not wait for the tasks	no esperó a las tareas
-Discard unsaved changes?	¿Descartar los cambios sin guardar?
 Disconnect	Desconectar
 Disk	Disco
 Disk could not be read	No se pudo leer el disco
@@ -68,25 +64,22 @@ Esc	Esc
 Extra high	Muy alto
 Failed|state	Falló
 Fewer tasks	Menos tareas
-From 3 to 5 am	De 3 a 5 h
+From 3 to 5 am	Entre las 3 y las 5
 In the queue	En la cola
 In the queue, #{}	En la cola, n.º {}
 Memory|server	Memoria
 Memory could not be read	No se pudo leer la memoria
 More tasks	Más tareas
 No limit	Sin límite
-No tasks	Sin tareas
 of {}	de {}
 of {} cores	de {} núcleos
 Other services	Otros servicios
-Overnight	De madrugada
 Processor	Procesador
 Processor could not be read	No se pudo leer el procesador
 Resume tasks by itself	Retomar tareas por sí solo
 Resumed, working	Retomada, trabajando
 Resumes at {}	Se retoma a las {}
 started an update	inició una actualización
-Tasks at the same time	Tareas al mismo tiempo
 The server has not come back yet.	El servidor aún no ha vuelto.
 Nothing can change until the update ends.	Nada puede cambiar hasta que termine la actualización.
 Update by itself	Actualizar solo
@@ -150,7 +143,6 @@ Open plan	Abrir el plan
 Open pull request	Abrir pull request
 Open the extensions page	Abre la página de extensiones
 Open the sign-in page	Abrir la página de acceso
-Open this worktree in a terminal	Abre este worktree en una terminal
 Optional	Opcional
 Other	Otro
 Plan	Plan
@@ -248,7 +240,6 @@ open|pull	abierto
 {} now	{} ahora
 {} repositories	{} repositorios
 {} repository	{} repositorio
-{} saved	{} guardado
 {} tokens	{} tokens
 {} {} answered {}	{} {} respondió {}
 {} · not answered	{} · sin responder
@@ -421,13 +412,12 @@ Changes ready	Cambios listos
 Inbox	Bandeja de entrada
 Inbox, {} waiting	Bandeja de entrada, {} pendientes
 Open task	Abrir tarea
-Plan approved	Plan aprobado
-Plan settled	Plan resuelto
 Resize the inbox	Redimensionar la bandeja de entrada
 Retry	Reintentar
 Reviewed	Revisado
-Running again	En marcha de nuevo
 Snooze	Posponer
+{} snoozed|one	{} pospuesto
+{} snoozed	{} pospuestos
 Snoozed until {}	Pospuesto hasta {}
 Unread	No leído
 Paste the token	Pega el token
@@ -513,7 +503,6 @@ What should change, and why?	¿Qué debe cambiar y por qué?
 {} passed	{} pasaron
 {} s	{} s
 {}h {}m	{} h {} min
-Snoozed until tomorrow morning	Pospuesto hasta mañana por la mañana
 Resize the squads	Redimensionar los equipos
 Add person…	Añadir persona…
 People	Personas
@@ -524,7 +513,6 @@ Name of the passkey	Nombre de la passkey
 Passkey added	Passkey añadida
 Passkey removed	Passkey quitada
 Your password	Tu contraseña
-Delete “{}”? Its folders stay on disk.	¿Eliminar “{}”? Sus carpetas siguen en el disco.
 {} deleted	{} eliminado
 Squad actions	Acciones del squad
 Delete squad	Eliminar squad
@@ -571,7 +559,6 @@ Rotate	Renovar
 Rotate token	Renovar token
 Scopes	Ámbitos
 Set by {}	Definido por {}
-Set the address people open first: {} server url https://…	Define primero la dirección que abre la gente: {} server url https://…
 No server address	Servidor sin dirección
 Shown only now	Se muestra solo ahora
 Test sign-in	Probar inicio de sesión
@@ -617,6 +604,9 @@ Create {}	Crear {}
 Allow {}	Permitir {}
 Approve the plan	Aprobar el plan
 Answer a question	Responder una pregunta
+Allow a command	Permitir un comando
+Plan failed	El plan falló
+Build failed	La construcción falló
 Review the changes	Revisar los cambios
 Review +{} −{}	Revisar +{} −{}
 Paused|group	En pausa
@@ -733,7 +723,6 @@ Nothing to solve	Nada por resolver
 Nothing with these filters	Nada con estos filtros
 Only me	Solo yo
 Overview	Resumen
-Passkey	Passkey
 Password	Contraseña
 Password or passkey	Contraseña o passkey
 People with a passkey	Personas con passkey
@@ -745,11 +734,9 @@ Save anyway	Guardar de todos modos
 Saved	Guardado
 Search the activity	Buscar en la actividad
 Sign in without a password	Entra sin contraseña
-Sign-in|page	Entrada
+Sign-in|page	Acceso
 Test and save	Probar y guardar
 The Chrome extension has an update	La extensión de Chrome tiene una actualización
-To think	Para pensar
-To work	Para trabajar
 Turn off company sign-in	Desactivar el acceso de la empresa
 Which service?	¿Qué servicio?
 Who may use it	Quién puede usarla
@@ -804,6 +791,9 @@ always accepts from now on	aceptará siempre desde ahora
 removed an accept rule	eliminó una regla de aceptación
 connected GitHub	conectó GitHub
 disconnected GitHub	desconectó GitHub
+changed the author of their commits	cambió el autor de sus commits
+Name on commits	Nombre en los commits
+Email on commits	Correo en los commits
 cloned a repository	clonó un repositorio
 changed which issues come in	cambió qué incidencias entran
 synced the issues	sincronizó las incidencias
@@ -928,7 +918,6 @@ Steps	Pasos
 Show changes	Mostrar cambios
 Hide changes	Ocultar cambios
 Panel	Panel
-Progress	Progreso
 Asked for changes	Pidió cambios
 Conflict	Conflicto
 Conflict with {}	Conflicto con {}
@@ -945,8 +934,6 @@ the base	la base
 {} checks passed	{} checks pasaron
 asked to fix the pull request	pidió corregir el pull request
 Answer the agent first	Responde primero al agente
-Stop the agent and move the task?	¿Detener el agente y mover la tarea?
-Stop the agent and delete “{}”? Unpushed work is lost.	¿Detener el agente y eliminar “{}”? Se pierde el trabajo sin enviar.
 Sign out of other devices	Cerrar sesión en los otros dispositivos
 Devices	Dispositivos
 Signed out of {} other device	Sesión cerrada en {} dispositivo más
@@ -1025,7 +1012,6 @@ Reading failed	Lectura fallida
 Passed|tests	Pasaron
 Failed|tests	Fallaron
 Connected apps	Aplicaciones conectadas
-Address	Dirección
 No app is connected yet	Aún no hay aplicaciones conectadas
 Your connected apps did not load	Tus aplicaciones conectadas no se cargaron
 {} disconnected	{} desconectado
@@ -1055,21 +1041,15 @@ Cost per day	Coste por día
 Estimated cost over time	Coste estimado a lo largo del tiempo
 Tokens over time	Tokens a lo largo del tiempo
 Tasks that used most	Tareas que más usaron
-{} call with no known price	{} llamada sin precio conocido
-{} calls with no known price	{} llamadas sin precio conocido
+Squad {}	Squad {}
 Per task	Por tarea
 Untitled	Sin título
 Deleted tasks	Tareas eliminadas
 Their sessions are kept, their names are not	Sus sesiones se conservan, sus nombres no
 Outside a task	Fuera de una tarea
-The settings, the terminal and other sessions	Los ajustes, la terminal y otras sesiones
+The settings and other sessions	Los ajustes y otras sesiones
 Show more	Mostrar más
-Whose account was used: recorded since {}	De quién es la cuenta usada: registrado desde {}
-Whose account was used: not recorded	De quién es la cuenta usada: sin registrar
-Estimated at API prices, not what was billed	Estimado a precio de API, no es lo cobrado
 The oldest usage was not read	El uso más antiguo no se leyó
-{} task	{} tarea
-{} tasks	{} tareas
 Usage	Uso
 Estimated cost	Coste estimado
 No capture of this screen	Sin captura de esta pantalla
@@ -1142,3 +1122,173 @@ Who used it	Quién lo usó
 Usage limit	Límite de uso
 per month	al mes
 Nobody	Nadie
+Waiting for the queue	Espera la cola
+#{} in the queue	{}.ª en la cola
+Queue paused by the update	Cola en pausa por la actualización
+Queue paused	Cola en pausa
+Waiting for room: {} of {} in use	Espera un lugar: {} de {} en uso
+{} now, back to {} once one finishes	{} ahora, vuelve a {} cuando termine una
+{} now, back to {} once some finish	{} ahora, vuelve a {} cuando terminen algunas
+Moved to the front of the queue	Pasó al frente de la cola
+Taken out of the queue	Salió de la cola
+Take out of the queue	Sacar de la cola
+Resume the queue	Reanudar la cola
+Pause the queue	Pausar la cola
+Resume	Reanudar
+Running|queue	En marcha
+Paused|queue	En pausa
+The next one starts when there is room	La siguiente empieza cuando haya lugar
+Paused by the update	En pausa por la actualización
+It resumes by itself after the update	Se reanuda sola después de la actualización
+Move to front	Pasar al frente
+No tasks waiting	Ninguna tarea en espera
+Queue|page	Cola
+State	Estado
+At the same time	Al mismo tiempo
+Waiting|queue	En espera
+When nothing runs	Cuando nada corra
+{} task is running	{} tarea está en marcha
+{} tasks are running	{} tareas están en marcha
+Nothing is running	Nada está en marcha
+Nobody changes anything until then; the queue pauses.	Nadie cambia nada hasta entonces; la cola se pausa.
+Nobody changes anything while it updates.	Nadie cambia nada mientras se actualiza.
+Wait and update	Esperar y actualizar
+paused the queue	pausó la cola
+resumed the queue	reanudó la cola
+moved to the front of the queue	pasó al frente de la cola
+Only what already runs goes on	Solo sigue lo que ya está en marcha
+Click again: loses {} line	Haz clic de nuevo: pierde {} línea
+Click again: loses {} lines	Haz clic de nuevo: pierde {} líneas
+Click again: stops the agent, loses {} line	Haz clic de nuevo: para el agente, pierde {} línea
+Click again: stops the agent, loses {} lines	Haz clic de nuevo: para el agente, pierde {} líneas
+Click again: stops the agent, deletes	Haz clic de nuevo: para el agente y elimina
+Click again: stops the agent	Haz clic de nuevo: para el agente
+Click again to delete	Haz clic de nuevo para eliminar
+Click again: its folders stay	Haz clic de nuevo: las carpetas se quedan
+The agent is still working	El agente sigue trabajando
+Stop and move	Parar y mover
+Put back	Volver a la cola
+Agent stopped	Agente detenido
+Esc again to leave the queue	Esc otra vez para salir de la cola
+Esc again to stop	Esc otra vez para parar
+Write a name	Escribe un nombre
+Not saved	No se guardó
+{} created	{} creado
+Creating…	Creando…
+Create squad	Crear squad
+For example: prices are always in cents	Por ejemplo: los precios van siempre en centavos
+No connection.	Sin conexión.
+What you see may be out of date.	Lo que ves puede estar desactualizado.
+Try now	Intentar ahora
+Connected again	Conectado de nuevo
+This task no longer exists	Esta tarea ya no existe
+In an hour	En una hora
+This afternoon	Esta tarde
+Tomorrow	Mañana
+It is your turn	Es tu turno
+A task failed	Una tarea falló
+Task delivered	Tarea entregada
+On in this browser	Activada en este navegador
+The browser will ask	El navegador pedirá permiso
+Blocked in the browser	Bloqueada en el navegador
+This browser cannot notify	Este navegador no puede notificar
+Send a test	Enviar una prueba
+Turn on the notification or the sound	Activa la notificación o el sonido
+It is my turn	Sea mi turno
+Plan, question, permission or review	Plan, pregunta, permiso o revisión
+A task fails	Una tarea falle
+A task is delivered	Una tarea se entregue
+Browser notification	Notificación del navegador
+Sound	Sonido
+Count on the tab	Recuento en la pestaña
+Alerts	Avisos
+Alert when	Avisar cuando
+How	Cómo
+Workers	Trabajadores
+Central server	Servidor central
+No connection	Sin conexión
+{} of {} tasks	{} de {} tareas
+Full, waits in the queue	Lleno, espera en la cola
+Free|worker	Libre
+Automatic	Automático
+Where it runs	Dónde se ejecuta
+Runs on: {}	Se ejecuta en: {}
+Processor – {} cores	Procesador – {} núcleos
+Memory – {}	Memoria – {}
+Processor: {}	Procesador: {}
+Connect worker	Conectar trabajador
+Create an API key	Crear una clave de API
+API keys	Claves de API
+What it is for	Para qué sirve
+Name of the key	Nombre de la clave
+Create key	Crear clave
+Copy it now; it is not shown again	Cópiala ahora; no se vuelve a mostrar
+Copy the key	Copiar la clave
+Created on {}	Creada el {}
+No API key yet	Aún no hay claves de API
+Your API keys did not load	Tus claves de API no se cargaron
+{} lost its connection	{} perdió la conexión
+Move to another worker now	Mover a otro trabajador ahora
+Waiting for {}	Esperando a {}
+the worker	el trabajador
+disconnected a worker	desconectó un trabajador
+created an API key	creó una clave de API
+deleted an API key	eliminó una clave de API
+Delete	Eliminar
+Delete {}	Eliminar {}
+Run it on the other computer	Ejecútalo en el otro ordenador
+With no browser	Sin navegador
+Needs Docker or Podman	Necesita Docker o Podman
+Connects workers and apps with no browser	Conecta trabajadores y aplicaciones sin navegador
+Moves by itself after 15 minutes	Se mueve sola después de 15 minutos
+Tasks at the same time	Tareas al mismo tiempo
+Search settings	Buscar ajuste
+AI models	Modelos de IA
+Tools	Herramientas
+Resets {}|soon	Se renueva {}
+Needs the sandbox, which is off	Requiere el sandbox, que está apagado
+Needs the sandbox, which is on	Requiere el sandbox, que está encendido
+Sees	Ve
+The tabs it opens, signed in as you	Las pestañas que abre, con tu sesión
+Never touches	Nunca toca
+Your other tabs	Tus otras pestañas
+Follow and run tasks from another AI app	Sigue y ejecuta tareas desde otra app de IA
+Open the app's connector settings	Abre los conectores en los ajustes de la app
+Add a custom connector	Agrega un conector personalizado
+Paste this address	Pega esta dirección
+Run in the terminal	Ejecuta en la terminal
+Connected|apps	Conectadas
+This device	Este dispositivo
+Last used {}	Usado {}
+Unknown device	Dispositivo desconocido
+Signed out	Sesión cerrada
+Change password	Cambiar la contraseña
+Current password	Contraseña actual
+New password, 10 characters or more	Contraseña nueva, 10 caracteres o más
+Password changed; other devices signed out	Contraseña cambiada; los demás dispositivos salieron
+Last access {}	Último acceso {}
+No recent access	Sin acceso reciente
+Address people open	Dirección que abre la gente
+New in {}	Nuevo en {}
+signed out of a device	cerró la sesión de un dispositivo
+changed their password	cambió su contraseña
+Resumed	Reanudada
+Move to	Mover a
+Leave as is	Dejar así
+More options	Más opciones
+Ask for an adjustment	Pedir un ajuste
+Anywhere	En cualquier lugar
+Keyboard shortcuts	Atajos de teclado
+Open the review	Abrir la revisión
+Connect an AI	Conectar una IA
+Create a squad	Crear un squad
+Create	Crear
+Describe the first task	Describir la primera tarea
+Three steps to begin	Tres pasos para empezar
+Done|step	Hecho
+Moving…	Moviendo…
+Deleting…	Eliminando…
+Commit	Commit
+Push	Push
+Create PR	Crear PR
+Not sent	No se envió

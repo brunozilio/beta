@@ -15,6 +15,8 @@ fi
 
 wait_seconds=${DEPLOY_WAIT:-1800}
 pause=${DEPLOY_PAUSE:-15}
+every=${DEPLOY_EVERY:-7200}
+tried=
 name=$(sed -n 's/^name = "\(.*\)"$/\1/p' brand.toml)
 server=$(git config deploy.server)
 key=$(git config --type=path deploy.key || true)
@@ -38,9 +40,10 @@ done_with() {
 
 compile() {
   commit=$(git rev-parse HEAD)
-  if done_with deploy.compiled "$commit"; then
+  if [ "$commit" = "$tried" ] || done_with deploy.compiled "$commit"; then
     return 0
   fi
+  tried=$commit
   say "make compile at $commit"
   if make compile; then
     echo "$commit" >"$folder/deploy.compiled"
@@ -57,6 +60,19 @@ released() {
 connect() {
   if [ -n "$key" ]; then set -- -i "$key" "$@"; fi
   ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 "$@"
+}
+
+held() {
+  tag="v$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)"
+  next=$(($(cat "$folder/deploy.at" 2>/dev/null || echo 0) + every))
+  if done_with deploy.served "$tag" || [ "$(date +%s)" -ge "$next" ]; then
+    return 0
+  fi
+  say "the server was updated less than $((every / 60)) minutes ago; $tag and what follows it go together once they pass"
+  while [ "$(date +%s)" -lt "$next" ]; do
+    sleep "$pause"
+    compile
+  done
 }
 
 serve() {
@@ -79,6 +95,7 @@ serve() {
   say "$name cloud update to $tag on the server"
   if connect "$server" "VERSION=$tag UPDATE_NEWER=yes $name cloud update"; then
     echo "$tag" >"$folder/deploy.served"
+    date +%s >"$folder/deploy.at"
     say "the server runs $tag or a newer release"
   else
     failure "$name cloud update failed on the server; see $folder/deploy.log"
@@ -86,5 +103,6 @@ serve() {
 }
 
 compile
+held
 serve
 exit "$failed"

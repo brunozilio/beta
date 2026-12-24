@@ -4,7 +4,6 @@ mod idle;
 mod list;
 mod send;
 
-use crate::background::valid;
 use crate::metrics::fields::{object, string, text};
 use json::Value;
 use sdk::ports::Files;
@@ -37,6 +36,11 @@ pub struct Letter {
 pub struct Mail<'a> {
     pub files: &'a dyn Files,
     pub home: &'a str,
+}
+
+pub(crate) fn valid(id: &str) -> bool {
+    let allowed = |letter: char| letter.is_ascii_alphanumeric() || letter == '-' || letter == '_';
+    !id.is_empty() && id.chars().all(allowed)
 }
 
 pub(crate) fn checked(id: &str) -> Result<&str, String> {

@@ -64,7 +64,7 @@ export function usageChart(pick) {
     const scale = [top, top / 2, 0].map((amount) => h("span", {}, h("small", {}, priced ? short(amount) : figure(amount))));
     replace(
       element,
-      parts.length > 1 ? h("div.ug-legend", {}, parts.map((part) => h("span", {}, h(`i.ug-key.${part.look}`), named(part)))) : null,
+      h("div.ug-legend", {}, parts.map((part) => h("span", {}, h(`i.ug-key.${part.look}`), named(part)))),
       h("div.ug-frame", {}, h("div.ug-scale", { "aria-hidden": "true" }, scale), plot, tip),
       h("div.ug-ends", { "aria-hidden": "true" }, h("span", {}, spanName(edges, 0)), h("span", {}, spanName(edges, all.length - 1))),
     );

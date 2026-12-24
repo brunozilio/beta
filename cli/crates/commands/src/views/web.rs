@@ -70,11 +70,7 @@ fn unopened(app: &App, address: &str) -> Result<(), String> {
         address,
     ];
     body.extend(tunnel.as_deref());
-    let choices = [tr!("Copy link"), tr!("Close")];
-    match app.console.choose(tr!("Web"), &body, &choices)? {
-        Some(0) => app.console.copy(address),
-        _ => Ok(()),
-    }
+    crate::views::panel::show(app, tr!("Web"), &body)
 }
 
 fn stop(app: &mut App, named: &str) -> Result<(), String> {

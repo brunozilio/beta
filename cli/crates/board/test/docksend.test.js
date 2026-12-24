@@ -34,7 +34,8 @@ registerHooks({
 });
 
 const { state } = await import("../page/app.js");
-const { mountDock } = await import("../page/composer.js");
+const { dockTyped, mountDock } = await import("../page/composer.js");
+const { inQueue, inTalk } = await import("../page/sending.js");
 const { startTask } = await import("../page/taskmenu.js");
 const settled = () => new Promise((done) => setImmediate(done));
 const answer = async (status, given) => {
@@ -66,33 +67,106 @@ function dock() {
   return { panel, field, type, show, send: () => panel.querySelector(".send").click(), images: () => panel.querySelectorAll(".dock-thumb").length };
 }
 
-test("a message that could not be sent comes back before what was typed meanwhile", async () => {
+const talk = (id) => inTalk(state.cards.find((each) => each.id === id));
+
+test("a message shows at once and, not sent, stays in the conversation to be tried again or edited", async () => {
   const { field, type, send } = dock();
   type("first");
   send();
   assert.equal(field.value, "");
+  assert.deepEqual(talk("a").map(({ text, failed, slow }) => [text, failed, slow]), [["first", false, false]]);
   type("second");
   await answer(500, { error: "down" });
+  assert.equal(field.value, "second");
+  assert.equal(talk("a")[0].failed, true);
+  talk("a")[0].again();
+  assert.equal(talk("a")[0].failed, false);
+  await answer(500, { error: "down" });
+  talk("a")[0].edit();
   assert.equal(field.value, "first\nsecond");
+  assert.deepEqual(talk("a"), []);
 });
 
-test("a message that was sent leaves what was typed meanwhile alone", async () => {
+test("trying again sends the same name, so the server hears the message once", async () => {
+  const { type, send } = dock();
+  const sent = [];
+  const before = globalThis.fetch;
+  globalThis.fetch = (path, options = {}) => (options.method === "POST" && sent.push(JSON.parse(options.body)), before(path, options));
+  type("once");
+  send();
+  await answer(500, { error: "down" });
+  talk("a")[0].again();
+  await answer(200, { id: "a" });
+  assert.equal(sent.length, 2);
+  assert.match(sent[0].id, /^[0-9a-f]{32}$/);
+  assert.equal(sent[0].id, sent[1].id);
+  globalThis.fetch = before;
+});
+
+test("a message that was sent leaves what was typed meanwhile alone and gives its place to the task's own", async () => {
   const { field, type, send } = dock();
   type("first");
   send();
   type("second");
-  await answer(200, { id: "a" });
+  const [{ id }] = talk("a");
+  const said = { id, kind: "user", text: "first" };
+  await answer(200, { id: "a", items: [said], updatedAt: 5 });
   assert.equal(field.value, "second");
+  assert.deepEqual([talk("a"), state.cards[0].items], [[], [said]]);
 });
 
-test("a message that could not be sent goes back to its own task's draft", async () => {
+test("the task's own message heard before the answer is never shown twice, and an older answer changes nothing", async () => {
+  const { type, send } = dock();
+  type("first");
+  send();
+  const said = { id: talk("a")[0].id, kind: "user", text: "first" };
+  Object.assign(state.cards[0], { items: [said, { id: "x", kind: "text", text: "On it" }], updatedAt: 9 });
+  assert.deepEqual(talk("a"), []);
+  await answer(200, { id: "a", items: [said], updatedAt: 5 });
+  assert.equal(state.cards[0].items.length, 2);
+});
+
+test("two messages of one task go one after the other", async () => {
+  const { type, send } = dock();
+  type("one");
+  send();
+  type("two");
+  send();
+  assert.equal(late.length, 1);
+  await answer(200, { id: "a" });
+  assert.equal(late.length, 1);
+  await answer(200, { id: "a" });
+  assert.deepEqual(talk("a"), []);
+});
+
+test("a message sent while the agent works shows at once in the queue, with nothing to press until it is there", async () => {
+  const { panel, type, send, show } = dock();
+  state.cards[0].state = "running";
+  type("later");
+  send();
+  show("a");
+  assert.deepEqual(talk("a"), []);
+  const row = panel.querySelector(".queued");
+  assert.equal(row.querySelector(".queued-text").textContent, "later");
+  assert.ok(row.querySelectorAll(".icon-btn").every((each) => each.hidden));
+  const [{ id }] = inQueue(state.cards[0]);
+  await answer(200, { ...state.cards[0], queued: [{ id, text: "later" }] });
+  show("a");
+  assert.equal(panel.querySelectorAll(".queued").length, 1);
+  assert.ok(row.querySelectorAll(".icon-btn").every((each) => !each.hidden));
+});
+
+test("a message that could not be sent stays in its own task's conversation", async () => {
   const { field, type, send, show } = dock();
   type("for a");
   send();
   show("b");
   await answer(500, { error: "down" });
   assert.equal(field.value, "");
+  assert.deepEqual([talk("a").length, talk("b").length], [1, 0]);
+  assert.deepEqual(dockTyped().texts, [["a", "for a"]]);
   show("a");
+  talk("a")[0].edit();
   assert.equal(field.value, "for a");
 });
 
@@ -105,6 +179,18 @@ test("a queued message offers only to send it now and to remove it, with no key 
   assert.deepEqual(rows.map(named), [["Send now: queued", "Remove queued message: queued"], ["Send now: later", "Remove queued message: later"]]);
   assert.ok(rows.every((row) => !row.querySelector("kbd")));
   assert.deepEqual(rows.map((row) => row.querySelector(".icon-btn").dataset.keys), ["⌘ ↵", ""]);
+});
+
+test("where no conversation shows, a message that could not be sent comes back to the field", async () => {
+  const { panel, field, type, send } = dock();
+  state.view = { ...facing("a"), look: "review" };
+  mountDock(panel);
+  type("first");
+  send();
+  type("second");
+  await answer(500, { error: "down" });
+  assert.equal(field.value, "first\nsecond");
+  assert.deepEqual(talk("a"), []);
 });
 
 test("a queued message taken back to edit with arrow up goes to its own task's draft", async () => {
@@ -227,7 +313,7 @@ test("a new task with no model chosen asks for one and keeps what was typed", ()
   send();
   assert.equal(field.value, "Save the cart");
   assert.equal(late.length, 0);
-  assert.deepEqual(lists(), ["one", "two"]);
+  assert.deepEqual(lists(), ["one", "two", "More options"]);
   body.querySelectorAll(".sel-row")[1].click();
   assert.equal(state.picked.model, "b:two");
   send();

@@ -91,7 +91,7 @@ fn cluster() -> Schema {
         optional(
             "uncaptured",
             Schema::String,
-            "Only when it changed an interface you could not capture: why, in one line the reviewer reads",
+            "Only when it changed an interface and the browser tools failed or are not offered: the error they gave, in one line the reviewer reads; never that there is no browser without having tried",
         ),
     ])
 }
@@ -102,7 +102,7 @@ impl Tool for ReviewMap {
     }
 
     fn description(&self) -> &'static str {
-        "When the work of a task is ready for review, record how a person should review it: the changes as an ordered list of clusters, each a unit of intent with a short name, two or three short lines on what changes, the changed files that belong to it (every changed file in exactly one cluster), the user flows it affects with the steps it changes and, when it changed an interface, the before and after screenshots you took with the browser tools, or recordings made with what the project has when the change is motion or a sequence of steps; when you could not capture it, say why in uncaptured. Name the cluster to start with in start. The board checks the files against the task's changes when the turn ends, puts any file you left out in a last cluster of its own and shows the map to whoever reviews the task; calling it again replaces the map. Everything is shown as plain text."
+        "When the work of a task is ready for review, record how a person should review it: the changes as an ordered list of clusters, each a unit of intent with a short name, two or three short lines on what changes, the changed files that belong to it (every changed file in exactly one cluster), the user flows it affects with the steps it changes and, when it changed an interface, the before and after screenshots you took with the browser tools, or recordings made with what the project has when the change is motion or a sequence of steps; open what you serve on localhost in the server's own browser (select_browser with deviceId server, when list_connected_browsers offers it), and only when that failed say why in uncaptured, with the error it gave. Name the cluster to start with in start. The board checks the files against the task's changes when the turn ends, puts any file you left out in a last cluster of its own and shows the map to whoever reviews the task; calling it again replaces the map. Everything is shown as plain text."
     }
 
     fn schema(&self) -> Schema {
