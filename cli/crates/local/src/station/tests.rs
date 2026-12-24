@@ -25,6 +25,15 @@ fn a_replaced_program_is_found_where_it_was_installed() {
 }
 
 #[test]
+fn a_station_that_dies_leaves_its_last_words() {
+    let said = b"one\ntwo\n\nthree\nthe station's browser did not come up\n";
+    assert_eq!(
+        super::last_lines(&said[..]),
+        "two; three; the station's browser did not come up"
+    );
+}
+
+#[test]
 fn a_cancel_ends_the_build_and_a_failure_keeps_what_it_said() {
     let shell = |line: &str| {
         let mut command = Command::new("sh");

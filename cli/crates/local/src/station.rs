@@ -1,9 +1,10 @@
+use std::collections::VecDeque;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::sandbox::Sandbox;
 
@@ -22,6 +23,36 @@ pub struct Station {
     pub runtime: String,
     pub name: String,
     pub child: Child,
+    told: Option<JoinHandle<String>>,
+}
+
+const TOLD: usize = 3;
+const LAST_WORDS: Duration = Duration::from_secs(1);
+
+fn last_lines(errors: impl Read) -> String {
+    let mut kept = VecDeque::new();
+    for line in BufReader::new(errors).split(b'\n').map_while(Result::ok) {
+        let line = String::from_utf8_lossy(&line).trim().to_string();
+        if !line.is_empty() {
+            kept.push_back(line);
+        }
+        if kept.len() > TOLD {
+            kept.pop_front();
+        }
+    }
+    Vec::from(kept).join("; ")
+}
+
+impl Station {
+    pub fn cause(&mut self) -> String {
+        let since = Instant::now();
+        while matches!(self.child.try_wait(), Ok(None)) && since.elapsed() < LAST_WORDS {
+            thread::sleep(LOOK);
+        }
+        let _ = self.child.kill();
+        let told = self.told.take().and_then(|reading| reading.join().ok());
+        told.unwrap_or_default()
+    }
 }
 
 impl Drop for Station {
@@ -190,17 +221,20 @@ pub fn start(sandbox: &Sandbox, cancelled: &dyn Fn() -> bool) -> Result<Station,
     let program = installed(&running)?;
     let program = program.to_string_lossy();
     let name = format!("{sandboxed}-station");
-    let child = Command::new(&runtime)
+    let mut child = Command::new(&runtime)
         .args(arguments(&name, &sandboxed, &program, user))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|error| format!("{runtime} could not start ({error})"))?;
+    let errors = child.stderr.take();
+    let told = errors.map(|errors| thread::spawn(move || last_lines(errors)));
     Ok(Station {
         runtime,
         name,
         child,
+        told,
     })
 }
 

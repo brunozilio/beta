@@ -28,7 +28,14 @@ struct Line {
 
 struct Running {
     line: Line,
-    _station: Station,
+    station: Station,
+}
+
+fn explained(problem: String, cause: &str) -> String {
+    match cause.is_empty() || problem == "cancelled" {
+        true => problem,
+        false => format!("{problem} (it said: {cause})"),
+    }
 }
 
 pub struct Served {
@@ -52,7 +59,7 @@ fn started(sandbox: &Sandbox, cancelled: &dyn Fn() -> bool) -> Result<Running, S
     });
     Ok(Running {
         line: Line { input, answers },
-        _station: station,
+        station,
     })
 }
 
@@ -99,11 +106,13 @@ impl Elsewhere for Served {
             }
         }
         let line = &mut running.as_mut()?.line;
-        let answer = exchanged(line, &request(name, input), cancelled);
-        if answer.is_err() {
-            *running = None;
+        match exchanged(line, &request(name, input), cancelled) {
+            Ok(answer) => Some(Ok(answer)),
+            Err(problem) => {
+                let cause = running.take().map(|mut ended| ended.station.cause());
+                Some(Err(explained(problem, &cause.unwrap_or_default())))
+            }
         }
-        Some(answer)
     }
 }
 

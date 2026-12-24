@@ -125,6 +125,16 @@ fn zoom_keeps_the_pixels_a_dense_screen_has() {
 }
 
 #[test]
+fn the_button_is_let_go_even_when_the_pointer_can_no_longer_move() {
+    let (mut desk, log) = approved(r#"["Editor"]"#);
+    call(&mut desk, "left_mouse_down", r#"{"coordinate":[10,10]}"#).unwrap();
+    log.lock().unwrap().push("stolen".to_string());
+    call(&mut desk, "left_mouse_up", "{}").unwrap();
+    assert!(taken(&log).iter().any(|line| line.starts_with("Release")));
+    assert_eq!(desk.pressed, None);
+}
+
+#[test]
 fn a_batch_runs_in_order_and_stops_at_the_first_failure() {
     let (mut desk, log) = approved(r#"["Editor"]"#);
     let input = r#"{"actions":[{"action":"type","text":"a"},{"action":"left_click","coordinate":[300,200]},{"action":"type","text":"b"}]}"#;

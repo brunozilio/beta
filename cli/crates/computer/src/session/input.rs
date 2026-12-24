@@ -110,7 +110,10 @@ impl Desk {
             self.cursor = at;
         }
         let window = self.under(self.cursor)?;
-        self.send(&window, Pointer::Move, &held)?;
+        let moved = self.send(&window, Pointer::Move, &held);
+        if name != "left_mouse_up" {
+            moved?;
+        }
         match name {
             "left_click" => self.click(&window, (LEFT, 1), &held)?,
             "double_click" => self.click(&window, (LEFT, 2), &held)?,

@@ -107,6 +107,10 @@ impl Desktop for Fake {
         held: &[Modifier],
     ) -> Result<(), String> {
         let (id, real) = (target.window.id, target.foreground);
+        let stolen = self.0.lock().unwrap().iter().any(|line| line == "stolen");
+        if stolen && matches!(act, Pointer::Move) {
+            return Err("the window left the front".to_string());
+        }
         self.note(format!("{act:?} {id} {x},{y} {real} {held:?}"))
     }
 
