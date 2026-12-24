@@ -25,6 +25,8 @@ mod landing;
 mod lapsing;
 mod telling;
 
+pub use lapsing::cut;
+
 pub const FIELD: &str = "autonomy";
 pub const MERGES: &str = "merge";
 pub const FIXES: &str = "fix";

@@ -100,11 +100,13 @@ impl Flow {
             let again =
                 |seen: Option<&Value>| Ok(seen.is_some_and(|seen| still(Some((each, seen)))));
             self.asks(id, each, method);
+            if !self.allows(id) {
+                return Err(Held::Waits);
+            }
             let merged = merge(&programs, (each, method), again).map(|merged| match merged {
                 Merged::Taken => confirmed(&programs, each),
                 other => other,
             });
-            self.asked_no_more(id);
             match merged {
                 Ok(Merged::Here) => self.tells_merged(id, each, method),
                 Ok(Merged::Taken) => {

@@ -162,6 +162,7 @@ Fixing the failing checks on its own, try {} of {}, risk {}	Behebt die fehlgesch
 The merge waits for you, it failed on its own: {}	Der Merge wartet auf dich, automatisch ist er fehlgeschlagen: {}
 The fix did not begin: a person stopped it	Die Korrektur hat nicht begonnen: Eine Person hat sie gestoppt
 The fix did not begin: a person wrote first	Die Korrektur hat nicht begonnen: Eine Person hat vorher geschrieben
+The fix did not begin: the server restarted	Die Korrektur hat nicht begonnen: Der Server wurde neu gestartet
 The fix did not begin: GitHub did not answer	Die Korrektur hat nicht begonnen: GitHub hat nicht geantwortet
 The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile	Die Korrektur hat die Warteschlange verlassen: Das Squad hat sie abgeschaltet, oder der Pull Request oder sein Branch hat sich inzwischen geändert
 The server restarted while it merged pull request #{}; GitHub did not confirm it yet	Der Server wurde während des Merges von Pull Request #{} neu gestartet; GitHub hat ihn noch nicht bestätigt

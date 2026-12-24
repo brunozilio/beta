@@ -1714,6 +1714,10 @@ fn a_fix_cut_by_a_restart_before_its_turn_is_not_said_when_the_task_goes_on() {
         let unheard = woken.0.get("unheard").map_or("", |held| text(held, "text"));
         assert_eq!(unheard, before, "{name}");
         assert_eq!(woken.is("state", "idle"), before.is_empty(), "{name}");
+        assert_eq!(tries(&woken, CHECKS), 0, "{name}");
+        let why = "The fix did not begin: the server restarted";
+        let told = |item: &Value| text(item, "text") == why;
+        assert!(woken.items().iter().any(told), "{name}");
         bench.rests();
         bench.board.stop();
     }
@@ -1757,6 +1761,80 @@ fn a_merge_github_took_right_before_a_restart_is_still_told_as_the_server_s() {
             ],
             "{name}"
         );
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn what_a_person_does_while_the_try_is_kept_on_disk_still_stops_the_merge() {
+    let writes = |bench: &Bench| {
+        on(&bench.board, ID, "message", r#"{"text":"Rename it"}"#);
+    };
+    let turns_off = |bench: &Bench| {
+        let squad = r#"{"id":"shop","name":"Shop","folders":[],"autonomy":"off"}"#;
+        let projects = &bench.board.flow.projects;
+        projects.put(Project(parsed(squad))).unwrap();
+    };
+    for (name, does) in [
+        ("alone-kept-said", writes as fn(&Bench)),
+        ("alone-kept-off", turns_off),
+    ] {
+        let bench = bench(name, MERGES, LOW);
+        let draft = bench.board.flow.data.join("cards.json.new");
+        waited(|| bench.board.flow.data.join("cards.json").exists());
+        bench.runs("", &["mkfifo", &draft.to_string_lossy()]);
+        bench.looks();
+        waited(|| {
+            let due = bench.card().0.get("due").cloned();
+            let asked = due.and_then(|due| due.get("asked").cloned());
+            asked.is_some_and(|asked| asked != Value::Null)
+        });
+        does(&bench);
+        assert!(!fs::read(&draft).unwrap().is_empty(), "{name}");
+        bench.rests();
+        assert_eq!(bench.merges(), 0, "{name}");
+        assert!(bench.notes(MERGES).is_empty(), "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_try_asked_of_github_is_on_the_task_at_every_moment_until_its_end_is_told() {
+    for (name, file) in [
+        ("alone-kept-in", ""),
+        ("alone-kept-queue", "queue"),
+        ("alone-kept-refused", "refuse"),
+    ] {
+        let bench = bench(name, MERGES, LOW);
+        if !file.is_empty() {
+            bench.folder.write(file, "");
+        }
+        let changes = bench.board.listeners.listen();
+        bench.looks();
+        bench.rests();
+        bench.folder.write("state.7", "MERGED");
+        bench.looks();
+        bench.rests();
+        let held = |value: Option<&Value>| value.is_some_and(|value| *value != Value::Null);
+        let asked = |card: &Card| held(card.0.get("due").and_then(|due| due.get("asked")));
+        let told = |card: &Card| {
+            card.items().iter().any(|item| {
+                let words = text(item, "text");
+                let ended =
+                    words.contains("merged without a review") || words.contains("it failed");
+                held(item.get("taken")) || ended
+            })
+        };
+        let all: Vec<Card> = changes
+            .try_iter()
+            .map(|each| Card((*each).clone()))
+            .collect();
+        let own = all.iter().filter(|card| card.id() == ID);
+        let since: Vec<&Card> = own.skip_while(|card| !asked(card)).collect();
+        assert!(since.len() > 1, "{name}");
+        for card in since {
+            assert!(asked(card) || told(card), "{name} {}", card.0.to_json());
+        }
         bench.board.stop();
     }
 }

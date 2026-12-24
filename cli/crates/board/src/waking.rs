@@ -1,3 +1,4 @@
+use crate::autonomy::cut;
 use crate::card::{Card, LEFT, spoken};
 use crate::clock;
 use crate::drawing;
@@ -13,7 +14,10 @@ pub fn woken(mut card: Card) -> Card {
     clock::woken(&mut card.0);
     let planned = card.is("state", "waiting") && card.is("planState", "pending");
     let planned = planned || drawing::rests(&card);
-    let unheard = starting::left(&mut card);
+    let unheard = match cut(&mut card) {
+        true => starting::unheard(&card),
+        false => starting::left(&mut card),
+    };
     let working = (card.works() && !planned) || unheard;
     if working {
         card.say("state", "failed");

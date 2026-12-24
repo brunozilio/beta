@@ -17,6 +17,7 @@ const SEEN: &str = "seen";
 const SILENT: &str = "The fix did not begin: GitHub did not answer";
 const STOPPED: &str = "The fix did not begin: a person stopped it";
 const WRITTEN: &str = "The fix did not begin: a person wrote first";
+const RESTARTED: &str = "The fix did not begin: the server restarted";
 const LAPSED: &str = "The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile";
 
 fn noted_for(item: &Value, what: &str) -> bool {
@@ -58,6 +59,30 @@ pub(super) fn begins(card: &mut Card, (words, what): (&str, &str)) {
     card.push(note);
 }
 
+fn tried_by(card: &Card, held: &Value) -> Work {
+    Work {
+        fix: attempt(card, text(held, "text")).to_string(),
+        ..Work::read(held)
+    }
+}
+
+fn given_back(card: &mut Card, work: &Work, (what, why): (&str, &str)) {
+    lapsed(card, work);
+    untried(card, what);
+    card.push(noted((PULL, why), "", &[]));
+}
+
+pub fn cut(card: &mut Card) -> bool {
+    let work = starting(card).map(|held| tried_by(card, held));
+    let what = work.as_ref().and_then(|work| waits_alone(card, work));
+    let (Some(work), Some(what)) = (work, what) else {
+        return false;
+    };
+    given_back(card, &work, (what, RESTARTED));
+    begun(card);
+    true
+}
+
 impl Flow {
     pub(crate) fn lapses(&self, card: &mut Card, work: &Work) -> bool {
         let Some(what) = waits_alone(card, work) else {
@@ -74,10 +99,8 @@ impl Flow {
         self.autonomy(card) != OFF && wanted(card, what) && same(card, what)
     }
 
-    fn leaves(&self, card: &mut Card, work: &Work, (what, why): (&str, &str)) {
-        lapsed(card, work);
-        untried(card, what);
-        card.push(noted((PULL, why), "", &[]));
+    fn leaves(&self, card: &mut Card, work: &Work, told: (&str, &str)) {
+        given_back(card, work, told);
         self.delivery.following.soon(card.id());
     }
 
@@ -94,11 +117,8 @@ impl Flow {
     }
 
     fn canceled(&self, card: &mut Card, why: &str) -> bool {
-        let begins = |held: &Value| Work {
-            fix: attempt(card, text(held, "text")).to_string(),
-            ..Work::read(held)
-        };
-        let work = waits(card).or_else(|| starting(card)).map(begins);
+        let work = waits(card).or_else(|| starting(card));
+        let work = work.map(|held| tried_by(card, held));
         let Some(work) = work.filter(|_| !has_begun(card)) else {
             return false;
         };

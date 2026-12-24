@@ -1,10 +1,9 @@
 use crate::card::Card;
-use crate::fixing::{FIXING, said_before};
 use crate::images;
 use crate::resuming::CARRY_ON;
 use crate::runner::commanded;
 use crate::serving::NEEDS;
-use crate::value::{object, set, string, text};
+use crate::value::{object, string, text};
 use json::Value;
 
 const STARTING: &str = "starting";
@@ -58,20 +57,14 @@ pub fn begun(card: &mut Card) {
 }
 
 pub fn left(card: &mut Card) -> bool {
-    let Some(mut said) = held(card, STARTING).cloned() else {
+    let Some(said) = held(card, STARTING).cloned() else {
         return false;
     };
-    let words = text(&said, "text").to_string();
-    let before = said_before(card, &words);
-    if before != words {
-        card.set(FIXING, Value::Null);
-    }
     card.set(STARTING, Value::Null);
-    set(&mut said, "text", string(before));
-    if !before.is_empty() {
+    if !text(&said, "text").is_empty() {
         card.set(UNHEARD, said);
     }
-    words.is_empty() || !before.is_empty()
+    true
 }
 
 pub fn joined(card: &mut Card, (words, mut pictures): Said) -> Said {

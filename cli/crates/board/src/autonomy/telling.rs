@@ -1,7 +1,7 @@
 use super::{FAIL, MERGES, PULL, named, noted, own};
 use crate::acts::MERGE;
 use crate::card::Card;
-use crate::due::{asking, landing};
+use crate::due::{ASKED, claim, landing};
 use crate::flow::Flow;
 use crate::merging::Open;
 use crate::risk;
@@ -9,8 +9,12 @@ use crate::tasks::{home_of, trees_of};
 use crate::trouble::target;
 use crate::value::{object, said, set, string, text};
 use json::Value;
+use std::slice;
+use std::sync::{Mutex, PoisonError};
 
 const TAKEN: &str = "taken";
+
+static CONFIRMING: Mutex<()> = Mutex::new(());
 
 struct Told<'a> {
     number: &'a str,
@@ -26,31 +30,45 @@ fn pending(item: &Value) -> bool {
     item.get(TAKEN).is_some_and(|taken| *taken != Value::Null)
 }
 
-fn settled(card: &mut Card, ours: impl Fn(&Value) -> bool) -> Option<Value> {
-    if !card.items().iter().any(|item| pending(item) && ours(item)) {
-        return None;
+fn taken<'a>(card: &'a Card, name: &str) -> Option<&'a Value> {
+    let ours = |item: &&Value| pending(item) && own(item, MERGES, name);
+    card.items().iter().rfind(ours)?.get(TAKEN)
+}
+
+fn settled(card: &mut Card, name: &str) {
+    if taken(card, name).is_some() {
+        card.items_with(|items| {
+            let ours = |item: &&mut Value| pending(item) && own(item, MERGES, name);
+            items
+                .iter_mut()
+                .filter(ours)
+                .for_each(|item| set(item, TAKEN, Value::Null));
+        });
     }
-    card.items_with(|items| {
-        let mut taken = None;
-        for item in items.iter_mut().filter(|item| pending(item) && ours(item)) {
-            taken = item.get(TAKEN).cloned();
-            set(item, TAKEN, Value::Null);
-        }
-        taken
-    })
+}
+
+fn answered(card: &mut Card, (name, note): (&str, Value)) {
+    let ours = |due: &&mut Value| {
+        let asked = due.get(ASKED);
+        asked.is_some_and(|asked| text(asked, "pull") == name)
+    };
+    if let Some(due) = claim(card).filter(ours) {
+        set(due, ASKED, Value::Null);
+    }
+    settled(card, name);
+    card.push(note);
 }
 
 impl Flow {
     pub(crate) fn assumed(&self, id: &str, each: &Open) {
-        let name = name(each);
-        self.store
-            .change(id, |card| settled(card, |item| own(item, MERGES, &name)));
+        self.store.change(id, |card| settled(card, &name(each)));
     }
 
     pub(super) fn tells_failed(&self, id: &str, each: &Open, why: &str) {
         let words = format!("The merge waits for you, it failed on its own: {why}");
-        let note = noted((FAIL, &words), MERGES, &[name(each)]);
-        self.store.change(id, |card| card.push(note));
+        let name = name(each);
+        let note = noted((FAIL, &words), MERGES, slice::from_ref(&name));
+        self.store.change(id, |card| answered(card, (&name, note)));
     }
 
     pub(super) fn tells_found(&self, id: &str, each: &Open) {
@@ -58,18 +76,16 @@ impl Flow {
         let words = format!(
             "Pull request #{number} is already merged; the server's own try was not confirmed"
         );
-        self.tells_pull(id, noted((PULL, &words), MERGES, &[name(each)]));
+        self.tells_pull(id, (&name(each), &words), Value::Null);
     }
 
     pub(super) fn tells_taken(&self, id: &str, each: &Open, method: &str) {
         let (_, number) = each.place();
         let words =
             format!("GitHub took pull request #{number} to merge, but did not confirm it yet");
-        let mut note = noted((PULL, &words), MERGES, &[name(each)]);
         let line = self.line(id);
         let taken = vec![("method", string(method)), ("risk", string(line))];
-        set(&mut note, TAKEN, object(taken));
-        self.tells_pull(id, note);
+        self.tells_pull(id, (&name(each), &words), object(taken));
     }
 
     pub(super) fn asks(&self, id: &str, each: &Open, method: &str) {
@@ -79,12 +95,12 @@ impl Flow {
             ("method", string(method)),
             ("risk", string(self.line(id))),
         ]);
-        self.store.change(id, |card| asking(card, asked));
+        self.store.change(id, |card| {
+            if let Some(due) = claim(card) {
+                set(due, ASKED, asked);
+            }
+        });
         self.store.save();
-    }
-
-    pub(super) fn asked_no_more(&self, id: &str) {
-        self.store.change(id, |card| asking(card, Value::Null));
     }
 
     pub(crate) fn tells_cut(&self, id: &str, asked: &Value) {
@@ -92,10 +108,7 @@ impl Flow {
         let words = format!(
             "The server restarted while it merged pull request #{number}; GitHub did not confirm it yet"
         );
-        let pull = text(asked, "pull").to_string();
-        let mut note = noted((PULL, &words), MERGES, &[pull]);
-        set(&mut note, TAKEN, asked.clone());
-        self.tells_pull(id, note);
+        self.tells_pull(id, (text(asked, "pull"), &words), asked.clone());
     }
 
     pub(super) fn tells_merged(&self, id: &str, each: &Open, method: &str) {
@@ -104,11 +117,11 @@ impl Flow {
             url: text(each.seen(), "url"),
             name: name(each),
         };
-        self.assumed(id, each);
         self.records(id, &told, (method, &self.line(id)));
     }
 
     pub(crate) fn confirms(&self, id: &str) {
+        let _one = CONFIRMING.lock().unwrap_or_else(PoisonError::into_inner);
         let card = self.store.get(id);
         let Some(card) = card.filter(|card| card.items().iter().any(pending)) else {
             return;
@@ -126,12 +139,9 @@ impl Flow {
                 url: text(pull, "url"),
                 name: named((&home_of(&tree), &number), pull),
             };
-            let taken = self.store.change(id, |card| match landing(card) {
-                true => None,
-                false => settled(card, |item| own(item, MERGES, &told.name)),
-            });
-            if let Some(taken) = taken.flatten() {
-                self.records(id, &told, (text(&taken, "method"), text(&taken, "risk")));
+            let now = self.store.get(id).filter(|card| !landing(card));
+            if let Some(taken) = now.as_ref().and_then(|card| taken(card, &told.name)) {
+                self.records(id, &told, (text(taken, "method"), text(taken, "risk")));
             }
         }
     }
@@ -147,12 +157,13 @@ impl Flow {
         let number = told.number;
         let words =
             format!("Pull request #{number} merged without a review, the risk is low: {line}");
-        let name = told.name.clone();
-        self.tells_pull(id, noted((PULL, &words), MERGES, &[name]));
+        self.tells_pull(id, (&told.name, &words), Value::Null);
     }
 
-    fn tells_pull(&self, id: &str, note: Value) {
-        self.store.change(id, |card| card.push(note));
+    fn tells_pull(&self, id: &str, (name, words): (&str, &str), taken: Value) {
+        let mut note = noted((PULL, words), MERGES, &[name.to_string()]);
+        set(&mut note, TAKEN, taken);
+        self.store.change(id, |card| answered(card, (name, note)));
         self.delivery.following.soon(id);
     }
 }
