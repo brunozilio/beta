@@ -95,4 +95,5 @@ test("a pull request has the same tones in the sidebar and on the board", async 
 
 test("a task in the queue stands apart from the ones that work", () => {
   assert.deepEqual(named([card("queued", "working", { lane: { place: 1 } }), card("busy", "working", { state: "running" })]), [["work", ["busy"]], ["line", ["queued"]]]);
+  assert.deepEqual(named([card("late", "working", { lane: { place: 2 }, createdAt: 9 }), card("next", "working", { lane: { place: 1 }, createdAt: 1 })]), [["line", ["next", "late"]]]);
 });

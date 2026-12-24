@@ -217,7 +217,7 @@ test("a task in the queue says its place and stands last in its column, in the o
   assert.deepEqual(build.cards.map((each) => each.id).slice(-2), ["first", "second"]);
   const { free, line: waiting } = lined(build.cards);
   assert.deepEqual([free.length, waiting.map((each) => each.id)], [2, ["first", "second"]]);
-  assert.deepEqual(glance({ lane: { place: 2 } }), ["line", "In the queue, #2", ""]);
+  assert.deepEqual(glance({ lane: { place: 2 } }), ["line", "#2 in the queue", ""]);
   assert.equal(placeSaid({ lane: {} }), "In the queue");
   assert.deepEqual(lined([card()]).line, []);
 });

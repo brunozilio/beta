@@ -14,6 +14,7 @@ export function groupsOf(may) {
   const all = [
     { id: "people", name: t("People"), icon: "team" },
     { id: "signin", name: t("Sign-in|page"), icon: "lock" },
+    { id: "queue", name: t("Queue|page"), icon: "lines" },
     { id: "server", name: t("Server"), icon: "monitor" },
     { id: "activity", name: t("Activity"), icon: "history" },
   ];

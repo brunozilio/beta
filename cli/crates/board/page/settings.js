@@ -11,6 +11,7 @@ import { mountIdp } from "./idp.js";
 import { mountPeople } from "./users.js";
 import { mountProfile } from "./profile.js";
 import { createPulse } from "./pulse.js";
+import { mountQueue } from "./queuepage.js";
 import { onPhone } from "./rail.js";
 import { stepOf } from "./setkit.js";
 import { mountServer } from "./server.js";
@@ -19,7 +20,7 @@ import { mountUsage } from "./spending.js";
 import { t } from "./words.js";
 
 const ask = (method, path, body) => attempt(() => api(method, path, body));
-const MOUNTS = { home: mountHome, profile: mountProfile, accounts: mountAccounts, apps: mountApps, browser: mountChrome, people: mountPeople, signin: mountIdp, server: mountServer, activity: mountAudit, usage: mountUsage };
+const MOUNTS = { home: mountHome, profile: mountProfile, accounts: mountAccounts, apps: mountApps, browser: mountChrome, people: mountPeople, signin: mountIdp, queue: mountQueue, server: mountServer, activity: mountAudit, usage: mountUsage };
 const LENT = ["home", "accounts"];
 
 export function mountSettings(root) {

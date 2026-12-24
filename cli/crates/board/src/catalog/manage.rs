@@ -84,7 +84,7 @@ pub const ALL: &[Action] = &[
         "GET /api/server",
         "get_server",
         READS,
-        "Read how many tasks may plan and build at the same time, how many do, and whether tasks resume after a restart.",
+        "Read how many tasks may plan and build at the same time, how many do, whether the queue is paused and whether tasks resume after a restart.",
         &[],
     ),
     tool(
@@ -154,6 +154,13 @@ pub const ALL: &[Action] = &[
         (Group::Manage, Effect::Destroys),
         "Cancel the update that is waiting for the tasks to finish.",
         &[],
+    ),
+    tool(
+        "PUT /api/server/queue",
+        "pause_queue",
+        SETS,
+        "Pause or resume the queue: while paused nothing new starts and what runs goes on.",
+        &[must("paused", Kind::Flag, "Whether it is paused")],
     ),
     tool(
         "PUT /api/server/restart",

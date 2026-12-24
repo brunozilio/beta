@@ -66,25 +66,22 @@ Esc	Échap
 Extra high	Très élevé
 Failed|state	Échec
 Fewer tasks	Moins de tâches
-From 3 to 5 am	De 3 h à 5 h
+From 3 to 5 am	Entre 3 h et 5 h
 In the queue	Dans la file
 In the queue, #{}	Dans la file, n° {}
 Memory|server	Mémoire
 Memory could not be read	Mémoire illisible
 More tasks	Plus de tâches
 No limit	Sans limite
-No tasks	Sans tâches
 of {}	sur {}
 of {} cores	sur {} cœurs
 Other services	Autres services
-Overnight	La nuit
 Processor	Processeur
 Processor could not be read	Processeur illisible
 Resume tasks by itself	Reprendre les tâches seul
 Resumed, working	Reprise, au travail
 Resumes at {}	Reprend à {}
 started an update	a lancé une mise à jour
-Tasks at the same time	Tâches en même temps
 The server has not come back yet.	Le serveur n’est pas encore revenu.
 Nothing can change until the update ends.	Rien ne peut changer avant la fin de la mise à jour.
 Update by itself	Mettre à jour tout seul
@@ -1144,3 +1141,38 @@ Who used it	Qui l'a utilisé
 Usage limit	Limite d'utilisation
 per month	par mois
 Nobody	Personne
+Waiting for the queue	Attend la file
+#{} in the queue	N° {} dans la file
+Queue paused by the update	File en pause pour la mise à jour
+Queue paused	File en pause
+Waiting for room: {} of {} in use	Attend une place : {} sur {} prises
+{} now, back to {} once one finishes	{} maintenant, retour à {} dès qu'une finit
+{} now, back to {} once some finish	{} maintenant, retour à {} dès que certaines finissent
+Moved to the front of the queue	Passée en tête de file
+Taken out of the queue	Retirée de la file
+Take out of the queue	Retirer de la file
+Resume the queue	Reprendre la file
+Pause the queue	Mettre la file en pause
+Resume	Reprendre
+Running|queue	En marche
+Paused|queue	En pause
+The next one starts when there is room	La suivante démarre dès qu'une place se libère
+Paused by the update	En pause pour la mise à jour
+It resumes by itself after the update	Elle reprend seule après la mise à jour
+Move to front	Passer devant
+No tasks waiting	Aucune tâche en attente
+Queue|page	File
+State	État
+At the same time	En même temps
+Waiting|queue	En attente
+When nothing runs	Quand rien ne tourne
+{} task is running	{} tâche est en cours
+{} tasks are running	{} tâches sont en cours
+Nothing is running	Rien n'est en cours
+Nobody changes anything until then; the queue pauses.	Personne ne modifie rien d'ici là ; la file est en pause.
+Nobody changes anything while it updates.	Personne ne modifie rien pendant la mise à jour.
+Wait and update	Attendre et mettre à jour
+paused the queue	a mis la file en pause
+resumed the queue	a repris la file
+moved to the front of the queue	a fait passer en tête de file
+Only what already runs goes on	Seul ce qui tourne déjà continue
