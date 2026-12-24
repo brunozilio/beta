@@ -503,6 +503,32 @@ fn a_drawing_replaced_or_being_built_since_the_card_was_read_takes_no_pick() {
 }
 
 #[test]
+fn a_pick_that_resumes_the_task_is_sent_before_another_one_replaces_it() {
+    let Bench { folder, board } = bench("in-turns");
+    let id = asking(&board, "sketch");
+    repick(&board, &id, "[1,0]");
+    board.flow.store.put(&id);
+    let board = restarted(&folder, board);
+    let read = board.flow.card(&id).unwrap();
+    let kept = || picks(&board.flow.card(&id).unwrap().0);
+    let pick = |option: usize| picking_from((&board, &read), &operator(), (0, option)).is_ok();
+    std::thread::scope(|scope| {
+        let sent = board.flow.runner.sending.alone(&id, || {
+            let first = scope.spawn(|| pick(0));
+            waited(|| kept() == "[0,0]");
+            let second = scope.spawn(|| pick(1));
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            (kept(), first, second)
+        });
+        let (held, first, second) = sent;
+        assert!(first.join().unwrap() && second.join().unwrap());
+        assert_eq!(held, "[0,0]");
+    });
+    assert_eq!(kept(), "[1,0]");
+    board.stop();
+}
+
+#[test]
 fn an_approver_changes_nothing_in_a_drawing_answered_since_the_card_was_read() {
     let Bench { folder, board } = bench("late-approver");
     let id = asking(&board, "sketch");
@@ -601,6 +627,13 @@ fn words_typed_with_another_question_in_front_are_not_an_idea_for_the_drawing() 
     assert_eq!(call_of_nobody(&board, &operator(), (&say, early)).0, 200);
     waited(|| folder.read("log").contains("hold the thought"));
     replied(&folder, &[]);
+    assert_eq!(
+        [5, 6].map(|asked| status(&board, &id, asked)),
+        ["expired"; 2]
+    );
+    let input = drawn(&board.flow.card(&id).unwrap().0);
+    let input = input.get("input").unwrap();
+    assert!(input.get("left").is_none(), "{}", input.to_json());
     let id = twofold(&board);
     let say = format!("POST /api/cards/{id}/message");
     let route = format!("POST /api/cards/{id}/answer");

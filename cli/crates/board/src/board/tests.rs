@@ -73,6 +73,7 @@ while IFS= read -r line; do
     *'"verdict":"manual"'*)
       echo two > "$(find . -name a.ts | head -1)"
       finish ;;
+    *'"type":"interrupt"'*) said '{"type":"done","ok":true}' ;;
     *'/model b:two'*)
       said '{"type":"done","ok":true}'
       said '{"type":"model","model":"b:two","effort":"low"}' ;;
@@ -161,7 +162,7 @@ impl sdk::ports::Random for Ids {
     fn uuid(&self) -> String {
         static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let count = COUNT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        format!("{count:08x}-0000-4000-8000-000000000000")
+        format!("00000000-{count:04x}-4000-8000-000000000000")
     }
 }
 

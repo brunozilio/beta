@@ -91,6 +91,13 @@ impl Board {
             let found = found.ok_or_else(|| refuse(404, "no such drawing"))?;
             return Ok(found.value());
         }
+        let runner = &self.flow.runner;
+        runner
+            .picking
+            .alone(call.id, || self.picked_call(call, card))
+    }
+
+    fn picked_call(&self, call: &Call, card: &Card) -> Told {
         let gone = || refuse(409, GONE);
         let item = takes(card, text(&call.body, "item")).ok_or_else(gone)?;
         let tells = call.person.is_at_least(Role::Operator);
