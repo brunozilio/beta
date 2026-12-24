@@ -253,12 +253,12 @@ impl Flow {
         let Some(methods) = methods.collect::<Option<Vec<_>>>() else {
             return Ok(Landed::Waits);
         };
-        let still = |seen: Option<&Value>| Ok(seen.is_some_and(passes) && self.allows(id));
         let mut method = MERGES;
         for (each, own) in open.iter().zip(methods) {
             method = own;
-            let ready = still(each.look(&programs).as_ref())?;
-            if !ready || !merge(&programs, (each, method), still)? {
+            let fine = |seen: Option<&Value>| seen.is_some_and(passes) && each.unopposed(&programs);
+            let still = |seen: Option<&Value>| Ok(fine(seen) && self.allows(id));
+            if !still(each.look(&programs).as_ref())? || !merge(&programs, (each, method), still)? {
                 return Ok(Landed::Waits);
             }
         }

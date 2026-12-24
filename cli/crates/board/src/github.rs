@@ -8,6 +8,8 @@ use std::sync::{Mutex, PoisonError};
 static LOOKING: Mutex<()> = Mutex::new(());
 
 const SHOWN: &str = "url,number,state,additions,deletions,statusCheckRollup,latestReviews,mergeCommit,mergeable,mergeStateStatus,headRefOid";
+const OPINIONS: &str = "query=query($url: URI!) { resource(url: $url) { ... on PullRequest { latestOpinionatedReviews(first: 100) { pageInfo { hasNextPage } nodes { state } } } } }";
+const CONTENT: [&str; 2] = ["APPROVED", "DISMISSED"];
 const METHOD: &str = "viewerDefaultMergeMethod";
 const PASSED: [&str; 3] = ["SUCCESS", "NEUTRAL", "SKIPPED"];
 const REVIEWS: usize = 20;
@@ -198,6 +200,33 @@ pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
         ("checkList", listed(rollup)),
         ("head", string(hex(text(&found, "headRefOid")))),
     ]))
+}
+
+fn opinions(programs: &Programs, path: &Path, url: &str) -> Option<Value> {
+    let host = url.strip_prefix("https://")?.split('/').next()?;
+    let about = format!("url={url}");
+    let mut asked = vec!["gh", "api", "graphql", "--hostname", host];
+    asked.extend(["-f", OPINIONS, "-f", &about]);
+    let ran = programs.run(&asked, path);
+    let found = json::parse(&ran.out).ok().filter(|_| ran.ok)?;
+    let whole = found.get("errors").is_none();
+    let resource = found.get("data")?.get("resource")?;
+    let reviews = resource.get("latestOpinionatedReviews")?;
+    whole.then(|| reviews.clone())
+}
+
+pub fn unopposed(programs: &Programs, path: &Path, url: &str) -> bool {
+    let Some(reviews) = opinions(programs, path, url) else {
+        return false;
+    };
+    let more = reviews
+        .get("pageInfo")
+        .and_then(|page| page.get("hasNextPage"));
+    let Some(Value::Array(all)) = reviews.get("nodes") else {
+        return false;
+    };
+    let content = |each: &Value| CONTENT.contains(&text(each, "state"));
+    more == Some(&Value::Bool(false)) && all.iter().all(content)
 }
 
 pub fn usual_method(programs: &Programs, path: &Path) -> Option<&'static str> {

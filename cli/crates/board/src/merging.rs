@@ -48,6 +48,10 @@ impl Open {
         github::view(programs, &self.path, &self.number)
     }
 
+    pub(crate) fn unopposed(&self, programs: &Programs) -> bool {
+        github::unopposed(programs, &self.path, text(&self.seen, "url"))
+    }
+
     fn allows(&self, seen: Option<&Value>) -> Result<bool, Refused> {
         seen.map_or(Ok(true), |seen| mergeable(seen, &self.number))
     }

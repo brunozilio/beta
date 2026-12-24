@@ -332,10 +332,11 @@ fn the_area_of_the_board_s_page_holds_each_of_its_texts_and_nothing_else() {
     }
 }
 
-const NOT_A_SENTENCE: [&str; 19] = [
+const NOT_A_SENTENCE: [&str; 20] = [
     "<link rel=",
     "M11.571 ",
     "HTTP 50",
+    "query=query(",
     "GET ",
     "POST ",
     "PUT ",

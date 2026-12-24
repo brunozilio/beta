@@ -21,6 +21,7 @@ said() { cat "$DIR/$1" 2>/dev/null || echo "$2"; }
 case "$1 $2" in
   "repo view") echo '{"viewerDefaultMergeMethod":"'$(said method SQUASH)'"}'; [ ! -f "$DIR/lost" ] ;;
   "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/7","number":7,"state":"'$(said state OPEN)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head" 2>/dev/null || git -C "$DIR/tree" rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
+  "api graphql") said opinions '{"data":{"resource":{"latestOpinionatedReviews":{"pageInfo":{"hasNextPage":false},"nodes":[]}}}}'; [ ! -f "$DIR/mute" ] ;;
   "pr merge")
     [ -f "$DIR/refuse" ] && { echo "not allowed to merge" >&2; exit 1; }
     [ -f "$DIR/flaky" ] && { . "$DIR/flaky"; rm "$DIR/flaky"; echo "HTTP 502" >&2; exit 1; }
@@ -304,6 +305,66 @@ fn a_pull_request_github_would_hold_or_a_person_is_talking_about_waits() {
     bench.board.stop();
 }
 
+fn opinions(nodes: &str, more: bool) -> String {
+    format!(
+        r#"{{"data":{{"resource":{{"latestOpinionatedReviews":{{"pageInfo":{{"hasNextPage":{more}}},"nodes":[{nodes}]}}}}}}}}"#
+    )
+}
+
+#[test]
+fn a_comment_after_asking_for_changes_does_not_take_the_request_back() {
+    let bench = bench("alone-commented", MERGES, LOW);
+    let commented = r#"{"author":{"login":"bia"},"state":"COMMENTED"}"#;
+    bench.folder.write("reviews", commented);
+    let asked = opinions(r#"{"state":"CHANGES_REQUESTED"}"#, false);
+    bench.folder.write("opinions", &asked);
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    assert!(bench.notes(MERGES).is_empty());
+    assert!(bench.card().is("column", "review"));
+    let log = bench.folder.read("gh.log");
+    assert!(log.contains("latestOpinionatedReviews(first: 100)"));
+    assert!(log.contains("--hostname g ") && log.contains("-f url=https://g/7"));
+    let approved = opinions(r#"{"state":"APPROVED"},{"state":"DISMISSED"}"#, false);
+    bench.folder.write("opinions", &approved);
+    bench.looks();
+    waited(|| bench.merges() == 1);
+    bench.rests();
+    bench.board.stop();
+}
+
+#[test]
+fn an_answer_about_the_reviews_that_is_missing_or_cut_waits_for_a_person() {
+    let bench = bench("alone-cut", MERGES, LOW);
+    let approved = r#"{"state":"APPROVED"}"#;
+    let whole = opinions(approved, false);
+    for said in [
+        String::new(),
+        "{}".to_string(),
+        r#"{"data":{"resource":null}}"#.to_string(),
+        r#"{"data":{"resource":{"latestOpinionatedReviews":null}}}"#.to_string(),
+        opinions(approved, true),
+        opinions("null", false),
+        opinions(r#"{"state":"ELSE"}"#, false),
+        whole.replace(r#""pageInfo":{"hasNextPage":false},"#, ""),
+        whole.replace(&format!("[{approved}]"), "null"),
+        whole.replacen('{', r#"{"errors":[{"message":"timeout"}],"#, 1),
+    ] {
+        bench.folder.write("opinions", &said);
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.merges(), 0, "{said}");
+    }
+    bench.folder.write("opinions", &whole);
+    bench.folder.write("mute", "");
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    assert!(bench.notes(MERGES).is_empty());
+    bench.board.stop();
+}
+
 #[test]
 fn a_change_nobody_read_never_goes_in() {
     let bench = bench("alone-moved", MERGES, LOW);
@@ -521,8 +582,11 @@ fn a_message_sent_while_the_merge_is_checked_goes_to_the_agent_and_nothing_is_me
 fn a_merge_github_fails_for_a_moment_is_tried_again_only_while_everything_still_holds() {
     let refused =
         r#"echo '{"author":{"login":"bia"},"state":"CHANGES_REQUESTED"}' > "$DIR/reviews""#;
+    let asked = opinions(r#"{"state":"CHANGES_REQUESTED"}"#, false);
+    let hidden = format!(r#"echo '{asked}' > "$DIR/opinions""#);
     for (name, then, tries) in [
         ("alone-flaky", "", 2),
+        ("alone-flaky-hidden", hidden.as_str(), 1),
         ("alone-flaky-refused", refused, 1),
         ("alone-flaky-unchecked", r#"echo > "$DIR/checks""#, 1),
         ("alone-flaky-unseen", r#"touch "$DIR/down""#, 1),
