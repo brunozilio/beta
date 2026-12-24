@@ -118,7 +118,7 @@ function choice(card, item, [at, index], { choose, ...look }) {
   );
 }
 
-function compare(card, item, at, held) {
+function compare(card, item, [at, asked], held) {
   const { decisions, width, height } = item.input;
   const { name, options } = decisions[at];
   const choose = (index) => {
@@ -134,23 +134,27 @@ function compare(card, item, at, held) {
   const box = openBox({ label: name, lettered });
   const each = options.map((_option, index) => choice(card, item, [at, index], { "aria-expanded": "false", onclick: () => grow(index), choose: () => choose(index) }));
 
+  const reach = (index) => each[index].scrollIntoView({ block: "start", inline: "start" });
+
   function grow(index) {
     const one = !box.panel.classList.contains("one");
     box.panel.classList.toggle("one", one);
     each.forEach((option, other) => option.toggleAttribute("hidden", one && other !== index));
     each[index].querySelector(".draw-see").setAttribute("aria-expanded", String(one));
+    reach(index);
   }
 
   box.panel.classList.add("draw-side");
   for (const [property, value] of Object.entries({ "--count": options.length, "--ratio": width / height, "--own": `${width}px` })) box.panel.style.setProperty(property, String(value));
   box.panel.append(...each);
   box.show();
+  reach(asked);
 }
 
 function choices(card, item, at, held) {
   const { name, options } = item.input.decisions[at];
   const waits = !load(card, item.input.drawing);
-  const each = (_option, index) => choice(card, item, [at, index], { disabled: waits, onclick: () => compare(card, item, at, held), choose: () => pick(card, item, [at, index], held) });
+  const each = (_option, index) => choice(card, item, [at, index], { disabled: waits, onclick: () => compare(card, item, [at, index], held), choose: () => pick(card, item, [at, index], held) });
   return h("section.draw-ask", { "aria-label": name }, h("p", {}, name), h("div.draw-three", {}, options.map(each)));
 }
 

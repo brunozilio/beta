@@ -119,12 +119,13 @@ test("the picture opens every option side by side and only the name picks", asyn
 test("in the open pictures a letter picks, the others stay there and closing picks nothing", async () => {
   const { box } = await opened([null, 0]);
   const stopped = [];
-  for (const key of ["j", "c", "Enter"]) {
+  const others = ["j", "c", "Enter", "ArrowLeft", "ArrowRight"];
+  for (const key of others) {
     const event = Object.assign(new Event("keydown", { cancelable: true }), { key, stopPropagation: () => stopped.push(key) });
     window.dispatchEvent(event);
     assert.equal(event.defaultPrevented, false);
   }
-  assert.deepEqual(stopped, ["j", "c", "Enter"]);
+  assert.deepEqual(stopped, others);
   assert.equal(boxed(), box);
   press(window, "Escape");
   assert.equal(boxed(), null);
@@ -150,6 +151,22 @@ test("one of the open pictures fills the box and goes back beside the others", a
   second.click();
   assert.deepEqual(hidden(), [false, false]);
   assert.equal(second.getAttribute("aria-expanded"), "false");
+  press(window, "Escape");
+});
+
+test("the open pictures stand at the one that was clicked, when it opens, grows and goes back", async (t) => {
+  const { view } = await opened([null, null]);
+  press(window, "Escape");
+  const reached = [];
+  t.mock.method(Object.getPrototypeOf(document.body), "scrollIntoView", function () {
+    reached.push(this);
+  });
+  view.querySelectorAll(".draw-see")[1].click();
+  const second = boxed().querySelectorAll(".draw-opt")[1];
+  assert.deepEqual(reached.map((each) => each === second), [true]);
+  second.querySelector(".draw-see").click();
+  second.querySelector(".draw-see").click();
+  assert.deepEqual(reached.map((each) => each === second), [true, true, true]);
   press(window, "Escape");
 });
 

@@ -1,7 +1,7 @@
 import { h, icon } from "./dom.js";
 import { t } from "./words.js";
 
-export function openBox({ label, move = () => null, gone = () => null, lettered = null }) {
+export function openBox({ label, move = null, gone = () => null, lettered = null }) {
   const before = document.activeElement;
   const panel = h("div.rv-box-panel");
   const bar = h("div.rv-box-bar");
@@ -14,7 +14,7 @@ export function openBox({ label, move = () => null, gone = () => null, lettered 
     const moves = { ArrowLeft: -1, ArrowRight: 1 };
     if (moves[event.key] && document.activeElement?.tagName === "VIDEO") return;
     if (event.key === "Escape") shut();
-    else if (moves[event.key]) move(moves[event.key]);
+    else if (move && moves[event.key]) move(moves[event.key]);
     else if (event.key === "Tab") {
       const stops = [...box.querySelectorAll("button, video")].filter((each) => !each.disabled && !each.closest("[hidden]"));
       const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
