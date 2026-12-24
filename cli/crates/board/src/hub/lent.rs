@@ -6,6 +6,7 @@ use std::path::Path;
 
 const COUNT: &str = "GIT_CONFIG_COUNT";
 const HELPER: &str = "credential.https://github.com.helper";
+const SIGNED: &str = "!gh auth git-credential";
 const INSTEAD: &str = "url.https://github.com/.insteadOf";
 
 type Variables = Vec<(String, String)>;
@@ -21,10 +22,14 @@ pub fn signing(at: &Path) -> Variables {
     ]
 }
 
+pub fn server(programs: &Programs) -> Programs {
+    programs.configured(&[(HELPER.to_string(), SIGNED.to_string())])
+}
+
 pub fn environment(programs: &Programs, whose: Option<(&Path, &Owner)>) -> Variables {
     let mut pairs = vec![
         (HELPER, String::new()),
-        (HELPER, "!gh auth git-credential".to_string()),
+        (HELPER, SIGNED.to_string()),
         (INSTEAD, "git@github.com:".to_string()),
         (INSTEAD, "ssh://git@github.com/".to_string()),
     ];

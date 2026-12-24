@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buttonOf, changedRows, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
+import { buttonOf, changedRows, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, tokenAt } from "../page/draft.js";
 import { moved } from "../page/menu.js";
 import { EFFORTS, effortAt, effortLabel, modelRows, nearest, stepped } from "../page/models.js";
 import { createPicker } from "../page/picker.js";
@@ -18,14 +18,6 @@ test("a new task needs words for its title, an image alone is not enough", () =>
   assert.ok(!sendable({ text: "", images: 2, titled: true }));
   assert.ok(sendable({ text: "Fix it", images: 0, titled: true }));
   assert.ok(sendable({ text: "", images: 1, titled: false }));
-});
-
-test("the first line is the task's title and the rest its description", () => {
-  assert.deepEqual(titled("Refund flow \nKeep the receipt\n\nand the total"), { title: "Refund flow", description: "Keep the receipt\n\nand the total" });
-  assert.equal(titled("Refund flow\n\n- one\n").description, "\n- one");
-  const long = "a word ".repeat(3000).trim();
-  assert.equal(titled(long).title, long);
-  assert.deepEqual(titled("Only a title"), { title: "Only a title", description: "" });
 });
 
 test("a sign opens its list only at the start of a word, and the words after it filter", () => {

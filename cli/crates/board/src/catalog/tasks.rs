@@ -54,15 +54,10 @@ pub const ALL: &[Action] = &[
         "PATCH /api/cards/:id",
         "update_task",
         WORKS,
-        "Change a task's title, assignee, priority, model, effort or build mode.",
+        "Change a task's title, priority, model, effort or build mode.",
         &[
             TASK,
             may("title", Kind::Text, "The new title"),
-            may(
-                "assignee",
-                Kind::Text,
-                "A person's id from get_options, agent, or empty for nobody",
-            ),
             may("priority", PRIORITIES, "The new priority"),
             MODEL,
             EFFORT,
@@ -141,6 +136,13 @@ pub const ALL: &[Action] = &[
             TASK,
             must("what", Kind::Pick(&["conflict", "checks"]), "What to fix"),
         ],
+    ),
+    tool(
+        "POST /api/cards/:id/owner",
+        "take_task",
+        WORKS,
+        "Take over another person's task, as an administrator; it is yours from then on.",
+        &[TASK],
     ),
     tool(
         "POST /api/cards/:id/queued",
@@ -239,6 +241,14 @@ pub const ALL: &[Action] = &[
     apart(
         "POST /api/cards/:id/dialog",
         "a dialog may ask for a password or a token, which never goes through another AI",
+    ),
+    apart(
+        "GET /api/connections",
+        "it names the server's own accounts for the page; get_options reads what a task needs",
+    ),
+    apart(
+        "GET /api/search",
+        "it searches for the page; list_tasks finds tasks by their words",
     ),
     apart(
         "GET /api/state",

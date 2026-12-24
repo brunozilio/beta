@@ -1,4 +1,4 @@
-import { api, attempt, card as cardOf, open, state, toast } from "./app.js";
+import { api, attempt, card as cardOf, mayOn, open, toast } from "./app.js";
 import { brand } from "./brand.js";
 import { briefSettled } from "./brief.js";
 import { askModel } from "./askmodel.js";
@@ -32,7 +32,7 @@ async function remove(id) {
 export function taskActions(id, start = () => startTask(id)) {
   const card = cardOf(id);
   if (!card) return [];
-  const { drive } = state.may;
+  const { drive } = mayOn(card);
   const reach = [];
   if (card.link) reach.push({ label: t("Open issue"), note: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
   if (card.pull) reach.push({ label: t("Pull request #{}", card.pull.number), note: pullTitle(card.pull), icon: card.pull.state === "MERGED" ? "merged" : "pull", run: () => window.open(card.pull.url, "_blank") });

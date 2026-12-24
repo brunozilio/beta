@@ -44,7 +44,7 @@ function shown(face, data) {
   replace(face, h("img", { src: data, alt: "", draggable: "false" }));
 }
 
-export function avatar(person, { tag = "span.card-face", people = [], label = false } = {}) {
+export function avatar(person, { tag = "span.avatar", people = [], label = false } = {}) {
   const who = personOf(person, people);
   const face = h(tag, { "aria-hidden": label ? null : "true", role: label ? "img" : null, "aria-label": label ? who.name : null, style: { "--hue": String(hueOf(who.id || who.name)) } }, initials(who.name));
   const kept = pictures.get(`${who.id}\n${who.photo}`);

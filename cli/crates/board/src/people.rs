@@ -11,7 +11,8 @@ pub struct Person {
     pub alone: bool,
 }
 
-const ADMIN: [&str; 29] = [
+const ADMIN: [&str; 30] = [
+    crate::everyone::TAKES,
     "GET /api/server/version",
     "PUT /api/server/version",
     "POST /api/server/update",
@@ -93,6 +94,11 @@ fn needed(route: &str) -> Role {
     }
 }
 
+pub fn owner_of(card: &Card) -> Option<&str> {
+    let owner = card.0.get("owner").filter(|owner| holds(Some(owner)))?;
+    Some(text(owner, "id"))
+}
+
 impl Person {
     pub fn server() -> Person {
         Person {
@@ -121,15 +127,25 @@ impl Person {
     }
 
     pub fn sees(&self, card: &Card) -> bool {
-        let owner = card.0.get("owner").filter(|owner| holds(Some(owner)));
-        !self.alone || owner.is_none_or(|owner| text(owner, "id") == self.id)
+        !self.alone || owner_of(card).is_none_or(|owner| owner == self.id)
     }
 
-    pub fn takes(&self, card: &mut Card) {
-        let owner = card.0.get("owner").filter(|owner| holds(Some(owner)));
-        if owner.is_some_and(|owner| text(owner, "id") != self.id) {
-            return;
+    pub fn acts_on(&self, card: &Card, gone: Option<&str>) -> bool {
+        let Some(owner) = owner_of(card) else {
+            return true;
+        };
+        owner == self.id || (self.is_at_least(Role::Admin) && gone == Some(owner))
+    }
+
+    pub fn claims(&self, card: &mut Card, gone: Option<&str>) -> bool {
+        let may = self.acts_on(card, gone);
+        if may && self.is_at_least(Role::Operator) {
+            self.owns(card);
         }
+        may
+    }
+
+    pub fn owns(&self, card: &mut Card) {
         let named = vec![
             ("id", string(&self.id)),
             ("name", string(&self.name)),

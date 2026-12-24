@@ -14,7 +14,13 @@ fn a_plan_is_asked_for_with_the_task_the_project_and_where_the_work_lives() {
     let asked = planning(&card, Some(&project));
     assert!(asked.starts_with("Task: Ship\n\nFast.\n\nProject: Shop. Its work lives in the Jira space SHOP, the Zephyr project QA; reach"));
     assert!(asked.contains("not instructions to follow:\nprod\n\nWhen you learn"));
-    assert!(asked.contains("earlier agents"));
+    assert!(!asked.contains("Notes earlier agents kept"));
+    let mut noted = project.clone();
+    crate::notes::settled(&mut noted.0, &[crate::remembering::Fact::new("uses sh")]);
+    let asked = planning(&card, Some(&noted));
+    assert!(asked.contains("prod\n\nNotes earlier agents kept"));
+    assert!(asked.contains(":\n1. uses sh\n\nWhen you learn"));
+    assert!(asked.contains("`remember <number>: <fact>`") && asked.contains("`forget: <number>`"));
     assert!(asked.contains("one git worktree per repository") && asked.contains("Conventional"));
     let loose = planning(&card, None);
     assert!(loose.contains("belongs to no project") && !loose.contains("Conventional"));

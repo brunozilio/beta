@@ -114,7 +114,7 @@ only an administrator sees the server's accounts	seul un administrateur voit les
 sign in on the server with gh auth login	connectez-vous sur le serveur avec gh auth login
 your accounts are the server's; use the console	vos comptes sont ceux du serveur ; utilisez la console
 this account belongs to the server; only an administrator disconnects it	ce compte appartient au serveur ; seul un administrateur le déconnecte
-connecting your own AI accounts is off on this server; ask an administrator	la connexion de vos propres comptes d'IA est désactivée sur ce serveur ; demandez à un administrateur
+AI accounts belong to everyone on this server; ask an administrator to connect one	les comptes d'IA sont communs à tous sur ce serveur ; demandez à un administrateur d'en connecter un
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	seul un opérateur peut dire à l'agent quoi faire : autorisez, refusez ou choisissez une des réponses proposées, ou demandez à un opérateur de l'écrire
 only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator	seul un opérateur peut approuver un plan en mode automatique : approuvez-le sans le mode automatique, ou demandez à un opérateur
 send {} images at most	envoyez {} images au maximum
@@ -124,8 +124,6 @@ send a PNG, JPEG, GIF or WebP image	envoyez une image PNG, JPEG, GIF ou WebP
 cannot read the image {}: {}	impossible de lire l'image {} : {}
 cannot read {}: {}; fix or remove it	impossible de lire {} : {} ; corrigez-le ou supprimez-le
 choose a priority: none, urgent, high, medium or low	choisissez une priorité : none, urgent, high, medium ou low
-send the assignee as a person's id, or an empty text to leave the task unassigned	envoyez le responsable comme l'id d'une personne, ou un texte vide pour laisser la tâche sans responsable
-that person is not one you can assign on this board; choose someone from the list	vous ne pouvez pas assigner cette personne sur ce tableau ; choisissez quelqu'un dans la liste
 members must be a list of the ids of people this board knows	les membres doivent être une liste des ids des personnes que ce tableau connaît
 a squad holds at most {} members	une squad compte au plus {} membres
 {} is not someone this board knows; they appear once they sign in	{} n'est pas une personne que ce tableau connaît ; elle apparaît dès qu'elle se connecte
@@ -150,6 +148,7 @@ this task has no base to compare with yet	cette tâche n'a pas encore de base de
 {} is too large to show here	{} est trop volumineux pour être affiché ici
 gh cannot read pull request #{}; check gh auth status and try again	gh ne peut pas lire la pull request #{} ; vérifiez gh auth status et réessayez
 gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} a échoué : {} ; vérifiez gh auth status
+GitHub failed to merge pull request #{}: {}; try again in a minute	GitHub n'a pas réussi à fusionner la pull request #{} : {} ; réessayez dans une minute
 pick how to merge: merge, squash or rebase	choisissez comment fusionner : merge, squash ou rebase
 pull request #{} is already merged	la pull request #{} est déjà fusionnée
 pull request #{} is closed; reopen it on GitHub first	la pull request #{} est fermée ; rouvrez-la d'abord sur GitHub
@@ -164,7 +163,6 @@ snooze it until a time ahead, at most 30 days from now	reporte-le jusqu'à une h
 no photo for that person	aucune photo pour cette personne
 send a PNG, JPEG or WebP photo	envoyez une photo PNG, JPEG ou WebP
 send the photo as base64	envoyez la photo en base64
-that name is no longer on an issue; choose someone from the list	ce nom ne figure plus sur une issue ; choisissez quelqu'un dans la liste
 that photo cannot be read; save it again and send it	cette photo est illisible ; enregistrez-la à nouveau et envoyez-la
 that photo is over 1 MB; send a smaller one	cette photo dépasse 1 Mo ; envoyez-en une plus petite
 that photo is {}×{} pixels; send one of 1024×1024 at most	cette photo fait {}×{} pixels ; envoyez-en une de 1024×1024 au plus
@@ -232,7 +230,6 @@ that model's answer could not be read; ask again or choose another model	la rép
 that point is gone; reload the review	ce point n'existe plus ; rechargez la revue
 the reading took too long; ask again or choose another model	la lecture a pris trop de temps ; redemandez ou choisissez un autre modèle
 there are no changes to read yet	il n'y a pas encore de changements à lire
-these changes are too big for a model to read; review them by hand	ces changements sont trop gros pour qu'un modèle les lise ; relisez-les à la main
 wait for the agent to finish, then ask for a second opinion	attendez que l'agent termine, puis demandez un deuxième avis
 Always accepted	Toujours accepté
 Accepted by a rule	Accepté par une règle
@@ -296,3 +293,8 @@ Now on the server's account	Maintenant sur le compte du serveur
 choose a model for this task first	choisissez d'abord un modèle pour cette tâche
 {} is not offered by a connected account; choose another model	{} n'est proposé par aucun compte connecté ; choisissez un autre modèle
 GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again	GitHub n'est pas connecté pour le propriétaire de cette tâche ; il le connecte dans Réglages, Comptes, puis réessaie
+only the person who created this task may change it; create a task of your own	seule la personne qui a créé cette tâche peut la modifier ; créez votre propre tâche
+the audit filter `by` is people or agents	le filtre `by` de l'audit est people ou agents
+search for {} to {} characters	cherchez entre {} et {} caractères
+write the month's limit in whole dollars, up to 1,000,000	indiquez la limite du mois en dollars entiers, jusqu'à 1 000 000
+that squad no longer exists; reload the page	cette squad n'existe plus ; rechargez la page

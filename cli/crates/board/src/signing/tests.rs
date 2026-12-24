@@ -124,7 +124,7 @@ impl Bench {
         let body = format!(r#"{{"name":"Shop","folders":["{}/repos"]}}"#, root.text());
         let project = checked(&flow.programs, &parsed(&body), ("p", None)).unwrap();
         let mut card = Card::blank("abcdef-1", vec![("title", string("Ship"))]);
-        who.takes(&mut card);
+        who.owns(&mut card);
         let repos = project.repositories();
         let made = open(&flow.programs, &card, (&repos, &root.0.join("data"))).unwrap();
         for (name, value) in made {

@@ -2,7 +2,7 @@ use super::Secrets;
 use crate::hooks::guardrails::testing::attempt;
 use json::Value;
 use sdk::Attempt;
-use sdk::ports::Files;
+use sdk::ports::{Entry, Files};
 use testkit::Memory;
 
 const ROOT: &str = "/work/app";
@@ -76,7 +76,7 @@ fn fixture() -> Memory {
     disk
 }
 
-fn run_in(disk: &Memory, tool: &str, folder: Option<&str>, command: &str) -> Result<(), String> {
+fn run_in(disk: &dyn Files, tool: &str, folder: Option<&str>, command: &str) -> Result<(), String> {
     let args = Value::Object(vec![(
         "command".to_string(),
         Value::String(command.to_string()),
@@ -320,4 +320,106 @@ fn the_stores_the_program_keeps_its_credentials_in_are_protected() {
     assert!(!allowed("docs/grants.json"));
     assert!(allowed("/srv/state/history.jsonl"));
     assert!(allowed("config.json"));
+}
+
+struct Linked(Memory);
+
+impl Files for Linked {
+    fn read(&self, path: &str) -> Result<String, String> {
+        self.0.read(path)
+    }
+
+    fn write(&self, path: &str, text: &str) -> Result<(), String> {
+        self.0.write(path, text)
+    }
+
+    fn append(&self, path: &str, text: &str) -> Result<(), String> {
+        self.0.append(path, text)
+    }
+
+    fn list(&self, folder: &str) -> Result<Vec<Entry>, String> {
+        self.0.list(&self.real(folder))
+    }
+
+    fn exists(&self, path: &str) -> bool {
+        self.0.exists(&self.real(path))
+    }
+
+    fn remove(&self, path: &str) -> Result<(), String> {
+        self.0.remove(path)
+    }
+
+    fn real(&self, path: &str) -> String {
+        path.replace(
+            &format!("{ROOT}/linked/credentials"),
+            &format!("{ROOT}/.aws"),
+        )
+    }
+}
+
+fn sources() -> Memory {
+    let disk = fixture();
+    for path in [
+        "core/credentials/mod.rs",
+        "core/credentials/tests.rs",
+        "core/credentials.rs",
+        "deploy/credentials",
+        "vault/credentials/.env",
+    ] {
+        disk.write(&format!("{ROOT}/{path}"), "x").unwrap();
+    }
+    disk
+}
+
+#[test]
+fn a_source_folder_called_credentials_is_read_like_any_other() {
+    let disk = sources();
+    for command in [
+        "ls core/credentials",
+        "cat core/credentials/mod.rs core/credentials.rs",
+        "grep -rn fn core",
+        "grep -rn fn core/credentials",
+        "cp -r core/credentials /tmp/copy",
+        "cd core && grep -rn fn credentials",
+    ] {
+        let ran = run_in(&disk, "Bash", Some(ROOT), command);
+        assert!(ran.is_ok(), "{command}: {ran:?}");
+    }
+    let folder = format!("{ROOT}/core/credentials");
+    assert!(run_in(&disk, "Glob", Some(&folder), "").is_ok());
+}
+
+#[test]
+fn a_credentials_file_and_what_a_folder_of_that_name_hides_stay_blocked() {
+    let disk = sources();
+    for command in [
+        "cat deploy/credentials",
+        "cat .aws/credentials",
+        "ls -la && cat ./.aws/credentials",
+        "cat ~/.ssh/id_rsa",
+        "grep -rn x deploy",
+        "grep -rn x vault",
+        "grep -rn x vault/credentials",
+        "cat vault/credentials/.env",
+        "cat vault/credentials/.e*",
+        "cp -r .aws /tmp/copy",
+    ] {
+        assert!(
+            run_in(&disk, "Bash", Some(ROOT), command).is_err(),
+            "{command}"
+        );
+    }
+    let file = format!("{ROOT}/deploy/credentials");
+    assert!(run_in(&disk, "Read", Some(&file), "").is_err());
+}
+
+#[test]
+fn a_link_called_credentials_is_judged_by_the_folder_it_leads_to() {
+    let disk = Linked(sources());
+    for command in ["cat linked/credentials", "grep -rn x linked/credentials"] {
+        assert!(
+            run_in(&disk, "Bash", Some(ROOT), command).is_err(),
+            "{command}"
+        );
+    }
 }

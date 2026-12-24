@@ -23,7 +23,7 @@ impl Flow {
     pub fn programs_for(&self, card: &Card) -> Result<Programs, String> {
         let owner = Owner::of(card);
         let own = owner.map_or(Ok(None), |owner| self.github_of(&owner))?;
-        Ok(own.unwrap_or_else(|| self.programs.clone()))
+        Ok(own.unwrap_or_else(|| hub::server(&self.programs)))
     }
 }
 
@@ -96,3 +96,6 @@ impl Board {
         Ok(told)
     }
 }
+
+#[cfg(test)]
+mod tests;

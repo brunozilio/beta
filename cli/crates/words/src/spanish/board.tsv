@@ -36,7 +36,6 @@ Command copied	Comando copiado
 Commands	Comandos
 Comments ({})	Comentarios ({})
 Connect	Conectar
-Connect their own AI accounts	Conectar sus propias cuentas de IA
 Connect their own tools	Conectar sus propias herramientas
 Console	Consola
 Containers could not be read	No se pudieron leer los contenedores
@@ -55,6 +54,9 @@ Discard unsaved changes?	¿Descartar los cambios sin guardar?
 Disconnect	Desconectar
 Disk	Disco
 Disk could not be read	No se pudo leer el disco
+Waiting for disk space	Esperando espacio en disco
+Tasks wait for disk space	Las tareas esperan espacio en disco
+cleared the build files of	limpió la compilación de
 Don't wait	No esperar
 Done|button	Listo
 Done|column	Hecho
@@ -310,11 +312,7 @@ High|priority	Alta
 Medium|priority	Media
 Low|priority	Baja
 Priority: {}	Prioridad: {}
-Assignee: {}	Responsable: {}
-No assignee	Sin responsable
-Assign to…	Asignar a…
 Change priority…	Cambiar prioridad…
-Assign	Asignar
 Priority	Prioridad
 modified	modificado
 renamed	renombrado
@@ -475,7 +473,6 @@ Stopped {}	Detenido: {}
 Task created in {}	Tarea creada en {}
 Task created	Tarea creada
 Agents	Agentes
-Team members	Miembros del equipo
 Moved to {}	Movida a {}
 Allowed	Permitido
 Always allowed	Permitido siempre
@@ -543,9 +540,7 @@ Hide notes	Ocultar las notas
 Captured by {}	Capturado por {}
 Model and effort	Modelo y esfuerzo
 Model and effort: {}	Modelo y esfuerzo: {}
-AI providers: off on this server	Proveedores de IA: desactivados en este servidor
 Connectors: off on this server	Conectores: desactivados en este servidor
-Off on this server	Desactivado en este servidor
 Add group	Añadir grupo
 Client ID	ID de cliente
 Client secret	Secreto de cliente
@@ -641,13 +636,12 @@ Ignored	Ignorado
 In the notes	En las notas
 Model for the second opinion	Modelo de la segunda opinión
 Reading the changes…	Leyendo los cambios…
+Reading part {} of {}…	Leyendo la parte {} de {}…
 Second opinion	Segunda opinión
 Second opinion ready	Segunda opinión lista
-{} file too big to read	{} archivo demasiado grande para leer
-{} files too big to read	{} archivos demasiado grandes para leer
 {} point fell outside the changes	{} punto quedó fuera de los cambios
 {} points fell outside the changes	{} puntos quedaron fuera de los cambios
-Here {}, usually {}	Aquí hace {}, normal: {}
+Idle for {}	Parado hace {}
 {} left|one	queda {}
 {} left	quedan {}
 Conversation	Conversación
@@ -757,7 +751,6 @@ The Chrome extension has an update	La extensión de Chrome tiene una actualizaci
 To think	Para pensar
 To work	Para trabajar
 Turn off company sign-in	Desactivar el acceso de la empresa
-Use everyone's accounts	Usar las cuentas de todos
 Which service?	¿Qué servicio?
 Who may use it	Quién puede usarla
 Whole record	Registro completo
@@ -1047,9 +1040,6 @@ Manage the server	Administrar el servidor
 connected an app	conectó una aplicación
 disconnected an app	desconectó una aplicación
 Review|verb	Revisar
-Saved to memory	Guardó en la memoria
-Updated in memory	Actualizó la memoria
-Removed from memory	Quitó de la memoria
 Fix all	Corregir todo
 sent every finding to be fixed	envió todos los hallazgos para corregir
 Approve and open PR	Aprobar y abrir PR
@@ -1132,3 +1122,26 @@ Choose another model	Elegir otro modelo
 Now on the server's {} account	Ahora en la cuenta {} del servidor
 {} open task uses it	{} tarea abierta la usa
 {} open tasks use it	{} tareas abiertas la usan
+Attempts	Intentos
+Done by	Hecho por
+Everything	Todo
+Investigate in another task	Investigar en otra tarea
+Investigate: {}	Investigar: {}
+Same error {} time	El mismo error {} vez
+Same error {} times	El mismo error {} veces
+Task	Tarea
+{} not found	{} no encontrado
+Conversations	Conversaciones
+Use everyone's tools	Usar las herramientas de todos
+Only {} may change this task	Solo {} puede cambiar esta tarea
+Take over task	Asumir tarea
+took over the task	asumió la tarea
+Off on this server	Desactivado en este servidor
+{} of {} this month	{} de {} este mes
+{} this month	{} este mes
+{} reached the month's limit	{} llegó al límite del mes
+{} used {}% of the month's limit	{} usó el {}% del límite del mes
+Who used it	Quién lo usó
+Usage limit	Límite de uso
+per month	al mes
+Nobody	Nadie

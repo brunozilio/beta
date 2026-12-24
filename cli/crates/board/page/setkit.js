@@ -77,8 +77,8 @@ export function nearLimit(used) {
   return shareOf(used) >= HIGH;
 }
 
-export function meter(used, tag = "i.set-meter") {
-  return h(tag, { "aria-hidden": "true" }, h(`b${nearLimit(used) ? ".high" : ""}`, { style: { width: `${Math.max(2, shareOf(used))}%` } }));
+export function meter(used, tag = "i.set-meter", high = nearLimit(used)) {
+  return h(tag, { "aria-hidden": "true" }, h(`b${high ? ".high" : ""}`, { style: { width: `${Math.max(2, shareOf(used))}%` } }));
 }
 
 export function broken(text, again) {

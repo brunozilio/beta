@@ -14,7 +14,7 @@ export function blocksOf(lines, size = BLOCK) {
 }
 
 function face(entry, known) {
-  if (entry.own || ["agent", "server", "daemon"].includes(entry.who)) return h("img.au-face", { src: LOGO, alt: "" });
+  if (entry.own || entry.agent || ["agent", "server", "daemon"].includes(entry.who)) return h("img.au-face", { src: LOGO, alt: "" });
   return avatar({ id: entry.who, name: entry.name || entry.who || "—" }, { tag: "span.avatar.au-face", people: known.people() });
 }
 

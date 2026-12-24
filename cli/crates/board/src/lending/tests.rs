@@ -26,7 +26,7 @@ fn a_session_runs_with_the_accounts_of_whoever_opens_it() {
     let all = lends(&home.0, Vec::new(), &person(Role::Operator)).unwrap();
     let told = parsed(&found(&all, &variable()).unwrap());
     assert_eq!(told.get("id").and_then(Value::as_str), Some("ana"));
-    assert_eq!(told.get("providers"), Some(&Value::Bool(true)));
+    assert_eq!(told.get("tools"), Some(&Value::Bool(true)));
     assert!(found(&all, "GH_CONFIG_DIR").is_none());
     assert_eq!(
         lends(&home.0, Vec::new(), &person(Role::Owner)),

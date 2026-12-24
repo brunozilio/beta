@@ -4,7 +4,7 @@
 
 .panel { --dock-room: 48px; }
 .panel:has(> .dock-wrap) { position: relative; --dock-room: calc(148px + var(--plan-bar, 0px) + var(--chips, 0px)); }
-.cannot-drive .panel:has(> .dock-wrap) { --dock-room: calc(48px + var(--plan-bar, 0px)); }
+:is(.cannot-drive, .reads-only) .panel:has(> .dock-wrap) { --dock-room: calc(48px + var(--plan-bar, 0px)); }
 .dock-wrap {
   --dock-shade: rgba(0, 0, 0, 0.3);
   --dock-box: min(clamp(360px, 100% - 640px, 680px), 100% - var(--dock-before, 0px) - var(--dock-after, 0px) - 24px);
@@ -23,8 +23,8 @@
 }
 .panel:has(.view-pane:not(.narrow) .pane-view:not([hidden]) > .changes[hidden]) .dock-wrap { --dock-box: min(680px, 100% - var(--dock-before, 0px) - var(--dock-after, 0px) - 24px); }
 [data-theme="light"] .dock-wrap { --dock-shade: rgba(0, 0, 0, 0.07); }
-.cannot-drive .dock-wrap:not(:has(.plan-bar)), .cannot-drive .dock-context, .cannot-drive .dock > :not(.plan-slot) { display: none; }
-.cannot-drive .plan-bar { margin-bottom: -6px; border-bottom: 0; }
+:is(.cannot-drive, .reads-only) .dock-wrap:not(:has(.plan-bar)), :is(.cannot-drive, .reads-only) .dock-context, :is(.cannot-drive, .reads-only) .dock > :not(.plan-slot) { display: none; }
+:is(.cannot-drive, .reads-only) .plan-bar { margin-bottom: -6px; border-bottom: 0; }
 @media (max-width: 700px) { .dock-wrap { width: 100%; padding: 20px 12px 12px; mask-image: none; } }
 
 .dock-context { display: flex; justify-content: flex-end; gap: 6px; padding: 0 4px 6px; }
@@ -279,3 +279,8 @@
 @media (prefers-reduced-motion: reduce) {
   .grid-dot::before { transition: none; }
 }
+.dock-limit { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 4px 8px; font-size: var(--type-meta); color: var(--wait); }
+.dock-limit[hidden] { display: none; }
+.dock-limit .icon { flex: none; width: 16px; height: 16px; }
+.dock-limit small { margin-left: auto; flex: none; font-size: inherit; color: var(--text-3); font-variant-numeric: tabular-nums; }
+:is(.cannot-drive, .reads-only) .dock-limit { display: none; }

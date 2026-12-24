@@ -96,7 +96,7 @@ export function mountHome(box, ctx) {
   paint();
   if (state.may.manage) {
     fill(people, "/api/people", team);
-    fill(acts, "/api/audit?q=&people=1", latest);
+    fill(acts, "/api/audit?q=&by=people", latest);
   }
   const quiet = ctx.pulse.hear(paint);
   return { destroy: () => ((gone = true), quiet()) };

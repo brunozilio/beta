@@ -25,6 +25,7 @@ const ACTS = {
   "access passkey remove": () => t("removed the passkeys of"),
   "access remove": () => t("removed the person"),
   "permissions change": () => t("changed what everyone may do"),
+  "build clear": () => t("cleared the build files of"),
   "limit change": () => t("changed how many tasks run at once"),
   "update change": () => t("changed when the server updates"),
   "update start": () => t("started an update"),
@@ -119,6 +120,7 @@ const ACTS = {
   "agent message": () => t("wrote to an agent"),
   "agent stop": () => t("stopped an agent"),
   "job stop": () => t("stopped a background command"),
+  "task take over": () => t("took over the task"),
   "task fix": () => t("asked to fix the pull request"),
   "task title": () => t("named the task"),
   "task priority": () => t("suggested the task's priority"),
@@ -244,4 +246,12 @@ export function folded(lines, last = null) {
 export function groupText(entries) {
   const names = [...new Set(entries.map((entry) => knownAct(entry.did) || entry.did))];
   return names.slice(0, 2).join(" · ") + (names.length > 2 ? " …" : "");
+}
+
+const FOLDER = /\/tasks\/task-([0-9a-f]{6})(?:\/|$)/;
+
+export function workedCard(cards, session, folder) {
+  const own = session && cards.find((card) => card.session === session);
+  const start = folder.match(FOLDER)?.[1];
+  return own || (start && cards.find((card) => card.id.startsWith(start))) || undefined;
 }

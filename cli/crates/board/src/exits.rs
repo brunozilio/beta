@@ -6,7 +6,7 @@ use crate::value::{cut, set, string, text};
 use json::Value;
 use sdk::cut::wrong;
 use toolbox::ansi::strip;
-use toolbox::shell::{Quiet, quiet};
+use toolbox::shell::{Quiet, missing, quiet};
 
 const LONGEST: usize = 300;
 
@@ -43,8 +43,23 @@ fn told(item: &mut Value, status: i64, (command, printed): (&str, &str)) -> bool
     false
 }
 
+fn missed(item: &mut Value) {
+    let command = item.get("input").map_or("", |input| text(input, "command"));
+    let printed = strip(text(item, "output"));
+    let name = missing(command, &printed).map(str::to_string);
+    if let Some(name) = name {
+        set(item, "missing", string(name));
+    }
+}
+
 pub fn judge(item: &mut Value) {
-    if text(item, "name") != "Bash" || text(item, "status") != "failed" {
+    if text(item, "name") != "Bash" {
+        return;
+    }
+    if text(item, "status") == "done" && item.get("missing").is_none() {
+        return missed(item);
+    }
+    if text(item, "status") != "failed" {
         return;
     }
     let output = text(item, "output").to_string();

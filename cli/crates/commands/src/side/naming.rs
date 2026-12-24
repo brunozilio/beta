@@ -15,6 +15,7 @@ const KIND: &str = "kind";
 pub struct About {
     pub project: String,
     pub repositories: Vec<String>,
+    pub taken: Vec<String>,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -37,14 +38,18 @@ impl Asked {
         let Some(person) = line("person") else {
             return plain();
         };
-        let named = value.get("repositories").and_then(Value::as_array);
-        let named = named.into_iter().flatten().filter_map(Value::as_str);
+        let all = |name: &str| {
+            let named = value.get(name).and_then(Value::as_array);
+            let named = named.into_iter().flatten().filter_map(Value::as_str);
+            named.map(str::to_string).collect()
+        };
         Asked {
             person: person.to_string(),
             agent: line("agent").unwrap_or_default().to_string(),
             about: About {
                 project: line("project").unwrap_or_default().to_string(),
-                repositories: named.map(str::to_string).collect(),
+                repositories: all("repositories"),
+                taken: all("taken"),
             },
         }
     }
@@ -68,6 +73,7 @@ fn seen(about: &About, session: &str) -> String {
     let known = [
         ("project", about.project.clone()),
         ("repositories", about.repositories.join(", ")),
+        ("titles already taken", about.taken.join("; ")),
     ];
     let known = known.iter().filter(|(_, names)| !names.trim().is_empty());
     let known: Vec<String> = known

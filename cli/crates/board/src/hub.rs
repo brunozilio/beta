@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 mod lent;
 mod repos;
 
-pub use lent::environment;
+pub use lent::{environment, server};
 pub use repos::{clone, holds_in, listed, managed, shelf};
 
 const FOLDER: &str = "gh";

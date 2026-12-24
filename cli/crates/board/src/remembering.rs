@@ -1,24 +1,40 @@
 use crate::threads::Reply;
 use crate::value::cut;
 
-const MARK: &str = "remember:";
+const REMEMBER: &str = "remember";
+const FORGET: &str = "forget";
 const NOTE: &str = "note-";
 const ID: usize = 64;
 const LONGEST: usize = 500;
 const FENCES: [&str; 2] = ["```", "~~~"];
 
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Fact {
+    pub note: Option<u64>,
+    pub text: String,
+}
+
+impl Fact {
+    pub fn new(words: &str) -> Fact {
+        Fact {
+            note: None,
+            text: words.to_string(),
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct Passed {
     pub shown: String,
     pub held: String,
-    pub facts: Vec<String>,
+    pub facts: Vec<Fact>,
     pub replies: Vec<Reply>,
 }
 
 impl Passed {
     fn takes(&mut self, line: &str) -> bool {
-        if let Some(fact) = fact(line) {
-            noted(&mut self.facts, fact);
+        if let Some(facts) = facts(line) {
+            noted(&mut self.facts, facts);
             return true;
         }
         let reply = reply(line);
@@ -33,11 +49,28 @@ fn bare(line: &str) -> &str {
     line.strip_prefix(['-', '*']).unwrap_or(line).trim_start()
 }
 
-pub fn fact(line: &str) -> Option<String> {
-    let bare = bare(line);
-    let head = bare.get(..MARK.len())?;
-    head.eq_ignore_ascii_case(MARK)
-        .then(|| cut(bare[head.len()..].trim(), LONGEST))
+fn numbers(words: &str) -> Option<Vec<u64>> {
+    let named = words.split([',', ' ']).filter(|each| !each.is_empty());
+    let named: Option<Vec<u64>> = named.map(|each| each.parse().ok()).collect();
+    named.filter(|named| !named.is_empty())
+}
+
+pub fn facts(line: &str) -> Option<Vec<Fact>> {
+    let (head, words) = bare(line).split_once(':')?;
+    let head = head.trim().to_ascii_lowercase();
+    if head == FORGET {
+        let forgets = |note| Fact {
+            note: Some(note),
+            text: String::new(),
+        };
+        return Some(numbers(words)?.into_iter().map(forgets).collect());
+    }
+    let note = match head.strip_prefix(REMEMBER)?.trim() {
+        "" => None,
+        note => Some(note.parse().ok()?),
+    };
+    let text = cut(words.trim(), LONGEST);
+    Some(vec![Fact { note, text }])
 }
 
 pub fn reply(line: &str) -> Option<Reply> {
@@ -57,7 +90,14 @@ fn may(line: &str) -> bool {
     let bare = bare(line).to_ascii_lowercase();
     let bare = bare.trim_start_matches('`');
     let begins = |mark: &str| mark.starts_with(bare) || bare.starts_with(mark);
-    begins(MARK) || begins(NOTE)
+    let numbered = |mark: &str| {
+        let rest = bare.strip_prefix(mark);
+        let rest = rest
+            .map(|rest| rest.trim_start_matches(|each: char| each == ' ' || each.is_ascii_digit()));
+        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with(':'))
+    };
+    let kept = |mark: &str| mark.starts_with(bare) || numbered(mark);
+    kept(REMEMBER) || kept(FORGET) || begins(NOTE)
 }
 
 fn fenced(words: &str) -> bool {
@@ -69,9 +109,12 @@ fn fenced(words: &str) -> bool {
     words.lines().filter(fence).count() % 2 == 1
 }
 
-pub fn noted(facts: &mut Vec<String>, fact: String) {
-    if !fact.is_empty() && !facts.contains(&fact) {
-        facts.push(fact);
+pub fn noted(facts: &mut Vec<Fact>, fresh: Vec<Fact>) {
+    for fact in fresh {
+        let says = fact.note.is_some() || !fact.text.is_empty();
+        if says && !facts.contains(&fact) {
+            facts.push(fact);
+        }
     }
 }
 
