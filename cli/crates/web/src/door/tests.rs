@@ -236,3 +236,44 @@ fn signing_out_of_other_devices_ends_only_the_person_s_own_others_and_their_code
     assert_eq!(again.inside(&there), None);
     assert!(again.inside(&here).is_some());
 }
+
+const VERIFIER: &str = "a-verifier-that-only-the-client-knows-0123456789";
+
+fn connected(door: &Door, entry: &str) -> crate::oauth::Tokens {
+    let link = crate::links::Link {
+        id: "l".to_string(),
+        client: "c".to_string(),
+        name: "Claude".to_string(),
+        scopes: vec!["see".to_string()],
+        squad: None,
+        renews: false,
+    };
+    let asked = (link, "r".to_string(), crate::oauth::challenge(VERIFIER));
+    let code = door.promise(entry, asked).unwrap().unwrap();
+    let proof = crate::oauth::Proof {
+        client: "c",
+        redirect: "r",
+        verifier: VERIFIER,
+    };
+    door.exchanged(&code, &proof).unwrap().unwrap()
+}
+
+#[test]
+fn an_app_connected_from_a_company_s_entry_outlives_it_and_ends_when_the_person_is_disabled() {
+    let on = Arc::new(AtomicBool::new(true));
+    let stands = Arc::clone(&on);
+    let door = door()
+        .0
+        .standing(Arc::new(move |_| stands.load(Ordering::SeqCst)));
+    let entry = door.admit(someone(1)).unwrap();
+    let first = connected(&door, &entry);
+    let days = |token: &str| door.left(token) / (24 * 3600);
+    assert!(days(&first.renewal) >= 89);
+    assert!(door.left(&first.access) <= 3600);
+    door.leave(&entry);
+    let second = door.renewed(&first.renewal, "c").unwrap().unwrap();
+    assert!(door.left(&second.renewal) <= 90 * 24 * 3600);
+    assert!(days(&second.renewal) >= 89);
+    on.store(false, Ordering::SeqCst);
+    assert!(door.renewed(&second.renewal, "c").unwrap().is_none());
+}
