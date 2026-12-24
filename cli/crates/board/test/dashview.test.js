@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attentionOf, busyIn, changeOf, deliveriesOf, flowOf, inSquad, seriesOf, squadsOf, valuesOf } from "../page/dashview.js";
+import { attentionOf, busyIn, changeOf, deliveriesOf, failuresOf, flowOf, inSquad, seriesOf, squadsOf, valuesOf } from "../page/dashview.js";
 import { beforeOf, costPath, dashHash, readDash, spanOf } from "../page/dashquery.js";
 import { usualOf } from "../page/stays.js";
 import { fakeDom } from "./fakedom.js";
@@ -25,33 +25,33 @@ const back = shipped("back", [["planning", day(21, 8)], ["working", day(21, 9)],
 
 test("a delivery is dated and timed from the first time it left the brief", () => {
   const [one] = deliveriesOf([plain]);
-  assert.deepEqual([one.at, one.cycle, one.back], [day(20, 13), 4 * HOUR, false]);
+  assert.deepEqual([one.at, one.cycle, one.rework, one.planning], [day(20, 13), 4 * HOUR, false, HOUR]);
 });
 
 test("a task that went back from the review to the build is a delivery that came back", () => {
   const [one] = deliveriesOf([back]);
-  assert.deepEqual([one.cycle, one.back], [8 * HOUR, true]);
+  assert.deepEqual([one.cycle, one.rework, one.regression], [8 * HOUR, true, false]);
 });
 
 test("a task reopened after it shipped counts once, on its first date, and not while it is open", () => {
   const steps = [["planning", day(18, 8)], ["done", day(18, 10)], ["working", day(20, 9)], ["done", day(20, 11)]];
   const [one, ...rest] = deliveriesOf([shipped("again", steps)]);
-  assert.deepEqual([one.at, one.cycle, one.back, rest.length], [day(18, 10), 2 * HOUR, true, 0]);
+  assert.deepEqual([one.at, one.cycle, one.regression, rest.length], [day(18, 10), 2 * HOUR, true, 0]);
   assert.deepEqual(deliveriesOf([card("open", { createdAt: day(18, 8), stays: passed(...steps.slice(0, 3)) })]), []);
 });
 
 test("an old task with half a record is a delivery with no time and no answer on coming back, and one with no date is none", () => {
   const half = card("half", { column: "done", stays: passed(["done", day(20, 9)]) });
   const cut = shipped("cut", Array.from({ length: 20 }, (_, at) => [at % 2 ? "done" : "working", day(1, 0) + at * HOUR]), { createdAt: day(1, 0) - 2 * HOUR });
-  assert.deepEqual(deliveriesOf([half]).map((each) => [each.at, each.cycle, each.back]), [[day(20, 9), null, null]]);
-  assert.deepEqual(deliveriesOf([cut]).map((each) => [each.cycle, each.back]), [[null, null]]);
+  assert.deepEqual(deliveriesOf([half]).map((each) => [each.at, each.cycle, each.rework]), [[day(20, 9), null, null]]);
+  assert.deepEqual(deliveriesOf([cut]).map((each) => [each.cycle, each.regression]), [[null, null]]);
   assert.deepEqual(deliveriesOf([card("none", { column: "done" })]), []);
   assert.equal(deliveriesOf([shipped("direct", [["backlog", day(20, 8)], ["done", day(20, 9)]])])[0].cycle, null);
 });
 
 test("a record that is full is whole when it still begins with the task, and not when what followed may be gone", () => {
   const turns = (first, rest) => [[first, day(1, 0)], ...Array.from({ length: 19 }, (_, at) => [rest[at % rest.length], day(1, 1) + at * HOUR])];
-  const told = (steps, more) => deliveriesOf([shipped("full", steps, more)]).map((each) => [each.cycle, each.back])[0];
+  const told = (steps, more) => deliveriesOf([shipped("full", steps, more)]).map((each) => [each.cycle, each.regression])[0];
   const full = turns("planning", ["done", "working"]);
   assert.deepEqual([full.length, full.at(-1)[0]], [20, "done"]);
   assert.deepEqual(told(full), [HOUR, true]);
@@ -67,34 +67,38 @@ test("an old task sent back to the brief has half a record, and one brought from
 });
 
 test("the figures of a period are its own deliveries, and an unknown price is never a zero", () => {
-  const all = deliveriesOf([plain, back]);
+  const all = { deliveries: deliveriesOf([plain, back]), failures: failuresOf([card("f", { state: "failed", items: [{ kind: "error", at: day(21, 9) }] })]) };
+  const named = ({ shipped, cycle, rework, cost, each }) => ({ shipped, cycle, rework, cost, each });
   const told = { calls: 3, cost: 9 };
-  assert.deepEqual(valuesOf(all, {}, told), { shipped: 2, cycle: 6 * HOUR, back: 0.5, cost: 9, each: 4.5 });
-  assert.deepEqual(valuesOf(all, { since: day(21), until: day(22) }, told), { shipped: 1, cycle: 8 * HOUR, back: 1, cost: 9, each: 9 });
-  assert.deepEqual(valuesOf(all, { since: day(22) }, told), { shipped: 0, cycle: null, back: null, cost: 9, each: null });
-  assert.deepEqual(valuesOf(all, {}, { calls: 2, cost: null }), { shipped: 2, cycle: 6 * HOUR, back: 0.5, cost: null, each: null });
+  assert.deepEqual(named(valuesOf(all, {}, told)), { shipped: 2, cycle: 6 * HOUR, rework: 0.5, cost: 9, each: 4.5 });
+  assert.deepEqual(named(valuesOf(all, { since: day(21), until: day(22) }, told)), { shipped: 1, cycle: 8 * HOUR, rework: 1, cost: 9, each: 9 });
+  assert.deepEqual(named(valuesOf(all, { since: day(22) }, told)), { shipped: 0, cycle: null, rework: null, cost: 9, each: null });
+  assert.deepEqual(named(valuesOf(all, {}, { calls: 2, cost: null })), { shipped: 2, cycle: 6 * HOUR, rework: 0.5, cost: null, each: null });
   assert.equal(valuesOf(all, {}, { calls: 0, cost: null }).cost, 0);
   assert.equal(valuesOf(all, {}, null).cost, null);
+  assert.equal(valuesOf(all, {}, null).resolved, 2 / 3);
+  assert.equal(valuesOf(all, { since: day(22) }, null).resolved, null);
 });
 
 test("each day has its own bar, a day with no delivery has no time, and a day with no known price has none", () => {
   const edges = [day(20), day(21), day(22), day(23)];
   const bars = [{ a: [2, 1], b: [null, 1] }, { a: [null, 5] }, {}];
-  const series = (id) => seriesOf(id, edges, deliveriesOf([plain, back]), bars);
+  const series = (id) => seriesOf(id, edges, { deliveries: deliveriesOf([plain, back]) }, { bars });
   assert.deepEqual(series("shipped"), [1, 1, 0]);
   assert.deepEqual(series("cycle"), [4 * HOUR, 8 * HOUR, null]);
-  assert.deepEqual(series("back"), [0, 1, null]);
+  assert.deepEqual(series("rework"), [0, 1, null]);
   assert.deepEqual(series("cost"), [2, null, 0]);
   assert.deepEqual(series("each"), [2, null, null]);
-  assert.equal(seriesOf("cost", edges, [], [{}]), null);
-  assert.equal(seriesOf("each", edges, [], null), null);
-  assert.deepEqual(seriesOf("shipped", edges, [], null), [0, 0, 0]);
+  assert.equal(seriesOf("cost", edges, { deliveries: [] }, { bars: [{}] }), null);
+  assert.equal(seriesOf("each", edges, { deliveries: [] }, null), null);
+  assert.equal(seriesOf("cache", edges, { deliveries: [] }, { bars }), null);
+  assert.deepEqual(seriesOf("shipped", edges, { deliveries: [] }, null), [0, 0, 0]);
 });
 
 test("a change is good or bad by what the figure means, and none when a side is unknown", () => {
   assert.deepEqual(changeOf("shipped", 34, 28), { by: 6, tone: "good" });
   assert.deepEqual(changeOf("cycle", 5, 6), { by: -1, tone: "good" });
-  assert.deepEqual(changeOf("back", 0.5, 0.25), { by: 0.25, tone: "bad" });
+  assert.deepEqual(changeOf("rework", 0.5, 0.25), { by: 0.25, tone: "bad" });
   assert.deepEqual(changeOf("cost", 9, 5), { by: 4, tone: "" });
   assert.deepEqual(changeOf("each", 5, 5), { by: 0, tone: "" });
   assert.equal(changeOf("cycle", null, 5), null);
@@ -157,7 +161,7 @@ test("the filters live in the address and come back from it, a wrong one left ou
   const filter = readDash("#/dashboard?squad=pay&when=30&day=2026-12-20&show=cost");
   assert.deepEqual(filter, { squad: "pay", when: "30", day: "2026-12-20", show: "cost" });
   assert.deepEqual(readDash(dashHash(filter)), filter);
-  assert.deepEqual(readDash("#/dashboard?when=soon&day=x&show=people"), { squad: "", when: "7", day: "", show: "shipped" });
+  assert.deepEqual(readDash("#/dashboard?when=soon&day=x&show=people"), { squad: "", when: "7", day: "", show: "cache" });
   assert.equal(dashHash(readDash("#/dashboard")), "#/dashboard");
 });
 
@@ -175,4 +179,5 @@ test("a period is compared with as long a time just before it, up to the same ho
 test("the cost is asked for tasks only, for a squad and a time", () => {
   assert.equal(costPath("", {}), "/api/usage?tasks=1");
   assert.equal(costPath("pay", { since: 5, until: 9 }, [1, 2]), "/api/usage?tasks=1&squad=pay&since=5&until=9&edges=1%2C2");
+  assert.equal(costPath("", {}, [], true), "/api/usage?tasks=1&work=1");
 });

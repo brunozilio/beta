@@ -40,8 +40,9 @@ export function monthOf(now) {
   return { since: new Date(day.getFullYear(), day.getMonth(), 1).getTime() };
 }
 
-export function costPath(squad, { since, until }, edges = []) {
+export function costPath(squad, { since, until }, edges = [], work = false) {
   const query = new URLSearchParams({ tasks: "1" });
+  if (work) query.set("work", "1");
   if (squad) query.set("squad", squad);
   if (since !== undefined) query.set("since", String(Math.max(0, since)));
   if (until !== undefined) query.set("until", String(Math.max(0, until)));

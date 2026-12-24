@@ -16,6 +16,7 @@ fn row(at: i64, tie: Tie, (who, account, model): (&str, &str, &str), cost: Optio
             tokens: 10.0,
             cost,
             credits: None,
+            ..Sum::default()
         },
     }
 }

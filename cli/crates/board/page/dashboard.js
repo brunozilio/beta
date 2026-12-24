@@ -1,9 +1,9 @@
 import { api, open, state } from "./app.js";
 import { dateOf, edgesOf, measured, periodName, sliceOf, spanName } from "./auditquery.js";
 import { squadBadge } from "./avatar.js";
-import { attention, flow, kindOf, rowOf, SHOWN, squads, tiles } from "./dashparts.js";
+import { attention, flow, kindOf, rowOf, SHOWN, squads, tiles, TITLES } from "./dashparts.js";
 import { beforeOf, costPath, dashHash, monthOf, readDash, spanOf } from "./dashquery.js";
-import { attentionOf, changeOf, deliveriesOf, flowOf, inSquad, METRICS, seriesOf, squadName, squadsOf, valuesOf } from "./dashview.js";
+import { attentionOf, changeOf, deliveriesOf, failuresOf, flowOf, GROUPS, inSquad, METRICS, seriesOf, squadName, squadsOf, valuesOf } from "./dashview.js";
 import { h, replace } from "./dom.js";
 import { chip, periodMenu } from "./filterchips.js";
 import { openMenu } from "./menu.js";
@@ -43,7 +43,7 @@ export function mountDashboard(root) {
   let busy = false;
 
   const chips = h("div.au-chips", { role: "group", "aria-label": t("Filters") });
-  const [moving, waiting, figures, teams] = ["div", "div", "div", "div"].map((tag) => h(tag));
+  const [moving, waiting, teams] = ["div", "div", "div"].map((tag) => h(tag));
   const chart = usageChart((at) => choose({ day: at < 0 ? "" : dateOf(edges[at]) }));
   const part = (name, ...inside) => h("section", { "aria-label": name }, h("h2.ug-name", {}, name), inside);
   const body = h("div.dash-body", {}, waitingLines(6));
@@ -51,7 +51,11 @@ export function mountDashboard(root) {
 
   const paintFlow = painter(moving, flow);
   const paintWaiting = painter(waiting, (told) => attention(told, { go: (id) => open({ name: "card", id }), more }));
-  const paintTiles = painter(figures, (told) => tiles(told, { pick: (show) => choose({ show }), again: () => load() }));
+  const groups = Object.keys(GROUPS).map((id) => {
+    const figures = h("div");
+    const acts = { pick: (show) => choose({ show }), again: () => load() };
+    return { id, box: h("div.dash-results", {}, figures), paint: painter(figures, (told) => tiles(id, told, acts)) };
+  });
   const paintSquads = painter(teams, (told) => squads(told, (squad) => choose({ squad })));
   const paintChart = onChange(({ show, series, chosen }) => chart.show(edges, { parts: [{ id: show, look: "hue-0" }], bars: series.map((each) => [each]) }, { chosen, nameOf: () => kindOf(show).name(), kind: kindOf(show) }));
 
@@ -94,21 +98,26 @@ export function mountDashboard(root) {
     chip("when", t("Period"), when, (anchor) => periodMenu(chips, anchor, { when: filter.when, choose, search: true, placeholder: t("Search…"), empty: t("No matches") }), null),
   ]);
 
-  function paintResults(deliveries, { told, earlier, failed }, now) {
+  function paintResults(tasks, { told, earlier, failed }, now) {
     const span = spanOf(filter, edges, now);
     const before = beforeOf(span, now);
-    const values = valuesOf(deliveries, span, told);
-    const former = before ? valuesOf(deliveries, before, earlier) : {};
+    const work = told?.work?.total || null;
+    const values = valuesOf(tasks, span, told, work);
+    const former = before ? valuesOf(tasks, before, earlier, earlier?.work?.total) : {};
     const slice = sliceOf(filter, edges);
-    const series = seriesOf(filter.show, edges, deliveries, held.bars === barsKey() ? held.told.bars : null) || edges.slice(1).map(() => null);
-    paintTiles({
+    const series = seriesOf(filter.show, edges, tasks, held.bars === barsKey() ? held.told : null) || edges.slice(1).map(() => null);
+    const shown = {
       values,
+      work,
       changes: Object.fromEntries(METRICS.map((metric) => [metric, changeOf(metric, values[metric], former[metric])])),
-      days: before?.days || 0,
       show: filter.show,
       charted: edges.length > 0,
       cost: { loading: !told && !failed, failed, unpriced: told?.unpriced || 0, partial: Boolean(told && !told.whole), alike: [told, earlier].every((each) => each?.whole && !each.unpriced) },
-    });
+    };
+    for (const { id, box, paint: draw } of groups) {
+      draw(shown);
+      if (GROUPS[id].includes(filter.show) && chart.element.parentNode !== box) box.append(chart.element);
+    }
     chart.element.hidden = !edges.length;
     if (edges.length) paintChart({ edges, show: filter.show, series, chosen: slice ? edges.indexOf(slice.since) : -1 });
   }
@@ -120,11 +129,11 @@ export function mountDashboard(root) {
     const usual = usualOf(cards, now);
     const costs = held.span === spanKey(now) ? held : BLANK;
     const slice = sliceOf(filter, edges);
-    if (!moving.isConnected) replace(body, part(t("Now"), moving, waiting), part(t("Results"), h("div.dash-results", {}, figures, chart.element)), part(t("Squads"), teams));
+    if (!moving.isConnected) replace(body, part(t("Now"), moving, waiting), ...groups.map(({ id, box }) => part(TITLES[id](), box)), part(t("Squads"), teams));
     paintChips({ squad: filter.squad && squadName(filter.squad, state.projects), day: slice ? spanName(edges, edges.indexOf(slice.since)) : "", when: periodName(filter.when) });
     paintFlow(flowOf(cards, { usual, deliveries, now }));
     paintWaiting({ whole, rows: attentionOf(cards, { usual, now }).map((each) => rowOf(each, squadName(each.card.project || NONE, state.projects))) });
-    paintResults(deliveries, costs, now);
+    paintResults({ deliveries, failures: failuresOf(cards) }, costs, now);
     const all = squadsOf(cards, state.projects, { deliveries, span: spanOf(filter, edges, now), told: costs.told, month: monthly.since === monthOf(now).since ? monthly.told : null });
     paintSquads({ all: filter.squad ? all.filter((each) => each.id === filter.squad) : all, chosen: filter.squad, cost: { loading: !costs.told && !costs.failed } });
   }
@@ -157,7 +166,7 @@ export function mountDashboard(root) {
     };
     asked = span + bars;
     try {
-      const [told, earlier] = await Promise.all([read(costPath(filter.squad, spanOf(filter, edges, now), edges)), before ? aside(costPath(filter.squad, before)) : null, limits()]);
+      const [told, earlier] = await Promise.all([read(costPath(filter.squad, spanOf(filter, edges, now), edges, true)), before ? aside(costPath(filter.squad, before, [], true)) : null, limits()]);
       if (!last()) return;
       if (paused) asked = "";
       else {

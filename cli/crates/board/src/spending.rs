@@ -5,6 +5,7 @@ mod shelf;
 mod squad;
 mod tally;
 mod ties;
+mod work;
 
 pub use shelf::Shelf;
 
@@ -12,7 +13,7 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::projects::Project;
 use crate::routes::{Call, Told, refuse};
-use crate::value::{figure, object, string};
+use crate::value::{figure, object, set, string};
 use access::Role;
 use filter::{FACETS, Filter};
 use json::Value;
@@ -21,6 +22,7 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use tally::Tally;
 use ties::{Ties, people};
+use work::Worked;
 
 const SESSIONS: &str = "sessions";
 const LISTED: usize = 200;
@@ -169,7 +171,12 @@ impl Board {
         };
         Ok(self.shelf.read(&home.join(SESSIONS), |held| {
             let rows = tally::rows(held, &ties, only);
-            told(&Tally::of(&rows, &filter), &named, held.whole())
+            let mut told = told(&Tally::of(&rows, &filter), &named, held.whole());
+            if filter.work && only.is_none() {
+                let worked = Worked::of(&cards, (held, &ties), &filter);
+                set(&mut told, "work", worked.value());
+            }
+            told
         }))
     }
 }

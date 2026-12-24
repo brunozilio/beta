@@ -1,8 +1,8 @@
 import { squadBadge } from "./avatar.js";
 import { STAGES } from "./cardview.js";
-import { priced } from "./dashview.js";
+import { GROUPS, priced, topStop, worked } from "./dashview.js";
 import { h } from "./dom.js";
-import { countOf } from "./figures.js";
+import { countOf, figure } from "./figures.js";
 import { amountSaid, NEAR, shareUsed } from "./limits.js";
 import { meter } from "./setkit.js";
 import { COST } from "./spendingchart.js";
@@ -18,10 +18,40 @@ const EVEN = [1, 2, 4, 10];
 export const SHOWN = 5;
 const LOOKS = ["work", "need", "line", "fail", "rest"];
 
-const NAMES = { shipped: () => t("Shipped|many"), cycle: () => t("Cycle time"), back: () => t("Back to Build"), cost: () => t("Estimated cost"), each: () => t("Cost per delivery") };
-const percent = (part) => new Intl.NumberFormat(language(), { style: "percent", maximumFractionDigits: 0 }).format(part);
-const SAID = { shipped: countOf, cycle: stayed, back: percent, cost: money, each: money };
-const LEAST = { shipped: 1, cycle: MINUTE, back: 0.005, cost: CENT, each: CENT };
+const NAMES = {
+  cache: () => t("Cached tokens"),
+  input: () => t("Input tokens"),
+  reasoning: () => t("Reasoning tokens"),
+  output: () => t("Output tokens"),
+  steps: () => t("Steps per task"),
+  tools: () => t("Tool calls"),
+  errors: () => t("Tool errors"),
+  blocked: () => t("Violations"),
+  human: () => t("Human intervention"),
+  compactions: () => t("Context compactions"),
+  writes: () => t("Memory writes"),
+  reads: () => t("Memory reads"),
+  shipped: () => t("Shipped|many"),
+  resolved: () => t("Resolution"),
+  cost: () => t("Estimated cost"),
+  each: () => t("Cost per resolved task"),
+  cycle: () => t("Time to resolution"),
+  planning: () => t("Planning time"),
+  stops: () => t("Stop reason"),
+  pulls: () => t("Pull requests"),
+  accepted: () => t("Accepted pull requests"),
+  regression: () => t("Regression"),
+  rework: () => t("Rework"),
+  review: () => t("Review time"),
+  added: () => t("Lines added"),
+  removed: () => t("Lines removed"),
+  net: () => t("Net lines"),
+};
+export const TITLES = { agent: () => t("Agent"), task: () => t("Task"), delivery: () => t("Delivery"), code: () => t("Application") };
+const REASONS = { error: () => t("Error"), interrupted: () => t("Interrupted"), question: () => t("Question"), permission: () => t("Permission") };
+const percent = (part) => new Intl.NumberFormat(language(), { style: "percent", maximumFractionDigits: part && part < 0.1 ? 1 : 0 }).format(part);
+const about = (count) => (count ? `~${figure(count)}` : "0");
+const tenth = (count) => new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(count);
 const DOING = {
   work: (count) => many("{} working", "{} working|many", count),
   need: (count) => many("{} waiting", "{} waiting|many", count),
@@ -41,19 +71,29 @@ function timeTop(most) {
   return evenTop(most / unit) * unit;
 }
 
-const SCALES = { shipped: { short: countOf, top: evenTop }, cycle: { short: (time) => (time ? stayed(time) : "0"), top: timeTop }, back: { short: percent, top: () => 1 }, cost: COST, each: COST };
+const COUNT = { said: countOf, short: figure, top: evenTop, least: 1 };
+const TOKENS = { said: figure, short: figure, top: evenTop, least: 1 };
+const RATE = { said: percent, short: percent, top: () => 1, least: 0.005 };
+const EACH = { said: tenth, short: tenth, top: evenTop, least: 0.05 };
+const TIME = { said: stayed, short: (time) => (time ? stayed(time) : "0"), top: timeTop, least: MINUTE };
+const PRICE = { ...COST, least: CENT };
+const KINDS = {
+  ...{ cache: RATE, input: TOKENS, reasoning: { ...TOKENS, said: about }, output: TOKENS, steps: EACH, tools: COUNT, errors: RATE, blocked: RATE, human: RATE, compactions: EACH, writes: EACH, reads: EACH },
+  ...{ shipped: COUNT, resolved: RATE, cost: PRICE, each: PRICE, cycle: TIME, planning: TIME, stops: COUNT },
+  ...{ pulls: COUNT, accepted: RATE, regression: RATE, rework: RATE, review: TIME },
+  ...{ added: COUNT, removed: COUNT, net: COUNT },
+};
 
-export const kindOf = (metric) => ({ ...SCALES[metric], name: NAMES[metric], said: SAID[metric] });
+export const kindOf = (metric) => ({ ...KINDS[metric], name: NAMES[metric] });
 
-export function changeSaid(metric, change, days) {
-  if (!change) return "";
+export function changeSaid(metric, change) {
+  const { said, least } = KINDS[metric];
+  if (!change || Math.abs(change.by) < least) return "";
   const size = Math.abs(change.by);
-  if (size < LEAST[metric]) return t("Same as before");
-  const points = Math.round(size * 100);
   const sign = change.by < 0 ? "−" : "+";
-  if (metric === "back") return many("{1} point", "{1} points", points, `${sign}${countOf(points)}`);
-  const said = `${sign}${SAID[metric](size)}`;
-  return metric === "shipped" ? many("{1} than the day before", "{1} than the {0} days before", days, said) : said;
+  if (KINDS[metric] !== RATE) return `${sign}${metric === "reasoning" ? figure(size) : said(size)}`;
+  const points = Math.round(size * 100);
+  return many("{1} point", "{1} points", points, `${sign}${countOf(points)}`);
 }
 
 function parted(parts) {
@@ -87,20 +127,25 @@ export function attention({ rows, whole }, { go, more }) {
   return [h("ul.set-list.dash-list", { "aria-label": t("Needs attention") }, shown.map(row)), shown.length < rows.length ? h("button.btn.ghost.ug-more", { type: "button", "data-keep": "more", onclick: more }, t("Show more")) : null];
 }
 
-function noteOf(metric, { changes, days, cost }) {
+function noteOf(metric, { values, changes, cost, work }) {
   if (metric === "cost" && cost.unpriced) return h("small", {}, many("{} call with no known price", "{} calls with no known price", cost.unpriced));
   if (metric === "cost" && cost.partial) return h("small", {}, t("The oldest usage was not read"));
+  if (metric === "stops") return values.stops ? h("small", {}, percent(work.stops[topStop(work)] / values.stops)) : null;
   const change = priced(metric) && !cost.alike ? null : changes[metric];
-  const said = changeSaid(metric, change, days);
-  return said ? h(`small${change.tone && Math.abs(change.by) >= LEAST[metric] ? `.${change.tone}` : ""}`, {}, said) : null;
+  const said = changeSaid(metric, change);
+  return said ? h(`small${change.tone ? `.${change.tone}` : ""}`, {}, said) : null;
 }
 
-export function tiles(told, { pick, again }) {
-  const { values, show, charted, cost } = told;
-  return h("div.dash-cols", {}, Object.keys(NAMES).map((metric) => {
-    const known = values[metric] !== null;
-    const value = known ? SAID[metric](values[metric]) : priced(metric) && cost.loading ? "…" : "–";
-    const inner = [h("span", {}, NAMES[metric]()), h("strong.dash-value", {}, value)];
+function valueOf(metric, { values, cost, work }) {
+  if (values[metric] === null) return (priced(metric) || worked(metric)) && cost.loading ? "…" : "–";
+  if (metric !== "stops") return KINDS[metric].said(values[metric]);
+  return REASONS[topStop(work)]?.() || "–";
+}
+
+export function tiles(group, told, { pick, again }) {
+  const { show, charted, cost } = told;
+  return h("div.dash-grid", {}, GROUPS[group].map((metric) => {
+    const inner = [h("span", {}, NAMES[metric]()), h("strong.dash-value", {}, valueOf(metric, told))];
     if (metric === "cost" && cost.failed) return h("div.dash-tile", { role: "alert" }, inner, h("small", {}, cost.failed), h("button.btn", { type: "button", "data-keep": "again", onclick: again }, t("Try again")));
     const note = noteOf(metric, told);
     if (!charted) return h("div.dash-tile", {}, inner, note);
@@ -115,7 +160,7 @@ function limit(month) {
 
 export function squads({ all, chosen, cost }, pick) {
   const line = (name, value) => h("div", {}, h("dt", {}, name), h("dd", {}, value));
-  const known = (metric, value) => (value === null ? "–" : SAID[metric](value));
+  const known = (metric, value) => (value === null ? "–" : KINDS[metric].said(value));
   return h("ul.dash-squads", {}, all.map((each) =>
     h("li.dash-squad", {},
       h("button.dash-name", { type: "button", "aria-pressed": String(each.id === chosen), "data-keep": `squad:${each.id}`, onclick: () => pick(each.id === chosen ? "" : each.id) }, squadMark(each.id, each.name)),
