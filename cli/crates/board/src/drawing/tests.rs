@@ -93,6 +93,10 @@ fn a_pick_counts_as_told_only_when_the_answer_sent_carries_it() {
     assert_eq!(whole(same), [true; 3]);
     let other = r#"{"answers":[["Table"],["Bar"]]}"#;
     assert_eq!(whole(other), [false, true, true]);
+    let part = r#"{"answers":[["By day"],[]]}"#;
+    assert_eq!(whole(part), [true, true, false]);
+    let rest = r#"{"answers":[[],["Bar"]]}"#;
+    assert_eq!(whole(rest), [false, true, true]);
     for none in [r#"{"dismiss":true}"#, r#"{"answers":[[],[]]}"#] {
         assert_eq!(whole(none), [false; 3], "{none}");
     }

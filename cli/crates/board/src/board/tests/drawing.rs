@@ -616,6 +616,26 @@ fn a_last_pick_whose_answer_never_left_is_sent_when_picked_again() {
 }
 
 #[test]
+fn picks_made_before_the_question_whose_answer_never_left_can_be_sent_again() {
+    let Bench { folder, board } = bench("early-unheard");
+    let id = early(&board, &[(0, 1), (1, 0)]);
+    unheard(&board, &id, || {
+        folder.write("log.go", "");
+        waited(|| {
+            let card = board.flow.card(&id).unwrap();
+            asked(&card.0, 5).is_some_and(|ask| text(&ask, "status") == "expired")
+        });
+        waited(|| picks(&board.flow.card(&id).unwrap().0) == "[1,null]");
+    });
+    board.flow.runner.live().get_mut(&id).unwrap().input = None;
+    waited(|| !board.flow.runner.alive(&id));
+    let now = board.flow.card(&id).unwrap();
+    assert!(picking_from((&board, &now), &operator(), (1, 0)).is_ok());
+    waited(|| folder.read("log").contains("List: By day\nFilter: Tabs"));
+    board.stop();
+}
+
+#[test]
 fn words_are_no_idea_for_the_drawing_when_another_question_came_since_the_card_was_read() {
     let Bench { folder, board } = bench("came-since");
     let id = twofold(&board);

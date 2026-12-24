@@ -43,6 +43,9 @@ pub fn sealed(card: &mut Card, ask: &Value, reply: &mut Answered) -> Option<Seal
     trades(card, ask, &mut reply.reply);
     answered(card, ask, &reply.reply);
     noted(card, ask);
+    if untold(&reply.reply) {
+        card.sign(text(ask, "id"), vec![(PICKS, Value::Array(Vec::new()))]);
+    }
     let after = picks(tied(card.items(), ask)?);
     Some(Seal {
         before,
@@ -89,23 +92,44 @@ pub(super) fn carried(card: &Card, ask: &Value, (at, option): (usize, usize)) ->
         return Some(false);
     };
     told.get("settled")?;
-    let sent = list(told, PICKS);
     let own = Value::Number(option as f64);
-    Some(sent.get(at) == Some(&own) && !sent.contains(&Value::Null))
+    Some(list(told, PICKS).get(at) == Some(&own))
+}
+
+pub(super) fn reopened(card: &mut Card, ask: &Value) {
+    let id = text(ask, "id");
+    let over = |item: &Value| text(item, "id") == id && text(item, "status") == "expired";
+    if !card.items().iter().any(over) {
+        return;
+    }
+    let last = list(ask, "questions").last();
+    let name = last.map_or("", |question| text(question, "header"));
+    on(card, text(ask, FILE), |item| {
+        let mut decisions = input(item, "decisions").iter();
+        let at = decisions.position(|decision| text(decision, "name") == name);
+        let mut picks = picks(item);
+        if let Some(at) = at {
+            picks[at] = None;
+        }
+        keep(item, &picks);
+    });
+}
+
+fn untold(reply: &[(&'static str, Value)]) -> bool {
+    let given = reply.iter().find(|(name, _)| *name == "answers");
+    let rows = given.and_then(|(_, rows)| rows.as_array());
+    let empty = |row: &Value| row.as_array().is_none_or(<[Value]>::is_empty);
+    rows.is_none_or(|rows| rows.iter().all(empty))
 }
 
 pub(super) fn trades(card: &Card, ask: &Value, reply: &mut [(&'static str, Value)]) {
-    let Some(item) = tied(card.items(), ask) else {
+    let Some(item) = tied(card.items(), ask).filter(|_| !untold(reply)) else {
         return;
     };
     let given = reply.iter_mut().find(|(name, _)| *name == "answers");
     let Some((_, Value::Array(given))) = given else {
         return;
     };
-    let empty = |row: &Value| row.as_array().is_none_or(|row| row.is_empty());
-    if given.iter().all(empty) {
-        return;
-    }
     let asks = list(ask, "questions");
     let open = |name: &str| asks.iter().any(|each| text(each, "header") == name);
     for (decision, pick) in input(item, "decisions").iter().zip(picks(item)) {

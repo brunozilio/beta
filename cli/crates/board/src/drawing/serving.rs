@@ -1,5 +1,5 @@
 use super::keeping::{belongs, kept};
-use super::sealing::{carried, given, in_front, leaving, noted};
+use super::sealing::{carried, given, in_front, leaving, noted, reopened};
 use super::{PICKED, Picked, aside, asking, latest, numbered, on, pick, unasked, unpick};
 use crate::asks::{pending, reserve};
 use crate::board::Board;
@@ -50,6 +50,9 @@ impl Flow {
             return false;
         }
         let done = self.picks_sent(&Person::server(), card.id(), (asked, ""));
+        if done.is_err() {
+            self.store.change(card.id(), |card| reopened(card, ask));
+        }
         let waits = |card: Card| pending(&card, Some(asked)).is_some();
         done.is_ok() || !self.card(card.id()).is_ok_and(waits)
     }
