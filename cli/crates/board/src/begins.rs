@@ -114,12 +114,20 @@ impl Flow {
         });
     }
 
-    pub fn say(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
+    pub fn say(
+        &self,
+        id: &str,
+        (words, images): (&str, Vec<String>),
+        (effort, name): (&str, &str),
+    ) {
         let mut said = spoken("user", words);
         let by = self.runner.person(id);
         if by != Person::server() {
             let who = vec![("id", string(&by.id)), ("name", string(&by.name))];
             set(&mut said, "by", object(who));
+        }
+        if !name.is_empty() {
+            set(&mut said, "id", string(name));
         }
         if !images.is_empty() {
             set(&mut said, "images", images::named(&images));

@@ -38,14 +38,17 @@ export function createQueue({ glyph, onNow, onEdit, onRemove }) {
     const edit = button(t("Edit"), t("Edit queued message: {}", label), glyph("pencil", 16), onEdit);
     const remove = button(t("Remove"), t("Remove queued message: {}", label), icon("x"), onRemove);
     const attached = files ? h("span.queued-files", { "data-tip": many("{} image attached", "{} images attached", files) }, glyph("clip", 14), String(files)) : null;
-    const inner = h("div.queued-in", {}, h("span.queued-text", {}, label), attached, keys, now, edit, remove);
-    return { element: h("li.queued.out", {}, inner), keys, now, edit };
+    const wait = h("span.queued-wait", { hidden: true }, t("Sending…"));
+    const inner = h("div.queued-in", {}, h("span.queued-text", {}, label), attached, wait, keys, now, edit, remove);
+    return { element: h("li.queued.out", {}, inner), keys, now, edit, remove, wait };
   }
 
   function mark(entries) {
     entries.forEach((entry, index) => {
       const found = rows.get(entry.id);
-      found.keys.hidden = index !== 0;
+      found.wait.hidden = !entry.slow;
+      for (const each of [found.now, found.edit, found.remove]) each.hidden = Boolean(entry.sending);
+      found.keys.hidden = index !== 0 || Boolean(entry.sending);
       found.now.dataset.keys = index === 0 ? "⌘ ↵" : "";
       found.edit.dataset.keys = index === entries.length - 1 ? "↑" : "";
     });

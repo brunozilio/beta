@@ -227,6 +227,8 @@
 .queued.out, .dock-queue.out { grid-template-rows: 0fr; opacity: 0; }
 .queued-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .queued-files { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-right: 4px; font-size: var(--type-small); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.queued-wait { flex: none; margin-right: 8px; font-size: var(--type-small); color: var(--text-3); }
+.queued-wait[hidden], .queued .icon-btn[hidden] { display: none; }
 .queue-keys { flex: none; display: inline-flex; gap: 2px; margin-right: 2px; }
 .queue-keys[hidden] { display: none; }
 .queued .icon-btn { width: 26px; height: 26px; }

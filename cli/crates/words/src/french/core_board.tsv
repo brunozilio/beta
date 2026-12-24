@@ -313,3 +313,4 @@ choose a limit from 1 to {}	choisissez une limite de 1 à {}
 that worker is no longer connected	ce worker n'est plus connecté
 that worker is no longer connected; choose another	ce worker n'est plus connecté ; choisissez-en un autre
 choose which queue to pause: planning or working	choisissez la file à mettre en pause : planning ou working
+name the message with letters, digits and hyphens	nommez le message avec des lettres, des chiffres et des tirets
