@@ -26,7 +26,7 @@ const POLL: Duration = Duration::from_millis(100);
 const PROCESSES: &str = "1024";
 const ENTER: &str =
     "echo $$ > \"/tmp/.run-$RUN_ID\"; exec \"$(command -v bash || echo sh)\" -c \"$0\" sh \"$1\"";
-const END: &str = "n=0; while [ ! -s \"/tmp/.run-$0\" ] && [ $n -lt 40 ]; do sleep 0.05; n=$((n+1)); done; kill -KILL -- \"-$(cat \"/tmp/.run-$0\")\" 2>/dev/null; rm -f \"/tmp/.run-$0\"";
+const END: &str = "n=0; while [ ! -s \"/tmp/.run-$0\" ] && [ $n -lt 40 ]; do sleep 0.05; n=$((n+1)); done; kill -s KILL -- \"-$(cat \"/tmp/.run-$0\")\" 2>/dev/null; rm -f \"/tmp/.run-$0\"";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
