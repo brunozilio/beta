@@ -5,6 +5,7 @@ use crate::exits::settled;
 use crate::fixing::dropped;
 use crate::jobs::lost;
 use crate::opinion;
+use crate::reviewing;
 use crate::starting;
 use json::Value;
 
@@ -25,6 +26,7 @@ pub fn woken(mut card: Card) -> Card {
         false => card.items_with(|items| settled(items)),
     }
     opinion::woken(&mut card);
+    reviewing::woken(&mut card);
     dropped(&mut card);
     lost(&mut card);
     if working {

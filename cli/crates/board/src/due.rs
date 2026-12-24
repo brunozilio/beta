@@ -266,7 +266,7 @@ impl Flow {
     pub(crate) fn settled(&self) {
         let start = Instant::now();
         let busy = |card: &Card| owed(card) || self.errands.on(card.id());
-        while self.store.all().iter().any(busy) && start.elapsed() < SETTLING {
+        while self.store.look(|cards| cards.iter().any(busy)) && start.elapsed() < SETTLING {
             thread::sleep(PAUSE);
         }
     }

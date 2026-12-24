@@ -1,0 +1,27 @@
+use super::Named;
+
+pub const SHEETS: &[Named] = named![".css";
+    "apart",
+    "audit",
+    "board",
+    "changes",
+    "composer",
+    "drawing",
+    "findings",
+    "idp",
+    "inbox",
+    "phone",
+    "piece",
+    "projects",
+    "review",
+    "settings",
+    "shell",
+    "spending",
+    "styles",
+    "task",
+    "taskdata",
+    "taskpane",
+    "timeline",
+    "trust",
+    "users",
+];

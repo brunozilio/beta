@@ -40,6 +40,7 @@ import { parse } from "./patch.js";
 import { changedPlan } from "./planedit.js";
 import { partly } from "./tasksync.js";
 import { many, t } from "./words.js";
+import { inTalk } from "./sending.js";
 import { slot } from "./slots.js";
 import { findingActs } from "./findingacts.js";
 import { waitingOf } from "./opinion.js";
@@ -339,7 +340,7 @@ export function mountSession(root, id, pane, tools) {
       approve: { label: t("Approve"), run: () => done(id) },
       retry: { label: t("Retry"), run: again },
       start: { label: t("Plan|verb"), run: start },
-      reopen: { label: t("Try again"), run: ship },
+      reopen: { label: t("Try again|verb"), run: ship },
       review: { label: t("Review|verb"), run: () => pane.stage("review") },
       merge: { label: t("Merge"), run: () => pane.reveal("end") },
       conflict: { label: FIXES.conflict(), run: () => fix("conflict") },
@@ -350,6 +351,7 @@ export function mountSession(root, id, pane, tools) {
   }
 
   async function ship() {
+    pane.reveal("end");
     adopt(await openPull(id));
     update();
   }
@@ -573,6 +575,8 @@ export function mountSession(root, id, pane, tools) {
     expanded: view.expanded,
     ...stream.lent,
     people: () => state.people,
+    me: () => state.me,
+    unsent: inTalk,
     toggle: stream.toggles(view.expanded, () => paintStream(current(), true)),
     openAgent: (thread) => open({ name: "card", id, look: "activity", part: { kind: "agent", id: thread } }),
     openPlan: () => {

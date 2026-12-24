@@ -184,6 +184,10 @@ pub trait People: Send + Sync {
 
     fn admit(&self, name: &str, active: bool) -> Result<(), String>;
 
+    fn barred(&self) -> Vec<String> {
+        Vec::new()
+    }
+
     fn invite(&self, name: &str, role: Role) -> Result<String, String>;
 
     fn profiles(&self) -> Vec<Profile>;

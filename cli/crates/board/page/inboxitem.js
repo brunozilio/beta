@@ -185,7 +185,7 @@ function body(item, held) {
 function primary(item, held) {
   if (item.kind === "worker") return h("button.btn.primary", { type: "button", onclick: () => held.settle(() => movesTo(item.card.id, "auto")) }, t("Move to another worker now"));
   if (item.kind === "review") return h("button.btn.primary", { type: "button", onclick: () => open(reviewOf(item)) }, t("Review|verb"), key("↵"));
-  if (item.kind === "pull") return h("button.btn.primary", { type: "button", "data-act": "go", disabled: held.sending, onclick: () => held.settle(() => openPull(item.card.id), "go") }, t("Try again"));
+  if (item.kind === "pull") return h("button.btn.primary", { type: "button", "data-act": "go", disabled: held.sending, onclick: () => held.settle(() => openPull(item.card.id), "go") }, t("Try again|verb"));
   if (FIXES[item.kind]) return h("button.btn.primary", { type: "button", "data-act": "go", disabled: held.sending, onclick: () => held.settle(() => askFix(item.card.id, item.kind), "go") }, FIXES[item.kind]());
   if (item.kind === "failed" && lacking(item.card, state)) return h("button.btn.primary", { type: "button", "data-act": "go", disabled: held.sending, onclick: () => held.settle(() => retry(item), "go") }, icon("refresh"), t("Retry"), key("R"));
   if (item.kind === "failed") return failActs(item.card, { retry: () => held.settle(() => retry(item)), choose: () => askModel(item.card.id, () => held.settle(() => retry(item))), investigate: () => investigate(item.card), key: "R" });

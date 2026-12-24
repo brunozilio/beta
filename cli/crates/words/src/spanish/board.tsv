@@ -730,6 +730,8 @@ Photo	Foto
 Profile	Perfil
 Remove access	Quitar el acceso
 Restore access	Devolver el acceso
+{} can enter again	{} puede entrar de nuevo
+{} has no access	{} no tiene acceso
 Save anyway	Guardar de todos modos
 Saved	Guardado
 Search the activity	Buscar en la actividad
@@ -1288,3 +1290,7 @@ Three steps to begin	Tres pasos para empezar
 Done|step	Hecho
 Moving…	Moviendo…
 Deleting…	Eliminando…
+Commit	Commit
+Push	Push
+Create PR	Crear PR
+Not sent	No se envió

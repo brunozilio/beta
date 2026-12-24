@@ -2,6 +2,7 @@
 mod tests {
     use std::path::{Path, PathBuf};
     use std::process::{Command, Output};
+    use std::time::{Duration, Instant};
 
     const TOOLS: [(&str, &str); 5] = [
         (
@@ -76,6 +77,7 @@ mod tests {
                 .env("STUB", stub)
                 .env("DEPLOY_WAIT", "0")
                 .env("DEPLOY_PAUSE", "0")
+                .env("DEPLOY_EVERY", "0")
                 .current_dir(self.folder.join("main"));
             command
         }
@@ -90,12 +92,34 @@ mod tests {
             self.ran(self.command("git").args(args));
         }
 
-        fn deploy(&self) -> Output {
-            self.command("sh")
+        fn deploying(&self) -> Command {
+            let mut command = self.command("sh");
+            command
                 .arg(rules::root().join("scripts/deploy.sh"))
-                .arg(self.folder.join("main"))
-                .output()
-                .unwrap()
+                .arg(self.folder.join("main"));
+            command
+        }
+
+        fn deploy(&self) -> Output {
+            self.deploying().output().unwrap()
+        }
+
+        fn compiled(&self, times: usize) {
+            let since = Instant::now();
+            let done = || {
+                self.calls()
+                    .iter()
+                    .filter(|call| *call == "make compile")
+                    .count()
+            };
+            while done() < times {
+                assert!(
+                    since.elapsed() < Duration::from_secs(20),
+                    "{:?}",
+                    self.calls()
+                );
+                std::thread::sleep(Duration::from_millis(20));
+            }
         }
 
         fn hook(&self, at: &str) -> String {
@@ -141,6 +165,28 @@ mod tests {
         checkout.release("0.2.0");
         assert!(checkout.deploy().status.success());
         assert_eq!(checkout.calls().len(), 4);
+    }
+
+    #[test]
+    fn releases_soon_after_an_update_are_compiled_at_once_and_reach_the_server_together() {
+        let checkout = Checkout::open("together");
+        assert!(checkout.deploy().status.success());
+        checkout.release("0.2.0");
+        let mut held = checkout.deploying();
+        held.env("DEPLOY_EVERY", "6").env("DEPLOY_PAUSE", "1");
+        let mut held = held.spawn().unwrap();
+        checkout.compiled(2);
+        checkout.release("0.3.0");
+        assert!(held.wait().unwrap().success());
+        let calls = checkout.calls();
+        let served: Vec<_> = calls
+            .iter()
+            .filter(|call| call.starts_with("ssh"))
+            .collect();
+        assert_eq!(served.len(), 2, "{calls:?}");
+        assert!(served[1].contains("VERSION=v0.3.0"), "{calls:?}");
+        let compiled = calls.iter().filter(|call| *call == "make compile").count();
+        assert_eq!(compiled, 3, "{calls:?}");
     }
 
     #[test]

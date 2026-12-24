@@ -3,6 +3,7 @@ use super::{FILE, Picked, answers, aside, asking, latest, numbered, on, pick};
 use crate::board::Board;
 use crate::card::Card;
 use crate::people::Person;
+use crate::queue::named;
 use crate::resuming::building;
 use crate::review::{ONLY_OPERATORS, who};
 use crate::routes::{Call, Told, refuse};
@@ -111,6 +112,11 @@ impl Board {
         let mut said = crate::card::spoken("user", words);
         if let Some(by) = who(call.person).filter(|_| *call.person != Person::server()) {
             set(&mut said, "by", by);
+        }
+        if let Ok(name) = named(&call.body)
+            && !name.is_empty()
+        {
+            set(&mut said, "id", string(name));
         }
         self.flow.store.change(call.id, |card| card.push(said));
         true
