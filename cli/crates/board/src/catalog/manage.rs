@@ -1,5 +1,6 @@
 use super::fields::{Field, Kind, SQUAD, may, must, query};
 use super::{Action, Effect, Group, apart, tool};
+use crate::autonomy::LEVELS;
 
 const READS: (Group, Effect) = (Group::Manage, Effect::Reads);
 const SETS: (Group, Effect) = (Group::Manage, Effect::Changes);
@@ -24,6 +25,11 @@ const LIMIT: Field = may(
     Kind::Whole,
     "What it means to spend in a month, in whole US dollars, or 0 for no limit; it only warns",
 );
+const AUTONOMY: Field = may(
+    "autonomy",
+    Kind::Pick(&LEVELS),
+    "What goes on by itself in its open pull requests: merge fixes conflicts and failing checks and merges a low risk, fix only fixes, off does nothing; merge when never set",
+);
 
 pub const ALL: &[Action] = &[
     tool(
@@ -40,6 +46,7 @@ pub const ALL: &[Action] = &[
             CONFLUENCE,
             ZEPHYR,
             LIMIT,
+            AUTONOMY,
         ],
     ),
     tool(
@@ -57,6 +64,7 @@ pub const ALL: &[Action] = &[
             CONFLUENCE,
             ZEPHYR,
             LIMIT,
+            AUTONOMY,
         ],
     ),
     tool(

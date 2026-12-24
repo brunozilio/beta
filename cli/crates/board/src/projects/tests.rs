@@ -1,4 +1,4 @@
-use super::{Projects, checked};
+use super::{Project, Projects, checked};
 use crate::notes::listed;
 use crate::testing::{Scratch, parsed, programs, repository};
 
@@ -85,6 +85,22 @@ fn the_notes_agents_left_in_the_context_are_kept_apart_once_and_stay_through_an_
     let edited = checked(&programs(), &stale, ("x", Some(&project))).unwrap();
     assert_eq!(edited.text("context"), "Prod is in eu-west-1");
     assert_eq!(listed(&edited), "1. uses sh");
+}
+
+#[test]
+fn a_squad_keeps_what_goes_on_without_a_person_and_everything_does_until_it_chooses() {
+    let folder = Scratch::new("autonomy");
+    let path = folder.text();
+    let asked = |level: &str, before: Option<&Project>| {
+        let body = format!(r#"{{"name":"Shop","folders":["{path}"]{level}}}"#);
+        checked(&programs(), &parsed(&body), ("p", before))
+    };
+    let made = asked("", None).unwrap();
+    assert_eq!(made.text("autonomy"), "merge");
+    let off = asked(r#","autonomy":"off""#, Some(&made)).unwrap();
+    assert_eq!(off.text("autonomy"), "off");
+    assert_eq!(asked("", Some(&off)).unwrap().text("autonomy"), "off");
+    assert!(asked(r#","autonomy":"always""#, None).is_err());
 }
 
 #[test]

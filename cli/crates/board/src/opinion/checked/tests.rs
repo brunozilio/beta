@@ -76,6 +76,24 @@ fn a_flood_is_cut_and_a_repeated_finding_counts_once() {
 }
 
 #[test]
+fn the_risk_comes_with_the_findings_and_a_part_without_it_leaves_the_whole_without() {
+    let scored = |rollout: u8| {
+        found(&format!(
+            r#"{{"findings":[],"risk":{{"context":1,"iteration":1,"review":1,"rollout":{rollout},"why":"A\nlabel"}}}}"#
+        ))
+    };
+    let mut whole = scored(1);
+    whole.join(scored(2));
+    let kept = crate::risk::judged(whole.risk.as_ref(), "");
+    assert_eq!(text(&kept, "line"), "C1 I1 R1 K2 = 5, autonomous");
+    assert_eq!(text(&kept, "why"), "A label");
+    whole.join(found(r#"{"findings":[]}"#));
+    assert_eq!(whole.risk, None);
+    let wrong = found(r#"{"findings":[],"risk":{"context":0}}"#);
+    assert_eq!((wrong.risk, wrong.left), (None, 0));
+}
+
+#[test]
 fn an_answer_that_is_not_the_asked_object_is_an_error_and_never_an_agreement() {
     for answer in [
         "",

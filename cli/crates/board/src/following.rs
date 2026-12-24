@@ -80,7 +80,10 @@ impl Flow {
         let following = &self.delivery.following;
         for id in following.due(now()) {
             match self.card(&id) {
-                Ok(card) if followed(&card) => self.delivery.looked(self, &card),
+                Ok(card) if followed(&card) => {
+                    self.delivery.looked(self, &card);
+                    self.presses_on(&id);
+                }
                 _ => following.held(|all| {
                     all.remove(&id);
                 }),

@@ -11,10 +11,11 @@ use crate::routes::{Call, Told, refuse};
 use crate::syncing;
 use crate::tasks::{path_of, trees_of};
 use crate::trouble::{CHECKS, CONFLICT, conflicting, failing, open, target};
-use crate::value::{figure, list, object, string, text};
+use crate::value::{figure, holds, list, object, string, text};
 use json::Value;
 
 pub const FIXING: &str = "fixing";
+const ALONE: &str = "alone";
 pub const RESOLVE: &str = "Resolve the conflict with the base branch";
 pub const REPAIR: &str = "Fix the failing checks";
 
@@ -41,6 +42,34 @@ fn needed(card: &Card, bad: fn(&Value) -> bool) -> bool {
 fn waits(card: &Card) -> bool {
     let queued = list(&card.0, QUEUED);
     lanes::queued(card) || queued.iter().any(|each| fix(text(each, "text")))
+}
+
+type Bad = fn(&Value) -> bool;
+
+fn known(what: &str) -> Option<(Bad, &'static str)> {
+    match what {
+        CONFLICT => Some((conflicting, RESOLVE)),
+        CHECKS => Some((failing, REPAIR)),
+        _ => None,
+    }
+}
+
+fn marked(what: &str, alone: bool) -> Value {
+    object(vec![
+        ("what", string(what)),
+        ("at", figure(now())),
+        (ALONE, Value::Bool(alone)),
+    ])
+}
+
+pub fn trouble(card: &Card) -> Option<&'static str> {
+    let bad = |what: &&str| known(what).is_some_and(|(bad, _)| needed(card, bad));
+    [CONFLICT, CHECKS].into_iter().find(bad)
+}
+
+pub fn alone(card: &Card) -> bool {
+    let fixing = card.0.get(FIXING);
+    active(card) && fixing.is_some_and(|fixing| holds(fixing.get(ALONE)))
 }
 
 pub fn fix(words: &str) -> bool {
@@ -101,16 +130,36 @@ impl Flow {
             _ => Ok(words),
         }
     }
+
+    pub(crate) fn fixes_alone(
+        &self,
+        id: &str,
+        what: &str,
+        may: impl FnOnce(&mut Card) -> bool,
+    ) -> bool {
+        let Some((bad, words)) = known(what) else {
+            return false;
+        };
+        let begun = self.store.change(id, |card| {
+            let begun = needed(card, bad) && !active(card) && may(card);
+            if begun {
+                card.set(FIXING, marked(what, true));
+            }
+            begun.then(|| card.text("effort").to_string())
+        });
+        let Some(effort) = begun.flatten() else {
+            return false;
+        };
+        self.speak(id, (words, Vec::new()), (&effort, None), 0);
+        true
+    }
 }
 
 impl Board {
     pub(crate) fn fix_call(&self, call: &Call, card: &Card) -> Told {
         let what = text(&call.body, "what");
-        let (bad, words): (fn(&Value) -> bool, &str) = match what {
-            CONFLICT => (conflicting, RESOLVE),
-            CHECKS => (failing, REPAIR),
-            _ => return Err(refuse(400, "pick what to fix: conflict or checks")),
-        };
+        let why = "pick what to fix: conflict or checks";
+        let (bad, words) = known(what).ok_or_else(|| refuse(400, why))?;
         if !needed(card, bad) {
             return Err(refuse(409, "the pull request no longer needs that"));
         }
@@ -121,7 +170,7 @@ impl Board {
         if sent_back && asking(card) {
             free(card)?;
         }
-        let marked = object(vec![("what", string(what)), ("at", figure(now()))]);
+        let marked = marked(what, false);
         self.flow
             .store
             .change(call.id, |card| card.set(FIXING, marked));

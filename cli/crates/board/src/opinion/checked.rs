@@ -1,5 +1,6 @@
 use crate::card::item_id;
 use crate::mapping::plain_path;
+use crate::risk::{FIELD, Risk};
 use crate::threads::{Changed, find};
 use crate::titles::flat;
 use crate::value::{cut, figure, object, string, text, whole};
@@ -9,6 +10,7 @@ pub const FINDINGS: usize = 8;
 const GIVEN: usize = 200;
 const TITLE: usize = 90;
 const DETAIL: usize = 300;
+const WHY: usize = 160;
 const ANSWER: usize = 200_000;
 const UNREAD: &str = "that model's answer could not be read; ask again or choose another model";
 
@@ -16,11 +18,14 @@ const UNREAD: &str = "that model's answer could not be read; ask again or choose
 pub struct Checked {
     pub findings: Vec<Value>,
     pub left: usize,
+    pub risk: Option<Risk>,
 }
 
 impl Checked {
     pub fn join(&mut self, other: Checked) {
         self.left += other.left;
+        let both = self.risk.take().zip(other.risk);
+        self.risk = both.map(|(mine, theirs)| mine.joined(theirs));
         for one in other.findings {
             if !self.findings.iter().any(|kept| same(kept, &one)) {
                 self.findings.push(one);
@@ -73,9 +78,14 @@ pub fn read(answer: &str, lines: &[Changed]) -> Result<Checked, String> {
     let inside = from.zip(to).and_then(|(from, to)| answer.get(from..=to));
     let inside = inside.filter(|inside| inside.len() <= ANSWER);
     let given = inside.and_then(|inside| json::parse(inside).ok());
+    let scored = given.as_ref().and_then(|given| given.get(FIELD));
+    let risk = scored.and_then(|scored| Risk::read(scored, line(scored, "why", WHY)));
     let given = given.as_ref().and_then(|given| given.get("findings"));
     let given = given.and_then(Value::as_array).ok_or(UNREAD)?;
-    let mut found = Checked::default();
+    let mut found = Checked {
+        risk,
+        ..Checked::default()
+    };
     for each in given.iter().take(GIVEN) {
         match finding(each, lines) {
             Some(one) if found.findings.iter().any(|kept| same(kept, &one)) => {}

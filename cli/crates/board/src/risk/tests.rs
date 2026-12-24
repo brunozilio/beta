@@ -1,0 +1,110 @@
+use super::{Policy, Risk, frees, judged, told};
+use crate::card::Card;
+use crate::testing::parsed;
+use crate::value::{object, text, whole};
+use json::Value;
+
+fn risk([context, iteration, review, rollout]: [u8; 4]) -> Risk {
+    let given = format!(
+        r#"{{"context":{context},"iteration":{iteration},"review":{review},"rollout":{rollout}}}"#
+    );
+    Risk::read(&parsed(&given), format!("sums {context}")).unwrap()
+}
+
+#[test]
+fn the_first_policy_that_matches_the_scores_is_the_one() {
+    for (scores, policy) in [
+        ([1, 1, 1, 1], Policy::Autonomous),
+        ([2, 1, 1, 1], Policy::Autonomous),
+        ([1, 1, 1, 2], Policy::Autonomous),
+        ([1, 1, 2, 1], Policy::Guided),
+        ([2, 1, 1, 2], Policy::Guided),
+        ([3, 2, 2, 2], Policy::Guided),
+        ([1, 3, 1, 1], Policy::DraftFirst),
+        ([1, 1, 3, 1], Policy::DraftFirst),
+        ([1, 1, 1, 3], Policy::Supervised),
+        ([3, 3, 2, 2], Policy::Supervised),
+        ([3, 3, 3, 2], Policy::Supervised),
+        ([3, 3, 3, 3], Policy::Blocked),
+    ] {
+        assert_eq!(risk(scores).policy(), policy, "{scores:?}");
+        let needs = policy != Policy::Autonomous;
+        let kept = judged(Some(&risk(scores)), "");
+        assert_eq!(kept.get("needs"), Some(&Value::Bool(needs)), "{scores:?}");
+    }
+}
+
+#[test]
+fn a_score_that_is_missing_or_out_of_the_scale_is_no_score_and_calls_a_person() {
+    for given in [
+        "{}",
+        r#"{"context":1,"iteration":1,"review":1}"#,
+        r#"{"context":1,"iteration":1,"review":1,"rollout":0}"#,
+        r#"{"context":1,"iteration":1,"review":1,"rollout":4}"#,
+        r#"{"context":1,"iteration":1,"review":1,"rollout":-1}"#,
+        r#"{"context":1,"iteration":1,"review":1.5,"rollout":1}"#,
+        r#"{"context":"low","iteration":1,"review":1,"rollout":1}"#,
+    ] {
+        assert_eq!(Risk::read(&parsed(given), String::new()), None, "{given}");
+    }
+    assert_eq!(judged(None, "").get("needs"), Some(&Value::Bool(true)));
+}
+
+#[test]
+fn parts_read_apart_keep_the_highest_of_each_score_and_the_reason_of_the_riskiest() {
+    let whole = risk([1, 1, 1, 2]).joined(risk([2, 1, 1, 3]));
+    let kept = judged(Some(&whole), "");
+    assert_eq!(text(&kept, "line"), "C2 I1 R1 K3 = 7, supervised");
+    assert_eq!(text(&kept, "why"), "sums 2");
+    let low = risk([3, 1, 1, 1]).joined(risk([1, 1, 1, 1]));
+    assert_eq!(text(&judged(Some(&low), ""), "why"), "sums 3");
+}
+
+#[test]
+fn a_pipeline_or_a_migration_is_never_a_low_risk_whatever_the_model_says() {
+    for path in [
+        ".github/workflows/check.yml",
+        "api/.github/workflows/check.yml",
+        ".gitlab-ci.yml",
+        "Jenkinsfile",
+        "db/migrations/0001_users.rb",
+        "prisma/schema.SQL",
+    ] {
+        let raised = risk([1, 1, 1, 1]).over([path.to_string()].iter());
+        assert_eq!(raised.policy(), Policy::Supervised, "{path}");
+    }
+    for path in ["src/migrate.ts", "docs/workflows.md", "src/sql.rs"] {
+        let same = risk([1, 1, 1, 1]).over([path.to_string()].iter());
+        assert_eq!(same.policy(), Policy::Autonomous, "{path}");
+    }
+}
+
+#[test]
+fn a_problem_only_a_specialist_or_a_person_can_judge_still_calls_one() {
+    let low = risk([1, 1, 1, 1]);
+    for (plan, judge) in [
+        ("# Plan\nDD6: I1 D3 S1 T1 P1 B1 = 8, focused", "domain"),
+        ("- `DD6: I1 D1 S1 T3 P1 B1 = 8, focused`", "outcome"),
+        ("DD6: I1 D3 S1 T1 P1 B1 = 8\nDD6: I1 D2 S1 T2 P1 B1 = 8", ""),
+        ("Fix D3 and T3", ""),
+        ("", ""),
+    ] {
+        let kept = judged(Some(&low), plan);
+        assert_eq!(text(&kept, "judge"), judge, "{plan}");
+        let needs = Value::Bool(!judge.is_empty());
+        assert_eq!(kept.get("needs"), Some(&needs), "{plan}");
+    }
+}
+
+#[test]
+fn only_a_task_read_as_low_risk_goes_on_without_a_person() {
+    let mut card = Card::blank("c", Vec::new());
+    assert!(!frees(&card) && told(&card).is_empty());
+    for (scores, free) in [([1, 1, 1, 1], true), ([1, 1, 2, 1], false)] {
+        let kept = judged(Some(&risk(scores)), "");
+        assert_eq!(whole(&kept, "sum"), Some(scores.iter().sum::<u8>().into()));
+        card.set("opinion", object(vec![("risk", kept)]));
+        assert_eq!(frees(&card), free);
+    }
+    assert_eq!(told(&card), "C1 I1 R2 K1 = 5, guided");
+}

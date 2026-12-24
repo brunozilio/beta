@@ -1,3 +1,4 @@
+use crate::autonomy;
 use crate::card::Card;
 use crate::git::{Repository, by_name, repositories};
 use crate::machine::{Programs, now};
@@ -91,6 +92,12 @@ fn limit(given: Option<&Value>) -> Result<Value, String> {
         Some(limit) => Ok(Value::Number(limit as f64)),
         None => Err("write the month's limit in whole dollars, up to 1,000,000".to_string()),
     }
+}
+
+fn autonomy(given: Option<&Value>) -> Result<Value, String> {
+    let level = autonomy::level(&said(given));
+    let why = "pick what goes on without a person: merge, fix or off";
+    level.map(string).ok_or_else(|| why.to_string())
 }
 
 fn expanded(programs: &Programs, given: &str) -> PathBuf {
@@ -191,6 +198,7 @@ pub fn checked(
         ),
         ("context", string(context)),
         ("limit", limit(given("limit"))?),
+        (autonomy::FIELD, autonomy(given(autonomy::FIELD))?),
         ("createdAt", created),
         ("updatedAt", at),
     ];

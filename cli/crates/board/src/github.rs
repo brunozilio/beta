@@ -1,4 +1,5 @@
 use crate::machine::Programs;
+use crate::merging::METHODS;
 use crate::value::{cut, figure, list, object, string, text};
 use json::Value;
 use std::path::Path;
@@ -7,8 +8,9 @@ use std::sync::{Mutex, PoisonError};
 static LOOKING: Mutex<()> = Mutex::new(());
 
 const SHOWN: &str = "url,number,state,additions,deletions,statusCheckRollup,latestReviews,mergeCommit,mergeable,mergeStateStatus,headRefOid";
+const METHOD: &str = "viewerDefaultMergeMethod";
 const PASSED: [&str; 3] = ["SUCCESS", "NEUTRAL", "SKIPPED"];
-const REVIEWS: usize = 20;
+pub const REVIEWS: usize = 20;
 const CHECKS: usize = 30;
 const FAILED: [&str; 4] = ["FAILURE", "ERROR", "CANCELLED", "TIMED_OUT"];
 const WAITING: [&str; 5] = ["PENDING", "IN_PROGRESS", "QUEUED", "EXPECTED", ""];
@@ -78,6 +80,11 @@ pub fn passed_of(rollup: &[Value]) -> u64 {
         .iter()
         .filter(|each| PASSED.contains(&state(each).as_str()));
     passed.count() as u64
+}
+
+pub fn ran_of(rollup: &[Value]) -> u64 {
+    let ran = rollup.iter().filter(|each| state(each) == PASSED[0]);
+    ran.count() as u64
 }
 
 pub fn reviews_of(found: &[Value]) -> Value {
@@ -175,6 +182,7 @@ pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
         ("deletions", kept("deletions")),
         ("checks", string(checks_of(rollup))),
         ("checksPassed", figure(passed_of(rollup))),
+        ("checksRan", figure(ran_of(rollup))),
         ("checksTotal", figure(rollup.len() as u64)),
         ("reviews", reviews_of(list(&found, "latestReviews"))),
         ("commit", string(merged_at(&found))),
@@ -183,6 +191,15 @@ pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
         ("checkList", listed(rollup)),
         ("head", string(hex(text(&found, "headRefOid")))),
     ]))
+}
+
+pub fn usual_method(programs: &Programs, path: &Path) -> &'static str {
+    let asked = ["gh", "repo", "view", "--json", METHOD];
+    let ran = programs.run(&asked, path);
+    let found = json::parse(&ran.out).ok().filter(|_| ran.ok);
+    let usual = found.map_or(String::new(), |found| text(&found, METHOD).to_lowercase());
+    let known = METHODS.into_iter().find(|method| *method == usual);
+    known.unwrap_or(METHODS[0])
 }
 
 #[cfg(test)]

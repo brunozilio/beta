@@ -149,6 +149,11 @@ gh cannot read pull request #{}; check gh auth status and try again	o gh não co
 gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} falhou: {}; confira gh auth status
 GitHub failed to merge pull request #{}: {}; try again in a minute	o GitHub falhou ao fazer o merge do pull request #{}: {}; tente de novo em um minuto
 pick how to merge: merge, squash or rebase	escolha a forma de merge: merge, squash ou rebase
+pick what goes on without a person: merge, fix or off	escolha o que segue sem uma pessoa: merge, fix ou off
+Resolving the conflict on its own, try {} of {}	Resolvendo o conflito sozinho, tentativa {} de {}
+Fixing the failing checks on its own, try {} of {}	Corrigindo sozinho os checks que falharam, tentativa {} de {}
+The merge waits for you, it failed on its own: {}	O merge espera você, porque o automático falhou: {}
+Merged without a review, the risk is low: {}	Merge feito sem revisão, o risco é baixo: {}
 pull request #{} is already merged	o merge do pull request #{} já foi feito
 pull request #{} is closed; reopen it on GitHub first	o pull request #{} está fechado; reabra-o no GitHub primeiro
 the checks of pull request #{} are failing; fix them before merging	as verificações do pull request #{} estão falhando; corrija-as antes do merge

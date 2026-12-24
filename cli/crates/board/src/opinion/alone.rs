@@ -62,6 +62,7 @@ impl Flow {
         self.background(id, move |flow, id| {
             if flow.read_alone(id)? {
                 flow.repaid(id, (READING, &which));
+                flow.presses_on(id);
             }
             Ok(())
         });

@@ -201,6 +201,34 @@ fn another_model_reads_the_changes_and_its_answer_is_kept_apart_from_the_task_s_
 }
 
 #[test]
+fn the_reader_scores_the_risk_and_the_board_keeps_it_with_who_must_judge_it() {
+    let bench = bench("opinion-risk");
+    let risk = |opinion: Value| opinion.get("risk").cloned().unwrap();
+    let none = risk(bench.asked());
+    assert_eq!(none.get("needs"), Some(&Value::Bool(true)));
+    let asked = bench.folder.read("asked");
+    assert!(asked.contains("score how risky") && asked.contains("never by what it or its author"));
+    let low = r#"{\"findings\":[],\"risk\":{\"context\":1,\"iteration\":1,\"review\":1,\"rollout\":1,\"why\":\"A label\"}}"#;
+    answer(&bench.folder, low);
+    let scored = risk(bench.asked());
+    assert_eq!(text(&scored, "line"), "C1 I1 R1 K1 = 4, autonomous");
+    assert_eq!(scored.get("needs"), Some(&Value::Bool(false)));
+    let plan = "# Plan\nDD6: I1 D1 S1 T3 P1 B1 = 8, focused";
+    let store = &bench.board.flow.store;
+    store.change(&bench.id, |card| card.say("plan", plan));
+    let judged = risk(bench.asked());
+    assert_eq!(text(&judged, "judge"), "outcome");
+    assert_eq!(judged.get("needs"), Some(&Value::Bool(true)));
+    store.change(&bench.id, |card| card.say("plan", "# Plan"));
+    let tree = bench.folder.0.join("tree");
+    fs::create_dir_all(tree.join("migrations")).unwrap();
+    fs::write(tree.join("migrations/1.rb"), "add\n").unwrap();
+    let raised = risk(bench.asked());
+    assert_eq!(text(&raised, "policy"), "supervised");
+    bench.board.stop();
+}
+
+#[test]
 fn the_reader_starts_with_no_way_to_change_anything_and_its_spending_is_the_task_s() {
     let bench = bench("opinion-bound");
     bench.asked();

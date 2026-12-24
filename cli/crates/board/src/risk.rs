@@ -1,0 +1,160 @@
+use crate::card::Card;
+use crate::value::{figure, object, string, text, whole};
+use json::Value;
+
+pub const FIELD: &str = "risk";
+const NAMES: [&str; 4] = ["context", "iteration", "review", "rollout"];
+const LETTERS: [&str; 4] = ["C", "I", "R", "K"];
+const ROLLOUT: usize = 3;
+const MOST: u64 = 3;
+const DISCOVERY: &str = "DD6:";
+const DOMAIN: &str = "D3";
+const OUTCOME: &str = "T3";
+const PIPELINES: [&str; 7] = [
+    ".github/workflows/",
+    ".github/actions/",
+    ".circleci/",
+    ".gitlab-ci",
+    "azure-pipelines",
+    "bitbucket-pipelines",
+    "jenkinsfile",
+];
+const MIGRATIONS: [&str; 3] = ["migrations", "migration", "migrate"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Policy {
+    Autonomous,
+    Guided,
+    DraftFirst,
+    Supervised,
+    Blocked,
+}
+
+impl Policy {
+    pub fn name(self) -> &'static str {
+        match self {
+            Policy::Autonomous => "autonomous",
+            Policy::Guided => "guided",
+            Policy::DraftFirst => "draft-first",
+            Policy::Supervised => "supervised",
+            Policy::Blocked => "blocked",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Risk {
+    scores: [u64; 4],
+    why: String,
+}
+
+fn guarded(path: &str) -> bool {
+    let path = path.to_lowercase();
+    let folders = path.rsplit_once('/').map_or("", |(folders, _)| folders);
+    PIPELINES.iter().any(|each| path.contains(each))
+        || path.ends_with(".sql")
+        || folders.split('/').any(|each| MIGRATIONS.contains(&each))
+}
+
+impl Risk {
+    pub fn read(given: &Value, why: String) -> Option<Risk> {
+        let score = |name: &str| {
+            let score = whole(given, name).and_then(|score| u64::try_from(score).ok())?;
+            (1..=MOST).contains(&score).then_some(score)
+        };
+        let [context, iteration, review, rollout] = NAMES.map(score);
+        Some(Risk {
+            scores: [context?, iteration?, review?, rollout?],
+            why,
+        })
+    }
+
+    pub fn joined(self, other: Risk) -> Risk {
+        let why = match other.sum() > self.sum() {
+            true => other.why,
+            false => self.why,
+        };
+        let mut scores = self.scores;
+        for (mine, theirs) in scores.iter_mut().zip(other.scores) {
+            *mine = theirs.max(*mine);
+        }
+        Risk { scores, why }
+    }
+
+    pub fn over<'a>(mut self, mut paths: impl Iterator<Item = &'a String>) -> Risk {
+        if paths.any(|path| guarded(path)) {
+            self.scores[ROLLOUT] = MOST;
+        }
+        self
+    }
+
+    fn sum(&self) -> u64 {
+        self.scores.iter().sum()
+    }
+
+    pub fn policy(&self) -> Policy {
+        let [_, iteration, review, rollout] = self.scores;
+        match self.sum() {
+            12.. => Policy::Blocked,
+            10.. => Policy::Supervised,
+            _ if rollout == MOST => Policy::Supervised,
+            _ if iteration == MOST || review == MOST => Policy::DraftFirst,
+            ..=5 if review == 1 => Policy::Autonomous,
+            _ => Policy::Guided,
+        }
+    }
+
+    fn line(&self) -> String {
+        let each = LETTERS.iter().zip(self.scores);
+        let each: Vec<String> = each.map(|(name, score)| format!("{name}{score}")).collect();
+        let named = self.policy().name();
+        format!("{} = {}, {named}", each.join(" "), self.sum())
+    }
+}
+
+fn discovered(plan: &str) -> &'static str {
+    let found = plan
+        .lines()
+        .rev()
+        .find_map(|line| line.split_once(DISCOVERY));
+    let scores: Vec<&str> = found
+        .map_or("", |(_, scores)| scores)
+        .split(|each: char| !each.is_ascii_alphanumeric())
+        .collect();
+    let marked = [(DOMAIN, "domain"), (OUTCOME, "outcome")];
+    let marked = marked.into_iter().find(|(mark, _)| scores.contains(mark));
+    marked.map_or("", |(_, name)| name)
+}
+
+pub fn judged(risk: Option<&Risk>, plan: &str) -> Value {
+    let judge = discovered(plan);
+    let Some(risk) = risk else {
+        return object(vec![("needs", Value::Bool(true)), ("judge", string(judge))]);
+    };
+    let alone = risk.policy() == Policy::Autonomous && judge.is_empty();
+    let mut fields: Vec<(&str, Value)> = NAMES.into_iter().zip(risk.scores.map(figure)).collect();
+    fields.extend([
+        ("sum", figure(risk.sum())),
+        ("policy", string(risk.policy().name())),
+        ("line", string(risk.line())),
+        ("why", string(&risk.why)),
+        ("judge", string(judge)),
+        ("needs", Value::Bool(!alone)),
+    ]);
+    object(fields)
+}
+
+fn held(card: &Card) -> Option<&Value> {
+    card.0.get("opinion").and_then(|opinion| opinion.get(FIELD))
+}
+
+pub fn frees(card: &Card) -> bool {
+    held(card).is_some_and(|risk| risk.get("needs") == Some(&Value::Bool(false)))
+}
+
+pub fn told(card: &Card) -> &str {
+    held(card).map_or("", |risk| text(risk, "line"))
+}
+
+#[cfg(test)]
+mod tests;

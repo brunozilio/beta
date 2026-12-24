@@ -226,6 +226,7 @@ impl Delivery {
         for card in flow.store.all() {
             if followed(&card) {
                 self.looked(flow, &card);
+                flow.presses_on(card.id());
             }
             if deploys::watching(&card) {
                 deploys::watch(flow, &card);

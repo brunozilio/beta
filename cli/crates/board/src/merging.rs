@@ -1,5 +1,6 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::flow::Flow;
 use crate::github;
 use crate::guarding::free;
 use crate::machine::Programs;
@@ -22,9 +23,26 @@ const PASSING: [&str; 5] = [
     "HTTP 504",
 ];
 
-struct Open {
+pub(crate) struct Open {
     path: PathBuf,
     number: String,
+    seen: Value,
+    head: String,
+}
+
+impl Open {
+    pub(crate) fn pinned(self) -> Option<Open> {
+        let head = text(&self.seen, "head").to_string();
+        (!head.is_empty()).then_some(Open { head, ..self })
+    }
+
+    pub(crate) fn seen(&self) -> &Value {
+        &self.seen
+    }
+
+    pub(crate) fn method(&self, programs: &Programs) -> &'static str {
+        github::usual_method(programs, &self.path)
+    }
 }
 
 pub fn method_of(body: &Value) -> Option<&'static str> {
@@ -61,7 +79,7 @@ fn mergeable(seen: &Value, number: &str) -> Result<bool, Refused> {
     }
 }
 
-fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refused> {
+pub(crate) fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refused> {
     let mut open = Vec::new();
     let mut merged = String::new();
     for tree in trees_of(card) {
@@ -76,7 +94,12 @@ fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refused> {
             ))
         })?;
         match mergeable(&seen, &number)? {
-            true => open.push(Open { path, number }),
+            true => open.push(Open {
+                path,
+                number,
+                seen,
+                head: String::new(),
+            }),
             false => merged = number,
         }
     }
@@ -93,7 +116,10 @@ fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refused> {
 
 fn asked(programs: &Programs, open: &Open, method: &str) -> Result<(), String> {
     let how = format!("--{method}");
-    let line = ["gh", "pr", "merge", &open.number, &how];
+    let mut line = vec!["gh", "pr", "merge", &open.number, &how];
+    if !open.head.is_empty() {
+        line.extend(["--match-head-commit", &open.head]);
+    }
     let ran = programs.run(&line, &open.path);
     if ran.ok {
         return Ok(());
@@ -105,7 +131,7 @@ fn asked(programs: &Programs, open: &Open, method: &str) -> Result<(), String> {
     Err(told.to_string())
 }
 
-fn merge(programs: &Programs, open: &Open, method: &str) -> Result<(), Refused> {
+pub(crate) fn merge(programs: &Programs, open: &Open, method: &str) -> Result<(), Refused> {
     let number = &open.number;
     let mut pauses = PAUSES.into_iter();
     loop {
@@ -148,16 +174,20 @@ impl Board {
         for each in &open {
             merge(&programs, each, method)?;
         }
-        let (seen, id) = (flow.clone(), call.id.to_string());
-        let errand = flow.errands.begin(call.id);
-        thread::spawn(move || {
-            seen.delivery.following.soon(&id);
-            if let Ok(card) = seen.card(&id) {
-                seen.delivery.looked(&seen, &card);
-            }
-            drop(errand);
+        flow.background(call.id, |flow, id| {
+            flow.landed(id);
+            Ok(())
         });
         self.after(call, Ok(()))
+    }
+}
+
+impl Flow {
+    pub(crate) fn landed(&self, id: &str) {
+        self.delivery.following.soon(id);
+        if let Ok(card) = self.card(id) {
+            self.delivery.looked(self, &card);
+        }
     }
 }
 
