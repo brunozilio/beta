@@ -7,19 +7,10 @@ const PLACE: &str = "place";
 const PROMPT: [&str; 3] = ["input", "cache_read", "cache_write"];
 const SLOT: i64 = 15 * 60 * 1000;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
-pub enum From {
-    Own,
-    Server,
-    #[default]
-    Unknown,
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct Key {
     pub at: i64,
     pub model: String,
-    pub from: From,
     pub by: String,
 }
 
@@ -95,11 +86,6 @@ impl Session {
         let key = Key {
             at: slot(at),
             model: text(line, "model").to_string(),
-            from: match text(line, "from") {
-                "own" => From::Own,
-                "server" => From::Server,
-                _ => From::Unknown,
-            },
             by: text(line, "by").to_string(),
         };
         self.used.entry(key).or_default().add(&Sum::of(line));

@@ -3034,11 +3034,7 @@ fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {
     assert_eq!(calls(&read(&admin(), "")), 2);
     let told = read(&admin(), "edges=0,86400000");
     let bar = list(&told, "bars").first().cloned().unwrap();
-    assert_eq!(
-        bar.to_json(),
-        r#"{"server:claude":[1,10]}"#,
-        "cost and tokens"
-    );
+    assert_eq!(bar.to_json(), r#"{"claude":[1,10]}"#, "cost and tokens");
     for name in ["tasks", "series", "who", "squad", "account", "model"] {
         assert!(told.get(name).and_then(Value::as_array).is_some(), "{name}");
     }
