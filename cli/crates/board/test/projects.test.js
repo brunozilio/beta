@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { autonomyField } from "../page/autonomy.js";
 import { toggleMenu } from "../page/menu.js";
 import { squadBadge } from "../page/avatar.js";
 import { KEPT, changed, cloneOf, initialOf, moved, optionsOf, valueOf } from "../page/squads.js";
@@ -21,6 +22,22 @@ test("a squad saved before members existed reads as having none", () => {
   assert.equal(valueOf(null, "name"), "");
   assert.equal(valueOf({ limit: 500 }, "limit"), "500");
   assert.equal(valueOf({ limit: null }, "limit"), "");
+});
+
+test("a squad that never chose fixes and merges by itself, and picking another level is kept", () => {
+  assert.equal(valueOf(null, "autonomy"), "merge");
+  assert.equal(valueOf({ name: "Shop" }, "autonomy"), "merge");
+  assert.equal(valueOf({ autonomy: "off" }, "autonomy"), "off");
+  fakeDom();
+  let level = "merge";
+  const field = autonomyField({ now: () => level, change: (next) => (level = next) });
+  const on = () => field.querySelectorAll("[aria-checked]").filter((each) => each.getAttribute("aria-checked") === "true").map((each) => each.textContent);
+  assert.deepEqual(field.querySelectorAll("[aria-checked]").map((each) => each.textContent), ["Fix and merge", "Only fix", "Off"]);
+  assert.deepEqual(on(), ["Fix and merge"]);
+  field.querySelectorAll("[aria-checked]")[2].click();
+  assert.equal(level, "off");
+  assert.deepEqual(on(), ["Off"]);
+  assert.ok(field.textContent.includes("Conflicts, checks and merges wait for a person"));
 });
 
 test("a squad is changed only when one of its fields differs from what is saved", () => {

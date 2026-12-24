@@ -47,6 +47,19 @@ test("a fix under way takes the place of the trouble it fixes", () => {
   assert.equal(fixing.one(".pl-now").textContent, "Resolving the conflict…");
 });
 
+test("a risk that calls a person is a tag over the review and the merge, with why in its tooltip, until they read it", () => {
+  const judged = (risk, gate = { print: "p" }) => shown({ checks: "passing", checksTotal: 2 }, { gate, opinion: { state: "done", print: "p", left: 0, findings: [], risk } }, () => {});
+  const high = { needs: true, why: "Refunds a payment", line: "C2 I2 R3 K3 = 10, supervised", judge: "" };
+  const called = judged(high);
+  assert.equal(called.one(".pl-call").textContent, "Needs you");
+  assert.equal(called.one(".pl-call").getAttribute("data-tip"), "Refunds a payment · CIRK C2 I2 R3 K3 = 10");
+  assert.deepEqual(called.buttons.map((button) => button.textContent).filter(Boolean), ["Review", "Merge"]);
+  assert.equal(judged({ needs: true, judge: "outcome" }).one(".pl-call").getAttribute("data-tip"), "Only a person can judge the result · The risk was not scored");
+  assert.equal(judged({ ...high, needs: false }).one(".pl-call"), null);
+  assert.equal(judged(high, { print: "p", done: "p" }).one(".pl-call"), null);
+  assert.equal(judged(high, { print: "moved" }).one(".pl-call"), null);
+});
+
 test("while the agent works or waits nothing is said about it, and a fix that must wait tells why in its tooltip", () => {
   for (const at of ["running", "waiting"]) assert.equal(shown({}, { state: at }).said, "#7open+3−1");
   const ask = { id: "a", kind: "ask", status: "pending" };

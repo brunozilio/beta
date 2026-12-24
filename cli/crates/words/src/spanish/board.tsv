@@ -1137,5 +1137,15 @@ Off on this server	Desactivado en este servidor
 {} used {}% of the month's limit	{} usó el {}% del límite del mes
 Who used it	Quién lo usó
 Usage limit	Límite de uso
+Automatic review	Revisión automática
+Fix and merge	Corregir y fusionar
+Only fix	Solo corregir
+Off	Desactivada
+A low risk goes in without a review	El riesgo bajo entra sin revisión
+A person does every merge	Una persona hace cada fusión
+Conflicts, checks and merges wait for a person	Los conflictos, los checks y las fusiones esperan a una persona
+Only a specialist can judge it	Solo un especialista puede juzgarlo
+Only a person can judge the result	Solo una persona puede juzgar el resultado
+The risk was not scored	El riesgo quedó sin puntuar
 per month	al mes
 Nobody	Nadie

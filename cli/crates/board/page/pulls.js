@@ -58,6 +58,11 @@ export function cleared(card) {
   return !opinion.left && !opinion.skipped?.length && (opinion.findings || []).every((each) => each.state === "ignored");
 }
 
+export function calls(card) {
+  const { opinion, gate } = card;
+  return opinion?.state === "done" && opinion.print === gate?.print && Boolean(opinion.risk?.needs);
+}
+
 export function doubts(card) {
   const { opinion, gate } = card;
   if (opinion?.state !== "done" || opinion.print !== gate?.print) return 0;
@@ -67,7 +72,7 @@ export function doubts(card) {
 export function passed(card, read = null) {
   if (read?.all && read.done >= read.all && !unopened(card)) return true;
   if (card.gate) {
-    if (card.gate.print && (card.gate.done === card.gate.print || cleared(card))) return true;
+    if (card.gate.print && (card.gate.done === card.gate.print || (cleared(card) && (unopened(card) || !calls(card))))) return true;
   } else if ((card.items || []).some((item) => item.kind === "pull" && item.event === "opened" && item.by)) return true;
   return pullsOf(card).some((pull) => (pull.reviews || []).some((review) => review.state === "APPROVED"));
 }
