@@ -103,6 +103,14 @@ impl Card {
         card
     }
 
+    pub fn light(&self) -> Card {
+        let Value::Object(fields) = &self.0 else {
+            return self.clone();
+        };
+        let kept = fields.iter().filter(|(name, _)| name != "items");
+        Card(Value::Object(kept.cloned().collect()))
+    }
+
     pub fn id(&self) -> &str {
         self.text("id")
     }

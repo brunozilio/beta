@@ -8,6 +8,7 @@ use crate::github;
 use crate::guarding::busy;
 use crate::issuing::{self, Stage};
 use crate::jira::Tracker;
+use crate::lanes::queued;
 use crate::machine::now;
 use crate::opinion::print;
 use crate::owing::{FOLDER, READING, owe};
@@ -263,7 +264,7 @@ impl Delivery {
         let merged = |pull: &&Value| text(pull, "state") == "MERGED";
         let merged = !pulls.is_empty() && pulls.iter().all(merged);
         let rests = |card: &Card| {
-            let stays = rework::left_done(card) || renewing(card);
+            let stays = rework::left_done(card) || renewing(card) || queued(card);
             merged && !stays && busy(card).is_none() && told(card, FAILED).is_empty()
         };
         let over = flow.card(id).is_ok_and(|card| rests(&card));
