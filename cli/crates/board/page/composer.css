@@ -89,6 +89,8 @@
   pointer-events: auto;
   transition: border-color var(--fade) var(--ease), background-color var(--fade) var(--ease);
 }
+.dock-hint { position: absolute; right: 56px; bottom: 9px; padding: 5px 12px; border-radius: var(--radius-m); background: var(--text); color: var(--bg-panel); font-size: var(--type-meta); font-weight: 500; line-height: 20px; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .dock-hint { animation: fade 150ms var(--ease-out); } }
 .dock.plan { border-color: color-mix(in srgb, var(--unread) 45%, transparent); }
 .dock.over { border-color: var(--unread); }
 

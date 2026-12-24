@@ -45,10 +45,8 @@ CPU	CPU
 Create {}?	Créer {} ?
 Current folder	Dossier actuel
 Delete task	Supprimer la tâche
-Delete “{}”? Unpushed work is lost.	Supprimer « {} » ? Le travail non poussé est perdu.
 Describe a task	Décrivez une tâche
 did not wait for the tasks	n’a pas attendu les tâches
-Discard unsaved changes?	Abandonner les modifications non enregistrées ?
 Disconnect	Déconnecter
 Disk	Disque
 Disk could not be read	Disque illisible
@@ -242,7 +240,6 @@ open|pull	ouverte
 {} now	{} maintenant
 {} repositories	{} dépôts
 {} repository	{} dépôt
-{} saved	{} enregistré
 {} tokens	{} tokens
 {} {} answered {}	{} {} a répondu {}
 {} · not answered	{} · sans réponse
@@ -517,7 +514,6 @@ Name of the passkey	Nom de la passkey
 Passkey added	Passkey ajoutée
 Passkey removed	Passkey supprimée
 Your password	Votre mot de passe
-Delete “{}”? Its folders stay on disk.	Supprimer « {} » ? Ses dossiers restent sur le disque.
 {} deleted	{} supprimée
 Squad actions	Actions de la squad
 Delete squad	Supprimer la squad
@@ -944,8 +940,6 @@ the base	la base
 {} checks passed	{} checks réussis
 asked to fix the pull request	a demandé de corriger la pull request
 Answer the agent first	Répondez d'abord à l'agent
-Stop the agent and move the task?	Arrêter l'agent et déplacer la tâche ?
-Stop the agent and delete “{}”? Unpushed work is lost.	Arrêter l'agent et supprimer « {} » ? Le travail non poussé est perdu.
 Sign out of other devices	Se déconnecter des autres appareils
 Devices	Appareils
 Signed out of {} other device	Déconnecté de {} autre appareil
@@ -1176,3 +1170,28 @@ paused the queue	a mis la file en pause
 resumed the queue	a repris la file
 moved to the front of the queue	a fait passer en tête de file
 Only what already runs goes on	Seul ce qui tourne déjà continue
+Click again: loses {} line	Cliquez encore : {} ligne perdue
+Click again: loses {} lines	Cliquez encore : {} lignes perdues
+Click again: stops the agent, loses {} line	Cliquez encore : arrête l'agent, {} ligne perdue
+Click again: stops the agent, loses {} lines	Cliquez encore : arrête l'agent, {} lignes perdues
+Click again: stops the agent, deletes	Cliquez encore : arrête l'agent et supprime
+Click again: stops the agent	Cliquez encore : arrête l'agent
+Click again to delete	Cliquez encore pour supprimer
+Click again: its folders stay	Cliquez encore : les dossiers restent
+The agent is still working	L'agent travaille encore
+Stop and move	Arrêter et déplacer
+Put back	Remettre en file
+Agent stopped	Agent arrêté
+Esc again to leave the queue	Échap encore pour quitter la file
+Esc again to stop	Échap encore pour arrêter
+Write a name	Écrivez un nom
+Not saved	Non enregistré
+{} created	{} créé
+Creating…	Création…
+Create squad	Créer le squad
+For example: prices are always in cents	Par exemple : les prix sont toujours en centimes
+No connection.	Pas de connexion.
+What you see may be out of date.	Ce que vous voyez peut être obsolète.
+Try now	Réessayer maintenant
+Connected again	De nouveau connecté
+This task no longer exists	Cette tâche n'existe plus

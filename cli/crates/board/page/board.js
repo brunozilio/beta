@@ -10,7 +10,7 @@ import { ofSquad } from "./squad.js";
 import { stageMark } from "./stages.js";
 import { noTasks } from "./starts.js";
 import { lateFor, lateOf, lateSaid, movedStays, usualOf } from "./stays.js";
-import { moving } from "./stopping.js";
+import { moving, stops } from "./stopping.js";
 import { pauseButton, toFront } from "./waitline.js";
 import { many, t } from "./words.js";
 
@@ -159,12 +159,12 @@ export function mountBoard(root) {
     return element;
   }
 
-  async function moveTo(id, column) {
+  async function moveTo(id, column, sure = false) {
     const card = state.cards.find((each) => each.id === id);
     if (state.updating?.phase || !droppable(card, column, mayOn(card))) return null;
     if (column === "planning" && card.column === "backlog" && !card.model) return askModel(id, () => moveTo(id, column)), null;
+    if (!sure && stops(card, column)) return toast(t("The agent is still working"), { action: { label: t("Stop and move"), run: () => moveTo(id, column, true) } }), null;
     const wanted = moving(card, column);
-    if (!wanted) return null;
     const { column: from, stays } = card;
     card.stays = movedStays(card, column, Date.now());
     card.column = column;

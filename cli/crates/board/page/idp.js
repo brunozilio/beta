@@ -86,6 +86,8 @@ const LABELS = {
   entity: () => t("Entity ID"),
 };
 
+let left = null;
+
 export function mountIdp(box, ctx) {
   let told = null;
   let draft = null;
@@ -244,11 +246,14 @@ export function mountIdp(box, ctx) {
     const next = await ctx.api("GET", "/api/company").then((value) => ({ value }), (error) => ({ problem: error.message || String(error) }));
     if (next.problem) return replace(root, broken(next.problem, load));
     took(next.value);
+    if (left) draft = { ...draft, ...left };
+    left = null;
+    paint();
     directory.update(next.value);
   }
 
   replace(box, pageHead(t("Sign-in|page"), ctx.back, badge, saved.element), root, keyed, scim);
   load();
   countKeys();
-  return {};
+  return { destroy: () => (left = draft && changed(draft, told) ? draft : null) };
 }

@@ -9,6 +9,7 @@ const MOST = 440;
 const LOWEST = 200;
 const TICK = 24;
 const FADE = 36;
+const TWICE = 350;
 
 export function filtered(groups, query) {
   const wanted = String(query || "").trim().toLowerCase();
@@ -89,7 +90,7 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
     const number = numbers ? kept.all.indexOf(item) : -1;
     const glyph = typeof item.icon === "string" ? icon(item.icon) : item.icon?.cloneNode(true);
     return h(
-      `div.sel-row${item.note ? ".two" : ""}`,
+      `div.sel-row${item.note ? ".two" : ""}${item.armed ? ".sure" : ""}`,
       {
         id: `${id}-${index}`,
         role: "option",
@@ -101,7 +102,7 @@ function lister({ label, numbers, empty, owner, pick, many = false }) {
         onclick: () => pick(item),
       },
       glyph ? h("span.sel-icon", {}, glyph) : null,
-      h(`span.sel-label${item.code ? ".code" : ""}`, { lang: item.lang || null }, item.dim ? h("span.sel-dim", {}, item.dim) : null, item.label, item.note ? h("span.sel-note", {}, item.note) : null),
+      h(`span.sel-label${item.code ? ".code" : ""}`, { lang: item.lang || null }, item.dim ? h("span.sel-dim", {}, item.dim) : null, item.armed ? item.sure : item.label, item.note ? h("span.sel-note", {}, item.note) : null),
       item.side ? h("span.sel-side", {}, item.side) : null,
       item.on ? h("span.sel-tick", {}, icon("check")) : null,
       number >= 0 && number < 10 ? h("span.sel-num", { "aria-hidden": "true" }, String(number)) : null,
@@ -198,7 +199,16 @@ export function openMenu({ anchor, label, groups: given, head = null, search = f
   const drawer = sheet ? createSheet({ box, title, close: () => close(true) }) : null;
   if (drawer) box.prepend(drawer.bar);
 
+  function arm(item) {
+    item.armed = performance.now();
+    menu.paint(groups(), query, menu.kept.rows.indexOf(item));
+    if (!drawer) float();
+    focused.focus({ preventScroll: true });
+  }
+
   function pick(item) {
+    if (item.sure && !item.armed) return arm(item);
+    if (item.sure && performance.now() - item.armed < TWICE) return;
     if (!keep || item.leaves) {
       close(true);
       return item.run();

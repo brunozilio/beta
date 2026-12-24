@@ -45,10 +45,8 @@ CPU	CPU
 Create {}?	Creare {}?
 Current folder	Cartella corrente
 Delete task	Elimina attività
-Delete “{}”? Unpushed work is lost.	Eliminare “{}”? Il lavoro non inviato va perso.
 Describe a task	Descrivi un'attività
 did not wait for the tasks	non ha aspettato le attività
-Discard unsaved changes?	Scartare le modifiche non salvate?
 Disconnect	Disconnetti
 Disk	Disco
 Disk could not be read	Disco non leggibile
@@ -242,7 +240,6 @@ open|pull	aperta
 {} now	{} ora
 {} repositories	{} repository
 {} repository	{} repository
-{} saved	{} salvato
 {} tokens	{} token
 {} {} answered {}	{} {} ha risposto {}
 {} · not answered	{} · senza risposta
@@ -517,7 +514,6 @@ Name of the passkey	Nome della passkey
 Passkey added	Passkey aggiunta
 Passkey removed	Passkey rimossa
 Your password	La tua password
-Delete “{}”? Its folders stay on disk.	Eliminare “{}”? Le cartelle restano sul disco.
 {} deleted	{} eliminata
 Squad actions	Azioni della squad
 Delete squad	Elimina squad
@@ -944,8 +940,6 @@ the base	la base
 {} checks passed	{} check superati
 asked to fix the pull request	ha chiesto di correggere la pull request
 Answer the agent first	Rispondi prima all'agente
-Stop the agent and move the task?	Fermare l'agente e spostare l'attività?
-Stop the agent and delete “{}”? Unpushed work is lost.	Fermare l'agente ed eliminare “{}”? Il lavoro non inviato va perso.
 Sign out of other devices	Esci dagli altri dispositivi
 Devices	Dispositivi
 Signed out of {} other device	Uscita da {} altro dispositivo
@@ -1176,3 +1170,28 @@ paused the queue	ha messo in pausa la coda
 resumed the queue	ha ripreso la coda
 moved to the front of the queue	ha spostato in testa alla coda
 Only what already runs goes on	Continua solo ciò che è già in corso
+Click again: loses {} line	Clicca di nuovo: perde {} riga
+Click again: loses {} lines	Clicca di nuovo: perde {} righe
+Click again: stops the agent, loses {} line	Clicca di nuovo: ferma l'agente, perde {} riga
+Click again: stops the agent, loses {} lines	Clicca di nuovo: ferma l'agente, perde {} righe
+Click again: stops the agent, deletes	Clicca di nuovo: ferma l'agente ed elimina
+Click again: stops the agent	Clicca di nuovo: ferma l'agente
+Click again to delete	Clicca di nuovo per eliminare
+Click again: its folders stay	Clicca di nuovo: le cartelle restano
+The agent is still working	L'agente sta ancora lavorando
+Stop and move	Ferma e sposta
+Put back	Rimetti in coda
+Agent stopped	Agente fermato
+Esc again to leave the queue	Esc di nuovo per uscire dalla coda
+Esc again to stop	Esc di nuovo per fermare
+Write a name	Scrivi un nome
+Not saved	Non salvato
+{} created	{} creato
+Creating…	Creazione…
+Create squad	Crea squad
+For example: prices are always in cents	Per esempio: i prezzi sono sempre in centesimi
+No connection.	Nessuna connessione.
+What you see may be out of date.	Ciò che vedi potrebbe non essere aggiornato.
+Try now	Prova ora
+Connected again	Di nuovo connesso
+This task no longer exists	Questa attività non esiste più

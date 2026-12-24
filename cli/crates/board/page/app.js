@@ -23,6 +23,7 @@ import { createSide, pickSquad } from "./side.js";
 import { watchTips } from "./tips.js";
 import { createTop, trail } from "./top.js";
 import { learn, many, spoke, t } from "./words.js";
+import { createNetwork } from "./network.js";
 import { createUpdating, heldBack } from "./updating.js";
 import { heardTask, reloaded } from "./tasksync.js";
 import { createStay, watchUse } from "./stay.js";
@@ -101,18 +102,25 @@ export async function api(method, path, body) {
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
-  const response = await sent.finally(() => (asking -= 1));
+  const response = await sent.finally(() => (asking -= 1)).catch(unreached);
+  network.found();
   const data = await response.json().catch(() => ({}));
   if (response.status === 401 && who) ended();
   if (!response.ok) throw new Error(data.error || t("{} {} answered {}", method, path, response.status));
   return data;
 }
 
+function unreached(error) {
+  if (!(error instanceof TypeError)) throw error;
+  network.lost();
+  throw Object.assign(new Error(t("No connection.")), { unreached: true });
+}
+
 export async function attempt(work) {
   try {
     return await work();
   } catch (error) {
-    if (!ending) toast(error.message || String(error), true);
+    if (!ending && !(error.unreached && network.down())) toast(error.message || String(error), true);
     return null;
   }
 }
@@ -209,7 +217,7 @@ export function toggleTheme() {
 const allClear = () => state.view.name === "inbox" && (!state.view.task || !inboxNow().open.length);
 
 export function newTask() {
-  if (["card", "settings"].includes(state.view.name) || allClear()) open({ name: "board" });
+  if (["card", "settings", "projects"].includes(state.view.name) || allClear()) open({ name: "board" });
   focusDock(true);
 }
 
@@ -286,6 +294,7 @@ function paint(force) {
   if (state.view.name === "card") {
     if (!loaded) return;
     const kept = Boolean(card(state.view.id));
+    if (!kept && mountedKey !== keyOf(state.view)) toast(t("This task no longer exists"));
     if (!kept) state.view = { name: "board" };
     const hash = routeOf(state.view).hash(state.view);
     if (location.hash !== hash) history.replaceState(history.state, "", hash);
@@ -315,6 +324,8 @@ function paint(force) {
   if (panel && panel.parentNode !== document.body) document.body.append(panel);
   for (const stale of document.querySelectorAll(".console-panel")) if (stale !== panel) stale.remove();
 }
+
+const network = createNetwork({ again: () => reload(), back: () => toast(t("Connected again")), quiet: () => ending || updates.covered() || Boolean(state.updating) });
 
 let source = null;
 let followed = "";
@@ -428,12 +439,11 @@ export async function respoken() {
 hideTip = watchTips(document.body);
 watchFocus();
 watchNewTab(document);
-const WRITES = ["board", "projects"];
 let chorded = 0;
 
 function allowed(wanted) {
   if (wanted === "compose") return state.may.drive;
-  if (wanted === "write") return state.may.drive && (WRITES.includes(state.view.name) || allClear());
+  if (wanted === "write") return state.may.drive && (state.view.name === "board" || allClear());
   if (wanted === "go:projects") return state.may.manage;
   if (wanted === "go:settings") return state.may.drive;
   if (wanted.startsWith("task:")) return state.view.name === "card";

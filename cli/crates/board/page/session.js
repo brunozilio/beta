@@ -25,7 +25,8 @@ import { steersItself, typing } from "./rail.js";
 import { BRIEF, anchorsOf, changed, momentOf, reachOf, stagesOf } from "./stages.js";
 import { nodesByItem } from "./explored.js";
 import { retry } from "./inboxitem.js";
-import { outOfLine, toFront } from "./waitline.js";
+import { escStop, stopTask } from "./halting.js";
+import { toFront } from "./waitline.js";
 import { drawingKey } from "./drawing.js";
 import { draftOn, judge, planOf, planWaits } from "./planbar.js";
 import { annotated } from "./plandoc.js";
@@ -218,7 +219,7 @@ export function mountSession(root, id, pane, tools) {
     if (menu && !typing(event.target) && may().approve) return (event.preventDefault(), answers.choose(menu, "no"));
     if (menu) return;
     if (planWaits(card) && !typing(event.target) && may().approve) return draftOn(card) && changedPlan(draftOn(card)) ? undefined : judge(id, "dismiss");
-    if (card?.state === "running" || queued(card)) attempt(() => api("POST", `/api/cards/${id}/stop`));
+    if (may().drive && (card?.state === "running" || queued(card))) escStop(id);
   }
 
   function waiting(card) {
@@ -556,7 +557,7 @@ export function mountSession(root, id, pane, tools) {
       return may().drive ? again : null;
     },
     get line() {
-      return may().drive ? { front: () => toFront(id), out: () => outOfLine(id) } : null;
+      return may().drive ? { front: () => toFront(id), out: () => stopTask(id) } : null;
     },
     lack,
     choose: () => askModel(id, again),

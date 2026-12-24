@@ -1,7 +1,7 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, card as cardOf, hopTask, mayOn, open, render, state, toast } from "./app.js";
 import { docOf, linesOf, loadDiff } from "./diffs.js";
-import { agentBusy, moving } from "./stopping.js";
+import { agentBusy, moving, stops } from "./stopping.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
@@ -277,9 +277,10 @@ export function mountReview(root, id, pane, tools) {
     paintSide(current());
   }
 
-  function approve() {
+  function approve(sure = false) {
+    if (sure !== true && stops(current(), "done")) return toast(t("The agent is still working"), { action: { label: t("Stop and move"), run: () => approve(true) } });
     const wanted = moving(current(), "done");
-    if (wanted) act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
+    act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
   }
   function conclude() {
     const { print } = view;

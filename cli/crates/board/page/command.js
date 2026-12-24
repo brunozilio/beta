@@ -94,6 +94,7 @@ export function openCommand() {
     search.stop();
     menu.hide();
     back.remove();
+    window.removeEventListener("popstate", close);
     if (before?.isConnected) before.focus({ preventScroll: true });
   }
 
@@ -105,6 +106,7 @@ export function openCommand() {
     if (event.key === "Tab") return event.preventDefault();
     if (!menu.key(event) && event.key === "Escape") close();
   });
+  window.addEventListener("popstate", close);
   shown = close;
   input.focus({ preventScroll: true });
   paint();

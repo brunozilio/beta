@@ -510,6 +510,9 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 .sel-row { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 7px; font-size: var(--type-ui); color: var(--text); cursor: default; user-select: none; }
 .sel-row[aria-selected="true"] { background: var(--bg-button-hover); }
 .sel-row.whole { padding-block: 7px; }
+.sel-row.sure, .sel-row.sure .sel-icon { color: var(--stop); }
+.sel-row.sure { padding-block: 7px; }
+.sel-row.sure .sel-label { white-space: normal; }
 .sel-row.whole :is(.sel-label, .sel-note, .sel-side) { white-space: normal; overflow-wrap: anywhere; }
 .sel-row.two { align-items: flex-start; padding: 7px 10px; }
 .sel-row.two .sel-tick { margin-top: 3px; }
