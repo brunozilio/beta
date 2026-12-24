@@ -24,6 +24,7 @@ const { state } = await import("../page/app.js");
 const { cardProps } = await import("../page/cardprops.js");
 const { mountBoard } = await import("../page/board.js");
 const { TYPES, typeMarkup, typeOf, typeSaid } = await import("../page/cardview.js");
+const { heardTask } = await import("../page/tasksync.js");
 
 let sent = [];
 let accepts = true;
@@ -142,8 +143,49 @@ test("a type the server refuses goes back to what it was", async () => {
   ]);
 });
 
+function held() {
+  const waiting = [];
+  globalThis.fetch = () => new Promise((done) => waiting.push((ok) => done({ ok, status: ok ? 200 : 500, headers: { get: () => null }, json: async () => ({}) })));
+  return async (which, ok) => {
+    waiting[which](ok);
+    await settle();
+    await settle();
+  };
+}
+
+const heard = (told) => (state.cards = heardTask(state.cards, told));
+const kept = () => [state.cards[0].taskType, state.cards[0].taskTypeBy];
+
+test("a refused type never covers what the server told while it was on its way", async () => {
+  const answer = held();
+  chosen("Bug");
+  heard(card({ taskType: "feature", taskTypeBy: "issue" }));
+  await answer(0, false);
+  assert.deepEqual(kept(), ["feature", "issue"]);
+});
+
+test("a type the server told between two refused ones is the one that comes back", async () => {
+  const answer = held();
+  chosen("Bug");
+  heard(card({ taskType: "feature", taskTypeBy: "issue" }));
+  chosen("Task", false);
+  await answer(0, false);
+  await answer(1, false);
+  assert.deepEqual(kept(), ["feature", "issue"]);
+});
+
+test("a refused type still goes back when the server told only something else of the task", async () => {
+  const answer = held();
+  chosen("Bug");
+  heard({ task: "c", patch: { set: { title: "Renamed" }, count: 0 } });
+  assert.deepEqual(kept(), ["bug", "hand"]);
+  await answer(0, false);
+  assert.deepEqual(kept(), ["task", "agent"]);
+  assert.equal(state.cards[0].title, "Renamed");
+});
+
 test("of two types chosen in a row, the last one the server took stays, whatever order it answers in", async () => {
-  for (const [answered, kept] of [
+  for (const [answered, wanted] of [
     [[[1, true], [0, false]], ["feature", "hand"]],
     [[[0, false], [1, true]], ["feature", "hand"]],
     [[[1, true], [0, true]], ["feature", "hand"]],
@@ -152,16 +194,10 @@ test("of two types chosen in a row, the last one the server took stays, whatever
     [[[0, false], [1, false]], ["task", "agent"]],
     [[[1, false], [0, false]], ["task", "agent"]],
   ]) {
-    const waiting = [];
-    globalThis.fetch = () => new Promise((done) => waiting.push((ok) => done({ ok, status: ok ? 200 : 500, headers: { get: () => null }, json: async () => ({}) })));
+    const answer = held();
     chosen("Bug");
     chosen("Feature", false);
-    assert.equal(waiting.length, 2);
-    for (const [which, ok] of answered) {
-      waiting[which](ok);
-      await settle();
-      await settle();
-    }
-    assert.deepEqual([state.cards[0].taskType, state.cards[0].taskTypeBy], kept, JSON.stringify(answered));
+    for (const [which, ok] of answered) await answer(which, ok);
+    assert.deepEqual(kept(), wanted, JSON.stringify(answered));
   }
 });

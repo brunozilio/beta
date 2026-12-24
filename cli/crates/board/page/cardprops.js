@@ -18,13 +18,16 @@ function glyph(level) {
   return h(`span.prio.${level}`, {}, svg(priorityMarkup(level), 16, 16, 'fill="currentColor"'));
 }
 
+const shows = (card, local) => Boolean(card && local) && Object.keys(local).every((key) => card[key] === local[key]);
+
 async function change(id, body, local, update) {
   const card = cardOf(id);
   if (!card) return;
   const field = [id, ...Object.keys(body)].join(" ");
-  const before = Object.fromEntries(Object.keys(local).map((key) => [key, card[key] ?? null]));
-  const asked = sending.get(field) || { open: 0, last: 0, accepted: 0, kept: before };
+  const asked = sending.get(field) || { open: 0, last: 0, accepted: 0, kept: null, shown: null };
   sending.set(field, asked);
+  if (!shows(card, asked.shown)) asked.kept = Object.fromEntries(Object.keys(local).map((key) => [key, card[key] ?? null]));
+  asked.shown = local;
   asked.open += 1;
   const turn = (asked.last += 1);
   Object.assign(card, local);
@@ -34,8 +37,9 @@ async function change(id, body, local, update) {
   asked.open -= 1;
   if (asked.open) return;
   sending.delete(field);
-  if (asked.accepted === asked.last) return;
-  Object.assign(cardOf(id) || {}, asked.kept);
+  const now = cardOf(id);
+  if (asked.accepted === asked.last || !shows(now, asked.shown)) return;
+  Object.assign(now, asked.kept);
   update();
 }
 
