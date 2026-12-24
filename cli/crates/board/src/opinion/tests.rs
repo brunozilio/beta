@@ -209,6 +209,7 @@ fn the_reader_starts_with_no_way_to_change_anything_and_its_spending_is_the_task
         "--permission-mode plan",
         "--model b:one",
         "--setting review_model=b:one",
+        "--setting answer_after=600",
         r#""id":"olga""#,
     ] {
         assert!(line.contains(part), "{line}");
