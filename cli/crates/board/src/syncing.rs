@@ -37,6 +37,11 @@ pub fn head(programs: &Programs, path: &Path) -> String {
         .unwrap_or_default()
 }
 
+pub fn untouched(programs: &Programs, path: &Path, base: &str) -> bool {
+    let asked = ["merge-base", "--is-ancestor", "HEAD", base];
+    Apart::open(programs, path).is_ok_and(|apart| quiet(&apart.programs, path, &asked).ok)
+}
+
 pub fn commits(programs: &Programs, path: &Path, base: &str) -> Vec<String> {
     let Ok(apart) = Apart::open(programs, path) else {
         return Vec::new();

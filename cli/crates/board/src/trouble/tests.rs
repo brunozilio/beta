@@ -71,7 +71,7 @@ fn a_failing_check_names_what_failed_and_is_settled_when_they_pass() {
     ));
     assert!(seen(
         &mut card,
-        r#"{"number":1,"state":"OPEN","mergeable":"MERGEABLE","checks":"passing"}"#
+        r#"{"number":1,"state":"OPEN","mergeable":"MERGEABLE","checks":"passing","checksRan":1}"#
     ));
     assert_eq!(events(&card), [event("checksFailed", true)]);
 }

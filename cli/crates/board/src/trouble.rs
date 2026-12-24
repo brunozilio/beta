@@ -1,7 +1,7 @@
 use crate::card::{Card, item};
 use crate::machine::now;
 use crate::tasks::trees_of;
-use crate::value::{figure, list, object, said, set, string, text};
+use crate::value::{figure, list, object, said, set, string, text, whole};
 use json::Value;
 
 pub const CONFLICT: &str = "conflict";
@@ -100,7 +100,8 @@ pub fn noticed(card: &mut Card) -> bool {
                 continue;
             };
             let clean = !open(pull) || text(pull, "mergeable") == "MERGEABLE";
-            let passed = !open(pull) || text(pull, "checks") == "passing";
+            let ran = whole(pull, "checksRan").unwrap_or(0) > 0;
+            let passed = !open(pull) || (text(pull, "checks") == "passing" && ran);
             changed |= told(items, CONFLICT, tree, (conflicting(pull), clean));
             changed |= told(items, FAILED, tree, (failing(pull), passed));
         }

@@ -1,5 +1,6 @@
 use super::checks_of;
 use crate::testing::parsed;
+use crate::value::text;
 
 #[test]
 fn one_failing_check_makes_the_pull_request_fail() {
@@ -14,6 +15,17 @@ fn one_failing_check_makes_the_pull_request_fail() {
     );
     assert_eq!(of(r#"[{"conclusion":"SUCCESS"}]"#), "passing");
     assert_eq!(of("[]"), "");
+}
+
+#[test]
+fn a_check_in_a_state_nobody_knows_is_not_told_as_passed() {
+    let rollup = parsed(r#"[{"conclusion":"SUCCESS"},{"conclusion":"STALE"}]"#);
+    let rollup = rollup.as_array().unwrap();
+    assert_eq!(checks_of(rollup), "");
+    let states = super::listed(rollup);
+    let states = states.as_array().unwrap().iter();
+    let states: Vec<&str> = states.map(|each| text(each, "state")).collect();
+    assert_eq!(states, ["passed", "unknown"]);
 }
 
 #[test]

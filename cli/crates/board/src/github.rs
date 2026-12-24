@@ -74,7 +74,11 @@ pub fn checks_of(rollup: &[Value]) -> &'static str {
     if any(&FAILED) {
         return "failing";
     }
-    if any(&WAITING) { "pending" } else { "passing" }
+    if any(&WAITING) {
+        return "pending";
+    }
+    let passed = passed_of(rollup) == rollup.len() as u64;
+    if passed { "passing" } else { "" }
 }
 
 pub fn passed_of(rollup: &[Value]) -> u64 {
@@ -144,7 +148,8 @@ pub fn listed(rollup: &[Value]) -> Value {
         let state = match state.as_str() {
             state if FAILED.contains(&state) => "failed",
             state if WAITING.contains(&state) => "running",
-            _ => "passed",
+            state if PASSED.contains(&state) => "passed",
+            _ => "unknown",
         };
         let name = first(each, ["name", "context"]);
         let link = first(each, ["detailsUrl", "targetUrl"]);

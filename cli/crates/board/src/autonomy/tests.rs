@@ -20,6 +20,9 @@ const ID: &str = "0000000c-0000-4000-8000-000000000000";
 const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$DIR/gh.log"
 said() { cat "$DIR/$1" 2>/dev/null || echo "$2"; }
+hook() { [ ! -f "$DIR/on.$1" ] || . "$DIR/on.$1"; }
+[ "$1 $2" != "pr view" ] || hook "view.$(grep -c '^gh pr view' "$DIR/gh.log")"
+[ "$1 $2" != "repo view" ] || hook method
 case "$1 $2" in
   "repo view") echo '{"viewerDefaultMergeMethod":"'$(said "method.${PWD##*/}" "$(said method SQUASH)")'"}'; [ ! -f "$DIR/lost" ] ;;
   "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/'$3'","number":'$3',"state":"'$(said "state.$3" OPEN)'","baseRefName":"'$(said base main)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head" 2>/dev/null || git rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
@@ -731,6 +734,110 @@ fn a_failed_merge_holds_only_the_pull_request_that_was_tried() {
     bench.rests();
     assert_eq!(bench.merges(), 3);
     assert!(bench.card().is("column", "done"));
+    bench.board.stop();
+}
+
+#[test]
+fn a_change_left_in_a_repository_with_nothing_to_merge_it_waits_for_a_person() {
+    let commits = ["git", "commit", "--quiet", "-am", "left"];
+    for (name, state, sent) in [
+        ("alone-left-commit", "", true),
+        ("alone-left-loose", "", false),
+        ("alone-left-merged", "MERGED", true),
+    ] {
+        let bench = Bench::paired(name);
+        let store = &bench.board.flow.store;
+        if state.is_empty() {
+            bench.runs("web", &["git", "reset", "--quiet", "--hard", "main"]);
+        }
+        store.change(ID, |card| {
+            let mut trees = list(&card.0, "trees").to_vec();
+            match (state, within(&mut trees[1], "pull")) {
+                ("", _) => set(&mut trees[1], "pull", Value::Null),
+                (state, Some(pull)) => set(pull, "state", string(state)),
+                _ => {}
+            }
+            card.set("trees", Value::Array(trees));
+        });
+        bench.folder.write("state.8", "MERGED");
+        let before = bench.folder.read("web/a.ts");
+        bench.folder.write("web/a.ts", "left behind\n");
+        if sent {
+            bench.runs("web", &commits);
+        }
+        bench.read();
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.merges(), 0, "{name}");
+        assert!(bench.notes(MERGES).is_empty(), "{name}");
+        match sent {
+            true => bench.runs("web", &["git", "reset", "--quiet", "--hard", "HEAD~1"]),
+            false => bench.folder.write("web/a.ts", &before),
+        }
+        bench.read();
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.merges(), 1, "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_commit_sent_while_github_is_asked_is_not_merged_before_it_is_read() {
+    let bench = bench("alone-late-commit", MERGES, LOW);
+    let late = r#"echo unread > a.ts; git commit --quiet -am unread"#;
+    bench.folder.write("on.view.2", late);
+    let read = bench.head();
+    bench.looks();
+    waited(|| bench.head() != read);
+    bench.rests();
+    let reader = bench.folder.0.join("reader.log");
+    let read = fs::read_to_string(reader).map_or(0, |log| log.lines().count());
+    assert!(bench.merges() <= read, "{} > {read}", bench.merges());
+    bench.board.stop();
+}
+
+#[test]
+fn nothing_goes_in_when_another_pull_request_is_held_just_before_the_first_merge_or_its_retry() {
+    let asked = opinions(r#"{"state":"CHANGES_REQUESTED"}"#, false);
+    let holds = format!(r#"echo '{asked}' > "$DIR/opinions.8""#);
+    for (name, moment, tries) in [
+        ("alone-pair-late", "on.method", 0),
+        ("alone-pair-retry", "flaky", 1),
+    ] {
+        let bench = Bench::paired(name);
+        bench.folder.write(moment, &holds);
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.merges(), tries, "{name}");
+        assert!(bench.acts("task merge").is_empty(), "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn only_a_check_that_ran_and_passed_gives_the_tries_back() {
+    let bench = bench("alone-stale-checks", FIXES, HIGH);
+    let flow = &bench.board.flow;
+    let sees = |state: &str| {
+        let check = format!(r#"{{"name":"unit","conclusion":"{state}"}}"#);
+        bench.folder.write("checks", &check);
+        assert!(flow.delivery.looked(flow, &bench.card()));
+    };
+    sees("FAILURE");
+    flow.store.change(ID, |card| {
+        for _ in 0..TRIES {
+            card.push(item("note", vec![("alone", string(CHECKS))]));
+        }
+    });
+    for state in ["STALE", "ACTION_REQUIRED", "ELSE", "SKIPPED", "NEUTRAL"] {
+        sees(state);
+        sees("FAILURE");
+        assert_eq!(tries(&bench.card(), CHECKS), TRIES, "{state}");
+    }
+    sees("SUCCESS");
+    sees("FAILURE");
+    assert_eq!(tries(&bench.card(), CHECKS), 0);
     bench.board.stop();
 }
 
