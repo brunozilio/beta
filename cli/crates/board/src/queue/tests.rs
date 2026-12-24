@@ -173,6 +173,11 @@ fn working(folder: &Scratch, board: &Board, id: &str) {
     waited(|| first(folder, "zzhold") < usize::MAX && board.flow.runner.alive(id));
 }
 
+fn kept(board: &Board, id: &str) -> usize {
+    let shelf = crate::images::shelf(&board.flow.data, id);
+    fs::read_dir(shelf).map_or(0, Iterator::count)
+}
+
 fn waited(ready: impl Fn() -> bool) {
     let start = Instant::now();
     while !ready() {
@@ -533,7 +538,8 @@ fn a_message_sent_twice_at_the_same_time_is_kept_once() {
         if works {
             working(&folder, &board, &id);
         }
-        let send = || say(&board, &ana(), &id, r#"{"text":"once","id":"aa-1"}"#).0;
+        let body = format!(r#"{{"text":"once","id":"aa-1","images":["{PNG}"]}}"#);
+        let send = || say(&board, &ana(), &id, &body).0;
         std::thread::scope(|scope| {
             let both = board.flow.runner.sending.alone(&id, || {
                 let both = [scope.spawn(send), scope.spawn(send)];
@@ -546,7 +552,9 @@ fn a_message_sent_twice_at_the_same_time_is_kept_once() {
         let all = ["items", "queued"].map(|name| list(&found, name));
         let once = all.concat();
         let once = once.iter().filter(|item| text(item, "text") == "once");
-        assert_eq!(once.count(), 1, "working: {works}");
+        let names: Vec<&Value> = once.flat_map(|item| list(item, "images")).collect();
+        assert_eq!(names.len(), 1, "working: {works}");
+        assert_eq!(kept(&board, &id), 1, "working: {works}");
         board.stop();
     }
 }
@@ -596,7 +604,9 @@ fn the_queue_refuses_a_viewer_an_unknown_message_and_one_too_many() {
         let body = format!(r#"{{"text":"note {count}"}}"#);
         assert_eq!(say(&board, &ana(), &id, &body).0, 200);
     }
-    let (status, refused) = say(&board, &ana(), &id, r#"{"text":"one more"}"#);
+    let more = format!(r#"{{"text":"one more","images":["{PNG}"]}}"#);
+    let (status, refused) = say(&board, &ana(), &id, &more);
+    assert_eq!(kept(&board, &id), 0);
     assert_eq!(status, 400);
     assert!(text(&refused, "error").contains("already queued"));
     board.stop();
