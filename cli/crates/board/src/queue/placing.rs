@@ -1,4 +1,4 @@
-use super::{HELD, QUEUED};
+use super::{HELD, QUEUED, has};
 use crate::asks::halted;
 use crate::card::Card;
 use crate::value::{holds, list, set, string, text};
@@ -8,6 +8,7 @@ const MOST: usize = 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Place {
+    Known,
     Straight,
     Last,
     Answer,
@@ -91,9 +92,12 @@ pub fn place(card: &Card, alive: bool) -> Place {
 }
 
 pub fn put(card: &mut Card, made: Value, alive: bool) -> Result<Place, String> {
-    let place = place(card, alive);
+    let place = match has(card, text(&made, "id")) {
+        true => Place::Known,
+        false => place(card, alive),
+    };
     match place {
-        Place::Straight => {}
+        Place::Known | Place::Straight => {}
         Place::Answer => {
             room(card)?;
             ahead(card, made);

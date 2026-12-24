@@ -29,6 +29,9 @@ case "$2" in
   *zzask*)
     busy=1
     said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
+  *zzpermit*)
+    busy=1
+    said '{"type":"permission","id":4,"tool":"Bash","input":{"command":"ls"}}' ;;
   *) said '{"type":"done","ok":true}' ;;
 esac
 while IFS= read -r line; do
@@ -303,19 +306,26 @@ impl Heed for Weighing {
     }
 }
 
-fn asks_now(folder: &Scratch, flow: &Flow, id: &str) {
+fn asks_now(folder: &Scratch, flow: &Flow, (id, prompt): (&str, &str)) {
     let tree = folder.0.to_string_lossy().into_owned();
     flow.store.edit(id, |card| card.say("worktree", &tree));
     let turn = Turn {
-        prompt: "zzask first".to_string(),
+        prompt: prompt.to_string(),
         mode: "default".to_string(),
         ..Turn::default()
     };
     flow.runner.send(id, &turn).unwrap();
 }
 
-fn sent_while_weighed(name: &str, allows: bool) -> (Value, String) {
-    let folder = Scratch::new(name);
+fn asked(card: &Value) -> Vec<(&str, &str)> {
+    let asks = list(card, "items").iter();
+    let asks = asks.filter(|item| text(item, "kind") == "ask");
+    asks.map(|ask| (text(ask, "ask"), text(ask, "status")))
+        .collect()
+}
+
+fn sent_while_weighed(prompt: &str, allows: bool) -> (Value, String) {
+    let folder = Scratch::new(&format!("queue-weighed-{prompt}-{allows}"));
     let board = opened(&folder);
     let id = task(&board);
     let (store, runner) = (board.flow.store.clone(), &board.flow.runner);
@@ -331,7 +341,7 @@ fn sent_while_weighed(name: &str, allows: bool) -> (Value, String) {
         allows,
     });
     flow.runner.heeded_by(Arc::downgrade(&heed));
-    asks_now(&folder, &flow, &id);
+    asks_now(&folder, &flow, (&id, prompt));
     begins.recv_timeout(Duration::from_secs(20)).unwrap();
     flow.queues(&id, saying("change it")).unwrap();
     std::thread::sleep(Duration::from_millis(500));
@@ -342,17 +352,19 @@ fn sent_while_weighed(name: &str, allows: bool) -> (Value, String) {
 }
 
 #[test]
-fn a_message_sent_while_a_question_is_being_recorded_takes_its_place() {
-    let (found, log) = sent_while_weighed("queue-weighed", false);
-    assert!(told(&found).contains(&("ask".to_string(), "expired".to_string())));
-    assert!(log.contains("interrupt"), "{log}");
-    assert_eq!(queued(&found), ["change it"]);
+fn a_message_sent_while_a_question_or_a_permission_is_being_recorded_takes_its_place() {
+    for (prompt, kind) in [("zzask", "question"), ("zzpermit", "permission")] {
+        let (found, log) = sent_while_weighed(prompt, false);
+        assert_eq!(asked(&found), [(kind, "expired")]);
+        assert!(log.contains("interrupt"), "{log}");
+        assert_eq!(queued(&found), ["change it"]);
+    }
 }
 
 #[test]
 fn a_message_sent_while_the_board_answers_a_permission_by_itself_waits_for_the_turn() {
-    let (found, log) = sent_while_weighed("queue-allowed", true);
-    assert!(told(&found).contains(&("ask".to_string(), "answered".to_string())));
+    let (found, log) = sent_while_weighed("zzpermit", true);
+    assert_eq!(asked(&found), [("permission", "answered")]);
     assert!(!log.contains("interrupt"), "{log}");
     assert_eq!(text(&found, "state"), "running");
     assert_eq!(queued(&found), ["change it"]);
@@ -366,7 +378,7 @@ fn a_question_of_an_agent_that_just_started_waits_for_the_send_that_did_not_see_
     let runner = &board.flow.runner;
     runner.sending.alone(&id, || {
         assert!(!runner.alive(&id));
-        asks_now(&folder, &board.flow, &id);
+        asks_now(&folder, &board.flow, (&id, "zzask"));
         waited(|| first(&folder, "zzask") < usize::MAX);
         std::thread::sleep(Duration::from_millis(200));
         let found = card(&board, &id);
@@ -510,6 +522,33 @@ fn a_message_sent_again_after_its_answer_was_lost_is_heard_once() {
     let odd = r#"{"text":"odd","id":"a b"}"#;
     assert_eq!(say(&board, &ana(), &id, odd).0, 400);
     board.stop();
+}
+
+#[test]
+fn a_message_sent_twice_at_the_same_time_is_kept_once() {
+    for works in [true, false] {
+        let folder = Scratch::new(&format!("queue-both-{works}"));
+        let board = opened(&folder);
+        let id = task(&board);
+        if works {
+            working(&folder, &board, &id);
+        }
+        let send = || say(&board, &ana(), &id, r#"{"text":"once","id":"aa-1"}"#).0;
+        std::thread::scope(|scope| {
+            let both = board.flow.runner.sending.alone(&id, || {
+                let both = [scope.spawn(send), scope.spawn(send)];
+                std::thread::sleep(Duration::from_millis(300));
+                both
+            });
+            assert_eq!(both.map(|sent| sent.join().unwrap()), [200, 200]);
+        });
+        let found = card(&board, &id);
+        let all = ["items", "queued"].map(|name| list(&found, name));
+        let once = all.concat();
+        let once = once.iter().filter(|item| text(item, "text") == "once");
+        assert_eq!(once.count(), 1, "working: {works}");
+        board.stop();
+    }
 }
 
 #[test]

@@ -165,7 +165,7 @@ impl Flow {
         let alive = self.runner.alive(id);
         let placed = self.store.edit(id, |card| put(card, made, alive));
         let place = placed.unwrap_or_else(|| Err("no such task".to_string()))?;
-        if place != Place::Straight {
+        if !matches!(place, Place::Known | Place::Straight) {
             self.store.put(id);
         }
         Ok(place)
@@ -182,7 +182,7 @@ impl Flow {
             Place::Behind => {
                 self.goes_next(id);
             }
-            Place::Last => {}
+            Place::Known | Place::Last => {}
         }
         Ok(())
     }
