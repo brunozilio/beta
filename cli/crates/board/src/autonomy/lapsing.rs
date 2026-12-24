@@ -10,6 +10,7 @@ use crate::value::{list, set, string, text};
 use json::Value;
 
 const SEEN: &str = "seen";
+const SILENT: &str = "The fix did not begin: GitHub did not answer";
 const LAPSED: &str = "The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile";
 
 fn noted_for(item: &Value, what: &str) -> bool {
@@ -56,34 +57,46 @@ impl Flow {
         let Some(what) = waits_alone(card, work) else {
             return false;
         };
-        if self.autonomy(card) != OFF && wanted(card, what) && same(card, what) {
+        if self.still_mends(card, what) {
             return false;
         }
-        self.leaves(card, work, what);
+        self.leaves(card, work, (what, LAPSED));
         true
     }
 
-    fn leaves(&self, card: &mut Card, work: &Work, what: &str) {
+    fn still_mends(&self, card: &Card, what: &str) -> bool {
+        self.autonomy(card) != OFF && wanted(card, what) && same(card, what)
+    }
+
+    fn leaves(&self, card: &mut Card, work: &Work, (what, why): (&str, &str)) {
         lapsed(card, work);
         untried(card, what);
-        card.push(noted((PULL, LAPSED), "", &[]));
+        card.push(noted((PULL, why), "", &[]));
         self.delivery.following.soon(card.id());
     }
 
     pub(crate) fn lapses_late(&self, id: &str, work: &Work) -> bool {
         let card = self.store.get(id);
-        let card = card.filter(|card| waits_alone(card, work).is_some());
-        if !card.is_some_and(|card| stale(&self.programs, &card)) {
+        let Some(card) = card.filter(|card| waits_alone(card, work).is_some()) else {
             return false;
-        }
+        };
+        let read = self.delivery.looked(self, &card);
+        let now = self.store.get(id);
+        let moved = now.is_none_or(|card| stale(&self.programs, &card));
         let left = self.store.change(id, |card| {
-            let what = waits_alone(card, work)?;
-            self.leaves(card, work, what);
+            let Some(what) = waits_alone(card, work) else {
+                return true;
+            };
+            if read && !moved && self.still_mends(card, what) {
+                return false;
+            }
+            let why = if read { LAPSED } else { SILENT };
+            self.leaves(card, work, (what, why));
             begun(card);
             unwaited(card);
-            Some(())
+            true
         });
-        let left = left.flatten().is_some();
+        let left = left.unwrap_or(true);
         if left {
             self.admits();
         }

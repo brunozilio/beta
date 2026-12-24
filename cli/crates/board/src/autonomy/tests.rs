@@ -346,11 +346,13 @@ fi"#;
         own.map(|item| text(item, "text").to_string()).collect()
     }
 
+    fn heard(&self, words: &str) -> bool {
+        let log = fs::read_to_string(self.folder.0.join("agent.log"));
+        log.is_ok_and(|log| log.contains(words))
+    }
+
     fn hears(&self, words: &[&str]) {
-        waited(|| {
-            let log = fs::read_to_string(self.folder.0.join("agent.log"));
-            log.is_ok_and(|log| words.iter().all(|each| log.contains(each)))
-        });
+        waited(|| words.iter().all(|each| self.heard(each)));
     }
 
     fn rests(&self) {
@@ -398,6 +400,12 @@ fn anything_but_a_low_risk_read_clean_waits_for_a_person() {
         |card| card.say("state", "failed"),
         |card| card.set("queueHeld", Value::Bool(true)),
         |card| card.set("unheard", parsed(r#"{"text":"Rename it","images":[]}"#)),
+        |card| {
+            card.set(
+                "starting",
+                parsed(r#"{"text":"Rename it","lane":"working"}"#),
+            )
+        },
     ] {
         let before = bench.card();
         store.change(ID, change);
@@ -1491,11 +1499,59 @@ fn a_fix_that_waited_does_not_begin_over_a_commit_nobody_sent() {
     assert!(!crate::starting::starts(&card) && crate::starting::unheard(&card));
     assert!(card.is("column", "review") && card.is("state", "idle"));
     assert_eq!(tries(&card, CHECKS), 0);
-    let log = fs::read_to_string(bench.folder.0.join("agent.log")).unwrap_or_default();
-    assert!(!log.contains("pull request fail."), "{log}");
+    assert!(!bench.heard("pull request fail."));
     bench.looks();
     bench.hears(&["Keep the label", "pull request fail. The names"]);
     assert_eq!(bench.notes(CHECKS).len(), 2);
+    bench.board.stop();
+}
+
+#[test]
+fn a_fix_asks_github_once_more_before_its_turn_begins() {
+    let passing = r#"{"name":"unit","conclusion":"SUCCESS"}"#;
+    let changed = "The fix left the queue";
+    for (name, file, said, why) in [
+        ("alone-late-gone", "checks", passing, changed),
+        ("alone-late-moved", "head", "0b5e55ed", changed),
+        ("alone-late-merged", "state.7", "MERGED", changed),
+        ("alone-late-down", "down", "", "The fix did not begin"),
+    ] {
+        let bench = bench(name, FIXES, HIGH);
+        let holder = crowded(&bench.board);
+        bench
+            .folder
+            .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
+        bench.looks();
+        assert!(crate::lanes::queued(&bench.card()), "{name}");
+        bench.folder.write(file, said);
+        emptied(&bench.board, &holder);
+        bench.rests();
+        let card = bench.card();
+        assert!(!crate::fixing::alone(&card), "{name}");
+        assert!(!crate::starting::starts(&card), "{name}");
+        assert!(card.is("column", "review"), "{name}");
+        assert!(card.is("state", "idle"), "{name}");
+        assert_eq!(tries(&card, CHECKS), 0, "{name}");
+        let told = |item: &Value| text(item, "text").starts_with(why);
+        assert!(card.items().iter().any(told), "{name}");
+        assert!(!bench.heard("pull request fail."), "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_fix_stopped_while_github_is_asked_does_not_begin() {
+    let bench = bench("alone-late-stopped", FIXES, HIGH);
+    bench
+        .folder
+        .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
+    let stops = || bench.board.flow.runner.halt(ID);
+    bench.held("on.view.2", || bench.looks(), stops);
+    bench.rests();
+    let card = bench.card();
+    assert!(!crate::fixing::alone(&card) && !crate::starting::starts(&card));
+    assert!(card.is("state", "idle"));
+    assert!(!bench.heard("pull request fail."));
     bench.board.stop();
 }
 
