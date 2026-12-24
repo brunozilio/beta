@@ -1451,10 +1451,11 @@ fn only_an_administrator_says_what_people_may_do() {
     let (status, told) = call(&board, &admin(), change);
     assert_eq!(status, 200);
     assert_eq!(told.get("shared"), Some(&Value::Bool(false)));
+    waited(|| !board.console.models().is_empty());
     let (_, state) = call(&board, &ana, ("GET /api/state", ""));
     let allowed = state.get("allowed").unwrap();
     assert_eq!(allowed.get("shared"), Some(&Value::Bool(false)));
-    assert!(list(&state, "models").is_empty());
+    assert!(!list(&state, "models").is_empty());
     for line in [
         "GET /api/accounts?of=server",
         "GET /api/accounts?of=server&listed=1",
