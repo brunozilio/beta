@@ -145,7 +145,11 @@ impl Running {
         let status = Value::Number(f64::from(status));
         line.insist(
             "over",
-            &object(vec![("run", string(run)), ("status", status)]),
+            &object(vec![
+                ("run", string(run)),
+                ("status", status),
+                ("lacks", string(&houses.stock.lacking())),
+            ]),
         );
     }
 

@@ -30,6 +30,7 @@ impl board::Workers for Crew {
             memory: seen.memory,
             processor: seen.processor,
             used: seen.used,
+            lacks: seen.lacks,
         });
         each.collect()
     }

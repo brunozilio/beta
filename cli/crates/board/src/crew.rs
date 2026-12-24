@@ -28,6 +28,7 @@ pub struct Seen {
     pub memory: u64,
     pub processor: u64,
     pub used: u64,
+    pub lacks: String,
 }
 
 pub trait Workers: Send + Sync {
@@ -53,6 +54,7 @@ pub(crate) struct Place {
     pub name: String,
     pub limit: Option<usize>,
     pub online: bool,
+    pub lacks: String,
 }
 
 pub struct Crew {
@@ -153,12 +155,17 @@ impl Crew {
             name: String::new(),
             limit: central,
             online: true,
+            lacks: String::new(),
         };
-        let known = self.known().clone().into_iter().map(|each| Place {
-            online: online.iter().any(|seen| seen.id == each.id),
-            limit: Some(each.limit),
-            id: each.id,
-            name: each.name,
+        let known = self.known().clone().into_iter().map(|each| {
+            let seen = online.iter().find(|seen| seen.id == each.id);
+            Place {
+                online: seen.is_some(),
+                lacks: seen.map_or_else(String::new, |seen| seen.lacks.clone()),
+                limit: Some(each.limit),
+                id: each.id,
+                name: each.name,
+            }
         });
         std::iter::once(first).chain(known).collect()
     }
@@ -196,7 +203,7 @@ impl Crew {
         for each in fs::read_dir(folder).into_iter().flatten().flatten() {
             let name = each.file_name().to_string_lossy().into_owned();
             if name == task || name.starts_with(&format!("{task}.")) {
-                let _ = fs::remove_file(each.path());
+                let _ = fs::remove_file(each.path()).or_else(|_| fs::remove_dir_all(each.path()));
             }
         }
         if let Some(workers) = self.workers.get() {

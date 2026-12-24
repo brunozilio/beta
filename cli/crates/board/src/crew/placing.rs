@@ -27,6 +27,12 @@ pub(super) fn chosen(card: &Card) -> Option<&str> {
     (!chosen.is_empty() && chosen != AUTO).then_some(chosen)
 }
 
+impl Place {
+    fn ready(&self) -> bool {
+        self.online && self.lacks.is_empty()
+    }
+}
+
 fn filled(place: &Place, busy: &HashMap<String, usize>) -> usize {
     let busy = busy.get(&place.id).copied().unwrap_or(0);
     busy * WHOLE / place.limit.unwrap_or(UNLIMITED).max(1)
@@ -34,7 +40,7 @@ fn filled(place: &Place, busy: &HashMap<String, usize>) -> usize {
 
 fn free(place: &Place, busy: &HashMap<String, usize>) -> bool {
     let busy = busy.get(&place.id).copied().unwrap_or(0);
-    place.online && place.limit.is_none_or(|limit| busy < limit)
+    place.ready() && place.limit.is_none_or(|limit| busy < limit)
 }
 
 pub(crate) fn picked(
@@ -42,8 +48,8 @@ pub(crate) fn picked(
     places: &[Place],
     (busy, limited): (&HashMap<String, usize>, bool),
 ) -> Option<Place> {
-    let fits = |place: &&Place| place.online && (!limited || free(place, busy));
-    let online = |id: &str| places.iter().find(|place| place.id == id && place.online);
+    let fits = |place: &&Place| place.ready() && (!limited || free(place, busy));
+    let online = |id: &str| places.iter().find(|place| place.id == id && place.ready());
     if let Some(place) = chosen(card).and_then(online) {
         return Some(place).filter(fits).cloned();
     }
@@ -144,7 +150,9 @@ impl Flow {
             let online = place.is_some_and(|place| place.online);
             let since = card.0.get(AWAY).and_then(|away| whole(away, "at"));
             let name = card.0.get(PLACED).map_or("", |place| text(place, "name"));
+            let lacks = place.is_some_and(|place| place.online && !place.ready());
             match (online, since) {
+                (true, _) if lacks && placed(&card).is_some() => self.unfit(&id, name),
                 (true, Some(_)) => self.returned_to(&id, place),
                 (false, None) if placed(&card).is_some() => self.lost(&id, (&at, name)),
                 (false, Some(_)) if placed(&card).is_none() => {
@@ -157,6 +165,13 @@ impl Flow {
                 _ => {}
             }
         }
+    }
+
+    fn unfit(&self, id: &str, name: &str) {
+        let told = format!("{name} does not have the image the commands run in");
+        self.store
+            .change(id, |card| card.push(marked_note(ABOUT, &told)));
+        self.relocated(id, None);
     }
 
     fn returned_to(&self, id: &str, place: Option<&Place>) {
@@ -175,6 +190,7 @@ impl Flow {
             name: name.to_string(),
             limit: None,
             online: false,
+            lacks: String::new(),
         };
         self.store.change(id, |card| {
             if self.crew.write(id, &place, true).is_ok() {
