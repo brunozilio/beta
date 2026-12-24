@@ -73,6 +73,21 @@ fn a_move_an_older_version_made_without_recording_it_is_never_timed() {
 }
 
 #[test]
+fn the_first_time_it_shipped_is_never_dropped_from_the_record() {
+    let mut held = card("review", Some(first("review", 0)));
+    go(&mut held, "done", 5 * MINUTE);
+    for turn in 0..41 {
+        let column = ["working", "review", "done"][turn % 3];
+        go(&mut held, column, (10 + 5 * turn as u64) * MINUTE);
+    }
+    let told = told(&held);
+    let shipped = ("done".to_string(), 5 * MINUTE, Some(10 * MINUTE));
+    assert_eq!((told.len(), &told[0]), (KEPT, &shipped));
+    assert_eq!(told[1].1, 120 * MINUTE);
+    assert_eq!(told[KEPT - 1], ("review".to_string(), 210 * MINUTE, None));
+}
+
+#[test]
 fn the_record_is_bounded_and_keeps_what_it_does_not_know() {
     let mut stay = object(vec![("column", string("backlog")), ("at", figure(0))]);
     set(&mut stay, "who", string("ana"));

@@ -104,3 +104,11 @@ test("the page's record forgets a stay in another stage and is bounded as the se
   assert.equal(given.stays.length, 20);
   assert.equal(sinceOf(given), 30 * HOUR);
 });
+
+test("the page's record never drops the first time the task shipped, as the server's", () => {
+  let given = move(card({ stays: [{ column: "review", at: 0 }] }), "done", HOUR);
+  for (let turn = 2; turn <= 42; turn += 1) given = move(given, ["done", "working", "review"][(turn - 1) % 3], turn * HOUR);
+  assert.equal(given.stays.length, 20);
+  assert.deepEqual(given.stays[0], { column: "done", at: HOUR, left: 2 * HOUR });
+  assert.deepEqual([given.stays[1].at, sinceOf(given)], [24 * HOUR, 42 * HOUR]);
+});

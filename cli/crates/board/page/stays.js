@@ -51,10 +51,15 @@ function closed(stays, from, now) {
   return last.column === from ? [...stays.slice(0, -1), { ...last, left: now }] : stays.slice(0, -1);
 }
 
+function bounded(stays) {
+  if (stays.length <= KEPT) return stays;
+  return stays[0].column === LAST ? [stays[0], ...stays.slice(1 - KEPT)] : stays.slice(-KEPT);
+}
+
 export function movedStays(card, column, now) {
   const stays = staysOf(card);
   if (card.column === column) return stays;
-  return reopened(stays, card.column, column, now) ?? [...closed(stays, card.column, now), { column, at: now }].slice(-KEPT);
+  return reopened(stays, card.column, column, now) ?? bounded([...closed(stays, card.column, now), { column, at: now }]);
 }
 
 const placedAt = (card) => sinceOf(card) ?? (Number(card.createdAt) || 0);
