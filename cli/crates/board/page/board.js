@@ -9,7 +9,7 @@ import { lined } from "./lanes.js";
 import { ofSquad } from "./squad.js";
 import { stageMark } from "./stages.js";
 import { noTasks } from "./starts.js";
-import { lateOf, lateSaid, movedStays, usualOf } from "./stays.js";
+import { lateFor, lateOf, lateSaid, movedStays, usualOf } from "./stays.js";
 import { moving } from "./stopping.js";
 import { many, t } from "./words.js";
 
@@ -60,9 +60,8 @@ function tile(card, usual, update) {
     h(
       "span.card-meta",
       {},
-      view.needs ? glyphOf(card, view) : null,
-      h("span.lead", {}, view.lead),
-      late || view.dated ? h(`span.when${late ? ".late" : ""}`, {}, h("i.sep"), h("span.time", {}, late || age)) : null,
+      view.needs ? h("span.card-turn", {}, glyphOf(card, view), h("span.lead", {}, view.lead)) : h("span.lead", {}, view.lead),
+      late || view.dated ? h(`span.when${late ? ".late" : ""}`, {}, h("i.sep"), h("span.time", {}, spent ? lateFor(spent) : age)) : null,
       attached ? h("span.card-clip", { "data-tip": many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
     ),
     view.needs ? null : glyphOf(card, view),

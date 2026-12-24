@@ -62,7 +62,7 @@ function waiting(card, who) {
   const asked = pending?.kind === "ask" ? pending.ask : pending ? "dialog" : "plan";
   const glyph = asked === "question" ? "ask" : "wait";
   if (who && !waitsOn(card, { kind: asked }, who)) return asked === "plan" ? { kind: "idle", lead: t("Plan ready"), glyph: "" } : { kind: "idle", lead: t("Asked"), glyph };
-  return waitsHere("need", glyph, asks(pending, card.worktree));
+  return waitsHere("need", glyph, asks(pending));
 }
 
 function failed(card, who) {
