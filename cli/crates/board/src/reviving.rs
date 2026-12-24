@@ -87,7 +87,6 @@ impl Flow {
             card.set("pull", pull.unwrap_or(Value::Null));
         });
         let card = self.card(card.id())?;
-        self.signed(&card);
         let told = format!(
             "Branch {} from {}, in a new folder",
             card.text("branch"),

@@ -95,7 +95,6 @@ impl Flow {
             }
         });
         let card = self.card(id)?;
-        self.signed(&card);
         let names: Vec<&str> = repos.iter().map(|repo| repo.name.as_str()).collect();
         let told = match names.is_empty() {
             true => "Working in a folder of its own, with no repository".to_string(),

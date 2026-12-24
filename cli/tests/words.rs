@@ -353,7 +353,7 @@ const NOT_A_SENTENCE: [&str; 19] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 51] = [
+const FOR_OTHERS: [&str; 52] = [
     "agent start",
     "conversation compact",
     "conversation rewrite",
@@ -399,6 +399,7 @@ const FOR_OTHERS: [&str; 51] = [
     "accept edits",
     "!gh auth git-credential",
     "unknown flag",
+    "HTTP 401",
     ": no answer",
     "data: {}\n\n",
     ": open\n\n",

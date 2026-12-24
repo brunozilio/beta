@@ -101,6 +101,7 @@ GitHub did not list the repositories: {}	GitHub no listó los repositorios: {}
 GitHub did not say who signed in: {}	GitHub no dijo quién inició sesión: {}
 only an administrator adds repositories to a squad; ask one	solo un administrador añade repositorios a un squad; pídeselo a uno
 cannot clone {}: {}	no se puede clonar {}: {}
+git could not set the author of the commits in {}: {}	git no pudo definir el autor de los commits en {}: {}
 cannot keep the sign-in: {}	no se puede guardar el acceso: {}
 cannot keep {}: {}	no se puede guardar {}: {}
 cannot remove {}: {}	no se puede quitar {}: {}
@@ -187,6 +188,7 @@ two clusters are named {}; name each its own	dos grupos se llaman {}; dale a cad
 send the id of the squad to switch to	envía el id del equipo al que cambiar
 that squad no longer exists or is not yours; choose another	ese equipo ya no existe o no es tuyo; elige otro
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	envía el brief como un problema de hasta 2000 caracteres y como máximo 20 criterios de hasta 500 caracteres cada uno
+write a name of up to 64 characters on one line, without < or >, or leave it empty	escribe un nombre de hasta 64 caracteres en una línea, sin < ni >, o déjalo vacío
 write an email such as ana@example.com, or leave it empty	escribe un correo como ana@example.com, o déjalo vacío
 a touch's flow	el flujo de un paso cambiado
 a touch names {}, which is none of its flows	un paso cambiado nombra {}, que no es ninguno de sus flujos

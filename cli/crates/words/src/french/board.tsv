@@ -800,6 +800,9 @@ always accepts from now on	accepte toujours désormais
 removed an accept rule	a supprimé une règle d'acceptation
 connected GitHub	a connecté GitHub
 disconnected GitHub	a déconnecté GitHub
+changed the author of their commits	a changé l'auteur de ses commits
+Name on commits	Nom dans les commits
+Email on commits	E-mail dans les commits
 cloned a repository	a cloné un dépôt
 changed which issues come in	a changé les tickets importés
 synced the issues	a synchronisé les tickets

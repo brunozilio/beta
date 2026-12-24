@@ -17,6 +17,32 @@ export function savedMark() {
   };
 }
 
+export function kept(name, { type = "text", autocomplete, most, save }) {
+  let saved = "";
+  let last = null;
+  let turn = Promise.resolve();
+  const current = () => (last ? last.wanted : saved);
+  const input = h("input.input", { type, "aria-label": name, maxlength: most, autocomplete, spellcheck: "false", onchange: change, onkeydown: (event) => (event.key === "Enter" ? input.blur() : event.key === "Escape" && ((input.value = current()), input.blur())) });
+  async function change() {
+    const wanted = input.value.trim();
+    if (wanted === current()) return void (input.value = wanted);
+    const mine = (last = { wanted });
+    input.setAttribute("aria-busy", "true");
+    turn = turn.then(() => save(wanted));
+    await turn;
+    if (last !== mine) return;
+    last = null;
+    input.removeAttribute("aria-busy");
+    if (document.activeElement !== input || input.value.trim() === wanted) input.value = saved;
+  }
+  function learn(value) {
+    saved = value;
+    if (last || (document.activeElement === input && input.value.trim() !== value)) return;
+    input.value = value;
+  }
+  return { input, learn };
+}
+
 export function pageHead(title, back, ...rest) {
   return h("header.set-top", {}, h("button.icon-btn.set-back", { type: "button", "aria-label": t("Back to settings"), onclick: back }, icon("left")), h("h1", { tabindex: "-1" }, title), rest);
 }

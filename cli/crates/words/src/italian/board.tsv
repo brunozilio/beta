@@ -800,6 +800,9 @@ always accepts from now on	accetta sempre da ora
 removed an accept rule	ha rimosso una regola di accettazione
 connected GitHub	ha collegato GitHub
 disconnected GitHub	ha scollegato GitHub
+changed the author of their commits	ha cambiato l'autore dei propri commit
+Name on commits	Nome nei commit
+Email on commits	Email nei commit
 cloned a repository	ha clonato un repository
 changed which issues come in	ha cambiato quali issue entrano
 synced the issues	ha sincronizzato le issue

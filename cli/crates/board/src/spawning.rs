@@ -110,6 +110,7 @@ impl Flow {
         };
         let by = self.runner.person(id);
         self.store.edit(id, |card| asked_by(card, &by));
+        self.signed(&card)?;
         self.runner.send(id, &turn)
     }
 }
