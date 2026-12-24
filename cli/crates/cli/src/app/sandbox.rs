@@ -63,7 +63,7 @@ fn settings(given: &Value, variables: &[(String, String)]) -> Result<Settings, S
     };
     let passed = listed(given, "environment")?;
     let goes = |name: &str| {
-        let light = super::lighter::NAMES.contains(&name);
+        let light = name == super::lighter::DEBUG;
         light || name.starts_with(GIT) || passed.iter().any(|each| each == name)
     };
     let hooks = variables
