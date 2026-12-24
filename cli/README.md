@@ -236,7 +236,7 @@ Com `"sandbox": "docker"` no `config.json`, os comandos do agente rodam em um co
 
 Em uma tarefa do quadro, os comandos que ficam dentro do container rodam sem pedir aprovação durante a construção; `git push`, pull requests, deploys e comandos que citam uma credencial continuam pedindo. A rede do container vem ligada, então um comando pode enviar o código da tarefa para fora: use `"network": "off"` para impedir. Os containers das sessões não alcançam uns aos outros; `"network": "shared"` volta à rede padrão do Docker. Para aprovar cada comando, ponha `"sandbox_commands": "ask"` no `config.json`.
 
-Com o sandbox ligado em um servidor Linux, o agente também tem uma tela própria no servidor, em outro container: um Chromium, usado quando você não conectou o seu Chrome e sem nenhuma conta logada, e um desktop onde ele abre e usa programas com janela. O primeiro uso baixa cerca de 400 MB. A tela fecha com a sessão ou após dez minutos sem uso, usa até 900 MB de memória e não abre com menos de 500 MB livres.
+Com o sandbox ligado em um servidor Linux, o agente também tem uma tela própria no servidor, em outro container: um Chromium, sem nenhuma conta logada, usado quando você não conectou o seu Chrome ou quando o agente precisa abrir uma página que ele mesmo serve, e um desktop onde ele abre e usa programas com janela. O primeiro uso baixa cerca de 400 MB. A tela fecha com a sessão ou após dez minutos sem uso, usa até 900 MB de memória e não abre com menos de 500 MB livres.
 
 ## O que roda em segundo plano
 `<name> daemon status` mostra o que roda em segundo plano, e `<name> daemon stop`, `restart` e `logs` o encerram, reiniciam e mostram o registro dele. Com `/web`, abre a página web de um plugin instalado que tenha uma.
