@@ -252,6 +252,10 @@ a { color: var(--link); text-decoration: none; }
   white-space: nowrap;
 }
 .btn[hidden] { display: none; }
+[data-wait] { cursor: progress; }
+:is(.btn, .say)[data-wait]::after { content: ""; flex: none; width: 12px; height: 12px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
+button[data-wait]:not(.btn, .say) { animation: pulse 1s var(--ease) infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
 .btn .icon { width: 16px; height: 16px; margin-left: -2px; color: inherit; }
 .btn kbd { margin-right: -6px; }
 .btn.primary, .btn.blue {

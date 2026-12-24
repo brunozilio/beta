@@ -2357,10 +2357,12 @@ fn an_approval_counts_only_for_the_changes_as_they_are_once_the_agent_rests() {
     state("idle");
     let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
     fs::write(tree.join("late.ts"), "late\n").unwrap();
+    assert_eq!(approves(board, &id, &print), 200);
+    waited(|| board.working() == 0 && told(board, &id, "print") != print);
+    assert_ne!(told(board, &id, "done"), told(board, &id, "print"));
+    assert!(!remote(folder) && creations(folder) == 0 && !lifted(folder));
+    fs::write(tree.join("late.ts"), "later\n").unwrap();
     assert_eq!(approves(board, &id, &print), 409);
-    let line = format!("POST /api/cards/{id}/reviewed");
-    let undone = format!(r#"{{"print":"{print}","on":false}}"#);
-    assert_eq!(call(board, &admin(), (&line, &undone)).0, 200);
     fs::remove_file(tree.join("late.ts")).unwrap();
     assert_eq!(approves(board, &id, &print), 200);
     waited(|| board.working() == 0);
