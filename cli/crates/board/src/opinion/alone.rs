@@ -1,6 +1,7 @@
 use crate::card::{Card, item_id};
 use crate::concluding::{concluded, reviews};
 use crate::flow::Flow;
+use crate::following::followed;
 use crate::opinion::findings::raise_open;
 use crate::opinion::mending;
 use crate::opinion::{KEY, Reading, begun, print, shown, state};
@@ -66,7 +67,11 @@ impl Flow {
         self.background(id, move |flow, id| {
             if flow.read_alone(id)? {
                 flow.repaid(id, (READING, &which));
-                flow.presses_on(id);
+                if let Ok(card) = flow.card(id)
+                    && followed(&card)
+                {
+                    flow.looks_on(&card);
+                }
             }
             Ok(())
         });

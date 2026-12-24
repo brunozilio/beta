@@ -10,7 +10,7 @@ static LOOKING: Mutex<()> = Mutex::new(());
 const SHOWN: &str = "url,number,state,additions,deletions,statusCheckRollup,latestReviews,mergeCommit,mergeable,mergeStateStatus,headRefOid";
 const METHOD: &str = "viewerDefaultMergeMethod";
 const PASSED: [&str; 3] = ["SUCCESS", "NEUTRAL", "SKIPPED"];
-pub const REVIEWS: usize = 20;
+const REVIEWS: usize = 20;
 const CHECKS: usize = 30;
 const FAILED: [&str; 4] = ["FAILURE", "ERROR", "CANCELLED", "TIMED_OUT"];
 const WAITING: [&str; 5] = ["PENDING", "IN_PROGRESS", "QUEUED", "EXPECTED", ""];
@@ -101,6 +101,11 @@ pub fn reviews_of(found: &[Value]) -> Value {
     Value::Array(found.iter().filter_map(review).take(REVIEWS).collect())
 }
 
+fn refused(found: &[Value]) -> bool {
+    let refuses = |each: &Value| text(each, "state") == "CHANGES_REQUESTED";
+    found.iter().any(refuses)
+}
+
 pub fn merged_at(found: &Value) -> String {
     let oid = found
         .get("mergeCommit")
@@ -174,6 +179,7 @@ pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
     let found = json::parse(&ran.out).ok().filter(|_| ran.ok)?;
     let kept = |name: &str| found.get(name).cloned().unwrap_or(Value::Null);
     let rollup = list(&found, "statusCheckRollup");
+    let reviews = list(&found, "latestReviews");
     Some(object(vec![
         ("url", kept("url")),
         ("number", kept("number")),
@@ -184,7 +190,8 @@ pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
         ("checksPassed", figure(passed_of(rollup))),
         ("checksRan", figure(ran_of(rollup))),
         ("checksTotal", figure(rollup.len() as u64)),
-        ("reviews", reviews_of(list(&found, "latestReviews"))),
+        ("reviews", reviews_of(reviews)),
+        ("refused", Value::Bool(refused(reviews))),
         ("commit", string(merged_at(&found))),
         ("mergeable", string(named(&found, "mergeable"))),
         ("mergeState", string(named(&found, "mergeStateStatus"))),
@@ -193,13 +200,12 @@ pub fn view(programs: &Programs, path: &Path, which: &str) -> Option<Value> {
     ]))
 }
 
-pub fn usual_method(programs: &Programs, path: &Path) -> &'static str {
+pub fn usual_method(programs: &Programs, path: &Path) -> Option<&'static str> {
     let asked = ["gh", "repo", "view", "--json", METHOD];
     let ran = programs.run(&asked, path);
-    let found = json::parse(&ran.out).ok().filter(|_| ran.ok);
-    let usual = found.map_or(String::new(), |found| text(&found, METHOD).to_lowercase());
-    let known = METHODS.into_iter().find(|method| *method == usual);
-    known.unwrap_or(METHODS[0])
+    let found = json::parse(&ran.out).ok().filter(|_| ran.ok)?;
+    let usual = text(&found, METHOD).to_lowercase();
+    METHODS.into_iter().find(|method| *method == usual)
 }
 
 #[cfg(test)]

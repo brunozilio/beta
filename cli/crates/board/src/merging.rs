@@ -40,8 +40,16 @@ impl Open {
         &self.seen
     }
 
-    pub(crate) fn method(&self, programs: &Programs) -> &'static str {
+    pub(crate) fn method(&self, programs: &Programs) -> Option<&'static str> {
         github::usual_method(programs, &self.path)
+    }
+
+    pub(crate) fn look(&self, programs: &Programs) -> Option<Value> {
+        github::view(programs, &self.path, &self.number)
+    }
+
+    fn allows(&self, seen: Option<&Value>) -> Result<bool, Refused> {
+        seen.map_or(Ok(true), |seen| mergeable(seen, &self.number))
     }
 }
 
@@ -131,35 +139,41 @@ fn asked(programs: &Programs, open: &Open, method: &str) -> Result<(), String> {
     Err(told.to_string())
 }
 
-pub(crate) fn merge(programs: &Programs, open: &Open, method: &str) -> Result<(), Refused> {
+pub(crate) fn merge(
+    programs: &Programs,
+    (open, method): (&Open, &str),
+    again: impl Fn(Option<&Value>) -> Result<bool, Refused>,
+) -> Result<bool, Refused> {
     let number = &open.number;
     let mut pauses = PAUSES.into_iter();
     loop {
         let Err(told) = asked(programs, open, method) else {
-            return Ok(());
+            return Ok(true);
         };
-        let seen = github::view(programs, &open.path, number);
-        if seen
-            .as_ref()
-            .is_some_and(|seen| text(seen, "state") == "MERGED")
-        {
-            return Ok(());
+        let passing = PASSING.iter().any(|sign| told.contains(sign));
+        let pause = pauses.next().filter(|_| passing);
+        if let Some(pause) = pause {
+            thread::sleep(pause);
         }
-        if !PASSING.iter().any(|sign| told.contains(sign)) {
+        let seen = open.look(programs);
+        let state = seen.as_ref().map_or("", |seen| text(seen, "state"));
+        if state == "MERGED" {
+            return Ok(true);
+        }
+        if !passing {
             return Err(conflict(format!(
                 "gh pr merge #{number} failed: {told}; check gh auth status"
             )));
         }
-        if let Some(seen) = seen {
-            mergeable(&seen, number)?;
+        if !again(seen.as_ref())? {
+            return Ok(false);
         }
-        let Some(pause) = pauses.next() else {
+        if pause.is_none() {
             let told = told.trim_end_matches('.');
             return Err(conflict(format!(
                 "GitHub failed to merge pull request #{number}: {told}; try again in a minute"
             )));
-        };
-        thread::sleep(pause);
+        }
     }
 }
 
@@ -172,7 +186,7 @@ impl Board {
         let programs = flow.programs_for(card)?;
         let open = opened(&programs, card)?;
         for each in &open {
-            merge(&programs, each, method)?;
+            merge(&programs, (each, method), |seen| each.allows(seen))?;
         }
         flow.background(call.id, |flow, id| {
             flow.landed(id);

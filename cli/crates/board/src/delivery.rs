@@ -226,8 +226,7 @@ impl Delivery {
     pub fn refresh(&self, flow: &Flow) {
         for card in flow.store.all() {
             if followed(&card) {
-                self.looked(flow, &card);
-                flow.presses_on(card.id());
+                flow.looks_on(&card);
             }
             if deploys::watching(&card) {
                 deploys::watch(flow, &card);
@@ -235,10 +234,10 @@ impl Delivery {
         }
     }
 
-    pub(crate) fn looked(&self, flow: &Flow, card: &Card) {
+    pub(crate) fn looked(&self, flow: &Flow, card: &Card) -> bool {
         let id = card.id();
         let Ok(programs) = flow.programs_for(card) else {
-            return;
+            return false;
         };
         let mut trees = trees_of(card);
         let (mut changed, mut read) = (false, true);
@@ -270,7 +269,8 @@ impl Delivery {
         };
         let over = flow.card(id).is_ok_and(|card| rests(&card));
         if !over && !changed {
-            return self.following.looked(card, read);
+            self.following.looked(card, read);
+            return read;
         }
         let touched = over || !learned.is_empty();
         let now = flow.store.changed((id, touched), |card| {
@@ -286,8 +286,7 @@ impl Delivery {
             deploys::start(card, shipped);
             (over, card.clone())
         });
-        let over = now.as_ref().is_some_and(|(over, _)| *over);
-        let seen = now.map_or_else(|| card.clone(), |(_, seen)| seen);
+        let (over, seen) = now.unwrap_or_else(|| (false, card.clone()));
         self.following.looked(&seen, read);
         if over {
             flow.issue_moved(id, false);
@@ -295,5 +294,6 @@ impl Delivery {
             flow.unread(id);
             flow.cleared(id);
         }
+        read
     }
 }

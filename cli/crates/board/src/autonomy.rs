@@ -4,7 +4,6 @@ use crate::due::claimed;
 use crate::fixing::{self, trouble};
 use crate::flow::Flow;
 use crate::git;
-use crate::github::REVIEWS;
 use crate::guarding::busy;
 use crate::lanes;
 use crate::machine::Programs;
@@ -19,7 +18,7 @@ use crate::routes::Refused;
 use crate::syncing;
 use crate::tasks::{self, path_of, trees_of};
 use crate::threads::unsettled;
-use crate::trouble::{CONFLICT, open};
+use crate::trouble::{CONFLICT, open, since};
 use crate::value::{holds, list, object, string, text, whole};
 use json::Value;
 use std::sync::{Mutex, PoisonError};
@@ -65,14 +64,9 @@ fn person(item: &Value) -> bool {
 }
 
 fn tries(card: &Card, what: &str) -> usize {
-    let event = match what {
-        CONFLICT => CONFLICT,
-        _ => "checksFailed",
-    };
-    let begins = |item: &Value| text(item, "kind") == "pull" && text(item, "event") == event;
-    let items = card.items().iter().rev();
-    let since = items.take_while(|item| !person(item) && !begins(item));
-    since.filter(|item| own(item, what)).count()
+    let items = card.items().iter().skip(since(card, what)).rev();
+    let lately = items.take_while(|item| !person(item));
+    lately.filter(|item| own(item, what)).count()
 }
 
 fn heads(card: &Card) -> String {
@@ -88,10 +82,9 @@ fn tried(card: &Card, heads: &str) -> bool {
     since.any(|item| own(item, MERGES) && text(item, HEADS) == heads)
 }
 
-fn rests(card: &Card) -> bool {
+fn quiet(card: &Card) -> bool {
     card.is("column", "review")
         && card.is("state", "idle")
-        && busy(card).is_none()
         && !lanes::queued(card)
         && !holds(card.0.get(HELD))
         && list(&card.0, QUEUED).is_empty()
@@ -99,10 +92,12 @@ fn rests(card: &Card) -> bool {
         && !reads(card)
 }
 
+fn rests(card: &Card) -> bool {
+    quiet(card) && busy(card).is_none()
+}
+
 pub fn passes(pull: &Value) -> bool {
     let total = whole(pull, "checksTotal").unwrap_or(0);
-    let reviews = list(pull, "reviews");
-    let refused = |review: &Value| text(review, "state") == "CHANGES_REQUESTED";
     open(pull)
         && total > 0
         && text(pull, "checks") == "passing"
@@ -110,8 +105,7 @@ pub fn passes(pull: &Value) -> bool {
         && whole(pull, "checksRan").unwrap_or(0) > 0
         && text(pull, "mergeable") == "MERGEABLE"
         && READY.contains(&text(pull, "mergeState"))
-        && reviews.len() < REVIEWS
-        && !reviews.iter().any(refused)
+        && pull.get("refused") == Some(&Value::Bool(false))
 }
 
 fn fits(card: &Card) -> bool {
@@ -122,8 +116,7 @@ fn fits(card: &Card) -> bool {
         .filter(|pull| **pull != Value::Null)
         .peekable();
     let settled = |pull: &Value| passes(pull) || text(pull, "state") == "MERGED";
-    card.is("column", "review")
-        && card.is("state", "idle")
+    quiet(card)
         && cleared(card)
         && risk::frees(card)
         && !unsettled(card)
@@ -256,17 +249,25 @@ impl Flow {
         let Some(open) = ready else {
             return Ok(Landed::Waits);
         };
-        let methods: Vec<&'static str> = open.iter().map(|each| each.method(&programs)).collect();
+        let methods = open.iter().map(|each| each.method(&programs));
+        let Some(methods) = methods.collect::<Option<Vec<_>>>() else {
+            return Ok(Landed::Waits);
+        };
+        let still = |seen: Option<&Value>| Ok(seen.is_some_and(passes) && self.allows(id));
         let mut method = MERGES;
         for (each, own) in open.iter().zip(methods) {
-            let now = self.card(id)?;
-            if !fits(&now) || self.autonomy(&now) != MERGES {
+            method = own;
+            let ready = still(each.look(&programs).as_ref())?;
+            if !ready || !merge(&programs, (each, method), still)? {
                 return Ok(Landed::Waits);
             }
-            method = own;
-            merge(&programs, each, method)?;
         }
         Ok(Landed::Done(method))
+    }
+
+    fn allows(&self, id: &str) -> bool {
+        let now = self.store.get(id);
+        now.is_some_and(|now| fits(&now) && self.autonomy(&now) == MERGES)
     }
 }
 

@@ -45,6 +45,23 @@ fn about(each: &Value, event: &str, (number, repo): (&str, &str)) -> bool {
         && each.get("settled").is_none()
 }
 
+pub fn since(card: &Card, what: &str) -> usize {
+    let (event, bad): (&str, fn(&Value) -> bool) = match what {
+        CONFLICT => (CONFLICT, conflicting),
+        _ => (FAILED, failing),
+    };
+    let trees = trees_of(card);
+    let began = |tree: &Value| {
+        let pull = tree.get("pull").filter(|pull| bad(pull))?;
+        let number = said(pull.get("number"));
+        let named = (number.as_str(), text(tree, "name"));
+        let mut items = card.items().iter();
+        Some(items.rposition(|each| about(each, event, named)))
+    };
+    let first = trees.iter().filter_map(began).min();
+    first.flatten().unwrap_or(0)
+}
+
 fn told(items: &mut Vec<Value>, event: &str, tree: &Value, (now_bad, over): (bool, bool)) -> bool {
     let pull = tree.get("pull").unwrap_or(&Value::Null);
     let number = said(pull.get("number"));

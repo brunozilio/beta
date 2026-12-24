@@ -19,10 +19,11 @@ const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$DIR/gh.log"
 said() { cat "$DIR/$1" 2>/dev/null || echo "$2"; }
 case "$1 $2" in
-  "repo view") echo '{"viewerDefaultMergeMethod":"SQUASH"}' ;;
-  "pr view") echo '{"url":"https://g/7","number":7,"state":"'$(said state OPEN)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head" 2>/dev/null || git -C "$DIR/tree" rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
+  "repo view") echo '{"viewerDefaultMergeMethod":"'$(said method SQUASH)'"}'; [ ! -f "$DIR/lost" ] ;;
+  "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/7","number":7,"state":"'$(said state OPEN)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head" 2>/dev/null || git -C "$DIR/tree" rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
   "pr merge")
     [ -f "$DIR/refuse" ] && { echo "not allowed to merge" >&2; exit 1; }
+    [ -f "$DIR/flaky" ] && { . "$DIR/flaky"; rm "$DIR/flaky"; echo "HTTP 502" >&2; exit 1; }
     echo MERGED > "$DIR/state" ;;
 esac
 "##;
@@ -169,8 +170,17 @@ impl Bench {
 
     fn looks(&self) {
         let flow = &self.board.flow;
-        flow.delivery.looked(flow, &self.card());
-        flow.presses_on(ID);
+        flow.looks_on(&self.card());
+    }
+
+    fn held_at_the_method(&self) {
+        let slow = GH.replace(
+            "\"repo view\")",
+            "\"repo view\") touch \"$DIR/asked\"; sleep 1;",
+        );
+        self.folder.write("bin/gh", &slow);
+        self.looks();
+        waited(|| self.folder.0.join("asked").exists());
     }
 
     fn merges(&self) -> usize {
@@ -267,6 +277,11 @@ fn a_pull_request_github_would_hold_or_a_person_is_talking_about_waits() {
         (
             "reviews",
             r#"{"author":{"login":"bia"},"state":"CHANGES_REQUESTED"}"#,
+            "",
+        ),
+        (
+            "reviews",
+            r#"{"author":null,"state":"CHANGES_REQUESTED"}"#,
             "",
         ),
     ] {
@@ -476,21 +491,133 @@ fn a_task_goes_from_a_conflict_to_done_with_nobody_clicking() {
 #[test]
 fn a_review_begun_while_the_merge_is_checked_still_stops_it() {
     let bench = bench("alone-raced", MERGES, LOW);
-    let flow = &bench.board.flow;
-    flow.delivery.looked(flow, &bench.card());
-    assert!(merges(&bench.card()));
-    let slow = GH.replace(
-        "\"repo view\")",
-        "\"repo view\") touch \"$DIR/asked\"; sleep 1;",
-    );
-    bench.folder.write("bin/gh", &slow);
-    flow.presses_on(ID);
-    waited(|| bench.folder.0.join("asked").exists());
+    bench.held_at_the_method();
     let thread = r#"[{"id":"t","path":"a.ts","comments":[{"id":"c","text":"Why?"}]}]"#;
-    flow.store
-        .change(ID, |card| card.set("threads", parsed(thread)));
+    let store = &bench.board.flow.store;
+    store.change(ID, |card| card.set("threads", parsed(thread)));
     bench.rests();
     assert_eq!(bench.merges(), 0);
     assert!(bench.notes(MERGES).is_empty());
     bench.board.stop();
+}
+
+#[test]
+fn a_message_sent_while_the_merge_is_checked_goes_to_the_agent_and_nothing_is_merged() {
+    let bench = bench("alone-spoken", MERGES, LOW);
+    bench.held_at_the_method();
+    let flow = &bench.board.flow;
+    flow.heard(ID, ("Rename the label first", Vec::new()), "");
+    assert!(bench.card().is("state", "idle") && crate::lanes::queued(&bench.card()));
+    waited(|| {
+        let log = bench.folder.0.join("agent.log");
+        fs::read_to_string(log).is_ok_and(|log| log.contains("Rename the label first"))
+    });
+    assert_eq!(bench.merges(), 0);
+    assert!(bench.notes(MERGES).is_empty());
+    bench.board.stop();
+}
+
+#[test]
+fn a_merge_github_fails_for_a_moment_is_tried_again_only_while_everything_still_holds() {
+    let refused =
+        r#"echo '{"author":{"login":"bia"},"state":"CHANGES_REQUESTED"}' > "$DIR/reviews""#;
+    for (name, then, tries) in [
+        ("alone-flaky", "", 2),
+        ("alone-flaky-refused", refused, 1),
+        ("alone-flaky-unchecked", r#"echo > "$DIR/checks""#, 1),
+        ("alone-flaky-unseen", r#"touch "$DIR/down""#, 1),
+    ] {
+        let bench = bench(name, MERGES, LOW);
+        bench.folder.write("flaky", then);
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.merges(), tries, "{name}");
+        assert_eq!(bench.notes(MERGES).len(), tries - 1, "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_squad_that_turns_it_off_or_a_comment_between_two_tries_stops_the_merge() {
+    for (name, off) in [("alone-flaky-off", true), ("alone-flaky-talk", false)] {
+        let bench = bench(name, MERGES, LOW);
+        bench.folder.write("flaky", r#"touch "$DIR/failed""#);
+        bench.looks();
+        waited(|| bench.folder.0.join("failed").exists());
+        let flow = &bench.board.flow;
+        if off {
+            let squad = r#"{"id":"shop","name":"Shop","folders":[],"autonomy":"off"}"#;
+            flow.projects.put(Project(parsed(squad))).unwrap();
+        } else {
+            let thread = r#"[{"id":"t","path":"a.ts","comments":[{"id":"c","text":"Why?"}]}]"#;
+            flow.store
+                .change(ID, |card| card.set("threads", parsed(thread)));
+        }
+        bench.rests();
+        assert_eq!(bench.merges(), 1, "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_merge_waits_until_github_says_how_the_repository_merges() {
+    let bench = bench("alone-method", MERGES, LOW);
+    bench.folder.write("lost", "");
+    bench.looks();
+    bench.rests();
+    fs::remove_file(bench.folder.0.join("lost")).unwrap();
+    bench.folder.write("method", "QUEUE");
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    assert!(bench.notes(MERGES).is_empty());
+    bench.folder.write("method", "REBASE");
+    bench.looks();
+    waited(|| bench.merges() == 1);
+    bench.rests();
+    assert!(
+        bench
+            .folder
+            .read("gh.log")
+            .contains("gh pr merge 7 --rebase")
+    );
+    bench.board.stop();
+}
+
+#[test]
+fn what_github_said_before_it_stopped_answering_starts_no_fix() {
+    let bench = bench("alone-down", FIXES, HIGH);
+    bench.folder.write("mergeable", "CONFLICTING");
+    let flow = &bench.board.flow;
+    flow.delivery.looked(flow, &bench.card());
+    bench.folder.write("down", "");
+    bench.looks();
+    assert!(bench.notes(CONFLICT).is_empty());
+    fs::remove_file(bench.folder.0.join("down")).unwrap();
+    bench.looks();
+    assert_eq!(bench.notes(CONFLICT).len(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_trouble_in_another_repository_gives_no_new_tries_to_the_one_that_ran_out() {
+    let mut card = Card::blank("c", vec![("worktree", string("/w"))]);
+    let seen = |card: &mut Card, api: &str, web: &str| {
+        let tree = |name: &str, state: &str| {
+            format!(
+                r#"{{"name":"{name}","path":"/w/{name}","pull":{{"number":7,"state":"OPEN","mergeable":"{state}"}}}}"#
+            )
+        };
+        let trees = format!("[{},{}]", tree("api", api), tree("web", web));
+        card.set("trees", parsed(&trees));
+        noticed(card);
+    };
+    seen(&mut card, "CONFLICTING", "MERGEABLE");
+    for _ in 0..TRIES {
+        card.push(item("note", vec![("alone", string(CONFLICT))]));
+    }
+    seen(&mut card, "CONFLICTING", "CONFLICTING");
+    assert_eq!(tries(&card, CONFLICT), TRIES);
+    seen(&mut card, "MERGEABLE", "CONFLICTING");
+    assert_eq!(tries(&card, CONFLICT), 0);
 }
