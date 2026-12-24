@@ -177,8 +177,10 @@ impl Flow {
         if !given.choice.is_empty() {
             fields.push(("choice", string(&given.choice)));
         }
+        let waits = |each: &Value| text(each, "id") == item && text(each, "status") == "pending";
         let held = self.store.edit(id, |card| {
-            card.mark(item, "answered", None).then(|| {
+            card.items().iter().any(waits).then(|| {
+                card.mark(item, "answered", None);
                 let seal = drawing::sealed(card, ask, &mut given);
                 card.sign(item, vec![("answer", string(&given.said))]);
                 seal

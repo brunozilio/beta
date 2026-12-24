@@ -1,7 +1,7 @@
-use super::{FILE, answers, aside, input, keep, named, on, picks, tied};
+use super::{FILE, LEFT, answers, aside, complete, input, keep, left, named, on, picks, tied};
 use crate::asks::{self, Answered};
 use crate::card::Card;
-use crate::value::{list, object, set, string, text};
+use crate::value::{list, object, set, string, text, within};
 use json::Value;
 
 pub fn given(card: &Card, ask: &Value, words: &str) -> Result<Answered, String> {
@@ -13,32 +13,48 @@ pub fn given(card: &Card, ask: &Value, words: &str) -> Result<Answered, String> 
 }
 
 pub struct Seal {
-    before: Value,
-    after: Value,
+    before: Vec<Option<usize>>,
+    after: Vec<Option<usize>>,
+    left: bool,
 }
 
 pub fn sealed(card: &mut Card, ask: &Value, reply: &mut Answered) -> Option<Seal> {
-    let kept = |card: &Card| tied(card.items(), ask)?.get("input").cloned();
-    let before = kept(card)?;
+    let own = tied(card.items(), ask)?;
+    let (before, left) = (picks(own), left(own));
     let now = reply.words.as_ref().map(|words| given(card, ask, words));
     if let Some(Ok(now)) = now {
         *reply = now;
     }
     trades(card, ask, &mut reply.reply);
     answered(card, ask, &reply.reply);
-    let after = kept(card)?;
-    Some(Seal { before, after })
+    let after = picks(tied(card.items(), ask)?);
+    Some(Seal {
+        before,
+        after,
+        left,
+    })
 }
 
 pub fn unsealed(card: &mut Card, ask: &Value, seal: Option<Seal>) {
-    let Some(Seal { before, after }) = seal else {
+    let Some(seal) = seal else {
         return;
     };
     on(card, text(ask, FILE), |item| {
-        if item.get("input") == Some(&after) {
-            set(item, "input", before);
+        let sent = seal.before.iter().zip(&seal.after);
+        let each = picks(item).into_iter().zip(sent);
+        let back = each.map(|(now, (before, after))| if now == *after { *before } else { now });
+        keep(item, &back.collect::<Vec<_>>());
+        if let Some(input) = within(item, "input") {
+            set(input, LEFT, Value::Bool(seal.left));
         }
     });
+}
+
+pub(super) fn carried(card: &Card, ask: &Value, (at, option): (usize, usize)) -> bool {
+    let id = text(ask, "id");
+    let told = |item: &Value| text(item, "id") == id && text(item, "status") == "answered";
+    let holds = |item: &Value| complete(item) && picks(item).get(at) == Some(&Some(option));
+    card.items().iter().any(told) && tied(card.items(), ask).is_some_and(holds)
 }
 
 pub(super) fn trades(card: &Card, ask: &Value, reply: &mut [(&'static str, Value)]) {

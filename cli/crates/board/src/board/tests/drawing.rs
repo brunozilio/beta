@@ -320,6 +320,22 @@ fn an_answer_the_board_gives_carries_a_pick_changed_since_it_read_the_card() {
 }
 
 #[test]
+fn an_answer_that_comes_after_its_question_expired_is_refused_and_never_sent() {
+    let Bench { folder, board } = bench("expired");
+    let id = asking(&board, "sketch");
+    let ask = asked(&board.flow.card(&id).unwrap().0, 5).unwrap();
+    let body = json::parse(r#"{"answers":[["By day"],["Tabs"]]}"#).unwrap();
+    let given = crate::asks::answered(&ask, &body).unwrap();
+    let store = &board.flow.store;
+    store.edit(&id, |card| card.mark(text(&ask, "id"), "expired", None));
+    let told = board.flow.settle(&admin(), &id, (&ask, given));
+    assert_eq!(told, Err(crate::review::GONE.to_string()));
+    assert_eq!(status(&board, &id, 5), "expired");
+    replied(&folder, &[]);
+    board.stop();
+}
+
+#[test]
 fn a_question_equal_to_the_drawing_s_own_and_asked_first_never_takes_its_place() {
     let Bench { folder, board } = bench("twin");
     let id = asking(&board, "sketch twin");

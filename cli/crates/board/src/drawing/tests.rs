@@ -1,4 +1,4 @@
-use super::sealing::{answered, trades};
+use super::sealing::{answered, carried, trades};
 use super::{answers, latest, on, open, pick, rests, sealed, told, unsealed};
 use crate::card::Card;
 use crate::testing::parsed;
@@ -59,13 +59,40 @@ fn an_answer_that_never_left_gives_the_drawing_its_former_picks_back() {
 
 #[test]
 fn an_answer_that_never_left_keeps_a_pick_made_while_it_was_being_sent() {
-    let (mut now, ask) = (card(""), parsed(ASK));
-    let body = parsed(r#"{"answers":[["By day"],["Bar"]]}"#);
-    let mut reply = crate::asks::answered(&ask, &body).unwrap();
-    let seal = sealed(&mut now, &ask, &mut reply);
-    on(&mut now, "d", |item| pick(item, (0, 0)).unwrap()).unwrap();
-    unsealed(&mut now, &ask, seal);
-    assert_eq!(picks(&now), "[0,0,1]");
+    for body in [
+        r#"{"answers":[["By day"],["Bar"]]}"#,
+        r#"{"answers":[["By day"],[]]}"#,
+    ] {
+        let (mut now, ask) = (card(""), parsed(ASK));
+        let mut reply = crate::asks::answered(&ask, &parsed(body)).unwrap();
+        let seal = sealed(&mut now, &ask, &mut reply);
+        on(&mut now, "d", |item| pick(item, (0, 0)).unwrap()).unwrap();
+        unsealed(&mut now, &ask, seal);
+        assert_eq!(picks(&now), "[0,0,null]", "{body}");
+        assert!(open(&now), "{body}");
+    }
+}
+
+#[test]
+fn a_pick_counts_as_told_only_when_the_answer_sent_carries_it() {
+    let whole = |body: &str| {
+        let mut now = card("");
+        on(&mut now, "d", |item| pick(item, (0, 1)).unwrap()).unwrap();
+        on(&mut now, "d", |item| pick(item, (2, 1)).unwrap()).unwrap();
+        let ask = parsed(ASK);
+        assert!(!carried(&now, &ask, (0, 1)), "{body}");
+        let mut reply = crate::asks::answered(&ask, &parsed(body)).unwrap();
+        assert!(now.mark("q", "answered", None));
+        sealed(&mut now, &ask, &mut reply);
+        [(0, 1), (1, 0), (2, 1)].map(|chosen| carried(&now, &ask, chosen))
+    };
+    let same = r#"{"answers":[["By day"],["Bar"]]}"#;
+    assert_eq!(whole(same), [true; 3]);
+    let other = r#"{"answers":[["Table"],["Bar"]]}"#;
+    assert_eq!(whole(other), [false, true, true]);
+    for none in [r#"{"dismiss":true}"#, r#"{"answers":[[],[]]}"#] {
+        assert_eq!(whole(none), [false; 3], "{none}");
+    }
 }
 
 #[test]

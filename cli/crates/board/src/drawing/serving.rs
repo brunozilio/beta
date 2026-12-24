@@ -1,5 +1,5 @@
 use super::keeping::{belongs, kept};
-use super::sealing::given;
+use super::sealing::{carried, given};
 use super::{FILE, PICKED, Picked, aside, asking, latest, numbered, on, pick, unasked};
 use crate::asks::pending;
 use crate::board::Board;
@@ -85,7 +85,11 @@ impl Board {
         let now = self.flow.card(call.id)?;
         if let Some(ask) = &ask {
             if self.flow.runner.alive(call.id) {
-                return self.after(call, self.replies(call, ask, ""));
+                let done = self.replies(call, ask, "").or_else(|why| {
+                    let now = self.flow.card(call.id)?;
+                    carried(&now, ask, chosen).then_some(()).ok_or(why)
+                });
+                return self.after(call, done);
             }
             let marked = |card: &mut Card| card.mark(text(ask, "id"), "answered", None);
             self.flow.store.edit(call.id, marked);
@@ -95,13 +99,7 @@ impl Board {
 
     fn replies(&self, call: &Call, ask: &Value, words: &str) -> Result<(), String> {
         let number = whole(ask, "asked").unwrap_or_default();
-        let done = self.flow.picks_sent(call.person, call.id, (number, words));
-        done.or_else(|why| {
-            let id = text(ask, "id");
-            let told = |item: &Value| text(item, "id") == id && text(item, "status") == "answered";
-            let carried = words.is_empty() && self.flow.card(call.id)?.items().iter().any(told);
-            if carried { Ok(()) } else { Err(why) }
-        })
+        self.flow.picks_sent(call.person, call.id, (number, words))
     }
 
     fn repicked(&self, call: &Call, card: &Card, picked: &Picked) -> Told {
