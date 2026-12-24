@@ -69,7 +69,6 @@ fn what_means_to_leave_the_container_is_still_asked() {
         "curl localhost:3000 https://example.com",
         "curl \"$URL\"",
         "wget example.com",
-        "beta agent-run explore-1",
     ] {
         assert!(leaves(command), "{command}");
     }

@@ -1,4 +1,4 @@
-use crate::console::{Console, Tone, Zone};
+use crate::console::Zone;
 use harness::{Spend, Spent};
 use sdk::Plan;
 use toolbox::calendar::{instant_seconds, spoken};
@@ -35,37 +35,35 @@ pub fn summary(spent: &Spent) -> String {
 }
 
 const BAR: usize = 50;
+const FILLED: &str = "█";
+const FREE: &str = "░";
 
-pub fn limits(console: &dyn Console, read: &Result<Plan, String>) -> Vec<String> {
-    let paint = |tone: Tone, text: &str| console.tone(tone, text);
+pub fn limits(zone: &Zone, read: &Result<Plan, String>) -> Vec<String> {
     match read {
-        Ok(plan) if !plan.windows.is_empty() => drawn(plan, &console.zone(), &paint),
-        Ok(_) => vec![paint(
-            Tone::Dim,
-            tr!("The provider reports no plan limits."),
-        )],
-        Err(problem) => vec![paint(Tone::Dim, &words::translate(problem))],
+        Ok(plan) if !plan.windows.is_empty() => drawn(plan, zone),
+        Ok(_) => vec![tr!("The provider reports no plan limits.").to_string()],
+        Err(problem) => vec![words::translate(problem)],
     }
 }
 
-fn drawn(plan: &Plan, zone: &Zone, paint: &dyn Fn(Tone, &str) -> String) -> Vec<String> {
+fn drawn(plan: &Plan, zone: &Zone) -> Vec<String> {
     let mut lines = Vec::new();
     for each in &plan.windows {
         if !lines.is_empty() {
             lines.push(String::new());
         }
-        lines.push(paint(Tone::Bold, &title(&each.label)));
+        lines.push(title(&each.label));
         let used = each.used_percent.clamp(0.0, 100.0);
         let filled = (((used / 100.0) * BAR as f64).round() as usize).min(BAR);
         lines.push(format!(
             "{}{}  {}",
-            paint(Tone::Accent, &"█".repeat(filled)),
-            paint(Tone::Dim, &"█".repeat(BAR - filled)),
+            FILLED.repeat(filled),
+            FREE.repeat(BAR - filled),
             tr!("{}% used", used.round())
         ));
         if let Some(reset) = each.resets_at.as_deref().and_then(instant_seconds) {
-            let said = tr!("Resets {} ({})", spoken(reset + zone.offset), zone.name);
-            lines.push(paint(Tone::Dim, &said));
+            let at = spoken(reset + zone.offset);
+            lines.push(tr!("Resets {} ({})", at, zone.name));
         }
     }
     lines

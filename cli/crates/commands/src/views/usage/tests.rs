@@ -1,5 +1,5 @@
 use super::{drawn, parts, summary, title};
-use crate::console::{Tone, Zone};
+use crate::console::Zone;
 use harness::{Call, Spend, Spent};
 use sdk::{Plan, Usage, Window};
 
@@ -20,19 +20,14 @@ fn each_plan_window_is_a_title_a_bar_the_share_used_and_the_local_reset() {
         name: "America/Sao_Paulo".to_string(),
         offset: -10_800,
     };
-    let paint = |tone: Tone, text: &str| match tone {
-        Tone::Accent => format!("[{}]", text.chars().count()),
-        Tone::Dim => format!("<{text}>"),
-        Tone::Bold => format!("*{text}*"),
-    };
-    let shown = drawn(&plan, &zone, &paint);
-    let dim = "█".repeat(9);
-    assert_eq!(shown[0], "*Current week (all models)*");
-    assert_eq!(shown[1], format!("[41]<{dim}>  81% used"));
-    assert_eq!(shown[2], "<Resets Dec 10 at 10pm (America/Sao_Paulo)>");
+    let shown = drawn(&plan, &zone);
+    let (filled, free) = ("█".repeat(41), "░".repeat(9));
+    assert_eq!(shown[0], "Current week (all models)");
+    assert_eq!(shown[1], format!("{filled}{free}  81% used"));
+    assert_eq!(shown[2], "Resets Dec 10 at 10pm (America/Sao_Paulo)");
     assert_eq!(shown[3], "");
-    assert_eq!(shown[4], "*Current week (Fable)*");
-    assert_eq!(shown[5], "[50]<>  99% used");
+    assert_eq!(shown[4], "Current week (Fable)");
+    assert_eq!(shown[5], format!("{}  99% used", "█".repeat(50)));
     assert_eq!(title("Session (5 h)"), "Current session");
 }
 

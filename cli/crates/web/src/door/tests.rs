@@ -209,12 +209,25 @@ fn signing_out_of_other_devices_ends_only_the_person_s_own_others_and_their_code
     let there = door.enter("ana-key").unwrap().unwrap();
     let company = door.admit(someone(1)).unwrap();
     let owner = door.code(Principal::owner()).unwrap();
-    let digest = encoding::sha256::sha256_hex(b"mine");
-    let pending = door.grant(&there, &digest).unwrap().unwrap();
+    let link = crate::links::Link {
+        id: "l1".to_string(),
+        client: "c1".to_string(),
+        name: "Claude".to_string(),
+        scopes: vec!["see".to_string()],
+        squad: None,
+        renews: false,
+    };
+    let asked = (link, "r1".to_string(), crate::oauth::challenge("mine"));
+    let pending = door.promise(&there, asked).unwrap().unwrap();
     let (person, ended) = door.alone(&here).unwrap();
     assert_eq!((person.name.as_str(), ended), ("ana", 1));
     assert_eq!(door.inside(&there), None);
-    assert_eq!(door.taken(&pending, "mine"), Ok(None));
+    let proof = crate::oauth::Proof {
+        client: "c1",
+        redirect: "r1",
+        verifier: "mine",
+    };
+    assert!(door.exchanged(&pending, &proof).unwrap().is_none());
     assert!(door.inside(&here).is_some() && door.inside(&company).is_some());
     assert!(door.redeem(&owner).unwrap().is_some());
     assert_eq!(door.alone(&there), None);

@@ -1,5 +1,5 @@
 use super::keeping::{belongs, kept};
-use super::{FILE, Picked, answers, asking, latest, numbered, on, pick};
+use super::{FILE, Picked, answers, aside, asking, latest, numbered, on, pick};
 use crate::board::Board;
 use crate::card::Card;
 use crate::people::Person;
@@ -96,7 +96,16 @@ impl Board {
         let Some(item) = latest(card).filter(|_| !words.is_empty()) else {
             return false;
         };
-        if !in_front(card, item) || self.replies(call, (card, item), words).is_err() {
+        if !in_front(card, item) {
+            return false;
+        }
+        if self.replies(call, (card, item), words).is_err() {
+            let id = text(item, "id");
+            self.flow.store.change(call.id, |card| {
+                if asking(card, item).is_none() {
+                    on(card, id, aside);
+                }
+            });
             return false;
         }
         let mut said = crate::card::spoken("user", words);

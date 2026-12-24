@@ -2,7 +2,7 @@ use super::hook::on_a_webhook;
 use super::listen::{on_an_event, servers};
 use super::shelf;
 use crate::app::App;
-use crate::console::{Filled, Seen, Step};
+use crate::console::{Filled, Step};
 use crate::slash::back;
 use crate::views::connectors::catalog::Watching;
 use builtin::tools::connector::{Kind, Service};
@@ -127,22 +127,5 @@ pub(super) fn basics(
 pub(super) fn saved(app: &mut App, watch: &Watch) -> Result<String, String> {
     shelf(app).save(watch)?;
     app.console.note("watch create", &[("watch", &watch.name)]);
-    app.remote.wake()?;
     Ok(format!("{} {}.", watch.name, super::said(watch)))
-}
-
-pub fn offer(app: &mut App, service: &str) -> Result<(), String> {
-    let Some(preset) = app.catalog.watching(service) else {
-        return Ok(());
-    };
-    if !app.interactive || !connected(app, service) || shelf(app).get(&preset.name).is_ok() {
-        return Ok(());
-    }
-    let title = tr!("Watch {} alerts?", service);
-    let choices = [tr!("Watch its alerts"), tr!("Not now")];
-    if app.console.offer(&title, &[], &choices, &mut || false)? != Seen::Picked(0) {
-        return Ok(());
-    }
-    let said = from_preset(app, &preset)?;
-    app.console.brief(&said)
 }

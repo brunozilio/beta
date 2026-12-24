@@ -1,3 +1,0 @@
-[local]
-max_output_tokens = "32000"
-api = "http://127.0.0.1:47811/v1"

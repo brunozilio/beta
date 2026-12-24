@@ -1,7 +1,7 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, card as cardOf, hopTask, mayOn, open, render, state, toast } from "./app.js";
 import { docOf, linesOf, loadDiff } from "./diffs.js";
-import { agentBusy, moving } from "./stopping.js";
+import { agentBusy, moving, stops } from "./stopping.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
@@ -14,7 +14,7 @@ import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
 import { createPullBlock } from "./pullblock.js";
 import { FIXES, doubts, inReview, pullNext, unopened } from "./pulls.js";
-import { askFix, openPull } from "./mergeway.js";
+import { askFix, openPull, opening } from "./mergeway.js";
 import { createStep, keepFocus, stepsOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
@@ -277,15 +277,16 @@ export function mountReview(root, id, pane, tools) {
     paintSide(current());
   }
 
-  function approve() {
+  function approve(sure = false) {
+    if (sure !== true && stops(current(), "done")) return toast(t("The agent is still working"), { action: { label: t("Stop and move"), run: () => approve(true) } });
     const wanted = moving(current(), "done");
-    if (wanted) act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
+    act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
   }
   function conclude() {
     const { print } = view;
     if (!print) return;
     const all = reading.files.map((file) => file.path);
-    act("finish", () => api("POST", `/api/cards/${id}/reviewed`, { print, on: true }), () => (reading.mark(all, true), pane.stages(), ""));
+    act("finish", () => opening(id, () => api("POST", `/api/cards/${id}/reviewed`, { print, on: true })), () => (reading.mark(all, true), pane.stages(), ""));
   }
   function chooseReader(anchor) {
     const rows = modelRows(view.readers, "", keptReader(view.readers));

@@ -1,5 +1,5 @@
 use super::filter::NONE;
-use super::line::{From, Key, Session, sessions};
+use super::line::{Key, Session, sessions};
 use super::shelf::Held;
 use crate::card::Card;
 use crate::owners::Owner;
@@ -113,17 +113,6 @@ impl<'a> Ties<'a> {
         }
         .filter(|squad| !squad.is_empty())
         .unwrap_or(NONE)
-    }
-
-    pub fn from(&self, tie: Tie, key: &Key) -> From {
-        let runs_it = match tie {
-            Tie::Task(at) => Owner::of(&self.cards[at]).is_some_and(|owner| owner.runs_it),
-            _ => false,
-        };
-        match key.from {
-            From::Unknown if runs_it => From::Server,
-            from => from,
-        }
     }
 
     pub fn unfiled(&self, held: &Held) -> Vec<(String, Session)> {

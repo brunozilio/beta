@@ -85,7 +85,8 @@ fn left(item: &Value) -> bool {
 }
 
 pub fn open(card: &Card) -> bool {
-    latest(card).is_some_and(|item| !complete(item) && !left(item))
+    let waits = |item: &Value| asking(card, item).is_some();
+    latest(card).is_some_and(|item| !complete(item) && !left(item) && waits(item))
 }
 
 fn named(decision: &Value, at: usize) -> &str {
@@ -201,12 +202,16 @@ pub fn answered(card: &mut Card, ask: &Value, reply: &[(&'static str, Value)]) {
             picks[at] = options.iter().position(|option| said.contains(option));
         }
         keep(item, &picks);
-        if !complete(item)
-            && let Some(input) = within(item, "input")
-        {
-            set(input, LEFT, Value::Bool(true));
-        }
+        aside(item);
     });
+}
+
+fn aside(item: &mut Value) {
+    if !complete(item)
+        && let Some(input) = within(item, "input")
+    {
+        set(input, LEFT, Value::Bool(true));
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]

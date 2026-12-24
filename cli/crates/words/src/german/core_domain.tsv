@@ -32,7 +32,7 @@ needs Java {}+, found none	braucht Java {}+, keins gefunden
 needs Java {}+, found {}	braucht Java {}+, gefunden {}
 provider returned HTTP {}	der Anbieter lieferte HTTP {}
 provider returned HTTP {}: {}	der Anbieter lieferte HTTP {}: {}
-Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own. Use them to check a web change by hand. They are offered only after the person ran /browser.	Vor dem ersten Schritt lesen, der die Browser-Tools nutzt (tabs_context_mcp, navigate, read_page, computer, browser_batch und die übrigen), die über die Browser-Erweiterung im eigenen Chrome der Person handeln, mit ihren Anmeldungen, in einer eigenen Tab-Gruppe. Nutze sie, um eine Web-Änderung von Hand zu prüfen. Sie stehen erst zur Verfügung, nachdem die Person /browser ausgeführt hat.
+Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own, or, with none connected, in a browser on the server that is signed in to nothing. Use them to check a web change by hand.	Vor dem ersten Schritt lesen, der die Browser-Tools nutzt (tabs_context_mcp, navigate, read_page, computer, browser_batch und die übrigen), die über die Browser-Erweiterung im eigenen Chrome der Person handeln, mit ihren Anmeldungen, in einer eigenen Tab-Gruppe oder, wenn keiner verbunden ist, in einem Browser auf dem Server, der nirgends angemeldet ist. Nutze sie, um eine Web-Änderung von Hand zu prüfen.
 runs {}	läuft {}
 skipped {}: {}	{} übersprungen: {}
 Telemetry was not sent: {}	Telemetrie wurde nicht gesendet: {}
@@ -306,8 +306,6 @@ the advisor runs only inside a session; ask in the conversation	dieses Werkzeug 
 the agent {} can run for a hook only while a turn runs	der Agent {} kann für einen Hook nur während einer Antwort laufen
 the agent's worktree could not be made ({})	der Worktree des Agenten konnte nicht angelegt werden ({})
 the arguments of {} are invalid: {}	der Agent hat das Werkzeug falsch benutzt; er korrigiert es und versucht es erneut
-the background agent's request has no valid name	der Agent hat das Werkzeug falsch benutzt; er korrigiert es und versucht es erneut
-the background task name is not valid; start the agent again	der Agent hat das Werkzeug falsch benutzt; er korrigiert es und versucht es erneut
 the file has another name elsewhere (a hard link), so writing it here would change that one too and nothing was written; copy it to a new file, move the copy over this name, then write again	die Datei hat anderswo einen weiteren Namen (Hardlink), und Schreiben würde auch jene ändern; nichts wurde geschrieben
 the git setting {}	die Git-Einstellung {}
 the message is longer than {} characters; send a shorter one	der Agent hat das Werkzeug falsch benutzt; er korrigiert es und versucht es erneut
@@ -347,7 +345,6 @@ this command reaches the network through {} and names {}, which holds the hidden
 this command reaches the network through {}, and may send the hidden value {}, which `{}` was given earlier. Accept only if that is fine	dieser Befehl nutzt das Netz über {} und könnte den verborgenen Wert {} senden, den `{}` vorher bekam. Akzeptiere nur, wenn das in Ordnung ist
 this command sends the hidden value {} over the network through {}. Accept only if that server is meant to receive it	dieser Befehl sendet den verborgenen Wert {} über {} ins Netz. Akzeptiere nur, wenn dieser Server ihn erhalten soll
 this command writes what looks like a real {} ({}) to a file or a commit. Accept only if the value is meant to be there	dieser Befehl schreibt offenbar echte Daten, {} ({}), in eine Datei oder einen Commit. Akzeptiere nur, wenn sie dort stehen sollen
-this program cannot start background agents here; run the agent without background	dieses Programm kann hier keine Hintergrundagenten starten
 this saves what looks like a {} ({}) in the agent's memory. Accept only if it must be kept	das speichert offenbar {} ({}) im Gedächtnis des Agenten. Akzeptiere nur, wenn es behalten werden soll
 this schedules a workflow that runs with nobody watching and may run commands. Accept only if you asked for this	das plant einen Ablauf, der unbeaufsichtigt läuft und Befehle ausführen kann. Akzeptiere nur, wenn du das wolltest
 this session already holds {} scheduled tasks; delete some with CronDelete	diese Sitzung hat schon {} geplante Aufgaben; lösche einige
@@ -371,7 +368,6 @@ you will get one letter when session {} next goes idle or exits	der Agent wird b
 {} could not start ({})	{} konnte nicht starten ({})
 {} does not take this call; {}	der Agent hat das Werkzeug falsch benutzt; er korrigiert es und versucht es erneut
 {} has no cells list	{} hat keine Zellen
-{} in the background as {}	{} im Hintergrund, als {}
 {} is an image, which a script cannot hold; call Read on it directly, outside REPL, to see it	der Agent hat das Werkzeug falsch benutzt; er korrigiert es und versucht es erneut
 {} is empty; pass a non-empty string	der Agent hat das Werkzeug falsch benutzt; er korrigiert es und versucht es erneut
 {} is missing; pass it as a string	der Agent hat das Werkzeug falsch benutzt; er korrigiert es und versucht es erneut
@@ -423,3 +419,4 @@ nobody was there to allow it	niemand war da, um es zu erlauben
 this publishes work whose review has not ended. Accept only if you asked for this	das veröffentlicht Arbeit, deren Review noch nicht beendet ist. Akzeptiere nur, wenn du das wolltest
 it publishes the work before the review ends	veröffentlicht die Arbeit vor dem Ende des Reviews
 protection of the review	Schutz des Reviews
+the command was stopped while the task waited for its worker	der Befehl wurde gestoppt, während die Aufgabe auf ihren Worker wartete

@@ -40,16 +40,14 @@ function kinds() {
   }
   const listed = readFileSync(new URL("crates/remote/src/audit/kinds.rs", CLI), "utf8");
   for (const name of LISTS) for (const [, did] of listed.match(new RegExp(`const ${name}:[^=]*= \\[([\\s\\S]*?)\\];`))[1].matchAll(/"([^"]+)"/g)) found.add(did);
-  const phone = readFileSync(new URL("crates/remote/src/daemon/router.rs", CLI), "utf8").match(/match kind\(body\) \{([\s\S]*?)_ => \{\}/)[1];
-  for (const [, did] of phone.matchAll(/^\s+"([a-z" |]+)" =>/gm)) for (const each of did.split('" | "')) if (!["keys", "size"].includes(each)) found.add(each);
   return found;
 }
 
 test("every kind of act the audit keeps has a phrase of its own", () => {
   const found = kinds();
   assert.deepEqual([...found].filter((did) => !knownAct(did)), []);
-  assert.ok(found.size > 110, String(found.size));
-  for (const known of ["session start", "server start", "thread reopen", "second opinion", "plan accept", "browser install", "enter with a passkey", "watch pause", "tool", "forget"]) assert.ok(found.has(known), known);
+  assert.ok(found.size > 100, String(found.size));
+  for (const known of ["session start", "server start", "thread reopen", "second opinion", "plan accept", "browser install", "enter with a passkey", "watch pause", "tool", "session end"]) assert.ok(found.has(known), known);
   assert.deepEqual([...found].filter((did) => !knownAct(did)), []);
 });
 

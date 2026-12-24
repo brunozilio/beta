@@ -136,6 +136,42 @@ function createGroup(stage, rows, alone) {
   return h("div.grid-group", { role: "group", "aria-label": STAGE_NAMES[stage]() }, headed ? h("p.grid-stage", { "aria-hidden": "true" }, STAGE_NAMES[stage]()) : null, STAGES[stage].map((tier) => rows[tier].element));
 }
 
+export function openModels({ anchor, side, now, choose, stage = "", left = null }) {
+  const lead = stage ? STAGES[stage][0] : "main";
+  const level = h("span.grid-level");
+  const dots = createDots(t("Effort"), (effort) => pick({ effort }));
+  let wide = false;
+
+  function pick(fields) {
+    choose(changedFor(now(), lead, fields));
+    paint();
+  }
+
+  function paint() {
+    const { effort } = chosenFor(now(), lead);
+    dots.show(effort);
+    level.textContent = effortLabel(effort);
+  }
+
+  const chosen = chosenFor(now(), lead);
+  const none = { label: t("No model"), icon: "person", on: chosen.model === OFF, run: () => pick({ model: OFF, effort: "" }) };
+  const rows = modelRows(now().models, chosen.model === OFF ? "" : chosen.model, "");
+  const more = { label: t("More options"), icon: "sliders", run: () => ((wide = true), openGrid({ anchor, side, now, choose, left, ...(stage ? { stages: [stage] } : {}) })) };
+  const kept = (event) => event.key !== "Escape" && event.stopPropagation();
+  paint();
+  return openMenu({
+    anchor,
+    side,
+    label: t("Model and effort"),
+    width: MODELS_WIDTH,
+    search: rows.length > SEARCHED,
+    placeholder: t("Search…"),
+    head: h("div.grid-one", { onkeydown: kept }, h("span", {}, t("Effort")), dots.element, level),
+    groups: [...(lead === "review" ? [{ items: [none] }] : []), ...modelGroups(rows, (value) => pick({ model: value })), { items: [more] }],
+    left: () => setTimeout(() => !wide && left?.(), 0),
+  });
+}
+
 export function openGrid({ anchor, side, now, choose, stages = Object.keys(STAGES), listing = "", left = null }) {
   const rows = Object.fromEntries(stages.flatMap((stage) => STAGES[stage]).map((each) => [each, createRow(each, now, choose)]));
   const kept = (event) => event.key !== "Escape" && event.stopPropagation();

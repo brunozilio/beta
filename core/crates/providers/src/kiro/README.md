@@ -1,6 +1,6 @@
 # kiro
 
-The Kiro AI provider for the [terminal agent](../../../../../cli/README.md). It comes with the program, which offers Kiro's models, signed in with Google, GitHub, AWS Builder ID or your organization's IAM Identity Center, with the plan's usage and web search.
+The Kiro AI provider for the [agent](../../../../../cli/README.md). It comes with the program, which offers Kiro's models, signed in with Google, GitHub, AWS Builder ID or your organization's IAM Identity Center, with the plan's usage and web search.
 
 ## Use
 
