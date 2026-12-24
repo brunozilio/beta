@@ -28,8 +28,9 @@ export function inSquad(cards, squad) {
 
 function whole(card, stays) {
   const [first] = stays;
-  const imported = card.source === "jira" && first.column === DRAFT;
-  return stays.length < KEPT && (imported || Math.abs(first.at - (Number(card.createdAt) || 0)) < BRIEF);
+  const born = Math.abs(first.at - (Number(card.createdAt) || 0)) < BRIEF;
+  if (stays.length >= KEPT) return born && first.column !== LAST;
+  return born || (card.source === "jira" && first.column === DRAFT);
 }
 
 function deliveryOf(card) {

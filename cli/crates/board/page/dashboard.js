@@ -15,7 +15,7 @@ import { t } from "./words.js";
 
 const FRESH = 30_000;
 const ROUNDS = 20;
-const BLANK = { span: "", bars: "", told: null, earlier: null, month: null, failed: "" };
+const BLANK = { span: "", bars: "", told: null, earlier: null, failed: "" };
 
 const seen = () => document.visibilityState !== "hidden";
 
@@ -34,6 +34,7 @@ const painter = (element, draw) => onChange((told) => repaint(element, () => rep
 export function mountDashboard(root) {
   let filter = readDash(location.hash);
   let held = BLANK;
+  let monthly = { since: 0, told: null };
   let edges = [];
   let oldest = Infinity;
   let whole = false;
@@ -124,7 +125,7 @@ export function mountDashboard(root) {
     paintFlow(flowOf(cards, { usual, deliveries, now }));
     paintWaiting({ whole, rows: attentionOf(cards, { usual, now }).map((each) => rowOf(each, squadName(each.card.project || NONE, state.projects))) });
     paintResults(deliveries, costs, now);
-    const all = squadsOf(cards, state.projects, { deliveries, span: spanOf(filter, edges, now), told: costs.told, month: costs.month });
+    const all = squadsOf(cards, state.projects, { deliveries, span: spanOf(filter, edges, now), told: costs.told, month: monthly.since === monthOf(now).since ? monthly.told : null });
     paintSquads({ all: filter.squad ? all.filter((each) => each.id === filter.squad) : all, chosen: filter.squad, cost: { loading: !costs.told && !costs.failed } });
   }
 
@@ -137,28 +138,35 @@ export function mountDashboard(root) {
     const [span, bars] = [spanKey(now), barsKey()];
     const before = beforeOf(spanOf(filter, edges, now), now);
     const limited = state.projects.some((each) => each.limit > 0);
-    let paused = false;
-    const read = async (path) => {
+    const month = monthOf(now);
+    let [paused, lost] = [false, false];
+    const read = async (path, wanted = () => !lost) => {
       let found = null;
-      for (let round = 0; round < rounds && last() && !paused && !found?.whole; round++) {
+      for (let round = 0; round < rounds && last() && wanted() && !paused && !found?.whole; round++) {
         if (seen()) found = await api("GET", path);
         else paused = true;
       }
       return found;
     };
-    const aside = (path) => read(path).catch(() => null);
+    const aside = (path, wanted) => read(path, wanted).catch(() => null);
+    const limits = async () => {
+      const told = limited ? await aside(costPath("", month), () => true) : null;
+      if (!last() || paused) return;
+      monthly = { since: month.since, told };
+      paint();
+    };
     asked = span + bars;
     try {
-      const [told, earlier, month] = await Promise.all([read(costPath(filter.squad, spanOf(filter, edges, now), edges)), before ? aside(costPath(filter.squad, before)) : null, limited ? aside(costPath("", monthOf(now))) : null]);
+      const [told, earlier] = await Promise.all([read(costPath(filter.squad, spanOf(filter, edges, now), edges)), before ? aside(costPath(filter.squad, before)) : null, limits()]);
       if (!last()) return;
       if (paused) asked = "";
       else {
-        held = { span, bars, told, earlier, month, failed: "" };
+        held = { span, bars, told, earlier, failed: "" };
         oldest = told.whole ? (told.oldest ?? Infinity) : Math.min(oldest, told.oldest ?? Infinity);
       }
     } catch (error) {
       if (!last()) return;
-      asking += 1;
+      lost = true;
       held = { ...BLANK, span, failed: error.message || String(error) };
     }
     busy = false;

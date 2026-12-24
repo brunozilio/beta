@@ -1283,11 +1283,11 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   Anyone else who opens its address gets the Board.
   Now has what each stage holds and how it stands (`viewOf` as the owner of each task sees it), its usual time (`usualOf`, the slowest standing out) and what shipped today, then the tasks that need attention: the failures, the ones late (`lateOf`) and the ones that wait the longest, never a draft.
   Results has five figures, each opening its own chart by day and compared with as long a time just before, up to the same hour: tasks shipped, cycle time, share that went back to Build, estimated cost and cost per delivery.
-  A delivery is a task in Shipped, counted once on the day it first got there; its cycle time runs from the first time it left the Brief until then (the figure is the median), and one whose `stays` are not whole (older than that record, or with the 20 it keeps) counts as shipped with no cycle time and no say in what went back.
+  A delivery is a task in Shipped, counted once on the day it first got there; its cycle time runs from the first time it left the Brief until then (the figure is the median), and one whose `stays` are not whole (older than that record, or with the 20 it keeps and no longer beginning when the task was created) counts as shipped with no cycle time and no say in what went back.
   Squads has a card for each, with its month's limit when it has one, and a click narrows the page to it.
   The filters are the chips of Usage and Activity (`filterchips.js`, shared by the three), squad and period, seven days at first, kept in the address.
   The figures of the tasks come from the cards the page already has and change with each event; the cost comes from `GET /api/usage?tasks=1`, asked only while the page is seen, again every 30 seconds: the period, the time before it and the month's limits at once.
-  When the period fails only the cost says so, with a way to try again; when one of the other two does, only the comparison or the limits are missing until the next reading.
+  When the period fails only the cost says so, with a way to try again, and the month's limits stay; when one of the other two does, only the comparison or the limits are missing until the next reading.
 - Settings on the board (`page/settings.js`, its pages in `settingspages.js`, their shared pieces in `setkit.js`) is a menu beside a page:
   the overview first, For you (Profile, Usage, and for an operator Accounts and Browser) and, for an administrator alone, For everyone (People, Sign-in, Server and Activity).
   `#/settings` is the overview, and on a phone the menu itself, each page opening over it with a way back;

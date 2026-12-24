@@ -42,11 +42,22 @@ test("a task reopened after it shipped counts once, on its first date, and not w
 
 test("an old task with half a record is a delivery with no time and no answer on coming back, and one with no date is none", () => {
   const half = card("half", { column: "done", stays: passed(["done", day(20, 9)]) });
-  const cut = shipped("cut", Array.from({ length: 20 }, (_, at) => [at % 2 ? "done" : "working", day(1, 0) + at * HOUR]));
+  const cut = shipped("cut", Array.from({ length: 20 }, (_, at) => [at % 2 ? "done" : "working", day(1, 0) + at * HOUR]), { createdAt: day(1, 0) - 2 * HOUR });
   assert.deepEqual(deliveriesOf([half]).map((each) => [each.at, each.cycle, each.back]), [[day(20, 9), null, null]]);
   assert.deepEqual(deliveriesOf([cut]).map((each) => [each.cycle, each.back]), [[null, null]]);
   assert.deepEqual(deliveriesOf([card("none", { column: "done" })]), []);
   assert.equal(deliveriesOf([shipped("direct", [["backlog", day(20, 8)], ["done", day(20, 9)]])])[0].cycle, null);
+});
+
+test("a record that is full is whole when it still begins with the task, and not when what followed may be gone", () => {
+  const turns = (first, rest) => [[first, day(1, 0)], ...Array.from({ length: 19 }, (_, at) => [rest[at % rest.length], day(1, 1) + at * HOUR])];
+  const told = (steps, more) => deliveriesOf([shipped("full", steps, more)]).map((each) => [each.cycle, each.back])[0];
+  const full = turns("planning", ["done", "working"]);
+  assert.deepEqual([full.length, full.at(-1)[0]], [20, "done"]);
+  assert.deepEqual(told(full), [HOUR, true]);
+  assert.deepEqual(told(full, { createdAt: day(1, 0) - HOUR }), [null, null]);
+  assert.deepEqual(told(turns("backlog", ["done", "working"]), { createdAt: day(1, 0) - HOUR, source: "jira" }), [null, null]);
+  assert.deepEqual(told(turns("done", ["working", "review", "working", "done", "planning"])), [null, null]);
 });
 
 test("an old task sent back to the brief has half a record, and one brought from the tracker a whole one", () => {

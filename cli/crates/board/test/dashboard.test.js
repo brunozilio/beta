@@ -3,6 +3,9 @@ import { registerHooks } from "node:module";
 import { test } from "node:test";
 import { element, fakeDom } from "./fakedom.js";
 
+const NOW = new Date(2026, 11, 23, 15).getTime();
+Date.now = () => NOW;
+
 const body = fakeDom();
 let polls = [];
 let address = "";
@@ -224,6 +227,21 @@ test("a month or an earlier time that cannot be read takes nothing from the cost
   assert.deepEqual(texts(".dash-value").slice(3), ["$6.00", "$6.00"]);
   assert.doesNotMatch(tile(3).textContent, /before|gone/);
   assert.match(texts(".dash-squad")[0], /\$6\.00 of \$100\.00 this month/);
+  gone(page);
+});
+
+test("a period that cannot be read leaves the month's limits, read to the end", async () => {
+  let months = 0;
+  answer = (query) => {
+    if (!isMonth(query)) return { error: "gone" };
+    months += 1;
+    return usage(months < 3 ? 2 : 6, { whole: months > 2 });
+  };
+  const page = await mounted([done("b")]);
+  assert.match(tile(3).textContent, /gone/);
+  assert.deepEqual(texts(".dash-value").slice(3), ["–", "–"]);
+  assert.match(texts(".dash-squad")[0], /\$6\.00 of \$100\.00 this month/);
+  assert.equal(months, 3);
   gone(page);
 });
 
