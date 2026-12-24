@@ -86,6 +86,25 @@ fn a_task_long_in_the_queue_is_seen_and_a_new_one_is_not() {
 }
 
 #[test]
+fn an_agent_that_waits_for_an_answer_is_seen_after_ten_minutes_and_a_plan_is_not() {
+    let with = |ask: &str, status: &str, minutes: u64| {
+        let at = NOW - minutes * 60 * 1000;
+        card(&format!(
+            r#"{{"state":"waiting","column":"working","items":[{{"kind":"ask","ask":"{ask}","status":"{status}","tool":"Bash","reason":"the git guardrail asks","at":{at}}}]}}"#
+        ))
+    };
+    let found = seen(&[with("permission", "pending", 14)]);
+    assert_eq!((found.len(), found[0].signal), (1, "asks"));
+    assert_eq!(
+        found[0].evidence,
+        "waiting for a person for 14 minutes. Bash the git guardrail asks"
+    );
+    assert!(seen(&[with("permission", "pending", 9)]).is_empty());
+    assert!(seen(&[with("permission", "answered", 14)]).is_empty());
+    assert!(seen(&[with("review", "pending", 14)]).is_empty());
+}
+
+#[test]
 fn a_cost_is_high_only_against_enough_other_tasks() {
     let with = |cost: u8| {
         card(&format!(
