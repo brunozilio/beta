@@ -46,6 +46,8 @@ test("g and then a letter within a second goes to a place, and the letter alone 
   assert.equal(shortcut(key("g")), "chord");
   assert.equal(shortcut(key("i"), 300), "go:inbox");
   assert.equal(shortcut(key("b"), 300), "go:board");
+  assert.equal(shortcut(key("d"), 300), "go:dashboard");
+  assert.equal(shortcut(key("d")), null);
   assert.equal(shortcut(key("s"), 300), "go:projects");
   assert.equal(shortcut(key(","), 300), "go:settings");
   assert.equal(shortcut(key("i"), 1200), null);

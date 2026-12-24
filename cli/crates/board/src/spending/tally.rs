@@ -112,7 +112,8 @@ impl Tally {
             bars: vec![HashMap::new(); filter.edges.len().saturating_sub(1)],
             ..Tally::default()
         };
-        for row in rows {
+        let counted = |row: &&Row| !filter.tasks || row.tie != Tie::Apart;
+        for row in rows.iter().filter(counted) {
             tally.take(row, filter);
         }
         tally

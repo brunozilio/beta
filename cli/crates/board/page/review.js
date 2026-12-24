@@ -20,7 +20,7 @@ import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
 import { byModel, findingView, threadsOf } from "./findings.js";
 import { findingActs } from "./findingacts.js";
-import { keepReader, keptReader, opinionView, readerPick, waitingOf } from "./opinion.js";
+import { againWith, keepAgain, keepReader, keptReader, offeredTo, opinionView, readerPick, waitingOf } from "./opinion.js";
 import { splitUp } from "./reviewsteps.js";
 
 function delta(added, removed) {
@@ -240,7 +240,9 @@ export function mountReview(root, id, pane, tools) {
   }
 
   async function load(force = true) {
-    if (await loadDiff(id, force)) update();
+    if (!(await loadDiff(id, force))) return;
+    update();
+    pane.stages();
   }
 
   function adopt(changed) {
@@ -289,8 +291,16 @@ export function mountReview(root, id, pane, tools) {
     act("finish", () => opening(id, () => api("POST", `/api/cards/${id}/reviewed`, { print, on: true })), () => (reading.mark(all, true), pane.stages(), ""));
   }
   function chooseReader(anchor) {
-    const rows = modelRows(view.readers, "", keptReader(view.readers));
-    const pick = (model) => (keepReader(model), paintSide(current()));
+    const card = current();
+    const missed = card.opinion?.state === "failed";
+    const readers = offeredTo(card, view);
+    const rows = modelRows(readers, "", (missed && againWith(card, view)) || keptReader(readers));
+    const pick = (model) => {
+      keepReader(model);
+      if (missed) keepAgain(current(), view, model);
+      paintSide(current());
+      pane.stages();
+    };
     return toggleMenu({ anchor, label: t("Model for the second opinion"), side: "bottom-end", width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…"), groups: modelGroups(rows, pick) });
   }
 
@@ -320,11 +330,12 @@ export function mountReview(root, id, pane, tools) {
       card,
       opinion: card.opinion || null,
       print: view.print,
-      readers: view.readers,
-      reader: keptReader(view.readers),
+      readers: offeredTo(card, view),
+      reader: keptReader(offeredTo(card, view)),
+      again: card.opinion?.state === "failed" ? againWith(card, view) : "",
       drive: Boolean(mayOn(current()).drive),
-      busy: Boolean(busy),
-      onAsk: (model) => act("opinion", () => api("POST", `/api/cards/${id}/opinion`, { model }), () => ""),
+      busy: Boolean(busy || view.asked),
+      onAsk: (model) => act("opinion", () => pane.ask(model), () => ""),
       onStop: () => act("opinion", () => api("DELETE", `/api/cards/${id}/opinion`), () => ""),
       pick: readerButton,
     });

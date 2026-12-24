@@ -175,6 +175,16 @@ fn heard(runner: &Runner, live: (&str, u64), event: &Value) {
         }
         return;
     }
+    match text(event, "type") {
+        "permission" | "question" | "review" => {
+            runner.sending.alone(id, || recorded(runner, live, event));
+        }
+        _ => recorded(runner, live, event),
+    }
+}
+
+fn recorded(runner: &Runner, live: (&str, u64), event: &Value) {
+    let id = live.0;
     let drawn = runner.heed().and_then(|heed| heed.drawn(id, event));
     let event = &runner.apart(live, drawn.as_ref().unwrap_or(event));
     let folded = runner.with_live(live, |live| {

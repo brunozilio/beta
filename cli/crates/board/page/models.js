@@ -9,6 +9,8 @@ export function modelLabel(model) {
   return `${name} ${found[2]}${found[3] ? `.${found[3]}` : ""}`;
 }
 
+export const offered = (model) => !/^local:|:auto$/.test(model);
+
 export const alone = (opinion) => opinion?.by?.id === "server";
 
 export const readingName = (opinion) => (alone(opinion) ? modelLabel(opinion.model) : t("Second opinion"));

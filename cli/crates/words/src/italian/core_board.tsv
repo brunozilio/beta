@@ -132,6 +132,8 @@ change either the role or whether the access is active	cambia il ruolo oppure se
 choose viewer, approver, operator or admin	scegli viewer, approver, operator o admin
 nobody by that name has access here	nessuno con quel nome ha accesso qui
 people who sign in with the company account get their role from its groups; change it there	chi entra con l'account aziendale riceve il ruolo dai suoi gruppi; cambialo lì
+Fix the test {}	Correggere il test {}
+The test {} failed in more than one task. First check whether the main branch already has it fixed; if so, say so and stop. Otherwise prove the cause, write what fails before the fix, and change only that.	Il test {} è fallito in più di un'attività. Prima controlla se il branch principale lo ha già corretto; se sì, dillo e fermati. Altrimenti dimostra la causa, scrivi ciò che fallisce prima della correzione e cambia solo quello.
 the owner enters with this computer's key and cannot be changed here	il proprietario entra con la chiave di questo computer e non può essere cambiato qui
 write the person's name, up to 64 characters	scrivi il nome della persona, al massimo 64 caratteri
 you cannot change your own access; ask another administrator	non puoi cambiare il tuo accesso; chiedi a un altro amministratore

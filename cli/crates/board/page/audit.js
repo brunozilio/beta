@@ -2,10 +2,11 @@ import { api, open } from "./app.js";
 import { auditChart } from "./auditchart.js";
 import { auditList } from "./auditlist.js";
 import { actName, wayName, whoName } from "./auditacts.js";
-import { BY, countsPath, dateOf, edgesOf, filterQuery, KEYS, measured, narrowed, pagePath, periodCounts, periodName, periodOf, PERIODS, rangeOf, readFilter, sliceOf, spanName, USUAL } from "./auditquery.js";
+import { BY, countsPath, dateOf, edgesOf, filterQuery, KEYS, measured, narrowed, pagePath, periodCounts, periodName, periodOf, readFilter, sliceOf, spanName, USUAL } from "./auditquery.js";
 import { OUTCOMES } from "./auditview.js";
 import { h, icon, replace } from "./dom.js";
 import { countOf } from "./figures.js";
+import { chip, periodMenu } from "./filterchips.js";
 import { openMenu } from "./menu.js";
 import { broken, pageHead, waitingLines } from "./setkit.js";
 import { many, t } from "./words.js";
@@ -64,28 +65,10 @@ export function mountAudit(box, ctx) {
     openMenu({ anchor, label: t("Done by"), groups: [{ items }] });
   }
 
-  function dates(anchor) {
-    const range = rangeOf(filter.when) || { from: "", to: "" };
-    const change = () => (from.value || to.value) && choose({ when: `${from.value}_${to.value}` });
-    const input = (name, value) => h("input.au-date", { type: "date", value, "aria-label": name, onchange: change });
-    const [from, to] = [input(t("From"), range.from), input(t("To"), range.to)];
-    const kept = (event) => event.key !== "Escape" && event.stopPropagation();
-    const head = h("div.au-range", { onkeydown: kept }, h("label", {}, t("From"), from), h("label", {}, t("To"), to));
-    openMenu({ anchor, label: t("Between dates"), groups: [], head, width: 300, side: "bottom-end", className: "pick" });
-    from.focus();
-  }
-
   function period(anchor) {
     const counts = periodCounts(told);
-    const items = PERIODS().map((each) => ({ label: each.name, side: counts[each.id] === undefined ? "" : countOf(counts[each.id]), on: filter.when === each.id, run: () => choose({ when: each.id }) }));
-    const between = { label: t("Between dates"), on: Boolean(rangeOf(filter.when)), run: () => dates(chips.querySelector('[data-keep="when"]')) };
-    openMenu({ anchor, label: t("Period"), groups: [{ items: [...items, between] }], width: 260, side: "bottom-end" });
-  }
-
-  function chip(key, name, shown, ask, clear) {
-    const pick = h("button.au-pick", { type: "button", "aria-haspopup": ask ? "dialog" : null, "aria-expanded": ask ? "false" : null, "aria-label": shown ? `${name}: ${shown}` : name, "data-keep": key, onclick: (event) => (ask ? ask(event.currentTarget) : clear()) }, h("span", {}, shown || name), clear ? null : icon("down"));
-    const drop = clear ? h("button.au-drop", { type: "button", "aria-label": `${t("Clear")}: ${name}`, onclick: clear }, icon("x")) : null;
-    return h(`span.au-chip${clear ? ".on" : ""}`, {}, pick, drop);
+    const side = (id) => (counts[id] === undefined ? "" : countOf(counts[id]));
+    periodMenu(chips, anchor, { when: filter.when, choose, side, width: 260 });
   }
 
   function paintChips() {

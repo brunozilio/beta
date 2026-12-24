@@ -366,7 +366,7 @@ Queued	Na fila
 Images	Imagens
 Send now	Enviar agora
 Send now: {}	Enviar agora: {}
-Edit queued message: {}	Editar a mensagem na fila: {}
+Interrupted	Interrompido
 Remove queued message: {}	Remover a mensagem da fila: {}
 {} image attached	{} imagem anexada
 {} images attached	{} imagens anexadas
@@ -436,6 +436,7 @@ Next step	Próximo passo
 Next cluster	Próximo grupo
 Reply to {}	Responder a {}
 Open {} larger	Abrir {} maior
+Back to all options	Voltar a todas as opções
 Other changes	Outras mudanças
 Preview	Visualização
 Undo	Desfazer
@@ -853,6 +854,7 @@ removed a queued message	removeu uma mensagem da fila
 read the inbox	leu a caixa de entrada
 snoozed something in the inbox	adiou um item da caixa de entrada
 created a task	criou uma tarefa
+proposed a task	propôs uma tarefa
 changed the task	mudou a tarefa
 moved the task	moveu a tarefa
 started the task	iniciou a tarefa
@@ -1089,6 +1091,9 @@ answered a finding	respondeu um achado
 I found {} point in the changes	Achei {} ponto nas mudanças
 I found {} points in the changes	Achei {} pontos nas mudanças
 I found nothing to fix	Não achei nada para corrigir
+Serious	Grave
+Minor	Menor
+Stopped after {} rounds	Parou depois de {} rodadas
 I read only part of the changes	Li só parte das mudanças
 Ask for another idea	Pedir outra ideia
 Screen	Tela
@@ -1134,6 +1139,35 @@ Only a person can judge the result	Só uma pessoa sabe julgar o resultado
 The risk was not scored	O risco ficou sem nota
 per month	por mês
 Nobody	Ninguém
+Dashboard	Painel
+Now	Agora
+Results	Resultados
+Shipped today	Entregue hoje
+Shipped|many	Entregues
+Cycle time	Tempo de ciclo
+Back to Build	Voltaram para Construção
+Cost per delivery	Custo por entrega
+In progress	Em andamento
+Median {}	Mediana {}
+Failed in {}	Falhou em {}
+Same as before	Igual a antes
+{1} point	{1} ponto
+{1} points	{1} pontos
+{1} than the day before	{1} que no dia antes
+{1} than the {0} days before	{1} que nos {0} dias antes
+{} failed|one	{} falhou
+{} failed|many	{} falharam
+{} idle	{} parada
+{} idle|many	{} paradas
+{} queued	{} na fila
+{} queued|many	{} na fila
+{} waiting	{} esperando
+{} waiting|many	{} esperando
+{} working	{} trabalhando
+{} working|many	{} trabalhando
+{} yesterday	{} ontem
+{} call with no known price	{} chamada sem preço conhecido
+{} calls with no known price	{} chamadas sem preço conhecido
 Waiting for the queue	Espera a fila
 #{} in the queue	{}ª da fila
 Queue paused by the update	Fila pausada pela atualização

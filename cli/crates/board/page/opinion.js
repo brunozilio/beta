@@ -1,7 +1,8 @@
 import { ago, h, icon } from "./dom.js";
 import { working } from "./glyphs.js";
 import { brandOf, logo } from "./logos.js";
-import { alone, modelLabel, readingName } from "./models.js";
+import { OFF } from "./modelgrid.js";
+import { alone, modelLabel, offered, readingName } from "./models.js";
 import { readingSaid } from "./pulls.js";
 import { agentBusy } from "./stopping.js";
 import { money, t } from "./words.js";
@@ -18,6 +19,41 @@ export function keptReader(readers) {
 
 export function keepReader(model) {
   localStorage.setItem(READER, model);
+}
+
+function reviewerOf(card) {
+  const chosen = card.tiers?.review?.model || "";
+  return chosen !== OFF && offered(chosen) ? chosen : "";
+}
+
+export function keepAgain(card, doc, model) {
+  doc.again = { opinion: card.opinion?.id, reviewer: reviewerOf(card), model };
+}
+
+export function againWith(card, doc) {
+  const { opinion } = card;
+  const reviewer = reviewerOf(card);
+  const { again } = doc;
+  if (again?.opinion === opinion.id && again.reviewer === reviewer && offeredTo(card, doc).includes(again.model)) return again.model;
+  doc.again = null;
+  if (reviewer && (alone(opinion) || opinion.review)) return reviewer;
+  return doc.readers.includes(opinion.model) ? opinion.model : "";
+}
+
+export async function askedOnce(doc, paint, work) {
+  if (doc.asked) return null;
+  doc.asked = true;
+  paint();
+  try {
+    return await work();
+  } finally {
+    doc.asked = false;
+  }
+}
+
+export function offeredTo(card, doc) {
+  const reviewer = card.opinion?.state === "failed" ? reviewerOf(card) : "";
+  return reviewer && !doc.readers.includes(reviewer) ? [...doc.readers, reviewer] : doc.readers;
 }
 
 export function outdated(opinion, print) {
@@ -74,9 +110,10 @@ export function opinionView(ctx) {
     );
   }
   const again = drive ? askRow(t("Ask again"), ctx) : null;
-  const same = ctx.readers.includes(opinion.model) ? { ...ctx, reader: opinion.model } : ctx;
-  if (opinion.state === "failed" && drive) return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), askRow(t("Try again"), same));
-  if (opinion.state === "failed") return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), again);
+  if (opinion.state === "failed") {
+    const row = ctx.again ? askRow(t("Try again"), { ...ctx, reader: ctx.again }) : askRow(t("Second opinion"), ctx);
+    return frame(opinion, false, h("p.rv-op-error", {}, opinion.error), drive ? row : null);
+  }
   const stale = outdated(opinion, print);
   if (!stale) return null;
   return frame(opinion, true, again);

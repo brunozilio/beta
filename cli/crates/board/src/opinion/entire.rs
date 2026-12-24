@@ -14,13 +14,14 @@ const SAID: usize = 4_000;
 #[derive(Debug, Default, PartialEq)]
 pub struct Unread {
     pub why: String,
+    pub passing: bool,
     said: String,
 }
 
 impl From<String> for Unread {
     fn from(why: String) -> Unread {
-        let said = String::new();
-        Unread { why, said }
+        let (passing, said) = (false, String::new());
+        Unread { why, passing, said }
     }
 }
 
@@ -53,7 +54,7 @@ impl Flow {
         id: &str,
         reading: &Reading,
         (words, cost): (Result<String, String>, &mut f64),
-    ) -> Result<String, String> {
+    ) -> Result<String, Unread> {
         let (answer, result) = self.read(id, reading, words);
         *cost += tally::cost(result.as_ref());
         if let Some(result) = &result {
@@ -84,9 +85,9 @@ impl Flow {
         }
         let words = Ok(asking_again(&said, &self.random.uuid()));
         let again = self.answered(id, reading, (words, cost));
-        let found = again.and_then(|again| checked::read(&again, lines));
+        let found = again.and_then(|again| Ok(checked::read(&again, lines)?));
         let said = cut(said.trim(), SAID);
-        found.map_err(|_| Unread { why, said })
+        found.map_err(|Unread { passing, .. }| Unread { why, passing, said })
     }
 
     pub(super) fn read_all(

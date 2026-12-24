@@ -16,6 +16,8 @@
 .fc-point { padding: 14px 16px; }
 .fc-point + .fc-point, .fc-foot { border-top: 1px solid var(--line); }
 .fc-title { font-size: var(--type-ui); font-weight: 600; line-height: 20px; text-wrap: pretty; }
+.fc-title .fc-weight { margin-left: 8px; vertical-align: 1px; }
+.fc-weight.serious { color: var(--stop); }
 .fc-point .fc-detail, .rv-thread .fc-detail { max-width: 68ch; margin-top: 4px; line-height: 21px; color: var(--text-2); text-wrap: pretty; }
 .fc-point.off .fc-title, .fc-point.off .fc-detail { color: var(--text-3); }
 .fc-point.off .fc-title { text-decoration: line-through; }

@@ -1,4 +1,5 @@
 use super::failing;
+use crate::asks::pending;
 use crate::card::Card;
 use crate::lanes::queued;
 use crate::tasks::trees_of;
@@ -9,6 +10,7 @@ use json::Value;
 const EVIDENCE: usize = 300;
 const ROUNDS: usize = 5;
 const WAIT: i64 = 30 * 60 * 1000;
+const ANSWER: i64 = 10 * 60 * 1000;
 const TIMES: f64 = 3.0;
 const LEAST: f64 = 20.0;
 const ENOUGH: usize = 5;
@@ -19,6 +21,13 @@ pub struct Seen {
     pub subject: String,
     pub title: String,
     pub evidence: String,
+    pub last: Option<Last>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Last {
+    pub card: String,
+    pub at: u64,
 }
 
 impl Seen {
@@ -33,6 +42,7 @@ fn of(card: &Card, signal: &'static str, evidence: &str) -> Seen {
         subject: card.id().to_string(),
         title: card.text("title").to_string(),
         evidence: cut(evidence.trim(), EVIDENCE),
+        last: None,
     }
 }
 
@@ -81,6 +91,18 @@ fn waiting(card: &Card, now: u64) -> Option<Seen> {
     (waited >= WAIT).then(|| of(card, "waiting", &said))
 }
 
+fn asks(card: &Card, now: u64) -> Option<Seen> {
+    let asked = pending(card, None).filter(|asked| text(asked, "ask") != "review")?;
+    let waited = now as i64 - whole(asked, "at")?;
+    let about = [text(asked, "tool"), text(asked, "reason")].join(" ");
+    let said = format!(
+        "waiting for a person for {} minutes. {about}",
+        waited / 60_000
+    );
+    let stands = card.is("state", "waiting") && waited >= ANSWER;
+    stands.then(|| of(card, "asks", &said))
+}
+
 fn cost(card: &Card) -> Option<f64> {
     let spent = card.0.get("spent")?.get("cost")?.as_f64()?;
     (spent.is_finite() && spent > 0.0).then_some(spent)
@@ -111,6 +133,7 @@ pub fn all(cards: &[Card], (now, low): (u64, bool)) -> Vec<Seen> {
             unread(card),
             rounds(card),
             waiting(card, now),
+            asks(card, now),
         ];
         found.into_iter().flatten().collect::<Vec<_>>()
     };
@@ -122,6 +145,7 @@ pub fn all(cards: &[Card], (now, low): (u64, bool)) -> Vec<Seen> {
         subject: "server".to_string(),
         title: "The server is short of disk space".to_string(),
         evidence: "nothing new starts until builds are cleared".to_string(),
+        last: None,
     }));
     seen
 }
