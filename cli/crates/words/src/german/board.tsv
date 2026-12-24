@@ -66,25 +66,22 @@ Esc	Esc
 Extra high	Sehr hoch
 Failed|state	Fehlgeschlagen
 Fewer tasks	Weniger Aufgaben
-From 3 to 5 am	Von 3 bis 5 Uhr
+From 3 to 5 am	Zwischen 3 und 5 Uhr
 In the queue	In der Warteschlange
 In the queue, #{}	In der Warteschlange, Nr. {}
 Memory|server	Speicher
 Memory could not be read	Speicher nicht lesbar
 More tasks	Mehr Aufgaben
 No limit	Ohne Limit
-No tasks	Ohne Aufgaben
 of {}	von {}
 of {} cores	von {} Kernen
 Other services	Andere Dienste
-Overnight	Nachts
 Processor	Prozessor
 Processor could not be read	Prozessor nicht lesbar
 Resume tasks by itself	Aufgaben selbst fortsetzen
 Resumed, working	Fortgesetzt, arbeitet
 Resumes at {}	Geht um {} weiter
 started an update	hat ein Update gestartet
-Tasks at the same time	Aufgaben gleichzeitig
 The server has not come back yet.	Der Server ist noch nicht zurück.
 Nothing can change until the update ends.	Bis zum Ende des Updates lässt sich nichts ändern.
 Update by itself	Selbst aktualisieren
@@ -1144,6 +1141,41 @@ Who used it	Wer es verbraucht hat
 Usage limit	Nutzungslimit
 per month	pro Monat
 Nobody	Niemand
+Waiting for the queue	Wartet auf die Warteschlange
+#{} in the queue	Nr. {} in der Warteschlange
+Queue paused by the update	Warteschlange durch das Update angehalten
+Queue paused	Warteschlange angehalten
+Waiting for room: {} of {} in use	Wartet auf Platz: {} von {} belegt
+{} now, back to {} once one finishes	{} jetzt, wieder {}, sobald eine endet
+{} now, back to {} once some finish	{} jetzt, wieder {}, sobald einige enden
+Moved to the front of the queue	An den Anfang der Warteschlange gestellt
+Taken out of the queue	Aus der Warteschlange genommen
+Take out of the queue	Aus der Warteschlange nehmen
+Resume the queue	Warteschlange fortsetzen
+Pause the queue	Warteschlange anhalten
+Resume	Fortsetzen
+Running|queue	Läuft
+Paused|queue	Angehalten
+The next one starts when there is room	Die nächste startet, sobald Platz ist
+Paused by the update	Durch das Update angehalten
+It resumes by itself after the update	Läuft nach dem Update von selbst weiter
+Move to front	Nach vorn stellen
+No tasks waiting	Keine wartenden Aufgaben
+Queue|page	Warteschlange
+State	Status
+At the same time	Gleichzeitig
+Waiting|queue	Wartend
+When nothing runs	Wenn nichts läuft
+{} task is running	{} Aufgabe läuft
+{} tasks are running	{} Aufgaben laufen
+Nothing is running	Nichts läuft
+Nobody changes anything until then; the queue pauses.	Bis dahin ändert niemand etwas; die Warteschlange pausiert.
+Nobody changes anything while it updates.	Während des Updates ändert niemand etwas.
+Wait and update	Warten und aktualisieren
+paused the queue	hat die Warteschlange angehalten
+resumed the queue	hat die Warteschlange fortgesetzt
+moved to the front of the queue	hat an den Anfang der Warteschlange gestellt
+Only what already runs goes on	Nur was bereits läuft, geht weiter
 Workers	Worker
 Central server	Zentraler Server
 No connection	Keine Verbindung
@@ -1181,3 +1213,4 @@ With no browser	Ohne Browser
 Needs Docker or Podman	Benötigt Docker oder Podman
 Connects workers and apps with no browser	Verbindet Worker und Apps ohne Browser
 Moves by itself after 15 minutes	Wechselt nach 15 Minuten von selbst
+Tasks at the same time	Aufgaben gleichzeitig

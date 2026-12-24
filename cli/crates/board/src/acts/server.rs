@@ -4,8 +4,9 @@ use crate::routes::Call;
 use crate::value::{cut, holds, text, whole};
 use json::Value;
 
-pub(super) const TAKES: [&str; 5] = [
+pub(super) const TAKES: [&str; 6] = [
     "PUT /api/server",
+    "PUT /api/server/queue",
     "PUT /api/server/restart",
     "PUT /api/server/version",
     "PUT /api/server/workers",
@@ -29,6 +30,10 @@ pub(super) fn done(call: &Call) -> Act {
             let on = if on { "on" } else { "off" };
             act("resume change", vec![("resume", on.to_string())])
         }
+        "PUT /api/server/queue" => match call.body.get("paused") {
+            Some(Value::Bool(true)) => act("lanes pause", Vec::new()),
+            _ => act("lanes resume", Vec::new()),
+        },
         "PUT /api/server/version" => {
             let on = if holds(call.body.get("on")) {
                 "on"

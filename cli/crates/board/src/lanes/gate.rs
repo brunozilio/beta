@@ -1,6 +1,6 @@
 use super::{
-    BUILD, FIELD, FULL, Held, LANES, Load, answering, left, load, next, placed, placed_at, queued,
-    since, wait, waiting_in, waits,
+    BUILD, FIELD, Held, LANES, Load, PAUSED, Standing, ahead, answering, left, load, next, placed,
+    placed_at, queued, since, stands, wait, waiting_in, waits,
 };
 use crate::begins::{Kind, Work};
 use crate::card::Card;
@@ -10,7 +10,7 @@ use crate::flow::Flow;
 use crate::machine::now;
 use crate::queue::authored;
 use crate::starting;
-use crate::value::{figure, holds, object, whole};
+use crate::value::{figure, object, set, string, within};
 use json::Value;
 
 impl Flow {
@@ -21,22 +21,22 @@ impl Flow {
 
     fn arranged(&self, held: &mut Held) {
         for lane in LANES {
-            let mut all: Vec<(i64, String, (i64, bool))> = self.store.look(|cards| {
+            let mut all: Vec<(i64, String, Standing)> = self.store.look(|cards| {
                 let own = cards.iter().filter(|card| waiting_in(card, lane));
-                let each = |card: &Card| {
-                    let place = waits(card).and_then(|held| whole(held, "place"));
-                    let full = waits(card).is_some_and(|held| holds(held.get(FULL)));
-                    let at = since(card).unwrap_or(0);
-                    (at, card.id().to_string(), (place.unwrap_or(0), full))
-                };
-                own.map(each).collect()
+                let at = |card: &Card| since(card).unwrap_or(0);
+                own.map(|card| (at(card), card.id().to_string(), stands(card)))
+                    .collect()
             });
-            all.sort();
+            all.sort_by(|one, two| (one.0, &one.1).cmp(&(two.0, &two.1)));
             for (place, (_, id, before)) in (1..).zip(all) {
-                let place = (place, held.full);
-                if place != before {
+                let standing = Standing {
+                    place,
+                    full: held.full,
+                    paused: held.pausing(),
+                };
+                if standing != before {
                     self.store
-                        .changed((&id, false), |card| placed_at(card, place));
+                        .changed((&id, false), |card| placed_at(card, standing));
                 }
             }
         }
@@ -57,6 +57,7 @@ impl Flow {
             (lane, object(told))
         };
         let mut told: Vec<(&str, Value)> = loads.map(each).collect();
+        told.push((PAUSED, string(held.paused_by())));
         told.push(("workers", self.crew_told(held.limits.of(BUILD))));
         object(told)
     }
@@ -149,6 +150,20 @@ impl Flow {
         self.store
             .change(id, |card| self.stationed(card, &place, None));
         Some(work())
+    }
+
+    pub(crate) fn fronted(&self, id: &str) -> bool {
+        let mut held = self.lanes.held();
+        let Some(at) = self.store.look(|cards| ahead(cards, id)) else {
+            return false;
+        };
+        self.store.changed((id, false), |card| {
+            if let Some(held) = within(&mut card.0, FIELD) {
+                set(held, "at", Value::Number(at as f64));
+            }
+        });
+        self.arranged(&mut held);
+        true
     }
 
     pub(crate) fn unqueued(&self, id: &str) -> bool {

@@ -1,6 +1,6 @@
 import { questionOf } from "./asking.js";
 import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, readingSaid, troubleOf } from "./pulls.js";
-import { placeOf, placeSaid, queued, resumed } from "./lanes.js";
+import { placeOf, placeShort, queued, resumed } from "./lanes.js";
 import { awaited, made } from "./made.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
 import { settled } from "./stays.js";
@@ -104,7 +104,7 @@ function reviewing(card, who) {
 
 export function viewOf(card, who) {
   const base = { needs: false, why: "", tone: "", dated: true };
-  if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeSaid(card), glyph: "" };
+  if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeShort(card), glyph: "" };
   if (card.away) return { ...base, ...waitsHere("need", "wait", { lead: t("Waiting for {}", card.place?.name || t("the worker")) }) };
   if (resumed(card)) return { ...base, kind: "work", lead: t("Resumed, working"), glyph: "work" };
   if (card.state === "running" || finishing(card)) return { ...base, kind: "work", lead: made(card) ? t("Creating") : t("Working"), glyph: "work" };

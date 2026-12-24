@@ -271,7 +271,7 @@ impl Board {
         let paused = held.phase != Phase::Quiet || held.holding;
         let was = self.flow.lanes.pause(paused);
         drop(held);
-        if was && !paused {
+        if was != paused {
             self.flow.admits();
         }
     }

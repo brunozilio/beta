@@ -93,9 +93,11 @@ fn a_done_task_returns_to_done_unless_its_unmerged_code_changed() {
 }
 
 #[test]
-fn a_merged_task_returns_to_done_whatever_changed() {
+fn a_task_merged_while_its_agent_works_returns_to_done_whatever_changed() {
     let task = Task::delivered("reworked-merged");
     task.moved("done");
+    task.told("dawdle");
+    task.reaches_while_running("working");
     task.board.flow.store.change(&task.id, |card| {
         let mut trees = crate::tasks::trees_of(card);
         let mut pull = trees[0].get("pull").unwrap().clone();
@@ -105,8 +107,6 @@ fn a_merged_task_returns_to_done_whatever_changed() {
         card.set("pull", pull);
     });
     task.folder.write("log.state", "MERGED");
-    task.told("dawdle");
-    task.reaches_while_running("working");
     task.edits();
     task.released();
     task.reaches("done", "idle");

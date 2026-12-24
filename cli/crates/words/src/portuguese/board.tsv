@@ -66,25 +66,22 @@ Esc	Esc
 Extra high	Muito alto
 Failed|state	Falhou
 Fewer tasks	Menos tarefas
-From 3 to 5 am	Das 3h às 5h
+From 3 to 5 am	Entre 3h e 5h
 In the queue	Na fila
 In the queue, #{}	Na fila, {}ª
 Memory|server	Memória
 Memory could not be read	Não deu para ler a memória
 More tasks	Mais tarefas
 No limit	Sem limite
-No tasks	Sem tarefas
 of {}	de {}
 of {} cores	de {} núcleos
 Other services	Outros serviços
-Overnight	De madrugada
 Processor	Processador
 Processor could not be read	Não deu para ler o processador
 Resume tasks by itself	Retomar tarefas sozinho
 Resumed, working	Retomada, trabalhando
 Resumes at {}	Retoma às {}
 started an update	iniciou uma atualização
-Tasks at the same time	Tarefas ao mesmo tempo
 The server has not come back yet.	O servidor ainda não voltou.
 Nothing can change until the update ends.	Nada pode mudar até a atualização terminar.
 Update by itself	Atualizar sozinho
@@ -1144,6 +1141,41 @@ Who used it	Quem usou
 Usage limit	Limite de uso
 per month	por mês
 Nobody	Ninguém
+Waiting for the queue	Espera a fila
+#{} in the queue	{}ª da fila
+Queue paused by the update	Fila pausada pela atualização
+Queue paused	Fila pausada
+Waiting for room: {} of {} in use	Espera vaga: {} de {} em uso
+{} now, back to {} once one finishes	{} agora, volta a {} quando uma terminar
+{} now, back to {} once some finish	{} agora, volta a {} quando algumas terminarem
+Moved to the front of the queue	Passou para a frente da fila
+Taken out of the queue	Saiu da fila
+Take out of the queue	Tirar da fila
+Resume the queue	Retomar a fila
+Pause the queue	Pausar a fila
+Resume	Retomar
+Running|queue	Rodando
+Paused|queue	Pausada
+The next one starts when there is room	A próxima começa quando abrir vaga
+Paused by the update	Pausada pela atualização
+It resumes by itself after the update	Volta sozinha depois da atualização
+Move to front	Passar na frente
+No tasks waiting	Nenhuma tarefa esperando
+Queue|page	Fila
+State	Estado
+At the same time	Ao mesmo tempo
+Waiting|queue	Esperando
+When nothing runs	Quando nada rodar
+{} task is running	{} tarefa está rodando
+{} tasks are running	{} tarefas estão rodando
+Nothing is running	Nada está rodando
+Nobody changes anything until then; the queue pauses.	Ninguém muda nada até terminar; a fila fica pausada.
+Nobody changes anything while it updates.	Ninguém muda nada enquanto atualiza.
+Wait and update	Esperar e atualizar
+paused the queue	pausou a fila
+resumed the queue	retomou a fila
+moved to the front of the queue	passou para a frente da fila
+Only what already runs goes on	Só continua o que já está rodando
 Workers	Trabalhadores
 Central server	Servidor central
 No connection	Sem conexão
@@ -1181,3 +1213,4 @@ With no browser	Sem navegador
 Needs Docker or Podman	Precisa do Docker ou do Podman
 Connects workers and apps with no browser	Conecta trabalhadores e aplicativos sem navegador
 Moves by itself after 15 minutes	Muda sozinha depois de 15 minutos
+Tasks at the same time	Tarefas ao mesmo tempo

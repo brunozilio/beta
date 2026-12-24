@@ -8,7 +8,7 @@ use crate::machine::now;
 use crate::people::Person;
 use crate::queue::author;
 use crate::starting;
-use crate::value::{set, string, text, whole, within};
+use crate::value::{holds, set, string, text, whole, within};
 use json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -21,6 +21,14 @@ pub use limits::{BUILD, LANES, Limits, MOST, PLAN, lane_of, placed};
 
 const FIELD: &str = "lane";
 const FULL: &str = "full";
+const PAUSED: &str = "paused";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Standing {
+    place: i64,
+    full: bool,
+    paused: bool,
+}
 
 pub struct Held {
     limits: Limits,
@@ -116,11 +124,31 @@ fn wait(card: &mut Card, work: &Work, (lane, at, by): (&str, i64, &Person)) {
     card.set(FIELD, held);
 }
 
-fn placed_at(card: &mut Card, (place, full): (i64, bool)) {
+fn placed_at(card: &mut Card, standing: Standing) {
     if let Some(held) = within(&mut card.0, FIELD) {
-        set(held, "place", Value::Number(place as f64));
-        set(held, FULL, Value::Bool(full));
+        set(held, "place", Value::Number(standing.place as f64));
+        set(held, FULL, Value::Bool(standing.full));
+        set(held, PAUSED, Value::Bool(standing.paused));
     }
+}
+
+fn stands(card: &Card) -> Standing {
+    let held = waits(card);
+    let on = |name| held.is_some_and(|held| holds(held.get(name)));
+    Standing {
+        place: held.and_then(|held| whole(held, "place")).unwrap_or(0),
+        full: on(FULL),
+        paused: on(PAUSED),
+    }
+}
+
+fn ahead(cards: &[Card], id: &str) -> Option<i64> {
+    let own = cards.iter().find(|card| card.id() == id)?;
+    let lane = waits(own).map(|held| text(held, "name"))?;
+    let line = cards.iter().filter(|card| waiting_in(card, lane));
+    let first = line.filter_map(since).min()?;
+    let behind = since(own).is_some_and(|at| at > first);
+    waiting_in(own, lane).then_some(if behind { first - 1 } else { first })
 }
 
 impl Lanes {
@@ -166,7 +194,7 @@ impl Lanes {
 
 impl Held {
     fn opens(&self) -> bool {
-        !self.closed && !self.paused && !self.full
+        !self.closed && !self.full && !self.pausing()
     }
 
     fn room(&self, card: &Card, lane: &str, (cards, places): (&[Card], &[Place])) -> Option<Place> {
@@ -177,6 +205,18 @@ impl Held {
             return None;
         }
         picked(card, places, (&busy(cards, card.id()), !plans))
+    }
+
+    fn pausing(&self) -> bool {
+        self.paused || self.limits.paused
+    }
+
+    fn paused_by(&self) -> &'static str {
+        match (self.paused, self.limits.paused) {
+            (true, _) => "update",
+            (_, true) => "hand",
+            _ => "",
+        }
     }
 }
 

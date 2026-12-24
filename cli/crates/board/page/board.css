@@ -14,8 +14,14 @@
 .column.over { background-color: var(--bg-hover); box-shadow: inset 0 0 0 1.5px var(--ring-focus); }
 .column-head { display: flex; align-items: center; gap: 10px; height: 32px; margin: 0 0 8px; padding: 0 6px; font-size: var(--type-ui); font-weight: 500; color: var(--text-2); }
 .column-head .cname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.column-line { flex: none; display: flex; align-items: center; gap: 8px; margin: 10px 6px 2px; font-size: var(--type-meta); font-weight: 500; line-height: 18px; color: var(--text-3); }
-.column-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.column-line { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin: 6px 0 0 6px; font-size: var(--type-meta); font-weight: 500; line-height: 18px; color: var(--text-3); }
+.column-line > span { min-width: 0; text-wrap: balance; }
+.column-line.off { color: var(--text); }
+.column-pause { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px 0 7px; border-radius: var(--radius-s); font: inherit; color: var(--text-2); transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease), transform var(--press) var(--ease-out); }
+.column-pause .icon { width: 14px; height: 14px; }
+.column-line.off .column-pause { background-color: var(--bg-selected); color: var(--text); }
+.column-pause:active { transform: scale(0.97); }
+.column-pause:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .column-fold { flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; gap: 10px; margin: 0 -6px; padding: 0 6px; border-radius: var(--radius-s); font: inherit; color: inherit; text-align: left; }
 .column-fold > .icon { flex: none; width: 16px; height: 16px; margin-left: auto; color: var(--text-3); }
 .column-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -104,6 +110,8 @@
 }
 .card > .card-prop { pointer-events: auto; }
 .card-prio { grid-area: 2 / 3; }
+.card-front { grid-area: 2 / 2; justify-self: end; color: var(--text-2); }
+.card-front .icon { width: 16px; height: 16px; }
 .card-prop[aria-expanded="true"] { background-color: var(--bg-hover); }
 .card-prop:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .prio { display: inline-grid; place-items: center; color: var(--text-2); }
@@ -118,6 +126,13 @@
 .card-turn .card-glyph { flex: none; min-width: 0; margin: 0; color: inherit; }
 .card-turn .card-glyph svg { width: 14px; height: 14px; }
 .card.dragging { opacity: 0.5; }
+@container (max-width: 216px) {
+  .card-turn { padding: 0 6px; }
+  .card-turn .card-glyph { display: none; }
+  .card.needs > .card-meta { height: auto; min-height: 24px; }
+  .card.needs .card-turn .lead { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 18px; padding: 3px 0; white-space: normal; }
+  .card.needs .when:not(.late) { display: none; }
+}
 @container (max-width: 172px) {
   .card { column-gap: 2px; padding: 12px 8px 12px 12px; }
   .card-meta .when:not(.late) { display: none; }
@@ -127,6 +142,7 @@
   .card.needs:hover { background-color: var(--bg-selected); }
   [data-theme="light"] .card.needs:hover { background-color: var(--bg-card-hover); }
   .column-fold:hover { color: var(--text); }
+  .column-pause:hover, .card-front:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   .column:not(.shut) .column-fold:hover, .dock-starts button:hover { background-color: var(--bg-hover); color: var(--text); transition-duration: 0s; }
   .column.shut:hover { background-color: var(--bg-selected); }
   .card-pull:hover { background-color: var(--bg-hover); transition-duration: 0s; }

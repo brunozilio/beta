@@ -5,12 +5,13 @@ import { askModel } from "./askmodel.js";
 import { cardProps, watchCardKeys } from "./cardprops.js";
 import { cardSvg, working } from "./cardglyph.js";
 import { fold, folded } from "./folds.js";
-import { lined } from "./lanes.js";
+import { frontable, lined, pausedSaid, whyWaits } from "./lanes.js";
 import { ofSquad } from "./squad.js";
 import { stageMark } from "./stages.js";
 import { noTasks } from "./starts.js";
 import { lateFor, lateOf, lateSaid, movedStays, usualOf } from "./stays.js";
 import { moving } from "./stopping.js";
+import { pauseButton, toFront } from "./waitline.js";
 import { many, t } from "./words.js";
 
 function glyphOf(card, view) {
@@ -31,18 +32,25 @@ function viewer() {
   return { me: state.me.id, may: state.may };
 }
 
+function frontOf(card) {
+  if (!frontable(card) || state.lanes?.paused || !mayOn(card).drive) return null;
+  return h("button.card-prop.card-front", { type: "button", "aria-label": t("Move to front"), "data-tip": t("Move to front"), "data-side": "top", draggable: "false", onclick: () => toFront(card.id) }, icon("arrowUp"));
+}
+
+const movable = (card) => Boolean(mayOn(card).drive && !state.updating?.phase);
+
 function tile(card, usual, update) {
   const view = viewOf(card, viewer());
   const spent = lateOf(card, view, usual, Date.now());
   const late = spent ? lateSaid(spent) : "";
   const age = ago(card.updatedAt);
   const attached = pictures(card);
-  const hint = view.why || said(card);
+  const hint = view.why || whyWaits(card, state.lanes) || said(card);
   const named = [card.key, card.title].filter(Boolean).join(" ");
   const element = h(
     `article.card.${view.kind}${view.needs ? ".needs" : ""}`,
     {
-      draggable: mayOn(card).drive ? "true" : "false",
+      draggable: movable(card) ? "true" : "false",
       "data-id": card.id,
       ondragstart: (event) => {
         event.dataTransfer.setData("text/plain", card.id);
@@ -64,7 +72,7 @@ function tile(card, usual, update) {
       late || view.dated ? h(`span.when${late ? ".late" : ""}`, {}, h("i.sep"), h("span.time", {}, spent ? lateFor(spent) : age)) : null,
       attached ? h("span.card-clip", { "data-tip": many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
     ),
-    view.needs ? null : glyphOf(card, view),
+    view.needs ? null : frontOf(card) || glyphOf(card, view),
     cardProps(card, update),
   );
   return element;
@@ -113,13 +121,21 @@ export function mountBoard(root) {
     return h("h2.column-head", {}, h("button.column-fold", { type: "button", "aria-label": spec.name(), "aria-expanded": String(!shut), onclick: () => turn(`column:${spec.id}`, !shut) }, inner, icon(shut ? "left" : "right")));
   }
 
+  function lineHead(id, some) {
+    const paused = state.lanes?.paused || "";
+    if (!some && !(paused === "hand" && ["planning", "working"].includes(id))) return null;
+    const button = state.may.manage && paused !== "update" ? pauseButton("button.column-pause", update) : null;
+    if (button) button.dataset.lane = id;
+    return h(`div.column-line${paused ? ".off" : ""}`, {}, h("span", {}, pausedSaid(state.lanes)), button);
+  }
+
   function column(given, times) {
     const { spec, cards } = given;
     const foldable = spec.id === "done";
     const shut = foldable && folded(`column:${spec.id}`);
     const tiles = (all) => all.map((card) => tile(card, times, update));
     const { free, line } = lined(cards);
-    const body = shut ? null : h("div.column-body", {}, tiles(free), line.length ? h("p.column-line", {}, t("In the queue")) : null, tiles(line));
+    const body = shut ? null : h("div.column-body", {}, tiles(free), lineHead(spec.id, line.length), tiles(line));
     const element = h(
       `section.column${shut ? ".shut" : ""}`,
       {
@@ -145,7 +161,7 @@ export function mountBoard(root) {
 
   async function moveTo(id, column) {
     const card = state.cards.find((each) => each.id === id);
-    if (!droppable(card, column, mayOn(card))) return null;
+    if (state.updating?.phase || !droppable(card, column, mayOn(card))) return null;
     if (column === "planning" && card.column === "backlog" && !card.model) return askModel(id, () => moveTo(id, column)), null;
     const wanted = moving(card, column);
     if (!wanted) return null;
@@ -176,13 +192,16 @@ export function mountBoard(root) {
     const empty = noTasks(state);
     const turned = document.activeElement?.matches?.(".columns .column-fold");
     const held = document.activeElement?.closest?.(".columns .card");
+    const lane = document.activeElement?.matches?.(".columns .column-pause") && document.activeElement.dataset.lane;
     const part = held && [...document.activeElement.classList].filter((name) => name.startsWith("card-")).pop();
     columns.hidden = empty;
     none.hidden = !empty || state.may.drive;
     const times = usualOf(cards, Date.now());
     replace(columns, empty ? null : columnsOf(cards, viewer()).map((each) => column(each, times)));
     if (turned) columns.querySelector(".column-fold")?.focus({ preventScroll: true });
-    if (held) (columns.querySelector(`.card[data-id="${CSS.escape(held.dataset.id)}"] .${part || "card-open"}`) || columns.querySelector(".shut .column-fold"))?.focus({ preventScroll: true });
+    if (lane) columns.querySelector(`.column-pause[data-lane="${lane}"]`)?.focus({ preventScroll: true });
+    const again = (name) => columns.querySelector(`.card[data-id="${CSS.escape(held.dataset.id)}"] .${name}`);
+    if (held) (again(part || "card-open") || again("card-open") || columns.querySelector(".shut .column-fold"))?.focus({ preventScroll: true });
     columns.querySelectorAll(".column-body").forEach((body, index) => (body.scrollTop = scroll[index] || 0));
     if (drawn) glide(before);
     drawn = true;

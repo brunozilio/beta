@@ -163,7 +163,7 @@ const ALL = { approve: true, drive: true, manage: true };
 const pages = (may) => groupsOf(may).map((group) => group.pages.map((page) => page.id));
 
 test("the menu has a part for you and one for everyone, which only an administrator sees", () => {
-  assert.deepEqual(pages(ALL), [["home"], ["profile", "accounts", "usage", "apps", "keys", "browser"], ["people", "signin", "server", "activity"]]);
+  assert.deepEqual(pages(ALL), [["home"], ["profile", "accounts", "usage", "apps", "keys", "browser"], ["people", "signin", "queue", "server", "activity"]]);
   assert.deepEqual(pages({ drive: true }), [["home"], ["profile", "accounts", "usage", "apps", "keys", "browser"]]);
   assert.deepEqual(pages({}), [["home"], ["profile", "usage", "apps", "keys"]]);
 });
