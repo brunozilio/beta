@@ -665,6 +665,7 @@ fn the_review_model_reads_alone_once_for_each_change_and_nobody_does_without_one
 #[test]
 fn a_reading_that_fails_or_is_stopped_is_not_tried_again_by_itself() {
     let bench = bench("alone-failed");
+    bench.holds_back();
     bench.reviewer("b:one");
     bench.folder.write("broken", "beta: no key\n");
     bench.turned();
@@ -848,7 +849,8 @@ impl Bench {
 }
 
 #[test]
-fn the_agent_gets_what_the_review_model_found_by_itself_twice_and_then_waits_for_the_person() {
+fn the_agent_gets_what_the_review_model_found_by_itself_until_the_rounds_end_and_then_waits_for_the_person()
+ {
     let bench = bench("alone-mends");
     bench.reviewer("b:one");
     bench
@@ -877,6 +879,7 @@ fn the_agent_gets_what_the_review_model_found_by_itself_twice_and_then_waits_for
         items.filter(|item| text(item, "kind") == kind).count()
     };
     assert_eq!((kinds("review"), kinds("user")), (2, 0));
+    bench.holds_back();
     bench.writes("one\nfour\n");
     answer(&bench.folder, &point("Round last", 2));
     bench.turned();
@@ -887,7 +890,23 @@ fn the_agent_gets_what_the_review_model_found_by_itself_twice_and_then_waits_for
 }
 
 #[test]
-fn a_reading_a_person_asked_for_sends_nothing_by_itself_and_is_shown_in_the_conversation() {
+fn what_a_reading_a_person_asked_for_finds_in_review_goes_to_the_agent_too() {
+    let bench = bench("asked-sends");
+    bench.delivered();
+    bench.board.flow.store.change(&bench.id, |card| {
+        card.say("planState", "accepted");
+        card.set("due", Value::Null);
+    });
+    answer(&bench.folder, &point("Asked by hand", 2));
+    bench.asked();
+    waited(|| bench.folder.read("log").contains("Asked by hand"));
+    assert_eq!(bench.finding(), "sent");
+    assert!(bench.card().is("column", "working"));
+    bench.board.stop();
+}
+
+#[test]
+fn a_reading_of_a_task_out_of_review_sends_nothing_and_is_shown_in_the_conversation() {
     let bench = bench("asked-mends");
     bench.asked();
     assert_eq!(bench.finding(), "open");
