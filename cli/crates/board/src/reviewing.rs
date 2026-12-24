@@ -16,6 +16,8 @@ pub const GATE: &str = "gate";
 pub const PRINT: &str = "print";
 pub const SEEN: &str = "read";
 pub const FAILED: &str = "failed";
+pub const STEP: &str = "step";
+pub const BROKE: &str = "broke";
 pub const DONE: &str = "done";
 pub const MOVED: &str = "the changes moved since; reload the review";
 
@@ -29,6 +31,11 @@ pub fn opens(card: &mut Card) {
     }
 }
 
+pub fn clears(card: &mut Card) {
+    card.set(GATE, Value::Null);
+    card.set(crate::opinion::KEY, Value::Null);
+}
+
 pub fn told<'a>(card: &'a Card, name: &str) -> &'a str {
     card.0.get(GATE).map_or("", |gate| text(gate, name))
 }
@@ -36,6 +43,21 @@ pub fn told<'a>(card: &'a Card, name: &str) -> &'a str {
 pub fn tell(card: &mut Card, name: &str, print: &str) {
     if let Some(gate) = within(&mut card.0, GATE).filter(|gate| **gate != Value::Null) {
         set(gate, name, string(print));
+    }
+}
+
+pub(crate) fn fails(card: &mut Card, why: &str) {
+    tell(card, FAILED, why);
+    for name in [STEP, BROKE] {
+        if !told(card, name).is_empty() {
+            tell(card, name, "");
+        }
+    }
+}
+
+pub(crate) fn woken(card: &mut Card) {
+    if !told(card, STEP).is_empty() {
+        tell(card, STEP, "");
     }
 }
 
@@ -55,7 +77,7 @@ impl Board {
     pub(crate) fn reviewed(&self, call: &Call, card: &Card) -> Told {
         let print = text(&call.body, PRINT);
         let ends = |card: &Card| holds(call.body.get("on")) && unopened(card);
-        let known = !ends(card) && print == told(card, PRINT);
+        let known = print == told(card, PRINT);
         let now = || crate::opinion::print(&tasks::changes(&self.flow.programs, card));
         if print.is_empty() || !gated(card) || (!known && print != now()) {
             return Err(refuse(409, MOVED));

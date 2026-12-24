@@ -1,4 +1,4 @@
-use super::{MAX_LINES, background, folder, prompt, recalled, switched_on};
+use super::{MAX_LINES, folder, prompt, recalled, switched_on};
 
 fn memory() -> String {
     format!("/work/{}/memory", toolbox::brand::folder())
@@ -11,9 +11,9 @@ fn the_folder_sits_in_the_workspace_settings_folder() {
 
 #[test]
 fn a_switch_is_on_unless_the_configuration_turns_it_off() {
-    let off = json::parse(r#"{"auto_memory":false,"auto_consolidate":true}"#).unwrap();
+    let off = json::parse(r#"{"auto_memory":false,"other":true}"#).unwrap();
     assert!(!switched_on(&off, "auto_memory"));
-    assert!(switched_on(&off, "auto_consolidate"));
+    assert!(switched_on(&off, "other"));
     assert!(switched_on(&json::parse("{}").unwrap(), "auto_memory"));
 }
 
@@ -66,12 +66,4 @@ fn a_long_index_is_cut_with_a_note_to_shorten_it() {
     assert!(said.ends_with("shorten the index so every line fits"));
     let wide = recalled(&memory(), &"x".repeat(30_000)).unwrap();
     assert!(!wide.contains(&"x".repeat(26_000)) && wide.ends_with("every line fits"));
-}
-
-#[test]
-fn the_background_pass_carries_its_limits_the_memory_rules_and_the_steps() {
-    let said = background(&memory());
-    assert!(said.contains("Run no command") && said.contains("cannot be deleted"));
-    assert!(said.contains("# Memory\n") && said.contains("## Phase 3: Tidy the index"));
-    assert!(!said.contains("{memory}"));
 }

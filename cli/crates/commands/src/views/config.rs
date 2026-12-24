@@ -9,7 +9,6 @@ use language::{DEFAULT, LANGUAGES, chosen_language, pick_language, set_language}
 use words::tr;
 
 mod language;
-mod voiced;
 
 #[derive(Clone, Copy)]
 enum Setting {
@@ -24,12 +23,9 @@ enum Setting {
     Meter,
     Code,
     Lsp,
-    Voice,
-    Runs,
-    Mind,
 }
 
-const SETTINGS: [Setting; 14] = [
+const SETTINGS: [Setting; 11] = [
     Setting::Language,
     Setting::Style,
     Setting::Advisor,
@@ -41,9 +37,6 @@ const SETTINGS: [Setting; 14] = [
     Setting::Meter,
     Setting::Code,
     Setting::Lsp,
-    Setting::Voice,
-    Setting::Runs,
-    Setting::Mind,
 ];
 
 impl Setting {
@@ -60,9 +53,6 @@ impl Setting {
             Setting::Meter => tr!("Meter"),
             Setting::Code => tr!("Code mode"),
             Setting::Lsp => tr!("Language servers"),
-            Setting::Voice => tr!("Voice"),
-            Setting::Runs => tr!("Voice runs"),
-            Setting::Mind => tr!("Local model runs"),
         }
     }
 
@@ -93,9 +83,6 @@ impl Setting {
             ))
             .to_string(),
             Setting::Lsp => lsp::summary(app),
-            Setting::Voice => voiced::name(app),
-            Setting::Runs => voiced::place(app),
-            Setting::Mind => voiced::mind(app),
         }
     }
 }
@@ -172,14 +159,11 @@ fn turn(app: &mut App, setting: Setting, step: isize) -> Result<(), String> {
             let next = next(&names, &current, step);
             styles::open(app, next)
         }
-        Setting::Voice => voiced::turn_name(app, step),
-        Setting::Runs => voiced::turn_place(app),
-        Setting::Mind => voiced::turn_mind(app),
         _ => change(app, setting),
     }
 }
 
-pub(super) fn next<'a>(names: &[&'a str], current: &str, step: isize) -> &'a str {
+fn next<'a>(names: &[&'a str], current: &str, step: isize) -> &'a str {
     let count = names.len() as isize;
     let at = names
         .iter()
@@ -194,9 +178,6 @@ fn change(app: &mut App, setting: Setting) -> Result<(), String> {
         Setting::Style => return styles::open(app, ""),
         Setting::Reminders => return reminders::open(app),
         Setting::Lsp => return lsp::handle(app, ""),
-        Setting::Voice => return voiced::turn_name(app, 1),
-        Setting::Runs => return voiced::turn_place(app),
-        Setting::Mind => return voiced::turn_mind(app),
         Setting::Advisor => {
             let on = !chosen(app.session.section(ADVISOR_KEY));
             let value = Some(json::Value::Bool(on));

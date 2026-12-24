@@ -36,12 +36,18 @@ export function createQueue({ glyph, onNow, onRemove }) {
     const now = button(t("Send now"), t("Send now: {}", label), icon("arrowUp"), onNow);
     const remove = button(t("Remove"), t("Remove queued message: {}", label), icon("x"), onRemove);
     const attached = files ? h("span.queued-files", { "data-tip": many("{} image attached", "{} images attached", files) }, glyph("clip", 14), String(files)) : null;
-    const inner = h("div.queued-in", {}, h("span.queued-text", {}, label), attached, now, remove);
-    return { element: h("li.queued.out", {}, inner), now };
+    const wait = h("span.queued-wait", { hidden: true }, t("Sending…"));
+    const inner = h("div.queued-in", {}, h("span.queued-text", {}, label), attached, wait, now, remove);
+    return { element: h("li.queued.out", {}, inner), now, remove, wait };
   }
 
   function mark(entries) {
-    entries.forEach((entry, index) => (rows.get(entry.id).now.dataset.keys = index === 0 ? "⌘ ↵" : ""));
+    entries.forEach((entry, index) => {
+      const found = rows.get(entry.id);
+      found.wait.hidden = !entry.slow;
+      for (const each of [found.now, found.remove]) each.hidden = Boolean(entry.sending);
+      found.now.dataset.keys = index === 0 ? "⌘ ↵" : "";
+    });
   }
 
   function show(entries) {

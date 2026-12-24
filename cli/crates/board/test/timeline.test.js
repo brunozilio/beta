@@ -495,7 +495,9 @@ test("a task that failed offers Retry and Stop under the failure, and once stopp
   assert.equal(at(timeline(card(items, { state: "idle" }), ctx), "o").querySelector(".tl-fail-acts"), null);
   assert.equal(at(timeline(card(items, { state: "failed" }), { ...ctx, halted: true }), "o").querySelector(".tl-halt").textContent, "Stopped");
   const bare = timeline(card([{ id: "n", kind: "note", text: "Stopped by a restart" }], { state: "failed" }), ctx);
-  assert.ok(bare[bare.length - 1].querySelector(".tl-fail-acts"));
+  assert.equal(bare[bare.length - 1].querySelector(".tl-lead").textContent, "Paused");
+  bare[bare.length - 1].querySelector(".btn").click();
+  assert.deepEqual(ran, ["retry", "halt", "retry"]);
 });
 
 test("what waits for the person comes last under Waiting on you, in place of the tool row and the working row", () => {

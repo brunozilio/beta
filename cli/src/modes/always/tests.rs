@@ -1,7 +1,6 @@
-use super::{Always, relayed_path, remember_relayed, scope};
+use super::{Always, scope};
 use json::Value;
 use sdk::Attempt;
-use sdk::ports::Files;
 use testkit::Memory;
 
 fn args(command: &str) -> Value {
@@ -142,23 +141,6 @@ fn clearing_and_a_change_of_mode_forget_what_was_always_allowed() {
     allowed_always(&always, &files, "git status");
     always.clear();
     assert!(!held(&always, &files, "git status"));
-}
-
-#[test]
-fn a_background_agent_holds_what_its_parent_always_allowed_for_the_command_it_asked() {
-    let files = Memory::default();
-    let path = relayed_path("/home", "builder-4-x");
-    assert_eq!(path, "/home/agents/always/builder-4-x.json");
-    let always = Always::default();
-    always.relay(path.clone());
-    assert!(!held(&always, &files, "git status"));
-    always.asked(&attempt(&files, "Bash", &args("git status")));
-    remember_relayed(&files, &path, "Bash").unwrap();
-    remember_relayed(&files, &path, "Bash").unwrap();
-    assert_eq!(files.read(&path).unwrap(), r#"["Bash"]"#);
-    assert!(!held(&always, &files, "git push"));
-    assert_eq!(files.read(&path).unwrap(), "[]");
-    assert!(held(&always, &files, "git status -s"));
 }
 
 #[test]

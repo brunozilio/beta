@@ -26,7 +26,7 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
     }
     assert!(results[7].as_ref().unwrap_err().contains("use one of"));
     all_ok(&results[8..]);
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     for expected in [
         "/commit",
         "mock:demo",
@@ -44,14 +44,7 @@ fn commands_answer_and_wrong_input_says_what_to_type() {
 fn model_without_arguments_opens_its_steps_and_leaving_them_changes_nothing() {
     let world = World::default();
     all_ok(&played(&world, 0, &["/model"]));
-    assert!(!world.sink.text().contains("set to"));
-    let left = with_app(&world, 0, true, |app| {
-        handle(app, "/status").unwrap();
-        let before = app.leaving;
-        handle(app, "/exit").unwrap();
-        (before, app.leaving)
-    });
-    assert_eq!(left, (false, true));
+    assert!(!world.sink.shown().contains("set to"));
 }
 
 #[test]
@@ -74,7 +67,7 @@ fn a_side_question_is_answered_and_not_saved() {
     assert!(
         world
             .sink
-            .text()
+            .shown()
             .contains("A side answer from the mock model")
     );
     let saved = world.disk.list("/home/sessions").unwrap_or_default();
@@ -89,7 +82,7 @@ fn a_side_question_is_answered_and_not_saved() {
 fn connect_without_a_name_and_nobody_to_pick_lists_the_providers_with_the_connected_marked() {
     let world = World::default();
     all_ok(&played(&world, 0, &["/provider"]));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     let starts = |name: &str| {
         shown
             .lines()
@@ -188,30 +181,6 @@ fn a_keyed_provider_connects_from_its_variables_alone_and_saves_nothing() {
 }
 
 #[test]
-fn commands_stay_out_of_the_conversation_and_messages_and_skills_are_shown() {
-    for input in [
-        "/provider",
-        "/provider gateway off",
-        "/model x",
-        "/context",
-        "/status",
-        "/tools add jira",
-        "/btw why",
-        "/clear",
-    ] {
-        assert!(::commands::quiet(input), "{input}");
-    }
-    for input in [
-        "hello /model",
-        "look at @src/lib.rs",
-        "/task PROJ-1",
-        "/models",
-    ] {
-        assert!(!::commands::quiet(input), "{input}");
-    }
-}
-
-#[test]
 fn compact_summarizes_the_older_conversation_and_says_when_there_is_nothing_to_do() {
     let world = World::default();
     let results = played(
@@ -220,7 +189,7 @@ fn compact_summarizes_the_older_conversation_and_says_when_there_is_nothing_to_d
         &["/compact", "hello", "hello again", "/compact the names"],
     );
     all_ok(&results);
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("nothing to compact"), "{shown}");
     assert!(
         shown.contains("older conversation was summarized"),
@@ -249,21 +218,9 @@ fn connect_off_disconnects_a_connected_provider_and_refuses_one_that_is_not() {
             .unwrap_err()
             .contains("gateway is not connected")
     );
-    assert!(world.sink.text().contains("Disconnected mock."));
+    assert!(world.sink.shown().contains("Disconnected mock."));
     let saved = world.disk.read("/home/config.json").unwrap();
     assert!(!saved.contains("\"mock\""), "{saved}");
-}
-
-#[test]
-fn exit_ends_the_session_and_nothing_else_asks_to_leave() {
-    let world = World::default();
-    let left = with_app(&world, 0, true, |app| {
-        handle(app, "/status").unwrap();
-        let before = app.leaving;
-        handle(app, "/exit").unwrap();
-        (before, app.leaving)
-    });
-    assert_eq!(left, (false, true));
 }
 
 #[test]
@@ -280,7 +237,7 @@ fn the_small_model_is_chosen_by_name_and_off_returns_to_the_provider_default() {
     );
     all_ok(&results[..2]);
     assert!(results[2].as_ref().unwrap_err().contains("use one of"));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(
         shown.contains("The small model is now mock:demo"),
         "{shown}"
@@ -331,7 +288,7 @@ fn the_execute_model_is_chosen_by_name_and_off_returns_to_the_provider_default()
     all_ok(&results[..2]);
     assert!(results[2].as_ref().unwrap_err().contains("use one of"));
     assert!(results[3].as_ref().unwrap_err().contains("provider:model"));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(
         shown.contains("The execute model is now mock:demo"),
         "{shown}"
@@ -355,7 +312,7 @@ fn a_model_role_a_plugin_offers_is_chosen_by_its_name_and_saved_as_its_setting()
     );
     all_ok(&results[..1]);
     assert!(results[1].as_ref().unwrap_err().contains("use one of"));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(
         shown.contains("The audit model is now mock:demo"),
         "{shown}"
@@ -381,7 +338,7 @@ fn the_effort_of_the_execute_model_and_of_a_plugin_s_role_is_set_and_off_returns
     all_ok(&results[..2]);
     assert!(results[2].as_ref().unwrap_err().contains("(not huge)"));
     assert!(results[3].is_ok() && results[4].is_err());
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(
         shown.contains("Execute model effort set to xhigh"),
         "{shown}"
@@ -421,7 +378,7 @@ fn the_board_s_small_models_are_kept_by_stage_and_a_plugin_s_role_may_be_left_wi
 fn status_shows_what_the_session_spent_in_total_and_by_part() {
     let world = World::default();
     all_ok(&played(&world, 0, &["/status", "hello", "/status"]));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("usage      no calls yet"), "{shown}");
     assert!(shown.contains("usage      1 call · "), "{shown}");
     assert!(shown.contains("main  1 call · "), "{shown}");
@@ -436,13 +393,13 @@ fn changing_the_model_of_a_conversation_under_way_says_the_cache_does_not_follow
         0,
         &["/model mock:other", "/model mock:demo"],
     ));
-    assert!(!world.sink.text().contains("without cache"));
+    assert!(!world.sink.shown().contains("without cache"));
     all_ok(&played(
         &world,
         0,
         &["hello", "/model mock:demo", "/model mock:other"],
     ));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert_eq!(shown.matches("without cache").count(), 1, "{shown}");
     assert!(shown.contains(note), "{shown}");
 }
@@ -459,7 +416,7 @@ fn the_workspace_brings_its_own_skills_and_copy_writes_a_built_in_there() {
         )
         .unwrap();
     all_ok(&played(&world, 0, &["/skills", "/skills copy commit"]));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("/notes") && shown.contains("Take the team's notes"));
     assert!(world.disk.exists(&toolbox::brand::fill(
         "/work/{folder}/skills/commit/SKILL.md"
@@ -513,7 +470,7 @@ fn config_sets_the_language_by_name_and_default_returns_to_the_one_written_in() 
             .contains("/config language")
     );
     all_ok(&results[2..]);
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     for expected in [
         "The agent replies in Japanese from the next message",
         "The agent replies in your language",
@@ -539,7 +496,7 @@ fn a_folder_outside_the_workspace_is_added_through_run_slash_command_and_then_re
     let world = super::watched();
     world.disk.write("/srv/api/main.go", "package api").unwrap();
     all_ok(&played(&world, BYPASS, &["demo outside", "demo outside"]));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("`/add-dir <folder>`"), "{shown}");
     assert!(
         shown.contains("/srv/api is now part of the workspace for this session."),

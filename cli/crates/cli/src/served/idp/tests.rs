@@ -239,3 +239,31 @@ fn a_refused_test_names_its_reason_once_and_reads_whole_in_the_page_language() {
         assert!(said.starts_with(portuguese), "{said}");
     }
 }
+
+#[test]
+fn the_address_people_open_is_set_alone_and_only_a_plain_https_one() {
+    let home = home("address", r#"{"server":{"folders":["/srv"]}}"#);
+    let idp = idp(&home);
+    for bad in [
+        "http://a.com",
+        "https://",
+        "https://a.com/x",
+        "https://a b",
+        "a.com",
+    ] {
+        assert!(
+            idp.change(&parsed(&format!(r#"{{"url":"{bad}"}}"#)))
+                .is_err(),
+            "{bad}"
+        );
+    }
+    let told = idp
+        .change(&parsed(r#"{"url":"https://tasks.acme.com/"}"#))
+        .unwrap();
+    assert_eq!(text(&told, &["url"]), "https://tasks.acme.com");
+    assert_eq!(told.get("restart"), Some(&Value::Bool(true)));
+    let kept = written(&home);
+    assert_eq!(text(&kept, &["server", "url"]), "https://tasks.acme.com");
+    assert!(kept.to_json().contains(r#""folders":["/srv"]"#));
+    let _ = std::fs::remove_dir_all(&home);
+}

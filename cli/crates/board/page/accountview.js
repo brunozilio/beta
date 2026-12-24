@@ -24,6 +24,15 @@ export function rowsOf({ own, server }) {
   return [...mine, ...shared];
 }
 
+export function joined(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = `${row.kind}:${row.id}`;
+    groups.set(key, [...(groups.get(key) || []), row]);
+  }
+  return [...groups.values()];
+}
+
 export function hubRow(now, owns) {
   if (!now?.connected && !now?.pending) return null;
   const own = now.connected ? now.from === "own" : true;

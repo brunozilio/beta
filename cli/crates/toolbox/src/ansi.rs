@@ -2,6 +2,9 @@ use std::str::Chars;
 
 const ESC: char = '\u{1b}';
 const BEL: char = '\u{7}';
+const PICTURES: u32 = 0x2400;
+const DELETE_PICTURE: char = '\u{2421}';
+const OTHER: char = '\u{FFFD}';
 
 pub fn strip(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -14,6 +17,20 @@ pub fn strip(text: &str) -> String {
         }
     }
     out
+}
+
+fn seen(c: char) -> char {
+    match u32::from(c) {
+        0x09 | 0x0A => c,
+        code @ 0..=0x1F => char::from_u32(PICTURES + code).unwrap_or(OTHER),
+        0x7F => DELETE_PICTURE,
+        0x80..=0x9F | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x2069 | 0xFEFF => OTHER,
+        _ => c,
+    }
+}
+
+pub fn harmless(untrusted: &str) -> String {
+    untrusted.chars().map(seen).collect()
 }
 
 pub fn as_shown(text: &str) -> String {

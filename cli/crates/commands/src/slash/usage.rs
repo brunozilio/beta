@@ -17,8 +17,4 @@ impl Command for Usage {
     fn run(&self, app: &mut App<'_>, _args: &str) -> Result<(), String> {
         status::show(app, status::USAGE)
     }
-
-    fn glance(&self) -> Option<usize> {
-        Some(status::USAGE)
-    }
 }

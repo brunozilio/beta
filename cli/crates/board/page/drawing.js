@@ -28,9 +28,13 @@ function currentOf(item, again) {
   return left ? -1 : picks.findIndex((pick) => pick === null);
 }
 
+const asked = (card, item) => card.items.some((each) => each.kind === "ask" && each.status === "pending" && each.drawing === item.id);
+
 export function drawingOpen(card, again) {
   const item = drawingOf(card);
-  return Boolean(item) && planning(card) && currentOf(item, again) >= 0;
+  if (!item || !planning(card)) return false;
+  const at = currentOf(item, again);
+  return at >= 0 && (item.input.picks[at] !== null || asked(card, item));
 }
 
 export function composed(drawing, picks) {

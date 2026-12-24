@@ -37,16 +37,13 @@ pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
 
 fn added(app: &mut App, name: &str, url: &str) -> Result<(), String> {
     match app.catalog.find(name) {
-        Some(preset) if preset.hosted() && !app.interactive => {
-            return Err(tr!(
-                "{} connects by signing in on the browser; open /tools in the terminal and pick it",
-                preset.label
-            ));
-        }
-        Some(preset) => preset::steps(app, &preset, url)?,
-        None => connect::add(app, name, url, "")?,
+        Some(preset) if preset.hosted() && !app.interactive => Err(tr!(
+            "{} connects by signing in on the browser; open Accounts on the web page and pick it",
+            preset.label
+        )),
+        Some(preset) => preset::steps(app, &preset, url),
+        None => connect::add(app, name, url, ""),
     }
-    crate::views::watch::offer(app, name)
 }
 
 fn filled(app: &mut App, steps: &[Step]) -> Result<Option<Vec<String>>, String> {

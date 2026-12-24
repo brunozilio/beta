@@ -76,27 +76,15 @@ fn a_watched_dialog_takes_a_pick_or_a_close_while_it_waits() {
         Ok(Seen::Picked(0))
     );
     assert_eq!(
-        printer.code("r://code", &["Back"], &mut never),
+        printer.watch("Browser", &[], &["Back"], &mut never),
         Ok(Seen::Closed)
     );
     let events = sink.events();
     assert_eq!(field(&events[0], "kind"), "watch");
-    assert_eq!(field(&events[1], "kind"), "code");
-    assert_eq!(field(&events[1], "code"), "r://code");
+    assert_eq!(field(&events[1], "title"), "Browser");
     assert_eq!(events.len(), 2);
 }
 
 fn field<'a>(event: &'a Value, key: &str) -> &'a str {
     event.get(key).and_then(Value::as_str).unwrap_or("")
-}
-
-#[test]
-fn an_offer_nobody_asked_for_is_not_made_to_a_front_written_apart() {
-    let (printer, sink, _) = talking(&[]);
-    let mut never = || false;
-    assert_eq!(
-        printer.offer("Install?", &["ty"], &["Yes", "No"], &mut never),
-        Ok(Seen::Closed)
-    );
-    assert!(sink.events().is_empty());
 }

@@ -35,6 +35,7 @@ case "$prompt" in
     said '{"type":"tool_result","id":"r1","name":"Bash","ok":true,"text":"clean"}'
     [ -f "$LOG.hold" ] && exec sleep 60
     finish ;;
+  *"mend api"*) echo three > api/a.ts; finish ;;
   *consult*) said '{"type":"board","id":1,"kind":"read","tool":"list_tasks","arguments":{"words":"consult"}}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
   *dawdle*) while [ ! -f "$LOG.go" ]; do sleep 0.02; done; finish ;;
@@ -109,6 +110,7 @@ while IFS= read -r line; do
     *'"id":5'*)
       said '{"type":"tool_result","id":"d1","name":"DrawScreen","ok":true,"text":"picked"}'
       said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
+    *'mend api'*) echo three > api/a.ts; finish ;;
     *'"type":"board"'* | *'"type":"message"'*) finish ;;
   esac
 done
@@ -117,8 +119,17 @@ done
 const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$LOG"
 case "$2" in
-  create) cat >> "$LOG"; touch "$LOG.created" ;;
-  view) [ -f "$LOG.created" ] || exit 1; echo '{"url":"https://g/1","number":1,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
+  create) cat >> "$LOG"; touch "$LOG.created"; echo "$6" >> "$LOG.heads" ;;
+  view)
+    [ -f "$LOG.created" ] || exit 1
+    number=$3
+    case "$3" in task/*)
+      number=1
+      if [ -f "$LOG.heads" ]; then number=$(grep -m1 -nx "$3" "$LOG.heads" | cut -d: -f1); fi
+      [ -n "$number" ] || exit 1 ;;
+    esac
+    echo '{"url":"https://g/'$number'","number":'$number',"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
+  user) [ "$3" = "--jq" ] && echo someone || echo '{"login":"someone","name":"Someone","id":5}' ;;
   *) echo someone ;;
 esac
 "##;
@@ -1440,10 +1451,11 @@ fn only_an_administrator_says_what_people_may_do() {
     let (status, told) = call(&board, &admin(), change);
     assert_eq!(status, 200);
     assert_eq!(told.get("shared"), Some(&Value::Bool(false)));
+    waited(|| !board.console.models().is_empty());
     let (_, state) = call(&board, &ana, ("GET /api/state", ""));
     let allowed = state.get("allowed").unwrap();
     assert_eq!(allowed.get("shared"), Some(&Value::Bool(false)));
-    assert!(list(&state, "models").is_empty());
+    assert!(!list(&state, "models").is_empty());
     for line in [
         "GET /api/accounts?of=server",
         "GET /api/accounts?of=server&listed=1",
@@ -2171,6 +2183,48 @@ fn a_server_stopped_as_the_review_ended_opens_the_pull_request_once_when_it_star
     assert_eq!((board.working(), creations(&folder)), (0, 1));
 }
 
+fn steps(stream: &mut crate::stream::Stream) -> Vec<String> {
+    let mut seen: Vec<String> = Vec::new();
+    while let Heard::Said(event) = stream.next(Duration::from_millis(200)) {
+        let Some(event) = event.strip_prefix("data: ") else {
+            continue;
+        };
+        let event = json::parse(event.trim()).unwrap();
+        let step = event.get("gate").map_or("", |gate| text(gate, "step"));
+        if !step.is_empty() && seen.last().is_none_or(|last| last != step) {
+            seen.push(step.to_string());
+        }
+    }
+    seen
+}
+
+#[test]
+fn opening_a_pull_request_tells_each_step_as_it_begins() {
+    let Bench { folder, board } = bench("steps");
+    let id = built(&folder, &board);
+    let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
+    fs::write(tree.join("late.ts"), "late\n").unwrap();
+    board.flow.store.change(&id, |card| {
+        crate::reviewing::tell(card, "print", "");
+    });
+    let mut stream = board.listen(admin(), "");
+    let line = format!("POST /api/cards/{id}/deliver");
+    assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
+    assert_eq!(steps(&mut stream), ["commit", "push", "create"]);
+}
+
+#[test]
+fn a_server_stopped_while_opening_a_pull_request_shows_no_step_under_way() {
+    let Bench { folder, board } = bench("half");
+    let id = built(&folder, &board);
+    board.flow.store.change(&id, |card| {
+        crate::reviewing::tell(card, "step", "push");
+    });
+    board.stop();
+    let board = opened(&folder);
+    assert_eq!(told(&board, &id, "step"), "");
+}
+
 #[test]
 fn a_pull_request_that_cannot_be_opened_keeps_the_review_and_is_tried_again_by_hand() {
     let Bench { folder, board } = bench("unopened");
@@ -2180,6 +2234,8 @@ fn a_pull_request_that_cannot_be_opened_keeps_the_review_and_is_tried_again_by_h
     let card = finishes(&board, &id);
     assert_eq!((text(&card, "state"), openings(&card)), ("idle", 0));
     assert!(!told(&board, &id, "failed").is_empty());
+    assert_eq!(told(&board, &id, "broke"), "push");
+    assert_eq!(told(&board, &id, "step"), "");
     assert_eq!(told(&board, &id, "done"), told(&board, &id, "print"));
     board.stop();
     let board = opened(&folder);
@@ -2187,10 +2243,14 @@ fn a_pull_request_that_cannot_be_opened_keeps_the_review_and_is_tried_again_by_h
     assert_eq!(board.working(), 0);
     fs::rename(&away, &origin).unwrap();
     let line = format!("POST /api/cards/{id}/deliver");
+    let mut stream = board.listen(admin(), "");
     assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
+    assert_eq!(steps(&mut stream), ["push", "create"]);
     let card = board.flow.card(&id).unwrap();
     assert_eq!((openings(&card.0), creations(&folder)), (1, 1));
-    assert_eq!(told(&board, &id, "failed"), "");
+    for name in ["failed", "broke", "step"] {
+        assert_eq!(told(&board, &id, name), "");
+    }
     assert!(!folder.read("acts").contains("review skip"));
 }
 
@@ -2346,10 +2406,12 @@ fn an_approval_counts_only_for_the_changes_as_they_are_once_the_agent_rests() {
     state("idle");
     let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
     fs::write(tree.join("late.ts"), "late\n").unwrap();
+    assert_eq!(approves(board, &id, &print), 200);
+    waited(|| board.working() == 0 && told(board, &id, "print") != print);
+    assert_ne!(told(board, &id, "done"), told(board, &id, "print"));
+    assert!(!remote(folder) && creations(folder) == 0 && !lifted(folder));
+    fs::write(tree.join("late.ts"), "later\n").unwrap();
     assert_eq!(approves(board, &id, &print), 409);
-    let line = format!("POST /api/cards/{id}/reviewed");
-    let undone = format!(r#"{{"print":"{print}","on":false}}"#);
-    assert_eq!(call(board, &admin(), (&line, &undone)).0, 200);
     fs::remove_file(tree.join("late.ts")).unwrap();
     assert_eq!(approves(board, &id, &print), 200);
     waited(|| board.working() == 0);
@@ -2949,6 +3011,7 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 mod connected;
 mod consulting;
 mod drawing;
+mod returning;
 mod reviving;
 mod reworked;
 
@@ -3020,11 +3083,7 @@ fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {
     assert_eq!(calls(&read(&admin(), "")), 2);
     let told = read(&admin(), "edges=0,86400000");
     let bar = list(&told, "bars").first().cloned().unwrap();
-    assert_eq!(
-        bar.to_json(),
-        r#"{"server:claude":[1,10]}"#,
-        "cost and tokens"
-    );
+    assert_eq!(bar.to_json(), r#"{"claude":[1,10]}"#, "cost and tokens");
     for name in ["tasks", "series", "who", "squad", "account", "model"] {
         assert!(told.get(name).and_then(Value::as_array).is_some(), "{name}");
     }

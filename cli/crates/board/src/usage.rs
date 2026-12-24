@@ -1,4 +1,5 @@
 use crate::board::Board;
+use crate::crew::Workers;
 use crate::machine::now;
 use crate::people::Person;
 use crate::routes::{Told, refuse};
@@ -161,6 +162,22 @@ impl Usage {
         ])
     }
 
+    pub(crate) fn central(&self) -> Vec<(&'static str, Value)> {
+        let Some(gauges) = self.gauges.get() else {
+            return Vec::new();
+        };
+        let glance = gauges.glance();
+        let mut told = vec![("cores", figure(glance.cores as u64))];
+        if let Some(share) = self.processor(&glance).get("share") {
+            told.push(("processor", share.clone()));
+        }
+        if let Ok((used, total)) = glance.memory {
+            told.push(("used", figure(used)));
+            told.push(("memory", figure(total)));
+        }
+        told
+    }
+
     fn history(&self) -> Value {
         let each = |point: &Point| {
             object(vec![
@@ -178,6 +195,10 @@ impl Board {
         self.flow.tidy.gauged(Arc::clone(&gauges));
         let _ = self.usage.gauges.set(gauges);
         self.usage.sample();
+    }
+
+    pub fn worked_by(&self, workers: Arc<dyn Workers>) {
+        self.flow.crew.led_by(workers);
     }
 
     pub(crate) fn measured(&self, person: &Person) -> Told {

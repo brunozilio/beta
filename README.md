@@ -1,6 +1,6 @@
-# O núcleo, os workflows e o terminal
+# O núcleo, os workflows e o servidor
 
-**Um sistema agêntico num repositório só: o mecanismo (contratos, loop, sessão), o motor de workflows duráveis, o programa `<nome>-engine`, o SDK em TypeScript e o canal de terminal `<nome>`.** `<nome>` é o nome em `brand.toml`.
+**Um sistema agêntico num repositório só: o mecanismo (contratos, loop, sessão), o motor de workflows duráveis, o programa `<nome>-engine`, o SDK em TypeScript e o servidor `<nome>`, usado no navegador.** `<nome>` é o nome em `brand.toml`.
 
 Tudo compila junto, num único workspace do cargo, com uma versão, um `make check` e um release.
 
@@ -12,14 +12,13 @@ Tudo compila junto, num único workspace do cargo, com uma versão, um `make che
 - **Engine** (`engine/stdio`, `engine/machine`): o programa `<nome>-engine`, um só para os dois protocolos: `<nome>-engine --stdio` fala o de sessão (agentes) e `<nome>-engine --runs` o de execução (workflows).
 - **SDK em TypeScript** (`sdk/typescript/`): `@<nome>/sdk`, um pacote só, com `engine.session(...)` para agentes ([`sdk/typescript/README.md`](sdk/typescript/README.md)) e `engine.worker(...)` para workflows ([`sdk/typescript/WORKFLOWS.md`](sdk/typescript/WORKFLOWS.md)).
 - **Provedores de IA** (`core/crates/providers/`): Claude, ChatGPT, GitHub Copilot, Antigravity, Grok, Kiro e as APIs compatíveis com a da OpenAI, dentro do núcleo para qualquer canal em Rust usar.
-- **Modelos locais** (`local/`): modelos que rodam na GPU do próprio Mac, sem internet; hoje, a voz e a audição em português, com `/voice` para conversar falando, e um modelo de linguagem servido como o provedor `local` ([`local/README.md`](local/README.md)).
-- **Terminal** (`cli/`): o programa `<nome>`, com as instruções para instalar e usar em [`cli/README.md`](cli/README.md). Ele liga as crates do núcleo direto e roda os workflows dentro do próprio processo.
+- **Servidor** (`cli/`): o programa `<nome>`, com a página web e o quadro de tarefas, e as instruções para instalar e usar em [`cli/README.md`](cli/README.md). Ele liga as crates do núcleo direto e roda os workflows dentro do próprio processo.
 
 ---
 
 # Como compilar e testar
 
-Instale o [Rust](https://rustup.rs) e o `git`; para o SDK e alguns testes do terminal, o Node 22 ou mais novo.
+Instale o [Rust](https://rustup.rs) e o `git`; para o SDK e alguns testes do servidor, o Node 22 ou mais novo.
 
 ```sh
 git clone https://github.com/brunozilio/beta.git
@@ -29,7 +28,7 @@ make check
 
 | Comando | O que faz |
 |---|---|
-| `make check` | linter, formatação e testes do repositório inteiro: núcleo, engine, terminal, e, com o Node, a página do quadro e o SDK |
+| `make check` | linter, formatação e testes do repositório inteiro: núcleo, engine, servidor e, com o Node, a página do quadro e o SDK |
 | `make compile` | compila e instala o `<nome>` e o `<nome>-engine` em `~/.local/bin` e o SDK no npm local, com `npm link` |
 | `make deliver` | entrega a mudança por pull request, a partir de um worktree |
 
@@ -44,7 +43,7 @@ sdk = { git = "https://github.com/brunozilio/beta", tag = "v<versão>" }
 harness = { git = "https://github.com/brunozilio/beta", tag = "v<versão>" }
 ```
 
-Um plugin do terminal feito em outro repositório pega do mesmo repositório, com a mesma tag, também as crates de `cli/` (`plugin`, `builtin`, `commands`...). Para passar a uma versão mais nova, troque a tag de todas de uma vez e rode `cargo update`. Cada canal tem o seu próprio `brand.toml`, lido em tempo de compilação pela variável `BRAND_TOML` do seu `.cargo/config.toml`.
+Um plugin do servidor feito em outro repositório pega do mesmo repositório, com a mesma tag, também as crates de `cli/` (`plugin`, `builtin`, `commands`...). Para passar a uma versão mais nova, troque a tag de todas de uma vez e rode `cargo update`. Cada canal tem o seu próprio `brand.toml`, lido em tempo de compilação pela variável `BRAND_TOML` do seu `.cargo/config.toml`.
 
 Um canal em TypeScript instala o `@<nome>/sdk` e o pacote do engine da sua plataforma, que o release de cada tag anexa como `.tgz`, e roda o engine como processo filho:
 

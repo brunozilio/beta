@@ -8,10 +8,6 @@ impl Mode for Plan {
         "plan"
     }
 
-    fn footer(&self) -> &'static str {
-        words::drawn!("⏸ plan mode on")
-    }
-
     fn instructions(&self) -> &'static str {
         "You are in plan mode. The person does not want anything changed yet: use only the read-only tools, and do not edit files or run commands until they approve a plan. The one file you may write is your plan file, .agents/plans/<a short name>.md in the workspace root, never in a worktree's own .agents folder.
 

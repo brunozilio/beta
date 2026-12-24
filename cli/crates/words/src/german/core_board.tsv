@@ -101,6 +101,7 @@ GitHub did not list the repositories: {}	GitHub hat die Repositorys nicht aufgel
 GitHub did not say who signed in: {}	GitHub hat nicht gesagt, wer sich angemeldet hat: {}
 only an administrator adds repositories to a squad; ask one	nur ein Administrator fügt einer Squad Repositorys hinzu; frag einen
 cannot clone {}: {}	{} lässt sich nicht klonen: {}
+git could not set the author of the commits in {}: {}	git konnte den Autor der Commits in {} nicht festlegen: {}
 cannot keep the sign-in: {}	die Anmeldung lässt sich nicht speichern: {}
 cannot keep {}: {}	{} lässt sich nicht speichern: {}
 cannot remove {}: {}	{} lässt sich nicht entfernen: {}
@@ -187,6 +188,7 @@ two clusters are named {}; name each its own	zwei Gruppen heißen {}; gib jeder 
 send the id of the squad to switch to	sende die ID der Squad, zu der gewechselt werden soll
 that squad no longer exists or is not yours; choose another	diese Squad gibt es nicht mehr oder sie ist nicht deine; wähle eine andere
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	sende das Briefing als Problem mit höchstens 2000 Zeichen und höchstens 20 Kriterien mit je höchstens 500 Zeichen
+write a name of up to 64 characters on one line, without < or >, or leave it empty	schreibe einen Namen mit bis zu 64 Zeichen in einer Zeile, ohne < oder >, oder lass ihn leer
 write an email such as ana@example.com, or leave it empty	schreib eine E-Mail wie ana@example.com oder lass das Feld leer
 a touch's flow	der Ablauf eines geänderten Schritts
 a touch names {}, which is none of its flows	ein geänderter Schritt nennt {}, das keiner seiner Abläufe ist
@@ -274,6 +276,7 @@ the changes moved since; reload the review	die Änderungen haben sich seitdem be
 No commits on the branch, so there is nothing to review	Keine Commits auf dem Branch, also nichts zu prüfen
 there is nothing on the branch to open a pull request with	der Branch enthält nichts, womit sich ein Pull Request öffnen lässt
 another repository of this task has no pull request yet; open it too	ein weiteres Repository dieser Aufgabe hat noch keinen Pull Request; öffne ihn auch
+a merge is still under way in {}; finish it there before going on	in {} läuft noch ein Merge; schließ ihn dort ab, bevor es weitergeht
 The server restarted	Der Server wurde neu gestartet
 The result was not kept: {}	Das Ergebnis wurde nicht behalten: {}
 it named more than {} files	es nannte mehr als {} Dateien
@@ -296,3 +299,18 @@ the audit filter `by` is people or agents	der Filter `by` des Audits ist people 
 search for {} to {} characters	suche mit {} bis {} Zeichen
 write the month's limit in whole dollars, up to 1,000,000	geben Sie das Monatslimit in ganzen Dollar an, höchstens 1.000.000
 that squad no longer exists; reload the page	dieses Squad gibt es nicht mehr; laden Sie die Seite neu
+say whether the queue is paused: true or false	gib an, ob die Warteschlange angehalten ist: true oder false
+this task is not in the queue	diese Aufgabe ist nicht in der Warteschlange
+Running on the central server	Läuft auf dem zentralen Server
+Running on {}	Läuft auf {}
+{} did not come back; running on the central server	{} kam nicht zurück; läuft auf dem zentralen Server
+{} did not come back; running on {}	{} kam nicht zurück; läuft auf {}
+Lost the connection to {}; waiting for it	Verbindung zu {} verloren; warte auf Rückkehr
+{} is back	{} ist zurück
+{} does not have the image the commands run in	{} hat das Image nicht, in dem die Befehle laufen
+cannot move the task: {}	die Aufgabe kann nicht verschoben werden: {}
+choose a limit from 1 to {}	wähle ein Limit von 1 bis {}
+that worker is no longer connected	dieser Worker ist nicht mehr verbunden
+that worker is no longer connected; choose another	dieser Worker ist nicht mehr verbunden; wähle einen anderen
+choose which queue to pause: planning or working	wähle, welche Warteschlange angehalten wird: planning oder working
+name the message with letters, digits and hyphens	benennen Sie die Nachricht mit Buchstaben, Ziffern und Bindestrichen

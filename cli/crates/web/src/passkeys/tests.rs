@@ -110,9 +110,9 @@ fn site() -> Told {
     let server = serve(Site {
         documents: None,
         calls: crate::Calls::default(),
+        crew: None,
         people: None,
         browsers: None,
-        terminals: None,
         address: "127.0.0.1:0".to_string(),
         url: Some(format!("https://{HOST}")),
         door: Door::new(people.clone()).passkeys(people),

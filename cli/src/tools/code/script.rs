@@ -43,7 +43,7 @@ fn serve(
         return Ok(None);
     }
     if let Some(batch) = message.get("calls") {
-        let answered = answered(calls, batch);
+        let answered = answered(runner, calls, batch);
         node(runner)?
             .send(&obj! { "results" => answered })
             .map_err(Stop::Broken)?;
@@ -107,7 +107,7 @@ fn listed(calls: &dyn Calls) -> Value {
     Value::Array(tools.collect())
 }
 
-fn answered(calls: &dyn Calls, batch: &Value) -> Value {
+fn answered(runner: &mut Runner, calls: &dyn Calls, batch: &Value) -> Value {
     let asked: Vec<(String, Value)> = batch
         .as_array()
         .unwrap_or_default()
@@ -122,7 +122,10 @@ fn answered(calls: &dyn Calls, batch: &Value) -> Value {
         })
         .collect();
     let outcomes = calls.call(&asked).into_iter().map(|outcome| match outcome {
-        Ok(output) => obj! { "ok" => true, "text" => output.text },
+        Ok(output) => {
+            runner.see(output.images);
+            obj! { "ok" => true, "text" => output.text }
+        }
         Err(text) => obj! { "ok" => false, "text" => text },
     });
     Value::Array(outcomes.collect())

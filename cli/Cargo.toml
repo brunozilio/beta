@@ -26,7 +26,6 @@ words = { path = "crates/words" }
 [dev-dependencies]
 rules = { workspace = true }
 testkit = { workspace = true }
-ui = { path = "crates/ui" }
 
 [lints]
 workspace = true

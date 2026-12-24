@@ -15,6 +15,7 @@ const SERVICES: [&str; 4] = [
     "ConnectorAttach",
 ];
 const BATCH: &str = "browser_batch";
+const SCREEN: &str = "Desktop";
 const SHELL: &str = "Bash";
 const WRITERS: [&str; 3] = ["Write", "Edit", "NotebookEdit"];
 
@@ -164,6 +165,7 @@ impl Hook for Outbound {
             return Ok(HookResult::default());
         };
         let network = attempt.tool == BATCH
+            || attempt.tool == SCREEN
             || WEB.contains(&attempt.tool)
             || SERVICES.contains(&attempt.tool);
         Ok(match attempt.tool {

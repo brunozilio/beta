@@ -1,5 +1,5 @@
 use super::script::{Ran, Stop};
-use sdk::Output;
+use sdk::{Image, Output};
 
 const PART_CHARS: usize = 30_000;
 const CUT_HINT: &str = "return less: count, filter or slice inside the script, or keep the value in a variable and return part of it in the next script";
@@ -49,8 +49,11 @@ pub(super) fn receipt(id: u64, ms: u64) -> String {
     )])
 }
 
-pub(super) fn joined(earlier: Vec<String>, now: (String, bool)) -> Result<Output, String> {
-    let (text, failed) = now;
+pub(super) fn joined(
+    earlier: Vec<String>,
+    (text, failed): (String, bool),
+    seen: Vec<Image>,
+) -> Result<Output, String> {
     let all = earlier
         .into_iter()
         .chain(std::iter::once(text))
@@ -58,6 +61,9 @@ pub(super) fn joined(earlier: Vec<String>, now: (String, bool)) -> Result<Output
         .join("\n\n");
     match failed {
         true => Err(all),
-        false => Ok(Output::from(all)),
+        false => Ok(Output {
+            text: all,
+            images: seen,
+        }),
     }
 }

@@ -34,7 +34,7 @@ impl Extension for Hub {
         let (page, published) = crate::served::page(&super::startup::home().ok()?);
         let here = browser::connected().is_ok_and(|connected| !connected.is_empty());
         (person.is_some() || published && !here)
-            .then(|| tr!("Open {}, then Settings, My account, Browser.", page))
+            .then(|| tr!("Open {}, then Settings, Browser.", page))
     }
 
     fn status(&self) -> Result<String, String> {
