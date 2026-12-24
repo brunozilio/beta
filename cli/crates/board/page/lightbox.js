@@ -1,7 +1,7 @@
 import { h, icon } from "./dom.js";
 import { t } from "./words.js";
 
-export function openBox({ label, move = () => null, gone = () => null }) {
+export function openBox({ label, move = () => null, gone = () => null, lettered = null }) {
   const before = document.activeElement;
   const panel = h("div.rv-box-panel");
   const bar = h("div.rv-box-bar");
@@ -16,24 +16,25 @@ export function openBox({ label, move = () => null, gone = () => null }) {
     if (event.key === "Escape") shut();
     else if (moves[event.key]) move(moves[event.key]);
     else if (event.key === "Tab") {
-      const stops = [...box.querySelectorAll("button, video")];
+      const stops = [...box.querySelectorAll("button, video")].filter((each) => !each.disabled && !each.closest("[hidden]"));
       const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
       if (document.activeElement !== edge && box.contains(document.activeElement)) return;
       stops[event.shiftKey ? stops.length - 1 : 0].focus();
-    } else return;
+    } else if (!lettered) return;
+    else if (!lettered(event.key.toLowerCase())) return event.stopPropagation();
     event.preventDefault();
     event.stopPropagation();
   }
 
   function shut() {
-    window.removeEventListener("keydown", key, true);
+    window.removeEventListener("keydown", key, { capture: true });
     box.remove();
     gone();
     if (before?.isConnected) before.focus({ preventScroll: true });
   }
 
   function show() {
-    window.addEventListener("keydown", key, true);
+    window.addEventListener("keydown", key, { capture: true });
     document.body.append(box);
     close.focus();
   }
