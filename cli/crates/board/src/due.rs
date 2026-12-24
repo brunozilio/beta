@@ -9,7 +9,7 @@ use crate::showing::marked_note;
 use crate::starting::starts;
 use crate::tasks::trees_of;
 use crate::threads::Reply;
-use crate::value::{figure, holds, list, object, string, text, whole};
+use crate::value::{figure, holds, list, object, set, string, text, whole, within};
 use json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -20,6 +20,7 @@ const DUE: &str = "due";
 const TURN: &str = "turn";
 const DELIVERY: &str = "delivery";
 const MERGING: &str = "merge";
+pub const ASKED: &str = "asked";
 const SETTLING: Duration = Duration::from_secs(15);
 const PAUSE: Duration = Duration::from_millis(20);
 
@@ -71,6 +72,12 @@ pub fn turning(card: &Card) -> bool {
 
 pub fn landing(card: &Card) -> bool {
     due(card).is_some_and(|due| text(due, "kind") == MERGING)
+}
+
+pub fn asking(card: &mut Card, asked: Value) {
+    if let Some(due) = within(&mut card.0, DUE).filter(|due| text(due, "kind") == MERGING) {
+        set(due, ASKED, asked);
+    }
 }
 
 pub fn delivering(card: &Card) -> bool {
@@ -228,8 +235,7 @@ impl Flow {
             return;
         };
         if text(due, "kind") == MERGING {
-            self.paid(id, text(due, "id"));
-            return self.landed(id);
+            return self.lands_again(id, due);
         }
         let ended = read(due.get("ended").unwrap_or(&Value::Null));
         match (text(due, "kind"), card.text("state")) {

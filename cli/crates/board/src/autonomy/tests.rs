@@ -1,4 +1,5 @@
 use super::{FIXES, MERGES, OFF, TRIES, level, merges, passes, tries};
+use crate::begins::Work;
 use crate::card::{Card, item, spoken};
 use crate::lanes::tests::{crowded, emptied, on};
 use crate::opinion::print;
@@ -1646,6 +1647,121 @@ fn a_message_takes_the_place_of_a_fix_of_its_own_that_has_not_begun() {
 }
 
 #[test]
+fn a_fix_canceled_before_its_turn_looked_at_the_task_is_thrown_away() {
+    let bench = bench("alone-said-early", FIXES, HIGH);
+    let flow = &bench.board.flow;
+    let holder = crowded(&bench.board);
+    bench
+        .folder
+        .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
+    bench.looks();
+    let work = Work::read(crate::lanes::waits(&bench.card()).unwrap());
+    on(&bench.board, ID, "message", r#"{"text":"Rename it"}"#);
+    flow.begun(ID, work);
+    bench.rests();
+    assert!(crate::lanes::queued(&bench.card()));
+    for words in ["Fix the failing checks", "pull request fail."] {
+        assert!(!bench.heard(words), "{words}");
+    }
+    assert!(bench.acts("task fix").is_empty());
+    emptied(&bench.board, &holder);
+    bench.hears(&["Rename it"]);
+    bench.board.stop();
+}
+
+#[test]
+fn a_fix_stopped_in_the_queue_never_goes_before_a_later_message() {
+    let bench = bench("alone-line-stopped", FIXES, HIGH);
+    let store = &bench.board.flow.store;
+    let holder = crowded(&bench.board);
+    bench
+        .folder
+        .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
+    let before = parsed(r#"{"text":"Keep the label","images":[]}"#);
+    store.change(ID, |card| card.set("unheard", before));
+    bench.looks();
+    assert!(crate::lanes::queued(&bench.card()));
+    on(&bench.board, ID, "stop", "{}");
+    emptied(&bench.board, &holder);
+    bench.looks();
+    bench.rests();
+    let card = bench.card();
+    assert!(card.is("column", "review") && card.is("state", "idle"));
+    assert!(!crate::lanes::queued(&card) && !crate::fixing::alone(&card));
+    assert_eq!((tries(&card, CHECKS), bench.notes(CHECKS).len()), (0, 1));
+    on(&bench.board, ID, "message", r#"{"text":"Rename it"}"#);
+    bench.hears(&["Keep the label", "Rename it"]);
+    bench.rests();
+    assert!(!bench.heard("Fix the failing checks"));
+    bench.board.stop();
+}
+
+#[test]
+fn a_fix_cut_by_a_restart_before_its_turn_is_not_said_when_the_task_goes_on() {
+    for (name, before) in [("alone-cut-fix", ""), ("alone-cut-said", "Keep the label")] {
+        let bench = bench(name, FIXES, HIGH);
+        let store = &bench.board.flow.store;
+        bench
+            .folder
+            .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
+        if !before.is_empty() {
+            let held = parsed(&format!(r#"{{"text":"{before}","images":[]}}"#));
+            store.change(ID, |card| card.set("unheard", held));
+        }
+        let mut cut = None;
+        bench.held("on.view.2", || bench.looks(), || cut = Some(bench.card()));
+        let woken = crate::waking::woken(cut.unwrap());
+        let unheard = woken.0.get("unheard").map_or("", |held| text(held, "text"));
+        assert_eq!(unheard, before, "{name}");
+        assert_eq!(woken.is("state", "idle"), before.is_empty(), "{name}");
+        bench.rests();
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_merge_github_took_right_before_a_restart_is_still_told_as_the_server_s() {
+    for (name, hook) in [
+        ("alone-cut-in", "on.merged.7"),
+        ("alone-cut-queue", "queue"),
+    ] {
+        let bench = bench(name, MERGES, LOW);
+        let flow = &bench.board.flow;
+        let mut cut = None;
+        bench.held(hook, || bench.looks(), || cut = Some(bench.card()));
+        bench.rests();
+        bench.folder.write("acts", "");
+        flow.store.change(ID, |card| *card = cut.unwrap());
+        flow.recover();
+        bench.rests();
+        if hook == "queue" {
+            assert!(bench.acts("task merge").is_empty(), "{name}");
+            bench.looks();
+            bench.rests();
+            bench.folder.write("state.7", "MERGED");
+        }
+        for _ in 0..2 {
+            bench.looks();
+            bench.rests();
+        }
+        assert_eq!(bench.merges(), 1, "{name}");
+        let line = "C1 I1 R1 K1 = 4, autonomous";
+        let act = format!("server task merge task={ID} method=squash pull=https://g/7 risk={line}");
+        assert_eq!(bench.acts("task merge"), [act], "{name}");
+        assert_eq!(
+            bench.notes(MERGES),
+            [
+                "The server restarted while it merged pull request #7; GitHub did not confirm it yet"
+                    .to_string(),
+                format!("Pull request #7 merged without a review, the risk is low: {line}"),
+            ],
+            "{name}"
+        );
+        bench.board.stop();
+    }
+}
+
+#[test]
 fn a_message_does_not_ask_again_for_a_merge_github_still_holds() {
     let bench = bench("alone-queued-talk", MERGES, LOW);
     bench.folder.write("queue", "");
@@ -1832,9 +1948,11 @@ fn a_pull_request_back_at_a_commit_that_was_refused_is_not_tried_again() {
     assert_eq!(bench.merges(), 1);
     fs::remove_file(bench.folder.0.join("refuse")).unwrap();
     flow.store
-        .change(ID, |card| card.push(spoken("user", "Try again")));
+        .change(ID, |card| card.push(spoken("user", "Why was it refused?")));
     bench.looks();
     bench.rests();
+    assert_eq!(bench.merges(), 1);
+    assert_eq!(bench.clicks_merge(), 200);
     assert_eq!(bench.merges(), 2);
     bench.board.stop();
 }

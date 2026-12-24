@@ -20,7 +20,6 @@ use crate::value::{holds, list, said, string, text, whole};
 use json::Value;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
-use telling::pending;
 
 mod landing;
 mod lapsing;
@@ -108,10 +107,7 @@ fn waiting(card: &Card) -> Vec<String> {
 
 fn tried(card: &Card, waiting: &[String]) -> bool {
     let held = |item: &Value| waiting.iter().any(|pull| own(item, MERGES, pull));
-    let mut all = card.items().iter();
-    let items = card.items().iter().rev();
-    let mut since = items.take_while(|item| !person(item));
-    since.any(held) || all.any(|item| pending(item) && held(item))
+    card.items().iter().any(held)
 }
 
 fn mends(card: &Card, what: &str) -> bool {

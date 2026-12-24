@@ -194,7 +194,10 @@ impl Flow {
         let gone = self.store.edit(id, |card| queued(card)) == Some(true);
         if gone {
             self.store.change(id, |card| {
-                if left(card) {
+                if self.stops_fix(card) {
+                    card.set(FIELD, Value::Null);
+                    rework::unwaited(card);
+                } else if left(card) {
                     card.say("state", "failed");
                     rework::unwaited(card);
                 }

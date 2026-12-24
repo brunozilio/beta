@@ -164,6 +164,7 @@ The fix did not begin: a person stopped it	La correzione non è iniziata: una pe
 The fix did not begin: a person wrote first	La correzione non è iniziata: una persona ha scritto prima
 The fix did not begin: GitHub did not answer	La correzione non è iniziata: GitHub non ha risposto
 The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile	La correzione ha lasciato la coda: lo squad l'ha disattivata, oppure la pull request o il suo branch è cambiato nel frattempo
+The server restarted while it merged pull request #{}; GitHub did not confirm it yet	Il server si è riavviato durante il merge della pull request #{}; GitHub non lo ha ancora confermato
 GitHub took pull request #{} to merge, but did not confirm it yet	GitHub ha accettato il merge della pull request #{}, ma non lo ha ancora confermato
 Pull request #{} is already merged; the server's own try was not confirmed	La pull request #{} è già unita; il tentativo del server non è stato confermato
 Pull request #{} merged without a review, the risk is low: {}	Merge della pull request #{} fatto senza revisione, il rischio è basso: {}

@@ -164,6 +164,7 @@ The fix did not begin: a person stopped it	Die Korrektur hat nicht begonnen: Ein
 The fix did not begin: a person wrote first	Die Korrektur hat nicht begonnen: Eine Person hat vorher geschrieben
 The fix did not begin: GitHub did not answer	Die Korrektur hat nicht begonnen: GitHub hat nicht geantwortet
 The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile	Die Korrektur hat die Warteschlange verlassen: Das Squad hat sie abgeschaltet, oder der Pull Request oder sein Branch hat sich inzwischen geändert
+The server restarted while it merged pull request #{}; GitHub did not confirm it yet	Der Server wurde während des Merges von Pull Request #{} neu gestartet; GitHub hat ihn noch nicht bestätigt
 GitHub took pull request #{} to merge, but did not confirm it yet	GitHub hat den Merge von Pull Request #{} angenommen, aber noch nicht bestätigt
 Pull request #{} is already merged; the server's own try was not confirmed	Pull Request #{} ist bereits gemergt; der Versuch des Servers wurde nicht bestätigt
 Pull request #{} merged without a review, the risk is low: {}	Pull Request #{} ohne Prüfung gemergt, das Risiko ist gering: {}

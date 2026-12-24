@@ -1,6 +1,6 @@
-use crate::begins::{Kind, Work};
+use crate::begins::Work;
 use crate::board::Board;
-use crate::card::Card;
+use crate::card::{Card, item_id};
 use crate::fixing::prompts::{repairing, resolving, was};
 use crate::flow::Flow;
 use crate::guarding::free;
@@ -59,6 +59,7 @@ fn known(what: &str) -> Option<(Bad, &'static str)> {
 
 fn marked(what: &str, alone: bool) -> Value {
     object(vec![
+        ("id", string(item_id())),
         ("what", string(what)),
         ("at", figure(now())),
         (ALONE, Value::Bool(alone)),
@@ -89,10 +90,27 @@ fn request<'a>(card: &Card, said: &'a str) -> Option<(&'a str, &'static str)> {
     [CONFLICT, CHECKS].into_iter().find_map(asks)
 }
 
+pub fn attempt<'a>(card: &'a Card, said: &str) -> &'a str {
+    let own = |what: &str| alone(card) && text_of(card) == what;
+    match request(card, said).filter(|(_, what)| own(what)) {
+        Some(_) => card.0.get(FIXING).map_or("", |fixing| text(fixing, "id")),
+        None => "",
+    }
+}
+
+pub fn said_before<'a>(card: &Card, said: &'a str) -> &'a str {
+    let before = request(card, said).map_or(said, |(before, _)| before);
+    if attempt(card, said).is_empty() {
+        said
+    } else {
+        before
+    }
+}
+
 pub fn waits_alone(card: &Card, work: &Work) -> Option<&'static str> {
     let (_, what) = request(card, &work.text)?;
-    let own = work.kind == Kind::Say && text_of(card) == what;
-    (own && alone(card)).then_some(what)
+    let own = !work.fix.is_empty() && attempt(card, &work.text) == work.fix;
+    own.then_some(what)
 }
 
 pub fn has_begun(card: &Card) -> bool {

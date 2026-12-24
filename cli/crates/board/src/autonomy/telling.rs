@@ -1,7 +1,7 @@
 use super::{FAIL, MERGES, PULL, named, noted, own};
 use crate::acts::MERGE;
 use crate::card::Card;
-use crate::due::landing;
+use crate::due::{asking, landing};
 use crate::flow::Flow;
 use crate::merging::Open;
 use crate::risk;
@@ -22,7 +22,7 @@ pub(super) fn name(each: &Open) -> String {
     named(each.place(), each.seen())
 }
 
-pub(super) fn pending(item: &Value) -> bool {
+fn pending(item: &Value) -> bool {
     item.get(TAKEN).is_some_and(|taken| *taken != Value::Null)
 }
 
@@ -69,6 +69,32 @@ impl Flow {
         let line = self.line(id);
         let taken = vec![("method", string(method)), ("risk", string(line))];
         set(&mut note, TAKEN, object(taken));
+        self.tells_pull(id, note);
+    }
+
+    pub(super) fn asks(&self, id: &str, each: &Open, method: &str) {
+        let asked = object(vec![
+            ("pull", string(name(each))),
+            ("number", string(each.place().1)),
+            ("method", string(method)),
+            ("risk", string(self.line(id))),
+        ]);
+        self.store.change(id, |card| asking(card, asked));
+        self.store.save();
+    }
+
+    pub(super) fn asked_no_more(&self, id: &str) {
+        self.store.change(id, |card| asking(card, Value::Null));
+    }
+
+    pub(crate) fn tells_cut(&self, id: &str, asked: &Value) {
+        let number = text(asked, "number");
+        let words = format!(
+            "The server restarted while it merged pull request #{number}; GitHub did not confirm it yet"
+        );
+        let pull = text(asked, "pull").to_string();
+        let mut note = noted((PULL, &words), MERGES, &[pull]);
+        set(&mut note, TAKEN, asked.clone());
         self.tells_pull(id, note);
     }
 

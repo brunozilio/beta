@@ -2,7 +2,7 @@ use super::{ALONE, OFF, PULL, TRIED, noted, stale, waiting, wanted};
 use crate::acts::FIX;
 use crate::begins::Work;
 use crate::card::Card;
-use crate::fixing::{begins as begins_now, has_begun, lapsed, waits_alone};
+use crate::fixing::{attempt, begins as begins_now, has_begun, lapsed, waits_alone};
 use crate::flow::Flow;
 use crate::lanes::waits;
 use crate::queue::HELD;
@@ -82,14 +82,30 @@ impl Flow {
     }
 
     pub(crate) fn gives_way(&self, card: &mut Card) -> bool {
-        let work = waits(card).or_else(|| starting(card)).map(Work::read);
+        self.canceled(card, WRITTEN)
+    }
+
+    pub(crate) fn stops_fix(&self, card: &mut Card) -> bool {
+        let stopped = self.canceled(card, STOPPED);
+        if stopped {
+            card.set(HELD, Value::Bool(true));
+        }
+        stopped
+    }
+
+    fn canceled(&self, card: &mut Card, why: &str) -> bool {
+        let begins = |held: &Value| Work {
+            fix: attempt(card, text(held, "text")).to_string(),
+            ..Work::read(held)
+        };
+        let work = waits(card).or_else(|| starting(card)).map(begins);
         let Some(work) = work.filter(|_| !has_begun(card)) else {
             return false;
         };
         let Some(what) = waits_alone(card, &work) else {
             return false;
         };
-        self.leaves(card, &work, (what, WRITTEN));
+        self.leaves(card, &work, (what, why));
         begun(card);
         true
     }
@@ -106,9 +122,12 @@ impl Flow {
     }
 
     pub(crate) fn lapses_late(&self, id: &str, work: &Work) -> bool {
+        if work.fix.is_empty() {
+            return false;
+        }
         let card = self.store.get(id);
         let Some(card) = card.filter(|card| waits_alone(card, work).is_some()) else {
-            return false;
+            return true;
         };
         let read = self.delivery.looked(self, &card);
         let now = self.store.get(id);

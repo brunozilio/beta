@@ -1,5 +1,5 @@
 use crate::card::{Card, spoken};
-use crate::fixing::spoken_over;
+use crate::fixing::{attempt, spoken_over};
 use crate::flow::Flow;
 use crate::images;
 use crate::issuing::Stage;
@@ -46,6 +46,7 @@ pub struct Work {
     pub item: String,
     pub said: bool,
     pub after: u64,
+    pub fix: String,
 }
 
 impl Work {
@@ -57,6 +58,7 @@ impl Work {
             item: String::new(),
             said: false,
             after: 0,
+            fix: String::new(),
         }
     }
 
@@ -68,6 +70,7 @@ impl Work {
             item: text(held, "item").to_string(),
             said: holds(held.get("said")),
             after: whole(held, "after").map_or(0, |after| after as u64),
+            fix: text(held, "fix").to_string(),
         }
     }
 
@@ -80,6 +83,7 @@ impl Work {
             ("item", string(&self.item)),
             ("said", Value::Bool(self.said)),
             ("after", figure(self.after)),
+            ("fix", string(&self.fix)),
         ])
     }
 
@@ -154,6 +158,7 @@ impl Flow {
                 images,
                 item,
                 after,
+                fix: attempt(card, &text).to_string(),
                 ..Work::new(Kind::Say, text)
             }
         });
