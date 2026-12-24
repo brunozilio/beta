@@ -6,7 +6,7 @@ mod suggest;
 
 pub use aside::aside;
 pub use insights::{Insight, Insights};
-pub use naming::{About, Asked, name, named, ranked, sorted};
+pub use naming::{About, Asked, Classes, name, named, ranked, sorted};
 pub use recap::recap;
 pub use suggest::suggest;
 

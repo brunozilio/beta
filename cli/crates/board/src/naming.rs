@@ -1,5 +1,5 @@
 use crate::accounts::variable;
-use crate::assigning::answered_priority;
+use crate::assigning::{TYPE, answered_priority, answered_type};
 use crate::card::Card;
 use crate::due::summary;
 use crate::flow::Flow;
@@ -37,10 +37,6 @@ fn answered(card: &Card) -> String {
         plan => plan.to_string(),
     };
     cut(&said, SEEN)
-}
-
-fn unranked(card: &Card) -> bool {
-    card.text("priorityBy").is_empty() && !card.is("source", "jira")
 }
 
 fn owner(card: &Card) -> &str {
@@ -168,10 +164,18 @@ impl Flow {
         };
         let ranked = self.helped(card.id(), (asking, longest), |card, result| {
             let priority = answered_priority(text(result, "priority"));
-            priority.filter(|_| card.suggested(priority))
+            let sort = answered_type(text(result, TYPE));
+            (
+                priority.filter(|_| card.suggested(priority)),
+                sort.filter(|_| card.suggested_type(sort)),
+            )
         });
-        if let Some(priority) = ranked.flatten() {
+        let (priority, sort) = ranked.unwrap_or_default();
+        if let Some(priority) = priority {
             self.did(card.id(), "task priority", &[("priority", priority)]);
+        }
+        if let Some(sort) = sort {
+            self.did(card.id(), "task type", &[(TYPE, sort)]);
         }
     }
 
@@ -182,7 +186,7 @@ impl Flow {
             self.renamed(&card, ("", LONGEST));
         }
         if let Ok(card) = self.card(id)
-            && unranked(&card)
+            && card.unclassified()
         {
             self.ranked(&card, LONGEST);
         }

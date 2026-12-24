@@ -124,6 +124,7 @@ that video is over 25 MB; record a shorter one	dieses Video ist größer als 25 
 send a PNG, JPEG, GIF or WebP image	sende ein PNG-, JPEG-, GIF- oder WebP-Bild
 cannot read the image {}: {}	das Bild {} kann nicht gelesen werden: {}
 cannot read {}: {}; fix or remove it	{} kann nicht gelesen werden: {}; korrigieren oder entfernen Sie die Datei
+choose a task type: bug, feature or task	wählen Sie einen Aufgabentyp: bug, feature oder task
 choose a priority: none, urgent, high, medium or low	wählen Sie eine Priorität: none, urgent, high, medium oder low
 members must be a list of the ids of people this board knows	Mitglieder müssen eine Liste der IDs von Personen sein, die dieses Board kennt
 a squad holds at most {} members	eine Squad hat höchstens {} Mitglieder

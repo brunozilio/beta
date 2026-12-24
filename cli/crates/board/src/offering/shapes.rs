@@ -3,7 +3,7 @@ use json::Value;
 
 const WORDS: usize = 4_000;
 const LEAST: usize = 200;
-const BRIEF: [&str; 13] = [
+const BRIEF: [&str; 14] = [
     "id",
     "key",
     "title",
@@ -11,6 +11,7 @@ const BRIEF: [&str; 13] = [
     "state",
     "project",
     "priority",
+    "taskType",
     "planState",
     "added",
     "removed",

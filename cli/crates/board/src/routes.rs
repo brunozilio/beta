@@ -1,4 +1,4 @@
-use crate::assigning::{HAND, asked_priority};
+use crate::assigning::chosen;
 use crate::board::Board;
 use crate::bounds;
 use crate::card::{COLUMNS, Card, EFFORTS};
@@ -167,12 +167,10 @@ impl Board {
         let model = model.transpose()?;
         let tiers = call.body.get("tiers");
         let tiers = tiers.map(|given| self.chosen_tiers(given));
-        let priority = asked_priority(&call.body).map_err(|why| refuse(400, &why))?;
+        let classes = chosen(&call.body).map_err(|why| refuse(400, &why))?;
         self.crew_chosen(call)?;
         self.flow.store.change(call.id, |card| {
-            if let Some(priority) = priority {
-                card.prioritize(priority, HAND);
-            }
+            card.choose(&classes);
             if !title.is_empty() {
                 card.say("title", &title);
                 card.say(titles::BY, titles::HAND);

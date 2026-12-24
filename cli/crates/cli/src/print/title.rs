@@ -6,13 +6,14 @@ use crate::app::startup::veil;
 use builtin::agents::choices::Choices;
 use builtin::hooks::language::{DEFAULT_LANGUAGE, LANGUAGE_KEY};
 use builtin::signin::Signins;
-use commands::side;
+use commands::side::{self, Classes};
 use harness::{Parts, Session};
 use json::Value;
 use std::io::{Read, Write};
 
 const TITLE: &str = "title";
 const PRIORITY: &str = "priority";
+const TYPE: &str = "taskType";
 const KIND: &str = "kind";
 
 pub fn asked(given: &[String]) -> Result<Option<Asked>, String> {
@@ -35,6 +36,17 @@ fn language(asked: &Asked) -> &str {
     let found = given.find(|(key, _)| key == LANGUAGE_KEY);
     let found = found.and_then(|(_, value)| value.as_str());
     found.filter(|name| *name != DEFAULT_LANGUAGE).unwrap_or("")
+}
+
+fn classified(classes: Classes) -> Vec<(&'static str, String)> {
+    vec![(PRIORITY, classes.priority), (TYPE, classes.sort)]
+}
+
+fn or_empty<T: Default>(answer: Result<T, String>) -> T {
+    answer.unwrap_or_else(|why| {
+        warn(&[why]);
+        T::default()
+    })
 }
 
 pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
@@ -66,20 +78,19 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         let given = side::Asked::read(&request);
         let verb = asked.prompt.as_str();
         let answer = match verb {
-            PRIORITY => side::ranked(&mut session, &given),
-            KIND => side::sorted(&mut session, &given),
-            _ => side::named(&mut session, &given, language(asked)),
+            PRIORITY => classified(or_empty(side::ranked(&mut session, &given))),
+            KIND => vec![(KIND, or_empty(side::sorted(&mut session, &given)))],
+            _ => {
+                let title = side::named(&mut session, &given, language(asked));
+                vec![(TITLE, or_empty(title))]
+            }
         };
-        let answer = answer.unwrap_or_else(|why| {
-            warn(&[why]);
-            String::new()
-        });
-        let title = if verb == TITLE { &answer } else { "" };
+        let title = answer.iter().find(|(name, _)| *name == TITLE);
+        let title = title.map_or("", |(_, title)| title);
         let mut told = summary(&session, title, 0, Vec::new());
-        if let Value::Object(fields) = &mut told
-            && verb != TITLE
-        {
-            fields.push((verb.to_string(), text(&answer)));
+        if let Value::Object(fields) = &mut told {
+            let named = answer.iter().filter(|(name, _)| *name != TITLE);
+            fields.extend(named.map(|(name, answer)| (name.to_string(), text(answer))));
         }
         writeln!(std::io::stdout(), "{}", told.to_json()).map_err(|error| error.to_string())
     })

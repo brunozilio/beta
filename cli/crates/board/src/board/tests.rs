@@ -1592,6 +1592,7 @@ fn only_who_created_a_task_changes_it_and_everyone_else_still_reads_it() {
     let id = text(&made, "id").to_string();
     for (line, body) in [
         ("PATCH", r#"{"priority":"high"}"#),
+        ("PATCH", r#"{"taskType":"bug"}"#),
         ("DELETE", ""),
         ("POST /start", ""),
         ("POST /stop", ""),
@@ -1622,6 +1623,10 @@ fn only_who_created_a_task_changes_it_and_everyone_else_still_reads_it() {
     let (status, card) = call(board, &bia, (&path, r#"{"priority":"high"}"#));
     assert_eq!((status, text(&card, "priority")), (200, "high"));
     assert_eq!(call(board, &bia, (&path, r#"{"priority":"soon"}"#)).0, 400);
+    let (status, card) = call(board, &bia, (&path, r#"{"taskType":"bug"}"#));
+    assert_eq!((status, text(&card, "taskType")), (200, "bug"));
+    assert_eq!(text(&card, "taskTypeBy"), "hand");
+    assert_eq!(call(board, &bia, (&path, r#"{"taskType":"epic"}"#)).0, 400);
     let acts = folder.read("acts");
     assert!(acts.contains("ana task change refused"), "{acts}");
     assert!(
@@ -1630,6 +1635,8 @@ fn only_who_created_a_task_changes_it_and_everyone_else_still_reads_it() {
         )),
         "{acts}"
     );
+    let typed = format!("bia task change changed=taskType taskType=bug task={id}");
+    assert!(acts.contains(&typed), "{acts}");
     board.stop();
 }
 
@@ -1719,7 +1726,7 @@ fn the_people_offered_are_those_who_may_sign_in_and_a_private_person_sees_only_t
 }
 
 #[test]
-fn an_imported_issue_brings_its_priority_until_someone_changes_it_by_hand() {
+fn an_imported_issue_brings_its_priority_and_its_type_until_someone_changes_them_by_hand() {
     let folder = Scratch::new("tracked");
     let http = Arc::new(ScriptedHttp::default());
     let board = opened_with(&folder, http.clone());
@@ -1737,9 +1744,9 @@ fn an_imported_issue_brings_its_priority_until_someone_changes_it_by_hand() {
         &format!("{at}/grants.json"),
         r#"{"jira":{"U":"ana@test","T":"ana"}}"#,
     );
-    let issue = |priority: &str| {
+    let issue = |priority: &str, sort: &str| {
         format!(
-            r#"{{"issues":[{{"key":"A-1","self":"https://jira.test/x","fields":{{"summary":"Ship","priority":{{"name":"{priority}"}}}}}}]}}"#
+            r#"{{"issues":[{{"key":"A-1","self":"https://jira.test/x","fields":{{"summary":"Ship","priority":{{"name":"{priority}"}},"issuetype":{{"name":"{sort}"}}}}}}]}}"#
         )
     };
     let sync = |found: String| {
@@ -1750,15 +1757,20 @@ fn an_imported_issue_brings_its_priority_until_someone_changes_it_by_hand() {
         let (_, state) = call(&board, &ana, ("GET /api/state", ""));
         list(&state, "cards")[0].clone()
     };
-    let card = sync(issue("High"));
+    let card = sync(issue("High", "Bug"));
     assert_eq!(
         (text(&card, "priority"), text(&card, "priorityBy")),
         ("high", "issue")
     );
+    let typed = |card: &Value| ["taskType", "taskTypeBy"].map(|name| text(card, name).to_string());
+    assert_eq!(typed(&card), ["bug", "issue"]);
     let path = format!("PATCH /api/cards/{}", text(&card, "id"));
     call(&board, &ana, (&path, r#"{"priority":"urgent"}"#));
-    let card = sync(issue("Lowest"));
+    let card = sync(issue("Lowest", "História"));
     assert_eq!(text(&card, "priority"), "urgent");
+    assert_eq!(typed(&card), ["feature", "issue"]);
+    call(&board, &ana, (&path, r#"{"taskType":"task"}"#));
+    assert_eq!(typed(&sync(issue("Lowest", "Bug"))), ["task", "hand"]);
     board.stop();
 }
 
