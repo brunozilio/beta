@@ -6,10 +6,13 @@
 
 .dash-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-radius: var(--radius-xl); background: var(--bg-card); box-shadow: inset 0 0 0 1px var(--line); }
 .dash-stage, .dash-tile { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 16px; text-align: left; }
-:is(.dash-stage + .dash-stage, .dash-tile + .dash-tile) { border-left: 1px solid var(--line); }
+.dash-stage + .dash-stage { border-left: 1px solid var(--line); }
 :is(.dash-stage, .dash-tile) > span { font-size: var(--type-meta); color: var(--text-2); }
 :is(.dash-stage, .dash-tile) > strong { font-size: 24px; font-weight: 600; line-height: 30px; letter-spacing: -0.015em; overflow-wrap: anywhere; }
 :is(.dash-stage, .dash-tile) > small { font-size: var(--type-meta); line-height: 18px; color: var(--text-3); text-wrap: pretty; overflow-wrap: anywhere; }
+.dash-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+.dash-grid:last-child, div:last-child > .dash-grid { border-radius: var(--radius-xl); }
+.dash-grid > .dash-tile { box-shadow: 0 0 0 1px var(--line); }
 .dash-tile > .good { color: var(--pass); }
 .dash-tile > .bad { color: var(--stop); }
 .dash-stage > .wait { color: var(--wait); }
@@ -42,8 +45,6 @@
 .dash-results .ug-chart { border-top: 1px solid var(--line); border-radius: 0; }
 .dash-results .ug-chart[hidden] { display: none; }
 .dash-tile[aria-pressed="true"] { background: var(--bg-selected); }
-.dash-tile:first-child { border-top-left-radius: var(--radius-xl); }
-.dash-tile:last-child { border-top-right-radius: var(--radius-xl); }
 .dash-tile:focus-visible { outline-offset: -3px; }
 
 .dash-squads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -64,9 +65,8 @@
 @container (max-width: 700px) {
   .dash-in { padding: 16px 16px 32px; }
   .dash-cols, .dash-squads { grid-template-columns: minmax(0, 1fr); }
-  :is(.dash-stage + .dash-stage, .dash-tile + .dash-tile) { border-left: 0; border-top: 1px solid var(--line); }
-  .dash-tile:last-child { border-top-right-radius: 0; }
-  .dash-tile:first-child { border-top-right-radius: var(--radius-xl); }
+  .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-stage + .dash-stage { border-left: 0; border-top: 1px solid var(--line); }
   .dash-of { width: auto; max-width: 32%; }
 }
 @media (forced-colors: active) {

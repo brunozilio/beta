@@ -1137,20 +1137,42 @@ per month	par mois
 Nobody	Personne
 Dashboard	Tableau de bord
 Now	Maintenant
-Results	Résultats
+Cached tokens	Jetons en cache
+Input tokens	Jetons d'entrée
+Reasoning tokens	Jetons de raisonnement
+Output tokens	Jetons de sortie
+Steps per task	Étapes par tâche
+Tool calls	Appels d'outils
+Tool errors	Erreurs d'outils
+Violations	Violations
+Human intervention	Intervention humaine
+Context compactions	Compaction du contexte
+Memory writes	Écriture de la mémoire
+Memory reads	Lecture de la mémoire
+Resolution	Résolution
+Cost per resolved task	Coût par tâche résolue
+Time to resolution	Temps de résolution
+Planning time	Temps de planification
+Stop reason	Motif d'arrêt
+Pull requests	Pull requests
+Accepted pull requests	Pull requests acceptées
+Regression	Régression
+Rework	Reprise
+Review time	Temps de revue
+Lines added	Lignes ajoutées
+Lines removed	Lignes supprimées
+Net lines	Solde de lignes
+Delivery	Livraison
+Application	Application
+Error	Erreur
+Permission	Autorisation
 Shipped today	Livré aujourd'hui
 Shipped|many	Livrées
-Cycle time	Temps de cycle
-Back to Build	Retours en Construction
-Cost per delivery	Coût par livraison
 In progress	En cours
 Median {}	Médiane {}
 Failed in {}	Échec en {}
-Same as before	Comme avant
 {1} point	{1} point
 {1} points	{1} points
-{1} than the day before	{1} par rapport à la veille
-{1} than the {0} days before	{1} par rapport aux {0} jours précédents
 {} failed|one	{} en échec
 {} failed|many	{} en échec
 {} idle	{} à l'arrêt

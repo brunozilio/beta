@@ -1137,20 +1137,42 @@ per month	al mese
 Nobody	Nessuno
 Dashboard	Dashboard
 Now	Adesso
-Results	Risultati
+Cached tokens	Token in cache
+Input tokens	Token di input
+Reasoning tokens	Token di ragionamento
+Output tokens	Token di output
+Steps per task	Passi per attività
+Tool calls	Chiamate agli strumenti
+Tool errors	Errori degli strumenti
+Violations	Violazioni
+Human intervention	Intervento umano
+Context compactions	Compattazione del contesto
+Memory writes	Scrittura della memoria
+Memory reads	Lettura della memoria
+Resolution	Risoluzione
+Cost per resolved task	Costo per attività risolta
+Time to resolution	Tempo di risoluzione
+Planning time	Tempo di pianificazione
+Stop reason	Motivo di arresto
+Pull requests	Pull request
+Accepted pull requests	Pull request accettate
+Regression	Regressione
+Rework	Rilavorazione
+Review time	Tempo di revisione
+Lines added	Righe aggiunte
+Lines removed	Righe rimosse
+Net lines	Saldo righe
+Delivery	Consegna
+Application	Applicazione
+Error	Errore
+Permission	Permesso
 Shipped today	Rilasciato oggi
 Shipped|many	Rilasciate
-Cycle time	Tempo di ciclo
-Back to Build	Tornate in Sviluppo
-Cost per delivery	Costo per rilascio
 In progress	In lavorazione
 Median {}	Mediana {}
 Failed in {}	Fallita in {}
-Same as before	Come prima
 {1} point	{1} punto
 {1} points	{1} punti
-{1} than the day before	{1} rispetto al giorno prima
-{1} than the {0} days before	{1} rispetto ai {0} giorni prima
 {} failed|one	{} fallita
 {} failed|many	{} fallite
 {} idle	{} ferma

@@ -13,6 +13,7 @@ pub struct Filter {
     pub until: Option<i64>,
     pub edges: Vec<i64>,
     pub tasks: bool,
+    pub work: bool,
 }
 
 fn plain(query: &str, name: &str) -> Result<String, String> {
@@ -32,6 +33,7 @@ impl Filter {
             until: timed(query, "until")?,
             edges: listed(query, "edges", EDGES)?,
             tasks: asked(query, "tasks").as_deref() == Some("1"),
+            work: asked(query, "work").as_deref() == Some("1"),
         })
     }
 

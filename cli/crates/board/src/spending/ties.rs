@@ -42,6 +42,13 @@ fn owner(card: &Card) -> &str {
     card.0.get("owner").map_or("", |owner| text(owner, "id"))
 }
 
+pub fn squad_of(card: &Card) -> &str {
+    match card.text("project") {
+        "" => NONE,
+        squad => squad,
+    }
+}
+
 impl<'a> Ties<'a> {
     pub fn new(cards: &'a [Card], ids: &[&'a str], (home, tasks): (&'a Path, &'a Path)) -> Self {
         let mut ties = Ties {
@@ -89,6 +96,10 @@ impl<'a> Ties<'a> {
         }
     }
 
+    pub fn own(&self, id: &str) -> bool {
+        self.sessions.contains_key(id)
+    }
+
     fn room(&self, root: &str) -> Option<&'a str> {
         let folder = Path::new(root);
         let whose = folder.parent()?.file_name()?.to_str()?;
@@ -108,11 +119,9 @@ impl<'a> Ties<'a> {
 
     pub fn squad(&self, tie: Tie) -> &str {
         match tie {
-            Tie::Task(at) => Some(self.cards[at].text("project")),
-            _ => None,
+            Tie::Task(at) => squad_of(&self.cards[at]),
+            _ => NONE,
         }
-        .filter(|squad| !squad.is_empty())
-        .unwrap_or(NONE)
     }
 
     pub fn unfiled(&self, held: &Held) -> Vec<(String, Session)> {
