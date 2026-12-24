@@ -171,5 +171,52 @@ test("the list of what needs attention shows five and then all", async () => {
   assert.equal(texts(".dash-row").length, 5);
   body.querySelector(".ug-more").click();
   assert.equal(texts(".dash-row").length, 7);
+  assert.equal(document.activeElement, body.querySelectorAll(".dash-row")[5]);
+  gone(page);
+});
+
+test("a bar narrows the figures to its day, and again gives the period back", async () => {
+  answer = (query) => usage(query.get("until") ? 1 : 6);
+  const page = await mounted([done("b")]);
+  const bar = () => body.querySelector(".ug-plot").children[0];
+  bar().click();
+  await settled();
+  assert.match(address, /^#\/dashboard\?day=\d{4}-\d\d-\d\d$/);
+  assert.equal(texts(".dash-value")[0], "0");
+  assert.equal(texts(".dash-value")[3], "$1.00");
+  assert.equal(bar().getAttribute("aria-pressed"), "true");
+  bar().click();
+  await settled();
+  assert.equal(address, "#/dashboard");
+  assert.equal(texts(".dash-value")[3], "$6.00");
+  gone(page);
+});
+
+test("the page waits for an answer before it asks again, and a failed one leaves no old bars", async () => {
+  answer = () => usage(6);
+  const page = await mounted([done("b")], "#/dashboard?show=cost");
+  const poll = polls.filter(Boolean).at(-1);
+  const drawn = () => body.querySelectorAll(".hue-0").length;
+  assert.equal(drawn(), 7);
+  answer = () => ({ error: "gone" });
+  asked.length = 0;
+  poll();
+  poll();
+  assert.equal(asked.length, 1);
+  await settled();
+  assert.equal(drawn(), 0);
+  gone(page);
+});
+
+test("a usage never read whole is said, compared with nothing and asked once at each turn", async () => {
+  answer = () => usage(6, { whole: false, squad: [] });
+  const page = await mounted([done("b")]);
+  assert.match(tile(3).textContent, /The oldest usage was not read/);
+  assert.doesNotMatch(tile(4).textContent, /before/);
+  assert.doesNotMatch(texts(".dash-squad")[1], /\$/);
+  asked.length = 0;
+  polls.filter(Boolean).at(-1)();
+  await settled();
+  assert.equal(asked.length, 3);
   gone(page);
 });

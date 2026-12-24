@@ -16,7 +16,7 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const CENT = 0.005;
 const EVEN = [1, 2, 4, 10];
-const SHOWN = 5;
+export const SHOWN = 5;
 const LOOKS = ["work", "need", "line", "fail", "rest"];
 
 const NAMES = { shipped: () => t("Shipped|many"), cycle: () => t("Cycle time"), back: () => t("Back to Build"), cost: () => t("Estimated cost"), each: () => t("Cost per delivery") };
@@ -98,7 +98,7 @@ function noteOf(metric, { changes, days, cost }) {
 
 export function tiles(told, { pick, again }) {
   const { values, show, charted, cost } = told;
-  return h("div.dash-cols.dash-tiles", {}, Object.keys(NAMES).map((metric) => {
+  return h("div.dash-cols", {}, Object.keys(NAMES).map((metric) => {
     const known = values[metric] !== null;
     const value = known ? SAID[metric](values[metric]) : priced(metric) && cost.loading ? "…" : "–";
     const inner = [h("span", {}, NAMES[metric]()), h("strong.dash-value", {}, value)];

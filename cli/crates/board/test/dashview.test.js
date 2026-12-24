@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { attentionOf, busyIn, changeOf, deliveriesOf, flowOf, inSquad, seriesOf, squadsOf, valuesOf } from "../page/dashview.js";
 import { beforeOf, costPath, dashHash, readDash, spanOf } from "../page/dashquery.js";
+import { usualOf } from "../page/stays.js";
 import { fakeDom } from "./fakedom.js";
 
 fakeDom();
+const at = (cards) => ({ usual: usualOf(cards, NOW), deliveries: deliveriesOf(cards), now: NOW });
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -47,6 +49,12 @@ test("an old task with half a record is a delivery with no time and no answer on
   assert.equal(deliveriesOf([shipped("direct", [["backlog", day(20, 8)], ["done", day(20, 9)]])])[0].cycle, null);
 });
 
+test("an old task sent back to the brief has half a record, and one brought from the tracker a whole one", () => {
+  const steps = [["backlog", day(20, 8)], ["working", day(20, 9)], ["done", day(20, 11)]];
+  const known = (more) => deliveriesOf([shipped("a", steps, { createdAt: day(1), ...more })])[0].cycle;
+  assert.deepEqual([known({ source: "local" }), known({ source: "jira" })], [null, 2 * HOUR]);
+});
+
 test("the figures of a period are its own deliveries, and an unknown price is never a zero", () => {
   const all = deliveriesOf([plain, back]);
   const told = { calls: 3, cost: 9 };
@@ -87,7 +95,8 @@ const failed = { state: "failed", items: [{ kind: "error", id: "e", text: "boom"
 
 test("each stage counts what runs, waits, queues and failed, seen by the owner of the task", () => {
   const cards = [card("draft", { column: "backlog" }), card("asks", asks), card("theirs", { ...asks, owner: { id: "bia" } }), card("nobody", { ...asks, owner: null }), card("runs", { state: "running" }), card("line", { lane: { place: 1 } }), card("failed", failed), card("rests")];
-  const { stages, today, yesterday } = flowOf([...cards, shipped("now", [["planning", day(23, 9)], ["done", day(23, 10)]]), shipped("before", [["planning", day(22, 9)], ["done", day(22, 10)]])], NOW);
+  cards.push(shipped("now", [["planning", day(23, 9)], ["done", day(23, 10)]]), shipped("before", [["planning", day(22, 9)], ["done", day(22, 10)]]));
+  const { stages, today, yesterday } = flowOf(cards, at(cards));
   assert.deepEqual(stages.map((each) => [each.id, each.count]), [["backlog", 1], ["planning", 3], ["working", 4], ["review", 0]]);
   assert.deepEqual(stages[1].parts, { work: 0, need: 3, line: 0, fail: 0, rest: 0 });
   assert.deepEqual(stages[2].parts, { work: 1, need: 0, line: 1, fail: 1, rest: 1 });
@@ -96,7 +105,7 @@ test("each stage counts what runs, waits, queues and failed, seen by the owner o
 
 test("the slowest stage stands out once two have a usual time", () => {
   const pass = (column, minutes) => Array.from({ length: 5 }, (_, at) => card(`${column}${at}`, { stays: [{ column, at: NOW - (minutes + 10) * MINUTE, left: NOW - 10 * MINUTE }] }));
-  const slow = (cards) => flowOf(cards, NOW).stages.map((each) => [each.usual, each.slow]);
+  const slow = (cards) => flowOf(cards, at(cards)).stages.map((each) => [each.usual, each.slow]);
   assert.deepEqual(slow(pass("review", 60)), [[null, false], [null, false], [null, false], [60 * MINUTE, false]]);
   assert.deepEqual(slow([...pass("review", 60), ...pass("working", 30), ...pass("backlog", 900)]), [[null, false], [null, false], [30 * MINUTE, false], [60 * MINUTE, true]]);
 });
@@ -106,7 +115,8 @@ test("what needs attention lists the failures, then what is late, then what wait
   const late = card("late", { column: "review", stays: [{ column: "review", at: NOW - 7 * HOUR }] });
   const newer = card("newer", { ...asks, items: [{ ...asks.items[0], at: NOW - 5 * MINUTE }] });
   const old = card("old", { column: "backlog", stays: [{ column: "backlog", at: NOW - 900 * HOUR }] });
-  const found = attentionOf([...passes, newer, card("asks", asks), late, card("failed", failed), old, plain], NOW);
+  const cards = [...passes, newer, card("asks", asks), late, card("failed", failed), old, plain];
+  const found = attentionOf(cards, at(cards));
   assert.deepEqual(found.map((each) => [each.card.id, each.kind, each.spent]), [["failed", "fail", 2 * HOUR], ["late", "late", 7 * HOUR], ["asks", "need", 48 * MINUTE], ["newer", "need", 5 * MINUTE]]);
 });
 
@@ -120,13 +130,16 @@ test("a squad keeps its tasks, and a task with no squad or a deleted one has a p
 test("each squad has its figures and its limit, and those with no name show only when they hold something", () => {
   const projects = [{ id: "pay", name: "Payments", limit: 500 }, { id: "shop", name: "Shop" }];
   const cards = [card("a"), plain, back, card("c", { project: "gone" })];
-  const told = { squad: [{ id: "pay", calls: 2, cost: 12 }, { id: "shop", calls: 1, cost: null }, { id: "-", calls: 1, cost: 3 }] };
-  const month = { squad: [{ id: "pay", calls: 9, cost: 420 }] };
-  const all = squadsOf(cards, projects, { span: {}, told, month });
+  const told = { whole: true, squad: [{ id: "pay", calls: 2, cost: 12 }, { id: "shop", calls: 1, cost: null }, { id: "-", calls: 1, cost: 3 }] };
+  const month = { whole: true, squad: [{ id: "pay", calls: 9, cost: 420 }] };
+  const { deliveries } = at(cards);
+  const all = squadsOf(cards, projects, { deliveries, span: {}, told, month });
   assert.deepEqual(all.map((each) => [each.id, each.name, each.busy, each.shipped, each.cycle, each.cost]), [["pay", "Payments", 1, 1, 4 * HOUR, 12], ["shop", "Shop", 0, 1, 8 * HOUR, null], ["-", "No squad", 0, 0, null, 3], ["gone", "Deleted squad", 1, 0, null, 0]]);
   assert.deepEqual(all.map((each) => each.month), [{ limit: 500, spent: 420 }, null, null, null]);
-  const waiting = squadsOf([plain], projects, { span: {}, told: null, month: null });
-  assert.deepEqual(waiting.map((each) => [each.id, each.cost, each.month]), [["pay", null, null], ["shop", null, null]]);
+  for (const partial of [null, { whole: false, squad: [] }]) {
+    const waiting = squadsOf([plain], projects, { deliveries, span: { until: 0 }, told: partial, month: partial });
+    assert.deepEqual(waiting.map((each) => [each.id, each.cost, each.month]), [["pay", null, null], ["shop", null, null]]);
+  }
 });
 
 test("the filters live in the address and come back from it, a wrong one left out", () => {

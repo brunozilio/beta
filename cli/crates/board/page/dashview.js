@@ -1,13 +1,14 @@
 import { midnight } from "./auditquery.js";
 import { STAGES, viewOf } from "./cardview.js";
 import { NONE } from "./spendingquery.js";
-import { KEPT, lateOf, middle, staysOf, usualOf } from "./stays.js";
+import { KEPT, lateOf, middle, staysOf } from "./stays.js";
 import { waitsOf } from "./waiting.js";
 import { t } from "./words.js";
 
 const BRIEF = 60_000;
 const DRAFT = "backlog";
 const LAST = "done";
+const LISTED = 200;
 const BETTER = { shipped: 1, cycle: -1, back: -1, cost: 0, each: -1 };
 const EVERYTHING = { approve: true, drive: true, manage: true };
 const PARTS = { work: "work", need: "need", line: "line", fail: "fail" };
@@ -27,7 +28,8 @@ export function inSquad(cards, squad) {
 
 function whole(card, stays) {
   const [first] = stays;
-  return stays.length < KEPT && (first.column === DRAFT || Math.abs(first.at - (Number(card.createdAt) || 0)) < BRIEF);
+  const imported = card.source === "jira" && first.column === DRAFT;
+  return stays.length < KEPT && (imported || Math.abs(first.at - (Number(card.createdAt) || 0)) < BRIEF);
 }
 
 function deliveryOf(card) {
@@ -93,8 +95,7 @@ function partsOf(cards) {
   return parts;
 }
 
-export function flowOf(cards, now) {
-  const usual = usualOf(cards, now);
+export function flowOf(cards, { usual, deliveries, now }) {
   const timed = STAGES.map((spec) => spec.id).filter((id) => id !== DRAFT && usual.has(id));
   const slowest = timed.length > 1 ? Math.max(...timed.map((id) => usual.get(id))) : null;
   const stages = STAGES.filter((spec) => spec.id !== LAST).map((spec) => {
@@ -102,13 +103,11 @@ export function flowOf(cards, now) {
     const time = timed.includes(spec.id) ? usual.get(spec.id) : null;
     return { id: spec.id, name: spec.name(), count: held.length, parts: partsOf(held), usual: time, slow: time !== null && time === slowest };
   });
-  const deliveries = deliveriesOf(cards);
   const [before, today] = [midnight(now, -1), midnight(now)];
   return { stages, today: within(deliveries, { since: today }).length, yesterday: within(deliveries, { since: before, until: today }).length };
 }
 
-export function attentionOf(cards, now) {
-  const usual = usualOf(cards, now);
+export function attentionOf(cards, { usual, now }) {
   const found = [];
   for (const card of cards.filter(busy)) {
     const view = seen(card);
@@ -123,9 +122,12 @@ export function squadName(id, projects) {
   return id === NONE ? t("No squad") : projects.find((each) => each.id === id)?.name || t("Deleted squad");
 }
 
-export function squadsOf(cards, projects, { span, told, month }) {
-  const deliveries = deliveriesOf(cards);
-  const rowIn = (from, id) => from && (from.squad.find((each) => each.id === id) || { calls: 0, cost: null });
+function rowIn(from, id) {
+  const row = from?.squad.find((each) => each.id === id);
+  return row || (from?.whole && from.squad.length < LISTED ? { calls: 0, cost: null } : null);
+}
+
+export function squadsOf(cards, projects, { deliveries, span, told, month }) {
   const known = projects.map((each) => each.id);
   const others = [...new Set([...cards.filter(busy).map(squadId), ...within(deliveries, span).map((each) => each.squad), ...(told?.squad || []).filter((each) => each.calls).map((each) => each.id)])].filter((id) => !known.includes(id)).sort();
   return [...known, ...others].map((id) => {

@@ -1,7 +1,7 @@
 import { api, open, state } from "./app.js";
 import { dateOf, edgesOf, measured, periodName, sliceOf, spanName } from "./auditquery.js";
 import { squadBadge } from "./avatar.js";
-import { attention, flow, kindOf, rowOf, squads, tiles } from "./dashparts.js";
+import { attention, flow, kindOf, rowOf, SHOWN, squads, tiles } from "./dashparts.js";
 import { beforeOf, costPath, dashHash, monthOf, readDash, spanOf } from "./dashquery.js";
 import { attentionOf, changeOf, deliveriesOf, flowOf, inSquad, METRICS, seriesOf, squadName, squadsOf, valuesOf } from "./dashview.js";
 import { h, replace } from "./dom.js";
@@ -10,11 +10,12 @@ import { openMenu } from "./menu.js";
 import { repaint, waitingLines } from "./setkit.js";
 import { usageChart } from "./spendingchart.js";
 import { NONE } from "./spendingquery.js";
+import { usualOf } from "./stays.js";
 import { t } from "./words.js";
 
 const FRESH = 30_000;
 const ROUNDS = 20;
-const BLANK = { told: null, earlier: null, month: null };
+const BLANK = { span: "", bars: "", told: null, earlier: null, month: null, failed: "" };
 
 function onChange(draw) {
   let drawn = "";
@@ -30,13 +31,13 @@ const painter = (element, draw) => onChange((told) => repaint(element, () => rep
 
 export function mountDashboard(root) {
   let filter = readDash(location.hash);
-  let costs = BLANK;
-  let bars = { of: "", all: null };
+  let held = BLANK;
   let edges = [];
   let oldest = Infinity;
-  let failed = "";
   let whole = false;
   let asking = 0;
+  let asked = "";
+  let busy = false;
 
   const chips = h("div.au-chips", { role: "group", "aria-label": t("Filters") });
   const [moving, waiting, figures, teams] = ["div", "div", "div", "div"].map((tag) => h(tag));
@@ -46,16 +47,23 @@ export function mountDashboard(root) {
   root.append(h("section.dash", { "aria-label": t("Dashboard") }, h("div.dash-in", {}, chips, body)));
 
   const paintFlow = painter(moving, flow);
-  const paintWaiting = painter(waiting, (told) => attention(told, { go: (id) => open({ name: "card", id }), more: () => ((whole = true), paint()) }));
-  const paintTiles = painter(figures, (told) => tiles(told, { pick: (show) => choose({ show }), again: load }));
+  const paintWaiting = painter(waiting, (told) => attention(told, { go: (id) => open({ name: "card", id }), more }));
+  const paintTiles = painter(figures, (told) => tiles(told, { pick: (show) => choose({ show }), again: () => load() }));
   const paintSquads = painter(teams, (told) => squads(told, (squad) => choose({ squad })));
   const paintChart = onChange(({ show, series, chosen }) => chart.show(edges, { parts: [{ id: show, look: "hue-0" }], bars: series.map((each) => [each]) }, { chosen, nameOf: () => kindOf(show).name(), kind: kindOf(show) }));
 
-  const barsKey = () => `${filter.squad}\n${edges}`;
+  const spanKey = (now) => JSON.stringify([filter.squad, spanOf(filter, edges, now)]);
+  const barsKey = () => JSON.stringify([filter.squad, edges]);
+
+  function more() {
+    whole = true;
+    paint();
+    waiting.querySelectorAll(".dash-row")[SHOWN]?.focus();
+  }
 
   function edgesNow(now) {
-    const first = deliveriesOf(inSquad(state.cards, filter.squad)).map((each) => each.at);
-    const from = measured(filter.when) ? Math.min(oldest, ...first) : now;
+    if (!measured(filter.when)) return edgesOf(filter.when, null, new Date(now));
+    const from = deliveriesOf(inSquad(state.cards, filter.squad)).reduce((least, each) => Math.min(least, each.at), oldest);
     return edgesOf(filter.when, Number.isFinite(from) ? from : null, new Date(now));
   }
 
@@ -63,12 +71,7 @@ export function mountDashboard(root) {
     if ("when" in fields) fields.day = "";
     filter = { ...filter, ...fields };
     history.replaceState(history.state, "", dashHash(filter));
-    if ("show" in fields) return paint();
-    costs = BLANK;
-    failed = "";
-    edges = edgesNow(Date.now());
-    load();
-    paint();
+    update();
   }
 
   function squadMenu(anchor) {
@@ -88,22 +91,20 @@ export function mountDashboard(root) {
     chip("when", t("Period"), when, (anchor) => periodMenu(chips, anchor, { when: filter.when, choose, search: true, placeholder: t("Search…"), empty: t("No matches") }), null),
   ]);
 
-  function paintResults(cards, now) {
-    const deliveries = deliveriesOf(cards);
+  function paintResults(deliveries, { told, earlier, failed }, now) {
     const span = spanOf(filter, edges, now);
     const before = beforeOf(span, now);
-    const values = valuesOf(deliveries, span, costs.told);
-    const earlier = before ? valuesOf(deliveries, before, costs.earlier) : {};
+    const values = valuesOf(deliveries, span, told);
+    const former = before ? valuesOf(deliveries, before, earlier) : {};
     const slice = sliceOf(filter, edges);
-    const series = seriesOf(filter.show, edges, deliveries, bars.of === barsKey() ? bars.all : null) || edges.slice(1).map(() => null);
-    const { told } = costs;
+    const series = seriesOf(filter.show, edges, deliveries, held.bars === barsKey() ? held.told.bars : null) || edges.slice(1).map(() => null);
     paintTiles({
       values,
-      changes: Object.fromEntries(METRICS.map((metric) => [metric, changeOf(metric, values[metric], earlier[metric])])),
+      changes: Object.fromEntries(METRICS.map((metric) => [metric, changeOf(metric, values[metric], former[metric])])),
       days: before?.days || 0,
       show: filter.show,
       charted: edges.length > 0,
-      cost: { loading: !told && !failed, failed, unpriced: told?.unpriced || 0, partial: Boolean(told && !told.whole), alike: !told?.unpriced && !costs.earlier?.unpriced && Boolean(told?.whole) },
+      cost: { loading: !told && !failed, failed, unpriced: told?.unpriced || 0, partial: Boolean(told && !told.whole), alike: [told, earlier].every((each) => each?.whole && !each.unpriced) },
     });
     chart.element.hidden = !edges.length;
     if (edges.length) paintChart({ edges, show: filter.show, series, chosen: slice ? edges.indexOf(slice.since) : -1 });
@@ -112,66 +113,65 @@ export function mountDashboard(root) {
   function paint() {
     const now = Date.now();
     const cards = inSquad(state.cards, filter.squad);
+    const deliveries = deliveriesOf(cards);
+    const usual = usualOf(cards, now);
+    const costs = held.span === spanKey(now) ? held : BLANK;
     const slice = sliceOf(filter, edges);
     if (!moving.isConnected) replace(body, part(t("Now"), moving, waiting), part(t("Results"), h("div.dash-results", {}, figures, chart.element)), part(t("Squads"), teams));
     paintChips({ squad: filter.squad && squadName(filter.squad, state.projects), day: slice ? spanName(edges, edges.indexOf(slice.since)) : "", when: periodName(filter.when) });
-    paintFlow(flowOf(cards, now));
-    paintWaiting({ whole, rows: attentionOf(cards, now).map((each) => rowOf(each, squadName(each.card.project || NONE, state.projects))) });
-    paintResults(cards, now);
-    const all = squadsOf(cards, state.projects, { span: spanOf(filter, edges, now), told: costs.told, month: costs.month });
-    paintSquads({ all: filter.squad ? all.filter((each) => each.id === filter.squad) : all, chosen: filter.squad, cost: { loading: !costs.told && !failed } });
+    paintFlow(flowOf(cards, { usual, deliveries, now }));
+    paintWaiting({ whole, rows: attentionOf(cards, { usual, now }).map((each) => rowOf(each, squadName(each.card.project || NONE, state.projects))) });
+    paintResults(deliveries, costs, now);
+    const all = squadsOf(cards, state.projects, { deliveries, span: spanOf(filter, edges, now), told: costs.told, month: costs.month });
+    paintSquads({ all: filter.squad ? all.filter((each) => each.id === filter.squad) : all, chosen: filter.squad, cost: { loading: !costs.told && !costs.failed } });
   }
 
-  async function read(path, last) {
-    let found = null;
-    for (let round = 0; round < ROUNDS && last() && !found?.whole; round++) found = await api("GET", path);
-    return found;
-  }
-
-  async function load() {
+  async function load(rounds = ROUNDS) {
     asking += 1;
+    busy = true;
     const ticket = asking;
     const last = () => ticket === asking;
     const now = Date.now();
-    const span = spanOf(filter, edges, now);
-    const before = beforeOf(span, now);
+    const [span, bars] = [spanKey(now), barsKey()];
+    const before = beforeOf(spanOf(filter, edges, now), now);
     const limited = state.projects.some((each) => each.limit > 0);
-    const of = barsKey();
+    const read = async (path) => {
+      let found = null;
+      for (let round = 0; round < rounds && last() && !found?.whole; round++) found = await api("GET", path);
+      return found;
+    };
+    asked = span + bars;
     try {
-      const told = await read(costPath(filter.squad, span, edges), last);
-      const [earlier, month] = await Promise.all([before && read(costPath(filter.squad, before), last), limited && read(costPath("", monthOf(now)), last)]);
+      const told = await read(costPath(filter.squad, spanOf(filter, edges, now), edges));
+      const [earlier, month] = await Promise.all([before ? read(costPath(filter.squad, before)) : null, limited ? read(costPath("", monthOf(now))) : null]);
       if (!last()) return;
-      costs = { told, earlier: earlier || null, month: month || null };
-      bars = { of, all: told.bars };
-      oldest = Math.min(oldest, told.oldest ?? Infinity);
-      failed = "";
+      held = { span, bars, told, earlier, month, failed: "" };
+      oldest = told.whole ? (told.oldest ?? Infinity) : Math.min(oldest, told.oldest ?? Infinity);
     } catch (error) {
       if (!last()) return;
-      costs = BLANK;
-      failed = error.message || String(error);
+      held = { ...BLANK, span, failed: error.message || String(error) };
     }
+    busy = false;
     update();
   }
 
   function update() {
     if (!state.ready) return;
-    const wanted = edgesNow(Date.now());
-    if (!asking || String(wanted) !== String(edges)) {
-      edges = wanted;
-      load();
-    }
+    const now = Date.now();
+    edges = edgesNow(now);
+    if (asked !== spanKey(now) + barsKey()) load();
     paint();
   }
 
-  const seen = () => document.visibilityState !== "hidden" && asking && load();
-  const timer = setInterval(seen, FRESH);
-  document.addEventListener("visibilitychange", seen);
+  const refresh = () => document.visibilityState !== "hidden" && asked && !busy && load(1);
+  const timer = setInterval(refresh, FRESH);
+  document.addEventListener("visibilitychange", refresh);
   return {
     update,
     destroy: () => {
       asking += 1;
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", seen);
+      document.removeEventListener("visibilitychange", refresh);
     },
   };
 }

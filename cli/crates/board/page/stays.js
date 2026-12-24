@@ -26,7 +26,8 @@ export function usualOf(cards, now) {
   for (const stay of cards.flatMap(staysOf)) {
     const time = stay.left - stay.at;
     if (stay.column === LAST || !(time >= BRIEF) || now - stay.left > RECENT) continue;
-    spent.set(stay.column, [...(spent.get(stay.column) || []), time]);
+    if (!spent.has(stay.column)) spent.set(stay.column, []);
+    spent.get(stay.column).push(time);
   }
   const enough = [...spent].filter(([, times]) => times.length >= ENOUGH);
   return new Map(enough.map(([column, times]) => [column, middle(times.sort((one, two) => one - two))]));

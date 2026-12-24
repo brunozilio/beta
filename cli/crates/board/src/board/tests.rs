@@ -2990,6 +2990,11 @@ fn a_squad_s_month_is_told_to_whoever_works_in_it_and_who_spent_it_only_to_an_ad
     assert_eq!(told.get("spent"), Some(&Value::Number(5.0)));
     assert_eq!(told.get("limit"), Some(&Value::Number(4.0)));
     assert!(told.get("who").is_none());
+    let own = "GET /api/usage?since=1800000&tasks=1";
+    for (who, cost) in [(&admin(), 5.0), (&bia, 2.5)] {
+        let (_, told) = call(board, who, (own, ""));
+        assert_eq!(told.get("cost"), Some(&Value::Number(cost)), "{}", who.id);
+    }
     let gone = "GET /api/projects/00000000-0000-4000-8000-00000000dead/spent";
     assert_eq!(call(board, &bia, (gone, "")).0, 404);
     let bad = format!("GET /api/projects/{squad}/spent?since=soon");

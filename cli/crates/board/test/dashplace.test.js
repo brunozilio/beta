@@ -36,6 +36,7 @@ registerHooks({
 });
 
 const { newTask, open, state } = await import("../page/app.js");
+const { openCommand } = await import("../page/command.js");
 state.ready = true;
 
 const press = (key) => heard.keydown.forEach((run) => run({ key, target: { tagName: "DIV" }, preventDefault() {} }));
@@ -64,9 +65,29 @@ test("g and then d goes to it for who manages, and for nobody else", () => {
   state.may = { ...state.may, manage: true };
 });
 
+test("the command menu lists it for who manages alone", () => {
+  const listed = (manage) => {
+    state.may = { ...state.may, manage };
+    openCommand();
+    const found = body.textContent.includes("DashboardGD");
+    openCommand();
+    return found;
+  };
+  assert.deepEqual([listed(false), listed(true)], [false, true]);
+});
+
 test("its address leads to the board for who does not manage", () => {
   state.may = { ...state.may, manage: false };
   open({ name: "dashboard" });
   assert.deepEqual([address, state.view.name, shown(".dash")], ["#/", "board", false]);
   state.may = { ...state.may, manage: true };
+});
+
+test("a task that needs attention opens from it", () => {
+  globalThis.window.getSelection = () => null;
+  state.cards = [{ id: "f", title: "Refund", column: "working", state: "failed", items: [{ kind: "error", id: "e", text: "boom", at: Date.now() }], project: "", createdAt: 1, updatedAt: 2 }];
+  open({ name: "dashboard" });
+  app.querySelector(".dash-row").click();
+  assert.deepEqual([state.view.name, state.view.id], ["card", "f"]);
+  assert.match(address, /^#\/task\/f/);
 });
