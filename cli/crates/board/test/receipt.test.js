@@ -76,6 +76,14 @@ test("a fix, a retry, a stopped build or a message never speaks for the delivery
   assert.equal(node.children[2].tagName, "DL");
 });
 
+test("a second delivery tells what its own round answered and never the first one's words", () => {
+  const FIX = "The refund now rounds to the cent before it is checked.";
+  const round = [item("m", "pull", { event: "merged" }), item("u2", "user", { text: "It rounds wrong" }), item("b", "note", { text: "Branch b-2 from main in shop" })];
+  const line = (...items) => receiptOf(card({ lap: "b", items: [...built, ...round, ...items, pulled("m2", "merged", { at: AT })] })).result;
+  assert.equal(line(item("r2", "result", { text: FIX }), pulled("o2", "opened")), FIX);
+  assert.equal(line(item("e", "error", { text: "stopped" }), item("r2", "result", { text: FIX }), pulled("o2", "opened")), "");
+});
+
 test("the line is one whole sentence of prose, never a heading, a short word or a list", () => {
   assert.equal(lineOf("## Summary\n\nDone. The **refund** now takes an [amount](https://x.io).\n- one"), "The refund now takes an amount.");
   assert.deepEqual(["Done.", "Here is what changed:\n\n- a\n- b", ""].map(lineOf), ["", "", ""]);

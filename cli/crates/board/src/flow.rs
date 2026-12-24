@@ -71,7 +71,7 @@ impl Flow {
     pub(crate) fn prepare(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         if !card.text("worktree").is_empty() {
-            return self.revived(&card);
+            return self.revived(id);
         }
         let project = self.projects.of(&card);
         if project.is_none() && !card.text("project").is_empty() {
@@ -134,6 +134,7 @@ impl Flow {
     pub fn move_to(&self, id: &str, column: &str) -> Result<(), String> {
         let before = self.card(id)?.text("column").to_string();
         let ships = column == "done" && before != "done";
+        let settled = self.moved_by_hand(id, column)?;
         self.store.change(id, |card| {
             card.say("column", column);
             card.say("mode", mode_for(column));
@@ -154,9 +155,10 @@ impl Flow {
             self.runner.close(id);
             self.unread(id);
         }
-        if ships {
+        if ships || settled {
             self.background(id, |flow, id| {
                 flow.issue_moved(id, false);
+                flow.cleared(id);
                 Ok(())
             });
         }
@@ -184,7 +186,15 @@ impl Flow {
             return kept;
         }
         let over = ended.ok || (commanded(&ended.line) && ended.line != CARRIED);
+        let settled = over.then(|| self.settles(id)).flatten();
+        if settled == Some(true) {
+            kept?;
+            return self.grown(id);
+        }
         let back = over && rework::ended(&self.store, &self.programs, id);
+        if settled.is_some() {
+            self.given_back(id);
+        }
         if ended.line == CARRIED {
             return self.carried(id);
         }
