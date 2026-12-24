@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
 import { fakeDom, press } from "./fakedom.js";
@@ -93,9 +94,9 @@ test("a letter picks the option it names and nothing else", async () => {
 
 const boxed = () => document.body.querySelector(".rv-box");
 
-async function opened(picks) {
+async function opened(picks, more) {
   state.sent = [];
-  const { card, item } = carded(picks);
+  const { card, item } = carded(picks, more);
   const view = await drawn(card, item);
   view.querySelector(".draw-see").click();
   return { item, view, box: boxed() };
@@ -154,19 +155,60 @@ test("one of the open pictures fills the box and goes back beside the others", a
   press(window, "Escape");
 });
 
-test("the open pictures stand at the one that was clicked, when it opens, grows and goes back", async (t) => {
+const [WIDE, PHONE] = readFileSync(new URL("../page/drawing.css", import.meta.url), "utf8").split("@media (max-width: 700px)");
+
+function pictureWidth(panel, [across, tall]) {
+  const one = panel.classList.contains("one");
+  const declared = (css, selector, property) => css.split("\n").find((line) => line.trim().startsWith(`${selector} {`)).match(new RegExp(`[ ;]${property}: ([^;]+);`))[1];
+  const known = { "--count": panel.style["--count"], "--ratio": panel.style["--ratio"], "--own": panel.style["--own"] };
+  const pixels = (text, whole) => {
+    const sum = text
+      .replace(/var\((--\w+)\)/g, (_all, name) => `(${known[name]})`)
+      .replace(/100dvh/g, tall)
+      .replace(/([\d.]+)%/g, (_all, share) => `(${(share * whole) / 100})`)
+      .replace(/([\d.]+)px/g, "$1")
+      .replace(/\b(min|max)\(/g, "Math.$1(");
+    return new Function(`return ${sum}`)();
+  };
+  const room = across - 48;
+  const rule = `.rv-box-panel.draw-side${one ? ".one" : ""}`;
+  known["--most"] = pixels(declared(WIDE, ".rv-box-panel.draw-side", "--most"), room);
+  const inside = pixels(declared(across > 700 ? WIDE : PHONE, rule, "width"), room) - 8;
+  if (across <= 700) return one ? pixels(declared(PHONE, rule, "grid-template-columns"), inside) : inside;
+  return one ? inside : (inside - 16 * (known["--count"] - 1)) / known["--count"];
+}
+
+test("an open picture grows for real, tall or wide, on a computer and on a phone, and goes back to its size", async () => {
+  for (const [width, height] of [[400, 800], [390, 844], [1280, 540]]) {
+    const { box } = await opened([null, null], { input: { width, height } });
+    const panel = box.querySelector(".draw-side");
+    const see = box.querySelector(".draw-see");
+    for (const screen of [[1920, 1080], [1440, 900], [390, 844], [390, 700]]) {
+      const label = `${width}x${height} on ${screen.join("x")}`;
+      const before = pictureWidth(panel, screen);
+      see.click();
+      const grown = pictureWidth(panel, screen);
+      assert.ok(grown >= before * 1.5, `${label}: ${before} to ${grown}`);
+      see.click();
+      assert.equal(pictureWidth(panel, screen), before, label);
+    }
+    press(window, "Escape");
+  }
+});
+
+test("the open pictures stand at the start of the one that was clicked, when it opens, grows and goes back", async (t) => {
   const { view } = await opened([null, null]);
   press(window, "Escape");
   const reached = [];
-  t.mock.method(Object.getPrototypeOf(document.body), "scrollIntoView", function () {
-    reached.push(this);
+  t.mock.method(Object.getPrototypeOf(document.body), "scrollIntoView", function (how) {
+    reached.push([this, how]);
   });
   view.querySelectorAll(".draw-see")[1].click();
   const second = boxed().querySelectorAll(".draw-opt")[1];
-  assert.deepEqual(reached.map((each) => each === second), [true]);
   second.querySelector(".draw-see").click();
   second.querySelector(".draw-see").click();
-  assert.deepEqual(reached.map((each) => each === second), [true, true, true]);
+  assert.deepEqual(reached.map(([each]) => each === second), [true, true, true]);
+  assert.deepEqual(reached.map(([, how]) => how), Array(3).fill({ block: "start", inline: "start" }));
   press(window, "Escape");
 });
 
