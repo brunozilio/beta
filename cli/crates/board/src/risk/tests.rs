@@ -111,6 +111,7 @@ fn a_pipeline_or_a_migration_is_never_a_low_risk_whatever_the_model_says() {
         "docs/azure-pipelines-guide.md",
         "docs/azure-pipelines/guide.md",
         "docs/azure-pipelines-guide/example.yaml",
+        "docs/gitlab-cinema.yaml",
         "docs/my.gitlab-cinema/list.yml",
         "docs/about-azure-pipelines.yml",
         "src/jenkinsfile_parser.rs",

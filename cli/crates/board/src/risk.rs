@@ -58,7 +58,11 @@ fn migrates(script: &str) -> bool {
 
 fn builds(path: &str, name: &str) -> bool {
     let folder = |each: &str| CONFIGURED.contains(&each.trim_start_matches('.'));
-    let part = |part: &str| CONFIGURED.iter().any(|each| part.starts_with(each));
+    let whole = |rest: &str| rest.is_empty() || rest.starts_with(['-', '_']);
+    let part = |part: &str| {
+        let mut rests = CONFIGURED.iter().filter_map(|each| part.strip_prefix(each));
+        rests.any(whole)
+    };
     let configured = [".yml", ".yaml"].iter().any(|end| name.ends_with(end))
         && (name.split('.').any(part) || path.split('/').any(folder));
     let script = !name.contains('.') || name.ends_with(".groovy");
