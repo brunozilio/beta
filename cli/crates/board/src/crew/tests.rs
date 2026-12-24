@@ -39,6 +39,7 @@ fn seen(id: &str, cores: u64) -> Seen {
         memory: 8,
         processor: 10,
         used: 1,
+        lacks: String::new(),
     }
 }
 
@@ -48,6 +49,7 @@ fn place(id: &str, limit: usize, online: bool) -> Place {
         name: id.to_string(),
         limit: Some(limit),
         online,
+        lacks: String::new(),
     }
 }
 
@@ -137,6 +139,27 @@ fn working(board: &Board, worker: &str) -> String {
     let id = text(&call(board, "POST /api/cards", &body), "id").to_string();
     until(board, &id, is("running"));
     id
+}
+
+#[test]
+fn a_worker_without_the_image_of_the_commands_loses_its_task_at_once_and_takes_no_other() {
+    let folder = Scratch::new("crew-lacks");
+    let (board, fleet) = led(&folder, &[seen("a", 12)]);
+    let id = working(&board, "a");
+    fleet.online.lock().unwrap()[0].lacks = "localhost/tools:1".to_string();
+    board.flow.crews();
+    let found = card(&board, &id);
+    assert!(on(&found).is_empty(), "{}", found.to_json());
+    assert!(placed(&folder, &id).is_empty());
+    assert_eq!(
+        notes(&found)[1..],
+        [
+            "Mac a does not have the image the commands run in",
+            "Running on the central server"
+        ]
+    );
+    let other = working(&board, "a");
+    assert!(on(&card(&board, &other)).is_empty());
 }
 
 #[test]
