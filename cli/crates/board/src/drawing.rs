@@ -192,6 +192,24 @@ fn answers(card: &Card, ask: &Value, words: &str) -> Value {
     Value::Array(each)
 }
 
+pub fn trades(card: &Card, ask: &Value, reply: &mut [(&'static str, Value)]) {
+    let own = |item: &&Value| is(item) && text(item, "id") == text(ask, FILE);
+    let given = reply.iter_mut().find(|(name, _)| *name == "answers");
+    let (Some(item), Some((_, Value::Array(given)))) = (card.items().iter().find(own), given)
+    else {
+        return;
+    };
+    let asks = list(ask, "questions");
+    let open = |name: &str| asks.iter().any(|each| text(each, "header") == name);
+    for (decision, pick) in input(item, "decisions").iter().zip(picks(item)) {
+        let name = text(decision, "name");
+        if let Some(at) = pick.filter(|at| *at > 0 && !open(name)) {
+            let row = vec![string(name), string(named(decision, at))];
+            given.push(Value::Array(row));
+        }
+    }
+}
+
 pub fn answered(card: &mut Card, ask: &Value, reply: &[(&'static str, Value)]) {
     let id = text(ask, FILE).to_string();
     let given = reply.iter().find(|(name, _)| *name == "answers");

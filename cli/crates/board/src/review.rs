@@ -128,7 +128,9 @@ impl Flow {
     pub fn answer(&self, by: &Person, id: &str, asked: i64, body: &Value) -> Result<(), String> {
         let card = self.card(id)?;
         let ask = pending(&card, Some(asked)).cloned().ok_or(GONE)?;
-        self.settle(by, id, (&ask, answered(&ask, body)?))?;
+        let mut given = answered(&ask, body)?;
+        drawing::trades(&card, &ask, &mut given.reply);
+        self.settle(by, id, (&ask, given))?;
         self.weighed(by, &card, (&ask, text(body, "choice")));
         Ok(())
     }

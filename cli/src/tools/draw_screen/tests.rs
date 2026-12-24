@@ -21,6 +21,14 @@ fn only_what_is_open_is_asked_and_every_pick_comes_back_by_name() {
 }
 
 #[test]
+fn a_settled_decision_the_person_changed_comes_back_with_their_option() {
+    let given = answers(&[&["By day"], &["Filter", "Search"]]);
+    let rig = Rig::new().person_answers(given);
+    let out = DrawScreen.run(&rig.ctx(), &args(INPUT)).unwrap();
+    assert!(out.starts_with("The person picked:\nFilter: Search\nList: By day\n\nWrite the plan"));
+}
+
+#[test]
 fn another_idea_the_person_types_asks_for_a_new_drawing() {
     let rig = Rig::new().person_answers(answers(&[&["cards with a photo"]]));
     let out = DrawScreen.run(&rig.ctx(), &args(INPUT)).unwrap();

@@ -48,6 +48,12 @@ case "$prompt" in
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
   *quiz*) said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
+  *redrawn*)
+    said '{"type":"tool_use","id":"d1","name":"DrawScreen","input":{"screen":"<main>{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"Table","html":"<table></table>"},{"name":"By day","html":"<ol></ol>"}]}]}}'
+    said '{"type":"tool_result","id":"d1","name":"DrawScreen","ok":true,"text":"picked"}'
+    said '{"type":"tool_use","id":"d2","name":"DrawScreen","input":{"screen":"<main>{{Filter}}{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"By day","html":"<ol></ol>"}]},{"name":"Filter","options":[{"name":"Tabs","html":"<nav></nav>"},{"name":"Search","html":"<b></b>"}]}]}}'
+    case "$prompt" in *early*) while [ ! -f "$LOG.go" ]; do sleep 0.02; done ;; esac
+    said '{"type":"question","id":5,"tool":"DrawScreen","questions":[{"header":"Filter","text":"Filter","choices":[{"label":"Tabs","description":""},{"label":"Search","description":""}],"multi":false}]}' ;;
   *sketch*)
     said '{"type":"tool_use","id":"d1","name":"DrawScreen","input":{"screen":"<main>{{Filter}}{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"Table","html":"<table></table>"},{"name":"By day","html":"<ol></ol>"}]},{"name":"Filter","options":[{"name":"Tabs","html":"<nav></nav>"},{"name":"Search","html":"<b></b>"}]}]}}'
     same='"questions":[{"header":"List","text":"List","choices":[{"label":"Table","description":""},{"label":"By day","description":""}],"multi":false},{"header":"Filter","text":"Filter","choices":[{"label":"Tabs","description":""},{"label":"Search","description":""}],"multi":false}]}'

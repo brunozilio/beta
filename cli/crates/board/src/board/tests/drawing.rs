@@ -3,6 +3,7 @@ use super::{
     restarted, until, waited,
 };
 use crate::Board;
+use crate::testing::Scratch;
 use crate::value::{list, text};
 use access::Role;
 use json::Value;
@@ -24,6 +25,23 @@ fn picking(board: &Board, id: &str, (decision, option): (usize, usize)) -> (u16,
     let body = format!(r#"{{"item":"{item}","decision":{decision},"option":{option}}}"#);
     let route = format!("POST /api/cards/{id}/drawing");
     call_of_nobody(board, &approver(), (&route, &body))
+}
+
+fn replies(folder: &Scratch) -> Vec<(i64, String)> {
+    let log = folder.read("log");
+    let lines = log.lines().filter_map(|line| json::parse(line).ok());
+    let reply = |line: Value| {
+        let answers = line.get("answers")?.to_json();
+        Some((crate::value::whole(&line, "id")?, answers))
+    };
+    lines.filter_map(reply).collect()
+}
+
+fn replied(folder: &Scratch, wanted: &[(i64, &str)]) {
+    waited(|| replies(folder).len() >= wanted.len());
+    let told = replies(folder);
+    let told: Vec<(i64, &str)> = told.iter().map(|(id, each)| (*id, each.as_str())).collect();
+    assert_eq!(told, wanted);
 }
 
 #[test]
@@ -68,15 +86,11 @@ fn each_pick_is_kept_and_the_last_one_answers_the_agent() {
     assert_eq!(picking(&board, &id, (9, 0)).0, 400);
     assert_eq!(picking(&board, &id, (0, 1)).0, 200);
     assert_eq!(picks(&board.flow.card(&id).unwrap().0), "[1,null]");
-    assert!(!folder.read("log").contains(r#""answers":"#));
+    replied(&folder, &[]);
     assert_eq!(picking(&board, &id, (0, 0)).0, 200);
     assert_eq!(picking(&board, &id, (0, 1)).0, 200);
     assert_eq!(picking(&board, &id, (1, 0)).0, 200);
-    waited(|| {
-        folder
-            .read("log")
-            .contains(r#""answers":[["By day"],["Tabs"]]"#)
-    });
+    replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
     let card = until(&board, &id, |card| text(card, "planState") == "pending");
     assert_eq!(picks(&card), "[1,0]");
     assert_eq!(picking(&board, &id, (1, 1)).0, 403);
@@ -105,10 +119,7 @@ fn another_idea_typed_goes_to_the_agent_with_what_was_picked_and_frees_the_plan(
     let words = r#"{"text":"with photos"}"#;
     assert_eq!(call_of_nobody(&board, &approver(), (&say, words)).0, 403);
     assert_eq!(call_of_nobody(&board, &operator(), (&say, words)).0, 200);
-    waited(|| {
-        let log = folder.read("log");
-        log.contains(r#""answers":[["By day"],["with photos"]]"#)
-    });
+    replied(&folder, &[(5, r#"[["By day"],["with photos"]]"#)]);
     let card = until(&board, &id, |card| text(card, "planState") == "pending");
     let mut items = list(&card, "items").iter();
     assert!(items.any(|item| text(item, "kind") == "user" && text(item, "text") == "with photos"));
@@ -147,17 +158,16 @@ fn a_question_asked_beside_a_drawing_stays_apart_and_each_answer_reaches_its_own
     assert_eq!(held(6), "");
     assert_eq!(picking(&board, &id, (0, 1)).0, 200);
     assert_eq!(picking(&board, &id, (1, 0)).0, 200);
-    waited(|| {
-        folder
-            .read("log")
-            .contains(r#""answers":[["By day"],["Tabs"]]"#)
-    });
+    replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
     assert_eq!(status(&board, &id, 5), "answered");
     assert_eq!(status(&board, &id, 6), "pending");
     let route = format!("POST /api/cards/{id}/answer");
     let body = r#"{"asked":6,"answers":[["blue"]]}"#;
     assert_eq!(call_of_nobody(&board, &approver(), (&route, body)).0, 200);
-    waited(|| folder.read("log").contains(r#""answers":[["blue"]]"#));
+    replied(
+        &folder,
+        &[(5, r#"[["By day"],["Tabs"]]"#), (6, r#"[["blue"]]"#)],
+    );
     assert_eq!(status(&board, &id, 6), "answered");
     board.stop();
 }
@@ -187,16 +197,46 @@ fn a_drawing_picked_whole_before_its_question_comes_answers_it_at_once() {
     folder.write("log.go", "");
     until(&board, &id, |card| asked(card, 5).is_some());
     waited(|| status(&board, &id, 5) == "answered");
-    waited(|| {
-        folder
-            .read("log")
-            .contains(r#""answers":[["By day"],["Tabs"]]"#)
-    });
+    replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
     let card = until(&board, &id, |card| text(card, "planState") == "pending");
     assert_eq!(picks(&card), "[1,0]");
     assert!(!kinds(&card)[1..].contains(&"user"), "{:?}", kinds(&card));
     assert!(!folder.read("log").contains("List: "));
     board.stop();
+}
+
+#[test]
+fn an_option_changed_in_a_decision_the_agent_had_settled_goes_with_the_answer() {
+    for title in ["redrawn early", "redrawn late"] {
+        let Bench { folder, board } = bench(&title.replace(' ', "-"));
+        let body = format!(r#"{{"title":"{title}","start":true}}"#);
+        let (_, made) = call(&board, &admin(), ("POST /api/cards", &body));
+        let id = text(&made, "id").to_string();
+        let last = |card: &Value| {
+            let mut items = list(card, "items").iter().rev();
+            let item = items.find(|item| text(item, "name") == "DrawScreen");
+            item.filter(|item| text(item, "call") == "d2").cloned()
+        };
+        let late = title.ends_with("late");
+        let card = until(&board, &id, |card| {
+            last(card).is_some() && (!late || asked(card, 5).is_some())
+        });
+        let input = last(&card).unwrap().get("input").cloned().unwrap();
+        assert_eq!(input.get("picks").unwrap().to_json(), "[0,null]");
+        let item = text(&last(&card).unwrap(), "id").to_string();
+        let route = format!("POST /api/cards/{id}/drawing");
+        for decision in [0, 1] {
+            let option = 1 - decision;
+            let body = format!(r#"{{"item":"{item}","decision":{decision},"option":{option}}}"#);
+            assert_eq!(call_of_nobody(&board, &operator(), (&route, &body)).0, 200);
+        }
+        folder.write("log.go", "");
+        replied(&folder, &[(5, r#"[["Tabs"],["List","Table"]]"#)]);
+        let card = until(&board, &id, |card| text(card, "planState") == "pending");
+        let input = last(&card).unwrap().get("input").cloned().unwrap();
+        assert_eq!(input.get("picks").unwrap().to_json(), "[1,0]");
+        board.stop();
+    }
 }
 
 #[test]
@@ -207,11 +247,7 @@ fn a_drawing_picked_in_part_before_its_question_comes_still_waits_for_the_rest()
     until(&board, &id, |card| text(card, "state") == "waiting");
     assert_eq!(status(&board, &id, 5), "pending");
     assert_eq!(picking(&board, &id, (1, 0)).0, 200);
-    waited(|| {
-        folder
-            .read("log")
-            .contains(r#""answers":[["By day"],["Tabs"]]"#)
-    });
+    replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
     board.stop();
 }
 
@@ -225,7 +261,7 @@ fn a_question_equal_to_the_drawing_s_own_and_asked_first_never_takes_its_place()
     assert_eq!(held(5), text(&drawn(&card), "id"));
     assert_eq!(picking(&board, &id, (0, 1)).0, 200);
     assert_eq!(picking(&board, &id, (1, 0)).0, 200);
-    waited(|| folder.read("log").contains(r#"[["By day"],["Tabs"]]"#));
+    replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
     assert_eq!(status(&board, &id, 5), "answered");
     assert_eq!(status(&board, &id, 4), "pending");
     board.stop();
@@ -262,7 +298,7 @@ fn words_typed_with_another_question_in_front_are_not_an_idea_for_the_drawing() 
     let early = r#"{"text":"hold the thought"}"#;
     assert_eq!(call_of_nobody(&board, &operator(), (&say, early)).0, 200);
     waited(|| folder.read("log").contains("hold the thought"));
-    assert!(!folder.read("log").contains(r#""answers":"#));
+    replied(&folder, &[]);
     let id = twofold(&board);
     let say = format!("POST /api/cards/{id}/message");
     let route = format!("POST /api/cards/{id}/answer");
@@ -270,10 +306,10 @@ fn words_typed_with_another_question_in_front_are_not_an_idea_for_the_drawing() 
     assert_eq!(call_of_nobody(&board, &approver(), (&route, body)).0, 200);
     let words = r#"{"text":"with photos"}"#;
     assert_eq!(call_of_nobody(&board, &operator(), (&say, words)).0, 200);
-    waited(|| {
-        let log = folder.read("log");
-        log.contains(r#""answers":[["with photos"],[]]"#)
-    });
+    replied(
+        &folder,
+        &[(6, r#"[["red"]]"#), (5, r#"[["with photos"],[]]"#)],
+    );
     board.stop();
 }
 
