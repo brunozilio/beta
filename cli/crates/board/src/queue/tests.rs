@@ -3,7 +3,7 @@ use crate::board::Asked;
 use crate::card::Card;
 use crate::people::Person;
 use crate::testing::{Folk, Scratch, environment, parsed};
-use crate::value::{list, text};
+use crate::value::{list, set, string, text};
 use crate::{Board, Opening};
 use access::Role;
 use json::Value;
@@ -307,8 +307,13 @@ fn a_question_that_opens_while_a_message_arrives_never_lets_it_past_the_queue() 
         });
         let missed = (0..20_000).filter(|_| {
             let placed = board.flow.placed(&id, Value::Null);
-            let emptied = |card: &mut Card| card.set(QUEUED, Value::Array(Vec::new()));
-            board.flow.store.edit(&id, emptied);
+            board.flow.store.edit(&id, |card: &mut Card| {
+                card.set(QUEUED, Value::Array(Vec::new()));
+                card.items_with(|items| {
+                    let asks = items.iter_mut().filter(|item| text(item, "kind") == "ask");
+                    asks.for_each(|ask| set(ask, "status", string("pending")));
+                });
+            });
             placed == Ok(Place::Straight)
         });
         let missed = missed.count();
@@ -316,6 +321,41 @@ fn a_question_that_opens_while_a_message_arrives_never_lets_it_past_the_queue() 
         missed
     });
     assert_eq!(missed, 0);
+    board.stop();
+}
+
+#[test]
+fn a_message_in_place_of_an_answer_is_never_shown_queued_with_the_question_still_open() {
+    let folder = Scratch::new("queue-shown");
+    let board = opened(&folder);
+    let id = task(&board);
+    asking(&board, &id);
+    let events = board.listeners.listen();
+    assert_eq!(say(&board, &ana(), &id, r#"{"text":"change it"}"#).0, 200);
+    let shown = events.try_iter().find(|card| !queued(card).is_empty());
+    let shown = shown.unwrap();
+    assert_eq!(text(&shown, "state"), "running", "nothing left to undo it");
+    assert!(told(&shown).contains(&("ask".to_string(), "expired".to_string())));
+    waited(|| folder.read("log").contains("interrupt"));
+    board.stop();
+}
+
+#[test]
+fn placing_a_message_that_goes_straight_shows_nothing_and_a_queued_one_is_shown() {
+    let folder = Scratch::new("queue-silent");
+    let board = opened(&folder);
+    let id = task(&board);
+    let touched = |state: &str| {
+        let aged = |card: &mut Card| {
+            card.say("state", state);
+            card.set("updatedAt", Value::Number(1.0));
+        };
+        board.flow.store.edit(&id, aged);
+        let place = board.flow.placed(&id, Value::Null).unwrap();
+        (place, board.flow.store.get(&id).unwrap().updated() > 1.0)
+    };
+    assert_eq!(touched("idle"), (Place::Straight, false));
+    assert_eq!(touched("running"), (Place::Last, true));
     board.stop();
 }
 

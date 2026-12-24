@@ -102,16 +102,29 @@ fn unasked(card: &mut Card) {
     card.say("state", "running");
 }
 
-fn add(card: &mut Card, made: Value) -> Result<(), String> {
-    let mut all = queue(card);
+fn room(card: &Card) -> Result<Vec<Value>, String> {
+    let all = queue(card);
     if all.len() >= MOST {
         return Err(format!(
             "{MOST} messages are already queued; send one now or wait for the agent"
         ));
     }
+    Ok(all)
+}
+
+fn add(card: &mut Card, made: Value) -> Result<(), String> {
+    let mut all = room(card)?;
     all.push(made);
     card.set(QUEUED, Value::Array(all));
     Ok(())
+}
+
+fn ahead(card: &mut Card, made: Value) {
+    unasked(card);
+    let mut all = queue(card);
+    all.insert(0, made);
+    card.set(QUEUED, Value::Array(all));
+    card.set(HELD, Value::Bool(false));
 }
 
 fn asks(card: &Card, alive: bool) -> bool {
@@ -196,7 +209,11 @@ impl Flow {
         self.runner.interrupt(id)
     }
 
-    fn interjected(&self, id: &str) {
+    fn interjected(&self, id: &str, words: &str) {
+        match commanded(words) {
+            true => rework::stopped(&self.store, id),
+            false => rework::resumed(&self.store, id),
+        }
         let line = message(vec![("type", string("interrupt"))]);
         if let Some(live) = self.runner.live().get(id) {
             live.write(line);
@@ -205,24 +222,27 @@ impl Flow {
 
     fn placed(&self, id: &str, made: Value) -> Result<Place, String> {
         let alive = self.runner.alive(id);
-        let placed = self.store.change(id, |card| {
+        let placed = self.store.edit(id, |card| {
             let place = place(card, alive);
             match place {
-                Place::Straight => Ok(place),
-                _ => add(card, made).map(|()| place),
+                Place::Straight => Ok(()),
+                Place::Answer => room(card).map(|_| ahead(card, made)),
+                Place::Last | Place::Behind => add(card, made),
             }
+            .map(|()| place)
         });
-        placed.unwrap_or_else(|| Err("no such task".to_string()))
+        let place = placed.unwrap_or_else(|| Err("no such task".to_string()))?;
+        if place != Place::Straight {
+            self.store.put(id);
+        }
+        Ok(place)
     }
 
     pub(crate) fn queues(&self, id: &str, said: Waiting) -> Result<(), String> {
         let _held = SENDING.lock().unwrap_or_else(PoisonError::into_inner);
-        let item = self.random.uuid();
-        match self.placed(id, entry(item.clone(), &said))? {
+        match self.placed(id, entry(self.random.uuid(), &said))? {
             Place::Straight => self.heard(id, (&said.text, said.images), &said.effort),
-            Place::Answer => {
-                self.goes_now(id, &item);
-            }
+            Place::Answer => self.interjected(id, &said.text),
             Place::Behind => {
                 self.goes_next(id);
             }
@@ -233,20 +253,12 @@ impl Flow {
 
     fn sent_now(&self, id: &str, item: &str) -> bool {
         let _held = SENDING.lock().unwrap_or_else(PoisonError::into_inner);
-        self.goes_now(id, item)
-    }
-
-    fn goes_now(&self, id: &str, item: &str) -> bool {
         let alive = self.runner.alive(id);
         let found = self.store.change(id, |card| {
             let found = taken(card, item)?;
             let running = card.is("state", "running") || asks(card, alive);
             if running {
-                unasked(card);
-                let mut all = queue(card);
-                all.insert(0, found.clone());
-                card.set(QUEUED, Value::Array(all));
-                card.set(HELD, Value::Bool(false));
+                ahead(card, found.clone());
             }
             Some((found, running))
         });
@@ -254,11 +266,7 @@ impl Flow {
             return false;
         };
         if running {
-            match commanded(text(&found, "text")) {
-                true => rework::stopped(&self.store, id),
-                false => rework::resumed(&self.store, id),
-            }
-            self.interjected(id);
+            self.interjected(id, text(&found, "text"));
             return true;
         }
         let found = waiting(&found);
