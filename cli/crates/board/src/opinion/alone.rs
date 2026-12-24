@@ -14,6 +14,9 @@ use crate::trouble::open;
 use crate::value::{list, text, whole};
 use json::Value;
 
+#[cfg(test)]
+mod tests;
+
 pub(super) fn ready(card: &Card) -> bool {
     let trees = tasks::trees_of(card);
     let mut pulls = trees.iter().filter_map(|tree| tree.get("pull"));
@@ -64,7 +67,8 @@ fn marks(card: &mut Card, owed: &Value, (seen, now): (&str, &str)) -> Option<Opt
 }
 
 fn starts(card: &mut Card, reading: &Reading, owed: &Value) -> Result<Value, bool> {
-    if reading.tries > 0 && (!answers(card, owed) || read(card)) {
+    let moved = told(card, PRINT) != text(owed, PRINT);
+    if reading.tries > 0 && (moved || !answers(card, owed) || read(card)) {
         return Err(true);
     }
     if !ready(card) || begun(card, reading).is_err() {
