@@ -50,11 +50,16 @@ pub fn unsealed(card: &mut Card, ask: &Value, seal: Option<Seal>) {
     });
 }
 
-pub(super) fn carried(card: &Card, ask: &Value, (at, option): (usize, usize)) -> bool {
+pub(super) fn carried(card: &Card, ask: &Value, (at, option): (usize, usize)) -> Option<bool> {
     let id = text(ask, "id");
-    let told = |item: &Value| text(item, "id") == id && text(item, "status") == "answered";
+    let mut items = card.items().iter();
+    let told = items.find(|item| text(item, "id") == id && text(item, "status") == "answered");
+    let Some(told) = told else {
+        return Some(false);
+    };
+    told.get("settled")?;
     let holds = |item: &Value| complete(item) && picks(item).get(at) == Some(&Some(option));
-    card.items().iter().any(told) && tied(card.items(), ask).is_some_and(holds)
+    Some(tied(card.items(), ask).is_some_and(holds))
 }
 
 pub(super) fn trades(card: &Card, ask: &Value, reply: &mut [(&'static str, Value)]) {

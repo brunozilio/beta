@@ -37,6 +37,11 @@ pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
     waiting.find(|item| asked.is_none_or(|asked| whole(item, "asked") == Some(asked)))
 }
 
+pub fn reserve(card: &mut Card, id: &str) -> bool {
+    let waits = |item: &Value| text(item, "id") == id && text(item, "status") == "pending";
+    card.items().iter().any(waits) && card.mark(id, "answered", None)
+}
+
 pub fn halted(card: &Card) -> bool {
     let waits = |item: &Value| text(item, "kind") == "ask" && text(item, "status") == "pending";
     let mut items = card.items().iter();

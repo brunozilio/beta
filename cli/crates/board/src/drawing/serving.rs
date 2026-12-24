@@ -1,7 +1,7 @@
 use super::keeping::{belongs, kept};
 use super::sealing::{carried, given};
 use super::{FILE, PICKED, Picked, aside, asking, latest, numbered, on, pick, unasked};
-use crate::asks::pending;
+use crate::asks::{pending, reserve};
 use crate::board::Board;
 use crate::card::Card;
 use crate::flow::Flow;
@@ -14,7 +14,11 @@ use crate::value::{holds, object, set, string, text, whole};
 use crate::web::asked;
 use access::Role;
 use json::Value;
+use std::thread;
+use std::time::{Duration, Instant};
 
+const PATIENCE: Duration = Duration::from_secs(2);
+const PAUSE: Duration = Duration::from_millis(5);
 const GONE: &str = "that drawing was already replaced or its plan is being built";
 
 fn in_front(card: &Card, item: &Value) -> bool {
@@ -35,6 +39,18 @@ impl Flow {
         let done = self.picks_sent(&Person::server(), card.id(), (asked, ""));
         let waits = |card: Card| pending(&card, Some(asked)).is_some();
         done.is_ok() || !self.card(card.id()).is_ok_and(waits)
+    }
+
+    pub(crate) fn confirmed(&self, id: &str, ask: &Value, chosen: (usize, usize)) -> bool {
+        let until = Instant::now() + PATIENCE;
+        loop {
+            let told = self.card(id).map(|card| carried(&card, ask, chosen));
+            match told {
+                Ok(Some(told)) => return told,
+                Ok(None) if Instant::now() < until => thread::sleep(PAUSE),
+                _ => return false,
+            }
+        }
     }
 
     fn picks_sent(&self, by: &Person, id: &str, (asked, words): (i64, &str)) -> Result<(), String> {
@@ -86,13 +102,13 @@ impl Board {
         if let Some(ask) = &ask {
             if self.flow.runner.alive(call.id) {
                 let done = self.replies(call, ask, "").or_else(|why| {
-                    let now = self.flow.card(call.id)?;
-                    carried(&now, ask, chosen).then_some(()).ok_or(why)
+                    let told = self.flow.confirmed(call.id, ask, chosen);
+                    told.then_some(()).ok_or(why)
                 });
                 return self.after(call, done);
             }
-            let marked = |card: &mut Card| card.mark(text(ask, "id"), "answered", None);
-            self.flow.store.edit(call.id, marked);
+            let reserved = |card: &mut Card| reserve(card, text(ask, "id"));
+            self.flow.store.edit(call.id, reserved);
         }
         self.repicked(call, &now, &picked)
     }

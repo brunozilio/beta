@@ -320,6 +320,30 @@ fn an_answer_the_board_gives_carries_a_pick_changed_since_it_read_the_card() {
 }
 
 #[test]
+fn a_pick_is_confirmed_only_once_the_answer_that_carries_it_has_left() {
+    for left in [true, false] {
+        let Bench { folder: _f, board } = bench(&format!("leaving-{left}"));
+        let id = asking(&board, "sketch");
+        repick(&board, &id, "[1,0]");
+        let ask = asked(&board.flow.card(&id).unwrap().0, 5).unwrap();
+        let item = text(&ask, "id");
+        let store = &board.flow.store;
+        store.edit(&id, |card| card.mark(item, "answered", None));
+        let told = std::thread::scope(|scope| {
+            let told = scope.spawn(|| board.flow.confirmed(&id, &ask, (0, 1)));
+            std::thread::sleep(std::time::Duration::from_millis(60));
+            store.edit(&id, |card| match left {
+                true => card.sign(item, vec![("settled", Value::Number(1.0))]),
+                false => assert!(card.mark(item, "expired", None)),
+            });
+            told.join().unwrap()
+        });
+        assert_eq!(told, left);
+        board.stop();
+    }
+}
+
+#[test]
 fn an_answer_that_comes_after_its_question_expired_is_refused_and_never_sent() {
     let Bench { folder, board } = bench("expired");
     let id = asking(&board, "sketch");

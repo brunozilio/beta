@@ -80,11 +80,13 @@ fn a_pick_counts_as_told_only_when_the_answer_sent_carries_it() {
         on(&mut now, "d", |item| pick(item, (0, 1)).unwrap()).unwrap();
         on(&mut now, "d", |item| pick(item, (2, 1)).unwrap()).unwrap();
         let ask = parsed(ASK);
-        assert!(!carried(&now, &ask, (0, 1)), "{body}");
+        assert_eq!(carried(&now, &ask, (0, 1)), Some(false), "{body}");
         let mut reply = crate::asks::answered(&ask, &parsed(body)).unwrap();
         assert!(now.mark("q", "answered", None));
         sealed(&mut now, &ask, &mut reply);
-        [(0, 1), (1, 0), (2, 1)].map(|chosen| carried(&now, &ask, chosen))
+        assert_eq!(carried(&now, &ask, (0, 1)), None, "{body}");
+        now.sign("q", vec![("settled", Value::Number(1.0))]);
+        [(0, 1), (1, 0), (2, 1)].map(|chosen| carried(&now, &ask, chosen).unwrap())
     };
     let same = r#"{"answers":[["By day"],["Bar"]]}"#;
     assert_eq!(whole(same), [true; 3]);

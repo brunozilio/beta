@@ -1,5 +1,5 @@
 use crate::asks::{
-    Answered, Comment, accepted, answered, changing, comments_of, listed, pending, quoted,
+    Answered, Comment, accepted, answered, changing, comments_of, listed, pending, quoted, reserve,
 };
 use crate::card::{Card, item, spoken};
 use crate::drawing::{self, OPEN};
@@ -177,10 +177,8 @@ impl Flow {
         if !given.choice.is_empty() {
             fields.push(("choice", string(&given.choice)));
         }
-        let waits = |each: &Value| text(each, "id") == item && text(each, "status") == "pending";
         let held = self.store.edit(id, |card| {
-            card.items().iter().any(waits).then(|| {
-                card.mark(item, "answered", None);
+            reserve(card, item).then(|| {
                 let seal = drawing::sealed(card, ask, &mut given);
                 card.sign(item, vec![("answer", string(&given.said))]);
                 seal
