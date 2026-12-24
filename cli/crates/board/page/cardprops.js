@@ -6,6 +6,7 @@ import { typing } from "./rail.js";
 import { t } from "./words.js";
 
 const openers = new WeakMap();
+const sending = new Map();
 
 function svg(markup, size, view, paint) {
   const span = document.createElement("span");
@@ -20,12 +21,21 @@ function glyph(level) {
 async function change(id, body, local, update) {
   const card = cardOf(id);
   if (!card) return;
+  const field = [id, ...Object.keys(body)].join(" ");
   const before = Object.fromEntries(Object.keys(local).map((key) => [key, card[key] ?? null]));
+  const asked = sending.get(field) || { open: 0, last: 0, accepted: 0, kept: before };
+  sending.set(field, asked);
+  asked.open += 1;
+  const turn = (asked.last += 1);
   Object.assign(card, local);
   update();
   const done = await attempt(() => api("PATCH", `/api/cards/${id}`, body));
-  if (done) return;
-  Object.assign(cardOf(id) || {}, before);
+  if (done && turn > asked.accepted) Object.assign(asked, { accepted: turn, kept: local });
+  asked.open -= 1;
+  if (asked.open) return;
+  sending.delete(field);
+  if (asked.accepted === asked.last) return;
+  Object.assign(cardOf(id) || {}, asked.kept);
   update();
 }
 

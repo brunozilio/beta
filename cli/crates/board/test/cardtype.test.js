@@ -109,8 +109,8 @@ test("a state that says more than working keeps its words", () => {
   drawn({ column: "review", opinion: { state: "running" } }, (tile) => assert.equal(tile.querySelector(".lead").textContent, "Reading the changes…"));
 });
 
-function chosen(name) {
-  state.cards = [card({ taskType: "task", taskTypeBy: "agent" })];
+function chosen(name, fresh = true) {
+  if (fresh) state.cards = [card({ taskType: "task", taskTypeBy: "agent" })];
   const seen = [];
   const update = () => seen.push([state.cards[0].taskType, state.cards[0].taskTypeBy]);
   const [type] = cardProps(state.cards[0], update);
@@ -140,4 +140,28 @@ test("a type the server refuses goes back to what it was", async () => {
     ["feature", "hand"],
     ["task", "agent"],
   ]);
+});
+
+test("of two types chosen in a row, the last one the server took stays, whatever order it answers in", async () => {
+  for (const [answered, kept] of [
+    [[[1, true], [0, false]], ["feature", "hand"]],
+    [[[0, false], [1, true]], ["feature", "hand"]],
+    [[[1, true], [0, true]], ["feature", "hand"]],
+    [[[0, true], [1, false]], ["bug", "hand"]],
+    [[[1, false], [0, true]], ["bug", "hand"]],
+    [[[0, false], [1, false]], ["task", "agent"]],
+    [[[1, false], [0, false]], ["task", "agent"]],
+  ]) {
+    const waiting = [];
+    globalThis.fetch = () => new Promise((done) => waiting.push((ok) => done({ ok, status: ok ? 200 : 500, headers: { get: () => null }, json: async () => ({}) })));
+    chosen("Bug");
+    chosen("Feature", false);
+    assert.equal(waiting.length, 2);
+    for (const [which, ok] of answered) {
+      waiting[which](ok);
+      await settle();
+      await settle();
+    }
+    assert.deepEqual([state.cards[0].taskType, state.cards[0].taskTypeBy], kept, JSON.stringify(answered));
+  }
 });
