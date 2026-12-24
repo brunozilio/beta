@@ -34,7 +34,7 @@ export function replace(element, ...children) {
 const SOFT = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
 
 export function toast(message, options = {}) {
-  const { error = false, action = null } = options === true ? { error: true } : options;
+  const { error = false, action = null, stays = false } = options === true ? { error: true } : options;
   let stack = document.querySelector(".toast-stack");
   if (!stack) {
     stack = h("div.toast-stack");
@@ -45,7 +45,7 @@ export function toast(message, options = {}) {
   const element = h(`div.toast${error ? ".error" : ""}`, { role: error ? "alert" : "status" }, h("span.toast-text", {}, text.charAt(0).toUpperCase() + text.slice(1)), button);
   stack.append(element);
   if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) element.animate?.([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 150, easing: SOFT });
-  const timer = setTimeout(gone, error ? 7000 : action ? 6000 : 3500);
+  const timer = stays ? 0 : setTimeout(gone, error ? 7000 : action ? 6000 : 3500);
   function gone() {
     clearTimeout(timer);
     if (!element.isConnected || element.classList.contains("leaving")) return;
@@ -53,6 +53,7 @@ export function toast(message, options = {}) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return element.remove();
     element.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(6px)" }], { duration: 150, easing: SOFT, fill: "forwards" }).finished.then(() => element.remove());
   }
+  return gone;
 }
 
 export function escape(text) {

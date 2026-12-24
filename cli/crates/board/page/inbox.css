@@ -157,7 +157,6 @@
 .in-actions .in-snooze .icon { width: 14px; height: 14px; }
 .in-actions [aria-busy="true"] { opacity: 1; color: var(--text); }
 .in-actions [aria-busy="true"]::after { content: ""; width: 12px; height: 12px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
-@keyframes spin { to { transform: rotate(1turn); } }
 .in-snooze { height: 34px; padding: 0 10px; color: var(--text-3); }
 
 @media (hover: hover) {

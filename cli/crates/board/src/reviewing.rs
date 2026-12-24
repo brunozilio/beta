@@ -60,7 +60,7 @@ impl Board {
     pub(crate) fn reviewed(&self, call: &Call, card: &Card) -> Told {
         let print = text(&call.body, PRINT);
         let ends = |card: &Card| holds(call.body.get("on")) && unopened(card);
-        let known = !ends(card) && print == told(card, PRINT);
+        let known = print == told(card, PRINT);
         let now = || crate::opinion::print(&tasks::changes(&self.flow.programs, card));
         if print.is_empty() || !gated(card) || (!known && print != now()) {
             return Err(refuse(409, MOVED));

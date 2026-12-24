@@ -11,24 +11,37 @@ import { agentBusy, moving, removeSure, removing, stops } from "./stopping.js";
 import { stageMark } from "./stages.js";
 import { t } from "./words.js";
 
+const LATE = 400;
+
+async function slowly(said, work) {
+  let gone = null;
+  const timer = setTimeout(() => (gone = toast(said, { stays: true })), LATE);
+  try {
+    return await work();
+  } finally {
+    clearTimeout(timer);
+    gone?.();
+  }
+}
+
 export async function startTask(id) {
   await briefSettled(id);
   if (!cardOf(id)?.model) return askModel(id, () => startTask(id));
-  await attempt(() => api("POST", `/api/cards/${id}/start`));
+  await slowly(t("Starting…"), () => attempt(() => api("POST", `/api/cards/${id}/start`)));
 }
 
 export async function done(id) {
-  await attempt(() => api("POST", `/api/cards/${id}/move`, moving(cardOf(id), "done")));
+  await slowly(t("Moving…"), () => attempt(() => api("POST", `/api/cards/${id}/move`, moving(cardOf(id), "done"))));
 }
 
 async function moveTask(id, column) {
   if (column === "planning" && cardOf(id)?.column === "backlog") return startTask(id);
-  await attempt(() => api("POST", `/api/cards/${id}/move`, moving(cardOf(id), column)));
+  await slowly(t("Moving…"), () => attempt(() => api("POST", `/api/cards/${id}/move`, moving(cardOf(id), column))));
 }
 
 async function remove(id) {
   const wanted = removing(cardOf(id));
-  if (await attempt(() => api("DELETE", `/api/cards/${id}`, wanted))) open({ name: "board" });
+  if (await slowly(t("Deleting…"), () => attempt(() => api("DELETE", `/api/cards/${id}`, wanted)))) open({ name: "board" });
 }
 
 export function taskActions(id, start = () => startTask(id)) {

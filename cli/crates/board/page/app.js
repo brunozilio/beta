@@ -13,6 +13,7 @@ import { bringDock, dockTyped, focusDock, hideDock, mountDock } from "./composer
 import { docOf } from "./diffs.js";
 import { brand, named } from "./brand.js";
 import { forgetDialogs } from "./dialogs.js";
+import { waited, watchPresses } from "./pressed.js";
 import { rightsOn } from "./rights.js";
 import { onPhone, PHONE, shortcut, wideAt, WIDE } from "./rail.js";
 import { commandField, openCommand } from "./command.js";
@@ -104,6 +105,7 @@ export async function api(method, path, body) {
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (method !== "GET") waited(sent);
   const response = await sent.finally(() => (asking -= 1)).catch(unreached);
   network.found();
   const data = await response.json().catch(() => ({}));
@@ -466,6 +468,7 @@ export async function respoken() {
 
 hideTip = watchTips(document.body);
 watchFocus();
+watchPresses(document);
 watchNewTab(document);
 let chorded = 0;
 

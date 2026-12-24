@@ -86,7 +86,15 @@ function beforeOpening(card) {
   return readingNow(card) ? "reading" : "review";
 }
 
+const going = new Set();
+
+export function goes(id, on) {
+  if (on) going.add(id);
+  else going.delete(id);
+}
+
 export function pullNext(card, read = null) {
+  if (going.has(card?.id)) return "opening";
   const pulls = pullsOf(card);
   const open = pulls.filter(isOpen);
   const missing = card.column === "review" && Boolean(card.gate?.failed);

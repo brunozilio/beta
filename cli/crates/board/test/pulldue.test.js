@@ -8,7 +8,7 @@ globalThis.localStorage = { getItem: () => null };
 const app = `data:text/javascript,${encodeURIComponent("export const calls = []; export const state = { cards: [], may: {}, people: [], docs: {} }; export const mayOn = () => state.may || {}; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const open = () => {}; export const api = (...asked) => { calls.push(asked); return new Promise(() => {}); }; export const attempt = (work) => work(); export const toast = () => {};")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { calls, state } = await import(app);
-const { pullNext } = await import("../page/pulls.js");
+const { goes, pullNext } = await import("../page/pulls.js");
 const { readyRow } = await import("../page/prrows.js");
 const { reachOf, stagesOf } = await import("../page/stages.js");
 const { taskActions } = await import("../page/taskmenu.js");
@@ -29,6 +29,14 @@ const built = (more = {}) => ({ id: "c", title: "Ship", column: "review", state:
 const failed = (more = {}) => built({ gate: { ...DONE, failed: "git push failed" }, ...more });
 const stage = (card) => stagesOf(card)[reachOf(card)];
 const steps = (card) => stage(card).steps.map((each) => [each.name, each.state]);
+
+test("the task says its pull request is opening from the press on, and what it was again if that is refused", () => {
+  goes("c", true);
+  assert.equal(pullNext(built()), "opening");
+  assert.equal(pullNext(built({ id: "other" })), "review");
+  goes("c", false);
+  assert.equal(pullNext(built()), "review");
+});
 
 test("work that is built waits in Review with no pull request, and only the end of the review opens one", () => {
   assert.equal(pullNext(built()), "review");
