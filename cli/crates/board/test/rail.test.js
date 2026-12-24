@@ -53,6 +53,34 @@ test("g and then a letter within a second goes to a place, and the letter alone 
   assert.equal(shortcut({ key: "i", target: { tagName: "INPUT" } }, 300), null);
 });
 
+const at = (tagName, { value, inside = [] } = {}) => ({ tagName, value, closest: (wanted) => (wanted.split(", ").some((each) => inside.includes(each)) ? {} : null) });
+const shifted = (key, target = at("DIV"), rest = {}) => shortcut({ key, shiftKey: true, target, ...rest });
+
+test("shift and a side arrow move to the task on that side", () => {
+  assert.equal(shifted("ArrowRight"), "task:next");
+  assert.equal(shifted("ArrowLeft"), "task:previous");
+  assert.equal(shortcut({ key: "ArrowRight", target: at("DIV") }), null);
+  assert.equal(shifted("ArrowUp"), null);
+  for (const held of ["metaKey", "ctrlKey", "altKey", "defaultPrevented"]) assert.equal(shifted("ArrowRight", at("DIV"), { [held]: true }), null, held);
+});
+
+test("shift and an arrow stay with a field, unless it is the composer with nothing written", () => {
+  assert.equal(shifted("ArrowLeft", at("TEXTAREA", { value: "", inside: [".composer"] })), "task:previous");
+  assert.equal(shifted("ArrowLeft", at("TEXTAREA", { value: "hi", inside: [".composer"] })), null);
+  assert.equal(shifted("ArrowLeft", at("INPUT", { value: "" })), null);
+  assert.equal(shifted("ArrowLeft", { isContentEditable: true }), null);
+});
+
+test("shift and an arrow stay with a menu, a border or a picker", () => {
+  for (const inside of [".sel", "[role='separator']", "[role='menu']", "[role='dialog']", "[role='radiogroup']"]) assert.equal(shifted("ArrowRight", at("BUTTON", { inside: [inside] })), null, inside);
+});
+
+test("shift and an arrow keep adjusting text selected on the page", (context) => {
+  globalThis.getSelection = () => ({ isCollapsed: false });
+  context.after(() => delete globalThis.getSelection);
+  assert.equal(shifted("ArrowRight"), null);
+});
+
 test("command or control and k open the command menu even while typing, unless something took the key", () => {
   const typed = { tagName: "TEXTAREA" };
   assert.equal(shortcut({ key: "k", metaKey: true, target: typed }), "command");

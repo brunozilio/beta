@@ -17,8 +17,12 @@ use crate::settings::{Jira, Settings};
 use crate::sharing::Sharing;
 use crate::showing::Showing;
 use crate::spaces::Spaces;
+use crate::spending::Shelf;
 use crate::store::{Listeners, Writer};
+use crate::supervising::Supervising;
 use crate::taskcalls::failed;
+use crate::updating::{Updating, held_back};
+use crate::usage::Usage;
 use access::People;
 use json::Value;
 use std::path::PathBuf;
@@ -40,6 +44,7 @@ pub struct Reply {
     pub status: u16,
     pub kind: &'static str,
     pub body: Vec<u8>,
+    pub lasting: bool,
 }
 
 #[derive(Default)]
@@ -54,6 +59,7 @@ pub struct Board {
     pub(crate) spaces: Spaces,
     pub(crate) accounts: Arc<Accounts>,
     pub(crate) mine: Arc<Mine>,
+    pub(crate) smalls: OnceLock<Value>,
     pub(crate) hub: Arc<Hub>,
     pub(crate) workspace: PathBuf,
     pub(crate) connected: Arc<Mutex<Connected>>,
@@ -65,6 +71,10 @@ pub struct Board {
     pub(crate) stopping: Mutex<Option<Sender<()>>>,
     pub(crate) company: OnceLock<Arc<dyn Company>>,
     pub(crate) ledger: Ledger,
+    pub(crate) shelf: Shelf,
+    pub(crate) usage: Arc<Usage>,
+    pub(crate) updating: Updating,
+    pub(crate) supervising: Supervising,
 }
 
 fn route(method: &str, path: &str) -> Option<(String, String)> {
@@ -119,14 +129,16 @@ impl Board {
 
     pub fn answer(&self, asked: &Asked, person: &Person) -> Reply {
         if !asked.path.starts_with("/api/") {
-            let (kind, bytes) = page(asked.path);
+            let page = page(asked.path);
             return Reply {
                 status: 200,
-                kind,
-                body: bytes.to_vec(),
+                kind: page.kind,
+                body: page.body.to_vec(),
+                lasting: page.lasting,
             };
         }
-        if let Some(reply) = self.pictured(asked, person) {
+        let kept = self.pictured(asked, person);
+        if let Some(reply) = kept.or_else(|| self.pieced(asked, person)) {
             return reply;
         }
         let (status, told) = match self.told(asked, person, Vec::new()) {
@@ -138,6 +150,7 @@ impl Board {
             status,
             kind: CONTENT,
             body: shown.to_json().into_bytes(),
+            lasting: false,
         }
     }
 
@@ -150,6 +163,7 @@ impl Board {
         let found = route(asked.method, asked.path);
         let found = found.filter(|(route, _)| catalog::holds(route));
         let (route, id) = found.ok_or_else(|| refuse(404, "no such route"))?;
+        held_back(self, &route)?;
         self.flow.roster.meet(person);
         let body = json::parse(&String::from_utf8_lossy(asked.body));
         let call = Call {
@@ -168,11 +182,11 @@ impl Board {
         };
         let act = acts::of(&call, card.as_ref());
         let outcome = match person.may(&route) {
-            true => {
+            true => self.claimed(&call).and_then(|()| {
                 self.acting(&call, card.as_ref());
                 self.flow.spoken(&call);
                 self.call(&call)
-            }
+            }),
             false => {
                 let why = "your role on this server does not allow that; ask whoever manages it";
                 Err(refuse(403, why))
@@ -211,6 +225,7 @@ impl Board {
         if stopping.take().is_none() {
             return;
         }
+        self.flow.lanes.close();
         self.flow.close_readers();
         self.flow.settled();
         self.flow.runner.stop();

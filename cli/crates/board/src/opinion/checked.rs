@@ -9,6 +9,8 @@ pub const FINDINGS: usize = 8;
 const GIVEN: usize = 200;
 const TITLE: usize = 90;
 const DETAIL: usize = 300;
+const DROPPED: usize = 8;
+const DROPPED_LENGTH: usize = 500;
 const ANSWER: usize = 200_000;
 const UNREAD: &str = "that model's answer could not be read; ask again or choose another model";
 
@@ -16,6 +18,28 @@ const UNREAD: &str = "that model's answer could not be read; ask again or choose
 pub struct Checked {
     pub findings: Vec<Value>,
     pub left: usize,
+    pub dropped: Vec<Value>,
+}
+
+impl Checked {
+    fn drops(&mut self, given: &Value) {
+        self.left += 1;
+        if self.dropped.len() < DROPPED {
+            self.dropped
+                .push(string(cut(&given.to_json(), DROPPED_LENGTH)));
+        }
+    }
+
+    pub fn join(&mut self, other: Checked) {
+        self.left += other.left;
+        self.dropped.extend(other.dropped);
+        self.dropped.truncate(DROPPED);
+        for one in other.findings {
+            if !self.findings.iter().any(|kept| same(kept, &one)) {
+                self.findings.push(one);
+            }
+        }
+    }
 }
 
 fn line(value: &Value, name: &str, longest: usize) -> String {
@@ -69,7 +93,7 @@ pub fn read(answer: &str, lines: &[Changed]) -> Result<Checked, String> {
         match finding(each, lines) {
             Some(one) if found.findings.iter().any(|kept| same(kept, &one)) => {}
             Some(one) if found.findings.len() < FINDINGS => found.findings.push(one),
-            _ => found.left += 1,
+            _ => found.drops(each),
         }
     }
     found.left += given.len().saturating_sub(GIVEN);

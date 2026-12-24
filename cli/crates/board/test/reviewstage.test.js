@@ -5,7 +5,7 @@ import { fakeDom } from "./fakedom.js";
 
 fakeDom();
 globalThis.localStorage = { getItem: () => null };
-const app = `data:text/javascript,${encodeURIComponent("export const state = { cards: [], may: {}, people: [], docs: {} }; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const open = () => {}; export const api = () => {}; export const attempt = () => {}; export const toast = () => {};")}`;
+const app = `data:text/javascript,${encodeURIComponent("export const state = { cards: [], may: {}, people: [], docs: {} }; export const mayOn = () => state.may || {}; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const open = () => {}; export const api = () => {}; export const attempt = () => {}; export const toast = () => {};")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { state } = await import(app);
 const { inReview, pullNext } = await import("../page/pulls.js");
@@ -46,9 +46,23 @@ test("a task delivered before this stays in Ship", () => {
   assert.equal(pullNext(older), "merge");
 });
 
+test("a task back in development after its merge shows nothing of the former delivery as done", () => {
+  const pulled = (id, event, more = {}) => ({ id, kind: "pull", event, ...more });
+  const former = [{ id: "v", kind: "verdict", approved: true }, pulled("o", "opened"), pulled("m", "merged"), pulled("d", "deployed", { environment: "production" }), { id: "u", kind: "user" }, { id: "b", kind: "note" }];
+  const back = (more = {}) => card({ column: "working", state: "running", lap: "b", pull: null, gate: { print: "p", done: "p" }, opinion: read(), items: former, ...more });
+  assert.equal(stage(back()).id, "build");
+  const [review, ship] = stagesOf(back()).slice(-2);
+  assert.deepEqual(review.steps.map((one) => [one.name, one.state]), [["Review clusters", "todo"]]);
+  assert.deepEqual(ship.steps.map((one) => [one.name, one.state]), [["Merge", "todo"]]);
+  const again = back({ column: "done", state: "idle", pull: { number: 8, state: "MERGED" }, items: [...former, pulled("o2", "opened"), pulled("m2", "merged")] });
+  assert.deepEqual(stagesOf(again).at(-1).steps.map((one) => [one.name, one.state, one.item]), [["Merge", "done", "m2"]]);
+});
+
 test("while a model reads the task is at work everywhere and waits on nobody", () => {
   const each = card({ opinion: { id: "o2", state: "running", model: "b:one" } });
   assert.deepEqual([viewOf(each, who).kind, viewOf(each, who).lead], ["work", "Reading the changes…"]);
+  const parted = { ...each, opinion: { ...each.opinion, part: 2, parts: 3 } };
+  assert.equal(viewOf(parted, who).lead, "Reading part 2 of 3…");
   assert.deepEqual(groupsOf([each], who).map((group) => group.id), ["work"]);
   assert.equal(toneOf(each, stage(each)), "work");
   assert.deepEqual(steps(each)[1], ["Second opinion", "work"]);
@@ -100,7 +114,7 @@ test("the task tells the reading and what it found in its stages and its timelin
   assert.deepEqual([alone.name, alone.brand], ["gpt-5.4", "openai"]);
   assert.equal(stepRow(alone).children[0].children.length, 3);
   assert.equal(readyRow(running).textContent, "Reading the changes…");
-  assert.equal(readyRow(card({ opinion: read({ findings: found("open") }) })).textContent, "1 finding");
+  assert.equal(readyRow(card({ opinion: read({ findings: found("open") }) })), null);
   assert.equal(readyRow(card()).textContent, "Changes ready");
 });
 

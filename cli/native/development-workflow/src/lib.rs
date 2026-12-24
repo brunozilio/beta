@@ -2,6 +2,7 @@ mod frozen;
 mod present;
 mod review_map;
 mod service_map;
+mod task_result;
 mod team;
 mod veracode;
 
@@ -15,6 +16,7 @@ pub use frozen::{Changed, Frozen};
 pub use present::Present;
 pub use review_map::ReviewMap;
 pub use service_map::ServiceMap;
+pub use task_result::TaskResult;
 pub use team::{AGENTS, SKILLS};
 pub use veracode::Veracode;
 
@@ -37,8 +39,14 @@ pub fn offer() -> Result<Offer, String> {
     offer.signers = vec![Arc::new(Veracode)];
     offer.skills = written::all(SKILLS, fill);
     offer.agents = written::all(AGENTS, fill);
-    offer.tools = vec![Arc::new(ServiceMap), Arc::new(Present), Arc::new(ReviewMap)];
+    offer.tools = vec![
+        Arc::new(ServiceMap),
+        Arc::new(Present),
+        Arc::new(ReviewMap),
+        Arc::new(TaskResult),
+    ];
     offer.hooks = frozen::hooks();
+    offer.hooks.extend(review_map::evidence::hooks());
     offer.models = vec![Model::new(REVIEW, REVIEWERS)];
     Ok(offer)
 }

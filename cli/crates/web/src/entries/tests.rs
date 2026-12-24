@@ -134,7 +134,7 @@ fn an_entry_of_the_version_before_stays_inside_and_renews_from_its_first_use() {
 }
 
 #[test]
-fn a_terminal_or_a_company_entry_of_the_version_before_keeps_its_own_end() {
+fn a_connection_or_a_company_entry_of_the_version_before_keeps_its_own_end() {
     let paper = Arc::new(Paper::default());
     for (mark, lasts) in [(Some("m".to_string()), 60 * 24 * HOUR), (None, 8 * HOUR)] {
         let mut before = Entries::kept_in(paper.clone());

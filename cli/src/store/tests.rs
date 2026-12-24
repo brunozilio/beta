@@ -22,6 +22,7 @@ pub(super) struct Fired<'a> {
     session: &'a str,
     root: &'a str,
     pub main: bool,
+    pub by: By<'a>,
 }
 
 impl<'a> Fired<'a> {
@@ -34,6 +35,7 @@ impl<'a> Fired<'a> {
             session,
             root,
             main: true,
+            by: By::Agent("main"),
         }
     }
 
@@ -48,7 +50,7 @@ impl<'a> Fired<'a> {
             turn: TurnRef::default(),
             thread: "main",
             main: self.main,
-            by: By::Agent("main"),
+            by: self.by,
             root: self.root,
             tools: &tools,
             core: &self.core,

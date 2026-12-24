@@ -7,7 +7,7 @@ use json::Value;
 
 use crate::files::{self, same};
 use crate::line;
-use crate::roles::{CLIENT_SIDE, DAEMON_SIDE, Role, is_nonce, nonce, proving, signed};
+use crate::roles::{CLIENT_SIDE, DAEMON_SIDE, control, is_nonce, nonce, proving, signed};
 use crate::value::{kind, object, string, text};
 
 const PROOF_WAIT: Duration = Duration::from_secs(3);
@@ -15,12 +15,12 @@ const LONGEST: usize = 4096;
 
 pub fn unproven() -> String {
     format!(
-        "the program on the remote daemon's port did not prove it holds this computer's remote secret: a daemon of an older build may still be running; end its process (`{name} daemon run`) and start {name} again",
+        "the program on the daemon's port did not prove it holds this computer's secret: a daemon of an older build may still be running; end its process (`{name} daemon run`) and start {name} again",
         name = sys::brand::name()
     )
 }
 
-pub fn proved(socket: &TcpStream, home: &Path, role: Role) -> Result<String, String> {
+pub fn proved(socket: &TcpStream, home: &Path) -> Result<String, String> {
     let secret = files::secret(home)?;
     let ours = nonce()?;
     let challenge = object(vec![
@@ -36,7 +36,7 @@ pub fn proved(socket: &TcpStream, home: &Path, role: Role) -> Result<String, Str
     if !holds || !is_nonce(theirs) {
         return Err(unproven());
     }
-    Ok(signed(&role.key(&secret), CLIENT_SIDE, &[theirs, &ours]))
+    Ok(signed(&control(&secret), CLIENT_SIDE, &[theirs, &ours]))
 }
 
 fn answered(socket: &TcpStream) -> Result<Value, String> {
@@ -55,7 +55,7 @@ fn answered(socket: &TcpStream) -> Result<Value, String> {
     }
     socket
         .set_read_timeout(None)
-        .map_err(|e| format!("cannot keep the remote link: {e}"))?;
+        .map_err(|e| format!("cannot keep the daemon link: {e}"))?;
     let text = String::from_utf8(read).map_err(|_| unproven())?;
     json::parse(text.trim()).map_err(|_| unproven())
 }

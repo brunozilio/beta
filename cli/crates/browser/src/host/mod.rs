@@ -91,9 +91,6 @@ pub fn drop_every_browser() {
 static OFFERED: AtomicBool = AtomicBool::new(false);
 
 pub fn start() {
-    if !crate::home::here().is_ok_and(|home| home.enabled()) {
-        return;
-    }
     OFFERED.store(true, Ordering::SeqCst);
     let _ = link();
 }

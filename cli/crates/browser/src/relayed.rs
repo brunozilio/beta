@@ -14,8 +14,12 @@ use crate::value::{is_true, list, set, text};
 const UPLOAD_LIMIT: u64 = 5 * 1024 * 1024;
 
 pub trait Elsewhere: Send + Sync {
-    fn takes(&self) -> bool {
-        true
+    fn instead(&self) -> bool {
+        false
+    }
+
+    fn apart(&self) -> Option<String> {
+        None
     }
 
     fn call(
@@ -23,7 +27,7 @@ pub trait Elsewhere: Send + Sync {
         name: &str,
         input: &Value,
         cancelled: &dyn Fn() -> bool,
-    ) -> Option<Result<Value, String>>;
+    ) -> Result<Value, String>;
 }
 
 static FALLBACK: OnceLock<Arc<dyn Elsewhere>> = OnceLock::new();
@@ -32,11 +36,15 @@ pub fn fall_back(to: Arc<dyn Elsewhere>) {
     let _ = FALLBACK.set(to);
 }
 
+pub fn offered() -> bool {
+    fallback().is_some()
+}
+
 pub(crate) fn fallback() -> Option<&'static Arc<dyn Elsewhere>> {
     FALLBACK.get()
 }
 
-pub fn prepared(root: &Path, name: &str, input: &Value) -> Result<Value, String> {
+fn prepared(root: &Path, name: &str, input: &Value) -> Result<Value, String> {
     match name {
         "file_upload" => files::attach(input, root, UPLOAD_LIMIT),
         "browser_batch" => {
@@ -65,6 +73,17 @@ pub fn prepared(root: &Path, name: &str, input: &Value) -> Result<Value, String>
     }
 }
 
+pub(crate) fn sent(
+    far: &dyn Elsewhere,
+    root: &Path,
+    (name, input): (&str, &Value),
+    cancelled: &dyn Fn() -> bool,
+) -> Result<Value, String> {
+    let given = prepared(root, name, input)?;
+    let answer = far.call(name, &given, cancelled)?;
+    Ok(settled(root, (name, input), answer))
+}
+
 fn keeps(name: &str, input: &Value) -> bool {
     match name {
         "computer" => is_true(input, "save_to_disk"),
@@ -76,15 +95,11 @@ fn keeps(name: &str, input: &Value) -> bool {
     }
 }
 
-pub fn settled(root: &Path, (name, input): (&str, &Value), answer: Value) -> Value {
+fn settled(root: &Path, (name, input): (&str, &Value), answer: Value) -> Value {
     match keeps(name, input) {
         true => files::save_images(answer, root),
         false => answer,
     }
-}
-
-pub fn ready(home: &Home) -> bool {
-    home.enabled() && !home.paused()
 }
 
 pub fn run(
@@ -92,9 +107,6 @@ pub fn run(
     (name, input): (&str, &Value),
     cancel: &AtomicBool,
 ) -> Result<Value, String> {
-    if home.paused() {
-        return Err("the browser is turned off on this computer".to_string());
-    }
     let session = Session {
         key: session_key(),
         link: host::host(home)?,

@@ -1,5 +1,5 @@
 import { h, replace } from "./dom.js";
-import { api, attempt, state, toast } from "./app.js";
+import { api, attempt, mayOn, state, toast } from "./app.js";
 import { offerLine, offerOf } from "./trust.js";
 import { language, t } from "./words.js";
 
@@ -9,7 +9,7 @@ function day(moment) {
 
 export function offerFor(ask, card, { busy = "", choose }) {
   const squad = state.projects.find((project) => project.id === card.project)?.name || "";
-  return offerLine(offerOf(ask, state.me.id, state.may), { squad, whole: state.may.manage, busy, choose });
+  return offerLine(offerOf(ask, state.me.id, mayOn(card)), { squad, whole: state.may.manage, busy, choose });
 }
 
 export function rulesField(project = "") {

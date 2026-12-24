@@ -28,22 +28,6 @@ pub fn trusted(config: &Value, root: &str) -> bool {
     })
 }
 
-pub fn trusting(config: &Value, root: &str) -> Value {
-    let root = root.trim_end_matches('/').to_string();
-    let mut folders = listed(config);
-    if !folders.contains(&root) {
-        folders.push(root);
-    }
-    let list = Value::Array(folders.into_iter().map(Value::String).collect());
-    let mut fields = match config {
-        Value::Object(fields) => fields.clone(),
-        _ => Vec::new(),
-    };
-    fields.retain(|(key, _)| key != TRUSTED);
-    fields.push((TRUSTED.to_string(), list));
-    Value::Object(fields)
-}
-
 fn listed(config: &Value) -> Vec<String> {
     let list = config.get(TRUSTED).and_then(Value::as_array);
     let texts = list.into_iter().flatten().filter_map(Value::as_str);

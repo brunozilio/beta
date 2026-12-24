@@ -4,6 +4,7 @@ use super::front::{Printer, text};
 use super::inbox::Inbox;
 use super::turn::{chosen, pinned, stop, summary, told, turn};
 use access::Permission;
+use builtin::store::whose;
 use commands::App;
 use json::Value;
 use remote::audit::By;
@@ -37,6 +38,7 @@ pub fn serve<W: Write + Send>(
 }
 
 fn talk<W: Write + Send>(app: &mut App, printer: &Printer<W>, asked: &Asked) -> Result<(), String> {
+    told_account(app, printer, asked);
     pinned(&mut app.session, &app.signins, asked)?;
     app.mode.set(chosen(&asked.mode)?);
     printer.follow(app.mode.index());
@@ -55,10 +57,7 @@ fn talk<W: Write + Send>(app: &mut App, printer: &Printer<W>, asked: &Asked) -> 
         handled(app, printer, asked, (&asked.prompt, None));
         told_model(app, printer, &mut running);
     }
-    while !app.leaving {
-        let Some(message) = inbox.as_ref().and_then(Inbox::next) else {
-            break;
-        };
+    while let Some(message) = inbox.as_ref().and_then(Inbox::next) {
         match message.mode.as_deref().map(chosen).transpose() {
             Ok(at) => {
                 at.into_iter().for_each(|at| app.mode.set(at));
@@ -77,6 +76,24 @@ fn talk<W: Write + Send>(app: &mut App, printer: &Printer<W>, asked: &Asked) -> 
         }
     }
     Ok(())
+}
+
+fn told_account<W: Write + Send>(app: &App, printer: &Printer<W>, asked: &Asked) {
+    let Some(model) = asked.model.as_deref() else {
+        return;
+    };
+    let provider = model.split(':').next().unwrap_or_default();
+    if app.signins.provider(provider).is_err() {
+        return;
+    }
+    let person = crate::app::machine::personal();
+    let place = (app.host.lent.files, app.host.home.as_str());
+    let from = match app.signins.check(model) {
+        Ok(()) => whose(place, person.as_ref(), model).map_or("", |source| source.name()),
+        Err(_) => "none",
+    };
+    let fields = vec![("provider", text(provider)), ("from", text(from))];
+    let _ = printer.event("account", fields);
 }
 
 fn told_model<W: Write + Send>(
@@ -124,7 +141,7 @@ fn handled<W: Write + Send>(
         (Err(why), _) => Err(why),
         (Ok(()), Some(agent)) if plain(line) => {
             let kept = app.kept();
-            let used = (app.host.clock, &kept);
+            let used = (app.host.clock, &kept, app.host.root.as_str());
             turn(&mut app.session, Some(agent), line, printer, used)
         }
         _ => handled_by_commands(app, printer, line),

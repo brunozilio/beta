@@ -66,12 +66,9 @@ fn a_hidden_secret_never_leaves_in_a_fetch_a_search_a_connector_or_an_address() 
 }
 
 #[test]
-fn a_hidden_secret_is_never_typed_into_another_application() {
-    let typed = format!(r#"{{"text":"{TOKEN}"}}"#);
-    assert!(blocked(knowing(), "type", &typed).is_some());
-    assert!(blocked(knowing(), "write_clipboard", &typed).is_some());
-    let batched = format!(r#"{{"actions":[{{"action":"type","text":"{TOKEN}"}}]}}"#);
-    assert!(blocked(knowing(), "computer_batch", &batched).is_some());
+fn a_hidden_secret_is_never_typed_on_the_screen_of_the_server() {
+    let typed = format!(r#"{{"actions":[{{"action":"type","text":"{TOKEN}"}}]}}"#);
+    assert!(blocked(knowing(), "Desktop", &typed).is_some());
 }
 
 #[test]

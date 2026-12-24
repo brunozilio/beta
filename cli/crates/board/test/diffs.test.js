@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
 
-const app = `data:text/javascript,${encodeURIComponent("export const state = { docs: {} }; export const api = (...asked) => globalThis.answer(...asked);")}`;
+const app = `data:text/javascript,${encodeURIComponent("export const state = { docs: {} }; export const mayOn = () => state.may || {}; export const api = (...asked) => globalThis.answer(...asked);")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { docOf, loadDiff } = await import("../page/diffs.js");
 

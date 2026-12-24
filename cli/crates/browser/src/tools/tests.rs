@@ -27,32 +27,6 @@ fn an_upload_inside_a_batch_declares_its_files_too() {
     assert_eq!(tool("browser_batch").paths(&input), vec!["/work/.env"]);
 }
 
-struct Sent(std::sync::Mutex<Option<Value>>);
-
-impl Elsewhere for Sent {
-    fn call(&self, _: &str, input: &Value, _: &dyn Fn() -> bool) -> Option<Result<Value, String>> {
-        *self.0.lock().unwrap() = Some(input.clone());
-        Some(Ok(Value::Null))
-    }
-}
-
-#[test]
-fn a_call_sent_elsewhere_carries_the_content_of_its_files() {
-    let root = std::env::temp_dir().join(format!("sent-{}", std::process::id()));
-    std::fs::create_dir_all(&root).unwrap();
-    std::fs::write(root.join("a.txt"), "hi").unwrap();
-    let path = root.join("a.txt").display().to_string();
-    let args = json::parse(&format!(r#"{{"paths":["{path}"]}}"#)).unwrap();
-    let far = Sent(Default::default());
-    sent(&far, &root, ("file_upload", &args), &|| false);
-    let told = far.0.lock().unwrap().clone().unwrap().to_json();
-    assert!(
-        told.contains("\"files\"") && told.contains("aGk="),
-        "{told}"
-    );
-    std::fs::remove_dir_all(&root).unwrap();
-}
-
 #[test]
 fn a_tool_that_uploads_nothing_declares_no_path() {
     let input = json::parse(r#"{"paths":["/work/.env"],"url":"https://example.com"}"#).unwrap();

@@ -34,7 +34,7 @@ export function replace(element, ...children) {
 const SOFT = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
 
 export function toast(message, options = {}) {
-  const { error = false, action = null } = options === true ? { error: true } : options;
+  const { error = false, action = null, stays = false } = options === true ? { error: true } : options;
   let stack = document.querySelector(".toast-stack");
   if (!stack) {
     stack = h("div.toast-stack");
@@ -44,7 +44,8 @@ export function toast(message, options = {}) {
   const button = action && h("button.toast-action", { type: "button", onclick: () => (gone(), action.run()) }, action.label);
   const element = h(`div.toast${error ? ".error" : ""}`, { role: error ? "alert" : "status" }, h("span.toast-text", {}, text.charAt(0).toUpperCase() + text.slice(1)), button);
   stack.append(element);
-  const timer = setTimeout(gone, error ? 7000 : action ? 6000 : 3500);
+  if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) element.animate?.([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 150, easing: SOFT });
+  const timer = stays ? 0 : setTimeout(gone, error ? 7000 : action ? 6000 : 3500);
   function gone() {
     clearTimeout(timer);
     if (!element.isConnected || element.classList.contains("leaving")) return;
@@ -52,6 +53,7 @@ export function toast(message, options = {}) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return element.remove();
     element.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(6px)" }], { duration: 150, easing: SOFT, fill: "forwards" }).finished.then(() => element.remove());
   }
+  return gone;
 }
 
 export function escape(text) {
@@ -60,6 +62,8 @@ export function escape(text) {
 
 const PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
+  chart: '<path d="M5.5 19v-6M12 19V5M18.5 19v-9"/>',
+  minus: '<path d="M5 12h14"/>',
   history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4h4"/><path d="M12 8v4.5l3 1.8"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   bookmark: '<path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1Z"/>',
@@ -71,6 +75,7 @@ const PATHS = {
   up: '<path d="m6 15 6-6 6 6"/>',
   right: '<path d="m9 6 6 6-6 6"/>',
   left: '<path d="m15 6-6 6 6 6"/>',
+  save: '<path d="M12 4.5v10.5M7.5 11l4.5 4.5 4.5-4.5M5 19.5h14"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   file: '<path d="M6.5 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5Z"/><path d="M13.5 3.5v4h4"/>',
   lines: '<path d="M4.5 7h15M4.5 12h15M4.5 17h10"/>',
@@ -104,6 +109,8 @@ const PATHS = {
   github: '<path fill="currentColor" stroke="none" transform="scale(1.5)" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/>',
   git: '<circle cx="12" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M12 8v8M13.4 7.4l3.2 3.2"/>',
   repo: '<path d="M6 4.5h11.5v13H7.5a1.5 1.5 0 0 0-1.5 1.5V4.5Z"/><path d="M6 19a1.5 1.5 0 0 0 1.5 1.5h10v-3"/>',
+  bell: '<path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 2 6 2 6h-15s2-1.5 2-6Z"/><path d="M10 19.2a2.2 2.2 0 0 0 4 0"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>',
   play: '<path d="M8 5.5v13l10-6.5Z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
   moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/>',

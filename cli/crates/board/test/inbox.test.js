@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { untilOf } from "../page/figures.js";
 import { progressOf, viewedOf } from "../page/inboxreview.js";
 import { parse } from "../page/patch.js";
 import { fingerprint } from "../page/reviewfiles.js";
-import { inboxOf, moved, responsible, snoozeUntil, waitsOf, waitsOn } from "../page/waiting.js";
+import { inboxOf, moved, nextOf, snoozeTimes, snoozeUntil, waitsOf, waitsOn } from "../page/waiting.js";
 
 const NOW = 1_800_000_000_000;
 const OPERATOR = { approve: true, drive: true, manage: false };
 const APPROVER = { approve: true, drive: false, manage: false };
 const VIEWER = { approve: false, drive: false, manage: false };
 
-const card = (more = {}) => ({ id: "c1", title: "Refund", column: "planning", state: "idle", items: [], pull: null, planState: "none", owner: { id: "ana" }, assignee: null, updatedAt: NOW - 5000, ...more });
+const card = (more = {}) => ({ id: "c1", title: "Refund", column: "planning", state: "idle", items: [], pull: null, planState: "none", owner: { id: "ana" }, updatedAt: NOW - 5000, ...more });
 const ask = (kind, more = {}) => ({ id: `i-${kind}`, kind: "ask", ask: kind, status: "pending", asked: 3, at: NOW - 1000, ...more });
 
 test("a pending question, permission, plan, open review and failure each wait with a key of their own", () => {
@@ -28,67 +29,84 @@ test("a pending question, permission, plan, open review and failure each wait wi
   assert.deepEqual(waitsOf(card()), []);
 });
 
-test("a task waits on its assignee, else its owner, else anyone; an approver sees every answer an approver may give", () => {
+test("a task waits on who created it alone, or on anyone who may when it is nobody's", () => {
   const question = card({ items: [ask("question")] });
   const [wait] = waitsOf(question);
-  assert.equal(responsible(question), "ana");
   assert.equal(waitsOn(question, wait, { me: "ana", may: OPERATOR }), true);
   assert.equal(waitsOn(question, wait, { me: "bia", may: OPERATOR }), false);
-  const given = { ...question, assignee: { id: "bia", name: "Bia" } };
-  assert.equal(waitsOn(given, wait, { me: "bia", may: OPERATOR }), true);
-  assert.equal(waitsOn(given, wait, { me: "ana", may: OPERATOR }), false);
-  assert.equal(waitsOn({ ...question, owner: null }, wait, { me: "cid", may: OPERATOR }), true);
-  assert.equal(waitsOn(question, wait, { me: "cid", may: APPROVER }), true);
+  assert.equal(waitsOn(question, wait, { me: "cid", may: APPROVER }), false);
+  assert.equal(waitsOn({ ...question, assignee: { id: "bia", name: "Bia" } }, wait, { me: "bia", may: OPERATOR }), false);
+  assert.equal(waitsOn({ ...question, owner: null }, wait, { me: "cid", may: APPROVER }), true);
   assert.equal(waitsOn(question, wait, { me: "ana", may: VIEWER }), false);
-  const failed = card({ state: "failed" });
+  assert.deepEqual(waitsOf(card({ state: "failed" })), []);
+  const failed = card({ state: "failed", items: [{ id: "e", kind: "error", text: "no" }] });
   const [broke] = waitsOf(failed);
   assert.equal(waitsOn(failed, broke, { me: "ana", may: OPERATOR }), true);
   assert.equal(waitsOn(failed, broke, { me: "ana", may: APPROVER }), false);
   assert.equal(waitsOn(failed, broke, { me: "", may: OPERATOR }), false);
+  assert.deepEqual(inboxOf([question], { me: "bia", may: OPERATOR, marks: { read: { [wait.key]: NOW }, snoozed: { [wait.key]: NOW + 1 } }, now: NOW }), { open: [], snoozed: [] });
 });
 
-test("a task assigned to the agent waits on its owner for questions, plans, review and failure", () => {
-  const agent = { id: "agent", name: "Beta" };
-  for (const shape of [{ items: [ask("question")] }, { state: "failed" }, { column: "review", pull: { state: "OPEN", number: 4 } }]) {
-    const given = card({ ...shape, assignee: agent });
-    const [wait] = waitsOf(given);
-    assert.equal(responsible(given), "ana");
-    assert.equal(waitsOn(given, wait, { me: "ana", may: OPERATOR }), true);
-    assert.equal(waitsOn(given, wait, { me: "bia", may: OPERATOR }), false);
-  }
-});
-
-test("the inbox shows what waits newest first, unread until read, and snoozed or recently settled items as done", () => {
+test("the inbox shows what waits newest first, unread until read, apart from what is snoozed, and nothing already settled", () => {
   const cards = [
     card({ id: "a", items: [ask("question", { at: NOW - 100 })] }),
     card({ id: "b", items: [ask("permission", { at: NOW - 50 })] }),
     card({ id: "c", state: "failed", items: [{ id: "e", kind: "error", text: "x", at: NOW - 10 }] }),
     card({ id: "d", planState: "accepted", items: [{ id: "p", kind: "plan" }] }),
     card({ id: "e", column: "done", pull: { number: 2, state: "MERGED" } }),
+    card({ id: "f", items: [ask("question", { at: NOW - 200 })] }),
   ];
   const marks = {
-    read: { "b:permission:i-permission": NOW - 1, "d:plan:p": NOW - 5, "e:review:2": NOW - 3, "gone:question:x": NOW, "d:plan:old": NOW - 8 * 24 * 3600 * 1000 },
-    snoozed: { "c:failed:e": NOW + 60_000 },
+    read: { "b:permission:i-permission": NOW - 1, "d:plan:p": NOW - 5, "e:review:2": NOW - 3, "gone:question:x": NOW },
+    snoozed: { "c:failed:e": NOW + 60_000, "f:question:i-question": NOW + 30_000, "e:review:2": NOW + 60_000 },
   };
   const shown = inboxOf(cards, { me: "ana", may: OPERATOR, marks, now: NOW });
   assert.deepEqual(shown.open.map((each) => [each.key, each.unread]), [
     ["b:permission:i-permission", false],
     ["a:question:i-question", true],
   ]);
-  assert.deepEqual(shown.done.map((each) => [each.key, each.done]), [
-    ["c:failed:e", "snoozed"],
-    ["e:review:2", "merged"],
-    ["d:plan:p", "accepted"],
+  assert.deepEqual(shown.snoozed.map((each) => [each.key, each.until]), [
+    ["f:question:i-question", NOW + 30_000],
+    ["c:failed:e", NOW + 60_000],
   ]);
+  const half = inboxOf(cards, { me: "ana", may: OPERATOR, marks, now: NOW + 30_000 });
+  assert.deepEqual([half.open.at(-1).key, half.snoozed.map((each) => each.key)], ["f:question:i-question", ["c:failed:e"]]);
   const woken = inboxOf(cards, { me: "ana", may: OPERATOR, marks, now: NOW + 60_000 });
-  assert.equal(woken.open[0].key, "c:failed:e");
-  assert.deepEqual(inboxOf(cards, { me: "ana", may: OPERATOR, marks: null, now: NOW }).open.length, 3);
+  assert.deepEqual([woken.open[0].key, woken.snoozed], ["c:failed:e", []]);
+  assert.equal(inboxOf(cards, { me: "ana", may: OPERATOR, marks: null, now: NOW }).open.length, 4);
+});
+
+test("what comes back says the hour today, tomorrow by its name and any later day by its date", () => {
+  const now = new Date(2026, 11, 31, 2);
+  const at = (...when) => untilOf(new Date(...when).getTime(), now);
+  assert.match(at(2026, 11, 31, 9), /^0?9:00/);
+  assert.match(at(2027, 0, 1, 9), /^tomorrow, 0?9:00/);
+  assert.match(at(2027, 0, 5, 9), /Tue.*Jan.*5.*0?9:00/);
+});
+
+test("the selection goes to the next item still waiting, else to the one before, else to the first or to none", () => {
+  const items = (...keys) => keys.map((key) => ({ key }));
+  const before = items("a", "b", "c", "d");
+  assert.equal(nextOf(before, items("a", "b", "c", "d"), "b"), "b");
+  assert.equal(nextOf(before, items("a", "c", "d"), "b"), "c");
+  assert.equal(nextOf(before, items("a", "d"), "b"), "d");
+  assert.equal(nextOf(before, items("new", "a", "b"), "d"), "b");
+  assert.equal(nextOf(before, items("new"), "b"), "new");
+  assert.equal(nextOf([], items("a", "b"), ""), "a");
+  assert.equal(nextOf(before, [], "b"), "");
 });
 
 test("snoozing lasts until the next morning at nine, today's when it is still night", () => {
   assert.equal(snoozeUntil(new Date(2026, 11, 18, 15, 30).getTime()), new Date(2026, 11, 19, 9).getTime());
   assert.equal(snoozeUntil(new Date(2026, 11, 31, 22).getTime()), new Date(2027, 0, 1, 9).getTime());
   assert.equal(snoozeUntil(new Date(2026, 11, 18, 2).getTime()), new Date(2026, 11, 18, 9).getTime());
+});
+
+test("an item is snoozed for an hour, until the afternoon only in the morning, or until tomorrow", () => {
+  const at = (hour) => snoozeTimes(new Date(2026, 11, 18, hour).getTime()).map((each) => each.id);
+  assert.deepEqual([at(9), at(12), at(20), at(3)], [["hour", "afternoon", "tomorrow"], ["hour", "tomorrow"], ["hour", "tomorrow"], ["hour", "tomorrow"]]);
+  const morning = snoozeTimes(new Date(2026, 11, 18, 9).getTime());
+  assert.deepEqual(morning.map((each) => each.until), [new Date(2026, 11, 18, 10).getTime(), new Date(2026, 11, 18, 14).getTime(), new Date(2026, 11, 19, 9).getTime()]);
 });
 
 test("j and k move through the list and stop at its ends", () => {
@@ -127,15 +145,4 @@ test("the files viewed are read from the browser under the task's id, and nothin
   assert.deepEqual(viewedOf("t1", storage), { "a.js": "p" });
   assert.deepEqual(viewedOf("t2", storage), {});
   assert.deepEqual(viewedOf("t3", storage), {});
-});
-
-test("a failure that is over says what is true now", () => {
-  const now = (more) => {
-    const cards = [card({ id: "f", items: [], ...more })];
-    return inboxOf(cards, { me: "ana", may: OPERATOR, marks: { read: { "f:failed:e": NOW - 1 } }, now: NOW }).done[0].done;
-  };
-  assert.equal(now({ state: "running" }), "recovered");
-  assert.equal(now({ column: "done", state: "idle", pull: { number: 1, state: "MERGED" } }), "merged");
-  assert.equal(now({ column: "review", state: "idle", pull: { number: 1, state: "CLOSED" } }), "closed");
-  assert.equal(now({ state: "idle" }), "fixed");
 });

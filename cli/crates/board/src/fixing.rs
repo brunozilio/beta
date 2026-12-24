@@ -3,6 +3,7 @@ use crate::card::Card;
 use crate::fixing::prompts::{repairing, resolving, was};
 use crate::flow::Flow;
 use crate::guarding::free;
+use crate::lanes;
 use crate::machine::now;
 use crate::queue::{QUEUED, Waiting};
 use crate::resuming::{asking, sent_back};
@@ -39,7 +40,7 @@ fn needed(card: &Card, bad: fn(&Value) -> bool) -> bool {
 
 fn waits(card: &Card) -> bool {
     let queued = list(&card.0, QUEUED);
-    queued.iter().any(|each| fix(text(each, "text")))
+    lanes::queued(card) || queued.iter().any(|each| fix(text(each, "text")))
 }
 
 pub fn fix(words: &str) -> bool {
@@ -124,20 +125,14 @@ impl Board {
         self.flow
             .store
             .change(call.id, |card| card.set(FIXING, marked));
+        let waiting = Waiting::of(words, card.text("effort"), call.person);
         if self.flow.runner.running(call.id) || (card.is("state", "waiting") && !sent_back) {
-            let waiting = Waiting {
-                text: words.to_string(),
-                images: Vec::new(),
-                effort: card.text("effort").to_string(),
-                by: call.person.clone(),
-            };
             if let Err(why) = self.flow.enqueue(call.id, &waiting) {
                 self.flow.mended(call.id);
                 return Err(refuse(400, &why));
             }
         } else {
-            let effort = card.text("effort");
-            self.flow.heard(call.id, (words, Vec::new()), effort);
+            self.flow.heard(call.id, waiting);
         }
         self.after(call, Ok(()))
     }

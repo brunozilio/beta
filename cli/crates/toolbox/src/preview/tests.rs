@@ -1,0 +1,36 @@
+use super::{LARGEST, checked};
+
+#[test]
+fn plain_markup_with_its_own_style_and_drawings_is_a_preview() {
+    let html = "<style>.a{color:red}</style><formula-like></formula-like><svg><path d='M0 0'/></svg><p>1 < 2</p>";
+    assert_eq!(checked(html), Ok(html));
+    assert!(checked("<p>the script of the base form</p>").is_ok());
+}
+
+#[test]
+fn what_could_run_load_send_or_leave_is_refused_by_name() {
+    for html in [
+        "<script>1</script>",
+        "<p><SCRIPT\nsrc=x>",
+        "<link rel=dns-prefetch href=//x>",
+        "<meta http-equiv=refresh content=0>",
+        "<base href=//x>",
+        "<iframe srcdoc=x>",
+        "<object data=x>",
+        "<embed src=x>",
+        "<form/action=//x>",
+        "<svg><script/>",
+        "<script",
+    ] {
+        let why = checked(html).unwrap_err();
+        assert!(why.contains("keep to plain HTML"), "{html}: {why}");
+    }
+}
+
+#[test]
+fn an_empty_or_a_huge_one_is_refused() {
+    assert!(checked(" \n").unwrap_err().contains("empty"));
+    assert!(checked(&"a".repeat(LARGEST)).is_ok());
+    let why = checked(&"a".repeat(LARGEST + 1)).unwrap_err();
+    assert!(why.contains("make it smaller"));
+}

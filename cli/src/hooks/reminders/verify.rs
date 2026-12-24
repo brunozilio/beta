@@ -6,7 +6,7 @@ use sdk::{Past, ToolCtx};
 use std::sync::Mutex;
 
 const CHANGES: [&str; 2] = ["Edit", "Write"];
-const RUNS: [&str; 1] = ["Bash"];
+const RUNS: [&str; 2] = ["Bash", toolbox::pieces::TOOL];
 
 const UNVERIFIED_CHANGE: &str = "You changed files and ran nothing after the last change. Run the relevant build or tests, or say plainly in your answer why you cannot.";
 

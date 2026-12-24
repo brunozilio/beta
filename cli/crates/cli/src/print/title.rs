@@ -6,21 +6,23 @@ use crate::app::startup::veil;
 use builtin::agents::choices::Choices;
 use builtin::hooks::language::{DEFAULT_LANGUAGE, LANGUAGE_KEY};
 use builtin::signin::Signins;
-use commands::side::Named;
+use commands::side;
 use harness::{Parts, Session};
 use json::Value;
 use std::io::{Read, Write};
 
 const TITLE: &str = "title";
+const PRIORITY: &str = "priority";
+const KIND: &str = "kind";
 
 pub fn asked(given: &[String]) -> Result<Option<Asked>, String> {
-    let Some((TITLE, rest)) = given
+    let Some((verb @ (TITLE | PRIORITY | KIND), rest)) = given
         .split_first()
         .map(|(verb, rest)| (verb.as_str(), rest))
     else {
         return Ok(None);
     };
-    let printed = ["-p", TITLE].map(str::to_string);
+    let printed = ["-p", verb].map(str::to_string);
     let asked = args::asked(&[&printed[..], rest].concat())?;
     Ok(asked.map(|asked| Asked {
         format: Format::Jsonl,
@@ -46,6 +48,9 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
         let brought = &loaded.brought;
         let choices = Choices::new(brought.tiers.clone()).with_roles(&brought.roles);
         let hidden = veil(host, &prepared.config).map(builtin::veil::hooks);
+        let person = crate::app::machine::personal();
+        let mut hooks = builtin::store::usage(&host.home, person.as_ref());
+        hooks.extend(hidden.unwrap_or_default());
         let parts = Parts {
             providers: signins.instances(loaded.providers)?,
             agents: builtin::agents::all(),
@@ -54,18 +59,27 @@ pub fn run(loaded: Loaded, asked: &Asked) -> Result<(), String> {
             models: Some(Box::new(choices)),
             agent_options: Vec::new(),
             agent_about: None,
-            hooks: hidden.unwrap_or_default(),
+            hooks,
         };
         let mut session = Session::open(parts, &host.core)?;
         pinned(&mut session, &signins, asked)?;
-        let named = commands::side::named(&mut session, &request, language(asked));
-        let named = named.unwrap_or_else(|why| {
+        let given = side::Asked::read(&request);
+        let verb = asked.prompt.as_str();
+        let answer = match verb {
+            PRIORITY => side::ranked(&mut session, &given),
+            KIND => side::sorted(&mut session, &given),
+            _ => side::named(&mut session, &given, language(asked)),
+        };
+        let answer = answer.unwrap_or_else(|why| {
             warn(&[why]);
-            Named::default()
+            String::new()
         });
-        let mut told = summary(&session, &named.title, 0, Vec::new());
-        if let Value::Object(fields) = &mut told {
-            fields.push(("priority".to_string(), text(&named.priority)));
+        let title = if verb == TITLE { &answer } else { "" };
+        let mut told = summary(&session, title, 0, Vec::new());
+        if let Value::Object(fields) = &mut told
+            && verb != TITLE
+        {
+            fields.push((verb.to_string(), text(&answer)));
         }
         writeln!(std::io::stdout(), "{}", told.to_json()).map_err(|error| error.to_string())
     })

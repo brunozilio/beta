@@ -10,7 +10,7 @@ mod plan;
 mod testing;
 mod told;
 
-pub use always::{Always, relayed_path, remember_relayed, scope};
+pub use always::{Always, scope};
 pub use contained::Contained;
 pub use judge::{Current, judge};
 use sdk::{Attempt, Decision};
@@ -30,8 +30,6 @@ pub const KEY: &str = "mode";
 pub trait Mode: Send + Sync {
     fn name(&self) -> &'static str;
 
-    fn footer(&self) -> &'static str;
-
     fn instructions(&self) -> &'static str {
         ""
     }
@@ -46,16 +44,12 @@ pub fn all() -> Vec<Box<dyn Mode>> {
     ]
 }
 
-pub fn listed() -> Vec<(&'static str, &'static str)> {
-    let all = all();
-    all.iter()
-        .map(|mode| (mode.name(), mode.footer()))
-        .collect()
+pub fn listed() -> Vec<&'static str> {
+    all().iter().map(|mode| mode.name()).collect()
 }
 
 pub fn named(name: &str) -> Result<usize, String> {
-    let all = all();
-    let names: Vec<&str> = all.iter().map(|mode| mode.name()).collect();
+    let names = listed();
     names.iter().position(|each| *each == name).ok_or_else(|| {
         format!(
             "there is no permission mode named {name}; use one of: {}",

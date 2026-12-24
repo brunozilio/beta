@@ -1,36 +1,49 @@
-import { h, icon, relative } from "./dom.js";
+import { queued } from "./lanes.js";
+import { ago, h, icon, relative } from "./dom.js";
 import { createStream } from "./stream.js";
 import { createAnswering } from "./answering.js";
 import { agentRows } from "./agentitems.js";
 import { agentView } from "./agentview.js";
-import { api, attempt, card as cardOf, open, state, toast } from "./app.js";
+import { api, attempt, card as cardOf, hopTask, mayOn, open, state, toast } from "./app.js";
 import { timeline } from "./timeline.js";
 import { asideOf, slideIn } from "./aside.js";
 import { createLive } from "./live.js";
 import { createPullBlock } from "./pullblock.js";
+import { said } from "./cardview.js";
+import { approvable, made } from "./made.js";
+import { createPiece } from "./piece.js";
 import { FIXES, fixNow } from "./pulls.js";
 import { askFix, openPull } from "./mergeway.js";
-import { createProgress } from "./taskprogress.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { pendingAsk } from "./asking.js";
 import { closeDialog, dialogCard, pendingDialog, pickByKey } from "./dialogs.js";
 import { taskStep } from "./nextstep.js";
+import { lacking } from "./lastmodels.js";
 import { steersItself, typing } from "./rail.js";
-import { BRIEF, anchorsOf, changed, momentOf, neighbours, reachOf, stagesOf } from "./stages.js";
+import { BRIEF, anchorsOf, changed, momentOf, reachOf, stagesOf } from "./stages.js";
 import { nodesByItem } from "./explored.js";
 import { retry } from "./inboxitem.js";
+import { escStop, stopTask } from "./halting.js";
+import { toFront } from "./waitline.js";
+import { drawingKey } from "./drawing.js";
 import { draftOn, judge, planOf, planWaits } from "./planbar.js";
 import { annotated } from "./plandoc.js";
+import { askModel } from "./askmodel.js";
+import { investigate } from "./investigating.js";
 import { focusDock } from "./composer.js";
 import { planKey } from "./dock.js";
-import { startTask, taskActions } from "./taskmenu.js";
+import { done, startTask, taskActions } from "./taskmenu.js";
 import { keepPlace } from "./pinned.js";
 import { covered, receipt, receiptOf } from "./receipt.js";
 import { parse } from "./patch.js";
 import { changedPlan } from "./planedit.js";
+import { partly } from "./tasksync.js";
 import { many, t } from "./words.js";
+import { inTalk } from "./sending.js";
 import { slot } from "./slots.js";
+import { findingActs } from "./findingacts.js";
+import { waitingOf } from "./opinion.js";
 import { jobOf } from "./apart.js";
 import { endPart, jobView, partKey } from "./apartview.js";
 import "./taskfill.js";
@@ -38,22 +51,34 @@ import "./taskfill.js";
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 const LOCK = 700;
 
-export function mountSession(root, id, pane) {
+export function mountSession(root, id, pane, tools) {
   const view = docOf(id);
   const editing = () => Boolean(draftOn(current())) && current().planState === "pending";
   const stream = createStream({ repaint: () => update(), editing, still: () => view.rewind, scrolled: () => spy() });
   const { scroller, inner, follow } = stream;
   const centre = h("section.task-centre", { tabindex: "-1", "aria-label": t("Conversation") }, scroller);
   const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, lines: linesOf(id) });
-  const progress = createProgress((item) => (pane.settle(), pick(item)));
+  const piece = createPiece({ id });
+  const approval = h("button.btn.primary.piece-approve", { type: "button", hidden: true, onclick: () => done(id) }, t("Approve"));
+  tools.append(approval);
   const pulled = createPullBlock({ id, read: () => pane.reading.counted(), onReview: () => pane.stage("review") });
   changes.element.append(pulled.element);
   root.append(centre, changes.sash, changes.element);
   changes.element.hidden = true;
   changes.sash.hidden = true;
-  pane.side({ edge: "end", element: changes.element, show: t("Show changes"), hide: t("Hide changes") });
+  pane.side({
+    edge: "end",
+    element: changes.element,
+    get show() {
+      return made(current()) ? t("Show result") : t("Show changes");
+    },
+    get hide() {
+      return made(current()) ? t("Hide result") : t("Hide changes");
+    },
+  });
 
   const current = () => cardOf(id);
+  const may = () => mayOn(current());
   let lock = 0;
   let received = "";
   let painted = false;
@@ -70,11 +95,21 @@ export function mountSession(root, id, pane) {
   }
 
   function startOf(card) {
-    if (!state.may.drive || card.column !== "backlog") return null;
+    if (!may().drive || card.column !== "backlog") return null;
     return { run: start, disabled: !card.project || card.state === "running" };
   }
 
+  function lack(card) {
+    const found = may().drive ? lacking(card, state) : null;
+    if (!found) return null;
+    const connects = found.kind === "account" && state.may.manage;
+    const connect = connects ? () => open({ name: "settings", id: "accounts", act: `connect:${found.provider}` }) : null;
+    return { ...found, connect, choose: () => askModel(id, again) };
+  }
+
   async function again() {
+    const needs = lack(current());
+    if (needs) return (needs.connect || needs.choose)();
     view.halted = false;
     if (await retry({ card: current() })) toast(t("Retrying"));
   }
@@ -134,9 +169,10 @@ export function mountSession(root, id, pane) {
     if (key === "j" || key === "k") return hopTask(key === "j" ? 1 : -1), true;
     if (key === "r" && !view.rewind && pane.stage("review")) return true;
     if (key === "Enter" && enter(card)) return true;
+    if (card && drawingKey(card, key, view.expanded)) return true;
     if (answers.menuOf(card) && !pendingDialog(card)) return answers.pressed(key, card);
     if (!card || !planWaits(card)) return false;
-    const wanted = planKey(key, state.may);
+    const wanted = planKey(key, may());
     if (wanted === "accept") judge(id, "accept");
     if (wanted === "keep") focusDock();
     return Boolean(wanted);
@@ -144,7 +180,7 @@ export function mountSession(root, id, pane) {
 
   function enter(card) {
     if (!card || document.activeElement?.closest?.("button, a, [role='tab']")) return false;
-    if (card.state === "failed" && state.may.drive && !view.halted && !pendingAsk(card) && !fixNow(card)) return again(), true;
+    if (card.state === "failed" && may().drive && !view.halted && !pendingAsk(card) && !fixNow(card)) return again(), true;
     const begin = !card.items.length && startOf(card);
     if (begin && !begin.disabled) return begin.run(), true;
     return false;
@@ -172,21 +208,22 @@ export function mountSession(root, id, pane) {
     if (dialog && pickByKey(event)) return;
     if (lettered(event)) return event.preventDefault();
     const asking = pendingAsk(current());
-    if (asking?.ask === "question" && event.key === "Escape" && !event.target.closest?.(".composer")) {
+    if (asking?.ask === "question" && !asking.drawing && event.key === "Escape" && !event.target.closest?.(".composer")) {
       event.preventDefault();
-      return answers.reply(asking.asked, { dismiss: true });
+      return answers.dismiss(asking.asked);
     }
     const card = current();
     const menu = answers.menuOf(card);
     if (event.key !== "Escape" || event.defaultPrevented || event.target.closest?.(".composer")) return;
-    if (menu && !typing(event.target) && state.may.approve) return (event.preventDefault(), answers.choose(menu, "no"));
+    if (menu && !typing(event.target) && may().approve) return (event.preventDefault(), answers.choose(menu, "no"));
     if (menu) return;
-    if (planWaits(card) && !typing(event.target) && state.may.approve) return draftOn(card) && changedPlan(draftOn(card)) ? undefined : judge(id, "dismiss");
-    if (card?.state === "running") attempt(() => api("POST", `/api/cards/${id}/stop`));
+    if (planWaits(card) && !typing(event.target) && may().approve) return draftOn(card) && changedPlan(draftOn(card)) ? undefined : judge(id, "dismiss");
+    if (may().drive && (card?.state === "running" || queued(card))) escStop(id);
   }
 
   function waiting(card) {
     const dialog = pendingDialog(card);
+    if (!may().approve && (dialog || pendingAsk(card))) return { key: "asked", lead: said(card) };
     if (dialog) return { key: `dialog-${dialog.asked}`, body: dialogCard(dialog, (body) => answerDialog(dialog, body)) };
     return answers.waiting(card);
   }
@@ -290,12 +327,6 @@ export function mountSession(root, id, pane) {
     pane.stages();
   }
 
-  function hopTask(by) {
-    const { prev, next } = neighbours(state, id);
-    const target = by < 0 ? prev : next;
-    if (target) pane.show(target.id);
-  }
-
   function toEnd() {
     if (scroller.hidden) return;
     follow.set(true);
@@ -306,19 +337,21 @@ export function mountSession(root, id, pane) {
   function paintNext(card) {
     const steps = {
       answer: { label: t("Answer|verb"), run: toEnd },
+      approve: { label: t("Approve"), run: () => done(id) },
       retry: { label: t("Retry"), run: again },
       start: { label: t("Plan|verb"), run: start },
-      reopen: { label: t("Try again"), run: ship },
+      reopen: { label: t("Try again|verb"), run: ship },
       review: { label: t("Review|verb"), run: () => pane.stage("review") },
       merge: { label: t("Merge"), run: () => pane.reveal("end") },
       conflict: { label: FIXES.conflict(), run: () => fix("conflict") },
       checks: { label: FIXES.checks(), run: () => fix("checks") },
     };
     const waits = Boolean(pendingAsk(card) || pendingDialog(card));
-    pane.next?.(steps[taskStep(card, { may: state.may, waiting: waits, halted: view.halted, reviewable: changed(card, view), read: pane.reading.counted() })]);
+    pane.next?.(steps[taskStep(card, { may: may(), waiting: waits, halted: view.halted, reviewable: changed(card, view), read: pane.reading.counted() })]);
   }
 
   async function ship() {
+    pane.reveal("end");
     adopt(await openPull(id));
     update();
   }
@@ -329,21 +362,31 @@ export function mountSession(root, id, pane) {
   }
 
   async function loadDiff(force = false) {
-    if (!current()?.worktree) return;
+    if (!current()?.worktree || made(current())) return;
     if (!(await fetchDiff(id, force))) return;
     paintChanges(current());
     settled = true;
     pane.stages();
   }
 
+  function paintApproval(card) {
+    approval.hidden = !(may().drive && approvable(card)) || !scroller.isConnected || state.view.look === "review";
+  }
+
+  function paintPiece(card) {
+    piece.update(card);
+    changes.update({ diff: view.diff, lead: piece.element, bare: true, wide: true });
+  }
+
   function paintChanges(card) {
     const summary = card ? slot("summary", { card }) : null;
     const shown = asideOf(card, view);
-    if (card?.worktree && view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
-    if (shown) {
-      progress.paint(card);
+    if (shown === "piece") settled = true;
+    if (card?.worktree && !made(card) && view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
+    if (shown === "piece") paintPiece(card);
+    else if (shown) {
       pulled.update();
-      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view) && !pulled.reviews(), lead: progress.element, foot: [summary].filter(Boolean), bare: shown !== "files", live: card.state === "running" });
+      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view) && !pulled.reviews(), foot: [summary].filter(Boolean), bare: shown !== "files", live: card.state === "running" });
     }
     if (changes.element.hidden === !shown) return;
     const show = () => {
@@ -361,16 +404,48 @@ export function mountSession(root, id, pane) {
     changes.show(relative(String(path || ""), ctx.root));
   }
 
-  function reviewFile(path) {
+  let acting = "";
+  async function act(name, work, told) {
+    if (acting) return;
+    acting = name;
+    paintStream(current());
+    const done = await attempt(work);
+    acting = "";
+    const said = done && told();
+    if (said) toast(said);
+    if (done?.id === id) Object.assign(current(), done);
+    update();
+  }
+
+  const found = findingActs({ id, act, count: () => waitingOf(current()?.opinion).length });
+  const finding = {
+    deps: (item) => {
+      const { threads, opinion, state: now } = current();
+      const own = new Set((item.findings || []).map((each) => each.thread));
+      return [JSON.stringify((threads || []).filter((each) => own.has(each.id))), opinion?.id === item.opinion, now === "running", acting, item.at ? ago(item.at) : ""];
+    },
+    of: (item, card) => ({
+      threads: card.threads || [],
+      latest: card.opinion?.id === item.opinion,
+      running: card.state === "running",
+      drive: Boolean(may().drive),
+      busy: Boolean(acting),
+      onFinding: found.run,
+      onAll: found.all,
+      onReveal: (each) => reviewFile(each.path, { node: `rv-thread-${each.thread || `finding:${each.id}`}`, at: `${each.side}:${each.line}` }),
+    }),
+  };
+
+  function reviewFile(path, place = {}) {
     if (!parse(view.diff || "").some((file) => file.path === path)) return toast(t("No changes left in this file"));
-    view.reviewing = path;
+    view.reviewing = { path, ...place };
     if (pane.stage("review")) return;
     delete view.reviewing;
     openFile(path);
   }
 
   function judged(card, nodes) {
-    if (!planWaits(card) || !state.may.drive) return;
+    if (!planWaits(card) || !may().drive) return;
     const plan = planOf(card);
     annotated(nodes.find((each) => each.dataset.item === `${plan?.id}:0`), view, release);
   }
@@ -478,15 +553,21 @@ export function mountSession(root, id, pane) {
     waiting,
     start: startOf,
     get retry() {
-      return state.may.drive ? again : null;
+      return may().drive ? again : null;
     },
+    get line() {
+      return may().drive ? { front: () => toFront(id), out: () => stopTask(id) } : null;
+    },
+    lack,
+    choose: () => askModel(id, again),
+    investigate: () => investigate(current()),
     halt: () => halt(),
     get halted() {
       return Boolean(view.halted);
     },
     get rewindTo() {
       const card = current();
-      return state.may.drive && card?.worktree && card.state !== "running" ? rewindTo : null;
+      return may().drive && !made(card) && card?.worktree && card.state !== "running" ? rewindTo : null;
     },
     get root() {
       return current()?.worktree || current()?.repo || "";
@@ -494,18 +575,17 @@ export function mountSession(root, id, pane) {
     expanded: view.expanded,
     ...stream.lent,
     people: () => state.people,
+    me: () => state.me,
+    unsent: inTalk,
     toggle: stream.toggles(view.expanded, () => paintStream(current(), true)),
     openAgent: (thread) => open({ name: "card", id, look: "activity", part: { kind: "agent", id: thread } }),
-    get openMemory() {
-      const { project } = current() || {};
-      return project && state.may.manage ? () => open({ name: "projects", id: project }) : null;
-    },
     openPlan: () => {
       const plan = planOf(current());
       if (plan) pick(plan.id);
     },
     openFile,
-    reviewFile,
+    reviewFile: (path) => reviewFile(path),
+    finding,
     review: () => pane.stage("review"),
     merge: () => pane.reveal("end"),
   };
@@ -513,7 +593,7 @@ export function mountSession(root, id, pane) {
   let lastState = "";
   function update() {
     const card = current();
-    if (!card) return;
+    if (partly(card)) return;
     const reach = reachOf(card);
     if (view.stage < 0 || (view.stage === view.reach && reach !== view.reach)) view.stage = reach;
     view.reach = reach;
@@ -524,11 +604,13 @@ export function mountSession(root, id, pane) {
     turnPart(card);
     paintStream(card);
     paintNext(card);
+    paintApproval(card);
     paintChanges(card);
   }
 
   function hide() {
     beside?.view.stop();
+    approval.hidden = true;
     live.stop();
     document.removeEventListener("keydown", onKey);
     window.removeEventListener("focus", fresh);
@@ -551,6 +633,8 @@ export function mountSession(root, id, pane) {
       beside?.view.destroy?.();
       stream.stop();
       changes.destroy();
+      piece.end();
+      approval.remove();
     },
   };
 }

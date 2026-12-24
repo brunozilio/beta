@@ -1,7 +1,9 @@
 mod acts;
 mod alone;
 mod checked;
+mod entire;
 mod findings;
+mod mending;
 mod prompts;
 mod reader;
 mod readers;
@@ -14,10 +16,9 @@ use crate::flow::Flow;
 use crate::machine::now;
 use crate::people::Person;
 use crate::routes::{Call, Refused, Told, refuse};
-use crate::tally;
 use crate::tasks;
 use crate::threads::changed;
-use crate::value::{cut, figure, holds, object, string, text, within};
+use crate::value::{cut, figure, holds, object, set, string, text, within};
 use encoding::sha256::sha256_hex;
 use json::Value;
 
@@ -25,6 +26,7 @@ pub use acts::of as act;
 pub use alone::cleared;
 pub use findings::followed;
 pub use readers::{Readers, ordered};
+use shown::Part;
 
 pub const ROUTES: [&str; 3] = [
     "POST /api/cards/:id/opinion",
@@ -32,7 +34,7 @@ pub const ROUTES: [&str; 3] = [
     "POST /api/cards/:id/finding",
 ];
 
-const KEY: &str = "opinion";
+pub const KEY: &str = "opinion";
 const DIGITS: usize = 16;
 const ERROR: usize = 400;
 const LEFT: &str = "The server stopped during the second opinion; ask again";
@@ -40,7 +42,6 @@ const LATE: &str = "the reading took too long; ask again or choose another model
 const BUSY: &str = "a second opinion is already being read; wait for it or stop it";
 const WORKING: &str = "wait for the agent to finish, then ask for a second opinion";
 const UNCHANGED: &str = "there are no changes to read yet";
-const HUGE: &str = "these changes are too big for a model to read; review them by hand";
 const UNKNOWN: &str = "choose one of the models offered for the second opinion";
 
 pub(crate) struct Reading {
@@ -49,8 +50,7 @@ pub(crate) struct Reading {
     by: Person,
     alone: bool,
     diff: String,
-    text: String,
-    skipped: Vec<String>,
+    parts: Vec<Part>,
 }
 
 pub fn print(diff: &str) -> String {
@@ -124,14 +124,15 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
             ("print", string(print(&reading.diff))),
             ("alone", Value::Bool(reading.alone)),
             ("former", former),
+            ("part", figure(1)),
+            ("parts", figure(reading.parts.len() as u64)),
         ]),
     );
     Ok(())
 }
 
 fn finished(reading: &Reading, found: checked::Checked, cost: f64) -> Value {
-    let skipped = reading.skipped.iter().map(string).collect();
-    object(vec![
+    let mut opinion = object(vec![
         ("id", string(&reading.id)),
         ("state", string("done")),
         ("model", string(&reading.model)),
@@ -139,18 +140,13 @@ fn finished(reading: &Reading, found: checked::Checked, cost: f64) -> Value {
         ("at", figure(now())),
         ("cost", Value::Number(cost)),
         ("print", string(print(&reading.diff))),
-        ("skipped", Value::Array(skipped)),
         ("left", figure(found.left as u64)),
         ("findings", Value::Array(found.findings)),
-    ])
-}
-
-fn cost(result: Option<&Value>) -> f64 {
-    let usage = result.and_then(|result| result.get("usage"));
-    let cost = usage.and_then(|usage| usage.get("cost"));
-    let cost = cost.and_then(Value::as_f64);
-    cost.filter(|cost| cost.is_finite() && *cost > 0.0)
-        .unwrap_or(0.0)
+    ]);
+    if !found.dropped.is_empty() {
+        set(&mut opinion, "dropped", Value::Array(found.dropped));
+    }
+    opinion
 }
 
 impl Flow {
@@ -160,10 +156,8 @@ impl Flow {
     }
 
     fn opined(&self, id: &str, reading: &Reading) {
-        let (answer, result) = self.read(id, reading);
         let lines = changed(&reading.diff);
-        let found = answer.and_then(|answer| checked::read(&answer, &lines));
-        let cost = cost(result.as_ref());
+        let (found, cost) = self.read_all(id, reading, &lines);
         let told = [
             ("model", reading.model.clone()),
             ("cost", format!("{cost:.4}")),
@@ -178,16 +172,24 @@ impl Flow {
             true => acts::READ,
             false => acts::UNREAD,
         };
+        let mut threads = Vec::new();
+        let closing = self.readers.closing();
         let current = self.store.change(id, |card| {
-            if let Some(result) = &result {
-                tally::kept(card, result);
-            }
             if !is_reading(card, &reading.id) {
                 return None;
             }
             match found {
-                Ok(found) => card.set(KEY, finished(reading, found, cost)),
-                Err(why) => failed(card, &why),
+                Ok(found) => {
+                    card.set(KEY, finished(reading, found, cost));
+                    if !closing {
+                        mending::told(card);
+                        threads = alone::mends(card, reading, &lines);
+                    }
+                }
+                Err(unread) => {
+                    failed(card, &unread.why);
+                    unread.kept(card);
+                }
             }
             Some(concluded(card))
         });
@@ -195,6 +197,9 @@ impl Flow {
             self.opening(id, claim);
             let told = told.each_ref().map(|(name, value)| (*name, value.as_str()));
             self.did(id, did, &told);
+            if !threads.is_empty() {
+                self.mended_alone(id, &threads);
+            }
         }
     }
 
@@ -233,7 +238,7 @@ impl Flow {
 
 impl Board {
     fn asked_opinion(&self, call: &Call, card: &Card) -> Told {
-        let offered = self.readers(card, call.person);
+        let offered = self.readers(card);
         let given = text(&call.body, "model");
         let model = match given {
             "" => offered.first(),
@@ -247,14 +252,9 @@ impl Board {
             "" => String::new(),
             _ => tasks::changes(&self.flow.programs, card),
         };
-        let shown = shown::shown(&diff);
-        if shown.text.is_empty() {
-            let why = if shown.skipped.is_empty() {
-                UNCHANGED
-            } else {
-                HUGE
-            };
-            return Err(refuse(400, why));
+        let parts = shown::parts(&diff);
+        if parts.is_empty() {
+            return Err(refuse(400, UNCHANGED));
         }
         let reading = Reading {
             id: item_id(),
@@ -262,8 +262,7 @@ impl Board {
             by: call.person.clone(),
             alone: false,
             diff,
-            text: shown.text,
-            skipped: shown.skipped,
+            parts,
         };
         let begun = self.flow.store.edit(call.id, |card| begun(card, &reading));
         begun.ok_or_else(|| refuse(404, "no such task"))??;

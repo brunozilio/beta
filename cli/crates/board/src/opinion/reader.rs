@@ -2,16 +2,18 @@ use crate::accounts::variable;
 use crate::dialogs::message;
 use crate::flow::Flow;
 use crate::opinion::Reading;
-use crate::opinion::prompts::asking;
 use crate::reading::{followed, started};
 use crate::speaking;
+use crate::tiers::{self, REVIEW};
 use crate::value::{object, said, string, text};
 use json::Value;
 use std::process::Command;
+use std::time::Duration;
 
 const AGENT: &str = "quality_reviewer";
-const MODEL: &str = "review_model";
+const ANSWER: &str = "answer_after";
 const MODE: &str = "plan";
+const READS: Duration = Duration::from_secs(10 * 60);
 const SILENT: &str = "that model gave no answer; ask again or choose another model";
 
 fn fatal(last: &str) -> Option<&str> {
@@ -48,6 +50,7 @@ impl Heard {
 
 impl Flow {
     fn reader(&self, id: &str, reading: &Reading) -> Result<Command, String> {
+        let card = self.card(id)?;
         let program = self.runner.program().to_string_lossy();
         let mut command = self.programs.command(&program);
         command
@@ -55,12 +58,14 @@ impl Flow {
             .args(["--output-format", "jsonl", "--input-format", "jsonl"])
             .args(["--permission-mode", MODE])
             .args(["--model", &reading.model])
-            .args(["--setting", &format!("{MODEL}={}", reading.model)])
+            .args(["--setting", &format!("{ANSWER}={}", READS.as_secs())])
             .args(["--by", &object(reading.by.by()).to_json()])
-            .current_dir(self.card(id)?.text("worktree"));
-        let spoken = speaking::setting(&self.card(id)?);
-        let spoken = spoken.iter().flat_map(|setting| ["--setting", setting]);
-        command.args(spoken);
+            .current_dir(card.text("worktree"));
+        let effort = card.0.get("tiers");
+        let effort = effort.map_or("", |own| tiers::part(own, REVIEW, "effort"));
+        let mut settings = tiers::settings(REVIEW, (&reading.model, effort));
+        settings.extend(speaking::setting(&card));
+        command.args(settings.iter().flat_map(|setting| ["--setting", setting]));
         let lent = self.lent_for(id)?;
         command.envs(lent.map(|lent| (variable(), lent)));
         Ok(command)
@@ -70,10 +75,10 @@ impl Flow {
         &self,
         id: &str,
         reading: &Reading,
+        words: Result<String, String>,
     ) -> (Result<String, String>, Option<Value>) {
         let asked = || {
-            let shown = (reading.text.as_str(), reading.skipped.as_slice());
-            let words = asking(&self.card(id)?, shown, &self.random.uuid());
+            let words = words?;
             Ok::<_, String>((started(self.reader(id, reading)?)?, words))
         };
         let (started, words) = match asked() {

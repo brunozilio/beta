@@ -163,25 +163,19 @@ fn nobody_approves_from_another_page_or_without_choosing_anything() {
 }
 
 #[test]
-fn a_terminal_signs_in_the_same_way_and_only_from_its_own_computer() {
+fn a_worker_s_sign_in_calls_no_tool_and_ends_when_it_is_disconnected() {
     let server = site_with(Some(board()), None);
-    let (client, cookie) = (registered(&server), entered(&server, "bia"));
-    let ask = |client: &str, redirect: &str| {
-        let wanted = query(client).replace(REDIRECT, redirect);
-        let head = format!(
-            "POST /api/oauth/approve HTTP/1.1\r\nOrigin: http://localhost\r\nCookie: {cookie}"
-        );
-        let given = format!(r#"{{"query":"{wanted}&scope=terminal","scopes":"terminal"}}"#);
-        asked(&server, &head, &given)
+    let (client, cookie) = (registered(&server), entered(&server, "ana"));
+    let head =
+        format!("POST /api/oauth/approve HTTP/1.1\r\nOrigin: http://localhost\r\nCookie: {cookie}");
+    let given = |scopes: &str| {
+        let query = format!("{}&scope=worker", query(&client));
+        format!(r#"{{"query":"{query}","scopes":"{scopes}"}}"#)
     };
-    let code = code(&ask(&client, REDIRECT));
+    assert!(asked(&server, &head, &given("see")).starts_with("HTTP/1.1 400"));
+    let code = code(&asked(&server, &head, &given("worker")));
     let tokens = body(&exchange(&server, &client, (&code, VERIFIER)));
-    assert!(tokens.get("refresh_token").is_none());
-    let token = text(&tokens, "access_token");
-    let site = format!("GET /api/me HTTP/1.1\r\nCookie: entry={token}");
-    assert!(asked(&server, &site, "").contains(r#""name":"bia""#));
-    let far = r#"{"client_name":"Far","redirect_uris":["https://far.test/cb"]}"#;
-    let far = text(&body(&posted(&server, "/oauth/register", far)), "client_id");
-    assert!(ask(&far, "https%3A%2F%2Ffar.test%2Fcb").starts_with("HTTP/1.1 400"));
+    assert_eq!(text(&tokens, "scope"), "worker offline_access");
+    assert!(mcp(&server, &text(&tokens, "access_token"), CALL).starts_with("HTTP/1.1 401"));
     server.stop();
 }

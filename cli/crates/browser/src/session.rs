@@ -11,6 +11,8 @@ use crate::hub::{BrowserInfo, Resolved, no_browser};
 use crate::value::{is_true, object, string, take, text, text_result};
 use crate::{batch, files, find, relayed, spec};
 
+mod server;
+
 pub type Ask = Arc<dyn Fn(&str, &str) -> Option<String> + Send + Sync>;
 
 pub const CALL_WAIT: Duration = Duration::from_secs(150);
@@ -36,6 +38,10 @@ impl Session<'_> {
         if let Some(answer) = self.fallen_back(name, input) {
             return answer.unwrap_or_else(|message| text_result(message, true));
         }
+        self.own(name, input)
+    }
+
+    fn own(&self, name: &str, input: &Value) -> Value {
         match name {
             "browser_batch" => batch::run(self, input),
             _ => self.dispatch(name, input, true),
@@ -43,9 +49,25 @@ impl Session<'_> {
     }
 
     fn fallen_back(&self, name: &str, input: &Value) -> Option<Result<Value, String>> {
-        let far = relayed::fallback().filter(|_| !self.relayed)?;
         static ALONE: AtomicBool = AtomicBool::new(false);
-        self.through((far.as_ref(), &ALONE), name, input)
+        static CHOSEN: AtomicBool = AtomicBool::new(false);
+        let far = relayed::fallback().filter(|_| !self.relayed)?;
+        let cancelled = || self.cancel.load(Ordering::SeqCst);
+        if let Some(answer) = server::chosen((&CHOSEN, far.as_ref()), name, input) {
+            return Some(Ok(answer));
+        }
+        if CHOSEN.load(Ordering::SeqCst) && !server::CHOOSING.contains(&name) {
+            let call = (name, input);
+            return Some(relayed::sent(far.as_ref(), self.root, call, &cancelled));
+        }
+        let answer = self.through((far.as_ref(), &ALONE), name, input);
+        answer.or_else(|| {
+            Some(Ok(server::told(
+                &CHOSEN,
+                (name, input),
+                self.own(name, input),
+            )))
+        })
     }
 
     fn settled_on(&self, alone: &AtomicBool) -> Result<Resolved, String> {
@@ -81,16 +103,10 @@ impl Session<'_> {
     ) -> Option<Result<Value, String>> {
         let cancelled = || self.cancel.load(Ordering::SeqCst);
         match self.settled_on(alone) {
-            Ok(Resolved::NoneConnected) if !cancelled() => {}
-            Err(_) if !cancelled() => {}
+            Ok(Resolved::NoneConnected) | Err(_) if !cancelled() => {}
             _ => return None,
         }
-        let sent = match relayed::prepared(self.root, name, input) {
-            Ok(sent) => sent,
-            Err(problem) => return Some(Err(problem)),
-        };
-        let answered = far.call(name, &sent, &cancelled)?;
-        Some(answered.map(|answer| relayed::settled(self.root, (name, input), answer)))
+        Some(relayed::sent(far, self.root, (name, input), &cancelled))
     }
 
     pub fn dispatch(&self, name: &str, input: &Value, standalone: bool) -> Value {

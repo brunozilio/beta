@@ -14,4 +14,6 @@ fn runs_on_the_explore_model_with_the_small_effort_and_asks_for_the_breadth() {
     assert_eq!(Explore.model(), Some("explore"));
     assert_eq!(Explore.effort(), None);
     assert!(Explore.description().contains("very thorough"));
+    assert!(Explore.description().contains("takes several searches"));
+    assert!(Explore.description().contains("not when one Grep"));
 }

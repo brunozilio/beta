@@ -19,6 +19,11 @@ const MEMBERS: Field = may(
 const JIRA: Field = may("jira", Kind::Text, "The key of its Jira space");
 const CONFLUENCE: Field = may("confluence", Kind::Text, "The key of its Confluence space");
 const ZEPHYR: Field = may("zephyr", Kind::Text, "The key of its Zephyr project");
+const LIMIT: Field = may(
+    "limit",
+    Kind::Whole,
+    "What it means to spend in a month, in whole US dollars, or 0 for no limit; it only warns",
+);
 
 pub const ALL: &[Action] = &[
     tool(
@@ -34,6 +39,7 @@ pub const ALL: &[Action] = &[
             JIRA,
             CONFLUENCE,
             ZEPHYR,
+            LIMIT,
         ],
     ),
     tool(
@@ -50,6 +56,21 @@ pub const ALL: &[Action] = &[
             JIRA,
             CONFLUENCE,
             ZEPHYR,
+            LIMIT,
+        ],
+    ),
+    tool(
+        "GET /api/projects/:id/spent",
+        "get_squad_spending",
+        READS,
+        "Read what a squad spent since a moment, its monthly limit and, for an administrator, who spent it.",
+        &[
+            SQUAD,
+            query(
+                "since",
+                Kind::Whole,
+                "Milliseconds since 1970, the start of the month",
+            ),
         ],
     ),
     tool(
@@ -58,6 +79,95 @@ pub const ALL: &[Action] = &[
         ENDS,
         "Delete a squad that has no open task.",
         &[SQUAD],
+    ),
+    tool(
+        "GET /api/server",
+        "get_server",
+        READS,
+        "Read how many tasks may plan and build at the same time, how many do, whether the queue of each is paused and whether tasks resume after a restart.",
+        &[],
+    ),
+    tool(
+        "GET /api/server/usage",
+        "get_server_usage",
+        READS,
+        "Read the memory, processor and disk the server uses, and what each task and container takes.",
+        &[],
+    ),
+    tool(
+        "GET /api/server/findings",
+        "get_findings",
+        READS,
+        "Read what the server noticed by itself in the tasks: failures, conflicts, reviews with points left out, tests that fail in several tasks, long waits and high costs, the open ones first.",
+        &[],
+    ),
+    tool(
+        "PUT /api/server",
+        "set_task_limit",
+        SETS,
+        "Change how many tasks may plan or build at the same time on this server.",
+        &[
+            must("lane", Kind::Pick(&["planning", "working"]), "Which limit"),
+            must("limit", Kind::Whole, "From 1 to 8, or 0 for no limit"),
+        ],
+    ),
+    apart(
+        "GET /api/server/updating",
+        "Read by the page while the server updates, to know when it is back",
+    ),
+    tool(
+        "GET /api/server/version",
+        "get_server_version",
+        READS,
+        "Read which version the server runs, whether a newer one is out and when it updates by itself.",
+        &[],
+    ),
+    tool(
+        "PUT /api/server/version",
+        "set_server_updates",
+        SETS,
+        "Say whether the server updates by itself, and when.",
+        &[
+            must("on", Kind::Flag, "Whether it updates by itself"),
+            may(
+                "when",
+                Kind::Pick(&["idle", "night"]),
+                "With no task running, or from 3 to 5 in the morning",
+            ),
+            may(
+                "offset",
+                Kind::Whole,
+                "Minutes from the local time to UTC, for the night",
+            ),
+        ],
+    ),
+    tool(
+        "POST /api/server/update",
+        "update_server",
+        SETS,
+        "Update the server to the latest version once what runs finishes; nobody can change anything meanwhile.",
+        &[],
+    ),
+    tool(
+        "POST /api/server/update/now",
+        "hurry_server_update",
+        SETS,
+        "Stop waiting for the tasks and update now; the ones cut carry on after it.",
+        &[],
+    ),
+    tool(
+        "DELETE /api/server/update",
+        "cancel_server_update",
+        (Group::Manage, Effect::Destroys),
+        "Cancel the update that is waiting for the tasks to finish.",
+        &[],
+    ),
+    tool(
+        "PUT /api/server/restart",
+        "set_task_recovery",
+        SETS,
+        "Say whether tasks cut by a restart of the server carry on by themselves.",
+        &[must("resume", Kind::Flag, "Whether they carry on")],
     ),
     tool(
         "GET /api/people",
@@ -94,9 +204,8 @@ pub const ALL: &[Action] = &[
         SETS,
         "Change what people may connect of their own on this server.",
         &[
-            may("providers", Kind::Flag, "Their own AI providers"),
             may("tools", Kind::Flag, "Their own services"),
-            may("shared", Kind::Flag, "The server's accounts"),
+            may("shared", Kind::Flag, "The server's services"),
         ],
     ),
     tool(

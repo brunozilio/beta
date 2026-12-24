@@ -1,4 +1,6 @@
-import { ago, h, split, relative } from "./dom.js";
+import { frontable, placeSaid, queued } from "./lanes.js";
+import { ago, h, icon, split, relative } from "./dom.js";
+import { made as makes } from "./made.js";
 import { markdown, languageOf } from "./md.js";
 import { jobOf } from "./apart.js";
 import { jobKey, jobsOf, knownBy, printedExit } from "./background.js";
@@ -7,31 +9,40 @@ import { askedDetail, askedRow, commandLine } from "./asking.js";
 import { consoleOutput } from "./dialogs.js";
 import { codeCard, copyButton, delta, diffBlock, moreBar } from "./diffblock.js";
 import { commentList } from "./comments.js";
-import { changeKept, editCard, flip, isEdit, isOpen, memoryFile, openByItself, pathOf, planFile } from "./edits.js";
+import { changeKept, editCard, flip, isEdit, isOpen, openByItself, pathOf, planFile } from "./edits.js";
 import { explored, isLive, runsOf, stepsIn, targetOf } from "./explored.js";
 import { cut, flipKey, lastLine, leftOut, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
-import { coded, memoryNote, removedBy, savedBy } from "./memory.js";
+import { brandName, markOf } from "./logos.js";
+import { coded, remembers } from "./memory.js";
 import { toggleMenu } from "./menu.js";
 import { shownImages } from "./pictures.js";
-import { avatar } from "./avatar.js";
+import { avatar, personOf } from "./avatar.js";
 import { BRIEF } from "./stages.js";
 import { fileLine, files, namesOf, stretchesOf } from "./filed.js";
 import { verdict } from "./exits.js";
 import { fixNow } from "./pulls.js";
+import { failActs, failedLead } from "./failacts.js";
+import { failingOf } from "./failing.js";
+import { needed } from "./reason.js";
 import { slot } from "./slots.js";
 import { detailOf, permitted, refused, spoken, within, wordsOf } from "./permitted.js";
 import { planDoc } from "./plandoc.js";
 import { planName } from "./planview.js";
 import { broke, testsSaid } from "./summary.js";
 import { mark as taskMark } from "./taskmarks.js";
+import { unsentRow } from "./unsent.js";
 import { GLYPHS, labelOf, verbOf } from "./verbs.js";
+import { handStopped } from "./waiting.js";
 import { many, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
 const COMMANDS = new Set(["Bash", "REPL", "Monitor"]);
 const PER = 42;
-const NOTES = { branch: "branch", undo: "undo", new: "added", fail: "fail" };
+const NOTES = { branch: "branch", undo: "undo", new: "added", fail: "fail", done: "check", message: "message", agent: "agent", link: "out", shield: "shield", worker: "terminal" };
+const UNDRAWN = new Set(["quiet", "retry"]);
+
+const retrying = (items) => (items.at(-1)?.about === "retry" ? items.at(-1) : null);
 
 let toggled = null;
 let moving = null;
@@ -48,11 +59,11 @@ function side(text, tone = "") {
   return text ? h(`span.tl-side${tone ? `.${tone}` : ""}`, {}, text) : null;
 }
 
-function row({ mark, tone = "", lead, name, code, full, dim, note, count, aside, fault, open, moved, onToggle, hint, wraps, controls, focus, leads }) {
+function row({ mark, tone = "", lead, name, code, full, dim, count, aside, fault, open, moved, onToggle, hint, wraps, controls, focus, leads }) {
   const why = fault?.why && !open ? h("span.tl-why", {}, fault.why) : null;
   const parts = [
     h(`span.tl-i${tone ? `.${tone}` : ""}`, {}, typeof mark === "string" ? glyph(mark) : mark),
-    h(`span.tl-what${note ? ".flows" : ""}`, {}, lead ? h("span.tl-lead", {}, lead) : null, name ? h("span.tl-name", {}, name) : null, code ? h("span.code", { "data-full": full && full !== code ? full : null }, code) : null, dim ? h("span.tl-dim", {}, dim) : null, note),
+    h("span.tl-what", {}, lead ? h("span.tl-lead", {}, lead) : null, name ? h("span.tl-name", {}, name) : null, code ? h("span.code", { "data-full": full && full !== code ? full : null }, code) : null, dim ? h("span.tl-dim", {}, dim) : null),
     aside || (fault && !(open && fault.within) ? side(fault.text, fault.tone) : null) || (count ? h("span.tl-side.count", {}, count) : null),
     onToggle ? h(`span.tl-caret${open ? ".open" : ""}${moved ? ".moved" : ""}`, {}, glyph("chevron", 12)) : null,
     why,
@@ -137,10 +148,6 @@ function slimEdit(item, ctx, told, onOpen = null) {
 
 function edit(item, ctx, verb) {
   if (planFile(item)) return slimEdit(item, ctx, { mark: GLYPHS[item.name], lead: verb, code: split(pathOf(item)).base, aside: delta(changeKept(item).added, changeKept(item).removed) }, () => ctx.openPlan?.());
-  if (memoryFile(item)) {
-    const { lead, text } = savedBy(item);
-    return slimEdit(item, ctx, { mark: "memory", lead: item.status === "running" ? verb : lead, note: memoryNote({ facts: [text] }) });
-  }
   const open = isOpen(item.id, ctx.expanded, ctx.own);
   const turn = () => {
     toggled = item.id;
@@ -163,13 +170,13 @@ function jobSaid(job, live) {
   if (job.state === "stopped") return { text: t("Stopped|state"), tone: "" };
   if (job.exit && !(job.tests && broke(job.tests))) return { text: t("Exit {}", job.exit), tone: "bad" };
   if (job.tests && !(printedExit(last) && !broke(job.tests))) return testsSaid(job.tests);
-  return { text: job.state ? last : t("In the background"), tone: "" };
+  return { text: job.state ? (printedExit(last) ? last : "") : t("In the background"), tone: "" };
 }
 
 function commandOf(job, root) {
   const input = job.start?.input || {};
   if (!job.start) return job.id;
-  return String(job.start.name === "Bash" ? within(input.command, root) : input.description || input.workflow || input.name || input.run || job.id).split("\n")[0];
+  return String(input.description || (job.start.name === "Bash" ? within(input.command, root) : "") || input.workflow || input.name || input.run || job.id).split("\n")[0];
 }
 
 const isRunning = (card) => card.state === "running";
@@ -185,9 +192,9 @@ function command(item, ctx, verb, card, job) {
   const copy = String(printed.output ?? "").trim() || text;
   const body = () => codeCard({ className: "inset", label: labelOf(item), copy, body: h("div.t-run", {}, commandLine(text, repl ? "›" : "$"), ask ? h("p.tl-asked", {}, detailOf(ask)) : null, verdict(printed), output(printed, ctx)) });
   const name = item.name === "Monitor" ? String(input.description || input.command || input.ws?.url || "") : within(text, ctx.root);
-  const gone = item.name === "Bash" ? removedBy(item, name) : "";
-  if (gone) return entry(ctx, item, { mark: "memory", lead: t("Removed from memory"), note: memoryNote({ facts: [gone] }), hint: input.description }, body);
-  return entry(ctx, item, { mark: tests ? taskMark("flask") : GLYPHS[item.name], tone: job?.exit ? "fail" : toneOf(item), lead: verb, code: name.split("\n")[0], full: name, hint: input.description, ...saidAs(said) }, body);
+  const about = String(input.description || "").trim();
+  const told = about ? { name: about, hint: name.split("\n")[0] } : { lead: verb, code: name.split("\n")[0], full: name };
+  return entry(ctx, item, { mark: tests ? taskMark("flask") : GLYPHS[item.name], tone: job?.exit || item.missing ? "fail" : toneOf(item), ...told, ...saidAs(said) }, body);
 }
 
 function polled(job, ctx, card) {
@@ -279,9 +286,9 @@ function judgedBy(item, ctx) {
 }
 
 function brief(card, ctx) {
-  const by = card.author?.name ? avatar(card.author, { tag: "span.avatar.tl-who", people: ctx.people?.() || [], label: true }) : null;
+  const by = card.owner?.name ? avatar(card.owner, { tag: "span.avatar.tl-who", people: ctx.people?.() || [], label: true }) : null;
   const body = () => slot("brief", { card, draft: false }) || h("div.tl-doc.inset.prose", { html: markdown(card.description || card.title || "") });
-  const node = entry(ctx, { id: BRIEF, status: "done" }, { mark: "doc", lead: t("Brief"), aside: by }, body);
+  const node = entry(ctx, { id: BRIEF, status: "done" }, { mark: "doc", lead: t("Brief"), dim: by ? personOf(card.owner, ctx.people?.()).name : "", aside: by }, body);
   node.dataset.item = BRIEF;
   return node;
 }
@@ -291,7 +298,7 @@ function draft(card, ctx) {
   const node = step(
     row({ mark: "wait", tone: "wait", lead: t("Draft") }),
     h(
-      "section.tl-ask.inset",
+      "section.tl-ask.tl-draft.inset",
       { "aria-label": t("Brief") },
       slot("brief", { card, draft: true }) || h("div.tl-doc.prose", { html: markdown(card.description || card.title || "") }),
       start ? h("div.actions", {}, h("button.btn.primary", { type: "button", disabled: start.disabled, onclick: start.run }, t("Start planning"), h("kbd", {}, "↵"))) : null,
@@ -303,12 +310,23 @@ function draft(card, ctx) {
 
 function failed(card, ctx) {
   if (card.state !== "failed" || !ctx.retry) return null;
+  if (handStopped(card)) return h("div.actions.tl-line-acts", {}, h("button.btn", { type: "button", onclick: ctx.retry }, icon("play"), t("Resume")));
   if (ctx.halted) return h("div.tl-halt", {}, row({ mark: "cross", tone: "quiet", lead: t("Stopped|state") }));
+  const lack = ctx.lack?.(card);
+  if (lack) {
+    const other = lack.kind === "model" ? t("Choose a model") : t("Choose another model");
+    return h(
+      "div.actions.tl-fail-acts",
+      {},
+      lack.connect ? h("button.btn.primary", { type: "button", onclick: lack.connect }, t("Connect again"), h("kbd", {}, "↵")) : null,
+      h(`button.btn${lack.connect ? "" : ".primary"}`, { type: "button", onclick: lack.choose }, other, lack.connect ? null : h("kbd", {}, "↵")),
+      h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Leave as is")),
+    );
+  }
   return h(
     "div.actions.tl-fail-acts",
     {},
-    fixNow(card) ? h("button.btn", { type: "button", onclick: ctx.retry }, t("Retry")) : h("button.btn.primary", { type: "button", onclick: ctx.retry }, t("Retry"), h("kbd", {}, "↵")),
-    h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Stop")),
+    failActs(card, { retry: ctx.retry, choose: ctx.choose, investigate: ctx.investigate, stop: h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Leave as is")), quiet: Boolean(fixNow(card)) }),
   );
 }
 
@@ -378,8 +396,9 @@ function answerOn(node, item, ask) {
   if (no && ask.choice !== "no" && why) why.replaceWith(h("span.tl-why", {}, wordsOf(ask)));
 }
 
-function noted(item, ctx) {
-  if (item.memory) return step(row({ mark: "memory", lead: t("Saved to memory"), note: memoryNote(item.memory), wraps: true, hint: item.memory.squad, leads: true, focus: `memory:${item.id}`, onToggle: ctx.openMemory }));
+function noted(item, ctx, card) {
+  if (item.about === "issue") return step(row({ mark: markOf(item.tracker), tone: "fail", lead: item.tracker.name, code: card.key, fault: { text: "", why: item.text, tone: "bad" } }));
+  if (item.about === "account") return step(row({ mark: "info", tone: "quiet", lead: t("Now on the server's {} account", brandName(item.provider)), wraps: true }));
   const mark = item.about === "pull" ? taskMark("pull") : NOTES[item.about] || "info";
   return step(row({ mark, tone: item.about === "fail" ? "fail" : "quiet", lead: coded(item.text), wraps: true }));
 }
@@ -437,14 +456,16 @@ function entering(card, nodes) {
   return nodes;
 }
 
-const briefKey = (card) => JSON.stringify([card.title, card.description, card.source, card.brief, card.author]);
+const briefKey = (card) => JSON.stringify([card.title, card.description, card.source, card.brief, card.owner]);
 
 function workingNow(card, ctx) {
   const kind = ctx.items.at(-1)?.kind;
-  return keep(ctx, "working", [kind === "tool" || kind === "agent", card.startedAt], () => workingRow(card));
+  return keep(ctx, "working", [retrying(ctx.items), kind === "tool" || kind === "agent", card.startedAt], () => workingRow(card));
 }
 
 function workingRow(card) {
+  const trying = retrying(card.items);
+  if (trying) return h("div.tl-step.working", {}, row({ mark: working(), tone: "thinking", lead: trying.text, wraps: true }));
   const last = card.items[card.items.length - 1];
   const busy = last?.kind === "tool" || last?.kind === "agent";
   if (busy && card.startedAt && !ticking) ticking = setInterval(tick, 1000);
@@ -514,8 +535,10 @@ function lay(card, ctx, to, planned, live = false) {
           labelNow = name;
           return kept([name], () => label(name));
         }
+        if (remembers(item)) return null;
         if (HIDDEN.has(item.name) && !(item.name === "Agent" && !hasAgents)) return null;
         if (item.name === "AskUserQuestion" && item.status !== "failed") return null;
+        if (item.name === "DrawScreen" && (item.status !== "failed" || item.ok !== false)) return kept([slot("drawing-key", { card, item })], (view) => slot("drawing", { card, item, again: view.expanded }));
         const tied = jobs.get(item.id);
         const job = knownBy(tied, tied && jobOf(card, tied.id));
         if (job?.polls.includes(item)) return job.polls.at(-1) === item ? kept([jobKey(job), running && job.state, commandOf(job, ctx.root)], (view) => polled(job, view, card), `poll-${job.polls[0].id}`) : null;
@@ -535,17 +558,21 @@ function lay(card, ctx, to, planned, live = false) {
         return kept([tally], () => answer(item, tally));
       }
       case "ask":
-        return item.status === "pending" || item.from || item.ask === "review" || ctx.answered.has(item.id) ? null : kept([], (view) => asked(item, view));
+        return item.status === "pending" || item.drawing || item.from || item.ask === "review" || ctx.answered.has(item.id) ? null : kept([], (view) => asked(item, view));
+      case "review":
+        return kept(ctx.finding?.deps(item) || [], (view) => slot("review", { item, card, ctx: view }));
       case "pull":
         return kept([people, item.at ? ago(item.at) : ""], (view) => slot("pull", { item, ctx: view }));
       case "note":
-        return item.about === "quiet" ? null : kept([Boolean(ctx.openMemory)], (view) => noted(item, view));
+        return UNDRAWN.has(item.about) || (makes(card) && item.about === "branch") ? null : kept([card.key], (view) => noted(item, view, card));
       case "console":
         return tallyOf(items, index + 1) ? null : kept([], () => consoleOutput(item));
       case "error": {
         const last = index === lastError;
-        const acts = last && card.state === "failed" ? [Boolean(ctx.retry), Boolean(ctx.halted), Boolean(fixNow(card))] : [last];
-        return kept(acts, (view) => step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), h("pre.tl-error.inset", {}, item.text), last ? failed(card, view) : null));
+        const lack = last ? ctx.lack?.(card) : null;
+        const acts = last && card.state === "failed" ? [Boolean(ctx.retry), Boolean(ctx.halted), Boolean(fixNow(card)), lack?.provider ?? null, Boolean(lack?.connect), failingOf(card).times] : [last];
+        const lead = (lack && needed(card)) || (last && card.state === "failed" ? failedLead(card) : t("Failed|state"));
+        return kept(acts, (view) => step(row({ mark: "fail", tone: "fail", lead }), lack ? null : h("pre.tl-error.inset", {}, item.text), last ? failed(card, view) : null));
       }
       default:
         return null;
@@ -559,7 +586,7 @@ function lay(card, ctx, to, planned, live = false) {
     const node = made(item, index);
     if (!node) return;
     const ask = ctx.asks.get(item.id);
-    drawn.push({ item, node, stands: Boolean(ask && spoken(ask)) });
+    drawn.push({ item, node, stands: node.classList.contains("drawing") || Boolean(ask && spoken(ask)) });
   });
   const tools = { entry, renewed, joined, keep, took, row, step, moves: (id) => moving === id, turned: (id) => (toggled = id) };
   return stretchesOf(drawn, { live, asking: ctx.asking }).flatMap((run) => (run.items ? fileLine(run, ctx, tools) : run.grouped ? explored(run, ctx, tools) : run.list.map((each) => each.node)));
@@ -583,22 +610,39 @@ export function timeline(card, ctx) {
   const main = !ctx.plain && !ctx.apart;
   if (main && card.column === "backlog" && !items.length && card.state !== "running") {
     ctx.kept?.finish();
-    return entering(card, [draft(card, ctx)]);
+    return entering(card, [draft(card, ctx), ...unsentRows(card, ctx)]);
   }
   const live = card.state === "running" && !held;
-  const nodes = lay(card, ctx, items.length, main ? decided(items) : -1, live);
+  const nodes = lay(card, ctx, items.length, main ? decided(items) : -1, live && !retrying(items));
   if (main) nodes.unshift(keep(ctx, BRIEF, [briefKey(card), ctx.people?.()], (view) => brief(card, view)));
+  if (main) nodes.push(...[slot("reviewed", { card, ctx })].filter(Boolean));
   if (main) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
-  if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
+  if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(handStopped(card) ? row({ mark: "wait", lead: t("Paused") }) : row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
+  if (main) nodes.push(...unsentRows(card, ctx));
   if (held) nodes.push(waitingRow(held));
+  if (main && queued(card)) nodes.push(step(row({ mark: "wait", lead: placeSaid(card) }), inLine(card, ctx.line)));
   const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";
   if (live && !pondering && !isLive(nodes.at(-1))) nodes.push(workingNow(card, ctx));
   ctx.kept?.finish();
   return entering(card, joined(nodes));
 }
 
+function unsentRows(card, ctx) {
+  return (ctx.unsent?.(card) || []).map((entry) => unsentRow(entry, { me: ctx.me?.(), people: ctx.people?.() }));
+}
+
+function inLine(card, line) {
+  if (!line) return null;
+  return h(
+    "div.actions.tl-line-acts",
+    {},
+    frontable(card) ? h("button.btn", { type: "button", onclick: line.front }, icon("arrowUp"), t("Move to front")) : null,
+    h("button.btn.ghost", { type: "button", onclick: line.out }, t("Take out of the queue")),
+  );
+}
+
 function waitingRow(held) {
-  const node = step(row({ mark: "wait", tone: "wait", lead: t("Waiting on you") }), h("div.tl-ask.inset", {}, held.body));
+  const node = held.body ? step(row({ mark: "wait", tone: "wait", lead: t("Waiting on you") }), h("div.tl-ask.inset", {}, held.body)) : step(row({ mark: "wait", lead: held.lead, wraps: true }));
   node.dataset.item = held.key || "waiting";
   return node;
 }

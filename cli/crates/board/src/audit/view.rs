@@ -8,6 +8,12 @@ const DEEPEST: usize = 8;
 const ITSELF: [&str; 2] = ["server", "daemon"];
 const STARTED: [&str; 2] = ["server", "daemon run"];
 const NAMING: [&str; 2] = ["task title", "task priority"];
+const AGENT: [&str; 4] = [
+    "tool",
+    "agent start",
+    "conversation compact",
+    "conversation rewrite",
+];
 const ENDINGS: [&str; 2] = ["refused", "failed"];
 
 pub struct Entry {
@@ -208,6 +214,10 @@ impl Entry {
         started || asked || (itself && (!about || NAMING.contains(&self.did.as_str())))
     }
 
+    pub fn agent(&self) -> bool {
+        self.who == "agent" || AGENT.contains(&self.did.as_str())
+    }
+
     pub fn searched(&self, wanted: &str) -> bool {
         let own = [
             &self.name,
@@ -223,7 +233,7 @@ impl Entry {
     }
 
     pub fn value(self) -> Value {
-        let own = self.own();
+        let (own, agent) = (self.own(), self.agent());
         let pair = |(key, value): (String, String)| Value::Array(vec![string(key), string(value)]);
         let links = self
             .links
@@ -238,6 +248,7 @@ impl Entry {
             ("did", string(self.did)),
             ("outcome", string(self.outcome)),
             ("own", Value::Bool(own)),
+            ("agent", Value::Bool(agent)),
             ("class", string(self.class)),
             ("activity", string(self.activity)),
             (

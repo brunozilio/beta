@@ -1,6 +1,6 @@
 use json::Value;
 
-use crate::value::{object, string};
+use crate::value::{object, string, text};
 
 pub trait Web: Send + Sync {
     fn open(&self) -> Result<String, String>;
@@ -8,6 +8,15 @@ pub trait Web: Send + Sync {
     fn close(&self);
 
     fn running(&self) -> Option<String>;
+
+    fn updates(&self, _step: &str, others: usize) -> String {
+        others.to_string()
+    }
+}
+
+pub(super) fn updated(web: &dyn Web, hello: &Value, others: usize) -> Value {
+    let said = web.updates(text(hello, "step"), others);
+    object(vec![("type", string("update")), ("said", string(said))])
 }
 
 pub(super) fn answered(web: &dyn Web, hello: &Value) -> Value {

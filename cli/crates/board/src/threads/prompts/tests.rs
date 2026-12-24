@@ -58,3 +58,16 @@ fn requesting_changes_says_so_first() {
     let one = thread("new", false, vec![said("Ana", "Fix")]);
     assert!(message(&[&one], true).starts_with("Changes are requested"));
 }
+
+#[test]
+fn each_note_carries_the_mark_its_answer_names_and_the_agent_s_own_words_read_as_its_own() {
+    let mut answered = said("server", "Left as it was");
+    answered.from = "agent".into();
+    let one = thread("new", false, vec![said("Ana", "Fix"), answered]);
+    let text = message(&[&one], false);
+    assert!(
+        text.contains("   You answered: Left as it was\n   Its mark: note-t"),
+        "{text}"
+    );
+    assert!(text.ends_with("the person reads it under that note."));
+}

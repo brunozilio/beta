@@ -1,9 +1,9 @@
 use crate::card::Card;
 use crate::git::{Repository, by_name, repositories};
 use crate::machine::{Programs, now};
-use crate::prompts::NOTED;
+use crate::notes;
 use crate::store::write_whole;
-use crate::value::{cut, figure, list, object, said, set, string, text};
+use crate::value::{cut, figure, list, object, said, set, string, text, whole};
 use json::Value;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -11,6 +11,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 const MOST: usize = 30;
 const CONTEXT: usize = 20_000;
+const LIMIT: i64 = 1_000_000;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Project(pub Value);
@@ -76,6 +77,19 @@ fn key(given: Option<&Value>, what: &str) -> Result<String, String> {
     match what {
         "the Confluence space" => Ok(words),
         _ => Ok(words.to_uppercase()),
+    }
+}
+
+fn limit(given: Option<&Value>) -> Result<Value, String> {
+    let blank = |value: &&Value| **value != Value::Null && !said(Some(value)).trim().is_empty();
+    let Some(given) = given.filter(blank) else {
+        return Ok(Value::Null);
+    };
+    let read = whole(&object(vec![("limit", given.clone())]), "limit");
+    match read.filter(|limit| (0..=LIMIT).contains(limit)) {
+        Some(0) => Ok(Value::Null),
+        Some(limit) => Ok(Value::Number(limit as f64)),
+        None => Err("write the month's limit in whole dollars, up to 1,000,000".to_string()),
     }
 }
 
@@ -176,6 +190,7 @@ pub fn checked(
             string(key(given("zephyr"), "the Zephyr project")?),
         ),
         ("context", string(context)),
+        ("limit", limit(given("limit"))?),
         ("createdAt", created),
         ("updatedAt", at),
     ];
@@ -183,32 +198,8 @@ pub fn checked(
     for (name, value) in fields {
         set(&mut whole, name, value);
     }
+    notes::taken_out(&mut whole);
     Ok(Project(whole))
-}
-
-pub fn kept(context: &str, facts: &[String]) -> (String, Vec<String>) {
-    let known = context.to_lowercase();
-    let mut whole = context.trim_end().to_string();
-    let mut added: Vec<String> = Vec::new();
-    for fact in facts {
-        if known.contains(&fact.to_lowercase()) || added.contains(fact) {
-            continue;
-        }
-        let line = format!("{NOTED}{fact}");
-        let longer = match whole.trim().is_empty() {
-            true => line,
-            false => format!("{whole}\n{line}"),
-        };
-        if longer.chars().count() > CONTEXT {
-            break;
-        }
-        whole = longer;
-        added.push(fact.clone());
-    }
-    if added.is_empty() {
-        return (context.to_string(), added);
-    }
-    (whole, added)
 }
 
 pub struct Projects {
@@ -226,11 +217,17 @@ impl Projects {
             false => Ok(Value::Array(Vec::new())),
         };
         let read = read.map_err(|why| format!("cannot read {}: {why}", file.display()))?;
-        let all = read.as_array().unwrap_or_default().iter();
-        Ok(Projects {
-            list: Mutex::new(all.cloned().map(Project).collect()),
+        let mut all = read.as_array().unwrap_or_default().to_vec();
+        let moved = all.iter_mut().map(notes::taken_out);
+        let moved = moved.filter(|moved| *moved).count() > 0;
+        let projects = Projects {
+            list: Mutex::new(all.into_iter().map(Project).collect()),
             file,
-        })
+        };
+        if moved {
+            projects.save(&projects.held())?;
+        }
+        Ok(projects)
     }
 
     fn held(&self) -> MutexGuard<'_, Vec<Project>> {
@@ -263,6 +260,16 @@ impl Projects {
         }
         self.save(&held)?;
         Ok(project)
+    }
+
+    pub fn change(&self, id: &str, work: impl FnOnce(&mut Value) -> bool) -> Result<bool, String> {
+        let mut held = self.held();
+        let found = held.iter_mut().find(|project| project.text("id") == id);
+        let changed = found.is_some_and(|project| work(&mut project.0));
+        if changed {
+            self.save(&held)?;
+        }
+        Ok(changed)
     }
 
     pub fn remove(&self, id: &str) -> Result<(), String> {

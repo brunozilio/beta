@@ -1,20 +1,38 @@
 1 open task belongs to this project; finish or delete them first	1 tâche ouverte appartient à ce projet ; terminez-la ou supprimez-la d'abord
 Allowed: all edits are allowed this session	Autorisé : toutes les modifications sont autorisées dans cette session
 Always allow {}	Toujours autoriser {}
+An update is already under way.	Une mise à jour est déjà en cours.
 Approved	Approuvé
 Branch {} from {} in {}	Branche {} depuis {} dans {}
+Branch {} from {}, in a new folder	Branche {} depuis {}, dans un nouveau dossier
+is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	n'est pas une action qu'un agent peut utiliser ici ; omettez tool pour lister celles qu'il peut, et demandez à la personne de faire le reste sur le tableau
+nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	personne ayant encore accès n'a demandé ce tour, le tableau ne lui dit donc rien ; la personne peut envoyer un message à la tâche et redemander
+the branch {} has changes on GitHub that conflict with this task's; ask the agent to merge them	la branche {} a sur GitHub des changements en conflit avec ceux de cette tâche ; demandez à l'agent de les fusionner
+this is the task you are working on; the person changes it on the board	c'est la tâche sur laquelle vous travaillez ; la personne la modifie sur le tableau
+choose a limit from 1 to {}, or 0 for none	choisissez une limite de 1 à {}, ou 0 pour aucune
+choose which limit to change: planning or working	choisissez la limite à changer : planning ou working
 Code rewind successful	Retour en arrière effectué
 Dismissed	Ignoré
 Dismissed without an answer	Ignorée sans réponse
-Finished. With no repository there is no pull request: check the result and move it to Done	Terminé. Sans dépôt, pas de pull request : vérifiez le résultat et déplacez la tâche vers Terminé
 Jira answered {} on {}: {}; check the jira connector in /tools	Jira a répondu {} sur {} : {} ; vérifiez le connecteur jira dans /tools
 Keep planning: look again and improve the plan.	Continue à planifier : regarde encore et améliore le plan.
 No commits on the branch, so no pull request was opened	Aucun commit sur la branche, donc aucune pull request n'a été ouverte
+No update is waiting.	Aucune mise à jour n’est en attente.
 No, and told the agent what to do instead	Non, et a dit à l'agent quoi faire à la place
 Saved to {}'s memory: {}	Enregistré dans la mémoire de {} : {}
+say whether tasks resume by themselves: true or false	dites si les tâches reprennent seules : true ou false
+say whether the server updates by itself, and when: idle or night	dites si le serveur se met à jour tout seul, et quand : idle ou night
 Started a new conversation	Nouvelle conversation commencée
 Stayed in plan mode	Resté en mode planification
+The last update did not finish.	La dernière mise à jour n’a pas abouti.
+the latest release has no version	la dernière publication n’a pas de version
+The server is about to update; nothing can be changed for now.	Le serveur va se mettre à jour ; rien ne peut changer pour l’instant.
+The server stopped again after {} tries to carry on; send a message to go on	Le serveur s’est encore arrêté après {} tentatives de reprise ; envoyez un message pour continuer
 The server stopped while the agent was working; send a message to carry on	Le serveur s'est arrêté pendant que l'agent travaillait ; envoyez un message pour continuer
+this server does not measure its use	ce serveur ne mesure pas son utilisation
+This server is already up to date.	Ce serveur est déjà à jour.
+This server updates from its own terminal.	Ce serveur se met à jour depuis son propre terminal.
+this task is already in the queue	cette tâche est déjà dans la file
 Working in a folder of its own, with no repository	Travail dans un dossier à part, sans dépôt
 Yes, allow all edits this session	Oui, autoriser toutes les modifications de cette session
 Yes, and manually approve edits	Oui, et approuver les modifications à la main
@@ -84,6 +102,7 @@ GitHub did not list the repositories: {}	GitHub n'a pas listé les dépôts : {}
 GitHub did not say who signed in: {}	GitHub n'a pas dit qui s'est connecté : {}
 only an administrator adds repositories to a squad; ask one	seul un administrateur ajoute des dépôts à une squad ; demandez-le à l'un d'eux
 cannot clone {}: {}	impossible de cloner {} : {}
+git could not set the author of the commits in {}: {}	git n'a pas pu définir l'auteur des commits dans {} : {}
 cannot keep the sign-in: {}	impossible de conserver la connexion : {}
 cannot keep {}: {}	impossible de conserver {} : {}
 cannot remove {}: {}	impossible de supprimer {} : {}
@@ -96,17 +115,16 @@ only an administrator sees the server's accounts	seul un administrateur voit les
 sign in on the server with gh auth login	connectez-vous sur le serveur avec gh auth login
 your accounts are the server's; use the console	vos comptes sont ceux du serveur ; utilisez la console
 this account belongs to the server; only an administrator disconnects it	ce compte appartient au serveur ; seul un administrateur le déconnecte
-connecting your own AI accounts is off on this server; ask an administrator	la connexion de vos propres comptes d'IA est désactivée sur ce serveur ; demandez à un administrateur
+AI accounts belong to everyone on this server; ask an administrator to connect one	les comptes d'IA sont communs à tous sur ce serveur ; demandez à un administrateur d'en connecter un
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	seul un opérateur peut dire à l'agent quoi faire : autorisez, refusez ou choisissez une des réponses proposées, ou demandez à un opérateur de l'écrire
 only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator	seul un opérateur peut approuver un plan en mode automatique : approuvez-le sans le mode automatique, ou demandez à un opérateur
 send {} images at most	envoyez {} images au maximum
 that image is over 5 MB; send a smaller one	cette image dépasse 5 Mo ; envoyez-en une plus petite
+that video is over 25 MB; record a shorter one	cette vidéo dépasse 25 Mo ; enregistrez-en une plus courte
 send a PNG, JPEG, GIF or WebP image	envoyez une image PNG, JPEG, GIF ou WebP
 cannot read the image {}: {}	impossible de lire l'image {} : {}
 cannot read {}: {}; fix or remove it	impossible de lire {} : {} ; corrigez-le ou supprimez-le
 choose a priority: none, urgent, high, medium or low	choisissez une priorité : none, urgent, high, medium ou low
-send the assignee as a person's id, or an empty text to leave the task unassigned	envoyez le responsable comme l'id d'une personne, ou un texte vide pour laisser la tâche sans responsable
-that person is not one you can assign on this board; choose someone from the list	vous ne pouvez pas assigner cette personne sur ce tableau ; choisissez quelqu'un dans la liste
 members must be a list of the ids of people this board knows	les membres doivent être une liste des ids des personnes que ce tableau connaît
 a squad holds at most {} members	une squad compte au plus {} membres
 {} is not someone this board knows; they appear once they sign in	{} n'est pas une personne que ce tableau connaît ; elle apparaît dès qu'elle se connecte
@@ -131,6 +149,7 @@ this task has no base to compare with yet	cette tâche n'a pas encore de base de
 {} is too large to show here	{} est trop volumineux pour être affiché ici
 gh cannot read pull request #{}; check gh auth status and try again	gh ne peut pas lire la pull request #{} ; vérifiez gh auth status et réessayez
 gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} a échoué : {} ; vérifiez gh auth status
+GitHub failed to merge pull request #{}: {}; try again in a minute	GitHub n'a pas réussi à fusionner la pull request #{} : {} ; réessayez dans une minute
 pick how to merge: merge, squash or rebase	choisissez comment fusionner : merge, squash ou rebase
 pull request #{} is already merged	la pull request #{} est déjà fusionnée
 pull request #{} is closed; reopen it on GitHub first	la pull request #{} est fermée ; rouvrez-la d'abord sur GitHub
@@ -145,7 +164,6 @@ snooze it until a time ahead, at most 30 days from now	reporte-le jusqu'à une h
 no photo for that person	aucune photo pour cette personne
 send a PNG, JPEG or WebP photo	envoyez une photo PNG, JPEG ou WebP
 send the photo as base64	envoyez la photo en base64
-that name is no longer on an issue; choose someone from the list	ce nom ne figure plus sur une issue ; choisissez quelqu'un dans la liste
 that photo cannot be read; save it again and send it	cette photo est illisible ; enregistrez-la à nouveau et envoyez-la
 that photo is over 1 MB; send a smaller one	cette photo dépasse 1 Mo ; envoyez-en une plus petite
 that photo is {}×{} pixels; send one of 1024×1024 at most	cette photo fait {}×{} pixels ; envoyez-en une de 1024×1024 au plus
@@ -165,12 +183,13 @@ two clusters are named {}; name each its own	deux groupes s'appellent {} ; donne
 {} "{}" is not a path inside the task's folder	{} « {} » n'est pas un chemin dans le dossier de la tâche
 {} is in two clusters; put each file in one	{} est dans deux groupes ; mettez chaque fichier dans un seul
 {} is missing; give it as text	{} manque ; donnez-le sous forme de texte
-{} is not a picture inside the task's folder	{} n'est pas une image dans le dossier de la tâche
-{} is over 5 MB	{} dépasse 5 Mo
+{} is not a capture inside the task's folder	{} n'est pas une capture dans le dossier de la tâche
+{} is over 25 MB	{} dépasse 25 Mo
 {} must be one line of {} characters at most	{} doit tenir sur une ligne de {} caractères au plus
 send the id of the squad to switch to	envoyez l'id de l'équipe à afficher
 that squad no longer exists or is not yours; choose another	cette équipe n'existe plus ou n'est pas la vôtre ; choisissez-en une autre
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	envoyez le brief comme un problème de 2000 caractères au plus et au plus 20 critères de 500 caractères chacun au plus
+write a name of up to 64 characters on one line, without < or >, or leave it empty	écrivez un nom de 64 caractères au plus sur une ligne, sans < ni >, ou laissez-le vide
 write an email such as ana@example.com, or leave it empty	écrivez un e-mail comme ana@example.com, ou laissez vide
 a touch's flow	le parcours d'une étape modifiée
 a touch names {}, which is none of its flows	une étape modifiée nomme {}, qui n'est aucun de ses parcours
@@ -188,7 +207,8 @@ there is nothing new to send; comment on a changed line first	il n'y a rien de n
 write a comment of up to 4000 characters of plain text	écrivez un commentaire de 4000 caractères au plus en texte brut
 the audit filter `outcome` is done, refused or failed	le filtre `outcome` de l'audit vaut done, refused ou failed
 the audit filter `via` is a way in such as web or terminal	le filtre `via` de l'audit est un accès, comme web ou terminal
-the audit filter `{}` is not a time in milliseconds; pick the period again	le filtre `{}` de l'audit n'est pas une heure en millisecondes ; choisissez de nouveau la période
+the filter `{}` is not a time in milliseconds; pick the period again	le filtre `{}` n'est pas une heure en millisecondes ; choisissez de nouveau la période
+the usage filter `{}` is too long or holds a control character; choose it again from the list	le filtre `{}` de l'utilisation est trop long ou contient un caractère de contrôle ; choisissez-le de nouveau dans la liste
 the audit filter `{}` is too long or holds a control character; choose it again from the list	le filtre `{}` de l'audit est trop long ou contient un caractère de contrôle ; choisissez-le de nouveau dans la liste
 the gh on the server is too old to sign in here; update gh there and connect again	le gh du serveur est trop ancien pour se connecter ici ; mettez gh à jour là-bas et reconnectez
 gh ended the sign-in without saying why; connect again	gh a mis fin à la connexion sans dire pourquoi ; reconnectez
@@ -204,14 +224,13 @@ write each step on one line of plain text	écrivez chaque étape sur une ligne d
 The server stopped during the second opinion; ask again	Le serveur s'est arrêté pendant le deuxième avis ; redemandez-le
 a second opinion is already being read; wait for it or stop it	un deuxième avis est déjà en cours ; attendez-le ou arrêtez-le
 choose one of the models offered for the second opinion	choisissez l'un des modèles proposés pour le deuxième avis
-send, ignore or bring back a point of the second opinion	envoyez, ignorez ou rétablissez un point du deuxième avis
+send, answer, ignore or bring back a point of the second opinion	envoyez, répondez, ignorez ou rétablissez un point du deuxième avis
 that code changed since it was read; ask again	ce code a changé depuis la lecture ; redemandez-la
 that model gave no answer; ask again or choose another model	ce modèle n'a pas répondu ; redemandez ou choisissez un autre modèle
 that model's answer could not be read; ask again or choose another model	la réponse de ce modèle n'a pas pu être lue ; redemandez ou choisissez un autre modèle
 that point is gone; reload the review	ce point n'existe plus ; rechargez la revue
 the reading took too long; ask again or choose another model	la lecture a pris trop de temps ; redemandez ou choisissez un autre modèle
 there are no changes to read yet	il n'y a pas encore de changements à lire
-these changes are too big for a model to read; review them by hand	ces changements sont trop gros pour qu'un modèle les lise ; relisez-les à la main
 wait for the agent to finish, then ask for a second opinion	attendez que l'agent termine, puis demandez un deuxième avis
 Always accepted	Toujours accepté
 Accepted by a rule	Accepté par une règle
@@ -258,3 +277,41 @@ the changes moved since; reload the review	les changements ont bougé depuis ; r
 No commits on the branch, so there is nothing to review	Aucun commit sur la branche, donc rien à relire
 there is nothing on the branch to open a pull request with	rien sur la branche pour ouvrir une pull request
 another repository of this task has no pull request yet; open it too	un autre dépôt de cette tâche n'a pas encore de pull request ; ouvrez-la aussi
+a merge is still under way in {}; finish it there before going on	une fusion est encore en cours dans {} ; terminez-la là-bas avant de continuer
+The server restarted	Le serveur a redémarré
+The result was not kept: {}	Le résultat n'a pas été conservé : {}
+it named more than {} files	il a indiqué plus de {} fichiers
+its files are over 60 MB together	ses fichiers dépassent 60 Mo au total
+{} is not a file of the task's results	{} n'est pas un fichier des résultats de la tâche
+{} is too big	{} est trop volumineux
+this task delivers a finished piece, not a change to the application	cette tâche livre une pièce finie, pas une modification de l'application
+pick what is still open in the drawing before accepting the plan	choisissez ce qui reste ouvert dans le dessin avant d'approuver le plan
+that drawing was already replaced or its plan is being built	ce dessin a déjà été remplacé ou son plan est en construction
+name the decision and the option	indiquez la décision et l'option
+no such drawing	ce dessin n'existe pas
+name a decision of the drawing	indiquez une décision du dessin
+name one of the options of that decision	indiquez une des options de cette décision
+Now on the server's account	Maintenant sur le compte du serveur
+choose a model for this task first	choisissez d'abord un modèle pour cette tâche
+{} is not offered by a connected account; choose another model	{} n'est proposé par aucun compte connecté ; choisissez un autre modèle
+GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again	GitHub n'est pas connecté pour le propriétaire de cette tâche ; il le connecte dans Réglages, Comptes, puis réessaie
+only the person who created this task may change it; create a task of your own	seule la personne qui a créé cette tâche peut la modifier ; créez votre propre tâche
+the audit filter `by` is people or agents	le filtre `by` de l'audit est people ou agents
+search for {} to {} characters	cherchez entre {} et {} caractères
+write the month's limit in whole dollars, up to 1,000,000	indiquez la limite du mois en dollars entiers, jusqu'à 1 000 000
+that squad no longer exists; reload the page	cette squad n'existe plus ; rechargez la page
+say whether the queue is paused: true or false	indiquez si la file est en pause : true ou false
+this task is not in the queue	cette tâche n'est pas dans la file
+Running on the central server	S'exécute sur le serveur central
+Running on {}	S'exécute sur {}
+{} did not come back; running on the central server	{} n'est pas revenu ; s'exécute sur le serveur central
+{} did not come back; running on {}	{} n'est pas revenu ; s'exécute sur {}
+Lost the connection to {}; waiting for it	Connexion perdue avec {} ; en attente de son retour
+{} is back	{} est de retour
+{} does not have the image the commands run in	{} n'a pas l'image dans laquelle s'exécutent les commandes
+cannot move the task: {}	impossible de déplacer la tâche : {}
+choose a limit from 1 to {}	choisissez une limite de 1 à {}
+that worker is no longer connected	ce worker n'est plus connecté
+that worker is no longer connected; choose another	ce worker n'est plus connecté ; choisissez-en un autre
+choose which queue to pause: planning or working	choisissez la file à mettre en pause : planning ou working
+name the message with letters, digits and hyphens	nommez le message avec des lettres, des chiffres et des tirets

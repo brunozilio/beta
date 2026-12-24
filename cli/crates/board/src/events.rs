@@ -1,7 +1,11 @@
 use crate::agents::of;
 use crate::card::{item, spoken};
+use crate::drawing;
 use crate::exits::judge;
 use crate::machine::now;
+use crate::remembering::Fact;
+use crate::showing::marked_note;
+use crate::threads::Reply;
 use crate::value::{figure, holds, list, said, set, string, text, whole, within};
 use json::Value;
 
@@ -14,11 +18,13 @@ pub struct Folded {
     pub plan: Option<String>,
     pub plan_path: Option<String>,
     pub result: Option<String>,
-    pub facts: Vec<String>,
+    pub facts: Vec<Fact>,
+    pub replies: Vec<Reply>,
     pub held: String,
     pub session: Option<String>,
     pub asked: Option<Value>,
     pub review: Option<Value>,
+    pub made: Option<Value>,
 }
 
 fn is(item: &Value, kind: &str, status: &str) -> bool {
@@ -98,6 +104,7 @@ fn asked(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
         "question" => {
             let questions = list(event, "questions").to_vec();
             fields.push(("questions", Value::Array(questions)));
+            fields.extend(drawing::asked(items).map(|item| ("drawing", item)));
         }
         _ => {
             let pages = list(event, "pages");
@@ -213,7 +220,7 @@ fn linked(items: &mut Vec<Value>, event: &Value) -> bool {
     let (url, code) = (text(event, "url"), text(event, "code"));
     let found = items.iter_mut().rev().find(signing);
     let Some(dialog) = found.and_then(|item| within(item, "dialog")) else {
-        items.push(spoken("note", format!("{url} {code}").trim()));
+        items.push(marked_note("link", format!("{url} {code}").trim()));
         return true;
     };
     set(dialog, "url", string(url));

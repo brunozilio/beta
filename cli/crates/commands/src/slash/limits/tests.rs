@@ -4,15 +4,7 @@ use crate::slash::registry;
 #[test]
 fn a_command_that_reaches_the_whole_server_is_reserved_and_a_skill_is_not() {
     for name in [
-        "plugins",
-        "config",
-        "connect",
-        "disconnect",
-        "add-dir",
-        "watch",
-        "lsp",
-        "web",
-        "resume",
+        "plugins", "config", "add-dir", "watch", "lsp", "web", "resume",
     ] {
         assert!(reserved(name), "{name}");
     }

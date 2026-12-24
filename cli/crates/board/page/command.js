@@ -3,15 +3,17 @@ import { goTo, newTask, open, state, sync, toggleTheme, widen } from "./app.js";
 import { stageGlyph } from "./cardglyph.js";
 import { openConsole } from "./consolepanel.js";
 import { inboxIcon } from "./marks.js";
+import { MOD } from "./modkey.js";
+import { openShortcuts } from "./shortcuts.js";
 import { attachMenu } from "./menu.js";
 import { found, grouped, onPhone } from "./rail.js";
+import { createSearch } from "./search.js";
+import { foundIn } from "./settingsfind.js";
 import { neighbours } from "./stages.js";
 import { t } from "./words.js";
 
 const SHOWN = 8;
 const FOUND = 50;
-
-export const MOD = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || "") ? "⌘" : "Ctrl";
 
 export function keycaps(keys) {
   return keys.split(" ").map((each) => h("kbd", {}, each));
@@ -27,7 +29,7 @@ function around() {
   if (name !== "card" || onPhone()) return [];
   const { prev, next } = neighbours(state, id);
   const go = (card) => () => open({ name, id: card.id, look });
-  return [next && { label: t("Next task"), keys: "⇧ J", icon: "down", run: go(next) }, prev && { label: t("Previous task"), keys: "⇧ K", icon: "up", run: go(prev) }];
+  return [next && { label: t("Next task"), keys: "⇧ →", icon: "down", run: go(next) }, prev && { label: t("Previous task"), keys: "⇧ ←", icon: "up", run: go(prev) }];
 }
 
 function actions() {
@@ -38,6 +40,7 @@ function actions() {
     drive && { group, label: t("Sync issues"), icon: "refresh", run: sync },
     !onPhone() && { group, label: t("Toggle sidebar"), keys: "[", icon: "sidebar", run: () => widen(!state.wide) },
     { group, label: t("Toggle theme"), icon: document.documentElement.dataset.theme === "light" ? "moon" : "sun", run: toggleTheme },
+    !onPhone() && { group, label: t("Keyboard shortcuts"), keys: "?", icon: "sliders", run: openShortcuts },
     state.may.manage && { group, label: t("Open console"), icon: "terminal", run: openConsole },
     ...around().map((each) => each && { group, ...each }),
   ].filter(Boolean);
@@ -54,16 +57,33 @@ function places() {
   ].filter(Boolean);
 }
 
-function listed(query, done) {
+function settings(query) {
+  if (!query.trim()) return [];
+  const group = t("Settings");
+  const go = (id) => () => open({ name: "settings", id });
+  const pages = foundIn(state.may, query);
+  const whole = pages.filter((page) => !page.options.length).map((page) => ({ group, label: page.name, icon: page.icon, run: go(page.id) }));
+  return [...whole, ...pages.flatMap((page) => page.options.map((name) => ({ group, label: name, note: page.name, icon: page.icon, run: go(page.id) })))];
+}
+
+function talked(shown, hits) {
+  const group = t("Conversations");
+  const here = new Set(shown.map((item) => item.card.id));
+  const known = new Map(state.cards.map((card) => [card.id, card]));
+  const fresh = hits.filter((hit) => known.has(hit.id) && !here.has(hit.id));
+  return fresh.map((hit) => ({ group, card: known.get(hit.id), label: known.get(hit.id).title, note: hit.said, run: () => open({ name: "card", id: hit.id }) }));
+}
+
+function listed(query, hits, done) {
   const cards = found(tasks(), query).slice(0, query.trim() ? FOUND : SHOWN);
-  const rest = found([...actions(), ...places()], query);
+  const rest = [...found([...actions(), ...places()], query), ...settings(query)];
   const finished = (item) => ({
     ...item,
     icon: item.card ? stageGlyph(item.card) : item.icon,
     side: item.keys ? keycaps(item.keys) : item.side,
     run: () => (done(), item.run()),
   });
-  return grouped([...cards, ...rest].map(finished));
+  return grouped([...cards, ...talked(cards, hits), ...rest].map(finished));
 }
 
 let shown = null;
@@ -76,21 +96,28 @@ export function openCommand() {
   const back = h("div.command-back", { onpointerdown: (event) => event.target === back && close() }, box);
   document.body.append(back);
   const menu = attachMenu({ field: input, anchor: box, label: t("Command menu"), side: "bottom", fit: true, empty: t("Nothing found"), className: "command-list", onEscape: close });
-  const paint = () => menu.show(listed(input.value, close));
+  const search = createSearch(() => paint());
+  const paint = () => menu.show(listed(input.value, search.of(input.value), close));
 
   function close() {
     if (shown !== close) return;
     shown = null;
+    search.stop();
     menu.hide();
     back.remove();
+    window.removeEventListener("popstate", close);
     if (before?.isConnected) before.focus({ preventScroll: true });
   }
 
-  input.addEventListener("input", paint);
+  input.addEventListener("input", () => {
+    search.look(input.value);
+    paint();
+  });
   input.addEventListener("keydown", (event) => {
     if (event.key === "Tab") return event.preventDefault();
     if (!menu.key(event) && event.key === "Escape") close();
   });
+  window.addEventListener("popstate", close);
   shown = close;
   input.focus({ preventScroll: true });
   paint();

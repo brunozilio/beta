@@ -1,4 +1,4 @@
-use super::{prepared, settled};
+use super::{Elsewhere, prepared, sent, settled};
 use json::Value;
 
 fn parsed(text: &str) -> Value {
@@ -30,5 +30,31 @@ fn files_are_read_where_the_workspace_is_and_only_from_it() {
     assert!(kept.to_json().contains("Saved to:"));
     let plain = settled(&root, ("computer", &Value::Null), answer.clone());
     assert_eq!(plain, answer);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+struct Sent(std::sync::Mutex<Option<Value>>);
+
+impl Elsewhere for Sent {
+    fn call(&self, _: &str, input: &Value, _: &dyn Fn() -> bool) -> Result<Value, String> {
+        *self.0.lock().unwrap() = Some(input.clone());
+        Ok(Value::Null)
+    }
+}
+
+#[test]
+fn a_call_sent_elsewhere_carries_the_content_of_its_files() {
+    let root = std::env::temp_dir().join(format!("sent-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("a.txt"), "hi").unwrap();
+    let path = root.join("a.txt").display().to_string();
+    let args = parsed(&format!(r#"{{"paths":["{path}"]}}"#));
+    let far = Sent(Default::default());
+    sent(&far, &root, ("file_upload", &args), &|| false).unwrap();
+    let told = far.0.lock().unwrap().clone().unwrap().to_json();
+    assert!(
+        told.contains("\"files\"") && told.contains("aGk="),
+        "{told}"
+    );
     std::fs::remove_dir_all(&root).unwrap();
 }

@@ -1,5 +1,6 @@
 import { h, icon, replace } from "./dom.js";
 import { brand } from "./brand.js";
+import { saved } from "./saving.js";
 import { broken, pageHead, repaint, waitingLines } from "./setkit.js";
 import { spoke, t } from "./words.js";
 
@@ -43,15 +44,6 @@ function step(each, index, toast) {
   return h("li.cn-step.now", {}, h("span.cn-n", {}, String(index + 1)), h("div.cn-body", {}, h("p.cn-name", {}, each.name), each.note ? h("p.set-quiet", {}, each.note) : null, copy));
 }
 
-function saved(blob) {
-  const url = URL.createObjectURL(blob);
-  const link = h("a", { href: url, download: `${brand.name}-extension.zip` });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), LATER);
-}
-
 export function mountChrome(box, ctx) {
   const { ask, toast, pulse } = ctx;
   const body = h("div", { "aria-live": "polite" });
@@ -68,7 +60,7 @@ export function mountChrome(box, ctx) {
       const told = await answer?.json().catch(() => null);
       return toast(told?.error || t("The extension could not be downloaded; try again"), true);
     }
-    saved(await answer.blob());
+    saved(await answer.blob(), `${brand.name}-extension.zip`);
     guiding = kind;
     await learn(ask("GET", ROOT));
   }
@@ -100,6 +92,11 @@ export function mountChrome(box, ctx) {
     return steps.length ? h("ol.cn-steps", {}, steps.map((each, at) => step(each, at, toast))) : null;
   }
 
+  function facts() {
+    const line = (glyphed, lead, small) => h("li.set-item", {}, h("div.set-line", {}, icon(glyphed), h("span.set-two", {}, h("strong", {}, lead), h("small", {}, small))));
+    return h("ul.set-list.web-facts", {}, line("check", t("Sees"), t("The tabs it opens, signed in as you")), line("x", t("Never touches"), t("Your other tabs")));
+  }
+
   function blank(now, actions) {
     const name = guiding ? t("Waiting for the extension") : now.paused ? t("Chrome disconnected") : t("{} can use your Chrome", brand.title);
     return h("div.web-blank", {}, h("div.web-lead", {}, icon("globe"), h("h2", {}, name), actions.map((each) => button(each, ".solid"))), guide(now));
@@ -120,7 +117,7 @@ export function mountChrome(box, ctx) {
     drawn = shape;
     const { off, rows, actions } = chromeRows(now, guiding);
     if (off) return replace(body, h("p.set-quiet", {}, t("Off on this server")));
-    repaint(body, () => replace(body, rows.some((each) => each.on) ? connected(rows, actions, now) : blank(now, actions)));
+    repaint(body, () => replace(body, rows.some((each) => each.on) ? connected(rows, actions, now) : blank(now, actions), facts()));
     if (act && actions.includes(act)) run(act);
     act = "";
   }

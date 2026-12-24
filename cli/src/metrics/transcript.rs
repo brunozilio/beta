@@ -8,6 +8,7 @@ const DECLINED: &str = "the person declined";
 const CANCELLED: &str = "the person cancelled";
 const UNATTENDED: &str = "this call needs the person's approval";
 const ASK_USER: &str = "AskUserQuestion";
+const SKILL: &str = "Skill";
 const READS: [&str; 1] = ["Read"];
 const WRITES: [&str; 2] = ["Write", "Edit"];
 
@@ -24,6 +25,7 @@ pub struct Seen {
     pub calls: u64,
     pub errors: u64,
     pub tools: Vec<(String, u64)>,
+    pub skills: Vec<(String, u64)>,
     pub blocked: Vec<(String, u64)>,
     pub declined: u64,
     pub cancelled: u64,
@@ -161,6 +163,9 @@ impl Seen {
     }
 
     fn ran(&mut self, call: &Used, content: &str) {
+        if call.name == SKILL {
+            tally(&mut self.skills, input_text(call.input, "skill"));
+        }
         if call.name != "Bash" {
             return;
         }

@@ -87,6 +87,25 @@ fn the_calls_a_script_asks_for_are_answered_in_order_until_it_is_done() {
 }
 
 #[test]
+fn the_last_images_a_script_got_come_with_its_result() {
+    let calls = (1..=4).map(|at| format!("{{\"name\":\"Desktop\",\"input\":{at}}}"));
+    let calls = calls.collect::<Vec<_>>().join(",");
+    let asked = format!("{{\"calls\":[{calls}]}}\n");
+    let done = "{\"done\":{\"id\":0,\"logs\":[],\"result\":\"ok\",\"error\":null}}\n";
+    let runners = Runners::default();
+    let (talk, _) = Talk::saying(&[&asked, done]);
+    runners.of("main").lock().unwrap().node = Some(Node::talking(Box::new(talk)));
+    let code = Code { runners };
+    let rig = Rig::new();
+    let input = args(r#"{"code":"1"}"#);
+    let said = code
+        .run_calling(&rig.ctx(), &input, &Lent::default())
+        .unwrap();
+    let seen: Vec<String> = said.images.into_iter().map(|each| each.data).collect();
+    assert_eq!(seen, ["2", "3", "4"]);
+}
+
+#[test]
 fn a_script_past_its_time_moves_to_the_background_and_a_cancel_stops_it() {
     let (mut runner, _) = runner(&[]);
     let moved = script::run(&mut runner, &Screen::default(), &Lent::default(), "", 300);
@@ -171,7 +190,6 @@ fn the_tool_reads_runs_only_with_lent_calls_and_stays_with_the_main_agent() {
     assert!(code.read_only() && code.calls_tools() && !code.edits());
     assert!(code.absorbs("Read") && code.absorbs("Bash") && code.absorbs("LSP"));
     assert!(!code.absorbs("AskUserQuestion") && !code.absorbs("Agent") && !code.absorbs("REPL"));
-    assert!(super::SCREEN.iter().all(|name| !code.absorbs(name)));
     let said = code.run(&Rig::new().ctx(), &args(r#"{"code":"1"}"#));
     assert!(said.unwrap_err().contains("call the tools directly"));
     assert!(super::switched_on(None));

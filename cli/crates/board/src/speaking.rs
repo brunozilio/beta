@@ -5,12 +5,13 @@ use crate::web::asked;
 
 pub const FIELD: &str = "language";
 const ENGLISH: &str = "en";
-const DRIVES: [&str; 6] = [
+const DRIVES: [&str; 7] = [
     "POST /api/cards/:id/start",
     "POST /api/cards/:id/plan",
     "POST /api/cards/:id/message",
     "POST /api/cards/:id/queued",
     "POST /api/cards/:id/answer",
+    "POST /api/cards/:id/drawing",
     "POST /api/cards/:id/fix",
 ];
 

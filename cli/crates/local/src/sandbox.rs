@@ -6,7 +6,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+mod away;
 mod ending;
+mod entering;
 mod frozen;
 mod identity;
 mod linked;
@@ -15,17 +17,19 @@ pub mod network;
 mod places;
 mod shared;
 
+use crate::gauges::label;
+pub use away::Away;
 pub use ending::{Beyond, Single};
+pub use entering::inside;
+pub use identity::{groups, people};
 use network::{Block, Network};
 use places::{HOME, complained, drain, under, unique};
 use shared::{LAY, VARIABLE};
 
+pub const PROCESSES: &str = "1024";
 const READY: Duration = Duration::from_secs(600);
 const POLL: Duration = Duration::from_millis(100);
-const PROCESSES: &str = "1024";
-const ENTER: &str =
-    "echo $$ > \"/tmp/.run-$RUN_ID\"; exec \"$(command -v bash || echo sh)\" -c \"$0\" sh \"$1\"";
-const END: &str = "n=0; while [ ! -s \"/tmp/.run-$0\" ] && [ $n -lt 40 ]; do sleep 0.05; n=$((n+1)); done; kill -KILL -- \"-$(cat \"/tmp/.run-$0\")\" 2>/dev/null; rm -f \"/tmp/.run-$0\"";
+const END: &str = "n=0; while [ ! -s \"/tmp/.run-$0\" ] && [ $n -lt 40 ]; do sleep 0.05; n=$((n+1)); done; kill -s KILL -- \"-$(cat \"/tmp/.run-$0\")\" 2>/dev/null; rm -f \"/tmp/.run-$0\"";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
@@ -36,6 +40,12 @@ pub struct Settings {
     pub cpus: String,
     pub mounts: Vec<String>,
     pub variables: Vec<(String, String)>,
+}
+
+pub(crate) struct Housed {
+    pub(crate) runtime: String,
+    pub(crate) container: String,
+    pub(crate) user: (u32, u32),
 }
 
 struct Running {
@@ -51,6 +61,7 @@ pub struct Sandbox {
     hidden: Vec<String>,
     block: Block,
     frozen: bool,
+    away: Option<Away>,
     running: Arc<Mutex<Option<Running>>>,
     runs: Arc<AtomicU64>,
 }
@@ -63,6 +74,7 @@ impl Sandbox {
             hidden: Vec::new(),
             block: Block::default(),
             frozen: false,
+            away: None,
             running: Arc::default(),
             runs: Arc::default(),
         }
@@ -92,6 +104,10 @@ impl Sandbox {
             arguments.push(name.to_string());
             arguments.push(value);
         };
+        let task = std::env::var(toolbox::tasks::variable()).unwrap_or_default();
+        if !task.is_empty() {
+            given("--label", format!("{}={task}", label()));
+        }
         given("--user", format!("{}:{}", owner.uid(), owner.gid()));
         if self.settings.runtime.ends_with("podman") {
             given("--userns", "keep-id".to_string());
@@ -183,11 +199,14 @@ impl Sandbox {
         Ok(name)
     }
 
-    pub fn housed(&self) -> Result<(String, String, (u32, u32)), String> {
+    pub(crate) fn housed(&self) -> Result<Housed, String> {
         let owner = fs::metadata(&self.root)
             .map_err(|error| format!("cannot read {}: {error}", self.root))?;
-        let runtime = self.settings.runtime.clone();
-        Ok((runtime, self.container()?, (owner.uid(), owner.gid())))
+        Ok(Housed {
+            runtime: self.settings.runtime.clone(),
+            container: self.container()?,
+            user: (owner.uid(), owner.gid()),
+        })
     }
 
     fn holds(&self, folder: &str) -> Result<(), String> {
@@ -210,7 +229,10 @@ impl Sandbox {
         (script, command): (&str, &str),
         folder: &str,
         env: &[(&str, &str)],
-    ) -> Result<(Command, Beyond), String> {
+    ) -> Result<(Command, Option<Beyond>), String> {
+        if let Some(worker) = self.away.as_ref().and_then(Away::worker) {
+            return Ok((self.sent(&worker, (script, command), folder, env)?, None));
+        }
         let own = self.holds(folder).is_err();
         let container = self.container()?;
         if own && !self.answers(&container, &["test", "-d", folder]) {
@@ -219,26 +241,13 @@ impl Sandbox {
             ));
         }
         let run = self.runs.fetch_add(1, Ordering::SeqCst).to_string();
-        let mut inside = Command::new(&self.settings.runtime);
-        inside.args(["exec", "-i", "-w", folder]);
-        inside.args(["-e", &format!("RUN_ID={run}")]);
-        for (name, value) in env {
-            inside.args(["-e", name]).env(name, value);
-        }
-        inside.args([
-            &container,
-            "sh",
-            "-c",
-            &format!("{LAY}{ENTER}"),
-            script,
-            command,
-        ]);
-        let beyond = Beyond {
-            runtime: self.settings.runtime.clone(),
-            container,
-            run,
-        };
-        Ok((inside, beyond))
+        let runtime = &self.settings.runtime;
+        let (inside, beyond) = inside(
+            (runtime, &container, &run),
+            (script, command),
+            (folder, env),
+        );
+        Ok((inside, Some(beyond)))
     }
 
     pub fn once(

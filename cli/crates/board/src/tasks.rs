@@ -119,11 +119,11 @@ pub fn files(programs: &Programs, card: &Card) -> Vec<String> {
     trees.iter().flat_map(each).collect()
 }
 
-pub fn snapshot(programs: &Programs, card: &Card, name: &str) -> Result<String, String> {
+pub fn snapshot(programs: &Programs, card: &Card) -> Result<String, String> {
     let mut taken = Vec::new();
     for tree in trees_of(card) {
         let path = path_of(&tree);
-        let tree_at = rewind::snapshot(programs, &path, name)?;
+        let tree_at = rewind::snapshot(programs, &path)?;
         let base = basing::at(programs, &path, text(&tree, "base"));
         let kept = format!("{tree_at} {base}");
         taken.push((text(&tree, "path").to_string(), string(kept.trim())));
@@ -152,16 +152,12 @@ fn checkpoints(card: &Card, checkpoint: &str) -> Vec<(Value, String)> {
     trees.filter_map(at).collect()
 }
 
-pub fn since(
-    programs: &Programs,
-    card: &Card,
-    (checkpoint, name): (&str, &str),
-) -> Result<Vec<Rewound>, String> {
+pub fn since(programs: &Programs, card: &Card, checkpoint: &str) -> Result<Vec<Rewound>, String> {
     let mut all = Vec::new();
     for (tree, at) in checkpoints(card, checkpoint) {
         let prefix = prefix_of(card, &tree);
         let (at, theirs) = compared(programs, &tree, &at);
-        let mut found = rewind::since(programs, &path_of(&tree), (&at, name))?;
+        let mut found = rewind::since(programs, &path_of(&tree), &at)?;
         found.retain(|file| !theirs.moved.contains(&file.path));
         all.extend(found.into_iter().map(|file| Rewound {
             path: joined(&prefix, &file.path),
@@ -171,15 +167,11 @@ pub fn since(
     Ok(all)
 }
 
-pub fn rewind(
-    programs: &Programs,
-    card: &Card,
-    (checkpoint, name): (&str, &str),
-) -> Result<Vec<String>, String> {
+pub fn rewind(programs: &Programs, card: &Card, checkpoint: &str) -> Result<Vec<String>, String> {
     let mut kept = Vec::new();
     for (tree, at) in checkpoints(card, checkpoint) {
         let (at, theirs) = compared(programs, &tree, &at);
-        let given = ((&*at, name), &theirs.moved);
+        let given = (&*at, &theirs.moved);
         let path = path_of(&tree);
         let changed = rewind::since(programs, &path, given.0)?;
         let shared = changed

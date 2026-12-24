@@ -2,11 +2,14 @@ use crate::card::{Card, item_id};
 use crate::concluding::{unclaimed, waited};
 use crate::events::Folded;
 use crate::flow::Flow;
-use crate::owing::owing;
+use crate::owing::{UNDERSTOOD, owing, step};
+use crate::remembering::Fact;
 use crate::runner::{Ended, Heed};
+use crate::showing::marked_note;
 use crate::starting::starts;
 use crate::tasks::trees_of;
-use crate::value::{holds, list, object, said, string, text, whole};
+use crate::threads::Reply;
+use crate::value::{figure, holds, list, object, string, text, whole};
 use json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -61,6 +64,14 @@ fn due(card: &Card) -> Option<&Value> {
     card.0.get(DUE).filter(|due| **due != Value::Null)
 }
 
+pub fn turning(card: &Card) -> bool {
+    due(card).is_some_and(|due| text(due, "kind") == TURN)
+}
+
+pub fn delivering(card: &Card) -> bool {
+    due(card).is_some_and(|due| text(due, "kind") == DELIVERY)
+}
+
 pub fn owed(card: &Card) -> bool {
     due(card).is_some() || (card.is("state", "idle") && starts(card))
 }
@@ -77,7 +88,13 @@ fn marked(kind: &str, ended: Value) -> (String, Value) {
 
 fn kept(ended: &Ended) -> Value {
     let told = |text: &Option<String>| text.as_ref().map_or(Value::Null, string);
-    let facts = ended.folded.facts.iter().map(string).collect();
+    let fact = |fact: &Fact| {
+        let note = fact.note.map_or(Value::Null, figure);
+        object(vec![("note", note), ("text", string(&fact.text))])
+    };
+    let facts = ended.folded.facts.iter().map(fact).collect();
+    let reply = |(id, words): &Reply| object(vec![("id", string(id)), ("text", string(words))]);
+    let replies = ended.folded.replies.iter().map(reply).collect();
     object(vec![
         ("ok", Value::Bool(ended.ok)),
         ("line", string(&ended.line)),
@@ -85,21 +102,39 @@ fn kept(ended: &Ended) -> Value {
         ("plan", told(&ended.folded.plan)),
         ("planPath", told(&ended.folded.plan_path)),
         ("facts", Value::Array(facts)),
+        ("replies", Value::Array(replies)),
         ("review", ended.folded.review.clone().unwrap_or(Value::Null)),
+        ("made", ended.folded.made.clone().unwrap_or(Value::Null)),
     ])
 }
 
 fn read(kept: &Value) -> Ended {
     let told = |name: &str| kept.get(name).and_then(Value::as_str).map(str::to_string);
-    let review = kept.get("review").filter(|review| **review != Value::Null);
-    let facts = list(kept, "facts").iter().map(|fact| said(Some(fact)));
+    let given = |name: &str| kept.get(name).filter(|given| **given != Value::Null);
+    let fact = |fact: &Value| match fact {
+        Value::String(words) => Fact::new(words),
+        fact => Fact {
+            note: whole(fact, "note").map(i64::unsigned_abs),
+            text: text(fact, "text").to_string(),
+        },
+    };
+    let facts = list(kept, "facts").iter().map(fact);
+    let reply = |reply: &Value| {
+        (
+            text(reply, "id").to_string(),
+            text(reply, "text").to_string(),
+        )
+    };
+    let replies = list(kept, "replies").iter().map(reply);
     Ended {
         folded: Folded {
             result: told("result"),
             plan: told("plan"),
             plan_path: told("planPath"),
             facts: facts.collect(),
-            review: review.cloned(),
+            review: given("review").cloned(),
+            made: given("made").cloned(),
+            replies: replies.collect(),
             ..Folded::default()
         },
         ok: holds(kept.get("ok")),
@@ -161,14 +196,17 @@ impl Flow {
                 dropped(card);
             }
         });
+        self.admits();
     }
 
     pub(crate) fn followed_up(&self, id: &str, ended: &Ended) {
+        let _errand = self.errands.begin(id);
         let which = self.store.edit(id, |card| {
             due(card).map_or(String::new(), |due| text(due, "id").to_string())
         });
         self.turned(id, ended);
         self.paid(id, &which.unwrap_or_default());
+        self.cleared(id);
         self.read_due(id);
     }
 
@@ -180,12 +218,14 @@ impl Flow {
         match (text(due, "kind"), card.text("state")) {
             (TURN, "failed") => {
                 self.mapped(id, &ended);
+                self.shelved(id, &ended);
                 let _ = self.delivery.measure(self, id);
             }
             (TURN, _) => self.turned(id, &ended),
             (DELIVERY, "idle") => {
                 if let Err(why) = self.opens_pulls(id) {
-                    self.note(id, &why);
+                    let told = marked_note("fail", &why);
+                    self.store.change(id, |card| card.push(told));
                 }
             }
             _ => {}
@@ -204,6 +244,9 @@ impl Flow {
             thread::spawn(move || {
                 flow.recovered(&card);
                 flow.caught_up(card.id());
+                if let Some(owed) = step(&card, UNDERSTOOD) {
+                    flow.agreed(card.id(), text(&owed, "id"));
+                }
                 drop(errand);
             });
         }
@@ -223,7 +266,7 @@ impl Flow {
     pub(crate) fn settled(&self) {
         let start = Instant::now();
         let busy = |card: &Card| owed(card) || self.errands.on(card.id());
-        while self.store.all().iter().any(busy) && start.elapsed() < SETTLING {
+        while self.store.look(|cards| cards.iter().any(busy)) && start.elapsed() < SETTLING {
             thread::sleep(PAUSE);
         }
     }

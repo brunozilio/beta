@@ -34,6 +34,10 @@ pub(crate) fn personal() -> Option<Personal> {
     Some(read.unwrap_or_default())
 }
 
+pub(crate) fn stored(home: &str) -> Vec<Box<dyn sdk::Hook>> {
+    builtin::store::hooks(home, personal().as_ref())
+}
+
 pub(crate) fn reached(person: Option<&Personal>, by: &By) -> (bool, bool) {
     let limited = person.is_some_and(|person| !person.manages);
     if UNATTENDED.contains(&by.via) {
@@ -110,12 +114,8 @@ pub(crate) fn kept(home: &str) -> JsonFiles<'static> {
 pub(crate) fn unlent<'a>(real: &'a dyn Environment, prepared: &Prepared) -> Unlent<'a> {
     let person = personal().filter(|person| !person.manages);
     let lent = person.map(|person| {
-        let providers = person.shared && !person.providers;
         let tools = person.shared && !person.tools;
-        let mut names = Vec::new();
-        if providers {
-            names.extend(prepared.lending.iter().cloned());
-        }
+        let mut names = prepared.lending.to_vec();
         if tools {
             let listed = prepared.config.get("connectors").and_then(Value::as_array);
             names.extend(listed.unwrap_or_default().iter().flat_map(variables));

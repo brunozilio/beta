@@ -87,6 +87,17 @@ fn a_turn_goes_to_the_codex_backend_for_the_account() {
 }
 
 #[test]
+fn the_body_is_declared_as_json_with_a_subscription_or_a_key() {
+    for config in [subscription(), keyed("sk-proj-1")] {
+        let request = sent(&turn_of("model-1", "high"), &config);
+        assert_eq!(
+            header(&request.headers, "content-type"),
+            Some("application/json")
+        );
+    }
+}
+
+#[test]
 fn an_effort_outside_the_catalog_fails_before_sending() {
     let caps = Capabilities {
         reasoning: true,

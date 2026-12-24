@@ -2,6 +2,7 @@ use crate::asks::{
     Answered, Comment, accepted, answered, changing, comments_of, listed, pending, quoted,
 };
 use crate::card::{Card, item, spoken};
+use crate::drawing::{self, OPEN};
 use crate::flow::Flow;
 use crate::handing::settled;
 use crate::moding::{EDIT, FREE, UNBOXED, choose, chosen};
@@ -134,12 +135,14 @@ impl Flow {
 
     fn settle(&self, by: &Person, id: &str, (ask, mut given): (&Value, Answered)) -> Told {
         let card = self.card(id)?;
-        let asked = whole(ask, "asked").unwrap_or_default();
         if given.tells {
             may_tell(by)?;
         }
         if given.lifts && !by.is_at_least(Role::Operator) {
             return Err(ONLY_OPERATORS_LIFT.to_string());
+        }
+        if given.mode.is_some() && drawing::open(&card) {
+            return Err(OPEN.to_string());
         }
         if given.lifts && !self.sandboxed() {
             return Err(UNBOXED.to_string());
@@ -148,10 +151,22 @@ impl Flow {
             let mode = chosen(&card).filter(|mode| *mode != FREE || self.sandboxed());
             given.reply.push(("mode", string(mode.unwrap_or(EDIT))));
         }
-        if given.mode.is_some() && text(ask, "ask") == "review" && self.hands_over(&card) {
-            self.handed(by, id, (ask, &given));
-            return Ok(());
+        if given.mode.is_none() || text(ask, "ask") != "review" {
+            return self.replied(by, &card, (ask, given));
         }
+        let goes_on = || self.replied(by, &card, (ask, given.clone()));
+        let went = match self.hands_over(&card) {
+            true => None,
+            false => self.builds_now(id, goes_on),
+        };
+        went.unwrap_or_else(|| {
+            self.handed(by, id, (ask, &given));
+            Ok(())
+        })
+    }
+
+    fn replied(&self, by: &Person, card: &Card, (ask, given): (&Value, Answered)) -> Told {
+        let (id, asked) = (card.id(), whole(ask, "asked").unwrap_or_default());
         let item = text(ask, "id");
         let marked = |status: &str, said: Option<&str>| {
             self.store.edit(id, |card| card.mark(item, status, said))
@@ -176,12 +191,13 @@ impl Flow {
             if text(ask, "ask") == "review" {
                 reviewed(card, by, &given);
             }
+            drawing::answered(card, ask, &given.reply);
             card.sign(item, fields);
             let waits = pending(card, None).is_some();
             card.say("state", if waits { "waiting" } else { "running" });
         });
         if let Some(instead) = given.instead {
-            self.say(id, (&instead, Vec::new()), card.text("effort"));
+            self.say(id, (&instead, Vec::new()), (card.text("effort"), ""));
         }
         Ok(())
     }
@@ -207,6 +223,9 @@ impl Flow {
         }
         if !card.is("planState", "pending") {
             return Err(NO_PLAN.to_string());
+        }
+        if drawing::open(&card) {
+            return Err(OPEN.to_string());
         }
         self.build(id, |card| {
             card.say("planState", "accepted");

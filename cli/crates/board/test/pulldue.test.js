@@ -5,10 +5,10 @@ import { fakeDom } from "./fakedom.js";
 
 fakeDom();
 globalThis.localStorage = { getItem: () => null };
-const app = `data:text/javascript,${encodeURIComponent("export const calls = []; export const state = { cards: [], may: {}, people: [], docs: {} }; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const open = () => {}; export const api = (...asked) => { calls.push(asked); return new Promise(() => {}); }; export const attempt = (work) => work(); export const toast = () => {};")}`;
+const app = `data:text/javascript,${encodeURIComponent("export const calls = []; export const state = { cards: [], may: {}, people: [], docs: {} }; export const mayOn = () => state.may || {}; export const card = (id) => state.cards.find((each) => each.id === id); export const render = () => {}; export const open = () => {}; export const api = (...asked) => { calls.push(asked); return new Promise(() => {}); }; export const attempt = (work) => work(); export const toast = () => {};")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { calls, state } = await import(app);
-const { pullNext } = await import("../page/pulls.js");
+const { goes, pullNext } = await import("../page/pulls.js");
 const { readyRow } = await import("../page/prrows.js");
 const { reachOf, stagesOf } = await import("../page/stages.js");
 const { taskActions } = await import("../page/taskmenu.js");
@@ -20,6 +20,7 @@ const { agentBusy } = await import("../page/stopping.js");
 const { detailOf } = await import("../page/inboxitem.js");
 const { createPullBlock } = await import("../page/pullblock.js");
 
+state.me = { id: "ana" };
 const may = { approve: true, drive: true };
 const who = { me: "ana", may };
 const PRINT = { print: "p" };
@@ -28,6 +29,14 @@ const built = (more = {}) => ({ id: "c", title: "Ship", column: "review", state:
 const failed = (more = {}) => built({ gate: { ...DONE, failed: "git push failed" }, ...more });
 const stage = (card) => stagesOf(card)[reachOf(card)];
 const steps = (card) => stage(card).steps.map((each) => [each.name, each.state]);
+
+test("the task says its pull request is opening from the press on, and what it was again if that is refused", () => {
+  goes("c", true);
+  assert.equal(pullNext(built()), "opening");
+  assert.equal(pullNext(built({ id: "other" })), "review");
+  goes("c", false);
+  assert.equal(pullNext(built()), "review");
+});
 
 test("work that is built waits in Review with no pull request, and only the end of the review opens one", () => {
   assert.equal(pullNext(built()), "review");
@@ -54,7 +63,7 @@ test("the review needs the person everywhere before there is a pull request", ()
   const card = built();
   assert.equal(taskStep(card, { may }), "review");
   const view = viewOf(card, who);
-  assert.deepEqual([view.needs, view.lead, view.why], [true, "Review +3 −1", "Review +3 −1"]);
+  assert.deepEqual([view.needs, view.lead, view.why], [true, "Review the changes", "Review +3 −1"]);
   assert.deepEqual(groupsOf([card], who).map((group) => group.id), ["need"]);
   assert.equal(viewOf(card, { ...who, me: "bia" }).needs, false);
   assert.deepEqual(inboxOf([card], { ...who, marks: null, now: 9 }).open.map((item) => item.key), ["c:review:p"]);
@@ -106,7 +115,7 @@ test("the block says it is opening, or why it could not with one button to try a
   state.cards = [built({ gate: DONE })];
   const block = createPullBlock({ id: "c" });
   block.update();
-  assert.deepEqual([block.element.hidden, block.element.textContent], [false, "Opening…"]);
+  assert.deepEqual([block.element.hidden, block.element.textContent], [false, "CommitPushCreate PR"]);
   state.cards = [failed()];
   block.update();
   assert.equal(block.element.textContent, "git push failedTry again");
@@ -114,5 +123,5 @@ test("the block says it is opening, or why it could not with one button to try a
   held.update();
   held.element.querySelector(".primary").click();
   assert.deepEqual(calls.at(-1), ["POST", "/api/cards/c/deliver"]);
-  assert.match(held.element.textContent, /Opening…$/);
+  assert.match(held.element.textContent, /CommitPushCreate PR$/);
 });

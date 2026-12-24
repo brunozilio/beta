@@ -8,6 +8,7 @@ pub const HAND: &str = "hand";
 pub const REQUEST: &str = "request";
 pub const MODEL: &str = "model";
 const PLAN: &str = "plan";
+const UNDERSTOOD: &str = "titleUnderstood";
 const LINE: usize = 60;
 const TYPED: usize = 80;
 const LONGEST: usize = 200;
@@ -106,6 +107,13 @@ pub fn provisional(text: &str) -> String {
 }
 
 pub fn named(first: &str, rest: &str) -> Named {
+    if first.trim().is_empty() {
+        return Named {
+            title: provisional(rest),
+            description: rest.trim().to_string(),
+            by: REQUEST,
+        };
+    }
     let described = !rest.trim().is_empty();
     let line = flat(first);
     let longest = if described { TYPED } else { LINE };
@@ -152,6 +160,31 @@ pub fn renamed(card: &mut Card, title: &str) -> bool {
     waits
 }
 
+pub fn ours(card: &Card) -> bool {
+    [REQUEST, MODEL, PLAN].contains(&card.text(BY))
+}
+
+pub fn understood(card: &mut Card) -> bool {
+    let tells = |item: &Value| match text(item, "kind") {
+        "plan" => true,
+        "result" => !text(item, "text").trim().is_empty(),
+        _ => false,
+    };
+    let first = card.0.get(UNDERSTOOD).is_none() && ours(card) && card.items().iter().any(tells);
+    if first {
+        card.set(UNDERSTOOD, Value::Bool(true));
+    }
+    first
+}
+
+pub fn agreed(card: &mut Card, title: &str) -> bool {
+    let ours = ours(card);
+    if ours {
+        say(card, title, MODEL);
+    }
+    ours
+}
+
 pub fn planned(card: &mut Card, plan: Value) {
     card.push(plan);
     outlined(card);
@@ -175,8 +208,7 @@ fn outlined(card: &mut Card) {
 
 pub fn told(card: &Card) -> String {
     let title = card.text("title");
-    let ours = [REQUEST, MODEL, PLAN].contains(&card.text(BY));
-    if !card.is(BY, REQUEST) && !(ours && title.ends_with(CUT)) {
+    if !card.is(BY, REQUEST) && !(ours(card) && title.ends_with(CUT)) {
         return shortened(title, PULL);
     }
     let first = || match card.text("description") {

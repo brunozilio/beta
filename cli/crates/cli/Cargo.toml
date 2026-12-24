@@ -18,13 +18,9 @@ path = "src/main.rs"
 [dependencies]
 agency = { path = "../../native/agency" }
 providers = { workspace = true }
-apple = { workspace = true }
-speech = { workspace = true }
-think = { workspace = true }
 access = { path = "../access" }
 board = { path = "../board" }
 browser = { path = "../browser" }
-computer = { path = "../computer" }
 builtin = { path = "../..", default-features = false }
 commands = { path = "../commands" }
 development-workflow = { path = "../../native/development-workflow" }
@@ -42,13 +38,14 @@ sdk = { workspace = true }
 signing = { path = "../signing" }
 sso = { path = "../sso" }
 sys = { workspace = true }
+toml = { workspace = true }
 toolbox = { path = "../toolbox" }
 telemetry = { workspace = true }
 web = { path = "../web" }
 httpd = { path = "../httpd" }
-ui = { path = "../ui" }
 wire = { workspace = true }
 words = { path = "../words" }
+worker = { path = "../worker" }
 
 [dev-dependencies]
 commands = { path = "../commands", features = ["testing"] }

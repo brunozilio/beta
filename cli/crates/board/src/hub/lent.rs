@@ -1,12 +1,12 @@
-use super::{folder, who};
+use super::folder;
 use crate::machine::Programs;
 use crate::owners::Owner;
-use crate::value::{said, text};
-use json::Value;
+use crate::signing::own;
 use std::path::Path;
 
 const COUNT: &str = "GIT_CONFIG_COUNT";
 const HELPER: &str = "credential.https://github.com.helper";
+const SIGNED: &str = "!gh auth git-credential";
 const INSTEAD: &str = "url.https://github.com/.insteadOf";
 
 type Variables = Vec<(String, String)>;
@@ -22,22 +22,19 @@ pub fn signing(at: &Path) -> Variables {
     ]
 }
 
-pub fn author(who: &Value) -> (String, String) {
-    let (login, id) = (text(who, "login"), said(who.get("id")));
-    let email = format!("{id}+{login}@users.noreply.github.com");
-    (text(who, "name").to_string(), email)
+pub fn server(programs: &Programs) -> Programs {
+    programs.configured(&[(HELPER.to_string(), SIGNED.to_string())])
 }
 
 pub fn environment(programs: &Programs, whose: Option<(&Path, &Owner)>) -> Variables {
     let mut pairs = vec![
         (HELPER, String::new()),
-        (HELPER, "!gh auth git-credential".to_string()),
+        (HELPER, SIGNED.to_string()),
         (INSTEAD, "git@github.com:".to_string()),
         (INSTEAD, "ssh://git@github.com/".to_string()),
     ];
-    if let Some(who) = whose.and_then(|(home, owner)| who(home, owner)) {
-        let (name, email) = author(&who);
-        pairs.extend([("user.name", name), ("user.email", email)]);
+    if let Some(author) = whose.and_then(|(home, owner)| own(home, owner)) {
+        pairs.extend([("user.name", author.name), ("user.email", author.email)]);
     }
     let before = programs
         .variable(COUNT)

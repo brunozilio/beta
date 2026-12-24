@@ -129,16 +129,16 @@ fn the_old_side_of_a_file_is_the_one_its_diff_was_made_from() {
 #[test]
 fn a_rewind_past_a_merge_leaves_what_came_from_the_base() {
     let bench = Bench::new("basing-rewind");
-    let at = tasks::snapshot(&programs(), &bench.card, "basing-1").unwrap();
+    let at = tasks::snapshot(&programs(), &bench.card).unwrap();
     bench.main_moves();
     bench.merge();
     bench.resolved();
     bench.folder.write("repo/own.ts", "changed\n");
     bench.folder.write("repo/later.ts", "later\n");
-    let listed = tasks::since(&programs(), &bench.card, (&at, "basing-2")).unwrap();
+    let listed = tasks::since(&programs(), &bench.card, &at).unwrap();
     let listed: Vec<&str> = listed.iter().map(|file| file.path.as_str()).collect();
     assert_eq!(listed, ["later.ts", "own.ts"]);
-    let kept = tasks::rewind(&programs(), &bench.card, (&at, "basing-3")).unwrap();
+    let kept = tasks::rewind(&programs(), &bench.card, &at).unwrap();
     assert_eq!(kept, ["both.ts"]);
     assert_eq!(bench.folder.read("repo/own.ts"), "own\n");
     assert_eq!(bench.folder.read("repo/a.ts"), "main\n");

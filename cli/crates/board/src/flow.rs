@@ -1,26 +1,26 @@
 use crate::acts::Noted;
 use crate::agents::CARRIED;
-use crate::card::{Card, item, mode_for, spoken};
+use crate::card::{Card, mode_for, spoken};
 use crate::concluding::reviews;
+use crate::crew::Crew;
 use crate::delivery::Delivery;
 use crate::due::Errands;
-use crate::fixing::spoken_over;
-use crate::images;
 use crate::issuing::{self, Stage};
-use crate::machine::{Programs, now};
+use crate::lanes::Lanes;
+use crate::machine::Programs;
+use crate::making::made;
+use crate::notes;
 use crate::opinion::Readers;
 use crate::people::Person;
-use crate::projects::{Projects, kept};
-use crate::prompts::{LOOK, again, following, planning};
-use crate::resuming::{building, standing};
+use crate::projects::Projects;
+use crate::remembering::Fact;
+use crate::rework;
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
-use crate::showing::MEMORY;
 use crate::starting;
 use crate::store::Store;
 use crate::tasks;
-use crate::undo::checkpointed;
-use crate::value::{figure, object, set, string, text};
+use crate::tidying::Tidy;
 use access::People;
 use json::Value;
 use sdk::ports::Random;
@@ -40,7 +40,10 @@ pub struct Flow {
     pub roster: Arc<Roster>,
     pub readers: Arc<Readers>,
     pub errands: Arc<Errands>,
+    pub lanes: Arc<Lanes>,
+    pub crew: Arc<Crew>,
     pub people: Arc<dyn People>,
+    pub tidy: Arc<Tidy>,
 }
 
 impl Flow {
@@ -67,10 +70,10 @@ impl Flow {
         });
     }
 
-    fn prepare(&self, id: &str) -> Result<(), String> {
+    pub(crate) fn prepare(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         if !card.text("worktree").is_empty() {
-            return Ok(());
+            return self.revived(id);
         }
         let project = self.projects.of(&card);
         if project.is_none() && !card.text("project").is_empty() {
@@ -94,7 +97,6 @@ impl Flow {
             }
         });
         let card = self.card(id)?;
-        self.signed(&card);
         let names: Vec<&str> = repos.iter().map(|repo| repo.name.as_str()).collect();
         let told = match names.is_empty() {
             true => "Working in a folder of its own, with no repository".to_string(),
@@ -109,63 +111,17 @@ impl Flow {
         Ok(())
     }
 
-    fn remember(&self, id: &str, facts: &[String]) -> Result<(), String> {
+    fn remember(&self, id: &str, facts: &[Fact]) -> Result<(), String> {
         let card = self.card(id)?;
-        let Some(mut project) = self.projects.of(&card).filter(|_| !facts.is_empty()) else {
-            return Ok(());
-        };
-        let (context, added) = kept(project.text("context"), facts);
-        if added.is_empty() {
-            return Ok(());
+        let project = card.text("project");
+        let changed = !facts.is_empty()
+            && self
+                .projects
+                .change(project, |project| notes::settled(project, facts))?;
+        if changed {
+            self.did(id, "project memory", &[("project", project)]);
         }
-        set(&mut project.0, "context", string(context));
-        let at = figure(now());
-        set(&mut project.0, "updatedAt", at);
-        let name = project.text("name").to_string();
-        self.projects.put(project)?;
-        self.did(id, "project memory", &[("project", card.text("project"))]);
-        let told = format!("Saved to {name}'s memory: {}", added.join("; "));
-        let facts = Value::Array(added.iter().map(string).collect());
-        let memory = object(vec![("squad", string(name)), ("facts", facts)]);
-        let fields = vec![("text", string(told)), (MEMORY, memory)];
-        self.store
-            .change(id, |card| card.push(item("note", fields)));
         Ok(())
-    }
-
-    pub fn start(&self, id: &str, (feedback, said): (String, bool)) {
-        let words = match said && !feedback.is_empty() {
-            true => again(&feedback),
-            false => feedback.clone(),
-        };
-        self.store
-            .change(id, |card| starting::begin(card, (&words, &[])));
-        self.background(id, move |flow, id| {
-            flow.prepare(id)?;
-            flow.store.change(id, |card| {
-                card.say("column", "planning");
-                card.say("planState", "none");
-                if !feedback.is_empty() && said {
-                    card.push(spoken("user", &feedback));
-                }
-            });
-            if feedback.is_empty() {
-                flow.tracked(id, Stage::Started);
-            }
-            let card = flow.card(id)?;
-            let project = flow.projects.of(&card);
-            let plan = || planning(&card, project.as_ref());
-            let prompt = match (feedback.is_empty(), card.text("session").is_empty()) {
-                (true, _) => plan(),
-                (false, false) if said => again(&feedback),
-                (false, false) => feedback,
-                (false, true) => format!(
-                    "{}\n\nThe person asked for changes to the previous plan:\n{feedback}",
-                    plan()
-                ),
-            };
-            flow.turn(id, prompt, &[])
-        });
     }
 
     pub fn tracked(&self, id: &str, stage: Stage) {
@@ -177,58 +133,10 @@ impl Flow {
         });
     }
 
-    pub fn say(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
-        let mut said = spoken("user", words);
-        let by = self.runner.person(id);
-        if by != Person::server() {
-            let who = vec![("id", string(&by.id)), ("name", string(&by.name))];
-            set(&mut said, "by", object(who));
-        }
-        if !images.is_empty() {
-            set(&mut said, "images", images::named(&images));
-        }
-        let item = text(&said, "id").to_string();
-        let words = if words.is_empty() { LOOK } else { words };
-        let given = self.store.change(id, |card| {
-            card.push(said);
-            let given = starting::joined(card, (words.to_string(), images.clone()));
-            starting::begin(card, (&given.0, &given.1));
-            spoken_over(card, words);
-            card.say("effort", effort);
-            given
-        });
-        let (words, images) = given.unwrap_or((words.to_string(), images));
-        self.background(id, move |flow, id| {
-            flow.prepare(id)?;
-            let card = flow.card(id)?;
-            let taken = tasks::snapshot(&flow.programs, &card, &flow.random.uuid());
-            let commands = commanded(&words);
-            flow.store.edit(id, |card| {
-                if let Ok(taken) = taken {
-                    checkpointed(card, &item, &taken);
-                }
-                if !commands && card.is("column", "backlog") {
-                    card.say("column", "planning");
-                }
-            });
-            if commands {
-                return flow.turn(id, words, &images);
-            }
-            let card = flow.card(id)?;
-            let words = flow.repaired(&card, words)?;
-            let project = flow.projects.of(&card);
-            let standing = match card.text("session").is_empty() && building(&card) {
-                true => standing(&flow.programs, &card),
-                false => String::new(),
-            };
-            let told = following(&card, (&words, &standing), project.as_ref());
-            flow.turn(id, told, &images)
-        });
-    }
-
     pub fn move_to(&self, id: &str, column: &str) -> Result<(), String> {
         let before = self.card(id)?.text("column").to_string();
         let ships = column == "done" && before != "done";
+        let settled = self.moved_by_hand(id, column)?;
         self.store.change(id, |card| {
             card.say("column", column);
             card.say("mode", mode_for(column));
@@ -249,9 +157,10 @@ impl Flow {
             self.runner.close(id);
             self.unread(id);
         }
-        if ships {
+        if ships || settled {
             self.background(id, |flow, id| {
                 flow.issue_moved(id, false);
+                flow.cleared(id);
                 Ok(())
             });
         }
@@ -260,21 +169,47 @@ impl Flow {
 
     pub(crate) fn finished(&self, id: &str, ended: &Ended) -> Result<(), String> {
         self.mapped(id, ended);
+        self.shelved(id, ended);
         self.delivery.measure(self, id)?;
         let result = ended.folded.result.as_deref();
+        self.noted_replies(id, &ended.folded.replies);
         let kept = self.remember(id, &ended.folded.facts);
+        if ended.ok && self.resorted(id, ended) {
+            return kept;
+        }
+        if ended.line == CARRIED || !commanded(&ended.line) {
+            rework::worked(&self.store, id, ended.ok);
+            if rework::cut_short(&self.store, id) {
+                self.drained(id);
+                return kept;
+            }
+        }
         if ended.ok && self.drained(id) {
             return kept;
+        }
+        let over = ended.ok || (commanded(&ended.line) && ended.line != CARRIED);
+        let settled = over.then(|| self.settles(id)).flatten();
+        if settled == Some(true) {
+            kept?;
+            return self.grown(id);
+        }
+        let back = over && rework::ended(&self.store, &self.programs, id);
+        if settled.is_some() {
+            self.given_back(id);
         }
         if ended.line == CARRIED {
             return self.carried(id);
         }
-        if commanded(&ended.line) && result.is_none_or(str::is_empty) {
+        if !back && commanded(&ended.line) && result.is_none_or(str::is_empty) {
             return kept;
         }
         kept?;
         let card = self.card(id)?;
-        if !ended.ok || matches!(card.text("state"), "running" | "waiting") {
+        if !(ended.ok || back) || matches!(card.text("state"), "running" | "waiting") {
+            return Ok(());
+        }
+        if made(&card).is_some() {
+            self.presented(&card);
             return Ok(());
         }
         if card.is("column", "planning") && !card.is("planState", "pending") {
@@ -289,7 +224,7 @@ impl Flow {
             };
         }
         let builds = card.is("column", "working") && card.is("planState", "accepted");
-        if builds || reviews(&card) {
+        if builds || reviews(&card) || self.regrown(&card) {
             return self.begin_review(id);
         }
         Ok(())

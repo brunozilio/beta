@@ -1,11 +1,14 @@
 use crate::card::{Card, item_id};
 use crate::concluding::{concluded, reviews};
 use crate::flow::Flow;
-use crate::opinion::{HUGE, KEY, Reading, begun, failed, print, shown, state};
+use crate::opinion::findings::raise_open;
+use crate::opinion::mending;
+use crate::opinion::{KEY, Reading, begun, print, shown, state};
 use crate::owing::{READING, step};
 use crate::people::Person;
 use crate::reviewing::{PRINT, SEEN, tell, told};
 use crate::tasks;
+use crate::threads::Changed;
 use crate::trouble::open;
 use crate::value::{list, text, whole};
 use json::Value;
@@ -30,6 +33,18 @@ pub fn cleared(card: &Card) -> bool {
         && whole(held, "left").unwrap_or(0) == 0
         && list(held, "skipped").is_empty()
         && list(held, "findings").iter().all(settled)
+}
+
+pub fn mends(card: &mut Card, reading: &Reading, lines: &[Changed]) -> Vec<String> {
+    if !ready(card) || mending::spent(card) {
+        return Vec::new();
+    }
+    let server = Person::server();
+    let raised = raise_open(card, &reading.diff, lines, &server).unwrap_or_default();
+    if !raised.is_empty() {
+        mending::sent(card, &server);
+    }
+    raised
 }
 
 fn former(card: &Card) -> Value {
@@ -64,7 +79,8 @@ impl Flow {
             self.opening(id, Some(claim));
             return Ok(true);
         }
-        if diff.is_empty() || known(&card, &now) {
+        let parts = shown::parts(&diff);
+        if parts.is_empty() || known(&card, &now) {
             return Ok(true);
         }
         let Some(model) = self.reviewer(&card) else {
@@ -73,30 +89,23 @@ impl Flow {
         if state(&card) == "running" {
             self.unread(id);
         }
-        let shown = shown::shown(&diff);
         let reading = Reading {
             id: item_id(),
             model,
             by: Person::server(),
             alone: true,
             diff,
-            text: shown.text,
-            skipped: shown.skipped,
+            parts,
         };
         let begun = self.store.change(id, |card| {
             let before = former(card);
             let begun = ready(card) && begun(card, &reading).is_ok();
-            if begun && reading.text.is_empty() {
-                failed(card, HUGE);
-            }
             begun.then_some(before)
         });
         let Some(before) = begun.flatten() else {
             return Ok(false);
         };
-        if !reading.text.is_empty() {
-            self.opined(id, &reading);
-        }
+        self.opined(id, &reading);
         let closing = self.readers.closing();
         self.store.changed((id, false), |card| {
             let own = card.0.get(KEY).map_or("", |held| text(held, "id")) == reading.id;

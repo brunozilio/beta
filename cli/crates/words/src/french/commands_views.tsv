@@ -67,7 +67,6 @@ The provider reports no plan limits.	Le fournisseur n'indique aucune limite de f
 The small model is now {}	Le petit modèle est désormais {}
 There is nothing to compact yet.	Il n'y a encore rien à compacter.
 There is nothing to learn about yet.	Il n'y a encore rien à apprendre.
-There is nothing to move to the background yet; type /background followed by a task to start one there.	Il n'y a encore rien à passer en arrière-plan ; tapez /background suivi d'une tâche pour en lancer une.
 This conversation is now named {}.	Cette conversation s'appelle désormais {}.
 Usage	Utilisation
 Which model?	Quel modèle ?
@@ -84,11 +83,8 @@ connect or disconnect a provider	connecter ou déconnecter un fournisseur
 context	contexte
 continue an earlier conversation	reprendre une conversation précédente
 copied {} into {}; commit them through a pull request, and they take effect the next time the program starts	{} copiés dans {} ; commitez-les via une pull request, ils prendront effet au prochain démarrage du programme
-disconnect this session from the phone	déconnecter cette session du téléphone
 effort	effort
-end the session and quit	terminer la session et quitter
 turn the insights on or off	activer ou désactiver les insights
-follow sessions from the phone	suivre les sessions depuis le téléphone
 install or remove language servers	installer ou retirer des serveurs de langage
 connect the Chrome extension	connecter l'extension Chrome
 turn the advisor on or off	activer ou désactiver le conseiller
@@ -97,28 +93,23 @@ list the skills	lister les compétences
 name the skills or agents to copy, as in /skills copy commit plan	indiquez les skills ou les agents à copier, comme dans /skills copy commit plan
 mode	mode
 model	modèle
-move this conversation to the background	passer cette conversation en arrière-plan
 name this conversation	nommer cette conversation
 no calls yet	aucun appel pour l'instant
 no model chosen	aucun modèle choisi
 no skill or agent named {}	aucune skill ni aucun agent nommé {}
 provider default	défaut du fournisseur
-put this session on the phone	mettre cette session sur le téléphone
 read the last insight	lire le dernier insight
 remove an installed server	retirer un serveur installé
 recap this conversation	récapituler cette conversation
 session	session
 settings	réglages
 show the context window	afficher la fenêtre de contexte
-show the QR code to connect a phone	afficher le QR code pour connecter un téléphone
 show the session status	afficher l'état de la session
 show the limits and the spend	afficher les limites et la dépense
 start a new conversation	lancer une nouvelle conversation
 turn the suggestions on or off	activer ou désactiver les suggestions
 summarize the older conversation	résumer l'ancienne conversation
 the language of the screen and of the agent's replies: /config language Portuguese, or default	la langue de l'écran et des réponses de l'agent : /config language Portuguese, ou default
-this screen cannot reach the sessions the background service runs	cet écran ne peut pas joindre les sessions du service en arrière-plan
-turn remote control off	désactiver le contrôle à distance
 unknown command /{}. Type / to see the commands.	commande inconnue /{}. Tapez / pour voir les commandes.
 usage	utilisation
 watch services and clocks	surveiller des services et des horaires
@@ -140,7 +131,6 @@ all off	tous désactivés
 {} off	{} désactivés
 Meter	Compteur
 Auto memory	Mémoire automatique
-Auto consolidation	Consolidation automatique
 Memory	Mémoire
 Memory index	Index de la mémoire
 Open memory folder	Ouvrir le dossier de la mémoire
@@ -267,12 +257,8 @@ open the web page of this plugin	ouvrir la page web de ce plugin
 stop the web page	arrêter la page web
 Could not open a browser here. Open this address:	Impossible d'ouvrir un navigateur ici. Ouvrez cette adresse :
 From another computer, run this there first: ssh -L {0}:localhost:{0} <this server>	Depuis un autre ordinateur, lancez-y d'abord : ssh -L {0}:localhost:{0} <ce serveur>
-Copy link	Copier le lien
 Close	Fermer
-type the address of the server, such as https://beta.example.com	saisissez l'adresse du serveur, par exemple https://beta.example.com
-{} has no https, so what you type would cross the network in the open; use an https address	{} n'utilise pas https, ce que vous tapez traverserait donc le réseau en clair ; utilisez une adresse https
 Server	Serveur
-Address of the server	Adresse du serveur
 The agent asks to send the value of the variable {} to {}.	L'agent demande d'envoyer la valeur de la variable {} à {}.
 Continue only if you trust that address with it.	Continuez seulement si vous confiez cette valeur à cette adresse.
 the effort is one of: {} (not {})	l'effort est l'un de : {} (pas {})
@@ -281,5 +267,8 @@ Execute model effort set to {}	Effort du modèle d'exécution réglé sur {}
 {} model effort	Effort du modèle {}
 {} model effort set to {}	Effort du modèle {} réglé sur {}
 the agent's own effort	l'effort propre à l'agent
-The agent can see and drive applications on the computer you type from, on macOS or Linux with X11. It asks you, application by application, on your own terminal, and works in the background unless you allow your pointer and keyboard.	L’agent peut voir et utiliser les applications de l’ordinateur d’où vous écrivez, sous macOS ou Linux avec X11. Il vous demande votre accord, application par application, dans votre propre terminal, et travaille en arrière-plan sauf si vous autorisez votre pointeur et votre clavier.
-how the agent uses your computer	comment l’agent utilise votre ordinateur
+Resources	Ressources
+not used	non utilisé
+Agents run in the background are not counted	Les agents exécutés en arrière-plan ne sont pas comptés
+/resume {} carries this run on.	/resume {} poursuit cette exécution.
+This run is still working; open it again in a moment.	Cette exécution travaille encore ; rouvrez-la dans un instant.

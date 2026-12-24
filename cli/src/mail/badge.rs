@@ -1,5 +1,5 @@
+use super::valid;
 use super::{Mail, checked};
-use crate::background::valid;
 use crate::metrics::fields::{object, string, text};
 use json::Value;
 

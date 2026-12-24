@@ -1,16 +1,21 @@
+use super::acting::{self, HEIGHT, WIDTH};
+use super::desktop::NAME;
+use super::{object, text};
 use browser::Home;
 use json::Value;
 use std::io::{BufRead, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::AtomicBool;
+use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
 
 const SCREEN: &str = ":99";
 const SOCKET: &str = "/tmp/.X11-unix/X99";
 const UP: Duration = Duration::from_secs(60);
-const LOOK: Duration = Duration::from_millis(200);
+const IDLE: Duration = Duration::from_secs(10 * 60);
+const LOOK: Duration = Duration::from_millis(100);
 
 struct Ending(Child);
 
@@ -24,7 +29,6 @@ impl Drop for Ending {
 fn spawned(program: &str, arguments: &[String]) -> Result<Ending, String> {
     let child = Command::new(program)
         .args(arguments)
-        .env("DISPLAY", SCREEN)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -39,74 +43,110 @@ fn chromium(folder: &Path, extension: &Path) -> Vec<String> {
         "--no-first-run".to_string(),
         "--no-default-browser-check".to_string(),
         "--password-store=basic".to_string(),
-        "--window-size=1280,800".to_string(),
+        format!("--window-size={WIDTH},{HEIGHT}"),
         format!("--user-data-dir={}", folder.join("profile").display()),
         format!("--load-extension={}", extension.display()),
         "about:blank".to_string(),
     ]
 }
 
-fn told(problem: &str) -> Value {
-    let text = |kind: &str, value: &str| (kind.to_string(), Value::String(value.to_string()));
-    let part = Value::Object(vec![text("type", "text"), text("text", problem)]);
-    Value::Object(vec![
-        ("content".to_string(), Value::Array(vec![part])),
-        ("isError".to_string(), Value::Bool(true)),
-    ])
-}
-
-fn answered(home: &Home, line: &str) -> Value {
-    let asked = json::parse(line).unwrap_or(Value::Null);
-    let name = asked
-        .get("name")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let input = asked.get("input").cloned().unwrap_or(Value::Null);
-    let cancel = AtomicBool::new(false);
-    let answer = browser::relayed::run(home, (name, &input), &cancel);
-    answer.unwrap_or_else(|problem| told(&problem))
-}
-
-pub(super) fn waited(what: &str, within: Duration, ready: &dyn Fn() -> bool) -> Result<(), String> {
+fn waited(what: &str, within: Duration, ready: &dyn Fn() -> bool) -> Result<(), String> {
     let since = Instant::now();
     while !ready() {
         if since.elapsed() >= within {
-            return Err(format!("the station's {what} did not come up"));
+            return Err(format!("the {what} on the server did not come up"));
         }
         thread::sleep(LOOK);
     }
     Ok(())
 }
 
+struct Place {
+    folder: PathBuf,
+    home: Home,
+    chromium: Option<Ending>,
+    _screen: Ending,
+    _windows: Ending,
+}
+
+impl Place {
+    fn open() -> Result<Place, String> {
+        let folder = std::env::var_os("HOME").ok_or("the station has no home folder")?;
+        let folder = PathBuf::from(folder);
+        let home = Home::own(&folder);
+        browser::configure(home.clone());
+        browser::folder()?;
+        let size = format!("{WIDTH}x{HEIGHT}x24");
+        let screen = [SCREEN, "-screen", "0", &size, "-listen", "tcp"];
+        let screen = spawned("Xvfb", &screen.map(str::to_string))?;
+        waited("screen", UP, &|| Path::new(SOCKET).exists())?;
+        Ok(Place {
+            folder,
+            home,
+            chromium: None,
+            _screen: screen,
+            _windows: spawned("openbox", &[])?,
+        })
+    }
+
+    fn browsing(&mut self) -> Result<(), String> {
+        let open = |each: &mut Ending| matches!(each.0.try_wait(), Ok(None));
+        if self.chromium.as_mut().is_some_and(open) {
+            return Ok(());
+        }
+        let line = chromium(&self.folder, &self.home.extension());
+        self.chromium = Some(spawned("chromium", &line)?);
+        waited("browser", UP, &|| {
+            browser::connected().is_ok_and(|each| !each.is_empty())
+        })
+    }
+
+    fn ran(&mut self, name: &str, input: &Value) -> Result<Value, String> {
+        if name == NAME {
+            return acting::act(input);
+        }
+        self.browsing()?;
+        browser::relayed::run(&self.home, (name, input), &AtomicBool::new(false))
+    }
+
+    fn answered(&mut self, line: &str) -> Value {
+        let asked = json::parse(line).unwrap_or(Value::Null);
+        let name = asked.get("name").and_then(Value::as_str);
+        let input = asked.get("input").unwrap_or(&Value::Null);
+        let answer = self.ran(name.unwrap_or_default(), input);
+        object(vec![
+            ("id", asked.get("id").cloned().unwrap_or(Value::Null)),
+            ("answer", answer.unwrap_or_else(|problem| told(&problem))),
+        ])
+    }
+}
+
+fn told(problem: &str) -> Value {
+    let part = object(vec![("type", text("text")), ("text", text(problem))]);
+    object(vec![
+        ("content", Value::Array(vec![part])),
+        ("isError", Value::Bool(true)),
+    ])
+}
+
 pub fn serve() -> Result<(), String> {
-    let folder = std::env::var_os("HOME").ok_or("the station has no home folder")?;
-    let folder = std::path::PathBuf::from(folder);
-    let home = Home::own(&folder);
-    browser::configure(home.clone());
-    browser::folder()?;
-    let screen = [
-        SCREEN,
-        "-screen",
-        "0",
-        "1280x900x24",
-        "-nolisten",
-        "tcp",
-        "-nolisten",
-        "local",
-    ];
-    let _screen = spawned("Xvfb", &screen.map(str::to_string))?;
-    waited("screen", UP, &|| Path::new(SOCKET).exists())?;
-    let _browser = spawned("chromium", &chromium(&folder, &home.extension()))?;
-    waited("browser", UP, &|| {
-        browser::connected().is_ok_and(|each| !each.is_empty())
-    })?;
+    let mut place = Place::open()?;
+    let (sent, asked) = mpsc::channel();
+    thread::spawn(move || {
+        for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+            if sent.send(line).is_err() {
+                return;
+            }
+        }
+    });
     let mut output = std::io::stdout().lock();
-    for line in std::io::stdin().lock().lines() {
-        let line = line.map_err(|error| error.to_string())?;
-        let answer = answered(&home, &line).to_json();
-        writeln!(output, "{answer}")
+    while let Ok(line) = asked.recv_timeout(IDLE) {
+        writeln!(output, "{}", place.answered(&line).to_json())
             .and_then(|()| output.flush())
             .map_err(|error| error.to_string())?;
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

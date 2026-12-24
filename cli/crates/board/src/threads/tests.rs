@@ -112,6 +112,7 @@ fn bench(name: &str) -> Bench {
 
 fn call(board: &Board, who: &Person, (line, body): (&str, &str)) -> (u16, Value) {
     let (method, path) = line.split_once(' ').unwrap();
+    let body = crate::testing::modeled((method, path), body);
     let asked = Asked {
         method,
         path,
@@ -127,6 +128,8 @@ fn call(board: &Board, who: &Person, (line, body): (&str, &str)) -> (u16, Value)
 
 impl Bench {
     fn says(&self, who: &Person, (method, action): (&str, &str), body: &str) -> (u16, Value) {
+        let store = &self.board.flow.store;
+        store.edit(&self.id, |card| card.set("owner", Value::Null));
         call(
             &self.board,
             who,

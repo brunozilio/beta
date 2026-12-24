@@ -102,7 +102,13 @@ impl Site {
                 }
             };
             let (status, kind, body) = answer;
-            answered(socket, &Answer { status, kind, body });
+            let answer = Answer {
+                status,
+                kind,
+                body,
+                lasting: false,
+            };
+            answered(socket, &answer);
         });
         Ok(())
     }

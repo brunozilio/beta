@@ -3,10 +3,12 @@ mod args;
 mod assembly;
 mod beside;
 mod board;
+mod boarded;
 mod console;
 mod dialog;
 mod filling;
 pub(crate) mod front;
+mod gauge;
 mod inbox;
 mod linked;
 mod named;
@@ -21,6 +23,7 @@ pub mod title;
 mod told;
 mod turn;
 mod voice;
+mod zone;
 
 pub use args::{Asked, Format, asked};
 pub use board::serve;
@@ -59,6 +62,11 @@ pub fn run(mut loaded: Loaded, asked: &Asked) -> Result<(), String> {
         loaded.brought.hooks.push(Arc::new(told));
         let spending = told::Spending::new(std::io::stdout());
         loaded.brought.hooks.push(Arc::new(spending));
+        let task = std::env::var_os(toolbox::tasks::variable()).is_some();
+        if let Some(inbox) = printer.inbox().filter(|_| task) {
+            let tools = boarded::tools(std::io::stdout(), inbox.clone());
+            loaded.brought.tools.extend(tools);
+        }
     }
     match asked.input {
         Format::Jsonl => hosted(
@@ -83,6 +91,7 @@ pub fn run(mut loaded: Loaded, asked: &Asked) -> Result<(), String> {
                 clock: host.clock,
                 shell: host.lent.shell,
                 kept: builtin::store::kept(host.lent.files, &host.home),
+                root: &host.root,
             };
             resume(&mut session, &used.kept, asked.resume.as_deref())?;
             once(&mut session, asked, &printer, (&used, &mode))
@@ -97,7 +106,7 @@ fn hosted(
     act: impl FnOnce(Loaded, &Host, (&Prepared, Grant)) -> Result<(), String>,
 ) -> Result<(), String> {
     let home = startup::home()?;
-    crate::mind::begin(std::path::Path::new(&home));
+    startup::browsing(&home);
     let (files, vault) = startup::stores(&home);
     let store = Overlaid {
         store: &files,
@@ -195,10 +204,6 @@ fn opened<'a>(
         &mode,
     )?;
     warn(&[loaded.problems, laid, problems].concat());
-    parts
-        .hooks
-        .extend(builtin::background::hooks(None, &host.home));
-    parts.agent_options.push(builtin::background::option());
     let configured =
         builtin::store::configured_for(crate::app::machine::personal(), &host.home, given.to_vec());
     parts.hooks.push(configured);

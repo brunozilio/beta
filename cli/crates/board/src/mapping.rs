@@ -13,18 +13,25 @@ use completing::completed;
 use json::Value;
 use pieces::pieces;
 use std::path::Path;
+use toolbox::screens::screen;
 
 pub const TOOL: &str = "ReviewMap";
 const KEY: &str = "review";
 
-pub fn heard(items: &[Value], event: &Value, folded: &mut Folded) {
-    if text(event, "name") != TOOL || !holds(event.get("ok")) {
-        return;
+pub fn given(items: &[Value], event: &Value, name: &str) -> Option<Value> {
+    if text(event, "name") != name || !holds(event.get("ok")) {
+        return None;
     }
     let tool = items.iter().rev().find(|item| {
-        text(item, "kind") == "tool" && text(item, "name") == TOOL && text(item, "status") == "done"
+        text(item, "kind") == "tool" && text(item, "name") == name && text(item, "status") == "done"
     });
-    folded.review = tool.and_then(|tool| tool.get("input")).cloned();
+    tool.and_then(|tool| tool.get("input")).cloned()
+}
+
+pub fn heard(items: &[Value], event: &Value, folded: &mut Folded) {
+    if let Some(given) = given(items, event, TOOL) {
+        folded.review = Some(given);
+    }
 }
 
 fn texts(all: &[String]) -> Value {
@@ -75,6 +82,23 @@ fn stored(card: &Card) -> Option<(Map, &Value)> {
     Some((read(kept).ok()?, kept))
 }
 
+fn missing(cluster: &Cluster) -> Value {
+    let owed = !cluster.uncaptured.is_empty() || cluster.files.iter().any(|file| screen(file));
+    match owed && cluster.captures.is_empty() {
+        true => string(&cluster.uncaptured),
+        false => Value::Null,
+    }
+}
+
+fn seen(each: &Cluster, stale: &[String], other: bool) -> Value {
+    let extra = vec![
+        ("stale", texts(stale)),
+        ("other", Value::Bool(other)),
+        ("uncaptured", missing(each)),
+    ];
+    cluster(each, extra)
+}
+
 pub fn pictures(card: &Card) -> Vec<String> {
     let Some((map, _)) = stored(card) else {
         return Vec::new();
@@ -111,7 +135,8 @@ pub fn recorded(
         }
         each.files = inside;
         each.captures = shelved(shelf, &each.captures, &mut notes);
-        clusters.push(cluster(&each, Vec::new()));
+        let why = vec![("uncaptured", string(&each.uncaptured))];
+        clusters.push(cluster(&each, why));
     }
     if clusters.is_empty() {
         return Err("none of the files it named is among the task's changes".to_string());
@@ -154,8 +179,7 @@ pub fn shown(card: &Card, diff: &str) -> Value {
         if index == map.start {
             start = clusters.len();
         }
-        let extra = vec![("stale", texts(&stale)), ("other", Value::Bool(false))];
-        clusters.push(cluster(&each, extra));
+        clusters.push(seen(&each, &stale, false));
         placed.extend(
             changed
                 .iter()
@@ -173,10 +197,7 @@ pub fn shown(card: &Card, diff: &str) -> Value {
             files: rest,
             ..Cluster::default()
         };
-        clusters.push(cluster(
-            &other,
-            vec![("stale", texts(&[])), ("other", Value::Bool(true))],
-        ));
+        clusters.push(seen(&other, &[], true));
     }
     if clusters.is_empty() {
         return Value::Null;

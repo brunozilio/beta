@@ -1,3 +1,4 @@
+use crate::ranged;
 use crate::site::{GUARDS, Site, entry, refuse};
 use access::{Permission, Principal};
 use httpd::{Request, Responder};
@@ -19,6 +20,7 @@ pub struct Answer {
     pub status: u16,
     pub kind: &'static str,
     pub body: Vec<u8>,
+    pub lasting: bool,
 }
 
 pub enum Heard {
@@ -51,6 +53,10 @@ pub trait Board: Send + Sync {
 
     fn answer(&self, asked: &Asked, person: &Principal, alone: bool) -> Answer;
 
+    fn locked(&self) -> bool {
+        false
+    }
+
     fn listen(&self, person: &Principal, alone: bool, query: &str) -> Events;
 }
 
@@ -59,9 +65,9 @@ pub(crate) const STUCK: Duration = Duration::from_secs(30);
 const OWN: &str = "/own/";
 const EVENTS: &str = "/api/events";
 const LASTING: &str = "private, max-age=31536000, immutable";
-const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const POLICY: &str = "default-src 'none'; script-src 'self' 'sha256-iHy2MHQ+uPuJ6Db0VEwixNQDVlrnuM2cWIqrBfniAhU='; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; media-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
-pub(crate) fn head(status: u16, kind: &str, length: Option<usize>) -> String {
+pub(crate) fn head(status: u16, (kind, lasting): (&str, bool), length: Option<usize>) -> String {
     let mut told = format!("HTTP/1.1 {status} Answer\r\nContent-Type: {kind}\r\n");
     if let Some(length) = length {
         told.push_str(&format!("Content-Length: {length}\r\n"));
@@ -69,7 +75,7 @@ pub(crate) fn head(status: u16, kind: &str, length: Option<usize>) -> String {
     for (name, value) in GUARDS {
         let value = match name {
             "Content-Security-Policy" => POLICY,
-            "Cache-Control" if kind.starts_with("font/") => LASTING,
+            "Cache-Control" if lasting => LASTING,
             _ => value,
         };
         told.push_str(&format!("{name}: {value}\r\n"));
@@ -79,13 +85,17 @@ pub(crate) fn head(status: u16, kind: &str, length: Option<usize>) -> String {
 }
 
 pub(crate) fn answered(mut person: TcpStream, answer: &Answer) {
-    let head = head(answer.status, answer.kind, Some(answer.body.len()));
+    let head = head(
+        answer.status,
+        (answer.kind, answer.lasting),
+        Some(answer.body.len()),
+    );
     let sent = person.write_all(head.as_bytes());
     let _ = sent.and_then(|()| person.write_all(&answer.body));
 }
 
 fn streamed(mut person: TcpStream, mut events: Events, stays: impl Fn() -> bool) {
-    let begun = head(200, "text/event-stream", None);
+    let begun = head(200, ("text/event-stream", false), None);
     if person.write_all(begun.as_bytes()).is_err() {
         return;
     }
@@ -147,7 +157,11 @@ impl Site {
             query: request.query.clone(),
             body: request.body.clone(),
         };
-        thread::spawn(move || answered(person, &board.answer(&asked, &who, alone)));
+        let range = request.header("range").map(str::to_string);
+        thread::spawn(move || {
+            let answer = board.answer(&asked, &who, alone);
+            ranged::sent(person, &answer, range.as_deref());
+        });
         Ok(())
     }
 }

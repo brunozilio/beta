@@ -1,6 +1,6 @@
 use super::{
-    BY, HAND, REQUEST, clipped, edited, made, named, planned, provisional, renamed, settled,
-    shortened, subject, told,
+    BY, HAND, REQUEST, agreed, clipped, edited, made, named, planned, provisional, renamed,
+    settled, shortened, subject, told, understood,
 };
 use crate::card::Card;
 use crate::outline;
@@ -38,6 +38,15 @@ fn a_short_first_line_is_the_title_as_it_was_written() {
     assert_eq!(alone.description, "");
     assert_eq!((made.by, alone.by), (HAND, HAND));
     assert_eq!(named(ASKED, "").by, REQUEST);
+}
+
+#[test]
+fn a_request_with_no_title_waits_for_one_however_short_it_is() {
+    let made = named("", "RETIRE ESSA PALAVRA NORMAL: X MIN..\n");
+    assert_eq!(made.title, "RETIRE ESSA PALAVRA NORMAL: X MIN.");
+    assert_eq!(made.description, "RETIRE ESSA PALAVRA NORMAL: X MIN..");
+    assert_eq!(made.by, REQUEST);
+    assert_eq!(named(" ", "\n").title, "");
 }
 
 #[test]
@@ -205,4 +214,29 @@ fn a_commit_s_subject_is_conventional_and_leaves_nothing_dangling() {
         long,
         "feat: remover a busca de tarefas do sidebar e tirar todo o texto"
     );
+}
+
+#[test]
+fn a_task_is_understood_once_and_only_after_the_agent_said_something() {
+    let said = |words: &str| crate::card::item("result", vec![("text", string(words))]);
+    let mut waiting = card("Na tela…", ASKED, REQUEST);
+    waiting.push(said(" "));
+    assert!(!understood(&mut waiting));
+    waiting.push(said("Kept it"));
+    assert!(understood(&mut waiting) && !understood(&mut waiting));
+    for by in [HAND, ""] {
+        let mut theirs = card("Mine", ASKED, by);
+        theirs.push(said("Kept it"));
+        assert!(!understood(&mut theirs));
+        assert!(!agreed(&mut theirs, "Client list filter"));
+        assert_eq!(theirs.text("title"), "Mine");
+    }
+    for by in [REQUEST, "model", "plan"] {
+        let mut ours = card("Na tela…", ASKED, by);
+        assert!(agreed(&mut ours, "Client list filter"));
+        assert_eq!(
+            (ours.text("title"), ours.text(BY)),
+            ("Client list filter", "model")
+        );
+    }
 }

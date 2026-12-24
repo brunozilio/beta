@@ -5,7 +5,7 @@ use json::Value;
 use json::schema::Schema;
 use sdk::hook::{Agents, Event, Hook, HookCtx, HookResult};
 use sdk::ports::Files;
-use sdk::{Agent, Tool, ToolCtx};
+use sdk::{Agent, Calls, Output, Tool, ToolCtx};
 use std::sync::{Arc, Mutex};
 
 struct Proxy;
@@ -177,4 +177,71 @@ fn a_tool_call_the_main_agents_tool_makes_reaches_the_hooks_kept_to_the_main_age
     session.send("look through it", None).unwrap();
     assert_eq!(result(&session, 2), ("ran: seen".to_string(), false));
     assert_eq!(*runtime::held(&heard), vec!["proxy", "look"]);
+}
+
+struct Script;
+
+impl Tool for Script {
+    fn name(&self) -> &'static str {
+        "script"
+    }
+
+    fn description(&self) -> &'static str {
+        "Calls look"
+    }
+
+    fn schema(&self) -> Schema {
+        Schema::Object(Vec::new())
+    }
+
+    fn read_only(&self) -> bool {
+        true
+    }
+
+    fn calls_tools(&self) -> bool {
+        true
+    }
+
+    fn run(&self, _ctx: &ToolCtx, _args: &Value) -> Result<String, String> {
+        Err("alone".to_string())
+    }
+
+    fn run_calling(
+        &self,
+        _ctx: &ToolCtx,
+        _args: &Value,
+        calls: &dyn Calls,
+    ) -> Result<Output, String> {
+        let asked = [("look".to_string(), Value::Object(Vec::new()))];
+        calls.call(&asked).remove(0)
+    }
+}
+
+fn past_shown(ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
+    let Event::PostToolUse { past, .. } = event else {
+        return Ok(HookResult::default());
+    };
+    Ok(HookResult {
+        show: Some(format!("{} {} {}", past.tool, past.ok, ctx.main)),
+        ..HookResult::default()
+    })
+}
+
+#[test]
+fn each_call_a_script_makes_reaches_post_tool_use_as_the_main_agents() {
+    let mut parts = parts();
+    parts.tools.push(Box::new(Script));
+    parts
+        .hooks
+        .push(Log::default().hook("told", "PostToolUse", past_shown));
+    let world = World::default();
+    let host = world.host();
+    let mut session = opened(&host, parts);
+    world.call("script", "{}");
+    world.done();
+    session.send("look through it", None).unwrap();
+    let notes = world.screen.notes().join("\n");
+    let looked = notes.find("look true true");
+    let ended = notes.find("script true true");
+    assert!(looked.is_some() && looked < ended, "{notes}");
 }

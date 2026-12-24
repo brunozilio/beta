@@ -4,10 +4,14 @@ use crate::concluding::skipped;
 use crate::due::claimed;
 use crate::guarding::{WORKING, free};
 use crate::images;
+use crate::lanes::queued;
 use crate::lines;
+use crate::making::{self, made};
 use crate::pulls;
+use crate::queue::Waiting;
 use crate::resuming::{CARRY_ON, building};
 use crate::routes::{Call, Told, dialog, refuse};
+use crate::serving::modeled;
 use crate::starting::{starts, unheard};
 use crate::tasks;
 use crate::value::{object, said, string, text, whole};
@@ -49,8 +53,10 @@ impl Board {
             tasks::drop_trees(&self.flow.programs, card);
         }
         self.flow.store.remove(call.id);
+        self.flow.crew.forget(call.id);
         self.flow.runner.agents.forget(call.id);
         images::forget(&self.flow.data, call.id);
+        making::forget(&self.flow.data, call.id);
         Ok(object(vec![("ok", Value::Bool(true))]))
     }
 
@@ -62,10 +68,14 @@ impl Board {
         if starts(&card) {
             return Err(refuse(400, "this task is already running"));
         }
+        if queued(&card) {
+            return Err(refuse(409, "this task is already in the queue"));
+        }
+        modeled(&card)?;
         match building(&card) || unheard(&card) {
             true => {
-                let effort = card.text("effort");
-                self.flow.heard(call.id, (CARRY_ON, Vec::new()), effort);
+                let waiting = Waiting::of(CARRY_ON, card.text("effort"), call.person);
+                self.flow.heard(call.id, waiting);
             }
             false => self.flow.start(call.id, (String::new(), true)),
         }
@@ -74,6 +84,9 @@ impl Board {
 
     fn delivered(&self, call: &Call, card: &Card) -> Told {
         free(card)?;
+        if made(card).is_some() {
+            return Err(refuse(409, making::NO_PULL));
+        }
         let claim = self.flow.store.change(call.id, claimed).flatten();
         let claim = claim.ok_or_else(|| refuse(409, WORKING))?;
         if skipped(card) {
@@ -107,6 +120,7 @@ impl Board {
         match call.route {
             "PATCH /api/cards/:id" => self.moded(call).and_then(|()| self.patched(call)),
             "DELETE /api/cards/:id" => self.removed(call, card),
+            crate::everyone::TAKES => self.taken(call),
             "POST /api/cards/:id/start" => self.started(call),
             "POST /api/cards/:id/plan" => self.planned_call(call),
             "POST /api/cards/:id/message" => self.messaged(call, card),
@@ -115,7 +129,14 @@ impl Board {
                 let stopped = flow.stopped(call.id);
                 Ok(object(vec![("stopped", Value::Bool(stopped))]))
             }
+            "POST /api/cards/:id/front" => match flow.fronted(call.id) {
+                true => self.after(call, Ok(())),
+                false => Err(refuse(409, "this task is not in the queue")),
+            },
             "POST /api/cards/:id/answer" => self.answered(call),
+            "GET /api/cards/:id/drawing" | "POST /api/cards/:id/drawing" => {
+                self.drawing_call(call, card)
+            }
             "POST /api/cards/:id/dialog" => {
                 let (number, given) = dialog(&call.body)?;
                 match flow.runner.dialog(call.id, number, given) {

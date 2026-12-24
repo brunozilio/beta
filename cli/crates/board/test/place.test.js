@@ -29,7 +29,7 @@ test("signing in on a link to a task opens that task", () => {
   const odd = visited("/", "#javascript:alert(1)");
   enterBoard(odd);
   assert.deepEqual(odd.went, ["/"]);
-  const apart = visited("/own/connect", TASK);
+  const apart = visited("/own/authorize", TASK);
   enterBoard(apart);
   assert.deepEqual(apart.went, [`/${TASK}`]);
 });

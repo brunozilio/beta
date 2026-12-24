@@ -46,10 +46,17 @@ fn site(board: Option<Boarded>) -> Server {
 }
 
 pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> Server {
+    crewed(board, browsers, None)
+}
+
+pub(crate) fn crewed(
+    board: Option<Boarded>,
+    browsers: Option<Reaching>,
+    crew: Option<Arc<dyn crate::Crew>>,
+) -> Server {
     serve(Site {
         people: None,
         browsers,
-        terminals: None,
         address: "127.0.0.1:0".to_string(),
         url: None,
         door: Door::new(Arc::new(Two)),
@@ -60,6 +67,7 @@ pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> S
         board,
         documents: None,
         calls: crate::Calls::default(),
+        crew,
     })
     .unwrap()
 }
@@ -69,6 +77,7 @@ pub(crate) struct Told {
     heard: Mutex<Vec<String>>,
     silent: AtomicBool,
     over: Arc<AtomicBool>,
+    locked: AtomicBool,
 }
 
 pub(crate) fn board() -> Arc<Told> {
@@ -110,7 +119,12 @@ impl Board for Told {
             status: 200,
             kind: "text/x",
             body: b"the board".to_vec(),
+            lasting: false,
         }
+    }
+
+    fn locked(&self) -> bool {
+        self.locked.load(Ordering::SeqCst)
     }
 
     fn listen(&self, person: &Principal, _: bool, query: &str) -> Events {
@@ -184,6 +198,41 @@ fn whoever_enters_reaches_the_board_as_themselves() {
         *board.heard.lock().unwrap(),
         ["GET /api/state?x=1 ana false ", "GET /? bia true "]
     );
+    server.stop();
+}
+
+#[test]
+fn while_the_server_is_about_to_update_people_only_look_and_sign_in() {
+    let board = board();
+    let server = site(Some(board.clone() as Boarded));
+    let admin = entered(&server, "ana");
+    board.locked.store(true, Ordering::SeqCst);
+    let sent = |line: &str| {
+        let own = format!("{line} HTTP/1.1\r\nCookie: {admin}\r\nOrigin: http://localhost");
+        asked(&server, &own, "{}")
+    };
+    for line in [
+        "POST /api/cards",
+        "PUT /api/me/language",
+        "POST /api/passkey/remove",
+        "POST /api/leave/others",
+        "PUT /scim/v2/Users/1",
+        "DELETE /api/server/updates",
+    ] {
+        let refused = sent(line).starts_with("HTTP/1.1 423");
+        assert_eq!(refused, !line.contains("/server/"), "{line}");
+    }
+    for line in [
+        "GET /api/state",
+        "POST /api/server/update/now",
+        "DELETE /api/server/update",
+        "POST /api/stay",
+    ] {
+        assert!(!sent(line).starts_with("HTTP/1.1 423"), "{line}");
+    }
+    assert!(signed(&server, "bia", "right").starts_with("HTTP/1.1 200"));
+    board.locked.store(false, Ordering::SeqCst);
+    assert!(sent("POST /api/cards").ends_with("the board"));
     server.stop();
 }
 
@@ -293,10 +342,10 @@ fn a_page_on_another_port_of_the_same_host_reads_nothing_with_the_cookie() {
 }
 
 #[test]
-fn a_font_is_kept_by_the_browser_and_everything_else_is_not() {
-    let font = super::head(200, "font/woff2", Some(4));
+fn what_lasts_is_kept_by_the_browser_and_everything_else_is_not() {
+    let font = super::head(200, ("font/woff2", true), Some(4));
     assert!(font.contains("Cache-Control: private, max-age=31536000, immutable\r\n"));
     assert!(!font.contains("no-store"));
-    let page = super::head(200, "text/css;charset=utf-8", Some(4));
+    let page = super::head(200, ("text/css;charset=utf-8", false), Some(4));
     assert!(page.contains("Cache-Control: no-store\r\n"));
 }

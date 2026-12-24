@@ -1,0 +1,55 @@
+.piece-approve[hidden] { display: none; }
+.changes.sized.wide { width: var(--piece-w, 380px); }
+.changes-lead > .piece { padding: 0 6px 0 10px; }
+.piece .changes-head { padding: 0; margin-bottom: 8px; }
+.piece-tools { display: inline-flex; gap: 2px; margin: 0 -6px 0 auto; }
+.piece-tools .icon-btn { color: var(--text-3); }
+.piece-tools .icon-btn[aria-busy] { width: auto; min-width: 32px; cursor: default; }
+.piece-part { font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.piece-versions { display: inline-flex; align-items: center; gap: 4px; height: 28px; margin-left: -8px; padding: 0 8px; border-radius: var(--radius-s); font-size: var(--type-ui); font-weight: 500; color: var(--text-2); }
+.piece-versions .icon { width: 14px; height: 14px; color: var(--text-3); }
+.piece [hidden] { display: none; }
+
+.piece-viewer { display: grid; justify-items: center; gap: 14px; }
+.piece-stage { position: relative; width: min(100%, calc(var(--piece-most, 58vh) * var(--ratio, 0.8))); aspect-ratio: var(--ratio, 0.8); border-radius: var(--radius-m); overflow: hidden; background: var(--bg-selected); box-shadow: 0 0 0 1px var(--ring); }
+.piece-stage > .preview, .piece-reel > .preview { border-radius: 0; }
+.piece-stage > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: contain; }
+.piece-open { position: absolute; inset: 0; border-radius: inherit; }
+.piece-stage > .piece-open { cursor: zoom-in; }
+.piece-stage > .piece-open:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.piece-reel { position: absolute; inset: 0; }
+.piece-reel > .preview { position: absolute; inset: 0; visibility: hidden; }
+.piece-reel > .preview.on { visibility: visible; }
+
+.piece-below { width: 100%; min-width: 0; }
+.piece-below:empty { display: none; }
+.piece-strip { display: flex; gap: 8px; justify-content: safe center; padding: 2px; overflow-x: auto; scrollbar-width: thin; }
+.piece-thumb { flex: none; width: 56px; border-radius: var(--radius-xs); overflow: hidden; opacity: 0.6; box-shadow: 0 0 0 1px var(--ring); transition: opacity var(--fade) var(--ease); }
+.piece-thumb > :is(.preview, img) { display: block; width: 100%; border-radius: 0; }
+.piece-thumb[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--text-2); }
+.piece-thumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.piece-time { display: flex; align-items: center; gap: 8px; }
+.piece-scenes { flex: 1; min-width: 0; display: flex; gap: 4px; }
+.piece-scene { flex: 1 1 0; min-width: 0; height: 32px; padding: 0 10px; border-radius: var(--radius-xs); background: var(--bg-card); font-size: var(--type-meta); color: var(--text-3); text-align: left; transition: background-color var(--fade) var(--ease), color var(--fade) var(--ease); }
+.piece-scene span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.piece-scene[aria-pressed="true"] { background: var(--bg-selected); color: var(--text); }
+.piece-scene:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.piece-said { position: relative; margin-top: 18px; }
+.piece-caption { margin: 0; padding-right: 32px; font-size: var(--type-ui); line-height: 1.55; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+.piece-said .copy { position: absolute; top: -4px; right: -6px; color: var(--text-3); }
+
+.rv-box-panel.piece-large { width: min(1100px, 100%); }
+.piece-large .piece-viewer { width: 100%; --piece-most: calc(100dvh - 190px); gap: 20px; }
+.piece-large .piece-stage { box-shadow: 0 0 0 1px var(--ring), var(--float-shadow); }
+.piece-large .piece-time { width: min(620px, 100%); margin: 0 auto; }
+.film-set { position: fixed !important; top: 0; left: 0; width: 1px !important; opacity: 0; pointer-events: none; z-index: -1; }
+
+@media (hover: hover) {
+  .piece-thumb:hover { opacity: 1; }
+  .piece-scene:hover { background: var(--bg-selected); }
+  .piece-versions:hover { background: var(--bg-hover); color: var(--text); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece-thumb, .piece-scene { transition: none; }
+}

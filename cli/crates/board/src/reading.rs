@@ -1,6 +1,7 @@
 use crate::jobs;
 use crate::machine::spawned;
 use crate::runner::Runner;
+use crate::serving;
 use crate::value::{said, string, text};
 use json::Value;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -114,6 +115,19 @@ fn aside(runner: &Runner, (id, number): (&str, u64), event: &Value) -> bool {
             runner.store.later(id);
         }
         "busy" => {}
+        "board" => {
+            let heed = runner
+                .heed()
+                .filter(|_| runner.with_live((id, number), |_| ()).is_some());
+            if let Some(heed) = heed {
+                heed.consulted(id, event);
+            }
+        }
+        "account" => {
+            runner
+                .store
+                .changed((id, false), |card| serving::told(card, event));
+        }
         "carrying" => runner.carrying((id, number), event),
         "log" => runner.looks.found(event),
         "job" => {
@@ -161,7 +175,8 @@ fn heard(runner: &Runner, live: (&str, u64), event: &Value) {
         }
         return;
     }
-    let event = &runner.apart(live, event);
+    let drawn = runner.heed().and_then(|heed| heed.drawn(id, event));
+    let event = &runner.apart(live, drawn.as_ref().unwrap_or(event));
     let folded = runner.with_live(live, |live| {
         let told = runner.folded(id, &mut live.folded, event);
         told.then(|| (live.folded.asked.clone(), live.console))

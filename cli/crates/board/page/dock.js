@@ -1,3 +1,4 @@
+import { queued } from "./lanes.js";
 import { reachOf, stagesOf, toneOf as stageTone } from "./stages.js";
 import { t } from "./words.js";
 
@@ -32,13 +33,14 @@ export function actionsFor(card) {
   const running = card.state === "running";
   const list = [];
   if (card.column === "backlog" && !running && card.project) list.push("plan");
-  if (running) list.push("stop");
+  if (running || queued(card)) list.push("stop");
   if (card.worktree && hasRepos(card) && !card.pull && !running && card.state !== "waiting") list.push("pull");
   return list;
 }
 
-export function placeholderOf({ card, review, running, reply, plan }, name) {
+export function placeholderOf({ card, review, running, reply, plan, draws = false }, name) {
   if (!card) return t("Describe a task");
+  if (draws) return t("Ask for another idea");
   if (plan) return t("What should change?");
   if (reply) return t("Reply to {}", nameOf(card));
   if (review) return t("Note for {}", name);

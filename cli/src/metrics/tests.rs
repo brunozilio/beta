@@ -1,4 +1,4 @@
-use super::{Scope, Stop, Turn, gather, turn_json};
+use super::{Helped, Scope, Stop, Turn, gather, helped_json, turn_json};
 use sdk::spend::{Call, call_json};
 use sdk::{Block, Message, Role, Usage};
 use testkit::{Memory, said};
@@ -100,4 +100,25 @@ fn one_session_can_be_measured_alone() {
     assert_eq!((metrics.sessions, metrics.spent.calls), (1, 1));
     assert!(metrics.turns.is_empty());
     assert_eq!(metrics.reasoning(), 100 - metrics.seen.visible);
+}
+
+#[test]
+fn each_agent_counts_its_runs_inside_the_period() {
+    let files = Memory::default();
+    let store = crate::store::kept(&files, "/home");
+    store
+        .append("0001000-s", &[said("go"), reply("x")])
+        .unwrap();
+    for (agent, at) in [("explore", 1_100), ("plan", 1_200), ("explore", 9_000)] {
+        let helped = Helped {
+            at,
+            agent: agent.to_string(),
+            seen: Default::default(),
+        };
+        store.spend("0001000-s", &helped_json(&helped)).unwrap();
+    }
+    let runs = |since| gather(&store, &Scope { since, only: None }).agents;
+    let named = |name: &str, count| (name.to_string(), count);
+    assert_eq!(runs(0), vec![named("explore", 2), named("plan", 1)]);
+    assert_eq!(runs(5_000), vec![named("explore", 1)]);
 }

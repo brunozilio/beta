@@ -1,7 +1,6 @@
 use super::{JsonFiles, JsonVault, Store};
-use crate::tools::environment::harmless;
 use json::Value;
-use sdk::ports::{Environment, Files, Vault};
+use sdk::ports::{Files, Vault};
 
 mod entries;
 
@@ -32,14 +31,13 @@ const OWN: [&str; 17] = [
 const SEALED: &str = "veil";
 const NOT_YOURS: &str = "this account belongs to the server; only an administrator disconnects it";
 const NO_PROVIDERS: &str =
-    "connecting your own AI accounts is off on this server; ask an administrator";
+    "AI accounts belong to everyone on this server; ask an administrator to connect one";
 const NO_TOOLS: &str = "connecting your own tools is off on this server; ask an administrator";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Personal {
     pub id: String,
     pub folder: String,
-    pub providers: bool,
     pub tools: bool,
     pub shared: bool,
     pub manages: bool,
@@ -63,7 +61,6 @@ impl Personal {
         Ok(Personal {
             id: id.to_string(),
             folder: folder.to_string(),
-            providers: allowed("providers"),
             tools: allowed("tools"),
             shared: allowed("shared"),
             manages: allowed("manages"),
@@ -72,7 +69,7 @@ impl Personal {
 
     fn connects(&self, name: &str) -> Result<(), String> {
         match name.starts_with(PROVIDER) {
-            true if !self.providers => Err(NO_PROVIDERS.to_string()),
+            true => Err(NO_PROVIDERS.to_string()),
             false if !self.tools => Err(NO_TOOLS.to_string()),
             _ => Ok(()),
         }
@@ -114,7 +111,8 @@ impl PersonalVault<'_> {
     }
 
     fn lent(&self, name: &str) -> Result<Option<Value>, String> {
-        match self.person.shared && !self.replaced(name)? {
+        let everyone = name.starts_with(PROVIDER);
+        match everyone || (self.person.shared && !self.replaced(name)?) {
             true => self.shared.get(name),
             false => Ok(None),
         }
@@ -122,11 +120,7 @@ impl PersonalVault<'_> {
 
     fn replaced(&self, name: &str) -> Result<bool, String> {
         let own = fields(super::kept(self.own.files, &self.own.home).config()?);
-        let (kind, name) = match name.strip_prefix(PROVIDER) {
-            Some(id) => (PROVIDERS, id),
-            None => (CONNECTORS, name),
-        };
-        Ok(Entries::read(&own, kind).find(name).is_some())
+        Ok(Entries::read(&own, CONNECTORS).find(name).is_some())
     }
 }
 
@@ -170,6 +164,13 @@ impl Vault for PersonalVault<'_> {
             None => Ok(()),
         }
     }
+
+    fn alone(&self, name: &str, work: &mut dyn FnMut()) -> Result<(), String> {
+        match self.owned(name)? {
+            None if self.lent(name)?.is_some() => self.shared.alone(name, work),
+            _ => self.own.alone(name, work),
+        }
+    }
 }
 
 pub struct PersonalStore<'a> {
@@ -184,50 +185,46 @@ impl PersonalStore<'_> {
     }
 
     pub fn source(&self, kind: &str, name: &str) -> Result<Source, String> {
+        if kind == PROVIDERS {
+            return Ok(Source::Server);
+        }
         let [own, _] = self.both()?;
         let held = Entries::read(&own, kind).find(name).is_some();
         Ok(if held { Source::Own } else { Source::Server })
     }
 
-    fn merged(&self, kind: &str, own: &[(String, Value)], shared: &[(String, Value)]) -> Entries {
+    fn merged(&self, own: &[(String, Value)], shared: &[(String, Value)]) -> Entries {
         let person = &self.vault.person;
-        let allowed = if kind == PROVIDERS {
-            person.providers
-        } else {
-            person.tools
-        };
         let mut all = match person.shared {
-            true => Entries::read(shared, kind),
-            false => Entries::none(kind),
+            true => Entries::read(shared, CONNECTORS),
+            false => Entries::none(CONNECTORS),
         };
-        if allowed {
-            all.lay(Entries::read(own, kind));
+        if person.tools {
+            all.lay(Entries::read(own, CONNECTORS));
         }
         all
     }
 
     fn mine(
         &self,
-        kind: &'static str,
         given: &[(String, Value)],
         [own, shared]: &[Vec<(String, Value)>; 2],
     ) -> Result<Entries, String> {
-        let (own, shared) = (Entries::read(own, kind), Entries::read(shared, kind));
-        let mut all = Entries::read(given, kind);
+        let (own, shared) = (
+            Entries::read(own, CONNECTORS),
+            Entries::read(shared, CONNECTORS),
+        );
+        let mut all = Entries::read(given, CONNECTORS);
         let mut problem = None;
         all.keep(|name, value| {
             let Some(lent) = shared.find(name).filter(|_| self.vault.person.shared) else {
                 return true;
             };
-            let key = match kind {
-                PROVIDERS => format!("{PROVIDER}{name}"),
-                _ => name.to_string(),
-            };
-            let held = self.vault.own.get(&key).unwrap_or_else(|why| {
+            let held = self.vault.own.get(name).unwrap_or_else(|why| {
                 problem = Some(why);
                 None
             });
-            let secret = self.vault.shared.get(&key).ok().flatten().is_some();
+            let secret = self.vault.shared.get(name).ok().flatten().is_some();
             own.find(name).is_some() || held.is_some() || (!secret && lent != value)
         });
         match problem {
@@ -241,11 +238,9 @@ impl Store for PersonalStore<'_> {
     fn config(&self) -> Result<Option<Value>, String> {
         let [own, shared] = self.both()?;
         let mut all = shared.clone();
-        for kind in [PROVIDERS, CONNECTORS] {
-            let merged = self.merged(kind, &own, &shared);
-            all.retain(|(name, _)| name != kind);
-            all.push((kind.to_string(), merged.value()));
-        }
+        let merged = self.merged(&own, &shared);
+        all.retain(|(name, _)| name != CONNECTORS);
+        all.push((CONNECTORS.to_string(), merged.value()));
         for name in OWN {
             if let Some(value) = named(&own, name) {
                 all.retain(|(each, _)| each != name);
@@ -263,34 +258,16 @@ impl Store for PersonalStore<'_> {
             let value = named(&given, name).filter(|value| named(&both[1], name) != Some(value));
             mine.extend(value.map(|value| (name.to_string(), value.clone())));
         }
-        let person = &self.vault.person;
-        for (kind, allowed) in [(PROVIDERS, person.providers), (CONNECTORS, person.tools)] {
-            let entries = match allowed {
-                true => self.mine(kind, &given, &both)?,
-                false => Entries::read(&both[0], kind),
-            };
-            mine.push((kind.to_string(), entries.value()));
-        }
+        let entries = match self.vault.person.tools {
+            true => self.mine(&given, &both)?,
+            false => Entries::read(&both[0], CONNECTORS),
+        };
+        mine.push((CONNECTORS.to_string(), entries.value()));
         self.own.save_config(&Value::Object(mine))
     }
 
     fn location(&self) -> String {
         self.own.location()
-    }
-}
-
-pub struct Unlent<'a> {
-    pub real: &'a dyn Environment,
-    pub lent: Option<Vec<String>>,
-}
-
-impl Environment for Unlent<'_> {
-    fn var(&self, name: &str) -> Option<String> {
-        let open = self
-            .lent
-            .as_ref()
-            .is_none_or(|lent| harmless(name) || lent.iter().any(|each| each == name));
-        self.real.var(name).filter(|_| open)
     }
 }
 

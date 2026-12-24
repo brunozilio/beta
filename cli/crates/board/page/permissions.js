@@ -4,10 +4,9 @@ import { t } from "./words.js";
 
 export function toggles(now) {
   return [
-    { id: "providers", name: t("Connect their own AI accounts"), sandbox: true },
     { id: "tools", name: t("Connect their own tools"), sandbox: true },
-    { id: "shared", name: t("Use everyone's accounts") },
-  ].map((choice) => ({ id: choice.id, name: choice.name, on: Boolean(now[choice.id]), needs: Boolean(choice.sandbox && !now.sandboxed) }));
+    { id: "shared", name: t("Use everyone's tools") },
+  ].map((choice) => ({ id: choice.id, name: choice.name, sandbox: Boolean(choice.sandbox), on: Boolean(now[choice.id]), needs: Boolean(choice.sandbox && !now.sandboxed) }));
 }
 
 export function toggle({ id, name, note = "", on, busy = false }, change) {
@@ -19,7 +18,7 @@ export function permissions({ api, ask, saved }) {
   let now = null;
 
   function paint() {
-    const line = (choice) => toggle({ ...choice, note: choice.needs ? t("Needs the sandbox") : "" }, (on) => change(choice.id, on));
+    const line = (choice) => toggle({ ...choice, note: choice.sandbox ? (choice.needs ? t("Needs the sandbox, which is off") : t("Needs the sandbox, which is on")) : "" }, (on) => change(choice.id, on));
     repaint(body, () => replace(body, h("ul.set-list", {}, toggles(now).map(line))));
   }
 

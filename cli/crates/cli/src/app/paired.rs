@@ -1,6 +1,6 @@
 use builtin::hooks::reminders::Reminded;
 use builtin::tools::placed::Placed;
-use builtin::tools::{code, cron, monitor, present_plan};
+use builtin::tools::{code, cron, draw_screen, monitor, present_plan};
 use commands::Host;
 use sdk::Tool;
 
@@ -15,6 +15,9 @@ pub fn paired(host: &Host, config: &json::Value, placed: &Placed) -> Paired {
     });
     let crons = cron::Crons::kept(&host.home).approving(approving);
     let mut tools = vec![monitor, plan];
+    if host.env.var(&toolbox::tasks::variable()).is_some() {
+        tools.push(Box::new(draw_screen::DrawScreen));
+    }
     tools.extend(cron::tools(&crons));
     let mut reminders = vec![heard, cron::reminder(&crons), drafted];
     let path = host.env.var("PATH").unwrap_or_default();

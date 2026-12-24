@@ -19,15 +19,22 @@ test("the task list puts each task in one group, in the order a person looks for
     card("idle", "working"),
     card("running", "review", { state: "running" }),
     card("plan", "planning", { state: "waiting" }),
-    card("broken", "done", { state: "failed" }),
+    card("broken", "done", { state: "failed", items: [{ kind: "error", text: "no" }] }),
   ];
   assert.deepEqual(named(cards), [
-    ["need", ["reviewed", "plan", "broken"]],
+    ["need", ["broken", "plan", "reviewed"]],
     ["work", ["running"]],
     ["paused", ["idle"]],
     ["drafts", ["draft"]],
     ["shipped", ["shipped"]],
   ]);
+});
+
+test("a group keeps its order while the tasks' activity and arrival order change", () => {
+  const entered = (id, at, more = {}) => card(id, "working", { stays: [{ column: "working", at }], ...more });
+  const tasks = [entered("one", 1, { state: "running" }), entered("two", 2, { state: "running" })];
+  assert.deepEqual(named(tasks), [["work", ["two", "one"]]]);
+  assert.deepEqual(named([{ ...tasks[0], updatedAt: 9 }, tasks[1]].reverse()), [["work", ["two", "one"]]]);
 });
 
 test("no task vanishes from the list, whatever its state, its column and whoever it waits on", () => {
@@ -84,4 +91,9 @@ test("a pull request has the same tones in the sidebar and on the board", async 
     const board = tone(sheet("board"), `.card-pull.${view.tone}`) ?? tone(sheet("board"), `.card-glyph.g-${view.glyph}`) ?? tone(sheet("board"), ".card-pull");
     assert.equal(side, board, view.tone);
   }
+});
+
+test("a task in the queue stands apart from the ones that work", () => {
+  assert.deepEqual(named([card("queued", "working", { lane: { place: 1 } }), card("busy", "working", { state: "running" })]), [["work", ["busy"]], ["line", ["queued"]]]);
+  assert.deepEqual(named([card("late", "working", { lane: { place: 2 }, createdAt: 9 }), card("next", "working", { lane: { place: 1 }, createdAt: 1 })]), [["line", ["next", "late"]]]);
 });

@@ -3,6 +3,7 @@ pub mod callback;
 pub use machine::{clock, http, log, private_folder, random};
 pub mod environment;
 pub mod files;
+pub mod gauges;
 mod jobs;
 mod kept;
 pub mod plugin;

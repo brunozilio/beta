@@ -215,5 +215,13 @@ pub fn kept(card: &mut Card, event: &Value) -> bool {
     }
 }
 
+pub fn cost(result: Option<&Value>) -> f64 {
+    let usage = result.and_then(|result| result.get("usage"));
+    let cost = usage.and_then(|usage| usage.get("cost"));
+    let cost = cost.and_then(Value::as_f64);
+    cost.filter(|cost| cost.is_finite() && *cost > 0.0)
+        .unwrap_or(0.0)
+}
+
 #[cfg(test)]
 mod tests;

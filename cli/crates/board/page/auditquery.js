@@ -2,6 +2,7 @@ import { language, t } from "./words.js";
 
 export const KEYS = ["who", "did", "via", "outcome"];
 export const USUAL = "30";
+export const BY = ["people", "agents", "all"];
 const DAYS = 100;
 const WEEKS = 100;
 const MONTHS = 119;
@@ -43,13 +44,15 @@ export function readFilter(hash) {
   const when = query.get("when") || USUAL;
   const known = PERIODS().some((each) => each.id === when) || rangeOf(when);
   const day = query.get("day") || "";
-  return { words: query.get("q") || "", ...Object.fromEntries(KEYS.map((key) => [key, query.get(key) || ""])), when: known ? when : USUAL, day: DAY.test(day) ? day : "" };
+  const by = query.get("by");
+  return { words: query.get("q") || "", by: BY.includes(by) ? by : BY[0], ...Object.fromEntries(KEYS.map((key) => [key, query.get(key) || ""])), when: known ? when : USUAL, day: DAY.test(day) ? day : "" };
 }
 
 export function filterQuery(filter) {
   const query = new URLSearchParams();
   if (filter.words.trim()) query.set("q", filter.words.trim());
   for (const key of KEYS) if (filter[key]) query.set(key, filter[key]);
+  if (filter.by !== BY[0]) query.set("by", filter.by);
   if (filter.when !== USUAL) query.set("when", filter.when);
   if (filter.day) query.set("day", filter.day);
   return String(query);
@@ -90,6 +93,7 @@ export function sliceOf(filter, edges) {
 function asked(filter, span) {
   const query = new URLSearchParams({ q: filter.words.trim() });
   for (const key of KEYS) if (filter[key]) query.set(key, filter[key]);
+  if (filter.by !== "all") query.set("by", filter.by);
   if (span.since !== undefined) query.set("since", String(Math.max(0, span.since)));
   if (span.until !== undefined) query.set("until", String(Math.max(0, span.until)));
   return query;
@@ -128,5 +132,5 @@ export function periodName(when) {
 }
 
 export function narrowed(filter) {
-  return Boolean(filter.words.trim() || filter.day || filter.when !== USUAL || KEYS.some((key) => filter[key]));
+  return Boolean(filter.words.trim() || filter.day || filter.by !== BY[0] || filter.when !== USUAL || KEYS.some((key) => filter[key]));
 }

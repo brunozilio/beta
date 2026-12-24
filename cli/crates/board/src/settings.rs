@@ -1,5 +1,4 @@
 use crate::machine::Programs;
-use crate::reviewing::OFF;
 use crate::store::write_whole;
 use crate::tiers;
 use crate::value::{list, object, string, text};
@@ -9,17 +8,6 @@ use std::path::{Path, PathBuf};
 
 pub const JQL: &str = "statusCategory != Done AND (assignee = currentUser() OR assignee is EMPTY) ORDER BY updated DESC";
 const KEPT: &str = "settings.json";
-const REVIEW: &str = "review_model";
-const MODELS: [&str; 7] = [
-    "model",
-    "large_model",
-    "execute_model",
-    REVIEW,
-    "small_model",
-    "plan_small_model",
-    "build_small_model",
-];
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Jira {
     pub url: String,
@@ -38,8 +26,6 @@ pub struct Zephyr {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     pub model: String,
-    pub models: Vec<String>,
-    pub review: String,
     pub effort: String,
     pub tiers: Value,
     pub jira: Option<Jira>,
@@ -145,10 +131,6 @@ pub fn own_choice(folder: &Path) -> (String, String) {
     (chosen("model"), chosen("effort"))
 }
 
-pub fn own_review(folder: &Path) -> String {
-    text(&read(folder.join("config.json")), REVIEW).to_string()
-}
-
 pub fn own_tiers(folder: &Path) -> Value {
     tiers::kept(&read(folder.join("config.json")))
 }
@@ -156,19 +138,10 @@ pub fn own_tiers(folder: &Path) -> Value {
 pub fn load(programs: &Programs, home: &Path, data: &Path) -> Settings {
     let kept = read(home.join("config.json"));
     let grants = read(home.join("grants.json"));
-    let mut models: Vec<String> = Vec::new();
-    for name in MODELS {
-        let model = text(&kept, name).to_string();
-        if !model.is_empty() && model != OFF && !models.contains(&model) {
-            models.push(model);
-        }
-    }
     let own = read(data.join(KEPT));
     let jql = programs.variable("BOARD_JQL").unwrap_or(text(&own, "jql"));
     Settings {
         model: text(&kept, "model").to_string(),
-        models,
-        review: text(&kept, REVIEW).to_string(),
         effort: match text(&kept, "effort") {
             "" => sdk::settings::DEFAULT_EFFORT,
             effort => effort,

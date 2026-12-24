@@ -4,7 +4,7 @@ import { fakeDom } from "./fakedom.js";
 
 fakeDom();
 const { createReading } = await import("../page/reading.js");
-const { foldersOf, LISTED, reviewSteps } = await import("../page/reviewsteps.js");
+const { foldersOf, LISTED, reviewSteps, splitUp } = await import("../page/reviewsteps.js");
 const { createStages, navOf, stirred } = await import("../page/stagenav.js");
 const { stepRow } = await import("../page/stepper.js");
 
@@ -161,4 +161,10 @@ test("a stage shows its model beside its count, the same node in every repaint, 
 test("a step's state is said in words to who cannot see its mark", () => {
   const said = (state) => stepRow({ name: "Read", state }).querySelector(".step-i").getAttribute("aria-label");
   assert.deepEqual([said("work"), said("done"), said("todo"), said("listed")], ["Working", "Done", null, null]);
+});
+
+test("the top bar gives the whole figures only while the page shows one part of the changes at a time", () => {
+  assert.equal(splitUp({ clusters: [] }), false);
+  assert.equal(splitUp({ clusters: [{}] }), false);
+  assert.equal(splitUp({ clusters: [{}, {}] }), true);
 });

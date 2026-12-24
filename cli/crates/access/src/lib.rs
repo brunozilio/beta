@@ -117,6 +117,10 @@ pub trait Identity: Send + Sync {
     fn known(&self, _name: &str) -> Option<Principal> {
         None
     }
+
+    fn renew(&self, _name: &str, _password: &str) -> Result<(), String> {
+        Err("this server keeps no passwords".to_string())
+    }
 }
 
 pub trait Ledger: Send + Sync {
@@ -183,6 +187,10 @@ pub trait People: Send + Sync {
     fn invite(&self, name: &str, role: Role) -> Result<String, String>;
 
     fn profiles(&self) -> Vec<Profile>;
+
+    fn seen(&self) -> Vec<(String, u64)> {
+        Vec::new()
+    }
 
     fn present(&self, id: &str, name: &str) -> Result<(), String>;
 

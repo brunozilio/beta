@@ -1,4 +1,3 @@
-use crate::app::begin::proxy_note;
 use crate::app::workspace::environment;
 use sdk::ports::Shell;
 
@@ -32,27 +31,4 @@ fn without_a_configuration_only_the_defaults_pass() {
         passed.variables,
         vec![("PATH".to_string(), "/bin".to_string())]
     );
-}
-
-#[test]
-fn a_proxy_with_a_password_is_named_once_without_its_value() {
-    let variables = vec![
-        (
-            "HTTPS_PROXY".to_string(),
-            "http://bruno:s3cret@proxy.corp:8080".to_string(),
-        ),
-        ("NO_PROXY".to_string(), "localhost".to_string()),
-    ];
-    let passed = environment(&json::Value::Null, &[], variables).unwrap();
-    assert_eq!(
-        passed.variables,
-        vec![("NO_PROXY".to_string(), "localhost".to_string())]
-    );
-    let note = proxy_note(&passed.held, "/home/bruno/settings").unwrap();
-    assert!(note.starts_with("commands start without HTTPS_PROXY because its address"));
-    assert!(note.ends_with(
-        "list \"HTTPS_PROXY\" under \"environment\" in /home/bruno/settings/config.json to pass it"
-    ));
-    assert!(!note.contains("s3cret"));
-    assert_eq!(proxy_note(&[], "/home/bruno/settings"), None);
 }

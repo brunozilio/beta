@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
-const TOOLS: [(&str, &str); 10] = [
+const TOOLS: [(&str, &str); 11] = [
     (
         "uname",
         "if [ \"$1\" = -m ]; then echo x86_64; else echo Linux; fi\n",
@@ -18,7 +18,7 @@ const TOOLS: [(&str, &str); 10] = [
     ("flock", "echo locked >>\"$ROOT/log\"\n"),
     (
         "systemctl",
-        "case \"$*\" in *metadata-block*) echo \"$*\" >>\"$ROOT/guard\"; [ ! -e \"$ROOT/$1.no\" ] || exit 1; case \"$1\" in restart) echo sb-thing >\"$ROOT/thing-metadata-block\" ;; esac ;; restart*) echo \"restart $(sed -n 's/^# //p' \"$ROOT/bin/thing\")\" >>\"$ROOT/log\" ;; esac\n",
+        "case \"$*\" in *thing-update*) echo \"$*\" >>\"$ROOT/asker\"; [ ! -e \"$ROOT/asker.no\" ] || exit 1 ;; *metadata-block*) echo \"$*\" >>\"$ROOT/guard\"; [ ! -e \"$ROOT/$1.no\" ] || exit 1; case \"$1\" in restart) echo sb-thing >\"$ROOT/thing-metadata-block\" ;; esac ;; restart*) echo \"restart $(sed -n 's/^# //p' \"$ROOT/bin/thing\")\" >>\"$ROOT/log\" ;; esac\n",
     ),
     (
         "curl",
@@ -35,10 +35,14 @@ const TOOLS: [(&str, &str); 10] = [
         "echo \"sleep $1\" >>\"$ROOT/log\"\n[ ! -e \"$ROOT/meanwhile\" ] || . \"$ROOT/meanwhile\"\n",
     ),
     ("runuser", "exit 9\n"),
+    ("chown", "echo \"$*\" >>\"$ROOT/owner\"\n"),
 ];
 
 pub const KNOWS: &str =
     "[ \"$*\" = 'daemon busy' ] || exit 1\necho asked >>\"$ROOT/log\"\ncat \"$ROOT/busy\"\n";
+
+pub const SAYS: &str = "case \"$*\" in 'daemon update waiting') echo waiting >>\"$ROOT/log\"; cat \"$ROOT/busy\" ;;\n\
+     'daemon update '*) echo \"$3\" >>\"$ROOT/log\"; cat \"$ROOT/$3\" 2>/dev/null || echo ok ;; *) exit 1 ;; esac\n";
 
 pub struct Server {
     pub root: PathBuf,
@@ -115,6 +119,7 @@ impl Server {
             .replace("/etc/systemd/system", &format!("{root}/units"))
             .replace("/run/systemd/system", &format!("{root}/run"))
             .replace("/run/$name-", &format!("{root}/$name-"))
+            .replace("/var/lib/$name-", &format!("{root}/$name-"))
             .replace("/usr/local/bin", &format!("{root}/bin"))
     }
 

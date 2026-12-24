@@ -5,7 +5,6 @@ mod board;
 mod caching;
 mod commands;
 mod connectors;
-mod fleet;
 #[path = "../doubles/gateway.rs"]
 mod gateway;
 mod lsp;
@@ -14,6 +13,7 @@ mod metrics;
 mod mock;
 mod print;
 mod records;
+mod renewing;
 mod resuming;
 mod scenarios;
 mod telemetry;
@@ -26,9 +26,9 @@ use ::commands::{App, handle};
 use builtin::tools::connector::Shared;
 use builtin::tools::lsp::bundle::Bundled;
 use builtin::tools::run_command::{self, Queue};
+use cli::app::Hub;
 use cli::app::startup::{languages, parts, tracer};
-use cli::app::{Hub, Phone, Started};
-use cli::screen::Screen;
+use cli::print::{Format, Printer};
 use harness::{Parts, Session};
 use mock::{Mock, Offline, Tape};
 use sdk::Platform;
@@ -36,8 +36,6 @@ use std::io::{self, Write};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use testkit::{Bench, Memory, ScriptedHttp};
-use ui::terminal::Terminal;
-use ui::theme::strip;
 
 const BYPASS: usize = 3;
 const NOTES: &str = "/work/demo-project/notes.md";
@@ -47,7 +45,31 @@ struct Sink(Arc<Mutex<Vec<u8>>>);
 
 impl Sink {
     fn text(&self) -> String {
-        strip(&String::from_utf8_lossy(&self.0.lock().unwrap()))
+        String::from_utf8_lossy(&self.0.lock().unwrap()).into_owned()
+    }
+
+    fn shown(&self) -> String {
+        let mut shown = String::new();
+        for event in self
+            .text()
+            .lines()
+            .filter_map(|line| json::parse(line).ok())
+        {
+            flattened(&event, &mut shown);
+        }
+        shown
+    }
+}
+
+fn flattened(value: &json::Value, into: &mut String) {
+    match value {
+        json::Value::String(text) => {
+            into.push_str(text);
+            into.push('\n');
+        }
+        json::Value::Array(items) => items.iter().for_each(|each| flattened(each, into)),
+        json::Value::Object(fields) => fields.iter().for_each(|(_, each)| flattened(each, into)),
+        _ => {}
     }
 }
 
@@ -104,7 +126,7 @@ fn watched() -> World {
     }
 }
 
-struct Watched<'a>(&'a Screen<Sink>, bool);
+struct Watched<'a>(&'a Printer<Sink>, bool);
 
 impl sdk::Front for Watched<'_> {
     fn show(&self, event: &sdk::Show) {
@@ -147,7 +169,7 @@ fn opened(world: &World, mode: usize, model: bool, inputs: &[&str]) -> Vec<Resul
 }
 
 fn with_app<T>(world: &World, mode: usize, model: bool, act: impl FnOnce(&mut App<'_>) -> T) -> T {
-    assembled(world, (mode, model), None, act)
+    assembled(world, (mode, model), act)
 }
 
 type Lent<'a> = (
@@ -193,11 +215,9 @@ fn host_on<'a>(
 fn assembled<T>(
     world: &World,
     (mode, model): (usize, bool),
-    given: Option<&dyn ::commands::Remote>,
     act: impl FnOnce(&mut App<'_>) -> T,
 ) -> T {
-    let terminal = Terminal::new(world.sink.clone(), Vec::new(), false);
-    let screen = Screen::new(Arc::new(Mutex::new(terminal)));
+    let screen = Printer::new(world.sink.clone(), Format::Jsonl);
     let http = Offline {
         real: &world.bench,
         pace: Duration::ZERO,
@@ -228,13 +248,12 @@ fn assembled<T>(
             .unwrap();
         session.set_model(mock::MODEL).unwrap();
     }
-    let phone = Phone::new(&screen, "/home", Started::Terminal);
     let opened = (session, signins, shelled, services, languages, plugged());
     let (session, signins, shelled, services, languages, catalog) = opened;
     let opened = (
         session, signins, shelled, services, languages, catalog, commands, current,
     );
-    let ports = (&Hub as _, given.unwrap_or(&phone), &Unplugged as _);
+    let ports = (&Hub as _, &Unplugged as _);
     let mut app = App::new(&screen, &host, ports, opened, false);
     app.mode.set(mode);
     act(&mut app)
@@ -275,9 +294,6 @@ fn scripted<'a>(
     scripted.providers.push(mock.unwrap());
     let shelled = builtin::hooks::shelled::Shelled::default();
     scripted.hooks.extend(shelled.hooks());
-    let background = builtin::background::hooks(None, &host.home);
-    scripted.hooks.extend(background);
-    scripted.agent_options.push(builtin::background::option());
     (scripted, languages, commands, (signins, shelled))
 }
 

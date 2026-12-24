@@ -14,6 +14,7 @@ pub struct Asset {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Release {
     pub tag: String,
+    pub notes: String,
     pub assets: Vec<Asset>,
 }
 
@@ -47,6 +48,11 @@ fn read(body: &str, owner: &str, repo: &str) -> Result<Release, String> {
         .unwrap_or_default();
     Ok(Release {
         tag: tag.to_string(),
+        notes: value
+            .get("body")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string(),
         assets: listed
             .iter()
             .filter_map(|each| asset(each, owner, repo))

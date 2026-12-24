@@ -158,6 +158,7 @@ globalThis.document = {
   body: new Element("body"),
   activeElement: null,
   createElement: (tag) => new Element(tag),
+  createElementNS: (_, tag) => new Element(tag),
   createTextNode: (text) => new Text(text),
   addEventListener: (name, listener) => (heard[name] ||= []).push(listener),
   querySelector: () => null,
@@ -219,7 +220,7 @@ test("each kind of item draws its row in the timeline language", () => {
   const ran = at(nodes, "b").querySelector(".tl-row");
   assert.equal(ran.querySelector(".tl-lead").textContent, "Ran");
   assert.equal(ran.querySelector(".code").textContent, "cargo test -p payments");
-  assert.equal(ran.querySelector(".tl-side").textContent, "test result: ok. 41 passed");
+  assert.equal(ran.querySelector(".tl-side"), null);
   assert.equal(at(nodes, "f").querySelector(".tl-side"), null);
   assert.equal(at(nodes, "f").querySelector(".tl-why"), null);
   assert.equal(at(nodes, "t").querySelector(".tl-label").textContent, "Fix");
@@ -455,20 +456,23 @@ test("once a plan is approved, the planning before it folds into the plan row, s
 
 test("a task that failed offers Retry and Stop under the failure, and once stopped says so", () => {
   const ran = [];
-  const ctx = { ...context(), retry: () => ran.push("retry"), halt: () => ran.push("halt") };
+  const ctx = { ...context(), retry: () => ran.push("retry"), choose: () => ran.push("choose"), halt: () => ran.push("halt") };
   const items = [{ id: "o", kind: "error", text: "overloaded" }];
   const failed = at(timeline(card(items, { state: "failed" }), ctx), "o");
   failed.querySelector(".btn.primary").click();
   failed.querySelector(".say.no").click();
   assert.deepEqual(ran, ["retry", "halt"]);
   assert.equal(failed.querySelector(".btn.primary").textContent, "Retry↵");
+  assert.equal(failed.querySelector(".btn.ghost").textContent, "Choose another model");
   const conflict = at(timeline(card(items, { state: "failed", pull: { number: 7, state: "OPEN", mergeable: "CONFLICTING" } }), ctx), "o");
   assert.equal(conflict.querySelector(".btn.primary"), null);
   assert.equal(conflict.querySelector(".btn").textContent, "Retry");
   assert.equal(at(timeline(card(items, { state: "idle" }), ctx), "o").querySelector(".tl-fail-acts"), null);
   assert.equal(at(timeline(card(items, { state: "failed" }), { ...ctx, halted: true }), "o").querySelector(".tl-halt").textContent, "Stopped");
   const bare = timeline(card([{ id: "n", kind: "note", text: "Stopped by a restart" }], { state: "failed" }), ctx);
-  assert.ok(bare[bare.length - 1].querySelector(".tl-fail-acts"));
+  assert.equal(bare[bare.length - 1].querySelector(".tl-lead").textContent, "Paused");
+  bare[bare.length - 1].querySelector(".btn").click();
+  assert.deepEqual(ran, ["retry", "halt", "retry"]);
 });
 
 test("what waits for the person comes last under Waiting on you, in place of the tool row and the working row", () => {
@@ -566,6 +570,29 @@ test("the question's keys pick by number, open Other after the choices and submi
   press("1");
   assert.equal(picks.length, 1);
   assert.deepEqual(answersOf(ask, [new Set(["Each"])], [" more "]), [["Each", "more"]]);
+});
+
+test("a question card being sent marks what goes and takes no other answer", () => {
+  const ask = { questions: [{ header: "Rounding", text: "Round each?", choices: [{ label: "Only the total" }, { label: "Each" }] }] };
+  const picks = [];
+  const card = (sending) => questionCard(ask, [], [], (index, label) => picks.push(label), () => {}, () => picks.push("sent"), sending);
+
+  const idle = card();
+  assert.equal(idle.getAttribute("aria-busy"), null);
+  assert.equal(idle.querySelector(".askq-sending"), null);
+
+  const clicked = card({ label: "Each" });
+  assert.equal(clicked.getAttribute("aria-busy"), "true");
+  assert.equal(clicked.querySelector(".askq-opt.on").textContent, "EachSending…");
+
+  const submitted = card({ submit: true });
+  assert.equal(submitted.querySelector(".btn").textContent, "Sending…");
+  assert.equal(submitted.querySelector(".askq-sending"), null);
+
+  document.body.append(submitted);
+  heard.keydown.forEach((listener) => listener({ key: "2", target: document.body, preventDefault() {} }));
+  assert.deepEqual(picks, []);
+  submitted.remove();
 });
 
 test("a copy button copies its text and its tooltip turns to Copied", () => {
@@ -829,8 +856,8 @@ test("a status 0 claims nothing the command's own last line denies", () => {
 
 test("an id used again belongs to its latest command, one never started is named by its id, and a stop is told on both", () => {
   const again = drawnRows([start("b1", "old"), poll("t1", "exited with status 0\ndone"), start("b2", "new"), poll("t2", "stopped\n")]);
-  assert.deepEqual(again.map(saidIn), ["Ranolddone", "Read the output ofolddone", "RannewStopped", "Read the output ofnewStopped"]);
-  assert.equal(saidIn(drawnRows([poll("t1", "exited with status 0\nhi")])[0]), "Read the output ofbg_1hi");
+  assert.deepEqual(again.map(saidIn), ["Ranold", "Read the output ofold", "RannewStopped", "Read the output ofnewStopped"]);
+  assert.equal(saidIn(drawnRows([poll("t1", "exited with status 0\nhi")])[0]), "Read the output ofbg_1");
   const stop = bg("s", { name: "TaskStop", input: { task_id: "bg_1" }, output: "stopped\n(no new output)" });
   assert.deepEqual(drawnRows([start(), stop]).map(saidIn), ["Rannpm testStopped", "Stoppednpm test"]);
 });
@@ -873,9 +900,40 @@ test("in a long task only the rows that changed are built again", async () => {
   assert.equal(draw([...items, { id: "new", kind: "text", text: "More" }]).length, first.length + 1);
 });
 
-test("what the program said of a call that worked is shown as told, and a command's own output as it is", () => {
-  assert.equal(outcome({ status: "done", output: "Started bg_1 in the background.", told: "bg_1 começou em segundo plano." }).text, "bg_1 começou em segundo plano.");
-  assert.equal(outcome({ status: "done", output: "one\ntwo" }).text, "two");
+test("a command that worked says nothing beside its row, never the last line it printed", () => {
+  const said = (more) => outcome({ name: "Bash", status: "done", ...more });
+  assert.equal(said({ output: "one\ntwo" }).text, "");
+  assert.equal(said({ output: "}\n" }).text, "");
+  assert.deepEqual(said({ output: "built\nexit 2" }), { text: "exit 2", tone: "bad" });
+  assert.deepEqual(said({ output: "sh: line 1: gh: command not found", missing: "gh" }), { text: "gh not found", tone: "bad" });
+  assert.equal(outcome({ name: "Grep", status: "done", output: "exit 2" }).text, "");
+});
+
+test("a command is named by what it is for, with the command itself a click away", () => {
+  const item = { id: "x", kind: "tool", name: "Bash", status: "done", input: { command: "cat rail.js | head -170", description: "Read the sidebar" }, output: "}" };
+  const shut = at(timeline(card([item]), context()), "x").querySelector(".tl-row");
+  assert.equal(shut.textContent, "Read the sidebar");
+  assert.equal(shut.dataset.tip, "cat rail.js | head -170");
+  const ctx = context();
+  ctx.expanded.add("x:show");
+  const open = at(timeline(card([item]), ctx), "x");
+  assert.match(open.querySelector(".t-run").textContent, /cat rail\.js \| head -170/);
+  const gone = at(timeline(card([{ ...item, missing: "gh" }]), context()), "x").querySelector(".tl-row");
+  assert.ok(gone.classList.contains("fail"));
+  assert.equal(gone.querySelector(".tl-side.bad").textContent, "gh not found");
+});
+
+test("the brief carries who wrote it, the one place that names the person of a task", () => {
+  const [first] = timeline(card(ITEMS, { owner: { id: "ana", name: "ana" } }), { ...context(), people: () => [{ id: "ana", name: "Ana Souza", photo: "" }] });
+  assert.equal(first.querySelector(".tl-dim").textContent, "Ana Souza");
+  assert.equal(first.querySelector(".tl-who").getAttribute("aria-label"), "Ana Souza");
+});
+
+test("what somebody else's task asks is read without a way to answer it", () => {
+  const nodes = timeline(card([], { state: "waiting", column: "working" }), { ...context(), waiting: () => ({ key: "asked", lead: "Asks to use Bash" }) });
+  const last = nodes.at(-1);
+  assert.equal(last.textContent, "Asks to use Bash");
+  assert.equal(last.querySelector(".tl-ask"), null);
 });
 
 test("a failed command says its status and the line that explains it, and a search that found nothing is no failure", () => {
@@ -893,8 +951,7 @@ test("a failed command says its status and the line that explains it, and a sear
   const ctx = context();
   ctx.expanded.add("x:show");
   const quiet = at(timeline(card([{ id: "x", kind: "tool", name: "Bash", input: { command: "grep a b" }, status: "done", exit: 1, quiet: "nothing", output: "exit status 1:\nmerged" }]), ctx), "x");
-  assert.equal(quiet.querySelector(".tl-side").textContent, "merged");
-  assert.equal(quiet.querySelector(".tl-side.bad"), null);
+  assert.equal(quiet.querySelector(".tl-side"), null);
   assert.equal(quiet.querySelector(".t-exit").textContent, "Nothing found");
   assert.equal(quiet.querySelector(".t-output").textContent, "merged");
 });
@@ -963,34 +1020,18 @@ test("the reason under a row wraps to two lines at most and is whole in the tool
 const memoryPath = "/w/.agents/memory/refunds.md";
 const laidOut = (items, more = {}) => timeline(card(items), { ...context(), ...more });
 
-test("something saved to memory is told as such, its code as code, and leads to the memory of the squad", () => {
-  const opens = [];
-  const note = { id: "m", kind: "note", text: "Saved to beta's memory: x", memory: { squad: "beta", facts: ["the `rules` tests need a user"] } };
-  const row = at(laidOut([note], { openMemory: () => opens.push(1) }), "m").querySelector(".tl-row");
-  assert.equal(row.tagName, "BUTTON");
-  assert.equal(row.querySelector(".tl-lead").textContent, "Saved to memory");
-  assert.equal(row.querySelector(".tl-note").textContent, "the rules tests need a user");
-  assert.equal(row.querySelector("code").textContent, "rules");
-  row.click();
-  assert.equal(opens.length, 1);
-  assert.equal(at(laidOut([note]), "m").querySelector(".tl-row").tagName, "DIV");
-});
-
-test("a memory written, changed or forgotten by the agent or a subagent is told the same way", () => {
-  const tool = (id, name, input) => ({ id, kind: "tool", name, input, status: "done", output: "ok" });
-  const items = [
-    tool("a", "Write", { file_path: memoryPath, content: "---\nname: refunds\ndescription: Refunds need `amount`\n---\nBody" }),
+test("what the agent keeps for itself is never shown, whatever wrote it", () => {
+  const tool = (id, name, input) => ({ id, kind: "tool", name, input, status: "done", ok: true, output: "" });
+  const nodes = laidOut([
+    { id: "m", kind: "note", text: "Saved to beta's memory: x", about: "quiet" },
+    tool("a", "Write", { file_path: memoryPath, content: "Body" }),
     tool("b", "Edit", { file_path: memoryPath, old_string: "old", new_string: "new" }),
-    tool("c", "Edit", { file_path: "/w/.agents/memory/MEMORY.md", old_string: "- [Refunds](refunds.md) — hook\n- [B](b.md)", new_string: "- [B](b.md)" }),
-    tool("d", "Bash", { command: `rm -f ${memoryPath}` }),
-  ];
-  for (const more of [{}, { apart: true }]) {
-    const nodes = laidOut(items, more);
-    const said = ["a", "b", "c", "d"].map((id) => [".tl-lead", ".tl-note"].map((part) => at(nodes, id).querySelector(part).textContent));
-    assert.deepEqual(said, [["Saved to memory", "Refunds need amount"], ["Updated in memory", "refunds"], ["Removed from memory", "Refunds"], ["Removed from memory", "refunds"]]);
-  }
-  const both = at(laidOut([tool("e", "Bash", { command: `rm ${memoryPath} && make` })]), "e");
-  assert.equal(both.querySelector(".tl-lead").textContent, "Ran");
+    tool("c", "Bash", { command: `rm -f ${memoryPath}` }),
+    tool("d", "Bash", { command: `rm ${memoryPath} && make` }),
+    { ...tool("e", "Write", { file_path: memoryPath, content: "Body" }), status: "failed" },
+  ]);
+  const shown = nodes.map((node) => node.dataset.item);
+  assert.deepEqual(shown.filter((id) => /^[a-e m]:0$/.test(id)), ["d:0", "e:0"]);
 });
 
 test("a note with nothing for the person is not drawn, and the others take the mark of what they tell", () => {
@@ -1000,4 +1041,24 @@ test("a note with nothing for the person is not drawn, and the others take the m
   assert.ok(at(nodes, "f").querySelector(".tl-row").classList.contains("fail"));
   assert.ok(at(nodes, "u").querySelector(".tl-row").classList.contains("quiet"));
   assert.equal(at(nodes, "p").querySelector("code").textContent, "a.rs");
+});
+
+test("a wait to try again is the working row while it lasts and leaves nothing behind", () => {
+  const retry = (id) => ({ id, kind: "note", text: `The provider is busy. Trying again in ${id}s`, about: "retry" });
+  const running = (items) => timeline(card(items, { state: "running" }), context());
+  const waits = running([retry("4"), retry("8")]);
+  assert.equal(waits.filter((node) => node.textContent.includes("Trying again")).length, 1);
+  assert.ok(waits.at(-1).classList.contains("working"));
+  assert.ok(waits.at(-1).textContent.includes("in 8s"));
+  const answered = running([retry("8"), { id: "a", kind: "text", text: "Here" }]);
+  assert.equal(answered.some((node) => node.textContent.includes("Trying again")), false);
+  assert.equal(laidOut([retry("8")]).some((node) => node.textContent.includes("Trying again")), false);
+});
+
+test("what Jira refused is a failed row with its reason below", () => {
+  const nodes = timeline(card([{ id: "j", kind: "note", text: "Jira answered 404", about: "issue", tracker: { name: "Jira", mark: "M0 0" } }], { key: "PAY-1" }), context());
+  const row = at(nodes, "j").querySelector(".tl-row");
+  assert.ok(row.classList.contains("fail"));
+  assert.equal(row.querySelector(".tl-what").textContent, "JiraPAY-1");
+  assert.equal(row.querySelector(".tl-why").textContent, "Jira answered 404");
 });

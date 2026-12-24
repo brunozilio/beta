@@ -79,10 +79,11 @@ fn site(url: Option<&str>) -> Server {
     site_with(url, Door::new(Arc::new(One)))
 }
 
-fn site_with(url: Option<&str>, door: Door) -> Server {
+pub(crate) fn site_with(url: Option<&str>, door: Door) -> Server {
     let server = serve(Site {
         documents: None,
         calls: crate::Calls::default(),
+        crew: None,
         browsers: None,
         address: "127.0.0.1:0".to_string(),
         url: url.map(str::to_string),
@@ -96,12 +97,11 @@ fn site_with(url: Option<&str>, door: Door) -> Server {
         noted: Box::new(|_, _| {}),
         board: None,
         people: Some(Arc::new(Spoken::default())),
-        terminals: None,
     });
     server.unwrap()
 }
 
-fn asked(server: &Server, head: &str, body: &str) -> String {
+pub(crate) fn asked(server: &Server, head: &str, body: &str) -> String {
     let mut socket = TcpStream::connect(("127.0.0.1", server.port)).unwrap();
     write!(
         socket,
@@ -114,11 +114,11 @@ fn asked(server: &Server, head: &str, body: &str) -> String {
     answer
 }
 
-fn entering(host: &str, origin: &str) -> String {
+pub(crate) fn entering(host: &str, origin: &str) -> String {
     format!("POST /api/enter HTTP/1.1\r\nHost: {host}\r\nOrigin: {origin}")
 }
 
-fn cookie(answer: &str) -> String {
+pub(crate) fn cookie(answer: &str) -> String {
     let line = answer
         .lines()
         .find(|line| line.starts_with("Set-Cookie: "))
@@ -279,7 +279,7 @@ fn lasting(answer: &str) -> u64 {
     age.split(';').next().unwrap().parse().unwrap()
 }
 
-fn posting(path: &str, origin: &str, cookie: &str) -> String {
+pub(crate) fn posting(path: &str, origin: &str, cookie: &str) -> String {
     format!("POST {path} HTTP/1.1\r\nHost: localhost\r\nOrigin: {origin}\r\nCookie: {cookie}")
 }
 

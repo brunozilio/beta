@@ -29,7 +29,7 @@ pub fn here() -> Result<Home, String> {
 }
 
 pub fn enabled() -> bool {
-    crate::relayed::fallback().is_some() || here().is_ok_and(|home| home.enabled())
+    here().is_ok_and(|home| home.enabled())
 }
 
 impl Home {

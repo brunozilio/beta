@@ -1,8 +1,5 @@
 mod acts;
 mod settled;
-mod witness;
-
-pub use witness::Witness;
 
 use sdk::Hook;
 
@@ -20,7 +17,6 @@ struct Now {
     by: By,
     session: String,
     asked: String,
-    woken: bool,
 }
 
 pub struct Trail {
@@ -50,11 +46,6 @@ fn outside(via: &'static str) -> By {
     }
 }
 
-fn given() -> Option<By> {
-    let given = std::env::var(remote::process::by()).ok()?;
-    By::read(&json::parse(&given).ok()?)
-}
-
 impl Trail {
     pub fn new(home: &str, workspace: &str, by: By) -> Trail {
         Trail {
@@ -63,17 +54,11 @@ impl Trail {
             watched: false,
             now: Mutex::new(Now {
                 by,
-                woken: false,
                 session: String::new(),
                 asked: String::new(),
             }),
             contained: OnceLock::new(),
         }
-    }
-
-    pub fn attached(home: &str, workspace: &str) -> Arc<Trail> {
-        let by = given().unwrap_or_else(|| outside("terminal"));
-        Arc::new(Trail::new(home, workspace, by))
     }
 
     pub fn printed(home: &str, workspace: &str, by: Option<By>) -> Arc<Trail> {
@@ -91,14 +76,6 @@ impl Trail {
 
     pub fn acting(&self, by: By) {
         self.now().by = by;
-    }
-
-    pub fn woken(&self, by_itself: bool) {
-        self.now().woken = by_itself;
-    }
-
-    pub fn is_woken(&self) -> bool {
-        self.now().woken
     }
 
     pub fn opened(&self, session: &str) {

@@ -4,43 +4,23 @@ use crate::marking::Marks;
 use crate::value::{figure, object, string};
 use crate::waking::woken;
 use json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, DirBuilder, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+mod keeping;
+mod listening;
+
+use keeping::Keeping;
+pub use listening::Listeners;
+
 const SAVED: Duration = Duration::from_millis(150);
 const SHOWN: Duration = Duration::from_millis(80);
-
-#[derive(Clone, Default)]
-pub struct Listeners(Arc<Mutex<Vec<Sender<Arc<Value>>>>>);
-
-impl Listeners {
-    pub fn listen(&self) -> Receiver<Arc<Value>> {
-        let (sender, receiver) = channel();
-        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        all.push(sender);
-        receiver
-    }
-
-    pub fn close(&self) {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clear();
-    }
-
-    pub fn tell(&self, event: Value) {
-        let event = Arc::new(event);
-        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        all.retain(|each| each.send(Arc::clone(&event)).is_ok());
-    }
-}
 
 pub type Wrapped = (&'static str, Option<String>);
 
@@ -50,15 +30,17 @@ struct Held {
     shown: HashMap<String, Instant>,
     saved: Option<Instant>,
     ended: bool,
+    fresh: HashSet<String>,
+    gone: bool,
     marks: Marks,
 }
 
 struct Shelf {
-    file: PathBuf,
     wrapped: Option<Wrapped>,
     listeners: Listeners,
     held: Mutex<Held>,
     woken: Condvar,
+    writing: Mutex<Keeping>,
 }
 
 #[derive(Clone)]
@@ -86,23 +68,6 @@ pub fn write_whole(file: &Path, text: &str) -> Result<(), String> {
         .map_err(failed)?;
     opened.write_all(text.as_bytes()).map_err(failed)?;
     fs::rename(&draft, file).map_err(failed)
-}
-
-fn read(file: &Path) -> Result<Vec<Card>, String> {
-    if !file.exists() {
-        return Ok(Vec::new());
-    }
-    let unread = |why: String| {
-        format!(
-            "cannot read {}: {why}; fix or move that file",
-            file.display()
-        )
-    };
-    let text = fs::read_to_string(file).map_err(|error| unread(error.to_string()))?;
-    let Value::Array(cards) = json::parse(&text).map_err(unread)? else {
-        return Err(unread("it is not a list".to_string()));
-    };
-    Ok(cards.into_iter().map(Card).map(woken).collect())
 }
 
 fn sorted(cards: &[Card]) -> Vec<Card> {
@@ -137,17 +102,29 @@ impl Shelf {
         if touched {
             card.set("updatedAt", figure(now()));
         }
+        held.fresh.insert(id.to_string());
         self.listeners.tell(self.event(card));
         held.saved.get_or_insert_with(|| Instant::now() + SAVED);
         self.woken.notify_all();
     }
 
-    fn write(&self, mut held: MutexGuard<'_, Held>) {
-        held.saved = None;
-        let cards = sorted(&held.cards);
-        drop(held);
-        let cards = cards.into_iter().map(|card| card.0).collect();
-        let _ = write_whole(&self.file, &Value::Array(cards).to_json());
+    fn write(&self, whole: bool) {
+        let mut keeping = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
+        let whole = whole || keeping.aged();
+        let some = {
+            let mut held = self.held();
+            held.saved = None;
+            let fresh = std::mem::take(&mut held.fresh);
+            let gone = std::mem::take(&mut held.gone);
+            let own = |card: &&Card| fresh.contains(card.id());
+            let some = held.cards.iter().filter(own).cloned();
+            (!whole && !gone).then(|| some.collect())
+        };
+        if some.is_some_and(|some| keeping.some(some).is_ok()) {
+            return;
+        }
+        let all = sorted(&self.held().cards);
+        keeping.whole(all);
     }
 
     fn turn(&self) -> bool {
@@ -160,11 +137,13 @@ impl Shelf {
             self.publish(&mut held, (&id, true));
         }
         if held.ended {
-            self.write(held);
+            drop(held);
+            self.write(true);
             return false;
         }
         if held.saved.is_some_and(|due| due <= at) {
-            self.write(held);
+            drop(held);
+            self.write(false);
             return true;
         }
         let next = held.shown.values().chain(held.saved.iter()).min().copied();
@@ -184,8 +163,8 @@ impl Store {
         listeners: Listeners,
     ) -> Result<(Store, Writer), String> {
         private_folder(folder)?;
-        let file = folder.join("cards.json");
-        let cards = read(&file)?;
+        let (keeping, cards) = Keeping::open(folder)?;
+        let cards: Vec<Card> = cards.into_iter().map(woken).collect();
         let mut marks = Marks::new(folder);
         cards.iter().for_each(|card| marks.keep(card));
         let held = Held {
@@ -194,11 +173,11 @@ impl Store {
             ..Held::default()
         };
         let shelf = Arc::new(Shelf {
-            file,
             wrapped,
             listeners,
             held: Mutex::new(held),
             woken: Condvar::new(),
+            writing: Mutex::new(keeping),
         });
         let turning = Arc::clone(&shelf);
         let writer = thread::spawn(move || while turning.turn() {});
@@ -210,8 +189,16 @@ impl Store {
         self.0.woken.notify_all();
     }
 
+    pub fn save(&self) {
+        self.0.write(true);
+    }
+
     pub fn all(&self) -> Vec<Card> {
         sorted(&self.0.held().cards)
+    }
+
+    pub fn light(&self) -> Vec<Card> {
+        self.look(|cards| cards.iter().map(Card::light).collect())
     }
 
     pub fn get(&self, id: &str) -> Option<Card> {
@@ -219,9 +206,20 @@ impl Store {
         held.cards.iter().find(|card| card.id() == id).cloned()
     }
 
+    pub fn look<T>(&self, work: impl FnOnce(&[Card]) -> T) -> T {
+        work(&self.0.held().cards)
+    }
+
+    pub fn tell(&self, event: Value) {
+        self.0.listeners.tell(event);
+    }
+
     pub fn edit<T>(&self, id: &str, work: impl FnOnce(&mut Card) -> T) -> Option<T> {
         let mut held = self.0.held();
-        held.cards.iter_mut().find(|card| card.id() == id).map(work)
+        let Held { cards, fresh, .. } = &mut *held;
+        let card = cards.iter_mut().find(|card| card.id() == id)?;
+        fresh.insert(id.to_string());
+        Some(work(card))
     }
 
     pub fn change<T>(&self, id: &str, work: impl FnOnce(&mut Card) -> T) -> Option<T> {
@@ -269,6 +267,7 @@ impl Store {
         }
         cards.retain(|each| each.id() != id);
         held.shown.remove(id);
+        held.gone = true;
         held.saved.get_or_insert_with(|| Instant::now() + SAVED);
         let gone = vec![("id", string(id)), ("gone", Value::Bool(true))];
         self.0.listeners.tell(object(gone));

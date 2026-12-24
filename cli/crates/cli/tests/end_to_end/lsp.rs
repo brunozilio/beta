@@ -73,7 +73,7 @@ fn lsp_installs_a_bundled_server_makes_it_available_at_once_and_removes_it() {
     );
     all_ok(&results[..4]);
     assert!(results[4].as_ref().unwrap_err().contains("not installed"));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(!shown.contains("available ("), "{shown}");
     for expected in [
         "Installed the Python language server (ty 1.3.0). LSP answers for .py .pyi files now.",
@@ -129,7 +129,7 @@ fn lsp_refuses_java_without_a_recent_runtime_and_names_what_it_found() {
 fn lsp_in_a_build_without_bundled_servers_says_how_to_get_them() {
     let world = World::default();
     all_ok(&played(&world, 0, &["/lsp", "/lsp java"]));
-    assert!(world.sink.text().contains("build it with make compile"));
+    assert!(world.sink.shown().contains("build it with make compile"));
 }
 
 #[test]
@@ -154,7 +154,7 @@ fn lsp_offers_an_update_when_an_older_version_is_installed_and_removes_the_old_o
     assert!(
         world
             .sink
-            .text()
+            .shown()
             .contains("✓ installed 1.2.0, 1.3.0 bundled: update it")
     );
     assert!(config(&world).contains("/home/lsp/ty/1.3.0/hello/hello"));

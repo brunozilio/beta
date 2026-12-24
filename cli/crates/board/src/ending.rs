@@ -1,5 +1,7 @@
+use crate::agents::CARRIED;
 use crate::card::{Card, LEFT, spoken};
 use crate::dialogs::{message, said_back};
+use crate::drawing;
 use crate::due::owe;
 use crate::events::{expire, pending_dialog};
 use crate::jobs::lost;
@@ -131,7 +133,10 @@ impl Runner {
             let found = self.store.edit(id, |card| card.text(name).to_string());
             found.unwrap_or_default()
         };
-        let planned = |id: &str| state(id, "planState") == "pending";
+        let planned = |id: &str| {
+            let drawn = self.store.edit(id, |card| drawing::rests(card));
+            state(id, "planState") == "pending" || drawn == Some(true)
+        };
         self.live().retain(|id, _| !planned(id));
         let busy =
             |id: &str| matches!(state(id, "state").as_str(), "running" | "waiting") && !planned(id);
@@ -189,7 +194,7 @@ impl Runner {
             if let Some(session) = &ended.folded.session {
                 card.say("session", session);
             }
-            let fine = ok || commanded(&ended.line);
+            let fine = ok || (commanded(&ended.line) && ended.line != CARRIED);
             let state = match (more, fine) {
                 (true, _) => "running",
                 (false, true) => "idle",

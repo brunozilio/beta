@@ -5,14 +5,14 @@ use json::schema::Schema;
 use sdk::front::Front;
 use sdk::{Image, Output, Tool, ToolCtx};
 use std::path::Path;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::Duration;
 
 use crate::batch;
+use crate::home;
 use crate::host;
-use crate::relayed::{self, Elsewhere};
+use crate::relayed;
 use crate::session::{Ask, CONNECT_WAIT, Session};
 use crate::spec;
 use crate::value::{is_true, list, text, texts};
@@ -31,7 +31,6 @@ const READ_ONLY: [&str; 8] = [
 pub struct BrowserTool {
     declared: &'static Value,
     ask: Option<Ask>,
-    far: Option<Arc<dyn Elsewhere>>,
 }
 
 const CANCEL_POLL: Duration = Duration::from_millis(100);
@@ -44,21 +43,12 @@ fn watch(front: &dyn Front, cancel: &AtomicBool, done: &AtomicBool) {
 }
 
 pub fn tools(ask: Option<Ask>) -> Vec<Box<dyn Tool>> {
-    made(ask, None)
-}
-
-pub fn tools_reaching(far: &Arc<dyn Elsewhere>) -> Vec<Box<dyn Tool>> {
-    made(None, Some(far))
-}
-
-fn made(ask: Option<Ask>, far: Option<&Arc<dyn Elsewhere>>) -> Vec<Box<dyn Tool>> {
     spec::tools()
         .iter()
         .map(|declared| {
             Box::new(BrowserTool {
                 declared,
                 ask: ask.clone(),
-                far: far.cloned(),
             }) as Box<dyn Tool>
         })
         .collect()
@@ -94,37 +84,6 @@ pub fn uploads(name: &str, input: &Value) -> Vec<String> {
             .collect(),
         _ => Vec::new(),
     }
-}
-
-impl BrowserTool {
-    fn relayed(&self, ctx: &ToolCtx, args: &Value) -> Option<Result<Value, String>> {
-        let far = self.far.as_ref().filter(|far| far.takes())?;
-        let cancelled = || ctx.front.cancelled();
-        let call = (self.name(), args);
-        sent(far.as_ref(), Path::new(ctx.root), call, &cancelled)
-    }
-
-    fn elsewhere(&self, ctx: &ToolCtx, args: &Value, problem: String) -> Result<Output, String> {
-        let far = relayed::fallback().ok_or(problem)?;
-        let cancelled = || ctx.front.cancelled();
-        let call = (self.name(), args);
-        let answer = sent(far.as_ref(), Path::new(ctx.root), call, &cancelled);
-        output(&answer.ok_or("no browser is available here")??)
-    }
-}
-
-fn sent(
-    far: &dyn Elsewhere,
-    root: &Path,
-    (name, args): (&str, &Value),
-    cancelled: &dyn Fn() -> bool,
-) -> Option<Result<Value, String>> {
-    let input = match relayed::prepared(root, name, args) {
-        Ok(input) => input,
-        Err(problem) => return Some(Err(problem)),
-    };
-    let answered = far.call(name, &input, cancelled)?;
-    Some(answered.map(|answer| relayed::settled(root, (name, args), answer)))
 }
 
 pub fn output(answer: &Value) -> Result<Output, String> {
@@ -180,17 +139,14 @@ impl Tool for BrowserTool {
     }
 
     fn run_output(&self, ctx: &ToolCtx, args: &Value) -> Result<Output, String> {
-        if let Some(answer) = self.relayed(ctx, args) {
+        let own = home::here().is_ok_and(|home| home.enabled() && !home.paused());
+        if let Some(far) = relayed::fallback().filter(|far| !own || far.instead()) {
+            let cancelled = || ctx.front.cancelled();
+            let call = (self.name(), args);
+            let answer = relayed::sent(far.as_ref(), Path::new(ctx.root), call, &cancelled);
             return output(&answer?);
         }
-        if !crate::home::here().is_ok_and(|home| home.enabled()) {
-            let off = "The browser is off here: the person turns it on with /browser.";
-            return self.elsewhere(ctx, args, off.to_string());
-        }
-        let link = match host::link() {
-            Ok(link) => link,
-            Err(problem) => return self.elsewhere(ctx, args, problem),
-        };
+        let link = host::link()?;
         let (cancel, done) = (AtomicBool::new(false), AtomicBool::new(false));
         let answer = thread::scope(|scope| {
             scope.spawn(|| watch(ctx.front, &cancel, &done));

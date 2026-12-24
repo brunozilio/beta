@@ -13,7 +13,7 @@ pub use rig::{
     Asked, Fixed, NOW_MS, RecordingFront, Rig, ScriptedHttp, ScriptedShell, Sent, UUID, args,
 };
 pub use shelf::Shelf;
-pub use signed::Signins;
+pub use signed::{Signins, Unsigned};
 
 use json::Value;
 use sdk::front::Request as Approval;
@@ -326,6 +326,7 @@ impl Callback for Bench {
 
 #[derive(Default)]
 pub struct Memory {
+    alone: Mutex<()>,
     files: Mutex<BTreeMap<String, String>>,
     commands: Mutex<Vec<String>>,
     folders: Mutex<Vec<String>>,
@@ -425,6 +426,12 @@ impl Files for Memory {
     fn remove(&self, path: &str) -> Result<(), String> {
         held(&self.files).remove(path);
         Ok(())
+    }
+
+    fn alone(&self, _path: &str, _wait_ms: u64, work: &mut dyn FnMut()) -> Result<bool, String> {
+        let _one = held(&self.alone);
+        work();
+        Ok(true)
     }
 
     fn links(&self, path: &str) -> Result<u64, String> {

@@ -1,12 +1,10 @@
+mod acting;
+mod desktop;
 mod serving;
 
 pub use serving::serve;
 
-use crate::app::desktop;
-use crate::app::machine::{browser_home, personal};
-use crate::app::phone::{self, Started};
 use browser::relayed::Elsewhere;
-use builtin::store::Personal;
 use json::Value;
 use local::sandbox::Sandbox;
 use local::station::{self, Station};
@@ -19,29 +17,28 @@ use std::time::{Duration, Instant};
 
 const LOOK: Duration = Duration::from_millis(100);
 const WAIT: Duration = Duration::from_secs(200);
-const CANCELLED: &str = "cancelled";
-const STOPPED: &str = "the browser on the server stopped answering; call again to start a new one";
+const STOPPED: &str = "the screen on the server stopped answering; call again to open a new one";
 
-struct Line {
-    input: ChildStdin,
+pub fn asked(args: &[String]) -> bool {
+    matches!(args, [word] if word == station::WORD)
+}
+
+struct Line<W> {
+    input: W,
     answers: Receiver<String>,
-    late: usize,
+    asked: u64,
 }
 
 struct Running {
-    line: Line,
+    line: Line<ChildStdin>,
     station: Station,
 }
 
-fn explained(problem: String, cause: &str) -> String {
-    match cause.is_empty() {
-        true => problem,
-        false => format!("{problem} (it said: {cause})"),
-    }
-}
+type Visiting = Box<dyn Fn() -> bool + Send + Sync>;
 
 pub struct Served {
-    sandbox: Option<Sandbox>,
+    sandbox: Sandbox,
+    visiting: Visiting,
     running: Mutex<Option<Running>>,
 }
 
@@ -63,96 +60,105 @@ fn started(sandbox: &Sandbox, cancelled: &dyn Fn() -> bool) -> Result<Running, S
         line: Line {
             input,
             answers,
-            late: 0,
+            asked: 0,
         },
         station,
     })
 }
 
-fn request(name: &str, input: &Value) -> String {
-    Value::Object(vec![
-        ("name".to_string(), Value::String(name.to_string())),
-        ("input".to_string(), input.clone()),
-    ])
-    .to_json()
+fn object(fields: Vec<(&str, Value)>) -> Value {
+    let fields = fields.into_iter();
+    Value::Object(fields.map(|(name, v)| (name.to_string(), v)).collect())
 }
 
-fn exchanged(line: &mut Line, sent: &str, cancelled: &dyn Fn() -> bool) -> Result<Value, String> {
-    writeln!(line.input, "{sent}")
-        .and_then(|()| line.input.flush())
-        .map_err(|_| STOPPED.to_string())?;
-    let asked = Instant::now();
-    loop {
-        match line.answers.recv_timeout(LOOK) {
-            Ok(_) if line.late > 0 => line.late -= 1,
-            Ok(answer) => return json::parse(&answer).map_err(|_| STOPPED.to_string()),
-            Err(RecvTimeoutError::Timeout) if cancelled() => {
-                line.late += 1;
-                return Err(CANCELLED.to_string());
+fn text(value: &str) -> Value {
+    Value::String(value.to_string())
+}
+
+enum Stop {
+    Cancelled,
+    Broken,
+}
+
+impl<W: Write> Line<W> {
+    fn answer(&self, line: &str) -> Result<Option<Value>, Stop> {
+        let told = json::parse(line).map_err(|_| Stop::Broken)?;
+        let own = told.get("id").and_then(Value::as_f64) == Some(self.asked as f64);
+        Ok(told.get("answer").filter(|_| own).cloned())
+    }
+
+    fn exchange(
+        &mut self,
+        (name, input): (&str, &Value),
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<Value, Stop> {
+        self.asked += 1;
+        let sent = object(vec![
+            ("id", Value::Number(self.asked as f64)),
+            ("name", text(name)),
+            ("input", input.clone()),
+        ]);
+        writeln!(self.input, "{}", sent.to_json())
+            .and_then(|()| self.input.flush())
+            .map_err(|_| Stop::Broken)?;
+        let since = Instant::now();
+        loop {
+            match self.answers.recv_timeout(LOOK) {
+                Ok(line) => {
+                    if let Some(answer) = self.answer(&line)? {
+                        return Ok(answer);
+                    }
+                }
+                Err(RecvTimeoutError::Timeout) if cancelled() => return Err(Stop::Cancelled),
+                Err(RecvTimeoutError::Timeout) if since.elapsed() < WAIT => {}
+                Err(_) => return Err(Stop::Broken),
             }
-            Err(RecvTimeoutError::Timeout) if asked.elapsed() < WAIT => {}
-            Err(_) => return Err(STOPPED.to_string()),
         }
     }
 }
 
 impl Elsewhere for Served {
+    fn instead(&self) -> bool {
+        (self.visiting)()
+    }
+
+    fn apart(&self) -> Option<String> {
+        self.sandbox.elsewhere()
+    }
+
     fn call(
         &self,
         name: &str,
         input: &Value,
         cancelled: &dyn Fn() -> bool,
-    ) -> Option<Result<Value, String>> {
-        let Some(sandbox) = &self.sandbox else {
-            return Some(Err(
-                "the browser on the server needs the sandbox, which is off here; turn the sandbox on, or connect a browser of your own with the extension".to_string(),
-            ));
+    ) -> Result<Value, String> {
+        let mut held = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+        let kept = held.take();
+        let kept = kept.and_then(|mut each| each.station.serves(&self.sandbox).then_some(each));
+        let mut running = match kept {
+            Some(running) => running,
+            None => started(&self.sandbox, cancelled)?,
         };
-        let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
-        if running.is_none() {
-            match started(sandbox, cancelled) {
-                Ok(made) => *running = Some(made),
-                Err(problem) => return Some(Err(problem)),
-            }
+        let answer = running.line.exchange((name, input), cancelled);
+        if !matches!(answer, Err(Stop::Broken)) {
+            *held = Some(running);
         }
-        let line = &mut running.as_mut()?.line;
-        match exchanged(line, &request(name, input), cancelled) {
-            Ok(answer) => Some(Ok(answer)),
-            Err(problem) if problem == CANCELLED => Some(Err(problem)),
-            Err(problem) => {
-                let cause = running.take().map(|mut ended| ended.station.cause());
-                Some(Err(explained(problem, &cause.unwrap_or_default())))
-            }
-        }
+        answer.map_err(|stop| match stop {
+            Stop::Cancelled => "cancelled".to_string(),
+            Stop::Broken => STOPPED.to_string(),
+        })
     }
 }
 
-fn lent(person: Option<&Personal>, home: &str) -> Option<browser::Home> {
-    browser_home(person, home).filter(browser::Home::is_lent)
-}
-
-fn unsandboxed(person: Option<&Personal>, sandbox: bool) -> bool {
-    !sandbox && person.is_some_and(|person| !person.tools)
-}
-
-fn runs_the_server(person: Option<&Personal>, started: Started, screenless: bool) -> bool {
-    person.is_none() && started == Started::Phone && screenless
-}
-
-pub fn offer(sandbox: Option<&Sandbox>, home: &str) {
-    let person = personal();
-    let lent = lent(person.as_ref(), home);
-    let owner = runs_the_server(person.as_ref(), phone::started(), desktop::screenless());
-    if lent.is_none() && !owner && !unsandboxed(person.as_ref(), sandbox.is_some()) {
-        return;
-    }
-    if let Some(lent) = lent {
-        browser::configure(lent);
-    }
-    browser::relayed::fall_back(Arc::new(Served {
-        sandbox: sandbox.cloned(),
+pub fn offer(sandbox: Option<&Sandbox>, visiting: Visiting) -> Option<Box<dyn sdk::Tool>> {
+    let sandbox = sandbox.filter(|_| cfg!(target_os = "linux"))?;
+    let served = Arc::new(Served {
+        sandbox: sandbox.clone(),
+        visiting,
         running: Mutex::new(None),
-    }));
+    });
+    browser::relayed::fall_back(served.clone());
+    Some(Box::new(desktop::Desktop(served)))
 }
 
 #[cfg(test)]

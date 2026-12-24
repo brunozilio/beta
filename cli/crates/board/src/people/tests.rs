@@ -1,4 +1,4 @@
-use super::Person;
+use super::{Person, owner_of};
 use crate::card::Card;
 use crate::testing::parsed;
 use crate::value::text;
@@ -45,8 +45,10 @@ fn whoever_sees_only_their_own_tasks_takes_one_nobody_has_and_never_sees_another
     );
     let mut card = Card::blank("c", Vec::new());
     assert!(ana.sees(&card) && bia.sees(&card));
-    ana.takes(&mut card);
-    bia.takes(&mut card);
+    assert!(ana.claims(&mut card, None));
+    assert!(!bia.claims(&mut card, None) && !bia.claims(&mut card, Some("ana")));
+    let cris = person(Role::Admin, false, "cris");
+    assert!(!cris.claims(&mut card, None) && !cris.claims(&mut card, Some("bia")));
     assert_eq!(text(card.0.get("owner").unwrap(), "id"), "ana");
     assert!(!bia.sees(&card) && person(Role::Admin, false, "cris").sees(&card));
     assert_eq!(bia.told(&card.0), Some(parsed(r#"{"id":"c","gone":true}"#)));
@@ -54,4 +56,15 @@ fn whoever_sees_only_their_own_tasks_takes_one_nobody_has_and_never_sees_another
     assert_eq!(ana.told(&parsed(r#"{"console":{}}"#)), None);
     let menu = parsed(r#"{"menu":{}}"#);
     assert_eq!(ana.told(&menu), Some(menu.clone()));
+}
+
+#[test]
+fn an_approver_acts_on_a_task_nobody_has_without_taking_it() {
+    let mut card = Card::blank("c", Vec::new());
+    assert!(person(Role::Approver, false, "rui").claims(&mut card, None));
+    assert_eq!(owner_of(&card), None);
+    assert!(person(Role::Operator, false, "ana").claims(&mut card, None));
+    let cris = person(Role::Admin, false, "cris");
+    assert!(cris.claims(&mut card, Some("ana")));
+    assert_eq!(owner_of(&card), Some("cris"));
 }

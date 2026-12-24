@@ -53,9 +53,6 @@ fn resume(app: &mut App, wanted: &str) -> Result<(), String> {
     };
     let kept = app.kept();
     app.session.resume(&id, resumed(&kept, &id)?)?;
-    if app.interactive {
-        return crate::tally::replay(app.console, &app.session, &kept);
-    }
     let count = app.session.messages().len();
     app.console.notice(&tr!(
         "Resumed {}: {} messages are back in context.",

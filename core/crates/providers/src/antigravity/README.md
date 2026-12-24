@@ -1,6 +1,6 @@
 # antigravity
 
-The Antigravity AI provider for the [terminal agent](../../../../../cli/README.md). It comes with the program, which offers the models of your Antigravity plan (Gemini, and the partner models it serves), signed in with your Google account, with the plan's quota; or the Gemini API with a key.
+The Antigravity AI provider for the [agent](../../../../../cli/README.md). It comes with the program, which offers the models of your Antigravity plan (Gemini, and the partner models it serves), signed in with your Google account, with the plan's quota; or the Gemini API with a key.
 
 ## Use
 
