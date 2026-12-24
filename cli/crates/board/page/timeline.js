@@ -11,7 +11,7 @@ import { codeCard, copyButton, delta, diffBlock, moreBar } from "./diffblock.js"
 import { commentList } from "./comments.js";
 import { changeKept, editCard, flip, isEdit, isOpen, openByItself, pathOf, planFile } from "./edits.js";
 import { explored, isLive, runsOf, stepsIn, targetOf } from "./explored.js";
-import { cut, flipKey, lastLine, leftOut, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
+import { cut, cutShort, endOf, flipKey, interrupted, lastLine, leftOut, linesOf, opened, outcome, repeated, saidBefore, tallyOf, toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
 import { brandName, markOf } from "./logos.js";
 import { coded, remembers } from "./memory.js";
@@ -554,7 +554,9 @@ function lay(card, ctx, to, planned, live = false) {
       case "verdict":
         return kept([people, planAt >= 0 && planAt < index], (view) => (planAt >= 0 && planAt < index ? judgedBy(item, view) : h("div.bubble", {}, item.said)));
       case "result": {
-        const tally = tallyOf(items, index);
+        const stopped = cutShort(items, index);
+        if (stopped && saidBefore(items, index)) return null;
+        const tally = stopped ? "" : tallyOf(items, index);
         return kept([tally], () => answer(item, tally));
       }
       case "ask":
@@ -565,8 +567,11 @@ function lay(card, ctx, to, planned, live = false) {
         return kept([people, item.at ? ago(item.at) : ""], (view) => slot("pull", { item, ctx: view }));
       case "note":
         return UNDRAWN.has(item.about) || (makes(card) && item.about === "branch") ? null : kept([card.key], (view) => noted(item, view, card));
-      case "console":
-        return tallyOf(items, index + 1) ? null : kept([], () => consoleOutput(item));
+      case "console": {
+        if (!interrupted(item)) return tallyOf(items, index + 1) ? null : kept([], () => consoleOutput(item));
+        const spent = items[endOf(items, index)]?.duration || 0;
+        return kept([spent], () => h("p.tl-cut", {}, spent ? `${t("Interrupted")} · ${took(spent)}` : t("Interrupted")));
+      }
       case "error": {
         const last = index === lastError;
         const lack = last ? ctx.lack?.(card) : null;
