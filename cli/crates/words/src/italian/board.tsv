@@ -853,6 +853,7 @@ removed a queued message	ha rimosso un messaggio in coda
 read the inbox	ha letto la posta in arrivo
 snoozed something in the inbox	ha rimandato un elemento in arrivo
 created a task	ha creato un'attività
+proposed a task	ha proposto un'attività
 changed the task	ha modificato l'attività
 moved the task	ha spostato l'attività
 started the task	ha avviato l'attività
