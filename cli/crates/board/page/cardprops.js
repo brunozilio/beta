@@ -26,7 +26,7 @@ async function change(id, body, local, update) {
   const field = [id, ...Object.keys(body)].join(" ");
   const asked = sending.get(field) || { open: 0, last: 0, accepted: 0, kept: null, shown: null };
   sending.set(field, asked);
-  if (!shows(card, asked.shown)) asked.kept = Object.fromEntries(Object.keys(local).map((key) => [key, card[key] ?? null]));
+  if (!shows(card, asked.shown)) Object.assign(asked, { accepted: asked.last, kept: Object.fromEntries(Object.keys(local).map((key) => [key, card[key] ?? null])) });
   asked.shown = local;
   asked.open += 1;
   const turn = (asked.last += 1);

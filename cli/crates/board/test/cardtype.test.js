@@ -174,6 +174,22 @@ test("a type the server told between two refused ones is the one that comes back
   assert.deepEqual(kept(), ["feature", "issue"]);
 });
 
+test("a late yes to an older type never covers what the server told after it was sent", async () => {
+  for (const [answered, wanted] of [
+    [[[0, true], [1, false]], ["feature", "issue"]],
+    [[[1, false], [0, true]], ["feature", "issue"]],
+    [[[0, true], [1, true]], ["task", "hand"]],
+    [[[1, true], [0, true]], ["task", "hand"]],
+  ]) {
+    const answer = held();
+    chosen("Bug");
+    heard(card({ taskType: "feature", taskTypeBy: "issue" }));
+    chosen("Task", false);
+    for (const [which, ok] of answered) await answer(which, ok);
+    assert.deepEqual(kept(), wanted, JSON.stringify(answered));
+  }
+});
+
 test("a refused type still goes back when the server told only something else of the task", async () => {
   const answer = held();
   chosen("Bug");
