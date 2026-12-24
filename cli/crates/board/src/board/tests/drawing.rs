@@ -240,6 +240,31 @@ fn an_option_changed_in_a_decision_the_agent_had_settled_goes_with_the_answer() 
 }
 
 #[test]
+fn a_drawing_left_without_an_answer_tells_the_agent_of_no_option_changed_in_it() {
+    for (name, body) in [
+        ("dismissed", r#"{"asked":5,"dismiss":true}"#),
+        ("empty", r#"{"asked":5,"answers":[[]]}"#),
+    ] {
+        let Bench { folder, board } = bench(&format!("redrawn-{name}"));
+        let made = r#"{"title":"redrawn late","start":true}"#;
+        let (_, made) = call(&board, &admin(), ("POST /api/cards", made));
+        let id = text(&made, "id").to_string();
+        let card = until(&board, &id, |card| asked(card, 5).is_some());
+        let item = text(&asked(&card, 5).unwrap(), "drawing").to_string();
+        let change = format!(r#"{{"item":"{item}","decision":0,"option":1}}"#);
+        let route = format!("POST /api/cards/{id}/drawing");
+        assert_eq!(
+            call_of_nobody(&board, &operator(), (&route, &change)).0,
+            200
+        );
+        let route = format!("POST /api/cards/{id}/answer");
+        assert_eq!(call_of_nobody(&board, &operator(), (&route, body)).0, 200);
+        replied(&folder, &[(5, "[[]]")]);
+        board.stop();
+    }
+}
+
+#[test]
 fn a_drawing_picked_in_part_before_its_question_comes_still_waits_for_the_rest() {
     let Bench { folder, board } = bench("early-part");
     let id = early(&board, &[(0, 1)]);

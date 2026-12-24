@@ -199,6 +199,10 @@ pub fn trades(card: &Card, ask: &Value, reply: &mut [(&'static str, Value)]) {
     else {
         return;
     };
+    let empty = |row: &Value| row.as_array().is_none_or(|row| row.is_empty());
+    if given.iter().all(empty) {
+        return;
+    }
     let asks = list(ask, "questions");
     let open = |name: &str| asks.iter().any(|each| text(each, "header") == name);
     for (decision, pick) in input(item, "decisions").iter().zip(picks(item)) {
