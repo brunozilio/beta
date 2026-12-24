@@ -56,6 +56,20 @@ fn what_belongs_to_no_task_is_told_apart_and_an_unknown_price_is_no_zero() {
 }
 
 #[test]
+fn asked_for_tasks_only_what_ran_outside_one_counts_nowhere() {
+    let outside = row(2, Tie::Apart, ("ana", "server:z", "nano"), Some(8.0));
+    let all: Vec<Row> = [vec![outside], rows()].into_iter().flatten().collect();
+    let asked = |query: &str| Tally::of(&all, &Filter::asked(query).unwrap());
+    let whole = asked("edges=0,10,20");
+    assert_eq!((whole.total.cost, whole.apart.calls), (Some(15.0), 1));
+    let tasks = asked("tasks=1&edges=0,10,20");
+    assert_eq!((tasks.total.cost, tasks.apart.calls), (Some(7.0), 0));
+    assert_eq!(tasks.deleted.cost, Some(4.0));
+    assert!(!tasks.bars[0].contains_key("server:z"));
+    assert!(!tasks.series.contains_key("server:z") && !tasks.parts[3].contains_key("nano"));
+}
+
+#[test]
 fn an_account_is_named_by_whose_it_is() {
     assert_eq!(account(From::Own, "kiro", "sso:1"), "own:kiro:sso:1");
     assert_eq!(account(From::Server, "kiro", "ana"), "server:kiro");

@@ -22,3 +22,11 @@ fn a_part_not_chosen_holds_for_everything() {
     assert_eq!(filter.missed(&given("web")), [false, true, false, false]);
     assert!(filter.dated(5) && !filter.dated(9) && !filter.dated(4));
 }
+
+#[test]
+fn only_a_plain_yes_asks_for_tasks_only() {
+    assert!(Filter::asked("squad=pay&tasks=1").unwrap().tasks);
+    for query in ["", "tasks=", "tasks=0"] {
+        assert!(!Filter::asked(query).unwrap().tasks, "{query}");
+    }
+}
