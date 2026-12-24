@@ -25,7 +25,7 @@ hook() { [ ! -f "$DIR/on.$1" ] || . "$DIR/on.$1"; }
 [ "$1 $2" != "repo view" ] || hook method
 case "$1 $2" in
   "repo view") echo '{"viewerDefaultMergeMethod":"'$(said "method.${PWD##*/}" "$(said method SQUASH)")'"}'; [ ! -f "$DIR/lost" ] ;;
-  "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/'$(said moved)$3'","number":'$3',"state":"'$(said "state.$3" OPEN)'","baseRefName":"'$(said base main)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head" 2>/dev/null || git rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
+  "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/'$(said moved)$3'","number":'$3',"state":"'$(said "state.$3" OPEN)'","baseRefName":"'$(said base main)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head.$3" 2>/dev/null || cat "$DIR/head" 2>/dev/null || git rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
   "api graphql")
     for about; do :; done
     said "opinions.${about##*/}" "$(said opinions '{"data":{"resource":{"latestOpinionatedReviews":{"pageInfo":{"hasNextPage":false},"nodes":[]}}}}')"
@@ -225,6 +225,13 @@ impl Bench {
     fn looks(&self) {
         let flow = &self.board.flow;
         flow.looks_on(&self.card());
+    }
+
+    fn logs_git(&self) {
+        let git = "#!/bin/sh\necho \"$*\" >> \"$DIR/git.log\"\nPATH=${PATH#*:}\nexec git \"$@\"\n";
+        self.folder.write("bin/git", git);
+        let own = fs::Permissions::from_mode(0o755);
+        fs::set_permissions(self.folder.0.join("bin/git"), own).unwrap();
     }
 
     fn held_at_the_method(&self) {
@@ -764,6 +771,9 @@ fn a_change_left_in_a_repository_with_nothing_to_merge_it_waits_for_a_person() {
             card.set("trees", Value::Array(trees));
         });
         bench.folder.write("state.8", "MERGED");
+        let web = bench.folder.0.join("web");
+        let merged = syncing::head(&crate::testing::programs(), &web);
+        bench.folder.write("head.8", merged.trim());
         let before = bench.folder.read("web/a.ts");
         bench.folder.write("web/a.ts", "left behind\n");
         if sent {
@@ -1035,10 +1045,7 @@ fn a_fix_that_ran_out_of_tries_asks_git_for_nothing() {
             card.push(item("note", vec![("alone", string(CONFLICT))]));
         }
     });
-    let git = "#!/bin/sh\necho \"$*\" >> \"$DIR/git.log\"\nPATH=${PATH#*:}\nexec git \"$@\"\n";
-    bench.folder.write("bin/git", git);
-    let own = fs::Permissions::from_mode(0o755);
-    fs::set_permissions(bench.folder.0.join("bin/git"), own).unwrap();
+    bench.logs_git();
     flow.presses_on(ID);
     assert!(!bench.folder.0.join("git.log").exists());
     flow.store
@@ -1046,6 +1053,59 @@ fn a_fix_that_ran_out_of_tries_asks_git_for_nothing() {
     flow.presses_on(ID);
     assert!(bench.folder.read("git.log").contains("rev-parse HEAD"));
     assert_eq!(bench.notes(CONFLICT).len(), TRIES + 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_plan_approved_after_the_reading_still_calls_the_person_it_needs() {
+    let bench = bench("alone-planned-later", MERGES, LOW);
+    let approves = |plan: &str| {
+        bench.board.flow.store.change(ID, |card| {
+            card.push(item("plan", vec![("plan", string(plan))]));
+            card.push(item("verdict", vec![("approved", Value::Bool(true))]));
+        });
+        bench.looks();
+        bench.rests();
+        bench.merges()
+    };
+    assert_eq!(approves("DD6: I1 D3 S1 T1 P1 B1 = 8, focused"), 0);
+    assert_eq!(approves("DD6: I1 D1 S1 T1 P1 B1 = 6, light"), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn another_pull_request_merged_at_a_commit_nobody_read_stops_the_others() {
+    let landed = r#"echo MERGED > "$DIR/state.8""#;
+    let other = format!(r#"{landed}; echo {} > "$DIR/head.8""#, "b".repeat(40));
+    for (name, then, tries) in [
+        ("alone-pair-landed", landed, 1),
+        ("alone-pair-landed-other", other.as_str(), 0),
+    ] {
+        let bench = Bench::paired(name);
+        bench.folder.write("on.method", then);
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.merges(), tries, "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_merge_someone_holds_on_github_reads_no_tree() {
+    let bench = bench("alone-held-early", MERGES, LOW);
+    let asked = opinions(r#"{"state":"CHANGES_REQUESTED"}"#, false);
+    bench.folder.write("opinions", &asked);
+    bench.logs_git();
+    bench.looks();
+    bench.rests();
+    assert!(bench.folder.read("gh.log").contains("graphql"));
+    let read = bench.folder.read("git.log");
+    assert!(!read.contains("status") && !read.contains("diff"), "{read}");
+    bench.folder.write("opinions", &opinions("", false));
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 1);
+    assert!(bench.folder.read("git.log").contains("status"));
     bench.board.stop();
 }
 

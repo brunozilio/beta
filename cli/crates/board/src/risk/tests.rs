@@ -1,7 +1,11 @@
 use super::{Policy, Risk, frees, judged, told};
-use crate::card::Card;
+use crate::asks::Answered;
+use crate::card::{Card, item};
+use crate::moding::EDIT;
+use crate::people::Person;
+use crate::review::reviewed;
 use crate::testing::parsed;
-use crate::value::{object, text, whole};
+use crate::value::{object, string, text, whole};
 use json::Value;
 
 fn risk([context, iteration, review, rollout]: [u8; 4]) -> Risk {
@@ -109,6 +113,31 @@ fn a_problem_only_a_specialist_or_a_person_can_judge_still_calls_one() {
         let needs = Value::Bool(!judge.is_empty());
         assert_eq!(kept.get("needs"), Some(&needs), "{plan}");
     }
+}
+
+#[test]
+fn a_plan_approved_after_the_reading_changes_who_judges_what_was_read() {
+    let accepted = Answered {
+        mode: Some(EDIT),
+        ..Answered::default()
+    };
+    let approved = |scores: [u8; 4], plan: &str| {
+        let mut card = Card::blank("c", Vec::new());
+        let kept = judged(Some(&risk(scores)), "");
+        card.set("opinion", object(vec![("risk", kept)]));
+        card.push(item("plan", vec![("plan", string(plan))]));
+        reviewed(&mut card, &Person::server(), &accepted);
+        let kept = card.0.get("opinion").and_then(|held| held.get("risk"));
+        let kept = kept.cloned().unwrap();
+        let needs = kept.get("needs") == Some(&Value::Bool(true));
+        assert_eq!(frees(&card), !needs);
+        (needs, text(&kept, "judge").to_string())
+    };
+    let hard = "DD6: I1 D1 S1 T3 P1 B1 = 8, focused";
+    let easy = "DD6: I1 D1 S1 T1 P1 B1 = 6, light";
+    assert_eq!(approved([1, 1, 1, 1], hard), (true, "outcome".to_string()));
+    assert_eq!(approved([1, 1, 1, 1], easy), (false, String::new()));
+    assert_eq!(approved([1, 1, 2, 1], easy), (true, String::new()));
 }
 
 #[test]

@@ -6,7 +6,7 @@ use crate::flow::Flow;
 use crate::git;
 use crate::github;
 use crate::machine::Programs;
-use crate::merging::{Open, merge, opened};
+use crate::merging::{Open, every, merge};
 use crate::opinion::print;
 use crate::owing::{READING, owe};
 use crate::reviewing::{PRINT, told};
@@ -132,15 +132,19 @@ impl Flow {
     fn portrait(&self, id: &str, programs: &Programs, known: Known) -> Result<Vec<Open>, Held> {
         let card = self.card(id)?;
         let look = |home: &Path, number: &str| looked(programs, (home, number), known);
-        let open = opened(&card, look)?.into_iter().map(Open::pinned);
-        let open: Vec<Open> = open.collect::<Option<_>>().ok_or(Held::Waits)?;
-        let passed = open.iter().all(|each| fine(programs, each, each.seen()));
-        let sent = sent(programs, &card, &open);
+        let all = every(&card, look)?.into_iter().map(Open::pinned);
+        let all: Vec<Open> = all.collect::<Option<_>>().ok_or(Held::Waits)?;
+        let mut open = all.iter().filter(|each| each.waits());
+        if !open.all(|each| fine(programs, each, each.seen())) {
+            return Err(Held::Waits);
+        }
+        let sent = sent(programs, &card, &all);
         let diff = tasks::all_changes(&self.programs, &card).ok_or(Held::Waits)?;
         if print(&diff) != told(&card, PRINT) {
             return Err(Held::Moved);
         }
-        let ready = passed && sent && self.allows(id);
+        let open: Vec<Open> = all.into_iter().filter(Open::waits).collect();
+        let ready = !open.is_empty() && sent && self.allows(id);
         ready.then_some(open).ok_or(Held::Waits)
     }
 
@@ -187,21 +191,21 @@ fn stands(programs: &Programs, each: &Open, known: Known) -> bool {
     same.is_some_and(|seen| fine(programs, each, &seen))
 }
 
-fn sent(programs: &Programs, card: &Card, open: &[Open]) -> bool {
+fn sent(programs: &Programs, card: &Card, all: &[Open]) -> bool {
     let trees = trees_of(card);
-    trees.iter().all(|tree| delivered(programs, tree, open))
+    trees.iter().all(|tree| delivered(programs, tree, all))
 }
 
-fn delivered(programs: &Programs, tree: &Value, open: &[Open]) -> bool {
+fn delivered(programs: &Programs, tree: &Value, all: &[Open]) -> bool {
     let (path, base) = (path_of(tree), text(tree, "base"));
     let sent = match tree.get("pull").filter(|pull| **pull != Value::Null) {
         None => syncing::untouched(programs, &path, base),
         Some(pull) => {
             let (home, number) = (home_of(tree), said(pull.get("number")));
             let same = |each: &&Open| each.place() == (home.as_path(), number.as_str());
-            let now = open.iter().find(same).map(Open::seen);
-            let shown = now.is_none() || syncing::all_shown(programs, &path, base);
-            let head = text(now.unwrap_or(pull), "head");
+            let now = all.iter().find(same).map_or(pull, Open::seen);
+            let shown = !open(now) || syncing::all_shown(programs, &path, base);
+            let head = text(now, "head");
             shown && !head.is_empty() && syncing::head(programs, &path) == head
         }
     };

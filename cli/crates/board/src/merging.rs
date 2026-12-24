@@ -7,7 +7,7 @@ use crate::guarding::{WORKING, free};
 use crate::machine::Programs;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks::{home_of, trees_of};
-use crate::trouble::{conflicting, target};
+use crate::trouble::{conflicting, open, target};
 use crate::value::{said, text};
 use json::Value;
 use std::path::{Path, PathBuf};
@@ -36,6 +36,10 @@ impl Open {
     pub(crate) fn pinned(self) -> Option<Open> {
         let head = text(&self.seen, "head").to_string();
         (!head.is_empty()).then_some(Open { head, ..self })
+    }
+
+    pub(crate) fn waits(&self) -> bool {
+        open(&self.seen)
     }
 
     pub(crate) fn seen(&self) -> &Value {
@@ -97,12 +101,11 @@ fn mergeable(seen: &Value, number: &str) -> Result<bool, Refused> {
     }
 }
 
-pub(crate) fn opened(
+pub(crate) fn every(
     card: &Card,
     look: impl Fn(&Path, &str) -> Option<Value>,
 ) -> Result<Vec<Open>, Refused> {
-    let mut open = Vec::new();
-    let mut merged = String::new();
+    let mut all = Vec::new();
     for tree in trees_of(card) {
         let Some(pull) = tree.get("pull").filter(|pull| **pull != Value::Null) else {
             continue;
@@ -114,26 +117,31 @@ pub(crate) fn opened(
                 "gh cannot read pull request #{number}; check gh auth status and try again"
             ))
         })?;
-        match mergeable(&seen, &number)? {
-            true => open.push(Open {
-                path,
-                number,
-                base: target(&tree).to_string(),
-                seen,
-                head: String::new(),
-            }),
-            false => merged = number,
+        mergeable(&seen, &number)?;
+        all.push(Open {
+            path,
+            number,
+            base: target(&tree).to_string(),
+            seen,
+            head: String::new(),
+        });
+    }
+    Ok(all)
+}
+
+fn opened(card: &Card, look: impl Fn(&Path, &str) -> Option<Value>) -> Result<Vec<Open>, Refused> {
+    let all = every(card, look)?.into_iter();
+    let (open, merged): (Vec<Open>, Vec<Open>) = all.partition(Open::waits);
+    match merged.last() {
+        _ if !open.is_empty() => Ok(open),
+        Some(Open { number, .. }) => Err(conflict(format!(
+            "pull request #{number} is already merged"
+        ))),
+        None => {
+            let why = "this task has no pull request; open one first";
+            Err(refuse(409, why))
         }
     }
-    if open.is_empty() && !merged.is_empty() {
-        let why = format!("pull request #{merged} is already merged");
-        return Err(conflict(why));
-    }
-    if open.is_empty() {
-        let why = "this task has no pull request; open one first";
-        return Err(refuse(409, why));
-    }
-    Ok(open)
 }
 
 fn asked(programs: &Programs, open: &Open, method: &str) -> Result<(), String> {

@@ -11,6 +11,7 @@ use crate::probing::STUCK;
 use crate::prompts::revising;
 use crate::replanning::{Edited, edited};
 use crate::resuming::{mode_of, unplanned};
+use crate::risk::rejudged;
 use crate::value::{object, set, string, text, whole};
 use access::Role;
 use json::Value;
@@ -89,6 +90,7 @@ fn approved(card: &mut Card, (by, said): (&Person, &str), changed: Option<&Edite
         card.say("plan", &changed.plan);
     }
     card.push(signed(verdict, by));
+    rejudged(card);
 }
 
 fn kept(

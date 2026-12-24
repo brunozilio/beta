@@ -1,5 +1,6 @@
 use crate::card::Card;
-use crate::value::{figure, object, string, text, whole};
+use crate::resuming::plan_to_judge;
+use crate::value::{figure, object, set, string, text, whole, within};
 use json::Value;
 
 pub const FIELD: &str = "risk";
@@ -156,7 +157,18 @@ fn held(card: &Card) -> Option<&Value> {
 }
 
 pub fn frees(card: &Card) -> bool {
-    held(card).is_some_and(|risk| risk.get("needs") == Some(&Value::Bool(false)))
+    let low = |risk: &Value| risk.get("needs") == Some(&Value::Bool(false));
+    held(card).is_some_and(low) && discovered(&plan_to_judge(card)).is_empty()
+}
+
+pub fn rejudged(card: &mut Card) {
+    let judge = discovered(&plan_to_judge(card));
+    let opinion = within(&mut card.0, "opinion");
+    if let Some(risk) = opinion.and_then(|opinion| within(opinion, FIELD)) {
+        let low = text(risk, "policy") == Policy::Autonomous.name();
+        set(risk, "judge", string(judge));
+        set(risk, "needs", Value::Bool(!low || !judge.is_empty()));
+    }
 }
 
 pub fn told(card: &Card) -> &str {
