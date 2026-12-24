@@ -104,7 +104,7 @@ impl Flow {
             self.unread(id);
         }
         let shown = shown::shown(&diff);
-        let reading = Reading {
+        let mut reading = Reading {
             id: item_id(),
             model,
             by: Person::server(),
@@ -114,7 +114,10 @@ impl Flow {
             text: shown.text,
             skipped: shown.skipped,
         };
-        let begun = self.store.change(id, |card| starts(card, &reading, owed));
+        let begun = self.store.change(id, |card| {
+            reading.model = self.reviewer(card).ok_or(true)?;
+            starts(card, &reading, owed)
+        });
         let before = match begun.unwrap_or(Err(false)) {
             Ok(before) => before,
             Err(over) => return Ok(over),

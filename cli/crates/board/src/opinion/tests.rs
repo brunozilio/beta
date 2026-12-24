@@ -63,6 +63,8 @@ fn person(id: &str, role: Role) -> Person {
 fn opened(folder: &Scratch) -> Arc<Board> {
     let mut environment = environment();
     environment.push(("DIR".to_string(), folder.text()));
+    let programs = format!("{}/bin:{}", folder.text(), std::env::var("PATH").unwrap());
+    environment.push(("PATH".to_string(), programs));
     let path = folder.0.join("acts");
     let noted = move |person: &Person, did: &str, fields: &[(&str, &str)]| {
         let mut options = fs::OpenOptions::new();
@@ -572,12 +574,16 @@ impl Bench {
         self.opinion().get("again").is_some()
     }
 
-    fn waits_out(&self, board: &Board) {
+    fn comes_due(&self, board: &Board) {
         board.flow.store.change(&self.id, |card| {
             let held = crate::value::within(&mut card.0, "opinion").unwrap();
             let again = crate::value::within(held, "again").unwrap();
             crate::value::set(again, "at", crate::value::figure(1));
         });
+    }
+
+    fn waits_out(&self, board: &Board) {
+        self.comes_due(board);
         board.flow.reads_again();
         waited(|| board.working() == 0);
     }
@@ -717,11 +723,7 @@ impl Bench {
         self.turned();
         let failed = text(&self.opinion(), "id").to_string();
         self.folder.write("hang", "");
-        self.board.flow.store.change(&self.id, |card| {
-            let held = crate::value::within(&mut card.0, "opinion").unwrap();
-            let again = crate::value::within(held, "again").unwrap();
-            crate::value::set(again, "at", crate::value::figure(1));
-        });
+        self.comes_due(&self.board);
         self.board.flow.reads_again();
         waited(|| self.board.flow.readers.of(&self.id).is_some() && self.readings() == 2);
         failed
@@ -773,6 +775,66 @@ fn a_try_cut_by_a_stop_is_not_made_once_a_person_finished_the_review() {
     );
     assert_eq!(bench.readings(), 2);
     board.stop();
+}
+
+const SLOW: &str = r##"#!/bin/sh
+if [ -f "$DIR/hold" ]; then
+  : > "$DIR/held"
+  while [ -f "$DIR/hold" ]; do sleep 0.02; done
+fi
+PATH="${PATH#*:}" exec git "$@"
+"##;
+
+impl Bench {
+    fn chosen_during_the_diff(&self, model: &str, begins: impl Fn()) {
+        self.folder.write("bin/git", SLOW);
+        let mode = fs::Permissions::from_mode(0o755);
+        fs::set_permissions(self.folder.0.join("bin/git"), mode).unwrap();
+        self.folder.write("hold", "");
+        begins();
+        waited(|| self.folder.0.join("held").exists());
+        self.reviewer(model);
+        fs::remove_file(self.folder.0.join("hold")).unwrap();
+        waited(|| self.board.working() == 0);
+        assert!(crate::owing::step(&self.card(), crate::owing::READING).is_none());
+    }
+}
+
+#[test]
+fn a_reading_asks_the_review_model_of_when_it_starts_and_none_once_it_was_turned_off() {
+    for (name, model, readings) in [("off", "off", 0), ("moved", "a:two", 1)] {
+        let bench = bench(&format!("alone-chosen-{name}"));
+        bench.holds_back();
+        bench.reviewer("b:one");
+        bench.delivered();
+        bench.chosen_during_the_diff(model, || bench.board.flow.read_due(&bench.id));
+        let read = if readings == 0 { "" } else { model };
+        assert_eq!(text(&bench.opinion(), "model"), read);
+        assert_eq!(bench.readings(), readings);
+        assert!(!bench.folder.read("reader").contains("b:one"));
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_try_asks_the_review_model_of_when_it_starts_and_none_once_it_was_turned_off() {
+    for (name, model, state) in [("off", "off", "failed"), ("moved", "a:two", "done")] {
+        let bench = bench(&format!("again-chosen-{name}"));
+        bench.holds_back();
+        bench.reviewer("b:one");
+        bench.refuses();
+        bench.turned();
+        answer(&bench.folder, SAID);
+        bench.comes_due(&bench.board);
+        bench.chosen_during_the_diff(model, || bench.board.flow.reads_again());
+        assert_eq!(bench.state(), state);
+        let asked = bench.folder.read("reader");
+        let again = usize::from(state == "done");
+        assert_eq!(asked.matches("--model b:one").count(), 1);
+        assert_eq!(asked.matches("--model a:two").count(), again);
+        assert_eq!(bench.readings(), 1 + again);
+        bench.board.stop();
+    }
 }
 
 #[test]
