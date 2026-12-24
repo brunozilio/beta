@@ -1,6 +1,6 @@
 use super::{
     BUILD, FIELD, Held, LANES, Load, PAUSED, Standing, ahead, answering, left, load, next, placed,
-    placed_at, queued, since, stands, told_to_build, wait, waiting_in, waits,
+    placed_at, queued, since, stands, wait, waiting_in, waits,
 };
 use crate::begins::{Kind, Work};
 use crate::card::Card;
@@ -20,22 +20,18 @@ impl Flow {
             .look(|cards| LANES.map(|lane| load(cards, lane, but)))
     }
 
-    fn sent_to_build(&self) {
-        let all: Vec<String> = self.store.look(|cards| {
-            let found = cards.iter().filter(|card| told_to_build(card));
-            found.map(|card| card.id().to_string()).collect()
-        });
+    fn departed(&self) {
+        let leaving = |card: &&Card| waiting_in(card, BUILD) && rework::awaits(card);
+        let named = |card: &Card| card.id().to_string();
+        let find = |cards: &[Card]| cards.iter().filter(leaving).map(named).collect();
+        let all: Vec<String> = self.store.look(find);
         for id in all {
-            self.store.change(&id, |card| {
-                if told_to_build(card) {
-                    rework::queues(card);
-                }
-            });
+            self.store.changed((&id, false), rework::left);
         }
     }
 
     fn arranged(&self, held: &mut Held) {
-        self.sent_to_build();
+        self.departed();
         for lane in LANES {
             let mut all: Vec<(i64, String, Standing)> = self.store.look(|cards| {
                 let own = cards.iter().filter(|card| waiting_in(card, lane));
@@ -190,6 +186,7 @@ impl Flow {
             self.store.change(id, |card| {
                 if left(card) {
                     card.say("state", "failed");
+                    rework::unwaited(card);
                 }
             });
             self.admits();

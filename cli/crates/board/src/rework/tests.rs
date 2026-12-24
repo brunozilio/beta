@@ -1,5 +1,6 @@
 use super::{
-    KEPT, behind, delivered, leaves, left_done, merged, queues, record, returning, unprinted,
+    KEPT, behind, delivered, leaves, left, left_done, merged, record, returning, unstarted,
+    unwaited,
 };
 use crate::card::Card;
 use crate::lanes::queued;
@@ -40,29 +41,30 @@ fn a_task_sent_to_build_by_its_place_in_the_queue_keeps_the_place_and_where_it_w
     for from in ["review", "done"] {
         let mut card = waiting(card(from));
         assert!(behind(&card));
-        queues(&mut card);
+        left(&mut card);
         assert!(card.is("column", "working") && queued(&card));
         assert_eq!(text(record(&card).unwrap(), "from"), from);
-        assert_eq!(unprinted(&card), from == "done");
-        assert!(!behind(&card) && !returning(&card));
+        assert!(unstarted(&card) && !behind(&card) && !returning(&card));
     }
 }
 
 #[test]
-fn a_piece_goes_to_build_with_nothing_to_go_back_to() {
+fn a_piece_goes_to_build_too_and_back_when_its_message_leaves_the_queue() {
     let mut piece = waiting(card("review"));
     piece.say("planState", "none");
     assert!(!behind(&piece));
     piece.say("making", "document");
     assert!(behind(&piece) && !leaves(&piece));
-    queues(&mut piece);
-    assert!(piece.is("column", "working") && queued(&piece) && record(&piece).is_none());
+    left(&mut piece);
+    assert!(piece.is("column", "working") && queued(&piece));
+    unwaited(&mut piece);
+    assert!(piece.is("column", "review") && record(&piece).is_none());
 }
 
 #[test]
 fn a_pull_request_opened_while_a_message_waits_does_not_take_its_place() {
     let mut card = waiting(card("review"));
-    queues(&mut card);
+    left(&mut card);
     delivered(&mut card);
     assert!(card.is("column", "working") && queued(&card));
     let mut card = reworked("review");

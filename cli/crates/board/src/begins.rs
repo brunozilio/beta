@@ -218,6 +218,7 @@ impl Flow {
             }
             if !commands && made(card).is_some() {
                 card.say("column", BUILD);
+                rework::forgotten(card);
             } else if !commands && card.is("column", "backlog") {
                 card.say("column", PLAN);
             }

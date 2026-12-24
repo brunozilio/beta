@@ -234,6 +234,10 @@ fn a_change_asked_with_build_full_waits_in_build_and_then_makes_its_version() {
     assert_eq!(reply(&bench.board, &ana(), (&line, body)).status, 200);
     let card = bench.board.flow.card(&id).unwrap();
     assert!(card.is("column", "working") && at(1)(&card.0));
+    assert!(bench.board.flow.stopped(&id));
+    assert!(bench.board.flow.card(&id).unwrap().is("column", "review"));
+    assert_eq!(reply(&bench.board, &ana(), (&line, body)).status, 200);
+    assert!(bench.board.flow.card(&id).unwrap().is("column", "working"));
     emptied(&bench.board, &holder);
     let card = bench.rests(&id);
     assert_eq!((rounds(&card).len(), card.text("column")), (2, "review"));

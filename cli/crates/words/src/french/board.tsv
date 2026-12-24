@@ -1041,8 +1041,7 @@ Cost per day	Coût par jour
 Estimated cost over time	Coût estimé au fil du temps
 Tokens over time	Tokens au fil du temps
 Tasks that used most	Tâches les plus gourmandes
-{} call with no known price	{} appel sans prix connu
-{} calls with no known price	{} appels sans prix connu
+Squad {}	Squad {}
 Per task	Par tâche
 Untitled	Sans titre
 Deleted tasks	Tâches supprimées
@@ -1050,12 +1049,7 @@ Their sessions are kept, their names are not	Leurs sessions sont conservées, le
 Outside a task	Hors d'une tâche
 The settings and other sessions	Les réglages et d'autres sessions
 Show more	Afficher plus
-Whose account was used: recorded since {}	Propriétaire du compte utilisé : enregistré depuis le {}
-Whose account was used: not recorded	Propriétaire du compte utilisé : non enregistré
-Estimated at API prices, not what was billed	Estimé au prix de l'API, pas le montant facturé
 The oldest usage was not read	L'utilisation la plus ancienne n'a pas été lue
-{} task	{} tâche
-{} tasks	{} tâches
 Usage	Utilisation
 Estimated cost	Coût estimé
 No capture of this screen	Aucune capture de cet écran
