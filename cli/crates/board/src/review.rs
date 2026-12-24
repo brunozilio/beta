@@ -179,16 +179,16 @@ impl Flow {
         }
         let held = self.store.edit(id, |card| {
             card.mark(item, "answered", None).then(|| {
-                let before = drawing::sealed(card, ask, &mut given);
+                let seal = drawing::sealed(card, ask, &mut given);
                 card.sign(item, vec![("answer", string(&given.said))]);
-                before
+                seal
             })
         });
-        let before = held.flatten().ok_or(GONE)?;
+        let seal = held.flatten().ok_or(GONE)?;
         if !self.runner.answer(id, asked, given.reply.clone()) {
             self.store.change(id, |card| {
                 card.mark(item, "expired", None);
-                drawing::unsealed(card, ask, before);
+                drawing::unsealed(card, ask, seal);
             });
             let why = "the agent is no longer running; send a message to carry on";
             return Err(why.to_string());

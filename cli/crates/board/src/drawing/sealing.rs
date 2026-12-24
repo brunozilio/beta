@@ -12,21 +12,33 @@ pub fn given(card: &Card, ask: &Value, words: &str) -> Result<Answered, String> 
     })
 }
 
-pub fn sealed(card: &mut Card, ask: &Value, reply: &mut Answered) -> Option<Value> {
-    let before = tied(card.items(), ask)?.get("input").cloned();
+pub struct Seal {
+    before: Value,
+    after: Value,
+}
+
+pub fn sealed(card: &mut Card, ask: &Value, reply: &mut Answered) -> Option<Seal> {
+    let kept = |card: &Card| tied(card.items(), ask)?.get("input").cloned();
+    let before = kept(card)?;
     let now = reply.words.as_ref().map(|words| given(card, ask, words));
     if let Some(Ok(now)) = now {
         *reply = now;
     }
     trades(card, ask, &mut reply.reply);
     answered(card, ask, &reply.reply);
-    before
+    let after = kept(card)?;
+    Some(Seal { before, after })
 }
 
-pub fn unsealed(card: &mut Card, ask: &Value, before: Option<Value>) {
-    if let Some(before) = before {
-        on(card, text(ask, FILE), |item| set(item, "input", before));
-    }
+pub fn unsealed(card: &mut Card, ask: &Value, seal: Option<Seal>) {
+    let Some(Seal { before, after }) = seal else {
+        return;
+    };
+    on(card, text(ask, FILE), |item| {
+        if item.get("input") == Some(&after) {
+            set(item, "input", before);
+        }
+    });
 }
 
 pub(super) fn trades(card: &Card, ask: &Value, reply: &mut [(&'static str, Value)]) {

@@ -1,5 +1,5 @@
 use super::sealing::{answered, trades};
-use super::{answers, latest, open, rests, sealed, told, unsealed};
+use super::{answers, latest, on, open, pick, rests, sealed, told, unsealed};
 use crate::card::Card;
 use crate::testing::parsed;
 use crate::value::{list, object, string};
@@ -51,10 +51,21 @@ fn an_answer_that_never_left_gives_the_drawing_its_former_picks_back() {
     let (mut now, ask) = (card(""), parsed(ASK));
     let body = parsed(r#"{"answers":[["By day"],["Bar"]]}"#);
     let mut reply = crate::asks::answered(&ask, &body).unwrap();
-    let before = sealed(&mut now, &ask, &mut reply);
+    let seal = sealed(&mut now, &ask, &mut reply);
     assert_eq!(picks(&now), "[1,0,1]");
-    unsealed(&mut now, &ask, before);
+    unsealed(&mut now, &ask, seal);
     assert_eq!(picks(&now), "[null,0,null]");
+}
+
+#[test]
+fn an_answer_that_never_left_keeps_a_pick_made_while_it_was_being_sent() {
+    let (mut now, ask) = (card(""), parsed(ASK));
+    let body = parsed(r#"{"answers":[["By day"],["Bar"]]}"#);
+    let mut reply = crate::asks::answered(&ask, &body).unwrap();
+    let seal = sealed(&mut now, &ask, &mut reply);
+    on(&mut now, "d", |item| pick(item, (0, 0)).unwrap()).unwrap();
+    unsealed(&mut now, &ask, seal);
+    assert_eq!(picks(&now), "[0,0,1]");
 }
 
 #[test]
