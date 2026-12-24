@@ -182,7 +182,7 @@ pub const ALL: &[Action] = &[
         SETS,
         "Change either a person's role or whether their access is on.",
         &[
-            must("name", Kind::Text, "The person's name, from list_people"),
+            must("name", Kind::Text, "The person's id, from list_people"),
             may(
                 "role",
                 Kind::Pick(&["viewer", "approver", "operator", "admin"]),

@@ -51,9 +51,23 @@ fn line(value: &Value, name: &str, longest: usize) -> String {
     }
 }
 
+fn named(given: Option<&Value>, lines: &[Changed]) -> Option<String> {
+    let whole = given.and_then(Value::as_str);
+    let whole = whole.filter(|file| file.starts_with('/') && !file.split('/').any(|at| at == ".."));
+    let Some(whole) = whole else {
+        return plain_path(given, "file").ok();
+    };
+    let ends = |path: &&str| {
+        let before = whole.strip_suffix(path);
+        before.is_some_and(|before| before.ends_with('/'))
+    };
+    let paths = lines.iter().map(|line| line.path.as_str()).filter(ends);
+    paths.max_by_key(|path| path.len()).map(str::to_string)
+}
+
 fn finding(given: &Value, lines: &[Changed]) -> Option<Value> {
     let title = line(given, "title", TITLE);
-    let path = plain_path(given.get("file"), "file").ok()?;
+    let path = named(given.get("file"), lines)?;
     let side = match given.get("side") {
         None | Some(Value::Null) => "new",
         Some(side) => side.as_str().filter(|side| ["old", "new"].contains(side))?,

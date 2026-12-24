@@ -43,6 +43,12 @@ pub fn offered(members: &[Member], met: Vec<Known>, profiles: &[Profile]) -> Vec
 }
 
 impl Board {
+    fn met(&self) -> Vec<Known> {
+        let barred = self.people.barred();
+        let met = self.flow.roster.all().into_iter();
+        met.filter(|each| !barred.contains(&each.id)).collect()
+    }
+
     pub(crate) fn everyone(&self, person: &Person) -> Vec<Known> {
         let profiles = self.people.profiles();
         if person.alone {
@@ -50,12 +56,12 @@ impl Board {
             let id = person.id.clone();
             return vec![Known { id, name }];
         }
-        offered(&self.people.all(), self.flow.roster.all(), &profiles)
+        offered(&self.people.all(), self.met(), &profiles)
     }
 
     fn gone(&self, card: &Card) -> Option<String> {
         let owner = owner_of(card)?;
-        let known = offered(&self.people.all(), self.flow.roster.all(), &[]);
+        let known = offered(&self.people.all(), self.met(), &[]);
         let here = known.iter().any(|each| each.id == owner);
         (!here).then(|| owner.to_string())
     }
