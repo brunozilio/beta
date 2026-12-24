@@ -307,8 +307,10 @@ Running on {}	Läuft auf {}
 {} did not come back; running on {}	{} kam nicht zurück; läuft auf {}
 Lost the connection to {}; waiting for it	Verbindung zu {} verloren; warte auf Rückkehr
 {} is back	{} ist zurück
+{} does not have the image the commands run in	{} hat das Image nicht, in dem die Befehle laufen
 cannot move the task: {}	die Aufgabe kann nicht verschoben werden: {}
 choose a limit from 1 to {}	wähle ein Limit von 1 bis {}
 that worker is no longer connected	dieser Worker ist nicht mehr verbunden
 that worker is no longer connected; choose another	dieser Worker ist nicht mehr verbunden; wähle einen anderen
 choose which queue to pause: planning or working	wähle, welche Warteschlange angehalten wird: planning oder working
+name the message with letters, digits and hyphens	benennen Sie die Nachricht mit Buchstaben, Ziffern und Bindestrichen

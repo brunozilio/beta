@@ -44,6 +44,11 @@ impl Sandbox {
         }
     }
 
+    pub fn elsewhere(&self) -> Option<String> {
+        let worker = self.away.as_ref().and_then(Away::worker);
+        worker.map(|worker| worker.name)
+    }
+
     pub(crate) fn awaited(&self, stop: &dyn Fn() -> bool) -> Result<(), String> {
         let since = Instant::now();
         let gone = |away: &Away| away.worker().is_some_and(|worker| worker.gone);

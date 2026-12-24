@@ -1,7 +1,8 @@
-use crate::begins::{Kind, Work};
+use crate::begins::Kind;
 use crate::card::Card;
-use crate::lanes::{BUILD, queued, waits};
+use crate::lanes::{BUILD, queued, waiting_in, waits};
 use crate::machine::Programs;
+use crate::making::made;
 use crate::opinion::print;
 use crate::resuming::building;
 use crate::reviving::outgrown;
@@ -104,16 +105,31 @@ fn unstarted(card: &Card) -> bool {
     record(card).is_some_and(|held| held.get(PRINT).is_none())
 }
 
-pub fn awaits(card: &Card) -> bool {
-    let says = |held: &Value| {
-        let work = Work::read(held);
-        work.kind == Kind::Say && !commanded(&work.text)
-    };
-    leaves(card) && waits(card).is_some_and(says)
+fn behind(card: &Card) -> bool {
+    let piece = matches!(card.text("column"), REVIEW | DONE) && made(card).is_some();
+    piece || leaves(card)
 }
 
-pub fn left(card: &mut Card) {
-    if leaves(card) {
+pub fn awaits(card: &Card) -> bool {
+    let says = |held: &Value| Kind::read(held) == Kind::Say && !commanded(text(held, "text"));
+    waiting_in(card, BUILD) && behind(card) && waits(card).is_some_and(says)
+}
+
+pub fn left_waiting(card: &mut Card) {
+    if awaits(card) {
+        left(card);
+    }
+}
+
+pub fn delivered(card: &mut Card) {
+    let waits = record(card).is_some() && card.is("column", BUILD) && queued(card);
+    if !waits {
+        card.say("column", REVIEW);
+    }
+}
+
+fn left(card: &mut Card) {
+    if behind(card) {
         let from = card.text("column").to_string();
         card.kept_waiting("column", string(BUILD));
         card.set(KEPT, object(vec![("from", string(from))]));

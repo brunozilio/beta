@@ -22,6 +22,7 @@ import { createLimitNotice } from "./limits.js";
 import { lastMode } from "./modes.js";
 import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
+import { inQueue, sendShown, unsentTexts } from "./sending.js";
 import { createQueue, sendQueued, takeQueued } from "./queue.js";
 import { stageMark } from "./stages.js";
 import { createStarts, noTasks } from "./starts.js";
@@ -117,6 +118,7 @@ function createComposer(options) {
 
   const running = () => (beside() || { running: task()?.state === "running" }).running;
   const queued = () => (beside() ? [] : task()?.queued || []);
+  const sending = () => (beside() ? [] : inQueue(task()).map((entry) => ({ ...entry, sending: true })));
   const draft = () => ({ text: textarea.value, images: local.images.length, titled: !task(), running: running() || (!beside() && inLine(task())) });
 
   function grow() {
@@ -181,7 +183,8 @@ function createComposer(options) {
     if (text) remember(text);
     past = null;
     const slot = drafts.held();
-    const sent = options.onSend({ text, images, effort: local.effort, model: local.model });
+    const back = () => bring(slot, before(kept)) && textarea.focus();
+    const sent = options.onSend({ text, images, effort: local.effort, model: local.model }, { shown: kept.images, back });
     textarea.value = "";
     local.images = [];
     hide();
@@ -378,7 +381,7 @@ function createComposer(options) {
     replace(context, options.context?.() || null);
     paintThumbs();
     paintSend();
-    queue.show(queued());
+    queue.show([...queued(), ...sending()]);
   }
 
   textarea.addEventListener("input", () => {
@@ -553,19 +556,26 @@ function createDock() {
     return Boolean(sent);
   }
 
-  async function send(draft) {
+  function post(id, { text, images, effort }, name) {
+    const card = cardOf(id);
+    const alone = text && !images?.length;
+    if (planWaits(card) && alone && !isCommand(text)) return judge(id, "keep", text);
+    const asking = pendingAsk(card);
+    if (asking?.ask === "permission" && alone) return attempt(() => api("POST", `/api/cards/${id}/answer`, { asked: asking.asked, choice: "instead", text }));
+    return attempt(() => api("POST", `/api/cards/${id}/message`, { id: name, text, images, effort }));
+  }
+
+  async function send(draft, { shown, back }) {
     if (agentNow()) return sayTo(draft.text);
     const card = target();
     if (!card) return create(draft);
-    const running = card.state === "running";
-    const asking = pendingAsk(card);
-    if (planWaits(card) && draft.text && !draft.images?.length && !isCommand(draft.text)) {
-      const kept = await judge(card.id, "keep", draft.text);
-      if (kept && !face()) told(sentNote(card, false), ...opener(card));
-      return kept;
+    const work = (name) => post(card.id, draft, name);
+    if (face() && !face().review) {
+      sendShown(card.id, { text: draft.text, images: shown, work, back });
+      return true;
     }
-    const instead = asking?.ask === "permission" && draft.text && !draft.images?.length;
-    const sent = instead ? await attempt(() => api("POST", `/api/cards/${card.id}/answer`, { asked: asking.asked, choice: "instead", text: draft.text })) : await attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: draft.text, images: draft.images, effort: draft.effort }));
+    const running = card.state === "running" && !planWaits(card);
+    const sent = await work();
     if (sent && !face()) told(sentNote(card, running), ...opener(card));
     return Boolean(sent);
   }
@@ -678,7 +688,7 @@ function createDock() {
   }
 
   function typed() {
-    const texts = composer.texts();
+    const texts = [...composer.texts(), ...unsentTexts()];
     return texts.length ? { texts, place, chosen } : null;
   }
 

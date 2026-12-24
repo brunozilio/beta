@@ -54,6 +54,21 @@ fn what_points_outside_the_changes_is_left_out_and_counted() {
 }
 
 #[test]
+fn what_is_left_out_is_kept_as_it_was_given_within_bounds() {
+    let checked = one(r#""title":"T","file":"b/src/a.ts","line":2"#);
+    let kept = checked.dropped[0].as_str().unwrap();
+    assert!(kept.contains(r#""file":"b/src/a.ts""#), "{kept}");
+    let long = format!(r#"{{"title":"{}"}}"#, "a".repeat(1_000));
+    let mut many = found(&format!(r#"{{"findings":[{}]}}"#, vec![long; 12].join(",")));
+    many.join(one(r#""title":"T","file":"src/b.ts","line":2"#));
+    assert_eq!((many.left, many.dropped.len()), (13, 8));
+    let short = |each: &json::Value| each.as_str().unwrap().chars().count() <= 501;
+    assert!(many.dropped.iter().all(short));
+    let kept = one(r#""title":"T","file":"src/a.ts","line":2"#);
+    assert!(kept.dropped.is_empty());
+}
+
+#[test]
 fn words_become_one_bounded_line_with_nothing_hidden_in_them() {
     let long = "a".repeat(1_000);
     let checked = one(&format!(

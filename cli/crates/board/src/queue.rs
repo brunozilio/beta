@@ -9,9 +9,10 @@ use crate::machine::now;
 use crate::people::Person;
 use crate::resuming::{back, sent_back, unplanned};
 use crate::rework;
-use crate::routes::{Call, Told, refuse};
+use crate::routes::{Call, Told, effort, refuse};
 use crate::runner::commanded;
-use crate::value::{figure, holds, list, object, set, string, text};
+use crate::serving::modeled;
+use crate::value::{figure, holds, list, object, said, set, string, text};
 use access::Role;
 use json::Value;
 
@@ -20,10 +21,23 @@ pub const HELD: &str = "queueHeld";
 const MOST: usize = 20;
 
 pub struct Waiting {
+    pub id: String,
     pub text: String,
     pub images: Vec<String>,
     pub effort: String,
     pub by: Person,
+}
+
+impl Waiting {
+    pub fn of(words: &str, effort: &str, by: &Person) -> Waiting {
+        Waiting {
+            id: String::new(),
+            text: words.to_string(),
+            images: Vec::new(),
+            effort: effort.to_string(),
+            by: by.clone(),
+        }
+    }
 }
 
 pub fn author(by: &Person) -> Value {
@@ -57,10 +71,25 @@ fn entry(id: String, waiting: &Waiting) -> Value {
 
 fn waiting(entry: &Value) -> Waiting {
     Waiting {
+        id: text(entry, "id").to_string(),
         text: text(entry, "text").to_string(),
         images: images::names(entry),
         effort: text(entry, "effort").to_string(),
         by: authored(entry),
+    }
+}
+
+pub fn has(card: &Card, id: &str) -> bool {
+    let mut all = card.items().iter().chain(list(&card.0, QUEUED));
+    !id.is_empty() && all.any(|each| text(each, "id") == id)
+}
+
+pub fn named(body: &Value) -> Result<&str, String> {
+    let id = text(body, "id");
+    let plain = |each: u8| each.is_ascii_alphanumeric() || each == b'-';
+    match id.len() <= 64 && id.bytes().all(plain) {
+        true => Ok(id),
+        false => Err("name the message with letters, digits and hyphens".to_string()),
     }
 }
 
@@ -85,7 +114,10 @@ fn first(card: &mut Card) -> Option<Value> {
 
 impl Flow {
     pub(crate) fn enqueue(&self, id: &str, said: &Waiting) -> Result<(), String> {
-        let made = entry(self.random.uuid(), said);
+        let made = match said.id.is_empty() {
+            true => entry(self.random.uuid(), said),
+            false => entry(said.id.clone(), said),
+        };
         let added = self.store.change(id, |card| {
             let mut all = queue(card);
             if all.len() >= MOST {
@@ -115,9 +147,9 @@ impl Flow {
         });
     }
 
-    pub(crate) fn heard(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
-        self.unheld(id, words);
-        self.say(id, (words, images), effort);
+    pub(crate) fn heard(&self, id: &str, said: Waiting) {
+        self.unheld(id, &said.text);
+        self.say(id, (&said.text, said.images), (&said.effort, &said.id));
     }
 
     pub(crate) fn unsaid(&self, id: &str, said: &Waiting) {
@@ -136,7 +168,7 @@ impl Flow {
         self.store.put(id);
         let next = waiting(&next);
         self.runner.acting(id, &next.by);
-        self.heard(id, (&next.text, next.images), &next.effort);
+        self.heard(id, next);
         true
     }
 
@@ -180,13 +212,45 @@ impl Flow {
             self.interjected(id);
             return true;
         }
-        let found = waiting(&found);
-        self.heard(id, (&found.text, found.images), &found.effort);
+        self.heard(id, waiting(&found));
         true
     }
 }
 
 impl Board {
+    pub(crate) fn messaged(&self, call: &Call, card: &Card) -> Told {
+        let words = said(call.body.get("text")).trim().to_string();
+        let images = images::read(&call.body).map_err(|why| refuse(400, &why))?;
+        if words.is_empty() && images.is_empty() {
+            return Err(refuse(400, "write a message first"));
+        }
+        let name = named(&call.body).map_err(|why| refuse(400, &why))?;
+        if has(card, name) {
+            return self.shown(call.id);
+        }
+        if self.redraws(call, card, &words) && images.is_empty() {
+            return self.shown(call.id);
+        }
+        let effort = effort(&call.body).unwrap_or(card.text("effort"));
+        let shelf = (self.flow.data.as_path(), call.id);
+        let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
+        modeled(card)?;
+        let waiting = Waiting {
+            id: name.to_string(),
+            text: words,
+            images,
+            effort: effort.to_string(),
+            by: call.person.clone(),
+        };
+        if self.flow.runner.running(call.id) {
+            let queued = self.flow.enqueue(call.id, &waiting);
+            queued.map_err(|why| refuse(400, &why))?;
+            return self.shown(call.id);
+        }
+        self.flow.heard(call.id, waiting);
+        self.shown(call.id)
+    }
+
     pub(crate) fn queued_call(&self, call: &Call) -> Told {
         let item = text(&call.body, "item");
         if item.is_empty() || item.len() > 64 {

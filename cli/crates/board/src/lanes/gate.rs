@@ -21,12 +21,12 @@ impl Flow {
     }
 
     fn departed(&self) {
-        let leaving = |card: &&Card| waiting_in(card, BUILD) && rework::awaits(card);
+        let leaving = |card: &&Card| rework::awaits(card);
         let named = |card: &Card| card.id().to_string();
         let find = |cards: &[Card]| cards.iter().filter(leaving).map(named).collect();
         let all: Vec<String> = self.store.look(find);
         for id in all {
-            self.store.changed((&id, false), rework::left);
+            self.store.changed((&id, false), rework::left_waiting);
         }
     }
 
@@ -87,7 +87,7 @@ impl Flow {
         let last = self
             .store
             .look(|cards| cards.iter().filter_map(since).max());
-        let others = self.store.all();
+        let others = self.store.light();
         let by = self.runner.person(id);
         let work = self.store.change(id, |card| {
             let own = placed(card);
@@ -156,7 +156,7 @@ impl Flow {
     ) -> Option<Result<(), String>> {
         let places = self.places();
         let held = self.lanes.held();
-        let cards = self.store.all();
+        let cards = self.store.light();
         let all = (cards.as_slice(), places.as_slice());
         let ahead = next(&held, all, BUILD, id).is_some();
         let card = cards.iter().find(|card| card.id() == id)?;
