@@ -1,10 +1,11 @@
+use std::collections::VecDeque;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::thread;
-use std::time::Duration;
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::gauges::{Gauges, label};
 use crate::sandbox::{Housed, Sandbox};
@@ -19,6 +20,10 @@ const WITH_SWAP: &str = "1800m";
 const SHARED_MEMORY: &str = "256m";
 const PROCESSES: &str = "1024";
 const NEEDED: u64 = 500 * 1024 * 1024;
+const BUILT: &str = "station.built";
+const FRESH: u64 = 7 * 24 * 60 * 60;
+const TOLD: usize = 3;
+const LAST_WORDS: Duration = Duration::from_secs(1);
 pub const WORD: &str = "station";
 
 pub struct Station {
@@ -26,9 +31,34 @@ pub struct Station {
     name: String,
     container: String,
     pub child: Child,
+    told: Option<JoinHandle<String>>,
+}
+
+fn last_lines(errors: impl Read) -> String {
+    let mut kept = VecDeque::new();
+    for line in BufReader::new(errors).split(b'\n').map_while(Result::ok) {
+        let line = String::from_utf8_lossy(&line).trim().to_string();
+        if !line.is_empty() {
+            kept.push_back(line);
+        }
+        if kept.len() > TOLD {
+            kept.pop_front();
+        }
+    }
+    Vec::from(kept).join("; ")
 }
 
 impl Station {
+    pub fn cause(&mut self) -> String {
+        let since = Instant::now();
+        while matches!(self.child.try_wait(), Ok(None)) && since.elapsed() < LAST_WORDS {
+            thread::sleep(LOOK);
+        }
+        let _ = self.child.kill();
+        let told = self.told.take().and_then(|reading| reading.join().ok());
+        told.unwrap_or_default()
+    }
+
     pub fn serves(&mut self, sandbox: &Sandbox) -> bool {
         let running = matches!(self.child.try_wait(), Ok(None));
         running
@@ -91,13 +121,54 @@ fn waited(mut child: Child, cancelled: &dyn Fn() -> bool) -> Result<(bool, Strin
     }
 }
 
+fn now() -> u64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(0, |each| each.as_secs())
+}
+
+fn stale(built: &str, now: u64) -> bool {
+    let built = built.trim().parse::<u64>();
+    built.map_or(true, |built| now.saturating_sub(built) >= FRESH)
+}
+
 fn built(runtime: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
     let image = image();
-    if quiet(runtime, &["image", "inspect", &image])? {
+    let label = format!("{{{{.Id}}}} {{{{index .Config.Labels \"{BUILT}\"}}}}");
+    let found = Command::new(runtime)
+        .args(["image", "inspect", "--format", &label, &image])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .map_err(|error| format!("{runtime} could not start ({error})"))?;
+    let kept = found.status.success();
+    let told = String::from_utf8_lossy(&found.stdout);
+    let (old, made) = told.trim().split_once(' ').unwrap_or_default();
+    if kept && !stale(made, now()) {
         return Ok(());
     }
+    match building(runtime, &image, cancelled) {
+        Ok(()) if kept && !old.is_empty() => {
+            let _ = quiet(runtime, &["image", "rm", old]);
+            Ok(())
+        }
+        Err(_) if kept && !cancelled() => Ok(()),
+        ended => ended,
+    }
+}
+
+fn building(runtime: &str, image: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
+    let label = format!("{BUILT}={}", now());
     let mut child = Command::new(runtime)
-        .args(["build", "-t", &image, "-"])
+        .args([
+            "build",
+            "--pull",
+            "--no-cache",
+            "--label",
+            &label,
+            "-t",
+            image,
+            "-",
+        ])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
@@ -184,18 +255,21 @@ pub fn start(sandbox: &Sandbox, cancelled: &dyn Fn() -> bool) -> Result<Station,
     let name = format!("{}-{WORD}", housed.container);
     let task = std::env::var(toolbox::tasks::variable()).unwrap_or_default();
     let _ = quiet(&housed.runtime, &["rm", "-f", &name]);
-    let child = Command::new(&housed.runtime)
+    let mut child = Command::new(&housed.runtime)
         .args(arguments(&housed, &name, &program()?, &task))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|error| format!("{} could not start ({error})", housed.runtime))?;
+    let errors = child.stderr.take();
+    let told = errors.map(|errors| thread::spawn(move || last_lines(errors)));
     Ok(Station {
         runtime: housed.runtime,
         name,
         container: housed.container,
         child,
+        told,
     })
 }
 
