@@ -251,6 +251,7 @@ a { color: var(--link); text-decoration: none; }
   font-weight: 500;
   white-space: nowrap;
 }
+.btn[hidden] { display: none; }
 .btn .icon { width: 16px; height: 16px; margin-left: -2px; color: inherit; }
 .btn kbd { margin-right: -6px; }
 .btn.primary, .btn.blue {
@@ -621,3 +622,4 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

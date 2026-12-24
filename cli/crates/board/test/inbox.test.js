@@ -38,7 +38,8 @@ test("a task waits on who created it alone, or on anyone who may when it is nobo
   assert.equal(waitsOn({ ...question, assignee: { id: "bia", name: "Bia" } }, wait, { me: "bia", may: OPERATOR }), false);
   assert.equal(waitsOn({ ...question, owner: null }, wait, { me: "cid", may: APPROVER }), true);
   assert.equal(waitsOn(question, wait, { me: "ana", may: VIEWER }), false);
-  const failed = card({ state: "failed" });
+  assert.deepEqual(waitsOf(card({ state: "failed" })), []);
+  const failed = card({ state: "failed", items: [{ id: "e", kind: "error", text: "no" }] });
   const [broke] = waitsOf(failed);
   assert.equal(waitsOn(failed, broke, { me: "ana", may: OPERATOR }), true);
   assert.equal(waitsOn(failed, broke, { me: "ana", may: APPROVER }), false);

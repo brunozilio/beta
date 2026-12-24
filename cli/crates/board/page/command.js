@@ -3,16 +3,17 @@ import { goTo, newTask, open, state, sync, toggleTheme, widen } from "./app.js";
 import { stageGlyph } from "./cardglyph.js";
 import { openConsole } from "./consolepanel.js";
 import { inboxIcon } from "./marks.js";
+import { MOD } from "./modkey.js";
+import { openShortcuts } from "./shortcuts.js";
 import { attachMenu } from "./menu.js";
 import { found, grouped, onPhone } from "./rail.js";
 import { createSearch } from "./search.js";
+import { foundIn } from "./settingsfind.js";
 import { neighbours } from "./stages.js";
 import { t } from "./words.js";
 
 const SHOWN = 8;
 const FOUND = 50;
-
-export const MOD = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || "") ? "⌘" : "Ctrl";
 
 export function keycaps(keys) {
   return keys.split(" ").map((each) => h("kbd", {}, each));
@@ -39,6 +40,7 @@ function actions() {
     drive && { group, label: t("Sync issues"), icon: "refresh", run: sync },
     !onPhone() && { group, label: t("Toggle sidebar"), keys: "[", icon: "sidebar", run: () => widen(!state.wide) },
     { group, label: t("Toggle theme"), icon: document.documentElement.dataset.theme === "light" ? "moon" : "sun", run: toggleTheme },
+    !onPhone() && { group, label: t("Keyboard shortcuts"), keys: "?", icon: "sliders", run: openShortcuts },
     state.may.manage && { group, label: t("Open console"), icon: "terminal", run: openConsole },
     ...around().map((each) => each && { group, ...each }),
   ].filter(Boolean);
@@ -55,6 +57,15 @@ function places() {
   ].filter(Boolean);
 }
 
+function settings(query) {
+  if (!query.trim()) return [];
+  const group = t("Settings");
+  const go = (id) => () => open({ name: "settings", id });
+  const pages = foundIn(state.may, query);
+  const whole = pages.filter((page) => !page.options.length).map((page) => ({ group, label: page.name, icon: page.icon, run: go(page.id) }));
+  return [...whole, ...pages.flatMap((page) => page.options.map((name) => ({ group, label: name, note: page.name, icon: page.icon, run: go(page.id) })))];
+}
+
 function talked(shown, hits) {
   const group = t("Conversations");
   const here = new Set(shown.map((item) => item.card.id));
@@ -65,7 +76,7 @@ function talked(shown, hits) {
 
 function listed(query, hits, done) {
   const cards = found(tasks(), query).slice(0, query.trim() ? FOUND : SHOWN);
-  const rest = found([...actions(), ...places()], query);
+  const rest = [...found([...actions(), ...places()], query), ...settings(query)];
   const finished = (item) => ({
     ...item,
     icon: item.card ? stageGlyph(item.card) : item.icon,

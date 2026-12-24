@@ -5,6 +5,7 @@ import { viewOf } from "./cardview.js";
 import { fold, folded } from "./folds.js";
 import { groupsOf } from "./groups.js";
 import { ofSquad } from "./squad.js";
+import { unfolding } from "./setkit.js";
 import { t } from "./words.js";
 
 function heldIn(list) {
@@ -38,13 +39,17 @@ export function createTaskList(go) {
     const count = h("span.side-tally", {}, String(cards.length));
     const kept = `tasks:${id}`;
     const shut = folded(kept);
-    const turn = () => {
+    const rowsOf = () => list.querySelector(`[data-fold="${id}"]`);
+    const turn = async () => {
+      const going = shut ? null : unfolding(rowsOf(), false);
+      if (going) await going;
       fold(kept, !shut);
       update();
+      if (shut) unfolding(rowsOf());
     };
     const head = h("button.side-group", { type: "button", "data-group": id, "aria-expanded": String(!shut), onclick: turn }, name, count, icon(shut ? "right" : "down"));
     const rows = shut ? cards.filter((card) => card.id === opened) : cards;
-    return h("section", { "aria-label": name }, h("h2", {}, head), rows.map((card) => row(card, who, opened)));
+    return h("section", { "aria-label": name }, h("h2", {}, head), h("div.side-fold", { "data-fold": id }, rows.map((card) => row(card, who, opened))));
   }
 
   function update() {

@@ -89,6 +89,15 @@ export function waitingLines(count) {
   return h("div.set-waiting", { "aria-hidden": "true" }, Array.from({ length: count }, () => h("i")));
 }
 
+export function unfolding(element, open = true) {
+  if (!element?.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+  const whole = { height: `${element.offsetHeight}px`, opacity: 1 };
+  const none = { height: "0px", opacity: 0 };
+  element.style.overflow = "clip";
+  const run = element.animate(open ? [none, whole] : [whole, none], { duration: open ? 250 : 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
+  return run.finished.catch(() => {}).then(() => (element.style.overflow = ""));
+}
+
 export function repaint(element, draw) {
   const focused = element.contains(document.activeElement) ? document.activeElement : null;
   const kept = focused?.dataset.keep;

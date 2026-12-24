@@ -12,7 +12,7 @@ const WHENS = [
 ];
 
 export function versionPart({ api, ask, saved }) {
-  const body = h("ul.set-list", {}, waitingLines(2));
+  const body = h("ul.set-list", {}, waitingLines(3));
   let now = null;
   let asking = false;
 
@@ -59,13 +59,18 @@ export function versionPart({ api, ask, saved }) {
     return h("li.set-item.up-ask", { role: "group", "aria-label": t("Update now") }, h("div.set-line", {}, h("span.set-two", {}, h("strong", {}, lead), h("small", {}, small)), h("button.btn.ghost", { type: "button", "data-keep": "not", onclick: () => turn(false) }, t("Cancel")), h("button.btn.solid", { type: "button", "data-keep": "sure", onclick: begin }, runs ? t("Wait and update") : t("Update"))));
   }
 
+  function news() {
+    if (!now.next || !now.news?.length) return null;
+    return h("li.set-item.up-news", {}, h("strong", {}, t("New in {}", now.next)), h("ul", {}, now.news.map((each) => h("li", {}, each))));
+  }
+
   function byHand() {
     if (now.ready) return null;
     return h("li.set-item", {}, h("div.set-line", {}, h("span.set-two", {}, h("strong", {}, t("Update it on the server"))), h("code.up-code", {}, now.command)));
   }
 
   function paint() {
-    repaint(body, () => replace(body, rules(), row(), sure(), byHand()));
+    repaint(body, () => replace(body, rules(), row(), news(), sure(), byHand()));
   }
 
   async function load() {

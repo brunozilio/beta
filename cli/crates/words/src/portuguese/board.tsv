@@ -559,7 +559,6 @@ Rotate	Renovar
 Rotate token	Renovar token
 Scopes	Escopos
 Set by {}	Definido por {}
-Set the address people open first: {} server url https://…	Defina primeiro o endereço que as pessoas abrem: {} server url https://…
 No server address	Servidor sem endereço
 Shown only now	Mostrado só agora
 Test sign-in	Testar login
@@ -724,7 +723,6 @@ Nothing to solve	Nada para resolver
 Nothing with these filters	Nada com esses filtros
 Only me	Só eu
 Overview	Visão geral
-Passkey	Passkey
 Password	Senha
 Password or passkey	Senha ou passkey
 People with a passkey	Pessoas com passkey
@@ -736,11 +734,9 @@ Save anyway	Salvar mesmo assim
 Saved	Salvo
 Search the activity	Buscar na atividade
 Sign in without a password	Entre sem senha
-Sign-in|page	Entrada
+Sign-in|page	Acesso
 Test and save	Testar e salvar
 The Chrome extension has an update	A extensão do Chrome tem uma atualização
-To think	Para pensar
-To work	Para trabalhar
 Turn off company sign-in	Desligar a entrada pela empresa
 Which service?	Qual serviço?
 Who may use it	Quem pode usar
@@ -922,7 +918,6 @@ Steps	Passos
 Show changes	Mostrar alterações
 Hide changes	Ocultar alterações
 Panel	Painel
-Progress	Progresso
 Asked for changes	Pediu mudanças
 Conflict	Conflito
 Conflict with {}	Conflito com {}
@@ -1017,7 +1012,6 @@ Reading failed	Leitura falhou
 Passed|tests	Passaram
 Failed|tests	Falharam
 Connected apps	Aplicativos conectados
-Address	Endereço
 No app is connected yet	Nenhum aplicativo conectado ainda
 Your connected apps did not load	Seus aplicativos conectados não carregaram
 {} disconnected	{} desconectado
@@ -1254,3 +1248,47 @@ Needs Docker or Podman	Precisa do Docker ou do Podman
 Connects workers and apps with no browser	Conecta trabalhadores e aplicativos sem navegador
 Moves by itself after 15 minutes	Muda sozinha depois de 15 minutos
 Tasks at the same time	Tarefas ao mesmo tempo
+Search settings	Buscar configuração
+AI models	Modelos de IA
+Tools	Ferramentas
+Resets {}|soon	Renova {}
+Needs the sandbox, which is off	Exige o sandbox, que está desligado
+Needs the sandbox, which is on	Exige o sandbox, que está ligado
+Sees	Vê
+The tabs it opens, signed in as you	As abas que abre, com o seu acesso
+Never touches	Nunca mexe
+Your other tabs	Nas suas outras abas
+Follow and run tasks from another AI app	Acompanhe e rode tarefas por outro aplicativo de IA
+Open the app's connector settings	Abra os conectores nas configurações do aplicativo
+Add a custom connector	Adicione um conector personalizado
+Paste this address	Cole este endereço
+Run in the terminal	Rode no terminal
+Connected|apps	Conectados
+This device	Este aparelho
+Last used {}	Usado {}
+Unknown device	Aparelho desconhecido
+Signed out	Saiu
+Change password	Trocar a senha
+Current password	Senha atual
+New password, 10 characters or more	Nova senha, 10 caracteres ou mais
+Password changed; other devices signed out	Senha trocada; os outros aparelhos saíram
+Last access {}	Último acesso {}
+No recent access	Sem acesso recente
+Address people open	Endereço que as pessoas abrem
+New in {}	Novo na {}
+signed out of a device	saiu de um aparelho
+changed their password	trocou a senha
+Resumed	Retomada
+Move to	Mover para
+Leave as is	Deixar assim
+More options	Mais opções
+Ask for an adjustment	Pedir um ajuste
+Anywhere	Em qualquer lugar
+Keyboard shortcuts	Atalhos do teclado
+Open the review	Abrir a revisão
+Connect an AI	Conectar uma IA
+Create a squad	Criar um squad
+Create	Criar
+Describe the first task	Descrever a primeira tarefa
+Three steps to begin	Três passos para começar
+Done|step	Feito

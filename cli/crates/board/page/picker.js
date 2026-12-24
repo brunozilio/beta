@@ -1,7 +1,7 @@
 import { h, icon, replace } from "./dom.js";
 import { brandOf, logo } from "./logos.js";
 import { toggleMenu } from "./menu.js";
-import { OFF, TIERS, chosenFor, openGrid, saidOf, wholeName } from "./modelgrid.js";
+import { OFF, TIERS, chosenFor, openModels, saidOf, wholeName } from "./modelgrid.js";
 import { effortLabel, modelLabel } from "./models.js";
 import { t } from "./words.js";
 
@@ -27,12 +27,12 @@ export function createPicker({ now, choose, stands = () => null, leads = () => "
     button.setAttribute("aria-label", t("Model and effort: {}", [saidOf({ model, effort }), ...told].join(" · ")));
   }
 
-  const grid = (listing, left) => openGrid({ left, anchor: stands() || button, side: SIDE, now, choose, listing });
+  const grid = (stage, left) => openModels({ left, anchor: stands() || button, side: SIDE, now, choose, stage });
 
   function toggle() {
     if (button.getAttribute("aria-expanded") === "true") return toggleMenu({ anchor: button });
     grid("");
   }
 
-  return { button, paint, open: (view, left) => grid(view === "model" ? leads() : "", left) };
+  return { button, paint, open: (_view, left) => grid(leads() === "main" ? "" : "build", left) };
 }

@@ -74,6 +74,7 @@ fn a_release_of_several_plugins_gives_only_the_one_that_was_named() {
     };
     let several = Release {
         tag: "v1".to_string(),
+        notes: String::new(),
         assets: vec![
             asset("flow-linux-x64.tar.gz"),
             asset("other-flow-linux-x64.tar.gz"),

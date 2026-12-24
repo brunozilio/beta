@@ -559,7 +559,6 @@ Rotate	Rinnova
 Rotate token	Rinnova il token
 Scopes	Ambiti
 Set by {}	Impostato da {}
-Set the address people open first: {} server url https://…	Imposta prima l'indirizzo che le persone aprono: {} server url https://…
 No server address	Server senza indirizzo
 Shown only now	Mostrato solo ora
 Test sign-in	Prova l'accesso
@@ -724,7 +723,6 @@ Nothing to solve	Niente da risolvere
 Nothing with these filters	Niente con questi filtri
 Only me	Solo io
 Overview	Panoramica
-Passkey	Passkey
 Password	Password
 Password or passkey	Password o passkey
 People with a passkey	Persone con passkey
@@ -739,8 +737,6 @@ Sign in without a password	Accedi senza password
 Sign-in|page	Accesso
 Test and save	Prova e salva
 The Chrome extension has an update	L'estensione di Chrome ha un aggiornamento
-To think	Per pensare
-To work	Per lavorare
 Turn off company sign-in	Disattiva l'accesso aziendale
 Which service?	Quale servizio?
 Who may use it	Chi può usarlo
@@ -922,7 +918,6 @@ Steps	Passaggi
 Show changes	Mostra le modifiche
 Hide changes	Nascondi le modifiche
 Panel	Pannello
-Progress	Avanzamento
 Asked for changes	Ha chiesto modifiche
 Conflict	Conflitto
 Conflict with {}	Conflitto con {}
@@ -1017,7 +1012,6 @@ Reading failed	Lettura non riuscita
 Passed|tests	Superati
 Failed|tests	Falliti
 Connected apps	App collegate
-Address	Indirizzo
 No app is connected yet	Nessuna app ancora collegata
 Your connected apps did not load	Le tue app collegate non si sono caricate
 {} disconnected	{} scollegato
@@ -1254,3 +1248,47 @@ Needs Docker or Podman	Serve Docker o Podman
 Connects workers and apps with no browser	Collega worker e app senza browser
 Moves by itself after 15 minutes	Si sposta da sola dopo 15 minuti
 Tasks at the same time	Attività contemporanee
+Search settings	Cerca impostazione
+AI models	Modelli di IA
+Tools	Strumenti
+Resets {}|soon	Si rinnova {}
+Needs the sandbox, which is off	Richiede la sandbox, che è spenta
+Needs the sandbox, which is on	Richiede la sandbox, che è attiva
+Sees	Vede
+The tabs it opens, signed in as you	Le schede che apre, con il tuo accesso
+Never touches	Non tocca mai
+Your other tabs	Le tue altre schede
+Follow and run tasks from another AI app	Segui e avvia attività da un'altra app di IA
+Open the app's connector settings	Apri i connettori nelle impostazioni dell'app
+Add a custom connector	Aggiungi un connettore personalizzato
+Paste this address	Incolla questo indirizzo
+Run in the terminal	Esegui nel terminale
+Connected|apps	Connesse
+This device	Questo dispositivo
+Last used {}	Usato {}
+Unknown device	Dispositivo sconosciuto
+Signed out	Disconnesso
+Change password	Cambia password
+Current password	Password attuale
+New password, 10 characters or more	Nuova password, almeno 10 caratteri
+Password changed; other devices signed out	Password cambiata; altri dispositivi disconnessi
+Last access {}	Ultimo accesso {}
+No recent access	Nessun accesso recente
+Address people open	Indirizzo che le persone aprono
+New in {}	Novità in {}
+signed out of a device	si è disconnesso da un dispositivo
+changed their password	ha cambiato la password
+Resumed	Ripresa
+Move to	Sposta in
+Leave as is	Lascia così
+More options	Altre opzioni
+Ask for an adjustment	Chiedi una modifica
+Anywhere	Ovunque
+Keyboard shortcuts	Scorciatoie da tastiera
+Open the review	Apri la revisione
+Connect an AI	Collega un'IA
+Create a squad	Crea una squad
+Create	Crea
+Describe the first task	Descrivi la prima attività
+Three steps to begin	Tre passi per iniziare
+Done|step	Fatto
