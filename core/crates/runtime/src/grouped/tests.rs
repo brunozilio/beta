@@ -88,6 +88,18 @@ fn calls_of_a_tool_that_takes_turns_keep_their_order_and_the_others_their_place(
 }
 
 #[test]
+fn groups_with_no_tool_that_takes_turns_come_back_untouched() {
+    let read = named("read", false);
+    let tools: [Option<&dyn Tool>; 3] = [Some(&read), None, Some(&read)];
+    let given = vec![vec![2, 0], vec![1]];
+    let kept: Vec<*const usize> = given.iter().map(|group| group.as_ptr()).collect();
+    let split = in_turns(given, &tools);
+    assert_eq!(split, [vec![2, 0], vec![1]]);
+    let now: Vec<*const usize> = split.iter().map(|group| group.as_ptr()).collect();
+    assert_eq!(now, kept);
+}
+
+#[test]
 fn a_large_group_looks_at_each_call_a_fixed_number_of_times() {
     let count = 200;
     for turns in [false, true] {

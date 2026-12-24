@@ -21,6 +21,10 @@ pub(crate) fn groups(job: &Job, calls: &[Call], control: &mut dyn Control) -> Ve
 }
 
 fn in_turns(groups: Vec<Vec<usize>>, tools: &[Option<&dyn Tool>]) -> Vec<Vec<usize>> {
+    let mut known = tools.iter().flatten();
+    if !known.any(|tool| tool.one_at_a_time()) {
+        return groups;
+    }
     let turn = |tool: &Option<&dyn Tool>| {
         let own = tool.filter(|tool| tool.one_at_a_time());
         own.map(|tool| tool.name())
