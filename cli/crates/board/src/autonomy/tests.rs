@@ -49,7 +49,7 @@ finish() {
 case "$*" in
   *"--agent quality_reviewer"*)
     IFS= read -r line
-    echo read >> "$DIR/reader.log"
+    echo read | tee -a "$DIR/gh.log" >> "$DIR/reader.log"
     finish '{\"findings\":[],\"risk\":{\"context\":1,\"iteration\":1,\"review\":1,\"rollout\":2,\"why\":\"Only a label\"}}'
     exit 0 ;;
 esac
@@ -249,6 +249,27 @@ impl Bench {
         self.folder.write("bin/git", git);
         let own = fs::Permissions::from_mode(0o755);
         fs::set_permissions(self.folder.0.join("bin/git"), own).unwrap();
+    }
+
+    fn changes_before_the_fix(&self, change: impl FnOnce()) {
+        let git = r#"#!/bin/sh
+PATH=${PATH#*:}
+case "$*" in *"rev-parse HEAD")
+  if mkdir "$DIR/chosen" 2>/dev/null; then
+    for _ in $(seq 400); do [ -f "$DIR/go" ] && break; sleep 0.05; done
+  fi ;;
+esac
+exec git "$@"
+"#;
+        self.folder.write("bin/git", git);
+        let own = fs::Permissions::from_mode(0o755);
+        fs::set_permissions(self.folder.0.join("bin/git"), own).unwrap();
+        std::thread::scope(|scope| {
+            scope.spawn(|| self.board.flow.presses_on(ID));
+            waited(|| self.folder.0.join("chosen").exists());
+            change();
+            self.folder.write("go", "");
+        });
     }
 
     fn held_at_the_method(&self) {
@@ -811,13 +832,23 @@ fn a_commit_sent_while_github_is_asked_is_not_merged_before_it_is_read() {
     let bench = bench("alone-late-commit", MERGES, LOW);
     let late = r#"echo unread > a.ts; git commit --quiet -am unread"#;
     bench.folder.write("on.view.2", late);
-    let read = bench.head();
-    bench.looks();
-    waited(|| bench.head() != read);
+    bench.board.flow.store.change(ID, |card| {
+        card.say("planState", "accepted");
+        card.set("tiers", parsed(r#"{"review":{"model":"b:one"}}"#));
+    });
+    let before = bench.head();
+    waited(|| {
+        bench.looks();
+        bench.merges() == 1
+    });
     bench.rests();
-    let reader = bench.folder.0.join("reader.log");
-    let read = fs::read_to_string(reader).map_or(0, |log| log.lines().count());
-    assert!(bench.merges() <= read, "{} > {read}", bench.merges());
+    let (log, late) = (bench.folder.read("gh.log"), bench.head());
+    assert_ne!(late, before);
+    let at = |line: &str| log.lines().position(|each| each.starts_with(line));
+    let merged = at(&format!(
+        "gh pr merge 7 --squash --match-head-commit {late}"
+    ));
+    assert!(at("read").is_some() && at("read") < merged, "{log}");
     bench.board.stop();
 }
 
@@ -998,13 +1029,9 @@ fn a_pull_request_sent_to_another_base_gets_no_fix_against_the_old_one() {
     let flow = &bench.board.flow;
     bench.folder.write("base", "main");
     assert!(flow.delivery.looked(flow, &bench.card()));
-    std::thread::scope(|scope| {
-        let turn = super::STARTING.lock().unwrap();
-        scope.spawn(|| flow.presses_on(ID));
-        std::thread::sleep(Duration::from_millis(500));
+    bench.changes_before_the_fix(|| {
         bench.folder.write("base", "release");
         assert!(flow.delivery.looked(flow, &bench.card()));
-        drop(turn);
     });
     assert!(bench.notes(CONFLICT).is_empty());
     bench.folder.write("base", "main");
@@ -1156,6 +1183,26 @@ fn another_pull_request_merged_at_another_commit_or_base_stops_the_others() {
 }
 
 #[test]
+fn a_pull_request_already_merged_keeps_what_github_said_until_the_last_merge() {
+    let bench = Bench::paired("alone-three-landed");
+    bench.adds("app", 9);
+    bench.folder.write("state.8", "MERGED");
+    let flow = &bench.board.flow;
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    flow.store.change(ID, |card| {
+        let mut trees = list(&card.0, "trees").to_vec();
+        if let Some(pull) = within(&mut trees[1], "pull") {
+            set(pull, "head", string("b".repeat(40)));
+        }
+        card.set("trees", Value::Array(trees));
+    });
+    flow.presses_on(ID);
+    bench.rests();
+    assert_eq!(bench.merges(), 2);
+    bench.board.stop();
+}
+
+#[test]
 fn a_pull_request_back_at_a_commit_that_was_refused_is_not_tried_again() {
     let bench = bench("alone-back-refused", MERGES, LOW);
     bench.folder.write("refuse", "");
@@ -1188,13 +1235,9 @@ fn a_conflict_that_comes_while_the_checks_wait_their_turn_is_fixed_first() {
     bench.folder.write("checks", failing);
     let flow = &bench.board.flow;
     assert!(flow.delivery.looked(flow, &bench.card()));
-    std::thread::scope(|scope| {
-        let turn = super::STARTING.lock().unwrap();
-        scope.spawn(|| flow.presses_on(ID));
-        std::thread::sleep(Duration::from_millis(500));
+    bench.changes_before_the_fix(|| {
         bench.folder.write("mergeable", "CONFLICTING");
         assert!(flow.delivery.looked(flow, &bench.card()));
-        drop(turn);
     });
     assert!(bench.notes(CHECKS).is_empty());
     bench.looks();
@@ -1349,14 +1392,9 @@ fn a_commit_made_while_a_fix_waits_its_turn_leaves_it_for_the_next_look() {
     bench.folder.write("mergeable", "CONFLICTING");
     let flow = &bench.board.flow;
     flow.delivery.looked(flow, &bench.card());
-    std::thread::scope(|scope| {
-        let turn = super::STARTING.lock().unwrap();
-        scope.spawn(|| flow.presses_on(ID));
-        std::thread::sleep(Duration::from_millis(500));
-        let line = ["git", "commit", "--quiet", "--allow-empty", "-m", "late"];
-        bench.runs("tree", &line);
-        drop(turn);
-    });
+    let line = ["git", "commit", "--quiet", "--allow-empty", "-m", "late"];
+    bench.runs("tree", &line);
+    flow.mends_pull(ID, CONFLICT);
     assert!(bench.notes(CONFLICT).is_empty());
     bench.looks();
     assert_eq!(bench.notes(CONFLICT).len(), 1);
@@ -1369,13 +1407,9 @@ fn a_squad_turned_off_while_a_fix_waits_its_turn_starts_nothing() {
     bench.folder.write("mergeable", "CONFLICTING");
     let flow = &bench.board.flow;
     flow.delivery.looked(flow, &bench.card());
-    std::thread::scope(|scope| {
-        let turn = super::STARTING.lock().unwrap();
-        scope.spawn(|| flow.presses_on(ID));
-        std::thread::sleep(Duration::from_millis(500));
+    bench.changes_before_the_fix(|| {
         let squad = r#"{"id":"shop","name":"Shop","folders":[],"autonomy":"off"}"#;
         flow.projects.put(Project(parsed(squad))).unwrap();
-        drop(turn);
     });
     assert!(bench.notes(CONFLICT).is_empty());
     assert!(bench.acts("task fix").is_empty());

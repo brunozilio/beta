@@ -101,21 +101,20 @@ impl Flow {
         let card = self.card(id)?;
         let programs = self.programs_for(&card)?;
         let usual = methods(&programs, &card).ok_or(Held::Waits)?;
-        let open = self.portrait(id, &programs, None)?;
+        let all = self.portrait(id, &programs, None)?;
+        let open: Vec<&Open> = all.iter().filter(|each| each.waits()).collect();
         let methods = open.iter().map(|each| usual.get(each.place().0).copied());
         let methods: Vec<&str> = methods.collect::<Option<_>>().ok_or(Held::Waits)?;
         for (at, (each, method)) in open.iter().zip(methods).enumerate() {
             let still = |known: Known| match at {
                 0 => {
                     let now = self.portrait(id, &programs, known);
-                    now.is_ok_and(|now| names(&now) == names(&open))
+                    now.is_ok_and(|now| names(&now) == names(&all))
                 }
                 _ => {
                     let mut left = open.iter().skip(at);
                     left.all(|each| stands(&programs, each, known))
-                        && self
-                            .card(id)
-                            .is_ok_and(|card| sent(&programs, &card, &open))
+                        && self.card(id).is_ok_and(|card| sent(&programs, &card, &all))
                         && self.allows(id)
                 }
             };
@@ -146,7 +145,7 @@ impl Flow {
         let all = every(&card, look)?.into_iter().map(Open::pinned);
         let all: Vec<Open> = all.collect::<Option<_>>().ok_or(Held::Waits)?;
         let mut open = all.iter().filter(|each| each.waits());
-        let waiting: Vec<String> = open.clone().map(name).collect();
+        let waiting = names(&all);
         let based = |each: &Open| text(each.seen(), "base") == each.base();
         if !all.iter().all(based) || tried(&card, &waiting) {
             return Err(Held::Waits);
@@ -159,9 +158,8 @@ impl Flow {
         if print(&diff) != told(&card, PRINT) {
             return Err(Held::Moved);
         }
-        let open: Vec<Open> = all.into_iter().filter(Open::waits).collect();
-        let ready = !open.is_empty() && sent && self.allows(id);
-        ready.then_some(open).ok_or(Held::Waits)
+        let ready = !waiting.is_empty() && sent && self.allows(id);
+        ready.then_some(all).ok_or(Held::Waits)
     }
 
     fn allows(&self, id: &str) -> bool {
@@ -187,7 +185,8 @@ fn name(each: &Open) -> String {
 }
 
 fn names(all: &[Open]) -> Vec<String> {
-    all.iter().map(name).collect()
+    let open = all.iter().filter(|each| each.waits());
+    open.map(name).collect()
 }
 
 fn fine(programs: &Programs, each: &Open, seen: &Value) -> bool {
