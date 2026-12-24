@@ -31,7 +31,7 @@ const AT_ONCE: usize = 2;
 const ALONE: &str = "alone";
 const PULL: &str = "pull";
 const FAIL: &str = "fail";
-const HEADS: &str = "heads";
+const TRIED: &str = "tried";
 const READY: [&str; 2] = ["CLEAN", "HAS_HOOKS"];
 
 static STARTING: Mutex<()> = Mutex::new(());
@@ -43,12 +43,12 @@ pub fn level(given: &str) -> Option<&'static str> {
     }
 }
 
-fn noted((look, words): (&str, &str), what: &str, heads: &str) -> Value {
+fn noted((look, words): (&str, &str), what: &str, tried: &str) -> Value {
     let fields = vec![
         ("text", string(words)),
         ("about", string(look)),
         (ALONE, string(what)),
-        (HEADS, string(heads)),
+        (TRIED, string(tried)),
     ];
     item("note", fields)
 }
@@ -67,24 +67,22 @@ fn tries(card: &Card, what: &str) -> usize {
     lately.filter(|item| own(item, what)).count()
 }
 
-fn heads(card: &Card) -> String {
+fn named(pull: &Value) -> String {
+    format!("{} {}", text(pull, "url"), text(pull, "head"))
+}
+
+fn waiting(card: &Card) -> Vec<String> {
     let trees = trees_of(card);
     let pulls = trees.iter().filter_map(|tree| tree.get("pull"));
-    let heads: Vec<&str> = pulls.map(|pull| text(pull, "head")).collect();
-    heads.join(" ")
+    pulls.filter(|pull| open(pull)).map(named).collect()
 }
 
 fn tried(card: &Card) -> bool {
-    let trees = trees_of(card);
-    let pulls = trees.iter().filter_map(|tree| tree.get("pull"));
-    let waiting = pulls.filter(|pull| open(pull));
-    let waiting: Vec<&str> = waiting.map(|pull| text(pull, "head")).collect();
+    let waiting = waiting(card);
+    let held = |item: &Value| waiting.iter().any(|each| each == text(item, TRIED));
     let items = card.items().iter().rev();
-    let since = items.take_while(|item| !person(item));
-    let mut heads = since
-        .filter(|item| own(item, MERGES))
-        .flat_map(|item| text(item, HEADS).split_whitespace());
-    heads.any(|head| waiting.contains(&head))
+    let mut since = items.take_while(|item| !person(item));
+    since.any(|item| own(item, MERGES) && held(item))
 }
 
 fn quiet(card: &Card) -> bool {
@@ -156,8 +154,7 @@ impl Flow {
             return;
         }
         match trouble(&card) {
-            Some(what) if !stale(&self.programs, &card) => self.mends_pull(id, what),
-            Some(_) => {}
+            Some(what) => self.mends_pull(id, what),
             None if level == MERGES && merges(&card) => self.merges_alone(id),
             None => {}
         }
@@ -169,17 +166,22 @@ impl Flow {
         if self.store.look(under_way) >= AT_ONCE {
             return;
         }
+        let now = self.store.get(id);
+        let Some(seen) = now.filter(|card| !stale(&self.programs, card)) else {
+            return;
+        };
+        let seen = waiting(&seen);
         let begun = self.fixes_alone(id, what, |card| {
             let next = tries(card, what) + 1;
-            if self.autonomy(card) == OFF || !rests(card) || next > TRIES {
+            let moved = waiting(card) != seen;
+            if moved || self.autonomy(card) == OFF || !rests(card) || next > TRIES {
                 return false;
             }
             let words = match what {
                 CONFLICT => format!("Resolving the conflict on its own, try {next} of {TRIES}"),
                 _ => format!("Fixing the failing checks on its own, try {next} of {TRIES}"),
             };
-            let heads = heads(card);
-            card.push(noted((PULL, &words), what, &heads));
+            card.push(noted((PULL, &words), what, &seen.join(" ")));
             true
         });
         if begun {

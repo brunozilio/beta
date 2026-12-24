@@ -354,7 +354,7 @@ const NOT_A_SENTENCE: [&str; 20] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 53] = [
+const FOR_OTHERS: [&str; 54] = [
     "chore: take in what was sent to {}",
     "agent start",
     "conversation compact",
@@ -372,6 +372,7 @@ const FOR_OTHERS: [&str; 53] = [
     "git-lfs ",
     "ref: refs/heads/",
     "leftover conflict marker",
+    "rename from ",
     "blocked by the ",
     " guardrail: ",
     "daemon run",

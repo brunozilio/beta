@@ -1,4 +1,4 @@
-use super::{FAIL, MERGES, PULL, fits, heads, merges, noted, passes};
+use super::{FAIL, MERGES, PULL, fits, merges, named, noted, passes};
 use crate::acts::MERGE;
 use crate::card::Card;
 use crate::due::claimed;
@@ -26,38 +26,32 @@ enum Landed {
 impl Flow {
     pub(super) fn merges_alone(&self, id: &str) {
         let claim = self.store.change(id, |card| match merges(card) {
-            true => claimed(card).zip(Some(heads(card))),
+            true => claimed(card),
             false => None,
         });
-        let Some((which, heads)) = claim.flatten() else {
+        let Some(which) = claim.flatten() else {
             return;
         };
         self.background(id, move |flow, id| {
             let landed = flow.lands(id);
-            flow.tells_why(id, &landed, &heads);
+            if matches!(landed, Landed::Moved) {
+                let reading = |card: &mut Card| owe(card, READING, object(Vec::new()));
+                flow.store.changed((id, false), reading);
+            }
             flow.paid(id, &which);
             match landed {
-                Ok(Landed::Done) => flow.landed(id),
-                Ok(Landed::Moved) => flow.read_due(id),
-                Ok(Landed::Waits) | Err(_) => {}
+                Landed::Done => flow.landed(id),
+                Landed::Moved => flow.read_due(id),
+                Landed::Waits => {}
             }
             Ok(())
         });
     }
 
-    fn tells_why(&self, id: &str, landed: &Result<Landed, Refused>, heads: &str) {
-        match landed {
-            Err(Refused(_, why)) => {
-                let words = format!("The merge waits for you, it failed on its own: {why}");
-                let note = noted((FAIL, &words), MERGES, heads);
-                self.store.change(id, |card| card.push(note));
-            }
-            Ok(Landed::Moved) => {
-                let reading = |card: &mut Card| owe(card, READING, object(Vec::new()));
-                self.store.changed((id, false), reading);
-            }
-            Ok(Landed::Done | Landed::Waits) => {}
-        }
+    fn tells_failed(&self, id: &str, pull: &Value, why: &str) {
+        let words = format!("The merge waits for you, it failed on its own: {why}");
+        let note = noted((FAIL, &words), MERGES, &named(pull));
+        self.store.change(id, |card| card.push(note));
     }
 
     fn tells_merged(&self, id: &str, pull: &Value, method: &str) {
@@ -72,19 +66,23 @@ impl Flow {
         let number = said(pull.get("number"));
         let words =
             format!("Pull request #{number} merged without a review, the risk is low: {line}");
-        let note = noted((PULL, &words), MERGES, text(pull, "head"));
+        let note = noted((PULL, &words), MERGES, &named(pull));
         self.store.change(id, |card| card.push(note));
         self.delivery.following.soon(id);
     }
 
-    fn lands(&self, id: &str) -> Result<Landed, Refused> {
-        let card = self.card(id)?;
+    fn lands(&self, id: &str) -> Landed {
+        let Ok(card) = self.card(id) else {
+            return Landed::Waits;
+        };
         if print(&tasks::changes(&self.programs, &card)) != told(&card, PRINT) {
-            return Ok(Landed::Moved);
+            return Landed::Moved;
         }
-        let programs = self.programs_for(&card)?;
+        let Ok(programs) = self.programs_for(&card) else {
+            return Landed::Waits;
+        };
         let Ok(open) = opened(&programs, &card) else {
-            return Ok(Landed::Waits);
+            return Landed::Waits;
         };
         let fine = |each: &Open, seen: Option<&Value>| {
             seen.is_some_and(|seen| passes(seen, each.base())) && each.unopposed(&programs)
@@ -95,21 +93,25 @@ impl Flow {
             all && pushed(&programs, &card, open)
         });
         let Some(open) = ready else {
-            return Ok(Landed::Waits);
+            return Landed::Waits;
         };
         let methods = open.iter().map(|each| each.method(&programs));
         let Some(methods) = methods.collect::<Option<Vec<_>>>() else {
-            return Ok(Landed::Waits);
+            return Landed::Waits;
         };
         for (each, method) in open.iter().zip(methods) {
-            let still = |seen: Option<&Value>| Ok(fine(each, seen) && self.allows(id));
-            if !still(each.look(&programs).as_ref())? {
-                return Ok(Landed::Waits);
+            let still = |seen: Option<&Value>| fine(each, seen) && self.allows(id);
+            if !still(each.look(&programs).as_ref()) {
+                return Landed::Waits;
             }
-            merge(&programs, (each, method), still)?;
+            let again = |seen: Option<&Value>| Ok(still(seen));
+            if let Err(Refused(_, why)) = merge(&programs, (each, method), again) {
+                self.tells_failed(id, each.seen(), &why);
+                return Landed::Waits;
+            }
             self.tells_merged(id, each.seen(), method);
         }
-        Ok(Landed::Done)
+        Landed::Done
     }
 
     fn allows(&self, id: &str) -> bool {
@@ -130,6 +132,6 @@ fn pushed(programs: &Programs, card: &Card, all: &[Open]) -> bool {
             .iter()
             .find(same)
             .map_or("", |each| text(each.seen(), "head"));
-        !git::dirty(programs, &path) && syncing::head(programs, &path) == head
+        git::committed(programs, &path) && syncing::head(programs, &path) == head
     })
 }

@@ -230,6 +230,44 @@ fn the_reader_scores_the_risk_and_the_board_keeps_it_with_who_must_judge_it() {
 }
 
 #[test]
+fn a_pipeline_or_a_migration_moved_out_of_its_folder_still_calls_a_person() {
+    let bench = bench("opinion-moved");
+    let low = r#"{\"findings\":[],\"risk\":{\"context\":1,\"iteration\":1,\"review\":1,\"rollout\":1,\"why\":\"A label\"}}"#;
+    answer(&bench.folder, low);
+    let tree = bench.folder.0.join("tree");
+    let runs = |line: &[&str]| {
+        let ran = crate::testing::programs().run(line, &tree);
+        assert!(ran.ok, "{line:?} {}", ran.err);
+    };
+    fs::create_dir_all(tree.join("docs")).unwrap();
+    for (from, to, policy) in [
+        ("src/check.yml", "docs/plain.yml", "autonomous"),
+        (
+            ".github/workflows/check.yml",
+            "docs/check.yml",
+            "supervised",
+        ),
+        ("migrations/ação.rb", "docs/action.rb", "supervised"),
+        ("db/ação.sql", "docs/action.txt", "supervised"),
+    ] {
+        let at = tree.join(from);
+        fs::create_dir_all(at.parent().unwrap()).unwrap();
+        fs::write(&at, format!("{from}\nruns\nthe\nsame\n")).unwrap();
+        runs(&["git", "add", "--all"]);
+        runs(&["git", "commit", "--quiet", "-m", from]);
+        runs(&["git", "mv", from, to]);
+        let diff = crate::tasks::changes(
+            &bench.board.flow.programs,
+            &bench.board.flow.store.get(&bench.id).unwrap(),
+        );
+        assert!(diff.contains("rename from "), "{diff}");
+        let risk = bench.asked().get("risk").cloned().unwrap();
+        assert_eq!(text(&risk, "policy"), policy, "{from}");
+    }
+    bench.board.stop();
+}
+
+#[test]
 fn the_reader_starts_with_no_way_to_change_anything_and_its_spending_is_the_task_s() {
     let bench = bench("opinion-bound");
     bench.asked();

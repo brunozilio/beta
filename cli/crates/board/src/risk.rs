@@ -50,7 +50,7 @@ pub struct Risk {
 }
 
 fn guarded(path: &str) -> bool {
-    let path = path.to_lowercase();
+    let path = path.trim_matches('"').to_lowercase();
     let folders = path.rsplit_once('/').map_or("", |(folders, _)| folders);
     PIPELINES.iter().any(|each| path.contains(each))
         || path.ends_with(".sql")

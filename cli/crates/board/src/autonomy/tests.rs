@@ -182,7 +182,13 @@ impl Bench {
             trees.push(second);
             card.set("trees", Value::Array(trees));
         });
-        let now = print(&tasks::changes(&flow.programs, &bench.card()));
+        bench.read();
+        bench
+    }
+
+    fn read(&self) {
+        let flow = &self.board.flow;
+        let now = print(&tasks::changes(&flow.programs, &self.card()));
         flow.store.change(ID, |card| {
             for name in ["gate", "opinion"] {
                 if let Some(held) = within(&mut card.0, name) {
@@ -190,7 +196,6 @@ impl Bench {
                 }
             }
         });
-        bench
     }
 
     fn acts(&self, did: &str) -> Vec<String> {
@@ -706,6 +711,72 @@ fn each_pull_request_merged_is_told_with_its_own_method_even_when_the_next_one_f
         }
         bench.board.stop();
     }
+}
+
+#[test]
+fn a_failed_merge_holds_only_the_pull_request_that_was_tried() {
+    let bench = Bench::paired("alone-pair-fixed");
+    bench.folder.write("refuse.7", "");
+    for _ in 0..2 {
+        bench.looks();
+        bench.rests();
+    }
+    assert_eq!((bench.merges(), bench.notes(MERGES).len()), (1, 1));
+    fs::remove_file(bench.folder.0.join("refuse.7")).unwrap();
+    bench.runs(
+        "tree",
+        &["git", "commit", "--quiet", "--allow-empty", "-m", "fixed"],
+    );
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 3);
+    assert!(bench.card().is("column", "done"));
+    bench.board.stop();
+}
+
+#[test]
+fn a_submodule_read_at_a_commit_that_was_not_sent_waits() {
+    let bench = bench("alone-submodule", MERGES, LOW);
+    repository(&bench.folder.0.join("tree/lib"));
+    let sends = || {
+        bench.runs("tree", &["git", "add", "lib"]);
+        bench.runs("tree", &["git", "commit", "--quiet", "-m", "lib"]);
+    };
+    sends();
+    let next = ["git", "commit", "--quiet", "--allow-empty", "-m", "next"];
+    bench.runs("tree/lib", &next);
+    bench.read();
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    let read = bench.card();
+    sends();
+    bench.read();
+    assert_eq!(read.0.get("gate"), bench.card().0.get("gate"));
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_commit_made_while_a_fix_waits_its_turn_leaves_it_for_the_next_look() {
+    let bench = bench("alone-stale-late", MERGES, HIGH);
+    bench.folder.write("mergeable", "CONFLICTING");
+    let flow = &bench.board.flow;
+    flow.delivery.looked(flow, &bench.card());
+    std::thread::scope(|scope| {
+        let turn = super::STARTING.lock().unwrap();
+        scope.spawn(|| flow.presses_on(ID));
+        std::thread::sleep(Duration::from_millis(500));
+        let line = ["git", "commit", "--quiet", "--allow-empty", "-m", "late"];
+        bench.runs("tree", &line);
+        drop(turn);
+    });
+    assert!(bench.notes(CONFLICT).is_empty());
+    bench.looks();
+    assert_eq!(bench.notes(CONFLICT).len(), 1);
+    bench.board.stop();
 }
 
 #[test]

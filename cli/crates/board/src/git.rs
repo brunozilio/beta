@@ -210,14 +210,21 @@ pub fn files(programs: &Programs, path: &Path) -> Vec<String> {
     }
 }
 
-pub fn dirty(programs: &Programs, path: &Path) -> bool {
-    let shut = ["status", "--porcelain", "--ignore-submodules=all"];
-    let asked = [&shut[..], &OURS].concat();
-    let Ok(apart) = Apart::open(programs, path) else {
-        return false;
-    };
+fn status(programs: &Programs, path: &Path, shut: &str) -> Option<String> {
+    let asked = [&["status", "--porcelain", shut][..], &OURS].concat();
+    let apart = Apart::open(programs, path).ok()?;
     let ran = quiet(&apart.programs, path, &asked);
-    ran.ok && !ran.out.trim().is_empty()
+    ran.ok.then(|| ran.out.trim().to_string())
+}
+
+pub fn dirty(programs: &Programs, path: &Path) -> bool {
+    let left = status(programs, path, "--ignore-submodules=all");
+    left.is_some_and(|left| !left.is_empty())
+}
+
+pub fn committed(programs: &Programs, path: &Path) -> bool {
+    let left = status(programs, path, SHUT[0]);
+    left.is_some_and(|left| left.is_empty())
 }
 
 pub fn ahead(programs: &Programs, path: &Path, base: &str) -> u64 {

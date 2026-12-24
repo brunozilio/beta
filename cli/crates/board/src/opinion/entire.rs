@@ -2,6 +2,7 @@ use crate::card::Card;
 use crate::flow::Flow;
 use crate::opinion::checked::{self, Checked};
 use crate::opinion::prompts::{asking, asking_again};
+use crate::opinion::shown::moved;
 use crate::opinion::{KEY, LEFT, Reading, is_reading};
 use crate::tally;
 use crate::threads::Changed;
@@ -109,8 +110,10 @@ impl Flow {
             }
         }
         let mut whole = whole.unwrap_or_default();
-        let files = || reading.parts.iter().flat_map(|part| &part.files);
-        whole.risk = whole.risk.map(|risk| risk.over(files()));
+        let moved = moved(&reading.diff);
+        let files = reading.parts.iter().flat_map(|part| &part.files);
+        let files = files.chain(&moved);
+        whole.risk = whole.risk.map(|risk| risk.over(files));
         (Ok(whole), cost)
     }
 }
