@@ -3,6 +3,7 @@ use crate::card::{Card, item, spoken};
 use crate::opinion::print;
 use crate::projects::Project;
 use crate::queue::Waiting;
+use crate::routes::{Call, Refused};
 use crate::testing::{Folk, Scratch, environment, parsed, repository};
 use crate::trouble::{CHECKS, CONFLICT, noticed};
 use crate::value::{list, set, string, text, within};
@@ -32,7 +33,7 @@ case "$1 $2" in
     [ ! -f "$DIR/mute" ] ;;
   "pr merge")
     [ -f "$DIR/refuse.$3" ] && { echo "not allowed to merge" >&2; exit 1; }
-    [ -f "$DIR/refuse" ] && { echo "not allowed to merge" >&2; exit 1; }
+    [ -f "$DIR/refuse" ] && { . "$DIR/refuse"; echo "not allowed to merge" >&2; exit 1; }
     [ -f "$DIR/always" ] && { echo "HTTP 502" >&2; exit 1; }
     [ -f "$DIR/flaky" ] && { . "$DIR/flaky"; rm "$DIR/flaky"; echo "HTTP 502" >&2; exit 1; }
     echo MERGED > "$DIR/state.$3"; hook "merged.$3" ;;
@@ -953,25 +954,76 @@ fn a_new_try_asks_about_each_pull_request_left_only_once() {
 }
 
 #[test]
-fn a_merge_of_another_commit_made_by_someone_else_is_not_told_as_the_server_s() {
+fn a_merge_github_did_not_confirm_is_not_told_as_the_server_s() {
     let landed = r#"echo MERGED > "$DIR/state.7""#;
     let other = format!(r#"{landed}; echo {} > "$DIR/head""#, "b".repeat(40));
-    for (name, then, own) in [
-        ("alone-landed", landed, 1),
-        ("alone-landed-other", other.as_str(), 0),
+    let found = "Pull request #7 is already merged; the server's own try was not confirmed";
+    for (name, fails, then, told) in [
+        ("alone-landed", "flaky", landed, &[found][..]),
+        ("alone-landed-refused", "refuse", landed, &[found]),
+        ("alone-landed-other", "flaky", other.as_str(), &[]),
     ] {
         let bench = bench(name, MERGES, LOW);
-        bench.folder.write("flaky", then);
+        bench.folder.write(fails, then);
         bench.looks();
         bench.rests();
         assert_eq!(bench.merges(), 1, "{name}");
-        assert_eq!(bench.acts("task merge").len(), own, "{name}");
-        assert_eq!(bench.notes(MERGES).len(), own, "{name}");
+        assert!(bench.acts("task merge").is_empty(), "{name}");
+        assert_eq!(bench.notes(MERGES), told, "{name}");
         bench.looks();
         bench.rests();
         assert!(bench.card().is("column", "done"), "{name}");
         bench.board.stop();
     }
+}
+
+#[test]
+fn a_pull_request_sent_to_another_base_gets_no_fix_against_the_old_one() {
+    let bench = bench("alone-other-base", FIXES, HIGH);
+    bench.folder.write("mergeable", "CONFLICTING");
+    bench.folder.write("base", "release");
+    bench.looks();
+    assert!(bench.notes(CONFLICT).is_empty());
+    let flow = &bench.board.flow;
+    bench.folder.write("base", "main");
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    std::thread::scope(|scope| {
+        let turn = super::STARTING.lock().unwrap();
+        scope.spawn(|| flow.presses_on(ID));
+        std::thread::sleep(Duration::from_millis(500));
+        bench.folder.write("base", "release");
+        assert!(flow.delivery.looked(flow, &bench.card()));
+        drop(turn);
+    });
+    assert!(bench.notes(CONFLICT).is_empty());
+    bench.folder.write("base", "main");
+    bench.looks();
+    assert_eq!(bench.notes(CONFLICT).len(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_click_that_comes_after_the_server_began_the_fix_starts_no_other() {
+    let bench = bench("alone-clicked-late", FIXES, HIGH);
+    bench.folder.write("mergeable", "CONFLICTING");
+    let flow = &bench.board.flow;
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    let begun = parsed(r#"{"what":"conflict","at":1,"alone":true}"#);
+    let kept = begun.clone();
+    flow.store.change(ID, |card| card.set("fixing", kept));
+    let person = Person::server();
+    let call = Call {
+        route: "POST /api/cards/:id/fix",
+        id: ID,
+        query: "",
+        body: parsed(r#"{"what":"conflict"}"#),
+        person: &person,
+    };
+    let refused = bench.board.fix_call(&call).err();
+    assert_eq!(refused.map(|Refused(status, _)| status), Some(409));
+    assert_eq!(bench.card().0.get("fixing"), Some(&begun));
+    assert!(bench.card().is("state", "idle"));
+    bench.board.stop();
 }
 
 #[test]

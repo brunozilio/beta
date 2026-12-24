@@ -6,7 +6,7 @@ use crate::flow::Flow;
 use crate::git;
 use crate::github;
 use crate::machine::Programs;
-use crate::merging::{Open, every, merge};
+use crate::merging::{Merged, Open, every, merge};
 use crate::opinion::print;
 use crate::owing::{READING, owe};
 use crate::reviewing::{PRINT, told};
@@ -70,6 +70,16 @@ impl Flow {
         self.store.change(id, |card| card.push(note));
     }
 
+    fn tells_found(&self, id: &str, each: &Open) {
+        let (_, number) = each.place();
+        let words = format!(
+            "Pull request #{number} is already merged; the server's own try was not confirmed"
+        );
+        let note = noted((PULL, &words), MERGES, &name(each));
+        self.store.change(id, |card| card.push(note));
+        self.delivery.following.soon(id);
+    }
+
     fn tells_merged(&self, id: &str, each: &Open, method: &str) {
         let line = self.store.get(id).map(|card| risk::told(&card).to_string());
         let line = line.unwrap_or_default();
@@ -115,8 +125,9 @@ impl Flow {
             let again =
                 |seen: Option<&Value>| Ok(seen.is_some_and(|seen| still(Some((each, seen)))));
             match merge(&programs, (each, method), again) {
-                Ok(true) => self.tells_merged(id, each, method),
-                Ok(false) => {
+                Ok(Merged::Here) => self.tells_merged(id, each, method),
+                Ok(Merged::Found) => self.tells_found(id, each),
+                Ok(Merged::Other) => {
                     self.delivery.following.soon(id);
                     return Err(Held::Waits);
                 }

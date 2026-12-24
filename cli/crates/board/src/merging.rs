@@ -24,6 +24,12 @@ const PASSING: [&str; 5] = [
     "HTTP 504",
 ];
 
+pub(crate) enum Merged {
+    Here,
+    Found,
+    Other,
+}
+
 pub(crate) struct Open {
     path: PathBuf,
     number: String,
@@ -165,12 +171,12 @@ pub(crate) fn merge(
     programs: &Programs,
     (open, method): (&Open, &str),
     again: impl Fn(Option<&Value>) -> Result<bool, Refused>,
-) -> Result<bool, Refused> {
+) -> Result<Merged, Refused> {
     let number = &open.number;
     let mut pauses = PAUSES.into_iter();
     loop {
         let Err(told) = asked(programs, open, method) else {
-            return Ok(true);
+            return Ok(Merged::Here);
         };
         let passing = PASSING.iter().any(|sign| told.contains(sign));
         let pause = pauses.next().filter(|_| passing);
@@ -180,7 +186,8 @@ pub(crate) fn merge(
         let seen = open.look(programs);
         let said = |name: &str| seen.as_ref().map_or("", |seen| text(seen, name));
         if said("state") == "MERGED" {
-            return Ok(open.head.is_empty() || said("head") == open.head);
+            let same = open.head.is_empty() || said("head") == open.head;
+            return Ok(if same { Merged::Found } else { Merged::Other });
         }
         if !passing {
             return Err(conflict(format!(

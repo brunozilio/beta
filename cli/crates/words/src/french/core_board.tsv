@@ -155,6 +155,7 @@ pick what goes on without a person: merge, fix or off	choisissez ce qui avance s
 Resolving the conflict on its own, try {} of {}	Résolution automatique du conflit, essai {} sur {}
 Fixing the failing checks on its own, try {} of {}	Correction automatique des checks en échec, essai {} sur {}
 The merge waits for you, it failed on its own: {}	La fusion vous attend, l'automatique a échoué : {}
+Pull request #{} is already merged; the server's own try was not confirmed	La pull request #{} est déjà fusionnée ; la tentative du serveur n'a pas été confirmée
 Pull request #{} merged without a review, the risk is low: {}	Pull request #{} fusionnée sans revue, le risque est faible : {}
 pull request #{} is already merged	la pull request #{} est déjà fusionnée
 pull request #{} is closed; reopen it on GitHub first	la pull request #{} est fermée ; rouvrez-la d'abord sur GitHub

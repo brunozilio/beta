@@ -7,7 +7,7 @@ use crate::lanes;
 use crate::machine::now;
 use crate::queue::{QUEUED, Waiting};
 use crate::resuming::{asking, sent_back};
-use crate::routes::{Call, Told, refuse};
+use crate::routes::{Call, Told, missing, refuse};
 use crate::syncing;
 use crate::tasks::{path_of, trees_of};
 use crate::trouble::{CHECKS, CONFLICT, conflicting, failing, open, target};
@@ -156,24 +156,26 @@ impl Flow {
 }
 
 impl Board {
-    pub(crate) fn fix_call(&self, call: &Call, card: &Card) -> Told {
+    pub(crate) fn fix_call(&self, call: &Call) -> Told {
         let what = text(&call.body, "what");
         let why = "pick what to fix: conflict or checks";
         let (bad, words) = known(what).ok_or_else(|| refuse(400, why))?;
-        if !needed(card, bad) {
-            return Err(refuse(409, "the pull request no longer needs that"));
-        }
-        if active(card) {
-            return Err(refuse(409, "the agent is already on it"));
-        }
-        let sent_back = sent_back(card) && !self.flow.runner.running(call.id);
-        if sent_back && asking(card) {
-            free(card)?;
-        }
-        let marked = marked(what, false);
-        self.flow
-            .store
-            .change(call.id, |card| card.set(FIXING, marked));
+        let running = self.flow.runner.running(call.id);
+        let begun = self.flow.store.changed((call.id, false), |card| {
+            if !needed(card, bad) {
+                return Err(refuse(409, "the pull request no longer needs that"));
+            }
+            if active(card) {
+                return Err(refuse(409, "the agent is already on it"));
+            }
+            let sent_back = sent_back(card) && !running;
+            if sent_back && asking(card) {
+                free(card)?;
+            }
+            card.set(FIXING, marked(what, false));
+            Ok((card.clone(), sent_back))
+        });
+        let (card, sent_back) = begun.ok_or_else(missing)??;
         let waiting = Waiting::of(words, card.text("effort"), call.person);
         if self.flow.runner.running(call.id) || (card.is("state", "waiting") && !sent_back) {
             if let Err(why) = self.flow.enqueue(call.id, &waiting) {

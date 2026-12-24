@@ -104,6 +104,15 @@ fn tried(card: &Card) -> bool {
     since.any(|item| own(item, MERGES) && held(item))
 }
 
+fn mends(card: &Card, what: &str) -> bool {
+    let trees = trees_of(card);
+    let aimed = |tree: &Value| {
+        let pull = tree.get("pull").filter(|pull| open(pull));
+        pull.is_none_or(|pull| text(pull, "base") == target(tree))
+    };
+    tries(card, what) < TRIES && trees.iter().all(aimed)
+}
+
 fn quiet(card: &Card) -> bool {
     card.is("column", "review")
         && card.is("state", "idle")
@@ -173,7 +182,7 @@ impl Flow {
             return;
         }
         match trouble(&card) {
-            Some(what) if tries(&card, what) < TRIES => self.mends_pull(id, what),
+            Some(what) if mends(&card, what) => self.mends_pull(id, what),
             Some(_) => {}
             None if level == MERGES && merges(&card) => self.merges_alone(id),
             None => {}
@@ -194,7 +203,7 @@ impl Flow {
         let begun = self.fixes_alone(id, what, |card| {
             let next = tries(card, what) + 1;
             let moved = waiting(card) != seen;
-            if moved || self.autonomy(card) == OFF || !rests(card) || next > TRIES {
+            if moved || self.autonomy(card) == OFF || !rests(card) || !mends(card, what) {
                 return false;
             }
             let words = match what {
