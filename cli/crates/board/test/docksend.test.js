@@ -96,11 +96,22 @@ test("a message that could not be sent goes back to its own task's draft", async
   assert.equal(field.value, "for a");
 });
 
-test("a queued message taken back to edit goes to its own task's draft", async () => {
-  const { panel, field, show } = dock();
+test("a queued message offers only to send it now and to remove it, with no key drawn beside it", () => {
+  const { panel, show } = dock();
+  state.cards[0].queued = [{ id: "q", text: "queued" }, { id: "r", text: "later" }];
+  show("a");
+  const rows = panel.querySelectorAll(".queued-in");
+  const named = (row) => row.querySelectorAll(".icon-btn").map((each) => each.getAttribute("aria-label"));
+  assert.deepEqual(rows.map(named), [["Send now: queued", "Remove queued message: queued"], ["Send now: later", "Remove queued message: later"]]);
+  assert.ok(rows.every((row) => !row.querySelector("kbd")));
+  assert.deepEqual(rows.map((row) => row.querySelector(".icon-btn").dataset.keys), ["⌘ ↵", ""]);
+});
+
+test("a queued message taken back to edit with arrow up goes to its own task's draft", async () => {
+  const { field, show } = dock();
   state.cards[0].queued = [{ id: "q", text: "queued" }];
   show("a");
-  panel.querySelectorAll(".icon-btn").find((each) => each.getAttribute("aria-label")?.startsWith("Edit queued")).click();
+  field.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key: "ArrowUp" }));
   show("b");
   await answer(200, { removed: { id: "q", text: "queued", images: [] } });
   assert.equal(field.value, "");

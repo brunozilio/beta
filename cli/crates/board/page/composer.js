@@ -34,7 +34,6 @@ const GLYPHS = {
   hash: [20, '<path d="M8 3.2 6.2 16.8M13.8 3.2 12 16.8M3.5 7.5h13.5M3 12.5h13.5"/>'],
   slash: [20, '<path d="M12.8 3.2 7.2 16.8"/>'],
   chevron: [12, '<path d="m3.2 4.8 2.8 2.8 2.8-2.8"/>'],
-  pencil: [20, '<path d="m3.5 16.5.8-3.6 9.3-9.3a1.7 1.7 0 0 1 2.4 0l.4.4a1.7 1.7 0 0 1 0 2.4l-9.3 9.3Z"/><path d="m12.2 5 2.8 2.8"/>'],
   bolt: [16, '<path d="M8.9 1.9 3.6 9h3.9l-.6 5.1L12.4 7H8.4l.5-5.1z"/>'],
   gauge: [16, '<path d="M2.6 11.4a5.6 5.6 0 1 1 10.8 0"/><path d="M8 9.6l2.6-3.2"/>'],
   spark: [16, '<path d="M8 2v12M2.8 5l10.4 6M13.2 5 2.8 11"/>'],
@@ -109,7 +108,7 @@ function createComposer(options) {
   const picker = createPicker({ now: chosen, choose: setChoice, stands: () => (task() ? sendButton : null), leads: () => (task() && !["backlog", "planning"].includes(task().column) ? "execute" : "main") });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
   const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
-  const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
+  const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onRemove: (entry) => takeBack(entry, false) });
   const box = h("div.dock.composer", {}, options.head || null, queue.element, thumbs, h("div.dock-field", {}, mirror, textarea), bar);
   const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "dock-list", onEscape: back });
   const element = h("div.dock-inner", {}, context, options.above || null, box);

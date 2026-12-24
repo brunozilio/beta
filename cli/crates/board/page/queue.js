@@ -22,7 +22,7 @@ function settle(element, out, done) {
   setTimeout(end, GONE);
 }
 
-export function createQueue({ glyph, onNow, onEdit, onRemove }) {
+export function createQueue({ glyph, onNow, onRemove }) {
   const count = h("span.queue-count");
   const list = h("ul.queue-list");
   const element = h("section.dock-queue.out", { "aria-label": t("Queued messages"), hidden: true }, h("div.queue-in", {}, h("h3.dock-queue-head", {}, t("Queued"), h("i.queue-sep"), count), list));
@@ -33,22 +33,15 @@ export function createQueue({ glyph, onNow, onEdit, onRemove }) {
     const label = entry.text || t("Images");
     const files = entry.images?.length || 0;
     const button = (tip, aria, name, run, keys) => h("button.icon-btn", { type: "button", "data-tip": tip, "data-keys": keys, "data-side": "top", "aria-label": aria, onclick: () => run(entry) }, name);
-    const keys = h("span.queue-keys", {}, h("kbd", {}, "⌘"), h("kbd", {}, "↵"));
     const now = button(t("Send now"), t("Send now: {}", label), icon("arrowUp"), onNow);
-    const edit = button(t("Edit"), t("Edit queued message: {}", label), glyph("pencil", 16), onEdit);
     const remove = button(t("Remove"), t("Remove queued message: {}", label), icon("x"), onRemove);
     const attached = files ? h("span.queued-files", { "data-tip": many("{} image attached", "{} images attached", files) }, glyph("clip", 14), String(files)) : null;
-    const inner = h("div.queued-in", {}, h("span.queued-text", {}, label), attached, keys, now, edit, remove);
-    return { element: h("li.queued.out", {}, inner), keys, now, edit };
+    const inner = h("div.queued-in", {}, h("span.queued-text", {}, label), attached, now, remove);
+    return { element: h("li.queued.out", {}, inner), now };
   }
 
   function mark(entries) {
-    entries.forEach((entry, index) => {
-      const found = rows.get(entry.id);
-      found.keys.hidden = index !== 0;
-      found.now.dataset.keys = index === 0 ? "⌘ ↵" : "";
-      found.edit.dataset.keys = index === entries.length - 1 ? "↑" : "";
-    });
+    entries.forEach((entry, index) => (rows.get(entry.id).now.dataset.keys = index === 0 ? "⌘ ↵" : ""));
   }
 
   function show(entries) {
