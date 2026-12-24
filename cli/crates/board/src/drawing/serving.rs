@@ -1,6 +1,6 @@
 use super::keeping::{belongs, kept};
-use super::sealing::{carried, given, leaving, noted};
-use super::{FILE, PICKED, Picked, aside, asking, latest, numbered, on, pick, unasked, unpick};
+use super::sealing::{carried, given, in_front, leaving, noted};
+use super::{PICKED, Picked, aside, asking, latest, numbered, on, pick, unasked, unpick};
 use crate::asks::{pending, reserve};
 use crate::board::Board;
 use crate::card::Card;
@@ -22,16 +22,6 @@ const PATIENCE: Duration = Duration::from_secs(2);
 const PAUSE: Duration = Duration::from_millis(5);
 const GONE: &str = "that drawing was already replaced or its plan is being built";
 const REPLACED: &str = "the agent was answered with another option for that decision";
-
-fn in_front(card: &Card, item: &Value) -> bool {
-    let waits = |ask: &&Value| {
-        text(ask, "kind") == "ask"
-            && text(ask, "status") == "pending"
-            && text(ask, "ask") != "review"
-    };
-    let front = card.items().iter().rev().find(waits);
-    front.is_some_and(|ask| text(ask, FILE) == text(item, "id"))
-}
 
 fn takes<'a>(card: &'a Card, id: &str) -> Option<&'a Value> {
     latest(card).filter(|item| text(item, "id") == id && !building(card))
@@ -121,8 +111,27 @@ impl Board {
         let Some((picked, ask)) = kept.ok_or_else(gone)?? else {
             return self.after(call, Ok(()));
         };
+        let told = self.delivers(call, ask.as_ref(), (chosen, &picked));
+        if told.is_err() {
+            let before = picked.before.filter(|_| picked.changed);
+            self.flow.store.change(call.id, |card| {
+                let lost = |ask: &Value| carried(card, ask, chosen) == Some(false);
+                if ask.as_ref().is_none_or(lost) {
+                    on(card, text(item, "id"), |item| unpick(item, chosen, before));
+                }
+            });
+        }
+        told
+    }
+
+    fn delivers(
+        &self,
+        call: &Call,
+        ask: Option<&Value>,
+        (chosen, picked): ((usize, usize), &Picked),
+    ) -> Told {
         let now = self.flow.card(call.id)?;
-        if let Some(ask) = &ask {
+        if let Some(ask) = ask {
             if self.flow.runner.alive(call.id) {
                 return self.sends(call, ask, chosen);
             }
@@ -132,17 +141,11 @@ impl Board {
             if !picked.changed || self.flow.confirmed(call.id, ask, chosen) {
                 return self.sends(call, ask, chosen);
             }
-            if !tells {
-                return Err(barred());
+            if !call.person.is_at_least(Role::Operator) {
+                return Err(refuse(403, ONLY_OPERATORS));
             }
         }
-        let told = self.repicked(call, &now, &picked.said);
-        if told.is_err() {
-            let back = |item: &mut Value| unpick(item, chosen, picked.before);
-            let undone = |card: &mut Card| on(card, text(item, "id"), back);
-            self.flow.store.change(call.id, undone);
-        }
-        told
+        self.repicked(call, &now, &picked.said)
     }
 
     pub(crate) fn sends(&self, call: &Call, ask: &Value, chosen: (usize, usize)) -> Told {
@@ -199,7 +202,7 @@ impl Board {
         let Some(item) = latest(card).filter(|_| !words.is_empty()) else {
             return false;
         };
-        if !in_front(card, item) {
+        if !in_front(card, text(item, "id")) {
             return false;
         }
         let told = asking(card, item).map(|ask| self.replies(call, ask, words));

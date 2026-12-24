@@ -586,6 +586,56 @@ fn an_option_whose_message_is_refused_after_the_question_expired_can_be_picked_a
     board.stop();
 }
 
+fn unheard(board: &Board, id: &str, work: impl FnOnce()) {
+    let input = |given| {
+        let mut live = board.flow.runner.live();
+        std::mem::replace(&mut live.get_mut(id).unwrap().input, given)
+    };
+    let held = input(None);
+    work();
+    input(held);
+}
+
+#[test]
+fn a_last_pick_whose_answer_never_left_is_sent_when_picked_again() {
+    for whole in [false, true] {
+        let Bench { folder, board } = bench(&format!("unheard-{whole}"));
+        let id = asking(&board, "sketch");
+        repick(&board, &id, if whole { "[1,0]" } else { "[1,null]" });
+        let picked = || {
+            let now = board.flow.card(&id).unwrap();
+            picking_from((&board, &now), &operator(), (1, 0)).map_or_else(|why| why.0, |_| 200)
+        };
+        unheard(&board, &id, || assert_ne!(picked(), 200));
+        assert_eq!(status(&board, &id, 5), "expired");
+        assert_eq!(picks(&board.flow.card(&id).unwrap().0), "[1,null]");
+        assert_eq!(picked(), 200);
+        waited(|| folder.read("log").contains("List: By day\nFilter: Tabs"));
+        board.stop();
+    }
+}
+
+#[test]
+fn words_are_no_idea_for_the_drawing_when_another_question_came_since_the_card_was_read() {
+    let Bench { folder, board } = bench("came-since");
+    let id = twofold(&board);
+    let mut read = board.flow.card(&id).unwrap();
+    read.items_with(|items| {
+        items.retain(|item| item.get("asked").and_then(Value::as_f64) != Some(6.0));
+    });
+    let call = crate::routes::Call {
+        route: "POST /api/cards/:id/message",
+        id: &id,
+        query: "",
+        body: Value::Null,
+        person: &operator(),
+    };
+    assert!(!board.redraws(&call, &read, "with photos"));
+    assert_eq!([5, 6].map(|own| status(&board, &id, own)), ["pending"; 2]);
+    replied(&folder, &[]);
+    board.stop();
+}
+
 #[test]
 fn an_answer_that_comes_after_its_question_expired_is_refused_and_never_sent() {
     let Bench { folder, board } = bench("expired");

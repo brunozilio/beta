@@ -1,7 +1,7 @@
 use crate::card::Card;
 use crate::value::{list, object, set, string, text, whole, within};
 use json::Value;
-pub use sealing::{sealed, unsealed};
+pub use sealing::{fits, sealed, unsealed};
 use toolbox::drawing::{Drawing, TOOL};
 
 mod keeping;

@@ -178,7 +178,8 @@ impl Flow {
             fields.push(("choice", string(&given.choice)));
         }
         let held = self.store.edit(id, |card| {
-            reserve(card, item).then(|| {
+            let taken = drawing::fits(card, ask, &given) && reserve(card, item);
+            taken.then(|| {
                 let seal = drawing::sealed(card, ask, &mut given);
                 card.sign(item, vec![("answer", string(&given.said))]);
                 seal

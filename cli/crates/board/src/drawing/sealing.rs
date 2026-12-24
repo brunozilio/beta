@@ -12,6 +12,21 @@ pub fn given(card: &Card, ask: &Value, words: &str) -> Result<Answered, String> 
     })
 }
 
+pub(super) fn in_front(card: &Card, id: &str) -> bool {
+    let waits = |ask: &&Value| {
+        text(ask, "kind") == "ask"
+            && text(ask, "status") == "pending"
+            && text(ask, "ask") != "review"
+    };
+    let front = card.items().iter().rev().find(waits);
+    front.is_some_and(|ask| text(ask, FILE) == id)
+}
+
+pub fn fits(card: &Card, ask: &Value, reply: &Answered) -> bool {
+    let typed = reply.words.as_ref().is_some_and(|words| !words.is_empty());
+    !typed || in_front(card, text(ask, FILE))
+}
+
 pub struct Seal {
     before: Vec<Option<usize>>,
     after: Vec<Option<usize>>,
