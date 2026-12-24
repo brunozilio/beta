@@ -5,7 +5,7 @@ use crate::value::list;
 use json::Value;
 
 const INPUT: &str = r#"{"drawing":"a.json","decisions":[{"name":"List","options":["Table","By day"]},{"name":"Filter","options":["Tabs"]},{"name":"Late","options":["Tag","Bar"]}],"picks":[null,0,null]}"#;
-const ASK: &str = r#"{"id":"q","kind":"ask","ask":"question","status":"pending","drawing":"d","questions":[{"header":"List","choices":[{"label":"Table"},{"label":"By day"}]},{"header":"Late","choices":[{"label":"Tag"},{"label":"Bar"}]}]}"#;
+const ASK: &str = r#"{"id":"q","kind":"ask","ask":"question","status":"pending","drawing":"d","questions":[{"header":"List","text":"List","choices":[{"label":"Table"},{"label":"By day"}],"multi":false},{"header":"Late","text":"Late","choices":[{"label":"Tag"},{"label":"Bar"}],"multi":false}]}"#;
 
 fn tool() -> String {
     format!(r#"{{"id":"d","kind":"tool","name":"DrawScreen","status":"running","input":{INPUT}}}"#)
@@ -44,15 +44,40 @@ fn only_the_question_of_its_own_decisions_belongs_to_a_drawing_and_only_once() {
     let id = Some(Value::String("d".to_string()));
     assert_eq!(asked(drawing, own), id);
     assert_eq!(asked(card("").items(), own), None);
-    for other in [
-        r#"[]"#,
-        r#"[{"header":"Call","choices":[{"label":"Table"},{"label":"By day"}]}]"#,
-        r#"[{"header":"List","choices":[{"label":"Table"},{"label":"Cards"}]}]"#,
-        r#"[{"header":"List","choices":[{"label":"Table"},{"label":"By day"}]},{"header":"Call","choices":[]}]"#,
+    let whole = Value::Array(own.to_vec()).to_json();
+    for (from, to) in [
+        (r#""header":"Late""#, r#""header":"Call""#),
+        (r#""text":"Late""#, r#""text":"Which?""#),
+        (r#""label":"Bar""#, r#""label":"Dot""#),
+        (r#""multi":false"#, r#""multi":true"#),
     ] {
-        let other = parsed(other);
+        let other = parsed(&whole.replace(from, to));
+        assert_ne!(other.to_json(), whole);
         assert_eq!(asked(drawing, other.as_array().unwrap()), None);
     }
+}
+
+#[test]
+fn a_question_on_part_of_a_drawing_never_takes_the_place_of_its_own() {
+    let drawing = parsed(&format!("[{}]", tool()));
+    let drawing = drawing.as_array().unwrap();
+    let own = parsed(ASK);
+    let own = list(&own, "questions");
+    let turned: Vec<Value> = own.iter().rev().cloned().collect();
+    let twice = [own, own].concat();
+    for part in [&own[..0], &own[..1], &own[1..], &turned, &twice] {
+        assert_eq!(asked(drawing, part), None);
+    }
+    assert!(asked(drawing, own).is_some());
+}
+
+#[test]
+fn a_pick_made_before_the_question_comes_does_not_part_it_from_its_drawing() {
+    let early = tool().replace("[null,0,null]", "[1,0,null]");
+    let drawing = parsed(&format!("[{early}]"));
+    let own = parsed(ASK);
+    let own = list(&own, "questions");
+    assert!(asked(drawing.as_array().unwrap(), own).is_some());
 }
 
 #[test]

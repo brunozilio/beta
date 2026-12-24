@@ -103,13 +103,24 @@ fn line(decision: &Value, pick: usize) -> String {
     format!("{}: {}", text(decision, "name"), named(decision, pick))
 }
 
-fn decides(item: &Value, question: &Value) -> bool {
+fn decides(decision: &Value, question: &Value) -> bool {
+    let name = text(decision, "name");
+    let options = list(decision, "options").iter().filter_map(Value::as_str);
     let choices = list(question, "choices").iter();
-    let labels: Vec<&str> = choices.map(|choice| text(choice, "label")).collect();
-    input(item, "decisions").iter().any(|decision| {
-        let options = list(decision, "options").iter().filter_map(Value::as_str);
-        text(decision, "name") == text(question, "header") && options.eq(labels.iter().copied())
-    })
+    text(question, "header") == name
+        && text(question, "text") == name
+        && question.get("multi") == Some(&Value::Bool(false))
+        && options.eq(choices.map(|choice| text(choice, "label")))
+}
+
+fn covers(item: &Value, questions: &[Value]) -> bool {
+    let mut left = questions.iter().peekable();
+    let mut each = input(item, "decisions").iter().zip(picks(item));
+    let whole = each.all(|(decision, pick)| {
+        let own = left.next_if(|question| decides(decision, question));
+        own.is_some() || pick.is_some()
+    });
+    whole && left.next().is_none() && !questions.is_empty()
 }
 
 pub fn asked(items: &[Value], questions: &[Value]) -> Option<Value> {
@@ -118,11 +129,7 @@ pub fn asked(items: &[Value], questions: &[Value]) -> Option<Value> {
         asks.any(|ask| text(ask, FILE) == text(item, "id"))
     };
     let own = |item: &&Value| {
-        is(item)
-            && text(item, "status") == "running"
-            && !questions.is_empty()
-            && questions.iter().all(|question| decides(item, question))
-            && !taken(item)
+        is(item) && text(item, "status") == "running" && covers(item, questions) && !taken(item)
     };
     items.iter().rev().find(own)?.get("id").cloned()
 }
