@@ -12,10 +12,6 @@ export async function toFront(id) {
   if (await attempt(() => api("POST", `/api/cards/${id}/front`, {}))) toast(t("Moved to the front of the queue"));
 }
 
-export async function outOfLine(id) {
-  if (await attempt(() => api("POST", `/api/cards/${id}/stop`, {}))) toast(t("Taken out of the queue"));
-}
-
 export function pauseButton(tag, done) {
   const paused = Boolean(state.lanes?.paused);
   const change = async () => {

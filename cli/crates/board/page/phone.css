@@ -191,7 +191,7 @@
   .sq-list li:has(.sq-new) { position: sticky; right: -16px; margin-right: -16px; padding-right: 16px; background: var(--bg-panel); }
   .sq-more { top: 0; right: 0; width: 44px; height: 44px; opacity: 1; }
   .sq-list li:has(.sq-more) .sq-row { padding-right: 44px; }
-  .sq-form { padding: 20px 16px var(--dock-room); }
+  .sq-form { padding: 20px 16px 32px; }
 }
 
 @media (max-width: 700px) and (prefers-reduced-motion: no-preference) {

@@ -394,7 +394,7 @@ function createComposer(options) {
     if (event.key === "Escape") {
       event.preventDefault();
       if (options.onEscape?.()) return;
-      if (buttonOf(draft()) === "stop") return options.onStop?.();
+      if (buttonOf(draft()) === "stop") return options.onStop?.(true);
       return textarea.blur();
     }
     const waiting = queued();
@@ -498,11 +498,13 @@ function createDock() {
     return [t("Open"), () => open({ name: "card", id: card.id })];
   }
 
-  async function stop() {
+  async function stop(keyed = false) {
     if (agentNow()) return attempt(() => endPart(face().id, partNow()));
     const card = target();
-    if (!card || !(await attempt(() => api("POST", `/api/cards/${card.id}/stop`)))) return;
-    if (!face()) told(t("Stopped {}", card.key || card.title), ...opener(card));
+    if (!card) return;
+    if (keyed) return escStop(card.id);
+    if (face()) return stopTask(card.id);
+    if (await attempt(() => api("POST", `/api/cards/${card.id}/stop`))) told(t("Stopped {}", card.key || card.title), ...opener(card));
   }
 
   function patch(fields) {

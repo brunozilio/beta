@@ -92,6 +92,7 @@
 .up-now .icon { width: 16px; height: 16px; color: var(--pass); }
 .up-problem { color: var(--stop); }
 .up-code { flex: none; padding: 4px 8px; border-radius: var(--radius-s); background: var(--bg-field); font-family: var(--code); font-size: var(--type-small); user-select: all; }
+.al-test { margin-top: 20px; }
 .qu-open { align-items: flex-start; font: inherit; text-align: left; }
 .qu-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: var(--radius-s); }
 .qu-none { padding: 20px 16px; color: var(--text-2); }

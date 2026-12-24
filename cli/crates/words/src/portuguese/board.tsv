@@ -45,10 +45,8 @@ CPU	CPU
 Create {}?	Criar {}?
 Current folder	Pasta atual
 Delete task	Excluir tarefa
-Delete “{}”? Unpushed work is lost.	Excluir “{}”? O trabalho que não foi enviado se perde.
 Describe a task	Descreva uma tarefa
 did not wait for the tasks	não esperou as tarefas
-Discard unsaved changes?	Descartar as alterações não salvas?
 Disconnect	Desconectar
 Disk	Disco
 Disk could not be read	Não deu para ler o disco
@@ -242,7 +240,6 @@ open|pull	aberto
 {} now	{} agora
 {} repositories	{} repositórios
 {} repository	{} repositório
-{} saved	{} salvo
 {} tokens	{} tokens
 {} {} answered {}	{} {} respondeu {}
 {} · not answered	{} · sem resposta
@@ -506,7 +503,6 @@ What should change, and why?	O que deve mudar, e por quê?
 {} passed	{} passaram
 {} s	{} s
 {}h {}m	{} h {} min
-Snoozed until tomorrow morning	Adiado até amanhã de manhã
 Resize the squads	Redimensionar os squads
 Add person…	Adicionar pessoa…
 People	Pessoas
@@ -517,7 +513,6 @@ Name of the passkey	Nome da passkey
 Passkey added	Passkey adicionada
 Passkey removed	Passkey removida
 Your password	Sua senha
-Delete “{}”? Its folders stay on disk.	Excluir “{}”? As pastas continuam no disco.
 {} deleted	{} excluído
 Squad actions	Ações do squad
 Delete squad	Excluir squad
@@ -944,8 +939,6 @@ the base	a base
 {} checks passed	{} checks passaram
 asked to fix the pull request	pediu para corrigir o pull request
 Answer the agent first	Responda ao agente primeiro
-Stop the agent and move the task?	Parar o agente e mover a tarefa?
-Stop the agent and delete “{}”? Unpushed work is lost.	Parar o agente e excluir “{}”? O trabalho que não foi enviado se perde.
 Sign out of other devices	Sair dos outros dispositivos
 Devices	Dispositivos
 Signed out of {} other device	Saiu de {} outro dispositivo
@@ -1176,6 +1169,53 @@ paused the queue	pausou a fila
 resumed the queue	retomou a fila
 moved to the front of the queue	passou para a frente da fila
 Only what already runs goes on	Só continua o que já está rodando
+Click again: loses {} line	Clique de novo: perde {} linha
+Click again: loses {} lines	Clique de novo: perde {} linhas
+Click again: stops the agent, loses {} line	Clique de novo: para o agente, perde {} linha
+Click again: stops the agent, loses {} lines	Clique de novo: para o agente, perde {} linhas
+Click again: stops the agent, deletes	Clique de novo: para o agente e exclui
+Click again: stops the agent	Clique de novo: para o agente
+Click again to delete	Clique de novo para excluir
+Click again: its folders stay	Clique de novo: as pastas ficam
+The agent is still working	O agente ainda está trabalhando
+Stop and move	Parar e mover
+Put back	Devolver à fila
+Agent stopped	Agente parado
+Esc again to leave the queue	Esc de novo para sair da fila
+Esc again to stop	Esc de novo para parar
+Write a name	Escreva um nome
+Not saved	Não foi salvo
+{} created	{} criado
+Creating…	Criando…
+Create squad	Criar squad
+For example: prices are always in cents	Por exemplo: os preços são sempre em centavos
+No connection.	Sem conexão.
+What you see may be out of date.	O que você vê pode estar desatualizado.
+Try now	Tentar agora
+Connected again	Conectado de novo
+This task no longer exists	Esta tarefa não existe mais
+In an hour	Em uma hora
+This afternoon	Hoje à tarde
+Tomorrow	Amanhã
+It is your turn	É a sua vez
+A task failed	Uma tarefa falhou
+Task delivered	Tarefa entregue
+On in this browser	Ligada neste navegador
+The browser will ask	O navegador vai pedir permissão
+Blocked in the browser	Bloqueada no navegador
+This browser cannot notify	Este navegador não notifica
+Send a test	Enviar um teste
+Turn on the notification or the sound	Ligue a notificação ou o som
+It is my turn	For a minha vez
+Plan, question, permission or review	Plano, pergunta, permissão ou revisão
+A task fails	Uma tarefa falhar
+A task is delivered	Uma tarefa for entregue
+Browser notification	Notificação do navegador
+Sound	Som
+Count on the tab	Contagem na aba
+Alerts	Avisos
+Alert when	Avisar quando
+How	Como
 Workers	Trabalhadores
 Central server	Servidor central
 No connection	Sem conexão

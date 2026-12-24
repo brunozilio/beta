@@ -45,10 +45,8 @@ CPU	CPU
 Create {}?	¿Crear {}?
 Current folder	Carpeta actual
 Delete task	Eliminar tarea
-Delete “{}”? Unpushed work is lost.	¿Eliminar “{}”? Se pierde el trabajo sin enviar.
 Describe a task	Describe una tarea
 did not wait for the tasks	no esperó a las tareas
-Discard unsaved changes?	¿Descartar los cambios sin guardar?
 Disconnect	Desconectar
 Disk	Disco
 Disk could not be read	No se pudo leer el disco
@@ -242,7 +240,6 @@ open|pull	abierto
 {} now	{} ahora
 {} repositories	{} repositorios
 {} repository	{} repositorio
-{} saved	{} guardado
 {} tokens	{} tokens
 {} {} answered {}	{} {} respondió {}
 {} · not answered	{} · sin responder
@@ -506,7 +503,6 @@ What should change, and why?	¿Qué debe cambiar y por qué?
 {} passed	{} pasaron
 {} s	{} s
 {}h {}m	{} h {} min
-Snoozed until tomorrow morning	Pospuesto hasta mañana por la mañana
 Resize the squads	Redimensionar los equipos
 Add person…	Añadir persona…
 People	Personas
@@ -517,7 +513,6 @@ Name of the passkey	Nombre de la passkey
 Passkey added	Passkey añadida
 Passkey removed	Passkey quitada
 Your password	Tu contraseña
-Delete “{}”? Its folders stay on disk.	¿Eliminar “{}”? Sus carpetas siguen en el disco.
 {} deleted	{} eliminado
 Squad actions	Acciones del squad
 Delete squad	Eliminar squad
@@ -944,8 +939,6 @@ the base	la base
 {} checks passed	{} checks pasaron
 asked to fix the pull request	pidió corregir el pull request
 Answer the agent first	Responde primero al agente
-Stop the agent and move the task?	¿Detener el agente y mover la tarea?
-Stop the agent and delete “{}”? Unpushed work is lost.	¿Detener el agente y eliminar “{}”? Se pierde el trabajo sin enviar.
 Sign out of other devices	Cerrar sesión en los otros dispositivos
 Devices	Dispositivos
 Signed out of {} other device	Sesión cerrada en {} dispositivo más
@@ -1176,6 +1169,53 @@ paused the queue	pausó la cola
 resumed the queue	reanudó la cola
 moved to the front of the queue	pasó al frente de la cola
 Only what already runs goes on	Solo sigue lo que ya está en marcha
+Click again: loses {} line	Haz clic de nuevo: pierde {} línea
+Click again: loses {} lines	Haz clic de nuevo: pierde {} líneas
+Click again: stops the agent, loses {} line	Haz clic de nuevo: para el agente, pierde {} línea
+Click again: stops the agent, loses {} lines	Haz clic de nuevo: para el agente, pierde {} líneas
+Click again: stops the agent, deletes	Haz clic de nuevo: para el agente y elimina
+Click again: stops the agent	Haz clic de nuevo: para el agente
+Click again to delete	Haz clic de nuevo para eliminar
+Click again: its folders stay	Haz clic de nuevo: las carpetas se quedan
+The agent is still working	El agente sigue trabajando
+Stop and move	Parar y mover
+Put back	Volver a la cola
+Agent stopped	Agente detenido
+Esc again to leave the queue	Esc otra vez para salir de la cola
+Esc again to stop	Esc otra vez para parar
+Write a name	Escribe un nombre
+Not saved	No se guardó
+{} created	{} creado
+Creating…	Creando…
+Create squad	Crear squad
+For example: prices are always in cents	Por ejemplo: los precios van siempre en centavos
+No connection.	Sin conexión.
+What you see may be out of date.	Lo que ves puede estar desactualizado.
+Try now	Intentar ahora
+Connected again	Conectado de nuevo
+This task no longer exists	Esta tarea ya no existe
+In an hour	En una hora
+This afternoon	Esta tarde
+Tomorrow	Mañana
+It is your turn	Es tu turno
+A task failed	Una tarea falló
+Task delivered	Tarea entregada
+On in this browser	Activada en este navegador
+The browser will ask	El navegador pedirá permiso
+Blocked in the browser	Bloqueada en el navegador
+This browser cannot notify	Este navegador no puede notificar
+Send a test	Enviar una prueba
+Turn on the notification or the sound	Activa la notificación o el sonido
+It is my turn	Sea mi turno
+Plan, question, permission or review	Plan, pregunta, permiso o revisión
+A task fails	Una tarea falle
+A task is delivered	Una tarea se entregue
+Browser notification	Notificación del navegador
+Sound	Sonido
+Count on the tab	Recuento en la pestaña
+Alerts	Avisos
+Alert when	Avisar cuando
+How	Cómo
 Workers	Trabajadores
 Central server	Servidor central
 No connection	Sin conexión

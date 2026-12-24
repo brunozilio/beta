@@ -59,6 +59,21 @@ export function inboxOf(cards, { me, may, marks, now }) {
   return { open, snoozed };
 }
 
+const HOUR = 3_600_000;
+const NOON = 12;
+const AFTERNOON = 14;
+
+export function snoozeTimes(now) {
+  const day = new Date(now);
+  const later = new Date(day.getFullYear(), day.getMonth(), day.getDate(), AFTERNOON).getTime();
+  const all = [
+    { id: "hour", until: now + HOUR },
+    { id: "afternoon", until: day.getHours() >= EARLY && day.getHours() < NOON ? later : 0 },
+    { id: "tomorrow", until: snoozeUntil(now) },
+  ];
+  return all.filter((each) => each.until);
+}
+
 export function snoozeUntil(now) {
   const day = new Date(now);
   const days = day.getHours() < EARLY ? 0 : 1;

@@ -45,10 +45,8 @@ CPU	CPU
 Create {}?	{} anlegen?
 Current folder	Aktueller Ordner
 Delete task	Aufgabe löschen
-Delete “{}”? Unpushed work is lost.	„{}“ löschen? Nicht gepushte Arbeit geht verloren.
 Describe a task	Beschreibe eine Aufgabe
 did not wait for the tasks	hat nicht auf die Aufgaben gewartet
-Discard unsaved changes?	Nicht gespeicherte Änderungen verwerfen?
 Disconnect	Trennen
 Disk	Festplatte
 Disk could not be read	Festplatte nicht lesbar
@@ -242,7 +240,6 @@ open|pull	offen
 {} now	{} gerade
 {} repositories	{} Repositorys
 {} repository	{} Repository
-{} saved	{} gespeichert
 {} tokens	{} Tokens
 {} {} answered {}	{} {} antwortete {}
 {} · not answered	{} · nicht beantwortet
@@ -506,7 +503,6 @@ What should change, and why?	Was soll sich ändern, und warum?
 {} passed	{} bestanden
 {} s	{} s
 {}h {}m	{} Std. {} Min.
-Snoozed until tomorrow morning	Bis morgen früh zurückgestellt
 Resize the squads	Squads anpassen
 Add person…	Person hinzufügen…
 People	Personen
@@ -517,7 +513,6 @@ Name of the passkey	Name des Passkeys
 Passkey added	Passkey hinzugefügt
 Passkey removed	Passkey entfernt
 Your password	Ihr Passwort
-Delete “{}”? Its folders stay on disk.	„{}“ löschen? Die Ordner bleiben auf der Festplatte.
 {} deleted	{} gelöscht
 Squad actions	Aktionen der Squad
 Delete squad	Squad löschen
@@ -944,8 +939,6 @@ the base	der Basis
 {} checks passed	{} Checks bestanden
 asked to fix the pull request	hat die Korrektur des Pull Requests verlangt
 Answer the agent first	Antworte zuerst dem Agenten
-Stop the agent and move the task?	Agenten stoppen und Aufgabe verschieben?
-Stop the agent and delete “{}”? Unpushed work is lost.	Agenten stoppen und „{}“ löschen? Nicht gepushte Arbeit geht verloren.
 Sign out of other devices	Auf anderen Geräten abmelden
 Devices	Geräte
 Signed out of {} other device	Auf {} anderem Gerät abgemeldet
@@ -1176,6 +1169,53 @@ paused the queue	hat die Warteschlange angehalten
 resumed the queue	hat die Warteschlange fortgesetzt
 moved to the front of the queue	hat an den Anfang der Warteschlange gestellt
 Only what already runs goes on	Nur was bereits läuft, geht weiter
+Click again: loses {} line	Noch einmal klicken: {} Zeile geht verloren
+Click again: loses {} lines	Noch einmal klicken: {} Zeilen gehen verloren
+Click again: stops the agent, loses {} line	Noch einmal klicken: stoppt den Agenten, verliert {} Zeile
+Click again: stops the agent, loses {} lines	Noch einmal klicken: stoppt den Agenten, verliert {} Zeilen
+Click again: stops the agent, deletes	Noch einmal klicken: stoppt den Agenten und löscht
+Click again: stops the agent	Noch einmal klicken: stoppt den Agenten
+Click again to delete	Zum Löschen noch einmal klicken
+Click again: its folders stay	Noch einmal klicken: die Ordner bleiben
+The agent is still working	Der Agent arbeitet noch
+Stop and move	Stoppen und verschieben
+Put back	Wieder einreihen
+Agent stopped	Agent gestoppt
+Esc again to leave the queue	Noch einmal Esc verlässt die Warteschlange
+Esc again to stop	Noch einmal Esc zum Stoppen
+Write a name	Gib einen Namen ein
+Not saved	Nicht gespeichert
+{} created	{} erstellt
+Creating…	Wird erstellt…
+Create squad	Squad erstellen
+For example: prices are always in cents	Zum Beispiel: Preise immer in Cent
+No connection.	Keine Verbindung.
+What you see may be out of date.	Was du siehst, kann veraltet sein.
+Try now	Jetzt versuchen
+Connected again	Wieder verbunden
+This task no longer exists	Diese Aufgabe gibt es nicht mehr
+In an hour	In einer Stunde
+This afternoon	Heute Nachmittag
+Tomorrow	Morgen
+It is your turn	Du bist dran
+A task failed	Eine Aufgabe ist fehlgeschlagen
+Task delivered	Aufgabe ausgeliefert
+On in this browser	In diesem Browser an
+The browser will ask	Der Browser fragt nach
+Blocked in the browser	Im Browser blockiert
+This browser cannot notify	Dieser Browser kann nicht benachrichtigen
+Send a test	Test senden
+Turn on the notification or the sound	Benachrichtigung oder Ton einschalten
+It is my turn	Ich dran bin
+Plan, question, permission or review	Plan, Frage, Erlaubnis oder Review
+A task fails	Eine Aufgabe fehlschlägt
+A task is delivered	Eine Aufgabe ausgeliefert ist
+Browser notification	Browser-Benachrichtigung
+Sound	Ton
+Count on the tab	Anzahl im Tab
+Alerts	Hinweise
+Alert when	Hinweisen, wenn
+How	Wie
 Workers	Worker
 Central server	Zentraler Server
 No connection	Keine Verbindung
