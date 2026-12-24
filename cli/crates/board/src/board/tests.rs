@@ -1793,6 +1793,31 @@ fn only_an_administrator_manages_people_and_each_change_is_noted() {
     board.stop();
 }
 
+#[test]
+fn a_company_account_without_access_leaves_the_people_and_loses_its_say_over_tasks() {
+    let Bench {
+        folder: _kept,
+        board,
+    } = bench("barred");
+    let cid = person("sso:x1", Role::Operator, false);
+    assert_eq!(call(&board, &cid, ("GET /api/state", "")).0, 200);
+    let names = || {
+        let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
+        let people = list(&state, "people").iter();
+        people
+            .map(|each| text(each, "id").to_string())
+            .collect::<Vec<_>>()
+    };
+    let role = || board.flow.role_now(("sso:x1", Role::Operator));
+    assert!(names().contains(&"sso:x1".to_string()));
+    assert_eq!(role(), Some(Role::Operator));
+    let off = ("PUT /api/people", r#"{"name":"sso:x1","active":false}"#);
+    assert_eq!(call(&board, &admin(), off).0, 200);
+    assert!(!names().contains(&"sso:x1".to_string()));
+    assert_eq!(role(), None);
+    board.stop();
+}
+
 fn maps_again(board: &Arc<Board>, id: &str) {
     let store = &board.flow.store;
     let kept = || store.get(id).unwrap().0.get("review").cloned();
@@ -2183,6 +2208,48 @@ fn a_server_stopped_as_the_review_ended_opens_the_pull_request_once_when_it_star
     assert_eq!((board.working(), creations(&folder)), (0, 1));
 }
 
+fn steps(stream: &mut crate::stream::Stream) -> Vec<String> {
+    let mut seen: Vec<String> = Vec::new();
+    while let Heard::Said(event) = stream.next(Duration::from_millis(200)) {
+        let Some(event) = event.strip_prefix("data: ") else {
+            continue;
+        };
+        let event = json::parse(event.trim()).unwrap();
+        let step = event.get("gate").map_or("", |gate| text(gate, "step"));
+        if !step.is_empty() && seen.last().is_none_or(|last| last != step) {
+            seen.push(step.to_string());
+        }
+    }
+    seen
+}
+
+#[test]
+fn opening_a_pull_request_tells_each_step_as_it_begins() {
+    let Bench { folder, board } = bench("steps");
+    let id = built(&folder, &board);
+    let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
+    fs::write(tree.join("late.ts"), "late\n").unwrap();
+    board.flow.store.change(&id, |card| {
+        crate::reviewing::tell(card, "print", "");
+    });
+    let mut stream = board.listen(admin(), "");
+    let line = format!("POST /api/cards/{id}/deliver");
+    assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
+    assert_eq!(steps(&mut stream), ["commit", "push", "create"]);
+}
+
+#[test]
+fn a_server_stopped_while_opening_a_pull_request_shows_no_step_under_way() {
+    let Bench { folder, board } = bench("half");
+    let id = built(&folder, &board);
+    board.flow.store.change(&id, |card| {
+        crate::reviewing::tell(card, "step", "push");
+    });
+    board.stop();
+    let board = opened(&folder);
+    assert_eq!(told(&board, &id, "step"), "");
+}
+
 #[test]
 fn a_pull_request_that_cannot_be_opened_keeps_the_review_and_is_tried_again_by_hand() {
     let Bench { folder, board } = bench("unopened");
@@ -2192,6 +2259,8 @@ fn a_pull_request_that_cannot_be_opened_keeps_the_review_and_is_tried_again_by_h
     let card = finishes(&board, &id);
     assert_eq!((text(&card, "state"), openings(&card)), ("idle", 0));
     assert!(!told(&board, &id, "failed").is_empty());
+    assert_eq!(told(&board, &id, "broke"), "push");
+    assert_eq!(told(&board, &id, "step"), "");
     assert_eq!(told(&board, &id, "done"), told(&board, &id, "print"));
     board.stop();
     let board = opened(&folder);
@@ -2199,10 +2268,14 @@ fn a_pull_request_that_cannot_be_opened_keeps_the_review_and_is_tried_again_by_h
     assert_eq!(board.working(), 0);
     fs::rename(&away, &origin).unwrap();
     let line = format!("POST /api/cards/{id}/deliver");
+    let mut stream = board.listen(admin(), "");
     assert_eq!(call(&board, &admin(), (&line, "{}")).0, 200);
+    assert_eq!(steps(&mut stream), ["push", "create"]);
     let card = board.flow.card(&id).unwrap();
     assert_eq!((openings(&card.0), creations(&folder)), (1, 1));
-    assert_eq!(told(&board, &id, "failed"), "");
+    for name in ["failed", "broke", "step"] {
+        assert_eq!(told(&board, &id, name), "");
+    }
     assert!(!folder.read("acts").contains("review skip"));
 }
 

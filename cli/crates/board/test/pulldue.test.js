@@ -115,7 +115,7 @@ test("the block says it is opening, or why it could not with one button to try a
   state.cards = [built({ gate: DONE })];
   const block = createPullBlock({ id: "c" });
   block.update();
-  assert.deepEqual([block.element.hidden, block.element.textContent], [false, "Opening…"]);
+  assert.deepEqual([block.element.hidden, block.element.textContent], [false, "CommitPushCreate PR"]);
   state.cards = [failed()];
   block.update();
   assert.equal(block.element.textContent, "git push failedTry again");
@@ -123,5 +123,5 @@ test("the block says it is opening, or why it could not with one button to try a
   held.update();
   held.element.querySelector(".primary").click();
   assert.deepEqual(calls.at(-1), ["POST", "/api/cards/c/deliver"]);
-  assert.match(held.element.textContent, /Opening…$/);
+  assert.match(held.element.textContent, /CommitPushCreate PR$/);
 });

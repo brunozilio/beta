@@ -1,5 +1,4 @@
 use crate::card::Card;
-use crate::concluding::read;
 use crate::deploys;
 use crate::flow::Flow;
 use crate::following::{Following, followed};
@@ -10,18 +9,16 @@ use crate::issuing::{self, Stage};
 use crate::jira::Tracker;
 use crate::lanes::queued;
 use crate::machine::now;
-use crate::opinion::print;
 use crate::owing::{FOLDER, READING, owe};
-use crate::prompts::describing;
+use crate::pulling;
 use crate::pulls;
-use crate::reviewing::{FAILED, MOVED, PRINT, gated, opens, told};
+use crate::reviewing::{FAILED, gated, opens, told};
 use crate::reviving::{merged, pull, renewing};
 use crate::rework;
 use crate::settings::{Settings, load};
 use crate::signing::Known;
 use crate::syncing;
 use crate::tasks::{self, home_of, path_of, trees_of};
-use crate::titles;
 use crate::trouble::{noticed, open};
 use crate::value::{figure, object, said, set, string, text};
 use json::Value;
@@ -90,34 +87,6 @@ impl Delivery {
         Ok(())
     }
 
-    fn opened(
-        &self,
-        flow: &Flow,
-        card: &Card,
-        (tree, summary): (&Value, &str),
-    ) -> Result<Option<Value>, String> {
-        let programs = &flow.programs_for(card)?;
-        let path = path_of(tree);
-        let (title, base) = (titles::told(card), text(tree, "base"));
-        if git::dirty(programs, &path) {
-            git::commit_all(programs, &path, &titles::subject(&title))?;
-        }
-        if git::ahead(programs, &path, base) == 0 {
-            return Ok(None);
-        }
-        if read(card) && print(&tasks::changes(&flow.programs, card)) != told(card, PRINT) {
-            return Err(MOVED.to_string());
-        }
-        let branch = text(tree, "branch");
-        git::push(programs, &path, branch)?;
-        let title = match (card.text("key"), card.text("source")) {
-            (key, "jira") if !key.is_empty() => format!("{key}: {title}"),
-            _ => title,
-        };
-        let body = describing(card, summary);
-        github::create(programs, (&home_of(tree), base, branch), (&title, &body)).map(Some)
-    }
-
     pub fn deliver(&self, flow: &Flow, id: &str, summary: &str) -> Result<(), String> {
         let card = flow.card(id)?;
         if card.text("worktree").is_empty() {
@@ -125,7 +94,7 @@ impl Delivery {
         }
         let mut trees = trees_of(&card);
         if trees.is_empty() {
-            flow.store.edit(id, |card| card.say("column", "review"));
+            flow.store.edit(id, rework::delivered);
             flow.note(id, "Finished");
             return Ok(());
         }
@@ -133,27 +102,21 @@ impl Delivery {
         let failed = !told(&card, FAILED).is_empty();
         let mut opened = Vec::new();
         let mut before = false;
+        let (ready, left) = pulling::readied(flow, &card, &trees)?;
         for at in 0..trees.len() {
             if let Some(pull) = pull(&trees[at]) {
                 before = true;
                 opened.extend(failed.then(|| text(pull, "url").to_string()));
                 continue;
             }
-            let Some(made) = self.opened(flow, &card, (&trees[at], summary))? else {
+            if !ready.contains(&at) {
                 continue;
-            };
+            }
+            let made = pulling::opened(flow, &card, (&trees[at], summary))?;
             opened.push(text(&made, "url").to_string());
-            flow.did(id, "pull request open", &[("pull", text(&made, "url"))]);
-            let told = pulls::opened(&made, &trees[at]);
-            set(&mut trees[at], "pull", made.clone());
-            flow.store.change(id, |card| {
-                keep(card, &trees);
-                if card.0.get("pull").is_none_or(|pull| *pull == Value::Null) {
-                    card.set("pull", made);
-                }
-                card.push(told);
-            });
+            pulling::kept(flow, id, (&mut trees, at), made);
         }
+        left?;
         if opened.is_empty() && !before {
             flow.note(
                 id,
@@ -165,7 +128,7 @@ impl Delivery {
         let words = (!opened.is_empty()).then_some(words.as_str());
         flow.store.change(id, |card| {
             noticed(card);
-            card.say("column", "review");
+            rework::delivered(card);
             issuing::due(card, Stage::Reviewed, words);
             if words.is_some() {
                 opens(card);
@@ -195,6 +158,7 @@ impl Delivery {
                 git::commit_all(programs, &path, subject)?;
             }
             let branch = text(tree, "branch").to_string();
+            syncing::joined(programs, &path, &branch)?;
             git::push(programs, &path, &branch)?;
             flow.did(id, "pull request push", &[("branch", &branch)]);
             if let Some(seen) = github::view(programs, &home_of(tree), &branch) {

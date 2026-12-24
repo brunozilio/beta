@@ -99,7 +99,7 @@ export function goes(id, on) {
 }
 
 export function pullNext(card, read = null) {
-  if (going.has(card?.id)) return "opening";
+  if (going.has(card?.id) || card?.gate?.step) return "opening";
   const pulls = pullsOf(card);
   const open = pulls.filter(isOpen);
   const missing = card.column === "review" && Boolean(card.gate?.failed);

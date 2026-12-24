@@ -21,12 +21,12 @@ impl Flow {
     }
 
     fn departed(&self) {
-        let leaving = |card: &&Card| waiting_in(card, BUILD) && rework::awaits(card);
+        let leaving = |card: &&Card| rework::awaits(card);
         let named = |card: &Card| card.id().to_string();
         let find = |cards: &[Card]| cards.iter().filter(leaving).map(named).collect();
         let all: Vec<String> = self.store.look(find);
         for id in all {
-            self.store.changed((&id, false), rework::left);
+            self.store.changed((&id, false), rework::left_waiting);
         }
     }
 

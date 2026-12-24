@@ -5,6 +5,7 @@ import { glyph, working } from "./glyphs.js";
 import { askFix, chooseMethod, mergePulls, methodNow, openPull } from "./mergeway.js";
 import { planWaits } from "./planbar.js";
 import { webLink } from "./prrows.js";
+import { brokenSteps, openingSteps } from "./pullsteps.js";
 import { FIXES, calls, conflicted, failedNames, isOpen, passed, pullNext, pullsOf, sentBack } from "./pulls.js";
 import { keepFocus } from "./reviewstep.js";
 import { heldBy } from "./rights.js";
@@ -110,9 +111,10 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
   function actionOf(card, next) {
     const fixing = next === "fixing" ? card.fixing.what : "";
     if (fixing) return h("p.pl-now", { role: "status" }, working(), fixing === "conflict" ? t("Resolving the conflict…") : t("Fixing the check…"));
+    if ((next === "opening" || busy === "open") && card.gate) return openingSteps(card.gate);
     if (next === "opening" || busy === "open") return h("p.pl-now", { role: "status" }, working(), t("Opening…"));
     if (!mayOn(cardOf(id)).drive) return null;
-    if (next === "reopen") return button(".primary", "open", () => act("open", () => openPull(id)), t("Try again"));
+    if (next === "reopen") return button(".primary", "open", () => act("open", () => openPull(id)), t("Try again|verb"));
     if (FIXES[next] && sentBack(card) && card.items.some((item) => item.status === "pending" && (item.kind === "ask" || item.kind === "dialog"))) {
       const why = t("Answer the agent first");
       return h("button.btn", { type: "button", "data-focus": `pull:${next}`, "aria-disabled": "true", "aria-description": why, "data-tip": why, "data-side": "top" }, FIXES[next]());
@@ -146,11 +148,11 @@ export function createPullBlock({ id, read = () => null, onReview = null, clock 
     if (element.hidden) return;
     if (next !== shown) since = shown ? clock() : 0;
     shown = next;
-    const whole = JSON.stringify([pulls, next, theirs, state.may.manage, card.state, card.column, card.planState, card.items.filter((item) => item.status === "pending").length, card.fixing, card.gate?.failed, card.opinion?.risk, passed(card, read()), busy, mayOn(cardOf(id)).drive, methodNow().short]);
+    const whole = JSON.stringify([pulls, next, theirs, state.may.manage, card.state, card.column, card.planState, card.items.filter((item) => item.status === "pending").length, card.fixing, card.gate?.failed, card.gate?.step, card.gate?.broke, card.opinion?.risk, passed(card, read()), busy, mayOn(cardOf(id)).drive, methodNow().short]);
     if (whole === drawn) return;
     drawn = whole;
     const action = [actionOf(card, next), held(theirs)].flat().filter(Boolean);
-    const failed = next === "reopen" ? listOf([line("stop", glyph("fail"), card.gate.failed)]) : null;
+    const failed = next === "reopen" && busy !== "open" ? brokenSteps(card.gate) || listOf([line("stop", glyph("fail"), card.gate.failed)]) : null;
     keepFocus(element, () => replace(element, failed, pulls.map((pull) => [headOf(pull), listOf(linesOf(pull, next === "fixing" ? card.fixing.what : ""))]), calling(card, read()), action.length ? h("div.pl-next", {}, action) : null));
     if (method.isConnected) return;
     shut?.(false);

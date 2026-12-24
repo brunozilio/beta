@@ -2,9 +2,10 @@ import { avatar } from "./avatar.js";
 import { h, icon, replace } from "./dom.js";
 import { agoOf } from "./figures.js";
 import { inviteLine, passwordRow, unseen } from "./invite.js";
-import { ROLES, roleName, roleNote } from "./people.js";
+import { toggleMenu } from "./menu.js";
+import { roleItems, roleName } from "./people.js";
 import { permissions } from "./permissions.js";
-import { broken, pageHead, radios, repaint, savedMark, unfolding, waitingLines } from "./setkit.js";
+import { broken, pageHead, repaint, savedMark, waitingLines } from "./setkit.js";
 import { t } from "./words.js";
 
 export function leaders(people) {
@@ -24,7 +25,6 @@ export function whyRole(person, people) {
 }
 
 export function whyAccess(person, people) {
-  if (person.from === "sso") return t("Set by the company account");
   if (person.from === "owner") return t("The owner always has access");
   if (person.you) return t("You cannot deactivate yourself");
   return person.active && last(person, people) ? t("The last administrator stays active") : "";
@@ -35,7 +35,6 @@ export function shownName(person) {
 }
 
 const ENTER = 240;
-const SURE = 4000;
 
 function face(person) {
   return avatar({ id: person.id, name: shownName(person), photo: person.photo || "" }, { tag: "span.us-face" });
@@ -48,41 +47,39 @@ export function noteOf(person, squads = []) {
   return [person.from === "sso" ? t("Company account") : "", last, ...own].filter(Boolean).join(" · ");
 }
 
-export function lockedOf(person, people) {
-  return { role: whyRole(person, people), access: whyAccess(person, people), whole: Boolean(person.you) || person.from !== "people" };
+export function menuOf(person, people, change) {
+  const roles = whyRole(person, people) ? [] : roleItems(person.role, (role) => change({ role }));
+  const access = person.active === false ? { label: t("Restore access"), run: () => change({ active: true }) } : { label: t("Remove access"), sure: t("Confirm"), run: () => change({ active: false }) };
+  return [
+    { label: t("Role"), items: roles },
+    { items: whyAccess(person, people) ? [] : [access] },
+  ].filter((group) => group.items.length);
 }
 
-function accessButton(person, why, { sure, change, ask }) {
-  if (why) return null;
-  const label = person.active === false ? t("Restore access") : sure ? t("Confirm") : t("Remove access");
-  const press = () => (person.active === false ? change({ active: true }) : sure ? change({ active: false }) : ask());
-  return h("div.set-doing", {}, h(`button.btn${sure ? ".sure" : ".ghost"}`, { type: "button", "data-keep": `access:${person.id}`, onclick: press }, label));
+function more(person, people, change) {
+  if (!menuOf(person, people, change).length) return h("i.set-gap");
+  const button = h("button.icon-btn.us-more", { type: "button", "aria-haspopup": "dialog", "aria-expanded": "false", "aria-label": `${t("Actions")}: ${shownName(person)}`, "data-keep": `person:${person.id}` }, icon("more"));
+  button.addEventListener("click", () => toggleMenu({ anchor: button, label: t("Actions"), title: shownName(person), side: "bottom-end", groups: menuOf(person, people, change) }));
+  return button;
 }
 
-function detail(person, locked, does) {
-  const options = ROLES.map((id) => ({ id, name: roleName(id), off: Boolean(locked.role) }));
-  const roles = radios("div.us-roles", { label: t("Role of {}", shownName(person)), options, on: person.role, choose: (role) => does.change({ role }) }, (each) => [h("i"), h("span.set-two", {}, h("strong", {}, each.name), h("small", {}, roleNote(each.id)))]);
-  return h("div.set-detail", {}, locked.role ? h("p.set-quiet", {}, locked.role) : roles, accessButton(person, locked.access, does));
-}
-
-function personRow(person, people, { on, below, open, ...does }) {
-  const locked = lockedOf(person, people);
-  const inside = [
+function personRow(person, people, { below, squads, change }) {
+  const why = person.you ? "" : whyRole(person, people);
+  const line = h(
+    "div.set-line",
+    {},
     face(person),
-    h("span.set-two", {}, h("strong", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null), h("small", {}, noteOf(person, does.squads))),
-    h("span.set-who", {}, person.role ? roleName(person.role) : ""),
-  ];
-  const line = locked.whole ? h("div.set-line", { "data-tip": person.you ? null : locked.role, "data-side": "top" }, inside, h("i.set-gap")) : h("button.set-line.set-open", { type: "button", "aria-expanded": String(on), "data-keep": `person:${person.id}`, onclick: open }, inside, icon("down"));
-  return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, line, below, on && !locked.whole ? detail(person, locked, does) : null);
+    h("span.set-two", {}, h("strong", {}, shownName(person), person.you ? h("span.set-badge", {}, t("You")) : null), h("small", {}, noteOf(person, squads))),
+    h("span.set-who", { "data-tip": why || null, "data-side": "top" }, person.role ? roleName(person.role) : ""),
+    more(person, people, change),
+  );
+  return h(`li.set-item.us-row${person.active === false ? ".off" : ""}`, {}, line, below);
 }
 
 export function mountPeople(box, { api, ask, toast, back, known }) {
   let people = [];
   let line = null;
   let rows = [];
-  let opened = "";
-  let sure = "";
-  let timer = 0;
   const invited = unseen();
   const came = new Map();
   const saved = savedMark();
@@ -130,34 +127,11 @@ export function mountPeople(box, { api, ask, toast, back, known }) {
     return row;
   }
 
-  function confirm(person) {
-    clearTimeout(timer);
-    sure = person.id;
-    timer = setTimeout(() => ((sure = ""), paint()), SURE);
-    paint();
-  }
-
-  const folds = (id) => [...list.querySelectorAll("[data-keep]")].find((each) => each.dataset.keep === `person:${id}`)?.parentNode.querySelector(".set-detail");
-
-  async function turned(id) {
-    const shuts = opened === id;
-    const going = opened ? unfolding(folds(opened), false) : null;
-    if (going) await going;
-    opened = shuts ? "" : id;
-    sure = "";
-    paint();
-    if (!shuts) unfolding(folds(id));
-  }
-
   function rowOf(person) {
     const hidden = () => (line || add).focus({ preventScroll: true });
     const row = personRow(person, people, {
       squads: known?.squads(),
-      on: opened === person.id,
-      sure: sure === person.id,
       below: passwordRow(person.id, { toast, hidden }),
-      open: () => turned(person.id),
-      ask: () => confirm(person),
       change: (wanted) => change(person, wanted),
     });
     return entering(person, row);
@@ -179,11 +153,11 @@ export function mountPeople(box, { api, ask, toast, back, known }) {
   }
 
   async function change(person, wanted) {
-    sure = "";
     const told = await ask("PUT", "/api/people", { name: person.id, ...wanted });
     if (!told) return paint();
     heard(told);
-    saved.say();
+    if (wanted.active === undefined) saved.say();
+    else toast(wanted.active ? t("{} can enter again", shownName(person)) : t("{} has no access", shownName(person)));
     if (document.activeElement === document.body) list.querySelector(`[data-keep="person:${CSS.escape(person.id)}"]`)?.focus({ preventScroll: true });
   }
 
@@ -194,5 +168,4 @@ export function mountPeople(box, { api, ask, toast, back, known }) {
   }
 
   load();
-  return { destroy: () => clearTimeout(timer) };
 }

@@ -197,7 +197,7 @@ impl Flow {
             card.say("state", if waits { "waiting" } else { "running" });
         });
         if let Some(instead) = given.instead {
-            self.say(id, (&instead, Vec::new()), card.text("effort"));
+            self.say(id, (&instead, Vec::new()), (card.text("effort"), ""));
         }
         Ok(())
     }

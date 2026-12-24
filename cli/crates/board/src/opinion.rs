@@ -19,7 +19,7 @@ use crate::risk;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks;
 use crate::threads::changed;
-use crate::value::{cut, figure, holds, object, string, text, within};
+use crate::value::{cut, figure, holds, object, set, string, text, within};
 use encoding::sha256::sha256_hex;
 use json::Value;
 
@@ -133,7 +133,7 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
 }
 
 fn finished(reading: &Reading, found: checked::Checked, (cost, plan): (f64, &str)) -> Value {
-    object(vec![
+    let mut opinion = object(vec![
         (risk::FIELD, risk::judged(found.risk.as_ref(), plan)),
         ("id", string(&reading.id)),
         ("state", string("done")),
@@ -144,7 +144,11 @@ fn finished(reading: &Reading, found: checked::Checked, (cost, plan): (f64, &str
         ("print", string(print(&reading.diff))),
         ("left", figure(found.left as u64)),
         ("findings", Value::Array(found.findings)),
-    ])
+    ]);
+    if !found.dropped.is_empty() {
+        set(&mut opinion, "dropped", Value::Array(found.dropped));
+    }
+    opinion
 }
 
 impl Flow {

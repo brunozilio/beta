@@ -174,20 +174,14 @@ impl Board {
         self.flow
             .store
             .change(call.id, |card| card.set(FIXING, marked));
+        let waiting = Waiting::of(words, card.text("effort"), call.person);
         if self.flow.runner.running(call.id) || (card.is("state", "waiting") && !sent_back) {
-            let waiting = Waiting {
-                text: words.to_string(),
-                images: Vec::new(),
-                effort: card.text("effort").to_string(),
-                by: call.person.clone(),
-            };
             if let Err(why) = self.flow.enqueue(call.id, &waiting) {
                 self.flow.mended(call.id);
                 return Err(refuse(400, &why));
             }
         } else {
-            let effort = card.text("effort");
-            self.flow.heard(call.id, (words, Vec::new()), effort);
+            self.flow.heard(call.id, waiting);
         }
         self.after(call, Ok(()))
     }

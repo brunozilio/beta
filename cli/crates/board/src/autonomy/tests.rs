@@ -2,6 +2,7 @@ use super::{FIXES, MERGES, OFF, TRIES, level, merges, passes, tries};
 use crate::card::{Card, item, spoken};
 use crate::opinion::print;
 use crate::projects::Project;
+use crate::queue::Waiting;
 use crate::testing::{Folk, Scratch, environment, parsed, repository};
 use crate::trouble::{CHECKS, CONFLICT, noticed};
 use crate::value::{list, set, string, text, within};
@@ -610,7 +611,8 @@ fn a_message_sent_while_the_merge_is_checked_goes_to_the_agent_and_nothing_is_me
     let bench = bench("alone-spoken", MERGES, LOW);
     bench.held_at_the_method();
     let flow = &bench.board.flow;
-    flow.heard(ID, ("Rename the label first", Vec::new()), "");
+    let said = Waiting::of("Rename the label first", "", &crate::Person::server());
+    flow.heard(ID, said);
     assert!(bench.card().is("state", "idle") && crate::lanes::queued(&bench.card()));
     waited(|| {
         let log = bench.folder.0.join("agent.log");

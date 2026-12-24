@@ -7,6 +7,7 @@ Branch {} from {} in {}	Branche {} depuis {} dans {}
 Branch {} from {}, in a new folder	Branche {} depuis {}, dans un nouveau dossier
 is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	n'est pas une action qu'un agent peut utiliser ici ; omettez tool pour lister celles qu'il peut, et demandez à la personne de faire le reste sur le tableau
 nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	personne ayant encore accès n'a demandé ce tour, le tableau ne lui dit donc rien ; la personne peut envoyer un message à la tâche et redemander
+the branch {} has changes on GitHub that conflict with this task's; ask the agent to merge them	la branche {} a sur GitHub des changements en conflit avec ceux de cette tâche ; demandez à l'agent de les fusionner
 this is the task you are working on; the person changes it on the board	c'est la tâche sur laquelle vous travaillez ; la personne la modifie sur le tableau
 choose a limit from 1 to {}, or 0 for none	choisissez une limite de 1 à {}, ou 0 pour aucune
 choose which limit to change: planning or working	choisissez la limite à changer : planning ou working
@@ -130,7 +131,7 @@ a squad holds at most {} members	une squad compte au plus {} membres
 change either the role or whether the access is active	changez soit le rôle, soit l'activation de l'accès
 choose viewer, approver, operator or admin	choisissez viewer, approver, operator ou admin
 nobody by that name has access here	personne de ce nom n'a accès ici
-people who sign in with the company account get their role and access from its groups; change them there	les personnes qui se connectent avec le compte de l'entreprise reçoivent leur rôle et leur accès de ses groupes ; changez-les là-bas
+people who sign in with the company account get their role from its groups; change it there	les personnes qui se connectent avec le compte de l'entreprise reçoivent leur rôle de ses groupes ; changez-le là-bas
 the owner enters with this computer's key and cannot be changed here	le propriétaire entre avec la clé de cet ordinateur et ne peut pas être changé ici
 write the person's name, up to 64 characters	écrivez le nom de la personne, 64 caractères au plus
 you cannot change your own access; ask another administrator	vous ne pouvez pas changer votre propre accès ; demandez à un autre administrateur
@@ -318,3 +319,4 @@ choose a limit from 1 to {}	choisissez une limite de 1 à {}
 that worker is no longer connected	ce worker n'est plus connecté
 that worker is no longer connected; choose another	ce worker n'est plus connecté ; choisissez-en un autre
 choose which queue to pause: planning or working	choisissez la file à mettre en pause : planning ou working
+name the message with letters, digits and hyphens	nommez le message avec des lettres, des chiffres et des tirets

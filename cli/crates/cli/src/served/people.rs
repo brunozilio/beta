@@ -1,15 +1,20 @@
 use access::{Member, People, Profile, Role};
 use remote::people;
 use std::path::{Path, PathBuf};
+use web::Door;
+
+const SIGNED: &str = "sso:";
 
 pub struct Roll {
     pub home: PathBuf,
+    pub door: Door,
 }
 
 impl Roll {
-    pub fn at(home: &Path) -> Roll {
+    pub fn at(home: &Path, door: Door) -> Roll {
         Roll {
             home: home.to_path_buf(),
+            door,
         }
     }
 }
@@ -34,7 +39,18 @@ impl People for Roll {
     }
 
     fn admit(&self, name: &str, active: bool) -> Result<(), String> {
-        people::admit(&self.home, name, active)
+        match name.starts_with(SIGNED) {
+            true => people::barred::admit(&self.home, name, active)?,
+            false => people::admit(&self.home, name, active)?,
+        }
+        if !active {
+            self.door.close(name);
+        }
+        Ok(())
+    }
+
+    fn barred(&self) -> Vec<String> {
+        people::barred::all(&self.home)
     }
 
     fn invite(&self, name: &str, role: Role) -> Result<String, String> {

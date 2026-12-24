@@ -138,7 +138,7 @@ export function receipt(card, found, { open, elapsed = SEALING, toggle }) {
 export function covered(nodes, found, open) {
   if (open) return nodes;
   const notes = new Set(found.notes.map((id) => `${id}:0`));
-  const left = nodes.filter((node) => notes.has(node.dataset.item));
+  const left = nodes.filter((node) => notes.has(node.dataset.item) || "unsent" in node.dataset);
   left[0]?.classList.remove("joined");
   left.at(-1)?.classList.remove("links");
   return left;

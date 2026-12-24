@@ -10,7 +10,7 @@ use crate::machine::Programs;
 use crate::opinion::{cleared, print};
 use crate::owing::{READING, owe};
 use crate::pulls;
-use crate::reviewing::{DONE, FAILED, MOVED, PRINT, SEEN, gated, opens, tell, told};
+use crate::reviewing::{DONE, FAILED, MOVED, PRINT, SEEN, fails, gated, opens, tell, told, woken};
 use crate::reviving::LAP;
 use crate::stays::had;
 use crate::tasks::{self, home_of, path_of, trees_of};
@@ -147,7 +147,7 @@ impl Flow {
             card.set("pull", first);
             card.say("column", "review");
             opens(card);
-            tell(card, FAILED, if missing { MISSING } else { "" });
+            fails(card, if missing { MISSING } else { "" });
             issuing::due(card, Stage::Reviewed, Some(&words));
             found.into_iter().for_each(|(told, _)| card.push(told));
         });
@@ -182,7 +182,7 @@ impl Flow {
         self.store.change(id, |card| {
             card.say("column", "review");
             opens(card);
-            tell(card, FAILED, "");
+            fails(card, "");
             owe(card, READING, object(Vec::new()));
             if begins {
                 issuing::due(card, Stage::Reviewed, None);
@@ -205,17 +205,18 @@ impl Flow {
         }
         let done = self.delivery.deliver(self, id, &built(&card));
         if done.as_ref().is_err_and(|why| why == MOVED) {
-            self.store
-                .changed((id, false), |card| owe(card, READING, object(Vec::new())));
+            self.store.changed((id, false), |card| {
+                woken(card);
+                owe(card, READING, object(Vec::new()));
+            });
             return Ok(());
         }
-        self.store.change(id, |card| {
-            let why = match &done {
-                Err(why) => why,
-                Ok(()) if reviews(card) => UNOPENED,
-                Ok(()) => "",
-            };
-            tell(card, FAILED, &cut(why, WHY));
+        self.store.change(id, |card| match &done {
+            Err(why) => {
+                woken(card);
+                tell(card, FAILED, &cut(why, WHY));
+            }
+            Ok(()) => fails(card, if reviews(card) { UNOPENED } else { "" }),
         });
         done
     }

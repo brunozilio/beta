@@ -149,6 +149,13 @@
 .pl-said a { min-width: 0; color: inherit; text-decoration: underline; text-decoration-color: var(--ring-strong); text-underline-offset: 3px; }
 .pl-count { margin-left: auto; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .pl-line.stop { color: var(--stop); }
+.pl-steps .pl-line { color: var(--text-3); }
+.pl-steps .pl-line.ok { color: var(--text-2); }
+.pl-steps .pl-line.ok .pl-i { color: var(--pass); }
+.pl-steps .pl-line.now { color: var(--text); }
+.pl-steps .pl-line.stop { color: var(--stop); }
+.pl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+.pl-why { margin: 2px 0 0; padding: 8px 10px; max-height: 160px; overflow: auto; border-radius: var(--radius-s); background: var(--bg-page); box-shadow: inset 0 0 0 1px var(--line); font: var(--type-small) / 1.5 var(--code); color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pl-line.pass .pl-i { color: var(--pass); }
 .pl-line.wait { color: var(--wait); }
 .pl-line.quiet { color: var(--text-3); }
