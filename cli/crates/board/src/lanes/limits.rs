@@ -14,6 +14,7 @@ pub const LANES: [&str; 2] = [PLAN, BUILD];
 pub const MOST: usize = 8;
 const KEPT: &str = "lanes.json";
 const USUAL: usize = 4;
+const PAUSED: &str = "paused";
 
 pub fn lane_of(card: &Card) -> &'static str {
     if built(card) { BUILD } else { PLAN }
@@ -30,6 +31,7 @@ pub fn placed(card: &Card) -> Option<&'static str> {
 pub struct Limits {
     plan: Option<usize>,
     build: Option<usize>,
+    pub(super) paused: bool,
 }
 
 fn read(kept: &Value, lane: &str, usual: Option<usize>) -> Option<usize> {
@@ -47,6 +49,7 @@ impl Limits {
         Limits {
             plan: read(&kept, PLAN, None),
             build: read(&kept, BUILD, Some(USUAL)),
+            paused: kept.get(PAUSED) == Some(&Value::Bool(true)),
         }
     }
 
@@ -69,7 +72,8 @@ impl Limits {
 
     pub fn save(&self, data: &Path) -> Result<(), String> {
         let each = |lane| (lane, self.value(lane));
-        let kept = object(LANES.into_iter().map(each).collect());
-        write_whole(&data.join(KEPT), &kept.to_json())
+        let mut kept: Vec<_> = LANES.into_iter().map(each).collect();
+        kept.push((PAUSED, Value::Bool(self.paused)));
+        write_whole(&data.join(KEPT), &object(kept).to_json())
     }
 }

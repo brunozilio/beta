@@ -322,6 +322,74 @@ fn a_message_queued_on_a_working_task_goes_on_in_its_own_place() {
     assert!(at(1)(&card(&board, &second)));
 }
 
+fn pause(board: &Board, on: bool) -> Value {
+    call(
+        board,
+        "PUT /api/server/queue",
+        &format!(r#"{{"paused":{on}}}"#),
+    )
+}
+
+fn paused_by(told: &Value) -> String {
+    let lanes = told.get("lanes").unwrap_or(&Value::Null);
+    text(lanes, "paused").to_string()
+}
+
+#[test]
+fn a_paused_queue_starts_nothing_until_resumed_and_what_runs_goes_on() {
+    let folder = Scratch::new("lanes-pause");
+    let waiting = {
+        let board = opened(&folder);
+        let runs = task(&board, "hold");
+        until(&board, &runs, is("running"));
+        assert_eq!(paused_by(&pause(&board, true)), "hand");
+        let waiting = task(&board, "hold later");
+        let held = until(&board, &waiting, at(1));
+        assert!(held.to_json().contains(r#""paused":true"#));
+        assert_eq!(text(&card(&board, &runs), "state"), "running");
+        board.flow.lanes.pause(true);
+        assert_eq!(paused_by(&call(&board, "GET /api/server", "")), "update");
+        board.flow.lanes.pause(false);
+        board.flow.admits();
+        until(&board, &waiting, at(1));
+        board.stop();
+        waiting
+    };
+    let board = opened(&folder);
+    assert_eq!(paused_by(&call(&board, "GET /api/state", "")), "hand");
+    until(&board, &waiting, at(1));
+    assert_eq!(paused_by(&pause(&board, false)), "");
+    until(&board, &waiting, is("running"));
+    let acts = folder.read("acts");
+    assert!(acts.contains("ana lanes pause []") && acts.contains("ana lanes resume []"));
+}
+
+#[test]
+fn a_task_moved_to_the_front_starts_first_and_only_a_queued_one_moves() {
+    let folder = Scratch::new("lanes-front");
+    let board = opened(&folder);
+    limit(&board, PLAN, 1);
+    let first = task(&board, "hold");
+    until(&board, &first, is("running"));
+    let all = ["hold a", "hold b", "hold c"].map(|title| task(&board, title));
+    until(&board, &all[2], at(3));
+    on(&board, &all[2], "front", "{}");
+    until(&board, &all[2], at(1));
+    until(&board, &all[0], at(2));
+    until(&board, &all[1], at(3));
+    on(&board, &all[2], "front", "{}");
+    until(&board, &all[2], at(1));
+    let line = format!("POST /api/cards/{first}/front");
+    let ana = who("ana", Role::Admin);
+    assert_eq!(asked(&board, &ana, (&line, "{}")).0, 409);
+    let eva = who("eva", Role::Approver);
+    let line = format!("POST /api/cards/{}/front", all[1]);
+    assert_eq!(asked(&board, &eva, (&line, "{}")).0, 403);
+    on(&board, &first, "stop", "{}");
+    until(&board, &all[2], is("running"));
+    until(&board, &all[0], at(1));
+}
+
 #[test]
 fn only_an_administrator_reads_or_changes_the_limits_and_the_change_is_noted() {
     let folder = Scratch::new("lanes-roles");
@@ -331,6 +399,8 @@ fn only_an_administrator_reads_or_changes_the_limits_and_the_change_is_noted() {
         let bia = who("bia", role);
         assert_eq!(asked(&board, &bia, ("PUT /api/server", change)).0, 403);
         assert_eq!(asked(&board, &bia, ("GET /api/server", "")).0, 403);
+        let stops = ("PUT /api/server/queue", r#"{"paused":true}"#);
+        assert_eq!(asked(&board, &bia, stops).0, 403);
     }
     let ana = who("ana", Role::Admin);
     for bad in [
@@ -345,6 +415,7 @@ fn only_an_administrator_reads_or_changes_the_limits_and_the_change_is_noted() {
             "{bad}"
         );
     }
+    assert_eq!(asked(&board, &ana, ("PUT /api/server/queue", "{}")).0, 400);
     limit(&board, BUILD, 2);
     let told = call(&board, "GET /api/server", "").to_json();
     assert!(

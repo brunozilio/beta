@@ -25,6 +25,7 @@ import { steersItself, typing } from "./rail.js";
 import { BRIEF, anchorsOf, changed, momentOf, reachOf, stagesOf } from "./stages.js";
 import { nodesByItem } from "./explored.js";
 import { retry } from "./inboxitem.js";
+import { outOfLine, toFront } from "./waitline.js";
 import { drawingKey } from "./drawing.js";
 import { draftOn, judge, planOf, planWaits } from "./planbar.js";
 import { annotated } from "./plandoc.js";
@@ -553,6 +554,9 @@ export function mountSession(root, id, pane, tools) {
     start: startOf,
     get retry() {
       return may().drive ? again : null;
+    },
+    get line() {
+      return may().drive ? { front: () => toFront(id), out: () => outOfLine(id) } : null;
     },
     lack,
     choose: () => askModel(id, again),

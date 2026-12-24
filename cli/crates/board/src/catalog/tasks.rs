@@ -93,6 +93,13 @@ pub const ALL: &[Action] = &[
         &[TASK],
     ),
     tool(
+        "POST /api/cards/:id/front",
+        "move_task_to_front",
+        WORKS,
+        "Move a task that waits in the queue to the front of it.",
+        &[TASK],
+    ),
+    tool(
         "POST /api/cards/:id/move",
         "move_task",
         WORKS,

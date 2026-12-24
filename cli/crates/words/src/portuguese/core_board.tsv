@@ -298,3 +298,5 @@ the audit filter `by` is people or agents	o filtro `by` da auditoria é people o
 search for {} to {} characters	busque de {} a {} caracteres
 write the month's limit in whole dollars, up to 1,000,000	escreva o limite do mês em dólares inteiros, até 1.000.000
 that squad no longer exists; reload the page	essa squad não existe mais; recarregue a página
+say whether the queue is paused: true or false	diga se a fila está pausada: true ou false
+this task is not in the queue	esta tarefa não está na fila

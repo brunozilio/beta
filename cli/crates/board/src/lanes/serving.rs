@@ -1,10 +1,11 @@
-use super::{LANES, MOST};
+use super::{LANES, Limits, MOST};
 use crate::board::Board;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::value::{object, text, whole};
 use json::Value;
 
 const UNSAID: &str = "say whether tasks resume by themselves: true or false";
+const UNPAUSED: &str = "say whether the queue is paused: true or false";
 const UNKNOWN: &str = "choose which limit to change: planning or working";
 
 fn asked(body: &Value) -> Result<(&'static str, Option<usize>), String> {
@@ -19,10 +20,21 @@ fn asked(body: &Value) -> Result<(&'static str, Option<usize>), String> {
 impl Board {
     fn limited(&self, body: &Value) -> Result<(), Refused> {
         let (lane, limit) = asked(body).map_err(|why| refuse(400, &why))?;
+        self.keeps(|limits| limits.set(lane, limit))
+    }
+
+    fn paused(&self, body: &Value) -> Result<(), Refused> {
+        let Some(Value::Bool(on)) = body.get("paused") else {
+            return Err(refuse(400, UNPAUSED));
+        };
+        self.keeps(|limits| limits.paused = *on)
+    }
+
+    fn keeps(&self, change: impl FnOnce(&mut Limits)) -> Result<(), Refused> {
         let lanes = &self.flow.lanes;
         let mut held = lanes.held();
         let mut limits = held.limits;
-        limits.set(lane, limit);
+        change(&mut limits);
         limits.save(&lanes.data)?;
         held.limits = limits;
         drop(held);
@@ -36,6 +48,7 @@ impl Board {
                 return self.update_call(call);
             }
             "PUT /api/server" => self.limited(&call.body)?,
+            "PUT /api/server/queue" => self.paused(&call.body)?,
             "PUT /api/server/restart" => {
                 let Some(Value::Bool(on)) = call.body.get("resume") else {
                     return Err(refuse(400, UNSAID));

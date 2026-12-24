@@ -14,7 +14,7 @@ pub type Noted = Arc<dyn Fn(&Person, &str, &[(&str, &str)]) + Send + Sync>;
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
 const CHANGED: [&str; 5] = ["title", "model", "effort", "tiers", "priority"];
-const PLAIN: [(&str, &str); 31] = [
+const PLAIN: [(&str, &str); 32] = [
     ("POST /api/server/update", "update start"),
     ("POST /api/server/update/now", "update hurry"),
     ("DELETE /api/server/update", "update cancel"),
@@ -37,6 +37,7 @@ const PLAIN: [(&str, &str); 31] = [
     ("DELETE /api/projects/:id", "project remove"),
     ("DELETE /api/cards/:id", "task remove"),
     ("POST /api/cards/:id/start", "task start"),
+    ("POST /api/cards/:id/front", "task front"),
     ("POST /api/cards/:id/deliver", "task deliver"),
     ("POST /api/cards/:id/fix", "task fix"),
     ("DELETE /api/cards/:id/job", "job stop"),
@@ -133,6 +134,10 @@ fn server(call: &Call) -> Act {
             let on = if on { "on" } else { "off" };
             act("resume change", vec![("resume", on.to_string())])
         }
+        "PUT /api/server/queue" => match call.body.get("paused") {
+            Some(Value::Bool(true)) => act("lanes pause", Vec::new()),
+            _ => act("lanes resume", Vec::new()),
+        },
         "PUT /api/server/version" => {
             let on = if holds(call.body.get("on")) {
                 "on"

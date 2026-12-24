@@ -66,25 +66,22 @@ Esc	Esc
 Extra high	Muy alto
 Failed|state	Falló
 Fewer tasks	Menos tareas
-From 3 to 5 am	De 3 a 5 h
+From 3 to 5 am	Entre las 3 y las 5
 In the queue	En la cola
 In the queue, #{}	En la cola, n.º {}
 Memory|server	Memoria
 Memory could not be read	No se pudo leer la memoria
 More tasks	Más tareas
 No limit	Sin límite
-No tasks	Sin tareas
 of {}	de {}
 of {} cores	de {} núcleos
 Other services	Otros servicios
-Overnight	De madrugada
 Processor	Procesador
 Processor could not be read	No se pudo leer el procesador
 Resume tasks by itself	Retomar tareas por sí solo
 Resumed, working	Retomada, trabajando
 Resumes at {}	Se retoma a las {}
 started an update	inició una actualización
-Tasks at the same time	Tareas al mismo tiempo
 The server has not come back yet.	El servidor aún no ha vuelto.
 Nothing can change until the update ends.	Nada puede cambiar hasta que termine la actualización.
 Update by itself	Actualizar solo
@@ -1144,3 +1141,38 @@ Who used it	Quién lo usó
 Usage limit	Límite de uso
 per month	al mes
 Nobody	Nadie
+Waiting for the queue	Espera la cola
+#{} in the queue	{}.ª en la cola
+Queue paused by the update	Cola en pausa por la actualización
+Queue paused	Cola en pausa
+Waiting for room: {} of {} in use	Espera un lugar: {} de {} en uso
+{} now, back to {} once one finishes	{} ahora, vuelve a {} cuando termine una
+{} now, back to {} once some finish	{} ahora, vuelve a {} cuando terminen algunas
+Moved to the front of the queue	Pasó al frente de la cola
+Taken out of the queue	Salió de la cola
+Take out of the queue	Sacar de la cola
+Resume the queue	Reanudar la cola
+Pause the queue	Pausar la cola
+Resume	Reanudar
+Running|queue	En marcha
+Paused|queue	En pausa
+The next one starts when there is room	La siguiente empieza cuando haya lugar
+Paused by the update	En pausa por la actualización
+It resumes by itself after the update	Se reanuda sola después de la actualización
+Move to front	Pasar al frente
+No tasks waiting	Ninguna tarea en espera
+Queue|page	Cola
+State	Estado
+At the same time	Al mismo tiempo
+Waiting|queue	En espera
+When nothing runs	Cuando nada corra
+{} task is running	{} tarea está en marcha
+{} tasks are running	{} tareas están en marcha
+Nothing is running	Nada está en marcha
+Nobody changes anything until then; the queue pauses.	Nadie cambia nada hasta entonces; la cola se pausa.
+Nobody changes anything while it updates.	Nadie cambia nada mientras se actualiza.
+Wait and update	Esperar y actualizar
+paused the queue	pausó la cola
+resumed the queue	reanudó la cola
+moved to the front of the queue	pasó al frente de la cola
+Only what already runs goes on	Solo sigue lo que ya está en marcha

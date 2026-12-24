@@ -1,5 +1,5 @@
-import { placeSaid, queued } from "./lanes.js";
-import { ago, h, split, relative } from "./dom.js";
+import { frontable, placeSaid, queued } from "./lanes.js";
+import { ago, h, icon, split, relative } from "./dom.js";
 import { made as makes } from "./made.js";
 import { markdown, languageOf } from "./md.js";
 import { jobOf } from "./apart.js";
@@ -616,11 +616,21 @@ export function timeline(card, ctx) {
   if (main) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
   if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
   if (held) nodes.push(waitingRow(held));
-  if (main && queued(card)) nodes.push(step(row({ mark: "wait", lead: placeSaid(card) })));
+  if (main && queued(card)) nodes.push(step(row({ mark: "wait", lead: placeSaid(card) }), inLine(card, ctx.line)));
   const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";
   if (live && !pondering && !isLive(nodes.at(-1))) nodes.push(workingNow(card, ctx));
   ctx.kept?.finish();
   return entering(card, joined(nodes));
+}
+
+function inLine(card, line) {
+  if (!line) return null;
+  return h(
+    "div.actions.tl-line-acts",
+    {},
+    frontable(card) ? h("button.btn", { type: "button", onclick: line.front }, icon("arrowUp"), t("Move to front")) : null,
+    h("button.btn.ghost", { type: "button", onclick: line.out }, t("Take out of the queue")),
+  );
 }
 
 function waitingRow(held) {
