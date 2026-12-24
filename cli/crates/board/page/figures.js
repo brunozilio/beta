@@ -28,6 +28,14 @@ export function clockOf(at, now = new Date()) {
   return new Intl.DateTimeFormat(language(), today ? { timeStyle: "short" } : { day: "numeric", month: "short" }).format(when);
 }
 
+export function untilOf(at, now = new Date()) {
+  const when = new Date(at);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  if (when.toDateString() === now.toDateString()) return hourOf(at);
+  if (when.toDateString() === tomorrow.toDateString()) return `${new Intl.RelativeTimeFormat(language(), { numeric: "auto" }).format(1, "day")}, ${hourOf(at)}`;
+  return new Intl.DateTimeFormat(language(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(when);
+}
+
 export function detailsOf(line) {
   return Object.entries(line)
     .filter(([name]) => !OWN.has(name))

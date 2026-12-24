@@ -418,13 +418,12 @@ Changes ready	Änderungen bereit
 Inbox	Posteingang
 Inbox, {} waiting	Posteingang, {} offen
 Open task	Aufgabe öffnen
-Plan approved	Plan genehmigt
-Plan settled	Plan erledigt
 Resize the inbox	Posteingang anpassen
 Retry	Erneut versuchen
 Reviewed	Geprüft
-Running again	Läuft wieder
 Snooze	Zurückstellen
+{} snoozed|one	{} zurückgestellt
+{} snoozed	{} zurückgestellt
 Snoozed until {}	Zurückgestellt bis {}
 Unread	Ungelesen
 Paste the token	Token einfügen
