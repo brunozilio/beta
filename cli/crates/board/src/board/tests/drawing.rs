@@ -205,6 +205,17 @@ fn a_drawing_picked_whole_before_its_question_comes_answers_it_at_once() {
     board.stop();
 }
 
+fn both_ended(board: &Board, id: &str) -> Value {
+    let card = until(board, id, |card| text(card, "planState") == "pending");
+    let items = list(&card, "items").iter();
+    let drawings = items.filter(|item| text(item, "name") == "DrawScreen");
+    let ended: Vec<(&str, &str)> = drawings
+        .map(|item| (text(item, "call"), text(item, "status")))
+        .collect();
+    assert_eq!(ended, [("d1", "done"), ("d2", "done")]);
+    card
+}
+
 #[test]
 fn an_option_changed_in_a_decision_the_agent_had_settled_goes_with_the_answer() {
     for title in ["redrawn early", "redrawn late"] {
@@ -232,7 +243,7 @@ fn an_option_changed_in_a_decision_the_agent_had_settled_goes_with_the_answer() 
         }
         folder.write("log.go", "");
         replied(&folder, &[(5, r#"[["Tabs"],["List","Table"]]"#)]);
-        let card = until(&board, &id, |card| text(card, "planState") == "pending");
+        let card = both_ended(&board, &id);
         let input = last(&card).unwrap().get("input").cloned().unwrap();
         assert_eq!(input.get("picks").unwrap().to_json(), "[1,0]");
         board.stop();
@@ -260,6 +271,7 @@ fn a_drawing_left_without_an_answer_tells_the_agent_of_no_option_changed_in_it()
         let route = format!("POST /api/cards/{id}/answer");
         assert_eq!(call_of_nobody(&board, &operator(), (&route, body)).0, 200);
         replied(&folder, &[(5, "[[]]")]);
+        both_ended(&board, &id);
         board.stop();
     }
 }
