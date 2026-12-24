@@ -22,6 +22,9 @@ use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 mod landing;
+mod telling;
+
+pub use telling::forgets;
 
 pub const FIELD: &str = "autonomy";
 pub const MERGES: &str = "merge";

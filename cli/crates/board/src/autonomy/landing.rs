@@ -1,5 +1,5 @@
-use super::{FAIL, MERGES, PULL, fits, merges, named, noted, passes, tried};
-use crate::acts::MERGE;
+use super::telling::name;
+use super::{MERGES, fits, merges, named, passes, tried};
 use crate::card::Card;
 use crate::due::merging;
 use crate::flow::Flow;
@@ -10,7 +10,6 @@ use crate::merging::{Merged, Open, confirmed, every, merge};
 use crate::opinion::print;
 use crate::owing::{READING, owe};
 use crate::reviewing::{PRINT, told};
-use crate::risk;
 use crate::routes::Refused;
 use crate::syncing;
 use crate::tasks::{self, home_of, path_of, trees_of};
@@ -21,6 +20,11 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 type Known<'a> = Option<(&'a Open, &'a Value)>;
+
+struct Portrait {
+    all: Vec<Open>,
+    read: Vec<String>,
+}
 
 enum Held {
     Moved,
@@ -64,53 +68,12 @@ impl Flow {
         });
     }
 
-    fn tells_failed(&self, id: &str, each: &Open, why: &str) {
-        let words = format!("The merge waits for you, it failed on its own: {why}");
-        let note = noted((FAIL, &words), MERGES, &[name(each)]);
-        self.store.change(id, |card| card.push(note));
-    }
-
-    fn tells_found(&self, id: &str, each: &Open) {
-        let (_, number) = each.place();
-        let words = format!(
-            "Pull request #{number} is already merged; the server's own try was not confirmed"
-        );
-        self.tells_pull(id, each, &words);
-    }
-
-    fn tells_taken(&self, id: &str, each: &Open) {
-        let (_, number) = each.place();
-        let words =
-            format!("GitHub took pull request #{number} to merge, but did not confirm it yet");
-        self.tells_pull(id, each, &words);
-    }
-
-    fn tells_pull(&self, id: &str, each: &Open, words: &str) {
-        let note = noted((PULL, words), MERGES, &[name(each)]);
-        self.store.change(id, |card| card.push(note));
-        self.delivery.following.soon(id);
-    }
-
-    fn tells_merged(&self, id: &str, each: &Open, method: &str) {
-        let line = self.store.get(id).map(|card| risk::told(&card).to_string());
-        let line = line.unwrap_or_default();
-        let fields = [
-            ("method", method),
-            ("pull", text(each.seen(), "url")),
-            ("risk", &line),
-        ];
-        self.did(id, MERGE, &fields);
-        let (_, number) = each.place();
-        let words =
-            format!("Pull request #{number} merged without a review, the risk is low: {line}");
-        self.tells_pull(id, each, &words);
-    }
-
     fn lands(&self, id: &str) -> Result<(), Held> {
         let card = self.card(id)?;
         let programs = self.programs_for(&card)?;
         let usual = methods(&programs, &card).ok_or(Held::Waits)?;
-        let all = self.portrait(id, &programs, None)?;
+        let portrait = self.portrait(id, &programs, None)?;
+        let all = &portrait.all;
         let open: Vec<&Open> = all.iter().filter(|each| each.waits()).collect();
         let methods = open.iter().map(|each| usual.get(each.place().0).copied());
         let methods: Vec<&str> = methods.collect::<Option<_>>().ok_or(Held::Waits)?;
@@ -118,12 +81,16 @@ impl Flow {
             let still = |known: Known| match at {
                 0 => {
                     let now = self.portrait(id, &programs, known);
-                    now.is_ok_and(|now| names(&now) == names(&all))
+                    now.is_ok_and(|now| names(&now.all) == names(all))
                 }
                 _ => {
-                    let mut left = open.iter().skip(at);
-                    left.all(|each| stands(&programs, each, known))
-                        && self.card(id).is_ok_and(|card| sent(&programs, &card, &all))
+                    let left = &open[at..];
+                    let same = |card: Card| {
+                        self.unmoved(&programs, &card, (&portrait, left))
+                            && sent(&programs, &card, all)
+                    };
+                    left.iter().all(|each| stands(&programs, each, known))
+                        && self.card(id).is_ok_and(same)
                         && self.allows(id)
                 }
             };
@@ -132,12 +99,14 @@ impl Flow {
             }
             let again =
                 |seen: Option<&Value>| Ok(seen.is_some_and(|seen| still(Some((each, seen)))));
-            match merge(&programs, (each, method), again) {
-                Ok(Merged::Taken) if confirmed(&programs, each) => {
-                    self.tells_merged(id, each, method);
-                }
+            let merged = merge(&programs, (each, method), again).map(|merged| match merged {
+                Merged::Taken => confirmed(&programs, each),
+                other => other,
+            });
+            match merged {
+                Ok(Merged::Here) => self.tells_merged(id, each, method),
                 Ok(Merged::Taken) => {
-                    self.tells_taken(id, each);
+                    self.tells_taken(id, each, method);
                     return Err(Held::Waits);
                 }
                 Ok(Merged::Found) => self.tells_found(id, each),
@@ -154,32 +123,58 @@ impl Flow {
         Ok(())
     }
 
-    fn portrait(&self, id: &str, programs: &Programs, known: Known) -> Result<Vec<Open>, Held> {
+    fn unmoved(
+        &self,
+        programs: &Programs,
+        card: &Card,
+        (portrait, left): (&Portrait, &[&Open]),
+    ) -> bool {
+        let trees = trees_of(card);
+        let same = |(tree, read): (&Value, &String)| {
+            let Some(each) = left.iter().find(|each| holds(tree, each)) else {
+                return true;
+            };
+            let head = Some(text(each.seen(), "head"));
+            rebased(programs, tree)
+                && tasks::changes_of(&self.programs, card, (tree, head)).as_ref() == Some(read)
+        };
+        trees.len() == portrait.read.len() && trees.iter().zip(&portrait.read).all(same)
+    }
+
+    fn portrait(&self, id: &str, programs: &Programs, known: Known) -> Result<Portrait, Held> {
         let card = self.card(id)?;
         let look = |home: &Path, number: &str| looked(programs, (home, number), known);
         let all = every(&card, look)?.into_iter().map(Open::pinned);
         let all: Vec<Open> = all.collect::<Option<_>>().ok_or(Held::Waits)?;
-        let mut open = all.iter().filter(|each| each.waits());
+        let mut left = all.iter().filter(|each| each.waits());
         let waiting = names(&all);
         let based = |each: &Open| text(each.seen(), "base") == each.base();
         if !all.iter().all(based) || tried(&card, &waiting) {
             return Err(Held::Waits);
         }
-        if !open.all(|each| fine(programs, each, each.seen())) {
+        if !left.all(|each| fine(programs, each, each.seen())) {
             return Err(Held::Waits);
         }
         let trees = trees_of(&card);
-        let based = trees.iter().all(|tree| rebased(programs, tree, &all));
+        let waits = |tree: &&Value| latest(tree, &all).is_some_and(open);
+        let based = trees
+            .iter()
+            .filter(waits)
+            .all(|tree| rebased(programs, tree));
         if !based || !sent(programs, &card, &all) {
             return Err(Held::Waits);
         }
-        let head = |tree: &Value| latest(tree, &all).map(|pull| text(pull, "head").to_string());
-        let diff = tasks::all_changes(&self.programs, &card, head).ok_or(Held::Waits)?;
-        if print(&diff) != told(&card, PRINT) {
+        let changes = |tree: &Value| {
+            let head = latest(tree, &all).map(|pull| text(pull, "head"));
+            tasks::changes_of(&self.programs, &card, (tree, head))
+        };
+        let read: Option<Vec<String>> = trees.iter().map(changes).collect();
+        let read = read.ok_or(Held::Waits)?;
+        if print(&read.concat()) != told(&card, PRINT) {
             return Err(Held::Moved);
         }
         let ready = !waiting.is_empty() && self.allows(id);
-        ready.then_some(all).ok_or(Held::Waits)
+        ready.then_some(Portrait { all, read }).ok_or(Held::Waits)
     }
 
     fn allows(&self, id: &str) -> bool {
@@ -198,10 +193,6 @@ fn methods(programs: &Programs, card: &Card) -> Option<HashMap<PathBuf, &'static
         github::usual_method(programs, &home).map(|method| (home, method))
     };
     waiting.map(method).collect()
-}
-
-fn name(each: &Open) -> String {
-    named(each.place(), each.seen())
 }
 
 fn names(all: &[Open]) -> Vec<String> {
@@ -233,14 +224,17 @@ fn sent(programs: &Programs, card: &Card, all: &[Open]) -> bool {
 
 fn latest<'a>(tree: &'a Value, all: &'a [Open]) -> Option<&'a Value> {
     let pull = tree.get("pull").filter(|pull| **pull != Value::Null)?;
-    let (home, number) = (home_of(tree), said(pull.get("number")));
-    let same = |each: &&Open| each.place() == (home.as_path(), number.as_str());
-    Some(all.iter().find(same).map_or(pull, Open::seen))
+    let seen = all.iter().find(|each| holds(tree, each));
+    Some(seen.map_or(pull, Open::seen))
 }
 
-fn rebased(programs: &Programs, tree: &Value, all: &[Open]) -> bool {
-    let waits = latest(tree, all).is_some_and(open);
-    let theirs = waits && text(tree, "base").starts_with("origin/");
+fn holds(tree: &Value, each: &Open) -> bool {
+    let number = said(tree.get("pull").and_then(|pull| pull.get("number")));
+    each.place() == (home_of(tree).as_path(), number.as_str())
+}
+
+fn rebased(programs: &Programs, tree: &Value) -> bool {
+    let theirs = text(tree, "base").starts_with("origin/");
     !theirs || syncing::fetch(programs, &path_of(tree), target(tree)).is_ok()
 }
 

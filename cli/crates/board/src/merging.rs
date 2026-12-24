@@ -1,3 +1,4 @@
+use crate::autonomy::forgets;
 use crate::board::Board;
 use crate::card::Card;
 use crate::due::merging;
@@ -25,6 +26,7 @@ const PASSING: [&str; 5] = [
 ];
 
 pub(crate) enum Merged {
+    Here,
     Taken,
     Found,
     Other,
@@ -66,6 +68,13 @@ impl Open {
 
     pub(crate) fn unopposed(&self, programs: &Programs) -> bool {
         github::unopposed(programs, &self.path, text(&self.seen, "url"))
+    }
+
+    fn landed(&self, seen: &Value) -> Option<Merged> {
+        let read = text(seen, "head") == self.head && text(seen, "base") == self.base;
+        let same = self.head.is_empty() || read;
+        let merged = text(seen, "state") == "MERGED";
+        merged.then_some(if same { Merged::Found } else { Merged::Other })
     }
 
     fn allows(&self, seen: Option<&Value>) -> Result<bool, Refused> {
@@ -184,11 +193,8 @@ pub(crate) fn merge(
             thread::sleep(pause);
         }
         let seen = open.look(programs);
-        let said = |name: &str| seen.as_ref().map_or("", |seen| text(seen, name));
-        if said("state") == "MERGED" {
-            let read = said("head") == open.head && said("base") == open.base;
-            let same = open.head.is_empty() || read;
-            return Ok(if same { Merged::Found } else { Merged::Other });
+        if let Some(merged) = seen.as_ref().and_then(|seen| open.landed(seen)) {
+            return Ok(merged);
         }
         if !passing {
             return Err(conflict(format!(
@@ -204,16 +210,17 @@ pub(crate) fn merge(
     }
 }
 
-pub(crate) fn confirmed(programs: &Programs, open: &Open) -> bool {
-    let merged = || {
-        let seen = open.look(programs);
-        seen.is_some_and(|seen| text(&seen, "state") == "MERGED")
-    };
+pub(crate) fn confirmed(programs: &Programs, open: &Open) -> Merged {
+    let merged = || open.look(programs).and_then(|seen| open.landed(&seen));
     let later = |pause: Duration| {
         thread::sleep(pause);
         merged()
     };
-    merged() || PAUSES.into_iter().any(later)
+    match merged().or_else(|| PAUSES.into_iter().find_map(later)) {
+        Some(Merged::Found) => Merged::Here,
+        Some(other) => other,
+        None => Merged::Taken,
+    }
 }
 
 impl Board {
@@ -223,7 +230,10 @@ impl Board {
         let method = method_of(&call.body).ok_or_else(|| refuse(400, why))?;
         let flow = &self.flow;
         let claim = flow.store.changed((call.id, false), |card| {
-            free(card).map(|()| merging(card).map(|which| (which, card.clone())))
+            free(card).map(|()| {
+                forgets(card);
+                merging(card).map(|which| (which, card.clone()))
+            })
         });
         let claim = claim.transpose()?.flatten();
         let (which, card) = claim.ok_or_else(|| refuse(409, WORKING))?;
@@ -252,6 +262,7 @@ impl Flow {
         self.delivery.following.soon(id);
         if let Ok(card) = self.card(id) {
             self.delivery.looked(self, &card);
+            self.confirms(id);
         }
     }
 }

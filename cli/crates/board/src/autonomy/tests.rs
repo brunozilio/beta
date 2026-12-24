@@ -36,7 +36,7 @@ case "$1 $2" in
     [ -f "$DIR/refuse" ] && { . "$DIR/refuse"; echo "not allowed to merge" >&2; exit 1; }
     [ -f "$DIR/always" ] && { echo "HTTP 502" >&2; exit 1; }
     [ -f "$DIR/flaky" ] && { . "$DIR/flaky"; rm "$DIR/flaky"; echo "HTTP 502" >&2; exit 1; }
-    [ -f "$DIR/queue" ] && exit 0
+    [ -f "$DIR/queue" ] && { . "$DIR/queue"; exit 0; }
     echo MERGED > "$DIR/state.$3"; hook "merged.$3" ;;
 esac
 "##;
@@ -243,6 +243,25 @@ impl Bench {
             card.say("column", "review");
             card.say("state", "idle");
         });
+    }
+
+    fn follows_origin(&self, folder: &str, at: usize) {
+        let file = format!("{folder}/a.ts");
+        self.runs(folder, &["git", "checkout", "--quiet", "main"]);
+        self.folder.write(&file, "taken back\n");
+        self.runs(folder, &["git", "commit", "--quiet", "-am", "taken back"]);
+        self.runs(folder, &["git", "checkout", "--quiet", "task"]);
+        self.runs(folder, &["git", "merge", "--quiet", "-m", "main", "main"]);
+        self.runs("", &["git", "clone", "--quiet", "--bare", folder, "origin"]);
+        let origin = self.folder.0.join("origin").to_string_lossy().into_owned();
+        self.runs(folder, &["git", "remote", "add", "origin", &origin]);
+        self.runs(folder, &["git", "fetch", "--quiet", "origin"]);
+        self.board.flow.store.change(ID, |card| {
+            let mut trees = list(&card.0, "trees").to_vec();
+            set(&mut trees[at], "base", string("origin/main"));
+            card.set("trees", Value::Array(trees));
+        });
+        self.read();
     }
 
     fn logs_git(&self) {
@@ -1197,27 +1216,9 @@ fn a_person_merging_by_hand_keeps_the_server_out_of_the_same_pull_request() {
 #[test]
 fn a_base_rewritten_on_github_is_fetched_and_what_it_left_is_read_first() {
     let bench = bench("alone-rewritten", MERGES, LOW);
-    let head = |name: &str| ["git", "checkout", "--quiet", name].map(str::to_string);
-    let runs = |line: &[String]| {
-        let line: Vec<&str> = line.iter().map(String::as_str).collect();
-        bench.runs("tree", &line);
-    };
-    runs(&head("main"));
-    bench.folder.write("tree/a.ts", "taken back\n");
-    bench.runs("tree", &["git", "commit", "--quiet", "-am", "taken back"]);
-    runs(&head("task"));
-    bench.runs("tree", &["git", "merge", "--quiet", "-m", "main", "main"]);
-    bench.runs("", &["git", "clone", "--quiet", "--bare", "tree", "origin"]);
-    let origin = bench.folder.0.join("origin").to_string_lossy().into_owned();
-    bench.runs("tree", &["git", "remote", "add", "origin", &origin]);
-    bench.runs("tree", &["git", "fetch", "--quiet", "origin"]);
+    bench.follows_origin("tree", 0);
+    let origin = bench.folder.0.join("origin");
     let flow = &bench.board.flow;
-    flow.store.change(ID, |card| {
-        let mut trees = list(&card.0, "trees").to_vec();
-        set(&mut trees[0], "base", string("origin/main"));
-        card.set("trees", Value::Array(trees));
-    });
-    bench.read();
     let read = bench.card().0.get("gate").cloned();
     let moves = |to: &str| {
         let line = ["git", "update-ref", "refs/heads/main", to];
@@ -1242,7 +1243,48 @@ fn a_base_rewritten_on_github_is_fetched_and_what_it_left_is_read_first() {
 }
 
 #[test]
-fn a_pull_request_github_only_queued_is_not_told_as_merged_and_holds_the_others() {
+fn a_base_rewritten_after_the_first_merge_stops_the_next_one() {
+    let rewrites = r#"git -C "$DIR/origin" update-ref refs/heads/main main~1"#;
+    for (name, then, tries) in [
+        ("alone-pair-based", "", 2),
+        ("alone-pair-rewritten", rewrites, 1),
+        ("alone-pair-unreached", r#"mv "$DIR/origin" "$DIR/away""#, 1),
+    ] {
+        let bench = Bench::paired(name);
+        bench.follows_origin("web", 1);
+        bench.folder.write("on.merged.7", then);
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.merges(), tries, "{name}");
+        assert_eq!(bench.acts("task merge").len(), tries, "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_merge_github_took_and_made_of_another_commit_or_base_is_not_the_server_s() {
+    let landed = r#"echo MERGED > "$DIR/state.7""#;
+    let other = format!(r#"{landed}; echo {} > "$DIR/head.7""#, "b".repeat(40));
+    let release = format!(r#"{landed}; echo release > "$DIR/base.7""#);
+    for (name, then) in [
+        ("alone-taken-other", other),
+        ("alone-taken-release", release),
+    ] {
+        let bench = Bench::paired(name);
+        bench.folder.write("queue", &then);
+        for _ in 0..2 {
+            bench.looks();
+            bench.rests();
+        }
+        assert_eq!(bench.merges(), 1, "{name}");
+        assert!(bench.acts("task merge").is_empty(), "{name}");
+        assert!(bench.notes(MERGES).is_empty(), "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_pull_request_github_only_queued_holds_the_others_and_is_told_once_it_is_in() {
     let bench = Bench::paired("alone-queued");
     bench.folder.write("queue", "");
     for _ in 0..2 {
@@ -1256,11 +1298,43 @@ fn a_pull_request_github_only_queued_is_not_told_as_merged_and_holds_the_others(
     assert!(bench.card().is("column", "review"));
     fs::remove_file(bench.folder.0.join("queue")).unwrap();
     bench.folder.write("state.7", "MERGED");
-    bench.looks();
-    bench.rests();
+    for _ in 0..2 {
+        bench.looks();
+        bench.rests();
+    }
     assert_eq!(bench.merges(), 2);
-    assert_eq!(bench.acts("task merge").len(), 1);
+    let line = "C1 I1 R1 K1 = 4, autonomous";
+    let act = |number: u8| {
+        format!("server task merge task={ID} method=squash pull=https://g/{number} risk={line}")
+    };
+    assert_eq!(bench.acts("task merge"), [act(7), act(8)]);
+    let merged = format!("Pull request #7 merged without a review, the risk is low: {line}");
+    assert_eq!(bench.notes(MERGES)[1], merged);
     bench.board.stop();
+}
+
+#[test]
+fn a_queued_merge_that_went_in_another_way_is_not_told_as_the_server_s() {
+    for (name, by_hand) in [("alone-queued-other", false), ("alone-queued-hand", true)] {
+        let bench = bench(name, MERGES, LOW);
+        bench.folder.write("queue", "");
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.notes(MERGES).len(), 1, "{name}");
+        fs::remove_file(bench.folder.0.join("queue")).unwrap();
+        if by_hand {
+            assert_eq!(bench.clicks_merge(), 200);
+        } else {
+            bench.folder.write("head", &"b".repeat(40));
+            bench.folder.write("state.7", "MERGED");
+        }
+        bench.looks();
+        waited(|| bench.card().is("column", "done"));
+        bench.rests();
+        assert!(bench.acts("server task merge").is_empty(), "{name}");
+        assert_eq!(bench.notes(MERGES).len(), 1, "{name}");
+        bench.board.stop();
+    }
 }
 
 #[test]

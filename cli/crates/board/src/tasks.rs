@@ -101,23 +101,18 @@ pub fn changes(programs: &Programs, card: &Card) -> String {
     trees_of(card).iter().map(each).collect()
 }
 
-pub fn all_changes(
+pub fn changes_of(
     programs: &Programs,
     card: &Card,
-    sent: impl Fn(&Value) -> Option<String>,
+    (tree, sent): (&Value, Option<&str>),
 ) -> Option<String> {
-    let each = |tree: &Value| {
-        let shown = (text(tree, "base"), &*prefix_of(card, tree));
-        let path = path_of(tree);
-        match sent(tree) {
-            Some(head) => syncing::changes(programs, &path, shown, &head),
-            None => {
-                let (diff, whole) = git::read(programs, &path, shown);
-                whole.then_some(diff)
-            }
-        }
-    };
-    trees_of(card).iter().map(each).collect()
+    let shown = (text(tree, "base"), &*prefix_of(card, tree));
+    let path = path_of(tree);
+    if let Some(head) = sent {
+        return syncing::changes(programs, &path, shown, head);
+    }
+    let (diff, whole) = git::read(programs, &path, shown);
+    whole.then_some(diff)
 }
 
 pub fn files(programs: &Programs, card: &Card) -> Vec<String> {

@@ -77,7 +77,9 @@ impl Following {
 
 impl Flow {
     pub(crate) fn looks_on(&self, card: &Card) {
-        if self.delivery.looked(self, card) {
+        let read = self.delivery.looked(self, card);
+        self.confirms(card.id());
+        if read {
             self.presses_on(card.id());
         }
     }
