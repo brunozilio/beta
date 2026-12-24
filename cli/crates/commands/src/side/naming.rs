@@ -92,12 +92,19 @@ fn seen(about: &About, session: &str) -> String {
     }
 }
 
-fn read(reply: &str, name: &str) -> Option<String> {
+fn answered(reply: &str) -> Option<Value> {
     let start = reply.find('{')?;
     let end = reply.rfind('}')?;
-    let value = json::parse(reply.get(start..=end)?).ok()?;
-    let line = value.get(name)?.as_str()?.lines().next()?.trim();
+    json::parse(reply.get(start..=end)?).ok()
+}
+
+fn line(answer: &Value, name: &str) -> Option<String> {
+    let line = answer.get(name)?.as_str()?.lines().next()?.trim();
     (!line.is_empty()).then(|| line.to_string())
+}
+
+fn read(reply: &str, name: &str) -> Option<String> {
+    line(&answered(reply)?, name)
 }
 
 fn asking(language: &str) -> String {
@@ -116,9 +123,10 @@ pub fn named(session: &mut Session, given: &Asked, language: &str) -> Result<Str
 }
 
 fn classes(reply: &str) -> Result<Classes, String> {
+    let answer = answered(reply).unwrap_or(Value::Null);
     let classes = Classes {
-        priority: read(reply, PRIORITY).unwrap_or_default(),
-        sort: read(reply, TYPE).unwrap_or_default(),
+        priority: line(&answer, PRIORITY).unwrap_or_default(),
+        sort: line(&answer, TYPE).unwrap_or_default(),
     };
     match classes == Classes::default() {
         true => Err("the model gave no priority and no type".to_string()),
