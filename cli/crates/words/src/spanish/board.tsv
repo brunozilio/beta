@@ -1090,6 +1090,9 @@ answered a finding	respondió a un hallazgo
 I found {} point in the changes	Encontré {} punto en los cambios
 I found {} points in the changes	Encontré {} puntos en los cambios
 I found nothing to fix	No encontré nada que corregir
+Serious	Grave
+Minor	Menor
+Stopped after {} rounds	Se detuvo después de {} rondas
 I read only part of the changes	Leí solo parte de los cambios
 Ask for another idea	Pedir otra idea
 Screen	Pantalla

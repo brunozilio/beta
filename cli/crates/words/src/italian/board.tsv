@@ -1090,6 +1090,9 @@ answered a finding	ha risposto a un rilievo
 I found {} point in the changes	Ho trovato {} punto nelle modifiche
 I found {} points in the changes	Ho trovato {} punti nelle modifiche
 I found nothing to fix	Non ho trovato nulla da correggere
+Serious	Grave
+Minor	Minore
+Stopped after {} rounds	Fermato dopo {} giri
 I read only part of the changes	Ho letto solo parte delle modifiche
 Ask for another idea	Chiedi un'altra idea
 Screen	Schermata

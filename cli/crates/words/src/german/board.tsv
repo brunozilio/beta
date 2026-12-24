@@ -1090,6 +1090,9 @@ answered a finding	hat auf einen Befund geantwortet
 I found {} point in the changes	Ich habe {} Punkt in den Änderungen gefunden
 I found {} points in the changes	Ich habe {} Punkte in den Änderungen gefunden
 I found nothing to fix	Ich habe nichts zu beheben gefunden
+Serious	Schwerwiegend
+Minor	Gering
+Stopped after {} rounds	Nach {} Runden angehalten
 I read only part of the changes	Ich habe nur einen Teil der Änderungen gelesen
 Ask for another idea	Andere Idee erbitten
 Screen	Bildschirm

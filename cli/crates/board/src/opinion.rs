@@ -182,7 +182,7 @@ impl Flow {
                 Ok(found) => {
                     card.set(KEY, finished(reading, found, cost));
                     if !closing {
-                        mending::told(card);
+                        mending::told(card, &reading.diff);
                         threads = alone::mends(card, reading, &lines);
                     }
                 }

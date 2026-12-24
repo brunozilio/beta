@@ -2,10 +2,11 @@ use crate::card::item_id;
 use crate::mapping::plain_path;
 use crate::threads::{Changed, find};
 use crate::titles::flat;
-use crate::value::{cut, figure, object, string, text, whole};
+use crate::value::{cut, figure, object, set, string, text, whole};
 use json::Value;
 
 pub const FINDINGS: usize = 8;
+pub const SERIOUS: &str = "serious";
 const GIVEN: usize = 200;
 const TITLE: usize = 90;
 const DETAIL: usize = 300;
@@ -74,7 +75,7 @@ fn finding(given: &Value, lines: &[Changed]) -> Option<Value> {
     };
     let number = whole(given, "line").and_then(|line| u64::try_from(line).ok())?;
     let found = find(lines, &path, side, number).filter(|_| !title.is_empty())?;
-    Some(object(vec![
+    let mut finding = object(vec![
         ("id", string(item_id())),
         ("state", string("open")),
         ("title", string(title)),
@@ -84,7 +85,11 @@ fn finding(given: &Value, lines: &[Changed]) -> Option<Value> {
         ("line", figure(number)),
         ("code", string(&found.text)),
         ("gone", Value::Bool(false)),
-    ]))
+    ]);
+    if let Some(serious @ Value::Bool(_)) = given.get(SERIOUS) {
+        set(&mut finding, SERIOUS, serious.clone());
+    }
+    Some(finding)
 }
 
 fn same(one: &Value, other: &Value) -> bool {

@@ -99,7 +99,7 @@ fn raise(card: &mut Card, id: &str, lines: &[Changed], person: &Person) -> Resul
 pub fn raise_open(
     card: &mut Card,
     diff: &str,
-    lines: &[Changed],
+    (lines, wanted): (&[Changed], fn(&Value) -> bool),
     person: &Person,
 ) -> Result<Vec<String>, Refused> {
     let mut changed = card.clone();
@@ -109,6 +109,7 @@ pub fn raise_open(
         .map_or(&[][..], |held| list(held, "findings"))
         .iter()
         .filter(|each| text(each, "state") == "open" && !holds(each.get("gone")))
+        .filter(|each| wanted(each))
         .map(|each| text(each, "id").to_string())
         .collect();
     if open.is_empty() {
@@ -138,7 +139,7 @@ impl Board {
         let raised = store.edit(call.id, |card| {
             let raised = match id {
                 Some(id) => raise(card, id, &lines, call.person).map(|thread| vec![thread]),
-                None => raise_open(card, &diff, &lines, call.person),
+                None => raise_open(card, &diff, (&lines, |_| true), call.person),
             }?;
             mending::sent(card, call.person);
             Ok::<_, Refused>(raised)

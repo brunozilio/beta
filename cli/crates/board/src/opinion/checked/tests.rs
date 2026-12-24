@@ -1,6 +1,7 @@
 use super::{Checked, FINDINGS, read};
 use crate::threads::{Changed, changed};
 use crate::value::{text, whole};
+use json::Value;
 
 fn lines() -> Vec<Changed> {
     changed("diff --git a/src/a.ts b/src/a.ts\n@@ -1,2 +1,3 @@\n one\n-two\n+three\n+four\n")
@@ -130,4 +131,15 @@ fn an_answer_that_is_not_the_asked_object_is_an_error_and_never_an_agreement() {
     let huge = format!(r#"{{"findings":[],"x":"{}"}}"#, "a".repeat(300_000));
     assert!(read(&huge, &lines()).is_err());
     assert_eq!(found(r#"{"findings":[]}"#), Checked::default());
+}
+
+#[test]
+fn a_finding_says_whether_it_is_serious_only_in_the_form_asked_for() {
+    let serious = |said: &str| {
+        let found = one(&format!(r#""title":"T","file":"src/a.ts","line":2{said}"#));
+        found.findings[0].get("serious").cloned()
+    };
+    assert_eq!(serious(r#","serious":true"#), Some(Value::Bool(true)));
+    assert_eq!(serious(r#","serious":false"#), Some(Value::Bool(false)));
+    assert_eq!((serious(""), serious(r#","serious":"no""#)), (None, None));
 }
