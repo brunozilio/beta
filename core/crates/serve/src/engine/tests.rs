@@ -151,3 +151,23 @@ fn a_span_of_the_channel_is_kept_once_hello_gave_telemetry() {
     engine.notified("telemetry.span", &span());
     assert_eq!(held(&engine.loose).len(), 1);
 }
+
+#[test]
+fn a_session_opens_as_soon_as_the_connection_that_asks_for_it_is_read() {
+    let (connected, started) = connect_to(Channel::default());
+    let engine = Engine::new(Arc::clone(&started.machine));
+    let asks = |method: &'static str, params: &str| {
+        let params = json::parse(params).unwrap();
+        let asked = Asked {
+            id: 1,
+            method,
+            params: &params,
+        };
+        engine.handle(&connected.peer, asked)
+    };
+    let greeting = format!("{{\"protocol\":2,\"listens\":{LISTENS}}}");
+    asks("hello", &greeting).unwrap();
+    let opened = asks("session.open", &opening("null")).unwrap();
+    assert_eq!(opened.get("id"), Some(&Value::String("s-1".into())));
+    engine.closed();
+}
