@@ -1128,6 +1128,35 @@ Who used it	Quem usou
 Usage limit	Limite de uso
 per month	por mês
 Nobody	Ninguém
+Dashboard	Painel
+Now	Agora
+Results	Resultados
+Shipped today	Entregue hoje
+Shipped|many	Entregues
+Cycle time	Tempo de ciclo
+Back to Build	Voltaram para Construção
+Cost per delivery	Custo por entrega
+In progress	Em andamento
+Median {}	Mediana {}
+Failed in {}	Falhou em {}
+Same as before	Igual a antes
+{1} point	{1} ponto
+{1} points	{1} pontos
+{1} than the day before	{1} que no dia antes
+{1} than the {0} days before	{1} que nos {0} dias antes
+{} failed|one	{} falhou
+{} failed|many	{} falharam
+{} idle	{} parada
+{} idle|many	{} paradas
+{} queued	{} na fila
+{} queued|many	{} na fila
+{} waiting	{} esperando
+{} waiting|many	{} esperando
+{} working	{} trabalhando
+{} working|many	{} trabalhando
+{} yesterday	{} ontem
+{} call with no known price	{} chamada sem preço conhecido
+{} calls with no known price	{} chamadas sem preço conhecido
 Waiting for the queue	Espera a fila
 #{} in the queue	{}ª da fila
 Queue paused by the update	Fila pausada pela atualização

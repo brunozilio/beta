@@ -4,6 +4,7 @@ use json::Value;
 const KEPT: usize = 20;
 const VISIT: &str = "visit";
 const BRIEF: f64 = 60_000.0;
+const SHIPPED: &str = "done";
 
 fn at(stay: &Value, name: &str) -> Option<f64> {
     stay.get(name).and_then(Value::as_f64)
@@ -74,8 +75,10 @@ pub fn moved(card: &mut Value, column: &str, now: u64) {
     }
     left(stays, &from, now);
     stays.push(entered(column, now));
-    let over = stays.len().saturating_sub(KEPT);
-    stays.drain(..over);
+    while stays.len() > KEPT {
+        let shipped = text(&stays[0], "column") == SHIPPED;
+        stays.remove(usize::from(shipped));
+    }
 }
 
 #[cfg(test)]

@@ -6,6 +6,7 @@ pub const SHEETS: &[Named] = named![".css";
     "board",
     "changes",
     "composer",
+    "dashboard",
     "drawing",
     "findings",
     "idp",
