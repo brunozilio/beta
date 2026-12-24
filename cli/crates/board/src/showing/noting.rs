@@ -7,6 +7,7 @@ const ABOUT: &str = "about";
 const QUIET: &str = "quiet";
 const ISSUE: &str = "issue";
 const FINISHED: &str = "Finished";
+const INTERRUPTED: &str = "Interrupted · What should the agent do instead?";
 const BEFORE: [(&str, &str); 3] = [
     (QUIET, "Saved to {}'s memory: {}"),
     (QUIET, "Older tool outputs were hidden to save room{}"),
@@ -99,6 +100,9 @@ pub(crate) fn marked(about: &str, words: &str) -> Value {
 }
 
 pub(super) fn looked(item: &mut Value) {
+    if text(item, "kind") == "console" && text(item, "text").trim() == INTERRUPTED {
+        set(item, ABOUT, string("interrupted"));
+    }
     if text(item, "kind") != "note" {
         return;
     }
