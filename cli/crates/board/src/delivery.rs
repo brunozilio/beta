@@ -125,7 +125,7 @@ impl Delivery {
         }
         let mut trees = trees_of(&card);
         if trees.is_empty() {
-            flow.store.edit(id, |card| card.say("column", "review"));
+            flow.store.edit(id, rework::delivered);
             flow.note(id, "Finished");
             return Ok(());
         }
@@ -165,7 +165,7 @@ impl Delivery {
         let words = (!opened.is_empty()).then_some(words.as_str());
         flow.store.change(id, |card| {
             noticed(card);
-            card.say("column", "review");
+            rework::delivered(card);
             issuing::due(card, Stage::Reviewed, words);
             if words.is_some() {
                 opens(card);

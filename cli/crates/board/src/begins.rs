@@ -31,6 +31,13 @@ const KINDS: [(&str, Kind); 3] = [
     ("build", Kind::Build),
 ];
 
+impl Kind {
+    pub fn read(held: &Value) -> Kind {
+        let kind = KINDS.iter().find(|(name, _)| *name == text(held, "kind"));
+        kind.map_or(Kind::Say, |(_, kind)| *kind)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Work {
     pub kind: Kind,
@@ -54,9 +61,8 @@ impl Work {
     }
 
     pub fn read(held: &Value) -> Work {
-        let kind = KINDS.iter().find(|(name, _)| *name == text(held, "kind"));
         Work {
-            kind: kind.map_or(Kind::Say, |(_, kind)| *kind),
+            kind: Kind::read(held),
             text: text(held, "text").to_string(),
             images: images::names(held),
             item: text(held, "item").to_string(),
@@ -212,6 +218,7 @@ impl Flow {
             }
             if !commands && made(card).is_some() {
                 card.say("column", BUILD);
+                rework::forgotten(card);
             } else if !commands && card.is("column", "backlog") {
                 card.say("column", PLAN);
             }

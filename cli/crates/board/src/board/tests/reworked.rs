@@ -1,4 +1,5 @@
 use super::*;
+use crate::lanes::tests::{at, crowded, emptied};
 
 struct Task {
     folder: Scratch,
@@ -347,6 +348,117 @@ fn a_message_waiting_for_a_place_survives_a_background_agent_resuming() {
     flow.carried(&task.id).unwrap();
     let card = task.card();
     assert!(card.is("column", "working") && crate::lanes::queued(&card));
+}
+
+#[test]
+fn a_message_with_build_full_takes_the_task_to_build_in_the_queue_and_then_back() {
+    let task = Task::delivered("reworked-full");
+    let holder = crowded(&task.board);
+    task.told("dawdle");
+    let card = task.card();
+    assert!(card.is("column", "working") && at(1)(&card.0));
+    emptied(&task.board, &holder);
+    task.reaches_while_running("working");
+    task.released();
+    task.reaches("review", "idle");
+}
+
+#[test]
+fn a_task_left_in_review_with_its_message_in_the_queue_goes_to_build_by_itself() {
+    let task = Task::delivered("reworked-full-before");
+    crowded(&task.board);
+    task.board.flow.store.change(&task.id, |card| {
+        let held = r#"{"kind":"say","text":"go on","name":"working","at":1}"#;
+        card.set("lane", parsed(held));
+    });
+    until(&task.board, &task.id, |card| {
+        text(card, "column") == "working" && at(1)(card)
+    });
+}
+
+#[test]
+fn a_done_task_that_waited_for_a_place_returns_to_done_unless_its_code_changed() {
+    let task = Task::delivered("reworked-full-done");
+    task.moved("done");
+    let holder = crowded(&task.board);
+    task.told("dawdle");
+    assert!(task.card().is("column", "working"));
+    emptied(&task.board, &holder);
+    task.reaches_while_running("working");
+    task.released();
+    task.reaches("done", "idle");
+    task.held();
+    let holder = crowded(&task.board);
+    task.told("dawdle");
+    emptied(&task.board, &holder);
+    task.reaches_while_running("working");
+    task.edits();
+    task.released();
+    task.reaches("review", "idle");
+}
+
+#[test]
+fn a_command_that_waits_for_a_place_moves_nothing() {
+    let task = Task::delivered("reworked-full-command");
+    let holder = crowded(&task.board);
+    task.told("/model b:two");
+    let card = task.card();
+    assert!(card.is("column", "review") && at(1)(&card.0));
+    emptied(&task.board, &holder);
+    waited(|| task.folder.read("log").contains("/model b:two"));
+    task.reaches("review", "idle");
+}
+
+#[test]
+fn a_message_sent_while_the_pull_request_opens_moves_the_task_only_after_it() {
+    let task = Task::delivered("reworked-full-opening");
+    let flow = &task.board.flow;
+    let holder = crowded(&task.board);
+    let claim = flow.store.change(&task.id, crate::due::claimed);
+    task.told("go on");
+    flow.admits();
+    let card = task.card();
+    assert!(card.is("column", "review") && crate::lanes::queued(&card));
+    flow.paid(&task.id, &claim.flatten().unwrap());
+    let card = task.card();
+    assert!(card.is("column", "working") && at(1)(&card.0));
+    emptied(&task.board, &holder);
+    task.reaches("review", "idle");
+    assert!(task.folder.read("log").contains("go on"));
+}
+
+#[test]
+fn a_pull_request_asked_for_while_a_message_waits_keeps_the_message_in_the_queue() {
+    let Bench { folder, board } = bench("reworked-full-asked");
+    let id = built(&folder, &board);
+    let task = Task { folder, board, id };
+    let holder = crowded(&task.board);
+    task.told("go on");
+    let line = format!("POST /api/cards/{}/deliver", task.id);
+    let (status, told) = call(&task.board, &admin(), (&line, "{}"));
+    assert_eq!(status, 200, "{}", told.to_json());
+    assert!(task.folder.read("log").contains("gh pr create"));
+    let card = task.card();
+    assert!(card.is("column", "working") && crate::lanes::queued(&card));
+    emptied(&task.board, &holder);
+    task.reaches("review", "idle");
+    assert!(task.folder.read("log").contains("go on"));
+}
+
+#[test]
+fn a_task_stopped_in_the_queue_goes_back_and_retry_says_its_message() {
+    let task = Task::delivered("reworked-full-stopped");
+    let holder = crowded(&task.board);
+    task.told("go on");
+    assert!(task.board.flow.stopped(&task.id));
+    let card = task.card();
+    assert!(card.is("column", "review") && card.is("state", "failed"));
+    assert!(!crate::lanes::queued(&card) && crate::starting::unheard(&card));
+    emptied(&task.board, &holder);
+    let line = format!("POST /api/cards/{}/start", task.id);
+    assert_eq!(call(&task.board, &admin(), (&line, "{}")).0, 200);
+    task.reaches("review", "idle");
+    assert!(task.folder.read("log").contains("go on"));
 }
 
 #[test]
