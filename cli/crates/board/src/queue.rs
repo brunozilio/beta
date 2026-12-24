@@ -11,13 +11,17 @@ use crate::resuming::{back, sent_back, unplanned};
 use crate::rework;
 use crate::routes::{Call, Told, refuse};
 use crate::runner::commanded;
+use crate::starting::starts;
 use crate::value::{figure, holds, list, object, set, string, text};
 use access::Role;
 use json::Value;
+use std::sync::{Mutex, PoisonError};
 
 pub const QUEUED: &str = "queued";
 pub const HELD: &str = "queueHeld";
 const MOST: usize = 20;
+
+static SENDING: Mutex<()> = Mutex::new(());
 
 pub struct Waiting {
     pub text: String,
@@ -98,26 +102,45 @@ fn unasked(card: &mut Card) {
     card.say("state", "running");
 }
 
+fn add(card: &mut Card, made: Value) -> Result<(), String> {
+    let mut all = queue(card);
+    if all.len() >= MOST {
+        return Err(format!(
+            "{MOST} messages are already queued; send one now or wait for the agent"
+        ));
+    }
+    all.push(made);
+    card.set(QUEUED, Value::Array(all));
+    Ok(())
+}
+
+fn asks(card: &Card, alive: bool) -> bool {
+    alive && card.is("state", "waiting") && halted(card)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Place {
+    Straight,
+    Last,
+    Answer,
+    Behind,
+}
+
+fn place(card: &Card, alive: bool) -> Place {
+    let left = !queue(card).is_empty() && !holds(card.0.get(HELD));
+    match card.text("state") {
+        "running" => Place::Last,
+        _ if asks(card, alive) => Place::Answer,
+        "idle" if left => Place::Behind,
+        _ => Place::Straight,
+    }
+}
+
 impl Flow {
-    pub(crate) fn enqueue(&self, id: &str, said: &Waiting) -> Result<String, String> {
-        let item = self.random.uuid();
-        let made = entry(item.clone(), said);
-        let added = self.store.change(id, |card| {
-            let mut all = queue(card);
-            if all.len() >= MOST {
-                return false;
-            }
-            all.push(made);
-            card.set(QUEUED, Value::Array(all));
-            true
-        });
-        match added {
-            Some(true) => Ok(item),
-            Some(false) => Err(format!(
-                "{MOST} messages are already queued; send one now or wait for the agent"
-            )),
-            None => Err("no such task".to_string()),
-        }
+    pub(crate) fn enqueue(&self, id: &str, said: &Waiting) -> Result<(), String> {
+        let made = entry(self.random.uuid(), said);
+        let added = self.store.change(id, |card| add(card, made));
+        added.unwrap_or_else(|| Err("no such task".to_string()))
     }
 
     fn unheld(&self, id: &str, words: &str) {
@@ -142,8 +165,15 @@ impl Flow {
     }
 
     pub(crate) fn drained(&self, id: &str) -> bool {
+        let _held = SENDING.lock().unwrap_or_else(PoisonError::into_inner);
+        self.goes_next(id)
+    }
+
+    fn goes_next(&self, id: &str) -> bool {
+        let alive = self.runner.alive(id);
         let next = self.store.edit(id, |card| {
-            let held = holds(card.0.get(HELD)) || card.is("state", "running");
+            let busy = card.is("state", "running") || starts(card) || asks(card, alive);
+            let held = holds(card.0.get(HELD)) || busy;
             if held { None } else { first(card) }
         });
         let Some(next) = next.flatten() else {
@@ -173,27 +203,44 @@ impl Flow {
         }
     }
 
-    fn asks(&self, id: &str) -> bool {
-        let halts = |card: &mut Card| card.is("state", "waiting") && halted(card);
-        self.runner.alive(id) && self.store.edit(id, halts) == Some(true)
+    fn placed(&self, id: &str, made: Value) -> Result<Place, String> {
+        let alive = self.runner.alive(id);
+        let placed = self.store.change(id, |card| {
+            let place = place(card, alive);
+            match place {
+                Place::Straight => Ok(place),
+                _ => add(card, made).map(|()| place),
+            }
+        });
+        placed.unwrap_or_else(|| Err("no such task".to_string()))
     }
 
-    pub(crate) fn queues(&self, id: &str, said: &Waiting) -> Result<bool, String> {
-        let asks = self.asks(id);
-        if !asks && !self.runner.running(id) {
-            return Ok(false);
+    pub(crate) fn queues(&self, id: &str, said: Waiting) -> Result<(), String> {
+        let _held = SENDING.lock().unwrap_or_else(PoisonError::into_inner);
+        let item = self.random.uuid();
+        match self.placed(id, entry(item.clone(), &said))? {
+            Place::Straight => self.heard(id, (&said.text, said.images), &said.effort),
+            Place::Answer => {
+                self.goes_now(id, &item);
+            }
+            Place::Behind => {
+                self.goes_next(id);
+            }
+            Place::Last => {}
         }
-        let item = self.enqueue(id, said)?;
-        if asks {
-            self.sent_now(id, &item);
-        }
-        Ok(true)
+        Ok(())
     }
 
     fn sent_now(&self, id: &str, item: &str) -> bool {
-        let running = self.runner.running(id) || self.asks(id);
+        let _held = SENDING.lock().unwrap_or_else(PoisonError::into_inner);
+        self.goes_now(id, item)
+    }
+
+    fn goes_now(&self, id: &str, item: &str) -> bool {
+        let alive = self.runner.alive(id);
         let found = self.store.change(id, |card| {
             let found = taken(card, item)?;
+            let running = card.is("state", "running") || asks(card, alive);
             if running {
                 unasked(card);
                 let mut all = queue(card);
@@ -201,9 +248,9 @@ impl Flow {
                 card.set(QUEUED, Value::Array(all));
                 card.set(HELD, Value::Bool(false));
             }
-            Some(found)
+            Some((found, running))
         });
-        let Some(found) = found.flatten() else {
+        let Some((found, running)) = found.flatten() else {
             return false;
         };
         if running {

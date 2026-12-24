@@ -210,11 +210,8 @@ impl Board {
             effort: effort.to_string(),
             by: call.person.clone(),
         };
-        let queued = self.flow.queues(call.id, &said);
-        if !queued.map_err(|why| refuse(400, &why))? {
-            let given = (said.text.as_str(), said.images);
-            self.flow.heard(call.id, given, &said.effort);
-        }
+        let queued = self.flow.queues(call.id, said);
+        queued.map_err(|why| refuse(400, &why))?;
         self.shown(call.id)
     }
 

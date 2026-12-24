@@ -1,5 +1,6 @@
-use super::Waiting;
+use super::{HELD, Place, QUEUED, Waiting, place};
 use crate::board::Asked;
+use crate::card::Card;
 use crate::people::Person;
 use crate::testing::{Folk, Scratch, environment, parsed};
 use crate::value::{list, text};
@@ -9,7 +10,7 @@ use json::Value;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 const AGENT: &str = r##"#!/bin/sh
@@ -263,11 +264,58 @@ fn a_message_sent_while_a_question_waits_takes_its_place_and_is_read_at_once() {
     wanted.push(("user".to_string(), "and that".to_string()));
     assert_eq!(told(&done), wanted, "in the order they were written");
     assert!(queued(&done).is_empty());
+    waited(|| folder.read("log").contains("and that"));
     let log = folder.read("log");
+    let turn = |words: &str| log.lines().position(|line| line.contains(words));
+    assert!(turn("change it") < turn("and that"), "{log}");
     assert!(
         log.contains("change it") && !log.contains("unread"),
         "{log}"
     );
+    board.stop();
+}
+
+#[test]
+fn a_message_goes_behind_what_a_turn_that_just_ended_left_in_the_queue() {
+    let placed = |state: &str, left: &str, held: bool| {
+        let mut card = Card(parsed(&format!(r#"{{"state":"{state}","queued":{left}}}"#)));
+        card.set(HELD, Value::Bool(held));
+        place(&card, true)
+    };
+    let left = r#"[{"id":"a","text":"first"}]"#;
+    assert_eq!(placed("idle", left, false), Place::Behind);
+    assert_eq!(placed("idle", left, true), Place::Straight);
+    assert_eq!(placed("idle", "[]", false), Place::Straight);
+    assert_eq!(placed("failed", left, false), Place::Straight);
+    assert_eq!(placed("running", left, false), Place::Last);
+}
+
+#[test]
+fn a_question_that_opens_while_a_message_arrives_never_lets_it_past_the_queue() {
+    let folder = Scratch::new("queue-race");
+    let board = opened(&folder);
+    let id = task(&board);
+    asking(&board, &id);
+    let over = AtomicBool::new(false);
+    let missed = std::thread::scope(|scope| {
+        scope.spawn(|| {
+            while !over.load(Ordering::Relaxed) {
+                for state in ["running", "waiting"] {
+                    board.flow.store.edit(&id, |card| card.say("state", state));
+                }
+            }
+        });
+        let missed = (0..20_000).filter(|_| {
+            let placed = board.flow.placed(&id, Value::Null);
+            let emptied = |card: &mut Card| card.set(QUEUED, Value::Array(Vec::new()));
+            board.flow.store.edit(&id, emptied);
+            placed == Ok(Place::Straight)
+        });
+        let missed = missed.count();
+        over.store(true, Ordering::Relaxed);
+        missed
+    });
+    assert_eq!(missed, 0);
     board.stop();
 }
 
