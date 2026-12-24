@@ -191,6 +191,10 @@ test("the drawn options open over the page stay while their decision is asked, a
   assert.equal(boxed(), null);
   one(".draw-see").click();
   assert.ok(boxed());
+  await told(drawn("b", 4.5, [1, null]));
+  assert.equal(boxed(), null);
+  one(".draw-see").click();
+  assert.ok(boxed());
   await told(task("b", 5, { state: "running", items: [] }));
   assert.equal(on(), "Task a");
   assert.equal(boxed(), null);

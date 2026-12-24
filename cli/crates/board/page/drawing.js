@@ -118,10 +118,10 @@ function choice(card, item, [at, index], { choose, waits = false, ...look }) {
   );
 }
 
-const asking = (card, item, at) => `${card.id}:${item.id}:${at}`;
+const asking = (card, item, at) => [card.id, item.id, at, item.input.picks.join(), mayPick(card, item)].join(":");
 const onScreen = (decision) => [...document.body.querySelectorAll("[data-decision]")].some((each) => each.getAttribute("data-decision") === decision);
 
-function compare(card, item, [at, asked], held) {
+function compare(card, item, [at, asked, decision], held) {
   const { decisions, width, height } = item.input;
   const { name, options } = decisions[at];
   const choose = (index) => {
@@ -134,7 +134,7 @@ function compare(card, item, [at, asked], held) {
     choose(index);
     return true;
   };
-  const watch = new MutationObserver(() => onScreen(asking(card, item, at)) || box.shut());
+  const watch = new MutationObserver(() => onScreen(decision) || box.shut());
   const box = openBox({ label: name, lettered, gone: () => watch.disconnect() });
   const each = options.map((_option, index) => choice(card, item, [at, index], { waits: sending, "aria-expanded": "false", onclick: () => grow(index), choose: () => choose(index) }));
   const reach = (index) => each[index].scrollIntoView({ block: "start", inline: "start" });
@@ -158,8 +158,9 @@ function compare(card, item, [at, asked], held) {
 function choices(card, item, at, held) {
   const { name, options } = item.input.decisions[at];
   const waits = !load(card, item.input.drawing);
-  const each = (_option, index) => choice(card, item, [at, index], { disabled: waits, onclick: () => compare(card, item, [at, index], held), choose: () => pick(card, item, [at, index], held) });
-  return h("section.draw-ask", { "aria-label": name, "data-decision": asking(card, item, at) }, h("p", {}, name), h("div.draw-three", {}, options.map(each)));
+  const decision = asking(card, item, at);
+  const each = (_option, index) => choice(card, item, [at, index], { disabled: waits, onclick: () => compare(card, item, [at, index, decision], held), choose: () => pick(card, item, [at, index], held) });
+  return h("section.draw-ask", { "aria-label": name, "data-decision": decision }, h("p", {}, name), h("div.draw-three", {}, options.map(each)));
 }
 
 export function drawingView(card, item, held) {

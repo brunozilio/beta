@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
-import { fakeDom, press } from "./fakedom.js";
+import { Watcher, fakeDom, press } from "./fakedom.js";
 
 fakeDom();
 globalThis.ResizeObserver = class {
@@ -224,6 +224,30 @@ test("the open pictures close when their screen is left, and their letters pick 
     assert.equal(press(window, "a").defaultPrevented, false, name);
     await settle();
     assert.deepEqual(state.sent, [], name);
+  }
+});
+
+test("the open pictures close when an earlier pick or who may pick changes, and stay over the same screen drawn again", async () => {
+  const again = new Set();
+  const { card, item } = carded([0, null]);
+  const other = { ...item, input: { ...item.input, picks: [1, null] } };
+  const mine = { approve: true, drive: true };
+  const theirs = { approve: false, drive: false };
+  for (const [label, next, may, stays] of [["same", item, mine, true], ["pick", other, mine, false], ["owner", item, theirs, false]]) {
+    state.sent = [];
+    const before = await drawn(card, item, again);
+    document.body.append(before);
+    before.querySelector(".draw-see").click();
+    state.may = may;
+    const after = drawingView({ ...card, items: [next] }, next, { again });
+    before.replaceWith(after);
+    Watcher.changed();
+    assert.equal(Boolean(boxed()), stays, label);
+    state.may = mine;
+    press(window, stays ? "Escape" : "a");
+    await settle();
+    assert.deepEqual(state.sent, [], label);
+    after.remove();
   }
 });
 
