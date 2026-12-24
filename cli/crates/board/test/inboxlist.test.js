@@ -58,6 +58,7 @@ registerHooks({
 });
 
 const { open, render, state } = await import("../page/app.js");
+const { openCommand } = await import("../page/command.js");
 const { openBox } = await import("../page/lightbox.js");
 const { fetchMarks } = await import("../page/marks.js");
 
@@ -168,6 +169,36 @@ test("a box open over the page closes when another screen takes its place", asyn
   assert.ok(body.querySelector(".rv-box"));
   open({ name: "board" });
   assert.equal(body.querySelector(".rv-box"), null);
+});
+
+test("what is typed in the command search, or over any other box, never reaches the box under it", async () => {
+  await inbox([task("a", 1)]);
+  const heard = [];
+  const box = openBox({ label: "Pictures", move: () => heard.push("move"), lettered: (key) => heard.push(key) });
+  box.show();
+  const keyed = (target, key) => {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { key, stopPropagation: () => heard.push(`stopped ${key}`) });
+    Object.defineProperty(event, "target", { value: target });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  openCommand();
+  const input = body.querySelector(".command-input");
+  const above = element("div");
+  const button = element("button");
+  above.setAttribute("aria-modal", "true");
+  above.append(button);
+  body.append(above);
+  for (const target of [input, button]) for (const key of ["a", "j", "Enter", "ArrowLeft", "Tab", "Escape"]) assert.equal(keyed(target, key), false, key);
+  assert.deepEqual(heard, []);
+  assert.ok(body.querySelector(".rv-box"));
+  openCommand();
+  above.remove();
+  assert.equal(body.querySelector(".command-input"), null);
+  assert.equal(keyed(body.querySelector(".rv-box-close"), "a"), true);
+  assert.equal(keyed(body, "b"), true);
+  assert.deepEqual(heard, ["a", "stopped a", "b", "stopped b"]);
+  box.shut();
 });
 
 test("the drawn options open over the page stay while their decision is asked, and close when it is answered elsewhere or the next task comes", async () => {

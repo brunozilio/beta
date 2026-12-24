@@ -1,4 +1,5 @@
 import { h, icon } from "./dom.js";
+import { typing } from "./rail.js";
 import { t } from "./words.js";
 
 const LEAVING = ["popstate", "board-mount"];
@@ -12,7 +13,8 @@ export function openBox({ label, move = null, gone = () => null, lettered = null
   box.addEventListener("pointerdown", (event) => event.target === box && shut());
 
   function key(event) {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
+    if ((event.target?.closest?.("[aria-modal]") || box) !== box) return;
     const moves = { ArrowLeft: -1, ArrowRight: 1 };
     if (moves[event.key] && document.activeElement?.tagName === "VIDEO") return;
     if (event.key === "Escape") shut();
