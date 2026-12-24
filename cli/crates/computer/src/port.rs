@@ -78,6 +78,10 @@ pub trait Desktop: Send {
 
     fn capture(&mut self, window: &Window) -> Result<Picture, String>;
 
+    fn native(&mut self, window: &Window) -> Result<Picture, String> {
+        self.capture(window)
+    }
+
     fn pointer(
         &mut self,
         target: Target,

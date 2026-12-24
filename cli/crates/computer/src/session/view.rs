@@ -1,5 +1,5 @@
 use super::{Desk, said};
-use crate::port::{Display, Picture};
+use crate::port::{Display, Frame, Picture};
 use encoding::base64;
 use json::Value;
 use sdk::{Image, Output};
@@ -91,39 +91,57 @@ fn shown(picture: &Picture, text: String) -> Result<Output, String> {
     })
 }
 
-impl Desk {
-    fn composed(&mut self) -> Result<(Display, Picture), String> {
-        let display = self.screen()?;
-        let windows = self.visible()?;
-        let (width, height) = (display.frame.width, display.frame.height);
-        let size = width as usize * height as usize * 3;
-        let mut canvas = Picture {
-            width,
-            height,
-            rgb: vec![EMPTY; size],
+fn drawn(display: &Display, taken: Vec<(Frame, Picture)>, (factor, sharp): (u32, bool)) -> Picture {
+    let (width, height) = (display.frame.width * factor, display.frame.height * factor);
+    let mut canvas = Picture {
+        width,
+        height,
+        rgb: vec![EMPTY; width as usize * height as usize * 3],
+    };
+    for (frame, picture) in taken {
+        let size = (frame.width * factor, frame.height * factor);
+        let picture = match sharp && (picture.width, picture.height) != size {
+            true => shrunk(&picture, size),
+            false => picture,
         };
-        let (mut drawn, mut refused) = (false, None);
-        for window in windows.iter().rev() {
-            let picture = match self.desktop.capture(window) {
-                Ok(picture) => picture,
-                Err(problem) => {
-                    refused = Some(problem);
-                    continue;
-                }
+        let left = i64::from(frame.x) - i64::from(display.frame.x);
+        let top = i64::from(frame.y) - i64::from(display.frame.y);
+        let factor = i64::from(factor);
+        paste(&mut canvas, &picture, (left * factor, top * factor));
+    }
+    canvas
+}
+
+impl Desk {
+    fn composed(&mut self, sharp: bool) -> Result<(Display, Picture, u32), String> {
+        let display = self.screen()?;
+        let (mut taken, mut refused) = (Vec::new(), None);
+        for window in self.visible()?.into_iter().rev() {
+            let picture = match sharp {
+                true => self.desktop.native(&window),
+                false => self.desktop.capture(&window),
             };
-            drawn = true;
-            let left = i64::from(window.frame.x) - i64::from(display.frame.x);
-            let top = i64::from(window.frame.y) - i64::from(display.frame.y);
-            paste(&mut canvas, &picture, (left, top));
+            match picture {
+                Ok(picture) => taken.push((window.frame, picture)),
+                Err(problem) => refused = Some(problem),
+            }
         }
-        match refused.filter(|_| !drawn) {
-            Some(problem) => Err(problem),
-            None => Ok((display, canvas)),
+        if let Some(problem) = refused.filter(|_| taken.is_empty()) {
+            return Err(problem);
         }
+        let ratios = taken
+            .iter()
+            .map(|(frame, picture)| picture.width / frame.width.max(1));
+        let factor = ratios.max().filter(|_| sharp).unwrap_or(1).max(1);
+        Ok((
+            display.clone(),
+            drawn(&display, taken, (factor, sharp)),
+            factor,
+        ))
     }
 
     pub(super) fn screenshot(&mut self) -> Result<Output, String> {
-        let (display, canvas) = self.composed()?;
+        let (display, canvas, _) = self.composed(false)?;
         let others: Vec<String> = self
             .desktop
             .displays()?
@@ -147,8 +165,8 @@ impl Desk {
         let [x0, y0, x1, y1] = region[..] else {
             return Err("region must be [x0, y0, x1, y1]".to_string());
         };
-        let (_, canvas) = self.composed()?;
-        let by = scale(canvas.width, canvas.height);
+        let (display, canvas, factor) = self.composed(true)?;
+        let by = scale(display.frame.width, display.frame.height) / f64::from(factor);
         let at = |value: f64, most: u32| ((value / by).max(0.0) as u32).min(most);
         let (left, right) = (at(x0, canvas.width), at(x1, canvas.width));
         let (top, bottom) = (at(y0, canvas.height), at(y1, canvas.height));

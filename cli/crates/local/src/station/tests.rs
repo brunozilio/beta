@@ -3,6 +3,19 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 #[test]
+fn an_image_a_week_old_is_built_again_under_a_name_that_follows_its_recipe() {
+    let week = 7 * 24 * 60 * 60;
+    assert!(!super::stale("100\n", 100 + week - 1));
+    assert!(super::stale("100", 100 + week));
+    assert!(super::stale("<no value>", 100));
+    let (name, tag) = image()
+        .split_once(':')
+        .map(|(a, b)| (a.to_string(), b.len()))
+        .unwrap();
+    assert!(name.ends_with("-station") && tag == 16);
+}
+
+#[test]
 fn a_cancel_ends_the_build_and_a_failure_keeps_what_it_said() {
     let shell = |line: &str| {
         let mut command = Command::new("sh");

@@ -88,6 +88,17 @@ impl Desktop for Fake {
         })
     }
 
+    fn native(&mut self, window: &Window) -> Result<Picture, String> {
+        let mut picture = self.capture(window)?;
+        if self.0.lock().unwrap().iter().any(|line| line == "retina") {
+            picture.width = window.frame.width * 2;
+            picture.height = window.frame.height * 2;
+            let bytes = picture.width as usize * picture.height as usize * 3;
+            picture.rgb = vec![picture.rgb[0]; bytes];
+        }
+        Ok(picture)
+    }
+
     fn pointer(
         &mut self,
         target: Target,

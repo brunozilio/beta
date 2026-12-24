@@ -112,6 +112,19 @@ fn opening_an_application_raises_its_window_and_not_its_menu() {
 }
 
 #[test]
+fn zoom_keeps_the_pixels_a_dense_screen_has() {
+    let (mut desk, log) = approved(r#"["Editor"]"#);
+    let width = |desk: &mut Desk| {
+        let zoomed = call(desk, "zoom", r#"{"region":[0,0,40,20]}"#).unwrap();
+        let png = encoding::base64::decode(&zoomed.images[0].data).unwrap();
+        u32::from_be_bytes(png[16..20].try_into().unwrap())
+    };
+    let flat = width(&mut desk);
+    log.lock().unwrap().push("retina".to_string());
+    assert_eq!(width(&mut desk), flat * 2);
+}
+
+#[test]
 fn a_batch_runs_in_order_and_stops_at_the_first_failure() {
     let (mut desk, log) = approved(r#"["Editor"]"#);
     let input = r#"{"actions":[{"action":"type","text":"a"},{"action":"left_click","coordinate":[300,200]},{"action":"type","text":"b"}]}"#;

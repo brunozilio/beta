@@ -175,6 +175,11 @@ impl Tool for BrowserTool {
         if let Some(answer) = self.relayed(ctx, args) {
             return output(&answer?);
         }
+        if !crate::home::enabled() {
+            return Err(
+                "The browser is off here: the person turns it on with /browser.".to_string(),
+            );
+        }
         let link = match host::link() {
             Ok(link) => link,
             Err(problem) => {

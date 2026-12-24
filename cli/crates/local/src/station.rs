@@ -1,12 +1,15 @@
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{Read, Write};
 use std::process::{Child, Command, Stdio};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::sandbox::Sandbox;
 
 const LOOK: Duration = Duration::from_millis(100);
 
+const BUILT: &str = "station.built";
+const FRESH: u64 = 7 * 24 * 60 * 60;
 const DOCKERFILE: &str = include_str!("station/Dockerfile");
 const PROGRAM: &str = "/usr/local/bin/station-program";
 const HOME: &str = "/tmp/station";
@@ -34,7 +37,19 @@ impl Drop for Station {
 }
 
 pub fn image() -> String {
-    format!("{}-station", sys::brand::name())
+    let mut hasher = DefaultHasher::new();
+    DOCKERFILE.hash(&mut hasher);
+    format!("{}-station:{:016x}", sys::brand::name(), hasher.finish())
+}
+
+fn now() -> u64 {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    since.map_or(0, |each| each.as_secs())
+}
+
+fn stale(built: &str, now: u64) -> bool {
+    let built = built.trim().parse::<u64>();
+    built.map_or(true, |built| now.saturating_sub(built) >= FRESH)
 }
 
 fn waited(mut child: Child, cancelled: &dyn Fn() -> bool) -> Result<(bool, String), String> {
@@ -66,18 +81,36 @@ fn waited(mut child: Child, cancelled: &dyn Fn() -> bool) -> Result<(bool, Strin
 
 fn built(runtime: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
     let image = image();
+    let label = format!("{{{{index .Config.Labels \"{BUILT}\"}}}}");
     let found = Command::new(runtime)
-        .args(["image", "inspect", &image])
+        .args(["image", "inspect", "--format", &label, &image])
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .status()
+        .output()
         .map_err(|error| format!("{runtime} could not start ({error})"))?;
-    if found.success() {
+    let kept = found.status.success();
+    if kept && !stale(&String::from_utf8_lossy(&found.stdout), now()) {
         return Ok(());
     }
+    match building(runtime, &image, cancelled) {
+        Err(_) if kept && !cancelled() => Ok(()),
+        built => built,
+    }
+}
+
+fn building(runtime: &str, image: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
+    let label = format!("{BUILT}={}", now());
     let mut child = Command::new(runtime)
-        .args(["build", "-t", &image, "-"])
+        .args([
+            "build",
+            "--pull",
+            "--no-cache",
+            "--label",
+            &label,
+            "-t",
+            image,
+            "-",
+        ])
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())

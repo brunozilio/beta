@@ -143,6 +143,15 @@ impl Desktop for Mac {
     }
 
     fn capture(&mut self, window: &Window) -> Result<Picture, String> {
+        let picture = self.native(window)?;
+        let size = (window.frame.width.max(1), window.frame.height.max(1));
+        Ok(match (picture.width, picture.height) == size {
+            true => picture,
+            false => crate::session::shrunk(&picture, size),
+        })
+    }
+
+    fn native(&mut self, window: &Window) -> Result<Picture, String> {
         let file =
             std::env::temp_dir().join(format!("computer-{}-{}.bmp", std::process::id(), window.id));
         let path = file.to_string_lossy().into_owned();
@@ -153,12 +162,7 @@ impl Desktop for Mac {
         )?;
         let bytes = fs::read(&file);
         let _ = fs::remove_file(&file);
-        let picture = bmp(&bytes.map_err(|error| format!("cannot read the capture: {error}"))?)?;
-        let size = (window.frame.width.max(1), window.frame.height.max(1));
-        Ok(match (picture.width, picture.height) == size {
-            true => picture,
-            false => crate::session::shrunk(&picture, size),
-        })
+        bmp(&bytes.map_err(|error| format!("cannot read the capture: {error}"))?)
     }
 
     fn pointer(
