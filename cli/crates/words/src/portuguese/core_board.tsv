@@ -7,6 +7,7 @@ Branch {} from {} in {}	Branch {} a partir de {} em {}
 Branch {} from {}, in a new folder	Branch {} a partir de {}, em uma pasta nova
 is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	não é uma que um agente pode usar aqui; deixe tool de fora para listar as que ele pode, e peça à pessoa que faça o resto no quadro
 nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	ninguém que ainda tenha acesso pediu esta rodada, então o quadro não conta nada a ela; a pessoa pode mandar uma mensagem à tarefa e pedir de novo
+the branch {} has changes on GitHub that conflict with this task's; ask the agent to merge them	a branch {} tem mudanças no GitHub que conflitam com as desta tarefa; peça ao agente para juntá-las
 this is the task you are working on; the person changes it on the board	esta é a tarefa em que você está trabalhando; a pessoa a muda no quadro
 choose a limit from 1 to {}, or 0 for none	escolha um limite de 1 a {}, ou 0 para nenhum
 choose which limit to change: planning or working	escolha qual limite mudar: planning ou working
