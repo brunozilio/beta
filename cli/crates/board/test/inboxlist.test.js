@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { beforeEach, test } from "node:test";
-import { element, fakeDom, press } from "./fakedom.js";
+import { Watcher, element, fakeDom, press } from "./fakedom.js";
 
 const body = fakeDom();
 const app = element("div");
@@ -11,6 +11,7 @@ const pressed = new Set();
 const asked = [];
 const posted = [];
 const marks = { id: "ana", read: {}, snoozed: {} };
+const DRAWING = { screen: "{{List}}{{Filter}}", decisions: ["List", "Filter"].map((name) => ({ name, options: [{ name: "One", html: "<b>" }, { name: "Two", html: "<i>" }] })) };
 let frames = [];
 
 Object.assign(Object.getPrototypeOf(element()), { value: "", setSelectionRange() {}, blur() {}, insertBefore(child) { this.append(child); }, animate: () => ({ finished: Promise.resolve() }) });
@@ -43,6 +44,7 @@ globalThis.fetch = async (address, options = {}) => {
     posted.push(path);
     return { ok: true, status: 200, json: async () => ({ id: path.split("/")[3] }) };
   }
+  if (path.endsWith("/drawing")) return { ok: true, status: 200, json: async () => DRAWING };
   if (!path.startsWith("/api/inbox")) return { ok: false, status: 503, json: async () => ({}) };
   const sent = JSON.parse(options.body || "null");
   if (sent) asked.push([path, sent]);
@@ -166,6 +168,35 @@ test("a box open over the page closes when another screen takes its place", asyn
   assert.ok(body.querySelector(".rv-box"));
   open({ name: "board" });
   assert.equal(body.querySelector(".rv-box"), null);
+});
+
+test("the drawn options open over the page stay while their decision is asked, and close when it is answered elsewhere or the next task comes", async () => {
+  const input = { width: 1280, height: 800, decisions: DRAWING.decisions.map(({ name, options }) => ({ name, options: options.map((each) => each.name) })) };
+  const drawn = (id, at, picks) => task(id, at, { column: "planning", state: "running", items: [{ id: "d", kind: "tool", name: "DrawScreen", status: "running", input: { ...input, drawing: `${id}.json`, picks } }, { id: "q", kind: "ask", ask: "question", status: "pending", drawing: "d", questions: [{ text: "List" }], at: id === "b" ? 2 : 1 }] });
+  const boxed = () => body.querySelector(".rv-box");
+  const told = async (card) => {
+    state.cards = [drawn("a", 1, [null, null]), card];
+    await repaint();
+    Watcher.changed();
+  };
+  state.me = { ...state.me, id: "ana" };
+  await inbox([drawn("a", 1, [null, null]), drawn("b", 2, [null, null])]);
+  await settled();
+  assert.equal(on(), "Task b");
+  one(".draw-see").click();
+  assert.ok(boxed().querySelectorAll(".draw-pick").every((each) => !each.hasAttribute("disabled")));
+  await told(drawn("b", 3, [null, null]));
+  assert.ok(boxed());
+  await told(drawn("b", 4, [0, null]));
+  assert.equal(boxed(), null);
+  one(".draw-see").click();
+  assert.ok(boxed());
+  await told(task("b", 5, { state: "running", items: [] }));
+  assert.equal(on(), "Task a");
+  assert.equal(boxed(), null);
+  press(window, "b");
+  await settled();
+  assert.deepEqual(posted, []);
 });
 
 test("the snoozed line opens and closes, keeps the focus over a repaint and is gone with none", async () => {

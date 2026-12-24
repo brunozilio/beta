@@ -159,7 +159,10 @@ const [WIDE, PHONE] = readFileSync(new URL("../page/drawing.css", import.meta.ur
 
 function pictureWidth(panel, [across, tall]) {
   const one = panel.classList.contains("one");
-  const declared = (css, selector, property) => css.split("\n").find((line) => line.trim().startsWith(`${selector} {`)).match(new RegExp(`[ ;]${property}: ([^;]+);`))[1];
+  const sheets = across > 700 ? [WIDE] : [PHONE, WIDE];
+  const rules = [...(one ? [".rv-box-panel.draw-side.one"] : []), ".rv-box-panel.draw-side"];
+  const blocks = rules.flatMap((rule) => sheets.map((css) => css.split("\n").find((line) => line.trim().startsWith(`${rule} {`)) || ""));
+  const styled = (property) => blocks.map((block) => block.match(new RegExp(`[ ;]${property}: ([^;]+);`))?.[1]).find(Boolean);
   const known = { "--count": panel.style["--count"], "--ratio": panel.style["--ratio"], "--own": panel.style["--own"] };
   const pixels = (text, whole) => {
     const sum = text
@@ -171,11 +174,12 @@ function pictureWidth(panel, [across, tall]) {
     return new Function(`return ${sum}`)();
   };
   const room = across - 48;
-  const rule = `.rv-box-panel.draw-side${one ? ".one" : ""}`;
-  known["--most"] = pixels(declared(WIDE, ".rv-box-panel.draw-side", "--most"), room);
-  const inside = pixels(declared(across > 700 ? WIDE : PHONE, rule, "width"), room) - 8;
-  if (across <= 700) return one ? pixels(declared(PHONE, rule, "grid-template-columns"), inside) : inside;
-  return one ? inside : (inside - 16 * (known["--count"] - 1)) / known["--count"];
+  known["--most"] = pixels(styled("--most"), room);
+  const inside = pixels(styled("width"), room) - 8;
+  const columns = styled("grid-template-columns");
+  if (!columns.includes("1fr")) return pixels(columns, inside);
+  const shared = columns.startsWith("repeat(") ? known["--count"] : 1;
+  return (inside - pixels(styled("gap"), inside) * (shared - 1)) / shared;
 }
 
 test("an open picture grows for real, tall or wide, on a computer and on a phone, and goes back to its size", async () => {
