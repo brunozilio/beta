@@ -19,13 +19,14 @@ const HELD: &str = "the server is about to update; nothing can be changed for no
 const UPDATE: &str = "/api/server/update";
 const APPS: &str = "/oauth/";
 pub(crate) const CREW: &str = "/api/worker/";
-const SIGNS: [&str; 6] = [
+const SIGNS: [&str; 7] = [
     "/api/enter",
     "/api/leave",
     "/api/stay",
     "/api/sso/saml",
     "/api/passkey/ask",
     "/api/passkey/enter",
+    "/api/oauth/approve",
 ];
 const COOKIE: &str = "entry";
 const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
