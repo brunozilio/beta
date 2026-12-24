@@ -93,6 +93,12 @@ fn settings_repeat_read_json_or_plain_text_and_refuse_unknown_keys() {
     let unknown = error(&["-p", "x", "--setting", "colour=red"]);
     assert!(unknown.contains("colour is not a setting") && unknown.contains("reminders"));
     assert!(error(&["-p", "x", "--setting", "advisor"]).contains("key=value"));
+    let timed = parsed(&["-p", "x", "--setting", "answer_after=600"]);
+    let timed = timed.unwrap().unwrap().settings;
+    assert_eq!(
+        timed[0],
+        ("answer_after".to_string(), json::Value::Number(600.0))
+    );
     let twice = error(&[
         "-p",
         "x",

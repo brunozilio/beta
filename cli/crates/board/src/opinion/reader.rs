@@ -7,10 +7,13 @@ use crate::speaking;
 use crate::value::{object, said, string, text};
 use json::Value;
 use std::process::Command;
+use std::time::Duration;
 
 const AGENT: &str = "quality_reviewer";
 const MODEL: &str = "review_model";
+const ANSWER: &str = "answer_after";
 const MODE: &str = "plan";
+const READS: Duration = Duration::from_secs(10 * 60);
 const SILENT: &str = "that model gave no answer; ask again or choose another model";
 
 fn fatal(last: &str) -> Option<&str> {
@@ -55,6 +58,7 @@ impl Flow {
             .args(["--permission-mode", MODE])
             .args(["--model", &reading.model])
             .args(["--setting", &format!("{MODEL}={}", reading.model)])
+            .args(["--setting", &format!("{ANSWER}={}", READS.as_secs())])
             .args(["--by", &object(reading.by.by()).to_json()])
             .current_dir(self.card(id)?.text("worktree"));
         let spoken = speaking::setting(&self.card(id)?);

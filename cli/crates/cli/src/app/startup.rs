@@ -66,7 +66,7 @@ pub fn parts<'a>(
     hooks.extend(heard);
     hooks.extend(std::iter::once(prompted()).chain(compaction()));
     hooks.extend(super::machine::stored(&host.home));
-    hooks.push(builtin::hooks::limit::hook());
+    hooks.extend(builtin::hooks::limits(config));
     if let Some(veil) = veil(host, config) {
         hooks.extend(builtin::veil::hooks(veil));
     }
