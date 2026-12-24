@@ -62,7 +62,7 @@ impl Flow {
             match landed {
                 Ok(()) => flow.landed(id),
                 Err(Held::Moved) => flow.read_due(id),
-                Err(Held::Waits) => {}
+                Err(Held::Waits) => flow.confirms(id),
             }
             Ok(())
         });

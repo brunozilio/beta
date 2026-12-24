@@ -69,6 +69,10 @@ pub fn turning(card: &Card) -> bool {
     due(card).is_some_and(|due| text(due, "kind") == TURN)
 }
 
+pub fn landing(card: &Card) -> bool {
+    due(card).is_some_and(|due| text(due, "kind") == MERGING)
+}
+
 pub fn delivering(card: &Card) -> bool {
     due(card).is_some_and(|due| [DELIVERY, MERGING].contains(&text(due, "kind")))
 }

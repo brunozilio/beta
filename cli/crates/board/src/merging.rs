@@ -1,4 +1,3 @@
-use crate::autonomy::forgets;
 use crate::board::Board;
 use crate::card::Card;
 use crate::due::merging;
@@ -230,15 +229,15 @@ impl Board {
         let method = method_of(&call.body).ok_or_else(|| refuse(400, why))?;
         let flow = &self.flow;
         let claim = flow.store.changed((call.id, false), |card| {
-            free(card).map(|()| {
-                forgets(card);
-                merging(card).map(|which| (which, card.clone()))
-            })
+            free(card).map(|()| merging(card).map(|which| (which, card.clone())))
         });
         let claim = claim.transpose()?.flatten();
         let (which, card) = claim.ok_or_else(|| refuse(409, WORKING))?;
         let done = flow.merges_by_hand(&card, method);
         flow.paid(call.id, &which);
+        if done.is_err() {
+            flow.confirms(call.id);
+        }
         done?;
         flow.background(call.id, |flow, id| {
             flow.landed(id);
@@ -253,7 +252,10 @@ impl Flow {
         let programs = self.programs_for(card)?;
         let look = |path: &Path, number: &str| github::view(&programs, path, number);
         for each in &opened(card, look)? {
-            merge(&programs, (each, method), |seen| each.allows(seen))?;
+            let merged = merge(&programs, (each, method), |seen| each.allows(seen))?;
+            if matches!(merged, Merged::Taken) {
+                self.assumed(card.id(), each);
+            }
         }
         Ok(())
     }

@@ -1,4 +1,5 @@
 use crate::acts::FIX;
+use crate::begins::Work;
 use crate::card::{Card, item};
 use crate::fixing::{self, trouble};
 use crate::flow::Flow;
@@ -16,15 +17,13 @@ use crate::syncing;
 use crate::tasks::{home_of, path_of, trees_of};
 use crate::threads::unsettled;
 use crate::trouble::{CONFLICT, open, since, target};
-use crate::value::{holds, list, said, string, text, whole};
+use crate::value::{holds, list, said, set, string, text, whole};
 use json::Value;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 mod landing;
 mod telling;
-
-pub use telling::forgets;
 
 pub const FIELD: &str = "autonomy";
 pub const MERGES: &str = "merge";
@@ -38,6 +37,8 @@ const PULL: &str = "pull";
 const FAIL: &str = "fail";
 const TRIED: &str = "tried";
 const READY: [&str; 2] = ["CLEAN", "HAS_HOOKS"];
+const LAPSED: &str =
+    "The fix left the queue: the squad turned it off or the pull request no longer needs it";
 
 static STARTING: Mutex<()> = Mutex::new(());
 
@@ -112,13 +113,26 @@ fn tried(card: &Card, waiting: &[String]) -> bool {
     since.any(|item| waiting.iter().any(|pull| own(item, MERGES, pull)))
 }
 
+fn untried(card: &mut Card, what: &str) {
+    card.items_with(|items| {
+        let own = |item: &&mut Value| text(item, "kind") == "note" && text(item, ALONE) == what;
+        if let Some(note) = items.iter_mut().rev().find(own) {
+            set(note, TRIED, Value::Array(Vec::new()));
+        }
+    });
+}
+
 fn mends(card: &Card, what: &str) -> bool {
+    wanted(card, what) && tries(card, what) < TRIES
+}
+
+fn wanted(card: &Card, what: &str) -> bool {
     let trees = trees_of(card);
     let aimed = |tree: &Value| {
         let pull = tree.get("pull").filter(|pull| open(pull));
         pull.is_none_or(|pull| text(pull, "base") == target(tree))
     };
-    trouble(card) == Some(what) && tries(card, what) < TRIES && trees.iter().all(aimed)
+    trouble(card) == Some(what) && trees.iter().all(aimed)
 }
 
 fn quiet(card: &Card) -> bool {
@@ -195,6 +209,19 @@ impl Flow {
             None if level == MERGES && merges(&card) => self.merges_alone(id),
             None => {}
         }
+    }
+
+    pub(crate) fn lapses(&self, card: &mut Card, work: &Work) -> bool {
+        let Some(what) = fixing::waits_alone(card, work) else {
+            return false;
+        };
+        if self.autonomy(card) != OFF && wanted(card, what) {
+            return false;
+        }
+        fixing::lapsed(card, work, what);
+        untried(card, what);
+        card.push(noted((PULL, LAPSED), "", &[]));
+        true
     }
 
     fn mends_pull(&self, id: &str, what: &'static str) {

@@ -4,10 +4,11 @@ use super::{
 };
 use crate::begins::{Kind, Work};
 use crate::card::Card;
-use crate::crew::{busy, picked};
+use crate::crew::{Place, busy, picked};
 use crate::due::delivering;
 use crate::flow::Flow;
 use crate::machine::now;
+use crate::people::Person;
 use crate::queue::authored;
 use crate::rework;
 use crate::starting;
@@ -122,6 +123,20 @@ impl Flow {
         }
     }
 
+    fn admitted(&self, card: &mut Card, place: &Place, lane: &str) -> Option<(Work, Person)> {
+        let held = waits(card).cloned().unwrap_or(Value::Null);
+        let work = Work::read(&held);
+        let lapsed = self.lapses(card, &work);
+        card.set(FIELD, Value::Null);
+        if lapsed {
+            rework::unwaited(card);
+            return None;
+        }
+        starting::begin(card, (&work.words(), &work.images), lane);
+        self.stationed(card, place, None);
+        Some((work, authored(&held)))
+    }
+
     pub(crate) fn admits(&self) {
         let places = self.places();
         let mut held = self.lanes.held();
@@ -130,15 +145,10 @@ impl Flow {
         for lane in LANES {
             let ready = |cards: &[Card]| next(&held, (cards, &places), lane, "");
             while let Some((id, place)) = self.store.look(ready) {
-                let taken = self.store.change(&id, |card| {
-                    let held = waits(card).cloned().unwrap_or(Value::Null);
-                    let work = Work::read(&held);
-                    card.set(FIELD, Value::Null);
-                    starting::begin(card, (&work.words(), &work.images), lane);
-                    self.stationed(card, &place, None);
-                    (work, authored(&held))
-                });
-                all.extend(taken.map(|(work, by)| (id, work, by)));
+                let taken = self
+                    .store
+                    .change(&id, |card| self.admitted(card, &place, lane));
+                all.extend(taken.flatten().map(|(work, by)| (id, work, by)));
             }
         }
         self.arranged(&mut held);

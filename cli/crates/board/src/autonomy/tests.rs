@@ -1,5 +1,6 @@
 use super::{FIXES, MERGES, OFF, TRIES, level, merges, passes, tries};
 use crate::card::{Card, item, spoken};
+use crate::lanes::tests::{crowded, emptied};
 use crate::opinion::print;
 use crate::projects::Project;
 use crate::queue::Waiting;
@@ -1402,6 +1403,78 @@ fn work_left_on_the_server_after_the_first_merge_stops_the_next_one() {
         assert_eq!(bench.merges(), 1, "{name}");
         bench.board.stop();
     }
+}
+
+#[test]
+fn a_fix_that_waited_its_turn_begins_only_while_it_is_allowed_and_needed() {
+    let failing = r#"{"name":"unit","conclusion":"FAILURE"}"#;
+    let passing = r#"{"name":"unit","conclusion":"SUCCESS"}"#;
+    for (name, file, said, begins) in [
+        ("alone-line-kept", "checks", failing, true),
+        ("alone-line-off", "", "", false),
+        ("alone-line-gone", "checks", passing, false),
+        ("alone-line-conflict", "mergeable", "CONFLICTING", false),
+        ("alone-line-base", "base", "release", false),
+    ] {
+        let bench = bench(name, FIXES, HIGH);
+        let flow = &bench.board.flow;
+        let holder = crowded(&bench.board);
+        bench.folder.write("checks", failing);
+        let before = parsed(r#"{"text":"Keep the label","images":[]}"#);
+        flow.store.change(ID, |card| card.set("unheard", before));
+        bench.looks();
+        assert!(crate::lanes::queued(&bench.card()), "{name}");
+        assert_eq!(bench.notes(CHECKS).len(), 1, "{name}");
+        if file.is_empty() {
+            let squad = r#"{"id":"shop","name":"Shop","folders":[],"autonomy":"off"}"#;
+            flow.projects.put(Project(parsed(squad))).unwrap();
+        } else {
+            bench.folder.write(file, said);
+            assert!(flow.delivery.looked(flow, &bench.card()));
+        }
+        emptied(&bench.board, &holder);
+        let card = bench.card();
+        let fixing = card
+            .0
+            .get("fixing")
+            .is_some_and(|held| *held != Value::Null);
+        assert!(!crate::lanes::queued(&card), "{name}");
+        assert_eq!(fixing, begins, "{name}");
+        if !begins {
+            assert!(!flow.errands.on(ID), "{name}");
+            assert!(
+                card.is("column", "review") && card.is("state", "idle"),
+                "{name}"
+            );
+            assert_eq!(tries(&card, CHECKS), 0, "{name}");
+            let unheard = card.0.get("unheard").map(|held| text(held, "text"));
+            assert_eq!(unheard, Some("Keep the label"), "{name}");
+            let last = card.items().last().unwrap();
+            assert!(
+                text(last, "text").starts_with("The fix left the queue"),
+                "{name}"
+            );
+        }
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_click_github_refused_leaves_the_queued_merge_to_be_told() {
+    let bench = bench("alone-queued-refused", MERGES, LOW);
+    bench.folder.write("queue", "");
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.notes(MERGES).len(), 1);
+    bench.folder.write("refuse", "");
+    assert_eq!(bench.clicks_merge(), 409);
+    bench.rests();
+    bench.folder.write("state.7", "MERGED");
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.acts("server task merge").len(), 1);
+    assert_eq!(bench.notes(MERGES).len(), 2);
+    bench.board.stop();
 }
 
 #[test]

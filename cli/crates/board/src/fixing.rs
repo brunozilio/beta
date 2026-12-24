@@ -1,3 +1,4 @@
+use crate::begins::{Kind, Work};
 use crate::board::Board;
 use crate::card::Card;
 use crate::fixing::prompts::{repairing, resolving, was};
@@ -8,6 +9,7 @@ use crate::machine::now;
 use crate::queue::{QUEUED, Waiting};
 use crate::resuming::{asking, sent_back};
 use crate::routes::{Call, Told, missing, refuse};
+use crate::starting;
 use crate::syncing;
 use crate::tasks::{path_of, trees_of};
 use crate::trouble::{CHECKS, CONFLICT, conflicting, failing, open, target};
@@ -70,6 +72,21 @@ pub fn trouble(card: &Card) -> Option<&'static str> {
 pub fn alone(card: &Card) -> bool {
     let fixing = card.0.get(FIXING);
     active(card) && fixing.is_some_and(|fixing| holds(fixing.get(ALONE)))
+}
+
+pub fn waits_alone(card: &Card, work: &Work) -> Option<&'static str> {
+    let mut all = [CONFLICT, CHECKS].into_iter();
+    let what = all.find(|what| *what == text_of(card))?;
+    let (_, words) = known(what)?;
+    let own = work.kind == Kind::Say && work.text.ends_with(words);
+    (own && alone(card)).then_some(what)
+}
+
+pub fn lapsed(card: &mut Card, work: &Work, what: &str) {
+    card.set(FIXING, Value::Null);
+    let words = known(what).map_or("", |(_, words)| words);
+    let before = work.text.strip_suffix(words).unwrap_or("").trim_end();
+    starting::missed(card, (before, &work.images));
 }
 
 pub fn fix(words: &str) -> bool {

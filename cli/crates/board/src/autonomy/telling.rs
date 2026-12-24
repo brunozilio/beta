@@ -1,6 +1,7 @@
 use super::{FAIL, MERGES, PULL, named, noted, own};
 use crate::acts::MERGE;
 use crate::card::Card;
+use crate::due::landing;
 use crate::flow::Flow;
 use crate::merging::Open;
 use crate::risk;
@@ -39,11 +40,13 @@ fn settled(card: &mut Card, ours: impl Fn(&Value) -> bool) -> Option<Value> {
     })
 }
 
-pub fn forgets(card: &mut Card) {
-    settled(card, |_| true);
-}
-
 impl Flow {
+    pub(crate) fn assumed(&self, id: &str, each: &Open) {
+        let name = name(each);
+        self.store
+            .change(id, |card| settled(card, |item| own(item, MERGES, &name)));
+    }
+
     pub(super) fn tells_failed(&self, id: &str, each: &Open, why: &str) {
         let words = format!("The merge waits for you, it failed on its own: {why}");
         let note = noted((FAIL, &words), MERGES, &[name(each)]);
@@ -75,9 +78,7 @@ impl Flow {
             url: text(each.seen(), "url"),
             name: name(each),
         };
-        self.store.change(id, |card| {
-            settled(card, |item| own(item, MERGES, &told.name))
-        });
+        self.assumed(id, each);
         self.records(id, &told, (method, &self.line(id)));
     }
 
@@ -99,8 +100,9 @@ impl Flow {
                 url: text(pull, "url"),
                 name: named((&home_of(&tree), &number), pull),
             };
-            let taken = self.store.change(id, |card| {
-                settled(card, |item| own(item, MERGES, &told.name))
+            let taken = self.store.change(id, |card| match landing(card) {
+                true => None,
+                false => settled(card, |item| own(item, MERGES, &told.name)),
             });
             if let Some(taken) = taken.flatten() {
                 self.records(id, &told, (text(&taken, "method"), text(&taken, "risk")));
