@@ -1,4 +1,5 @@
-use super::{answered, answers, latest, open, rests, told, trades};
+use super::sealing::{answered, trades};
+use super::{answers, latest, open, rests, sealed, told, unsealed};
 use crate::card::Card;
 use crate::testing::parsed;
 use crate::value::{list, object, string};
@@ -43,6 +44,17 @@ fn an_answer_given_elsewhere_fills_the_picks_by_name() {
     );
     assert_eq!(picks(&now), "[1,0,1]");
     assert!(!open(&now));
+}
+
+#[test]
+fn an_answer_that_never_left_gives_the_drawing_its_former_picks_back() {
+    let (mut now, ask) = (card(""), parsed(ASK));
+    let body = parsed(r#"{"answers":[["By day"],["Bar"]]}"#);
+    let mut reply = crate::asks::answered(&ask, &body).unwrap();
+    let before = sealed(&mut now, &ask, &mut reply);
+    assert_eq!(picks(&now), "[1,0,1]");
+    unsealed(&mut now, &ask, before);
+    assert_eq!(picks(&now), "[null,0,null]");
 }
 
 #[test]

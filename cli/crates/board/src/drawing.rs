@@ -1,9 +1,11 @@
 use crate::card::Card;
 use crate::value::{list, object, set, string, text, whole, within};
 use json::Value;
+pub use sealing::{sealed, unsealed};
 use toolbox::drawing::{Drawing, TOOL};
 
 mod keeping;
+mod sealing;
 mod serving;
 
 pub const OPEN: &str = "pick what is still open in the drawing before accepting the plan";
@@ -130,13 +132,19 @@ pub fn asked(items: &[Value], event: &Value) -> Option<Value> {
         return None;
     }
     let questions = list(event, "questions");
-    let own = |item: &&Value| is(item) && unasked(items, item) && covers(item, questions);
+    let own = |item: &&Value| {
+        is(item) && runs(item) && unasked(items, text(item, "id")) && covers(item, questions)
+    };
     items.iter().rev().find(own)?.get("id").cloned()
 }
 
-fn unasked(items: &[Value], item: &Value) -> bool {
+fn runs(item: &Value) -> bool {
+    text(item, "status") == "running"
+}
+
+fn unasked(items: &[Value], id: &str) -> bool {
     let mut asks = items.iter().filter(|each| text(each, "kind") == "ask");
-    text(item, "status") == "running" && !asks.any(|ask| text(ask, FILE) == text(item, "id"))
+    !asks.any(|ask| text(ask, FILE) == id)
 }
 
 fn tied<'a>(items: &'a [Value], ask: &Value) -> Option<&'a Value> {
@@ -197,53 +205,6 @@ fn answers(card: &Card, ask: &Value, words: &str) -> Value {
     Value::Array(each)
 }
 
-pub fn trades(card: &Card, ask: &Value, reply: &mut [(&'static str, Value)]) {
-    let Some(item) = tied(card.items(), ask) else {
-        return;
-    };
-    let given = reply.iter_mut().find(|(name, _)| *name == "answers");
-    let Some((_, Value::Array(given))) = given else {
-        return;
-    };
-    let empty = |row: &Value| row.as_array().is_none_or(|row| row.is_empty());
-    if given.iter().all(empty) {
-        return;
-    }
-    let asks = list(ask, "questions");
-    let open = |name: &str| asks.iter().any(|each| text(each, "header") == name);
-    for (decision, pick) in input(item, "decisions").iter().zip(picks(item)) {
-        let name = text(decision, "name");
-        if let Some(at) = pick.filter(|at| *at > 0 && !open(name)) {
-            let row = vec![string(name), string(named(decision, at))];
-            given.push(Value::Array(row));
-        }
-    }
-}
-
-pub fn answered(card: &mut Card, ask: &Value, reply: &[(&'static str, Value)]) {
-    let id = text(ask, FILE).to_string();
-    let given = reply.iter().find(|(name, _)| *name == "answers");
-    let (Some((_, given)), false) = (given, id.is_empty()) else {
-        return;
-    };
-    let given = given.as_array().unwrap_or_default();
-    on(card, &id, |item| {
-        let decisions = input(item, "decisions").to_vec();
-        let mut picks = picks(item);
-        for (question, given) in list(ask, "questions").iter().zip(given) {
-            let name = text(question, "header");
-            let Some(at) = decisions.iter().position(|each| text(each, "name") == name) else {
-                continue;
-            };
-            let options = list(&decisions[at], "options");
-            let said = given.as_array().unwrap_or_default();
-            picks[at] = options.iter().position(|option| said.contains(option));
-        }
-        keep(item, &picks);
-        aside(item);
-    });
-}
-
 fn aside(item: &mut Value) {
     if !complete(item)
         && let Some(input) = within(item, "input")
@@ -257,6 +218,7 @@ struct Picked {
     said: String,
     changed: bool,
     complete: bool,
+    runs: bool,
 }
 
 fn pick(item: &mut Value, (at, option): (usize, usize)) -> Result<Picked, String> {
@@ -277,6 +239,7 @@ fn pick(item: &mut Value, (at, option): (usize, usize)) -> Result<Picked, String
         said,
         changed: before != Some(option),
         complete: complete(item),
+        runs: runs(item),
     })
 }
 

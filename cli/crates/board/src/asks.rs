@@ -28,6 +28,7 @@ pub struct Answered {
     pub tells: bool,
     pub lifts: bool,
     pub edited: Option<Edited>,
+    pub words: Option<String>,
 }
 
 pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {

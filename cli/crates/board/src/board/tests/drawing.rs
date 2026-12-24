@@ -4,7 +4,7 @@ use super::{
 };
 use crate::Board;
 use crate::testing::Scratch;
-use crate::value::{list, text};
+use crate::value::{list, set, text, within};
 use access::Role;
 use json::Value;
 
@@ -285,6 +285,37 @@ fn a_drawing_picked_in_part_before_its_question_comes_still_waits_for_the_rest()
     assert_eq!(status(&board, &id, 5), "pending");
     assert_eq!(picking(&board, &id, (1, 0)).0, 200);
     replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
+    board.stop();
+}
+
+fn repick(board: &Board, id: &str, picks: &str) {
+    let kept = json::parse(picks).unwrap();
+    let store = &board.flow.store;
+    store.edit(id, |card| {
+        card.items_with(|items| {
+            let mut own = items.iter_mut();
+            let drawing = own.find(|item| text(item, "name") == "DrawScreen");
+            let input = within(drawing.unwrap(), "input").unwrap();
+            set(input, "picks", kept);
+        });
+    });
+}
+
+#[test]
+fn an_answer_the_board_gives_carries_a_pick_changed_since_it_read_the_card() {
+    let Bench { folder, board } = bench("stale");
+    let id = asking(&board, "sketch");
+    repick(&board, &id, "[0,0]");
+    let read = board.flow.card(&id).unwrap();
+    let mut ask = asked(&read.0, 5).unwrap();
+    set(&mut ask, "picked", Value::Bool(true));
+    repick(&board, &id, "[1,0]");
+    assert!(board.flow.picked(&read, (5, &ask)));
+    replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
+    let card = until(&board, &id, |card| text(card, "planState") == "pending");
+    assert_eq!(picks(&card), "[1,0]");
+    let said = asked(&card, 5).unwrap();
+    assert_eq!(text(&said, "answer"), "List: By day\nFilter: Tabs");
     board.stop();
 }
 

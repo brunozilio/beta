@@ -1,5 +1,6 @@
 use super::keeping::{belongs, kept};
-use super::{FILE, PICKED, Picked, answers, aside, asking, latest, numbered, on, pick, unasked};
+use super::sealing::given;
+use super::{FILE, PICKED, Picked, aside, asking, latest, numbered, on, pick, unasked};
 use crate::asks::pending;
 use crate::board::Board;
 use crate::card::Card;
@@ -7,7 +8,7 @@ use crate::flow::Flow;
 use crate::people::Person;
 use crate::queue::named;
 use crate::resuming::building;
-use crate::review::{ONLY_OPERATORS, who};
+use crate::review::{self, ONLY_OPERATORS, who};
 use crate::routes::{Call, Told, refuse};
 use crate::value::{holds, object, set, string, text, whole};
 use crate::web::asked;
@@ -31,10 +32,15 @@ impl Flow {
         if !holds(ask.get(PICKED)) {
             return false;
         }
-        let body = object(vec![("answers", answers(card, ask, ""))]);
-        let done = self.answer(&Person::server(), card.id(), asked, &body);
+        let done = self.picks_sent(&Person::server(), card.id(), (asked, ""));
         let waits = |card: Card| pending(&card, Some(asked)).is_some();
         done.is_ok() || !self.card(card.id()).is_ok_and(waits)
+    }
+
+    fn picks_sent(&self, by: &Person, id: &str, (asked, words): (i64, &str)) -> Result<(), String> {
+        let card = self.card(id)?;
+        let ask = pending(&card, Some(asked)).ok_or(review::GONE)?;
+        self.settle(by, id, (ask, given(&card, ask, words)?))
     }
 }
 
@@ -59,42 +65,43 @@ impl Board {
             numbered(&call.body, "decision"),
             numbered(&call.body, "option"),
         );
-        let given = at.zip(option);
-        let given = given.ok_or_else(|| refuse(400, "name the decision and the option"))?;
-        let id = text(item, "id").to_string();
-        let picked = self.flow.store.change(call.id, |card| {
-            let picked = on(card, &id, |item| pick(item, given));
-            let mut items = card.items().iter();
-            let item = items.find(|item| text(item, "id") == id);
-            let early = item.is_some_and(|item| unasked(card.items(), item));
-            picked.map_or_else(|| Err(GONE.to_string()), |each| Ok((each?, early)))
-        });
-        let (picked, early) = picked.ok_or_else(gone)?.map_err(|why| refuse(400, &why))?;
-        if !picked.complete || !picked.changed || early {
-            return self.after(call, Ok(()));
-        }
-        let now = self.flow.card(call.id)?;
-        match asking(&now, item) {
-            Some(_) if self.flow.runner.alive(call.id) => self.replies(call, (&now, item), ""),
-            Some(ask) => {
-                let ask = text(ask, "id").to_string();
-                self.flow
-                    .store
-                    .edit(call.id, |card| card.mark(&ask, "answered", None));
-                self.repicked(call, &now, &picked)
+        let chosen = at.zip(option);
+        let chosen = chosen.ok_or_else(|| refuse(400, "name the decision and the option"))?;
+        let id = text(item, "id");
+        let kept = self.flow.store.change(call.id, |card| {
+            let picked = on(card, id, |item| pick(item, chosen));
+            let picked = picked.unwrap_or_else(|| Err(GONE.to_string()))?;
+            if !picked.complete || !picked.changed {
+                return Ok(None);
             }
-            None => self.repicked(call, &now, &picked),
+            let ask = asking(card, item).cloned();
+            let early = ask.is_none() && picked.runs && unasked(card.items(), id);
+            Ok((!early).then_some((picked, ask)))
+        });
+        let kept = kept.ok_or_else(gone)?;
+        let Some((picked, ask)) = kept.map_err(|why: String| refuse(400, &why))? else {
+            return self.after(call, Ok(()));
+        };
+        let now = self.flow.card(call.id)?;
+        if let Some(ask) = &ask {
+            if self.flow.runner.alive(call.id) {
+                return self.after(call, self.replies(call, ask, ""));
+            }
+            let marked = |card: &mut Card| card.mark(text(ask, "id"), "answered", None);
+            self.flow.store.edit(call.id, marked);
         }
+        self.repicked(call, &now, &picked)
     }
 
-    fn replies(&self, call: &Call, (card, item): (&Card, &Value), words: &str) -> Told {
-        let Some(ask) = asking(card, item) else {
-            return Err(refuse(409, GONE));
-        };
+    fn replies(&self, call: &Call, ask: &Value, words: &str) -> Result<(), String> {
         let number = whole(ask, "asked").unwrap_or_default();
-        let body = object(vec![("answers", answers(card, ask, words))]);
-        let done = self.flow.answer(call.person, call.id, number, &body);
-        self.after(call, done)
+        let done = self.flow.picks_sent(call.person, call.id, (number, words));
+        done.or_else(|why| {
+            let id = text(ask, "id");
+            let told = |item: &Value| text(item, "id") == id && text(item, "status") == "answered";
+            let carried = words.is_empty() && self.flow.card(call.id)?.items().iter().any(told);
+            if carried { Ok(()) } else { Err(why) }
+        })
     }
 
     fn repicked(&self, call: &Call, card: &Card, picked: &Picked) -> Told {
@@ -118,7 +125,8 @@ impl Board {
         if !in_front(card, item) {
             return false;
         }
-        if self.replies(call, (card, item), words).is_err() {
+        let told = asking(card, item).map(|ask| self.replies(call, ask, words));
+        if !told.is_some_and(|told| told.is_ok()) {
             let id = text(item, "id");
             self.flow.store.change(call.id, |card| {
                 if asking(card, item).is_none() {
