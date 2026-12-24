@@ -346,6 +346,13 @@ fi"#;
         own.map(|item| text(item, "text").to_string()).collect()
     }
 
+    fn hears(&self, words: &[&str]) {
+        waited(|| {
+            let log = fs::read_to_string(self.folder.0.join("agent.log"));
+            log.is_ok_and(|log| words.iter().all(|each| log.contains(each)))
+        });
+    }
+
     fn rests(&self) {
         waited(|| !self.board.flow.errands.on(ID));
     }
@@ -390,6 +397,7 @@ fn anything_but_a_low_risk_read_clean_waits_for_a_person() {
         |card| card.set("gate", parsed(r#"{"print":"other"}"#)),
         |card| card.say("state", "failed"),
         |card| card.set("queueHeld", Value::Bool(true)),
+        |card| card.set("unheard", parsed(r#"{"text":"Rename it","images":[]}"#)),
     ] {
         let before = bench.card();
         store.change(ID, change);
@@ -1415,6 +1423,7 @@ fn a_fix_that_waited_its_turn_begins_only_while_it_is_allowed_and_needed() {
         ("alone-line-gone", "checks", passing, false),
         ("alone-line-conflict", "mergeable", "CONFLICTING", false),
         ("alone-line-base", "base", "release", false),
+        ("alone-line-moved", "head", "0b5e55ed", false),
     ] {
         let bench = bench(name, FIXES, HIGH);
         let flow = &bench.board.flow;
@@ -1440,7 +1449,9 @@ fn a_fix_that_waited_its_turn_begins_only_while_it_is_allowed_and_needed() {
             .is_some_and(|held| *held != Value::Null);
         assert!(!crate::lanes::queued(&card), "{name}");
         assert_eq!(fixing, begins, "{name}");
-        if !begins {
+        if begins {
+            bench.hears(&["Keep the label", "pull request fail. The names"]);
+        } else {
             assert!(!flow.errands.on(ID), "{name}");
             assert!(
                 card.is("column", "review") && card.is("state", "idle"),
@@ -1457,6 +1468,59 @@ fn a_fix_that_waited_its_turn_begins_only_while_it_is_allowed_and_needed() {
         }
         bench.board.stop();
     }
+}
+
+#[test]
+fn a_fix_that_waited_for_one_pull_request_is_not_spent_on_another() {
+    let bench = Bench::paired("alone-line-other");
+    let flow = &bench.board.flow;
+    let check = |number: u8, state: &str| {
+        let check = format!(r#"{{"name":"unit","conclusion":"{state}"}}"#);
+        bench.folder.write(&format!("checks.{number}"), &check);
+    };
+    check(8, "FAILURE");
+    for _ in 0..TRIES {
+        bench.looks();
+        bench.settles();
+    }
+    let holder = crowded(&bench.board);
+    check(8, "PENDING");
+    check(7, "FAILURE");
+    bench.looks();
+    assert!(crate::lanes::queued(&bench.card()));
+    assert_eq!(bench.notes(CHECKS).len(), TRIES + 1);
+    check(7, "SUCCESS");
+    check(8, "FAILURE");
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    emptied(&bench.board, &holder);
+    let card = bench.card();
+    assert!(!crate::lanes::queued(&card) && !crate::fixing::alone(&card));
+    assert!(card.is("column", "review") && !flow.errands.on(ID));
+    bench.looks();
+    assert_eq!(bench.notes(CHECKS).len(), TRIES + 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_fix_said_after_an_older_message_still_tells_the_agent_what_to_do() {
+    let bench = bench("alone-joined", FIXES, HIGH);
+    bench.follows_origin("tree", 0);
+    bench.logs_git();
+    let flow = &bench.board.flow;
+    let joined = "Keep the label\n\nResolve the conflict with the base branch";
+    let said = flow.repaired(&bench.card(), joined.to_string()).unwrap();
+    assert_eq!(said, joined);
+    flow.store.change(ID, |card| {
+        card.set("fixing", parsed(r#"{"what":"conflict","alone":true}"#));
+    });
+    let said = flow.repaired(&bench.card(), joined.to_string()).unwrap();
+    assert!(
+        said.starts_with("Keep the label\n\nThe pull request"),
+        "{said}"
+    );
+    assert!(said.contains("git merge origin/main"), "{said}");
+    assert!(bench.folder.read("git.log").contains("fetch"));
+    bench.board.stop();
 }
 
 #[test]

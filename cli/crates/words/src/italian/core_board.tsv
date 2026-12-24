@@ -159,7 +159,7 @@ Fixing the failing checks on its own, try {} of {}	Corregge da solo i check fall
 Resolving the conflict on its own, try {} of {}, risk {}	Risolve il conflitto da solo, tentativo {} di {}, rischio {}
 Fixing the failing checks on its own, try {} of {}, risk {}	Corregge da solo i check falliti, tentativo {} di {}, rischio {}
 The merge waits for you, it failed on its own: {}	Il merge aspetta te, quello automatico è fallito: {}
-The fix left the queue: the squad turned it off or the pull request no longer needs it	La correzione ha lasciato la coda: lo squad l'ha disattivata o la pull request non ne ha più bisogno
+The fix left the queue: the squad turned it off or the pull request changed meanwhile	La correzione ha lasciato la coda: lo squad l'ha disattivata o la pull request è cambiata nel frattempo
 GitHub took pull request #{} to merge, but did not confirm it yet	GitHub ha accettato il merge della pull request #{}, ma non lo ha ancora confermato
 Pull request #{} is already merged; the server's own try was not confirmed	La pull request #{} è già unita; il tentativo del server non è stato confermato
 Pull request #{} merged without a review, the risk is low: {}	Merge della pull request #{} fatto senza revisione, il rischio è basso: {}

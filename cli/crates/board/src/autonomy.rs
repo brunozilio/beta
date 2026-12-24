@@ -1,5 +1,4 @@
 use crate::acts::FIX;
-use crate::begins::Work;
 use crate::card::{Card, item};
 use crate::fixing::{self, trouble};
 use crate::flow::Flow;
@@ -13,16 +12,18 @@ use crate::queue::{HELD, QUEUED};
 use crate::resuming::asking;
 use crate::reviewing::{FAILED, told};
 use crate::risk;
+use crate::starting::unheard;
 use crate::syncing;
 use crate::tasks::{home_of, path_of, trees_of};
 use crate::threads::unsettled;
 use crate::trouble::{CONFLICT, open, since, target};
-use crate::value::{holds, list, said, set, string, text, whole};
+use crate::value::{holds, list, said, string, text, whole};
 use json::Value;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
 mod landing;
+mod lapsing;
 mod telling;
 
 pub const FIELD: &str = "autonomy";
@@ -37,8 +38,6 @@ const PULL: &str = "pull";
 const FAIL: &str = "fail";
 const TRIED: &str = "tried";
 const READY: [&str; 2] = ["CLEAN", "HAS_HOOKS"];
-const LAPSED: &str =
-    "The fix left the queue: the squad turned it off or the pull request no longer needs it";
 
 static STARTING: Mutex<()> = Mutex::new(());
 
@@ -113,15 +112,6 @@ fn tried(card: &Card, waiting: &[String]) -> bool {
     since.any(|item| waiting.iter().any(|pull| own(item, MERGES, pull)))
 }
 
-fn untried(card: &mut Card, what: &str) {
-    card.items_with(|items| {
-        let own = |item: &&mut Value| text(item, "kind") == "note" && text(item, ALONE) == what;
-        if let Some(note) = items.iter_mut().rev().find(own) {
-            set(note, TRIED, Value::Array(Vec::new()));
-        }
-    });
-}
-
 fn mends(card: &Card, what: &str) -> bool {
     wanted(card, what) && tries(card, what) < TRIES
 }
@@ -171,6 +161,7 @@ fn fits(card: &Card) -> bool {
     let ready = |(pull, base): &(&Value, &str)| passes(pull, base);
     let settled = |each: &(&Value, &str)| ready(each) || text(each.0, "state") == "MERGED";
     quiet(card)
+        && !unheard(card)
         && cleared(card)
         && risk::frees(card)
         && !unsettled(card)
@@ -211,19 +202,6 @@ impl Flow {
         }
     }
 
-    pub(crate) fn lapses(&self, card: &mut Card, work: &Work) -> bool {
-        let Some(what) = fixing::waits_alone(card, work) else {
-            return false;
-        };
-        if self.autonomy(card) != OFF && wanted(card, what) {
-            return false;
-        }
-        fixing::lapsed(card, work, what);
-        untried(card, what);
-        card.push(noted((PULL, LAPSED), "", &[]));
-        true
-    }
-
     fn mends_pull(&self, id: &str, what: &'static str) {
         let _one = STARTING.lock().unwrap_or_else(PoisonError::into_inner);
         let under_way = |cards: &[Card]| cards.iter().filter(|card| fixing::alone(card)).count();
@@ -257,9 +235,7 @@ impl Flow {
                     )
                 }
             };
-            let pulls = since(card, what).into_iter().map(|(pull, _)| pull);
-            let pulls: Vec<String> = pulls.collect();
-            card.push(noted((PULL, &words), what, &pulls));
+            lapsing::begins(card, (&words, what));
             true
         });
         if begun {

@@ -74,18 +74,29 @@ pub fn alone(card: &Card) -> bool {
     active(card) && fixing.is_some_and(|fixing| holds(fixing.get(ALONE)))
 }
 
+fn request<'a>(card: &Card, said: &'a str) -> Option<(&'a str, &'static str)> {
+    let asks = |what: &'static str| {
+        let (_, words) = known(what)?;
+        let before = said.strip_suffix(words)?;
+        if before.is_empty() {
+            return Some((before, what));
+        }
+        let before = before.strip_suffix("\n\n")?;
+        let before = if fix(before) { "" } else { before };
+        (text_of(card) == what).then_some((before, what))
+    };
+    [CONFLICT, CHECKS].into_iter().find_map(asks)
+}
+
 pub fn waits_alone(card: &Card, work: &Work) -> Option<&'static str> {
-    let mut all = [CONFLICT, CHECKS].into_iter();
-    let what = all.find(|what| *what == text_of(card))?;
-    let (_, words) = known(what)?;
-    let own = work.kind == Kind::Say && work.text.ends_with(words);
+    let (_, what) = request(card, &work.text)?;
+    let own = work.kind == Kind::Say && text_of(card) == what;
     (own && alone(card)).then_some(what)
 }
 
-pub fn lapsed(card: &mut Card, work: &Work, what: &str) {
+pub fn lapsed(card: &mut Card, work: &Work) {
+    let before = request(card, &work.text).map_or("", |(before, _)| before);
     card.set(FIXING, Value::Null);
-    let words = known(what).map_or("", |(_, words)| words);
-    let before = work.text.strip_suffix(words).unwrap_or("").trim_end();
     starting::missed(card, (before, &work.images));
 }
 
@@ -135,17 +146,23 @@ impl Flow {
     }
 
     pub(crate) fn repaired(&self, card: &Card, words: String) -> Result<String, String> {
-        match words.as_str() {
-            RESOLVE => {
+        let Some((before, what)) = request(card, &words) else {
+            return Ok(words);
+        };
+        let asked = match what {
+            CONFLICT => {
                 let programs = self.programs_for(card)?;
                 for (tree, _) in troubled(card, conflicting) {
                     syncing::fetch(&programs, &path_of(&tree), target(&tree))?;
                 }
-                Ok(resolving(card))
+                resolving(card)
             }
-            REPAIR => Ok(repairing(card)),
-            _ => Ok(words),
-        }
+            _ => repairing(card),
+        };
+        Ok(match before {
+            "" => asked,
+            before => format!("{before}\n\n{asked}"),
+        })
     }
 
     pub(crate) fn fixes_alone(
