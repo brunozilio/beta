@@ -1,6 +1,6 @@
 #[cfg(test)]
 mod tests {
-    use std::io::Write;
+    use std::io::{Error, ErrorKind, Write};
     use std::process::{Command, Output, Stdio};
 
     const SEPARATOR: char = '\u{1f}';
@@ -23,12 +23,9 @@ mod tests {
             .iter()
             .map(|commit| format!("{SEPARATOR}{commit}\n"))
             .collect();
-        child
-            .stdin
-            .take()
-            .unwrap()
-            .write_all(log.as_bytes())
-            .unwrap();
+        let given = child.stdin.take().unwrap().write_all(log.as_bytes());
+        let unread = |error: &Error| error.kind() == ErrorKind::BrokenPipe;
+        assert!(given.as_ref().err().is_none_or(unread), "{given:?}");
         child.wait_with_output().unwrap()
     }
 
@@ -95,6 +92,14 @@ mod tests {
     #[test]
     fn bump_overrides_the_commits() {
         assert_eq!(next_with("0.9.4", &["fix: one"], Some("major")), "1.0.0");
+    }
+
+    #[test]
+    fn a_refusal_is_told_even_when_the_script_leaves_the_commits_unread() {
+        let long = format!("fix: {}", "x".repeat(1 << 20));
+        let output = run("1.2", &[&long], None);
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("usage: version.sh"));
     }
 
     #[test]
