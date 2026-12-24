@@ -11,6 +11,7 @@ use json::Value;
 use std::fs;
 use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -19,13 +20,17 @@ const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$DIR/gh.log"
 said() { cat "$DIR/$1" 2>/dev/null || echo "$2"; }
 case "$1 $2" in
-  "repo view") echo '{"viewerDefaultMergeMethod":"'$(said method SQUASH)'"}'; [ ! -f "$DIR/lost" ] ;;
-  "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/7","number":7,"state":"'$(said state OPEN)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head" 2>/dev/null || git -C "$DIR/tree" rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
-  "api graphql") said opinions '{"data":{"resource":{"latestOpinionatedReviews":{"pageInfo":{"hasNextPage":false},"nodes":[]}}}}'; [ ! -f "$DIR/mute" ] ;;
+  "repo view") echo '{"viewerDefaultMergeMethod":"'$(said "method.${PWD##*/}" "$(said method SQUASH)")'"}'; [ ! -f "$DIR/lost" ] ;;
+  "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/'$3'","number":'$3',"state":"'$(said "state.$3" OPEN)'","baseRefName":"'$(said base main)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head" 2>/dev/null || git rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
+  "api graphql")
+    for about; do :; done
+    said "opinions.${about##*/}" "$(said opinions '{"data":{"resource":{"latestOpinionatedReviews":{"pageInfo":{"hasNextPage":false},"nodes":[]}}}}')"
+    [ ! -f "$DIR/mute" ] ;;
   "pr merge")
+    [ -f "$DIR/refuse.$3" ] && { echo "not allowed to merge" >&2; exit 1; }
     [ -f "$DIR/refuse" ] && { echo "not allowed to merge" >&2; exit 1; }
     [ -f "$DIR/flaky" ] && { . "$DIR/flaky"; rm "$DIR/flaky"; echo "HTTP 502" >&2; exit 1; }
-    echo MERGED > "$DIR/state" ;;
+    echo MERGED > "$DIR/state.$3" ;;
 esac
 "##;
 const AGENT: &str = r##"#!/bin/sh
@@ -109,19 +114,23 @@ fn opened(folder: &Scratch) -> Arc<Board> {
     .unwrap()
 }
 
+fn branched(tree: &Path, why: &str) -> String {
+    repository(tree);
+    let programs = crate::testing::programs();
+    for line in [
+        &["git", "checkout", "--quiet", "-b", "task"][..],
+        &["git", "commit", "--quiet", "--allow-empty", "-m", why],
+    ] {
+        assert!(programs.run(line, tree).ok);
+    }
+    syncing::head(&programs, tree).trim().to_string()
+}
+
 fn bench(name: &str, autonomy: &str, risk: &str) -> Bench {
     let folder = Scratch::new(name);
     let board = opened(&folder);
     let tree = folder.0.join("tree");
-    repository(&tree);
-    let programs = crate::testing::programs();
-    for line in [
-        &["git", "checkout", "--quiet", "-b", "task"][..],
-        &["git", "commit", "--quiet", "--allow-empty", "-m", "more"],
-    ] {
-        assert!(programs.run(line, &tree).ok);
-    }
-    let head = syncing::head(&programs, &tree).trim().to_string();
+    let head = branched(&tree, "more");
     let squad = format!(r#"{{"id":"shop","name":"Shop","folders":[],"autonomy":"{autonomy}"}}"#);
     board.flow.projects.put(Project(parsed(&squad))).unwrap();
     let path = tree.to_string_lossy();
@@ -156,6 +165,37 @@ impl Bench {
 
     fn card(&self) -> Card {
         self.board.flow.store.get(ID).unwrap()
+    }
+
+    fn paired(name: &str) -> Bench {
+        let bench = bench(name, MERGES, LOW);
+        let web = bench.folder.0.join("web");
+        let head = branched(&web, "web");
+        let path = web.to_string_lossy();
+        let second = parsed(&format!(
+            r#"{{"name":"web","path":"{path}","repo":"{path}","branch":"task","base":"main","pull":{{"number":8,"state":"OPEN","head":"{head}"}}}}"#
+        ));
+        let flow = &bench.board.flow;
+        flow.store.change(ID, |card| {
+            let mut trees = list(&card.0, "trees").to_vec();
+            trees.push(second);
+            card.set("trees", Value::Array(trees));
+        });
+        let now = print(&tasks::changes(&flow.programs, &bench.card()));
+        flow.store.change(ID, |card| {
+            for name in ["gate", "opinion"] {
+                if let Some(held) = within(&mut card.0, name) {
+                    set(held, "print", string(&now));
+                }
+            }
+        });
+        bench
+    }
+
+    fn acts(&self, did: &str) -> Vec<String> {
+        let acts = self.folder.read("acts");
+        let own = acts.lines().filter(|line| line.contains(did));
+        own.map(str::to_string).collect()
     }
 
     fn head(&self) -> String {
@@ -219,11 +259,11 @@ fn a_low_risk_goes_in_alone_once_only_the_commit_that_was_read_and_tested() {
     let head = bench.head();
     let line = format!("gh pr merge 7 --squash --match-head-commit {head}");
     assert!(log.contains(&line), "{log}");
-    let said = "Merged without a review, the risk is low: C1 I1 R1 K1 = 4, autonomous";
+    let line = "C1 I1 R1 K1 = 4, autonomous";
+    let said = format!("Pull request #7 merged without a review, the risk is low: {line}");
     assert_eq!(bench.notes(MERGES), [said]);
-    let acts = bench.folder.read("acts");
-    let act = "server task merge task=0000000c-0000-4000-8000-000000000000 method=squash risk=C1";
-    assert!(acts.contains(act), "{acts}");
+    let act = format!("server task merge task={ID} method=squash pull=https://g/7 risk={line}");
+    assert_eq!(bench.acts("task merge"), [act]);
     bench.board.stop();
 }
 
@@ -273,6 +313,8 @@ fn a_pull_request_github_would_hold_or_a_person_is_talking_about_waits() {
             r#"{"conclusion":"SKIPPED"}"#,
             r#"{"conclusion":"SUCCESS"}"#,
         ),
+        ("base", "release", "main"),
+        ("base", "", "main"),
         ("ready", "BLOCKED", "CLEAN"),
         ("mergeable", "UNKNOWN", "MERGEABLE"),
         (
@@ -502,7 +544,8 @@ fn a_squad_that_says_nothing_goes_all_the_way_and_an_unknown_level_is_refused() 
         [MERGES, FIXES, OFF].map(Some)
     );
     assert_eq!(level("always"), None);
-    assert!(!passes(&parsed(r#"{"state":"OPEN","checks":""}"#)));
+    let bare = parsed(r#"{"state":"OPEN","checks":"","base":"main"}"#);
+    assert!(!passes(&bare, "main"));
 }
 
 #[test]
@@ -589,6 +632,7 @@ fn a_merge_github_fails_for_a_moment_is_tried_again_only_while_everything_still_
         ("alone-flaky-hidden", hidden.as_str(), 1),
         ("alone-flaky-refused", refused, 1),
         ("alone-flaky-unchecked", r#"echo > "$DIR/checks""#, 1),
+        ("alone-flaky-moved", r#"echo release > "$DIR/base""#, 1),
         ("alone-flaky-unseen", r#"touch "$DIR/down""#, 1),
     ] {
         let bench = bench(name, MERGES, LOW);
@@ -596,9 +640,89 @@ fn a_merge_github_fails_for_a_moment_is_tried_again_only_while_everything_still_
         bench.looks();
         bench.rests();
         assert_eq!(bench.merges(), tries, "{name}");
-        assert_eq!(bench.notes(MERGES).len(), tries - 1, "{name}");
+        let notes = bench.notes(MERGES);
+        assert_eq!(notes.len(), 1, "{name}");
+        assert_eq!(notes[0].contains("HTTP 502"), tries == 1, "{name}");
         bench.board.stop();
     }
+}
+
+#[test]
+fn a_merge_github_failed_and_then_did_not_answer_is_not_begun_again_at_each_look() {
+    let bench = bench("alone-flaky-again", MERGES, LOW);
+    for _ in 0..3 {
+        bench.folder.write("flaky", r#"touch "$DIR/down""#);
+        bench.looks();
+        bench.rests();
+        let _ = fs::remove_file(bench.folder.0.join("down"));
+    }
+    assert_eq!(bench.merges(), 1);
+    assert_eq!(bench.notes(MERGES).len(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn nothing_is_merged_while_one_of_the_pull_requests_has_a_request_hidden_by_a_comment() {
+    let bench = Bench::paired("alone-pair-hidden");
+    let asked = opinions(r#"{"state":"CHANGES_REQUESTED"}"#, false);
+    bench.folder.write("opinions.8", &asked);
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    bench.folder.write("opinions.8", &opinions("", false));
+    bench.looks();
+    waited(|| bench.card().is("column", "done"));
+    bench.rests();
+    assert_eq!(bench.merges(), 2);
+    bench.board.stop();
+}
+
+#[test]
+fn each_pull_request_merged_is_told_with_its_own_method_even_when_the_next_one_fails() {
+    for (name, refused) in [("alone-pair", false), ("alone-pair-refused", true)] {
+        let bench = Bench::paired(name);
+        bench.folder.write("method.web", "REBASE");
+        if refused {
+            bench.folder.write("refuse.8", "");
+        }
+        for _ in 0..3 {
+            bench.looks();
+            bench.rests();
+        }
+        assert_eq!(bench.merges(), 2, "{name}");
+        let acts = bench.acts("task merge");
+        assert!(acts[0].contains("method=squash pull=https://g/7"), "{name}");
+        assert_eq!(acts.len(), if refused { 1 } else { 2 }, "{name}");
+        let notes = bench.notes(MERGES);
+        assert_eq!(notes.len(), 2, "{name}");
+        assert!(notes[0].starts_with("Pull request #7 merged"), "{name}");
+        if refused {
+            assert!(notes[1].contains("not allowed to merge"), "{name}");
+        } else {
+            assert!(acts[1].contains("method=rebase pull=https://g/8"));
+            assert!(notes[1].starts_with("Pull request #8 merged"));
+        }
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_squad_turned_off_while_a_fix_waits_its_turn_starts_nothing() {
+    let bench = bench("alone-off-late", MERGES, HIGH);
+    bench.folder.write("mergeable", "CONFLICTING");
+    let flow = &bench.board.flow;
+    flow.delivery.looked(flow, &bench.card());
+    std::thread::scope(|scope| {
+        let turn = super::STARTING.lock().unwrap();
+        scope.spawn(|| flow.presses_on(ID));
+        std::thread::sleep(Duration::from_millis(500));
+        let squad = r#"{"id":"shop","name":"Shop","folders":[],"autonomy":"off"}"#;
+        flow.projects.put(Project(parsed(squad))).unwrap();
+        drop(turn);
+    });
+    assert!(bench.notes(CONFLICT).is_empty());
+    assert!(bench.acts("task fix").is_empty());
+    bench.board.stop();
 }
 
 #[test]

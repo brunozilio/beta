@@ -8,6 +8,7 @@ const LETTERS: [&str; 4] = ["C", "I", "R", "K"];
 const ROLLOUT: usize = 3;
 const MOST: u64 = 3;
 const DISCOVERY: &str = "DD6:";
+const DIMENSIONS: [&str; 6] = ["I", "D", "S", "T", "P", "B"];
 const DOMAIN: &str = "D3";
 const OUTCOME: &str = "T3";
 const PIPELINES: [&str; 7] = [
@@ -112,15 +113,21 @@ impl Risk {
     }
 }
 
+fn complete(scores: &[&str]) -> bool {
+    let scored = |name: &str| {
+        let mut each = (1..=MOST).map(|score| format!("{name}{score}"));
+        each.any(|score| scores.contains(&score.as_str()))
+    };
+    DIMENSIONS.into_iter().all(scored)
+}
+
 fn discovered(plan: &str) -> &'static str {
-    let found = plan
-        .lines()
-        .rev()
-        .find_map(|line| line.split_once(DISCOVERY));
-    let scores: Vec<&str> = found
-        .map_or("", |(_, scores)| scores)
-        .split(|each: char| !each.is_ascii_alphanumeric())
-        .collect();
+    let apart = |each: char| !each.is_ascii_alphanumeric();
+    let lines = plan.lines().filter_map(|line| line.split_once(DISCOVERY));
+    let lines = lines.map(|(_, scores)| scores.split(apart).collect());
+    let lines: Vec<Vec<&str>> = lines.collect();
+    let last = lines.iter().rfind(|scores| complete(scores)).cloned();
+    let scores = last.unwrap_or_else(|| lines.concat());
     let marked = [(DOMAIN, "domain"), (OUTCOME, "outcome")];
     let marked = marked.into_iter().find(|(mark, _)| scores.contains(mark));
     marked.map_or("", |(_, name)| name)

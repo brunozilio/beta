@@ -1,27 +1,25 @@
-use crate::acts::{FIX, MERGE};
+use crate::acts::FIX;
 use crate::card::{Card, item};
-use crate::due::claimed;
 use crate::fixing::{self, trouble};
 use crate::flow::Flow;
-use crate::git;
 use crate::guarding::busy;
 use crate::lanes;
 use crate::machine::Programs;
-use crate::merging::{Open, merge, opened};
-use crate::opinion::{cleared, print, reads};
-use crate::owing::{READING, owe, step};
+use crate::opinion::{cleared, reads};
+use crate::owing::{READING, step};
 use crate::queue::{HELD, QUEUED};
 use crate::resuming::asking;
-use crate::reviewing::{FAILED, PRINT, told};
+use crate::reviewing::{FAILED, told};
 use crate::risk;
-use crate::routes::Refused;
 use crate::syncing;
-use crate::tasks::{self, path_of, trees_of};
+use crate::tasks::{path_of, trees_of};
 use crate::threads::unsettled;
-use crate::trouble::{CONFLICT, open, since};
-use crate::value::{holds, list, object, string, text, whole};
+use crate::trouble::{CONFLICT, open, since, target};
+use crate::value::{holds, list, string, text, whole};
 use json::Value;
 use std::sync::{Mutex, PoisonError};
+
+mod landing;
 
 pub const FIELD: &str = "autonomy";
 pub const MERGES: &str = "merge";
@@ -76,10 +74,17 @@ fn heads(card: &Card) -> String {
     heads.join(" ")
 }
 
-fn tried(card: &Card, heads: &str) -> bool {
+fn tried(card: &Card) -> bool {
+    let trees = trees_of(card);
+    let pulls = trees.iter().filter_map(|tree| tree.get("pull"));
+    let waiting = pulls.filter(|pull| open(pull));
+    let waiting: Vec<&str> = waiting.map(|pull| text(pull, "head")).collect();
     let items = card.items().iter().rev();
-    let mut since = items.take_while(|item| !person(item));
-    since.any(|item| own(item, MERGES) && text(item, HEADS) == heads)
+    let since = items.take_while(|item| !person(item));
+    let mut heads = since
+        .filter(|item| own(item, MERGES))
+        .flat_map(|item| text(item, HEADS).split_whitespace());
+    heads.any(|head| waiting.contains(&head))
 }
 
 fn quiet(card: &Card) -> bool {
@@ -96,7 +101,7 @@ fn rests(card: &Card) -> bool {
     quiet(card) && busy(card).is_none()
 }
 
-pub fn passes(pull: &Value) -> bool {
+pub fn passes(pull: &Value, base: &str) -> bool {
     let total = whole(pull, "checksTotal").unwrap_or(0);
     open(pull)
         && total > 0
@@ -106,35 +111,29 @@ pub fn passes(pull: &Value) -> bool {
         && text(pull, "mergeable") == "MERGEABLE"
         && READY.contains(&text(pull, "mergeState"))
         && pull.get("refused") == Some(&Value::Bool(false))
+        && !base.is_empty()
+        && text(pull, "base") == base
 }
 
 fn fits(card: &Card) -> bool {
     let trees = trees_of(card);
-    let mut pulls = trees
-        .iter()
-        .filter_map(|tree| tree.get("pull"))
-        .filter(|pull| **pull != Value::Null)
-        .peekable();
-    let settled = |pull: &Value| passes(pull) || text(pull, "state") == "MERGED";
+    let pull = |tree| Some((Value::get(tree, "pull")?, target(tree)));
+    let pulls = trees.iter().filter_map(pull);
+    let pulls: Vec<(&Value, &str)> = pulls.filter(|(pull, _)| **pull != Value::Null).collect();
+    let ready = |(pull, base): &(&Value, &str)| passes(pull, base);
+    let settled = |each: &(&Value, &str)| ready(each) || text(each.0, "state") == "MERGED";
     quiet(card)
         && cleared(card)
         && risk::frees(card)
         && !unsettled(card)
         && told(card, FAILED).is_empty()
         && step(card, READING).is_none()
-        && pulls.peek().is_some()
-        && pulls.all(settled)
-        && trees.iter().filter_map(|tree| tree.get("pull")).any(passes)
+        && pulls.iter().all(settled)
+        && pulls.iter().any(ready)
 }
 
 pub fn merges(card: &Card) -> bool {
-    rests(card) && fits(card) && !tried(card, &heads(card))
-}
-
-enum Landed {
-    Done(&'static str),
-    Moved,
-    Waits,
+    rests(card) && fits(card) && !tried(card)
 }
 
 impl Flow {
@@ -172,7 +171,7 @@ impl Flow {
         }
         let begun = self.fixes_alone(id, what, |card| {
             let next = tries(card, what) + 1;
-            if !rests(card) || next > TRIES {
+            if self.autonomy(card) == OFF || !rests(card) || next > TRIES {
                 return false;
             }
             let words = match what {
@@ -187,88 +186,6 @@ impl Flow {
             self.did(id, FIX, &[("what", what)]);
         }
     }
-
-    fn merges_alone(&self, id: &str) {
-        let claim = self.store.change(id, |card| match merges(card) {
-            true => claimed(card).zip(Some(heads(card))),
-            false => None,
-        });
-        let Some((which, heads)) = claim.flatten() else {
-            return;
-        };
-        self.background(id, move |flow, id| {
-            let landed = flow.lands(id);
-            flow.tells_merge(id, &landed, &heads);
-            flow.paid(id, &which);
-            match landed {
-                Ok(Landed::Done(_)) => flow.landed(id),
-                Ok(Landed::Moved) => flow.read_due(id),
-                Ok(Landed::Waits) | Err(_) => {}
-            }
-            Ok(())
-        });
-    }
-
-    fn tells_merge(&self, id: &str, landed: &Result<Landed, Refused>, heads: &str) {
-        let line = self.store.get(id).map(|card| risk::told(&card).to_string());
-        let line = line.unwrap_or_default();
-        let (look, words) = match landed {
-            Ok(Landed::Done(method)) => {
-                self.did(id, MERGE, &[("method", method), ("risk", &line)]);
-                let words = format!("Merged without a review, the risk is low: {line}");
-                (PULL, words)
-            }
-            Err(Refused(_, why)) => {
-                let words = format!("The merge waits for you, it failed on its own: {why}");
-                (FAIL, words)
-            }
-            Ok(Landed::Moved) => {
-                let reading = |card: &mut Card| owe(card, READING, object(Vec::new()));
-                self.store.changed((id, false), reading);
-                return;
-            }
-            Ok(Landed::Waits) => return,
-        };
-        let note = noted((look, &words), MERGES, heads);
-        self.store.change(id, |card| card.push(note));
-    }
-
-    fn lands(&self, id: &str) -> Result<Landed, Refused> {
-        let card = self.card(id)?;
-        if print(&tasks::changes(&self.programs, &card)) != told(&card, PRINT) {
-            return Ok(Landed::Moved);
-        }
-        let programs = self.programs_for(&card)?;
-        let Ok(open) = opened(&programs, &card) else {
-            return Ok(Landed::Waits);
-        };
-        let open: Option<Vec<Open>> = open.into_iter().map(Open::pinned).collect();
-        let ready = open.filter(|open| {
-            open.iter().all(|each| passes(each.seen())) && pushed(&programs, &card, open)
-        });
-        let Some(open) = ready else {
-            return Ok(Landed::Waits);
-        };
-        let methods = open.iter().map(|each| each.method(&programs));
-        let Some(methods) = methods.collect::<Option<Vec<_>>>() else {
-            return Ok(Landed::Waits);
-        };
-        let mut method = MERGES;
-        for (each, own) in open.iter().zip(methods) {
-            method = own;
-            let fine = |seen: Option<&Value>| seen.is_some_and(passes) && each.unopposed(&programs);
-            let still = |seen: Option<&Value>| Ok(fine(seen) && self.allows(id));
-            if !still(each.look(&programs).as_ref())? || !merge(&programs, (each, method), still)? {
-                return Ok(Landed::Waits);
-            }
-        }
-        Ok(Landed::Done(method))
-    }
-
-    fn allows(&self, id: &str) -> bool {
-        let now = self.store.get(id);
-        now.is_some_and(|now| fits(&now) && self.autonomy(&now) == MERGES)
-    }
 }
 
 fn stale(programs: &Programs, card: &Card) -> bool {
@@ -276,22 +193,6 @@ fn stale(programs: &Programs, card: &Card) -> bool {
         let pull = tree.get("pull").filter(|pull| open(pull));
         let head = pull.map_or("", |pull| text(pull, "head"));
         !head.is_empty() && syncing::head(programs, &path_of(tree)) != head
-    })
-}
-
-fn pushed(programs: &Programs, card: &Card, all: &[Open]) -> bool {
-    let trees = trees_of(card);
-    let mut waiting = trees
-        .iter()
-        .filter_map(|tree| Some((tree, tree.get("pull").filter(|pull| open(pull))?)));
-    waiting.all(|(tree, pull)| {
-        let path = path_of(tree);
-        let same = |each: &&Open| text(each.seen(), "url") == text(pull, "url");
-        let head = all
-            .iter()
-            .find(same)
-            .map_or("", |each| text(each.seen(), "head"));
-        !git::dirty(programs, &path) && syncing::head(programs, &path) == head
     })
 }
 

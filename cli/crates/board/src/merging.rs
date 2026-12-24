@@ -6,7 +6,7 @@ use crate::guarding::free;
 use crate::machine::Programs;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks::{home_of, trees_of};
-use crate::trouble::conflicting;
+use crate::trouble::{conflicting, target};
 use crate::value::{said, text};
 use json::Value;
 use std::path::PathBuf;
@@ -26,6 +26,7 @@ const PASSING: [&str; 5] = [
 pub(crate) struct Open {
     path: PathBuf,
     number: String,
+    base: String,
     seen: Value,
     head: String,
 }
@@ -38,6 +39,10 @@ impl Open {
 
     pub(crate) fn seen(&self) -> &Value {
         &self.seen
+    }
+
+    pub(crate) fn base(&self) -> &str {
+        &self.base
     }
 
     pub(crate) fn method(&self, programs: &Programs) -> Option<&'static str> {
@@ -109,6 +114,7 @@ pub(crate) fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refu
             true => open.push(Open {
                 path,
                 number,
+                base: target(&tree).to_string(),
                 seen,
                 head: String::new(),
             }),
@@ -147,12 +153,12 @@ pub(crate) fn merge(
     programs: &Programs,
     (open, method): (&Open, &str),
     again: impl Fn(Option<&Value>) -> Result<bool, Refused>,
-) -> Result<bool, Refused> {
+) -> Result<(), Refused> {
     let number = &open.number;
     let mut pauses = PAUSES.into_iter();
     loop {
         let Err(told) = asked(programs, open, method) else {
-            return Ok(true);
+            return Ok(());
         };
         let passing = PASSING.iter().any(|sign| told.contains(sign));
         let pause = pauses.next().filter(|_| passing);
@@ -162,17 +168,14 @@ pub(crate) fn merge(
         let seen = open.look(programs);
         let state = seen.as_ref().map_or("", |seen| text(seen, "state"));
         if state == "MERGED" {
-            return Ok(true);
+            return Ok(());
         }
         if !passing {
             return Err(conflict(format!(
                 "gh pr merge #{number} failed: {told}; check gh auth status"
             )));
         }
-        if !again(seen.as_ref())? {
-            return Ok(false);
-        }
-        if pause.is_none() {
+        if !again(seen.as_ref())? || pause.is_none() {
             let told = told.trim_end_matches('.');
             return Err(conflict(format!(
                 "GitHub failed to merge pull request #{number}: {told}; try again in a minute"

@@ -86,6 +86,15 @@ fn a_problem_only_a_specialist_or_a_person_can_judge_still_calls_one() {
         ("# Plan\nDD6: I1 D3 S1 T1 P1 B1 = 8, focused", "domain"),
         ("- `DD6: I1 D1 S1 T3 P1 B1 = 8, focused`", "outcome"),
         ("DD6: I1 D3 S1 T1 P1 B1 = 8\nDD6: I1 D2 S1 T2 P1 B1 = 8", ""),
+        (
+            "DD6: I1 D3 S1 T1 P1 B1 = 8, focused\nDD6: criteria used",
+            "domain",
+        ),
+        (
+            "DD6: I1 D1 S1 T3 P1 B1 = 8\nDD6: I1 D1 S1 T1 P1 = 5",
+            "outcome",
+        ),
+        ("DD6: I1 D3 S1 T1 P1 B4\nDD6: see above", "domain"),
         ("Fix D3 and T3", ""),
         ("", ""),
     ] {

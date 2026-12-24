@@ -154,7 +154,7 @@ pick what goes on without a person: merge, fix or off	wähle, was ohne eine Pers
 Resolving the conflict on its own, try {} of {}	Löst den Konflikt selbstständig, Versuch {} von {}
 Fixing the failing checks on its own, try {} of {}	Behebt die fehlgeschlagenen Checks selbstständig, Versuch {} von {}
 The merge waits for you, it failed on its own: {}	Der Merge wartet auf dich, automatisch ist er fehlgeschlagen: {}
-Merged without a review, the risk is low: {}	Ohne Prüfung gemergt, das Risiko ist gering: {}
+Pull request #{} merged without a review, the risk is low: {}	Pull Request #{} ohne Prüfung gemergt, das Risiko ist gering: {}
 pull request #{} is already merged	Pull Request #{} ist bereits gemergt
 pull request #{} is closed; reopen it on GitHub first	Pull Request #{} ist geschlossen; öffne ihn zuerst auf GitHub wieder
 the checks of pull request #{} are failing; fix them before merging	die Prüfungen von Pull Request #{} schlagen fehl; behebe sie vor dem Mergen
