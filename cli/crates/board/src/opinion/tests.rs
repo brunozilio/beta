@@ -936,6 +936,7 @@ fn a_try_cut_by_a_stop_is_not_made_once_a_person_finished_the_review() {
 }
 
 const SLOW: &str = r##"#!/bin/sh
+: > "$DIR/ran"
 if [ -f "$DIR/hold" ]; then
   : > "$DIR/held"
   while [ -f "$DIR/hold" ]; do sleep 0.02; done
@@ -948,15 +949,36 @@ impl Bench {
         self.during_the_diff(begins, || self.reviewer(model));
     }
 
-    fn during_the_diff(&self, begins: impl Fn(), acts: impl Fn()) {
+    fn holds_the_diff(&self) {
         self.folder.write("bin/git", SLOW);
         let mode = fs::Permissions::from_mode(0o755);
         fs::set_permissions(self.folder.0.join("bin/git"), mode).unwrap();
         self.folder.write("hold", "");
-        begins();
+    }
+
+    fn then(&self, acts: impl Fn()) {
         waited(|| self.folder.0.join("held").exists());
         acts();
         fs::remove_file(self.folder.0.join("hold")).unwrap();
+    }
+
+    fn asked_during_the_diff(&self, model: &str, acts: impl Fn()) -> u16 {
+        let olga = person("olga", Role::Operator);
+        let body = format!(r#"{{"model":"{model}"}}"#);
+        self.holds_the_diff();
+        let code = std::thread::scope(|scope| {
+            let asked = scope.spawn(|| self.says(&olga, ("POST", "opinion"), &body).0);
+            self.then(acts);
+            asked.join().unwrap()
+        });
+        waited(|| self.board.working() == 0);
+        code
+    }
+
+    fn during_the_diff(&self, begins: impl Fn(), acts: impl Fn()) {
+        self.holds_the_diff();
+        begins();
+        self.then(acts);
         waited(|| self.board.working() == 0);
         assert!(crate::owing::step(&self.card(), crate::owing::READING).is_none());
     }
@@ -976,6 +998,73 @@ fn a_reading_asks_the_review_model_of_when_it_starts_and_none_once_it_was_turned
         assert!(!bench.folder.read("reader").contains("b:one"));
         bench.board.stop();
     }
+}
+
+#[test]
+fn a_review_model_turned_on_during_the_diff_reads_what_was_owed() {
+    let bench = bench("alone-turned-on");
+    bench.holds_back();
+    bench.reviewer("off");
+    bench.delivered();
+    bench.chosen_during_the_diff("b:one", || bench.board.flow.read_due(&bench.id));
+    let opinion = bench.opinion();
+    assert_eq!(
+        (text(&opinion, "state"), text(&opinion, "model")),
+        ("done", "b:one")
+    );
+    assert_eq!(bench.readings(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_try_that_comes_due_while_a_person_asks_leaves_the_reading_to_the_person() {
+    let bench = bench("again-asked");
+    bench.holds_back();
+    bench.reviewer("b:one");
+    bench.refuses();
+    bench.turned();
+    answer(&bench.folder, SAID);
+    bench.comes_due(&bench.board);
+    let left = std::cell::Cell::new(false);
+    let code = bench.asked_during_the_diff("a:two", || {
+        bench.board.flow.reads_again();
+        let owed = crate::owing::step(&bench.card(), crate::owing::READING);
+        left.set(owed.is_none() && bench.scheduled());
+    });
+    assert!(left.get());
+    let opinion = bench.opinion();
+    assert_eq!((code, text(&opinion, "model")), (200, "a:two"));
+    assert_eq!((bench.state(), bench.readings()), ("done".into(), 2));
+    bench.board.stop();
+}
+
+#[test]
+fn a_reading_done_while_a_person_asks_is_what_they_get_and_one_under_way_refuses_at_once() {
+    let bench = bench("again-ended");
+    bench.holds_back();
+    bench.reviewer("b:one");
+    bench.refuses();
+    bench.turned();
+    let newer = |state: &str| {
+        let held = format!(r#"{{"id":"newer","state":"{state}","print":"p","findings":[]}}"#);
+        let change = |card: &mut crate::card::Card| card.set("opinion", parsed(&held));
+        bench.board.flow.store.change(&bench.id, change);
+    };
+    assert_eq!(bench.asked_during_the_diff("b:one", || newer("done")), 200);
+    assert_eq!(text(&bench.opinion(), "id"), "newer");
+    assert_eq!(bench.readings(), 1);
+    newer("running");
+    let ran = bench.folder.0.join("ran");
+    fs::remove_file(&ran).unwrap();
+    let olga = person("olga", Role::Operator);
+    let asked = bench.says(&olga, ("POST", "opinion"), r#"{"model":"b:one"}"#);
+    assert_eq!((asked.0, ran.exists()), (409, false));
+    newer("done");
+    let asked = bench.says(&olga, ("POST", "opinion"), r#"{"model":"b:one"}"#);
+    assert_eq!(asked.0, 200);
+    waited(|| bench.board.working() == 0);
+    assert_eq!(bench.readings(), 2);
+    bench.board.stop();
 }
 
 #[test]

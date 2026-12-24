@@ -240,6 +240,11 @@ impl Board {
         if matches!(card.text("state"), "running" | "waiting") {
             return Err(refuse(409, WORKING));
         }
+        if reads(card) {
+            return Err(refuse(409, BUSY));
+        }
+        let postpones = |card: &mut Card| again::postponed(card, now());
+        self.flow.store.changed((call.id, false), postpones);
         let diff = match card.text("worktree") {
             "" => String::new(),
             _ => tasks::changes(&self.flow.programs, card),
@@ -257,8 +262,14 @@ impl Board {
             diff,
             parts,
         };
-        let begun = self.flow.store.edit(call.id, |card| begun(card, &reading));
-        begun.ok_or_else(|| refuse(404, "no such task"))??;
+        let begun = self.flow.store.edit(call.id, |held| {
+            let read = state(held) == "done" && again::named(held) != again::named(card);
+            (!read).then(|| begun(held, &reading)).transpose()
+        });
+        let begun = begun.ok_or_else(|| refuse(404, "no such task"))??;
+        if begun.is_none() {
+            return self.after(call, Ok(()));
+        }
         self.flow.store.put(call.id);
         self.flow.background(call.id, move |flow, id| {
             flow.opined(id, &reading);

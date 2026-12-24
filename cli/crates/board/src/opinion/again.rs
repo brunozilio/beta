@@ -86,13 +86,17 @@ fn owed(card: &Card, now: u64) -> Option<Value> {
     (at <= now && ready(card) && !read(card)).then(owed)
 }
 
+pub fn postponed(card: &mut Card, now: u64) {
+    if let Some(again) = within(&mut card.0, KEY).and_then(|held| within(held, AGAIN)) {
+        set(again, AT, figure(now + UNSTARTED));
+    }
+}
+
 fn takes(card: &mut Card, now: u64) -> bool {
     let Some(owed) = owed(card, now) else {
         return false;
     };
-    if let Some(again) = within(&mut card.0, KEY).and_then(|held| within(held, AGAIN)) {
-        set(again, AT, figure(now + UNSTARTED));
-    }
+    postponed(card, now);
     tell(card, SEEN, "");
     owe(card, READING, owed);
     true

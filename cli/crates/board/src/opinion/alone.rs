@@ -112,7 +112,7 @@ impl Flow {
         if parts.is_empty() || known(&card, &now, tries > 0) {
             return Ok(true);
         }
-        let Some(model) = self.reviewer(&card) else {
+        let Some(model) = self.reviewer(&self.card(id)?) else {
             return Ok(true);
         };
         if state(&card) == "running" {
