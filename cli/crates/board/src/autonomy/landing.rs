@@ -153,12 +153,15 @@ impl Flow {
         if !open.all(|each| fine(programs, each, each.seen())) {
             return Err(Held::Waits);
         }
-        let sent = sent(programs, &card, &all);
-        let diff = tasks::all_changes(&self.programs, &card).ok_or(Held::Waits)?;
+        if !sent(programs, &card, &all) {
+            return Err(Held::Waits);
+        }
+        let head = |tree: &Value| latest(tree, &all).map(|pull| text(pull, "head").to_string());
+        let diff = tasks::all_changes(&self.programs, &card, head).ok_or(Held::Waits)?;
         if print(&diff) != told(&card, PRINT) {
             return Err(Held::Moved);
         }
-        let ready = !waiting.is_empty() && sent && self.allows(id);
+        let ready = !waiting.is_empty() && self.allows(id);
         ready.then_some(all).ok_or(Held::Waits)
     }
 
@@ -211,17 +214,21 @@ fn sent(programs: &Programs, card: &Card, all: &[Open]) -> bool {
     trees.iter().all(|tree| delivered(programs, tree, all))
 }
 
+fn latest<'a>(tree: &'a Value, all: &'a [Open]) -> Option<&'a Value> {
+    let pull = tree.get("pull").filter(|pull| **pull != Value::Null)?;
+    let (home, number) = (home_of(tree), said(pull.get("number")));
+    let same = |each: &&Open| each.place() == (home.as_path(), number.as_str());
+    Some(all.iter().find(same).map_or(pull, Open::seen))
+}
+
 fn delivered(programs: &Programs, tree: &Value, all: &[Open]) -> bool {
     let (path, base) = (path_of(tree), text(tree, "base"));
-    let sent = match tree.get("pull").filter(|pull| **pull != Value::Null) {
+    let sent = match latest(tree, all) {
         None => syncing::untouched(programs, &path, base),
-        Some(pull) => {
-            let (home, number) = (home_of(tree), said(pull.get("number")));
-            let same = |each: &&Open| each.place() == (home.as_path(), number.as_str());
-            let now = all.iter().find(same).map_or(pull, Open::seen);
-            let shown = !open(now) || syncing::all_shown(programs, &path, base);
+        Some(now) => {
             let head = text(now, "head");
-            shown && !head.is_empty() && syncing::head(programs, &path) == head
+            let here = !head.is_empty() && syncing::head(programs, &path) == head;
+            here && (!open(now) || syncing::all_shown(programs, &path, (base, head)))
         }
     };
     sent && git::committed(programs, &path)

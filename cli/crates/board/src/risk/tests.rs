@@ -79,11 +79,26 @@ fn a_pipeline_or_a_migration_is_never_a_low_risk_whatever_the_model_says() {
         "Jenkinsfile",
         "db/migrations/0001_users.rb",
         "prisma/schema.SQL",
+        "db/structure.sql",
+        "sql/0043.sql",
+        "db/20240102_add_users.sql",
+        "db/V2__users.sql",
+        "db/R__views.sql",
+        "db/users-migration.sql",
+        r#""db/0043_a\303\247\303\243o.sql""#,
     ] {
         let raised = risk([1, 1, 1, 1]).over([path.to_string()].iter());
         assert_eq!(raised.policy(), Policy::Supervised, "{path}");
     }
-    for path in ["src/migrate.ts", "docs/workflows.md", "src/sql.rs"] {
+    for path in [
+        "src/migrate.ts",
+        "docs/workflows.md",
+        "src/sql.rs",
+        "src/queries/active_users.sql",
+        "tests/data/seed.sql",
+        "reports/views.sql",
+        "0043/list.sql",
+    ] {
         let same = risk([1, 1, 1, 1]).over([path.to_string()].iter());
         assert_eq!(same.policy(), Policy::Autonomous, "{path}");
     }

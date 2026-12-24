@@ -272,7 +272,8 @@ fn a_pipeline_or_a_migration_moved_out_of_its_folder_still_calls_a_person() {
             "supervised",
         ),
         ("migrations/ação.rb", "docs/action.rb", "supervised"),
-        ("db/ação.sql", "docs/action.txt", "supervised"),
+        ("db/0043_ação.sql", "docs/action.txt", "supervised"),
+        ("db/ação.sql", "docs/query.sql", "autonomous"),
     ] {
         let at = tree.join(from);
         fs::create_dir_all(at.parent().unwrap()).unwrap();

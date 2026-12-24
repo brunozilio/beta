@@ -1,5 +1,6 @@
 use crate::apart::Apart;
-use crate::git::{SHUT, git, quiet};
+use crate::basing;
+use crate::git::{DIFF, OURS, SHUT, git, led, quiet};
 use crate::machine::Programs;
 use std::path::Path;
 
@@ -43,8 +44,24 @@ pub fn untouched(programs: &Programs, path: &Path, base: &str) -> bool {
     Apart::open(programs, path).is_ok_and(|apart| quiet(&apart.programs, path, &asked).ok)
 }
 
-pub fn all_shown(programs: &Programs, path: &Path, base: &str) -> bool {
-    let range = format!("{base}...HEAD");
+pub fn changes(
+    programs: &Programs,
+    path: &Path,
+    (base, prefix): (&str, &str),
+    head: &str,
+) -> Option<String> {
+    let apart = Apart::open(programs, path).ok()?;
+    let since = basing::common(&apart.programs, path, [head, base]);
+    let since = since.unwrap_or_else(|| base.to_string());
+    let (_, sides) = led(prefix);
+    let sides = sides.each_ref().map(String::as_str);
+    let asked = [&DIFF[..], &sides, &SHUT, &["-U3", &since, head], &OURS].concat();
+    let ran = quiet(&apart.programs, path, &asked);
+    ran.ok.then_some(ran.out)
+}
+
+pub fn all_shown(programs: &Programs, path: &Path, (base, head): (&str, &str)) -> bool {
+    let range = format!("{base}...{head}");
     let how = ["diff", "--quiet", "--no-ext-diff", "--no-textconv"];
     let what = ["--ignore-submodules=none", &range, "--", LEFT_OUT];
     let asked = [&how[..], &what].concat();

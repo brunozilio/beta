@@ -246,7 +246,11 @@ impl Bench {
 
     fn logs_git(&self) {
         let git = "#!/bin/sh\necho \"$*\" >> \"$DIR/git.log\"\nPATH=${PATH#*:}\nexec git \"$@\"\n";
-        self.folder.write("bin/git", git);
+        self.git_is(git);
+    }
+
+    fn git_is(&self, script: &str) {
+        self.folder.write("bin/git", script);
         let own = fs::Permissions::from_mode(0o755);
         fs::set_permissions(self.folder.0.join("bin/git"), own).unwrap();
     }
@@ -261,9 +265,7 @@ case "$*" in *"rev-parse HEAD")
 esac
 exec git "$@"
 "#;
-        self.folder.write("bin/git", git);
-        let own = fs::Permissions::from_mode(0o755);
-        fs::set_permissions(self.folder.0.join("bin/git"), own).unwrap();
+        self.git_is(git);
         std::thread::scope(|scope| {
             scope.spawn(|| self.board.flow.presses_on(ID));
             waited(|| self.folder.0.join("chosen").exists());
@@ -475,6 +477,11 @@ fn a_change_nobody_read_never_goes_in() {
     assert_eq!(bench.merges(), 0);
     bench.folder.write("head", &bench.head());
     fs::write(bench.folder.0.join("tree/a.ts"), "one\ntwo\n").unwrap();
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    bench.runs("tree", &["git", "commit", "--quiet", "-am", "unread"]);
+    bench.folder.write("head", &bench.head());
     bench.looks();
     bench.rests();
     assert_eq!(bench.merges(), 0);
@@ -849,6 +856,54 @@ fn a_commit_sent_while_github_is_asked_is_not_merged_before_it_is_read() {
         "gh pr merge 7 --squash --match-head-commit {late}"
     ));
     assert!(at("read").is_some() && at("read") < merged, "{log}");
+    bench.board.stop();
+}
+
+#[test]
+fn a_commit_taken_back_while_the_changes_are_compared_is_not_merged_unread() {
+    let bench = bench("alone-taken-back", MERGES, LOW);
+    let read = bench.head();
+    bench.folder.write("tree/a.ts", "unread\n");
+    bench.runs("tree", &["git", "commit", "--quiet", "-am", "unread"]);
+    bench.folder.write("head", &bench.head());
+    let flow = &bench.board.flow;
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    bench.folder.write("on.method", r#"touch "$DIR/landing""#);
+    let git = r#"#!/bin/sh
+PATH=${PATH#*:}
+case "$*" in *" -U3 "*)
+  [ -f "$DIR/landing" ] && rm "$DIR/landing" && git reset --quiet --hard READ ;;
+esac
+exec git "$@"
+"#;
+    bench.git_is(&git.replace("READ", &read));
+    flow.presses_on(ID);
+    waited(|| bench.head() == read);
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    bench.board.stop();
+}
+
+#[test]
+fn changes_that_were_not_sent_are_neither_compared_nor_read_again() {
+    let bench = bench("alone-unsent", MERGES, LOW);
+    bench.board.flow.store.change(ID, |card| {
+        card.say("planState", "accepted");
+        card.set("tiers", parsed(r#"{"review":{"model":"b:one"}}"#));
+    });
+    bench.folder.write("head", &bench.head());
+    bench.folder.write("tree/a.ts", "unsent\n");
+    bench.runs("tree", &["git", "commit", "--quiet", "-am", "unsent"]);
+    let flow = &bench.board.flow;
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    bench.logs_git();
+    flow.presses_on(ID);
+    bench.rests();
+    let asked = bench.folder.read("git.log");
+    assert!(asked.contains("rev-parse HEAD"), "{asked}");
+    assert!(!asked.contains(" -U3 "), "{asked}");
+    assert!(!bench.folder.0.join("reader.log").exists());
+    assert_eq!(bench.merges(), 0);
     bench.board.stop();
 }
 

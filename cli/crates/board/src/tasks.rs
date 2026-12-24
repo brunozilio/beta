@@ -6,6 +6,7 @@ use crate::machine::Programs;
 use crate::rewind::{self, Rewound};
 use crate::spent::spent;
 use crate::store::private_folder;
+use crate::syncing;
 use crate::value::{cut, list, object, string, text};
 use json::Value;
 use std::fs;
@@ -92,22 +93,31 @@ pub fn open(
     ])
 }
 
-fn read(programs: &Programs, card: &Card) -> Vec<(String, bool)> {
+pub fn changes(programs: &Programs, card: &Card) -> String {
     let each = |tree: &Value| {
         let shown = (text(tree, "base"), &*prefix_of(card, tree));
-        git::read(programs, &path_of(tree), shown)
+        git::changes(programs, &path_of(tree), shown)
     };
     trees_of(card).iter().map(each).collect()
 }
 
-pub fn changes(programs: &Programs, card: &Card) -> String {
-    let each = read(programs, card).into_iter();
-    each.map(|(diff, _)| diff).collect()
-}
-
-pub fn all_changes(programs: &Programs, card: &Card) -> Option<String> {
-    let each = read(programs, card).into_iter();
-    each.map(|(diff, whole)| whole.then_some(diff)).collect()
+pub fn all_changes(
+    programs: &Programs,
+    card: &Card,
+    sent: impl Fn(&Value) -> Option<String>,
+) -> Option<String> {
+    let each = |tree: &Value| {
+        let shown = (text(tree, "base"), &*prefix_of(card, tree));
+        let path = path_of(tree);
+        match sent(tree) {
+            Some(head) => syncing::changes(programs, &path, shown, &head),
+            None => {
+                let (diff, whole) = git::read(programs, &path, shown);
+                whole.then_some(diff)
+            }
+        }
+    };
+    trees_of(card).iter().map(each).collect()
 }
 
 pub fn files(programs: &Programs, card: &Card) -> Vec<String> {

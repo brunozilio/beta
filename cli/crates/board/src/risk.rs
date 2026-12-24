@@ -22,6 +22,7 @@ const PIPELINES: [&str; 7] = [
     "jenkinsfile",
 ];
 const MIGRATIONS: [&str; 3] = ["migrations", "migration", "migrate"];
+const SCHEMAS: [&str; 2] = ["schema", "structure"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Policy {
@@ -51,11 +52,21 @@ pub struct Risk {
     why: String,
 }
 
+fn migrates(script: &str) -> bool {
+    let numbered = |name: &str| name.starts_with(|first: char| first.is_ascii_digit());
+    let versioned = script.strip_prefix(['v', 'u', 'b']).is_some_and(numbered);
+    let mut words = script.split(|each: char| !each.is_ascii_alphanumeric());
+    numbered(script)
+        || versioned && script.contains("__")
+        || script.starts_with("r__")
+        || words.any(|word| MIGRATIONS.contains(&word) || SCHEMAS.contains(&word))
+}
+
 fn guarded(path: &str) -> bool {
     let path = path.trim_matches('"').to_lowercase();
-    let folders = path.rsplit_once('/').map_or("", |(folders, _)| folders);
+    let (folders, name) = path.rsplit_once('/').unwrap_or(("", &path));
     PIPELINES.iter().any(|each| path.contains(each))
-        || path.ends_with(".sql")
+        || name.strip_suffix(".sql").is_some_and(migrates)
         || folders.split('/').any(|each| MIGRATIONS.contains(&each))
 }
 

@@ -9,6 +9,7 @@ use std::thread;
 const UNSIGNED: &str = "could not read Username";
 const CONNECT: &str = "GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again";
 const QUIET: [&str; 2] = ["git", "--no-optional-locks"];
+pub const DIFF: [&str; 4] = ["diff", "--no-color", "--no-ext-diff", "--no-textconv"];
 pub const OURS: [&str; 3] = ["--", ".", ":(exclude).agents"];
 pub const SHUT: [&str; 3] = [
     "--ignore-submodules=dirty",
@@ -132,6 +133,15 @@ pub fn changes(programs: &Programs, path: &Path, shown: (&str, &str)) -> String 
     read(programs, path, shown).0
 }
 
+pub fn led(prefix: &str) -> (String, [String; 2]) {
+    let lead = match prefix {
+        "" => String::new(),
+        prefix => format!("{prefix}/"),
+    };
+    let sides = ["--src-prefix=a/", "--dst-prefix=b/"].map(|side| format!("{side}{lead}"));
+    (lead, sides)
+}
+
 pub fn read(programs: &Programs, path: &Path, (base, prefix): (&str, &str)) -> (String, bool) {
     if !path.exists() {
         return (String::new(), false);
@@ -141,22 +151,8 @@ pub fn read(programs: &Programs, path: &Path, (base, prefix): (&str, &str)) -> (
     };
     let programs = &apart.programs;
     let since = basing::since(programs, path, base);
-    let lead = match prefix {
-        "" => String::new(),
-        prefix => format!("{prefix}/"),
-    };
-    let (from, to) = (
-        format!("--src-prefix=a/{lead}"),
-        format!("--dst-prefix=b/{lead}"),
-    );
-    let diff = [
-        "diff",
-        "--no-color",
-        "--no-ext-diff",
-        "--no-textconv",
-        &from,
-        &to,
-    ];
+    let (lead, sides) = led(prefix);
+    let diff = [&DIFF[..], &sides.each_ref().map(String::as_str)].concat();
     let tracked = [&diff[..], &SHUT, &["-U3", &since.at], &OURS].concat();
     let tracked = quiet(programs, path, &tracked);
     let listed = [&["ls-files", "--others", "--exclude-standard"][..], &OURS].concat();
