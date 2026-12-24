@@ -1,3 +1,73 @@
+<p align="center">
+  <img src="docs/assets/beta.gif" width="100%" alt="O quadro do beta em uso: tarefas por etapa, busca, uma tarefa entregue e a caixa de entrada">
+</p>
+
+<p align="center">
+  <a href="#instalação">Instalação</a> · <a href="#como-usar">Como usar</a> · <a href="#recursos">Recursos</a> · <a href="#como-funciona">Como funciona</a> · <a href="#como-compilar-e-testar">Compilar</a>
+</p>
+
+# beta
+
+**O agente de IA no seu terminal, com você no controle de cada decisão.** Ele lê o código, conversa com você, planeja, edita, roda comandos e testes, e espera a sua aprovação antes do que importa. O fluxo de desenvolvimento, da ideia ao pull request, vem junto.
+
+Use o modelo que preferir: Claude, ChatGPT, GitHub Copilot, Antigravity, Grok, Kiro ou uma API compatível com a da OpenAI, como OpenRouter, Ollama e LM Studio.
+
+## Instalação
+
+No computador (macOS com Apple Silicon ou Linux):
+
+```sh
+curl -fsSL https://github.com/brunozilio/beta/releases/latest/download/install.sh | sh
+```
+
+Para atualizar, rode `beta update`.
+
+Para o time usar pelo navegador, instale em um servidor Linux com systemd. O comando abaixo roda no seu computador ou no próprio servidor:
+
+```sh
+beta cloud install
+```
+
+O [README do terminal](cli/README.md) explica domínio, portas e os demais comandos do servidor.
+
+## Como usar
+
+Abra a pasta do seu projeto e rode:
+
+```sh
+beta
+```
+
+Na primeira vez, conecte a sua IA com `/provider` e escolha o modelo com `/model`. Depois, escreva o que você precisa. `/tools` liga o agente aos serviços do time e `/` mostra os comandos.
+
+`beta web` abre o quadro no navegador: descreva uma tarefa, aprove o plano e acompanhe o que o agente faz. Uma tarefa também pode pedir um post, um vídeo ou um documento, e o resultado aparece ao lado da conversa.
+
+## Recursos
+
+| Recurso | O que você ganha |
+|---|---|
+| **Time de agentes** | Um agente principal coordena especialistas que trabalham em paralelo. |
+| **Modo plano** | Com `shift+tab`, o agente só lê, pergunta e propõe um plano antes de mudar algo. |
+| **Ferramentas conectadas** | Jira, Confluence, Figma, SonarQube, Datadog, GitHub, AWS, Linear, Sentry, Notion e servidores MCP. |
+| **Browser** | Com `/browser`, o agente confere telas no seu Chrome. |
+| **Segundo plano** | Feche o terminal e o agente continua; `beta --resume <id>` volta à sessão. |
+| **Controle remoto** | Com `/remote-control`, você conduz as sessões pelo celular. |
+| **Memória e habilidades** | Ele lembra das suas preferências e aprende o jeito do time com skills guardadas no repositório. |
+| **Sandbox** | Com Docker ou Podman, os comandos rodam num contêiner que só enxerga a pasta do projeto. |
+| **Custos e métricas** | `/status` mostra o custo da conversa; `/metrics`, o uso, as tarefas e as entregas. |
+
+## Como funciona
+
+1. **Entender:** lê o pedido, as regras do repositório e a memória.
+2. **Investigar:** explora o código e as ferramentas conectadas.
+3. **Perguntar:** o que não dá para decidir sozinho vira uma pergunta.
+4. **Planejar:** quando a mudança pede, apresenta um plano para aprovação.
+5. **Executar:** trabalha num espaço isolado, fora do código principal.
+6. **Verificar:** roda os testes antes de dizer que terminou.
+7. **Responder:** conta o que fez, o que verificou e o que ficou em aberto.
+
+---
+
 # O núcleo, os workflows e o terminal
 
 **Um sistema agêntico num repositório só: o mecanismo (contratos, loop, sessão), o motor de workflows duráveis, o programa `<nome>-engine`, o SDK em TypeScript e o canal de terminal `<nome>`.** `<nome>` é o nome em `brand.toml`.
