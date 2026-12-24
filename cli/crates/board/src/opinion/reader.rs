@@ -2,7 +2,9 @@ use crate::accounts::variable;
 use crate::dialogs::message;
 use crate::flow::Flow;
 use crate::opinion::Reading;
+use crate::opinion::entire::Unread;
 use crate::reading::{followed, started};
+use crate::showing::RETRY;
 use crate::speaking;
 use crate::tiers::{self, REVIEW};
 use crate::value::{object, said, string, text};
@@ -22,10 +24,15 @@ fn fatal(last: &str) -> Option<&str> {
     (head.split_whitespace().count() == 1).then_some(why)
 }
 
+fn retried(note: &str) -> Option<String> {
+    words::fits(RETRY, note)?.into_iter().next()
+}
+
 #[derive(Default)]
 struct Heard {
     result: Option<Value>,
     error: String,
+    retried: String,
 }
 
 impl Heard {
@@ -33,17 +40,24 @@ impl Heard {
         match text(event, "type") {
             "result" => self.result = Some(event.clone()),
             "error" => self.error = said(event.get("text")),
+            "note" => {
+                if let Some(refusal) = retried(text(event, "text")) {
+                    self.retried = refusal;
+                }
+            }
             _ => {}
         }
     }
 
-    fn answer(&self, last: &str) -> Result<String, String> {
+    fn answer(&self, last: &str) -> Result<String, Unread> {
         if !self.error.is_empty() {
-            return Err(self.error.clone());
+            let mut unread = Unread::from(self.error.clone());
+            unread.passing = self.error == self.retried;
+            return Err(unread);
         }
         match &self.result {
             Some(result) => Ok(text(result, "text").to_string()),
-            None => Err(fatal(last).unwrap_or(SILENT).to_string()),
+            None => Err(fatal(last).unwrap_or(SILENT).to_string().into()),
         }
     }
 }
@@ -76,14 +90,14 @@ impl Flow {
         id: &str,
         reading: &Reading,
         words: Result<String, String>,
-    ) -> (Result<String, String>, Option<Value>) {
+    ) -> (Result<String, Unread>, Option<Value>) {
         let asked = || {
             let words = words?;
             Ok::<_, String>((started(self.reader(id, reading)?)?, words))
         };
         let (started, words) = match asked() {
             Ok(asked) => asked,
-            Err(why) => return (Err(why), None),
+            Err(why) => return (Err(why.into()), None),
         };
         let line = vec![("type", string("message")), ("text", string(words))];
         let _ = started.input.send(message(line));

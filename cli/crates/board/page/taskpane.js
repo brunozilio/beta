@@ -1,10 +1,11 @@
 import { h, icon, replace } from "./dom.js";
-import { api, attempt, card, goBack, mayOn, open, state } from "./app.js";
+import { api, attempt, card, goBack, mayOn, open, render, state } from "./app.js";
 import { askedAside, taskHash } from "./address.js";
 import { docOf } from "./diffs.js";
 import { holdDock, roomOf } from "./dockroom.js";
 import { toggleMenu } from "./menu.js";
 import { createModes } from "./modes.js";
+import { askedOnce } from "./opinion.js";
 import { createReading } from "./reading.js";
 import { createStageModels } from "./stagemodels.js";
 import { createStages, leadsToReview } from "./stagenav.js";
@@ -58,7 +59,7 @@ export function mountTask(main, { id }) {
   const drives = () => Boolean(mayOn(card(id)).drive);
   const models = createStageModels({ now: () => choicesOf(card(id)), may: drives, choose: (fields) => chooseModels(id, fields) });
   const modes = createModes({ card: () => card(id), may: drives, sandboxed: () => Boolean(state.allowed.sandboxed), send: (buildMode) => attempt(() => api("PATCH", `/api/cards/${id}`, { buildMode })) });
-  const stages = createStages({ read: () => ({ card: card(id), doc, look: looking() }), reading, onStage: toStage, onStep: toStep, models, modes });
+  const stages = createStages({ read: () => ({ card: card(id), doc, look: looking(), drive: drives() }), reading, onStage: toStage, onStep: toStep, onAgain: readAgain, models, modes });
   const body = h("div.pane-body", {}, stages.element, stages.sash);
   const head = createTaskHead({ onBack: goBack, groups: phoneGroups, facts: factsOf });
   const element = h("section.view-pane", {}, head.element, top.element, body);
@@ -84,6 +85,7 @@ export function mountTask(main, { id }) {
     return {
       reading,
       stages: stages.paint,
+      ask: readAgain,
       look: (next) => lookAt(next),
       stage: (wanted) => wanted === "review" && ready() && lookAt("review"),
       side: (side) => (held.side = side),
@@ -151,6 +153,14 @@ export function mountTask(main, { id }) {
     if (item) active.view.pick(item);
     else active.view.go(place);
     overlay("");
+  }
+
+  async function readAgain(model) {
+    const paint = () => (stages.paint(), render());
+    const done = await askedOnce(doc, paint, () => attempt(() => api("POST", `/api/cards/${id}/opinion`, { model })));
+    if (done && card(id)) Object.assign(card(id), done);
+    paint();
+    return done;
   }
 
   function overlay(edge) {

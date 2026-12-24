@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 const LONGEST: Duration = Duration::from_secs(20 * 60);
@@ -14,12 +14,51 @@ struct Live {
 #[derive(Default)]
 pub struct Readers {
     live: Mutex<HashMap<String, Live>>,
+    asking: Mutex<Vec<String>>,
+    answered: Condvar,
     closing: AtomicBool,
 }
 
 pub type Reading = (String, String, u32);
 
+pub struct Asking<'a> {
+    readers: &'a Readers,
+    id: String,
+}
+
+impl Drop for Asking<'_> {
+    fn drop(&mut self) {
+        let mut asking = self.readers.asking();
+        if let Some(at) = asking.iter().position(|each| *each == self.id) {
+            asking.swap_remove(at);
+        }
+        self.readers.answered.notify_all();
+    }
+}
+
 impl Readers {
+    fn asking(&self) -> MutexGuard<'_, Vec<String>> {
+        self.asking.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn asks(&self, id: &str) -> Asking<'_> {
+        self.asking().push(id.to_string());
+        let id = id.to_string();
+        Asking { readers: self, id }
+    }
+
+    pub fn asked(&self, id: &str) -> bool {
+        self.asking().iter().any(|each| each == id)
+    }
+
+    pub fn waits(&self, id: &str) {
+        let mut asking = self.asking();
+        while asking.iter().any(|each| each == id) {
+            let woken = self.answered.wait(asking);
+            asking = woken.unwrap_or_else(PoisonError::into_inner);
+        }
+    }
+
     fn live(&self) -> MutexGuard<'_, HashMap<String, Live>> {
         self.live.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -41,6 +80,12 @@ impl Readers {
 
     pub fn of(&self, id: &str) -> Option<u32> {
         self.live().get(id).map(|live| live.pid)
+    }
+
+    pub fn reading(&self, id: &str, opinion: &str) -> Option<u32> {
+        let live = self.live();
+        let own = live.get(id).filter(|live| live.opinion == opinion);
+        own.map(|live| live.pid)
     }
 
     fn taken(&self, due: impl Fn(&Live) -> bool) -> Vec<Reading> {

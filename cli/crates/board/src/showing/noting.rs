@@ -38,7 +38,7 @@ const LOOKS: [(&str, &[&str]); 12] = [
             "Working in a folder of its own, with no repository",
         ],
     ),
-    ("retry", &["{}. Trying again in {}s ({} of {})."]),
+    ("retry", &[RETRY]),
     ("done", &[FINISHED]),
     (
         ISSUE,
@@ -81,6 +81,8 @@ const LOOKS: [(&str, &[&str]); 12] = [
         ],
     ),
 ];
+
+pub(crate) const RETRY: &str = "{}. Trying again in {}s ({} of {}).";
 
 fn look(words: &str) -> Option<&'static str> {
     let fits = |template: &&str| words::fits(template, words).is_some();

@@ -140,7 +140,7 @@ export function opinionStep(card) {
   if (!card.gate || !card.opinion) return [];
   const told = (state) => [{ ...step(readingName(card.opinion), state), brand: alone(card.opinion) ? brandOf(card.opinion.model) : "" }];
   if (readingNow(card)) return told("work");
-  if (card.opinion.state === "failed") return told("fail");
+  if (card.opinion.state === "failed") return told("fail").map((each) => ({ ...each, again: true }));
   if (doubts(card)) return told("need");
   return cleared(card) ? told("done") : [];
 }
