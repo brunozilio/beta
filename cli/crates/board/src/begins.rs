@@ -219,7 +219,7 @@ impl Flow {
             self.renews(id)?;
         }
         let card = self.card(id)?;
-        let taken = tasks::snapshot(&self.programs, &card, &self.random.uuid());
+        let taken = tasks::snapshot(&self.programs, &card);
         self.store.edit(id, |card| {
             if let Ok(taken) = taken {
                 checkpointed(card, &item, &taken);
