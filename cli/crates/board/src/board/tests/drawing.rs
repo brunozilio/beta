@@ -163,6 +163,29 @@ fn a_question_asked_beside_a_drawing_stays_apart_and_each_answer_reaches_its_own
 }
 
 #[test]
+fn a_drawing_keeps_what_the_agent_asks_apart_from_what_it_settled() {
+    let Bench {
+        folder: _folder,
+        board,
+    } = bench("settled");
+    let id = asking(&board, "sketch it");
+    let asks = |card: &Value| list(drawn(card).get("input").unwrap(), "asks").to_vec();
+    let named = |names: &[&str]| -> Vec<Value> {
+        let names = names.iter();
+        names.map(|name| Value::String(name.to_string())).collect()
+    };
+    let first = board.flow.card(&id).unwrap().0;
+    assert_eq!(asks(&first), named(&["List", "Filter"]));
+    let again = r#"{"type":"tool_use","id":"d2","name":"DrawScreen","input":{"screen":"<main>{{Filter}}{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"By day","html":"<ol></ol>"}]},{"name":"Filter","options":[{"name":"Tabs","html":"<nav></nav>"},{"name":"Search","html":"<b></b>"}]}]}}"#;
+    let again = crate::testing::parsed(again);
+    let told = board.flow.draws(&id, &again).unwrap();
+    let input = told.get("input").unwrap();
+    assert_eq!(list(&list(input, "decisions")[0], "options").len(), 2);
+    assert_eq!(list(input, "asks"), named(&["Filter"]));
+    board.stop();
+}
+
+#[test]
 fn words_typed_with_another_question_in_front_are_not_an_idea_for_the_drawing() {
     let Bench { folder, board } = bench("in-front");
     let id = twofold(&board);

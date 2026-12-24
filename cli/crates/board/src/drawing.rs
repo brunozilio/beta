@@ -8,6 +8,7 @@ mod serving;
 
 pub const OPEN: &str = "pick what is still open in the drawing before accepting the plan";
 const FILE: &str = "drawing";
+const ASKS: &str = "asks";
 const PICKS: &str = "picks";
 const LEFT: &str = "left";
 
@@ -114,13 +115,15 @@ fn decides(decision: &Value, question: &Value) -> bool {
 }
 
 fn covers(item: &Value, questions: &[Value]) -> bool {
-    let mut left = questions.iter().peekable();
-    let mut each = input(item, "decisions").iter().zip(picks(item));
-    let whole = each.all(|(decision, pick)| {
-        let own = left.next_if(|question| decides(decision, question));
-        own.is_some() || pick.is_some()
-    });
-    whole && left.next().is_none() && !questions.is_empty()
+    let asks = input(item, ASKS);
+    let named = |name: &Value| {
+        let mut decisions = input(item, "decisions").iter();
+        decisions.find(|decision| decision.get("name") == Some(name))
+    };
+    let mut each = asks.iter().map(named).zip(questions);
+    !asks.is_empty()
+        && asks.len() == questions.len()
+        && each.all(|(own, question)| own.is_some_and(|own| decides(own, question)))
 }
 
 pub fn asked(items: &[Value], questions: &[Value]) -> Option<Value> {

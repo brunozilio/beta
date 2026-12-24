@@ -4,7 +4,7 @@ use crate::testing::parsed;
 use crate::value::list;
 use json::Value;
 
-const INPUT: &str = r#"{"drawing":"a.json","decisions":[{"name":"List","options":["Table","By day"]},{"name":"Filter","options":["Tabs"]},{"name":"Late","options":["Tag","Bar"]}],"picks":[null,0,null]}"#;
+const INPUT: &str = r#"{"drawing":"a.json","decisions":[{"name":"List","options":["Table","By day"]},{"name":"Filter","options":["Tabs","Search"]},{"name":"Late","options":["Tag","Bar"]}],"asks":["List","Late"],"picks":[null,0,null]}"#;
 const ASK: &str = r#"{"id":"q","kind":"ask","ask":"question","status":"pending","drawing":"d","questions":[{"header":"List","text":"List","choices":[{"label":"Table"},{"label":"By day"}],"multi":false},{"header":"Late","text":"Late","choices":[{"label":"Tag"},{"label":"Bar"}],"multi":false}]}"#;
 
 fn tool() -> String {
@@ -72,12 +72,17 @@ fn a_question_on_part_of_a_drawing_never_takes_the_place_of_its_own() {
 }
 
 #[test]
-fn a_pick_made_before_the_question_comes_does_not_part_it_from_its_drawing() {
-    let early = tool().replace("[null,0,null]", "[1,0,null]");
-    let drawing = parsed(&format!("[{early}]"));
+fn a_pick_made_before_the_question_comes_changes_nothing_in_which_one_is_its_own() {
     let own = parsed(ASK);
     let own = list(&own, "questions");
-    assert!(asked(drawing.as_array().unwrap(), own).is_some());
+    for picks in ["[1,0,null]", "[null,0,1]", "[1,0,1]"] {
+        let early = tool().replace("[null,0,null]", picks);
+        let drawing = parsed(&format!("[{early}]"));
+        let drawing = drawing.as_array().unwrap();
+        assert_eq!(asked(drawing, &own[..1]), None, "{picks}");
+        assert_eq!(asked(drawing, &own[1..]), None, "{picks}");
+        assert!(asked(drawing, own).is_some(), "{picks}");
+    }
 }
 
 #[test]
