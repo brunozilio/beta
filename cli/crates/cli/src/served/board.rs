@@ -8,7 +8,7 @@ use remote::audit::By;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
-use web::{Allowance, Answer, Asked, Events, Heard};
+use web::{Allowance, Answer, Asked, Door, Events, Heard};
 
 const MCP: &str = "mcp";
 
@@ -61,7 +61,7 @@ fn smalls() -> impl Iterator<Item = (String, String)> {
 }
 
 pub fn opened(
-    home: &Path,
+    (home, door): (&Path, Door),
     workspace: &str,
     mut environment: Vec<(String, String)>,
 ) -> Result<Arc<Board>, String> {
@@ -77,7 +77,7 @@ pub fn opened(
         http: Arc::new(local::http::Http),
         random: Arc::new(local::random::Random),
         noted: noted(home),
-        people: Arc::new(Roll::at(home)),
+        people: Arc::new(Roll::at(home, door)),
     })
     .inspect(|board| {
         board.sized(smalls());

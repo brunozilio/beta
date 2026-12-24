@@ -11,6 +11,7 @@ pub use standing::{admit, assign};
 use crate::files::{self, same};
 use crate::value::{object, string, text};
 
+pub mod barred;
 mod marks;
 mod passkeys;
 mod password;

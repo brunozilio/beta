@@ -728,8 +728,10 @@ Password or passkey	Senha ou passkey
 People with a passkey	Pessoas com passkey
 Photo	Foto
 Profile	Perfil
-Remove access	Tirar o acesso
-Restore access	Devolver o acesso
+Remove access	Remover o acesso
+Restore access	Restaurar o acesso
+{} can enter again	{} pode entrar de novo
+{} has no access	{} está sem acesso
 Save anyway	Salvar mesmo assim
 Saved	Salvo
 Search the activity	Buscar na atividade

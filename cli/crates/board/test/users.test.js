@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cropOf, personOf, pictureOf } from "../page/avatar.js";
 import { ROLES, roleName } from "../page/people.js";
-import { leaders, lockedOf, shownName, whyAccess, whyRole } from "../page/users.js";
+import { leaders, menuOf, shownName, whyAccess, whyRole } from "../page/users.js";
 
 const person = (id, fields = {}) => ({ id, name: id, from: "people", role: "viewer", active: true, signs: ["password"], passkeys: 0, you: false, ...fields });
 
@@ -23,14 +23,14 @@ test("the last active administrator can be neither demoted nor deactivated, and 
   assert.equal(whyAccess(ana, two), "");
 });
 
-test("nobody changes their own access, the owner's or that of someone the company signs in", () => {
+test("nobody changes their own access or the owner's, and the company gives the role of whoever it signs in", () => {
   const people = [person("ana", { role: "admin" }), person("bia", { role: "admin" })];
   const me = person("bia", { role: "admin", you: true });
   assert.match(whyAccess(me, people), /yourself/);
   assert.match(whyRole(me, people), /your own/);
   const company = person("sso:1", { from: "sso", role: null, active: null, signs: ["sso"] });
   assert.match(whyRole(company, people), /company account/);
-  assert.match(whyAccess(company, people), /company/);
+  assert.equal(whyAccess(company, people), "");
   const owner = person("owner", { from: "owner", role: "owner", active: null, signs: [] });
   assert.match(whyRole(owner, people), /owner/);
   assert.match(whyAccess(owner, people), /owner/);
@@ -68,11 +68,31 @@ test("a photo is cut to the square in its middle", () => {
   assert.deepEqual(cropOf(100, 300), { x: 0, y: 100, side: 100 });
 });
 
-test("a row stays shut for you, the owner and a company sign-in, and opens for the last administrator with why", () => {
+const offers = (person, people, change = () => {}) => menuOf(person, people, change).flatMap((group) => group.items);
+const labels = (person, people) => offers(person, people).map((item) => item.label);
+
+test("a row's menu gives the four roles and the access, and a company account only the access", () => {
+  const people = [person("ana", { role: "admin" }), person("bia")];
+  assert.deepEqual(labels(people[1], people), ["Administrator", "Operator", "Approver", "Viewer", "Remove access"]);
+  assert.deepEqual(labels(person("sso:1", { from: "sso", role: null }), people), ["Remove access"]);
+  assert.deepEqual(labels(person("sso:1", { from: "sso", role: null, active: false }), people), ["Restore access"]);
+});
+
+test("there is no menu for you, the owner and the last administrator", () => {
   const ana = person("ana", { role: "admin" });
-  assert.equal(lockedOf(ana, [ana]).whole, false);
-  assert.match(lockedOf(ana, [ana]).role, /last administrator/);
-  assert.equal(lockedOf(person("bia", { you: true }), [ana]).whole, true);
-  assert.equal(lockedOf(person("owner", { from: "owner", role: "owner" }), [ana]).whole, true);
-  assert.equal(lockedOf(person("sso:1", { from: "sso", role: null }), [ana]).whole, true);
+  assert.deepEqual(menuOf(ana, [ana]), []);
+  assert.deepEqual(menuOf(person("sso:1", { from: "sso", you: true }), [ana]), []);
+  assert.deepEqual(menuOf(person("owner", { from: "owner", role: "owner" }), [ana]), []);
+});
+
+test("removing the access asks once more and restoring it does not", () => {
+  const asked = [];
+  const people = [person("ana", { role: "admin" })];
+  const [remove] = offers(person("sso:1", { from: "sso", role: null }), people, (wanted) => asked.push(wanted));
+  const [restore] = offers(person("sso:1", { from: "sso", role: null, active: false }), people, (wanted) => asked.push(wanted));
+  assert.equal(remove.sure, "Confirm");
+  assert.equal(restore.sure, undefined);
+  remove.run();
+  restore.run();
+  assert.deepEqual(asked, [{ active: false }, { active: true }]);
 });
