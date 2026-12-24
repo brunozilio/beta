@@ -122,6 +122,10 @@ impl Elsewhere for Served {
         (self.visiting)()
     }
 
+    fn apart(&self) -> Option<String> {
+        self.sandbox.elsewhere()
+    }
+
     fn call(
         &self,
         name: &str,
