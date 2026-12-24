@@ -57,7 +57,7 @@
   --tint-red: rgba(244, 123, 116, 0.16);
 
   --ui: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --code: "Geist Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --code: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
   --serif: ui-serif, Georgia, serif;
   --type-small: 12px;
   --type-meta: 13px;
