@@ -133,7 +133,7 @@ fn stale(built: &str, now: u64) -> bool {
 
 fn built(runtime: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
     let image = image();
-    let label = format!("{{{{index .Config.Labels \"{BUILT}\"}}}}");
+    let label = format!("{{{{.Id}}}} {{{{index .Config.Labels \"{BUILT}\"}}}}");
     let found = Command::new(runtime)
         .args(["image", "inspect", "--format", &label, &image])
         .stdin(Stdio::null())
@@ -141,10 +141,16 @@ fn built(runtime: &str, cancelled: &dyn Fn() -> bool) -> Result<(), String> {
         .output()
         .map_err(|error| format!("{runtime} could not start ({error})"))?;
     let kept = found.status.success();
-    if kept && !stale(&String::from_utf8_lossy(&found.stdout), now()) {
+    let told = String::from_utf8_lossy(&found.stdout);
+    let (old, made) = told.trim().split_once(' ').unwrap_or_default();
+    if kept && !stale(made, now()) {
         return Ok(());
     }
     match building(runtime, &image, cancelled) {
+        Ok(()) if kept && !old.is_empty() => {
+            let _ = quiet(runtime, &["image", "rm", old]);
+            Ok(())
+        }
         Err(_) if kept && !cancelled() => Ok(()),
         ended => ended,
     }
