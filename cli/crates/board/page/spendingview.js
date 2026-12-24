@@ -40,7 +40,7 @@ export function chartOf(told) {
   const others = told.series.slice(HUES).filter(used);
   const hue = (id) => told.series.indexOf(id);
   const sum = (bar, ids) => ids.reduce((total, id) => total + (bar[id]?.[at] || 0), 0);
-  const parts = [...main.map((id) => ({ id, look: `hue-${hue(id)}`, ids: [id] })), ...(others.length ? [{ id: REST, look: "hue-rest", ids: others }] : [])];
+  const parts = [...main.map((id) => ({ id, look: `hue-${hue(id)}`, ids: [id] })), ...(others.length ? [{ id: others.length > 1 ? REST : others[0], look: "hue-rest", ids: others }] : [])];
   return { priced, parts, bars: told.bars.map((bar) => parts.map((part) => sum(bar, part.ids))) };
 }
 

@@ -38,6 +38,8 @@ test("the chart names its account even when it is the only one", () => {
   chart.show(edges, chartOf({ series: ["claude"], bars: [{ claude: [2, 9] }, {}] }), { chosen: -1, nameOf: accountName });
   assert.equal(chart.element.children[0].className, "ug-legend");
   assert.equal(chart.element.children[0].textContent, "Claude Code");
+  chart.show(edges, chartOf({ series: ["kiro", "openai", "grok", "claude"], bars: [{ claude: [2, 9] }, {}] }), { chosen: -1, nameOf: accountName });
+  assert.equal(chart.element.children[0].textContent, "Claude Code");
 });
 
 test("the page ends with a note only while the oldest usage was not read", () => {

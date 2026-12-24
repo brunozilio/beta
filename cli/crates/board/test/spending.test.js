@@ -82,6 +82,8 @@ test("the chart keeps the colour of an account whatever the filters leave and fo
   const drawn = chartOf({ series, bars: [{ b: [2, 9], d: [1, 1], e: [0.5, 1] }, {}] });
   assert.deepEqual(drawn.parts.map((part) => [part.id, part.look]), [["b", "hue-1"], ["rest", "hue-rest"]]);
   assert.deepEqual(drawn.bars, [[2, 1.5], [0, 0]]);
+  const lone = chartOf({ series, bars: [{ b: [2, 9], d: [1, 1] }, {}] });
+  assert.deepEqual(lone.parts.map((part) => [part.id, part.look]), [["b", "hue-1"], ["d", "hue-rest"]]);
   const bare = chartOf({ series, bars: [{ a: [null, 7] }] });
   assert.deepEqual([bare.priced, bare.bars], [false, [[7]]]);
 });
