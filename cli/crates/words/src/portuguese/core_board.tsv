@@ -154,6 +154,8 @@ pick how to merge: merge, squash or rebase	escolha a forma de merge: merge, squa
 pick what goes on without a person: merge, fix or off	escolha o que segue sem uma pessoa: merge, fix ou off
 Resolving the conflict on its own, try {} of {}	Resolvendo o conflito sozinho, tentativa {} de {}
 Fixing the failing checks on its own, try {} of {}	Corrigindo sozinho os checks que falharam, tentativa {} de {}
+Resolving the conflict on its own, try {} of {}, risk {}	Resolvendo o conflito sozinho, tentativa {} de {}, risco {}
+Fixing the failing checks on its own, try {} of {}, risk {}	Corrigindo sozinho os checks que falharam, tentativa {} de {}, risco {}
 The merge waits for you, it failed on its own: {}	O merge espera você, porque o automático falhou: {}
 Pull request #{} is already merged; the server's own try was not confirmed	O pull request #{} já está integrado; a tentativa do servidor não foi confirmada
 Pull request #{} merged without a review, the risk is low: {}	Merge do pull request #{} feito sem revisão, o risco é baixo: {}

@@ -1,7 +1,7 @@
 use super::{FAIL, MERGES, PULL, fits, merges, named, noted, passes, tried};
 use crate::acts::MERGE;
 use crate::card::Card;
-use crate::due::claimed;
+use crate::due::merging;
 use crate::flow::Flow;
 use crate::git;
 use crate::github;
@@ -42,7 +42,7 @@ impl From<String> for Held {
 impl Flow {
     pub(super) fn merges_alone(&self, id: &str) {
         let claim = self.store.change(id, |card| match merges(card) {
-            true => claimed(card),
+            true => merging(card),
             false => None,
         });
         let Some(which) = claim.flatten() else {

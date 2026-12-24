@@ -1,6 +1,6 @@
 use crate::board::Board;
 use crate::card::Card;
-use crate::due::claimed;
+use crate::due::merging;
 use crate::flow::Flow;
 use crate::github;
 use crate::guarding::{WORKING, free};
@@ -211,7 +211,7 @@ impl Board {
         let method = method_of(&call.body).ok_or_else(|| refuse(400, why))?;
         let flow = &self.flow;
         let claim = flow.store.changed((call.id, false), |card| {
-            free(card).map(|()| claimed(card).map(|which| (which, card.clone())))
+            free(card).map(|()| merging(card).map(|which| (which, card.clone())))
         });
         let claim = claim.transpose()?.flatten();
         let (which, card) = claim.ok_or_else(|| refuse(409, WORKING))?;

@@ -274,14 +274,44 @@ exec git "$@"
         });
     }
 
-    fn held_at_the_method(&self) {
-        let slow = GH.replace(
-            "\"repo view\")",
-            "\"repo view\") touch \"$DIR/asked\"; sleep 1;",
-        );
-        self.folder.write("bin/gh", &slow);
-        self.looks();
-        waited(|| self.folder.0.join("asked").exists());
+    fn held<T: Send>(
+        &self,
+        hook: &str,
+        starts: impl FnOnce() -> T + Send,
+        change: impl FnOnce(),
+    ) -> T {
+        let waits = r#"if mkdir "$DIR/held" 2>/dev/null; then
+  for _ in $(seq 400); do [ -f "$DIR/go" ] && break; sleep 0.05; done
+fi"#;
+        self.folder.write(hook, waits);
+        std::thread::scope(|scope| {
+            let started = scope.spawn(starts);
+            waited(|| self.folder.0.join("held").exists());
+            change();
+            self.folder.write("go", "");
+            started.join().unwrap()
+        })
+    }
+
+    fn held_at_the_method(&self, change: impl FnOnce()) {
+        self.held("on.method", || self.looks(), change);
+    }
+
+    fn clicks_merge(&self) -> u16 {
+        let path = format!("/api/cards/{ID}/merge");
+        let asked = Asked {
+            method: "POST",
+            path: &path,
+            query: "",
+            body: br#"{"method":"rebase"}"#,
+        };
+        let ana = Person {
+            id: "ana".to_string(),
+            name: "Ana".to_string(),
+            role: Role::Admin,
+            alone: false,
+        };
+        self.board.answer(&asked, &ana).status
     }
 
     fn merges(&self) -> usize {
@@ -566,7 +596,16 @@ fn at_most_two_fixes_run_by_themselves_at_the_same_time() {
     bench.looks();
     assert_eq!(
         bench.notes(CHECKS),
-        ["Fixing the failing checks on its own, try 1 of 2"]
+        ["Fixing the failing checks on its own, try 1 of 2, risk C1 I1 R2 K1 = 5, guided"]
+    );
+    let act = format!("server task fix task={ID} what=checks risk=C1 I1 R2 K1 = 5, guided");
+    assert_eq!(bench.acts("task fix"), [act]);
+    bench.settles();
+    store.change(ID, |card| card.set("opinion", Value::Null));
+    bench.looks();
+    assert_eq!(
+        bench.notes(CHECKS)[1],
+        "Fixing the failing checks on its own, try 2 of 2"
     );
     bench.board.stop();
 }
@@ -653,10 +692,11 @@ fn a_task_goes_from_a_conflict_to_done_with_nobody_clicking() {
 #[test]
 fn a_review_begun_while_the_merge_is_checked_still_stops_it() {
     let bench = bench("alone-raced", MERGES, LOW);
-    bench.held_at_the_method();
-    let thread = r#"[{"id":"t","path":"a.ts","comments":[{"id":"c","text":"Why?"}]}]"#;
-    let store = &bench.board.flow.store;
-    store.change(ID, |card| card.set("threads", parsed(thread)));
+    bench.held_at_the_method(|| {
+        let thread = r#"[{"id":"t","path":"a.ts","comments":[{"id":"c","text":"Why?"}]}]"#;
+        let store = &bench.board.flow.store;
+        store.change(ID, |card| card.set("threads", parsed(thread)));
+    });
     bench.rests();
     assert_eq!(bench.merges(), 0);
     assert!(bench.notes(MERGES).is_empty());
@@ -666,11 +706,11 @@ fn a_review_begun_while_the_merge_is_checked_still_stops_it() {
 #[test]
 fn a_message_sent_while_the_merge_is_checked_goes_to_the_agent_and_nothing_is_merged() {
     let bench = bench("alone-spoken", MERGES, LOW);
-    bench.held_at_the_method();
-    let flow = &bench.board.flow;
-    let said = Waiting::of("Rename the label first", "", &crate::Person::server());
-    flow.heard(ID, said);
-    assert!(bench.card().is("state", "idle") && crate::lanes::queued(&bench.card()));
+    bench.held_at_the_method(|| {
+        let said = Waiting::of("Rename the label first", "", &crate::Person::server());
+        bench.board.flow.heard(ID, said);
+        assert!(bench.card().is("state", "idle") && crate::lanes::queued(&bench.card()));
+    });
     waited(|| {
         let log = bench.folder.0.join("agent.log");
         fs::read_to_string(log).is_ok_and(|log| log.contains("Rename the label first"))
@@ -1124,29 +1164,16 @@ fn a_person_merging_by_hand_keeps_the_server_out_of_the_same_pull_request() {
     let bench = bench("alone-by-hand", MERGES, LOW);
     let flow = &bench.board.flow;
     assert!(flow.delivery.looked(flow, &bench.card()));
-    let slow = r#"touch "$DIR/clicked"; sleep 2"#;
-    bench.folder.write("on.view.2", slow);
-    let path = format!("/api/cards/{ID}/merge");
-    let asked = Asked {
-        method: "POST",
-        path: &path,
-        query: "",
-        body: br#"{"method":"rebase"}"#,
-    };
-    let ana = Person {
-        id: "ana".to_string(),
-        name: "Ana".to_string(),
-        role: Role::Admin,
-        alone: false,
-    };
-    std::thread::scope(|scope| {
-        let clicked = scope.spawn(|| bench.board.answer(&asked, &ana).status);
-        waited(|| bench.folder.0.join("clicked").exists());
-        flow.presses_on(ID);
-        assert!(!flow.errands.on(ID));
-        assert_eq!(bench.board.answer(&asked, &ana).status, 409);
-        assert_eq!(clicked.join().unwrap(), 200);
-    });
+    let clicked = bench.held(
+        "on.view.2",
+        || bench.clicks_merge(),
+        || {
+            flow.presses_on(ID);
+            assert!(!flow.errands.on(ID));
+            assert_eq!(bench.clicks_merge(), 409);
+        },
+    );
+    assert_eq!(clicked, 200);
     waited(|| bench.card().is("column", "done"));
     bench.rests();
     assert_eq!(bench.merges(), 1);
@@ -1158,6 +1185,54 @@ fn a_person_merging_by_hand_keeps_the_server_out_of_the_same_pull_request() {
     );
     assert!(bench.notes(MERGES).is_empty());
     bench.board.stop();
+}
+
+#[test]
+fn a_merge_cut_by_a_restart_is_looked_at_again_and_opens_no_pull_request() {
+    for (name, hook) in [
+        ("alone-cut-server", "on.method"),
+        ("alone-cut-person", "on.view.2"),
+    ] {
+        let bench = Bench::paired(name);
+        let flow = &bench.board.flow;
+        flow.store.change(ID, |card| {
+            let mut trees = list(&card.0, "trees").to_vec();
+            set(&mut trees[1], "pull", Value::Null);
+            card.set("trees", Value::Array(trees));
+        });
+        assert!(flow.delivery.looked(flow, &bench.card()));
+        let mut due = Value::Null;
+        let starts = || match hook {
+            "on.method" => flow.presses_on(ID),
+            _ => assert_eq!(bench.clicks_merge(), 409),
+        };
+        bench.held(hook, starts, || {
+            due = bench.card().0.get("due").cloned().unwrap();
+            let failing = r#"{"name":"unit","conclusion":"FAILURE"}"#;
+            bench.folder.write("checks", failing);
+        });
+        bench.rests();
+        assert!(due != Value::Null && bench.merges() == 0, "{name}");
+        bench.folder.write("web/a.ts", "never sent\n");
+        flow.store.change(ID, |card| card.set("due", due));
+        let looks = || bench.folder.read("gh.log").matches("gh pr view").count();
+        let (before, count) = (looks(), bench.card().items().len());
+        bench.logs_git();
+        flow.recover();
+        bench.rests();
+        let card = bench.card();
+        assert!(card.0.get("due").is_none_or(|due| *due == Value::Null));
+        let log = bench.folder.read("git.log");
+        assert!(!log.contains("commit") && !log.contains("push"), "{log}");
+        assert!(!bench.folder.read("gh.log").contains("pr create"), "{name}");
+        let told: Vec<&Value> = card.items().iter().skip(count).collect();
+        assert!(
+            told.iter().all(|item| text(item, "about") != "fail"),
+            "{told:?}"
+        );
+        assert!(looks() > before, "{name}");
+        bench.board.stop();
+    }
 }
 
 #[test]
@@ -1322,7 +1397,7 @@ fn the_tries_of_one_pull_request_are_not_counted_for_another() {
     bench.looks();
     let notes = bench.notes(CHECKS);
     assert_eq!(notes.len(), TRIES + 1);
-    assert!(notes[TRIES].ends_with("try 1 of 2"), "{notes:?}");
+    assert!(notes[TRIES].contains("try 1 of 2, risk C1"), "{notes:?}");
     bench.settles();
     check(8, "FAILURE");
     bench.looks();

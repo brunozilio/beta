@@ -19,6 +19,7 @@ use std::time::{Duration, Instant};
 const DUE: &str = "due";
 const TURN: &str = "turn";
 const DELIVERY: &str = "delivery";
+const MERGING: &str = "merge";
 const SETTLING: Duration = Duration::from_secs(15);
 const PAUSE: Duration = Duration::from_millis(20);
 
@@ -69,7 +70,7 @@ pub fn turning(card: &Card) -> bool {
 }
 
 pub fn delivering(card: &Card) -> bool {
-    due(card).is_some_and(|due| text(due, "kind") == DELIVERY)
+    due(card).is_some_and(|due| [DELIVERY, MERGING].contains(&text(due, "kind")))
 }
 
 pub fn owed(card: &Card) -> bool {
@@ -152,13 +153,21 @@ pub fn dropped(card: &mut Card) {
     }
 }
 
-pub fn claimed(card: &mut Card) -> Option<String> {
+fn reserved(card: &mut Card, kind: &str) -> Option<String> {
     if owed(card) {
         return None;
     }
-    let (id, due) = marked(DELIVERY, Value::Null);
+    let (id, due) = marked(kind, Value::Null);
     card.set(DUE, due);
     Some(id)
+}
+
+pub fn claimed(card: &mut Card) -> Option<String> {
+    reserved(card, DELIVERY)
+}
+
+pub fn merging(card: &mut Card) -> Option<String> {
+    reserved(card, MERGING)
 }
 
 fn unmeasured(card: &Card) -> bool {
@@ -214,6 +223,10 @@ impl Flow {
         let (id, Some(due)) = (card.id(), due(card)) else {
             return;
         };
+        if text(due, "kind") == MERGING {
+            self.paid(id, text(due, "id"));
+            return self.landed(id);
+        }
         let ended = read(due.get("ended").unwrap_or(&Value::Null));
         match (text(due, "kind"), card.text("state")) {
             (TURN, "failed") => {
