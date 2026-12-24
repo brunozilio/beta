@@ -19,6 +19,15 @@ fn a_cancel_ends_the_build_and_a_failure_keeps_what_it_said() {
 }
 
 #[test]
+fn a_station_that_dies_leaves_its_last_words() {
+    let said = b"one\ntwo\n\nthree\nthe station's browser did not come up\n";
+    assert_eq!(
+        super::last_lines(&said[..]),
+        "two; three; the station's browser did not come up"
+    );
+}
+
+#[test]
 fn the_station_shares_the_sandbox_network_and_holds_no_project_file() {
     let housed = Housed {
         runtime: "docker".to_string(),

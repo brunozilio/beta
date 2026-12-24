@@ -80,6 +80,13 @@ enum Stop {
     Broken,
 }
 
+fn broken(cause: &str) -> String {
+    match cause.is_empty() {
+        true => STOPPED.to_string(),
+        false => format!("{STOPPED} (it said: {cause})"),
+    }
+}
+
 impl<W: Write> Line<W> {
     fn answer(&self, line: &str) -> Result<Option<Value>, Stop> {
         let told = json::parse(line).map_err(|_| Stop::Broken)?;
@@ -140,12 +147,16 @@ impl Elsewhere for Served {
             None => started(&self.sandbox, cancelled)?,
         };
         let answer = running.line.exchange((name, input), cancelled);
-        if !matches!(answer, Err(Stop::Broken)) {
-            *held = Some(running);
-        }
+        let cause = match answer {
+            Err(Stop::Broken) => running.station.cause(),
+            _ => {
+                *held = Some(running);
+                String::new()
+            }
+        };
         answer.map_err(|stop| match stop {
             Stop::Cancelled => "cancelled".to_string(),
-            Stop::Broken => STOPPED.to_string(),
+            Stop::Broken => broken(&cause),
         })
     }
 }

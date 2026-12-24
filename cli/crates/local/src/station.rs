@@ -1,10 +1,11 @@
+use std::collections::VecDeque;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::thread;
-use std::time::Duration;
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 
 use crate::gauges::{Gauges, label};
 use crate::sandbox::{Housed, Sandbox};
@@ -19,6 +20,8 @@ const WITH_SWAP: &str = "1800m";
 const SHARED_MEMORY: &str = "256m";
 const PROCESSES: &str = "1024";
 const NEEDED: u64 = 500 * 1024 * 1024;
+const TOLD: usize = 3;
+const LAST_WORDS: Duration = Duration::from_secs(1);
 pub const WORD: &str = "station";
 
 pub struct Station {
@@ -26,9 +29,34 @@ pub struct Station {
     name: String,
     container: String,
     pub child: Child,
+    told: Option<JoinHandle<String>>,
+}
+
+fn last_lines(errors: impl Read) -> String {
+    let mut kept = VecDeque::new();
+    for line in BufReader::new(errors).split(b'\n').map_while(Result::ok) {
+        let line = String::from_utf8_lossy(&line).trim().to_string();
+        if !line.is_empty() {
+            kept.push_back(line);
+        }
+        if kept.len() > TOLD {
+            kept.pop_front();
+        }
+    }
+    Vec::from(kept).join("; ")
 }
 
 impl Station {
+    pub fn cause(&mut self) -> String {
+        let since = Instant::now();
+        while matches!(self.child.try_wait(), Ok(None)) && since.elapsed() < LAST_WORDS {
+            thread::sleep(LOOK);
+        }
+        let _ = self.child.kill();
+        let told = self.told.take().and_then(|reading| reading.join().ok());
+        told.unwrap_or_default()
+    }
+
     pub fn serves(&mut self, sandbox: &Sandbox) -> bool {
         let running = matches!(self.child.try_wait(), Ok(None));
         running
@@ -184,18 +212,21 @@ pub fn start(sandbox: &Sandbox, cancelled: &dyn Fn() -> bool) -> Result<Station,
     let name = format!("{}-{WORD}", housed.container);
     let task = std::env::var(toolbox::tasks::variable()).unwrap_or_default();
     let _ = quiet(&housed.runtime, &["rm", "-f", &name]);
-    let child = Command::new(&housed.runtime)
+    let mut child = Command::new(&housed.runtime)
         .args(arguments(&housed, &name, &program()?, &task))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::null())
+        .stderr(Stdio::piped())
         .spawn()
         .map_err(|error| format!("{} could not start ({error})", housed.runtime))?;
+    let errors = child.stderr.take();
+    let told = errors.map(|errors| thread::spawn(move || last_lines(errors)));
     Ok(Station {
         runtime: housed.runtime,
         name,
         container: housed.container,
         child,
+        told,
     })
 }
 
