@@ -15,17 +15,15 @@ type Named = (&'static str, &'static str);
 
 macro_rules! named {
     ($extension:literal; $($name:literal),* $(,)?) => {
-        &[$((concat!("/", $name, $extension), include_str!(concat!("../page/", $name, $extension))),)*]
+        &[$((concat!("/", $name, $extension), include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/page/", $name, $extension))),)*]
     };
 }
 
-const SCRIPTS: &[Named] = named![".js";
-    "accounts", "app", "apps", "asking", "author", "board", "brand", "comments", "composer", "consolepanel", "dialogs", "diffblock", "dom", "figures", "folders", "folding", "hub", "logos", "md", "menu", "models", "paths", "permissions", "pictures", "projects", "rail", "sash", "session", "settings", "side", "timeline", "tips", "cuttip", "top", "words", "cardview", "glyphs", "draft", "audit", "connect", "mcp", "cardprops", "patch", "changes", "bulk", "stages", "stepper", "squads", "users", "theme", "queue", "expand", "diffs", "address", "taskpane", "views", "review", "reviewfiles", "reviewdiff", "thread", "waiting", "marks", "inboxitem", "inbox", "avatar", "reviewmap", "reading", "reviewsteps", "stagenav", "dockroom", "reviewshots", "command", "squad", "cardglyph", "taskfill", "dock", "slots", "taskmarks", "summary", "planview", "prrows", "brief", "inboxreview", "inboxmotion", "providers", "passkeys", "picker", "modelmenu", "sheet", "idp", "scim", "auditview", "chrome", "reason", "folds", "groups", "starts", "tasklist", "reviewstep", "nextstep", "taskhead", "taskmenu", "stays", "exits", "stopping", "inboxvisit", "edits", "pinned", "trust", "rules", "opinion", "planedit", "home", "homeview", "profile", "pulse", "setkit", "settingspages", "accountrun", "accountrows", "accountview", "auditchart", "auditlist", "auditquery", "auditacts", "lastmodels", "askmodel", "makers", "spending", "spendingquery", "spendingview", "spendingchart", "spendingparts", "modelgrid", "receipt", "explored", "filed", "memory", "verbs", "aside", "people", "invite", "planparts", "planbar", "plandoc", "follow", "tasksync", "rights", "failing", "failacts", "investigating", "search", "live", "taskmodels", "stagemodels", "modes", "permitted", "kept", "pressing", "background", "ansi", "apart", "apartview", "chips", "terminal", "stream", "answering", "agentstore", "agentitems", "agentview", "pulls", "pullblock", "mergeway", "stay", "typing", "lanes", "pressed", "alerts", "alertnews", "alertspage", "halting", "network", "waitline", "queuepage", "server", "usage", "updating", "version", "preview", "driver", "made", "paper", "mp4", "filming", "pieces", "reel", "viewer", "piece", "saving", "lightbox", "findings", "findingacts", "limits", "drawing", "workers", "crew", "keys", "settingsfind", "shortcuts", "modkey", "devices", "pullsteps", "sending", "unsent",
-];
+mod scripts;
+mod sheets;
 
-const SHEETS: &[Named] = named![".css";
-    "styles", "shell", "board", "inbox", "timeline", "task", "changes", "composer", "review", "findings", "projects", "settings", "users", "taskpane", "taskdata", "idp", "audit", "spending", "trust", "apart", "piece", "drawing", "phone",
-];
+use scripts::SCRIPTS;
+use sheets::SHEETS;
 
 static BUILT: LazyLock<Built> = LazyLock::new(built);
 
