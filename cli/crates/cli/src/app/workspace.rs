@@ -150,6 +150,7 @@ pub fn prepare(
     let built = super::lighter::built(Path::new(home), Path::new(&root), &variables());
     passed.variables.extend(built);
     let sandbox = super::sandbox::of(&user, (&root, home), &passed.variables)?;
+    let sandbox = super::sandbox::away(sandbox, home);
     let sandbox = sandbox.map(|sandbox| {
         let (sandbox, told) = sandbox.settled();
         problems.extend(told);

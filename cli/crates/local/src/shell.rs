@@ -72,13 +72,11 @@ impl Shell {
         let frozen = toolbox::tasks::frozen();
         if env.iter().any(|(name, _)| *name == frozen) {
             let sandbox = self.frozen.as_ref().ok_or(NO_FROZEN)?;
-            let (line, beyond) = sandbox.command((script, command), folder, env)?;
-            return Ok((line, Some(beyond)));
+            return sandbox.command((script, command), folder, env);
         }
         let ours = self.grant.taken(command);
         if let Some(sandbox) = self.sandbox.as_ref().filter(|_| !ours) {
-            let (line, beyond) = sandbox.command((script, command), folder, env)?;
-            return Ok((line, Some(beyond)));
+            return sandbox.command((script, command), folder, env);
         }
         let mut line = Command::new("/bin/sh");
         line.args(["-c", script, "sh", command])
@@ -193,6 +191,9 @@ impl Shell {
         timeout_ms: u64,
         watch: &Watch,
     ) -> Result<Output, String> {
+        if let Some(sandbox) = &self.sandbox {
+            sandbox.awaited(watch.stop)?;
+        }
         let mut child = self.spawn(command, folder, env, Streams::Merged)?;
         let (heard, reader) = collect(&mut child)?;
         let ended = wait(&mut child, timeout_ms, watch, &heard);

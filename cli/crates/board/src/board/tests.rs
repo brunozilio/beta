@@ -35,6 +35,7 @@ case "$prompt" in
     said '{"type":"tool_result","id":"r1","name":"Bash","ok":true,"text":"clean"}'
     [ -f "$LOG.hold" ] && exec sleep 60
     finish ;;
+  *"mend api"*) echo three > api/a.ts; finish ;;
   *consult*) said '{"type":"board","id":1,"kind":"read","tool":"list_tasks","arguments":{"words":"consult"}}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
   *dawdle*) while [ ! -f "$LOG.go" ]; do sleep 0.02; done; finish ;;
@@ -109,6 +110,7 @@ while IFS= read -r line; do
     *'"id":5'*)
       said '{"type":"tool_result","id":"d1","name":"DrawScreen","ok":true,"text":"picked"}'
       said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
+    *'mend api'*) echo three > api/a.ts; finish ;;
     *'"type":"board"'* | *'"type":"message"'*) finish ;;
   esac
 done
@@ -117,8 +119,16 @@ done
 const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$LOG"
 case "$2" in
-  create) cat >> "$LOG"; touch "$LOG.created" ;;
-  view) [ -f "$LOG.created" ] || exit 1; echo '{"url":"https://g/1","number":1,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
+  create) cat >> "$LOG"; touch "$LOG.created"; echo "$6" >> "$LOG.heads" ;;
+  view)
+    [ -f "$LOG.created" ] || exit 1
+    number=$3
+    case "$3" in task/*)
+      number=1
+      if [ -f "$LOG.heads" ]; then number=$(grep -m1 -nx "$3" "$LOG.heads" | cut -d: -f1); fi
+      [ -n "$number" ] || exit 1 ;;
+    esac
+    echo '{"url":"https://g/'$number'","number":'$number',"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
   user) [ "$3" = "--jq" ] && echo someone || echo '{"login":"someone","name":"Someone","id":5}' ;;
   *) echo someone ;;
 esac
@@ -2950,6 +2960,7 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 mod connected;
 mod consulting;
 mod drawing;
+mod returning;
 mod reviving;
 mod reworked;
 

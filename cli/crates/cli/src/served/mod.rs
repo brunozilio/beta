@@ -1,6 +1,7 @@
 mod board;
 mod browsers;
 mod company;
+mod crew;
 mod directory;
 mod documents;
 mod gauges;

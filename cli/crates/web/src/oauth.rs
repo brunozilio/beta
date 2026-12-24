@@ -11,8 +11,10 @@ mod describing;
 mod exchanging;
 mod form;
 
+pub(crate) use approving::allowed;
 pub use clients::Documents;
 pub(crate) use describing::{RESOURCE, takes};
+pub(crate) use form::field;
 
 const ACCESS: u64 = 3_600;
 const LASTS: u64 = 90 * 24 * 3_600;
@@ -138,11 +140,20 @@ impl Door {
         if !self.held().entries.remove(renewal) {
             return Ok(None);
         }
+        let until = match link.works() && entry.mark.is_some() {
+            true => now() + LASTS,
+            false => entry.until,
+        };
         let entry = Entry {
             link: None,
+            until,
             ..entry
         };
         self.issued(entry, link).map(Some)
+    }
+
+    pub fn disconnect(&self, link: &str) {
+        self.held().entries.disconnect(link);
     }
 
     pub(crate) fn revoked(&self, token: &str) {

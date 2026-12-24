@@ -46,6 +46,18 @@ test("a task delivered before this stays in Ship", () => {
   assert.equal(pullNext(older), "merge");
 });
 
+test("a task back in development after its merge shows nothing of the former delivery as done", () => {
+  const pulled = (id, event, more = {}) => ({ id, kind: "pull", event, ...more });
+  const former = [{ id: "v", kind: "verdict", approved: true }, pulled("o", "opened"), pulled("m", "merged"), pulled("d", "deployed", { environment: "production" }), { id: "u", kind: "user" }, { id: "b", kind: "note" }];
+  const back = (more = {}) => card({ column: "working", state: "running", lap: "b", pull: null, gate: { print: "p", done: "p" }, opinion: read(), items: former, ...more });
+  assert.equal(stage(back()).id, "build");
+  const [review, ship] = stagesOf(back()).slice(-2);
+  assert.deepEqual(review.steps.map((one) => [one.name, one.state]), [["Review clusters", "todo"]]);
+  assert.deepEqual(ship.steps.map((one) => [one.name, one.state]), [["Merge", "todo"]]);
+  const again = back({ column: "done", state: "idle", pull: { number: 8, state: "MERGED" }, items: [...former, pulled("o2", "opened"), pulled("m2", "merged")] });
+  assert.deepEqual(stagesOf(again).at(-1).steps.map((one) => [one.name, one.state, one.item]), [["Merge", "done", "m2"]]);
+});
+
 test("while a model reads the task is at work everywhere and waits on nobody", () => {
   const each = card({ opinion: { id: "o2", state: "running", model: "b:one" } });
   assert.deepEqual([viewOf(each, who).kind, viewOf(each, who).lead], ["work", "Reading the changes…"]);

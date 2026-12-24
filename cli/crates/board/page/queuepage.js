@@ -4,6 +4,7 @@ import { h, icon, replace } from "./dom.js";
 import { busySaid, frontable, lineOf, placeShort, stepped } from "./lanes.js";
 import { pageHead, repaint, savedMark } from "./setkit.js";
 import { pauseButton, toFront } from "./waitline.js";
+import { workersOf } from "./workers.js";
 import { t } from "./words.js";
 
 const LANES = STAGES.filter(({ id }) => ["planning", "working"].includes(id));
@@ -74,7 +75,7 @@ export function mountQueue(box, ctx) {
     shown = drawn();
     const cards = lineOf(state.cards);
     repaint(standing, () => replace(standing, stands()));
-    repaint(limits, () => replace(limits, LANES.map(limited)));
+    repaint(limits, () => replace(limits, LANES.filter(({ id }) => id === "planning" || workersOf(state.lanes).length < 2).map(limited)));
     repaint(waiting, () => replace(waiting, cards.length ? cards.map(waits) : h("li.set-item.qu-none", {}, t("No tasks waiting"))));
   }
 

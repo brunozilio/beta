@@ -19,7 +19,7 @@ fn known(id: u32) -> &'static str {
     }
 }
 
-pub(super) fn people(uid: u32, gid: u32) -> String {
+pub fn people(uid: u32, gid: u32) -> String {
     let others = [(0, "/root"), (NONE, "/nonexistent")].into_iter();
     let others = others.filter(|(id, _)| *id != uid);
     let others = others.map(|(id, home)| (id, id, home));
@@ -30,7 +30,7 @@ pub(super) fn people(uid: u32, gid: u32) -> String {
     others.chain([(uid, gid, HOME)]).map(line).collect()
 }
 
-pub(super) fn groups(gid: u32) -> String {
+pub fn groups(gid: u32) -> String {
     let others = [0, NONE].into_iter().filter(|id| *id != gid);
     let line = |gid: u32| format!("{}:x:{gid}:\n", known(gid));
     others.chain([gid]).map(line).collect()

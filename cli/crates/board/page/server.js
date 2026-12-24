@@ -1,4 +1,5 @@
 import { h, replace } from "./dom.js";
+import { crewPart } from "./crew.js";
 import { toggle } from "./permissions.js";
 import { broken, pageHead, repaint, savedMark, waitingLines } from "./setkit.js";
 import { usagePart } from "./usage.js";
@@ -31,7 +32,14 @@ function recovery({ api, ask, saved }) {
 export function mountServer(box, ctx) {
   const saved = savedMark();
   const version = versionPart({ ...ctx, saved });
+  const crew = crewPart({ ...ctx, saved });
   const usage = usagePart({ api: ctx.api });
-  replace(box, pageHead(t("Server"), ctx.back, saved.element), version.element, recovery({ ...ctx, saved }), usage.element);
-  return { destroy: usage.destroy, update: version.update };
+  replace(box, pageHead(t("Server"), ctx.back, saved.element), version.element, crew.element, recovery({ ...ctx, saved }), usage.element);
+  return {
+    destroy: () => {
+      crew.destroy();
+      usage.destroy();
+    },
+    update: version.update,
+  };
 }

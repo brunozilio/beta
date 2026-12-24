@@ -9,6 +9,7 @@ import { h, icon, replace } from "./dom.js";
 import { mountHome } from "./home.js";
 import { todosNow } from "./homeview.js";
 import { mountIdp } from "./idp.js";
+import { mountKeys } from "./keys.js";
 import { mountPeople } from "./users.js";
 import { mountProfile } from "./profile.js";
 import { createPulse } from "./pulse.js";
@@ -21,7 +22,7 @@ import { mountUsage } from "./spending.js";
 import { t } from "./words.js";
 
 const ask = (method, path, body) => attempt(() => api(method, path, body));
-const MOUNTS = { home: mountHome, profile: mountProfile, alerts: mountAlerts, accounts: mountAccounts, apps: mountApps, browser: mountChrome, people: mountPeople, signin: mountIdp, queue: mountQueue, server: mountServer, activity: mountAudit, usage: mountUsage };
+const MOUNTS = { home: mountHome, profile: mountProfile, alerts: mountAlerts, accounts: mountAccounts, apps: mountApps, keys: mountKeys, browser: mountChrome, people: mountPeople, signin: mountIdp, queue: mountQueue, server: mountServer, activity: mountAudit, usage: mountUsage };
 const LENT = ["home", "accounts"];
 
 export function mountSettings(root) {

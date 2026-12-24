@@ -1,7 +1,7 @@
 use json::Value;
 use words::drawn;
 
-const TEXTS: [(&str, &str); 58] = [
+const TEXTS: [(&str, &str); 60] = [
     ("headline", drawn!("Your AI workspace.")),
     ("account", drawn!("Log in to your {} account")),
     ("name", drawn!("Username")),
@@ -111,6 +111,11 @@ const TEXTS: [(&str, &str); 58] = [
     (
         "scopemanageabout",
         drawn!("Change squads, people, permissions and the console"),
+    ),
+    ("scopeworker", drawn!("Run the tasks' commands")),
+    (
+        "scopeworkerabout",
+        drawn!("Receive the code of the tasks and run their commands in containers"),
     ),
 ];
 
