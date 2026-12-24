@@ -43,6 +43,7 @@ test("a card from before, or of code, is what it was", () => {
 
 test("its card says what goes on in words that fit it and waits for the approval", () => {
   assert.equal(viewOf(card({ state: "running", column: "working" }), who).lead, "Creating");
+  assert.equal(viewOf(card({ state: "failed", column: "working", items: [{ id: "e", kind: "error", text: "no picture" }] }), who).lead, "Failed");
   const ready = viewOf(card(), who);
   assert.deepEqual([ready.lead, ready.needs], ["Ready to approve", true]);
   assert.equal(viewOf(card({ column: "working", pieces: [] }), who).lead, "Needs your answer");

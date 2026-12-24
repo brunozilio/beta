@@ -35,6 +35,7 @@ case "$prompt" in
     said '{"type":"tool_result","id":"r1","name":"Bash","ok":true,"text":"clean"}'
     [ -f "$LOG.hold" ] && exec sleep 60
     finish ;;
+  *"mend api"*) echo three > api/a.ts; finish ;;
   *consult*) said '{"type":"board","id":1,"kind":"read","tool":"list_tasks","arguments":{"words":"consult"}}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
   *dawdle*) while [ ! -f "$LOG.go" ]; do sleep 0.02; done; finish ;;
@@ -109,6 +110,7 @@ while IFS= read -r line; do
     *'"id":5'*)
       said '{"type":"tool_result","id":"d1","name":"DrawScreen","ok":true,"text":"picked"}'
       said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
+    *'mend api'*) echo three > api/a.ts; finish ;;
     *'"type":"board"'* | *'"type":"message"'*) finish ;;
   esac
 done
@@ -117,8 +119,17 @@ done
 const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$LOG"
 case "$2" in
-  create) cat >> "$LOG"; touch "$LOG.created" ;;
-  view) [ -f "$LOG.created" ] || exit 1; echo '{"url":"https://g/1","number":1,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
+  create) cat >> "$LOG"; touch "$LOG.created"; echo "$6" >> "$LOG.heads" ;;
+  view)
+    [ -f "$LOG.created" ] || exit 1
+    number=$3
+    case "$3" in task/*)
+      number=1
+      if [ -f "$LOG.heads" ]; then number=$(grep -m1 -nx "$3" "$LOG.heads" | cut -d: -f1); fi
+      [ -n "$number" ] || exit 1 ;;
+    esac
+    echo '{"url":"https://g/'$number'","number":'$number',"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
+  user) [ "$3" = "--jq" ] && echo someone || echo '{"login":"someone","name":"Someone","id":5}' ;;
   *) echo someone ;;
 esac
 "##;
@@ -1440,10 +1451,11 @@ fn only_an_administrator_says_what_people_may_do() {
     let (status, told) = call(&board, &admin(), change);
     assert_eq!(status, 200);
     assert_eq!(told.get("shared"), Some(&Value::Bool(false)));
+    waited(|| !board.console.models().is_empty());
     let (_, state) = call(&board, &ana, ("GET /api/state", ""));
     let allowed = state.get("allowed").unwrap();
     assert_eq!(allowed.get("shared"), Some(&Value::Bool(false)));
-    assert!(list(&state, "models").is_empty());
+    assert!(!list(&state, "models").is_empty());
     for line in [
         "GET /api/accounts?of=server",
         "GET /api/accounts?of=server&listed=1",
@@ -2346,10 +2358,12 @@ fn an_approval_counts_only_for_the_changes_as_they_are_once_the_agent_rests() {
     state("idle");
     let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
     fs::write(tree.join("late.ts"), "late\n").unwrap();
+    assert_eq!(approves(board, &id, &print), 200);
+    waited(|| board.working() == 0 && told(board, &id, "print") != print);
+    assert_ne!(told(board, &id, "done"), told(board, &id, "print"));
+    assert!(!remote(folder) && creations(folder) == 0 && !lifted(folder));
+    fs::write(tree.join("late.ts"), "later\n").unwrap();
     assert_eq!(approves(board, &id, &print), 409);
-    let line = format!("POST /api/cards/{id}/reviewed");
-    let undone = format!(r#"{{"print":"{print}","on":false}}"#);
-    assert_eq!(call(board, &admin(), (&line, &undone)).0, 200);
     fs::remove_file(tree.join("late.ts")).unwrap();
     assert_eq!(approves(board, &id, &print), 200);
     waited(|| board.working() == 0);
@@ -2949,6 +2963,7 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 mod connected;
 mod consulting;
 mod drawing;
+mod returning;
 mod reviving;
 mod reworked;
 
@@ -3020,11 +3035,7 @@ fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {
     assert_eq!(calls(&read(&admin(), "")), 2);
     let told = read(&admin(), "edges=0,86400000");
     let bar = list(&told, "bars").first().cloned().unwrap();
-    assert_eq!(
-        bar.to_json(),
-        r#"{"server:claude":[1,10]}"#,
-        "cost and tokens"
-    );
+    assert_eq!(bar.to_json(), r#"{"claude":[1,10]}"#, "cost and tokens");
     for name in ["tasks", "series", "who", "squad", "account", "model"] {
         assert!(told.get(name).and_then(Value::as_array).is_some(), "{name}");
     }

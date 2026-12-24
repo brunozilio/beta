@@ -1,5 +1,5 @@
 import { brandName } from "./logos.js";
-import { within } from "./permitted.js";
+import { made } from "./made.js";
 import { doubts } from "./pulls.js";
 import { many, t } from "./words.js";
 
@@ -12,9 +12,9 @@ function flat(text) {
   return line.length > WHOLE ? `${line.slice(0, WHOLE - 1)}…` : line;
 }
 
-function permitted({ tool, input }, root) {
-  const command = flat(within(input?.[COMMANDS[tool]], root));
-  if (command) return { lead: t("Run {}", command), why: t("Run {}", flat(input[COMMANDS[tool]])) };
+function permitted({ tool, input }) {
+  const command = flat(input?.[COMMANDS[tool]]);
+  if (command) return { lead: t("Allow a command"), why: t("Run {}", command) };
   const path = flat(input?.file_path ?? input?.notebook_path);
   const base = path.split("/").pop();
   if (path && EDITS.has(tool)) return { lead: t("Edit {}", base), why: t("Edit {}", path) };
@@ -22,10 +22,10 @@ function permitted({ tool, input }, root) {
   return { lead: t("Allow {}", tool || "") };
 }
 
-export function asks(pending, root = "") {
+export function asks(pending) {
   if (!pending) return { lead: t("Approve the plan") };
   if (pending.kind === "dialog") return { lead: flat(pending.dialog?.title) || t("Needs your answer") };
-  if (pending.ask === "permission") return permitted(pending, root);
+  if (pending.ask === "permission") return permitted(pending);
   if (pending.ask === "review") return { lead: t("Review the changes") };
   const lead = t("Answer a question");
   const question = flat(pending.questions?.[0]?.text);
@@ -35,8 +35,9 @@ export function asks(pending, root = "") {
 export function reviews(card) {
   const { additions = card.added, deletions = card.removed, number } = card.pull || {};
   const counted = Number.isFinite(additions) && Number.isFinite(deletions);
-  const lead = counted ? t("Review +{} −{}", additions, deletions) : t("Review the changes");
-  return { lead, why: number ? `${lead} · #${number}` : lead };
+  const lead = t("Review the changes");
+  const whole = counted ? t("Review +{} −{}", additions, deletions) : lead;
+  return { lead, why: number ? `${whole} · #${number}` : whole };
 }
 
 export const unsettled = (card) => Boolean(doubts(card) || (card.gate && card.opinion?.state === "failed"));
@@ -64,10 +65,13 @@ export function needed(card) {
   return card.needs ? t("{} is disconnected", brandName(card.needs.replace(/^account:/, ""))) : "";
 }
 
+const FAILED = { planning: () => t("Plan failed"), working: () => t("Build failed") };
+
 export function broke(card) {
   const needs = needed(card);
   if (needs) return { lead: needs, why: needs };
   const error = flat(card.items.findLast((item) => item.kind === "error")?.text);
-  const lead = error || t("Stopped|state");
-  return { lead, why: error ? `${t("Failed|state")}: ${error}` : lead };
+  if (!error) return { lead: t("Stopped|state") };
+  const lead = (!made(card) && FAILED[card.column]?.()) || t("Failed|state");
+  return { lead, why: `${lead}: ${error}` };
 }

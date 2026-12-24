@@ -290,7 +290,7 @@
   },
   {
     "name": "list_connected_browsers",
-    "description": "List connected Chrome browsers: deviceId, name, platform, isLocal, inUse. Needed only when a tool says several are connected and none is selected, or the user wants to change; then ask the user and call select_browser. Never pick one yourself.",
+    "description": "List connected Chrome browsers: deviceId, name, platform, isLocal, inUse. Needed only when a tool says several are connected and none is selected, or the user wants to change; then ask the user and call select_browser. Never pick one of the user's yourself. The one with deviceId server, when listed, is the server's own: pick it yourself to open what your commands serve on localhost.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -576,7 +576,7 @@
   },
   {
     "name": "select_browser",
-    "description": "Use the browser with this deviceId, chosen by the user from list_connected_browsers.",
+    "description": "Use the browser with this deviceId, chosen by the user from list_connected_browsers, or server, the server's own when listed.",
     "inputSchema": {
       "type": "object",
       "properties": {

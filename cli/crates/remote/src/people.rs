@@ -188,6 +188,10 @@ impl Identity for Keyed {
         })
     }
 
+    fn renew(&self, name: &str, password: &str) -> Result<(), String> {
+        password::renew(&self.home, name, password)
+    }
+
     fn signed(&self, name: &str, password: &str) -> Option<String> {
         let keyed = self.identify(password).filter(|found| found.name == name);
         match keyed {

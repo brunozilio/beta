@@ -23,7 +23,7 @@ pub struct Calls(Arc<Mutex<HashMap<String, usize>>>);
 
 struct Turn(Calls, String);
 
-fn bearer(request: &Request) -> Option<&str> {
+pub(crate) fn bearer(request: &Request) -> Option<&str> {
     request.header("authorization")?.strip_prefix("Bearer ")
 }
 
@@ -100,6 +100,7 @@ impl Site {
             return refuse(responder, 403, "this page may not call this server");
         }
         let linked = bearer(request).and_then(|token| self.door.linked(token));
+        let linked = linked.filter(|(_, link)| link.calls());
         let Some((person, link)) = linked else {
             return self.unsigned(request, responder);
         };

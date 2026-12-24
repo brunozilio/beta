@@ -1,5 +1,5 @@
 use super::automatic::{HOLD, PATIENCE, newer, night};
-use super::{LAPSE, MINUTE, Updates};
+use super::{LAPSE, Latest, MINUTE, Updates};
 use crate::Board;
 use crate::lanes::tests::{asked, at, call, card, is, limit, opened, task, until, who};
 use crate::machine::now;
@@ -25,8 +25,12 @@ impl Updates for Fake {
         "0.9.0".to_string()
     }
 
-    fn newest(&self) -> Result<String, String> {
-        self.newest.lock().unwrap().clone()
+    fn newest(&self) -> Result<Latest, String> {
+        let newest = self.newest.lock().unwrap().clone();
+        newest.map(|tag| Latest {
+            tag,
+            news: vec!["Pause the queue".to_string()],
+        })
     }
 
     fn ready(&self) -> bool {

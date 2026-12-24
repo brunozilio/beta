@@ -16,8 +16,9 @@ export function valueOf(project, field) {
   return LISTS.includes(field) ? [...(value || [])] : value || "";
 }
 
-export function changed(draft, saved, fields) {
-  return fields.some((field) => JSON.stringify(draft[field]) !== JSON.stringify(valueOf(saved, field)));
+export function editsOf(draft, base, fields) {
+  const same = (field) => JSON.stringify(draft[field]) === JSON.stringify(base[field]);
+  return Object.fromEntries(fields.filter((field) => !same(field)).map((field) => [field, draft[field]]));
 }
 
 export function optionsOf(source, value) {

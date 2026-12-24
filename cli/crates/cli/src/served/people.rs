@@ -48,6 +48,10 @@ impl People for Roll {
         people::profiles::all(&self.home)
     }
 
+    fn seen(&self) -> Vec<(String, u64)> {
+        super::ledger::seen(&self.home)
+    }
+
     fn present(&self, id: &str, name: &str) -> Result<(), String> {
         people::profiles::present(&self.home, id, name)
     }

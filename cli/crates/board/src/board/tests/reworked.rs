@@ -93,9 +93,11 @@ fn a_done_task_returns_to_done_unless_its_unmerged_code_changed() {
 }
 
 #[test]
-fn a_merged_task_returns_to_done_whatever_changed() {
+fn a_task_merged_while_its_agent_works_returns_to_done_whatever_changed() {
     let task = Task::delivered("reworked-merged");
     task.moved("done");
+    task.told("dawdle");
+    task.reaches_while_running("working");
     task.board.flow.store.change(&task.id, |card| {
         let mut trees = crate::tasks::trees_of(card);
         let mut pull = trees[0].get("pull").unwrap().clone();
@@ -105,8 +107,6 @@ fn a_merged_task_returns_to_done_whatever_changed() {
         card.set("pull", pull);
     });
     task.folder.write("log.state", "MERGED");
-    task.told("dawdle");
-    task.reaches_while_running("working");
     task.edits();
     task.released();
     task.reaches("done", "idle");
@@ -356,4 +356,85 @@ fn a_background_agent_that_resumes_takes_the_task_to_build_and_back() {
     task.reaches_while_running("working");
     task.released();
     task.reaches("review", "idle");
+}
+
+impl Task {
+    fn paused(&self, on: bool) {
+        let body = format!(r#"{{"lane":"working","paused":{on}}}"#);
+        let line = "PUT /api/server/queue";
+        assert_eq!(call(&self.board, &admin(), (line, &body)).0, 200);
+    }
+
+    fn waits_in(&self, column: &str) {
+        let card = self.card();
+        assert!(crate::lanes::queued(&card) && card.is("state", "idle"));
+        assert_eq!(card.text("column"), column);
+    }
+}
+
+#[test]
+fn a_message_that_waits_in_the_queue_already_shows_the_task_in_build() {
+    let task = Task::delivered("reworked-line");
+    for column in ["review", "done"] {
+        task.moved(column);
+        task.paused(true);
+        task.told("go on");
+        task.waits_in("working");
+        task.paused(false);
+        task.reaches(column, "idle");
+        assert!(!crate::lanes::queued(&task.card()));
+    }
+    assert_eq!(task.folder.read("log").matches("go on").count(), 2);
+}
+
+#[test]
+fn a_message_taken_out_of_the_queue_puts_the_task_back_where_it_was() {
+    let task = Task::delivered("reworked-line-left");
+    for column in ["review", "done"] {
+        task.moved(column);
+        task.paused(true);
+        task.told("go on");
+        task.waits_in("working");
+        assert!(task.board.flow.stopped(&task.id));
+        let card = task.card();
+        assert!(card.is("column", column) && !crate::lanes::queued(&card));
+        task.paused(false);
+    }
+}
+
+#[test]
+fn a_task_whose_turn_failed_stays_in_build_when_its_next_message_leaves_the_queue() {
+    let task = Task::delivered("reworked-line-failed");
+    task.told("stumble");
+    task.reaches("working", "failed");
+    task.paused(true);
+    task.told("go on");
+    task.waits_in("working");
+    assert!(task.board.flow.stopped(&task.id));
+    assert!(task.card().is("column", "working"));
+}
+
+#[test]
+fn a_message_in_the_queue_is_heard_even_when_the_pull_request_is_merged_meanwhile() {
+    let task = Task::delivered("reworked-line-merged");
+    task.paused(true);
+    task.told("go on");
+    task.folder.write("log.state", "MERGED");
+    task.board.flow.delivery.refresh(&task.board.flow);
+    task.waits_in("working");
+    let pull = task.card().0.get("pull").cloned().unwrap();
+    assert_eq!(text(&pull, "state"), "MERGED");
+    task.paused(false);
+    waited(|| task.folder.read("log").contains("go on") && task.board.working() == 0);
+    assert!(!crate::lanes::queued(&task.card()));
+    task.board.flow.delivery.refresh(&task.board.flow);
+    waited(|| task.card().is("column", "done"));
+}
+
+#[test]
+fn a_command_that_waits_in_the_queue_moves_nothing() {
+    let task = Task::delivered("reworked-line-command");
+    task.paused(true);
+    task.told("/model b:two");
+    task.waits_in("review");
 }

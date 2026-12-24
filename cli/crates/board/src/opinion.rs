@@ -35,7 +35,7 @@ pub const ROUTES: [&str; 3] = [
     "POST /api/cards/:id/finding",
 ];
 
-const KEY: &str = "opinion";
+pub const KEY: &str = "opinion";
 const DIGITS: usize = 16;
 const ERROR: usize = 400;
 const LEFT: &str = "The server stopped during the second opinion; ask again";

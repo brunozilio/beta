@@ -66,7 +66,7 @@ pub fn parts<'a>(
     hooks.extend(heard);
     hooks.extend(std::iter::once(prompted()).chain(compaction()));
     hooks.extend(super::machine::stored(&host.home));
-    hooks.push(builtin::hooks::limit::hook());
+    hooks.extend(builtin::hooks::limits(config));
     if let Some(veil) = veil(host, config) {
         hooks.extend(builtin::veil::hooks(veil));
     }
@@ -133,8 +133,11 @@ pub(crate) fn everything<'a>(
     let languages = languages(&mut parts, servers, lsp::bundle::carried());
     use builtin::hooks::reminders::{NAMES, REMINDERS, reminder_problems};
     problems.extend(reminder_problems(config.get(REMINDERS), &NAMES));
-    if browser::enabled() {
+    let own = browser::enabled();
+    if own || browser::relayed::offered() {
         parts.tools.extend(browser::tools(None));
+    }
+    if own {
         browser::start();
     }
     Ok((parts, languages, problems, signins))

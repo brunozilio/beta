@@ -8,7 +8,7 @@ pub struct Beyond {
 }
 
 impl Beyond {
-    pub(crate) fn end(&self) {
+    pub fn end(&self) {
         let _ = Command::new(&self.runtime)
             .args(["exec", &self.container, "sh", "-c", END, &self.run])
             .stdin(Stdio::null())

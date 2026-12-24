@@ -29,6 +29,11 @@ pub fn opens(card: &mut Card) {
     }
 }
 
+pub fn clears(card: &mut Card) {
+    card.set(GATE, Value::Null);
+    card.set(crate::opinion::KEY, Value::Null);
+}
+
 pub fn told<'a>(card: &'a Card, name: &str) -> &'a str {
     card.0.get(GATE).map_or("", |gate| text(gate, name))
 }
@@ -55,7 +60,7 @@ impl Board {
     pub(crate) fn reviewed(&self, call: &Call, card: &Card) -> Told {
         let print = text(&call.body, PRINT);
         let ends = |card: &Card| holds(call.body.get("on")) && unopened(card);
-        let known = !ends(card) && print == told(card, PRINT);
+        let known = print == told(card, PRINT);
         let now = || crate::opinion::print(&tasks::changes(&self.flow.programs, card));
         if print.is_empty() || !gated(card) || (!known && print != now()) {
             return Err(refuse(409, MOVED));

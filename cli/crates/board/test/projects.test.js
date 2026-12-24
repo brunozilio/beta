@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { autonomyField } from "../page/autonomy.js";
 import { toggleMenu } from "../page/menu.js";
 import { squadBadge } from "../page/avatar.js";
-import { KEPT, changed, cloneOf, initialOf, moved, optionsOf, valueOf } from "../page/squads.js";
+import { KEPT, cloneOf, editsOf, initialOf, moved, optionsOf, valueOf } from "../page/squads.js";
 import { element, fakeDom, press } from "./fakedom.js";
 
 const fields = [...KEPT, "issues"];
@@ -40,14 +40,13 @@ test("a squad that never chose fixes and merges by itself, and picking another l
   assert.ok(field.textContent.includes("Conflicts, checks and merges wait for a person"));
 });
 
-test("a squad is changed only when one of its fields differs from what is saved", () => {
-  const saved = { name: "Shop", folders: ["/a"], members: ["ana"], context: "", issues: "SHOP", repos: [{ name: "a" }] };
-  const draft = Object.fromEntries(fields.map((field) => [field, valueOf(saved, field)]));
-  assert.equal(changed(draft, saved, fields), false);
-  assert.equal(changed({ ...draft, members: ["ana", "bia"] }, saved, fields), true);
-  assert.equal(changed({ ...draft, issues: "" }, saved, fields), true);
-  assert.equal(changed({ ...draft, folders: [] }, saved, fields), true);
-  assert.equal(changed(Object.fromEntries(fields.map((field) => [field, valueOf(null, field)])), null, fields), false);
+test("a squad saves only the fields that differ from what was sent before", () => {
+  const saved = { name: "Cart", folders: ["/a"], members: ["ana"], context: "Rust", limit: 50, issues: "SHOP" };
+  const fields = [...KEPT, "issues"];
+  const base = Object.fromEntries(fields.map((field) => [field, valueOf(saved, field)]));
+  assert.deepEqual(editsOf({ ...base }, base, fields), {});
+  assert.deepEqual(editsOf({ ...base, members: ["ana", "bia"], issues: "" }, base, fields), { members: ["ana", "bia"], issues: "" });
+  assert.deepEqual(editsOf({ ...base, folders: [] }, base, fields), { folders: [] });
 });
 
 test("a space kept on a squad but no longer listed is still offered by its key", () => {
@@ -141,4 +140,22 @@ test("on a phone New squad stays in sight at the end of a list that scrolls side
 test("the squad switcher shows the square of the list", () => {
   const side = readFileSync(new URL("../page/side.js", import.meta.url), "utf8");
   assert.match(side, /icon: squadBadge\(each\.id, each\.name\)/);
+});
+
+test("an item that asks to be sure changes its text on the first pick and runs on the second", (context) => {
+  let now = 1000;
+  context.mock.method(performance, "now", () => now);
+  const body = fakeDom();
+  const anchor = element();
+  body.append(anchor);
+  let gone = 0;
+  toggleMenu({ anchor, label: "Task", groups: [{ items: [{ label: "Delete", sure: "Click again to delete", run: () => gone++ }] }] });
+  const row = () => body.querySelector(".sel-row");
+  row().click();
+  assert.deepEqual([gone, row().querySelector(".sel-label").textContent], [0, "Click again to delete"]);
+  row().click();
+  assert.equal(gone, 0);
+  now += 1000;
+  row().click();
+  assert.equal(gone, 1);
 });

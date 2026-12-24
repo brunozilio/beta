@@ -96,6 +96,10 @@ fn ready(runtime: &str) -> Result<(), String> {
     }
 }
 
+pub fn own(runtime: &str) -> Result<String, String> {
+    ready(runtime).map(|()| name())
+}
+
 impl Settings {
     fn docker(&self) -> bool {
         !self.runtime.ends_with("podman")

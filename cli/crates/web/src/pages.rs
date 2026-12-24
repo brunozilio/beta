@@ -4,6 +4,7 @@ pub struct Page {
 }
 
 const LOGO: &str = "/own/logo.png";
+const FONT: &str = "/own/figtree.woff2";
 const SCRIPT: &str = "text/javascript; charset=utf-8";
 
 pub fn page(path: &str) -> Option<Page> {
@@ -11,6 +12,12 @@ pub fn page(path: &str) -> Option<Page> {
         return Some(Page {
             kind: "image/png",
             bytes: include_bytes!("../page/logo.png"),
+        });
+    }
+    if path == FONT {
+        return Some(Page {
+            kind: "font/woff2",
+            bytes: include_bytes!("../page/figtree.woff2"),
         });
     }
     let (kind, text) = match path {

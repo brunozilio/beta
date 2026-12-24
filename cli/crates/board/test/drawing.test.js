@@ -102,3 +102,12 @@ test("the last drawing stands, one the tool refused does not, and one put aside 
   assert.equal(view.querySelectorAll(".draw-opt, .draw-whole").length, 0);
   assert.equal(view.querySelectorAll(".draw-done").length, 1);
 });
+
+test("a decision holds the plan only while its question waits for an answer", () => {
+  const { card, item } = carded([null, 0]);
+  const ask = { id: "q", kind: "ask", ask: "question", status: "pending", drawing: item.id };
+  card.items.push(ask);
+  assert.equal(drawingOpen(card, new Set()), true);
+  ask.status = "expired";
+  assert.equal(drawingOpen(card, new Set()), false);
+});

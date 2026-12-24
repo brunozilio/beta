@@ -6,16 +6,16 @@ use std::io::Write;
 use std::path::Path;
 use words::tr;
 
-const VERBS: [&str; 10] = [
+const VERBS: [&str; 11] = [
     "mail", "workflow", "plugins", "access", "cloud", "update", "web", "server", "daemon",
-    "sign-in",
+    "sign-in", "worker",
 ];
 const VERSION: [&str; 2] = ["--version", "-V"];
 const HELP: [&str; 3] = ["--help", "-h", "help"];
 
 fn help() -> String {
     tr!(
-        "{0} runs on a server and is used in the browser.\n\n{0} server runs it here, and {0} web opens its page.\n{0} cloud install sets up a server step by step; {0} cloud --help says what looks after it.\n{0} access list shows who may enter; {0} access password <name> changes a password.\n{0} daemon status shows what runs in the background.\n{0} plugins, {0} workflow, {0} mail and {0} sign-in are for scripts.\n{0} -p <prompt> answers once and leaves.\n{0} update brings this program to the latest version, and {0} --version names it.",
+        "{0} runs on a server and is used in the browser.\n\n{0} server runs it here, and {0} web opens its page.\n{0} cloud install sets up a server step by step; {0} cloud --help says what looks after it.\n{0} worker connect <address> makes this machine a worker of a server.\n{0} access list shows who may enter; {0} access password <name> changes a password.\n{0} daemon status shows what runs in the background.\n{0} plugins, {0} workflow, {0} mail and {0} sign-in are for scripts.\n{0} -p <prompt> answers once and leaves.\n{0} update brings this program to the latest version, and {0} --version names it.",
         sys::brand::name()
     )
 }
@@ -87,6 +87,12 @@ fn chosen(args: &[String]) -> Result<(), String> {
     }
     if let Some(asked) = crate::service::asked(args)? {
         return crate::service::run(&asked);
+    }
+    if let Some(asked) = crate::crew::asked(args)? {
+        return crate::crew::run(asked);
+    }
+    if crate::station::asked(args) {
+        return crate::station::serve();
     }
     if let Some(done) = printed(args)? {
         return done;

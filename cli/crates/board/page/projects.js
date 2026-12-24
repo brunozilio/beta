@@ -9,9 +9,13 @@ import { steersItself, typing } from "./rail.js";
 import { rulesField } from "./rules.js";
 import { restore, sash } from "./sash.js";
 import { spentPath, usedView } from "./limits.js";
-import { KEPT, changed, moved, optionsOf, valueOf } from "./squads.js";
+import { KEPT, editsOf, moved, optionsOf, valueOf } from "./squads.js";
 import { roleName } from "./people.js";
 import { currency, t } from "./words.js";
+
+const PAUSE = 900;
+const AT_ONCE = ["folders", "members"];
+let begun = null;
 
 const FACE = () => ({ tag: "span.sq-face", people: state.people });
 
@@ -28,16 +32,16 @@ function mark(source) {
   return svg;
 }
 
-export function mountSquads(root, view) {
-  return mountSquad(root, view.id);
+export function mountSquads(root, view, tools) {
+  return mountSquad(root, view.id, tools);
 }
 
 function refused(root) {
   root.append(h("section.sq-refused", {}, icon("team", "icon-l"), h("h1", {}, t("Only administrators manage squads")), h("button.btn", { type: "button", onclick: () => open({ name: "board" }) }, t("Back to the board"))));
-  return { update: () => {} };
+  return { update: () => {}, foot: null };
 }
 
-function mountSquad(root, wanted) {
+function mountSquad(root, wanted, tools) {
   if (!state.may.manage) return refused(root);
   restore("squads-w");
   const list = h("nav.sq-list", { "aria-label": t("Squads") });
@@ -48,23 +52,40 @@ function mountSquad(root, wanted) {
   let sources = null;
   let selected = wanted === "new" ? "" : wanted || state.projects[0]?.id || "";
   let draft = {};
-  let saving = false;
+  let base = {};
+  let creating = false;
+  let pending = 0;
+  let turn = Promise.resolve();
+  let timer = 0;
   let roles = null;
+  const said = h("span.set-saved.sq-state", { role: "status" });
+  tools?.append(said);
 
   const savedOf = () => state.projects.find((project) => project.id === selected) || null;
   const fields = () => [...KEPT, ...(sources || []).map((source) => source.field)];
-  const dirty = () => changed(draft, savedOf(), fields());
-  const fresh = () => (draft = Object.fromEntries(fields().map((field) => [field, valueOf(savedOf(), field)])));
+  const edits = () => editsOf(draft, base, fields());
+  const dirty = () => Object.keys(edits()).length > 0;
+  function fresh() {
+    base = Object.fromEntries(fields().map((field) => [field, valueOf(savedOf(), field)]));
+    draft = { ...base, ...(selected ? null : begun) };
+  }
   fresh();
 
   function pick(id, focus = true) {
     if (id === selected) return;
-    if (dirty() && !window.confirm(t("Discard unsaved changes?"))) return;
+    leave();
     selected = id;
     fresh();
+    tell("");
     shown();
     paint();
     if (!id && focus) body.querySelector("input")?.focus();
+  }
+
+  function leave() {
+    if (!selected) return void (begun = dirty() ? { ...draft } : null);
+    clearTimeout(timer);
+    if (dirty()) save();
   }
 
   function shown() {
@@ -75,7 +96,10 @@ function mountSquad(root, wanted) {
 
   function change(field, value) {
     draft[field] = value;
-    paintActions();
+    if (!selected) return paintActions();
+    clearTimeout(timer);
+    tell("saving");
+    timer = setTimeout(save, AT_ONCE.includes(field) ? 0 : PAUSE);
   }
 
   async function reload() {
@@ -85,34 +109,64 @@ function mountSquad(root, wanted) {
     if (Array.isArray(now.people)) state.people = now.people;
   }
 
-  async function save() {
-    if (saving || !dirty()) return;
-    saving = true;
+  function tell(step) {
+    const says = { saving: () => t("Saving…"), saved: () => [icon("check"), t("Saved")], name: () => t("Write a name"), failed: () => [t("Not saved"), h("button.btn.ghost", { type: "button", onclick: save }, t("Try again"))] };
+    said.classList.toggle("off", step !== "saved");
+    replace(said, says[step]?.() || null);
+  }
+
+  function save() {
+    clearTimeout(timer);
+    const [id, was] = [selected, base];
+    const sent = edits();
+    if (!Object.keys(sent).length) return pending || tell("");
+    if ("name" in sent && !sent.name.trim()) return tell("name");
+    const old = Object.fromEntries(Object.keys(sent).map((field) => [field, was[field]]));
+    Object.assign(was, sent);
+    pending += 1;
+    tell("saving");
+    turn = turn.then(() => put(id, sent, () => Object.assign(was, old)));
+  }
+
+  async function put(id, sent, undo) {
+    const saved = await attempt(() => api("PUT", `/api/projects/${id}`, sent));
+    pending -= 1;
+    if (saved) state.projects = state.projects.map((project) => (project.id === id ? saved : project));
+    else undo();
+    if (list.isConnected && saved) paintList();
+    if (list.isConnected && id === selected) tell(saved ? (pending ? "saving" : "saved") : "failed");
+    render();
+  }
+
+  async function create() {
+    if (creating || !draft.name.trim()) return;
+    creating = true;
     paintActions();
-    const sent = { ...draft };
-    const saved = await attempt(() => (selected ? api("PUT", `/api/projects/${selected}`, sent) : api("POST", "/api/projects", sent)));
-    saving = false;
+    const saved = await attempt(() => api("POST", "/api/projects", { ...draft }));
+    creating = false;
     if (!saved) return paintActions();
+    begun = null;
     await reload();
     if (!state.projects.some((project) => project.id === saved.id)) state.projects = [...state.projects, saved];
     selected = saved.id;
     fresh();
     shown();
-    toast(t("{} saved", saved.name));
+    toast(t("{} created", saved.name));
     paint();
   }
 
   function discard() {
+    begun = null;
     fresh();
     paintForm();
   }
 
   async function remove(id) {
     const name = state.projects.find((project) => project.id === id)?.name || "";
-    if (!window.confirm(t("Delete “{}”? Its folders stay on disk.", name))) return;
     if (!(await attempt(() => api("DELETE", `/api/projects/${id}`)))) return;
     state.projects = state.projects.filter((project) => project.id !== id);
     if (id === selected) {
+      clearTimeout(timer);
       selected = state.projects[0]?.id || "";
       fresh();
       shown();
@@ -124,17 +178,17 @@ function mountSquad(root, wanted) {
   function more(id, label) {
     const tip = t("Squad actions");
     const button = h("button.icon-btn.sq-more", { type: "button", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": `${tip}: ${label}`, "data-tip": tip, "data-side": "top" }, icon("more"));
-    button.addEventListener("click", () => toggleMenu({ anchor: button, label: tip, side: "bottom-end", groups: [{ items: [{ label: t("Delete squad"), icon: "trash", run: () => remove(id) }] }] }));
+    button.addEventListener("click", () => toggleMenu({ anchor: button, label: tip, side: "bottom-end", groups: [{ items: [{ label: t("Delete squad"), icon: "trash", sure: t("Click again: its folders stay"), run: () => remove(id) }] }] }));
     return button;
   }
 
   const actions = h("div.sq-actions");
   function paintActions() {
-    const now = dirty();
+    if (selected) return replace(actions);
     replace(
       actions,
-      h("button.btn.primary", { type: "submit", disabled: saving || !now }, saving ? t("Saving…") : t("Save")),
-      now && !saving ? h("button.sq-quiet", { type: "button", onclick: discard }, t("Discard")) : null,
+      h("button.btn.primary", { type: "submit", disabled: creating || !draft.name.trim() }, creating ? t("Creating…") : t("Create squad")),
+      dirty() && !creating ? h("button.sq-quiet", { type: "button", onclick: discard }, t("Discard")) : null,
     );
   }
 
@@ -260,13 +314,13 @@ function mountSquad(root, wanted) {
     paintSpaces();
     repos.update();
     const name = h("input.input", { value: draft.name, spellcheck: false, oninput: (event) => change("name", event.target.value) });
-    const context = h("textarea.input.sq-area", { oninput: (event) => change("context", event.target.value) });
+    const context = h("textarea.input.sq-area", { placeholder: t("For example: prices are always in cents"), oninput: (event) => change("context", event.target.value) });
     context.value = draft.context;
     replace(
       body,
       h(
         "form.sq-form",
-        { "aria-label": savedOf()?.name || t("New squad"), onsubmit: (event) => (event.preventDefault(), save()) },
+        { "aria-label": savedOf()?.name || t("New squad"), onsubmit: (event) => (event.preventDefault(), selected ? save() : create()) },
         field(t("Name"), name, "label"),
         field(t("Members"), members()),
         field(t("Usage limit"), limit()),
@@ -305,14 +359,17 @@ function mountSquad(root, wanted) {
   }
 
   function beforeLeave(event) {
-    if (dirty()) event.preventDefault();
+    if (pending || (selected && dirty())) event.preventDefault();
   }
   window.addEventListener("beforeunload", beforeLeave);
   document.addEventListener("keydown", onKey);
 
   attempt(() => api("GET", "/api/spaces")).then((found) => {
     sources = found?.sources || [];
-    for (const source of sources) if (!(source.field in draft)) draft[source.field] = valueOf(savedOf(), source.field);
+    for (const source of sources) {
+      base[source.field] ??= valueOf(savedOf(), source.field);
+      draft[source.field] ??= base[source.field];
+    }
     if (body.isConnected) paintSpaces(), paintActions();
   });
   paint();
@@ -320,12 +377,14 @@ function mountSquad(root, wanted) {
     update: () => {
       if (!dirty()) paintList();
     },
-    keep: () => ({ selected, draft }),
+    foot: null,
+    keep: () => ({ selected, draft, base }),
     take: (held) => {
-      ({ selected, draft } = held);
+      ({ selected, draft, base } = held);
       paint();
     },
     destroy: () => {
+      leave();
       window.removeEventListener("beforeunload", beforeLeave);
       document.removeEventListener("keydown", onKey);
     },

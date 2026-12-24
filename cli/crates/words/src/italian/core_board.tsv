@@ -101,6 +101,7 @@ GitHub did not list the repositories: {}	GitHub non ha elencato i repository: {}
 GitHub did not say who signed in: {}	GitHub non ha detto chi ha effettuato l'accesso: {}
 only an administrator adds repositories to a squad; ask one	solo un amministratore aggiunge repository a una squad; chiedi a uno di loro
 cannot clone {}: {}	impossibile clonare {}: {}
+git could not set the author of the commits in {}: {}	git non è riuscito a impostare l'autore dei commit in {}: {}
 cannot keep the sign-in: {}	impossibile conservare l'accesso: {}
 cannot keep {}: {}	impossibile conservare {}: {}
 cannot remove {}: {}	impossibile rimuovere {}: {}
@@ -192,6 +193,7 @@ two clusters are named {}; name each its own	due gruppi si chiamano {}; dai a ci
 send the id of the squad to switch to	invia l'id della squadra a cui passare
 that squad no longer exists or is not yours; choose another	quella squadra non esiste più o non è tua; scegline un'altra
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	invia il brief come un problema di al massimo 2000 caratteri e al massimo 20 criteri di al massimo 500 caratteri ciascuno
+write a name of up to 64 characters on one line, without < or >, or leave it empty	scrivi un nome di al massimo 64 caratteri su una riga, senza < né >, oppure lascialo vuoto
 write an email such as ana@example.com, or leave it empty	scrivi un'email come ana@example.com, oppure lascia vuoto
 a touch's flow	il flusso di un passo modificato
 a touch names {}, which is none of its flows	un passo modificato nomina {}, che non è nessuno dei suoi flussi
@@ -279,6 +281,7 @@ the changes moved since; reload the review	le modifiche sono cambiate nel fratte
 No commits on the branch, so there is nothing to review	Nessun commit sul branch, quindi niente da revisionare
 there is nothing on the branch to open a pull request with	il branch non contiene nulla con cui aprire una pull request
 another repository of this task has no pull request yet; open it too	un altro repository di questa attività non ha ancora una pull request; apri anche quella
+a merge is still under way in {}; finish it there before going on	un merge è ancora in corso in {}; finiscilo lì prima di continuare
 The server restarted	Il server è stato riavviato
 The result was not kept: {}	Il risultato non è stato conservato: {}
 it named more than {} files	ha indicato più di {} file
@@ -301,3 +304,17 @@ the audit filter `by` is people or agents	il filtro `by` dell'audit è people o 
 search for {} to {} characters	cerca da {} a {} caratteri
 write the month's limit in whole dollars, up to 1,000,000	scrivi il limite del mese in dollari interi, fino a 1.000.000
 that squad no longer exists; reload the page	questa squad non esiste più; ricarica la pagina
+say whether the queue is paused: true or false	indica se la coda è in pausa: true o false
+this task is not in the queue	questa attività non è in coda
+Running on the central server	In esecuzione sul server centrale
+Running on {}	In esecuzione su {}
+{} did not come back; running on the central server	{} non è tornato; in esecuzione sul server centrale
+{} did not come back; running on {}	{} non è tornato; in esecuzione su {}
+Lost the connection to {}; waiting for it	Connessione persa con {}; in attesa che torni
+{} is back	{} è tornato
+{} does not have the image the commands run in	{} non ha l'immagine in cui girano i comandi
+cannot move the task: {}	impossibile spostare l'attività: {}
+choose a limit from 1 to {}	scegli un limite da 1 a {}
+that worker is no longer connected	quel worker non è più connesso
+that worker is no longer connected; choose another	quel worker non è più connesso; scegline un altro
+choose which queue to pause: planning or working	scegli quale coda mettere in pausa: planning o working

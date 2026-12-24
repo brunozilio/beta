@@ -57,7 +57,7 @@
   --tint-red: rgba(244, 123, 116, 0.16);
 
   --ui: "Figtree", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --code: "Geist Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --code: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
   --serif: ui-serif, Georgia, serif;
   --type-small: 12px;
   --type-meta: 13px;
@@ -251,6 +251,11 @@ a { color: var(--link); text-decoration: none; }
   font-weight: 500;
   white-space: nowrap;
 }
+.btn[hidden] { display: none; }
+[data-wait] { cursor: progress; }
+:is(.btn, .say)[data-wait]::after { content: ""; flex: none; width: 12px; height: 12px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
+button[data-wait]:not(.btn, .say) { animation: pulse 1s var(--ease) infinite; }
+@keyframes spin { to { transform: rotate(1turn); } }
 .btn .icon { width: 16px; height: 16px; margin-left: -2px; color: inherit; }
 .btn kbd { margin-right: -6px; }
 .btn.primary, .btn.blue {
@@ -510,6 +515,9 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 .sel-row { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: 7px; font-size: var(--type-ui); color: var(--text); cursor: default; user-select: none; }
 .sel-row[aria-selected="true"] { background: var(--bg-button-hover); }
 .sel-row.whole { padding-block: 7px; }
+.sel-row.sure, .sel-row.sure .sel-icon { color: var(--stop); }
+.sel-row.sure { padding-block: 7px; }
+.sel-row.sure .sel-label { white-space: normal; }
 .sel-row.whole :is(.sel-label, .sel-note, .sel-side) { white-space: normal; overflow-wrap: anywhere; }
 .sel-row.two { align-items: flex-start; padding: 7px 10px; }
 .sel-row.two .sel-tick { margin-top: 3px; }
@@ -618,3 +626,4 @@ textarea.input { height: auto; padding: 9px 12px; line-height: 20px; resize: ver
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

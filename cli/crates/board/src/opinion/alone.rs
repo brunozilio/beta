@@ -36,7 +36,7 @@ pub fn cleared(card: &Card) -> bool {
 }
 
 pub fn mends(card: &mut Card, reading: &Reading, lines: &[Changed]) -> Vec<String> {
-    if !reading.alone || !ready(card) || mending::spent(card) {
+    if !ready(card) || mending::spent(card) {
         return Vec::new();
     }
     let server = Person::server();
