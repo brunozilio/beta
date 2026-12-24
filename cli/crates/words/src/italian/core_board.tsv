@@ -290,6 +290,7 @@ its files are over 60 MB together	i file superano i 60 MB in totale
 this task delivers a finished piece, not a change to the application	questa attività consegna un lavoro finito, non una modifica all'applicazione
 pick what is still open in the drawing before accepting the plan	scegli ciò che è ancora aperto nel disegno prima di approvare il piano
 that drawing was already replaced or its plan is being built	quel disegno è già stato sostituito o il suo piano è in costruzione
+the agent was answered with another option for that decision	l'agente ha ricevuto un'altra opzione per quella decisione
 name the decision and the option	indica la decisione e l'opzione
 no such drawing	quel disegno non esiste
 name a decision of the drawing	indica una decisione del disegno

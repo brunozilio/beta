@@ -52,6 +52,11 @@ impl Front for Whole {
         None
     }
 
+    fn ask_from(&self, tool: &str, _questions: &[sdk::Question]) -> Option<Vec<Vec<String>>> {
+        self.0.lock().unwrap().push(format!("{tool} asks"));
+        None
+    }
+
     fn cancelled(&self) -> bool {
         false
     }
@@ -64,6 +69,14 @@ impl Front for Whole {
             _ => format!("{id} other"),
         });
     }
+}
+
+#[test]
+fn a_question_a_tool_of_a_thread_signs_reaches_the_person_signed() {
+    let whole = Whole::default();
+    let thread = Inner::thread(&whole, "explore-1", "Look around");
+    assert_eq!(thread.ask_from("draw", &[]), None);
+    assert_eq!(*whole.0.lock().unwrap(), ["draw asks"]);
 }
 
 #[test]

@@ -252,11 +252,11 @@ impl<W: Write + Send> Front for Printer<W> {
     }
 
     fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>> {
-        let answer = talk::ask(self, self.inbox.as_ref()?, questions);
-        if let Some(trail) = self.trail() {
-            trail.answered(questions, answer.as_ref());
-        }
-        answer
+        self.asks((None, questions))
+    }
+
+    fn ask_from(&self, tool: &str, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+        self.asks((Some(tool), questions))
     }
 
     fn cancelled(&self) -> bool {

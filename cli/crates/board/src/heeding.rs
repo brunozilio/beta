@@ -55,7 +55,7 @@ impl Heed for Flow {
                 .edit(id, |card| card.mark(item, "answered", Some(said)));
             return true;
         }
-        if self.trusted(&card, (asked, ask)) {
+        if self.trusted(&card, (asked, ask)) || self.picked(&card, (asked, ask)) {
             return true;
         }
         let pages = list(ask, "pages");

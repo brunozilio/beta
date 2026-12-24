@@ -85,6 +85,10 @@ pub trait Tool: Send + Sync {
         false
     }
 
+    fn one_at_a_time(&self) -> bool {
+        false
+    }
+
     fn main_only(&self) -> bool {
         false
     }

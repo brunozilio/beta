@@ -1,9 +1,10 @@
-use super::front::{object, text};
+use super::front::{Printer, object, text};
 use super::inbox::Inbox;
 use builtin::tools::review::{self, Verdict};
 use json::Value;
 use sdk::front::Request;
 use sdk::{Answer, Question};
+use std::io::Write;
 
 pub trait Said {
     fn say(&self, event: Value);
@@ -108,10 +109,11 @@ pub fn review_of(number: u64, pages: &[(String, String)]) -> Value {
     ])
 }
 
-pub fn questions_of(number: u64, questions: &[Question]) -> Value {
+pub fn questions_of(number: u64, (tool, questions): (Option<&str>, &[Question])) -> Value {
     object(vec![
         ("type", text("question")),
         ("id", id(number)),
+        ("tool", optional(tool)),
         (
             "questions",
             Value::Array(questions.iter().map(question).collect()),
@@ -133,13 +135,27 @@ fn reviewed(said: &dyn Said, inbox: &Inbox, pages: &[(String, String)]) -> Verdi
     verdict
 }
 
-pub fn ask(said: &dyn Said, inbox: &Inbox, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+pub fn ask(
+    said: &dyn Said,
+    inbox: &Inbox,
+    (tool, questions): (Option<&str>, &[Question]),
+) -> Option<Vec<Vec<String>>> {
     if let Some(pages) = review::pages(questions) {
         return review::answer(&reviewed(said, inbox, &pages));
     }
     let number = said.number();
-    said.say(questions_of(number, questions));
+    said.say(questions_of(number, (tool, questions)));
     inbox.reply(number).and_then(|reply| picks(&reply))
+}
+
+impl<W: Write + Send> Printer<W> {
+    pub(super) fn asks(&self, asked: (Option<&str>, &[Question])) -> Option<Vec<Vec<String>>> {
+        let answer = ask(self, self.inbox()?, asked);
+        if let Some(trail) = self.trail() {
+            trail.answered(asked.1, answer.as_ref());
+        }
+        answer
+    }
 }
 
 #[cfg(test)]
