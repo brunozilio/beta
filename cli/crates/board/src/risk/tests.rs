@@ -8,7 +8,8 @@ fn risk([context, iteration, review, rollout]: [u8; 4]) -> Risk {
     let given = format!(
         r#"{{"context":{context},"iteration":{iteration},"review":{review},"rollout":{rollout}}}"#
     );
-    Risk::read(&parsed(&given), format!("sums {context}")).unwrap()
+    let why = format!("read {context}{iteration}{review}{rollout}");
+    Risk::read(&parsed(&given), why).unwrap()
 }
 
 #[test]
@@ -55,9 +56,14 @@ fn parts_read_apart_keep_the_highest_of_each_score_and_the_reason_of_the_riskies
     let whole = risk([1, 1, 1, 2]).joined(risk([2, 1, 1, 3]));
     let kept = judged(Some(&whole), "");
     assert_eq!(text(&kept, "line"), "C2 I1 R1 K3 = 7, supervised");
-    assert_eq!(text(&kept, "why"), "sums 2");
+    assert_eq!(text(&kept, "why"), "read 2113");
     let low = risk([3, 1, 1, 1]).joined(risk([1, 1, 1, 1]));
-    assert_eq!(text(&judged(Some(&low), ""), "why"), "sums 3");
+    assert_eq!(text(&judged(Some(&low), ""), "why"), "read 3111");
+    let three = risk([2, 1, 1, 1]).joined(risk([1, 2, 1, 1]));
+    let three = three.joined(risk([1, 1, 1, 3]));
+    let kept = judged(Some(&three), "");
+    assert_eq!(text(&kept, "line"), "C2 I2 R1 K3 = 8, supervised");
+    assert_eq!(text(&kept, "why"), "read 1113");
 }
 
 #[test]

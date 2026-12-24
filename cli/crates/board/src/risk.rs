@@ -46,6 +46,7 @@ impl Policy {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Risk {
     scores: [u64; 4],
+    most: u64,
     why: String,
 }
 
@@ -64,22 +65,21 @@ impl Risk {
             (1..=MOST).contains(&score).then_some(score)
         };
         let [context, iteration, review, rollout] = NAMES.map(score);
-        Some(Risk {
-            scores: [context?, iteration?, review?, rollout?],
-            why,
-        })
+        let scores = [context?, iteration?, review?, rollout?];
+        let most = scores.iter().sum();
+        Some(Risk { scores, most, why })
     }
 
     pub fn joined(self, other: Risk) -> Risk {
-        let why = match other.sum() > self.sum() {
-            true => other.why,
-            false => self.why,
+        let (most, why) = match other.most > self.most {
+            true => (other.most, other.why),
+            false => (self.most, self.why),
         };
         let mut scores = self.scores;
         for (mine, theirs) in scores.iter_mut().zip(other.scores) {
             *mine = theirs.max(*mine);
         }
-        Risk { scores, why }
+        Risk { scores, most, why }
     }
 
     pub fn over<'a>(mut self, mut paths: impl Iterator<Item = &'a String>) -> Risk {

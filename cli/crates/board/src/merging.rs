@@ -9,7 +9,7 @@ use crate::tasks::{home_of, trees_of};
 use crate::trouble::{conflicting, target};
 use crate::value::{said, text};
 use json::Value;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::Duration;
 
@@ -45,8 +45,8 @@ impl Open {
         &self.base
     }
 
-    pub(crate) fn method(&self, programs: &Programs) -> Option<&'static str> {
-        github::usual_method(programs, &self.path)
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
     }
 
     pub(crate) fn look(&self, programs: &Programs) -> Option<Value> {

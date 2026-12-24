@@ -34,7 +34,7 @@ case "$1 $2" in
     [ -f "$DIR/refuse.$3" ] && { echo "not allowed to merge" >&2; exit 1; }
     [ -f "$DIR/refuse" ] && { echo "not allowed to merge" >&2; exit 1; }
     [ -f "$DIR/flaky" ] && { . "$DIR/flaky"; rm "$DIR/flaky"; echo "HTTP 502" >&2; exit 1; }
-    echo MERGED > "$DIR/state.$3" ;;
+    echo MERGED > "$DIR/state.$3"; hook "merged.$3" ;;
 esac
 "##;
 const AGENT: &str = r##"#!/bin/sh
@@ -173,20 +173,23 @@ impl Bench {
 
     fn paired(name: &str) -> Bench {
         let bench = bench(name, MERGES, LOW);
-        let web = bench.folder.0.join("web");
-        let head = branched(&web, "web");
-        let path = web.to_string_lossy();
-        let second = parsed(&format!(
-            r#"{{"name":"web","path":"{path}","repo":"{path}","branch":"task","base":"main","pull":{{"number":8,"state":"OPEN","head":"{head}"}}}}"#
+        bench.adds("web", 8);
+        bench
+    }
+
+    fn adds(&self, name: &str, number: u8) {
+        let tree = self.folder.0.join(name);
+        let head = branched(&tree, name);
+        let path = tree.to_string_lossy();
+        let tree = parsed(&format!(
+            r#"{{"name":"{name}","path":"{path}","repo":"{path}","branch":"task","base":"main","pull":{{"number":{number},"state":"OPEN","head":"{head}"}}}}"#
         ));
-        let flow = &bench.board.flow;
-        flow.store.change(ID, |card| {
+        self.board.flow.store.change(ID, |card| {
             let mut trees = list(&card.0, "trees").to_vec();
-            trees.push(second);
+            trees.push(tree);
             card.set("trees", Value::Array(trees));
         });
-        bench.read();
-        bench
+        self.read();
     }
 
     fn read(&self) {
@@ -813,6 +816,63 @@ fn nothing_goes_in_when_another_pull_request_is_held_just_before_the_first_merge
         assert!(bench.acts("task merge").is_empty(), "{name}");
         bench.board.stop();
     }
+}
+
+#[test]
+fn after_the_first_merge_the_next_waits_while_any_of_the_others_is_held() {
+    let asked = opinions(r#"{"state":"CHANGES_REQUESTED"}"#, false);
+    let holds = format!(r#"echo '{asked}' > "$DIR/opinions.9""#);
+    let fails = r#"cp "$DIR/later" "$DIR/flaky""#;
+    for (name, then, tries) in [
+        ("alone-three", holds.as_str(), 1),
+        ("alone-three-retry", fails, 2),
+    ] {
+        let bench = Bench::paired(name);
+        bench.adds("app", 9);
+        bench.folder.write("later", &holds);
+        bench.folder.write("on.merged.7", then);
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.merges(), tries, "{name}");
+        assert_eq!(bench.acts("task merge").len(), 1, "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_change_in_the_folder_the_reading_leaves_out_waits_for_a_person() {
+    let bench = bench("alone-unread-folder", MERGES, LOW);
+    let read = bench.card();
+    bench.folder.write("tree/.agents/skills/ship.md", "Ship\n");
+    bench.runs("tree", &["git", "add", "--force", ".agents"]);
+    bench.runs("tree", &["git", "commit", "--quiet", "-m", "skill"]);
+    bench.read();
+    assert_eq!(read.0.get("gate"), bench.card().0.get("gate"));
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    bench.runs("tree", &["git", "rm", "--quiet", "-r", ".agents"]);
+    bench.runs("tree", &["git", "commit", "--quiet", "-m", "gone"]);
+    bench.folder.write("tree/.agents/notes.md", "never sent\n");
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn each_pull_request_is_asked_about_only_once_before_the_first_merge() {
+    let bench = Bench::paired("alone-asked-once");
+    let flow = &bench.board.flow;
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    bench.folder.write("gh.log", "");
+    flow.presses_on(ID);
+    bench.rests();
+    let log = bench.folder.read("gh.log");
+    let before = log.split("gh pr merge").next().unwrap();
+    assert_eq!(before.matches("gh pr view").count(), 2, "{log}");
+    assert_eq!(bench.merges(), 2);
+    bench.board.stop();
 }
 
 #[test]

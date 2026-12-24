@@ -4,6 +4,7 @@ use crate::card::Card;
 use crate::due::claimed;
 use crate::flow::Flow;
 use crate::git;
+use crate::github;
 use crate::machine::Programs;
 use crate::merging::{Open, merge, opened};
 use crate::opinion::print;
@@ -12,9 +13,12 @@ use crate::reviewing::{PRINT, told};
 use crate::risk;
 use crate::routes::Refused;
 use crate::syncing;
-use crate::tasks::{self, path_of, trees_of};
+use crate::tasks::{self, home_of, path_of, trees_of};
+use crate::trouble::open;
 use crate::value::{object, said, text};
 use json::Value;
+use std::collections::HashMap;
+use std::path::PathBuf;
 
 enum Held {
     Moved,
@@ -84,25 +88,23 @@ impl Flow {
     fn lands(&self, id: &str) -> Result<(), Held> {
         let card = self.card(id)?;
         let programs = self.programs_for(&card)?;
-        let known = opened(&programs, &card)?;
-        let methods = known.iter().map(|each| each.method(&programs));
-        let methods: Vec<&str> = methods.collect::<Option<_>>().ok_or(Held::Waits)?;
+        let known = methods(&programs, &card).ok_or(Held::Waits)?;
         let open = self.portrait(id, &programs)?;
-        if names(&open) != names(&known) {
-            return Err(Held::Waits);
-        }
+        let methods = open.iter().map(|each| known.get(each.path()).copied());
+        let methods: Vec<&str> = methods.collect::<Option<_>>().ok_or(Held::Waits)?;
         for (at, (each, method)) in open.iter().zip(methods).enumerate() {
-            let alone = |seen: Option<&Value>| {
-                seen.is_some_and(|seen| fine(&programs, each, seen)) && self.allows(id)
-            };
             let whole = || {
                 let now = self.portrait(id, &programs);
                 now.is_ok_and(|now| names(&now) == names(&open))
             };
-            if at > 0 && !alone(each.look(&programs).as_ref()) {
+            let left = || {
+                let mut left = open.iter().skip(at);
+                left.all(|each| stands(&programs, each)) && self.allows(id)
+            };
+            if at > 0 && !left() {
                 return Err(Held::Waits);
             }
-            let again = |seen: Option<&Value>| Ok(if at > 0 { alone(seen) } else { whole() });
+            let again = |_: Option<&Value>| Ok(if at > 0 { left() } else { whole() });
             if let Err(Refused(_, why)) = merge(&programs, (each, method), again) {
                 self.tells_failed(id, each.seen(), &why);
                 return Err(Held::Waits);
@@ -133,6 +135,18 @@ impl Flow {
     }
 }
 
+fn methods(programs: &Programs, card: &Card) -> Option<HashMap<PathBuf, &'static str>> {
+    let trees = trees_of(card);
+    let waiting = trees
+        .iter()
+        .filter(|tree| tree.get("pull").is_some_and(open));
+    let method = |tree: &Value| {
+        let home = home_of(tree);
+        github::usual_method(programs, &home).map(|method| (home, method))
+    };
+    waiting.map(method).collect()
+}
+
 fn names(all: &[Open]) -> Vec<String> {
     all.iter().map(|each| named(each.seen())).collect()
 }
@@ -141,15 +155,22 @@ fn fine(programs: &Programs, each: &Open, seen: &Value) -> bool {
     passes(seen, each.base()) && each.unopposed(programs)
 }
 
+fn stands(programs: &Programs, each: &Open) -> bool {
+    let seen = each.look(programs);
+    let same = seen.filter(|seen| named(seen) == named(each.seen()));
+    same.is_some_and(|seen| fine(programs, each, &seen))
+}
+
 fn delivered(programs: &Programs, tree: &Value, open: &[Open]) -> bool {
-    let path = path_of(tree);
+    let (path, base) = (path_of(tree), text(tree, "base"));
     let sent = match tree.get("pull").filter(|pull| **pull != Value::Null) {
-        None => syncing::untouched(programs, &path, text(tree, "base")),
+        None => syncing::untouched(programs, &path, base),
         Some(pull) => {
             let mut now = open.iter().map(Open::seen);
             let now = now.find(|seen| text(seen, "url") == text(pull, "url"));
+            let shown = now.is_none() || syncing::all_shown(programs, &path, base);
             let head = text(now.unwrap_or(pull), "head");
-            !head.is_empty() && syncing::head(programs, &path) == head
+            shown && !head.is_empty() && syncing::head(programs, &path) == head
         }
     };
     sent && git::committed(programs, &path)

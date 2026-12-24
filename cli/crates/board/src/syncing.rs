@@ -5,6 +5,7 @@ use std::path::Path;
 
 const COMMITS: &str = "50";
 const THEIRS: &str = "FETCH_HEAD";
+const LEFT_OUT: &str = ".agents";
 
 pub fn fetch(programs: &Programs, path: &Path, base: &str) -> Result<(), String> {
     let apart = Apart::open(programs, path)?;
@@ -39,6 +40,14 @@ pub fn head(programs: &Programs, path: &Path) -> String {
 
 pub fn untouched(programs: &Programs, path: &Path, base: &str) -> bool {
     let asked = ["merge-base", "--is-ancestor", "HEAD", base];
+    Apart::open(programs, path).is_ok_and(|apart| quiet(&apart.programs, path, &asked).ok)
+}
+
+pub fn all_shown(programs: &Programs, path: &Path, base: &str) -> bool {
+    let range = format!("{base}...HEAD");
+    let how = ["diff", "--quiet", "--no-ext-diff", "--no-textconv"];
+    let what = ["--ignore-submodules=none", &range, "--", LEFT_OUT];
+    let asked = [&how[..], &what].concat();
     Apart::open(programs, path).is_ok_and(|apart| quiet(&apart.programs, path, &asked).ok)
 }
 
