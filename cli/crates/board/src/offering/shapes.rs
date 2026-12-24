@@ -19,7 +19,7 @@ const BRIEF: [&str; 14] = [
     "createdAt",
     "updatedAt",
 ];
-const WHOLE: [&str; 12] = [
+const WHOLE: [&str; 11] = [
     "description",
     "link",
     "branch",
@@ -29,7 +29,6 @@ const WHOLE: [&str; 12] = [
     "brief",
     "plan",
     "queued",
-    "threads",
     "opinion",
     "gate",
 ];
@@ -90,10 +89,27 @@ fn told(item: &Value) -> Value {
     Value::Object(light.map(each).collect())
 }
 
+fn thread(each: &Value) -> Value {
+    if !holds(each.get("resolved")) {
+        return short(each, WORDS);
+    }
+    let named = ["id", "path", "line"].into_iter();
+    let mut made: Vec<(&str, Value)> = named
+        .filter_map(|name| Some((name, each.get(name)?.clone())))
+        .collect();
+    made.push(("resolved", Value::Bool(true)));
+    object(made)
+}
+
 pub fn whole(card: &Value, (before, count): (Option<usize>, usize)) -> Value {
     let mut made = brief(card);
     for (name, value) in kept(card, &WHOLE) {
         set(&mut made, &name, value);
+    }
+    let threads = list(card, "threads");
+    if !threads.is_empty() {
+        let told = threads.iter().map(thread).collect();
+        set(&mut made, "threads", Value::Array(told));
     }
     let items = list(card, "items");
     let end = before.unwrap_or(items.len()).min(items.len());
