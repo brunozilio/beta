@@ -1,10 +1,11 @@
 use super::keeping::{belongs, kept};
-use super::sealing::{carried, given};
+use super::sealing::{carried, given, leaving};
 use super::{FILE, PICKED, Picked, aside, asking, latest, numbered, on, pick, unasked};
 use crate::asks::{pending, reserve};
 use crate::board::Board;
 use crate::card::Card;
 use crate::flow::Flow;
+use crate::handing::settled;
 use crate::people::Person;
 use crate::queue::named;
 use crate::resuming::building;
@@ -29,6 +30,23 @@ fn in_front(card: &Card, item: &Value) -> bool {
     };
     let front = card.items().iter().rev().find(waits);
     front.is_some_and(|ask| text(ask, FILE) == text(item, "id"))
+}
+
+type Chosen = Option<(Picked, Option<Value>)>;
+
+fn chose(card: &mut Card, item: &Value, chosen: (usize, usize)) -> Result<Chosen, String> {
+    let id = text(item, "id");
+    let picked = on(card, id, |item| pick(item, chosen)).ok_or(GONE)??;
+    if !picked.complete {
+        return Ok(None);
+    }
+    let ask = asking(card, item);
+    if !picked.changed {
+        let ask = ask.or_else(|| leaving(card, item)).cloned();
+        return Ok(ask.map(|ask| (picked, Some(ask))));
+    }
+    let early = ask.is_none() && picked.runs && unasked(card.items(), id);
+    Ok((!early).then(|| (picked, ask.cloned())))
 }
 
 impl Flow {
@@ -73,9 +91,10 @@ impl Board {
         if text(item, "id") != text(&call.body, "item") || building(card) {
             return Err(gone());
         }
-        let ask = asking(card, item);
-        if ask.is_none() && !call.person.is_at_least(Role::Operator) {
-            return Err(refuse(403, ONLY_OPERATORS));
+        let tells = call.person.is_at_least(Role::Operator);
+        let barred = || refuse(403, ONLY_OPERATORS);
+        if !tells && asking(card, item).is_none() {
+            return Err(barred());
         }
         let (at, option) = (
             numbered(&call.body, "decision"),
@@ -83,32 +102,35 @@ impl Board {
         );
         let chosen = at.zip(option);
         let chosen = chosen.ok_or_else(|| refuse(400, "name the decision and the option"))?;
-        let id = text(item, "id");
         let kept = self.flow.store.change(call.id, |card| {
-            let picked = on(card, id, |item| pick(item, chosen));
-            let picked = picked.unwrap_or_else(|| Err(GONE.to_string()))?;
-            if !picked.complete || !picked.changed {
-                return Ok(None);
+            match tells || asking(card, item).is_some() {
+                true => chose(card, item, chosen).map_err(|why| refuse(400, &why)),
+                false => Err(barred()),
             }
-            let ask = asking(card, item).cloned();
-            let early = ask.is_none() && picked.runs && unasked(card.items(), id);
-            Ok((!early).then_some((picked, ask)))
         });
-        let kept = kept.ok_or_else(gone)?;
-        let Some((picked, ask)) = kept.map_err(|why: String| refuse(400, &why))? else {
+        let Some((picked, ask)) = kept.ok_or_else(gone)?? else {
             return self.after(call, Ok(()));
         };
         let now = self.flow.card(call.id)?;
         if let Some(ask) = &ask {
-            if self.flow.runner.alive(call.id) {
+            if !picked.changed || self.flow.runner.alive(call.id) {
                 let done = self.replies(call, ask, "").or_else(|why| {
                     let told = self.flow.confirmed(call.id, ask, chosen);
                     told.then_some(()).ok_or(why)
                 });
                 return self.after(call, done);
             }
-            let reserved = |card: &mut Card| reserve(card, text(ask, "id"));
-            self.flow.store.edit(call.id, reserved);
+            let held = self.flow.store.edit(call.id, |card| {
+                let own = text(ask, "id");
+                let held = reserve(card, own);
+                if held {
+                    card.sign(own, settled(call.person));
+                }
+                held
+            });
+            if held != Some(true) && !tells {
+                return Err(barred());
+            }
         }
         self.repicked(call, &now, &picked)
     }

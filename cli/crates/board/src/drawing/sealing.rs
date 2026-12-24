@@ -50,6 +50,13 @@ pub fn unsealed(card: &mut Card, ask: &Value, seal: Option<Seal>) {
     });
 }
 
+pub(super) fn leaving<'a>(card: &'a Card, item: &Value) -> Option<&'a Value> {
+    let own = |ask: &&Value| text(ask, "kind") == "ask" && text(ask, FILE) == text(item, "id");
+    let ask = card.items().iter().rev().find(own)?;
+    let leaves = text(ask, "status") == "answered" && ask.get("settled").is_none();
+    leaves.then_some(ask)
+}
+
 pub(super) fn carried(card: &Card, ask: &Value, (at, option): (usize, usize)) -> Option<bool> {
     let id = text(ask, "id");
     let mut items = card.items().iter();

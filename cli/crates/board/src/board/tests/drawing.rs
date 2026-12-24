@@ -343,6 +343,94 @@ fn a_pick_is_confirmed_only_once_the_answer_that_carries_it_has_left() {
     }
 }
 
+fn picking_from(
+    (board, read): (&Board, &crate::card::Card),
+    who: &crate::Person,
+    (decision, option): (usize, usize),
+) -> Result<Value, crate::routes::Refused> {
+    let item = drawn(&read.0);
+    let item = text(&item, "id");
+    let body = format!(r#"{{"item":"{item}","decision":{decision},"option":{option}}}"#);
+    let call = crate::routes::Call {
+        route: "POST /api/cards/:id/drawing",
+        id: read.id(),
+        query: "",
+        body: json::parse(&body).unwrap(),
+        person: who,
+    };
+    board.drawing_call(&call, read)
+}
+
+#[test]
+fn the_same_pick_again_waits_for_the_answer_being_sent() {
+    for left in [true, false] {
+        let Bench { folder: _f, board } = bench(&format!("again-{left}"));
+        let id = asking(&board, "sketch");
+        repick(&board, &id, "[1,0]");
+        let ask = asked(&board.flow.card(&id).unwrap().0, 5).unwrap();
+        let item = text(&ask, "id");
+        let store = &board.flow.store;
+        store.edit(&id, |card| card.mark(item, "answered", None));
+        let now = board.flow.card(&id).unwrap();
+        let told = std::thread::scope(|scope| {
+            let told = scope.spawn(|| picking_from((&board, &now), &operator(), (0, 1)));
+            std::thread::sleep(std::time::Duration::from_millis(60));
+            store.edit(&id, |card| match left {
+                true => card.sign(item, vec![("settled", Value::Number(1.0))]),
+                false => assert!(card.mark(item, "expired", None)),
+            });
+            told.join().unwrap()
+        });
+        assert_eq!(told.is_ok(), left);
+        board.stop();
+    }
+}
+
+#[test]
+fn the_same_pick_again_answers_a_question_nobody_has_answered() {
+    let Bench { folder, board } = bench("again-pending");
+    let id = asking(&board, "sketch");
+    repick(&board, &id, "[1,0]");
+    assert_eq!(picking(&board, &id, (0, 1)).0, 200);
+    replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
+    board.stop();
+}
+
+#[test]
+fn an_approver_changes_nothing_in_a_drawing_answered_since_the_card_was_read() {
+    let Bench { folder, board } = bench("late-approver");
+    let id = asking(&board, "sketch");
+    let read = board.flow.card(&id).unwrap();
+    assert_eq!(picking(&board, &id, (0, 1)).0, 200);
+    assert_eq!(picking(&board, &id, (1, 0)).0, 200);
+    replied(&folder, &[(5, r#"[["By day"],["Tabs"]]"#)]);
+    let told = picking_from((&board, &read), &approver(), (0, 0));
+    assert_eq!(told.unwrap_err().0, 403);
+    assert_eq!(picks(&board.flow.card(&id).unwrap().0), "[1,0]");
+    assert!(!folder.read("log").contains("List: Table"));
+    board.stop();
+}
+
+#[test]
+fn an_option_changed_after_the_question_expired_wakes_the_agent_with_it() {
+    for late in [false, true] {
+        let Bench { folder, board } = bench(&format!("wakes-{late}"));
+        let id = asking(&board, "sketch");
+        repick(&board, &id, "[1,0]");
+        let read = board.flow.card(&id).unwrap();
+        board.flow.store.put(&id);
+        let board = restarted(&folder, board);
+        assert_eq!(status(&board, &id, 5), "expired");
+        let now = board.flow.card(&id).unwrap();
+        let read = if late { read } else { now };
+        let told = picking_from((&board, &read), &operator(), (0, 0));
+        assert!(told.is_ok(), "{late}");
+        waited(|| folder.read("log").contains("List: Table"));
+        assert_eq!(status(&board, &id, 5), "expired");
+        board.stop();
+    }
+}
+
 #[test]
 fn an_answer_that_comes_after_its_question_expired_is_refused_and_never_sent() {
     let Bench { folder, board } = bench("expired");
