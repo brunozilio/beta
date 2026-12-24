@@ -2,7 +2,7 @@ import { ago, h, icon } from "./dom.js";
 import { working } from "./glyphs.js";
 import { brandOf, logo } from "./logos.js";
 import { OFF } from "./modelgrid.js";
-import { alone, modelLabel, readingName } from "./models.js";
+import { alone, modelLabel, offered, readingName } from "./models.js";
 import { readingSaid } from "./pulls.js";
 import { agentBusy } from "./stopping.js";
 import { money, t } from "./words.js";
@@ -23,7 +23,7 @@ export function keepReader(model) {
 
 function reviewerOf(card) {
   const chosen = card.tiers?.review?.model || "";
-  return chosen === OFF ? "" : chosen;
+  return chosen !== OFF && offered(chosen) ? chosen : "";
 }
 
 export function keepAgain(card, doc, model) {

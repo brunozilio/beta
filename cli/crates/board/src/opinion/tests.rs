@@ -1053,6 +1053,11 @@ fn a_person_may_ask_the_review_model_even_when_it_wrote_the_task() {
     let olga = person("olga", Role::Operator);
     let own = r#"{"model":"a:one"}"#;
     assert_eq!(bench.says(&olga, ("POST", "opinion"), own).0, 400);
+    for gone in ["a:auto", "local:one"] {
+        bench.reviewer(gone);
+        let asked = format!(r#"{{"model":"{gone}"}}"#);
+        assert_eq!(bench.says(&olga, ("POST", "opinion"), &asked).0, 400);
+    }
     bench.reviewer("a:one");
     assert_eq!(
         bench

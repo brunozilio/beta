@@ -160,7 +160,7 @@ test("a stage shows its model beside its count, the same node in every repaint, 
 
 test("a reading that failed is tried again from its step, with the review model as it is now, by whoever drives and while the agent rests", () => {
   globalThis.localStorage = store();
-  const failed = (more = {}) => card({ gate: { print: "p" }, opinion: { id: "o", state: "failed", model: "kiro:auto", by: { id: "server" }, error: "Too many requests" }, tiers: { review: { model: "kiro:auto" } }, ...more });
+  const failed = (more = {}) => card({ gate: { print: "p" }, opinion: { id: "o", state: "failed", model: "kiro:glm-5", by: { id: "server" }, error: "Too many requests" }, tiers: { review: { model: "kiro:glm-5" } }, ...more });
   const drawn = (held, { drive = true, doc = docOf(), look = "review" } = {}) => {
     const asked = [];
     const stages = createStages({ read: () => ({ card: held, doc, look, drive }), reading: createReading("c", doc), onStage: () => {}, onStep: () => {}, onAgain: (model) => asked.push(model) });
@@ -170,21 +170,22 @@ test("a reading that failed is tried again from its step, with the review model 
   };
   const held = failed();
   const { stages, again, press } = drawn(held);
-  assert.deepEqual([again().textContent, again().getAttribute("data-tip")], ["Try again", "auto"]);
-  assert.deepEqual(press(), ["kiro:auto"]);
+  assert.deepEqual([again().textContent, again().getAttribute("data-tip")], ["Try again", "glm-5"]);
+  assert.deepEqual(press(), ["kiro:glm-5"]);
   held.tiers = { review: { model: "openai:gpt-5" } };
   stages.paint();
   assert.equal(again().getAttribute("data-tip"), "gpt-5");
-  assert.deepEqual(press(), ["kiro:auto", "openai:gpt-5"]);
-  assert.deepEqual(drawn(failed(), { doc: docOf({ diff: null, map: null, stage: 3 }), look: "activity" }).press(), ["kiro:auto"]);
+  assert.deepEqual(press(), ["kiro:glm-5", "openai:gpt-5"]);
+  assert.deepEqual(drawn(failed(), { doc: docOf({ diff: null, map: null, stage: 3 }), look: "activity" }).press(), ["kiro:glm-5"]);
   assert.equal(drawn(failed(), { drive: false }).again(), null);
   assert.equal(drawn(failed({ tiers: { review: { model: "off" } } }), { doc: docOf({ readers: ["openai:gpt-5"] }) }).again(), null);
+  assert.equal(drawn(failed({ tiers: { review: { model: "kiro:auto" } } }), { doc: docOf({ readers: ["openai:gpt-5"] }) }).again(), null);
   const opening = docOf({ diff: null, map: null, readers: [] });
   const unread = drawn(failed({ tiers: { review: { model: "off" } } }), { doc: opening });
   assert.equal(unread.again(), null);
-  Object.assign(opening, { diff: DIFF(PATHS), map: MAP, readers: ["kiro:auto"] });
+  Object.assign(opening, { diff: DIFF(PATHS), map: MAP, readers: ["kiro:glm-5"] });
   unread.stages.paint();
-  assert.deepEqual(unread.press(), ["kiro:auto"]);
+  assert.deepEqual(unread.press(), ["kiro:glm-5"]);
   for (const state of ["running", "done"]) assert.equal(drawn(failed({ opinion: { ...held.opinion, state } })).again(), null);
   const busy = drawn(failed({ state: "running" }));
   assert.deepEqual([busy.press(), busy.again().getAttribute("data-tip")], [[], "Wait for the agent to finish"]);
