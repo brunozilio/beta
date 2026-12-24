@@ -24,6 +24,7 @@ pub struct Seen {
     pub memory: u64,
     pub processor: u64,
     pub used: u64,
+    pub lacks: String,
 }
 
 struct Link {
