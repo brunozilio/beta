@@ -163,9 +163,9 @@ const ALL = { approve: true, drive: true, manage: true };
 const pages = (may) => groupsOf(may).map((group) => group.pages.map((page) => page.id));
 
 test("the menu has a part for you and one for everyone, which only an administrator sees", () => {
-  assert.deepEqual(pages(ALL), [["home"], ["profile", "accounts", "usage", "apps", "browser"], ["people", "signin", "queue", "server", "activity"]]);
-  assert.deepEqual(pages({ drive: true }), [["home"], ["profile", "accounts", "usage", "apps", "browser"]]);
-  assert.deepEqual(pages({}), [["home"], ["profile", "usage", "apps"]]);
+  assert.deepEqual(pages(ALL), [["home"], ["profile", "alerts", "accounts", "usage", "apps", "browser"], ["people", "signin", "queue", "server", "activity"]]);
+  assert.deepEqual(pages({ drive: true }), [["home"], ["profile", "alerts", "accounts", "usage", "apps", "browser"]]);
+  assert.deepEqual(pages({}), [["home"], ["profile", "alerts", "usage", "apps"]]);
 });
 
 test("every address Settings ever had opens the page that holds it now, or the overview", () => {

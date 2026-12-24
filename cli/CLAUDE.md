@@ -925,8 +925,11 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   on a task, shift and the right or left arrow open the next or the previous one in the board's order, in the same view (`hopTask` in `app.js`), except while a field other than an empty composer, selected text, a menu, a picker or a border holds the arrows; `c` and `n` put the focus in the dock on a new task, and `g` then `i`, `b`, `s` or `,` goes to the Inbox, the Board, Squads or Settings.
   The Inbox (`#/inbox`, `inbox.js`, `inboxitem.js`, `waiting.js`, `marks.js`) gathers from the cards the page already holds what waits on the signed-in person, on their own tasks or nobody's:
   a permission or a question to answer and a plan to settle, answered in place, and, for whoever drives, a pull request to review and a task that failed;
+  the title opens the task, the button pressed shows that it is sending, and Snooze offers an hour, the afternoon (in the morning) or tomorrow (`snoozeTimes` in `waiting.js`);
+  on a phone the list fills the screen and an item opens over it with its own way back, its buttons kept at the bottom, and answering returns to the list.
+  What begins to wait on the person while the page is out of sight is told as Settings, Alerts (`alertspage.js`) says, kept in the browser (`alertnews.js`): when it is their turn, a task fails or one is delivered, by a notification of the browser, a sound or the count in the tab's title (`alerts.js`); it needs the page open.
   a review shows the pull request's checks, its figures and how many clusters are reviewed;
-  a plan is whole in the detail's own scroll; Snooze puts an item away until the next morning in one click, with Undo;
+  a plan is whole in the detail's own scroll; Snooze puts an item away until the time picked, with Undo;
   its count shows in the sidebar, `j` and `k` move through it, and enter opens the item.
   What waits no more leaves the list, whoever settled it, and the selection goes to the next item, or the one before the last (`nextOf` in `waiting.js`);
   for a second after an item left that way the keys that decide do nothing, so a key meant for it never decides the next one.

@@ -503,7 +503,6 @@ What should change, and why?	Was soll sich ändern, und warum?
 {} passed	{} bestanden
 {} s	{} s
 {}h {}m	{} Std. {} Min.
-Snoozed until tomorrow morning	Bis morgen früh zurückgestellt
 Resize the squads	Squads anpassen
 Add person…	Person hinzufügen…
 People	Personen
@@ -1195,3 +1194,25 @@ What you see may be out of date.	Was du siehst, kann veraltet sein.
 Try now	Jetzt versuchen
 Connected again	Wieder verbunden
 This task no longer exists	Diese Aufgabe gibt es nicht mehr
+In an hour	In einer Stunde
+This afternoon	Heute Nachmittag
+Tomorrow	Morgen
+It is your turn	Du bist dran
+A task failed	Eine Aufgabe ist fehlgeschlagen
+Task delivered	Aufgabe ausgeliefert
+On in this browser	In diesem Browser an
+The browser will ask	Der Browser fragt nach
+Blocked in the browser	Im Browser blockiert
+This browser cannot notify	Dieser Browser kann nicht benachrichtigen
+Send a test	Test senden
+Turn on the notification or the sound	Benachrichtigung oder Ton einschalten
+It is my turn	Ich dran bin
+Plan, question, permission or review	Plan, Frage, Erlaubnis oder Review
+A task fails	Eine Aufgabe fehlschlägt
+A task is delivered	Eine Aufgabe ausgeliefert ist
+Browser notification	Browser-Benachrichtigung
+Sound	Ton
+Count on the tab	Anzahl im Tab
+Alerts	Hinweise
+Alert when	Hinweisen, wenn
+How	Wie

@@ -503,7 +503,6 @@ What should change, and why?	Cosa deve cambiare, e perché?
 {} passed	{} superati
 {} s	{} s
 {}h {}m	{} h {} min
-Snoozed until tomorrow morning	Posticipato a domani mattina
 Resize the squads	Ridimensiona le squadre
 Add person…	Aggiungi persona…
 People	Persone
@@ -1195,3 +1194,25 @@ What you see may be out of date.	Ciò che vedi potrebbe non essere aggiornato.
 Try now	Prova ora
 Connected again	Di nuovo connesso
 This task no longer exists	Questa attività non esiste più
+In an hour	Tra un'ora
+This afternoon	Oggi pomeriggio
+Tomorrow	Domani
+It is your turn	Tocca a te
+A task failed	Un'attività è fallita
+Task delivered	Attività consegnata
+On in this browser	Attiva in questo browser
+The browser will ask	Il browser chiederà il permesso
+Blocked in the browser	Bloccata nel browser
+This browser cannot notify	Questo browser non può notificare
+Send a test	Invia una prova
+Turn on the notification or the sound	Attiva la notifica o il suono
+It is my turn	Tocca a me
+Plan, question, permission or review	Piano, domanda, permesso o revisione
+A task fails	Un'attività fallisce
+A task is delivered	Un'attività è consegnata
+Browser notification	Notifica del browser
+Sound	Suono
+Count on the tab	Conteggio sulla scheda
+Alerts	Avvisi
+Alert when	Avvisa quando
+How	Come

@@ -1,5 +1,6 @@
 import { mountAccounts } from "./accounts.js";
 import { api, attempt, card, open, state, toast } from "./app.js";
+import { mountAlerts } from "./alertspage.js";
 import { mountApps } from "./apps.js";
 import { mountAudit } from "./audit.js";
 import { workedCard } from "./auditacts.js";
@@ -20,7 +21,7 @@ import { mountUsage } from "./spending.js";
 import { t } from "./words.js";
 
 const ask = (method, path, body) => attempt(() => api(method, path, body));
-const MOUNTS = { home: mountHome, profile: mountProfile, accounts: mountAccounts, apps: mountApps, browser: mountChrome, people: mountPeople, signin: mountIdp, queue: mountQueue, server: mountServer, activity: mountAudit, usage: mountUsage };
+const MOUNTS = { home: mountHome, profile: mountProfile, alerts: mountAlerts, accounts: mountAccounts, apps: mountApps, browser: mountChrome, people: mountPeople, signin: mountIdp, queue: mountQueue, server: mountServer, activity: mountAudit, usage: mountUsage };
 const LENT = ["home", "accounts"];
 
 export function mountSettings(root) {

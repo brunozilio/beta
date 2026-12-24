@@ -6,6 +6,7 @@ const MOVED = { account: "profile", models: "accounts", connectors: "accounts", 
 export function groupsOf(may) {
   const own = [
     { id: "profile", name: t("Profile"), icon: "person" },
+    { id: "alerts", name: t("Alerts"), icon: "bell" },
     may.drive && { id: "accounts", name: t("Accounts"), icon: "link" },
     { id: "usage", name: t("Usage"), icon: "chart" },
     { id: "apps", name: t("Connected apps"), icon: "sparkle" },

@@ -16,6 +16,7 @@ import { forgetDialogs } from "./dialogs.js";
 import { rightsOn } from "./rights.js";
 import { onPhone, PHONE, shortcut, wideAt, WIDE } from "./rail.js";
 import { commandField, openCommand } from "./command.js";
+import { watchAlerts } from "./alerts.js";
 import { inboxNow } from "./marks.js";
 import { squadOf } from "./squad.js";
 import { neighbours } from "./stages.js";
@@ -264,6 +265,7 @@ export function render(force = false) {
     paint(true);
     return;
   }
+  if (document.hidden) setTimeout(watchAlerts, 0);
   if (queued) return;
   queued = true;
   requestAnimationFrame(() => {
@@ -317,6 +319,7 @@ function paint(force) {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) shell.main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)" });
   }
   mounted.update();
+  watchAlerts();
   follow();
   if (state.view.name === "settings" || mounted.foot === null) hideDock(shell.main.parentNode);
   else mountDock(shell.main.parentNode, mounted.foot);

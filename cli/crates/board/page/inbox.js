@@ -1,4 +1,4 @@
-import { h, ago, replace, toast } from "./dom.js";
+import { h, ago, icon, replace, toast } from "./dom.js";
 import { focusDock } from "./composer.js";
 import { planKey } from "./dock.js";
 import { drawingKey } from "./drawing.js";
@@ -10,9 +10,9 @@ import { arrive, glide, placesOf } from "./inboxmotion.js";
 import { createVisit, progressLine } from "./inboxvisit.js";
 import { judge } from "./planbar.js";
 import { inboxNow, markRead, snooze } from "./marks.js";
-import { steersItself, typing } from "./rail.js";
+import { onPhone, steersItself, typing } from "./rail.js";
 import { restore, sash } from "./sash.js";
-import { moved, nextOf, snoozeUntil } from "./waiting.js";
+import { moved, nextOf } from "./waiting.js";
 import { many, t } from "./words.js";
 
 const CALM = 1000;
@@ -103,8 +103,11 @@ export function mountInbox(root) {
   const list = h("section.in-list", { "aria-label": t("Inbox") }, progress.element, rows);
   const detail = h("section.in-detail", { "aria-live": "polite" });
   const border = sash({ name: "inbox-w", label: t("Resize the inbox"), measure: () => list.getBoundingClientRect().width, bounds: () => ({ min: 300, max: Math.min(640, window.innerWidth * 0.5) }) });
-  const foot = h("div.in-column", {}, detail);
-  root.append(h("div.inbox", {}, list, border, foot));
+  const back = h("button.in-back", { type: "button", onclick: () => history.back() }, icon("left"), t("Inbox"));
+  const foot = h("div.in-column", {}, back, detail);
+  const box = h("div.inbox", {}, list, border, foot);
+  let reading = false;
+  root.append(box);
   const held = new Map();
   let picked = "";
   let shown = { open: [], snoozed: [] };
@@ -121,6 +124,24 @@ export function mountInbox(root) {
   const current = () => shown.open.find((item) => item.key === picked) || frozen;
   const reveal = (key) => list.querySelector(`[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: "nearest" });
 
+  const unseen = () => onPhone() && !reading;
+
+  function read(on) {
+    if (on === reading) return;
+    reading = on;
+    box.classList.toggle("reading", on);
+    if (on) detail.scrollTop = 0;
+  }
+
+  function enter(key) {
+    if (unseen()) {
+      history.pushState({ within: true }, "");
+      read(true);
+    }
+    pick(key);
+    if (onPhone()) back.focus({ preventScroll: true });
+  }
+
   function pick(key) {
     picked = key;
     frozen = null;
@@ -135,6 +156,7 @@ export function mountInbox(root) {
     const rest = shown.open.filter((each) => each.key !== item.key);
     picked = nextOf(order, rest, item.key) || item.key;
     decided = picked !== item.key;
+    if (onPhone() && reading) history.back();
   }
 
   async function wake(item) {
@@ -144,9 +166,9 @@ export function mountInbox(root) {
     reveal(item.key);
   }
 
-  async function snoozed(item) {
-    if (!(await snooze(item.key, snoozeUntil(Date.now())))) return;
-    toast(t("Snoozed until tomorrow morning"), { action: { label: t("Undo"), run: () => wake(item) } });
+  async function snoozed(item, until) {
+    if (!(await snooze(item.key, until))) return;
+    toast(t("Snoozed until {}", untilOf(until)), { action: { label: t("Undo"), run: () => wake(item) } });
     leave(item);
     update(true);
   }
@@ -161,10 +183,11 @@ export function mountInbox(root) {
     const kept = {
       sending: false,
       repaint: () => paint(true),
-      settle: async (work) => {
+      settle: async (work, act = "") => {
         if (kept.sending) return;
         kept.sending = true;
         paint(true);
+        if (act) detail.querySelector(`[data-act="${act}"]`)?.setAttribute("aria-busy", "true");
         const done = await work();
         kept.sending = false;
         if (done?.id === item.card.id) Object.assign(item.card, done);
@@ -172,7 +195,7 @@ export function mountInbox(root) {
         update(true);
         return done;
       },
-      snooze: () => snoozed(item),
+      snooze: (until) => snoozed(item, until),
     };
     held.set(item.key, kept);
     return kept;
@@ -196,7 +219,7 @@ export function mountInbox(root) {
     aim(item);
     const before = placesOf(list);
     const held = document.activeElement?.closest?.("[data-slot]")?.getAttribute("data-slot");
-    replace(rows, shown.open.length ? h("div.in-rows", {}, shown.open.map((each) => row(each, each.key === picked, pick))) : clear(), naps(shown.snoozed, unfolded, { turn, wake }));
+    replace(rows, shown.open.length ? h("div.in-rows", {}, shown.open.map((each) => row(each, each.key === picked, enter))) : clear(), naps(shown.snoozed, unfolded, { turn, wake }));
     if (held) refocus(held);
     if (laid) glide(list, before);
     laid = shown.ready !== false;
@@ -239,7 +262,8 @@ export function mountInbox(root) {
       order = shown.open;
     }
     const item = current();
-    if (item?.unread) markRead([item.key]);
+    if (item?.unread && !unseen()) markRead([item.key]);
+    if (!item && reading) history.back();
     paint(force);
   }
 
