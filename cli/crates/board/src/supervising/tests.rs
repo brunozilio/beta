@@ -77,6 +77,37 @@ fn reviews_in_a_row_are_counted_since_a_person_last_wrote() {
 }
 
 #[test]
+fn a_review_that_stopped_with_points_open_is_seen_until_a_person_writes() {
+    let review = |stopped: &str| {
+        format!(
+            r#"{{"kind":"review"{stopped},"findings":[{{"title":"Stop is ignored","state":"open","serious":true}},{{"title":"A typo","state":"open","serious":false}},{{"title":"Old","state":"sent"}},{{"title":"Away","state":"open","gone":true}}]}}"#
+        )
+    };
+    let task = |state: &str, items: &str| {
+        signals(&format!(
+            r#"{{"state":"{state}","column":"review","items":[{items}]}}"#
+        ))
+    };
+    let stopped = review(r#","stopped":6"#);
+    assert_eq!(task("idle", &stopped), ["stopped"]);
+    let later = format!(r#"{stopped},{{"kind":"pull"}}"#);
+    assert_eq!(task("idle", &later), ["stopped"]);
+    assert!(task("running", &stopped).is_empty());
+    assert!(task("idle", &review("")).is_empty());
+    let written = format!(r#"{stopped},{{"kind":"user"}}"#);
+    assert!(task("idle", &written).is_empty());
+    let read = format!("{stopped},{}", review(""));
+    assert!(task("idle", &read).is_empty());
+    let found = seen(&[card(&format!(
+        r#"{{"state":"idle","column":"review","items":[{stopped}]}}"#
+    ))]);
+    assert_eq!(
+        found[0].evidence,
+        "the review stopped after 6 rounds with 2 points open, 1 of them serious. Stop is ignored; A typo"
+    );
+}
+
+#[test]
 fn a_task_long_in_the_queue_is_seen_and_a_new_one_is_not() {
     let with = |at: u64| {
         format!(r#"{{"state":"idle","column":"working","lane":{{"name":"working","at":{at}}}}}"#)

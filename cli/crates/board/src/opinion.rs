@@ -4,7 +4,7 @@ mod alone;
 mod checked;
 mod entire;
 mod findings;
-mod mending;
+pub(crate) mod mending;
 mod prompts;
 mod reader;
 mod readers;
