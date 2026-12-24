@@ -158,6 +158,7 @@ impl Delivery {
                 git::commit_all(programs, &path, subject)?;
             }
             let branch = text(tree, "branch").to_string();
+            syncing::joined(programs, &path, &branch)?;
             git::push(programs, &path, &branch)?;
             flow.did(id, "pull request push", &[("branch", &branch)]);
             if let Some(seen) = github::view(programs, &home_of(tree), &branch) {

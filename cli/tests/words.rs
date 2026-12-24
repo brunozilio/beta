@@ -353,7 +353,8 @@ const NOT_A_SENTENCE: [&str; 19] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 52] = [
+const FOR_OTHERS: [&str; 53] = [
+    "chore: take in what was sent to {}",
     "agent start",
     "conversation compact",
     "conversation rewrite",

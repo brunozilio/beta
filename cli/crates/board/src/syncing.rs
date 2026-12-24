@@ -4,11 +4,30 @@ use crate::machine::Programs;
 use std::path::Path;
 
 const COMMITS: &str = "50";
+const THEIRS: &str = "FETCH_HEAD";
 
 pub fn fetch(programs: &Programs, path: &Path, base: &str) -> Result<(), String> {
     let apart = Apart::open(programs, path)?;
     let asked = ["fetch", "--quiet", "origin", base];
     git(&apart.programs, path, &asked).map(|_| ())
+}
+
+pub fn joined(programs: &Programs, path: &Path, branch: &str) -> Result<(), String> {
+    let apart = Apart::open(programs, path)?;
+    let run = |line: &[&str]| quiet(&apart.programs, path, line);
+    let from = format!("refs/heads/{branch}");
+    let sent = run(&["fetch", "--quiet", "origin", &from]);
+    if !sent.ok || run(&["merge-base", "--is-ancestor", THEIRS, "HEAD"]).ok {
+        return Ok(());
+    }
+    let subject = format!("chore: take in what was sent to {branch}");
+    if !run(&["merge", "--quiet", "--no-verify", "-m", &subject, THEIRS]).ok {
+        run(&["merge", "--abort"]);
+        return Err(format!(
+            "the branch {branch} has changes on GitHub that conflict with this task's; ask the agent to merge them"
+        ));
+    }
+    apart.committed()
 }
 
 pub fn head(programs: &Programs, path: &Path) -> String {
