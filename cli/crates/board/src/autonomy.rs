@@ -58,18 +58,22 @@ pub fn chosen(asked: Option<&Value>, before: Option<&Project>) -> Result<Value, 
     level.map(string).ok_or_else(|| why.to_string())
 }
 
-fn noted((look, words): (&str, &str), what: &str, tried: &str) -> Value {
+fn noted((look, words): (&str, &str), what: &str, tried: &[String]) -> Value {
+    let tried = tried.iter().map(String::as_str).map(string).collect();
     let fields = vec![
         ("text", string(words)),
         ("about", string(look)),
         (ALONE, string(what)),
-        (TRIED, string(tried)),
+        (TRIED, Value::Array(tried)),
     ];
     item("note", fields)
 }
 
-fn own(item: &Value, what: &str) -> bool {
-    text(item, "kind") == "note" && text(item, ALONE) == what
+fn own(item: &Value, what: &str, pull: &str) -> bool {
+    let mut tried = list(item, TRIED).iter();
+    text(item, "kind") == "note"
+        && text(item, ALONE) == what
+        && tried.any(|each| each.as_str() == Some(pull))
 }
 
 fn person(item: &Value) -> bool {
@@ -77,9 +81,12 @@ fn person(item: &Value) -> bool {
 }
 
 fn tries(card: &Card, what: &str) -> usize {
-    let items = card.items().iter().skip(since(card, what)).rev();
-    let lately = items.take_while(|item| !person(item));
-    lately.filter(|item| own(item, what)).count()
+    let spent = |(pull, start): &(String, usize)| {
+        let items = card.items().iter().skip(*start).rev();
+        let lately = items.take_while(|item| !person(item));
+        lately.filter(|item| own(item, what, pull)).count()
+    };
+    since(card, what).iter().map(spent).max().unwrap_or(0)
 }
 
 fn named((home, number): (&Path, &str), pull: &Value) -> String {
@@ -96,12 +103,10 @@ fn waiting(card: &Card) -> Vec<String> {
     trees.iter().filter_map(name).collect()
 }
 
-fn tried(card: &Card) -> bool {
-    let waiting = waiting(card);
-    let held = |item: &Value| waiting.iter().any(|each| each == text(item, TRIED));
+fn tried(card: &Card, waiting: &[String]) -> bool {
     let items = card.items().iter().rev();
     let mut since = items.take_while(|item| !person(item));
-    since.any(|item| own(item, MERGES) && held(item))
+    since.any(|item| waiting.iter().any(|pull| own(item, MERGES, pull)))
 }
 
 fn mends(card: &Card, what: &str) -> bool {
@@ -110,7 +115,7 @@ fn mends(card: &Card, what: &str) -> bool {
         let pull = tree.get("pull").filter(|pull| open(pull));
         pull.is_none_or(|pull| text(pull, "base") == target(tree))
     };
-    tries(card, what) < TRIES && trees.iter().all(aimed)
+    trouble(card) == Some(what) && tries(card, what) < TRIES && trees.iter().all(aimed)
 }
 
 fn quiet(card: &Card) -> bool {
@@ -159,7 +164,7 @@ fn fits(card: &Card) -> bool {
 }
 
 pub fn merges(card: &Card) -> bool {
-    rests(card) && fits(card) && !tried(card)
+    rests(card) && fits(card) && !tried(card, &waiting(card))
 }
 
 impl Flow {
@@ -210,7 +215,9 @@ impl Flow {
                 CONFLICT => format!("Resolving the conflict on its own, try {next} of {TRIES}"),
                 _ => format!("Fixing the failing checks on its own, try {next} of {TRIES}"),
             };
-            card.push(noted((PULL, &words), what, &seen.join(" ")));
+            let pulls = since(card, what).into_iter().map(|(pull, _)| pull);
+            let pulls: Vec<String> = pulls.collect();
+            card.push(noted((PULL, &words), what, &pulls));
             true
         });
         if begun {

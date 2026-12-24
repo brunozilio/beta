@@ -1,4 +1,4 @@
-use super::{FAIL, MERGES, PULL, fits, merges, named, noted, passes};
+use super::{FAIL, MERGES, PULL, fits, merges, named, noted, passes, tried};
 use crate::acts::MERGE;
 use crate::card::Card;
 use crate::due::claimed;
@@ -66,7 +66,7 @@ impl Flow {
 
     fn tells_failed(&self, id: &str, each: &Open, why: &str) {
         let words = format!("The merge waits for you, it failed on its own: {why}");
-        let note = noted((FAIL, &words), MERGES, &name(each));
+        let note = noted((FAIL, &words), MERGES, &[name(each)]);
         self.store.change(id, |card| card.push(note));
     }
 
@@ -75,7 +75,7 @@ impl Flow {
         let words = format!(
             "Pull request #{number} is already merged; the server's own try was not confirmed"
         );
-        let note = noted((PULL, &words), MERGES, &name(each));
+        let note = noted((PULL, &words), MERGES, &[name(each)]);
         self.store.change(id, |card| card.push(note));
         self.delivery.following.soon(id);
     }
@@ -92,7 +92,7 @@ impl Flow {
         let (_, number) = each.place();
         let words =
             format!("Pull request #{number} merged without a review, the risk is low: {line}");
-        let note = noted((PULL, &words), MERGES, &name(each));
+        let note = noted((PULL, &words), MERGES, &[name(each)]);
         self.store.change(id, |card| card.push(note));
         self.delivery.following.soon(id);
     }
@@ -146,6 +146,11 @@ impl Flow {
         let all = every(&card, look)?.into_iter().map(Open::pinned);
         let all: Vec<Open> = all.collect::<Option<_>>().ok_or(Held::Waits)?;
         let mut open = all.iter().filter(|each| each.waits());
+        let waiting: Vec<String> = open.clone().map(name).collect();
+        let based = |each: &Open| text(each.seen(), "base") == each.base();
+        if !all.iter().all(based) || tried(&card, &waiting) {
+            return Err(Held::Waits);
+        }
         if !open.all(|each| fine(programs, each, each.seen())) {
             return Err(Held::Waits);
         }

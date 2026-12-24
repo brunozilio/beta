@@ -45,7 +45,7 @@ fn about(each: &Value, event: &str, (number, repo): (&str, &str)) -> bool {
         && each.get("settled").is_none()
 }
 
-pub fn since(card: &Card, what: &str) -> usize {
+pub fn since(card: &Card, what: &str) -> Vec<(String, usize)> {
     let (event, bad): (&str, fn(&Value) -> bool) = match what {
         CONFLICT => (CONFLICT, conflicting),
         _ => (FAILED, failing),
@@ -56,10 +56,10 @@ pub fn since(card: &Card, what: &str) -> usize {
         let number = said(pull.get("number"));
         let named = (number.as_str(), text(tree, "name"));
         let mut items = card.items().iter();
-        Some(items.rposition(|each| about(each, event, named)))
+        let at = items.rposition(|each| about(each, event, named));
+        Some((format!("{} #{number}", named.1), at.unwrap_or(0)))
     };
-    let first = trees.iter().filter_map(began).min();
-    first.flatten().unwrap_or(0)
+    trees.iter().filter_map(began).collect()
 }
 
 fn told(items: &mut Vec<Value>, event: &str, tree: &Value, (now_bad, over): (bool, bool)) -> bool {

@@ -26,7 +26,7 @@ hook() { [ ! -f "$DIR/on.$1" ] || . "$DIR/on.$1"; }
 [ "$1 $2" != "repo view" ] || hook method
 case "$1 $2" in
   "repo view") echo '{"viewerDefaultMergeMethod":"'$(said "method.${PWD##*/}" "$(said method SQUASH)")'"}'; [ ! -f "$DIR/lost" ] ;;
-  "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/'$(said moved)$3'","number":'$3',"state":"'$(said "state.$3" OPEN)'","baseRefName":"'$(said base main)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head.$3" 2>/dev/null || cat "$DIR/head" 2>/dev/null || git rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
+  "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/'$(said moved)$3'","number":'$3',"state":"'$(said "state.$3" OPEN)'","baseRefName":"'$(said "base.$3" "$(said base main)")'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head.$3" 2>/dev/null || cat "$DIR/head" 2>/dev/null || git rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said "checks.$3" "$(said checks '{"name":"unit","conclusion":"SUCCESS"}')")']}' ;;
   "api graphql")
     for about; do :; done
     said "opinions.${about##*/}" "$(said opinions '{"data":{"resource":{"latestOpinionatedReviews":{"pageInfo":{"hasNextPage":false},"nodes":[]}}}}')"
@@ -118,6 +118,10 @@ fn opened(folder: &Scratch) -> Arc<Board> {
         people: Arc::new(Folk::with(&[("ana", Role::Admin)])),
     })
     .unwrap()
+}
+
+fn fixed(what: &str, pull: &str) -> Value {
+    super::noted(("pull", ""), what, &[pull.to_string()])
 }
 
 fn branched(tree: &Path, why: &str) -> String {
@@ -228,6 +232,18 @@ impl Bench {
         flow.looks_on(&self.card());
     }
 
+    fn settles(&self) {
+        self.rests();
+        self.board.flow.store.change(ID, |card| {
+            card.set("fixing", Value::Null);
+            card.set("starting", Value::Null);
+            card.set("lane", Value::Null);
+            card.set("due", Value::Null);
+            card.say("column", "review");
+            card.say("state", "idle");
+        });
+    }
+
     fn logs_git(&self) {
         let git = "#!/bin/sh\necho \"$*\" >> \"$DIR/git.log\"\nPATH=${PATH#*:}\nexec git \"$@\"\n";
         self.folder.write("bin/git", git);
@@ -251,7 +267,8 @@ impl Bench {
 
     fn notes(&self, what: &str) -> Vec<String> {
         let card = self.card();
-        let own = card.items().iter().filter(|item| super::own(item, what));
+        let items = card.items().iter();
+        let own = items.filter(|item| text(item, super::ALONE) == what);
         own.map(|item| text(item, "text").to_string()).collect()
     }
 
@@ -471,15 +488,7 @@ fn a_conflict_is_handed_to_the_agent_and_after_two_tries_to_the_person() {
         assert_eq!(bench.notes(CONFLICT).len(), tried);
         let fixing = bench.card().0.get("fixing").cloned().unwrap_or(Value::Null);
         assert_eq!(text(&fixing, "what") == CONFLICT, at <= TRIES);
-        bench.rests();
-        store.change(ID, |card| {
-            card.set("fixing", Value::Null);
-            card.set("starting", Value::Null);
-            card.set("lane", Value::Null);
-            card.set("due", Value::Null);
-            card.say("column", "review");
-            card.say("state", "idle");
-        });
+        bench.settles();
     }
     let acts = bench.folder.read("acts");
     assert_eq!(acts.matches("server task fix").count(), TRIES, "{acts}");
@@ -542,7 +551,7 @@ fn the_tries_start_over_when_the_same_trouble_comes_back_after_it_was_settled() 
             r#"{{"number":7,"state":"OPEN","mergeable":"{state}"}}"#
         ))
     };
-    let note = || item("note", vec![("alone", string(CONFLICT))]);
+    let note = || fixed(CONFLICT, " #7");
     card.set("pull", pull("CONFLICTING"));
     noticed(&mut card);
     card.push(note());
@@ -957,11 +966,13 @@ fn a_new_try_asks_about_each_pull_request_left_only_once() {
 fn a_merge_github_did_not_confirm_is_not_told_as_the_server_s() {
     let landed = r#"echo MERGED > "$DIR/state.7""#;
     let other = format!(r#"{landed}; echo {} > "$DIR/head""#, "b".repeat(40));
+    let release = format!(r#"{landed}; echo release > "$DIR/base""#);
     let found = "Pull request #7 is already merged; the server's own try was not confirmed";
     for (name, fails, then, told) in [
         ("alone-landed", "flaky", landed, &[found][..]),
         ("alone-landed-refused", "refuse", landed, &[found]),
         ("alone-landed-other", "flaky", other.as_str(), &[]),
+        ("alone-landed-release", "flaky", release.as_str(), &[]),
     ] {
         let bench = bench(name, MERGES, LOW);
         bench.folder.write(fails, then);
@@ -1094,7 +1105,7 @@ fn a_fix_that_ran_out_of_tries_asks_git_for_nothing() {
     assert!(flow.delivery.looked(flow, &bench.card()));
     flow.store.change(ID, |card| {
         for _ in 0..TRIES {
-            card.push(item("note", vec![("alone", string(CONFLICT))]));
+            card.push(fixed(CONFLICT, " #7"));
         }
     });
     bench.logs_git();
@@ -1126,12 +1137,14 @@ fn a_plan_approved_after_the_reading_still_calls_the_person_it_needs() {
 }
 
 #[test]
-fn another_pull_request_merged_at_a_commit_nobody_read_stops_the_others() {
+fn another_pull_request_merged_at_another_commit_or_base_stops_the_others() {
     let landed = r#"echo MERGED > "$DIR/state.8""#;
+    let release = format!(r#"{landed}; echo release > "$DIR/base.8""#);
     let other = format!(r#"{landed}; echo {} > "$DIR/head.8""#, "b".repeat(40));
     for (name, then, tries) in [
         ("alone-pair-landed", landed, 1),
         ("alone-pair-landed-other", other.as_str(), 0),
+        ("alone-pair-landed-release", release.as_str(), 0),
     ] {
         let bench = Bench::paired(name);
         bench.folder.write("on.method", then);
@@ -1140,6 +1153,83 @@ fn another_pull_request_merged_at_a_commit_nobody_read_stops_the_others() {
         assert_eq!(bench.merges(), tries, "{name}");
         bench.board.stop();
     }
+}
+
+#[test]
+fn a_pull_request_back_at_a_commit_that_was_refused_is_not_tried_again() {
+    let bench = bench("alone-back-refused", MERGES, LOW);
+    bench.folder.write("refuse", "");
+    bench.looks();
+    bench.rests();
+    let flow = &bench.board.flow;
+    flow.store.change(ID, |card| {
+        let mut trees = list(&card.0, "trees").to_vec();
+        if let Some(pull) = within(&mut trees[0], "pull") {
+            set(pull, "head", string("b".repeat(40)));
+        }
+        card.set("trees", Value::Array(trees));
+    });
+    flow.presses_on(ID);
+    bench.rests();
+    assert_eq!(bench.merges(), 1);
+    fs::remove_file(bench.folder.0.join("refuse")).unwrap();
+    flow.store
+        .change(ID, |card| card.push(spoken("user", "Try again")));
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 2);
+    bench.board.stop();
+}
+
+#[test]
+fn a_conflict_that_comes_while_the_checks_wait_their_turn_is_fixed_first() {
+    let bench = bench("alone-conflict-late", FIXES, HIGH);
+    let failing = r#"{"name":"unit","conclusion":"FAILURE"}"#;
+    bench.folder.write("checks", failing);
+    let flow = &bench.board.flow;
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    std::thread::scope(|scope| {
+        let turn = super::STARTING.lock().unwrap();
+        scope.spawn(|| flow.presses_on(ID));
+        std::thread::sleep(Duration::from_millis(500));
+        bench.folder.write("mergeable", "CONFLICTING");
+        assert!(flow.delivery.looked(flow, &bench.card()));
+        drop(turn);
+    });
+    assert!(bench.notes(CHECKS).is_empty());
+    bench.looks();
+    assert_eq!(bench.notes(CONFLICT).len(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn the_tries_of_one_pull_request_are_not_counted_for_another() {
+    let bench = Bench::paired("alone-pair-tries");
+    let flow = &bench.board.flow;
+    let check = |number: u8, state: &str| {
+        let check = format!(r#"{{"name":"unit","conclusion":"{state}"}}"#);
+        bench.folder.write(&format!("checks.{number}"), &check);
+    };
+    check(7, "FAILURE");
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    check(7, "PENDING");
+    check(8, "FAILURE");
+    for at in 1..=TRIES {
+        bench.looks();
+        assert_eq!(bench.notes(CHECKS).len(), at);
+        bench.settles();
+    }
+    check(8, "SUCCESS");
+    check(7, "FAILURE");
+    bench.looks();
+    let notes = bench.notes(CHECKS);
+    assert_eq!(notes.len(), TRIES + 1);
+    assert!(notes[TRIES].ends_with("try 1 of 2"), "{notes:?}");
+    bench.settles();
+    check(8, "FAILURE");
+    bench.looks();
+    assert_eq!(bench.notes(CHECKS).len(), TRIES + 2);
+    bench.board.stop();
 }
 
 #[test]
@@ -1214,7 +1304,7 @@ fn only_a_check_that_ran_and_passed_gives_the_tries_back() {
     sees("FAILURE");
     flow.store.change(ID, |card| {
         for _ in 0..TRIES {
-            card.push(item("note", vec![("alone", string(CHECKS))]));
+            card.push(fixed(CHECKS, " #7"));
         }
     });
     for state in ["STALE", "ACTION_REQUIRED", "ELSE", "SKIPPED", "NEUTRAL"] {
@@ -1369,7 +1459,7 @@ fn a_trouble_in_another_repository_gives_no_new_tries_to_the_one_that_ran_out() 
     };
     seen(&mut card, "CONFLICTING", "MERGEABLE");
     for _ in 0..TRIES {
-        card.push(item("note", vec![("alone", string(CONFLICT))]));
+        card.push(fixed(CONFLICT, "api #7"));
     }
     seen(&mut card, "CONFLICTING", "CONFLICTING");
     assert_eq!(tries(&card, CONFLICT), TRIES);

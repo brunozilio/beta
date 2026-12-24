@@ -186,7 +186,8 @@ pub(crate) fn merge(
         let seen = open.look(programs);
         let said = |name: &str| seen.as_ref().map_or("", |seen| text(seen, name));
         if said("state") == "MERGED" {
-            let same = open.head.is_empty() || said("head") == open.head;
+            let read = said("head") == open.head && said("base") == open.base;
+            let same = open.head.is_empty() || read;
             return Ok(if same { Merged::Found } else { Merged::Other });
         }
         if !passing {
