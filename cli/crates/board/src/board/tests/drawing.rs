@@ -366,16 +366,18 @@ fn picking_from(
 
 #[test]
 fn the_same_pick_again_waits_for_the_answer_being_sent() {
-    for left in [true, false] {
-        let Bench { folder: _f, board } = bench(&format!("again-{left}"));
+    let whole = [true, false].map(|left| (left, "[1,0]"));
+    let part = [true, false].map(|left| (left, "[1,null]"));
+    for (left, kept) in whole.into_iter().chain(part) {
+        let Bench { folder: _f, board } = bench(&format!("again-{left}-{}", kept.len()));
         let id = asking(&board, "sketch");
-        repick(&board, &id, "[1,0]");
+        repick(&board, &id, kept);
         let ask = asked(&board.flow.card(&id).unwrap().0, 5).unwrap();
         let item = text(&ask, "id");
         let store = &board.flow.store;
         store.edit(&id, |card| {
             assert!(card.mark(item, "answered", None));
-            card.sign(item, vec![("picks", json::parse("[1,0]").unwrap())]);
+            card.sign(item, vec![("picks", json::parse(kept).unwrap())]);
         });
         let now = board.flow.card(&id).unwrap();
         let told = std::thread::scope(|scope| {
@@ -387,7 +389,7 @@ fn the_same_pick_again_waits_for_the_answer_being_sent() {
             });
             told.join().unwrap()
         });
-        assert_eq!(told.is_ok(), left);
+        assert_eq!(told.is_ok(), left, "{kept}");
         board.stop();
     }
 }
