@@ -49,7 +49,6 @@ pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> S
     serve(Site {
         people: None,
         browsers,
-        terminals: None,
         address: "127.0.0.1:0".to_string(),
         url: None,
         door: Door::new(Arc::new(Two)),
@@ -208,8 +207,6 @@ fn while_the_server_is_about_to_update_people_only_look_and_sign_in() {
         "PUT /api/me/language",
         "POST /api/passkey/remove",
         "POST /api/leave/others",
-        "POST /api/terminal",
-        "POST /api/connect",
         "PUT /scim/v2/Users/1",
         "DELETE /api/server/updates",
     ] {

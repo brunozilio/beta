@@ -245,9 +245,6 @@ export function dialogCard(item, send) {
       case "watch":
         parts.push(head(dialog.title), body(dialog.body), ...list(dialog.choices || [], done, kept), actions(done));
         break;
-      case "code":
-        parts.push(head(dialog.title || t("Code")), h("pre.dialog-body.dialog-code", {}, String(dialog.code ?? "")), ...list(dialog.choices || [], done, kept), actions(done));
-        break;
       case "pick":
         parts.push(head(dialog.title), ...list(dialog.choices || [], done, kept), actions(done));
         break;

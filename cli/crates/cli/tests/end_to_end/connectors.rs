@@ -23,7 +23,7 @@ fn connector_adds_an_mcp_server_after_reaching_it_keeps_it_in_the_settings_and_r
     let results = played(&world, 0, &inputs);
     all_ok(&results[..4]);
     assert!(results[4].as_ref().unwrap_err().contains("no connector"));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(shown.contains("No service is connected."));
     assert!(shown.contains("Connected tracker: 1 tools: get_issue"));
     assert!(shown.contains("tracker      MCP   https://mcp.test/mcp  ready"));
@@ -83,7 +83,7 @@ fn connector_offers_the_known_services_and_connects_one_after_the_service_accept
             .contains("/tools add jira https://")
     );
     assert!(results[3].as_ref().unwrap_err().contains("401"));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(
         shown.contains("Not connected yet: jira, zephyr, confluence, figma, sonarqube, datadog.")
     );
@@ -174,7 +174,7 @@ fn the_agent_connects_an_mcp_server_itself_when_its_turn_ends_and_hears_how_it_w
     world.bench.answer(202, &[]);
     world.bench.answer(200, &[MCP_TOOLS]);
     all_ok(&played(&world, super::BYPASS, &["demo settings", "/tools"]));
-    let shown = world.sink.text();
+    let shown = world.sink.shown();
     assert!(
         shown.contains("Connected tracker: 1 tools: get_issue"),
         "{shown}"
@@ -189,7 +189,7 @@ fn the_agent_connects_an_mcp_server_itself_when_its_turn_ends_and_hears_how_it_w
 fn a_command_the_agent_asked_for_and_the_person_declined_never_runs() {
     let world = super::watched();
     all_ok(&played(&world, 0, &["demo settings"]));
-    assert!(world.sink.text().contains("declined this call"));
+    assert!(world.sink.shown().contains("declined this call"));
     let saved = world.disk.read("/home/config.json").unwrap_or_default();
     assert!(!saved.contains("tracker"));
     assert!(!told(&world).contains("→"));

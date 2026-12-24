@@ -12,11 +12,6 @@ impl Roll {
             home: home.to_path_buf(),
         }
     }
-
-    fn cut(&self, name: &str) {
-        let (home, name) = (self.home.clone(), name.to_string());
-        std::thread::spawn(move || remote::dismiss(&home, &name));
-    }
 }
 
 fn member(person: people::Person) -> Member {
@@ -35,17 +30,11 @@ impl People for Roll {
     }
 
     fn assign(&self, name: &str, role: Role) -> Result<(), String> {
-        people::assign(&self.home, name, role)?;
-        self.cut(name);
-        Ok(())
+        people::assign(&self.home, name, role)
     }
 
     fn admit(&self, name: &str, active: bool) -> Result<(), String> {
-        people::admit(&self.home, name, active)?;
-        if !active {
-            self.cut(name);
-        }
-        Ok(())
+        people::admit(&self.home, name, active)
     }
 
     fn invite(&self, name: &str, role: Role) -> Result<String, String> {

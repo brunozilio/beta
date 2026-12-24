@@ -18,9 +18,6 @@ path = "src/main.rs"
 [dependencies]
 agency = { path = "../../native/agency" }
 providers = { workspace = true }
-apple = { workspace = true }
-speech = { workspace = true }
-think = { workspace = true }
 access = { path = "../access" }
 board = { path = "../board" }
 browser = { path = "../browser" }
@@ -46,7 +43,6 @@ toolbox = { path = "../toolbox" }
 telemetry = { workspace = true }
 web = { path = "../web" }
 httpd = { path = "../httpd" }
-ui = { path = "../ui" }
 wire = { workspace = true }
 words = { path = "../words" }
 

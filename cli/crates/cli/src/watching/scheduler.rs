@@ -1,5 +1,5 @@
 use super::hooks::Relay;
-use super::run;
+use super::running::{launcher, settled};
 use crate::app::gateways::Gateways;
 use crate::app::workspace::{folders, laid};
 use builtin::project::trust;
@@ -28,20 +28,7 @@ pub struct Ports<'a> {
     pub signers: &'a [Arc<dyn Signer>],
 }
 
-pub(super) type Launch<'a> = &'a dyn Fn(&Watch, &str) -> Result<(), String>;
-
-pub(super) fn launcher(home: &str) -> impl Fn(&Watch, &str) -> Result<(), String> + use<> {
-    let (home, variable) = (home.to_string(), run());
-    move |watch: &Watch, run: &str| {
-        let pair = format!("{}/{run}", watch.name);
-        let (named, by) = (
-            remote::process::by(),
-            super::by(&watch.name).value().to_json(),
-        );
-        let given = [(variable.as_str(), pair.as_str()), (&named, &by)];
-        remote::process::session(Path::new(&home), &watch.folder, &given)
-    }
-}
+pub(super) type Launch<'a> = &'a dyn Fn(&Watch, &Run) -> Result<(), String>;
 
 pub fn start(home: &str, signers: Vec<Arc<dyn Signer>>, gateways: Arc<Gateways>) {
     let home = home.to_string();
@@ -59,6 +46,7 @@ pub fn start(home: &str, signers: Vec<Arc<dyn Signer>>, gateways: Arc<Gateways>)
         while !remote::running(Path::new(&home)) {
             thread::sleep(READY_WAIT);
         }
+        settled(&machine.files, &home, machine.clock.now_ms());
         let mut relay = Relay::default();
         loop {
             check(&ports, &home, &launch);
@@ -113,7 +101,7 @@ fn found(ports: &Ports, home: &str, watch: &Watch, name: &str) -> Result<Service
         true => {
             let folder = &watch.folder;
             format!(
-                "no connector is named {name}; {folder} is not trusted, so the settings of its repositories were left out: open it once and trust it, or connect {name} with /tools"
+                "no connector is named {name}; {folder} is not trusted, so the settings of its repositories were left out: add it to trusted_folders in config.json, or connect {name} with /tools"
             )
         }
         false => format!("no connector is named {name}; connect it with /tools"),
@@ -194,7 +182,7 @@ pub(super) fn begin(
     }
     super::by(&watch.name).note(Path::new(shelf.home), "watch start", &[("run", &run.id)]);
     let started = match watch.workflow.is_empty() {
-        true => launch(watch, &run.id),
+        true => launch(watch, &run),
         false => crate::flows::watched(shelf, watch).and_then(|()| {
             crate::flows::triggered(
                 shelf.home,
@@ -203,8 +191,10 @@ pub(super) fn begin(
             )
         }),
     };
-    if let Err(problem) = started {
-        run.error = problem;
+    let over = !watch.workflow.is_empty() || started.is_err();
+    run.error = started.err().unwrap_or_default();
+    if over {
+        run.ended_ms = now;
         let _ = shelf.keep_run(&watch.name, &run);
     }
 }

@@ -1,16 +1,24 @@
-use super::phone::{self, Started};
-use super::startup::{home, interactive, loaded, open};
-use crate::client::Ran;
+use super::startup::home;
 use crate::trail::by_hand;
 use remote::process::DAEMON;
 use std::env;
+use std::io::Write;
 use std::path::Path;
 use words::tr;
 
-const VERBS: [&str; 14] = [
-    "git", "mail", "workflow", "plugins", "access", "cloud", "on", "update", "web", "server",
-    "daemon", "sign-in", "voice", "model",
+const VERBS: [&str; 10] = [
+    "mail", "workflow", "plugins", "access", "cloud", "update", "web", "server", "daemon",
+    "sign-in",
 ];
+const VERSION: [&str; 2] = ["--version", "-V"];
+const HELP: [&str; 3] = ["--help", "-h", "help"];
+
+fn help() -> String {
+    tr!(
+        "{0} runs on a server and is used in the browser.\n\n{0} server runs it here, and {0} web opens its page.\n{0} cloud install sets up a server step by step; {0} cloud --help says what looks after it.\n{0} access list shows who may enter; {0} access password <name> changes a password.\n{0} daemon status shows what runs in the background.\n{0} plugins, {0} workflow, {0} mail and {0} sign-in are for scripts.\n{0} -p <prompt> answers once and leaves.\n{0} update brings this program to the latest version, and {0} --version names it.",
+        sys::brand::name()
+    )
+}
 
 fn named(args: &[String]) -> Option<String> {
     let asks = |word: &String| [crate::service::BUSY, crate::service::UPDATE].contains(&&**word);
@@ -56,17 +64,8 @@ fn printed(args: &[String]) -> Result<Option<Done>, String> {
 }
 
 fn chosen(args: &[String]) -> Result<(), String> {
-    if let Some(wanted) = crate::git::asked(args)? {
-        return crate::git::run(&wanted);
-    }
     if let Some(asked) = crate::mail::asked(args)? {
         return crate::mail::run(&asked);
-    }
-    if let Some(asked) = crate::voice::asked(args)? {
-        return crate::voice::run(&asked);
-    }
-    if let Some(asked) = crate::mind::asked(args)? {
-        return crate::mind::run(&asked);
     }
     if let Some(asked) = crate::flows::asked(args)? {
         return crate::flows::run(&asked);
@@ -79,12 +78,6 @@ fn chosen(args: &[String]) -> Result<(), String> {
     }
     if let Some(words) = crate::cloud::asked(args)? {
         return crate::cloud::run(&words);
-    }
-    if let Some(asked) = crate::client::asked::asked(args)? {
-        if asked != crate::client::asked::Asked::Disconnect && !interactive() {
-            return Err(tr!("this needs a terminal; run it in one").to_string());
-        }
-        return crate::client::asked::run(&home()?, asked);
     }
     if crate::updating::asked(args)? {
         return crate::updating::run();
@@ -104,14 +97,16 @@ fn chosen(args: &[String]) -> Result<(), String> {
     if let Some(asked) = crate::print::asked(args)? {
         return crate::print::run(super::plugins::added(Vec::new(), &home()?), &asked);
     }
-    match phone::started() {
-        Started::Daemon => phone::daemon(&home()?, false),
-        Started::Terminal if interactive() => match crate::client::run(&home()?)? {
-            Ran::Done => Ok(()),
-            Ran::Alone(problems) => open(loaded(problems)?, Started::Terminal),
-        },
-        started => open(loaded(Vec::new())?, started),
-    }
+    let said = match args {
+        [] => help(),
+        [word] if HELP.contains(&word.as_str()) => help(),
+        [word] if VERSION.contains(&word.as_str()) => {
+            format!("{} {}", sys::brand::name(), env!("CARGO_PKG_VERSION"))
+        }
+        [word, ..] => return Err(tr!("{} is not a command.\n\n{}", word, help())),
+    };
+    let _ = writeln!(std::io::stdout(), "{said}");
+    Ok(())
 }
 
 #[cfg(test)]

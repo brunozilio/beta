@@ -8,15 +8,13 @@ pub struct Overview {
     pub version: String,
     pub pid: u64,
     pub started: u64,
-    pub sessions: u64,
     pub working: u64,
-    pub phone: u64,
     pub pages: Vec<String>,
     pub web: String,
 }
 
 pub fn overview(home: &Path) -> Result<Overview, String> {
-    let status = control(home, "status", None)?;
+    let status = control(home, "status")?;
     let pages = status.get("pages").and_then(Value::as_array);
     let pages = pages.unwrap_or_default().iter().filter_map(Value::as_str);
     let figure = |key: &str| whole(&status, key).unwrap_or(0);
@@ -24,9 +22,7 @@ pub fn overview(home: &Path) -> Result<Overview, String> {
         version: text(&status, "version").to_string(),
         pid: figure("pid"),
         started: figure("started"),
-        sessions: figure("sessions"),
         working: figure("working"),
-        phone: figure("phone"),
         web: text(&status, "web").to_string(),
         pages: pages.map(str::to_string).collect(),
     })

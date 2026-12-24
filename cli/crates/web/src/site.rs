@@ -4,7 +4,6 @@ use crate::directory::Provisioned;
 use crate::door::Door;
 use crate::mcp::Calls;
 use crate::oauth::{self, Documents};
-use crate::terminals::Terminals;
 use crate::{pages, passkeys, wording};
 use access::{People, Permission, Principal, SignOn};
 use httpd::{Handler, Request, Responder, Server};
@@ -43,7 +42,6 @@ pub struct Site {
     pub noted: Noted,
     pub board: Option<Boarded>,
     pub people: Option<Arc<dyn People>>,
-    pub terminals: Option<Terminals>,
     pub browsers: Option<Reaching>,
     pub documents: Option<Arc<dyn Documents>>,
     pub calls: Calls,
@@ -205,10 +203,6 @@ impl Site {
             ("POST", "/api/leave") => self.leave(request, responder),
             ("POST", "/api/leave/others") => self.alone(request, responder),
             ("POST", "/api/stay") => self.stay(request, responder),
-            ("POST", "/api/connect") => self.connect(request, responder),
-            ("POST", "/api/connect/code") => self.connected(request, responder),
-            ("POST", "/api/connect/leave") => self.disconnect(request, responder),
-            ("POST", "/api/terminal" | "/api/terminal/keys") => self.terminal(request, responder),
             (_, oauth::RESOURCE) => self.mcp(request, responder),
             (_, path) if oauth::takes(path) => self.oauth(request, responder),
             (_, path) if browsers::takes(path) => self.browser(request, responder),
@@ -246,7 +240,6 @@ impl Site {
             ("name", name.unwrap_or(Value::Null)),
             ("id", id.unwrap_or(Value::Null)),
             ("brand", Value::String(sys::brand::name().to_string())),
-            ("terminals", Value::Bool(self.terminals.is_some())),
             ("sso", Value::Bool(self.sign_on.is_some())),
             ("passkey", Value::Bool(self.place(request).is_some())),
             ("board", Value::Bool(person.is_some() && self.ready())),

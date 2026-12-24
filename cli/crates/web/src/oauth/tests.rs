@@ -161,27 +161,3 @@ fn nobody_approves_from_another_page_or_without_choosing_anything() {
     assert!(approved(&server, "", (&client, "see")).starts_with("HTTP/1.1 401"));
     server.stop();
 }
-
-#[test]
-fn a_terminal_signs_in_the_same_way_and_only_from_its_own_computer() {
-    let server = site_with(Some(board()), None);
-    let (client, cookie) = (registered(&server), entered(&server, "bia"));
-    let ask = |client: &str, redirect: &str| {
-        let wanted = query(client).replace(REDIRECT, redirect);
-        let head = format!(
-            "POST /api/oauth/approve HTTP/1.1\r\nOrigin: http://localhost\r\nCookie: {cookie}"
-        );
-        let given = format!(r#"{{"query":"{wanted}&scope=terminal","scopes":"terminal"}}"#);
-        asked(&server, &head, &given)
-    };
-    let code = code(&ask(&client, REDIRECT));
-    let tokens = body(&exchange(&server, &client, (&code, VERIFIER)));
-    assert!(tokens.get("refresh_token").is_none());
-    let token = text(&tokens, "access_token");
-    let site = format!("GET /api/me HTTP/1.1\r\nCookie: entry={token}");
-    assert!(asked(&server, &site, "").contains(r#""name":"bia""#));
-    let far = r#"{"client_name":"Far","redirect_uris":["https://far.test/cb"]}"#;
-    let far = text(&body(&posted(&server, "/oauth/register", far)), "client_id");
-    assert!(ask(&far, "https%3A%2F%2Ffar.test%2Fcb").starts_with("HTTP/1.1 400"));
-    server.stop();
-}

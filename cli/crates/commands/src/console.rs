@@ -3,8 +3,6 @@ use words::tr;
 
 pub type Tab = (String, Vec<String>);
 
-pub type Aside<'a> = dyn Fn(&dyn Console, &str) -> Option<(Vec<Tab>, usize)> + Sync + 'a;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub name: String,
@@ -33,13 +31,6 @@ pub enum Seen {
     Picked(usize),
     Closed,
     Changed,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Tone {
-    Dim,
-    Bold,
-    Accent,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -90,10 +81,6 @@ pub trait Console {
 
     fn clear(&self) -> Result<(), String>;
 
-    fn replay(&self, messages: &[sdk::Message], tallies: &[(usize, String)]) -> Result<(), String>;
-
-    fn tone(&self, tone: Tone, text: &str) -> String;
-
     fn choose(&self, title: &str, body: &[&str], choices: &[&str])
     -> Result<Option<usize>, String>;
 
@@ -107,14 +94,6 @@ pub trait Console {
     ) -> Result<Option<(usize, isize)>, String>;
 
     fn watch(
-        &self,
-        title: &str,
-        body: &[&str],
-        choices: &[&str],
-        changed: &mut dyn FnMut() -> bool,
-    ) -> Result<Seen, String>;
-
-    fn offer(
         &self,
         title: &str,
         body: &[&str],
@@ -154,35 +133,15 @@ pub trait Console {
 
     fn working(&self, work: &mut dyn FnMut()) -> Result<(), String>;
 
-    fn working_beside(&self, work: &mut dyn FnMut(), _aside: &Aside) -> Result<(), String> {
-        self.working(work)
-    }
-
-    fn quietly(&self, work: &mut dyn FnMut()) -> Result<(), String> {
-        work();
-        Ok(())
-    }
-
     fn suggest(&self, next: &str) -> Result<(), String>;
 
     fn moved(&self, mode: usize) -> Result<(), String>;
-
-    fn code(
-        &self,
-        code: &str,
-        choices: &[&str],
-        changed: &mut dyn FnMut() -> bool,
-    ) -> Result<Seen, String>;
 
     fn edit(&self, path: &str) -> Result<String, String> {
         Err(tr!(
             "this screen cannot open an editor; open {} by hand",
             path
         ))
-    }
-
-    fn copy(&self, _text: &str) -> Result<(), String> {
-        Err(tr!("this screen cannot copy; select the text instead").to_string())
     }
 
     fn note(&self, _did: &str, _fields: &[(&str, &str)]) {}

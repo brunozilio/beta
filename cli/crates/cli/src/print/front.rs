@@ -144,7 +144,7 @@ impl<W: Write + Send> Printer<W> {
         let mut printed = self.held();
         self.flush(&mut printed);
         let line = match self.format {
-            Format::Text if self.terminal => ui::safe::text(answer.trim_end()),
+            Format::Text if self.terminal => toolbox::ansi::harmless(answer.trim_end()),
             Format::Text => answer.trim_end().to_string(),
             Format::Jsonl => result.to_json(),
         };

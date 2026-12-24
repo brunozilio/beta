@@ -1,5 +1,4 @@
 use crate::app::App;
-use crate::console::Tone;
 use crate::side::{Insight, Insights};
 use harness::{Outcome, Session};
 use sdk::ports::Clock;
@@ -19,7 +18,6 @@ impl<'a> App<'a> {
 
     pub(crate) fn once(&mut self, text: &str, extra: Option<&str>) -> Result<bool, String> {
         let interactive = self.interactive;
-        let headless = self.remote.headless();
         let mut later = Later::default();
         let (mut finished, mut first) = (false, false);
         let mut tally = None;
@@ -40,14 +38,10 @@ impl<'a> App<'a> {
             tally = said;
             cancelled = outcome.cancelled;
             finished = interactive && !outcome.cancelled;
-            if !finished && headless && first {
-                let _ = crate::side::name(session, &saved, &host.root);
-            }
             Ok(outcome)
         })?;
         self.tally(tally.as_deref())?;
         if finished {
-            crate::views::lsp::offer(self)?;
             let mut insights = std::mem::take(&mut self.insights);
             let shelled = self.shelled.untold();
             let ran = self.run(|session| {
@@ -89,24 +83,9 @@ impl<'a> App<'a> {
         self.console.brief(said)
     }
 
-    pub fn wake(&mut self) -> Result<(), String> {
-        let mut tally = None;
-        let clock = self.host.clock;
-        self.run(|session| {
-            let woken = |session: &mut Session| session.wake(builtin::prompts::WOKEN);
-            let (outcome, said) = timed(session, clock, woken)?;
-            tally = said;
-            Ok(outcome)
-        })?;
-        self.tally(tally.as_deref())
-    }
-
     fn tally(&self, line: Option<&str>) -> Result<(), String> {
         match line.filter(|_| self.interactive) {
-            Some(line) => {
-                let said = self.console.tone(Tone::Dim, line);
-                self.console.print(&format!("  {said}"))
-            }
+            Some(line) => self.console.print(&format!("  {line}")),
             None => Ok(()),
         }
     }
@@ -121,17 +100,9 @@ impl<'a> App<'a> {
         work: impl FnOnce(&mut Session<'a>) -> Result<Outcome, Refusal>,
     ) -> Result<(), String> {
         let (console, session) = (self.console, &mut self.session);
-        let glance = session.glance();
         let mut work = Some(work);
         let mut result = None;
-        self.remote.busy(true);
-        let seen = (&glance, &self.mode, self.host.home.as_str());
-        let worked = crate::app::busy(console, seen, &mut || {
-            result = work.take().map(|work| work(session));
-        });
-        self.remote.busy(false);
-        self.remote.status(crate::views::remote::status(self));
-        worked?;
+        console.working(&mut || result = work.take().map(|work| work(session)))?;
         match result {
             Some(Ok(outcome)) if outcome.cancelled => self
                 .console

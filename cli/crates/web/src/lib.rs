@@ -1,6 +1,5 @@
 mod board;
 mod browsers;
-mod connecting;
 mod directory;
 mod door;
 mod entering;
@@ -14,7 +13,6 @@ mod ranged;
 mod sign_on;
 mod site;
 mod speaking;
-mod terminals;
 mod wording;
 
 pub use board::{Allowance, Answer, Asked, Board, Boarded, Events, Heard};
@@ -24,4 +22,3 @@ pub use door::{Door, Standing};
 pub use mcp::Calls;
 pub use oauth::Documents;
 pub use site::{Noted, Site, serve};
-pub use terminals::{Reach, Reached, Terminals};
