@@ -193,30 +193,22 @@ impl Lanes {
 }
 
 impl Held {
-    fn opens(&self) -> bool {
-        !self.closed && !self.full && !self.pausing()
+    fn opens(&self, lane: &str) -> bool {
+        !self.closed && !self.full && !self.pausing(lane)
     }
 
     fn room(&self, card: &Card, lane: &str, (cards, places): (&[Card], &[Place])) -> Option<Place> {
         let load = load(cards, lane, card.id());
         let plans = lane == PLAN;
         let limit = self.limits.of(lane).filter(|_| plans);
-        if !self.opens() || limit.is_some_and(|limit| load.working >= limit) {
+        if !self.opens(lane) || limit.is_some_and(|limit| load.working >= limit) {
             return None;
         }
         picked(card, places, (&busy(cards, card.id()), !plans))
     }
 
-    fn pausing(&self) -> bool {
-        self.paused || self.limits.paused
-    }
-
-    fn paused_by(&self) -> &'static str {
-        match (self.paused, self.limits.paused) {
-            (true, _) => "update",
-            (_, true) => "hand",
-            _ => "",
-        }
+    fn pausing(&self, lane: &str) -> bool {
+        self.paused || self.limits.paused(lane)
     }
 }
 

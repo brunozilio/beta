@@ -32,7 +32,7 @@ impl Flow {
                 let standing = Standing {
                     place,
                     full: held.full,
-                    paused: held.pausing(),
+                    paused: held.pausing(lane),
                 };
                 if standing != before {
                     self.store
@@ -53,11 +53,13 @@ impl Flow {
             let told = vec![
                 ("limit", held.limits.value(lane)),
                 ("busy", figure(load.working as u64)),
+                (PAUSED, Value::Bool(held.limits.paused(lane))),
             ];
             (lane, object(told))
         };
         let mut told: Vec<(&str, Value)> = loads.map(each).collect();
-        told.push((PAUSED, string(held.paused_by())));
+        let by = if held.paused { "update" } else { "" };
+        told.push((PAUSED, string(by)));
         told.push(("workers", self.crew_told(held.limits.of(BUILD))));
         object(told)
     }

@@ -64,8 +64,13 @@ export function busySaid({ limit = null, busy = 0 }) {
   return over === 1 ? t("{} now, back to {} once one finishes", busy, limit) : t("{} now, back to {} once some finish", busy, limit);
 }
 
-export function pausedSaid(lanes) {
-  return { hand: t("Queue paused"), update: t("Queue paused by the update") }[lanes?.paused] || t("In the queue");
+export function pausedIn(lanes, lane) {
+  if (lanes?.paused === "update") return "update";
+  return lanes?.[lane]?.paused ? "hand" : "";
+}
+
+export function pausedSaid(lanes, lane) {
+  return { hand: t("Queue paused"), update: t("Queue paused by the update") }[pausedIn(lanes, lane)] || t("In the queue");
 }
 
 export function lined(cards) {
