@@ -116,7 +116,7 @@ pub fn all(cards: &[Card], (now, low): (u64, bool)) -> Vec<Seen> {
     };
     let mut seen: Vec<Seen> = open.flat_map(each).collect();
     seen.extend(costly(cards));
-    seen.extend(failing::shared(cards));
+    seen.extend(failing::shared(cards, now));
     seen.extend(low.then(|| Seen {
         signal: "disk",
         subject: "server".to_string(),

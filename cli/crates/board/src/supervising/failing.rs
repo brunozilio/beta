@@ -1,15 +1,17 @@
 use super::signals::Seen;
 use crate::card::Card;
-use crate::value::{list, text};
+use crate::value::{list, text, whole};
 use json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 const TASKS: usize = 2;
 const NAME: usize = 200;
+const RECENT: i64 = 12 * 60 * 60 * 1000;
 
-fn failed(item: &Value) -> bool {
+fn failed(item: &Value, now: u64) -> bool {
+    let recent = whole(item, "at").is_some_and(|at| at >= now as i64 - RECENT);
     let tests = item.get("tests").and_then(|tests| tests.get("ok"));
-    tests == Some(&Value::Bool(false))
+    recent && tests == Some(&Value::Bool(false))
 }
 
 fn named(line: &str) -> Option<&str> {
@@ -19,10 +21,12 @@ fn named(line: &str) -> Option<&str> {
     plain.then_some(name)
 }
 
-pub fn shared(cards: &[Card]) -> Vec<Seen> {
+pub fn shared(cards: &[Card], now: u64) -> Vec<Seen> {
     let mut all: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
     for card in cards.iter().filter(|card| !card.is("column", "done")) {
-        let items = list(&card.0, "items").iter().filter(|item| failed(item));
+        let items = list(&card.0, "items")
+            .iter()
+            .filter(|item| failed(item, now));
         for name in items.flat_map(|item| text(item, "output").lines().filter_map(named)) {
             all.entry(name).or_default().insert(card.text("title"));
         }

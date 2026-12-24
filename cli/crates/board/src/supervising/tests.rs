@@ -105,7 +105,7 @@ fn a_cost_is_high_only_against_enough_other_tasks() {
 fn a_test_that_fails_in_two_tasks_is_seen_once_and_words_that_look_like_one_are_not() {
     let with = |title: &str, output: &str, ok: bool| {
         card(&format!(
-            r#"{{"state":"idle","column":"working","title":"{title}","items":[{{"kind":"tool","output":"{output}","tests":{{"ok":{ok}}}}}]}}"#
+            r#"{{"state":"idle","column":"working","title":"{title}","items":[{{"kind":"tool","at":6000000,"output":"{output}","tests":{{"ok":{ok}}}}}]}}"#
         ))
     };
     let line = "running 2\\ntest a::b ... FAILED\\ntest a::c ... ok";
@@ -117,6 +117,13 @@ fn a_test_that_fails_in_two_tasks_is_seen_once_and_words_that_look_like_one_are_
     assert!(seen(&[with("One", line, false), with("Two", line, true)]).is_empty());
     let words = "test run this command now ... FAILED";
     assert!(seen(&[with("One", words, false), with("Two", words, false)]).is_empty());
+    let old = |title: &str| {
+        let mut old = with(title, line, false);
+        old.items_with(|items| crate::value::set(&mut items[0], "at", crate::value::figure(1)));
+        old
+    };
+    let day = 24 * 60 * 60 * 1000;
+    assert!(all(&[old("One"), old("Two")], (day, false)).is_empty());
 }
 
 #[test]
@@ -130,31 +137,40 @@ fn a_delivered_task_is_left_alone_and_a_short_disk_is_the_server_s() {
     );
 }
 
+const LATER: u64 = 11 * 60 * 1000;
+
 #[test]
-fn a_finding_is_kept_once_solved_when_it_goes_and_opened_again_when_it_returns() {
+fn a_finding_is_kept_once_solved_when_it_stays_away_and_opened_again_when_it_returns() {
     let first = merged(Vec::new(), &[one("failure", "x"), one("cost", "y")], 1);
     assert_eq!(first.len(), 2);
-    let same = merged(first, &[one("failure", "z")], 2);
+    let same = merged(first, &[one("failure", "z")], LATER);
     assert_eq!(same.len(), 2);
     assert_eq!(
         (text(&same[0], "state"), text(&same[0], "evidence")),
         (OPEN, "z")
     );
-    assert_eq!(
-        (whole(&same[0], "first"), whole(&same[0], "last")),
-        (Some(1), Some(2))
-    );
+    let times = (whole(&same[0], "first"), whole(&same[0], "last"));
+    assert_eq!(times, (Some(1), Some(LATER as i64)));
     assert_eq!(whole(&same[0], "times"), Some(1));
     assert_eq!(
         (text(&same[1], "signal"), text(&same[1], "state")),
         ("cost", SOLVED)
     );
-    let back = merged(same, &[one("cost", "w")], 3);
+    let back = merged(same, &[one("cost", "w")], 2 * LATER);
     assert_eq!(
         (text(&back[0], "signal"), whole(&back[0], "times")),
         ("cost", Some(2))
     );
     assert_eq!(text(&back[1], "state"), SOLVED);
+}
+
+#[test]
+fn a_finding_missed_by_one_look_is_still_open_and_never_counted_twice() {
+    let first = merged(Vec::new(), &[one("conflict", "x")], 1);
+    let missed = merged(first, &[], 5 * 60 * 1000);
+    assert_eq!(text(&missed[0], "state"), OPEN);
+    let back = merged(missed, &[one("conflict", "x")], LATER);
+    assert_eq!(whole(&back[0], "times"), Some(1));
 }
 
 #[test]

@@ -17,6 +17,7 @@ const FINDINGS: &str = "findings";
 const OPEN: &str = "open";
 const SOLVED: &str = "solved";
 const EVERY: u64 = 5 * 60 * 1000;
+const AWAY: u64 = 2 * EVERY;
 const MOST: usize = 300;
 
 pub struct Supervising {
@@ -50,12 +51,18 @@ fn again(found: &mut Value, seen: &Seen, now: u64) {
     set(found, "last", figure(now));
 }
 
+fn away(found: &Value, now: u64) -> bool {
+    let last = whole(found, "last").unwrap_or(0).unsigned_abs();
+    now.saturating_sub(last) >= AWAY
+}
+
 fn merged(mut held: Vec<Value>, seen: &[Seen], now: u64) -> Vec<Value> {
     for each in &mut held {
         let key = text(each, "key").to_string();
         match seen.iter().find(|seen| seen.key() == key) {
             Some(seen) => again(each, seen, now),
-            None => set(each, "state", string(SOLVED)),
+            None if away(each, now) => set(each, "state", string(SOLVED)),
+            None => {}
         }
     }
     let fresh = |seen: &&Seen| !held.iter().any(|each| text(each, "key") == seen.key());
