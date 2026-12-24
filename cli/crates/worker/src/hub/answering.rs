@@ -10,6 +10,7 @@ const WAIT: Duration = Duration::from_secs(10);
 const LOOK: Duration = Duration::from_secs(1);
 const PIECE: usize = 2 * 1024 * 1024;
 const NAME: usize = 60;
+const LACKS: usize = 200;
 
 pub type Answer = (u16, Value);
 
@@ -23,6 +24,12 @@ fn over() -> Answer {
 
 fn done() -> Answer {
     (200, object(Vec::new()))
+}
+
+fn lacks(body: &Value) -> String {
+    let lacks = text(body, "lacks");
+    let lacks = lacks.chars().filter(|each| !each.is_control());
+    lacks.take(LACKS).collect()
 }
 
 fn named(body: &Value) -> String {
@@ -57,6 +64,7 @@ impl Hub {
             memory: number(asked, "memory"),
             processor: number(asked, "processor").min(100),
             used: number(asked, "used"),
+            lacks: lacks(asked),
         };
         if !plain(&id) || !plain(&boot) {
             return false;
@@ -167,6 +175,10 @@ impl Hub {
         }
         if let Some(run) = held.runs.get_mut(&id) {
             run.end = run.end.or(Some(End::Status(status.unwrap_or(-1.0) as i32)));
+            let worker = run.worker.clone();
+            if let Some(link) = held.links.get_mut(&worker) {
+                link.seen.lacks = lacks(asked);
+            }
         }
         self.wake();
         done()

@@ -12,6 +12,7 @@ mod gauge;
 mod houses;
 mod line;
 mod running;
+mod stock;
 
 pub use houses::runtime;
 pub use line::Access;
@@ -102,6 +103,7 @@ impl Worker {
                 ("processor", figure(processor)),
                 ("used", figure(used)),
                 ("heard", figure(heard)),
+                ("lacks", string(&houses.stock.lacking())),
             ]);
             match line.ask("next", &asked) {
                 Ok(told) => {

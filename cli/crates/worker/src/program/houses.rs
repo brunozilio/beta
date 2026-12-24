@@ -1,3 +1,4 @@
+use super::stock::Stock;
 use crate::scripts::STATE;
 use crate::spec::Spec;
 use encoding::sha256::sha256_hex;
@@ -32,6 +33,7 @@ pub struct Houses {
     cores: u64,
     held: Arc<Mutex<Held>>,
     making: Mutex<()>,
+    pub stock: Stock,
 }
 
 pub struct Busy(Arc<Mutex<Held>>, String);
@@ -128,6 +130,7 @@ impl Houses {
             cores: cores.parse().unwrap_or(1),
             held: Arc::default(),
             making: Mutex::new(()),
+            stock: Stock::of(runtime),
         };
         houses.leave();
         Ok(houses)
@@ -186,6 +189,7 @@ impl Houses {
         if let Some(name) = self.standing(spec, &made) {
             return Ok(name);
         }
+        self.stock.takes(&spec.image)?;
         let _one = self.making.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(name) = self.standing(spec, &made) {
             return Ok(name);

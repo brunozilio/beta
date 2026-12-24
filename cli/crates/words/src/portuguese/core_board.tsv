@@ -307,6 +307,7 @@ Running on {}	Rodando em {}
 {} did not come back; running on {}	{} não voltou; rodando em {}
 Lost the connection to {}; waiting for it	Perdeu a conexão com {}; esperando voltar
 {} is back	{} voltou
+{} does not have the image the commands run in	{} não tem a imagem em que os comandos rodam
 cannot move the task: {}	não deu para mover a tarefa: {}
 choose a limit from 1 to {}	escolha um limite de 1 a {}
 that worker is no longer connected	esse trabalhador não está mais conectado
