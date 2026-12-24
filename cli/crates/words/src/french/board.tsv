@@ -1142,3 +1142,30 @@ Who used it	Qui l'a utilisé
 Usage limit	Limite d'utilisation
 per month	par mois
 Nobody	Personne
+Dashboard	Tableau de bord
+Now	Maintenant
+Results	Résultats
+Shipped today	Livré aujourd'hui
+Shipped|many	Livrées
+Cycle time	Temps de cycle
+Back to Build	Retours en Construction
+Cost per delivery	Coût par livraison
+In progress	En cours
+Median {}	Médiane {}
+Failed in {}	Échec en {}
+Same as before	Comme avant
+{1} point	{1} point
+{1} points	{1} points
+{1} than the day before	{1} par rapport à la veille
+{1} than the {0} days before	{1} par rapport aux {0} jours précédents
+{} failed|one	{} en échec
+{} failed|many	{} en échec
+{} idle	{} à l'arrêt
+{} idle|many	{} à l'arrêt
+{} queued	{} dans la file
+{} queued|many	{} dans la file
+{} waiting	{} en attente
+{} waiting|many	{} en attente
+{} working	{} en cours
+{} working|many	{} en cours
+{} yesterday	{} hier

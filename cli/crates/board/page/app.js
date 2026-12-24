@@ -1,5 +1,6 @@
 import { h, replace, toast } from "./dom.js";
 import { mountBoard } from "./board.js";
+import { mountDashboard } from "./dashboard.js";
 import { mountInbox } from "./inbox.js";
 import { readTask, taskHash } from "./address.js";
 import { mountTask, watchNewTab } from "./taskpane.js";
@@ -141,8 +142,11 @@ const ROUTES = [
   { name: "projects", hash: (view) => `#/projects${view.id ? `/${view.id}` : ""}`, read: (hash) => hash.match(/^#\/projects(?:\/([0-9a-f-]{36}|new))?/)?.slice(1, 2), mount: mountSquads },
   { name: "settings", hash: settingsHash, read: readSettings, mount: mountSettings },
   { name: "inbox", hash: () => "#/inbox", read: (hash) => hash.match(/^#\/inbox()$/)?.slice(1, 2), mount: (main) => mountInbox(main) },
+  { name: "dashboard", hash: () => "#/dashboard", read: (hash) => hash.match(/^#\/dashboard()(?:\?|$)/)?.slice(1, 2), mount: (main) => mountDashboard(main) },
   { name: "board", hash: () => "#/", read: () => [""], mount: (main) => mountBoard(main) },
 ];
+
+const UNDOCKED = ["settings", "dashboard"];
 
 const routeOf = (view) => ROUTES.find((route) => route.name === view.name) || ROUTES[ROUTES.length - 1];
 
@@ -207,7 +211,7 @@ export function toggleTheme() {
 }
 
 export function newTask() {
-  if (["card", "settings"].includes(state.view.name)) open({ name: "board" });
+  if (["card", ...UNDOCKED].includes(state.view.name)) open({ name: "board" });
   focusDock(true);
 }
 
@@ -289,6 +293,11 @@ function paint(force) {
     if (location.hash !== hash) history.replaceState(history.state, "", hash);
     if (!kept) return paint(true);
   }
+  if (state.view.name === "dashboard" && !state.may.manage) {
+    state.view = { name: "board" };
+    history.replaceState(history.state, "", routeOf(state.view).hash(state.view));
+    return paint(true);
+  }
   const facing = card(state.view.name === "card" ? state.view.id : state.view.task);
   document.documentElement.classList.toggle("reads-only", !mayOn(facing).approve);
   shell.side.update();
@@ -307,7 +316,7 @@ function paint(force) {
   }
   mounted.update();
   follow();
-  if (state.view.name === "settings") hideDock(shell.main.parentNode);
+  if (UNDOCKED.includes(state.view.name)) hideDock(shell.main.parentNode);
   else mountDock(shell.main.parentNode, mounted.foot);
   const panel = consolePanel();
   if (panel && panel.parentNode !== document.body) document.body.append(panel);
@@ -432,7 +441,7 @@ let chorded = 0;
 function allowed(wanted) {
   if (wanted === "compose") return state.may.drive;
   if (wanted === "write") return state.may.drive && WRITES.includes(state.view.name);
-  if (wanted === "go:projects") return state.may.manage;
+  if (["go:projects", "go:dashboard"].includes(wanted)) return state.may.manage;
   if (wanted === "go:settings") return state.may.drive;
   if (wanted.startsWith("task:")) return state.view.name === "card";
   return true;

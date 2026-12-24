@@ -1142,3 +1142,30 @@ Who used it	Wer es verbraucht hat
 Usage limit	Nutzungslimit
 per month	pro Monat
 Nobody	Niemand
+Dashboard	Dashboard
+Now	Jetzt
+Results	Ergebnisse
+Shipped today	Heute ausgeliefert
+Shipped|many	Ausgeliefert
+Cycle time	Durchlaufzeit
+Back to Build	Zurück in Umsetzung
+Cost per delivery	Kosten pro Lieferung
+In progress	In Arbeit
+Median {}	Median {}
+Failed in {}	Fehlgeschlagen in {}
+Same as before	Wie zuvor
+{1} point	{1} Punkt
+{1} points	{1} Punkte
+{1} than the day before	{1} gegenüber dem Vortag
+{1} than the {0} days before	{1} gegenüber den {0} Tagen davor
+{} failed|one	{} fehlgeschlagen
+{} failed|many	{} fehlgeschlagen
+{} idle	{} ruht
+{} idle|many	{} ruhen
+{} queued	{} in der Warteschlange
+{} queued|many	{} in der Warteschlange
+{} waiting	{} wartet
+{} waiting|many	{} warten
+{} working	{} arbeitet
+{} working|many	{} arbeiten
+{} yesterday	{} gestern
