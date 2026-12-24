@@ -53,6 +53,7 @@ fn a_drawing_with_nothing_open_or_with_a_script_is_never_shown() {
 }
 
 #[test]
-fn it_reads_only_and_belongs_to_the_main_agent() {
+fn it_reads_only_belongs_to_the_main_agent_and_draws_one_screen_at_a_time() {
     assert!(DrawScreen.read_only() && DrawScreen.main_only());
+    assert!(DrawScreen.one_at_a_time());
 }

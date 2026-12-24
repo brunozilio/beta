@@ -80,6 +80,10 @@ impl Tool for DrawScreen {
         true
     }
 
+    fn one_at_a_time(&self) -> bool {
+        true
+    }
+
     fn main_only(&self) -> bool {
         true
     }
