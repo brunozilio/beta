@@ -32,13 +32,13 @@ type Chosen = Option<(Picked, Option<Value>)>;
 fn chose(card: &mut Card, item: &Value, chosen: (usize, usize)) -> Result<Chosen, String> {
     let id = text(item, "id");
     let picked = on(card, id, |item| pick(item, chosen)).ok_or(GONE)??;
-    if !picked.complete {
-        return Ok(None);
-    }
-    let ask = asking(card, item);
+    let ask = asking(card, item).filter(|_| picked.complete);
     if !picked.changed {
         let ask = ask.or_else(|| leaving(card, item)).cloned();
         return Ok(ask.map(|ask| (picked, Some(ask))));
+    }
+    if !picked.complete {
+        return Ok(None);
     }
     let early = ask.is_none() && picked.runs && unasked(card.items(), id);
     Ok((!early).then(|| (picked, ask.cloned())))
@@ -60,10 +60,13 @@ impl Flow {
     pub(crate) fn confirmed(&self, id: &str, ask: &Value, chosen: (usize, usize)) -> bool {
         let until = Instant::now() + PATIENCE;
         loop {
-            let told = self.card(id).map(|card| carried(&card, ask, chosen));
+            let told = self.store.look(|cards| {
+                let card = cards.iter().find(|card| card.id() == id)?;
+                Some(carried(card, ask, chosen))
+            });
             match told {
-                Ok(Some(told)) => return told,
-                Ok(None) if Instant::now() < until => thread::sleep(PAUSE),
+                Some(Some(told)) => return told,
+                Some(None) if Instant::now() < until => thread::sleep(PAUSE),
                 _ => return false,
             }
         }
