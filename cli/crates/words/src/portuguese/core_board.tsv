@@ -160,6 +160,8 @@ Fixing the failing checks on its own, try {} of {}	Corrigindo sozinho os checks 
 Resolving the conflict on its own, try {} of {}, risk {}	Resolvendo o conflito sozinho, tentativa {} de {}, risco {}
 Fixing the failing checks on its own, try {} of {}, risk {}	Corrigindo sozinho os checks que falharam, tentativa {} de {}, risco {}
 The merge waits for you, it failed on its own: {}	O merge espera você, porque o automático falhou: {}
+The fix did not begin: a person stopped it	A correção não começou: uma pessoa a parou
+The fix did not begin: a person wrote first	A correção não começou: uma pessoa escreveu antes
 The fix did not begin: GitHub did not answer	A correção não começou: o GitHub não respondeu
 The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile	A correção saiu da fila: o squad a desligou, ou o pull request ou a branch dele mudou enquanto isso
 GitHub took pull request #{} to merge, but did not confirm it yet	O GitHub aceitou o merge do pull request #{}, mas ainda não o confirmou

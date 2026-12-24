@@ -1,16 +1,22 @@
 use super::{ALONE, OFF, PULL, TRIED, noted, stale, waiting, wanted};
+use crate::acts::FIX;
 use crate::begins::Work;
 use crate::card::Card;
-use crate::fixing::{lapsed, waits_alone};
+use crate::fixing::{begins as begins_now, has_begun, lapsed, waits_alone};
 use crate::flow::Flow;
+use crate::lanes::waits;
+use crate::queue::HELD;
 use crate::rework::unwaited;
-use crate::starting::begun;
+use crate::risk;
+use crate::starting::{begun, starting};
 use crate::trouble::since;
-use crate::value::{list, set, string, text};
+use crate::value::{holds, list, set, string, text};
 use json::Value;
 
 const SEEN: &str = "seen";
 const SILENT: &str = "The fix did not begin: GitHub did not answer";
+const STOPPED: &str = "The fix did not begin: a person stopped it";
+const WRITTEN: &str = "The fix did not begin: a person wrote first";
 const LAPSED: &str = "The fix left the queue: the squad turned it off, or the pull request or its branch changed meanwhile";
 
 fn noted_for(item: &Value, what: &str) -> bool {
@@ -75,6 +81,30 @@ impl Flow {
         self.delivery.following.soon(card.id());
     }
 
+    pub(crate) fn gives_way(&self, card: &mut Card) -> bool {
+        let work = waits(card).or_else(|| starting(card)).map(Work::read);
+        let Some(work) = work.filter(|_| !has_begun(card)) else {
+            return false;
+        };
+        let Some(what) = waits_alone(card, &work) else {
+            return false;
+        };
+        self.leaves(card, &work, (what, WRITTEN));
+        begun(card);
+        true
+    }
+
+    pub(crate) fn fix_begun(&self, id: &str, work: &Work) -> Option<(&'static str, String)> {
+        let card = self.store.get(id)?;
+        waits_alone(&card, work).map(|what| (what, risk::told(&card).to_string()))
+    }
+
+    pub(crate) fn tells_fix(&self, id: &str, (what, line): (&str, &str)) {
+        let fields = [("what", what), ("risk", line)];
+        let known = if line.is_empty() { 1 } else { 2 };
+        self.did(id, FIX, &fields[..known]);
+    }
+
     pub(crate) fn lapses_late(&self, id: &str, work: &Work) -> bool {
         let card = self.store.get(id);
         let Some(card) = card.filter(|card| waits_alone(card, work).is_some()) else {
@@ -87,10 +117,16 @@ impl Flow {
             let Some(what) = waits_alone(card, work) else {
                 return true;
             };
-            if read && !moved && self.still_mends(card, what) {
+            let stopped = holds(card.0.get(HELD));
+            if !stopped && read && !moved && self.still_mends(card, what) {
+                begins_now(card);
                 return false;
             }
-            let why = if read { LAPSED } else { SILENT };
+            let why = match (stopped, read) {
+                (true, _) => STOPPED,
+                (_, true) => LAPSED,
+                (_, false) => SILENT,
+            };
             self.leaves(card, work, (what, why));
             begun(card);
             unwaited(card);

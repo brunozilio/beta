@@ -1,4 +1,3 @@
-use crate::acts::FIX;
 use crate::card::{Card, item};
 use crate::fixing::{self, trouble};
 use crate::flow::Flow;
@@ -216,15 +215,13 @@ impl Flow {
             return;
         };
         let seen = waiting(&seen);
-        let mut line = String::new();
-        let begun = self.fixes_alone(id, what, |card| {
+        self.fixes_alone(id, what, |card| {
             let next = tries(card, what) + 1;
             let moved = waiting(card) != seen;
             if moved || self.autonomy(card) == OFF || !rests(card) || !mends(card, what) {
                 return false;
             }
-            line = risk::told(card).to_string();
-            let words = match (what, line.as_str()) {
+            let words = match (what, risk::told(card)) {
                 (CONFLICT, "") => {
                     format!("Resolving the conflict on its own, try {next} of {TRIES}")
                 }
@@ -241,11 +238,6 @@ impl Flow {
             lapsing::begins(card, (&words, what));
             true
         });
-        if begun {
-            let fields = [("what", what), ("risk", line.as_str())];
-            let known = if line.is_empty() { 1 } else { 2 };
-            self.did(id, FIX, &fields[..known]);
-        }
     }
 }
 

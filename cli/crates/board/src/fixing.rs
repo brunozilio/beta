@@ -13,11 +13,12 @@ use crate::starting;
 use crate::syncing;
 use crate::tasks::{path_of, trees_of};
 use crate::trouble::{CHECKS, CONFLICT, conflicting, failing, open, target};
-use crate::value::{figure, holds, list, object, string, text};
+use crate::value::{figure, holds, list, object, set, string, text, within};
 use json::Value;
 
 pub const FIXING: &str = "fixing";
 const ALONE: &str = "alone";
+const BEGUN: &str = "begun";
 pub const RESOLVE: &str = "Resolve the conflict with the base branch";
 pub const REPAIR: &str = "Fix the failing checks";
 
@@ -94,6 +95,17 @@ pub fn waits_alone(card: &Card, work: &Work) -> Option<&'static str> {
     (own && alone(card)).then_some(what)
 }
 
+pub fn has_begun(card: &Card) -> bool {
+    let fixing = card.0.get(FIXING);
+    fixing.is_some_and(|fixing| holds(fixing.get(BEGUN)))
+}
+
+pub fn begins(card: &mut Card) {
+    if let Some(fixing) = within(&mut card.0, FIXING) {
+        set(fixing, BEGUN, Value::Bool(true));
+    }
+}
+
 pub fn lapsed(card: &mut Card, work: &Work) {
     let before = request(card, &work.text).map_or("", |(before, _)| before);
     card.set(FIXING, Value::Null);
@@ -165,14 +177,9 @@ impl Flow {
         })
     }
 
-    pub(crate) fn fixes_alone(
-        &self,
-        id: &str,
-        what: &str,
-        may: impl FnOnce(&mut Card) -> bool,
-    ) -> bool {
+    pub(crate) fn fixes_alone(&self, id: &str, what: &str, may: impl FnOnce(&mut Card) -> bool) {
         let Some((bad, words)) = known(what) else {
-            return false;
+            return;
         };
         let begun = self.store.change(id, |card| {
             let begun = needed(card, bad) && !active(card) && may(card);
@@ -181,11 +188,9 @@ impl Flow {
             }
             begun.then(|| card.text("effort").to_string())
         });
-        let Some(effort) = begun.flatten() else {
-            return false;
-        };
-        self.speak(id, (words, Vec::new()), (&effort, None), 0);
-        true
+        if let Some(effort) = begun.flatten() {
+            self.speak(id, (words, Vec::new()), (&effort, None), 0);
+        }
     }
 }
 

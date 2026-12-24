@@ -210,6 +210,7 @@ impl Flow {
         if self.lapses_late(id, &work) {
             return Ok(());
         }
+        let fix = self.fix_begun(id, &work);
         let Work {
             text: words,
             images,
@@ -253,6 +254,9 @@ impl Flow {
         };
         let told = following(&card, (&words, &standing), project.as_ref());
         self.turn(id, informed(&card, told) + &drawn, &images)?;
+        if let Some((what, line)) = fix {
+            self.tells_fix(id, (what, &line));
+        }
         self.heeded(id);
         Ok(())
     }

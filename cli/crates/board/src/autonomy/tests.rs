@@ -1,6 +1,6 @@
 use super::{FIXES, MERGES, OFF, TRIES, level, merges, passes, tries};
 use crate::card::{Card, item, spoken};
-use crate::lanes::tests::{crowded, emptied};
+use crate::lanes::tests::{crowded, emptied, on};
 use crate::opinion::print;
 use crate::projects::Project;
 use crate::queue::Waiting;
@@ -574,6 +574,7 @@ fn a_merge_github_refuses_is_told_and_left_to_the_person() {
 #[test]
 fn a_conflict_is_handed_to_the_agent_and_after_two_tries_to_the_person() {
     let bench = bench("alone-conflict", FIXES, HIGH);
+    bench.follows_origin("tree", 0);
     bench.folder.write("mergeable", "CONFLICTING");
     let store = &bench.board.flow.store;
     for at in 1..=TRIES + 1 {
@@ -590,6 +591,18 @@ fn a_conflict_is_handed_to_the_agent_and_after_two_tries_to_the_person() {
     store.change(ID, |card| card.push(spoken("user", "Try again")));
     assert_eq!(tries(&bench.card(), CONFLICT), 0);
     assert_eq!(bench.merges(), 0);
+    bench.board.stop();
+}
+
+#[test]
+fn a_fix_whose_turn_could_not_begin_is_not_told_as_an_act() {
+    let bench = bench("alone-unbegun", FIXES, HIGH);
+    bench.folder.write("mergeable", "CONFLICTING");
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.notes(CONFLICT).len(), 1);
+    assert!(bench.card().is("state", "failed"));
+    assert!(bench.acts("task fix").is_empty());
     bench.board.stop();
 }
 
@@ -636,6 +649,7 @@ fn at_most_two_fixes_run_by_themselves_at_the_same_time() {
         ["Fixing the failing checks on its own, try 1 of 2, risk C1 I1 R2 K1 = 5, guided"]
     );
     let act = format!("server task fix task={ID} what=checks risk=C1 I1 R2 K1 = 5, guided");
+    bench.rests();
     assert_eq!(bench.acts("task fix"), [act]);
     bench.settles();
     store.change(ID, |card| card.set("opinion", Value::Null));
@@ -1459,6 +1473,7 @@ fn a_fix_that_waited_its_turn_begins_only_while_it_is_allowed_and_needed() {
         assert_eq!(fixing, begins, "{name}");
         if begins {
             bench.hears(&["Keep the label", "pull request fail. The names"]);
+            waited(|| bench.acts("task fix").len() == 1);
         } else {
             assert!(!flow.errands.on(ID), "{name}");
             assert!(
@@ -1535,24 +1550,99 @@ fn a_fix_asks_github_once_more_before_its_turn_begins() {
         let told = |item: &Value| text(item, "text").starts_with(why);
         assert!(card.items().iter().any(told), "{name}");
         assert!(!bench.heard("pull request fail."), "{name}");
+        assert!(bench.acts("task fix").is_empty(), "{name}");
         bench.board.stop();
     }
 }
 
 #[test]
 fn a_fix_stopped_while_github_is_asked_does_not_begin() {
-    let bench = bench("alone-late-stopped", FIXES, HIGH);
+    let halts = |bench: &Bench| bench.board.flow.runner.halt(ID);
+    let clicks = |bench: &Bench| {
+        on(&bench.board, ID, "stop", "{}");
+    };
+    for (name, stops) in [
+        ("alone-late-halted", halts as fn(&Bench)),
+        ("alone-late-stopped", clicks),
+    ] {
+        let bench = bench(name, FIXES, HIGH);
+        bench
+            .folder
+            .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
+        bench.held("on.view.2", || bench.looks(), || stops(&bench));
+        bench.rests();
+        let card = bench.card();
+        assert!(!crate::fixing::alone(&card), "{name}");
+        assert!(!crate::starting::starts(&card), "{name}");
+        assert!(card.is("state", "idle"), "{name}");
+        assert!(card.is("column", "review"), "{name}");
+        assert!(!bench.heard("pull request fail."), "{name}");
+        assert!(bench.acts("task fix").is_empty(), "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_fix_a_person_stopped_with_the_button_gives_its_try_back_and_stays_stopped() {
+    let bench = bench("alone-late-button", FIXES, HIGH);
     bench
         .folder
         .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
-    let stops = || bench.board.flow.runner.halt(ID);
+    let stops = || {
+        on(&bench.board, ID, "stop", "{}");
+    };
     bench.held("on.view.2", || bench.looks(), stops);
     bench.rests();
     let card = bench.card();
-    assert!(!crate::fixing::alone(&card) && !crate::starting::starts(&card));
-    assert!(card.is("state", "idle"));
+    assert_eq!(tries(&card, CHECKS), 0);
+    let last = card.items().last().unwrap();
+    assert_eq!(
+        text(last, "text"),
+        "The fix did not begin: a person stopped it"
+    );
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.notes(CHECKS).len(), 1);
     assert!(!bench.heard("pull request fail."));
     bench.board.stop();
+}
+
+#[test]
+fn a_message_takes_the_place_of_a_fix_of_its_own_that_has_not_begun() {
+    for (name, queued) in [("alone-said-queued", true), ("alone-said-asked", false)] {
+        let bench = bench(name, FIXES, HIGH);
+        let store = &bench.board.flow.store;
+        bench
+            .folder
+            .write("checks", r#"{"name":"unit","conclusion":"FAILURE"}"#);
+        let before = parsed(r#"{"text":"Keep the label","images":[]}"#);
+        store.change(ID, |card| card.set("unheard", before));
+        let writes = || {
+            on(&bench.board, ID, "message", r#"{"text":"Rename it"}"#);
+        };
+        if queued {
+            let holder = crowded(&bench.board);
+            bench.looks();
+            assert!(crate::lanes::queued(&bench.card()), "{name}");
+            writes();
+            assert!(crate::lanes::queued(&bench.card()), "{name}");
+            emptied(&bench.board, &holder);
+        } else {
+            bench.held("on.view.2", || bench.looks(), writes);
+        }
+        bench.hears(&["Keep the label", "Rename it"]);
+        bench.rests();
+        let card = bench.card();
+        assert!(!crate::fixing::alone(&card), "{name}");
+        let mut items = card.items().iter();
+        let note = items.find(|item| text(item, super::ALONE) == CHECKS);
+        assert!(list(note.unwrap(), super::TRIED).is_empty(), "{name}");
+        for words in ["Fix the failing checks", "pull request fail."] {
+            assert!(!bench.heard(words), "{name} {words}");
+        }
+        assert!(bench.acts("task fix").is_empty(), "{name}");
+        bench.board.stop();
+    }
 }
 
 #[test]

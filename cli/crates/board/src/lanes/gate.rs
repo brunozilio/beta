@@ -95,7 +95,7 @@ impl Flow {
             let at = since(card).unwrap_or((now() as i64).max(last.unwrap_or(0) + 1));
             let answers = answering(card);
             match kind {
-                Kind::Say => {
+                Kind::Say if !self.gives_way(card) => {
                     left(card);
                 }
                 _ => card.set(FIELD, Value::Null),
