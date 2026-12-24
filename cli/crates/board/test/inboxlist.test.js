@@ -201,19 +201,56 @@ test("what is typed in the command search, or over any other box, never reaches 
   box.shut();
 });
 
-test("the drawn options open over the page stay while their decision is asked, and close when it is answered elsewhere or the next task comes", async () => {
-  const input = { width: 1280, height: 800, decisions: DRAWING.decisions.map(({ name, options }) => ({ name, options: options.map((each) => each.name) })) };
-  const drawn = (id, at, picks) => task(id, at, { column: "planning", state: "running", items: [{ id: "d", kind: "tool", name: "DrawScreen", status: "running", input: { ...input, drawing: `${id}.json`, picks } }, { id: "q", kind: "ask", ask: "question", status: "pending", drawing: "d", questions: [{ text: "List" }], at: id === "b" ? 2 : 1 }] });
-  const boxed = () => body.querySelector(".rv-box");
-  const told = async (card) => {
-    state.cards = [drawn("a", 1, [null, null]), card];
-    await repaint();
-    Watcher.changed();
-  };
+const input = { width: 1280, height: 800, decisions: DRAWING.decisions.map(({ name, options }) => ({ name, options: options.map((each) => each.name) })) };
+const drawn = (id, at, picks) => task(id, at, { column: "planning", state: "running", items: [{ id: "d", kind: "tool", name: "DrawScreen", status: "running", input: { ...input, drawing: `${id}.json`, picks } }, { id: "q", kind: "ask", ask: "question", status: "pending", drawing: "d", questions: [{ text: "List" }], at: id === "b" ? 2 : 1 }] });
+const boxed = () => body.querySelector(".rv-box");
+const pictures = (root) => root.querySelectorAll(".preview").map(({ children: [frame] }) => frame.getAttribute("srcdoc").split("<body>")[1]);
+
+async function told(card) {
+  state.cards = [drawn("a", 1, [null, null]), card];
+  await repaint();
+  Watcher.changed();
+}
+
+async function drawings(picks) {
   state.me = { ...state.me, id: "ana" };
-  await inbox([drawn("a", 1, [null, null]), drawn("b", 2, [null, null])]);
+  await inbox([drawn("a", 1, [null, null]), drawn("b", 2, picks)]);
   await settled();
   assert.equal(on(), "Task b");
+}
+
+test("a drawing with the focus on one of its pictures is drawn again when an earlier pick changes, and only then", async () => {
+  await drawings([0, null]);
+  const second = () => one(".in-detail").querySelectorAll(".draw-see")[1];
+  const before = second();
+  before.focus();
+  await told(drawn("b", 3, [0, null]));
+  assert.equal(second(), before);
+  await told(drawn("b", 4, [1, null]));
+  assert.notEqual(second(), before);
+  assert.deepEqual(pictures(one(".in-detail")), ["<i><b>", "<i><i>"]);
+  assert.equal(globalThis.document.activeElement, second());
+  second().click();
+  assert.deepEqual(pictures(boxed()), ["<i><b>", "<i><i>"]);
+  press(window, "Escape");
+});
+
+test("closing the open pictures gives the focus back to the one clicked, even when its screen was drawn again under them", async () => {
+  await drawings([null, null]);
+  const second = () => one(".in-detail").querySelectorAll(".draw-see")[1];
+  const before = second();
+  before.focus();
+  before.click();
+  await told(drawn("b", 3, [null, null]));
+  assert.ok(boxed());
+  assert.equal(before.isConnected, false);
+  press(window, "Escape");
+  assert.equal(boxed(), null);
+  assert.equal(globalThis.document.activeElement, second());
+});
+
+test("the drawn options open over the page stay while their decision is asked, and close when it is answered elsewhere or the next task comes", async () => {
+  await drawings([null, null]);
   one(".draw-see").click();
   assert.ok(boxed().querySelectorAll(".draw-pick").every((each) => !each.hasAttribute("disabled")));
   await told(drawn("b", 3, [null, null]));

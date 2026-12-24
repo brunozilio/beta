@@ -183,6 +183,7 @@ function pictureWidth(panel, [across, tall]) {
       .replace(/\b(min|max)\(/g, "Math.$1(");
     return new Function(`return ${sum}`)();
   };
+  assert.equal(styled("display"), "grid");
   const room = across - 48;
   known["--most"] = pixels(styled("--most"), room);
   const inside = pixels(styled("width"), room) - 8;

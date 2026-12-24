@@ -117,13 +117,21 @@ function choice(card, item, [at, index], { choose, waits = false, ...look }) {
   return h(
     `div.draw-opt${on ? ".on" : ""}`,
     {},
-    h("button.draw-see", { type: "button", "aria-label": t("Open {} larger", option), ...look }, shown(card, item, picks.with(at, index), option), h("i", {}, glyph("expand"))),
-    h("button.btn.draw-pick", { type: "button", disabled: waits || !mayPick(card, item), "aria-pressed": String(on), onclick: choose }, h("kbd", {}, LETTERS[index]), h("span", {}, option)),
+    h("button.draw-see", { type: "button", "data-focus": `see:${item.id}:${at}:${index}`, "aria-label": t("Open {} larger", option), ...look }, shown(card, item, picks.with(at, index), option), h("i", {}, glyph("expand"))),
+    h("button.btn.draw-pick", { type: "button", "data-focus": `pick:${item.id}:${at}:${index}`, disabled: waits || !mayPick(card, item), "aria-pressed": String(on), onclick: choose }, h("kbd", {}, LETTERS[index]), h("span", {}, option)),
   );
 }
 
 const asking = (card, item, at) => [card.id, item.id, at, item.input.picks.join(), mayPick(card, item)].join(":");
-const onScreen = (decision) => [...document.body.querySelectorAll("[data-decision]")].some((each) => each.getAttribute("data-decision") === decision);
+const decisionIn = (section) => section?.getAttribute("data-decision") || "";
+const asks = () => [...document.body.querySelectorAll("[data-decision]")];
+const onScreen = (decision) => asks().some((each) => decisionIn(each) === decision);
+
+export function outdated(root, card, again) {
+  const item = drawingOf(card);
+  const at = item && planning(card) ? currentOf(item, again) : -1;
+  return decisionIn(root.querySelector("[data-decision]")) !== (at < 0 ? "" : asking(card, item, at));
+}
 
 function compare(card, item, [at, asked, decision], held) {
   const { decisions, width, height } = item.input;
@@ -139,7 +147,8 @@ function compare(card, item, [at, asked, decision], held) {
     return true;
   };
   const watch = new MutationObserver(() => onScreen(decision) || box.shut());
-  const box = openBox({ label: name, lettered, gone: () => watch.disconnect() });
+  const again = () => asks().find((each) => decisionIn(each).startsWith(`${card.id}:${item.id}:${at}:`))?.querySelectorAll(".draw-see")[asked];
+  const box = openBox({ label: name, lettered, again, gone: () => watch.disconnect() });
   const each = options.map((_option, index) => choice(card, item, [at, index], { waits: sending, onclick: () => grow(index), choose: () => choose(index) }));
   const reach = (index) => each[index].scrollIntoView({ block: "start", inline: "start" });
 

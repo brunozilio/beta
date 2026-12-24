@@ -4,7 +4,7 @@ import { t } from "./words.js";
 
 const LEAVING = ["popstate", "board-mount"];
 
-export function openBox({ label, move = null, gone = () => null, lettered = null }) {
+export function openBox({ label, move = null, gone = () => null, again = () => null, lettered = null }) {
   const before = document.activeElement;
   const panel = h("div.rv-box-panel");
   const bar = h("div.rv-box-bar");
@@ -35,7 +35,7 @@ export function openBox({ label, move = null, gone = () => null, lettered = null
     for (const name of LEAVING) window.removeEventListener(name, shut);
     box.remove();
     gone();
-    if (before?.isConnected) before.focus({ preventScroll: true });
+    (before?.isConnected ? before : again())?.focus({ preventScroll: true });
   }
 
   function show() {
