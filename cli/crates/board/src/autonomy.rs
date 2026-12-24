@@ -7,6 +7,7 @@ use crate::lanes;
 use crate::machine::Programs;
 use crate::opinion::{cleared, reads};
 use crate::owing::{READING, step};
+use crate::projects::Project;
 use crate::queue::{HELD, QUEUED};
 use crate::resuming::asking;
 use crate::reviewing::{FAILED, told};
@@ -40,8 +41,21 @@ static STARTING: Mutex<()> = Mutex::new(());
 pub fn level(given: &str) -> Option<&'static str> {
     match given {
         "" => Some(MERGES),
-        given => LEVELS.into_iter().find(|level| *level == given),
+        given => known(given),
     }
+}
+
+fn known(given: &str) -> Option<&'static str> {
+    LEVELS.into_iter().find(|level| *level == given)
+}
+
+pub fn chosen(asked: Option<&Value>, before: Option<&Project>) -> Result<Value, String> {
+    let level = match asked.filter(|asked| **asked != Value::Null) {
+        Some(asked) => known(asked.as_str().unwrap_or("")),
+        None => level(before.map_or("", |before| before.text(FIELD))),
+    };
+    let why = "pick what goes on without a person: merge, fix or off";
+    level.map(string).ok_or_else(|| why.to_string())
 }
 
 fn noted((look, words): (&str, &str), what: &str, tried: &str) -> Value {
@@ -159,7 +173,8 @@ impl Flow {
             return;
         }
         match trouble(&card) {
-            Some(what) => self.mends_pull(id, what),
+            Some(what) if tries(&card, what) < TRIES => self.mends_pull(id, what),
+            Some(_) => {}
             None if level == MERGES && merges(&card) => self.merges_alone(id),
             None => {}
         }

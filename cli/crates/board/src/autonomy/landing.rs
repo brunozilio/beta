@@ -102,7 +102,11 @@ impl Flow {
                 }
                 _ => {
                     let mut left = open.iter().skip(at);
-                    left.all(|each| stands(&programs, each, known)) && self.allows(id)
+                    left.all(|each| stands(&programs, each, known))
+                        && self
+                            .card(id)
+                            .is_ok_and(|card| sent(&programs, &card, &open))
+                        && self.allows(id)
                 }
             };
             if at > 0 && !still(None) {
@@ -131,9 +135,7 @@ impl Flow {
         let open = opened(&card, look)?.into_iter().map(Open::pinned);
         let open: Vec<Open> = open.collect::<Option<_>>().ok_or(Held::Waits)?;
         let passed = open.iter().all(|each| fine(programs, each, each.seen()));
-        let sent = trees_of(&card)
-            .iter()
-            .all(|tree| delivered(programs, tree, &open));
+        let sent = sent(programs, &card, &open);
         let diff = tasks::all_changes(&self.programs, &card).ok_or(Held::Waits)?;
         if print(&diff) != told(&card, PRINT) {
             return Err(Held::Moved);
@@ -183,6 +185,11 @@ fn stands(programs: &Programs, each: &Open, known: Known) -> bool {
     let seen = looked(programs, each.place(), known);
     let same = seen.filter(|seen| named(each.place(), seen) == name(each));
     same.is_some_and(|seen| fine(programs, each, &seen))
+}
+
+fn sent(programs: &Programs, card: &Card, open: &[Open]) -> bool {
+    let trees = trees_of(card);
+    trees.iter().all(|tree| delivered(programs, tree, open))
 }
 
 fn delivered(programs: &Programs, tree: &Value, open: &[Open]) -> bool {

@@ -94,12 +94,6 @@ fn limit(given: Option<&Value>) -> Result<Value, String> {
     }
 }
 
-fn autonomy(given: Option<&Value>) -> Result<Value, String> {
-    let level = autonomy::level(&said(given));
-    let why = "pick what goes on without a person: merge, fix or off";
-    level.map(string).ok_or_else(|| why.to_string())
-}
-
 fn expanded(programs: &Programs, given: &str) -> PathBuf {
     let given = given.trim();
     let home = programs.variable("HOME");
@@ -198,7 +192,10 @@ pub fn checked(
         ),
         ("context", string(context)),
         ("limit", limit(given("limit"))?),
-        (autonomy::FIELD, autonomy(given(autonomy::FIELD))?),
+        (
+            autonomy::FIELD,
+            autonomy::chosen(body.get(autonomy::FIELD), before)?,
+        ),
         ("createdAt", created),
         ("updatedAt", at),
     ];

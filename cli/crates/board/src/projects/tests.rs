@@ -100,7 +100,15 @@ fn a_squad_keeps_what_goes_on_without_a_person_and_everything_does_until_it_choo
     let off = asked(r#","autonomy":"off""#, Some(&made)).unwrap();
     assert_eq!(off.text("autonomy"), "off");
     assert_eq!(asked("", Some(&off)).unwrap().text("autonomy"), "off");
-    assert!(asked(r#","autonomy":"always""#, None).is_err());
+    let null = asked(r#","autonomy":null"#, Some(&off)).unwrap();
+    assert_eq!(null.text("autonomy"), "off");
+    for bad in [r#""always""#, r#""""#, r#"" ""#, "false", "[]"] {
+        let given = format!(r#","autonomy":{bad}"#);
+        for before in [None, Some(&off)] {
+            let why = asked(&given, before).unwrap_err();
+            assert!(why.contains("merge, fix or off"), "{bad} {why}");
+        }
+    }
 }
 
 #[test]

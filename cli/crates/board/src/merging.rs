@@ -1,8 +1,9 @@
 use crate::board::Board;
 use crate::card::Card;
+use crate::due::claimed;
 use crate::flow::Flow;
 use crate::github;
-use crate::guarding::free;
+use crate::guarding::{WORKING, free};
 use crate::machine::Programs;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks::{home_of, trees_of};
@@ -193,12 +194,14 @@ impl Board {
         let why = "pick how to merge: merge, squash or rebase";
         let method = method_of(&call.body).ok_or_else(|| refuse(400, why))?;
         let flow = &self.flow;
-        let programs = flow.programs_for(card)?;
-        let look = |path: &Path, number: &str| github::view(&programs, path, number);
-        let open = opened(card, look)?;
-        for each in &open {
-            merge(&programs, (each, method), |seen| each.allows(seen))?;
-        }
+        let claim = flow.store.changed((call.id, false), |card| {
+            free(card).map(|()| claimed(card).map(|which| (which, card.clone())))
+        });
+        let claim = claim.transpose()?.flatten();
+        let (which, card) = claim.ok_or_else(|| refuse(409, WORKING))?;
+        let done = flow.merges_by_hand(&card, method);
+        flow.paid(call.id, &which);
+        done?;
         flow.background(call.id, |flow, id| {
             flow.landed(id);
             Ok(())
@@ -208,6 +211,15 @@ impl Board {
 }
 
 impl Flow {
+    fn merges_by_hand(&self, card: &Card, method: &str) -> Result<(), Refused> {
+        let programs = self.programs_for(card)?;
+        let look = |path: &Path, number: &str| github::view(&programs, path, number);
+        for each in &opened(card, look)? {
+            merge(&programs, (each, method), |seen| each.allows(seen))?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn landed(&self, id: &str) {
         self.delivery.following.soon(id);
         if let Ok(card) = self.card(id) {

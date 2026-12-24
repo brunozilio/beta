@@ -6,7 +6,7 @@ use crate::queue::Waiting;
 use crate::testing::{Folk, Scratch, environment, parsed, repository};
 use crate::trouble::{CHECKS, CONFLICT, noticed};
 use crate::value::{list, set, string, text, within};
-use crate::{Board, Opening, syncing, tasks};
+use crate::{Asked, Board, Opening, Person, syncing, tasks};
 use access::Role;
 use json::Value;
 use std::fs;
@@ -962,6 +962,91 @@ fn a_merge_of_another_commit_made_by_someone_else_is_not_told_as_the_server_s() 
         assert!(bench.card().is("column", "done"), "{name}");
         bench.board.stop();
     }
+}
+
+#[test]
+fn a_person_merging_by_hand_keeps_the_server_out_of_the_same_pull_request() {
+    let bench = bench("alone-by-hand", MERGES, LOW);
+    let flow = &bench.board.flow;
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    let slow = r#"touch "$DIR/clicked"; sleep 2"#;
+    bench.folder.write("on.view.2", slow);
+    let path = format!("/api/cards/{ID}/merge");
+    let asked = Asked {
+        method: "POST",
+        path: &path,
+        query: "",
+        body: br#"{"method":"rebase"}"#,
+    };
+    let ana = Person {
+        id: "ana".to_string(),
+        name: "Ana".to_string(),
+        role: Role::Admin,
+        alone: false,
+    };
+    std::thread::scope(|scope| {
+        let clicked = scope.spawn(|| bench.board.answer(&asked, &ana).status);
+        waited(|| bench.folder.0.join("clicked").exists());
+        flow.presses_on(ID);
+        assert!(!flow.errands.on(ID));
+        assert_eq!(bench.board.answer(&asked, &ana).status, 409);
+        assert_eq!(clicked.join().unwrap(), 200);
+    });
+    waited(|| bench.card().is("column", "done"));
+    bench.rests();
+    assert_eq!(bench.merges(), 1);
+    assert!(
+        bench
+            .folder
+            .read("gh.log")
+            .contains("gh pr merge 7 --rebase")
+    );
+    assert!(bench.notes(MERGES).is_empty());
+    bench.board.stop();
+}
+
+#[test]
+fn work_left_on_the_server_after_the_first_merge_stops_the_next_one() {
+    let loose = r#"echo more > "$DIR/web/a.ts""#;
+    let commit = format!(r#"{loose}; git -C "$DIR/web" commit --quiet -am more"#);
+    let first = r#"echo more > "$DIR/tree/a.ts""#;
+    for (name, then) in [
+        ("alone-pair-loose", loose),
+        ("alone-pair-commit", commit.as_str()),
+        ("alone-pair-first", first),
+    ] {
+        let bench = Bench::paired(name);
+        bench.folder.write("on.merged.7", then);
+        bench.looks();
+        bench.rests();
+        assert_eq!(bench.merges(), 1, "{name}");
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_fix_that_ran_out_of_tries_asks_git_for_nothing() {
+    let bench = bench("alone-spent", FIXES, HIGH);
+    bench.folder.write("mergeable", "CONFLICTING");
+    let flow = &bench.board.flow;
+    assert!(flow.delivery.looked(flow, &bench.card()));
+    flow.store.change(ID, |card| {
+        for _ in 0..TRIES {
+            card.push(item("note", vec![("alone", string(CONFLICT))]));
+        }
+    });
+    let git = "#!/bin/sh\necho \"$*\" >> \"$DIR/git.log\"\nPATH=${PATH#*:}\nexec git \"$@\"\n";
+    bench.folder.write("bin/git", git);
+    let own = fs::Permissions::from_mode(0o755);
+    fs::set_permissions(bench.folder.0.join("bin/git"), own).unwrap();
+    flow.presses_on(ID);
+    assert!(!bench.folder.0.join("git.log").exists());
+    flow.store
+        .change(ID, |card| card.push(spoken("user", "Try again")));
+    flow.presses_on(ID);
+    assert!(bench.folder.read("git.log").contains("rev-parse HEAD"));
+    assert_eq!(bench.notes(CONFLICT).len(), TRIES + 1);
+    bench.board.stop();
 }
 
 #[test]
