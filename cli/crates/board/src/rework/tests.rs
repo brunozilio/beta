@@ -1,6 +1,6 @@
 use super::{
-    KEPT, behind, delivered, leaves, left, left_done, merged, record, returning, unstarted,
-    unwaited,
+    KEPT, awaits, behind, delivered, leaves, left, left_done, left_waiting, merged, record,
+    returning, unstarted, unwaited,
 };
 use crate::card::Card;
 use crate::lanes::queued;
@@ -59,6 +59,23 @@ fn a_piece_goes_to_build_too_and_back_when_its_message_leaves_the_queue() {
     assert!(piece.is("column", "working") && queued(&piece));
     unwaited(&mut piece);
     assert!(piece.is("column", "review") && record(&piece).is_none());
+}
+
+#[test]
+fn a_task_moved_by_hand_as_the_queue_is_looked_at_stays_where_it_was_put() {
+    let mut piece = card("review");
+    piece.say("planState", "none");
+    piece.say("making", "document");
+    for found in [card("review"), piece] {
+        let mut card = waiting(found);
+        assert!(awaits(&card));
+        card.say("column", "done");
+        left_waiting(&mut card);
+        assert!(card.is("column", "done") && !queued(&card) && record(&card).is_none());
+        let mut card = waiting(card);
+        left_waiting(&mut card);
+        assert!(card.is("column", "working") && queued(&card));
+    }
 }
 
 #[test]

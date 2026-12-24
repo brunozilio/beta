@@ -1,6 +1,6 @@
 use crate::begins::Kind;
 use crate::card::Card;
-use crate::lanes::{BUILD, queued, waits};
+use crate::lanes::{BUILD, queued, waiting_in, waits};
 use crate::machine::Programs;
 use crate::making::made;
 use crate::opinion::print;
@@ -112,7 +112,13 @@ fn behind(card: &Card) -> bool {
 
 pub fn awaits(card: &Card) -> bool {
     let says = |held: &Value| Kind::read(held) == Kind::Say && !commanded(text(held, "text"));
-    behind(card) && waits(card).is_some_and(says)
+    waiting_in(card, BUILD) && behind(card) && waits(card).is_some_and(says)
+}
+
+pub fn left_waiting(card: &mut Card) {
+    if awaits(card) {
+        left(card);
+    }
 }
 
 pub fn delivered(card: &mut Card) {
@@ -122,7 +128,7 @@ pub fn delivered(card: &mut Card) {
     }
 }
 
-pub fn left(card: &mut Card) {
+fn left(card: &mut Card) {
     if behind(card) {
         let from = card.text("column").to_string();
         card.kept_waiting("column", string(BUILD));
