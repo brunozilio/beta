@@ -1595,7 +1595,7 @@ impl Bench {
     fn holds_back(&self) {
         let round = r#"{"id":"r","kind":"review","alone":true}"#;
         self.board.flow.store.change(&self.id, |card| {
-            for _ in 0..crate::opinion::mending::ROUNDS {
+            for _ in 0..crate::opinion::mending::LOOP {
                 card.push(parsed(round));
             }
         });
@@ -1647,6 +1647,36 @@ fn the_agent_gets_what_the_review_model_found_by_itself_until_the_rounds_end_and
     assert_eq!((bench.readings(), bench.finding().as_str()), (3, "open"));
     assert!(bench.card().is("state", "idle"));
     assert!(!bench.folder.read("log").contains("Round last"));
+    bench.board.stop();
+}
+
+#[test]
+fn after_three_rounds_only_the_serious_point_goes_to_the_agent_and_the_other_waits_open() {
+    let bench = bench("alone-serious");
+    bench.reviewer("b:one");
+    let round = r#"{"id":"r","kind":"review","alone":true}"#;
+    bench.board.flow.store.change(&bench.id, |card| {
+        card.say("planState", "accepted");
+        for _ in 0..crate::opinion::mending::ROUNDS {
+            card.push(parsed(round));
+        }
+    });
+    bench.writes("one\ntwo\nthree\n");
+    let one = |title: &str, line: u8, serious: bool| {
+        format!(
+            r#"{{\"title\":\"{title}\",\"file\":\"a.ts\",\"side\":\"new\",\"line\":{line},\"serious\":{serious}}}"#
+        )
+    };
+    let both = [one("Loses data", 2, true), one("Slow path", 3, false)].join(",");
+    answer(&bench.folder, &format!(r#"{{\"findings\":[{both}]}}"#));
+    bench.delivered();
+    bench.board.flow.read_due(&bench.id);
+    waited(|| bench.folder.read("log").contains("Loses data"));
+    let opinion = bench.opinion();
+    let states = list(&opinion, "findings").iter();
+    let states: Vec<&str> = states.map(|each| text(each, "state")).collect();
+    assert_eq!(states, ["sent", "open"]);
+    assert!(!bench.folder.read("log").contains("Slow path"));
     bench.board.stop();
 }
 

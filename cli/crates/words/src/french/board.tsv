@@ -730,6 +730,8 @@ Photo	Photo
 Profile	Profil
 Remove access	Retirer l'accès
 Restore access	Rétablir l'accès
+{} can enter again	{} peut entrer à nouveau
+{} has no access	{} n'a plus accès
 Save anyway	Enregistrer quand même
 Saved	Enregistré
 Search the activity	Rechercher dans l'activité
@@ -851,6 +853,7 @@ removed a queued message	a supprimé un message en attente
 read the inbox	a lu la boîte de réception
 snoozed something in the inbox	a mis en veille un élément reçu
 created a task	a créé une tâche
+proposed a task	a proposé une tâche
 changed the task	a modifié la tâche
 moved the task	a déplacé la tâche
 started the task	a démarré la tâche
@@ -1087,6 +1090,9 @@ answered a finding	a répondu à un constat
 I found {} point in the changes	J’ai trouvé {} point dans les changements
 I found {} points in the changes	J’ai trouvé {} points dans les changements
 I found nothing to fix	Je n’ai rien trouvé à corriger
+Serious	Grave
+Minor	Mineur
+Stopped after {} rounds	Arrêté après {} tours
 I read only part of the changes	Je n’ai lu qu’une partie des changements
 Ask for another idea	Demander une autre idée
 Screen	Écran

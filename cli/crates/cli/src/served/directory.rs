@@ -1,6 +1,7 @@
 use access::Principal;
 use json::Value;
 use remote::files;
+use remote::people::barred;
 use scim::{Directory, User};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -117,7 +118,10 @@ impl Directory for Kept {
 }
 
 pub fn standing(kept: Arc<Kept>) -> Standing {
-    Arc::new(move |person| !kept.enforced.load(Ordering::SeqCst) || kept.knows(person))
+    Arc::new(move |person| {
+        let known = !kept.enforced.load(Ordering::SeqCst) || kept.knows(person);
+        known && !barred::holds(&kept.home, &person.id)
+    })
 }
 
 #[cfg(test)]

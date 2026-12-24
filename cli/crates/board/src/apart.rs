@@ -25,7 +25,7 @@ const LONGEST: u64 = 64 * 1024 * 1024;
 const FILTERS: &str = r"^filter\..*\.(clean|smudge|process)$";
 const LARGE: [&str; 2] = ["git-lfs ", "git lfs "];
 
-struct Private(PathBuf);
+pub struct Private(pub PathBuf);
 
 impl Drop for Private {
     fn drop(&mut self) {
@@ -43,7 +43,7 @@ fn unique(lead: &str) -> String {
     format!("{lead}-{}-{count}", std::process::id())
 }
 
-fn private() -> Result<Private, String> {
+pub fn private() -> Result<Private, String> {
     let at = std::env::temp_dir().join(unique("board-git"));
     let made = DirBuilder::new().mode(0o700).create(&at);
     made.map_err(|error| format!("cannot make {}: {error}", at.display()))?;

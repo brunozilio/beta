@@ -730,6 +730,8 @@ Photo	Foto
 Profile	Profilo
 Remove access	Togli l'accesso
 Restore access	Ripristina l'accesso
+{} can enter again	{} può entrare di nuovo
+{} has no access	{} non ha accesso
 Save anyway	Salva comunque
 Saved	Salvato
 Search the activity	Cerca nell'attività
@@ -851,6 +853,7 @@ removed a queued message	ha rimosso un messaggio in coda
 read the inbox	ha letto la posta in arrivo
 snoozed something in the inbox	ha rimandato un elemento in arrivo
 created a task	ha creato un'attività
+proposed a task	ha proposto un'attività
 changed the task	ha modificato l'attività
 moved the task	ha spostato l'attività
 started the task	ha avviato l'attività
@@ -1087,6 +1090,9 @@ answered a finding	ha risposto a un rilievo
 I found {} point in the changes	Ho trovato {} punto nelle modifiche
 I found {} points in the changes	Ho trovato {} punti nelle modifiche
 I found nothing to fix	Non ho trovato nulla da correggere
+Serious	Grave
+Minor	Minore
+Stopped after {} rounds	Fermato dopo {} giri
 I read only part of the changes	Ho letto solo parte delle modifiche
 Ask for another idea	Chiedi un'altra idea
 Screen	Schermata

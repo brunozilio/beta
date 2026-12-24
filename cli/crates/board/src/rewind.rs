@@ -1,4 +1,4 @@
-use crate::apart::Apart;
+use crate::apart::{Apart, private};
 use crate::git::{STAGED, git, lines, nested};
 use crate::machine::Programs;
 use crate::value::{figure, object, string};
@@ -28,13 +28,14 @@ impl Rewound {
     }
 }
 
-pub fn snapshot(programs: &Programs, path: &Path, name: &str) -> Result<String, String> {
+pub fn snapshot(programs: &Programs, path: &Path) -> Result<String, String> {
     let apart = Apart::open(programs, path)?;
-    let index = std::env::temp_dir().join(format!("board-snapshot-{name}"));
-    let held = index.to_string_lossy().into_owned();
-    let taken = taken(&apart.programs, path, &held);
-    let _ = fs::remove_file(&index);
-    taken
+    let own = private()?;
+    taken(
+        &apart.programs,
+        path,
+        &own.0.join("index").to_string_lossy(),
+    )
 }
 
 fn taken(programs: &Programs, path: &Path, index: &str) -> Result<String, String> {
@@ -62,12 +63,8 @@ fn taken(programs: &Programs, path: &Path, index: &str) -> Result<String, String
     }
 }
 
-pub fn since(
-    programs: &Programs,
-    path: &Path,
-    (tree, name): (&str, &str),
-) -> Result<Vec<Rewound>, String> {
-    let now = snapshot(programs, path, name)?;
+pub fn since(programs: &Programs, path: &Path, tree: &str) -> Result<Vec<Rewound>, String> {
+    let now = snapshot(programs, path)?;
     let apart = Apart::open(programs, path)?;
     let programs = &apart.programs;
     let compared = |what: &str| {
@@ -98,7 +95,7 @@ pub fn since(
 pub fn rewind(
     programs: &Programs,
     path: &Path,
-    (at, spared): ((&str, &str), &HashSet<String>),
+    (at, spared): (&str, &HashSet<String>),
 ) -> Result<(), String> {
     let mut changed = since(programs, path, at)?;
     changed.retain(|file| !spared.contains(&file.path));
@@ -109,7 +106,7 @@ pub fn rewind(
     if restored.is_empty() {
         return Ok(());
     }
-    let source = format!("--source={}", at.0);
+    let source = format!("--source={at}");
     let named: Vec<String> = restored
         .iter()
         .map(|file| format!(":(literal){}", file.path))

@@ -728,8 +728,10 @@ Password or passkey	Senha ou passkey
 People with a passkey	Pessoas com passkey
 Photo	Foto
 Profile	Perfil
-Remove access	Tirar o acesso
-Restore access	Devolver o acesso
+Remove access	Remover o acesso
+Restore access	Restaurar o acesso
+{} can enter again	{} pode entrar de novo
+{} has no access	{} está sem acesso
 Save anyway	Salvar mesmo assim
 Saved	Salvo
 Search the activity	Buscar na atividade
@@ -851,6 +853,7 @@ removed a queued message	removeu uma mensagem da fila
 read the inbox	leu a caixa de entrada
 snoozed something in the inbox	adiou um item da caixa de entrada
 created a task	criou uma tarefa
+proposed a task	propôs uma tarefa
 changed the task	mudou a tarefa
 moved the task	moveu a tarefa
 started the task	iniciou a tarefa
@@ -1087,6 +1090,9 @@ answered a finding	respondeu um achado
 I found {} point in the changes	Achei {} ponto nas mudanças
 I found {} points in the changes	Achei {} pontos nas mudanças
 I found nothing to fix	Não achei nada para corrigir
+Serious	Grave
+Minor	Menor
+Stopped after {} rounds	Parou depois de {} rodadas
 I read only part of the changes	Li só parte das mudanças
 Ask for another idea	Pedir outra ideia
 Screen	Tela

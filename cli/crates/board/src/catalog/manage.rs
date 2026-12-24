@@ -95,6 +95,13 @@ pub const ALL: &[Action] = &[
         &[],
     ),
     tool(
+        "GET /api/server/findings",
+        "get_findings",
+        READS,
+        "Read what the server noticed by itself in the tasks: failures, conflicts, reviews with points left out, tests that fail in several tasks, long waits and high costs, the open ones first.",
+        &[],
+    ),
+    tool(
         "PUT /api/server",
         "set_task_limit",
         SETS,
@@ -175,7 +182,7 @@ pub const ALL: &[Action] = &[
         SETS,
         "Change either a person's role or whether their access is on.",
         &[
-            must("name", Kind::Text, "The person's name, from list_people"),
+            must("name", Kind::Text, "The person's id, from list_people"),
             may(
                 "role",
                 Kind::Pick(&["viewer", "approver", "operator", "admin"]),

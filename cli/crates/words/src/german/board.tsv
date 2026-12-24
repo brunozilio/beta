@@ -730,6 +730,8 @@ Photo	Foto
 Profile	Profil
 Remove access	Zugang entziehen
 Restore access	Zugang wiederherstellen
+{} can enter again	{} kann wieder eintreten
+{} has no access	{} hat keinen Zugang
 Save anyway	Trotzdem speichern
 Saved	Gespeichert
 Search the activity	Aktivität durchsuchen
@@ -851,6 +853,7 @@ removed a queued message	hat eine wartende Nachricht entfernt
 read the inbox	hat den Posteingang gelesen
 snoozed something in the inbox	hat etwas im Posteingang zurückgestellt
 created a task	hat eine Aufgabe erstellt
+proposed a task	hat eine Aufgabe vorgeschlagen
 changed the task	hat die Aufgabe geändert
 moved the task	hat die Aufgabe verschoben
 started the task	hat die Aufgabe gestartet
@@ -1087,6 +1090,9 @@ answered a finding	hat auf einen Befund geantwortet
 I found {} point in the changes	Ich habe {} Punkt in den Änderungen gefunden
 I found {} points in the changes	Ich habe {} Punkte in den Änderungen gefunden
 I found nothing to fix	Ich habe nichts zu beheben gefunden
+Serious	Schwerwiegend
+Minor	Gering
+Stopped after {} rounds	Nach {} Runden angehalten
 I read only part of the changes	Ich habe nur einen Teil der Änderungen gelesen
 Ask for another idea	Andere Idee erbitten
 Screen	Bildschirm

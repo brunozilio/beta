@@ -7,6 +7,7 @@ Branch {} from {} in {}	Branch {} da {} in {}
 Branch {} from {}, in a new folder	Branch {} da {}, in una nuova cartella
 is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	non è una che un agente può usare qui; ometti tool per elencare quelle che può, e chiedi alla persona di fare il resto sulla bacheca
 nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	nessuno che abbia ancora accesso ha chiesto questo turno, quindi la bacheca non gli dice nulla; la persona può inviare un messaggio all'attività e chiedere di nuovo
+the branch {} has changes on GitHub that conflict with this task's; ask the agent to merge them	il branch {} ha su GitHub modifiche in conflitto con quelle di questo task; chiedi all'agente di unirle
 this is the task you are working on; the person changes it on the board	questa è l'attività su cui stai lavorando; la persona la modifica sulla bacheca
 choose a limit from 1 to {}, or 0 for none	scegli un limite da 1 a {}, o 0 per nessuno
 choose which limit to change: planning or working	scegli quale limite cambiare: planning o working
@@ -130,7 +131,9 @@ a squad holds at most {} members	una squad ha al massimo {} membri
 change either the role or whether the access is active	cambia il ruolo oppure se l'accesso è attivo
 choose viewer, approver, operator or admin	scegli viewer, approver, operator o admin
 nobody by that name has access here	nessuno con quel nome ha accesso qui
-people who sign in with the company account get their role and access from its groups; change them there	chi entra con l'account aziendale riceve ruolo e accesso dai suoi gruppi; cambiali lì
+people who sign in with the company account get their role from its groups; change it there	chi entra con l'account aziendale riceve il ruolo dai suoi gruppi; cambialo lì
+Fix the test {}	Correggere il test {}
+The test {} failed in more than one task. First check whether the main branch already has it fixed; if so, say so and stop. Otherwise prove the cause, write what fails before the fix, and change only that.	Il test {} è fallito in più di un'attività. Prima controlla se il branch principale lo ha già corretto; se sì, dillo e fermati. Altrimenti dimostra la causa, scrivi ciò che fallisce prima della correzione e cambia solo quello.
 the owner enters with this computer's key and cannot be changed here	il proprietario entra con la chiave di questo computer e non può essere cambiato qui
 write the person's name, up to 64 characters	scrivi il nome della persona, al massimo 64 caratteri
 you cannot change your own access; ask another administrator	non puoi cambiare il tuo accesso; chiedi a un altro amministratore
