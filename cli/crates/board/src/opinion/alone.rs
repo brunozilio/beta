@@ -23,8 +23,8 @@ pub(super) fn ready(card: &Card) -> bool {
     card.is("state", "idle") && card.is("column", "review") && (reviews(card) || pulls.any(open))
 }
 
-fn known(card: &Card, now: &str, again: bool) -> bool {
-    let opinion = card.0.get(KEY).filter(|_| !again);
+fn known(card: &Card, now: &str) -> bool {
+    let opinion = card.0.get(KEY);
     told(card, SEEN) == now || opinion.is_some_and(|held| text(held, PRINT) == now)
 }
 
@@ -70,8 +70,11 @@ fn marks(card: &mut Card, owed: &Value, now: &str) -> Option<Option<String>> {
 fn starts(card: &mut Card, reading: &Reading, owed: &Value) -> Result<Value, bool> {
     let again = reading.tries > 0;
     let moved = told(card, PRINT) != text(owed, PRINT);
-    let over = again && (moved || !answers(card, owed) || read(card));
-    if over || known(card, &print(&reading.diff), again) {
+    let over = match again {
+        true => moved || !answers(card, owed) || read(card),
+        false => known(card, &print(&reading.diff)),
+    };
+    if over {
         return Err(true);
     }
     if !ready(card) || begun(card, reading).is_err() {
@@ -147,7 +150,7 @@ impl Flow {
         }
         let card = self.card(id)?;
         let parts = shown::parts(&diff);
-        if parts.is_empty() || known(&card, &now, tries > 0) {
+        if parts.is_empty() || (tries == 0 && known(&card, &now)) {
             return Ok(true);
         }
         let Some(model) = self.reviewer(&card) else {

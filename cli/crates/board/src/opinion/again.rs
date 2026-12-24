@@ -102,7 +102,8 @@ pub fn asks(
 ) -> Result<bool, Refused> {
     let now = print(&reading.diff);
     let held = card.0.get(KEY).filter(|_| state(card) == "done");
-    let same = held.is_some_and(|held| text(held, PRINT) == now);
+    let same =
+        held.is_some_and(|held| text(held, PRINT) == now && text(held, "model") == reading.model);
     if same && named(card) != named(before) {
         return Ok(false);
     }
@@ -124,7 +125,6 @@ fn takes(card: &mut Card, now: u64) -> bool {
     if let Some(again) = within(&mut card.0, KEY).and_then(|held| within(held, AGAIN)) {
         set(again, AT, figure(now + UNSTARTED));
     }
-    tell(card, SEEN, "");
     owe(card, READING, owed);
     true
 }

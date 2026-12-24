@@ -96,7 +96,7 @@ fn what_is_owed_names_the_failure_it_answers_and_is_taken_once() {
     let now = now();
     assert!(takes(&mut card, now));
     assert!(!takes(&mut card, now));
-    assert_eq!(crate::reviewing::told(&card, SEEN), "");
+    assert_eq!(crate::reviewing::told(&card, SEEN), "p");
     let step = crate::owing::step(&card, READING).unwrap();
     assert_eq!((tried(&step), text(&step, PRINT)), (2, "p"));
     assert_eq!(tried(&parsed("{}")), 0);

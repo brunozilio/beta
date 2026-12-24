@@ -849,7 +849,6 @@ fn a_try_already_told_failed_is_not_made_again_by_what_was_owed_before_a_crash()
     let print = text(&bench.opinion(), "print").to_string();
     let owed = format!(r#"{{"tries":1,"print":"{print}","failed":"the one before"}}"#);
     bench.board.flow.store.change(&bench.id, |card| {
-        crate::reviewing::tell(card, "read", "");
         crate::owing::owe(card, crate::owing::READING, parsed(&owed));
     });
     bench.board.flow.read_due(&bench.id);
@@ -1233,26 +1232,62 @@ fn an_agent_back_at_work_during_the_diff_refuses_the_person_who_asks() {
 }
 
 #[test]
-fn a_reading_of_other_changes_done_while_a_person_asks_is_not_what_they_get() {
-    let bench = bench("again-other");
+fn a_reading_of_other_changes_or_by_another_model_done_meanwhile_is_not_what_a_person_gets() {
+    for (other, model) in [("changes", "a:two"), ("model", "b:one")] {
+        let bench = bench(&format!("again-other-{other}"));
+        bench.holds_back();
+        bench.reviewer("b:one");
+        bench.refuses();
+        bench.turned();
+        answer(&bench.folder, SAID);
+        let print = match other {
+            "changes" => "older".to_string(),
+            _ => bench.gate("print"),
+        };
+        let held = format!(
+            r#"{{"id":"newer","state":"done","model":"{model}","print":"{print}","findings":[]}}"#
+        );
+        let acts = || {
+            let change = |card: &mut crate::card::Card| card.set("opinion", parsed(&held));
+            bench.board.flow.store.change(&bench.id, change);
+        };
+        assert_eq!(bench.asked_during_the_diff("a:two", acts), 200);
+        let opinion = bench.opinion();
+        assert_ne!(text(&opinion, "id"), "newer", "another {other}");
+        assert_eq!(
+            (text(&opinion, "state"), text(&opinion, "model")),
+            ("done", "a:two")
+        );
+        assert_eq!(text(&opinion, "print"), bench.gate("print"));
+        assert_eq!(bench.readings(), 2);
+        bench.board.stop();
+    }
+}
+
+#[test]
+fn a_try_of_older_changes_leaves_the_newer_ones_told_as_read() {
+    let bench = bench("again-told");
     bench.holds_back();
     bench.reviewer("b:one");
     bench.refuses();
     bench.turned();
-    answer(&bench.folder, SAID);
-    let older = r#"{"id":"newer","state":"done","print":"older","findings":[]}"#;
-    let acts = || {
-        let change = |card: &mut crate::card::Card| card.set("opinion", parsed(older));
-        bench.board.flow.store.change(&bench.id, change);
-    };
-    assert_eq!(bench.asked_during_the_diff("a:two", acts), 200);
-    let opinion = bench.opinion();
-    assert_eq!(
-        (text(&opinion, "state"), text(&opinion, "model")),
-        ("done", "a:two")
-    );
-    assert_eq!(text(&opinion, "print"), bench.gate("print"));
-    assert_eq!(bench.readings(), 2);
+    bench.writes("one\nseven\n");
+    let card = bench.card();
+    let changes = crate::tasks::changes(&bench.board.flow.programs, &card);
+    let newer = crate::opinion::print(&changes);
+    bench.board.flow.store.change(&bench.id, |card| {
+        crate::reviewing::tell(card, "print", &newer);
+        crate::reviewing::tell(card, "read", &newer);
+    });
+    bench.waits_out(&bench.board);
+    assert!(!bench.scheduled());
+    assert_eq!(bench.gate("read"), newer);
+    bench.board.flow.store.change(&bench.id, |card| {
+        crate::owing::owe(card, crate::owing::READING, parsed("{}"));
+    });
+    bench.board.flow.read_due(&bench.id);
+    waited(|| bench.board.working() == 0);
+    assert_eq!(bench.readings(), 1);
     bench.board.stop();
 }
 
@@ -1291,7 +1326,9 @@ fn a_reading_done_while_a_person_asks_is_what_they_get_and_one_under_way_refuses
     bench.turned();
     let print = bench.gate("print");
     let newer = |state: &str| {
-        let held = format!(r#"{{"id":"newer","state":"{state}","print":"{print}","findings":[]}}"#);
+        let held = format!(
+            r#"{{"id":"newer","state":"{state}","model":"b:one","print":"{print}","findings":[]}}"#
+        );
         let change = |card: &mut crate::card::Card| card.set("opinion", parsed(&held));
         bench.board.flow.store.change(&bench.id, change);
     };
