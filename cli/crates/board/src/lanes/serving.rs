@@ -7,6 +7,7 @@ use json::Value;
 
 const UNSAID: &str = "say whether tasks resume by themselves: true or false";
 const UNPAUSED: &str = "say whether the queue is paused: true or false";
+const UNNAMED: &str = "choose which queue to pause: planning or working";
 const UNKNOWN: &str = "choose which limit to change: planning or working";
 
 fn asked(body: &Value) -> Result<(&'static str, Option<usize>), String> {
@@ -32,7 +33,9 @@ impl Board {
         let Some(Value::Bool(on)) = body.get("paused") else {
             return Err(refuse(400, UNPAUSED));
         };
-        self.keeps(|limits| limits.paused = *on)
+        let lane = LANES.into_iter().find(|lane| *lane == text(body, "lane"));
+        let lane = lane.ok_or_else(|| refuse(400, UNNAMED))?;
+        self.keeps(|limits| limits.pause(lane, *on))
     }
 
     fn keeps(&self, change: impl FnOnce(&mut Limits)) -> Result<(), Refused> {

@@ -311,3 +311,4 @@ cannot move the task: {}	impossible de déplacer la tâche : {}
 choose a limit from 1 to {}	choisissez une limite de 1 à {}
 that worker is no longer connected	ce worker n'est plus connecté
 that worker is no longer connected; choose another	ce worker n'est plus connecté ; choisissez-en un autre
+choose which queue to pause: planning or working	choisissez la file à mettre en pause : planning ou working
