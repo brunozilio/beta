@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
-import { fakeDom } from "./fakedom.js";
+import { fakeDom, press } from "./fakedom.js";
 
 fakeDom();
 globalThis.ResizeObserver = class {
@@ -71,7 +71,7 @@ test("a picked line opens again, holds the plan while it is open and is only tex
   view.querySelectorAll(".draw-done")[0].dispatchEvent(new Event("click"));
   assert.equal(drawingOpen(card, again), true);
   const reopened = await drawn(card, item, again);
-  assert.equal(reopened.querySelectorAll(".draw-opt")[0].getAttribute("aria-pressed"), "true");
+  assert.equal(reopened.querySelectorAll(".draw-pick")[0].getAttribute("aria-pressed"), "true");
   card.column = "working";
   assert.equal(drawingOpen(card, again), false);
   const built = await drawn(card, item, again);
@@ -89,6 +89,85 @@ test("a letter picks the option it names and nothing else", async () => {
   state.may = { approve: false, drive: false };
   assert.equal(drawingKey(card, "a", new Set()), false);
   state.may = { approve: true, drive: true };
+});
+
+const boxed = () => document.body.querySelector(".rv-box");
+
+async function opened(picks) {
+  state.sent = [];
+  const { card, item } = carded(picks);
+  const view = await drawn(card, item);
+  view.querySelector(".draw-see").click();
+  return { item, view, box: boxed() };
+}
+
+test("the picture opens every option side by side and only the name picks", async () => {
+  const { item, view, box } = await opened([1, null]);
+  assert.deepEqual(pages(box), ["<main><nav><ol></main>", "<main><b><ol></main>"]);
+  assert.deepEqual(box.querySelectorAll(".draw-pick").map((each) => each.textContent), ["ATabs", "BSearch"]);
+  await settle();
+  assert.deepEqual(state.sent, []);
+  box.querySelectorAll(".draw-pick")[1].click();
+  await settle();
+  assert.equal(boxed(), null);
+  assert.deepEqual(state.sent, [{ item: item.id, decision: 1, option: 1 }]);
+  view.querySelectorAll(".draw-pick")[0].click();
+  await settle();
+  assert.deepEqual(state.sent[1], { item: item.id, decision: 1, option: 0 });
+});
+
+test("in the open pictures a letter picks, the others stay there and closing picks nothing", async () => {
+  const { box } = await opened([null, 0]);
+  const stopped = [];
+  for (const key of ["j", "c", "Enter"]) {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { key, stopPropagation: () => stopped.push(key) });
+    window.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, false);
+  }
+  assert.deepEqual(stopped, ["j", "c", "Enter"]);
+  assert.equal(boxed(), box);
+  press(window, "Escape");
+  assert.equal(boxed(), null);
+  const backdrop = await opened([null, 0]);
+  backdrop.box.dispatchEvent(new Event("pointerdown"));
+  assert.equal(boxed(), null);
+  await settle();
+  assert.deepEqual(state.sent, []);
+  const lettered = await opened([null, 0]);
+  assert.equal(press(window, "B").defaultPrevented, true);
+  assert.equal(boxed(), null);
+  await settle();
+  assert.deepEqual(state.sent, [{ item: lettered.item.id, decision: 0, option: 1 }]);
+});
+
+test("one of the open pictures fills the box and goes back beside the others", async () => {
+  const { box } = await opened([null, null]);
+  const hidden = () => box.querySelectorAll(".draw-opt").map((each) => each.hasAttribute("hidden"));
+  const second = box.querySelectorAll(".draw-see")[1];
+  second.click();
+  assert.deepEqual(hidden(), [true, false]);
+  assert.equal(second.getAttribute("aria-expanded"), "true");
+  second.click();
+  assert.deepEqual(hidden(), [false, false]);
+  assert.equal(second.getAttribute("aria-expanded"), "false");
+  press(window, "Escape");
+});
+
+test("who may not pick still sees the pictures larger, and one still loading does not open", async () => {
+  state.may = { approve: false, drive: false };
+  const { view, box } = await opened([null, null]);
+  assert.ok(view.querySelectorAll(".draw-pick").every((each) => each.hasAttribute("disabled")));
+  assert.ok(box.querySelectorAll(".draw-pick").every((each) => each.hasAttribute("disabled")));
+  press(window, "a");
+  assert.equal(boxed(), box);
+  press(window, "Escape");
+  await settle();
+  assert.deepEqual(state.sent, []);
+  state.may = { approve: true, drive: true };
+  const { card, item } = carded([null, null]);
+  const loading = drawingView(card, item, { again: new Set() });
+  assert.ok(loading.querySelectorAll(".draw-see").every((each) => each.hasAttribute("disabled")));
+  await settle();
 });
 
 test("the last drawing stands, one the tool refused does not, and one put aside asks nothing more", async () => {

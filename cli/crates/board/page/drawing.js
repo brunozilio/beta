@@ -1,6 +1,7 @@
 import { api, attempt, mayOn, render } from "./app.js";
 import { h } from "./dom.js";
 import { glyph } from "./glyphs.js";
+import { openBox } from "./lightbox.js";
 import { preview } from "./preview.js";
 import { fill } from "./slots.js";
 import { t } from "./words.js";
@@ -105,16 +106,51 @@ function line(card, item, at, { again }) {
   return h("button.draw-done", { type: "button", onclick: change }, words);
 }
 
-function choices(card, item, at, held) {
+function choice(card, item, [at, index], { choose, ...look }) {
   const { decisions, picks } = item.input;
+  const option = decisions[at].options[index];
+  const on = picks[at] === index;
+  return h(
+    `div.draw-opt${on ? ".on" : ""}`,
+    {},
+    h("button.draw-see", { type: "button", "aria-label": t("Open {} larger", option), ...look }, shown(card, item, picks.with(at, index), option), h("i", {}, glyph("expand"))),
+    h("button.btn.draw-pick", { type: "button", disabled: !mayPick(card, item), "aria-pressed": String(on), onclick: choose }, h("kbd", {}, LETTERS[index]), h("span", {}, option)),
+  );
+}
+
+function compare(card, item, at, held) {
+  const { decisions, width, height } = item.input;
   const { name, options } = decisions[at];
-  const each = (option, index) =>
-    h(
-      `button.draw-opt${picks[at] === index ? ".on" : ""}`,
-      { type: "button", disabled: !mayPick(card, item), "aria-pressed": String(picks[at] === index), onclick: () => pick(card, item, [at, index], held) },
-      shown(card, item, picks.with(at, index), option),
-      h("b", {}, h("kbd", {}, LETTERS[index]), option),
-    );
+  const choose = (index) => {
+    box.shut();
+    pick(card, item, [at, index], held);
+  };
+  const lettered = (key) => {
+    const index = LETTERS.toLowerCase().indexOf(key);
+    if (index < 0 || !options[index] || !mayPick(card, item)) return false;
+    choose(index);
+    return true;
+  };
+  const box = openBox({ label: name, lettered });
+  const each = options.map((_option, index) => choice(card, item, [at, index], { "aria-expanded": "false", onclick: () => grow(index), choose: () => choose(index) }));
+
+  function grow(index) {
+    const one = !box.panel.classList.contains("one");
+    box.panel.classList.toggle("one", one);
+    each.forEach((option, other) => option.toggleAttribute("hidden", one && other !== index));
+    each[index].querySelector(".draw-see").setAttribute("aria-expanded", String(one));
+  }
+
+  box.panel.classList.add("draw-side");
+  for (const [property, value] of Object.entries({ "--count": options.length, "--ratio": width / height, "--own": `${width}px` })) box.panel.style.setProperty(property, String(value));
+  box.panel.append(...each);
+  box.show();
+}
+
+function choices(card, item, at, held) {
+  const { name, options } = item.input.decisions[at];
+  const waits = !load(card, item.input.drawing);
+  const each = (_option, index) => choice(card, item, [at, index], { disabled: waits, onclick: () => compare(card, item, at, held), choose: () => pick(card, item, [at, index], held) });
   return h("section.draw-ask", { "aria-label": name }, h("p", {}, name), h("div.draw-three", {}, options.map(each)));
 }
 
