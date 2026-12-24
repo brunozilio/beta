@@ -16,6 +16,15 @@ fn an_image_a_week_old_is_built_again_under_a_name_that_follows_its_recipe() {
 }
 
 #[test]
+fn a_replaced_program_is_found_where_it_was_installed() {
+    let here = std::env::current_exe().unwrap();
+    let replaced = format!("{} (deleted)", here.display());
+    assert_eq!(super::installed(replaced.as_ref()).unwrap(), here);
+    let gone = super::installed("/nonexistent/program (deleted)".as_ref());
+    assert!(gone.unwrap_err().contains("open a new session"));
+}
+
+#[test]
 fn a_cancel_ends_the_build_and_a_failure_keeps_what_it_said() {
     let shell = |line: &str| {
         let mut command = Command::new("sh");

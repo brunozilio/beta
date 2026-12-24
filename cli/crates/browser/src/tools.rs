@@ -103,6 +103,14 @@ impl BrowserTool {
         let call = (self.name(), args);
         sent(far.as_ref(), Path::new(ctx.root), call, &cancelled)
     }
+
+    fn elsewhere(&self, ctx: &ToolCtx, args: &Value, problem: String) -> Result<Output, String> {
+        let far = relayed::fallback().ok_or(problem)?;
+        let cancelled = || ctx.front.cancelled();
+        let call = (self.name(), args);
+        let answer = sent(far.as_ref(), Path::new(ctx.root), call, &cancelled);
+        output(&answer.ok_or("no browser is available here")??)
+    }
 }
 
 fn sent(
@@ -175,20 +183,13 @@ impl Tool for BrowserTool {
         if let Some(answer) = self.relayed(ctx, args) {
             return output(&answer?);
         }
-        if !crate::home::enabled() {
-            return Err(
-                "The browser is off here: the person turns it on with /browser.".to_string(),
-            );
+        if !crate::home::here().is_ok_and(|home| home.enabled()) {
+            let off = "The browser is off here: the person turns it on with /browser.";
+            return self.elsewhere(ctx, args, off.to_string());
         }
         let link = match host::link() {
             Ok(link) => link,
-            Err(problem) => {
-                let far = relayed::fallback().ok_or(problem)?;
-                let cancelled = || ctx.front.cancelled();
-                let call = (self.name(), args);
-                let answer = sent(far.as_ref(), Path::new(ctx.root), call, &cancelled);
-                return output(&answer.ok_or("no browser is available here")??);
-            }
+            Err(problem) => return self.elsewhere(ctx, args, problem),
         };
         let (cancel, done) = (AtomicBool::new(false), AtomicBool::new(false));
         let answer = thread::scope(|scope| {

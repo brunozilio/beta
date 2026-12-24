@@ -1,5 +1,6 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -169,11 +170,24 @@ pub fn arguments(name: &str, sandboxed: &str, program: &str, user: (u32, u32)) -
     .to_vec()
 }
 
+fn installed(running: &Path) -> Result<PathBuf, String> {
+    let shown = running.to_string_lossy();
+    let path = PathBuf::from(shown.strip_suffix(" (deleted)").unwrap_or(&shown));
+    match path.is_file() {
+        true => Ok(path),
+        false => Err(format!(
+            "this program is no longer at {}; open a new session",
+            path.display()
+        )),
+    }
+}
+
 pub fn start(sandbox: &Sandbox, cancelled: &dyn Fn() -> bool) -> Result<Station, String> {
     let (runtime, sandboxed, user) = sandbox.housed()?;
     built(&runtime, cancelled)?;
-    let program =
+    let running =
         std::env::current_exe().map_err(|error| format!("cannot find this program: {error}"))?;
+    let program = installed(&running)?;
     let program = program.to_string_lossy();
     let name = format!("{sandboxed}-station");
     let child = Command::new(&runtime)
