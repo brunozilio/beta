@@ -34,18 +34,18 @@ fn each_reading_is_kept_in_the_conversation_and_follows_its_own_findings_only() 
 }
 
 #[test]
-fn two_rounds_alone_are_the_most_until_a_person_steps_in() {
+fn ten_rounds_alone_are_the_most_until_a_person_steps_in() {
     let mut card = Card::blank("c", Vec::new());
-    for id in ["o1", "o2"] {
+    for round in 0..10 {
         assert!(!spent(&card));
-        read(&mut card, id);
+        read(&mut card, &format!("o{round}"));
         sent(&mut card, &Person::server());
     }
     assert!(spent(&card));
     let mut spoke = card.clone();
     spoke.push(spoken("user", "Try another way"));
     assert!(!spent(&spoke));
-    read(&mut card, "o3");
+    read(&mut card, "last");
     assert!(spent(&card));
     sent(&mut card, &person());
     assert!(!spent(&card));

@@ -7,7 +7,7 @@ use crate::value::{figure, holds, set, text, whole};
 use json::Value;
 
 pub const REVIEW: &str = "review";
-pub const ROUNDS: usize = 2;
+pub const ROUNDS: usize = 10;
 const OPINION: &str = "opinion";
 const ALONE: &str = "alone";
 const HAND: &str = "hand";
