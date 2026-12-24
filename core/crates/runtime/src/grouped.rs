@@ -8,14 +8,39 @@ pub(crate) fn groups(job: &Job, calls: &[Call], control: &mut dyn Control) -> Ve
     let tools: Vec<Option<&dyn Tool>> =
         calls.iter().map(|call| job.tool(&call.name).ok()).collect();
     let asked = asked(job, calls, &tools, control);
-    match asked {
+    let groups = match asked {
         Some(groups) if partition(&groups, calls.len()) => alone(groups, &tools),
         Some(_) => {
             job.ctx.front.show(&Show::Note(UNEVEN));
             standing(job, calls)
         }
         None => standing(job, calls),
+    };
+    in_turns(groups, &tools)
+}
+
+fn in_turns(groups: Vec<Vec<usize>>, tools: &[Option<&dyn Tool>]) -> Vec<Vec<usize>> {
+    let turn = |at: usize| tools[at].filter(|tool| tool.one_at_a_time());
+    let same = |one: usize, other: usize| {
+        let names = turn(one).zip(turn(other));
+        names.is_some_and(|(one, other)| one.name() == other.name())
+    };
+    let mut split = Vec::new();
+    for mut group in groups {
+        while !group.is_empty() {
+            let mut now: Vec<usize> = Vec::new();
+            let mut later = Vec::new();
+            for at in group {
+                match now.iter().any(|earlier| same(*earlier, at)) {
+                    true => later.push(at),
+                    false => now.push(at),
+                }
+            }
+            split.push(now);
+            group = later;
+        }
     }
+    split
 }
 
 fn asked(
