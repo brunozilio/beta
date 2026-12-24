@@ -28,4 +28,14 @@ pub const ALL: &[Action] = &[
         "Disconnect a worker. Its tasks go on on another one.",
         &[WORKER],
     ),
+    tool(
+        "PUT /api/server/queue",
+        "pause_queue",
+        SETS,
+        "Pause or resume the queue of one stage: while paused nothing new starts in it, what runs goes on and the other stage is left alone.",
+        &[
+            must("lane", Kind::Pick(&["planning", "working"]), "Which stage"),
+            must("paused", Kind::Flag, "Whether it is paused"),
+        ],
+    ),
 ];

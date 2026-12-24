@@ -1,11 +1,11 @@
 import { h, icon, replace, ago } from "./dom.js";
 import { api, attempt, mayOn, open, projectName, state, toast } from "./app.js";
-import { columnsOf, droppable, pictures, pullTitle, said, viewOf } from "./cardview.js";
+import { STAGES, columnsOf, droppable, pictures, pullTitle, said, viewOf } from "./cardview.js";
 import { askModel } from "./askmodel.js";
 import { cardProps, watchCardKeys } from "./cardprops.js";
 import { cardSvg, working } from "./cardglyph.js";
 import { fold, folded } from "./folds.js";
-import { frontable, lined, pausedSaid, whyWaits } from "./lanes.js";
+import { frontable, lined, pausedIn, pausedSaid, whyWaits } from "./lanes.js";
 import { ofSquad } from "./squad.js";
 import { stageMark } from "./stages.js";
 import { noTasks } from "./starts.js";
@@ -33,7 +33,7 @@ function viewer() {
 }
 
 function frontOf(card) {
-  if (!frontable(card) || state.lanes?.paused || !mayOn(card).drive) return null;
+  if (!frontable(card) || pausedIn(state.lanes, card.lane.name) || !mayOn(card).drive) return null;
   return h("button.card-prop.card-front", { type: "button", "aria-label": t("Move to front"), "data-tip": t("Move to front"), "data-side": "top", draggable: "false", onclick: () => toFront(card.id) }, icon("arrowUp"));
 }
 
@@ -121,12 +121,14 @@ export function mountBoard(root) {
     return h("h2.column-head", {}, h("button.column-fold", { type: "button", "aria-label": spec.name(), "aria-expanded": String(!shut), onclick: () => turn(`column:${spec.id}`, !shut) }, inner, icon(shut ? "left" : "right")));
   }
 
-  function lineHead(id, some) {
-    const paused = state.lanes?.paused || "";
-    if (!some && !(paused === "hand" && ["planning", "working"].includes(id))) return null;
-    const button = state.may.manage && paused !== "update" ? pauseButton("button.column-pause", update) : null;
+  function lineHead(id, line) {
+    const lane = line[0]?.lane.name || id;
+    const paused = pausedIn(state.lanes, lane);
+    if (!line.length && paused !== "hand") return null;
+    const stage = STAGES.find((each) => each.id === lane);
+    const button = state.may.manage && paused !== "update" ? pauseButton("button.column-pause", stage, update) : null;
     if (button) button.dataset.lane = id;
-    return h(`div.column-line${paused ? ".off" : ""}`, {}, h("span", {}, pausedSaid(state.lanes)), button);
+    return h(`div.column-line${paused ? ".off" : ""}`, {}, h("span", {}, pausedSaid(state.lanes, lane)), button);
   }
 
   function column(given, times) {
@@ -135,7 +137,7 @@ export function mountBoard(root) {
     const shut = foldable && folded(`column:${spec.id}`);
     const tiles = (all) => all.map((card) => tile(card, times, update));
     const { free, line } = lined(cards);
-    const body = shut ? null : h("div.column-body", {}, tiles(free), lineHead(spec.id, line.length), tiles(line));
+    const body = shut ? null : h("div.column-body", {}, tiles(free), lineHead(spec.id, line), tiles(line));
     const element = h(
       `section.column${shut ? ".shut" : ""}`,
       {

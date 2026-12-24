@@ -311,3 +311,4 @@ cannot move the task: {}	die Aufgabe kann nicht verschoben werden: {}
 choose a limit from 1 to {}	wähle ein Limit von 1 bis {}
 that worker is no longer connected	dieser Worker ist nicht mehr verbunden
 that worker is no longer connected; choose another	dieser Worker ist nicht mehr verbunden; wähle einen anderen
+choose which queue to pause: planning or working	wähle, welche Warteschlange angehalten wird: planning oder working

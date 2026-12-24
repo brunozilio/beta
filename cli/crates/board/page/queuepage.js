@@ -1,7 +1,7 @@
 import { mayOn, open, state } from "./app.js";
 import { STAGES } from "./cardview.js";
 import { h, icon, replace } from "./dom.js";
-import { busySaid, frontable, lineOf, placeShort, stepped } from "./lanes.js";
+import { busySaid, frontable, lineOf, pausedIn, placeShort, stepped } from "./lanes.js";
 import { pageHead, repaint, savedMark } from "./setkit.js";
 import { pauseButton, toFront } from "./waitline.js";
 import { workersOf } from "./workers.js";
@@ -50,10 +50,9 @@ export function mountQueue(box, ctx) {
     return line(name(), busySaid(lane), h("div.sv-step", { role: "group", "aria-label": name() }, step(id, limit, -1), h("output", {}, limit ? String(limit) : t("No limit")), step(id, limit, 1)));
   }
 
-  function stands() {
-    const paused = state.lanes?.paused || "";
-    const [lead, small] = STATES[paused]();
-    return line(lead, small, paused === "update" ? null : pauseButton(`button.btn${paused ? ".solid" : ""}`, paint));
+  function stands(stage) {
+    const paused = pausedIn(state.lanes, stage.id);
+    return line(stage.name(), STATES[paused]().join(" · "), pauseButton(`button.btn${paused ? ".solid" : ""}`, stage, paint));
   }
 
   function waits(card) {
@@ -74,7 +73,7 @@ export function mountQueue(box, ctx) {
   function paint() {
     shown = drawn();
     const cards = lineOf(state.cards);
-    repaint(standing, () => replace(standing, stands()));
+    repaint(standing, () => replace(standing, state.lanes?.paused === "update" ? line(...STATES.update()) : LANES.map(stands)));
     repaint(limits, () => replace(limits, LANES.filter(({ id }) => id === "planning" || workersOf(state.lanes).length < 2).map(limited)));
     repaint(waiting, () => replace(waiting, cards.length ? cards.map(waits) : h("li.set-item.qu-none", {}, t("No tasks waiting"))));
   }

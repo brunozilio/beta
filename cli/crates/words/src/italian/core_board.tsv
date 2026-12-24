@@ -311,3 +311,4 @@ cannot move the task: {}	impossibile spostare l'attività: {}
 choose a limit from 1 to {}	scegli un limite da 1 a {}
 that worker is no longer connected	quel worker non è più connesso
 that worker is no longer connected; choose another	quel worker non è più connesso; scegline un altro
+choose which queue to pause: planning or working	scegli quale coda mettere in pausa: planning o working

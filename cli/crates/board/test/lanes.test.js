@@ -29,9 +29,9 @@ test("a task held for want of disk says so in place of its number in the queue",
 test("a paused queue says who paused it, on the card and at its line", () => {
   const card = { lane: { name: "working", place: 2, paused: true } };
   assert.deepEqual([placeSaid(card), placeShort(card)], ["Waiting for the queue", "Waiting for the queue"]);
-  assert.equal(whyWaits(card, { paused: "hand" }), "Queue paused");
+  assert.equal(whyWaits(card, { paused: "", working: { paused: true } }), "Queue paused");
   assert.equal(whyWaits(card, { paused: "update" }), "Queue paused by the update");
-  assert.deepEqual([pausedSaid({ paused: "hand" }), pausedSaid({ paused: "update" }), pausedSaid({ paused: "" }), pausedSaid(undefined)], ["Queue paused", "Queue paused by the update", "In the queue", "In the queue"]);
+  assert.deepEqual([pausedSaid({ paused: "", working: { paused: true } }, "working"), pausedSaid({ paused: "update" }, "working"), pausedSaid({ paused: "", working: { paused: true } }, "planning"), pausedSaid(undefined, "working")], ["Queue paused", "Queue paused by the update", "In the queue", "In the queue"]);
 });
 
 test("a card in the queue says its place and what it waits for", () => {

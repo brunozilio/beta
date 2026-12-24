@@ -1,4 +1,4 @@
-use super::{BUILD, Limits, PLAN, left, placed, queued};
+use super::{BUILD, LANES, Limits, PLAN, left, placed, queued};
 use crate::board::Asked;
 use crate::card::Card;
 use crate::people::Person;
@@ -191,7 +191,10 @@ fn an_accepted_plan_waits_while_build_is_full_and_starts_by_itself_in_order_of_a
     assert_eq!(text(&second, "planState"), "accepted");
     let lanes = call(&board, "GET /api/state", "");
     let build = lanes.get("lanes").and_then(|lanes| lanes.get("working"));
-    assert_eq!(build.unwrap().to_json(), r#"{"limit":1,"busy":1}"#);
+    assert_eq!(
+        build.unwrap().to_json(),
+        r#"{"limit":1,"busy":1,"paused":false}"#
+    );
     assert_eq!(board.working(), 1);
     on(&board, &all[0], "stop", "{}");
     until(&board, &all[1], is("running"));
@@ -322,12 +325,14 @@ fn a_message_queued_on_a_working_task_goes_on_in_its_own_place() {
     assert!(at(1)(&card(&board, &second)));
 }
 
-fn pause(board: &Board, on: bool) -> Value {
-    call(
-        board,
-        "PUT /api/server/queue",
-        &format!(r#"{{"paused":{on}}}"#),
-    )
+fn pause(board: &Board, lane: &str, on: bool) -> Value {
+    let body = format!(r#"{{"lane":"{lane}","paused":{on}}}"#);
+    call(board, "PUT /api/server/queue", &body)
+}
+
+fn stopped(told: &Value) -> [bool; 2] {
+    let lanes = told.get("lanes").unwrap();
+    LANES.map(|lane| lanes.get(lane).unwrap().get("paused") == Some(&Value::Bool(true)))
 }
 
 fn paused_by(told: &Value) -> String {
@@ -342,7 +347,7 @@ fn a_paused_queue_starts_nothing_until_resumed_and_what_runs_goes_on() {
         let board = opened(&folder);
         let runs = task(&board, "hold");
         until(&board, &runs, is("running"));
-        assert_eq!(paused_by(&pause(&board, true)), "hand");
+        assert_eq!(stopped(&pause(&board, PLAN, true)), [true, false]);
         let waiting = task(&board, "hold later");
         let held = until(&board, &waiting, at(1));
         assert!(held.to_json().contains(r#""paused":true"#));
@@ -356,12 +361,45 @@ fn a_paused_queue_starts_nothing_until_resumed_and_what_runs_goes_on() {
         waiting
     };
     let board = opened(&folder);
-    assert_eq!(paused_by(&call(&board, "GET /api/state", "")), "hand");
+    assert_eq!(stopped(&call(&board, "GET /api/state", "")), [true, false]);
     until(&board, &waiting, at(1));
-    assert_eq!(paused_by(&pause(&board, false)), "");
+    assert_eq!(stopped(&pause(&board, PLAN, false)), [false, false]);
     until(&board, &waiting, is("running"));
     let acts = folder.read("acts");
-    assert!(acts.contains("ana lanes pause []") && acts.contains("ana lanes resume []"));
+    assert!(acts.contains(r#"ana lanes pause [("lane", "planning")]"#));
+    assert!(acts.contains(r#"ana lanes resume [("lane", "planning")]"#));
+}
+
+#[test]
+fn a_stage_paused_by_hand_leaves_the_other_one_going() {
+    let folder = Scratch::new("lanes-apart");
+    let board = opened(&folder);
+    let builds = ["One", "Two"].map(|title| planned(&board, title));
+    pause(&board, PLAN, true);
+    let plans = task(&board, "hold");
+    until(&board, &plans, at(1));
+    accept(&board, &builds[0]);
+    until(&board, &builds[0], is("running"));
+    pause(&board, PLAN, false);
+    pause(&board, BUILD, true);
+    until(&board, &plans, is("running"));
+    accept(&board, &builds[1]);
+    let held = until(&board, &builds[1], at(1));
+    assert_eq!(text(held.get("lane").unwrap(), "name"), BUILD);
+    let ana = who("ana", Role::Admin);
+    let nameless = ("PUT /api/server/queue", r#"{"paused":true}"#);
+    assert_eq!(asked(&board, &ana, nameless).0, 400);
+}
+
+#[test]
+fn a_queue_paused_before_each_stage_had_its_own_pause_stays_paused_whole() {
+    let folder = Scratch::new("lanes-former");
+    folder.write(
+        "lanes.json",
+        r#"{"planning":null,"working":4,"paused":true}"#,
+    );
+    let kept = Limits::load(&folder.0);
+    assert!(LANES.into_iter().all(|lane| kept.paused(lane)));
 }
 
 #[test]
@@ -419,10 +457,13 @@ fn only_an_administrator_reads_or_changes_the_limits_and_the_change_is_noted() {
     limit(&board, BUILD, 2);
     let told = call(&board, "GET /api/server", "").to_json();
     assert!(
-        told.contains(r#""planning":{"limit":null,"busy":0}"#),
+        told.contains(r#""planning":{"limit":null,"busy":0,"paused":false}"#),
         "{told}"
     );
-    assert!(told.contains(r#""working":{"limit":2,"busy":0}"#), "{told}");
+    assert!(
+        told.contains(r#""working":{"limit":2,"busy":0,"paused":false}"#),
+        "{told}"
+    );
     let acts = folder.read("acts");
     assert!(acts.contains(r#"ana limit change [("lane", "working"), ("limit", "2")"#));
     assert!(acts.contains("bia limit change refused"));
