@@ -1,15 +1,13 @@
-use super::site::configured;
 use builtin::store::Store;
 use json::Value;
-use remote::daemon::Team;
-use std::path::Path;
 
 const ADDRESS: &str = "127.0.0.1:4749";
 
 pub struct Settings {
     pub address: String,
     pub url: Option<String>,
-    pub team: Team,
+    pub private: bool,
+    pub folders: Vec<String>,
 }
 
 pub fn settings(config: &Value) -> Settings {
@@ -29,21 +27,15 @@ pub fn settings(config: &Value) -> Settings {
         None => signed,
     };
     Settings {
-        team: Team {
-            private,
-            folders: folders
-                .iter()
-                .filter_map(Value::as_str)
-                .map(str::to_string)
-                .collect(),
-        },
+        private,
+        folders: folders
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect(),
         address: text("address").unwrap_or_else(|| ADDRESS.to_string()),
         url,
     }
-}
-
-pub fn team(home: &str) -> Team {
-    settings(&configured(Path::new(home))).team
 }
 
 pub fn page(home: &str) -> (String, bool) {

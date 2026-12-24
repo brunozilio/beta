@@ -1,4 +1,4 @@
-use super::{BEFORE, LOOKS, looked, marked};
+use super::{BEFORE, INTERRUPTED, LOOKS, looked, marked};
 use crate::showing::Showing;
 use crate::testing::parsed;
 use crate::value::{list, text};
@@ -45,6 +45,22 @@ fn what_agents_kept_for_themselves_before_is_quiet_and_only_a_note_is() {
         assert_eq!(text(&items[0], "about"), "quiet");
         assert_eq!(items[1].get("about"), None);
     }
+}
+
+#[test]
+fn the_line_of_an_interrupted_turn_is_marked_in_every_language_and_no_other_line_is() {
+    let given = format!(
+        r#"{{"items":[{{"kind":"console","text":"{INTERRUPTED}","tone":"brief"}},{{"kind":"console","text":"Model set","tone":"print"}},{{"kind":"text","text":"{INTERRUPTED}"}}]}}"#
+    );
+    for (language, _) in words::catalogs() {
+        assert_ne!(words::tr_in(language, INTERRUPTED), INTERRUPTED);
+        let shown = Showing::known(language).unwrap().shown(parsed(&given));
+        let items = list(&shown, "items");
+        assert_eq!(text(&items[0], "about"), "interrupted", "{language}");
+        assert!(items[1..].iter().all(|item| item.get("about").is_none()));
+    }
+    let shown = Showing::asked("language=en").shown(parsed(&given));
+    assert_eq!(text(&list(&shown, "items")[0], "about"), "interrupted");
 }
 
 #[test]

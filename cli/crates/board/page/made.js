@@ -25,7 +25,7 @@ export const madeReach = (card) => REACH[card.column] ?? 0;
 
 export function madeStages(card) {
   const reach = madeReach(card);
-  return STAGES.map(({ id, name }, index) => ({ id, mark: id, name: name(), when: index < reach || (index === reach && id === "shipped") ? "past" : index === reach ? "now" : "next", steps: [], side: "" }));
+  return STAGES.map(({ id, name }, index) => ({ id, name: name(), when: index < reach || (index === reach && id === "shipped") ? "past" : index === reach ? "now" : "next", steps: [], side: "" }));
 }
 
 export function madeAnchors(card) {

@@ -7,14 +7,12 @@ use std::time::{Duration, Instant};
 
 use json::Value;
 
-use crate::value::{number, object, string, whole};
+use crate::value::{number, object, whole};
 
 const KEY_BYTES: usize = 16;
 const SECRET_BYTES: usize = 32;
-const KEPT_WORKSPACES: usize = 20;
 const HOLD_WAIT: Duration = Duration::from_secs(5);
 const HOLD_POLL: Duration = Duration::from_millis(50);
-const PAIRED: &str = "paired";
 
 pub fn folder(home: &Path) -> PathBuf {
     home.join("remote")
@@ -62,7 +60,6 @@ pub fn key(home: &Path) -> Result<String, String> {
         return Ok(kept.trim().to_string());
     }
     let key = random(KEY_BYTES)?;
-    let _ = fs::remove_file(folder(home).join(PAIRED));
     private(&path, &key)?;
     Ok(key)
 }
@@ -90,19 +87,6 @@ pub fn secret(home: &Path) -> Result<String, String> {
     })
 }
 
-pub fn paired(home: &Path) -> bool {
-    folder(home).join(PAIRED).exists()
-}
-
-pub fn pair(home: &Path) {
-    if paired(home) {
-        return;
-    }
-    if let Ok(folder) = ensure(home) {
-        let _ = private(&folder.join(PAIRED), "");
-    }
-}
-
 pub fn is_key(text: &str) -> bool {
     hex(text, KEY_BYTES)
 }
@@ -114,7 +98,6 @@ pub fn same(a: &str, b: &str) -> bool {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Ports {
-    pub phone: u16,
     pub agent: u16,
 }
 
@@ -142,21 +125,15 @@ pub fn hold(home: &Path) -> Result<Option<fs::File>, String> {
 }
 
 pub fn write_ports(home: &Path, ports: Ports) -> Result<(), String> {
-    let value = object(vec![
-        ("phone", number(u64::from(ports.phone))),
-        ("agent", number(u64::from(ports.agent))),
-    ]);
+    let value = object(vec![("agent", number(u64::from(ports.agent)))]);
     private(&ensure(home)?.join("daemon.json"), &value.to_json())
 }
 
 pub fn read_ports(home: &Path) -> Option<Ports> {
     let text = fs::read_to_string(folder(home).join("daemon.json")).ok()?;
     let value = json::parse(&text).ok()?;
-    let port = |key| whole(&value, key).and_then(|port| u16::try_from(port).ok());
-    Some(Ports {
-        phone: port("phone")?,
-        agent: port("agent")?,
-    })
+    let agent = u16::try_from(whole(&value, "agent")?).ok()?;
+    Some(Ports { agent })
 }
 
 pub fn forget_ports(home: &Path) {
@@ -194,26 +171,6 @@ pub fn changing(home: &Path, name: &str) -> Result<fs::File, String> {
 
 pub fn save(home: &Path, name: &str, value: &Value) {
     let _ = store(home, name, value);
-}
-
-pub fn workspaces(home: &Path) -> Vec<String> {
-    let value = load(home, "workspaces.json");
-    let list = value.as_array().unwrap_or_default();
-    list.iter()
-        .filter_map(Value::as_str)
-        .map(str::to_string)
-        .collect()
-}
-
-pub fn remember(home: &Path, list: &mut Vec<String>, workspace: &str) {
-    if workspace.is_empty() {
-        return;
-    }
-    list.retain(|kept| kept != workspace);
-    list.insert(0, workspace.to_string());
-    list.truncate(KEPT_WORKSPACES);
-    let value = Value::Array(list.iter().map(|path| string(path.as_str())).collect());
-    save(home, "workspaces.json", &value);
 }
 
 #[cfg(test)]

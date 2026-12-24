@@ -1,21 +1,21 @@
 use access::{Member, People, Profile, Role};
 use remote::people;
 use std::path::{Path, PathBuf};
+use web::Door;
+
+const SIGNED: &str = "sso:";
 
 pub struct Roll {
     pub home: PathBuf,
+    pub door: Door,
 }
 
 impl Roll {
-    pub fn at(home: &Path) -> Roll {
+    pub fn at(home: &Path, door: Door) -> Roll {
         Roll {
             home: home.to_path_buf(),
+            door,
         }
-    }
-
-    fn cut(&self, name: &str) {
-        let (home, name) = (self.home.clone(), name.to_string());
-        std::thread::spawn(move || remote::dismiss(&home, &name));
     }
 }
 
@@ -35,17 +35,22 @@ impl People for Roll {
     }
 
     fn assign(&self, name: &str, role: Role) -> Result<(), String> {
-        people::assign(&self.home, name, role)?;
-        self.cut(name);
-        Ok(())
+        people::assign(&self.home, name, role)
     }
 
     fn admit(&self, name: &str, active: bool) -> Result<(), String> {
-        people::admit(&self.home, name, active)?;
+        match name.starts_with(SIGNED) {
+            true => people::barred::admit(&self.home, name, active)?,
+            false => people::admit(&self.home, name, active)?,
+        }
         if !active {
-            self.cut(name);
+            self.door.close(name);
         }
         Ok(())
+    }
+
+    fn barred(&self) -> Vec<String> {
+        people::barred::all(&self.home)
     }
 
     fn invite(&self, name: &str, role: Role) -> Result<String, String> {
@@ -57,6 +62,10 @@ impl People for Roll {
 
     fn profiles(&self) -> Vec<Profile> {
         people::profiles::all(&self.home)
+    }
+
+    fn seen(&self) -> Vec<(String, u64)> {
+        super::ledger::seen(&self.home)
     }
 
     fn present(&self, id: &str, name: &str) -> Result<(), String> {

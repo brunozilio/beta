@@ -1,5 +1,3 @@
- · never recommended	 · nunca recomendado
-1 phone following it.	1 celular acompanhando.
 1. Turn on Developer mode.	1. Ative o Modo do desenvolvedor.
 2. Click Load unpacked.	2. Clique em Carregar sem compactação.
 3. Pick this folder:	3. Escolha esta pasta:
@@ -13,11 +11,9 @@ Browser	Navegador
 Browser · step 1 of 2: choose the browser	Navegador · passo 1 de 2: escolha o navegador
 Browser · step 2 of 2: load the extension	Navegador · passo 2 de 2: carregue a extensão
 Browsers:	Navegadores:
-Cannot open the run: {}	Não foi possível abrir a execução: {}
 Check now	Verificar agora
 Checking the address and the credentials	Verificando o endereço e as credenciais
 Connect	Conectar
-Connect a phone	Conectar um celular
 Connect a provider	Conectar um provedor
 Connect an MCP server	Conectar um servidor MCP
 Connect one with /provider <provider>.	Conecte um com /provider <provedor>.
@@ -32,9 +28,7 @@ Copied the path.	Caminho copiado.
 Copy the path	Copiar o caminho
 Could not reach the clipboard; select the path above.	Não foi possível acessar a área de transferência; selecione o caminho acima.
 Create	Criar
-Disable all recommendations	Desativar todas as recomendações
 Disconnect	Desconectar
-Disconnect this session	Desconectar esta sessão
 Disconnected {}.	{} desconectado.
 Every	A cada
 Extension:	Extensão:
@@ -43,23 +37,17 @@ How	Como
 Minutes between runs	Minutos entre execuções
 How to connect {}	Como conectar {}
 Install	Instalar
-Install the {} language server?	Instalar o servidor de linguagem de {}?
 Installed the {} language server ({}). LSP answers for {} files now.	Servidor de linguagem de {} instalado ({}). O LSP já responde para arquivos {}.
 Installing the {} language server ({})…	Instalando o servidor de linguagem de {} ({})…
 It runs within 20 seconds.	Ele roda em até 20 segundos.
 Its runs are forgotten; their conversations stay in /resume.	As execuções dele são esquecidas; as conversas continuam no /resume.
 Kind	Tipo
-Language server recommendation	Recomendação de servidor de linguagem
-Language server recommendations are on again.	As recomendações de servidor de linguagem foram religadas.
 Language servers	Servidores de linguagem
 License	Licença
 Link:	Ligação:
 Name	Nome
-Never for this language	Nunca para esta linguagem
-Never recommend	Nunca recomendar
 New watch	Novo watch
 No authentication	Sem autenticação
-No phone is following it now.	Nenhum celular está acompanhando agora.
 No run yet.	Nenhuma execução ainda.
 No service is connected.	Nenhum serviço conectado.
 Not connected yet: {}.	Ainda não conectados: {}.
@@ -70,10 +58,7 @@ Open chrome://extensions in your browser.	Abra chrome://extensions no seu navega
 Pause	Pausar
 Prompt	Prompt
 Provider	Provedor
-Recommend again	Recomendar de novo
 Reconnect	Reconectar
-Remote control	Controle remoto
-Remote control is off; no phone can connect	O controle remoto está desligado; nenhum celular pode conectar
 Remove	Remover
 Remove {}?	Remover {}?
 Removed the connector {}.	Conector {} removido.
@@ -88,28 +73,15 @@ Status	Status
 Status:	Status:
 The browser tools load when {} starts: start it again before asking the agent to open {}.	As ferramentas do navegador carregam quando o {} inicia: abra-o de novo antes de pedir ao agente para abrir o {}.
 The browser tools reach the agent from the next {} session.	As ferramentas do navegador chegam ao agente a partir da próxima sessão do {}.
-The phone is following this session	O celular está acompanhando esta sessão
 The {} language server is already installed ({}).	O servidor de linguagem de {} já está instalado ({}).
-The {} language server will be recommended again.	O servidor de linguagem de {} vai ser recomendado de novo.
-The {} language server will not be recommended again.	O servidor de linguagem de {} não vai ser recomendado de novo.
 This build carries no language server; build it with make compile to bundle them.	Este build não traz nenhum servidor de linguagem; compile com make compile para embuti-los.
 This run did not start: {}	Esta execução não iniciou: {}
-This run ended before it saved a conversation.	Esta execução terminou antes de salvar uma conversa.
-This run has no session yet; try again in a moment.	Esta execução ainda não tem sessão; tente de novo daqui a pouco.
-This session is disconnected from the phone	Esta sessão foi desconectada do celular
-This session is on the phone.	Esta sessão está no celular.
 Through the browser	Pelo navegador
 Token	Token
 Token of the server	Token do servidor
 Tools	Ferramentas
-Triggered by: {}	Disparado por: {}
-Turn recommendations back on	Religar as recomendações
-Turn remote control off	Desligar o controle remoto
 Update	Atualizar
-Use /remote-control or /remote-control start to put this session on the phone, /remote-control connect to show the code that connects a phone, /remote-control disconnect to disconnect this session from the phone, or /remote-control stop to turn remote control off.	Use /remote-control ou /remote-control start para colocar esta sessão no celular, /remote-control connect para mostrar o código que conecta um celular, /remote-control disconnect para desconectar esta sessão do celular, ou /remote-control stop para desligar o controle remoto.
 Waiting for the extension to connect…	Aguardando a extensão conectar…
-Watch its alerts	Monitorar os alertas
-Watch {} alerts?	Monitorar os alertas do {}?
 Watches	Watches
 Where	Onde
 Where your {} runs	Onde o seu {} roda
@@ -125,10 +97,8 @@ ended	terminou
 give the address of the MCP server: {}	informe o endereço do servidor MCP: {}
 give the address of your {}: /tools add {} {}	informe o endereço do seu {}: /tools add {} {}
 give the minutes between runs as a whole number from 1 to 10080	informe os minutos entre as execuções como um número inteiro de 1 a 10080
-idle	parado
 in {}	em {}
 last checked {}	última verificação {}
-needs you	precisa de você
 no key was given; type one or set {}	nenhuma chave foi informada; digite uma ou defina {}
 not connected	não conectado
 on the clock	no horário
@@ -136,7 +106,6 @@ ready	pronto
 say what each run does	diga o que cada execução faz
 set in config.json: {}	definido no config.json: {}
 signing in to {} goes through your browser; connect it with /browser and try again	o login no {} passa pelo seu navegador; conecte-o com /browser e tente de novo
-starting	iniciando
 the account could not be read ({}); connect again	não foi possível ler a conta ({}); conecte de novo
 the browser did not grant the sign-in; connect again	o navegador não autorizou o login; conecte de novo
 the bundled {} language server is not installed; list them with /lsp	o servidor de linguagem embutido de {} não está instalado; liste-os com /lsp
@@ -169,7 +138,6 @@ working	trabalhando
 {} is not connected; /provider lists the providers	{} não está conectado; /provider lista os provedores
 {} is open on chrome://extensions.	{} está aberto em chrome://extensions.
 {} is paused.	{} está pausado.
-{} phones following it.	{} celulares acompanhando.
 {} refuses the extension until you reconnect.	O {} recusa a extensão até você reconectar.
 {} runs again.	{} roda de novo.
 {} tools: {}	{} ferramentas: {}
@@ -201,12 +169,8 @@ no public address yet: {}	ainda sem endereço público: {}
 no public address yet; the daemon opens one within 20 seconds	ainda sem endereço público; o daemon abre um em até 20 segundos
 the form came back incomplete; try again	o formulário voltou incompleto; tente de novo
 {} has a new address; the old one no longer works.	{} tem um novo endereço; o antigo não funciona mais.
-this screen cannot copy; select the text instead	esta tela não copia; selecione o texto
 /{} changes the whole server; ask an administrator	/{} muda o servidor inteiro; peça a um administrador
-a server is connected from a terminal; run {} connect in one	um servidor se conecta por um terminal; rode {} connect em um
-open a session on a server	abrir uma sessão em um servidor
-leave the server	sair do servidor
 /{} changes the accounts of whoever opened this session; open one of your own	/{} muda as contas de quem abriu esta sessão; abra uma sua
-{} connects by signing in on the browser; open /tools in the terminal and pick it	{} conecta pelo login no navegador; abra /tools no terminal e escolha-o
 connect your own GitHub in My account first	conecte o seu próprio GitHub em Minha conta primeiro
 gh is not signed in to GitHub here; install gh, run gh auth login and connect again, or use a token	o gh não está conectado ao GitHub aqui; instale o gh, rode gh auth login e conecte de novo, ou use um token
+{} connects by signing in on the browser; open Accounts on the web page and pick it	{} conecta pelo login no navegador; abra Contas na página web e escolha-o

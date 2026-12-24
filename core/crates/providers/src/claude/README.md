@@ -1,6 +1,6 @@
 # claude
 
-The Claude AI provider for the [terminal agent](../../../../../cli/README.md). It comes with the program, which offers Claude's models, signed in with your Claude account in the browser, with an API key or with a token lent by an environment variable, with the plan's usage and web search.
+The Claude AI provider for the [agent](../../../../../cli/README.md). It comes with the program, which offers Claude's models, signed in with your Claude account in the browser, with an API key or with a token lent by an environment variable, with the plan's usage and web search.
 
 ## Use
 

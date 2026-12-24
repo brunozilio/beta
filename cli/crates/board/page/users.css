@@ -6,14 +6,12 @@
 .us-row.off .us-face { opacity: 0.45; }
 .us-row.off .set-line > .set-two strong { color: var(--text-3); }
 
+.us-more { color: var(--text-3); }
+.us-row .set-gap { width: 32px; }
+
 .us-pick { flex: none; width: 148px; height: 32px; display: inline-flex; align-items: center; gap: 8px; overflow: hidden; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
-.us-roles { display: grid; gap: 4px; }
-.us-roles button { display: flex; align-items: center; gap: 14px; min-height: 58px; margin-left: -14px; padding: 6px 14px; border-radius: 13px; text-align: left; }
-.us-roles .on { background: var(--bg-selected); }
-.us-roles .set-two strong { font-size: var(--type-ui); }
-:is(.us-roles, .idp-kinds) i { flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-3); transition: box-shadow var(--fade) var(--ease); }
-:is(.us-roles, .idp-kinds) .on i { box-shadow: inset 0 0 0 5.5px var(--text); }
-@media (hover: hover) { .us-roles button:not(.on):hover { background-color: var(--bg-hover); } }
+.idp-kinds i { flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-3); transition: box-shadow var(--fade) var(--ease); }
+.idp-kinds .on i { box-shadow: inset 0 0 0 5.5px var(--text); }
 
 .us-inviting { animation: us-slide 180ms var(--ease-out); }
 .us-inviting .set-line > .icon { flex: none; width: 18px; height: 18px; margin: 0 8px; color: var(--text-3); }
@@ -38,10 +36,10 @@
 .us-asking .set-line .input { flex: 1 1 130px; width: auto; min-width: 0; height: 40px; }
 .us-asking .set-line .set-two { flex: 1 1 90px; }
 @media (prefers-reduced-motion: reduce) {
-  .us-face, .us-roles i { transition: none; }
+  .us-face, .idp-kinds i { transition: none; }
 }
 @media (forced-colors: active) {
-  .us-roles .on, .idp-kinds .on { outline: 1px solid CanvasText; }
+  .idp-kinds .on { outline: 1px solid CanvasText; }
 }
 @media (max-width: 720px) {
   .us-inviting .set-line { flex-wrap: wrap; }

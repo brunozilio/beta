@@ -1,8 +1,9 @@
 use super::keeping::{belongs, kept};
-use super::{Picked, answers, asking, latest, numbered, on, pick};
+use super::{Picked, answers, aside, asking, latest, numbered, on, pick};
 use crate::board::Board;
 use crate::card::Card;
 use crate::people::Person;
+use crate::queue::named;
 use crate::resuming::building;
 use crate::review::{ONLY_OPERATORS, who};
 use crate::routes::{Call, Told, refuse};
@@ -86,12 +87,26 @@ impl Board {
         let Some(item) = latest(card).filter(|_| !words.is_empty()) else {
             return false;
         };
-        if asking(card, item).is_none() || self.replies(call, (card, item), words).is_err() {
+        if asking(card, item).is_none() {
+            return false;
+        }
+        if self.replies(call, (card, item), words).is_err() {
+            let id = text(item, "id");
+            self.flow.store.change(call.id, |card| {
+                if asking(card, item).is_none() {
+                    on(card, id, aside);
+                }
+            });
             return false;
         }
         let mut said = crate::card::spoken("user", words);
         if let Some(by) = who(call.person).filter(|_| *call.person != Person::server()) {
             set(&mut said, "by", by);
+        }
+        if let Ok(name) = named(&call.body)
+            && !name.is_empty()
+        {
+            set(&mut said, "id", string(name));
         }
         self.flow.store.change(call.id, |card| card.push(said));
         true

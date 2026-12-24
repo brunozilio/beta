@@ -123,3 +123,11 @@ test("on the line a sent point keeps the model's name and the agent's answer its
   const names = drawn.querySelectorAll(".rv-cm-meta").map((each) => each.children[0].textContent);
   assert.deepEqual(names, ["Opus 5.6", "Beta"]);
 });
+
+test("each point says whether it is serious when the reader told, and a reading that stopped says after how many rounds", () => {
+  const of = (serious) => shown(item({ findings: [finding({ serious })] })).text(".fc-weight");
+  assert.deepEqual([of(true), of(false), of(undefined)], ["Serious", "Minor", null]);
+  const view = findingView({ id: "finding:f1", finding: finding({ serious: true }), comments: [comment("claude:claude-opus-5-6", "Two at once")] }, { drafts: new Map(), drive: true, onFinding: () => {} });
+  assert.equal(view.querySelector(".fc-weight").textContent, "Serious");
+  assert.equal(shown(item({ stopped: 6 })).text(".fc-state"), "Stopped after 6 rounds");
+});

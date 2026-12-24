@@ -1,8 +1,10 @@
 use super::hook::{reached, renewed};
-use super::{shelf, shown, state};
+use super::{shelf, state};
 use crate::app::App;
 use crate::slash::back;
+use crate::views::panel;
 use builtin::watches::{Run, Trigger, Watch};
+use sdk::{Block, Message, Role};
 use toolbox::calendar::spoken;
 use words::tr;
 
@@ -29,18 +31,17 @@ fn about(app: &App, watch: &Watch) -> Vec<String> {
     lines
 }
 
-fn row(app: &App, run: &Run, running: &[crate::remote::Running]) -> String {
-    let now = app.host.clock.now_ms();
-    let title = match (run.title.is_empty(), run.source.is_empty()) {
+fn titled(run: &Run) -> String {
+    match (run.title.is_empty(), run.source.is_empty()) {
         (false, _) => run.title.clone(),
         (true, true) => tr!("on the clock").to_string(),
         (true, false) => run.source.clone(),
-    };
-    format!(
-        "{} · {title} · {}",
-        when(app, run.started_ms),
-        shown(state(run, running, now))
-    )
+    }
+}
+
+fn row(app: &App, run: &Run) -> String {
+    let when = when(app, run.started_ms);
+    format!("{when} · {} · {}", titled(run), state(run))
 }
 
 pub fn show(app: &mut App, name: &str) -> Result<String, String> {
@@ -48,8 +49,7 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
     loop {
         let watch = shelf(app).get(name)?;
         let runs: Vec<Run> = shelf(app).runs(name).into_iter().take(SHOWN).collect();
-        let running = app.remote.sessions();
-        let rows: Vec<String> = runs.iter().map(|run| row(app, run, &running)).collect();
+        let rows: Vec<String> = runs.iter().map(|run| row(app, run)).collect();
         let now = match watch.trigger {
             Trigger::Clock => tr!("Run now"),
             Trigger::Poll(_) | Trigger::Event(_) => tr!("Check now"),
@@ -74,7 +74,7 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
             return Ok(String::new());
         };
         note = match (runs.get(at), at.checked_sub(runs.len())) {
-            (Some(run), _) => open(app, &watch, run)?,
+            (Some(run), _) => open(app, run)?,
             (None, Some(0)) if matches!(watch.trigger, Trigger::Webhook(_)) => renewed(app, watch)?,
             (None, Some(0)) => soon(app, &watch)?,
             (None, Some(1)) => paused(app, watch)?,
@@ -87,31 +87,36 @@ pub fn show(app: &mut App, name: &str) -> Result<String, String> {
     }
 }
 
-fn open(app: &mut App, watch: &Watch, run: &Run) -> Result<String, String> {
-    if !run.error.is_empty() {
-        let error = words::translate(&run.error);
-        return Ok(tr!("This run did not start: {}", error));
-    }
+fn open(app: &mut App, run: &Run) -> Result<String, String> {
     if run.session.is_empty() {
-        return Ok(tr!("This run has no session yet; try again in a moment.").to_string());
+        return Ok(match run.error.is_empty() {
+            true => tr!("This run is still working; open it again in a moment.").to_string(),
+            false => tr!("This run did not start: {}", words::translate(&run.error)),
+        });
     }
-    let running = app
-        .remote
-        .sessions()
+    let messages = app.kept().load(&run.session)?;
+    let mut lines = answered(&messages);
+    if !run.error.is_empty() {
+        lines.push(words::translate(&run.error));
+    }
+    lines.push(String::new());
+    lines.push(tr!("/resume {} carries this run on.", run.session));
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    panel::show(app, &titled(run), &lines)?;
+    Ok(String::new())
+}
+
+fn answered(messages: &[Message]) -> Vec<String> {
+    let last = messages
         .iter()
-        .any(|each| each.id == run.session);
-    let saved = app
-        .kept()
-        .list(&app.host.root)
-        .iter()
-        .any(|each| each.id == run.session);
-    if !running && !saved {
-        return Ok(tr!("This run ended before it saved a conversation.").to_string());
-    }
-    match app.remote.view(&watch.folder, &run.session) {
-        Ok(()) => Ok(String::new()),
-        Err(problem) => Ok(tr!("Cannot open the run: {}", problem)),
-    }
+        .rev()
+        .find(|each| each.role == Role::Assistant);
+    let blocks = last.into_iter().flat_map(|last| &last.blocks);
+    let texts = blocks.filter_map(|block| match block {
+        Block::Text(text) => Some(text.lines().map(str::to_string)),
+        _ => None,
+    });
+    texts.flatten().collect()
 }
 
 fn soon(app: &App, watch: &Watch) -> Result<String, String> {
@@ -122,7 +127,6 @@ fn soon(app: &App, watch: &Watch) -> Result<String, String> {
     tally.last_ms = 0;
     shelf(app).keep_tally(&watch.name, &tally)?;
     app.console.note("watch run", &[("watch", &watch.name)]);
-    app.remote.wake()?;
     Ok(tr!("It runs within 20 seconds.").to_string())
 }
 
@@ -137,7 +141,6 @@ fn paused(app: &App, mut watch: Watch) -> Result<String, String> {
     if watch.paused {
         return Ok(tr!("{} is paused.", watch.name));
     }
-    app.remote.wake()?;
     Ok(tr!("{} runs again.", watch.name))
 }
 

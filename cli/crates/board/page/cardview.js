@@ -1,10 +1,10 @@
 import { questionOf } from "./asking.js";
 import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, readingSaid, troubleOf } from "./pulls.js";
-import { placeOf, placeSaid, queued, resumed } from "./lanes.js";
+import { placeOf, placeShort, queued, resumed } from "./lanes.js";
 import { awaited, made } from "./made.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
 import { settled } from "./stays.js";
-import { waitsOn } from "./waiting.js";
+import { handStopped, waitsOn } from "./waiting.js";
 import { t } from "./words.js";
 
 export const STAGES = [
@@ -62,13 +62,13 @@ function waiting(card, who) {
   const asked = pending?.kind === "ask" ? pending.ask : pending ? "dialog" : "plan";
   const glyph = asked === "question" ? "ask" : "wait";
   if (who && !waitsOn(card, { kind: asked }, who)) return asked === "plan" ? { kind: "idle", lead: t("Plan ready"), glyph: "" } : { kind: "idle", lead: t("Asked"), glyph };
-  return waitsHere("need", glyph, asks(pending, card.worktree));
+  return waitsHere("need", glyph, asks(pending));
 }
 
 function failed(card, who) {
-  const error = card.items.some((item) => item.kind === "error");
-  if (who && waitsOn(card, { kind: "failed" }, who)) return waitsHere("fail", error ? "fail" : "stop", broke(card));
-  return error ? { kind: "fail", lead: t("Failed|state"), glyph: "fail" } : { kind: "fail", lead: t("Stopped|state"), glyph: "stop" };
+  if (handStopped(card)) return { kind: "idle", lead: t("Paused"), glyph: "" };
+  if (who && waitsOn(card, { kind: "failed" }, who)) return waitsHere("fail", "fail", broke(card));
+  return { kind: "fail", lead: t("Failed|state"), glyph: "fail" };
 }
 
 export function pulled(pull) {
@@ -104,7 +104,8 @@ function reviewing(card, who) {
 
 export function viewOf(card, who) {
   const base = { needs: false, why: "", tone: "", dated: true, quiet: false };
-  if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeSaid(card), glyph: "" };
+  if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeShort(card), glyph: "" };
+  if (card.away) return { ...base, ...waitsHere("need", "wait", { lead: t("Waiting for {}", card.place?.name || t("the worker")) }) };
   if (resumed(card)) return { ...base, kind: "work", lead: t("Resumed, working"), glyph: "work" };
   if (card.state === "running" || finishing(card)) return { ...base, quiet: true, kind: "work", lead: made(card) ? t("Creating") : t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
@@ -150,6 +151,11 @@ export function columnsOf(given, who) {
     const cards = [...needing, ...calm.filter((card) => !queued(card)), ...line];
     return { spec, cards: spec.id === "done" ? cards.slice(0, SHOWN_DONE) : cards };
   });
+}
+
+export function resumable(card) {
+  if (handStopped(card)) return true;
+  return viewOf(card).lead === t("Paused") && Boolean(card.session || card.unheard);
 }
 
 export function droppable(card, column, may) {

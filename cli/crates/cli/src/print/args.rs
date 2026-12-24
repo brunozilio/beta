@@ -17,9 +17,10 @@ const ONLY_WITH_PRINT: [&str; 9] = [
     MODEL, EFFORT, MODE, FORMAT, SETTING, TRUST, AGENT, INPUT, BY,
 ];
 const DEFAULT_MODE: &str = "default";
-const OWN: [&str; 3] = [
+const OWN: [&str; 4] = [
     builtin::hooks::language::LANGUAGE_KEY,
     builtin::hooks::reminders::REMINDERS,
+    builtin::hooks::timely::KEY,
     builtin::tools::advisor::ADVISOR_KEY,
 ];
 

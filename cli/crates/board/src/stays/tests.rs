@@ -1,4 +1,4 @@
-use super::{KEPT, first, moved};
+use super::{KEPT, first, had, moved, visited};
 use crate::value::{figure, list, object, set, string, text};
 use json::Value;
 
@@ -70,6 +70,33 @@ fn a_move_an_older_version_made_without_recording_it_is_never_timed() {
     let mut card = card("review", Some(first("planning", 0)));
     go(&mut card, "done", 50 * MINUTE);
     assert_eq!(told(&card), [("done".to_string(), 50 * MINUTE, None)]);
+}
+
+#[test]
+fn the_first_time_it_shipped_is_never_dropped_from_the_record() {
+    let mut held = card("review", Some(first("review", 0)));
+    go(&mut held, "done", 5 * MINUTE);
+    for turn in 0..41 {
+        let column = ["working", "review", "done"][turn % 3];
+        go(&mut held, column, (10 + 5 * turn as u64) * MINUTE);
+    }
+    let told = told(&held);
+    let shipped = ("done".to_string(), 5 * MINUTE, Some(10 * MINUTE));
+    assert_eq!((told.len(), &told[0]), (KEPT, &shipped));
+    assert_eq!(told[1].1, 120 * MINUTE);
+    assert_eq!(told[KEPT - 1], ("review".to_string(), 210 * MINUTE, None));
+}
+
+#[test]
+fn a_visit_leaves_the_stay_before_it_as_it_was_however_long_it_took() {
+    let mut card = card("review", Some(first("review", 0)));
+    go(&mut card, "done", 10 * MINUTE);
+    go(&mut card, "working", 60 * MINUTE);
+    visited(&mut card);
+    go(&mut card, "done", 90 * MINUTE);
+    let last = ("done".to_string(), 10 * MINUTE, None);
+    assert_eq!((told(&card).len(), told(&card).pop()), (2, Some(last)));
+    assert!(had(&card, "review") && !had(&card, "working"));
 }
 
 #[test]

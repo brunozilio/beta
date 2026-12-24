@@ -1,3 +1,10 @@
+mod naming;
+mod placing;
+mod sending;
+
+pub use naming::{has, named};
+pub use sending::Sending;
+
 use crate::asks::pending;
 use crate::board::Board;
 use crate::card::Card;
@@ -9,21 +16,36 @@ use crate::machine::now;
 use crate::people::Person;
 use crate::resuming::{back, sent_back, unplanned};
 use crate::rework;
-use crate::routes::{Call, Told, refuse};
+use crate::routes::{Call, Told, effort, refuse};
 use crate::runner::commanded;
-use crate::value::{figure, holds, list, object, set, string, text};
+use crate::serving::modeled;
+use crate::starting::starts;
+use crate::value::{figure, holds, object, said, set, string, text};
 use access::Role;
 use json::Value;
+use placing::{Place, add, ahead, asks, first, put, taken};
 
 pub const QUEUED: &str = "queued";
 pub const HELD: &str = "queueHeld";
-const MOST: usize = 20;
 
 pub struct Waiting {
+    pub id: String,
     pub text: String,
     pub images: Vec<String>,
     pub effort: String,
     pub by: Person,
+}
+
+impl Waiting {
+    pub fn of(words: &str, effort: &str, by: &Person) -> Waiting {
+        Waiting {
+            id: String::new(),
+            text: words.to_string(),
+            images: Vec::new(),
+            effort: effort.to_string(),
+            by: by.clone(),
+        }
+    }
 }
 
 pub fn author(by: &Person) -> Value {
@@ -44,7 +66,11 @@ pub fn authored(entry: &Value) -> Person {
     }
 }
 
-fn entry(id: String, waiting: &Waiting) -> Value {
+fn entry(uuid: String, waiting: &Waiting) -> Value {
+    let id = match waiting.id.is_empty() {
+        true => uuid,
+        false => waiting.id.clone(),
+    };
     object(vec![
         ("id", string(id)),
         ("text", string(&waiting.text)),
@@ -57,6 +83,7 @@ fn entry(id: String, waiting: &Waiting) -> Value {
 
 fn waiting(entry: &Value) -> Waiting {
     Waiting {
+        id: text(entry, "id").to_string(),
         text: text(entry, "text").to_string(),
         images: images::names(entry),
         effort: text(entry, "effort").to_string(),
@@ -64,44 +91,11 @@ fn waiting(entry: &Value) -> Waiting {
     }
 }
 
-fn queue(card: &Card) -> Vec<Value> {
-    list(&card.0, QUEUED).to_vec()
-}
-
-fn taken(card: &mut Card, item: &str) -> Option<Value> {
-    let mut all = queue(card);
-    let at = all.iter().position(|each| text(each, "id") == item)?;
-    let found = all.remove(at);
-    card.set(QUEUED, Value::Array(all));
-    Some(found)
-}
-
-fn first(card: &mut Card) -> Option<Value> {
-    let id = queue(card)
-        .first()
-        .map(|each| text(each, "id").to_string())?;
-    taken(card, &id)
-}
-
 impl Flow {
     pub(crate) fn enqueue(&self, id: &str, said: &Waiting) -> Result<(), String> {
         let made = entry(self.random.uuid(), said);
-        let added = self.store.change(id, |card| {
-            let mut all = queue(card);
-            if all.len() >= MOST {
-                return false;
-            }
-            all.push(made);
-            card.set(QUEUED, Value::Array(all));
-            true
-        });
-        match added {
-            Some(true) => Ok(()),
-            Some(false) => Err(format!(
-                "{MOST} messages are already queued; send one now or wait for the agent"
-            )),
-            None => Err("no such task".to_string()),
-        }
+        let added = self.store.change(id, |card| add(card, made));
+        added.unwrap_or_else(|| Err("no such task".to_string()))
     }
 
     fn unheld(&self, id: &str, words: &str) {
@@ -115,9 +109,9 @@ impl Flow {
         });
     }
 
-    pub(crate) fn heard(&self, id: &str, (words, images): (&str, Vec<String>), effort: &str) {
-        self.unheld(id, words);
-        self.say(id, (words, images), effort);
+    pub(crate) fn heard(&self, id: &str, said: Waiting) {
+        self.unheld(id, &said.text);
+        self.say(id, (&said.text, said.images), (&said.effort, &said.id));
     }
 
     pub(crate) fn unsaid(&self, id: &str, said: &Waiting) {
@@ -126,8 +120,14 @@ impl Flow {
     }
 
     pub(crate) fn drained(&self, id: &str) -> bool {
+        self.runner.sending.alone(id, || self.goes_next(id))
+    }
+
+    fn goes_next(&self, id: &str) -> bool {
+        let alive = self.runner.alive(id);
         let next = self.store.edit(id, |card| {
-            let held = holds(card.0.get(HELD)) || card.is("state", "running");
+            let busy = card.is("state", "running") || starts(card) || asks(card, alive);
+            let held = holds(card.0.get(HELD)) || busy;
             if held { None } else { first(card) }
         });
         let Some(next) = next.flatten() else {
@@ -136,7 +136,7 @@ impl Flow {
         self.store.put(id);
         let next = waiting(&next);
         self.runner.acting(id, &next.by);
-        self.heard(id, (&next.text, next.images), &next.effort);
+        self.heard(id, next);
         true
     }
 
@@ -150,43 +150,99 @@ impl Flow {
         self.runner.interrupt(id)
     }
 
-    fn interjected(&self, id: &str) {
+    fn interjected(&self, id: &str, words: &str) {
+        match commanded(words) {
+            true => rework::stopped(&self.store, id),
+            false => rework::resumed(&self.store, id),
+        }
         let line = message(vec![("type", string("interrupt"))]);
         if let Some(live) = self.runner.live().get(id) {
             live.write(line);
         }
     }
 
+    fn placed(&self, id: &str, made: Value) -> Result<Place, String> {
+        let alive = self.runner.alive(id);
+        let placed = self.store.edit(id, |card| put(card, made, alive));
+        let place = placed.unwrap_or_else(|| Err("no such task".to_string()))?;
+        if !matches!(place, Place::Known | Place::Straight) {
+            self.store.put(id);
+        }
+        Ok(place)
+    }
+
+    pub(crate) fn queues(&self, id: &str, said: Waiting) -> Result<(), String> {
+        self.runner.sending.alone(id, || self.goes(id, said))
+    }
+
+    fn goes(&self, id: &str, said: Waiting) -> Result<(), String> {
+        match self.placed(id, entry(self.random.uuid(), &said))? {
+            Place::Straight => self.heard(id, said),
+            Place::Answer => self.interjected(id, &said.text),
+            Place::Behind => {
+                self.goes_next(id);
+            }
+            Place::Known | Place::Last => {}
+        }
+        Ok(())
+    }
+
     fn sent_now(&self, id: &str, item: &str) -> bool {
-        let running = self.runner.running(id);
+        self.runner.sending.alone(id, || self.goes_now(id, item))
+    }
+
+    fn goes_now(&self, id: &str, item: &str) -> bool {
+        let alive = self.runner.alive(id);
         let found = self.store.change(id, |card| {
             let found = taken(card, item)?;
+            let running = card.is("state", "running") || asks(card, alive);
             if running {
-                let mut all = queue(card);
-                all.insert(0, found.clone());
-                card.set(QUEUED, Value::Array(all));
-                card.set(HELD, Value::Bool(false));
+                ahead(card, found.clone());
             }
-            Some(found)
+            Some((found, running))
         });
-        let Some(found) = found.flatten() else {
+        let Some((found, running)) = found.flatten() else {
             return false;
         };
         if running {
-            match commanded(text(&found, "text")) {
-                true => rework::stopped(&self.store, id),
-                false => rework::resumed(&self.store, id),
-            }
-            self.interjected(id);
+            self.interjected(id, text(&found, "text"));
             return true;
         }
-        let found = waiting(&found);
-        self.heard(id, (&found.text, found.images), &found.effort);
+        self.heard(id, waiting(&found));
         true
     }
 }
 
 impl Board {
+    pub(crate) fn messaged(&self, call: &Call, card: &Card) -> Told {
+        let words = said(call.body.get("text")).trim().to_string();
+        let images = images::read(&call.body).map_err(|why| refuse(400, &why))?;
+        if words.is_empty() && images.is_empty() {
+            return Err(refuse(400, "write a message first"));
+        }
+        let name = named(&call.body).map_err(|why| refuse(400, &why))?;
+        if has(card, name) {
+            return self.shown(call.id);
+        }
+        if self.redraws(call, card, &words) && images.is_empty() {
+            return self.shown(call.id);
+        }
+        let effort = effort(&call.body).unwrap_or(card.text("effort"));
+        let shelf = (self.flow.data.as_path(), call.id);
+        let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
+        modeled(card)?;
+        let waiting = Waiting {
+            id: name.to_string(),
+            text: words,
+            images,
+            effort: effort.to_string(),
+            by: call.person.clone(),
+        };
+        let queued = self.flow.queues(call.id, waiting);
+        queued.map_err(|why| refuse(400, &why))?;
+        self.shown(call.id)
+    }
+
     pub(crate) fn queued_call(&self, call: &Call) -> Told {
         let item = text(&call.body, "item");
         if item.is_empty() || item.len() > 64 {

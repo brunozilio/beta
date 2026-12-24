@@ -1,0 +1,15 @@
+[package]
+name = "worker"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+encoding = { workspace = true }
+json = { workspace = true }
+local = { path = "../local" }
+sdk = { workspace = true }
+sys = { workspace = true }
+toolbox = { path = "../toolbox" }
+
+[lints]
+workspace = true

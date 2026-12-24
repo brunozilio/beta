@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { viewOf } from "../page/cardview.js";
-import { lateOf, lateSaid, movedStays, settled, sinceOf, stayed, usualOf } from "../page/stays.js";
+import { lateFor, lateOf, lateSaid, movedStays, settled, sinceOf, stayed, usualOf } from "../page/stays.js";
 
 const NOW = 1_800_000_000_000;
 const MINUTE = 60_000;
@@ -64,6 +64,7 @@ test("only a card the viewer can act on or nobody is moving is late", () => {
 test("times are said in the largest units that still tell them apart", () => {
   assert.deepEqual([40 * MINUTE, 2 * HOUR, 99 * MINUTE, 14.4 * HOUR, 47 * HOUR, 60 * HOUR].map(stayed), ["40 min", "2h", "1h 39m", "14h", "47h", "2d"]);
   assert.equal(lateSaid(late()), "Idle for 3h");
+  assert.equal(lateFor(late()), "3h");
   assert.equal(lateSaid(33 * MINUTE), "Idle for 33 min");
 });
 
@@ -103,4 +104,12 @@ test("the page's record forgets a stay in another stage and is bounded as the se
   for (let turn = 1; turn <= 30; turn += 1) given = move(given, turn % 2 ? "working" : "review", turn * HOUR);
   assert.equal(given.stays.length, 20);
   assert.equal(sinceOf(given), 30 * HOUR);
+});
+
+test("the page's record never drops the first time the task shipped, as the server's", () => {
+  let given = move(card({ stays: [{ column: "review", at: 0 }] }), "done", HOUR);
+  for (let turn = 2; turn <= 42; turn += 1) given = move(given, ["done", "working", "review"][(turn - 1) % 3], turn * HOUR);
+  assert.equal(given.stays.length, 20);
+  assert.deepEqual(given.stays[0], { column: "done", at: HOUR, left: 2 * HOUR });
+  assert.deepEqual([given.stays[1].at, sinceOf(given)], [24 * HOUR, 42 * HOUR]);
 });

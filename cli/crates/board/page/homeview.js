@@ -1,6 +1,6 @@
 import { brand } from "./brand.js";
 import { nearLimit, shareOf } from "./setkit.js";
-import { whenOf } from "./figures.js";
+import { inOf } from "./figures.js";
 import { fullest } from "./providers.js";
 import { t } from "./words.js";
 
@@ -30,7 +30,7 @@ function limitOf(account) {
     page: "accounts",
     icon: "warn",
     name: spent ? t("{} reached its limit", account.label) : t("{} is near its limit", account.label),
-    note: most.resets ? `${used} · ${t("Resets {}", whenOf(most.resets))}` : used,
+    note: most.resets ? `${used} · ${t("Resets {}|soon", inOf(most.resets))}` : used,
     act: t("Connect another account"),
     does: "add",
   };

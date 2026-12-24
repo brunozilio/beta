@@ -93,13 +93,18 @@ function point(finding, item, ctx) {
   return h(
     `li.fc-point${finding.state === "ignored" ? ".off" : ""}`,
     {},
-    h("h4.fc-title", {}, coded(finding.title)),
+    heading(finding),
     finding.detail ? h("p.fc-detail", {}, coded(finding.detail)) : null,
     h("button.fc-at", { type: "button", "data-focus": `finding:at:${item.id}:${finding.id}`, "data-tip": finding.path, onclick: () => onReveal(finding) }, `${finding.path.split("/").pop()}:${finding.line}`),
     answers(finding, threads, ctx),
     FATES[fate]?.() || null,
     latest ? acts(finding, ctx, { quiet: true }) : null,
   );
+}
+
+function heading(finding) {
+  const known = typeof finding.serious === "boolean";
+  return h("h4.fc-title", {}, coded(finding.title), known ? h(`span.rv-badge.fc-weight${finding.serious ? ".serious" : ""}`, {}, finding.serious ? t("Serious") : t("Minor")) : null);
 }
 
 function left(item) {
@@ -124,6 +129,7 @@ export function reviewComment(item, ctx) {
       h("p.fc-lead", {}, said),
       findings.length ? h("div.fc-set", {}, h("ul", {}, findings.map((each) => point(each, item, ctx))), all) : null,
       left(item),
+      item.stopped ? h("p.fc-state", {}, t("Stopped after {} rounds", item.stopped)) : null,
     ),
   );
 }
@@ -151,7 +157,7 @@ export function findingView(thread, ctx) {
   return h(
     "div.rv-thread.fc-thread",
     { id: `rv-thread-${thread.id}` },
-    h("div.rv-cm", {}, writerFace(comment), h("div.rv-cm-body", {}, h("p.rv-cm-meta", {}, h("b", {}, writerName(comment)), h("span.rv-from", {}, t("Reviewer")), when(comment.at)), h("h4.fc-title", {}, coded(finding.title)), finding.detail ? h("p.fc-detail", {}, coded(finding.detail)) : null)),
+    h("div.rv-cm", {}, writerFace(comment), h("div.rv-cm-body", {}, h("p.rv-cm-meta", {}, h("b", {}, writerName(comment)), h("span.rv-from", {}, t("Reviewer")), when(comment.at)), heading(finding), finding.detail ? h("p.fc-detail", {}, coded(finding.detail)) : null)),
     acts(finding, ctx, { quiet: false, field }),
   );
 }

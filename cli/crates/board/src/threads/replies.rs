@@ -69,12 +69,7 @@ impl Flow {
             .iter()
             .map(|each| (each.id.clone(), each.rev))
             .collect();
-        let said = Waiting {
-            text: prompts::message(&pending, false),
-            images: Vec::new(),
-            effort: card.text("effort").to_string(),
-            by: by.clone(),
-        };
+        let said = Waiting::of(&prompts::message(&pending, false), card.text("effort"), by);
         if self.runner.running(id) {
             self.enqueue(id, &said)?;
         } else {

@@ -22,9 +22,11 @@ import { createLimitNotice } from "./limits.js";
 import { lastMode } from "./modes.js";
 import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
+import { inQueue, sendShown, unsentTexts } from "./sending.js";
 import { createQueue, sendQueued, takeQueued } from "./queue.js";
 import { stageMark } from "./stages.js";
 import { createStarts, noTasks } from "./starts.js";
+import { createWorkerChip } from "./workers.js";
 import { t } from "./words.js";
 
 const HISTORY = "board.history";
@@ -34,7 +36,6 @@ const GLYPHS = {
   hash: [20, '<path d="M8 3.2 6.2 16.8M13.8 3.2 12 16.8M3.5 7.5h13.5M3 12.5h13.5"/>'],
   slash: [20, '<path d="M12.8 3.2 7.2 16.8"/>'],
   chevron: [12, '<path d="m3.2 4.8 2.8 2.8 2.8-2.8"/>'],
-  pencil: [20, '<path d="m3.5 16.5.8-3.6 9.3-9.3a1.7 1.7 0 0 1 2.4 0l.4.4a1.7 1.7 0 0 1 0 2.4l-9.3 9.3Z"/><path d="m12.2 5 2.8 2.8"/>'],
   bolt: [16, '<path d="M8.9 1.9 3.6 9h3.9l-.6 5.1L12.4 7H8.4l.5-5.1z"/>'],
   gauge: [16, '<path d="M2.6 11.4a5.6 5.6 0 1 1 10.8 0"/><path d="M8 9.6l2.6-3.2"/>'],
   spark: [16, '<path d="M8 2v12M2.8 5l10.4 6M13.2 5 2.8 11"/>'],
@@ -108,14 +109,15 @@ function createComposer(options) {
   const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#"), { "data-mention": "" }), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
   const picker = createPicker({ now: chosen, choose: setChoice, stands: () => (task() ? sendButton : null), leads: () => (task() && !["backlog", "planning"].includes(task().column) ? "execute" : "main") });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
-  const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
-  const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
+  const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, options.worker?.button || null, picker.button, sendButton));
+  const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onRemove: (entry) => takeBack(entry, false) });
   const box = h("div.dock.composer", {}, options.head || null, queue.element, thumbs, h("div.dock-field", {}, mirror, textarea), bar);
   const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "dock-list", onEscape: back });
   const element = h("div.dock-inner", {}, context, options.above || null, box);
 
   const running = () => (beside() || { running: task()?.state === "running" }).running;
   const queued = () => (beside() ? [] : task()?.queued || []);
+  const sending = () => (beside() ? [] : inQueue(task()).map((entry) => ({ ...entry, sending: true })));
   const draft = () => ({ text: textarea.value, images: local.images.length, titled: !task(), running: running() || (!beside() && inLine(task())) });
 
   function grow() {
@@ -180,7 +182,8 @@ function createComposer(options) {
     if (text) remember(text);
     past = null;
     const slot = drafts.held();
-    const sent = options.onSend({ text, images, effort: local.effort, model: local.model });
+    const back = () => bring(slot, before(kept)) && textarea.focus();
+    const sent = options.onSend({ text, images, effort: local.effort, model: local.model }, { shown: kept.images, back });
     textarea.value = "";
     local.images = [];
     hide();
@@ -371,13 +374,13 @@ function createComposer(options) {
     }
     textarea.disabled = Boolean(agent?.gone);
     for (const button of tools.children) button.hidden = Boolean(agent) && !("mention" in button.dataset);
-    box.classList.toggle("plan", card?.mode === "plan" && !agent);
     picker.button.hidden = Boolean(task());
     picker.paint();
+    options.worker?.paint();
     replace(context, options.context?.() || null);
     paintThumbs();
     paintSend();
-    queue.show(queued());
+    queue.show([...queued(), ...sending()]);
   }
 
   textarea.addEventListener("input", () => {
@@ -392,7 +395,7 @@ function createComposer(options) {
     if (event.key === "Escape") {
       event.preventDefault();
       if (options.onEscape?.()) return;
-      if (buttonOf(draft()) === "stop") return options.onStop?.();
+      if (buttonOf(draft()) === "stop") return options.onStop?.(true);
       return textarea.blur();
     }
     const waiting = queued();
@@ -496,11 +499,13 @@ function createDock() {
     return [t("Open"), () => open({ name: "card", id: card.id })];
   }
 
-  async function stop() {
+  async function stop(keyed = false) {
     if (agentNow()) return attempt(() => endPart(face().id, partNow()));
     const card = target();
-    if (!card || !(await attempt(() => api("POST", `/api/cards/${card.id}/stop`)))) return;
-    if (!face()) told(t("Stopped {}", card.key || card.title), ...opener(card));
+    if (!card) return;
+    if (keyed) return escStop(card.id);
+    if (face()) return stopTask(card.id);
+    if (await attempt(() => api("POST", `/api/cards/${card.id}/stop`))) told(t("Stopped {}", card.key || card.title), ...opener(card));
   }
 
   function patch(fields) {
@@ -527,7 +532,7 @@ function createDock() {
       return attempt(async () => (await api("POST", "/api/console", { text }), true));
     }
     const project = state.squad || "";
-    const made = await attempt(() => api("POST", "/api/cards", { description: text, project, images, model, effort, tiers: picked().tiers, buildMode: lastMode(), start: true }));
+    const made = await attempt(() => api("POST", "/api/cards", { description: text, project, images, model, effort, tiers: picked().tiers, buildMode: lastMode(), worker: worker.worker(), start: true }));
     if (!made) return false;
     const squad = squadName(project);
     told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`, { stop: true })));
@@ -550,19 +555,26 @@ function createDock() {
     return Boolean(sent);
   }
 
-  async function send(draft) {
+  function post(id, { text, images, effort }, name) {
+    const card = cardOf(id);
+    const alone = text && !images?.length;
+    if (planWaits(card) && alone && !isCommand(text)) return judge(id, "keep", text);
+    const asking = pendingAsk(card);
+    if (asking?.ask === "permission" && alone) return attempt(() => api("POST", `/api/cards/${id}/answer`, { asked: asking.asked, choice: "instead", text }));
+    return attempt(() => api("POST", `/api/cards/${id}/message`, { id: name, text, images, effort }));
+  }
+
+  async function send(draft, { shown, back }) {
     if (agentNow()) return sayTo(draft.text);
     const card = target();
     if (!card) return create(draft);
-    const running = card.state === "running";
-    const asking = pendingAsk(card);
-    if (planWaits(card) && draft.text && !draft.images?.length && !isCommand(draft.text)) {
-      const kept = await judge(card.id, "keep", draft.text);
-      if (kept && !face()) told(sentNote(card, false), ...opener(card));
-      return kept;
+    const work = (name) => post(card.id, draft, name);
+    if (face() && !face().review) {
+      sendShown(card.id, { text: draft.text, images: shown, work, back });
+      return true;
     }
-    const instead = asking?.ask === "permission" && draft.text && !draft.images?.length;
-    const sent = instead ? await attempt(() => api("POST", `/api/cards/${card.id}/answer`, { asked: asking.asked, choice: "instead", text: draft.text })) : await attempt(() => api("POST", `/api/cards/${card.id}/message`, { text: draft.text, images: draft.images, effort: draft.effort }));
+    const running = card.state === "running" && !planWaits(card);
+    const sent = await work();
     if (sent && !face()) told(sentNote(card, running), ...opener(card));
     return Boolean(sent);
   }
@@ -595,11 +607,13 @@ function createDock() {
     return true;
   }
 
+  const worker = createWorkerChip({ task: target, drives: () => (target() ? mayOn(target()).drive : state.may.drive) });
   const plan = createPlanBar(() => composer.focus());
   const limit = createLimitNotice();
   const above = h("div.dock-above", {}, limit.element, chips.element);
   const composer = createComposer({
     head: plan.element,
+    worker,
     above,
     onEscape: escape,
     beside: () => agentNow(),
@@ -616,13 +630,30 @@ function createDock() {
     images: true,
     context,
   });
-  const starts = createStarts(composer);
-  const element = h("div.dock-wrap", {}, starts.question, composer.element, starts.row);
+  const starts = createStarts(composer, { go: open, facts: () => state });
+  const again = h("button.btn.dock-again", { type: "button", hidden: true, onclick: () => adjust() }, t("Ask for an adjustment"));
+  const element = h("div.dock-wrap", {}, starts.question, starts.steps, composer.element, again, starts.row);
+  let adjusting = "";
   let screen = "";
   new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--plan-bar", `${plan.element.offsetHeight}px`)).observe(plan.element);
   new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--chips", `${above.offsetHeight}px`)).observe(above);
 
+  function adjust() {
+    adjusting = face()?.id || "";
+    update();
+    composer.focus();
+  }
+
+  function rests() {
+    const card = face() && cardOf(face().id);
+    const calm = card?.column === "done" && !["running", "waiting"].includes(card.state);
+    const rest = Boolean(calm && adjusting !== card.id && !composer.texts().length && !partNow());
+    again.hidden = !rest;
+    composer.element.hidden = rest;
+  }
+
   function settle() {
+    rests();
     const now = blank();
     const moves = screen === state.view.name && element.classList.contains("blank") !== now && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const from = moves ? composer.element.getBoundingClientRect().bottom : 0;
@@ -647,6 +678,7 @@ function createDock() {
   }
 
   function focus(fresh) {
+    if (!again.hidden) return adjust();
     if (fresh && !face()) {
       chosen = "";
       composer.refresh();
@@ -655,7 +687,7 @@ function createDock() {
   }
 
   function typed() {
-    const texts = composer.texts();
+    const texts = [...composer.texts(), ...unsentTexts()];
     return texts.length ? { texts, place, chosen } : null;
   }
 

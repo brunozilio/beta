@@ -1,6 +1,6 @@
 # grok
 
-The Grok AI provider of xAI for the [terminal agent](../../../../../cli/README.md). It comes with the program, which offers Grok's models, signed in with your Grok subscription or an xAI API key, with the subscription's credits and xAI's web search.
+The Grok AI provider of xAI for the [agent](../../../../../cli/README.md). It comes with the program, which offers Grok's models, signed in with your Grok subscription or an xAI API key, with the subscription's credits and xAI's web search.
 
 ## Use
 

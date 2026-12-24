@@ -1,5 +1,5 @@
-import { placeSaid, queued } from "./lanes.js";
-import { ago, h, split, relative } from "./dom.js";
+import { frontable, placeSaid, queued } from "./lanes.js";
+import { ago, h, icon, split, relative } from "./dom.js";
 import { made as makes } from "./made.js";
 import { markdown, languageOf } from "./md.js";
 import { jobOf } from "./apart.js";
@@ -11,7 +11,7 @@ import { codeCard, copyButton, delta, diffBlock, moreBar } from "./diffblock.js"
 import { commentList } from "./comments.js";
 import { changeKept, editCard, flip, isEdit, isOpen, openByItself, pathOf, planFile } from "./edits.js";
 import { explored, isLive, runsOf, stepsIn, targetOf } from "./explored.js";
-import { cut, flipKey, lastLine, leftOut, linesOf, opened, outcome, repeated, tallyOf, toldOf } from "./folding.js";
+import { cut, cutShort, endOf, flipKey, interrupted, lastLine, leftOut, linesOf, opened, outcome, repeated, saidBefore, tallyOf, toldOf } from "./folding.js";
 import { glyph, working } from "./glyphs.js";
 import { brandName, markOf } from "./logos.js";
 import { coded, remembers } from "./memory.js";
@@ -31,13 +31,15 @@ import { planDoc } from "./plandoc.js";
 import { planName } from "./planview.js";
 import { broke, testsSaid } from "./summary.js";
 import { mark as taskMark } from "./taskmarks.js";
+import { unsentRow } from "./unsent.js";
 import { GLYPHS, labelOf, verbOf } from "./verbs.js";
+import { handStopped } from "./waiting.js";
 import { many, t } from "./words.js";
 
 const HIDDEN = new Set(["ExitPlanMode", "Agent", "Task", "SendMessage"]);
 const COMMANDS = new Set(["Bash", "REPL", "Monitor"]);
 const PER = 42;
-const NOTES = { branch: "branch", undo: "undo", new: "added", fail: "fail", done: "check", message: "message", agent: "agent", link: "out", shield: "shield" };
+const NOTES = { branch: "branch", undo: "undo", new: "added", fail: "fail", done: "check", message: "message", agent: "agent", link: "out", shield: "shield", worker: "terminal" };
 const UNDRAWN = new Set(["quiet", "retry"]);
 
 const retrying = (items) => (items.at(-1)?.about === "retry" ? items.at(-1) : null);
@@ -308,6 +310,7 @@ function draft(card, ctx) {
 
 function failed(card, ctx) {
   if (card.state !== "failed" || !ctx.retry) return null;
+  if (handStopped(card)) return h("div.actions.tl-line-acts", {}, h("button.btn", { type: "button", onclick: ctx.retry }, icon("play"), t("Resume")));
   if (ctx.halted) return h("div.tl-halt", {}, row({ mark: "cross", tone: "quiet", lead: t("Stopped|state") }));
   const lack = ctx.lack?.(card);
   if (lack) {
@@ -317,13 +320,13 @@ function failed(card, ctx) {
       {},
       lack.connect ? h("button.btn.primary", { type: "button", onclick: lack.connect }, t("Connect again"), h("kbd", {}, "↵")) : null,
       h(`button.btn${lack.connect ? "" : ".primary"}`, { type: "button", onclick: lack.choose }, other, lack.connect ? null : h("kbd", {}, "↵")),
-      h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Stop")),
+      h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Leave as is")),
     );
   }
   return h(
     "div.actions.tl-fail-acts",
     {},
-    failActs(card, { retry: ctx.retry, choose: ctx.choose, investigate: ctx.investigate, stop: h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Stop")), quiet: Boolean(fixNow(card)) }),
+    failActs(card, { retry: ctx.retry, choose: ctx.choose, investigate: ctx.investigate, stop: h("button.say.no", { type: "button", onclick: ctx.halt }, glyph("cross"), t("Leave as is")), quiet: Boolean(fixNow(card)) }),
   );
 }
 
@@ -551,7 +554,9 @@ function lay(card, ctx, to, planned, live = false) {
       case "verdict":
         return kept([people, planAt >= 0 && planAt < index], (view) => (planAt >= 0 && planAt < index ? judgedBy(item, view) : h("div.bubble", {}, item.said)));
       case "result": {
-        const tally = tallyOf(items, index);
+        const stopped = cutShort(items, index);
+        if (stopped && saidBefore(items, index)) return null;
+        const tally = stopped ? "" : tallyOf(items, index);
         return kept([tally], () => answer(item, tally));
       }
       case "ask":
@@ -562,8 +567,11 @@ function lay(card, ctx, to, planned, live = false) {
         return kept([people, item.at ? ago(item.at) : ""], (view) => slot("pull", { item, ctx: view }));
       case "note":
         return UNDRAWN.has(item.about) || (makes(card) && item.about === "branch") ? null : kept([card.key], (view) => noted(item, view, card));
-      case "console":
-        return tallyOf(items, index + 1) ? null : kept([], () => consoleOutput(item));
+      case "console": {
+        if (!interrupted(item)) return tallyOf(items, index + 1) ? null : kept([], () => consoleOutput(item));
+        const spent = items[endOf(items, index)]?.duration || 0;
+        return kept([spent], () => h("p.tl-cut", {}, spent ? `${t("Interrupted")} · ${took(spent)}` : t("Interrupted")));
+      }
       case "error": {
         const last = index === lastError;
         const lack = last ? ctx.lack?.(card) : null;
@@ -607,20 +615,35 @@ export function timeline(card, ctx) {
   const main = !ctx.plain && !ctx.apart;
   if (main && card.column === "backlog" && !items.length && card.state !== "running") {
     ctx.kept?.finish();
-    return entering(card, [draft(card, ctx)]);
+    return entering(card, [draft(card, ctx), ...unsentRows(card, ctx)]);
   }
   const live = card.state === "running" && !held;
   const nodes = lay(card, ctx, items.length, main ? decided(items) : -1, live && !retrying(items));
   if (main) nodes.unshift(keep(ctx, BRIEF, [briefKey(card), ctx.people?.()], (view) => brief(card, view)));
   if (main) nodes.push(...[slot("reviewed", { card, ctx })].filter(Boolean));
   if (main) nodes.push(...[slot("ready", { card, ctx })].filter(Boolean));
-  if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
+  if (card.state === "failed" && ctx.retry && !items.some((item) => item.kind === "error")) nodes.push(step(handStopped(card) ? row({ mark: "wait", lead: t("Paused") }) : row({ mark: "fail", tone: "fail", lead: t("Failed|state") }), failed(card, ctx)));
+  if (main) nodes.push(...unsentRows(card, ctx));
   if (held) nodes.push(waitingRow(held));
-  if (main && queued(card)) nodes.push(step(row({ mark: "wait", lead: placeSaid(card) })));
+  if (main && queued(card)) nodes.push(step(row({ mark: "wait", lead: placeSaid(card) }), inLine(card, ctx.line)));
   const pondering = items[items.length - 1]?.kind === "thought" && items[items.length - 1].status === "running";
   if (live && !pondering && !isLive(nodes.at(-1))) nodes.push(workingNow(card, ctx));
   ctx.kept?.finish();
   return entering(card, joined(nodes));
+}
+
+function unsentRows(card, ctx) {
+  return (ctx.unsent?.(card) || []).map((entry) => unsentRow(entry, { me: ctx.me?.(), people: ctx.people?.() }));
+}
+
+function inLine(card, line) {
+  if (!line) return null;
+  return h(
+    "div.actions.tl-line-acts",
+    {},
+    frontable(card) ? h("button.btn", { type: "button", onclick: line.front }, icon("arrowUp"), t("Move to front")) : null,
+    h("button.btn.ghost", { type: "button", onclick: line.out }, t("Take out of the queue")),
+  );
 }
 
 function waitingRow(held) {

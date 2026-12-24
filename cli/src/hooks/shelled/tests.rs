@@ -22,7 +22,6 @@ fn the_next_message_carries_what_the_person_ran_and_only_once() {
     let (bed, shelled) = (Bed::default(), Shelled::default());
     let hooks = shelled.hooks();
     shelled.record("make test", "boom\n(exit 3)");
-    assert_eq!(shelled.last().as_deref(), Some("make test"));
     assert_eq!(shelled.untold().len(), 1);
     assert_eq!(
         submitted(&hooks, &bed),
@@ -45,13 +44,13 @@ fn a_new_conversation_forgets_the_commands_but_a_resumed_one_keeps_them() {
         &Event::SessionStart { resumed: true },
         true,
     );
-    assert_eq!(shelled.last().as_deref(), Some("true"));
+    assert_eq!(shelled.untold().len(), 1);
     fired(
         &hooks,
         &bed.ctx(),
         &Event::SessionStart { resumed: false },
         true,
     );
-    assert_eq!(shelled.last(), None);
+    assert!(shelled.untold().is_empty());
     assert_eq!(submitted(&hooks, &bed), None);
 }

@@ -1,4 +1,5 @@
 mod acts;
+mod again;
 mod alone;
 mod checked;
 mod entire;
@@ -14,11 +15,13 @@ use crate::card::{Card, item_id};
 use crate::concluding::concluded;
 use crate::flow::Flow;
 use crate::machine::now;
+use crate::opinion::again::failed;
 use crate::people::Person;
+use crate::reviewing::review_choice;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks;
 use crate::threads::changed;
-use crate::value::{cut, figure, holds, object, string, text, within};
+use crate::value::{cut, figure, holds, object, set, string, text};
 use encoding::sha256::sha256_hex;
 use json::Value;
 
@@ -34,9 +37,9 @@ pub const ROUTES: [&str; 3] = [
     "POST /api/cards/:id/finding",
 ];
 
-const KEY: &str = "opinion";
+pub const KEY: &str = "opinion";
+const RETRIED: &str = "retried";
 const DIGITS: usize = 16;
-const ERROR: usize = 400;
 const LEFT: &str = "The server stopped during the second opinion; ask again";
 const LATE: &str = "the reading took too long; ask again or choose another model";
 const BUSY: &str = "a second opinion is already being read; wait for it or stop it";
@@ -49,6 +52,7 @@ pub(crate) struct Reading {
     model: String,
     by: Person,
     alone: bool,
+    tries: usize,
     diff: String,
     parts: Vec<Part>,
 }
@@ -66,20 +70,6 @@ fn is_reading(card: &Card, opinion: &str) -> bool {
     state(card) == "running" && held.is_some_and(|held| text(held, "id") == opinion)
 }
 
-fn failed(card: &mut Card, why: &str) {
-    let Some(held) = within(&mut card.0, KEY) else {
-        return;
-    };
-    let kept = |name: &'static str| (name, held.get(name).cloned().unwrap_or(Value::Null));
-    let mut fields = vec![kept("id"), kept("model"), kept("by"), kept("print")];
-    fields.extend([
-        ("state", string("failed")),
-        ("at", figure(now())),
-        ("error", string(cut(why, ERROR))),
-    ]);
-    *held = object(fields);
-}
-
 pub fn reads(card: &Card) -> bool {
     state(card) == "running"
 }
@@ -87,7 +77,9 @@ pub fn reads(card: &Card) -> bool {
 fn former_alone(card: &Card) -> Option<Value> {
     let held = card.0.get(KEY)?;
     let alone = holds(held.get("alone"));
-    alone.then(|| held.get("former").cloned().unwrap_or(Value::Null))
+    let retried = held.get(RETRIED).filter(|each| **each != Value::Null);
+    let former = retried.or_else(|| held.get("former"));
+    alone.then(|| former.cloned().unwrap_or(Value::Null))
 }
 
 pub fn woken(card: &mut Card) {
@@ -111,8 +103,10 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
     if state(card) == "running" {
         return Err(refuse(409, BUSY));
     }
-    let former = card.0.get(KEY).filter(|held| text(held, "state") == "done");
-    let former = former.cloned().unwrap_or(Value::Null);
+    let held = |kept: bool| card.0.get(KEY).filter(|_| kept).cloned();
+    let former = held(state(card) == "done").unwrap_or(Value::Null);
+    let retried = held(reading.tries > 0).unwrap_or(Value::Null);
+    let review = review_choice(card) == reading.model;
     card.set(
         KEY,
         object(vec![
@@ -123,7 +117,9 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
             ("at", figure(now())),
             ("print", string(print(&reading.diff))),
             ("alone", Value::Bool(reading.alone)),
+            ("review", Value::Bool(review)),
             ("former", former),
+            (RETRIED, retried),
             ("part", figure(1)),
             ("parts", figure(reading.parts.len() as u64)),
         ]),
@@ -132,7 +128,7 @@ fn begun(card: &mut Card, reading: &Reading) -> Result<(), Refused> {
 }
 
 fn finished(reading: &Reading, found: checked::Checked, cost: f64) -> Value {
-    object(vec![
+    let mut opinion = object(vec![
         ("id", string(&reading.id)),
         ("state", string("done")),
         ("model", string(&reading.model)),
@@ -142,7 +138,11 @@ fn finished(reading: &Reading, found: checked::Checked, cost: f64) -> Value {
         ("print", string(print(&reading.diff))),
         ("left", figure(found.left as u64)),
         ("findings", Value::Array(found.findings)),
-    ])
+    ]);
+    if !found.dropped.is_empty() {
+        set(&mut opinion, "dropped", Value::Array(found.dropped));
+    }
+    opinion
 }
 
 impl Flow {
@@ -178,12 +178,12 @@ impl Flow {
                 Ok(found) => {
                     card.set(KEY, finished(reading, found, cost));
                     if !closing {
-                        mending::told(card);
+                        mending::told(card, &reading.diff);
                         threads = alone::mends(card, reading, &lines);
                     }
                 }
                 Err(unread) => {
-                    failed(card, &unread.why);
+                    again::missed(card, reading, &unread);
                     unread.kept(card);
                 }
             }
@@ -202,9 +202,7 @@ impl Flow {
     pub(crate) fn unread(&self, id: &str) {
         self.store.edit(id, |card| {
             if state(card) == "running" {
-                let held = card.0.get(KEY);
-                let former = held.and_then(|held| held.get("former")).cloned();
-                card.set(KEY, former.unwrap_or(Value::Null));
+                alone::stopped(card);
             }
         });
         if let Some(pid) = self.readers.of(id) {
@@ -235,15 +233,17 @@ impl Flow {
 impl Board {
     fn asked_opinion(&self, call: &Call, card: &Card) -> Told {
         let offered = self.readers(card);
-        let given = text(&call.body, "model");
-        let model = match given {
+        let own = self.flow.reviewer(card);
+        let model = match text(&call.body, "model") {
             "" => offered.first(),
-            given => offered.iter().find(|each| *each == given),
+            given => offered.iter().chain(&own).find(|each| *each == given),
         };
         let model = model.ok_or_else(|| refuse(400, UNKNOWN))?.clone();
-        if matches!(card.text("state"), "running" | "waiting") {
-            return Err(refuse(409, WORKING));
+        again::rests(card)?;
+        if reads(card) {
+            return Err(refuse(409, BUSY));
         }
+        let _asking = self.flow.readers.asks(call.id);
         let diff = match card.text("worktree") {
             "" => String::new(),
             _ => tasks::changes(&self.flow.programs, card),
@@ -257,11 +257,15 @@ impl Board {
             model,
             by: call.person.clone(),
             alone: false,
+            tries: 0,
             diff,
             parts,
         };
-        let begun = self.flow.store.edit(call.id, |card| begun(card, &reading));
-        begun.ok_or_else(|| refuse(404, "no such task"))??;
+        let asks = |held: &mut Card| again::asks(held, (card, &offered), &reading);
+        let begun = self.flow.store.edit(call.id, asks);
+        if !begun.ok_or_else(|| refuse(404, "no such task"))?? {
+            return self.after(call, Ok(()));
+        }
         self.flow.store.put(call.id);
         self.flow.background(call.id, move |flow, id| {
             flow.opined(id, &reading);

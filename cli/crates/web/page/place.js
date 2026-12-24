@@ -1,6 +1,10 @@
 const KEPT = "place";
 const LONGEST = 200;
 
+export const NEXT = "next";
+
+export const remember = () => sessionStorage.setItem(NEXT, location.pathname + location.search);
+
 export function placeIn(hash) {
   const text = String(hash ?? "");
   return text.length <= LONGEST && /^#\/[\w/-]*$/.test(text) ? text : "";

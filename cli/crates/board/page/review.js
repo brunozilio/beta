@@ -1,7 +1,7 @@
 import { h, icon, replace } from "./dom.js";
 import { api, attempt, card as cardOf, hopTask, mayOn, open, render, state, toast } from "./app.js";
 import { docOf, linesOf, loadDiff } from "./diffs.js";
-import { agentBusy, moving } from "./stopping.js";
+import { agentBusy, moving, stops } from "./stopping.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { composerView, face, threadView } from "./thread.js";
@@ -14,13 +14,13 @@ import { shotsView } from "./reviewshots.js";
 import { reviewStep } from "./nextstep.js";
 import { createPullBlock } from "./pullblock.js";
 import { FIXES, doubts, inReview, pullNext, unopened } from "./pulls.js";
-import { askFix, openPull } from "./mergeway.js";
+import { askFix, openPull, opening } from "./mergeway.js";
 import { createStep, keepFocus, stepsOf } from "./reviewstep.js";
 import { modelGroups, MODELS_WIDTH, SEARCHED } from "./modelmenu.js";
 import { alone, modelRows } from "./models.js";
 import { byModel, findingView, threadsOf } from "./findings.js";
 import { findingActs } from "./findingacts.js";
-import { keepReader, keptReader, opinionView, readerPick, waitingOf } from "./opinion.js";
+import { againWith, keepAgain, keepReader, keptReader, offeredTo, opinionView, readerPick, waitingOf } from "./opinion.js";
 import { splitUp } from "./reviewsteps.js";
 
 function delta(added, removed) {
@@ -240,7 +240,9 @@ export function mountReview(root, id, pane, tools) {
   }
 
   async function load(force = true) {
-    if (await loadDiff(id, force)) update();
+    if (!(await loadDiff(id, force))) return;
+    update();
+    pane.stages();
   }
 
   function adopt(changed) {
@@ -277,19 +279,28 @@ export function mountReview(root, id, pane, tools) {
     paintSide(current());
   }
 
-  function approve() {
+  function approve(sure = false) {
+    if (sure !== true && stops(current(), "done")) return toast(t("The agent is still working"), { action: { label: t("Stop and move"), run: () => approve(true) } });
     const wanted = moving(current(), "done");
-    if (wanted) act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
+    act("approve", () => api("POST", `/api/cards/${id}/move`, wanted), () => t("Moved to Done"));
   }
   function conclude() {
     const { print } = view;
     if (!print) return;
     const all = reading.files.map((file) => file.path);
-    act("finish", () => api("POST", `/api/cards/${id}/reviewed`, { print, on: true }), () => (reading.mark(all, true), pane.stages(), ""));
+    act("finish", () => opening(id, () => api("POST", `/api/cards/${id}/reviewed`, { print, on: true })), () => (reading.mark(all, true), pane.stages(), ""));
   }
   function chooseReader(anchor) {
-    const rows = modelRows(view.readers, "", keptReader(view.readers));
-    const pick = (model) => (keepReader(model), paintSide(current()));
+    const card = current();
+    const missed = card.opinion?.state === "failed";
+    const readers = offeredTo(card, view);
+    const rows = modelRows(readers, "", (missed && againWith(card, view)) || keptReader(readers));
+    const pick = (model) => {
+      keepReader(model);
+      if (missed) keepAgain(current(), view, model);
+      paintSide(current());
+      pane.stages();
+    };
     return toggleMenu({ anchor, label: t("Model for the second opinion"), side: "bottom-end", width: MODELS_WIDTH, search: rows.length > SEARCHED, placeholder: t("Search…"), groups: modelGroups(rows, pick) });
   }
 
@@ -319,11 +330,12 @@ export function mountReview(root, id, pane, tools) {
       card,
       opinion: card.opinion || null,
       print: view.print,
-      readers: view.readers,
-      reader: keptReader(view.readers),
+      readers: offeredTo(card, view),
+      reader: keptReader(offeredTo(card, view)),
+      again: card.opinion?.state === "failed" ? againWith(card, view) : "",
       drive: Boolean(mayOn(current()).drive),
-      busy: Boolean(busy),
-      onAsk: (model) => act("opinion", () => api("POST", `/api/cards/${id}/opinion`, { model }), () => ""),
+      busy: Boolean(busy || view.asked),
+      onAsk: (model) => act("opinion", () => pane.ask(model), () => ""),
       onStop: () => act("opinion", () => api("DELETE", `/api/cards/${id}/opinion`), () => ""),
       pick: readerButton,
     });
@@ -360,14 +372,15 @@ export function mountReview(root, id, pane, tools) {
     if (!card || !reading.files.length || busy) return pane.next(null);
     const notes = openThreads(threads()).filter(pending).length;
     const decide = () => pane.reveal("end");
+    const shown = (run) => () => (decide(), run());
     const steps = {
       fix: { label: t("Fix all"), run: fixAll },
       mark: { label: t("Mark reviewed"), run: markCluster },
       next: { label: t("Next cluster"), run: nextCluster },
       view: { label: t("Mark as viewed"), run: () => listed.viewNext() },
       send: { label: many("Send {} note", "Send {} notes", notes), run: () => send(false) },
-      finish: { label: t("Approve and open PR"), run: conclude },
-      reopen: { label: t("Try again"), run: () => act("open", () => openPull(id), () => "") },
+      finish: { label: t("Approve and open PR"), run: shown(conclude) },
+      reopen: { label: t("Try again|verb"), run: shown(() => act("open", () => openPull(id), () => "")) },
       merge: { label: t("Merge"), run: decide },
       conflict: { label: FIXES.conflict(), run: () => act("fix", () => askFix(id, "conflict"), () => "") },
       checks: { label: FIXES.checks(), run: () => act("fix", () => askFix(id, "checks"), () => "") },

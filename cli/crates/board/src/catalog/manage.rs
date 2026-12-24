@@ -84,7 +84,7 @@ pub const ALL: &[Action] = &[
         "GET /api/server",
         "get_server",
         READS,
-        "Read how many tasks may plan and build at the same time, how many do, and whether tasks resume after a restart.",
+        "Read how many tasks may plan and build at the same time, how many do, whether the queue of each is paused and whether tasks resume after a restart.",
         &[],
     ),
     tool(
@@ -92,6 +92,13 @@ pub const ALL: &[Action] = &[
         "get_server_usage",
         READS,
         "Read the memory, processor and disk the server uses, and what each task and container takes.",
+        &[],
+    ),
+    tool(
+        "GET /api/server/findings",
+        "get_findings",
+        READS,
+        "Read what the server noticed by itself in the tasks: failures, conflicts, reviews with points left out, tests that fail in several tasks, long waits and high costs, the open ones first.",
         &[],
     ),
     tool(
@@ -175,7 +182,7 @@ pub const ALL: &[Action] = &[
         SETS,
         "Change either a person's role or whether their access is on.",
         &[
-            must("name", Kind::Text, "The person's name, from list_people"),
+            must("name", Kind::Text, "The person's id, from list_people"),
             may(
                 "role",
                 Kind::Pick(&["viewer", "approver", "operator", "admin"]),

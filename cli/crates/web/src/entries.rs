@@ -7,6 +7,12 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+mod devices;
+mod linked;
+
+pub(crate) use devices::Device;
+
+pub(crate) const KEY: &str = "key";
 const MOST: usize = 1_000;
 const EACH: usize = 10;
 const LINKED: usize = 40;
@@ -23,6 +29,7 @@ pub(crate) struct Entry {
     pub until: u64,
     pub made: u64,
     pub renews: bool,
+    pub device: String,
     pub link: Option<Link>,
 }
 
@@ -35,6 +42,7 @@ impl Entry {
             until: made + UNUSED,
             made,
             renews: true,
+            device: String::new(),
             link: None,
         }
     }
@@ -46,6 +54,7 @@ impl Entry {
             until,
             made: now(),
             renews: false,
+            device: String::new(),
             link: None,
         }
     }
@@ -57,7 +66,7 @@ impl Entry {
         }
     }
 
-    fn used(&self) -> u64 {
+    pub fn used(&self) -> u64 {
         match self.renews {
             true => self.until.saturating_sub(UNUSED).max(self.made),
             false => self.made,
@@ -83,6 +92,21 @@ pub(crate) fn now() -> u64 {
     since.map_or(0, |since| since.as_secs())
 }
 
+#[derive(PartialEq, Eq, Clone, Copy)]
+enum Kind {
+    Person,
+    App,
+    Key,
+}
+
+fn kind(entry: &Entry) -> Kind {
+    match &entry.link {
+        None => Kind::Person,
+        Some(link) if link.client == KEY => Kind::Key,
+        Some(_) => Kind::App,
+    }
+}
+
 fn text(value: &Value, name: &str) -> Option<String> {
     Some(value.get(name)?.as_str()?.to_string())
 }
@@ -106,6 +130,7 @@ fn read(value: &Value, now: u64) -> Option<(String, Entry)> {
         until,
         made: made.min(now),
         renews,
+        device: text(value, "device").unwrap_or_default(),
         link: value.get("link").map(Link::read).unwrap_or_default(),
     };
     if value.get("link").is_some() && entry.link.is_none() {
@@ -124,6 +149,8 @@ fn written((digest, entry): (&String, &Entry)) -> Value {
         ("until", Value::Number(entry.until as f64)),
         ("made", Value::Number(entry.made as f64)),
         ("renews", Value::Bool(entry.renews)),
+        ("used", Value::Number(entry.used() as f64)),
+        ("device", text(&entry.device)),
     ];
     if let Some(mark) = &entry.mark {
         fields.push(("mark", text(mark)));
@@ -160,10 +187,10 @@ impl Entries {
     }
 
     fn make_room_for(&mut self, entry: &Entry) {
-        let linked = entry.link.is_some();
-        let most = if linked { LINKED } else { EACH };
+        let kind = kind(entry);
+        let most = if kind == Kind::Person { EACH } else { LINKED };
         let theirs = self.held.iter().filter(|(_, each)| {
-            each.principal.id == entry.principal.id && each.link.is_some() == linked
+            each.principal.id == entry.principal.id && kind == self::kind(each)
         });
         let made = |key: &String| self.made.get(key).copied().unwrap_or(0);
         let mut theirs: Vec<(u64, u64, String)> = theirs
@@ -225,34 +252,6 @@ impl Entries {
             .retain(|key, each| *key == own || each.principal.id != id);
         let ended = before - self.held.len();
         if ended > 0 {
-            self.keep();
-        }
-        ended
-    }
-
-    pub fn links(&self, person: &str) -> Vec<(Link, u64)> {
-        let now = now();
-        let theirs = self
-            .held
-            .values()
-            .filter(|each| each.principal.id == person && each.until > now);
-        let renewing = theirs.filter_map(|each| {
-            let link = each.link.as_ref().filter(|link| link.renews)?;
-            Some((link.clone(), each.made))
-        });
-        let mut found: Vec<(Link, u64)> = renewing.collect();
-        found.sort_by(|a, b| (b.1, &a.0.id).cmp(&(a.1, &b.0.id)));
-        found
-    }
-
-    pub fn unlink(&mut self, person: &str, link: &str) -> bool {
-        let before = self.held.len();
-        self.held.retain(|_, each| {
-            let same = each.link.as_ref().is_some_and(|each| each.id == link);
-            !(same && each.principal.id == person)
-        });
-        let ended = self.held.len() < before;
-        if ended {
             self.keep();
         }
         ended

@@ -12,11 +12,30 @@ export function tallyOf(items, index) {
   return items[index]?.kind === "result" && before?.kind === "console" && / · /.test(before.text) ? before.text.trim() : "";
 }
 
-export function repeated(items, index) {
+export const interrupted = (item) => item?.kind === "console" && item.about === "interrupted";
+
+export function endOf(items, index) {
   let at = index + 1;
   while (items[at]?.kind === "console") at += 1;
-  const next = items[at];
-  return next?.kind === "result" && next.text.trim() === items[index].text.trim();
+  return items[at]?.kind === "result" ? at : -1;
+}
+
+export function cutShort(items, index) {
+  let at = index - 1;
+  while (items[at]?.kind === "console" && !interrupted(items[at])) at -= 1;
+  return interrupted(items[at]);
+}
+
+export function repeated(items, index) {
+  const end = endOf(items, index);
+  return end >= 0 && !cutShort(items, end) && items[end].text.trim() === items[index].text.trim();
+}
+
+export function saidBefore(items, index) {
+  const text = String(items[index].text ?? "").trim();
+  const before = items.slice(0, index);
+  const turn = before.slice(before.findLastIndex((item) => item.kind === "user") + 1);
+  return !text || turn.some((item) => item.kind === "text" && item.text.trim() === text);
 }
 
 export function flipKey(item) {

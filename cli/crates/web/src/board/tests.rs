@@ -46,10 +46,17 @@ fn site(board: Option<Boarded>) -> Server {
 }
 
 pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> Server {
+    crewed(board, browsers, None)
+}
+
+pub(crate) fn crewed(
+    board: Option<Boarded>,
+    browsers: Option<Reaching>,
+    crew: Option<Arc<dyn crate::Crew>>,
+) -> Server {
     serve(Site {
         people: None,
         browsers,
-        terminals: None,
         address: "127.0.0.1:0".to_string(),
         url: None,
         door: Door::new(Arc::new(Two)),
@@ -60,6 +67,7 @@ pub(crate) fn site_with(board: Option<Boarded>, browsers: Option<Reaching>) -> S
         board,
         documents: None,
         calls: crate::Calls::default(),
+        crew,
     })
     .unwrap()
 }
@@ -208,8 +216,7 @@ fn while_the_server_is_about_to_update_people_only_look_and_sign_in() {
         "PUT /api/me/language",
         "POST /api/passkey/remove",
         "POST /api/leave/others",
-        "POST /api/terminal",
-        "POST /api/connect",
+        "POST /api/oauth/unlink",
         "PUT /scim/v2/Users/1",
         "DELETE /api/server/updates",
     ] {
@@ -221,6 +228,7 @@ fn while_the_server_is_about_to_update_people_only_look_and_sign_in() {
         "POST /api/server/update/now",
         "DELETE /api/server/update",
         "POST /api/stay",
+        "POST /api/oauth/approve",
     ] {
         assert!(!sent(line).starts_with("HTTP/1.1 423"), "{line}");
     }

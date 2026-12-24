@@ -69,7 +69,7 @@ export function createSide() {
   const inboxCount = h("b.side-count", { "aria-hidden": "true" });
   inbox.element.querySelector(".side-icon").append(h("i.side-dot", { "aria-hidden": "true" }));
   inbox.element.append(inboxCount);
-  const places = [inbox, place(t("Board"), "board", "board", (view) => view.name === "board", "G B"), place(t("Squads"), "team", "projects", (view) => view.name === "projects", "G S", ".manages")];
+  const places = [inbox, place(t("Board"), "board", "board", (view) => view.name === "board", "G B"), place(t("Dashboard"), "chart", "dashboard", (view) => view.name === "dashboard", "G D", ".manages"), place(t("Squads"), "team", "projects", (view) => view.name === "projects", "G S", ".manages")];
   const settings = place(t("Settings"), "gear", "settings", (view) => view.name === "settings", "G ,", ".drives");
   const face = h("span.side-icon");
   const person = h("span.side-label");

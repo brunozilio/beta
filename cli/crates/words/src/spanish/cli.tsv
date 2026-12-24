@@ -1,63 +1,15 @@
-(click or ctrl+o to read the report)	(clic o ctrl+o para leer el informe)
-@ cannot suggest files: {}	@ no puede sugerir archivos: {}
-Allow the {} tool call?	¿Permitir la llamada a la herramienta {}?
-Allowed on the phone.	Permitido en el móvil.
-Always allow {} in this session	Permitir siempre {} en esta sesión
-Always allowed on the phone.	Permitido siempre en el móvil.
-background agent {}	agente en segundo plano {}
 Cancel	Cancelar
-commands start without {} because its address holds a user and password; list {} under "environment" in {}/config.json to pass it	los comandos se inician sin {} porque su dirección contiene usuario y contraseña; añade {} en "environment" de {}/config.json para pasarla
-commands start without {} because their addresses hold a user and password; list {} under "environment" in {}/config.json to pass them	los comandos se inician sin {} porque sus direcciones contienen usuario y contraseña; añade {} en "environment" de {}/config.json para pasarlas
-Copied the link.	Enlace copiado.
-Copy link	Copiar enlace
-Create file	Crear archivo
-current session	sesión actual
-Denied on the phone.	Denegado en el móvil.
-Edit file	Editar archivo
 Enter this code there: {}	Introduce este código allí: {}
-Error	Error
 error: {}	error: {}
-new session	nueva sesión
-No	No
 Off on this server	Desactivado en este servidor
-Open {}, then Settings, My account, Browser.	Abre {}, luego Ajustes, Mi cuenta, Navegador.
-Opening the browser to sign in:	Abriendo el navegador para iniciar sesión:
-Remote control	Control remoto
-Removed {}	Eliminado: {}
-Rewound: your last message is back in the box. Files it changed stay as they are.	Retrocedido: tu último mensaje vuelve a estar en el cuadro. Los archivos que cambió se quedan como están.
+Open {}, then Settings, Browser.	Abre {}, luego Ajustes, Navegador.
 Sent to {}	Enviado a {}
-Sessions: {}	Sesiones: {}
-Starting a new session in the background	Iniciando una nueva sesión en segundo plano
-Starting the sign-in…	Iniciando el inicio de sesión…
 Stopped {}	Detenido: {}
 Submit	Enviar
-That session is gone; pick another one.	Esa sesión ya no existe; elige otra.
-the background service stopped	el servicio en segundo plano se detuvo
-The sessions list (←) is off: {}	La lista de sesiones (←) está desactivada: {}
 the sign-in stopped unexpectedly; try again	el inicio de sesión se detuvo inesperadamente; inténtalo de nuevo
-the watches are not running: {}	las vigilancias no están en marcha: {}
-There is nothing to rewind.	No hay nada que retroceder.
-this computer has no network address; join a Wi-Fi network or a VPN and try again	este equipo no tiene dirección de red; conéctate a una red Wi-Fi o a una VPN e inténtalo de nuevo
-This is the session you are in; leave it with ctrl+c.	Esta es la sesión en la que estás; sal con ctrl+c.
-waiting for your answer	esperando tu respuesta
 working	trabajando
-Yes	Sí
-{0} needs you: {1} · open it with /watch {0}	{0} te necesita: {1} · ábrelo con /watch {0}
 {} is no longer installed; open chrome://extensions in it yourself	{} ya no está instalado; abre chrome://extensions en él tú mismo
-{} runs in another terminal; close it there	{} se ejecuta en otro terminal; ciérralo allí
-Session	Sesión
 Continue	Continuar
-Moving this session to the background once its current step ends	Moviendo esta sesión a segundo plano en cuanto termine el paso actual
-Session ended.	Sesión terminada.
-No command for that; say it another way	Ningún comando para eso; dilo de otra forma
-a phone cannot open a folder; open {} on the computer	el móvil no abre carpetas; abre {} en el ordenador
-a phone cannot open an editor; open {} on the computer	el móvil no abre un editor; abre {} en el ordenador
-cannot open the folder {}	no se pudo abrir la carpeta {}
-cannot open {} with {}: {}	no se pudo abrir {} con {}: {}
-no code editor found to open {}; install VS Code or set $VISUAL to one	no se encontró un editor de código para abrir {}; instala VS Code o define $VISUAL con uno
-Yes, and switch to bypass permissions for this session	Sí, y cambiar a omitir permisos en esta sesión
-Yes, manually approve edits	Sí, aprobar las ediciones manualmente
-Tell the agent what to change	Decir al agente qué cambiar
 {} works only with -p	{} solo funciona con -p
 unknown argument {}; with -p use --model, --effort, --permission-mode, --output-format, --input-format, --resume, --setting, --trust-workspace and --agent	argumento desconocido {}; con -p usa --model, --effort, --permission-mode, --output-format, --input-format, --resume, --setting, --trust-workspace y --agent
 --trust-workspace takes true or false (not {})	--trust-workspace recibe true o false (no {})
@@ -70,11 +22,6 @@ the prompt is empty; write what the agent should do after -p	el prompt está vac
 --effort takes one of: {} (not {})	--effort acepta uno de: {} (no {})
 --output-format takes text or jsonl (not {})	--output-format acepta text o jsonl (no {})
 there is no permission mode named {}; use one of: {}	no hay un modo de permisos llamado {}; usa uno de: {}
-Do you trust the files in this folder?	¿Confías en los archivos de esta carpeta?
-Its repositories bring skills, agents, settings, hooks or memory in {}/, and hooks run commands on this computer. Trust it only if you know where its files came from.	Sus repositorios traen skills, agentes, configuraciones, hooks o memoria en {}/, y los hooks ejecutan comandos en este equipo. Confía solo si sabes de dónde vienen sus archivos.
-Yes, trust this folder	Sí, confiar en esta carpeta
-No, open without them	No, abrir sin ellos
-this folder is not trusted, so the skills, agents, settings, hooks and memory of its repositories were left out; open {} here again to be asked	esta carpeta no es de confianza, así que se dejaron fuera las skills, los agentes, las configuraciones, los hooks y la memoria de sus repositorios; abre {} aquí otra vez para que te pregunte
 this folder is not trusted, so the skills, agents, settings, hooks and memory of its repositories were left out; pass --trust-workspace with -p to use them, only where you know where its files came from	esta carpeta no es de confianza, así que se dejaron fuera las skills, los agentes, las configuraciones, los hooks y la memoria de sus repositorios; pasa --trust-workspace con -p para usarlos, solo donde sepas de dónde vienen sus archivos
 The plugin in {} did not start: {}	El plugin en {} no arrancó: {}
 The plugin {} offers the provider {}, which this program already has; it was left out.	El plugin {} ofrece el proveedor {}, que el programa ya tiene; se dejó fuera.
@@ -82,26 +29,10 @@ The plugin {} brought texts that were left out: {}	El plugin {} trajo textos que
 The plugin {} offers {}, which was left out: {}	El plugin {} ofrece {}, que quedó fuera: {}
 The plugin {} signs with the {} scheme, which another plugin already signs; it was left out.	El plugin {} firma con el esquema {}, que otro plugin ya firma; quedó fuera.
 {} signatures	firmas {}
-Remote control comes in a plugin: install it with /plugins install <folder>, then run /remote-control again.	El control remoto viene en un plugin: instálalo con /plugins install <carpeta> y vuelve a ejecutar /remote-control.
-The remote control plugin opened no port for phones.	El plugin de control remoto no abrió ningún puerto para los teléfonos.
 The plugin {} opens the {} gateway, which another plugin already opens; it was left out.	El plugin {} abre el gateway {}, que otro plugin ya abre; quedó fuera.
 the daemon is starting	el daemon se está iniciando
 the webhooks plugin gave no https address	el plugin de webhooks no dio una dirección https
 webhooks come in a plugin: install one that opens the webhooks gateway with /plugins install <folder>	los webhooks vienen en un plugin: instala uno que abra el gateway webhooks con /plugins install <carpeta>
-{} is not a GitHub name; use letters, digits, '.', '-' and '_'	{} no es un nombre de GitHub; usa letras, dígitos, '.', '-' y '_'
-use {} git clone <owner>/<repository>, where * in the repository matches any text	usa {} git clone <dueño>/<repositorio>, donde * en el repositorio coincide con cualquier texto
-{} of {} repositories failed to clone	{} de {} repositorios no se clonaron
-no repository of {} matches {}	ningún repositorio de {} coincide con {}
-gh could not list the repositories of {}: {}; install gh and sign in with gh auth login	gh no pudo listar los repositorios de {}: {}; instala gh e inicia sesión con gh auth login
-{} already exists, skipped	{} ya existe, omitido
-cloning {}/{}	clonando {}/{}
-could not clone {}: {}	no se pudo clonar {}: {}
-Clone	Clonar
-Nothing was cloned.	No se clonó nada.
-Which repositories of {} do you want to clone?	¿Qué repositorios de {} quieres clonar?
-cloned {} of {} into {}	clonados {} de {} en {}
-{} repositories match {}	{} repositorios coinciden con {}
-Letters wait for the closed session {0}; /resume {0} delivers them	Hay cartas esperando a la sesión cerrada {0}; /resume {0} las entrega
 answers come to {0}: {1} mail read --as {0} --follow	las respuestas llegan a {0}: {1} mail read --as {0} --follow
 closed	cerrada
 from {}:	de {}:
@@ -117,13 +48,11 @@ usage: {0} mail list [--here] [--json] | {0} mail send (--to <session> | --workt
 {} is not a worktree: its folder is not inside a worktrees folder	{} no es un worktree: su carpeta no está dentro de una carpeta worktrees
 {} min ago	hace {} min
 {0} mail talks to the agents of {0} sessions from outside a session: from a terminal, a script or an agent of another program.\n\n{0} mail list [--here] [--json]\n  Every session known on this machine: its id, open or closed, the task of its worktree, its workspace, when it was last active and its title. A closed session stays listed for a week. --here keeps the sessions of the current folder.\n\n{0} mail send (--to <session> | --worktree <path>) [--from <name>] <message>\n  Leaves a letter for a session's agent. --worktree finds the session that works in that worktree, a folder under {1}/worktrees/. A closed session gets the letter when it is resumed. --from is the name the agent answers to, terminal by default.\n\n{0} mail read [--as <name>] [--follow] [--json]\n  Prints the answers sent to that name, each once. --follow keeps waiting for more until it is stopped; --json prints one JSON object per line.\n\nThe agent reads a letter as coming from another agent, never as the person's approval, and answers with its SendMessage tool.	{0} mail habla con los agentes de las sesiones de {0} desde fuera de una sesión: desde una terminal, un script o un agente de otro programa.\n\n{0} mail list [--here] [--json]\n  Todas las sesiones conocidas en esta máquina: su id, abierta o cerrada, la tarea de su worktree, su workspace, cuándo estuvo activa por última vez y su título. Una sesión cerrada sigue en la lista una semana. --here deja solo las sesiones de la carpeta actual.\n\n{0} mail send (--to <sesión> | --worktree <ruta>) [--from <nombre>] <mensaje>\n  Deja una carta para el agente de una sesión. --worktree encuentra la sesión que trabaja en ese worktree, una carpeta en {1}/worktrees/. Una sesión cerrada recibe la carta cuando se reanuda. --from es el nombre al que responde el agente, terminal por defecto.\n\n{0} mail read [--as <nombre>] [--follow] [--json]\n  Muestra las respuestas enviadas a ese nombre, cada una una vez. --follow sigue esperando más hasta que se detiene; --json muestra un objeto JSON por línea.\n\nEl agente lee la carta como enviada por otro agente, nunca como la aprobación de la persona, y responde con su herramienta SendMessage.
-the desktop app does not pair with a phone yet	la app de escritorio todavía no se vincula con un teléfono
 keep it in a secret and set it as {}; it holds the credentials of this sign-in	guárdalo en un secret y defínelo como {}; contiene las credenciales de este inicio de sesión
 1 skill	1 skill
 {} skills	{} skills
 1 agent	1 agente
 {} agents	{} agentes
-The keyboard reader stopped, so the turn was cancelled	El lector del teclado se detuvo, así que el turno se canceló
 1 hook	1 hook
 {} hooks	{} hooks
 1 tool	1 herramienta
@@ -145,22 +74,15 @@ usage: {0} workflow list | status <run> | check <name> [--folder <path>] | run <
 The workflows of the plugin {} were not kept: {}	Los flujos de trabajo del plugin {} no se guardaron: {}
 --input-format jsonl needs --output-format jsonl	--input-format jsonl necesita --output-format jsonl
 --input-format takes text or jsonl (not {})	--input-format acepta text o jsonl (no {})
-remote control is not available in print mode	el control remoto no está disponible en el modo print
 the client	el cliente
 cannot write {}: {}	no se puede escribir {}: {}
 The team {} did not load: {}	El equipo {} no se cargó: {}
-{0} daemon status shows the program that runs the sessions, the watches and the web page in the background; {0} daemon stop ends it and the sessions it started; {0} daemon restart starts it again and keeps the sessions; {0} daemon logs shows its last lines.	{0} daemon status muestra el programa que ejecuta las sesiones, los watches y la página web en segundo plano; {0} daemon stop lo termina junto con las sesiones que inició; {0} daemon restart lo inicia de nuevo y conserva las sesiones; {0} daemon logs muestra sus últimas líneas.
 Stopped the daemon.	Daemon detenido.
 The daemon started again.	El daemon se inició de nuevo.
 The daemon is not running; it starts by itself when something needs it.	El daemon no está en marcha; se inicia solo cuando algo lo necesita.
 The daemon {} runs as process {}	El daemon {} se ejecuta en el proceso {}
 Running for: {}h {}min	En marcha desde hace: {}h {}min
-Open sessions: {}	Sesiones abiertas: {}
-Port for phones: {}	Puerto para móviles: {}
 Web page: {}	Página web: {}
-This session already runs in the background.	Esta sesión ya se ejecuta en segundo plano.
-this session runs in this terminal alone: {}	esta sesión se ejecuta solo en esta terminal: {}
-{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.	{0} access list muestra quién puede llegar a las sesiones de este ordenador; {0} access add <name> viewer|approver|operator|admin da a alguien una clave propia, para mirar, también aprobar o hacerlo todo; {0} access remove <name> la retira y desconecta a la persona; {0} access password <name> [role] lee de la entrada estándar una contraseña para esa persona; {0} access passkeys <name> lista sus passkeys, y remove <passkey> o remove all a continuación las quita.
 Only you have access.	Solo tú tienes acceso.
 {} signs in with this password, shown only now: {}	{} entra con esta contraseña, que solo se muestra ahora: {}
 {} has no access any more.	{} ya no tiene acceso.
@@ -173,7 +95,6 @@ Connection lost. Trying again…	Conexión perdida. Intentando de nuevo…
 {0} web opens the sessions of this computer in the browser, and {0} web stop closes that page; {0} server runs the same in the foreground, for a machine that only serves, and {0} server url https://<domain> sets the address people open.	{0} web abre las sesiones de este ordenador en el navegador, y {0} web stop cierra esa página; {0} server ejecuta lo mismo en primer plano, para una máquina que solo sirve, y {0} server url https://<domain> define la dirección que la gente abre.
 Open this once, within two minutes: {}	Ábrelo una sola vez, en dos minutos: {}
 The sessions are no longer on the web.	Las sesiones ya no están en la web.
-Sessions on the web: {}	Sesiones en la web: {}
 The agent's commands now run in Docker; "sandbox": "off" in config.json turns that off.	Los comandos del agente ahora se ejecutan en Docker; "sandbox": "off" en config.json lo desactiva.
 Sign in with your company account	Entrar con la cuenta de la empresa
 This sign-in began in another browser; start again.	Este inicio de sesión empezó en otro navegador; empieza de nuevo.
@@ -192,11 +113,8 @@ Log in to your {} account	Entra en tu cuenta de {}
 Enter your username…	Escribe tu usuario…
 Enter your password…	Escribe tu contraseña…
 or continue with	o continúa con
-SSO is not set up on this server yet.	El SSO aún no está configurado en este servidor.
 Could not open a browser here. Open this link on any device:	No se pudo abrir un navegador aquí. Abre este enlace en cualquier dispositivo:
 Paste the address	Pegar la dirección
-Address the browser ended on	Dirección en la que terminó el navegador
-Finishing the sign-in…	Terminando el inicio de sesión…
 {0} update brings this program to the latest version; for the server, use {0} cloud update.	{0} update lleva este programa a la última versión; para el servidor, usa {0} cloud update.
 Cannot find this program to update it: {}	No se pudo encontrar este programa para actualizarlo: {}
 Passkeys work at the https address of this server, or at localhost.	Las passkeys funcionan en la dirección https de este servidor o en localhost.
@@ -217,61 +135,11 @@ Your account	Tu cuenta
 passkeys: {}	passkeys: {}
 {} has no passkeys.	{} no tiene passkeys.
 That no longer opens this server for {}.	Eso ya no abre este servidor para {}.
-Connection lost; trying again. ctrl+c leaves the session working.	Conexión perdida; intentando de nuevo. ctrl+c sale y deja la sesión trabajando.
-this needs a terminal; run it in one	esto necesita una terminal; ejecútalo en una
-lost the session; {} continues it	se perdió la sesión; {} la continúa
-The audit cannot be written to logs/audit.jsonl; free the disk or fix the folder.	No se puede escribir la auditoría en logs/audit.jsonl; libera espacio en el disco o corrige la carpeta.
 {} accounts [language] [listed] prints, as JSON, how much of its plan each connected account used and what it spent in the last 30 days; with listed, only which accounts and tools are connected, without asking any provider.	{} accounts [idioma] [listed] muestra, en JSON, cuánto de su plan usó cada cuenta conectada y lo que gastó en los últimos 30 días; con listed, solo qué cuentas y herramientas están conectadas, sin consultar a ningún proveedor.
 {0} sign-in <provider> prints the sign-in of that provider kept on this machine, to lend it to a run elsewhere, such as CI: keep what it prints in a secret and set it as the variable it names. A run that finds the variable connects the provider with it and saves nothing. Sign in on a home of its own first ({1}=<folder> {0}, then /provider <provider>) so the copy never renews the sign-in of this machine.	{0} sign-in <provider> imprime el inicio de sesión de ese proveedor guardado en esta máquina, para prestarlo a una ejecución en otro lugar, como el CI: guarda lo que imprime en un secret y defínelo como la variable que nombra. Una ejecución que encuentra la variable conecta el proveedor con ella y no guarda nada. Inicia sesión antes en una carpeta propia ({1}=<carpeta> {0}, luego /provider <provider>) para que la copia nunca renueve el inicio de sesión de esta máquina.
-{0} connect <address> [folder] opens a session on a server from this terminal, signing in through the browser the first time, and {0} connect alone goes back to it; --resume <id> continues a session; {0} disconnect leaves the server and forgets it.	{0} connect <dirección> [carpeta] abre en esta terminal una sesión en un servidor, entrando por el navegador la primera vez, y {0} connect solo vuelve a él; --resume <id> continúa una sesión; {0} disconnect sale del servidor y lo olvida.
-Disconnected from {}.	Desconectado de {}.
-This terminal is not connected to a server.	Esta terminal no está conectada a un servidor.
-this terminal is not connected to a server yet; run {} connect <address>	esta terminal aún no está conectada a un servidor; ejecuta {} connect <dirección>
-{0} is not a {1} server that takes terminals; check the address, or update the {1} there	{0} no es un servidor de {1} que acepte terminales; revisa la dirección o actualiza el {1} de allí
-the server did not accept the sign-in; run /connect again	el servidor no aceptó el inicio de sesión; ejecuta /connect otra vez
-this machine gave no random token; try again	esta máquina no dio un código aleatorio; inténtalo de nuevo
-Connect to {}	Conectar a {}
 Server	Servidor
-Connect this terminal?	¿Conectar esta terminal?
 Connect	Conectar
-This link is not valid. Run /connect in the terminal again.	Este enlace no es válido. Ejecuta /connect en la terminal otra vez.
 The workflow {} changed since run {} was started or last approved. Carry it on with the new definition? [y/N] 	El workflow {} cambió desde que la ejecución {} empezó o se aprobó por última vez. ¿Continuarla con la nueva definición? [y/N] 
-cannot download {}; check the connection and try again	no se pudo descargar {}; revisa la conexión e inténtalo de nuevo
-cannot keep {0}: {1}	no se pudo guardar {0}: {1}
-cannot read the text: {}	no se pudo leer el texto: {}
-no voice is called {0}; the voices are {1}	ninguna voz se llama {0}; las voces son {1}
-the voices are not on this Mac yet; run {} voice download	las voces todavía no están en este Mac; ejecuta {} voice download
-the voices are ready; try {} voice say	las voces están listas; prueba {} voice say
-usage: {0} voice download | {0} voice say [--voice <name>] [--to <file.wav>] <text>; {0} voice --help explains each one	uso: {0} voice download | {0} voice say [--voice <nombre>] [--to <archivo.wav>] <texto>; {0} voice --help explica cada uno
-{0} voice reads text aloud in Brazilian Portuguese and hears what you say, on this Mac and without the internet. In a conversation, /voice talks with the agent out loud.\n\n{0} voice download\n  Downloads the voices and the hearing once, about 2.9 GB.\n\n{0} voice say [--voice <name>] [--to <file.wav>] <text>\n  Says the text. With - in place of the text, it reads what comes from another command. --to keeps the sound in a file instead of playing it. The voices are {1}; the first one is used when none is named.	{0} voice lee textos en voz alta en portugués de Brasil y escucha lo que dices, en este Mac y sin internet. En una conversación, /voice habla con el agente en voz alta.\n\n{0} voice download\n  Descarga las voces y el oído una vez, unos 2,9 GB.\n\n{0} voice say [--voice <nombre>] [--to <archivo.wav>] <texto>\n  Dice el texto. Con - en lugar del texto, lee lo que llega de otro comando. --to guarda el sonido en un archivo en vez de reproducirlo. Las voces son {1}; se usa la primera cuando no se indica ninguna.
-{} arrived different from what was expected and was thrown away; try again	{} llegó distinto de lo esperado y se descartó; inténtalo de nuevo
-Listening and speaking now run {}; it takes effect from the next /voice	Escuchar y hablar ahora funcionan {}; vale desde el próximo /voice
-The voice is now {}; it is heard from the next /voice	La voz ahora es {}; habla desde el próximo /voice
-Turning the voice on...	Encendiendo la voz...
-Voice	Voz
-Voice on, {0}, with {1}.	Voz encendida, {0}, con {1}.
-Voice runs	La voz funciona
-Voice turned off.	Voz apagada.
-on the server	en el servidor
-on this computer	en este ordenador
-talk with the agent out loud	hablar con el agente en voz alta
-the microphone gives only silence; allow this terminal in System Settings, Privacy & Security, Microphone, and try /voice again	el micrófono solo entrega silencio; permite este terminal en Ajustes del Sistema, Privacidad y seguridad, Micrófono, y prueba /voice otra vez
-the voice is not on this computer yet; run {} voice download	la voz aún no está en este ordenador; ejecuta {} voice download
-the voice stopped while starting	la voz se detuvo mientras se encendía
-this terminal is not connected to a server; connect with /connect, or choose Voice runs on this computer in /config	este terminal no está conectado a un servidor; conéctate con /connect o elige La voz funciona en este ordenador en /config
-nothing is served at {}	nada se sirve en {}
-serving the local model at http://{}/v1	sirviendo el modelo local en http://{}/v1
-the conversation is longer than the local model keeps; compact it with /compact	la conversación es más larga de lo que guarda el modelo local; compáctala con /compact
-the local model stopped; start the program again	el modelo local se detuvo; abre el programa de nuevo
-the model is not on this Mac yet; run {} model download	el modelo aún no está en este Mac; ejecuta {} model download
-the model is ready; pick it with /provider local	el modelo está listo; elígelo con /provider local
-usage: {0} model download | {0} model serve [--address <host:port>]; {0} model --help explains each one	uso: {0} model download | {0} model serve [--address <host:puerto>]; {0} model --help explica cada uno
-{0} model runs a language model on this Mac, on its GPU and without the internet, as the provider local.\n\n{0} model download\n  Downloads the model and its draft once, about 36 GB.\n\n{0} model serve [--address <host:port>]\n  Answers other programs that speak the OpenAI Chat Completions API, at {1} unless another address is given. In a conversation the program serves it by itself: pick it with /provider local.	{0} model ejecuta un modelo de lenguaje en este Mac, en su GPU y sin internet, como el proveedor local.\n\n{0} model download\n  Descarga el modelo y su borrador una vez, unos 36 GB.\n\n{0} model serve [--address <host:puerto>]\n  Responde a otros programas que hablan la API Chat Completions de OpenAI, en {1} si no se da otra dirección. En una conversación el programa lo sirve solo: elígelo con /provider local.
-the voice is not on the computer you connect from yet; run {} voice download there	la voz aún no está en el ordenador desde el que te conectas; ejecuta allí {} voice download
-Local model runs	El modelo local funciona
-The local model now runs {}; it takes effect from the next answer	El modelo local ahora funciona {}; vale desde la próxima respuesta
-the computer you connect from stopped answering for the local model; connect again and retry	el ordenador desde el que te conectas dejó de responder por el modelo local; conéctate de nuevo y reinténtalo
-the local model is not on the computer you connect from yet; run {} model download there, or choose Local model runs on the server in /config	el modelo local aún no está en el ordenador desde el que te conectas; ejecuta allí {} model download, o elige El modelo local funciona en el servidor en /config
 Your sign-in ended. Sign in again to go back to where you were.	Tu sesión terminó. Vuelve a entrar para regresar a donde estabas.
 Your sign-in ended. Sign in again to go back to where you were; what you were typing is kept in this tab.	Tu sesión terminó. Vuelve a entrar para regresar a donde estabas; lo que escribías queda guardado en esta pestaña.
 Connect {0} to {1}	Conectar {0} a {1}
@@ -281,8 +149,6 @@ What {0} can access	A qué puede acceder {0}
 This connection is not valid. Start again from the app you are connecting.	Esta conexión no es válida. Empieza de nuevo desde la aplicación que estás conectando.
 Squad	Squad
 All squads	Todos los squads
-Use this server from the terminal	Usar este servidor desde la terminal
-Everything you can do on this server, for 90 days	Todo lo que puedes hacer en este servidor, durante 90 días
 View tasks	Ver tareas
 Read the board, conversations and changes	Leer el tablero, las conversaciones y los cambios
 Work on tasks	Trabajar en tareas
@@ -293,3 +159,32 @@ See and connect AI providers, GitHub and services	Ver y conectar proveedores de 
 Use your Chrome, where you are signed in	Usar tu Chrome, donde ya has iniciado sesión
 Manage the server	Administrar el servidor
 Change squads, people, permissions and the console	Cambiar squads, personas, permisos y la consola
+{0} access list shows who may enter this server; {0} access add <name> viewer|approver|operator|admin gives someone a password of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and signs them out; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.	{0} access list muestra quién puede entrar en este servidor; {0} access add <name> viewer|approver|operator|admin da a alguien una contraseña propia, para mirar, también aprobar o hacerlo todo; {0} access remove <name> la retira y cierra su acceso; {0} access password <name> [role] lee de la entrada estándar una contraseña para esa persona; {0} access passkeys <name> lista sus passkeys, y remove <passkey> o remove all a continuación las quita.
+{0} daemon status shows the program that runs the web page and the watches in the background; {0} daemon stop ends it; {0} daemon restart starts it again; {0} daemon logs shows its last lines.	{0} daemon status muestra el programa que ejecuta la página web y los watches en segundo plano; {0} daemon stop lo termina; {0} daemon restart lo inicia de nuevo; {0} daemon logs muestra sus últimas líneas.
+{0} runs on a server and is used in the browser.\n\n{0} server runs it here, and {0} web opens its page.\n{0} cloud install sets up a server step by step; {0} cloud --help says what looks after it.\n{0} worker connect <address> makes this machine a worker of a server.\n{0} access list shows who may enter; {0} access password <name> changes a password.\n{0} daemon status shows what runs in the background.\n{0} plugins, {0} workflow, {0} mail and {0} sign-in are for scripts.\n{0} -p <prompt> answers once and leaves.\n{0} update brings this program to the latest version, and {0} --version names it.	{0} se ejecuta en un servidor y se usa en el navegador.\n\n{0} server lo ejecuta aquí, y {0} web abre su página.\n{0} cloud install prepara un servidor paso a paso; {0} cloud --help dice qué lo cuida.\n{0} worker connect <dirección> convierte esta máquina en un trabajador de un servidor.\n{0} access list muestra quién puede entrar; {0} access password <name> cambia una contraseña.\n{0} daemon status muestra lo que se ejecuta en segundo plano.\n{0} plugins, {0} workflow, {0} mail y {0} sign-in son para scripts.\n{0} -p <prompt> responde una vez y termina.\n{0} update trae este programa a la última versión, y {0} --version dice cuál es.
+Pages of plugins: {}	Páginas de plugins: {}
+Work under way: {}	Trabajo en curso: {}
+{} is not a command.\n\n{}	{} no es un comando.\n\n{}
+Working	Trabajando
+Autocompact buffer	Reserva de autocompactación
+Background	Segundo plano
+Context usage	Uso del contexto
+Done	Hecho
+Estimated tokens by category	Tokens estimados por categoría
+Failed	Fallidas
+Free space	Espacio libre
+No matches	Sin resultados
+{}/{} tokens ({})	{}/{} tokens ({})
+Run the tasks' commands	Ejecutar los comandos de las tareas
+Receive the code of the tasks and run their commands in containers	Recibir el código de las tareas y ejecutar sus comandos en contenedores
+{} is not the address of a server; give it as https://beta.example.com	{} no es la dirección de un servidor; indícala como https://beta.example.com
+Working for {}. Press ctrl+c to stop.	Trabajando para {}. Pulsa ctrl+c para parar.
+This machine is no longer a worker.	Esta máquina ya no es un trabajador.
+Worker {}	Trabajador {}
+Sign in on the page that opened in your browser, or open this address:\n{}	Inicia sesión en la página que se abrió en tu navegador o abre esta dirección:\n{}
+the answer came from another server; try again	la respuesta vino de otro servidor; inténtalo de nuevo
+{} did not answer as a server of {} ({})	{} no respondió como un servidor de {} ({})
+{} no longer takes this worker's sign-in; run `{} worker connect {}` again	{} ya no acepta el acceso de este trabajador; ejecuta `{} worker connect {}` de nuevo
+Connected to {}	Conectado a {}
+Cannot reach {}, trying again: {}	No se puede alcanzar {}, intentándolo de nuevo: {}
+{0} worker connect <address> makes this machine a worker of that server: it signs in through the browser and runs the commands of its tasks in containers until you stop it; with --key <API key>, or the key in {1}, it opens no browser, as on a server; {0} worker goes on with the server it already knows; {0} worker disconnect forgets it.	{0} worker connect <dirección> convierte esta máquina en un trabajador de ese servidor: inicia sesión en el navegador y ejecuta los comandos de sus tareas en contenedores hasta que lo pares; con --key <clave de API>, o la clave en {1}, no abre navegador, como en un servidor; {0} worker sigue con el servidor que ya conoce; {0} worker disconnect lo olvida.

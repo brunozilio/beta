@@ -15,6 +15,11 @@ const MODE: Field = may(
     MODES,
     "What the agent may do alone while it builds: ask first, edit files, or everything",
 );
+const WORKER: Field = may(
+    "worker",
+    Kind::Text,
+    "Where its commands run: auto, server or a worker's id from list_workers",
+);
 const STOP: Field = may(
     "stop",
     Kind::Flag,
@@ -49,13 +54,14 @@ pub const ALL: &[Action] = &[
             may("start", Kind::Flag, "Start working on it now"),
             EFFORT,
             MODE,
+            WORKER,
         ],
     ),
     tool(
         "PATCH /api/cards/:id",
         "update_task",
         WORKS,
-        "Change a task's title, priority, type, model, effort or build mode.",
+        "Change a task's title, priority, type, model, effort, build mode or worker.",
         &[
             TASK,
             may("title", Kind::Text, "The new title"),
@@ -64,6 +70,7 @@ pub const ALL: &[Action] = &[
             MODEL,
             EFFORT,
             MODE,
+            WORKER,
         ],
     ),
     tool(
@@ -92,6 +99,13 @@ pub const ALL: &[Action] = &[
         "stop_task",
         WORKS,
         "Stop what a task's agent is doing now. The task stays where it is.",
+        &[TASK],
+    ),
+    tool(
+        "POST /api/cards/:id/front",
+        "move_task_to_front",
+        WORKS,
+        "Move a task that waits in the queue to the front of it.",
         &[TASK],
     ),
     tool(

@@ -1,11 +1,13 @@
 import { h, replace } from "./dom.js";
 import { made } from "./made.js";
+import { againWith } from "./opinion.js";
 import { delivering } from "./pulls.js";
 import { keepFocus } from "./reviewstep.js";
 import { reviewSteps } from "./reviewsteps.js";
 import { folding, restore, sash } from "./sash.js";
 import { opinionStep, reachOf, reviewState, stagesOf, toneOf } from "./stages.js";
 import { stagesPane } from "./stepper.js";
+import { agentBusy } from "./stopping.js";
 import { t } from "./words.js";
 
 const LEADS = ["ready", "failed"];
@@ -18,8 +20,14 @@ function countSaid(reading) {
   return `${done}/${all}`;
 }
 
-export function navOf({ card, doc, look, reading }) {
+function againOf(card, doc) {
+  const model = againWith(card, doc);
+  return model ? { model, why: agentBusy(card), asked: Boolean(doc.asked) } : null;
+}
+
+export function navOf({ card, doc, look, reading, drive = false }) {
   const reach = reachOf(card);
+  const again = (each) => (each.again && drive ? againOf(card, doc) : null);
   const review = reviewState(card, doc);
   const inReview = look === "review";
   return stagesOf(card).map((stage, index) => {
@@ -28,8 +36,8 @@ export function navOf({ card, doc, look, reading }) {
     const shown = inReview ? own : index === (doc.stage < 0 ? reach : doc.stage);
     const read = listed && (stage.side || delivering(card)) ? countSaid(reading) : "";
     const steps = listed
-      ? [...opinionStep(card).map((each) => ({ key: "opinion", name: each.name, brand: each.brand, state: each.state, at: null, on: false })), ...reviewSteps(reading).map((each) => ({ ...each, on: inReview && each.on }))]
-      : stage.steps.map((each, at) => ({ key: `step:${stage.id}:${at}`, name: each.name, brand: each.brand, state: each.state, at: each.item ? { item: each.item } : null, on: Boolean(each.item) && each.item === doc.picked }));
+      ? [...opinionStep(card).map((each) => ({ key: "opinion", name: each.name, brand: each.brand, state: each.state, again: again(each), at: null, on: false })), ...reviewSteps(reading).map((each) => ({ ...each, on: inReview && each.on }))]
+      : stage.steps.map((each, at) => ({ key: `step:${stage.id}:${at}`, name: each.name, brand: each.brand, state: each.state, again: again(each), at: each.item ? { item: each.item } : null, on: Boolean(each.item) && each.item === doc.picked }));
     return {
       id: stage.id,
       mark: stage.mark,
@@ -56,7 +64,7 @@ export function stirred(before, stages) {
   });
 }
 
-export function createStages({ read, reading, onStage, onStep, models = null, modes = null }) {
+export function createStages({ read, reading, onStage, onStep, onAgain = null, models = null, modes = null }) {
   restore("stages-w");
   const element = h("nav.task-stages", { "aria-label": t("Stages"), tabindex: "-1" });
   const fold = folding("stages", () => element);
@@ -85,17 +93,17 @@ export function createStages({ read, reading, onStage, onStep, models = null, mo
   }
 
   function paint() {
-    const { card, doc, look } = read();
+    const { card, doc, look, drive } = read();
     if (!card) return;
     reading.refresh(card);
-    const stages = navOf({ card, doc, look, reading });
+    const stages = navOf({ card, doc, look, reading, drive });
     modes?.paint();
     const beside = new Map(stages.map((stage) => [stage.id, (made(card) && stage.id !== "build" ? null : models?.of(stage.id)) || null]));
     const whole = (models?.key() || "") + JSON.stringify(stages, (key, value) => (key === "files" ? undefined : value));
     if (whole === drawn) return;
     drawn = whole;
     const held = document.activeElement;
-    keepFocus(element, () => replace(element, stagesPane(stirred(before, stages), { onStage, onStep, beside }), modes ? h("div.stages-foot", {}, modes.element) : null));
+    keepFocus(element, () => replace(element, stagesPane(stirred(before, stages), { onStage, onStep, onAgain, beside }), modes ? h("div.stages-foot", {}, modes.element) : null));
     if (held !== document.activeElement && element.contains(held)) held.focus({ preventScroll: true });
     before = stages;
     clearTimeout(resting);

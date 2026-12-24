@@ -234,6 +234,31 @@ test("each kind of item draws its row in the timeline language", () => {
   assert.equal(at(nodes, "z").querySelector(".tl-tally"), null);
 });
 
+test("an interrupted turn ends in one quiet line with how long it took, and neither an empty answer nor what it used", () => {
+  const cut = { id: "i", kind: "console", tone: "brief", about: "interrupted", text: "Interrompido · O que o agente deve fazer em vez disso?" };
+  const used = { id: "y", kind: "console", tone: "print", text: "  6m 40s · 1.4m in · 25.3k out" };
+  const ended = (text) => ({ id: "z", kind: "result", text, duration: 400000 });
+  const said = { id: "x", kind: "text", text: "Reading the handler." };
+  const drawn = (...items) => {
+    const nodes = timeline(card([ITEMS[0], ...items]), context());
+    return { nodes, ids: nodes.map((node) => node.dataset.item).slice(1), line: at(nodes, "i")?.textContent };
+  };
+
+  const empty = drawn(cut, used, ended(""));
+  assert.deepEqual([empty.ids, empty.line], [["u:0", "i:0"], "Interrupted · 6m 40s"]);
+  assert.ok(at(empty.nodes, "i").matches("p.tl-cut"));
+  const begun = drawn(said, cut, used, ended("Reading the handler."));
+  assert.deepEqual(begun.ids, ["u:0", "x:0", "i:0"]);
+  assert.deepEqual(drawn(cut, ended("")).ids, ["u:0", "i:0"]);
+  assert.equal(drawn(cut).line, "Interrupted");
+  const unsaid = drawn(cut, used, ended("Half an answer"));
+  assert.deepEqual(unsaid.ids, ["u:0", "i:0", "z:0"]);
+  assert.equal(at(unsaid.nodes, "z").querySelector(".tl-tally"), null);
+  const whole = drawn(said, used, ended("Reading the handler."));
+  assert.deepEqual(whole.ids, ["u:0", "z:0"]);
+  assert.equal(at(whole.nodes, "z").querySelector(".tl-tally").textContent, "6m 40s · 1.4m in · 25.3k out");
+});
+
 test("the timeline opens with the brief, and a task still in the backlog is its draft with Start planning on enter", () => {
   const ctx = context();
   const nodes = timeline(card(ITEMS, { description: "Refunds round **each** line." }), ctx);
@@ -470,7 +495,9 @@ test("a task that failed offers Retry and Stop under the failure, and once stopp
   assert.equal(at(timeline(card(items, { state: "idle" }), ctx), "o").querySelector(".tl-fail-acts"), null);
   assert.equal(at(timeline(card(items, { state: "failed" }), { ...ctx, halted: true }), "o").querySelector(".tl-halt").textContent, "Stopped");
   const bare = timeline(card([{ id: "n", kind: "note", text: "Stopped by a restart" }], { state: "failed" }), ctx);
-  assert.ok(bare[bare.length - 1].querySelector(".tl-fail-acts"));
+  assert.equal(bare[bare.length - 1].querySelector(".tl-lead").textContent, "Paused");
+  bare[bare.length - 1].querySelector(".btn").click();
+  assert.deepEqual(ran, ["retry", "halt", "retry"]);
 });
 
 test("what waits for the person comes last under Waiting on you, in place of the tool row and the working row", () => {

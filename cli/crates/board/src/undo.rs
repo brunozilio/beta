@@ -32,7 +32,7 @@ impl Flow {
 
     pub fn rewinding(&self, id: &str, item: &str) -> Result<Vec<Rewound>, String> {
         let (card, at) = self.checkpoint(id, item)?;
-        tasks::since(&self.programs, &card, (&at, &self.random.uuid()))
+        tasks::since(&self.programs, &card, &at)
     }
 
     pub fn rewind(&self, id: &str, item: &str) -> Result<(), String> {
@@ -43,7 +43,7 @@ impl Flow {
         if self.runner.alive(id) {
             self.runner.halt(id);
         }
-        let kept = tasks::rewind(&self.programs, &card, (&at, &self.random.uuid()))?;
+        let kept = tasks::rewind(&self.programs, &card, &at)?;
         self.note(id, "Code rewind successful");
         if !kept.is_empty() {
             let kept = kept.join(", ");

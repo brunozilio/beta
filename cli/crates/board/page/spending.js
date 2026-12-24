@@ -1,16 +1,17 @@
 import { state } from "./app.js";
-import { dateOf, measured, periodName, PERIODS, rangeOf, sliceOf, spanName, USUAL } from "./auditquery.js";
+import { dateOf, measured, periodName, sliceOf, spanName, USUAL } from "./auditquery.js";
 import { avatar, personOf } from "./avatar.js";
-import { h, icon, replace } from "./dom.js";
+import { h, replace } from "./dom.js";
+import { chip, periodMenu } from "./filterchips.js";
 import { logo } from "./logos.js";
 import { openMenu } from "./menu.js";
 import { MODELS_WIDTH } from "./modelmenu.js";
 import { modelLabel } from "./models.js";
 import { broken, pageHead, repaint, waitingLines } from "./setkit.js";
 import { usageChart } from "./spendingchart.js";
-import { accounts, notes, stats, tasks } from "./spendingparts.js";
+import { accounts, stats, tasks, unread } from "./spendingparts.js";
 import { chosenIn, KEYS, NONE, readUsage, usageEdges, usagePath, usageQuery } from "./spendingquery.js";
-import { accountName, accountOf, chartOf, modelMenu, shownCost } from "./spendingview.js";
+import { accountName, chartOf, modelMenu, shownCost } from "./spendingview.js";
 import { t } from "./words.js";
 
 const NAMES = { who: () => t("Person"), squad: () => t("Squad|one"), account: () => t("Account"), model: () => t("Model") };
@@ -20,11 +21,10 @@ const DAY = 86400000;
 export function mountUsage(box, ctx) {
   const manages = Boolean(state.may.manage);
   const keys = manages ? KEYS : KEYS.filter((key) => key !== "who");
-  const me = state.me.id;
   const chips = h("div.au-chips.ug-chips", { role: "group", "aria-label": t("Filters") });
   const body = h("div.ug-body", {}, waitingLines(6));
   const chart = usageChart((at) => choose({ day: at < 0 ? "" : dateOf(edges[at]) }));
-  const plans = { own: null, server: null, me };
+  const plans = { own: null, server: null };
   let filter = readUsage(location.hash);
   let told = null;
   let edges = [];
@@ -32,13 +32,11 @@ export function mountUsage(box, ctx) {
   let whole = false;
 
   const nameOfPerson = (id) => (id === NONE ? t("Not recorded") : personOf({ id, name: told?.who.find((each) => each.id === id)?.name }, state.people).name);
-  const who = { me, nameOf: nameOfPerson };
-  const accountSaid = (id) => accountName(id, told?.series || [], who);
   const rowOf = (key, id) => told?.[key].find((each) => each.id === id);
 
   function nameOf(key, id) {
     if (key === "who") return nameOfPerson(id);
-    if (key === "account") return accountSaid(id);
+    if (key === "account") return accountName(id);
     if (key === "model") return id === NONE ? t("Model not recorded") : modelLabel(rowOf(key, id)?.name || id);
     return id === NONE ? t("No squad") : rowOf(key, id)?.name || state.projects.find((each) => each.id === id)?.name || t("Deleted squad");
   }
@@ -56,8 +54,7 @@ export function mountUsage(box, ctx) {
   function iconOf(key, id) {
     if (key === "who") return id === NONE ? "person" : avatar(personOf({ id }, state.people), { tag: "span.ug-face" });
     if (key !== "account") return undefined;
-    const { provider } = accountOf(id);
-    return provider === NONE ? "code" : logo(provider);
+    return id === NONE ? "code" : logo(id);
   }
 
   function groupsOf(key) {
@@ -73,28 +70,7 @@ export function mountUsage(box, ctx) {
     openMenu({ ...searched, anchor, label: NAMES[key](), groups: groupsOf(key), width: key === "model" ? MODELS_WIDTH : 0 });
   }
 
-  function dates(anchor) {
-    const range = rangeOf(filter.when) || { from: "", to: "" };
-    const change = () => (from.value || to.value) && choose({ when: `${from.value}_${to.value}` });
-    const input = (name, value) => h("input.au-date", { type: "date", value, "aria-label": name, onchange: change });
-    const [from, to] = [input(t("From"), range.from), input(t("To"), range.to)];
-    const kept = (event) => event.key !== "Escape" && event.stopPropagation();
-    const head = h("div.au-range", { onkeydown: kept }, h("label", {}, t("From"), from), h("label", {}, t("To"), to));
-    openMenu({ anchor, label: t("Between dates"), groups: [], head, width: 300, side: "bottom-end", className: "pick" });
-    from.focus();
-  }
-
-  function period(anchor) {
-    const items = PERIODS().map((each) => ({ label: each.name, on: filter.when === each.id, run: () => choose({ when: each.id }) }));
-    const between = { label: t("Between dates"), on: Boolean(rangeOf(filter.when)), run: () => dates(chips.querySelector('[data-keep="when"]')) };
-    openMenu({ ...searched, anchor, label: t("Period"), groups: [{ items: [...items, between] }], side: "bottom-end" });
-  }
-
-  function chip(key, name, shown, ask, clear) {
-    const pick = h("button.au-pick", { type: "button", "aria-haspopup": ask ? "dialog" : null, "aria-expanded": ask ? "false" : null, "aria-label": shown ? `${name}: ${shown}` : name, "data-keep": key, onclick: (event) => (ask ? ask(event.currentTarget) : clear()) }, h("span", {}, shown || name), clear ? null : icon("down"));
-    const drop = clear ? h("button.au-drop", { type: "button", "aria-label": `${t("Clear")}: ${name}`, onclick: clear }, icon("x")) : null;
-    return h(`span.au-chip${clear ? ".on" : ""}`, {}, pick, drop);
-  }
+  const period = (anchor) => periodMenu(chips, anchor, { ...searched, when: filter.when, choose });
 
   function paintChips() {
     const slice = sliceOf(filter, edges);
@@ -121,9 +97,9 @@ export function mountUsage(box, ctx) {
     const slice = sliceOf(filter, edges);
     const daily = edges.length > 1 && edges[1] - edges[0] < DAY * 2;
     const over = drawn.priced ? (daily ? t("Cost per day") : t("Estimated cost over time")) : t("Tokens over time");
-    if (edges.length) chart.show(edges, drawn, { chosen: slice ? edges.indexOf(slice.since) : -1, nameOf: accountSaid });
+    if (edges.length) chart.show(edges, drawn, { chosen: slice ? edges.indexOf(slice.since) : -1, nameOf: accountName });
     repaint(body, () => {
-      replace(body, stats(told), edges.length && drawn.parts.length ? part(over, chart.element) : null, part(t("Accounts"), accounts(told, plans, who)), part(t("Tasks that used most"), tasks(told, whole, () => ((whole = true), paint()))), h("div.ug-notes", {}, notes(told)));
+      replace(body, stats(told), edges.length && drawn.parts.length ? part(over, chart.element) : null, part(t("Accounts"), accounts(told, plans)), part(t("Tasks that used most"), tasks(told, whole, () => ((whole = true), paint()))), unread(told));
     });
   }
 

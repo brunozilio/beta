@@ -1,5 +1,6 @@
-import { api, attempt, toast } from "./app.js";
+import { api, attempt, render, toast } from "./app.js";
 import { toggleMenu } from "./menu.js";
+import { goes } from "./pulls.js";
 import { METHODS } from "./reviewfiles.js";
 import { t } from "./words.js";
 
@@ -29,8 +30,19 @@ export async function mergePulls(id) {
   return done;
 }
 
+export async function opening(id, work) {
+  goes(id, true);
+  render();
+  try {
+    return await work();
+  } finally {
+    goes(id, false);
+    render();
+  }
+}
+
 export async function openPull(id) {
-  const done = await attempt(() => api("POST", `/api/cards/${id}/deliver`));
+  const done = await opening(id, () => attempt(() => api("POST", `/api/cards/${id}/deliver`)));
   if (done?.pull) toast(t("Pull request #{} opened", done.pull.number));
   return done;
 }

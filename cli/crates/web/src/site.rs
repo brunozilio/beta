@@ -1,30 +1,35 @@
 use crate::board::Boarded;
 use crate::browsers::{self, Reaching};
+use crate::crew::Crew;
 use crate::directory::Provisioned;
 use crate::door::Door;
+use crate::keys;
 use crate::mcp::Calls;
 use crate::oauth::{self, Documents};
-use crate::terminals::Terminals;
 use crate::{pages, passkeys, wording};
 use access::{People, Permission, Principal, SignOn};
 use httpd::{Handler, Request, Responder, Server};
 use json::Value;
+use std::io::Write;
+use std::net::TcpStream;
 use std::sync::{Arc, OnceLock};
 
 const WORKERS: usize = 8;
 const HELD: &str = "the server is about to update; nothing can be changed for now";
 const UPDATE: &str = "/api/server/update";
 const APPS: &str = "/oauth/";
-const SIGNS: [&str; 6] = [
+pub(crate) const CREW: &str = "/api/worker/";
+const SIGNS: [&str; 7] = [
     "/api/enter",
     "/api/leave",
     "/api/stay",
     "/api/sso/saml",
     "/api/passkey/ask",
     "/api/passkey/enter",
+    "/api/oauth/approve",
 ];
 const COOKIE: &str = "entry";
-const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const POLICY: &str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 pub(crate) const GUARDS: [(&str, &str); 5] = [
     ("Content-Security-Policy", POLICY),
     ("X-Content-Type-Options", "nosniff"),
@@ -43,10 +48,10 @@ pub struct Site {
     pub noted: Noted,
     pub board: Option<Boarded>,
     pub people: Option<Arc<dyn People>>,
-    pub terminals: Option<Terminals>,
     pub browsers: Option<Reaching>,
     pub documents: Option<Arc<dyn Documents>>,
     pub calls: Calls,
+    pub crew: Option<Arc<dyn Crew>>,
 }
 
 pub type Noted = Box<dyn Fn(Option<&Principal>, &str) + Send + Sync>;
@@ -102,6 +107,16 @@ pub(crate) fn reply(
     responder.send(status, &headers, value.to_json().as_bytes())
 }
 
+pub(crate) fn answer_with(mut socket: TcpStream, status: u16, value: &Value) {
+    let body = value.to_json();
+    let head = format!(
+        "HTTP/1.1 {status} Answer\r\nContent-Type: application/json\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    let sent = socket.write_all(head.as_bytes());
+    let _ = sent.and_then(|()| socket.write_all(body.as_bytes()));
+}
+
 pub(crate) fn refuse(responder: &mut Responder, status: u16, text: &str) -> Result<(), String> {
     let told = object(vec![("error", Value::String(text.to_string()))]);
     reply(responder, status, &[], &told)
@@ -125,7 +140,10 @@ impl Site {
     fn held_back(&self, request: &Request) -> bool {
         let path = request.path.as_str();
         let asks = matches!(request.method.as_str(), "GET" | "HEAD");
-        let signs = SIGNS.contains(&path) || path.starts_with(APPS) || path == oauth::RESOURCE;
+        let signs = SIGNS.contains(&path)
+            || path.starts_with(APPS)
+            || path.starts_with(CREW)
+            || path == oauth::RESOURCE;
         let own = path.starts_with(UPDATE);
         !asks && !signs && !own && self.board.as_ref().is_some_and(|board| board.locked())
     }
@@ -203,13 +221,14 @@ impl Site {
             ("POST", "/api/sso/saml") => self.posted(request, responder),
             ("POST", "/api/enter") => self.enter(request, responder),
             ("POST", "/api/leave") => self.leave(request, responder),
+            ("GET", "/api/me/devices") => self.devices(request, responder),
+            ("POST", "/api/leave/device") => self.ends(request, responder),
+            ("POST", "/api/me/password") => self.repassword(request, responder),
             ("POST", "/api/leave/others") => self.alone(request, responder),
             ("POST", "/api/stay") => self.stay(request, responder),
-            ("POST", "/api/connect") => self.connect(request, responder),
-            ("POST", "/api/connect/code") => self.connected(request, responder),
-            ("POST", "/api/connect/leave") => self.disconnect(request, responder),
-            ("POST", "/api/terminal" | "/api/terminal/keys") => self.terminal(request, responder),
             (_, oauth::RESOURCE) => self.mcp(request, responder),
+            ("POST", path) if path.starts_with(CREW) => self.worker(request, responder),
+            (_, path) if keys::takes(path) => self.keys(request, responder),
             (_, path) if oauth::takes(path) => self.oauth(request, responder),
             (_, path) if browsers::takes(path) => self.browser(request, responder),
             (_, path) if passkeys::takes(path) => self.passkey(request, responder),
@@ -246,7 +265,6 @@ impl Site {
             ("name", name.unwrap_or(Value::Null)),
             ("id", id.unwrap_or(Value::Null)),
             ("brand", Value::String(sys::brand::name().to_string())),
-            ("terminals", Value::Bool(self.terminals.is_some())),
             ("sso", Value::Bool(self.sign_on.is_some())),
             ("passkey", Value::Bool(self.place(request).is_some())),
             ("board", Value::Bool(person.is_some() && self.ready())),
@@ -267,4 +285,4 @@ impl Site {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

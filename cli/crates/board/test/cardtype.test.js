@@ -6,7 +6,7 @@ import { element, fakeDom } from "./fakedom.js";
 
 const body = fakeDom();
 Object.assign(globalThis.document, { documentElement: element("html"), addEventListener() {}, removeEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] });
-globalThis.window.matchMedia = () => ({ matches: false, addEventListener() {} });
+globalThis.window.matchMedia = (query) => ({ matches: query.includes("reduced-motion"), addEventListener() {} });
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.location = { hash: "", href: "http://localhost/", search: "", pathname: "/" };
 globalThis.requestAnimationFrame = () => 1;
@@ -84,6 +84,33 @@ test("on a phone each control has a column as wide as itself, so no tap falls on
   const [, type, priority] = phone.match(/^ {2}\.card \{ grid-template-columns: [^;]* (\d+)px (\d+)px;/m);
   const [, width, height, aside] = phone.match(/^ {2}\.card-prop \{ width: (\d+)px; height: (\d+)px; margin: -?\d+px (-?\d+)(?:px)?; \}/m);
   assert.deepEqual([type, priority, width, height, aside].map(Number), [44, 44, 44, 44, 0]);
+  const acting = (sheet) => sheet.match(/^ *\.card:has\(> :is\(\.card-front, \.card-resume\)\) \{ grid-template-columns: minmax\(0, 1fr\) (\d+)px (\d+)px (\d+)px; \}/m).slice(1).map(Number);
+  assert.deepEqual(acting(phone), [44, 44, 44]);
+  assert.deepEqual(acting(readFileSync(new URL("../page/board.css", import.meta.url), "utf8")), [24, 24, 24]);
+});
+
+test("the buttons to move to the front and to resume stand before the type and the priority", () => {
+  const lane = { name: "working", since: 1 };
+  for (const [more, button] of [
+    [{ state: "queued", lane: { ...lane, place: 2 } }, "card-front"],
+    [{ session: "s" }, "card-resume"],
+  ]) {
+    drawn({ taskType: "bug", ...more }, (tile) => {
+      const props = tile.children.filter((each) => each.matches(".card-prop"));
+      assert.deepEqual(props.map((each) => each.className.split(" ")[1]), [button, "card-type", "card-prio"]);
+    });
+  }
+});
+
+test("a type that comes from the server redraws the card", () => {
+  state.cards = [card()];
+  const board = mountBoard(body);
+  board.update();
+  heard(card({ ...state.cards[0], taskType: "bug", taskTypeBy: "agent" }));
+  board.update();
+  assert.equal(body.querySelector(".card-type").getAttribute("aria-label"), "Suggested type: Bug");
+  board.destroy();
+  body.querySelector(".board").remove();
 });
 
 test("a card whose agent works shows the time and the dots, and says the state only to a screen reader", () => {

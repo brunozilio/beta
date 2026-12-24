@@ -1,4 +1,3 @@
-A task can hold up to {} characters and no NUL; shorten it.	Una tarea puede tener hasta {} caracteres y ningún NUL; acórtala.
 An environment is up to {} text variables of {} bytes in all, with no NUL and no = in a name.	Un entorno tiene hasta {} variables de texto con {} bytes en total, sin NUL y sin = en un nombre.
 Answer in the tab that asked you to confirm the sign-in.	Responde en la pestaña que pidió confirmar el inicio de sesión.
 Browser link: {}.	Enlace del navegador: {}.
@@ -7,28 +6,22 @@ Connected browsers:	Navegadores conectados:
 Continue signing in	Continuar el inicio de sesión
 No browser is connected. In Chrome open chrome://extensions, turn on Developer mode, click Load unpacked and pick {}.	No hay ningún navegador conectado. En Chrome abre chrome://extensions, activa el Modo de desarrollador, haz clic en Cargar descomprimida y elige {}.
 Only the page that asked may answer; start the sign-in again.	Solo la página que preguntó puede responder; empieza el inicio de sesión de nuevo.
-Open a session first.	Abre una sesión primero.
-That session is gone; pick another one.	Esa sesión ya no existe; elige otra.
 The browser did not answer within {} seconds. The page may be stuck or showing a dialog; take a screenshot to check.	El navegador no respondió en {} segundos. Puede que la página esté bloqueada o mostrando un diálogo; haz una captura para comprobarlo.
 The browser extension disconnected before it answered. Check that Chrome is still open, then call tabs_context_mcp and try again.	La extensión del navegador se desconectó antes de responder. Comprueba que Chrome sigue abierto, luego llama a tabs_context_mcp e inténtalo de nuevo.
 The browser extension is not connected. Ask the user to open Settings, My account on the web page of {}, install the extension under Browser and keep Chrome open, then try again.	La extensión del navegador no está conectada. Pide al usuario que abra Ajustes, Mi cuenta en la página web de {}, instale la extensión en Navegador y mantenga Chrome abierto; luego inténtalo de nuevo.
 The browser extension is not connected. Ask the user to run /browser, load the extension it names in Chrome (chrome://extensions, Developer mode, Load unpacked) and keep Chrome open, then try again. Its icon shows no badge when it is connected to {}.	La extensión del navegador no está conectada. Pide al usuario que ejecute /browser, cargue en Chrome la extensión que indica (chrome://extensions, Modo de desarrollador, Cargar descomprimida) y mantenga Chrome abierto, luego inténtalo de nuevo. Su icono no muestra insignia cuando está conectada a {}.
 this machine gave no random token to ask you with; start the sign-in again	esta máquina no dio un token aleatorio con el que preguntarte; empieza el inicio de sesión de nuevo
 Use the address the sign-in gave you.	Usa la dirección que te dio el inicio de sesión.
-Write a reply of up to 20000 characters.	Escribe una respuesta de hasta 20000 caracteres.
 a header name is empty or has a colon; fix the header list	un nombre de cabecera está vacío o tiene dos puntos; corrige la lista de cabeceras
 another {} session, on 127.0.0.1:{}	otra sesión de {}, en 127.0.0.1:{}
 cannot create {}: {}	no se puede crear {}: {}
 cannot find the running program: {}	no se encuentra el programa en ejecución: {}
-cannot find this program to start a background agent: {}	no se encuentra este programa para iniciar un agente en segundo plano: {}
 cannot keep the daemon link: {}	no se puede mantener el enlace con el daemon: {}
-cannot keep the remote link: {}	no se puede mantener el enlace remoto: {}
 cannot listen on {}: {}. Is another daemon running?	no se puede escuchar en {}: {}. ¿Hay otro daemon en marcha?
 cannot read /dev/urandom for the browser key: {}	no se puede leer /dev/urandom para la clave del navegador: {}
 cannot read random bytes for the remote key: {}	no se pueden leer bytes aleatorios para la clave remota: {}
 cannot read the daemon address: {}	no se puede leer la dirección del daemon: {}
 cannot reach the {} session that hosts the browser link: {}. Try again.	no se puede llegar a la sesión de {} que aloja el enlace del navegador: {}. Inténtalo de nuevo.
-cannot start a session in {}: {}	no se puede iniciar una sesión en {}: {}
 cannot start the daemon: {}	no se puede iniciar el daemon: {}
 cannot wait for the daemon: {}	no se puede esperar al daemon: {}
 cannot write {}: {}	no se puede escribir {}: {}
@@ -44,7 +37,7 @@ could not start sh: {}; check that sh is installed	no se pudo iniciar sh: {}; co
 could not start {}: {}; open the address by hand	no se pudo iniciar {}: {}; abre la dirección a mano
 no background command has the id {}; start one with Bash and run_in_background: true	ningún comando en segundo plano tiene el id {}; inicia uno con Bash y run_in_background: true
 no connector is named {}; connect it with /tools	ningún conector se llama {}; conéctalo con /tools
-no connector is named {}; {} is not trusted, so the settings of its repositories were left out: open it once and trust it, or connect {} with /tools	ningún conector se llama {}; {} no es de confianza, así que se dejaron fuera las configuraciones de sus repositorios: ábrela una vez y confía en ella, o conecta {} con /tools
+no connector is named {}; {} is not trusted, so the settings of its repositories were left out: add it to trusted_folders in config.json, or connect {} with /tools	ningún conector se llama {}; {} no es de confianza, así que se dejaron fuera las configuraciones de sus repositorios: añádela a trusted_folders en config.json, o conecta {} con /tools
 no such callback listener; call listen first	no existe ese listener de callback; llama a listen primero
 not a remote browser hub	no es un hub de navegador remoto
 only a single-line http:// or https:// address can be opened; check the URL	solo se puede abrir una dirección http:// o https:// de una línea; revisa la URL
@@ -61,15 +54,12 @@ the command output could not be read; try again	no se pudo leer la salida del co
 the command timed out after {} ms and was killed; raise the timeout or run something shorter	el comando superó el tiempo límite tras {} ms y se terminó; aumenta el timeout o ejecuta algo más corto
 the connection dropped	la conexión se cayó
 the current folder is not readable: {}	la carpeta actual no se puede leer: {}
-the daemon closed the connection	el daemon cerró la conexión
 the daemon closed the connection: {}	el daemon cerró la conexión: {}
-the daemon did not answer within {}	el daemon no respondió en {}
 the redirect must be a single-line http:// or https:// address	la redirección debe ser una dirección http:// o https:// de una línea
 the daemon closed the connection: {}	el daemon cerró la conexión: {}
 the daemon did not answer	el daemon no respondió
 the daemon did not answer: {}	el daemon no respondió: {}
 the daemon did not start; see {}	el daemon no se inició; mira {}
-the daemon gave no phone port	el daemon no dio puerto para el móvil
 the daemon is not running	el daemon no está en marcha
 the request body has a NUL byte; send text only	el cuerpo de la solicitud tiene un byte NUL; envía solo texto
 the request failed: {} (curl exit {}); check the address and your network	la solicitud falló: {} (salida de curl {}); revisa la dirección y tu red
@@ -89,11 +79,8 @@ wrong remote key	clave remota incorrecta
 {} failed; open the address by hand	{} falló; abre la dirección a mano
 {} is disconnected from the browser. Ask the user to open Settings, My account on its web page and choose Reconnect under Browser.	{} está desconectado del navegador. Pide al usuario que abra Ajustes, Mi cuenta en su página web y elija Reconectar en Navegador.
 {} is disconnected from the browser. Ask the user to run /browser and choose Reconnect.	{} está desconectado del navegador. Pide al usuario que ejecute /browser y elija Reconnect.
-{} is not a folder on this computer; give its full path.	{} no es una carpeta de este equipo; indica su ruta completa.
 {} is not a folder; run the command in an existing folder	{} no es una carpeta; ejecuta el comando en una carpeta existente
-{} is not a session id.	{} no es un id de sesión.
 {} cannot be {}; set it to off, error, info or debug	{} no puede ser {}; usa off, error, info o debug
-the session ended before it started	la sesión terminó antes de empezar
 that address is not from this sign-in; copy the whole address the browser ended on, the one that starts with http://localhost	esa dirección no es de este inicio de sesión; copia la dirección completa en la que terminó el navegador, la que empieza por http://localhost
 could not hand over the address: {}; start the sign-in again	no se pudo entregar la dirección: {}; inicia sesión de nuevo
 this sign-in took too long or was already used; start again	este inicio de sesión tardó demasiado o ya se usó; empieza de nuevo

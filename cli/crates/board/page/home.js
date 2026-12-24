@@ -48,8 +48,8 @@ export function mountHome(box, ctx) {
     const all = todosNow(ctx.pulse, state);
     const settled = ctx.pulse.settled();
     const sure = settled && !["keys", "chrome", "accounts"].some((name) => ctx.pulse.of(name).problem);
-    replace(head, pageHead(settled && all.length ? many("{} thing to solve", "{} things to solve", all.length) : t("Overview"), ctx.back));
-    repaint(todo, () => replace(todo, all.length ? h("ul.home-todo", {}, all.map(row)) : sure ? h("p.home-calm", {}, icon("check"), t("Nothing to solve")) : null));
+    replace(head, pageHead(t("Overview"), ctx.back));
+    repaint(todo, () => replace(todo, settled ? null : h("div.home-wait", {}, waitingLines(1)), all.length ? [h("h2.set-part", {}, many("{} thing to solve", "{} things to solve", all.length)), h("ul.home-todo", {}, all.map(row))] : sure ? h("p.home-calm", {}, icon("check"), t("Nothing to solve")) : null));
   }
 
   function usage(account) {

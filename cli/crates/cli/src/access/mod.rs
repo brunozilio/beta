@@ -20,7 +20,7 @@ pub enum Asked {
 
 fn help() -> String {
     tr!(
-        "{0} access list shows who may reach the sessions of this computer; {0} access add <name> viewer|approver|operator|admin gives someone a key of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and disconnects them; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.",
+        "{0} access list shows who may enter this server; {0} access add <name> viewer|approver|operator|admin gives someone a password of their own, to watch, also to approve or to do everything; {0} access remove <name> takes it back and signs them out; {0} access password <name> [role] reads a password for them from the standard input; {0} access passkeys <name> lists their passkeys, and remove <passkey> or remove all after it takes them away.",
         sys::brand::name()
     )
 }
@@ -128,9 +128,6 @@ fn told(asked: &Asked, home: &Path) -> Result<String, String> {
         Asked::Remove(name) => {
             people::remove(home, name)?;
             by_hand(home, "access remove", &[("person", name)]);
-            if remote::running(home) {
-                remote::dismiss(home, name)?;
-            }
             Ok(tr!("{} has no access any more.", name))
         }
     }

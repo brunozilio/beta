@@ -60,3 +60,20 @@ fn a_disabled_record_of_the_same_subject_wins_over_a_colleague_s_name() {
     assert!(stands(&signed("sso:7", "bia@acme.com")));
     let _ = std::fs::remove_dir_all(&home);
 }
+
+#[test]
+fn a_barred_account_does_not_stand_with_or_without_a_directory() {
+    let home = std::env::temp_dir().join(format!("cli-directory-barred-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
+    let kept = Arc::new(Kept::new(home.clone()));
+    let stands = standing(Arc::clone(&kept));
+    let ana = signed("sso:42", "ana@acme.com");
+    remote::people::barred::admit(&home, "sso:42", false).unwrap();
+    assert!(!stands(&ana) && stands(&signed("sso:7", "ana@acme.com")));
+    kept.enforce(true);
+    kept.put(user("ana@acme.com", true)).unwrap();
+    assert!(!stands(&ana));
+    remote::people::barred::admit(&home, "sso:42", true).unwrap();
+    assert!(stands(&ana));
+    let _ = std::fs::remove_dir_all(&home);
+}

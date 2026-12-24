@@ -93,14 +93,15 @@ export function cardProps(card, update) {
   return [typeProp(card, update), priorityProp(card, update)];
 }
 
-export function watchCardKeys(columns) {
+export function watchCardKeys(columns, act = () => {}) {
   let near = "";
   const over = (event) => (near = event.target.closest?.(".card")?.dataset.id || "");
   const out = () => (near = "");
   const key = (event) => {
-    if (event.key !== "p" || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
+    if (!["p", "m"].includes(event.key) || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
     const held = document.activeElement?.closest?.(".columns .card");
     const found = held || (near && columns.querySelector(`.card[data-id="${CSS.escape(near)}"]`));
+    if (event.key === "m") return found && (event.preventDefault(), act(found.dataset.id, found));
     const button = found?.querySelector("button.card-prio");
     if (!button) return;
     event.preventDefault();

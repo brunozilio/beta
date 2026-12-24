@@ -10,13 +10,13 @@ const ENOUGH = 5;
 const TIMES = 2;
 const PAST = 30 * MINUTE;
 const LAST = "done";
-const KEPT = 20;
+export const KEPT = 20;
 
-function staysOf(card) {
+export function staysOf(card) {
   return Array.isArray(card.stays) ? card.stays.filter((stay) => stay && Number.isFinite(stay.at)) : [];
 }
 
-function middle(sorted) {
+export function middle(sorted) {
   const half = sorted.length >> 1;
   return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
 }
@@ -26,7 +26,8 @@ export function usualOf(cards, now) {
   for (const stay of cards.flatMap(staysOf)) {
     const time = stay.left - stay.at;
     if (stay.column === LAST || !(time >= BRIEF) || now - stay.left > RECENT) continue;
-    spent.set(stay.column, [...(spent.get(stay.column) || []), time]);
+    if (!spent.has(stay.column)) spent.set(stay.column, []);
+    spent.get(stay.column).push(time);
   }
   const enough = [...spent].filter(([, times]) => times.length >= ENOUGH);
   return new Map(enough.map(([column, times]) => [column, middle(times.sort((one, two) => one - two))]));
@@ -50,10 +51,15 @@ function closed(stays, from, now) {
   return last.column === from ? [...stays.slice(0, -1), { ...last, left: now }] : stays.slice(0, -1);
 }
 
+function bounded(stays) {
+  if (stays.length <= KEPT) return stays;
+  return stays[0].column === LAST ? [stays[0], ...stays.slice(1 - KEPT)] : stays.slice(-KEPT);
+}
+
 export function movedStays(card, column, now) {
   const stays = staysOf(card);
   if (card.column === column) return stays;
-  return reopened(stays, card.column, column, now) ?? [...closed(stays, card.column, now), { column, at: now }].slice(-KEPT);
+  return reopened(stays, card.column, column, now) ?? bounded([...closed(stays, card.column, now), { column, at: now }]);
 }
 
 const placedAt = (card) => sinceOf(card) ?? (Number(card.createdAt) || 0);
@@ -83,7 +89,9 @@ export function stayed(ms) {
   return lasted(ms);
 }
 
-export function lateSaid(spent) {
+export function lateFor(spent) {
   const hours = spent >= HOUR && spent < 2 * DAY;
-  return t("Idle for {}", hours ? t("{}h", Math.floor(spent / HOUR)) : stayed(spent));
+  return hours ? t("{}h", Math.floor(spent / HOUR)) : stayed(spent);
 }
+
+export const lateSaid = (spent) => t("Idle for {}", lateFor(spent));

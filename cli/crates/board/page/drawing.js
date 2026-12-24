@@ -1,6 +1,7 @@
 import { api, attempt, mayOn, render } from "./app.js";
 import { h } from "./dom.js";
 import { glyph } from "./glyphs.js";
+import { openBox } from "./lightbox.js";
 import { preview } from "./preview.js";
 import { fill } from "./slots.js";
 import { t } from "./words.js";
@@ -28,9 +29,13 @@ function currentOf(item, again) {
   return left ? -1 : picks.findIndex((pick) => pick === null);
 }
 
+const asked = (card, item) => card.items.some((each) => each.kind === "ask" && each.status === "pending" && each.drawing === item.id);
+
 export function drawingOpen(card, again) {
   const item = drawingOf(card);
-  return Boolean(item) && planning(card) && currentOf(item, again) >= 0;
+  if (!item || !planning(card)) return false;
+  const at = currentOf(item, again);
+  return at >= 0 && (item.input.picks[at] !== null || asked(card, item));
 }
 
 export function composed(drawing, picks) {
@@ -105,17 +110,70 @@ function line(card, item, at, { again }) {
   return h("button.draw-done", { type: "button", onclick: change }, words);
 }
 
-function choices(card, item, at, held) {
+function choice(card, item, [at, index], { choose, waits = false, ...look }) {
   const { decisions, picks } = item.input;
+  const option = decisions[at].options[index];
+  const on = picks[at] === index;
+  return h(
+    `div.draw-opt${on ? ".on" : ""}`,
+    {},
+    h("button.draw-see", { type: "button", "data-focus": `see:${item.id}:${at}:${index}`, "aria-label": t("Open {} larger", option), ...look }, shown(card, item, picks.with(at, index), option), h("i", {}, glyph("expand"))),
+    h("button.btn.draw-pick", { type: "button", "data-focus": `pick:${item.id}:${at}:${index}`, disabled: waits || !mayPick(card, item), "aria-pressed": String(on), onclick: choose }, h("kbd", {}, LETTERS[index]), h("span", {}, option)),
+  );
+}
+
+const asking = (card, item, at) => [card.id, item.id, at, item.input.picks.join(), mayPick(card, item)].join(":");
+const decisionIn = (section) => section?.getAttribute("data-decision") || "";
+const asks = () => [...document.body.querySelectorAll("[data-decision]")];
+const onScreen = (decision) => asks().some((each) => decisionIn(each) === decision);
+
+export function outdated(root, card, again) {
+  const item = drawingOf(card);
+  const at = item && planning(card) ? currentOf(item, again) : -1;
+  return decisionIn(root.querySelector("[data-decision]")) !== (at < 0 ? "" : asking(card, item, at));
+}
+
+function compare(card, item, [at, asked, decision], held) {
+  const { decisions, width, height } = item.input;
   const { name, options } = decisions[at];
-  const each = (option, index) =>
-    h(
-      `button.draw-opt${picks[at] === index ? ".on" : ""}`,
-      { type: "button", disabled: !mayPick(card, item), "aria-pressed": String(picks[at] === index), onclick: () => pick(card, item, [at, index], held) },
-      shown(card, item, picks.with(at, index), option),
-      h("b", {}, h("kbd", {}, LETTERS[index]), option),
-    );
-  return h("section.draw-ask", { "aria-label": name }, h("p", {}, name), h("div.draw-three", {}, options.map(each)));
+  const choose = (index) => {
+    box.shut();
+    pick(card, item, [at, index], held);
+  };
+  const lettered = (key) => {
+    const index = LETTERS.toLowerCase().indexOf(key);
+    if (sending || index < 0 || !options[index] || !mayPick(card, item)) return false;
+    choose(index);
+    return true;
+  };
+  const watch = new MutationObserver(() => onScreen(decision) || box.shut());
+  const again = () => asks().find((each) => decisionIn(each).startsWith(`${card.id}:${item.id}:${at}:`))?.querySelectorAll(".draw-see")[asked];
+  const box = openBox({ label: name, lettered, again, gone: () => watch.disconnect() });
+  const each = options.map((_option, index) => choice(card, item, [at, index], { waits: sending, onclick: () => grow(index), choose: () => choose(index) }));
+  const reach = (index) => each[index].scrollIntoView({ block: "start", inline: "start" });
+
+  function grow(index) {
+    const one = !box.panel.classList.contains("one");
+    box.panel.classList.toggle("one", one);
+    each.forEach((option, other) => option.toggleAttribute("hidden", one && other !== index));
+    each[index].querySelector(".draw-see").setAttribute("aria-label", one ? t("Back to all options") : t("Open {} larger", options[index]));
+    reach(index);
+  }
+
+  box.panel.classList.add("draw-side");
+  for (const [property, value] of Object.entries({ "--count": options.length, "--ratio": width / height, "--own": `${width}px` })) box.panel.style.setProperty(property, String(value));
+  box.panel.append(...each);
+  box.show();
+  watch.observe(document.body, { childList: true, subtree: true });
+  reach(asked);
+}
+
+function choices(card, item, at, held) {
+  const { name, options } = item.input.decisions[at];
+  const waits = !load(card, item.input.drawing);
+  const decision = asking(card, item, at);
+  const each = (_option, index) => choice(card, item, [at, index], { disabled: waits, onclick: () => compare(card, item, [at, index, decision], held), choose: () => pick(card, item, [at, index], held) });
+  return h("section.draw-ask", { "aria-label": name, "data-decision": decision }, h("p", {}, name), h("div.draw-three", {}, options.map(each)));
 }
 
 export function drawingView(card, item, held) {
