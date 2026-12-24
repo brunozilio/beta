@@ -129,6 +129,7 @@ case "$2" in
       [ -n "$number" ] || exit 1 ;;
     esac
     echo '{"url":"https://g/'$number'","number":'$number',"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
+  user) [ "$3" = "--jq" ] && echo someone || echo '{"login":"someone","name":"Someone","id":5}' ;;
   *) echo someone ;;
 esac
 "##;

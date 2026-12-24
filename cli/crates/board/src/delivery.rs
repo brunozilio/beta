@@ -14,9 +14,10 @@ use crate::owing::{FOLDER, READING, owe};
 use crate::prompts::describing;
 use crate::pulls;
 use crate::reviewing::{FAILED, MOVED, PRINT, gated, opens, told};
-use crate::reviving::{merged, renewing};
+use crate::reviving::{merged, pull, renewing};
 use crate::rework;
 use crate::settings::{Settings, load};
+use crate::signing::Known;
 use crate::syncing;
 use crate::tasks::{self, home_of, path_of, trees_of};
 use crate::titles;
@@ -32,10 +33,7 @@ pub struct Delivery {
     pub tracker: Tracker,
     pub home: PathBuf,
     pub following: Following,
-}
-
-fn pull(tree: &Value) -> Option<&Value> {
-    tree.get("pull").filter(|pull| **pull != Value::Null)
+    pub server: Known,
 }
 
 fn pushes(tree: &Value) -> bool {

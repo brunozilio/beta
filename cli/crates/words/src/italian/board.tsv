@@ -418,13 +418,12 @@ Changes ready	Modifiche pronte
 Inbox	Posta in arrivo
 Inbox, {} waiting	Posta in arrivo, {} in attesa
 Open task	Apri l'attività
-Plan approved	Piano approvato
-Plan settled	Piano gestito
 Resize the inbox	Ridimensiona la posta in arrivo
 Retry	Riprova
 Reviewed	Revisionato
-Running again	Di nuovo in corso
 Snooze	Posticipa
+{} snoozed|one	{} posticipato
+{} snoozed	{} posticipati
 Snoozed until {}	Posticipato fino a {}
 Unread	Non letto
 Paste the token	Incolla il token
@@ -801,6 +800,9 @@ always accepts from now on	accetta sempre da ora
 removed an accept rule	ha rimosso una regola di accettazione
 connected GitHub	ha collegato GitHub
 disconnected GitHub	ha scollegato GitHub
+changed the author of their commits	ha cambiato l'autore dei propri commit
+Name on commits	Nome nei commit
+Email on commits	Email nei commit
 cloned a repository	ha clonato un repository
 changed which issues come in	ha cambiato quali issue entrano
 synced the issues	ha sincronizzato le issue

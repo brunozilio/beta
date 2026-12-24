@@ -23,7 +23,7 @@ fn field(value: &Value, name: &str) -> Value {
     value.get(name).cloned().unwrap_or(Value::Null)
 }
 
-fn pull(tree: &Value) -> Option<&Value> {
+pub fn pull(tree: &Value) -> Option<&Value> {
     tree.get("pull").filter(|pull| **pull != Value::Null)
 }
 
@@ -149,7 +149,6 @@ impl Flow {
                 card.set(REVIVED, Value::Bool(true));
             }
         });
-        self.signed(&self.card(id)?);
         self.store.change(id, |card| {
             notes.into_iter().for_each(|note| card.push(note))
         });

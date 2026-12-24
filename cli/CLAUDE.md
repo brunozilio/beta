@@ -917,6 +917,10 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   a review shows the pull request's checks, its figures and how many clusters are reviewed;
   a plan is whole in the detail's own scroll; Snooze puts an item away until the next morning in one click, with Undo;
   its count shows in the sidebar, `j` and `k` move through it, and enter opens the item.
+  What waits no more leaves the list, whoever settled it, and the selection goes to the next item, or the one before the last (`nextOf` in `waiting.js`);
+  for a second after an item left that way the keys that decide do nothing, so a key meant for it never decides the next one.
+  While a message or an answer is being written the item leaves the list but stays selected, its detail inert, until the message is sent or the focus leaves the field.
+  What is snoozed is one line under the list with how many, which opens to each with when it comes back and Bring back.
   Above the list, `inboxvisit.js` says how many are left with a bar of the visit:
   the part that waits no more (answered, settled elsewhere or snoozed) of everything that waited when the visit began or arrived since;
   the visit goes on when the Inbox is opened again and starts over when it is opened after being empty, and an empty Inbox shows neither.
@@ -943,7 +947,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   over the panel, where every scrolling area leaves `--dock-room` under it (on a task it stays within the centre, never over a side column: `dockroom.js` tells it what stands on each side), or, on the Inbox, inside the detail column that screen offers as its `foot`, in the flow and as wide as it, so nothing is behind it.
   Each target keeps its own draft, text and images (`createDrafts` in `draft.js`):
   moving to another task brings that one's, and what is typed goes along only when Send to picks another target.
-  On the Inbox it replies to the task of the selected item (`state.view.task`), a message sent saying so with Open, until Send to, `c` or `n` picks another target, and with nothing selected it is a new task;
+  On the Inbox it replies to the task of the selected item (`state.view.task`), a message sent saying so with Open, until Send to or `c` picks another target, and with nothing selected there is no dock (the screen's `foot` is null); then, and whenever nothing waits, New task, `c` and `n` open the Board with the focus in its dock;
   on a task or its review it writes to that task, naming no target above the field, with the queue it shows, and takes what is typed while a permission waits as what to do instead;
   elsewhere Send to picks New task or any task, a message sent to a task from another screen says so with Open, and a new task goes to the current squad with Undo.
   A message sent while the agent works waits in the card's `queued` list, 20 at most (`queue.rs`), and goes after the turn in order;
@@ -1147,6 +1151,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   Below are the use of the accounts, the people and the latest acts of people and of the agent for them, each loaded and failing alone.
   Profile (`profile.js`) is the photo, the name, the email, the language, kept with the profile and spoken at once without reloading, the theme, the passkeys, added and removed in place through the site's passkey routes (`passkeys.js`), and an operator's own rules.
   Accounts (`accounts.js`, `accountview.js` for what each row may do, `accountrows.js`) lists in one place the person's own tools (Only me, `/api/mine`) and the server's accounts (Everyone, `/api/console` for an administrator), the AI ones, always everyone's, apart from the tools, a row opening to its plan's windows with when each renews, what it spent in 30 days and Connect again, Use mine, Connect for everyone and Disconnect, confirmed once;
+  GitHub's opens to the name and the email of the person's commits (`author.js`), saved when a field is left, and the list waits to be drawn again while one is being written;
   one search connects any provider (by an administrator, always for everyone), service, GitHub (whose sign-in `hub.js` shares with Squads) or MCP server, for the person or, by an administrator, for everyone, and says what the server keeps off (`ownNotes` in `connect.js`).
   `accountrun.js` runs the console's command of each scope and follows its dialogs.
   Browser is `chrome.js`. No model is chosen in Settings: each task has its own, chosen in the message field.
@@ -1220,7 +1225,14 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   `print/linked.rs` tells it as a `link` event, the board puts it on the `signing` dialog, and an answer to that dialog is the address the browser ended on (`Callback::pasted`), never kept.
 - GitHub is each person's too (`crates/board/src/hub.rs`): `gh auth login` with a `GH_CONFIG_DIR` inside their folder, its code and page read from what `gh` says.
   `Flow::programs_for` gives the `git` and `gh` of a card its owner's sign-in and name through variables;
-  without one, the server's when `shared` allows, where `git` also asks the server's `gh` for the sign-in, after any helper the server's `git` already has (`hub::server`). A repository chosen on the page is cloned into `<home>/repos/<person, or server for an administrator>/<owner>/<name>` (`hub/repos.rs`), where its worktrees also carry the person's name and address.
+  without one, the server's when `shared` allows, where `git` also asks the server's `gh` for the sign-in, after any helper the server's `git` already has (`hub::server`). A repository chosen on the page is cloned into `<home>/repos/<person, or server for an administrator>/<owner>/<name>` (`hub/repos.rs`).
+- Every task has an author for its commits, so its agent never asks for one (`signing.rs`, and a line of `prompts.rs` says so).
+  It is the first there is of: the name and the email written in Accounts (`PUT /api/github/author`, an empty one is the account's), the person's own GitHub, for the owner and the administrators the server's `git config` and then its GitHub, and the agent of `brand.toml`.
+  The server's GitHub, or that it has none, is kept in memory for 5 minutes and asked again whenever Accounts reads or changes it (`signing/known.rs`); a network that fails keeps the account known before, a sign-out or a refused token does not.
+  Whoever does not manage the server never signs with its name. What is written is `author.json` in the person's `gh` folder with the id of the account it was written for: it goes away when they disconnect or sign in again, counts for nothing while the server has another account, none or one not known yet, and the audit notes only that it changed.
+  `Flow::signed` writes it before each turn in the configuration of the task's worktree (`extensions.worktreeConfig`), never in the repository's, so a change reaches an open task with its next message.
+  It tries three times, since another task may hold git's lock; when git still refuses, the name goes back to the one before, never one person's name with another's address, and the turn is not sent, the task saying why.
+  It leaves alone a repository from outside the board that has a `user.email` of its own, one that sets `core.worktree` or `core.bare` (the extension would make them count in every worktree) and a `config.worktree` that is a link.
   Only an administrator adds, changes or removes a project and its members (`people.rs`, `projecting.rs`);
   whoever creates tasks reads the projects as before, and one an operator added under an earlier version stays seen only by them and the administrators.
 - What is done is kept in `<home>/logs/audit.jsonl` (`remote::audit`, mode 0600, never moved or cut), by people and by the agent.
