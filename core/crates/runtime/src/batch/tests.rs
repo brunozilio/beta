@@ -47,6 +47,34 @@ impl Tool for Meet<'_> {
     }
 }
 
+struct Turns<'a>(Meet<'a>);
+
+impl Tool for Turns<'_> {
+    fn name(&self) -> &'static str {
+        self.0.name()
+    }
+
+    fn description(&self) -> &'static str {
+        self.0.description()
+    }
+
+    fn schema(&self) -> Schema {
+        self.0.schema()
+    }
+
+    fn read_only(&self) -> bool {
+        self.0.read_only()
+    }
+
+    fn one_at_a_time(&self) -> bool {
+        true
+    }
+
+    fn run(&self, ctx: &ToolCtx, args: &Value) -> Result<String, String> {
+        self.0.run(ctx, args)
+    }
+}
+
 struct Script;
 
 impl Tool for Script {
@@ -350,6 +378,48 @@ fn a_script_never_runs_beside_other_calls() {
     };
     let (results, _) = played(&[&meet, &Script], &["meet", "script"]);
     assert_eq!(results[0].1, "alone");
+}
+
+fn turns(arrived: &AtomicUsize) -> Turns<'_> {
+    Turns(Meet {
+        name: "turns",
+        read_only: true,
+        arrived,
+    })
+}
+
+#[test]
+fn a_tool_that_runs_one_at_a_time_waits_for_its_own_earlier_call_whoever_groups_them() {
+    for groups in [
+        None,
+        Some(vec![vec![0, 1]]),
+        Some(vec![vec![1, 0]]),
+        Some(vec![vec![1], vec![0]]),
+    ] {
+        let arrived = AtomicUsize::new(0);
+        let turns = turns(&arrived);
+        let open = Open {
+            groups: groups.clone(),
+            ..Open::default()
+        };
+        let (results, open) = controlled(&[&turns], &["turns", "turns"], open);
+        let said: Vec<&str> = results.iter().map(|(_, text)| text.as_str()).collect();
+        assert_eq!(said, vec!["alone", "together"], "{groups:?}");
+        assert_eq!(open.past, vec!["turns", "turns"]);
+    }
+}
+
+#[test]
+fn a_tool_that_runs_one_at_a_time_still_runs_beside_the_others() {
+    let arrived = AtomicUsize::new(0);
+    let meet = Meet {
+        name: "meet",
+        read_only: true,
+        arrived: &arrived,
+    };
+    let (results, _) = played(&[&turns(&arrived), &meet], &["turns", "meet"]);
+    let said: Vec<&str> = results.iter().map(|(_, text)| text.as_str()).collect();
+    assert_eq!(said, vec!["together", "together"]);
 }
 
 fn writers(arrived: &AtomicUsize) -> Meet<'_> {

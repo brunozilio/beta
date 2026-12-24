@@ -54,11 +54,12 @@
   .column.shut .column-fold { flex-direction: row; align-self: auto; height: 44px; margin: 0 -8px; padding: 0 8px; }
   .column.shut .column-fold > .icon { order: 0; margin: 0 0 0 auto; }
   .column.shut .cname { writing-mode: horizontal-tb; }
-  .card { grid-template-columns: minmax(0, 1fr) 22px 40px; column-gap: 0; padding: 14px 6px 14px 16px; -webkit-touch-callout: none; }
+  .card { grid-template-columns: minmax(0, 1fr) 22px 44px 44px; column-gap: 0; padding: 14px 4px 14px 16px; -webkit-touch-callout: none; }
+  .card:has(> :is(.card-front, .card-resume)) { grid-template-columns: minmax(0, 1fr) 44px 44px 44px; }
   .card.needs > .card-meta { height: auto; min-height: 24px; }
   .card.needs .lead { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 20px; padding: 2px 0; white-space: normal; overflow-wrap: anywhere; }
   .dock-starts button { height: 44px; border-radius: 22px; }
-  .card-prop { width: 44px; height: 44px; margin: -11px -2px; }
+  .card-prop { width: 44px; height: 44px; margin: -11px 0; }
   .card > .card-pull { pointer-events: none; }
 
   .view-pane > .pane-top { display: none; }

@@ -124,6 +124,7 @@ that video is over 25 MB; record a shorter one	esse vídeo passa de 25 MB; grave
 send a PNG, JPEG, GIF or WebP image	envie uma imagem PNG, JPEG, GIF ou WebP
 cannot read the image {}: {}	não é possível ler a imagem {}: {}
 cannot read {}: {}; fix or remove it	não é possível ler {}: {}; corrija ou remova o arquivo
+choose a task type: bug, feature or task	escolha um tipo de tarefa: bug, feature ou task
 choose a priority: none, urgent, high, medium or low	escolha uma prioridade: none, urgent, high, medium ou low
 members must be a list of the ids of people this board knows	os membros devem ser uma lista de ids de pessoas que este quadro conhece
 a squad holds at most {} members	um squad tem no máximo {} membros
@@ -300,6 +301,7 @@ its files are over 60 MB together	os arquivos passam de 60 MB somados
 this task delivers a finished piece, not a change to the application	esta tarefa entrega uma peça pronta, não uma mudança na aplicação
 pick what is still open in the drawing before accepting the plan	escolha o que ainda está em aberto no desenho antes de aprovar o plano
 that drawing was already replaced or its plan is being built	esse desenho já foi trocado ou o plano dele está em construção
+the agent was answered with another option for that decision	o agente recebeu outra opção para essa decisão
 name the decision and the option	diga a decisão e a opção
 no such drawing	esse desenho não existe
 name a decision of the drawing	diga uma decisão do desenho

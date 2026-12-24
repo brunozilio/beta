@@ -102,9 +102,9 @@ fn asked(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
             ("from", given(event, "from", Value::Null)),
         ]),
         "question" => {
-            let questions = list(event, "questions").to_vec();
-            fields.push(("questions", Value::Array(questions)));
-            fields.extend(drawing::asked(items).map(|item| ("drawing", item)));
+            let questions = list(event, "questions");
+            fields.push(("questions", Value::Array(questions.to_vec())));
+            fields.extend(drawing::asked(items, event).map(|item| ("drawing", item)));
         }
         _ => {
             let pages = list(event, "pages");
@@ -114,7 +114,7 @@ fn asked(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
         }
     }
     let made = item("ask", fields);
-    folded.asked = Some(made.clone());
+    folded.asked = Some(drawing::told(items, &made));
     items.push(made);
     true
 }

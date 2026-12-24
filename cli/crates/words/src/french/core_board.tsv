@@ -124,6 +124,7 @@ that video is over 25 MB; record a shorter one	cette vidéo dépasse 25 Mo ; enr
 send a PNG, JPEG, GIF or WebP image	envoyez une image PNG, JPEG, GIF ou WebP
 cannot read the image {}: {}	impossible de lire l'image {} : {}
 cannot read {}: {}; fix or remove it	impossible de lire {} : {} ; corrigez-le ou supprimez-le
+choose a task type: bug, feature or task	choisissez un type de tâche : bug, feature ou task
 choose a priority: none, urgent, high, medium or low	choisissez une priorité : none, urgent, high, medium ou low
 members must be a list of the ids of people this board knows	les membres doivent être une liste des ids des personnes que ce tableau connaît
 a squad holds at most {} members	une squad compte au plus {} membres
@@ -300,6 +301,7 @@ its files are over 60 MB together	ses fichiers dépassent 60 Mo au total
 this task delivers a finished piece, not a change to the application	cette tâche livre une pièce finie, pas une modification de l'application
 pick what is still open in the drawing before accepting the plan	choisissez ce qui reste ouvert dans le dessin avant d'approuver le plan
 that drawing was already replaced or its plan is being built	ce dessin a déjà été remplacé ou son plan est en construction
+the agent was answered with another option for that decision	l'agent a reçu une autre option pour cette décision
 name the decision and the option	indiquez la décision et l'option
 no such drawing	ce dessin n'existe pas
 name a decision of the drawing	indiquez une décision du dessin

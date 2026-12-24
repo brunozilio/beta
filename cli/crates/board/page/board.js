@@ -66,6 +66,7 @@ function factsOf(card, usual) {
     front: Boolean(frontOf(card)),
     resume: Boolean(resumeOf(card)),
     pull: card.pull ? [card.pull.url, pullTitle(card.pull)] : null,
+    type: [card.taskType, card.taskTypeBy],
     priority: [card.priority, card.priorityBy, mayOn(card).drive],
     title: card.title,
   };
@@ -73,7 +74,7 @@ function factsOf(card, usual) {
 
 function tile(card, facts, update) {
   const { view, draft, late, age, attached } = facts;
-  const lead = draft ? null : h("span.lead", {}, view.lead);
+  const lead = draft || view.quiet ? null : h("span.lead", {}, view.lead);
   const element = h(
     `article.card.${view.kind}${view.needs ? ".needs" : ""}`,
     {
@@ -97,7 +98,7 @@ function tile(card, facts, update) {
       "span.card-meta",
       {},
       view.needs ? h("span.card-turn", {}, glyphOf(card, view), lead) : lead,
-      late || view.dated ? h(`span.when${late ? ".late" : ""}`, {}, draft ? null : h("i.sep"), h("span.time", {}, age)) : null,
+      late || view.dated ? h(`span.when${late ? ".late" : ""}${view.quiet ? ".alone" : ""}`, {}, lead ? h("i.sep") : null, h("span.time", {}, age)) : null,
       attached ? h("span.card-clip", { "data-tip": many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
     ),
     view.needs || draft ? null : frontOf(card) || resumeOf(card) || glyphOf(card, view),

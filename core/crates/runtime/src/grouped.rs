@@ -1,6 +1,7 @@
 use crate::call::Call;
 use crate::run::{Control, Job};
 use sdk::{Attempt, Show, Tool};
+use std::collections::{BTreeMap, VecDeque};
 
 const UNEVEN: &str = "A hook's groups for these calls do not name each call exactly once; they run as the runtime groups them";
 
@@ -8,14 +9,54 @@ pub(crate) fn groups(job: &Job, calls: &[Call], control: &mut dyn Control) -> Ve
     let tools: Vec<Option<&dyn Tool>> =
         calls.iter().map(|call| job.tool(&call.name).ok()).collect();
     let asked = asked(job, calls, &tools, control);
-    match asked {
+    let groups = match asked {
         Some(groups) if partition(&groups, calls.len()) => alone(groups, &tools),
         Some(_) => {
             job.ctx.front.show(&Show::Note(UNEVEN));
             standing(job, calls)
         }
         None => standing(job, calls),
+    };
+    in_turns(groups, &tools)
+}
+
+fn in_turns(groups: Vec<Vec<usize>>, tools: &[Option<&dyn Tool>]) -> Vec<Vec<usize>> {
+    let mut known = tools.iter().flatten();
+    if !known.any(|tool| tool.one_at_a_time()) {
+        return groups;
     }
+    let turn = |tool: &Option<&dyn Tool>| {
+        let own = tool.filter(|tool| tool.one_at_a_time());
+        own.map(|tool| tool.name())
+    };
+    let turns: Vec<Option<&str>> = tools.iter().map(turn).collect();
+    let mut waiting: BTreeMap<&str, VecDeque<usize>> = BTreeMap::new();
+    for (at, name) in turns.iter().enumerate() {
+        if let Some(name) = name {
+            waiting.entry(name).or_default().push_back(at);
+        }
+    }
+    let mut split = Vec::new();
+    for group in groups {
+        let mut rounds: Vec<Vec<usize>> = Vec::new();
+        let mut taken: BTreeMap<&str, usize> = BTreeMap::new();
+        for at in group {
+            let (mut round, mut next) = (0, at);
+            if let Some(name) = turns[at] {
+                let before = taken.entry(name).or_default();
+                round = *before;
+                *before += 1;
+                let first = waiting.get_mut(name).and_then(VecDeque::pop_front);
+                next = first.unwrap_or(at);
+            }
+            if round == rounds.len() {
+                rounds.push(Vec::new());
+            }
+            rounds[round].push(next);
+        }
+        split.extend(rounds);
+    }
+    split
 }
 
 fn asked(

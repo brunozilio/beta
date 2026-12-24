@@ -95,6 +95,10 @@ pub trait Front: Send + Sync {
 
     fn ask(&self, questions: &[Question]) -> Option<Vec<Vec<String>>>;
 
+    fn ask_from(&self, _tool: &str, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+        self.ask(questions)
+    }
+
     fn cancelled(&self) -> bool;
 
     fn attended(&self) -> bool {

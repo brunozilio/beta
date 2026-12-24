@@ -9,7 +9,14 @@ const TITLE_CHARS: usize = 60;
 const SEEN_CHARS: usize = 1_000;
 const TITLE: &str = "title";
 const PRIORITY: &str = "priority";
+const TYPE: &str = "type";
 const KIND: &str = "kind";
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Classes {
+    pub priority: String,
+    pub sort: String,
+}
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct About {
@@ -85,12 +92,19 @@ fn seen(about: &About, session: &str) -> String {
     }
 }
 
-fn read(reply: &str, name: &str) -> Option<String> {
+fn answered(reply: &str) -> Option<Value> {
     let start = reply.find('{')?;
     let end = reply.rfind('}')?;
-    let value = json::parse(reply.get(start..=end)?).ok()?;
-    let line = value.get(name)?.as_str()?.lines().next()?.trim();
+    json::parse(reply.get(start..=end)?).ok()
+}
+
+fn line(answer: &Value, name: &str) -> Option<String> {
+    let line = answer.get(name)?.as_str()?.lines().next()?.trim();
     (!line.is_empty()).then(|| line.to_string())
+}
+
+fn read(reply: &str, name: &str) -> Option<String> {
+    line(&answered(reply)?, name)
 }
 
 fn asking(language: &str) -> String {
@@ -108,10 +122,22 @@ pub fn named(session: &mut Session, given: &Asked, language: &str) -> Result<Str
     read(&reply, TITLE).ok_or_else(|| "the model gave no title".to_string())
 }
 
-pub fn ranked(session: &mut Session, given: &Asked) -> Result<String, String> {
+fn classes(reply: &str) -> Result<Classes, String> {
+    let answer = answered(reply).unwrap_or(Value::Null);
+    let classes = Classes {
+        priority: line(&answer, PRIORITY).unwrap_or_default(),
+        sort: line(&answer, TYPE).unwrap_or_default(),
+    };
+    match classes == Classes::default() {
+        true => Err("the model gave no priority and no type".to_string()),
+        false => Ok(classes),
+    }
+}
+
+pub fn ranked(session: &mut Session, given: &Asked) -> Result<Classes, String> {
     let seen = seen(&About::default(), &given.told());
     let reply = asked(session, (PRIORITY, Some(SMALL)), PRIORITIZER, seen)?;
-    read(&reply, PRIORITY).ok_or_else(|| "the model gave no priority".to_string())
+    classes(&reply)
 }
 
 pub fn sorted(session: &mut Session, given: &Asked) -> Result<String, String> {

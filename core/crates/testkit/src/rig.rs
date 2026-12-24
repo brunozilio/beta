@@ -114,6 +114,7 @@ pub struct RecordingFront {
     pub tasks: Mutex<Vec<Vec<(String, Task)>>>,
     pub running: Mutex<Vec<String>>,
     pub questions: Mutex<Vec<Asked>>,
+    pub askers: Mutex<Vec<String>>,
     answers: Mutex<VecDeque<Option<Vec<Vec<String>>>>>,
     approvals: Mutex<VecDeque<Answer>>,
     pub alone: bool,
@@ -143,6 +144,11 @@ impl Front for RecordingFront {
             )
         }));
         held(&self.answers).pop_front().flatten()
+    }
+
+    fn ask_from(&self, tool: &str, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+        held(&self.askers).push(tool.into());
+        self.ask(questions)
     }
 
     fn cancelled(&self) -> bool {

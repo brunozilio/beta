@@ -354,7 +354,7 @@ const NOT_A_SENTENCE: [&str; 20] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 54] = [
+const FOR_OTHERS: [&str; 58] = [
     "chore: take in what was sent to {}",
     "agent start",
     "conversation compact",
@@ -385,6 +385,10 @@ const FOR_OTHERS: [&str; 54] = [
     "project members",
     "task title",
     "task priority",
+    "task type",
+    "user story",
+    "new feature",
+    "nova funcionalidade",
     "task result",
     "pull request merged",
     "build clear",

@@ -7,7 +7,7 @@ const NANOS: f64 = 1e6;
 const DEEPEST: usize = 8;
 const ITSELF: [&str; 2] = ["server", "daemon"];
 const STARTED: [&str; 2] = ["server", "daemon run"];
-const NAMING: [&str; 2] = ["task title", "task priority"];
+const NAMING: [&str; 3] = ["task title", "task priority", "task type"];
 const AGENT: [&str; 4] = [
     "tool",
     "agent start",

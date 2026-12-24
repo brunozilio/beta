@@ -1,0 +1,246 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { beforeEach, test } from "node:test";
+import { element, fakeDom } from "./fakedom.js";
+
+const body = fakeDom();
+Object.assign(globalThis.document, { documentElement: element("html"), addEventListener() {}, removeEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] });
+globalThis.window.matchMedia = (query) => ({ matches: query.includes("reduced-motion"), addEventListener() {} });
+globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+globalThis.location = { hash: "", href: "http://localhost/", search: "", pathname: "/" };
+globalThis.requestAnimationFrame = () => 1;
+globalThis.setInterval = () => 1;
+globalThis.setTimeout = () => 1;
+globalThis.EventSource = class {
+  close() {}
+};
+
+registerHooks({
+  resolve: (name, context, next) => next(name.startsWith("/own/") ? new URL(`../../web/page/${name.slice(5)}`, import.meta.url).href : name, context),
+});
+
+const { state } = await import("../page/app.js");
+const { cardProps } = await import("../page/cardprops.js");
+const { mountBoard } = await import("../page/board.js");
+const { TYPES, typeMarkup, typeOf, typeSaid } = await import("../page/cardview.js");
+const { heardTask } = await import("../page/tasksync.js");
+
+let sent = [];
+let accepts = true;
+
+function answers(url, options = {}) {
+  sent.push([options.method, String(url).split("?")[0], options.body]);
+  return Promise.resolve({ ok: accepts, status: accepts ? 200 : 500, headers: { get: () => null }, json: async () => ({}), text: async () => "{}" });
+}
+
+const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, updatedAt: Date.now() - 480000, owner: { id: "ana" }, ...more });
+const settle = () => new Promise((done) => setImmediate(done));
+
+function drawn(more, look = (tile) => tile) {
+  state.cards = [card(more)];
+  const board = mountBoard(body);
+  board.update();
+  const found = look(body.querySelector(".card"));
+  board.destroy();
+  body.querySelector(".board").remove();
+  return found;
+}
+
+beforeEach(() => {
+  sent = [];
+  accepts = true;
+  globalThis.fetch = answers;
+  Object.assign(state, { me: { id: "ana" }, may: { drive: true, approve: true }, people: [{ id: "ana" }] });
+});
+
+test("the three types have a name and a drawing of their own, and a card with none is a task", () => {
+  assert.deepEqual(TYPES.map((each) => [each.id, each.label()]), [
+    ["bug", "Bug"],
+    ["feature", "Feature"],
+    ["task", "Task"],
+  ]);
+  assert.equal(new Set(TYPES.map((each) => typeMarkup(each.id))).size, 3);
+  for (const given of [undefined, "", "epic"]) assert.equal(typeOf({ taskType: given }), "task");
+  assert.equal(typeSaid({ taskType: "bug", taskTypeBy: "agent" }), "Suggested type: Bug");
+  assert.equal(typeSaid({ taskType: "bug", taskTypeBy: "hand" }), "Type: Bug");
+  assert.equal(typeSaid({}), "Type: Task");
+});
+
+test("the type stands just before the priority, and who may not drive gets it with no menu", () => {
+  const [type, priority] = cardProps(card({ taskType: "feature" }), () => {});
+  assert.ok(type.matches(".card-type") && priority.matches(".card-prio"));
+  assert.equal(type.tagName, "BUTTON");
+  assert.ok(type.querySelector(".feature"));
+  assert.equal(type.getAttribute("aria-label"), "Type: Feature");
+  state.may = { drive: false };
+  const [still] = cardProps(card({ taskType: "bug" }), () => {});
+  assert.equal(still.tagName, "SPAN");
+  assert.equal(still.getAttribute("aria-label"), "Type: Bug");
+});
+
+test("on a phone each control has a column as wide as itself, so no tap falls on its neighbour", () => {
+  const phone = readFileSync(new URL("../page/phone.css", import.meta.url), "utf8");
+  const [, type, priority] = phone.match(/^ {2}\.card \{ grid-template-columns: [^;]* (\d+)px (\d+)px;/m);
+  const [, width, height, aside] = phone.match(/^ {2}\.card-prop \{ width: (\d+)px; height: (\d+)px; margin: -?\d+px (-?\d+)(?:px)?; \}/m);
+  assert.deepEqual([type, priority, width, height, aside].map(Number), [44, 44, 44, 44, 0]);
+  const acting = (sheet) => sheet.match(/^ *\.card:has\(> :is\(\.card-front, \.card-resume\)\) \{ grid-template-columns: minmax\(0, 1fr\) (\d+)px (\d+)px (\d+)px; \}/m).slice(1).map(Number);
+  assert.deepEqual(acting(phone), [44, 44, 44]);
+  assert.deepEqual(acting(readFileSync(new URL("../page/board.css", import.meta.url), "utf8")), [24, 24, 24]);
+});
+
+test("the buttons to move to the front and to resume stand before the type and the priority", () => {
+  const lane = { name: "working", since: 1 };
+  for (const [more, button] of [
+    [{ state: "queued", lane: { ...lane, place: 2 } }, "card-front"],
+    [{ session: "s" }, "card-resume"],
+  ]) {
+    drawn({ taskType: "bug", ...more }, (tile) => {
+      const props = tile.children.filter((each) => each.matches(".card-prop"));
+      assert.deepEqual(props.map((each) => each.className.split(" ")[1]), [button, "card-type", "card-prio"]);
+    });
+  }
+});
+
+test("a type that comes from the server redraws the card", () => {
+  state.cards = [card()];
+  const board = mountBoard(body);
+  board.update();
+  heard(card({ ...state.cards[0], taskType: "bug", taskTypeBy: "agent" }));
+  board.update();
+  assert.equal(body.querySelector(".card-type").getAttribute("aria-label"), "Suggested type: Bug");
+  board.destroy();
+  body.querySelector(".board").remove();
+});
+
+test("a card whose agent works shows the time and the dots, and says the state only to a screen reader", () => {
+  for (const [more, word] of [
+    [{ state: "running" }, "Working"],
+    [{ state: "running", making: "image" }, "Creating"],
+  ]) {
+    drawn(more, (tile) => {
+      assert.equal(tile.querySelector(".lead"), null);
+      assert.equal(tile.querySelector(".sep"), null);
+      assert.equal(tile.querySelector(".card-meta").textContent, "8m");
+      assert.ok(tile.querySelector(".when").matches(".alone"));
+      assert.ok(tile.querySelector(".card-work"));
+      assert.equal(tile.querySelector(".card-open").getAttribute("aria-label"), `Fix the form, ${word}, 8m`);
+    });
+  }
+});
+
+test("a state that says more than working keeps its words", () => {
+  drawn({ column: "planning" }, (tile) => {
+    assert.equal(tile.querySelector(".lead").textContent, "Paused");
+    assert.ok(tile.querySelector(".sep"));
+  });
+  drawn({ column: "review", opinion: { state: "running" } }, (tile) => assert.equal(tile.querySelector(".lead").textContent, "Reading the changes…"));
+});
+
+function chosen(name, fresh = true) {
+  if (fresh) state.cards = [card({ taskType: "task", taskTypeBy: "agent" })];
+  const seen = [];
+  const update = () => seen.push([state.cards[0].taskType, state.cards[0].taskTypeBy]);
+  const [type] = cardProps(state.cards[0], update);
+  body.append(type);
+  type.click();
+  const rows = body.querySelectorAll(".sel-row");
+  assert.deepEqual(rows.map((row) => row.querySelector(".sel-label").textContent), ["Bug", "Feature", "Task"]);
+  rows.find((row) => row.textContent.includes(name)).click();
+  type.remove();
+  return seen;
+}
+
+test("a type chosen in the menu shows at once and goes to the server", async () => {
+  const seen = chosen("Bug");
+  assert.deepEqual(seen, [["bug", "hand"]]);
+  await settle();
+  assert.deepEqual(sent, [["PATCH", "/api/cards/c", '{"taskType":"bug"}']]);
+  assert.deepEqual(seen, [["bug", "hand"]]);
+});
+
+test("a type the server refuses goes back to what it was", async () => {
+  accepts = false;
+  const seen = chosen("Feature");
+  await settle();
+  await settle();
+  assert.deepEqual(seen, [
+    ["feature", "hand"],
+    ["task", "agent"],
+  ]);
+});
+
+function held() {
+  const waiting = [];
+  globalThis.fetch = () => new Promise((done) => waiting.push((ok) => done({ ok, status: ok ? 200 : 500, headers: { get: () => null }, json: async () => ({}) })));
+  return async (which, ok) => {
+    waiting[which](ok);
+    await settle();
+    await settle();
+  };
+}
+
+const heard = (told) => (state.cards = heardTask(state.cards, told));
+const kept = () => [state.cards[0].taskType, state.cards[0].taskTypeBy];
+
+test("a refused type never covers what the server told while it was on its way", async () => {
+  const answer = held();
+  chosen("Bug");
+  heard(card({ taskType: "feature", taskTypeBy: "issue" }));
+  await answer(0, false);
+  assert.deepEqual(kept(), ["feature", "issue"]);
+});
+
+test("a type the server told between two refused ones is the one that comes back", async () => {
+  const answer = held();
+  chosen("Bug");
+  heard(card({ taskType: "feature", taskTypeBy: "issue" }));
+  chosen("Task", false);
+  await answer(0, false);
+  await answer(1, false);
+  assert.deepEqual(kept(), ["feature", "issue"]);
+});
+
+test("a late yes to an older type never covers what the server told after it was sent", async () => {
+  for (const [answered, wanted] of [
+    [[[0, true], [1, false]], ["feature", "issue"]],
+    [[[1, false], [0, true]], ["feature", "issue"]],
+    [[[0, true], [1, true]], ["task", "hand"]],
+    [[[1, true], [0, true]], ["task", "hand"]],
+  ]) {
+    const answer = held();
+    chosen("Bug");
+    heard(card({ taskType: "feature", taskTypeBy: "issue" }));
+    chosen("Task", false);
+    for (const [which, ok] of answered) await answer(which, ok);
+    assert.deepEqual(kept(), wanted, JSON.stringify(answered));
+  }
+});
+
+test("a refused type still goes back when the server told only something else of the task", async () => {
+  const answer = held();
+  chosen("Bug");
+  heard({ task: "c", patch: { set: { title: "Renamed" }, count: 0 } });
+  assert.deepEqual(kept(), ["bug", "hand"]);
+  await answer(0, false);
+  assert.deepEqual(kept(), ["task", "agent"]);
+  assert.equal(state.cards[0].title, "Renamed");
+});
+
+test("of two types chosen in a row, the last one the server took stays, whatever order it answers in", async () => {
+  for (const [answered, wanted] of [
+    [[[1, true], [0, false]], ["feature", "hand"]],
+    [[[0, false], [1, true]], ["feature", "hand"]],
+    [[[1, true], [0, true]], ["feature", "hand"]],
+    [[[0, true], [1, false]], ["bug", "hand"]],
+    [[[1, false], [0, true]], ["bug", "hand"]],
+    [[[0, false], [1, false]], ["task", "agent"]],
+    [[[1, false], [0, false]], ["task", "agent"]],
+  ]) {
+    const answer = held();
+    chosen("Bug");
+    chosen("Feature", false);
+    for (const [which, ok] of answered) await answer(which, ok);
+    assert.deepEqual(kept(), wanted, JSON.stringify(answered));
+  }
+});

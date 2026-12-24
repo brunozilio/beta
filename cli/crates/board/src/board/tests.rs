@@ -48,9 +48,21 @@ case "$prompt" in
   *zzz*) said '{"type":"text","text":"on it"}'; exec sleep 60 ;;
   *perm*) said '{"type":"permission","id":2,"tool":"Bash","input":{"command":"ls"}}' ;;
   *quiz*) said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
+  *redrawn*)
+    drawing=d2
+    said '{"type":"tool_use","id":"d1","name":"DrawScreen","input":{"screen":"<main>{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"Table","html":"<table></table>"},{"name":"By day","html":"<ol></ol>"}]}]}}'
+    said '{"type":"tool_result","id":"d1","name":"DrawScreen","ok":true,"text":"picked"}'
+    said '{"type":"tool_use","id":"d2","name":"DrawScreen","input":{"screen":"<main>{{Filter}}{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"By day","html":"<ol></ol>"}]},{"name":"Filter","options":[{"name":"Tabs","html":"<nav></nav>"},{"name":"Search","html":"<b></b>"}]}]}}'
+    case "$prompt" in *early*) while [ ! -f "$LOG.go" ]; do sleep 0.02; done ;; esac
+    said '{"type":"question","id":5,"tool":"DrawScreen","questions":[{"header":"Filter","text":"Filter","choices":[{"label":"Tabs","description":""},{"label":"Search","description":""}],"multi":false}]}' ;;
   *sketch*)
+    drawing=d1
     said '{"type":"tool_use","id":"d1","name":"DrawScreen","input":{"screen":"<main>{{Filter}}{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"Table","html":"<table></table>"},{"name":"By day","html":"<ol></ol>"}]},{"name":"Filter","options":[{"name":"Tabs","html":"<nav></nav>"},{"name":"Search","html":"<b></b>"}]}]}}'
-    said '{"type":"question","id":5,"questions":[{"header":"List","text":"List","choices":[{"label":"Table"},{"label":"By day"}],"multi":false},{"header":"Filter","text":"Filter","choices":[{"label":"Tabs"},{"label":"Search"}],"multi":false}]}' ;;
+    same='"questions":[{"header":"List","text":"List","choices":[{"label":"Table","description":""},{"label":"By day","description":""}],"multi":false},{"header":"Filter","text":"Filter","choices":[{"label":"Tabs","description":""},{"label":"Search","description":""}],"multi":false}]}'
+    case "$prompt" in *early*) while [ ! -f "$LOG.go" ]; do sleep 0.02; done ;; esac
+    case "$prompt" in *twin*) said '{"type":"question","id":4,"tool":null,'"$same" ;; esac
+    said '{"type":"question","id":5,"tool":"DrawScreen",'"$same"
+    case "$prompt" in *twofold*) said '{"type":"question","id":6,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;; esac ;;
   *plansteps*) said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# Refunds\n\n1. One\n2. Two\n3. Three"}]}' ;;
   *planfiles*) said '{"type":"review","id":1,"pages":[{"name":"a/AGENTS.md","text":"1. One\n2. Two"}]}' ;;
   *) said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
@@ -61,6 +73,7 @@ while IFS= read -r line; do
     *'"verdict":"manual"'*)
       echo two > "$(find . -name a.ts | head -1)"
       finish ;;
+    *'"type":"interrupt"'*) said '{"type":"done","ok":true}' ;;
     *'/model b:two'*)
       said '{"type":"done","ok":true}'
       said '{"type":"model","model":"b:two","effort":"low"}' ;;
@@ -108,7 +121,7 @@ while IFS= read -r line; do
       said '{"type":"tool_result","name":"ReviewMap","ok":true,"text":"Recorded"}'
       finish ;;
     *'"id":5'*)
-      said '{"type":"tool_result","id":"d1","name":"DrawScreen","ok":true,"text":"picked"}'
+      said '{"type":"tool_result","id":"'"$drawing"'","name":"DrawScreen","ok":true,"text":"picked"}'
       said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
     *'mend api'*) echo three > api/a.ts; finish ;;
     *'"type":"board"'* | *'"type":"message"'*) finish ;;
@@ -149,7 +162,7 @@ impl sdk::ports::Random for Ids {
     fn uuid(&self) -> String {
         static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let count = COUNT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-        format!("{count:08x}-0000-4000-8000-000000000000")
+        format!("00000000-{count:04x}-4000-8000-000000000000")
     }
 }
 
@@ -1592,6 +1605,7 @@ fn only_who_created_a_task_changes_it_and_everyone_else_still_reads_it() {
     let id = text(&made, "id").to_string();
     for (line, body) in [
         ("PATCH", r#"{"priority":"high"}"#),
+        ("PATCH", r#"{"taskType":"bug"}"#),
         ("DELETE", ""),
         ("POST /start", ""),
         ("POST /stop", ""),
@@ -1622,6 +1636,10 @@ fn only_who_created_a_task_changes_it_and_everyone_else_still_reads_it() {
     let (status, card) = call(board, &bia, (&path, r#"{"priority":"high"}"#));
     assert_eq!((status, text(&card, "priority")), (200, "high"));
     assert_eq!(call(board, &bia, (&path, r#"{"priority":"soon"}"#)).0, 400);
+    let (status, card) = call(board, &bia, (&path, r#"{"taskType":"bug"}"#));
+    assert_eq!((status, text(&card, "taskType")), (200, "bug"));
+    assert_eq!(text(&card, "taskTypeBy"), "hand");
+    assert_eq!(call(board, &bia, (&path, r#"{"taskType":"epic"}"#)).0, 400);
     let acts = folder.read("acts");
     assert!(acts.contains("ana task change refused"), "{acts}");
     assert!(
@@ -1630,6 +1648,8 @@ fn only_who_created_a_task_changes_it_and_everyone_else_still_reads_it() {
         )),
         "{acts}"
     );
+    let typed = format!("bia task change changed=taskType taskType=bug task={id}");
+    assert!(acts.contains(&typed), "{acts}");
     board.stop();
 }
 
@@ -1719,7 +1739,7 @@ fn the_people_offered_are_those_who_may_sign_in_and_a_private_person_sees_only_t
 }
 
 #[test]
-fn an_imported_issue_brings_its_priority_until_someone_changes_it_by_hand() {
+fn an_imported_issue_brings_its_priority_and_its_type_until_someone_changes_them_by_hand() {
     let folder = Scratch::new("tracked");
     let http = Arc::new(ScriptedHttp::default());
     let board = opened_with(&folder, http.clone());
@@ -1737,9 +1757,9 @@ fn an_imported_issue_brings_its_priority_until_someone_changes_it_by_hand() {
         &format!("{at}/grants.json"),
         r#"{"jira":{"U":"ana@test","T":"ana"}}"#,
     );
-    let issue = |priority: &str| {
+    let issue = |priority: &str, sort: &str| {
         format!(
-            r#"{{"issues":[{{"key":"A-1","self":"https://jira.test/x","fields":{{"summary":"Ship","priority":{{"name":"{priority}"}}}}}}]}}"#
+            r#"{{"issues":[{{"key":"A-1","self":"https://jira.test/x","fields":{{"summary":"Ship","priority":{{"name":"{priority}"}},"issuetype":{{"name":"{sort}"}}}}}}]}}"#
         )
     };
     let sync = |found: String| {
@@ -1750,15 +1770,20 @@ fn an_imported_issue_brings_its_priority_until_someone_changes_it_by_hand() {
         let (_, state) = call(&board, &ana, ("GET /api/state", ""));
         list(&state, "cards")[0].clone()
     };
-    let card = sync(issue("High"));
+    let card = sync(issue("High", "Bug"));
     assert_eq!(
         (text(&card, "priority"), text(&card, "priorityBy")),
         ("high", "issue")
     );
+    let typed = |card: &Value| ["taskType", "taskTypeBy"].map(|name| text(card, name).to_string());
+    assert_eq!(typed(&card), ["bug", "issue"]);
     let path = format!("PATCH /api/cards/{}", text(&card, "id"));
     call(&board, &ana, (&path, r#"{"priority":"urgent"}"#));
-    let card = sync(issue("Lowest"));
+    let card = sync(issue("Lowest", "História"));
     assert_eq!(text(&card, "priority"), "urgent");
+    assert_eq!(typed(&card), ["feature", "issue"]);
+    call(&board, &ana, (&path, r#"{"taskType":"task"}"#));
+    assert_eq!(typed(&sync(issue("Lowest", "Bug"))), ["task", "hand"]);
     board.stop();
 }
 

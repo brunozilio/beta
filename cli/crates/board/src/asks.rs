@@ -28,12 +28,18 @@ pub struct Answered {
     pub tells: bool,
     pub lifts: bool,
     pub edited: Option<Edited>,
+    pub words: Option<String>,
 }
 
 pub fn pending(card: &Card, asked: Option<i64>) -> Option<&Value> {
     let waits = |item: &&Value| text(item, "kind") == "ask" && text(item, "status") == "pending";
     let mut waiting = card.items().iter().rev().filter(waits);
     waiting.find(|item| asked.is_none_or(|asked| whole(item, "asked") == Some(asked)))
+}
+
+pub fn reserve(card: &mut Card, id: &str) -> bool {
+    let waits = |item: &Value| text(item, "id") == id && text(item, "status") == "pending";
+    card.items().iter().any(waits) && card.mark(id, "answered", None)
 }
 
 pub fn halted(card: &Card) -> bool {

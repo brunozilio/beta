@@ -1,10 +1,10 @@
-use super::{FILE, input, is, keep, latest, picks, summed};
+use super::{ASKS, FILE, input, is, keep, latest, picks, summed};
 use crate::card::Card;
 use crate::flow::Flow;
 use crate::images::shelf;
 use crate::prompts::pictured;
 use crate::store::{private_folder, write_whole};
-use crate::value::{object, set, text};
+use crate::value::{object, set, string, text};
 use json::Value;
 use std::fs;
 use std::path::Path;
@@ -25,7 +25,7 @@ pub(super) fn of(data: &Path, card: &Card, item: &Value) -> Option<Drawing> {
 impl Flow {
     pub(crate) fn draws(&self, id: &str, event: &Value) -> Option<Value> {
         let named = object(vec![
-            ("kind", crate::value::string("tool")),
+            ("kind", string("tool")),
             ("name", event.get("name").cloned().unwrap_or(Value::Null)),
         ]);
         if text(event, "type") != "tool_use" || !is(&named) {
@@ -44,6 +44,8 @@ impl Flow {
         let card = self.card(id)?;
         let mut drawing = read(given)?;
         let settled: Vec<bool> = drawing.decisions.iter().map(|each| !each.open()).collect();
+        let asks = drawing.decisions.iter().filter(|each| each.open());
+        let asks = Value::Array(asks.map(|each| string(&each.name)).collect());
         let before = latest(&card).and_then(|item| of(&self.data, &card, item));
         if let Some(before) = before {
             let joined = drawing.clone().carrying(&before);
@@ -53,7 +55,9 @@ impl Flow {
         private_folder(&folder)?;
         let name = format!("{}.json", self.random.uuid());
         write_whole(&folder.join(&name), &drawing.value().to_json())?;
-        let mut item = object(vec![("input", summed(&name, &drawing))]);
+        let mut input = summed(&name, &drawing);
+        set(&mut input, ASKS, asks);
+        let mut item = object(vec![("input", input)]);
         let picks: Vec<Option<usize>> = settled.iter().map(|one| one.then_some(0)).collect();
         keep(&mut item, &picks);
         Ok(item.get("input").cloned().unwrap_or(Value::Null))

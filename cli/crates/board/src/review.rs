@@ -1,5 +1,5 @@
 use crate::asks::{
-    Answered, Comment, accepted, answered, changing, comments_of, listed, pending, quoted,
+    Answered, Comment, accepted, answered, changing, comments_of, listed, pending, quoted, reserve,
 };
 use crate::card::{Card, item, spoken};
 use crate::drawing::{self, OPEN};
@@ -135,7 +135,12 @@ impl Flow {
         Ok(())
     }
 
-    fn settle(&self, by: &Person, id: &str, (ask, mut given): (&Value, Answered)) -> Told {
+    pub(crate) fn settle(
+        &self,
+        by: &Person,
+        id: &str,
+        (ask, mut given): (&Value, Answered),
+    ) -> Told {
         let card = self.card(id)?;
         if given.tells {
             may_tell(by)?;
@@ -167,22 +172,27 @@ impl Flow {
         })
     }
 
-    fn replied(&self, by: &Person, card: &Card, (ask, given): (&Value, Answered)) -> Told {
+    fn replied(&self, by: &Person, card: &Card, (ask, mut given): (&Value, Answered)) -> Told {
         let (id, asked) = (card.id(), whole(ask, "asked").unwrap_or_default());
         let item = text(ask, "id");
-        let marked = |status: &str, said: Option<&str>| {
-            self.store.edit(id, |card| card.mark(item, status, said))
-        };
         let mut fields = settled(by);
         if !given.choice.is_empty() {
             fields.push(("choice", string(&given.choice)));
         }
-        if marked("answered", Some(&given.said)) != Some(true) {
-            return Err(GONE.to_string());
-        }
+        let held = self.store.edit(id, |card| {
+            let taken = drawing::fits(card, ask, &given) && reserve(card, item);
+            taken.then(|| {
+                let seal = drawing::sealed(card, ask, &mut given);
+                card.sign(item, vec![("answer", string(&given.said))]);
+                seal
+            })
+        });
+        let seal = held.flatten().ok_or(GONE)?;
         if !self.runner.answer(id, asked, given.reply.clone()) {
-            marked("expired", None);
-            self.store.put(id);
+            self.store.change(id, |card| {
+                card.mark(item, "expired", None);
+                drawing::unsealed(card, ask, seal);
+            });
             let why = "the agent is no longer running; send a message to carry on";
             return Err(why.to_string());
         }
@@ -193,7 +203,6 @@ impl Flow {
             if text(ask, "ask") == "review" {
                 reviewed(card, by, &given);
             }
-            drawing::answered(card, ask, &given.reply);
             card.sign(item, fields);
             let waits = pending(card, None).is_some();
             card.say("state", if waits { "waiting" } else { "running" });

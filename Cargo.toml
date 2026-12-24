@@ -3,7 +3,7 @@ members = ["core/crates/*", "engine/*", "cli", "cli/crates/*", "cli/native/*"]
 resolver = "3"
 
 [workspace.package]
-version = "0.295.0"
+version = "0.297.2"
 edition = "2024"
 repository = "https://github.com/brunozilio/beta"
 

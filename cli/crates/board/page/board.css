@@ -55,7 +55,7 @@
   position: relative;
   flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 18px 24px;
+  grid-template-columns: minmax(0, 1fr) 18px 24px 24px;
   align-items: center;
   column-gap: 4px;
   row-gap: 8px;
@@ -67,6 +67,7 @@
   cursor: pointer;
   transition: background-color var(--fade) var(--ease), opacity var(--fade) var(--ease), transform var(--press) var(--ease-out);
 }
+.card:has(> :is(.card-front, .card-resume)) { grid-template-columns: minmax(0, 1fr) 24px 24px 24px; }
 [data-theme="light"] .card { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
 .card:has(.card-prop[aria-expanded="true"]) { background-color: var(--bg-card-hover); }
 .card > span, .card > i { position: relative; pointer-events: none; }
@@ -117,7 +118,8 @@
   transition: background-color var(--fade) var(--ease), transform var(--press) var(--ease-out);
 }
 .card > .card-prop { pointer-events: auto; }
-.card-prio { grid-area: 2 / 3; }
+.card-type { grid-area: 2 / 3; }
+.card-prio { grid-area: 2 / 4; }
 .card-front, .card-resume { grid-area: 2 / 2; justify-self: end; color: var(--text-2); }
 :is(.card-front, .card-resume) .icon { width: 16px; height: 16px; }
 .card-prop[aria-expanded="true"] { background-color: var(--bg-hover); }
@@ -127,6 +129,11 @@
 .prio.none { color: var(--mark); }
 @media (hover: hover) { .card:not(:hover, :focus-within) .card-prio:not([aria-expanded="true"]) .prio.none { opacity: 0; } }
 .prio.urgent { color: var(--text); }
+.type-mark { display: inline-grid; place-items: center; }
+.type-mark svg { display: block; }
+.type-mark.bug { color: var(--red); }
+.type-mark.feature { color: var(--green); }
+.type-mark.task { color: var(--blue); }
 .card.needs { border-color: var(--ring-strong); background: var(--bg-card-hover); }
 [data-theme="light"] .card.needs { background: var(--bg-card); }
 .card.needs > .card-meta { grid-column: 1 / 3; flex-wrap: nowrap; height: 24px; margin-left: -3px; }
@@ -145,7 +152,8 @@
 }
 @container (max-width: 172px) {
   .card { column-gap: 2px; padding: 12px 8px 12px 12px; }
-  .card-meta .when:not(.late) { display: none; }
+  .card:has(> :is(.card-front, .card-resume)) { column-gap: 0; }
+  .card-meta .when:not(.late, .alone) { display: none; }
 }
 @media (hover: hover) {
   .card:hover { background-color: var(--bg-card-hover); transition-duration: 0s; }

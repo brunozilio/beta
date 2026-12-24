@@ -1,5 +1,5 @@
 use crate::asks::pending;
-use crate::assigning::PRIORITIES;
+use crate::assigning::{PRIORITIES, TYPE, TYPES};
 use crate::card::{COLUMNS, Card};
 use crate::moding::{FIELD, named};
 use crate::people::Person;
@@ -14,7 +14,9 @@ pub const FIX: &str = "task fix";
 pub const MERGE: &str = "task merge";
 const FORBIDDEN: u16 = 403;
 const LONGEST: usize = 80;
-const CHANGED: [&str; 6] = ["title", "model", "effort", "tiers", "priority", "worker"];
+const CHANGED: [&str; 7] = [
+    "title", "model", "effort", "tiers", "priority", TYPE, "worker",
+];
 const PLAIN: [(&str, &str); 32] = [
     ("POST /api/server/update", "update start"),
     ("POST /api/server/update/now", "update hurry"),
@@ -111,10 +113,11 @@ fn dialog(call: &Call, card: Option<&Card>) -> String {
 fn changed(body: &Value) -> Vec<(&'static str, String)> {
     let named = CHANGED.into_iter().filter(|name| body.get(name).is_some());
     let mut fields = vec![("changed", named.collect::<Vec<_>>().join(","))];
-    let priority = PRIORITIES
-        .into_iter()
-        .find(|each| *each == text(body, "priority"));
-    fields.extend(priority.map(|priority| ("priority", priority.to_string())));
+    let classes = [("priority", &PRIORITIES[..]), (TYPE, &TYPES[..])];
+    fields.extend(classes.into_iter().filter_map(|(name, all)| {
+        let given = all.iter().find(|each| **each == text(body, name))?;
+        Some((name, given.to_string()))
+    }));
     fields
 }
 

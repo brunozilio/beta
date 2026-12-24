@@ -80,6 +80,10 @@ impl Tool for DrawScreen {
         true
     }
 
+    fn one_at_a_time(&self) -> bool {
+        true
+    }
+
     fn main_only(&self) -> bool {
         true
     }
@@ -114,7 +118,8 @@ impl Tool for DrawScreen {
                 multi: false,
             })
             .collect();
-        let answers = ctx.front.ask(&questions).unwrap_or_default();
+        let answers = ctx.front.ask_from(self.name(), &questions);
+        let answers = answers.unwrap_or_default();
         told(&drawing.decisions, &answers)
     }
 }
@@ -123,15 +128,23 @@ fn told(decisions: &[Decision], answers: &[Vec<String>]) -> Result<String, Strin
     if answers.iter().all(Vec::is_empty) {
         return Err(UNANSWERED.into());
     }
+    let open = decisions.iter().filter(|each| each.open()).count();
+    let (answers, trades) = answers.split_at(open.min(answers.len()));
     let mut answers = answers.iter();
     let (mut picked, mut asked) = (Vec::new(), Vec::new());
     let mut left = false;
     for decision in decisions {
-        let first = decision.options.first().map(|idea| idea.name.clone());
-        let given = match decision.open() {
-            true => answers.next().cloned().unwrap_or_default(),
-            false => first.into_iter().collect(),
-        };
+        if !decision.open() {
+            let traded = trades.iter().find_map(|trade| match trade.as_slice() {
+                [name, option] if *name == decision.name => Some(option),
+                _ => None,
+            });
+            let first = decision.options.first().map(|idea| &idea.name);
+            let pick = traded.or(first).map_or("", String::as_str);
+            picked.push(format!("{}: {pick}", decision.name));
+            continue;
+        }
+        let given = answers.next().cloned().unwrap_or_default();
         let offered = |pick: &String| decision.options.iter().any(|idea| idea.name == *pick);
         let (own, other): (Vec<String>, Vec<String>) = given.into_iter().partition(offered);
         left |= own.is_empty();

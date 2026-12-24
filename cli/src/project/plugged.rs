@@ -57,6 +57,10 @@ impl Tool for Lent {
         self.0.calls_tools()
     }
 
+    fn one_at_a_time(&self) -> bool {
+        self.0.one_at_a_time()
+    }
+
     fn main_only(&self) -> bool {
         self.0.main_only()
     }

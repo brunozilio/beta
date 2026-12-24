@@ -1,14 +1,18 @@
 use crate::card::Card;
 use crate::value::{list, object, set, string, text, whole, within};
 use json::Value;
+pub use sealing::{fits, sealed, unsealed};
 use toolbox::drawing::{Drawing, TOOL};
 
 mod keeping;
+mod sealing;
 mod serving;
 
 pub const OPEN: &str = "pick what is still open in the drawing before accepting the plan";
 const FILE: &str = "drawing";
+const ASKS: &str = "asks";
 const PICKS: &str = "picks";
+const PICKED: &str = "picked";
 const LEFT: &str = "left";
 
 pub fn is(item: &Value) -> bool {
@@ -104,10 +108,57 @@ fn line(decision: &Value, pick: usize) -> String {
     format!("{}: {}", text(decision, "name"), named(decision, pick))
 }
 
-pub fn asked(items: &[Value]) -> Option<Value> {
-    let running = |item: &&Value| is(item) && text(item, "status") == "running";
-    let item = items.iter().rev().find(running)?;
-    item.get("id").cloned()
+fn decides(decision: &Value, question: &Value) -> bool {
+    let options = list(decision, "options").iter().filter_map(Value::as_str);
+    let choices = list(question, "choices").iter();
+    text(question, "header") == text(decision, "name")
+        && options.eq(choices.map(|choice| text(choice, "label")))
+}
+
+fn covers(item: &Value, questions: &[Value]) -> bool {
+    let asks = input(item, ASKS);
+    let named = |name: &Value| {
+        let mut decisions = input(item, "decisions").iter();
+        decisions.find(|decision| decision.get("name") == Some(name))
+    };
+    let mut each = asks.iter().map(named).zip(questions);
+    !asks.is_empty()
+        && asks.len() == questions.len()
+        && each.all(|(own, question)| own.is_some_and(|own| decides(own, question)))
+}
+
+pub fn asked(items: &[Value], event: &Value) -> Option<Value> {
+    if text(event, "tool") != TOOL {
+        return None;
+    }
+    let questions = list(event, "questions");
+    let own = |item: &&Value| {
+        is(item) && runs(item) && unasked(items, text(item, "id")) && covers(item, questions)
+    };
+    items.iter().rev().find(own)?.get("id").cloned()
+}
+
+fn runs(item: &Value) -> bool {
+    text(item, "status") == "running"
+}
+
+fn unasked(items: &[Value], id: &str) -> bool {
+    let mut asks = items.iter().filter(|each| text(each, "kind") == "ask");
+    !asks.any(|ask| text(ask, FILE) == id)
+}
+
+fn tied<'a>(items: &'a [Value], ask: &Value) -> Option<&'a Value> {
+    let id = Some(text(ask, FILE)).filter(|id| !id.is_empty())?;
+    let mut latest = items.iter().rev();
+    latest.find(|item| is(item) && text(item, "id") == id)
+}
+
+pub fn told(items: &[Value], ask: &Value) -> Value {
+    let mut told = ask.clone();
+    if tied(items, ask).is_some_and(complete) {
+        set(&mut told, PICKED, Value::Bool(true));
+    }
+    told
 }
 
 fn asking<'a>(card: &'a Card, item: &Value) -> Option<&'a Value> {
@@ -117,7 +168,7 @@ fn asking<'a>(card: &'a Card, item: &Value) -> Option<&'a Value> {
 }
 
 pub fn rests(card: &Card) -> bool {
-    let waits = latest(card).is_some_and(|item| asking(card, item).is_some());
+    let waits = latest(card).is_some_and(|item| !complete(item) && asking(card, item).is_some());
     waits && card.is("state", "waiting")
 }
 
@@ -154,30 +205,6 @@ fn answers(card: &Card, ask: &Value, words: &str) -> Value {
     Value::Array(each)
 }
 
-pub fn answered(card: &mut Card, ask: &Value, reply: &[(&'static str, Value)]) {
-    let id = text(ask, FILE).to_string();
-    let given = reply.iter().find(|(name, _)| *name == "answers");
-    let (Some((_, given)), false) = (given, id.is_empty()) else {
-        return;
-    };
-    let given = given.as_array().unwrap_or_default();
-    on(card, &id, |item| {
-        let decisions = input(item, "decisions").to_vec();
-        let mut picks = picks(item);
-        for (question, given) in list(ask, "questions").iter().zip(given) {
-            let name = text(question, "header");
-            let Some(at) = decisions.iter().position(|each| text(each, "name") == name) else {
-                continue;
-            };
-            let options = list(&decisions[at], "options");
-            let said = given.as_array().unwrap_or_default();
-            picks[at] = options.iter().position(|option| said.contains(option));
-        }
-        keep(item, &picks);
-        aside(item);
-    });
-}
-
 fn aside(item: &mut Value) {
     if !complete(item)
         && let Some(input) = within(item, "input")
@@ -189,8 +216,10 @@ fn aside(item: &mut Value) {
 #[derive(Debug, PartialEq, Eq)]
 struct Picked {
     said: String,
+    before: Option<usize>,
     changed: bool,
     complete: bool,
+    runs: bool,
 }
 
 fn pick(item: &mut Value, (at, option): (usize, usize)) -> Result<Picked, String> {
@@ -209,9 +238,19 @@ fn pick(item: &mut Value, (at, option): (usize, usize)) -> Result<Picked, String
     };
     Ok(Picked {
         said,
+        before,
         changed: before != Some(option),
         complete: complete(item),
+        runs: runs(item),
     })
+}
+
+fn unpick(item: &mut Value, (at, option): (usize, usize), before: Option<usize>) {
+    let mut picks = picks(item);
+    if picks.get(at) == Some(&Some(option)) {
+        picks[at] = before;
+        keep(item, &picks);
+    }
 }
 
 fn numbered(body: &Value, name: &str) -> Option<usize> {

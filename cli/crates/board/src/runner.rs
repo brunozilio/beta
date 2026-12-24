@@ -91,6 +91,7 @@ pub struct Runner {
     pub(crate) looks: Looks,
     pub(crate) agents: Agents,
     pub(crate) sending: Sending,
+    pub(crate) picking: Sending,
 }
 
 pub fn commanded(line: &str) -> bool {
@@ -111,6 +112,7 @@ impl Runner {
             looks: Looks::default(),
             agents: Agents::default(),
             sending: Sending::default(),
+            picking: Sending::default(),
         })
     }
 

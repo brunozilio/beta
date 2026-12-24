@@ -6,6 +6,7 @@ const READS: (Group, Effect) = (Group::See, Effect::Reads);
 const WORKS: (Group, Effect) = (Group::Work, Effect::Changes);
 const CLEARS: (Group, Effect) = (Group::Work, Effect::Destroys);
 const PRIORITIES: Kind = Kind::Pick(&crate::assigning::PRIORITIES);
+const TYPES: Kind = Kind::Pick(&crate::assigning::TYPES);
 const MODES: Kind = Kind::Pick(&["default", "accept_edits", "bypass"]);
 const EFFORT: Field = may("effort", Kind::Pick(&EFFORTS), "How hard the model thinks");
 const MODEL: Field = may("model", Kind::Text, "Another model from get_options");
@@ -60,11 +61,12 @@ pub const ALL: &[Action] = &[
         "PATCH /api/cards/:id",
         "update_task",
         WORKS,
-        "Change a task's title, priority, model, effort, build mode or worker.",
+        "Change a task's title, priority, type, model, effort, build mode or worker.",
         &[
             TASK,
             may("title", Kind::Text, "The new title"),
             may("priority", PRIORITIES, "The new priority"),
+            may("taskType", TYPES, "The new type of the task"),
             MODEL,
             EFFORT,
             MODE,

@@ -176,7 +176,11 @@ impl Flow {
     }
 
     fn goes(&self, id: &str, said: Waiting) -> Result<(), String> {
-        match self.placed(id, entry(self.random.uuid(), &said))? {
+        let placed = self.placed(id, entry(self.random.uuid(), &said));
+        if matches!(placed, Ok(Place::Known) | Err(_)) {
+            images::dropped((&self.data, id), &said.images);
+        }
+        match placed? {
             Place::Straight => self.heard(id, said),
             Place::Answer => self.interjected(id, &said.text),
             Place::Behind => {
@@ -227,10 +231,10 @@ impl Board {
         if self.redraws(call, card, &words) && images.is_empty() {
             return self.shown(call.id);
         }
+        modeled(card)?;
         let effort = effort(&call.body).unwrap_or(card.text("effort"));
         let shelf = (self.flow.data.as_path(), call.id);
         let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
-        modeled(card)?;
         let waiting = Waiting {
             id: name.to_string(),
             text: words,

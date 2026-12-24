@@ -1,4 +1,6 @@
-use super::{About, Asked, NAMER, PRIORITIZER, SORTER, asking, read, seen, within};
+use super::{
+    About, Asked, Classes, NAMER, PRIORITIZER, SORTER, asking, classes, read, seen, within,
+};
 
 fn about(project: &str, repositories: &[&str]) -> About {
     About {
@@ -29,6 +31,27 @@ fn the_title_and_the_priority_are_asked_for_apart() {
     assert_eq!(asking(""), NAMER);
     assert!(asking("Portuguese").contains("write the title in Portuguese"));
     assert!(!NAMER.contains("priority") && !PRIORITIZER.contains("title"));
+}
+
+#[test]
+fn one_answer_brings_the_priority_and_the_type_and_either_may_be_missing() {
+    let told = |priority: &str, sort: &str| {
+        Ok(Classes {
+            priority: priority.to_string(),
+            sort: sort.to_string(),
+        })
+    };
+    assert_eq!(
+        classes(r#"{"priority": "high", "type": "bug"}"#),
+        told("high", "bug")
+    );
+    assert_eq!(classes(r#"{"priority": "high"}"#), told("high", ""));
+    assert_eq!(
+        classes(r#"{"type": "feature", "priority": 3}"#),
+        told("", "feature")
+    );
+    assert!(classes("{}").is_err() && classes("no json").is_err());
+    assert!(PRIORITIZER.contains("not sure, answer task"));
 }
 
 #[test]

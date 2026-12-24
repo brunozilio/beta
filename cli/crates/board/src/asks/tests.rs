@@ -1,4 +1,4 @@
-use super::{Answered, allowed_already, answered, pending};
+use super::{Answered, allowed_already, answered, pending, reserve};
 use crate::card::Card;
 use crate::testing::parsed;
 use crate::value::{object, text};
@@ -17,6 +17,18 @@ const BASH: &str = r#"{"ask":"permission","tool":"Bash"}"#;
 const TWO: &str =
     r#"{"ask":"question","questions":[{"header":"A","text":"a?"},{"header":"B","text":"b?"}]}"#;
 const PLAN: &str = r#"{"ask":"review"}"#;
+
+#[test]
+fn only_a_question_still_waiting_is_reserved_and_only_once() {
+    for (status, taken) in [("pending", true), ("expired", false), ("answered", false)] {
+        let items = format!(r#"[{{"id":"q","kind":"ask","status":"{status}"}}]"#);
+        let mut card = Card::blank("c", vec![("items", parsed(&items))]);
+        assert_eq!(reserve(&mut card, "q"), taken, "{status}");
+        let now = if taken { "answered" } else { status };
+        assert_eq!(text(&card.items()[0], "status"), now);
+        assert!(!reserve(&mut card, "q"));
+    }
+}
 
 #[test]
 fn allowing_all_edits_is_remembered_and_never_widens_to_commands() {
