@@ -7,10 +7,6 @@ impl Mode for Default {
     fn name(&self) -> &'static str {
         "default"
     }
-
-    fn footer(&self) -> &'static str {
-        ""
-    }
 }
 
 pub(super) fn judged(attempt: &Attempt) -> Decision {

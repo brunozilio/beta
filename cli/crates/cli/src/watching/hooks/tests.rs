@@ -24,8 +24,8 @@ fn delivery(token: &str, headers: &[(&str, &str)], body: &str) -> Delivery {
 }
 
 fn deliver(files: &Memory, launched: &Mutex<Vec<String>>, given: &Delivery) -> Result<(), u16> {
-    let launch = |_: &watches::Watch, run: &str| {
-        launched.lock().unwrap().push(run.to_string());
+    let launch = |_: &watches::Watch, run: &watches::Run| {
+        launched.lock().unwrap().push(run.id.clone());
         Ok(())
     };
     delivered((files, &Fixed), "/h", &launch, given).map_err(|refused| refused.status)
@@ -125,7 +125,7 @@ impl plugin::gateway::Gateway for Preparing {
 fn a_gateway_still_preparing_is_closed_when_no_watch_wants_it() {
     let home = std::env::temp_dir().join(format!("hooks-closing-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&home);
-    let ports = remote::files::Ports { phone: 1, agent: 2 };
+    let ports = remote::files::Ports { agent: 2 };
     remote::files::write_ports(&home, ports).unwrap();
     let home = home.to_string_lossy().to_string();
     let preparing = Arc::new(Preparing {

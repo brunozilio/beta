@@ -8,6 +8,7 @@ mod console;
 mod dialog;
 mod filling;
 pub(crate) mod front;
+mod gauge;
 mod inbox;
 mod linked;
 mod named;
@@ -22,6 +23,7 @@ pub mod title;
 mod told;
 mod turn;
 mod voice;
+mod zone;
 
 pub use args::{Asked, Format, asked};
 pub use board::serve;
@@ -104,7 +106,7 @@ fn hosted(
     act: impl FnOnce(Loaded, &Host, (&Prepared, Grant)) -> Result<(), String>,
 ) -> Result<(), String> {
     let home = startup::home()?;
-    crate::mind::begin(std::path::Path::new(&home));
+    startup::browsing(&home);
     let (files, vault) = startup::stores(&home);
     let store = Overlaid {
         store: &files,
@@ -202,10 +204,6 @@ fn opened<'a>(
         &mode,
     )?;
     warn(&[loaded.problems, laid, problems].concat());
-    parts
-        .hooks
-        .extend(builtin::background::hooks(None, &host.home));
-    parts.agent_options.push(builtin::background::option());
     let configured =
         builtin::store::configured_for(crate::app::machine::personal(), &host.home, given.to_vec());
     parts.hooks.push(configured);

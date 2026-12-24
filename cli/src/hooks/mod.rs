@@ -15,4 +15,4 @@ pub mod system;
 pub mod widened;
 
 pub use compaction::hooks as compaction;
-pub use prompted::{backgrounded, prompted};
+pub use prompted::prompted;

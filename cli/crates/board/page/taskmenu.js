@@ -15,10 +15,6 @@ export async function startTask(id) {
   await attempt(() => api("POST", `/api/cards/${id}/start`));
 }
 
-function copyCommand(id) {
-  navigator.clipboard?.writeText(`cd '${cardOf(id).worktree}' && ${brand.name}`).then(() => toast(t("Command copied")));
-}
-
 export async function done(id) {
   const wanted = moving(cardOf(id), "done");
   if (wanted) await attempt(() => api("POST", `/api/cards/${id}/move`, wanted));
@@ -36,7 +32,6 @@ export function taskActions(id, start = () => startTask(id)) {
   const reach = [];
   if (card.link) reach.push({ label: t("Open issue"), note: card.key, icon: "external", run: () => window.open(card.link, "_blank") });
   if (card.pull) reach.push({ label: t("Pull request #{}", card.pull.number), note: pullTitle(card.pull), icon: card.pull.state === "MERGED" ? "merged" : "pull", run: () => window.open(card.pull.url, "_blank") });
-  if (card.worktree) reach.push({ label: t("Copy terminal command"), note: t("Open this worktree in a terminal"), icon: "terminal", run: () => copyCommand(id) });
   const act = [];
   if (drive && card.column === "backlog" && card.state !== "running" && card.project) act.push({ label: t("Start planning"), icon: "play", run: start });
   if (drive && !made(card) && card.worktree && hasRepos(card) && !card.pull && !agentBusy(card)) act.push({ label: t("Open pull request"), note: t("Push the branch"), icon: "pull", run: () => openPull(id) });

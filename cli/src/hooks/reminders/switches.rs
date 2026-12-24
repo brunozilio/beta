@@ -2,7 +2,7 @@ use json::Value;
 
 pub const REMINDERS: &str = "reminders";
 
-pub const NAMES: [&str; 21] = [
+pub const NAMES: [&str; 20] = [
     "background",
     "context",
     "discovery",
@@ -18,7 +18,6 @@ pub const NAMES: [&str; 21] = [
     "worktree",
     "monitor",
     "diagnostics",
-    "touches",
     "meter",
     "shell",
     "cron",

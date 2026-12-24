@@ -17,7 +17,7 @@ use remote::daemon::Web;
 use remote::{audit, files, journal, people};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use web::{Door, Provisioned, Reached, Site, Terminals};
+use web::{Door, Provisioned, Site};
 
 const KEPT: &str = "web.json";
 const PROJECTS: &str = "projects";
@@ -67,7 +67,6 @@ struct Running {
     url: String,
 }
 
-pub type Given = (String, Vec<(String, String)>);
 type SignedOn = Arc<dyn access::SignOn>;
 
 pub struct Served {
@@ -102,7 +101,7 @@ impl Served {
 
     pub fn begin(&self) {
         if remembered(&self.home)
-            && let Err(problem) = self.start(None)
+            && let Err(problem) = self.start()
         {
             journal::note(&self.home, &problem);
         }
@@ -128,23 +127,14 @@ impl Served {
     }
 
     fn workspace(&self, user: &Value) -> Result<String, String> {
-        match settings(user).team.folders.into_iter().next() {
+        match settings(user).folders.into_iter().next() {
             Some(first) => Ok(first),
             None => projects(&self.home, variable("HOME")),
         }
     }
 
-    fn terminals(&self, root: String) -> Terminals {
-        let home = self.home.clone();
-        Terminals::new(Arc::new(move |person: &Principal| {
-            let socket = remote::seated(&home, person)?;
-            let root = root.clone();
-            Ok(Reached { root, socket })
-        }))
-    }
-
-    fn boarded(&self, (workspace, environment): Given) -> Option<Arc<Board>> {
-        let board = opened(&self.home, &workspace, environment);
+    fn boarded(&self, workspace: &str) -> Option<Arc<Board>> {
+        let board = opened(&self.home, workspace, launcher::inherited());
         let noted = |problem: String| journal::note(&self.home, &problem);
         board.map_err(noted).ok()
     }
@@ -163,13 +153,6 @@ impl Served {
         board.map_or(0, |board| board.working())
     }
 
-    pub fn open_in(&self, given: Option<Given>) -> Result<String, String> {
-        let url = self.start(given)?;
-        remember(&self.home, true)?;
-        let code = self.door.code(Principal::owner())?;
-        Ok(format!("{url}/#code={code}"))
-    }
-
     fn noted(&self) -> web::Noted {
         let home = self.home.clone();
         Box::new(move |who: Option<&Principal>, what: &str| match who {
@@ -182,7 +165,7 @@ impl Served {
         })
     }
 
-    fn start(&self, given: Option<Given>) -> Result<String, String> {
+    fn start(&self) -> Result<String, String> {
         let mut running = self.running();
         if let Some(running) = running.as_ref() {
             return Ok(running.url.clone());
@@ -191,15 +174,16 @@ impl Served {
         let (store, _) = crate::app::machine::stores(&home);
         crate::app::machine::speak(&store);
         let user = store.config()?.unwrap_or(Value::Null);
-        let Settings { address, url, team } = settings(&user);
+        let Settings {
+            address,
+            url,
+            private,
+            ..
+        } = settings(&user);
         let sign_on = self.sign_on(&user, url.as_deref())?;
-        let given = match given {
-            Some(given) => given,
-            None => (self.workspace(&user)?, launcher::inherited()),
-        };
-        let root = given.0.clone();
+        let workspace = self.workspace(&user)?;
         let provisioned = self.provisioned(&user)?;
-        let board = self.boarded(given);
+        let board = self.boarded(&workspace);
         let reached = board
             .as_ref()
             .map(|board| (Arc::clone(board), self.browsers(board, url.is_some())));
@@ -216,11 +200,10 @@ impl Served {
             noted: self.noted(),
             board: shown,
             people: Some(Arc::new(Roll::at(&self.home))),
-            terminals: Some(self.terminals(root)),
             browsers,
             documents: Some(Arc::new(Documents)),
             calls: web::Calls::default(),
-            private: team.private,
+            private,
         });
         let server = match server {
             Ok(server) => server,
@@ -244,7 +227,10 @@ impl Served {
 
 impl Web for Served {
     fn open(&self) -> Result<String, String> {
-        self.open_in(None)
+        let url = self.start()?;
+        remember(&self.home, true)?;
+        let code = self.door.code(Principal::owner())?;
+        Ok(format!("{url}/#code={code}"))
     }
 
     fn close(&self) {
@@ -258,12 +244,9 @@ impl Web for Served {
         }
     }
 
-    fn updates(&self, step: &str, sessions: usize) -> String {
+    fn updates(&self, step: &str, others: usize) -> String {
         let board = self.running().as_ref().and_then(|each| each.board.clone());
-        board.map_or_else(
-            || sessions.to_string(),
-            |board| board.updates(step, sessions),
-        )
+        board.map_or_else(|| others.to_string(), |board| board.updates(step, others))
     }
 
     fn running(&self) -> Option<String> {

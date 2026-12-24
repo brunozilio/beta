@@ -1,7 +1,6 @@
 use json::Value;
 
 pub const SCOPES: [&str; 6] = ["see", "work", "approve", "accounts", "browser", "manage"];
-pub const TERMINAL: &str = "terminal";
 pub const STAYS: &str = "offline_access";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,9 +18,6 @@ fn text(value: &Value, name: &str) -> Option<String> {
 }
 
 pub fn scoped(given: &str) -> Vec<String> {
-    if given == TERMINAL {
-        return vec![TERMINAL.to_string()];
-    }
     let known = SCOPES
         .into_iter()
         .filter(|scope| given.split(' ').any(|each| each == *scope));

@@ -1,7 +1,7 @@
-use super::clients::{Client, found, here, place};
+use super::clients::{Client, found, place};
 use super::form::field;
 use crate::door::token;
-use crate::links::{Link, SCOPES, TERMINAL, scoped};
+use crate::links::{Link, SCOPES, scoped};
 use crate::site::{Site, entry, object, refuse, reply};
 use access::{Permission, Principal};
 use httpd::{Request, Responder};
@@ -70,9 +70,6 @@ impl Site {
             return Err("this server has only its own MCP".to_string());
         }
         let wanted = scoped(&given("scope"));
-        if wanted == [TERMINAL] && !here(&redirect) {
-            return Err("a terminal connects from the computer it runs on".to_string());
-        }
         let scopes = match wanted.is_empty() {
             true => SCOPES.map(str::to_string).to_vec(),
             false => wanted,
@@ -99,9 +96,10 @@ impl Site {
             Err(why) => return refuse(responder, 400, &why),
         };
         let alone = self.private && !person.may(Permission::Manage);
-        let whole = asking.scopes == [TERMINAL];
-        let board = self.board.as_ref().filter(|_| !whole);
-        let squads = board.map(|board| board.squads(&person, alone));
+        let squads = self
+            .board
+            .as_ref()
+            .map(|board| board.squads(&person, alone));
         let scopes = asking.scopes.iter().filter(|scope| allowed(&person, scope));
         let cancelled = going(&asking, &self.origin(request), ("error", "access_denied"));
         let told = object(vec![
@@ -152,8 +150,7 @@ impl Site {
         let Some(code) = code else {
             return refuse(responder, 401, "enter first");
         };
-        let whole = asking.scopes == [TERMINAL];
-        (self.noted)(Some(&person), if whole { "connect" } else { "mcp connect" });
+        (self.noted)(Some(&person), "mcp connect");
         let to = going(&asking, &self.origin(request), ("code", &code));
         reply(responder, 200, &[], &object(vec![("to", text(&to))]))
     }

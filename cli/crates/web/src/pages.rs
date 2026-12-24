@@ -14,7 +14,7 @@ pub fn page(path: &str) -> Option<Page> {
         });
     }
     let (kind, text) = match path {
-        "/" | "/own/connect" | "/own/authorize" => (
+        "/" | "/own/authorize" => (
             "text/html; charset=utf-8",
             include_str!("../page/index.html"),
         ),
@@ -30,7 +30,6 @@ pub fn page(path: &str) -> Option<Page> {
         "/own/language.js" => (SCRIPT, include_str!("../page/language.js")),
         "/own/back.js" => (SCRIPT, include_str!("../page/back.js")),
         "/own/authorize.js" => (SCRIPT, include_str!("../page/authorize.js")),
-        "/own/connect.js" => (SCRIPT, include_str!("../page/connect.js")),
         "/own/dom.js" => (SCRIPT, include_str!("../page/dom.js")),
         "/own/kept.js" => (SCRIPT, include_str!("../page/kept.js")),
         "/own/place.js" => (SCRIPT, include_str!("../page/place.js")),

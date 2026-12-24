@@ -96,7 +96,6 @@ fn site_with(url: Option<&str>, door: Door) -> Server {
         noted: Box::new(|_, _| {}),
         board: None,
         people: Some(Arc::new(Spoken::default())),
-        terminals: None,
     });
     server.unwrap()
 }

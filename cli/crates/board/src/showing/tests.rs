@@ -117,14 +117,14 @@ fn a_choice_the_board_wrote_for_the_person_is_translated() {
 fn a_printed_table_keeps_its_columns_and_a_form_the_values_it_sends_back() {
     let table = item(r#"{"kind":"console","text":"Back    one\nname    Back"}"#);
     assert_eq!(text(&table, "text"), "Voltar  one\nname    Voltar");
-    let form = r#"{"kind":"dialog","dialog":{"kind":"form","title":"Back","steps":[{"header":"Name","choices":["Yes","other"]}]}}"#;
+    let form = r#"{"kind":"dialog","dialog":{"kind":"form","title":"Back","steps":[{"header":"Name","choices":["Cancel","other"]}]}}"#;
     let form = item(form);
     let form = form.get("dialog").unwrap();
     assert_eq!(text(form, "title"), "Voltar");
     let step = &list(form, "steps")[0];
     assert_eq!(text(step, "header"), "Nome");
-    assert_eq!(step.get("choices"), Some(&parsed(r#"["Yes","other"]"#)));
-    assert_eq!(step.get("shown"), Some(&parsed(r#"["Sim","other"]"#)));
+    assert_eq!(step.get("choices"), Some(&parsed(r#"["Cancel","other"]"#)));
+    assert_eq!(step.get("shown"), Some(&parsed(r#"["Cancelar","other"]"#)));
 }
 
 #[test]

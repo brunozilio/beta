@@ -144,7 +144,7 @@ pub use acts::Noted;
 pub use board::{Asked, Board, Reply};
 pub use catalog::Group;
 pub use company::Company;
-pub use lending::{kept_for, lends};
+pub use lending::kept_for;
 pub use offering::Scope;
 pub use opening::Opening;
 pub use people::Person;

@@ -475,7 +475,7 @@ told() {
     entrance "$1"
   fi
   say ""
-  say "Connect your AI:  sudo -iu $1 $name, and then /provider"
+  say "Connect your AI:  on that page, in Accounts"
   say "Connect GitHub:   sudo -iu $1 gh auth login"
   say "Later: $name cloud update, start, stop, status, password or uninstall."
 }

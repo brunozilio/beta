@@ -1,6 +1,6 @@
 # github-copilot
 
-The GitHub Copilot AI provider for the [terminal agent](../../../../../cli/README.md). It comes with the program, which offers the models of your Copilot subscription (Claude, GPT, Gemini and the others your plan's picker lists), signed in with your GitHub account, with the plan's premium request quota.
+The GitHub Copilot AI provider for the [agent](../../../../../cli/README.md). It comes with the program, which offers the models of your Copilot subscription (Claude, GPT, Gemini and the others your plan's picker lists), signed in with your GitHub account, with the plan's premium request quota.
 
 ## Use
 

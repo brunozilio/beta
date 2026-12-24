@@ -32,7 +32,6 @@ Cloning…	Clonando…
 Close	Cerrar
 Close the console	Cerrar la consola
 Code	Código
-Command copied	Comando copiado
 Commands	Comandos
 Comments ({})	Comentarios ({})
 Connect	Conectar
@@ -42,7 +41,6 @@ Containers could not be read	No se pudieron leer los contenedores
 Context	Contexto
 Copied	Copiado
 Copy	Copiar
-Copy terminal command	Copiar comando de terminal
 CPU	CPU
 Create {}?	¿Crear {}?
 Current folder	Carpeta actual
@@ -150,7 +148,6 @@ Open plan	Abrir el plan
 Open pull request	Abrir pull request
 Open the extensions page	Abre la página de extensiones
 Open the sign-in page	Abrir la página de acceso
-Open this worktree in a terminal	Abre este worktree en una terminal
 Optional	Opcional
 Other	Otro
 Plan	Plan
@@ -1062,7 +1059,7 @@ Untitled	Sin título
 Deleted tasks	Tareas eliminadas
 Their sessions are kept, their names are not	Sus sesiones se conservan, sus nombres no
 Outside a task	Fuera de una tarea
-The settings, the terminal and other sessions	Los ajustes, la terminal y otras sesiones
+The settings and other sessions	Los ajustes y otras sesiones
 Show more	Mostrar más
 Whose account was used: recorded since {}	De quién es la cuenta usada: registrado desde {}
 Whose account was used: not recorded	De quién es la cuenta usada: sin registrar

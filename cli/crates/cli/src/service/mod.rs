@@ -25,7 +25,7 @@ pub enum Asked {
 
 fn help() -> String {
     tr!(
-        "{0} daemon status shows the program that runs the sessions, the watches and the web page in the background; {0} daemon stop ends it and the sessions it started; {0} daemon restart starts it again and keeps the sessions; {0} daemon logs shows its last lines.",
+        "{0} daemon status shows the program that runs the web page and the watches in the background; {0} daemon stop ends it; {0} daemon restart starts it again; {0} daemon logs shows its last lines.",
         sys::brand::name()
     )
 }
@@ -56,7 +56,7 @@ pub fn asked(args: &[String]) -> Result<Option<Asked>, String> {
 pub fn run(asked: &Asked) -> Result<(), String> {
     let home = crate::app::startup::home()?;
     if *asked == Asked::Run {
-        return crate::app::phone::daemon(&home, false);
+        return crate::app::serving::daemon(&home, false);
     }
     let said = told(*asked, Path::new(&home))?;
     let _ = writeln!(std::io::stdout(), "{said}");
@@ -106,10 +106,6 @@ fn now() -> u64 {
 
 fn shown(overview: &Overview, now: u64) -> String {
     let minutes = now.saturating_sub(overview.started) / MINUTE;
-    let phone = match overview.phone {
-        0 => tr!("closed").to_string(),
-        port => port.to_string(),
-    };
     let web = match overview.web.as_str() {
         "" => tr!("off"),
         address => address,
@@ -125,10 +121,9 @@ fn shown(overview: &Overview, now: u64) -> String {
             overview.pid
         ),
         tr!("Running for: {}h {}min", minutes / 60, minutes % 60),
-        tr!("Open sessions: {}", overview.sessions),
-        tr!("Port for phones: {}", phone),
-        tr!("Web page: {}", pages),
-        tr!("Sessions on the web: {}", web),
+        tr!("Work under way: {}", overview.working),
+        tr!("Web page: {}", web),
+        tr!("Pages of plugins: {}", pages),
     ]
     .join("\n")
 }

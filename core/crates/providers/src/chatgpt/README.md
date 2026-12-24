@@ -1,6 +1,6 @@
 # chatgpt
 
-The ChatGPT AI provider for the [terminal agent](../../../../../cli/README.md). It comes with the program, which offers OpenAI's models, either through your ChatGPT plan (signed in with the browser, with the plan's usage) or through an OpenAI API key.
+The ChatGPT AI provider for the [agent](../../../../../cli/README.md). It comes with the program, which offers OpenAI's models, either through your ChatGPT plan (signed in with the browser, with the plan's usage) or through an OpenAI API key.
 
 ## Use
 

@@ -2,8 +2,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const INTERFACE: [&str; 5] = [
-    "crates/ui/src",
+const INTERFACE: [&str; 4] = [
     "crates/commands/src",
     "crates/cli/src",
     "crates/web/src",
@@ -518,14 +517,11 @@ fn texts_are_read_from_the_call_as_the_compiler_reads_them() {
     assert_eq!(literal("name)"), None);
 }
 
-const SPOKEN_HERE: [&str; 38] = [
+const SPOKEN_HERE: [&str; 35] = [
     "src/hooks/guardrails",
     "src/hooks/isolated.rs",
     "src/hooks/limit.rs",
     "src/veil/outbound.rs",
-    "src/background/launch.rs",
-    "src/background/relay.rs",
-    "src/background/task.rs",
     "src/mail/send.rs",
     "src/mail/mod.rs",
     "src/tools/advisor.rs",

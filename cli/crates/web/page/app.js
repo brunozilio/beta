@@ -3,9 +3,8 @@ import { watchFocus } from "./focus.js";
 import { endedNote } from "./kept.js";
 import { settle, speaking, wanted } from "./language.js";
 import { recognized } from "./passkey.js";
-import { enterBoard, keepPlace } from "./place.js";
+import { NEXT, enterBoard, keepPlace, remember } from "./place.js";
 import { asksAccess, permitting } from "./authorize.js";
-import { NEXT, approving, asked, remember } from "./connect.js";
 
 const root = document.getElementById("app");
 
@@ -24,13 +23,12 @@ async function begin(step = entering) {
   const brand = me.brand.charAt(0).toUpperCase() + me.brand.slice(1);
   document.documentElement.lang = me.language;
   document.title = brand;
-  remember();
+  if (asksAccess(location.pathname)) remember();
   if (me.name === null) step({ ...me, brand });
   else if (asksAccess(location.pathname)) {
     sessionStorage.removeItem(NEXT);
     permitting({ ...me, brand }, () => begin());
-  } else if (asked()) approving({ ...me, brand }, () => begin());
-  else if (me.board) enterBoard();
+  } else if (me.board) enterBoard();
   else opening(me);
 }
 
