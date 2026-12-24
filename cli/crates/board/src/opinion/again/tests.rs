@@ -44,8 +44,8 @@ fn waiting(tries: usize) -> Card {
 }
 
 #[test]
-fn each_try_waits_longer_than_the_one_before_and_the_last_schedules_nothing() {
-    for (tries, wait) in WAITS.iter().enumerate() {
+fn the_tries_wait_two_five_and_ten_minutes_and_the_last_schedules_nothing() {
+    for (tries, wait) in [120_000, 300_000, 600_000].into_iter().enumerate() {
         let mut card = card("");
         let before = now();
         missed(&mut card, &reading(true, tries), &busy(true));
@@ -55,7 +55,7 @@ fn each_try_waits_longer_than_the_one_before_and_the_last_schedules_nothing() {
         assert_eq!(whole(&again, TRIES), Some(tries as i64 + 1));
     }
     let mut card = card("");
-    missed(&mut card, &reading(true, WAITS.len()), &busy(true));
+    missed(&mut card, &reading(true, 3), &busy(true));
     assert_eq!((state(&card), again(&card)), ("failed", None));
 }
 
