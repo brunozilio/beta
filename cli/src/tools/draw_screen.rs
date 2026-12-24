@@ -114,7 +114,8 @@ impl Tool for DrawScreen {
                 multi: false,
             })
             .collect();
-        let answers = ctx.front.ask(&questions).unwrap_or_default();
+        let answers = ctx.front.ask_from(self.name(), &questions);
+        let answers = answers.unwrap_or_default();
         told(&drawing.decisions, &answers)
     }
 }

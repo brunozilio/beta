@@ -89,6 +89,10 @@ impl Front for Inner<'_> {
         self.outer.ask(questions)
     }
 
+    fn ask_from(&self, tool: &str, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+        self.outer.ask_from(tool, questions)
+    }
+
     fn cancelled(&self) -> bool {
         self.outer.cancelled() || self.outer.stopped(self.id)
     }

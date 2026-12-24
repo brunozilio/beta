@@ -13,6 +13,7 @@ fn only_what_is_open_is_asked_and_every_pick_comes_back_by_name() {
     let rig = Rig::new().person_answers(answers(&[&["By day"]]));
     let out = DrawScreen.run(&rig.ctx(), &args(INPUT)).unwrap();
     assert!(out.starts_with("The person picked:\nFilter: Tabs\nList: By day\n\nWrite the plan"));
+    assert_eq!(*rig.front.askers.lock().unwrap(), ["DrawScreen"]);
     let asked = rig.front.questions.lock().unwrap();
     assert_eq!(asked.len(), 1);
     assert_eq!(asked[0].0, "List");

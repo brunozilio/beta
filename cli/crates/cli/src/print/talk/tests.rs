@@ -1,9 +1,11 @@
-use super::{Said, approve, ask};
+use super::{Said, approve};
+use crate::print::args::Format;
+use crate::print::front::Printer;
 use crate::print::inbox::Inbox;
 use builtin::tools::review::{BYPASS, MANUAL, PLAN};
 use json::Value;
 use sdk::front::Request;
-use sdk::{Answer, Question};
+use sdk::{Answer, Front, Question};
 use std::sync::Mutex;
 
 #[derive(Default)]
@@ -27,6 +29,43 @@ impl Said for Heard {
 
     fn remember(&self, tool: &str) {
         self.moved.lock().unwrap().push(format!("always {tool}"));
+    }
+}
+
+fn ask(heard: &Heard, inbox: &Inbox, questions: &[Question]) -> Option<Vec<Vec<String>>> {
+    super::ask(heard, inbox, (None, questions))
+}
+
+#[test]
+fn a_question_names_the_tool_that_signs_it_and_no_other() {
+    let inbox = Inbox::default();
+    inbox.take(r#"{"type":"answer","id":1,"answers":[["A"]]}"#);
+    inbox.take(r#"{"type":"answer","id":2,"answers":[["B"]]}"#);
+    let out = std::sync::Arc::new(Mutex::new(Vec::new()));
+    let printer = Printer::new(Shared(out.clone()), Format::Jsonl).talking(inbox);
+    assert_eq!(printer.ask(&[]), Some(vec![vec!["A".to_string()]]));
+    let picks = printer.ask_from("DrawScreen", &[]);
+    assert_eq!(picks, Some(vec![vec!["B".to_string()]]));
+    let told = String::from_utf8(out.lock().unwrap().clone()).unwrap();
+    let lines: Vec<&str> = told.lines().collect();
+    assert_eq!(
+        lines,
+        [
+            r#"{"type":"question","id":1,"tool":null,"questions":[]}"#,
+            r#"{"type":"question","id":2,"tool":"DrawScreen","questions":[]}"#,
+        ]
+    );
+}
+
+struct Shared(std::sync::Arc<Mutex<Vec<u8>>>);
+
+impl std::io::Write for Shared {
+    fn write(&mut self, piece: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().write(piece)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
     }
 }
 
