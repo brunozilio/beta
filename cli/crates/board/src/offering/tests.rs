@@ -48,3 +48,28 @@ fn a_task_is_told_briefly_with_what_it_waits_for() {
     let page = shapes::page(vec![figure(1), figure(2)], (0, 1));
     assert_eq!(whole(&page, "next"), Some(1));
 }
+
+#[test]
+fn a_task_reviewed_many_times_still_tells_the_end_of_its_conversation() {
+    let words = "w".repeat(900);
+    let thread = |at: usize, resolved: &str| {
+        format!(
+            r#"{{"id":"t{at}","path":"a.rs","line":{at},"code":"x","comments":[{{"text":"{words}"}}],"resolved":{resolved}}}"#
+        )
+    };
+    let done = (0..80).map(|at| thread(at, r#"{"at":1}"#));
+    let threads: Vec<String> = done.chain([thread(80, "null")]).collect();
+    let card = read(&format!(
+        r#"{{"id":"c1","column":"review","threads":[{}],"items":[{{"kind":"result","text":"the end"}}]}}"#,
+        threads.join(",")
+    ));
+    let told = cut(shapes::whole(&card, (None, 1)));
+    assert_eq!(text(&list(&told, "conversation")[0], "text"), "the end");
+    let told = list(&told, "threads");
+    assert_eq!(told.len(), 81);
+    assert_eq!(
+        told[0].to_json(),
+        r#"{"id":"t0","path":"a.rs","line":0,"resolved":true}"#
+    );
+    assert_eq!(text(&list(&told[80], "comments")[0], "text"), words);
+}
