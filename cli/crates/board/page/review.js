@@ -334,8 +334,8 @@ export function mountReview(root, id, pane, tools) {
       reader: keptReader(offeredTo(card, view)),
       again: card.opinion?.state === "failed" ? againWith(card, view) : "",
       drive: Boolean(mayOn(current()).drive),
-      busy: Boolean(busy),
-      onAsk: (model) => act("opinion", () => api("POST", `/api/cards/${id}/opinion`, { model }), () => ""),
+      busy: Boolean(busy || view.asked),
+      onAsk: (model) => act("opinion", () => pane.ask(model), () => ""),
       onStop: () => act("opinion", () => api("DELETE", `/api/cards/${id}/opinion`), () => ""),
       pick: readerButton,
     });

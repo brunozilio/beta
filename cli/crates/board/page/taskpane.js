@@ -5,6 +5,7 @@ import { docOf } from "./diffs.js";
 import { holdDock, roomOf } from "./dockroom.js";
 import { toggleMenu } from "./menu.js";
 import { createModes } from "./modes.js";
+import { askedOnce } from "./opinion.js";
 import { createReading } from "./reading.js";
 import { createStageModels } from "./stagemodels.js";
 import { createStages, leadsToReview } from "./stagenav.js";
@@ -84,6 +85,7 @@ export function mountTask(main, { id }) {
     return {
       reading,
       stages: stages.paint,
+      ask: readAgain,
       look: (next) => lookAt(next),
       stage: (wanted) => wanted === "review" && ready() && lookAt("review"),
       side: (side) => (held.side = side),
@@ -154,13 +156,11 @@ export function mountTask(main, { id }) {
   }
 
   async function readAgain(model) {
-    doc.asked = true;
-    stages.paint();
-    const done = await attempt(() => api("POST", `/api/cards/${id}/opinion`, { model }));
-    doc.asked = false;
+    const paint = () => (stages.paint(), render());
+    const done = await askedOnce(doc, paint, () => attempt(() => api("POST", `/api/cards/${id}/opinion`, { model })));
     if (done && card(id)) Object.assign(card(id), done);
-    render();
-    stages.paint();
+    paint();
+    return done;
   }
 
   function overlay(edge) {

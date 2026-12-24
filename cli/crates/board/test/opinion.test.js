@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fakeDom } from "./fakedom.js";
-import { againWith, keepAgain, offeredTo, opinionView, outdated, readerOf, readerPick, waitingOf } from "../page/opinion.js";
+import { againWith, askedOnce, keepAgain, offeredTo, opinionView, outdated, readerOf, readerPick, waitingOf } from "../page/opinion.js";
 import { named } from "../page/brand.js";
 
 const finding = (more = {}) => ({ id: "f1", state: "open", title: "Two at once", detail: "Read before the lock", path: "a.ts", side: "new", line: 15, gone: false, ...more });
@@ -137,6 +137,24 @@ test("a review model the server no longer takes is neither tried again nor offer
       assert.deepEqual(offeredTo(card, doc), doc.readers);
     }
   }
+});
+
+test("a reading asked from one button holds the other until it is answered, refused or not", async () => {
+  const doc = {};
+  const heard = [];
+  const answers = [];
+  const ask = (name) => askedOnce(doc, () => heard.push(`${name} painted ${doc.asked}`), () => (heard.push(name), new Promise((...ends) => answers.push(ends))));
+  const step = ask("step");
+  assert.equal(await ask("column"), null);
+  assert.deepEqual(heard, ["step painted true", "step"]);
+  answers[0][0]("read");
+  assert.equal(await step, "read");
+  const column = ask("column");
+  assert.equal(await ask("step"), null);
+  answers[1][1](new Error("refused"));
+  await assert.rejects(column, /refused/);
+  assert.equal(doc.asked, false);
+  assert.deepEqual(heard.slice(2), ["column painted true", "column"]);
 });
 
 test("when the model that failed may not read again, another is asked by name and never as another try", () => {

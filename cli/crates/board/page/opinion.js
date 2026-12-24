@@ -40,6 +40,17 @@ export function againWith(card, doc) {
   return doc.readers.includes(opinion.model) ? opinion.model : "";
 }
 
+export async function askedOnce(doc, paint, work) {
+  if (doc.asked) return null;
+  doc.asked = true;
+  paint();
+  try {
+    return await work();
+  } finally {
+    doc.asked = false;
+  }
+}
+
 export function offeredTo(card, doc) {
   const reviewer = card.opinion?.state === "failed" ? reviewerOf(card) : "";
   return reviewer && !doc.readers.includes(reviewer) ? [...doc.readers, reviewer] : doc.readers;
