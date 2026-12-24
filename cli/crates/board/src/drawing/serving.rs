@@ -1,5 +1,5 @@
 use super::keeping::{belongs, kept};
-use super::{Picked, answers, asking, latest, numbered, on, pick};
+use super::{FILE, Picked, answers, asking, latest, numbered, on, pick};
 use crate::board::Board;
 use crate::card::Card;
 use crate::people::Person;
@@ -12,6 +12,16 @@ use access::Role;
 use json::Value;
 
 const GONE: &str = "that drawing was already replaced or its plan is being built";
+
+fn in_front(card: &Card, item: &Value) -> bool {
+    let waits = |ask: &&Value| {
+        text(ask, "kind") == "ask"
+            && text(ask, "status") == "pending"
+            && text(ask, "ask") != "review"
+    };
+    let front = card.items().iter().rev().find(waits);
+    front.is_some_and(|ask| text(ask, FILE) == text(item, "id"))
+}
 
 impl Board {
     pub(crate) fn drawing_call(&self, call: &Call, card: &Card) -> Told {
@@ -86,7 +96,7 @@ impl Board {
         let Some(item) = latest(card).filter(|_| !words.is_empty()) else {
             return false;
         };
-        if asking(card, item).is_none() || self.replies(call, (card, item), words).is_err() {
+        if !in_front(card, item) || self.replies(call, (card, item), words).is_err() {
             return false;
         }
         let mut said = crate::card::spoken("user", words);

@@ -1,6 +1,6 @@
 use super::{
-    Bench, admin, approver, asking, bench, call, call_of_nobody, operator, person, restarted,
-    until, waited,
+    Bench, admin, approver, asking, bench, call, call_of_nobody, kinds, operator, person,
+    restarted, until, waited,
 };
 use crate::Board;
 use crate::value::{list, text};
@@ -115,6 +115,94 @@ fn another_idea_typed_goes_to_the_agent_with_what_was_picked_and_frees_the_plan(
     assert_eq!(picks(&card), "[1,null]");
     let accepted = call(&board, &admin(), (&accept, r#"{"choice":"accept"}"#));
     assert_eq!(accepted.0, 200);
+    board.stop();
+}
+
+fn asked(card: &Value, number: i64) -> Option<Value> {
+    let mut items = list(card, "items").iter();
+    let found = items.find(|item| {
+        text(item, "ask") == "question" && crate::value::whole(item, "asked") == Some(number)
+    });
+    found.cloned()
+}
+
+fn twofold(board: &Board) -> String {
+    let id = asking(board, "sketch twofold");
+    until(board, &id, |card| asked(card, 6).is_some());
+    id
+}
+
+fn status(board: &Board, id: &str, number: i64) -> String {
+    let ask = asked(&board.flow.card(id).unwrap().0, number).unwrap();
+    text(&ask, "status").to_string()
+}
+
+#[test]
+fn a_question_asked_beside_a_drawing_stays_apart_and_each_answer_reaches_its_own() {
+    let Bench { folder, board } = bench("twofold");
+    let id = twofold(&board);
+    let card = board.flow.card(&id).unwrap().0;
+    let held = |number: i64| text(&asked(&card, number).unwrap(), "drawing").to_string();
+    assert_eq!(held(5), text(&drawn(&card), "id"));
+    assert_eq!(held(6), "");
+    assert_eq!(picking(&board, &id, (0, 1)).0, 200);
+    assert_eq!(picking(&board, &id, (1, 0)).0, 200);
+    waited(|| {
+        folder
+            .read("log")
+            .contains(r#""answers":[["By day"],["Tabs"]]"#)
+    });
+    assert_eq!(status(&board, &id, 5), "answered");
+    assert_eq!(status(&board, &id, 6), "pending");
+    let route = format!("POST /api/cards/{id}/answer");
+    let body = r#"{"asked":6,"answers":[["blue"]]}"#;
+    assert_eq!(call_of_nobody(&board, &approver(), (&route, body)).0, 200);
+    waited(|| folder.read("log").contains(r#""answers":[["blue"]]"#));
+    assert_eq!(status(&board, &id, 6), "answered");
+    board.stop();
+}
+
+#[test]
+fn words_typed_with_another_question_in_front_are_not_an_idea_for_the_drawing() {
+    let Bench { folder, board } = bench("in-front");
+    let id = twofold(&board);
+    let say = format!("POST /api/cards/{id}/message");
+    let early = r#"{"text":"hold the thought"}"#;
+    assert_eq!(call_of_nobody(&board, &operator(), (&say, early)).0, 200);
+    waited(|| folder.read("log").contains("hold the thought"));
+    assert!(!folder.read("log").contains(r#""answers":"#));
+    let id = twofold(&board);
+    let say = format!("POST /api/cards/{id}/message");
+    let route = format!("POST /api/cards/{id}/answer");
+    let body = r#"{"asked":6,"answers":[["red"]]}"#;
+    assert_eq!(call_of_nobody(&board, &approver(), (&route, body)).0, 200);
+    let words = r#"{"text":"with photos"}"#;
+    assert_eq!(call_of_nobody(&board, &operator(), (&say, words)).0, 200);
+    waited(|| {
+        let log = folder.read("log");
+        log.contains(r#""answers":[["with photos"],[]]"#)
+    });
+    board.stop();
+}
+
+#[test]
+fn a_task_stuck_on_a_drawing_already_picked_is_let_go_by_a_restart() {
+    let Bench { folder, board } = bench("stuck");
+    let id = asking(&board, "sketch it");
+    let whole = |items: &mut Vec<Value>| {
+        let text = Value::Array(items.clone()).to_json();
+        let picked = crate::testing::parsed(&text.replace("[null,null]", "[1,0]"));
+        *items = picked.as_array().unwrap().to_vec();
+    };
+    board.flow.store.edit(&id, |card| card.items_with(whole));
+    assert_eq!(picks(&board.flow.card(&id).unwrap().0), "[1,0]");
+    let board = restarted(&folder, board);
+    assert!(board.flow.card(&id).unwrap().is("state", "failed"));
+    assert_eq!(status(&board, &id, 5), "expired");
+    let say = format!("POST /api/cards/{id}/message");
+    let words = r#"{"text":"go on"}"#;
+    assert_eq!(call_of_nobody(&board, &operator(), (&say, words)).0, 200);
+    until(&board, &id, |card| kinds(card).contains(&"result"));
     board.stop();
 }
 

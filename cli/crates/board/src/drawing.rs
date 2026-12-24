@@ -103,10 +103,28 @@ fn line(decision: &Value, pick: usize) -> String {
     format!("{}: {}", text(decision, "name"), named(decision, pick))
 }
 
-pub fn asked(items: &[Value]) -> Option<Value> {
-    let running = |item: &&Value| is(item) && text(item, "status") == "running";
-    let item = items.iter().rev().find(running)?;
-    item.get("id").cloned()
+fn decides(item: &Value, question: &Value) -> bool {
+    let choices = list(question, "choices").iter();
+    let labels: Vec<&str> = choices.map(|choice| text(choice, "label")).collect();
+    input(item, "decisions").iter().any(|decision| {
+        let options = list(decision, "options").iter().filter_map(Value::as_str);
+        text(decision, "name") == text(question, "header") && options.eq(labels.iter().copied())
+    })
+}
+
+pub fn asked(items: &[Value], questions: &[Value]) -> Option<Value> {
+    let taken = |item: &Value| {
+        let mut asks = items.iter().filter(|each| text(each, "kind") == "ask");
+        asks.any(|ask| text(ask, FILE) == text(item, "id"))
+    };
+    let own = |item: &&Value| {
+        is(item)
+            && text(item, "status") == "running"
+            && !questions.is_empty()
+            && questions.iter().all(|question| decides(item, question))
+            && !taken(item)
+    };
+    items.iter().rev().find(own)?.get("id").cloned()
 }
 
 fn asking<'a>(card: &'a Card, item: &Value) -> Option<&'a Value> {
@@ -116,7 +134,7 @@ fn asking<'a>(card: &'a Card, item: &Value) -> Option<&'a Value> {
 }
 
 pub fn rests(card: &Card) -> bool {
-    let waits = latest(card).is_some_and(|item| asking(card, item).is_some());
+    let waits = latest(card).is_some_and(|item| !complete(item) && asking(card, item).is_some());
     waits && card.is("state", "waiting")
 }
 
