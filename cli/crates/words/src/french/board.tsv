@@ -32,7 +32,6 @@ Cloning…	Clonage…
 Close	Fermer
 Close the console	Fermer la console
 Code	Code
-Command copied	Commande copiée
 Commands	Commandes
 Comments ({})	Commentaires ({})
 Connect	Connecter
@@ -42,15 +41,12 @@ Containers could not be read	Conteneurs illisibles
 Context	Contexte
 Copied	Copié
 Copy	Copier
-Copy terminal command	Copier la commande du terminal
 CPU	CPU
 Create {}?	Créer {} ?
 Current folder	Dossier actuel
 Delete task	Supprimer la tâche
-Delete “{}”? Unpushed work is lost.	Supprimer « {} » ? Le travail non poussé est perdu.
 Describe a task	Décrivez une tâche
 did not wait for the tasks	n’a pas attendu les tâches
-Discard unsaved changes?	Abandonner les modifications non enregistrées ?
 Disconnect	Déconnecter
 Disk	Disque
 Disk could not be read	Disque illisible
@@ -68,25 +64,22 @@ Esc	Échap
 Extra high	Très élevé
 Failed|state	Échec
 Fewer tasks	Moins de tâches
-From 3 to 5 am	De 3 h à 5 h
+From 3 to 5 am	Entre 3 h et 5 h
 In the queue	Dans la file
 In the queue, #{}	Dans la file, n° {}
 Memory|server	Mémoire
 Memory could not be read	Mémoire illisible
 More tasks	Plus de tâches
 No limit	Sans limite
-No tasks	Sans tâches
 of {}	sur {}
 of {} cores	sur {} cœurs
 Other services	Autres services
-Overnight	La nuit
 Processor	Processeur
 Processor could not be read	Processeur illisible
 Resume tasks by itself	Reprendre les tâches seul
 Resumed, working	Reprise, au travail
 Resumes at {}	Reprend à {}
 started an update	a lancé une mise à jour
-Tasks at the same time	Tâches en même temps
 The server has not come back yet.	Le serveur n’est pas encore revenu.
 Nothing can change until the update ends.	Rien ne peut changer avant la fin de la mise à jour.
 Update by itself	Mettre à jour tout seul
@@ -150,7 +143,6 @@ Open plan	Ouvrir le plan
 Open pull request	Ouvrir une pull request
 Open the extensions page	Ouvrez la page des extensions
 Open the sign-in page	Ouvrir la page de connexion
-Open this worktree in a terminal	Ouvre ce worktree dans un terminal
 Optional	Facultatif
 Other	Autre
 Plan	Plan
@@ -248,7 +240,6 @@ open|pull	ouverte
 {} now	{} maintenant
 {} repositories	{} dépôts
 {} repository	{} dépôt
-{} saved	{} enregistré
 {} tokens	{} tokens
 {} {} answered {}	{} {} a répondu {}
 {} · not answered	{} · sans réponse
@@ -421,13 +412,12 @@ Changes ready	Modifications prêtes
 Inbox	Boîte de réception
 Inbox, {} waiting	Boîte de réception, {} en attente
 Open task	Ouvrir la tâche
-Plan approved	Plan approuvé
-Plan settled	Plan traité
 Resize the inbox	Redimensionner la boîte de réception
 Retry	Réessayer
 Reviewed	Revu
-Running again	Relancé
 Snooze	Reporter
+{} snoozed|one	{} reporté
+{} snoozed	{} reportés
 Snoozed until {}	Reporté jusqu'à {}
 Unread	Non lu
 Paste the token	Collez le jeton
@@ -513,7 +503,6 @@ What should change, and why?	Que faut-il changer, et pourquoi ?
 {} passed	{} réussis
 {} s	{} s
 {}h {}m	{} h {} min
-Snoozed until tomorrow morning	Reporté à demain matin
 Resize the squads	Redimensionner les équipes
 Add person…	Ajouter une personne…
 People	Personnes
@@ -524,7 +513,6 @@ Name of the passkey	Nom de la passkey
 Passkey added	Passkey ajoutée
 Passkey removed	Passkey supprimée
 Your password	Votre mot de passe
-Delete “{}”? Its folders stay on disk.	Supprimer « {} » ? Ses dossiers restent sur le disque.
 {} deleted	{} supprimée
 Squad actions	Actions de la squad
 Delete squad	Supprimer la squad
@@ -571,7 +559,6 @@ Rotate	Renouveler
 Rotate token	Renouveler le jeton
 Scopes	Portées
 Set by {}	Défini par {}
-Set the address people open first: {} server url https://…	Définissez d'abord l'adresse que les gens ouvrent : {} server url https://…
 No server address	Serveur sans adresse
 Shown only now	Affiché seulement maintenant
 Test sign-in	Tester la connexion
@@ -617,6 +604,9 @@ Create {}	Créer {}
 Allow {}	Autoriser {}
 Approve the plan	Approuver le plan
 Answer a question	Répondre à une question
+Allow a command	Autoriser une commande
+Plan failed	Échec du plan
+Build failed	Échec de la construction
 Review the changes	Relire les modifications
 Review +{} −{}	Relire +{} −{}
 Paused|group	En pause
@@ -733,7 +723,6 @@ Nothing to solve	Rien à régler
 Nothing with these filters	Rien avec ces filtres
 Only me	Moi seulement
 Overview	Vue d'ensemble
-Passkey	Passkey
 Password	Mot de passe
 Password or passkey	Mot de passe ou passkey
 People with a passkey	Personnes avec une passkey
@@ -748,8 +737,6 @@ Sign in without a password	Connectez-vous sans mot de passe
 Sign-in|page	Connexion
 Test and save	Tester et enregistrer
 The Chrome extension has an update	L'extension Chrome a une mise à jour
-To think	Pour réfléchir
-To work	Pour travailler
 Turn off company sign-in	Désactiver la connexion d'entreprise
 Which service?	Quel service ?
 Who may use it	Qui peut l'utiliser
@@ -804,6 +791,9 @@ always accepts from now on	accepte toujours désormais
 removed an accept rule	a supprimé une règle d'acceptation
 connected GitHub	a connecté GitHub
 disconnected GitHub	a déconnecté GitHub
+changed the author of their commits	a changé l'auteur de ses commits
+Name on commits	Nom dans les commits
+Email on commits	E-mail dans les commits
 cloned a repository	a cloné un dépôt
 changed which issues come in	a changé les tickets importés
 synced the issues	a synchronisé les tickets
@@ -928,7 +918,6 @@ Steps	Étapes
 Show changes	Afficher les modifications
 Hide changes	Masquer les modifications
 Panel	Panneau
-Progress	Progression
 Asked for changes	A demandé des modifications
 Conflict	Conflit
 Conflict with {}	Conflit avec {}
@@ -945,8 +934,6 @@ the base	la base
 {} checks passed	{} checks réussis
 asked to fix the pull request	a demandé de corriger la pull request
 Answer the agent first	Répondez d'abord à l'agent
-Stop the agent and move the task?	Arrêter l'agent et déplacer la tâche ?
-Stop the agent and delete “{}”? Unpushed work is lost.	Arrêter l'agent et supprimer « {} » ? Le travail non poussé est perdu.
 Sign out of other devices	Se déconnecter des autres appareils
 Devices	Appareils
 Signed out of {} other device	Déconnecté de {} autre appareil
@@ -1025,7 +1012,6 @@ Reading failed	Lecture échouée
 Passed|tests	Réussis
 Failed|tests	Échoués
 Connected apps	Applications connectées
-Address	Adresse
 No app is connected yet	Aucune application connectée pour l’instant
 Your connected apps did not load	Vos applications connectées ne se sont pas chargées
 {} disconnected	{} déconnecté
@@ -1055,21 +1041,15 @@ Cost per day	Coût par jour
 Estimated cost over time	Coût estimé au fil du temps
 Tokens over time	Tokens au fil du temps
 Tasks that used most	Tâches les plus gourmandes
-{} call with no known price	{} appel sans prix connu
-{} calls with no known price	{} appels sans prix connu
+Squad {}	Squad {}
 Per task	Par tâche
 Untitled	Sans titre
 Deleted tasks	Tâches supprimées
 Their sessions are kept, their names are not	Leurs sessions sont conservées, leurs noms non
 Outside a task	Hors d'une tâche
-The settings, the terminal and other sessions	Les réglages, le terminal et d'autres sessions
+The settings and other sessions	Les réglages et d'autres sessions
 Show more	Afficher plus
-Whose account was used: recorded since {}	Propriétaire du compte utilisé : enregistré depuis le {}
-Whose account was used: not recorded	Propriétaire du compte utilisé : non enregistré
-Estimated at API prices, not what was billed	Estimé au prix de l'API, pas le montant facturé
 The oldest usage was not read	L'utilisation la plus ancienne n'a pas été lue
-{} task	{} tâche
-{} tasks	{} tâches
 Usage	Utilisation
 Estimated cost	Coût estimé
 No capture of this screen	Aucune capture de cet écran
@@ -1169,3 +1149,171 @@ Same as before	Comme avant
 {} working	{} en cours
 {} working|many	{} en cours
 {} yesterday	{} hier
+{} call with no known price	{} appel sans prix connu
+{} calls with no known price	{} appels sans prix connu
+Waiting for the queue	Attend la file
+#{} in the queue	N° {} dans la file
+Queue paused by the update	File en pause pour la mise à jour
+Queue paused	File en pause
+Waiting for room: {} of {} in use	Attend une place : {} sur {} prises
+{} now, back to {} once one finishes	{} maintenant, retour à {} dès qu'une finit
+{} now, back to {} once some finish	{} maintenant, retour à {} dès que certaines finissent
+Moved to the front of the queue	Passée en tête de file
+Taken out of the queue	Retirée de la file
+Take out of the queue	Retirer de la file
+Resume the queue	Reprendre la file
+Pause the queue	Mettre la file en pause
+Resume	Reprendre
+Running|queue	En marche
+Paused|queue	En pause
+The next one starts when there is room	La suivante démarre dès qu'une place se libère
+Paused by the update	En pause pour la mise à jour
+It resumes by itself after the update	Elle reprend seule après la mise à jour
+Move to front	Passer devant
+No tasks waiting	Aucune tâche en attente
+Queue|page	File
+State	État
+At the same time	En même temps
+Waiting|queue	En attente
+When nothing runs	Quand rien ne tourne
+{} task is running	{} tâche est en cours
+{} tasks are running	{} tâches sont en cours
+Nothing is running	Rien n'est en cours
+Nobody changes anything until then; the queue pauses.	Personne ne modifie rien d'ici là ; la file est en pause.
+Nobody changes anything while it updates.	Personne ne modifie rien pendant la mise à jour.
+Wait and update	Attendre et mettre à jour
+paused the queue	a mis la file en pause
+resumed the queue	a repris la file
+moved to the front of the queue	a fait passer en tête de file
+Only what already runs goes on	Seul ce qui tourne déjà continue
+Click again: loses {} line	Cliquez encore : {} ligne perdue
+Click again: loses {} lines	Cliquez encore : {} lignes perdues
+Click again: stops the agent, loses {} line	Cliquez encore : arrête l'agent, {} ligne perdue
+Click again: stops the agent, loses {} lines	Cliquez encore : arrête l'agent, {} lignes perdues
+Click again: stops the agent, deletes	Cliquez encore : arrête l'agent et supprime
+Click again: stops the agent	Cliquez encore : arrête l'agent
+Click again to delete	Cliquez encore pour supprimer
+Click again: its folders stay	Cliquez encore : les dossiers restent
+The agent is still working	L'agent travaille encore
+Stop and move	Arrêter et déplacer
+Put back	Remettre en file
+Agent stopped	Agent arrêté
+Esc again to leave the queue	Échap encore pour quitter la file
+Esc again to stop	Échap encore pour arrêter
+Write a name	Écrivez un nom
+Not saved	Non enregistré
+{} created	{} créé
+Creating…	Création…
+Create squad	Créer le squad
+For example: prices are always in cents	Par exemple : les prix sont toujours en centimes
+No connection.	Pas de connexion.
+What you see may be out of date.	Ce que vous voyez peut être obsolète.
+Try now	Réessayer maintenant
+Connected again	De nouveau connecté
+This task no longer exists	Cette tâche n'existe plus
+In an hour	Dans une heure
+This afternoon	Cet après-midi
+Tomorrow	Demain
+It is your turn	C'est à vous
+A task failed	Une tâche a échoué
+Task delivered	Tâche livrée
+On in this browser	Activée dans ce navigateur
+The browser will ask	Le navigateur va demander
+Blocked in the browser	Bloquée dans le navigateur
+This browser cannot notify	Ce navigateur ne peut pas notifier
+Send a test	Envoyer un test
+Turn on the notification or the sound	Activez la notification ou le son
+It is my turn	C'est à moi
+Plan, question, permission or review	Plan, question, autorisation ou revue
+A task fails	Une tâche échoue
+A task is delivered	Une tâche est livrée
+Browser notification	Notification du navigateur
+Sound	Son
+Count on the tab	Compteur sur l'onglet
+Alerts	Alertes
+Alert when	Alerter quand
+How	Comment
+Workers	Workers
+Central server	Serveur central
+No connection	Pas de connexion
+{} of {} tasks	{} tâches sur {}
+Full, waits in the queue	Complet, attend dans la file
+Free|worker	Libre
+Automatic	Automatique
+Where it runs	Où elle s'exécute
+Runs on: {}	S'exécute sur : {}
+Processor – {} cores	Processeur – {} cœurs
+Memory – {}	Mémoire – {}
+Processor: {}	Processeur : {}
+Connect worker	Connecter un worker
+Create an API key	Créer une clé d'API
+API keys	Clés d'API
+What it is for	À quoi elle sert
+Name of the key	Nom de la clé
+Create key	Créer la clé
+Copy it now; it is not shown again	Copiez-la maintenant ; elle ne sera plus affichée
+Copy the key	Copier la clé
+Created on {}	Créée le {}
+No API key yet	Aucune clé d'API pour l'instant
+Your API keys did not load	Vos clés d'API ne se sont pas chargées
+{} lost its connection	{} a perdu sa connexion
+Move to another worker now	Déplacer vers un autre worker maintenant
+Waiting for {}	En attente de {}
+the worker	le worker
+disconnected a worker	a déconnecté un worker
+created an API key	a créé une clé d'API
+deleted an API key	a supprimé une clé d'API
+Delete	Supprimer
+Delete {}	Supprimer {}
+Run it on the other computer	À exécuter sur l'autre ordinateur
+With no browser	Sans navigateur
+Needs Docker or Podman	Nécessite Docker ou Podman
+Connects workers and apps with no browser	Connecte workers et applications sans navigateur
+Moves by itself after 15 minutes	Se déplace seule après 15 minutes
+Tasks at the same time	Tâches en même temps
+Search settings	Rechercher un réglage
+AI models	Modèles d'IA
+Tools	Outils
+Resets {}|soon	Se renouvelle {}
+Needs the sandbox, which is off	Exige le bac à sable, désactivé
+Needs the sandbox, which is on	Exige le bac à sable, activé
+Sees	Voit
+The tabs it opens, signed in as you	Les onglets qu'il ouvre, avec votre session
+Never touches	Ne touche jamais
+Your other tabs	Vos autres onglets
+Follow and run tasks from another AI app	Suivez et lancez des tâches depuis une autre app d'IA
+Open the app's connector settings	Ouvrez les connecteurs dans les réglages de l'app
+Add a custom connector	Ajoutez un connecteur personnalisé
+Paste this address	Collez cette adresse
+Run in the terminal	Lancez dans le terminal
+Connected|apps	Connectées
+This device	Cet appareil
+Last used {}	Utilisé {}
+Unknown device	Appareil inconnu
+Signed out	Déconnecté
+Change password	Changer le mot de passe
+Current password	Mot de passe actuel
+New password, 10 characters or more	Nouveau mot de passe, 10 caractères ou plus
+Password changed; other devices signed out	Mot de passe changé ; autres appareils déconnectés
+Last access {}	Dernier accès {}
+No recent access	Aucun accès récent
+Address people open	Adresse que les gens ouvrent
+New in {}	Nouveau dans {}
+signed out of a device	s'est déconnecté d'un appareil
+changed their password	a changé son mot de passe
+Resumed	Reprise
+Move to	Déplacer vers
+Leave as is	Laisser ainsi
+More options	Plus d'options
+Ask for an adjustment	Demander un ajustement
+Anywhere	Partout
+Keyboard shortcuts	Raccourcis clavier
+Open the review	Ouvrir la revue
+Connect an AI	Connecter une IA
+Create a squad	Créer un squad
+Create	Créer
+Describe the first task	Décrire la première tâche
+Three steps to begin	Trois étapes pour commencer
+Done|step	Fait
+Moving…	Déplacement…
+Deleting…	Suppression…

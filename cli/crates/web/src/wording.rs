@@ -1,7 +1,7 @@
 use json::Value;
 use words::drawn;
 
-const TEXTS: [(&str, &str); 63] = [
+const TEXTS: [(&str, &str); 59] = [
     ("headline", drawn!("Your AI workspace.")),
     ("account", drawn!("Log in to your {} account")),
     ("name", drawn!("Username")),
@@ -11,7 +11,6 @@ const TEXTS: [(&str, &str); 63] = [
     ("enter", drawn!("Continue")),
     ("or", drawn!("or continue with")),
     ("sso", drawn!("Sign in with your company account")),
-    ("nosso", drawn!("SSO is not set up on this server yet.")),
     ("language", drawn!("Language")),
     ("wrong", drawn!("Wrong username or password.")),
     (
@@ -73,13 +72,7 @@ const TEXTS: [(&str, &str); 63] = [
     ("youraccount", drawn!("Your account")),
     ("remove", drawn!("Remove")),
     ("back", drawn!("Back")),
-    ("connecttitle", drawn!("Connect this terminal?")),
-    ("connect", drawn!("Connect")),
     ("cancel", drawn!("Cancel")),
-    (
-        "connectbad",
-        drawn!("This link is not valid. Run /connect in the terminal again."),
-    ),
     ("granttitle", drawn!("Connect {0} to {1}")),
     ("grantabout", drawn!("{0} will act as {1} on this server.")),
     ("grantplace", drawn!("You go back to {} when you approve.")),
@@ -91,11 +84,6 @@ const TEXTS: [(&str, &str); 63] = [
     ("approve", drawn!("Approve")),
     ("squad", drawn!("Squad")),
     ("allsquads", drawn!("All squads")),
-    ("scopeterminal", drawn!("Use this server from the terminal")),
-    (
-        "scopeterminalabout",
-        drawn!("Everything you can do on this server, for 90 days"),
-    ),
     ("scopesee", drawn!("View tasks")),
     (
         "scopeseeabout",
@@ -122,6 +110,11 @@ const TEXTS: [(&str, &str); 63] = [
     (
         "scopemanageabout",
         drawn!("Change squads, people, permissions and the console"),
+    ),
+    ("scopeworker", drawn!("Run the tasks' commands")),
+    (
+        "scopeworkerabout",
+        drawn!("Receive the code of the tasks and run their commands in containers"),
     ),
 ];
 

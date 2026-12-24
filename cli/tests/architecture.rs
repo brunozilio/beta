@@ -49,6 +49,10 @@ const LAYERS: [(&str, &[&str]); 23] = [
             "ws",
         ],
     ),
+    (
+        "worker",
+        &["encoding", "json", "local", "sdk", "sys", "toolbox"],
+    ),
     ("scim", &["json"]),
     ("sso", &["access", "encoding", "json", "sdk"]),
     (
@@ -68,10 +72,6 @@ const LAYERS: [(&str, &[&str]); 23] = [
         ],
     ),
     (
-        "ui",
-        &["encoding", "json", "sdk", "sys", "toolbox", "words"],
-    ),
-    (
         "builtin",
         &[
             "encoding",
@@ -85,7 +85,6 @@ const LAYERS: [(&str, &[&str]); 23] = [
             "testkit",
             "toml",
             "toolbox",
-            "ui",
             "words",
         ],
     ),
@@ -117,7 +116,6 @@ const LAYERS: [(&str, &[&str]); 23] = [
         &[
             "access",
             "agency",
-            "apple",
             "board",
             "browser",
             "builtin",
@@ -138,18 +136,16 @@ const LAYERS: [(&str, &[&str]); 23] = [
             "sdk",
             "serve",
             "signing",
-            "speech",
             "sso",
             "sys",
             "telemetry",
             "testkit",
-            "think",
             "toml",
             "toolbox",
-            "ui",
             "web",
             "words",
             "wire",
+            "worker",
         ],
     ),
 ];
@@ -170,7 +166,6 @@ const CORE_CRATES: [&str; 15] = [
     "toml",
     "wire",
 ];
-const LOCAL_CRATES: [&str; 3] = ["apple", "speech", "think"];
 const EXTERNAL: [(&str, &str); 7] = [
     ("bitflags", "2.13.2"),
     ("errno", "0.3.15"),
@@ -195,9 +190,7 @@ const DOMAIN_RULES: [&str; 10] = [
     "src/skills",
     "src/modes",
 ];
-const UNSAFE_FILES: [&str; 1] = ["crates/ui/src/tty.rs"];
 const UNSAFE_MARKS: [&str; 4] = ["unsafe {", "unsafe fn", "unsafe extern", "unsafe impl"];
-const UNSAFE_ESCAPE: &str = "#![allow(unsafe_code)]";
 const ESCAPES: [&str; 4] = ["#[allow(", "#![allow(", "#[expect(", "#![expect("];
 const CRATES: &str = "crates";
 const NATIVE: &str = "native";
@@ -274,7 +267,7 @@ fn every_crate_has_a_layer_and_depends_only_on_what_the_layer_allows() {
 
 fn from_here_or_the_core(line: &str) -> bool {
     let name = dependency_name(line);
-    let core = CORE_CRATES.contains(&name) || LOCAL_CRATES.contains(&name);
+    let core = CORE_CRATES.contains(&name);
     line.contains("path =") || core && line.contains("workspace = true")
 }
 
@@ -361,7 +354,7 @@ fn a_locked_package_from_outside_passes_only_as_listed() {
     assert!(!listed(EXTERNAL_USER, "rustix = { version = \"1.1.6\" }"));
     assert!(!listed(EXTERNAL_USER, "libc = { version = \"=0.2.191\" }"));
     assert!(!listed(
-        "crates/ui/Cargo.toml",
+        "crates/web/Cargo.toml",
         "rustix = { version = \"=1.1.6\" }"
     ));
 }
@@ -406,7 +399,6 @@ fn the_domain_reaches_the_machine_only_through_ports() {
 fn unsafe_code_lives_only_in_the_listed_files() {
     let broken: Vec<String> = all_sources()
         .iter()
-        .filter(|file| !UNSAFE_FILES.contains(&named(file).as_str()))
         .filter(|file| {
             let source = read(file);
             UNSAFE_MARKS.iter().any(|mark| source.contains(mark))
@@ -415,7 +407,7 @@ fn unsafe_code_lives_only_in_the_listed_files() {
         .collect();
     assert!(
         broken.is_empty(),
-        "unsafe is only allowed in {UNSAFE_FILES:?}; found it in {broken:?}"
+        "no unsafe is allowed; found it in {broken:?}"
     );
 }
 
@@ -425,10 +417,6 @@ fn no_lint_is_silenced_in_the_code() {
     for file in all_sources() {
         let name = named(&file);
         let source = read(&file);
-        let source = match UNSAFE_FILES.contains(&name.as_str()) {
-            true => source.replacen(UNSAFE_ESCAPE, "", 1),
-            false => source,
-        };
         if ESCAPES.iter().any(|escape| source.contains(escape)) {
             broken.push(name);
         }
@@ -490,9 +478,8 @@ fn no_production_file_grows_past_the_line_limit() {
 
 #[test]
 fn the_rules_see_the_code_they_guard() {
-    assert!(crate_names().contains(&"ui".to_string()));
+    assert!(crate_names().contains(&"web".to_string()));
     assert!(all_sources().len() > 10);
-    assert!(UNSAFE_FILES.iter().all(|file| root().join(file).is_file()));
     assert!(
         DOMAIN_RULES
             .iter()
@@ -502,7 +489,7 @@ fn the_rules_see_the_code_they_guard() {
 
 #[test]
 fn a_dependency_counts_as_the_core_only_when_the_workspace_shares_it() {
-    assert!(from_here_or_the_core("ui = { path = \"crates/ui\" }"));
+    assert!(from_here_or_the_core("web = { path = \"crates/web\" }"));
     assert!(from_here_or_the_core("sdk = { workspace = true }"));
     assert!(!from_here_or_the_core("serde = { workspace = true }"));
     assert!(!from_here_or_the_core(

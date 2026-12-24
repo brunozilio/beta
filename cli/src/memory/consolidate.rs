@@ -29,9 +29,5 @@ Update `MEMORY.md` so it stays under 200 lines and ~25KB. One line per entry, un
 
 Finish with a short summary: how many files you touched and what changed."#;
 
-pub const BACKGROUND: &str = r#"You are consolidating the memory of this workspace in the background, while the person works elsewhere. Nobody reads this conversation: do the work, then end with the summary.
-
-Tool constraints for this run: read with Read, Glob and Grep, and change only files inside `{memory}/` with Write and Edit. Run no command, and touch nothing outside that folder. A file cannot be deleted in this run: retire one by removing its pointer from `MEMORY.md` and replacing its body with one line saying which memory replaced it, or that it is retired."#;
-
 pub const SKILL_DESCRIPTION: &str =
     "Reflective pass over the memory files: merge duplicates, fix stale facts, prune the index.";

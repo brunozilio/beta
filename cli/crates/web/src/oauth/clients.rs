@@ -29,10 +29,6 @@ pub struct Client {
     pub redirects: Vec<String>,
 }
 
-pub fn here(url: &str) -> bool {
-    local(url).is_some()
-}
-
 fn local(url: &str) -> Option<(&str, &str)> {
     let rest = url.strip_prefix("http://")?;
     let (host, path) = rest.split_at(rest.find('/').unwrap_or(rest.len()));

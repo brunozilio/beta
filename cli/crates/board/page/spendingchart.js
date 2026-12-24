@@ -26,8 +26,9 @@ export function usageChart(pick) {
     element.querySelector(".at")?.classList.remove("at");
   }
 
-  function show(edges, { priced, parts, bars }, { chosen, nameOf, kind = priced ? COST : TOKENS }) {
+  function show(edges, { priced, parts, bars }, { chosen, nameOf, kind: own }) {
     const held = element.contains(document.activeElement);
+    const kind = own || (priced ? COST : TOKENS);
     const said = (amount) => (amount === null ? "–" : kind.said(amount));
     const named = (part) => (part.id === REST ? t("Other") : nameOf(part.id));
     const totals = bars.map(totalOf);
@@ -69,7 +70,7 @@ export function usageChart(pick) {
     const scale = [top, top / 2, 0].map((amount) => h("span", {}, h("small", {}, kind.short(amount))));
     replace(
       element,
-      parts.length > 1 ? h("div.ug-legend", {}, parts.map((part) => h("span", {}, h(`i.ug-key.${part.look}`), named(part)))) : null,
+      own && parts.length < 2 ? null : h("div.ug-legend", {}, parts.map((part) => h("span", {}, h(`i.ug-key.${part.look}`), named(part)))),
       h("div.ug-frame", {}, h("div.ug-scale", { "aria-hidden": "true" }, scale), plot, tip),
       h("div.ug-ends", { "aria-hidden": "true" }, h("span", {}, spanName(edges, 0)), h("span", {}, spanName(edges, all.length - 1))),
     );

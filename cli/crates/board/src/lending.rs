@@ -1,4 +1,3 @@
-use crate::accounts::variable;
 use crate::board::Board;
 use crate::card::Card;
 use crate::flow::Flow;
@@ -9,7 +8,6 @@ use crate::people::Person;
 use crate::settings::{Jira, load, own_jira};
 use crate::store::private_folder;
 use std::path::{Path, PathBuf};
-use toolbox::tasks::BOARD;
 
 pub struct Lender<'a> {
     pub programs: &'a Programs,
@@ -75,26 +73,6 @@ impl Flow {
         let same = |own: &Jira| server.as_ref().is_some_and(|server| server.url == own.url);
         Ok(found.filter(same).or(server))
     }
-}
-
-pub fn lends(
-    home: &Path,
-    environment: Vec<(String, String)>,
-    person: &Person,
-) -> Result<Vec<(String, String)>, String> {
-    let owner = Owner::from(person);
-    let lender = Lender {
-        programs: &Programs::new(environment),
-        home,
-        data: &home.join(BOARD),
-    };
-    let mut all = lender.github(&owner)?.unwrap_or_default();
-    all.extend(
-        lender
-            .accounts(&owner)?
-            .map(|accounts| (variable(), accounts)),
-    );
-    Ok(all)
 }
 
 pub fn kept_for(home: &Path, name: &str) -> Option<PathBuf> {

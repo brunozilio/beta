@@ -89,7 +89,9 @@ export function stayed(ms) {
   return lasted(ms);
 }
 
-export function lateSaid(spent) {
+export function lateFor(spent) {
   const hours = spent >= HOUR && spent < 2 * DAY;
-  return t("Idle for {}", hours ? t("{}h", Math.floor(spent / HOUR)) : stayed(spent));
+  return hours ? t("{}h", Math.floor(spent / HOUR)) : stayed(spent);
 }
+
+export const lateSaid = (spent) => t("Idle for {}", lateFor(spent));

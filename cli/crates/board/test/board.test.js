@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lined, placeSaid } from "../page/lanes.js";
-import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, pictures, priorityMarkup, priorityName, priorityOf, priorityTip, pullTitle, said, viewOf } from "../page/cardview.js";
+import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, pictures, priorityMarkup, priorityName, priorityOf, priorityTip, pullTitle, resumable, said, viewOf } from "../page/cardview.js";
 
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
 const glance = (each) => {
@@ -32,7 +32,7 @@ const reason = (more, who = ana) => {
 const asked = (more) => ({ state: "waiting", items: [{ kind: "ask", status: "pending", ...more }] });
 
 test("a card that waits on the viewer says what to do about it, with the whole reason behind it", () => {
-  assert.deepEqual(reason(asked({ ask: "permission", tool: "Bash", input: { command: "npm test\n  -- refunds" } })), ["need", "Run npm test -- refunds", "Run npm test -- refunds", "wait", true]);
+  assert.deepEqual(reason(asked({ ask: "permission", tool: "Bash", input: { command: "npm test\n  -- refunds" } })), ["need", "Allow a command", "Run npm test -- refunds", "wait", true]);
   assert.deepEqual(reason(asked({ ask: "permission", tool: "Edit", input: { file_path: "/w/src/refund.ts" } })), ["need", "Edit refund.ts", "Edit /w/src/refund.ts", "wait", true]);
   assert.deepEqual(reason(asked({ ask: "permission", tool: "Write", input: { file_path: "/w/a.ts" } })), ["need", "Create a.ts", "Create /w/a.ts", "wait", true]);
   assert.deepEqual(reason(asked({ ask: "permission", tool: "WebFetch", input: { url: "https://x.example" } })), ["need", "Allow WebFetch", "Allow WebFetch", "wait", true]);
@@ -45,17 +45,27 @@ test("a card that waits on the viewer says what to do about it, with the whole r
 });
 
 test("a reason is one line and never longer than four hundred characters", () => {
-  const [, lead] = reason(asked({ ask: "permission", tool: "Bash", input: { command: "x".repeat(5000) } }));
-  assert.equal(lead.length, "Run ".length + 400);
-  assert.ok(lead.endsWith("…"));
+  const [, , why] = reason(asked({ ask: "permission", tool: "Bash", input: { command: "x".repeat(5000) } }));
+  assert.equal(why.length, "Run ".length + 400);
+  assert.ok(why.endsWith("…"));
 });
 
-test("a failed card says its error to whoever holds it and only that it failed to everyone else", () => {
+test("a failed card says what failed to whoever holds it, with the error behind it, and only that it failed to everyone else", () => {
   const broken = { state: "failed", items: [{ kind: "error", text: "timed out\nafter 3 attempts" }] };
-  assert.deepEqual(reason(broken), ["fail", "timed out after 3 attempts", "Failed: timed out after 3 attempts", "fail", true]);
-  assert.deepEqual(reason({ state: "failed" }), ["fail", "Stopped", "Stopped", "stop", true]);
+  assert.deepEqual(reason(broken), ["fail", "Build failed", "Build failed: timed out after 3 attempts", "fail", true]);
+  assert.deepEqual(reason({ ...broken, column: "planning" }).slice(1, 3), ["Plan failed", "Plan failed: timed out after 3 attempts"]);
+  assert.deepEqual(reason({ ...broken, column: "review" }).slice(1, 3), ["Failed", "Failed: timed out after 3 attempts"]);
   assert.deepEqual(reason(broken, bia), ["fail", "Failed", "", "fail", false]);
   assert.deepEqual(reason(broken, { me: "ana", may: { approve: true, drive: false } }), ["fail", "Failed", "", "fail", false]);
+});
+
+test("a task the person stopped is paused, waits on nobody and may resume, while one with an error after the last message failed", () => {
+  const said = { kind: "user", text: "go" };
+  const error = { kind: "error", text: "timed out" };
+  const stopped = { state: "failed", items: [error, said, { kind: "tool" }] };
+  assert.deepEqual(reason(stopped), ["idle", "Paused", "", "", false]);
+  assert.equal(reason({ state: "failed", items: [said, error] })[0], "fail");
+  assert.deepEqual([stopped, { session: "s" }, {}, { session: "s", column: "review" }, { session: "s", state: "running" }].map((each) => resumable(card(each))), [true, true, false, false, false]);
 });
 
 test("a card waiting on someone else says it asked or has a plan ready, with its time", () => {
@@ -73,7 +83,7 @@ test("a card waiting on someone else says it asked or has a plan ready, with its
 
 test("a pull request ready for review needs whoever drives the task, and is in review for everyone else", () => {
   const review = { column: "review", pull: { number: 7, state: "OPEN", checks: "passing", additions: 17, deletions: 4 } };
-  assert.deepEqual(reason(review), ["need", "Review +17 −4", "Review +17 −4 · #7", "wait", true]);
+  assert.deepEqual(reason(review), ["need", "Review the changes", "Review +17 −4 · #7", "wait", true]);
   assert.deepEqual(reason({ ...review, pull: { number: 7, state: "OPEN", checks: "passing" } }), ["need", "Review the changes", "Review the changes · #7", "wait", true]);
   assert.deepEqual(reason(review, bia), ["idle", "In review", "", "pull", false]);
   assert.deepEqual(reason({ ...review, pull: { number: 7, state: "OPEN", checks: "failing" } }), ["fail", "Checks failing", "Checks failing", "fail", true]);
@@ -82,12 +92,6 @@ test("a pull request ready for review needs whoever drives the task, and is in r
   assert.deepEqual(reason(clash), ["fail", "Conflict with main", "Conflict with main", "fail", true]);
   assert.deepEqual(reason({ ...clash, state: "running" }).slice(0, 2), ["work", "Working"]);
   assert.deepEqual(reason({ ...review, items: [{ id: "o", kind: "pull", event: "opened", by: { id: "ana" } }] }).slice(0, 2), ["need", "Merge #7"]);
-});
-
-test("a card that asks to run a command leaves out the way to its own folder", () => {
-  const command = "cd /w/task/api && npm test";
-  const waits = { state: "waiting", worktree: "/w/task", items: [{ id: "a", kind: "ask", ask: "permission", status: "pending", tool: "Bash", input: { command } }] };
-  assert.deepEqual(reason(waits).slice(1, 3), ["Run npm test", `Run ${command}`]);
 });
 
 test("a resting card's pull request decides its glyph and tone, its checks included", () => {
@@ -145,10 +149,11 @@ test("each column shows at most twenty done cards and puts what needs a person f
 });
 
 test("a column puts the viewer's failed cards with the ones that wait on them", () => {
+  const broke = [{ kind: "error", text: "no" }];
   const cards = [
     card({ id: "run", state: "running" }),
-    card({ id: "theirs", state: "failed", owner: { id: "bia" } }),
-    card({ id: "mine", state: "failed", owner: { id: "ana" } }),
+    card({ id: "theirs", state: "failed", items: broke, owner: { id: "bia" } }),
+    card({ id: "mine", state: "failed", items: broke, owner: { id: "ana" } }),
     card({ id: "plan", state: "waiting", owner: { id: "ana" } }),
   ];
   const build = (who) => columnsOf(cards, who)[2];
@@ -221,7 +226,7 @@ test("a task in the queue says its place and stands last in its column, in the o
   assert.deepEqual(build.cards.map((each) => each.id).slice(-2), ["first", "second"]);
   const { free, line: waiting } = lined(build.cards);
   assert.deepEqual([free.length, waiting.map((each) => each.id)], [2, ["first", "second"]]);
-  assert.deepEqual(glance({ lane: { place: 2 } }), ["line", "In the queue, #2", ""]);
+  assert.deepEqual(glance({ lane: { place: 2 } }), ["line", "#2 in the queue", ""]);
   assert.equal(placeSaid({ lane: {} }), "In the queue");
   assert.deepEqual(lined([card()]).line, []);
 });

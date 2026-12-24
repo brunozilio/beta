@@ -1,7 +1,8 @@
-use crate::value::{figure, object, set, string, text, within};
+use crate::value::{figure, holds, list, object, set, string, text, within};
 use json::Value;
 
 const KEPT: usize = 20;
+const VISIT: &str = "visit";
 const BRIEF: f64 = 60_000.0;
 const SHIPPED: &str = "done";
 
@@ -17,12 +18,25 @@ pub fn first(column: &str, now: u64) -> Value {
     Value::Array(vec![entered(column, now)])
 }
 
+pub fn had(card: &Value, column: &str) -> bool {
+    let mut stays = list(card, "stays").iter();
+    stays.any(|stay| text(stay, "column") == column)
+}
+
+pub fn visited(card: &mut Value) {
+    if let Some(Value::Array(stays)) = within(card, "stays")
+        && let Some(open) = stays.last_mut()
+    {
+        set(open, VISIT, Value::Bool(true));
+    }
+}
+
 fn undone(stays: &mut Vec<Value>, (from, column): (&str, &str), now: u64) -> bool {
     let [.., before, open] = stays.as_mut_slice() else {
         return false;
     };
     let since = at(open, "at");
-    let brief = since.is_some_and(|since| now as f64 - since < BRIEF);
+    let brief = since.is_some_and(|since| now as f64 - since < BRIEF) || holds(open.get(VISIT));
     let back = text(open, "column") == from && text(before, "column") == column;
     if !brief || !back || at(before, "left") != since {
         return false;

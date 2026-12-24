@@ -1,4 +1,4 @@
-use super::{Releases, repository};
+use super::{Releases, news, repository};
 use board::Updates;
 
 #[test]
@@ -25,4 +25,12 @@ fn an_update_is_asked_only_where_the_installer_left_its_unit_and_writes_nothing(
 fn the_releases_are_the_ones_of_the_program_s_own_repository() {
     let (owner, name) = repository().unwrap();
     assert!(!owner.is_empty() && !name.contains('/'));
+}
+
+#[test]
+fn the_news_of_a_release_are_what_it_adds_or_mends_in_plain_words() {
+    let notes = "- feat(board): pause the queue\n- chore: merge origin/main\n- fix!: keep the draft\nFeat: no\n- test: x";
+    assert_eq!(news(notes), ["Pause the queue", "Keep the draft"]);
+    assert_eq!(news(&"- feat: a\n".repeat(20)).len(), 6);
+    assert!(news("").is_empty());
 }

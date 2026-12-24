@@ -1,6 +1,6 @@
 # openai-compatible
 
-The OpenAI-compatible AI provider for [`<name>`](../../../../../cli/README.md), the terminal agent. It comes with the program, which talks to any server that speaks OpenAI's Chat Completions, such as OpenRouter, Ollama, LM Studio, vLLM or OpenAI itself, by its address and an API key.
+The OpenAI-compatible AI provider for [`<name>`](../../../../../cli/README.md), the agent. It comes with the program, which talks to any server that speaks OpenAI's Chat Completions, such as OpenRouter, Ollama, LM Studio, vLLM or OpenAI itself, by its address and an API key.
 
 ## Use
 

@@ -1,13 +1,8 @@
-use super::{App, World, with_app};
-use builtin::watches::{Run, Shelf, Trigger, Watch};
+use super::World;
+use super::print::{asked as wanted, printed};
+use builtin::watches::{self, Run, Trigger, Watch};
 
-const RUN: &str = "0000000000001-0";
-
-fn kept(world: &World, prompt: &str) {
-    let shelf = Shelf {
-        files: &world.disk,
-        home: "/home",
-    };
+fn ran(world: &World, prompt: &str) {
     let watch = Watch {
         name: "cron-planted".to_string(),
         folder: "/work".to_string(),
@@ -19,18 +14,8 @@ fn kept(world: &World, prompt: &str) {
         cron: "* * * * *".to_string(),
         digest: String::new(),
     };
-    shelf.save(&watch).unwrap();
-    let run = Run {
-        id: RUN.to_string(),
-        ..Run::default()
-    };
-    shelf.keep_run(&watch.name, &run).unwrap();
-}
-
-fn ran(app: &mut App<'_>) -> String {
-    let message = cli::watching::first(app, ("cron-planted", RUN)).unwrap();
-    ::commands::said(app, &message).unwrap();
-    message
+    let message = watches::message(&watch, &Run::default());
+    printed(world, &wanted(&message, "default")).unwrap();
 }
 
 fn asked(world: &World) -> String {
@@ -43,8 +28,7 @@ fn asked(world: &World) -> String {
 #[test]
 fn a_watch_prompt_that_starts_with_a_bang_reaches_the_model_and_runs_no_command() {
     let world = World::default();
-    kept(&world, "!echo reached");
-    with_app(&world, 0, true, ran);
+    ran(&world, "!echo reached");
     let commands = world.disk.commands();
     assert!(
         !commands
@@ -59,12 +43,7 @@ fn a_watch_prompt_that_starts_with_a_bang_reaches_the_model_and_runs_no_command(
 #[test]
 fn a_watch_prompt_that_starts_with_a_slash_reaches_the_model_and_runs_no_command() {
     let world = World::default();
-    kept(&world, "/plan go");
-    let mode = with_app(&world, 0, true, |app| {
-        ran(app);
-        app.mode.name().to_string()
-    });
-    assert_ne!(mode, "plan");
+    ran(&world, "/plan go");
     let asked = asked(&world);
     assert!(asked.contains("/plan go"), "{asked}");
 }

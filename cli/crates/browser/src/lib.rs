@@ -8,6 +8,7 @@ mod home;
 mod host;
 mod hub;
 mod logic;
+pub mod relayed;
 pub mod served;
 mod session;
 pub mod setup;
@@ -25,4 +26,4 @@ pub use session::Ask;
 pub use status::{
     BrowserInfo, Overview, connected, described, disconnect, folder, overview, reconnect, status,
 };
-pub use tools::tools;
+pub use tools::{output, tools};

@@ -1,6 +1,4 @@
-pub const AREAS: [&str; 10] = [
-    "ui_terminal",
-    "ui_screens",
+pub const AREAS: [&str; 8] = [
     "commands_services",
     "commands_views",
     "cli",
@@ -14,8 +12,6 @@ pub const AREAS: [&str; 10] = [
 macro_rules! files {
     ($folder:literal) => {
         [
-            include_str!(concat!($folder, "/ui_terminal.tsv")),
-            include_str!(concat!($folder, "/ui_screens.tsv")),
             include_str!(concat!($folder, "/commands_services.tsv")),
             include_str!(concat!($folder, "/commands_views.tsv")),
             include_str!(concat!($folder, "/cli.tsv")),

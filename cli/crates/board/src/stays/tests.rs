@@ -1,4 +1,4 @@
-use super::{KEPT, first, moved};
+use super::{KEPT, first, had, moved, visited};
 use crate::value::{figure, list, object, set, string, text};
 use json::Value;
 
@@ -85,6 +85,18 @@ fn the_first_time_it_shipped_is_never_dropped_from_the_record() {
     assert_eq!((told.len(), &told[0]), (KEPT, &shipped));
     assert_eq!(told[1].1, 120 * MINUTE);
     assert_eq!(told[KEPT - 1], ("review".to_string(), 210 * MINUTE, None));
+}
+
+#[test]
+fn a_visit_leaves_the_stay_before_it_as_it_was_however_long_it_took() {
+    let mut card = card("review", Some(first("review", 0)));
+    go(&mut card, "done", 10 * MINUTE);
+    go(&mut card, "working", 60 * MINUTE);
+    visited(&mut card);
+    go(&mut card, "done", 90 * MINUTE);
+    let last = ("done".to_string(), 10 * MINUTE, None);
+    assert_eq!((told(&card).len(), told(&card).pop()), (2, Some(last)));
+    assert!(had(&card, "review") && !had(&card, "working"));
 }
 
 #[test]

@@ -86,9 +86,8 @@ test("a reviewed cluster can be undone until the pull request is merged", () => 
   undo().click();
   main().click();
   step.update(view({ done: 1, all: 4, clustered: false }));
-  assert.equal(main().textContent, "Mark as viewed");
-  main().click();
-  assert.deepEqual(heard, ["mark", "next", "view"]);
+  assert.equal(main(), null);
+  assert.deepEqual(heard, ["mark", "next"]);
   step.update(view({ ...all, card: { pull: pull({ state: "MERGED" }) } }));
   assert.equal(undo(), null);
   assert.equal(step.element.textContent, "");

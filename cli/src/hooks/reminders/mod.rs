@@ -16,13 +16,11 @@ mod switches;
 #[cfg(test)]
 pub(crate) mod testing;
 mod todo;
-mod touches;
 mod untrusted;
 mod verify;
 mod worktree;
 
 use crate::tools::lsp::Servers;
-use crate::tools::lsp::bundle::{Bundle, Touched};
 use background::Background;
 use context::Context;
 pub use diagnostics::Diagnostics;
@@ -41,7 +39,6 @@ use shell::Shell;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 pub use switches::{NAMES, REMINDERS, reminded, reminder_problems, switched};
 use todo::Todo;
-use touches::Touches;
 use untrusted::Untrusted;
 use verify::Verify;
 use worktree::Worktree;
@@ -75,14 +72,6 @@ pub fn diagnostics(servers: &Servers, bundled: bool) -> Option<Reminded> {
         servers: servers.clone(),
     };
     (servers.configured() || bundled).then(|| reminder.reminded())
-}
-
-pub fn touches(touched: &Touched, bundles: &[Bundle]) -> Option<Reminded> {
-    let reminder = Touches {
-        touched: touched.clone(),
-        bundles: bundles.to_vec(),
-    };
-    (!bundles.is_empty()).then(|| reminder.reminded())
 }
 
 fn held<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {

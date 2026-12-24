@@ -151,3 +151,19 @@ fn picks_outlive_a_restart_and_the_last_one_wakes_the_agent() {
     waited(|| folder.read("log").contains("List: By day\nFilter: Tabs"));
     board.stop();
 }
+
+#[test]
+fn another_idea_typed_after_a_restart_puts_the_drawing_aside() {
+    let Bench { folder, board } = bench("asided");
+    let id = asking(&board, "sketch it");
+    let board = restarted(&folder, board);
+    let say = format!("POST /api/cards/{id}/message");
+    let words = r#"{"text":"none of them"}"#;
+    assert_eq!(call_of_nobody(&board, &operator(), (&say, words)).0, 200);
+    waited(|| folder.read("log").contains("none of them"));
+    let card = board.flow.card(&id).unwrap().0;
+    let input = drawn(&card).get("input").unwrap().clone();
+    assert_eq!(picks(&card), "[null,null]");
+    assert_eq!(input.get("left"), Some(&Value::Bool(true)));
+    board.stop();
+}

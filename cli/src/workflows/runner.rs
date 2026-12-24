@@ -57,7 +57,7 @@ impl Runner {
     pub fn line(&self, args: &[&str]) -> Result<String, String> {
         if self.program.is_empty() {
             return Err(
-                "this session cannot start a workflow run; open the program in a terminal to run one"
+                "this session cannot start a workflow run; start it from a task on the board"
                     .to_string(),
             );
         }

@@ -192,6 +192,7 @@ export function mountDashboard(root) {
   document.addEventListener("visibilitychange", refresh);
   return {
     update,
+    foot: null,
     destroy: () => {
       asking += 1;
       clearInterval(timer);

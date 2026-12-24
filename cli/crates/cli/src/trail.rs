@@ -1,8 +1,5 @@
 mod acts;
 mod settled;
-mod witness;
-
-pub use witness::Witness;
 
 use sdk::Hook;
 
@@ -49,11 +46,6 @@ fn outside(via: &'static str) -> By {
     }
 }
 
-fn given() -> Option<By> {
-    let given = std::env::var(remote::process::by()).ok()?;
-    By::read(&json::parse(&given).ok()?)
-}
-
 impl Trail {
     pub fn new(home: &str, workspace: &str, by: By) -> Trail {
         Trail {
@@ -67,11 +59,6 @@ impl Trail {
             }),
             contained: OnceLock::new(),
         }
-    }
-
-    pub fn attached(home: &str, workspace: &str) -> Arc<Trail> {
-        let by = given().unwrap_or_else(|| outside("terminal"));
-        Arc::new(Trail::new(home, workspace, by))
     }
 
     pub fn printed(home: &str, workspace: &str, by: Option<By>) -> Arc<Trail> {

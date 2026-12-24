@@ -1,4 +1,4 @@
-use super::{NAMES, all, diagnostics, touches};
+use super::{NAMES, all, diagnostics};
 use crate::tools::lsp::Servers;
 use sdk::Platform;
 
@@ -10,10 +10,6 @@ fn every_reminder_has_its_own_short_snake_case_name() {
     };
     let mut reminders = all(&platform, Vec::new());
     reminders.extend(diagnostics(&Servers::default(), true));
-    reminders.extend(touches(
-        &Default::default(),
-        &crate::tools::lsp::bundle::carried(),
-    ));
     reminders.push(crate::tools::monitor::pair(&Default::default()).1);
     reminders.push(crate::tools::present_plan::pair().1);
     reminders.push(crate::tools::code::pair().1);

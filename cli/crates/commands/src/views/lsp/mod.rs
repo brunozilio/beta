@@ -1,17 +1,13 @@
 mod listing;
-mod recommend;
-
-pub use recommend::offer;
 
 use crate::app::App;
 use crate::views::panel;
-use builtin::tools::lsp::bundle::{self, Bundle, IGNORED, NEVER, PLATFORM, RECOMMENDATIONS, State};
+use builtin::tools::lsp::bundle::{self, Bundle, PLATFORM, State};
 use builtin::tools::lsp::load;
 use json::Value;
 use words::tr;
 
 const LSP: &str = "lsp";
-const SECTIONS: [&str; 4] = [LSP, NEVER, RECOMMENDATIONS, IGNORED];
 
 pub fn handle(app: &mut App, args: &str) -> Result<(), String> {
     if app.languages.bundles.is_empty() {
@@ -59,9 +55,10 @@ pub fn summary(app: &App) -> String {
     }
 }
 
-pub fn config(app: &App) -> Value {
-    let kept = |key: &&str| Some((key.to_string(), app.session.section(key)?.clone()));
-    Value::Object(SECTIONS.iter().filter_map(kept).collect())
+fn config(app: &App) -> Value {
+    let kept = app.session.section(LSP).cloned();
+    let fields = kept.map(|kept| (LSP.to_string(), kept));
+    Value::Object(fields.into_iter().collect())
 }
 
 pub fn state(app: &App, bundle: &Bundle) -> State {

@@ -7,7 +7,6 @@ import { amountSaid, NEAR, shareUsed } from "./limits.js";
 import { meter } from "./setkit.js";
 import { COST } from "./spendingchart.js";
 import { NONE } from "./spendingquery.js";
-import { unpricedSaid } from "./spendingview.js";
 import { stayed } from "./stays.js";
 import { language, many, money, t } from "./words.js";
 
@@ -89,7 +88,7 @@ export function attention({ rows, whole }, { go, more }) {
 }
 
 function noteOf(metric, { changes, days, cost }) {
-  if (metric === "cost" && cost.unpriced) return h("small", {}, unpricedSaid(cost));
+  if (metric === "cost" && cost.unpriced) return h("small", {}, many("{} call with no known price", "{} calls with no known price", cost.unpriced));
   if (metric === "cost" && cost.partial) return h("small", {}, t("The oldest usage was not read"));
   const change = priced(metric) && !cost.alike ? null : changes[metric];
   const said = changeSaid(metric, change, days);
