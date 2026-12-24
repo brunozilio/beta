@@ -141,7 +141,6 @@ fn told(tally: &Tally, named: &Named, whole: bool) -> Value {
             Value::Array(series.map(|(id, _)| string(id)).collect()),
         ),
         ("oldest", time(tally.oldest)),
-        ("marked", time(tally.marked)),
         ("whole", Value::Bool(whole)),
     ]);
     fields.extend((0..FACETS.len()).map(|at| (FACETS[at], named.facet(at, tally))));

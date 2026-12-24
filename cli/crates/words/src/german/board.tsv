@@ -1055,8 +1055,7 @@ Cost per day	Kosten pro Tag
 Estimated cost over time	Geschätzte Kosten im Zeitverlauf
 Tokens over time	Tokens im Zeitverlauf
 Tasks that used most	Aufgaben mit der meisten Nutzung
-{} call with no known price	{} Aufruf ohne bekannten Preis
-{} calls with no known price	{} Aufrufe ohne bekannten Preis
+Squad {}	Squad {}
 Per task	Pro Aufgabe
 Untitled	Ohne Titel
 Deleted tasks	Gelöschte Aufgaben
@@ -1064,12 +1063,7 @@ Their sessions are kept, their names are not	Ihre Sitzungen bleiben erhalten, ih
 Outside a task	Außerhalb einer Aufgabe
 The settings, the terminal and other sessions	Die Einstellungen, das Terminal und andere Sitzungen
 Show more	Mehr anzeigen
-Whose account was used: recorded since {}	Wessen Konto genutzt wurde: erfasst seit {}
-Whose account was used: not recorded	Wessen Konto genutzt wurde: nicht erfasst
-Estimated at API prices, not what was billed	Nach API-Preisen geschätzt, nicht der berechnete Betrag
 The oldest usage was not read	Die älteste Nutzung wurde nicht gelesen
-{} task	{} Aufgabe
-{} tasks	{} Aufgaben
 Usage	Nutzung
 Estimated cost	Geschätzte Kosten
 No capture of this screen	Keine Aufnahme dieses Bildschirms
