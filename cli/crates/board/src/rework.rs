@@ -1,6 +1,7 @@
 use crate::card::Card;
 use crate::lanes::{BUILD, queued};
 use crate::machine::Programs;
+use crate::making::made;
 use crate::opinion::print;
 use crate::resuming::building;
 use crate::reviving::outgrown;
@@ -11,6 +12,7 @@ use crate::value::{holds, object, set, string, text, within};
 use json::Value;
 
 const KEPT: &str = "rework";
+const SEEN: &str = "print";
 const WORKED: &str = "worked";
 const STOPPED: &str = "stopped";
 const REVIEW: &str = "review";
@@ -32,6 +34,31 @@ pub fn forgotten(card: &mut Card) {
 
 fn leaves(card: &Card) -> bool {
     matches!(card.text("column"), REVIEW | DONE) && building(card)
+}
+
+pub fn behind(card: &Card) -> bool {
+    let piece = matches!(card.text("column"), REVIEW | DONE) && made(card).is_some();
+    piece || leaves(card)
+}
+
+pub fn queues(card: &mut Card) {
+    let returns = leaves(card);
+    let from = card.text("column").to_string();
+    card.kept_waiting("column", string(BUILD));
+    if returns {
+        card.set(KEPT, object(vec![("from", string(from))]));
+    }
+}
+
+pub fn delivered(card: &mut Card) {
+    let waits = record(card).is_some() && card.is("column", BUILD) && queued(card);
+    if !waits {
+        card.say("column", REVIEW);
+    }
+}
+
+fn unprinted(card: &Card) -> bool {
+    left_done(card) && record(card).is_some_and(|held| held.get(SEEN).is_none())
 }
 
 fn returning(card: &Card) -> bool {
@@ -93,21 +120,23 @@ pub fn ended(store: &Store, programs: &Programs, id: &str) -> bool {
 pub fn departs(store: &Store, programs: &Programs, id: &str) {
     worked(store, id, false);
     noted(store, id, (STOPPED, false));
-    let Some(card) = store.get(id).filter(leaves) else {
+    let departing = |card: &Card| leaves(card) || unprinted(card);
+    let Some(card) = store.get(id).filter(departing) else {
         return;
     };
-    let seen = match card.is("column", DONE) {
+    let seen = match card.is("column", DONE) || unprinted(&card) {
         true => print(&tasks::changes(programs, &card)),
         false => String::new(),
     };
     store.change(id, |card| {
-        if !leaves(card) {
+        if leaves(card) {
+            queues(card);
+        } else if !unprinted(card) {
             return;
         }
-        let from = card.text("column").to_string();
-        card.kept_waiting("column", string(BUILD));
-        let held = vec![("from", string(from)), ("print", string(&seen))];
-        card.set(KEPT, object(held));
+        if let Some(held) = within(&mut card.0, KEPT) {
+            set(held, SEEN, string(&seen));
+        }
     });
 }
 
@@ -119,7 +148,7 @@ pub fn returns(store: &Store, programs: &Programs, id: &str) -> bool {
         false => Some(REVIEW),
         true if merged(&card) => Some(DONE),
         true => {
-            let seen = record(&card).map_or("", |held| text(held, "print"));
+            let seen = record(&card).map_or("", |held| text(held, SEEN));
             (print(&tasks::changes(programs, &card)) == seen).then_some(DONE)
         }
     };

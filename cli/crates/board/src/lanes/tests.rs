@@ -109,6 +109,22 @@ pub(crate) fn limit(board: &Board, lane: &str, limit: usize) {
     call(board, "PUT /api/server", &body);
 }
 
+pub(crate) fn crowded(board: &Board) -> String {
+    limit(board, BUILD, 1);
+    let made = call(board, "POST /api/cards", r#"{"title":"Holds the place"}"#);
+    let id = text(&made, "id").to_string();
+    let held = parsed(r#"{"text":"","images":[],"lane":"working"}"#);
+    let store = &board.flow.store;
+    store.change(&id, |card| card.set("starting", held));
+    id
+}
+
+pub(crate) fn emptied(board: &Board, holder: &str) {
+    let store = &board.flow.store;
+    store.change(holder, |card| card.set("starting", Value::Null));
+    board.flow.admits();
+}
+
 pub(crate) fn on(board: &Board, id: &str, action: &str, body: &str) -> Value {
     call(board, &format!("POST /api/cards/{id}/{action}"), body)
 }

@@ -1,6 +1,7 @@
 use super::{Bench, admin, bench, built, call, finishes, waited};
 use crate::Board;
 use crate::card::Card;
+use crate::lanes::tests::{at, crowded, emptied};
 use crate::tasks::{path_of, trees_of};
 use crate::testing::Scratch;
 use crate::value::text;
@@ -48,6 +49,26 @@ fn a_message_to_a_merged_task_gives_its_agent_the_code_back_on_a_new_branch() {
     assert!(card.is("column", "done"));
     let said = Value::Array(card.items().to_vec()).to_json();
     assert!(!said.contains("still has conflicts"), "{said}");
+    board.stop();
+}
+
+#[test]
+fn a_question_to_a_merged_task_that_waits_for_a_place_leaves_it_done() {
+    let Bench { folder, board } = bench("revived-full");
+    let id = merged(&folder, &board);
+    let holder = crowded(&board);
+    let line = format!("POST /api/cards/{id}/message");
+    let (status, _) = call(&board, &admin(), (&line, r#"{"text":"go on"}"#));
+    assert_eq!(status, 200);
+    let card = board.flow.card(&id).unwrap();
+    assert!(card.is("column", "working") && at(1)(&card.0));
+    assert!(!path_of(&trees_of(&card)[0]).exists());
+    emptied(&board, &holder);
+    waited(|| board.flow.card(&id).unwrap().is("column", "done"));
+    waited(|| board.working() == 0);
+    let card = board.flow.card(&id).unwrap();
+    assert!(card.is("column", "done") && path_of(&trees_of(&card)[0]).exists());
+    assert!(folder.read("log").contains("go on"));
     board.stop();
 }
 

@@ -1,11 +1,12 @@
 use crate::asks::pending;
-use crate::begins::Work;
+use crate::begins::{Kind, Work};
 use crate::card::Card;
 use crate::due::delivering;
 use crate::events::pending_dialog;
 use crate::machine::now;
 use crate::people::Person;
 use crate::queue::author;
+use crate::runner::commanded;
 use crate::starting;
 use crate::value::{set, string, text, whole, within};
 use json::Value;
@@ -59,6 +60,14 @@ fn due(held: &Value) -> bool {
 fn waiting_in(card: &Card, lane: &str) -> bool {
     let waits = waits(card).is_some_and(|held| text(held, "name") == lane && due(held));
     waits && !delivering(card)
+}
+
+fn told_to_build(card: &Card) -> bool {
+    let message = |held: &Value| {
+        let work = Work::read(held);
+        work.kind == Kind::Say && !commanded(&work.text)
+    };
+    waiting_in(card, BUILD) && waits(card).is_some_and(message)
 }
 
 pub fn left(card: &mut Card) -> bool {

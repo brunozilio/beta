@@ -1,6 +1,6 @@
 use super::{
     BUILD, FIELD, FULL, Held, LANES, Load, answering, left, load, next, placed, placed_at, queued,
-    since, wait, waiting_in, waits,
+    since, told_to_build, wait, waiting_in, waits,
 };
 use crate::begins::{Kind, Work};
 use crate::card::Card;
@@ -8,6 +8,7 @@ use crate::due::delivering;
 use crate::flow::Flow;
 use crate::machine::now;
 use crate::queue::authored;
+use crate::rework;
 use crate::starting;
 use crate::value::{figure, holds, object, whole};
 use json::Value;
@@ -18,7 +19,23 @@ impl Flow {
             .look(|cards| LANES.map(|lane| load(cards, lane, but)))
     }
 
+    fn sent_to_build(&self) {
+        let leaves = |card: &Card| told_to_build(card) && rework::behind(card);
+        let all: Vec<String> = self.store.look(|cards| {
+            let found = cards.iter().filter(|card| leaves(card));
+            found.map(|card| card.id().to_string()).collect()
+        });
+        for id in all {
+            self.store.change(&id, |card| {
+                if leaves(card) {
+                    rework::queues(card);
+                }
+            });
+        }
+    }
+
     fn arranged(&self, held: &mut Held) {
+        self.sent_to_build();
         for lane in LANES {
             let mut all: Vec<(i64, String, (i64, bool))> = self.store.look(|cards| {
                 let own = cards.iter().filter(|card| waiting_in(card, lane));
