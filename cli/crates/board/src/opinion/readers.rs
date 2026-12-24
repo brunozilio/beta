@@ -72,6 +72,12 @@ impl Readers {
         self.live().get(id).map(|live| live.pid)
     }
 
+    pub fn reading(&self, id: &str, opinion: &str) -> Option<u32> {
+        let live = self.live();
+        let own = live.get(id).filter(|live| live.opinion == opinion);
+        own.map(|live| live.pid)
+    }
+
     fn taken(&self, due: impl Fn(&Live) -> bool) -> Vec<Reading> {
         let mut live = self.live();
         let found = live.extract_if(|_, live| due(live));

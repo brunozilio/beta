@@ -1066,6 +1066,65 @@ fn a_reading_a_person_got_during_the_diff_of_one_alone_is_not_paid_for_again() {
 }
 
 #[test]
+fn a_reading_alone_stops_the_one_before_its_changes_and_never_one_begun_since() {
+    let bench = bench("alone-older-newer");
+    bench.holds_back();
+    bench.reviewer("b:one");
+    bench.delivered();
+    bench.holds_the_diff();
+    bench.board.flow.read_due(&bench.id);
+    let begins = |held: &str| {
+        let change = |card: &mut crate::card::Card| card.set("opinion", parsed(held));
+        bench.board.flow.store.change(&bench.id, change);
+    };
+    bench.then(|| begins(r#"{"id":"person","state":"running","print":"newer"}"#));
+    waited(|| !bench.board.flow.errands.on(&bench.id));
+    let opinion = bench.opinion();
+    assert_eq!(
+        (text(&opinion, "id"), text(&opinion, "state")),
+        ("person", "running")
+    );
+    assert_eq!(bench.readings(), 0);
+    begins("null");
+    bench.folder.write("hang", "");
+    let olga = person("olga", Role::Operator);
+    let asked = bench.says(&olga, ("POST", "opinion"), r#"{"model":"a:two"}"#);
+    assert_eq!(asked.0, 200);
+    waited(|| bench.readings() == 1 && bench.board.flow.readers.of(&bench.id).is_some());
+    fs::remove_file(bench.folder.0.join("hang")).unwrap();
+    bench.writes("one\nsix\n");
+    bench.board.flow.read_due(&bench.id);
+    waited(|| bench.board.working() == 0);
+    let opinion = bench.opinion();
+    assert_eq!(
+        (text(&opinion, "state"), text(&opinion, "model")),
+        ("done", "b:one")
+    );
+    assert_eq!(bench.readings(), 2);
+    bench.board.stop();
+}
+
+#[test]
+fn the_model_that_wrote_the_task_reads_only_while_it_is_still_the_review_model() {
+    let bench = bench("asked-own");
+    bench.holds_back();
+    bench.delivered();
+    for (name, model, code) in [
+        ("off", "a:one", 400),
+        ("b:one", "a:one", 400),
+        ("off", "a:two", 200),
+        ("a:one", "a:one", 200),
+    ] {
+        bench.reviewer("a:one");
+        let asked = bench.asked_during_the_diff(model, || bench.reviewer(name));
+        assert_eq!(asked, code, "{model} with {name}");
+        fs::remove_file(bench.folder.0.join("held")).unwrap();
+    }
+    assert_eq!(bench.readings(), 2);
+    bench.board.stop();
+}
+
+#[test]
 fn an_agent_back_at_work_during_the_diff_refuses_the_person_who_asks() {
     let bench = bench("asked-working");
     bench.holds_back();

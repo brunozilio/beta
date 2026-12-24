@@ -37,6 +37,8 @@ fn a_reader_is_known_until_it_ends_and_none_starts_once_closing() {
     assert!(readers.began("t", "one", 7));
     readers.ended("t", "other");
     assert_eq!(readers.of("t"), Some(7));
+    assert_eq!(readers.reading("t", "one"), Some(7));
+    assert_eq!(readers.reading("t", "other"), None);
     assert!(readers.late().is_empty());
     let all = readers.close();
     assert_eq!(all, [("t".to_string(), "one".to_string(), 7)]);

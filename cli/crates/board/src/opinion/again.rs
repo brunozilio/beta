@@ -4,9 +4,9 @@ use crate::flow::Flow;
 use crate::machine::now;
 use crate::opinion::alone::ready;
 use crate::opinion::entire::Unread;
-use crate::opinion::{KEY, Reading, WORKING, begun, print, state};
+use crate::opinion::{KEY, Reading, UNKNOWN, WORKING, begun, print, state};
 use crate::owing::{READING, owe, step};
-use crate::reviewing::{FAILED, PRINT, SEEN, tell};
+use crate::reviewing::{FAILED, PRINT, SEEN, review_choice, tell};
 use crate::routes::{Refused, refuse};
 use crate::value::{cut, figure, object, set, string, text, whole, within};
 use json::Value;
@@ -100,12 +100,19 @@ pub fn rests(card: &Card) -> Result<(), Refused> {
     }
 }
 
-pub fn asks(card: &mut Card, before: &Card, reading: &Reading) -> Result<bool, Refused> {
+pub fn asks(
+    card: &mut Card,
+    (before, offered): (&Card, &[String]),
+    reading: &Reading,
+) -> Result<bool, Refused> {
     let now = print(&reading.diff);
     let held = card.0.get(KEY).filter(|_| state(card) == "done");
     let same = held.is_some_and(|held| text(held, PRINT) == now);
     if same && named(card) != named(before) {
         return Ok(false);
+    }
+    if !offered.contains(&reading.model) && review_choice(card) != reading.model {
+        return Err(refuse(400, UNKNOWN));
     }
     rests(card)?;
     begun(card, reading)?;

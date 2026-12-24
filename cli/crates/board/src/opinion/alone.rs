@@ -4,7 +4,7 @@ use crate::flow::Flow;
 use crate::opinion::again::{answers, lapsed, named, tried};
 use crate::opinion::findings::raise_open;
 use crate::opinion::mending;
-use crate::opinion::{KEY, Reading, begun, former_alone, print, shown, state};
+use crate::opinion::{KEY, Reading, begun, former_alone, is_reading, print, shown, state};
 use crate::owing::{READING, step};
 use crate::people::Person;
 use crate::reviewing::{PRINT, SEEN, tell, told};
@@ -51,6 +51,12 @@ pub fn mends(card: &mut Card, reading: &Reading, lines: &[Changed]) -> Vec<Strin
     raised
 }
 
+pub fn stopped(card: &mut Card) {
+    let held = card.0.get(KEY);
+    let former = held.and_then(|held| held.get("former")).cloned();
+    card.set(KEY, former.unwrap_or(Value::Null));
+}
+
 fn marks(card: &mut Card, owed: &Value, now: &str) -> Option<Option<String>> {
     let same = text(owed, PRINT) == now && told(card, PRINT) == now;
     if tried(owed) > 0 && !(same && answers(card, owed)) {
@@ -89,8 +95,23 @@ impl Flow {
         });
     }
 
+    fn outdated(&self, id: &str, opinion: &str) {
+        let own = self.store.edit(id, |card| {
+            let own = is_reading(card, opinion);
+            if own {
+                stopped(card);
+            }
+            own
+        });
+        let pid = self.readers.reading(id, opinion);
+        if let Some(pid) = pid.filter(|_| own == Some(true)) {
+            self.runner.signal(pid);
+        }
+    }
+
     fn read_alone(&self, id: &str, owed: &Value) -> Result<bool, String> {
         let card = self.card(id)?;
+        let older = named(&card).to_string();
         let diff = tasks::changes(&self.programs, &card);
         let now = print(&diff);
         let tries = tried(owed);
@@ -113,9 +134,7 @@ impl Flow {
         let Some(model) = self.reviewer(&card) else {
             return Ok(true);
         };
-        if state(&card) == "running" {
-            self.unread(id);
-        }
+        self.outdated(id, &older);
         let mut reading = Reading {
             id: item_id(),
             model,

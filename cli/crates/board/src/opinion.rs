@@ -202,9 +202,7 @@ impl Flow {
     pub(crate) fn unread(&self, id: &str) {
         self.store.edit(id, |card| {
             if state(card) == "running" {
-                let held = card.0.get(KEY);
-                let former = held.and_then(|held| held.get("former")).cloned();
-                card.set(KEY, former.unwrap_or(Value::Null));
+                alone::stopped(card);
             }
         });
         if let Some(pid) = self.readers.of(id) {
@@ -265,7 +263,7 @@ impl Board {
             diff,
             parts,
         };
-        let asks = |held: &mut Card| again::asks(held, card, &reading);
+        let asks = |held: &mut Card| again::asks(held, (card, &offered), &reading);
         let begun = self.flow.store.edit(call.id, asks);
         if !begun.ok_or_else(|| refuse(404, "no such task"))?? {
             return self.after(call, Ok(()));
