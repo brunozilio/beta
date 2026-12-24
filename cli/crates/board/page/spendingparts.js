@@ -1,31 +1,27 @@
 import { open, state } from "./app.js";
-import { personOf } from "./avatar.js";
 import { h, icon } from "./dom.js";
-import { countOf, figure, whenOf } from "./figures.js";
+import { figure, whenOf } from "./figures.js";
 import { logo } from "./logos.js";
 import { meter, nearLimit, shareOf } from "./setkit.js";
-import { accountName, accountOf, costOf, perTask, planOf, shownCost, tokensOf, unpricedSaid, windowOf } from "./spendingview.js";
+import { accountName, costOf, perTask, shownCost, squadName, tokensOf, windowOf } from "./spendingview.js";
 import { NONE } from "./spendingquery.js";
-import { many, t } from "./words.js";
+import { t } from "./words.js";
 
 const SHOWN = 5;
 
-function stat(name, value, note) {
-  return h("div.ug-stat", {}, h("span", {}, name), h("strong", {}, value), note ? h("small", {}, note) : null);
+function stat(name, value) {
+  return h("div.ug-stat", {}, h("span", {}, name), h("strong", {}, value));
 }
 
 export function stats(told) {
-  const tasks = told.count ? many("{} task", "{} tasks", told.count).replace(String(told.count), countOf(told.count)) : "";
-  return h("div.ug-stats", {}, stat(t("Estimated cost"), costOf(told) || "–", unpricedSaid(told)), stat(t("Tokens"), figure(told.tokens)), stat(t("Per task"), perTask(told), tasks));
+  return h("div.ug-stats", {}, stat(t("Estimated cost"), costOf(told) || "–"), stat(t("Tokens"), figure(told.tokens)), stat(t("Per task"), perTask(told)));
 }
 
-export function accounts(told, plans, who) {
+export function accounts(told, plans) {
   const rows = told.account.map((each) => {
-    const plan = planOf(each.id, plans);
-    const most = windowOf(plan);
+    const most = windowOf(each.id, plans);
     const said = most ? [`${most.label}: ${shareOf(most.used)}%`, most.resets ? t("Resets {}", whenOf(most.resets)) : ""].filter(Boolean).join(" · ") : tokensOf(each);
-    const { provider } = accountOf(each.id);
-    return h("li.set-item", {}, h("div.set-line", {}, h("span.set-tile", {}, provider === NONE ? icon("code") : logo(provider)), h("span.set-two", {}, h("strong", {}, accountName(each.id, told.series, who)), h(`small${most && nearLimit(most.used) ? ".hot" : ""}`, {}, said)), most ? meter(most.used, "i.set-meter.small") : null, h("span.ug-cost", {}, shownCost(each))));
+    return h("li.set-item", {}, h("div.set-line", {}, h("span.set-tile", {}, each.id === NONE ? icon("code") : logo(each.id)), h("span.set-two", {}, h("strong", {}, accountName(each.id)), h(`small${most && nearLimit(most.used) ? ".hot" : ""}`, {}, said)), most ? meter(most.used, "i.set-meter.small") : null, h("span.ug-cost", {}, shownCost(each))));
   });
   return h("ul.set-list", {}, rows);
 }
@@ -36,8 +32,7 @@ function share(sum, most) {
 }
 
 function task(each, most) {
-  const person = state.may.manage && each.owner ? personOf(each.owner, state.people).name : "";
-  const about = [each.key, person, each.squad].filter(Boolean).join(" · ");
+  const about = [each.key, squadName(each.squad)].filter(Boolean).join(" · ");
   const inner = [h("span.set-two", {}, h("strong", {}, each.title || t("Untitled")), about ? h("small", {}, about) : null), share(each, most), h("span.ug-cost", {}, shownCost(each))];
   const known = state.cards.some((card) => card.id === each.id);
   const line = known ? h("button.set-line.ug-go", { type: "button", "data-keep": `task:${each.id}`, onclick: () => open({ name: "card", id: each.id }) }, inner) : h("div.set-line", {}, inner);
@@ -57,8 +52,6 @@ export function tasks(told, whole, more) {
   return [list, rest];
 }
 
-export function notes(told) {
-  const unknown = told.account.some((each) => accountOf(each.id).from === "unknown");
-  const since = told.marked ? t("Whose account was used: recorded since {}", whenOf(told.marked)) : t("Whose account was used: not recorded");
-  return [t("Estimated at API prices, not what was billed"), unknown ? since : "", told.whole ? "" : t("The oldest usage was not read")].filter(Boolean).map((line) => h("p.set-quiet", {}, line));
+export function unread(told) {
+  return told.whole ? null : h("p.set-quiet.ug-unread", {}, t("The oldest usage was not read"));
 }
