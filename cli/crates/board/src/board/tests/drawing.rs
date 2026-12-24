@@ -163,6 +163,22 @@ fn a_question_asked_beside_a_drawing_stays_apart_and_each_answer_reaches_its_own
 }
 
 #[test]
+fn a_question_equal_to_the_drawing_s_own_and_asked_first_never_takes_its_place() {
+    let Bench { folder, board } = bench("twin");
+    let id = asking(&board, "sketch twin");
+    let card = until(&board, &id, |card| asked(card, 5).is_some());
+    let held = |number: i64| text(&asked(&card, number).unwrap(), "drawing").to_string();
+    assert_eq!(held(4), "");
+    assert_eq!(held(5), text(&drawn(&card), "id"));
+    assert_eq!(picking(&board, &id, (0, 1)).0, 200);
+    assert_eq!(picking(&board, &id, (1, 0)).0, 200);
+    waited(|| folder.read("log").contains(r#"[["By day"],["Tabs"]]"#));
+    assert_eq!(status(&board, &id, 5), "answered");
+    assert_eq!(status(&board, &id, 4), "pending");
+    board.stop();
+}
+
+#[test]
 fn a_drawing_keeps_what_the_agent_asks_apart_from_what_it_settled() {
     let Bench {
         folder: _folder,

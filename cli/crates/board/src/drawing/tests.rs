@@ -1,7 +1,7 @@
-use super::{answered, answers, asked, latest, open, rests};
+use super::{answered, answers, latest, open, rests};
 use crate::card::Card;
 use crate::testing::parsed;
-use crate::value::list;
+use crate::value::{list, object, string};
 use json::Value;
 
 const INPUT: &str = r#"{"drawing":"a.json","decisions":[{"name":"List","options":["Table","By day"]},{"name":"Filter","options":["Tabs","Search"]},{"name":"Late","options":["Tag","Bar"]}],"asks":["List","Late"],"picks":[null,0,null]}"#;
@@ -9,6 +9,16 @@ const ASK: &str = r#"{"id":"q","kind":"ask","ask":"question","status":"pending",
 
 fn tool() -> String {
     format!(r#"{{"id":"d","kind":"tool","name":"DrawScreen","status":"running","input":{INPUT}}}"#)
+}
+
+fn asked_by(tool: Value, items: &[Value], questions: &[Value]) -> Option<Value> {
+    let questions = Value::Array(questions.to_vec());
+    let event = object(vec![("tool", tool), ("questions", questions)]);
+    super::asked(items, &event)
+}
+
+fn asked(items: &[Value], questions: &[Value]) -> Option<Value> {
+    asked_by(string("DrawScreen"), items, questions)
 }
 
 fn card(more: &str) -> Card {
@@ -44,16 +54,13 @@ fn only_the_question_of_its_own_decisions_belongs_to_a_drawing_and_only_once() {
     let id = Some(Value::String("d".to_string()));
     assert_eq!(asked(drawing, own), id);
     assert_eq!(asked(card("").items(), own), None);
+    for other in [Value::Null, string("AskUserQuestion")] {
+        assert_eq!(asked_by(other, drawing, own), None);
+    }
     let whole = Value::Array(own.to_vec()).to_json();
     for (from, to) in [
         (r#""header":"Late""#, r#""header":"Call""#),
-        (r#""text":"Late""#, r#""text":"Which?""#),
         (r#""label":"Bar""#, r#""label":"Dot""#),
-        (
-            r#""label":"Bar","description":"""#,
-            r#""label":"Bar","description":"A thin line""#,
-        ),
-        (r#""multi":false"#, r#""multi":true"#),
     ] {
         let other = parsed(&whole.replace(from, to));
         assert_ne!(other.to_json(), whole);

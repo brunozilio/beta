@@ -106,16 +106,10 @@ fn line(decision: &Value, pick: usize) -> String {
 }
 
 fn decides(decision: &Value, question: &Value) -> bool {
-    let name = text(decision, "name");
     let options = list(decision, "options").iter().filter_map(Value::as_str);
-    let choices = list(question, "choices");
-    text(question, "header") == name
-        && text(question, "text") == name
-        && question.get("multi") == Some(&Value::Bool(false))
-        && options.eq(choices.iter().map(|choice| text(choice, "label")))
-        && choices
-            .iter()
-            .all(|choice| text(choice, "description").is_empty())
+    let choices = list(question, "choices").iter();
+    text(question, "header") == text(decision, "name")
+        && options.eq(choices.map(|choice| text(choice, "label")))
 }
 
 fn covers(item: &Value, questions: &[Value]) -> bool {
@@ -130,7 +124,11 @@ fn covers(item: &Value, questions: &[Value]) -> bool {
         && each.all(|(own, question)| own.is_some_and(|own| decides(own, question)))
 }
 
-pub fn asked(items: &[Value], questions: &[Value]) -> Option<Value> {
+pub fn asked(items: &[Value], event: &Value) -> Option<Value> {
+    if text(event, "tool") != TOOL {
+        return None;
+    }
+    let questions = list(event, "questions");
     let taken = |item: &Value| {
         let mut asks = items.iter().filter(|each| text(each, "kind") == "ask");
         asks.any(|ask| text(ask, FILE) == text(item, "id"))

@@ -50,7 +50,9 @@ case "$prompt" in
   *quiz*) said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
   *sketch*)
     said '{"type":"tool_use","id":"d1","name":"DrawScreen","input":{"screen":"<main>{{Filter}}{{List}}</main>","width":1280,"height":800,"decisions":[{"name":"List","options":[{"name":"Table","html":"<table></table>"},{"name":"By day","html":"<ol></ol>"}]},{"name":"Filter","options":[{"name":"Tabs","html":"<nav></nav>"},{"name":"Search","html":"<b></b>"}]}]}}'
-    said '{"type":"question","id":5,"questions":[{"header":"List","text":"List","choices":[{"label":"Table"},{"label":"By day"}],"multi":false},{"header":"Filter","text":"Filter","choices":[{"label":"Tabs"},{"label":"Search"}],"multi":false}]}'
+    same='"questions":[{"header":"List","text":"List","choices":[{"label":"Table","description":""},{"label":"By day","description":""}],"multi":false},{"header":"Filter","text":"Filter","choices":[{"label":"Tabs","description":""},{"label":"Search","description":""}],"multi":false}]}'
+    case "$prompt" in *twin*) said '{"type":"question","id":4,"tool":null,'"$same" ;; esac
+    said '{"type":"question","id":5,"tool":"DrawScreen",'"$same"
     case "$prompt" in *twofold*) said '{"type":"question","id":6,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;; esac ;;
   *plansteps*) said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# Refunds\n\n1. One\n2. Two\n3. Three"}]}' ;;
   *planfiles*) said '{"type":"review","id":1,"pages":[{"name":"a/AGENTS.md","text":"1. One\n2. Two"}]}' ;;

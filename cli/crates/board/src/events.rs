@@ -104,7 +104,7 @@ fn asked(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
         "question" => {
             let questions = list(event, "questions");
             fields.push(("questions", Value::Array(questions.to_vec())));
-            fields.extend(drawing::asked(items, questions).map(|item| ("drawing", item)));
+            fields.extend(drawing::asked(items, event).map(|item| ("drawing", item)));
         }
         _ => {
             let pages = list(event, "pages");
