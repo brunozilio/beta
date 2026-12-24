@@ -1016,6 +1016,12 @@ Differs	Ci sono differenze
 {} has ended	{} è terminato
 wrote to an agent	ha scritto a un agente
 Suggested priority	Priorità suggerita
+Bug	Bug
+Feature	Funzionalità
+Type: {}	Tipo: {}
+Suggested type: {}	Tipo suggerito: {}
+Change type…	Cambia tipo…
+suggested the task's type	ha suggerito il tipo dell'attività
 suggested the task's priority	ha suggerito la priorità dell'attività
 finished a review	ha concluso una revisione
 reopened a review	ha riaperto una revisione

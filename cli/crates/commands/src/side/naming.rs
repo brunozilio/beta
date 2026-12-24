@@ -9,7 +9,14 @@ const TITLE_CHARS: usize = 60;
 const SEEN_CHARS: usize = 1_000;
 const TITLE: &str = "title";
 const PRIORITY: &str = "priority";
+const TYPE: &str = "type";
 const KIND: &str = "kind";
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Classes {
+    pub priority: String,
+    pub sort: String,
+}
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct About {
@@ -108,10 +115,21 @@ pub fn named(session: &mut Session, given: &Asked, language: &str) -> Result<Str
     read(&reply, TITLE).ok_or_else(|| "the model gave no title".to_string())
 }
 
-pub fn ranked(session: &mut Session, given: &Asked) -> Result<String, String> {
+fn classes(reply: &str) -> Result<Classes, String> {
+    let classes = Classes {
+        priority: read(reply, PRIORITY).unwrap_or_default(),
+        sort: read(reply, TYPE).unwrap_or_default(),
+    };
+    match classes == Classes::default() {
+        true => Err("the model gave no priority and no type".to_string()),
+        false => Ok(classes),
+    }
+}
+
+pub fn ranked(session: &mut Session, given: &Asked) -> Result<Classes, String> {
     let seen = seen(&About::default(), &given.told());
     let reply = asked(session, (PRIORITY, Some(SMALL)), PRIORITIZER, seen)?;
-    read(&reply, PRIORITY).ok_or_else(|| "the model gave no priority".to_string())
+    classes(&reply)
 }
 
 pub fn sorted(session: &mut Session, given: &Asked) -> Result<String, String> {

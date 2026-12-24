@@ -86,6 +86,8 @@ impl Card {
             ("pull", Value::Null),
             ("priority", string("none")),
             empty("priorityBy"),
+            empty("taskType"),
+            empty("taskTypeBy"),
             ("items", Value::Array(Vec::new())),
             (clock::FIELD, clock::first()),
             (STAGED, Value::Bool(true)),

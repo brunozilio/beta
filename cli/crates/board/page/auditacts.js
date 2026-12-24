@@ -123,6 +123,7 @@ const ACTS = {
   "task fix": () => t("asked to fix the pull request"),
   "task title": () => t("named the task"),
   "task priority": () => t("suggested the task's priority"),
+  "task type": () => t("suggested the task's type"),
   "deployment": () => t("saw a deployment"),
   "pull request open": () => t("opened a pull request"),
   "pull request push": () => t("updated the pull request"),

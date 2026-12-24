@@ -1,6 +1,6 @@
 import { h } from "./dom.js";
 import { api, attempt, card as cardOf, mayOn } from "./app.js";
-import { PRIORITIES, priorityMarkup, priorityName, priorityOf, priorityTip } from "./cardview.js";
+import { PRIORITIES, TYPES, priorityMarkup, priorityName, priorityOf, priorityTip, typeMarkup, typeOf, typeSaid } from "./cardview.js";
 import { toggleMenu } from "./menu.js";
 import { typing } from "./rail.js";
 import { t } from "./words.js";
@@ -44,13 +44,39 @@ function prioritize(card, anchor, instant, update) {
   });
 }
 
-export function cardProps(card, update) {
+function typeGlyph(type) {
+  return h(`span.type-mark.${type}`, {}, svg(typeMarkup(type), 16, 16, 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'));
+}
+
+function retype(card, anchor, update) {
+  const now = typeOf(card);
+  toggleMenu({
+    anchor,
+    label: t("Change type…"),
+    side: "bottom-end",
+    groups: [{ items: TYPES.map((each) => ({ label: each.label(), icon: typeGlyph(each.id), on: each.id === now, run: () => change(card.id, { taskType: each.id }, { taskType: each.id, taskTypeBy: "hand" }, update) })) }],
+  });
+}
+
+function typeProp(card, update) {
+  const said = typeSaid(card);
+  const mark = typeGlyph(typeOf(card));
+  if (!mayOn(card).drive) return h("span.card-prop.card-type.still", { "data-tip": said, "data-side": "top", role: "img", "aria-label": said }, mark);
+  const element = h("button.card-prop.card-type", { type: "button", "aria-label": said, "aria-haspopup": "dialog", "aria-expanded": "false", "data-tip": said, "data-side": "top", draggable: "false", onclick: () => retype(card, element, update) }, mark);
+  return element;
+}
+
+function priorityProp(card, update) {
   const level = priorityOf(card);
   const label = t("Priority: {}", priorityName(level));
   if (!mayOn(card).drive) return h("span.card-prop.card-prio.still", { "data-tip": label, "data-side": "top", role: "img", "aria-label": label }, glyph(level));
   const element = h("button.card-prop.card-prio", { type: "button", "aria-label": label, "aria-haspopup": "dialog", "aria-expanded": "false", "data-tip": priorityTip(card), "data-keys": "P", "data-side": "top", draggable: "false", onclick: () => prioritize(card, element, false, update) }, glyph(level));
   openers.set(element, (instant) => prioritize(card, element, instant, update));
   return element;
+}
+
+export function cardProps(card, update) {
+  return [typeProp(card, update), priorityProp(card, update)];
 }
 
 export function watchCardKeys(columns) {

@@ -103,10 +103,10 @@ function reviewing(card, who) {
 }
 
 export function viewOf(card, who) {
-  const base = { needs: false, why: "", tone: "", dated: true };
+  const base = { needs: false, why: "", tone: "", dated: true, quiet: false };
   if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeSaid(card), glyph: "" };
   if (resumed(card)) return { ...base, kind: "work", lead: t("Resumed, working"), glyph: "work" };
-  if (card.state === "running" || finishing(card)) return { ...base, kind: "work", lead: made(card) ? t("Creating") : t("Working"), glyph: "work" };
+  if (card.state === "running" || finishing(card)) return { ...base, quiet: true, kind: "work", lead: made(card) ? t("Creating") : t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card, who) };
   if (awaited(card)) return { ...base, ...presented(card, who) };
@@ -154,6 +154,31 @@ export function columnsOf(given, who) {
 
 export function droppable(card, column, may) {
   return Boolean(may.drive && card && STAGES.some((spec) => spec.id === column) && card.column !== column);
+}
+
+export const TYPES = [
+  { id: "bug", label: () => t("Bug") },
+  { id: "feature", label: () => t("Feature") },
+  { id: "task", label: () => t("Task") },
+];
+
+const STROKES = {
+  bug:
+    '<g stroke-width="1.4"><rect x="4.75" y="5" width="6.5" height="8.5" rx="3.25"/>' +
+    '<path d="M6 5a2 2 0 0 1 4 0M8 8v5.5M4.75 9.25H2M14 9.25h-2.75M4.9 7L2.7 5.4M11.1 7l2.2-1.6M5.2 11.6l-2.2 1.7M10.8 11.6l2.2 1.7"/></g>',
+  feature: '<path d="M8 1.8l1.7 4.5 4.5 1.7-4.5 1.7L8 14.2 6.3 9.7 1.8 8l4.5-1.7z"/>',
+  task: '<rect x="2" y="2" width="12" height="12" rx="3"/><path d="M5.3 8.2l1.9 1.9 3.5-4"/>',
+};
+
+export const typeMarkup = (type) => STROKES[type];
+
+export function typeOf(card) {
+  return TYPES.some((each) => each.id === card?.taskType) ? card.taskType : "task";
+}
+
+export function typeSaid(card) {
+  const name = TYPES.find((each) => each.id === typeOf(card)).label();
+  return card.taskTypeBy === "agent" ? t("Suggested type: {}", name) : t("Type: {}", name);
 }
 
 export const PRIORITIES = [

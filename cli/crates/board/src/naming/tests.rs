@@ -21,7 +21,7 @@ echo "$1" >> "$DIR/calls"
 while [ ! -f "$DIR/go" ]; do sleep 0.02; done
 case "$1" in
   title) echo '{"type":"result","text":"\"'"$(cat "$DIR/named" 2>/dev/null || echo "Client list filter.")"'\"","session":"t-'$$'","usage":{"input":10,"output":5,"cost":0.25},"duration_ms":0}' ;;
-  priority) echo '{"type":"result","text":"","session":"p-'$$'","usage":{"input":4,"output":1,"cost":0.5},"duration_ms":0,"priority":"'$(cat "$DIR/priority" 2>/dev/null)'"}' ;;
+  priority) echo '{"type":"result","text":"","session":"p-'$$'","usage":{"input":4,"output":1,"cost":0.5},"duration_ms":0,"priority":"'$(cat "$DIR/priority" 2>/dev/null)'","taskType":"'$(cat "$DIR/type" 2>/dev/null)'"}' ;;
 esac
 "##;
 const ASKED: &str = "The client list loses its filter when somebody comes back from a client. Keep the search, the order and the page";
@@ -165,6 +165,46 @@ fn a_title_and_a_priority_are_two_calls_and_either_may_fail_alone() {
     rested(&bench.board);
     assert_eq!(both(&id), (true, "none".to_string()));
     assert_eq!(cost(&bench.board, &id), Some(0.25));
+}
+
+#[test]
+fn the_priority_s_call_brings_the_type_too_and_each_counts_without_the_other() {
+    let bench = bench("typed");
+    bench.folder.write("go", "");
+    for (priority, sort, kept) in [
+        ("high", "bug", ["high", "agent", "bug", "agent"]),
+        ("low", "", ["low", "agent", "", ""]),
+        ("", "Feature", ["none", "", "feature", "agent"]),
+        ("none", "epic; rm -rf", ["none", "", "", ""]),
+    ] {
+        bench.folder.write("priority", priority);
+        bench.folder.write("type", sort);
+        bench.folder.write("calls", "");
+        let id = made(&bench.board, "Checkout is down", "");
+        rested(&bench.board);
+        let card = bench.board.flow.card(&id).unwrap();
+        let fields = ["priority", "priorityBy", "taskType", "taskTypeBy"];
+        assert_eq!(fields.map(|name| card.text(name)), kept);
+        assert_eq!(bench.folder.read("calls"), "priority\n");
+    }
+}
+
+#[test]
+fn a_type_chosen_by_hand_while_the_model_thinks_stays() {
+    let bench = bench("typing");
+    bench.folder.write("priority", "high");
+    bench.folder.write("type", "bug");
+    let id = made(&bench.board, "Checkout is down", "");
+    let line = format!("PATCH /api/cards/{id}");
+    call(&bench.board, (&line, r#"{"taskType":"feature"}"#));
+    bench.folder.write("go", "");
+    rested(&bench.board);
+    let card = bench.board.flow.card(&id).unwrap();
+    let fields = ["priority", "taskType", "taskTypeBy"];
+    assert_eq!(
+        fields.map(|name| card.text(name)),
+        ["high", "feature", "hand"]
+    );
 }
 
 #[test]

@@ -1016,6 +1016,12 @@ Differs	Es gibt Unterschiede
 {} has ended	{} ist beendet
 wrote to an agent	hat einem Agenten geschrieben
 Suggested priority	Vorgeschlagene Priorität
+Bug	Bug
+Feature	Feature
+Type: {}	Typ: {}
+Suggested type: {}	Vorgeschlagener Typ: {}
+Change type…	Typ ändern…
+suggested the task's type	hat den Typ der Aufgabe vorgeschlagen
 suggested the task's priority	hat die Priorität der Aufgabe vorgeschlagen
 finished a review	hat ein Review abgeschlossen
 reopened a review	hat ein Review wieder geöffnet

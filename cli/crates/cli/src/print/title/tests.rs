@@ -1,4 +1,5 @@
-use super::asked;
+use super::{asked, classified};
+use commands::side::Classes;
 
 fn given(line: &str) -> Vec<String> {
     line.split(' ').map(str::to_string).collect()
@@ -17,4 +18,14 @@ fn a_title_is_asked_with_the_models_of_the_task() {
     assert_eq!(sorts.prompt, "kind");
     assert_eq!(asked(&given("access list")).unwrap(), None);
     assert!(asked(&given("title --nothing x")).is_err());
+}
+
+#[test]
+fn a_priority_is_told_with_the_type_beside_it() {
+    let told = classified(Classes {
+        priority: "high".to_string(),
+        sort: "bug".to_string(),
+    });
+    let wanted = [("priority", "high"), ("taskType", "bug")];
+    assert_eq!(told, wanted.map(|(name, value)| (name, value.to_string())));
 }
