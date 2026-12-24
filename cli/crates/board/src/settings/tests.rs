@@ -41,14 +41,10 @@ fn the_atlassian_connector_comes_first_and_variables_before_any() {
 }
 
 #[test]
-fn models_come_from_the_settings_once_each_and_the_query_is_kept() {
+fn the_query_is_kept_and_the_effort_has_a_default() {
     let home = Scratch::new("settings");
-    home.write(
-        "config.json",
-        r#"{"model":"a","small_model":"b","large_model":"a"}"#,
-    );
+    home.write("config.json", r#"{"model":"a"}"#);
     let settings = load(&programs(), &home.0, &home.0);
-    assert_eq!(settings.models, ["a", "b"]);
     assert_eq!(
         (settings.effort.as_str(), settings.jql.as_str()),
         (sdk::settings::DEFAULT_EFFORT, JQL)

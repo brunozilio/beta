@@ -4,7 +4,7 @@ use crate::flow::Flow;
 use crate::owners::Owner;
 use crate::runner::{Ended, Heed};
 use crate::store::{Listeners, Writer, private_folder};
-use crate::value::{object, string, text};
+use crate::value::{object, string};
 use json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
@@ -49,26 +49,13 @@ impl Heed for Own {
         self.flow.lent(&self.owner)
     }
 
-    fn turned(&self, _id: &str, _ended: &Ended) {
+    fn turned(&self, _id: &str, ended: &Ended) {
+        if let Some(console) = self.console.upgrade() {
+            console.left(&ended.line);
+        }
         self.accounts.forget(&self.owner.id);
         self.flow.renewed(Some(&self.owner.id));
         self.tell("accounts", Value::Bool(true));
-    }
-
-    fn offered(&self, event: &Value) {
-        let Some(console) = self.console.upgrade() else {
-            return;
-        };
-        if text(event, "type") == "menu" && console.learn(event).is_some() {
-            let models = console.models().iter().map(string).collect();
-            self.tell("models", Value::Array(models));
-        }
-    }
-
-    fn chose(&self, _id: &str, (model, effort): (&str, &str)) -> Option<Vec<String>> {
-        let chosen = vec![("model", string(model)), ("effort", string(effort))];
-        self.tell("chosen", object(chosen));
-        None
     }
 }
 
@@ -125,15 +112,6 @@ impl Mine {
             console.start("medium")?;
         }
         Ok(console)
-    }
-
-    pub fn models(&self, owner: &Owner) -> Vec<String> {
-        let home = &self.flow.delivery.home;
-        if owner.runs_it || !owner.folder(home).join("config.json").exists() {
-            return Vec::new();
-        }
-        let console = self.opened(owner);
-        console.map_or(Vec::new(), |console| console.models())
     }
 
     pub fn all(&self) -> Vec<Arc<Console>> {

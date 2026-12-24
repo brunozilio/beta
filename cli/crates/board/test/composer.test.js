@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buttonOf, changedRows, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
+import { buttonOf, changedRows, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, tokenAt } from "../page/draft.js";
 import { moved } from "../page/menu.js";
 import { EFFORTS, effortAt, effortLabel, modelRows, nearest, stepped } from "../page/models.js";
 import { createPicker } from "../page/picker.js";
@@ -18,14 +18,6 @@ test("a new task needs words for its title, an image alone is not enough", () =>
   assert.ok(!sendable({ text: "", images: 2, titled: true }));
   assert.ok(sendable({ text: "Fix it", images: 0, titled: true }));
   assert.ok(sendable({ text: "", images: 1, titled: false }));
-});
-
-test("the first line is the task's title and the rest its description", () => {
-  assert.deepEqual(titled("Refund flow \nKeep the receipt\n\nand the total"), { title: "Refund flow", description: "Keep the receipt\n\nand the total" });
-  assert.equal(titled("Refund flow\n\n- one\n").description, "\n- one");
-  const long = "a word ".repeat(3000).trim();
-  assert.equal(titled(long).title, long);
-  assert.deepEqual(titled("Only a title"), { title: "Only a title", description: "" });
 });
 
 test("a sign opens its list only at the start of a word, and the words after it filter", () => {
@@ -116,7 +108,7 @@ const MODELS = ["claude:claude-opus-5-5", "claude:claude-sonnet-5", "openai:gpt-
 
 function opened(more = {}) {
   const body = fakeDom();
-  const local = { models: MODELS, model: MODELS[0], effort: "high", tiers: {}, shared: { small: { model: MODELS[1] } }, base: { model: MODELS[0], effort: "high" }, ...more };
+  const local = { models: MODELS, model: MODELS[0], effort: "high", tiers: {}, smalls: { claude: MODELS[1] }, ...more };
   const picker = createPicker({ now: () => local, choose: (fields) => Object.assign(local, fields) });
   body.append(picker.button);
   const rows = () => body.querySelectorAll(".grid-row").map((each) => [".grid-model", ".grid-level"].map((part) => each.querySelector(part).textContent));
@@ -124,7 +116,7 @@ function opened(more = {}) {
   return { body, local, picker, rows, listed };
 }
 
-test("the picker shows every agent's model and effort at once, what the settings give told apart from what was chosen", () => {
+test("the picker shows every agent's model and effort at once, what follows from the plan told apart from what was chosen", () => {
   const { body, picker, rows } = opened({ tiers: { review: { model: MODELS[2], effort: "max" } } });
   picker.open("effort");
   assert.deepEqual(rows(), [["Opus 5.5", "High"], ["Sonnet 5", "Low"], ["Opus 5.5", "High"], ["Sonnet 5", "Low"], ["gpt-5", "Max"]]);
@@ -135,19 +127,22 @@ test("the picker shows every agent's model and effort at once, what the settings
   assert.equal(picker.button.dataset.tip, "Review: gpt-5 Max");
 });
 
-test("a model is chosen in a list over the grid, which stays open, and the settings' default clears the choice", () => {
+test("a model is chosen in a list over the grid, which stays open, and the model it would have anyway is no choice", () => {
   const { body, local, picker, rows, listed } = opened();
   picker.open("effort");
   body.querySelectorAll(".grid-model")[4].click();
-  assert.deepEqual(listed(), ["Default", "No model", "Opus 5.5", "Sonnet 5", "gpt-5"]);
+  assert.deepEqual(listed(), ["No model", "Opus 5.5", "Sonnet 5", "gpt-5"]);
   assert.equal(body.querySelectorAll(".sel").length, 2);
-  body.querySelectorAll(".sel-row")[4].click();
+  body.querySelectorAll(".sel-row")[3].click();
   assert.equal(body.querySelectorAll(".sel").length, 1);
   assert.deepEqual(local.tiers, { review: { model: MODELS[2] } });
   assert.equal(rows()[4][0], "gpt-5");
   body.querySelectorAll(".grid-model")[4].click();
   body.querySelectorAll(".sel-row")[0].click();
-  assert.deepEqual(local.tiers, {});
+  assert.deepEqual(local.tiers, { review: { model: "off" } });
+  body.querySelectorAll(".grid-model")[2].click();
+  body.querySelectorAll(".sel-row")[0].click();
+  assert.equal(local.tiers.execute, undefined);
   picker.open("model");
   assert.deepEqual(listed(), ["Opus 5.5", "Sonnet 5", "gpt-5"]);
 });
@@ -162,7 +157,7 @@ test("leaving the list keeps the grid, and closing the grid closes the list over
   assert.equal(body.querySelectorAll(".sel").length, 0);
 });
 
-test("the dots of an agent move with the arrows, and an effort equal to the settings' is no choice", () => {
+test("the dots of an agent move with the arrows, and an effort equal to the usual one is no choice", () => {
   const { body, local, picker } = opened();
   picker.open("effort");
   const small = body.querySelectorAll(".grid-dots")[1];

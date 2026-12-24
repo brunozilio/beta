@@ -32,22 +32,18 @@ Cloning…	Clonando…
 Close	Fechar
 Close the console	Fechar o console
 Code	Código
-Command copied	Comando copiado
 Commands	Comandos
 Comments ({})	Comentários ({})
 Connect	Conectar
-Connect their own AI accounts	Conectar as próprias contas de IA
 Connect their own tools	Conectar as próprias ferramentas
 Console	Console
 Containers could not be read	Não deu para ler os containers
 Context	Contexto
 Copied	Copiado
 Copy	Copiar
-Copy terminal command	Copiar comando do terminal
 CPU	CPU
 Create {}?	Criar {}?
 Current folder	Pasta atual
-Default model	Modelo padrão
 Delete task	Excluir tarefa
 Delete “{}”? Unpushed work is lost.	Excluir “{}”? O trabalho que não foi enviado se perde.
 Describe a task	Descreva uma tarefa
@@ -56,6 +52,9 @@ Discard unsaved changes?	Descartar as alterações não salvas?
 Disconnect	Desconectar
 Disk	Disco
 Disk could not be read	Não deu para ler o disco
+Waiting for disk space	Esperando espaço em disco
+Tasks wait for disk space	Tarefas esperam espaço em disco
+cleared the build files of	limpou a compilação de
 Don't wait	Não esperar
 Done|button	Pronto
 Done|column	Concluído
@@ -149,7 +148,6 @@ Open plan	Abrir plano
 Open pull request	Abrir pull request
 Open the extensions page	Abra a página de extensões
 Open the sign-in page	Abrir a página de login
-Open this worktree in a terminal	Abre este worktree em um terminal
 Optional	Opcional
 Other	Outro
 Plan	Plano
@@ -311,11 +309,7 @@ High|priority	Alta
 Medium|priority	Média
 Low|priority	Baixa
 Priority: {}	Prioridade: {}
-Assignee: {}	Responsável: {}
-No assignee	Sem responsável
-Assign to…	Atribuir a…
 Change priority…	Alterar prioridade…
-Assign	Atribuir
 Priority	Prioridade
 modified	modificado
 renamed	renomeado
@@ -476,7 +470,6 @@ Stopped {}	Parado: {}
 Task created in {}	Tarefa criada em {}
 Task created	Tarefa criada
 Agents	Agentes
-Team members	Membros da equipe
 Moved to {}	Movida para {}
 Allowed	Permitido
 Always allowed	Sempre permitido
@@ -544,9 +537,7 @@ Hide notes	Ocultar as notas
 Captured by {}	Capturado por {}
 Model and effort	Modelo e esforço
 Model and effort: {}	Modelo e esforço: {}
-AI providers: off on this server	Provedores de IA: desligados neste servidor
 Connectors: off on this server	Conectores: desligados neste servidor
-Off on this server	Desligado neste servidor
 Add group	Adicionar grupo
 Client ID	ID do cliente
 Client secret	Segredo do cliente
@@ -642,13 +633,12 @@ Ignored	Ignorado
 In the notes	Nas notas
 Model for the second opinion	Modelo da segunda opinião
 Reading the changes…	Lendo as mudanças…
+Reading part {} of {}…	Lendo parte {} de {}…
 Second opinion	Segunda opinião
 Second opinion ready	Segunda opinião pronta
-{} file too big to read	{} arquivo grande demais para ler
-{} files too big to read	{} arquivos grandes demais para ler
 {} point fell outside the changes	{} ponto ficou fora das mudanças
 {} points fell outside the changes	{} pontos ficaram fora das mudanças
-Here {}, usually {}	Aqui há {}, normal: {}
+Idle for {}	Parado há {}
 {} left|one	falta {}
 {} left	faltam {}
 Conversation	Conversa
@@ -675,7 +665,6 @@ Own tasks only	Só nas próprias tarefas
 Main|agent	Principal
 No model	Sem modelo
 Small|agent	Pequeno
-Default|effort	Padrão
 Kept planning with changes	Continuou planejando, com mudanças
 Username or email, separate with commas	Usuário ou e-mail, separe com vírgulas
 Password, shown only now	Senha, mostrada só agora
@@ -717,7 +706,6 @@ Between dates	Entre datas
 Change	Trocar
 Change photo	Trocar foto
 Chrome disconnected	Chrome desconectado
-Clear default	Limpar padrão
 Clear filters	Limpar filtros
 Company account	Conta da empresa
 Connect account	Conectar conta
@@ -726,8 +714,6 @@ Connect another account	Conectar outra conta
 Connect for everyone	Conectar para todos
 Create passkey	Criar passkey
 Day	Dia
-Default	Padrão
-Default cleared	Padrão removido
 Everyone	Todos
 Everyone may	Todos podem
 For everyone	Para todos
@@ -762,9 +748,6 @@ The Chrome extension has an update	A extensão do Chrome tem uma atualização
 To think	Para pensar
 To work	Para trabalhar
 Turn off company sign-in	Desligar a entrada pela empresa
-Use everyone's accounts	Usar as contas de todos
-Use in every new task	Usar em toda tarefa nova
-Used in every new task	Usado em toda tarefa nova
 Which service?	Qual serviço?
 Who may use it	Quem pode usar
 Whole record	Registro completo
@@ -995,6 +978,10 @@ Listing the schedules	Listando os agendamentos
 Looked up in the code	Consultou no código
 Looking up in the code	Consultando no código
 Listed the agents	Listou os agentes
+Read the board	Leu o quadro
+Changed the board	Mudou o quadro
+Reading the board	Lendo o quadro
+Changing the board	Mudando o quadro
 Listing the agents	Listando os agentes
 Sent a message	Enviou uma mensagem
 Sending a message	Enviando uma mensagem
@@ -1047,9 +1034,6 @@ Manage the server	Administrar o servidor
 connected an app	conectou um aplicativo
 disconnected an app	desconectou um aplicativo
 Review|verb	Revisar
-Saved to memory	Salvou na memória
-Updated in memory	Atualizou na memória
-Removed from memory	Removeu da memória
 Fix all	Corrigir tudo
 sent every finding to be fixed	enviou todos os achados para corrigir
 Approve and open PR	Aprovar e abrir PR
@@ -1075,7 +1059,7 @@ Untitled	Sem título
 Deleted tasks	Tarefas excluídas
 Their sessions are kept, their names are not	As sessões ficam guardadas, os nomes não
 Outside a task	Fora de uma tarefa
-The settings, the terminal and other sessions	As configurações, o terminal e outras sessões
+The settings and other sessions	As configurações e outras sessões
 Show more	Mostrar mais
 Whose account was used: recorded since {}	De quem é a conta usada: registrado desde {}
 Whose account was used: not recorded	De quem é a conta usada: não registrado
@@ -1126,3 +1110,32 @@ Screen	Tela
 Drew the screen	Desenhou a tela
 Drawing the screen	Desenhando a tela
 picked in a drawing	escolheu em um desenho
+Choose a model	Escolha um modelo
+Choose another model	Escolher outro modelo
+{} is disconnected	{} está desconectado
+Now on the server's {} account	Agora na conta {} do servidor
+{} open task uses it	{} tarefa aberta usa esta conta
+{} open tasks use it	{} tarefas abertas usam esta conta
+Attempts	Tentativas
+Done by	Feito por
+Everything	Tudo
+Investigate in another task	Investigar em outra tarefa
+Investigate: {}	Investigar: {}
+Same error {} time	Mesmo erro {} vez
+Same error {} times	Mesmo erro {} vezes
+Task	Tarefa
+{} not found	{} não encontrado
+Conversations	Conversas
+Use everyone's tools	Usar as ferramentas de todos
+Only {} may change this task	Só {} pode mexer nesta tarefa
+Take over task	Assumir tarefa
+took over the task	assumiu a tarefa
+Off on this server	Desligado neste servidor
+{} of {} this month	{} de {} neste mês
+{} this month	{} neste mês
+{} reached the month's limit	{} chegou no limite do mês
+{} used {}% of the month's limit	{} usou {}% do limite do mês
+Who used it	Quem usou
+Usage limit	Limite de uso
+per month	por mês
+Nobody	Ninguém

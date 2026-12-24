@@ -147,6 +147,8 @@ pub fn prepare(
     if env::var_os(&named).is_some() && !passed.variables.iter().any(|(name, _)| *name == named) {
         passed.variables.push((named, home.to_string()));
     }
+    let built = super::lighter::built(Path::new(home), Path::new(&root), &variables());
+    passed.variables.extend(built);
     let sandbox = super::sandbox::of(&user, (&root, home), &passed.variables)?;
     let sandbox = sandbox.map(|sandbox| {
         let (sandbox, told) = sandbox.settled();
@@ -154,7 +156,7 @@ pub fn prepare(
         sandbox
     });
     Ok(Prepared {
-        trail: Trail::attached(home, &root),
+        trail: Trail::printed(home, &root, None),
         sandbox,
         root,
         folders,
@@ -203,13 +205,16 @@ impl<'a> Opened<'a> {
     }
 }
 
-pub(crate) type Launched<'p> = (&'p Prepared, Option<&'p super::launching::Launchers>);
+pub(crate) type Launched<'p> = (
+    &'p Prepared,
+    &'p std::sync::Arc<builtin::tools::workflow::Desk>,
+);
 
 pub(crate) fn session<'a>(
     plugged: (Vec<Arc<dyn Provider>>, &builtin::project::Brought),
     services: &connector::Shared,
     host: &'a Host<'a>,
-    (prepared, launchers): Launched,
+    (prepared, desk): Launched,
 ) -> Result<Opened<'a>, String> {
     let folders = (&prepared.config, prepared.folders.as_slice());
     let mode = builtin::modes::Current::default();
@@ -222,16 +227,9 @@ pub(crate) fn session<'a>(
     prepared.trail.contained_by(mode.contained());
     let (mut parts, languages, problems, signins) =
         everything(plugged, services, host, folders, &mode)?;
-    parts.hooks.extend(builtin::background::hooks(
-        launchers.map(|(launcher, _)| Arc::clone(launcher)),
-        &host.home,
-    ));
-    parts.agent_options.push(builtin::background::option());
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
-    if let Some((_, desk)) = launchers {
-        parts.tools.extend(builtin::tools::workflow::tools(desk));
-    }
+    parts.tools.extend(builtin::tools::workflow::tools(desk));
     let shelled = Shelled::default();
     parts.hooks.extend(shelled.hooks());
     parts.hooks.push(builtin::store::configured_for(

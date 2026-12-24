@@ -88,12 +88,6 @@ impl Kept {
         let named = |user: &&User| user.name.eq_ignore_ascii_case(&person.name);
         all.iter().filter(named).any(|user| user.active)
     }
-
-    fn cut(&self, user: &User) {
-        let home = self.home.clone();
-        let name = user.name.clone();
-        std::thread::spawn(move || remote::dismiss(&home, &name));
-    }
 }
 
 impl Directory for Kept {
@@ -107,9 +101,6 @@ impl Directory for Kept {
     }
 
     fn put(&self, user: User) -> Result<(), String> {
-        if !user.active {
-            self.cut(&user);
-        }
         self.changed(|all| match all.iter_mut().find(|each| each.id == user.id) {
             Some(each) => *each = user,
             None => all.push(user),
@@ -117,9 +108,6 @@ impl Directory for Kept {
     }
 
     fn remove(&self, id: &str) -> Result<(), String> {
-        for user in self.all().iter().filter(|each| each.id == id) {
-            self.cut(user);
-        }
         self.changed(|all| all.retain(|each| each.id != id))
     }
 

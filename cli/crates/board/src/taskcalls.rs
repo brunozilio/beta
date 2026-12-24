@@ -10,6 +10,7 @@ use crate::making::{self, made};
 use crate::pulls;
 use crate::resuming::{CARRY_ON, building};
 use crate::routes::{Call, Told, dialog, refuse};
+use crate::serving::modeled;
 use crate::starting::{starts, unheard};
 use crate::tasks;
 use crate::value::{object, said, string, text, whole};
@@ -68,6 +69,7 @@ impl Board {
         if queued(&card) {
             return Err(refuse(409, "this task is already in the queue"));
         }
+        modeled(&card)?;
         match building(&card) || unheard(&card) {
             true => {
                 let effort = card.text("effort");
@@ -116,6 +118,7 @@ impl Board {
         match call.route {
             "PATCH /api/cards/:id" => self.moded(call).and_then(|()| self.patched(call)),
             "DELETE /api/cards/:id" => self.removed(call, card),
+            crate::everyone::TAKES => self.taken(call),
             "POST /api/cards/:id/start" => self.started(call),
             "POST /api/cards/:id/plan" => self.planned_call(call),
             "POST /api/cards/:id/message" => self.messaged(call, card),

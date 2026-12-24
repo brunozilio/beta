@@ -3,12 +3,12 @@ use crate::assigning::answered_priority;
 use crate::card::Card;
 use crate::due::summary;
 use crate::flow::Flow;
-use crate::leading::built;
+use crate::leading::{Led, built};
 use crate::owing::{TITLE, UNDERSTOOD, owe, step};
 use crate::reading::{followed, started};
 use crate::tally;
 use crate::titles;
-use crate::value::{cut, object, string, text};
+use crate::value::{cut, object, set, string, text};
 use json::Value;
 use std::process::Command;
 use std::sync::mpsc::{RecvTimeoutError, channel};
@@ -19,6 +19,7 @@ const NAME: &str = "title";
 const RANK: &str = "priority";
 const SEEN: usize = 4_000;
 const REPOSITORIES: usize = 10;
+const TAKEN: usize = 30;
 const LONGEST: Duration = Duration::from_secs(60);
 
 fn asked(card: &Card) -> String {
@@ -42,13 +43,35 @@ fn unranked(card: &Card) -> bool {
     card.text("priorityBy").is_empty() && !card.is("source", "jira")
 }
 
+fn owner(card: &Card) -> &str {
+    card.0.get("owner").map_or("", |owner| text(owner, "id"))
+}
+
+fn listed(beside: &[Card], card: &Card) -> Value {
+    let own = beside.iter().filter(|each| owner(each) == owner(card));
+    let titles = own.map(|each| string(each.text("title"))).take(TAKEN);
+    Value::Array(titles.collect())
+}
+
+fn free(beside: &[Card], title: &str) -> bool {
+    let title = title.to_lowercase();
+    let same = |each: &Card| each.text("title").to_lowercase() == title;
+    !beside.iter().any(same)
+}
+
 impl Flow {
+    fn beside(&self, card: &Card) -> Vec<Card> {
+        let same = |each: &Card| each.id() != card.id() && each.is("project", card.text("project"));
+        let all = self.store.all().into_iter();
+        all.filter(same).collect()
+    }
+
     pub(crate) fn helper(
         &self,
         (card, verb): (&Card, &str),
         said: Value,
     ) -> Result<(Command, String), String> {
-        let led = self.led(card, built(card));
+        let led = Led::of(card, built(card));
         let program = self.runner.program().to_string_lossy();
         let mut command = self.programs.command(&program);
         command.arg(verb).current_dir(&self.data);
@@ -119,11 +142,15 @@ impl Flow {
     }
 
     fn renamed(&self, card: &Card, (agent, longest): (&str, Duration)) {
-        let Ok(asking) = self.helper((card, NAME), self.said(card, agent)) else {
+        let beside = self.beside(card);
+        let mut said = self.said(card, agent);
+        set(&mut said, "taken", listed(&beside, card));
+        let Ok(asking) = self.helper((card, NAME), said) else {
             return;
         };
         let named = self.helped(card.id(), (asking, longest), |card, result| {
             let title = titles::made(text(result, "text"));
+            let title = title.filter(|title| free(&beside, title));
             title.is_some_and(|title| match agent {
                 "" => titles::renamed(card, &title),
                 _ => titles::agreed(card, &title),

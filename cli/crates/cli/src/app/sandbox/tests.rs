@@ -29,13 +29,14 @@ fn a_server_turns_it_on_unless_someone_already_chose() {
 }
 
 #[test]
-fn only_the_variables_asked_for_and_git_s_own_hooks_go_in() {
+fn only_the_variables_asked_for_the_lighter_build_and_git_s_own_hooks_go_in() {
     let given = read(
         r#"{"runtime":"podman","network":"off","environment":["CI"],"mounts":["/cache"],"memory":"2g"}"#,
     );
     let variables = [
         ("CI", "1"),
         ("AWS_PROFILE", "prod"),
+        ("CARGO_INCREMENTAL", "0"),
         ("GIT_CONFIG_VALUE_0", "/home/me/hooks"),
         ("GIT_CONFIG_COUNT", "1"),
     ]
@@ -46,7 +47,15 @@ fn only_the_variables_asked_for_and_git_s_own_hooks_go_in() {
         .iter()
         .map(|(name, _)| name.as_str())
         .collect();
-    assert_eq!(names, ["CI", "GIT_CONFIG_VALUE_0", "GIT_CONFIG_COUNT"]);
+    assert_eq!(
+        names,
+        [
+            "CI",
+            "CARGO_INCREMENTAL",
+            "GIT_CONFIG_VALUE_0",
+            "GIT_CONFIG_COUNT"
+        ]
+    );
     assert_eq!(found.mounts, ["/cache", "/home/me/hooks"]);
     assert_eq!((found.image.as_str(), found.network), (IMAGE, Network::Off));
     assert_eq!(

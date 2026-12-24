@@ -74,6 +74,8 @@ struct Held {
     newest: String,
     unread: String,
     looked: u64,
+    due: u64,
+    holding: bool,
     kept: Kept,
 }
 
@@ -170,6 +172,8 @@ impl Updating {
             newest: String::new(),
             unread: String::new(),
             looked: 0,
+            due: 0,
+            holding: false,
             kept: Kept::load(&file),
         };
         Updating {
@@ -264,7 +268,7 @@ impl Board {
                 .tell(object(vec![("updating", told.clone())]));
             held.told = told;
         }
-        let paused = held.phase != Phase::Quiet;
+        let paused = held.phase != Phase::Quiet || held.holding;
         let was = self.flow.lanes.pause(paused);
         drop(held);
         if was && !paused {

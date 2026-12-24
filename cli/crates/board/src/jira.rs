@@ -10,7 +10,7 @@ use sdk::ports::{Http, Reply};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-const FIELDS: &str = "summary,description,issuetype,status,updated,assignee,priority";
+const FIELDS: &str = "summary,description,issuetype,status,updated,priority";
 pub const NAME: &str = "Jira";
 pub const MARK: &str = "M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.005 1.005 0 0 0 23.013 0Z";
 const GATEWAY: &str = "api.atlassian.com";
@@ -24,26 +24,7 @@ pub struct Issue {
     pub kind: String,
     pub status: String,
     pub updated: u64,
-    pub assignee: Assigned,
     pub priority: String,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Assigned {
-    pub account: String,
-    pub name: String,
-    pub email: String,
-}
-
-impl Assigned {
-    fn of(raw: Option<&Value>) -> Assigned {
-        let field = |name: &str| cut(raw.map_or("", |raw| text(raw, name)).trim(), 200);
-        Assigned {
-            account: account(raw.unwrap_or(&Value::Null)),
-            name: field("displayName"),
-            email: field("emailAddress"),
-        }
-    }
 }
 
 pub struct Tracker {
@@ -99,12 +80,6 @@ fn instant(stamp: &str) -> Option<u64> {
         _ => 0,
     };
     u64::try_from((seconds - ahead) * 1000).ok()
-}
-
-fn account(raw: &Value) -> String {
-    let named = ["accountId", "key", "name"].map(|name| text(raw, name).trim());
-    let found = named.into_iter().find(|name| !name.is_empty());
-    cut(found.unwrap_or(""), 200)
 }
 
 fn browse(key: &str, own: &str, site: &str) -> String {
@@ -189,7 +164,6 @@ impl Tracker {
             link: browse(&key, text(raw, "self"), site),
             kind: named("issuetype"),
             status: named("status"),
-            assignee: Assigned::of(fields.get("assignee")),
             priority: named("priority"),
             updated: instant(text(fields, "updated")).unwrap_or_else(now),
             key,
@@ -239,10 +213,6 @@ impl Tracker {
             to if to.is_empty() => text(found, "name").to_string(),
             to => to,
         }))
-    }
-
-    pub fn account(&self, jira: &Jira) -> Result<String, String> {
-        Ok(account(&self.call(jira, "/rest/api/2/myself", None)?))
     }
 
     pub fn me(&self, jira: &Jira) -> Result<String, String> {

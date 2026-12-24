@@ -3,8 +3,7 @@ use crate::hooks::guardrails::plain;
 use crate::project::allowed;
 use json::Value;
 use sdk::Attempt;
-use sdk::ports::Files;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 const COMMANDS: &str = "Bash";
 const NEVER: [&str; 4] = [
@@ -35,33 +34,6 @@ struct Kept {
 #[derive(Clone, Default)]
 pub struct Always {
     kept: Arc<Mutex<Kept>>,
-    relayed: Arc<OnceLock<String>>,
-}
-
-pub fn relayed_path(home: &str, task: &str) -> String {
-    format!("{home}/agents/always/{task}.json")
-}
-
-fn listed(read: &str) -> Vec<String> {
-    let parsed = json::parse(read).unwrap_or(Value::Null);
-    let tools = parsed.as_array().unwrap_or_default();
-    tools
-        .iter()
-        .filter_map(Value::as_str)
-        .map(str::to_string)
-        .collect()
-}
-
-pub fn remember_relayed(files: &dyn Files, path: &str, tool: &str) -> Result<(), String> {
-    let mut tools = files
-        .read(path)
-        .map(|read| listed(&read))
-        .unwrap_or_default();
-    if !tools.iter().any(|known| known == tool) {
-        tools.push(tool.to_string());
-    }
-    let tools = tools.into_iter().map(Value::String).collect();
-    files.write(path, &Value::Array(tools).to_json())
 }
 
 fn written(word: &str) -> bool {
@@ -139,10 +111,6 @@ impl Always {
         }
     }
 
-    pub fn relay(&self, path: String) {
-        let _ = self.relayed.set(path);
-    }
-
     pub fn asked(&self, attempt: &Attempt) {
         let given = Allowance::of(attempt);
         self.kept().asked = Some((attempt.tool.to_string(), given));
@@ -165,22 +133,7 @@ impl Always {
         }
     }
 
-    fn relayed(&self, files: &dyn Files) {
-        let Some(path) = self.relayed.get() else {
-            return;
-        };
-        let tools = listed(&files.read(path).unwrap_or_default());
-        if tools.is_empty() {
-            return;
-        }
-        let _ = files.write(path, "[]");
-        for tool in tools {
-            self.remember(&tool);
-        }
-    }
-
     pub fn holds(&self, attempt: &Attempt) -> bool {
-        self.relayed(attempt.files);
         let kept = self.kept();
         kept.allowed.iter().any(|given| given.covers(attempt))
     }

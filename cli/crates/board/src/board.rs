@@ -43,6 +43,7 @@ pub struct Reply {
     pub status: u16,
     pub kind: &'static str,
     pub body: Vec<u8>,
+    pub lasting: bool,
 }
 
 #[derive(Default)]
@@ -57,6 +58,7 @@ pub struct Board {
     pub(crate) spaces: Spaces,
     pub(crate) accounts: Arc<Accounts>,
     pub(crate) mine: Arc<Mine>,
+    pub(crate) smalls: OnceLock<Value>,
     pub(crate) hub: Arc<Hub>,
     pub(crate) workspace: PathBuf,
     pub(crate) connected: Arc<Mutex<Connected>>,
@@ -125,11 +127,12 @@ impl Board {
 
     pub fn answer(&self, asked: &Asked, person: &Person) -> Reply {
         if !asked.path.starts_with("/api/") {
-            let (kind, bytes) = page(asked.path);
+            let page = page(asked.path);
             return Reply {
                 status: 200,
-                kind,
-                body: bytes.to_vec(),
+                kind: page.kind,
+                body: page.body.to_vec(),
+                lasting: page.lasting,
             };
         }
         let kept = self.pictured(asked, person);
@@ -145,6 +148,7 @@ impl Board {
             status,
             kind: CONTENT,
             body: shown.to_json().into_bytes(),
+            lasting: false,
         }
     }
 
@@ -176,11 +180,11 @@ impl Board {
         };
         let act = acts::of(&call, card.as_ref());
         let outcome = match person.may(&route) {
-            true => {
+            true => self.claimed(&call).and_then(|()| {
                 self.acting(&call, card.as_ref());
                 self.flow.spoken(&call);
                 self.call(&call)
-            }
+            }),
             false => {
                 let why = "your role on this server does not allow that; ask whoever manages it";
                 Err(refuse(403, why))

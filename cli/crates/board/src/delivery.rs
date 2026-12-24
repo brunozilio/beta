@@ -13,8 +13,9 @@ use crate::opinion::print;
 use crate::owing::{FOLDER, READING, owe};
 use crate::prompts::describing;
 use crate::pulls;
-use crate::returning::{merged, returned};
 use crate::reviewing::{FAILED, MOVED, PRINT, gated, opens, told};
+use crate::reviving::{merged, renewing};
+use crate::rework;
 use crate::settings::{Settings, load};
 use crate::syncing;
 use crate::tasks::{self, home_of, path_of, trees_of};
@@ -35,6 +36,10 @@ pub struct Delivery {
 
 fn pull(tree: &Value) -> Option<&Value> {
     tree.get("pull").filter(|pull| **pull != Value::Null)
+}
+
+fn pushes(tree: &Value) -> bool {
+    pull(tree).is_some() && !merged(tree) && path_of(tree).exists()
 }
 
 pub(crate) fn keep(card: &mut Card, trees: &[Value]) {
@@ -128,7 +133,6 @@ impl Delivery {
         let again = gated(&card);
         let failed = !told(&card, FAILED).is_empty();
         let mut opened = Vec::new();
-        let opener = flow.opener(&card);
         let mut before = false;
         for at in 0..trees.len() {
             if let Some(pull) = pull(&trees[at]) {
@@ -145,7 +149,6 @@ impl Delivery {
             set(&mut trees[at], "pull", made.clone());
             flow.store.change(id, |card| {
                 keep(card, &trees);
-                card.opened_by(opener.clone());
                 if card.0.get("pull").is_none_or(|pull| *pull == Value::Null) {
                     card.set("pull", made);
                 }
@@ -182,8 +185,7 @@ impl Delivery {
         let programs = &flow.programs_for(&card)?;
         let mut trees = trees_of(&card);
         let mut learned = Vec::new();
-        let live = |tree: &&mut Value| pull(tree).is_some() && !merged(tree);
-        for tree in trees.iter_mut().filter(live) {
+        for tree in trees.iter_mut().filter(|tree| pushes(tree)) {
             let path = path_of(tree);
             if syncing::unresolved(programs, &path) {
                 flow.note(id, UNRESOLVED);
@@ -262,8 +264,10 @@ impl Delivery {
         let pulls: Vec<&Value> = trees.iter().filter_map(pull).collect();
         let merged = |pull: &&Value| text(pull, "state") == "MERGED";
         let merged = !pulls.is_empty() && pulls.iter().all(merged);
-        let still = |card: &Card| busy(card).is_none() && !returned(card);
-        let rests = |card: &Card| merged && still(card) && told(card, FAILED).is_empty();
+        let rests = |card: &Card| {
+            let stays = rework::left_done(card) || renewing(card);
+            merged && !stays && busy(card).is_none() && told(card, FAILED).is_empty()
+        };
         let over = flow.card(id).is_ok_and(|card| rests(&card));
         if !over && !changed {
             return self.following.looked(card, read);

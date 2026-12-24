@@ -21,16 +21,9 @@ struct Code {
     until: Instant,
 }
 
-pub(crate) struct Grant {
-    pub(crate) entry: Entry,
-    pub(crate) challenge: String,
-    pub(crate) until: Instant,
-}
-
 #[derive(Default)]
 pub(crate) struct Held {
     codes: HashMap<String, Code>,
-    pub(crate) grants: HashMap<String, Grant>,
     pub(crate) promises: HashMap<String, Promise>,
     pub(crate) entries: Entries,
 }
@@ -96,18 +89,6 @@ impl Door {
         }
         let (code, until) = (token()?, now + CODE_LASTS);
         held.codes.insert(code.clone(), Code { principal, until });
-        Ok(code)
-    }
-
-    pub(crate) fn promised(&self, grant: Grant) -> Result<String, String> {
-        let now = Instant::now();
-        let mut held = self.held();
-        held.grants.retain(|_, each| each.until > now);
-        if held.grants.len() >= MOST {
-            return Err("too many people are entering at once; try again in a minute".to_string());
-        }
-        let code = token()?;
-        held.grants.insert(code.clone(), grant);
         Ok(code)
     }
 
@@ -220,8 +201,6 @@ impl Door {
         let person = self.inside(entry)?;
         let mut held = self.held();
         held.codes.retain(|_, each| each.principal.id != person.id);
-        held.grants
-            .retain(|_, each| each.entry.principal.id != person.id);
         held.promises
             .retain(|_, each| each.entry.principal.id != person.id);
         let ended = held.entries.alone(entry, &person.id);

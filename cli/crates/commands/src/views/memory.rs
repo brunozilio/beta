@@ -2,7 +2,7 @@ use crate::app::App;
 use crate::slash::back;
 use crate::views::config::switch;
 use builtin::hooks::guardrails::keep_out_of_git;
-use builtin::memory::{self, AUTO_CONSOLIDATE, AUTO_MEMORY, INDEX};
+use builtin::memory::{self, AUTO_MEMORY, INDEX};
 use json::Value;
 use words::tr;
 
@@ -11,25 +11,17 @@ const RULES: &str = "AGENTS.md";
 #[derive(Clone, Copy)]
 enum Row {
     AutoMemory,
-    AutoConsolidate,
     Rules,
     Index,
     Folder,
 }
 
-const ROWS: [Row; 5] = [
-    Row::AutoMemory,
-    Row::AutoConsolidate,
-    Row::Rules,
-    Row::Index,
-    Row::Folder,
-];
+const ROWS: [Row; 4] = [Row::AutoMemory, Row::Rules, Row::Index, Row::Folder];
 
 impl Row {
     fn name(self) -> &'static str {
         match self {
             Row::AutoMemory => tr!("Auto memory"),
-            Row::AutoConsolidate => tr!("Auto consolidation"),
             Row::Rules => tr!("Project rules"),
             Row::Index => tr!("Memory index"),
             Row::Folder => tr!("Open memory folder"),
@@ -39,7 +31,6 @@ impl Row {
     fn value(self, app: &App) -> String {
         match self {
             Row::AutoMemory => switch(on(app, AUTO_MEMORY)).to_string(),
-            Row::AutoConsolidate => switch(on(app, AUTO_CONSOLIDATE)).to_string(),
             Row::Rules => RULES.to_string(),
             Row::Index => format!("{}/memory/{INDEX}", toolbox::brand::folder()),
             Row::Folder => String::new(),
@@ -59,7 +50,6 @@ pub fn open(app: &mut App) -> Result<(), String> {
         let picked = app.console.pick(tr!("Memory"), &choices)?;
         match picked.and_then(|at| ROWS.get(at)) {
             Some(Row::AutoMemory) => flip(app, Row::AutoMemory, AUTO_MEMORY)?,
-            Some(Row::AutoConsolidate) => flip(app, Row::AutoConsolidate, AUTO_CONSOLIDATE)?,
             Some(Row::Rules) => return edit(app, &format!("{}/{RULES}", root(app)), RULES),
             Some(Row::Index) => return edit_index(app),
             Some(Row::Folder) => return reveal(app),

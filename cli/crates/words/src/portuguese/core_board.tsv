@@ -4,6 +4,10 @@ Always allow {}	Sempre permitir {}
 An update is already under way.	Já há uma atualização em andamento.
 Approved	Aprovado
 Branch {} from {} in {}	Branch {} a partir de {} em {}
+Branch {} from {}, in a new folder	Branch {} a partir de {}, em uma pasta nova
+is not one an agent may use here; leave tool out to list those it may, and ask the person to do the rest on the board	não é uma que um agente pode usar aqui; deixe tool de fora para listar as que ele pode, e peça à pessoa que faça o resto no quadro
+nobody who still has access asked for this turn, so the board tells it nothing; the person can send a message to the task and ask again	ninguém que ainda tenha acesso pediu esta rodada, então o quadro não conta nada a ela; a pessoa pode mandar uma mensagem à tarefa e pedir de novo
+this is the task you are working on; the person changes it on the board	esta é a tarefa em que você está trabalhando; a pessoa a muda no quadro
 choose a limit from 1 to {}, or 0 for none	escolha um limite de 1 a {}, ou 0 para nenhum
 choose which limit to change: planning or working	escolha qual limite mudar: planning ou working
 Code rewind successful	O código voltou
@@ -109,7 +113,7 @@ only an administrator sees the server's accounts	só um administrador vê as con
 sign in on the server with gh auth login	entre no servidor com gh auth login
 your accounts are the server's; use the console	suas contas são as do servidor; use o console
 this account belongs to the server; only an administrator disconnects it	esta conta é do servidor; só um administrador desconecta
-connecting your own AI accounts is off on this server; ask an administrator	conectar contas de IA próprias está desligado neste servidor; peça a um administrador
+AI accounts belong to everyone on this server; ask an administrator to connect one	as contas de IA são de todos neste servidor; peça a um administrador para conectar uma
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	só um operador pode dizer ao agente o que fazer: permita, recuse ou escolha uma das respostas oferecidas, ou peça a um operador que a escreva
 only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator	só um operador pode aprovar um plano no modo automático: aprove-o sem o modo automático, ou peça a um operador
 send {} images at most	no máximo {} imagens por vez
@@ -119,8 +123,6 @@ send a PNG, JPEG, GIF or WebP image	envie uma imagem PNG, JPEG, GIF ou WebP
 cannot read the image {}: {}	não é possível ler a imagem {}: {}
 cannot read {}: {}; fix or remove it	não é possível ler {}: {}; corrija ou remova o arquivo
 choose a priority: none, urgent, high, medium or low	escolha uma prioridade: none, urgent, high, medium ou low
-send the assignee as a person's id, or an empty text to leave the task unassigned	envie o responsável como o id de uma pessoa, ou um texto vazio para deixar a tarefa sem responsável
-that person is not one you can assign on this board; choose someone from the list	essa pessoa não pode ser atribuída por você neste quadro; escolha alguém da lista
 members must be a list of the ids of people this board knows	os membros devem ser uma lista de ids de pessoas que este quadro conhece
 a squad holds at most {} members	um squad tem no máximo {} membros
 {} is not someone this board knows; they appear once they sign in	{} não é alguém que este quadro conhece; a pessoa aparece quando entrar
@@ -145,6 +147,7 @@ this task has no base to compare with yet	esta tarefa ainda não tem uma base pa
 {} is too large to show here	{} é grande demais para mostrar aqui
 gh cannot read pull request #{}; check gh auth status and try again	o gh não consegue ler o pull request #{}; confira gh auth status e tente de novo
 gh pr merge #{} failed: {}; check gh auth status	gh pr merge #{} falhou: {}; confira gh auth status
+GitHub failed to merge pull request #{}: {}; try again in a minute	o GitHub falhou ao fazer o merge do pull request #{}: {}; tente de novo em um minuto
 pick how to merge: merge, squash or rebase	escolha a forma de merge: merge, squash ou rebase
 pull request #{} is already merged	o merge do pull request #{} já foi feito
 pull request #{} is closed; reopen it on GitHub first	o pull request #{} está fechado; reabra-o no GitHub primeiro
@@ -159,7 +162,6 @@ snooze it until a time ahead, at most 30 days from now	adie até um horário fut
 no photo for that person	não há foto dessa pessoa
 send a PNG, JPEG or WebP photo	envie uma foto PNG, JPEG ou WebP
 send the photo as base64	envie a foto em base64
-that name is no longer on an issue; choose someone from the list	esse nome não está mais em uma issue; escolha alguém da lista
 that photo cannot be read; save it again and send it	não foi possível ler essa foto; salve-a de novo e envie
 that photo is over 1 MB; send a smaller one	essa foto passa de 1 MB; envie uma menor
 that photo is {}×{} pixels; send one of 1024×1024 at most	essa foto tem {}×{} pixels; envie uma de no máximo 1024×1024
@@ -226,7 +228,6 @@ that model's answer could not be read; ask again or choose another model	a respo
 that point is gone; reload the review	esse ponto não existe mais; recarregue a revisão
 the reading took too long; ask again or choose another model	a leitura demorou demais; peça de novo ou escolha outro modelo
 there are no changes to read yet	ainda não há mudanças para ler
-these changes are too big for a model to read; review them by hand	essas mudanças são grandes demais para um modelo ler; revise-as à mão
 wait for the agent to finish, then ask for a second opinion	espere o agente terminar e então peça uma segunda opinião
 Always accepted	Sempre aceito
 Accepted by a rule	Aceito por uma regra
@@ -287,3 +288,12 @@ name the decision and the option	diga a decisão e a opção
 no such drawing	esse desenho não existe
 name a decision of the drawing	diga uma decisão do desenho
 name one of the options of that decision	diga uma das opções dessa decisão
+Now on the server's account	Agora na conta do servidor
+choose a model for this task first	escolha primeiro um modelo para esta tarefa
+{} is not offered by a connected account; choose another model	{} não é oferecido por nenhuma conta conectada; escolha outro modelo
+GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again	o GitHub não está conectado para o dono desta tarefa; ele conecta em Configurações, Contas, e depois tenta de novo
+only the person who created this task may change it; create a task of your own	só quem criou esta tarefa pode mudá-la; crie uma tarefa sua
+the audit filter `by` is people or agents	o filtro `by` da auditoria é people ou agents
+search for {} to {} characters	busque de {} a {} caracteres
+write the month's limit in whole dollars, up to 1,000,000	escreva o limite do mês em dólares inteiros, até 1.000.000
+that squad no longer exists; reload the page	essa squad não existe mais; recarregue a página

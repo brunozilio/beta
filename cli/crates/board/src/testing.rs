@@ -45,6 +45,7 @@ pub fn environment() -> Vec<(String, String)> {
         }
     }
     given.push(("GIT_CONFIG_GLOBAL".to_string(), "/dev/null".to_string()));
+    given.push(("GIT_CONFIG_NOSYSTEM".to_string(), "1".to_string()));
     given
 }
 
@@ -67,6 +68,25 @@ pub fn repository(path: &Path) {
 
 pub fn parsed(text: &str) -> json::Value {
     json::parse(text).unwrap()
+}
+
+pub fn card(fields: &str) -> crate::card::Card {
+    let mut card = crate::card::Card::blank("c", Vec::new());
+    if let json::Value::Object(fields) = parsed(fields) {
+        for (name, value) in fields {
+            card.set(&name, value);
+        }
+    }
+    card
+}
+
+pub fn modeled(line: (&str, &str), body: &str) -> String {
+    let mut body_now = match json::parse(body) {
+        Ok(value) if line == ("POST", "/api/cards") && value.get("model").is_none() => value,
+        _ => return body.to_string(),
+    };
+    crate::value::set(&mut body_now, "model", crate::value::string("a:one"));
+    body_now.to_json()
 }
 
 #[derive(Default)]

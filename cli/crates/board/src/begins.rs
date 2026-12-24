@@ -1,15 +1,16 @@
 use crate::card::{Card, spoken};
-use crate::fixing::{fix, spoken_over};
+use crate::fixing::spoken_over;
 use crate::flow::Flow;
 use crate::images;
 use crate::issuing::Stage;
 use crate::lanes::{BUILD, PLAN, lane_of};
 use crate::making::made;
 use crate::people::Person;
-use crate::prompts::{AFTER, LOOK, again, following, implementing, planning};
+use crate::prompts::{LOOK, again, following, implementing, planning};
 use crate::queue::HELD;
 use crate::resuming::{building, standing};
-use crate::returning::informed;
+use crate::reviving::informed;
+use crate::rework;
 use crate::runner::commanded;
 use crate::starting;
 use crate::tasks;
@@ -200,8 +201,8 @@ impl Flow {
         } = work;
         self.readied(id)?;
         let commands = commanded(&words);
-        if !commands && !fix(&words) && words != AFTER {
-            self.leaves(id)?;
+        if !commands && building(&self.card(id)?) {
+            self.renews(id)?;
         }
         let card = self.card(id)?;
         let taken = tasks::snapshot(&self.programs, &card, &self.random.uuid());
@@ -218,6 +219,7 @@ impl Flow {
         if commands {
             return self.turn(id, words, &images);
         }
+        rework::departs(&self.store, &self.programs, id);
         let card = self.card(id)?;
         let words = self.repaired(&card, words)?;
         let project = self.projects.of(&card);
@@ -238,6 +240,7 @@ impl Flow {
     }
 
     fn builds(&self, id: &str, work: &str) -> Result<(), String> {
+        rework::resumed(&self.store, id);
         let card = self.card(id)?;
         let project = self.projects.of(&card);
         let prompt = match card.text("session") {

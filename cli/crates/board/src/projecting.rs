@@ -2,6 +2,7 @@ use crate::board::Board;
 use crate::card::Card;
 use crate::folders;
 use crate::hub;
+use crate::notes::hidden;
 use crate::owners::Owner;
 use crate::people::Person;
 use crate::projects::{Project, checked};
@@ -93,7 +94,7 @@ impl Board {
                 .collect();
             (self.noted)(call.person, "project members", &fields);
         }
-        Ok(saved)
+        Ok(hidden(saved))
     }
 
     fn membered(

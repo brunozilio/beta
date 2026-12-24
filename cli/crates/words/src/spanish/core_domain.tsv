@@ -306,8 +306,6 @@ the advisor runs only inside a session; ask in the conversation	esta herramienta
 the agent {} can run for a hook only while a turn runs	el agente {} solo puede correr para un hook durante una respuesta
 the agent's worktree could not be made ({})	no se pudo crear el worktree del agente ({})
 the arguments of {} are invalid: {}	el agente usó mal la herramienta; lo corrige y vuelve a intentarlo
-the background agent's request has no valid name	el agente usó mal la herramienta; lo corrige y vuelve a intentarlo
-the background task name is not valid; start the agent again	el agente usó mal la herramienta; lo corrige y vuelve a intentarlo
 the file has another name elsewhere (a hard link), so writing it here would change that one too and nothing was written; copy it to a new file, move the copy over this name, then write again	el archivo tiene otro nombre en otro lugar (un hard link), y escribir aquí cambiaría también ese; no se escribió nada
 the git setting {}	el ajuste {} de git
 the message is longer than {} characters; send a shorter one	el agente usó mal la herramienta; lo corrige y vuelve a intentarlo
@@ -347,7 +345,6 @@ this command reaches the network through {} and names {}, which holds the hidden
 this command reaches the network through {}, and may send the hidden value {}, which `{}` was given earlier. Accept only if that is fine	este comando usa la red con {} y puede enviar el valor oculto {}, dado antes a `{}`. Acepta solo si está bien
 this command sends the hidden value {} over the network through {}. Accept only if that server is meant to receive it	este comando envía el valor oculto {} por la red, con {}. Acepta solo si ese servidor debe recibirlo
 this command writes what looks like a real {} ({}) to a file or a commit. Accept only if the value is meant to be there	este comando guarda lo que parece un dato real, {} ({}), en un archivo o commit. Acepta solo si debe quedar ahí
-this program cannot start background agents here; run the agent without background	este programa no puede iniciar agentes en segundo plano aquí
 this saves what looks like a {} ({}) in the agent's memory. Accept only if it must be kept	esto guarda en la memoria del agente lo que parece {} ({}). Acepta solo si debe conservarse
 this schedules a workflow that runs with nobody watching and may run commands. Accept only if you asked for this	esto programa un flujo que corre sin que nadie mire y puede ejecutar comandos. Acepta solo si lo pediste
 this session already holds {} scheduled tasks; delete some with CronDelete	esta sesión ya tiene {} tareas programadas; borra alguna
@@ -371,7 +368,6 @@ you will get one letter when session {} next goes idle or exits	el agente recibe
 {} could not start ({})	{} no pudo iniciarse ({})
 {} does not take this call; {}	el agente usó mal la herramienta; lo corrige y vuelve a intentarlo
 {} has no cells list	{} no tiene celdas
-{} in the background as {}	{} en segundo plano, como {}
 {} is an image, which a script cannot hold; call Read on it directly, outside REPL, to see it	el agente usó mal la herramienta; lo corrige y vuelve a intentarlo
 {} is empty; pass a non-empty string	el agente usó mal la herramienta; lo corrige y vuelve a intentarlo
 {} is missing; pass it as a string	el agente usó mal la herramienta; lo corrige y vuelve a intentarlo

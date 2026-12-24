@@ -10,8 +10,8 @@ use crate::machine::Programs;
 use crate::opinion::{cleared, print};
 use crate::owing::{READING, owe};
 use crate::pulls;
-use crate::returning::LAP;
 use crate::reviewing::{DONE, FAILED, MOVED, PRINT, SEEN, gated, opens, tell, told};
+use crate::reviving::LAP;
 use crate::stays::had;
 use crate::tasks::{self, home_of, path_of, trees_of};
 use crate::titles;
@@ -28,7 +28,7 @@ fn bare(pull: Option<&Value>) -> bool {
     pull.is_none_or(|pull| *pull == Value::Null)
 }
 
-fn alone(card: &Card) -> bool {
+pub(crate) fn alone(card: &Card) -> bool {
     let trees = trees_of(card);
     let bares = trees.iter().all(|tree| bare(tree.get("pull")));
     !trees.is_empty() && bares && bare(card.0.get("pull"))
@@ -101,11 +101,25 @@ pub fn waited(card: &Card) -> bool {
 impl Flow {
     pub(crate) fn carried(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
+        if queued(&card) {
+            return Ok(());
+        }
         let pull = card.0.get("pull").is_some_and(|pull| *pull != Value::Null);
         match pull && card.is("state", "idle") {
-            true => self.delivery.publish(self, id),
-            false if reviews(&card) && card.is("state", "idle") => self.begin_review(id),
-            false => Ok(()),
+            true => {
+                self.delivery.publish(self, id)?;
+                match self.card(id)?.is("column", "working") {
+                    true => self.delivery.deliver(self, id, &built(&card)),
+                    false => Ok(()),
+                }
+            }
+            false => {
+                let built = card.is("column", "working") && card.is("planState", "accepted");
+                match card.is("state", "idle") && (built || reviews(&card)) {
+                    true => self.begin_review(id),
+                    false => Ok(()),
+                }
+            }
         }
     }
 

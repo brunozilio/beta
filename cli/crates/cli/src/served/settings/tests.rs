@@ -17,7 +17,7 @@ fn the_web_listens_only_on_this_computer_until_the_settings_say_otherwise() {
 
 #[test]
 fn a_company_server_keeps_each_person_s_sessions_private_unless_told_otherwise() {
-    let team = |text: &str| settings(&json::parse(text).unwrap()).team;
+    let team = |text: &str| settings(&json::parse(text).unwrap());
     assert!(!team(r#"{"server":{}}"#).private);
     assert!(team(r#"{"server":{"sso":{}}}"#).private);
     assert!(!team(r#"{"server":{"sso":{},"sessions":"all"}}"#).private);

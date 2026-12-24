@@ -2,8 +2,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const INTERFACE: [&str; 5] = [
-    "crates/ui/src",
+const INTERFACE: [&str; 4] = [
     "crates/commands/src",
     "crates/cli/src",
     "crates/web/src",
@@ -333,8 +332,10 @@ fn the_area_of_the_board_s_page_holds_each_of_its_texts_and_nothing_else() {
     }
 }
 
-const NOT_A_SENTENCE: [&str; 17] = [
+const NOT_A_SENTENCE: [&str; 19] = [
+    "<link rel=",
     "M11.571 ",
+    "HTTP 50",
     "GET ",
     "POST ",
     "PUT ",
@@ -352,7 +353,13 @@ const NOT_A_SENTENCE: [&str; 17] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 43] = [
+const FOR_OTHERS: [&str; 51] = [
+    "agent start",
+    "conversation compact",
+    "conversation rewrite",
+    "Something went wrong while executing your query",
+    "Base branch was modified",
+    "could not read Username",
     "update start",
     "{} cloud update",
     " in the background",
@@ -377,6 +384,8 @@ const FOR_OTHERS: [&str; 43] = [
     "task priority",
     "task result",
     "pull request merged",
+    "build clear",
+    "Signature: 8a477f597d28d172789f06886806bc55",
     "pull request open",
     "pull request push",
     "In Review",
@@ -508,14 +517,11 @@ fn texts_are_read_from_the_call_as_the_compiler_reads_them() {
     assert_eq!(literal("name)"), None);
 }
 
-const SPOKEN_HERE: [&str; 38] = [
+const SPOKEN_HERE: [&str; 35] = [
     "src/hooks/guardrails",
     "src/hooks/isolated.rs",
     "src/hooks/limit.rs",
     "src/veil/outbound.rs",
-    "src/background/launch.rs",
-    "src/background/relay.rs",
-    "src/background/task.rs",
     "src/mail/send.rs",
     "src/mail/mod.rs",
     "src/tools/advisor.rs",

@@ -104,11 +104,7 @@ function point(finding, item, ctx) {
 
 function left(item) {
   const outside = Number(item.left) || 0;
-  const skipped = Number(item.skipped) || 0;
-  return [
-    outside ? h("p.fc-state", {}, many("{} point fell outside the changes", "{} points fell outside the changes", outside)) : null,
-    skipped ? h("p.fc-state", {}, many("{} file too big to read", "{} files too big to read", skipped)) : null,
-  ];
+  return outside ? h("p.fc-state", {}, many("{} point fell outside the changes", "{} points fell outside the changes", outside)) : null;
 }
 
 export function reviewComment(item, ctx) {

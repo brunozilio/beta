@@ -17,6 +17,7 @@ pub struct Tally {
 pub struct Run {
     pub id: String,
     pub started_ms: i64,
+    pub ended_ms: i64,
     pub title: String,
     pub source: String,
     pub event: String,
@@ -50,6 +51,7 @@ impl Run {
         Run {
             id: owned("id"),
             started_ms: number(value, "started"),
+            ended_ms: number(value, "ended"),
             title: owned("title"),
             source: owned("source"),
             event: owned("event"),
@@ -62,6 +64,7 @@ impl Run {
         object(vec![
             ("id", text(&self.id)),
             ("started", Value::Number(self.started_ms as f64)),
+            ("ended", Value::Number(self.ended_ms as f64)),
             ("title", text(&self.title)),
             ("source", text(&self.source)),
             ("event", text(&self.event)),

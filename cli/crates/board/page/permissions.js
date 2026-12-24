@@ -4,9 +4,8 @@ import { t } from "./words.js";
 
 export function toggles(now) {
   return [
-    { id: "providers", name: t("Connect their own AI accounts"), sandbox: true },
     { id: "tools", name: t("Connect their own tools"), sandbox: true },
-    { id: "shared", name: t("Use everyone's accounts") },
+    { id: "shared", name: t("Use everyone's tools") },
   ].map((choice) => ({ id: choice.id, name: choice.name, on: Boolean(now[choice.id]), needs: Boolean(choice.sandbox && !now.sandboxed) }));
 }
 

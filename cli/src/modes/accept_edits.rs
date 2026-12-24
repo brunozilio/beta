@@ -7,10 +7,6 @@ impl Mode for AcceptEdits {
     fn name(&self) -> &'static str {
         "accept_edits"
     }
-
-    fn footer(&self) -> &'static str {
-        words::drawn!("⏵⏵ accept edits on")
-    }
 }
 
 pub(super) fn judged(attempt: &Attempt) -> Decision {

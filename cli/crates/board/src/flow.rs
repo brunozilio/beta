@@ -1,24 +1,25 @@
 use crate::acts::Noted;
 use crate::agents::CARRIED;
-use crate::card::{Card, item, mode_for, spoken};
+use crate::card::{Card, mode_for, spoken};
 use crate::concluding::reviews;
 use crate::delivery::Delivery;
 use crate::due::Errands;
 use crate::issuing::{self, Stage};
 use crate::lanes::Lanes;
-use crate::machine::{Programs, now};
+use crate::machine::Programs;
 use crate::making::made;
+use crate::notes;
 use crate::opinion::Readers;
 use crate::people::Person;
-use crate::projects::{Projects, kept};
-use crate::returning::returned;
+use crate::projects::Projects;
+use crate::remembering::Fact;
+use crate::rework;
 use crate::roster::Roster;
 use crate::runner::{Ended, Runner, commanded};
-use crate::showing::MEMORY;
 use crate::starting;
 use crate::store::Store;
 use crate::tasks;
-use crate::value::{figure, object, set, string};
+use crate::tidying::Tidy;
 use access::People;
 use json::Value;
 use sdk::ports::Random;
@@ -40,6 +41,7 @@ pub struct Flow {
     pub errands: Arc<Errands>,
     pub lanes: Arc<Lanes>,
     pub people: Arc<dyn People>,
+    pub tidy: Arc<Tidy>,
 }
 
 impl Flow {
@@ -69,7 +71,7 @@ impl Flow {
     pub(crate) fn prepare(&self, id: &str) -> Result<(), String> {
         let card = self.card(id)?;
         if !card.text("worktree").is_empty() {
-            return Ok(());
+            return self.revived(id);
         }
         let project = self.projects.of(&card);
         if project.is_none() && !card.text("project").is_empty() {
@@ -108,27 +110,16 @@ impl Flow {
         Ok(())
     }
 
-    fn remember(&self, id: &str, facts: &[String]) -> Result<(), String> {
+    fn remember(&self, id: &str, facts: &[Fact]) -> Result<(), String> {
         let card = self.card(id)?;
-        let Some(mut project) = self.projects.of(&card).filter(|_| !facts.is_empty()) else {
-            return Ok(());
-        };
-        let (context, added) = kept(project.text("context"), facts);
-        if added.is_empty() {
-            return Ok(());
+        let project = card.text("project");
+        let changed = !facts.is_empty()
+            && self
+                .projects
+                .change(project, |project| notes::settled(project, facts))?;
+        if changed {
+            self.did(id, "project memory", &[("project", project)]);
         }
-        set(&mut project.0, "context", string(context));
-        let at = figure(now());
-        set(&mut project.0, "updatedAt", at);
-        let name = project.text("name").to_string();
-        self.projects.put(project)?;
-        self.did(id, "project memory", &[("project", card.text("project"))]);
-        let told = format!("Saved to {name}'s memory: {}", added.join("; "));
-        let facts = Value::Array(added.iter().map(string).collect());
-        let memory = object(vec![("squad", string(name)), ("facts", facts)]);
-        let fields = vec![("text", string(told)), (MEMORY, memory)];
-        self.store
-            .change(id, |card| card.push(item("note", fields)));
         Ok(())
     }
 
@@ -144,7 +135,7 @@ impl Flow {
     pub fn move_to(&self, id: &str, column: &str) -> Result<(), String> {
         let before = self.card(id)?.text("column").to_string();
         let ships = column == "done" && before != "done";
-        self.moved_by_hand(id, column)?;
+        let settled = self.moved_by_hand(id, column)?;
         self.store.change(id, |card| {
             card.say("column", column);
             card.say("mode", mode_for(column));
@@ -165,7 +156,7 @@ impl Flow {
             self.runner.close(id);
             self.unread(id);
         }
-        if ships {
+        if ships || settled {
             self.background(id, |flow, id| {
                 flow.issue_moved(id, false);
                 flow.cleared(id);
@@ -185,18 +176,35 @@ impl Flow {
         if ended.ok && self.resorted(id, ended) {
             return kept;
         }
+        if ended.line == CARRIED || !commanded(&ended.line) {
+            rework::worked(&self.store, id, ended.ok);
+            if rework::cut_short(&self.store, id) {
+                self.drained(id);
+                return kept;
+            }
+        }
         if ended.ok && self.drained(id) {
             return kept;
+        }
+        let over = ended.ok || (commanded(&ended.line) && ended.line != CARRIED);
+        let settled = over.then(|| self.settles(id)).flatten();
+        if settled == Some(true) {
+            kept?;
+            return self.grown(id);
+        }
+        let back = over && rework::ended(&self.store, &self.programs, id);
+        if settled.is_some() {
+            self.given_back(id);
         }
         if ended.line == CARRIED {
             return self.carried(id);
         }
-        if commanded(&ended.line) && result.is_none_or(str::is_empty) {
+        if !back && commanded(&ended.line) && result.is_none_or(str::is_empty) {
             return kept;
         }
         kept?;
         let card = self.card(id)?;
-        if !ended.ok || matches!(card.text("state"), "running" | "waiting") {
+        if !(ended.ok || back) || matches!(card.text("state"), "running" | "waiting") {
             return Ok(());
         }
         if made(&card).is_some() {
@@ -207,9 +215,6 @@ impl Flow {
             self.planned(&card, ended);
             return Ok(());
         }
-        if card.is("column", "working") && returned(&card) {
-            return self.returns(id);
-        }
         if card.0.get("pull").is_some_and(|pull| *pull != Value::Null) {
             self.delivery.publish(self, id)?;
             return match card.is("column", "working") {
@@ -218,7 +223,7 @@ impl Flow {
             };
         }
         let builds = card.is("column", "working") && card.is("planState", "accepted");
-        if builds || reviews(&card) {
+        if builds || reviews(&card) || self.regrown(&card) {
             return self.begin_review(id);
         }
         Ok(())

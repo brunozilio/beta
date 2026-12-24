@@ -79,7 +79,7 @@ fn a_message_in_review_goes_to_development_and_comes_back_when_the_agent_ends() 
     let before = told(board, &id, "print");
     tells(board, &id, "mend api");
     let back = rests(board, &id);
-    assert!(back.is("column", "review") && !crate::returning::returned(&back));
+    assert!(back.is("column", "review"));
     assert_ne!(told(board, &id, "print"), before);
     assert_eq!((openings(&back.0), creations(folder)), (0, 0));
     tells(board, &id, "/model b:two");
@@ -115,8 +115,13 @@ fn a_message_with_an_open_pull_request_updates_that_one() {
             .flow
             .store
             .change(&id, |card| card.say("column", from));
+        let _ = fs::remove_file(folder.0.join("log.go"));
+        tells(board, &id, "dawdle");
+        until(board, &id, |card| {
+            text(card, "column") == "working" && text(card, "state") == "running"
+        });
         fs::write(tree(board, &id).join("late.ts"), from).unwrap();
-        tells(board, &id, "go on");
+        folder.write("log.go", "");
         let back = rests(board, &id);
         assert!(back.is("column", "review"), "{from}");
         assert_eq!((openings(&back.0), creations(folder)), (1, 1));
@@ -126,14 +131,13 @@ fn a_message_with_an_open_pull_request_updates_that_one() {
 }
 
 #[test]
-fn resolving_a_conflict_leaves_the_task_where_it_is() {
+fn resolving_a_conflict_brings_the_task_back_to_its_review() {
     let bench = bench("back-fix");
     let (board, folder) = (&bench.board, &bench.folder);
     let id = built(folder, board);
     finishes(board, &id);
     folder.write("log.mergeable", "CONFLICTING");
     board.flow.delivery.looked(&board.flow, &card(board, &id));
-    let before = stays(&card(board, &id));
     let line = format!("POST /api/cards/{id}/fix");
     assert_eq!(
         call(board, &admin(), (&line, r#"{"what":"conflict"}"#)).0,
@@ -142,7 +146,6 @@ fn resolving_a_conflict_leaves_the_task_where_it_is() {
     waited(|| folder.read("log").contains("git merge origin/main"));
     let back = rests(board, &id);
     assert!(back.is("column", "review"));
-    assert_eq!(stays(&back), before);
 }
 
 #[test]
@@ -196,6 +199,13 @@ fn a_question_after_the_merge_gives_the_delivery_back_as_it_was() {
     }
     assert!(back.is("column", "done") && !tree(board, &id).exists());
     assert_eq!((openings(&back.0), creations(folder)), (1, 1));
+    folder.write("log.go", "");
+    tells(board, &id, "/dawdle");
+    waited(|| folder.read("log").contains("/dawdle"));
+    waited(|| !tree(board, &id).exists());
+    let after = rests(board, &id);
+    assert!(after.is("column", "done") && after.is("branch", BRANCH));
+    assert_eq!(number(&after), 1.0);
 }
 
 #[test]

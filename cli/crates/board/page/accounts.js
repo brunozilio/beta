@@ -1,5 +1,5 @@
 import { createRun } from "./accountrun.js";
-import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought } from "./accountview.js";
+import { doingOf, hubRow, lineFor, offersOf, rowsOf, sought, thinkers, usersOf } from "./accountview.js";
 import { accountDetail, accountRow, markFor } from "./accountrows.js";
 import { state } from "./app.js";
 import { ownNotes } from "./connect.js";
@@ -34,9 +34,10 @@ export function mountAccounts(box, ctx) {
   let gone = false;
   let act = ctx.act;
 
-  const may = () => (owns ? state.allowed : { providers: manages, tools: manages });
-  const hubbed = () => (owns ? state.allowed.tools : manages);
+  const may = () => ({ tools: owns ? Boolean(state.allowed.tools) : manages });
+  const hubbed = () => may().tools;
   const found = () => (whose === "server" && owns ? server : ctx.pulse.of("accounts").value);
+  const everyone = () => (owns ? server : ctx.pulse.of("accounts").value);
   const running = () => Boolean(runs.own?.running() || runs.server?.running());
   const session = hubbed() ? githubSession((now) => ((hub = now), paint())) : null;
 
@@ -72,7 +73,7 @@ export function mountAccounts(box, ctx) {
     (row || (picking ? search : adder.querySelector(".btn")))?.focus({ preventScroll: true });
   }
 
-  function connect(each, who = whose) {
+  function connect(each, who = each.kind === "ai" ? "server" : whose) {
     if (each.kind === "hub") return (picking = false), (opened = "hub"), session.run("connect");
     runs[who].begin(lineFor(each, "on"), { title: t("Connect {}", each.name), mark: () => markFor(each), makes: `${each.kind}:${each.id}` });
   }
@@ -123,6 +124,7 @@ export function mountAccounts(box, ctx) {
     const does = {
       busy: running(),
       sure: sure === row.key,
+      uses: usersOf(row, state.cards, state.me?.id),
       off: () => leave(row),
       use: () => (row.kind === "hub" ? session.run("use") : connect(row, "own")),
       share: () => connect(row, "server"),
@@ -156,13 +158,14 @@ export function mountAccounts(box, ctx) {
 
   function offers() {
     if (!found()) return waitingLines(4);
-    const allowed = whose === "server" ? { providers: true, tools: true } : may();
+    const allowed = whose === "server" ? { tools: true } : may();
     const covered = session && whose === (owns ? "own" : "server");
     const free = !hub?.pending && !(hub?.connected && hub.from === "own");
     const all = offersOf(found(), whose, allowed, covered ? free : undefined);
     const tools = all.tools.map((each) => (each.kind === "mcp" ? { ...each, name: t("MCP server") } : each));
     const part = (name, some) => (some.length ? [h("h3", {}, name), h("ul", {}, some.map(offer))] : null);
-    const shown = [part(t("To think"), sought(all.ai, search.value)), part(t("To work"), sought(tools, search.value))];
+    const ai = manages && everyone() ? thinkers(everyone()) : [];
+    const shown = [part(t("To think"), sought(ai, search.value)), part(t("To work"), sought(tools, search.value))];
     return shown.some(Boolean) ? shown : h("p.set-quiet", {}, t("No matches"));
   }
 
@@ -172,15 +175,15 @@ export function mountAccounts(box, ctx) {
 
   function whom() {
     if (!owns || !manages) return null;
-    const options = [{ id: "own", name: t("Only me"), off: !may().providers && !may().tools }, { id: "server", name: t("Everyone") }];
+    const options = [{ id: "own", name: t("Only me"), off: !may().tools }, { id: "server", name: t("Everyone") }];
     return scope({ label: t("Who may use it"), options, on: whose, choose: (id) => ((whose = id), paintAdder()) });
   }
 
   function paintAdder() {
     if (runs.own?.adding() || runs.server?.adding()) return;
     if (!ctx.pulse.of("accounts").value) return replace(adder);
-    if (owns && !manages && !may().providers && !may().tools) return replace(adder, notes());
-    if (owns && manages && !may().providers && !may().tools) whose = "server";
+    if (owns && !manages && !may().tools) return replace(adder, notes());
+    if (owns && manages && !may().tools) whose = "server";
     repaint(adder, () => {
       if (!picking) return replace(adder, h("button.btn", { type: "button", "data-keep": "add", onclick: start }, icon("plus"), t("Connect account")));
       const close = h("button.icon-btn", { type: "button", "aria-label": t("Close"), "data-tip": t("Close"), "data-keys": t("Esc"), onclick: shut }, icon("x"));
@@ -193,7 +196,9 @@ export function mountAccounts(box, ctx) {
     const wanted = act;
     act = "";
     if (wanted === "add") return start();
-    const row = rows().find((each) => each.kind === "ai" && wanted === `again:${each.id}`);
+    const row = rows().find((each) => each.kind === "ai" && [`again:${each.id}`, `connect:${each.id}`].includes(wanted));
+    const fresh = !row && manages && (found().accounts || []).find((each) => wanted === `connect:${each.id}`);
+    if (fresh) return connect({ kind: "ai", id: fresh.id, name: fresh.label });
     if (!row) return;
     opened = row.key;
     paintList();

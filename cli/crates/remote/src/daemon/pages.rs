@@ -1,7 +1,9 @@
 use json::Value;
 
-use super::router::environment;
 use crate::value::{object, string, text};
+
+const MOST_VARIABLES: usize = 1_000;
+const LARGEST_ENVIRONMENT: usize = 1 << 20;
 
 pub struct Page<'a> {
     pub plugin: &'a str,
@@ -17,6 +19,42 @@ pub trait Pages: Send + Sync {
     fn close_all(&self);
 
     fn running(&self) -> Vec<String>;
+}
+
+pub(crate) fn carried(environment: &[(String, String)]) -> Value {
+    let pairs = environment
+        .iter()
+        .map(|(name, value)| (name.clone(), string(value.as_str())));
+    Value::Object(pairs.collect())
+}
+
+fn variable(name: &str, value: &Value) -> Option<(String, String)> {
+    let value = value.as_str()?;
+    let plain = !name.is_empty() && !name.contains(['=', '\0']) && !value.contains('\0');
+    plain.then(|| (name.to_string(), value.to_string()))
+}
+
+fn environment(body: &Value) -> Result<Vec<(String, String)>, String> {
+    let Some(given) = body.get("environment") else {
+        return Ok(Vec::new());
+    };
+    let refused = || {
+        format!(
+            "An environment is up to {MOST_VARIABLES} text variables of {LARGEST_ENVIRONMENT} bytes in all, with no NUL and no = in a name."
+        )
+    };
+    let pairs = given.as_object().ok_or_else(refused)?;
+    let size: usize = pairs
+        .iter()
+        .map(|(name, value)| name.len() + value.as_str().map_or(0, str::len))
+        .sum();
+    if pairs.len() > MOST_VARIABLES || size > LARGEST_ENVIRONMENT {
+        return Err(refused());
+    }
+    pairs
+        .iter()
+        .map(|(name, value)| variable(name, value).ok_or_else(refused))
+        .collect()
 }
 
 fn opened(pages: &dyn Pages, hello: &Value) -> Result<String, String> {
@@ -40,3 +78,6 @@ pub(super) fn answered(pages: &dyn Pages, hello: &Value) -> Value {
         Err(problem) => object(vec![("type", string("error")), ("text", string(problem))]),
     }
 }
+
+#[cfg(test)]
+mod tests;

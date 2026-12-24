@@ -1,9 +1,9 @@
-use super::Filter;
+use super::{By, Filter};
 
 #[test]
 fn a_filter_is_read_from_the_query_and_a_wrong_one_is_refused() {
     let read = Filter::asked(
-        "q=Run&who=sso%3A1&did=task%20move&via=web&outcome=refused&since=10&until=20&people=1",
+        "q=Run&who=sso%3A1&did=task%20move&via=web&outcome=refused&since=10&until=20&by=people",
     )
     .unwrap();
     assert_eq!(
@@ -16,7 +16,7 @@ fn a_filter_is_read_from_the_query_and_a_wrong_one_is_refused() {
             outcome: "refused".to_string(),
             since: Some(10),
             until: Some(20),
-            people: true,
+            by: By::People,
         }
     );
     assert_eq!(Filter::asked("").unwrap(), Filter::default());

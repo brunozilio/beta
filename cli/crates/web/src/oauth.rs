@@ -1,6 +1,6 @@
 use crate::door::{Door, token};
 use crate::entries::{Entry, now};
-use crate::links::{Link, STAYS, TERMINAL};
+use crate::links::{Link, STAYS};
 use encoding::base64::encode_url;
 use encoding::sha256::sha256;
 use std::time::{Duration, Instant};
@@ -29,7 +29,7 @@ pub(crate) struct Promise {
 
 pub(crate) struct Tokens {
     pub access: String,
-    pub renewal: Option<String>,
+    pub renewal: String,
     pub scopes: String,
     pub lasts: u64,
 }
@@ -90,15 +90,6 @@ impl Door {
     }
 
     fn issued(&self, entry: Entry, link: Link) -> Result<Tokens, String> {
-        if link.scopes == [TERMINAL] {
-            let lasts = entry.until.saturating_sub(now());
-            return Ok(Tokens {
-                access: self.held().entries.put(entry)?,
-                renewal: None,
-                scopes: TERMINAL.to_string(),
-                lasts,
-            });
-        }
         let access = Entry {
             until: entry.until.min(now() + ACCESS),
             ..entry.clone()
@@ -118,7 +109,7 @@ impl Door {
         let mut held = self.held();
         Ok(Tokens {
             access: held.entries.put(access.linked(short))?,
-            renewal: Some(held.entries.put(entry.linked(long))?),
+            renewal: held.entries.put(entry.linked(long))?,
             scopes: scopes.join(" "),
             lasts: ACCESS,
         })

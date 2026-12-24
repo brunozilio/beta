@@ -58,7 +58,6 @@
   .card.needs > .card-meta { height: auto; min-height: 22px; align-items: flex-start; }
   .card.needs .lead { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 20px; padding-top: 1px; white-space: normal; overflow-wrap: anywhere; }
   .dock-starts button { height: 44px; border-radius: 22px; }
-  .card-late { margin-right: 6px; }
   .card-prop { width: 44px; height: 44px; margin: -11px -2px; }
   .card > .card-pull { pointer-events: none; }
 
@@ -95,7 +94,6 @@
   .sel.sheet .sel-field { height: 44px; margin: 4px 14px; padding: 0 14px; border: 1px solid var(--ring); border-radius: var(--radius-m); background: var(--bg-page); }
   .sel.sheet .sel-list { padding: 4px 8px 12px; }
   .sel.sheet .sel-row { min-height: 46px; font-size: var(--type-base); }
-  .sel.sheet .grid-keep { width: 100%; margin-inline: 0; }
   .side-who { gap: 1px; }
   .toast-stack { inset: calc(env(safe-area-inset-top) + 68px) 12px auto; }
   .console-panel { inset: env(safe-area-inset-top) 0 0; width: auto; border: 0; border-radius: 0; z-index: 60; }

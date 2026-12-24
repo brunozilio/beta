@@ -112,7 +112,6 @@ fn site() -> Told {
         calls: crate::Calls::default(),
         people: None,
         browsers: None,
-        terminals: None,
         address: "127.0.0.1:0".to_string(),
         url: Some(format!("https://{HOST}")),
         door: Door::new(people.clone()).passkeys(people),

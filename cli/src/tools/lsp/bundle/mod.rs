@@ -1,7 +1,6 @@
 mod embedded;
 mod install;
 mod manifest;
-mod recommend;
 mod status;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -11,9 +10,6 @@ use super::Servers;
 pub use embedded::PLATFORM;
 pub use install::{install, remove};
 pub use manifest::{Manifest, parse};
-pub use recommend::{
-    Answer, IGNORED, NEVER, Offer, RECOMMENDATIONS, Touched, answered, enabled, never, recommend,
-};
 pub use status::{State, state};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,12 +36,6 @@ pub struct Bundle {
 }
 
 impl Bundle {
-    pub fn extension(&self, path: &str) -> Option<&'static str> {
-        let lower = path.to_ascii_lowercase();
-        let found = self.extensions.iter().find(|end| lower.ends_with(*end));
-        found.copied()
-    }
-
     pub fn manifest(&self) -> Result<Manifest, String> {
         parse(self.manifest)
     }
@@ -55,7 +45,6 @@ impl Bundle {
 pub struct Bundled {
     pub servers: Servers,
     pub bundles: Vec<Bundle>,
-    pub touched: Touched,
 }
 
 impl Bundled {

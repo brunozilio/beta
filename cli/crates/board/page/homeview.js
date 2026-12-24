@@ -20,14 +20,6 @@ export function hush(id, store = localStorage) {
   store.setItem(HUSHED, JSON.stringify([...hushed(store).filter((each) => each !== id), id].slice(-KEPT)));
 }
 
-function mayConnect({ allowed, may }) {
-  return Boolean(may.drive && (allowed.own ? allowed.providers : may.manage));
-}
-
-function solvable(account, now) {
-  return now.may.manage || (account.from === "own" && mayConnect(now));
-}
-
 function limitOf(account) {
   const most = fullest(account.windows);
   if (!most || !nearLimit(most.used)) return null;
@@ -46,9 +38,9 @@ function limitOf(account) {
 
 function accountTodos(accounts, now) {
   const connected = (accounts || []).filter((each) => each.connected);
-  const broken = connected.filter((each) => each.error && solvable(each, now)).map((each) => ({ id: `broken:${each.id}`, page: "accounts", icon: "warn", name: t("{} needs attention", each.label), note: each.error, act: t("Connect again"), does: `again:${each.id}`, stays: true }));
-  const limits = mayConnect(now) ? connected.map(limitOf).filter(Boolean) : [];
-  const none = accounts && !connected.length && mayConnect(now);
+  const broken = connected.filter((each) => each.error && now.may.manage).map((each) => ({ id: `broken:${each.id}`, page: "accounts", icon: "warn", name: t("{} needs attention", each.label), note: each.error, act: t("Connect again"), does: `again:${each.id}`, stays: true }));
+  const limits = now.may.manage ? connected.map(limitOf).filter(Boolean) : [];
+  const none = accounts && !connected.length && now.may.manage;
   return [...broken, ...limits, ...(none ? [{ id: "none", page: "accounts", icon: "link", name: t("No AI connected"), note: "", act: t("Connect account"), does: "add", stays: true }] : [])];
 }
 

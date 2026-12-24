@@ -74,7 +74,6 @@ fn site(posted: bool) -> Server {
         calls: crate::Calls::default(),
         people: None,
         browsers: None,
-        terminals: None,
         address: "127.0.0.1:0".to_string(),
         url: Some("https://agents.acme.com".to_string()),
         door: Door::new(Arc::new(Nobody)),

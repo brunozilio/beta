@@ -1,7 +1,8 @@
 use crate::board::Asked;
+use crate::card::Card;
 use crate::people::Person;
 use crate::testing::{Folk, Scratch, environment, parsed};
-use crate::value::text;
+use crate::value::{string, text};
 use crate::{Board, Opening};
 use access::Role;
 use json::Value;
@@ -68,6 +69,7 @@ fn bench(name: &str) -> Bench {
 
 fn call(board: &Board, (line, body): (&str, &str)) -> Value {
     let (method, path) = line.split_once(' ').unwrap();
+    let body = crate::testing::modeled((method, path), body);
     let asked = Asked {
         method,
         path,
@@ -134,7 +136,11 @@ fn a_task_appears_at_once_and_takes_the_small_model_s_title_when_it_is_ready() {
     }
     assert_eq!(
         bench.folder.read("line"),
-        "title --model a:one\npriority --model a:one\n"
+        ["title", "priority"]
+            .map(|verb| {
+                format!("{verb} --model a:one --setting small_model= --setting small_effort=low\n")
+            })
+            .concat()
     );
 }
 
@@ -177,6 +183,38 @@ fn a_title_is_asked_with_the_names_of_the_project_and_its_repositories() {
     let said = bench.folder.read("given.title");
     assert!(said.contains(r#""repositories":["shop-web"]"#), "{said}");
     assert!(!bench.folder.read("given.priority").contains("Shop"));
+}
+
+#[test]
+fn a_short_request_with_no_title_of_its_own_is_named_too() {
+    let bench = bench("raw");
+    bench.folder.write("go", "");
+    let id = made(&bench.board, "", "REMOVE THIS WORD NOW..");
+    rested(&bench.board);
+    let card = bench.board.flow.card(&id).unwrap();
+    assert_eq!(card.text("title"), "Client list filter");
+    assert_eq!(card.text("description"), "REMOVE THIS WORD NOW..");
+}
+
+#[test]
+fn a_task_never_takes_the_title_another_one_of_its_squad_has() {
+    let bench = bench("taken");
+    let other = |id: &str, title: &str, owner: &str| {
+        let owner = parsed(&format!(r#"{{"id":"{owner}","name":"","role":"admin"}}"#));
+        let fields = vec![("title", string(title)), ("owner", owner)];
+        bench.board.flow.store.add(Card::blank(id, fields), false);
+    };
+    other("a", "client list filter", "ana");
+    other("b", "Their own task", "bia");
+    bench.folder.write("go", "");
+    let id = made(&bench.board, ASKED, "");
+    rested(&bench.board);
+    assert!(title(&bench.board, &id).ends_with('…'));
+    let said = bench.folder.read("given.title");
+    assert!(said.contains(r#""taken":["client list filter"]"#), "{said}");
+    bench.folder.write("named", "Filter lost on return");
+    tells(&bench, &id, "# Client list filter");
+    assert_eq!(title(&bench.board, &id), "Filter lost on return");
 }
 
 fn tells(bench: &Bench, id: &str, plan: &str) {

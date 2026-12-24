@@ -6,6 +6,7 @@ pub use crate::heeding::Heed;
 use crate::jobs::{Looks, lost};
 use crate::machine::{Programs, now};
 use crate::people::Person;
+use crate::serving::NEEDS;
 use crate::snippet::placed;
 use crate::starting::begun;
 use crate::store::Store;
@@ -178,6 +179,7 @@ impl Runner {
                 card.set("startedAt", figure(now()));
             }
             begun(card);
+            card.say(NEEDS, "");
             card.say("state", "running");
             card.say("mode", &turn.mode);
         });

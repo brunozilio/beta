@@ -1,6 +1,7 @@
 import { h, icon, replace, ago } from "./dom.js";
-import { api, attempt, open, projectName, state, toast } from "./app.js";
-import { columnsOf, droppable, pictures, pullTitle, said, shownPerson, viewOf } from "./cardview.js";
+import { api, attempt, mayOn, open, projectName, state, toast } from "./app.js";
+import { columnsOf, droppable, pictures, pullTitle, said, viewOf } from "./cardview.js";
+import { askModel } from "./askmodel.js";
 import { cardProps, watchCardKeys } from "./cardprops.js";
 import { cardSvg, working } from "./cardglyph.js";
 import { fold, folded } from "./folds.js";
@@ -32,18 +33,16 @@ function viewer() {
 
 function tile(card, usual, update) {
   const view = viewOf(card, viewer());
-  const over = lateOf(card, view, usual, Date.now());
-  const late = over ? lateSaid(over) : "";
+  const spent = lateOf(card, view, usual, Date.now());
+  const late = spent ? lateSaid(spent) : "";
   const age = ago(card.updatedAt);
   const attached = pictures(card);
   const hint = view.why || said(card);
   const named = [card.key, card.title].filter(Boolean).join(" ");
-  const shown = shownPerson(card);
-  const who = shown.person ? `, ${shown.assigned ? shown.person.name : t("Task of {}", shown.person.name)}` : "";
   const element = h(
     `article.card.${view.kind}${view.needs ? ".needs" : ""}`,
     {
-      draggable: state.may.drive ? "true" : "false",
+      draggable: mayOn(card).drive ? "true" : "false",
       "data-id": card.id,
       ondragstart: (event) => {
         event.dataTransfer.setData("text/plain", card.id);
@@ -53,7 +52,7 @@ function tile(card, usual, update) {
       ondragend: () => element.classList.remove("dragging"),
     },
     h("button.card-open", {
-      "aria-label": `${named}, ${view.why || view.lead}, ${late || age}${who}`,
+      "aria-label": `${named}, ${view.why || view.lead}, ${late || age}`,
       "data-tip": [hint === view.lead ? "" : hint, late].filter(Boolean).join(" · ") || null,
       onclick: () => open({ name: "card", id: card.id }),
     }),
@@ -63,12 +62,11 @@ function tile(card, usual, update) {
       {},
       view.needs ? glyphOf(card, view) : null,
       h("span.lead", {}, view.lead),
-      view.dated && !late ? h("span.when", {}, h("i.sep"), h("span.time", {}, age)) : null,
+      late || view.dated ? h(`span.when${late ? ".late" : ""}`, {}, h("i.sep"), h("span.time", {}, late || age)) : null,
       attached ? h("span.card-clip", { "data-tip": many("{} picture attached", "{} pictures attached", attached) }, cardSvg("clip", 14), attached) : null,
     ),
     view.needs ? null : glyphOf(card, view),
     cardProps(card, update),
-    late ? h("span.card-late", {}, late) : null,
   );
   return element;
 }
@@ -148,7 +146,8 @@ export function mountBoard(root) {
 
   async function moveTo(id, column) {
     const card = state.cards.find((each) => each.id === id);
-    if (!droppable(card, column, state.may)) return null;
+    if (!droppable(card, column, mayOn(card))) return null;
+    if (column === "planning" && card.column === "backlog" && !card.model) return askModel(id, () => moveTo(id, column)), null;
     const wanted = moving(card, column);
     if (!wanted) return null;
     const { column: from, stays } = card;

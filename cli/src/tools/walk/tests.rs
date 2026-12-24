@@ -2,15 +2,6 @@ use super::*;
 use testkit::Memory;
 
 #[test]
-fn workspace_files_are_listed_relative_to_the_root() {
-    let disk = Memory::default();
-    for path in ["/work/README.md", "/elsewhere/x.rs"] {
-        disk.write(path, "").unwrap();
-    }
-    assert_eq!(workspace_files(&disk, "/work").unwrap(), vec!["README.md"]);
-}
-
-#[test]
 fn a_search_from_the_checkout_skips_the_worktrees_and_one_from_inside_sees_them() {
     let disk = Memory::default();
     for path in [

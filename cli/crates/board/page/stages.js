@@ -23,7 +23,7 @@ const shipping = (card) => delivering(card) && !inReview(card);
 
 export function reachOf(card) {
   if (made(card)) return madeReach(card);
-  if (card.pull?.state === "MERGED" || shipping(card)) return STAGES.length - 1;
+  if ((card.pull?.state === "MERGED" && card.column !== "working") || shipping(card)) return STAGES.length - 1;
   return Math.max(0, STAGES.findIndex((spec) => spec.id === card.column));
 }
 
