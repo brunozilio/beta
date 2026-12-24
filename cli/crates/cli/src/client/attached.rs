@@ -102,6 +102,7 @@ impl<W: Write + Send + 'static> Attached<'_, W> {
             drive(self.screen, &mut self.viewer, &mut size, &mut driving)
         });
         self.lender.iter_mut().for_each(Lender::halt);
+        self.hands.iter().for_each(Hands::let_go);
         let session = self.viewer.session().to_string();
         self.turned(session);
         driven

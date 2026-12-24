@@ -26,7 +26,7 @@ pub struct Desk {
     grants: Vec<access::Grant>,
     order: Vec<u64>,
     cursor: (i32, i32),
-    pressed: Option<u64>,
+    pressed: Option<Window>,
     focus: Option<u64>,
     opening: Option<String>,
     display: Option<String>,
@@ -53,6 +53,12 @@ fn paused(time: Duration, cancel: &AtomicBool) -> Result<(), String> {
         thread::sleep(SLICE.min(time.saturating_sub(start.elapsed())));
     }
     Ok(())
+}
+
+impl Drop for Desk {
+    fn drop(&mut self) {
+        self.let_go();
+    }
 }
 
 impl Desk {

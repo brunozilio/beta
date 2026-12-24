@@ -42,7 +42,7 @@ impl Desk {
     }
 
     fn under(&mut self, at: (i32, i32)) -> Result<Window, String> {
-        let pressed = self.pressed;
+        let pressed = self.pressed.as_ref().map(|window| window.id);
         let windows = self.visible()?;
         let found = windows
             .iter()
@@ -109,11 +109,12 @@ impl Desk {
         if let Some(at) = start.or(end) {
             self.cursor = at;
         }
-        let window = self.under(self.cursor)?;
-        let moved = self.send(&window, Pointer::Move, &held);
-        if name != "left_mouse_up" {
-            moved?;
+        if name == "left_mouse_up" && self.pressed.is_some() {
+            self.released(&held)?;
+            return said("released");
         }
+        let window = self.under(self.cursor)?;
+        self.send(&window, Pointer::Move, &held)?;
         match name {
             "left_click" => self.click(&window, (LEFT, 1), &held)?,
             "double_click" => self.click(&window, (LEFT, 2), &held)?,
@@ -122,12 +123,9 @@ impl Desk {
             "middle_click" => self.click(&window, (MIDDLE, 1), &held)?,
             "left_mouse_down" => {
                 self.send(&window, Pointer::Press(LEFT), &held)?;
-                self.pressed = Some(window.id);
+                self.pressed = Some(window.clone());
             }
-            "left_mouse_up" => {
-                self.send(&window, Pointer::Release(LEFT), &held)?;
-                self.pressed = None;
-            }
+            "left_mouse_up" => self.send(&window, Pointer::Release(LEFT), &held)?,
             "left_click_drag" => {
                 let end = end.ok_or("coordinate is missing")?;
                 self.send(&window, Pointer::Press(LEFT), &held)?;
@@ -150,6 +148,20 @@ impl Desk {
             }
         };
         said(how)
+    }
+
+    fn released(&mut self, held: &[Modifier]) -> Result<(), String> {
+        let Some(window) = self.pressed.clone() else {
+            return Ok(());
+        };
+        let _ = self.send(&window, Pointer::Move, held);
+        self.send(&window, Pointer::Release(LEFT), held)?;
+        self.pressed = None;
+        Ok(())
+    }
+
+    pub fn let_go(&mut self) {
+        let _ = self.released(&[]);
     }
 
     fn scroll(&mut self, window: &Window, input: &Value, held: &[Modifier]) -> Result<(), String> {

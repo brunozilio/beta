@@ -90,6 +90,11 @@ impl Hands {
         self.asked.try_recv().ok()
     }
 
+    pub fn let_go(&self) {
+        let mut desk = self.desk.lock().unwrap_or_else(PoisonError::into_inner);
+        desk.iter_mut().for_each(Desk::let_go);
+    }
+
     pub fn computing(&self) -> Hand {
         self.computing_with(desktop::desk)
     }

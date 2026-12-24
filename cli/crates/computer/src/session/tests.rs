@@ -131,7 +131,24 @@ fn the_button_is_let_go_even_when_the_pointer_can_no_longer_move() {
     log.lock().unwrap().push("stolen".to_string());
     call(&mut desk, "left_mouse_up", "{}").unwrap();
     assert!(taken(&log).iter().any(|line| line.starts_with("Release")));
-    assert_eq!(desk.pressed, None);
+    assert!(desk.pressed.is_none());
+}
+
+#[test]
+fn the_button_is_let_go_after_its_window_closed_and_when_the_session_ends() {
+    let (mut desk, log) = approved(r#"["Editor"]"#);
+    let released = |log: &super::testing::Log, window: &str| {
+        let start = format!("Release(1) {window} ");
+        taken(log).iter().any(|line| line.starts_with(&start))
+    };
+    call(&mut desk, "left_mouse_down", r#"{"coordinate":[10,10]}"#).unwrap();
+    desk.pressed.iter_mut().for_each(|window| window.id = 99);
+    call(&mut desk, "left_mouse_up", r#"{"coordinate":[300,200]}"#).unwrap();
+    assert!(released(&log, "99"));
+    call(&mut desk, "left_mouse_down", r#"{"coordinate":[10,10]}"#).unwrap();
+    taken(&log);
+    drop(desk);
+    assert!(released(&log, "2"));
 }
 
 #[test]
