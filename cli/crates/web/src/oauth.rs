@@ -1,6 +1,6 @@
 use crate::door::{Door, token};
 use crate::entries::{Entry, now};
-use crate::links::{Link, STAYS, TERMINAL};
+use crate::links::{Link, STAYS};
 use encoding::base64::encode_url;
 use encoding::sha256::sha256;
 use std::time::{Duration, Instant};
@@ -11,8 +11,10 @@ mod describing;
 mod exchanging;
 mod form;
 
+pub(crate) use approving::allowed;
 pub use clients::Documents;
 pub(crate) use describing::{RESOURCE, takes};
+pub(crate) use form::field;
 
 const ACCESS: u64 = 3_600;
 const LASTS: u64 = 90 * 24 * 3_600;
@@ -29,7 +31,7 @@ pub(crate) struct Promise {
 
 pub(crate) struct Tokens {
     pub access: String,
-    pub renewal: Option<String>,
+    pub renewal: String,
     pub scopes: String,
     pub lasts: u64,
 }
@@ -90,15 +92,6 @@ impl Door {
     }
 
     fn issued(&self, entry: Entry, link: Link) -> Result<Tokens, String> {
-        if link.scopes == [TERMINAL] {
-            let lasts = entry.until.saturating_sub(now());
-            return Ok(Tokens {
-                access: self.held().entries.put(entry)?,
-                renewal: None,
-                scopes: TERMINAL.to_string(),
-                lasts,
-            });
-        }
         let access = Entry {
             until: entry.until.min(now() + ACCESS),
             ..entry.clone()
@@ -118,7 +111,7 @@ impl Door {
         let mut held = self.held();
         Ok(Tokens {
             access: held.entries.put(access.linked(short))?,
-            renewal: Some(held.entries.put(entry.linked(long))?),
+            renewal: held.entries.put(entry.linked(long))?,
             scopes: scopes.join(" "),
             lasts: ACCESS,
         })
@@ -147,11 +140,20 @@ impl Door {
         if !self.held().entries.remove(renewal) {
             return Ok(None);
         }
+        let until = match link.works() && entry.mark.is_some() {
+            true => now() + LASTS,
+            false => entry.until,
+        };
         let entry = Entry {
             link: None,
+            until,
             ..entry
         };
         self.issued(entry, link).map(Some)
+    }
+
+    pub fn disconnect(&self, link: &str) {
+        self.held().entries.disconnect(link);
     }
 
     pub(crate) fn revoked(&self, token: &str) {

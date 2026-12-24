@@ -107,3 +107,16 @@ fn what_the_program_does_by_itself_is_told_from_what_people_and_the_agent_do() {
         assert!(!own(line), "{line}");
     }
 }
+
+#[test]
+fn what_an_agent_did_is_told_apart_and_still_names_the_person_it_worked_for() {
+    let agent = |line: &str| read(line).get("agent") == Some(&Value::Bool(true));
+    let used = r#"{"id":"ana","name":"Ana","did":"tool failed","tool":"Bash"}"#;
+    assert!(agent(used));
+    assert_eq!(said(&read(used), "who"), "ana");
+    assert!(agent(
+        r#"{"id":"ana","did":"agent start","agent":"explore"}"#
+    ));
+    assert!(!agent(r#"{"id":"ana","did":"approve","tool":"Bash"}"#));
+    assert!(!agent(r#"{"id":"ana","did":"agent stop"}"#));
+}

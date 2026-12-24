@@ -101,6 +101,7 @@ GitHub did not list the repositories: {}	GitHub non ha elencato i repository: {}
 GitHub did not say who signed in: {}	GitHub non ha detto chi ha effettuato l'accesso: {}
 only an administrator adds repositories to a squad; ask one	solo un amministratore aggiunge repository a una squad; chiedi a uno di loro
 cannot clone {}: {}	impossibile clonare {}: {}
+git could not set the author of the commits in {}: {}	git non è riuscito a impostare l'autore dei commit in {}: {}
 cannot keep the sign-in: {}	impossibile conservare l'accesso: {}
 cannot keep {}: {}	impossibile conservare {}: {}
 cannot remove {}: {}	impossibile rimuovere {}: {}
@@ -113,7 +114,7 @@ only an administrator sees the server's accounts	solo un amministratore vede gli
 sign in on the server with gh auth login	accedi sul server con gh auth login
 your accounts are the server's; use the console	i tuoi account sono quelli del server; usa la console
 this account belongs to the server; only an administrator disconnects it	questo account è del server; solo un amministratore lo scollega
-connecting your own AI accounts is off on this server; ask an administrator	collegare i propri account di IA è disattivato su questo server; chiedi a un amministratore
+AI accounts belong to everyone on this server; ask an administrator to connect one	gli account di IA sono di tutti su questo server; chiedi a un amministratore di collegarne uno
 only an operator may tell the agent what to do: allow, refuse or pick one of the answers offered, or ask an operator to write it	solo un operatore può dire all'agente cosa fare: consenti, rifiuta o scegli una delle risposte offerte, oppure chiedi a un operatore di scriverla
 only an operator may approve a plan in auto mode: approve it without auto mode, or ask an operator	solo un operatore può approvare un piano in modalità automatica: approvalo senza modalità automatica, oppure chiedi a un operatore
 send {} images at most	invia al massimo {} immagini
@@ -123,8 +124,6 @@ send a PNG, JPEG, GIF or WebP image	invia un'immagine PNG, JPEG, GIF o WebP
 cannot read the image {}: {}	impossibile leggere l'immagine {}: {}
 cannot read {}: {}; fix or remove it	impossibile leggere {}: {}; correggilo o rimuovilo
 choose a priority: none, urgent, high, medium or low	scegli una priorità: none, urgent, high, medium o low
-send the assignee as a person's id, or an empty text to leave the task unassigned	invia l'assegnatario come id di una persona, o un testo vuoto per lasciare l'attività senza assegnatario
-that person is not one you can assign on this board; choose someone from the list	non puoi assegnare questa persona su questa bacheca; scegli qualcuno dall'elenco
 members must be a list of the ids of people this board knows	i membri devono essere un elenco di id di persone che questa bacheca conosce
 a squad holds at most {} members	una squad ha al massimo {} membri
 {} is not someone this board knows; they appear once they sign in	{} non è una persona che questa bacheca conosce; compare quando accede
@@ -164,7 +163,6 @@ snooze it until a time ahead, at most 30 days from now	posticipalo fino a un ora
 no photo for that person	nessuna foto per questa persona
 send a PNG, JPEG or WebP photo	invia una foto PNG, JPEG o WebP
 send the photo as base64	invia la foto in base64
-that name is no longer on an issue; choose someone from the list	quel nome non è più su una issue; scegli qualcuno dall'elenco
 that photo cannot be read; save it again and send it	impossibile leggere quella foto; salvala di nuovo e inviala
 that photo is over 1 MB; send a smaller one	quella foto supera 1 MB; inviane una più piccola
 that photo is {}×{} pixels; send one of 1024×1024 at most	quella foto è di {}×{} pixel; inviane una di 1024×1024 al massimo
@@ -190,6 +188,7 @@ two clusters are named {}; name each its own	due gruppi si chiamano {}; dai a ci
 send the id of the squad to switch to	invia l'id della squadra a cui passare
 that squad no longer exists or is not yours; choose another	quella squadra non esiste più o non è tua; scegline un'altra
 send the brief as a problem of up to 2000 characters and at most 20 criteria of up to 500 characters each	invia il brief come un problema di al massimo 2000 caratteri e al massimo 20 criteri di al massimo 500 caratteri ciascuno
+write a name of up to 64 characters on one line, without < or >, or leave it empty	scrivi un nome di al massimo 64 caratteri su una riga, senza < né >, oppure lascialo vuoto
 write an email such as ana@example.com, or leave it empty	scrivi un'email come ana@example.com, oppure lascia vuoto
 a touch's flow	il flusso di un passo modificato
 a touch names {}, which is none of its flows	un passo modificato nomina {}, che non è nessuno dei suoi flussi
@@ -231,7 +230,6 @@ that model's answer could not be read; ask again or choose another model	la risp
 that point is gone; reload the review	quel punto non c'è più; ricarica la revisione
 the reading took too long; ask again or choose another model	la lettura ha richiesto troppo tempo; chiedi di nuovo o scegli un altro modello
 there are no changes to read yet	non ci sono ancora modifiche da leggere
-these changes are too big for a model to read; review them by hand	queste modifiche sono troppo grandi perché un modello le legga; revisionale a mano
 wait for the agent to finish, then ask for a second opinion	attendi che l'agente finisca, poi chiedi un secondo parere
 Always accepted	Sempre accettato
 Accepted by a rule	Accettato da una regola
@@ -278,6 +276,7 @@ the changes moved since; reload the review	le modifiche sono cambiate nel fratte
 No commits on the branch, so there is nothing to review	Nessun commit sul branch, quindi niente da revisionare
 there is nothing on the branch to open a pull request with	il branch non contiene nulla con cui aprire una pull request
 another repository of this task has no pull request yet; open it too	un altro repository di questa attività non ha ancora una pull request; apri anche quella
+a merge is still under way in {}; finish it there before going on	un merge è ancora in corso in {}; finiscilo lì prima di continuare
 The server restarted	Il server è stato riavviato
 The result was not kept: {}	Il risultato non è stato conservato: {}
 it named more than {} files	ha indicato più di {} file
@@ -295,3 +294,21 @@ Now on the server's account	Ora sull'account del server
 choose a model for this task first	scegli prima un modello per questa attività
 {} is not offered by a connected account; choose another model	{} non è offerto da nessun account connesso; scegli un altro modello
 GitHub is not connected for the owner of this task; they connect it in Settings, Accounts, and then try again	GitHub non è connesso per il proprietario di questa attività; lo connette in Impostazioni, Account, e poi riprova
+only the person who created this task may change it; create a task of your own	solo chi ha creato questa attività può modificarla; crea un'attività tua
+the audit filter `by` is people or agents	il filtro `by` dell'audit è people o agents
+search for {} to {} characters	cerca da {} a {} caratteri
+write the month's limit in whole dollars, up to 1,000,000	scrivi il limite del mese in dollari interi, fino a 1.000.000
+that squad no longer exists; reload the page	questa squad non esiste più; ricarica la pagina
+say whether the queue is paused: true or false	indica se la coda è in pausa: true o false
+this task is not in the queue	questa attività non è in coda
+Running on the central server	In esecuzione sul server centrale
+Running on {}	In esecuzione su {}
+{} did not come back; running on the central server	{} non è tornato; in esecuzione sul server centrale
+{} did not come back; running on {}	{} non è tornato; in esecuzione su {}
+Lost the connection to {}; waiting for it	Connessione persa con {}; in attesa che torni
+{} is back	{} è tornato
+cannot move the task: {}	impossibile spostare l'attività: {}
+choose a limit from 1 to {}	scegli un limite da 1 a {}
+that worker is no longer connected	quel worker non è più connesso
+that worker is no longer connected; choose another	quel worker non è più connesso; scegline un altro
+choose which queue to pause: planning or working	scegli quale coda mettere in pausa: planning o working

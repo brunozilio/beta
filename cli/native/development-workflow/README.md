@@ -1,6 +1,6 @@
 # Fluxo de desenvolvimento
 
-O fluxo de desenvolvimento do agente de terminal (`cli/`): as skills que levam uma tarefa da ideia ao pull request, os agentes revisores e de SRE que elas chamam, e os conectores das ferramentas que o fluxo consulta (tracker, wiki, testes, qualidade, segurança, design e observabilidade).
+O fluxo de desenvolvimento do agente do servidor (`cli/`): as skills que levam uma tarefa da ideia ao pull request, os agentes revisores e de SRE que elas chamam, e os conectores das ferramentas que o fluxo consulta (tracker, wiki, testes, qualidade, segurança, design e observabilidade).
 
 Ele é nativo: vem compilado dentro do `<name>`, sem plugin para instalar. O agente principal, o modo plano, o agente de exploração e as skills genéricas (`commit`, `run-and-check`, `browser-tools`, `consolidate-memory`, `stop-slop`) continuam no programa; este fluxo acrescenta as skills, os agentes, as ferramentas, o hook que congela os testes de aceite, o modelo de revisão, o board e a Action que revisa pull requests.
 
@@ -91,9 +91,9 @@ O CLI nunca faz merge, nunca faz deploy e nunca corrige produção sozinho: essa
 
 ## Quadro web
 
-O quadro kanban entrega tarefas ao agente, do Jira ao pull request, sem abrir o terminal. Tudo parte de um projeto; cada tarefa ganha uma pasta em `~/.<name>/board/tasks/<chave>/` com um worktree de cada repositório do projeto, na própria branch, e o agente roda ali num processo `<name> -p --input-format jsonl --output-format jsonl` que fica vivo enquanto o cartão trabalha (fecha depois de 30 minutos parado). Mensagens, aprovações e respostas voltam a esse mesmo processo; depois de fechado, a próxima mensagem retoma a conversa com `--resume`, sem recontar o histórico.
+O quadro kanban entrega tarefas ao agente, do Jira ao pull request, tudo no navegador. Tudo parte de um projeto; cada tarefa ganha uma pasta em `~/.<name>/board/tasks/<chave>/` com um worktree de cada repositório do projeto, na própria branch, e o agente roda ali num processo `<name> -p --input-format jsonl --output-format jsonl` que fica vivo enquanto o cartão trabalha (fecha depois de 30 minutos parado). Mensagens, aprovações e respostas voltam a esse mesmo processo; depois de fechado, a próxima mensagem retoma a conversa com `--resume`, sem recontar o histórico.
 
-Digite `/web` dentro do `<name>`, ou rode `<name> web` no terminal: ele abre o quadro em http://127.0.0.1:4749 no navegador, já como você. O quadro faz parte do próprio `<name>` e roda no daemon dele; `/web stop` o encerra. Para abrir pull requests, precisa do `gh` autenticado (`gh auth login`). Em um servidor, é a mesma página, com usuário e senha.
+Rode `<name> web`: ele abre o quadro em http://127.0.0.1:4749 no navegador, já como você. O quadro faz parte do próprio `<name>` e roda no daemon dele; `<name> web stop` o encerra. Para abrir pull requests, precisa do `gh` autenticado (`gh auth login`). Em um servidor, é a mesma página, com usuário e senha.
 
 Se o daemon reiniciar no meio de uma tarefa (uma atualização, por exemplo), ela avisa na conversa, e a próxima mensagem continua de onde parou.
 
@@ -107,7 +107,7 @@ O ícone de projetos, no topo da lista de tarefas, abre a tela de projetos. Cada
 
 Uma tarefa pode ter um projeto ou nenhum, e vir do Jira ou não: o campo do quadro escolhe o projeto ("No project" é uma opção), e uma issue sincronizada fica no projeto cujo espaço do Jira é o prefixo da chave dela. O projeto não muda depois que a tarefa começa. Com projeto, a tarefa ganha um worktree de cada repositório, e os pull requests saem um por repositório que mudou; o cartão vai para Done quando todos forem mergeados. Sem projeto, o agente trabalha numa pasta vazia só dela e, ao terminar, o cartão vai para Review sem pull request. O botão "Opus 5.5 High" abre, em uma linha para cada um, o modelo principal, o de execução, o de revisão e o pequeno, cada um com a sua lista de modelos (os que o `config.json` do `<name>` nomeia: `model`, `large_model`, `execute_model`, `review_model`, `small_model`) e o esforço em cinco pontos que se arrastam; o mesmo aparece na paleta `/`. Modelo e esforço ficam em cada tarefa e valem a partir da próxima mensagem; o que a tarefa não escolhe vem das configurações, e o cartão Models, à direita da tarefa, abre o mesmo controle.
 
-Os comandos de barra do terminal (`/tools`, `/usage`, `/model`, `/compact`, `/memory`, `/plugins`, `/watch` e os outros) aparecem na paleta `/` com a lista que o próprio `<name>` manda, junto com as skills e o `!comando` de shell. Dentro de uma tarefa, o comando roda na sessão dela; no campo do quadro, roda num console só do quadro, aberto num painel à direita ("Open console" na paleta o reabre). Escolhas, formulários, abas e controles que o terminal mostraria viram cartões no lugar das perguntas: os números escolhem, Esc fecha sem resposta. Isso precisa do `<name>` com o protocolo de console em `--input-format jsonl`.
+Os comandos de barra (`/tools`, `/usage`, `/model`, `/compact`, `/memory`, `/plugins`, `/watch` e os outros) aparecem na paleta `/` com a lista que o próprio `<name>` manda, junto com as skills e o `!comando` de shell. Dentro de uma tarefa, o comando roda na sessão dela; no campo do quadro, roda num console só do quadro, aberto num painel à direita ("Open console" na paleta o reabre). Escolhas, formulários, abas e controles que o terminal mostraria viram cartões no lugar das perguntas: os números escolhem, Esc fecha sem resposta. Isso precisa do `<name>` com o protocolo de console em `--input-format jsonl`.
 
 | Coluna | O que acontece |
 |---|---|

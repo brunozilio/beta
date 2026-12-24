@@ -57,10 +57,7 @@ fn talk<W: Write + Send>(app: &mut App, printer: &Printer<W>, asked: &Asked) -> 
         handled(app, printer, asked, (&asked.prompt, None));
         told_model(app, printer, &mut running);
     }
-    while !app.leaving {
-        let Some(message) = inbox.as_ref().and_then(Inbox::next) else {
-            break;
-        };
+    while let Some(message) = inbox.as_ref().and_then(Inbox::next) {
         match message.mode.as_deref().map(chosen).transpose() {
             Ok(at) => {
                 at.into_iter().for_each(|at| app.mode.set(at));

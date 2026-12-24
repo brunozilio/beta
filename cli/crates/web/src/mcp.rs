@@ -1,5 +1,4 @@
 use crate::board::{Allowance, Answer, Board, STUCK, answered};
-use crate::connecting::bearer;
 use crate::links::Link;
 use crate::oauth::RESOURCE;
 use crate::site::{Site, object, refuse, reply};
@@ -23,6 +22,10 @@ const BUSY: &str = "this connection already has 8 calls under way; wait for one 
 pub struct Calls(Arc<Mutex<HashMap<String, usize>>>);
 
 struct Turn(Calls, String);
+
+pub(crate) fn bearer(request: &Request) -> Option<&str> {
+    request.header("authorization")?.strip_prefix("Bearer ")
+}
 
 impl Calls {
     fn begin(&self, link: &str) -> Option<Turn> {
@@ -97,6 +100,7 @@ impl Site {
             return refuse(responder, 403, "this page may not call this server");
         }
         let linked = bearer(request).and_then(|token| self.door.linked(token));
+        let linked = linked.filter(|(_, link)| link.calls());
         let Some((person, link)) = linked else {
             return self.unsigned(request, responder);
         };
@@ -131,6 +135,7 @@ impl Site {
                     status,
                     kind: JSON,
                     body,
+                    lasting: false,
                 },
             );
         });

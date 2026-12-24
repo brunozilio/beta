@@ -9,13 +9,13 @@ pub trait Web: Send + Sync {
 
     fn running(&self) -> Option<String>;
 
-    fn updates(&self, _step: &str, sessions: usize) -> String {
-        sessions.to_string()
+    fn updates(&self, _step: &str, others: usize) -> String {
+        others.to_string()
     }
 }
 
-pub(super) fn updated(web: &dyn Web, hello: &Value, sessions: usize) -> Value {
-    let said = web.updates(text(hello, "step"), sessions);
+pub(super) fn updated(web: &dyn Web, hello: &Value, others: usize) -> Value {
+    let said = web.updates(text(hello, "step"), others);
     object(vec![("type", string("update")), ("said", string(said))])
 }
 

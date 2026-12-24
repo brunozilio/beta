@@ -21,7 +21,7 @@ export function fetchMarks() {
 export function inboxNow(now = Date.now()) {
   if (!kept.marks) {
     fetchMarks();
-    return { open: [], done: [], ready: false };
+    return { open: [], snoozed: [], ready: false };
   }
   return { ...inboxOf(state.cards, { me: kept.me, may: state.may, marks: kept.marks, now }), ready: true };
 }

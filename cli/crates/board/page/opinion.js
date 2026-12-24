@@ -3,6 +3,7 @@ import { working } from "./glyphs.js";
 import { brandOf, logo } from "./logos.js";
 import { OFF } from "./modelgrid.js";
 import { alone, modelLabel, readingName } from "./models.js";
+import { readingSaid } from "./pulls.js";
 import { agentBusy } from "./stopping.js";
 import { money, t } from "./words.js";
 
@@ -94,7 +95,7 @@ export function opinionView(ctx) {
     return frame(
       opinion,
       false,
-      h("div.rv-op-reading", {}, working(), h("span", {}, t("Reading the changes…")), drive ? h("button.btn.ghost", { type: "button", "data-focus": "opinion:stop", "aria-disabled": ctx.busy ? "true" : null, onclick: () => !ctx.busy && onStop() }, t("Stop")) : null),
+      h("div.rv-op-reading", {}, working(), h("span", {}, readingSaid(opinion)), drive ? h("button.btn.ghost", { type: "button", "data-focus": "opinion:stop", "aria-disabled": ctx.busy ? "true" : null, onclick: () => !ctx.busy && onStop() }, t("Stop")) : null),
     );
   }
   const again = drive ? askRow(t("Ask again"), ctx) : null;

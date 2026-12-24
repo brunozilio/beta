@@ -13,22 +13,22 @@ fn what_is_allowed_is_kept_and_a_broken_file_allows_nothing_by_itself() {
     let data = Scratch::new("allowed");
     assert_eq!(Allowed::load(&data.0), Ok(Allowed::default()));
     let kept = Allowed::keep(&data.0, &parsed(r#"{"shared":false,"tools":"yes"}"#)).unwrap();
-    assert!(kept.providers && kept.tools && !kept.shared);
+    assert!(kept.tools && !kept.shared);
     assert_eq!(Allowed::load(&data.0), Ok(kept));
     data.write("permissions.json", r#"{"tools":true}"#);
     let read = Allowed::load(&data.0).unwrap();
-    assert!(read.tools && !read.providers && !read.shared);
+    assert!(read.tools && !read.shared);
     data.write("permissions.json", "{");
     assert!(Allowed::load(&data.0).is_err());
 }
 
 #[test]
-fn own_accounts_need_a_sandbox_unless_the_person_manages_the_server() {
+fn own_tools_need_a_sandbox_unless_the_person_manages_the_server() {
     let all = Allowed::default();
     let person = all.to(&owner("operator"), false);
-    assert!(!person.providers && !person.tools && person.shared);
-    assert!(all.to(&owner("operator"), true).providers);
-    assert!(all.to(&owner("admin"), false).providers);
+    assert!(!person.tools && person.shared);
+    assert!(all.to(&owner("operator"), true).tools);
+    assert!(all.to(&owner("admin"), false).tools);
     assert!(!owner("").manages && !owner("operator").manages);
 }
 

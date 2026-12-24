@@ -6,10 +6,18 @@ import { planKey } from "../page/dock.js";
 const card = (more = {}) => ({ id: "c", title: "Refund", column: "working", state: "idle", items: [], pull: null, plan: "", planState: "none", ...more });
 const todo = (id, todos) => ({ id, kind: "tool", name: "TodoWrite", status: "done", input: { todos } });
 
+test("a stage that passed is ticked, the one under way keeps its own mark and those ahead are empty", () => {
+  const marks = (more) => stagesOf({ id: "c", state: "idle", items: [], pull: null, ...more }).map((stage) => stage.mark);
+  assert.deepEqual(marks({ column: "backlog" }), ["brief", "plan", "plan", "plan", "plan"]);
+  assert.deepEqual(marks({ column: "working" }), ["shipped", "shipped", "build", "plan", "plan"]);
+  assert.deepEqual(marks({ column: "done" }), ["shipped", "shipped", "shipped", "shipped", "shipped"]);
+});
+
 test("the stage in reach follows the column, and a merged pull request reaches the last one", () => {
   assert.equal(reachOf(card({ column: "backlog" })), 0);
   assert.equal(reachOf(card({ column: "planning" })), 1);
   assert.equal(reachOf(card({ column: "review", pull: { state: "MERGED" } })), 4);
+  assert.equal(reachOf(card({ column: "working", pull: { state: "MERGED" } })), 2);
 });
 
 test("the plan's steps are its numbered and bulleted lines without their emphasis", () => {
@@ -95,7 +103,7 @@ test("the previous and next task follow the board's columns", () => {
 });
 
 test("the next task is the one the board shows next: what waits on the viewer first, and only the current squad's", () => {
-  const failed = (id, assignee, project = "pay") => card({ id, column: "working", state: "failed", project, assignee: { id: assignee } });
+  const failed = (id, owner, project = "pay") => card({ id, column: "working", state: "failed", project, owner: { id: owner } });
   const cards = [failed("other", "bia"), failed("web", "ana", "web"), failed("mine", "ana")];
   const state = { cards, me: { id: "ana" }, may: { approve: true, drive: true }, squad: "pay", squads: [{ id: "pay" }, { id: "web" }] };
   assert.equal(neighbours(state, "mine").next.id, "other");

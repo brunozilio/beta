@@ -64,7 +64,7 @@ export function stagesPane(stages, { onStage, onStep, onAgain, beside = new Map(
             {
               type: "button",
               "data-focus": `stage:${stage.id}`,
-              "aria-label": [stageSaid(stage.name, stage.tone), stage.side].filter(Boolean).join(", "),
+              "aria-label": [stageSaid(stage.name, stage.tone), stage.when === "past" ? t("Done") : "", stage.side].filter(Boolean).join(", "),
               "aria-current": stage.shown ? "true" : null,
               "aria-disabled": stage.off ? "true" : null,
               onclick: (event) => stage.off || onStage(stage.id, event),

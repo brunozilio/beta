@@ -1,4 +1,5 @@
-use super::{Projects, checked, kept};
+use super::{Projects, checked};
+use crate::notes::listed;
 use crate::testing::{Scratch, parsed, programs, repository};
 
 #[test]
@@ -67,25 +68,52 @@ fn a_folder_is_a_repository_itself_or_holds_repositories_one_level_down() {
 }
 
 #[test]
-fn facts_are_added_to_the_project_context_once() {
-    let facts = ["Staging runs in account 1234", "Deploys go through ArgoCD"].map(str::to_string);
-    let (context, _) = kept("Prod is in eu-west-1", &facts);
-    assert_eq!(
-        context,
-        "Prod is in eu-west-1\n- Noted by an earlier agent: Staging runs in account 1234\n- Noted by an earlier agent: Deploys go through ArgoCD"
+fn the_notes_agents_left_in_the_context_are_kept_apart_once_and_stay_through_an_edit() {
+    let folder = Scratch::new("noted");
+    let context = r"Prod is in eu-west-1\n- Noted by an earlier agent: uses sh";
+    let path = folder.text();
+    folder.write(
+        "projects.json",
+        &format!(r#"[{{"id":"p","name":"Shop","folders":["{path}"],"context":"{context}"}}]"#),
     );
-    assert!(kept(&context, &facts).1.is_empty());
+    let projects = Projects::open(&folder.0).unwrap();
+    let project = projects.get("p").unwrap();
+    assert_eq!(project.text("context"), "Prod is in eu-west-1");
+    assert_eq!(listed(&project), "1. uses sh");
+    assert!(!folder.read("projects.json").contains("Noted by"));
+    let stale = parsed(&format!(r#"{{"context":"{context}"}}"#));
+    let edited = checked(&programs(), &stale, ("x", Some(&project))).unwrap();
+    assert_eq!(edited.text("context"), "Prod is in eu-west-1");
+    assert_eq!(listed(&edited), "1. uses sh");
 }
 
 #[test]
-fn remembered_lines_never_grow_the_context_past_its_limit() {
-    let context = "x".repeat(19_900);
-    let facts: Vec<String> = (0..5)
-        .map(|n| format!("fact {n} {}", "y".repeat(40)))
-        .collect();
-    let (whole, added) = kept(&context, &facts);
-    assert!(whole.chars().count() <= 20_000, "{}", whole.chars().count());
-    assert_eq!(added.len(), 1);
-    let full = "x".repeat(20_000);
-    assert_eq!(kept(&full, &facts), (full.clone(), Vec::new()));
+fn a_squad_s_monthly_limit_is_whole_dollars_and_nothing_or_zero_is_no_limit() {
+    let folder = Scratch::new("limit");
+    let path = folder.text();
+    let asked = |limit: &str| {
+        let body = format!(r#"{{"name":"Shop","folders":["{path}"]{limit}}}"#);
+        checked(&programs(), &parsed(&body), ("p", None))
+    };
+    let kept = |limit: &str| asked(limit).unwrap().0.get("limit").cloned().unwrap();
+    assert_eq!(kept(r#","limit":"500""#), json::Value::Number(500.0));
+    assert_eq!(kept(r#","limit":500"#), json::Value::Number(500.0));
+    for none in ["", r#","limit":"""#, r#","limit":0"#, r#","limit":null"#] {
+        assert_eq!(kept(none), json::Value::Null, "{none}");
+    }
+    for bad in [
+        r#","limit":-1"#,
+        r#","limit":1.5"#,
+        r#","limit":"a lot""#,
+        r#","limit":1000001"#,
+    ] {
+        assert!(asked(bad).unwrap_err().contains("whole dollars"), "{bad}");
+    }
+    let before = asked(r#","limit":500"#).unwrap();
+    let left = |body: &str| {
+        let made = checked(&programs(), &parsed(body), ("p", Some(&before)));
+        made.unwrap().0.get("limit").cloned().unwrap()
+    };
+    assert_eq!(left(r#"{"name":"Shop"}"#), json::Value::Number(500.0));
+    assert_eq!(left(r#"{"limit":""}"#), json::Value::Null);
 }

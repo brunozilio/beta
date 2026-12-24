@@ -72,7 +72,7 @@ pub const ALL: [Tool; 6] = [
     ),
     reads(
         "get_options",
-        "Read the people a task can be given to, the models it can use and what only the person can do.",
+        "Read the models a task can use and what only the person can do.",
         &[],
     ),
     Tool {
@@ -167,13 +167,10 @@ impl Board {
         ]))
     }
 
-    fn options(&self, person: &Person) -> Value {
-        let people = self.everyone(person);
-        let people = people.iter().map(|known| known.value()).collect();
-        let models = self.models_for(person).into_iter().map(string).collect();
+    fn options(&self) -> Value {
+        let models = self.models_for().into_iter().map(string).collect();
         let apart = catalog::kept_apart().into_iter().map(string).collect();
         object(vec![
-            ("people", Value::Array(people)),
             ("models", Value::Array(models)),
             ("onlyOnTheBoard", Value::Array(apart)),
         ])
@@ -194,7 +191,7 @@ impl Board {
             }
             "wait_for_task" => self.waited(person, scope, given),
             "list_squads" => self.squads_told(person, scope),
-            "get_options" => Ok(self.options(person)),
+            "get_options" => Ok(self.options()),
             _ => {
                 let page = format!("{}/#/settings/accounts", scope.address);
                 let mut told = object(vec![("page", string(page))]);

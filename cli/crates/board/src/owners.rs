@@ -14,7 +14,6 @@ const NAMED: usize = 32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Allowed {
-    pub providers: bool,
     pub tools: bool,
     pub shared: bool,
 }
@@ -22,7 +21,6 @@ pub struct Allowed {
 impl Default for Allowed {
     fn default() -> Allowed {
         Allowed {
-            providers: true,
             tools: true,
             shared: true,
         }
@@ -36,7 +34,6 @@ impl Allowed {
             _ => before,
         };
         Allowed {
-            providers: flag("providers", self.providers),
             tools: flag("tools", self.tools),
             shared: flag("shared", self.shared),
         }
@@ -50,7 +47,6 @@ impl Allowed {
         let read = fs::read_to_string(&file).map_err(|error| error.to_string());
         let read = read.and_then(|text| json::parse(&text));
         let none = Allowed {
-            providers: false,
             tools: false,
             shared: false,
         };
@@ -66,7 +62,6 @@ impl Allowed {
 
     pub fn value(self) -> Value {
         object(vec![
-            ("providers", Value::Bool(self.providers)),
             ("tools", Value::Bool(self.tools)),
             ("shared", Value::Bool(self.shared)),
         ])
@@ -75,13 +70,11 @@ impl Allowed {
     pub fn to(self, owner: &Owner, sandboxed: bool) -> Allowed {
         if owner.manages {
             return Allowed {
-                providers: true,
                 tools: true,
                 shared: true,
             };
         }
         Allowed {
-            providers: self.providers && sandboxed,
             tools: self.tools && sandboxed,
             ..self
         }
@@ -131,7 +124,6 @@ impl Owner {
         let told = object(vec![
             ("id", string(&self.id)),
             ("folder", string(folder.to_string_lossy())),
-            ("providers", Value::Bool(allowed.providers)),
             ("tools", Value::Bool(allowed.tools)),
             ("shared", Value::Bool(allowed.shared)),
             ("manages", Value::Bool(self.manages)),

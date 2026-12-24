@@ -14,6 +14,11 @@ const MODE: Field = may(
     MODES,
     "What the agent may do alone while it builds: ask first, edit files, or everything",
 );
+const WORKER: Field = may(
+    "worker",
+    Kind::Text,
+    "Where its commands run: auto, server or a worker's id from list_workers",
+);
 const STOP: Field = may(
     "stop",
     Kind::Flag,
@@ -48,25 +53,22 @@ pub const ALL: &[Action] = &[
             may("start", Kind::Flag, "Start working on it now"),
             EFFORT,
             MODE,
+            WORKER,
         ],
     ),
     tool(
         "PATCH /api/cards/:id",
         "update_task",
         WORKS,
-        "Change a task's title, assignee, priority, model, effort or build mode.",
+        "Change a task's title, priority, model, effort, build mode or worker.",
         &[
             TASK,
             may("title", Kind::Text, "The new title"),
-            may(
-                "assignee",
-                Kind::Text,
-                "A person's id from get_options, agent, or empty for nobody",
-            ),
             may("priority", PRIORITIES, "The new priority"),
             MODEL,
             EFFORT,
             MODE,
+            WORKER,
         ],
     ),
     tool(
@@ -95,6 +97,13 @@ pub const ALL: &[Action] = &[
         "stop_task",
         WORKS,
         "Stop what a task's agent is doing now. The task stays where it is.",
+        &[TASK],
+    ),
+    tool(
+        "POST /api/cards/:id/front",
+        "move_task_to_front",
+        WORKS,
+        "Move a task that waits in the queue to the front of it.",
         &[TASK],
     ),
     tool(
@@ -141,6 +150,13 @@ pub const ALL: &[Action] = &[
             TASK,
             must("what", Kind::Pick(&["conflict", "checks"]), "What to fix"),
         ],
+    ),
+    tool(
+        "POST /api/cards/:id/owner",
+        "take_task",
+        WORKS,
+        "Take over another person's task, as an administrator; it is yours from then on.",
+        &[TASK],
     ),
     tool(
         "POST /api/cards/:id/queued",
@@ -239,6 +255,14 @@ pub const ALL: &[Action] = &[
     apart(
         "POST /api/cards/:id/dialog",
         "a dialog may ask for a password or a token, which never goes through another AI",
+    ),
+    apart(
+        "GET /api/connections",
+        "it names the server's own accounts for the page; get_options reads what a task needs",
+    ),
+    apart(
+        "GET /api/search",
+        "it searches for the page; list_tasks finds tasks by their words",
     ),
     apart(
         "GET /api/state",

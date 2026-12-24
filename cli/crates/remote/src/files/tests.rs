@@ -22,19 +22,6 @@ fn the_key_is_made_once_kept_private_and_read_back() {
 }
 
 #[test]
-fn a_phone_stays_paired_until_a_new_key_is_made() {
-    let home = scratch("paired");
-    key(&home).unwrap();
-    assert!(!paired(&home));
-    pair(&home);
-    key(&home).unwrap();
-    assert!(paired(&home));
-    fs::remove_file(folder(&home).join("key")).unwrap();
-    key(&home).unwrap();
-    assert!(!paired(&home));
-}
-
-#[test]
 fn keys_compare_whole() {
     assert!(same("abc", "abc"));
     assert!(!same("abc", "abd"));
@@ -42,20 +29,15 @@ fn keys_compare_whole() {
 }
 
 #[test]
-fn ports_and_workspaces_survive_a_restart() {
+fn the_port_survives_a_restart() {
     let home = scratch("ports");
-    let ports = Ports { phone: 1, agent: 2 };
+    let ports = Ports { agent: 2 };
     write_ports(&home, ports).unwrap();
     assert_eq!(read_ports(&home), Some(ports));
-    let mut list = Vec::new();
-    remember(&home, &mut list, "/a");
-    remember(&home, &mut list, "/b");
-    remember(&home, &mut list, "/a");
-    assert_eq!(workspaces(&home), ["/a", "/b"]);
 }
 
 #[test]
-fn the_secret_is_made_once_kept_private_and_is_not_the_key_a_phone_gets() {
+fn the_secret_is_made_once_kept_private_and_is_not_the_owner_s_key() {
     let home = scratch("secret");
     let first = secret(&home).unwrap();
     assert_eq!(first.len(), 64);

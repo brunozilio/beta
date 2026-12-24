@@ -1,10 +1,9 @@
 use super::dialog::{texts, turned};
 use super::front::{Printer, object, text};
-use commands::{Aside, Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Tone, Zone};
+use commands::{Console, Entry, Filled, Meter, Picture, Seen, Step, Tab, Zone};
 use json::Value;
 use sdk::ports::Callback;
 use std::io::Write;
-use ui::theme::{Level, Theme};
 
 fn entries(entries: &[Entry]) -> Value {
     let each = |entry: &Entry| {
@@ -72,18 +71,6 @@ impl<W: Write + Send> Console for Printer<W> {
         self.event("clear", Vec::new())
     }
 
-    fn replay(
-        &self,
-        _messages: &[sdk::Message],
-        _tallies: &[(usize, String)],
-    ) -> Result<(), String> {
-        Ok(())
-    }
-
-    fn tone(&self, _tone: Tone, said: &str) -> String {
-        said.to_string()
-    }
-
     fn choose(
         &self,
         title: &str,
@@ -132,16 +119,6 @@ impl<W: Write + Send> Console for Printer<W> {
             ("choices", texts(choices)),
         ];
         Ok(self.watched(("watch", fields), choices.len(), changed))
-    }
-
-    fn offer(
-        &self,
-        _title: &str,
-        _body: &[&str],
-        _choices: &[&str],
-        _changed: &mut dyn FnMut() -> bool,
-    ) -> Result<Seen, String> {
-        Ok(Seen::Closed)
     }
 
     fn text(&self, title: &str) -> Result<Option<String>, String> {
@@ -208,11 +185,11 @@ impl<W: Write + Send> Console for Printer<W> {
     }
 
     fn gauge(&self, meter: &Meter) -> Vec<String> {
-        crate::screen::gauged(&Theme::new(Level::Plain), meter)
+        super::gauge::drawn(meter)
     }
 
     fn zone(&self) -> Zone {
-        crate::screen::zone::local()
+        super::zone::local()
     }
 
     fn pictures(&self) -> Vec<Picture> {
@@ -243,28 +220,14 @@ impl<W: Write + Send> Console for Printer<W> {
         self.busy_while(Vec::new(), work)
     }
 
-    fn working_beside(&self, work: &mut dyn FnMut(), _aside: &Aside) -> Result<(), String> {
-        self.busy_while(Vec::new(), work)
-    }
-
     fn suggest(&self, next: &str) -> Result<(), String> {
         self.event("suggest", vec![("text", text(next))])
     }
 
     fn moved(&self, mode: usize) -> Result<(), String> {
         let listed = builtin::modes::listed();
-        let name = listed.get(mode).map_or("", |(name, _)| *name);
+        let name = listed.get(mode).copied().unwrap_or_default();
         self.event("moved", vec![("mode", text(name))])
-    }
-
-    fn code(
-        &self,
-        code: &str,
-        choices: &[&str],
-        changed: &mut dyn FnMut() -> bool,
-    ) -> Result<Seen, String> {
-        let fields = vec![("code", text(code)), ("choices", texts(choices))];
-        Ok(self.watched(("code", fields), choices.len(), changed))
     }
 
     fn edit(&self, path: &str) -> Result<String, String> {

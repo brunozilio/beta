@@ -1,6 +1,8 @@
 pub mod lexer;
+mod missing;
 
 use lexer::{Token, joined};
+pub use missing::missing;
 
 const PREFIXES: [&str; 17] = [
     "{", "then", "do", "else", "elif", "if", "while", "until", "!", "time", "command", "builtin",

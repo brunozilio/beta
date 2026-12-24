@@ -1,10 +1,10 @@
 import { questionOf } from "./asking.js";
-import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, troubleOf } from "./pulls.js";
-import { placeOf, placeSaid, queued, resumed } from "./lanes.js";
+import { delivering, eventOf, finishing, fixingOf, pullNext, readingNow, readingSaid, troubleOf } from "./pulls.js";
+import { placeOf, placeShort, queued, resumed } from "./lanes.js";
 import { awaited, made } from "./made.js";
 import { asks, broke, found, merges, troubles } from "./reason.js";
 import { settled } from "./stays.js";
-import { waitsOn } from "./waiting.js";
+import { handStopped, waitsOn } from "./waiting.js";
 import { t } from "./words.js";
 
 export const STAGES = [
@@ -62,13 +62,13 @@ function waiting(card, who) {
   const asked = pending?.kind === "ask" ? pending.ask : pending ? "dialog" : "plan";
   const glyph = asked === "question" ? "ask" : "wait";
   if (who && !waitsOn(card, { kind: asked }, who)) return asked === "plan" ? { kind: "idle", lead: t("Plan ready"), glyph: "" } : { kind: "idle", lead: t("Asked"), glyph };
-  return waitsHere("need", glyph, asks(pending, card.worktree));
+  return waitsHere("need", glyph, asks(pending));
 }
 
 function failed(card, who) {
-  const error = card.items.some((item) => item.kind === "error");
-  if (who && waitsOn(card, { kind: "failed" }, who)) return waitsHere("fail", error ? "fail" : "stop", broke(card));
-  return error ? { kind: "fail", lead: t("Failed|state"), glyph: "fail" } : { kind: "fail", lead: t("Stopped|state"), glyph: "stop" };
+  if (handStopped(card)) return { kind: "idle", lead: t("Paused"), glyph: "" };
+  if (who && waitsOn(card, { kind: "failed" }, who)) return waitsHere("fail", "fail", broke(card));
+  return { kind: "fail", lead: t("Failed|state"), glyph: "fail" };
 }
 
 export function pulled(pull) {
@@ -104,13 +104,14 @@ function reviewing(card, who) {
 
 export function viewOf(card, who) {
   const base = { needs: false, why: "", tone: "", dated: true };
-  if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeSaid(card), glyph: "" };
+  if (queued(card)) return { ...base, dated: false, kind: "line", lead: placeShort(card), glyph: "" };
+  if (card.away) return { ...base, ...waitsHere("need", "wait", { lead: t("Waiting for {}", card.place?.name || t("the worker")) }) };
   if (resumed(card)) return { ...base, kind: "work", lead: t("Resumed, working"), glyph: "work" };
   if (card.state === "running" || finishing(card)) return { ...base, kind: "work", lead: made(card) ? t("Creating") : t("Working"), glyph: "work" };
   if (card.state === "waiting") return { ...base, ...waiting(card, who) };
   if (card.state === "failed") return { ...base, ...failed(card, who) };
   if (awaited(card)) return { ...base, ...presented(card, who) };
-  if (readingNow(card)) return { ...base, kind: "work", lead: t("Reading the changes…"), glyph: "work" };
+  if (readingNow(card)) return { ...base, kind: "work", lead: readingSaid(card.opinion), glyph: "work" };
   const trouble = card.pull && troubled(card, who);
   if (trouble) return { ...base, ...trouble };
   const next = pullNext(card);
@@ -152,6 +153,11 @@ export function columnsOf(given, who) {
   });
 }
 
+export function resumable(card) {
+  if (handStopped(card)) return true;
+  return viewOf(card).lead === t("Paused") && Boolean(card.session || card.unheard);
+}
+
 export function droppable(card, column, may) {
   return Boolean(may.drive && card && STAGES.some((spec) => spec.id === column) && card.column !== column);
 }
@@ -191,28 +197,4 @@ export function priorityMarkup(level) {
   ]
     .map(([x, y, height], at) => `<rect x="${x}" y="${y}" width="3" height="${height}" rx="1"${at < lit ? "" : ' opacity="0.3"'}/>`)
     .join("");
-}
-
-export const AGENT = "agent";
-
-export function isAgent(person) {
-  return person?.id === AGENT;
-}
-
-function squadMembers({ projects = [], squad = "" }) {
-  const found = projects.find((each) => each.id === squad);
-  return Array.isArray(found?.members) && found.members.length ? found.members : null;
-}
-
-export function teamOf(now, { people = [], ...rest } = {}) {
-  const members = squadMembers(rest);
-  const listed = people.filter((each) => each.id && each.name && !isAgent(each) && (!members || members.includes(each.id)));
-  const held = now?.name && !isAgent(now) && !listed.some((each) => each.id === now.id);
-  return held ? [...listed, { id: now.id || "", name: now.name }] : listed;
-}
-
-export function shownPerson(card) {
-  const assignee = card?.assignee?.name ? card.assignee : null;
-  if (assignee) return { person: assignee, assigned: true };
-  return { person: card?.owner?.name ? card.owner : null, assigned: false };
 }

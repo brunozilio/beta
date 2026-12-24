@@ -7,10 +7,6 @@ impl Mode for Bypass {
     fn name(&self) -> &'static str {
         "bypass"
     }
-
-    fn footer(&self) -> &'static str {
-        words::drawn!("⏵⏵ bypass permissions on")
-    }
 }
 
 pub(super) fn judged(_attempt: &Attempt) -> Decision {

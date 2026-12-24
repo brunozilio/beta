@@ -3,12 +3,13 @@ use crate::concluding::{unclaimed, waited};
 use crate::events::Folded;
 use crate::flow::Flow;
 use crate::owing::{UNDERSTOOD, owing, step};
+use crate::remembering::Fact;
 use crate::runner::{Ended, Heed};
 use crate::showing::marked_note;
 use crate::starting::starts;
 use crate::tasks::trees_of;
 use crate::threads::Reply;
-use crate::value::{holds, list, object, said, string, text, whole};
+use crate::value::{figure, holds, list, object, string, text, whole};
 use json::Value;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -87,7 +88,11 @@ fn marked(kind: &str, ended: Value) -> (String, Value) {
 
 fn kept(ended: &Ended) -> Value {
     let told = |text: &Option<String>| text.as_ref().map_or(Value::Null, string);
-    let facts = ended.folded.facts.iter().map(string).collect();
+    let fact = |fact: &Fact| {
+        let note = fact.note.map_or(Value::Null, figure);
+        object(vec![("note", note), ("text", string(&fact.text))])
+    };
+    let facts = ended.folded.facts.iter().map(fact).collect();
     let reply = |(id, words): &Reply| object(vec![("id", string(id)), ("text", string(words))]);
     let replies = ended.folded.replies.iter().map(reply).collect();
     object(vec![
@@ -106,7 +111,14 @@ fn kept(ended: &Ended) -> Value {
 fn read(kept: &Value) -> Ended {
     let told = |name: &str| kept.get(name).and_then(Value::as_str).map(str::to_string);
     let given = |name: &str| kept.get(name).filter(|given| **given != Value::Null);
-    let facts = list(kept, "facts").iter().map(|fact| said(Some(fact)));
+    let fact = |fact: &Value| match fact {
+        Value::String(words) => Fact::new(words),
+        fact => Fact {
+            note: whole(fact, "note").map(i64::unsigned_abs),
+            text: text(fact, "text").to_string(),
+        },
+    };
+    let facts = list(kept, "facts").iter().map(fact);
     let reply = |reply: &Value| {
         (
             text(reply, "id").to_string(),
@@ -194,6 +206,7 @@ impl Flow {
         });
         self.turned(id, ended);
         self.paid(id, &which.unwrap_or_default());
+        self.cleared(id);
         self.read_due(id);
     }
 

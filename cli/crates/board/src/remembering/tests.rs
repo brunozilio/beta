@@ -1,8 +1,8 @@
-use super::{Passed, parted};
+use super::{Fact, Passed, parted, passed};
 
 fn told(words: &str) -> (String, Vec<String>) {
     let Passed { shown, facts, .. } = parted(words);
-    (shown, facts)
+    (shown, facts.into_iter().map(|fact| fact.text).collect())
 }
 
 #[test]
@@ -42,4 +42,28 @@ fn the_answer_to_each_review_note_is_taken_out_with_the_note_it_names() {
     let wanted = wanted.map(|(id, words)| (id.to_string(), words.to_string()));
     assert_eq!(said.replies, wanted);
     assert!(said.facts.is_empty());
+}
+
+#[test]
+fn a_note_is_replaced_or_forgotten_by_its_number_and_prose_is_left_alone() {
+    let said =
+        "Done.\nremember 12: Tests pass now\n- forget: 3, 7\nForget: the past\nremember me: no\n";
+    let told = parted(said);
+    assert_eq!(told.shown, "Done.\nForget: the past\nremember me: no");
+    let of = |note, text: &str| Fact {
+        note: Some(note),
+        text: text.to_string(),
+    };
+    let wanted = [of(12, "Tests pass now"), of(3, ""), of(7, "")];
+    assert_eq!(told.facts, wanted);
+    for cut in [
+        "rem",
+        "remember",
+        "remember 1",
+        "remember 12: Te",
+        "- forget: 3",
+    ] {
+        assert_eq!(passed("Done.\n", cut).held, cut);
+    }
+    assert_eq!(passed("", "remembering it").shown, "remembering it");
 }

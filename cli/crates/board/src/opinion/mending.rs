@@ -3,11 +3,11 @@ use crate::flow::Flow;
 use crate::opinion::KEY;
 use crate::opinion::acts::MENDED;
 use crate::people::Person;
-use crate::value::{figure, holds, list, set, text, whole};
+use crate::value::{figure, holds, set, text, whole};
 use json::Value;
 
 pub const REVIEW: &str = "review";
-pub const ROUNDS: usize = 2;
+pub const ROUNDS: usize = 10;
 const OPINION: &str = "opinion";
 const ALONE: &str = "alone";
 const HAND: &str = "hand";
@@ -19,7 +19,6 @@ fn held(card: &Card) -> &Value {
 pub fn told(card: &mut Card) {
     let opinion = held(card);
     let field = |name: &str| opinion.get(name).cloned().unwrap_or(Value::Null);
-    let skipped = list(opinion, "skipped").len() as u64;
     let fields = vec![
         (OPINION, field("id")),
         ("model", field("model")),
@@ -29,7 +28,6 @@ pub fn told(card: &mut Card) {
             "left",
             figure(whole(opinion, "left").unwrap_or(0).unsigned_abs()),
         ),
-        ("skipped", figure(skipped)),
         ("findings", field("findings")),
     ];
     card.push(item(REVIEW, fields));

@@ -1,10 +1,10 @@
 use crate::card::{Card, item_id};
 use crate::concluding::{concluded, read, reviews};
 use crate::flow::Flow;
-use crate::opinion::again::{answers, failed, lapsed, named, tried};
+use crate::opinion::again::{answers, lapsed, named, tried};
 use crate::opinion::findings::raise_open;
 use crate::opinion::mending;
-use crate::opinion::{HUGE, KEY, Reading, begun, former_alone, print, shown, state};
+use crate::opinion::{KEY, Reading, begun, former_alone, print, shown, state};
 use crate::owing::{READING, step};
 use crate::people::Person;
 use crate::reviewing::{PRINT, SEEN, tell, told};
@@ -37,7 +37,7 @@ pub fn cleared(card: &Card) -> bool {
 }
 
 pub fn mends(card: &mut Card, reading: &Reading, lines: &[Changed]) -> Vec<String> {
-    if !reading.alone || !ready(card) || mending::spent(card) {
+    if !ready(card) || mending::spent(card) {
         return Vec::new();
     }
     let server = Person::server();
@@ -70,11 +70,7 @@ fn starts(card: &mut Card, reading: &Reading, owed: &Value) -> Result<Value, boo
     if !ready(card) || begun(card, reading).is_err() {
         return Err(false);
     }
-    let before = former_alone(card).unwrap_or(Value::Null);
-    if reading.text.is_empty() {
-        failed(card, HUGE);
-    }
-    Ok(before)
+    Ok(former_alone(card).unwrap_or(Value::Null))
 }
 
 impl Flow {
@@ -108,7 +104,8 @@ impl Flow {
             self.opening(id, claim);
             return Ok(true);
         }
-        if diff.is_empty() || known(&card, &now, tries > 0) {
+        let parts = shown::parts(&diff);
+        if parts.is_empty() || known(&card, &now, tries > 0) {
             return Ok(true);
         }
         let Some(model) = self.reviewer(&card) else {
@@ -117,7 +114,6 @@ impl Flow {
         if state(&card) == "running" {
             self.unread(id);
         }
-        let shown = shown::shown(&diff);
         let mut reading = Reading {
             id: item_id(),
             model,
@@ -125,8 +121,7 @@ impl Flow {
             alone: true,
             tries,
             diff,
-            text: shown.text,
-            skipped: shown.skipped,
+            parts,
         };
         let begun = self.store.change(id, |card| {
             reading.model = self.reviewer(card).ok_or(true)?;
@@ -136,9 +131,7 @@ impl Flow {
             Ok(before) => before,
             Err(over) => return Ok(over),
         };
-        if !reading.text.is_empty() {
-            self.opined(id, &reading);
-        }
+        self.opined(id, &reading);
         let closing = self.readers.closing();
         self.store.changed((id, false), |card| {
             let own = named(card) == reading.id;

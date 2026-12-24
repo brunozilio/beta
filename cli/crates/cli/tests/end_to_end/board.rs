@@ -2,7 +2,6 @@ use super::{NOTES, Unplugged, World, host_on, mock, plugged, scripted};
 use ::commands::App;
 use builtin::tools::lsp::bundle::{Bundle, Launch, Runtime};
 use cli::app::Hub;
-use cli::embed::Alone;
 use cli::print::{Asked, Format, Inbox, Printer, serve};
 use harness::Session;
 use json::Value;
@@ -69,8 +68,7 @@ fn boarded_with(world: &World, asked: &Asked, inbox: Inbox) -> Vec<Value> {
         commands,
         current,
     );
-    let alone = Alone("no phone here");
-    let ports = (&Hub as _, &alone as _, &Unplugged as _);
+    let ports = (&Hub as _, &Unplugged as _);
     let mut app = App::new(&printer, &host, ports, started, true);
     serve(&mut app, &printer, asked).unwrap();
     world

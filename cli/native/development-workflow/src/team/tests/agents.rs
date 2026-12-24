@@ -89,4 +89,9 @@ fn the_quality_and_security_reviewers_only_read_on_the_review_model_and_end_with
             .instructions()
             .contains("patches a symptom")
     );
+    assert!(
+        agent("quality_reviewer")
+            .instructions()
+            .contains("When the request asks for another answer format")
+    );
 }

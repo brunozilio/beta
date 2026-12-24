@@ -1,7 +1,7 @@
 use json::Value;
 
 pub const SCOPES: [&str; 6] = ["see", "work", "approve", "accounts", "browser", "manage"];
-pub const TERMINAL: &str = "terminal";
+pub const WORKER: &str = "worker";
 pub const STAYS: &str = "offline_access";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,16 +19,24 @@ fn text(value: &Value, name: &str) -> Option<String> {
 }
 
 pub fn scoped(given: &str) -> Vec<String> {
-    if given == TERMINAL {
-        return vec![TERMINAL.to_string()];
-    }
     let known = SCOPES
         .into_iter()
+        .chain([WORKER])
         .filter(|scope| given.split(' ').any(|each| each == *scope));
     known.map(str::to_string).collect()
 }
 
 impl Link {
+    pub fn calls(&self) -> bool {
+        self.scopes
+            .iter()
+            .any(|scope| SCOPES.contains(&scope.as_str()))
+    }
+
+    pub fn works(&self) -> bool {
+        self.scopes.iter().any(|scope| scope == WORKER)
+    }
+
     pub fn read(value: &Value) -> Option<Link> {
         Some(Link {
             id: text(value, "id")?,

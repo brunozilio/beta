@@ -1,4 +1,4 @@
-import { api, attempt, card as cardOf, render, state } from "./app.js";
+import { api, attempt, card as cardOf, mayOn, render, state } from "./app.js";
 import { pendingAsk } from "./asking.js";
 import { pendingDialog } from "./dialogs.js";
 import { docOf } from "./diffs.js";
@@ -32,7 +32,8 @@ export async function judge(id, choice, text = "") {
   if (choice === "keep" && !text && !comments.length) return false;
   const edits = ["dismiss", "return"].includes(choice) ? {} : editsOf(draftOn(card));
   const body = choice === "keep" ? { choice, feedback: text, comments, ...edits } : { choice, ...edits };
-  doc.judging = true;
+  doc.judging = choice;
+  render();
   const ask = () => attempt(() => api("POST", `/api/cards/${id}/plan`, body));
   try {
     const told = await (doc.settle && state.view.name === "inbox" ? doc.settle(ask) : ask());
@@ -71,7 +72,8 @@ export function stuckSaid({ write, run }) {
 }
 
 function acceptButton(card, look, label) {
-  return h(`button.btn.plan-yes.${look}`, { type: "button", disabled: unready(card), onclick: () => judge(card.id, "accept") }, label, h("kbd", {}, "Y"));
+  const { judging } = docOf(card.id);
+  return h(`button.btn.plan-yes.${look}`, { type: "button", disabled: Boolean(judging) || unready(card), "data-wait": judging === "accept", onclick: () => judge(card.id, "accept") }, label, h("kbd", {}, "Y"));
 }
 
 function changeButton(card, focus) {
@@ -123,10 +125,10 @@ export function createPlanBar(focus) {
   let painted = "";
 
   function show(card) {
-    const may = state.may;
+    const may = mayOn(card);
     const waits = planWaits(card) && (may.approve || may.drive);
     const doc = waits ? docOf(card.id) : null;
-    const now = waits ? JSON.stringify([card.id, planOf(card)?.id, may, sentBack(card), card.stuck || null, doc.checking, doc.comments?.length, acceptSaid(draftOn(card)), unready(card)]) : "";
+    const now = waits ? JSON.stringify([card.id, planOf(card)?.id, may, sentBack(card), card.stuck || null, doc.judging, doc.checking, doc.comments?.length, acceptSaid(draftOn(card)), unready(card)]) : "";
     if (now === painted) return;
     painted = now;
     element.hidden = !waits;

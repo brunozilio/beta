@@ -1,100 +1,174 @@
-use crate::apart::unfiltered;
-use crate::card::Card;
+use crate::card::{Card, spoken};
 use crate::concluding::alone;
 use crate::delivery::keep;
 use crate::flow::Flow;
-use crate::git::{self, git, integration};
-use crate::machine::Programs;
-use crate::reviewing::GATE;
-use crate::store::private_folder;
+use crate::git;
+use crate::opinion::{KEY, print};
+use crate::reviewing::{GATE, clears};
+use crate::reviving::branching::{Left, renewed, restored};
 use crate::tasks::{home_of, path_of, trees_of};
-use crate::value::{holds, set, string, text};
+use crate::value::{figure, holds, object, set, string, text, whole};
 use json::Value;
 use std::path::Path;
 
 const REVIVED: &str = "revived";
+const FORMER: &str = "former";
+const ROUND: &str = "round";
+const NEWS: &str = "news";
+const KEPT: [&str; 5] = ["added", "removed", LAP, GATE, KEY];
+const TREE: [&str; 4] = ["branch", "base", "pull", ROUND];
+pub const LAP: &str = "lap";
 
-fn merged(tree: &Value) -> bool {
-    let pull = tree.get("pull");
-    pull.is_some_and(|pull| text(pull, "state") == "MERGED")
+fn field(value: &Value, name: &str) -> Value {
+    value.get(name).cloned().unwrap_or(Value::Null)
 }
 
-fn next(programs: &Programs, repo: &Path, branch: &str) -> String {
-    let taken = |name: &String| {
-        ["refs/heads", "refs/remotes/origin"].iter().any(|under| {
-            let named = format!("{under}/{name}");
-            let asked = ["git", "rev-parse", "--verify", "--quiet", &named];
-            programs.run(&asked, repo).ok
-        })
-    };
-    let mut at = 2;
-    loop {
-        let name = format!("{branch}-{at}");
-        if !taken(&name) {
-            return name;
-        }
-        at += 1;
+pub fn pull(tree: &Value) -> Option<&Value> {
+    tree.get("pull").filter(|pull| **pull != Value::Null)
+}
+
+fn former(tree: &Value) -> Option<&Value> {
+    tree.get(FORMER).filter(|former| holds(Some(former)))
+}
+
+pub fn merged(tree: &Value) -> bool {
+    pull(tree).is_some_and(|pull| text(pull, "state") == "MERGED")
+}
+
+pub fn renewing(card: &Card) -> bool {
+    trees_of(card).iter().any(|tree| former(tree).is_some())
+}
+
+fn gone(tree: &Value) -> bool {
+    !path_of(tree).exists()
+}
+
+fn placed(card: &mut Card, trees: &[Value]) {
+    keep(card, trees);
+    for name in ["branch", "base"] {
+        let first = trees.first().map_or("", |tree| text(tree, name));
+        card.say(name, first);
+    }
+    let first = trees.iter().find_map(pull).cloned();
+    card.set("pull", first.unwrap_or(Value::Null));
+}
+
+fn named(tree: &Value) -> String {
+    let home = home_of(tree);
+    match (text(tree, "name"), home.file_name()) {
+        ("", Some(name)) => name.to_string_lossy().into_owned(),
+        (name, _) => name.to_string(),
     }
 }
 
-fn remade(programs: &Programs, tree: &mut Value) -> Result<(), String> {
-    let (repo, path) = (home_of(tree), text(tree, "path").to_string());
-    let branch = text(tree, "branch").to_string();
-    programs.run(&["git", "fetch", "--quiet", "origin"], &repo);
-    let unfiltered = unfiltered(programs, &repo);
-    if !merged(tree) {
-        let again = ["worktree", "add", "--force", &path, &branch];
-        return git(&unfiltered, &repo, &again).map(|_| ());
+pub fn informed(card: &Card, words: String) -> String {
+    match holds(card.0.get(NEWS)) {
+        true => format!("{}\n\n{words}", prompts::news(card)),
+        false => words,
     }
-    let base = integration(programs, &repo);
-    let fresh = next(programs, &repo, &branch);
-    let made = ["worktree", "add", "--force", "-b", &fresh, &path, &base];
-    git(&unfiltered, &repo, &made)?;
-    set(tree, "branch", string(fresh));
-    set(tree, "base", string(base));
-    set(tree, "pull", Value::Null);
-    Ok(())
 }
 
-fn first(trees: &[Value], name: &str) -> Value {
-    let value = trees.first().and_then(|tree| tree.get(name));
-    value.cloned().unwrap_or(Value::Null)
+fn left<'a>(tree: &'a Value, (repo, at): (&'a Path, &'a Path)) -> Left<'a> {
+    let round = whole(tree, ROUND).map_or(1, |round| round.max(1) as u64);
+    let branch = text(tree, "branch");
+    let stem = branch.strip_suffix(&format!("-{round}"));
+    Left {
+        repo,
+        at,
+        stem: stem.filter(|_| round > 1).unwrap_or(branch),
+        round,
+        head: pull(tree).map_or("", |pull| text(pull, "head")),
+    }
 }
 
 impl Flow {
-    pub(crate) fn revived(&self, card: &Card) -> Result<(), String> {
-        let mut trees = trees_of(card);
-        let gone = |tree: &Value| !path_of(tree).exists();
+    fn printed(&self, tree: &Value) -> String {
+        let shown = (text(tree, "base"), "");
+        print(&git::changes(&self.programs, &path_of(tree), shown))
+    }
+
+    fn remade(&self, card: &Card, tree: &Value) -> Result<(Value, Value), String> {
+        let programs = &self.programs_for(card)?;
+        let (repo, path) = (home_of(tree), path_of(tree));
+        let mut next = tree.clone();
+        if !merged(tree) {
+            restored(programs, (&repo, &path), text(tree, "branch"))?;
+            let told = format!(
+                "Branch {} from {}, in a new folder",
+                text(tree, "branch"),
+                text(tree, "base")
+            );
+            return Ok((next, spoken("note", &told)));
+        }
+        let (made, round) = renewed(programs, &left(tree, (&repo, &path)))?;
+        let told = format!(
+            "Branch {} from {} in {}",
+            made.branch,
+            made.base,
+            named(tree)
+        );
+        set(&mut next, "branch", string(made.branch));
+        set(&mut next, "base", string(made.base));
+        set(&mut next, "pull", Value::Null);
+        set(&mut next, ROUND, figure(round));
+        let mut before = object(TREE.map(|name| (name, field(tree, name))).to_vec());
+        set(&mut before, "print", string(self.printed(&next)));
+        set(&mut next, FORMER, before);
+        Ok((next, spoken("note", &told)))
+    }
+
+    fn again(&self, id: &str, due: impl Fn(&Value) -> bool) -> Result<(), String> {
+        let card = self.card(id)?;
         let ours = matches!(card.0.get("trees"), Some(Value::Array(_)));
-        if !ours || !trees.iter().any(gone) {
+        let mut trees = trees_of(&card);
+        if !ours || !trees.iter().any(&due) {
             return Ok(());
         }
-        private_folder(card.text("worktree").as_ref())?;
-        let programs = self.programs_for(card)?;
-        for tree in trees.iter_mut().filter(|tree| gone(tree)) {
-            remade(&programs, tree)?;
+        let known = renewing(&card);
+        let (mut notes, mut lap) = (Vec::new(), String::new());
+        for tree in trees.iter_mut().filter(|tree| due(tree)) {
+            let (next, note) = self.remade(&card, tree)?;
+            if merged(tree) && lap.is_empty() {
+                lap = text(&note, "id").to_string();
+            }
+            *tree = next;
+            notes.push(note);
         }
-        let mut pulls = trees.iter().filter_map(|tree| tree.get("pull"));
-        let pull = pulls.find(|pull| **pull != Value::Null).cloned();
-        self.store.edit(card.id(), |card| {
-            keep(card, &trees);
-            card.set("branch", first(&trees, "branch"));
-            card.set("base", first(&trees, "base"));
-            if pull.is_none() {
-                card.set(GATE, Value::Null);
+        self.store.edit(id, |card| {
+            if !lap.is_empty() {
+                if !known {
+                    let kept = KEPT.map(|name| (name, field(&card.0, name)));
+                    card.set(FORMER, object(kept.to_vec()));
+                }
+                card.set(NEWS, Value::Bool(true));
+                card.say(LAP, &lap);
+            }
+            placed(card, &trees);
+            if !trees.iter().any(|tree| pull(tree).is_some()) {
+                clears(card);
                 card.set(REVIVED, Value::Bool(true));
             }
-            card.set("pull", pull.unwrap_or(Value::Null));
         });
-        let card = self.card(card.id())?;
-        self.signed(&card);
-        let told = format!(
-            "Branch {} from {}, in a new folder",
-            card.text("branch"),
-            card.text("base")
-        );
-        self.note(card.id(), &told);
+        self.store.change(id, |card| {
+            notes.into_iter().for_each(|note| card.push(note))
+        });
         Ok(())
+    }
+
+    pub(crate) fn revived(&self, id: &str) -> Result<(), String> {
+        self.again(id, gone)
+    }
+
+    pub(crate) fn renews(&self, id: &str) -> Result<(), String> {
+        self.again(id, merged)
+    }
+
+    pub(crate) fn heeded(&self, id: &str) {
+        self.store.edit(id, |card| {
+            if holds(card.0.get(NEWS)) {
+                card.set(NEWS, Value::Null);
+            }
+        });
     }
 
     pub(crate) fn regrown(&self, card: &Card) -> bool {
@@ -107,9 +181,16 @@ impl Flow {
             git::dirty(&programs, &path) || git::ahead(&programs, &path, text(tree, "base")) > 0
         });
         if grew {
-            self.store
-                .edit(card.id(), |card| card.set(REVIVED, Value::Null));
+            self.store.edit(card.id(), outgrown);
         }
         grew
     }
 }
+
+pub fn outgrown(card: &mut Card) {
+    card.set(REVIVED, Value::Null);
+}
+
+mod branching;
+mod prompts;
+mod settling;

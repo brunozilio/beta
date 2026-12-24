@@ -52,6 +52,7 @@ impl Board {
             tasks::drop_trees(&self.flow.programs, card);
         }
         self.flow.store.remove(call.id);
+        self.flow.crew.forget(call.id);
         self.flow.runner.agents.forget(call.id);
         images::forget(&self.flow.data, call.id);
         making::forget(&self.flow.data, call.id);
@@ -118,6 +119,7 @@ impl Board {
         match call.route {
             "PATCH /api/cards/:id" => self.moded(call).and_then(|()| self.patched(call)),
             "DELETE /api/cards/:id" => self.removed(call, card),
+            crate::everyone::TAKES => self.taken(call),
             "POST /api/cards/:id/start" => self.started(call),
             "POST /api/cards/:id/plan" => self.planned_call(call),
             "POST /api/cards/:id/message" => self.messaged(call, card),
@@ -126,6 +128,10 @@ impl Board {
                 let stopped = flow.stopped(call.id);
                 Ok(object(vec![("stopped", Value::Bool(stopped))]))
             }
+            "POST /api/cards/:id/front" => match flow.fronted(call.id) {
+                true => self.after(call, Ok(())),
+                false => Err(refuse(409, "this task is not in the queue")),
+            },
             "POST /api/cards/:id/answer" => self.answered(call),
             "GET /api/cards/:id/drawing" | "POST /api/cards/:id/drawing" => {
                 self.drawing_call(call, card)

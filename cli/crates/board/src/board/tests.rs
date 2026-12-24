@@ -35,8 +35,10 @@ case "$prompt" in
     said '{"type":"tool_result","id":"r1","name":"Bash","ok":true,"text":"clean"}'
     [ -f "$LOG.hold" ] && exec sleep 60
     finish ;;
+  *"mend api"*) echo three > api/a.ts; finish ;;
   *consult*) said '{"type":"board","id":1,"kind":"read","tool":"list_tasks","arguments":{"words":"consult"}}' ;;
   *"go on"*) said '{"type":"text","text":"again"}'; finish ;;
+  *dawdle*) while [ ! -f "$LOG.go" ]; do sleep 0.02; done; finish ;;
   *helper*)
     said '{"type":"agent_start","id":"explore-1","agent":"explore","label":"Look","prompt":"Look around"}'
     said '{"type":"tool_use","id":"c1","name":"Bash","input":{"command":"ls"},"thread":"explore-1"}'
@@ -86,6 +88,19 @@ while IFS= read -r line; do
       said '{"type":"log","id":'"$id"',"first":0,"from":0,"end":4,"text":"one!"}' ;;
     *'"type":"end"'*) said '{"type":"job","id":"bg_1","command":"make","exit":-1,"tail":"one!"}' ;;
     *'"type":"console"'*) said '{"type":"done","ok":true}' ;;
+    *collapse*)
+      said '{"type":"done","ok":true}'
+      said '{"type":"carrying","thread":"explore-1"}'
+      said '{"type":"done","line":"/agent","ok":false}' ;;
+    *reawaken*)
+      said '{"type":"done","ok":true}'
+      said '{"type":"carrying","thread":"explore-1"}'
+      while [ ! -f "$LOG.go" ]; do sleep 0.02; done
+      said '{"type":"done","line":"/agent","ok":true}' ;;
+    *dawdle*)
+      while [ ! -f "$LOG.go" ]; do sleep 0.02; done
+      finish ;;
+    *stumble*) said '{"type":"done","ok":false}' ;;
     *mapped*)
       git init -q . && printf 'one\n' > a.ts && printf 'two\n' > b.ts
       mkdir -p .agents/browser && printf '\211PNG\r\n\032\nrest' > .agents/browser/after.png
@@ -95,6 +110,7 @@ while IFS= read -r line; do
     *'"id":5'*)
       said '{"type":"tool_result","id":"d1","name":"DrawScreen","ok":true,"text":"picked"}'
       said '{"type":"review","id":1,"pages":[{"name":"Plan","text":"# The plan"}]}' ;;
+    *'mend api'*) echo three > api/a.ts; finish ;;
     *'"type":"board"'* | *'"type":"message"'*) finish ;;
   esac
 done
@@ -103,8 +119,17 @@ done
 const GH: &str = r##"#!/bin/sh
 echo "gh $*" >> "$LOG"
 case "$2" in
-  create) cat >> "$LOG"; touch "$LOG.created" ;;
-  view) [ -f "$LOG.created" ] || exit 1; echo '{"url":"https://g/1","number":1,"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
+  create) cat >> "$LOG"; touch "$LOG.created"; echo "$6" >> "$LOG.heads" ;;
+  view)
+    [ -f "$LOG.created" ] || exit 1
+    number=$3
+    case "$3" in task/*)
+      number=1
+      if [ -f "$LOG.heads" ]; then number=$(grep -m1 -nx "$3" "$LOG.heads" | cut -d: -f1); fi
+      [ -n "$number" ] || exit 1 ;;
+    esac
+    echo '{"url":"https://g/'$number'","number":'$number',"state":"'$(cat "$LOG.state" 2>/dev/null || echo OPEN)'","additions":1,"deletions":1,"mergeable":"'$(cat "$LOG.mergeable" 2>/dev/null || echo MERGEABLE)'","headRefOid":"'$(git rev-parse HEAD)'","statusCheckRollup":['$(cat "$LOG.checks" 2>/dev/null || echo '{"conclusion":"SUCCESS"}')']}' ;;
+  user) [ "$3" = "--jq" ] && echo someone || echo '{"login":"someone","name":"Someone","id":5}' ;;
   *) echo someone ;;
 esac
 "##;
@@ -213,6 +238,13 @@ fn call(board: &Board, who: &Person, (line, body): (&str, &str)) -> (u16, Value)
         reply.status,
         parsed(&String::from_utf8(reply.body).unwrap()),
     )
+}
+
+fn call_of_nobody(board: &Board, who: &Person, (line, body): (&str, &str)) -> (u16, Value) {
+    let id = line.split('/').nth(3).unwrap();
+    let store = &board.flow.store;
+    store.edit(id, |card| card.set("owner", Value::Null));
+    call(board, who, (line, body))
 }
 
 fn until(board: &Board, id: &str, ready: impl Fn(&Value) -> bool) -> Value {
@@ -339,10 +371,11 @@ fn remote(folder: &Scratch) -> bool {
 
 fn remembers(board: &Board) {
     let (_, state) = call(board, &admin(), ("GET /api/state", ""));
-    assert_eq!(
-        text(&list(&state, "projects")[0], "context"),
-        "- Noted by an earlier agent: uses sh"
-    );
+    let shown = &list(&state, "projects")[0];
+    assert_eq!(text(shown, "context"), "");
+    assert!(!state.to_json().contains("uses sh"));
+    let project = board.flow.projects.get(text(shown, "id")).unwrap();
+    assert_eq!(crate::notes::listed(&project), "1. uses sh");
 }
 
 fn heard_everything(log: &str) {
@@ -757,11 +790,14 @@ fn every_change_is_noted_with_who_made_it_and_how_it_ended_but_never_its_words()
     let accept = r#"{"choice":"accept"}"#;
     assert_eq!(call(board, &viewer, (&route("plan"), accept)).0, 403);
     let rui = person("rui", Role::Admin, false);
-    assert_eq!(call(board, &rui, (&route("plan"), accept)).0, 200);
-    assert_eq!(call(board, &rui, (&route("plan"), accept)).0, 500);
+    assert_eq!(call_of_nobody(board, &rui, (&route("plan"), accept)).0, 200);
+    assert_eq!(call_of_nobody(board, &rui, (&route("plan"), accept)).0, 500);
     until(board, &id, |card| text(card, "column") == "review");
     let said = r#"{"text":"secret words go on"}"#;
-    assert_eq!(call(board, &rui, (&route("message"), said)).0, 200);
+    assert_eq!(
+        call_of_nobody(board, &rui, (&route("message"), said)).0,
+        200
+    );
     let command = r#"{"text":"/tools add jira TOKEN"}"#;
     call(board, &rui, ("POST /api/console", command));
     let acts = folder.read("acts");
@@ -946,7 +982,7 @@ fn the_console_starts_with_no_effort_and_a_task_takes_only_a_model_that_is_offer
     let Bench { folder, board } = bench("default");
     waited(|| folder.read("log").contains("--permission-mode"));
     assert!(!folder.read("log").contains("--effort"));
-    let patch = |model: &str| board.chosen_model(&admin(), model).ok();
+    let patch = |model: &str| board.chosen_model(model).ok();
     waited(|| !board.console.models().is_empty());
     assert_eq!(
         (patch("b:two"), patch("c:gone")),
@@ -1053,7 +1089,7 @@ fn an_approver_allows_or_refuses_a_permission_but_only_an_operator_says_what_to_
     let route = |id: &str| format!("POST /api/cards/{id}/answer");
     let instead = r#"{"asked":2,"choice":"instead","text":"!echo reached"}"#;
     let first = asking(&board, "perm one");
-    let (status, told) = call(&board, &approver(), (&route(&first), instead));
+    let (status, told) = call_of_nobody(&board, &approver(), (&route(&first), instead));
     assert_eq!(status, 403);
     assert!(
         text(&told, "error").contains("operator"),
@@ -1062,7 +1098,10 @@ fn an_approver_allows_or_refuses_a_permission_but_only_an_operator_says_what_to_
     );
     assert!(!folder.read("log").contains("echo reached"));
     let no = r#"{"asked":2,"choice":"no"}"#;
-    assert_eq!(call(&board, &approver(), (&route(&first), no)).0, 200);
+    assert_eq!(
+        call_of_nobody(&board, &approver(), (&route(&first), no)).0,
+        200
+    );
     waited(|| folder.read("log").contains(r#""allow":false,"id":2"#));
     let (_, told) = call(&board, &admin(), ("GET /api/state", ""));
     let of = |card: &&Value| text(card, "id") == first;
@@ -1077,10 +1116,16 @@ fn an_approver_allows_or_refuses_a_permission_but_only_an_operator_says_what_to_
     assert!(ask.get("settled").and_then(Value::as_f64) >= ask.get("at").and_then(Value::as_f64));
     let second = asking(&board, "perm two");
     let yes = r#"{"asked":2,"choice":"yes"}"#;
-    assert_eq!(call(&board, &approver(), (&route(&second), yes)).0, 200);
+    assert_eq!(
+        call_of_nobody(&board, &approver(), (&route(&second), yes)).0,
+        200
+    );
     let third = asking(&board, "perm three");
     let told = r#"{"asked":2,"choice":"instead","text":"use a fixture"}"#;
-    assert_eq!(call(&board, &operator(), (&route(&third), told)).0, 200);
+    assert_eq!(
+        call_of_nobody(&board, &operator(), (&route(&third), told)).0,
+        200
+    );
     waited(|| folder.read("log").contains("use a fixture"));
     board.stop();
 }
@@ -1091,13 +1136,19 @@ fn an_approver_picks_an_offered_answer_but_only_an_operator_writes_one() {
     let id = asking(&board, "quiz one");
     let route = format!("POST /api/cards/{id}/answer");
     let written = r#"{"asked":3,"answers":[["!echo reached"]]}"#;
-    assert_eq!(call(&board, &approver(), (&route, written)).0, 403);
+    assert_eq!(
+        call_of_nobody(&board, &approver(), (&route, written)).0,
+        403
+    );
     let picked = r#"{"asked":3,"answers":[["blue"]]}"#;
-    assert_eq!(call(&board, &approver(), (&route, picked)).0, 200);
+    assert_eq!(call_of_nobody(&board, &approver(), (&route, picked)).0, 200);
     assert!(!folder.read("log").contains("echo reached"));
     let other = asking(&board, "quiz two");
     let route = format!("POST /api/cards/{other}/answer");
-    assert_eq!(call(&board, &operator(), (&route, written)).0, 200);
+    assert_eq!(
+        call_of_nobody(&board, &operator(), (&route, written)).0,
+        200
+    );
     waited(|| {
         folder
             .read("log")
@@ -1124,21 +1175,28 @@ fn an_approver_accepts_or_dismisses_a_plan_but_only_an_operator_keeps_it_plannin
             r#"{"asked":1,"verdict":"change","text":"!echo reached"}"#,
         ),
     ] {
-        assert_eq!(call(&board, &approver(), (route, body)).0, 403, "{body}");
+        assert_eq!(
+            call_of_nobody(&board, &approver(), (route, body)).0,
+            403,
+            "{body}"
+        );
     }
     assert!(!folder.read("log").contains("echo reached"));
     let keep = r#"{"choice":"keep","feedback":"look again"}"#;
-    assert_eq!(call(&board, &operator(), (&plan, keep)).0, 200);
+    assert_eq!(call_of_nobody(&board, &operator(), (&plan, keep)).0, 200);
     waited(|| folder.read("log").contains("look again"));
-    assert_eq!(call(&board, &operator(), (&plan, keep)).0, 500);
+    assert_eq!(call_of_nobody(&board, &operator(), (&plan, keep)).0, 500);
     let other = asking(&board, "Ship that");
     let accept = r#"{"choice":"accept"}"#;
     let route = format!("POST /api/cards/{other}/plan");
-    assert_eq!(call(&board, &approver(), (&route, accept)).0, 200);
+    assert_eq!(call_of_nobody(&board, &approver(), (&route, accept)).0, 200);
     let last = asking(&board, "Ship more");
     let dismiss = r#"{"choice":"dismiss"}"#;
     let route = format!("POST /api/cards/{last}/plan");
-    assert_eq!(call(&board, &approver(), (&route, dismiss)).0, 200);
+    assert_eq!(
+        call_of_nobody(&board, &approver(), (&route, dismiss)).0,
+        200
+    );
     board.stop();
 }
 
@@ -1153,18 +1211,24 @@ fn an_operator_edits_the_plan_while_accepting_it_and_the_agent_gets_the_edited_o
     let Bench { folder, board } = bench("replan");
     let id = asking(&board, "Ship plansteps");
     let route = format!("POST /api/cards/{id}/plan");
-    let (_, card) = call(&board, &operator(), (&route, r#"{"choice":"none"}"#));
+    let (_, card) = call_of_nobody(&board, &operator(), (&route, r#"{"choice":"none"}"#));
     assert!(!text(&card, "error").is_empty());
     let shown = until(&board, &id, |card| text(card, "planState") == "pending");
     let plan = text(&plan_of(&shown), "id").to_string();
     let steps = r#"[{"from":2,"text":"Three"},{"text":"Four"}]"#;
     let body = |plan: &str| format!(r#"{{"choice":"accept","plan":"{plan}","steps":{steps}}}"#);
-    assert_eq!(call(&board, &approver(), (&route, &body(&plan))).0, 403);
-    assert_eq!(call(&board, &operator(), (&route, &body("old"))).0, 500);
+    assert_eq!(
+        call_of_nobody(&board, &approver(), (&route, &body(&plan))).0,
+        403
+    );
+    assert_eq!(
+        call_of_nobody(&board, &operator(), (&route, &body("old"))).0,
+        500
+    );
     let none = format!(r#"{{"choice":"accept","plan":"{plan}","steps":[]}}"#);
-    assert_eq!(call(&board, &operator(), (&route, &none)).0, 500);
+    assert_eq!(call_of_nobody(&board, &operator(), (&route, &none)).0, 500);
     assert!(!folder.read("log").contains(r#""type":"review""#));
-    let (status, card) = call(&board, &operator(), (&route, &body(&plan)));
+    let (status, card) = call_of_nobody(&board, &operator(), (&route, &body(&plan)));
     assert_eq!(status, 200);
     let edited = "# Refunds\n\n1. Three\n2. Four";
     assert_eq!(text(&card, "plan"), edited);
@@ -1203,12 +1267,15 @@ fn comments_take_the_edited_steps_along_for_the_next_plan_to_start_from() {
     };
     let steps = r#"[{"from":2,"text":"Three"},{"text":"Four"}]"#;
     for refused in [body("old", steps), body(&plan, "[]")] {
-        assert_eq!(call(&board, &operator(), (&route, &refused)).0, 500);
+        assert_eq!(
+            call_of_nobody(&board, &operator(), (&route, &refused)).0,
+            500
+        );
     }
     assert!(!folder.read("log").contains(r#""type":"review""#));
     let sent = body(&plan, steps);
-    assert_eq!(call(&board, &approver(), (&route, &sent)).0, 403);
-    let (status, card) = call(&board, &operator(), (&route, &sent));
+    assert_eq!(call_of_nobody(&board, &approver(), (&route, &sent)).0, 403);
+    let (status, card) = call_of_nobody(&board, &operator(), (&route, &sent));
     assert_eq!(status, 200);
     assert_eq!(text(&card, "planState"), "none");
     assert_eq!(
@@ -1241,11 +1308,11 @@ fn files_shown_for_approval_are_not_edited_as_a_plan() {
     let plan = text(&plan_of(&shown), "id").to_string();
     let route = format!("POST /api/cards/{id}/plan");
     let body = format!(r#"{{"choice":"accept","plan":"{plan}","steps":[{{"text":"a"}}]}}"#);
-    let (status, told) = call(&board, &operator(), (&route, &body));
+    let (status, told) = call_of_nobody(&board, &operator(), (&route, &body));
     assert_eq!(status, 500);
     assert!(text(&told, "error").contains("approve whole"));
     assert_eq!(
-        call(&board, &approver(), (&route, r#"{"choice":"accept"}"#)).0,
+        call_of_nobody(&board, &approver(), (&route, r#"{"choice":"accept"}"#)).0,
         200
     );
     assert!(!folder.read("log").contains(r#""plan":"#));
@@ -1258,7 +1325,7 @@ fn an_approver_approves_a_plan_but_only_an_operator_turns_on_auto_mode() {
     let id = asking(&board, "Ship it");
     let answer = format!("POST /api/cards/{id}/answer");
     let bypass = r#"{"asked":1,"verdict":"bypass"}"#;
-    let (status, told) = call(&board, &approver(), (&answer, bypass));
+    let (status, told) = call_of_nobody(&board, &approver(), (&answer, bypass));
     assert_eq!(status, 403);
     assert!(
         text(&told, "error").contains("operator"),
@@ -1267,12 +1334,21 @@ fn an_approver_approves_a_plan_but_only_an_operator_turns_on_auto_mode() {
     );
     assert!(!folder.read("log").contains(r#""verdict":"bypass""#));
     let manual = r#"{"asked":1,"verdict":"manual"}"#;
-    assert_eq!(call(&board, &approver(), (&answer, manual)).0, 200);
+    assert_eq!(
+        call_of_nobody(&board, &approver(), (&answer, manual)).0,
+        200
+    );
     let other = asking(&board, "Ship that");
     let answer = format!("POST /api/cards/{other}/answer");
-    assert_ne!(call(&board, &operator(), (&answer, bypass)).0, 200);
+    assert_ne!(
+        call_of_nobody(&board, &operator(), (&answer, bypass)).0,
+        200
+    );
     folder.write("home/config.json", r#"{"sandbox":"docker"}"#);
-    assert_eq!(call(&board, &operator(), (&answer, bypass)).0, 200);
+    assert_eq!(
+        call_of_nobody(&board, &operator(), (&answer, bypass)).0,
+        200
+    );
     waited(|| folder.read("log").contains(r#""verdict":"bypass""#));
     board.stop();
 }
@@ -1284,7 +1360,7 @@ fn whoever_drives_moves_the_mode_of_a_task_while_it_works_and_free_only_in_a_san
     let path = format!("PATCH /api/cards/{id}");
     let moved = |who: &Person, mode: &str| {
         let body = format!(r#"{{"buildMode":"{mode}"}}"#);
-        call(&board, who, (&path, &body)).0
+        call_of_nobody(&board, who, (&path, &body)).0
     };
     assert_eq!(moved(&approver(), "default"), 403);
     assert_eq!(moved(&operator(), "plan"), 400);
@@ -1322,7 +1398,7 @@ fn each_person_s_tasks_run_with_their_own_accounts_and_nobody_else_s() {
     let lent = given.lines().last().unwrap().split_once('=').unwrap().1;
     let lent = parsed(lent);
     assert_eq!(lent.get("manages"), Some(&Value::Bool(false)));
-    assert_eq!(lent.get("providers"), Some(&Value::Bool(false)));
+    assert_eq!(lent.get("tools"), Some(&Value::Bool(false)));
     assert_eq!(lent.get("shared"), Some(&Value::Bool(true)));
     let at = text(&lent, "folder");
     assert!(at.contains("/home/accounts/") && !at.contains("ana"));
@@ -1502,92 +1578,115 @@ fn an_image_reaches_the_agent_and_only_who_sees_the_task_sees_it() {
     board.stop();
 }
 
-fn heard_all(stream: &mut crate::Stream) -> String {
-    let mut heard = String::new();
-    while let Heard::Said(text) = stream.next(Duration::from_millis(200)) {
-        heard.push_str(&text);
-    }
-    heard
-}
-
-fn assignee_of(card: &Value) -> String {
-    card.get("assignee").map_or(String::new(), Value::to_json)
+fn owner_id(card: &Value) -> &str {
+    card.get("owner").map_or("", |owner| text(owner, "id"))
 }
 
 #[test]
-fn whoever_operates_a_task_sets_its_assignee_and_priority_and_nobody_else_does() {
-    let bench = bench("assignee");
+fn only_who_created_a_task_changes_it_and_everyone_else_still_reads_it() {
+    let bench = bench("owned");
     let (board, folder) = (&bench.board, &bench.folder);
-    let (bia, davi) = (
-        person("bia", Role::Operator, false),
-        person("davi", Role::Viewer, false),
-    );
-    let (_, made) = call(board, &admin(), ("POST /api/cards", r#"{"title":"Ship"}"#));
+    let bia = person("bia", Role::Operator, false);
+    let (_, made) = call(board, &bia, ("POST /api/cards", r#"{"title":"Ship"}"#));
     let id = text(&made, "id").to_string();
-    assert_eq!(made.get("assignee"), Some(&Value::Null));
-    assert_eq!(text(&made, "priority"), "none");
-    call(board, &bia, ("GET /api/state", ""));
-    let mut stream = board.listen(davi.clone(), "");
-    let path = format!("PATCH /api/cards/{id}");
-    let body = r#"{"assignee":"bia","priority":"high"}"#;
-    assert_eq!(call(board, &davi, (&path, body)).0, 403);
-    assert_eq!(call(board, &approver(), (&path, body)).0, 403);
-    let (status, card) = call(board, &operator(), (&path, body));
-    assert_eq!(status, 200, "{}", card.to_json());
-    assert_eq!(assignee_of(&card), r#"{"id":"bia","name":"bia"}"#);
-    assert_eq!(
-        (text(&card, "assigneeBy"), text(&card, "priority")),
-        ("hand", "high")
-    );
-    assert_eq!(text(card.get("owner").unwrap(), "id"), "ana");
-    for wrong in [
-        r#"{"priority":"soon"}"#,
-        r#"{"assignee":"eve"}"#,
-        r#"{"assignee":7,"title":"Other"}"#,
+    for (line, body) in [
+        ("PATCH", r#"{"priority":"high"}"#),
+        ("DELETE", ""),
+        ("POST /start", ""),
+        ("POST /stop", ""),
+        ("POST /message", r#"{"text":"hi"}"#),
+        ("POST /plan", r#"{"choice":"accept"}"#),
+        ("POST /answer", r#"{"asked":1,"choice":"yes"}"#),
+        ("POST /move", r#"{"column":"done"}"#),
+        ("POST /deliver", ""),
+        ("POST /merge", ""),
+        ("POST /reviewed", r#"{"on":true}"#),
+        ("POST /comments", r#"{"text":"hi"}"#),
+        ("PUT /brief", r#"{"problem":"x","criteria":[]}"#),
+        ("DELETE /job", r#"{"job":"bg_1"}"#),
     ] {
-        assert_eq!(call(board, &operator(), (&path, wrong)).0, 400, "{wrong}");
+        let (method, action) = line.split_once(' ').unwrap_or((line, ""));
+        let line = format!("{method} /api/cards/{id}{action}?language=pt");
+        for who in [admin(), operator()] {
+            let (status, told) = call(board, &who, (&line, body));
+            assert_eq!(status, 403, "{line} {}", told.to_json());
+        }
     }
     let card = until(board, &id, |_| true);
-    assert_eq!(
-        (text(&card, "title"), text(&card, "priority")),
-        ("Ship", "high")
-    );
-    let heard = heard_all(&mut stream);
-    assert!(heard.contains(r#""priority":"high""#), "{heard}");
+    assert_eq!((owner_id(&card), text(&card, "priority")), ("bia", "none"));
+    assert_eq!(text(&card, "language"), text(&made, "language"));
+    let diff = format!("GET /api/cards/{id}/diff");
+    assert_eq!(call(board, &admin(), (&diff, "")).0, 200);
+    let path = format!("PATCH /api/cards/{id}");
+    let (status, card) = call(board, &bia, (&path, r#"{"priority":"high"}"#));
+    assert_eq!((status, text(&card, "priority")), (200, "high"));
+    assert_eq!(call(board, &bia, (&path, r#"{"priority":"soon"}"#)).0, 400);
     let acts = folder.read("acts");
-    let wanted =
-        format!("olga task change changed=assignee,priority assignee=bia priority=high task={id}");
-    assert!(acts.contains(&wanted), "{acts}");
-    assert!(acts.contains("davi task change refused") && acts.contains("olga task change failed"));
+    assert!(acts.contains("ana task change refused"), "{acts}");
+    assert!(
+        acts.contains(&format!(
+            "bia task change changed=priority priority=high task={id}"
+        )),
+        "{acts}"
+    );
     board.stop();
 }
 
 #[test]
-fn the_agent_may_be_given_a_task_and_the_change_is_audited_like_any_other() {
-    let bench = bench("agent");
+fn an_administrator_takes_over_another_person_s_task_and_nobody_else_does() {
+    let bench = bench("taken");
     let (board, folder) = (&bench.board, &bench.folder);
-    let (_, made) = call(board, &admin(), ("POST /api/cards", r#"{"title":"Ship"}"#));
+    let bia = person("bia", Role::Operator, false);
+    let (_, made) = call(board, &bia, ("POST /api/cards", r#"{"title":"Ship"}"#));
+    let id = text(&made, "id").to_string();
+    let take = format!("POST /api/cards/{id}/owner");
+    let change = format!("PATCH /api/cards/{id}");
+    let high = r#"{"priority":"high"}"#;
+    assert_eq!(call(board, &operator(), (&take, "")).0, 403);
+    assert_eq!(call(board, &admin(), (&change, high)).0, 403);
+    let (status, card) = call(board, &admin(), (&take, ""));
+    assert_eq!((status, owner_id(&card)), (200, "ana"));
+    assert_eq!(call(board, &admin(), (&change, high)).0, 200);
+    assert_eq!(call(board, &bia, (&change, high)).0, 403);
+    let gone = "POST /api/cards/00000000-0000-4000-8000-00000000dead/owner";
+    assert_eq!(call(board, &admin(), (gone, "")).0, 404);
+    let acts = folder.read("acts");
+    assert!(
+        acts.contains(&format!("ana task take over task={id}")),
+        "{acts}"
+    );
+    board.stop();
+}
+
+#[test]
+fn a_task_of_nobody_goes_to_who_acts_first_and_one_left_behind_only_to_an_administrator() {
+    let Bench {
+        folder: _kept,
+        board,
+    } = bench("taken");
+    let bia = person("bia", Role::Operator, false);
+    let (_, made) = call(&board, &bia, ("POST /api/cards", r#"{"title":"Ship"}"#));
     let id = text(&made, "id").to_string();
     let path = format!("PATCH /api/cards/{id}");
-    let (status, card) = call(board, &operator(), (&path, r#"{"assignee":"agent"}"#));
-    assert_eq!(status, 200, "{}", card.to_json());
-    let named = toolbox::brand::title();
-    assert_eq!(
-        assignee_of(&card),
-        format!(r#"{{"id":"agent","name":"{named}"}}"#)
-    );
-    assert_eq!(text(&card, "assigneeBy"), "hand");
-    assert_eq!(text(card.get("owner").unwrap(), "id"), "ana");
-    let (_, state) = call(board, &operator(), ("GET /api/state", ""));
-    let people = list(&state, "people").iter();
-    assert!(
-        people
-            .map(|known| text(known, "id"))
-            .all(|id| id != "agent")
-    );
-    let acts = folder.read("acts");
-    let wanted = format!("olga task change changed=assignee assignee=agent task={id}");
-    assert!(acts.contains(&wanted), "{acts}");
+    let change = |who: &Person| call(&board, who, (&path, r#"{"priority":"low"}"#));
+    assert_eq!(change(&admin()).0, 403);
+    board.people.admit("bia", false).unwrap();
+    board
+        .flow
+        .store
+        .edit(&id, |card| assert_eq!(owner_id(&card.0), "bia"));
+    assert_eq!(change(&operator()).0, 403);
+    let (status, card) = change(&admin());
+    assert_eq!((status, owner_id(&card)), (200, "ana"));
+    board.people.admit("bia", true).unwrap();
+    assert_eq!(change(&bia).0, 403);
+    board
+        .flow
+        .store
+        .edit(&id, |card| card.set("owner", Value::Null));
+    let (status, card) = change(&bia);
+    assert_eq!((status, owner_id(&card)), (200, "bia"));
+    assert_eq!(change(&admin()).0, 403);
     board.stop();
 }
 
@@ -1611,70 +1710,15 @@ fn the_people_offered_are_those_who_may_sign_in_and_a_private_person_sees_only_t
             .collect::<Vec<_>>()
     };
     assert_eq!(ids(&operator()), ["ana", "bia"]);
-    let (_, made) = call(&board, &admin(), ("POST /api/cards", r#"{"title":"Hers"}"#));
-    let hers = format!("PATCH /api/cards/{}", text(&made, "id"));
-    assert_eq!(
-        call(&board, &admin(), (&hers, r#"{"assignee":"bia"}"#)).0,
-        200
-    );
     board.people.admit("bia", false).unwrap();
     assert_eq!(ids(&operator()), ["ana"]);
-    assert_eq!(
-        call(&board, &admin(), (&hers, r#"{"assignee":"bia"}"#)).0,
-        400
-    );
-    let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
-    let kept = list(&state, "cards")
-        .iter()
-        .find(|card| text(card, "id") == text(&made, "id"));
-    assert_eq!(assignee_of(kept.unwrap()), r#"{"id":"bia","name":"bia"}"#);
     let carla = person("carla", Role::Operator, true);
     assert_eq!(ids(&carla), ["carla"]);
-    let (_, made) = call(&board, &carla, ("POST /api/cards", r#"{"title":"Mine"}"#));
-    let path = format!("PATCH /api/cards/{}", text(&made, "id"));
-    assert_eq!(
-        call(&board, &carla, (&path, r#"{"assignee":"bia"}"#)).0,
-        400
-    );
-    let (status, card) = call(&board, &carla, (&path, r#"{"assignee":"carla"}"#));
-    assert_eq!(status, 200);
-    assert_eq!(assignee_of(&card), r#"{"id":"carla","name":"carla"}"#);
-    let (_, card) = call(&board, &carla, (&path, r#"{"assignee":""}"#));
-    assert_eq!(card.get("assignee"), Some(&Value::Null));
-    assert_eq!(text(card.get("owner").unwrap(), "id"), "carla");
     board.stop();
 }
 
 #[test]
-fn an_assignee_changed_by_someone_else_leaves_the_owner_and_who_sees_the_task_as_they_were() {
-    let Bench {
-        folder: _kept,
-        board,
-    } = bench("owner");
-    let ana = person("ana", Role::Operator, true);
-    let bia = person("bia", Role::Operator, true);
-    call(&board, &bia, ("GET /api/state", ""));
-    let (_, made) = call(&board, &ana, ("POST /api/cards", r#"{"title":"Mine"}"#));
-    let id = text(&made, "id").to_string();
-    let path = format!("PATCH /api/cards/{id}");
-    let rui = person("rui", Role::Admin, false);
-    let (status, card) = call(&board, &rui, (&path, r#"{"assignee":"bia"}"#));
-    assert_eq!(status, 200);
-    let owner = card.get("owner").unwrap();
-    assert_eq!(
-        (text(owner, "id"), text(owner, "role")),
-        ("ana", "operator")
-    );
-    let (_, state) = call(&board, &bia, ("GET /api/state", ""));
-    assert!(list(&state, "cards").is_empty());
-    assert_eq!(call(&board, &bia, (&path, r#"{"priority":"low"}"#)).0, 404);
-    let (_, state) = call(&board, &ana, ("GET /api/state", ""));
-    assert_eq!(list(&state, "cards").len(), 1);
-    board.stop();
-}
-
-#[test]
-fn an_imported_issue_brings_its_assignee_and_priority_until_someone_changes_them_by_hand() {
+fn an_imported_issue_brings_its_priority_until_someone_changes_it_by_hand() {
     let folder = Scratch::new("tracked");
     let http = Arc::new(ScriptedHttp::default());
     let board = opened_with(&folder, http.clone());
@@ -1692,60 +1736,28 @@ fn an_imported_issue_brings_its_assignee_and_priority_until_someone_changes_them
         &format!("{at}/grants.json"),
         r#"{"jira":{"U":"ana@test","T":"ana"}}"#,
     );
-    let issue = |account: &str, name: &str, priority: &str| {
+    let issue = |priority: &str| {
         format!(
-            r#"{{"issues":[{{"key":"A-1","self":"https://jira.test/x","fields":{{"summary":"Ship","assignee":{{"accountId":"{account}","displayName":"{name}"}},"priority":{{"name":"{priority}"}}}}}}]}}"#
+            r#"{{"issues":[{{"key":"A-1","self":"https://jira.test/x","fields":{{"summary":"Ship","priority":{{"name":"{priority}"}}}}}}]}}"#
         )
     };
     let sync = |found: String| {
         http.says(200, "{}", &[]);
         http.says(200, &found, &[]);
-        http.says(200, r#"{"accountId":"acc-a"}"#, &[]);
         let (status, told) = call(&board, &ana, ("POST /api/jira/sync", ""));
         assert_eq!(status, 200, "{}", told.to_json());
         let (_, state) = call(&board, &ana, ("GET /api/state", ""));
         list(&state, "cards")[0].clone()
     };
-    let card = sync(issue("acc-a", "Ana A", "High"));
-    assert_eq!(assignee_of(&card), r#"{"id":"ana","name":"ana"}"#);
+    let card = sync(issue("High"));
     assert_eq!(
         (text(&card, "priority"), text(&card, "priorityBy")),
         ("high", "issue")
     );
     let path = format!("PATCH /api/cards/{}", text(&card, "id"));
     call(&board, &ana, (&path, r#"{"priority":"urgent"}"#));
-    let card = sync(issue("acc-b", "Bia B", "Lowest"));
-    assert_eq!(assignee_of(&card), r#"{"id":"","name":"Bia B"}"#);
+    let card = sync(issue("Lowest"));
     assert_eq!(text(&card, "priority"), "urgent");
-    call(&board, &ana, (&path, r#"{"assignee":"ana"}"#));
-    let card = sync(issue("acc-c", "Caio", "Medium"));
-    assert_eq!(assignee_of(&card), r#"{"id":"ana","name":"ana"}"#);
-    assert_eq!(text(&card, "priority"), "urgent");
-    board.stop();
-}
-
-#[test]
-fn a_pull_request_names_its_opener_only_when_the_owner_s_own_github_opened_it() {
-    let Bench {
-        folder: _kept,
-        board,
-    } = bench("opener");
-    let owned = |who: &Person| {
-        let mut card = crate::card::Card::blank("c1", Vec::new());
-        who.takes(&mut card);
-        board.flow.opener(&card).map(|known| known.id)
-    };
-    assert_eq!(
-        owned(&person("zoe", Role::Owner, false)),
-        Some("zoe".to_string())
-    );
-    assert_eq!(owned(&operator()), None);
-    assert_eq!(
-        board
-            .flow
-            .opener(&crate::card::Card::blank("c2", Vec::new())),
-        None
-    );
     board.stop();
 }
 
@@ -1867,9 +1879,12 @@ fn whoever_drives_a_task_writes_its_brief_and_it_is_noted_without_its_words() {
     let path = format!("PUT /api/cards/{id}/brief");
     let body =
         r#"{"problem":"Carts look blank","criteria":[{"text":"Says it is empty","done":false}]}"#;
-    assert_eq!(call(board, &approver(), (&path, body)).0, 403);
-    assert_eq!(call(board, &operator(), (&path, r#"{"problem":3}"#)).0, 400);
-    let (status, card) = call(board, &operator(), (&path, body));
+    assert_eq!(call_of_nobody(board, &approver(), (&path, body)).0, 403);
+    assert_eq!(
+        call_of_nobody(board, &operator(), (&path, r#"{"problem":3}"#)).0,
+        400
+    );
+    let (status, card) = call_of_nobody(board, &operator(), (&path, body));
     assert_eq!(status, 200, "{}", card.to_json());
     assert_eq!(text(&card, "briefBy"), "hand");
     let brief = card.get("brief").unwrap();
@@ -1889,7 +1904,7 @@ fn whoever_drives_a_task_writes_its_brief_and_it_is_noted_without_its_words() {
 }
 
 #[test]
-fn the_page_is_offered_no_model_of_the_local_provider_and_a_task_is_not_set_to_one() {
+fn the_page_is_offered_no_local_nor_automatic_model_and_a_task_is_not_set_to_one() {
     let Bench { folder, board } = bench("local-models");
     let kept = r#"{"model":"a:one","small_model":"local:gemma-4","execute_model":"b:two"}"#;
     folder.write("home/config.json", kept);
@@ -1900,7 +1915,11 @@ fn the_page_is_offered_no_model_of_the_local_provider_and_a_task_is_not_set_to_o
         .filter_map(Value::as_str)
         .collect();
     assert!(offered.contains(&"b:two") && !offered.contains(&"local:gemma-4"));
-    assert!(board.chosen_model(&admin(), "local:gemma-4").is_err());
+    for model in ["local:gemma-4", "kiro:auto"] {
+        assert!(!crate::console::offered(model), "{model}");
+        assert!(board.chosen_model(model).is_err(), "{model}");
+    }
+    assert!(crate::console::offered("kiro:auto-1"));
     board.stop();
 }
 
@@ -2338,10 +2357,12 @@ fn an_approval_counts_only_for_the_changes_as_they_are_once_the_agent_rests() {
     state("idle");
     let tree = PathBuf::from(board.flow.card(&id).unwrap().text("worktree")).join("api");
     fs::write(tree.join("late.ts"), "late\n").unwrap();
+    assert_eq!(approves(board, &id, &print), 200);
+    waited(|| board.working() == 0 && told(board, &id, "print") != print);
+    assert_ne!(told(board, &id, "done"), told(board, &id, "print"));
+    assert!(!remote(folder) && creations(folder) == 0 && !lifted(folder));
+    fs::write(tree.join("late.ts"), "later\n").unwrap();
     assert_eq!(approves(board, &id, &print), 409);
-    let line = format!("POST /api/cards/{id}/reviewed");
-    let undone = format!(r#"{{"print":"{print}","on":false}}"#);
-    assert_eq!(call(board, &admin(), (&line, &undone)).0, 200);
     fs::remove_file(tree.join("late.ts")).unwrap();
     assert_eq!(approves(board, &id, &print), 200);
     waited(|| board.working() == 0);
@@ -2494,24 +2515,22 @@ fn the_first_plan_or_the_end_of_a_first_turn_names_a_task_again_and_a_stop_leave
         let (_, made) = call(board, &admin(), ("POST /api/cards", &body));
         text(&made, "id").to_string()
     };
-    folder.write(
-        "log.titled",
-        "{\"type\":\"result\",\"text\":\"Kept filters\"}\n",
-    );
-    for words in ["Ship plansteps", "Then go on"] {
+    let titled = |title: &str| format!("{{\"type\":\"result\",\"text\":\"{title}\"}}\n");
+    for (words, title) in [
+        ("Ship plansteps", "Kept filters"),
+        ("Then go on", "Kept order"),
+    ] {
+        folder.write("log.titled", &titled(title));
         folder.write("log.title", "");
         let id = asks(&board, words);
         waited(|| !crate::owing::owing(&board.flow.card(&id).unwrap()));
         waited(|| folder.read("log.title").lines().count() == 2);
-        waited(|| board.flow.card(&id).unwrap().is("title", "Kept filters"));
+        waited(|| board.flow.card(&id).unwrap().is("title", title));
     }
     let id = asks(&board, "Ship plansteps");
     waited(|| folder.read("log.title").lines().count() == 4);
     waited(|| !crate::owing::owing(&board.flow.card(&id).unwrap()));
-    folder.write(
-        "log.titled",
-        "{\"type\":\"result\",\"text\":\"Late name\"}\n",
-    );
+    folder.write("log.titled", &titled("Late name"));
     let board = reopened(&folder, &board, (&id, crate::owing::UNDERSTOOD));
     waited(|| board.flow.card(&id).unwrap().is("title", "Late name"));
     board.flow.store.change(&id, |card| {
@@ -2645,8 +2664,15 @@ fn shipped(folder: &Scratch, board: &Arc<Board>, left: &str) -> (Arc<Board>, Str
             run(&["git", "commit", "-q", "-m", "late"]);
         }
         "squashed" => {
-            let branch = "task/task-000000-ship-it";
-            run(&["git", "push", "-q", "origin", "--delete", branch]);
+            let card = board.flow.card(&id).unwrap();
+            run(&[
+                "git",
+                "push",
+                "-q",
+                "origin",
+                "--delete",
+                card.text("branch"),
+            ]);
         }
         _ => {}
     }
@@ -2738,8 +2764,11 @@ fn trying_again_goes_on_in_the_review_with_what_is_already_there_and_never_plans
             "{log}"
         );
         assert!(log.contains("pull request #1 https://g/1 is open; it conflicts with main"));
-        std::thread::sleep(Duration::from_millis(100));
-        assert!(board.flow.card(&id).unwrap().is("column", "review"));
+        let column = match name {
+            "retry-message" => "review",
+            _ => "working",
+        };
+        until(board, &id, |card| text(card, "column") == column);
     }
 }
 
@@ -2778,7 +2807,7 @@ fn a_task_sent_back_to_planning_returns_to_its_delivery_when_asked() {
             .read("log")
             .contains("--permission-mode accept_edits")
     );
-    assert!(board.flow.card(&id).unwrap().is("column", "review"));
+    assert!(board.flow.card(&id).unwrap().is("column", "working"));
 }
 
 #[test]
@@ -2933,7 +2962,54 @@ fn a_person_stops_one_agent_and_only_while_it_runs() {
 mod connected;
 mod consulting;
 mod drawing;
+mod returning;
 mod reviving;
+mod reworked;
+
+#[test]
+fn a_squad_s_month_is_told_to_whoever_works_in_it_and_who_spent_it_only_to_an_administrator() {
+    let bench = bench("squad-spent");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let path = folder.text();
+    let squad = format!(r#"{{"name":"Shop","folders":["{path}"]}}"#);
+    let (status, made) = call(board, &admin(), ("POST /api/projects", &squad));
+    assert_eq!(status, 200, "{}", made.to_json());
+    let squad = text(&made, "id").to_string();
+    let bia = person("bia", Role::Operator, false);
+    for (who, session) in [(&admin(), "1-ana"), (&bia, "2-bia")] {
+        let task = format!(r#"{{"title":"Ship","project":"{squad}"}}"#);
+        let (_, card) = call(board, who, ("POST /api/cards", &task));
+        let id = text(&card, "id").to_string();
+        let set = |card: &mut crate::card::Card| card.say("session", session);
+        board.flow.store.change(&id, set);
+        let line = |at: u64, cost: &str| {
+            format!(r#"{{"model":"claude:m","at":{at},"input":5,"cost":{cost},"from":"server"}}"#)
+        };
+        let kept = format!("{}\n{}\n", line(900_000, "9"), line(9_000_000, "2.5"));
+        folder.write(&format!("home/sessions/{session}.usage"), &kept);
+    }
+    let read = |who: &Person| {
+        let line = format!("GET /api/projects/{squad}/spent?since=1800000");
+        call(board, who, (&line, ""))
+    };
+    let (_, told) = read(&admin());
+    assert_eq!(told.get("spent"), Some(&Value::Number(5.0)));
+    let who = list(&told, "who").iter().map(|each| text(each, "id"));
+    assert_eq!(who.collect::<Vec<_>>(), ["ana", "bia"]);
+    assert_eq!(read(&bia).1.to_json(), r#"{"limit":null}"#);
+    let limit = format!("PUT /api/projects/{squad}");
+    assert_eq!(call(board, &bia, (&limit, r#"{"limit":4}"#)).0, 403);
+    assert_eq!(call(board, &admin(), (&limit, r#"{"limit":4}"#)).0, 200);
+    let (_, told) = read(&bia);
+    assert_eq!(told.get("spent"), Some(&Value::Number(5.0)));
+    assert_eq!(told.get("limit"), Some(&Value::Number(4.0)));
+    assert!(told.get("who").is_none());
+    let gone = "GET /api/projects/00000000-0000-4000-8000-00000000dead/spent";
+    assert_eq!(call(board, &bia, (gone, "")).0, 404);
+    let bad = format!("GET /api/projects/{squad}/spent?since=soon");
+    assert_eq!(call(board, &bia, (&bad, "")).0, 400);
+    board.stop();
+}
 
 #[test]
 fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {
@@ -2958,11 +3034,7 @@ fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {
     assert_eq!(calls(&read(&admin(), "")), 2);
     let told = read(&admin(), "edges=0,86400000");
     let bar = list(&told, "bars").first().cloned().unwrap();
-    assert_eq!(
-        bar.to_json(),
-        r#"{"server:claude":[1,10]}"#,
-        "cost and tokens"
-    );
+    assert_eq!(bar.to_json(), r#"{"claude":[1,10]}"#, "cost and tokens");
     for name in ["tasks", "series", "who", "squad", "account", "model"] {
         assert!(told.get(name).and_then(Value::as_array).is_some(), "{name}");
     }
@@ -2972,4 +3044,54 @@ fn a_person_reads_only_their_own_usage_and_an_administrator_everyones() {
     assert_eq!((calls(&other), list(&other, "who").len()), (0, 1));
     assert!(!other.to_json().contains("ana"));
     assert_eq!(call(board, &bia, ("GET /api/usage?since=x", "")).0, 400);
+}
+
+fn heard_all(stream: &mut crate::Stream) -> String {
+    let mut heard = String::new();
+    while let Heard::Said(text) = stream.next(Duration::from_millis(200)) {
+        heard.push_str(&text);
+    }
+    heard
+}
+
+#[test]
+fn a_page_hears_every_task_in_brief_and_only_what_changed_in_the_one_it_shows() {
+    let bench = bench("brief");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = started(folder, board);
+    until(board, &id, |card| text(card, "state") == "waiting");
+    let mut following = board.listen(admin(), &format!("brief=1&task={id}"));
+    let mut others = board.listen(admin(), "brief=1");
+    let change = (&*format!("PATCH /api/cards/{id}"), r#"{"title":"Renamed"}"#);
+    assert_eq!(call(board, &admin(), change).0, 200);
+    let heard = heard_all(&mut following);
+    let whole = heard.find(r#""whole":{"id""#).unwrap();
+    let patch = heard.find(r#""patch":{"set""#).unwrap();
+    assert!(whole < patch && heard[patch..].contains("Renamed"));
+    assert!(!heard[patch..].contains(r#""kind":"note""#));
+    let heard = heard_all(&mut others);
+    assert!(heard.contains(r#""glimpse":true"#) && !heard.contains(r#""patch""#));
+    let (_, told) = call(board, &admin(), ("GET /api/state?brief=1", ""));
+    assert!(told.to_json().contains(r#""glimpse":true"#));
+    board.stop();
+}
+
+#[test]
+fn a_person_neither_follows_nor_finds_a_task_they_may_not_see() {
+    let bench = bench("unseen");
+    let (board, folder) = (&bench.board, &bench.folder);
+    let id = started(folder, board);
+    let bia = person("bia", Role::Operator, true);
+    let mut hers = board.listen(bia.clone(), &format!("brief=1&task={id}"));
+    let heard = heard_all(&mut hers);
+    assert!(!heard.contains("whole"), "{heard}");
+    let search = ("GET /api/search?words=ship", "");
+    assert_eq!(list(&call(board, &bia, search).1, "found").len(), 0);
+    let (_, told) = call(board, &admin(), search);
+    assert_eq!(text(&list(&told, "found")[0], "id"), id);
+    assert_eq!(
+        call(board, &admin(), ("GET /api/search?words=s", "")).0,
+        400
+    );
+    board.stop();
 }

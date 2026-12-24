@@ -1,6 +1,6 @@
 import { queued as inLine } from "./lanes.js";
 import { h, icon, replace, split, toast } from "./dom.js";
-import { api, attempt, card as cardOf, isCommand, isSkill, open, pickDefaults, render, state } from "./app.js";
+import { api, attempt, card as cardOf, isCommand, isSkill, mayOn, open, pickDefaults, render, state } from "./app.js";
 import { createPlanBar, judge, planWaits } from "./planbar.js";
 import { askedBy } from "./askmodel.js";
 import { onEdited } from "./planedit.js";
@@ -12,18 +12,20 @@ import { agentKept, loadAgent } from "./agentstore.js";
 import { apartOf, partEntry, seenIn } from "./apart.js";
 import { endPart } from "./apartview.js";
 import { createChips } from "./chips.js";
-import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "./draft.js";
+import { buttonOf, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, tokenAt } from "./draft.js";
 import { attachMenu, toggleMenu } from "./menu.js";
 import { openPull } from "./mergeway.js";
 import { lastPicked } from "./lastmodels.js";
 import { chooseModels } from "./taskmodels.js";
 import { startTask } from "./taskmenu.js";
+import { createLimitNotice } from "./limits.js";
 import { lastMode } from "./modes.js";
 import { createPicker } from "./picker.js";
 import { MOST, chooseImages, dataOf, imagesIn, pictureOf, roomFor } from "./pictures.js";
 import { createQueue, sendQueued, takeQueued } from "./queue.js";
 import { stageMark } from "./stages.js";
 import { createStarts, noTasks } from "./starts.js";
+import { createWorkerChip } from "./workers.js";
 import { t } from "./words.js";
 
 const HISTORY = "board.history";
@@ -107,7 +109,7 @@ function createComposer(options) {
   const tools = h("span.dock-tools", {}, options.images ? tool("clip", t("Attach images"), null, () => chooseImages(attach)) : null, tool("hash", t("Mention a file"), "#", () => start("#"), { "data-mention": "" }), tool("slash", t("Run a command"), "/", () => start("/"), { "data-commands": "" }));
   const picker = createPicker({ now: chosen, choose: setChoice, stands: () => (task() ? sendButton : null), leads: () => (task() && !["backlog", "planning"].includes(task().column) ? "execute" : "main") });
   const sendButton = h("button.send", { type: "button", "data-side": "top", onclick: () => (buttonOf(draft()) === "stop" ? options.onStop?.() : send()) });
-  const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, picker.button, sendButton));
+  const bar = h("div.dock-bar", {}, tools, h("span.dock-run", {}, options.worker?.button || null, picker.button, sendButton));
   const queue = createQueue({ glyph, onNow: (entry) => sendNow(entry), onEdit: (entry) => edit(entry), onRemove: (entry) => takeBack(entry, false) });
   const box = h("div.dock.composer", {}, options.head || null, queue.element, thumbs, h("div.dock-field", {}, mirror, textarea), bar);
   const menu = attachMenu({ field: textarea, anchor: box, label: t("Suggestions"), side: "top", fit: true, className: "dock-list", onEscape: back });
@@ -179,7 +181,7 @@ function createComposer(options) {
     if (text) remember(text);
     past = null;
     const slot = drafts.held();
-    const sent = options.onSend({ text, images, effort: local.effort, model: local.model, ...(task() ? {} : titled(text)) });
+    const sent = options.onSend({ text, images, effort: local.effort, model: local.model });
     textarea.value = "";
     local.images = [];
     hide();
@@ -370,9 +372,9 @@ function createComposer(options) {
     }
     textarea.disabled = Boolean(agent?.gone);
     for (const button of tools.children) button.hidden = Boolean(agent) && !("mention" in button.dataset);
-    box.classList.toggle("plan", card?.mode === "plan" && !agent);
     picker.button.hidden = Boolean(task());
     picker.paint();
+    options.worker?.paint();
     replace(context, options.context?.() || null);
     paintThumbs();
     paintSend();
@@ -391,7 +393,7 @@ function createComposer(options) {
     if (event.key === "Escape") {
       event.preventDefault();
       if (options.onEscape?.()) return;
-      if (buttonOf(draft()) === "stop") return options.onStop?.();
+      if (buttonOf(draft()) === "stop") return options.onStop?.(true);
       return textarea.blur();
     }
     const waiting = queued();
@@ -481,7 +483,7 @@ function createDock() {
   function pickTarget() {
     const card = target();
     const fresh = { label: t("New task"), icon: taskMark(null), on: !card, run: () => aim("") };
-    const tasks = state.cards.map((each) => ({ label: each.title, side: each.key || "", icon: taskMark(each), on: each.id === card?.id, run: () => aim(each.id) }));
+    const tasks = state.cards.filter((each) => mayOn(each).drive).map((each) => ({ label: each.title, side: each.key || "", icon: taskMark(each), on: each.id === card?.id, run: () => aim(each.id) }));
     toggleMenu({ anchor: sendTo, label: t("Send to"), search: true, placeholder: t("Send to…"), side: "top-end", width: 340, groups: [{ items: [fresh] }, { label: t("Tasks"), items: tasks }] });
   }
 
@@ -495,11 +497,13 @@ function createDock() {
     return [t("Open"), () => open({ name: "card", id: card.id })];
   }
 
-  async function stop() {
+  async function stop(keyed = false) {
     if (agentNow()) return attempt(() => endPart(face().id, partNow()));
     const card = target();
-    if (!card || !(await attempt(() => api("POST", `/api/cards/${card.id}/stop`)))) return;
-    if (!face()) told(t("Stopped {}", card.key || card.title), ...opener(card));
+    if (!card) return;
+    if (keyed) return escStop(card.id);
+    if (face()) return stopTask(card.id);
+    if (await attempt(() => api("POST", `/api/cards/${card.id}/stop`))) told(t("Stopped {}", card.key || card.title), ...opener(card));
   }
 
   function patch(fields) {
@@ -519,14 +523,14 @@ function createDock() {
     wanted = { id, then, close };
   }
 
-  async function create({ text, title, description, images, model, effort }) {
+  async function create({ text, images, model, effort }) {
     if (isCommand(text)) {
       if (!state.may.manage) return toast(t("Only admins can run commands"), true);
       openConsole();
       return attempt(async () => (await api("POST", "/api/console", { text }), true));
     }
     const project = state.squad || "";
-    const made = await attempt(() => api("POST", "/api/cards", { title, description, project, images, model, effort, tiers: picked().tiers, buildMode: lastMode(), start: true }));
+    const made = await attempt(() => api("POST", "/api/cards", { description: text, project, images, model, effort, tiers: picked().tiers, buildMode: lastMode(), worker: worker.worker(), start: true }));
     if (!made) return false;
     const squad = squadName(project);
     told(squad ? t("Task created in {}", squad) : t("Task created"), t("Undo"), () => attempt(() => api("DELETE", `/api/cards/${made.id}`, { stop: true })));
@@ -582,7 +586,7 @@ function createDock() {
     const card = face() && cardOf(face().id);
     const part = partNow();
     const key = partEntry(card, part)?.key || "";
-    const entries = state.may.drive ? apartOf(card, { seen: (each) => each !== key && seen.has(each) }) : [];
+    const entries = mayOn(card).drive ? apartOf(card, { seen: (each) => each !== key && seen.has(each) }) : [];
     chips.update(entries, key);
     clearTimeout(lingers);
     if (entries.some((each) => !each.running && !each.failed)) lingers = setTimeout(paintChips, 1000);
@@ -594,10 +598,14 @@ function createDock() {
     return true;
   }
 
+  const worker = createWorkerChip({ task: target, drives: () => (target() ? mayOn(target()).drive : state.may.drive) });
   const plan = createPlanBar(() => composer.focus());
+  const limit = createLimitNotice();
+  const above = h("div.dock-above", {}, limit.element, chips.element);
   const composer = createComposer({
     head: plan.element,
-    above: chips.element,
+    worker,
+    above,
     onEscape: escape,
     beside: () => agentNow(),
     task: target,
@@ -613,13 +621,30 @@ function createDock() {
     images: true,
     context,
   });
-  const starts = createStarts(composer);
-  const element = h("div.dock-wrap", {}, starts.question, composer.element, starts.row);
+  const starts = createStarts(composer, { go: open, facts: () => state });
+  const again = h("button.btn.dock-again", { type: "button", hidden: true, onclick: () => adjust() }, t("Ask for an adjustment"));
+  const element = h("div.dock-wrap", {}, starts.question, starts.steps, composer.element, again, starts.row);
+  let adjusting = "";
   let screen = "";
   new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--plan-bar", `${plan.element.offsetHeight}px`)).observe(plan.element);
-  new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--chips", `${chips.element.offsetHeight}px`)).observe(chips.element);
+  new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--chips", `${above.offsetHeight}px`)).observe(above);
+
+  function adjust() {
+    adjusting = face()?.id || "";
+    update();
+    composer.focus();
+  }
+
+  function rests() {
+    const card = face() && cardOf(face().id);
+    const calm = card?.column === "done" && !["running", "waiting"].includes(card.state);
+    const rest = Boolean(calm && adjusting !== card.id && !composer.texts().length && !partNow());
+    again.hidden = !rest;
+    composer.element.hidden = rest;
+  }
 
   function settle() {
+    rests();
     const now = blank();
     const moves = screen === state.view.name && element.classList.contains("blank") !== now && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const from = moves ? composer.element.getBoundingClientRect().bottom : 0;
@@ -638,11 +663,13 @@ function createDock() {
     composer.refresh();
     const card = target();
     plan.show(face() || (card && card.id === followed(state.view, known)) ? card : null);
+    limit.show(card ? card.project : state.view.name === "projects" ? "" : state.squad);
     paintChips();
     settle();
   }
 
   function focus(fresh) {
+    if (!again.hidden) return adjust();
     if (fresh && !face()) {
       chosen = "";
       composer.refresh();

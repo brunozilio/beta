@@ -2,8 +2,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const INTERFACE: [&str; 5] = [
-    "crates/ui/src",
+const INTERFACE: [&str; 4] = [
     "crates/commands/src",
     "crates/cli/src",
     "crates/web/src",
@@ -333,7 +332,8 @@ fn the_area_of_the_board_s_page_holds_each_of_its_texts_and_nothing_else() {
     }
 }
 
-const NOT_A_SENTENCE: [&str; 18] = [
+const NOT_A_SENTENCE: [&str; 19] = [
+    "<link rel=",
     "M11.571 ",
     "HTTP 50",
     "GET ",
@@ -353,7 +353,10 @@ const NOT_A_SENTENCE: [&str; 18] = [
     "On \"{}\": {}",
     "{}\n\nThe person asked",
 ];
-const FOR_OTHERS: [&str; 46] = [
+const FOR_OTHERS: [&str; 52] = [
+    "agent start",
+    "conversation compact",
+    "conversation rewrite",
     "Something went wrong while executing your query",
     "Base branch was modified",
     "could not read Username",
@@ -381,6 +384,8 @@ const FOR_OTHERS: [&str; 46] = [
     "task priority",
     "task result",
     "pull request merged",
+    "build clear",
+    "Signature: 8a477f597d28d172789f06886806bc55",
     "pull request open",
     "pull request push",
     "In Review",
@@ -394,6 +399,7 @@ const FOR_OTHERS: [&str; 46] = [
     "accept edits",
     "!gh auth git-credential",
     "unknown flag",
+    "HTTP 401",
     ": no answer",
     "data: {}\n\n",
     ": open\n\n",
@@ -402,20 +408,13 @@ const FOR_OTHERS: [&str; 46] = [
     "- {}\n",
 ];
 
-const NOT_FOR_THE_PERSON: [&str; 4] = ["catalog", "offering", "prompts", "tests"];
+const NOT_FOR_THE_PERSON: [&str; 5] = ["acts", "catalog", "offering", "prompts", "tests"];
 
 fn board_sentences() -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     for file in sources(&root().join("crates/board/src")) {
         let name = file.file_name().unwrap_or_default().to_string_lossy();
-        if [
-            "acts.rs",
-            "frames.rs",
-            "noting.rs",
-            "testing.rs",
-            "tests.rs",
-        ]
-        .contains(&name.as_ref())
+        if ["frames.rs", "noting.rs", "testing.rs", "tests.rs"].contains(&name.as_ref())
             || file.iter().any(|part| {
                 let part = part.to_string_lossy();
                 NOT_FOR_THE_PERSON.contains(&part.trim_end_matches(".rs"))
@@ -512,14 +511,11 @@ fn texts_are_read_from_the_call_as_the_compiler_reads_them() {
     assert_eq!(literal("name)"), None);
 }
 
-const SPOKEN_HERE: [&str; 38] = [
+const SPOKEN_HERE: [&str; 35] = [
     "src/hooks/guardrails",
     "src/hooks/isolated.rs",
     "src/hooks/limit.rs",
     "src/veil/outbound.rs",
-    "src/background/launch.rs",
-    "src/background/relay.rs",
-    "src/background/task.rs",
     "src/mail/send.rs",
     "src/mail/mod.rs",
     "src/tools/advisor.rs",
@@ -567,7 +563,9 @@ const SPOKEN_CORE: [&str; 12] = [
     "engine/machine/src/curl.rs",
 ];
 const FOR_THE_MODEL: [&str; 3] = ["fn description(", "fn schema(", "fn about("];
-const NOT_SAID: [&str; 21] = [
+const NOT_SAID: [&str; 23] = [
+    "echo $$ > ",
+    "no program runs commands on a worker",
     "\n  done\n",
     " != config ]",
     " | while IFS=",

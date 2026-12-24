@@ -1,3 +1,4 @@
+use crate::assigning::{HAND, asked_priority};
 use crate::board::Board;
 use crate::bounds;
 use crate::card::{COLUMNS, Card, EFFORTS};
@@ -11,6 +12,7 @@ use crate::queue::Waiting;
 use crate::review::{ONLY_OPERATORS, ONLY_OPERATORS_LIFT};
 use crate::serving::{modeled, placeable};
 use crate::settings::keep_query;
+use crate::stream::brief;
 use crate::tasks;
 use crate::titles;
 use crate::value::{figure, holds, object, said, string, text, whole};
@@ -43,7 +45,7 @@ pub fn refuse(status: u16, why: &str) -> Refused {
     Refused(status, why.to_string())
 }
 
-fn missing() -> Refused {
+pub(crate) fn missing() -> Refused {
     refuse(404, "no such task")
 }
 
@@ -117,10 +119,13 @@ impl Board {
     pub(crate) fn call(&self, call: &Call) -> Told {
         match call.route {
             "GET /api/words" => Ok(self.spoken(call)),
-            "GET /api/state" => Ok(self.state(call.person)?),
+            "GET /api/state" => Ok(self.state(call.person, brief(call.query))?),
+            "GET /api/connections" => Ok(self.connections(&self.settings())),
+            "GET /api/search" => self.searched(call),
             "POST /api/cards" => self.made(call),
             "GET /api/audit" => self.audited(call),
             "GET /api/usage" => self.spending(call),
+            "GET /api/projects/:id/spent" => self.squad_spent(call),
             "GET /api/spaces" => {
                 let fresh = asked(call.query, "fresh").is_some();
                 Ok(self.spaces.all(&self.settings(), fresh))
@@ -153,24 +158,22 @@ impl Board {
             return Err(missing());
         }
         bounds::told(&call.body).map_err(|why| refuse(400, &why))?;
-        if !call.route.starts_with("GET ") && call.person.is_at_least(Role::Operator) {
-            self.flow
-                .store
-                .edit(call.id, |card| call.person.takes(card));
-        }
         self.task_call(call, &card)
     }
 
     pub(crate) fn patched(&self, call: &Call) -> Told {
         let title = titles::edited(text(&call.body, "title")).map_err(|why| refuse(400, &why))?;
         let model = call.body.get("model").and_then(Value::as_str);
-        let model = model.map(|model| self.chosen_model(call.person, model));
+        let model = model.map(|model| self.chosen_model(model));
         let model = model.transpose()?;
         let tiers = call.body.get("tiers");
-        let tiers = tiers.map(|given| self.chosen_tiers(call.person, given));
-        let asked = self.asked(call)?;
+        let tiers = tiers.map(|given| self.chosen_tiers(given));
+        let priority = asked_priority(&call.body).map_err(|why| refuse(400, &why))?;
+        self.crew_chosen(call)?;
         self.flow.store.change(call.id, |card| {
-            asked.apply(card);
+            if let Some(priority) = priority {
+                card.prioritize(priority, HAND);
+            }
             if !title.is_empty() {
                 card.say("title", &title);
                 card.say(titles::BY, titles::HAND);
@@ -269,7 +272,7 @@ impl Board {
         crate::threads::refreshed(&self.flow.store, call.id, &diff);
         let map = self.flow.remapped(card, &diff);
         let readers = match call.person.is_at_least(Role::Operator) {
-            true => self.readers(card, call.person),
+            true => self.readers(card),
             false => Vec::new(),
         };
         Ok(object(vec![

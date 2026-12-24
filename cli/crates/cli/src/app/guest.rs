@@ -13,11 +13,19 @@ struct Guest {
     tools: Vec<&'static str>,
 }
 
+fn whose() -> String {
+    personal().map_or_else(|| Principal::owner().id, |person| person.id)
+}
+
+pub fn visiting(trail: &Arc<Trail>) -> Box<dyn Fn() -> bool + Send + Sync> {
+    let (trail, whose) = (Arc::clone(trail), whose());
+    Box::new(move || refused(&whose, &trail.by()).is_some())
+}
+
 pub fn hook(trail: &Arc<Trail>) -> Box<dyn Hook> {
-    let owner = || Principal::owner().id;
     Box::new(Guest {
         trail: Arc::clone(trail),
-        whose: personal().map_or_else(owner, |person| person.id),
+        whose: whose(),
         tools: browser::tools(None)
             .iter()
             .map(|tool| tool.name())
@@ -44,8 +52,10 @@ impl Hook for Guest {
     }
 
     fn run(&self, _ctx: &HookCtx, _event: &Event) -> Result<HookResult, String> {
+        let refused = refused(&self.whose, &self.trail.by());
+        let refused = refused.filter(|_| !browser::relayed::offered());
         Ok(HookResult {
-            block: refused(&self.whose, &self.trail.by()).map(str::to_string),
+            block: refused.map(str::to_string),
             ..HookResult::default()
         })
     }

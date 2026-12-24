@@ -47,10 +47,11 @@ fn models(arguments: &Value) -> Vec<Value> {
     list(arguments, "model").to_vec()
 }
 
-const LOCAL: &str = "local:";
+const RETIRED: &str = "local:";
+const ROUTED: &str = ":auto";
 
 pub fn offered(model: &str) -> bool {
-    !model.starts_with(LOCAL)
+    !model.starts_with(RETIRED) && !model.ends_with(ROUTED)
 }
 
 fn offered_only(arguments: &mut Value) {

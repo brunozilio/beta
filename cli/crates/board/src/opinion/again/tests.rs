@@ -17,16 +17,14 @@ fn reading(alone: bool, tries: usize) -> Reading {
         alone,
         tries,
         diff: String::new(),
-        text: String::new(),
-        skipped: Vec::new(),
+        parts: Vec::new(),
     }
 }
 
-fn busy(passing: bool) -> Missed {
-    Missed {
-        why: "Too many requests".to_string(),
-        passing,
-    }
+fn busy(passing: bool) -> Unread {
+    let mut unread = Unread::from("Too many requests".to_string());
+    unread.passing = passing;
+    unread
 }
 
 fn again(card: &Card) -> Option<Value> {

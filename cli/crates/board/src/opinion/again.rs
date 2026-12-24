@@ -3,6 +3,7 @@ use crate::concluding::read;
 use crate::flow::Flow;
 use crate::machine::now;
 use crate::opinion::alone::ready;
+use crate::opinion::entire::Unread;
 use crate::opinion::{KEY, Reading, state};
 use crate::owing::{READING, owe, step};
 use crate::reviewing::{FAILED, PRINT, SEEN, tell};
@@ -16,18 +17,6 @@ const TRIES: &str = "tries";
 const MINUTE: u64 = 60_000;
 const WAITS: [u64; 3] = [2 * MINUTE, 5 * MINUTE, 10 * MINUTE];
 const UNSTARTED: u64 = 10 * MINUTE;
-
-pub struct Missed {
-    pub why: String,
-    pub passing: bool,
-}
-
-impl From<String> for Missed {
-    fn from(why: String) -> Self {
-        let passing = false;
-        Missed { why, passing }
-    }
-}
 
 pub fn failed(card: &mut Card, why: &str) {
     let Some(held) = within(&mut card.0, KEY) else {
@@ -43,10 +32,10 @@ pub fn failed(card: &mut Card, why: &str) {
     *held = object(fields);
 }
 
-pub fn missed(card: &mut Card, reading: &Reading, missed: &Missed) {
-    failed(card, &missed.why);
+pub fn missed(card: &mut Card, reading: &Reading, unread: &Unread) {
+    failed(card, &unread.why);
     let wait = WAITS.get(reading.tries);
-    let Some(wait) = wait.filter(|_| reading.alone && missed.passing) else {
+    let Some(wait) = wait.filter(|_| reading.alone && unread.passing) else {
         return;
     };
     if let Some(held) = within(&mut card.0, KEY) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buttonOf, changedRows, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, titled, tokenAt } from "../page/draft.js";
+import { buttonOf, changedRows, commandGroups, createDrafts, editedText, matching, pictured, queueKey, replaced, sendable, tokenAt } from "../page/draft.js";
 import { moved } from "../page/menu.js";
 import { EFFORTS, effortAt, effortLabel, modelRows, nearest, stepped } from "../page/models.js";
 import { createPicker } from "../page/picker.js";
@@ -18,14 +18,6 @@ test("a new task needs words for its title, an image alone is not enough", () =>
   assert.ok(!sendable({ text: "", images: 2, titled: true }));
   assert.ok(sendable({ text: "Fix it", images: 0, titled: true }));
   assert.ok(sendable({ text: "", images: 1, titled: false }));
-});
-
-test("the first line is the task's title and the rest its description", () => {
-  assert.deepEqual(titled("Refund flow \nKeep the receipt\n\nand the total"), { title: "Refund flow", description: "Keep the receipt\n\nand the total" });
-  assert.equal(titled("Refund flow\n\n- one\n").description, "\n- one");
-  const long = "a word ".repeat(3000).trim();
-  assert.equal(titled(long).title, long);
-  assert.deepEqual(titled("Only a title"), { title: "Only a title", description: "" });
 });
 
 test("a sign opens its list only at the start of a word, and the words after it filter", () => {
@@ -121,12 +113,16 @@ function opened(more = {}) {
   body.append(picker.button);
   const rows = () => body.querySelectorAll(".grid-row").map((each) => [".grid-model", ".grid-level"].map((part) => each.querySelector(part).textContent));
   const listed = () => body.querySelectorAll(".sel-row").map((each) => each.querySelector(".sel-label").textContent);
-  return { body, local, picker, rows, listed };
+  const whole = () => {
+    picker.open();
+    body.querySelectorAll(".sel-row").at(-1).click();
+  };
+  return { body, local, picker, rows, listed, whole };
 }
 
 test("the picker shows every agent's model and effort at once, what follows from the plan told apart from what was chosen", () => {
-  const { body, picker, rows } = opened({ tiers: { review: { model: MODELS[2], effort: "max" } } });
-  picker.open("effort");
+  const { body, picker, rows, whole } = opened({ tiers: { review: { model: MODELS[2], effort: "max" } } });
+  whole();
   assert.deepEqual(rows(), [["Opus 5.5", "High"], ["Sonnet 5", "Low"], ["Opus 5.5", "High"], ["Sonnet 5", "Low"], ["gpt-5", "Max"]]);
   assert.deepEqual(body.querySelectorAll(".grid-row").map((row) => row.classList.contains("shared")), [false, true, true, true, false]);
   assert.deepEqual(body.querySelectorAll(".grid-stage").map((each) => each.textContent), ["Plan", "Build"]);
@@ -136,8 +132,8 @@ test("the picker shows every agent's model and effort at once, what follows from
 });
 
 test("a model is chosen in a list over the grid, which stays open, and the model it would have anyway is no choice", () => {
-  const { body, local, picker, rows, listed } = opened();
-  picker.open("effort");
+  const { body, local, picker, rows, listed, whole } = opened();
+  whole();
   body.querySelectorAll(".grid-model")[4].click();
   assert.deepEqual(listed(), ["No model", "Opus 5.5", "Sonnet 5", "gpt-5"]);
   assert.equal(body.querySelectorAll(".sel").length, 2);
@@ -151,13 +147,24 @@ test("a model is chosen in a list over the grid, which stays open, and the model
   body.querySelectorAll(".grid-model")[2].click();
   body.querySelectorAll(".sel-row")[0].click();
   assert.equal(local.tiers.execute, undefined);
-  picker.open("model");
-  assert.deepEqual(listed(), ["Opus 5.5", "Sonnet 5", "gpt-5"]);
 });
 
-test("leaving the list keeps the grid, and closing the grid closes the list over it", () => {
-  const { body, picker } = opened();
-  picker.open("model");
+test("the picker opens on one list of models with the effort over it, and the rest is under More options", () => {
+  const { body, local, picker, listed } = opened();
+  picker.open();
+  assert.deepEqual(listed(), ["Opus 5.5", "Sonnet 5", "gpt-5", "More options"]);
+  assert.equal(body.querySelectorAll(".grid-dots").length, 1);
+  press(body.querySelectorAll(".grid-dots")[0], "End");
+  assert.equal(local.effort, "max");
+  body.querySelectorAll(".sel-row")[2].click();
+  assert.equal(local.model, MODELS[2]);
+  assert.equal(body.querySelectorAll(".sel").length, 0);
+});
+
+test("leaving a list opened over the grid keeps the grid, and closing the grid closes the list over it", () => {
+  const { body, picker, whole } = opened();
+  whole();
+  body.querySelectorAll(".grid-model")[0].click();
   press(body.querySelectorAll(".sel")[1], "Escape");
   assert.equal(body.querySelectorAll(".sel").length, 1);
   body.querySelectorAll(".grid-model")[0].click();
@@ -166,8 +173,8 @@ test("leaving the list keeps the grid, and closing the grid closes the list over
 });
 
 test("the dots of an agent move with the arrows, and an effort equal to the usual one is no choice", () => {
-  const { body, local, picker } = opened();
-  picker.open("effort");
+  const { body, local, whole } = opened();
+  whole();
   const small = body.querySelectorAll(".grid-dots")[1];
   press(small, "ArrowRight");
   assert.deepEqual(local.tiers, { plan_small: { effort: "medium" } });

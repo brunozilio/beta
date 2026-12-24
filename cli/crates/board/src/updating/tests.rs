@@ -1,5 +1,5 @@
-use super::automatic::{newer, night};
-use super::{LAPSE, MINUTE, Updates};
+use super::automatic::{HOLD, PATIENCE, newer, night};
+use super::{LAPSE, Latest, MINUTE, Updates};
 use crate::Board;
 use crate::lanes::tests::{asked, at, call, card, is, limit, opened, task, until, who};
 use crate::machine::now;
@@ -25,8 +25,12 @@ impl Updates for Fake {
         "0.9.0".to_string()
     }
 
-    fn newest(&self) -> Result<String, String> {
-        self.newest.lock().unwrap().clone()
+    fn newest(&self) -> Result<Latest, String> {
+        let newest = self.newest.lock().unwrap().clone();
+        newest.map(|tag| Latest {
+            tag,
+            news: vec!["Pause the queue".to_string()],
+        })
     }
 
     fn ready(&self) -> bool {
@@ -226,4 +230,61 @@ fn by_itself_it_asks_once_for_a_version_and_not_again_after_a_cancel() {
     assert!(asks(1));
     assert!(folder.read("home/board/update.json").contains("0.10.0"));
     assert!(folder.read("acts").contains("ana update change"));
+}
+
+fn by_itself(board: &Board) {
+    let change = format!("PUT {VERSION}");
+    call(board, &change, r#"{"on":true,"when":"idle"}"#);
+    board.looks();
+}
+
+#[test]
+fn work_that_never_stops_holds_the_queue_in_the_end_and_is_never_cut() {
+    let folder = Scratch::new("updating-starved");
+    let (board, fake) = updating(&folder);
+    let runs = task(&board, "hold");
+    until(&board, &runs, is("running"));
+    by_itself(&board);
+    let start = now();
+    let holds = |at: u64| {
+        assert!(!board.wants(at));
+        board.updating.held().holding
+    };
+    assert!(!holds(start) && !holds(start + PATIENCE - MINUTE));
+    assert!(holds(start + PATIENCE + MINUTE));
+    assert!(!holds(start + PATIENCE + HOLD + MINUTE));
+    assert!(holds(start + 2 * PATIENCE + HOLD + 2 * MINUTE));
+    assert_eq!(fake.asked.load(Ordering::SeqCst), 0);
+    assert!(is("running")(&card(&board, &runs)));
+    assert!(!board.locked());
+}
+
+#[test]
+fn while_the_queue_is_held_new_work_waits_and_the_update_starts_once_nothing_runs() {
+    let folder = Scratch::new("updating-held");
+    let (board, fake) = updating(&folder);
+    let runs = task(&board, "hold");
+    until(&board, &runs, is("running"));
+    by_itself(&board);
+    board.updating.held().due = now() - PATIENCE - MINUTE;
+    wait(|| board.updating.held().holding, "the queue is held");
+    wait(|| board.flow.lanes.pause(true), "the lanes are paused");
+    let late = task(&board, "hold too");
+    until(&board, &late, at(1));
+    assert_eq!(fake.asked.load(Ordering::SeqCst), 0);
+    board.flow.stopped(&runs);
+    wait(|| fake.asked.load(Ordering::SeqCst) == 1, "it asks");
+    assert!(at(1)(&card(&board, &late)));
+    call(&board, "DELETE /api/server/update", "");
+    until(&board, &late, is("running"));
+}
+
+#[test]
+fn by_itself_it_does_not_wait_for_a_task_that_waits_for_a_person() {
+    let folder = Scratch::new("updating-asked");
+    let (board, fake) = updating(&folder);
+    let asks = task(&board, "quiz");
+    until(&board, &asks, is("waiting"));
+    by_itself(&board);
+    wait(|| fake.asked.load(Ordering::SeqCst) == 1, "it asks");
 }

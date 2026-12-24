@@ -1,6 +1,5 @@
-use super::{offered, tracked};
+use super::offered;
 use crate::roster::Known;
-use crate::testing::parsed;
 use access::{Member, Profile, Role};
 
 fn member(name: &str, active: bool) -> Member {
@@ -43,16 +42,4 @@ fn everyone_active_who_can_sign_in_is_offered_by_the_name_they_chose() {
     let ids: Vec<&str> = found.iter().map(|each| each.id.as_str()).collect();
     assert_eq!(ids, ["sso:x1", "ana", "bia", "owner"]);
     assert_eq!(found[0].name, "Ada");
-}
-
-#[test]
-fn the_names_an_issue_gave_and_nobody_matched_are_kept_once() {
-    let cards = [
-        parsed(r#"{"assignee":{"id":"","name":"Marina"}}"#),
-        parsed(r#"{"assignee":{"id":"","name":"Marina"}}"#),
-        parsed(r#"{"assignee":{"id":"ana","name":"ana"}}"#),
-        parsed(r#"{"assignee":null}"#),
-        parsed(r#"{"assignee":{"id":"","name":"bruno"}}"#),
-    ];
-    assert_eq!(tracked(&cards), ["bruno", "Marina"]);
 }

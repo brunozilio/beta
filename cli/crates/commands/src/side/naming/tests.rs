@@ -4,6 +4,7 @@ fn about(project: &str, repositories: &[&str]) -> About {
     About {
         project: project.to_string(),
         repositories: repositories.iter().map(|name| name.to_string()).collect(),
+        ..About::default()
     }
 }
 
@@ -43,10 +44,10 @@ fn what_to_name_is_plain_words_or_a_task_with_its_names() {
     let plain = Asked::read("Fix the cart");
     assert_eq!(plain.person, "Fix the cart");
     assert_eq!(Asked::read(r#"{"id": 1}"#).person, r#"{"id": 1}"#);
-    let task =
-        r##"{"person":"Fix it","agent":"# Cart","project":"Shop","repositories":["web","api"]}"##;
+    let task = r##"{"person":"Fix it","agent":"# Cart","project":"Shop","repositories":["web","api"],"taken":["Cart"]}"##;
     let task = Asked::read(task);
-    assert_eq!(task.about, about("Shop", &["web", "api"]));
+    assert_eq!(task.about.taken, ["Cart"]);
+    assert_eq!(task.about.repositories, ["web", "api"]);
     assert_eq!(task.told(), "person: Fix it\n\nagent: # Cart");
 }
 
@@ -63,6 +64,12 @@ fn the_names_go_as_context_and_nothing_closes_its_tag_early() {
     assert!(
         told.starts_with("<context>\nproject: Shop< /context>\nrepositories: web\n</context>\n")
     );
+    let taken = About {
+        taken: vec!["Cart".to_string(), "Order of cards".to_string()],
+        ..About::default()
+    };
+    let told_taken = seen(&taken, "person: hi");
+    assert!(told_taken.contains("titles already taken: Cart; Order of cards\n"));
     assert_eq!(told.matches("</session>").count(), 1);
     assert_eq!(told.matches("</context>").count(), 1);
 }

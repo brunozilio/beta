@@ -5,15 +5,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 const EVENTS: [&str; 2] = ["SessionStart", "UserPromptSubmit"];
 const RAN_CHARS: usize = 30_000;
 
-#[derive(Default)]
-struct Ran {
-    told: Vec<String>,
-    last: Option<String>,
-}
-
 #[derive(Clone, Default)]
 pub struct Shelled {
-    ran: Arc<Mutex<Ran>>,
+    ran: Arc<Mutex<Vec<String>>>,
 }
 
 struct Telling {
@@ -22,7 +16,7 @@ struct Telling {
 }
 
 impl Shelled {
-    fn ran(&self) -> MutexGuard<'_, Ran> {
+    fn ran(&self) -> MutexGuard<'_, Vec<String>> {
         self.ran.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -42,19 +36,13 @@ impl Shelled {
             RAN_CHARS,
             "run it again filtered with grep, head or tail",
         );
-        let mut ran = self.ran();
-        ran.last = Some(command.to_string());
-        ran.told.push(format!(
+        self.ran().push(format!(
             "{SHELL_RAN}\n<bash-input>{command}</bash-input>\n<bash-output>{shown}</bash-output>"
         ));
     }
 
     pub fn untold(&self) -> Vec<String> {
-        self.ran().told.clone()
-    }
-
-    pub fn last(&self) -> Option<String> {
-        self.ran().last.clone()
+        self.ran().clone()
     }
 }
 
@@ -74,9 +62,9 @@ impl Hook for Telling {
     fn run(&self, _ctx: &HookCtx, event: &Event) -> Result<HookResult, String> {
         let mut ran = self.shelled.ran();
         match event {
-            Event::SessionStart { resumed: false } => *ran = Ran::default(),
-            Event::UserPromptSubmit { .. } if !ran.told.is_empty() => {
-                let told = std::mem::take(&mut ran.told);
+            Event::SessionStart { resumed: false } => ran.clear(),
+            Event::UserPromptSubmit { .. } if !ran.is_empty() => {
+                let told = std::mem::take(&mut *ran);
                 return Ok(HookResult::context(told.join("\n\n")));
             }
             _ => {}

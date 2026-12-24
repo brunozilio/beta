@@ -1,22 +1,20 @@
 mod board;
 mod browsers;
 mod company;
+mod crew;
 mod directory;
 mod documents;
 mod gauges;
 mod idp;
 mod kept;
 mod ledger;
-mod pages;
 mod people;
 mod settings;
 mod site;
 mod updates;
 
-pub use board::lends;
-pub use pages::Paged;
-pub use settings::{page, team};
-pub use site::{Served, remember};
+pub use settings::page;
+pub use site::Served;
 
 use crate::app::sandbox;
 use crate::trail::by_hand;
@@ -114,7 +112,7 @@ pub fn run(asked: Asked) -> Result<(), String> {
             if remote::running(path) {
                 remote::stop(path)?;
             }
-            return crate::app::phone::daemon(&home, true);
+            return crate::app::serving::daemon(&home, true);
         }
     }
     Ok(())

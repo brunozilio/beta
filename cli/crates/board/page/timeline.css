@@ -49,12 +49,7 @@
 .tl-row.wraps { align-items: flex-start; padding: 10px 0; }
 .tl-row.wraps .tl-i { margin-top: -4px; }
 .tl-row.wraps .tl-what { white-space: normal; overflow-wrap: anywhere; }
-.tl-row.wraps .tl-what.flows { display: block; }
 .tl-i > .icon { width: 16px; height: 16px; }
-.tl-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-3); }
-.tl-row.wraps .tl-note { margin-left: 8px; }
-.tl-row.wraps .tl-note:has(.tl-fact) { margin-left: 0; }
-.tl-fact { display: block; }
 .tl-row code { font-family: var(--code); font-size: var(--type-meta); }
 .tl-i { position: relative; z-index: 1; flex: none; width: 28px; height: 28px; display: grid; place-items: center; background: var(--bg-panel); color: var(--text-3); }
 .tl-i.quiet { color: var(--mark); }
@@ -215,7 +210,7 @@
 .tl-history .tl-i { background: var(--bg-card); }
 .tl-doc .snippet-foot { justify-content: space-between; gap: 12px; }
 .tl-ask { display: flex; flex-direction: column; gap: 10px; margin-top: 0; margin-bottom: 12px; }
-.tl-ask .actions, .tl-fail-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.tl-ask .actions, .tl-fail-acts, .tl-line-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .tl-ask .ask-inline { display: flex; flex-direction: column; gap: 10px; }
 .ask-about, .ask-reason p { margin: 0; max-height: 160px; overflow: auto; font-size: var(--type-meta); line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ask-about { color: var(--text-3); }
@@ -234,9 +229,10 @@
 .scope { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 20px; overflow-wrap: anywhere; }
 .scope code { font: var(--type-meta) / 20px var(--code); color: var(--text-2); }
 .say:disabled:not(.sent) { opacity: 0.45; }
-.tl-fail-acts { margin: 2px 0 12px 40px; }
+.tl-fail-acts, .tl-line-acts { margin: 2px 0 12px 40px; }
 .tl-halt { margin-top: -6px; }
-.cannot-approve .tl-ask, .cannot-drive .tl-fail-acts { display: none; }
+.tl-line-acts > .btn.ghost:first-child { margin-left: -14px; }
+.cannot-approve .tl-ask:not(.tl-draft), .cannot-drive .tl-fail-acts { display: none; }
 
 .ask.permission, .ask.askq { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 12px; border-color: var(--ring); background: var(--bg-card); box-shadow: var(--float-shadow); }
 .ask.permission .ask-head { gap: 10px; }

@@ -9,7 +9,7 @@ function serviceOf(found, name) {
 
 function drawn(found, who, fits) {
   const ai = inOrder(found.accounts || EVERY)
-    .filter((each) => each.connected && fits(each))
+    .filter((each) => each.connected && who === "server")
     .map((each) => ({ key: `${who}:ai:${each.id}`, kind: "ai", who, id: each.id, name: each.label, account: each }));
   const tools = (found.tools || EVERY).filter(fits).map((each) => {
     const service = serviceOf(found, each.name);
@@ -24,6 +24,15 @@ export function rowsOf({ own, server }) {
   return [...mine, ...shared];
 }
 
+export function joined(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = `${row.kind}:${row.id}`;
+    groups.set(key, [...(groups.get(key) || []), row]);
+  }
+  return [...groups.values()];
+}
+
 export function hubRow(now, owns) {
   if (!now?.connected && !now?.pending) return null;
   const own = now.connected ? now.from === "own" : true;
@@ -32,13 +41,12 @@ export function hubRow(now, owns) {
 
 export function doingOf(row, rows, { manages, owns, may }) {
   const has = (who) => rows.some((each) => each.who === who && each.kind === row.kind && each.id === row.id);
-  const known = row.kind === "ai" || Boolean(row.service);
-  const allowed = row.kind === "ai" ? may.providers : may.tools;
+  const known = row.kind !== "ai" && Boolean(row.service);
   return {
     off: row.who === "own" || manages,
-    use: known && row.who === "server" && owns && allowed && !has("own"),
+    use: known && row.who === "server" && owns && may.tools && !has("own"),
     share: known && row.who === "own" && manages && !has("server"),
-    again: row.kind === "ai" && Boolean(row.account.error) && (row.who === "own" || manages),
+    again: row.kind === "ai" && Boolean(row.account.error) && manages,
   };
 }
 
@@ -47,15 +55,16 @@ export function usersOf(row, cards, me) {
   return cards.filter((card) => (row.who === "server" || card.owner?.id === me) && runsOn(card, row.id, row.who)).length;
 }
 
-export function offersOf(found, who, { providers, tools }, hub) {
+export const thinkers = (found) => inOrder(found.accounts || EVERY).filter((each) => !each.connected).map((each) => ({ kind: "ai", id: each.id, name: each.label }));
+
+export function offersOf(found, who, { tools }, hub) {
   const held = (each) => each.connected !== false && (who === "server" || each.from === "own");
   const kept = new Set((found.tools || EVERY).filter(held).map((each) => each.name));
-  const ai = providers ? inOrder(found.accounts || EVERY).filter((each) => !each.connected || !held(each)).map((each) => ({ kind: "ai", id: each.id, name: each.label })) : [];
   const listed = (found.catalog || EVERY).filter((each) => !kept.has(each.name) && each.name !== "github").map((each) => ({ kind: "tool", id: each.name, name: each.label, service: each }));
   const service = serviceOf(found, "github");
   const lent = hub === undefined && service && !kept.has("github") ? [{ kind: "tool", id: "github", name: "GitHub", service }] : [];
   const github = hub ? [{ kind: "hub", id: "github", name: "GitHub", service: null }] : lent;
-  return { ai, tools: tools ? [...github, ...listed, { kind: "mcp", id: "mcp", name: "" }] : [] };
+  return { tools: tools ? [...github, ...listed, { kind: "mcp", id: "mcp", name: "" }] : [] };
 }
 
 export function sought(offers, words) {

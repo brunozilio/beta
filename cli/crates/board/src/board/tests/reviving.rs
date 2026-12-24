@@ -1,4 +1,4 @@
-use super::{Bench, admin, bench, built, call, finishes, waited};
+use super::{Bench, admin, bench, built, call, finishes, until, waited};
 use crate::Board;
 use crate::card::Card;
 use crate::tasks::{path_of, trees_of};
@@ -19,19 +19,13 @@ fn merged(folder: &Scratch, board: &Board) -> String {
     id
 }
 
-fn says(board: &Board, id: &str) -> Card {
-    let results = || {
-        let card = board.flow.card(id).unwrap();
-        let results = card.items().iter();
-        results
-            .filter(|item| text(item, "kind") == "result")
-            .count()
-    };
-    let before = results();
+fn asked(board: &Board, id: &str) -> Card {
     let line = format!("POST /api/cards/{id}/message");
-    let (status, _) = call(board, &admin(), (&line, r#"{"text":"go on"}"#));
+    let (status, _) = call(board, &admin(), (&line, r#"{"text":"dawdle"}"#));
     assert_eq!(status, 200);
-    waited(|| results() > before && board.working() == 0);
+    until(board, id, |card| {
+        text(card, "column") == "working" && text(card, "state") == "running"
+    });
     board.flow.card(id).unwrap()
 }
 
@@ -39,12 +33,15 @@ fn says(board: &Board, id: &str) -> Card {
 fn a_message_to_a_merged_task_gives_its_agent_the_code_back_on_a_new_branch() {
     let Bench { folder, board } = bench("revived");
     let id = merged(&folder, &board);
-    let card = says(&board, &id);
+    let card = asked(&board, &id);
     let tree = trees_of(&card)[0].clone();
     assert!(path_of(&tree).join("a.ts").exists());
     assert_eq!(text(&tree, "branch"), "task/task-000000-ship-it-2");
     assert!(card.is("branch", "task/task-000000-ship-it-2"));
     assert_eq!(card.0.get("pull"), Some(&Value::Null));
+    folder.write("log.go", "");
+    waited(|| board.working() == 0);
+    let card = board.flow.card(&id).unwrap();
     assert!(card.is("column", "done"));
     let said = Value::Array(card.items().to_vec()).to_json();
     assert!(!said.contains("still has conflicts"), "{said}");
@@ -55,10 +52,10 @@ fn a_message_to_a_merged_task_gives_its_agent_the_code_back_on_a_new_branch() {
 fn work_done_after_the_merge_goes_to_a_review_of_its_own() {
     let Bench { folder, board } = bench("regrown");
     let id = merged(&folder, &board);
-    let card = says(&board, &id);
+    let card = asked(&board, &id);
     let path = path_of(&trees_of(&card)[0]);
     fs::write(path.join("more.ts"), "more\n").unwrap();
-    says(&board, &id);
+    folder.write("log.go", "");
     waited(|| board.flow.card(&id).unwrap().is("column", "review"));
     waited(|| board.working() == 0);
     let card = finishes(&board, &id);

@@ -7,7 +7,7 @@ fakeDom();
 globalThis.ResizeObserver = class {
   observe() {}
 };
-const app = `data:text/javascript,${encodeURIComponent("export const state = { may: {}, sent: [], drawing: null }; export const render = () => {}; export const attempt = (work) => Promise.resolve().then(work); export const api = async (method, path, body) => { if (method === 'GET') return state.drawing; state.sent.push(body); return null; };")}`;
+const app = `data:text/javascript,${encodeURIComponent("export const state = { may: {}, sent: [], drawing: null }; export const mayOn = () => state.may || {}; export const render = () => {}; export const attempt = (work) => Promise.resolve().then(work); export const api = async (method, path, body) => { if (method === 'GET') return state.drawing; state.sent.push(body); return null; };")}`;
 registerHooks({ resolve: (name, context, next) => (name === "./app.js" ? { url: app, shortCircuit: true } : next(name, context)) });
 const { state } = await import(app);
 const { composed, drawingKey, drawingOf, drawingOpen, drawingView } = await import("../page/drawing.js");
@@ -101,4 +101,13 @@ test("the last drawing stands, one the tool refused does not, and one put aside 
   const view = await drawn(aside.card, aside.item);
   assert.equal(view.querySelectorAll(".draw-opt, .draw-whole").length, 0);
   assert.equal(view.querySelectorAll(".draw-done").length, 1);
+});
+
+test("a decision holds the plan only while its question waits for an answer", () => {
+  const { card, item } = carded([null, 0]);
+  const ask = { id: "q", kind: "ask", ask: "question", status: "pending", drawing: item.id };
+  card.items.push(ask);
+  assert.equal(drawingOpen(card, new Set()), true);
+  ask.status = "expired";
+  assert.equal(drawingOpen(card, new Set()), false);
 });

@@ -9,6 +9,7 @@ fn run(id: &str) -> Run {
         title: "API errors".to_string(),
         source: "datadog".to_string(),
         event: "{}".to_string(),
+        ended_ms: 3,
         session: "s1".to_string(),
         error: String::new(),
     }

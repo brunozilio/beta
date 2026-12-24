@@ -1,6 +1,6 @@
 use json::Value;
 use sdk::ports::Process;
-use sdk::{Calls, Output, Tool};
+use sdk::{Calls, Image, Output, Tool};
 use std::sync::{Arc, Mutex};
 
 pub(crate) struct Talk {
@@ -58,6 +58,13 @@ impl Calls for Lent {
                 asked.push((name.clone(), input.to_json()));
                 match name.as_str() {
                     "Bash" => Err("exit status 1:\nno".to_string()),
+                    "Desktop" => Ok(Output {
+                        text: "seen".to_string(),
+                        images: vec![Image {
+                            media_type: "image/png".to_string(),
+                            data: input.to_json(),
+                        }],
+                    }),
                     _ => Ok(Output::from(format!("{name} said"))),
                 }
             })

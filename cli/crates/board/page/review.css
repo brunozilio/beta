@@ -41,6 +41,7 @@
 .rv-viewed input:checked + .rv-check { background: var(--pass); box-shadow: inset 0 0 0 1.5px var(--pass); }
 .rv-viewed input:checked + .rv-check .glyph { opacity: 1; }
 .rv-file.viewed .rv-viewed { color: var(--text-2); }
+.rv-file.viewed .rv-to, .rv-file:not(.viewed) .rv-seen { display: none; }
 .rv-viewed-key { visibility: hidden; }
 .rv-file.current .rv-viewed-key { visibility: visible; }
 
