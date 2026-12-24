@@ -233,6 +233,20 @@ fn the_reader_starts_with_no_way_to_change_anything_and_its_spending_is_the_task
 }
 
 #[test]
+fn the_reader_thinks_as_hard_as_the_task_s_review_was_set_to() {
+    let bench = bench("opinion-effort");
+    bench.asked();
+    assert!(!bench.folder.read("reader").contains("review_effort"));
+    let own = json::parse(r#"{"review":{"model":"b:one","effort":"medium"}}"#).unwrap();
+    let store = &bench.board.flow.store;
+    store.change(&bench.id, |card| card.set("tiers", own.clone()));
+    bench.asked();
+    let line = bench.folder.read("reader");
+    assert!(line.contains("--setting review_effort=medium"), "{line}");
+    bench.board.stop();
+}
+
+#[test]
 fn the_diff_names_who_may_read_and_whether_it_moved_only_to_whoever_may_ask() {
     let bench = bench("opinion-offered");
     let opinion = bench.asked();
