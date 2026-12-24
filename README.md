@@ -53,7 +53,7 @@ Na primeira vez, conecte a sua IA com `/provider` e escolha o modelo com `/model
 | **Segundo plano** | Feche o terminal e o agente continua; `beta --resume <id>` volta à sessão. |
 | **Controle remoto** | Com `/remote-control`, você conduz as sessões pelo celular. |
 | **Memória e habilidades** | Ele lembra das suas preferências e aprende o jeito do time com skills guardadas no repositório. |
-| **Sandbox** | Com Docker ou Podman, os comandos rodam num contêiner que só enxerga a pasta do projeto. |
+| **Sandbox** | Opcional no computador, onde vem desligado: com `"sandbox": "docker"` (ou `"podman"`) no `config.json`, os comandos rodam num contêiner que só enxerga a pasta do projeto. [Mais detalhes](cli/README.md#sandbox). |
 | **Custos e métricas** | `/status` mostra o custo da conversa; `/metrics`, o uso, as tarefas e as entregas. |
 
 ## Como funciona
