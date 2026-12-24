@@ -140,14 +140,14 @@ function compare(card, item, [at, asked, decision], held) {
   };
   const watch = new MutationObserver(() => onScreen(decision) || box.shut());
   const box = openBox({ label: name, lettered, gone: () => watch.disconnect() });
-  const each = options.map((_option, index) => choice(card, item, [at, index], { waits: sending, "aria-expanded": "false", onclick: () => grow(index), choose: () => choose(index) }));
+  const each = options.map((_option, index) => choice(card, item, [at, index], { waits: sending, onclick: () => grow(index), choose: () => choose(index) }));
   const reach = (index) => each[index].scrollIntoView({ block: "start", inline: "start" });
 
   function grow(index) {
     const one = !box.panel.classList.contains("one");
     box.panel.classList.toggle("one", one);
     each.forEach((option, other) => option.toggleAttribute("hidden", one && other !== index));
-    each[index].querySelector(".draw-see").setAttribute("aria-expanded", String(one));
+    each[index].querySelector(".draw-see").setAttribute("aria-label", one ? t("Back to all options") : t("Open {} larger", options[index]));
     reach(index);
   }
 

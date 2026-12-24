@@ -146,16 +146,26 @@ test("one of the open pictures fills the box and goes back beside the others", a
   const { box } = await opened([null, null]);
   const hidden = () => box.querySelectorAll(".draw-opt").map((each) => each.hasAttribute("hidden"));
   const second = box.querySelectorAll(".draw-see")[1];
+  assert.equal(second.getAttribute("aria-label"), "Open By day larger");
   second.click();
   assert.deepEqual(hidden(), [true, false]);
-  assert.equal(second.getAttribute("aria-expanded"), "true");
+  assert.equal(second.getAttribute("aria-label"), "Back to all options");
   second.click();
   assert.deepEqual(hidden(), [false, false]);
-  assert.equal(second.getAttribute("aria-expanded"), "false");
+  assert.equal(second.getAttribute("aria-label"), "Open By day larger");
   press(window, "Escape");
 });
 
 const [WIDE, PHONE] = readFileSync(new URL("../page/drawing.css", import.meta.url), "utf8").split("@media (max-width: 700px)");
+
+function tracksOf(columns) {
+  let depth = 0;
+  const cut = (letter) => {
+    depth += (letter === "(") - (letter === ")");
+    return letter === " " && !depth ? "\n" : letter;
+  };
+  return [...columns].map(cut).join("").split("\n");
+}
 
 function pictureWidth(panel, [across, tall]) {
   const one = panel.classList.contains("one");
@@ -176,10 +186,12 @@ function pictureWidth(panel, [across, tall]) {
   const room = across - 48;
   known["--most"] = pixels(styled("--most"), room);
   const inside = pixels(styled("width"), room) - 8;
-  const columns = styled("grid-template-columns");
-  if (!columns.includes("1fr")) return pixels(columns, inside);
-  const shared = columns.startsWith("repeat(") ? known["--count"] : 1;
-  return (inside - pixels(styled("gap"), inside) * (shared - 1)) / shared;
+  const columns = tracksOf(styled("grid-template-columns").replace(/^repeat\((.+?), (.+)\)$/, (_all, times, track) => Array(pixels(times)).fill(track).join(" ")));
+  const shares = columns.map((track) => Number(track.match(/([\d.]+)fr/)?.[1] || 0));
+  const fixed = columns.map((track, at) => (shares[at] ? 0 : pixels(track, inside)));
+  const total = (figures) => figures.reduce((sum, each) => sum + each, 0);
+  if (!shares[0]) return fixed[0];
+  return ((inside - total(fixed) - pixels(styled("gap"), inside) * (columns.length - 1)) * shares[0]) / total(shares);
 }
 
 test("an open picture grows for real, tall or wide, on a computer and on a phone, and goes back to its size", async () => {
