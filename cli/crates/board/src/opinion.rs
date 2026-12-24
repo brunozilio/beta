@@ -15,6 +15,7 @@ use crate::concluding::concluded;
 use crate::flow::Flow;
 use crate::machine::now;
 use crate::people::Person;
+use crate::resuming::plan_to_judge;
 use crate::risk;
 use crate::routes::{Call, Refused, Told, refuse};
 use crate::tasks;
@@ -183,7 +184,7 @@ impl Flow {
             }
             match found {
                 Ok(found) => {
-                    let done = finished(reading, found, (cost, card.text("plan")));
+                    let done = finished(reading, found, (cost, &plan_to_judge(card)));
                     card.set(KEY, done);
                     if !closing {
                         mending::told(card);

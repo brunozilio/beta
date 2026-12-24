@@ -92,12 +92,22 @@ pub fn open(
     ])
 }
 
-pub fn changes(programs: &Programs, card: &Card) -> String {
+fn read(programs: &Programs, card: &Card) -> Vec<(String, bool)> {
     let each = |tree: &Value| {
         let shown = (text(tree, "base"), &*prefix_of(card, tree));
-        git::changes(programs, &path_of(tree), shown)
+        git::read(programs, &path_of(tree), shown)
     };
     trees_of(card).iter().map(each).collect()
+}
+
+pub fn changes(programs: &Programs, card: &Card) -> String {
+    let each = read(programs, card).into_iter();
+    each.map(|(diff, _)| diff).collect()
+}
+
+pub fn all_changes(programs: &Programs, card: &Card) -> Option<String> {
+    let each = read(programs, card).into_iter();
+    each.map(|(diff, whole)| whole.then_some(diff)).collect()
 }
 
 pub fn files(programs: &Programs, card: &Card) -> Vec<String> {

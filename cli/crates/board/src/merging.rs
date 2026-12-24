@@ -45,8 +45,8 @@ impl Open {
         &self.base
     }
 
-    pub(crate) fn path(&self) -> &Path {
-        &self.path
+    pub(crate) fn place(&self) -> (&Path, &str) {
+        (&self.path, &self.number)
     }
 
     pub(crate) fn look(&self, programs: &Programs) -> Option<Value> {
@@ -96,7 +96,10 @@ fn mergeable(seen: &Value, number: &str) -> Result<bool, Refused> {
     }
 }
 
-pub(crate) fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refused> {
+pub(crate) fn opened(
+    card: &Card,
+    look: impl Fn(&Path, &str) -> Option<Value>,
+) -> Result<Vec<Open>, Refused> {
     let mut open = Vec::new();
     let mut merged = String::new();
     for tree in trees_of(card) {
@@ -105,7 +108,7 @@ pub(crate) fn opened(programs: &Programs, card: &Card) -> Result<Vec<Open>, Refu
         };
         let number = said(pull.get("number"));
         let path = home_of(&tree);
-        let seen = github::view(programs, &path, &number).ok_or_else(|| {
+        let seen = look(&path, &number).ok_or_else(|| {
             conflict(format!(
                 "gh cannot read pull request #{number}; check gh auth status and try again"
             ))
@@ -191,7 +194,8 @@ impl Board {
         let method = method_of(&call.body).ok_or_else(|| refuse(400, why))?;
         let flow = &self.flow;
         let programs = flow.programs_for(card)?;
-        let open = opened(&programs, card)?;
+        let look = |path: &Path, number: &str| github::view(&programs, path, number);
+        let open = opened(card, look)?;
         for each in &open {
             merge(&programs, (each, method), |seen| each.allows(seen))?;
         }

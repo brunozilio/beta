@@ -18,7 +18,9 @@ use crate::trouble::open;
 use crate::value::{object, said, text};
 use json::Value;
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+type Known<'a> = Option<(&'a Open, &'a Value)>;
 
 enum Held {
     Moved,
@@ -88,23 +90,26 @@ impl Flow {
     fn lands(&self, id: &str) -> Result<(), Held> {
         let card = self.card(id)?;
         let programs = self.programs_for(&card)?;
-        let known = methods(&programs, &card).ok_or(Held::Waits)?;
-        let open = self.portrait(id, &programs)?;
-        let methods = open.iter().map(|each| known.get(each.path()).copied());
+        let usual = methods(&programs, &card).ok_or(Held::Waits)?;
+        let open = self.portrait(id, &programs, None)?;
+        let methods = open.iter().map(|each| usual.get(each.place().0).copied());
         let methods: Vec<&str> = methods.collect::<Option<_>>().ok_or(Held::Waits)?;
         for (at, (each, method)) in open.iter().zip(methods).enumerate() {
-            let whole = || {
-                let now = self.portrait(id, &programs);
-                now.is_ok_and(|now| names(&now) == names(&open))
+            let still = |known: Known| match at {
+                0 => {
+                    let now = self.portrait(id, &programs, known);
+                    now.is_ok_and(|now| names(&now) == names(&open))
+                }
+                _ => {
+                    let mut left = open.iter().skip(at);
+                    left.all(|each| stands(&programs, each, known)) && self.allows(id)
+                }
             };
-            let left = || {
-                let mut left = open.iter().skip(at);
-                left.all(|each| stands(&programs, each)) && self.allows(id)
-            };
-            if at > 0 && !left() {
+            if at > 0 && !still(None) {
                 return Err(Held::Waits);
             }
-            let again = |_: Option<&Value>| Ok(if at > 0 { left() } else { whole() });
+            let again =
+                |seen: Option<&Value>| Ok(seen.is_some_and(|seen| still(Some((each, seen)))));
             if let Err(Refused(_, why)) = merge(&programs, (each, method), again) {
                 self.tells_failed(id, each.seen(), &why);
                 return Err(Held::Waits);
@@ -114,15 +119,17 @@ impl Flow {
         Ok(())
     }
 
-    fn portrait(&self, id: &str, programs: &Programs) -> Result<Vec<Open>, Held> {
+    fn portrait(&self, id: &str, programs: &Programs, known: Known) -> Result<Vec<Open>, Held> {
         let card = self.card(id)?;
-        let open = opened(programs, &card)?.into_iter().map(Open::pinned);
+        let look = |home: &Path, number: &str| looked(programs, (home, number), known);
+        let open = opened(&card, look)?.into_iter().map(Open::pinned);
         let open: Vec<Open> = open.collect::<Option<_>>().ok_or(Held::Waits)?;
         let passed = open.iter().all(|each| fine(programs, each, each.seen()));
         let sent = trees_of(&card)
             .iter()
             .all(|tree| delivered(programs, tree, &open));
-        if print(&tasks::changes(&self.programs, &card)) != told(&card, PRINT) {
+        let diff = tasks::all_changes(&self.programs, &card).ok_or(Held::Waits)?;
+        if print(&diff) != told(&card, PRINT) {
             return Err(Held::Moved);
         }
         let ready = passed && sent && self.allows(id);
@@ -155,8 +162,15 @@ fn fine(programs: &Programs, each: &Open, seen: &Value) -> bool {
     passes(seen, each.base()) && each.unopposed(programs)
 }
 
-fn stands(programs: &Programs, each: &Open) -> bool {
-    let seen = each.look(programs);
+fn looked(programs: &Programs, place: (&Path, &str), known: Known) -> Option<Value> {
+    match known.filter(|(each, _)| each.place() == place) {
+        Some((_, seen)) => Some(seen.clone()),
+        None => github::view(programs, place.0, place.1),
+    }
+}
+
+fn stands(programs: &Programs, each: &Open, known: Known) -> bool {
+    let seen = looked(programs, each.place(), known);
     let same = seen.filter(|seen| named(seen) == named(each.seen()));
     same.is_some_and(|seen| fine(programs, each, &seen))
 }
@@ -166,8 +180,9 @@ fn delivered(programs: &Programs, tree: &Value, open: &[Open]) -> bool {
     let sent = match tree.get("pull").filter(|pull| **pull != Value::Null) {
         None => syncing::untouched(programs, &path, base),
         Some(pull) => {
-            let mut now = open.iter().map(Open::seen);
-            let now = now.find(|seen| text(seen, "url") == text(pull, "url"));
+            let (home, number) = (home_of(tree), said(pull.get("number")));
+            let same = |each: &&Open| each.place() == (home.as_path(), number.as_str());
+            let now = open.iter().find(same).map(Open::seen);
             let shown = now.is_none() || syncing::all_shown(programs, &path, base);
             let head = text(now.unwrap_or(pull), "head");
             shown && !head.is_empty() && syncing::head(programs, &path) == head

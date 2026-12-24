@@ -1,7 +1,8 @@
 use crate::board::Asked;
+use crate::card::item;
 use crate::people::Person;
 use crate::testing::{Folk, Scratch, environment, parsed, repository};
-use crate::value::{list, text, whole};
+use crate::value::{list, string, text, whole};
 use crate::{Board, Opening};
 use access::Role;
 use json::Value;
@@ -226,6 +227,29 @@ fn the_reader_scores_the_risk_and_the_board_keeps_it_with_who_must_judge_it() {
     fs::write(tree.join("migrations/1.rb"), "add\n").unwrap();
     let raised = risk(bench.asked());
     assert_eq!(text(&raised, "policy"), "supervised");
+    bench.board.stop();
+}
+
+#[test]
+fn a_plan_nobody_approved_yet_does_not_take_back_what_the_approved_one_left_to_a_person() {
+    let bench = bench("opinion-planned-again");
+    let low = r#"{\"findings\":[],\"risk\":{\"context\":1,\"iteration\":1,\"review\":1,\"rollout\":1,\"why\":\"A label\"}}"#;
+    answer(&bench.folder, low);
+    let judge = |approved: &str, shown: &str| {
+        bench.board.flow.store.change(&bench.id, |card| {
+            let plan = vec![("plan", string(approved))];
+            card.push(item("plan", plan));
+            card.push(item("verdict", vec![("approved", Value::Bool(true))]));
+            card.push(item("plan", vec![("plan", string(shown))]));
+            card.say("plan", shown);
+        });
+        let risk = bench.asked().get("risk").cloned().unwrap();
+        text(&risk, "judge").to_string()
+    };
+    let easy = "# Other\nDD6: I1 D1 S1 T1 P1 B1 = 6, light";
+    let hard = "# Plan\nDD6: I1 D3 S1 T1 P1 B1 = 8, focused";
+    assert_eq!(judge(hard, easy), "domain");
+    assert_eq!(judge(easy, hard), "");
     bench.board.stop();
 }
 

@@ -128,12 +128,16 @@ pub fn worktree(
     Ok(Worktree { path, branch, base })
 }
 
-pub fn changes(programs: &Programs, path: &Path, (base, prefix): (&str, &str)) -> String {
+pub fn changes(programs: &Programs, path: &Path, shown: (&str, &str)) -> String {
+    read(programs, path, shown).0
+}
+
+pub fn read(programs: &Programs, path: &Path, (base, prefix): (&str, &str)) -> (String, bool) {
     if !path.exists() {
-        return String::new();
+        return (String::new(), false);
     }
     let Ok(apart) = Apart::open(programs, path) else {
-        return String::new();
+        return (String::new(), false);
     };
     let programs = &apart.programs;
     let since = basing::since(programs, path, base);
@@ -179,7 +183,7 @@ pub fn changes(programs: &Programs, path: &Path, (base, prefix): (&str, &str)) -
             }
         });
     }
-    whole
+    (whole, tracked.ok && listed.ok)
 }
 
 pub fn lines(text: &str) -> impl Iterator<Item = &str> {

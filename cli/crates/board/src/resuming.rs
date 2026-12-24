@@ -30,6 +30,11 @@ fn accepted_plan(card: &Card) -> Option<String> {
     Some(plan.map_or("", |plan| text(plan, "plan")).to_string())
 }
 
+pub fn plan_to_judge(card: &Card) -> String {
+    let accepted = accepted_plan(card).filter(|plan| !plan.is_empty());
+    accepted.unwrap_or_else(|| card.text("plan").to_string())
+}
+
 pub fn building(card: &Card) -> bool {
     let past = !matches!(card.text("column"), "backlog" | "planning");
     made(card).is_none()

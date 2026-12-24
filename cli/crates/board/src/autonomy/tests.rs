@@ -25,7 +25,7 @@ hook() { [ ! -f "$DIR/on.$1" ] || . "$DIR/on.$1"; }
 [ "$1 $2" != "repo view" ] || hook method
 case "$1 $2" in
   "repo view") echo '{"viewerDefaultMergeMethod":"'$(said "method.${PWD##*/}" "$(said method SQUASH)")'"}'; [ ! -f "$DIR/lost" ] ;;
-  "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/'$3'","number":'$3',"state":"'$(said "state.$3" OPEN)'","baseRefName":"'$(said base main)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head" 2>/dev/null || git rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
+  "pr view") [ -f "$DIR/down" ] && exit 1; echo '{"url":"https://g/'$(said moved)$3'","number":'$3',"state":"'$(said "state.$3" OPEN)'","baseRefName":"'$(said base main)'","mergeable":"'$(said mergeable MERGEABLE)'","mergeStateStatus":"'$(said ready CLEAN)'","headRefOid":"'$(cat "$DIR/head" 2>/dev/null || git rev-parse HEAD)'","latestReviews":['$(said reviews)'],"statusCheckRollup":['$(said checks '{"name":"unit","conclusion":"SUCCESS"}')']}' ;;
   "api graphql")
     for about; do :; done
     said "opinions.${about##*/}" "$(said opinions '{"data":{"resource":{"latestOpinionatedReviews":{"pageInfo":{"hasNextPage":false},"nodes":[]}}}}')"
@@ -873,6 +873,72 @@ fn each_pull_request_is_asked_about_only_once_before_the_first_merge() {
     assert_eq!(before.matches("gh pr view").count(), 2, "{log}");
     assert_eq!(bench.merges(), 2);
     bench.board.stop();
+}
+
+#[test]
+fn a_repository_whose_changes_git_cannot_tell_is_not_merged_with_the_others() {
+    let bench = Bench::paired("alone-broken-diff");
+    bench.folder.write("web/a.ts", "changed\n");
+    bench.runs("web", &["git", "commit", "--quiet", "-am", "changed"]);
+    let web = bench.folder.0.join("web");
+    let asked = ["git", "rev-parse", "main:a.ts"];
+    let blob = crate::testing::programs().run(&asked, &web).out;
+    let (folder, name) = blob.trim().split_at(2);
+    let blob = web.join(".git/objects").join(folder).join(name);
+    let kept = fs::read(&blob).unwrap();
+    fs::remove_file(&blob).unwrap();
+    bench.read();
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    fs::write(&blob, kept).unwrap();
+    bench.read();
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 2);
+    bench.board.stop();
+}
+
+#[test]
+fn a_pull_request_that_changes_its_address_is_still_the_one_that_was_read() {
+    let bench = bench("alone-renamed", MERGES, LOW);
+    let head = "b".repeat(40);
+    let moves = format!(r#"echo new/ > "$DIR/moved"; echo {head} > "$DIR/head""#);
+    bench.folder.write("on.view.2", &moves);
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 0);
+    fs::remove_file(bench.folder.0.join("head")).unwrap();
+    bench.looks();
+    bench.rests();
+    assert_eq!(bench.merges(), 1);
+    bench.board.stop();
+}
+
+#[test]
+fn a_new_try_asks_about_each_pull_request_left_only_once() {
+    for (name, first, views) in [
+        ("alone-once", true, [2, 1]),
+        ("alone-once-next", false, [1, 1]),
+    ] {
+        let bench = Bench::paired(name);
+        match first {
+            true => bench.folder.write("flaky", ""),
+            false => {
+                bench.folder.write("later", "");
+                let fails = r#"cp "$DIR/later" "$DIR/flaky""#;
+                bench.folder.write("on.merged.7", fails);
+            }
+        }
+        bench.looks();
+        bench.rests();
+        let log = bench.folder.read("gh.log");
+        let between: Vec<&str> = log.split("gh pr merge").collect();
+        let asked = |part: &&str| part.matches("gh pr view").count();
+        let asked: Vec<usize> = between[1..3].iter().map(asked).collect();
+        assert_eq!((bench.merges(), asked), (3, views.to_vec()), "{name}");
+        bench.board.stop();
+    }
 }
 
 #[test]
