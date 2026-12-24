@@ -83,7 +83,7 @@ impl Bench {
 
     fn everything(&self) {
         let (programs, tree) = (&self.programs, &self.tree());
-        let before = rewind::snapshot(programs, tree, &self.named("one")).unwrap();
+        let before = rewind::snapshot(programs, tree).unwrap();
         self.folder.write("data/tasks/t/api/a.ts", "two\n");
         self.folder.write("data/tasks/t/api/new.ts", "new\n");
         let shown = git::changes(programs, tree, ("origin/main", ""));
@@ -91,7 +91,7 @@ impl Bench {
         assert!(git::files(programs, tree).contains(&"new.ts".to_string()));
         assert!(!syncing::unresolved(programs, tree));
         syncing::fetch(programs, tree, "main").unwrap();
-        let since = rewind::since(programs, tree, (&before, &self.named("two"))).unwrap();
+        let since = rewind::since(programs, tree, &before).unwrap();
         assert!(since.len() >= 2, "{since:?}");
         assert!(git::dirty(programs, tree));
         git::commit_all(programs, tree, "feat: ship").unwrap();
@@ -104,18 +104,8 @@ impl Bench {
             head
         );
         self.folder.write("data/tasks/t/api/a.ts", "three\n");
-        rewind::rewind(
-            programs,
-            tree,
-            ((&before, &self.named("three")), &HashSet::new()),
-        )
-        .unwrap();
+        rewind::rewind(programs, tree, (&before, &HashSet::new())).unwrap();
         assert_eq!(self.folder.read("data/tasks/t/api/a.ts"), "one\n");
-    }
-
-    fn named(&self, name: &str) -> String {
-        let own = self.folder.0.file_name().unwrap().to_string_lossy();
-        format!("{own}-{name}")
     }
 
     fn untouched(&self) {
@@ -217,23 +207,18 @@ fn a_repository_planted_inside_the_worktree_runs_nothing_outside() {
     bench.raw(&nested, &["config", "diff.external", &monitor]);
     fs::write(nested.join("a.ts"), "dirty\n").unwrap();
     let _ = fs::remove_file(bench.at("ran"));
-    let (programs, before) = (&bench.programs, bench.named("one"));
-    let taken = rewind::snapshot(programs, &tree, &before).unwrap();
+    let programs = &bench.programs;
+    let taken = rewind::snapshot(programs, &tree).unwrap();
     bench.folder.write("data/tasks/t/api/a.ts", "two\n");
     assert!(git::changes(programs, &tree, ("origin/main", "")).contains("+two"));
     git::files(programs, &tree);
     syncing::unresolved(programs, &tree);
     assert!(git::dirty(programs, &tree));
-    rewind::since(programs, &tree, (&taken, &bench.named("two"))).unwrap();
+    rewind::since(programs, &tree, &taken).unwrap();
     git::commit_all(programs, &tree, "feat: two").unwrap();
     assert!(!git::dirty(programs, &tree));
     git::push(programs, &tree, "task/t-1-ship").unwrap();
-    rewind::rewind(
-        programs,
-        &tree,
-        ((&taken, &bench.named("three")), &HashSet::new()),
-    )
-    .unwrap();
+    rewind::rewind(programs, &tree, (&taken, &HashSet::new())).unwrap();
     bench.untouched();
     bench.raw(&tree, &["status"]);
     assert!(bench.folder.read("ran").contains("monitor"));

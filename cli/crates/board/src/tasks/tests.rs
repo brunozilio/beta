@@ -28,7 +28,7 @@ fn a_task_holds_one_worktree_per_repository_and_names_it_in_each_path() {
         .collect();
     assert_eq!(names, ["api", "web"]);
     assert!(card.is("branch", "task/task-abcdef-free-shipping"));
-    let before = snapshot(&programs, &card, "t1").unwrap();
+    let before = snapshot(&programs, &card).unwrap();
     root.write("data/tasks/task-abcdef/web/a.ts", "two\n");
     root.write("data/tasks/task-abcdef/api/b.ts", "new\n");
     let diff = changes(&programs, &card);
@@ -36,7 +36,7 @@ fn a_task_holds_one_worktree_per_repository_and_names_it_in_each_path() {
     let mut listed = files(&programs, &card);
     listed.sort();
     assert_eq!(listed, ["api/a.ts", "api/b.ts", "web/a.ts"]);
-    let found = since(&programs, &card, (&before, "t2")).unwrap();
+    let found = since(&programs, &card, &before).unwrap();
     let paths: Vec<&str> = found.iter().map(|file| file.path.as_str()).collect();
     assert_eq!(paths, ["api/b.ts", "web/a.ts"]);
     drop_trees(&programs, &card);
