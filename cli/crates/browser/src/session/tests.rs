@@ -58,6 +58,7 @@ fn session<'a>(
         ask,
         cancel,
         connect_wait: Duration::ZERO,
+        relayed: false,
     }
 }
 
@@ -76,6 +77,45 @@ fn without_a_browser_every_page_tool_says_how_to_connect_one() {
     let listed =
         session(&hub, &root, None, &cancel).call("list_connected_browsers", &object(vec![]));
     assert!(is_true(&listed, "isError"));
+}
+
+struct Station;
+
+impl relayed::Elsewhere for Station {
+    fn call(&self, name: &str, _: &Value, _: &dyn Fn() -> bool) -> Result<Value, String> {
+        Ok(text_result(format!("station ran {name}"), false))
+    }
+}
+
+#[test]
+fn the_server_browser_is_used_only_when_no_browser_is_connected() {
+    let (hub, cancel, root) = (Hub::default(), AtomicBool::new(false), root("fallback"));
+    let nothing = object(vec![]);
+    let alone = AtomicBool::new(false);
+    let mut patient = session(&hub, &root, None, &cancel);
+    patient.connect_wait = Duration::from_secs(5);
+    let back = {
+        let hub = hub.clone();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(300));
+            let (outbox, inbox) = channel::<String>();
+            hub.link(browser("back"), outbox);
+            inbox
+        })
+    };
+    let returned = patient.through((&Station, &alone), "navigate", &nothing);
+    assert!(returned.is_none());
+    drop(back.join().unwrap());
+    hub.drop_all();
+    let answer =
+        session(&hub, &root, None, &cancel).through((&Station, &alone), "navigate", &nothing);
+    let text = texts(&answer.unwrap().unwrap());
+    assert!(text.contains("station ran navigate"), "{text}");
+    let (outbox, _inbox) = channel::<String>();
+    hub.link(browser("a"), outbox);
+    let connected =
+        session(&hub, &root, None, &cancel).through((&Station, &alone), "navigate", &nothing);
+    assert!(connected.is_none());
 }
 
 #[test]

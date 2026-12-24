@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "properties": {
+    "actions": {
+      "type": "array",
+      "description": "Steps done in order, stopping at the first that fails; leave it out to only look",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["click", "move", "drag", "scroll", "type", "key", "wait"]
+          },
+          "x": { "type": "integer", "description": "Pixel of the screenshot, from the left; for click, move, drag and scroll" },
+          "y": { "type": "integer", "description": "Pixel of the screenshot, from the top" },
+          "to_x": { "type": "integer", "description": "Where a drag ends" },
+          "to_y": { "type": "integer", "description": "Where a drag ends" },
+          "button": { "type": "string", "enum": ["left", "middle", "right"], "description": "For click, left by default" },
+          "count": { "type": "integer", "description": "For click: 2 is a double click, 3 a triple one" },
+          "direction": { "type": "string", "enum": ["up", "down", "left", "right"], "description": "For scroll" },
+          "amount": { "type": "integer", "description": "For scroll: wheel steps, 3 by default" },
+          "text": { "type": "string", "description": "For type: what to type; a line break presses Return" },
+          "keys": { "type": "string", "description": "For key: a key or a combination, such as Return, Escape or ctrl+s; for click: modifiers held, such as ctrl" },
+          "seconds": { "type": "number", "description": "For wait, 30 at most" }
+        },
+        "required": ["action"]
+      }
+    }
+  }
+}

@@ -2,9 +2,11 @@ use super::node::Node;
 use super::output;
 use super::script::ran;
 use json::Value;
+use sdk::Image;
 use std::collections::VecDeque;
 
 pub(super) const BACKGROUND_MS: i64 = 2 * 3_600_000;
+const MOST_IMAGES: usize = 3;
 
 pub(super) struct Detached {
     pub(super) id: u64,
@@ -18,9 +20,16 @@ pub(super) struct Runner {
     pub(super) detached: Vec<Detached>,
     pub(super) inbox: VecDeque<Value>,
     pub(super) finished: Vec<String>,
+    pub(super) seen: Vec<Image>,
 }
 
 impl Runner {
+    pub(super) fn see(&mut self, images: Vec<Image>) {
+        self.seen.extend(images);
+        let extra = self.seen.len().saturating_sub(MOST_IMAGES);
+        self.seen.drain(..extra);
+    }
+
     pub(super) fn finish(&mut self, done: &Value) {
         let id = done.get("id").and_then(Value::as_f64).unwrap_or(0.0) as u64;
         self.detached.retain(|each| each.id != id);
@@ -33,6 +42,7 @@ impl Runner {
         self.node = None;
         self.detached.clear();
         self.inbox.clear();
+        self.seen.clear();
     }
 
     pub(super) fn expire(&mut self, now_ms: i64) {

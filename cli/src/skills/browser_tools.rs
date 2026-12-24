@@ -10,9 +10,14 @@ ask them to open the page first.
 Use them to check a web change the way a person would: open the page in the
 environment the task names, do the steps of each scenario, and read the page,
 the console and the network to see what happened.
-They work only while Chrome is open with the extension connected; when a tool
-says the extension is not connected, tell the user to run `/browser`, which
-installs the extension and says how to load it, instead of retrying.
+When no Chrome of the user's is connected, the same tools act in a browser on
+the server, when it has one: it is signed in to nothing, closes after ten
+minutes unused (call `tabs_context_mcp` again for new tabs), and reaches a page
+this project serves at `http://localhost:<port>` when the command that serves it
+runs in the sandbox. For something that needs the user's own sign-in, ask them to
+connect their Chrome with `/browser`. When a tool says the extension is not
+connected, there is no such browser either: tell the user to run `/browser`
+instead of retrying.
 
 ## Start with the tab context
 
@@ -118,7 +123,7 @@ impl Skill for BrowserTools {
     }
 
     fn description(&self) -> &'static str {
-        "Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own. Use them to check a web change by hand. They are offered only after the person ran /browser."
+        "Read before the first step that uses the browser tools (tabs_context_mcp, navigate, read_page, computer, browser_batch and the rest), which act in the person's own Chrome through the browser extension, with their sign-ins, in a tab group of their own, or, with none connected, in a browser on the server that is signed in to nothing. Use them to check a web change by hand."
     }
 
     fn instructions(&self) -> &'static str {

@@ -225,10 +225,13 @@ pub(crate) fn session<'a>(
         mode.contained().enter();
     }
     prepared.trail.contained_by(mode.contained());
+    let visiting = super::guest::visiting(&prepared.trail);
+    let screen = crate::station::offer(prepared.sandbox.as_ref(), visiting);
     let (mut parts, languages, problems, signins) =
         everything(plugged, services, host, folders, &mode)?;
     let (tool, commands) = run_command::tool();
     parts.tools.push(tool);
+    parts.tools.extend(screen);
     parts.tools.extend(builtin::tools::workflow::tools(desk));
     let shelled = Shelled::default();
     parts.hooks.extend(shelled.hooks());

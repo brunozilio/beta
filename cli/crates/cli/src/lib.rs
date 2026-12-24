@@ -10,6 +10,7 @@ pub mod print;
 pub mod served;
 pub mod service;
 pub mod signin;
+mod station;
 mod trail;
 pub mod updating;
 pub mod watching;
