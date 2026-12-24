@@ -54,6 +54,31 @@ fn what_points_outside_the_changes_is_left_out_and_counted() {
 }
 
 #[test]
+fn a_file_named_by_its_whole_path_on_the_server_is_the_changed_one() {
+    let named = |file: &str| one(&format!(r#""title":"T","file":"{file}","line":2"#));
+    let found = named("/home/b/board/tasks/task-1/src/a.ts");
+    assert_eq!((found.findings.len(), found.left), (1, 0));
+    assert_eq!(text(&found.findings[0], "path"), "src/a.ts");
+    for file in [
+        "/home/b/tasks/task-1/src/b.ts",
+        "/home/b/tasks/task-1/other-src/a.ts",
+        "/home/b/tasks/../src/a.ts",
+        "/a.ts",
+    ] {
+        assert_eq!(named(file).left, 1, "{file}");
+    }
+}
+
+#[test]
+fn of_two_changed_files_a_whole_path_names_the_longest_that_fits() {
+    let diff = |path: &str| format!("diff --git a/{path} b/{path}\n@@ -1,1 +1,2 @@\n one\n+two\n");
+    let lines = changed(&[diff("a.ts"), diff("api/a.ts")].concat());
+    let answer = r#"{"findings":[{"title":"T","file":"/w/task-1/api/a.ts","line":2}]}"#;
+    let found = read(answer, &lines).unwrap();
+    assert_eq!(text(&found.findings[0], "path"), "api/a.ts");
+}
+
+#[test]
 fn what_is_left_out_is_kept_as_it_was_given_within_bounds() {
     let checked = one(r#""title":"T","file":"b/src/a.ts","line":2"#);
     let kept = checked.dropped[0].as_str().unwrap();
