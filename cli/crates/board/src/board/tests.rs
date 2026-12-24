@@ -1793,6 +1793,31 @@ fn only_an_administrator_manages_people_and_each_change_is_noted() {
     board.stop();
 }
 
+#[test]
+fn a_company_account_without_access_leaves_the_people_and_loses_its_say_over_tasks() {
+    let Bench {
+        folder: _kept,
+        board,
+    } = bench("barred");
+    let cid = person("sso:x1", Role::Operator, false);
+    assert_eq!(call(&board, &cid, ("GET /api/state", "")).0, 200);
+    let names = || {
+        let (_, state) = call(&board, &admin(), ("GET /api/state", ""));
+        let people = list(&state, "people").iter();
+        people
+            .map(|each| text(each, "id").to_string())
+            .collect::<Vec<_>>()
+    };
+    let role = || board.flow.role_now(("sso:x1", Role::Operator));
+    assert!(names().contains(&"sso:x1".to_string()));
+    assert_eq!(role(), Some(Role::Operator));
+    let off = ("PUT /api/people", r#"{"name":"sso:x1","active":false}"#);
+    assert_eq!(call(&board, &admin(), off).0, 200);
+    assert!(!names().contains(&"sso:x1".to_string()));
+    assert_eq!(role(), None);
+    board.stop();
+}
+
 fn maps_again(board: &Arc<Board>, id: &str) {
     let store = &board.flow.store;
     let kept = || store.get(id).unwrap().0.get("review").cloned();

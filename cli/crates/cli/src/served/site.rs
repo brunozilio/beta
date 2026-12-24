@@ -135,7 +135,11 @@ impl Served {
     }
 
     fn boarded(&self, workspace: &str) -> Option<Arc<Board>> {
-        let board = opened(&self.home, workspace, launcher::inherited());
+        let board = opened(
+            (&self.home, self.door.clone()),
+            workspace,
+            launcher::inherited(),
+        );
         let noted = |problem: String| journal::note(&self.home, &problem);
         board.map_err(noted).ok()
     }
@@ -214,7 +218,7 @@ impl Served {
             provisioned,
             noted: self.noted(),
             board: shown,
-            people: Some(Arc::new(Roll::at(&self.home))),
+            people: Some(Arc::new(Roll::at(&self.home, self.door.clone()))),
             browsers,
             documents: Some(Arc::new(Documents)),
             calls: web::Calls::default(),

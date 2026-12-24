@@ -131,7 +131,7 @@ a squad holds at most {} members	un squad tiene como máximo {} miembros
 change either the role or whether the access is active	cambia el rol o si el acceso está activo, uno a la vez
 choose viewer, approver, operator or admin	elige viewer, approver, operator o admin
 nobody by that name has access here	nadie con ese nombre tiene acceso aquí
-people who sign in with the company account get their role and access from its groups; change them there	quien entra con la cuenta de la empresa recibe el rol y el acceso de sus grupos; cámbialos allí
+people who sign in with the company account get their role from its groups; change it there	quien entra con la cuenta de la empresa recibe el rol de sus grupos; cámbialo allí
 the owner enters with this computer's key and cannot be changed here	el propietario entra con la clave de este ordenador y no se puede cambiar aquí
 write the person's name, up to 64 characters	escribe el nombre de la persona, hasta 64 caracteres
 you cannot change your own access; ask another administrator	no puedes cambiar tu propio acceso; pídeselo a otro administrador

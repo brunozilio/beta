@@ -93,6 +93,7 @@ pub fn modeled(line: (&str, &str), body: &str) -> String {
 pub struct Folk(
     pub std::sync::Mutex<Vec<access::Member>>,
     pub std::sync::Mutex<Vec<(access::Profile, Vec<u8>)>>,
+    pub std::sync::Mutex<Vec<String>>,
 );
 
 impl Folk {
@@ -106,6 +107,7 @@ impl Folk {
         };
         Folk(
             std::sync::Mutex::new(people.iter().map(each).collect()),
+            std::sync::Mutex::default(),
             std::sync::Mutex::default(),
         )
     }
@@ -136,7 +138,19 @@ impl access::People for Folk {
     }
 
     fn admit(&self, name: &str, active: bool) -> Result<(), String> {
-        self.changed(name, |each| each.active = active)
+        if !name.starts_with("sso:") {
+            return self.changed(name, |each| each.active = active);
+        }
+        let mut barred = self.2.lock().unwrap();
+        barred.retain(|each| each != name);
+        if !active {
+            barred.push(name.to_string());
+        }
+        Ok(())
+    }
+
+    fn barred(&self) -> Vec<String> {
+        self.2.lock().unwrap().clone()
     }
 
     fn invite(&self, name: &str, role: access::Role) -> Result<String, String> {
