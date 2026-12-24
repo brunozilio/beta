@@ -1,4 +1,4 @@
-use super::{FILE, LEFT, PICKS, answers, aside, input, keep, left, named, on, picks, tied};
+use super::{FILE, LEFT, PICKS, answers, aside, input, keep, left, lines, named, on, picks, tied};
 use crate::asks::{self, Answered};
 use crate::card::Card;
 use crate::value::{list, object, set, string, text, within};
@@ -51,10 +51,12 @@ pub fn unsealed(card: &mut Card, ask: &Value, seal: Option<Seal>) {
     });
 }
 
-pub(super) fn noted(card: &mut Card, ask: &Value) {
-    let sent = tied(card.items(), ask).map(|item| input(item, PICKS).to_vec());
-    let sent = Value::Array(sent.unwrap_or_default());
+pub(super) fn noted(card: &mut Card, ask: &Value) -> Option<String> {
+    let item = tied(card.items(), ask)?;
+    let said = lines(item).join("\n");
+    let sent = Value::Array(input(item, PICKS).to_vec());
     card.sign(text(ask, "id"), vec![(PICKS, sent)]);
+    Some(said)
 }
 
 pub(super) fn leaving<'a>(card: &'a Card, item: &Value) -> Option<&'a Value> {

@@ -33,6 +33,10 @@ fn in_front(card: &Card, item: &Value) -> bool {
     front.is_some_and(|ask| text(ask, FILE) == text(item, "id"))
 }
 
+fn takes<'a>(card: &'a Card, id: &str) -> Option<&'a Value> {
+    latest(card).filter(|item| text(item, "id") == id && !building(card))
+}
+
 type Chosen = Option<(Picked, Option<Value>)>;
 
 fn chose(card: &mut Card, item: &Value, chosen: (usize, usize)) -> Result<Chosen, String> {
@@ -88,10 +92,7 @@ impl Board {
             return Ok(found.value());
         }
         let gone = || refuse(409, GONE);
-        let item = latest(card).ok_or_else(gone)?;
-        if text(item, "id") != text(&call.body, "item") || building(card) {
-            return Err(gone());
-        }
+        let item = takes(card, text(&call.body, "item")).ok_or_else(gone)?;
         let tells = call.person.is_at_least(Role::Operator);
         let barred = || refuse(403, ONLY_OPERATORS);
         if !tells && asking(card, item).is_none() {
@@ -104,6 +105,7 @@ impl Board {
         let chosen = at.zip(option);
         let chosen = chosen.ok_or_else(|| refuse(400, "name the decision and the option"))?;
         let kept = self.flow.store.change(call.id, |card| {
+            takes(card, text(item, "id")).ok_or_else(gone)?;
             match tells || asking(card, item).is_some() {
                 true => chose(card, item, chosen).map_err(|why| refuse(400, &why)),
                 false => Err(barred()),
@@ -117,18 +119,17 @@ impl Board {
             if self.flow.runner.alive(call.id) {
                 return self.sends(call, ask, chosen);
             }
-            let reserved = |card: &mut Card| reserve(card, text(ask, "id"));
-            if self.flow.store.edit(call.id, reserved) == Some(true) {
-                return self.wakes(call, (&now, ask), &picked);
+            if let Some(told) = self.wakes(call, (&now, ask), chosen) {
+                return told;
             }
-            if !picked.changed {
+            if !picked.changed || self.flow.confirmed(call.id, ask, chosen) {
                 return self.sends(call, ask, chosen);
             }
             if !tells {
                 return Err(barred());
             }
         }
-        self.repicked(call, &now, &picked)
+        self.repicked(call, &now, &picked.said)
     }
 
     pub(crate) fn sends(&self, call: &Call, ask: &Value, chosen: (usize, usize)) -> Told {
@@ -140,17 +141,29 @@ impl Board {
         Err(refuse(409, REPLACED))
     }
 
-    fn wakes(&self, call: &Call, (now, ask): (&Card, &Value), picked: &Picked) -> Told {
+    pub(crate) fn wakes(
+        &self,
+        call: &Call,
+        (now, ask): (&Card, &Value),
+        chosen: (usize, usize),
+    ) -> Option<Told> {
         let own = text(ask, "id");
-        self.flow.store.edit(call.id, |card| noted(card, ask));
-        let told = self.repicked(call, now, picked);
+        let held = self.flow.store.edit(call.id, |card| {
+            reserve(card, own).then(|| noted(card, ask).unwrap_or_default())
+        });
+        let told = self.repicked(call, now, &held.flatten()?);
         self.flow.store.change(call.id, |card| match told.is_ok() {
             true => card.sign(own, settled(call.person)),
             false => {
                 card.mark(own, "pending", None);
             }
         });
-        told
+        let carried = told.is_err() || self.flow.confirmed(call.id, ask, chosen);
+        Some(if carried {
+            told
+        } else {
+            Err(refuse(409, REPLACED))
+        })
     }
 
     fn replies(&self, call: &Call, ask: &Value, words: &str) -> Result<(), String> {
@@ -158,13 +171,10 @@ impl Board {
         self.flow.picks_sent(call.person, call.id, (number, words))
     }
 
-    fn repicked(&self, call: &Call, card: &Card, picked: &Picked) -> Told {
+    fn repicked(&self, call: &Call, card: &Card, said: &str) -> Told {
         let plans = card.is("planState", "pending") && !card.is("state", "running");
         let field = if plans { "feedback" } else { "text" };
-        let body = object(vec![
-            ("choice", string("keep")),
-            (field, string(&picked.said)),
-        ]);
+        let body = object(vec![("choice", string("keep")), (field, string(said))]);
         let said = Call { body, ..*call };
         match plans {
             true => self.planned_call(&said),

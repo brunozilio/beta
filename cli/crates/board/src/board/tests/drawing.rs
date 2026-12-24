@@ -450,6 +450,59 @@ fn a_last_pick_whose_message_is_refused_leaves_the_question_open_to_try_again() 
 }
 
 #[test]
+fn the_message_that_wakes_the_agent_says_the_picks_the_drawing_holds_by_then() {
+    for (chosen, told) in [((0, 0), 409), ((0, 1), 200)] {
+        let Bench { folder, board } = bench(&format!("woken-{told}"));
+        let id = asking(&board, "sketch");
+        assert_eq!(picking(&board, &id, (0, 0)).0, 200);
+        let board = restarted(&folder, board);
+        let ask = asked(&board.flow.card(&id).unwrap().0, 5).unwrap();
+        repick(&board, &id, "[1,0]");
+        let now = board.flow.card(&id).unwrap();
+        let call = crate::routes::Call {
+            route: "POST /api/cards/:id/drawing",
+            id: &id,
+            query: "",
+            body: Value::Null,
+            person: &operator(),
+        };
+        let done = board.wakes(&call, (&now, &ask), chosen);
+        let done = done.unwrap().map_or_else(|why| why.0, |_| 200);
+        waited(|| folder.read("log").contains("\nFilter: Tabs"));
+        let log = folder.read("log");
+        assert!(log.contains("List: By day\nFilter: Tabs"));
+        assert!(!log.contains("List: Table"), "{log}");
+        assert_eq!(done, told);
+        board.stop();
+    }
+}
+
+#[test]
+fn a_drawing_replaced_or_being_built_since_the_card_was_read_takes_no_pick() {
+    for built in [true, false] {
+        let Bench { folder: _f, board } = bench(&format!("since-{built}"));
+        let id = asking(&board, "sketch");
+        let read = board.flow.card(&id).unwrap();
+        board.flow.store.edit(&id, |card| match built {
+            true => {
+                card.say("column", "working");
+                card.say("planState", "accepted");
+            }
+            false => {
+                let mut next = drawn(&card.0);
+                set(&mut next, "id", Value::String("next".to_string()));
+                card.push(next);
+            }
+        });
+        let told = picking_from((&board, &read), &operator(), (0, 1));
+        assert_eq!(told.map_or_else(|why| why.0, |_| 200), 409, "{built}");
+        let card = board.flow.card(&id).unwrap();
+        assert_eq!(picks(&card.0), "[null,null]", "{built}");
+        board.stop();
+    }
+}
+
+#[test]
 fn an_approver_changes_nothing_in_a_drawing_answered_since_the_card_was_read() {
     let Bench { folder, board } = bench("late-approver");
     let id = asking(&board, "sketch");
