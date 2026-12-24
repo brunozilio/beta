@@ -108,6 +108,8 @@
 @media (hover: hover) and (pointer: fine) { .tl-say:hover > .copy { opacity: 1; } }
 @media (hover: none) { .tl-say > .copy { opacity: 1; } }
 .tl-tally { margin-top: 6px; font-size: var(--type-small); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tl-cut { display: flex; align-items: center; gap: 12px; margin: 12px 0; font-size: var(--type-small); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.tl-cut::before, .tl-cut::after { content: ""; flex: 1; height: 1px; background: var(--ring); }
 
 .codecard { border: 1px solid var(--ring); border-radius: var(--radius-l); background: var(--bg-card); overflow: hidden; }
 .codecard > header, .prop-card > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 38px; padding: 0 4px 0 14px; font-size: var(--type-meta); color: var(--text-3); }
