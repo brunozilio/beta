@@ -1130,7 +1130,7 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   The page shows it (`made.js`, `piece.js`, `viewer.js`, `reel.js`, `paper.js`, `piece.css`) in the place of the changes, with stages of its own (Brief, Creation, Approval, Deliver); Approve is the move to Done.
   Downloads are made in the browser: PNG from the SVG, PDF by the frame's own print, and MP4 (`filming.js`, `mp4.js`) by drawing each frame at 30 a second into the browser's H.264 encoder, offered only where it has one; there is no sound.
 - Each card keeps the stages it went through in `stays` (`stays.rs`):
-  `{column, at, left}` per stay, the last one open, 20 at most.
+  `{column, at, left}` per stay, the last one open, 20 at most: the oldest go first, except the first time it shipped, which dates its delivery on the Dashboard.
   `Card::set` records it whenever `column` changes, so every way a card moves counts, and a move taken back within a minute, as Undo does, restores the stay it left.
   A card from before the record, or one an older version moved without recording it, has no time of its own until its next move.
   The page (`stays.js`) reads them from the cards the server let that person see, so nobody is shown a figure fed by a task they may not see.
@@ -1286,7 +1286,8 @@ A scripted test scenario is an entry in `SCENARIOS` in `crates/cli/tests/end_to_
   A delivery is a task in Shipped, counted once on the day it first got there; its cycle time runs from the first time it left the Brief until then (the figure is the median), and one whose `stays` are not whole (older than that record, or with the 20 it keeps) counts as shipped with no cycle time and no say in what went back.
   Squads has a card for each, with its month's limit when it has one, and a click narrows the page to it.
   The filters are the chips of Usage and Activity (`filterchips.js`, shared by the three), squad and period, seven days at first, kept in the address.
-  The figures of the tasks come from the cards the page already has and change with each event; the cost comes from `GET /api/usage?tasks=1`, read again every 30 seconds only while the page is seen, and when it fails only the cost says so, with a way to try again.
+  The figures of the tasks come from the cards the page already has and change with each event; the cost comes from `GET /api/usage?tasks=1`, asked only while the page is seen, again every 30 seconds: the period, the time before it and the month's limits at once.
+  When the period fails only the cost says so, with a way to try again; when one of the other two does, only the comparison or the limits are missing until the next reading.
 - Settings on the board (`page/settings.js`, its pages in `settingspages.js`, their shared pieces in `setkit.js`) is a menu beside a page:
   the overview first, For you (Profile, Usage, and for an operator Accounts and Browser) and, for an administrator alone, For everyone (People, Sign-in, Server and Activity).
   `#/settings` is the overview, and on a phone the menu itself, each page opening over it with a way back;

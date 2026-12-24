@@ -202,9 +202,69 @@ test("the page waits for an answer before it asks again, and a failed one leaves
   asked.length = 0;
   poll();
   poll();
-  assert.equal(asked.length, 1);
+  assert.equal(asked.length, 3);
   await settled();
   assert.equal(drawn(), 0);
+  gone(page);
+});
+
+const isMonth = (query) => !query.get("edges") && !query.get("until");
+const isBefore = (query) => !query.get("edges") && Boolean(query.get("until"));
+
+test("a month or an earlier time that cannot be read takes nothing from the cost of the period", async () => {
+  answer = (query) => (isMonth(query) ? { error: "gone" } : usage(6));
+  let page = await mounted([done("b")], "#/dashboard?show=cost");
+  assert.deepEqual(texts(".dash-value").slice(3), ["$6.00", "$6.00"]);
+  assert.equal(body.querySelectorAll(".hue-0").length, 7);
+  assert.match(tile(3).textContent, /Same as before/);
+  assert.doesNotMatch(texts(".dash-squad")[0], /this month/);
+  gone(page);
+  answer = (query) => (isBefore(query) ? { error: "gone" } : usage(6));
+  page = await mounted([done("b")]);
+  assert.deepEqual(texts(".dash-value").slice(3), ["$6.00", "$6.00"]);
+  assert.doesNotMatch(tile(3).textContent, /before|gone/);
+  assert.match(texts(".dash-squad")[0], /\$6\.00 of \$100\.00 this month/);
+  gone(page);
+});
+
+test("the three costs are asked for at once", async () => {
+  answer = () => usage(6);
+  location.hash = "#/dashboard";
+  asked.length = 0;
+  const page = mountDashboard(body);
+  page.update();
+  assert.equal(asked.length, 3);
+  await settled();
+  assert.equal(asked.length, 3);
+  gone(page);
+});
+
+test("a hidden page asks for no cost whatever changes, and asks as soon as it is seen", async () => {
+  document.visibilityState = "hidden";
+  answer = () => usage(6);
+  const page = await mounted([done("b")]);
+  assert.equal(asked.length, 0);
+  document.visibilityState = "visible";
+  polls.filter(Boolean).at(-1)();
+  await settled();
+  assert.equal(asked.length, 3);
+  assert.equal(texts(".dash-value")[3], "$6.00");
+  gone(page);
+});
+
+test("a reading in parts stops when the page is hidden and is taken up when it is seen again", async () => {
+  answer = () => {
+    if (asked.length === 3) document.visibilityState = "hidden";
+    return usage(2, { whole: false });
+  };
+  const page = await mounted([done("b")]);
+  assert.equal(asked.length, 3);
+  document.visibilityState = "visible";
+  answer = () => usage(6);
+  polls.filter(Boolean).at(-1)();
+  await settled();
+  assert.equal(asked.length, 6);
+  assert.equal(texts(".dash-value")[3], "$6.00");
   gone(page);
 });
 

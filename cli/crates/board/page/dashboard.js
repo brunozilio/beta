@@ -17,6 +17,8 @@ const FRESH = 30_000;
 const ROUNDS = 20;
 const BLANK = { span: "", bars: "", told: null, earlier: null, month: null, failed: "" };
 
+const seen = () => document.visibilityState !== "hidden";
+
 function onChange(draw) {
   let drawn = "";
   return (told) => {
@@ -135,20 +137,28 @@ export function mountDashboard(root) {
     const [span, bars] = [spanKey(now), barsKey()];
     const before = beforeOf(spanOf(filter, edges, now), now);
     const limited = state.projects.some((each) => each.limit > 0);
+    let paused = false;
     const read = async (path) => {
       let found = null;
-      for (let round = 0; round < rounds && last() && !found?.whole; round++) found = await api("GET", path);
+      for (let round = 0; round < rounds && last() && !paused && !found?.whole; round++) {
+        if (seen()) found = await api("GET", path);
+        else paused = true;
+      }
       return found;
     };
+    const aside = (path) => read(path).catch(() => null);
     asked = span + bars;
     try {
-      const told = await read(costPath(filter.squad, spanOf(filter, edges, now), edges));
-      const [earlier, month] = await Promise.all([before ? read(costPath(filter.squad, before)) : null, limited ? read(costPath("", monthOf(now))) : null]);
+      const [told, earlier, month] = await Promise.all([read(costPath(filter.squad, spanOf(filter, edges, now), edges)), before ? aside(costPath(filter.squad, before)) : null, limited ? aside(costPath("", monthOf(now))) : null]);
       if (!last()) return;
-      held = { span, bars, told, earlier, month, failed: "" };
-      oldest = told.whole ? (told.oldest ?? Infinity) : Math.min(oldest, told.oldest ?? Infinity);
+      if (paused) asked = "";
+      else {
+        held = { span, bars, told, earlier, month, failed: "" };
+        oldest = told.whole ? (told.oldest ?? Infinity) : Math.min(oldest, told.oldest ?? Infinity);
+      }
     } catch (error) {
       if (!last()) return;
+      asking += 1;
       held = { ...BLANK, span, failed: error.message || String(error) };
     }
     busy = false;
@@ -159,11 +169,17 @@ export function mountDashboard(root) {
     if (!state.ready) return;
     const now = Date.now();
     edges = edgesNow(now);
-    if (asked !== spanKey(now) + barsKey()) load();
+    if (seen() && asked !== spanKey(now) + barsKey()) load();
     paint();
   }
 
-  const refresh = () => document.visibilityState !== "hidden" && asked && !busy && load(1);
+  function refresh() {
+    if (!state.ready || !seen()) return;
+    const before = asking;
+    update();
+    if (asking === before && !busy) load(1);
+  }
+
   const timer = setInterval(refresh, FRESH);
   document.addEventListener("visibilitychange", refresh);
   return {
