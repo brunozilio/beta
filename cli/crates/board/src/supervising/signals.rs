@@ -2,6 +2,7 @@ use super::failing;
 use crate::asks::pending;
 use crate::card::Card;
 use crate::lanes::queued;
+use crate::opinion::mending;
 use crate::tasks::trees_of;
 use crate::trouble::conflicting;
 use crate::value::{cut, list, text, whole};
@@ -84,6 +85,19 @@ fn rounds(card: &Card) -> Option<Seen> {
     (count >= ROUNDS).then(|| of(card, "rounds", &said))
 }
 
+fn stopped(card: &Card) -> Option<Seen> {
+    let (after, left) = mending::stopped(card)?;
+    let grave = left.iter().filter(|each| mending::serious(each)).count();
+    let titles: Vec<&str> = left.iter().map(|each| text(each, "title")).collect();
+    let said = format!(
+        "the review stopped after {after} rounds with {} points open, {grave} of them serious. {}",
+        left.len(),
+        titles.join("; ")
+    );
+    let rests = card.is("state", "idle") && card.is("column", "review");
+    rests.then(|| of(card, "stopped", &said))
+}
+
 fn waiting(card: &Card, now: u64) -> Option<Seen> {
     let lane = card.0.get("lane").filter(|_| queued(card))?;
     let waited = now as i64 - whole(lane, "at")?;
@@ -132,6 +146,7 @@ pub fn all(cards: &[Card], (now, low): (u64, bool)) -> Vec<Seen> {
             conflict(card),
             unread(card),
             rounds(card),
+            stopped(card),
             waiting(card, now),
             asks(card, now),
         ];

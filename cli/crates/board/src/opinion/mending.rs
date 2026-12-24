@@ -100,7 +100,7 @@ pub fn sent(card: &mut Card, by: &Person) {
     latest(card, |item| set(item, name, Value::Bool(true)));
 }
 
-fn serious(finding: &Value) -> bool {
+pub fn serious(finding: &Value) -> bool {
     finding.get(SERIOUS) != Some(&Value::Bool(false))
 }
 
@@ -119,10 +119,20 @@ pub fn stops(card: &mut Card) -> bool {
     stops
 }
 
+fn alone(item: &&Value) -> bool {
+    !matches!(text(item, "kind"), "user" | "verdict") && !holds(item.get(HAND))
+}
+
+pub fn stopped(card: &Card) -> Option<(i64, Vec<&Value>)> {
+    let mut since = card.items().iter().rev().take_while(alone);
+    let last = since.find(|item| text(item, "kind") == REVIEW)?;
+    let after = whole(last, STOPPED)?;
+    let left: Vec<&Value> = list(last, FINDINGS).iter().filter(open).collect();
+    (!left.is_empty()).then_some((after, left))
+}
+
 fn rounds(card: &Card) -> usize {
-    let person =
-        |item: &&Value| !matches!(text(item, "kind"), "user" | "verdict") && !holds(item.get(HAND));
-    let since = card.items().iter().rev().take_while(person);
+    let since = card.items().iter().rev().take_while(alone);
     since.filter(|item| holds(item.get(ALONE))).count()
 }
 
