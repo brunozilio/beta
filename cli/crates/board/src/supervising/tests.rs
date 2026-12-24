@@ -24,6 +24,7 @@ fn one(signal: &'static str, evidence: &str) -> Seen {
         subject: "a".to_string(),
         title: "Ship it".to_string(),
         evidence: evidence.to_string(),
+        last: None,
     }
 }
 

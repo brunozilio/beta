@@ -853,6 +853,7 @@ removed a queued message	a supprimé un message en attente
 read the inbox	a lu la boîte de réception
 snoozed something in the inbox	a mis en veille un élément reçu
 created a task	a créé une tâche
+proposed a task	a proposé une tâche
 changed the task	a modifié la tâche
 moved the task	a déplacé la tâche
 started the task	a démarré la tâche

@@ -116,6 +116,7 @@ const ACTS = {
   "inbox read": () => t("read the inbox"),
   "inbox snooze": () => t("snoozed something in the inbox"),
   "task create": () => t("created a task"),
+  "task propose": () => t("proposed a task"),
   "task change": () => t("changed the task"),
   "task move": () => t("moved the task"),
   "task start": () => t("started the task"),

@@ -19,6 +19,13 @@ pub struct Seen {
     pub subject: String,
     pub title: String,
     pub evidence: String,
+    pub last: Option<Last>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Last {
+    pub card: String,
+    pub at: u64,
 }
 
 impl Seen {
@@ -33,6 +40,7 @@ fn of(card: &Card, signal: &'static str, evidence: &str) -> Seen {
         subject: card.id().to_string(),
         title: card.text("title").to_string(),
         evidence: cut(evidence.trim(), EVIDENCE),
+        last: None,
     }
 }
 
@@ -122,6 +130,7 @@ pub fn all(cards: &[Card], (now, low): (u64, bool)) -> Vec<Seen> {
         subject: "server".to_string(),
         title: "The server is short of disk space".to_string(),
         evidence: "nothing new starts until builds are cleared".to_string(),
+        last: None,
     }));
     seen
 }

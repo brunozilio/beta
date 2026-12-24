@@ -853,6 +853,7 @@ removed a queued message	hat eine wartende Nachricht entfernt
 read the inbox	hat den Posteingang gelesen
 snoozed something in the inbox	hat etwas im Posteingang zurückgestellt
 created a task	hat eine Aufgabe erstellt
+proposed a task	hat eine Aufgabe vorgeschlagen
 changed the task	hat die Aufgabe geändert
 moved the task	hat die Aufgabe verschoben
 started the task	hat die Aufgabe gestartet

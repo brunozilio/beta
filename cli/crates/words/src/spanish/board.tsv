@@ -853,6 +853,7 @@ removed a queued message	eliminó un mensaje en cola
 read the inbox	leyó la bandeja de entrada
 snoozed something in the inbox	pospuso algo de la bandeja
 created a task	creó una tarea
+proposed a task	propuso una tarea
 changed the task	cambió la tarea
 moved the task	movió la tarea
 started the task	inició la tarea
