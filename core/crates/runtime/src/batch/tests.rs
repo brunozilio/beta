@@ -390,16 +390,21 @@ fn turns(arrived: &AtomicUsize) -> Turns<'_> {
 
 #[test]
 fn a_tool_that_runs_one_at_a_time_waits_for_its_own_earlier_call_whoever_groups_them() {
-    for groups in [None, Some(vec![vec![0, 1]])] {
+    for groups in [
+        None,
+        Some(vec![vec![0, 1]]),
+        Some(vec![vec![1, 0]]),
+        Some(vec![vec![1], vec![0]]),
+    ] {
         let arrived = AtomicUsize::new(0);
         let turns = turns(&arrived);
         let open = Open {
-            groups,
+            groups: groups.clone(),
             ..Open::default()
         };
         let (results, open) = controlled(&[&turns], &["turns", "turns"], open);
-        assert_eq!(results.len(), 2);
-        assert_eq!(results[0].1, "alone");
+        let said: Vec<&str> = results.iter().map(|(_, text)| text.as_str()).collect();
+        assert_eq!(said, vec!["alone", "together"], "{groups:?}");
         assert_eq!(open.past, vec!["turns", "turns"]);
     }
 }

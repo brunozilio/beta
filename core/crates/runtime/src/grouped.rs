@@ -1,6 +1,7 @@
 use crate::call::Call;
 use crate::run::{Control, Job};
 use sdk::{Attempt, Show, Tool};
+use std::collections::{BTreeMap, VecDeque};
 
 const UNEVEN: &str = "A hook's groups for these calls do not name each call exactly once; they run as the runtime groups them";
 
@@ -20,25 +21,36 @@ pub(crate) fn groups(job: &Job, calls: &[Call], control: &mut dyn Control) -> Ve
 }
 
 fn in_turns(groups: Vec<Vec<usize>>, tools: &[Option<&dyn Tool>]) -> Vec<Vec<usize>> {
-    let turn = |at: usize| tools[at].filter(|tool| tool.one_at_a_time());
-    let same = |one: usize, other: usize| {
-        let names = turn(one).zip(turn(other));
-        names.is_some_and(|(one, other)| one.name() == other.name())
+    let turn = |tool: &Option<&dyn Tool>| {
+        let own = tool.filter(|tool| tool.one_at_a_time());
+        own.map(|tool| tool.name())
     };
-    let mut split = Vec::new();
-    for mut group in groups {
-        while !group.is_empty() {
-            let mut now: Vec<usize> = Vec::new();
-            let mut later = Vec::new();
-            for at in group {
-                match now.iter().any(|earlier| same(*earlier, at)) {
-                    true => later.push(at),
-                    false => now.push(at),
-                }
-            }
-            split.push(now);
-            group = later;
+    let turns: Vec<Option<&str>> = tools.iter().map(turn).collect();
+    let mut waiting: BTreeMap<&str, VecDeque<usize>> = BTreeMap::new();
+    for (at, name) in turns.iter().enumerate() {
+        if let Some(name) = name {
+            waiting.entry(name).or_default().push_back(at);
         }
+    }
+    let mut split = Vec::new();
+    for group in groups {
+        let mut rounds: Vec<Vec<usize>> = Vec::new();
+        let mut taken: BTreeMap<&str, usize> = BTreeMap::new();
+        for at in group {
+            let (mut round, mut next) = (0, at);
+            if let Some(name) = turns[at] {
+                let before = taken.entry(name).or_default();
+                round = *before;
+                *before += 1;
+                let first = waiting.get_mut(name).and_then(VecDeque::pop_front);
+                next = first.unwrap_or(at);
+            }
+            if round == rounds.len() {
+                rounds.push(Vec::new());
+            }
+            rounds[round].push(next);
+        }
+        split.extend(rounds);
     }
     split
 }
