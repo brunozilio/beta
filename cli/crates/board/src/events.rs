@@ -114,7 +114,7 @@ fn asked(items: &mut Vec<Value>, event: &Value, folded: &mut Folded) -> bool {
         }
     }
     let made = item("ask", fields);
-    folded.asked = Some(made.clone());
+    folded.asked = Some(drawing::told(items, &made));
     items.push(made);
     true
 }

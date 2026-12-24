@@ -162,6 +162,59 @@ fn a_question_asked_beside_a_drawing_stays_apart_and_each_answer_reaches_its_own
     board.stop();
 }
 
+fn early(board: &Board, picks: &[(usize, usize)]) -> String {
+    let body = r#"{"title":"sketch early","start":true}"#;
+    let (_, made) = call(board, &admin(), ("POST /api/cards", body));
+    let id = text(&made, "id").to_string();
+    let card = until(board, &id, |card| {
+        let mut items = list(card, "items").iter();
+        items.any(|item| text(item, "name") == "DrawScreen")
+    });
+    let item = text(&drawn(&card), "id").to_string();
+    let route = format!("POST /api/cards/{id}/drawing");
+    for (decision, option) in picks {
+        let body = format!(r#"{{"item":"{item}","decision":{decision},"option":{option}}}"#);
+        assert_eq!(call_of_nobody(board, &operator(), (&route, &body)).0, 200);
+    }
+    assert!(asked(&board.flow.card(&id).unwrap().0, 5).is_none());
+    id
+}
+
+#[test]
+fn a_drawing_picked_whole_before_its_question_comes_answers_it_at_once() {
+    let Bench { folder, board } = bench("early");
+    let id = early(&board, &[(0, 0), (1, 0), (0, 1)]);
+    folder.write("log.go", "");
+    until(&board, &id, |card| asked(card, 5).is_some());
+    waited(|| status(&board, &id, 5) == "answered");
+    waited(|| {
+        folder
+            .read("log")
+            .contains(r#""answers":[["By day"],["Tabs"]]"#)
+    });
+    let card = until(&board, &id, |card| text(card, "planState") == "pending");
+    assert_eq!(picks(&card), "[1,0]");
+    assert!(!kinds(&card)[1..].contains(&"user"), "{:?}", kinds(&card));
+    assert!(!folder.read("log").contains("List: "));
+    board.stop();
+}
+
+#[test]
+fn a_drawing_picked_in_part_before_its_question_comes_still_waits_for_the_rest() {
+    let Bench { folder, board } = bench("early-part");
+    let id = early(&board, &[(0, 1)]);
+    folder.write("log.go", "");
+    until(&board, &id, |card| text(card, "state") == "waiting");
+    assert_eq!(status(&board, &id, 5), "pending");
+    assert_eq!(picking(&board, &id, (1, 0)).0, 200);
+    waited(|| {
+        folder
+            .read("log")
+            .contains(r#""answers":[["By day"],["Tabs"]]"#)
+    });
+    board.stop();
+}
+
 #[test]
 fn a_question_equal_to_the_drawing_s_own_and_asked_first_never_takes_its_place() {
     let Bench { folder, board } = bench("twin");

@@ -10,6 +10,7 @@ pub const OPEN: &str = "pick what is still open in the drawing before accepting 
 const FILE: &str = "drawing";
 const ASKS: &str = "asks";
 const PICKS: &str = "picks";
+const PICKED: &str = "picked";
 const LEFT: &str = "left";
 
 pub fn is(item: &Value) -> bool {
@@ -129,14 +130,22 @@ pub fn asked(items: &[Value], event: &Value) -> Option<Value> {
         return None;
     }
     let questions = list(event, "questions");
-    let taken = |item: &Value| {
-        let mut asks = items.iter().filter(|each| text(each, "kind") == "ask");
-        asks.any(|ask| text(ask, FILE) == text(item, "id"))
-    };
-    let own = |item: &&Value| {
-        is(item) && text(item, "status") == "running" && covers(item, questions) && !taken(item)
-    };
+    let own = |item: &&Value| is(item) && unasked(items, item) && covers(item, questions);
     items.iter().rev().find(own)?.get("id").cloned()
+}
+
+fn unasked(items: &[Value], item: &Value) -> bool {
+    let mut asks = items.iter().filter(|each| text(each, "kind") == "ask");
+    text(item, "status") == "running" && !asks.any(|ask| text(ask, FILE) == text(item, "id"))
+}
+
+pub fn told(items: &[Value], ask: &Value) -> Value {
+    let mut told = ask.clone();
+    let own = |item: &&Value| is(item) && text(item, "id") == text(ask, FILE);
+    if items.iter().find(own).is_some_and(complete) {
+        set(&mut told, PICKED, Value::Bool(true));
+    }
+    told
 }
 
 fn asking<'a>(card: &'a Card, item: &Value) -> Option<&'a Value> {

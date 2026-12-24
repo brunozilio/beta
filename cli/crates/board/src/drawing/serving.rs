@@ -1,13 +1,15 @@
 use super::keeping::{belongs, kept};
-use super::{FILE, Picked, answers, aside, asking, latest, numbered, on, pick};
+use super::{FILE, PICKED, Picked, answers, aside, asking, latest, numbered, on, pick, unasked};
+use crate::asks::pending;
 use crate::board::Board;
 use crate::card::Card;
+use crate::flow::Flow;
 use crate::people::Person;
 use crate::queue::named;
 use crate::resuming::building;
 use crate::review::{ONLY_OPERATORS, who};
 use crate::routes::{Call, Told, refuse};
-use crate::value::{object, set, string, text, whole};
+use crate::value::{holds, object, set, string, text, whole};
 use crate::web::asked;
 use access::Role;
 use json::Value;
@@ -22,6 +24,18 @@ fn in_front(card: &Card, item: &Value) -> bool {
     };
     let front = card.items().iter().rev().find(waits);
     front.is_some_and(|ask| text(ask, FILE) == text(item, "id"))
+}
+
+impl Flow {
+    pub(crate) fn picked(&self, card: &Card, (asked, ask): (i64, &Value)) -> bool {
+        if !holds(ask.get(PICKED)) {
+            return false;
+        }
+        let body = object(vec![("answers", answers(card, ask, ""))]);
+        let done = self.answer(&Person::server(), card.id(), asked, &body);
+        let waits = |card: Card| pending(&card, Some(asked)).is_some();
+        done.is_ok() || !self.card(card.id()).is_ok_and(waits)
+    }
 }
 
 impl Board {
@@ -49,10 +63,14 @@ impl Board {
         let given = given.ok_or_else(|| refuse(400, "name the decision and the option"))?;
         let id = text(item, "id").to_string();
         let picked = self.flow.store.change(call.id, |card| {
-            on(card, &id, |item| pick(item, given)).unwrap_or_else(|| Err(GONE.to_string()))
+            let picked = on(card, &id, |item| pick(item, given));
+            let mut items = card.items().iter();
+            let item = items.find(|item| text(item, "id") == id);
+            let early = item.is_some_and(|item| unasked(card.items(), item));
+            picked.map_or_else(|| Err(GONE.to_string()), |each| Ok((each?, early)))
         });
-        let picked = picked.ok_or_else(gone)?.map_err(|why| refuse(400, &why))?;
-        if !picked.complete || !picked.changed {
+        let (picked, early) = picked.ok_or_else(gone)?.map_err(|why| refuse(400, &why))?;
+        if !picked.complete || !picked.changed || early {
             return self.after(call, Ok(()));
         }
         let now = self.flow.card(call.id)?;
