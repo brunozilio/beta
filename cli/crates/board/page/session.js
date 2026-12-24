@@ -14,7 +14,6 @@ import { approvable, made } from "./made.js";
 import { createPiece } from "./piece.js";
 import { FIXES, fixNow } from "./pulls.js";
 import { askFix, openPull } from "./mergeway.js";
-import { createProgress } from "./taskprogress.js";
 import { createChanges } from "./changes.js";
 import { docOf, linesOf, loadDiff as fetchDiff } from "./diffs.js";
 import { pendingAsk } from "./asking.js";
@@ -58,7 +57,6 @@ export function mountSession(root, id, pane, tools) {
   const { scroller, inner, follow } = stream;
   const centre = h("section.task-centre", { tabindex: "-1", "aria-label": t("Conversation") }, scroller);
   const changes = createChanges({ refresh: () => loadDiff(true), review: () => pane.stage("review"), sized: true, lines: linesOf(id) });
-  const progress = createProgress((item) => (pane.settle(), pick(item)));
   const piece = createPiece({ id });
   const approval = h("button.btn.primary.piece-approve", { type: "button", hidden: true, onclick: () => done(id) }, t("Approve"));
   tools.append(approval);
@@ -385,9 +383,8 @@ export function mountSession(root, id, pane, tools) {
     if (card?.worktree && !made(card) && view.diff === null && !view.diffError && !view.diffAt) loadDiff(true);
     if (shown === "piece") paintPiece(card);
     else if (shown) {
-      progress.paint(card);
       pulled.update();
-      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view) && !pulled.reviews(), lead: progress.element, foot: [summary].filter(Boolean), bare: shown !== "files", live: card.state === "running" });
+      changes.update({ diff: view.diff, error: view.diffError, reviewable: changed(card, view) && !pulled.reviews(), foot: [summary].filter(Boolean), bare: shown !== "files", live: card.state === "running" });
     }
     if (changes.element.hidden === !shown) return;
     const show = () => {

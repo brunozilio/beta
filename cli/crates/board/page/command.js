@@ -3,6 +3,8 @@ import { goTo, newTask, open, state, sync, toggleTheme, widen } from "./app.js";
 import { stageGlyph } from "./cardglyph.js";
 import { openConsole } from "./consolepanel.js";
 import { inboxIcon } from "./marks.js";
+import { MOD } from "./modkey.js";
+import { openShortcuts } from "./shortcuts.js";
 import { attachMenu } from "./menu.js";
 import { found, grouped, onPhone } from "./rail.js";
 import { createSearch } from "./search.js";
@@ -12,8 +14,6 @@ import { t } from "./words.js";
 
 const SHOWN = 8;
 const FOUND = 50;
-
-export const MOD = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || "") ? "⌘" : "Ctrl";
 
 export function keycaps(keys) {
   return keys.split(" ").map((each) => h("kbd", {}, each));
@@ -40,6 +40,7 @@ function actions() {
     drive && { group, label: t("Sync issues"), icon: "refresh", run: sync },
     !onPhone() && { group, label: t("Toggle sidebar"), keys: "[", icon: "sidebar", run: () => widen(!state.wide) },
     { group, label: t("Toggle theme"), icon: document.documentElement.dataset.theme === "light" ? "moon" : "sun", run: toggleTheme },
+    !onPhone() && { group, label: t("Keyboard shortcuts"), keys: "?", icon: "sliders", run: openShortcuts },
     state.may.manage && { group, label: t("Open console"), icon: "terminal", run: openConsole },
     ...around().map((each) => each && { group, ...each }),
   ].filter(Boolean);

@@ -12,6 +12,12 @@ function lastOf(items, kind) {
   return null;
 }
 
+export function handStopped(card) {
+  if (card.state !== "failed") return false;
+  const last = (card.items || []).findLast((item) => ["error", "user", "verdict", "result"].includes(item.kind));
+  return last?.kind !== "error";
+}
+
 export function waitsOf(card) {
   const waits = [];
   if (card.away) waits.push({ kind: "worker", key: `${card.id}:worker:${card.away.at}`, at: card.away.at });
@@ -21,7 +27,7 @@ export function waitsOf(card) {
     const plan = lastOf(card.items, "plan");
     waits.push({ kind: "plan", key: `${card.id}:plan:${plan?.id || "plan"}`, at: plan?.at || card.updatedAt, plan });
   }
-  if (card.state === "failed") {
+  if (card.state === "failed" && !handStopped(card)) {
     const error = lastOf(card.items, "error");
     const last = error || card.items[card.items.length - 1];
     waits.push({ kind: "failed", key: `${card.id}:failed:${last?.id || "stopped"}`, at: last?.at || card.updatedAt, error });

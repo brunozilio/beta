@@ -7,7 +7,7 @@ import { ownNotes } from "./connect.js";
 import { h, icon, replace } from "./dom.js";
 import { githubSession } from "./hub.js";
 import { accountsIn } from "./pulse.js";
-import { broken, pageHead, repaint, savedMark, scope, waitingLines } from "./setkit.js";
+import { broken, pageHead, repaint, savedMark, scope, unfolding, waitingLines } from "./setkit.js";
 import { t } from "./words.js";
 
 const SURE = 4000;
@@ -96,10 +96,16 @@ export function mountAccounts(box, ctx) {
     runs[row.who].begin(lineFor(row, "off"));
   }
 
-  function open(row) {
-    opened = opened === row.key ? "" : row.key;
+  const parts = (key) => [...list.querySelectorAll("[data-keep]")].filter((each) => each.dataset.keep === key).flatMap((each) => [...each.parentNode.querySelectorAll(".set-fold")]);
+
+  async function open(row) {
+    const shuts = opened === row.key;
+    const going = opened ? parts(opened).map((each) => unfolding(each, false)).filter(Boolean) : [];
+    if (going.length) await Promise.all(going);
+    opened = shuts ? "" : row.key;
     sure = "";
     paint();
+    if (!shuts) parts(row.key).forEach((each) => unfolding(each));
   }
 
   function shut() {
@@ -144,8 +150,8 @@ export function mountAccounts(box, ctx) {
   function item(group, all) {
     const row = group.find((each) => each.key === opened) || group[0];
     const on = opened === row.key || Boolean(row.hub?.pending);
-    const parts = group.map((each) => [group.length > 1 ? h("h3.acc-whose", {}, each.who === "own" ? t("Only me") : t("Everyone")) : null, detail(each, all)]);
-    return h("li.set-item", {}, accountRow(row, on, () => open(row), owns, group.map((each) => each.who)), on ? parts : null);
+    const inside = group.map((each) => [group.length > 1 ? h("h3.acc-whose", {}, each.who === "own" ? t("Only me") : t("Everyone")) : null, detail(each, all)]);
+    return h("li.set-item", {}, accountRow(row, on, () => open(row), owns, group.map((each) => each.who)), on ? h("div.set-fold", {}, inside) : null);
   }
 
   function paintList() {

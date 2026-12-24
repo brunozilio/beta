@@ -372,7 +372,6 @@ function createComposer(options) {
     }
     textarea.disabled = Boolean(agent?.gone);
     for (const button of tools.children) button.hidden = Boolean(agent) && !("mention" in button.dataset);
-    box.classList.toggle("plan", card?.mode === "plan" && !agent);
     picker.button.hidden = Boolean(task());
     picker.paint();
     options.worker?.paint();
@@ -622,13 +621,30 @@ function createDock() {
     images: true,
     context,
   });
-  const starts = createStarts(composer);
-  const element = h("div.dock-wrap", {}, starts.question, composer.element, starts.row);
+  const starts = createStarts(composer, { go: open, facts: () => state });
+  const again = h("button.btn.dock-again", { type: "button", hidden: true, onclick: () => adjust() }, t("Ask for an adjustment"));
+  const element = h("div.dock-wrap", {}, starts.question, starts.steps, composer.element, again, starts.row);
+  let adjusting = "";
   let screen = "";
   new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--plan-bar", `${plan.element.offsetHeight}px`)).observe(plan.element);
   new ResizeObserver(() => element.closest(".panel")?.style.setProperty("--chips", `${above.offsetHeight}px`)).observe(above);
 
+  function adjust() {
+    adjusting = face()?.id || "";
+    update();
+    composer.focus();
+  }
+
+  function rests() {
+    const card = face() && cardOf(face().id);
+    const calm = card?.column === "done" && !["running", "waiting"].includes(card.state);
+    const rest = Boolean(calm && adjusting !== card.id && !composer.texts().length && !partNow());
+    again.hidden = !rest;
+    composer.element.hidden = rest;
+  }
+
   function settle() {
+    rests();
     const now = blank();
     const moves = screen === state.view.name && element.classList.contains("blank") !== now && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const from = moves ? composer.element.getBoundingClientRect().bottom : 0;
@@ -653,6 +669,7 @@ function createDock() {
   }
 
   function focus(fresh) {
+    if (!again.hidden) return adjust();
     if (fresh && !face()) {
       chosen = "";
       composer.refresh();

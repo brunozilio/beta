@@ -4,7 +4,7 @@ import { agoOf } from "./figures.js";
 import { inviteLine, passwordRow, unseen } from "./invite.js";
 import { ROLES, roleName, roleNote } from "./people.js";
 import { permissions } from "./permissions.js";
-import { broken, pageHead, radios, repaint, savedMark, waitingLines } from "./setkit.js";
+import { broken, pageHead, radios, repaint, savedMark, unfolding, waitingLines } from "./setkit.js";
 import { t } from "./words.js";
 
 export function leaders(people) {
@@ -137,6 +137,18 @@ export function mountPeople(box, { api, ask, toast, back, known }) {
     paint();
   }
 
+  const folds = (id) => [...list.querySelectorAll("[data-keep]")].find((each) => each.dataset.keep === `person:${id}`)?.parentNode.querySelector(".set-detail");
+
+  async function turned(id) {
+    const shuts = opened === id;
+    const going = opened ? unfolding(folds(opened), false) : null;
+    if (going) await going;
+    opened = shuts ? "" : id;
+    sure = "";
+    paint();
+    if (!shuts) unfolding(folds(id));
+  }
+
   function rowOf(person) {
     const hidden = () => (line || add).focus({ preventScroll: true });
     const row = personRow(person, people, {
@@ -144,7 +156,7 @@ export function mountPeople(box, { api, ask, toast, back, known }) {
       on: opened === person.id,
       sure: sure === person.id,
       below: passwordRow(person.id, { toast, hidden }),
-      open: () => ((opened = opened === person.id ? "" : person.id), (sure = ""), paint()),
+      open: () => turned(person.id),
       ask: () => confirm(person),
       change: (wanted) => change(person, wanted),
     });

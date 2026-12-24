@@ -35,9 +35,6 @@ async function begin(step = entering) {
 function others(me) {
   const { words, sso } = me;
   const said = el("p", { class: "said", role: "status" });
-  const tell = (text) => () => {
-    said.textContent = text;
-  };
   const passkey = async () => {
     said.textContent = "";
     const why = await recognized(me);
@@ -49,9 +46,9 @@ function others(me) {
     el("p", { class: "or" }, el("span", {}, words.or)),
     el(
       "div",
-      { class: "tiles" },
+      { class: sso ? "tiles" : "tiles one" },
       tile("Passkey", "passkey", { onclick: passkey }),
-      tile("SSO", "company", sso ? { href: "/api/sso", title: words.sso, onclick: () => keepPlace() } : { onclick: tell(words.nosso) }),
+      sso ? tile("SSO", "company", { href: "/api/sso", title: words.sso, onclick: () => keepPlace() }) : null,
     ),
     said,
   ];

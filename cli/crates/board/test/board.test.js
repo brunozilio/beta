@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lined, placeSaid } from "../page/lanes.js";
-import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, pictures, priorityMarkup, priorityName, priorityOf, priorityTip, pullTitle, said, viewOf } from "../page/cardview.js";
+import { PRIORITIES, STAGES, columnsOf, droppable, hueOf, pictures, priorityMarkup, priorityName, priorityOf, priorityTip, pullTitle, resumable, said, viewOf } from "../page/cardview.js";
 
 const card = (more = {}) => ({ id: "c", title: "Fix the form", column: "working", state: "idle", items: [], pull: null, ...more });
 const glance = (each) => {
@@ -55,9 +55,17 @@ test("a failed card says what failed to whoever holds it, with the error behind 
   assert.deepEqual(reason(broken), ["fail", "Build failed", "Build failed: timed out after 3 attempts", "fail", true]);
   assert.deepEqual(reason({ ...broken, column: "planning" }).slice(1, 3), ["Plan failed", "Plan failed: timed out after 3 attempts"]);
   assert.deepEqual(reason({ ...broken, column: "review" }).slice(1, 3), ["Failed", "Failed: timed out after 3 attempts"]);
-  assert.deepEqual(reason({ state: "failed" }), ["fail", "Stopped", "Stopped", "stop", true]);
   assert.deepEqual(reason(broken, bia), ["fail", "Failed", "", "fail", false]);
   assert.deepEqual(reason(broken, { me: "ana", may: { approve: true, drive: false } }), ["fail", "Failed", "", "fail", false]);
+});
+
+test("a task the person stopped is paused, waits on nobody and may resume, while one with an error after the last message failed", () => {
+  const said = { kind: "user", text: "go" };
+  const error = { kind: "error", text: "timed out" };
+  const stopped = { state: "failed", items: [error, said, { kind: "tool" }] };
+  assert.deepEqual(reason(stopped), ["idle", "Paused", "", "", false]);
+  assert.equal(reason({ state: "failed", items: [said, error] })[0], "fail");
+  assert.deepEqual([stopped, { session: "s" }, {}, { session: "s", column: "review" }, { session: "s", state: "running" }].map((each) => resumable(card(each))), [true, true, false, false, false]);
 });
 
 test("a card waiting on someone else says it asked or has a plan ready, with its time", () => {
@@ -141,10 +149,11 @@ test("each column shows at most twenty done cards and puts what needs a person f
 });
 
 test("a column puts the viewer's failed cards with the ones that wait on them", () => {
+  const broke = [{ kind: "error", text: "no" }];
   const cards = [
     card({ id: "run", state: "running" }),
-    card({ id: "theirs", state: "failed", owner: { id: "bia" } }),
-    card({ id: "mine", state: "failed", owner: { id: "ana" } }),
+    card({ id: "theirs", state: "failed", items: broke, owner: { id: "bia" } }),
+    card({ id: "mine", state: "failed", items: broke, owner: { id: "ana" } }),
     card({ id: "plan", state: "waiting", owner: { id: "ana" } }),
   ];
   const build = (who) => columnsOf(cards, who)[2];

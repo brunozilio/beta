@@ -44,6 +44,7 @@ export function toast(message, options = {}) {
   const button = action && h("button.toast-action", { type: "button", onclick: () => (gone(), action.run()) }, action.label);
   const element = h(`div.toast${error ? ".error" : ""}`, { role: error ? "alert" : "status" }, h("span.toast-text", {}, text.charAt(0).toUpperCase() + text.slice(1)), button);
   stack.append(element);
+  if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) element.animate?.([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 150, easing: SOFT });
   const timer = setTimeout(gone, error ? 7000 : action ? 6000 : 3500);
   function gone() {
     clearTimeout(timer);
