@@ -139,10 +139,15 @@ fn unasked(items: &[Value], item: &Value) -> bool {
     text(item, "status") == "running" && !asks.any(|ask| text(ask, FILE) == text(item, "id"))
 }
 
+fn tied<'a>(items: &'a [Value], ask: &Value) -> Option<&'a Value> {
+    let id = Some(text(ask, FILE)).filter(|id| !id.is_empty())?;
+    let mut latest = items.iter().rev();
+    latest.find(|item| is(item) && text(item, "id") == id)
+}
+
 pub fn told(items: &[Value], ask: &Value) -> Value {
     let mut told = ask.clone();
-    let own = |item: &&Value| is(item) && text(item, "id") == text(ask, FILE);
-    if items.iter().find(own).is_some_and(complete) {
+    if tied(items, ask).is_some_and(complete) {
         set(&mut told, PICKED, Value::Bool(true));
     }
     told
@@ -193,10 +198,11 @@ fn answers(card: &Card, ask: &Value, words: &str) -> Value {
 }
 
 pub fn trades(card: &Card, ask: &Value, reply: &mut [(&'static str, Value)]) {
-    let own = |item: &&Value| is(item) && text(item, "id") == text(ask, FILE);
+    let Some(item) = tied(card.items(), ask) else {
+        return;
+    };
     let given = reply.iter_mut().find(|(name, _)| *name == "answers");
-    let (Some(item), Some((_, Value::Array(given)))) = (card.items().iter().find(own), given)
-    else {
+    let Some((_, Value::Array(given))) = given else {
         return;
     };
     let empty = |row: &Value| row.as_array().is_none_or(|row| row.is_empty());

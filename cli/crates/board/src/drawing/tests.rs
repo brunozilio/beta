@@ -1,4 +1,4 @@
-use super::{answered, answers, latest, open, rests};
+use super::{answered, answers, latest, open, rests, told, trades};
 use crate::card::Card;
 use crate::testing::parsed;
 use crate::value::{list, object, string};
@@ -43,6 +43,18 @@ fn an_answer_given_elsewhere_fills_the_picks_by_name() {
     );
     assert_eq!(picks(&now), "[1,0,1]");
     assert!(!open(&now));
+}
+
+#[test]
+fn a_question_with_no_drawing_is_never_looked_up_among_them() {
+    let input = r#"{"decisions":[{"name":"List","options":["Table","By day"]}],"picks":[1]}"#;
+    let nameless = format!(r#"[{{"kind":"tool","name":"DrawScreen","input":{input}}}]"#);
+    let card = Card::blank("c", vec![("items", parsed(&nameless))]);
+    let plain = parsed(r#"{"kind":"ask","questions":[{"header":"Pick"}]}"#);
+    assert_eq!(told(card.items(), &plain), plain);
+    let mut reply = vec![("answers", parsed(r#"[["blue"]]"#))];
+    trades(&card, &plain, &mut reply);
+    assert_eq!(reply[0].1.to_json(), r#"[["blue"]]"#);
 }
 
 #[test]
