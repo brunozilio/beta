@@ -204,18 +204,17 @@ impl Board {
         let shelf = (self.flow.data.as_path(), call.id);
         let images = images::keep(shelf, self.flow.random.as_ref(), &images)?;
         modeled(card)?;
-        if self.flow.runner.running(call.id) {
-            let waiting = Waiting {
-                text: words,
-                images,
-                effort: effort.to_string(),
-                by: call.person.clone(),
-            };
-            let queued = self.flow.enqueue(call.id, &waiting);
-            queued.map_err(|why| refuse(400, &why))?;
-            return self.shown(call.id);
+        let said = Waiting {
+            text: words,
+            images,
+            effort: effort.to_string(),
+            by: call.person.clone(),
+        };
+        let queued = self.flow.queues(call.id, &said);
+        if !queued.map_err(|why| refuse(400, &why))? {
+            let given = (said.text.as_str(), said.images);
+            self.flow.heard(call.id, given, &said.effort);
         }
-        self.flow.heard(call.id, (&words, images), effort);
         self.shown(call.id)
     }
 

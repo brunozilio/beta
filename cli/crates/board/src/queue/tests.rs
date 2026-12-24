@@ -1,3 +1,4 @@
+use super::Waiting;
 use crate::board::Asked;
 use crate::people::Person;
 use crate::testing::{Folk, Scratch, environment, parsed};
@@ -19,14 +20,23 @@ said '{"type":"menu","entries":[]}'
 echo "turn $2" >> "$LOG"
 case "$2" in
   *zzhold*) busy=1 ;;
+  *zzask*)
+    busy=1
+    said '{"type":"question","id":3,"questions":[{"header":"Pick","text":"Which?","choices":[{"label":"red"},{"label":"blue"}],"multi":false}]}' ;;
   *) said '{"type":"done","ok":true}' ;;
 esac
 while IFS= read -r line; do
   case "$line" in
     *'"type":"interrupt"'*)
       echo "interrupt" >> "$LOG"
-      if [ "$busy" = 1 ]; then busy=0; said '{"type":"done","ok":true}'; fi ;;
+      if [ "$busy" = 1 ]; then
+        busy=0
+        said '{"type":"brief","text":"Interrupted · What should the agent do instead?"}'
+        said '{"type":"result","text":"","duration_ms":8100}'
+        said '{"type":"done","ok":true}'
+      fi ;;
     *'"type":"message"'*)
+      if [ "$busy" = 1 ]; then echo "unread" >> "$LOG"; continue; fi
       echo "turn $line" >> "$LOG"
       said '{"type":"done","ok":true}' ;;
   esac
@@ -205,6 +215,90 @@ fn sending_a_queued_message_now_interrupts_the_turn_and_goes_before_the_others()
     assert!(at("urgent") < at("later") && at("later") < usize::MAX);
     assert!(folder.read("log").contains("interrupt"));
     assert_eq!(call(&board, &ana(), (&line, &body)).0, 404);
+    board.stop();
+}
+
+fn asking(board: &Board, id: &str) {
+    assert_eq!(say(board, &ana(), id, r#"{"text":"zzask first"}"#).0, 200);
+    until(board, id, |card| text(card, "state") == "waiting");
+}
+
+fn told(card: &Value) -> Vec<(String, String)> {
+    let told = |item: &Value| {
+        let about = match text(item, "kind") {
+            "user" => text(item, "text"),
+            "ask" => text(item, "status"),
+            "console" => text(item, "about"),
+            _ => return None,
+        };
+        Some((text(item, "kind").to_string(), about.to_string()))
+    };
+    list(card, "items").iter().filter_map(told).collect()
+}
+
+fn after_the_cut(words: &str) -> Vec<(String, String)> {
+    let each = [
+        ("user", "zzask first"),
+        ("ask", "expired"),
+        ("console", "interrupted"),
+        ("user", words),
+    ];
+    let each = each.iter();
+    each.map(|(kind, about)| (kind.to_string(), about.to_string()))
+        .collect()
+}
+
+#[test]
+fn a_message_sent_while_a_question_waits_takes_its_place_and_is_read_at_once() {
+    let folder = Scratch::new("queue-asking");
+    let board = opened(&folder);
+    let id = task(&board);
+    asking(&board, &id);
+    assert_eq!(say(&board, &ana(), &id, r#"{"text":"change it"}"#).0, 200);
+    assert_eq!(say(&board, &ana(), &id, r#"{"text":"and that"}"#).0, 200);
+    let done = until(&board, &id, |card| {
+        text(card, "state") == "idle" && told(card).len() > 4
+    });
+    let mut wanted = after_the_cut("change it");
+    wanted.push(("user".to_string(), "and that".to_string()));
+    assert_eq!(told(&done), wanted, "in the order they were written");
+    assert!(queued(&done).is_empty());
+    let log = folder.read("log");
+    assert!(
+        log.contains("change it") && !log.contains("unread"),
+        "{log}"
+    );
+    board.stop();
+}
+
+#[test]
+fn sending_a_queued_message_now_does_not_leave_it_behind_a_question() {
+    let folder = Scratch::new("queue-now-asking");
+    let board = opened(&folder);
+    let id = task(&board);
+    asking(&board, &id);
+    let waiting = Waiting {
+        text: "from the queue".to_string(),
+        images: Vec::new(),
+        effort: String::new(),
+        by: ana(),
+    };
+    board.flow.enqueue(&id, &waiting).unwrap();
+    let found = card(&board, &id);
+    assert_eq!(
+        text(&found, "state"),
+        "waiting",
+        "the queue alone asks nothing"
+    );
+    let item = text(&list(&found, "queued")[0], "id").to_string();
+    let line = format!("POST /api/cards/{id}/queued");
+    let body = format!(r#"{{"item":"{item}"}}"#);
+    assert_eq!(call(&board, &ana(), (&line, &body)).0, 200);
+    let done = until(&board, &id, |card| {
+        text(card, "state") == "idle" && told(card).len() > 3
+    });
+    assert_eq!(told(&done), after_the_cut("from the queue"));
+    assert!(!folder.read("log").contains("unread"));
     board.stop();
 }
 

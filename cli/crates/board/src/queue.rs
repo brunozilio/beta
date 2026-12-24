@@ -1,4 +1,4 @@
-use crate::asks::pending;
+use crate::asks::{halted, pending};
 use crate::board::Board;
 use crate::card::Card;
 use crate::dialogs::message;
@@ -83,9 +83,25 @@ fn first(card: &mut Card) -> Option<Value> {
     taken(card, &id)
 }
 
+fn unasked(card: &mut Card) {
+    if !card.is("state", "waiting") {
+        return;
+    }
+    let waits = |item: &&mut Value| {
+        let pending = text(item, "kind") == "ask" && text(item, "status") == "pending";
+        pending && text(item, "ask") != "review"
+    };
+    card.items_with(|items| {
+        let asks = items.iter_mut().filter(waits);
+        asks.for_each(|ask| set(ask, "status", string("expired")));
+    });
+    card.say("state", "running");
+}
+
 impl Flow {
-    pub(crate) fn enqueue(&self, id: &str, said: &Waiting) -> Result<(), String> {
-        let made = entry(self.random.uuid(), said);
+    pub(crate) fn enqueue(&self, id: &str, said: &Waiting) -> Result<String, String> {
+        let item = self.random.uuid();
+        let made = entry(item.clone(), said);
         let added = self.store.change(id, |card| {
             let mut all = queue(card);
             if all.len() >= MOST {
@@ -96,7 +112,7 @@ impl Flow {
             true
         });
         match added {
-            Some(true) => Ok(()),
+            Some(true) => Ok(item),
             Some(false) => Err(format!(
                 "{MOST} messages are already queued; send one now or wait for the agent"
             )),
@@ -157,11 +173,29 @@ impl Flow {
         }
     }
 
+    fn asks(&self, id: &str) -> bool {
+        let halts = |card: &mut Card| card.is("state", "waiting") && halted(card);
+        self.runner.alive(id) && self.store.edit(id, halts) == Some(true)
+    }
+
+    pub(crate) fn queues(&self, id: &str, said: &Waiting) -> Result<bool, String> {
+        let asks = self.asks(id);
+        if !asks && !self.runner.running(id) {
+            return Ok(false);
+        }
+        let item = self.enqueue(id, said)?;
+        if asks {
+            self.sent_now(id, &item);
+        }
+        Ok(true)
+    }
+
     fn sent_now(&self, id: &str, item: &str) -> bool {
-        let running = self.runner.running(id);
+        let running = self.runner.running(id) || self.asks(id);
         let found = self.store.change(id, |card| {
             let found = taken(card, item)?;
             if running {
+                unasked(card);
                 let mut all = queue(card);
                 all.insert(0, found.clone());
                 card.set(QUEUED, Value::Array(all));
